@@ -13,10 +13,18 @@
 #include "RaidDefensive.h"
 #include "Timer.h"
 #include "ToCData.h"
-#include "ToCHelpers_Jaraxxus.h"
+#include "ToCJaraxxusDefensives.h"
+#include "ToCJaraxxusFlames.h"
+#include "ToCJaraxxusHealing.h"
+#include "ToCJaraxxusInterrupts.h"
+#include "ToCJaraxxusNetherPower.h"
+#include "ToCJaraxxusPortals.h"
+#include "ToCJaraxxusTanks.h"
+#include "ToCJaraxxusTargets.h"
 #include "Unit.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCJaraxxus;
 using namespace EncounterHelpers;
 
 namespace

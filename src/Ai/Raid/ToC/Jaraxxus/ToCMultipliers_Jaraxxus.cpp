@@ -2,7 +2,8 @@
 #include "ToCActions_Jaraxxus.h"
 #include "ToCData.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Jaraxxus.h"
+#include "ToCJaraxxusFlames.h"
+#include "ToCJaraxxusTargets.h"
 #include "EncounterHelpers.h"
 #include "GenericSpellActions.h"
 #include "MovementActions.h"
@@ -11,6 +12,7 @@
 #include "RaidSplash.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCJaraxxus;
 using namespace EncounterHelpers;
 
 namespace
