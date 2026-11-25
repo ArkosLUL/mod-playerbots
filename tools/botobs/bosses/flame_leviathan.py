@@ -142,6 +142,14 @@ KITE_NODE_YD = 0.6
 KITE_TOWARD_DEG = 60.0
 KITE_PASS_YD = 30.0
 KITE_WATCH_MS = 6000
+KITE_NEAR_YD = 90.0
+KITE_START_MS = 4000
+KITE_CLOSING_YD = 8.0
+STALL_WINDOW_MS = 4000
+STALL_YD = 8.0
+OPENING_MS = 5000
+GUN_YD = 3.0
+GUNNER_LOOKBACK_MS = 180000
 
 
 def pick(seq, quantile):
@@ -401,6 +409,48 @@ def reversed_legs(legs: list[tuple[int, float, float]], window_ms: int = REVERSA
     return count
 
 
+def kite_runs(spans, merge_ms: int = PURSUED_FLAP_MS) -> list[list[int]]:
+    runs: list[list[int]] = []
+    for value, start, stop in spans or ():
+        if not str(value).startswith("kite"):
+            continue
+        if runs and start - runs[-1][1] <= merge_ms:
+            runs[-1][1] = max(runs[-1][1], stop)
+        else:
+            runs.append([start, stop])
+    return runs
+
+
+def run_off_him(start: tuple[float, float], later: tuple[float, float],
+                boss: tuple[float, float]) -> float | None:
+    dx, dy = later[0] - start[0], later[1] - start[1]
+    if math.hypot(dx, dy) < 1.0:
+        return None
+    off = math.atan2(dy, dx) - math.atan2(boss[1] - start[1], boss[0] - start[0])
+    return abs(math.degrees((off + math.pi) % (2 * math.pi) - math.pi))
+
+
+def stalled_ms(track: list[tuple[int, float, float]], window_ms: int = STALL_WINDOW_MS,
+               min_net: float = STALL_YD) -> int:
+    total = 0
+    back = 0
+    for index in range(1, len(track)):
+        when, x, y = track[index]
+        while track[back][0] < when - window_ms:
+            back += 1
+        if when - track[back][0] >= window_ms - 500 and math.hypot(x - track[back][1], y - track[back][2]) < min_net:
+            total += when - track[index - 1][0]
+    return total
+
+
+def gunner_label(seat: str | None, aboard: bool, dead: bool) -> str:
+    if dead:
+        return "dead"
+    if seat == DEMO_GUNNER:
+        return "on its gun" if aboard else "another gun"
+    return SEAT_NAMES.get(seat, "none seen") if seat else "none seen"
+
+
 def vent_window(channels, when: int, lead_ms: int = VENT_RUSH_LEAD_MS) -> str:
     """`chan` inside a Flame Vents channel, `pre` in the `lead_ms` before one, else `-`: the stretch
     the vent reserve dodges by different rules."""
@@ -636,6 +686,26 @@ def show_drive_branches(fl: Fight) -> None:
             print(f"     {name:10s} {'  '.join(cells)}")
 
 
+def pursued_gunner(fl: Fight, seats, hull: int, when: int) -> str:
+    gunner = None
+    index = bisect.bisect_right(fl.times, when) - 1
+    while gunner is None and index >= 0 and fl.frames[index].t >= when - GUNNER_LOOKBACK_MS:
+        frame = fl.frames[index]
+        ride = frame.hulls.get(hull)
+        if ride:
+            gunner = next((bot for bot, (bx, by, _hp) in frame.bots.items()
+                           if value_at(seats.get(bot), frame.t) == DEMO_GUNNER
+                           and math.hypot(bx - ride[0], by - ride[1]) <= GUN_YD), None)
+        index -= 1
+    if gunner is None:
+        return gunner_label(None, False, False)
+    frame = fl.frame_at(when)
+    spot = frame.bots.get(gunner) if frame else None
+    ride = frame.hulls.get(hull) if frame else None
+    aboard = bool(spot and ride and math.hypot(spot[0] - ride[0], spot[1] - ride[1]) <= GUN_YD)
+    return gunner_label(value_at(seats.get(gunner), when), aboard, fl.deaths.get(gunner, fl.end + 1) <= when)
+
+
 def show_pursued(fl: Fight) -> None:
     trace = fl.trace
     if not fl.pursued:
@@ -659,12 +729,15 @@ def show_pursued(fl: Fight) -> None:
 
     # The election drops a Pursued engine as the aura lands, and fl.pursued trails the aura by up to ~4 s.
     reserve = latch_spans(trace, "fl.reserve", fl.end)
+    seats = holder_spans(trace, "fl.seat", fl.end)
 
     print("\n  Pursued spans (hull health, first accepted kite move, when a Steam Rush was first ready and")
     print("  when one went out, when the gunner's Increased Speed landed, Electroshocks by its driver,")
-    print("  gap from the hull's edge to his at +0/+2/+4 s; 'reserve' held the vent duty at the switch):")
+    print("  gap from the hull's edge to his at +0/+2/+4 s, where a demolisher's gunner was at the switch;")
+    print("  'reserve' held the vent duty at the switch):")
     close_losses = []
     reserve_losses = []
+    by_gunner: dict[str, list[float]] = collections.defaultdict(list)
     for hull, start, stop in fl.pursued:
         track = [(f.t, f.hulls[hull], f.boss) for f in fl.frames if start <= f.t <= stop and hull in f.hulls]
         if len(track) < 2 or stop - start < 1500:
@@ -693,11 +766,20 @@ def show_pursued(fl: Fight) -> None:
                           for held, begin, end in reserve)
         if was_reserve:
             reserve_losses.append(hp_in - hp_out)
+        gunner = ""
+        if entry == DEMOLISHER and seats:
+            label = pursued_gunner(fl, seats, hull, start)
+            by_gunner[label].append(hp_in - hp_out)
+            gunner = f"  gunner {label}"
         take = lambda when: f"+{(when - start) / 1000:.1f}s" if when is not None else "none"  # noqa: E731
         print(f"     {VEHICLE_NAME[entry]:10s} {hull & 0xffffffff:6d} {clock(start):>9s} {(stop - start) / 1000:5.1f}s"
               f"  hp {hp_in:5.1f}->{hp_out:5.1f}  kite {take(accepted):>7s}  ready {take(ready):>7s}"
               f"  rush {take(rush):>7s}  speed {take(speed):>7s}  shocks {fired}"
-              f"  gap {' '.join(gaps)}  {trace.name(driver) if driver else '-'}{'  reserve' if was_reserve else ''}")
+              f"  gap {' '.join(gaps)}  {trace.name(driver) if driver else '-'}{'  reserve' if was_reserve else ''}{gunner}")
+    if by_gunner:
+        cells = ", ".join(f"{label} {len(lost)} (median {statistics.median(lost):.0f})"
+                          for label, lost in sorted(by_gunner.items(), key=lambda kv: -len(kv[1])))
+        print(f"     demolisher spans by where the gunner was, hull health lost: {cells}")
     if close_losses:
         close_losses.sort()
         print(f"     started within 40 yd of his edge: {len(close_losses)} spans, hull health lost median "
@@ -1425,15 +1507,82 @@ def show_kite(trace: Trace) -> int:
           "leg passes his centre\n")
     if not legs:
         print("  no kite legs to a ring node in this trace")
-        return 0
-    past = [leg for leg in legs if leg[5] < KITE_TOWARD_DEG and leg[6] < KITE_PASS_YD]
-    print(f"  legs {len(legs)} ({sum(leg[2] for leg in legs)} starts); aimed past him (within"
-          f" {KITE_TOWARD_DEG:.0f} deg of his bearing, passing inside {KITE_PASS_YD:.0f} yd of his centre): {len(past)}")
-    for when, hull, start, node, length, degrees, passes, gap, closest in past:
-        print(f"     {clock(when):>9s}  {VEHICLE_NAME[life[hull]['entry']]:10s} {trace.name(drivers.get(hull, 0)):14s}"
-              f" {'start' if start else 'next '} node {node} {length:4.0f} yd, {degrees:3.0f} deg off him,"
-              f" passes {passes:4.1f} yd; gap {gap:5.1f}, closest in {KITE_WATCH_MS // 1000} s {closest:5.1f}")
+    else:
+        past = [leg for leg in legs if leg[5] < KITE_TOWARD_DEG and leg[6] < KITE_PASS_YD]
+        print(f"  legs {len(legs)} ({sum(leg[2] for leg in legs)} starts); aimed past him (within"
+              f" {KITE_TOWARD_DEG:.0f} deg of his bearing, passing inside {KITE_PASS_YD:.0f} yd of his centre):"
+              f" {len(past)}")
+        for when, hull, start, node, length, degrees, passes, gap, closest in past:
+            print(f"     {clock(when):>9s}  {VEHICLE_NAME[life[hull]['entry']]:10s}"
+                  f" {trace.name(drivers.get(hull, 0)):14s} {'start' if start else 'next '} node {node}"
+                  f" {length:4.0f} yd, {degrees:3.0f} deg off him, passes {passes:4.1f} yd; gap {gap:5.1f},"
+                  f" closest in {KITE_WATCH_MS // 1000} s {closest:5.1f}")
+    show_kite_runs(fl)
     return 0
+
+
+def show_kite_runs(fl: Fight) -> None:
+    trace = fl.trace
+    drives = holder_spans(trace, "fl.drive", fl.end)
+    if not drives:
+        return
+    life = fl.hull_life()
+    branch_at = drive_branch_at(fl)
+    starts: list[tuple[float, float]] = []
+    reroutes = 0
+    stalled = kited = 0
+    for hull, bot in fl.drivers().items():
+        if hull not in life:
+            continue
+        reroutes += sum(1 for value, _start, _stop in drives.get(bot, []) if value == "kite:reroute")
+        for start, stop in kite_runs(drives.get(bot)):
+            stop = min(stop, life[hull]["gone"])
+            low, high = bisect.bisect_left(fl.times, start), bisect.bisect_right(fl.times, stop)
+            track = [(f.t, f.hulls[hull][0], f.hulls[hull][1]) for f in fl.frames[low:high]
+                     if hull in f.hulls and f.hulls[hull][2] > 0]
+            if len(track) > 1:
+                kited += track[-1][0] - track[0][0]
+                stalled += stalled_ms(track)
+            first, later = fl.frame_after(start, 600), fl.frame_after(start + KITE_START_MS, 600)
+            if start < OPENING_MS or not first or not later or hull not in first.hulls or hull not in later.hulls:
+                continue
+            ride = first.hulls[hull]
+            if math.hypot(ride[0] - first.boss[0], ride[1] - first.boss[1]) > KITE_NEAR_YD:
+                continue
+            off = run_off_him(ride[:2], later.hulls[hull][:2], first.boss[:2])
+            if off is not None:
+                starts.append((off, edge_gap(later.hulls[hull], later.boss) - edge_gap(ride, first.boss)))
+
+    hull_of = {bot: hull for hull, bot in fl.drivers().items()}
+    chains: dict[int, list[list[tuple[int, float, float]]]] = collections.defaultdict(lambda: [[]])
+    for rec in trace.of("move"):
+        hull = hull_of.get(rec.get("g"))
+        if rec.get("by") != DRIVE_ACTION or rec.get("ok") != 1 or hull not in life:
+            continue
+        if not branch_at(hull, rec["t"]).startswith("kite"):
+            if chains[hull][-1]:
+                chains[hull].append([])
+            continue
+        frame = fl.frame_at(rec["t"], 600)
+        ride = frame.hulls.get(hull) if frame else None
+        if ride:
+            chains[hull][-1].append((rec["t"], rec["x"] - ride[0], rec["y"] - ride[1]))
+    legs = sum(len(chain) for runs in chains.values() for chain in runs)
+    flips = sum(reversed_legs(chain) for runs in chains.values() for chain in runs)
+
+    print(f"\n  kite starts with him within {KITE_NEAR_YD:.0f} yd (after the opening): {len(starts)}", end="")
+    if starts:
+        toward = sum(1 for off, _ in starts if off < 90.0)
+        closing = sum(1 for _, change in starts if change < -KITE_CLOSING_YD)
+        print(f"; the first {KITE_START_MS // 1000} s ran within 90 deg of his bearing {toward}"
+              f" ({100 * toward / len(starts):.0f}%), his edge gap changed median"
+              f" {statistics.median(change for _, change in starts):+.1f} yd, closing over {KITE_CLOSING_YD:.0f} yd"
+              f" {closing}")
+    else:
+        print()
+    print(f"  kite legs turning back on the last one (>{REVERSAL_DEG:.0f} deg within {REVERSAL_WINDOW_MS} ms):"
+          f" {flips} of {legs}; reroutes round fire {reroutes}; stalled (under {STALL_YD:.0f} yd net in"
+          f" {STALL_WINDOW_MS // 1000} s) {stalled / 1000:.0f} of {kited / 1000:.0f} kiting s")
 
 
 # --------------------------------------------------------------------------------------------- --adds
@@ -2232,7 +2381,8 @@ SECTIONS = (
     ("ram", "Battering Ram exposure only", show_ram),
     ("fury", "Hodir's Fury only", show_fury),
     ("inferno", "Mimiron's Inferno trail only", show_inferno),
-    ("kite", "kite legs to a ring node aimed past him", show_kite),
+    ("kite", "kite legs aimed past him, kite starts against his bearing, turn-backs, reroutes, stalls",
+     show_kite),
     ("adds", "Freya's Ward adds only", show_adds),
     ("corners", "corner containment per ward wave", show_corners),
     ("vents", "Flame Vents channels and interrupts only", show_vents),

@@ -945,6 +945,33 @@ class FlameLeviathanReader(unittest.TestCase):
         # two flips inside the window; the 5 s gap and the 27 degree turn after it do not count
         self.assertEqual(flame_leviathan.reversed_legs(legs), 2)
 
+    def test_kite_runs_merge_kite_branches_across_a_short_gap(self):
+        spans = [("station", 0, 1000), ("kite", 1000, 3000), ("kite:detour", 3000, 4000), ("ram", 4000, 5000),
+                 ("kite:reroute", 5000, 5200), ("kite", 5200, 9000), ("station", 9000, 20000),
+                 ("kite:victim", 20000, 25000)]
+        self.assertEqual(flame_leviathan.kite_runs(spans), [[1000, 9000], [20000, 25000]])
+        self.assertEqual(flame_leviathan.kite_runs(None), [])
+
+    def test_run_off_him_reads_where_the_hull_went(self):
+        self.assertAlmostEqual(flame_leviathan.run_off_him((0.0, 0.0), (10.0, 0.0), (50.0, 0.0)), 0.0)
+        self.assertAlmostEqual(flame_leviathan.run_off_him((0.0, 0.0), (0.0, 10.0), (50.0, 0.0)), 90.0)
+        self.assertAlmostEqual(flame_leviathan.run_off_him((0.0, 0.0), (-10.0, 0.0), (50.0, 0.0)), 180.0)
+        self.assertIsNone(flame_leviathan.run_off_him((0.0, 0.0), (0.5, 0.0), (50.0, 0.0)))
+
+    def test_stalled_ms_counts_a_full_window_going_nowhere(self):
+        shuttle = [(t, 2.0 if (t // 500) % 2 else 0.0, 0.0) for t in range(0, 8001, 500)]
+        self.assertEqual(flame_leviathan.stalled_ms(shuttle), 5000)
+        driving = [(t, 7.0 * t / 1000, 0.0) for t in range(0, 8001, 500)]
+        self.assertEqual(flame_leviathan.stalled_ms(driving), 0)
+
+    def test_gunner_label_names_where_the_gunner_was(self):
+        self.assertEqual(flame_leviathan.gunner_label("4", True, False), "on its gun")
+        self.assertEqual(flame_leviathan.gunner_label("4", False, False), "another gun")
+        self.assertEqual(flame_leviathan.gunner_label("6", False, False), "his seat")
+        self.assertEqual(flame_leviathan.gunner_label("5", False, False), "catapult")
+        self.assertEqual(flame_leviathan.gunner_label("6", False, True), "dead")
+        self.assertEqual(flame_leviathan.gunner_label(None, False, False), "none seen")
+
     def test_vent_window_splits_the_lead_in_from_the_channel(self):
         channels = [(20000, 21000, 2)]
         self.assertEqual(flame_leviathan.vent_window(channels, 14000), "-")

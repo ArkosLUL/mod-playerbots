@@ -63,6 +63,55 @@ bool LegClearOfHazards(Unit* vehicle, Position const& from, Position const& to, 
     return true;
 }
 
+Position PointToward(Position const& from, Position const& to, float maxDist)
+{
+    float const dist = from.GetExactDist2d(to);
+    if (dist <= maxDist)
+        return to;
+
+    float const scale = maxDist / dist;
+    return Position(from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * scale,
+                    from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * scale, from.GetPositionZ());
+}
+
+float TurnFrom(float bearing, float reference)
+{
+    float const turn = Position::NormalizeOrientation(bearing - reference);
+    return turn > float(M_PI) ? 2.0f * float(M_PI) - turn : turn;
+}
+
+int32 KiteAwayNode(Unit* vehicle, Unit* boss, std::vector<Position> const& ring, std::vector<Unit*> const* fires,
+                   float margin)
+{
+    Position const here = vehicle->GetPosition();
+    float const toBoss = vehicle->GetAngle(boss);
+    int32 best = -1;
+    float bestTurn = -1.0f;
+    for (int32 i = 0; i < static_cast<int32>(ring.size()); ++i)
+    {
+        Position const& node = ring[i];
+        if (node.GetExactDist2d(boss->GetPositionX(), boss->GetPositionY()) < ULDUAR_FL_KITE_BOSS_CLEARANCE ||
+            vehicle->GetExactDist2d(node) <= ULDUAR_FL_KITE_ADVANCE_DIST)
+            continue;
+
+        float const turn = TurnFrom(vehicle->GetAngle(&node), toBoss);
+        if (fires && (turn < ULDUAR_FL_KITE_REROUTE_MIN_TURN ||
+                      !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_FIRE_LOOKAHEAD),
+                                         *fires, margin) ||
+                      !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_REROUTE_LOOKAHEAD),
+                                         *fires, margin)))
+            continue;
+
+        if (turn > bestTurn)
+        {
+            best = i;
+            bestTurn = turn;
+        }
+    }
+
+    return best;
+}
+
 bool CastVehicleSelfSpell(PlayerbotAI* botAI, Unit* vehicleBase, uint32 spellId, uint32 cost, uint32 cooldownMs)
 {
     if (!vehicleBase || vehicleBase->HasSpellCooldown(spellId))
@@ -291,13 +340,14 @@ bool FlameLeviathanVehicleAction::LoadIntoCatapult()
 bool FlameLeviathanVehicleAction::CatapultPassengerAction()
 {
     uint32 const now = getMSTime();
-    if (!_catapultSinceMs || FlameLeviathanIsPursued(bot))
+    if (!_catapultSinceMs)
         _catapultSinceMs = now;
 
     bool const engaged = FlameLeviathanEngaged(botAI);
     bool const stunned = FlameLeviathanShutdown(FlameLeviathanBoss(botAI));
+    bool const chased = FlameLeviathanIsPursued(bot) || FlameLeviathanIsRamTarget(bot);
     bool const waited = getMSTimeDiff(_catapultSinceMs, now) >= ULDUAR_FL_CATAPULT_WAIT_MS;
-    if (engaged && !stunned && !waited)
+    if (engaged && !stunned && !chased && !waited)
         return false;
 
     _catapultSinceMs = 0;
@@ -310,7 +360,7 @@ bool FlameLeviathanVehicleAction::CatapultPassengerAction()
 
     demolisher->HandleSpellClick(bot);
     if (RaidObs::Active())
-        RaidObs::Note(bot, "fl.unload", stunned ? "shutdown" : "wait");
+        RaidObs::Note(bot, "fl.unload", stunned ? "shutdown" : (chased ? "pursued" : "wait"));
 
     return true;
 }
@@ -1110,7 +1160,7 @@ bool FlameLeviathanDriveAction::RushToVents(Unit* boss)
 }
 
 std::optional<Position> FlameLeviathanDriveAction::DetourAroundFire(Unit* boss, Position const& goal, bool mayClose,
-                                                                    float margin)
+                                                                    float margin, float maxTurn)
 {
     std::vector<Unit*> fires;
     GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
@@ -1132,6 +1182,9 @@ std::optional<Position> FlameLeviathanDriveAction::DetourAroundFire(Unit* boss, 
     float const bossDist = _vehicleBase->GetExactDist2d(boss);
     for (float offset : HAZARD_FAN)
     {
+        if (std::fabs(offset) > maxTurn)
+            continue;
+
         Position const detour = along(bearing + offset, ULDUAR_FL_KITE_DETOUR_STEP);
         if (!FlameLeviathanInArena(detour) || (!mayClose && boss->GetExactDist2d(detour) < bossDist))
             continue;
@@ -1162,15 +1215,20 @@ bool FlameLeviathanDriveAction::Kite(Unit* boss, char const*& branch)
         return best;
     };
 
+    auto awayFromHim = [&ring, count, boss](int32 node) -> int8
+    {
+        float const ahead = ring[(node + 1) % count].GetExactDist2d(boss->GetPositionX(), boss->GetPositionY());
+        float const behind =
+            ring[(node - 1 + count) % count].GetExactDist2d(boss->GetPositionX(), boss->GetPositionY());
+        return ahead >= behind ? 1 : -1;
+    };
+
     if (_kiteIdx < 0)
     {
-        int32 const here = nearestNode();
-        float const ahead = ring[(here + 1) % count].GetExactDist2d(boss->GetPositionX(), boss->GetPositionY());
-        float const behind =
-            ring[(here - 1 + count) % count].GetExactDist2d(boss->GetPositionX(), boss->GetPositionY());
-        _kiteDir = ahead >= behind ? 1 : -1;
+        int32 const away = KiteAwayNode(_vehicleBase, boss, ring, nullptr, 0.0f);
+        _kiteIdx = away >= 0 ? away : nearestNode();
+        _kiteDir = awayFromHim(_kiteIdx);
 
-        _kiteIdx = here;
         for (int32 i = 0; i < count && blocked(ring[_kiteIdx]); ++i)
             _kiteIdx = (_kiteIdx + _kiteDir + count) % count;
     }
@@ -1186,10 +1244,37 @@ bool FlameLeviathanDriveAction::Kite(Unit* boss, char const*& branch)
                                  : ULDUAR_FL_TOWER_HAZARD_MARGIN;
 
     Position goal = ring[_kiteIdx];
-    if (std::optional<Position> detour = DetourAroundFire(boss, goal, false, fireMargin))
+    std::vector<Unit*> fires;
+    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    Position const here = _vehicleBase->GetPosition();
+    if (!LegClearOfHazards(_vehicleBase, here, PointToward(here, goal, ULDUAR_FL_KITE_FIRE_LOOKAHEAD), fires,
+                           fireMargin))
     {
-        goal = *detour;
-        branch = "kite:detour";
+        if (std::optional<Position> detour =
+                DetourAroundFire(boss, goal, false, fireMargin, ULDUAR_FL_KITE_DETOUR_MAX_TURN))
+        {
+            goal = *detour;
+            branch = "kite:detour";
+        }
+        else
+        {
+            float const rerouteScan = ULDUAR_FL_KITE_REROUTE_LOOKAHEAD + ULDUAR_FL_INFERNO_RADIUS +
+                                      DEFAULT_WORLD_OBJECT_SIZE + _vehicleBase->GetObjectSize() + fireMargin;
+            GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, rerouteScan, fires);
+            int32 const reroute = KiteAwayNode(_vehicleBase, boss, ring, &fires, fireMargin);
+            if (reroute >= 0 && reroute != _kiteIdx)
+            {
+                _kiteIdx = reroute;
+                _kiteDir = awayFromHim(reroute);
+                goal = ring[_kiteIdx];
+                branch = "kite:reroute";
+            }
+            else if (std::optional<Position> back = DetourAroundFire(boss, goal, false, fireMargin))
+            {
+                goal = *back;
+                branch = "kite:detour";
+            }
+        }
     }
 
     DriveTo(goal, nullptr, false, MovementPriority::MOVEMENT_FORCED);
