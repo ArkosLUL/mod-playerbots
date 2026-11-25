@@ -7,67 +7,31 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "IcehowlBreath.h"
+#include "IcehowlCharge.h"
+#include "JormungarsPools.h"
 #include "LastMovementValue.h"
+#include "NorthrendBeastsState.h"
 #include "Playerbots.h"
 #include "RaidTankDefensive.h"
 #include "Timer.h"
-#include "ToCHelpers_Icehowl.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 using namespace EncounterHelpers;
 
 namespace
 {
-constexpr float DODGE_SEARCH_RADIUS = 30.0f;
 constexpr float DODGE_ARRIVE = 1.0f;
 constexpr uint32 DODGE_LATCH_MS = 5000;
 constexpr uint32 DODGE_STALL_MS = 500;
 constexpr float DODGE_SPOT_TOLERANCE = 0.5f;
-constexpr float LANE_CIRCLE_SPACING = 4.0f;
 constexpr uint32 DAZE_NITRO_RETRY_MS = 15000;
 
 void NoteDodge(Player* bot, std::string const& branch)
 {
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "nb.dodge", branch);
-}
-
-std::vector<HazardCircle> LaneCircles(Position const& start, Position const& end, float clearance)
-{
-    float const dx = end.GetPositionX() - start.GetPositionX();
-    float const dy = end.GetPositionY() - start.GetPositionY();
-    float const length = std::hypot(dx, dy);
-    uint32 const steps = std::max<uint32>(1, static_cast<uint32>(std::ceil(length / LANE_CIRCLE_SPACING)));
-
-    std::vector<HazardCircle> circles;
-    circles.reserve(steps + 1);
-    for (uint32 i = 0; i <= steps; ++i)
-    {
-        float const t = static_cast<float>(i) / static_cast<float>(steps);
-        circles.emplace_back(
-            Position(start.GetPositionX() + t * dx, start.GetPositionY() + t * dy, start.GetPositionZ()), clearance);
-    }
-
-    return circles;
-}
-
-Position FindLaneClearSpot(Player* bot, Position const& start, Position const& end, float clearance,
-                           std::vector<HazardCircle> const& pools, HazardSweepCache* sweep)
-{
-    std::vector<HazardCircle> hazards = LaneCircles(start, end, clearance);
-    hazards.insert(hazards.end(), pools.begin(), pools.end());
-    return FindNearestPositionClearOfHazards(
-        bot, hazards, DODGE_SEARCH_RADIUS, 2.0f, static_cast<float>(M_PI) / 8.0f, nullptr,
-        [&start, &end, clearance](float x, float y) { return DistanceToIcehowlLane(start, end, x, y) >= clearance; },
-        sweep);
-}
-
-bool InAnyCircle(std::vector<HazardCircle> const& circles, Position const& at)
-{
-    return std::any_of(circles.begin(), circles.end(),
-                       [&at](HazardCircle const& circle) { return circle.first.GetExactDist2d(at) < circle.second; });
 }
 }
 

@@ -7,7 +7,7 @@
 #include "Position.h"
 #include "RaidRedirectThreat.h"
 #include "NorthrendBeastsActions.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "NorthrendBeastsCommon.h"
 
 class NorthrendWormsTankHoldAction : public AttackAction
 {
@@ -16,7 +16,7 @@ public:
 
 protected:
     NorthrendWormsTankHoldAction(PlayerbotAI* botAI, std::string const name,
-                                 TrialOfTheCrusaderHelpers::BeastsTankDuty holdDuty)
+                                 ToCNorthrendBeasts::BeastsTankDuty holdDuty)
         : AttackAction(botAI, name), _duty(holdDuty) {}
 
 private:
@@ -33,7 +33,7 @@ private:
     bool WalkTo(WalkKind kind, Position const& spot);
     bool BookedOnWalkSpot();
 
-    TrialOfTheCrusaderHelpers::BeastsTankDuty const _duty;
+    ToCNorthrendBeasts::BeastsTankDuty const _duty;
     Position _walkSpot;
     Position _approachFrom;
     uint32 _walkIssuedMs = 0;
@@ -46,7 +46,7 @@ public:
     static constexpr char const* Name = "northrend worms tank hold mobile worm";
 
     NorthrendWormsTankHoldMobileWormAction(PlayerbotAI* botAI)
-        : NorthrendWormsTankHoldAction(botAI, Name, TrialOfTheCrusaderHelpers::BeastsTankDuty::WormMobile) {}
+        : NorthrendWormsTankHoldAction(botAI, Name, ToCNorthrendBeasts::BeastsTankDuty::WormMobile) {}
 };
 
 class NorthrendWormsTankHoldStationaryWormAction : public NorthrendWormsTankHoldAction
@@ -55,7 +55,7 @@ public:
     static constexpr char const* Name = "northrend worms tank hold stationary worm";
 
     NorthrendWormsTankHoldStationaryWormAction(PlayerbotAI* botAI)
-        : NorthrendWormsTankHoldAction(botAI, Name, TrialOfTheCrusaderHelpers::BeastsTankDuty::WormStationary) {}
+        : NorthrendWormsTankHoldAction(botAI, Name, ToCNorthrendBeasts::BeastsTankDuty::WormStationary) {}
 };
 
 class NorthrendWormsRedirectThreatAction : public RaidRedirectThreatAction

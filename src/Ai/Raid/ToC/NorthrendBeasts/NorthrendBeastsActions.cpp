@@ -1,8 +1,9 @@
 #include "NorthrendBeastsActions.h"
 
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "NorthrendBeastsTargets.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 bool NorthrendBeastsDpsTargetAction::Execute(Event /*event*/)
 {

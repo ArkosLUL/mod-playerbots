@@ -3,9 +3,10 @@
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
 #include "ToCData.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "NorthrendBeastsTargets.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace
 {

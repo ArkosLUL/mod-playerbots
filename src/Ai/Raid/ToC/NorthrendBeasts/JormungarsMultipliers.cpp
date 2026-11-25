@@ -10,10 +10,12 @@
 #include "ReachTargetActions.h"
 #include "RogueActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "JormungarsMoves.h"
+#include "JormungarsThreat.h"
+#include "NorthrendBeastsState.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace
 {

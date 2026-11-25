@@ -2,11 +2,14 @@
 
 #include "PlayerbotAI.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "JormungarsMoves.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
+#include "NorthrendBeastsTargets.h"
 #include "NorthrendBeastsMultipliers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

@@ -1,9 +1,13 @@
-#include "ToCHelpers_Icehowl.h"
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "IcehowlBreath.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 #include <limits>
 #include <string>
 #include <tuple>
@@ -13,257 +17,25 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
+#include "IcehowlCharge.h"
+#include "IcehowlState.h"
+#include "JormungarsPools.h"
 #include "Map.h"
-#include "ObjectAccessor.h"
+#include "NorthrendBeastsState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
 
-namespace TrialOfTheCrusaderHelpers
+namespace ToCNorthrendBeasts
 {
 namespace
 {
-enum class IcehowlChargePhase : uint8
-{
-    None = 0,
-    Crash = 1,
-    Gaze = 2,
-    Charge = 3,
-    Daze = 4,
-    Rage = 5,
-};
-
-constexpr float GATE_ANGLE_MIN = 1.0f;
-constexpr float GATE_ANGLE_MAX = 2.0f;
-
-constexpr uint32 CHARGE_LATCH_MAX_MS = 12000;
-
-constexpr uint32 CHARGE_REFRESH_GAP_MS = 20000;
-
-constexpr uint32 LANE_NOTE_TTL_MS = 4000;
-
-struct IcehowlChargeState
-{
-    RaidObs::ObsValue<uint8> phase{"nb.charge"};
-    RaidObs::ObsValue<ObjectGuid> gaze{"nb.gaze"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-
-    bool inCycle = false;
-    uint32 cycleMs = 0;
-    uint32 lastPassiveMs = 0;
-    ObjectGuid gazeTarget;
-    bool frozen = false;
-    bool latched = false;
-    bool expired = false;
-    uint32 latchMs = 0;
-    Position start;
-    Position end;
-};
-
-RaidInstanceState<IcehowlChargeState> chargeStates;
-
-void ResetCycle(IcehowlChargeState& state)
-{
-    state.inCycle = false;
-    state.gazeTarget = ObjectGuid::Empty;
-    state.frozen = false;
-    state.latched = false;
-    state.expired = false;
-    state.latchMs = 0;
-}
-
-void NoteLane(Map* map, IcehowlChargeState const& state)
-{
-    if (!RaidObs::Active())
-        return;
-
-    char params[80];
-    snprintf(params, sizeof(params), "\"ex\":%.1f,\"ey\":%.1f,\"half\":%.0f", state.end.GetPositionX(),
-             state.end.GetPositionY(), ICEHOWL_TRAMPLE_RADIUS);
-    RaidObs::NoteHazard(map, SPELL_TRAMPLE, state.start, "lane", params, LANE_NOTE_TTL_MS);
-}
-
-void LatchLane(Map* map, IcehowlChargeState& state, float angle, uint32 now, bool note)
-{
-    float const cx = ARENA_CENTER.GetPositionX();
-    float const cy = ARENA_CENTER.GetPositionY();
-    float const cz = ARENA_CENTER.GetPositionZ();
-    float const dx = std::cos(angle);
-    float const dy = std::sin(angle);
-    float const reach =
-        angle > GATE_ANGLE_MIN && angle < GATE_ANGLE_MAX ? ICEHOWL_CHARGE_REACH_GATE : ICEHOWL_CHARGE_REACH;
-
-    state.start = Position(cx - dx * ICEHOWL_CHARGE_BACK, cy - dy * ICEHOWL_CHARGE_BACK, cz);
-    state.end = Position(cx + dx * reach, cy + dy * reach, cz);
-
-    if (!state.latched)
-    {
-        state.latched = true;
-        state.latchMs = now;
-    }
-
-    if (note)
-        NoteLane(map, state);
-}
-
-IcehowlChargeState* RefreshCharge(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    IcehowlChargeState& state = chargeStates.For(bot->GetInstanceId());
-    uint32 const now = getMSTime();
-    if (state.memoValid && state.memoMs == now)
-        return &state;
-
-    state.memoMs = now;
-    state.memoValid = true;
-
-    Unit* icehowl = GetEngagedBeast(botAI, NorthrendBeast::Icehowl);
-    Creature* creature = icehowl ? icehowl->ToCreature() : nullptr;
-
-    if (!creature || creature->GetReactState() != REACT_PASSIVE)
-    {
-        ResetCycle(state);
-
-        IcehowlChargePhase outcome = IcehowlChargePhase::None;
-        if (IsIcehowlStaggered(icehowl))
-            outcome = IcehowlChargePhase::Daze;
-        else if (HasIcehowlFrothingRage(icehowl))
-            outcome = IcehowlChargePhase::Rage;
-
-        state.phase = static_cast<uint8>(outcome);
-        state.gaze = ObjectGuid::Empty;
-        return &state;
-    }
-
-    if (!state.inCycle || getMSTimeDiff(state.lastPassiveMs, now) > CHARGE_REFRESH_GAP_MS)
-    {
-        ResetCycle(state);
-        state.inCycle = true;
-        state.cycleMs = now;
-    }
-
-    state.lastPassiveMs = now;
-
-    if (state.latched && getMSTimeDiff(state.latchMs, now) > CHARGE_LATCH_MAX_MS)
-    {
-        state.latched = false;
-        state.expired = true;
-    }
-
-    Player* target = ObjectAccessor::GetPlayer(*creature, creature->GetTarget());
-    bool const atCentre = creature->GetExactDist2d(ARENA_CENTER.GetPositionX(), ARENA_CENTER.GetPositionY()) <=
-                          ICEHOWL_CENTRE_TOLERANCE;
-
-    IcehowlChargePhase phase = IcehowlChargePhase::Crash;
-    if (state.frozen)
-        phase = IcehowlChargePhase::Charge;
-    else if (atCentre && target && target->IsAlive())
-    {
-        phase = IcehowlChargePhase::Gaze;
-        state.gazeTarget = target->GetGUID();
-        if (!state.expired)
-            LatchLane(map, state, creature->GetAngle(target), now, !state.latched);
-    }
-    else if (atCentre)
-    {
-        if (!state.gazeTarget.IsEmpty())
-            phase = IcehowlChargePhase::Gaze;
-    }
-    else if (target || !state.gazeTarget.IsEmpty())
-    {
-        phase = IcehowlChargePhase::Charge;
-        state.frozen = true;
-        if (target && state.gazeTarget.IsEmpty())
-            state.gazeTarget = target->GetGUID();
-
-        if (!state.expired)
-            LatchLane(map, state, creature->GetAngle(ARENA_CENTER.GetPositionX(), ARENA_CENTER.GetPositionY()),
-                      now, true);
-    }
-
-    state.phase = static_cast<uint8>(phase);
-    state.gaze = state.gazeTarget;
-    return &state;
-}
-
 constexpr uint32 BREATH_ROSTER_INTERVAL_MS = 1000;
 constexpr float BREATH_POOL_STEP = 1.0f;
 constexpr float BEARING_EPSILON_DEG = 0.001f;
-
-// order is the deal order: melee before ranged, or ranged take the few bearings near his back
-enum class BreathRole : uint8
-{
-    Healer,
-    Melee,
-    Ranged
-};
-
-struct BreathMember
-{
-    ObjectGuid guid;
-    BreathRole role;
-};
-
-struct BreathBearing
-{
-    int32 step;
-    float room;
-    bool meleeOnly;
-};
-
-enum class BreathSpread : uint8
-{
-    Off = 0,
-    Up = 1,
-    Grace = 2,
-    Moving = 3,
-    Daze = 4,
-};
-
-struct IcehowlBreathState
-{
-    RaidObs::ObsValue<uint32> arc{"nb.arc"};
-    RaidObs::ObsValue<uint8> breath{"nb.breath"};
-
-    uint32 memoMs = 0;
-    bool memoValid = false;
-
-    BreathSpread spread = BreathSpread::Off;
-    bool active = false;
-    bool latched = false;
-    bool victimOut = false;
-    uint32 victimOutMs = 0;
-    bool movedSeen = false;
-    uint32 lastMovingMs = 0;
-    Position spot;
-    float front = 0.0f;
-    float anchor = 0.0f;
-    float stepDeg = 0.0f;
-    std::vector<BreathBearing> bearings;
-    std::vector<EncounterHelpers::HazardCircle> pools;
-
-    uint32 rosterMs = 0;
-    bool rosterValid = false;
-    std::vector<BreathMember> roster;
-
-    std::unordered_map<ObjectGuid, int32> slots;
-    bool dealDirty = false;
-};
-
-RaidInstanceState<IcehowlBreathState> breathStates;
 
 float DegToRad(float degrees) { return degrees * static_cast<float>(M_PI) / 180.0f; }
 
@@ -770,73 +542,7 @@ bool ResolveBreathStand(PlayerbotAI* botAI, Player* bot, IcehowlBreathState cons
 }
 }
 
-bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end)
-{
-    IcehowlChargeState const* state = RefreshCharge(botAI);
-    if (!state || !state->latched)
-        return false;
-
-    start = state->start;
-    end = state->end;
-    return true;
-}
-
-bool IcehowlChargeCycleActive(PlayerbotAI* botAI)
-{
-    IcehowlChargeState const* state = RefreshCharge(botAI);
-    if (!state || !state->inCycle)
-        return false;
-
-    return state->latched || getMSTimeDiff(state->cycleMs, getMSTime()) <= CHARGE_LATCH_MAX_MS;
-}
-
-float DistanceToIcehowlCharge(PlayerbotAI* botAI, float x, float y)
-{
-    Position start;
-    Position end;
-    if (!IcehowlChargeLatched(botAI, start, end))
-        return std::numeric_limits<float>::max();
-
-    return DistanceToIcehowlLane(start, end, x, y);
-}
-
-float DistanceToIcehowlLane(Position const& start, Position const& end, float x, float y)
-{
-    float const sx = start.GetPositionX();
-    float const sy = start.GetPositionY();
-    float const dx = end.GetPositionX() - sx;
-    float const dy = end.GetPositionY() - sy;
-    float const lengthSq = dx * dx + dy * dy;
-
-    float t = lengthSq > 0.0f ? ((x - sx) * dx + (y - sy) * dy) / lengthSq : 0.0f;
-    t = std::clamp(t, 0.0f, 1.0f);
-
-    return std::hypot(x - (sx + t * dx), y - (sy + t * dy));
-}
-
 float IcehowlBreathStepDeg(Unit* anyUnitOnMap) { return BreathStepDeg(anyUnitOnMap); }
-
-bool IsIcehowlStaggered(Unit* icehowl) { return icehowl && icehowl->HasAura(SPELL_STAGGERED_DAZE); }
-
-bool IcehowlDazeNitroDue(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || !PlayerbotAI::IsMelee(bot) || !botAI->CanMove() ||
-        bot->IsNonMeleeSpellCast(false, true, true) || !EncounterHelpers::NitroBoostsReady(bot))
-        return false;
-
-    Unit* icehowl = GetEngagedBeast(botAI, NorthrendBeast::Icehowl);
-    Aura* daze = icehowl ? icehowl->GetAura(SPELL_STAGGERED_DAZE) : nullptr;
-    if (!daze || daze->GetDuration() < ICEHOWL_DAZE_NITRO_MIN_LEFT_MS)
-        return false;
-
-    return bot->GetExactDist2d(icehowl) - ICEHOWL_MELEE_RANGE >= ICEHOWL_DAZE_NITRO_FROM;
-}
-
-bool HasIcehowlFrothingRage(Unit* icehowl)
-{
-    return icehowl && icehowl->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_FROTHING_RAGE, icehowl));
-}
 
 bool GetIcehowlBreathStand(PlayerbotAI* botAI, IcehowlBreathStand& stand)
 {
@@ -882,5 +588,4 @@ bool HasIcehowlBreathSlot(PlayerbotAI* botAI)
     IcehowlBreathState const* state = bot ? RefreshBreath(botAI) : nullptr;
     return state && SlotOf(*state, bot->GetGUID());
 }
-
 }

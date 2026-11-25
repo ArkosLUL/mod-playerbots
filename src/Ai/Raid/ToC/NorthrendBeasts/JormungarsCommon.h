@@ -1,18 +1,23 @@
-#ifndef PLAYERBOTS_RAID_TOCHELPERS_JORMUNGARS_H
-#define PLAYERBOTS_RAID_TOCHELPERS_JORMUNGARS_H
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
 
-#include <functional>
+#ifndef PLAYERBOTS_TOCJORMUNGARSCOMMON_H
+#define PLAYERBOTS_TOCJORMUNGARSCOMMON_H
+
+#include <string>
 #include <vector>
 
 #include "EncounterHelpers.h"
+#include "NorthrendBeastsCommon.h"
 #include "ObjectGuid.h"
 #include "PlayerbotAI.h"
 #include "Position.h"
-#include "ToCData.h"
 
-namespace TrialOfTheCrusaderHelpers
+namespace ToCNorthrendBeasts
 {
-
 enum class ToCDisplayIds : uint32
 {
     MODEL_ACIDMAW_STATIONARY    = 29815,
@@ -140,123 +145,71 @@ static_assert(WORM_HOLD_ARRIVE < WORM_HOLD_TRIGGER, "a walk has to end inside it
 static_assert(WORM_MELEE_STAND <= WORM_MOBILE_MELEE_RANGE - 1.0f, "the melee stand is inside the role reach");
 static_assert(180.0f - WORM_MELEE_GROUP_DEG >= WORM_MELEE_REAR_ARC_DEG, "the dealt stands sit in the rear arc");
 
+constexpr size_t SLOT_ACIDMAW = 0;
+constexpr size_t SLOT_DREADSCALE = 1;
+constexpr size_t SLOT_COUNT = 2;
+
+constexpr float DEG_TO_RAD = static_cast<float>(M_PI) / 180.0f;
+
+constexpr float FEET_CLEARANCE = 1.0f;
+
+struct WormPool
+{
+    Position pos;
+    uint32 tick = 0;
+    uint32 lastTick = 0;
+    float radius = 0.0f;
+    float radiusSoon = 0.0f;
+};
+
+struct WormPath
+{
+    Position from;
+    float speed = 1.0f;
+    std::vector<WormPool> pools;
+    std::vector<Position> sweeps;
+    std::vector<Position> cones;
+    float coneArc = 0.0f;
+};
+
+struct WormAccept
+{
+    WormPath path;
+    std::vector<Position> cones;
+    float coneArc = 0.0f;
+    bool partnerReach = false;
+    float partnerReachYd = WORM_CURE_REACH;
+    Position partnerPos;
+    bool rearArc = false;
+    Position rearOf;
+};
+
+struct JormungarsState;
+
 bool IsWormSubmerged(Unit* worm);
 bool IsWormMobile(Unit* worm);
 float WormMeleeRange(Unit* worm);
 float WormSpewHalfArc(PlayerbotAI* botAI);
-bool IsWormSpewing(PlayerbotAI* botAI, Unit* worm);
-bool IsWormSpewingAtOtherTank(PlayerbotAI* botAI, Unit* worm);
 
-struct WormDragPlan
-{
-    std::vector<EncounterHelpers::HazardCircle> hazards;
-    std::vector<EncounterHelpers::HazardCircle> poolsOnly;
-    Position preferNear;
-    bool edge = false;
-};
-bool GetMobileWormDrag(PlayerbotAI* botAI, Unit* worm, WormDragPlan& plan);
-bool MobileWormDragWaits(PlayerbotAI* botAI);
-
-Unit* GetWormRedirectTarget(PlayerbotAI* botAI, Player*& holder);
-
-bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit);
-bool IsWormThreatBraking(PlayerbotAI* botAI);
-bool IsWormThreatBrakedNear(PlayerbotAI* botAI, Position const& at, float range);
-
-bool IsWormBileCarrierHeldOut(PlayerbotAI* botAI);
-
-// order is the rule priority: FirstFailedRule compares these, the first rule a spot fails wins
-enum class WormMoveReason : uint8
-{
-    None,
-    Cure,
-    Run,
-    Pool,
-    Spray,
-    Bile,
-    Sweep,
-    Clump,
-    Spew,
-    Spread,
-    Melee,
-    Reach
-};
-char const* WormMoveReasonName(WormMoveReason reason);
-
-enum class WormSpotTier : uint8
-{
-    Stand,
-    Full,
-    Pair,
-    NoSpread,
-    Partner,
-    Direct,
-    Detour,
-    Partial,
-    Escape,
-    Loose,
-    Cross
-};
-char const* WormSpotTierName(WormSpotTier tier);
-bool WormTierParks(WormSpotTier tier);
-bool WormHoldParks(WormMoveReason reason, WormSpotTier tier);
-bool IsWormCureReason(WormMoveReason reason);
-
-struct WormHoldView
-{
-    Position spot;
-    WormMoveReason reason = WormMoveReason::None;
-    WormSpotTier tier = WormSpotTier::Full;
-    uint32 issuedMs = 0;
-    bool parked = false;
-};
-
-struct WormMovePlan
-{
-    WormMoveReason reason = WormMoveReason::None;
-    bool urgent = false;
-    bool held = false;
-    WormHoldView hold;
-    bool escapeFirst = false;
-    bool hasStand = false;
-    Position stand;
-    Position preferNear;
-    ObjectGuid partner;
-    Position partnerPos;
-    float partnerReach = WORM_CURE_REACH;
-    std::vector<EncounterHelpers::HazardCircle> circles;
-    std::vector<EncounterHelpers::HazardCircle> spreadCircles;
-    std::vector<EncounterHelpers::HazardCircle> pairCircles;
-    bool pairable = false;
-    bool spreadStrict = false;
-    std::vector<EncounterHelpers::HazardCircle> urgentCircles;
-    std::vector<EncounterHelpers::HazardCircle> escapeCircles;
-    std::vector<EncounterHelpers::HazardCircle> looseCircles;
-    std::function<bool(float, float)> accept;
-    std::function<bool(Position const& via, float, float)> acceptVia;
-    std::function<bool(float, float)> escapeAccept;
-    std::function<bool(float, float)> crossAccept;
-    std::function<bool(float, float)> roleAccept;
-};
-bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan);
-bool WormSpotStillSafe(WormMovePlan const& plan, Position const& spot);
-
-void SetWormHold(PlayerbotAI* botAI, Position const& spot, WormMoveReason reason, WormSpotTier tier, bool parked);
-bool IsWormSpotHeld(PlayerbotAI* botAI);
-bool IsWormWalkInFlight(PlayerbotAI* botAI);
-void BackOffWormSearch(PlayerbotAI* botAI);
-bool WormReachCrossesPool(PlayerbotAI* botAI);
-bool WormReachIntoSpew(PlayerbotAI* botAI);
-
-Player* GetWormToxinHealTarget(PlayerbotAI* botAI);
-char const* GetWormToxinSelfPurge(PlayerbotAI* botAI);
-
-std::vector<EncounterHelpers::HazardCircle> GetSlimePoolCircles(PlayerbotAI* botAI, uint32 ticks, float pad);
-Position PushOutOfSlimePools(PlayerbotAI* botAI, Position const& spot);
-bool InSlimePoolWithoutWorms(PlayerbotAI* botAI);
-bool FindSlimePoolExit(PlayerbotAI* botAI, Position& spot);
-bool CorpseInSlimePool(Player* dead);
-
+float PoolRadius(uint32 tick);
+uint32 PoolTicksIn(uint32 ms);
+float PoolRadiusIn(WormPool const& pool, uint32 ticks);
+float HalfArcOf(uint32 tickSpellId);
+bool InCone(Position const& origin, float x, float y, float halfArc);
+float AngleOffFacing(Position const& origin, float x, float y);
+bool InSpewDanger(Position const& origin, float x, float y, float halfArc);
+float TurnBetween(float from, float to);
+bool IsWormEntry(Unit const* unit);
+void NoteHold(Player* bot, std::string const& value);
+uint32 PinnedCastRemainingMs(Player* player);
+Position Jittered(Position const& at, ObjectGuid const& guid);
+bool SpewBlocksWalk(Position const& from, Position const& to, Position const& cone, float halfArc);
+bool PathBlocked(WormPath const& path, Position const& from, float x, float y, bool poolsOnly);
+bool PathBlocked(WormPath const& path, float x, float y, bool poolsOnly);
+WormPath PathFrom(Player* bot, JormungarsState const& state);
+char const* AcceptFailure(WormAccept const& accept, Position const& from, float x, float y, bool escape,
+                          bool skipPath);
+char const* AcceptFailure(WormAccept const& accept, float x, float y, bool escape, bool skipPath);
 }
 
 #endif

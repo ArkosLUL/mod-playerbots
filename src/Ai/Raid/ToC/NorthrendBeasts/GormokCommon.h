@@ -1,16 +1,17 @@
-#ifndef PLAYERBOTS_RAID_TOCHELPERS_GORMOK_H
-#define PLAYERBOTS_RAID_TOCHELPERS_GORMOK_H
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
 
-#include <vector>
+#ifndef PLAYERBOTS_TOCGORMOKCOMMON_H
+#define PLAYERBOTS_TOCGORMOKCOMMON_H
 
+#include "NorthrendBeastsCommon.h"
 #include "ObjectDefines.h"
-#include "PlayerbotAI.h"
-#include "Position.h"
-#include "ToCData.h"
 
-namespace TrialOfTheCrusaderHelpers
+namespace ToCNorthrendBeasts
 {
-
 inline constexpr uint32 SPELL_SNOBOLLED = 66406;
 inline constexpr uint32 SPELL_FIRE_BOMB_IMPACT = 66317;
 
@@ -49,29 +50,6 @@ inline constexpr float GORMOK_COMBAT_REACH = 10.5f;
 
 inline constexpr float GORMOK_CARRIER_MELEE_RANGE = 10.0f;
 static_assert(GORMOK_CARRIER_MELEE_RANGE < PlayerMeleeRange(GORMOK_COMBAT_REACH), "the rider stops inside his melee ring");
-
-uint32 GetGormokImpaleStacks(Unit* unit);
-
-Unit* GetGormokSwapTauntTarget(PlayerbotAI* botAI);
-
-bool GormokTankNeedsDefensive(PlayerbotAI* botAI);
-Player* GetGormokImpaleResetTarget(PlayerbotAI* botAI);
-bool GormokHandOfProtectionToCancel(PlayerbotAI* botAI);
-
-Unit* GetGormokSnoboldPick(PlayerbotAI* botAI);
-
-Unit* GetGormokForSnoboldCarrier(PlayerbotAI* botAI);
-
-Unit* GetGormokStompThreat(PlayerbotAI* botAI);
-
-Unit* GetGormokForStompCaster(PlayerbotAI* botAI);
-
-bool GetFireBombDodgeAnchor(PlayerbotAI* botAI, Position& anchor);
-
-void GetFireBombs(PlayerbotAI* botAI, std::vector<Position>& young, std::vector<Position>& old);
-
-bool IsInFireBombImpact(PlayerbotAI* botAI);
-
 }
 
 #endif
