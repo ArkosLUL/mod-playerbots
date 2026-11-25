@@ -13,8 +13,8 @@ Two commits, in this order:
   ranges out of `git show <base>:<file>`, as `docs/plans/raid-file-layout/split-example-marrowgar.py` does. Lazy writes
   stay where they are in this commit. Everything with external linkage goes in one namespace per folder, `Icc<Folder>`,
   `Uld<Folder>` or `ToC<Folder>` (pick another containing the folder name if that one is already a type), except names
-  that carry the folder name themselves, such as the definition accessor. Code outside the folder stays unchanged: the face
-  re-exports what it calls with `using` declarations. Row classes stay in the `.h` files. Proof:
+  that carry the folder's or a stem's name themselves, such as the definition accessor. Code outside the folder stays
+  unchanged: the face re-exports what it calls with `using` declarations. Row classes stay in the `.h` files. Proof:
   `python -I docs/plans/raid-file-layout/movecheck.py <base> src/Ai/Raid/<Raid>/<Folder>` must list only declarations,
   new function signatures and returns, and lines you can justify one by one in your report.
 - **Writes.** Switch every reader to a const accessor that `Find`s, never `For`s (the compile errors are your write

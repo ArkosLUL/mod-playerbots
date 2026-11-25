@@ -1071,9 +1071,17 @@ def namespace_functions(src: Source) -> list[NamespaceFunction]:
     return out
 
 
-def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
+@functools.lru_cache(maxsize=None)
+def folder_names(raid: str, folder: str) -> tuple[str, ...]:
+    stems = sorted(path.name.removesuffix("Definition.cpp")
+                   for path in (SRC / "Ai" / "Raid" / raid / folder).glob("*Definition.cpp"))
+    return (folder, *(stem for stem in stems if stem and folder not in stem))
+
+
+def free_functions_outside(src: Source, names: tuple[str, ...]) -> list[tuple[int, str]]:
     return [(fn.line, fn.name) for fn in namespace_functions(src)
-            if not fn.internal and not any(folder in ns for ns in fn.namespaces) and folder not in fn.name]
+            if not fn.internal and not any(n in ns for ns in fn.namespaces for n in names)
+            and not any(n in fn.name for n in names)]
 
 
 def check_boss_shape(sources) -> list[Finding]:
@@ -1086,10 +1094,12 @@ def check_boss_shape(sources) -> list[Finding]:
         for fn in namespace_functions(src):
             if not fn.internal:
                 defined[(folder, fn.namespaces, fn.name, fn.params)].append((src, fn.line))
-        for number, name in free_functions_outside(src, folder):
+        names = folder_names(raid_layout_parts(src.rel)[0], folder)
+        for number, name in free_functions_outside(src, names):
             out.append(Finding("boss-namespace", src.rel, number,
-                               f"{name} has external linkage, no {folder} in its name and no namespace naming "
-                               f"it: another boss's helper of the same name collides at link time"))
+                               f"{name} has external linkage, no {' or '.join(names)} in its name and no "
+                               f"namespace naming it: another boss's helper of the same name collides at link "
+                               f"time"))
         for number, line in enumerate(src.lines, 1):
             for found in RE_MUTABLE.finditer(line):
                 before, after = line[:found.start()].rstrip(), line[found.end():].lstrip()

@@ -145,9 +145,10 @@ An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `I
 `Shared/` and `RaidWide/` files keep the raid prefix (`ToCStagingDefinition.cpp`). Includes are bare
 names, so a file name is unique in the module ignoring case (a case-only clash breaks Windows and
 macOS), a header's against the core's and other modules' too. An external-linkage name sits in a
-namespace naming the folder (`IccMarrowgar`) or carries the folder name itself
-(`IccMarrowgarDefinition`): several bosses define `Refresh` or `StateFor`. A folder's stems share
-its namespace, so a helper two stems copied lives once, in a `Common` both include.
+namespace naming the folder (`IccMarrowgar`) or carries the folder's or a stem's name
+(`IccMarrowgarDefinition`; `ToCGormokDefinition` in `NorthrendBeasts/`): several bosses define
+`Refresh` or `StateFor`. A folder's stems share its namespace, so a helper two stems copied lives
+once, in a `Common` both include.
 
 | Write | Lives in |
 |---|---|
