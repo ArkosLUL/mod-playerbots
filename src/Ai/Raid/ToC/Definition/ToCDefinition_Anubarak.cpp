@@ -5,6 +5,7 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidTankDefensive.h"
 #include "Strategy.h"
 #include "ToCActions_Anubarak.h"
 #include "ToCEncounterGate.h"
@@ -85,6 +86,31 @@ bool AnubarakMainTankEngaged(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     return AnubarakEngaged(botAI) && IsAnubarakTankPlayer(bot) && GetAnubarakBurrowerTankSide(bot) < 0;
+}
+
+bool AnubarakMainTankKeepsLongDefensives(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!AnubarakEngaged(botAI) || !bot->GetMap()->IsHeroic() || !IsAnubarakPickupTank(bot) ||
+        bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT)
+        return false;
+
+    AnubarakPhase const phase = GetAnubarakPhase(botAI);
+    return phase == AnubarakPhase::Surface || phase == AnubarakPhase::Submerged;
+}
+
+bool AnubarakSwarmTankDefensiveRunning(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return AnubarakEngaged(botAI) && IsAnubarakPickupTank(bot) &&
+           GetAnubarakPhase(botAI) == AnubarakPhase::Swarm && bot->GetHealthPct() >= ANUBARAK_SIDE_DEFENSIVE_PCT &&
+           RunningTankDefensive(bot, false, 0);
+}
+
+bool AnubarakTankHasJob(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return AnubarakEngaged(botAI) && (GetAnubarakBurrowerTankSide(bot) >= 0 || IsAnubarakPickupTank(bot));
 }
 
 bool AnubarakKiteImmunitiesKept(PlayerbotAI* botAI)
@@ -212,6 +238,13 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak redirect guard", Role::Any, AnubarakEngaged, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});
     e.Block("anubarak taunt guard", Role::Any, AnubarakTauntWouldSteal, Family::Taunt);
+    e.Block("anubarak tank snare taunt guard", Role::Any, AnubarakTankHasJob, 0,
+            {"taunt on snare target", "heroic throw on snare target"});
+    std::vector<std::string> const longDefensives = {"last stand", "shield wall", "divine protection",
+                                                     "frenzied regeneration", "survival instincts",
+                                                     "icebound fortitude"};
+    e.Block("anubarak main tank defensive keep", Role::Any, AnubarakMainTankKeepsLongDefensives, 0, longDefensives);
+    e.Block("anubarak swarm tank defensive chain", Role::Any, AnubarakSwarmTankDefensiveRunning, 0, longDefensives);
     e.Block("anubarak sphere shooter drop guard", Role::Any, AnubarakShooterOnDutySphere, Family::DropTarget);
     e.Block("anubarak grip reserve", Role::Any, AnubarakGripOwed, 0, {"death grip"});
     e.Block("anubarak side tank grip reserve", Role::Any, AnubarakSideTankHolds, 0, {"death grip"});

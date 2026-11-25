@@ -1907,6 +1907,23 @@ class RefillPull(unittest.TestCase):
         self.assertEqual(ab.long_defensives_before(rows, SIDE0, 20000), [("divine protection", 13000)])
         self.assertEqual(ab.long_defensives_before(rows, SIDE1, 20000), [])
 
+    def test_the_main_tanks_long_defensives_outside_phase_3(self):
+        rows = [{"t": 1000, "guid": MAIN, "spell": "survival instincts", "phase": "P1", "side": None, "hp": 60.0},
+                {"t": 2000, "guid": MAIN, "spell": "barkskin", "phase": "P1", "side": None, "hp": 60.0},
+                {"t": 3000, "guid": MAIN, "spell": "frenzied regeneration", "phase": "P3", "side": None, "hp": 60.0},
+                {"t": 4000, "guid": SIDE0, "spell": "divine protection", "phase": "P1", "side": 0, "hp": 90.0}]
+        self.assertEqual([row["t"] for row in ab.main_long_defensive_rows(rows, MAIN)], [1000])
+        self.assertEqual(ab.main_long_defensive_rows(rows, None), [])
+
+    def test_a_phase_3_defensive_cast_on_top_of_a_running_one(self):
+        rows = [{"t": 1000, "guid": MAIN, "spell": "last stand", "phase": "P3"},
+                {"t": 6000, "guid": MAIN, "spell": "shield wall", "phase": "P3"},
+                {"t": 6500, "guid": SIDE0, "spell": "divine protection", "phase": "P3"},
+                {"t": 40000, "guid": MAIN, "spell": "last stand", "phase": "P3"}]
+        stacked = ab.stacked_defensive_rows(rows, MAIN)
+        self.assertEqual([(row["t"], up["t"]) for row, up in stacked], [(6000, 1000)])
+        self.assertEqual(ab.stacked_defensive_rows(rows, SIDE0), [])
+
     def test_a_tank_death_reads_the_12_s_before_it(self):
         rows = ab.tank_deaths(self.trace)
         self.assertEqual(len(rows), 1)

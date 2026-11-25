@@ -396,6 +396,11 @@ DEFENSIVE_PCT = radius("ANUBARAK_SIDE_DEFENSIVE_PCT")
 MAGIC_ONLY_DEFENSIVES = ("anti magic shell", "cloak of shadows")
 LONG_DEFENSIVES = ("last stand", "shield wall", "divine protection", "frenzied regeneration", "survival instincts",
                    "icebound fortitude")
+DEFENSIVE_WINDOW_MS = {"last stand": 20000, "shield wall": 12000, "divine protection": 12000, "barkskin": 12000,
+                       "frenzied regeneration": 10000, "survival instincts": 20000, "anti magic shell": 5000,
+                       "vampiric blood": 10000, "icebound fortitude": 12000}
+TANK_RULES = ("anubarak main tank defensive keep", "anubarak swarm tank defensive chain",
+              "anubarak tank snare taunt guard")
 TANK_FORMS = {9634: "Dire Bear Form", 5487: "Bear Form", 71: "Defensive Stance", 25780: "Righteous Fury",
               48263: "Frost Presence"}
 # Dying strips every aura in the same tick
@@ -8047,6 +8052,34 @@ def long_defensive_rows(rows: list[dict]) -> list[dict]:
             if row["side"] is not None and row["spell"] in LONG_DEFENSIVES and row["phase"] != "P3"]
 
 
+def main_long_defensive_rows(rows: list[dict], main: int | None) -> list[dict]:
+    return [row for row in rows if main is not None and row["guid"] == main and row["side"] is None
+            and row["spell"] in LONG_DEFENSIVES and row["phase"] != "P3"]
+
+
+def stacked_defensive_rows(rows: list[dict], guid: int) -> list[tuple[dict, dict]]:
+    """Each phase 3 defensive `guid` cast while another of its own was still up, with that one, its buff read
+    as lasting DEFENSIVE_WINDOW_MS from its cast."""
+    mine = [row for row in rows if row["guid"] == guid]
+    out = []
+    for index, row in enumerate(mine):
+        if row["phase"] != "P3":
+            continue
+        up = next((prev for prev in reversed(mine[:index])
+                   if prev["t"] + DEFENSIVE_WINDOW_MS.get(prev["spell"], 0) > row["t"]), None)
+        if up is not None:
+            out.append((row, up))
+    return out
+
+
+def tank_rule_vetoes(trace: Trace) -> dict[str, collections.Counter]:
+    out: dict[str, collections.Counter] = {rule: collections.Counter() for rule in TANK_RULES}
+    for rec in trace.of("veto"):
+        if rec.get("m") in out:
+            out[rec["m"]][rec.get("a")] += 1
+    return out
+
+
 def long_defensives_before(rows: list[dict], guid: int, when: int) -> list[tuple[str, int]]:
     last: dict[str, int] = {}
     for row in rows:
@@ -8382,12 +8415,27 @@ def show_tanks(trace: Trace) -> None:
               f" {DEFENSIVE_PCT:.0f}%+ health: {len(high)} of {len(long_rows)}"
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in high))
+        main = main_tank(trace, samples)
+        main_rows = main_long_defensive_rows(rows, main)
+        main_high = [row for row in main_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
+        print(f"  long defensives the main tank cast outside phase 3 at {DEFENSIVE_PCT:.0f}%+ health:"
+              f" {len(main_high)} of {len(main_rows)}"
+              + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
+                        for row in main_high))
+        stacked = [] if main is None else stacked_defensive_rows(rows, main)
+        print("  phase 3 main tank defensives cast with another of its own still up: "
+              + ("none" if not stacked else "; ".join(
+                  f"{clock(row['t'])} {row['spell']} on {up['spell']} from {clock(up['t'])}" for row, up in stacked)))
         per_tank: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
         for row in rows:
             per_tank[row["guid"]][row["spell"]] += 1
         print("  casts per tank: " + "; ".join(
             f"{trace.name(guid)} " + ", ".join(f"{spell} {n}" for spell, n in counts.most_common())
             for guid, counts in sorted(per_tank.items(), key=lambda item: trace.name(item[0]))))
+    vetoes = tank_rule_vetoes(trace)
+    print("  tank rule vetoes by action: " + "; ".join(
+        f"{rule} " + (", ".join(f"{action} {n}" for action, n in counts.most_common()) or "none")
+        for rule, counts in vetoes.items()))
 
     drops = form_drops(trace)
     print(f"\n  a tank's form or stance lost while he was up, deaths left out, with the act row within"
@@ -9903,7 +9951,9 @@ SECTIONS = (
      " the hits landed outside that contact, the standing front hits landed a swing and anub.backup rows, the"
      " main tank's Expose Weakness with the burrowers and his area casts before it, side tank area casts per surfaced phase and anub.saoe rows, its picks against its casts and"
      " the FAILED ones, each tank defensive cast with its stack and health after the last logged hit, a side"
-     " tank's long defensives outside phase 3 at half health or more, a tank form or stance lost"
+     " tank's and the main tank's long defensives outside phase 3 at half health or more, the main tank's phase 3"
+     " defensives cast with another of its own still up, the vetoes of the main tank defensive keep, the swarm"
+     " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each tank death with the damage and heals before it,"
      " its last anub.defensive, its highest health in the 6 s before and a side tank's last long defensives",
      show_tanks),
