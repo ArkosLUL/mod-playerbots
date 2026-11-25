@@ -430,7 +430,6 @@ GUARDIAN_TAUNTS = set(TAUNT_SPELLS) | {6795, 31789}
 TANK_TAUNT_SPELLS = {355, 62124, 56222, 6795, 31790}
 # Holds the bot tanks' class taunt actions in phase 3; guardian control casts its own directly.
 PHASE_3_TAUNT_HOLD = "yogg-saron phase 3 taunt hold"
-# Army of the Dead's ghouls take Guardians off the pile for 40 s and drop them together, near beacon 3.
 SPELL_ARMY_OF_THE_DEAD = 42650
 NPC_ARMY_GHOUL = 24207
 PHASE_3_ARMY_HOLD = "yogg-saron phase 3 army hold"
@@ -3856,8 +3855,6 @@ def guardians_on(victims: dict[int, list[list]], tank: int, when: int, floor: fl
 
 def ghoul_hold(victims: dict[int, list[list]], ghouls: set, start: int, stop: int,
                step_ms: int = 1000, fresh_ms: int = 1500) -> tuple[int, int | None]:
-    """(peak, last): the most Guardians whose snapshot_rows row just before a 1 s sample, no older than `fresh_ms`
-    and alive, has one of `ghouls` as its target, and the last sample with any."""
     peak, last = 0, None
     for when in range(start, stop + 1, step_ms):
         count = 0
@@ -5309,7 +5306,8 @@ def show_phase3_army(trace: Trace, start: int, stop: int, rows: dict[int, list[l
         return
     victims = {guid: rows.get(guid, []) for guid in guardians}
     peak, last = ghoul_hold(victims, guids_of_entry(trace, NPC_ARMY_GHOUL), casts[0][0], stop)
-    cast_text = ", ".join(f"{clock(when)} (+{(when - start) / 1000:.0f} s) {trace.name(caster)}" for when, caster in casts)
+    cast_text = ", ".join(f"{clock(when)} (+{(when - start) / 1000:.0f} s) {trace.name(caster)}"
+                          for when, caster in casts)
     if last is None:
         print(f"    Army of the Dead : {cast_text}; no Guardian on its ghouls; held {held}")
         return

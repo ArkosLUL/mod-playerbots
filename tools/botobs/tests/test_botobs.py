@@ -1519,7 +1519,6 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.missed_verdicts([], taunts, swings, channels), (0, 0, 0))
 
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
-        # Rows are [t, ..., hp at index 6, victim at index 8]; ghouls 50 and 51, the tank 9.
         def row(t, hp, victim):
             return [t, 0, 0, 0, 0, 0, hp, 0, victim]
         victims = {

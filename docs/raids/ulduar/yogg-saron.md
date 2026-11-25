@@ -1934,10 +1934,10 @@ first.
   phase 2 stays held by the branch. `--phase3`: `burst cooldowns` (casts and the gate's veto rows by role).
 - **Army of the Dead is held in phase 3** (`yogg-saron phase 3 army hold`). The first goes out in phase 2, so
   a Death Knight's second landed +108-121 s into phase 3 in 9 of 11 pulls; its ghouls held up to 7-12
-  Guardians for 40 s and dropped them together within 14 s of beacon 3's heal. The tanks
-  went from 0-6 Guardians to 10-16 within 10 s, and 5 of the 11 lost their first tank within 25 s of a drop.
-  Meanwhile both tanks, holding nothing, walked off (a drag stage, a Sanity Well) and a fresh Guardian killed
-  a healer untaunted.
+  Guardians for 40 s and dropped them together within 14 s of beacon 3's heal. The tanks went from 0-6
+  Guardians to 10-16 within 10 s, and 5 of the 11 lost their first tank within 25 s of a drop. In one pull
+  both tanks, holding nothing meanwhile, walked off (a drag stage, a Sanity Well) and a fresh Guardian
+  killed a healer untaunted.
 
 ### The tanks in phase 3
 
