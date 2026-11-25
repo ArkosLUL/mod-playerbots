@@ -13,11 +13,12 @@ class Spell;
 
 namespace UldMimiron
 {
+struct MimironFightState;
+
 bool IsMimironTankAnchorSlot(PlayerbotAI* botAI, Player* bot);
 
-bool ClaimMimironPlasmaWindow(Player* bot);
-
 bool IsMimironTankDragReady(PlayerbotAI* botAI, Player* bot);
+void UpdateMimironTankDrag(MimironFightState& state, PlayerbotAI* botAI, Player* bot);
 
 bool IsMimironBombTank(PlayerbotAI* botAI, Player* bot);
 Unit* GetMimironBombBotToTaunt(PlayerbotAI* botAI, Player* bot);

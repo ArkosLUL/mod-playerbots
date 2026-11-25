@@ -46,12 +46,8 @@ Position MimironBombTankSpot(Unit* aerialCommandUnit)
                  ULDUAR_MIMIRON_ROOM_CENTER.GetPositionZ()));
 }
 
-bool GetMimironPhase3Slot(Player* bot, Group* group, Unit* focus, Position& out, uint32& index,
-                          uint32& count)
+std::vector<Position> MimironPhase3Slots(Player* bot, Group* group, uint32& index, uint32& count)
 {
-    if (!PlayerbotAI::IsRanged(bot))
-        return false;
-
     index = 0;
     count = 0;
 
@@ -67,8 +63,9 @@ bool GetMimironPhase3Slot(Player* bot, Group* group, Unit* focus, Position& out,
         ++count;
     }
 
+    std::vector<Position> slots;
     if (count == 0)
-        return false;
+        return slots;
 
     uint32 const rows = MimironRangedWedgeRows(count);
 
@@ -76,7 +73,6 @@ bool GetMimironPhase3Slot(Player* bot, Group* group, Unit* focus, Position& out,
     float const centreline = ULDUAR_MIMIRON_ROOM_CENTER.GetAngle(
         ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionX(), ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionY());
 
-    std::vector<Position> slots;
     slots.reserve(count);
     for (uint32 i = 0; i < count; ++i)
     {
@@ -92,39 +88,63 @@ bool GetMimironPhase3Slot(Player* bot, Group* group, Unit* focus, Position& out,
                            ULDUAR_MIMIRON_ROOM_CENTER.GetPositionZ());
     }
 
+    return slots;
+}
+
+bool GetMimironPhase3Slot(Player* bot, Group* group, Unit* focus, Position& out, uint32& index,
+                          uint32& count)
+{
+    if (!PlayerbotAI::IsRanged(bot))
+        return false;
+
+    std::vector<Position> const slots = MimironPhase3Slots(bot, group, index, count);
+    if (slots.empty())
+        return false;
+
     float shiftX = 0.0f;
     float shiftY = 0.0f;
     MimironStickyShiftIntoRange(bot, slots, focus, shiftX, shiftY);
-
-    if (slots.empty())
-        return false;
 
     Position const& mine = slots[std::min(index, count - 1)];
     out = Position(mine.GetPositionX() + shiftX, mine.GetPositionY() + shiftY, mine.GetPositionZ());
     return true;
 }
 
-Position GetMimironPhase4TankSpot(PlayerbotAI* botAI, Player* bot)
+void UpdateMimironPhase3Shift(MimironFightState& state, Player* bot, Unit* focus)
 {
-    MimironFightState& state = MimironFightStateFor(bot);
+    uint32 index = 0;
+    uint32 count = 0;
+    std::vector<Position> const slots = MimironPhase3Slots(bot, bot->GetGroup(), index, count);
+    if (!slots.empty())
+        UpdateMimironStickyShift(state, slots, focus);
+}
+
+Position GetMimironPhase4TankSpot(Player* bot)
+{
+    MimironState const* state = MimironStateOf(bot);
+    return state && state->fight.tankSpotPickedMs ? state->fight.tankSpot : ULDUAR_MIMIRON_PHASE4_TANK_SPOT;
+}
+
+void UpdateMimironPhase4TankSpot(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
     Position const live = state.tankSpotPickedMs ? state.tankSpot : ULDUAR_MIMIRON_PHASE4_TANK_SPOT;
 
     if (state.tankSpotScanMs &&
         GetMSTimeDiffToNow(state.tankSpotScanMs) < ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS)
-        return live;
+        return;
 
     state.tankSpotScanMs = getMSTime();
 
     if (state.tankSpotPickedMs &&
         GetMSTimeDiffToNow(state.tankSpotPickedMs) < ULDUAR_MIMIRON_PHASE4_TANK_HOLD_MS)
-        return live;
+        return;
 
     if (Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001))
     {
         if (GetMimironSpinningUpSeconds(vx001) >= 0.0f ||
             vx001->HasAura(SPELL_P3WX2_LASER_BARRAGE_AURA_1) ||
             vx001->HasAura(SPELL_P3WX2_LASER_BARRAGE_AURA_2))
-            return live;
+            return;
     }
 
     MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
@@ -141,7 +161,7 @@ Position GetMimironPhase4TankSpot(PlayerbotAI* botAI, Player* bot)
 
     uint32 const liveFire = fireNear(live);
     if (liveFire <= ULDUAR_MIMIRON_PHASE4_TANK_FIRE_LIMIT)
-        return live;
+        return;
 
     Position best = live;
     uint32 bestFire = liveFire;
@@ -170,7 +190,7 @@ Position GetMimironPhase4TankSpot(PlayerbotAI* botAI, Player* bot)
     }
 
     if (bestFire + ULDUAR_MIMIRON_PHASE4_TANK_FIRE_MARGIN > liveFire)
-        return live;
+        return;
 
     state.tankSpot = best;
     state.tankSpotPickedMs = getMSTime();
@@ -182,8 +202,6 @@ Position GetMimironPhase4TankSpot(PlayerbotAI* botAI, Player* bot)
                  liveFire, bestFire);
         RaidObs::NoteDerived(bot, "mimiron.tankspot", line);
     }
-
-    return best;
 }
 
 bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, char const*& branch,
@@ -233,7 +251,7 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
 
         branch = "p4tank";
         out = staging || !IsMimironHardModeActive(botAI) ? ULDUAR_MIMIRON_PHASE4_TANK_SPOT
-                                                         : GetMimironPhase4TankSpot(botAI, bot);
+                                                         : GetMimironPhase4TankSpot(bot);
         return true;
     }
 
@@ -397,6 +415,38 @@ bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out)
     }
 
     return found;
+}
+
+void UpdateMimironSpread(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
+    bool const placed = IsNearMimironRoom(bot) && bot->GetGroup();
+    bool const firefighter = IsMimironHardModeActive(botAI);
+    bool const mainTank = PlayerbotAI::IsMainTank(bot);
+    bool const ranged = PlayerbotAI::IsRanged(bot);
+    bool const phase4 = IsMimironPhase4(bot);
+    Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
+    Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
+    Unit* aerialCommandUnit = GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
+
+    if (firefighter && leviathanMkII && !vx001 && !phase4)
+    {
+        if (mainTank && (placed || (!aerialCommandUnit && leviathanMkII->GetVictim() == bot)))
+            UpdateMimironTankDrag(state, botAI, bot);
+
+        if (placed && !mainTank && ranged)
+            UpdateMimironPhase1Camp(state, botAI, bot, leviathanMkII);
+    }
+
+    if (placed && aerialCommandUnit && !leviathanMkII && !vx001 && !mainTank && ranged &&
+        !IsMimironBombTank(botAI, bot))
+        UpdateMimironPhase3Shift(state, bot, aerialCommandUnit);
+
+    if (placed && firefighter && mainTank && phase4 && (leviathanMkII || vx001 || aerialCommandUnit) &&
+        (!leviathanMkII || !leviathanMkII->GetVictim() || leviathanMkII->GetVictim() == bot))
+        UpdateMimironPhase4TankSpot(state, botAI, bot);
+
+    if (firefighter && vx001 && ((placed && !(mainTank && phase4)) || IsMimironPhase2(botAI)))
+        UpdateMimironWedgeAim(state, botAI, bot);
 }
 
 bool IsMimironDisperseResetDue(PlayerbotAI* botAI, Player* bot)

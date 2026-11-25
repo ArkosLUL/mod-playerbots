@@ -11,7 +11,6 @@
 
 namespace UldMimiron
 {
-void NoteMimironFireDodge(Player* bot);
 bool IsMimironFireHoldActive(Player* bot);
 
 bool IsMimironNearFrostBomb(PlayerbotAI* botAI);

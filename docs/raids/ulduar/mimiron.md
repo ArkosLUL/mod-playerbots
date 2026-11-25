@@ -84,8 +84,9 @@ and 38%** of the time, 25°/345° **1.5% and 1.2%**; the south shadow is wider b
 south-west. Sliding the camp east buys nothing, since the range shift drags it back, and ±32° fixes
 only the north wedge.
 
-That margin is thin: 2 yd more westward drift puts the south edge back at 34%. `MimironPhase1CampTurn`
-turns the whole camp toward the room in 4° steps up to 16° until every slot sees the MK II
+That margin is thin: 2 yd more westward drift puts the south edge back at 34%. The encounter tick
+(`UpdateMimironCampTurn`) turns the whole camp toward the room in 4° steps up to 16° until every slot
+sees the MK II
 (`Map::isInLineOfSight` along the `IsWithinLOSInMap` ray from a 2 yd eye, fixed only so every bot builds
 the same camp: 1.2 or 2.5 yd answers the same), raid-wide on the 250 ms scan; it rises at once,
 falls back only after 15 s (`mimiron.campturn`), holds when no step clears, and never turns past the
@@ -108,7 +109,8 @@ floor ([range and reach](../../engine/raid-mechanics-lessons.md#range-and-reach)
 
 **The field converges on the camp, so its own anchor burns first**: one pull took 538k phase-1 flame
 damage, 26% of everything taken and nearly all of it on ranged and healers, with the median victim
-3.4 yd from the anchor. `GetMimironPhase1StackAnchor` walks the whole raid to a cleaner one: it counts
+3.4 yd from the anchor. The encounter tick (`UpdateMimironStackAnchor`; `GetMimironPhase1StackAnchor`
+only reads it) walks the whole raid to a cleaner one: it counts
 live nodes within `ULDUAR_MIMIRON_STACK_FIRE_RADIUS` (10) of each anchor, switches when the live one
 carries more than `_FIRE_LIMIT` (2) **and** another is cleaner by `_FIRE_MARGIN` (2), then holds it
 `_HOLD_MS` (15 s). Hysteresis both ways: chains grow 1.22 yd/s, so a bare "stand on the cleanest" paces
@@ -994,7 +996,8 @@ wedge left south slots 35-45 yd 3D from it (100 `arc spread <-> reach spell` a p
 `MimironShiftIntoRange`, shared with the phase 1 camp, moves the whole wedge toward the unit's ground
 point until its outermost slot is inside `spellDistance + unit reach + 1.5 − margin` in 3D, ~26.7 yd of
 floor under a hover. Recomputed every scan it slid every slot a yard per yard of drift (961 yd of
-formation walking in one phase), so `MimironStickyShiftIntoRange` keeps it raid-wide while every slot is
+formation walking in one phase), so the encounter tick (`UpdateMimironStickyShift`) keeps it raid-wide,
+for `MimironStickyShiftIntoRange` to read, while every slot is
 in reach and the fresh one is within `ULDUAR_MIMIRON_SHIFT_SLACK` (4, under the 5 yd tolerance), and
 recomputes it `SLACK` inside the limit. The phase 1 camp keeps the plain shift: that inset would pull
 its middle row inside Napalm's 24.5 yd floor.
@@ -1022,7 +1025,8 @@ melee get `p2melee`/`p4melee` opposite it.
 **`hmwedge` gives way to the Laser Barrage**, the one thing that outranks fire convergence: a 120° wedge
 overlapping the swept band cannot be walked out of once the beams ignite. The safe sector's bisector is
 `lead + π − sweep/2`, and it measured 117-126° wide, the wedge's own width, so the fit is exact and the
-aim has to be. `GetMimironWedgeCentreline` re-aims there at most once per barrage
+aim has to be. The encounter tick (`UpdateMimironWedgeAim`; `GetMimironWedgeCentreline` only reads it)
+re-aims there at most once per barrage
 (`ULDUAR_MIMIRON_WEDGE_REAIM_MS`, 20 s), latched raid-wide, and only while VX-001 is **still spinning
 up**: once lit, `lead` and `sweep` describe what is left, so the bisector moves every tick and would walk
 25 bots round the room under the beams. It moves nothing when the centreline and both edges are clear.
@@ -1036,7 +1040,7 @@ crosses fire, ranged and healers get no approach and stand where the dodge left 
 bearing past the band edge, and each later dodge (bomb, fire) moves the pile as one: once 10-12 of 14
 stood in one 60° cone for 20 s after the first barrage, two Rapid Bursts hit 12 and 11 of them (100k
 each), and the raid lost phase 2. So the first
-call at least 10 s after a re-aim with the beams off (`SettleMimironWedgeOffFire`, once per re-aim,
+tick at least 10 s after a re-aim with the beams off (`SettleMimironWedgeOffFire`, once per re-aim,
 latched raid-wide) counts the burning nodes within the 5 yd fire screen of the wedge's footprint (its rows
 off VX-001, ±60°) at each of 24 bearings within `ULDUAR_MIMIRON_WEDGE_MAX_TURN` (90°) of the re-aim and
 takes the fewest, ties nearest the current centreline, when the current holds more than
@@ -1208,7 +1212,8 @@ The 25-man bot (34148, 50.4k HP, ~63k empowered) also carries **Deafening Siren 
 silence, from `creature_template_addon`. Faction 16, so attackable.
 
 **Nobody kills one in phase 3.** `GetMimironKeptFireBots` keeps every live one while the
-encounter is in progress, raid-wide, folded every 250 ms, through phase 3: each puts out fire, so
+encounter is in progress, raid-wide, folded by the encounter tick every 250 ms, through phase 3: each
+puts out fire, so
 a dead one only lets the fire build, and a stray spray line is cheaper than pulling anyone off the
 rendezvous. The DPS picker has no fire bot entry then. Culls were measured: an early one spent 7% of phase 3
 output and 21% of ranged bot-seconds on them at ACU 97.9%; demoting them let six live together, spray
@@ -1451,7 +1456,8 @@ taken a Plasma Blast with the claim and hold in place.
 The 53 yd walk west works only if the MK II is his. He engaged at 13-15 s, walked at ~16, and the boss
 switched to a melee DPS 2-3 s later and stopped, leaving him on the MK II 20-65% of phase 1.
 
-`IsMimironTankDragReady` holds the anchor back until he owns it: `GetVictim() == bot` **and** threat at
+The encounter tick (`UpdateMimironTankDrag`; `IsMimironTankDragReady` only reads it) holds the anchor
+back until he owns it: `GetVictim() == bot` **and** threat at
 least `ULDUAR_MIMIRON_TANK_THREAT_LEAD` (1.3) times the highest **non-tank** threat, or `_HOLD_MAX_MS`
 (10 s), whichever first. Until then he has no slot, so `reach melee` owns him and he builds threat on the
 boss. It **latches** raid-wide in `MimironFightState`: a mid-phase dip must not restart the drag with the
@@ -1484,7 +1490,8 @@ as a loose target and flipped him 308 times a phase 4, so `mimiron phase 4 tank 
 phase 4 target to `MimironPhase4FocusAction` alone.
 
 **Under Firefighter the phase 4 tank spot moves off the fire.** The centre is where `p3tank` stood for
-three minutes. `GetMimironPhase4TankSpot` keeps the fixed spot until more than `_PHASE4_TANK_FIRE_LIMIT`
+three minutes. The encounter tick (`UpdateMimironPhase4TankSpot`) keeps the fixed spot until more than
+`_PHASE4_TANK_FIRE_LIMIT`
 (3) nodes lie within `_CLEAR_RADIUS` (14 yd: the 9 yd melee ring plus a node's 5), then drags to the
 least-burning of the centre and 8/16/24 yd rings × 12 bearings (24 plus the melee ring stays inside
 `ULDUAR_MIMIRON_ROOM_RADIUS`), only when it is `_FIRE_MARGIN` (2) cleaner, ties to the shorter drag.

@@ -13,12 +13,14 @@ class Group;
 
 namespace UldMimiron
 {
+struct MimironHandoverState;
+
 MimironHandoverStep GetMimironHandoverStep(PlayerbotAI* botAI, Player* bot);
 
 MimironHandoverStep CachedMimironHandoverStep(Player* bot);
 
-void UpdateMimironHandover(PlayerbotAI* botAI, Player* bot);
-void ResetMimironHandover(Player* bot);
+void UpdateMimironHandover(MimironHandoverState& state, PlayerbotAI* botAI, Player* bot);
+void ResetMimironHandover(MimironHandoverState& state);
 
 bool GetMimironHoldSlot(Player* bot, Group* group, Position& out, uint32& index, uint32& count);
 }

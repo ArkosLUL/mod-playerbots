@@ -106,53 +106,43 @@ bool IsMimironTankAnchorSlot(PlayerbotAI* botAI, Player* bot)
            GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) != nullptr;
 }
 
-bool ClaimMimironPlasmaWindow(Player* bot)
-{
-    if (!bot)
-        return false;
-
-    MimironFightState& state = MimironFightStateFor(bot);
-    if (state.plasmaWindowMs &&
-        GetMSTimeDiffToNow(state.plasmaWindowMs) < ULDUAR_MIMIRON_PLASMA_WINDOW_MS)
-        return state.plasmaClaimedBy == bot->GetGUID();
-
-    state.plasmaWindowMs = getMSTime();
-    state.plasmaClaimedBy = bot->GetGUID();
-    return true;
-}
-
 bool IsMimironTankDragReady(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot)
         return false;
 
-    MimironFightState& state = MimironFightStateFor(bot);
+    MimironState const* state = MimironStateOf(bot);
+    return state && state->fight.tankDragReady;
+}
+
+void UpdateMimironTankDrag(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
     if (state.tankDragReady)
-        return true;
+        return;
 
     Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
     if (!leviathanMkII)
-        return false;
+        return;
 
     if (!state.tankHoldStartedMs)
         state.tankHoldStartedMs = getMSTime();
     else if (GetMSTimeDiffToNow(state.tankHoldStartedMs) >= ULDUAR_MIMIRON_TANK_HOLD_MAX_MS)
     {
         state.tankDragReady = true;
-        return true;
+        return;
     }
 
     if (leviathanMkII->GetVictim() != bot)
-        return false;
+        return;
 
     ThreatManager& mgr = leviathanMkII->GetThreatMgr();
     float const tankThreat = mgr.GetThreat(bot);
     if (tankThreat <= 0.0f)
-        return false;
+        return;
 
     Group* group = bot->GetGroup();
     if (!group)
-        return false;
+        return;
 
     float highest = 0.0f;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -164,11 +154,8 @@ bool IsMimironTankDragReady(PlayerbotAI* botAI, Player* bot)
         highest = std::max(highest, mgr.GetThreat(member));
     }
 
-    if (tankThreat < highest * ULDUAR_MIMIRON_TANK_THREAT_LEAD)
-        return false;
-
-    state.tankDragReady = true;
-    return true;
+    if (tankThreat >= highest * ULDUAR_MIMIRON_TANK_THREAT_LEAD)
+        state.tankDragReady = true;
 }
 
 Unit* GetMimironPlasmaVictim(Player* bot)

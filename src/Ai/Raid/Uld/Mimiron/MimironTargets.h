@@ -14,9 +14,12 @@
 
 namespace UldMimiron
 {
+struct MimironFightState;
+
 std::vector<ObjectGuid> GetMimironKeptFireBots(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFireBotProtected(PlayerbotAI* botAI, Player* bot, Unit* fireBot);
 bool IsMimironFireBotCullActive(PlayerbotAI* botAI, Player* bot);
+void UpdateMimironFireBots(MimironFightState& state, PlayerbotAI* botAI, Player* bot);
 
 std::string GetMimironBombBotSnare(Player* bot);
 

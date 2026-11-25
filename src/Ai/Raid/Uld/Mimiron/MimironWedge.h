@@ -15,7 +15,10 @@ class Group;
 
 namespace UldMimiron
 {
+struct MimironFightState;
+
 Position const& GetMimironPhase1StackAnchor(PlayerbotAI* botAI, Player* bot);
+void UpdateMimironPhase1Camp(MimironFightState& state, PlayerbotAI* botAI, Player* bot, Unit* focus);
 
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 
@@ -34,11 +37,13 @@ uint32 MimironPhase4WedgeIndex(Group* group, Player* bot, uint32 rows, uint32 co
 
 void MimironStickyShiftIntoRange(Player* bot, std::vector<Position> const& slots, Unit* focus, float& shiftX,
                                  float& shiftY);
+void UpdateMimironStickyShift(MimironFightState& state, std::vector<Position> const& slots, Unit* focus);
 
 Position MimironPhase1CampSlot(Player* bot, Position const& anchor, Unit* focus, uint32 index,
                                uint32 count);
 
 float GetMimironWedgeCentreline(PlayerbotAI* botAI, Player* bot);
+void UpdateMimironWedgeAim(MimironFightState& state, PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

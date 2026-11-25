@@ -48,12 +48,11 @@ bool IsMimironPhase4Handover(Player* bot)
            aerialCommandUnit->GetHealthPct() < ULDUAR_MIMIRON_SPENT_HEALTH_PCT;
 }
 
-MimironFightState const& ScanMimironFireBots(Player* bot)
+void ScanMimironFireBots(MimironFightState& state, Player* bot)
 {
-    MimironFightState& state = MimironFightStateFor(bot);
     if (state.fireBotScanMs &&
         GetMSTimeDiffToNow(state.fireBotScanMs) < ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS)
-        return state;
+        return;
 
     state.fireBotScanMs = getMSTime();
     state.keptFireBots.clear();
@@ -68,12 +67,11 @@ MimironFightState const& ScanMimironFireBots(Player* bot)
             alive.push_back(fireBot->GetGUID());
 
     if (alive.empty())
-        return state;
+        return;
 
     std::sort(alive.begin(), alive.end());
     bool const cull = IsMimironPhase4Handover(bot) || IsMimironPhase4(bot);
     (cull ? state.culledFireBots : state.keptFireBots) = std::move(alive);
-    return state;
 }
 
 struct MimironDpsPicker
@@ -434,12 +432,23 @@ std::vector<ObjectGuid> GetMimironKeptFireBots(PlayerbotAI* botAI, Player* bot)
     if (!MimironFireBotsInPlay(botAI, bot))
         return {};
 
-    return ScanMimironFireBots(bot).keptFireBots;
+    MimironState const* state = MimironStateOf(bot);
+    return state ? state->fight.keptFireBots : std::vector<ObjectGuid>();
 }
 
 bool IsMimironFireBotCullActive(PlayerbotAI* botAI, Player* bot)
 {
-    return MimironFireBotsInPlay(botAI, bot) && !ScanMimironFireBots(bot).culledFireBots.empty();
+    if (!MimironFireBotsInPlay(botAI, bot))
+        return false;
+
+    MimironState const* state = MimironStateOf(bot);
+    return state && !state->fight.culledFireBots.empty();
+}
+
+void UpdateMimironFireBots(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (MimironFireBotsInPlay(botAI, bot))
+        ScanMimironFireBots(state, bot);
 }
 
 bool IsMimironFireBotProtected(PlayerbotAI* botAI, Player* bot, Unit* fireBot)

@@ -30,6 +30,7 @@
 #include "MimironDodges.h"
 #include "MimironHazards.h"
 #include "MimironSpread.h"
+#include "MimironState.h"
 #include "MimironTanks.h"
 #include "MimironTargets.h"
 #include "MimironWedge.h"

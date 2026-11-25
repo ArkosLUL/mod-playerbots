@@ -6,8 +6,6 @@
 
 #include "MimironDodges.h"
 
-#include <unordered_map>
-
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "MimironCore.h"
@@ -29,22 +27,13 @@ using namespace EncounterHelpers;
 
 namespace UldMimiron
 {
-void NoteMimironFireDodge(Player* bot)
-{
-    if (!bot)
-        return;
-
-    MimironFireDodgesFor(bot)[bot->GetGUID()] = getMSTime();
-}
-
 bool IsMimironFireHoldActive(Player* bot)
 {
     if (!bot)
         return false;
 
-    std::unordered_map<ObjectGuid, uint32> const& dodges = MimironFireDodgesFor(bot);
-    auto const it = dodges.find(bot->GetGUID());
-    return it != dodges.end() && GetMSTimeDiffToNow(it->second) < ULDUAR_MIMIRON_FLAMES_HOLD_MS;
+    MimironMine const* mine = MineOf(bot);
+    return mine && GetMSTimeDiffToNow(mine->fireDodgeMs) < ULDUAR_MIMIRON_FLAMES_HOLD_MS;
 }
 
 bool IsMimironNearFrostBomb(PlayerbotAI* botAI)

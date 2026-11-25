@@ -111,16 +111,16 @@ float PickMimironHoldBearing(PlayerbotAI* botAI, Player* bot)
 
 MimironHandoverStep CachedMimironHandoverStep(Player* bot)
 {
-    MimironHandoverState& state = MimironHandoverStateFor(bot);
-    if (!state.scanMs || GetMSTimeDiffToNow(state.scanMs) > ULDUAR_MIMIRON_HANDOVER_STALE_MS)
+    MimironState const* state = MimironStateOf(bot);
+    if (!state || !state->handover.scanMs ||
+        GetMSTimeDiffToNow(state->handover.scanMs) > ULDUAR_MIMIRON_HANDOVER_STALE_MS)
         return MimironHandoverStep::None;
 
-    return state.step;
+    return state->handover.step;
 }
 
-void UpdateMimironHandover(PlayerbotAI* botAI, Player* bot)
+void UpdateMimironHandover(MimironHandoverState& state, PlayerbotAI* botAI, Player* bot)
 {
-    MimironHandoverState& state = MimironHandoverStateFor(bot);
     state.scanMs = getMSTime();
 
     MimironHandoverStep const step = ReadMimironHandoverStep(botAI, bot);
@@ -138,9 +138,8 @@ void UpdateMimironHandover(PlayerbotAI* botAI, Player* bot)
     }
 }
 
-void ResetMimironHandover(Player* bot)
+void ResetMimironHandover(MimironHandoverState& state)
 {
-    MimironHandoverState& state = MimironHandoverStateFor(bot);
     state.step = MimironHandoverStep::None;
     state.picked = false;
 }
@@ -155,8 +154,8 @@ MimironHandoverStep GetMimironHandoverStep(PlayerbotAI* botAI, Player* bot)
 
 bool GetMimironHoldSlot(Player* bot, Group* group, Position& out, uint32& index, uint32& count)
 {
-    MimironHandoverState const& state = MimironHandoverStateFor(bot);
-    if (!state.picked)
+    MimironState const* state = MimironStateOf(bot);
+    if (!state || !state->handover.picked)
         return false;
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -180,7 +179,7 @@ bool GetMimironHoldSlot(Player* bot, Group* group, Position& out, uint32& index,
     float const radius = ULDUAR_MIMIRON_HOLD_OUTER_RADIUS - static_cast<float>(row) * ULDUAR_MIMIRON_HOLD_ROW_STEP;
     float const offset = (static_cast<float>(index % perRow) - 0.5f * static_cast<float>(inRow - 1)) *
                          ULDUAR_MIMIRON_HOLD_SPACING / radius;
-    float const bearing = Position::NormalizeOrientation(state.bearing + offset);
+    float const bearing = Position::NormalizeOrientation(state->handover.bearing + offset);
 
     out = Position(ULDUAR_MIMIRON_ROOM_CENTER.GetPositionX() + radius * std::cos(bearing),
                    ULDUAR_MIMIRON_ROOM_CENTER.GetPositionY() + radius * std::sin(bearing),

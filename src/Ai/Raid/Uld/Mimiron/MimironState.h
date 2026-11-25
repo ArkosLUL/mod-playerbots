@@ -78,12 +78,26 @@ struct MimironHandoverState
     float bearing = 0.0f;
 };
 
-MimironObsState& MimironObsStateFor(Player* bot);
-MimironFightState& MimironFightStateFor(Player* bot);
-std::unordered_map<ObjectGuid, uint32>& MimironFireDodgesFor(Player* bot);
-MimironHandoverState& MimironHandoverStateFor(Player* bot);
+struct MimironMine
+{
+    uint32 fireDodgeMs = 0;
+};
 
-void ResetMimironFightState(Player* bot);
+struct MimironState
+{
+    MimironObsState obs;
+    MimironFightState fight;
+    MimironHandoverState handover;
+    std::unordered_map<ObjectGuid, MimironMine> mine;
+};
+
+MimironState const* MimironStateOf(Player* bot);
+MimironMine const* MineOf(Player* self);
+
+bool ClaimMimironPlasmaWindow(Player* bot);
+void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse);
+void NoteMimironCoreSpent(Player* bot);
+void NoteMimironFireDodge(Player* bot);
 
 bool MimironTick(PlayerbotAI* botAI);
 }

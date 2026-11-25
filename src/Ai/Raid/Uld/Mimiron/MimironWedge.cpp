@@ -182,12 +182,11 @@ bool MimironSlotSeesFocus(Position const& slot, Unit* focus)
                                             VMAP::ModelIgnoreFlags::Nothing);
 }
 
-float MimironPhase1CampTurn(Player* bot, Position const& anchor, Unit* focus, uint32 count)
+void UpdateMimironCampTurn(MimironFightState& state, Player* bot, Position const& anchor, Unit* focus, uint32 count)
 {
-    MimironFightState& state = MimironFightStateFor(bot);
     if (!focus || (state.campTurnScanMs &&
                    GetMSTimeDiffToNow(state.campTurnScanMs) < ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS))
-        return state.campTurn;
+        return;
 
     state.campTurnScanMs = getMSTime();
 
@@ -205,7 +204,7 @@ float MimironPhase1CampTurn(Player* bot, Position const& anchor, Unit* focus, ui
     }
 
     if (wanted < 0.0f)
-        return state.campTurn;
+        return;
 
     float const before = state.campTurn;
     if (wanted > state.campTurn)
@@ -225,26 +224,24 @@ float MimironPhase1CampTurn(Player* bot, Position const& anchor, Unit* focus, ui
         snprintf(line, sizeof(line), "%.0f", state.campTurn * 180.0f / static_cast<float>(M_PI));
         RaidObs::NoteDerived(bot, "mimiron.campturn", line);
     }
-
-    return state.campTurn;
 }
 
-float SettleMimironWedgeOffFire(PlayerbotAI* botAI, Player* bot, Unit* vx001, MimironFightState& state,
-                                float current)
+void SettleMimironWedgeOffFire(PlayerbotAI* botAI, Player* bot, Unit* vx001, MimironFightState& state,
+                               float current)
 {
     if (!state.wedgeAimedMs || state.wedgeSettledAimMs == state.wedgeAimedMs ||
         static_cast<float>(GetMSTimeDiffToNow(state.wedgeAimedMs)) <
             ULDUAR_MIMIRON_BARRAGE_FIRE_SECONDS * IN_MILLISECONDS)
-        return current;
+        return;
 
     state.wedgeSettledAimMs = state.wedgeAimedMs;
     if (!IsMimironPhase2(botAI))
-        return current;
+        return;
 
     Group* group = bot->GetGroup();
     uint32 const count = group ? CountMimironWedgeMembers(group) : 0;
     if (count == 0)
-        return current;
+        return;
 
     float const outerRow = ULDUAR_MIMIRON_PHASE3_MIN_RADIUS +
                            static_cast<float>(MimironRangedWedgeRows(count) - 1) * ULDUAR_MIMIRON_PHASE3_SPACING;
@@ -289,8 +286,55 @@ float SettleMimironWedgeOffFire(PlayerbotAI* botAI, Player* bot, Unit* vx001, Mi
                  state.wedgeBearing * 180.0f / static_cast<float>(M_PI), liveFire, bestFire);
         RaidObs::NoteDerived(bot, "mimiron.wedge", line);
     }
+}
 
-    return state.wedgeBearing;
+void UpdateMimironStackAnchor(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (state.stackScanMs &&
+        GetMSTimeDiffToNow(state.stackScanMs) < ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS)
+        return;
+
+    state.stackScanMs = getMSTime();
+
+    if (state.stackPickedMs && GetMSTimeDiffToNow(state.stackPickedMs) < ULDUAR_MIMIRON_STACK_HOLD_MS)
+        return;
+
+    MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
+
+    uint32 counts[ULDUAR_MIMIRON_PHASE1_STACK_COUNT] = {};
+    for (uint8 i = 0; i < ULDUAR_MIMIRON_PHASE1_STACK_COUNT; ++i)
+    {
+        Position const& spot = ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[i];
+        for (Position const& flame : hazards.flames)
+        {
+            if (spot.GetExactDist2d(flame.GetPositionX(), flame.GetPositionY()) <=
+                ULDUAR_MIMIRON_STACK_FIRE_RADIUS)
+                ++counts[i];
+        }
+    }
+
+    uint8 const live = state.stackAnchor;
+    if (counts[live] <= ULDUAR_MIMIRON_STACK_FIRE_LIMIT)
+        return;
+
+    uint8 best = live;
+    for (uint8 i = 0; i < ULDUAR_MIMIRON_PHASE1_STACK_COUNT; ++i)
+        if (counts[i] + ULDUAR_MIMIRON_STACK_FIRE_MARGIN <= counts[best])
+            best = i;
+
+    if (best == live)
+        return;
+
+    state.stackAnchor = best;
+    state.stackPickedMs = getMSTime();
+
+    if (RaidObs::Active())
+    {
+        char line[48];
+        snprintf(line, sizeof(line), "%u:%u -> %u:%u", uint32(live), counts[live], uint32(best),
+                 counts[best]);
+        RaidObs::NoteDerived(bot, "mimiron.stack", line);
+    }
 }
 }
 
@@ -402,7 +446,22 @@ void MimironStickyShiftIntoRange(Player* bot, std::vector<Position> const& slots
     if (!bot || !focus)
         return;
 
-    MimironFightState& state = MimironFightStateFor(bot);
+    MimironState const* state = MimironStateOf(bot);
+    if (state && state->fight.shiftFocusEntry == focus->GetEntry())
+    {
+        shiftX = state->fight.shiftX;
+        shiftY = state->fight.shiftY;
+    }
+}
+
+void UpdateMimironStickyShift(MimironFightState& state, std::vector<Position> const& slots, Unit* focus)
+{
+    float shiftX = 0.0f;
+    float shiftY = 0.0f;
+    MimironShiftIntoRange(slots, focus, shiftX, shiftY, ULDUAR_MIMIRON_SHIFT_SLACK);
+    if (!focus)
+        return;
+
     if (state.shiftFocusEntry == focus->GetEntry())
     {
         float const reach = MimironWedgeReach(focus);
@@ -413,11 +472,7 @@ void MimironStickyShiftIntoRange(Player* bot, std::vector<Position> const& slots
                                                                       state.shiftY) <= 0.0f;
                                          });
         if (inReach && std::hypot(state.shiftX - shiftX, state.shiftY - shiftY) <= ULDUAR_MIMIRON_SHIFT_SLACK)
-        {
-            shiftX = state.shiftX;
-            shiftY = state.shiftY;
             return;
-        }
     }
 
     state.shiftFocusEntry = focus->GetEntry();
@@ -428,88 +483,59 @@ void MimironStickyShiftIntoRange(Player* bot, std::vector<Position> const& slots
 Position MimironPhase1CampSlot(Player* bot, Position const& anchor, Unit* focus, uint32 index,
                                uint32 count)
 {
+    MimironState const* state = MimironStateOf(bot);
     std::vector<Position> const slots =
-        MimironPhase1CampSlots(anchor, focus, count, MimironPhase1CampTurn(bot, anchor, focus, count));
+        MimironPhase1CampSlots(anchor, focus, count, state ? state->fight.campTurn : 0.0f);
     return slots[std::min(index, count - 1)];
+}
+
+void UpdateMimironPhase1Camp(MimironFightState& state, PlayerbotAI* botAI, Player* bot, Unit* focus)
+{
+    UpdateMimironStackAnchor(state, botAI, bot);
+
+    Group* group = bot->GetGroup();
+    uint32 const count = group ? CountMimironWedgeMembers(group) : 0;
+    if (count)
+        UpdateMimironCampTurn(state, bot, ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state.stackAnchor], focus, count);
 }
 
 Position const& GetMimironPhase1StackAnchor(PlayerbotAI* botAI, Player* bot)
 {
-    if (!botAI || !bot)
-        return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[0];
-
-    MimironFightState& state = MimironFightStateFor(bot);
-
-    if (state.stackScanMs &&
-        GetMSTimeDiffToNow(state.stackScanMs) < ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS)
-        return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state.stackAnchor];
-
-    state.stackScanMs = getMSTime();
-
-    if (state.stackPickedMs && GetMSTimeDiffToNow(state.stackPickedMs) < ULDUAR_MIMIRON_STACK_HOLD_MS)
-        return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state.stackAnchor];
-
-    MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
-
-    uint32 counts[ULDUAR_MIMIRON_PHASE1_STACK_COUNT] = {};
-    for (uint8 i = 0; i < ULDUAR_MIMIRON_PHASE1_STACK_COUNT; ++i)
-    {
-        Position const& spot = ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[i];
-        for (Position const& flame : hazards.flames)
-        {
-            if (spot.GetExactDist2d(flame.GetPositionX(), flame.GetPositionY()) <=
-                ULDUAR_MIMIRON_STACK_FIRE_RADIUS)
-                ++counts[i];
-        }
-    }
-
-    uint8 const live = state.stackAnchor;
-    if (counts[live] <= ULDUAR_MIMIRON_STACK_FIRE_LIMIT)
-        return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[live];
-
-    uint8 best = live;
-    for (uint8 i = 0; i < ULDUAR_MIMIRON_PHASE1_STACK_COUNT; ++i)
-        if (counts[i] + ULDUAR_MIMIRON_STACK_FIRE_MARGIN <= counts[best])
-            best = i;
-
-    if (best == live)
-        return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[live];
-
-    state.stackAnchor = best;
-    state.stackPickedMs = getMSTime();
-
-    if (RaidObs::Active())
-    {
-        char line[48];
-        snprintf(line, sizeof(line), "%u:%u -> %u:%u", uint32(live), counts[live], uint32(best),
-                 counts[best]);
-        RaidObs::NoteDerived(bot, "mimiron.stack", line);
-    }
-
-    return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[best];
+    MimironState const* state = botAI && bot ? MimironStateOf(bot) : nullptr;
+    return ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state ? state->fight.stackAnchor : 0];
 }
 
-float GetMimironWedgeCentreline(PlayerbotAI* botAI, Player* bot)
+float GetMimironWedgeCentreline(PlayerbotAI* /*botAI*/, Player* bot)
 {
     float const east = ULDUAR_MIMIRON_ROOM_CENTER.GetAngle(
         ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionX(), ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionY());
 
-    MimironFightState& state = MimironFightStateFor(bot);
+    MimironState const* state = MimironStateOf(bot);
+    return state && state->fight.wedgeAimedMs ? state->fight.wedgeBearing : east;
+}
+
+void UpdateMimironWedgeAim(MimironFightState& state, PlayerbotAI* botAI, Player* bot)
+{
+    float const east = ULDUAR_MIMIRON_ROOM_CENTER.GetAngle(
+        ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionX(), ULDUAR_MIMIRON_PHASE3_STAGE.GetPositionY());
     float const current = state.wedgeAimedMs ? state.wedgeBearing : east;
 
     Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
     if (!vx001)
-        return current;
+        return;
 
     MimironBarrageWindow const window = GetMimironBarrageWindow(bot, vx001);
     if (!window.valid)
-        return SettleMimironWedgeOffFire(botAI, bot, vx001, state, current);
+    {
+        SettleMimironWedgeOffFire(botAI, bot, vx001, state, current);
+        return;
+    }
 
     if (window.untilLive <= 0.0f)
-        return current;
+        return;
 
     if (state.wedgeAimedMs && GetMSTimeDiffToNow(state.wedgeAimedMs) < ULDUAR_MIMIRON_WEDGE_REAIM_MS)
-        return current;
+        return;
 
     auto const onWedge = [&](float bearing)
     {
@@ -526,7 +552,7 @@ float GetMimironWedgeCentreline(PlayerbotAI* botAI, Player* bot)
         clear = clear && IsMimironSpotBarrageSafe(vx001, window, onWedge(current + edge), 0.0f);
 
     if (clear)
-        return current;
+        return;
 
     state.wedgeBearing =
         Position::NormalizeOrientation(window.lead + static_cast<float>(M_PI) - 0.5f * window.sweep);
@@ -539,8 +565,6 @@ float GetMimironWedgeCentreline(PlayerbotAI* botAI, Player* bot)
                  state.wedgeBearing * 180.0f / static_cast<float>(M_PI));
         RaidObs::NoteDerived(bot, "mimiron.wedge", line);
     }
-
-    return state.wedgeBearing;
 }
 
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001)
