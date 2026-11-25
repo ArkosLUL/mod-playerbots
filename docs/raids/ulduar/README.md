@@ -3,20 +3,19 @@
 Strategy key `ulduar`, one strategy for all 14 encounters. Cross-raid conventions are in
 [../README.md](../README.md).
 
-Files are split per boss: `Action/UldActions_<Boss>.{h,cpp}`, `Trigger/UldTriggers_<Boss>.{h,cpp}`,
-with `Action/UldActions.h` and `Trigger/UldTriggers.h` as **thin umbrella headers** including the
-parts, so `UldActionContext.h`, `UldTriggerContext.h` and the registration maps include one header
-each.
+Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)); `UldActions.h` and
+`UldTriggers.h` at the raid root are **thin umbrella headers** including every boss's parts, so
+`UldActionContext.h`, `UldTriggerContext.h` and the registration maps include one header each.
 
 Every boss is an [encounter definition](../README.md#file-layout-and-wiring) in
-`Definition/UldDefinition_<Boss>.cpp`, listed in `Definition/UldDefinitions.h`; the two contexts
+`<Boss>/UldDefinition_<Boss>.cpp`, listed in `UldDefinitions.h`; the two contexts
 register only definitions, and `UldStrategy.cpp` adds each boss's nodes and multipliers in a fixed
 per-boss order, which sets node and veto order. `UldEncounterGate.h` holds the boss ids; it and
-`Util/UldScripts.h` copy the boss ids, `GetCreature` data types, NPC entries and the Keeper bits of
+`Shared/UldScripts.h` copy the boss ids, `GetCreature` data types, NPC entries and the Keeper bits of
 `PERSISTENT_DATA_WATCHERS_MASK` from the core's `ulduar.h`, which sits under `scripts/` and can't be
 included. The `UlduarBossData` values are indices into that file's `BossIds` enum, which
-`InstanceScript::GetCreature` takes, not NPC entries. `Util/UldData.h` holds only values no single encounter owns; a boss's ids, tuning and
-positions go in its `Util/UldEncounter_<Boss>.h`.
+`InstanceScript::GetCreature` takes, not NPC entries. `Shared/UldData.h` holds only values no single
+encounter owns; a boss's ids, tuning and positions go in its folder.
 
 Each boss doc records the upstream script and DBC facts its strategy keys off. Every one of them once
 silently disabled something, so re-check them after any parent-repo sync.

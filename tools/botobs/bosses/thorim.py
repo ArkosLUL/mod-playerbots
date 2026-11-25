@@ -56,7 +56,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
@@ -132,7 +132,7 @@ ORB_MATCH = 4.0
 CHAIN_WAIT_ORBS = (1, 2)
 SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step)?$")
 SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
-THORIM_SOURCE = RAID_ROOT / "Uld" / "Util" / "UldEncounter_Thorim.cpp"
+THORIM_SOURCE = raid_source_defining_or_missing("Uld", r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=")
 SHELTER_TABLE = re.compile(r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=\s*\{\{(.*?)\}\};", re.S)
 SHELTER_ROW = re.compile(r"\{\s*(\d+)\s*,\s*(\d+)\s*,\s*Position\s*\(\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,")
 WAIT_LOOK_MS = 4800

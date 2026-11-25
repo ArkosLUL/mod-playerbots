@@ -499,7 +499,7 @@ portal this way.
   non-attacking objects, or anything not yet on threat, use `GetFirstAliveUnitByEntry` — **which
   upstream has marked `// DO NOT USE, WILL BE REMOVED`** (`src/Util/EncounterHelpers.h`). It is still
   the right answer; Ulduar already calls its own copy, `GetUldUnitByEntry`
-  (`Raid/Uld/Util/UldTargets.h`), and other raids take the same route when it goes. Every
+  (`Raid/Uld/Shared/UldTargets.h`), and other raids take the same route when it goes. Every
   recommendation of it in `raids/` inherits this caveat. It also stops at `SightDistance` (100 yd): a
   far bot gets null, and shared encounter state reset on "no boss" is wiped for the whole raid — Flame
   Leviathan's posted engines flapped `fl.pursued` 26 times in one pull. A boss the instance script

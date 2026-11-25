@@ -480,7 +480,7 @@ working behaviour.
 ## Recording new work
 
 Durable encounter knowledge goes into the matching `<raid>.md` here, or into `<raid>/<boss>.md`
-where the raid has outgrown one file — Ulduar has, and its per-boss files mirror
-`src/Ai/Raid/Uld/Action/UldActions_<Boss>.cpp`. An in-flight plan lives in
+where the raid has outgrown one file — Ulduar, ToC and ICC have, one doc per boss folder
+`src/Ai/Raid/<Raid>/<Folder>/`. An in-flight plan lives in
 [../plans/](../plans/) only while the work is unfinished; when it ships, fold its durable content
 into the raid file and delete the plan.

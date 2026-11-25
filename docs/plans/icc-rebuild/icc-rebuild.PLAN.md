@@ -206,7 +206,7 @@ stage: a boss lane reports what they need.
 - taunts and tank swaps: `thorim.md`;
 - spread rings: `iron-assembly.md`;
 - direct targeting: `ignis.md` and `yogg-saron.md`;
-- definitions: `src/Ai/Raid/Uld/Definition/`.
+- definitions: `src/Ai/Raid/Uld/<Boss>/UldDefinition_<Boss>.cpp`.
 
 **Checks**, from the worktree root:
 

@@ -176,7 +176,7 @@ with no human client logged in, and reports from the RaidObs traces.
 **Fork and server**:
 - Bots read the master in 12 raid files: `ToC/Util/ToCHelpers_Staging.cpp` (`StagingLeader`
   :1027-1040: master, else group leader only when there is no master; a master off the instance gives
-  `nullptr`), `ToCActions_FactionChampionsDefence.cpp`, `Uld/Trigger/UldTriggers_FlameLeviathan.cpp`
+  `nullptr`), `ToCActions_FactionChampionsDefence.cpp`, `Uld/FlameLeviathan/UldTriggers_FlameLeviathan.cpp`
   (`master->GetVehicle()`), `UldTriggers_Thorim.cpp`, `UldActions_Thorim.cpp`, `UldEncounter_Thorim.cpp`,
   `UldTriggers_YoggSaron.cpp`, `UldEncounter_YoggSaron.cpp`, `UldActions_Auriaya.cpp` (all under
   `src/Ai/Raid/`).

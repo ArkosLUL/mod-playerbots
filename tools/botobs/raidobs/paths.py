@@ -33,3 +33,10 @@ def raid_sources_defining(raid: str, pattern: str) -> list[pathlib.Path]:
 
 def raid_source_defining(raid: str, pattern: str) -> pathlib.Path:
     return _only(raid_sources_defining(raid, pattern), f"matching {pattern}", raid)
+
+
+def raid_source_defining_or_missing(raid: str, pattern: str) -> pathlib.Path:
+    found = raid_sources_defining(raid, pattern)
+    if len(found) > 1:
+        _only(found, f"matching {pattern}", raid)
+    return found[0] if found else RAID_ROOT / raid / "missing"

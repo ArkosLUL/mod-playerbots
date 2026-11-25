@@ -17,7 +17,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NUMBER, Unknown, anchor, dist2, first_seen, frames, guids_of_entry, radius  # noqa: E402
-from raidobs.paths import RAID_ROOT, raid_sources_defining  # noqa: E402
+from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
@@ -5583,14 +5583,7 @@ def arc_slots() -> list[tuple[float, float]]:
     return out
 
 
-def _ring_slot_source():
-    found = raid_sources_defining("Uld", r"\bULDUAR_ALGALON_RING_SLOTS\s*=")
-    if len(found) > 1:
-        raise FileNotFoundError(f"ULDUAR_ALGALON_RING_SLOTS is defined in {len(found)} files")
-    return found[0] if found else RAID_ROOT / "Uld" / "ULDUAR_ALGALON_RING_SLOTS.missing"
-
-
-ALGALON_SOURCE = _ring_slot_source()
+ALGALON_SOURCE = raid_source_defining_or_missing("Uld", r"\bULDUAR_ALGALON_RING_SLOTS\s*=")
 
 
 def algalon_source() -> str:
