@@ -1164,8 +1164,12 @@ within 20 yd, since Tricks moves only the threat of what the rogue hits.
 
 **Shadow Strike** gets one interrupter per casting burrower, derived once per instance per ms, since
 25H's four a wave overlap their 8 s casts. Each goes to its victim if unmarked with an interrupt
-ready, else to the lowest-guid alive unmarked group member with one ready within 30 yd; nobody holds
-two casts. First castable of kick, pummel, shield bash, counterspell, wind shear, mind
+ready, else to the lowest-guid alive unmarked group member with one ready within 30 yd but a side
+tank or the pickup tank, which interrupt only as the victim; nobody holds two casts. The test pools'
+lowest guids are tanks, so before that exclusion they took most open casts: in window 54 they walked
+up to 28 yd to 78, 49 with burrowers in tow; 25 of those burrowers submerged to full off Permafrost
+within 20 s, some at 9-38%, and in the 11 phase 3s with one the walker died 18-35 s later under two
+to four burrowers. First castable of kick, pummel, shield bash, counterspell, wind shear, mind
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
 concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
 Silencing Shot or Spell Lock. The guide uses AoE stuns (Shockwave, Holy Wrath), warriors and
@@ -1739,6 +1743,8 @@ he was up with burrowers out. Per flag:
   - life, submerges, share of samples within 6.4 yd of a Permafrost centre, Shadow Strike casts and
     whether 66134 damage followed, `interrupter`; each burrower's time holding `focus` and the share of
     living DPS bot samples on it meanwhile; `dps`.
+  - each `anubarak interrupt shadow strike` walk of a tank holding a side or him: yards, burrowers on it,
+    those under within 20 s.
   - each burrower's exit, side at the spawn then each owner after (a dead side tank moves them all, so
     the last says little), seconds to the first tank and to its owning side's tank, the spawn side tank's
     distance from its spot, per wave the focus start against the next wave, DPS bot casts at a burrower

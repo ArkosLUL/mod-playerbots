@@ -391,3 +391,100 @@ side tank death later than r4's medians (A 2:23, B 4:47, C 1:58); burrower melee
 under 318 of 386. Watch the bear on him in B and C (the user's kills had one)
 and the warrior in A, and whether the paladin side tank holds where B's did (1
 first death in 10). No change in what the hold walk does.
+
+## Round 6 (build f306fd18b, window 52)
+
+**Data.** `window52-anub-arak.md`: 12 pulls on toc1-toc6, 11 valid (toc3's
+re-pull engaged before DC's start step). Read `--phases`, `--tanks`,
+`--swarm`, `--healers`, `--threat`, `--pull`, `--burrowers` on all of them and
+on CT and CU, plus scratch scans of taunts, snare-taunt casts, phase 3 tank
+heals by healer, healer movement and max health from swarm ticks.
+
+**Deaths.** 380 in 12 pulls: burrower melee 296, Anub'arak melee 42,
+Penetrating Cold 15, Mandibles 8, Freezing Slash 6, Shadow Strike 6, Leeching
+Swarm 5, Impale 2. First deaths: C toc3 bear 6:31 (P3 +45 s), toc6 bear 6:47
+(+72 s), 6:20 (+31 s); A toc4 warrior 7:57 (+39 s, after 5 Mandibles deaths),
+6:38 (+36 s, after a healer), toc1 DK side 5:45 (P1c); B toc2 paladin side 6:35
+(+38 s), warrior side 6:28 (+36 s), toc5 paladin side 5:53 (P1c).
+
+**Stop rules.** Not polished (no kill). Not stuck: phase 3 is a new failure.
+
+**Previous fix (r5).** Works on its mechanic, per composition: C 3 of 3 pulls
+reach phase 3 with no death (window 50: first side tank death median 1:58); A 3
+of 4 with at most one (toc1's re-pull collapsed in P1b; median was 2:23); B 3
+of 4 (toc5's re-pull lost its warrior side tank to him at 0:19, below; median
+was 4:47). Burrower melee 296 of 380, now inside phase 3 cascades. The main tank
+had him by 0.7 s (toc5 Growl 0.59 s).
+
+**Failure and cause: the main tank dies first in phase 3 with its long
+defensives gone.**
+
+- The chain (`AnubarakLeechingSwarmOnTankTrigger`, `ToCTriggers_Anubarak.cpp:173`)
+  casts one `NextTankDefensive` at a time in `Swarm`, but the class nodes cast
+  the same buttons anytime: bear `medium health` → Frenzied Regeneration
+  (`BearDruidStrategy.cpp:121`), `low health` → Survival Instincts
+  (`FeralDruidStrategy.cpp:87`), warrior `low health` → Shield Wall
+  (`TankWarriorStrategy.cpp:235`).
+- `--tanks` (new main tank line): bears spent them before phase 3 at 50%+
+  (toc3 Survival Instincts 0:02 51%, Frenzied Regeneration 3:30 96%; toc2 0:18
+  63%, 3:34 100%; toc5 3:30 100%; toc6 FR 5:16 56%, SI 5:31 53%), A's warrior
+  Shield Wall 2:38 at 100%. CT and CU's bear: 0 of 0, Barkskin only.
+- So phase 3 had gaps: toc3 SI 5:48-6:08 and Barkskin, FR cooling until 6:30,
+  bear dead 6:31.7 (171k taken in 12 s, 137k healed); toc6 …1847 SI and Barkskin
+  out by 6:09, dead 6:20.1 (72% to 0 in 6 s: swarm 5-7.5k a tick, Freezing Slash
+  8.7k, a 19k swing at 29%); toc4 …1923 Last Stand 6:02.7, class Shield Wall
+  6:08.0 on top, both gone by 6:23, dead 6:39.0.
+- Classification: bug. The strategy means the main tank to chain its buttons
+  through phase 3 (boss doc, Phase 3); class nodes spend or stack them, as r1
+  found for side tanks.
+
+**Change.**
+
+- `ToCDefinition_Anubarak.cpp`: `anubarak main tank defensive keep` blocks the
+  pickup tank's class `last stand`, `shield wall`, `divine protection`,
+  `frenzied regeneration`, `survival instincts`, `icebound fortitude` in heroic
+  from the pull to `Swarm` at 50%+ health; `anubarak swarm tank defensive
+  chain` blocks the same in `Swarm` at 50%+ while one of its tank buttons runs
+  (`RunningTankDefensive`), every difficulty. The chain's own casts go by spell
+  id and are untouched. Barkskin, Vampiric Blood and Anti-Magic Shell stay free.
+- Second, small: `anubarak tank snare taunt guard` blocks `taunt on snare
+  target` and `heroic throw on snare target` for a side tank or the pickup
+  tank. toc5's re-pull: a warlock took him at 14.78 s, the warrior side tank
+  Tocvaa (burrowers on it) cast Taunt through `taunt on snare target` at
+  14.80 s and died at 19.39 s to 43.5k and 55.7k swings; toc4 …1327's warrior
+  main tank snare-taunted a burrower.
+- Reader `--tanks`: the main tank's long defensives outside phase 3 at 50%+,
+  its phase 3 casts with another of its own up, the three rules' vetoes; tests.
+- Boss doc: Phase 3, the RAID+6 row, the taunt guard, What a trace answers.
+- No shared code. A human main tank is untouched (blocks only reach bots).
+
+**Re-pull problems.**
+
+- toc5's re-pull collapse (2:00, him at 75.5%): failure 3 (the standoff, a
+  warlock's pull) and the snare taunt above.
+- toc3's re-pull: DC logistics, not the strategy. DC's run log has pull 1's
+  wipe at …786.8 and pull 2's engage at …789.8; the raid was revived at the drop
+  point (745, 135) 1.1 s before the engage, and at the first sample hunter
+  Toczak and his wolf (revived at 30%) targeted him, the wolf casting Dash and
+  Rabid at the engage. The trace keeps only snapshots before the engage, so the
+  opener is not provable; no node of ours runs before `AnubarakEngaged`. For
+  the orchestrator: DC revived before his reset finished.
+
+**Next window should show** (toc1-toc30, ten pulls per design). `--tanks`: the
+main tank's long defensives outside phase 3 at 50%+ 0 of N on every pull with
+`anubarak main tank defensive keep` vetoes, and no long one cast on another
+above 50% in phase 3; Survival Instincts and Frenzied Regeneration (bears) or
+Last Stand and Shield Wall (A's warrior) cast in phase 3 one after the other.
+Main tank first deaths in phase 3 under 5 of 9 and later than +31-72 s (C) and
++36-39 s (A). No Taunt from a side tank on him. Watch B's side tanks on wave 7
+and whether phase 3 lasts long enough for a kill.
+
+**Q4 (plan change, not built): C's healer duties in phase 3.** The duty rule
+(boss doc, Duty) gives priests and druids `cold` and paladins and shamans
+`tank`, moving one only when all sit on one side, so C (disc, holy priest,
+resto druid, resto shaman) has one tank healer for three tanks; A, B and the
+kills have two. In toc6 …1847's last 8 s before the bear died only the shaman
+cast big heals on it. Choice: keep the class split, or balance to two `tank`
+healers at 25 (the druid over, Nourish and HoTs on tanks). Recommendation:
+balance to two `tank` healers whenever the class split leaves one; it matches
+the kills' layout and costs the carriers one of three `cold` healers.
