@@ -2134,7 +2134,7 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   bot in phase 2), the strategies again in the actions, and a `YoggSaronTrigger` per Constrictor or Corruptor
   candidate in the resolver; use the name, a member or a free function. `YoggSaronCanInterrupt` builds a
   vector to test emptiness, for every bot every tick. Loop-invariant work: `YoggSaronHandoverState` +
-  `YoggSaronBotTankAlive` (a group walk) per parked Guardian in `YoggSaronPhase1Focus`,
+  `YoggSaronBotTankAlive` (a group walk) per parked Guardian in `ElectYoggSaronPhase1Focus`,
   `YoggSaronGuardianDiedWithin` per member, `YoggSaronCrusherStunHolds` per leftover × crusher. `"rti"` read
   several times in `YoggSaronIllusionRoomTrigger::IsActive`; `std::string` temporaries in `YoggSaronKickRank`
   and `YoggSaronInterruptSpellsFor`.
@@ -2149,8 +2149,8 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   and the kick action takes the first it can reach.
 - `"find target" yogg-saron` in the sanity retreat, and the `"nearest npcs"` semantics beyond the Guardian
   list: the value's own filters are part of the answer.
-- Holding the `YoggSaronStateFor` reference across a pass (51 call sites, a mutex each): entries can be
-  erased, and the gain is a few microseconds.
+- Holding the `YoggSaronStateOf` pointer across a pass (a mutex per call): entries can be erased, and the
+  gain is a few microseconds.
 - Trigger `checkInterval` throttling: it changes reaction time.
 
 ## Reading a trace
