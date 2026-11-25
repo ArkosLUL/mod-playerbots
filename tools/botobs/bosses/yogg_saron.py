@@ -430,6 +430,11 @@ GUARDIAN_TAUNTS = set(TAUNT_SPELLS) | {6795, 31789}
 TANK_TAUNT_SPELLS = {355, 62124, 56222, 6795, 31790}
 # Holds the bot tanks' class taunt actions in phase 3; guardian control casts its own directly.
 PHASE_3_TAUNT_HOLD = "yogg-saron phase 3 taunt hold"
+SPELL_ARMY_OF_THE_DEAD = 42650
+NPC_ARMY_GHOUL = 24207
+PHASE_3_ARMY_HOLD = "yogg-saron phase 3 army hold"
+ARMY_RELEASE_LOOK_MS = 10000
+ARMY_TANK_DEATH_LOOK_MS = 25000
 
 # Phase 3 split: ranged hit a Guardian only above the floor, otherwise Yogg; under it only in a gaze,
 # never once Weakened. Melee stay on Yogg except for a gaze or a beacon-healed Guardian over the floor on a tank.
@@ -3848,6 +3853,20 @@ def guardians_on(victims: dict[int, list[list]], tank: int, when: int, floor: fl
     return count
 
 
+def ghoul_hold(victims: dict[int, list[list]], ghouls: set, start: int, stop: int,
+               step_ms: int = 1000, fresh_ms: int = 1500) -> tuple[int, int | None]:
+    peak, last = 0, None
+    for when in range(start, stop + 1, step_ms):
+        count = 0
+        for own in victims.values():
+            row = row_before(own, when)
+            if row and when - row[0] <= fresh_ms and row[8] in ghouls and row[6] > 0:
+                count += 1
+        if count:
+            peak, last = max(peak, count), when
+    return peak, last
+
+
 def taunt_bounced(victim_rows: list[list], caster: int, when: int, tanks: set,
                   after_ms: int = TAUNT_BOUNCE_MS) -> bool:
     """Whether a Guardian `caster` taunted at `when` sat on another tank `after_ms` later, by its
@@ -5277,6 +5296,31 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
                     for when, name, at, pct in deferred))
 
 
+def show_phase3_army(trace: Trace, start: int, stop: int, rows: dict[int, list[list]], guardians: set,
+                     tanks: set) -> None:
+    held = sum(1 for rec in trace.of("veto") if rec.get("m") == PHASE_3_ARMY_HOLD and start <= rec["t"] <= stop)
+    casts = [(rec["t"], rec.get("s")) for rec in trace.of("cast")
+             if rec.get("sp") == SPELL_ARMY_OF_THE_DEAD and not rec.get("tr") and start <= rec["t"] <= stop]
+    if not casts:
+        print(f"    Army of the Dead : none, held {held}")
+        return
+    victims = {guid: rows.get(guid, []) for guid in guardians}
+    peak, last = ghoul_hold(victims, guids_of_entry(trace, NPC_ARMY_GHOUL), casts[0][0], stop)
+    cast_text = ", ".join(f"{clock(when)} (+{(when - start) / 1000:.0f} s) {trace.name(caster)}"
+                          for when, caster in casts)
+    if last is None:
+        print(f"    Army of the Dead : {cast_text}; no Guardian on its ghouls; held {held}")
+        return
+    before = sum(guardians_on(victims, tank, last) for tank in tanks)
+    after = max(sum(guardians_on(victims, tank, last + look) for tank in tanks)
+                for look in range(1000, ARMY_RELEASE_LOOK_MS + 1, 1000))
+    fell = sum(1 for rec in death_records(trace)
+               if rec.get("g") in tanks and last <= rec["t"] <= last + ARMY_TANK_DEATH_LOOK_MS)
+    print(f"    Army of the Dead : {cast_text}; Guardians on its ghouls up to {peak}, the last off them {clock(last)},"
+          f" on the tanks {before} -> up to {after} in {ARMY_RELEASE_LOOK_MS // 1000} s, tank deaths within"
+          f" {ARMY_TANK_DEATH_LOOK_MS // 1000} s {fell}; held {held}")
+
+
 def show_phase3_burst(trace: Trace, start: int, stop: int, roster: set) -> None:
     cast = collections.Counter(trace.role(rec.get("s")) for rec in trace.of("cast")
                                if rec.get("sp") in BURST_SPELLS and rec.get("s") in roster and not rec.get("tr")
@@ -5567,6 +5611,7 @@ def show_phase3(trace: Trace) -> None:
     if held:
         print(f"    yogg.tankhold    : {dict(held)}")
     show_phase3_tanks(trace, start, alive_end, rows, guardians, tanks, roster)
+    show_phase3_army(trace, start, alive_end, rows, guardians, tanks)
 
     # A Guardian peeled during a gaze goes untaunted until it has swung.
     gazes = [(rec["t"], rec["t"] + LUNATIC_GAZE_MS) for rec in trace.of("cast")
@@ -6450,7 +6495,7 @@ SECTIONS = (
      " the tanks, their power and Drain Life, the tank split and swaps, swings on the raid during a gaze,"
      " beacon heals, stacked heals, who else they reached, the tanks under them, drags and what the healed"
      " Guardian did to its holder, Deafening Roar and Aura Mastery, Lunatic Gaze, the damage split, area"
-     " casts, healer mana, phase 2 leftovers and the pets on them", show_phase3),
+     " casts, healer mana, phase 2 leftovers and the pets on them, Army of the Dead's ghouls", show_phase3),
     ("burn", "phase 3's end against the burn under 12 percent: the crossing, Yogg's fall before and after, tank deaths"
      " and the raid's last life from there, the ranged bots' targets and the Guardians' power after", show_burn),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"

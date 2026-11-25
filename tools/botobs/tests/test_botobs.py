@@ -1518,6 +1518,17 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.missed_verdicts([(3000, 5)], taunts, swings, channels, look_ms=100), (1, 0, 1))
         self.assertEqual(yogg_saron.missed_verdicts([], taunts, swings, channels), (0, 0, 0))
 
+    def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
+        def row(t, hp, victim):
+            return [t, 0, 0, 0, 0, 0, hp, 0, victim]
+        victims = {
+            1: [row(1000, 80, 50), row(4000, 30, 9)],
+            2: [row(1500, 60, 51), row(2500, 60, 51), row(3500, 0, 51)],
+            3: [row(1000, 100, 9)],
+        }
+        self.assertEqual(yogg_saron.ghoul_hold(victims, {50, 51}, 1000, 6000), (2, 3000))
+        self.assertEqual(yogg_saron.ghoul_hold(victims, {52}, 1000, 6000), (0, None))
+
     def test_mark_drains_clips_channels_to_the_mark(self):
         channels = [(500, 7, 5000), (4000, 7, 1200), (2000, 8, 5000), (12000, 7, 5000)]
         seconds, count, cut = yogg_saron.mark_drains(channels, 7, 1000, 10000)

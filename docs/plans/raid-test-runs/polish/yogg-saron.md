@@ -6,9 +6,10 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`), tests in
-`tools/botobs/tests/test_botobs.py` (`YoggPhases`); rounds 1-29 in `history/yogg-saron.md`. Window 35 is the first
+`tools/botobs/tests/test_botobs.py` (`YoggPhases`); rounds 1-30 in `history/yogg-saron.md`. Window 35 is the first
 on the professions rosters (all eleven at 450, perks and profession enchants), so trends across window 35 and
-earlier compare unlike rosters.
+earlier compare unlike rosters. From window 53 the pools are `uld1`-`uld30`, ten copies of each design (pool n is
+A, B or C by (n−1) mod 3); windows up to 52 had two per design, so their kill counts swing by a third a pull.
 
 **Fight model.**
 
@@ -19,34 +20,34 @@ earlier compare unlike rosters.
   inside 15 yd. A nova gap (6 s after any death, a Guardian under 30% is not killable), a chain rule, a non-tank AoE
   hold and a free low Guardian taking the focus back (r23) space the novas. What kills: two low Guardians side by
   side, one nova from full on a bar of 21.5-23.9k (enhancement shaman, rogues, a warrior), bars left at 62-70%, and
-  Guardians piling up off the stack. The handover walk (Sara dead to the ring, 18 s) is where most phase 1 deaths now
-  land: 6 of window 51's 8. Melee lost here shrink every brain team, the platform and the phase 3 drag pool.
+  Guardians piling up off the stack. The handover walk (Sara dead to the ring, 18 s) is where most phase 1 deaths
+  land. Melee lost here shrink every brain team, the platform and the phase 3 drag pool.
 - **Phase 2** (275-357 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
   illusion room, then hits the Brain until Induce Madness at 60 s, holding at 32% while a tentacle lives and
   finishing at 8 s left whatever the platform holds. The platform never clears a wave (stock grows each cycle), so
-  phase 3 opens mid-stun with 1-4 tentacles (Crusher 2.69M, Corruptor 0.81M).
+  phase 3 opens mid-stun with 1-4 tentacles (Crusher 2.69M, Corruptor 0.81M). DKs cast their first Army of the Dead
+  here (3:41-5:10 into the pull).
 - **Phase 3** (Brain at 30%). With no Thorim no Immortal Guardian dies; one spawns every 10 s at ~40 yd from Yogg
-  and leaves stasis at +4 s onto a fixed melee unless a taunt or hit comes first. Ranged stop at 30% (the user's
-  floor), so only tank, area and gaze-time melee damage takes a Guardian to Weakened. Phase 3 ranged rank a Crusher
-  tier 0 (above Guardians). Shadow Beacon every 45 s marks 3 Guardians that are dragged to lanes (one tank, then
-  DKs / paladins, hunters, bears); a mark nobody drags heals the tanks' pile to full and both tanks die in 6-10 s.
-  Draggers die mid-drag (16 of 115 paladin, DK and bear drags on windows 49-51, 6 before the heal, 10 in the 10 s
-  after, some in collapses), so the pool shrinks each beacon. A DK's second Army of the Dead lands +107-127 s in and its ghouls hold 9-14 Guardians
-  for 40 s. Under 12% ranged burn Yogg (r25): his fall goes from 0.09-0.15 to 0.14-0.19%/s; the race is then the
-  tanks' life against ~60-75 s to the kill. Tanks die under the pile, 8-14 Guardians after 12%; r29's facing turn
-  took the share behind them from 38% to 30% (45% to 32% in gazes).
+  and leaves stasis at +4 s onto a fixed melee unless a taunt or hit comes first, then runs to its threat top, often
+  a healer at the melee spot (one swing kills one, 25-75k). Ranged stop at 30% (the user's floor), so only tank,
+  area and gaze-time melee damage takes a Guardian to Weakened. Phase 3 ranged rank a Crusher tier 0 (above
+  Guardians). Shadow Beacon every 45 s marks 3 Guardians that are dragged to lanes (one tank, then DKs / paladins,
+  hunters, bears); a mark nobody drags heals the tanks' pile and both tanks die in 5-12 s. Draggers die mid-drag,
+  so the pool shrinks each beacon. Three things land at +135-185 s together: beacon 3, the 12% crossing (ranged burn
+  Yogg from there, r25: 0.13-0.19%/s, ~60-90 s to the kill) and, until r31, a DK's second Army of the Dead dropping
+  the 7-12 Guardians its ghouls held for 40 s. The race is then the tanks' life under 10-16 Guardians.
 
-**Compositions on c9b718c29 (window 51, one pull per pool, r29).** A meets the done rule (uld1 kill, 2 deaths).
+**Compositions on f306fd18b (window 52, one pull per pool, r30).** None meets the done rule.
 
-| Design | Pools | Outcome: Yogg's end, deaths (leftovers at phase 3) |
+| Design | Pools | Outcome: Yogg's end, deaths |
 |---|---|---|
-| A | uld1, uld4 | uld1 kill, 2 (2); uld4 kill, 4 (2) |
-| B | uld2, uld5 | uld2 kill, 6 (2); uld5 10.55%, 31 (3) |
-| C | uld3, uld6 | uld3 16.41%, 32 (2); uld6 kill, 11 (2) |
+| A | uld1, uld4 | uld1 6.53%, 32; uld4 7.55%, 33 |
+| B | uld2, uld5 | uld2 kill, 18; uld5 8.92%, 30 |
+| C | uld3, uld6 | uld3 10.42%, 32; uld6 10.09%, 32 |
 
-Phase 3 to 12%: C uld6 134 s, A 138-153 s, B 153-184 s, uld3 never. First tank death after 12%: A none, uld2
-+65 s, uld6 +69 s, uld5 +2 s (both tanks already under 9-12 at the crossing). Window 49 (r28): kills uld3 C 1 and
-uld6 C 7 only.
+Phase 3 to 12%: A 139-141 s, B 140-176 s, C 149-184 s. First tank death after 12%: A +24-27 s, uld2 +54 s, uld5
+−6 s (before it), C +6-7 s. Window 51 (r29, c9b718c29): kills uld1 A 2, uld4 A 4, uld2 B 6, uld6 C 11. Kills over the
+last four builds 0, 2, 4, 1 of 6.
 
 **Composition differences** (22 pulls on windows 35-37; designs per the roster table, 25-man fields 2 tanks, 4
 healers, 19 DPS):
@@ -54,37 +55,32 @@ healers, 19 DPS):
 1. **B loses its melee in phase 1** more often (4 of 8 pulls lost 3-6 melee in one nova tick; C 1, A 1). No
    composition cause found.
 2. **B's tanks (prot warrior + bear) are the weakest phase 3 pair**: two 30 yd single taunts, no Righteous Defense
-   or Death Grip; fresh Guardians on a raider a median 1.5-1.7 s a pull on c9b718c29 (A 0.3, C 0.5-0.8); behind
-   them 35-36% of the pile time after r29 (A 27%, C 28-31%). r24's Vigilance helps on its own target.
+   or Death Grip; fresh Guardians on a raider a median 1.5-2.1 s a pull (A 0.3-1.5, C 0.3-1.0); behind them 27-39%
+   of the pile time (A 29-35%, C 26-31%). r24's Vigilance helps on its own target.
 3. **B's and C's ranged deal less in phase 3** (window 51: B 78-82k/s, C 71-82k/s, A 97-104k/s). Not root-caused.
-4. **C is closest**: its bear (Growl only) is the weak half.
+4. **C is closest** on older windows: its bear (Growl only) is the weak half.
 
-**Open failures, ranked (c9b718c29, 6 pulls).**
+**Open failures, ranked (f306fd18b, 6 pulls).**
 
-1. Phase 3 Immortal Guardians, 77 in window 51 (121 in window 49): 58 in the two wipes. uld3: beacon 3 found two
-   draggers for three marks; two marks healed on the pile (one unclaimed, the bear's Growl missed on the other),
-   reaching 11 other Guardians, and both tanks died +6.0/+6.4 s (Q5). uld5: B's late race, tanks dead at the 12%
-   crossing.
-2. Draggers killed by their marks (window 51: uld3 4, uld6 3): the mark's first swing after a kick ends its Drain
-   Life (uld3 Uldzam, 33.8k), defensives spent before the heal, the return queue (3 marks back on 2 tanks' 8 s
-   taunts).
-3. Fresh Guardians on raiders: 10 pre-collapse deaths in window 51 (14 in window 49), mostly ranged and healers at
-   +2-12 s of a Guardian's life.
-4. Phase 1 at the handover: 6 (uld3 three melee in one tick at 62-64%, 6.6 s after the previous nova; Sara's
-   Blessing tails 2); Shadow Nova earlier 2 (one enhancement shaman). Death Ray 1.
+1. Phase 3 Immortal Guardians, 159 in window 52 (77 in window 51), nearly all in the collapse after both tanks die.
+   The ghoul drop (r31's pick): first tank death within 25 s of it in uld1, uld4, uld5, uld6; uld6 and uld4 also
+   took beacon 3's heal on the pile (11 and 5 Guardians reached) as the drop landed.
+2. Healers killed before the collapse: 6 in window 52 (1 in window 51), five by a fresh Guardian no tank held,
+   spawned 39-56 yd from the tanks at the pile, first victim a fixed melee, then the healer by heal threat, one
+   swing at 100%.
+3. Draggers killed by their marks and taunts that don't take (window 52: 12 `missed`, a hand-off to a hunter 5 s
+   late in uld6 left beacon 3's mark 13 yd from the pile).
+4. Phase 1: novas 5 (uld3's enhancement shaman three times through rezzes), Death Ray 3 in phase 2.
 
-Leads, not picked: Army of the Dead ghouls drop 9-14 Guardians at once when they expire; a chain-held Guardian on
-the stack waits on a lower one parked under the 35% floor while both bleed (window 37); the DK tank's Death Grip,
-the warrior's Challenging Shout and the bear's Challenging Roar are held by the phase 3 taunt hold and never cast
-by the control; a swap taker with one taunt (warrior, bear) spends it on a deferral and takes the pile 8 s later
-(uld5 holder dead 6.9 s after one at 45%; window 49 uld4 both tanks inside 10 s); draggers press their own
-defensive at the taunt, ~10 s before the heal (12 of 26 presses), and find it cooling 45 s later (uld3: two IBFs
-and a DP at beacon 1, both DKs dead at beacon 2); 5 of 13
-`missed` verdicts on windows 49-51 were taunts that took and lost the mark at the 3 s fade (the dragger deals no
-threat while walking); a phase 3 tank keeps its platform target and chases back to it (uld5 window 49); r29
-retargets for facing only while every lead is past 1.5. Older leads in history (rounds 17-20): Death Ray walks,
-`p1station`'s band test, `YoggSaronCloudLead`'s speed, the pet fallback, Crusher reach 4.5, the Diminish Power
-claim's timeout, casts on unkillable Guardians.
+Leads, not picked: a tank holding nothing leaves the pile in phase 3 (uld1: Uldxam to a Sanity Well, Uldxaa to a
+drag stage) and a fresh Guardian walks to the healers untaunted; Captured Mercenary Soldiers (Thorim's arena
+adds, Barbed Shot, Wing Clip) fought at the ranged spot in uld5 phase 3 and killed 2 (origin unknown, once); a
+chain-held Guardian on the stack waits on a lower one parked under the 35% floor while both bleed (window 37); the
+DK tank's Death Grip, the warrior's Challenging Shout and the bear's Challenging Roar are held by the phase 3 taunt
+hold and never cast by the control; a swap taker with one taunt (warrior, bear) spends it on a deferral and takes
+the pile 8 s later; draggers press their own defensive at the taunt, ~10 s before the heal (12 of 26 presses on
+windows 49-51); a phase 3 tank keeps its platform target and chases back to it (uld5 window 49); r29 retargets for
+facing only while every lead is past 1.5. Older leads: history, rounds 17-20.
 
 **Fixes in place.**
 
@@ -96,7 +92,7 @@ claim's timeout, casts on unkillable Guardians.
   under a Death Ray: fixed. r14 exit lead 1.2× (user): kept.
 - r16 a bot tank breaks Diminish Power (user (b)): kept, 0-2 Crushes on a breaking tank a window, none lethal.
 - r17 chain taunt at stasis end: fixed. Burst on phase 3 adds (shared `BurstCooldowns`): fixed on its own check.
-- r18 swap deferral for a Guardian on a raider (user): kept; tank deaths within 10 s of one: 2 in window 49, 1 in 51.
+- r18 swap deferral for a Guardian on a raider (user): kept; tank deaths within 10 s of one: 1 in window 52.
   Phase 3 melee held at the spot: fixed.
 - r19 back-line dodges stay outside the band: fixed (0 inside, 0 back-line nova hits in windows 29-37).
 - r20 AoE hold by `HitsNeighbours`, tank's stack attack killable first: fixed on its target for non-tanks.
@@ -105,14 +101,15 @@ claim's timeout, casts on unkillable Guardians.
 - r22 Diminish Power break once that Crusher's stack is carried below (Q2): kept (window 35).
 - r23 a free low Guardian takes the phase 1 focus back outside the handover too: kept (window 37).
 - r24 a warrior tank keeps Vigilance on the other tank in phase 3: kept (window 39).
-- r25 phase 3 ranged drop the Guardians for Yogg under 12% (Q3): kept (window 51: ranged 0.88-1.00 on Yogg after
-  it, his fall 0.14-0.19%/s in the four kills).
-- r26 at most living tanks − 1 bot tanks drag a beacon mark: fixed (window 48: every tank dragging 0 of 19 marks).
-- r28 no dragger whose pet or summon an unmarked Guardian is hitting: fixed (window 49: pets held 0 of 20 marks);
-  window 51's undragged uld3 mark is not this rule's (no candidate left to skip).
-- r29 a bot tank faces its pile (`yogg-saron tank pile facing`, gaze `pile`, `pile attack`): kept (window 51:
-  behind 30% out of gazes, 32% in, was 38% / 45%; Guardian deaths 121 → 77, kills 2 → 4).
-- r30 a drag taunt's `missed` verdict waits 1 s past a Drain Life that hid the switch: pending.
+- r25 phase 3 ranged drop the Guardians for Yogg under 12% (Q3): kept (window 52: ranged 0.69-0.98 on Yogg after
+  it).
+- r26 at most living tanks − 1 bot tanks drag a beacon mark: fixed (window 52: every tank dragging 0 of 22 marks).
+- r28 no dragger whose pet or summon an unmarked Guardian is hitting: fixed (pets held 0 marks in windows 49-52).
+- r29 a bot tank faces its pile (`yogg-saron tank pile facing`): kept (window 52: behind 31/32% A, 33/29% B,
+  28/29% C out of / in gazes, window 51 30/32%).
+- r30 a drag taunt's `missed` verdict waits 1 s past a Drain Life that hid the switch: fixed, kept (window 52: 0 of
+  12 verdicts with the mark on its dragger within 1 s, window 51 2 of 6).
+- r31 bots hold Army of the Dead in phase 3 (`yogg-saron phase 3 army hold`): pending.
 
 **Tried and rejected.**
 
@@ -135,88 +132,106 @@ by tank deaths within 10 s of a deferral). Diminish Power: a bot tank breaks a C
 its stack are below, without waiting for the rest of the team (Q2, 2026-11-24). Cloud geometry (Q1, 2026-11-24):
 re-derive phase 1 positions from the measured orbits, one navprobed position change per round, the melee core first,
 picked only when it ranks first. Phase 3 burn (Q3, 2026-11-25, built in r25): once Yogg is under 12%, ranged leave
-the Guardians and put everything on him; judged by Yogg's end and the time from 12% to the tank deaths.
-Left alone by choice: the shaman's Reincarnation onto the stack, late Guardians woken by the back line, the raid
-working the next Guardian while a low one waits out its gap.
+the Guardians and put everything on him; judged by Yogg's end and the time from 12% to the tank deaths. Healers
+hold the phase 3 melee spot at a known cost (boss doc). Left alone by choice: the shaman's Reincarnation onto the
+stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its gap.
 
 **Open questions.**
 
-- **Q5 (r30): a beacon mark with no free dragger.** Only a bot with its taunt ready and no unmarked Guardian on it
-  claims, so a tank holding the pile never drags. When draggers run out, or a taunt misses with no spare, the mark
-  heals on the pile: uld3 (window 51: two draggers for three marks, the bear's Growl missed) and uld5 (window 49:
-  three for three, a Dark Command missed) each lost both tanks within 10 s of that heal and wiped at 16-21%. (a)
-  Leave it. (b) When a mark has no free dragger, the bot tank holding fewer Guardians drags it, its own Guardians in
-  tow, still within r26's one-tank limit: the heal then reaches its few Guardians and spares the main pile and the
-  other tank, who holds every fresh spawn alone for ~15 s. **Recommended: (b)**, only when no other bot can claim.
+- **Q5 (r30, unanswered, not to be built until answered): a beacon mark with no free dragger.** Only a bot with its
+  taunt ready and no unmarked Guardian on it claims, so a tank holding the pile never drags. When draggers run out,
+  or a taunt misses with no spare, the mark heals on the pile: uld3 (window 51: two draggers for three marks, the
+  bear's Growl missed) and uld5 (window 49: three for three, a Dark Command missed) each lost both tanks within 10 s
+  of that heal and wiped at 16-21%. (a) Leave it. (b) When a mark has no free dragger, the bot tank holding fewer
+  Guardians drags it, its own Guardians in tow, still within r26's one-tank limit: the heal then reaches its few
+  Guardians and spares the main pile and the other tank, who holds every fresh spawn alone for ~15 s.
+  **Recommended: (b)**, only when no other bot can claim.
 
-## Round 30 (2026-11-25, window 51 on build c9b718c29: round 29)
+## Round 31 (2026-11-25, window 52 on build f306fd18b: round 30)
 
-**Data.** Reports `scratchpad/window51/window51/window51-yogg-saron.md`, `scratchpad/window49/.../window49-yogg-saron.md`.
-Traces `603_8…1795617686`, `603_12…1795617808`, `603_7…1795617615`, `603_11…1795617768`, `603_10…1795617706`,
-`603_9…1795617692` (uld1, uld4, uld2, uld5, uld3, uld6) with `--facing` and `--phase3`, window 49's six for the drag
-reads; `postmortem.py --death` on uld3's draggers; scratch reads of phase 3 deaths by killer age, `missed` verdicts
-and dragger damage before and after the heal.
+**Data.** Reports `window52-yogg-saron.md`, `window51-yogg-saron.md`. Window 52 traces `603_7…1795621931`,
+`603_10…1795622295`, `603_8…1795621963`, `603_11…1795622377`, `603_9…1795622163`, `603_12…1795622417` (uld1, uld4,
+uld2, uld5, uld3, uld6) with `--phase3`, `--burn`, `--facing`; window 51's six with `--phase3`, `--burn`;
+`postmortem.py --death` on every healer death; scratch reads of Guardians on ghouls and each pre-collapse killer's
+victims.
 
 Deaths by mechanic (phase 1 / 2 / 3):
 
-- uld1 (A) kill: Sara's Blessing 1 (handover) / — / Guardian 1 (in the burn).
-- uld4 (A) kill: nova 2 (one enhancement shaman) / — / Guardian 2 (fresh, +85-91 s).
-- uld2 (B) kill: — / — / Guardian 6 (ranged 3, two fresh; a tank twice and a melee in the last 12 s).
-- uld5 (B) wipe 10.55%: nova 1 (handover) / Death Ray 1 / Guardian 29 (3 before, tanks 11:13-11:17 at the 12%
-  crossing, then 23).
-- uld3 (C) wipe 16.41%: nova 3 (one tick at the handover, three melee at 62-64%) / — / Guardian 29 (fresh 1,
-  draggers 4, then beacon 3 and 24).
-- uld6 (C) kill: Sara's Blessing 1 (handover) / — / Guardian 10 (fresh 3, draggers 3, both tanks +69 s past 12%).
+- uld1 (A) wipe 6.53%: — / Death Ray 1 / Guardian 30 (2 healers to fresh ones first), script kill 1.
+- uld4 (A) wipe 7.55%: nova 1 / Death Ray 1, Grim Reprisal 1 / Guardian 30.
+- uld2 (B) kill: — / Death Ray 1 / Guardian 16, gaze 1 (tanks 11:15-11:18, the kill 11:24).
+- uld5 (B) wipe 8.92%: — / — / Guardian 27, Captured Mercenary Soldier 3.
+- uld3 (C) wipe 10.42%: nova 3 (one enhancement shaman, rezzed twice) / Brain Link 1, Squeeze 1 / Guardian 26,
+  gaze 1.
+- uld6 (C) wipe 10.09%: nova 1 / skull gaze 1 / Guardian 30.
 
-**Verdict on r29 (tanks face their pile): kept.** `--facing` to the first tank death, behind share out of gazes A 27%,
-B 35%, C 28% (all 30%, was 38%), in gazes A 27%, B 36%, C 31% (32%, was 45%): A and C met the targets, B the gaze
-one only. Landed a second front 0.11-0.22, behind 0.23-0.53, front no higher than window 49's 0.17. `yogg.pileface`
-7-28 turns on every bot tank, gaze `pile` 7-14 a pull, `pile attack` 2-16. First tank death after 12%: A none (was
-+19-56 s), uld2 +65 s (was +22), uld6 +69 s (was +48); uld5 +2 s crossing at +184 s with both tanks under 9-12. No
-threat cost: `first off a tank` with a cause 2-4 a pull, fresh-on-raider medians A 0.3, B 1.5-1.7, C 0.5-0.8 s.
-Guardian deaths 121 → 77, kills 2 → 4, median deaths 30.5 → 8.5.
+**Verdict on r30 (a `missed` verdict waits out a hidden Drain Life): fixed, kept, not the cause of the drop.**
+`missed taunts` (verdicts / mark on its dragger within 1 s / at a Drain Life's end): A uld1 2/0/0, uld4 0; B uld2
+2/0/0, uld5 1/0/0; C uld3 5/0/1, uld6 2/0/0; window 51 had 2 of 6 on the dragger. The new condition is the old one
+(`UldEncounter_YoggSaron.cpp:1711-1720`) plus a ≤1 s wait after a hidden channel, so it only delays a verdict, never
+adds one: the misses' rise (6 → 12) is taunts that didn't take. Every mark had a claim. The drop sits in the tanks'
+life after 12% (first tank death A +24-27 s, was none; uld2 +54, was +65; C +6-7, uld6 was +69), outside the drag
+code; window 51's four kills are the top of a 0 / 2 / 4 / 1 series. r29 held: behind share out of / in gazes A
+31/32%, B 33/29%, C 28/29%.
 
-**Stop rules.** Not polished: A has its kill (uld1, 2 deaths, Freya-only mask), B's best is 6 (uld2), C's 11 (uld6).
-Not stuck: phase 3 Guardians stay first, but r30 picks a new mechanism (beacon drags were r26 and r28, each fixed).
+**Stop rules.** Not polished: no composition has a clean kill on f306fd18b (uld2 B 18 deaths). Not stuck: phase 3
+Guardians lead, but r31 picks a mechanism no round picked (the ghoul drop, a lead since r28).
 
-**Picked: a false `missed` verdict at a Drain Life's end.** uld3's wipe came at beacon 3 (10:36): `beaconstage` picked
-two (Uldzak, Uldzas) for three marks, the bear's Growl missed, one mark had no claim, and the heal at 10:46.3 reached
-11 other Guardians on the pile; both tanks died +6.0/+6.4 s. Every paladin and DK was dead by then: Uldzao in the
-handover nova, Uldzaw on its beacon 1 return (+5.6 s, its DP spent 8 s before the heal), Uldzai on its beacon 2
-return (+7.0 s, IBF spent at beacon 1), and Uldzam to his mark's first swing, just after a verdict that was wrong:
+**Picked: Army of the Dead's ghouls drop their Guardians on the tanks together.** A DK casts its first Army in
+phase 2 (3:41-5:10 into the pull) and the second ~6 min later, +108-121 s into phase 3 in 9 of 11 phase 3s on
+windows 51-52 (+195-203 s in the other two). New `--phase3` line `Army of the Dead` (all 11):
 
-- 9:49.06 Guardian …633 (a mark) starts Drain Life on Uldzaj; 9:49.40 Uldzam's Dark Command on it; 9:51.381 a kick
-  cuts the channel; 9:51.390 `yogg.beacondrag missed`; the claim goes to the hunter Uldzau; 9:51.601 …633 one-shots
-  Uldzam (33.8k at 100%, the taunt had taken); 9:54.35 Uldzau's Distracting Shot takes …633, which kills Uldzau at
-  9:58.8. The verdict cost neither death (review): Uldzam's death 0.21 s later would have freed the mark for
-  Uldzau all the same, and the shot waits on the mark's time left, not the claim.
-- uld5 10:26.887: the same, Uldvan's Hand of Reckoning, the channel cut 10:26.9, the mark on Uldvan 0.14 s later
-  (absorbed, he lived); the claim went to a second paladin, Uldvaw, whose taunt then took it off him.
+| Pull | Cast | On ghouls up to | Last off them | Beacon 3 heal | 12% | Tanks after, 10 s | First tank death |
+|---|---|---|---|---|---|---|---|
+| w52 uld1 A | +121 s | 12 | 10:51.4 | 10:38.2 | 10:29.4 | 1 → 14 | 10:55.9 |
+| w52 uld4 A | +108 | 11 | 10:37.0 | 10:39.6 | 10:32.4 | 1 → 14 | 10:56.3 |
+| w52 uld2 B | +117 | 8 | 10:41.4 | 10:28.6 | 10:21.5 | 3 → 12 | 11:15.3 |
+| w52 uld5 B | +115 | 8 | 10:45.5 | 10:35.7 | 11:05.2 | 4 → 12 | 10:59.1 |
+| w52 uld3 C | +113 | 11 | 10:53.4 | 10:44.1 | 11:19.7 | 4 → 14 | 11:27.1 |
+| w52 uld6 C | +110 | 7 | 10:37.5 | 10:36.6 | 10:35.7 | 6 → 16 | 10:41.3 |
+| w51 uld1 A | +113 | 8 | 10:35.5 | 10:35.2 | 10:25.0 | 1 → 12 | none (kill) |
+| w51 uld5 B | +115 | 8 | 10:30.7 | 10:35.3 | 11:11.7 | 0 → 10 | 11:13.8 |
+| w51 uld6 C | +121 | 7 | 10:43.6 | 10:40.9 | 10:23.7 | 3 → 13 | 11:33.1 |
 
-Cause: `YoggSaronBeaconDragGuardian` (`UldEncounter_YoggSaron.cpp:1708-1720`) waits out a channel that hides the
-victim switch (`channelMs` elapsed, `…_TAUNT_LAND_MS`), but the tick the channel ends `channelMs` reads −1 and the
-check runs at once; the Guardian picks its victim on its next update, 0.1-0.2 s later. A bug: the doc already says a
-running channel defers the verdict. On windows 49-51, 13 verdicts: 2 of these (the reader's new line), 5 taunts that
-took and lost the mark at the 3 s fade, 6 that never took.
+w51 uld2 (+195 s) dropped 13 at 11:43.8 and lost Uldyaa at 11:49 (kill 12:01); w51 uld4 (+203 s) was a kill 1 s
+after its drop. In the nine early drops the release falls within 14 s of beacon 3's heal and from 41 s before to
+22 s after the 12% crossing; 4 of 9 lost their first tank within 25 s of it (5 of 11 with the late two). How it
+kills:
 
-**Fix.** `BeaconDrag::hiddenMs` stamps each check that sees a channel begun no later than `…_TAUNT_LAND_MS` after the
-taunt; the verdict waits until 1 s (`…_TAUNT_LAND_MS`) past the last such check; a new taunt clears it. Unchanged: no
-channel, or one begun later (the taunt had its second), checks at 1.5 s. Reader `--phase3`: `missed taunts` (verdicts,
-the mark on its dragger within 1 s after, at a Drain Life's end), `missed_verdicts`, tested; window 51 reads uld3
-2/1/1, uld5 1/1/1, uld4 2/0/0. Boss doc: the bullet and the trace note. Same code at 10 and 25, normal and hard mode,
-human draggers or not. No shared code.
+- uld4: the ghouls held the pile, so the paladin tank Ulduaa held nothing, claimed the north mark (Hand of
+  Reckoning 10:29.1, its Drain Life ran 5 s uncut); the drop at 10:37.0 put Guardians back on him at the lane, the
+  heal at 10:39.6 reached 5 of them (9-31% → 40-71%), both tanks died 10:56-10:58.
+- uld6: the drop (10:32.7-10:37.5) and beacon 3 together; the first dragger's Dark Command didn't take
+  (10:26.3), the hunter who shot it 5 s later died at 10:33.6, the second hunter took it 2.4 s before the heal
+  13 yd from the pile: 11 Guardians healed, tanks dead +4.8 / +12.4 s.
+- uld1: with the pile on ghouls, Uldxam walked to a Sanity Well (10:21.4) and Uldxaa to the north drag stage
+  (10:23.2); a fresh Guardian from (1942.7, −15.3), 53 yd from the nearer tank, went Uldxay → Uldxad → Uldxae and
+  one-shot Uldxae at 100% (40.4k, 10:28.0) with no tank taunt; the drop at 10:51.4 put 14 on the tanks and
+  Uldxaa died 4.5 s later.
+
+Cause: the strategy keeps every Guardian on the two tanks and works them there; the ghouls are an untracked third
+holder whose 40 s ends, by the cooldown's arithmetic, on top of beacon 3 and the burn. A bug of the same kind as
+r28 (a summon taking Guardians off the pile) and the Crusher pet-spell hold, not a plan change: no tank, target,
+position or assignment moves.
+
+**Fix.** `UldDefinition_YoggSaron.cpp`: `yogg-saron phase 3 army hold`, `Role::Any`, `YoggSaronInPhase3`, blocks
+`army of the dead`. Phase 2's cast and every other summon stay. Reader `--phase3`: `Army of the Dead` (casts, peak
+on the ghouls by `ghoul_hold`, tested, the tanks' count at the last sample and their most in 10 s, tank deaths in 25
+s, the hold's veto count). Boss doc: the hold's bullet, the claims sentence, the trace note. Same code at 10 and
+25, normal and hard mode; a human DK keeps his own button. No shared code.
 
 **Next window must show:**
 
-- `missed taunts`: the mark on its dragger within 1 s after 0 and at a Drain Life's end 0 (window 51: 2 of 6).
-- No second dragger claiming a mark already on its first; the hand-off on a real miss at most 1 s later than before
-  (`missed` to the next `claim`). A dragger one-shot by its mark's first swing after a kick is open failure 2, not
-  a verdict on r30: the fix saves a spare dragger's taunt, not the first dragger.
-- r29 held: behind under 30% / 32% per composition, first tank death after 12% no earlier than window 51.
+- `Army of the Dead : none, held N` on every pull with a living DK in phase 3 (N > 0 where one's cooldown came
+  back), and no jump of 8+ Guardians onto the tanks inside 10 s in `Guardians per tank`.
+- Beacon 3 without a tank dragging in A (window 52: uld1 and uld4 had one), and its heal reaching fewer of the
+  pile than window 52's 11 / 5.
+- First tank death after 12% later than window 52's per composition (A +24-27 s, B +54 s, C +6-7 s), judged per
+  composition over the ten pulls each; Guardian deaths under window 52's 26.5 a pull. Back the hold out if the
+  tanks die earlier between +110 and +160 s with the pile they now keep.
 
-**Question.** Q5 in State (a mark with no free dragger; recommended: the tank with fewer Guardians drags it).
+**Question.** Q5 stands (State).
 
-**Seen, not picked.** uld3's handover nova at 2:10.3 came 6.6 s after the previous one: three melee at 62-64% had
-drawn ~12k of healing between, the healers on phase 1 station and spacing walks. A single-taunt swap taker (uld5's
-bear) spent Growl on a deferral at holder 45% and the holder died 6.9 s later, before the take. Draggers press
-their defensive at the taunt, ~10 s before the heal; 12 of 26 presses on windows 49-51.
+**Seen, not picked.** Five of window 52's six pre-collapse healer deaths: fresh Guardians spawned 39-56 yd from the
+tanks, first victim a fixed melee (Uldxay, Uldvay, Uldzax, Uldway), then a healer by heal threat, one swing at
+100% (25-75k) before any tank taunt reached it (open failure 2). uld5's Captured Mercenary Soldiers (State).

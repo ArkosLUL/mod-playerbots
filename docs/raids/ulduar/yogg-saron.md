@@ -1759,9 +1759,9 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   south; closer 27 yd spots let three stacked heals reach the tank's own Guardians.
   - **Claims** (`beaconDrags`): bot tanks while another living tank isn't dragging, then non-heal
     paladins and Death Knights, then hunters, then feral druids, by GUID, taunt off cooldown, **never a
-    bot an unmarked Guardian is hitting, or whose pet or summon one is** — those would follow it out. A Death
-    Knight's second Army of the Dead lands ~2 min into phase 3 and its ghouls take up to 9-14 Guardians off the
-    tanks; at the next mark the ghouls reached their dragging Death Knight's lane, took the mark back within
+    bot an unmarked Guardian is hitting, or whose pet or summon one is** — those would follow it out. Army
+    of the Dead's ghouls (a human's; [bots hold it](#phase-3-cooldowns-and-casts)) took up to 9-14 Guardians
+    off the tanks; at the next mark they reached their dragging Death Knight's lane, took the mark back within
     4-7 s, and its heal spread to a median 6 (0-12) Guardians over 11 such drags. A tank holding only marked
     Guardians is free, so counting living tanks alone let both drag: the pile and each fresh Guardian
     went untaunted ~11 s, one Guardian killed 6 raiders, and all 8 such drags had a tank dead within 25 s
@@ -1932,6 +1932,12 @@ first.
   leftover tentacles: no ranged bot cast one in three phase 3s, not even under Heroism. `BurstAllowedOnAdd`
   (`BurstCooldowns.cpp`) releases that gate for DPS bots on Immortal Guardians and the platform tentacles;
   phase 2 stays held by the branch. `--phase3`: `burst cooldowns` (casts and the gate's veto rows by role).
+- **Army of the Dead is held in phase 3** (`yogg-saron phase 3 army hold`). The first goes out in phase 2, so
+  a Death Knight's second landed +108-121 s into phase 3 in 9 of 11 pulls; its ghouls held up to 7-12
+  Guardians for 40 s and dropped them together within 14 s of beacon 3's heal. The tanks went from 0-6
+  Guardians to 10-16 within 10 s, and 5 of the 11 lost their first tank within 25 s of a drop. In one pull
+  both tanks, holding nothing meanwhile, walked off (a drag stage, a Sanity Well) and a fresh Guardian
+  killed a healer untaunted.
 
 ### The tanks in phase 3
 
@@ -2219,6 +2225,9 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   held Guardians` the heals those marks spread. `missed taunts` reads each `missed` against the dragger's last
   drag taunt: that mark swinging at the dragger within 1 s means the taunt had taken, and `at a Drain Life's
   end` counts verdicts within 0.2 s of the mark's channel ending.
+- `--phase3`'s `Army of the Dead` samples once a second from the cast the Guardians whose snapshot target is
+  a ghoul (24207), and the tanks' Guardians at the last such sample and their most over the 10 s after; `held`
+  counts the hold's veto rows.
 - A step-out that wakes the next Guardian leaves no other trace: the note says only why it moved.
 - `yogg.p1dodge` is derived, so `--novas` reads back-line dodges off the moves instead: `dodges landing
   inside the band` counts accepted phase 1 spacing moves by ranged and healers ending inside 20.5 yd, and the
