@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_LichKing.h"
+#include "LichKingTargets.h"
 #include "LastMovementValue.h"
 #include "MovementActions.h"
 #include "Position.h"
@@ -130,7 +130,7 @@ class IccLichKingTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc lich king target";
 
-    IccLichKingTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetLkTarget) {}
+    IccLichKingTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccLichKing::GetLkTarget) {}
 };
 
 class IccLichKingBrakeStopAction : public Action

@@ -9,7 +9,10 @@
 #include "Creature.h"
 #include "GenericSpellActions.h"
 #include "LichKingActions.h"
-#include "ICCHelpers_LichKing.h"
+#include "LichKingCommon.h"
+#include "LichKingDispels.h"
+#include "LichKingPlague.h"
+#include "LichKingTanks.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -18,6 +21,8 @@
 #include "RaidSplash.h"
 #include "ShamanActions.h"
 #include "Timer.h"
+
+using namespace IccLichKing;
 
 namespace
 {

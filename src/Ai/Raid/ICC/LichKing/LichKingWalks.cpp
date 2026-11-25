@@ -1,0 +1,361 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingWalks.h"
+
+#include <algorithm>
+#include <initializer_list>
+#include <string>
+#include <vector>
+
+#include "Creature.h"
+#include "LichKingDefile.h"
+#include "LichKingFrostmourne.h"
+#include "LichKingPlague.h"
+#include "LichKingStack.h"
+#include "LichKingStands.h"
+#include "LichKingTargets.h"
+#include "LichKingTraps.h"
+#include "LichKingValkyrs.h"
+#include "LichKingVile.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
+#include "RaidObs.h"
+
+using namespace EncounterHelpers;
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr float QUAKE_FROM = 40.0f;
+constexpr float QUAKE_TO = 38.0f;
+constexpr float SPIRIT_NEAR_HIM = 12.0f;
+
+void UpdateQuakeWalk(LkState const& st, LkBotState& bs, Player* bot)
+{
+    if (!st.quake)
+    {
+        bs.quake = false;
+        return;
+    }
+
+    if (bs.quake || bot->GetExactDist2d(LK_CENTER) <= QUAKE_FROM)
+        return;
+
+    bs.quake = true;
+    bs.quakeSpot = AtRadius(bot->GetPosition(), QUAKE_TO);
+}
+
+void SetWalk(LkBotState& bs, Player* bot, WalkKind kind, Position const& spot)
+{
+    if (kind != bs.walk || (kind != WalkKind::None && bs.walkSpot.GetExactDist2d(spot) > 0.5f))
+    {
+        bs.walk = kind;
+        bs.walkSpot = spot;
+        bs.walkParked = false;
+    }
+
+    if (kind == WalkKind::None)
+        return;
+
+    float const distance = bot->GetExactDist2d(bs.walkSpot);
+    bs.walkParked = bs.walkParked ? distance <= UNPARK : distance <= PARK;
+}
+
+bool StandResting(LkBotState const& bs) { return bs.standResting; }
+
+bool OnLeftoverSpirit(PlayerbotAI* botAI, LateState const& st)
+{
+    Player* bot = botAI->GetBot();
+    if (!st.stackValid || !IsRaidDpsBot(bot) || PlayerbotAI::IsRanged(bot))
+        return false;
+
+    Unit* pick = GetLkTarget(botAI);
+    return pick && pick->GetEntry() == NPC_LK_RAGING_SPIRIT && pick->GetExactDist2d(st.anchor) <= SPIRIT_NEAR_HIM;
+}
+
+void SetWalk(LateBot& bs, Player* bot, LateWalkKind kind, Position const& spot, float unpark)
+{
+    if (kind != bs.walk || (kind != LateWalkKind::None && bs.walkSpot.GetExactDist2d(spot) > SPOT_MOVED))
+    {
+        bs.walk = kind;
+        bs.walkSpot = spot;
+        bs.walkParked = false;
+    }
+
+    if (kind == LateWalkKind::None)
+        return;
+
+    float const distance = bot->GetExactDist2d(bs.walkSpot);
+    bs.walkParked = bs.walkParked ? distance <= unpark : distance <= PARK;
+}
+
+void WriteNotes(Player* bot, std::string const& stack, std::string const& defile, std::string const& valkyr,
+                char const* vile, std::string const& harvest, std::string const& bomb, bool siphonEnded)
+{
+    if (!RaidObs::Active())
+        return;
+
+    NoteDerived(bot, "lk.stack", stack);
+    NoteDerived(bot, "lk.defilerun", defile);
+    NoteDerived(bot, "lk.valkyr", valkyr);
+    NoteDerived(bot, "lk.vile", vile);
+    NoteDerived(bot, "lk.harvest", harvest);
+    NoteDerived(bot, "lk.bombdodge", bomb);
+    if (siphonEnded)
+        NoteDerived(bot, "lk.siphon", "none");
+}
+
+bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
+{
+    LkState const* st = StateOf(botAI);
+    LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs || bs->walk != kind || bs->walkParked)
+        return false;
+
+    spot = bs->walkSpot;
+    return true;
+}
+
+bool WalkOf(PlayerbotAI* botAI, std::initializer_list<LateWalkKind> kinds, Position& spot)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs || bs->walkParked || std::find(kinds.begin(), kinds.end(), bs->walk) == kinds.end())
+        return false;
+
+    spot = bs->walkSpot;
+    return true;
+}
+}
+
+void UpdateQuake(LkState& st, Creature* boss)
+{
+    bool const passive = boss->HasReactState(REACT_PASSIVE);
+    if (!IsWinter(st.phase) || !passive)
+        st.quake = false;
+    else if (boss->FindCurrentSpellBySpellId(SPELL_QUAKE))
+        st.quake = true;
+}
+
+void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now)
+{
+    if (UnableToAct(bot))
+    {
+        bs = LkBotState();
+        return;
+    }
+
+    std::vector<Player*> const members = LkMembersOnMap(bot);
+    UpdateQuakeWalk(st, bs, bot);
+    UpdateTrap(st, bs, bot, boss, now);
+    UpdatePlague(st, bs, bot, members, now);
+    UpdateStand(st, bs, bot, boss, now);
+    UpdateTrapReach(st, bs, bot, pick, now);
+
+    bool const plagueWalk = bs.plague != PlagueMode::None && bs.plagueValid;
+    bool const standWalk = bs.stand != StandKind::None && !bs.standHeld && !StandResting(bs);
+    if (bs.quake)
+        SetWalk(bs, bot, WalkKind::Quake, bs.quakeSpot);
+    else if (st.quake)
+        SetWalk(bs, bot, WalkKind::None, Position());
+    else if (bs.trap)
+        SetWalk(bs, bot, WalkKind::Trap, bs.trapSpot);
+    else if (plagueWalk)
+        SetWalk(bs, bot, WalkKind::Plague, bs.plagueSpot);
+    else if (bs.reach && bs.reachValid)
+        SetWalk(bs, bot, WalkKind::Reach, bs.reachSpot);
+    else if (standWalk)
+        SetWalk(bs, bot, WalkKind::Stand, bs.standSpot);
+    else
+        SetWalk(bs, bot, WalkKind::None, Position());
+
+    bs.owned = bs.walk != WalkKind::None || st.quake || bs.reach ||
+               (bs.stand != StandKind::None && !StandResting(bs));
+}
+
+void Leave(LateState& st, Player* bot)
+{
+    auto const itr = st.bots.find(bot->GetGUID());
+    if (itr == st.bots.end())
+        return;
+
+    st.bots.erase(itr);
+    WriteNotes(bot, "none", "none", "none", "none", "none", "none", true);
+}
+
+void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase, bool inFm,
+               uint32 now)
+{
+    Player* bot = botAI->GetBot();
+    bs.phase = phase;
+    bs.guard = 0;
+    bs.trapDue = false;
+    bs.controlTarget.Clear();
+    bs.controlSpell = 0;
+    bs.controlStun = false;
+    bs.harvest = LkHarvestDuty::None;
+    bs.harvestTarget.Clear();
+    bs.harvestSpell.clear();
+
+    std::string stackNote = "none";
+    std::string defileNote = "none";
+    std::string valkyrNote = "none";
+    std::string harvestNote = "none";
+    std::string bombNote = "none";
+    char const* vileNote = "none";
+
+    LateWalkKind kind = LateWalkKind::None;
+    Position spot;
+    float unpark = UNPARK;
+    bool hold = false;
+
+    bool const platformPhase = phase == IccLichKingPhaseId::Two || phase == IccLichKingPhaseId::Three;
+    bool const stuck = !bot->IsAlive() || bot->GetVehicle() || HarvestStunned(bot, boss);
+    if (inFm && bot->IsAlive())
+    {
+        hold = true;
+        if (IsHeroic(bot))
+        {
+            stackNote = "fm";
+            FrostmourneWalk(st, bot, kind, spot, unpark, bombNote);
+        }
+        else
+            HarvestDuty(st, bs, botAI, harvestNote);
+    }
+    else if (!inFm && !stuck && platformPhase)
+    {
+        Position want;
+        bool const assigned = StackSpotOf(st, bot, phase, want, stackNote);
+        Position const* prefer = assigned ? &want : nullptr;
+
+        if (bot->GetGUID() == st.soaker && st.wave)
+            vileNote = "soak";
+        else if (bot->GetGUID() == st.trapper && st.wave && !st.trapDropped)
+            vileNote = "trap";
+
+        if (!DefileWalk(st, bs, bot, prefer, now, kind, spot, defileNote) &&
+            !(phase == IccLichKingPhaseId::Three && VileWalk(st, bs, botAI, kind, spot)))
+        {
+            UpdateChase(st, bs, bot, phase);
+            if (bs.roundValid && IsLkMovementOwned(botAI))
+                bs.roundValid = false;
+
+            if (bs.roundValid)
+            {
+                kind = LateWalkKind::Round;
+                spot = bs.roundStep;
+            }
+            else if (assigned && OnLeftoverSpirit(botAI, st))
+                stackNote = phase == IccLichKingPhaseId::Two
+                                ? std::string("p2 spirit")
+                                : std::string("p3 ") + SideName(st.side.Get()) + " spirit";
+            else if (!bs.chase && assigned && !IsLkMovementOwned(botAI))
+            {
+                Position step;
+                if (PlanStep(st, bot, want, step))
+                {
+                    kind = LateWalkKind::Stack;
+                    spot = step;
+                }
+                else
+                    hold = true;
+            }
+        }
+        else
+        {
+            bs.roundValid = false;
+        }
+
+        ValkyrDuty(st, bs, bot, phase, valkyrNote);
+    }
+
+    if (stuck || !platformPhase || inFm)
+    {
+        bs.chase.Clear();
+        bs.roundValid = false;
+    }
+
+    SetWalk(bs, bot, kind, spot, unpark);
+    bs.owned = kind != LateWalkKind::None || hold;
+    bs.reachHeld = kind == LateWalkKind::Round || (inFm && bot->IsAlive() && IsHeroic(bot));
+
+    bool const siphoning = phase == IccLichKingPhaseId::Two && bot->GetGUID() == st.freeTank &&
+                           std::any_of(st.valkyrs.begin(), st.valkyrs.end(),
+                                       [](ValkyrInfo const& valkyr) { return valkyr.siphoner; });
+    WriteNotes(bot, stackNote, defileNote, valkyrNote, vileNote, harvestNote, bombNote, !siphoning);
+}
+
+bool IsLkMovementOwned(PlayerbotAI* botAI)
+{
+    LkState const* st = StateOf(botAI);
+    LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->owned;
+}
+
+bool GetLkQuakeWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Quake, spot); }
+bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Trap, spot); }
+bool GetLkPlagueWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Plague, spot); }
+bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot)
+{
+    return WalkOf(botAI, WalkKind::Stand, spot) || WalkOf(botAI, WalkKind::Reach, spot);
+}
+
+bool IsLkStandUrgent(PlayerbotAI* botAI)
+{
+    LkState const* st = StateOf(botAI);
+    LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && (bs->stand == StandKind::Winter || bs->stand == StandKind::Spirit);
+}
+
+bool IsLkLateMovementOwned(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->owned;
+}
+
+bool GetLkDefileWalk(PlayerbotAI* botAI, Position& spot)
+{
+    return WalkOf(botAI, {LateWalkKind::DefileRun, LateWalkKind::DefileClear, LateWalkKind::Puddle}, spot);
+}
+
+bool GetLkVileWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, {LateWalkKind::Soak, LateWalkKind::Trap}, spot); }
+
+bool GetLkFrostmourneWalk(PlayerbotAI* botAI, Position& spot)
+{
+    return WalkOf(botAI, {LateWalkKind::FrostmourneLead, LateWalkKind::FrostmourneFollow}, spot);
+}
+
+bool IsLkLateReachHeld(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->reachHeld;
+}
+
+bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)
+{
+    return WalkOf(botAI, {LateWalkKind::Stack, LateWalkKind::Round}, spot);
+}
+
+bool IsLkDefileRun(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->walk == LateWalkKind::DefileRun;
+}
+
+bool IsLkFrostmourneUrgent(PlayerbotAI* botAI)
+{
+    LateState const* st = LateStateOf(botAI);
+    LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && st->dodging &&
+           (bs->walk == LateWalkKind::FrostmourneLead || bs->walk == LateWalkKind::FrostmourneFollow);
+}
+}

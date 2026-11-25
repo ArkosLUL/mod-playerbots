@@ -7,8 +7,15 @@
 #include "LichKingTriggers.h"
 
 #include "Creature.h"
+#include "LichKingCommon.h"
+#include "LichKingControl.h"
+#include "LichKingDispels.h"
+#include "LichKingTanks.h"
+#include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "Position.h"
+
+using namespace IccLichKing;
 
 bool IccLichKingQuakeTrigger::IsActive()
 {

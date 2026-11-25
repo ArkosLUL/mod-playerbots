@@ -8,11 +8,18 @@
 
 #include <string>
 
-#include "ICCHelpers_LichKing.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
+#include "LichKingControl.h"
+#include "LichKingFrostmourne.h"
+#include "LichKingState.h"
+#include "LichKingValkyrs.h"
+#include "LichKingVile.h"
+#include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+
+using namespace IccLichKing;
 
 bool IccLichKingDefileAction::Execute(Event /*event*/)
 {

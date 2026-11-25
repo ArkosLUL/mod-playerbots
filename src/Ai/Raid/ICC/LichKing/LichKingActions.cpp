@@ -11,9 +11,16 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
+#include "LichKingCommon.h"
+#include "LichKingControl.h"
+#include "LichKingDispels.h"
+#include "LichKingTanks.h"
+#include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "Spell.h"
 #include "Timer.h"
+
+using namespace IccLichKing;
 
 namespace
 {
