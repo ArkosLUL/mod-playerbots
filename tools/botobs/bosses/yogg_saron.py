@@ -525,6 +525,12 @@ TAUNT_SHORT_YD = 10.0
 TAUNT_FADE_HIT_MS = 2000
 DEATH_AFTER_HIT_MS = 1500
 SWAP_DEFER_LOOK_MS = 10000
+SWAP_SHED_MS = 8000
+SWAP_TAKER_PCT = 70.0
+CONTROL_TAUNTS = {1: 355, 2: 62124, 6: 56222, 11: 6795}
+SPELL_RIGHTEOUS_DEFENSE = 31789
+RIGHTEOUS_DEFENSE_ALLY_YD = 40.0
+SHED_KILL_LOOK_MS = 12000
 HOLD_BURST = "hold burst until tank engaged"
 SPELL_MISDIRECTION = 34477
 # A tank's own buttons and the externals it gives or takes, by spell id.
@@ -4777,6 +4783,21 @@ def fresh_on_raider(rows: list[list], tanks: set, raiders: set, stop: int) -> tu
     return on, False
 
 
+def shed_openings(start: int, holder: int, rows: dict[int, list[list]], guardians: set, raiders: set, ready,
+                  window_ms: int = SWAP_SHED_MS, line: float = SWAP_TAKER_PCT) -> set[int]:
+    out = set()
+    own = rows.get(holder, [])
+    for guid in guardians:
+        for row in rows.get(guid, []):
+            if not start <= row[0] <= start + window_ms or row[8] not in raiders:
+                continue
+            mine = row_before(own, row[0])
+            if mine and mine[6] > 0 and mine[6] >= line and ready(row[0], row, mine):
+                out.add(guid)
+                break
+    return out
+
+
 def killed_by_fresh(deaths: list[tuple[int, int, int]], rows: dict[int, list[list]], tanks: set,
                     stop: int) -> list[tuple[int, int, int]]:
     return [(when, victim, killer) for when, victim, killer in deaths
@@ -5244,6 +5265,7 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
           f" chained by another tank before the fade {chained}, a non-tank swung at within"
           f" {TAUNT_FADE_HIT_MS // 1000} s of the fade {swung} ({died} died)")
     show_phase3_fresh(trace, start, stop, rows, guardians, tanks, roster)
+    show_phase3_sheds(trace, start, stop, rows, guardians, tanks, roster)
     held = collections.Counter(str(rec.get("a", "")) for rec in trace.of("veto")
                                if rec.get("m") == PHASE_3_TAUNT_HOLD and start <= rec["t"] <= stop)
     if held:
@@ -5294,6 +5316,52 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
           + f"; tank deaths within {SWAP_DEFER_LOOK_MS // 1000} s of one on them: {len(deferred)}"
           + "".join(f", {name} {clock(when)} {(when - at) / 1000:.1f} s after it at {pct}%"
                     for when, name, at, pct in deferred))
+
+
+def show_phase3_sheds(trace: Trace, start: int, stop: int, rows: dict[int, list[list]], guardians: set,
+                      tanks: set, roster: set) -> None:
+    deaths = [rec for rec in death_records(trace) if start <= rec["t"] <= stop and rec.get("g") in roster]
+    first_tank_death = min((rec["t"] for rec in deaths if rec.get("g") in tanks), default=stop)
+    sheds = []
+    for rec in notes(trace, "yogg.tankswap"):
+        words = str(rec.get("txt", "")).split()
+        holder = next((tank for tank in tanks if len(words) > 1 and trace.name(tank) == words[1]), None)
+        if holder and start <= rec["t"] < first_tank_death:
+            sheds.append((rec["t"], holder))
+    if not sheds:
+        return
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    casts: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
+    resets: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("s") in tanks and not rec.get("tr"):
+            casts[(rec["s"], rec.get("sp"))].append(rec["t"])
+        if rec.get("sp") == SPELL_VIGILANCE_TAUNT_RESET and rec.get("tgt") in tanks:
+            resets[rec["tgt"]].append(rec["t"])
+    raiders = roster - tanks
+    opened = killed = 0
+    for when, holder in sheds:
+        taunt = CONTROL_TAUNTS.get(classes.get(holder))
+
+        def ready(at: int, guardian: list, mine: list, holder: int = holder, taunt: int | None = taunt) -> bool:
+            if (taunt and math.dist(mine[2:4], guardian[2:4]) <= PHASE_3_TANK_TAUNT_REACH
+                    and not cooling_since(casts[(holder, taunt)], resets[holder] if taunt == 355 else [], at,
+                                          TAUNT_COOLDOWN_MS)):
+                return True
+            victim = row_before(rows.get(guardian[8], []), at)
+            return (taunt == SPELL_HAND_OF_RECKONING and victim is not None
+                    and math.dist(mine[2:4], victim[2:4]) <= RIGHTEOUS_DEFENSE_ALLY_YD
+                    and not cooling_since(casts[(holder, SPELL_RIGHTEOUS_DEFENSE)], [], at, TAUNT_COOLDOWN_MS))
+
+        open_ones = shed_openings(when, holder, rows, guardians, raiders, ready)
+        opened += bool(open_ones)
+        killed += sum(1 for rec in deaths if rec.get("killer") in open_ones and rec.get("g") in raiders
+                      and when <= rec["t"] <= when + SHED_KILL_LOOK_MS)
+    shed_taunts = sum(1 for rec in notes(trace, "yogg.tankhold")
+                      if start <= rec["t"] <= stop and str(rec.get("txt", "")).startswith("shed"))
+    print(f"    swap sheds       : {len(sheds)} before the first tank death, {opened} with a Guardian on a raider the"
+          f" holder could taunt ({SWAP_TAKER_PCT:.0f}%+, taunt ready, in reach), raiders those killed within"
+          f" {SHED_KILL_LOOK_MS // 1000} s {killed}; shed taunts {shed_taunts}")
 
 
 def show_phase3_army(trace: Trace, start: int, stop: int, rows: dict[int, list[list]], guardians: set,
