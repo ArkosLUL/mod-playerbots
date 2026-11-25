@@ -2371,6 +2371,29 @@ class YoggPhases(unittest.TestCase):
         deaths = [(2000, 7, 9), (4000, 8, 10), (4500, 5, 9), (9000, 8, 9), (2500, 7, 77)]
         self.assertEqual(yogg_saron.killed_by_fresh(deaths, rows, tanks, 8000), [(2000, 7, 9)])
 
+    def test_shed_openings_needs_a_raider_victim_the_line_and_a_ready_taunt(self):
+        def row(t, guid, x, hp, victim):
+            return [t, guid, x, 0.0, 0, 0, hp, 0, victim]
+        rows = {5: [row(0, 5, 0.0, 90.0, 0), row(3000, 5, 0.0, 60.0, 0), row(6000, 5, 0.0, 80.0, 0)],
+                9: [row(1000, 9, 20.0, 100.0, 7), row(4000, 9, 15.0, 100.0, 7)],
+                10: [row(3500, 10, 10.0, 100.0, 7)],
+                11: [row(1000, 11, 10.0, 100.0, 6)],
+                12: [row(9500, 12, 10.0, 100.0, 7)]}
+        always = lambda at, guardian, mine: True  # noqa: E731
+        self.assertEqual(yogg_saron.shed_openings(500, 5, rows, {9, 10, 11, 12}, {7, 8}, always), {9: 1000})
+        late = lambda at, guardian, mine: at >= 4000  # noqa: E731
+        self.assertEqual(yogg_saron.shed_openings(500, 5, rows, {9, 10, 11, 12}, {7, 8}, late), {})
+        self.assertEqual(yogg_saron.shed_openings(500, 5, rows, {9}, {7}, always, line=95.0), {})
+
+    def test_drag_spans_runs_from_the_claim_to_the_release_plus_the_return(self):
+        notes = [{"t": 1000, "g": 7, "txt": "claim"}, {"t": 1000, "g": 7, "txt": "taunt"},
+                 {"t": 1100, "g": 8, "txt": "claim"}, {"t": 2000, "g": 9, "txt": "claim"},
+                 {"t": 3000, "g": 8, "txt": "missed"}, {"t": 11000, "g": 7, "txt": "release"},
+                 {"t": 40000, "g": 9, "txt": "release"}]
+        taunts = [(1010, 7, 50), (1200, 8, 51), (2000, 9, 52), (9000, 7, 53)]
+        self.assertEqual(dict(yogg_saron.drag_spans(notes, taunts)),
+                         {50: [(1000, 19000)], 51: [(1100, 3000)], 52: [(2000, 25000)]})
+
     def test_deferred_tank_deaths_ties_a_death_to_the_last_deferral_on_that_tank(self):
         defers = [(1000, "Tank", 48), (6000, "Tank", 41), (6500, "Other", 44)]
         deaths = [(9000, "Tank"), (9500, "Other"), (30000, "Tank")]

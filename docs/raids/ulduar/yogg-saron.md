@@ -1990,7 +1990,11 @@ lands (`YoggSaronTankSwapTake`), so the holder never sheds while the taker's tau
 (`…_TANK_SWAP_MS`, one cooldown) the holder sheds: consecration, hammer of the righteous, avenger's shield,
 hand of reckoning and righteous defense blocked (`yogg-saron tank swap hold`), loose loop skipped; Holy
 Shield and Shield of Righteousness stay. It ends early on the holder's death or the
-taker under 50%. A tank under 50% also leaves loose Guardians to a tank at 70%+ (`YoggSaronTankLowHold`), or
+taker under 50%. **A shedding holder back at 70%+ still taunts a Guardian on a raider** (the deferral's set,
+`yogg.tankhold` `shed taunt` / `shed defense`): the take spends the taker's taunt, so a spawn arriving mid-shed
+met none; in 46 of 67 sheds before a tank death (30 pulls) the healed holder had one in reach with a taunt
+ready, and those Guardians then killed 26 raiders inside 12 s of the swap, 13 of them healers.
+A tank under 50% also leaves loose Guardians to a tank at 70%+ (`YoggSaronTankLowHold`), or
 a soulstoned tank taunts straight back in and dies again. It moves the whole pile, so it buys a fresh bar
 and the holder's cooldown, not a lighter load. `yogg.tankswap` (`take`), `yogg.tankshed`, `yogg.tankhold`
 `swap defense` / `swap taunt`.
@@ -2165,7 +2169,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `return taunt` / `return defense` / `swap taunt` / `swap defense`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2216,8 +2220,12 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
 - A Guardian's victims are its snapshots' target column. Up to the first tank death, `--phase3`'s `fresh on
   a raider` sums each one's time on a non-tank player before a tank first held it, and `raiders killed by a
   fresh Guardian` counts deaths to one no tank had held yet; `swaps deferred` ties a tank death to a
-  `yogg.swapdefer` naming it within 10 s. `melee on Yogg` bands melee samples on Yogg from 15 s in by distance
-  from the melee spot: within the 15 yd station, to the tanks' 30 yd taunts, beyond.
+  `yogg.swapdefer` naming it within 10 s. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
+  on a raider, outside a beacon drag (claim to release) and its 8 s return, within its taunt's 30 yd (or
+  Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
+  Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on
+  Yogg` bands melee samples on Yogg from 15 s in by distance from the melee spot: within the 15 yd station, to
+  the tanks' 30 yd taunts, beyond.
 - `--phase3`'s `dragged by` takes `yogg.beacondrag` claims within 6 s as one mark's and counts raiders,
   tanks aside, dead from the first claim until each claim's release or `missed`, at most 15 s; `every
   tank dragging` totals the marks every living tank claimed. `on their pets at the mark` counts unmarked

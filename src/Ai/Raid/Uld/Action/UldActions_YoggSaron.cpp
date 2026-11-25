@@ -1965,7 +1965,7 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
                          std::make_tuple(right.tier, -right.guardian->GetHealthPct(), right.distance);
               });
 
-    auto const tauntLoose = [&](bool raidersOnly)
+    auto const tauntLoose = [&](bool raidersOnly, bool shed)
     {
         for (auto const& [tier, distance, guardian, chain, onRaider] : loose)
         {
@@ -1985,8 +1985,10 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
             if (Taunt(guardian))
             {
                 if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "yogg.tankhold",
-                                         chain ? "chain taunt" : (tier ? "taunt" : "return taunt"));
+                {
+                    char const* const note = chain ? "chain taunt" : (tier ? "taunt" : "return taunt");
+                    RaidObs::NoteDerived(bot, "yogg.tankhold", shed ? "shed taunt" : note);
+                }
 
                 return true;
             }
@@ -1997,7 +1999,8 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
             if (Defend(guardian))
             {
                 if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "yogg.tankhold", tier ? "defense" : "return defense");
+                    RaidObs::NoteDerived(bot, "yogg.tankhold",
+                                         shed ? "shed defense" : (tier ? "defense" : "return defense"));
 
                 return true;
             }
@@ -2007,7 +2010,7 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
     };
 
     Player* const holder = YoggSaronTankSwapHolder(botAI);
-    if (holder && holder->GetHealthPct() > ULDUAR_YOGG_SARON_TANK_SWAP_DEFER_PCT && tauntLoose(true))
+    if (holder && holder->GetHealthPct() > ULDUAR_YOGG_SARON_TANK_SWAP_DEFER_PCT && tauntLoose(true, false))
     {
         if (RaidObs::Active())
             RaidObs::Note(bot, "yogg.swapdefer",
@@ -2027,7 +2030,10 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "yogg.tankshed", shedding ? "shed" : "hold");
 
-    if (!shedding && !YoggSaronTankLowHold(bot) && tauntLoose(false))
+    if (shedding && bot->GetHealthPct() >= ULDUAR_YOGG_SARON_TANK_SWAP_TAKER_PCT && tauntLoose(true, true))
+        return true;
+
+    if (!shedding && !YoggSaronTankLowHold(bot) && tauntLoose(false, false))
         return true;
 
     if (bot->GetDistance(spot) > ULDUAR_YOGG_SARON_PHASE_3_STACK_RADIUS)
