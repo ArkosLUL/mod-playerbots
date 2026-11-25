@@ -8,23 +8,21 @@ Older rounds: `history/anub-arak.md`.
 ## State
 
 **Setup.** Trace slug `anub-arak`, raid `toc`, DC scenario `totc-anubarak` (3
-tanks at 25 and 10, 4 healers at 25, 2 at 10). A window runs one DC run of two pulls per pool:
-the first waits out the Lich King scene, the second re-pulls in the same
-instance after DC's revive and refresh (`OnPlayerEnter` replayed). Pools
-`toc1`-`toc30`, design by (n-1) mod 3. Names: pool letters x=toc1, y=toc2,
-z=toc3, u=toc4, v=toc5, w=toc6; tanks `aa` (DC's main tank flag and its aggro
-start target: paladin A and C, warrior B), `ab` (bear, B and C) or `am` (blood
-DK, A), `az` (prot warrior A, prot paladin B, blood DK C). Heroic jobs by class
-(r5): on him A `az` (warrior), B and C `ab` (bear); side tanks A `aa` + `am`, B
-`aa` + `az`, C `aa` + `az`. Healers: A holy paladin, disc, resto shaman, resto
-druid; B holy paladin, disc, resto shaman, holy priest; C disc, resto shaman,
-holy priest, resto druid. The user's raid (all bots but Deathsong, a DK DPS)
-killed 25H: kills CT `649_1_anub-arak_1794829976` and CU
-`649_2_anub-arak_1794938939`, wipe CV `649_1_anub-arak_1795027085`; bear
-Ecoterrorist on him, side tanks Bulwark (paladin) and Felesta (DK), A's healers.
-
-**Re-pull state (r2).** Same as a first pull in cooldowns, raid buffs, Well Fed,
-health and positions at the engage; only healer mana differs (82-98% mean).
+tanks at 25 and 10, 4 healers at 25, 2 at 10). Since window 54 a window pulls
+each pool `toc1`-`toc30` once (design by (n-1) mod 3, ten per design); a trace's
+instance id is not its pool, map them through the report's pulls table. Names end
+in a role slot: tanks `aa` (DC's main tank flag and its aggro start target:
+paladin A and C, warrior B), `ab` (bear, B and C; A's holy paladin) or `am`
+(blood DK, A), `az` (prot warrior A, prot paladin B, blood DK C). Heroic jobs by
+class (r5): on him A `az` (warrior), B and C `ab` (bear); side tanks A `aa` +
+`am`, B `aa` + `az`, C `aa` + `az`. Healers by guid: A `ab` holy paladin, disc,
+resto shaman, resto druid; B `ac` holy paladin, disc, resto shaman, holy priest;
+C `ac` disc, `ad` resto shaman, holy priest, resto druid. `aa` is every
+roster's lowest guid. The user's raid (all bots but Deathsong, a DK DPS) killed
+25H: kills CT `649_1_anub-arak_1794829976` and CU `649_2_anub-arak_1794938939`,
+wipe CV `649_1_anub-arak_1795027085`; bear Ecoterrorist on him, side tanks
+Bulwark (paladin) and Felesta (DK), A's healers. A re-pull (r2) matches a first
+pull but for healer mana (82-98% mean).
 
 **Fight model.** He submerges 80 s after the engage and after each emerge, for
 62 s; phase 3 starts at 30%, which needs about 23% off him per phase 1 to come
@@ -34,45 +32,44 @@ Heroic burrower waves (4, level 83, 753k each, 2 per side tank) come 5 s and
 tank holding two reaches 9 Expose Weakness stacks (+225% physical); at 9 stacks
 a landed hit is 15-19k on a bear, 13-15k on a DK, 11-14k on a warrior, 9-13k on
 a paladin. Off Permafrost, after 30 s, a burrower under 80% submerges back to
-full. Phase 3: Leeching Swarm takes 30% of current health about once a second
-from everyone (5-7.5k a tick on a 51-55k bear at 50-70%), so tanks live on
-heals plus a chained defensive, and its first wave comes 45 s after phase 1's
-last (window 52: 19-45 s in). Max health
-matches the kills' (r6: bear 51-55k against Ecoterrorist's 55-56k, side tanks
-43-48k against 46-49k, healers 19-26k against 21-26k).
+full. Heroic Shadow Strike (8 s cast, 40k) needs an interrupter per cast.
+Phase 3: Leeching Swarm takes 30% of current health about once a second from
+everyone (7-13k a tick on a healed side tank), so tanks live on heals plus a
+chained defensive; phase 3 opens with the last phase 1 wave up (4-5 burrowers,
+gone 21-91 s in) and the next comes 17-43 s in. Max health matches the kills'
+(r6).
 
-**What kills raids.** Up to window 50: a side tank goes from 80-100% to dead in
-under 6 s under burrowers, its burrowers go to healers and ranged, the raid
-follows. Since r5 (window 52) the raid reaches phase 3 intact and dies there:
-the main tank first (C 3 of 3, A 2), 31-72 s in, after its defensive chain ran
-dry, or the side tanks to wave 7 (B 2), and the swarm cascade follows. Avoidance
-and hit size match the user's tanks (r3); facing: a burrower behind lands
+**What kills raids.** Up to window 50: side tanks under burrowers in phase 1.
+Since r5 the raid reaches phase 3 intact (28 of 30 in window 54) and dies
+there: a side tank first in 23 of 28, under 2-4 burrowers (3+ in 12) taking
+15-92k from them in its last 3 s, then the swarm cascade; the main tank first in
+4. Avoidance and hit size match the user's tanks (r3); a burrower behind lands
 0.6-0.7 hits a second against 0.28 in front (r4).
 
-**Compositions on f306fd18b (window 52, 11 valid pulls, all wipes).**
+**Compositions on 90d00fe28 (window 54, 30 valid pulls).**
 
-| Design | Pools | Outcome (phase 3 start, his lowest) |
+| Design | Clean / kills | Outcome (his lowest in wipes) |
 |---|---|---|
-| A | toc1, toc4 | toc1 P3 5:47 19.9%; re-pull collapsed in P1b at 53.0%; toc4 P3 7:18 18.2%, 6:02 22.1% |
-| B | toc2, toc5 | toc2 P3 5:57 16.4%, 5:52 17.1%; toc5 P3 6:03 28.2%; re-pull collapsed at 75.5% |
-| C | toc3, toc6 | toc3 P3 5:46 11.0% (re-pull invalid); toc6 P3 5:34 4.1%, 5:49 12.2% |
+| A | 1 / 2 of 10 | toc28 kill 2 deaths, toc1 kill 16; P3 in 10; 4.4-20.8% |
+| B | 0 / 0 of 10 | P3 in 9 (toc11 collapsed in P1c at 51.9%); 12.2-21.6% |
+| C | 0 / 0 of 10 | P3 in 9 (toc18 collapsed in P1c at 29.8%); 2.7-21.3% |
 
 **Open failures, ranked.**
 
-1. Phase 3 collapse: all 9 phase 3s wiped at 4.1-28.2%. First death the main
-   tank in 5 (C's bear 3, A's warrior 2) with its long defensives spent in
-   phase 1 or stacked at phase 3's start; picked r6. Side tanks to wave 7 in B
-   (+8-26 s after it spawned; CT's wave 7 died at +38.7 s with both alive).
-2. Side tank death before phase 3: 2 first pulls (toc1 DK 5:45, toc5 paladin
-   5:53, both P1c) and toc1's re-pull (paladin 3:30, P1b).
-3. Re-pull opener (toc5): he stood 15.5 yd off the bear and swung at nobody
-   0.45-12.0 s (first pull: 12.7 yd, a swing at 2.5 s), the bear's `reach melee`
-   having stopped there; a warlock pulled him at 14.8 s. B's first pulls swing
-   first at 5.1 s. Unexplained, core chase.
-4. Anub'arak melee 42, Penetrating Cold 15, Mandibles 8 (toc4: 5 at a phase 3
-   12.5 s after an emerge), Freezing Slash 6, Shadow Strike 6, Leeching Swarm 5,
-   Impale 2: mostly inside collapses.
-5. A running defensive blocks a ready long one (shared `RaidTankDefensive.cpp`,
+1. Phase 3 side tank deaths (above); B's warrior `aa` first in 8 of 9 B phase
+   3s at +17.6-45.4 s. Picked r7: job tanks walking off for Shadow Strike
+   (below). Still open beside it: the phase 1 wave left at phase 3's start,
+   side tanks' 120 s+ defensives spent under 50% in P1c and still cooling.
+2. Main tank first in phase 3: 4 of 27 (C bear toc9 +28 s, toc30 +34; A
+   warrior toc16 +69, toc19 +83).
+3. Phase 1 collapses: toc11 (B) lost the bear on him at 2:26 and 3:29 to his
+   melee; toc18 (C) its DK side tank at 3:37 (P1b) and 5:17 (P1c).
+4. A's opener: toc7, toc10, toc16, toc19 lost a DPS to his melee at 0:11-0:20.
+   Not looked at.
+5. Main tank 120 s+ defensives outside phase 3 at 50%+ per `--tanks`: 13 of 39,
+   cast by the class node at relevance 91 (`survival instincts` at 56-100%,
+   `shield wall` 68-85%); likely a dip under 50% between logged rows, unproven.
+6. A running defensive blocks a ready long one (shared `RaidTankDefensive.cpp`,
    every boss using it pulled again).
 
 **Fixes in place.**
@@ -82,11 +79,12 @@ and hit size match the user's tanks (r3); facing: a burrower behind lands
 - r3: the hold walk backs up, facing its burrowers, while all are on
   Permafrost (`anub.backup`). Verdict r4: half works.
 - r5: heroic tank jobs by class (Q2), the main tank taunts him off a bot side
-  tank. Verdict r6: works (first death median 6:31, was 1:58-4:47; 9 of 11
-  reach phase 3 with 0-1 deaths; him on the main tank within 1 s).
+  tank. Verdict r6: works.
 - r6: heroic main tank keeps its 120 s+ class defensives at 50%+ until
   `Swarm`, and in `Swarm` holds them at 50%+ while one of its own runs; tanks
-  with a job never snare-taunt. Verdict: due next window.
+  with a job never snare-taunt. Verdict r7: works in A and B, partly in C.
+- r7: the open Shadow Strike fallback skips side tanks and the pickup tank.
+  Verdict: due next window.
 
 **Ideas rejected.**
 
@@ -97,11 +95,11 @@ and hit size match the user's tanks (r3); facing: a burrower behind lands
 - r3: backing up on the walk to the centre too: a burrower off Permafrost there
   needs frost first, and backing up is 1.56 times slower.
 - r4: the rim crawl question: a facing walk lands like standing.
-- r6: phase 3 healer throughput as the gap: the first 40 s match the kills
-  (holy paladin 364k Holy Light + 279k Beacon against 284-306k + 211-223k; tank
-  heals 0.83-1.12M in 30 s against 1.02-1.27M).
+- r6: phase 3 healer throughput as the gap: the first 40 s match the kills.
 - r6: blocking every tank button (Barkskin too) in the swarm chain: the kills'
   bear stacked Barkskin on Frenzied Regeneration and lived.
+- r7: phase 3 DPS split as the gap: melee 50% on him and 34-46% on burrowers,
+  ranged 65-68% on burrowers, in toc8 and in CT alike.
 
 **User answers in force.** The boss doc's user calls (east tank pair in heroic,
 DPS split by side, the push, keep killing phase 3 waves, battle res as is, focus
@@ -110,101 +108,90 @@ keep from the pull (kept 2026-11-25). Q1: polish with 4 healers, no fifth.
 Q2 (2026-11-25): built r5; one code path with or without a real player, a human
 tank keeps the flag's job. Q3 (2026-11-25): no re-issued hold walk.
 
-**Open questions.** Q4 (r6): C's phase 3 healer duties, below.
+**Open questions.**
 
-## Round 6 (build f306fd18b, window 52)
+- Q4 (r6, unanswered, not built): C's phase 3 healer duties. The duty rule
+  gives priests and druids `cold` and paladins and shamans `tank`, so C (disc,
+  holy priest, resto druid, resto shaman) has one tank healer for three tanks;
+  A, B and the kills have two. Choice: keep the class split, or balance to two
+  `tank` healers at 25 (the druid over). Recommendation: balance whenever the
+  split leaves one; it matches the kills' layout and costs the carriers one of
+  three `cold` healers.
+- Q5 (r7, not built): who takes an open Shadow Strike now that job tanks don't.
+  The rule's next lowest guid is a healer in A and B (the holy paladin, Hammer
+  of Justice from 10 yd) and C's resto shaman (Wind Shear from 25 yd); A's holy
+  paladin already walked 8.5-24 yd for 8 phase 3 casts in window 54. Choice:
+  keep lowest guid, or prefer a DPS bot (melee already on the side's burrowers,
+  ranged within 30 yd), healers only when no DPS has one ready.
+  Recommendation: prefer DPS; a walking healer stops healing the tanks the
+  swarm is draining.
 
-**Data.** `window52-anub-arak.md`: 12 pulls on toc1-toc6, 11 valid (toc3's
-re-pull engaged before DC's start step). Read `--phases`, `--tanks`,
-`--swarm`, `--healers`, `--threat`, `--pull`, `--burrowers` on all of them and
-on CT and CU, plus scratch scans of taunts, snare-taunt casts, phase 3 tank
-heals by healer, healer movement and max health from swarm ticks.
+## Round 7 (build 90d00fe28, window 54)
 
-**Deaths.** 380 in 12 pulls: burrower melee 296, Anub'arak melee 42,
-Penetrating Cold 15, Mandibles 8, Freezing Slash 6, Shadow Strike 6, Leeching
-Swarm 5, Impale 2. First deaths: C toc3 bear 6:31 (P3 +45 s), toc6 bear 6:47
-(+72 s), 6:20 (+31 s); A toc4 warrior 7:57 (+39 s, after 5 Mandibles deaths),
-6:38 (+36 s, after a healer), toc1 DK side 5:45 (P1c); B toc2 paladin side 6:35
-(+38 s), warrior side 6:28 (+36 s), toc5 paladin side 5:53 (P1c).
+**Data.** `window54-anub-arak.md`: 30 valid pulls, one per pool. Read
+`--phases`, `--tanks`, `--burrowers`, `--swarm` on all 30, `--healers`,
+`--burrowers`, `--tanks` on CT and CU; scratch scans of side tank deaths'
+rewind rows, DPS branch shares in phase 3, Shadow Strike move rows, taunts on him.
 
-**Stop rules.** Not polished (no kill). Not stuck: phase 3 is a new failure.
+**Deaths.** 922 in 30 pulls: burrower melee 649, Anub'arak melee 109,
+Penetrating Cold 79, Leeching Swarm 42,
+Freezing Slash 14, Mandibles 12, Impale 11, Shadow Strike 5. First phase 3 tank
+death: B side `aa` (warrior) toc2 +17.6 s, toc5 +28.7, toc8 +34.7, toc17 +34.7,
+toc20 +41.1, toc23 +36.2, toc26 +39.8, toc29 +45.4, toc14 `az` +32.6; C side
+`az` (DK) toc3 +64.3, toc6 +39.6, toc12 +55.1, toc21 +79.7, toc24 +42.5, toc27
++61.5, `aa` toc15 +8.0, main bear toc9 +28.0, toc30 +34.2; A side toc1 `am`
++81, toc4 `am` +15.7, toc7 `aa` +34.1, toc10 `aa` +59.3, toc13 `am` +79.9,
+toc22 `am` +82.9, toc25 `am` +57.9, main warrior toc16 +69.0, toc19 +82.7.
 
-**Previous fix (r5).** Works on its mechanic, per composition: C 3 of 3 pulls
-reach phase 3 with no death (window 50: first side tank death median 1:58); A 3
-of 4 with at most one (toc1's re-pull collapsed in P1b; median was 2:23); B 3
-of 4 (toc5's re-pull lost its warrior side tank to him at 0:19, below; median
-was 4:47). Burrower melee 296 of 380, now inside phase 3 cascades. The main tank
-had him by 0.7 s (toc5 Growl 0.59 s).
+**Stop rules.** Not polished (A 1, B 0, C 0 clean of 10). Not stuck: phase 3
+side tanks are a new pick.
 
-**Failure and cause: the main tank dies first in phase 3 with its long
-defensives gone.**
+**Previous fix (r6), by its mechanic.** Main tank first in phase 3: A 2 of 9,
+at +69 and +83 s (window 52: 2 of 3 at +36-39 s); B 0 of 9; C 2 of 9 at +28 and
++34 s (window 52: 3 of 3 at +31-72 s). Long defensives outside phase 3 at 50%+:
+13 of 39 per `--tanks` (failure 5), with 4-13 `main tank defensive keep` vetoes
+a pull on bears. Phase 3 chain: Last Stand then Shield Wall 6-18 s later on A's
+warriors; bears' Survival Instincts and Frenzied Regeneration 6-19 s apart.
+Snare taunt guard vetoes in 5 A pulls; no side tank Taunt (355) on him, and the
+Hands of Reckoning checked (toc9, toc11, toc12) came 0.1-3.5 s after the main
+tank died. Verdict: works in A and B, partly in C.
 
-- The chain (`AnubarakLeechingSwarmOnTankTrigger`, `ToCTriggers_Anubarak.cpp:173`)
-  casts one `NextTankDefensive` at a time in `Swarm`, but the class nodes cast
-  the same buttons anytime: bear `medium health` → Frenzied Regeneration
-  (`BearDruidStrategy.cpp:121`), `low health` → Survival Instincts
-  (`FeralDruidStrategy.cpp:87`), warrior `low health` → Shield Wall
-  (`TankWarriorStrategy.cpp:235`).
-- `--tanks` (new main tank line): bears spent them before phase 3 at 50%+
-  (toc3 Survival Instincts 0:02 51%, Frenzied Regeneration 3:30 96%; toc2 0:18
-  63%, 3:34 100%; toc5 3:30 100%; toc6 FR 5:16 56%, SI 5:31 53%), A's warrior
-  Shield Wall 2:38 at 100%. CT and CU's bear: 0 of 0, Barkskin only.
-- So phase 3 had gaps: toc3 SI 5:48-6:08 and Barkskin, FR cooling until 6:30,
-  bear dead 6:31.7 (171k taken in 12 s, 137k healed); toc6 …1847 SI and Barkskin
-  out by 6:09, dead 6:20.1 (72% to 0 in 6 s: swarm 5-7.5k a tick, Freezing Slash
-  8.7k, a 19k swing at 29%); toc4 …1923 Last Stand 6:02.7, class Shield Wall
-  6:08.0 on top, both gone by 6:23, dead 6:39.0.
-- Classification: bug. The strategy means the main tank to chain its buttons
-  through phase 3 (boss doc, Phase 3); class nodes spend or stack them, as r1
-  found for side tanks.
+**Failure and cause: job tanks walk off for Shadow Strike.**
+
+- `ComputeStrikeDuties` (`ToCHelpers_Anubarak.cpp:3959`) gives a cast whose
+  victim can't interrupt to the lowest-guid member within 30 yd with one ready,
+  and `anubarak interrupt shadow strike` (EMERGENCY+3, `ToCActions_Anubarak.cpp:340`)
+  walks it into reach. `aa`, a side tank in every design, is the lowest guid;
+  the B/C bear `ab` on him the next.
+- New `--burrowers` lines: job tanks walked up to 28 yd for 78 casts, 49
+  holding burrowers, 31 in phase 3; 25 of those burrowers submerged to full off
+  Permafrost within 20 s. toc8: Toccaa (33%, two on it) walked 22.3 yd at
+  6:09.9, #302 and #303 went under at 6:14.3 at 67% and 27%, 15.8-18.2 yd off
+  the patch with Toccaa 1.7-5.6 yd off them, came back full, and with wave 7's
+  #674 killed it: from 38k at 6:26.45 to dead at 6:27.68, two swarm ticks
+  (11.5k, 5.2k) and four burrower hits (34k). In all 11 phase 3s with such a
+  submerge (B 8 of 9) the walker died 18-35 s later. B and C's bear `ab` walked
+  13-21 yd in phase 3 of 7 pulls (toc8 while on him).
+- Classification: bug. The side tank swarm leash and the hold mean side tanks
+  to keep their burrowers on Permafrost and the main tank to hold him; the
+  interrupt walk bypasses both.
 
 **Change.**
 
-- `ToCDefinition_Anubarak.cpp`: `anubarak main tank defensive keep` blocks the
-  pickup tank's class `last stand`, `shield wall`, `divine protection`,
-  `frenzied regeneration`, `survival instincts`, `icebound fortitude` in heroic
-  from the pull to `Swarm` at 50%+ health; `anubarak swarm tank defensive
-  chain` blocks the same in `Swarm` at 50%+ while one of its tank buttons runs
-  (`RunningTankDefensive`), every difficulty. The chain's own casts go by spell
-  id and are untouched. Barkskin, Vampiric Blood and Anti-Magic Shell stay free.
-- Second, small: `anubarak tank snare taunt guard` blocks `taunt on snare
-  target` and `heroic throw on snare target` for a side tank or the pickup
-  tank. toc5's re-pull: a warlock took him at 14.78 s, the warrior side tank
-  Tocvaa (burrowers on it) cast Taunt through `taunt on snare target` at
-  14.80 s and died at 19.39 s to 43.5k and 55.7k swings; toc4 …1327's warrior
-  main tank snare-taunted a burrower.
-- Reader `--tanks`: the main tank's long defensives outside phase 3 at 50%+,
-  its phase 3 casts with another of its own up, the three rules' vetoes; tests.
-- Boss doc: Phase 3, the RAID+6 row, the taunt guard, What a trace answers.
-- No shared code. A human main tank is untouched (blocks only reach bots).
+- `ComputeStrikeDuties`: the open fallback skips the side tanks and the pickup
+  tank (`PickupGuid`); as a cast's victim they still interrupt in place. A human
+  tank is skipped the same way, so a bot takes the cast. Every difficulty
+  (Shadow Strike is heroic only).
+- Reader `--burrowers`: each Shadow Strike walk of a tank holding a side or
+  him, `own` when the casting burrower nearest its point was on the walker (the
+  victim path, kept) else `open`, its yards, burrowers on it, those under
+  within 20 s; tests.
+- Boss doc: Shadow Strike paragraph, What a trace answers.
+- No shared code.
 
-**Re-pull problems.**
-
-- toc5's re-pull collapse (2:00, him at 75.5%): failure 3 (the standoff, a
-  warlock's pull) and the snare taunt above.
-- toc3's re-pull: DC logistics, not the strategy. DC's run log has pull 1's
-  wipe at …786.8 and pull 2's engage at …789.8; the raid was revived at the drop
-  point (745, 135) 1.1 s before the engage, and at the first sample hunter
-  Toczak and his wolf (revived at 30%) targeted him, the wolf casting Dash and
-  Rabid at the engage. The trace keeps only snapshots before the engage, so the
-  opener is not provable; no node of ours runs before `AnubarakEngaged`. For
-  the orchestrator: DC revived before his reset finished.
-
-**Next window should show** (toc1-toc30, ten pulls per design). `--tanks`: the
-main tank's long defensives outside phase 3 at 50%+ 0 of N on every pull with
-`anubarak main tank defensive keep` vetoes, and no long one cast on another
-above 50% in phase 3; Survival Instincts and Frenzied Regeneration (bears) or
-Last Stand and Shield Wall (A's warrior) cast in phase 3 one after the other.
-Main tank first deaths in phase 3 under 5 of 9 and later than +31-72 s (C) and
-+36-39 s (A). No Taunt from a side tank on him. Watch B's side tanks on wave 7
-and whether phase 3 lasts long enough for a kill.
-
-**Q4 (plan change, not built): C's healer duties in phase 3.** The duty rule
-(boss doc, Duty) gives priests and druids `cold` and paladins and shamans
-`tank`, moving one only when all sit on one side, so C (disc, holy priest,
-resto druid, resto shaman) has one tank healer for three tanks; A, B and the
-kills have two. In toc6 …1847's last 8 s before the bear died only the shaman
-cast big heals on it. Choice: keep the class split, or balance to two `tank`
-healers at 25 (the druid over, Nourish and HoTs on tanks). Recommendation:
-balance to two `tank` healers whenever the class split leaves one; it matches
-the kills' layout and costs the carriers one of three `cold` healers.
+**Next window should show.** `--burrowers` strike walks: no `open` ones (72 of
+78 in window 54); `own` ones stay (6, 3-16.5 yd, 5 of their burrowers under).
+Phase 3 submerges with the side tank alive and within 6 yd: well under window
+54's. B's `aa` first phase 3 death later than +17.6-45.4 s or gone; first phase
+3 tank deaths later in B and C. Shadow Strike deaths not above 5 in 30, and its
+duty now on healers and DPS (Q5 watches the holy paladin's walks).

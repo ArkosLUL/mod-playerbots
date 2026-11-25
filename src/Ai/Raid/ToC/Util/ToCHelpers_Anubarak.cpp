@@ -4003,12 +4003,18 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     std::sort(members.begin(), members.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
 
+    ObjectGuid const pickup = PickupGuid(bot, state);
+    auto const holdsJob = [&state, &pickup](ObjectGuid guid)
+    {
+        return guid == pickup || guid == state.sideTanks[0] || guid == state.sideTanks[1];
+    };
+
     for (Creature* caster : open)
     {
         for (Player* member : members)
         {
-            if (picked(member->GetGUID()) || !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) ||
-                !AnubarakReadyInterrupt(member, caster))
+            if (picked(member->GetGUID()) || holdsJob(member->GetGUID()) ||
+                !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) || !AnubarakReadyInterrupt(member, caster))
                 continue;
 
             state.strikes.push_back({caster->GetGUID(), member->GetGUID()});

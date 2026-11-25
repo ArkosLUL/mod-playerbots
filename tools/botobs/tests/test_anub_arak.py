@@ -6787,5 +6787,85 @@ class SideTankFacingLines(unittest.TestCase):
         self.assertIn("anub.backup: Felesta back 1\n", text)
 
 
+R38_SIDE, R38_MAIN, R38_HEAL = 7201, 7202, 7203
+R38_B1, R38_B2 = CREATURE | 1901, CREATURE | 1902
+
+
+def r38_pull() -> list[dict]:
+    def frame(when):
+        walked = when > 2000
+        side = [R38_SIDE, X + 20.0 if walked else X, Y, Z, 0.0, 100.0, 100.0, R38_B1, 0, 0, 0, 0]
+        main = [R38_MAIN, X - 10.0, Y, Z, 0.0, 100.0, 100.0, BOSS, 0, 0, 0, 0]
+        heal = [R38_HEAL, X - 20.0, Y, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0]
+        b1_hp = 100.0 if when >= 9000 else 40.0
+        units = [side, main, heal, [BOSS, X - 12.0, Y, Z, 0.0, 50.0, 0.0, R38_MAIN, 0, 0, 0, 0]]
+        if not 4000 <= when < 9000:
+            units.append([R38_B1, X + 18.0 if walked else X + 2.0, Y, Z, 0.0, b1_hp, 0.0, R38_SIDE, 0, 0, 0, 0])
+        units.append([R38_B2, X + 2.0, Y + 1.0, Z, 0.0, 70.0, 0.0, R38_SIDE if when < 1500 else R38_HEAL,
+                      0, 0, 0, 0])
+        return {"t": when, "e": "snap", "hz": [], "u": units}
+
+    def walk(when, guid, ok=1):
+        return {"t": when, "e": "move", "g": guid, "k": "point", "x": X + 20.0, "y": Y, "z": Z, "tgt": 0, "ok": ok,
+                "r": "", "by": "anubarak interrupt shadow strike", "pr": "combat"}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791200000000, "map": ab.MAP_TOC, "inst": 9, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": R38_SIDE, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": R38_MAIN, "n": "Ecoterrorist", "r": "tank", "c": 11, "h": 0},
+                    {"g": R38_HEAL, "n": "Elemena", "r": "heal", "c": 7, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        {"t": 0, "e": "unit", "g": R38_B1, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+        {"t": 0, "e": "unit", "g": R38_B2, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+        note(0, R38_SIDE, "anub.phase", 1),
+        note(0, R38_SIDE, "anub.side1", R38_SIDE),
+        note(1000, R38_SIDE, "anub.phase", 3),
+        {"t": 1800, "e": "cast", "s": R38_B2, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": R38_HEAL, "ct": 8000},
+        {"t": 1900, "e": "cast", "s": R38_B1, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": R38_HEAL, "ct": 1000},
+        walk(2000, R38_SIDE), walk(2200, R38_SIDE, ok=0), walk(3500, R38_SIDE),
+        walk(6000, R38_MAIN), walk(6500, R38_HEAL),
+        {"t": 12000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 12500, 500)]
+    return records
+
+
+class StrikeWalkLines(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_9_anub-arak_1791200000.ndjson", r38_pull())
+        cls.samples = ab.Samples(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_walk_is_its_first_move_row_and_only_a_tank_with_a_job_counts(self):
+        rows = ab.strike_walks(self.trace, self.samples)
+        self.assertEqual([(row["t"], row["job"]) for row in rows], [(2000, "side 1"), (6000, "main")])
+
+    def test_a_walk_is_own_when_the_nearest_caster_to_its_point_is_on_the_walker(self):
+        rows = ab.strike_walks(self.trace, self.samples)
+        self.assertEqual([row["own"] for row in rows], [True, False])
+
+    def test_a_walk_reads_its_yards_the_burrowers_on_it_and_those_under_after(self):
+        row = ab.strike_walks(self.trace, self.samples)[0]
+        self.assertAlmostEqual(row["yd"], 20.0)
+        self.assertEqual(row["held"], [R38_B1])
+        self.assertEqual([sub["guid"] for sub in row["under"]], [R38_B1])
+        self.assertEqual(row["phase"], "P3")
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_burrowers(self.trace)
+        text = out.getvalue()
+        self.assertIn("P3   Bulwark        side 1 own   20.0 yd  on it 1  under ", text)
+        self.assertIn("P3   Ecoterrorist   main   open  ", text)
+        self.assertIn("2 walk(s), 1 own, 1 holding a burrower, 1 of their burrowers under after\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()
