@@ -7,21 +7,18 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONSBALLSTATE_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONSBALLSTATE_H
 
+#include <optional>
 #include <unordered_map>
-#include <vector>
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "ToCSharedHelpers.h"
 
+class Player;
 class PlayerbotAI;
 
 namespace ToCFactionChampionsFight
 {
-using TrialOfTheCrusaderHelpers::ToCGroupMemo;
-
 struct Run
 {
     uint32 sinceMs = 0;
@@ -35,6 +32,14 @@ struct CycloneStand
     Position spot;
 };
 
+struct BallMine
+{
+    std::optional<Run> run;
+    std::optional<Run> step;
+    std::optional<Run> kite;
+    std::optional<uint32> stepEndMs;
+};
+
 struct BallState
 {
     RaidObs::ObsGuidMap<uint32> opener{"fc.opener"};
@@ -42,18 +47,15 @@ struct BallState
 
     uint32 memoMs = 0;
     bool memoValid = false;
-    std::unordered_map<ObjectGuid, Run> runs;
-    std::unordered_map<ObjectGuid, Run> steps;
-    std::unordered_map<ObjectGuid, Run> kites;
-    std::unordered_map<ObjectGuid, uint32> stepEndMs;
+    std::unordered_map<ObjectGuid, BallMine> mine;
     std::unordered_map<ObjectGuid, CycloneStand> cycloneStands;
     std::unordered_map<ObjectGuid, uint32> castBreaks;
-    ToCGroupMemo<std::vector<ObjectGuid>> healers;
 };
 
-extern RaidInstanceState<BallState> ballStates;
-
-BallState* RefreshBall(PlayerbotAI* botAI);
+BallState const* BallOf(PlayerbotAI* botAI);
+BallMine* BallMineFor(Player* self);
+BallMine const* BallMineOf(Player* self);
+void TickFactionChampionsBall(PlayerbotAI* botAI);
 }
 
 #endif

@@ -21,8 +21,6 @@ void UpdateWalls(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::v
                  std::vector<Unit*> const& champions, Unit* killTarget, uint32 now);
 
 Unit* FactionChampionsWallGrip(PlayerbotAI* botAI, Position& stand, uint32& spellId, bool* gripped = nullptr);
-
-void FactionChampionsTrackWallGrip(PlayerbotAI* botAI, Unit* champion);
 }
 
 #endif

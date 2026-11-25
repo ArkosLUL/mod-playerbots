@@ -176,7 +176,7 @@ void UpdateSnares(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::
 
 Unit* FactionChampionsSnareTarget(PlayerbotAI* botAI, uint32& spellId)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* champion = state ? DutyTarget(state->snares, botAI->GetBot(), spellId) : nullptr;
     return champion && champion->IsAlive() ? champion : nullptr;
 }
@@ -198,7 +198,7 @@ bool FactionChampionsIceReach(PlayerbotAI* botAI, Position& stand)
 {
     Unit* champion = IceDue(botAI);
     Player* bot = champion ? botAI->GetBot() : nullptr;
-    FactionChampionsDefenceState* state = bot ? RefreshDefence(botAI) : nullptr;
+    FactionChampionsDefenceState const* state = bot ? DefenceOf(botAI) : nullptr;
     if (!state || !InControl(bot) || bot->HasAuraType(SPELL_AURA_MOD_ROOT) || !FrostRuneReady(bot) ||
         (bot->IsWithinCombatRange(champion, CHAINS_OF_ICE_RANGE) && bot->IsWithinLOSInMap(champion)))
         return false;

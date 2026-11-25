@@ -17,6 +17,7 @@
 #include "FactionChampionsDefencePeel.h"
 #include "FactionChampionsDefenceProtect.h"
 #include "FactionChampionsDefenceSnares.h"
+#include "FactionChampionsDefenceStateWrite.h"
 #include "FactionChampionsDefenceTargets.h"
 #include "FactionChampionsDefenceTotems.h"
 #include "FactionChampionsDefenceWalls.h"
@@ -29,6 +30,8 @@
 using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCFactionChampionsFight
+{
+namespace
 {
 FactionChampionsDefenceState* RefreshDefence(PlayerbotAI* botAI)
 {
@@ -69,4 +72,7 @@ FactionChampionsDefenceState* RefreshDefence(PlayerbotAI* botAI)
     UpdateHealthLog(state, members, now);
     return &state;
 }
+}
+
+void TickFactionChampionsDefence(PlayerbotAI* botAI) { RefreshDefence(botAI); }
 }

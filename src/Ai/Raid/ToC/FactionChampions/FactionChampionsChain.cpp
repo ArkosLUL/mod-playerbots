@@ -16,12 +16,9 @@
 #include "FactionChampionsTargets.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
-#include "Pet.h"
 #include "Player.h"
 #include "Playerbots.h"
 #include "PlayerbotTextMgr.h"
-#include "PositionValue.h"
-#include "PullStrategy.h"
 #include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -41,6 +38,13 @@ bool GripCanLand(Unit* target)
     return info && !target->IsImmunedToSpell(info);
 }
 
+Player* ChainDk(Player* bot, uint64 guid)
+{
+    Player* dk = ObjectAccessor::GetPlayer(*bot, ObjectGuid(guid));
+    return dk && dk->IsInWorld() && dk->FindMap() == bot->FindMap() ? dk : nullptr;
+}
+}
+
 void CloseChain(GripChainState& chain)
 {
     chain.target = ObjectGuid::Empty;
@@ -52,12 +56,6 @@ void CloseChain(GripChainState& chain)
 
     for (ObjectGuid const& link : links)
         chain.posts.erase(link);
-}
-
-Player* ChainDk(Player* bot, uint64 guid)
-{
-    Player* dk = ObjectAccessor::GetPlayer(*bot, ObjectGuid(guid));
-    return dk && dk->IsInWorld() && dk->FindMap() == bot->FindMap() ? dk : nullptr;
 }
 
 void AdvanceChain(Player* bot, GripChainState& chain, uint32 now)
@@ -114,26 +112,18 @@ void StartChain(Player* bot, GripChainState& chain, Unit* target)
         chain.lastLinkMs = now;
     }
 }
-}
 
-Creature* OpenChain(Player* bot, GripChainState*& chain)
+Creature* OpenChainOf(Player* bot, GripChainState const*& chain)
 {
-    chain = ChainFor(bot);
+    chain = ChainOf(bot);
     if (!chain || chain->target.Get().IsEmpty())
         return nullptr;
 
     Map* map = bot->FindMap();
     Creature* target = map ? map->GetCreature(chain->target.Get()) : nullptr;
-    if (target && target->IsAlive())
-        AdvanceChain(bot, *chain, getMSTime());
-
     if (!target || !target->IsAlive() || FactionChampionsGripChain::Closed(chain->turns))
-    {
-        CloseChain(*chain);
         return nullptr;
-    }
 
-    chain->target = chain->target.Get();
     return target;
 }
 
@@ -145,8 +135,8 @@ bool FactionChampionsChainGuarded(Player* bot, Unit* champion)
     if (MidJump(champion))
         return true;
 
-    GripChainState* chain = nullptr;
-    Creature* chained = OpenChain(bot, chain);
+    GripChainState const* chain = nullptr;
+    Creature* chained = OpenChainOf(bot, chain);
     if (chained && chained->GetGUID() == champion->GetGUID())
         return true;
 
@@ -154,65 +144,19 @@ bool FactionChampionsChainGuarded(Player* bot, Unit* champion)
            getMSTimeDiff(chain->lastLinkMs, getMSTime()) < GRIP_GUARD_TAIL_MS;
 }
 
-void FactionChampionsTakePullRequest(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    PullStrategy* strategy = bot ? PullStrategy::Get(botAI) : nullptr;
-    if (!strategy || (!strategy->IsPullPendingToStart() && !strategy->HasPullStarted()))
-        return;
-
-    Unit* target = strategy->GetTarget();
-    GripChainState* chain = nullptr;
-    OpenChain(bot, chain);
-    if (!chain || !target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()))
-        return;
-
-    if (chain->target.Get() != target->GetGUID())
-        StartChain(bot, *chain, target);
-
-    if (!strategy->IsPullPendingToStart())
-        if (Pet* pet = bot->GetPet())
-            pet->SetReactState(strategy->GetPetReactState());
-
-    AiObjectContext* context = botAI->GetAiObjectContext();
-    context->GetValue<PositionMap&>("position")->Get().erase("pull");
-    Value<Unit*>* current = context->GetValue<Unit*>("current target");
-    if (current->Get() == target)
-        current->Set(nullptr);
-
-    strategy->OnPullEnded();
-}
-
-bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Unit* target = requester ? requester->GetSelectedUnit() : nullptr;
-    if (!bot || bot->getClass() != CLASS_DEATH_KNIGHT || !bot->HasSpell(SPELL_DEATH_GRIP) || !target ||
-        !target->IsCreature() || !target->IsAlive() || !IsFactionChampion(target->GetEntry()))
-        return false;
-
-    GripChainState* chain = nullptr;
-    OpenChain(bot, chain);
-    if (!chain || chain->target.Get() == target->GetGUID())
-        return false;
-
-    StartChain(bot, *chain, target);
-    return true;
-}
-
 bool FactionChampionsChainLink(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    GripChainState* chain = nullptr;
-    return bot && OpenChain(bot, chain) &&
+    GripChainState const* chain = nullptr;
+    return bot && OpenChainOf(bot, chain) &&
            FactionChampionsGripChain::Pending(chain->turns, bot->GetGUID().GetRawValue());
 }
 
 bool FactionChampionsChainGripDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    GripChainState* chain = nullptr;
-    Creature* target = bot ? OpenChain(bot, chain) : nullptr;
+    GripChainState const* chain = nullptr;
+    Creature* target = bot ? OpenChainOf(bot, chain) : nullptr;
     return target &&
            FactionChampionsGripChain::Due(chain->turns, bot->GetGUID().GetRawValue(), getMSTime(), MidJump(target));
 }
@@ -220,8 +164,8 @@ bool FactionChampionsChainGripDue(PlayerbotAI* botAI)
 Unit* FactionChampionsChainGripTarget(PlayerbotAI* botAI, Position& stand, bool& walkOnly)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    GripChainState* chain = nullptr;
-    Creature* target = bot ? OpenChain(bot, chain) : nullptr;
+    GripChainState const* chain = nullptr;
+    Creature* target = bot ? OpenChainOf(bot, chain) : nullptr;
     uint64 const self = bot ? bot->GetGUID().GetRawValue() : 0;
     if (!target || !FactionChampionsGripChain::Pending(chain->turns, self))
         return nullptr;
@@ -264,30 +208,10 @@ Unit* FactionChampionsChainGripTarget(PlayerbotAI* botAI, Position& stand, bool&
     return target;
 }
 
-void FactionChampionsTrackChainGrip(PlayerbotAI* botAI, Unit* target)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    // not OpenChain: its advance would read the cooldown this grip just started and skip the link
-    GripChainState* chain = bot ? ChainFor(bot) : nullptr;
-    if (!target || !target->IsAlive() || !chain || chain->target.Get() != target->GetGUID())
-        return;
-
-    uint64 const self = bot->GetGUID().GetRawValue();
-    if (!FactionChampionsGripChain::Pending(chain->turns, self))
-        return;
-
-    uint32 const now = getMSTime();
-    chain->lastTarget = target->GetGUID();
-    chain->lastLinkMs = now;
-    FactionChampionsGripChain::TrackGrip(chain->turns, self, now);
-    if (FactionChampionsGripChain::Closed(chain->turns))
-        CloseChain(*chain);
-}
-
 ObjectGuid FactionChampionsChainTarget(Player* bot)
 {
-    GripChainState* chain = nullptr;
-    Creature* target = OpenChain(bot, chain);
+    GripChainState const* chain = nullptr;
+    Creature* target = OpenChainOf(bot, chain);
     return target ? target->GetGUID() : ObjectGuid::Empty;
 }
 }

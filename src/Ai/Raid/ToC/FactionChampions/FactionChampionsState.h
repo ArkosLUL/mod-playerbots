@@ -15,17 +15,14 @@
 #include "FactionChampionsGripChain.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "ToCSharedHelpers.h"
 
 class Player;
 class PlayerbotAI;
+class Unit;
 
 namespace ToCFactionChampionsFight
 {
-using TrialOfTheCrusaderHelpers::ToCGroupMemo;
-
 struct Champion
 {
     ObjectGuid guid;
@@ -82,7 +79,6 @@ struct FactionChampionsState
     std::unordered_set<ObjectGuid> gripped;
     std::unordered_map<ObjectGuid, CcDuty> ccDuties;
     RaidObs::ObsGuidMap<ObjectGuid> ice{"fc.ice"};
-    ToCGroupMemo<ObjectGuid> counterspellMage;
 };
 
 struct GripChainState
@@ -92,14 +88,16 @@ struct GripChainState
     RaidObs::ObsGuidMap<uint32> posts{"fc.link"};
     ObjectGuid lastTarget;
     uint32 lastLinkMs = 0;
+    uint32 tickMs = 0;
+    bool ticked = false;
 };
 
-extern RaidInstanceState<FactionChampionsState> championStates;
-extern RaidInstanceState<GripChainState> chainStates;
-
-FactionChampionsState* StateFor(Player* bot);
-GripChainState* ChainFor(Player* bot);
-FactionChampionsState* Refresh(PlayerbotAI* botAI);
+FactionChampionsState const* ChampionsOf(Player* bot);
+GripChainState const* ChainOf(Player* bot);
+bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester);
+void FactionChampionsTrackChainGrip(PlayerbotAI* botAI, Unit* target);
+void TickFactionChampions(PlayerbotAI* botAI);
+void FactionChampionsTakePullRequest(PlayerbotAI* botAI);
 }
 
 #endif

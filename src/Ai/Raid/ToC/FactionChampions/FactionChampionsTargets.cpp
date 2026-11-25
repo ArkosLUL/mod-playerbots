@@ -168,7 +168,7 @@ Champion const* LiveChampion(PlayerbotAI* botAI, Unit* unit)
     if (!unit || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live ? FindCandidate(*state, unit->GetGUID()) : nullptr;
 }
 }
@@ -420,7 +420,7 @@ Unit* FactionChampionsKillTarget(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live ? AliveCreature(botAI->GetBot(), state->killTarget.Get()) : nullptr;
 }
 
@@ -429,7 +429,7 @@ Unit* FactionChampionsSuspendedTarget(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live ? AliveCreature(botAI->GetBot(), state->suspended) : nullptr;
 }
 
@@ -438,7 +438,7 @@ Unit* FactionChampionsNextTarget(PlayerbotAI* botAI, std::function<bool(Unit*)> 
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return nullptr;
 
@@ -462,7 +462,7 @@ std::vector<Unit*> FactionChampionsInCombat(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return out;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return out;
 
@@ -484,7 +484,7 @@ bool FactionChampionsPack(PlayerbotAI* botAI, Position& anchor, Position& centre
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return false;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return false;
 
@@ -498,7 +498,7 @@ bool FactionChampionsKillTargetOut(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return false;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live && !state->outOnce.IsEmpty() && state->outOnce == state->killTarget.Get();
 }
 
@@ -525,7 +525,7 @@ bool FactionChampionsFearWindowActive(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return false;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live &&
            std::any_of(state->champions.begin(), state->champions.end(),
                        [](Champion const& champion) { return CastsFear(champion.entry); });
@@ -536,7 +536,7 @@ Unit* FactionChampionsBlobHealer(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     Champion const* healer = state && state->live ? BlobHealer(*state) : nullptr;
     return healer ? AliveCreature(botAI->GetBot(), healer->guid) : nullptr;
 }
@@ -546,7 +546,7 @@ Unit* FactionChampionsDangerTarget(PlayerbotAI* botAI)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live ? AliveCreature(botAI->GetBot(), state->danger.Get()) : nullptr;
 }
 }

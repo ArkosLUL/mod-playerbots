@@ -534,7 +534,7 @@ Unit* FactionChampionsCcTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return nullptr;
 
@@ -555,7 +555,7 @@ bool FactionChampionsHasCcDuty(PlayerbotAI* botAI, ObjectGuid member)
     if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return false;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     return state && state->live && state->ccDuties.count(member);
 }
 
@@ -564,7 +564,7 @@ bool FactionChampionsCcProtected(PlayerbotAI* botAI, Unit* unit)
     if (!unit || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return false;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return false;
 

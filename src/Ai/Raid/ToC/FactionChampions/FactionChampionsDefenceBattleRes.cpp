@@ -149,7 +149,7 @@ Unit* FactionChampionsBattleResTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!botAI || botAI->GetBot()->getClass() != CLASS_DRUID)
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* corpse = state ? DutyTarget(state->battleRes, botAI->GetBot(), spellId) : nullptr;
     return corpse && !corpse->IsAlive() ? corpse : nullptr;
 }

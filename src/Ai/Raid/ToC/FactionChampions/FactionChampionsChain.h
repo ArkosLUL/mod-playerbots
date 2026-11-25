@@ -17,19 +17,16 @@ class Unit;
 
 namespace ToCFactionChampionsFight
 {
-Creature* OpenChain(Player* bot, GripChainState*& chain);
-
-void FactionChampionsTakePullRequest(PlayerbotAI* botAI);
-
-bool FactionChampionsRequestChain(PlayerbotAI* botAI, Player* requester);
+void CloseChain(GripChainState& chain);
+void AdvanceChain(Player* bot, GripChainState& chain, uint32 now);
+void StartChain(Player* bot, GripChainState& chain, Unit* target);
+Creature* OpenChainOf(Player* bot, GripChainState const*& chain);
 
 bool FactionChampionsChainLink(PlayerbotAI* botAI);
 
 bool FactionChampionsChainGripDue(PlayerbotAI* botAI);
 
 Unit* FactionChampionsChainGripTarget(PlayerbotAI* botAI, Position& stand, bool& walkOnly);
-
-void FactionChampionsTrackChainGrip(PlayerbotAI* botAI, Unit* target);
 
 ObjectGuid FactionChampionsChainTarget(Player* bot);
 

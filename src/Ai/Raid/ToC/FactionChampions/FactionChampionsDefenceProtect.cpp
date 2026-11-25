@@ -413,7 +413,7 @@ void UpdateFreedom(FactionChampionsDefenceState& state, std::vector<Member> cons
 
 Unit* FactionChampionsProtectTarget(PlayerbotAI* botAI, uint32& spellId)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* member = state ? DutyTarget(state->protects, botAI->GetBot(), spellId) : nullptr;
     return member && member->IsAlive() ? member : nullptr;
 }
@@ -423,7 +423,7 @@ Unit* FactionChampionsFreedomTarget(PlayerbotAI* botAI, uint32& spellId)
     if (!botAI || botAI->GetBot()->getClass() != CLASS_PALADIN)
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* member = state ? DutyTarget(state->freedoms, botAI->GetBot(), spellId) : nullptr;
     return member && member->IsAlive() ? member : nullptr;
 }

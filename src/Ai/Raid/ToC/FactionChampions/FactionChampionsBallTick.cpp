@@ -12,14 +12,15 @@
 #include "FactionChampionsBallCyclone.h"
 #include "FactionChampionsBallKite.h"
 #include "FactionChampionsBallOpener.h"
+#include "FactionChampionsBallStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
 #include "ToCEncounterGate.h"
 
-using namespace TrialOfTheCrusaderHelpers;
-
 namespace ToCFactionChampionsFight
+{
+namespace
 {
 BallState* RefreshBall(PlayerbotAI* botAI)
 {
@@ -44,4 +45,7 @@ BallState* RefreshBall(PlayerbotAI* botAI)
     BreakChasedCasts(state, botAI, members, now);
     return &state;
 }
+}
+
+void TickFactionChampionsBall(PlayerbotAI* botAI) { RefreshBall(botAI); }
 }

@@ -251,7 +251,7 @@ void UpdateHealthLog(FactionChampionsDefenceState& state, std::vector<Member> co
 
 bool FactionChampionsPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return false;
 
@@ -308,7 +308,7 @@ bool FactionChampionsPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 
 ObjectGuid FactionChampionsNextFocus(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     return state ? state->nextFocus.Get() : ObjectGuid::Empty;
 }
 }

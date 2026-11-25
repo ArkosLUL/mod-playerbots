@@ -4,7 +4,10 @@
 #include "FactionChampionsDefenceActions.h"
 #include "ToCEncounterGate.h"
 #include "FactionChampionsDefenceMultipliers.h"
+#include "FactionChampionsDefenceState.h"
 #include "FactionChampionsDefenceTriggers.h"
+
+using namespace ToCFactionChampionsFight;
 
 namespace Family = RaidEncounterRules::Family;
 
@@ -38,6 +41,8 @@ void DefineFactionChampionsDefence(EncounterBuilder& e)
     e.LiveMultiplier<FactionChampionsDispelGuardMultiplier>(Family::Spell);
     e.LiveMultiplier<FactionChampionsPurgeGuardMultiplier>(Family::Spell);
     e.LiveMultiplier<FactionChampionsIceGuardMultiplier>(Family::Spell);
+
+    e.Tick(&TickFactionChampionsDefence);
 }
 }
 

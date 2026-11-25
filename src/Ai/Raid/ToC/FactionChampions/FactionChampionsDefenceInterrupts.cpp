@@ -121,7 +121,7 @@ KickDuty KeepOrElectKicker(FactionChampionsDefenceState& state, std::vector<Memb
 
 Unit* FactionChampionsChannelInterruptTarget(PlayerbotAI* botAI, char const*& spell)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return nullptr;
 

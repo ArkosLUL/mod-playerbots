@@ -283,7 +283,7 @@ void BreakCastsInAoe(FactionChampionsDefenceState& state, std::vector<Member> co
 
 bool FactionChampionsInAoe(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return false;
 
@@ -295,7 +295,7 @@ bool FactionChampionsInAoe(PlayerbotAI* botAI)
 std::vector<EncounterHelpers::HazardCircle> FactionChampionsAoeClearances(PlayerbotAI* botAI)
 {
     std::vector<EncounterHelpers::HazardCircle> clearances;
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return clearances;
 
@@ -311,7 +311,7 @@ bool FactionChampionsReachIntoAoe(PlayerbotAI* botAI)
     if (!botAI || !PlayerbotAI::IsMelee(botAI->GetBot()))
         return false;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* target = state ? CurrentTarget(botAI) : nullptr;
     if (!target)
         return false;
@@ -329,7 +329,7 @@ bool FactionChampionsReachIntoAoe(PlayerbotAI* botAI)
 
 Position FactionChampionsAoeDodgeSpot(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return Position();
 

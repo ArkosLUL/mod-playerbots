@@ -88,7 +88,7 @@ void UpdateTotemKillers(FactionChampionsDefenceState& state, Player* bot, std::v
 
 Unit* FactionChampionsTotemTarget(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return nullptr;
 

@@ -134,7 +134,7 @@ void UpdateIce(FactionChampionsState& state, std::vector<Player*> const& members
 
 ObjectGuid FactionChampionsIceDutyOf(Player* member)
 {
-    FactionChampionsState* state = member ? StateFor(member) : nullptr;
+    FactionChampionsState const* state = member ? ChampionsOf(member) : nullptr;
     if (!state || !state->live)
         return ObjectGuid::Empty;
 
@@ -147,7 +147,7 @@ Unit* FactionChampionsIceTarget(PlayerbotAI* botAI)
     if (!botAI || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
         return nullptr;
 
-    FactionChampionsState* state = Refresh(botAI);
+    FactionChampionsState const* state = ChampionsOf(botAI->GetBot());
     if (!state || !state->live)
         return nullptr;
 

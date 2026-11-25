@@ -15,6 +15,7 @@
 #include "FactionChampionsDefenceWalls.h"
 #include "FactionChampionsIce.h"
 #include "FactionChampionsMultipliers.h"
+#include "FactionChampionsState.h"
 #include "FactionChampionsTargets.h"
 #include "FactionChampionsTriggers.h"
 
@@ -152,6 +153,8 @@ void DefineFactionChampions(EncounterBuilder& e)
     e.Block("faction champions heroic taunt guard", Role::Any, FactionChampionsHeroicLive, Family::Taunt);
 
     e.Block("faction champions chain grip reserve", Role::Any, FactionChampionsChainLink, 0, {"death grip"});
+
+    e.Tick(&TickFactionChampions);
 }
 }
 

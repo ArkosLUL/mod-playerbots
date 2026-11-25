@@ -142,7 +142,7 @@ void UpdateCycloneStands(BallState& state, PlayerbotAI* botAI, std::vector<Playe
 
 bool FactionChampionsCycloneStand(PlayerbotAI* botAI, Position& spot)
 {
-    BallState* state = RefreshBall(botAI);
+    BallState const* state = BallOf(botAI);
     if (!state)
         return false;
 

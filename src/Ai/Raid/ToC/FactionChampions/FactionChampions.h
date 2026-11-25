@@ -10,6 +10,7 @@
 #include "FactionChampionsChain.h"
 #include "FactionChampionsCommon.h"
 #include "FactionChampionsDefenceBattleRes.h"
+#include "FactionChampionsState.h"
 
 namespace TrialOfTheCrusaderHelpers
 {

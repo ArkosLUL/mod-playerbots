@@ -60,7 +60,7 @@ Unit* FactionChampionsPhysicalSwitchTarget(PlayerbotAI* botAI)
     if (!botAI || !IsPhysicalAttacker(botAI->GetBot()) || !FactionChampionsIceDutyOf(botAI->GetBot()).IsEmpty())
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     return state ? AliveCreature(botAI->GetBot(), state->physical.Get()) : nullptr;
 }
 }

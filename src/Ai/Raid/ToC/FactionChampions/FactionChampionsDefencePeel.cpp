@@ -386,14 +386,14 @@ void UpdatePeel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
 
 Unit* FactionChampionsPeelTarget(PlayerbotAI* botAI, uint32& spellId)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* champion = state ? DutyTarget(state->peels, botAI->GetBot(), spellId) : nullptr;
     return champion && champion->IsAlive() ? champion : nullptr;
 }
 
 bool FactionChampionsBreakablePeelAt(PlayerbotAI* botAI, Unit* champion)
 {
-    FactionChampionsDefenceState* state = champion ? RefreshDefence(botAI) : nullptr;
+    FactionChampionsDefenceState const* state = champion ? DefenceOf(botAI) : nullptr;
     if (!state)
         return false;
 

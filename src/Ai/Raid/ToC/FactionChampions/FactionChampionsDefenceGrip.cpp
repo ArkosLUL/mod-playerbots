@@ -49,8 +49,8 @@ bool WantsPull(Unit* target, std::vector<Unit*> const& champions, Position const
 Unit* GripCandidate(PlayerbotAI* botAI, std::vector<Unit*> const& champions, Unit* killTarget,
                     Position const& packCentre)
 {
-    GripChainState* chain = nullptr;
-    if (OpenChain(botAI->GetBot(), chain))
+    GripChainState const* chain = nullptr;
+    if (OpenChainOf(botAI->GetBot(), chain))
         return nullptr;
 
     if (killTarget && !MidJump(killTarget) && FactionChampionsIsPulled(botAI, killTarget) && GripLands(killTarget) &&
@@ -204,8 +204,8 @@ void UpdateGrip(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::ve
 void UpdateGuard(FactionChampionsDefenceState& state, Player* bot, std::vector<Unit*> const& champions, uint32 now)
 {
     state.guarded.clear();
-    GripChainState* chain = nullptr;
-    if (Creature* chained = OpenChain(bot, chain))
+    GripChainState const* chain = nullptr;
+    if (Creature* chained = OpenChainOf(bot, chain))
         state.guarded.push_back(chained->GetGUID());
 
     if (chain && !chain->lastTarget.IsEmpty() && getMSTimeDiff(chain->lastLinkMs, now) < GRIP_GUARD_TAIL_MS)
@@ -245,13 +245,13 @@ bool FactionChampionsSpellHoldsTarget(uint32 spellId)
 
 bool FactionChampionsGripGuarded(PlayerbotAI* botAI, Unit* champion)
 {
-    FactionChampionsDefenceState* state = champion ? RefreshDefence(botAI) : nullptr;
+    FactionChampionsDefenceState const* state = champion ? DefenceOf(botAI) : nullptr;
     return state && std::find(state->guarded.begin(), state->guarded.end(), champion->GetGUID()) != state->guarded.end();
 }
 
 bool FactionChampionsGripGuardActive(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     return state && !state->guarded.empty();
 }
 
@@ -259,11 +259,12 @@ uint32 FactionChampionsPetAutocastToggle(PlayerbotAI* botAI, bool& enable)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     Pet* pet = bot ? bot->GetPet() : nullptr;
-    FactionChampionsDefenceState* state = pet && pet->IsAlive() ? RefreshDefence(botAI) : nullptr;
-    if (!state)
+    FactionChampionsDefenceState const* state = pet && pet->IsAlive() ? DefenceOf(botAI) : nullptr;
+    FactionChampionsDefenceMine* mine = state ? DefenceMineFor(bot) : nullptr;
+    if (!mine)
         return 0;
 
-    std::vector<uint32>& held = state->petHolds[bot->GetGUID()];
+    std::vector<uint32>& held = mine->petHolds;
     held.erase(std::remove_if(held.begin(), held.end(), [pet](uint32 spellId)
                               { return !pet->HasSpell(spellId) || IsAutocast(pet, spellId); }),
                held.end());
@@ -303,7 +304,7 @@ uint32 FactionChampionsPetAutocastToggle(PlayerbotAI* botAI, bool& enable)
 
 bool FactionChampionsGripPending(PlayerbotAI* botAI)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     Unit* killTarget = state ? FactionChampionsKillTarget(botAI) : nullptr;
     return killTarget && !state->grip.dk.IsEmpty() && state->grip.target == killTarget->GetGUID() &&
            !FactionChampionsIsPulled(botAI, killTarget);
@@ -314,7 +315,7 @@ Unit* FactionChampionsGripTarget(PlayerbotAI* botAI, Position& stand)
     if (!botAI || botAI->GetBot()->getClass() != CLASS_DEATH_KNIGHT)
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state || state->grip.dk != botAI->GetBot()->GetGUID())
         return nullptr;
 

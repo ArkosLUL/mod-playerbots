@@ -13,10 +13,11 @@
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
+class Player;
 class PlayerbotAI;
+class Unit;
 
 namespace ToCFactionChampionsFight
 {
@@ -91,6 +92,11 @@ struct RepickClock
     ThreatSnapshot threat;
 };
 
+struct FactionChampionsDefenceMine
+{
+    std::vector<uint32> petHolds;
+};
+
 struct FactionChampionsDefenceState
 {
     RaidObs::ObsValue<ObjectGuid> physical{"fc.physical"};
@@ -136,12 +142,13 @@ struct FactionChampionsDefenceState
     ObjectGuid packPurgeTarget;
     char const* packPurgeSpell = nullptr;
     std::vector<ObjectGuid> guarded;
-    std::unordered_map<ObjectGuid, std::vector<uint32>> petHolds;
+    std::unordered_map<ObjectGuid, FactionChampionsDefenceMine> mine;
 };
 
-extern RaidInstanceState<FactionChampionsDefenceState> defenceStates;
-
-FactionChampionsDefenceState* RefreshDefence(PlayerbotAI* botAI);
+FactionChampionsDefenceState const* DefenceOf(PlayerbotAI* botAI);
+FactionChampionsDefenceMine* DefenceMineFor(Player* self);
+void FactionChampionsTrackWallGrip(PlayerbotAI* botAI, Unit* champion);
+void TickFactionChampionsDefence(PlayerbotAI* botAI);
 }
 
 #endif

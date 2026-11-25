@@ -64,9 +64,10 @@ constexpr float KITE_CRAWL_REACH_RET = 17.0f;
 constexpr float KITE_HEAL_REACH = 30.0f;
 constexpr uint32 CAST_BREAK_HOLD_MS = 1000;
 
-std::vector<Player*> HealersOnMap(Player* bot, BallState const& state)
+std::vector<Player*> HealersOnMap(Player* bot)
 {
-    std::vector<ObjectGuid> const& guids = state.healers.Get(bot, [bot](std::vector<ObjectGuid>& healers)
+    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    std::vector<ObjectGuid> const& guids = memo.Get(bot, [bot](std::vector<ObjectGuid>& healers)
     {
         for (Player* member : GroupOnMap(bot))
             if (PlayerbotAI::IsHeal(member))
@@ -126,10 +127,16 @@ std::vector<Unit*> KiteChasers(PlayerbotAI* botAI, Player* bot)
     return chasers;
 }
 
-bool KiteFree(BallState const& state, PlayerbotAI* botAI, Player* bot)
+bool OnRun(Player* bot)
 {
-    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->HasAuraType(SPELL_AURA_MOD_ROOT) &&
-           !state.runs.count(bot->GetGUID()) && !FactionChampionsHasCcDuty(botAI, bot->GetGUID());
+    BallMine const* mine = BallMineOf(bot);
+    return mine && mine->run;
+}
+
+bool KiteFree(PlayerbotAI* botAI, Player* bot)
+{
+    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->HasAuraType(SPELL_AURA_MOD_ROOT) && !OnRun(bot) &&
+           !FactionChampionsHasCcDuty(botAI, bot->GetGUID());
 }
 
 bool NearHealer(Player* bot, std::vector<Player*> const& members, Position const& spot)
@@ -157,8 +164,7 @@ bool Healed(float gap, float nowGap)
     return gap <= KITE_HEAL_REACH || gap < nowGap || nowGap == std::numeric_limits<float>::max();
 }
 
-bool KiteHop(PlayerbotAI* botAI, BallState const& state, Player* bot, std::vector<Unit*> const& chasers,
-             Position& hop, bool& shortHop)
+bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers, Position& hop, bool& shortHop)
 {
     float sumX = 0.0f;
     float sumY = 0.0f;
@@ -168,7 +174,7 @@ bool KiteHop(PlayerbotAI* botAI, BallState const& state, Player* bot, std::vecto
         sumY += chaser->GetPositionY();
     }
 
-    std::vector<Player*> const healers = HealersOnMap(bot, state);
+    std::vector<Player*> const healers = HealersOnMap(bot);
     std::vector<EncounterHelpers::HazardCircle> const hazards = FactionChampionsAoeClearances(botAI);
     Vec const away = Unit2(bot->GetPositionX() - sumX / chasers.size(), bot->GetPositionY() - sumY / chasers.size());
     float const nowGap = HealerGap(bot, healers, bot->GetPosition());
@@ -233,7 +239,7 @@ void BreakChasedCasts(BallState& state, PlayerbotAI* botAI, std::vector<Player*>
                                         });
         Position hop;
         bool shortHop = false;
-        if (!caught || !KiteFree(state, botAI, member) || !KiteHop(memberAI, state, member, chasers, hop, shortHop))
+        if (!caught || !KiteFree(botAI, member) || !KiteHop(memberAI, member, chasers, hop, shortHop))
             continue;
 
         state.castBreaks[member->GetGUID()] = now;
@@ -245,7 +251,7 @@ void BreakChasedCasts(BallState& state, PlayerbotAI* botAI, std::vector<Player*>
 bool FactionChampionsStaysPut(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    return bot && RefreshBall(botAI) && !PlayerbotAI::IsTank(bot) &&
+    return bot && BallOf(botAI) && !PlayerbotAI::IsTank(bot) &&
            (PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot));
 }
 
@@ -260,32 +266,27 @@ bool FactionChampionsKitesFrom(Player* member, Unit* champion)
 
 bool FactionChampionsStepOff(PlayerbotAI* botAI, Position& spot)
 {
-    BallState* state = RefreshBall(botAI);
-    if (!state)
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    BallMine* mine = BallOf(botAI) ? BallMineFor(bot) : nullptr;
+    if (!mine)
         return false;
 
-    Player* bot = botAI->GetBot();
-    ObjectGuid const guid = bot->GetGUID();
     uint32 const now = getMSTime();
-    auto const step = state->steps.find(guid);
-    if (step != state->steps.end())
+    if (mine->step)
     {
-        if (getMSTimeDiff(step->second.sinceMs, now) < STEP_OFF_MS &&
-            bot->GetExactDist2d(&step->second.spot) > RUN_ARRIVE)
+        if (getMSTimeDiff(mine->step->sinceMs, now) < STEP_OFF_MS && bot->GetExactDist2d(&mine->step->spot) > RUN_ARRIVE)
         {
-            spot = step->second.spot;
+            spot = mine->step->spot;
             return true;
         }
 
-        state->steps.erase(step);
-        state->stepEndMs[guid] = now;
+        mine->step.reset();
+        mine->stepEndMs = now;
     }
 
-    auto const rested = state->stepEndMs.find(guid);
     if (!PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsTank(bot) || bot->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
-        bot->HasAuraType(SPELL_AURA_MOD_ROOT) || bot->IsNonMeleeSpellCast(false) || state->runs.count(guid) ||
-        state->kites.count(guid) ||
-        (rested != state->stepEndMs.end() && getMSTimeDiff(rested->second, now) < STEP_OFF_REST_MS))
+        bot->HasAuraType(SPELL_AURA_MOD_ROOT) || bot->IsNonMeleeSpellCast(false) || mine->run || mine->kite ||
+        (mine->stepEndMs && getMSTimeDiff(*mine->stepEndMs, now) < STEP_OFF_REST_MS))
         return false;
 
     uint32 nearby = 0;
@@ -313,7 +314,7 @@ bool FactionChampionsStepOff(PlayerbotAI* botAI, Position& spot)
         if (!Clear(target, hazards))
             continue;
 
-        state->steps[guid] = {now, target};
+        mine->step = Run{now, target};
         spot = target;
         return true;
     }
@@ -323,23 +324,22 @@ bool FactionChampionsStepOff(PlayerbotAI* botAI, Position& spot)
 
 bool FactionChampionsChased(PlayerbotAI* botAI, Position& spot)
 {
-    BallState* state = RefreshBall(botAI);
-    if (!state)
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    BallMine* mine = BallOf(botAI) ? BallMineFor(bot) : nullptr;
+    if (!mine)
         return false;
 
-    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    auto const run = state->runs.find(bot->GetGUID());
-    if (run != state->runs.end())
+    if (mine->run)
     {
-        if (getMSTimeDiff(run->second.sinceMs, now) < EncounterHelpers::NITRO_BOOSTS_DURATION_MS &&
-            bot->GetExactDist2d(&run->second.spot) > RUN_ARRIVE)
+        if (getMSTimeDiff(mine->run->sinceMs, now) < EncounterHelpers::NITRO_BOOSTS_DURATION_MS &&
+            bot->GetExactDist2d(&mine->run->spot) > RUN_ARRIVE)
         {
-            spot = run->second.spot;
+            spot = mine->run->spot;
             return true;
         }
 
-        state->runs.erase(run);
+        mine->run.reset();
     }
 
     if (PlayerbotAI::IsTank(bot) || bot->HasUnitState(UNIT_STATE_LOST_CONTROL) ||
@@ -396,7 +396,7 @@ bool FactionChampionsChased(PlayerbotAI* botAI, Position& spot)
     float const reach = bot->GetSpeed(MOVE_RUN) * EncounterHelpers::NITRO_BOOSTS_SPEED_FACTOR *
                         EncounterHelpers::NITRO_BOOSTS_DURATION_MS / IN_MILLISECONDS;
     std::vector<EncounterHelpers::HazardCircle> const hazards = FactionChampionsAoeClearances(botAI);
-    std::vector<Player*> const healers = HealersOnMap(bot, *state);
+    std::vector<Player*> const healers = HealersOnMap(bot);
     std::vector<Player*> const members = PlayerbotAI::IsHeal(bot) ? std::vector<Player*>() : healers;
     float const nowGap = HealerGap(bot, healers, bot->GetPosition());
     bool found = false;
@@ -429,7 +429,7 @@ bool FactionChampionsChased(PlayerbotAI* botAI, Position& spot)
     if (!found)
         return false;
 
-    state->runs[bot->GetGUID()] = {now, best};
+    mine->run = Run{now, best};
     RaidObs::Note(bot, "fc.nitro", on >= NITRO_FOCUS ? "focus " + std::to_string(on)
                                    : melee         ? "melee " + std::to_string(meleeOn)
                                    : contact       ? "contact " + std::to_string(contact)
@@ -440,45 +440,41 @@ bool FactionChampionsChased(PlayerbotAI* botAI, Position& spot)
 
 bool FactionChampionsKite(PlayerbotAI* botAI, Position& spot)
 {
-    BallState* state = RefreshBall(botAI);
-    if (!state)
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    BallMine* mine = BallOf(botAI) ? BallMineFor(bot) : nullptr;
+    if (!mine)
         return false;
 
-    Player* bot = botAI->GetBot();
-    ObjectGuid const guid = bot->GetGUID();
     std::vector<Unit*> const chasers = KiteChasers(botAI, bot);
-    auto const kite = state->kites.find(guid);
-    if (chasers.empty() || !KiteFree(*state, botAI, bot))
+    if (chasers.empty() || !KiteFree(botAI, bot))
     {
-        if (kite != state->kites.end())
-            state->kites.erase(kite);
-
+        mine->kite.reset();
         return false;
     }
 
     uint32 const now = getMSTime();
-    if (kite != state->kites.end())
+    if (mine->kite)
     {
-        if (getMSTimeDiff(kite->second.sinceMs, now) < KITE_STEP_MS &&
-            bot->GetExactDist2d(&kite->second.spot) > RUN_ARRIVE)
+        if (getMSTimeDiff(mine->kite->sinceMs, now) < KITE_STEP_MS &&
+            bot->GetExactDist2d(&mine->kite->spot) > RUN_ARRIVE)
         {
-            spot = kite->second.spot;
+            spot = mine->kite->spot;
             return true;
         }
 
-        state->kites.erase(kite);
+        mine->kite.reset();
     }
 
     Position best;
     bool shortHop = false;
-    if (!KiteHop(botAI, *state, bot, chasers, best, shortHop))
+    if (!KiteHop(botAI, bot, chasers, best, shortHop))
         return false;
 
     float nearest = std::numeric_limits<float>::max();
     for (Unit* chaser : chasers)
         nearest = std::min(nearest, bot->GetExactDist2d(chaser));
 
-    state->kites[guid] = {now, best};
+    mine->kite = Run{now, best};
     RaidObs::Note(bot, "fc.kite",
                   std::to_string(chasers.size()) + " melee, " + std::to_string(static_cast<int>(nearest)) + " yd" +
                       (shortHop ? ", short" : ""));
@@ -488,13 +484,12 @@ bool FactionChampionsKite(PlayerbotAI* botAI, Position& spot)
 
 bool FactionChampionsKiteHold(PlayerbotAI* botAI)
 {
-    return RefreshBall(botAI) && !MeleeOn(botAI, botAI->GetBot(), KITE_HOLD).empty();
+    return BallOf(botAI) && !MeleeOn(botAI, botAI->GetBot(), KITE_HOLD).empty();
 }
 
 uint32 FactionChampionsSpeedBoost(PlayerbotAI* botAI)
 {
-    BallState* state = RefreshBall(botAI);
-    if (!state)
+    if (!BallOf(botAI))
         return 0;
 
     Player* bot = botAI->GetBot();
@@ -508,7 +503,7 @@ uint32 FactionChampionsSpeedBoost(PlayerbotAI* botAI)
     if (!info ||
         bot->GetMaxPositiveAuraModifier(SPELL_AURA_MOD_INCREASE_SPEED) >= info->Effects[EFFECT_0].CalcValue(bot) ||
         bot->HasUnitState(UNIT_STATE_LOST_CONTROL) || bot->HasAuraType(SPELL_AURA_MOD_ROOT) ||
-        state->runs.count(bot->GetGUID()) || FactionChampionsHasCcDuty(botAI, bot->GetGUID()))
+        OnRun(bot) || FactionChampionsHasCcDuty(botAI, bot->GetGUID()))
         return 0;
 
     std::vector<Unit*> const chasers = MeleeOn(botAI, bot, KITE_CLEAR);

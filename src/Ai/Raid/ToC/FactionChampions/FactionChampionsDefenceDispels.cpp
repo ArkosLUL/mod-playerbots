@@ -383,7 +383,7 @@ void UpdatePurge(FactionChampionsDefenceState& state, std::vector<Member> const&
 
 Unit* FactionChampionsDispelCcTarget(PlayerbotAI* botAI, char const*& spell)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return nullptr;
 
@@ -405,7 +405,7 @@ Unit* FactionChampionsMassDispelTarget(PlayerbotAI* botAI)
     if (!botAI || botAI->GetBot()->getClass() != CLASS_PRIEST)
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state || state->massDispeller != botAI->GetBot()->GetGUID())
         return nullptr;
 
@@ -414,7 +414,7 @@ Unit* FactionChampionsMassDispelTarget(PlayerbotAI* botAI)
 
 Unit* FactionChampionsPurgeTarget(PlayerbotAI* botAI, char const*& spell)
 {
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return nullptr;
 

@@ -63,11 +63,11 @@ ObjectGuid CounterspellMage(Player* bot, Unit* target)
     if (!group)
         return CounterspellReady(bot, target) ? bot->GetGUID() : ObjectGuid::Empty;
 
-    FactionChampionsState* state = StateFor(bot);
-    if (!state)
+    if (!ChampionsOf(bot))
         return ObjectGuid::Empty;
 
-    return state->counterspellMage.Get(
+    thread_local GroupMemo<ObjectGuid> counterspellMage;
+    return counterspellMage.Get(
         bot,
         [bot, group, target](ObjectGuid& chosen)
         {

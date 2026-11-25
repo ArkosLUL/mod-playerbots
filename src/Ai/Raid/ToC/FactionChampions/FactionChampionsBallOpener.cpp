@@ -119,7 +119,7 @@ void UpdateOpener(BallState& state, PlayerbotAI* botAI, std::vector<Player*> con
 
 Unit* FactionChampionsOpener(PlayerbotAI* botAI, uint32& spellId)
 {
-    BallState* state = RefreshBall(botAI);
+    BallState const* state = BallOf(botAI);
     if (!state)
         return nullptr;
 

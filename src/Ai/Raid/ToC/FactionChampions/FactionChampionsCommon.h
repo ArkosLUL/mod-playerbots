@@ -9,10 +9,12 @@
 
 #include <array>
 #include <iterator>
+#include <utility>
 
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Player.h"
+#include "ToCSharedHelpers.h"
 
 class Creature;
 class Unit;
@@ -143,6 +145,27 @@ uint32 FirstKnownRank(Player* player, std::array<uint32, N> const& ranks)
 
     return 0;
 }
+
+template <typename T>
+class GroupMemo
+{
+public:
+    template <typename Fill>
+    T const& Get(Player* bot, Fill&& fill, ObjectGuid const& key = ObjectGuid::Empty)
+    {
+        if (_instanceId != bot->GetInstanceId())
+        {
+            _instanceId = bot->GetInstanceId();
+            _memo = TrialOfTheCrusaderHelpers::ToCGroupMemo<T>();
+        }
+
+        return _memo.Get(bot, std::forward<Fill>(fill), key);
+    }
+
+private:
+    uint32 _instanceId = 0;
+    TrialOfTheCrusaderHelpers::ToCGroupMemo<T> _memo;
+};
 
 uint8 KillRank(uint32 entry);
 Creature* AliveCreature(Player* bot, ObjectGuid guid);

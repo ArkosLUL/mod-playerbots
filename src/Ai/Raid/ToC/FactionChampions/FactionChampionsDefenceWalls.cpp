@@ -22,7 +22,6 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
-#include "ToCEncounterGate.h"
 
 using namespace TrialOfTheCrusaderHelpers;
 
@@ -253,7 +252,7 @@ Unit* FactionChampionsWallGrip(PlayerbotAI* botAI, Position& stand, uint32& spel
     if (!botAI || botAI->GetBot()->getClass() != CLASS_DEATH_KNIGHT)
         return nullptr;
 
-    FactionChampionsDefenceState* state = RefreshDefence(botAI);
+    FactionChampionsDefenceState const* state = DefenceOf(botAI);
     if (!state)
         return nullptr;
 
@@ -287,21 +286,5 @@ Unit* FactionChampionsWallGrip(PlayerbotAI* botAI, Position& stand, uint32& spel
         spellId = SPELL_CHAINS_OF_ICE;
 
     return champion;
-}
-
-void FactionChampionsTrackWallGrip(PlayerbotAI* botAI, Unit* champion)
-{
-    // no Refresh: on a new ms it reruns UpdateWalls, which sees Death Grip on cooldown and drops the duty first
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!champion || !bot || !bot->GetInstanceId() || !ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return;
-
-    FactionChampionsDefenceState& state = defenceStates.For(bot->GetInstanceId());
-    auto const duty = state.walls.find(bot->GetGUID());
-    if (duty == state.walls.end() || duty->second.champion != champion->GetGUID() || duty->second.gripped)
-        return;
-
-    duty->second.gripped = true;
-    duty->second.grippedMs = getMSTime();
 }
 }

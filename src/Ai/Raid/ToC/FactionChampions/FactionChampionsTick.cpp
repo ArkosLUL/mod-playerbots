@@ -8,13 +8,19 @@
 
 #include <vector>
 
+#include "Creature.h"
+#include "FactionChampionsChain.h"
 #include "FactionChampionsCrowdControl.h"
 #include "FactionChampionsIce.h"
+#include "FactionChampionsStateWrite.h"
 #include "FactionChampionsTargets.h"
 #include "Group.h"
 #include "Map.h"
+#include "Pet.h"
 #include "Player.h"
 #include "Playerbots.h"
+#include "PositionValue.h"
+#include "PullStrategy.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "Timer.h"
@@ -80,7 +86,6 @@ std::vector<Player*> GroupMembers(Player* bot)
 
     return members;
 }
-}
 
 FactionChampionsState* Refresh(PlayerbotAI* botAI)
 {
@@ -121,5 +126,73 @@ FactionChampionsState* Refresh(PlayerbotAI* botAI)
     UpdateDanger(*state);
     UpdateCcDuties(*state, bot, members, now);
     return state;
+}
+
+Creature* OpenChain(Player* bot, GripChainState*& chain)
+{
+    chain = ChainFor(bot);
+    if (!chain || chain->target.Get().IsEmpty())
+        return nullptr;
+
+    Map* map = bot->FindMap();
+    Creature* target = map ? map->GetCreature(chain->target.Get()) : nullptr;
+    if (target && target->IsAlive())
+        AdvanceChain(bot, *chain, getMSTime());
+
+    if (!target || !target->IsAlive() || FactionChampionsGripChain::Closed(chain->turns))
+    {
+        CloseChain(*chain);
+        return nullptr;
+    }
+
+    chain->target = chain->target.Get();
+    return target;
+}
+}
+
+void TickFactionChampions(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    GripChainState* chain = nullptr;
+    OpenChain(bot, chain);
+    if (chain)
+    {
+        chain->tickMs = getMSTime();
+        chain->ticked = true;
+    }
+
+    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
+        return;
+
+    Refresh(botAI);
+}
+
+void FactionChampionsTakePullRequest(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    PullStrategy* strategy = bot ? PullStrategy::Get(botAI) : nullptr;
+    if (!strategy || (!strategy->IsPullPendingToStart() && !strategy->HasPullStarted()))
+        return;
+
+    Unit* target = strategy->GetTarget();
+    GripChainState* chain = nullptr;
+    OpenChain(bot, chain);
+    if (!chain || !target || !target->IsCreature() || !IsFactionChampion(target->GetEntry()))
+        return;
+
+    if (chain->target.Get() != target->GetGUID())
+        StartChain(bot, *chain, target);
+
+    if (!strategy->IsPullPendingToStart())
+        if (Pet* pet = bot->GetPet())
+            pet->SetReactState(strategy->GetPetReactState());
+
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    context->GetValue<PositionMap&>("position")->Get().erase("pull");
+    Value<Unit*>* current = context->GetValue<Unit*>("current target");
+    if (current->Get() == target)
+        current->Set(nullptr);
+
+    strategy->OnPullEnded();
 }
 }
