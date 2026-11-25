@@ -21,21 +21,23 @@
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldEncounter_Hodir.h"
+#include "UldHodirCommon.h"
+#include "UldHodirIcicles.h"
+#include "UldHodirShed.h"
+#include "UldHodirStands.h"
+#include "UldHodirStorm.h"
+#include "UldHodirTanks.h"
+#include "UldHodirTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;
+using namespace UldHodir;
 
 namespace
 {
-bool IsEmptyPosition(Position const& position)
-{
-    return !position.GetPositionX() && !position.GetPositionY();
-}
-
 bool IsClearOfHazards(Position const& position, std::vector<HazardCircle> const& hazards)
 {
     for (HazardCircle const& hazard : hazards)
@@ -130,19 +132,7 @@ bool HodirIcicleDodgeAction::Execute(Event /*event*/)
         }
     }
 
-    Position preference;
-    Position const* preferNear = GetHodirDodgePreference(botAI, bot, preference) ? &preference : nullptr;
-
-    Position dest = FindNearestPositionClearOfHazards(bot, hazards, ULDUAR_HODIR_DODGE_LEASH, ULDUAR_HODIR_SWEEP_STEP,
-                                                      ULDUAR_HODIR_SWEEP_ANGLE_STEP, preferNear);
-
-    if (IsEmptyPosition(dest))
-        dest = FindNearestPositionClearOfHazards(
-            bot,
-            CollectHodirIcicleHazards(bot, ULDUAR_HODIR_ROOM_SEARCH_RADIUS,
-                                      ULDUAR_HODIR_ICE_SHARDS_RADIUS + ULDUAR_HODIR_DODGE_TRIGGER_MARGIN,
-                                      ULDUAR_HODIR_BIG_SHARDS_RADIUS + ULDUAR_HODIR_DODGE_TRIGGER_MARGIN),
-            ULDUAR_HODIR_DODGE_LEASH * 2.0f, ULDUAR_HODIR_SWEEP_STEP, ULDUAR_HODIR_SWEEP_ANGLE_STEP, preferNear);
+    Position dest = FindHodirDodgeSpot(botAI, bot, hazards);
 
     if (IsEmptyPosition(dest))
     {
@@ -258,36 +248,7 @@ bool HodirRaidPositionAction::Execute(Event /*event*/)
                       false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
 
-    std::vector<HazardCircle> hazards;
-
-    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest friendly players"))
-    {
-        Unit* ally = botAI->GetUnit(guid);
-        if (!ally || ally == bot || !ally->IsAlive() || !ally->IsPlayer())
-            continue;
-
-        if (!PlayerbotAI::IsRanged(ally->ToPlayer()) && !PlayerbotAI::IsHeal(ally->ToPlayer()))
-            continue;
-
-        if (bot->GetExactDist2d(ally) <= ULDUAR_HODIR_DODGE_LEASH)
-            hazards.emplace_back(ally->GetPosition(), ULDUAR_HODIR_DECLUMP_RADIUS);
-    }
-
-    for (HazardCircle const& icicle : CollectHodirIcicleHazards(bot, ULDUAR_HODIR_ROOM_SEARCH_RADIUS,
-                                                               ULDUAR_HODIR_ICE_SHARDS_CLEAR,
-                                                               ULDUAR_HODIR_BIG_SHARDS_CLEAR))
-        hazards.push_back(icicle);
-
-    Unit* hodir = GetHodir(botAI);
-    if (hodir)
-        hazards.emplace_back(hodir->GetPosition(), ULDUAR_HODIR_RANGED_MIN_BOSS_GAP);
-
-    auto inBand = [&](float x, float y)
-    { return !hodir || hodir->GetExactDist2d(x, y) <= ULDUAR_HODIR_CASTER_MAX_BOSS_GAP; };
-
-    Position const dest = FindNearestPositionClearOfHazards(
-        bot, hazards, ULDUAR_HODIR_CASTER_MAX_BOSS_GAP, ULDUAR_HODIR_SWEEP_STEP, ULDUAR_HODIR_SWEEP_ANGLE_STEP, nullptr,
-        inBand);
+    Position const dest = FindHodirRangedSpot(botAI, bot);
     if (IsEmptyPosition(dest))
         return false;
 
@@ -296,64 +257,10 @@ bool HodirRaidPositionAction::Execute(Event /*event*/)
                   false, false, MovementPriority::MOVEMENT_COMBAT);
 }
 
-Unit* HodirSetDpsPriorityAction::ResolveTarget()
-{
-    Unit* hodir = GetHodir(botAI);
-    if (!hodir)
-        return nullptr;
-
-    if (PlayerbotAI::IsTank(bot))
-        return hodir;
-
-    Unit* trappedAlly = nullptr;
-
-    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "nearest npcs"))
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        if (unit->GetEntry() != NPC_HODIR_FLASH_FREEZE_PLAYER)
-            continue;
-
-        if (bot->GetExactDist2d(unit) > ULDUAR_HODIR_TRAPPED_ALLY_RANGE)
-            continue;
-
-        if (!IsHodirTrappedAllyBreaker(bot, unit))
-            continue;
-
-        if (!trappedAlly ||
-            bot->GetExactDist2d(unit) + ULDUAR_HODIR_TRAPPED_ALLY_SWITCH_MARGIN < bot->GetExactDist2d(trappedAlly))
-            trappedAlly = unit;
-    }
-
-    Unit* helperBlock = trappedAlly ? nullptr : GetHodirAssignedHelperBlock(botAI, bot);
-
-    std::vector<std::pair<uint32, Unit*>> const priority = {
-        {static_cast<uint32>(NPC_HODIR_FLASH_FREEZE_PLAYER), trappedAlly},
-        {static_cast<uint32>(NPC_HODIR_FLASH_FREEZE_BLOCK), helperBlock},
-        {static_cast<uint32>(NPC_HODIR), hodir}};
-
-    Unit* target = nullptr;
-    for (auto const& candidate : priority)
-    {
-        if (candidate.second)
-        {
-            target = candidate.second;
-            break;
-        }
-    }
-
-    if (!target)
-        target = AI_VALUE(Unit*, "dps target");
-
-    return target;
-}
-
 bool HodirSetDpsPriorityAction::Execute(Event /*event*/)
 {
     Unit* currentTarget = context->GetValue<Unit*>("current target")->Get();
-    Unit* target = ResolveTarget();
+    Unit* target = GetHodirDpsTarget(botAI, bot);
     if (!target)
         return false;
 
