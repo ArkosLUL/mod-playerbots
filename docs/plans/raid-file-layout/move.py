@@ -52,7 +52,11 @@ LICENSE_SOURCE = REPO / "src" / "Ai" / "Raid" / "RaidEncounter.h"
 PERMANENT_DOCS = ("docs/README.md", "docs/raids", "docs/engine", "docs/systems", "docs/classes")
 LIVE_PLANS = ("docs/plans/icc-rebuild/icc-rebuild.PLAN.md", "docs/plans/raid-test-runs/raid-test-runs.PLAN.md")
 REWRITE_TOOLS = ("tools",)
-LEFTOVER = re.compile(r"\b(?:Uld|ToC|ICC)/(?:Action|Trigger|Multiplier|Definition|Util)\b[^\s`)\]]*")
+LEFTOVER = re.compile(r"\b(?:Uld|ToC|ICC)/(?:Action|Trigger|Multiplier|Definition|Util)\b[^\s`)\]]*"
+                      r"|\b(?:Action|Trigger|Multiplier|Definition|Util)/(?:Uld|ToC|ICC)[^\s`)\]]*"
+                      r"|src/Ai/Raid/(?:Uld|ToC|ICC)/\*/[^\s`)\]]*")
+LAYER_REF = re.compile(r"\b(Action|Trigger|Multiplier|Definition|Util)/((Uld|ToC|ICC)\w+)(?![\w<])")
+ICC_CODE_GLOB = re.compile(r"src/Ai/Raid/ICC/\*/ICC\*_([A-Za-z]+?)\*?\.\*")
 
 
 def git(*args: str) -> str:
@@ -248,6 +252,21 @@ def apply(raid: str) -> int:
 
     pairs = sorted(((old[len("src/Ai/Raid/"):], new[len("src/Ai/Raid/"):]) for old, new in moves.items()),
                    key=lambda pair: -len(pair[0]))
+    homes = {}
+    for old, new in moves.items():
+        layer, name = old.split("/")[-2], old.rsplit("/", 1)[-1].split(".", 1)[0]
+        homes[(layer, name)] = new.split("/")[4] if new.count("/") > 4 else ""
+
+    def layer_ref(found: re.Match) -> str:
+        if found.group(3) != raid or (found.group(1), found.group(2)) not in homes:
+            return found.group(0)
+        folder = homes[(found.group(1), found.group(2))]
+        return f"{folder}/{found.group(2)}" if folder else found.group(2)
+
+    def code_glob(found: re.Match) -> str:
+        stem = found.group(1)
+        return f"src/Ai/Raid/ICC/{STEM_FOLDER['ICC'].get(stem, stem)}/"
+
     for path in rewrite_targets():
         data = path.read_bytes()
         total = 0
@@ -256,16 +275,23 @@ def apply(raid: str) -> int:
             if count:
                 data = data.replace(old.encode(), new.encode())
                 total += count
-        if total:
-            path.write_bytes(data)
-            print(f"  rewrote {total} path(s) in {path.relative_to(REPO).as_posix()}")
+        text = data.decode("utf-8", "surrogateescape")
+        text, refs = LAYER_REF.subn(layer_ref, text)
+        globs = 0
+        if raid == "ICC":
+            text, globs = ICC_CODE_GLOB.subn(code_glob, text)
+        changed = text.encode("utf-8", "surrogateescape")
+        if changed != data or total:
+            path.write_bytes(changed)
+            print(f"  rewrote {total} path(s), {refs} layer ref(s), {globs} code glob(s) in "
+                  f"{path.relative_to(REPO).as_posix()}")
 
     leftovers = []
     for path in rewrite_targets():
         text = path.read_text(encoding="utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1):
             for found in LEFTOVER.finditer(line):
-                if found.group(0).startswith(f"{raid}/"):
+                if raid in found.group(0):
                     leftovers.append(f"{path.relative_to(REPO).as_posix()}:{number}: {found.group(0)}")
     if leftovers:
         print(f"  {len(leftovers)} layer-folder reference(s) left to fix by hand:")
