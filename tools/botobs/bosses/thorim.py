@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import bisect
 import collections
+import functools
 import math
 import pathlib
 import re
@@ -54,7 +55,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import NEAREST, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.paths import RAID_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
@@ -129,6 +131,10 @@ THUNDER_ORB_SPOTS = ((2145.50, -222.62), (2164.20, -233.47), (2164.55, -293.00),
 ORB_MATCH = 4.0
 CHAIN_WAIT_ORBS = (1, 2)
 SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step)?$")
+SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
+THORIM_SOURCE = RAID_ROOT / "Uld" / "Util" / "UldEncounter_Thorim.cpp"
+SHELTER_TABLE = re.compile(r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=\s*\{\{(.*?)\}\};", re.S)
+SHELTER_ROW = re.compile(r"\{\s*(\d+)\s*,\s*(\d+)\s*,\s*Position\s*\(\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,")
 WAIT_LOOK_MS = 4800
 CHAIN_LOOK_MS = (-1000, 3000)
 CAMP_CHAIN_BRIDGE = 4
@@ -241,6 +247,20 @@ def lit_orb_spot(trace: Trace, lit: int):
     guid = next((int(note["txt"]) for note in notes(trace, "thorim.lightningorb")
                  if note["t"] == lit and str(note.get("txt")).isdigit() and str(note.get("txt")) != "0"), None)
     return at(trace, guid, lit, NEAREST) if guid else None
+
+
+def parse_shelter_rows(text: str) -> dict[tuple[int, int], tuple[float, float]]:
+    found = SHELTER_TABLE.search(text)
+    return ({(int(orb), int(slot)): (float(x), float(y)) for orb, slot, x, y in SHELTER_ROW.findall(found.group(1))}
+            if found else {})
+
+
+@functools.lru_cache(maxsize=1)
+def shelter_rows() -> dict[tuple[int, int], tuple[float, float]]:
+    try:
+        return parse_shelter_rows(THORIM_SOURCE.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return {}
 
 
 def ring_walk_crosses_cone(start, end, boss, orb) -> bool:
@@ -1161,18 +1181,17 @@ class ShelterWalks:
         for note in self.shelters:
             if lit - SHELTER_LEAD_MS <= note["t"] <= cast:
                 text = str(note.get("txt"))
-                walker = walkers.setdefault(note.get("g"), {"step": False, "row_noted": None})
+                walker = walkers.setdefault(note.get("g"), {"step": False, "row": None})
                 walker["step"] |= text.endswith(" step")
-                if walker["row_noted"] is None and not text.endswith((" step", " wait")):
-                    walker["row_noted"] = note["t"]
+                if walker["row"] is None and (found := SHELTER_NOTE.match(text)):
+                    walker["row"] = shelter_rows().get((int(found.group(2)), int(found.group(1))))
         hit = {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS}
         dead = {death["g"] for death in self.deaths if abs(death["t"] - cast) <= CHAIN_DEATH_MS}
         orb = lit_orb_spot(self.trace, lit)
         boss = at(self.trace, self.boss, lit, NEAREST, CHAIN_POSITION_MS)
         for guid, walker in walkers.items():
             heading = [rec for rec in self.moves if rec.get("g") == guid and lit - SHELTER_LEAD_MS <= rec["t"] <= cast]
-            row = next(((rec["x"], rec["y"]) for rec in heading
-                        if walker["row_noted"] is not None and rec["t"] >= walker["row_noted"]), None)
+            row = walker["row"]
             walker["row_in_cone"] = bool(row and orb and boss and
                                          angle_off(bearing(boss, row), bearing(boss, orb)) <= CAMP_CONE_HALF)
             begin = at(self.trace, guid, lit, NEAREST, CHAIN_POSITION_MS)

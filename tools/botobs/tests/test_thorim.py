@@ -342,13 +342,13 @@ CASTER = 8807
 ORB = (1 << 32) | 4
 
 
-def shelter_pull() -> list[dict]:
+def shelter_pull(orb=(2115.5, -206.5)) -> list[dict]:
     records = pull()
     records[0]["roster"].append({"g": CASTER, "n": "Flicker", "r": "ranged", "c": 8, "h": 0})
     for rec in records:
         if rec.get("e") == "snap":
             rec["u"].append([CASTER, 2140.0, -255.0, 419.7, 0, 100, 80, THORIM])
-            rec["u"].append([ORB, 2165.5, -256.5, 433.3, 0, 100, 0, 0])
+            rec["u"].append([ORB, orb[0], orb[1], 433.3, 0, 100, 0, 0])
     records += [
         {"t": 1000, "e": "note", "g": RANGED, "k": "thorim.rangedslot", "txt": "5"},
         {"t": 1000, "e": "note", "g": CASTER, "k": "thorim.rangedslot", "txt": "4"},
@@ -376,13 +376,21 @@ class Shelters(unittest.TestCase):
                       "rows in the live cone 1 (stepped 0, hit 1, dead 1); before the first tank death walks 2 "
                       "(steps 1), hit 1, dead 1", text)
 
+    def test_a_step_taken_at_once_from_a_row_in_the_live_cone(self):
+        text = printed(thorim.show_shelters, load(shelter_pull(orb=(2165.5, -256.5))))
+        self.assertIn("camp hit off a walk 0; rows in the live cone 1 (stepped 1, hit 0); Darter row", text)
+        self.assertIn("rows in the live cone 1 (stepped 1, hit 0, dead 0)", text)
+
     def test_a_row_outside_the_live_cone(self):
-        records = shelter_pull()
-        for rec in records:
-            if rec.get("e") == "snap":
-                rec["u"] = [row if row[0] != ORB else [ORB, 2115.5, -306.5, 433.3, 0, 100, 0, 0] for row in rec["u"]]
         self.assertIn("rows in the live cone 0 (stepped 0, hit 0, dead 0)",
-                      printed(thorim.show_shelters, load(records)))
+                      printed(thorim.show_shelters, load(shelter_pull(orb=(2115.5, -306.5)))))
+
+    def test_the_shelter_table_parses(self):
+        rows = thorim.parse_shelter_rows("std::array<ThorimShelterSpot, 2> const ULDUAR_THORIM_SHELTER_SPOTS = {{\n"
+                                         "    {0, 4, Position(2142.00f, -255.35f, 419.771f)},\n"
+                                         "    {6, 5, Position(2133.50f, -246.85f, 419.652f)},\n}};")
+        self.assertEqual({(0, 4): (2142.0, -255.35), (6, 5): (2133.5, -246.85)}, rows)
+        self.assertTrue(thorim.shelter_rows())
 
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",

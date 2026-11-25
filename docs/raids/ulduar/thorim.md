@@ -687,11 +687,11 @@ before any walker arrives. The positioning action breaks a channel while the cam
 cone. Replayed on those walks, the step took 11 of 25 hit walkers out of the cone and 6 of 16 dying ones
 (deaths within 1.5 s); a rooted or late bot it cannot save.
 
-**A failed search runs again each scan until it finds a point.** Searched once per orb, it stepped none
-of 16 walks to a row in the live cone in one 24-pull window (14 hit, 9 dead): the one search ran from
-home, under a slow that lifted a moment later or with slot 2's 45° point past 20 yd, and the walk then
-carried the bot to the row with no time left. Retried, a walk nearing the cone's edge finds a point a few
-yards off.
+**A failed search runs again each scan until it finds a point.** Searched once per orb, it stepped 34 of
+50 camp bots whose row lay in the live cone in one 24-pull window (3 hit) and left 16 on the row (14 hit,
+9 dead): the one search ran from home, under a slow that lifted a moment later or with slot 2's 45° point
+past 20 yd, and the walk then carried the bot to the row with no time left. Retried, a walk nearing the
+cone's edge finds a point a few yards off.
 
 **A walk that passes another slot's body waits for the chain.** Measured from the lit stamp, Chain
 Lightning's cast starts at p50 0.5 s, p90 1.0, max 1.5 and lands at p50 1.05 s (395 hard-mode casts), so
@@ -1535,8 +1535,8 @@ or step held for Chain Lightning):
   left a stepped slot.
 - `--shelters`: per lit orb with a cone 3-7 s later, the camp bots that walked to a row or a cone step,
   how many got within 2 yd of their last move's point, and each one the cone hit: walk, yards short,
-  Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walks to a row within 40° of
-  the live axis at the lit, stepped and hit; then totals and those before the first tank death.
+  Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walkers whose row lay within
+  40° of the live axis at the lit, stepped and hit; then totals and those before the first tank death.
 - `--ringcone`: per lit orb with a cone 3-7 s later, each ring bot the cone hit and what it was doing:
   unable to move (a `blocked` move), walking (an accepted move since the lit, naming the last mover),
   held or standing; past 12 yd of him; death; the walks held; Blizzard step orders whose walk entered the

@@ -46,9 +46,9 @@ wipes at 0.1-39.5%. The report's done rule (A 4, B 4, C 1) counts the normal-mod
 
 **Open failures, ranked** (w53b, before the first tank death unless noted):
 1. The race: tank attrition and healer mana (above). Question Q1 (a fifth healer).
-2. Lightning Charge on the camp 20: rows inside the live cone 6 (west seat; stepped 0 of 16 walks, 14 hit, 9 dead
-   over all times; R32), walkers slowed or set off late short of their rows 11 (slot 5's 21.8-25.6 yd rows, slot 2
-   after the chain wait), opening and other 3.
+2. Lightning Charge on the camp 20: rows inside the live cone 6 (west seat; 16 of 50 such bots left on the row, 14
+   hit, 9 dead over all times; R32), walkers slowed or set off late short of their rows 11 (slot 5's 21.8-25.6 yd
+   rows, slot 2 after the chain wait), opening and other 3.
 3. Chain Lightning 9: one chain through slot 2's three melee (uld12 +162 s), low-health finishes.
 4. Volley 7, Blizzard 6, Frost Nova 3 (uld21 +13.5 s two ranged).
 5. Ring bots 20-26 yd out after a Blizzard step standing in the lit cone: uld13 +116 s (17 yd step north, 2 dead),
@@ -91,7 +91,8 @@ wipes at 0.1-39.5%. The report's done rule (A 4, B 4, C 1) counts the normal-mod
 - R28: a stepped ring bot clear of the hazards re-steps while another slot is in its jump — held.
 - R29: a ring walk or step under the lit orb ending in another group's jump waits for the chain (user) — held.
 - R30: `killing spree` held for ring bots outside 5.5-9.0 s after the lit stamp — held; a shelter row inside the
-  live cone takes the cone step — failed (stepped 0 of 16 in w53b; R32).
+  live cone takes the cone step — partly held (w53b: 34 of 50 stepped, 3 hit; the 16 a failed first search left on
+  the row 14 hit, 9 dead; R32).
 - R31: phase 2 walks re-issue once stalled 500 ms; a tank bound for the off-tank spot holds its charges — held.
 - R32: a ring Blizzard step never walks across the lit cone; a failed camp cone step is searched again each scan, with
   the full reach when the row lies in the live cone — pending.
@@ -152,12 +153,13 @@ bot 0, deaths while stalled 1 (uld5); chains through a stalled bot 0; charges fr
 in 30 pulls (w51 3 of 5). No opening chain death at +12 s.
 
 **Failure picked: Lightning Charge before the first tank death** (26, the top mechanic; failure 2 and part of 5).
-- Rows inside the live cone: `--shelters` (new count) shows 16 walks to a row within 40° of the live axis in uld4,
-  uld6, uld12, uld27 (west seat), stepped 0, hit 14, dead 9. R30 meant these to take the cone step, but
-  `ThorimRangedSpot` (`UldEncounter_Thorim.cpp:1073`) latched `stepSought` after one search: uld27 +101.4 s, Ulecan
-  searched at +102.1 s from home under a Volley that lifted 70 ms later (reach 3.5 yd/s × 3.6 s), then walked 25 yd to
-  its row at 35.6° and died there at +105.8 s; uld6 +146.4 s, slot 2's 45° point lay 22 yd from home against the
-  20 yd cap (`ThorimCampConeStep`, `:879`), three dead on the rows at +151.2 s. Replay (search each 0.5 s, full
+- Rows inside the live cone: `--shelters` (new count) shows 50 camp bots whose row lay within 40° of the live axis
+  in 9 pulls; R30's cone step took 34 (3 hit, 2 dead) and left 16 on the row in uld4, uld6, uld12, uld27 (west
+  seat; 14 hit, 9 dead), as `ThorimRangedSpot` (`UldEncounter_Thorim.cpp:1073`) latched `stepSought` after one
+  search: uld27 +101.4 s, Ulecan searched at +102.1 s from home under a Volley that lifted 70 ms later (reach
+  3.5 yd/s × 3.6 s), then walked 25 yd to its row at 35.6° and died there at +105.8 s; uld6 +146.4 s, slot 2's
+  45° point lay 22 yd from home against the 20 yd cap (`ThorimCampConeStep`, `:879`), three dead on the rows at
+  +151.2 s. Replay (search each 0.5 s, full
   reach for a row in the cone; no navmesh, speed from the bot's slows, the chain wait not modelled) over the 94
   pulls: of 87 unstepped walks to rows in the cone (44 hit, 27 dead) a step reachable before the cast exists for 65,
   26 of the hit and 14 of the dead; w53b 8 of 13 hit, 5 of 8 dead. It overstates: it finds a first-search step for
@@ -172,12 +174,14 @@ in 30 pulls (w51 3 of 5). No opening chain death at +12 s.
 step search again each `ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS` until it finds a point; `ThorimCampConeStep` takes
 `ThorimConeReach` uncapped when the row lies in the live cone. Every `ThorimRingBlizzardStep` pass rejects a point
 whose walk `RingWalkCrossesLitCone`. Reader: `--phase2` healers line, `--shelters` rows in the live cone,
-`--ringcone` Blizzard steps across the lit cone (tested); boss doc. `pb-check` passes.
+`--ringcone` Blizzard steps across the lit cone (tested); boss doc. `pb-check` passes. Review: `--shelters` takes
+a walker's row from its slot and orb (`ULDUAR_THORIM_SHELTER_SPOTS`), so a bot stepped on its first search counts
+too; it counted only bots first noted heading to the row.
 
 **Next window should show** (hard-mode pulls):
 - `--ringcone`: Blizzard steps across the lit cone 0; no ring cone death walking for `thorim sif blizzard action`.
-- `--shelters`: rows in the live cone stepped in most walks (w53b 0 of 16), hits well under 14 of 16, deaths ≤ 3
-  (w53b 9); camp cone deaths before the first tank death under 20 in 24 pulls; `--chains` camp crossings not up.
+- `--shelters`: rows in the live cone stepped in nearly all (w53b 34 of 50), hits well under 17, deaths ≤ 3
+  (w53b 11); camp cone deaths before the first tank death under 20 in 24 pulls; `--chains` camp crossings not up.
 - R31 holding; first tank death and %/s not lower.
 
 **Seen, not picked:** ring bots stranded 20-26 yd out in the lit cone (failure 5, needs a probe on the ring step
