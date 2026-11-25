@@ -215,7 +215,7 @@ No ties, since a tie falls to insertion order:
 | RAID+7.5 | `anubarak kite cat drop` → `anubarak kite cat drop` | a tank (by strategy: a cat DPS with Thick Hide reads as a tank by spec), healer or ranged DPS druid bot in Cat Form, not [held there](#the-kite-planner) | drops the form, past caster form's mana gate; off the GCD, so ahead of the battle res and every heal that won't cast from Cat Form |
 | RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
 | RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, until `Swarm`, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling |
-| RAID+6 | `anubarak leeching swarm on tank` → `anubarak tank defensive` | his victim in `Swarm`, a defensive ready | `NextTankDefensive` on self |
+| RAID+6 | `anubarak leeching swarm on tank` → `anubarak tank defensive` | his victim in `Swarm`, a defensive ready | `NextTankDefensive` on self, one at a time: `anubarak swarm tank defensive chain` blocks the pickup tank's class nodes of the [kept](#how-the-bots-play-it) 120 s+ buttons at 50%+ health while one of its own runs (window 52: Shield Wall on Last Stand 5 s into phase 3, both gone by +20 s, dead at +36 s) |
 | RAID+5.5 | `anubarak grip frost sphere` → `anubarak grip frost sphere` | a DK with a grip duty | `walk` to its stand, stops and `cast`s Death Grip on the duty sphere, `kill`s it once landed |
 | RAID+5 | `anubarak ranged should seed permafrost` → `anubarak destroy frost sphere` | a sphere duty | attacks the sphere, out of reach walks in first |
 | RAID+4.5 | `anubarak hop escort` → `anubarak hop escort` | heroic, the escort paladin over 4 yd off its spot (`anub.escort` `walk`/`hold`) | walks there |
@@ -493,7 +493,11 @@ Smartface 15, Justice 12).
 current target is him and his victim is another tank, a human included; the pickup tank's own taunt
 off a non-tank or a bot side tank is direct and unaffected. He obeys taunt DR, and in phase 1 of the 2026-10-16 kills
 the bot main tank taunted him 7 and 15 times (2 and 6 Righteous Defense) through the paladin's
-generic `lose aggro` taunt, trading him with the human tank.
+generic `lose aggro` taunt, trading him with the human tank. `anubarak tank snare taunt guard` blocks
+a warrior's `taunt on snare target` and `heroic throw on snare target` for a side tank or the pickup
+tank, every difficulty: they taunt anything chasing a non-tank, so in window 52 toc5's re-pull warrior
+side tank, under burrowers, took him off a warlock and died to two hits of 43-56k, and A's main tank
+took a burrower.
 
 **Burrowers are held on Permafrost in every difficulty**, since the script's submerge rule is not
 heroic-gated (guide: "bring burrowers to your designated frost patch"). **Each belongs to a side**
@@ -1168,7 +1172,13 @@ Silencing Shot or Spell Lock. The guide uses AoE stuns (Shockwave, Holy Wrath), 
 paladins. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
 for a melee or self-range one (War Stomp, Shockwave, Holy Wrath).
 
-**Phase 3.** The main tank chains `NextTankDefensive`. Leeching Swarm heals him by what lands, after
+**Phase 3.** The main tank chains `NextTankDefensive`. It needs its 120 s+ buttons there (Last Stand,
+Shield Wall, Divine Protection, Frenzied Regeneration, Survival Instincts, Icebound Fortitude), so in
+heroic `anubarak main tank defensive keep` blocks the pickup tank's class nodes of those from the pull
+to `Swarm` at 50%+ health, as side tanks keep theirs. In window 52 the class nodes spent them in phase 1
+(bears' Frenzied Regeneration at 96-100% just before a submerge, A's warrior Shield Wall at 71-100%),
+and the main tank died first in 5 of 9 phase 3s, 31-72 s in, once its chain ran dry; CT and CU's bear
+spent only Barkskin before phase 3. Leeching Swarm heals him by what lands, after
 resists and absorbs, so every heal on a healthy non-tank goes back to him: in 2026-10-30 AA healers put
 1.98M into non-tanks and 0.96M into the three tanks, who all died. Heroic (user calls, 2026-10-30, guide):
 
@@ -1798,9 +1808,12 @@ he was up with burrowers out. Per flag:
     and health (a magic-only one on a side tank flagged), each tank death with damage by source, heals
     and absorbs in the 12 s before, its last `defensive` and highest health in the 6 s before, each
     tank's defensives from its cast rows (`anub.defensive` writes only on a change); the long ones
-    (120 s+) a side tank cast outside phase 3 at 50%+ health, and per side tank death its last cast of
-    each. A cast's health is after the last `dmg` or `heal` row on it when that is newer than its
-    snapshot (max health from back-to-back melee hits): a 300 ms snapshot read 55% for a 38% Last Stand.
+    (120 s+) a side tank or the main tank cast outside phase 3 at 50%+ health, per side tank death its
+    last cast of each, the main tank's phase 3 casts made with another of its own still up (each
+    button's buff read from its cast), and the vetoes of the main tank keep, swarm chain and snare
+    taunt guard by action. A cast's health is after the last `dmg` or `heal` row on it when that is
+    newer than its snapshot (max health from back-to-back melee hits): a 300 ms snapshot read 55% for a
+    38% Last Stand.
   - per side tank before phase 3 and its first death, the seconds a burrower on it stood within 6 yd and
     its landed burrower hits a second of that; both split by the tank standing or walking (`snap` column
     8) and the burrower in its front 180° by its `snap` facing or behind, a hit from beyond 6 yd at its

@@ -327,3 +327,67 @@ Q2.
 **Next window should show.** Same code, same failure. If Q2 is built: the bear
 (B, C) and the warrior (A) on him; side tank burrower damage a contact second
 nearer 3.5-4.5k; first side tank death later than this table per composition.
+
+## Round 5 (build 0200b8827, no new pulls, Q2 built)
+
+**Data.** No pulls since r4: `window50-anub-arak.md` (12 valid pulls on r3's
+build, read in r4). New read, his first melee targets: the pools' toc1
+`649_19_…4139`, toc2 `649_20_…4259`, toc3 `649_21_…4269` opened on `aa` at
+0.6-1.1 s and it kept him; CT opened on Felesta (2 hits), Ecoterrorist from
+7.8 s, CU Felesta 5 hits, Ecoterrorist from 7.7 s. DC's scenario row
+(`DcTestDungeonRegistry.cpp:475`, 3 tanks at 25 and 10) and its aggro start
+(`DcTestRunRepull.cpp:504` `EngageWithTarget(tank)`, 0 threat, `tank` = the
+flagged slot, `DcTestRunJob.cpp:1220`).
+
+**Deaths.** As r4: burrower melee 318 of 386; the first death a side tank in 11
+of 12 pulls.
+
+**Stop rules.** Not polished (no kill). Stuck since r4 on failure 1; the user's
+Q2 answer (yes) waives it for this build, Q3 (no) leaves the hold walk as is.
+
+**Previous fix.** r4 changed nothing; r3's verdict stands (half works).
+
+**Failure and cause.** Failure 1 through the roster: the jobs came from the flag
+(`StableMainTankGuid`: the flag holder on him; `RankSideTanks`: the other tanks
+by bots first, assistants, group order), so B and C held burrowers with the bear
+(6.1k a contact second, first to die in 17 of its 20 pulls) and A with the
+warrior (5.1k) while the paladin (3.5k) sat on him in A and C.
+
+**Change (Q2, a plan change the user asked for).**
+
+- `ToCHelpers_Anubarak.cpp` `AnubarakMainTank`: heroic, a flagged human tank
+  keeps him; else the tank-strategy bots, alive and in the map, rank paladin, DK,
+  warrior, druid, assistants first within a class, and the one ranked third
+  takes him (second of two, the only one), latched in `state.mainTank` for the pull
+  (`ClearPullLatches` clears it), so a side tank's death never moves him. Normal
+  keeps the flag, else the first living tank.
+- `RankSideTanks`: heroic ranks bots before humans as before, then tank-strategy
+  before tank-by-spec (a cat with Thick Hide never outranks a real tank), class,
+  assistants. Dropped the `walked` skip: a no-op, since the walked main is the
+  first living tank and nothing before it passed the same filter.
+  `GetAnubarakPrepullTanks` uses both, so the pre-pull stands match the pull.
+- `ToCActions_Anubarak.cpp` main tank hold: also taunts him off a bot side tank
+  (`anub.pickup taunt`). The aggro start opens him on `aa`, a side tank in every
+  design now, and the hold only taunted off a non-tank while `anubarak taunt
+  guard` blocks the class taunt with him on a tank.
+- 10 man: the same order; two tanks give the better one the side, DC's three
+  give two sides.
+- Boss doc: the heroic pick, taunt guard, `pickup` row. No shared code.
+
+Picks per design (25H; the 10H check the same): A on him `az` warrior,
+burrowers `aa` paladin + `am` DK; B on him `ab` bear, burrowers `aa` warrior +
+`az` paladin; C on him `ab` bear, burrowers `aa` paladin + `az` DK (the user's
+setup). Class spells the flag aims (`... on main tank`: Beacon of Light, Sacred
+Shield, Earth Shield, Power Word: Shield, Renew, Lifebloom, Fear Ward, Thorns)
+now land on `aa`, a side tank; Misdirection and Tricks stay blocked all fight
+(`anubarak redirect guard`).
+
+**Next window should show.** `anub.side0`/`side1` the side tanks above, `--tanks`
+naming the main tank above; `anub.pickup taunt` from him in the first seconds
+and him off `aa` within about 2 s, not the user's 7.7 s. Side tank burrower
+damage a contact second nearer 3.5-4.5k (B was bear + paladin, now warrior +
+paladin; C bear + DK, now paladin + DK; A warrior + DK, now paladin + DK); first
+side tank death later than r4's medians (A 2:23, B 4:47, C 1:58); burrower melee
+under 318 of 386. Watch the bear on him in B and C (the user's kills had one)
+and the warrior in A, and whether the paladin side tank holds where B's did (1
+first death in 10). No change in what the hold walk does.
