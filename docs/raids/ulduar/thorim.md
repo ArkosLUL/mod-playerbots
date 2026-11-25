@@ -1007,9 +1007,9 @@ the tank spot and on round the camp, and stands on the last until it despawns at
 yd behind it. **Test the zones
 (`GetDynamicObjectPositions`), not the bunny**: the bunny alone missed 16 of 20 melee hits in one pull.
 `ThorimBlizzardSpots` is the live zones plus the bunny, which marks where the next zone drops within
-2 s; its sweep reaches `ULDUAR_THORIM_BLIZZARD_SCAN_RANGE` (70 yd), since every bot reads whichever
-bot's sweep filled the cache and the bunny's path spans 61 by 48 yd. Every camp home spot clears the
-loop by 12.9 yd or more.
+2 s; the tick's sweep (`ScanThorimBlizzard`) reaches `ULDUAR_THORIM_BLIZZARD_SCAN_RANGE` (70 yd),
+since every bot reads whichever bot's sweep filled the cache and the bunny's path spans 61 by 48 yd.
+Every camp home spot clears the loop by 12.9 yd or more.
 
 **The two Blizzard radii mean different things.** `ULDUAR_THORIM_SIF_BLIZZARD_RADIUS = 15.0` is the
 generic dodge's **trigger** radius, not a damage radius; at 12 the flee stopped while the bot still stood
@@ -1323,11 +1323,12 @@ player was on the instance left the corridor standing while he stayed in the are
   150 yd search range). A bot leader past the portcullis latches it too unless the lever reads locked: taking
   over from a human there, it would otherwise walk back to a reset lever, or, out of range, never start the
   walk.
-- **Walk:** `ThorimGauntletLeadTrigger` steps a bot leader through the lane waypoints (`leadNext`, monotonic;
-  right lane, or the one the last Runic Smash telegraph left safe), at combat priority. Past the portcullis
-  it skips any waypoint north of him, since the lanes run south: a bot taking over mid-corridor from a human
-  walks on rather than back to the first. He holds while a squad non-healer is more than 30 yd behind, but
-  at most 15 s per step, so a stuck bot cannot eat the 150 s clock. He also holds the step and the Colossus
+- **Walk:** `ThorimGauntletLeadTrigger` walks a bot leader through the lane waypoints his tick advances
+  (`leadNext`, monotonic; right lane, or the one the last Runic Smash telegraph left safe), at combat
+  priority. Past the portcullis the tick skips any waypoint north of him, since the lanes run south: a
+  bot taking over mid-corridor from a human walks on rather than back to the first. He holds while a
+  squad non-healer is more than 30 yd behind, but at most 15 s per step, so a stuck bot cannot eat the
+  150 s clock. He also holds the step and the Colossus
   walk while he fights (`ThorimGauntletLeaderFighting`: his target is a gauntlet mob in combat within 50 yd,
   or one attacks him): every corridor step of nine 25-man pulls came mid-fight, leaving the first pack's
   guards on ranged, and the right lane's fifth waypoint, 20.0 yd from the second pack's west guard, pulls
