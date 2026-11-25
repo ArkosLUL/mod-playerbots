@@ -7,6 +7,10 @@
 #ifndef PLAYERBOTS_ULDALGALON_H
 #define PLAYERBOTS_ULDALGALON_H
 
-#include "UldEncounter_Algalon.h"
+#include "AlgalonCommon.h"
+#include "AlgalonTargets.h"
+
+using UldAlgalon::AppendAlgalonTargetExclusions;
+using UldAlgalon::PB_NPC_ALGALON;
 
 #endif

@@ -1,0 +1,383 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "AlgalonHealing.h"
+
+#include <algorithm>
+#include <cstring>
+#include <limits>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "AiFactory.h"
+#include "AiObjectContext.h"
+#include "AlgalonHide.h"
+#include "AlgalonTanks.h"
+#include "Creature.h"
+#include "Group.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "RaidObs.h"
+#include "SharedDefines.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+
+using namespace EncounterHelpers;
+
+namespace UldAlgalon
+{
+namespace
+{
+uint8 TankHealerRank(Player* member)
+{
+    switch (member->getClass())
+    {
+        case CLASS_PALADIN:
+            return 0;
+        case CLASS_PRIEST:
+            return AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_DISCIPLINE ? 1 : 4;
+        case CLASS_DRUID:
+            return 2;
+        case CLASS_SHAMAN:
+            return 3;
+        default:
+            return 5;
+    }
+}
+
+bool BetterTankHealer(Player* a, Player* b)
+{
+    uint8 const aRank = TankHealerRank(a);
+    uint8 const bRank = TankHealerRank(b);
+    return aRank != bRank ? aRank < bRank : a->GetGUID() < b->GetGUID();
+}
+
+uint8 TankHealerSlots(Player* bot, Group* group, bool stars)
+{
+    uint8 healers = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (InFight(member) && PlayerbotAI::IsHeal(member))
+            ++healers;
+    }
+
+    uint8 const wanted =
+        bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_TANK_HEALERS_25 : ULDUAR_ALGALON_TANK_HEALERS_10;
+    return std::min<uint8>(wanted, stars ? healers / 2 : std::max(1, healers - 1));
+}
+
+bool TankHealReachable(Player* bot, Player* target)
+{
+    return CanStayOut(target) && bot->GetDistance2d(target) <= sPlayerbotAIConfig.HealDistance &&
+           bot->IsWithinLOSInMap(target);
+}
+
+uint32 CastTimeMs(PlayerbotAI* botAI, char const* spell)
+{
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info ? info->CalcCastTime(botAI->GetBot()) : 0;
+}
+}
+
+void EnsureTankHealers(Player* bot, Creature* boss, AlgalonEncounterState& state)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return;
+
+    uint8 const slots = TankHealerSlots(bot, group, state.phase.Get() != AlgalonPhase::Two);
+    state.tankHealerSlots = slots;
+
+    std::vector<Player*> candidates;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (InFight(member) && IsBot(member) && PlayerbotAI::IsHeal(member))
+            candidates.push_back(member);
+    }
+
+    std::sort(candidates.begin(), candidates.end(), BetterTankHealer);
+    if (!boss->IsInCombat() && candidates.size() > slots)
+        candidates.resize(slots);
+
+    std::vector<ObjectGuid> leaving;
+    for (ObjectGuid const& guid : state.tankHealers)
+    {
+        auto const same = [&guid](Player* healer) { return healer->GetGUID() == guid; };
+        if (std::none_of(candidates.begin(), candidates.end(), same))
+            leaving.push_back(guid);
+    }
+
+    for (ObjectGuid const& guid : leaving)
+        state.tankHealers.erase(guid);
+
+    for (Player* candidate : candidates)
+    {
+        if (state.tankHealers.size() >= slots)
+            break;
+
+        state.tankHealers.insert(candidate->GetGUID());
+    }
+
+    while (state.tankHealers.size() > slots)
+    {
+        Player* worst = nullptr;
+        for (ObjectGuid const& guid : state.tankHealers)
+        {
+            Player* healer = FindGroupMember(group, guid);
+            if (healer && (!worst || BetterTankHealer(worst, healer)))
+                worst = healer;
+        }
+
+        if (!worst)
+            break;
+
+        state.tankHealers.erase(worst->GetGUID());
+    }
+
+    if (RaidObs::Active() && !state.tankHealers.empty())
+    {
+        ObjectGuid const first = *state.tankHealers.begin();
+        state.tankHealers.insert(first);
+    }
+}
+
+bool IsAlgalonTankHealer(Player* bot)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    return state && state->engaged && state->tankHealers.count(bot->GetGUID());
+}
+
+AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
+{
+    AlgalonTankHealPick pick;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AlgalonEncounterState const* state = FindState(bot);
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!state || !group || !state->engaged || !state->tankHealers.count(bot->GetGUID()) || IsAlgalonPhased(bot))
+        return pick;
+
+    std::vector<Player*> pair;
+    for (ObjectGuid const& guid : state->swapPair)
+        if (Player* tank = FindGroupMember(group, guid))
+            pair.push_back(tank);
+
+    Player* holder = GetAlgalonBossTank(botAI);
+    if (std::find(pair.begin(), pair.end(), holder) == pair.end())
+    {
+        holder = nullptr;
+        for (Player* tank : pair)
+            if (CanStayOut(tank) && (!holder || tank->GetHealthPct() < holder->GetHealthPct()))
+                holder = tank;
+    }
+
+    Player* partner = nullptr;
+    for (Player* tank : pair)
+        if (tank != holder)
+            partner = tank;
+
+    std::optional<bool> holderReach;
+    std::optional<bool> partnerReach;
+    auto const reachable = [&](Player* tank)
+    {
+        if (!tank)
+            return false;
+
+        std::optional<bool>& reach = tank == holder ? holderReach : partnerReach;
+        if (!reach)
+            reach = TankHealReachable(bot, tank);
+
+        return *reach;
+    };
+    auto const below = [](Player* unit, float pct) { return unit && unit->GetHealthPct() < pct; };
+
+    char const* branch = "full";
+    if (below(holder, ULDUAR_ALGALON_TANK_CRITICAL_PCT) && reachable(holder))
+    {
+        pick = {holder, true};
+        branch = "holder";
+    }
+    else if (below(bot, ULDUAR_ALGALON_TANK_HEALER_SELF_PCT))
+    {
+        pick = {bot, true};
+        branch = "self";
+    }
+    else if (below(partner, ULDUAR_ALGALON_TANK_CRITICAL_PCT) && reachable(partner))
+    {
+        pick = {partner, true};
+        branch = "offtank";
+    }
+    else if (below(holder, ULDUAR_ALGALON_HOLDER_URGENT_PCT) && reachable(holder))
+    {
+        pick = {holder, true};
+        branch = "holder";
+    }
+    else
+    {
+        bool const holderNeeds = below(holder, ULDUAR_ALGALON_HOLDER_TOPOFF_PCT) && reachable(holder);
+        bool const partnerNeeds = below(partner, ULDUAR_ALGALON_OFFTANK_TOPOFF_PCT) && reachable(partner);
+        bool const partnerFirst = partnerNeeds && holderNeeds &&
+                                  partner->GetHealthPct() + ULDUAR_ALGALON_OFFTANK_MARGIN_PCT <= holder->GetHealthPct();
+        if (holderNeeds && !partnerFirst)
+        {
+            pick.target = holder;
+            branch = "holder";
+        }
+        else if (partnerNeeds)
+        {
+            pick.target = partner;
+            branch = "offtank";
+        }
+        else if ((below(holder, ULDUAR_ALGALON_HOLDER_TOPOFF_PCT) && !reachable(holder)) ||
+                 (below(partner, ULDUAR_ALGALON_OFFTANK_TOPOFF_PCT) && !reachable(partner)))
+        {
+            branch = "range";
+        }
+    }
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "algalon.tankheal", branch);
+
+    return pick;
+}
+
+char const* GetAlgalonTankHealSpell(PlayerbotAI* botAI, AlgalonTankHealPick const& pick)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    Player* target = pick.target;
+    if (!bot || !target)
+        return nullptr;
+
+    bool const onHolder = target != bot && GetAlgalonBossTank(botAI) == target;
+    bool const shieldable = !target->HasAura(SPELL_ALGALON_WEAKENED_SOUL);
+    std::vector<char const*> spells;
+    switch (bot->getClass())
+    {
+        case CLASS_PALADIN:
+            if (pick.critical)
+            {
+                bool const instantFlash = !CastTimeMs(botAI, "flash of light");
+                spells = {"holy shock", instantFlash ? "flash of light" : "holy light",
+                          instantFlash ? "holy light" : "flash of light"};
+            }
+            else
+            {
+                if (onHolder)
+                    spells.push_back("sacred shield");
+                spells.insert(spells.end(), {"holy light", "flash of light"});
+            }
+            break;
+        case CLASS_PRIEST:
+            if (shieldable)
+                spells.push_back("power word: shield");
+            if (pick.critical)
+                spells.insert(spells.end(), {"penance", "flash heal"});
+            else
+                spells.insert(spells.end(), {"prayer of mending", "renew", "penance", "greater heal", "flash heal"});
+            break;
+        case CLASS_DRUID:
+            if (pick.critical)
+                spells = {"swiftmend", "nourish", "regrowth"};
+            else
+                spells = {"lifebloom", "rejuvenation", "nourish", "regrowth"};
+            break;
+        case CLASS_SHAMAN:
+            if (pick.critical)
+                spells = {"riptide", "lesser healing wave", "healing wave"};
+            else
+            {
+                if (onHolder && !botAI->HasAura("earth shield", target))
+                    spells.push_back("earth shield");
+                spells.insert(spells.end(), {"riptide", "healing wave", "lesser healing wave"});
+            }
+            break;
+        default:
+            break;
+    }
+
+    static std::set<std::string> const layers = {"sacred shield", "prayer of mending", "renew", "rejuvenation",
+                                                 "riptide"};
+    int32 const slack = AlgalonHideSlackMs(bot);
+    for (char const* spell : spells)
+    {
+        if (layers.count(spell) && botAI->HasAura(spell, target, false, true))
+            continue;
+
+        if (!std::strcmp(spell, "lifebloom") && botAI->HasAura(spell, target, true, true))
+            continue;
+
+        if (slack != std::numeric_limits<int32>::max() &&
+            static_cast<int32>(CastTimeMs(botAI, spell)) + ULDUAR_ALGALON_PREP_GCD_MS > slack)
+            continue;
+
+        if (botAI->CanCastSpell(spell, target))
+            return spell;
+    }
+
+    return nullptr;
+}
+
+Player* GetAlgalonBeaconTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AlgalonEncounterState const* state = FindState(bot);
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!state || !group || bot->getClass() != CLASS_PALADIN || !IsAlgalonTankHealer(bot))
+        return nullptr;
+
+    Player* holder = GetAlgalonBossTank(botAI);
+    if (!holder || !state->swapPair.count(holder->GetGUID()))
+        holder = GetAlgalonPickupTank(botAI);
+
+    Player* target = nullptr;
+    for (ObjectGuid const& guid : state->swapPair)
+    {
+        Player* tank = FindGroupMember(group, guid);
+        if (tank && tank != holder && TankHealReachable(bot, tank))
+            target = tank;
+    }
+
+    if (!target && holder && TankHealReachable(bot, holder))
+        target = holder;
+
+    return target && !botAI->HasAura("beacon of light", target, false, true) ? target : nullptr;
+}
+
+bool IsAlgalonTankHealCriticalDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IsAlgalonTankHealer(bot))
+        return false;
+
+    AlgalonTankHealPick const pick = GetAlgalonTankHealPick(botAI);
+    return pick.critical && GetAlgalonTankHealSpell(botAI, pick);
+}
+
+bool IsAlgalonTankHealDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IsAlgalonTankHealer(bot))
+        return false;
+
+    AlgalonTankHealPick const pick = GetAlgalonTankHealPick(botAI);
+    return pick.target && !pick.critical && GetAlgalonTankHealSpell(botAI, pick);
+}
+
+bool IsAlgalonTankBeaconDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (bot->getClass() != CLASS_PALADIN || !IsAlgalonTankHealer(bot) || IsAlgalonPhased(bot) ||
+        GetAlgalonTankHealPick(botAI).critical)
+        return false;
+
+    Player* target = GetAlgalonBeaconTarget(botAI);
+    return target && botAI->CanCastSpell("beacon of light", target);
+}
+}

@@ -11,9 +11,20 @@
 #include "Strategy.h"
 #include "AlgalonActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Algalon.h"
+#include "AlgalonBuffs.h"
+#include "AlgalonCommon.h"
+#include "AlgalonDodge.h"
+#include "AlgalonHealing.h"
+#include "AlgalonHide.h"
+#include "AlgalonKiting.h"
+#include "AlgalonPositions.h"
+#include "AlgalonStars.h"
+#include "AlgalonState.h"
+#include "AlgalonTanks.h"
 #include "AlgalonMultipliers.h"
 #include "AlgalonTriggers.h"
+
+using namespace UldAlgalon;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

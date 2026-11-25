@@ -898,7 +898,7 @@ pick or of `GetAlgalonHandlerConstellation`; the allocation churn in `ScanRoom` 
 
 **Open: one state lookup per entry point.** Worth it only if a `pmon` read (the ratio of `algalon tank
 defensive`, `algalon tank heal`, `algalon tank heal critical` and `algalon explosion cover` to the rest)
-says so: largest diff, smallest gain per line. `FindState` (`UldEncounter_Algalon.cpp`) is a
+says so: largest diff, smallest gain per line. `FindState` (`AlgalonState.cpp`) is a
 process-wide mutex plus a hash lookup, and almost every helper opens with one. The paced triggers keep
 it low on the trigger side; what repeats is per popped action:
 - `AlgalonHideSlackMs`: five `FindState`, and `AlgalonHoldsConstellation` twice. During the 8 s cast it
