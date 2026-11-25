@@ -2,12 +2,15 @@
 #include "RaidDirectTargeting.h"
 #include "ToCData.h"
 #include "ToCDefinitions.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
-#include "ToCHelpers_Staging.h"
+#include "ToCFactionChampions.h"
 #include "ToCMultipliers_Shared.h"
+#include "ToCRaidWide.h"
 
 void RaidTrialOfTheCrusaderStrategy::OnTick()
 {
+    for (EncounterDefinition const* encounter : ToCEncounterDefinitions())
+        encounter->OnTick(botAI);
+
     TrialOfTheCrusaderHelpers::FactionChampionsTakePullRequest(botAI);
     TrialOfTheCrusaderHelpers::UpdateToCStagingPark(botAI);
 

@@ -292,7 +292,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.cooldowns import BURST_SPELLS  # noqa: E402
 from raidobs.encounter import encounter_of, map_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import raid_source_or_missing  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.space import threat_share  # noqa: E402
 from raidobs.trace import COVERAGE_COLUMNS, Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
@@ -8830,7 +8830,7 @@ def show_pursuit(trace: Trace) -> None:
 # for row. The replay has no Hands, no own immunity, no ready speed boost, no Demonic Circle and no bystanders, so
 # their endings and checks are left out but for Finish's own immunity cost and next leg, and its world is heroic's.
 
-KITE_PLANNER_HEADER = RAID_ROOT / "ToC" / "Util" / "ToCAnubarakKitePlanner.h"
+KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "ToCAnubarakKitePlanner.h")
 PLANNER_FIELDS = ("centre", "floorRadius", "ring", "rim", "headings", "arcStraightS", "arcTurns", "horizonS",
                   "maxHorizonS", "patchReach", "fallingReach", "impaleReach", "slowReach", "edgeRadius", "edgeRunOn",
                   "gatherClearance", "startSlack", "testS", "endingShapes", "nearShapes", "patchNear", "earlyPatchS",

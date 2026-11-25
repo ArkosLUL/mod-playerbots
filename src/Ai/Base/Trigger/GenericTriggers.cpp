@@ -24,8 +24,8 @@
 #include "TemporarySummon.h"
 #include "ThreatManager.h"
 #include "Timer.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
-#include "ToCHelpers_Jormungars.h"
+#include "ToCFactionChampions.h"
+#include "ToCNorthrendBeasts.h"
 #include <string>
 
 bool LowManaTrigger::IsActive()

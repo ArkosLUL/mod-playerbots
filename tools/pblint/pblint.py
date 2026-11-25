@@ -819,6 +819,196 @@ def check_spell_difficulty(sources, table: SpellDifficulty) -> list[Finding]:
     return out
 
 
+SHAPE_RAIDS = ("Uld", "ToC", "ICC")
+SIZE_WARN = 1500
+SIZE_FAIL = 3000
+SIZE_PENDING = {
+    "ToCHelpers_Anubarak.cpp",
+    "ToCHelpers_FactionChampionsDefence.cpp",
+    "UldEncounter_YoggSaron.cpp",
+    "UldEncounter_Algalon.cpp",
+    "UldEncounter_Thorim.cpp",
+    "UldEncounter_Mimiron.cpp",
+    "ICCHelpers_LichKing.cpp",
+}
+SHAPED_FOLDERS: set[str] = set()
+BASE_REV = "HEAD"
+
+RE_GUARD_IFNDEF = re.compile(r"^\s*#\s*ifndef\s+(\w+)\s*$")
+RE_GUARD_DEFINE = re.compile(r"^\s*#\s*define\s+(\w+)\s*$")
+RE_STATE_WRITE_INCLUDE = re.compile(r'^\s*#\s*include\s*"(\w+)StateWrite\.h"')
+RE_NAMESPACE_HEAD = re.compile(r"\bnamespace\s*([\w:]*)\s*$")
+RE_TYPE_HEAD = re.compile(r"\b(?:class|struct|union|enum)\b")
+RE_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
+RE_MUTABLE = re.compile(r"\bmutable\b")
+
+
+def raid_layout_parts(rel: str) -> list[str] | None:
+    parts = rel.split("/")
+    if len(parts) >= 5 and parts[:3] == ["src", "Ai", "Raid"] and parts[3] in SHAPE_RAIDS:
+        return parts[3:]
+    return None
+
+
+def shaped_folder(rel: str) -> str | None:
+    parts = raid_layout_parts(rel)
+    if parts and len(parts) >= 3 and f"{parts[0]}/{parts[1]}" in SHAPED_FOLDERS:
+        return parts[1]
+    return None
+
+
+def _base_paths_named(name: str) -> list[str]:
+    listed = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", BASE_REV, "--", "src/Ai/Raid"],
+                            capture_output=True, text=True)
+    return [path for path in listed.stdout.splitlines() if path.rsplit("/", 1)[-1] == name]
+
+
+def base_line_count(rel: str) -> int:
+    for path in (rel, *_base_paths_named(rel.rsplit("/", 1)[-1])):
+        shown = subprocess.run(["git", "-C", str(REPO), "show", f"{BASE_REV}:{path}"], capture_output=True)
+        if shown.returncode == 0:
+            return len(shown.stdout.decode("utf-8", "replace").splitlines())
+    return 0
+
+
+def check_file_size(sources) -> list[Finding]:
+    out = []
+    for src in sources:
+        if raid_layout_parts(src.rel) is None:
+            continue
+        lines = len(src.raw.splitlines())
+        if lines <= SIZE_WARN:
+            continue
+        if lines > SIZE_FAIL and src.path.name not in SIZE_PENDING:
+            before = base_line_count(src.rel)
+            if lines > before:
+                out.append(Finding("file-size", src.rel, 1,
+                                   f"{lines} lines, up from {before} at {BASE_REV}: a file over {SIZE_FAIL} "
+                                   f"lines may not grow, split it by job first"))
+                continue
+        out.append(Finding("file-size", src.rel, 1, f"{lines} lines, over {SIZE_WARN}: split it by job",
+                           error=False))
+    return out
+
+
+def check_include_guards(sources) -> list[Finding]:
+    owners: dict[str, list[Source]] = defaultdict(list)
+    for src in sources:
+        if src.path.suffix not in (".h", ".hpp"):
+            continue
+        lines = src.raw.splitlines()
+        for number, line in enumerate(lines):
+            opened = RE_GUARD_IFNDEF.match(line)
+            if opened:
+                defined = RE_GUARD_DEFINE.match(lines[number + 1]) if number + 1 < len(lines) else None
+                if defined and defined.group(1) == opened.group(1):
+                    owners[opened.group(1)].append(src)
+                break
+    out = []
+    for guard, holders in owners.items():
+        if len(holders) > 1:
+            for src in holders:
+                others = ", ".join(other.rel for other in holders if other is not src)
+                out.append(Finding("include-guard", src.rel, 1,
+                                   f"include guard {guard} is also {others}'s: whichever is included second "
+                                   f"is skipped"))
+    return out
+
+
+def check_state_write(sources) -> list[Finding]:
+    out = []
+    for src in sources:
+        for number, line in enumerate(src.lines, 1):
+            included = RE_STATE_WRITE_INCLUDE.match(line)
+            if not included:
+                continue
+            prefix, name = included.group(1), src.path.name
+            if name in (f"{prefix}State.cpp", f"{prefix}StateWrite.h") or (
+                    name.startswith(f"{prefix}Tick") and name.endswith(".cpp")):
+                continue
+            out.append(Finding("state-write", src.rel, number,
+                               f"{prefix}StateWrite.h is for {prefix}State.cpp and {prefix}Tick*.cpp only: "
+                               f"read state through the const accessor, write it through a named setter"))
+    return out
+
+
+def scope_text(src: Source) -> str:
+    kept = ["" if line.lstrip().startswith("#") else line for line in src.lines]
+    return RE_LITERAL.sub('""', "\n".join(kept))
+
+
+def function_name(head: str) -> str | None:
+    depth = 0
+    for i, ch in enumerate(head):
+        if ch == "<":
+            depth += 1
+        elif ch == ">":
+            depth -= 1
+        elif ch == "=" and depth == 0:
+            return None
+        elif ch == "(" and depth <= 0:
+            match = re.search(r"(::)?\s*(~?\w+)\s*$", head[:i])
+            if not match or match.group(1) or match.group(2) == "operator":
+                return None
+            return match.group(2)
+    return None
+
+
+def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
+    text = scope_text(src)
+    starts = [0] + [i + 1 for i, ch in enumerate(text) if ch == "\n"]
+    stack: list[tuple[str, str]] = []
+    head_start = 0
+    out = []
+    for i, ch in enumerate(text):
+        if ch == ";":
+            head_start = i + 1
+        elif ch == "}":
+            if stack:
+                stack.pop()
+            head_start = i + 1
+        elif ch == "{":
+            head = text[head_start:i]
+            namespace = RE_NAMESPACE_HEAD.search(head)
+            at_namespace_scope = all(kind == "namespace" for kind, _ in stack)
+            if namespace:
+                stack.append(("namespace", namespace.group(1)))
+            elif at_namespace_scope and not RE_TYPE_HEAD.search(head):
+                name = function_name(head)
+                internal = re.search(r"\bstatic\b", head) or any(not ns for _, ns in stack)
+                owned = any(folder in ns for _, ns in stack)
+                if name and not internal and not owned:
+                    out.append((bisect.bisect_right(starts, i), name))
+                stack.append(("block", ""))
+            else:
+                stack.append(("block", ""))
+            head_start = i + 1
+    return out
+
+
+def check_boss_shape(sources) -> list[Finding]:
+    out = []
+    for src in sources:
+        folder = shaped_folder(src.rel)
+        if not folder:
+            continue
+        for number, name in free_functions_outside(src, folder):
+            out.append(Finding("boss-namespace", src.rel, number,
+                               f"{name} has external linkage outside a namespace naming {folder}: another "
+                               f"boss's helper of the same name collides at link time"))
+        for number, line in enumerate(src.lines, 1):
+            for found in RE_MUTABLE.finditer(line):
+                before, after = line[:found.start()].rstrip(), line[found.end():].lstrip()
+                if before.endswith(")") and (after.startswith(("{", "->", "noexcept")) or not after):
+                    continue
+                out.append(Finding("boss-shape", src.rel, number,
+                                   "mutable in a boss folder: a reader must not write state"))
+            if "const_cast" in line:
+                out.append(Finding("boss-shape", src.rel, number,
+                                   "const_cast in a boss folder: a reader must not write state"))
+    return out
+
+
 CHECKS = {
     "unresolved": (check_unresolved, True),
     "orphan-creators": (check_orphan_creators, True),
@@ -832,6 +1022,10 @@ CHECKS = {
     "assist-index": (check_assist_index, False),
     "raid-difficulty": (check_raid_difficulty, False),
     "shared-base-cast": (check_shared_base_cast, False),
+    "file-size": (check_file_size, False),
+    "include-guard": (check_include_guards, False),
+    "state-write": (check_state_write, False),
+    "boss-shape": (check_boss_shape, False),
 }
 
 
@@ -845,7 +1039,12 @@ def main() -> int:
                         help="also sweep raid spell ids against spelldifficulty_dbc merged over "
                              "the client SpellDifficulty CSV (needs the DB; override the mysql "
                              "command with PB_MYSQL, the CSV path with PB_SPELL_DIFFICULTY_CSV)")
+    parser.add_argument("--base", default="HEAD", metavar="REV",
+                        help="revision file-size compares a file's growth against (default: HEAD)")
     args = parser.parse_args()
+
+    global BASE_REV
+    BASE_REV = args.base
 
     if args.only and args.only not in CHECKS:
         print(f"unknown check {args.only}; known: {', '.join(sorted(CHECKS))}", file=sys.stderr)

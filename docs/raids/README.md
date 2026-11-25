@@ -50,8 +50,9 @@ OS, Onyxia and Naxx. One file per boss, `<Raid>/Definition/<Raid>Definition_<Bos
   shared context registers (`Node<T>("rear flank", …)`) registers only its trigger;
 - its [encounter rules](#encounter-rules) and hand-written multipliers;
 - a **tick**, run by `Strategy::OnTick` once per engine tick, inside the `RaidObs::BotContext` and
-  before the triggers, while the gate is open. Housekeeping (trace notes, latch writes, wipe resets)
-  goes there, never into a predicate a cheaper check may skip, and tests cheap instance state before
+  before the triggers, while the gate is open. Housekeeping (trace notes, latch writes, wipe resets),
+  and in a [split boss folder](#boss-folder-shape) every shared-state write, goes there, never into a
+  predicate a cheaper check may skip, and tests cheap instance state before
   any sweep: between pulls every encounter not yet killed is open. Not `neglect threat`:
   `ThreatMultiplier` clears it on every read, once per action, so a multiplier seeing every action
   (`AnyAction`) sets it;
@@ -117,8 +118,50 @@ creators and the hand gating the definition replaces.
 - To hoist a helper while another session edits one of its call sites, alias the old name in the
   header (`inline constexpr auto& OldName = NewName;`) so the dirty file needs no change.
 
-Not migrated, by choice: deeper Mimiron and Thorim modules, Naxx's per-node helper copies, the threat
-redirect trio, and the Four Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
+Not migrated, by choice: Naxx's per-node helper copies, the threat redirect trio, and the Four
+Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
+
+## Boss folder shape
+
+A split boss folder, listed in `SHAPED_FOLDERS` (`tools/pblint/pblint.py`), holds per stem:
+
+| File | Holds |
+|---|---|
+| `<Raid>Definition_<Stem>.cpp` | rows, rules, `e.Tick` |
+| `<Raid>{Actions,Triggers,Multipliers}_<Stem>.{h,cpp}` | thin classes; row classes stay in the `.h`, which the botobs naming tests parse |
+| `<Raid><Stem>State.{h,cpp}` | state structs, the store, a `const` read accessor, named setters |
+| `<Raid><Stem>StateWrite.h` | the `extern` store and mutable access, for `State.cpp` and `Tick*.cpp` only |
+| `<Raid><Stem>Tick*.cpp` | one tick per definition, or per distinct gate |
+| `<Raid><Stem><Job>.{h,cpp}` | one per job (kite, tanks, healing, …): its decisions, including those actions and triggers make today |
+| `<Raid><Stem>Common.{h,cpp}` | lookups and geometry several jobs share |
+| `<Raid><Folder>.h` | the folder's face: the only header code outside the folder includes |
+| `<Raid><Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
+
+Includes are bare names, so a basename is unique tree-wide, and no raid ToC name matches a dungeon
+`TOC*` file ignoring case (breaks Windows and macOS). External-linkage names sit in a namespace
+naming the folder: several bosses define `Refresh` or `StateFor`.
+
+| Write | Lives in |
+|---|---|
+| Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards, keeping its per-instance per-ms memo |
+| Bot-private latch: only its own bot writes and reads it, one keyed on query arguments included | its job query, in a per-bot sub-store (`Mine(self)`) |
+| First-asked clock: shared, started when a guard first asks | the tick, behind that guard |
+| Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms), outside the store |
+| Action claim (`Claim…`/`Release…`/`Note…`) | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh |
+| Script event | a named `On…` setter |
+| Gate memo | exempt |
+| Raid-level writer (ToC `FactionChampionsTakePullRequest`, `UpdateToCStagingPark`) | the strategy's `OnTick`, ungated, after the definition loop |
+
+A tick never changes strategies: `Engine::addStrategy` re-inits the map `OnTick` loops over, so a
+wipe reset's `ChangeStrategy` stays an action. The read accessor returns null unless the encounter is
+live and the state fresh, as the lazy writer it replaces checked. A reader outside the folder, the
+dead engine's included (it never ticks), works on stale or missing state.
+
+pblint enforces the shape: `boss-namespace` and `boss-shape` (no `mutable`, no `const_cast`) in a
+`SHAPED_FOLDERS` folder, `state-write` everywhere, `include-guard` uniqueness, and `file-size` in the
+three raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
+`merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call sites are
+reviewed by hand.
 
 ## Priority conventions
 
@@ -406,7 +449,8 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
 ## Per-instance state
 
 Cross-bot state an encounter latches per instance (slots, clocks, held choices) lives in a
-`static RaidInstanceState<State>` in the boss `.cpp` (`src/Ai/Raid/RaidInstanceState.h`), never in a
+`static RaidInstanceState<State>` in the boss `.cpp` (a split folder's `State.cpp`, `extern` in its
+`StateWrite.h`; `src/Ai/Raid/RaidInstanceState.h`), never in a
 hand-rolled mutex + `unordered_map`. `For(id)` creates the entry, `Find(id)` never does, `Reset(id)`
 erases it. A has-state check, such as a reset trigger's gate, must use `Find`: `For` re-creates the
 entry a reset just erased.

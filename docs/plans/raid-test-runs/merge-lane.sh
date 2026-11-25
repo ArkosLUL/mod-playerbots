@@ -17,8 +17,22 @@ echo "$COMMITS"
 if ! TREE=$(git merge-tree --write-tree --name-only HEAD "$BRANCH"); then
   echo "refused: the merge conflicts in:"; echo "$TREE" | tail -n +2 | sed '/^$/,$d'; exit 1
 fi
-ADDED=$(git diff "HEAD...$BRANCH" -- src | grep -E '^\+\s*(//|/\*)')
+DIFF=$(git diff "HEAD...$BRANCH" -- src)
+REMOVED=$(printf '%s\n' "$DIFF" | grep -E '^-\s*(//|/\*)' | sed -E 's/^-\s*//; s/\s+$//' | LC_ALL=C sort -u)
+ADDED=$(printf '%s\n' "$DIFF" | grep -E '^\+\s*(//|/\*)' | sed -E 's/^\+\s*//; s/\s+$//' | grep -vxF '/*' \
+  | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$REMOVED"))
 if [ -n "$ADDED" ]; then echo "refused: the lane adds comment lines under src/:"; echo "$ADDED" | head -10; exit 1; fi
+CHANGED=$(git diff --name-only --diff-filter=AMR "HEAD...$BRANCH" -- 'src/*.h' 'src/*.cpp')
+if [ -n "$CHANGED" ]; then
+  WT=$(git worktree list --porcelain \
+    | awk -v want="branch refs/heads/$BRANCH" '/^worktree /{wt = substr($0, 10)} $0 == want {print wt}')
+  if [ -z "$WT" ]; then echo "refused: no worktree holds $BRANCH, so pblint can't read the lane"; exit 1; fi
+  if [ -n "$(git -C "$WT" status --porcelain -- src)" ]; then echo "refused: $WT has uncommitted changes under src/"; exit 1; fi
+  BASE=$(git merge-base HEAD "$BRANCH")
+  if ! LINT=$(cd "$WT" && python tools/pblint/pblint.py --base "$BASE" $CHANGED); then
+    echo "refused: pblint fails on the lane:"; echo "$LINT" | tail -15; exit 1
+  fi
+fi
 git merge --no-ff -q -m "Merge $BRANCH: $SUBJECT" "$BRANCH" || exit 1
 git log -1 --format='%h %s'
 git diff --stat HEAD^1 HEAD | tail -1

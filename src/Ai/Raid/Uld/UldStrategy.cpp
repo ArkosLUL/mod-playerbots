@@ -7,11 +7,11 @@
 #include "UldStrategy.h"
 
 #include "Playerbots.h"
+#include "UldAlgalon.h"
 #include "UldDefinitions.h"
-#include "UldEncounter_Algalon.h"
-#include "UldEncounter_Mimiron.h"
-#include "UldEncounter_YoggSaron.h"
+#include "UldMimiron.h"
 #include "UldMultipliers.h"
+#include "UldYoggSaron.h"
 
 void RaidUlduarStrategy::AppendTargetExclusionsFor(GuidSet& exclusions, TargetValueExclusionType type,
                                                    GuidVector const& candidates)

@@ -8,9 +8,9 @@
 #define PLAYERBOTS_ULDVALUECONTEXT_H
 
 #include "NamedObjectContext.h"
-#include "UldEncounter_Freya.h"
-#include "UldEncounter_IronAssembly.h"
-#include "UldEncounter_Razorscale.h"
+#include "UldFreya.h"
+#include "UldIronAssembly.h"
+#include "UldRazorscale.h"
 #include "Value.h"
 
 class RazorscaleScanValue : public ManualSetValue<RazorscaleScan*>

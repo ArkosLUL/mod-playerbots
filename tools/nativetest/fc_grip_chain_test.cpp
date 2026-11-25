@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-#include "ToC/Util/ToCFactionChampionsGripChain.h"
+#include "ToCFactionChampionsGripChain.h"
 
 #include <cstdio>
 #include <cstdlib>

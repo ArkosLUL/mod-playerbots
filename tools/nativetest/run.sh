@@ -14,10 +14,11 @@ SANITIZE=${PB_SANITIZE:-thread}
 
 docker run --rm -e SANITIZE="$SANITIZE" -v "$MODULE:/module:ro" --entrypoint sh "$IMAGE" -c '
 set -e
+RAID_DIRS=$(find /module/src/Ai/Raid -type d -printf "-I%p ")
 for test in /module/tools/nativetest/*_test.cpp; do
     name=$(basename "$test" .cpp)
     c++ -std=gnu++20 -Wall -Wextra -Werror -g -O1 -pthread -fsanitize="$SANITIZE" \
-        -I /module/src/Ai/Raid -I /module/src/Mgr/Item -I /module/src/Bot/Factory "$test" -o "/tmp/$name"
+        $RAID_DIRS -I /module/src/Mgr/Item -I /module/src/Bot/Factory "$test" -o "/tmp/$name"
     "/tmp/$name"
 done
 '

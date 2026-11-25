@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-#include "ToC/Util/ToCAnubarakPursuit.h"
+#include "ToCAnubarakPursuit.h"
 
 #include <cmath>
 #include <cstdio>

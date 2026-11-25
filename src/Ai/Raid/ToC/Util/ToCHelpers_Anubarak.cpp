@@ -43,7 +43,7 @@
 #include "ToCAnubarakPursuit.h"
 #include "ToCEncounterGate.h"
 #include "ToCHelpers_Shared.h"
-#include "ToCHelpers_Staging.h"
+#include "ToCRaidWide.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;
