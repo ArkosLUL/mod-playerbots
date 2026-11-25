@@ -103,8 +103,8 @@ with 3 s left, everyone but the soaker into the hole and stay in it. Inside for 
 the phase-16 Dark Matter, and stepping out early lets the 10 s phase lapse before the hit.
 
 Everyone else keeps fighting until the walk to its hole plus 2.5 s is all that is left of the cast (`wait`).
-Its hole is the nearest one not claimed by the kite, latched per cast so a closer new hole can't turn it round
-mid run; the run ends 4.5 yd from its centre. The wait, the run and the far-hole approach all read that hole:
+Its hole is the nearest one not claimed by the kite, latched per cast by its run so a closer new hole can't
+turn it round mid run; the run ends 4.5 yd from its centre. The wait, the run and the far-hole approach all read that hole:
 timed off a nearer kite hole, 13 bots left 2.4-4.7 s before the hit for one 35-52 yd away and died on the way.
 The phase only has to cover the hit, so hiding early buys nothing, bar a star dying under it (Stars). The time to the next hit is signed, so a cast running late reads as
 imminent, not a cycle away; before the intro ends nothing is predicted and nothing is held for it.
@@ -433,8 +433,9 @@ hole to the kite for good: an off-floor cross spot came back on the handler, whi
 on that hole, taunting nothing. A loose one is taunted from the far spot of the hole nearest it
 (`behind`) when that is within 28 yd of it, the handler holding there while the taunt cools, so it comes straight
 across; not while gathering or with no hole spare. Out of that reach no kite hole is held for it, or everyone
-else's shelter pick would skip the hole. A held one goes to a spare hole that fits before any loose one
-is taunted: taunting each time the class taunt came back walked the handler off its stage every 8 s, and with
+else's shelter pick would skip the hole. So the tick (250 ms) releases a non-handler's kite hole, and the
+handler's while it has nothing to kite or walks `clear`, the gather aside. A held one goes to a spare hole
+that fits before any loose one is taunted: taunting each time the class taunt came back walked the handler off its stage every 8 s, and with
 healers and diseases peeling them it crossed 5 times in 305 s. Once held, the taunt's spot past the hole is
 dropped: a stage walk kept on it found no way round and stood still until the next taunt (`stuck`, a walk refused
 standing still). Never kited: the raid's two holes with Big Bang due, and the only
@@ -853,8 +854,9 @@ What the reader infers, because no record says it outright:
 ## What it costs
 
 No trigger, multiplier or rule sweeps the map: `ScanRoom` runs once per instance per 250 ms and every
-helper reads its cached lists. Half the triggers are paced (250 ms to 2 s); the Big Bang and Cosmic Smash
-reactions have hard deadlines and run every tick. What is dear is sight
+helper reads its cached lists. Only that tick and the action setters in `AlgalonState.cpp` (claims, the
+shelter latch, the kite) write the state, and `FindState` returns none once the tick is over 1 s old. Half
+the triggers are paced (250 ms to 2 s); the Big Bang and Cosmic Smash reactions have hard deadlines and run every tick. What is dear is sight
 raycasts, `CanCastSpell` and the dodge's collision checks, so their order is deliberate:
 
 - **Tank-cut election** (`GetAlgalonTankCut`): the holder and every paladin and priest each walk the
@@ -886,8 +888,6 @@ spread a refactor must keep: `algalon.dodge` `clear` 1,799 / `min` 14 / `cross` 
   returned false may already have used Nitro Boosts or latched a shelter.
 - One slot anchor per dodge `Execute`: `RawSlot` reads the clock (Big Bang due in 15 s, Nitro cooldown).
 - Sharing the tank-cut election between bots or moving it into the tick: claims change between askers.
-- An early return for non-handlers ahead of `GetAlgalonHandlerConstellation`: it erases a stale kite
-  hole, which every bot's shelter pick reads.
 - Id-based aura tests for the name-based `PlayerbotAI::HasAura`: the name covers every rank and
   same-named procs.
 
@@ -898,7 +898,7 @@ pick or of `GetAlgalonHandlerConstellation`; the allocation churn in `ScanRoom` 
 
 **Open: one state lookup per entry point.** Worth it only if a `pmon` read (the ratio of `algalon tank
 defensive`, `algalon tank heal`, `algalon tank heal critical` and `algalon explosion cover` to the rest)
-says so: largest diff, smallest gain per line. `FindState` (`UldEncounter_Algalon.cpp`) is a
+says so: largest diff, smallest gain per line. `FindState` (`AlgalonState.cpp`) is a
 process-wide mutex plus a hash lookup, and almost every helper opens with one. The paced triggers keep
 it low on the trigger side; what repeats is per popped action:
 - `AlgalonHideSlackMs`: five `FindState`, and `AlgalonHoldsConstellation` twice. During the 8 s cast it

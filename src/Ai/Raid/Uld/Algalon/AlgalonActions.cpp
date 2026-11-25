@@ -15,10 +15,21 @@
 #include "RaidTankDefensive.h"
 #include "Timer.h"
 #include "UldData.h"
-#include "UldEncounter_Algalon.h"
+#include "AlgalonBigBang.h"
+#include "AlgalonCommon.h"
+#include "AlgalonDefensives.h"
+#include "AlgalonDodge.h"
+#include "AlgalonExplosions.h"
+#include "AlgalonHealing.h"
+#include "AlgalonHide.h"
+#include "AlgalonKiting.h"
+#include "AlgalonPositions.h"
+#include "AlgalonStars.h"
+#include "AlgalonTanks.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;
+using namespace UldAlgalon;
 
 namespace
 {
@@ -46,36 +57,6 @@ void DropForeignBooking(PlayerbotAI* botAI, Position const& own, MovementPriorit
     if (last.msTime && last.priority <= upTo &&
         std::hypot(last.lastMoveToX - own.GetPositionX(), last.lastMoveToY - own.GetPositionY()) > 0.5f)
         last.clear();
-}
-
-enum class AlgalonPathRule
-{
-    Clear,
-    Field,
-    Any,
-};
-
-Position FindAlgalonClearSpot(Player* bot, float markerClearance, AlgalonPathRule rule, Position const* prefer,
-                              HazardSweepCache& sweep)
-{
-    auto const reachable = [bot, rule](float x, float y)
-    {
-        if (!AlgalonSpotInRoom(x, y))
-            return false;
-
-        switch (rule)
-        {
-            case AlgalonPathRule::Clear:
-                return !AlgalonPathCrossesHole(bot, x, y);
-            case AlgalonPathRule::Field:
-                return !AlgalonPathCrossesHole(bot, x, y, ULDUAR_ALGALON_FIELD_PATH_CLEARANCE);
-            default:
-                return true;
-        }
-    };
-    return FindNearestPositionClearOfHazards(bot, GetAlgalonDodgeHazards(bot, markerClearance),
-                                             ULDUAR_ALGALON_DODGE_SEARCH_RADIUS, ULDUAR_ALGALON_SWEEP_STEP,
-                                             ULDUAR_ALGALON_SWEEP_ANGLE_STEP, prefer, reachable, &sweep);
 }
 
 bool UseExplosionCover(PlayerbotAI* botAI, Player* bot)
@@ -207,6 +188,8 @@ bool AlgalonBigBangHideAction::Execute(Event /*event*/)
     if (!GetAlgalonShelter(bot, shelter))
         return false;
 
+    LatchAlgalonShelter(bot);
+
     if (bot->GetExactDist2d(shelter) <= ULDUAR_ALGALON_SHELTER_IN_RADIUS)
         return false;
 
@@ -237,38 +220,7 @@ bool AlgalonBigBangHideAction::Execute(Event /*event*/)
 
 bool AlgalonCosmicSmashAction::Execute(Event /*event*/)
 {
-    char const* branch = "clear";
-    HazardSweepCache sweep;
-    Position anchor;
-    Position const* prefer = GetAlgalonDodgeAnchor(bot, anchor) ? &anchor : nullptr;
-    Position clear =
-        FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE, AlgalonPathRule::Clear, prefer, sweep);
-    if (clear == Position())
-    {
-        branch = "min";
-        clear =
-            FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE, AlgalonPathRule::Clear, prefer, sweep);
-    }
-
-    if (clear == Position())
-    {
-        branch = "field";
-        clear =
-            FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE, AlgalonPathRule::Field, prefer, sweep);
-    }
-
-    if (clear == Position())
-    {
-        branch = "cross";
-        clear =
-            FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_MIN_CLEARANCE, AlgalonPathRule::Any, prefer, sweep);
-    }
-
-    if (clear == Position())
-        branch = "none";
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "algalon.dodge", branch);
+    Position const clear = FindAlgalonSmashDodge(bot);
 
     if (clear == Position())
         return false;
@@ -281,16 +233,7 @@ bool AlgalonCosmicSmashAction::Execute(Event /*event*/)
 
 bool AlgalonLeaveBlackHoleAction::Execute(Event /*event*/)
 {
-    Position clear;
-    HazardSweepCache sweep;
-    Position anchor;
-    Position const* prefer = GetAlgalonSlotAnchor(bot, anchor) ? &anchor : nullptr;
-    for (AlgalonPathRule rule : {AlgalonPathRule::Clear, AlgalonPathRule::Field, AlgalonPathRule::Any})
-    {
-        clear = FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_TRIGGER_RADIUS, rule, prefer, sweep);
-        if (clear != Position())
-            break;
-    }
+    Position const clear = FindAlgalonFieldExit(bot);
 
     if (clear == Position())
         return false;

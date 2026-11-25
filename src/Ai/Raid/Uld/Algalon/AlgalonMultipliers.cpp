@@ -19,13 +19,22 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "AlgalonActions.h"
-#include "UldEncounter_Algalon.h"
+#include "AlgalonBigBang.h"
+#include "AlgalonCommon.h"
+#include "AlgalonDodge.h"
+#include "AlgalonHealing.h"
+#include "AlgalonHide.h"
+#include "AlgalonStars.h"
+#include "AlgalonTanks.h"
+#include "AlgalonTargets.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <set>
 #include <string>
+
+using namespace UldAlgalon;
 
 namespace Family = RaidEncounterRules::Family;
 
