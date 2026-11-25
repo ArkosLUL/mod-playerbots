@@ -171,7 +171,7 @@ defensives gone.**
   target` and `heroic throw on snare target` for a side tank or the pickup
   tank. toc5's re-pull: a warlock took him at 14.78 s, the warrior side tank
   Tocvaa (burrowers on it) cast Taunt through `taunt on snare target` at
-  14.80 s and died at 19.39 s to 43.5k and 55.7k swings; toc4 …5327's warrior
+  14.80 s and died at 19.39 s to 43.5k and 55.7k swings; toc4 …1327's warrior
   main tank snare-taunted a burrower.
 - Reader `--tanks`: the main tank's long defensives outside phase 3 at 50%+,
   its phase 3 casts with another of its own up, the three rules' vetoes; tests.

@@ -8423,9 +8423,12 @@ def show_tanks(trace: Trace) -> None:
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in main_high))
         stacked = [] if main is None else stacked_defensive_rows(rows, main)
+        stacked_text = []
+        for row, up in stacked:
+            hp = "-" if row["hp"] is None else f"{row['hp']:.0f}%"
+            stacked_text.append(f"{clock(row['t'])} {row['spell']} at {hp} on {up['spell']} from {clock(up['t'])}")
         print("  phase 3 main tank defensives cast with another of its own still up: "
-              + ("none" if not stacked else "; ".join(
-                  f"{clock(row['t'])} {row['spell']} on {up['spell']} from {clock(up['t'])}" for row, up in stacked)))
+              + ("; ".join(stacked_text) or "none"))
         per_tank: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
         for row in rows:
             per_tank[row["guid"]][row["spell"]] += 1
@@ -9952,7 +9955,7 @@ SECTIONS = (
      " main tank's Expose Weakness with the burrowers and his area casts before it, side tank area casts per surfaced phase and anub.saoe rows, its picks against its casts and"
      " the FAILED ones, each tank defensive cast with its stack and health after the last logged hit, a side"
      " tank's and the main tank's long defensives outside phase 3 at half health or more, the main tank's phase 3"
-     " defensives cast with another of its own still up, the vetoes of the main tank defensive keep, the swarm"
+     " defensives cast with another of its own still up and its health then, the vetoes of the main tank defensive keep, the swarm"
      " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each tank death with the damage and heals before it,"
      " its last anub.defensive, its highest health in the 6 s before and a side tank's last long defensives",
