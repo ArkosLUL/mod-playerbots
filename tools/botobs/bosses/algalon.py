@@ -217,6 +217,7 @@ TEAM_FAR_YD = 40.0
 HOLE_REACH_YD = 43.0
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
+PINNED_PHASE_LEAD_MS = 4000
 FIELD_STAND_YD = _radius_or("ULDUAR_ALGALON_FIELD_STAND_CLEARANCE", 7.5)
 FIELD_PATH_YD = _radius_or("ULDUAR_ALGALON_FIELD_PATH_CLEARANCE", 6.3)
 MELEE_BANG_TAIL_MS = 4000
@@ -1992,28 +1993,34 @@ def show_speed(trace: Trace, row: dict) -> None:
 
 
 def pinned_hiders(trace: Trace, row: dict) -> list[dict]:
-    """Hiders caught mid-cast (a spell with a cast time still running) as a Big Bang's cast began, which run no
-    trigger until it ends: the spell and what was left of it, the delay to their first `algalon.hide` row other
-    than `none`, and whether the tick asked for the cast's break (`algalon.hidebreak`)."""
-    first = hide_starts(trace, row)
+    runs = hide_runs(trace, row)
     broken = {rec.get("g") for rec in notes(trace, "algalon.hidebreak") if row["start"] <= rec["t"] <= row["impact"]}
-    out = []
+    latest: dict[int, dict] = {}
     for rec in trace.of("cast"):
-        guid, cast_ms = rec.get("s"), rec.get("ct") or 0
-        if guid in first and cast_ms > 0 and rec["t"] <= row["start"] < rec["t"] + cast_ms:
+        guid = rec.get("s")
+        if guid in runs and not rec.get("tr") and rec["t"] <= row["start"] and rec["t"] >= latest.get(guid, rec)["t"]:
+            latest[guid] = rec
+    out = []
+    for guid, rec in latest.items():
+        cast_ms = rec.get("ct") or 0
+        if cast_ms > 0 and row["start"] < rec["t"] + cast_ms:
             out.append({"guid": guid, "spell": rec.get("sp"), "left": rec["t"] + cast_ms - row["start"],
-                        "began": first[guid], "broken": guid in broken})
+                        "run": runs[guid], "broken": guid in broken, "phased": phase_lead(trace, row, guid)})
     return sorted(out, key=lambda item: trace.name(item["guid"]))
 
 
-def hide_starts(trace: Trace, row: dict) -> dict[int, int | None]:
-    """Per hider of a Big Bang, ms from the cast start to its first `algalon.hide` row other than `none`."""
+def hide_runs(trace: Trace, row: dict) -> dict[int, int | None]:
     out: dict[int, int | None] = {guid: None for guid in bang_hiders(trace, row)}
     for rec in sorted(notes(trace, "algalon.hide"), key=lambda rec: rec["t"]):
         guid = rec.get("g")
-        if guid in out and out[guid] is None and row["start"] <= rec["t"] <= row["impact"] and rec.get("txt") != "none":
+        if guid in out and out[guid] is None and row["start"] <= rec["t"] <= row["impact"] and rec.get("txt") == "run":
             out[guid] = rec["t"] - row["start"]
     return out
+
+
+def phase_lead(trace: Trace, row: dict, guid: int) -> int | None:
+    return next((row["impact"] - start for start, _, _ in hole_phases(trace).get(guid, ())
+                 if row["start"] <= start <= row["impact"]), None)
 
 
 def show_pinned(trace: Trace, row: dict) -> None:
@@ -2021,17 +2028,21 @@ def show_pinned(trace: Trace, row: dict) -> None:
     if not pinned:
         return
     mine = {item["guid"] for item in pinned}
-    others = [ms for guid, ms in hide_starts(trace, row).items() if guid not in mine and ms is not None]
-    began = [item["began"] for item in pinned if item["began"] is not None]
 
-    def median(values: list[int]) -> str:
-        return f"+{statistics.median(values) / 1000:.1f} s" if values else "-"
+    def late(guids) -> str:
+        counted = [guid for guid in guids if trace.roles.get(guid) != "tank"]
+        lead = [phase_lead(trace, row, guid) for guid in counted]
+        return f"{sum(ms is None or ms < PINNED_PHASE_LEAD_MS for ms in lead)} of {len(counted)}"
 
-    print(f"      mid-cast at the cast start: {len(pinned)} hider(s), hide began {median(began)} (the rest"
-          f" {median(others)}), cast breaks {sum(item['broken'] for item in pinned)}: "
+    print(f"      mid-cast at the cast start: {len(pinned)} hider(s), cast breaks"
+          f" {sum(item['broken'] for item in pinned)}, phased under {PINNED_PHASE_LEAD_MS / 1000:.0f} s before the"
+          f" impact or never, tanks aside: {late(mine)} (the rest"
+          f" {late(guid for guid in bang_hiders(trace, row) if guid not in mine)}): "
           + ", ".join(f"{trace.name(item['guid'])} {trace.spell(item['spell'])} {item['left'] / 1000:.1f} s left"
-                      + (f" hide +{item['began'] / 1000:.1f} s" if item["began"] is not None else "")
-                      + (" broken" if item["broken"] else "") for item in pinned))
+                      + (f" run +{item['run'] / 1000:.1f} s" if item["run"] is not None else "")
+                      + (" broken" if item["broken"] else "")
+                      + (f" phased {item['phased'] / 1000:.1f} s before" if item["phased"] is not None
+                         else " not phased") for item in pinned))
 
 
 def show_nitro(trace: Trace, row: dict) -> None:

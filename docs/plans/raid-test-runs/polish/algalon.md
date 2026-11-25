@@ -187,14 +187,17 @@ able to stay out whose movement its cast prevents, outside 4.5 yd of its shelter
 (`AlgalonStaysOut`), a bot with slack left keeps casting. Bots only, 10 and 25 alike; a human is never touched and
 changes nothing for the bots. Shared code: none.
 
-**Reader.** `--bigbang` per cast: hiders mid-cast at the cast start, each spell's time left, its hide start against
-the rest's median, casts broken (`pinned_hiders`, `hide_starts`; test `PinnedHiders`). `docs/raids/ulduar/algalon.md`
-records the rule and the key.
+**Reader.** `--bigbang` per cast: hiders mid-cast at the cast start with each spell's time left, `run` start, break
+and phase time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never
+(`pinned_hiders`, `hide_runs`, `phase_lead`; test `PinnedHiders`). `docs/raids/ulduar/algalon.md` records the rule
+and the key.
 
 **Not picked.** Berserk's melee tax (lead 1, ~9 s of P1 a pull); the 22 yd `nearhole` pulse misses (lead 2); wave 3
 `late`; star kills on a drained raid; Barrage; Q2.
 
-**Next window should show.** `--bigbang`: `algalon.hidebreak` rows, mid-cast hiders' hide start within ~0.5 s of the
-rest (w53b +0.9-1.05 s against +0.24 s). Hider phase times by hit − 4 above 90% (w53b 90.2%). In-cast star hits on
-hiders below 157 and deaths below 35 per 30 pulls, the mid-cast share well under 68 hits / 13 dead. Watch: healing on
-the pair in the cast (a broken Chain Heal or Greater Heal), Big Bang hits on hiders.
+**Next window should show.** `--bigbang`: `algalon.hidebreak` rows, each broken hider's `run` before its spell's
+time left ran out; phase 1 mid-cast hiders phased under 4 s before the impact or never, tanks aside, down to the
+rest's share (w53b 81 of 513, 16%, against 118 of 1209, 10%; with 1 s or more left 46 of 150, 31%). Hider phase
+times by hit − 4 above 90% (w53b 90.2%). In-cast star hits on hiders below 157 and deaths below 35 per 30 pulls,
+the mid-cast share well under 68 hits / 13 dead. Watch: healing on the pair in the cast (a broken Chain Heal or
+Greater Heal), Big Bang hits on hiders.

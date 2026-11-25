@@ -141,8 +141,8 @@ movement booking another action made, since an equal priority waits it out.
 A bot only thinks again when its cast ends, so during the cast a cast or channel longer than its slack is held
 (`AlgalonHideCastMultiplier`): a 1.9 s Shadow Bolt started just before the slack ran out made a warlock late.
 One already running at the cast start can't be held, and the run's own break never fires before it ends, so
-the tick breaks a bot hider's cast once its slack is gone (`algalon.hidebreak`): a quarter of hiders were
-mid-cast then (up to 2.25 s left), set off ~0.7 s after the rest and were phased after hit − 4 twice as often.
+the tick breaks a bot hider's cast once its slack is gone (`algalon.hidebreak`): a quarter of phase 1 hiders
+were mid-cast then (up to 2.25 s left), and those with 1 s or more left phased after hit − 4 three times as often.
 The class nodes hold Ice Block, Divine Shield, Cloak of Shadows and Anti-Magic Shell 20 s before the cast,
 through it and while phased ("algalon phase immunity hold"): magic immunity strips 62168 (arcane) or keeps it off,
 and two rogues who Cloaked inside were hit. The hide run cancels all four, so the explosion node may press them up
@@ -806,8 +806,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
   off, the eater's height, the handler's yards and `algalon.kite`.
-- `--bigbang`, per cast: hiders mid-cast at its start, each spell's time left, its hide start against the rest's
-  median, and the casts broken.
+- `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
+  time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
   Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`.
 - `--melee`: per melee bot, per phase outside each Big Bang's cast and 4 s after it, seconds on him in his

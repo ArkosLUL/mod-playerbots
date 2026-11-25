@@ -3056,32 +3056,37 @@ def pinned_cast_pull() -> list[dict]:
         {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
         {"t": 1, "e": "spell", "sp": 42842, "n": "Frostbolt"},
         {"t": 1, "e": "spell", "sp": 49052, "n": "Steady Shot"},
+        cast(8000, PC_HUNTER, 49050, ALGALON, 2500),
         cast(8500, PC_MAGE, 42842, ALGALON, 2500),
         cast(9000, PC_PRIEST, 48127, ALGALON, 1500),
         cast(9200, PC_HUNTER, 49052, ALGALON, 600),
+        {"t": 9500, "e": "cast", "s": PC_MAGE, "sp": 12536, "tgt": PC_MAGE, "ct": 0, "tr": 1},
         {"t": 10000, "e": "cast", "s": ALGALON, "sp": al.SPELL_BIG_BANG[1], "tgt": 0, "ct": 8000},
+        note(10000, PC_MAGE, "algalon.hide", "wait"),
         note(10250, PC_MAGE, "algalon.hidebreak", 42842),
         note(10300, PC_HUNTER, "algalon.hide", "run"), note(10400, PC_MAGE, "algalon.hide", "run"),
         note(10000, PC_PRIEST, "algalon.hide", "soak"),
-        note(13000, PC_HUNTER, "algalon.hide", "in"), note(13400, PC_MAGE, "algalon.hide", "in"),
+        aura(13400, PC_MAGE, al.SPELL_BLACK_HOLE_PHASE), aura(14500, PC_HUNTER, al.SPELL_BLACK_HOLE_PHASE),
+        note(13500, PC_HUNTER, "algalon.hide", "in"), note(14600, PC_MAGE, "algalon.hide", "in"),
         {"t": 25000, "e": "end", "out": "wipe"},
     ]
 
 
 class PinnedHiders(unittest.TestCase):
-    def test_a_hider_mid_cast_at_the_cast_start_shows_what_was_left_its_hide_start_and_the_break(self):
+    def test_a_hider_mid_cast_at_the_cast_start_shows_what_was_left_its_run_the_break_and_its_phase(self):
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, pinned_cast_pull())
             row = {"n": 1, "start": 10000, "impact": 18000}
             self.assertEqual(al.pinned_hiders(trace, row), [
-                {"guid": PC_MAGE, "spell": 42842, "left": 1000, "began": 400, "broken": True}])
-            self.assertEqual(al.hide_starts(trace, row), {PC_MAGE: 400, PC_HUNTER: 300})
+                {"guid": PC_MAGE, "spell": 42842, "left": 1000, "run": 400, "broken": True, "phased": 4600}])
+            self.assertEqual(al.hide_runs(trace, row), {PC_MAGE: 400, PC_HUNTER: 300})
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 al.show_pinned(trace, row)
-            self.assertEqual(out.getvalue(), "      mid-cast at the cast start: 1 hider(s), hide began +0.4 s (the rest"
-                                             " +0.3 s), cast breaks 1: Frost Frostbolt 42842 1.0 s left hide +0.4 s"
-                                             " broken\n")
+            self.assertEqual(out.getvalue(), "      mid-cast at the cast start: 1 hider(s), cast breaks 1, phased under"
+                                             " 4 s before the impact or never, tanks aside: 0 of 1 (the rest 1 of 1):"
+                                             " Frost Frostbolt 42842 1.0 s left run +0.4 s broken phased 4.6 s"
+                                             " before\n")
 
 
 class EveryView(unittest.TestCase):
