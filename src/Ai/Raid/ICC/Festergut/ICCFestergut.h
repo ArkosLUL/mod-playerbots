@@ -7,6 +7,15 @@
 #ifndef PLAYERBOTS_ICCFESTERGUT_H
 #define PLAYERBOTS_ICCFESTERGUT_H
 
-#include "ICCHelpers_Festergut.h"
+#include "Define.h"
+
+class PlayerbotAI;
+
+namespace IccFestergut
+{
+uint8 IccFestergutResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccFestergut::IccFestergutResistSchools;
 
 #endif

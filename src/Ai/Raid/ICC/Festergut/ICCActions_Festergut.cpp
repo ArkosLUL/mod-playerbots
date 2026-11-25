@@ -11,12 +11,19 @@
 #include <vector>
 
 #include "Creature.h"
+#include "ICCFestergutDefensives.h"
+#include "ICCFestergutGoo.h"
+#include "ICCFestergutStands.h"
+#include "ICCFestergutState.h"
+#include "ICCFestergutTanks.h"
 #include "ICCHelpers_Shared.h"
 #include "ICCSeams.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
 #include "Timer.h"
+
+using namespace IccFestergut;
 
 namespace
 {
@@ -136,7 +143,7 @@ bool IccFestergutCastTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    LatchFgTankDefensive(botAI);
+    NoteFgTankDefensive(botAI);
     return true;
 }
 

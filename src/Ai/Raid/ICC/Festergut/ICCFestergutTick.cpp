@@ -1,0 +1,251 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ICCFestergutState.h"
+
+#include <algorithm>
+#include <iterator>
+#include <unordered_map>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCFestergutDefensives.h"
+#include "ICCFestergutGoo.h"
+#include "ICCFestergutSpores.h"
+#include "ICCFestergutStands.h"
+#include "ICCFestergutStateWrite.h"
+#include "ICCFestergutTanks.h"
+#include "ICCHelpers_Shared.h"
+#include "ICCScripts.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidDifficulty.h"
+#include "Timer.h"
+
+namespace IccFestergut
+{
+namespace
+{
+constexpr uint32 ROSTER_REFRESH_MS = 1000;
+constexpr uint32 DEAL_REFRESH_MS = 200;
+constexpr size_t VILE_GAS_MIN_TARGETS_10 = 3;
+constexpr size_t VILE_GAS_MIN_TARGETS_25 = 8;
+
+constexpr uint8 HEALER_SLOTS[] = {1, 2, 3, 8, 9, 10};
+constexpr uint8 RANGED_SLOTS[] = {4, 5, 11, 12, 13, 14, 6, 7, 15, 16, 17, 18, 2, 3, 9, 10, 1, 8};
+constexpr uint8 FILL_SLOTS[] = {2, 3, 1, 4, 5, 6, 7, 9, 10, 8, 11, 12, 13, 14, 15, 16, 17, 18};
+
+void SeatThirdTank(std::unordered_map<ObjectGuid, uint8>& wanted, std::vector<Player*> const& tanks, Creature* boss)
+{
+    Unit* victim = boss->GetVictim();
+    bool const tankHolds = victim && std::find(tanks.begin(), tanks.end(), victim) != tanks.end();
+    auto const held = tankHolds ? wanted.find(victim->GetGUID()) : wanted.end();
+    if (held == wanted.end() || held->second != FG_STAND_LEG)
+        return;
+
+    uint32 const bloat = BloatId(boss);
+    Player* relieved = nullptr;
+    uint32 relievedStacks = 0;
+    for (Player* tank : tanks)
+    {
+        auto const stand = wanted.find(tank->GetGUID());
+        if (stand == wanted.end() || stand->second < FG_STAND_TANK)
+            continue;
+
+        uint32 const stacks = Stacks(tank, bloat);
+        if (!relieved || stacks > relievedStacks || (stacks == relievedStacks && tank->GetGUID() < relieved->GetGUID()))
+        {
+            relieved = tank;
+            relievedStacks = stacks;
+        }
+    }
+
+    if (relieved)
+        std::swap(held->second, wanted[relieved->GetGUID()]);
+}
+
+void RefreshRoster(FgState& state, Player* bot, Creature* boss, uint32 now)
+{
+    if (state.rosterBuilt && getMSTimeDiff(state.rosterMs, now) < ROSTER_REFRESH_MS)
+        return;
+
+    state.rosterBuilt = true;
+    state.rosterMs = now;
+
+    std::vector<Player*> tanks;
+    std::vector<Player*> healers;
+    std::vector<Player*> ranged;
+    std::vector<Player*> melee;
+    size_t playersOut = 0;
+    for (Player* member : MembersOnMap(bot))
+    {
+        if (!IsDutyBot(member))
+        {
+            if (!IsTankPlayer(member) && (PlayerbotAI::IsHeal(member) || PlayerbotAI::IsRanged(member)))
+                ++playersOut;
+
+            continue;
+        }
+
+        if (IsTankPlayer(member))
+            tanks.push_back(member);
+        else if (PlayerbotAI::IsHeal(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsRanged(member))
+            ranged.push_back(member);
+        else
+            melee.push_back(member);
+    }
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(ranged.begin(), ranged.end(), IccGuidLess());
+    std::sort(melee.begin(), melee.end(), IccGuidLess());
+    std::sort(tanks.begin(), tanks.end(),
+              [](Player* a, Player* b)
+              {
+                  bool const mainA = PlayerbotAI::IsMainTank(a);
+                  bool const mainB = PlayerbotAI::IsMainTank(b);
+                  return mainA != mainB ? mainA : a->GetGUID() < b->GetGUID();
+              });
+
+    std::unordered_map<ObjectGuid, uint8> wanted;
+    for (size_t i = 0; i < tanks.size(); ++i)
+        wanted[tanks[i]->GetGUID()] = i < FG_TANK_SPOTS ? static_cast<uint8>(FG_STAND_TANK + i) : FG_STAND_LEG;
+    for (Player* member : melee)
+        wanted[member->GetGUID()] = FG_STAND_LEG;
+    SeatThirdTank(wanted, tanks, boss);
+
+    bool taken[FG_SLOT_COUNT + 1] = {};
+    auto const keep = [&](Player* member)
+    {
+        auto const held = state.slot.find(member->GetGUID());
+        if (held == state.slot.end())
+            return false;
+
+        uint8 const id = held->second;
+        if (id < 1 || id > FG_SLOT_COUNT || taken[id])
+            return false;
+
+        taken[id] = true;
+        wanted[member->GetGUID()] = id;
+        return true;
+    };
+    auto const take = [&](uint8 const* order, size_t count, Player* member)
+    {
+        for (size_t i = 0; i < count; ++i)
+        {
+            if (taken[order[i]])
+                continue;
+
+            taken[order[i]] = true;
+            wanted[member->GetGUID()] = order[i];
+            return true;
+        }
+
+        return false;
+    };
+
+    std::vector<Player*> openHealers;
+    std::vector<Player*> openRanged;
+    for (Player* member : healers)
+        if (!keep(member))
+            openHealers.push_back(member);
+    for (Player* member : ranged)
+        if (!keep(member))
+            openRanged.push_back(member);
+
+    std::vector<Player*> spareHealers;
+    for (Player* member : openHealers)
+        if (!take(HEALER_SLOTS, std::size(HEALER_SLOTS), member))
+            spareHealers.push_back(member);
+    for (Player* member : openRanged)
+        take(RANGED_SLOTS, std::size(RANGED_SLOTS), member);
+    for (Player* member : spareHealers)
+        take(RANGED_SLOTS, std::size(RANGED_SLOTS), member);
+
+    size_t slotted = playersOut;
+    for (uint8 id = 1; id <= FG_SLOT_COUNT; ++id)
+        slotted += taken[id] ? 1 : 0;
+    size_t const needed = IsRaid25Man(bot) ? VILE_GAS_MIN_TARGETS_25 : VILE_GAS_MIN_TARGETS_10;
+    if (slotted < needed)
+    {
+        size_t fill = needed - slotted;
+        for (Player* member : melee)
+            if (fill && keep(member))
+                --fill;
+        for (Player* member : melee)
+        {
+            auto const held = wanted.find(member->GetGUID());
+            if (fill && held != wanted.end() && held->second == FG_STAND_LEG &&
+                take(FILL_SLOTS, std::size(FILL_SLOTS), member))
+                --fill;
+        }
+    }
+
+    std::vector<ObjectGuid> departed;
+    for (auto const& [guid, id] : state.slot.Raw())
+        if (!wanted.count(guid))
+            departed.push_back(guid);
+    for (ObjectGuid const& guid : departed)
+        state.slot.erase(guid);
+    for (auto const& [guid, id] : wanted)
+        state.slot.Set(guid, id);
+}
+
+bool IccFestergutSporeCycle(Player* bot)
+{
+    bool const spores = IccAnyGroupMemberHasAura(bot, SPELL_GAS_SPORE);
+    Note(bot, "fg.phase", spores ? "spore" : "normal");
+    return spores;
+}
+}
+
+void TickFgEncounter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
+        return;
+
+    if (!BossInCombat(bot))
+    {
+        if (fgStates.Find(bot->GetInstanceId()))
+            fgStates.Reset(bot->GetInstanceId());
+        return;
+    }
+
+    Creature* boss = GetFgBoss(botAI);
+    if (!boss)
+        return;
+
+    IccFestergutSporeCycle(bot);
+
+    FgState& state = fgStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    UpdateBlight(state, boss);
+    RefreshRoster(state, bot, boss, now);
+
+    if (!state.dealRan || getMSTimeDiff(state.dealMs, now) >= DEAL_REFRESH_MS)
+    {
+        state.dealRan = true;
+        state.dealMs = now;
+        std::vector<Position> const impacts =
+            IcecrownHelpers::ActiveGooPositions(bot->GetInstanceId(), FG_GOO_HAZARD_MS);
+        UpdateFlips(state, impacts);
+        UpdateDeal(state, boss, MembersOnMap(bot));
+        UpdateShifts(state, bot, boss, impacts);
+        UpdateDrag(state, boss);
+    }
+
+    UpdateBrake(bot, boss, state);
+    CallHumanTank(state, bot, boss, now);
+    UpdateStand(state, bot, boss);
+
+    std::vector<Position> impacts;
+    if (GetFgGoo(botAI, impacts) && !IsFgInGoo(botAI))
+        Note(bot, "fg.goo", "out");
+}
+}

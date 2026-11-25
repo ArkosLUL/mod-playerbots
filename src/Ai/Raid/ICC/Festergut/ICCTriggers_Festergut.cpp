@@ -7,10 +7,16 @@
 #include "ICCTriggers_Festergut.h"
 
 #include "Creature.h"
+#include "ICCFestergutDefensives.h"
+#include "ICCFestergutGoo.h"
+#include "ICCFestergutStands.h"
+#include "ICCFestergutTanks.h"
 #include "ICCSeams.h"
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidDefensive.h"
+
+using namespace IccFestergut;
 
 bool IccFestergutGooTrigger::IsActive() { return IsFgInGoo(botAI); }
 
