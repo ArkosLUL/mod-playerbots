@@ -126,7 +126,8 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 
 ## Boss folder shape
 
-A split boss folder, one holding a `*State.h`, holds per stem:
+A split boss folder, one holding a `*State.h`, holds per definition stem (a stem without one keeps
+only its class files and a `Common`):
 
 | File | Holds |
 |---|---|
@@ -137,7 +138,7 @@ A split boss folder, one holding a `*State.h`, holds per stem:
 | `<Stem>Tick*.cpp` | one tick per definition, or per distinct gate |
 | `<Stem><Job>.{h,cpp}` | one per job (kite, tanks, healing, …): its decisions, including those actions and triggers make today |
 | `<Stem>Common.{h,cpp}` | lookups and geometry several jobs share |
-| `<Folder>.h` | the folder's face: the only header code outside the folder includes; it re-exports what that code calls (`using IccMarrowgar::Name;`), so a split edits nothing outside |
+| `<Folder>.h` | the folder's face, once outside code calls in: the only header that code includes, besides the class headers in the umbrella headers and `ToCSharedMultipliers.cpp`; it re-exports what that code calls into the namespace it used (`using IccMarrowgar::Name;`, for ToC inside `TrialOfTheCrusaderHelpers`), so a split edits nothing outside |
 | `<Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
 
 An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `ICCHelpers_<Stem>`);
@@ -145,31 +146,35 @@ An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `I
 names, so a file name is unique in the module ignoring case (a case-only clash breaks Windows and
 macOS), a header's against the core's and other modules' too. An external-linkage name sits in a
 namespace naming the folder (`IccMarrowgar`) or carries the folder name itself
-(`IccMarrowgarDefinition`): several bosses define `Refresh` or `StateFor`.
+(`IccMarrowgarDefinition`): several bosses define `Refresh` or `StateFor`. A folder's stems share
+its namespace, so a helper two stems copied lives once, in a `Common` both include.
 
 | Write | Lives in |
 |---|---|
 | Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards, keeping its per-instance per-ms memo |
-| Bot-private latch: only its own bot writes and reads it, one keyed on query arguments included | its job query, in a per-bot sub-store (`Mine(self)`) |
+| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it), in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it |
 | First-asked clock: shared, started when a guard first asks | the tick, behind that guard |
-| Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms), outside the store |
-| Action claim (`Claim…`/`Release…`/`Note…`) | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh |
+| Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms) plus whatever else the answer depends on (bot, group, unit), outside the store |
+| Action claim (`Claim…`/`Release…`/`Note…`), an action's write to its bot's slot included | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh |
 | Script event | a named `On…` setter |
+| RaidObs note | where its value is computed; a value stored only for the trace, the tick |
 | Gate memo | exempt |
 | Raid-level writer (ToC `FactionChampionsTakePullRequest`, `UpdateToCStagingPark`) | the strategy's `OnTick`, ungated, after the definition loop |
 
 A tick never changes strategies: `Engine::addStrategy` re-inits the map `OnTick` loops over, so a
 wipe reset's `ChangeStrategy` stays an action. The read accessor `Find`s, never `For`s, and returns
-null unless the encounter is live and the state fresh, as the lazy writer it replaces checked. A
+null unless the encounter is live, as the lazy writer it replaces checked, and the state fresh: a
+stamp a few refresh periods old reads as missing (Jaraxxus: 1 s on a 200 ms scan). A
 reader outside the folder, the dead engine's included (it never ticks), works on stale or missing
 state. A job keeps the code that writes its slice as a function taking `State&` (`ScanColdflame`,
 `UpdateStand`): only the tick holds a mutable state to call it with.
 
-pblint enforces the shape: `boss-namespace` and `boss-shape` (no `mutable`, no `const_cast`) in a
-split folder, `state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size`
-in the three raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default
-`HEAD`; `merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call
-sites are reviewed by hand.
+pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
+pb-check never links) and `boss-shape` (no `mutable`, no `const_cast`) in a split folder,
+`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the three
+raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
+`merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call sites are
+reviewed by hand.
 
 ## Priority conventions
 

@@ -13,9 +13,9 @@ changes so the user can pick which to port. Tactics come from the guides in
 `src/Ai/Raid/ICC/` splits per encounter stem, in dispatch order: `Marrowgar`, `Deathwhisper`,
 `FrostGiant` (Rotting Frost Giants), `Gunship`, `Saurfang`, `Dogs` (Stinky and Precious), `Festergut`,
 `Rotface`, `Putricide`, `BloodPrinces` (council and trash), `BloodQueen`, `Svalna` (two definitions:
-`Svalna`, `SvalnaGauntlet` for the Ymirjar), `Valithria`, `SindragosaAdds` (two definitions:
-`SindragosaDrakes` for Rimefang and Spinestalker, `SindragosaGauntlet`), `Sindragosa`, `LichKing`
-(phases two and three and Frostmourne in `LichKingLate` files, under the one definition; its
+`Svalna`, `SvalnaGauntlet` for the Ymirjar), `Valithria`, `SindragosaDrakes` (Rimefang and
+Spinestalker) and `SindragosaGauntlet` (their classes in shared `SindragosaAdds` files), `Sindragosa`,
+`LichKing` (phases two and three and Frostmourne in `LichKingLate` files, under the one definition; its
 `OwnMovement` rules are `icc lich king movement` (Attack only), `icc lich king late movement` (Attack
 and Reach) and `icc lich king late reach hold` (Attack only, in heroic Frostmourne and on a Val'kyr
 chase round a puddle)). A stem's files sit in its encounter's folder, `LichKing/`, `Sindragosa/` and

@@ -309,9 +309,10 @@ share one build schedule. Scheduling since 2026-11-24 is `u-loop-speedup.PLAN.md
   --keep-from c163ec11a src/Ai/Raid/<Raid>` on its branch and commits that before merging; `file:line`
   refs written before it point at `c163ec11a^`.
 - **Boss folders:** Uld, ToC and ICC moved to one folder per boss on 2026-11-25
-  (`docs/plans/raid-file-layout/`); basenames kept, so a `file:line` ref written before finds its file
-  with `git ls-files '*/<name>'`. A lane branches after the move, and a boss whose refactor lane is open
-  there gets no polish lane until it merges.
+  (`docs/plans/raid-file-layout/`), then boss files dropped the raid prefix in `1094670f2`
+  (`ICCActions_Marrowgar.h` → `MarrowgarActions.h`), so a `file:line` ref written before points at
+  `1094670f2^`, where `git ls-files '*/<name>'` finds its file. A lane branches after the rename,
+  and a boss whose refactor lane is open there gets no polish lane until it merges.
 
 ### Wave 5
 Research only: Flame Leviathan (vehicle driving), Thorim (gauntlet walk), Algalon (console + key),

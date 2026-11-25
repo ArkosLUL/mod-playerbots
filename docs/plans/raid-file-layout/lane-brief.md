@@ -27,6 +27,7 @@ Two commits, in this order:
 Check each commit with `PB_REPO=<worktree> ~/.claude/scripts/pb-check` over every file in the folder plus every file
 outside it that includes one of its headers; without `PB_REPO` it checks the main checkout and passes on the wrong tree.
 `docs/plans/raid-test-runs/merge-lane.sh` later refuses comment lines you add (moved ones pass) and pblint errors.
+Lanes share the scratchpad, so every scratch file name carries your folder name.
 
 Edit only the folder and its boss doc(s). Never edit `docs/raids/README.md`, `tools/`, `docs/plans/`, other folders or
 shared raid files; when the work needs such a change or the contract is silent or wrong, stop at that point and report it.

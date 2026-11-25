@@ -996,7 +996,50 @@ def function_name(head: str) -> str | None:
     return None
 
 
-def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
+BUILTIN_TYPE_WORDS = {"bool", "char", "double", "float", "int", "long", "short", "signed", "unsigned", "void"}
+
+
+def split_top_level(text: str) -> list[str]:
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in "<([{":
+            depth += 1
+        elif ch in ">)]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return [part for part in parts if part.strip()]
+
+
+def parameter_type(param: str) -> str:
+    param = re.sub(r"\s+", " ", param.split("=", 1)[0]).strip()
+    named = re.match(r"^(.*[\w*&>\]])\s*\b([A-Za-z_]\w*)$", param)
+    if named and re.search(r"[A-Za-z_]", named.group(1)) and named.group(2) not in BUILTIN_TYPE_WORDS:
+        param = named.group(1)
+    return re.sub(r"\s*([*&<>,:()])\s*", r"\1", param).strip()
+
+
+def parameter_types(head: str) -> tuple[str, ...]:
+    opened = head.find("(")
+    depth = 0
+    for i in range(opened, len(head)):
+        depth += {"(": 1, ")": -1}.get(head[i], 0)
+        if depth == 0:
+            return tuple(parameter_type(p) for p in split_top_level(head[opened + 1:i]))
+    return ()
+
+
+class NamespaceFunction(NamedTuple):
+    line: int
+    namespaces: tuple[str, ...]
+    name: str
+    params: tuple[str, ...]
+    internal: bool
+
+
+def namespace_functions(src: Source) -> list[NamespaceFunction]:
     text = scope_text(src)
     starts = [0] + [i + 1 for i, ch in enumerate(text) if ch == "\n"]
     stack: list[tuple[str, str]] = []
@@ -1017,10 +1060,10 @@ def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
                 stack.append(("namespace", namespace.group(1)))
             elif at_namespace_scope and not RE_TYPE_HEAD.search(head):
                 name = function_name(head)
-                internal = re.search(r"\bstatic\b", head) or any(not ns for _, ns in stack)
-                owned = any(folder in ns for _, ns in stack) or (name is not None and folder in name)
-                if name and not internal and not owned:
-                    out.append((bisect.bisect_right(starts, i), name))
+                if name:
+                    internal = bool(re.search(r"\bstatic\b", head)) or any(not ns for _, ns in stack)
+                    out.append(NamespaceFunction(bisect.bisect_right(starts, i), tuple(ns for _, ns in stack),
+                                                 name, parameter_types(head), internal))
                 stack.append(("block", ""))
             else:
                 stack.append(("block", ""))
@@ -1028,12 +1071,21 @@ def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
     return out
 
 
+def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
+    return [(fn.line, fn.name) for fn in namespace_functions(src)
+            if not fn.internal and not any(folder in ns for ns in fn.namespaces) and folder not in fn.name]
+
+
 def check_boss_shape(sources) -> list[Finding]:
     out = []
+    defined: dict[tuple, list[tuple[Source, int]]] = defaultdict(list)
     for src in sources:
         folder = shaped_folder(src.rel)
         if not folder:
             continue
+        for fn in namespace_functions(src):
+            if not fn.internal:
+                defined[(folder, fn.namespaces, fn.name, fn.params)].append((src, fn.line))
         for number, name in free_functions_outside(src, folder):
             out.append(Finding("boss-namespace", src.rel, number,
                                f"{name} has external linkage, no {folder} in its name and no namespace naming "
@@ -1048,6 +1100,13 @@ def check_boss_shape(sources) -> list[Finding]:
             if "const_cast" in line:
                 out.append(Finding("boss-shape", src.rel, number,
                                    "const_cast in a boss folder: a reader must not write state"))
+    for (_, _, name, _), sites in defined.items():
+        if len(sites) > 1:
+            for src, line in sites:
+                others = ", ".join(f"{other.rel}:{other_line}" for other, other_line in sites if other is not src
+                                   or other_line != line)
+                out.append(Finding("boss-namespace", src.rel, line,
+                                   f"{name} is defined again at {others} in the same namespace: the link fails"))
     return out
 
 
