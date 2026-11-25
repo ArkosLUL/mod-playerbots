@@ -90,7 +90,7 @@ diminishing returns (`flags_extra` 0x80000 on all four entries). His boundary is
   short of Inoculated takes an immunity or a healthstone.
 - **Targets** (`fg.target`): a player's skull, else him; a braked tank nothing.
 
-Stands are in `ICCHelpers_Festergut.h` round his spawn (4267.92, 3137.26): slots 1-7 at 18 yd and 8-18 at
+Stands are in `ICCFestergutCommon.h` round his spawn (4267.92, 3137.26): slots 1-7 at 18 yd and 8-18 at
 28.5 yd, behind and beside him. Every one is navprobe-clean (`--nav 0x09`, settled z 360.385); `los` from
 each and its 3x3 neighbourhood at 1 yd to him and both tank spots is clear (657 rays); the walks between
 them are straight normal paths. Rings at 2-44 yd (25 radii, 72 headings) all settle at 360.385 and see his

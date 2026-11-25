@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCActions_RaidWide.h"
-#include "ICCHelpers_Festergut.h"
+#include "ICCFestergutTargets.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
@@ -102,7 +102,7 @@ class IccFestergutTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc festergut target";
 
-    IccFestergutTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetFgTarget) {}
+    IccFestergutTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccFestergut::GetFgTarget) {}
 };
 
 class IccFestergutStandAction : public IccFestergutWalkAction

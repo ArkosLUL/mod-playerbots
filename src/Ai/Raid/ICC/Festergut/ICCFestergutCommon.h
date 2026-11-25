@@ -4,21 +4,22 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_FESTERGUT_H
-#define PLAYERBOTS_ICCHELPERS_FESTERGUT_H
+#ifndef PLAYERBOTS_ICCFESTERGUTCOMMON_H
+#define PLAYERBOTS_ICCFESTERGUTCOMMON_H
 
 #include <vector>
 
 #include "Define.h"
 #include "ICCData.h"
 #include "Position.h"
-#include "RaidDefensive.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccFestergut
+{
 constexpr uint32 NPC_FG_FESTERGUT = 36626;
 
 constexpr uint32 SPELL_FG_GASTRIC_BLOAT = 72219;
@@ -92,34 +93,21 @@ constexpr uint32 FG_BLIGHT_MAJOR = 3;
 constexpr float FG_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float FG_TANK_LAST_RESORT_PCT = 25.0f;
 
+constexpr uint8 GROUP_CLOSE = 1;
+constexpr uint8 GROUP_FAR = 2;
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+bool IsCloseRole(Player* player);
+void Note(Player* bot, char const* key, char const* value);
+uint32 Stacks(Unit* unit, uint32 spellId);
+std::vector<Player*> MembersOnMap(Player* bot);
+Creature* BossInCombat(Player* bot);
+bool ClearOf(Position const& spot, std::vector<Position> const& impacts, float radius);
+uint32 BloatId(Creature* boss);
+uint32 BlightStacks(Creature* boss);
 Creature* GetFgBoss(PlayerbotAI* botAI);
 bool IsFgFight(PlayerbotAI* botAI);
-
-bool IccFestergutSporeCycle(Player* bot);
-
-Unit* GetFgTarget(PlayerbotAI* botAI);
-
-bool IsFgSwapTaunter(PlayerbotAI* botAI);
-bool IsFgBraked(PlayerbotAI* botAI);
-bool IsFgBloatClear(PlayerbotAI* botAI);
-
-uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsFgTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchFgTankDefensive(PlayerbotAI* botAI);
-
-bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own);
-RaidCover GetFgPungentCover(PlayerbotAI* botAI);
-bool IsFgPungentCoverHeld(PlayerbotAI* botAI);
-
-bool GetFgGoo(PlayerbotAI* botAI, std::vector<Position>& impacts);
-bool IsFgInGoo(PlayerbotAI* botAI);
-bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot);
-
-bool IsFgHoldingStand(PlayerbotAI* botAI);
-bool GetFgStandWalk(PlayerbotAI* botAI, Position& spot);
-
-void TickFgEncounter(PlayerbotAI* botAI);
-
-uint8 IccFestergutResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
 
 #endif

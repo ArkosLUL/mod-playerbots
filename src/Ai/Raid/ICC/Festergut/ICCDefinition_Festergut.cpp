@@ -8,13 +8,19 @@
 
 #include "ICCActions_Festergut.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Festergut.h"
+#include "ICCFestergutDefensives.h"
+#include "ICCFestergutStands.h"
+#include "ICCFestergutState.h"
+#include "ICCFestergutTanks.h"
+#include "ICCFestergutTargets.h"
 #include "ICCMultipliers_Festergut.h"
 #include "ICCSeams.h"
 #include "ICCTriggers_Festergut.h"
 #include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccFestergut;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

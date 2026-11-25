@@ -8,10 +8,12 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Festergut.h"
+#include "ICCFestergutTanks.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+
+using namespace IccFestergut;
 
 namespace
 {

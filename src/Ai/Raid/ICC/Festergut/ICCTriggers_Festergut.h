@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_FESTERGUT_H
 #define PLAYERBOTS_ICCTRIGGERS_FESTERGUT_H
 
-#include "ICCHelpers_Festergut.h"
+#include "ICCFestergutTargets.h"
 #include "ICCTriggers_RaidWide.h"
 #include "Trigger.h"
 
@@ -79,7 +79,7 @@ class IccFestergutTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc festergut target";
 
-    IccFestergutTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetFgTarget) {}
+    IccFestergutTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccFestergut::GetFgTarget) {}
 };
 
 class IccFestergutStandTrigger : public Trigger
