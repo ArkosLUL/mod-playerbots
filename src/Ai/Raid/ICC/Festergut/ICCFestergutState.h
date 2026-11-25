@@ -25,13 +25,6 @@ struct Stand
     bool parked = false;
 };
 
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
 struct Shift
 {
     bool on = false;
@@ -71,13 +64,11 @@ struct FgState
     uint32 humanMinorCall = 0;
 
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<FgState> fgStates;
-
-FgState* LiveState(PlayerbotAI* botAI);
+FgState const* LiveState(PlayerbotAI* botAI);
 Position const& ActiveFarAnchor(FgState const& state);
+void NoteFgTankDefensive(PlayerbotAI* botAI);
 void TickFgEncounter(PlayerbotAI* botAI);
 }
 

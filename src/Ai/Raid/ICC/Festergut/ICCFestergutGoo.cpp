@@ -66,7 +66,7 @@ bool IsFgInGoo(PlayerbotAI* botAI)
 bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
 {
     std::vector<Position> impacts;
-    FgState* state = LiveState(botAI);
+    FgState const* state = LiveState(botAI);
     if (!state || !GetFgGoo(botAI, impacts))
         return false;
 

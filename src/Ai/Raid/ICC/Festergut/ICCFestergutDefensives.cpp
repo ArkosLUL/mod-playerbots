@@ -49,7 +49,7 @@ void UpdateBlight(FgState& state, Creature* boss)
 
 uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    FgState* state = LiveState(botAI);
+    FgState const* state = LiveState(botAI);
     Creature* boss = state ? GetFgBoss(botAI) : nullptr;
     Player* bot = botAI->GetBot();
     if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot))
@@ -71,14 +71,6 @@ uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 bool IsFgTankDefensiveHeld(PlayerbotAI* botAI)
 {
     return IsFgFight(botAI) && botAI->GetBot()->GetHealthPct() >= FG_TANK_LAST_RESORT_PCT;
-}
-
-void LatchFgTankDefensive(PlayerbotAI* botAI)
-{
-    FgState* state = LiveState(botAI);
-    Creature* boss = state ? GetFgBoss(botAI) : nullptr;
-    if (boss && boss->GetVictim() == botAI->GetBot() && BlightStacks(boss) >= FG_BLIGHT_MINOR)
-        state->minorSpent[botAI->GetBot()->GetGUID()] = state->blightCycle;
 }
 
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own)

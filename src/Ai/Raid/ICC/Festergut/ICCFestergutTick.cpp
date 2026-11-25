@@ -16,6 +16,7 @@
 #include "ICCFestergutGoo.h"
 #include "ICCFestergutSpores.h"
 #include "ICCFestergutStands.h"
+#include "ICCFestergutStateWrite.h"
 #include "ICCFestergutTanks.h"
 #include "ICCHelpers_Shared.h"
 #include "ICCScripts.h"

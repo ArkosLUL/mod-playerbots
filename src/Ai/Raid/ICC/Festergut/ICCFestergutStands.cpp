@@ -176,7 +176,7 @@ void UpdateStand(FgState& state, Player* bot, Creature* boss)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    FgState* state = LiveState(botAI);
+    FgState const* state = LiveState(botAI);
     if (!state)
         return nullptr;
 

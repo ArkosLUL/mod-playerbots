@@ -16,7 +16,6 @@ namespace IccFestergut
 void UpdateBlight(FgState& state, Creature* boss);
 uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsFgTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchFgTankDefensive(PlayerbotAI* botAI);
 bool GetFgPungentHit(PlayerbotAI* botAI, RaidPredictedHit& hit, bool own);
 RaidCover GetFgPungentCover(PlayerbotAI* botAI);
 bool IsFgPungentCoverHeld(PlayerbotAI* botAI);

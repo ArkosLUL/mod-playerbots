@@ -19,6 +19,13 @@ namespace IccFestergut
 {
 namespace
 {
+struct TargetMemo
+{
+    ObjectGuid bot;
+    uint32 ms = 0;
+    Unit* pick = nullptr;
+};
+
 bool IsFgUnit(Unit* unit) { return unit && unit->GetEntry() == NPC_FG_FESTERGUT; }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, FgState const& state, Creature* boss)
@@ -42,16 +49,17 @@ Unit* ResolveTarget(PlayerbotAI* botAI, FgState const& state, Creature* boss)
 
 Unit* GetFgTarget(PlayerbotAI* botAI)
 {
-    FgState* state = LiveState(botAI);
+    FgState const* state = LiveState(botAI);
     Creature* boss = state ? GetFgBoss(botAI) : nullptr;
     if (!boss)
         return nullptr;
 
-    TargetMemo& memo = state->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    ObjectGuid const guid = botAI->GetBot()->GetGUID();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.bot != guid || memo.ms != now)
     {
-        memo.set = true;
+        memo.bot = guid;
         memo.ms = now;
         memo.pick = ResolveTarget(botAI, *state, boss);
     }

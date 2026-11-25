@@ -216,7 +216,7 @@ bool IsFgSwapTaunter(PlayerbotAI* botAI)
 
 bool IsFgBraked(PlayerbotAI* botAI)
 {
-    FgState* state = LiveState(botAI);
+    FgState const* state = LiveState(botAI);
     return state && state->brake.count(botAI->GetBot()->GetGUID());
 }
 
