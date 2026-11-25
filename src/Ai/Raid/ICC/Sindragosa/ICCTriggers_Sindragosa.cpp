@@ -8,8 +8,13 @@
 
 #include <string>
 
+#include "ICCSindragosaSupport.h"
+#include "ICCSindragosaTanks.h"
+#include "ICCSindragosaWalks.h"
 #include "Playerbots.h"
 #include "Position.h"
+
+using namespace IccSindragosa;
 
 bool IccSindragosaColdTrigger::IsActive()
 {

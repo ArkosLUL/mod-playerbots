@@ -11,9 +11,16 @@
 
 #include "Creature.h"
 #include "ICCHelpers_Shared.h"
+#include "ICCSindragosaDrakesHazards.h"
+#include "ICCSindragosaDrakesStands.h"
+#include "ICCSindragosaDrakesTanks.h"
+#include "ICCSindragosaGauntletBlades.h"
+#include "ICCSindragosaGauntletKicks.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "Timer.h"
+
+using namespace IccSindragosa;
 
 namespace
 {

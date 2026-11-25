@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_SINDRAGOSA_H
 #define PLAYERBOTS_ICCTRIGGERS_SINDRAGOSA_H
 
-#include "ICCHelpers_Sindragosa.h"
+#include "ICCSindragosaTargets.h"
 #include "ICCTriggers_RaidWide.h"
 #include "Trigger.h"
 
@@ -124,7 +124,7 @@ class IccSindragosaTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc sindragosa target";
 
-    IccSindragosaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetSgTarget) {}
+    IccSindragosaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccSindragosa::GetSgTarget) {}
 };
 
 class IccSindragosaStandTrigger : public Trigger

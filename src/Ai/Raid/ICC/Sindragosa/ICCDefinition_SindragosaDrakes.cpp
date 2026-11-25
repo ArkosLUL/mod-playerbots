@@ -8,12 +8,19 @@
 
 #include "ICCActions_SindragosaAdds.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_SindragosaAdds.h"
 #include "ICCMultipliers_SindragosaAdds.h"
 #include "ICCSeams.h"
+#include "ICCSindragosaAddsCommon.h"
+#include "ICCSindragosaDrakesCommon.h"
+#include "ICCSindragosaDrakesStands.h"
+#include "ICCSindragosaDrakesState.h"
+#include "ICCSindragosaDrakesTanks.h"
+#include "ICCSindragosaDrakesTargets.h"
 #include "ICCTriggers_SindragosaAdds.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccSindragosa;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

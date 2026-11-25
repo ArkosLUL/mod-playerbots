@@ -9,8 +9,15 @@
 #include <string>
 
 #include "Creature.h"
+#include "ICCSindragosaDrakesHazards.h"
+#include "ICCSindragosaDrakesStands.h"
+#include "ICCSindragosaDrakesTanks.h"
+#include "ICCSindragosaGauntletBlades.h"
+#include "ICCSindragosaGauntletKicks.h"
 #include "Playerbots.h"
 #include "Position.h"
+
+using namespace IccSindragosa;
 
 bool IccSgDrakeDodgeTrigger::IsActive() { return IsSgDrakeInHazard(botAI); }
 

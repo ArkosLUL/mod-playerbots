@@ -1,0 +1,57 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ICCSindragosaState.h"
+
+#include "Creature.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+
+namespace IccSindragosa
+{
+RaidInstanceState<SgState> sgStates;
+RaidInstanceState<std::unordered_set<ObjectGuid>> sgRtiChecked;
+
+SgState* StateOf(PlayerbotAI* botAI, Creature** boss)
+{
+    Creature* unit = GetSgBoss(botAI);
+    if (boss)
+        *boss = unit;
+
+    return unit ? sgStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+}
+
+SgState* LiveStateOf(PlayerbotAI* botAI, Creature** boss)
+{
+    Creature* unit = nullptr;
+    SgState* st = StateOf(botAI, &unit);
+    if (boss)
+        *boss = unit;
+
+    return st && unit->IsInCombat() ? st : nullptr;
+}
+
+SgBotState const* BotOf(SgState const& st, Player* bot)
+{
+    auto const itr = st.bots.find(bot->GetGUID());
+    return itr != st.bots.end() ? &itr->second : nullptr;
+}
+
+TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid)
+{
+    for (TombInfo const& tomb : st.tombs)
+        if (tomb.guid == guid)
+            return &tomb;
+
+    return nullptr;
+}
+
+TankRole RoleOf(SgState const& st, Player* bot)
+{
+    auto const itr = st.tank.find(bot->GetGUID());
+    return itr != st.tank.end() ? static_cast<TankRole>(itr->second) : TankRole::None;
+}
+}

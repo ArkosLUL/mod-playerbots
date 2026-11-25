@@ -12,15 +12,22 @@
 #include "ICCData.h"
 #include "ICCEncounterGate.h"
 #include "ICCHelpers_Shared.h"
-#include "ICCHelpers_Sindragosa.h"
 #include "ICCMultipliers_Sindragosa.h"
 #include "ICCSeams.h"
+#include "ICCSindragosaCommon.h"
+#include "ICCSindragosaState.h"
+#include "ICCSindragosaTanks.h"
+#include "ICCSindragosaTargets.h"
+#include "ICCSindragosaUnchained.h"
+#include "ICCSindragosaWalks.h"
 #include "ICCTriggers_Sindragosa.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidDifficulty.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccSindragosa;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
+#include "ICCSindragosaCommon.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
@@ -15,6 +16,8 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+
+using namespace IccSindragosa;
 
 namespace
 {

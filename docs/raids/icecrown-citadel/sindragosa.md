@@ -1,9 +1,9 @@
 # Sindragosa
 
-Boss id 11, trace slug `sindragosa`, prefix `sg.` ([README](README.md)). Code: stem `Sindragosa`
-(`src/Ai/Raid/ICC/Sindragosa/`); the drakes and the gauntlet in stem `SindragosaAdds`, with
-`ICCDefinition_SindragosaDrakes.cpp` and `ICCDefinition_SindragosaGauntlet.cpp`. Mechanics:
-`boss_sindragosa.cpp`. Her gauntlet and her two drakes close the page.
+Boss id 11, trace slug `sindragosa`, prefix `sg.` ([README](README.md)). Code:
+`src/Ai/Raid/ICC/Sindragosa/`, stems `Sindragosa`, `SindragosaDrakes` and `SindragosaGauntlet` (a
+definition each) and `SindragosaAdds` (the drakes' and gauntlet's actions, triggers, multipliers and
+shared helpers). Mechanics: `boss_sindragosa.cpp`. Her gauntlet and her two drakes close the page.
 
 ## Mechanics
 

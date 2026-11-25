@@ -8,10 +8,14 @@
 
 #include "ICCActions_SindragosaAdds.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_SindragosaAdds.h"
 #include "ICCSeams.h"
+#include "ICCSindragosaGauntletBlades.h"
+#include "ICCSindragosaGauntletState.h"
+#include "ICCSindragosaGauntletTargets.h"
 #include "ICCTriggers_SindragosaAdds.h"
 #include "Strategy.h"
+
+using namespace IccSindragosa;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

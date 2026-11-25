@@ -4,18 +4,25 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_SINDRAGOSAADDS_H
-#define PLAYERBOTS_ICCHELPERS_SINDRAGOSAADDS_H
+#ifndef PLAYERBOTS_ICCSINDRAGOSAADDSCOMMON_H
+#define PLAYERBOTS_ICCSINDRAGOSAADDSCOMMON_H
 
 #include <string>
+#include <vector>
 
 #include "Define.h"
+#include "EncounterHelpers.h"
+#include "ICCSindragosaCommon.h"
 #include "Position.h"
 
 class Creature;
-class PlayerbotAI;
+class InstanceScript;
+class Player;
+class Spell;
 class Unit;
 
+namespace IccSindragosa
+{
 constexpr uint32 NPC_SG_DRAKE_RIMEFANG = 37533;
 constexpr uint32 NPC_SG_DRAKE_SPINESTALKER = 37534;
 constexpr uint32 NPC_SG_DRAKE_ICY_BLAST = 38223;
@@ -54,38 +61,17 @@ constexpr uint32 SPELL_SG_GAUNTLET_ICE_TOMB = 71330;
 constexpr uint32 SPELL_SG_GAUNTLET_FROST_NOVA = 71320;
 constexpr uint32 SPELL_SG_GAUNTLET_WEB = 71327;
 
-Creature* GetSgDrake(PlayerbotAI* botAI);
-bool IsSgDrakesLive(PlayerbotAI* botAI);
+constexpr uint32 SCAN_MS = 200;
+constexpr float SCAN_RANGE = 100.0f;
 
-Unit* GetSgDrakeTarget(PlayerbotAI* botAI);
-bool IsSgDrakeBraked(PlayerbotAI* botAI);
-Creature* GetSgDrakeBrakeTarget(PlayerbotAI* botAI);
-bool IsSgDrakeTauntHeld(PlayerbotAI* botAI);
-
-bool IsSgDrakeInHazard(PlayerbotAI* botAI);
-bool FindSgDrakeDodgeSpot(PlayerbotAI* botAI, Position& spot);
-
-bool IsSgDrakeHoldingStand(PlayerbotAI* botAI);
-bool GetSgDrakeStandWalk(PlayerbotAI* botAI, Position& spot);
-bool IsSgDrakeMovementOwned(PlayerbotAI* botAI);
-
-bool IsSgSpinestalkerFearWindow(PlayerbotAI* botAI);
-
-uint32 GetSgDrakeTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsSgDrakeTankDefensiveHeld(PlayerbotAI* botAI);
-
-void TickSgDrakesEncounter(PlayerbotAI* botAI);
-uint8 IccSindragosaDrakesResistSchools(PlayerbotAI* botAI, uint8 previous);
-
-bool IsSgGauntletLive(PlayerbotAI* botAI);
-Unit* GetSgGauntletTarget(PlayerbotAI* botAI);
-Unit* GetSgGauntletTauntTarget(PlayerbotAI* botAI);
-bool IsSgGauntletInBlade(PlayerbotAI* botAI);
-bool FindSgGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot);
-bool IsSgGauntletBladeReachHeld(PlayerbotAI* botAI);
-Unit* GetSgGauntletKickTarget(PlayerbotAI* botAI, std::string& spell);
-Unit* GetSgGauntletFreeTarget(PlayerbotAI* botAI, std::string& spell);
-
-void TickSgGauntletEncounter(PlayerbotAI* botAI);
+void Note(Player* bot, char const* key, std::string const& value);
+void Note(Player* bot, char const* key, char const* value);
+InstanceScript* IccInstance(Player* bot);
+Creature* SlotCreature(Player* bot, uint32 data);
+bool InGroup(Player* bot, Unit* victim);
+bool Casting(Unit* caster, uint32 spellId, Spell** out = nullptr);
+Position StepClearOf(Player* bot, Unit* target, std::vector<EncounterHelpers::HazardCircle> const& hazards,
+                     float sweep, bool& melee);
+}
 
 #endif

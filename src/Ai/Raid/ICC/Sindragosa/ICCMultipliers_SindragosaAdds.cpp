@@ -8,10 +8,13 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_SindragosaAdds.h"
+#include "ICCSindragosaDrakesHazards.h"
+#include "ICCSindragosaDrakesTanks.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+
+using namespace IccSindragosa;
 
 namespace
 {

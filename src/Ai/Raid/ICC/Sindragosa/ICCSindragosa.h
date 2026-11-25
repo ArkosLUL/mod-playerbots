@@ -7,7 +7,24 @@
 #ifndef PLAYERBOTS_ICCSINDRAGOSA_H
 #define PLAYERBOTS_ICCSINDRAGOSA_H
 
-#include "ICCHelpers_Sindragosa.h"
-#include "ICCHelpers_SindragosaAdds.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccSindragosa
+{
+RaidBurstWindow IccSindragosaBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetSgOpenerBosses(PlayerbotAI* botAI);
+uint8 IccSindragosaResistSchools(PlayerbotAI* botAI, uint8 previous);
+uint8 IccSindragosaDrakesResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccSindragosa::GetSgOpenerBosses;
+using IccSindragosa::IccSindragosaBurstWindow;
+using IccSindragosa::IccSindragosaDrakesResistSchools;
+using IccSindragosa::IccSindragosaResistSchools;
 
 #endif
