@@ -113,7 +113,7 @@ void WriteNotes(Player* bot, std::string const& stack, std::string const& defile
 
 bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
 {
-    LkState* st = StateOf(botAI);
+    LkState const* st = StateOf(botAI);
     LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     if (!bs || bs->walk != kind || bs->walkParked)
         return false;
@@ -124,7 +124,7 @@ bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
 
 bool WalkOf(PlayerbotAI* botAI, std::initializer_list<LateWalkKind> kinds, Position& spot)
 {
-    LateState* st = LateStateOf(botAI);
+    LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     if (!bs || bs->walkParked || std::find(kinds.begin(), kinds.end(), bs->walk) == kinds.end())
         return false;
@@ -293,7 +293,7 @@ void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, I
 
 bool IsLkMovementOwned(PlayerbotAI* botAI)
 {
-    LkState* st = StateOf(botAI);
+    LkState const* st = StateOf(botAI);
     LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->owned;
 }
@@ -308,14 +308,14 @@ bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsLkStandUrgent(PlayerbotAI* botAI)
 {
-    LkState* st = StateOf(botAI);
+    LkState const* st = StateOf(botAI);
     LkBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && (bs->stand == StandKind::Winter || bs->stand == StandKind::Spirit);
 }
 
 bool IsLkLateMovementOwned(PlayerbotAI* botAI)
 {
-    LateState* st = LateStateOf(botAI);
+    LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->owned;
 }
@@ -334,7 +334,7 @@ bool GetLkFrostmourneWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsLkLateReachHeld(PlayerbotAI* botAI)
 {
-    LateState* st = LateStateOf(botAI);
+    LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->reachHeld;
 }
@@ -346,14 +346,14 @@ bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsLkDefileRun(PlayerbotAI* botAI)
 {
-    LateState* st = LateStateOf(botAI);
+    LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->walk == LateWalkKind::DefileRun;
 }
 
 bool IsLkFrostmourneUrgent(PlayerbotAI* botAI)
 {
-    LateState* st = LateStateOf(botAI);
+    LateState const* st = LateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && st->dodging &&
            (bs->walk == LateWalkKind::FrostmourneLead || bs->walk == LateWalkKind::FrostmourneFollow);

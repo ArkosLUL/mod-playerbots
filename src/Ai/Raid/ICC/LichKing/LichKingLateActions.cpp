@@ -12,6 +12,7 @@
 #include "LastMovementValue.h"
 #include "LichKingControl.h"
 #include "LichKingFrostmourne.h"
+#include "LichKingState.h"
 #include "LichKingValkyrs.h"
 #include "LichKingVile.h"
 #include "LichKingWalks.h"

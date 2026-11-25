@@ -301,7 +301,7 @@ bool LkCastControl(PlayerbotAI* botAI, Unit* target, uint32 spellId)
 
 Unit* GetLkTranquilizeTarget(PlayerbotAI* botAI)
 {
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsLkDutyBot(bot))
         return nullptr;
@@ -317,7 +317,7 @@ Unit* GetLkTranquilizeTarget(PlayerbotAI* botAI)
 Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId)
 {
     spellId = 0;
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsLkDutyBot(bot))
         return nullptr;

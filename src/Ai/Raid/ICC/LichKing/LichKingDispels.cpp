@@ -235,7 +235,7 @@ char const* TotemSwapFor(LkState const& st, Player* bot)
 Unit* GetLkCureTarget(PlayerbotAI* botAI, uint32& spellId)
 {
     spellId = 0;
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsLkDutyBot(bot))
         return nullptr;
@@ -255,7 +255,7 @@ Unit* GetLkCureTarget(PlayerbotAI* botAI, uint32& spellId)
 Unit* GetLkSilenceDispelTarget(PlayerbotAI* botAI, uint32& spellId)
 {
     spellId = 0;
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsLkDutyBot(bot))
         return nullptr;
@@ -271,13 +271,13 @@ Unit* GetLkSilenceDispelTarget(PlayerbotAI* botAI, uint32& spellId)
 
 bool IsLkCureHeld(PlayerbotAI* botAI)
 {
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     return st && !st->carriers.empty();
 }
 
 char const* GetLkTotemSwap(PlayerbotAI* botAI)
 {
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     return st ? TotemSwapFor(*st, botAI->GetBot()) : nullptr;
 }
 

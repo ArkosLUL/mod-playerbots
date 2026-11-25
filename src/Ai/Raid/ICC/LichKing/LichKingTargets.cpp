@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
@@ -30,6 +31,26 @@ namespace IccLichKing
 namespace
 {
 constexpr float VILE_SHOOT_RANGE = 20.0f;
+
+struct TargetMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, Unit*> picks;
+};
+
+struct LatePick
+{
+    Unit* pick = nullptr;
+    char const* rule = nullptr;
+};
+
+struct LateTargetMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, LatePick> picks;
+};
 
 bool IsSkullUnit(Unit* unit)
 {
@@ -449,20 +470,27 @@ Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char cons
 Unit* GetLkTarget(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
-    LkState* st = LiveStateOf(botAI, &boss);
+    LkState const* st = LiveStateOf(botAI, &boss);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveTarget(botAI, *st, boss);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveTarget(botAI, *st, boss);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 
 bool IsLkTargetHeld(PlayerbotAI* botAI)
@@ -481,22 +509,30 @@ Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule)
 {
     rule = nullptr;
     Creature* boss = nullptr;
-    LateState* st = LiveLateStateOf(botAI, &boss);
+    LateState const* st = LiveLateStateOf(botAI, &boss);
     if (!st)
         return nullptr;
 
-    LateTargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local LateTargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.rule = nullptr;
-        memo.pick = Resolve(botAI, *st, boss, memo.rule);
+        memo.picks.clear();
     }
 
-    rule = memo.rule;
-    return memo.pick;
+    auto cached = memo.picks.find(bot->GetGUID());
+    if (cached == memo.picks.end())
+    {
+        LatePick fresh;
+        fresh.pick = Resolve(botAI, *st, boss, fresh.rule);
+        cached = memo.picks.emplace(bot->GetGUID(), fresh).first;
+    }
+
+    rule = cached->second.rule;
+    return cached->second.pick;
 }
 
 bool IsLkLateTargetHeld(PlayerbotAI* botAI)

@@ -243,26 +243,15 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
 
 uint32 GetLkSoakGuard(PlayerbotAI* botAI)
 {
-    LateState* st = LiveLateStateOf(botAI);
+    LateState const* st = LiveLateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs ? bs->guard : 0;
 }
 
 bool IsLkTrapDue(PlayerbotAI* botAI)
 {
-    LateState* st = LiveLateStateOf(botAI);
+    LateState const* st = LiveLateStateOf(botAI);
     LateBot const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->trapDue && !st->trapDropped;
-}
-
-void NoteLkTrapDropped(PlayerbotAI* botAI)
-{
-    LateState* st = LiveLateStateOf(botAI);
-    if (!st || st->trapper != botAI->GetBot()->GetGUID())
-        return;
-
-    st->trapDropped = true;
-    if (LateBot* bs = BotOf(*st, botAI->GetBot()))
-        bs->trapDue = false;
 }
 }

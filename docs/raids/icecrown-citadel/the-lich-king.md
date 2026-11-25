@@ -102,7 +102,8 @@ and back once the spot clears.
 Two `RaidInstanceState`s, each a 200 ms scan and 250 ms duty passes, then per bot one walk, highest
 first: quake, trap, plague, trap reach, stand (`LkState`); Defile, Vile Spirits, the Val'kyr chase
 round a puddle, stack (`LateState`). The walk round a puddle and the stack yield to a plague walk;
-trap reach goes on the stand row, since it dodges nothing.
+trap reach goes on the stand row, since it dodges nothing. A query reads either state as missing 1 s
+after its last scan (`LateState`: platform or Frostmourne).
 
 - **Tanks** (`lk.tank`): the holder is his victim when a group tank, else the last holder alive, else
   the group's main tank, else the first bot tank; the free tank is the next bot tank by guid. Elected

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
@@ -45,6 +46,13 @@ constexpr float FM_SPOT_RADIUS = 20.0f;
 constexpr float FLOOR_MAX_R = 44.0f;
 constexpr float SIDE_EAST_DEG = 270.0f;
 constexpr float SIDE_WEST_DEG = 90.0f;
+
+struct FloorMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, FloorContext> floors;
+};
 
 bool FloorReads(Player* bot, float x, float y, float floorZ)
 {
@@ -288,20 +296,23 @@ bool RingStandable(Player* bot)
 
 FloorContext FloorContextOf(Player* bot)
 {
-    LkState* st = bot->GetInstanceId() ? lkStates.Find(bot->GetInstanceId()) : nullptr;
-    if (!st)
+    if (!LkStateOf(bot))
         return MakeFloorContext(bot);
 
-    FloorMemo& memo = st->floors[bot->GetGUID()];
+    thread_local FloorMemo memo;
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.ctx = MakeFloorContext(bot);
+        memo.floors.clear();
     }
 
-    return memo.ctx;
+    auto cached = memo.floors.find(bot->GetGUID());
+    if (cached == memo.floors.end())
+        cached = memo.floors.emplace(bot->GetGUID(), MakeFloorContext(bot)).first;
+
+    return cached->second;
 }
 
 bool FloorAccepts(Player* bot, float x, float y, FloorContext const& ctx)
@@ -406,7 +417,7 @@ bool IccLichKingInFrostmourne(Unit const* unit)
 
 IccLichKingPhaseId IccLichKingPhase(Player* bot, Unit* boss)
 {
-    LkState const* st = bot->GetInstanceId() ? lkStates.Find(bot->GetInstanceId()) : nullptr;
+    LkState const* st = LkStateOf(bot);
     IccLichKingPhaseId const phase =
         PhaseOf(boss, Harvested(bot), st && st->reachedThree, st ? st->winters : WINTERS_UNKNOWN);
     if (RaidObs::Active() && boss && boss->GetEntry() == NPC_THE_LICH_KING)

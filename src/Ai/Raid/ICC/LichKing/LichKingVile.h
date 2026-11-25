@@ -20,7 +20,6 @@ bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind
 
 uint32 GetLkSoakGuard(PlayerbotAI* botAI);
 bool IsLkTrapDue(PlayerbotAI* botAI);
-void NoteLkTrapDropped(PlayerbotAI* botAI);
 }
 
 #endif

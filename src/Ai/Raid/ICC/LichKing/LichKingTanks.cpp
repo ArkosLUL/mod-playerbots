@@ -290,7 +290,7 @@ void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
 
 LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player)
 {
-    LkState* st = player ? StateOf(botAI) : nullptr;
+    LkState const* st = player ? StateOf(botAI) : nullptr;
     if (!st)
         return LkTankRole::None;
 
@@ -300,13 +300,13 @@ LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player)
 
 Player* GetLkHolder(PlayerbotAI* botAI)
 {
-    LkState* st = StateOf(botAI);
+    LkState const* st = StateOf(botAI);
     return st ? PlayerOf(botAI->GetBot(), st->holder) : nullptr;
 }
 
 Player* GetLkFreeTank(PlayerbotAI* botAI)
 {
-    LkState* st = StateOf(botAI);
+    LkState const* st = StateOf(botAI);
     return st ? PlayerOf(botAI->GetBot(), st->freeTank) : nullptr;
 }
 
@@ -318,7 +318,7 @@ bool IsLkTankDefensiveHeld(PlayerbotAI* botAI)
 uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
     Creature* boss = nullptr;
-    LkState* st = LiveStateOf(botAI, &boss);
+    LkState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !boss->IsInCombat() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
         return 0;
@@ -353,7 +353,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
 {
     aoeSpell = 0;
     Creature* boss = nullptr;
-    LkState* st = LiveStateOf(botAI, &boss);
+    LkState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !IsLkDutyBot(bot) || (!IsLkTankPlayer(bot) && st->standIn != bot->GetGUID()) || UnableToAct(bot))
         return nullptr;
@@ -382,7 +382,7 @@ Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
 
 bool IsLkBraked(PlayerbotAI* botAI)
 {
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     return st && st->brake.count(botAI->GetBot()->GetGUID());
 }
 }

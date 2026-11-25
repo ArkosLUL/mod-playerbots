@@ -15,7 +15,6 @@
 #include "LichKingCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccLichKing
@@ -116,13 +115,6 @@ struct WinterSlot
     bool guard = false;
 };
 
-struct FloorMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    FloorContext ctx;
-};
-
 struct LkBotState
 {
     WalkKind walk = WalkKind::None;
@@ -163,13 +155,6 @@ struct LkBotState
 
     bool quake = false;
     Position quakeSpot;
-};
-
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
 };
 
 struct LkState
@@ -219,8 +204,6 @@ struct LkState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, LkBotState> bots;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
-    std::unordered_map<ObjectGuid, FloorMemo> floors;
 };
 
 enum class LateWalkKind : uint8
@@ -302,14 +285,6 @@ struct LateBot
     std::string harvestSpell;
 };
 
-struct LateTargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-    char const* rule = nullptr;
-};
-
 struct LateState
 {
     uint32 platformScanMs = 0;
@@ -380,20 +355,19 @@ struct LateState
     Position dodgeSpot;
 
     std::unordered_map<ObjectGuid, LateBot> bots;
-    std::unordered_map<ObjectGuid, LateTargetMemo> targets;
 };
 
-extern RaidInstanceState<LkState> lkStates;
-extern RaidInstanceState<std::unordered_set<ObjectGuid>> lkRtiChecked;
-extern RaidInstanceState<LateState> lateStates;
-
-LkState* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
-LkState* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+LkState const* LkStateOf(Player* bot);
+LkState const* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+LkState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LkBotState const* BotOf(LkState const& st, Player* bot);
-LateState* LateStateOf(PlayerbotAI* botAI);
-LateState* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
-LateBot* BotOf(LateState& st, Player* bot);
+LateState const* LateStateOf(PlayerbotAI* botAI);
+LateState const* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 LateBot const* BotOf(LateState const& st, Player* bot);
+
+void NoteLkTrapDropped(PlayerbotAI* botAI);
+void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr);
+void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun);
 
 void TickLkEncounter(PlayerbotAI* botAI);
 void TickLkLate(PlayerbotAI* botAI);

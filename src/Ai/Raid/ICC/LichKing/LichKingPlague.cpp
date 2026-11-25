@@ -196,7 +196,7 @@ std::string PlagueNote(LkBotState const& bs)
 void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
 {
     out.clear();
-    LkState* st = LiveStateOf(botAI);
+    LkState const* st = LiveStateOf(botAI);
     if (!st || st->phase != IccLichKingPhaseId::One)
         return;
 

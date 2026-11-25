@@ -215,7 +215,7 @@ LkHarvestDuty GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target, std::string& s
 {
     target = nullptr;
     spell.clear();
-    LateState* st = LiveLateStateOf(botAI);
+    LateState const* st = LiveLateStateOf(botAI);
     Player* bot = botAI->GetBot();
     LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || bs->harvest == LkHarvestDuty::None)

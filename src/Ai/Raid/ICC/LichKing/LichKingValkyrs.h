@@ -21,10 +21,7 @@ void UpdateChase(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhase
 void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseId phase, std::string& note);
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI);
-void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr);
-
 Unit* GetLkValkyrControl(PlayerbotAI* botAI, uint32& spellId, bool& stun);
-void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun);
 }
 
 #endif

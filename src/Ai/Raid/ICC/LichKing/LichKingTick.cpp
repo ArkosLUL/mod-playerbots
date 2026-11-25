@@ -21,6 +21,7 @@
 #include "LichKingSpirits.h"
 #include "LichKingStack.h"
 #include "LichKingStands.h"
+#include "LichKingStateWrite.h"
 #include "LichKingTanks.h"
 #include "LichKingTargets.h"
 #include "LichKingValkyrs.h"

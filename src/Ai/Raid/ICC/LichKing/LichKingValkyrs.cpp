@@ -317,7 +317,7 @@ void ValkyrDuty(LateState const& st, LateBot& bs, Player* bot, IccLichKingPhaseI
 
 Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)
 {
-    LateState* st = LiveLateStateOf(botAI);
+    LateState const* st = LiveLateStateOf(botAI);
     Player* bot = botAI->GetBot();
     LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || bs->phase != IccLichKingPhaseId::Two || st->freeTank != bot->GetGUID() || !IsLkDutyBot(bot) ||
@@ -363,21 +363,11 @@ Unit* GetLkSiphonTauntTarget(PlayerbotAI* botAI)
     return best;
 }
 
-void NoteLkSiphonTaunt(PlayerbotAI* botAI, Unit* valkyr)
-{
-    LateState* st = LiveLateStateOf(botAI);
-    if (!st || !valkyr)
-        return;
-
-    st->siphonTaunted[valkyr->GetGUID()] = getMSTime();
-    NoteDerived(botAI->GetBot(), "lk.siphon", Counter(valkyr->GetGUID()));
-}
-
 Unit* GetLkValkyrControl(PlayerbotAI* botAI, uint32& spellId, bool& stun)
 {
     spellId = 0;
     stun = false;
-    LateState* st = LiveLateStateOf(botAI);
+    LateState const* st = LiveLateStateOf(botAI);
     Player* bot = botAI->GetBot();
     LateBot const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || !bs->controlSpell)
@@ -390,20 +380,5 @@ Unit* GetLkValkyrControl(PlayerbotAI* botAI, uint32& spellId, bool& stun)
     spellId = bs->controlSpell;
     stun = bs->controlStun;
     return valkyr;
-}
-
-void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun)
-{
-    LateState* st = LiveLateStateOf(botAI);
-    if (!st || !valkyr)
-        return;
-
-    Player* bot = botAI->GetBot();
-    ControlCast& cast = (stun ? st->stunCast : st->slowCast)[valkyr->GetGUID()];
-    cast.by = bot->GetGUID();
-    cast.castMs = getMSTime();
-    (stun ? st->stunner : st->slower).erase(bot->GetGUID());
-    if (LateBot* bs = BotOf(*st, bot))
-        bs->controlSpell = 0;
 }
 }
