@@ -193,7 +193,7 @@ void CallDrakeHumanTank(DrakeState& st, Player* sender, uint32 now)
 
 bool IsSgDrakeBraked(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     return st && st->brake.count(botAI->GetBot()->GetGUID());
 }
 
@@ -201,13 +201,13 @@ Creature* GetSgDrakeBrakeTarget(PlayerbotAI* botAI) { return IsSgDrakeBraked(bot
 
 bool IsSgDrakeTauntHeld(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     return st && !OwnedIndex(*st, botAI->GetBot());
 }
 
 uint32 GetSgDrakeTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;

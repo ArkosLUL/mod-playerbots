@@ -105,7 +105,7 @@ bool AltStand(DrakeState const& st, Player* bot, uint8 index, Position const& st
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     if (!st)
         return nullptr;
 
@@ -227,7 +227,7 @@ bool GetSgDrakeStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsSgDrakeMovementOwned(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     return st && (HeldStand(botAI) || StandingIn(*st, botAI->GetBot()) != IcyKind::None);
 }
 }

@@ -72,19 +72,26 @@ Unit* ResolveDrakeTarget(PlayerbotAI* botAI, DrakeState const& st)
 
 Unit* GetSgDrakeTarget(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveDrakeTarget(botAI, *st);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveDrakeTarget(botAI, *st);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 }

@@ -15,7 +15,6 @@
 #include "ICCSindragosaCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccSindragosa
@@ -153,17 +152,14 @@ struct SgState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, SgBotState> bots;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<SgState> sgStates;
-extern RaidInstanceState<std::unordered_set<ObjectGuid>> sgRtiChecked;
-
-SgState* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
-SgState* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+SgState const* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+SgState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
 SgBotState const* BotOf(SgState const& st, Player* bot);
 TombInfo const* FindTomb(SgState const& st, ObjectGuid const& guid);
 TankRole RoleOf(SgState const& st, Player* bot);
+void NoteSgSwapTaunt(PlayerbotAI* botAI);
 
 void TickSgEncounter(PlayerbotAI* botAI);
 }

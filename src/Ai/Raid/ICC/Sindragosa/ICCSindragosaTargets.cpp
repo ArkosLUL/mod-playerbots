@@ -192,20 +192,27 @@ Unit* ResolveTarget(PlayerbotAI* botAI, SgState const& st, Creature* boss)
 Unit* GetSgTarget(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
-    SgState* st = LiveStateOf(botAI, &boss);
+    SgState const* st = LiveStateOf(botAI, &boss);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveTarget(botAI, *st, boss);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveTarget(botAI, *st, boss);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 
 bool IsSgTargetHeld(PlayerbotAI* botAI)
@@ -216,7 +223,7 @@ bool IsSgTargetHeld(PlayerbotAI* botAI)
 
 bool IsSgRestrained(PlayerbotAI* botAI)
 {
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     if (!st)
         return false;
 
@@ -227,7 +234,7 @@ bool IsSgRestrained(PlayerbotAI* botAI)
 uint8 GetSgHoldDue(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
-    SgState* st = LiveStateOf(botAI, &boss);
+    SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!bs || !bot->IsAlive())
@@ -261,7 +268,7 @@ bool IsSgHeldTomb(PlayerbotAI* botAI, Unit* unit)
     if (!unit || unit->GetEntry() != NPC_SG_ICE_TOMB)
         return false;
 
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     TombInfo const* tomb = st ? FindTomb(*st, unit->GetGUID()) : nullptr;
     return tomb && TombHeld(*st, *tomb);
 }
@@ -271,7 +278,7 @@ bool IsSgAtTombFloor(Unit* tomb) { return tomb && tomb->GetHealthPct() <= TombFl
 void GetSgHeldTombs(PlayerbotAI* botAI, std::vector<SgHeldTomb>& out)
 {
     out.clear();
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     if (!st)
         return;
 

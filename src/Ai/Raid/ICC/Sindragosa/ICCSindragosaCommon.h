@@ -8,6 +8,7 @@
 #define PLAYERBOTS_ICCSINDRAGOSACOMMON_H
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Define.h"
@@ -74,9 +75,9 @@ constexpr Polar TOMB_SPOTS[] = {{140.0f, 31.0f}, {215.0f, 31.0f}};
 
 struct TargetMemo
 {
+    uint32 instance = 0;
     uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
+    std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
 bool IsTankPlayer(Player* player);

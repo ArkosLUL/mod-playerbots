@@ -65,7 +65,7 @@ char const* ReadyInterrupt(Player* member, Unit* caster)
 
 Unit* GetSgGauntletKickTarget(PlayerbotAI* botAI, std::string& spell)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot))
         return nullptr;

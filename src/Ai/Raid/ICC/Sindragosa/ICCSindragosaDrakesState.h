@@ -13,7 +13,6 @@
 #include "ICCSindragosaAddsCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccSindragosa
@@ -67,12 +66,9 @@ struct DrakeState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<DrakeState> drakeStates;
-
-DrakeState* LiveDrakes(PlayerbotAI* botAI);
+DrakeState const* LiveDrakes(PlayerbotAI* botAI);
 uint8 OwnedIndex(DrakeState const& st, Player* bot);
 
 void TickSgDrakesEncounter(PlayerbotAI* botAI);

@@ -7,15 +7,17 @@
 #include "ICCSindragosaState.h"
 
 #include "Creature.h"
+#include "ICCSindragosaStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
 
 namespace IccSindragosa
 {
 RaidInstanceState<SgState> sgStates;
 RaidInstanceState<std::unordered_set<ObjectGuid>> sgRtiChecked;
 
-SgState* StateOf(PlayerbotAI* botAI, Creature** boss)
+SgState const* StateOf(PlayerbotAI* botAI, Creature** boss)
 {
     Creature* unit = GetSgBoss(botAI);
     if (boss)
@@ -24,10 +26,10 @@ SgState* StateOf(PlayerbotAI* botAI, Creature** boss)
     return unit ? sgStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }
 
-SgState* LiveStateOf(PlayerbotAI* botAI, Creature** boss)
+SgState const* LiveStateOf(PlayerbotAI* botAI, Creature** boss)
 {
     Creature* unit = nullptr;
-    SgState* st = StateOf(botAI, &unit);
+    SgState const* st = StateOf(botAI, &unit);
     if (boss)
         *boss = unit;
 
@@ -53,5 +55,17 @@ TankRole RoleOf(SgState const& st, Player* bot)
 {
     auto const itr = st.tank.find(bot->GetGUID());
     return itr != st.tank.end() ? static_cast<TankRole>(itr->second) : TankRole::None;
+}
+
+void NoteSgSwapTaunt(PlayerbotAI* botAI)
+{
+    Creature* boss = GetSgBoss(botAI);
+    SgState* st = boss && boss->IsInCombat() ? sgStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    if (!st || st->swapper != botAI->GetBot()->GetGUID())
+        return;
+
+    st->swapTaunted = true;
+    st->swapTauntMs = getMSTime();
+    st->swappedBreath = st->swapBreath;
 }
 }

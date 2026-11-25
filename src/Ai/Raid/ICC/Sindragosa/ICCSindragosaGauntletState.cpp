@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "ICCEncounterGate.h"
+#include "ICCSindragosaGauntletStateWrite.h"
 #include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -24,7 +25,7 @@ bool GauntletInProgress(Player* bot)
 
 Creature* GauntletController(Player* bot) { return SlotCreature(bot, NPC_SG_GAUNTLET_CONTROLLER); }
 
-GauntletState* LiveGauntlet(PlayerbotAI* botAI)
+GauntletState const* LiveGauntlet(PlayerbotAI* botAI)
 {
     return IsSgGauntletLive(botAI) ? gauntletStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }

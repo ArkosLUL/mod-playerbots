@@ -14,6 +14,7 @@
 #include "ICCSindragosaDrakesCommon.h"
 #include "ICCSindragosaDrakesHazards.h"
 #include "ICCSindragosaDrakesStands.h"
+#include "ICCSindragosaDrakesStateWrite.h"
 #include "ICCSindragosaDrakesTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"

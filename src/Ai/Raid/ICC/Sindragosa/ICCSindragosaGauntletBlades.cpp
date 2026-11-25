@@ -55,7 +55,7 @@ char const* FreeSpell(Player* member, Unit* rooted, bool nova)
 
 bool IsSgGauntletInBlade(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     if (!st)
         return false;
 
@@ -69,7 +69,7 @@ bool IsSgGauntletInBlade(PlayerbotAI* botAI)
 
 bool FindSgGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     if (!st)
         return false;
 
@@ -94,7 +94,7 @@ bool FindSgGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
 bool IsSgGauntletBladeReachHeld(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     if (!st || st->blades.empty())
         return false;
 
@@ -108,7 +108,7 @@ bool IsSgGauntletBladeReachHeld(PlayerbotAI* botAI)
 
 Unit* GetSgGauntletFreeTarget(PlayerbotAI* botAI, std::string& spell)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || (bot->getClass() != CLASS_PALADIN && bot->getClass() != CLASS_PRIEST))
         return nullptr;

@@ -15,6 +15,7 @@
 #include "Group.h"
 #include "ICCData.h"
 #include "ICCSindragosaBeacons.h"
+#include "ICCSindragosaStateWrite.h"
 #include "ICCSindragosaSupport.h"
 #include "ICCSindragosaTanks.h"
 #include "ICCSindragosaUnchained.h"

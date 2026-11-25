@@ -135,7 +135,7 @@ IcyKind StandingIn(DrakeState const& st, Player* bot)
 
 bool IsSgDrakeInHazard(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     if (!st)
         return false;
 
@@ -149,7 +149,7 @@ bool IsSgDrakeInHazard(PlayerbotAI* botAI)
 
 bool FindSgDrakeDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     if (!st)
         return false;
 
@@ -182,7 +182,7 @@ bool FindSgDrakeDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
 bool IsSgSpinestalkerFearWindow(PlayerbotAI* botAI)
 {
-    DrakeState* st = LiveDrakes(botAI);
+    DrakeState const* st = LiveDrakes(botAI);
     Creature* spinestalker = st ? FightingDrake(botAI->GetBot(), SPINESTALKER) : nullptr;
     if (!spinestalker || !st->roarClock)
         return false;

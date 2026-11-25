@@ -384,7 +384,7 @@ void SetWalk(SgBotState& bs, Player* bot, WalkKind kind, Position const& spot)
 
 bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
 {
-    SgState* st = StateOf(botAI);
+    SgState const* st = StateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     if (!bs || bs->walk != kind || bs->walkParked)
         return false;
@@ -478,14 +478,14 @@ bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, W
 
 bool IsSgMovementOwned(PlayerbotAI* botAI)
 {
-    SgState* st = StateOf(botAI);
+    SgState const* st = StateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->owned;
 }
 
 bool IsSgStandHalted(PlayerbotAI* botAI)
 {
-    SgState* st = StateOf(botAI);
+    SgState const* st = StateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->halt;
 }

@@ -269,7 +269,7 @@ void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
 
 bool IsSgUnchainedHeld(PlayerbotAI* botAI)
 {
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
     return bs && bs->unchainedHeld;
 }

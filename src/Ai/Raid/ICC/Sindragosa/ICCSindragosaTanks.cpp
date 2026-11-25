@@ -214,7 +214,7 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
 {
     swap = false;
     Creature* boss = nullptr;
-    SgState* st = LiveStateOf(botAI, &boss);
+    SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || st->phase == IccSindragosaPhaseId::Air || !IsDutyBot(bot) || IsTombed(bot))
         return nullptr;
@@ -238,21 +238,10 @@ Unit* GetSgTauntTarget(PlayerbotAI* botAI, bool& swap)
     return nullptr;
 }
 
-void NoteSgSwapTaunt(PlayerbotAI* botAI)
-{
-    SgState* st = LiveStateOf(botAI);
-    if (!st || st->swapper != botAI->GetBot()->GetGUID())
-        return;
-
-    st->swapTaunted = true;
-    st->swapTauntMs = getMSTime();
-    st->swappedBreath = st->swapBreath;
-}
-
 uint32 GetSgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
     Creature* boss = nullptr;
-    SgState* st = LiveStateOf(botAI, &boss);
+    SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot) || IsTombed(bot))
         return 0;

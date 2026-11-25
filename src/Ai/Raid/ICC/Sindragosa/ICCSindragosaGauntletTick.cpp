@@ -11,6 +11,7 @@
 
 #include "Creature.h"
 #include "ICCData.h"
+#include "ICCSindragosaGauntletStateWrite.h"
 #include "ICCSindragosaGauntletTargets.h"
 #include "Player.h"
 #include "PlayerbotAI.h"

@@ -151,25 +151,32 @@ int GauntletTier(Unit* unit)
 
 Unit* GetSgGauntletTarget(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveGauntletTarget(botAI, *st);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveGauntletTarget(botAI, *st);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 
 Unit* GetSgGauntletTauntTarget(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return nullptr;

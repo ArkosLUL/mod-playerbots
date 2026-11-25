@@ -7,6 +7,7 @@
 #include "ICCSindragosaDrakesState.h"
 
 #include "ICCSindragosaDrakesCommon.h"
+#include "ICCSindragosaDrakesStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 
@@ -20,7 +21,7 @@ uint8 OwnedIndex(DrakeState const& st, Player* bot)
     return itr != st.tank.end() && itr->second >= 1 && itr->second <= DRAKE_COUNT ? itr->second : 0;
 }
 
-DrakeState* LiveDrakes(PlayerbotAI* botAI)
+DrakeState const* LiveDrakes(PlayerbotAI* botAI)
 {
     return IsSgDrakesLive(botAI) ? drakeStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
 }

@@ -152,7 +152,7 @@ void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, 
 Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
 {
     Creature* boss = nullptr;
-    SgState* st = LiveStateOf(botAI, &boss);
+    SgState const* st = LiveStateOf(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !IsHealer(bot) || !IsDutyBot(bot))
         return nullptr;
@@ -171,7 +171,7 @@ Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell)
 
 Unit* GetSgFreedomTarget(PlayerbotAI* botAI)
 {
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     SgBotState const* bs = st ? BotOf(*st, bot) : nullptr;
     if (!st || (bs && bs->unchainedHeld) || IsTombed(bot))
@@ -188,7 +188,7 @@ Unit* GetSgFreedomTarget(PlayerbotAI* botAI)
 
 Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell)
 {
-    SgState* st = LiveStateOf(botAI);
+    SgState const* st = LiveStateOf(botAI);
     Player* bot = botAI->GetBot();
     if (!st || st->beaconed.empty() || !IsDutyBot(bot) || !IsHealer(bot) || IsTombed(bot))
         return nullptr;
