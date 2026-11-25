@@ -491,12 +491,13 @@ Position MimironPhase1CampSlot(Player* bot, Position const& anchor, Unit* focus,
 
 void UpdateMimironPhase1Camp(MimironFightState& state, PlayerbotAI* botAI, Player* bot, Unit* focus)
 {
-    UpdateMimironStackAnchor(state, botAI, bot);
-
     Group* group = bot->GetGroup();
     uint32 const count = group ? CountMimironWedgeMembers(group) : 0;
-    if (count)
-        UpdateMimironCampTurn(state, bot, ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state.stackAnchor], focus, count);
+    if (!count)
+        return;
+
+    UpdateMimironStackAnchor(state, botAI, bot);
+    UpdateMimironCampTurn(state, bot, ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[state.stackAnchor], focus, count);
 }
 
 Position const& GetMimironPhase1StackAnchor(PlayerbotAI* botAI, Player* bot)
