@@ -21,8 +21,7 @@ User decisions (2026-11-25):
 - **B**: one folder per boss.
 - **C**: every boss gets the same internal shape, and shared state gets one writer, the tick. **Both steps for every
   boss of Uld, ToC and ICC now**, each boss retested after.
-- **Polish loop**: paused for Phases 1 and 2 (move, faces, tooling). Afterwards each boss is refactored while the loop
-  leaves it alone, and the loop picks the boss up again once its step 2 merges.
+- **Polish loop**: stays paused until every boss has had both steps; it then retests them all.
 - **Upstream drafts** (Ulduar #2986, ToC #3064): untouched during the refactor, then re-exported from Custom.
 - **D**: add an automatic file-size check (warn over 1,500 lines, fail when a file over 3,000 grows).
 - **No live checks in this plan**: the polish loop retests each boss after its step 2.
@@ -204,8 +203,6 @@ breaks:
 
   Update the recipe skill to match.
 
-Then resume the loop.
-
 ## Phase 3: per boss, 3a split then 3b writes (two commits per stem folder)
 
 **3a split, behaviour-neutral.** Carve the brain, and the decision logic in action and trigger files, into State,
@@ -249,7 +246,7 @@ Starting inventories from the exploration:
   - Marrowgar lazy scans `ReadSpikes` 699, `ScanColdflame` 623
   - delete the unused LK fields at `ICCScripts.h:89-97`
 
-This plan runs no live pulls. After a boss's 3b merges, the polish loop picks it up again and retests it. ICC has no
+This plan runs no live pulls. The polish loop retests every boss once the last lane merges. ICC has no
 loop harness, so its 3b is checked only statically. Record that as a known gap in the ICC README for the user's ICC
 rework.
 
@@ -264,8 +261,7 @@ rework.
      through `merge-lane.sh`, one lane at a time.
    - Wave order: Anub'arak, Yogg-Saron, Algalon, Thorim, FC Defence, Lich King (+Late), Mimiron, Jormungars, Iron
      Assembly, then the remaining bosses.
-4. Before each wave, mark its bosses as off-limits for the loop in `docs/plans/raid-test-runs/`. Release each boss once
-   its lane merges.
+4. Once the last lane merges, hand the user a prompt that resumes the loop on the new layout.
 
 Link errors are caught by the pblint namespace rule and the line-multiset check. Whatever slips through shows up in
 the loop's next `build.sh` run. Because lanes merge one at a time, a failed build points at one lane, and that lane is
