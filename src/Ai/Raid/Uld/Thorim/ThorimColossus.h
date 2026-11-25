@@ -1,0 +1,28 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ULDTHORIMCOLOSSUS_H
+#define PLAYERBOTS_ULDTHORIMCOLOSSUS_H
+
+#include "ThorimCommon.h"
+
+class Player;
+class PlayerbotAI;
+
+namespace UldThorim
+{
+bool ThorimPreferredGauntletLane(PlayerbotAI* botAI, bool& useLeftLane);
+
+bool ThorimRunicSmashImminent(PlayerbotAI* botAI);
+
+void ThorimTickBarrierBail(PlayerbotAI* botAI, Player* bot);
+bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot);
+
+bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot);
+bool IsThorimBarrierBailDue(PlayerbotAI* botAI, Player* bot);
+}
+
+#endif

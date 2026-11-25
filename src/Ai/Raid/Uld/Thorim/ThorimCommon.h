@@ -4,8 +4,8 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERTHORIM_H
-#define PLAYERBOTS_ULDENCOUNTERTHORIM_H
+#ifndef PLAYERBOTS_ULDTHORIMCOMMON_H
+#define PLAYERBOTS_ULDTHORIMCOMMON_H
 
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -18,12 +18,13 @@
 #include <unordered_set>
 #include <vector>
 
-class LastMovement;
 class Player;
 class PlayerbotAI;
 class Unit;
 class WorldObject;
 
+namespace UldThorim
+{
 enum UlduarThorimIds
 {
     NPC_DARK_RUNE_ACOLYTE_I = 32886,
@@ -243,137 +244,6 @@ extern const Position ULDUAR_THORIM_PHASE2_MELEE3_SPOT;
 extern const Position ULDUAR_THORIM_PHASE2_OFFTANK_SPOT;
 extern const Position ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT;
 
-struct ThorimEncounterState
-{
-    RaidObs::ObsGuidMap<uint8> meleeSlots{"thorim.slot"};
-
-    RaidObs::ObsGuidMap<uint8> rangedSlots{"thorim.rangedslot"};
-
-    RaidObs::ObsGuidMap<uint8> openingSlots{"thorim.openingslot"};
-    RaidObs::ObsGuidMap<uint8> balconyHoldSlots{"thorim.balconyhold"};
-
-    RaidObs::ObsGuidSet openingReleased{"thorim.openingreleased"};
-
-    RaidObs::ObsValue<uint32> phase2StartMs{"thorim.p2start"};
-
-    ObjectGuid humanCallHolder;
-    bool humanCallTurnDone = false;
-    uint32 humanCallScanMs = 0;
-
-    struct RingSlot
-    {
-        float latched = 0.0f;
-        float composed = 0.0f;
-    };
-
-    std::array<RingSlot, ULDUAR_THORIM_MELEE_SLOTS> ringSlots;
-    float ringAnchor = 0.0f;
-    bool ringLatched = false;
-    ObjectGuid ringOrb;
-    uint32 ringSolveMs = 0;
-
-    struct RangedShelter
-    {
-        ObjectGuid orb;
-        uint8 orbIndex = 0;
-        bool sheltered = false;
-        uint32 stepSoughtMs = 0;
-        bool stepped = false;
-        bool chainChecked = false;
-        bool chainWait = false;
-        Position step;
-    };
-
-    std::unordered_map<ObjectGuid, RangedShelter> rangedShelters;
-    uint32 chainLightningEndMs = 0;
-
-    struct RingChainHold
-    {
-        uint32 litMs = 0;
-        bool waiting = false;
-        bool released = false;
-    };
-
-    std::unordered_map<ObjectGuid, RingChainHold> ringChainHolds;
-
-    RaidObs::ObsValue<uint32> runicSmashSide{"thorim.smashside"};
-    uint32 runicSmashSeenMs = 0;
-    uint32 smashScanMs = 0;
-
-    RaidObs::ObsValue<ObjectGuid> chargedOrbGuid{"thorim.chargedorb"};
-    uint32 orbScanMs = 0;
-
-    RaidObs::ObsValue<ObjectGuid> lightningOrbGuid{"thorim.lightningorb"};
-    uint32 lightningOrbScanMs = 0;
-    uint32 lightningOrbLitMs = 0;
-    uint32 lightningOrbLastLitMs = 0;
-
-    std::vector<Position> blizzardSpots;
-    std::vector<Position> blizzardBunnies;
-    uint32 blizzardScanMs = 0;
-
-    RaidObs::ObsGuidMap<Position> orbEscapes{"thorim.orbescape"};
-
-    ObjectGuid bossGuid;
-
-    ObjectGuid colossusGuid;
-    uint32 colossusScanMs = 0;
-
-    ObjectGuid runeGiantGuid;
-    uint32 runeGiantScanMs = 0;
-
-    ObjectGuid colossusDoorsGuid;
-    ObjectGuid giantDoorsGuid;
-
-    RaidObs::ObsGuidSet barrierBailing{"thorim.barrierbail"};
-
-    RaidObs::ObsValue<ObjectGuid> frostAuraPaladin{"thorim.frostaura"};
-    uint32 frostAuraScanMs = 0;
-
-    RaidObs::ObsValue<ObjectGuid> anchorTank{"thorim.anchortank"};
-    uint32 anchorTankScanMs = 0;
-
-    RaidObs::ObsValue<ObjectGuid> unreachable{"thorim.unreach"};
-    uint32 unreachableSinceMs = 0;
-
-    RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
-
-    RaidObs::ObsGuidMap<uint8> squads{"thorim.squad"};
-    RaidObs::ObsValue<bool> squadsAssigned{"thorim.squadsassigned"};
-
-    uint32 humanSquadScanMs = 0;
-
-    bool squadsNoted = false;
-
-    RaidObs::ObsGuidMap<ObjectGuid> dpsTargets{"thorim.dpstarget"};
-
-    RaidObs::ObsGuidSet followMasterStripped{"thorim.followstripped"};
-
-    RaidObs::ObsGuidMap<uint8> balconyStep{"thorim.balcony"};
-
-    RaidObs::ObsGuidMap<ObjectGuid> petRecalls{"thorim.petrecall"};
-
-    std::unordered_map<ObjectGuid, uint32> petRecallMs;
-
-    RaidObs::ObsGuidSet arenaAnchorArrived{"thorim.arenaarrived"};
-
-    RaidObs::ObsGuidSet ringArrived{"thorim.ringarrived"};
-
-    RaidObs::ObsGuidSet ringStepped{"thorim.ringstep"};
-
-    bool gauntletTraced = false;
-
-    RaidObs::ObsValue<bool> leverPulled{"thorim.leverpulled"};
-    uint8 leadNext = 0;
-    uint32 leadStepMs = 0;
-
-    RaidObs::ObsValue<bool> marksCleared{"thorim.markscleared"};
-
-    bool engagedSeen = false;
-
-    std::unordered_set<ObjectGuid> resetDone;
-};
-
 enum class ThorimSquad : uint8
 {
     None,
@@ -390,208 +260,24 @@ enum class ThorimPhase2Role : uint8
     MeleeRing
 };
 
-Unit* GetThorim(PlayerbotAI* botAI);
-
-Unit* GetThorimRunicColossus(PlayerbotAI* botAI);
-
-struct ThorimEncounterTargets
-{
-    std::vector<Unit*> acolytes;
-    std::vector<Unit*> evokers;
-    std::vector<Unit*> champions;
-    std::vector<Unit*> warbringers;
-    std::vector<Unit*> commoners;
-    std::vector<Unit*> guards;
-    std::vector<Unit*> trash;
-    Unit* colossus = nullptr;
-    Unit* runeGiant = nullptr;
-};
-
-void GatherThorimEncounterTargets(PlayerbotAI* botAI, ThorimEncounterTargets& out);
-
-bool ThorimDpsTargetAllowed(PlayerbotAI* botAI, Unit* target);
-
-bool ThorimBalconyHitAllowed(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetThorimDpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget);
-
-bool ThorimHasDpsTarget(PlayerbotAI* botAI, Player* bot);
-
-void ThorimClearStaleMarks(PlayerbotAI* botAI, Player* bot);
-
-inline constexpr uint8 ULDUAR_THORIM_GAUNTLET_WAYPOINTS = 7;
-
-Position const& GetThorimGauntletWaypoint(bool leftLane, uint8 index);
-
-bool ThorimGauntletLaneIndexInLane(WorldObject const* who, bool leftLane, uint8& index);
-bool ThorimGauntletLaneIndex(WorldObject const* who, uint8& index, bool& leftLane);
-
-inline constexpr float ULDUAR_THORIM_LEAD_COHESION_DISTANCE = 30.0f;
-inline constexpr uint32 ULDUAR_THORIM_LEAD_STALL_MS = 15000;
-
-inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_DISTANCE = 30.0f;
-inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN = 1.0f;
-inline constexpr float ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE = 20.0f;
-
-inline constexpr float ULDUAR_THORIM_LEAD_FOLLOW_DISTANCE = 25.0f;
-
-Player* ThorimGauntletLeader(PlayerbotAI* botAI);
-
-bool ThorimIsBotGauntletLeader(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimGauntletFighting(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimTrailsGauntletLeader(PlayerbotAI* botAI, Player* bot, Player* leader);
-Position ThorimGauntletTrailSpot(Player* bot, Player* leader);
-
-bool ThorimFightingStartPack(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimLeverUsable(Player* bot, ObjectGuid& lever);
-bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& lever);
-void ThorimNoteLeverPulled(Player* bot);
-
-bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out);
-
-Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot);
-
-Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot);
-
-Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot);
-
-inline constexpr float ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE = 3.0f;
-
-Unit* ThorimGauntletGiantHeld(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out);
-
-bool ThorimGiantWalkBooked(LastMovement const& booking);
-
-bool ThorimResolveGauntletIndex(PlayerbotAI* botAI, Player* bot, uint8& index);
-
-bool ThorimPreferredGauntletLane(PlayerbotAI* botAI, bool& useLeftLane);
-
-bool ThorimRunicSmashImminent(PlayerbotAI* botAI);
-
-inline constexpr uint8 ULDUAR_THORIM_BALCONY_WAYPOINTS = 6;
-
-inline constexpr float ULDUAR_THORIM_BALCONY_ARRIVE_TOLERANCE = 6.0f;
-
-inline constexpr uint8 ULDUAR_THORIM_BALCONY_HOLD_SLOTS = 6;
-inline constexpr float ULDUAR_THORIM_BALCONY_HOLD_TOLERANCE = 1.5f;
-
-Position const& GetThorimBalconyWaypoint(uint8 index);
-
-Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI);
-
-bool ThorimOnBalconySide(Player const* bot);
-
-bool ThorimBalconyOpen(PlayerbotAI* botAI, Player* bot);
-
-uint8 ThorimAdvanceBalconyStep(Player* bot);
-
-void ThorimTickBarrierBail(PlayerbotAI* botAI, Player* bot);
-bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot);
-
-inline constexpr uint32 ULDUAR_THORIM_HUMAN_CALL_STACKS = 6;
-inline constexpr float ULDUAR_THORIM_HUMAN_CALL_LOW_PCT = 50.0f;
-void ThorimTickHumanTankCalls(PlayerbotAI* botAI);
-
-bool ThorimSplitActive(PlayerbotAI* botAI);
-
-ThorimSquad GetThorimSquad(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimGauntletSquadOnClock(PlayerbotAI* botAI, Player* bot);
-bool ThorimCorridorFleeHeld(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimInArenaBox(WorldObject const* who);
-
 bool NearThorimEncounter(Player const* bot);
-
-bool ThorimArenaLeashBreached(PlayerbotAI* botAI, Player* bot);
-
-void ThorimTickAnchorTank(PlayerbotAI* botAI);
-
-bool IsThorimAnchorTank(Player const* bot);
-
-void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI);
-
-bool IsThorimFrostAuraPaladin(Player const* bot);
-
-bool ThorimStrayPets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
-
-void ThorimRecallPet(Player* bot, Unit* pet);
-
-bool ThorimPetsOffRingSlot(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
-
-void ThorimSendPetToRingSlot(PlayerbotAI* botAI, Player* bot, Unit* pet);
-
-bool GetThorimArenaAnchor(PlayerbotAI* botAI, Player* bot, Position& out);
-
-bool ThorimArenaAnchorNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
-
-bool ThorimArenaAnchorSettled(PlayerbotAI* botAI, Player* bot);
-
-void ThorimNoteFollowMasterStripped(Player* bot);
-bool ThorimFollowMasterStripped(Player const* bot);
-
+Unit* GetThorim(PlayerbotAI* botAI);
+Unit* GetThorimRunicColossus(PlayerbotAI* botAI);
+Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI);
+bool ThorimInArenaBox(WorldObject const* who);
+bool ThorimSplitActive(PlayerbotAI* botAI);
 bool ThorimPhase2Active(PlayerbotAI* botAI);
-
-bool ThorimPhase2ElapsedMs(PlayerbotAI* botAI, uint32& elapsedMs);
-
-bool ThorimPhase2OpeningHold(PlayerbotAI* botAI, Player* bot, Position const& holdSpot);
-
-bool ThorimBalconyHoldSpot(PlayerbotAI* botAI, Player* bot, Position& out);
-
-ThorimPhase2Role GetThorimPhase2Role(PlayerbotAI* botAI, Player* bot);
-bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role role, Position& position);
-
-bool ThorimTankSpotNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
-bool ThorimAtTankSpots(Player const* bot);
-
-bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
-
-void ThorimRingMarkArrived(Player* bot);
-void ThorimRingClearArrived(Player* bot);
-
-bool ThorimMeleeRingSettled(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimRingMeleeOnFloor(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimRingBlizzardCovered(Player* bot, Position const& ringPoint);
-bool ThorimRingBlizzardStep(PlayerbotAI* botAI, Player* bot, Position& out);
-bool ThorimRingSteppedOut(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimTankOnAnchor(PlayerbotAI* botAI, Player* bot);
-bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot);
-void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot);
-
-Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot);
-
-bool ThorimUnreachableStep(Player* bot, Unit* boss, Position& out);
-
-bool ThorimSpotUnderBlizzard(Player* bot, Position const& spot);
-
-bool ThorimWalkUnderBlizzard(Player* bot, Position const& from, Position const& to);
-
-bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot);
-
-bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out);
-
-void ThorimTickChainLightning(PlayerbotAI* botAI);
-bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot);
-bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destination, bool step);
-bool ThorimRingWaitingOnChain(PlayerbotAI* botAI, Player* bot);
-bool ThorimKillingSpreeHeld(PlayerbotAI* botAI, Player* bot);
-
-Unit* ThorimChargedThunderOrb(PlayerbotAI* botAI, uint32 markerSpell);
-
-bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-
-bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out);
-void ThorimNoteOrbEscape(Player* bot, Position const& spot);
-
-void ResetThorimEncounterState(Player* bot, bool clearInstance);
-bool ThorimEncounterStateIsStale(PlayerbotAI* botAI);
-bool ThorimBotHasEncounterState(Player* bot);
+bool PastThorimPortcullis(Player const* who);
+bool HumanInGauntlet(Player const* member);
+bool MemberCounts(Player const* member, uint32 instanceId);
+bool HoldsFormationSlot(Player const* member, uint32 instanceId);
+bool TakesRangedSpot(Player* member);
+bool IsBotPlayer(Player const* member);
+bool IsThorimGauntletMob(Unit const* unit);
+float AbsAngleDelta(float first, float second);
+float BearingFromBoss(Unit* boss, float x, float y);
+bool InLightningChargeCone(float bearing, float coneBearing);
+bool InLightningChargeConeRanged(float bearing, float coneBearing);
+}
 
 #endif

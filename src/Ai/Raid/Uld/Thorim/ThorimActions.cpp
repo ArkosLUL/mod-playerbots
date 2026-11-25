@@ -17,7 +17,19 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidCombatHelpers.h"
-#include "UldEncounter_Thorim.h"
+#include "ThorimArena.h"
+#include "ThorimBalcony.h"
+#include "ThorimColossus.h"
+#include "ThorimGauntlet.h"
+#include "ThorimLightning.h"
+#include "ThorimOpening.h"
+#include "ThorimPets.h"
+#include "ThorimCamp.h"
+#include "ThorimRing.h"
+#include "ThorimStands.h"
+#include "ThorimState.h"
+#include "ThorimTanks.h"
+#include "ThorimTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
@@ -25,6 +37,8 @@
 #include "Unit.h"
 #include "Vehicle.h"
 #include <TankAssistStrategy.h>
+
+using namespace UldThorim;
 
 bool ThorimDpsPriorityAction::isUseful()
 {

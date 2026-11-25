@@ -1,0 +1,343 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ThorimTanks.h"
+
+#include <cmath>
+#include <string>
+
+#include "Creature.h"
+#include "Group.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidHumanTankCall.h"
+#include "RaidTankDefensive.h"
+#include "ThorimBlizzard.h"
+#include "ThorimStands.h"
+#include "ThorimState.h"
+#include "Timer.h"
+
+namespace UldThorim
+{
+void ThorimTickHumanTankCalls(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !ThorimPhase2Active(botAI))
+        return;
+
+    Unit* boss = GetThorim(botAI);
+    if (!boss)
+        return;
+
+    constexpr uint32 scanIntervalMs = 250;
+    ThorimEncounterState& state = ThorimStateFor(bot);
+    uint32 const now = getMSTime();
+    if (getMSTimeDiff(state.humanCallScanMs, now) < scanIntervalMs)
+        return;
+
+    state.humanCallScanMs = now;
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    ObjectGuid const holderGuid = holder ? holder->GetGUID() : ObjectGuid::Empty;
+    if (holderGuid != state.humanCallHolder)
+    {
+        state.humanCallHolder = holderGuid;
+        state.humanCallTurnDone = false;
+    }
+
+    if (!holder || IsBotPlayer(holder) || holder->HasAura(SPELL_UNBALANCING_STRIKE))
+        return;
+
+    uint32 const spellId = ReadyTankDefensiveSpell(holder, true, 0, 0);
+    if (!spellId)
+        return;
+
+    if (holder->GetHealthPct() < ULDUAR_THORIM_HUMAN_CALL_LOW_PCT)
+    {
+        CallHumanTankDefensive(bot, holder, spellId, 0, "you are low", "thorim.humancall");
+        return;
+    }
+
+    uint32 const stacks = boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF);
+    if (!state.humanCallTurnDone && stacks >= ULDUAR_THORIM_HUMAN_CALL_STACKS)
+        state.humanCallTurnDone = CallHumanTankDefensive(
+            bot, holder, spellId, 0, "Thorim hits hard (" + std::to_string(stacks) + " stacks)", "thorim.humancall");
+}
+
+namespace
+{
+
+bool ThorimTankCanAnchor(Player* member)
+{
+    return member && GET_PLAYERBOT_AI(member) && member->IsAlive() && member->GetMapId() == ULDUAR_MAP_ID &&
+           PlayerbotAI::IsTank(member) && member->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD;
+}
+
+Player* ElectThorimAnchorTank(PlayerbotAI* botAI, Group* group, ObjectGuid held)
+{
+    Unit* boss = GetThorim(botAI);
+    Player* holdsBoss = nullptr;
+    Player* lowest = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!ThorimTankCanAnchor(member))
+            continue;
+
+        if (member->GetGUID() == held)
+            return member;
+
+        if (boss && boss->GetVictim() == member)
+            holdsBoss = member;
+
+        if (!lowest || member->GetGUID() < lowest->GetGUID())
+            lowest = member;
+    }
+
+    return holdsBoss ? holdsBoss : lowest;
+}
+
+}
+
+void ThorimTickAnchorTank(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !NearThorimEncounter(bot))
+        return;
+
+    ThorimEncounterState& state = ThorimStateFor(bot);
+
+    if (!ThorimPhase2Active(botAI))
+    {
+        state.anchorTank = ObjectGuid::Empty;
+        state.anchorTankScanMs = 0;
+        return;
+    }
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return;
+
+    uint32 const now = getMSTime();
+    if (state.anchorTankScanMs &&
+        getMSTimeDiff(state.anchorTankScanMs, now) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
+        return;
+
+    state.anchorTankScanMs = now;
+
+    Player* anchor = ElectThorimAnchorTank(botAI, group, state.anchorTank.Get());
+    state.anchorTank = anchor ? anchor->GetGUID() : ObjectGuid::Empty;
+}
+
+bool IsThorimAnchorTank(Player const* bot)
+{
+    ThorimEncounterState const* state = FindState(bot);
+    return bot && state && state->anchorTank.Get() == bot->GetGUID();
+}
+
+bool ThorimTankSpotNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& spot)
+{
+    Unit* const boss = GetThorim(botAI);
+    if (boss && boss->GetVictim() == bot)
+        return bot->GetExactDist2d(&spot) > ULDUAR_THORIM_PHASE2_HOLDER_TOLERANCE;
+
+    return bot->GetDistance(spot) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE;
+}
+
+bool ThorimAtTankSpots(Player const* bot)
+{
+    return bot && bot->GetExactDist2d(&ULDUAR_THORIM_PHASE2_TANK_SPOT) <= ULDUAR_THORIM_SWAP_TANK_SPOT_RADIUS;
+}
+
+bool ThorimTankOnAnchor(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !ThorimPhase2Active(botAI))
+        return false;
+
+    ThorimPhase2Role const role = GetThorimPhase2Role(botAI, bot);
+    if (role != ThorimPhase2Role::MainTank && role != ThorimPhase2Role::OffTank)
+        return false;
+
+    if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        return false;
+
+    Position spot;
+    return TryGetThorimPhase2Spot(botAI, bot, role, spot) &&
+           bot->GetDistance(spot) <= ULDUAR_THORIM_RING_ARRIVE_TOLERANCE;
+}
+
+bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !ThorimPhase2Active(botAI) || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        return false;
+
+    ThorimPhase2Role const role = GetThorimPhase2Role(botAI, bot);
+    if (role != ThorimPhase2Role::MainTank && role != ThorimPhase2Role::OffTank)
+        return false;
+
+    Position spot;
+    return TryGetThorimPhase2Spot(botAI, bot, role, spot) &&
+           spot.GetExactDist2d(&ULDUAR_THORIM_PHASE2_OFFTANK_SPOT) < ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE;
+}
+
+Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !ThorimPhase2Active(botAI))
+        return nullptr;
+
+    Unit* boss = GetThorim(botAI);
+    Creature* thorim = boss && boss->IsAlive() && boss->IsInCombat() ? boss->ToCreature() : nullptr;
+    if (!thorim)
+        return nullptr;
+
+    ObjectGuid const flagged = thorim->GetCannotReachTarget();
+    ThorimEncounterState& state = ThorimStateFor(bot);
+    if (flagged != state.unreachable.Get())
+        state.unreachableSinceMs = getMSTime();
+    state.unreachable = flagged;
+
+    if (!flagged || flagged != bot->GetGUID() || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        return nullptr;
+
+    if (GetMSTimeDiffToNow(state.unreachableSinceMs) < ULDUAR_THORIM_UNREACH_GRACE_MS)
+        return nullptr;
+
+    return thorim;
+}
+
+bool ThorimUnreachableStep(Player* bot, Unit* boss, Position& out)
+{
+    if (!bot || !boss)
+        return false;
+
+    float const step = boss->GetCombatReach() + bot->GetCombatReach() + ULDUAR_THORIM_UNREACH_STEP_MARGIN;
+    float const clear = step - ULDUAR_THORIM_UNREACH_ARRIVED;
+    if (boss->GetExactDist2d(bot) >= clear)
+        return false;
+
+    float const away = boss->GetAngle(bot);
+    float const turn = static_cast<float>(M_PI) / 6.0f;
+    Position const& centre = ULDUAR_THORIM_NEAR_ARENA_CENTER;
+    bool found = false;
+    for (int const k : {0, 1, -1, 2, -2, 3, -3, 4, -4})
+    {
+        float const bearing = away + turn * static_cast<float>(k);
+        float x = boss->GetPositionX() + step * std::cos(bearing);
+        float y = boss->GetPositionY() + step * std::sin(bearing);
+        if (centre.GetExactDist2d(x, y) > ULDUAR_THORIM_UNREACH_ARENA_RADIUS)
+            continue;
+
+        float z = bot->GetMapWaterOrGroundLevel(x, y, bot->GetPositionZ());
+        if (z <= INVALID_HEIGHT)
+            z = bot->GetPositionZ();
+
+        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                            bot->GetPositionZ(), x, y, z, false) ||
+            boss->GetExactDist2d(x, y) < clear)
+            continue;
+
+        Position const spot(x, y, z);
+        if (!found)
+        {
+            out = spot;
+            found = true;
+        }
+
+        if (!ThorimSpotUnderBlizzard(bot, spot))
+        {
+            out = spot;
+            return true;
+        }
+    }
+
+    return found;
+}
+
+bool IsThorimStrikeSwapDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!NearThorimEncounter(bot))
+        return false;
+
+    Unit* boss = GetThorim(botAI);
+    if (!boss || !boss->IsInWorld() || boss->IsDuringRemoveFromWorld())
+        return false;
+
+    if (!boss->IsAlive() || !boss->IsHostileTo(bot))
+        return false;
+
+    bool const isMainTank = PlayerbotAI::IsMainTank(bot);
+    bool const isFirstAssistTank = PlayerbotAI::IsAssistTankOfIndex(bot, 0);
+    if (!isMainTank && !isFirstAssistTank)
+        return false;
+
+    Unit* activeTank = boss->GetVictim();
+    if (!activeTank || activeTank == bot)
+        return false;
+
+    Player* activeTankPlayer = activeTank->ToPlayer();
+    if (!activeTankPlayer)
+        return false;
+
+    bool const partnerIsSwapTank = isMainTank ? PlayerbotAI::IsAssistTankOfIndex(activeTankPlayer, 0)
+                                              : PlayerbotAI::IsMainTank(activeTankPlayer);
+    if (!partnerIsSwapTank)
+        return false;
+
+    if (!ThorimAtTankSpots(bot))
+        return false;
+
+    if (bot->HasAura(SPELL_UNBALANCING_STRIKE))
+        return false;
+
+    return activeTank->HasAura(SPELL_UNBALANCING_STRIKE);
+}
+
+bool IsThorimTankPickupDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!ThorimPhase2Active(botAI))
+        return false;
+
+    Unit* boss = GetThorim(botAI);
+    if (!boss || !boss->IsInWorld() || boss->IsDuringRemoveFromWorld())
+        return false;
+
+    if (!boss->IsAlive() || !boss->IsHostileTo(bot))
+        return false;
+
+    if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        return false;
+
+    Unit* victim = boss->GetVictim();
+    if (victim == bot)
+        return false;
+
+    if (Player* holder = victim ? victim->ToPlayer() : nullptr)
+        if (PlayerbotAI::IsTank(holder))
+            return false;
+
+    ThorimPhase2Role const role = GetThorimPhase2Role(botAI, bot);
+    if (role == ThorimPhase2Role::MainTank)
+        return true;
+
+    if (role != ThorimPhase2Role::OffTank)
+        return false;
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    ObjectGuid const mainTank = PlayerbotAI::GetMainTankGuid(group);
+    if (mainTank.IsEmpty())
+        return true;
+
+    Player* tank = ObjectAccessor::FindPlayer(mainTank);
+    return !tank || !tank->IsAlive() || !NearThorimEncounter(tank);
+}
+}

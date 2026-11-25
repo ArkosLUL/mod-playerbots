@@ -1,0 +1,168 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ULDTHORIMSTATE_H
+#define PLAYERBOTS_ULDTHORIMSTATE_H
+
+#include <array>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "ObjectGuid.h"
+#include "Position.h"
+#include "RaidInstanceState.h"
+#include "RaidObs.h"
+#include "ThorimCommon.h"
+
+class Player;
+class PlayerbotAI;
+
+namespace UldThorim
+{
+struct ThorimEncounterState
+{
+    RaidObs::ObsGuidMap<uint8> meleeSlots{"thorim.slot"};
+
+    RaidObs::ObsGuidMap<uint8> rangedSlots{"thorim.rangedslot"};
+
+    RaidObs::ObsGuidMap<uint8> openingSlots{"thorim.openingslot"};
+    RaidObs::ObsGuidMap<uint8> balconyHoldSlots{"thorim.balconyhold"};
+
+    RaidObs::ObsGuidSet openingReleased{"thorim.openingreleased"};
+
+    RaidObs::ObsValue<uint32> phase2StartMs{"thorim.p2start"};
+
+    ObjectGuid humanCallHolder;
+    bool humanCallTurnDone = false;
+    uint32 humanCallScanMs = 0;
+
+    struct RingSlot
+    {
+        float latched = 0.0f;
+        float composed = 0.0f;
+    };
+
+    std::array<RingSlot, ULDUAR_THORIM_MELEE_SLOTS> ringSlots;
+    float ringAnchor = 0.0f;
+    bool ringLatched = false;
+    ObjectGuid ringOrb;
+    uint32 ringSolveMs = 0;
+
+    struct RangedShelter
+    {
+        ObjectGuid orb;
+        uint8 orbIndex = 0;
+        bool sheltered = false;
+        uint32 stepSoughtMs = 0;
+        bool stepped = false;
+        bool chainChecked = false;
+        bool chainWait = false;
+        Position step;
+    };
+
+    std::unordered_map<ObjectGuid, RangedShelter> rangedShelters;
+    uint32 chainLightningEndMs = 0;
+
+    struct RingChainHold
+    {
+        uint32 litMs = 0;
+        bool waiting = false;
+        bool released = false;
+    };
+
+    std::unordered_map<ObjectGuid, RingChainHold> ringChainHolds;
+
+    RaidObs::ObsValue<uint32> runicSmashSide{"thorim.smashside"};
+    uint32 runicSmashSeenMs = 0;
+    uint32 smashScanMs = 0;
+
+    RaidObs::ObsValue<ObjectGuid> chargedOrbGuid{"thorim.chargedorb"};
+    uint32 orbScanMs = 0;
+
+    RaidObs::ObsValue<ObjectGuid> lightningOrbGuid{"thorim.lightningorb"};
+    uint32 lightningOrbScanMs = 0;
+    uint32 lightningOrbLitMs = 0;
+    uint32 lightningOrbLastLitMs = 0;
+
+    std::vector<Position> blizzardSpots;
+    std::vector<Position> blizzardBunnies;
+    uint32 blizzardScanMs = 0;
+
+    RaidObs::ObsGuidMap<Position> orbEscapes{"thorim.orbescape"};
+
+    ObjectGuid bossGuid;
+
+    ObjectGuid colossusGuid;
+    uint32 colossusScanMs = 0;
+
+    ObjectGuid runeGiantGuid;
+    uint32 runeGiantScanMs = 0;
+
+    ObjectGuid colossusDoorsGuid;
+    ObjectGuid giantDoorsGuid;
+
+    RaidObs::ObsGuidSet barrierBailing{"thorim.barrierbail"};
+
+    RaidObs::ObsValue<ObjectGuid> frostAuraPaladin{"thorim.frostaura"};
+    uint32 frostAuraScanMs = 0;
+
+    RaidObs::ObsValue<ObjectGuid> anchorTank{"thorim.anchortank"};
+    uint32 anchorTankScanMs = 0;
+
+    RaidObs::ObsValue<ObjectGuid> unreachable{"thorim.unreach"};
+    uint32 unreachableSinceMs = 0;
+
+    RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
+
+    RaidObs::ObsGuidMap<uint8> squads{"thorim.squad"};
+    RaidObs::ObsValue<bool> squadsAssigned{"thorim.squadsassigned"};
+
+    uint32 humanSquadScanMs = 0;
+
+    bool squadsNoted = false;
+
+    RaidObs::ObsGuidMap<ObjectGuid> dpsTargets{"thorim.dpstarget"};
+
+    RaidObs::ObsGuidSet followMasterStripped{"thorim.followstripped"};
+
+    RaidObs::ObsGuidMap<uint8> balconyStep{"thorim.balcony"};
+
+    RaidObs::ObsGuidMap<ObjectGuid> petRecalls{"thorim.petrecall"};
+
+    std::unordered_map<ObjectGuid, uint32> petRecallMs;
+
+    RaidObs::ObsGuidSet arenaAnchorArrived{"thorim.arenaarrived"};
+
+    RaidObs::ObsGuidSet ringArrived{"thorim.ringarrived"};
+
+    RaidObs::ObsGuidSet ringStepped{"thorim.ringstep"};
+
+    bool gauntletTraced = false;
+
+    RaidObs::ObsValue<bool> leverPulled{"thorim.leverpulled"};
+    uint8 leadNext = 0;
+    uint32 leadStepMs = 0;
+
+    RaidObs::ObsValue<bool> marksCleared{"thorim.markscleared"};
+
+    bool engagedSeen = false;
+
+    std::unordered_set<ObjectGuid> resetDone;
+};
+
+extern RaidInstanceState<ThorimEncounterState> thorimStates;
+
+ThorimEncounterState& ThorimStateFor(Player* bot);
+ThorimEncounterState* FindState(Player const* bot);
+ThorimSquad SquadOf(ThorimEncounterState const& state, Player const* member);
+void ResetThorimEncounterState(Player* bot, bool clearInstance);
+bool ThorimEncounterStateIsStale(PlayerbotAI* botAI);
+bool ThorimBotHasEncounterState(Player* bot);
+void TickThorim(PlayerbotAI* botAI);
+}
+
+#endif

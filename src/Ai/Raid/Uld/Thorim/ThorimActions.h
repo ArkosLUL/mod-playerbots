@@ -7,7 +7,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldEncounter_Thorim.h"
+#include "ThorimCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -242,8 +242,8 @@ public:
     static constexpr char const* Name = "thorim sif blizzard action";
 
     ThorimSifBlizzardAction(PlayerbotAI* botAI)
-        : MoveAwayFromCreatureAction(botAI, Name, NPC_SIF_BLIZZARD,
-                                     ULDUAR_THORIM_SIF_BLIZZARD_RADIUS)
+        : MoveAwayFromCreatureAction(botAI, Name, UldThorim::NPC_SIF_BLIZZARD,
+                                     UldThorim::ULDUAR_THORIM_SIF_BLIZZARD_RADIUS)
     {
     }
 

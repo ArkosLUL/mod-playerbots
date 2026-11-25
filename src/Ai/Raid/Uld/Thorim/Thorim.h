@@ -7,6 +7,10 @@
 #ifndef PLAYERBOTS_ULDTHORIM_H
 #define PLAYERBOTS_ULDTHORIM_H
 
-#include "UldEncounter_Thorim.h"
+#include "ThorimCommon.h"
+
+using UldThorim::GetThorim;
+using UldThorim::NearThorimEncounter;
+using UldThorim::ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD;
 
 #endif
