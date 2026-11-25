@@ -831,7 +831,6 @@ SIZE_PENDING = {
     "UldEncounter_Mimiron.cpp",
     "ICCHelpers_LichKing.cpp",
 }
-SHAPED_FOLDERS: set[str] = {"ICC/Marrowgar"}
 BASE_REV = "HEAD"
 
 RE_GUARD_IFNDEF = re.compile(r"^\s*#\s*ifndef\s+(\w+)\s*$")
@@ -852,7 +851,7 @@ def raid_layout_parts(rel: str) -> list[str] | None:
 
 def shaped_folder(rel: str) -> str | None:
     parts = raid_layout_parts(rel)
-    if parts and len(parts) >= 3 and f"{parts[0]}/{parts[1]}" in SHAPED_FOLDERS:
+    if parts and len(parts) >= 3 and (SRC / "Ai" / "Raid" / parts[0] / parts[1] / f"{parts[0]}{parts[1]}State.h").exists():
         return parts[1]
     return None
 
