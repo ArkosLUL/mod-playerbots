@@ -188,6 +188,8 @@ bool AlgalonBigBangHideAction::Execute(Event /*event*/)
     if (!GetAlgalonShelter(bot, shelter))
         return false;
 
+    LatchAlgalonShelter(bot);
+
     if (bot->GetExactDist2d(shelter) <= ULDUAR_ALGALON_SHELTER_IN_RADIUS)
         return false;
 

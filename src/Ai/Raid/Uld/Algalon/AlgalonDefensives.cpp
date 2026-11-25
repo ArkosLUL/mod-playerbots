@@ -6,9 +6,7 @@
 
 #include "AlgalonDefensives.h"
 
-#include <cstdio>
 #include <cstring>
-#include <string>
 
 #include "AiObjectContext.h"
 #include "AlgalonExplosions.h"
@@ -20,7 +18,6 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
-#include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "SharedDefines.h"
 #include "SpellAuras.h"
@@ -206,25 +203,5 @@ AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI)
     }
 
     return none;
-}
-
-void ClaimAlgalonTankCut(Player* bot, AlgalonTankCut const& cut)
-{
-    AlgalonEncounterState* state = FindState(bot);
-    if (!state || !cut.target)
-        return;
-
-    bool const layOnHands = !std::strcmp(cut.why, "loh");
-    (layOnHands ? state->layOnHandsClaimMs : state->tankCutClaimMs) = getMSTime();
-
-    if (RaidObs::Active())
-    {
-        SpellInfo const* info = sSpellMgr->GetSpellInfo(cut.spellId);
-        char pct[16];
-        std::snprintf(pct, sizeof(pct), "%.0f", cut.target->GetHealthPct());
-        RaidObs::Note(bot, "algalon.tankdef",
-                      std::string(cut.why) + " " + pct + " " + RaidObs::DescribeAssignment(cut.target->GetGUID()) +
-                          " " + (info ? info->SpellName[0] : "?"));
-    }
 }
 }

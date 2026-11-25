@@ -27,6 +27,7 @@ enum class AlgalonTauntLine : uint8
 AlgalonTauntLine TauntLine(AlgalonEncounterState const& state, Player* bot, Unit const* constellation, uint32 now,
                            Position& spot);
 Player* ElectHandler(Player* bot, AlgalonEncounterState const& state, std::vector<Player*> const& tanks);
+void ReleaseKiteHoles(AlgalonEncounterState& state, Player* handler, uint32 now);
 bool IsAlgalonConstellationTauntDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonOffTankTauntDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonDarkMatterTankDue(PlayerbotAI* botAI, Player* bot);

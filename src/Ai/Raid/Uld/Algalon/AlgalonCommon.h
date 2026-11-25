@@ -264,6 +264,7 @@ inline constexpr int32 ULDUAR_ALGALON_HUMAN_SOAK_CALL_MS = 4000;
 inline constexpr float ULDUAR_ALGALON_SLOT_DISPLACE_RADIUS = 12.0f;
 
 inline constexpr uint32 ULDUAR_ALGALON_STATE_TICK_MS = 250;
+inline constexpr uint32 ULDUAR_ALGALON_STATE_STALE_MS = 1000;
 inline constexpr uint32 ULDUAR_ALGALON_STALL_MS = 500;
 
 extern const Position ULDUAR_ALGALON_ROOM_CENTER;

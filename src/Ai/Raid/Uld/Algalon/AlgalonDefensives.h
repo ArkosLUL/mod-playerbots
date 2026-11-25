@@ -26,7 +26,6 @@ struct AlgalonTankCut
     char const* why = nullptr;
 };
 AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI);
-void ClaimAlgalonTankCut(Player* bot, AlgalonTankCut const& cut);
 }
 
 #endif

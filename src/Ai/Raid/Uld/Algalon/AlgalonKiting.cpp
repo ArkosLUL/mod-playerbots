@@ -102,12 +102,6 @@ bool KiteHoleFits(AlgalonEncounterState const& state, AlgalonScanUnit const& hol
            (loose || KiteSpotNear(state, hole, toward, ULDUAR_ALGALON_KITE_STAGE_OFFSET, spot));
 }
 
-void DropKite(AlgalonEncounterState& state, ObjectGuid const& guid)
-{
-    state.kiteHoleAssignments.erase(guid);
-    state.kites.erase(guid);
-}
-
 bool HeldKitePossible(AlgalonEncounterState const& state, Player* bot, uint32 now)
 {
     float qx = 0.0f;
@@ -323,19 +317,11 @@ bool IsAlgalonHandler(Player* bot)
     return state && bot->GetGroup() && state->handler.Get() == bot->GetGUID();
 }
 
-Unit* GetAlgalonHandlerConstellation(Player* bot)
+namespace
 {
-    AlgalonEncounterState* state = FindState(bot);
-    if (!state)
-        return nullptr;
-
-    if (!state->engaged || state->handler.Get() != bot->GetGUID())
-    {
-        state->kiteHoleAssignments.erase(bot->GetGUID());
-        return nullptr;
-    }
-
-    uint32 const now = getMSTime();
+Unit* HandlerConstellation(AlgalonEncounterState const* state, Player* bot, uint32 now, char const*& branch,
+                           bool& dropKite)
+{
     bool const gathering =
         state->bigBangCasting || BigBangDueWithin(*state, ULDUAR_ALGALON_GATHER_LEAD_SECONDS, now);
     Creature* loose = nullptr;
@@ -368,7 +354,6 @@ Unit* GetAlgalonHandlerConstellation(Player* bot)
 
     bool const spare = state->holes.size() > ReservedHoles(*state, now);
     bool const kiteFirst = loose && heldLow && !gathering && spare && HeldKitePossible(*state, bot, now);
-    char const* branch = "none";
     Unit* chosen = nullptr;
     bool keeping = false;
     Position spot;
@@ -406,13 +391,43 @@ Unit* GetAlgalonHandlerConstellation(Player* bot)
     auto const kite = state->kiteHoleAssignments.find(bot->GetGUID());
     bool const keepKite = held && gathering &&
                           !(kite != state->kiteHoleAssignments.end() && IsRaidShelterHole(*state, kite->second, now));
-    if ((!chosen || keeping) && !keepKite)
-        state->kiteHoleAssignments.erase(bot->GetGUID());
+    dropKite = (!chosen || keeping) && !keepKite;
+    return chosen;
+}
+}
 
+Unit* GetAlgalonHandlerConstellation(Player* bot)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    if (!state || !state->engaged || state->handler.Get() != bot->GetGUID())
+        return nullptr;
+
+    char const* branch = "none";
+    bool dropKite = false;
+    Unit* chosen = HandlerConstellation(state, bot, getMSTime(), branch, dropKite);
     if (RaidObs::Active() && (!chosen || chosen->GetVictim() != bot))
         RaidObs::NoteDerived(bot, "algalon.kite", branch);
 
     return chosen;
+}
+
+void ReleaseKiteHoles(AlgalonEncounterState& state, Player* handler, uint32 now)
+{
+    std::vector<ObjectGuid> stale;
+    for (auto const& kite : state.kiteHoleAssignments)
+        if (!handler || kite.first != handler->GetGUID())
+            stale.push_back(kite.first);
+
+    char const* branch = "none";
+    bool dropKite = false;
+    if (handler)
+        HandlerConstellation(&state, handler, now, branch, dropKite);
+
+    if (dropKite)
+        stale.push_back(handler->GetGUID());
+
+    for (ObjectGuid const& guid : stale)
+        state.kiteHoleAssignments.erase(guid);
 }
 
 Unit* GetAlgalonOffTankConstellation(Player* bot)
@@ -449,7 +464,7 @@ Unit* GetAlgalonOffTankConstellation(Player* bot)
 
 bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char const*& stage)
 {
-    AlgalonEncounterState* state = FindState(bot);
+    AlgalonEncounterState const* state = FindState(bot);
     if (!state || !constellation)
         return false;
 
@@ -491,7 +506,7 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
     if (hole && (!KiteableHole(*state, *hole, now) || otherTarget))
     {
         hole = nullptr;
-        DropKite(*state, guid);
+        DropAlgalonKite(bot);
     }
 
     if (!hole)
@@ -515,19 +530,19 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
 
         if (!hole)
         {
-            DropKite(*state, guid);
+            DropAlgalonKite(bot);
             return false;
         }
 
-        state->kiteHoleAssignments[guid] = hole->guid;
         AlgalonKite fresh;
         fresh.sinceMs = now;
         if (loose)
             fresh.looseTarget = constellation->GetGUID();
-        state->kites[guid] = fresh;
+        StartAlgalonKite(bot, hole->guid, fresh);
     }
 
-    AlgalonKite& kite = state->kites[guid];
+    auto const current = state->kites.find(guid);
+    AlgalonKite kite = current != state->kites.end() ? current->second : AlgalonKite();
     float const toward = hole->position.GetAngle(&from);
     float const away = Position::NormalizeOrientation(toward + static_cast<float>(M_PI));
 
@@ -572,7 +587,7 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
         if ((kite.stage == AlgalonKiteStage::Stage || kite.stage == AlgalonKiteStage::Cross) &&
             getMSTimeDiff(kite.sinceMs, now) >= ULDUAR_ALGALON_KITE_STALL_MS)
         {
-            DropKite(*state, guid);
+            DropAlgalonKite(bot);
             return false;
         }
 
@@ -603,7 +618,7 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
 
     if (!kite.hasSpot)
     {
-        DropKite(*state, guid);
+        DropAlgalonKite(bot);
         return false;
     }
 
@@ -611,20 +626,20 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
     if (!loose && (kite.stage == AlgalonKiteStage::Stage || kite.stage == AlgalonKiteStage::Cross) &&
         spot.GetExactDist2d(kite.spot) > ULDUAR_ALGALON_SLOT_TOLERANCE)
     {
-        state->kiteRefusedHoles.insert(hole->guid);
-        DropKite(*state, guid);
+        RefuseAlgalonKiteHole(bot, hole->guid);
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "algalon.kite", "stuck");
 
         return false;
     }
 
+    NoteAlgalonKite(bot, kite);
     return true;
 }
 
 bool AlgalonKiteBehind(Player* bot, Unit* constellation, Position& spot)
 {
-    AlgalonEncounterState* state = FindState(bot);
+    AlgalonEncounterState const* state = FindState(bot);
     if (!state || !constellation || constellation->GetVictim() == bot || !BehindAllowed(*state, getMSTime()))
         return false;
 
@@ -634,7 +649,7 @@ bool AlgalonKiteBehind(Player* bot, Unit* constellation, Position& spot)
 
     if (constellation->GetExactDist2d(spot) > ULDUAR_ALGALON_TAUNT_REACH)
     {
-        DropKite(*state, bot->GetGUID());
+        DropAlgalonKite(bot);
         return false;
     }
 

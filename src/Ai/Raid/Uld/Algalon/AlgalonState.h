@@ -16,7 +16,6 @@
 #include "AlgalonCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 class Player;
@@ -165,10 +164,21 @@ struct AlgalonEncounterState
     uint32 lastTickMs = 0;
 };
 
-extern RaidInstanceState<AlgalonEncounterState> algalonEncounterStates;
+struct AlgalonTankCut;
+struct AlgalonPersonalPick;
 
-AlgalonEncounterState* FindState(Player* bot);
+AlgalonEncounterState const* FindState(Player* bot);
 void AlgalonTickEncounterState(PlayerbotAI* botAI);
+
+void ClaimAlgalonTankCut(Player* bot, AlgalonTankCut const& cut);
+void ClaimAlgalonExplosionCover(Player* bot, char const* cover);
+void ClaimAlgalonExplosionPersonal(Player* bot, AlgalonPersonalPick const& pick);
+void DropAlgalonNitroRunner(Player* bot);
+void LatchAlgalonShelter(Player* bot);
+void StartAlgalonKite(Player* bot, ObjectGuid const& hole, AlgalonKite const& kite);
+void NoteAlgalonKite(Player* bot, AlgalonKite const& kite);
+void DropAlgalonKite(Player* bot);
+void RefuseAlgalonKiteHole(Player* bot, ObjectGuid const& hole);
 }
 
 #endif

@@ -60,10 +60,10 @@ bool DiesUnder(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
     return star.under && star.tickHp && state.lastTickMs &&
            DrainDeathMs(star) <= MsUntil(state.underToMs, state.lastTickMs);
 }
+}
 
-AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 leadMs,
-                                     float lowPct = ULDUAR_ALGALON_EXPLOSION_LOW_PCT, Player* bot = nullptr,
-                                     bool underToo = false)
+AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 leadMs, float lowPct, Player* bot,
+                                     bool underToo)
 {
     AlgalonScanUnit const* soonest = nullptr;
     int32 best = std::numeric_limits<int32>::max();
@@ -81,6 +81,8 @@ AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 
     return soonest;
 }
 
+namespace
+{
 float StackedHit(AlgalonEncounterState const& state, Player* bot, AlgalonScanUnit const& first, float topRoll,
                  int32 coverMs, bool underToo = false)
 {
@@ -328,22 +330,6 @@ char const* GetAlgalonExplosionCover(PlayerbotAI* botAI)
     return ExplosionCoverProvider(botAI, cover) == bot ? cover : nullptr;
 }
 
-void ClaimAlgalonExplosionCover(Player* bot, char const* cover)
-{
-    AlgalonEncounterState* state = FindState(bot);
-    AlgalonScanUnit const* star = state ? ExplodingStar(*state, ULDUAR_ALGALON_EXPLOSION_COVER_LEAD_MS,
-                                                        ULDUAR_ALGALON_EXPLOSION_COVER_HP_PCT, bot,
-                                                        state->bigBangCasting)
-                                        : nullptr;
-    if (!star)
-        return;
-
-    state->coverStar = star->guid;
-    state->coverClaimMs = getMSTime();
-    if (RaidObs::Active())
-        RaidObs::Note(bot, "algalon.cover", cover);
-}
-
 AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI)
 {
     AlgalonPersonalPick pick;
@@ -417,25 +403,5 @@ AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI)
         pick.spellId = strongest;
 
     return pick;
-}
-
-void ClaimAlgalonExplosionPersonal(Player* bot, AlgalonPersonalPick const& pick)
-{
-    AlgalonEncounterState* state = FindState(bot);
-    AlgalonScanUnit const* star = state ? ExplodingStar(*state, ULDUAR_ALGALON_EXPLOSION_PERSONAL_LEAD_MS,
-                                                        ULDUAR_ALGALON_EXPLOSION_LOW_PCT, bot, state->bigBangCasting)
-                                        : nullptr;
-    if (!star)
-        return;
-
-    state->personalStars[bot->GetGUID()] = star->guid;
-    if (pick.spellId == SPELL_ALGALON_ICE_BLOCK)
-        state->personalBlocks[bot->GetGUID()] = star->guid;
-
-    if (!RaidObs::Active())
-        return;
-
-    SpellInfo const* info = pick.spellId ? sSpellMgr->GetSpellInfo(pick.spellId) : nullptr;
-    RaidObs::Note(bot, "algalon.personal", pick.consumable ? pick.consumable : (info ? info->SpellName[0] : "?"));
 }
 }

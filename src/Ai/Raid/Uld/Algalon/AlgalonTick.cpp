@@ -22,6 +22,7 @@
 #include "AlgalonPositions.h"
 #include "AlgalonScan.h"
 #include "AlgalonStars.h"
+#include "AlgalonStateWrite.h"
 #include "AlgalonTanks.h"
 #include "AlgalonUnder.h"
 #include "Creature.h"
@@ -192,6 +193,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
 
     Player* handler = ElectHandler(bot, *state, tanks);
     state->handler = handler ? handler->GetGUID() : ObjectGuid::Empty;
+    ReleaseKiteHoles(*state, handler, now);
 
     Player* fireTotem = ElectFireTotemShaman(group, state->fireTotemShaman.Get());
     state->fireTotemShaman = fireTotem ? fireTotem->GetGUID() : ObjectGuid::Empty;

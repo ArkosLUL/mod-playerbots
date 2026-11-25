@@ -367,7 +367,7 @@ bool AlgalonShouldRunForShelter(Player* bot) { return AlgalonHideSlackMs(bot) <=
 
 void AlgalonBoostHideRun(Player* bot, float walk)
 {
-    AlgalonEncounterState* state = FindState(bot);
+    AlgalonEncounterState const* state = FindState(bot);
     if (!state || walk <= ULDUAR_ALGALON_NITRO_MIN_WALK || bot->HasAura(NITRO_BOOSTS_SPEED_SPELL))
         return;
 
@@ -381,7 +381,7 @@ void AlgalonBoostHideRun(Player* bot, float walk)
             return;
         }
 
-        state->nitroRunners.erase(bot->GetGUID());
+        DropAlgalonNitroRunner(bot);
     }
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
@@ -438,17 +438,13 @@ AlgalonHideRole GetAlgalonHideRole(Player* bot)
 
 bool GetAlgalonShelter(Player* bot, Position& shelter)
 {
-    AlgalonEncounterState* state = FindState(bot);
+    AlgalonEncounterState const* state = FindState(bot);
     if (!state || state->holes.empty())
         return false;
 
     AlgalonScanUnit const* hole = ShelterHole(bot, *state);
     if (!hole)
         return false;
-
-    auto const latched = state->shelterAssignments.find(bot->GetGUID());
-    if (latched == state->shelterAssignments.end() || latched->second != hole->guid)
-        state->shelterAssignments[bot->GetGUID()] = hole->guid;
 
     shelter = hole->position;
     return true;
