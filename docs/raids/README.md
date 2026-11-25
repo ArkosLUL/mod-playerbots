@@ -127,7 +127,7 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 ## Boss folder shape
 
 A split boss folder, one holding a `*State.h`, holds per definition stem (a stem without one keeps
-only its class files and a `Common`):
+its class files and a `Common`; its state and tick join a definition stem's):
 
 | File | Holds |
 |---|---|
@@ -138,7 +138,7 @@ only its class files and a `Common`):
 | `<Stem>Tick*.cpp` | one tick per definition, or per distinct gate |
 | `<Stem><Job>.{h,cpp}` | one per job (kite, tanks, healing, …): its decisions, including those actions and triggers make today |
 | `<Stem>Common.{h,cpp}` | lookups and geometry several jobs share |
-| `<Folder>.h` | the folder's face, once outside code calls in: the only header that code includes, besides the class headers in the umbrella headers and `ToCSharedMultipliers.cpp`; it re-exports what that code calls into the namespace it used (`using IccMarrowgar::Name;`, for ToC inside `TrialOfTheCrusaderHelpers`), so a split edits nothing outside |
+| `<Folder>.h` | the folder's face, once outside code calls in: the only header that code includes, besides planner headers and the class headers in the umbrella headers and `ToCSharedMultipliers.cpp`; it re-exports what that code calls into the namespace it used (`using IccMarrowgar::Name;`, for ToC inside `TrialOfTheCrusaderHelpers`), so a split edits nothing outside |
 | `<Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
 
 An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `ICCHelpers_<Stem>`);
@@ -153,7 +153,7 @@ once, in a `Common` both include.
 | Write | Lives in |
 |---|---|
 | Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards, keeping its per-instance per-ms memo |
-| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it), in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it |
+| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it), in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it; one traced in an `ObsGuidMap` or `ObsGuidSet` stays there, written by a `State.cpp` setter |
 | First-asked clock: shared, started when a guard first asks | the tick, behind that guard |
 | Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms) plus whatever else the answer depends on (bot, group, unit), outside the store |
 | Action claim (`Claim…`/`Release…`/`Note…`), an action's write to its bot's slot included | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh |
@@ -174,8 +174,7 @@ pblint enforces the shape: `boss-namespace` (also a function defined twice in a 
 pb-check never links) and `boss-shape` (no `mutable`, no `const_cast`) in a split folder,
 `state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the three
 raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
-`merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call sites are
-reviewed by hand.
+`merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
 
 ## Priority conventions
 

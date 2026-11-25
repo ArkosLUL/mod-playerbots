@@ -647,8 +647,7 @@ pass has no baseline, so it is unmeasured.
 
 - No `checkInterval` or framework memo on `"possible targets no los"` / `"nearest npcs"`: both are
   global values, so a memo goes stale across ticks for every other reader.
-- Do not run `isPossible` before the multipliers — Mimiron's and Algalon's multipliers have side
-  effects, and vetoes are logged.
+- Do not run `isPossible` before the multipliers: vetoes are logged.
 - `GetCreatureListWithEntryInGrid` is **not** a substitute for a LOS sweep: it is a grid container
   only, and `AllCreaturesOfEntryInRange` measures **2D** with both objects' sizes added where
   `AnyUnitInObjectRangeCheck` measures **3D** (`GridNotifiers.h`).

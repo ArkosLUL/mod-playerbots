@@ -823,15 +823,6 @@ def check_spell_difficulty(sources, table: SpellDifficulty) -> list[Finding]:
 SHAPE_RAIDS = ("Uld", "ToC", "ICC")
 SIZE_WARN = 1500
 SIZE_FAIL = 3000
-SIZE_PENDING = {
-    "ToCHelpers_Anubarak.cpp",
-    "ToCHelpers_FactionChampionsDefence.cpp",
-    "UldEncounter_YoggSaron.cpp",
-    "UldEncounter_Algalon.cpp",
-    "UldEncounter_Thorim.cpp",
-    "UldEncounter_Mimiron.cpp",
-    "ICCHelpers_LichKing.cpp",
-}
 BASE_REV = "HEAD"
 
 RE_GUARD_IFNDEF = re.compile(r"^\s*#\s*ifndef\s+(\w+)\s*$")
@@ -884,7 +875,7 @@ def check_file_size(sources) -> list[Finding]:
         lines = len(src.raw.splitlines())
         if lines <= SIZE_WARN:
             continue
-        if lines > SIZE_FAIL and src.path.name not in SIZE_PENDING:
+        if lines > SIZE_FAIL:
             before = base_line_count(src.rel)
             if lines > before:
                 out.append(Finding("file-size", src.rel, 1,

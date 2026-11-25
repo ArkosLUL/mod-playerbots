@@ -40,7 +40,7 @@ does `cfg.hardmode`, whose keys are these names — an unmapped slug means the h
 never applies.
 
 Trial of the Crusader: `gormok-the-impaler`, `acidmaw`, `dreadscale`, `icehowl` and `fire-bomb` →
-`northrend-beasts`; the 28 champions of `ToCHelpers_FactionChampions.h`, both factions →
+`northrend-beasts`; the 28 champions of `FactionChampionsCommon.h`, both factions →
 `faction-champions`; `fjola-lightbane`, `eydis-darkbane` → `val-kyr-twins`. Jaraxxus and Anub'arak
 engage under their encounter's slug. Never alias `the-lich-king`: ICC's boss, and a passive
 boss-flagged unit here. `anub-arak` is also Azjol-Nerub's boss, so a slug cannot tell the two apart.

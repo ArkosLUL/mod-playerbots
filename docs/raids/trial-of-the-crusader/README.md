@@ -200,8 +200,7 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
   - `RaidCombatHelpers`: `IsRaidDpsBot` (not a tank by role or spec, not a healer) is the role every
     DPS resolver and its rule test; also `IsRaidAreaDamage` and `CastRaidThroughputHeal`.
   - `Shared/ToCSharedHelpers.h` aliases `IsToCDpsBot`, `GetToCHumanSkull` and `ToCPetOffPick` to the
-    raid-wide names for `ToCHelpers_Anubarak.cpp` and `AnubarakTriggers.cpp`, which still call
-    them.
+    raid-wide names for Anub'arak's files, which still call them.
   - `RaidDefensive`, `RaidOpener` and `RaidResistAura` take map 649 and their `toc.` keys from ToC
     configs: `TOC_DEFENSIVE_SCOPE` (`Shared/ToCData.cpp`), `TOC_OPENER` (plus the live encounter's
     bosses, `RaidWide/ToCOpenerHelpers.h`), `TOC_RESIST_AURA` (plus the wanted schools and whether fire

@@ -279,7 +279,7 @@ replaced it.
 
 | Key | Class | Gate | Sites |
 |---|---|---|---|
-| `lk.floorsnap` | gap | raid | `FloorSnap` (`ICCHelpers_LichKing.cpp`): a bot sunk through the platform or Frostmourne floor is put back on it |
+| `lk.floorsnap` | gap | raid | `FloorSnap` (`LichKingTick.cpp`): a bot sunk through the platform or Frostmourne floor is put back on it |
 | `ldw.nothreat`, `ldw.spitefulfury` | buffs | iccbuffs | the Deathwhisper definition's tick while live |
 | `pp.heroicbuff`, `pp.spitefulfury` | buffs | iccbuffs | the Putricide definition's tick while live, on every member |
 | `sg.heroicbuff`, `sg.spitefulfury` | buffs | iccbuffs | the Sindragosa definition's tick while live, on every member |
