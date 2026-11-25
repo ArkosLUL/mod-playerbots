@@ -88,7 +88,9 @@
                                      focus alive; each focus pick against its tank and the patches, labelled
                                      by side, each burrower's distance from the patch centre while
                                      on a side tank; each submerge where it went under: the nearest patch, the
-                                     patches alive, its side tank alive and how far, its target; each one's
+                                     patches alive, its side tank alive and how far, its target; each Shadow
+                                     Strike interrupt walk of a tank holding a side or him: the yards, the
+                                     burrowers on it and those under within 20 s; each one's
                                      opener and the three players nearest its exit at the spawn; each one pulled
                                      off its side tank by a non-tank within 15 s of coming up: who, the seconds
                                      since it came up and on the side tank, the puller's casts on it in the 3 s
@@ -535,6 +537,8 @@ BURROWER_SAFE_MS = 30000
 NEAR_FULL = 95.0
 SUBMERGE_JUMP = 15.0
 SHADOW_STRIKE_CAST_MS = 8000
+STRIKE_WALK_GAP_MS = 3000
+STRIKE_WALK_UNDER_MS = 20000
 LAND_SLACK_MS = 1000
 # a row this far after the asked time still answers it when nothing was sampled before
 NEAR_MS = 2000
@@ -4893,6 +4897,58 @@ def burrower_submerges(trace: Trace, samples: Samples | None = None) -> list[dic
     return sorted(out, key=lambda row: (row["t"], row["guid"]))
 
 
+def strike_walks(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Each walk `anubarak interrupt shadow strike` ordered for a tank holding a side or him: its first
+    accepted move row, a later one within STRIKE_WALK_GAP_MS of the last counted as the same walk. The
+    job is the side it held, else `main` while his target was the walker; with it the yards to the
+    move's point, the burrowers whose target it was then, and those of them that went under within
+    STRIKE_WALK_UNDER_MS."""
+    samples = samples or Samples(trace)
+    sides = side_spans(trace)
+    boss = boss_guid(trace)
+    spans = phase_spans(trace)
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    unders = burrower_submerges(trace, samples)
+    last: dict[int, int] = {}
+    out = []
+    for rec in trace.of("move"):
+        if rec.get("by") != "anubarak interrupt shadow strike" or not rec.get("ok"):
+            continue
+        guid, when = rec.get("g"), rec["t"]
+        fresh = when - last.get(guid, -STRIKE_WALK_GAP_MS - 1) > STRIKE_WALK_GAP_MS
+        last[guid] = when
+        if not fresh:
+            continue
+        side = next((side for side in (0, 1) if as_guid(held_at(sides[side], when)) == guid), None)
+        him = samples.recent(boss, when) if boss else None
+        job = f"side {side}" if side is not None else "main" if him and len(him) > 7 and him[7] == guid else None
+        stand = samples.recent(guid, when)
+        if job is None or not stand:
+            continue
+        held = sorted(burrower for burrower in burrowers
+                      if (row := samples.recent(burrower, when)) and row[5] > 0 and len(row) > 7 and row[7] == guid)
+        under = [row for row in unders if row["guid"] in held and when <= row["t"] <= when + STRIKE_WALK_UNDER_MS]
+        out.append({"t": when, "phase": phase_at(spans, when), "guid": guid, "job": job,
+                    "yd": dist2(stand[1:3], (rec["x"], rec["y"])), "held": held, "under": under})
+    return out
+
+
+def show_strike_walks(trace: Trace, samples: Samples) -> None:
+    rows = strike_walks(trace, samples)
+    print("\n  Shadow Strike interrupt walks by a tank holding a side or him, the yards to the walk's point, the"
+          f"\n  burrowers on it then and those that went under within {STRIKE_WALK_UNDER_MS // 1000} s:")
+    if not rows:
+        print("    none")
+        return
+    for row in rows:
+        under = ", ".join(f"{short(trace, sub['guid'])} {clock(sub['t'])} {sub['hp']:.0f}%" for sub in row["under"])
+        print(f"    {clock(row['t']):>9} {row['phase']:4} {trace.name(row['guid'])[:14]:14} {row['job']:6}"
+              f" {row['yd']:5.1f} yd  on it {len(row['held'])}" + (f"  under {under}" if under else ""))
+    held = [row for row in rows if row["held"]]
+    print(f"  {len(rows)} walk(s), {len(held)} holding a burrower, {sum(len(row['under']) for row in rows)}"
+          " of their burrowers under after")
+
+
 def submerge_reasons(row: dict) -> list[str]:
     """What let a burrower go under: no side tank, a dead one, no patch alive, or a target off its side tank."""
     out = []
@@ -5512,6 +5568,8 @@ def show_burrowers(trace: Trace) -> None:
     held = sorted({trace.name(guid) for guid, counts in value_counts(trace, "anub.interrupter").items()
                    if counts.get("1")})
     print(f"  ever held Shadow Strike duty: {', '.join(held) if held else 'nobody'}")
+    if rows:
+        show_strike_walks(trace, samples)
 
     focus = focus_rows(trace)
     if not focus:
@@ -9904,7 +9962,8 @@ SECTIONS = (
      " patch, spheres and tank patches spent per submerge against the allowance and when the side's patch came"
      " back, heroic's kite spheres per submerge and the kite patches down as he went under, flagged under two",
      show_spheres),
-    ("burrowers", "each burrower: life, submerges, Permafrost, Shadow Strike, dead inside 30 s up, exit, side,"
+    ("burrowers", "each burrower: life, submerges, Permafrost, Shadow Strike, the interrupt walks of a tank"
+     " holding a side or him with its burrowers then and those under within 20 s, dead inside 30 s up, exit, side,"
      " pickup, DPS focus per side, casts off every focus, per wave and side the seconds from coming up to the"
      " first focus pick and the side tank's peak Expose Weakness, in phase 3 the anub.p3wave rows and whether"
      " the side tanks lived until the wave died, on older traces focus due per wave and dropped with"
