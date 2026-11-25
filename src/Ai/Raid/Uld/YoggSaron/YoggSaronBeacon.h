@@ -1,0 +1,62 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_YOGGSARONBEACON_H
+#define PLAYERBOTS_YOGGSARONBEACON_H
+
+#include "YoggSaronCommon.h"
+
+class Creature;
+class GameObject;
+class Player;
+class PlayerbotAI;
+class Spell;
+class Unit;
+
+namespace UldYoggSaron
+{
+bool YoggSaronBeaconHealReaches(Unit* unit);
+
+bool YoggSaronMarkCaster(Unit* caster);
+
+bool YoggSaronMarkKicker(Player* bot);
+
+Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);
+
+void YoggSaronBeaconTaunted(Player* bot);
+
+bool YoggSaronBeaconDragging(Player* bot);
+
+Position const* YoggSaronBeaconStageSpot(Player* bot);
+
+Position const& YoggSaronBeaconDragSpot(Player* bot);
+Position const& YoggSaronBeaconHunterSpot(Player* bot);
+
+Unit* YoggSaronBeaconReturning(Player* bot);
+
+uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian);
+
+Unit* YoggSaronHealedGuardianOn(PlayerbotAI* botAI, Player* victim);
+
+Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI);
+bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
+
+bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI);
+
+bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI);
+
+bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI);
+
+bool YoggSaronBearReady(Player* druid);
+
+bool YoggSaronDrainLifeChannelling(Unit* guardian);
+Spell* YoggSaronDrainLifeKickable(Unit* guardian);
+bool YoggSaronHealingCut(Unit* guardian);
+bool YoggSaronBeaconHealOn(Unit* guardian);
+void YoggSaronTickBeacon(PlayerbotAI* botAI);
+}
+
+#endif

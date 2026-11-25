@@ -4,22 +4,27 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERYOGGSARON_H
-#define PLAYERBOTS_ULDENCOUNTERYOGGSARON_H
+#ifndef PLAYERBOTS_YOGGSARONCOMMON_H
+#define PLAYERBOTS_YOGGSARONCOMMON_H
+
+#include <array>
+#include <iterator>
+#include <optional>
+#include <vector>
 
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "UldData.h"
 
-#include <optional>
-#include <vector>
-
 class PlayerbotAI;
 class Creature;
+class GameObject;
 class Item;
 class Player;
 class Unit;
 
+namespace UldYoggSaron
+{
 enum UlduarYoggSaronIds
 {
     ACTION_ILLUSION_DRAGONS = 1,
@@ -456,9 +461,54 @@ extern const Position ULDUAR_YOGG_SARON_BEACON_STAGE_NORTH;
 extern const Position ULDUAR_YOGG_SARON_BEACON_STAGE_SOUTH;
 extern const Position ULDUAR_YOGG_SARON_BEACON_STAGE_NORTHEAST;
 
+constexpr uint32 YOGG_SARON_CACHED_CREATURES[] = {NPC_SARA_PHASE_1, NPC_YOGG_SARON, NPC_BRAIN, NPC_SANITY_WELL,
+                                                  NPC_GUARDIAN_OF_YS, NPC_CRUSHER_TENTACLE, NPC_CONSTRICTOR_TENTACLE,
+                                                  NPC_CORRUPTOR_TENTACLE};
+constexpr uint32 YOGG_SARON_CACHED_DOORS[] = {GO_CHAMBER_ILLUSION_DOORS, GO_ICECROWN_ILLUSION_DOORS,
+                                              GO_STORMWIND_ILLUSION_DOORS};
+
+struct YoggSaronPassReads
+{
+    PlayerbotAI* botAI = nullptr;
+    uint32 passId = 0;
+
+    std::array<bool, std::size(YOGG_SARON_CACHED_CREATURES)> creatureRead{};
+    std::array<ObjectGuid, std::size(YOGG_SARON_CACHED_CREATURES)> creature{};
+
+    std::array<bool, std::size(YOGG_SARON_CACHED_DOORS)> doorRead{};
+    std::array<ObjectGuid, std::size(YOGG_SARON_CACHED_DOORS)> door{};
+
+    struct ClearRead
+    {
+        float x;
+        float y;
+        float radius;
+        bool cleared;
+    };
+    std::vector<ClearRead> tentaclesCleared;
+
+    bool leaveBrainLevelRead = false;
+    bool leaveBrainLevel = false;
+
+    bool platformTentacleRead = false;
+    bool platformTentacleAlive = false;
+
+    bool skullsInArcRead = false;
+    std::vector<ObjectGuid> skullsInArc;
+
+    bool healerStationRead = false;
+    bool healerStationFound = false;
+    Position healerStation;
+
+};
+
+YoggSaronPassReads* YoggSaronPassReadsFor(PlayerbotAI* botAI);
+
 uint32 YoggSaronPhase(PlayerbotAI* botAI);
 
 Creature* YoggSaronNearestCreature(PlayerbotAI* botAI, uint32 entry);
+Creature* YoggSaronFindNearestCreature(Player* bot, uint32 entry);
+GameObject* YoggSaronNearestDoor(PlayerbotAI* botAI, uint32 entry);
 
 bool YoggSaronEncounterActive(PlayerbotAI* botAI);
 bool YoggSaronInPhase1(PlayerbotAI* botAI);
@@ -478,216 +528,20 @@ enum YoggSaronRoom : uint32
 YoggSaronRoom YoggSaronRoomOf(Player* player);
 bool YoggSaronOnBrainLevel(Player* player);
 
-enum YoggSaronRoomState : uint32
-{
-    YOGG_SARON_ROOM_STATE_NONE = 0,
-    YOGG_SARON_ROOM_STATE_WALKING_IN = 1,
-    YOGG_SARON_ROOM_STATE_FIGHTING = 2,
-    YOGG_SARON_ROOM_STATE_DOOR_SHUT = 3,
-    YOGG_SARON_ROOM_STATE_TO_BRAIN = 4,
-    YOGG_SARON_ROOM_STATE_AT_BRAIN = 5,
-    YOGG_SARON_ROOM_STATE_REPRISAL = 6,
-    YOGG_SARON_ROOM_STATE_STAGED = 7,
-};
-
-YoggSaronRoomState YoggSaronRoomStateOf(PlayerbotAI* botAI);
-
 bool YoggSaronRoomMiddle(Player* player, Position& middle);
-
-bool YoggSaronBrainRoomApproachable(PlayerbotAI* botAI);
-
-bool YoggSaronShouldLeaveBrainLevel(PlayerbotAI* botAI);
-
-bool YoggSaronLeavingBrainLevel(Player* bot);
-
-uint32 YoggSaronInduceMadnessLeftMs(PlayerbotAI* botAI);
-
-uint32 YoggSaronExitLeadMs(Player* bot);
 
 uint32 YoggSaronCancelAbilityLock(Player* bot);
 
 uint32 YoggSaronSanityOf(Player* player);
 
-Position YoggSaronBrainSpot(Player* bot);
-
-Position const& YoggSaronPhaseThreeSpot(Player* bot);
-
-std::vector<Unit*> GetYoggSaronSkullsInArc(PlayerbotAI* botAI);
-
-std::vector<Position> GetYoggSaronSkullsInRange(PlayerbotAI* botAI);
-
 float YoggSaronHeadingGap(float from, float to);
-
-uint32 YoggSaronSkullsAhead(std::vector<Position> const& skulls, float x, float y, float heading);
-
-uint32 YoggSaronAngledSkullHeading(std::vector<Position> const& skulls, float x, float y, float targetBearing,
-                                   float& heading);
-
-bool YoggSaronFacingClearOfSkulls(std::vector<Position> const& skulls, float x, float y, float targetX,
-                                  float targetY);
-
-Player* YoggSaronSqueezeVictim(PlayerbotAI* botAI);
-
-bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim);
-
-Unit* YoggSaronPetFallbackTarget(Creature* pet);
-
-Unit* YoggSaronPhase3PetLeftover(PlayerbotAI* botAI);
-
-bool YoggSaronBeaconHealReaches(Unit* unit);
-
-void YoggSaronNoteBrainLinkPair(Unit* owner, Unit* partner);
-
-Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI);
-
-struct YoggSaronPortalWave
-{
-    bool active = false;
-    uint32 ordinal = 0;
-    uint32 msToNextWave = 0;
-    bool portalsUp = false;
-};
-
-YoggSaronPortalWave YoggSaronPortalWaveState(PlayerbotAI* botAI);
-
-std::vector<Player*> GetYoggSaronBrainTeam(PlayerbotAI* botAI);
-
-enum YoggSaronPortalIntent : uint32
-{
-    YOGG_SARON_PORTAL_NOT_TEAM = 0,
-    YOGG_SARON_PORTAL_WAITING = 1,
-    YOGG_SARON_PORTAL_SPREADING = 2,
-    YOGG_SARON_PORTAL_HOLDING = 3,
-    YOGG_SARON_PORTAL_LATE = 4,
-};
-
-YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot);
-
-Creature* YoggSaronPlannedPortal(PlayerbotAI* botAI);
-
-bool YoggSaronPortalWalkPending(PlayerbotAI* botAI);
-
-bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI);
-
-bool YoggSaronReprisalHold(PlayerbotAI* botAI);
-
-Player* YoggSaronRoomHealer(PlayerbotAI* botAI);
-
-Player* YoggSaronReprisalHealTarget(PlayerbotAI* botAI);
-
-char const* YoggSaronReprisalHealSpell(PlayerbotAI* botAI, Player* target);
-
-std::vector<Unit*> GetYoggSaronInterruptCasters(PlayerbotAI* botAI);
-
-bool YoggSaronMarkCaster(Unit* caster);
-
-bool YoggSaronMarkKicker(Player* bot);
-
-std::vector<char const*> YoggSaronInterruptSpells(Player* bot);
-bool YoggSaronCanInterrupt(Player* bot);
-
-std::vector<char const*> YoggSaronInterruptSpellsFor(Player* bot, Unit* caster);
-
-bool YoggSaronInterruptReady(PlayerbotAI* botAI, char const* spell, Unit* caster);
-
-bool YoggSaronInterruptClaimedByOther(Player* bot, Unit* caster);
-void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
-
-std::vector<Unit*> GetYoggSaronChannellingCrushers(PlayerbotAI* botAI);
-
-std::vector<char const*> YoggSaronJudgementSpells(Player* bot);
-
-enum YoggSaronPowerBreakStep : uint32
-{
-    YOGG_SARON_POWER_BREAK_NONE = 0,
-    YOGG_SARON_POWER_BREAK_WALK = 1,
-    YOGG_SARON_POWER_BREAK_HIT = 2,
-    YOGG_SARON_POWER_BREAK_OUT = 3,
-};
-
-YoggSaronPowerBreakStep YoggSaronPowerBreakPlan(PlayerbotAI* botAI, Unit*& crusher, Position& spot);
-
-std::vector<char const*> YoggSaronPowerBreakStrikes(Player* bot);
-
-std::vector<Unit*> GetYoggSaronNovaThreats(PlayerbotAI* botAI, float radius);
-
-uint32 YoggSaronNovaDamageOn(Unit* target);
-
-bool YoggSaronNovaWouldHurt(Unit* target);
-
-uint32 YoggSaronNovaNeedMs(Unit* target, bool now);
-
-bool YoggSaronNovaNearby(PlayerbotAI* botAI);
-
-bool YoggSaronNovaHold(PlayerbotAI* botAI);
-
-uint32 YoggSaronNovaHurtCount(PlayerbotAI* botAI);
-
-bool IsYoggSaronShadowAuraPaladin(Player* bot);
-
-bool YoggSaronShadowAuraHeld(PlayerbotAI* botAI);
-
-bool YoggSaronShadowAuraOtherHeld(PlayerbotAI* botAI);
-
-char const* YoggSaronNovaRaidCover(PlayerbotAI* botAI);
-
-bool YoggSaronBattleRezHeld(PlayerbotAI* botAI);
-
-Player* YoggSaronNovaVictim(PlayerbotAI* botAI);
-
-bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
-bool ClaimYoggSaronNovaWindow(Player* bot);
-
-void AppendYoggSaronTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates);
-
-bool YoggSaronPhase1GuardianPreferred(Unit* candidate, Unit* incumbent);
 
 bool YoggSaronGuardianCountsForSara(Unit* guardian);
 bool YoggSaronGuardianOnTheStack(Unit* guardian);
-bool YoggSaronPhase1TankPullSpot(PlayerbotAI* botAI, Position& spot);
 
 bool YoggSaronInPhase1Room(Player* bot);
 
 bool YoggSaronInPhase1Approach(Player* bot);
-
-void YoggSaronNoteGuardianDeath(Unit* guardian);
-
-bool YoggSaronGuardianDiedWithin(Player* bot, uint32 ms);
-
-bool YoggSaronPhase1GuardianKillable(PlayerbotAI* botAI, Unit* guardian);
-
-Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI);
-
-bool YoggSaronPhase1AoeHold(PlayerbotAI* botAI);
-
-bool YoggSaronLeftoverGuardianKillable(PlayerbotAI* botAI, Unit* guardian);
-
-bool YoggSaronLowGuardianTakesOver(Unit* candidate, Unit* current);
-
-bool YoggSaronLeftoverAoeHold(PlayerbotAI* botAI);
-
-Unit* YoggSaronPhase1TauntTarget(PlayerbotAI* botAI);
-
-Unit* YoggSaronPhase1StackTarget(PlayerbotAI* botAI);
-
-bool YoggSaronBotTankAlive(PlayerbotAI* botAI);
-
-Position YoggSaronCloudLead(Creature* cloud, uint32 leadMs = ULDUAR_YOGG_SARON_CLOUD_LEAD_MS);
-
-bool YoggSaronRouteClearOfClouds(Player* bot, std::vector<Position> const& clouds, float x, float y);
-
-bool YoggSaronWalkCrossesCloud(Player* bot, Position const& to, Position const* exempt = nullptr,
-                               float exemptRadius = 0.0f);
-
-struct YoggSaronHandover
-{
-    bool active = false;
-    bool clearing = false;
-};
-
-YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI);
-
-void YoggSaronTick(PlayerbotAI* botAI);
 
 bool YoggSaronInBodyKnockback(Player* player);
 bool YoggSaronRouteClearOfBody(Player* bot, float x, float y);
@@ -700,137 +554,15 @@ bool YoggSaronBodyDetour(Player* bot, Position const& destination, Position& way
 
 Position YoggSaronBodyRoute(Player* bot, Position const& spot);
 
-bool IsYoggSaronHoldableGuardian(Unit* unit);
-
-Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);
-
-void YoggSaronBeaconTaunted(Player* bot);
-
-bool YoggSaronBeaconDragging(Player* bot);
-
-Position const* YoggSaronBeaconStageSpot(Player* bot);
-
-Position const& YoggSaronBeaconDragSpot(Player* bot);
-Position const& YoggSaronBeaconHunterSpot(Player* bot);
-
-Unit* YoggSaronBeaconReturning(Player* bot);
-
-uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian);
-
-Unit* YoggSaronHealedGuardianOn(PlayerbotAI* botAI, Player* victim);
-
-Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI);
-bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
-
-uint32 YoggSaronGuardiansOn(Player* tank);
-
-uint32 YoggSaronPileHealedOn(Player* tank);
-
-Unit* YoggSaronMortalStrikeTarget(PlayerbotAI* botAI, char const*& reason);
-
-char const* YoggSaronWarlockSummon(PlayerbotAI* botAI);
-
-char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg);
-
-bool YoggSaronPhase3Burn(PlayerbotAI* botAI);
-
-Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI);
-void YoggSaronTankSwapTake(PlayerbotAI* botAI, Player* holder);
-
-bool YoggSaronTankShedding(PlayerbotAI* botAI);
-
-bool YoggSaronTankLowHold(Player* bot);
-
-bool YoggSaronTankWrathHeld(PlayerbotAI* botAI);
-
 bool YoggSaronBeforePhase3(PlayerbotAI* botAI);
-
-Player* YoggSaronTankLayOnHandsTarget(PlayerbotAI* botAI);
-bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank);
-
-Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI);
 
 bool YoggSaronHealerTargetless(PlayerbotAI* botAI);
 
-bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI);
-
-bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI);
-
-bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI);
-
-bool YoggSaronBearReady(Player* druid);
-
-bool YoggSaronRoarExpected(PlayerbotAI* botAI);
-bool YoggSaronRoarCasting(PlayerbotAI* botAI);
-
-Player* YoggSaronRoarPaladin(PlayerbotAI* botAI);
-
-bool YoggSaronRoarAuraHeld(PlayerbotAI* botAI);
-
-bool ClaimYoggSaronRoar(PlayerbotAI* botAI);
-
-bool YoggSaronBrainHeld(PlayerbotAI* botAI);
-bool YoggSaronBrainDotHeld(PlayerbotAI* botAI);
-
-bool YoggSaronGazeActive(PlayerbotAI* botAI);
-bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target);
-
-bool YoggSaronPhase3LustReady(PlayerbotAI* botAI);
-bool YoggSaronHoldableGuardianWithin(Player* bot, float radius);
-
-GuidVector GetYoggSaronGuardiansInSight(PlayerbotAI* botAI);
-
-bool YoggSaronGuardianLoose(PlayerbotAI* botAI);
-bool YoggSaronGuardianLoose(PlayerbotAI* botAI, GuidVector const& guardians);
-bool YoggSaronTauntFadesShort(Player* bot, Unit* guardian);
-
-bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding);
-
-float YoggSaronTankThreatLead(Player* tank, Unit* guardian);
-
-struct YoggSaronPileTurnPlan
-{
-    float heading = 0.0f;
-    int before = 0;
-    int after = 0;
-};
-
-std::vector<float> YoggSaronPileBearings(Player* bot);
-std::optional<YoggSaronPileTurnPlan> YoggSaronPileTurn(PlayerbotAI* botAI);
-Unit* YoggSaronPileTarget(Player* bot, std::vector<Unit*> const& candidates, Unit* current);
-
-bool YoggSaronConstrictorHolding(Unit* unit);
-
-Unit* YoggSaronLiveIllusionMob(PlayerbotAI* botAI, float radius, Position const* centre = nullptr);
-
-std::vector<Unit*> GetYoggSaronRoomIllusionMobs(PlayerbotAI* botAI);
-
-bool YoggSaronIllusionTentacleAllowed(PlayerbotAI* botAI, Unit* tentacle);
-
-bool YoggSaronIllusionStaged(PlayerbotAI* botAI);
-
-bool YoggSaronIllusionStageSpot(Player* bot, Position& spot);
-
-bool YoggSaronIllusionHealerStation(PlayerbotAI* botAI, Position& station);
-
-bool YoggSaronInfluenceTentaclesCleared(PlayerbotAI* botAI);
-
 bool YoggSaronPlatformIdle(PlayerbotAI* botAI);
 
-std::vector<Position> GetYoggSaronCrushWedges(PlayerbotAI* botAI, float searchRadius);
-bool InYoggSaronCrushWedge(std::vector<Position> const& wedges, float x, float y, float arcDegrees);
-
-std::vector<Position> GetYoggSaronCrusherReaches(PlayerbotAI* botAI, float searchRadius);
-bool YoggSaronInCrusherReach(PlayerbotAI* botAI, float radius);
-
-bool YoggSaronCrusherStunHolds(PlayerbotAI* botAI, Unit* crusher);
-
-bool YoggSaronInSwingingCrusherReach(PlayerbotAI* botAI, float slack);
-
-bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position const& destination);
-
-void YoggSaronReleaseStalledWalk(PlayerbotAI* botAI, char const* node, Position const& destination);
-
 bool YoggSaronFearWindowActive(PlayerbotAI* botAI);
+
+bool IsYoggSaronBot(Player* player);
+}
 
 #endif

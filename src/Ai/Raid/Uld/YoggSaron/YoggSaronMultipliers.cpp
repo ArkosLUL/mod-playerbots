@@ -27,7 +27,13 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
+#include "YoggSaronSara.h"
+#include "YoggSaronNova.h"
+#include "YoggSaronBrain.h"
+#include "YoggSaronTentacles.h"
+#include "YoggSaronBeacon.h"
+#include "YoggSaronTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -40,6 +46,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldYoggSaron;
 
 namespace
 {

@@ -11,7 +11,20 @@
 #include "Pet.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
+#include "YoggSaronSara.h"
+#include "YoggSaronNova.h"
+#include "YoggSaronPortals.h"
+#include "YoggSaronIllusions.h"
+#include "YoggSaronBrain.h"
+#include "YoggSaronBrainLink.h"
+#include "YoggSaronTentacles.h"
+#include "YoggSaronBeacon.h"
+#include "YoggSaronTanks.h"
+#include "YoggSaronInterrupts.h"
+#include "YoggSaronRoar.h"
+#include "YoggSaronPhase3.h"
+#include "YoggSaronWalk.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
@@ -28,6 +41,7 @@
 #include <TankAssistStrategy.h>
 
 using namespace EncounterHelpers;
+using namespace UldYoggSaron;
 
 bool YoggSaronTrigger::IsDesignatedBotTank()
 {
@@ -70,14 +84,7 @@ bool YoggSaronTrigger::IsInBrainLevel() { return YoggSaronOnBrainLevel(bot); }
 
 bool YoggSaronTrigger::PhaseThreeStationReaches(Unit* target)
 {
-    Position const& spot = YoggSaronPhaseThreeSpot(bot);
-    float const reach = PlayerbotAI::IsMelee(bot)
-                            ? sPlayerbotAIConfig.MeleeDistance + bot->GetCombatReach() + target->GetCombatReach()
-                            : sPlayerbotAIConfig.SpellDistance;
-
-    return spot.GetExactDist2d(target->GetPositionX(), target->GetPositionY()) -
-               ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS <=
-           reach;
+    return YoggSaronPhaseThreeStationReaches(bot, target);
 }
 
 bool YoggSaronTrigger::IsYoggSaronFight() { return YoggSaronEncounterActive(botAI); }
