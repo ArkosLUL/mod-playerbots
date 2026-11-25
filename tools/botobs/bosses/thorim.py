@@ -3,7 +3,8 @@
 
     thorim.py <file>           every section
     thorim.py <file> --deaths  deaths by mechanic, phase 1 and phase 2 apart
-    thorim.py <file> --phase2  Chain Lightning, tank deaths, his cannot-reach flag and stretches held without
+    thorim.py <file> --phase2  Chain Lightning, tank deaths, healer mana and the tanks' intake against healing
+                               up to the first tank death, his cannot-reach flag and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
                                opening trade and how far it dragged him, Thorim's
                                spot and facing, tank trades, the waiting tank, chain bridges, melee
@@ -19,10 +20,11 @@
                                  and how far, who died after which crossing
     thorim.py <file> --shelters  each Lightning Charge against the camp: who walked to a shelter row or a
                                  cone step, how far, who got there, who the cone hit (walking or not) and
-                                 which of Sif's slows were on them
+                                 which of Sif's slows were on them, and the rows that lay in the live cone
     thorim.py <file> --ringcone  each Lightning Charge against the melee ring: who it hit and what they were
                                  doing (unable to move, walking, held out of it, standing, past melee reach),
-                                 and how many ring walks were held for crossing the lit cone
+                                 how many ring walks were held for crossing the lit cone, and the Blizzard
+                                 steps ordered across it
     thorim.py <file> --colossus  each Runic Colossus Smash against the gauntlet healers: how far off his facing
                                  and his target each stood, the move that put it there, who it hit or killed
     thorim.py <file> --chainwait each orb 1 or 2 against the camp: shelter walks held until Chain Lightning
@@ -43,6 +45,7 @@ from __future__ import annotations
 
 import bisect
 import collections
+import functools
 import math
 import pathlib
 import re
@@ -52,7 +55,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import NEAREST, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
+from raidobs.paths import RAID_ROOT  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
@@ -127,6 +131,10 @@ THUNDER_ORB_SPOTS = ((2145.50, -222.62), (2164.20, -233.47), (2164.55, -293.00),
 ORB_MATCH = 4.0
 CHAIN_WAIT_ORBS = (1, 2)
 SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step)?$")
+SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
+THORIM_SOURCE = RAID_ROOT / "Uld" / "Util" / "UldEncounter_Thorim.cpp"
+SHELTER_TABLE = re.compile(r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=\s*\{\{(.*?)\}\};", re.S)
+SHELTER_ROW = re.compile(r"\{\s*(\d+)\s*,\s*(\d+)\s*,\s*Position\s*\(\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,")
 WAIT_LOOK_MS = 4800
 CHAIN_LOOK_MS = (-1000, 3000)
 CAMP_CHAIN_BRIDGE = 4
@@ -143,6 +151,12 @@ STALL_TAIL_MS = 2000
 STALL_SHOWN_MS = 1000
 STALL_SLACK_MS = 300
 TANK_CHARGES = ("feral charge - bear", "intercept", "charge")
+CONE_HALF = math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_CONE_ANGLE")) / 2.0
+RING_CONE_HALF = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_MARGIN"))
+CONE_STEP_EDGE = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_CONE_STEP_MARGIN"))
+CAMP_CONE_HALF = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_RANGED_MARGIN"))
+CONE_WALK_SAMPLE = radius("ULDUAR_THORIM_RING_CONE_WALK_SAMPLE")
+HEALER_MARKS_S = (0, 60, 120, 180)
 
 
 def mine(trace: Trace) -> bool:
@@ -227,6 +241,41 @@ def angle_off(first: float, second: float) -> float:
 
 def bearing(source, target) -> float:
     return math.atan2(target[1] - source[1], target[0] - source[0])
+
+
+def lit_orb_spot(trace: Trace, lit: int):
+    guid = next((int(note["txt"]) for note in notes(trace, "thorim.lightningorb")
+                 if note["t"] == lit and str(note.get("txt")).isdigit() and str(note.get("txt")) != "0"), None)
+    return at(trace, guid, lit, NEAREST) if guid else None
+
+
+def parse_shelter_rows(text: str) -> dict[tuple[int, int], tuple[float, float]]:
+    found = SHELTER_TABLE.search(text)
+    return ({(int(orb), int(slot)): (float(x), float(y)) for orb, slot, x, y in SHELTER_ROW.findall(found.group(1))}
+            if found else {})
+
+
+@functools.lru_cache(maxsize=1)
+def shelter_rows() -> dict[tuple[int, int], tuple[float, float]]:
+    try:
+        return parse_shelter_rows(THORIM_SOURCE.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return {}
+
+
+def ring_walk_crosses_cone(start, end, boss, orb) -> bool:
+    axis = bearing(boss, orb)
+    off = angle_off(bearing(boss, start), axis)
+    if off <= CONE_STEP_EDGE:
+        return False
+    edge = CONE_STEP_EDGE if off <= RING_CONE_HALF else RING_CONE_HALF
+    samples = int(dist2(start, end) / CONE_WALK_SAMPLE) + 1
+    for index in range(1, samples + 1):
+        fraction = index / samples
+        sample = (start[0] + (end[0] - start[0]) * fraction, start[1] + (end[1] - start[1]) * fraction)
+        if angle_off(bearing(boss, sample), axis) <= edge:
+            return True
+    return False
 
 
 def quantile(values, fraction: float):
@@ -613,6 +662,33 @@ def pickup_line(phase: Phase2) -> str:
             f"swing{'' if swings == 1 else 's'}")
 
 
+def healer_line(phase: Phase2) -> str:
+    trace = phase.trace
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    marks: dict = {}
+    for snap in frames(trace):
+        for mark in HEALER_MARKS_S:
+            when = phase.start + mark * 1000
+            if mark in marks or snap["t"] < when or when > phase.end:
+                continue
+            power = [row[6] for row in snap.get("u", []) if row[0] in healers and len(row) > 6 and row[5] > 0]
+            marks[mark] = (sum(power) / len(power) if power else None, len(power))
+    mana = "/".join("-" if mark not in marks or marks[mark][0] is None else f"{marks[mark][0]:.0f}"
+                    for mark in HEALER_MARKS_S)
+    alive = "/".join(str(marks[mark][1]) if mark in marks else "-" for mark in HEALER_MARKS_S)
+    until = first_tank_death(trace, phase.start) or phase.end
+    span = max((until - phase.start) / 1000.0, 1.0)
+    window = range(phase.start, until)
+    taken = sum(rec.get("a", 0) for rec in trace.of("dmg") if rec.get("d") in phase.tanks and rec["t"] in window)
+    healed = sum(rec.get("a", 0) - rec.get("oh", 0) for rec in trace.of("heal")
+                 if rec.get("d") in phase.tanks and rec["t"] in window)
+    absorbed = sum(rec.get("a", 0) for rec in trace.of("abs") if rec.get("d") in phase.tanks and rec["t"] in window)
+    marks_text = "/".join(f"+{mark}" for mark in HEALER_MARKS_S)
+    return (f"mana at {marks_text} s {mana}% (alive {alive}); on the tanks to the first tank death "
+            f"{taken / span / 1000.0:.1f}k/s taken, {healed / span / 1000.0:.1f}k/s healed, "
+            f"{absorbed / span / 1000.0:.1f}k/s absorbed")
+
+
 def show_phase2(trace: Trace) -> None:
     print("PHASE 2")
     if not mine(trace):
@@ -627,6 +703,7 @@ def show_phase2(trace: Trace) -> None:
           f"{(phase.end - start) / 1000.0:.1f} s on the floor; settled snapshots with a tank holding him {c['held']}")
     print(f"  chain lightning   {chain_line(phase)}")
     print(f"  tank deaths       {tank_death_line(phase)}")
+    print(f"  healers           {healer_line(phase)}")
     print(f"  untouchable       {untouchable_line(phase)}")
     print(f"  pickup            {pickup_line(phase)}")
     print(f"  opening           {opening_line(phase)}")
@@ -1092,6 +1169,7 @@ class ShelterWalks:
         self.trace = trace
         self.start = start
         self.camp = {note.get("g") for note in notes(trace, "thorim.rangedslot")}
+        self.boss = thorim_guid(trace)
         self.shelters = [note for note in notes(trace, "thorim.shelter") if " orb " in str(note.get("txt"))]
         self.moves = [rec for rec in trace.of("move") if rec.get("by") == RING_MOVER and "x" in rec]
         self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
@@ -1102,12 +1180,20 @@ class ShelterWalks:
         walkers: dict = {}
         for note in self.shelters:
             if lit - SHELTER_LEAD_MS <= note["t"] <= cast:
-                walker = walkers.setdefault(note.get("g"), {"step": False})
-                walker["step"] |= str(note.get("txt")).endswith(" step")
+                text = str(note.get("txt"))
+                walker = walkers.setdefault(note.get("g"), {"step": False, "row": None})
+                walker["step"] |= text.endswith(" step")
+                if walker["row"] is None and (found := SHELTER_NOTE.match(text)):
+                    walker["row"] = shelter_rows().get((int(found.group(2)), int(found.group(1))))
         hit = {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS}
         dead = {death["g"] for death in self.deaths if abs(death["t"] - cast) <= CHAIN_DEATH_MS}
+        orb = lit_orb_spot(self.trace, lit)
+        boss = at(self.trace, self.boss, lit, NEAREST, CHAIN_POSITION_MS)
         for guid, walker in walkers.items():
             heading = [rec for rec in self.moves if rec.get("g") == guid and lit - SHELTER_LEAD_MS <= rec["t"] <= cast]
+            row = walker["row"]
+            walker["row_in_cone"] = bool(row and orb and boss and
+                                         angle_off(bearing(boss, row), bearing(boss, orb)) <= CAMP_CONE_HALF)
             begin = at(self.trace, guid, lit, NEAREST, CHAIN_POSITION_MS)
             end = at(self.trace, guid, cast, NEAREST, CHAIN_POSITION_MS)
             target = (heading[-1]["x"], heading[-1]["y"]) if heading else None
@@ -1164,22 +1250,30 @@ def show_shelters(trace: Trace) -> None:
         there = sum(1 for walker in walkers.values()
                     if walker["left"] is not None and walker["left"] <= SHELTER_ARRIVED)
         hit = [guid for guid, walker in walkers.items() if walker["hit"]]
+        in_cone = [walker for walker in walkers.values() if walker["row_in_cone"]]
         early = first_tank is None or cast < first_tank
         counts = {"walks": len(walkers), "steps": sum(walker["step"] for walker in walkers.values()), "there": there,
                   "hit": len(hit), "dead": sum(walker["dead"] for walker in walkers.values()),
                   "slowed hit": sum(1 for guid in hit if walkers[guid]["slowed"]),
-                  "off a walk": len(read["off_walk"]), "dead off a walk": read["dead_off_walk"]}
+                  "off a walk": len(read["off_walk"]), "dead off a walk": read["dead_off_walk"],
+                  "rows in cone": len(in_cone), "rows in cone stepped": sum(walker["step"] for walker in in_cone),
+                  "rows in cone hit": sum(walker["hit"] for walker in in_cone),
+                  "rows in cone dead": sum(walker["dead"] for walker in in_cone)}
         for key, n in counts.items():
             total[key] += n
             if early:
                 total["early " + key] += n
+        cone_text = (f"; rows in the live cone {len(in_cone)} (stepped {counts['rows in cone stepped']}, hit "
+                     f"{counts['rows in cone hit']})" if in_cone else "")
         print(f"  +{(when - start) / 1000.0:.1f} s: walks {counts['walks']} (steps {counts['steps']}), there "
               f"{there}, hit {counts['hit']}, dead {counts['dead']}; camp hit off a walk {counts['off a walk']}"
-              + "".join(f"; {shelter_walk_text(trace, guid, walkers[guid])}" for guid in hit))
+              + cone_text + "".join(f"; {shelter_walk_text(trace, guid, walkers[guid])}" for guid in hit))
     print(f"  all: walks {total['walks']} (steps {total['steps']}), there {total['there']}, hit {total['hit']} "
           f"({total['slowed hit']} slowed), dead {total['dead']}; camp hit off a walk {total['off a walk']}, dead "
-          f"{total['dead off a walk']}; before the first tank death walks {total['early walks']} (steps "
-          f"{total['early steps']}), hit {total['early hit']}, dead {total['early dead']}")
+          f"{total['dead off a walk']}; rows in the live cone {total['rows in cone']} (stepped "
+          f"{total['rows in cone stepped']}, hit {total['rows in cone hit']}, dead {total['rows in cone dead']}); "
+          f"before the first tank death walks {total['early walks']} (steps {total['early steps']}), hit "
+          f"{total['early hit']}, dead {total['early dead']}")
 
 
 class RingCone:
@@ -1214,7 +1308,20 @@ class RingCone:
             hits[guid] = {"kind": kind, "mover": walks[-1].get("by") if walks else None,
                           "far": bool(where and boss and dist2(where, boss) > RING_REACH),
                           "dead": abs(self.deaths.get(guid, -CHAIN_DEATH_MS * 10) - cast) <= CHAIN_DEATH_MS}
-        return {"held": held, "hits": hits}
+        return {"held": held, "hits": hits, "crossing": self.crossing_steps(lit, cast)}
+
+    def crossing_steps(self, lit: int, cast: int) -> set:
+        orb = lit_orb_spot(self.trace, lit)
+        crossing = set()
+        for rec in self.moves:
+            if (not orb or rec.get("by") != BLIZZARD_MOVER or not rec.get("ok") or "x" not in rec
+                    or not lit <= rec["t"] <= cast):
+                continue
+            boss = at(self.trace, self.boss, rec["t"], NEAREST, CHAIN_POSITION_MS)
+            where = at(self.trace, rec["g"], rec["t"], NEAREST, CHAIN_POSITION_MS)
+            if boss and where and ring_walk_crosses_cone(where, (rec["x"], rec["y"]), boss, orb):
+                crossing.add(rec["g"])
+        return crossing
 
 
 def ring_hit_text(trace: Trace, guid, hit: dict) -> str:
@@ -1238,25 +1345,29 @@ def show_ringcone(trace: Trace) -> None:
     total = collections.Counter()
     for when, cast in cone_windows(trace, start):
         read = cone.read(when, cast)
-        hits, held = read["hits"], read["held"]
+        hits, held, crossing = read["hits"], read["held"], read["crossing"]
         dead = sum(hit["dead"] for hit in hits.values())
         held_hit = sum(1 for guid in held if guid in hits)
+        crossing_hit = sum(1 for guid in crossing if guid in hits)
         early = first_tank is None or cast < first_tank
         for key, n in (("hit", len(hits)), ("dead", dead), ("held walks", len(held)), ("held walks hit", held_hit),
+                       ("crossing", len(crossing)), ("crossing hit", crossing_hit),
                        ("far", sum(hit["far"] for hit in hits.values())),
                        *((kind, sum(hit["kind"] == kind for hit in hits.values())) for kind in RING_HIT_KINDS)):
             total[key] += n
             if early:
                 total["early " + key] += n
-        if not hits and not held:
+        if not hits and not held and not crossing:
             continue
         held_text = f"held {len(held)} ({held_hit} hit)" if cone.probed else "held -"
-        print(f"  +{(when - start) / 1000:.1f} s: ring hit {len(hits)}, dead {dead}; {held_text}"
+        crossing_text = f"; Blizzard steps across it {len(crossing)} ({crossing_hit} hit)" if crossing else ""
+        print(f"  +{(when - start) / 1000:.1f} s: ring hit {len(hits)}, dead {dead}; {held_text}{crossing_text}"
               + "".join(f"; {ring_hit_text(trace, guid, hit)}" for guid, hit in hits.items()))
     kinds = ", ".join(f"{kind} {total[kind]}" for kind in RING_HIT_KINDS)
     held_text = (f"held walks {total['held walks']}, {total['held walks hit']} hit" if cone.probed
                  else "no thorim.ringconehold probe (a build before it)")
     print(f"  all: ring hit {total['hit']} ({kinds}; past reach {total['far']}), dead {total['dead']}; {held_text}; "
+          f"Blizzard steps across the lit cone {total['crossing']}, {total['crossing hit']} hit; "
           f"before the first tank death hit {total['early hit']}, dead {total['early dead']}")
 
 

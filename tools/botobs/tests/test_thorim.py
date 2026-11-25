@@ -3,10 +3,11 @@
     python -m unittest discover -s tools/botobs/tests
 
 A synthetic phase 2 pins one tank trade, a Chain Lightning cast from both tanks into slot 2, the waiting tank
-on the off-tank spot and the hazards on each tank; a Sif Blizzard over slot 2 pins the ring Blizzard section; a
-second cast from the camp through a stepped slot 0 into slot 2 pins the chains section; one lit orb with a slowed
-camp bot dying short of its row and another on a cone step pins the shelters section; the same orb over a held
-ring walk and a ring walker dying past reach pins the ring cone section; a Runic Colossus Smash over a healer on his
+on the off-tank spot, the hazards on each tank and a healer's mana; a Sif Blizzard over slot 2 pins the ring
+Blizzard section; a second cast from the camp through a stepped slot 0 into slot 2 pins the chains section; one lit
+orb with a slowed camp bot dying short of its row in the live cone and another on a cone step pins the shelters
+section; the same orb over a held ring walk and a ring Blizzard step across the cone dying past reach pins the ring
+cone section; a Runic Colossus Smash over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
@@ -131,6 +132,18 @@ class Phase2(unittest.TestCase):
     def test_pickup_at_the_landing(self):
         self.assertIn("pickup            a tank on him at +0.0 s; before it Thorim's melee on non-tanks 0k from 0 swings",
                       self.text)
+
+    def test_healer_mana_and_the_tanks_intake(self):
+        records = pull()
+        for rec in records:
+            if rec.get("e") == "snap":
+                rec["u"].append([HEALER, 2135.0, -270.0, 419.8, 0, 100, 80 - (rec["t"] - 1000) / 1000, THORIM])
+        records += [{"t": 12000, "e": "heal", "s": HEALER, "d": TANK_A, "sp": 2061, "a": 9000, "oh": 1200,
+                     "hp": 90.0},
+                    {"t": 13000, "e": "abs", "d": TANK_B, "s": HEALER, "sp": 48066, "a": 3900}]
+        text = printed(thorim.show_phase2, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("healers           mana at +0/+60/+120/+180 s 80/-/-/-% (alive 1/-/-/-); on the tanks to the "
+                      "first tank death 0.9k/s taken, 0.2k/s healed, 0.1k/s absorbed", text)
 
     def test_pickup_after_a_loose_landing(self):
         records = pull()
@@ -329,12 +342,13 @@ CASTER = 8807
 ORB = (1 << 32) | 4
 
 
-def shelter_pull() -> list[dict]:
+def shelter_pull(orb=(2115.5, -206.5)) -> list[dict]:
     records = pull()
     records[0]["roster"].append({"g": CASTER, "n": "Flicker", "r": "ranged", "c": 8, "h": 0})
     for rec in records:
         if rec.get("e") == "snap":
             rec["u"].append([CASTER, 2140.0, -255.0, 419.7, 0, 100, 80, THORIM])
+            rec["u"].append([ORB, orb[0], orb[1], 433.3, 0, 100, 0, 0])
     records += [
         {"t": 1000, "e": "note", "g": RANGED, "k": "thorim.rangedslot", "txt": "5"},
         {"t": 1000, "e": "note", "g": CASTER, "k": "thorim.rangedslot", "txt": "4"},
@@ -354,24 +368,44 @@ def shelter_pull() -> list[dict]:
 
 
 class Shelters(unittest.TestCase):
-    def test_a_slowed_walk_short_of_its_row_and_a_step_there(self):
+    def test_a_slowed_walk_short_of_its_row_in_the_live_cone_and_a_step_there(self):
         text = printed(thorim.show_shelters, load(shelter_pull()))
-        self.assertIn("+4.0 s: walks 2 (steps 1), there 1, hit 1, dead 1; camp hit off a walk 0; Darter row 18.0 yd "
-                      "short 18.0 slowed Volley dead", text)
+        self.assertIn("+4.0 s: walks 2 (steps 1), there 1, hit 1, dead 1; camp hit off a walk 0; rows in the live "
+                      "cone 1 (stepped 0, hit 1); Darter row 18.0 yd short 18.0 slowed Volley dead", text)
         self.assertIn("all: walks 2 (steps 1), there 1, hit 1 (1 slowed), dead 1; camp hit off a walk 0, dead 0; "
-                      "before the first tank death walks 2 (steps 1), hit 1, dead 1", text)
+                      "rows in the live cone 1 (stepped 0, hit 1, dead 1); before the first tank death walks 2 "
+                      "(steps 1), hit 1, dead 1", text)
+
+    def test_a_step_taken_at_once_from_a_row_in_the_live_cone(self):
+        text = printed(thorim.show_shelters, load(shelter_pull(orb=(2165.5, -256.5))))
+        self.assertIn("camp hit off a walk 0; rows in the live cone 1 (stepped 1, hit 0); Darter row", text)
+        self.assertIn("rows in the live cone 1 (stepped 1, hit 0, dead 0)", text)
+
+    def test_a_row_outside_the_live_cone(self):
+        self.assertIn("rows in the live cone 0 (stepped 0, hit 0, dead 0)",
+                      printed(thorim.show_shelters, load(shelter_pull(orb=(2115.5, -306.5)))))
+
+    def test_the_shelter_table_parses(self):
+        rows = thorim.parse_shelter_rows("std::array<ThorimShelterSpot, 2> const ULDUAR_THORIM_SHELTER_SPOTS = {{\n"
+                                         "    {0, 4, Position(2142.00f, -255.35f, 419.771f)},\n"
+                                         "    {6, 5, Position(2133.50f, -246.85f, 419.652f)},\n}};")
+        self.assertEqual({(0, 4): (2142.0, -255.35), (6, 5): (2133.5, -246.85)}, rows)
+        self.assertTrue(thorim.shelter_rows())
 
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
                       printed(thorim.show_shelters, load(pull())))
 
 
-def ring_cone_pull() -> list[dict]:
+def ring_cone_pull(step=(2108.3, -266.1)) -> list[dict]:
     records = chain_pull()
+    for rec in records:
+        if rec.get("e") == "snap":
+            rec["u"].append([ORB, 2135.2, -302.5, 433.3, 0, 100, 0, 0])
     records += [
         {"t": 5000, "e": "note", "g": RANGED, "k": "thorim.lightningorb", "txt": str(ORB)},
         {"t": 5200, "e": "note", "g": MELEE, "k": "thorim.ringconehold", "txt": "hold"},
-        {"t": 6000, "e": "move", "g": MELEE_B, "k": "point", "ok": 1, "x": 2131.0, "y": -258.0,
+        {"t": 6000, "e": "move", "g": MELEE_B, "k": "point", "ok": 1, "x": step[0], "y": step[1],
          "by": "thorim sif blizzard action"},
         {"t": 9500, "e": "note", "g": MELEE, "k": "thorim.ringconehold", "txt": "none"},
         {"t": 10000, "e": "dmg", "s": THORIM, "d": MELEE_B, "sp": 62466, "a": 26000, "ok": 4000, "hp": 100.0},
@@ -382,12 +416,18 @@ def ring_cone_pull() -> list[dict]:
 
 
 class RingCone(unittest.TestCase):
-    def test_a_walker_past_reach_dies_and_a_held_walk_stays_clear(self):
+    def test_a_step_across_the_cone_dies_past_reach_and_a_held_walk_stays_clear(self):
         text = printed(thorim.show_ringcone, load(ring_cone_pull()))
-        self.assertIn("+4.0 s: ring hit 1, dead 1; held 1 (0 hit); Edge walking (thorim sif blizzard action), "
-                      "past reach, dead", text)
+        self.assertIn("+4.0 s: ring hit 1, dead 1; held 1 (0 hit); Blizzard steps across it 1 (1 hit); Edge walking "
+                      "(thorim sif blizzard action), past reach, dead", text)
         self.assertIn("all: ring hit 1 (blocked 0, walking 1, held 0, standing 0; past reach 1), dead 1; held walks "
-                      "1, 0 hit; before the first tank death hit 1, dead 1", text)
+                      "1, 0 hit; Blizzard steps across the lit cone 1, 1 hit; before the first tank death hit 1, "
+                      "dead 1", text)
+
+    def test_a_step_on_its_own_side_of_the_cone(self):
+        text = printed(thorim.show_ringcone, load(ring_cone_pull(step=(2131.0, -258.0))))
+        self.assertIn("+4.0 s: ring hit 1, dead 1; held 1 (0 hit); Edge walking", text)
+        self.assertIn("Blizzard steps across the lit cone 0, 0 hit", text)
 
     def test_without_the_hold_probe(self):
         records = [rec for rec in ring_cone_pull() if rec.get("k") != "thorim.ringconehold"]

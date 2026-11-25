@@ -877,9 +877,10 @@ static bool ThorimWalkBeatsCone(Player* bot, Position const& spot, uint32 setOff
 }
 
 static bool ThorimCampConeStep(Player* bot, Unit* boss, Unit* orb, Position const& shelter, Position& out,
-                               uint32 setOffMs)
+                               uint32 setOffMs, bool shelterInCone = false)
 {
-    float const reach = std::min(ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS, ThorimConeReach(bot, setOffMs));
+    float const coneReach = ThorimConeReach(bot, setOffMs);
+    float const reach = shelterInCone ? coneReach : std::min(ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS, coneReach);
     if (reach < ULDUAR_THORIM_SWEEP_STEP)
         return false;
 
@@ -1034,7 +1035,7 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
     {
         held.orb = orb->GetGUID();
         held.sheltered = false;
-        held.stepSought = false;
+        held.stepSoughtMs = 0;
         held.stepped = false;
         held.chainChecked = false;
         held.chainWait = false;
@@ -1070,13 +1071,18 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
         return true;
     }
 
-    if (!held.stepSought && !bot->HasUnitState(UNIT_STATE_ROOT) && ThorimCampSpotInLitCone(botAI, *bot) &&
-        (ThorimCampSpotInLitCone(botAI, shelter) ||
-         (bot->GetExactDist2d(&shelter) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE &&
-          !ThorimWalkBeatsCone(bot, shelter, getMSTime()))))
+    if (!held.stepped &&
+        (!held.stepSoughtMs ||
+         GetMSTimeDiffToNow(held.stepSoughtMs) >= ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS) &&
+        !bot->HasUnitState(UNIT_STATE_ROOT) && ThorimCampSpotInLitCone(botAI, *bot))
     {
-        held.stepSought = true;
-        held.stepped = ThorimCampConeStep(bot, boss, orb, shelter, held.step, getMSTime());
+        bool const shelterInCone = ThorimCampSpotInLitCone(botAI, shelter);
+        if (shelterInCone || (bot->GetExactDist2d(&shelter) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE &&
+                              !ThorimWalkBeatsCone(bot, shelter, getMSTime())))
+        {
+            held.stepSoughtMs = getMSTime();
+            held.stepped = ThorimCampConeStep(bot, boss, orb, shelter, held.step, getMSTime(), shelterInCone);
+        }
     }
 
     out = held.stepped ? held.step : shelter;
@@ -3682,8 +3688,8 @@ bool ThorimRingBlizzardStep(PlayerbotAI* botAI, Player* bot, Position& out)
             (pass.clearOfPath && pathAhead.empty()) || (clearHere && !pass.clearOfSlots))
             continue;
 
-        auto const accept = [botAI, bot, boss, pass, clearHere, tankClearance, &outOfCone, &clearOf, &clearOfPath,
-                             &otherSlots, &camp](float x, float y)
+        auto const accept = [botAI, bot, boss, pass, tankClearance, &outOfCone, &clearOf, &clearOfPath, &otherSlots,
+                             &camp](float x, float y)
         {
             if (x < ULDUAR_THORIM_ARENA_BOX_MIN_X || x > ULDUAR_THORIM_ARENA_BOX_MAX_X ||
                 y < ULDUAR_THORIM_ARENA_BOX_MIN_Y || y > ULDUAR_THORIM_ARENA_BOX_MAX_Y || !outOfCone(x, y) ||
@@ -3697,7 +3703,7 @@ bool ThorimRingBlizzardStep(PlayerbotAI* botAI, Player* bot, Position& out)
                 (pass.clearOfPath && !clearOfPath(x, y)))
                 return false;
 
-            if (clearHere && RingWalkCrossesLitCone(botAI, bot, Position(x, y, 0.0f)))
+            if (RingWalkCrossesLitCone(botAI, bot, Position(x, y, 0.0f)))
                 return false;
 
             return !pass.clearOfTanks ||

@@ -3026,3 +3026,76 @@ in reach, so it still walks into 35.8°; seeds inside a slot of 4 (w50 uld6 +102
 **Questions for the user:** none.
 
 **Shared code touched:** none (Thorim files and the Thorim reader).
+
+## Round 31 (window 51: build c9b718c29 with R30; window 50: build 0200b8827 with R29)
+
+**Data:** `window51-thorim.md` (R30 on R29) and `window50-thorim.md` (R29), session scratchpad. Traces w51
+`603_{14,17,13,18,15,16}_thorim_{1795618428,1795618485,1795618398,1795618537,1795618445,1795618452}` (uld1, uld4,
+uld2, uld5, uld3, uld6), read with `thorim.py --spree/--shelters/--chains/--ringwait/--blizzard/--stalled`; corpus
+figures over the 73 hard-mode pulls since 11-24 18:00 (session scratchpad `thorim_r31/`).
+
+| Pool | w51 (R30) |
+|---|---|
+| uld1 (A) | wipe 15.1%: Volley 1 (+77 s), then tanks from +102.6 s, melee 22, US 3, LC 2, Volley 1 |
+| uld4 (A) | **kill, hard, 3**: LC 2 (+31 s cone step 3.0 yd short under Frostbolt; +106 s healer on a stalled walk), US 1 (+187 s) |
+| uld2 (B) | **kill, hard, 3**: Volley 1 (+170 s), tank melee 2 (+177 s) |
+| uld5 (B) | wipe 36.0%: Smash 1 (P1 healer), CL 3 (+11.9 s, the opening chain through the corridor bear), then tanks +119.8 s, melee 22, Blizzard 1, US 1 |
+| uld3 (C) | kill, normal mode, 0 (phase 2 at 3:35) |
+| uld6 (C) | kill, hard, 8: Blizzard 1 (ring +79 s), CL 3 (+117 s camp ×2 and +132 s slot 2, all low health), US 1, Blizzard 1 and melee 1 on tanks, CL 1 (+192 s) |
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Done rule on R30's build: A (uld4, 3) and B (uld2, 3) in hard
+mode; C only in normal mode (uld3) or with 8 (uld6). Not polished.
+
+**R30 verdict.** Killing Spree hold: **held in A, B and C** (uld5 had no spree): 10 sprees from ring bots, all
+5.6-8.4 s after the lit, in a chain 0, in the cone 0 (w49-w50: 4 chains, 3 dead past); the opening chain deaths this
+window (uld5 3) hit no spree. Shelter rows in the live cone: **not exercised**, no cone with him on the west seat
+(x ≤ 2108) in w51; no camp bot died on a row (w49 uld4 4). First tank death p50 +167 s (w49-w50 +120 s), raid %/s
+0.38-0.54.
+
+**Failure picked: walks stalled by the booking, and the waiting tank's charge** (failures 2 and 3).
+- w51 uld5 +9.57 s: corridor bear Uldvab, walking from the jump landing to the off-tank spot (move issued +9.26 s),
+  cast `feral charge - bear` (rel 18) and landed at (2119.1, −259.4), 6.1 yd south-east of him between slot 0
+  (−120°) and slot 1 (16°). Its positioning moves then came back `dup` 17 times until +14.2 s, standing still 13.6 yd
+  short. The +11.9 s chain ran slot 0 ×3, 8.6 yd (lust) to Uldvab, 6.7 yd to slot 1 ×2, 8.4 yd to slot 2 ×2: 3 dead,
+  the wipe's early loss.
+- w51 uld4 +101.9 s: healer Ulduae's shelter walk (25.6 yd) was issued while a cast pinned it (generator up, no
+  spline), then refused `dup` at +102.9, +104.0, +105.1 s while it cast instants; the cone killed it at +106.1 s, not a
+  yard walked.
+- Cause: `MovementAction::IsDuplicateMove` (`MovementActions.cpp:1047`) refuses a repeat of the last destination for
+  `MaxWaitForMove` (5 s) whether or not the bot moves (pitfalls: "A walk stopped short is never re-issued"), and
+  Thorim's phase 2 movers had no release (Hodir, Algalon, Anub'arak each have one). The charge is a
+  `CastReachTargetSpellAction` (`Charge` family); `thorim tank anchor guard` covers a tank only once on its spot, and
+  the walking tank's positioning action returns false until it arrives (`UldActions_Thorim.cpp:470`), so lower
+  actions run each tick.
+- Corpus (73 hard-mode pulls, before the first tank death; `--stalled`): 373 stalls of 1 s or more (ranged 153,
+  melee 143, tank 41, heal 36; 87 right after a Killing Spree, up to 6.5 s ~6 yd off the point), 1,250 bot-s; 31 of
+  290 camp cone hits and 6 deaths on stalled bots; 12 chains through a stalled bot, 12 dead past it (10 in opening
+  chains: the charged bear in 5 with 8 dead, a spree rogue in 2). Tank charges while the other tank held him: 49.
+- **Classification: bug** (both). The walks are the strategy's own; the waiting tank's place is the off-tank spot
+  (user, 2026-11-22).
+
+**Fix** (Thorim files only, no size, mode or player branch):
+- `ThorimReleaseStalledWalk` (`UldEncounter_Thorim.cpp`) clears `last movement` when the bot isn't moving and its
+  booking is over `ULDUAR_THORIM_WALK_STALL_MS` (500) old; `ThorimPhase2PositioningAction` and
+  `ThorimSifBlizzardAction` call it right before their `MoveTo` (after every wait and hold).
+- `thorim waiting tank charge hold` (`UldDefinition_Thorim.cpp`): `Block` on `Family::Charge` for a tank while
+  `ThorimTankBoundForOffTankSpot` (phase 2, on the floor, its phase 2 spot is the off-tank spot). The anchor with no
+  spot (R20) still charges.
+- Reader `--stalled` (tested in `test_thorim.py`); boss doc "A stalled walk re-issues after 0.5 s", "A tank bound
+  for the off-tank spot holds its charges". `pb-check` passes.
+
+**Next window should show** (hard-mode pulls):
+- `--stalled`: refused repeats near 0 (w51 12-43 a pull), stalls of 1 s or more only cast pins (re-issued), well
+  under w51's 3-9 a pull; cone hits and deaths while stalled 0; charges from a tank while the other held him 0
+  (w51 3 of 5 hard pulls had one).
+- `--chains` at +12 s: no tank group between two ring slots; `--spree` rogues back on their point ~1 s after the
+  spree ends.
+- R29 and R30 holding; melee in reach and %/s before the first tank death not lower.
+
+**Seen, not picked:** cast-time spells pinning camp walkers in the lit cone (R23 breaks only channels; a candidate if
+`--stalled` shows re-issued pins dying in the cone); low-health camp bots finished by a 2-hit chain (uld6); Volley on
+the camp; slots at 60° under lust (8.8 yd against the 8.9 jump: uld5's slot 1 to slot 2 hop); Blizzard on the tanks.
+
+**Questions for the user:** none.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
