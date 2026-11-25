@@ -9,7 +9,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidAntiFear.h"
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -45,8 +45,8 @@ public:
     static constexpr char const* Name = "yogg-saron malady of the mind action";
 
     YoggSaronMaladyOfTheMindAction(PlayerbotAI* botAI)
-        : MoveAwayFromPlayerWithDebuffAction(botAI, Name, SPELL_MALADY_OF_THE_MIND,
-                                             ULDUAR_YOGG_SARON_MALADY_SPREAD_RADIUS)
+        : MoveAwayFromPlayerWithDebuffAction(botAI, Name, UldYoggSaron::SPELL_MALADY_OF_THE_MIND,
+                                             UldYoggSaron::ULDUAR_YOGG_SARON_MALADY_SPREAD_RADIUS)
     {
     }
 };
@@ -74,9 +74,9 @@ protected:
     virtual bool Collect(HazardSet& set) = 0;
     virtual float SearchRadius() const = 0;
 
-    virtual float MaxFromMiddle() const { return ULDUAR_YOGG_SARON_SPACING_MAX_FROM_MIDDLE; }
+    virtual float MaxFromMiddle() const { return UldYoggSaron::ULDUAR_YOGG_SARON_SPACING_MAX_FROM_MIDDLE; }
 
-    virtual Position Anchor() const { return ULDUAR_YOGG_SARON_MIDDLE; }
+    virtual Position Anchor() const { return UldYoggSaron::ULDUAR_YOGG_SARON_MIDDLE; }
 
     virtual bool RouteAcceptable(float /*x*/, float /*y*/) const { return true; }
 
@@ -98,7 +98,7 @@ public:
 
 protected:
     bool Collect(HazardSet& set) override;
-    float SearchRadius() const override { return ULDUAR_YOGG_SARON_SPACING_SEARCH_RADIUS; }
+    float SearchRadius() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_SPACING_SEARCH_RADIUS; }
     bool RouteAcceptable(float x, float y) const override;
 
 private:
@@ -124,8 +124,8 @@ public:
 
 protected:
     bool Collect(HazardSet& set) override;
-    float SearchRadius() const override { return ULDUAR_YOGG_SARON_P2_SPACING_SEARCH_RADIUS; }
-    float MaxFromMiddle() const override { return ULDUAR_YOGG_SARON_P2_SPACING_MAX_FROM_MIDDLE; }
+    float SearchRadius() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_P2_SPACING_SEARCH_RADIUS; }
+    float MaxFromMiddle() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_P2_SPACING_MAX_FROM_MIDDLE; }
     bool RouteAcceptable(float x, float y) const override;
     bool OverridesWalkInFlight() const override { return inDeathRay; }
     bool HeldRouteAcceptable(float x, float y) const override;
@@ -148,8 +148,8 @@ public:
 
 protected:
     bool Collect(HazardSet& set) override;
-    float SearchRadius() const override { return ULDUAR_YOGG_SARON_ILLUSION_FACING_SEARCH_RADIUS; }
-    float MaxFromMiddle() const override { return ULDUAR_YOGG_SARON_STORMWIND_KEEPER_RADIUS; }
+    float SearchRadius() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_ILLUSION_FACING_SEARCH_RADIUS; }
+    float MaxFromMiddle() const override { return UldYoggSaron::ULDUAR_YOGG_SARON_STORMWIND_KEEPER_RADIUS; }
     Position Anchor() const override { return roomMiddle; }
 
 private:
@@ -193,24 +193,6 @@ public:
     bool Execute(Event event) override;
 
 private:
-    static size_t TierOf(Unit* unit, bool brainLevel, bool phaseThreeRanged = false, bool beaconHealFirst = false);
-
-    struct BrainApproach
-    {
-        bool brainLevel = false;
-        bool phaseThreeRanged = false;
-        bool burn = false;
-        std::optional<bool> approachable;
-        std::optional<bool> phaseThreeMelee;
-        std::optional<bool> thorim;
-        std::optional<bool> gaze;
-    };
-
-    bool IsAllowedTarget(Unit* candidate, BrainApproach& brain) const;
-    Unit* ResolveTarget(Unit* currentTarget);
-
-    Unit* SpreadTarget(std::vector<Unit*> const& candidates, Unit* currentTarget, BrainApproach& brain);
-
     void DropTarget(Unit* target, bool interruptCasts = true);
 };
 
@@ -691,7 +673,7 @@ public:
     YoggSaronAntiFearAction(PlayerbotAI* botAI) : RaidAntiFearAction(botAI, Name) {}
 
 protected:
-    bool FearWindowActive() override { return YoggSaronFearWindowActive(botAI); }
+    bool FearWindowActive() override { return UldYoggSaron::YoggSaronFearWindowActive(botAI); }
 };
 
 #endif

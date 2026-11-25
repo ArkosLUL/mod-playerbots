@@ -4,7 +4,7 @@
 #include "EventMap.h"
 #include "GenericTriggers.h"
 #include "RaidAntiFear.h"
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
 #include "Trigger.h"
 
 class YoggSaronTrigger : public Trigger
@@ -541,7 +541,7 @@ public:
     YoggSaronAntiFearTrigger(PlayerbotAI* botAI) : RaidAntiFearTrigger(botAI, Name) {}
 
 protected:
-    bool FearWindowActive() override { return YoggSaronFearWindowActive(botAI); }
+    bool FearWindowActive() override { return UldYoggSaron::YoggSaronFearWindowActive(botAI); }
 };
 
 #endif

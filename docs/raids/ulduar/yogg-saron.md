@@ -214,8 +214,8 @@ the Guardian's first read under 10%, the soonest Guardian in reach deciding, the
 is overdue, until it fades. A fixed 5 s read a 5 s Anti-Magic Shell as no cover the tick after its cast
 and stacked Vampiric Blood or Icebound Fortitude on it.
 
-- The first read (`novaGates`) is stamped room-wide by `YoggSaronNovaVictim`'s scan; one taken only when
-  a bot first reads itself at risk comes late and overstates `needMs`.
+- The first read (`novaGates`) is stamped room-wide by the encounter tick of every bot in the room; one
+  taken only when a bot first reads itself at risk comes late and overstates `needMs`.
 - Due at 4, not 5: a 5 s button cast on the stamping tick reads a few ms short after its first aura
   update, and the next goes on top. Above 5, Anti-Magic Shell and Cloak of Shadows go only once 5 s are
   left.
@@ -705,10 +705,10 @@ preferring a Guardian inside the leash **split** the raid (melee busy in the spa
 ranged dropped, and the two died 17 ms apart) or **fell back** to lowest health anywhere (a Guardian burned
 16 yd out one-shot a Fervor holder).
 
-**So phase 1 has one focus per instance, `YoggSaronPhase1Focus`.** Every non-tank attacks it, and only a
-bot inside the room re-picks it. `YoggSaronPhase1GuardianPreferred` orders both the focus and the taunt,
-so the two cannot disagree. `yogg.p1focus` records each change: `picked`, `parked`, `spaced`, `chain`,
-`abandoned`, `lower`, `none`.
+**So phase 1 has one focus per instance, `YoggSaronPhase1Focus`.** Every non-tank attacks it, and only the
+encounter tick of a non-tank inside the room re-picks it. `YoggSaronPhase1GuardianPreferred` orders both
+the focus and the taunt, so the two cannot disagree. `yogg.p1focus` records each change: `picked`,
+`parked`, `spaced`, `chain`, `abandoned`, `lower`, `none`.
 
 - **Park floor.** A Guardian outside the leash is worn down only to **35%**
   (`ULDUAR_YOGG_SARON_P1_PARK_HEALTH_PCT`) and parked: the focus moves on, a bot on it drops it (pets
@@ -1156,8 +1156,9 @@ team, except healers: Val'anyr's wielder (46017, its heals shield) first, since 
 then priest, druid, shaman, paladin, since a cast-time spell cannot go off on the move
 ([pitfalls](../../engine/pitfalls.md#a-moving-bot-cannot-cast)) and a holy paladin spends a third to
 two-thirds of the room walking with most heals on a cast time. `GetYoggSaronBrainTeam` is the single owner,
-read by trigger and action alike, and benches low Sanity (below). A non-tank human master in the raid is
-counted as taking a portal of his own, so the bot team is one smaller; a healer master is its one healer.
+read by the plan the encounter tick rebuilds for bots on the platform, which benches low Sanity (below). A
+non-tank human master in the raid is counted as taking a portal of his own, so the bot team is one smaller;
+a healer master is its one healer.
 
 **Phase 2 always hands phase 3 some tentacles.** `AddPortals` cuts `_summonSpeed` by 0.1 a wave, so by the
 sixth a Crusher spawns every 20-24 s, a Corruptor every 12-16 and a Constrictor every 6-8. The stun is the
@@ -1986,7 +1987,7 @@ loose loop. **A Guardian on a raider goes first, by the user's choice**: while t
 (`…_TANK_SWAP_DEFER_PCT`) the taker taunts one hitting a non-tank player, never a drag return or a Distracting
 Shot hold, before it takes (`yogg.swapdefer`: holder and health), since a full-power Guardian one-shots a
 healer and a holder at 35-50% usually outlives the taunt's cooldown. The swap starts on its first take that
-lands (`YoggSaronTankSwapTake`), so the holder never sheds while the taker's taunt cools. For 8 s
+lands (`ClaimYoggSaronTankSwap`), so the holder never sheds while the taker's taunt cools. For 8 s
 (`…_TANK_SWAP_MS`, one cooldown) the holder sheds: consecration, hammer of the righteous, avenger's shield,
 hand of reckoning and righteous defense blocked (`yogg-saron tank swap hold`), loose loop skipped; Holy
 Shield and Shield of Righteousness stay. It ends early on the holder's death or the
@@ -2117,8 +2118,8 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   boss; `tools/nativetest/raid_encounter_rules_test.cpp` covers the rules.
 - **Answer once per trigger pass what triggers ask twice.** `YoggSaronPortalPlan` is asked by the
   enter-portal trigger, up to three times by the Sanity trigger and by Brain Link, each phase 2 call a
-  100 yd portal search plus state writes: memo `{intent, spot}` in `YoggSaronPassReads` (a repeat inside a
-  pass rewrites nothing — the wave debounce is in seconds and the slot rebuild is keyed on the wave).
+  100 yd portal search: memo `{intent, spot}` in `YoggSaronPassReads` (the wave clock and slot rebuild run
+  in the encounter tick, so the memo skips no write).
   `YoggSaronPhase3PositioningTrigger` builds a `YoggSaronSanityTrigger` and calls it, so the Sanity body and
   its walk latch run twice a pass in phase 3: memo the node's answer. `YoggSaronRoomStateOf` sweeps the room
   for tentacles and `YoggSaronBrainRoomApproachable` sweeps it again: split the door test out.
@@ -2133,7 +2134,7 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   bot in phase 2), the strategies again in the actions, and a `YoggSaronTrigger` per Constrictor or Corruptor
   candidate in the resolver; use the name, a member or a free function. `YoggSaronCanInterrupt` builds a
   vector to test emptiness, for every bot every tick. Loop-invariant work: `YoggSaronHandoverState` +
-  `YoggSaronBotTankAlive` (a group walk) per parked Guardian in `YoggSaronPhase1Focus`,
+  `YoggSaronBotTankAlive` (a group walk) per parked Guardian in `ElectYoggSaronPhase1Focus`,
   `YoggSaronGuardianDiedWithin` per member, `YoggSaronCrusherStunHolds` per leftover × crusher. `"rti"` read
   several times in `YoggSaronIllusionRoomTrigger::IsActive`; `std::string` temporaries in `YoggSaronKickRank`
   and `YoggSaronInterruptSpellsFor`.
@@ -2148,8 +2149,8 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   and the kick action takes the first it can reach.
 - `"find target" yogg-saron` in the sanity retreat, and the `"nearest npcs"` semantics beyond the Guardian
   list: the value's own filters are part of the answer.
-- Holding the `YoggSaronStateFor` reference across a pass (51 call sites, a mutex each): entries can be
-  erased, and the gain is a few microseconds.
+- Holding the `YoggSaronStateOf` pointer across a pass (a mutex per call): entries can be erased, and the
+  gain is a few microseconds.
 - Trigger `checkInterval` throttling: it changes reaction time.
 
 ## Reading a trace

@@ -14,9 +14,20 @@
 #include "Strategy.h"
 #include "YoggSaronActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
+#include "YoggSaronNova.h"
+#include "YoggSaronPortals.h"
+#include "YoggSaronIllusions.h"
+#include "YoggSaronBrain.h"
+#include "YoggSaronTentacles.h"
+#include "YoggSaronBeacon.h"
+#include "YoggSaronTanks.h"
+#include "YoggSaronRoar.h"
 #include "YoggSaronMultipliers.h"
 #include "YoggSaronTriggers.h"
+
+using namespace UldYoggSaron;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

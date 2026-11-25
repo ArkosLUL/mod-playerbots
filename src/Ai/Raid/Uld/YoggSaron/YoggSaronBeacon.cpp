@@ -1,0 +1,802 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "YoggSaronBeacon.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <iterator>
+#include <limits>
+#include <list>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "AiObjectContext.h"
+#include "CellImpl.h"
+#include "Creature.h"
+#include "DBCEnums.h"
+#include "EncounterHelpers.h"
+#include "GameObject.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
+#include "Group.h"
+#include "InstanceScript.h"
+#include "Item.h"
+#include "LastMovementValue.h"
+#include "Map.h"
+#include "ObjectAccessor.h"
+#include "ObjectGuid.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "RaidDifficulty.h"
+#include "RaidHumanTankCall.h"
+#include "RaidInstanceState.h"
+#include "RaidObs.h"
+#include "RaidTankDefensive.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "ThreatManager.h"
+#include "Timer.h"
+#include "UldEncounterGate.h"
+#include "UldHardMode.h"
+#include "Unit.h"
+#include "Vehicle.h"
+#include "WorldSession.h"
+#include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
+#include "YoggSaronInterrupts.h"
+
+namespace UldYoggSaron
+{
+namespace
+{
+struct YoggSaronBeaconLane
+{
+    Position const* drag;
+    Position const* hunter;
+    Position const* stage;
+    char const* name;
+};
+
+constexpr uint8 YOGG_SARON_BEACON_LANE_NORTHEAST = 2;
+std::array<YoggSaronBeaconLane, 3> const YOGG_SARON_BEACON_LANES = {
+    {{&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTH, &ULDUAR_YOGG_SARON_BEACON_HUNTER_NORTH,
+      &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTH, "north"},
+     {&ULDUAR_YOGG_SARON_BEACON_DRAG_SOUTH, &ULDUAR_YOGG_SARON_BEACON_HUNTER_SOUTH,
+      &ULDUAR_YOGG_SARON_BEACON_STAGE_SOUTH, "south"},
+     {&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTHEAST, &ULDUAR_YOGG_SARON_BEACON_DRAG_NORTHEAST,
+      &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTHEAST, "northeast"}}};
+}
+
+namespace
+{
+uint32 YoggSaronTauntSpellId(Player* player)
+{
+    switch (player->getClass())
+    {
+        case CLASS_WARRIOR:
+            return SPELL_WARRIOR_TAUNT;
+        case CLASS_PALADIN:
+            return SPELL_PALADIN_HAND_OF_RECKONING;
+        case CLASS_DEATH_KNIGHT:
+            return SPELL_DEATH_KNIGHT_DARK_COMMAND;
+        case CLASS_DRUID:
+            return SPELL_DRUID_GROWL;
+        case CLASS_HUNTER:
+            return SPELL_DISTRACTING_SHOT;
+        default:
+            return 0;
+    }
+}
+
+std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature*> const& unmarked,
+                                                 uint32 tauntWithinMs)
+{
+    std::vector<Player*> tanks;
+    Group* group = bot->GetGroup();
+    if (!group)
+        return tanks;
+
+    std::unordered_set<ObjectGuid> held;
+    for (Creature* guardian : unmarked)
+        if (Unit* victim = guardian->IsAlive() ? guardian->GetVictim() : nullptr)
+        {
+            held.insert(victim->GetGUID());
+            if (ObjectGuid const owner = victim->GetCharmerOrOwnerGUID(); owner.IsPlayer())
+                held.insert(owner);
+        }
+
+    uint32 tanksAlive = 0;
+    uint32 tanksDragging = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        if (Player* member = ref->GetSource(); member && member->IsAlive() && PlayerbotAI::IsTank(member))
+        {
+            ++tanksAlive;
+            if (YoggSaronBeaconDragging(member))
+                ++tanksDragging;
+        }
+
+    std::vector<Player*> backups;
+    std::vector<Player*> hunters;
+    std::vector<Player*> bears;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IsYoggSaronBot(member) || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
+            member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
+            held.count(member->GetGUID()) || YoggSaronBeaconDragging(member))
+            continue;
+
+        uint32 const taunt = YoggSaronTauntSpellId(member);
+        if (!taunt || !member->HasSpell(taunt) || member->GetSpellCooldownDelay(taunt) > tauntWithinMs)
+            continue;
+
+        if (PlayerbotAI::IsTank(member))
+            tanks.push_back(member);
+        else if (!PlayerbotAI::IsHeal(member) &&
+                 (member->getClass() == CLASS_PALADIN || member->getClass() == CLASS_DEATH_KNIGHT))
+            backups.push_back(member);
+        else if (member->getClass() == CLASS_HUNTER)
+            hunters.push_back(member);
+        else if (member->getClass() == CLASS_DRUID && !PlayerbotAI::IsHeal(member) &&
+                 !PlayerbotAI::IsRanged(member) && YoggSaronBearReady(member))
+            bears.push_back(member);
+    }
+
+    auto const byGuid = [](Player* left, Player* right) { return left->GetGUID() < right->GetGUID(); };
+    std::sort(tanks.begin(), tanks.end(), byGuid);
+    uint32 const tankSlots = tanksAlive > tanksDragging + 1 ? tanksAlive - tanksDragging - 1 : 0;
+    if (tanks.size() > tankSlots)
+        tanks.resize(tankSlots);
+    std::sort(backups.begin(), backups.end(), byGuid);
+    std::sort(hunters.begin(), hunters.end(), byGuid);
+    std::sort(bears.begin(), bears.end(), byGuid);
+    tanks.insert(tanks.end(), backups.begin(), backups.end());
+    tanks.insert(tanks.end(), hunters.begin(), hunters.end());
+    tanks.insert(tanks.end(), bears.begin(), bears.end());
+
+    return tanks;
+}
+
+int32 YoggSaronDrainLifeElapsed(Unit* guardian)
+{
+    Spell* channel = guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE);
+    if (!channel)
+        channel = guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE_H);
+
+    return channel ? std::max(0, channel->GetSpellInfo()->GetDuration() - channel->GetCastTimeRemaining()) : -1;
+}
+}
+
+bool YoggSaronDrainLifeChannelling(Unit* guardian)
+{
+    return guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE) ||
+           guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE_H);
+}
+
+Spell* YoggSaronDrainLifeKickable(Unit* guardian)
+{
+    Spell* channel = guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE);
+    if (!channel)
+        channel = guardian->FindCurrentSpellBySpellId(SPELL_GUARDIAN_DRAIN_LIFE_H);
+
+    return channel && channel->getState() == SPELL_STATE_CASTING ? channel : nullptr;
+}
+
+bool YoggSaronHealingCut(Unit* guardian)
+{
+    return guardian->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_HEALING_PCT) <= ULDUAR_YOGG_SARON_HEALING_CUT_PCT;
+}
+
+bool YoggSaronBeaconHealOn(Unit* guardian)
+{
+    return guardian->HasAura(SPELL_EMPOWERING_SHADOWS_25) || guardian->HasAura(SPELL_EMPOWERING_SHADOWS_10);
+}
+
+bool YoggSaronMayDrag(Player* bot)
+{
+    return PlayerbotAI::IsTank(bot) || bot->getClass() == CLASS_HUNTER ||
+           (!PlayerbotAI::IsHeal(bot) &&
+            (bot->getClass() == CLASS_PALADIN || bot->getClass() == CLASS_DEATH_KNIGHT ||
+             (bot->getClass() == CLASS_DRUID && !PlayerbotAI::IsRanged(bot))));
+}
+
+void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+
+    if (!YoggSaronInPhase3(botAI) || YoggThorimKeeperActive(botAI))
+    {
+        state.beaconDrags.clear();
+        state.beaconReturns.clear();
+        state.beaconExternalClaims.clear();
+        return;
+    }
+
+    uint32 const now = getMSTime();
+    for (auto it = state.beaconDrags.begin(); it != state.beaconDrags.end();)
+    {
+        Creature* guardian = ObjectAccessor::GetCreature(*bot, it->first);
+        Player* dragger = ObjectAccessor::GetPlayer(*bot, it->second.dragger);
+        bool done = !guardian || !guardian->IsAlive() || !dragger || !dragger->IsAlive();
+
+        int32 const channelMs = done ? -1 : YoggSaronDrainLifeElapsed(guardian);
+        uint32 const sinceTaunt = getMSTimeDiff(it->second.tauntMs, now);
+        bool const switchHidden = it->second.tauntMs && channelMs >= 0 &&
+                                  sinceTaunt <= static_cast<uint32>(channelMs) + ULDUAR_YOGG_SARON_BEACON_TAUNT_LAND_MS;
+        if (switchHidden)
+            it->second.hiddenMs = now;
+
+        bool const victimSettled =
+            !switchHidden && (!it->second.hiddenMs ||
+                              getMSTimeDiff(it->second.hiddenMs, now) >= ULDUAR_YOGG_SARON_BEACON_TAUNT_LAND_MS);
+        if (!done && it->second.tauntMs && guardian->GetVictim() != dragger &&
+            sinceTaunt >= ULDUAR_YOGG_SARON_BEACON_TAUNT_CHECK_MS && victimSettled)
+        {
+            if (RaidObs::Active())
+                RaidObs::NoteDerived(dragger, "yogg.beacondrag", "missed");
+
+            it = state.beaconDrags.erase(it);
+            continue;
+        }
+
+        if (!done && guardian->GetEntry() != NPC_MARKED_IMMORTAL_GUARDIAN)
+        {
+            if (!it->second.markEndedMs)
+                it->second.markEndedMs = now;
+
+            done = guardian->HasAura(SPELL_EMPOWERING_SHADOWS_25) ||
+                   guardian->HasAura(SPELL_EMPOWERING_SHADOWS_10) ||
+                   getMSTimeDiff(it->second.markEndedMs, now) >= ULDUAR_YOGG_SARON_BEACON_HEAL_WAIT_MS;
+
+            if (done && dragger)
+                state.beaconReturns[it->first] = {dragger->GetGUID(), now};
+        }
+
+        if (done && dragger && RaidObs::Active())
+            RaidObs::NoteDerived(dragger, "yogg.beacondrag", "release");
+
+        it = done ? state.beaconDrags.erase(it) : std::next(it);
+    }
+
+    for (auto it = state.beaconReturns.begin(); it != state.beaconReturns.end();)
+        it = getMSTimeDiff(it->second.releasedMs, now) > ULDUAR_YOGG_SARON_BEACON_RETURN_MS
+                 ? state.beaconReturns.erase(it)
+                 : std::next(it);
+}
+
+Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
+{
+    Player* bot = botAI->GetBot();
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || !YoggSaronInPhase3(botAI) || YoggThorimKeeperActive(botAI))
+        return nullptr;
+
+    for (auto const& [guid, drag] : state->beaconDrags)
+        if (drag.dragger == bot->GetGUID())
+            return ObjectAccessor::GetCreature(*bot, guid);
+
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!yogg)
+        return nullptr;
+
+    std::list<Creature*> found;
+    yogg->GetCreatureListWithEntryInGrid(found, NPC_MARKED_IMMORTAL_GUARDIAN,
+                                         ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+
+    std::vector<Creature*> marked;
+    for (Creature* guardian : found)
+        if (guardian->IsAlive() && !state->beaconDrags.count(guardian->GetGUID()))
+            marked.push_back(guardian);
+
+    if (marked.empty())
+        return nullptr;
+
+    std::list<Creature*> unmarked;
+    yogg->GetCreatureListWithEntryInGrid(unmarked, NPC_IMMORTAL_GUARDIAN, ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+
+    std::vector<Player*> const tanks = YoggSaronBeaconDraggerOrder(bot, unmarked, 0);
+    std::sort(marked.begin(), marked.end(),
+              [](Creature* left, Creature* right) { return left->GetGUID() < right->GetGUID(); });
+
+    for (size_t i = 0; i < marked.size() && i < tanks.size(); ++i)
+    {
+        if (tanks[i] != bot)
+            continue;
+
+        if (claim)
+        {
+            std::array<bool, YOGG_SARON_BEACON_LANES.size()> taken{};
+            for (auto const& [guid, drag] : state->beaconDrags)
+                taken[drag.lane] = true;
+
+            auto const clearance = [&unmarked](Position const& spot)
+            {
+                float nearest = std::numeric_limits<float>::max();
+                for (Creature* guardian : unmarked)
+                    if (guardian->IsAlive())
+                        nearest = std::min(nearest, guardian->GetExactDist2d(spot));
+
+                return nearest;
+            };
+
+            uint8 lane = 0;
+            auto const staged = state->beaconStages.find(bot->GetGUID());
+            if (staged != state->beaconStages.end() && !taken[staged->second])
+                lane = staged->second;
+            else
+            {
+                std::tuple<bool, float, bool, float> best;
+                for (uint8 index = 0; index < YOGG_SARON_BEACON_LANES.size(); ++index)
+                {
+                    Position const& spot = *YOGG_SARON_BEACON_LANES[index].drag;
+                    auto const key = std::make_tuple(taken[index], -clearance(spot),
+                                                     index == YOGG_SARON_BEACON_LANE_NORTHEAST,
+                                                     bot->GetExactDist2d(spot));
+                    if (!index || key < best)
+                    {
+                        lane = index;
+                        best = key;
+                    }
+                }
+            }
+
+            ClaimYoggSaronBeaconDrag(bot, marked[i]->GetGUID(), lane);
+            if (RaidObs::Active())
+            {
+                RaidObs::NoteDerived(bot, "yogg.beaconspot", YOGG_SARON_BEACON_LANES[lane].name);
+                RaidObs::NoteDerived(bot, "yogg.beacondrag", "claim");
+            }
+        }
+
+        return marked[i];
+    }
+
+    return nullptr;
+}
+
+bool YoggSaronBeaconDragging(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
+
+    for (auto const& [guid, drag] : state->beaconDrags)
+        if (drag.dragger == bot->GetGUID())
+            return true;
+
+    return false;
+}
+
+Position const* YoggSaronBeaconStageSpot(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || state->markWindow)
+        return nullptr;
+
+    auto const it = state->beaconStages.find(bot->GetGUID());
+    if (it == state->beaconStages.end())
+        return nullptr;
+
+    YoggSaronBeaconLane const& lane = YOGG_SARON_BEACON_LANES[it->second];
+
+    return bot->getClass() == CLASS_HUNTER ? lane.hunter : lane.stage;
+}
+
+namespace
+{
+YoggSaronBeaconLane const& YoggSaronBeaconLaneOf(Player* bot)
+{
+    if (YoggSaronEncounterState const* state = YoggSaronStateOf(bot))
+        for (auto const& [guid, drag] : state->beaconDrags)
+            if (drag.dragger == bot->GetGUID())
+                return YOGG_SARON_BEACON_LANES[drag.lane];
+
+    return YOGG_SARON_BEACON_LANES.front();
+}
+}
+
+Position const& YoggSaronBeaconDragSpot(Player* bot) { return *YoggSaronBeaconLaneOf(bot).drag; }
+
+Position const& YoggSaronBeaconHunterSpot(Player* bot) { return *YoggSaronBeaconLaneOf(bot).hunter; }
+
+Unit* YoggSaronBeaconReturning(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return nullptr;
+
+    uint32 const now = getMSTime();
+    for (auto const& [guid, release] : state->beaconReturns)
+    {
+        if (release.dragger != bot->GetGUID() ||
+            getMSTimeDiff(release.releasedMs, now) > ULDUAR_YOGG_SARON_BEACON_RETURN_MS)
+            continue;
+
+        Creature* guardian = ObjectAccessor::GetCreature(*bot, guid);
+        if (guardian && guardian->IsAlive() && guardian->GetVictim() == bot)
+            return guardian;
+    }
+
+    return nullptr;
+}
+
+uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian)
+{
+    Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
+    if (!victim)
+        return 1;
+
+    if (victim->getClass() == CLASS_HUNTER)
+        return guardian->HasAura(SPELL_DISTRACTING_SHOT, victim->GetGUID()) ? 2 : 1;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return 1;
+
+    auto const& returns = state->beaconReturns;
+    auto const release = returns.find(guardian->GetGUID());
+    bool const dragged = release != returns.end() && release->second.dragger == victim->GetGUID() &&
+                         getMSTimeDiff(release->second.releasedMs, getMSTime()) <= ULDUAR_YOGG_SARON_BEACON_RETURN_MS;
+
+    return dragged ? 0 : 1;
+}
+
+namespace
+{
+bool IsYoggSaronHealedGuardian(Unit* unit)
+{
+    if (!unit || !unit->IsAlive() || unit->GetHealthPct() < ULDUAR_YOGG_SARON_BEACON_DANGER_HEALTH_PCT)
+        return false;
+
+    uint32 const entry = unit->GetEntry();
+    if (entry == NPC_MARKED_IMMORTAL_GUARDIAN)
+        return true;
+
+    return entry == NPC_IMMORTAL_GUARDIAN &&
+           (unit->HasAura(SPELL_EMPOWERING_SHADOWS_25) || unit->HasAura(SPELL_EMPOWERING_SHADOWS_10));
+}
+}
+
+Unit* YoggSaronHealedGuardianOn(PlayerbotAI* /*botAI*/, Player* victim)
+{
+    if (!victim)
+        return nullptr;
+
+    for (Unit* attacker : victim->getAttackers())
+        if (attacker->GetVictim() == victim && IsYoggSaronHealedGuardian(attacker))
+            return attacker;
+
+    return nullptr;
+}
+
+Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!group)
+        return nullptr;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    uint32 const now = getMSTime();
+
+    Player* best = nullptr;
+    bool bestDragger = false;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
+            !YoggSaronHealedGuardianOn(botAI, member))
+            continue;
+
+        bool const dragger = YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member);
+        if (PlayerbotAI::IsTank(member) && !dragger &&
+            member->GetHealthPct() >= ULDUAR_YOGG_SARON_BEACON_TANK_EXTERNAL_PCT)
+            continue;
+
+        if (state)
+        {
+            auto const claim = state->beaconExternalClaims.find(member->GetGUID());
+            if (claim != state->beaconExternalClaims.end() &&
+                getMSTimeDiff(claim->second, now) < ULDUAR_YOGG_SARON_BEACON_EXTERNAL_CLAIM_MS)
+                continue;
+        }
+
+        if (IsYoggSaronBot(member) && (RunningTankDefensive(member, true, 0) || ReadyTankDefensive(member, true)))
+            continue;
+
+        if (!best || (dragger && !bestDragger) ||
+            (dragger == bestDragger && member->GetHealthPct() < best->GetHealthPct()))
+        {
+            best = member;
+            bestDragger = dragger;
+        }
+    }
+
+    return best;
+}
+
+bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN && bot->getClass() != CLASS_MAGE)
+        return false;
+
+    return YoggSaronHealedGuardianOn(botAI, bot) != nullptr;
+}
+
+bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+
+    return bot->getClass() == CLASS_HUNTER && YoggSaronBeaconDragging(bot);
+}
+
+bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_DRUID)
+        return false;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    bool const held = (state && state->beaconStages.count(bot->GetGUID())) || YoggSaronBeaconDragging(bot) ||
+                      YoggSaronBeaconReturning(bot);
+
+    return held && YoggSaronInPhase3(botAI);
+}
+
+bool YoggSaronBearReady(Player* druid)
+{
+    if (druid->GetShapeshiftForm() == FORM_BEAR || druid->GetShapeshiftForm() == FORM_DIREBEAR)
+        return true;
+
+    for (uint32 const spell : {SPELL_DRUID_DIRE_BEAR_FORM, SPELL_DRUID_BEAR_FORM})
+    {
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spell);
+        if (!spellInfo || !druid->HasSpell(spell))
+            continue;
+
+        int32 const cost = spellInfo->CalcPowerCost(druid, spellInfo->GetSchoolMask());
+        if (static_cast<int32>(druid->GetPower(POWER_MANA)) >= cost)
+            return true;
+    }
+
+    return false;
+}
+
+bool YoggSaronMarkCaster(Unit* caster)
+{
+    if (caster->GetEntry() == NPC_MARKED_IMMORTAL_GUARDIAN)
+        return true;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(caster);
+    return state && state->beaconDrags.count(caster->GetGUID());
+}
+
+bool YoggSaronMarkKicker(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+
+    return state && state->markWindow &&
+           std::find(state->markKickers.begin(), state->markKickers.end(), bot->GetGUID()) != state->markKickers.end();
+}
+
+bool YoggSaronBeaconHealReaches(Unit* unit)
+{
+    float const reach =
+        ULDUAR_YOGG_SARON_BEACON_HEAL_RADIUS + ULDUAR_YOGG_SARON_BEACON_HEAL_SLACK + unit->GetObjectSize();
+
+    for (YoggSaronBeaconLane const& lane : YOGG_SARON_BEACON_LANES)
+        for (Position const* spot : {lane.drag, lane.hunter})
+            if (unit->GetExactDist2d(spot->GetPositionX(), spot->GetPositionY()) <= reach)
+                return true;
+
+    return false;
+}
+
+namespace
+{
+void YoggSaronPickMarkKickers(Player* bot, YoggSaronEncounterState& state, Unit* mark)
+{
+    state.markKickers.clear();
+
+    using Rank = std::tuple<float, uint32, bool, ObjectGuid>;
+    std::vector<std::pair<Rank, Player*>> ranked;
+    for (GroupReference* ref = bot->GetGroup()->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = IsYoggSaronBot(member) ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (!memberAI || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
+            member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
+            YoggSaronBeaconDragging(member) || state.beaconStages.count(member->GetGUID()))
+            continue;
+
+        bool found = false;
+        Rank best;
+        for (char const* spell : YoggSaronInterruptSpellsFor(member, mark))
+        {
+            uint32 const id = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+            SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
+            if (!info || member->GetSpellCooldownDelay(id) > ULDUAR_YOGG_SARON_MARK_KICKER_READY_MS)
+                continue;
+
+            Rank const rank{-info->GetMaxRange(false), std::max(info->RecoveryTime, info->CategoryRecoveryTime),
+                            PlayerbotAI::IsHeal(member), member->GetGUID()};
+            if (!found || rank < best)
+            {
+                best = rank;
+                found = true;
+            }
+        }
+
+        if (found)
+            ranked.emplace_back(best, member);
+    }
+
+    std::sort(ranked.begin(), ranked.end(),
+              [](auto const& left, auto const& right) { return left.first < right.first; });
+
+    std::string names;
+    for (size_t i = 0; i < ranked.size() && i < ULDUAR_YOGG_SARON_MARK_KICKERS; ++i)
+    {
+        state.markKickers.push_back(ranked[i].second->GetGUID());
+        names += (names.empty() ? "" : " ") + ranked[i].second->GetName();
+    }
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.markkick", "reserve " + names);
+}
+
+void YoggSaronSampleHealCut(Player* bot, YoggSaronEncounterState& state, Creature* yogg, uint32 now)
+{
+    constexpr uint32 sampleIntervalMs = 1000;
+    if (!RaidObs::Active() || getMSTimeDiff(state.healCutScanMs, now) < sampleIntervalMs)
+        return;
+
+    state.healCutScanMs = now;
+
+    std::list<Creature*> guardians;
+    yogg->GetCreatureListWithEntryInGrid(guardians, NPC_IMMORTAL_GUARDIAN, ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+
+    uint32 hot = 0;
+    uint32 hotCut = 0;
+    uint32 drain = 0;
+    uint32 drainCut = 0;
+    for (Creature* guardian : guardians)
+    {
+        if (!guardian->IsAlive())
+            continue;
+
+        bool const cut = YoggSaronHealingCut(guardian);
+        if (YoggSaronBeaconHealOn(guardian))
+        {
+            ++hot;
+            hotCut += cut;
+        }
+
+        if (YoggSaronDrainLifeChannelling(guardian))
+        {
+            ++drain;
+            drainCut += cut;
+        }
+    }
+
+    std::string note = "hot " + std::to_string(hotCut) + "/" + std::to_string(hot) + " drain " +
+                       std::to_string(drainCut) + "/" + std::to_string(drain);
+    if (note == state.healCutNote)
+        return;
+
+    state.healCutNote = std::move(note);
+    RaidObs::Note(bot, "yogg.healcut", state.healCutNote);
+}
+}
+
+void YoggSaronTickBeacon(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot->IsAlive() || !bot->GetGroup() ||
+        bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+        return;
+
+    constexpr uint32 scanIntervalMs = 200;
+    uint32 const now = getMSTime();
+    if (getMSTimeDiff(state.beaconScanMs, now) < scanIntervalMs)
+        return;
+
+    state.beaconScanMs = now;
+
+    if (!YoggSaronInPhase3(botAI) || YoggThorimKeeperActive(botAI))
+    {
+        state.beaconClockMs = 0;
+        state.lastMarkMs = 0;
+        state.stageDueMs = 0;
+        state.markWindow = false;
+        state.beaconStages.clear();
+        state.markKickers.clear();
+        state.healCutNote.clear();
+        return;
+    }
+
+    if (!state.beaconClockMs)
+        state.beaconClockMs = now;
+
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!yogg)
+        return;
+
+    YoggSaronSampleHealCut(bot, state, yogg, now);
+
+    std::list<Creature*> found;
+    yogg->GetCreatureListWithEntryInGrid(found, NPC_MARKED_IMMORTAL_GUARDIAN,
+                                         ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+    Unit* mark = nullptr;
+    for (Creature* guardian : found)
+        if (guardian->IsAlive())
+            mark = guardian;
+
+    bool const window = mark || !state.beaconDrags.empty();
+    if (window && !state.markWindow && mark)
+    {
+        state.markWindow = true;
+        state.lastMarkMs = now;
+        YoggSaronPickMarkKickers(bot, state, mark);
+    }
+    else if (!window && state.markWindow)
+    {
+        state.markWindow = false;
+        state.markKickers.clear();
+        state.beaconStages.clear();
+    }
+
+    if (window)
+        return;
+
+    uint32 const due = (state.lastMarkMs ? state.lastMarkMs : state.beaconClockMs) + ULDUAR_YOGG_SARON_BEACON_PERIOD_MS;
+    int32 const left = static_cast<int32>(due - now);
+    if (left < -static_cast<int32>(ULDUAR_YOGG_SARON_BEACON_STAGE_TIMEOUT_MS))
+    {
+        for (auto const& [guid, lane] : state.beaconStages)
+            if (Player* stager = ObjectAccessor::GetPlayer(*bot, guid); stager && RaidObs::Active())
+                RaidObs::NoteDerived(stager, "yogg.beaconstage", "timeout");
+
+        state.beaconStages.clear();
+        return;
+    }
+
+    if (left > static_cast<int32>(ULDUAR_YOGG_SARON_BEACON_STAGE_LEAD_MS) || state.stageDueMs == due)
+        return;
+
+    state.stageDueMs = due;
+
+    std::list<Creature*> unmarked;
+    yogg->GetCreatureListWithEntryInGrid(unmarked, NPC_IMMORTAL_GUARDIAN, ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+    std::vector<Player*> const order =
+        YoggSaronBeaconDraggerOrder(bot, unmarked, static_cast<uint32>(std::max(0, left)));
+
+    size_t const stagers =
+        bot->GetMap()->Is25ManRaid() ? ULDUAR_YOGG_SARON_BEACON_STAGERS_25 : ULDUAR_YOGG_SARON_BEACON_STAGERS_10;
+    size_t const count = std::min<size_t>(stagers, YOGG_SARON_BEACON_LANES.size());
+    std::string names;
+    for (size_t i = 0; i < order.size() && i < count; ++i)
+    {
+        state.beaconStages[order[i]->GetGUID()] = static_cast<uint8>(i);
+        names += (names.empty() ? "" : " ") + order[i]->GetName();
+    }
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.beaconstage", "pick " + names);
+}
+}

@@ -7,6 +7,18 @@
 #ifndef PLAYERBOTS_ULDYOGGSARON_H
 #define PLAYERBOTS_ULDYOGGSARON_H
 
-#include "UldEncounter_YoggSaron.h"
+#include "YoggSaronCommon.h"
+#include "YoggSaronNova.h"
+#include "YoggSaronState.h"
+
+using UldYoggSaron::AppendYoggSaronTargetExclusions;
+using UldYoggSaron::NPC_BRAIN;
+using UldYoggSaron::NPC_GUARDIAN_OF_YS;
+using UldYoggSaron::SPELL_BRAIN_LINK_DAMAGE;
+using UldYoggSaron::SPELL_BRAIN_LINK_OK;
+using UldYoggSaron::SPELL_SHADOW_NOVA_SARA;
+using UldYoggSaron::YoggSaronNoteBrainLinkPair;
+using UldYoggSaron::YoggSaronNoteGuardianDeath;
+using UldYoggSaron::YoggSaronPhase;
 
 #endif
