@@ -1,26 +1,23 @@
 #include "AnubarakTriggers.h"
 
-#include "Creature.h"
-#include "Map.h"
+#include "AnubarakBurrowers.h"
+#include "AnubarakDodge.h"
+#include "AnubarakHands.h"
+#include "AnubarakHealing.h"
+#include "AnubarakKite.h"
+#include "AnubarakPhases.h"
+#include "AnubarakSideTanks.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakStands.h"
+#include "AnubarakTanks.h"
+#include "AnubarakTargets.h"
+#include "AnubarakThreat.h"
 #include "Playerbots.h"
-#include "RaidObs.h"
-#include "RaidRedirectThreat.h"
-#include "RaidTankDefensive.h"
 #include "ToCData.h"
-#include "ToCHelpers_Anubarak.h"
 #include "ToCSharedHelpers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
-
-namespace
-{
-
-bool IsAnubarakSurfaced(AnubarakPhase phase)
-{
-    return phase == AnubarakPhase::Surface || phase == AnubarakPhase::Swarm;
-}
-
-}
+using namespace ToCAnubarak;
 
 bool AnubarakKiterNeedsImmunityTrigger::IsActive()
 {
@@ -32,59 +29,9 @@ bool AnubarakRaidGathersTrigger::IsActive()
     return AnubarakEngaged(botAI) && AnubarakGathers(botAI) && !IsAnubarakDodgeHeld(botAI);
 }
 
-bool AnubarakHealerStandTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || !PlayerbotAI::IsHeal(bot))
-        return false;
+bool AnubarakHealerStandTrigger::IsActive() { return AnubarakHealerStandDue(botAI, bot); }
 
-    Position slot;
-    if (!GetAnubarakHealerStand(bot, slot) || IsAnubarakDodgeHeld(botAI) || UnitOnPermafrost(bot))
-    {
-        RaidObs::NoteDerived(bot, "anub.hstand", "none");
-        return false;
-    }
-
-    AnubarakBurrowerLead lead;
-    if (GetAnubarakBurrowerLead(botAI, lead))
-    {
-        RaidObs::NoteDerived(bot, "anub.hstand", "lead");
-        return false;
-    }
-
-    bool const off = bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) > ANUBARAK_HEALER_STAND_LEAVE;
-    if (off && AnubarakHealerStandWaits(bot))
-    {
-        RaidObs::NoteDerived(bot, "anub.hstand", "heal");
-        return bot->isMoving();
-    }
-
-    RaidObs::NoteDerived(bot, "anub.hstand", off ? "walk" : "hold");
-    return off;
-}
-
-bool AnubarakRangedStandTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || !PlayerbotAI::IsRangedDps(bot))
-        return false;
-
-    Position stand;
-    if (!GetAnubarakRangedStand(bot, stand) || IsAnubarakDodgeHeld(botAI) || UnitOnPermafrost(bot))
-    {
-        RaidObs::NoteDerived(bot, "anub.rstand", "none");
-        return false;
-    }
-
-    AnubarakBurrowerLead lead;
-    if (GetAnubarakBurrowerLead(botAI, lead))
-    {
-        RaidObs::NoteDerived(bot, "anub.rstand", "lead");
-        return false;
-    }
-
-    bool const off = bot->GetExactDist2d(stand.GetPositionX(), stand.GetPositionY()) > ANUBARAK_HEALER_STAND_LEAVE;
-    RaidObs::NoteDerived(bot, "anub.rstand", off ? "walk" : "hold");
-    return off;
-}
+bool AnubarakRangedStandTrigger::IsActive() { return AnubarakRangedStandDue(botAI, bot); }
 
 bool AnubarakDemonicCircleDueTrigger::IsActive() { return AnubarakDemonicCircleDue(botAI); }
 
@@ -126,39 +73,9 @@ bool AnubarakKiterNeedsFreedomTrigger::IsActive()
     return bot->getClass() == CLASS_PALADIN && AnubarakEngaged(botAI) && GetAnubarakKiterToFree(bot) != nullptr;
 }
 
-bool AnubarakHopEscortTrigger::IsActive()
-{
-    Position spot;
-    if (bot->getClass() != CLASS_PALADIN || !AnubarakEngaged(botAI))
-        return false;
+bool AnubarakHopEscortTrigger::IsActive() { return AnubarakHopEscortDue(botAI, bot); }
 
-    bool post = false;
-    bool patchPost = false;
-    bool standby = false;
-    if (!GetAnubarakEscortSpot(bot, spot, &post, &patchPost, &standby))
-    {
-        RaidObs::NoteDerived(bot, "anub.escort", "none");
-        return false;
-    }
-
-    bool const off = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > ANUBARAK_ESCORT_HOLD;
-    RaidObs::NoteDerived(bot, "anub.escort",
-                         standby ? "standby" : patchPost ? "patch" : post ? "post" : off ? "walk" : "hold");
-    return off;
-}
-
-bool AnubarakRedirectThreatTrigger::IsActive()
-{
-    AnubarakRedirect redirect;
-    if (!AnubarakEngaged(botAI) || !GetAnubarakRedirect(bot, redirect) || !redirect.tank)
-        return false;
-
-    if (bot->getClass() == CLASS_ROGUE)
-        return botAI->CanCastSpell("tricks of the trade", redirect.tank);
-
-    return botAI->CanCastSpell("misdirection", redirect.tank) ||
-           (redirect.dump && bot->HasAura(SPELL_MISDIRECTION_PROC));
-}
+bool AnubarakRedirectThreatTrigger::IsActive() { return AnubarakRedirectDue(botAI, bot); }
 
 bool AnubarakSpikeNearbyTrigger::IsActive()
 {
@@ -170,14 +87,7 @@ bool AnubarakBurrowerCastingShadowStrikeTrigger::IsActive()
     return AnubarakEngaged(botAI) && GetAnubarakShadowStrikeDuty(bot);
 }
 
-bool AnubarakLeechingSwarmOnTankTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || GetAnubarakPhase(botAI) != AnubarakPhase::Swarm)
-        return false;
-
-    Creature* boss = GetAnubarak(bot);
-    return boss && boss->GetVictim() == bot && NextTankDefensive(botAI, bot, nullptr);
-}
+bool AnubarakLeechingSwarmOnTankTrigger::IsActive() { return AnubarakSwarmTankDefensiveDue(botAI, bot); }
 
 bool AnubarakRangedShouldSeedPermafrostTrigger::IsActive()
 {
@@ -190,27 +100,9 @@ bool AnubarakDpsTargetTrigger::IsActive()
     return target && (AI_VALUE(Unit*, "current target") != target || ToCPetOffPick(botAI, target));
 }
 
-bool AnubarakBurrowerNeedsAssistTankTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI))
-        return false;
+bool AnubarakBurrowerNeedsAssistTankTrigger::IsActive() { return AnubarakBurrowerPickupDue(botAI, bot); }
 
-    if (IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI)))
-        return false;
-
-    return static_cast<bool>(GetAnubarakBurrowerPick(botAI));
-}
-
-bool AnubarakSideTankReadyTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || GetAnubarakBurrowerTankSide(bot) < 0 || bot->HasAura(SPELL_MARK))
-        return false;
-
-    if (IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI)))
-        return false;
-
-    return !GetAnubarakBurrowerPick(botAI) && !AnubarakGathers(botAI) && !IsAnubarakEscort(botAI);
-}
+bool AnubarakSideTankReadyTrigger::IsActive() { return AnubarakSideTankReadyDue(botAI, bot); }
 
 bool AnubarakSideTankAreaThreatTrigger::IsActive()
 {
@@ -220,15 +112,7 @@ bool AnubarakSideTankAreaThreatTrigger::IsActive()
 
 bool AnubarakCleaveBuffNearBurrowerTrigger::IsActive() { return GetAnubarakCleaveBuffToDrop(botAI) != nullptr; }
 
-bool AnubarakSideTankNeedsDefensiveTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || !AnubarakSideTankNeedsDefensive(bot))
-        return false;
-
-    uint32 const defensive =
-        NextTankDefensive(botAI, bot, nullptr, GetAnubarakPhase(botAI) != AnubarakPhase::Swarm);
-    return defensive && !AnubarakSideTankDefensiveKept(botAI, defensive);
-}
+bool AnubarakSideTankNeedsDefensiveTrigger::IsActive() { return AnubarakSideTankDefensiveDue(botAI, bot); }
 
 bool AnubarakColdSelfSaveTrigger::IsActive()
 {
@@ -246,31 +130,9 @@ bool AnubarakGripFrostSphereTrigger::IsActive()
     return AnubarakEngaged(botAI) && GetAnubarakGripDuty(bot, duty);
 }
 
-bool AnubarakScarabOnRaidTrigger::IsActive()
-{
-    if (!AnubarakEngaged(botAI) || !IsAnubarakTankPlayer(bot))
-        return false;
+bool AnubarakScarabOnRaidTrigger::IsActive() { return AnubarakScarabPickupDue(botAI, bot); }
 
-    AnubarakPhase const phase = GetAnubarakPhase(botAI);
-    if (IsAnubarakPickupTank(bot) && phase != AnubarakPhase::Submerged)
-        return false;
-
-    bool const heroic = bot->GetMap()->IsHeroic();
-    if (GetAnubarakBurrowerTankSide(bot) >= 0 &&
-        ((!IsAnubarakSurfaced(phase) && !heroic) || AnubarakWaveImminent(botAI) || bot->HasAura(SPELL_MARK) ||
-         IsAnubarakEscort(botAI)))
-        return false;
-
-    if (GetAnubarakBurrowerPick(botAI))
-        return false;
-
-    return GetAnubarakScarabToPickUp(bot) != nullptr;
-}
-
-bool AnubarakEngagedByMainTankTrigger::IsActive()
-{
-    return AnubarakEngaged(botAI) && IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI));
-}
+bool AnubarakEngagedByMainTankTrigger::IsActive() { return AnubarakMainTankHoldsBoss(botAI, bot); }
 
 bool AnubarakPenetratingColdOnRaidTrigger::IsActive()
 {

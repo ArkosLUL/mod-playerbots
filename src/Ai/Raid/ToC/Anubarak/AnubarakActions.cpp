@@ -5,6 +5,18 @@
 #include <cstring>
 #include <vector>
 
+#include "AnubarakBurrowers.h"
+#include "AnubarakDodge.h"
+#include "AnubarakHands.h"
+#include "AnubarakHealing.h"
+#include "AnubarakKite.h"
+#include "AnubarakPhases.h"
+#include "AnubarakSideTanks.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakStands.h"
+#include "AnubarakTanks.h"
+#include "AnubarakTargets.h"
+#include "AnubarakThreat.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "LastMovementValue.h"
@@ -18,10 +30,10 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
-#include "ToCHelpers_Anubarak.h"
 
 using namespace TrialOfTheCrusaderHelpers;
 using namespace EncounterHelpers;
+using namespace ToCAnubarak;
 
 namespace
 {

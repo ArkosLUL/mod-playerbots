@@ -8,12 +8,22 @@
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 #include "AnubarakActions.h"
-#include "ToCEncounterGate.h"
-#include "ToCHelpers_Anubarak.h"
+#include "AnubarakDodge.h"
+#include "AnubarakHands.h"
+#include "AnubarakHealing.h"
+#include "AnubarakKite.h"
 #include "AnubarakMultipliers.h"
+#include "AnubarakPhases.h"
+#include "AnubarakSideTanks.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakStands.h"
+#include "AnubarakTanks.h"
+#include "AnubarakTargets.h"
 #include "AnubarakTriggers.h"
+#include "ToCEncounterGate.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCAnubarak;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
