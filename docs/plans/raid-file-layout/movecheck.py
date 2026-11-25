@@ -1,8 +1,8 @@
 """Step 3a's proof that a boss folder split only moved code.
 
-    python -I docs/plans/raid-file-layout/movecheck.py <base rev> <src/Ai/Raid/<Raid>/<Folder>>
+    python -I docs/plans/raid-file-layout/movecheck.py <base rev> <src/Ai/Raid/<Raid>/<Folder>> [<rev>]
 
-Compares the folder's lines at <base rev> with the working tree as multisets, after dropping what a pure move
+Compares the folder's lines at <base rev> with <rev> (default: the working tree) as multisets, after dropping what a pure move
 changes anyway: blank lines, comments, includes, guards, namespace and using lines, lone braces, `static`, and
 `Name::` qualifiers. Every line left on one side only is printed; a pure move prints only the new declarations.
 """
@@ -37,18 +37,24 @@ def git(*args: str) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         print(__doc__)
         return 2
     base, folder = sys.argv[1], sys.argv[2].rstrip("/")
+    target = sys.argv[3] if len(sys.argv) == 4 else None
     before: collections.Counter[str] = collections.Counter()
     for path in git("ls-tree", "-r", "--name-only", base, "--", folder).splitlines():
         if path.endswith((".h", ".cpp")):
             before.update(normalized(git("show", f"{base}:{path}")))
     after: collections.Counter[str] = collections.Counter()
-    for path in sorted((REPO / folder).rglob("*")):
-        if path.suffix in (".h", ".cpp"):
-            after.update(normalized(path.read_text(encoding="utf-8", errors="replace")))
+    if target:
+        for path in git("ls-tree", "-r", "--name-only", target, "--", folder).splitlines():
+            if path.endswith((".h", ".cpp")):
+                after.update(normalized(git("show", f"{target}:{path}")))
+    else:
+        for path in sorted((REPO / folder).rglob("*")):
+            if path.suffix in (".h", ".cpp"):
+                after.update(normalized(path.read_text(encoding="utf-8", errors="replace")))
     gone, added = before - after, after - before
     for title, lines in (("only before", gone), ("only after", added)):
         print(f"== {title}: {sum(lines.values())}")
