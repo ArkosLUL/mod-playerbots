@@ -7,13 +7,14 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSTANKS_H
 #define PLAYERBOTS_TOCJARAXXUSTANKS_H
 
-#include "ToCJaraxxusCommon.h"
+#include "ToCJaraxxusState.h"
 
 namespace ToCJaraxxus
 {
 Unit* GetJaraxxusAssistTankAdd(PlayerbotAI* botAI, uint8 index);
 bool JaraxxusMainTankHolds(PlayerbotAI* botAI);
 bool JaraxxusAssistTankHolds(PlayerbotAI* botAI, uint8 index);
+void TraceAddTanks(PlayerbotAI* botAI, JaraxxusState& state);
 }
 
 #endif

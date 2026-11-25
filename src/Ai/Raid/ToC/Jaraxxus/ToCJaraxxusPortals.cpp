@@ -49,16 +49,15 @@ bool ClearsPortal(PlayerbotAI* botAI, Creature* portal, JaraxxusScan const& scan
 Unit* GetJaraxxusPortalToClear(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusState* state = StateFor(bot);
-    if (!state || !bot->IsAlive() || !IsRaidDpsBot(bot) || PlayerbotAI::IsRanged(bot))
+    JaraxxusScan const* scan = ScanFor(bot);
+    if (!scan || !bot->IsAlive() || !IsRaidDpsBot(bot) || PlayerbotAI::IsRanged(bot))
         return nullptr;
 
-    JaraxxusScan const& scan = ScanOf(bot, *state);
     Creature* clear = nullptr;
-    for (ObjectGuid guid : scan.portals)
+    for (ObjectGuid guid : scan->portals)
     {
         Creature* portal = ResolveAlive(bot, guid);
-        if (portal && !portal->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && ClearsPortal(botAI, portal, scan))
+        if (portal && !portal->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && ClearsPortal(botAI, portal, *scan))
         {
             clear = portal;
             break;

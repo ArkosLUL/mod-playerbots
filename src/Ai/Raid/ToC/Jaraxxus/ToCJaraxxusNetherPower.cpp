@@ -48,8 +48,7 @@ bool JaraxxusHasNetherPower(Unit* jaraxxus)
 uint32 JaraxxusNetherPowerStacks(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusState* state = StateFor(bot);
-    if (!state)
+    if (!StateOf(bot))
         return 0;
 
     uint32 stacks = 0;
@@ -66,14 +65,12 @@ uint32 JaraxxusNetherPowerStacks(PlayerbotAI* botAI)
         }
     }
 
-    state->netherPower = stacks;
     return stacks;
 }
 
 bool JaraxxusIsNetherPowerRemover(Player* bot)
 {
-    JaraxxusState* state = StateFor(bot);
-    if (!state)
+    if (!StateOf(bot))
         return false;
 
     if (IsNonHealingRemover(bot))
@@ -83,7 +80,8 @@ bool JaraxxusIsNetherPowerRemover(Player* bot)
     if (botClass != CLASS_PRIEST && botClass != CLASS_SHAMAN)
         return false;
 
-    bool const covered = state->nonHealingRemover.Get(bot, [bot](bool& any)
+    thread_local GroupMemo<bool> nonHealingRemover;
+    bool const covered = nonHealingRemover.Get(bot, [bot](bool& any)
     {
         std::vector<Player*> const members = AliveMembersOnMap(bot);
         any = std::any_of(members.begin(), members.end(), IsNonHealingRemover);
@@ -92,5 +90,10 @@ bool JaraxxusIsNetherPowerRemover(Player* bot)
         return false;
 
     return !IncinerateFleshTargetFor(bot);
+}
+
+void TraceNetherPower(PlayerbotAI* botAI, JaraxxusState& state)
+{
+    state.netherPower = JaraxxusNetherPowerStacks(botAI);
 }
 }

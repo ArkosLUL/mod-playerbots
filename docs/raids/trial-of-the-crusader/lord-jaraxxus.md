@@ -266,10 +266,11 @@ is never an assist tank), so their order is arbitrary.
 
 `jaraxxus threat cap` (Spell and Melee families) is wired from the definition.
 
-Read once per group per ms ([`ToCGroupMemo`](README.md#code-layout)): the pinned casters, the
-Incinerate target, whether a non-healing remover lives, the Fel Fireball interrupter and whether
-assist tank 1 lives. The scan of him, his adds and the flames (200 yd) refreshes only from a bot
-within 120 yd of `ARENA_CENTER`, so it covers the ~80 yd floor; one further out reads the last scan.
+Read once per group per ms ([`ToCGroupMemo`](README.md#code-layout), per thread): the pinned
+casters, the Incinerate target, whether a non-healing remover lives, the Fel Fireball interrupter
+and whether assist tank 1 lives. The tick rescans him, his adds and the flames (200 yd) every
+200 ms from a bot within 120 yd of `ARENA_CENTER`, so it covers the ~80 yd floor; a scan over 1 s
+old reads as none.
 
 ## Traps
 

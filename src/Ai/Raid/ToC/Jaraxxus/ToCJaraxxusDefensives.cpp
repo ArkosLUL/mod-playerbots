@@ -29,6 +29,22 @@ namespace
 {
 constexpr float JARAXXUS_NETHER_POWER_PER_STACK = 0.2f;
 
+enum class InfernoPhase : uint8
+{
+    None,
+    Coming,
+    Running
+};
+
+struct InfernoMemo
+{
+    bool valid = false;
+    uint32 instanceId = 0;
+    uint32 ms = 0;
+    InfernoPhase phase = InfernoPhase::None;
+    RaidPredictedHit hit;
+};
+
 uint32 PeriodicDamageLeft(Aura const* aura)
 {
     for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
@@ -65,17 +81,18 @@ bool CannotChannel(Player* player)
     return HasMistressKiss(player) || GetJaraxxusFlameRole(player) != JaraxxusFlameRole::None;
 }
 
-InfernoPhase InfernoFor(Player* bot, JaraxxusState& state, RaidPredictedHit& hit)
+InfernoPhase InfernoFor(Player* bot, RaidPredictedHit& hit)
 {
-    InfernoMemo& memo = state.inferno;
+    thread_local InfernoMemo memo;
     uint32 const now = getMSTime();
-    if (memo.valid && memo.ms == now)
+    if (memo.valid && memo.instanceId == bot->GetInstanceId() && memo.ms == now)
     {
         hit = memo.hit;
         return memo.phase;
     }
 
     memo.valid = true;
+    memo.instanceId = bot->GetInstanceId();
     memo.ms = now;
     memo.phase = InfernoPhase::None;
     memo.hit = RaidPredictedHit();
@@ -122,11 +139,11 @@ InfernoPhase InfernoFor(Player* bot, JaraxxusState& state, RaidPredictedHit& hit
 std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot)
 {
     std::vector<Player*> pinned;
-    JaraxxusState* state = StateFor(bot);
-    if (!state)
+    if (!StateOf(bot))
         return pinned;
 
-    std::vector<ObjectGuid> const& casters = state->pinnedCasters.Get(bot, [bot](std::vector<ObjectGuid>& out)
+    thread_local GroupMemo<std::vector<ObjectGuid>> pinnedCasters;
+    std::vector<ObjectGuid> const& casters = pinnedCasters.Get(bot, [bot](std::vector<ObjectGuid>& out)
     {
         for (Player* member : AliveMembersOnMap(bot))
         {
@@ -148,28 +165,26 @@ std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot)
 bool GetJaraxxusBurningInferno(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusState* state = StateFor(bot);
-    return state && InfernoFor(bot, *state, hit) != InfernoPhase::None;
+    return StateOf(bot) && InfernoFor(bot, hit) != InfernoPhase::None;
 }
 
 bool GetJaraxxusPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusState* state = StateFor(bot);
-    if (!state || !bot->IsAlive())
+    if (!StateOf(bot) || !bot->IsAlive())
         return false;
 
     uint32 const now = getMSTime();
     if (Aura const* own = bot->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_BURNING_INFERNO, bot)))
     {
-        InfernoFor(bot, *state, hit);
+        InfernoFor(bot, hit);
         uint32 const elapsed = static_cast<uint32>(std::max(own->GetMaxDuration() - own->GetDuration(), 0));
         hit.startMs = now - elapsed + JARAXXUS_INFERNO_FIRST_TICK_MS;
         hit.damage = PeriodicDamageLeft(own);
         return true;
     }
 
-    if (InfernoFor(bot, *state, hit) == InfernoPhase::Coming)
+    if (InfernoFor(bot, hit) == InfernoPhase::Coming)
         return true;
 
     if (!IsLegionFlameCarrier(bot) || bot->GetHealthPct() >= JARAXXUS_CARRIER_DEFENSIVE_PCT)

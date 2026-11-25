@@ -77,14 +77,14 @@ char const* JaraxxusReadyInterrupt(Player* bot, Unit* boss)
 
 bool JaraxxusIsFelFireballInterrupter(Player* bot, Unit* boss)
 {
-    JaraxxusState* state = StateFor(bot);
-    if (!state || !boss)
+    if (!StateOf(bot) || !boss)
         return false;
 
     bool interrupter = JaraxxusIsFelFireballCasting(boss) && JaraxxusReadyInterrupt(bot, boss);
     if (interrupter)
     {
-        ObjectGuid const first = state->fireballInterrupter.Get(
+        thread_local GroupMemo<ObjectGuid> fireballInterrupter;
+        ObjectGuid const first = fireballInterrupter.Get(
             bot,
             [bot, boss](ObjectGuid& lowest)
             {

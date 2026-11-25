@@ -37,28 +37,34 @@ Creature* FirstSelectable(Player* bot, std::vector<ObjectGuid> const& guids)
 Unit* GetJaraxxusFocusAdd(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JaraxxusState* state = StateFor(bot);
-    if (!state)
+    JaraxxusScan const* scan = ScanFor(bot);
+    if (!scan)
         return nullptr;
 
-    JaraxxusScan const& scan = ScanOf(bot, *state);
+    Unit* focus = FirstSelectable(bot, scan->portals);
+    if (!focus)
+        focus = FirstSelectable(bot, scan->volcanoes);
+    if (!focus)
+        focus = FirstAlive(bot, scan->mistresses);
+    if (!focus)
+        focus = FirstAlive(bot, scan->infernals);
 
-    Unit* focus = FirstSelectable(bot, scan.portals);
-    if (!focus)
-        focus = FirstSelectable(bot, scan.volcanoes);
-    if (!focus)
-        focus = FirstAlive(bot, scan.mistresses);
-    if (!focus)
-        focus = FirstAlive(bot, scan.infernals);
-
-    state->focus = focus ? focus->GetGUID() : ObjectGuid::Empty;
     return focus;
+}
+
+void TraceFocus(PlayerbotAI* botAI, JaraxxusState& state)
+{
+    if (!IsRaidDpsBot(botAI->GetBot()))
+        return;
+
+    Unit* focus = GetJaraxxusFocusAdd(botAI);
+    state.focus = focus ? focus->GetGUID() : ObjectGuid::Empty;
 }
 
 Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!StateFor(bot) || !IsRaidDpsBot(bot))
+    if (!StateOf(bot) || !IsRaidDpsBot(bot))
         return nullptr;
 
     Unit* target = nullptr;
@@ -70,11 +76,7 @@ Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI)
 
         target = GetRaidHumanSkull(botAI, belongs);
         if (target)
-        {
             branch = "skull";
-            if (RaidObs::Active())
-                GetJaraxxusFocusAdd(botAI);
-        }
         else if (Unit* focus = GetJaraxxusFocusAdd(botAI))
         {
             target = focus;
@@ -93,11 +95,11 @@ Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI)
 
 bool JaraxxusThreatCapped(Player* bot)
 {
-    JaraxxusState* state = StateFor(bot);
-    if (!state || !IsRaidDpsBot(bot))
+    JaraxxusMine* mine = StateOf(bot) && IsRaidDpsBot(bot) ? Mine(bot) : nullptr;
+    if (!mine)
         return false;
 
-    ThreatCapLatch& cap = state->threatCaps[bot->GetGUID()];
+    ThreatCapLatch& cap = mine->threatCap;
     uint32 const now = getMSTime();
     if (cap.memoValid && cap.memoMs == now)
         return cap.value;

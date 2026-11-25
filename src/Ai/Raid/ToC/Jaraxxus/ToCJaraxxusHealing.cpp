@@ -31,24 +31,27 @@ uint32 IncinerateAbsorbLeft(Unit* unit)
 
 Unit* IncinerateFleshTargetFor(Player* bot)
 {
-    JaraxxusState* state = StateFor(bot);
-    if (!state)
+    if (!StateOf(bot))
         return nullptr;
 
-    ObjectGuid const guid = state->incinerateTarget.Get(bot, [bot](ObjectGuid& lowest)
+    thread_local GroupMemo<ObjectGuid> incinerateTarget;
+    ObjectGuid const guid = incinerateTarget.Get(bot, [bot](ObjectGuid& lowest)
     {
         for (Player* member : AliveMembersOnMap(bot))
             if (HasIncinerateFlesh(member) && (lowest.IsEmpty() || member->GetGUID() < lowest))
                 lowest = member->GetGUID();
     });
 
-    Player* target = guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
-    state->absorb = IncinerateAbsorbLeft(target);
-    return target;
+    return guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
 }
 
 Unit* GetIncinerateFleshTarget(PlayerbotAI* botAI)
 {
     return botAI ? IncinerateFleshTargetFor(botAI->GetBot()) : nullptr;
+}
+
+void TraceAbsorb(Player* bot, JaraxxusState& state)
+{
+    state.absorb = IncinerateAbsorbLeft(IncinerateFleshTargetFor(bot));
 }
 }

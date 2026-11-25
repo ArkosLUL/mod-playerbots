@@ -7,13 +7,14 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSNETHERPOWER_H
 #define PLAYERBOTS_TOCJARAXXUSNETHERPOWER_H
 
-#include "ToCJaraxxusCommon.h"
+#include "ToCJaraxxusState.h"
 
 namespace ToCJaraxxus
 {
 bool JaraxxusHasNetherPower(Unit* jaraxxus);
 uint32 JaraxxusNetherPowerStacks(PlayerbotAI* botAI);
 bool JaraxxusIsNetherPowerRemover(Player* bot);
+void TraceNetherPower(PlayerbotAI* botAI, JaraxxusState& state);
 }
 
 #endif

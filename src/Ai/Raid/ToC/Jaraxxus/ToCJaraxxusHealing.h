@@ -7,13 +7,14 @@
 #ifndef PLAYERBOTS_TOCJARAXXUSHEALING_H
 #define PLAYERBOTS_TOCJARAXXUSHEALING_H
 
-#include "ToCJaraxxusCommon.h"
+#include "ToCJaraxxusState.h"
 
 namespace ToCJaraxxus
 {
 uint32 IncinerateAbsorbLeft(Unit* unit);
 Unit* IncinerateFleshTargetFor(Player* bot);
 Unit* GetIncinerateFleshTarget(PlayerbotAI* botAI);
+void TraceAbsorb(Player* bot, JaraxxusState& state);
 }
 
 #endif
