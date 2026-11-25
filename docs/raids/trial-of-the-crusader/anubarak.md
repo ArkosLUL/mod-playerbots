@@ -1743,8 +1743,8 @@ he was up with burrowers out. Per flag:
   - life, submerges, share of samples within 6.4 yd of a Permafrost centre, Shadow Strike casts and
     whether 66134 damage followed, `interrupter`; each burrower's time holding `focus` and the share of
     living DPS bot samples on it meanwhile; `dps`.
-  - each `anubarak interrupt shadow strike` walk of a tank holding a side or him: yards, burrowers on it,
-    those under within 20 s.
+  - each `anubarak interrupt shadow strike` walk of a tank holding a side or him: `own` (to a caster on
+    it) or `open`, yards, burrowers on it, those under within 20 s.
   - each burrower's exit, side at the spawn then each owner after (a dead side tank moves them all, so
     the last says little), seconds to the first tank and to its owning side's tank, the spawn side tank's
     distance from its spot, per wave the focus start against the next wave, DPS bot casts at a burrower

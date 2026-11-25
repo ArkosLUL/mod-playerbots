@@ -6821,6 +6821,8 @@ def r38_pull() -> list[dict]:
         note(0, R38_SIDE, "anub.phase", 1),
         note(0, R38_SIDE, "anub.side1", R38_SIDE),
         note(1000, R38_SIDE, "anub.phase", 3),
+        {"t": 1800, "e": "cast", "s": R38_B2, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": R38_HEAL, "ct": 8000},
+        {"t": 1900, "e": "cast", "s": R38_B1, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": R38_HEAL, "ct": 1000},
         walk(2000, R38_SIDE), walk(2200, R38_SIDE, ok=0), walk(3500, R38_SIDE),
         walk(6000, R38_MAIN), walk(6500, R38_HEAL),
         {"t": 12000, "e": "end", "out": "wipe"},
@@ -6844,6 +6846,10 @@ class StrikeWalkLines(unittest.TestCase):
         rows = ab.strike_walks(self.trace, self.samples)
         self.assertEqual([(row["t"], row["job"]) for row in rows], [(2000, "side 1"), (6000, "main")])
 
+    def test_a_walk_is_own_when_the_nearest_caster_to_its_point_is_on_the_walker(self):
+        rows = ab.strike_walks(self.trace, self.samples)
+        self.assertEqual([row["own"] for row in rows], [True, False])
+
     def test_a_walk_reads_its_yards_the_burrowers_on_it_and_those_under_after(self):
         row = ab.strike_walks(self.trace, self.samples)[0]
         self.assertAlmostEqual(row["yd"], 20.0)
@@ -6856,8 +6862,9 @@ class StrikeWalkLines(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             ab.show_burrowers(self.trace)
         text = out.getvalue()
-        self.assertIn("P3   Bulwark        side 1  20.0 yd  on it 1  under ", text)
-        self.assertIn("2 walk(s), 1 holding a burrower, 1 of their burrowers under after\n", text)
+        self.assertIn("P3   Bulwark        side 1 own   20.0 yd  on it 1  under ", text)
+        self.assertIn("P3   Ecoterrorist   main   open  ", text)
+        self.assertIn("2 walk(s), 1 own, 1 holding a burrower, 1 of their burrowers under after\n", text)
 
 
 if __name__ == "__main__":

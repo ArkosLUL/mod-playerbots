@@ -183,11 +183,14 @@ tank died. Verdict: works in A and B, partly in C.
   tank is skipped the same way, so a bot takes the cast. Every difficulty
   (Shadow Strike is heroic only).
 - Reader `--burrowers`: each Shadow Strike walk of a tank holding a side or
-  him, its yards, burrowers on it, those under within 20 s; tests.
+  him, `own` when the casting burrower nearest its point was on the walker (the
+  victim path, kept) else `open`, its yards, burrowers on it, those under
+  within 20 s; tests.
 - Boss doc: Shadow Strike paragraph, What a trace answers.
 - No shared code.
 
-**Next window should show.** `--burrowers` strike walks: none (was 1-7 a pull).
+**Next window should show.** `--burrowers` strike walks: no `open` ones (72 of
+78 in window 54); `own` ones stay (6, 3-16.5 yd, 5 of their burrowers under).
 Phase 3 submerges with the side tank alive and within 6 yd: well under window
 54's. B's `aa` first phase 3 death later than +17.6-45.4 s or gone; first phase
 3 tank deaths later in B and C. Shadow Strike deaths not above 5 in 30, and its
