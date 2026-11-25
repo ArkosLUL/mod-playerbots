@@ -26,9 +26,14 @@ User decisions (2026-11-25):
 - **D**: add an automatic file-size check (warn over 1,500 lines, fail when a file over 3,000 grows).
 - **No live checks in this plan**: the polish loop retests each boss after its step 2.
 - **ICC gets both steps now** without a test harness. The user reworks ICC after Ulduar and ToC.
-- **Execution**: the three pilots run sequentially. The rest run in about 8 waves of about 4 parallel lanes, each wave
-  launched on the user's "go".
+- **Execution**: Marrowgar ran as the pilot; the rest run in waves of 4 parallel lanes (wave 1: Sindragosa, Jaraxxus,
+  Festergut, Hodir), each wave launched on the user's "go".
 - **Link check**: static checks plus the loop's own build. No throwaway builds.
+- **File names**: boss files drop the raid prefix, `<Stem><Kind>` (`MarrowgarActions.h`, `MarrowgarState.h`) and the
+  face `<Folder>.h`; raid-level files (`Shared/`, `RaidWide/`, root) keep it without the underscore
+  (`ToCStagingDefinition.cpp`). One rename commit after wave 1 merges, with a pblint check for duplicate file names
+  (module, other modules and core headers, case-insensitive); waves 2+ use the new names. Old brains keep their names
+  until their split; namespaces and include guards stay.
 
 First step after approval: save this plan as `docs/plans/raid-file-layout/raid-file-layout.PLAN.md`.
 
