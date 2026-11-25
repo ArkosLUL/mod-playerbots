@@ -13,7 +13,10 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "UldEncounter_Hodir.h"
+#include "UldHodirCommon.h"
+#include "UldHodirStorm.h"
+
+using namespace UldHodir;
 
 float HodirBreakerAoeHoldMultiplier::GetValue(Action* action)
 {

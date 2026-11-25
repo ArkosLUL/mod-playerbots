@@ -13,9 +13,16 @@
 #include "Strategy.h"
 #include "UldActions_Hodir.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Hodir.h"
+#include "UldHodirBuffs.h"
+#include "UldHodirCommon.h"
+#include "UldHodirIcicles.h"
+#include "UldHodirState.h"
+#include "UldHodirStorm.h"
+#include "UldHodirTanks.h"
 #include "UldMultipliers_Hodir.h"
 #include "UldTriggers_Hodir.h"
+
+using namespace UldHodir;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -114,6 +121,8 @@ void DefineHodir(EncounterBuilder& e)
              "shadow resistance aura", "fire resistance aura"});
 
     e.Block("hodir lust hold", Role::Any, IsHodirLustHeld, 0, {"heroism", "bloodlust"});
+
+    e.Tick(&TickHodirEncounter);
 }
 }
 

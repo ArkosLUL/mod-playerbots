@@ -4,21 +4,24 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERHODIR_H
-#define PLAYERBOTS_ULDENCOUNTERHODIR_H
+#ifndef PLAYERBOTS_ULDHODIRCOMMON_H
+#define PLAYERBOTS_ULDHODIRCOMMON_H
+
+#include <vector>
 
 #include "EncounterHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "UldData.h"
 
-#include <vector>
-
+class Aura;
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldHodir
+{
 enum UlduarHodirIds
 {
     NPC_HODIR_ICICLE_SMALL = 33169,
@@ -80,15 +83,6 @@ inline constexpr uint32 ULDUAR_HODIR_STORM_GATHER_TICK = 4;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_LEAD_MS = 600;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_HOLD_MS = 1500;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_CAST_SLACK_MS = 250;
-
-struct HodirStormGather
-{
-    ObjectGuid carrier;
-    Position rally;
-    float dist = 0.0f;
-    int32 msToPulse = 0;
-    int32 msToWalk = 0;
-};
 
 inline constexpr float ULDUAR_HODIR_ICE_SHARDS_RADIUS = 4.0f;
 inline constexpr float ULDUAR_HODIR_ICE_SHARDS_CLEAR = 6.0f;
@@ -227,48 +221,9 @@ bool IsHodirEngaged(PlayerbotAI* botAI);
 
 bool IsHodirFlashFreezeIncoming(PlayerbotAI* botAI);
 
-bool IsHodirLustHeld(PlayerbotAI* botAI);
+Aura const* HodirFrozenBlowsAura(PlayerbotAI* botAI, Player* bot);
 
 bool HodirFrozenBlowsActive(PlayerbotAI* botAI, Player* bot);
-
-bool HodirTauntWouldBeSuicide(PlayerbotAI* botAI, Player* bot);
-
-uint32 GetHodirTankDefensive(PlayerbotAI* botAI, Player* bot, char const* noteKind);
-
-void LatchHodirTankDefensive(PlayerbotAI* botAI, Player* bot);
-
-bool IsHodirTankDefensiveHeld(PlayerbotAI* botAI);
-
-Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot);
-
-float GetHodirShelterPark(Creature* shelter);
-float GetHodirShelterRelease(Creature* shelter);
-
-bool IsHodirInLandedShelter(PlayerbotAI* botAI, Player* bot);
-
-bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out);
-
-bool GetHodirStormGather(PlayerbotAI* botAI, Player* bot, HodirStormGather& out);
-
-bool IsHodirStormGatherHeld(PlayerbotAI* botAI);
-
-int32 GetHodirStormGatherCastSlackMs(PlayerbotAI* botAI, Player* bot);
-
-bool GetHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance);
-
-bool GetHodirStarlightZoneAt(PlayerbotAI* botAI, Player* bot, Position& out);
-
-bool GetHodirShuttleLeg(PlayerbotAI* botAI, Player* bot, Position& out);
-
-bool GetHodirShedHop(PlayerbotAI* botAI, Player* bot, Position& out, uint32& flightMs);
-
-void LatchHodirShedHop(Player* bot, Position const& to);
-
-bool IsHodirShedHopInFlight(Player* bot);
-
-void DropHodirShedHop(Player* bot);
-
-bool IsHodirBitingColdShedArmed(PlayerbotAI* botAI, Player* bot);
 
 bool IsHodirIcicleLethal(Creature* icicle);
 
@@ -277,14 +232,7 @@ bool IsHodirWalkThroughLiveIcicle(Player* bot, Position const& dest, float small
 std::vector<EncounterHelpers::HazardCircle> CollectHodirIcicleHazards(Player* bot, float radius, float smallClear,
                                                                      float bigClear);
 
-bool GetHodirDodgePreference(PlayerbotAI* botAI, Player* bot, Position& out);
-
-Player* GetHodirResistancePaladin(PlayerbotAI* botAI, Player* bot);
-
-bool IsHodirTrappedAllyBreaker(Player* bot, Unit* block);
-
-Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot);
-
-char const* GetHodirHelperBlockKind(Unit* block);
+bool IsEmptyPosition(Position const& position);
+}
 
 #endif

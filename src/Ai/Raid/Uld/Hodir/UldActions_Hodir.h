@@ -74,9 +74,6 @@ public:
 
     HodirSetDpsPriorityAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
     bool Execute(Event event) override;
-
-private:
-    Unit* ResolveTarget();
 };
 
 class HodirFrozenBlowsSwapAction : public AttackAction
