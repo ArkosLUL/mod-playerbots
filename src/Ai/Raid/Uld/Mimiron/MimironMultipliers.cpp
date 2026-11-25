@@ -28,7 +28,9 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_Mimiron.h"
+#include "MimironCommon.h"
+#include "MimironTanks.h"
+#include "MimironTargets.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
@@ -39,6 +41,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldMimiron;
 
 float MimironTankAnchorGuardMultiplier::GetValue(Action* action)
 {

@@ -19,7 +19,14 @@
 #include "Strategy.h"
 #include "MimironActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Mimiron.h"
+#include "MimironBuffs.h"
+#include "MimironDodges.h"
+#include "MimironHandover.h"
+#include "MimironHazards.h"
+#include "MimironSpread.h"
+#include "MimironState.h"
+#include "MimironTanks.h"
+#include "MimironTargets.h"
 #include "UldHardMode.h"
 #include "MimironMultipliers.h"
 #include "UldScripts.h"
@@ -27,6 +34,7 @@
 #include "MimironTriggers.h"
 
 using namespace EncounterHelpers;
+using namespace UldMimiron;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
