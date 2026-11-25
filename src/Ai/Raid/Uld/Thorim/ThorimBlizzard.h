@@ -16,6 +16,9 @@ class Player;
 
 namespace UldThorim
 {
+struct ThorimEncounterState;
+
+std::vector<Position> const& ScanThorimBlizzard(ThorimEncounterState& state, Player* bot);
 std::vector<Position> const& ThorimBlizzardSpots(Player* bot);
 float ThorimSegmentDistance2d(Position const& point, Position const& from, Position const& to);
 std::vector<std::pair<Position, Position>> ThorimBlizzardPathAhead(Player* bot);

@@ -278,6 +278,11 @@ float AbsAngleDelta(float first, float second);
 float BearingFromBoss(Unit* boss, float x, float y);
 bool InLightningChargeCone(float bearing, float coneBearing);
 bool InLightningChargeConeRanged(float bearing, float coneBearing);
+
+struct ThorimEncounterState;
+void RefreshThorimBoss(ThorimEncounterState& state, PlayerbotAI* botAI);
+void RefreshThorimColossus(ThorimEncounterState& state, PlayerbotAI* botAI);
+void RefreshThorimRuneGiant(ThorimEncounterState& state, Player* bot);
 }
 
 #endif

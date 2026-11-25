@@ -150,10 +150,10 @@ bool ThorimCampWalkBridgesChain(Player* bot, uint8 slot, Position const& shelter
 }
 
 bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb, uint8 slot, Position const& shelter,
-                         ThorimEncounterState::RangedShelter& held)
+                         ThorimRangedShelter& held)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    bool const due = ThorimChainWaitDue(state, boss);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    bool const due = state && ThorimChainWaitDue(*state, boss);
 
     if (held.chainChecked)
     {
@@ -169,7 +169,7 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
         !ThorimCampWalkBridgesChain(bot, slot, shelter))
         return false;
 
-    uint32 const setOffMs = ThorimChainWaitSetOff(state, boss);
+    uint32 const setOffMs = ThorimChainWaitSetOff(*state, boss);
     Position step;
     held.chainWait = !ThorimCampSpotInLitCone(botAI, *bot) ||
                      (!ThorimCampSpotInLitCone(botAI, shelter) && ThorimWalkBeatsCone(bot, shelter, setOffMs)) ||
@@ -178,10 +178,8 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
 }
 }
 
-void EnsureRangedSlot(Player* bot)
+void EnsureRangedSlot(ThorimEncounterState& state, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
-
     Group* group = bot->GetGroup();
     if (!group)
     {
@@ -220,7 +218,7 @@ void EnsureRangedSlot(Player* bot)
 
 bool RangedSlotOf(Player* bot, uint8& slot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return false;
 
@@ -250,7 +248,7 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
 
     Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
 
-    ThorimEncounterState::RangedShelter& held = ThorimStateFor(bot).rangedShelters[bot->GetGUID()];
+    ThorimRangedShelter& held = Mine(bot).shelter;
 
     if (!orb)
     {
@@ -334,16 +332,13 @@ bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot)
 
 bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState* state = bot ? FindState(bot) : nullptr;
-    if (!state)
-        return false;
-
-    auto const held = state->rangedShelters.find(bot->GetGUID());
-    if (held == state->rangedShelters.end() || !held->second.chainWait)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    ThorimMine const* mine = MineOf(bot);
+    if (!state || !mine || !mine->shelter.chainWait)
         return false;
 
     Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
-    return orb && orb->GetGUID() == held->second.orb && ThorimChainWaitDue(*state, GetThorim(botAI));
+    return orb && orb->GetGUID() == mine->shelter.orb && ThorimChainWaitDue(*state, GetThorim(botAI));
 }
 
 bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
@@ -387,5 +382,12 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
 
     out = clear;
     return true;
+}
+
+void UpdateThorimCamp(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && ThorimPhase2Active(botAI) &&
+        ResolveThorimPhase2Role(botAI, bot) == ThorimPhase2Role::Ranged)
+        EnsureRangedSlot(state, bot);
 }
 }

@@ -96,14 +96,8 @@ bool ThorimGauntletSquadWithin(Player* bot, ThorimEncounterState const& state, f
 
 bool ThorimColossusDoorsOpen(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    GameObject* doors = state.colossusDoorsGuid ? botAI->GetGameObject(state.colossusDoorsGuid) : nullptr;
-    if (!doors)
-    {
-        doors = bot->FindNearestGameObject(THORIM_FIRST_COLOSSUS_DOORS_ENTRY, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE);
-        state.colossusDoorsGuid = doors ? doors->GetGUID() : ObjectGuid::Empty;
-    }
-
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    GameObject* doors = state && state->colossusDoorsGuid ? botAI->GetGameObject(state->colossusDoorsGuid) : nullptr;
     return doors && doors->GetGoState() == GO_STATE_ACTIVE;
 }
 
@@ -227,7 +221,7 @@ Player* ThorimGauntletLeader(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     Group* group = bot ? bot->GetGroup() : nullptr;
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!group || !state || !state->squadsAssigned)
         return nullptr;
 
@@ -321,9 +315,38 @@ bool ThorimFightingStartPack(PlayerbotAI* botAI, Player* bot)
     return IsThorimStartPackMob(target) && bot->GetDistance(target) <= ULDUAR_THORIM_DPS_TARGET_RANGE;
 }
 
+namespace
+{
+void RefreshThorimColossusDoors(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
+    GameObject* doors = state.colossusDoorsGuid ? botAI->GetGameObject(state.colossusDoorsGuid) : nullptr;
+    if (!doors)
+    {
+        doors = bot->FindNearestGameObject(THORIM_FIRST_COLOSSUS_DOORS_ENTRY, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE);
+        state.colossusDoorsGuid = doors ? doors->GetGUID() : ObjectGuid::Empty;
+    }
+}
+
+void LatchThorimLever(ThorimEncounterState& state, Player* bot)
+{
+    if (state.leverPulled)
+        return;
+
+    GameObject* lever = bot->FindNearestGameObject(THORIM_ARENA_LEVER_ENTRY, THORIM_LEVER_SEARCH_RANGE);
+
+    bool const locked = lever && lever->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
+
+    if ((!locked && PastThorimPortcullis(bot)) || (lever && !locked && lever->GetGoState() != GO_STATE_READY))
+    {
+        state.leverPulled = true;
+        state.leadStepMs = getMSTime();
+    }
+}
+}
+
 bool ThorimLeverUsable(Player* bot, ObjectGuid& leverGuid)
 {
-    ThorimEncounterState* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leverPulled)
         return false;
 
@@ -332,21 +355,13 @@ bool ThorimLeverUsable(Player* bot, ObjectGuid& leverGuid)
     bool const locked = lever && lever->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
 
     if (!locked && PastThorimPortcullis(bot))
-    {
-        state->leverPulled = true;
-        state->leadStepMs = getMSTime();
         return false;
-    }
 
     if (!lever || locked)
         return false;
 
     if (lever->GetGoState() != GO_STATE_READY)
-    {
-        state->leverPulled = true;
-        state->leadStepMs = getMSTime();
         return false;
-    }
 
     leverGuid = lever->GetGUID();
     return true;
@@ -354,7 +369,7 @@ bool ThorimLeverUsable(Player* bot, ObjectGuid& leverGuid)
 
 bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& leverGuid)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leverPulled || GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet ||
         !ThorimSplitActive(botAI) || PastThorimPortcullis(bot) || !ThorimIsBotGauntletLeader(botAI, bot) ||
         ThorimStartPackOn(bot))
@@ -368,23 +383,15 @@ bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& leverGuid)
     return true;
 }
 
-void ThorimNoteLeverPulled(Player* bot)
+namespace
 {
-    if (ThorimEncounterState* state = FindState(bot))
-    {
-        state->leverPulled = true;
-        state->leadStepMs = getMSTime();
-    }
-}
-
-bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
+void AdvanceThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState* state = FindState(bot);
-    if (!state || !state->leverPulled || state->leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
-        return false;
+    if (!state.leverPulled || state.leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+        return;
 
     if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI))
-        return false;
+        return;
 
     bool leftLane = false;
     ThorimPreferredGauntletLane(botAI, leftLane);
@@ -393,25 +400,37 @@ bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
 
     if (PastThorimPortcullis(bot))
     {
-        while (state->leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS &&
-               bot->GetPositionY() < GetThorimGauntletWaypoint(leftLane, state->leadNext).GetPositionY())
+        while (state.leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS &&
+               bot->GetPositionY() < GetThorimGauntletWaypoint(leftLane, state.leadNext).GetPositionY())
         {
-            ++state->leadNext;
-            state->leadStepMs = now;
+            ++state.leadNext;
+            state.leadStepMs = now;
         }
 
-        if (state->leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
-            return false;
+        if (state.leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+            return;
     }
 
     uint8 index = 0;
-    if (ThorimGauntletLaneIndexInLane(bot, leftLane, index) && index >= state->leadNext)
+    if (ThorimGauntletLaneIndexInLane(bot, leftLane, index) && index >= state.leadNext)
     {
-        state->leadNext = index + 1;
-        state->leadStepMs = now;
-        if (state->leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
-            return false;
+        state.leadNext = index + 1;
+        state.leadStepMs = now;
     }
+}
+}
+
+bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || !state->leverPulled || state->leadNext >= ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+        return false;
+
+    if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI))
+        return false;
+
+    bool leftLane = false;
+    ThorimPreferredGauntletLane(botAI, leftLane);
 
     if (ThorimGauntletLeaderFighting(botAI, bot) ||
         !ThorimGauntletSquadWithin(bot, *state, ULDUAR_THORIM_LEAD_COHESION_DISTANCE))
@@ -423,7 +442,7 @@ bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out)
 
 Unit* ThorimGauntletLeadColossus(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS ||
         bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI) ||
         ThorimGauntletLeaderFighting(botAI, bot))
@@ -454,7 +473,7 @@ Unit* ThorimGauntletColossusPull(PlayerbotAI* botAI, Player* bot)
 
 Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS || !PastThorimPortcullis(bot) ||
         bot->GetExactDist(THORIM_RUNE_GIANT_SPAWN) > ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE ||
         ThorimPhase2Active(botAI))
@@ -563,5 +582,24 @@ bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot)
     Position next;
     return ThorimGauntletLeadStep(botAI, bot, next) || ThorimGauntletLeadColossus(botAI, bot) ||
            ThorimGauntletLeadRuneGiant(botAI, bot) || ThorimGauntletGiantHold(botAI, bot, next);
+}
+
+void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (!ThorimIsBotGauntletLeader(botAI, bot))
+        return;
+
+    if (GetThorimSquad(botAI, bot) == ThorimSquad::Gauntlet)
+    {
+        LatchThorimLever(state, bot);
+        AdvanceThorimGauntletLead(state, botAI, bot);
+    }
+
+    if (!ThorimPhase2Active(botAI) && PastThorimPortcullis(bot) &&
+        bot->GetExactDist(THORIM_RUNE_GIANT_SPAWN) <= ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE)
+    {
+        RefreshThorimRuneGiant(state, bot);
+        RefreshThorimColossusDoors(state, botAI, bot);
+    }
 }
 }

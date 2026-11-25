@@ -45,7 +45,7 @@ namespace
 bool ThorimArenaRingOrder(Player* bot, size_t& slot, size_t& total)
 {
     Group* group = bot->GetGroup();
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!group || !state)
         return false;
 
@@ -221,7 +221,7 @@ bool ThorimArenaAnchorNeedsMove(PlayerbotAI* /*botAI*/, Player* bot, Position co
     if (!bot)
         return false;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     float const distance = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY());
 
     bool const spotIsLeashed =
@@ -229,19 +229,19 @@ bool ThorimArenaAnchorNeedsMove(PlayerbotAI* /*botAI*/, Player* bot, Position co
                             ULDUAR_THORIM_NEAR_ARENA_CENTER.GetPositionY()) <=
         ULDUAR_THORIM_ARENA_LEASH_RADIUS;
 
-    if (state.arenaAnchorArrived.count(bot->GetGUID()))
+    if (state && state->arenaAnchorArrived.count(bot->GetGUID()))
     {
         if (spotIsLeashed && distance <= ULDUAR_THORIM_RING_REPOSITION_TOLERANCE)
             return false;
 
-        state.arenaAnchorArrived.erase(bot->GetGUID());
+        ThorimNoteArenaArrived(bot, false);
         return true;
     }
 
     if (!spotIsLeashed || distance > ULDUAR_THORIM_RING_ARRIVE_TOLERANCE)
         return true;
 
-    state.arenaAnchorArrived.insert(bot->GetGUID());
+    ThorimNoteArenaArrived(bot, true);
     return false;
 }
 
@@ -254,7 +254,7 @@ bool ThorimArenaAnchorSettled(PlayerbotAI* botAI, Player* bot)
     if (!GetThorimArenaAnchor(botAI, bot, anchor))
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return state && state->arenaAnchorArrived.count(bot->GetGUID()) > 0;
 }
 
@@ -271,31 +271,9 @@ bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out)
     return ThorimPushOutOfOrbField(botAI, bot, here, out);
 }
 
-void ThorimNoteOrbEscape(Player* bot, Position const& spot)
-{
-    if (!bot)
-        return;
-
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    auto const noted = state.orbEscapes.find(bot->GetGUID());
-    if (noted != state.orbEscapes.end() &&
-        noted->second.GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= 1.0f)
-        return;
-
-    state.orbEscapes[bot->GetGUID()] = spot;
-}
-
-void ThorimNoteFollowMasterStripped(Player* bot)
-{
-    if (!bot)
-        return;
-
-    ThorimStateFor(bot).followMasterStripped.insert(bot->GetGUID());
-}
-
 bool ThorimFollowMasterStripped(Player const* bot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return state && state->followMasterStripped.count(bot->GetGUID()) > 0;
 }
 

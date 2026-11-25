@@ -22,9 +22,25 @@ using namespace EncounterHelpers;
 
 namespace UldThorim
 {
+namespace
+{
+std::vector<Position> const NO_BLIZZARD;
+
+std::vector<Position> const& ThorimBlizzardBunnies(Player* bot)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    return state ? state->blizzardBunnies : NO_BLIZZARD;
+}
+}
+
 std::vector<Position> const& ThorimBlizzardSpots(Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    return state ? state->blizzardSpots : NO_BLIZZARD;
+}
+
+std::vector<Position> const& ScanThorimBlizzard(ThorimEncounterState& state, Player* bot)
+{
     if (state.blizzardScanMs && GetMSTimeDiffToNow(state.blizzardScanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
         return state.blizzardSpots;
 
@@ -103,10 +119,8 @@ static size_t ThorimBlizzardLegOf(Position const& bunny)
 
 std::vector<std::pair<Position, Position>> ThorimBlizzardPathAhead(Player* bot)
 {
-    ThorimBlizzardSpots(bot);
-
     std::vector<std::pair<Position, Position>> legs;
-    for (Position const& bunny : ThorimStateFor(bot).blizzardBunnies)
+    for (Position const& bunny : ThorimBlizzardBunnies(bot))
     {
         size_t const from = ThorimBlizzardLegOf(bunny);
         legs.emplace_back(bunny, ULDUAR_THORIM_SIF_BLIZZARD_PATH[from + 1]);
@@ -122,9 +136,7 @@ bool ThorimRingBlizzardAhead(Player* bot, Position const& spot)
     if (!bot)
         return false;
 
-    ThorimBlizzardSpots(bot);
-
-    for (Position const& bunny : ThorimStateFor(bot).blizzardBunnies)
+    for (Position const& bunny : ThorimBlizzardBunnies(bot))
     {
         Position from = bunny;
         float left = ULDUAR_THORIM_RING_BLIZZARD_LEAD;

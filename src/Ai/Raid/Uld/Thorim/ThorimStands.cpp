@@ -45,7 +45,7 @@ static char const* ThorimRoleName(ThorimPhase2Role role)
     }
 }
 
-static ThorimPhase2Role ResolveThorimPhase2Role(PlayerbotAI* botAI, Player* bot)
+ThorimPhase2Role ResolveThorimPhase2Role(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot)
         return ThorimPhase2Role::None;
@@ -79,8 +79,6 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
 
     if (role == ThorimPhase2Role::Ranged)
     {
-        EnsureRangedSlot(bot);
-
         uint8 slot = 0;
         if (!RangedSlotOf(bot, slot))
             return false;
@@ -131,15 +129,13 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
     if (role != ThorimPhase2Role::MeleeRing)
         return false;
 
-    EnsureMeleeSlot(bot);
-
     uint8 slot = 0;
     if (!MeleeSlotOf(bot, slot))
         return false;
 
-    float const bearing = RingSlotBearing(botAI, bot, boss, slot);
+    float const bearing = RingSlotBearing(bot, boss, slot);
 
-    ThorimEncounterState const* ringState = FindState(bot);
+    ThorimEncounterState const* ringState = ThorimStateOf(bot);
     float const latched = ringState ? ringState->ringSlots[slot].latched : bearing;
     RaidObs::NoteDerived(bot, "thorim.ringspot",
                          "slot " + std::to_string(uint32(slot)) + " bearing " +

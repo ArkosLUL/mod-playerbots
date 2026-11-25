@@ -22,9 +22,8 @@ namespace UldThorim
 {
 namespace
 {
-void AssignThorimSquads(Player* bot)
+void AssignThorimSquads(ThorimEncounterState& state, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
     if (state.squadsAssigned)
         return;
 
@@ -132,9 +131,8 @@ void AssignThorimSquads(Player* bot)
     state.squadsAssigned = true;
 }
 
-void TickHumanSquads(Player* bot)
+void TickHumanSquads(ThorimEncounterState& state, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
     if (state.humanSquadScanMs &&
         GetMSTimeDiffToNow(state.humanSquadScanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
         return;
@@ -157,6 +155,19 @@ void TickHumanSquads(Player* bot)
 }
 }
 
+void UpdateThorimSquads(ThorimEncounterState& state, Player* bot)
+{
+    AssignThorimSquads(state, bot);
+    TickHumanSquads(state, bot);
+
+    if (state.squadsAssigned && !state.squadsNoted && RaidObs::Active())
+    {
+        state.squadsNoted = true;
+        for (auto const& assignment : state.squads)
+            RaidObs::NoteAssignment(assignment.first, "thorim.squad", std::to_string(assignment.second));
+    }
+}
+
 ThorimSquad GetThorimSquad(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || bot->GetMapId() != ULDUAR_MAP_ID)
@@ -168,18 +179,7 @@ ThorimSquad GetThorimSquad(PlayerbotAI* botAI, Player* bot)
     if (!GetThorim(botAI))
         return ThorimSquad::None;
 
-    AssignThorimSquads(bot);
-    TickHumanSquads(bot);
-
-    if (ThorimEncounterState* live = FindState(bot); live && live->squadsAssigned && !live->squadsNoted &&
-        RaidObs::Active())
-    {
-        live->squadsNoted = true;
-        for (auto const& assignment : live->squads)
-            RaidObs::NoteAssignment(assignment.first, "thorim.squad", std::to_string(assignment.second));
-    }
-
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return ThorimSquad::None;
 

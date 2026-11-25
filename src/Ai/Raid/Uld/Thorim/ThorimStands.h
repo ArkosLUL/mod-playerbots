@@ -15,6 +15,7 @@ class PlayerbotAI;
 
 namespace UldThorim
 {
+ThorimPhase2Role ResolveThorimPhase2Role(PlayerbotAI* botAI, Player* bot);
 ThorimPhase2Role GetThorimPhase2Role(PlayerbotAI* botAI, Player* bot);
 bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role role, Position& position);
 void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot);

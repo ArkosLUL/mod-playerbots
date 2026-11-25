@@ -29,12 +29,29 @@ void NoteRunicSmashLane(Player* bot, Unit* colossus, bool leftLane, uint32 spell
                         ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS);
 }
 
-void TickRunicSmash(PlayerbotAI* botAI, Player* bot)
+Unit* ThorimBarrierBailColossus(PlayerbotAI* botAI, Player* bot)
+{
+    if (!botAI || !bot || bot->GetMapId() != ULDUAR_MAP_ID)
+        return nullptr;
+
+    if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) || !NearThorimEncounter(bot) ||
+        GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
+        return nullptr;
+
+    return GetThorimRunicColossus(botAI);
+}
+
+bool ThorimColossusShielded(Unit* colossus)
+{
+    return colossus && colossus->IsAlive() && colossus->HasAura(SPELL_THORIM_RUNIC_BARRIER);
+}
+}
+
+void TickRunicSmash(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
     if (!NearThorimEncounter(bot))
         return;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
     if (state.smashScanMs && GetMSTimeDiffToNow(state.smashScanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
         return;
 
@@ -69,33 +86,13 @@ void TickRunicSmash(PlayerbotAI* botAI, Player* bot)
     }
 }
 
-Unit* ThorimBarrierBailColossus(PlayerbotAI* botAI, Player* bot)
-{
-    if (!botAI || !bot || bot->GetMapId() != ULDUAR_MAP_ID)
-        return nullptr;
-
-    if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) || !NearThorimEncounter(bot) ||
-        GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
-        return nullptr;
-
-    return GetThorimRunicColossus(botAI);
-}
-
-bool ThorimColossusShielded(Unit* colossus)
-{
-    return colossus && colossus->IsAlive() && colossus->HasAura(SPELL_THORIM_RUNIC_BARRIER);
-}
-}
-
 bool ThorimPreferredGauntletLane(PlayerbotAI* botAI, bool& useLeftLane)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID)
         return false;
 
-    TickRunicSmash(botAI, bot);
-
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || !state->runicSmashSide)
         return false;
 
@@ -109,16 +106,14 @@ bool ThorimRunicSmashImminent(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID)
         return false;
 
-    TickRunicSmash(botAI, bot);
-
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || !state->runicSmashSeenMs)
         return false;
 
     return GetMSTimeDiffToNow(state->runicSmashSeenMs) < ULDUAR_THORIM_RUNIC_SMASH_LATCH_MS;
 }
 
-void ThorimTickBarrierBail(PlayerbotAI* botAI, Player* bot)
+void ThorimTickBarrierBail(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || bot->GetMapId() != ULDUAR_MAP_ID)
         return;
@@ -126,7 +121,6 @@ void ThorimTickBarrierBail(PlayerbotAI* botAI, Player* bot)
     if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) || !NearThorimEncounter(bot))
         return;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
     if (!ThorimColossusShielded(ThorimBarrierBailColossus(botAI, bot)))
     {
         state.barrierBailing.erase(bot->GetGUID());
@@ -150,7 +144,7 @@ bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot)
     if (!ThorimColossusShielded(ThorimBarrierBailColossus(botAI, bot)))
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return state && state->barrierBailing.count(bot->GetGUID());
 }
 

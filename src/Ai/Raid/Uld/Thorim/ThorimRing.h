@@ -16,21 +16,22 @@ class Unit;
 
 namespace UldThorim
 {
-void EnsureMeleeSlot(Player* bot);
+struct ThorimEncounterState;
+
+void EnsureMeleeSlot(ThorimEncounterState& state, Player* bot);
+void UpdateThorimRing(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 bool MeleeSlotOf(Player* bot, uint8& slot);
 bool RingPoint(Player* bot, Unit* boss, float bearing, Position& out);
-float RingSlotBearing(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot);
+float RingSlotBearing(Player* bot, Unit* boss, uint8 slot);
 bool StaticMeleeSpot(Unit* boss, uint8 slot, Position& out);
 
 bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
-void ThorimRingMarkArrived(Player* bot);
-void ThorimRingClearArrived(Player* bot);
 bool ThorimMeleeRingSettled(PlayerbotAI* botAI, Player* bot);
 bool ThorimRingMeleeOnFloor(PlayerbotAI* botAI, Player* bot);
 bool ThorimRingBlizzardCovered(Player* bot, Position const& ringPoint);
 bool ThorimRingBlizzardStep(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimRingSteppedOut(PlayerbotAI* botAI, Player* bot);
-void ThorimTickChainLightning(PlayerbotAI* botAI);
+void ThorimTickChainLightning(ThorimEncounterState& state, PlayerbotAI* botAI);
 bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destination, bool step);
 bool ThorimRingWaitingOnChain(PlayerbotAI* botAI, Player* bot);
 bool ThorimKillingSpreeHeld(PlayerbotAI* botAI, Player* bot);

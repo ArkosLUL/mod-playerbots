@@ -18,12 +18,13 @@ class Unit;
 namespace UldThorim
 {
 Unit* ThorimChargedThunderOrb(PlayerbotAI* botAI, uint32 markerSpell);
+void ScanThorimOrb(ThorimEncounterState& state, Player* bot, uint32 markerSpell);
 bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 
 float ThorimConeReach(Player* bot, uint32 setOffMs);
 bool ThorimWalkBeatsCone(Player* bot, Position const& spot, uint32 setOffMs);
 bool ThorimNoteChainLightning(ThorimEncounterState& state, Unit* boss);
-bool ThorimChainWaitDue(ThorimEncounterState& state, Unit* boss);
+bool ThorimChainWaitDue(ThorimEncounterState const& state, Unit* boss);
 uint32 ThorimChainWaitSetOff(ThorimEncounterState const& state, Unit* boss);
 }
 

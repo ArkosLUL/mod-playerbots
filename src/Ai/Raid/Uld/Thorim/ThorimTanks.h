@@ -18,9 +18,13 @@ namespace UldThorim
 {
 inline constexpr uint32 ULDUAR_THORIM_HUMAN_CALL_STACKS = 6;
 inline constexpr float ULDUAR_THORIM_HUMAN_CALL_LOW_PCT = 50.0f;
-void ThorimTickHumanTankCalls(PlayerbotAI* botAI);
 
-void ThorimTickAnchorTank(PlayerbotAI* botAI);
+struct ThorimEncounterState;
+
+void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI);
+
+void ThorimTickAnchorTank(ThorimEncounterState& state, PlayerbotAI* botAI);
+void TrackThorimUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI);
 
 bool IsThorimAnchorTank(Player const* bot);
 

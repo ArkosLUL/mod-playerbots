@@ -178,18 +178,13 @@ bool NearThorimEncounter(Player const* bot)
     return bot->GetPositionZ() < ULDUAR_THORIM_WING_MAX_Z || OnThorimBalcony(bot);
 }
 
-Unit* GetThorim(PlayerbotAI* botAI)
+void RefreshThorimBoss(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
-        return nullptr;
-
-    ThorimEncounterState& state = ThorimStateFor(bot);
     if (state.bossGuid)
     {
         Unit* cached = botAI->GetUnit(state.bossGuid);
         if (cached && cached->IsAlive())
-            return cached;
+            return;
 
         state.bossGuid.Clear();
     }
@@ -197,29 +192,40 @@ Unit* GetThorim(PlayerbotAI* botAI)
     Unit* boss = GetUldUnitByEntry(botAI, NPC_THORIM);
     if (boss)
         state.bossGuid = boss->GetGUID();
-
-    return boss;
 }
 
-Unit* GetThorimRunicColossus(PlayerbotAI* botAI)
+Unit* GetThorim(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot)
         return nullptr;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    if (state.colossusGuid)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (state && state->bossGuid)
     {
-        Unit* cached = botAI->GetUnit(state.colossusGuid);
+        Unit* cached = botAI->GetUnit(state->bossGuid);
         if (cached && cached->IsAlive())
             return cached;
     }
 
+    return GetUldUnitByEntry(botAI, NPC_THORIM);
+}
+
+void RefreshThorimColossus(ThorimEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (state.colossusGuid)
+    {
+        Unit* cached = botAI->GetUnit(state.colossusGuid);
+        if (cached && cached->IsAlive())
+            return;
+    }
+
     if (bot->GetExactDist(THORIM_RUNIC_COLOSSUS_SPAWN) > ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE)
-        return nullptr;
+        return;
 
     if (state.colossusScanMs && GetMSTimeDiffToNow(state.colossusScanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
-        return nullptr;
+        return;
 
     state.colossusScanMs = getMSTime();
     state.colossusGuid.Clear();
@@ -227,22 +233,22 @@ Unit* GetThorimRunicColossus(PlayerbotAI* botAI)
     Unit* colossus = bot->FindNearestCreature(NPC_RUNIC_COLOSSUS, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE, true);
     if (colossus)
         state.colossusGuid = colossus->GetGUID();
-
-    return colossus;
 }
 
-Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI)
+Unit* GetThorimRunicColossus(PlayerbotAI* botAI)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
+    ThorimEncounterState const* state = ThorimStateOf(botAI ? botAI->GetBot() : nullptr);
+    if (!state || !state->colossusGuid)
         return nullptr;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
+    Unit* cached = botAI->GetUnit(state->colossusGuid);
+    return cached && cached->IsAlive() ? cached : nullptr;
+}
+
+void RefreshThorimRuneGiant(ThorimEncounterState& state, Player* bot)
+{
     if (state.runeGiantScanMs && GetMSTimeDiffToNow(state.runeGiantScanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
-    {
-        Unit* cached = botAI->GetUnit(state.runeGiantGuid);
-        return cached && cached->IsAlive() ? cached : nullptr;
-    }
+        return;
 
     state.runeGiantScanMs = getMSTime();
     state.runeGiantGuid.Clear();
@@ -250,8 +256,16 @@ Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI)
     Unit* giant = bot->FindNearestCreature(NPC_ANCIENT_RUNE_GIANT, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE, true);
     if (giant)
         state.runeGiantGuid = giant->GetGUID();
+}
 
-    return giant;
+Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI)
+{
+    ThorimEncounterState const* state = ThorimStateOf(botAI ? botAI->GetBot() : nullptr);
+    if (!state)
+        return nullptr;
+
+    Unit* cached = botAI->GetUnit(state->runeGiantGuid);
+    return cached && cached->IsAlive() ? cached : nullptr;
 }
 
 bool ThorimSplitActive(PlayerbotAI* botAI)

@@ -42,15 +42,34 @@ constexpr uint32 THORIM_SECOND_COLOSSUS_DOORS_ENTRY = 194558;
 
 bool ThorimGiantDoorsOpen(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    GameObject* doors = state && state->giantDoorsGuid ? botAI->GetGameObject(state->giantDoorsGuid) : nullptr;
+    return doors && doors->GetGoState() == GO_STATE_ACTIVE;
+}
+
+void RefreshThorimGiantDoors(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
     GameObject* doors = state.giantDoorsGuid ? botAI->GetGameObject(state.giantDoorsGuid) : nullptr;
     if (!doors)
     {
         doors = bot->FindNearestGameObject(THORIM_SECOND_COLOSSUS_DOORS_ENTRY, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE);
         state.giantDoorsGuid = doors ? doors->GetGUID() : ObjectGuid::Empty;
     }
+}
 
-    return doors && doors->GetGoState() == GO_STATE_ACTIVE;
+bool ThorimBalconyChecksGiant(PlayerbotAI* botAI, Player* bot)
+{
+    if (!botAI || !bot || !NearThorimEncounter(bot))
+        return false;
+
+    if (!ThorimOnBalconySide(bot))
+        return false;
+
+    if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && !ThorimGiantDoorsOpen(botAI, bot))
+        return false;
+
+    Unit* boss = GetThorim(botAI);
+    return boss && boss->IsAlive();
 }
 }
 
@@ -65,7 +84,7 @@ bool ThorimBalconyHitAllowed(PlayerbotAI* botAI, Player* bot)
     if (!ThorimBalconyWaypointReached(bot, ULDUAR_THORIM_BALCONY_WAYPOINTS - 2))
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return false;
 
@@ -91,25 +110,24 @@ bool ThorimOnBalconySide(Player const* bot)
 
 bool ThorimBalconyOpen(PlayerbotAI* botAI, Player* bot)
 {
-    if (!botAI || !bot || !NearThorimEncounter(bot))
-        return false;
+    return ThorimBalconyChecksGiant(botAI, bot) && GetThorimAncientRuneGiant(botAI) == nullptr;
+}
 
-    if (!ThorimOnBalconySide(bot))
-        return false;
+void RefreshThorimBalconyLookups(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet || !ThorimOnBalconySide(bot))
+        return;
 
-    if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && !ThorimGiantDoorsOpen(botAI, bot))
-        return false;
+    if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        RefreshThorimGiantDoors(state, botAI, bot);
 
-    Unit* boss = GetThorim(botAI);
-    if (!boss || !boss->IsAlive())
-        return false;
-
-    return GetThorimAncientRuneGiant(botAI) == nullptr;
+    if (ThorimBalconyChecksGiant(botAI, bot))
+        RefreshThorimRuneGiant(state, bot);
 }
 
 uint8 ThorimAdvanceBalconyStep(Player* bot)
 {
-    ThorimEncounterState* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return 0;
 
@@ -123,7 +141,7 @@ uint8 ThorimAdvanceBalconyStep(Player* bot)
     while (step < ULDUAR_THORIM_BALCONY_WAYPOINTS && ThorimBalconyWaypointReached(bot, step))
         ++step;
 
-    state->balconyStep[bot->GetGUID()] = step;
+    ThorimNoteBalconyStep(bot, step);
     return step;
 }
 

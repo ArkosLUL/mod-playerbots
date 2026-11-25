@@ -47,7 +47,7 @@ bool ThorimChainLightningLanded(ThorimEncounterState const& state)
 
 float ThorimConeReach(Player* bot, uint32 setOffMs)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || !state->lightningOrbLitMs)
         return 0.0f;
 
@@ -79,9 +79,10 @@ bool ThorimNoteChainLightning(ThorimEncounterState& state, Unit* boss)
     return true;
 }
 
-bool ThorimChainWaitDue(ThorimEncounterState& state, Unit* boss)
+bool ThorimChainWaitDue(ThorimEncounterState const& state, Unit* boss)
 {
-    if (ThorimNoteChainLightning(state, boss))
+    int32 remainingMs = 0;
+    if (ThorimChainLightningCasting(boss, remainingMs))
         return true;
 
     return state.lightningOrbLitMs && !ThorimChainLightningLanded(state) &&
@@ -101,7 +102,7 @@ bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
     if (!bot || !bot->IsAlive() || PlayerbotAI::IsTank(bot))
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || !state->lightningOrbLitMs)
         return false;
 
@@ -133,20 +134,23 @@ bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 
 Unit* ThorimChargedThunderOrb(PlayerbotAI* botAI, uint32 markerSpell)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
+    ThorimEncounterState const* state = ThorimStateOf(botAI ? botAI->GetBot() : nullptr);
+    if (!state)
         return nullptr;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
+    bool const lightning = markerSpell == SPELL_THORIM_LIGHTNING_ORB_VISUAL;
+    Unit* cached = botAI->GetUnit(lightning ? state->lightningOrbGuid.Get() : state->chargedOrbGuid.Get());
+    return cached && cached->HasAura(markerSpell) ? cached : nullptr;
+}
+
+void ScanThorimOrb(ThorimEncounterState& state, Player* bot, uint32 markerSpell)
+{
     bool const lightning = markerSpell == SPELL_THORIM_LIGHTNING_ORB_VISUAL;
     RaidObs::ObsValue<ObjectGuid>& cachedGuid = lightning ? state.lightningOrbGuid : state.chargedOrbGuid;
     uint32& scanMs = lightning ? state.lightningOrbScanMs : state.orbScanMs;
 
     if (scanMs && GetMSTimeDiffToNow(scanMs) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
-    {
-        Unit* cached = botAI->GetUnit(cachedGuid);
-        return cached && cached->HasAura(markerSpell) ? cached : nullptr;
-    }
+        return;
 
     scanMs = getMSTime();
 
@@ -174,6 +178,5 @@ Unit* ThorimChargedThunderOrb(PlayerbotAI* botAI, uint32 markerSpell)
     }
 
     cachedGuid = found ? found->GetGUID() : ObjectGuid::Empty;
-    return found;
 }
 }

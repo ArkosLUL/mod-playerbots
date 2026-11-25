@@ -39,7 +39,7 @@ bool ThorimStrayPets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out)
     if (squad == ThorimSquad::None)
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return false;
 
@@ -83,12 +83,10 @@ void ThorimRecallPet(Player* bot, Unit* pet)
     if (!bot || !pet)
         return;
 
-    ThorimEncounterState* state = FindState(bot);
-    if (!state)
+    if (!ThorimStateOf(bot))
         return;
 
-    state->petRecallMs[pet->GetGUID()] = getMSTime();
-    state->petRecalls[bot->GetGUID()] = pet->GetGUID();
+    ThorimNotePetRecall(bot, pet);
 
     pet->AttackStop();
     pet->CastStop();
@@ -129,7 +127,7 @@ bool ThorimPetsOffRingSlot(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& 
         return false;
 
     Unit* boss = GetThorim(botAI);
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!boss || !state || !state->ringLatched)
         return false;
 
@@ -167,11 +165,11 @@ void ThorimSendPetToRingSlot(PlayerbotAI* botAI, Player* bot, Unit* pet)
         return;
 
     Unit* boss = GetThorim(botAI);
-    ThorimEncounterState* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!boss || !state || !state->ringLatched)
         return;
 
-    state->petRecallMs[pet->GetGUID()] = getMSTime();
+    ThorimNotePetOrder(bot, pet);
 
     float const relative = Position::NormalizeOrientation(
         state->ringSlots[ThorimPetRingSlot(botAI, bot)].composed - boss->GetOrientation());

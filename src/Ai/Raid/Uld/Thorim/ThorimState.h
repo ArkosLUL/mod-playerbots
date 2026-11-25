@@ -14,17 +14,46 @@
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "ThorimCommon.h"
 
 class Player;
 class PlayerbotAI;
+class Unit;
 
 namespace UldThorim
 {
+inline constexpr uint32 ULDUAR_THORIM_STATE_STALE_MS = 2000;
+
+struct ThorimRangedShelter
+{
+    ObjectGuid orb;
+    uint8 orbIndex = 0;
+    bool sheltered = false;
+    uint32 stepSoughtMs = 0;
+    bool stepped = false;
+    bool chainChecked = false;
+    bool chainWait = false;
+    Position step;
+};
+
+struct ThorimRingChainHold
+{
+    uint32 litMs = 0;
+    bool waiting = false;
+    bool released = false;
+};
+
+struct ThorimMine
+{
+    ThorimRangedShelter shelter;
+    ThorimRingChainHold chainHold;
+};
+
 struct ThorimEncounterState
 {
+    uint32 refreshMs = 0;
+
     RaidObs::ObsGuidMap<uint8> meleeSlots{"thorim.slot"};
 
     RaidObs::ObsGuidMap<uint8> rangedSlots{"thorim.rangedslot"};
@@ -52,29 +81,8 @@ struct ThorimEncounterState
     ObjectGuid ringOrb;
     uint32 ringSolveMs = 0;
 
-    struct RangedShelter
-    {
-        ObjectGuid orb;
-        uint8 orbIndex = 0;
-        bool sheltered = false;
-        uint32 stepSoughtMs = 0;
-        bool stepped = false;
-        bool chainChecked = false;
-        bool chainWait = false;
-        Position step;
-    };
-
-    std::unordered_map<ObjectGuid, RangedShelter> rangedShelters;
+    std::unordered_map<ObjectGuid, ThorimMine> mine;
     uint32 chainLightningEndMs = 0;
-
-    struct RingChainHold
-    {
-        uint32 litMs = 0;
-        bool waiting = false;
-        bool released = false;
-    };
-
-    std::unordered_map<ObjectGuid, RingChainHold> ringChainHolds;
 
     RaidObs::ObsValue<uint32> runicSmashSide{"thorim.smashside"};
     uint32 runicSmashSeenMs = 0;
@@ -154,14 +162,31 @@ struct ThorimEncounterState
     std::unordered_set<ObjectGuid> resetDone;
 };
 
-extern RaidInstanceState<ThorimEncounterState> thorimStates;
-
-ThorimEncounterState& ThorimStateFor(Player* bot);
-ThorimEncounterState* FindState(Player const* bot);
+ThorimEncounterState const* ThorimStateOf(Player const* bot);
+ThorimMine& Mine(Player* self);
+ThorimMine const* MineOf(Player const* self);
 ThorimSquad SquadOf(ThorimEncounterState const& state, Player const* member);
-void ResetThorimEncounterState(Player* bot, bool clearInstance);
+
+void ThorimNoteLeverPulled(Player* bot);
+void ThorimNoteOrbEscape(Player* bot, Position const& spot);
+void ThorimNoteFollowMasterStripped(Player* bot);
+void ThorimNoteFollowMasterRestored(Player* bot);
+void ThorimNoteArenaArrived(Player* bot, bool arrived);
+void ThorimRingMarkArrived(Player* bot);
+void ThorimRingClearArrived(Player* bot);
+void ThorimNoteRingCovered(Player* bot, bool covered);
+void ThorimNoteOpeningReleased(Player* bot);
+void ThorimNoteBalconyStep(Player* bot, uint8 step);
+void ThorimNoteDpsTarget(Player* bot, ObjectGuid target);
+void ThorimNoteMarksCleared(Player* bot);
+void ThorimNotePetRecall(Player* bot, Unit* pet);
+void ThorimNotePetOrder(Player* bot, Unit* pet);
+
 bool ThorimEncounterStateIsStale(PlayerbotAI* botAI);
 bool ThorimBotHasEncounterState(Player* bot);
+bool ThorimFollowMasterRestoreDue(Player* bot);
+void TrackThorimEngagement(ThorimEncounterState& state, Unit* boss);
+void ResetThorimEncounterState(ThorimEncounterState& state, Player* bot);
 void TickThorim(PlayerbotAI* botAI);
 }
 

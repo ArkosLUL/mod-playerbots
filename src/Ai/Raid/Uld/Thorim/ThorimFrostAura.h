@@ -14,7 +14,9 @@ class PlayerbotAI;
 
 namespace UldThorim
 {
-void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI);
+struct ThorimEncounterState;
+
+void ThorimTickFrostAuraPaladin(ThorimEncounterState& state, PlayerbotAI* botAI);
 
 bool IsThorimFrostAuraPaladin(Player const* bot);
 }

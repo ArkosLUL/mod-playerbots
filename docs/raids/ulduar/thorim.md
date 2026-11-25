@@ -66,8 +66,9 @@ returns early unless `ThorimSplitActive`**, so the 30 yd leash never sees the ph
 `ThorimArenaLeashAction` walks a bot to its own anchor spot, or every fence trip collapses the
 formation; the centre is the fallback, never the nearest box edge, where a rounding error is a wipe. It
 also strips the bot's non-combat `follow master` (`thorim.followstripped`), since a master walking off
-down the corridor is the usual cause; the reset hands it back, reading that record before it clears
-the state, or an arena bot never follows anyone after the kill.
+down the corridor is the usual cause; the wipe reset keeps that record and the reset action hands
+`follow master` back before dropping it (a tick never changes strategies), or an arena bot never follows
+anyone after the kill.
 
 **A fence is not a formation.** Left with only the leash, the squad diffuses outward until parked
 against the east edge at x ≈ 2165, the gateway. East is the worst drift:
@@ -127,8 +128,9 @@ why `ThorimAdvanceBalconyStep` steps down before it steps up. The instance-wide 
 caches) runs once per cycle, from whichever bot resets first; per bot it would clear the split 25
 times. Stale means idle at full health after a pull: full health alone is a trap, since he watches the
 gauntlet untouched, so combat state separates the two. Before the first pull (`engagedSeen`) idle is
-no reset, or it clears the split the corridor just formed. The reset action returns false on purpose:
-it is bookkeeping, and the pull needs every node below it to run that same tick.
+no reset, or it clears the split the corridor just formed. The reset runs in the encounter tick, before
+the bot's triggers; the reset action only hands `follow master` back and returns false on purpose, so
+every node below it still runs that tick.
 
 ## The corridor traps nothing can see
 
@@ -208,7 +210,8 @@ Thorim is on the arena floor, `z <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD`.
 by walking `possible targets no los`, which stops at `Playerbots.SightDistance` (100 yd), while the
 gauntlet runs ~190 yd from the balcony, so the corridor squad matched no gated boss and took
 `BurstWindow{}`, whose `allowAll` and `allowLust` are both **true**. It now resolves him through
-`GetThorim` (a range-free per-instance guid cache over `ObjectAccessor`) behind `NearThorimEncounter`,
+`GetThorim` (a range-free per-instance guid the encounter tick keeps, read over `ObjectAccessor`; with no
+fresh state it falls back to the sight-capped lookup) behind `NearThorimEncounter`,
 as the Razorscale and Mimiron-mech fallbacks in that function do; the gate keeps the read inside the
 wing, so a raid on Hodir cannot hold its burst off Thorim's balcony z.
 
@@ -265,9 +268,9 @@ waypoints, past the 100 yd `Playerbots.SightDistance` cap, so the telegraph is r
 150 yd creature lookup rather than the usual target values.
 
 **That lookup keeps him once found, and only a bot within 150 yd of his spawn scans**
-(`GetThorimRunicColossus`). Every bot runs `TickRunicSmash` and arena bots stand 158-175 yd out: their
-misses cleared the shared latch 13-22 times a pull, leaving it off 27-52% of the approach, and 81 of 93
-corridor smash hits over six pulls landed in a cast during which it had dropped.
+(`RefreshThorimColossus`). Every bot's encounter tick runs `TickRunicSmash` and arena bots stand
+158-175 yd out: their misses cleared the shared latch 13-22 times a pull, leaving it off 27-52% of the
+approach, and 81 of 93 corridor smash hits over six pulls landed in a cast during which it had dropped.
 
 Only the corridor squad answers it: `ThorimResolveGauntletIndex` falls back to the leader's waypoint,
 so an arena bot would walk 110 yd down the corridor and never come back. The second waypoint is walked
@@ -598,7 +601,8 @@ Sif's bunny path runs 2.6-7.7 yd from the four arena wait spots, so they serve t
 
 Wait spots go least-loaded, ties to the one nearest the bot: the arena squad starts ringed round the
 landing point, and an index pick walks some through it. The phase 2 clock (`ThorimPhase2ElapsedMs`)
-runs only while he is in combat, since his walk home after a wipe also crosses below the floor line.
+starts in the first ranged bot's tick after he lands, and only while he is in combat, since his walk
+home after a wipe also crosses below the floor line.
 The shelter latch does not run during the wait; it picks the lit orb up on its first call after.
 
 Effective `Playerbots.SpellDistance` **28.5** and `HealDistance` **38.5** mean `"reach spell"` fires
@@ -947,9 +951,11 @@ times in 15 s**, because the helper cleared the guid before every rescan *and* p
 and phase 2's Lightning Orb shared one slot and evicted each other, forcing a 150 yd grid sweep several
 times a second. Assign only on change: the melee ring re-solves on any change of the lit orb's guid
 (`ringOrb`), so the flapping cache also flipped six melee onto a 90° bearing several times a second.
-Raid-wide sweeps (lane, orbs, Blizzard) run once per instance per
+Raid-wide sweeps (lane, orbs, Blizzard) run in the encounter tick once per instance per
 `ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS` (500 ms), so no two bots disagree on the hot lane or the lit
-orb.
+orb. A sweep is centred on the bot that runs it, so only bots that read it sweep: the arena squad for
+Charge Orb, phase 2 for the lit orb, bots on the floor in phase 2 (and the frost aura check before)
+for Blizzard.
 
 ## One Stormhammer debuffs the whole arena
 

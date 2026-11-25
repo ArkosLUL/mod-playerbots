@@ -19,6 +19,9 @@ bool ThorimPhase2ElapsedMs(PlayerbotAI* botAI, uint32& elapsedMs);
 bool ThorimPhase2OpeningHold(PlayerbotAI* botAI, Player* bot, Position const& holdSpot);
 bool ThorimBalconyHoldSpot(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimOpeningSpot(PlayerbotAI* botAI, Player* bot, Position& out);
+
+struct ThorimEncounterState;
+void UpdateThorimOpening(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

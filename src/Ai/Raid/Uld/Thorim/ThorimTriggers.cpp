@@ -71,7 +71,7 @@ bool ThorimArenaLeashTrigger::IsActive() { return ThorimArenaLeashBreached(botAI
 
 bool ThorimResetEncounterStateTrigger::IsActive()
 {
-    return ThorimBotHasEncounterState(bot) && ThorimEncounterStateIsStale(botAI);
+    return ThorimFollowMasterRestoreDue(bot);
 }
 
 bool ThorimUnbalancingStrikeSwapTrigger::IsActive() { return IsThorimStrikeSwapDue(botAI, bot); }

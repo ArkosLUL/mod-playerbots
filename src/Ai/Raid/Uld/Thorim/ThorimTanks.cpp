@@ -25,7 +25,7 @@
 
 namespace UldThorim
 {
-void ThorimTickHumanTankCalls(PlayerbotAI* botAI)
+void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !ThorimPhase2Active(botAI))
@@ -36,7 +36,6 @@ void ThorimTickHumanTankCalls(PlayerbotAI* botAI)
         return;
 
     constexpr uint32 scanIntervalMs = 250;
-    ThorimEncounterState& state = ThorimStateFor(bot);
     uint32 const now = getMSTime();
     if (getMSTimeDiff(state.humanCallScanMs, now) < scanIntervalMs)
         return;
@@ -106,13 +105,11 @@ Player* ElectThorimAnchorTank(PlayerbotAI* botAI, Group* group, ObjectGuid held)
 
 }
 
-void ThorimTickAnchorTank(PlayerbotAI* botAI)
+void ThorimTickAnchorTank(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !NearThorimEncounter(bot))
         return;
-
-    ThorimEncounterState& state = ThorimStateFor(bot);
 
     if (!ThorimPhase2Active(botAI))
     {
@@ -138,7 +135,7 @@ void ThorimTickAnchorTank(PlayerbotAI* botAI)
 
 bool IsThorimAnchorTank(Player const* bot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return bot && state && state->anchorTank.Get() == bot->GetGUID();
 }
 
@@ -198,18 +195,31 @@ Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
         return nullptr;
 
     ObjectGuid const flagged = thorim->GetCannotReachTarget();
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    if (flagged != state.unreachable.Get())
-        state.unreachableSinceMs = getMSTime();
-    state.unreachable = flagged;
-
     if (!flagged || flagged != bot->GetGUID() || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return nullptr;
 
-    if (GetMSTimeDiffToNow(state.unreachableSinceMs) < ULDUAR_THORIM_UNREACH_GRACE_MS)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || state->unreachable.Get() != flagged ||
+        GetMSTimeDiffToNow(state->unreachableSinceMs) < ULDUAR_THORIM_UNREACH_GRACE_MS)
         return nullptr;
 
     return thorim;
+}
+
+void TrackThorimUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI)
+{
+    if (!ThorimPhase2Active(botAI))
+        return;
+
+    Unit* boss = GetThorim(botAI);
+    Creature* thorim = boss && boss->IsAlive() && boss->IsInCombat() ? boss->ToCreature() : nullptr;
+    if (!thorim)
+        return;
+
+    ObjectGuid const flagged = thorim->GetCannotReachTarget();
+    if (flagged != state.unreachable.Get())
+        state.unreachableSinceMs = getMSTime();
+    state.unreachable = flagged;
 }
 
 bool ThorimUnreachableStep(Player* bot, Unit* boss, Position& out)

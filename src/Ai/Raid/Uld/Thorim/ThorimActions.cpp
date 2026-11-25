@@ -415,7 +415,7 @@ bool ThorimResetEncounterStateAction::Execute(Event /*event*/)
                                   BotState::BOT_STATE_NON_COMBAT);
     }
 
-    ResetThorimEncounterState(bot, false);
+    ThorimNoteFollowMasterRestored(bot);
 
     return false;
 }

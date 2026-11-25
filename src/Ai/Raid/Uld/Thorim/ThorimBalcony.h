@@ -29,6 +29,9 @@ uint8 ThorimAdvanceBalconyStep(Player* bot);
 bool ThorimBalconyHitAllowed(PlayerbotAI* botAI, Player* bot);
 
 bool IsThorimBalconyAdvanceDue(PlayerbotAI* botAI, Player* bot);
+
+struct ThorimEncounterState;
+void RefreshThorimBalconyLookups(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

@@ -68,7 +68,7 @@ Position RingSlotPoint(ThorimEncounterState const& state, Unit* boss, uint8 slot
 bool RingBodyBridgesChain(Player* bot, Unit* boss, Position const& spot)
 {
     Group* group = bot->GetGroup();
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     uint8 ownSlot = 0;
     if (!group || !state || !state->ringLatched || !MeleeSlotOf(bot, ownSlot) ||
         bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= ULDUAR_THORIM_RING_CHAIN_MIN_STEP)
@@ -104,7 +104,7 @@ bool RingBodyBridgesChain(Player* bot, Unit* boss, Position const& spot)
 void RingStepChainBodies(Player* bot, Unit* boss, std::vector<HazardCircle>& slots, std::vector<HazardCircle>& camp)
 {
     Group* group = bot->GetGroup();
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     uint8 ownSlot = 0;
     if (!group || !state || !state->ringLatched || !MeleeSlotOf(bot, ownSlot))
         return;
@@ -143,7 +143,7 @@ void RingStepChainBodies(Player* bot, Unit* boss, std::vector<HazardCircle>& slo
 bool RingSpotInOtherGroupJump(Player* bot, Unit* boss, Position const& spot, bool slotPoints)
 {
     Group* group = bot->GetGroup();
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     uint8 ownSlot = 0;
     if (!group || !state || !state->ringLatched || !MeleeSlotOf(bot, ownSlot))
         return false;
@@ -278,10 +278,8 @@ void RelatchRingAnchor(ThorimEncounterState& state, Unit* boss)
         state.ringArrived.erase(guid);
 }
 
-void SolveRingBearings(PlayerbotAI* botAI, Player* bot, Unit* boss)
+void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* boss)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
-
     if (!state.ringLatched)
     {
         state.ringAnchor = RingAnchorBearing(boss);
@@ -384,7 +382,7 @@ static bool RingWalkCrossesLitCone(PlayerbotAI* botAI, Player* bot, Position con
     return false;
 }
 
-static bool ThorimReleaseRingChainHold(Player* bot, ThorimEncounterState::RingChainHold& hold)
+static bool ThorimReleaseRingChainHold(Player* bot, ThorimRingChainHold& hold)
 {
     if (hold.waiting)
     {
@@ -397,10 +395,8 @@ static bool ThorimReleaseRingChainHold(Player* bot, ThorimEncounterState::RingCh
 }
 }
 
-void EnsureMeleeSlot(Player* bot)
+void EnsureMeleeSlot(ThorimEncounterState& state, Player* bot)
 {
-    ThorimEncounterState& state = ThorimStateFor(bot);
-
     Group* group = bot->GetGroup();
     if (!group)
     {
@@ -440,7 +436,7 @@ void EnsureMeleeSlot(Player* bot)
 
 bool MeleeSlotOf(Player* bot, uint8& slot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return false;
 
@@ -471,12 +467,24 @@ bool RingPoint(Player* bot, Unit* boss, float bearing, Position& out)
     return true;
 }
 
-float RingSlotBearing(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot)
+void UpdateThorimRing(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
-    SolveRingBearings(botAI, bot, boss);
+    if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || !ThorimPhase2Active(botAI) ||
+        ResolveThorimPhase2Role(botAI, bot) != ThorimPhase2Role::MeleeRing)
+        return;
 
-    ThorimEncounterState const* state = FindState(bot);
-    if (!state || slot >= ULDUAR_THORIM_MELEE_SLOTS)
+    Unit* boss = GetThorim(botAI);
+    if (!boss)
+        return;
+
+    EnsureMeleeSlot(state, bot);
+    SolveRingBearings(state, botAI, boss);
+}
+
+float RingSlotBearing(Player* bot, Unit* boss, uint8 slot)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || !state->ringLatched || slot >= ULDUAR_THORIM_MELEE_SLOTS)
         return SlotBearing(RingAnchorBearing(boss), slot);
 
     return state->ringSlots[slot].composed;
@@ -508,7 +516,7 @@ bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot)
     if (coneHold)
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
 
     float const tolerance = state && state->ringArrived.count(bot->GetGUID())
                                 ? ULDUAR_THORIM_RING_REPOSITION_TOLERANCE
@@ -517,19 +525,7 @@ bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot)
     return bot->GetDistance(spot) > tolerance || RingSpotBeatsTheDeadband(botAI, bot, spot);
 }
 
-void ThorimRingMarkArrived(Player* bot)
-{
-    if (bot)
-        ThorimStateFor(bot).ringArrived.insert(bot->GetGUID());
-}
-
-void ThorimRingClearArrived(Player* bot)
-{
-    if (bot)
-        ThorimStateFor(bot).ringArrived.erase(bot->GetGUID());
-}
-
-void ThorimTickChainLightning(PlayerbotAI* botAI)
+void ThorimTickChainLightning(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     if (!ThorimPhase2Active(botAI))
         return;
@@ -539,13 +535,12 @@ void ThorimTickChainLightning(PlayerbotAI* botAI)
         return;
 
     Player* bot = botAI->GetBot();
-    ThorimEncounterState& state = ThorimStateFor(bot);
     ThorimNoteChainLightning(state, boss);
 
-    auto const hold = state.ringChainHolds.find(bot->GetGUID());
-    if (hold != state.ringChainHolds.end() && hold->second.waiting &&
-        (hold->second.litMs != state.lightningOrbLitMs || !ThorimChainWaitDue(state, boss)))
-        ThorimReleaseRingChainHold(bot, hold->second);
+    auto const hold = state.mine.find(bot->GetGUID());
+    if (hold != state.mine.end() && hold->second.chainHold.waiting &&
+        (hold->second.chainHold.litMs != state.lightningOrbLitMs || !ThorimChainWaitDue(state, boss)))
+        ThorimReleaseRingChainHold(bot, hold->second.chainHold);
 }
 
 bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destination, bool step)
@@ -554,15 +549,15 @@ bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destin
         return false;
 
     Unit* boss = GetThorim(botAI);
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    if (!boss || !state.lightningOrbLitMs)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!boss || !state || !state->lightningOrbLitMs)
         return false;
 
-    ThorimEncounterState::RingChainHold& hold = state.ringChainHolds[bot->GetGUID()];
-    if (hold.litMs != state.lightningOrbLitMs)
-        hold = {state.lightningOrbLitMs, false, false};
+    ThorimRingChainHold& hold = Mine(bot).chainHold;
+    if (hold.litMs != state->lightningOrbLitMs)
+        hold = {state->lightningOrbLitMs, false, false};
 
-    if (hold.released || !ThorimChainWaitDue(state, boss) ||
+    if (hold.released || !ThorimChainWaitDue(*state, boss) ||
         bot->GetExactDist2d(&destination) <= ULDUAR_THORIM_RING_CHAIN_MIN_STEP ||
         bot->HasAura(SPELL_SIF_BLIZZARD_ZONE_10) || bot->HasAura(SPELL_SIF_BLIZZARD_ZONE_25))
         return ThorimReleaseRingChainHold(bot, hold);
@@ -575,7 +570,7 @@ bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destin
     if (orb &&
         InLightningChargeCone(BearingFromBoss(boss, bot->GetPositionX(), bot->GetPositionY()),
                               BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY())) &&
-        !ThorimWalkBeatsCone(bot, destination, ThorimChainWaitSetOff(state, boss)))
+        !ThorimWalkBeatsCone(bot, destination, ThorimChainWaitSetOff(*state, boss)))
         return ThorimReleaseRingChainHold(bot, hold);
 
     hold.waiting = true;
@@ -585,13 +580,13 @@ bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destin
 
 bool ThorimRingWaitingOnChain(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState* state = bot ? FindState(bot) : nullptr;
-    if (!state)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    ThorimMine const* mine = MineOf(bot);
+    if (!state || !mine)
         return false;
 
-    auto const hold = state->ringChainHolds.find(bot->GetGUID());
-    return hold != state->ringChainHolds.end() && hold->second.waiting &&
-           hold->second.litMs == state->lightningOrbLitMs && ThorimChainWaitDue(*state, GetThorim(botAI));
+    return mine->chainHold.waiting && mine->chainHold.litMs == state->lightningOrbLitMs &&
+           ThorimChainWaitDue(*state, GetThorim(botAI));
 }
 
 bool ThorimKillingSpreeHeld(PlayerbotAI* botAI, Player* bot)
@@ -599,7 +594,7 @@ bool ThorimKillingSpreeHeld(PlayerbotAI* botAI, Player* bot)
     if (!ThorimRingMeleeOnFloor(botAI, bot))
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || !state->lightningOrbLastLitMs)
         return true;
 
@@ -618,7 +613,7 @@ bool ThorimMeleeRingSettled(PlayerbotAI* botAI, Player* bot)
     if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return state && (state->ringArrived.count(bot->GetGUID()) || state->ringStepped.count(bot->GetGUID()) ||
                      ThorimRingWaitingOnChain(botAI, bot));
 }
@@ -638,17 +633,7 @@ bool ThorimRingBlizzardCovered(Player* bot, Position const& ringPoint)
                          (bot->GetExactDist2d(&ringPoint) > ULDUAR_THORIM_RING_ARRIVE_TOLERANCE &&
                           !ThorimSpotUnderBlizzard(bot, *bot) && ThorimWalkUnderBlizzard(bot, *bot, ringPoint));
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    if (covered != (state.ringStepped.count(bot->GetGUID()) > 0))
-    {
-        if (covered)
-            state.ringStepped.insert(bot->GetGUID());
-        else
-            state.ringStepped.erase(bot->GetGUID());
-
-        state.ringArrived.erase(bot->GetGUID());
-    }
-
+    ThorimNoteRingCovered(bot, covered);
     return covered;
 }
 
@@ -803,7 +788,7 @@ bool ThorimRingBlizzardStep(PlayerbotAI* botAI, Player* bot, Position& out)
 
 bool ThorimRingSteppedOut(PlayerbotAI* botAI, Player* bot)
 {
-    ThorimEncounterState const* state = bot ? FindState(bot) : nullptr;
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return state && state->ringStepped.count(bot->GetGUID()) &&
            bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && ThorimPhase2Active(botAI);
 }

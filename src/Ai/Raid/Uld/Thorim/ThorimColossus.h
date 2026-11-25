@@ -14,11 +14,14 @@ class PlayerbotAI;
 
 namespace UldThorim
 {
+struct ThorimEncounterState;
+
+void TickRunicSmash(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 bool ThorimPreferredGauntletLane(PlayerbotAI* botAI, bool& useLeftLane);
 
 bool ThorimRunicSmashImminent(PlayerbotAI* botAI);
 
-void ThorimTickBarrierBail(PlayerbotAI* botAI, Player* bot);
+void ThorimTickBarrierBail(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot);
 
 bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot);

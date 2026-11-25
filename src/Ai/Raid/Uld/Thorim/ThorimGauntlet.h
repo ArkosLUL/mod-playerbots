@@ -48,7 +48,6 @@ bool ThorimFightingStartPack(PlayerbotAI* botAI, Player* bot);
 
 bool ThorimLeverUsable(Player* bot, ObjectGuid& lever);
 bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& lever);
-void ThorimNoteLeverPulled(Player* bot);
 
 bool ThorimGauntletLeadStep(PlayerbotAI* botAI, Player* bot, Position& out);
 
@@ -71,6 +70,9 @@ bool ThorimResolveGauntletIndex(PlayerbotAI* botAI, Player* bot, uint8& index);
 bool IsThorimGauntletFollowDue(PlayerbotAI* botAI, Player* bot);
 bool IsThorimLeverDue(PlayerbotAI* botAI, Player* bot);
 bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot);
+
+struct ThorimEncounterState;
+void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

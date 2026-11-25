@@ -40,7 +40,7 @@ Player* ElectThorimFrostAuraPaladin(Group* group)
 
 }
 
-void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI)
+void ThorimTickFrostAuraPaladin(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !NearThorimEncounter(bot))
@@ -50,7 +50,6 @@ void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI)
     if (!group)
         return;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
     uint32 const now = getMSTime();
     if (state.frostAuraScanMs &&
         getMSTimeDiff(state.frostAuraScanMs, now) < ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS)
@@ -58,7 +57,7 @@ void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI)
 
     state.frostAuraScanMs = now;
 
-    if (!state.sifJoined.Get() && !ThorimBlizzardSpots(bot).empty())
+    if (!state.sifJoined.Get() && !ScanThorimBlizzard(state, bot).empty())
         state.sifJoined = true;
 
     Player* paladin = state.sifJoined.Get() ? ElectThorimFrostAuraPaladin(group) : nullptr;
@@ -67,7 +66,7 @@ void ThorimTickFrostAuraPaladin(PlayerbotAI* botAI)
 
 bool IsThorimFrostAuraPaladin(Player const* bot)
 {
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     return bot && state && state->frostAuraPaladin.Get() == bot->GetGUID();
 }
 }

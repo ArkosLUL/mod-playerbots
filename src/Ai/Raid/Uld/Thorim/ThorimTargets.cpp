@@ -131,10 +131,7 @@ Unit* SelectThorimTierTarget(Unit* currentTarget, std::vector<Unit*> const& cand
 
 Unit* NoteThorimDpsTarget(Player* bot, Unit* target)
 {
-    if (bot)
-        if (ThorimEncounterState* state = FindState(bot))
-            state->dpsTargets[bot->GetGUID()] = target ? target->GetGUID() : ObjectGuid::Empty;
-
+    ThorimNoteDpsTarget(bot, target ? target->GetGUID() : ObjectGuid::Empty);
     return target;
 }
 
@@ -260,7 +257,7 @@ bool ThorimHasDpsTarget(PlayerbotAI* botAI, Player* bot)
     if (!boss || !boss->IsAlive())
         return false;
 
-    ThorimEncounterState const* state = FindState(bot);
+    ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state)
         return false;
 
@@ -279,11 +276,11 @@ void ThorimClearStaleMarks(PlayerbotAI* botAI, Player* bot)
     if (!group)
         return;
 
-    ThorimEncounterState& state = ThorimStateFor(bot);
-    if (state.marksCleared)
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (state && state->marksCleared)
         return;
 
-    state.marksCleared = true;
+    ThorimNoteMarksCleared(bot);
 
     for (int8 const icon : {RtiTargetValue::skullIndex, RtiTargetValue::crossIndex, RtiTargetValue::moonIndex})
         if (group->GetTargetIcon(icon))
