@@ -151,3 +151,13 @@ a rider jump back when its demolisher is Pursued (loses the turret kills; on foo
 chopper ride, of a 35 s span); or throw only just after a Pursued switch lands on another hull, so
 the next switch is 31 s off (delays throws up to 31 s). Recommended: wait one window for r4's kite
 fix, then the timed throw.
+
+**Review.** Trace rows bear out all three causes: uld3 10n (`603_104`) Uldzac's kite at 2:04.9 drove
+for (337.1, 61.9), ~50° off his bearing; uld7 10n (`603_128`) Uldbab's goals alternated node
+(365.0, -95.4) and `kite:detour` points west near (252, -38) every 0.2-0.6 s from 2:40.4; uld19 10n
+(`603_144`) Uldnak loaded at 1:34.0, the switch landed at 1:40.4 and it sat in seat 5 until the span
+ended at 2:05.2, hull at 1.3. Two reroute gaps fixed in `Kite()`/`KiteAwayNode`: the 60 yd check saw only fire within the
+45 yd hazard scan (blind to fire walling 20-60 yd out), now out to 60 yd plus Inferno's reach; and
+from inside a patch's reach a 60 yd leg through it counted clear, so the reroute now needs the 30 yd
+lookahead clear too, or the next tick walls it and the full fan's turn-back returns. The new reader
+docstrings went (comments rule).

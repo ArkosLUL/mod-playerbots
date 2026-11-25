@@ -437,8 +437,11 @@ wall, not a patch: 45% of walled kite ticks found a clear detour only behind the
 shuttled between it and the leg at tick rate, going nowhere (one demolisher stayed within 7 yd for
 8 s while he closed from 61 to 18 yd). A leg walled ahead **reroutes** instead (`fl.drive`
 `kite:reroute`, direction re-picked): to the node turning furthest from his bearing, at least 90°
-off it, whose first 60 yd are clear; about 70% of walled ticks had one. Only without one does it
-take the full fan.
+off it, whose first 30 and 60 yd are both clear; about 70% of walled ticks had one. Only without
+one does it take the full fan. The reroute scans fire out to 60 yd plus Inferno's reach: the 45 yd
+hazard scan misses fire walling the leg's far half. From inside a patch's reach a leg counts clear
+if it ends farther from the patch, so a 60 yd leg through it passes; the 30 yd check stops that
+pick, which the next tick would wall again.
 
 ## Hard mode
 

@@ -96,6 +96,8 @@ int32 KiteAwayNode(Unit* vehicle, Unit* boss, std::vector<Position> const& ring,
 
         float const turn = TurnFrom(vehicle->GetAngle(&node), toBoss);
         if (fires && (turn < ULDUAR_FL_KITE_REROUTE_MIN_TURN ||
+                      !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_FIRE_LOOKAHEAD),
+                                         *fires, margin) ||
                       !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_REROUTE_LOOKAHEAD),
                                          *fires, margin)))
             continue;
@@ -1254,18 +1256,24 @@ bool FlameLeviathanDriveAction::Kite(Unit* boss, char const*& branch)
             goal = *detour;
             branch = "kite:detour";
         }
-        else if (int32 const reroute = KiteAwayNode(_vehicleBase, boss, ring, &fires, fireMargin);
-                 reroute >= 0 && reroute != _kiteIdx)
+        else
         {
-            _kiteIdx = reroute;
-            _kiteDir = awayFromHim(reroute);
-            goal = ring[_kiteIdx];
-            branch = "kite:reroute";
-        }
-        else if (std::optional<Position> back = DetourAroundFire(boss, goal, false, fireMargin))
-        {
-            goal = *back;
-            branch = "kite:detour";
+            float const rerouteScan = ULDUAR_FL_KITE_REROUTE_LOOKAHEAD + ULDUAR_FL_INFERNO_RADIUS +
+                                      DEFAULT_WORLD_OBJECT_SIZE + _vehicleBase->GetObjectSize() + fireMargin;
+            GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, rerouteScan, fires);
+            int32 const reroute = KiteAwayNode(_vehicleBase, boss, ring, &fires, fireMargin);
+            if (reroute >= 0 && reroute != _kiteIdx)
+            {
+                _kiteIdx = reroute;
+                _kiteDir = awayFromHim(reroute);
+                goal = ring[_kiteIdx];
+                branch = "kite:reroute";
+            }
+            else if (std::optional<Position> back = DetourAroundFire(boss, goal, false, fireMargin))
+            {
+                goal = *back;
+                branch = "kite:detour";
+            }
         }
     }
 

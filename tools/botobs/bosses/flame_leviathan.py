@@ -410,8 +410,6 @@ def reversed_legs(legs: list[tuple[int, float, float]], window_ms: int = REVERSA
 
 
 def kite_runs(spans, merge_ms: int = PURSUED_FLAP_MS) -> list[list[int]]:
-    """`[[start, stop]]` of one driver's `fl.drive` spans on a kite branch, merged across a gap up to
-    `merge_ms`."""
     runs: list[list[int]] = []
     for value, start, stop in spans or ():
         if not str(value).startswith("kite"):
@@ -425,8 +423,6 @@ def kite_runs(spans, merge_ms: int = PURSUED_FLAP_MS) -> list[list[int]]:
 
 def run_off_him(start: tuple[float, float], later: tuple[float, float],
                 boss: tuple[float, float]) -> float | None:
-    """Degrees between where a hull went and its bearing to him, under 90 toward him; None for a hull
-    that barely moved."""
     dx, dy = later[0] - start[0], later[1] - start[1]
     if math.hypot(dx, dy) < 1.0:
         return None
@@ -436,8 +432,6 @@ def run_off_him(start: tuple[float, float], later: tuple[float, float],
 
 def stalled_ms(track: list[tuple[int, float, float]], window_ms: int = STALL_WINDOW_MS,
                min_net: float = STALL_YD) -> int:
-    """How long a `[(t, x, y)]` track sat under `min_net` yards from where it was `window_ms` before:
-    a drive flipping between two goals goes nowhere at full speed."""
     total = 0
     back = 0
     for index in range(1, len(track)):
@@ -450,7 +444,6 @@ def stalled_ms(track: list[tuple[int, float, float]], window_ms: int = STALL_WIN
 
 
 def gunner_label(seat: str | None, aboard: bool, dead: bool) -> str:
-    """Where a demolisher's gunner was, in the words the Pursued table uses."""
     if dead:
         return "dead"
     if seat == DEMO_GUNNER:
@@ -694,7 +687,6 @@ def show_drive_branches(fl: Fight) -> None:
 
 
 def pursued_gunner(fl: Fight, seats, hull: int, when: int) -> str:
-    """Where the bot last seen on this demolisher's gun was at `when`."""
     gunner = None
     index = bisect.bisect_right(fl.times, when) - 1
     while gunner is None and index >= 0 and fl.frames[index].t >= when - GUNNER_LOOKBACK_MS:
@@ -1530,7 +1522,6 @@ def show_kite(trace: Trace) -> int:
 
 
 def show_kite_runs(fl: Fight) -> None:
-    """Whether each kite got away: its first seconds against his bearing, turn-backs, reroutes, stalls."""
     trace = fl.trace
     drives = holder_spans(trace, "fl.drive", fl.end)
     if not drives:
