@@ -1349,7 +1349,7 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   time his is missing or under 3 s, the turn goes to the living unmarked paladin bot with the most mana
   that can judge him now (known, off cooldown, affordable, in reach with talents and in sight, not
   capped on him), a healer counted 20 under, held until it is due again or the holder no longer can
-  (`GetAnubarakLightJudge`, `anub.judge` `<name>:<mana%>`); a rotation since the holder loses its own
+  (`RefreshLightJudge`, `anub.judge` `<name>:<mana%>`); a rotation since the holder loses its own
   Wisdom's mana return. `anubarak swarm light hold` blocks every paladin bot's class `judgement of
   light`, which goes on the current target, often a burrower; `anubarak swarm judgement hold` blocks
   `judgement`, `judgement of wisdom` and `judgement of justice` for one whose Light is on him. In CA only
@@ -1568,7 +1568,7 @@ personal burst is unrestricted.
 | Key | Says |
 |---|---|
 | `phase` | 1 up, 2 submerged, 3 swarm; no row before the pull, the last value stands to the end. Per instance |
-| `patches`, `flying` | Patches alive and flying spheres, as the helper's sweep saw them. Per instance |
+| `patches`, `flying` | Patches alive and flying spheres, as the tick's sweep saw them. Per instance |
 | `patch0`, `patch1` | Each side's latched tank patch, 0 when none. Per instance |
 | `side0`, `side1` | Each side's tank, human included, 0 when none. Per instance |
 | `wave` | Burrower waves seen this pull. Per instance |
