@@ -65,6 +65,10 @@
 #include "YoggSaronTanks.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
+#include "YoggSaronPortals.h"
+#include "YoggSaronPhase3.h"
+#include "YoggSaronBrainLink.h"
+#include "YoggSaronStateWrite.h"
 
 namespace UldYoggSaron
 {
@@ -127,13 +131,12 @@ void NoteYoggSaronHazards(Player* bot, uint32 phase)
     }
 }
 
-void TickYoggSaronObs(PlayerbotAI* botAI)
+void TickYoggSaronObs(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     if (!RaidObs::Active())
         return;
 
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
 
     YoggSaronHandover const handover = YoggSaronHandoverState(botAI);
     char const* handoverNote = "clear";
@@ -281,7 +284,7 @@ void YoggSaronCallHumanPile(Player* sender, Player* human)
                                "yogg.humancall");
 }
 
-void YoggSaronTickHumanTankCalls(PlayerbotAI* botAI)
+void YoggSaronTickHumanTankCalls(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
@@ -289,7 +292,6 @@ void YoggSaronTickHumanTankCalls(PlayerbotAI* botAI)
         return;
 
     constexpr uint32 scanIntervalMs = 250;
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     uint32 const now = getMSTime();
     if (getMSTimeDiff(state.humanCallScanMs, now) < scanIntervalMs)
         return;
@@ -313,14 +315,13 @@ void YoggSaronTickHumanTankCalls(PlayerbotAI* botAI)
     }
 }
 
-void YoggSaronCutCastsInDeathRays(PlayerbotAI* botAI)
+void YoggSaronCutCastsInDeathRays(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
     if (!group || !bot->IsAlive())
         return;
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     uint32 const now = getMSTime();
     if (getMSTimeDiff(state.castCutScanMs, now) < ULDUAR_YOGG_SARON_DEATH_RAY_CAST_CUT_SCAN_MS)
         return;
@@ -353,16 +354,47 @@ void YoggSaronCutCastsInDeathRays(PlayerbotAI* botAI)
 
 void YoggSaronTick(PlayerbotAI* botAI)
 {
-    YoggSaronTickHumanTankCalls(botAI);
-    YoggSaronCutCastsInDeathRays(botAI);
-    YoggSaronTickHandover(botAI);
+    Player* bot = botAI->GetBot();
+    YoggSaronEncounterState& state = yoggSaronStates.For(bot->GetInstanceId());
+    state.tickMs = getMSTime();
+
+    if (YoggSaronInPhase1Room(bot))
+        StampYoggSaronNovaGates(state, bot);
+
+    YoggSaronTickHumanTankCalls(state, botAI);
+    YoggSaronCutCastsInDeathRays(state, botAI);
+    YoggSaronTickHandover(state, botAI);
     YoggSaronTickRtiMark(botAI);
-    YoggSaronTickReprisal(botAI);
-    YoggSaronTickIllusionShare(botAI);
-    YoggSaronTickBrainHold(botAI);
-    YoggSaronTickRoar(botAI);
-    YoggSaronTickBeacon(botAI);
-    YoggSaronNudgeDrainLifeKicker(botAI);
-    TickYoggSaronObs(botAI);
+    YoggSaronTickReprisal(state, botAI);
+    YoggSaronTickIllusionShare(state, botAI);
+    YoggSaronTickBrainHold(state, botAI);
+    YoggSaronTickRoar(state, botAI);
+    YoggSaronTickBeacon(state, botAI);
+    YoggSaronNudgeDrainLifeKicker(state, botAI);
+    TickYoggSaronObs(state, botAI);
+
+    if (YoggSaronRoomOf(bot) == YOGG_SARON_ROOM_ARENA)
+        UpdateYoggSaronPortals(state, botAI);
+
+    if (!PlayerbotAI::IsTank(bot) && !YoggSaronOnBrainLevel(bot) && YoggSaronInPhase1(botAI))
+        ElectYoggSaronPhase1Focus(state, botAI);
+
+    if (PlayerbotAI::IsTank(bot) && botAI->CanMove())
+        UpdateYoggSaronPowerBreak(state, botAI);
+
+    if (YoggSaronMayDrag(bot) && !YoggSaronOnBrainLevel(bot))
+        UpdateYoggSaronBeaconDrags(state, botAI);
+
+    if (PlayerbotAI::IsTank(bot))
+        ReleaseYoggSaronTankSwap(state, bot);
+
+    if (!state.phase3StartMs && YoggSaronPhase3LustWanted(botAI))
+        state.phase3StartMs = getMSTime();
+
+    if (YoggSaronOnBrainLevel(bot) && !(PlayerbotAI::IsMelee(bot) && !PlayerbotAI::IsHeal(bot)))
+        ScanYoggSaronBrainSpotSight(state, bot);
+
+    if (YoggSaronInPhase2(botAI) && bot->GetPositionZ() >= ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+        PruneYoggSaronBrainLinks(state);
 }
 }

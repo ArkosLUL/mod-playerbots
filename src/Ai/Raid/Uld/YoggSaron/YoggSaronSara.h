@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -28,7 +29,7 @@ struct YoggSaronHandover
 
 YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI);
 
-void YoggSaronTickHandover(PlayerbotAI* botAI);
+void YoggSaronTickHandover(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 bool YoggSaronPhase1GuardianPreferred(Unit* candidate, Unit* incumbent);
 
@@ -37,6 +38,7 @@ bool YoggSaronPhase1TankPullSpot(PlayerbotAI* botAI, Position& spot);
 bool YoggSaronPhase1GuardianKillable(PlayerbotAI* botAI, Unit* guardian);
 
 Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI);
+void ElectYoggSaronPhase1Focus(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 bool YoggSaronPhase1AoeHold(PlayerbotAI* botAI);
 

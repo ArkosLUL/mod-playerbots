@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -30,9 +31,8 @@ std::vector<char const*> YoggSaronInterruptSpellsFor(Player* bot, Unit* caster);
 bool YoggSaronInterruptReady(PlayerbotAI* botAI, char const* spell, Unit* caster);
 
 bool YoggSaronInterruptClaimedByOther(Player* bot, Unit* caster);
-void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
 
-void YoggSaronNudgeDrainLifeKicker(PlayerbotAI* botAI);
+void YoggSaronNudgeDrainLifeKicker(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

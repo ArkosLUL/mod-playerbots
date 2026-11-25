@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONSTATE_H
 
 #include <array>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -15,15 +16,40 @@
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "YoggSaronCommon.h"
 
 class Player;
 class PlayerbotAI;
+class Unit;
+class WorldObject;
 
 namespace UldYoggSaron
 {
+struct YoggSaronWalkLatch
+{
+    Position destination;
+    float bestDistance = 0.0f;
+    uint32 lastProgressMs = 0;
+    uint32 lastAskedMs = 0;
+    uint32 gaveUpMs = 0;
+};
+
+struct YoggSaronBrainLinkPair
+{
+    ObjectGuid owner;
+    ObjectGuid partner;
+    uint32 seenMs = 0;
+};
+
+struct YoggSaronMine
+{
+    std::optional<uint32> leavingUntilMs;
+    std::optional<uint32> exitLeadMs;
+    YoggSaronRoom lastIllusionRoom = YOGG_SARON_ROOM_NONE;
+    std::unordered_map<std::string, std::vector<YoggSaronWalkLatch>> walks;
+};
+
 struct YoggSaronEncounterState
 {
     RaidObs::ObsValue<uint32> phase{"yogg.phase"};
@@ -42,10 +68,7 @@ struct YoggSaronEncounterState
     RaidObs::ObsGuidSet benched{"yogg.benched"};
     uint32 returnPlanWave = 0;
 
-    std::unordered_map<ObjectGuid, uint32> leavingUntilMs;
-    std::unordered_map<ObjectGuid, uint32> exitLeadMs;
-
-    std::unordered_map<ObjectGuid, YoggSaronRoom> lastIllusionRoom;
+    std::unordered_map<ObjectGuid, YoggSaronMine> mine;
 
     uint32 shareWave = 0;
     std::unordered_map<ObjectGuid, uint8> icecrownCluster;
@@ -156,13 +179,30 @@ struct YoggSaronEncounterState
 
     uint32 phase3StartMs = 0;
 
+    std::vector<YoggSaronBrainLinkPair> brainLinkPairs;
+
     uint32 hazardNoteMs = 0;
     std::unordered_map<ObjectGuid, uint32> obsScanMs;
+
+    uint32 tickMs = 0;
 };
 
-extern RaidInstanceState<YoggSaronEncounterState> yoggSaronStates;
+YoggSaronEncounterState const* YoggSaronStateOf(WorldObject const* object);
+YoggSaronMine& Mine(Player* self);
+YoggSaronMine const* MineOf(Player* self);
 
-YoggSaronEncounterState& YoggSaronStateFor(Player* bot);
+void YoggSaronNoteBrainLinkPair(Unit* owner, Unit* partner);
+void YoggSaronNoteGuardianDeath(Unit* guardian);
+void NoteYoggSaronBeaconTaunt(Player* bot);
+void ClaimYoggSaronBeaconDrag(Player* bot, ObjectGuid guardian, uint8 lane);
+bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
+void ClaimYoggSaronTankSwap(PlayerbotAI* botAI, Player* holder);
+bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank);
+bool ClaimYoggSaronRoar(PlayerbotAI* botAI);
+void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
+bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
+bool ClaimYoggSaronNovaWindow(Player* bot);
+bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim);
 
 void YoggSaronTick(PlayerbotAI* botAI);
 }

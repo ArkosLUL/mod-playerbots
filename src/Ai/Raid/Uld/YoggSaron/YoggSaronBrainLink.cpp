@@ -56,40 +56,19 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 namespace UldYoggSaron
 {
-namespace
+void PruneYoggSaronBrainLinks(YoggSaronEncounterState& state)
 {
-struct YoggSaronBrainLinkPair
-{
-    ObjectGuid owner;
-    ObjectGuid partner;
-    uint32 seenMs = 0;
-};
-
-RaidInstanceState<std::vector<YoggSaronBrainLinkPair>> yoggSaronBrainLinkPairs;
-}
-
-void YoggSaronNoteBrainLinkPair(Unit* owner, Unit* partner)
-{
-    if (!owner || !partner || owner == partner)
-        return;
-
     uint32 const now = getMSTime();
-    std::vector<YoggSaronBrainLinkPair>& pairs = yoggSaronBrainLinkPairs.For(owner->GetInstanceId());
+    std::vector<YoggSaronBrainLinkPair>& pairs = state.brainLinkPairs;
 
-    for (YoggSaronBrainLinkPair& pair : pairs)
-    {
-        if (pair.owner == owner->GetGUID())
-        {
-            pair.partner = partner->GetGUID();
-            pair.seenMs = now;
-            return;
-        }
-    }
-
-    pairs.push_back(YoggSaronBrainLinkPair{owner->GetGUID(), partner->GetGUID(), now});
+    pairs.erase(std::remove_if(pairs.begin(), pairs.end(),
+                               [now](YoggSaronBrainLinkPair const& pair)
+                               { return getMSTimeDiff(pair.seenMs, now) > ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS; }),
+                pairs.end());
 }
 
 Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI)
@@ -100,20 +79,21 @@ Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI)
         return nullptr;
 
     uint32 const now = getMSTime();
-    std::vector<YoggSaronBrainLinkPair>& pairs = yoggSaronBrainLinkPairs.For(bot->GetInstanceId());
-
-    pairs.erase(std::remove_if(pairs.begin(), pairs.end(),
-                               [now](YoggSaronBrainLinkPair const& pair)
-                               { return getMSTimeDiff(pair.seenMs, now) > ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS; }),
-                pairs.end());
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
 
     ObjectGuid other;
-    for (YoggSaronBrainLinkPair const& pair : pairs)
+    if (state)
     {
-        if (pair.owner == bot->GetGUID())
-            other = pair.partner;
-        else if (pair.partner == bot->GetGUID())
-            other = pair.owner;
+        for (YoggSaronBrainLinkPair const& pair : state->brainLinkPairs)
+        {
+            if (getMSTimeDiff(pair.seenMs, now) > ULDUAR_YOGG_SARON_BRAIN_LINK_PAIR_TTL_MS)
+                continue;
+
+            if (pair.owner == bot->GetGUID())
+                other = pair.partner;
+            else if (pair.partner == bot->GetGUID())
+                other = pair.owner;
+        }
     }
 
     Player* partner = other ? ObjectAccessor::FindPlayer(other) : nullptr;

@@ -74,9 +74,8 @@ bool YoggSaronHandoverOpen(PlayerbotAI* botAI)
 }
 }
 
-void YoggSaronTickHandover(PlayerbotAI* botAI)
+void YoggSaronTickHandover(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(botAI->GetBot());
     uint32 const now = getMSTime();
 
     if (YoggSaronHandoverOpen(botAI))
@@ -101,14 +100,17 @@ void YoggSaronTickHandover(PlayerbotAI* botAI)
 YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
 
     YoggSaronHandover answer;
-    uint32 const now = getMSTime();
-    answer.active = state.handoverStartMs != 0;
+    if (!state)
+        return answer;
 
-    bool const holding = !answer.active && state.handoverRingMs &&
-                         getMSTimeDiff(state.handoverRingMs, now) < ULDUAR_YOGG_SARON_HANDOVER_HOLD_MS;
+    uint32 const now = getMSTime();
+    answer.active = state->handoverStartMs != 0;
+
+    bool const holding = !answer.active && state->handoverRingMs &&
+                         getMSTimeDiff(state->handoverRingMs, now) < ULDUAR_YOGG_SARON_HANDOVER_HOLD_MS;
 
     if (!answer.active && !holding)
         return answer;
@@ -281,14 +283,26 @@ bool YoggSaronPhase1GuardianKillable(PlayerbotAI* botAI, Unit* guardian)
 Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    ObjectGuid const heldGuid = state ? state->phase1Focus : ObjectGuid::Empty;
+
+    Creature* held = heldGuid ? ObjectAccessor::GetCreature(*bot, heldGuid) : nullptr;
+    if (!YoggSaronInPhase1Room(bot))
+        return YoggSaronPhase1GuardianKillable(botAI, held) ? held : nullptr;
+
+    return held;
+}
+
+void ElectYoggSaronPhase1Focus(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!YoggSaronInPhase1Room(bot))
+        return;
+
     ObjectGuid const heldGuid = state.phase1Focus;
 
     Creature* held = heldGuid ? ObjectAccessor::GetCreature(*bot, heldGuid) : nullptr;
     bool const heldKillable = YoggSaronPhase1GuardianKillable(botAI, held);
-
-    if (!YoggSaronInPhase1Room(bot))
-        return heldKillable ? held : nullptr;
 
     std::list<Creature*> guardians;
     bot->GetCreatureListWithEntryInGrid(guardians, NPC_GUARDIAN_OF_YS, sPlayerbotAIConfig.SightDistance);
@@ -312,7 +326,7 @@ Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI)
     bool const abandon =
         heldKillable && (lower || (!handover && !YoggSaronGuardianCountsForSara(held) && killableOnStack));
     if (heldKillable && !abandon)
-        return held;
+        return;
 
     ObjectGuid const next = best ? best->GetGUID() : ObjectGuid::Empty;
     bool const changed = state.phase1Focus != next;
@@ -339,14 +353,13 @@ Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI)
 
         RaidObs::NoteDerived(bot, "yogg.p1focus", reason);
     }
-
-    return best;
 }
 
 bool YoggSaronPhase1AoeHold(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    ObjectGuid const focusGuid = YoggSaronStateFor(bot).phase1Focus;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    ObjectGuid const focusGuid = state ? state->phase1Focus : ObjectGuid::Empty;
 
     Creature* focus = focusGuid ? ObjectAccessor::GetCreature(*bot, focusGuid) : nullptr;
     if (focus && !focus->IsAlive())

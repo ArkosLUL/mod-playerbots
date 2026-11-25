@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONBRAINLINK_H
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -18,9 +19,9 @@ class Unit;
 
 namespace UldYoggSaron
 {
-void YoggSaronNoteBrainLinkPair(Unit* owner, Unit* partner);
-
 Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI);
+
+void PruneYoggSaronBrainLinks(YoggSaronEncounterState& state);
 }
 
 #endif

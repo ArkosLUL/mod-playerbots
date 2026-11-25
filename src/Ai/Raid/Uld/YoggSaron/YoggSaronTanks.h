@@ -12,6 +12,7 @@
 
 #include "ObjectGuid.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -40,8 +41,9 @@ uint32 YoggSaronGuardiansOn(Player* tank);
 
 uint32 YoggSaronPileHealedOn(Player* tank);
 
+bool YoggSaronTankSwapLive(Player* bot, YoggSaronEncounterState const& state);
+void ReleaseYoggSaronTankSwap(YoggSaronEncounterState& state, Player* bot);
 Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI);
-void YoggSaronTankSwapTake(PlayerbotAI* botAI, Player* holder);
 
 bool YoggSaronTankShedding(PlayerbotAI* botAI);
 
@@ -50,7 +52,6 @@ bool YoggSaronTankLowHold(Player* bot);
 bool YoggSaronTankWrathHeld(PlayerbotAI* botAI);
 
 Player* YoggSaronTankLayOnHandsTarget(PlayerbotAI* botAI);
-bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank);
 
 Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI);
 

@@ -63,9 +63,30 @@ namespace UldYoggSaron
 YoggSaronPortalWave YoggSaronPortalWaveState(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
+    if (YoggSaronPhase(botAI) != 2)
+        return YoggSaronPortalWave();
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     uint32 const now = getMSTime();
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronPortalWave answer;
+    answer.active = true;
+    answer.ordinal = state ? state->waveOrdinal : 0;
+    answer.portalsUp =
+        bot->FindNearestCreature(NPC_DESCEND_INTO_MADNESS, ULDUAR_YOGG_SARON_PORTAL_SEARCH_RADIUS, true) != nullptr;
+
+    int32 const remaining = static_cast<int32>((state ? state->nextWaveMs : 0) - now);
+    answer.msToNextWave = remaining > 0 ? static_cast<uint32>(remaining) : 0;
+
+    return answer;
+}
+
+namespace
+{
+YoggSaronPortalWave AdvanceYoggSaronPortalWave(YoggSaronEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const now = getMSTime();
 
     if (YoggSaronPhase(botAI) != 2)
     {
@@ -115,6 +136,7 @@ YoggSaronPortalWave YoggSaronPortalWaveState(PlayerbotAI* botAI)
 
     return answer;
 }
+}
 
 std::vector<Player*> GetYoggSaronBrainTeam(PlayerbotAI* botAI)
 {
@@ -132,7 +154,7 @@ std::vector<Player*> GetYoggSaronBrainTeam(PlayerbotAI* botAI)
     if (masterTakesOne && size)
         --size;
 
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
 
     std::vector<Player*> melee, healers, ranged;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -144,7 +166,7 @@ std::vector<Player*> GetYoggSaronBrainTeam(PlayerbotAI* botAI)
         if (masterTakesOne && member == master)
             continue;
 
-        if (state.benched.count(member->GetGUID()))
+        if (state && state->benched.count(member->GetGUID()))
             continue;
 
         if (PlayerbotAI::IsHeal(member))
@@ -255,15 +277,13 @@ void YoggSaronBenchLowSanity(Player* bot, YoggSaronEncounterState& state)
 }
 }
 
-YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
+void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
 
-    YoggSaronPortalWave const wave = YoggSaronPortalWaveState(botAI);
+    YoggSaronPortalWave const wave = AdvanceYoggSaronPortalWave(state, botAI);
     if (!wave.active)
-        return YOGG_SARON_PORTAL_NOT_TEAM;
-
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+        return;
 
     uint32 const spotCount = IsRaid25Man(bot) ? ULDUAR_YOGG_SARON_PORTAL_SPOTS_25MAN
                                              : ULDUAR_YOGG_SARON_PORTAL_SPOTS_10MAN;
@@ -345,14 +365,31 @@ YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
             state.portalSlot[pick->GetGUID()] = static_cast<uint8>(pickSlot);
         }
     }
+}
+
+YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+
+    YoggSaronPortalWave const wave = YoggSaronPortalWaveState(botAI);
+    if (!wave.active)
+        return YOGG_SARON_PORTAL_NOT_TEAM;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+
+    uint32 const spotCount = IsRaid25Man(bot) ? ULDUAR_YOGG_SARON_PORTAL_SPOTS_25MAN
+                                             : ULDUAR_YOGG_SARON_PORTAL_SPOTS_10MAN;
 
     uint8 slot = 0;
     bool assigned = false;
-    auto const assignment = state.portalSlot.find(bot->GetGUID());
-    if (assignment != state.portalSlot.end())
+    if (state)
     {
-        slot = assignment->second;
-        assigned = true;
+        auto const assignment = state->portalSlot.find(bot->GetGUID());
+        if (assignment != state->portalSlot.end())
+        {
+            slot = assignment->second;
+            assigned = true;
+        }
     }
 
     YoggSaronPortalIntent intent = YOGG_SARON_PORTAL_NOT_TEAM;
@@ -374,7 +411,7 @@ YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
             {
                 Creature* nearest = nullptr;
                 for (Creature* portal : portals)
-                    if (!YoggSaronPortalClaimedByOther(bot, state, portal, spotCount) &&
+                    if (!YoggSaronPortalClaimedByOther(bot, *state, portal, spotCount) &&
                         (!nearest || bot->GetExactDist2d(portal) < bot->GetExactDist2d(nearest)))
                         nearest = portal;
 
@@ -446,9 +483,12 @@ bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI)
     if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return false;
 
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    auto const assignment = state.portalSlot.find(bot->GetGUID());
-    if (assignment == state.portalSlot.end() ||
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
+
+    auto const assignment = state->portalSlot.find(bot->GetGUID());
+    if (assignment == state->portalSlot.end() ||
         bot->GetExactDist2d(ULDUAR_YOGG_SARON_PORTAL_SPOTS[assignment->second]) > ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS)
         return false;
 

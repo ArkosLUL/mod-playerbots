@@ -75,7 +75,11 @@ uint32 YoggSaronMsToRoar(YoggSaronEncounterState const& state, uint32 now)
 }
 }
 
-bool YoggSaronRoarExpected(PlayerbotAI* botAI) { return YoggSaronStateFor(botAI->GetBot()).roarExpected; }
+bool YoggSaronRoarExpected(PlayerbotAI* botAI)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(botAI->GetBot());
+    return state && state->roarExpected;
+}
 
 bool YoggSaronRoarCasting(PlayerbotAI* botAI)
 {
@@ -91,12 +95,12 @@ bool YoggSaronRoarCasting(PlayerbotAI* botAI)
 Player* YoggSaronRoarPaladin(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     Group* group = bot->GetGroup();
-    if (!state.roarExpected || !group)
+    if (!state || !state->roarExpected || !group)
         return nullptr;
 
-    uint32 const msToRoar = YoggSaronRoarCasting(botAI) ? 0 : YoggSaronMsToRoar(state, getMSTime());
+    uint32 const msToRoar = YoggSaronRoarCasting(botAI) ? 0 : YoggSaronMsToRoar(*state, getMSTime());
 
     struct Candidate
     {
@@ -138,41 +142,20 @@ bool YoggSaronRoarAuraHeld(PlayerbotAI* botAI)
     if (bot->getClass() != CLASS_PALADIN)
         return false;
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    if (!state.roarExpected ||
-        (YoggSaronMsToRoar(state, getMSTime()) > ULDUAR_YOGG_SARON_ROAR_PRESWITCH_MS && !YoggSaronRoarCasting(botAI)))
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || !state->roarExpected ||
+        (YoggSaronMsToRoar(*state, getMSTime()) > ULDUAR_YOGG_SARON_ROAR_PRESWITCH_MS && !YoggSaronRoarCasting(botAI)))
         return false;
 
     return YoggSaronRoarPaladin(botAI) == bot;
 }
 
-bool ClaimYoggSaronRoar(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    if (!state.lastRoarMs || !YoggSaronRoarCasting(botAI))
-        return false;
-
-    if (state.roarClaimKey == state.lastRoarMs)
-        return state.roarClaimOwner == bot->GetGUID();
-
-    if (YoggSaronRoarPaladin(botAI) != bot &&
-        getMSTimeDiff(state.lastRoarMs, getMSTime()) < ULDUAR_YOGG_SARON_ROAR_HANDOFF_MS)
-        return false;
-
-    state.roarClaimKey = state.lastRoarMs;
-    state.roarClaimOwner = bot->GetGUID();
-
-    return true;
-}
-
-void YoggSaronTickRoar(PlayerbotAI* botAI)
+void YoggSaronTickRoar(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     if (bot->getClass() != CLASS_PALADIN)
         return;
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     state.roarExpected = bot->GetMap()->Is25ManRaid() && YoggSaronInPhase3(botAI) &&
                          YoggKeepersFreedCount(botAI) < ULDUAR_YOGG_SARON_KEEPER_COUNT;
     if (!state.roarExpected)

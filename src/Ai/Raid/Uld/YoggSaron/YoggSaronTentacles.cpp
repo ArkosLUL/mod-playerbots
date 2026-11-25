@@ -287,24 +287,18 @@ Creature* YoggSaronPowerBreakClaim(Player* bot, YoggSaronEncounterState& state)
 }
 }
 
-YoggSaronPowerBreakStep YoggSaronPowerBreakPlan(PlayerbotAI* botAI, Unit*& target, Position& spot)
+void UpdateYoggSaronPowerBreak(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    target = nullptr;
-    if (!PlayerbotAI::IsTank(bot))
-        return YOGG_SARON_POWER_BREAK_NONE;
-
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     bool const live = YoggSaronInPhase2(botAI) && YoggSaronPowerBreaker(bot, bot);
 
     YoggSaronPowerBreakStep step = YOGG_SARON_POWER_BREAK_NONE;
-    Creature* crusher = nullptr;
 
     auto const own = state.powerBreaks.find(bot->GetGUID());
     if (own != state.powerBreaks.end())
     {
         YoggSaronEncounterState::PowerBreak& held = own->second;
-        crusher = ObjectAccessor::GetCreature(*bot, held.crusher);
+        Creature* crusher = ObjectAccessor::GetCreature(*bot, held.crusher);
         bool const usable = live && crusher && crusher->IsAlive() && !crusher->HasAura(SPELL_SHATTERED_ILLUSION);
         bool const inReach =
             usable && bot->GetExactDist2d(crusher) < ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS;
@@ -328,24 +322,56 @@ YoggSaronPowerBreakStep YoggSaronPowerBreakPlan(PlayerbotAI* botAI, Unit*& targe
         }
 
         if (step == YOGG_SARON_POWER_BREAK_NONE)
-        {
             state.powerBreaks.erase(own);
-            crusher = nullptr;
-        }
-        else
-            spot = step == YOGG_SARON_POWER_BREAK_OUT ? held.exit : held.spot;
     }
 
     if (step == YOGG_SARON_POWER_BREAK_NONE && live)
+        YoggSaronPowerBreakClaim(bot, state);
+}
+
+YoggSaronPowerBreakStep YoggSaronPowerBreakPlan(PlayerbotAI* botAI, Unit*& target, Position& spot)
+{
+    Player* bot = botAI->GetBot();
+    target = nullptr;
+    if (!PlayerbotAI::IsTank(bot))
+        return YOGG_SARON_POWER_BREAK_NONE;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    bool const live = YoggSaronInPhase2(botAI) && YoggSaronPowerBreaker(bot, bot);
+
+    YoggSaronPowerBreakStep step = YOGG_SARON_POWER_BREAK_NONE;
+    Creature* crusher = nullptr;
+
+    YoggSaronEncounterState::PowerBreak const* held = nullptr;
+    if (state)
     {
-        crusher = YoggSaronPowerBreakClaim(bot, state);
-        if (crusher)
-        {
-            spot = state.powerBreaks[bot->GetGUID()].spot;
-            step = bot->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_POWER_BREAK_ARRIVED_RADIUS
+        auto const own = state->powerBreaks.find(bot->GetGUID());
+        if (own != state->powerBreaks.end())
+            held = &own->second;
+    }
+
+    if (held)
+    {
+        crusher = ObjectAccessor::GetCreature(*bot, held->crusher);
+        bool const usable = live && crusher && crusher->IsAlive() && !crusher->HasAura(SPELL_SHATTERED_ILLUSION);
+        bool const inReach =
+            usable && bot->GetExactDist2d(crusher) < ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS;
+
+        if (!usable)
+            step = YOGG_SARON_POWER_BREAK_NONE;
+        else if (held->out)
+            step = inReach && getMSTimeDiff(held->outMs, getMSTime()) < ULDUAR_YOGG_SARON_POWER_BREAK_OUT_MS
+                       ? YOGG_SARON_POWER_BREAK_OUT
+                       : YOGG_SARON_POWER_BREAK_NONE;
+        else if (YoggSaronPowerChannelling(crusher) && YoggSaronPowerCarriedBelow(bot, crusher))
+            step = bot->GetExactDist2d(held->spot) <= ULDUAR_YOGG_SARON_POWER_BREAK_ARRIVED_RADIUS
                        ? YOGG_SARON_POWER_BREAK_HIT
                        : YOGG_SARON_POWER_BREAK_WALK;
-        }
+
+        if (step == YOGG_SARON_POWER_BREAK_NONE)
+            crusher = nullptr;
+        else
+            spot = step == YOGG_SARON_POWER_BREAK_OUT ? held->exit : held->spot;
     }
 
     if (RaidObs::Active())
@@ -542,22 +568,5 @@ Player* YoggSaronSqueezeVictim(PlayerbotAI* botAI)
     }
 
     return victim;
-}
-
-bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim)
-{
-    if (!victim)
-        return false;
-
-    YoggSaronEncounterState& state = YoggSaronStateFor(botAI->GetBot());
-
-    uint32 const now = getMSTime();
-    uint32& claimed = state.squeezeClaims[victim->GetGUID()];
-    if (claimed && getMSTimeDiff(claimed, now) < ULDUAR_YOGG_SARON_SQUEEZE_CLAIM_MS)
-        return false;
-
-    claimed = now;
-
-    return true;
 }
 }

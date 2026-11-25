@@ -197,9 +197,12 @@ std::vector<char const*> YoggSaronInterruptSpellsFor(Player* bot, Unit* caster)
 
 bool YoggSaronInterruptClaimedByOther(Player* bot, Unit* caster)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    auto const it = state.interruptClaims.find(caster->GetGUID());
-    if (it == state.interruptClaims.end())
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
+
+    auto const it = state->interruptClaims.find(caster->GetGUID());
+    if (it == state->interruptClaims.end())
         return false;
 
     if (it->second.first == bot->GetGUID() ||
@@ -207,19 +210,6 @@ bool YoggSaronInterruptClaimedByOther(Player* bot, Unit* caster)
         return false;
 
     return true;
-}
-
-void ClaimYoggSaronInterrupt(Player* bot, Unit* caster)
-{
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    uint32 const now = getMSTime();
-
-    for (auto it = state.interruptClaims.begin(); it != state.interruptClaims.end();)
-        it = getMSTimeDiff(it->second.second, now) >= ULDUAR_YOGG_SARON_INTERRUPT_CLAIM_MS
-                 ? state.interruptClaims.erase(it)
-                 : std::next(it);
-
-    state.interruptClaims[caster->GetGUID()] = {bot->GetGUID(), now};
 }
 
 namespace
@@ -236,7 +226,7 @@ uint32 YoggSaronKickRank(char const* spell)
 }
 }
 
-void YoggSaronNudgeDrainLifeKicker(PlayerbotAI* botAI)
+void YoggSaronNudgeDrainLifeKicker(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     Group* group = bot->GetGroup();
@@ -244,7 +234,6 @@ void YoggSaronNudgeDrainLifeKicker(PlayerbotAI* botAI)
         return;
 
     constexpr uint32 scanIntervalMs = 200;
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     uint32 const now = getMSTime();
     if (getMSTimeDiff(state.kickScanMs, now) < scanIntervalMs)
         return;

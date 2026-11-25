@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -33,6 +34,7 @@ enum YoggSaronPowerBreakStep : uint32
 };
 
 YoggSaronPowerBreakStep YoggSaronPowerBreakPlan(PlayerbotAI* botAI, Unit*& crusher, Position& spot);
+void UpdateYoggSaronPowerBreak(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 std::vector<char const*> YoggSaronPowerBreakStrikes(Player* bot);
 
@@ -49,8 +51,6 @@ bool YoggSaronCrusherStunHolds(PlayerbotAI* botAI, Unit* crusher);
 bool YoggSaronInSwingingCrusherReach(PlayerbotAI* botAI, float slack);
 
 Player* YoggSaronSqueezeVictim(PlayerbotAI* botAI);
-
-bool ClaimYoggSaronSqueezeRescue(PlayerbotAI* botAI, Player* victim);
 }
 
 #endif

@@ -11,6 +11,7 @@
 
 #include "ObjectGuid.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -47,14 +48,13 @@ bool YoggSaronBattleRezHeld(PlayerbotAI* botAI);
 
 Player* YoggSaronNovaVictim(PlayerbotAI* botAI);
 
-bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
-bool ClaimYoggSaronNovaWindow(Player* bot);
+ObjectGuid NovaGuardian(Player* bot);
 
 void AppendYoggSaronTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates);
 
-void YoggSaronNoteGuardianDeath(Unit* guardian);
-
 bool YoggSaronGuardianDiedWithin(Player* bot, uint32 ms);
+
+void StampYoggSaronNovaGates(YoggSaronEncounterState& state, Player* bot);
 }
 
 #endif

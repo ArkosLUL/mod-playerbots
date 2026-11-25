@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONBRAIN_H
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -27,13 +28,14 @@ uint32 YoggSaronInduceMadnessLeftMs(PlayerbotAI* botAI);
 uint32 YoggSaronExitLeadMs(Player* bot);
 
 Position YoggSaronBrainSpot(Player* bot);
+void ScanYoggSaronBrainSpotSight(YoggSaronEncounterState& state, Player* bot);
 
 bool YoggSaronBrainHeld(PlayerbotAI* botAI);
 bool YoggSaronBrainDotHeld(PlayerbotAI* botAI);
 
 bool YoggSaronInduceMadnessWithin(PlayerbotAI* botAI, uint32 ms);
 bool YoggSaronBrainHoldInForce(Player* bot);
-void YoggSaronTickBrainHold(PlayerbotAI* botAI);
+void YoggSaronTickBrainHold(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

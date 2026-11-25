@@ -75,7 +75,8 @@ bool IsYoggSaronHoldableGuardian(Unit* unit)
     if (unit->HasAura(SPELL_WEAKENED))
         return false;
 
-    return !yoggSaronStates.For(unit->GetInstanceId()).beaconDrags.count(unit->GetGUID());
+    YoggSaronEncounterState const* state = YoggSaronStateOf(unit);
+    return !state || !state->beaconDrags.count(unit->GetGUID());
 }
 
 bool YoggSaronHoldableGuardianWithin(Player* bot, float radius)
@@ -209,33 +210,30 @@ uint32 YoggSaronPileHealedOn(Player* tank)
     return count;
 }
 
-namespace
+bool YoggSaronTankSwapLive(Player* bot, YoggSaronEncounterState const& state)
 {
-bool YoggSaronTankSwapLive(Player* bot, YoggSaronEncounterState& state)
-{
-    YoggSaronEncounterState::TankSwap& swap = state.tankSwap;
+    YoggSaronEncounterState::TankSwap const& swap = state.tankSwap;
     if (!swap.startMs)
         return false;
 
     Player* from = ObjectAccessor::GetPlayer(*bot, swap.from);
     Player* to = ObjectAccessor::GetPlayer(*bot, swap.to);
-    if (getMSTimeDiff(swap.startMs, getMSTime()) >= ULDUAR_YOGG_SARON_TANK_SWAP_MS || !from || !from->IsAlive() ||
-        !to || !to->IsAlive() || to->GetHealthPct() < ULDUAR_YOGG_SARON_TANK_SWAP_PCT)
-    {
-        swap = YoggSaronEncounterState::TankSwap();
-        return false;
-    }
-
-    return true;
+    return getMSTimeDiff(swap.startMs, getMSTime()) < ULDUAR_YOGG_SARON_TANK_SWAP_MS && from && from->IsAlive() && to &&
+           to->IsAlive() && to->GetHealthPct() >= ULDUAR_YOGG_SARON_TANK_SWAP_PCT;
 }
+
+void ReleaseYoggSaronTankSwap(YoggSaronEncounterState& state, Player* bot)
+{
+    if (state.tankSwap.startMs && !YoggSaronTankSwapLive(bot, state))
+        state.tankSwap = YoggSaronEncounterState::TankSwap();
 }
 
 Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    if (YoggSaronTankSwapLive(bot, state))
-        return state.tankSwap.to == bot->GetGUID() ? ObjectAccessor::GetPlayer(*bot, state.tankSwap.from) : nullptr;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (state && YoggSaronTankSwapLive(bot, *state))
+        return state->tankSwap.to == bot->GetGUID() ? ObjectAccessor::GetPlayer(*bot, state->tankSwap.from) : nullptr;
 
     Group* group = bot->GetGroup();
     if (!group || bot->GetHealthPct() < ULDUAR_YOGG_SARON_TANK_SWAP_TAKER_PCT || YoggSaronBeaconDragging(bot) ||
@@ -263,25 +261,12 @@ Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI)
     return holder;
 }
 
-void YoggSaronTankSwapTake(PlayerbotAI* botAI, Player* holder)
-{
-    Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    if (!holder || YoggSaronTankSwapLive(bot, state))
-        return;
-
-    state.tankSwap = {holder->GetGUID(), bot->GetGUID(), getMSTime()};
-    if (RaidObs::Active())
-        RaidObs::Note(bot, "yogg.tankswap",
-                      "take " + holder->GetName() + " " + std::to_string(YoggSaronGuardiansOn(holder)));
-}
-
 bool YoggSaronTankShedding(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
 
-    return state.tankSwap.from == bot->GetGUID() && YoggSaronTankSwapLive(bot, state);
+    return state && state->tankSwap.from == bot->GetGUID() && YoggSaronTankSwapLive(bot, *state);
 }
 
 bool YoggSaronTankLowHold(Player* bot)
@@ -317,7 +302,7 @@ Player* YoggSaronTankLayOnHandsTarget(PlayerbotAI* botAI)
         bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return nullptr;
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     uint32 const now = getMSTime();
 
     Player* best = nullptr;
@@ -329,32 +314,19 @@ Player* YoggSaronTankLayOnHandsTarget(PlayerbotAI* botAI)
             !bot->IsWithinDistInMap(member, ULDUAR_YOGG_SARON_TANK_LOH_RANGE))
             continue;
 
-        auto const claim = state.tankLohClaims.find(member->GetGUID());
-        if (claim != state.tankLohClaims.end() && claim->second.first != bot->GetGUID() &&
-            getMSTimeDiff(claim->second.second, now) < ULDUAR_YOGG_SARON_TANK_LOH_CLAIM_MS)
-            continue;
+        if (state)
+        {
+            auto const claim = state->tankLohClaims.find(member->GetGUID());
+            if (claim != state->tankLohClaims.end() && claim->second.first != bot->GetGUID() &&
+                getMSTimeDiff(claim->second.second, now) < ULDUAR_YOGG_SARON_TANK_LOH_CLAIM_MS)
+                continue;
+        }
 
         if ((!best || member->GetHealthPct() < best->GetHealthPct()) && botAI->CanCastSpell("lay on hands", member))
             best = member;
     }
 
     return best;
-}
-
-bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank)
-{
-    Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    uint32 const now = getMSTime();
-
-    auto const claim = state.tankLohClaims.find(tank->GetGUID());
-    if (claim != state.tankLohClaims.end() && claim->second.first != bot->GetGUID() &&
-        getMSTimeDiff(claim->second.second, now) < ULDUAR_YOGG_SARON_TANK_LOH_CLAIM_MS)
-        return false;
-
-    state.tankLohClaims[tank->GetGUID()] = {bot->GetGUID(), now};
-
-    return true;
 }
 
 Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI)

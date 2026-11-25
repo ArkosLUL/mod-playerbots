@@ -287,18 +287,42 @@ bool YoggSaronOutsideGaze(Player* bot, Unit* yogg, Unit* target)
     return separation >= ULDUAR_YOGG_SARON_GAZE_SAFE_SEPARATION;
 }
 
+bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_SHAMAN || bot->HasAura(SPELL_SATED) || bot->HasAura(SPELL_EXHAUSTION))
+        return false;
+
+    if (!YoggSaronInPhase3(botAI))
+        return false;
+
+    if (!botAI->CanCastSpell("heroism", bot) && !botAI->CanCastSpell("bloodlust", bot))
+        return false;
+
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (member && (member->HasAura(SPELL_HEROISM_SHAMAN) || member->HasAura(SPELL_BLOODLUST_SHAMAN)))
+                return false;
+        }
+    }
+
+    return true;
+}
+
 bool YoggSaronPhase3LustReady(PlayerbotAI* botAI)
 {
     if (!YoggSaronInPhase3(botAI))
         return false;
 
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     uint32 const now = getMSTime();
-    if (!state.phase3StartMs)
-        state.phase3StartMs = now;
+    uint32 const startMs = state && state->phase3StartMs ? state->phase3StartMs : now;
 
-    if (getMSTimeDiff(state.phase3StartMs, now) >= ULDUAR_YOGG_SARON_LUST_FALLBACK_MS)
+    if (getMSTimeDiff(startMs, now) >= ULDUAR_YOGG_SARON_LUST_FALLBACK_MS)
     {
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.lustready", "timeout");

@@ -737,11 +737,7 @@ bool YoggSaronLunaticGazeTrigger::IsActive()
 
 bool YoggSaronBeaconDragTrigger::IsActive()
 {
-    bool const mayDrag = PlayerbotAI::IsTank(bot) || bot->getClass() == CLASS_HUNTER ||
-                         (!PlayerbotAI::IsHeal(bot) &&
-                          (bot->getClass() == CLASS_PALADIN || bot->getClass() == CLASS_DEATH_KNIGHT ||
-                           (bot->getClass() == CLASS_DRUID && !PlayerbotAI::IsRanged(bot))));
-    if (!mayDrag || YoggSaronOnBrainLevel(bot))
+    if (!YoggSaronMayDrag(bot) || YoggSaronOnBrainLevel(bot))
         return false;
 
     if (YoggSaronBeaconReturning(bot))
@@ -772,26 +768,7 @@ bool YoggSaronPhase3YoggDotTrigger::IsActive()
 
 bool YoggSaronPhase3LustTrigger::IsActive()
 {
-    if (bot->getClass() != CLASS_SHAMAN || bot->HasAura(SPELL_SATED) || bot->HasAura(SPELL_EXHAUSTION))
-        return false;
-
-    if (!IsPhase3())
-        return false;
-
-    if (!botAI->CanCastSpell("heroism", bot) && !botAI->CanCastSpell("bloodlust", bot))
-        return false;
-
-    if (Group* group = bot->GetGroup())
-    {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member && (member->HasAura(SPELL_HEROISM_SHAMAN) || member->HasAura(SPELL_BLOODLUST_SHAMAN)))
-                return false;
-        }
-    }
-
-    return YoggSaronPhase3LustReady(botAI);
+    return YoggSaronPhase3LustWanted(botAI) && YoggSaronPhase3LustReady(botAI);
 }
 
 bool YoggSaronPhase3PositioningTrigger::IsActive()

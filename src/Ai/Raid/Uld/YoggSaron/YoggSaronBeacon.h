@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONBEACON_H
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -24,9 +25,9 @@ bool YoggSaronMarkCaster(Unit* caster);
 
 bool YoggSaronMarkKicker(Player* bot);
 
+bool YoggSaronMayDrag(Player* bot);
+void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);
-
-void YoggSaronBeaconTaunted(Player* bot);
 
 bool YoggSaronBeaconDragging(Player* bot);
 
@@ -42,7 +43,6 @@ uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian);
 Unit* YoggSaronHealedGuardianOn(PlayerbotAI* botAI, Player* victim);
 
 Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI);
-bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
 
 bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI);
 
@@ -56,7 +56,7 @@ bool YoggSaronDrainLifeChannelling(Unit* guardian);
 Spell* YoggSaronDrainLifeKickable(Unit* guardian);
 bool YoggSaronHealingCut(Unit* guardian);
 bool YoggSaronBeaconHealOn(Unit* guardian);
-void YoggSaronTickBeacon(PlayerbotAI* botAI);
+void YoggSaronTickBeacon(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

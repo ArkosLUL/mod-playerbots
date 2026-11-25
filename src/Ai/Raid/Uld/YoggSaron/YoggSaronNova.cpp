@@ -121,17 +121,12 @@ bool YoggSaronNovaLeavesNothing(uint32 expected, Unit* target)
 
 uint32 YoggSaronNovaGateMs(Creature const* guardian, uint32 now)
 {
-    return yoggSaronStates.For(guardian->GetInstanceId()).novaGates.emplace(guardian->GetGUID(), now).first->second;
-}
+    YoggSaronEncounterState const* state = YoggSaronStateOf(guardian);
+    if (!state)
+        return now;
 
-void StampYoggSaronNovaGates(std::vector<Creature*> const& low)
-{
-    uint32 const now = getMSTime();
-    for (Creature const* guardian : low)
-    {
-        if (guardian->GetHealthPct() <= ULDUAR_YOGG_SARON_NOVA_NOW_HEALTH_PCT)
-            YoggSaronNovaGateMs(guardian, now);
-    }
+    auto const gate = state->novaGates.find(guardian->GetGUID());
+    return gate != state->novaGates.end() ? gate->second : now;
 }
 
 uint32 YoggSaronNovaLeftMs(Creature const* guardian)
@@ -194,6 +189,18 @@ Player* ElectShadowAuraPaladin(Group* group)
 
     return best;
 }
+}
+
+void StampYoggSaronNovaGates(YoggSaronEncounterState& state, Player* bot)
+{
+    std::vector<Creature*> const low = YoggSaronLowGuardians(bot, ULDUAR_YOGG_SARON_NOVA_NOW_HEALTH_PCT,
+                                                             ULDUAR_YOGG_SARON_P1_ROOM_RADIUS);
+    uint32 const now = getMSTime();
+    for (Creature const* guardian : low)
+    {
+        if (guardian->GetHealthPct() <= ULDUAR_YOGG_SARON_NOVA_NOW_HEALTH_PCT)
+            state.novaGates.emplace(guardian->GetGUID(), now);
+    }
 }
 
 std::vector<Unit*> GetYoggSaronNovaThreats(PlayerbotAI* botAI, float radius)
@@ -301,8 +308,8 @@ uint32 YoggSaronNovaHurtCount(PlayerbotAI* botAI)
 
 bool IsYoggSaronShadowAuraPaladin(Player* bot)
 {
-    if (!bot || bot->getClass() != CLASS_PALADIN || !YoggSaronInPhase1Room(bot) ||
-        YoggSaronStateFor(bot).roarExpected)
+    YoggSaronEncounterState const* state = bot ? YoggSaronStateOf(bot) : nullptr;
+    if (!bot || bot->getClass() != CLASS_PALADIN || !YoggSaronInPhase1Room(bot) || (state && state->roarExpected))
         return false;
 
     Group* group = bot->GetGroup();
@@ -318,8 +325,8 @@ bool YoggSaronShadowAuraHeld(PlayerbotAI* botAI)
 bool YoggSaronShadowAuraOtherHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || bot->getClass() != CLASS_PALADIN || !YoggSaronInPhase1Room(bot) ||
-        YoggSaronStateFor(bot).roarExpected)
+    YoggSaronEncounterState const* state = bot ? YoggSaronStateOf(bot) : nullptr;
+    if (!bot || bot->getClass() != CLASS_PALADIN || !YoggSaronInPhase1Room(bot) || (state && state->roarExpected))
         return false;
 
     Group* group = bot->GetGroup();
@@ -366,8 +373,6 @@ Player* YoggSaronNovaVictim(PlayerbotAI* botAI)
     if (low.empty())
         return nullptr;
 
-    StampYoggSaronNovaGates(low);
-
     Player* victim = nullptr;
     int64 worst = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -398,9 +403,6 @@ Player* YoggSaronNovaVictim(PlayerbotAI* botAI)
     return victim;
 }
 
-namespace
-{
-
 ObjectGuid NovaGuardian(Player* bot)
 {
     std::vector<Creature*> const low = YoggSaronLowGuardians(bot, ULDUAR_YOGG_SARON_NOVA_SOON_HEALTH_PCT,
@@ -413,44 +415,6 @@ ObjectGuid NovaGuardian(Player* bot)
     }
 
     return next ? next->GetGUID() : ObjectGuid::Empty;
-}
-
-}
-
-bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI)
-{
-    ObjectGuid const guardian = NovaGuardian(botAI->GetBot());
-    if (!guardian)
-        return false;
-
-    YoggSaronEncounterState& state = YoggSaronStateFor(botAI->GetBot());
-
-    uint32 const now = getMSTime();
-    uint32& claimed = state.novaClaims[guardian];
-    if (claimed && getMSTimeDiff(claimed, now) < ULDUAR_YOGG_SARON_NOVA_WINDOW_MS)
-        return false;
-
-    claimed = now;
-
-    return true;
-}
-
-bool ClaimYoggSaronNovaWindow(Player* bot)
-{
-    ObjectGuid const guardian = NovaGuardian(bot);
-    if (!guardian)
-        return false;
-
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-
-    auto const held = state.novaCovers.find(guardian);
-    if (held != state.novaCovers.end() &&
-        getMSTimeDiff(held->second.second, getMSTime()) < ULDUAR_YOGG_SARON_NOVA_WINDOW_MS)
-        return held->second.first == bot->GetGUID();
-
-    state.novaCovers[guardian] = {bot->GetGUID(), getMSTime()};
-
-    return true;
 }
 
 void AppendYoggSaronTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates)
@@ -481,17 +445,9 @@ void AppendYoggSaronTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, Gu
     }
 }
 
-void YoggSaronNoteGuardianDeath(Unit* guardian)
-{
-    if (!guardian)
-        return;
-
-    yoggSaronStates.For(guardian->GetInstanceId()).lastGuardianDeathMs = getMSTime();
-}
-
 bool YoggSaronGuardianDiedWithin(Player* bot, uint32 ms)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-    return state.lastGuardianDeathMs && getMSTimeDiff(state.lastGuardianDeathMs, getMSTime()) < ms;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    return state && state->lastGuardianDeathMs && getMSTimeDiff(state->lastGuardianDeathMs, getMSTime()) < ms;
 }
 }

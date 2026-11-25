@@ -95,13 +95,13 @@ bool YoggSaronLeaveBrainLevelNow(PlayerbotAI* botAI)
                 lead = std::max(lead, static_cast<uint32>(bot->GetDistance2d(portal) / baseMoveSpeed[MOVE_RUN] *
                                                           ULDUAR_YOGG_SARON_EXIT_LEAD_SAFETY * IN_MILLISECONDS));
 
-            YoggSaronStateFor(bot).exitLeadMs[bot->GetGUID()] = lead;
+            Mine(bot).exitLeadMs = lead;
 
             if (latched || (inBrainRoom && castingTimeLeft < lead))
             {
                 leave = true;
                 branch = castingTimeLeft < ULDUAR_YOGG_SARON_EXIT_LEAD_FLOOR_MS ? "late" : "leaving";
-                YoggSaronStateFor(bot).leavingUntilMs[bot->GetGUID()] = now + castingTimeLeft;
+                Mine(bot).leavingUntilMs = now + castingTimeLeft;
             }
         }
     }
@@ -138,11 +138,10 @@ bool YoggSaronShouldLeaveBrainLevel(PlayerbotAI* botAI)
 
 bool YoggSaronLeavingBrainLevel(Player* bot)
 {
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    auto const latch = state.leavingUntilMs.find(bot->GetGUID());
+    YoggSaronMine const* mine = MineOf(bot);
 
     // Signed on purpose: getMSTimeDiff would read an end still ahead as a timer wrap.
-    return latch != state.leavingUntilMs.end() && static_cast<int32>(latch->second - getMSTime()) > 0;
+    return mine && mine->leavingUntilMs && static_cast<int32>(*mine->leavingUntilMs - getMSTime()) > 0;
 }
 
 Position YoggSaronBrainSpot(Player* bot)
@@ -150,14 +149,12 @@ Position YoggSaronBrainSpot(Player* bot)
     if (PlayerbotAI::IsMelee(bot) && !PlayerbotAI::IsHeal(bot))
         return ULDUAR_YOGG_SARON_BRAIN_MELEE_SPOT;
 
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
-
+    YoggSaronRoom room = YOGG_SARON_ROOM_NONE;
     YoggSaronRoom const here = YoggSaronRoomOf(bot);
     if (here == YOGG_SARON_ROOM_STORMWIND || here == YOGG_SARON_ROOM_ICECROWN || here == YOGG_SARON_ROOM_CHAMBER)
-        state.lastIllusionRoom[bot->GetGUID()] = here;
-
-    auto const came = state.lastIllusionRoom.find(bot->GetGUID());
-    YoggSaronRoom const room = came == state.lastIllusionRoom.end() ? YOGG_SARON_ROOM_NONE : came->second;
+        room = Mine(bot).lastIllusionRoom = here;
+    else if (YoggSaronMine const* mine = MineOf(bot))
+        room = mine->lastIllusionRoom;
 
     uint8 index = 0;
     Position const* spot = nullptr;
@@ -183,24 +180,8 @@ Position YoggSaronBrainSpot(Player* bot)
             break;
     }
 
-    if (spot && state.brainSpotSight[index] < 0)
-    {
-        if (Creature* brain = YoggSaronFindNearestCreature(bot, NPC_BRAIN))
-        {
-            Position const eye(spot->GetPositionX(), spot->GetPositionY(),
-                               spot->GetPositionZ() + bot->GetCollisionHeight());
-            Position const hit = brain->GetHitSpherePointFor(eye);
-            state.brainSpotSight[index] =
-                brain->GetMap()->isInLineOfSight(eye.GetPositionX(), eye.GetPositionY(), eye.GetPositionZ(),
-                                                 hit.GetPositionX(), hit.GetPositionY(), hit.GetPositionZ(),
-                                                 brain->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
-                                                 VMAP::ModelIgnoreFlags::Nothing)
-                    ? 1
-                    : 0;
-        }
-    }
-
-    if (!spot || state.brainSpotSight[index] != 1)
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!spot || !state || state->brainSpotSight[index] != 1)
     {
         spot = &ULDUAR_YOGG_SARON_BRAIN_ROOM_MIDDLE;
         name = "middle";
@@ -212,10 +193,43 @@ Position YoggSaronBrainSpot(Player* bot)
     return *spot;
 }
 
+void ScanYoggSaronBrainSpotSight(YoggSaronEncounterState& state, Player* bot)
+{
+    if (std::all_of(state.brainSpotSight.begin(), state.brainSpotSight.end(), [](int8 sight) { return sight >= 0; }))
+        return;
+
+    Creature* brain = YoggSaronFindNearestCreature(bot, NPC_BRAIN);
+    if (!brain)
+        return;
+
+    Position const* spots[] = {&ULDUAR_YOGG_SARON_BRAIN_WEST_SPOT, &ULDUAR_YOGG_SARON_BRAIN_SOUTH_SPOT,
+                               &ULDUAR_YOGG_SARON_BRAIN_NORTH_SPOT};
+    for (uint8 index = 0; index < std::size(spots); ++index)
+    {
+        Position const* spot = spots[index];
+        if (state.brainSpotSight[index] >= 0)
+            continue;
+
+        Position const eye(spot->GetPositionX(), spot->GetPositionY(), spot->GetPositionZ() + bot->GetCollisionHeight());
+        Position const hit = brain->GetHitSpherePointFor(eye);
+        state.brainSpotSight[index] =
+            brain->GetMap()->isInLineOfSight(eye.GetPositionX(), eye.GetPositionY(), eye.GetPositionZ(),
+                                             hit.GetPositionX(), hit.GetPositionY(), hit.GetPositionZ(),
+                                             brain->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
+                                             VMAP::ModelIgnoreFlags::Nothing)
+                ? 1
+                : 0;
+    }
+}
+
 bool YoggSaronBrainHoldInForce(Player* bot)
 {
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
+
     uint32 const now = getMSTime();
-    for (auto const& [guid, hold] : YoggSaronStateFor(bot).brainHold)
+    for (auto const& [guid, hold] : state->brainHold)
         if ((hold.mode == YoggSaronEncounterState::BRAIN_HOLD_FULL ||
              hold.mode == YoggSaronEncounterState::BRAIN_HOLD_DOTS) &&
             getMSTimeDiff(hold.seenMs, now) < ULDUAR_YOGG_SARON_BRAIN_HOLD_SEEN_MS)
@@ -239,9 +253,8 @@ uint32 YoggSaronInduceMadnessLeftMs(PlayerbotAI* botAI)
 
 uint32 YoggSaronExitLeadMs(Player* bot)
 {
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    auto const lead = state.exitLeadMs.find(bot->GetGUID());
-    return lead == state.exitLeadMs.end() ? ULDUAR_YOGG_SARON_EXIT_LEAD_FLOOR_MS : lead->second;
+    YoggSaronMine const* mine = MineOf(bot);
+    return mine && mine->exitLeadMs ? *mine->exitLeadMs : ULDUAR_YOGG_SARON_EXIT_LEAD_FLOOR_MS;
 }
 
 bool YoggSaronInduceMadnessWithin(PlayerbotAI* botAI, uint32 ms)
@@ -278,10 +291,9 @@ bool YoggSaronPlatformTentacleAlive(PlayerbotAI* botAI)
 }
 }
 
-void YoggSaronTickBrainHold(PlayerbotAI* botAI)
+void YoggSaronTickBrainHold(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     ObjectGuid const guid = bot->GetGUID();
 
     if (!bot->IsAlive() || PlayerbotAI::IsHeal(bot) || YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_BRAIN)
@@ -347,18 +359,24 @@ void YoggSaronTickBrainHold(PlayerbotAI* botAI)
 
 bool YoggSaronBrainHeld(PlayerbotAI* botAI)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(botAI->GetBot());
-    auto const it = state.brainHold.find(botAI->GetBot()->GetGUID());
+    YoggSaronEncounterState const* state = YoggSaronStateOf(botAI->GetBot());
+    if (!state)
+        return false;
 
-    return it != state.brainHold.end() && it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_FULL;
+    auto const it = state->brainHold.find(botAI->GetBot()->GetGUID());
+
+    return it != state->brainHold.end() && it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_FULL;
 }
 
 bool YoggSaronBrainDotHeld(PlayerbotAI* botAI)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(botAI->GetBot());
-    auto const it = state.brainHold.find(botAI->GetBot()->GetGUID());
+    YoggSaronEncounterState const* state = YoggSaronStateOf(botAI->GetBot());
+    if (!state)
+        return false;
 
-    return it != state.brainHold.end() && (it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_FULL ||
-                                           it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_DOTS);
+    auto const it = state->brainHold.find(botAI->GetBot()->GetGUID());
+
+    return it != state->brainHold.end() && (it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_FULL ||
+                                            it->second.mode == YoggSaronEncounterState::BRAIN_HOLD_DOTS);
 }
 }

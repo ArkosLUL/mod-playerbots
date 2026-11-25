@@ -1362,7 +1362,7 @@ bool YoggSaronBeaconDragAction::Execute(Event /*event*/)
         if (!CastYoggSaronTaunt(botAI, guardian))
             return false;
 
-        YoggSaronBeaconTaunted(bot);
+        NoteYoggSaronBeaconTaunt(bot);
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.beacondrag", "taunt");
 
@@ -1407,7 +1407,7 @@ bool YoggSaronBeaconDragAction::HunterDrag(Unit* guardian)
         bot->IsWithinDistInMap(guardian, ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE) &&
         bot->IsWithinLOSInMap(guardian) && botAI->CastSpell("distracting shot", guardian))
     {
-        YoggSaronBeaconTaunted(bot);
+        NoteYoggSaronBeaconTaunt(bot);
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.beacondrag", "shot");
 
@@ -1685,7 +1685,7 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
 
     if (holder && TakeFrom(holder))
     {
-        YoggSaronTankSwapTake(botAI, holder);
+        ClaimYoggSaronTankSwap(botAI, holder);
 
         return true;
     }

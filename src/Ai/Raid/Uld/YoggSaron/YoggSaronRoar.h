@@ -8,6 +8,7 @@
 #define PLAYERBOTS_YOGGSARONROAR_H
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -25,9 +26,7 @@ Player* YoggSaronRoarPaladin(PlayerbotAI* botAI);
 
 bool YoggSaronRoarAuraHeld(PlayerbotAI* botAI);
 
-bool ClaimYoggSaronRoar(PlayerbotAI* botAI);
-
-void YoggSaronTickRoar(PlayerbotAI* botAI);
+void YoggSaronTickRoar(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

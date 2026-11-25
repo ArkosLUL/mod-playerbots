@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -70,8 +71,8 @@ bool YoggSaronIllusionHealerStation(PlayerbotAI* botAI, Position& station);
 
 bool YoggSaronInfluenceTentaclesCleared(PlayerbotAI* botAI);
 
-void YoggSaronTickReprisal(PlayerbotAI* botAI);
-void YoggSaronTickIllusionShare(PlayerbotAI* botAI);
+void YoggSaronTickReprisal(YoggSaronEncounterState& state, PlayerbotAI* botAI);
+void YoggSaronTickIllusionShare(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

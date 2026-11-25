@@ -56,25 +56,10 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 namespace UldYoggSaron
 {
-namespace
-{
-struct YoggSaronWalkLatch
-{
-    Position destination;
-    float bestDistance = 0.0f;
-    uint32 lastProgressMs = 0;
-    uint32 lastAskedMs = 0;
-    uint32 gaveUpMs = 0;
-};
-
-using YoggSaronWalkLatches =
-    std::unordered_map<ObjectGuid, std::unordered_map<std::string, std::vector<YoggSaronWalkLatch>>>;
-RaidInstanceState<YoggSaronWalkLatches> yoggSaronWalkLatches;
-}
-
 bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position const& destination)
 {
     Player* bot = botAI->GetBot();
@@ -83,7 +68,7 @@ bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position 
 
     bool giveUp = false;
     char const* branch = "walking";
-    std::vector<YoggSaronWalkLatch>& latches = yoggSaronWalkLatches.For(bot->GetInstanceId())[bot->GetGUID()][node];
+    std::vector<YoggSaronWalkLatch>& latches = Mine(bot).walks[node];
 
     YoggSaronWalkLatch* latch = nullptr;
     for (YoggSaronWalkLatch& candidate : latches)

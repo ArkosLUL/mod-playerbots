@@ -386,7 +386,8 @@ bool YoggSaronInfluenceTentaclesCleared(PlayerbotAI* botAI)
 bool YoggSaronReprisalHold(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return YoggSaronStateFor(bot).reprisalHold.count(bot->GetGUID()) != 0;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    return state && state->reprisalHold.count(bot->GetGUID()) != 0;
 }
 
 Player* YoggSaronRoomHealer(PlayerbotAI* botAI)
@@ -423,15 +424,15 @@ Player* YoggSaronReprisalHealTarget(PlayerbotAI* botAI)
         (room != YOGG_SARON_ROOM_STORMWIND && room != YOGG_SARON_ROOM_ICECROWN && room != YOGG_SARON_ROOM_CHAMBER))
         return nullptr;
 
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    if (state.reprisalHold.empty())
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || state->reprisalHold.empty())
         return nullptr;
 
     Player* lowest = nullptr;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || !state.reprisalHold.count(member->GetGUID()) ||
+        if (!member || member == bot || !member->IsAlive() || !state->reprisalHold.count(member->GetGUID()) ||
             member->GetHealthPct() >= ULDUAR_YOGG_SARON_REPRISAL_RESUME_PCT || YoggSaronRoomOf(member) != room ||
             !bot->IsWithinDistInMap(member, sPlayerbotAIConfig.HealDistance) || !bot->IsWithinLOSInMap(member))
             continue;
@@ -476,10 +477,9 @@ char const* YoggSaronReprisalHealSpell(PlayerbotAI* botAI, Player* target)
     return nullptr;
 }
 
-void YoggSaronTickReprisal(PlayerbotAI* botAI)
+void YoggSaronTickReprisal(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     ObjectGuid const guid = bot->GetGUID();
     bool const held = state.reprisalHold.count(guid) != 0;
 
@@ -501,9 +501,8 @@ void YoggSaronTickReprisal(PlayerbotAI* botAI)
 
 namespace
 {
-YoggSaronEncounterState& YoggSaronShareStateFor(Player* bot)
+YoggSaronEncounterState& YoggSaronShareStateFor(YoggSaronEncounterState& state)
 {
-    YoggSaronEncounterState& state = YoggSaronStateFor(bot);
     if (state.shareWave != state.waveOrdinal)
     {
         state.shareWave = state.waveOrdinal;
@@ -612,14 +611,14 @@ Unit* YoggSaronTentacleToJoin(PlayerbotAI* botAI, std::vector<Unit*> const& mobs
 }
 }
 
-void YoggSaronTickIllusionShare(PlayerbotAI* botAI)
+void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     YoggSaronRoom const room = YoggSaronRoomOf(bot);
     bool const applies = (room == YOGG_SARON_ROOM_ICECROWN || room == YOGG_SARON_ROOM_STORMWIND) &&
                          bot->IsAlive() && !PlayerbotAI::IsHeal(bot);
 
-    YoggSaronEncounterState& state = YoggSaronShareStateFor(bot);
+    YoggSaronEncounterState& state = YoggSaronShareStateFor(shared);
     if (!applies)
     {
         state.illusionShare.erase(bot->GetGUID());
@@ -738,9 +737,12 @@ void YoggSaronTickIllusionShare(PlayerbotAI* botAI)
 bool YoggSaronIllusionTentacleAllowed(PlayerbotAI* botAI, Unit* tentacle)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    auto const it = state.illusionShare.find(bot->GetGUID());
-    if (it == state.illusionShare.end())
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return true;
+
+    auto const it = state->illusionShare.find(bot->GetGUID());
+    if (it == state->illusionShare.end())
         return true;
 
     std::vector<ObjectGuid> const& allowed = it->second.allowed;
@@ -750,10 +752,13 @@ bool YoggSaronIllusionTentacleAllowed(PlayerbotAI* botAI, Unit* tentacle)
 bool YoggSaronIllusionStaged(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    YoggSaronEncounterState const& state = YoggSaronStateFor(bot);
-    auto const it = state.illusionShare.find(bot->GetGUID());
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
 
-    return it != state.illusionShare.end() && it->second.staged;
+    auto const it = state->illusionShare.find(bot->GetGUID());
+
+    return it != state->illusionShare.end() && it->second.staged;
 }
 
 bool YoggSaronIllusionStageSpot(Player* bot, Position& spot)

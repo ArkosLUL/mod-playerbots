@@ -7,9 +7,9 @@
 #ifndef PLAYERBOTS_ULDYOGGSARON_H
 #define PLAYERBOTS_ULDYOGGSARON_H
 
-#include "YoggSaronBrainLink.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronNova.h"
+#include "YoggSaronState.h"
 
 using UldYoggSaron::AppendYoggSaronTargetExclusions;
 using UldYoggSaron::NPC_BRAIN;

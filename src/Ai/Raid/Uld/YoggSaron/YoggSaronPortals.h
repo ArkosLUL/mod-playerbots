@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "YoggSaronCommon.h"
+#include "YoggSaronState.h"
 
 class Creature;
 class GameObject;
@@ -42,6 +43,7 @@ enum YoggSaronPortalIntent : uint32
 };
 
 YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot);
+void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 Creature* YoggSaronPlannedPortal(PlayerbotAI* botAI);
 
