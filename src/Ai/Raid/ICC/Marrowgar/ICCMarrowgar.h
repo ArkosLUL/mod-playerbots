@@ -7,6 +7,15 @@
 #ifndef PLAYERBOTS_ICCMARROWGAR_H
 #define PLAYERBOTS_ICCMARROWGAR_H
 
-#include "ICCHelpers_Marrowgar.h"
+#include <vector>
+
+#include "Define.h"
+
+class PlayerbotAI;
+
+namespace IccMarrowgar
+{
+std::vector<uint32> const& GetLmOpenerBosses(PlayerbotAI* botAI);
+}
 
 #endif

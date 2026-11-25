@@ -831,7 +831,7 @@ SIZE_PENDING = {
     "UldEncounter_Mimiron.cpp",
     "ICCHelpers_LichKing.cpp",
 }
-SHAPED_FOLDERS: set[str] = set()
+SHAPED_FOLDERS: set[str] = {"ICC/Marrowgar"}
 BASE_REV = "HEAD"
 
 RE_GUARD_IFNDEF = re.compile(r"^\s*#\s*ifndef\s+(\w+)\s*$")
@@ -976,7 +976,7 @@ def free_functions_outside(src: Source, folder: str) -> list[tuple[int, str]]:
             elif at_namespace_scope and not RE_TYPE_HEAD.search(head):
                 name = function_name(head)
                 internal = re.search(r"\bstatic\b", head) or any(not ns for _, ns in stack)
-                owned = any(folder in ns for _, ns in stack)
+                owned = any(folder in ns for _, ns in stack) or (name is not None and folder in name)
                 if name and not internal and not owned:
                     out.append((bisect.bisect_right(starts, i), name))
                 stack.append(("block", ""))
@@ -994,8 +994,8 @@ def check_boss_shape(sources) -> list[Finding]:
             continue
         for number, name in free_functions_outside(src, folder):
             out.append(Finding("boss-namespace", src.rel, number,
-                               f"{name} has external linkage outside a namespace naming {folder}: another "
-                               f"boss's helper of the same name collides at link time"))
+                               f"{name} has external linkage, no {folder} in its name and no namespace naming "
+                               f"it: another boss's helper of the same name collides at link time"))
         for number, line in enumerate(src.lines, 1):
             for found in RE_MUTABLE.finditer(line):
                 before, after = line[:found.start()].rstrip(), line[found.end():].lstrip()

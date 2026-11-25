@@ -23,7 +23,8 @@ chase round a puddle)). A stem's files sit in its encounter's folder, `LichKing/
 ([shape](../README.md#boss-folder-shape)). A stem owns:
 
 - `ICCActions_<Stem>`, `ICCTriggers_<Stem>`, `ICCMultipliers_<Stem>`;
-- `ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers;
+- `ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers, until its folder is
+  split into the [shape](../README.md#boss-folder-shape) (pblint's `SHAPED_FOLDERS` lists those);
 - `ICCDefinition_<Stem>.cpp`: one `EncounterDefinition` with its rows and multipliers, the accessor
   declared in `ICCDefinitions.h`.
 

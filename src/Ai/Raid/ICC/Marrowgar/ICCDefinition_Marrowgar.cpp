@@ -8,12 +8,17 @@
 
 #include "ICCActions_Marrowgar.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Marrowgar.h"
+#include "ICCMarrowgarCommon.h"
+#include "ICCMarrowgarDefensives.h"
+#include "ICCMarrowgarStands.h"
+#include "ICCMarrowgarState.h"
 #include "ICCSeams.h"
 #include "ICCTriggers_Marrowgar.h"
 #include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccMarrowgar;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

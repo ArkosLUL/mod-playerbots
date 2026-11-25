@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_MARROWGAR_H
 #define PLAYERBOTS_ICCTRIGGERS_MARROWGAR_H
 
-#include "ICCHelpers_Marrowgar.h"
+#include "ICCMarrowgarTargets.h"
 #include "ICCTriggers_RaidWide.h"
 #include "Trigger.h"
 
@@ -16,7 +16,7 @@ class IccLmTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc lm target";
 
-    IccLmTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetLmTarget) {}
+    IccLmTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccMarrowgar::GetLmTarget) {}
 };
 
 class IccLmStandTrigger : public Trigger

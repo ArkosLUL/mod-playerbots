@@ -141,8 +141,9 @@ A split boss folder, listed in `SHAPED_FOLDERS` (`tools/pblint/pblint.py`), hold
 | `<Raid><Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
 
 Includes are bare names, so a basename is unique tree-wide, and no raid ToC name matches a dungeon
-`TOC*` file ignoring case (breaks Windows and macOS). External-linkage names sit in a namespace
-naming the folder: several bosses define `Refresh` or `StateFor`.
+`TOC*` file ignoring case (breaks Windows and macOS). An external-linkage name sits in a namespace
+naming the folder (`IccMarrowgar`) or carries the folder name itself (`IccMarrowgarDefinition`):
+several bosses define `Refresh` or `StateFor`.
 
 | Write | Lives in |
 |---|---|

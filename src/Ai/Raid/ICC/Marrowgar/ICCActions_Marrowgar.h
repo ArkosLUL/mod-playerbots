@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCActions_RaidWide.h"
-#include "ICCHelpers_Marrowgar.h"
+#include "ICCMarrowgarTargets.h"
 #include "MovementActions.h"
 #include "Position.h"
 
@@ -20,7 +20,7 @@ class IccLmAttackTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc lm attack target";
 
-    IccLmAttackTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetLmTarget) {}
+    IccLmAttackTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccMarrowgar::GetLmTarget) {}
 };
 
 class IccLmWalkAction : public MovementAction

@@ -6,7 +6,12 @@
 
 #include "ICCTriggers_Marrowgar.h"
 
+#include "ICCMarrowgarColdflame.h"
+#include "ICCMarrowgarDefensives.h"
+#include "ICCMarrowgarStands.h"
 #include "Position.h"
+
+using namespace IccMarrowgar;
 
 bool IccLmStandTrigger::IsActive()
 {

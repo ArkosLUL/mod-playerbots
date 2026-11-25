@@ -11,19 +11,20 @@
 #include <string>
 #include <vector>
 
-#include "EncounterHelpers.h"
+#include "ICCMarrowgarColdflame.h"
+#include "ICCMarrowgarDefensives.h"
+#include "ICCMarrowgarStands.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Timer.h"
 
-using namespace EncounterHelpers;
+using namespace IccMarrowgar;
 
 namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
-constexpr float DODGE_SWEEP_RADIUS = 16.0f;
 
 void NoteDodge(Player* bot, std::string const& branch)
 {
@@ -35,12 +36,6 @@ void NoteDodge(Player* bot, char const* branch)
 {
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "lm.dodge", branch);
-}
-
-bool ClearOf(Position const& spot, std::vector<Position> const& circles, float radius)
-{
-    return std::none_of(circles.begin(), circles.end(),
-                        [&spot, radius](Position const& circle) { return circle.GetExactDist2d(spot) < radius; });
 }
 }
 
@@ -121,55 +116,9 @@ bool IccLmDodgeColdflameAction::Execute(Event /*event*/)
     Position stand;
     Position const* preferNear = GetLmStandSpot(botAI, stand) ? &stand : nullptr;
 
-    Position const from = bot->GetPosition();
-    std::vector<HazardCircle> others;
-    for (Position const& circle : circles)
-        if (circle.GetExactDist2d(from) >= LM_DODGE_TRIGGER)
-            others.emplace_back(circle, LM_DODGE_TRIGGER);
-
-    HazardSweepCache sweep;
-    auto const findSpot = [&](float clearance, bool checkWalk)
-    {
-        std::vector<HazardCircle> hazards;
-        hazards.reserve(circles.size());
-        for (Position const& circle : circles)
-            hazards.emplace_back(circle, clearance);
-        auto const accept = [&](float x, float y)
-        {
-            if (x >= LM_GATE_X_LIMIT)
-                return false;
-
-            Position const to(x, y, from.GetPositionZ());
-            return !checkWalk || std::none_of(others.begin(), others.end(), [&](HazardCircle const& other)
-                                              { return SegmentCrossesCircle(from, to, other); });
-        };
-        return FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP_RADIUS, 2.0f,
-                                                 static_cast<float>(M_PI) / 8.0f, preferNear, accept, &sweep);
-    };
-
-    struct Attempt
-    {
-        float clearance;
-        bool checkWalk;
-        char const* branch;
-    };
-    Attempt const attempts[] = {{LM_DODGE_CLEARANCE, true, "move"},
-                                {LM_DODGE_TIGHT_CLEARANCE, true, "tight"},
-                                {LM_DODGE_CLEARANCE, false, "cross"},
-                                {LM_DODGE_TIGHT_CLEARANCE, false, "cross"}};
-    char const* branch = "move";
     Position spot;
-    for (Attempt const& attempt : attempts)
-    {
-        spot = findSpot(attempt.clearance, attempt.checkWalk);
-        if (spot != Position())
-        {
-            branch = attempt.branch;
-            break;
-        }
-    }
-
-    if (spot == Position())
+    char const* branch = FindLmDodgeSpot(bot, circles, preferNear, spot);
+    if (!branch)
     {
         NoteDodge(bot, "none");
         return false;

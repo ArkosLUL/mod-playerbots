@@ -4,21 +4,26 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_MARROWGAR_H
-#define PLAYERBOTS_ICCHELPERS_MARROWGAR_H
+#ifndef PLAYERBOTS_ICCMARROWGARCOMMON_H
+#define PLAYERBOTS_ICCMARROWGARCOMMON_H
 
+#include <cmath>
 #include <vector>
 
 #include "Define.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "ICCData.h"
+#include "ObjectGuid.h"
+#include "Player.h"
 #include "Position.h"
-#include "RaidDefensive.h"
 
 class Creature;
-class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccMarrowgar
+{
 constexpr uint32 NPC_LORD_MARROWGAR = 36612;
 constexpr uint32 SPELL_LM_COLDFLAME_PATCH = 69146;
 constexpr uint32 SPELL_LM_COLDFLAME_STORM = 72705;
@@ -88,31 +93,35 @@ enum class IccLmDuty : uint8
     Bait = 4
 };
 
+constexpr float DEG = static_cast<float>(M_PI) / 180.0f;
+
+template <class Fn>
+void ForEachMember(Player* bot, Fn&& fn)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+    {
+        fn(bot);
+        return;
+    }
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+            member->GetInstanceId() == bot->GetInstanceId())
+            fn(member);
+    }
+}
+
+Player* GetMainTank(Player* bot);
+Position Offset(Position const& origin, float angle, float distance);
+Position BaitSlot(Position const& from, size_t index);
+int32 IndexOf(std::vector<ObjectGuid> const& guids, ObjectGuid guid);
+bool ClearOf(Position const& spot, std::vector<Position> const& circles, float radius);
+IccLmPhase ReadPhase(Creature* boss);
 bool IsLmLive(PlayerbotAI* botAI);
-Creature* GetLmBoss(PlayerbotAI* botAI);
 IccLmPhase GetLmPhase(Player* bot, Creature* boss);
-
-Unit* GetLmTarget(PlayerbotAI* botAI);
-
-bool IccLmHoldsStand(PlayerbotAI* botAI);
-bool IccLmHoldsNormalStand(PlayerbotAI* botAI);
-bool IccLmHoldsStormStand(PlayerbotAI* botAI);
-bool GetLmStandSpot(PlayerbotAI* botAI, Position& spot);
-bool GetLmStandWalk(PlayerbotAI* botAI, Position& spot);
-
-void GetLmColdflame(PlayerbotAI* botAI, std::vector<Position>& circles);
-bool IsLmInColdflame(PlayerbotAI* botAI);
-
-uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsLmTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchLmTankDefensive(PlayerbotAI* botAI);
-
-bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-RaidCover GetLmStormCover(PlayerbotAI* botAI);
-bool IsLmStormCoverHeld(PlayerbotAI* botAI);
-
-void TickLmEncounter(PlayerbotAI* botAI);
-
-std::vector<uint32> const& GetLmOpenerBosses(PlayerbotAI* botAI);
+}
 
 #endif

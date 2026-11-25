@@ -24,7 +24,7 @@ namespace
 std::vector<IccEncounterHooks> const& HookRows()
 {
     static std::vector<IccEncounterHooks> const rows = {
-        {&IccMarrowgarDefinition, nullptr, &GetLmOpenerBosses, nullptr, nullptr},
+        {&IccMarrowgarDefinition, nullptr, &IccMarrowgar::GetLmOpenerBosses, nullptr, nullptr},
         {&IccDeathwhisperDefinition, &IccDeathwhisperBurstWindow},
         {&IccSaurfangDefinition, &IccSaurfangBurstWindow, &GetDbsOpenerBosses, nullptr, nullptr},
         {&IccFestergutDefinition, nullptr, nullptr, &IccFestergutResistSchools, nullptr},
