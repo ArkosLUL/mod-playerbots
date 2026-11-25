@@ -277,7 +277,7 @@ struct ThorimEncounterState
         ObjectGuid orb;
         uint8 orbIndex = 0;
         bool sheltered = false;
-        bool stepSought = false;
+        uint32 stepSoughtMs = 0;
         bool stepped = false;
         bool chainChecked = false;
         bool chainWait = false;

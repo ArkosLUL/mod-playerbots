@@ -532,6 +532,12 @@ slot 1 at 2.5 and 8.0 yd, 3 each). So a stepped bot clear of all three and the c
 another slot's bot or point (the camp aside) lies in its jump, through the passes that clear the slots
 only, never walking across the lit cone (above), and holds when they find nothing.
 
+**A step out of a zone never crosses the lit cone either.** Only the re-step from a clear spot used to
+test its walk, so three slot 0 melee 51-54° off the cone stepped to a point 53° off its far side, passed
+5.8 yd in front of him a second before the cast and all died (5 such orders over 94 hard-mode pulls, 4
+dead). So every pass rejects a point whose walk `RingWalkCrossesLitCone`; a bot past 45° left with none
+stands in the zone until the orb goes dark, a tick being 4.3-4.9k against the cone's 10-36k.
+
 **Blind to where the bunny goes, the step ran ahead of it.** Cleared of the live zones and the bunny
 alone, the nearest point lay within 11 yd of the bunny's next legs for 41-84% of a pull's steps, and at
 run pace the bunny caught the bot there: it stepped again, ahead again, and twice in one window a whole
@@ -641,8 +647,8 @@ on the west seat (x ~2107, by the off-tank spot; 17% of cones before the first t
 slots 0 and 2 sit 37.2° and 35.8° off the live axis: 7 of the 25 bots on them at the cast were hit, 4
 died, against none of 38 on rows 39.2° or more off. So a row the camp's live test covers
 (`ThorimCampSpotInLitCone`, 40°) takes the cone step as a slow walk does, a bot already on it too, and the
-chain wait counts it as out of reach. Slot 2's home lies ~23 yd from any point 45° off that cone, past the
-step's 20, so it still walks its row.
+chain wait counts it as out of reach. Slot 2's home lies ~23 yd from any point 45° off that cone, so a
+row in the live cone gives the step its full reach, not the 20 yd cap.
 
 `ULDUAR_THORIM_SHELTER_SPOTS` has no rows for orb indices 4 and 5 ((2092.95, −263.00) and
 (2104.94, −233.44)), whose cones point away from the camp. Its longest run, 25.6 yd, is ~3.7 s at full speed
@@ -671,14 +677,21 @@ hard-mode pulls, of 146 shelter walks before the first tank death (the opening l
 24 were hit and 13 died, 11 of those on slot 5's rows for orbs 0 and 1 (25.6 and 21.8 yd, across the
 Blizzard track), walked at 2.4-3.5 yd/s or begun 1-3 s late; an Evocation held one 4.4 s.
 `ThorimWalkBeatsCone` sets the row's distance against run speed times the time left (lit plus 4.8 s
-less one scan), cut to 0.35 when the straight walk crosses a zone not yet slowing the bot. Short,
-unrooted and in the lit cone, `ThorimCampConeStep` searches once per orb for the nearest point in the
-uncut reach (at most 20 yd) **45°** off the cone (7.5° past its edge: hits decode to 43.8°), 12-32 yd
+less one scan), cut to 0.35 when the straight walk crosses a zone not yet slowing the bot. Short or
+bound for a row in the live cone, unrooted and in the lit cone, `ThorimCampConeStep` searches for the
+nearest point in the uncut reach **45°** off the cone (7.5° past its edge: hits decode to 43.8°), 12-32 yd
 from Thorim, 11 yd clear of every zone, its walk clear of zones unless the bot already stands in one,
-ties to the row; the note reads `slot N orb M step`. It needs no body clearance: Chain Lightning lands
-0.4-1.4 s after the orb lights, before any walker arrives. The positioning action breaks a channel while
-the camp bot stands in the lit cone. Replayed on those walks, the step took 11 of 25 hit walkers out of
-the cone and 6 of 16 dying ones (deaths within 1.5 s); a rooted or late bot it cannot save.
+ties to the row; the note reads `slot N orb M step`. The reach stops at 20 yd unless the row itself lies
+in the live cone. It needs no body clearance: Chain Lightning lands 0.4-1.4 s after the orb lights,
+before any walker arrives. The positioning action breaks a channel while the camp bot stands in the lit
+cone. Replayed on those walks, the step took 11 of 25 hit walkers out of the cone and 6 of 16 dying ones
+(deaths within 1.5 s); a rooted or late bot it cannot save.
+
+**A failed search runs again each scan until it finds a point.** Searched once per orb, it stepped none
+of 16 walks to a row in the live cone in one 24-pull window (14 hit, 9 dead): the one search ran from
+home, under a slow that lifted a moment later or with slot 2's 45° point past 20 yd, and the walk then
+carried the bot to the row with no time left. Retried, a walk nearing the cone's edge finds a point a few
+yards off.
 
 **A walk that passes another slot's body waits for the chain.** Measured from the lit stamp, Chain
 Lightning's cast starts at p50 0.5 s, p90 1.0, max 1.5 and lands at p50 1.05 s (395 hard-mode casts), so
@@ -1497,9 +1510,10 @@ or step held for Chain Lightning):
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
-  slot, tank-to-ring hops and deaths; tank deaths; his cannot-reach spans and step moves, and stretches
-  of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a tank
-  first held him, his melee on non-tanks before it); the opening (first trade,
+  slot, tank-to-ring hops and deaths; tank deaths; healer mana at +0/60/120/180 s and, to the first tank
+  death, the tanks' intake against their healing and absorbs; his cannot-reach spans and step moves, and
+  stretches of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a
+  tank first held him, his melee on non-tanks before it); the opening (first trade,
   the taker's distance off the tank spot, his farthest from it over the next 8 s, health lost per second
   over the first 30 s); Thorim's distance off the tank spot and facing off its axis; trades (his move
   across one, strike to swap, his time on a non-tank); the waiting tank's offset, time on the holder,
@@ -1521,11 +1535,12 @@ or step held for Chain Lightning):
   left a stepped slot.
 - `--shelters`: per lit orb with a cone 3-7 s later, the camp bots that walked to a row or a cone step,
   how many got within 2 yd of their last move's point, and each one the cone hit: walk, yards short,
-  Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; then totals and those
-  before the first tank death.
+  Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walks to a row within 40° of
+  the live axis at the lit, stepped and hit; then totals and those before the first tank death.
 - `--ringcone`: per lit orb with a cone 3-7 s later, each ring bot the cone hit and what it was doing:
   unable to move (a `blocked` move), walking (an accepted move since the lit, naming the last mover),
-  held or standing; past 12 yd of him; death; the walks held; then totals and those before the first
+  held or standing; past 12 yd of him; death; the walks held; Blizzard step orders whose walk entered the
+  cone as `RingWalkCrossesLitCone` reads it, and how many it hit; then totals and those before the first
   tank death. Traces without `thorim.ringconehold` read all but the holds.
 - `--colossus`: per Runic Colossus Smash, each healer within 20 yd of him: yards from him and off his
   facing, yards from his target, its last accepted move's mover, hit or death; then totals, with those
