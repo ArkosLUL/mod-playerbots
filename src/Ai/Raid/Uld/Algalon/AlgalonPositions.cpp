@@ -303,12 +303,15 @@ char const* DeriveSlot(Player* bot, Position& position, bool& found)
     if (!kind)
         return "none";
 
+    AlgalonEncounterState const* state = FindState(bot);
+    if (!state)
+        return "none";
+
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     if (AlgalonCosmicSmashMarkerNear(botAI, slot, ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE) ||
-        DyingStarNear(*FindState(bot), slot, ULDUAR_ALGALON_STAR_DYING_RADIUS))
+        DyingStarNear(*state, slot, ULDUAR_ALGALON_STAR_DYING_RADIUS))
         return "smash";
 
-    AlgalonEncounterState const* state = FindState(bot);
     char const* branch = kind;
     position = slot;
     if (!ClearOfHoles(*state, slot.GetPositionX(), slot.GetPositionY()))
