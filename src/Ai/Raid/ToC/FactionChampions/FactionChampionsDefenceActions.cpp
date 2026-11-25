@@ -12,10 +12,23 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsChain.h"
+#include "FactionChampionsCrowdControl.h"
+#include "FactionChampionsDefenceBattleRes.h"
+#include "FactionChampionsDefenceDispels.h"
+#include "FactionChampionsDefenceFocus.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsDefenceHazards.h"
+#include "FactionChampionsDefenceInterrupts.h"
+#include "FactionChampionsDefencePeel.h"
+#include "FactionChampionsDefenceProtect.h"
+#include "FactionChampionsDefenceSnares.h"
+#include "FactionChampionsDefenceTargets.h"
+#include "FactionChampionsDefenceTotems.h"
+#include "FactionChampionsDefenceWalls.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 using namespace EncounterHelpers;
 
 namespace

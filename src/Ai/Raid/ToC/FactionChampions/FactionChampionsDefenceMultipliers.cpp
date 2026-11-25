@@ -1,8 +1,12 @@
 #include "FactionChampionsDefenceMultipliers.h"
 #include "FactionChampionsActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsCommon.h"
+#include "FactionChampionsDefenceDispels.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsDefenceHazards.h"
+#include "FactionChampionsDefenceTargets.h"
+#include "FactionChampionsTargets.h"
 #include "GenericSpellActions.h"
 #include "MageActions.h"
 #include "MovementActions.h"
@@ -15,6 +19,7 @@
 #include "SpellMgr.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 float FactionChampionsAoeGuardMultiplier::GetValue(Action* action)
 {

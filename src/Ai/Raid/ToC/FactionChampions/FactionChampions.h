@@ -7,8 +7,16 @@
 #ifndef PLAYERBOTS_TOCFACTIONCHAMPIONS_H
 #define PLAYERBOTS_TOCFACTIONCHAMPIONS_H
 
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsChain.h"
+#include "FactionChampionsCommon.h"
+#include "FactionChampionsDefenceBattleRes.h"
+
+namespace TrialOfTheCrusaderHelpers
+{
+using ToCFactionChampionsFight::FactionChampionsChainGripDue;
+using ToCFactionChampionsFight::FactionChampionsCorpseCrowded;
+using ToCFactionChampionsFight::FactionChampionsTakePullRequest;
+using ToCFactionChampionsFight::ToCFactionChampions;
+}
 
 #endif

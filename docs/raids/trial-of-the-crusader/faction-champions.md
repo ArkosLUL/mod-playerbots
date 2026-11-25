@@ -6,7 +6,7 @@ lineup, release and kill credit: `instance_trial_of_the_crusader.cpp`.
 ## Lineup
 
 The raid fights the other faction's champions: `ToCFactionChampions` in
-`FactionChampions/ToCHelpers_FactionChampions.h`, 14 per faction, same entries on every difficulty.
+`FactionChampions/FactionChampionsCommon.h`, 14 per faction, same entries on every difficulty.
 `EVENT_SUMMON_CHAMPIONS` rolls a new lineup each pull:
 
 - **Healers**: Resto Druid, Holy Paladin, Disc Priest, Resto Shaman, minus 1 at random (25-man) or 2

@@ -8,13 +8,18 @@
 #include "Strategy.h"
 #include "FactionChampionsActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsBallKite.h"
+#include "FactionChampionsChain.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsDefenceTotems.h"
+#include "FactionChampionsDefenceWalls.h"
+#include "FactionChampionsIce.h"
 #include "FactionChampionsMultipliers.h"
+#include "FactionChampionsTargets.h"
 #include "FactionChampionsTriggers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

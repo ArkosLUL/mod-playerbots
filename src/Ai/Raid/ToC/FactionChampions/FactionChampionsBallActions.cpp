@@ -7,11 +7,16 @@
 #include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsBallCyclone.h"
+#include "FactionChampionsBallEscape.h"
+#include "FactionChampionsBallKite.h"
+#include "FactionChampionsBallOpener.h"
+#include "FactionChampionsCrowdControl.h"
+#include "FactionChampionsDefenceSnares.h"
+#include "FactionChampionsIce.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 namespace
 {

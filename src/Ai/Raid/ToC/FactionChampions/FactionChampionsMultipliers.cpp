@@ -6,7 +6,9 @@
 #include <string>
 
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_FactionChampions.h"
+#include "FactionChampionsCommon.h"
+#include "FactionChampionsCounterspell.h"
+#include "FactionChampionsTargets.h"
 #include "GenericSpellActions.h"
 #include "HunterActions.h"
 #include "Playerbots.h"
@@ -18,6 +20,7 @@
 #include "TotemsShamanStrategy.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 namespace
 {
