@@ -1991,6 +1991,49 @@ def show_speed(trace: Trace, row: dict) -> None:
               + ", ".join(f"{trace.name(guid)} {spell} {clock(when)}" for when, guid, spell in used))
 
 
+def pinned_hiders(trace: Trace, row: dict) -> list[dict]:
+    """Hiders caught mid-cast (a spell with a cast time still running) as a Big Bang's cast began, which run no
+    trigger until it ends: the spell and what was left of it, the delay to their first `algalon.hide` row other
+    than `none`, and whether the tick asked for the cast's break (`algalon.hidebreak`)."""
+    first = hide_starts(trace, row)
+    broken = {rec.get("g") for rec in notes(trace, "algalon.hidebreak") if row["start"] <= rec["t"] <= row["impact"]}
+    out = []
+    for rec in trace.of("cast"):
+        guid, cast_ms = rec.get("s"), rec.get("ct") or 0
+        if guid in first and cast_ms > 0 and rec["t"] <= row["start"] < rec["t"] + cast_ms:
+            out.append({"guid": guid, "spell": rec.get("sp"), "left": rec["t"] + cast_ms - row["start"],
+                        "began": first[guid], "broken": guid in broken})
+    return sorted(out, key=lambda item: trace.name(item["guid"]))
+
+
+def hide_starts(trace: Trace, row: dict) -> dict[int, int | None]:
+    """Per hider of a Big Bang, ms from the cast start to its first `algalon.hide` row other than `none`."""
+    out: dict[int, int | None] = {guid: None for guid in bang_hiders(trace, row)}
+    for rec in sorted(notes(trace, "algalon.hide"), key=lambda rec: rec["t"]):
+        guid = rec.get("g")
+        if guid in out and out[guid] is None and row["start"] <= rec["t"] <= row["impact"] and rec.get("txt") != "none":
+            out[guid] = rec["t"] - row["start"]
+    return out
+
+
+def show_pinned(trace: Trace, row: dict) -> None:
+    pinned = pinned_hiders(trace, row)
+    if not pinned:
+        return
+    mine = {item["guid"] for item in pinned}
+    others = [ms for guid, ms in hide_starts(trace, row).items() if guid not in mine and ms is not None]
+    began = [item["began"] for item in pinned if item["began"] is not None]
+
+    def median(values: list[int]) -> str:
+        return f"+{statistics.median(values) / 1000:.1f} s" if values else "-"
+
+    print(f"      mid-cast at the cast start: {len(pinned)} hider(s), hide began {median(began)} (the rest"
+          f" {median(others)}), cast breaks {sum(item['broken'] for item in pinned)}: "
+          + ", ".join(f"{trace.name(item['guid'])} {trace.spell(item['spell'])} {item['left'] / 1000:.1f} s left"
+                      + (f" hide +{item['began'] / 1000:.1f} s" if item["began"] is not None else "")
+                      + (" broken" if item["broken"] else "") for item in pinned))
+
+
 def show_nitro(trace: Trace, row: dict) -> None:
     hiders = bang_hiders(trace, row)
     if not hiders:
@@ -2082,6 +2125,7 @@ def show_bigbang(trace: Trace) -> None:
             print(f"      left the wait: {len(left)}{latest}; still waiting at the impact:"
                   f" {', '.join(still) or 'nobody'}")
 
+        show_pinned(trace, row)
         show_nitro(trace, row)
         show_speed(trace, row)
         if row["soaker_phased"]:

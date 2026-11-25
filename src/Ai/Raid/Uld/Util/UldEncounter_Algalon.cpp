@@ -2560,6 +2560,35 @@ void CountHidersOut(Group* group, AlgalonEncounterState& state)
     }
 }
 
+void BreakHidersCasts(Group* group, AlgalonEncounterState& state)
+{
+    if (!state.bigBangCasting)
+        return;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (!memberAI || !CanStayOut(member) || !member->IsMovementPreventedByCasting())
+            continue;
+
+        AlgalonScanUnit const* hole = ShelterHole(member, state);
+        if (!hole || member->GetExactDist2d(hole->position) <= ULDUAR_ALGALON_SHELTER_IN_RADIUS ||
+            !AlgalonShouldRunForShelter(member))
+            continue;
+
+        memberAI->RequestSpellInterrupt();
+        if (!state.hideCastBreaks.insert(member->GetGUID()).second || !RaidObs::Active())
+            continue;
+
+        Spell const* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (!spell)
+            spell = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+
+        RaidObs::Note(member, "algalon.hidebreak", spell ? std::to_string(spell->GetSpellInfo()->Id) : "0");
+    }
+}
+
 }
 
 Unit* GetAlgalon(PlayerbotAI* botAI) { return botAI ? FindAlgalon(botAI->GetBot()) : nullptr; }
@@ -3268,6 +3297,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         }
 
         state->nitroRunners.clear();
+        state->hideCastBreaks.clear();
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
         {
             Player* member = ref->GetSource();
@@ -3297,6 +3327,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     state->bigBang = casting ? state->bigBangCount : 0;
     state->holeCount = static_cast<uint32>(state->holes.size());
     CountHidersOut(group, *state);
+    BreakHidersCasts(group, *state);
 
     if (!casting)
     {

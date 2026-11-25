@@ -1493,3 +1493,70 @@ hand-off` `early`, w50 2), `early` back to w48's 5 or under across all cycles (w
 1, no bulk breaks to `raidhp`/`gap` (w50 5). `--melee` P1 blocked under 30 s a pull. Fewer Smash deaths at 3:30
 (w50 8) once Big Bang 2's stars stop draining hiders. A and B pulls reaching P2 with ≤ 5 P1 deaths end P1 under
 ~310 s.
+
+## Round 19 (2026-11-25, window 51 build c9b718c29: round 18)
+
+**Data.** `window51-algalon.md`, `window50-algalon.md`; every w51 pull's `--verdict`, `--deaths`, `--stars`,
+`--melee`, `--smash`; `--holes` on the 30 traces of windows 46-51; `--constellations` on uld1, uld5, uld6. Scratch
+`alg19/` (the geometry of each eat, the shelter re-pick, the taunt line), folded into `--holes`.
+
+| Pool | Trace `603_*_algalon-the-observer_*` | Out | Deaths (reader causes) |
+|---|---|---|---|
+| uld1 A | `603_21_…_1795618922` | wipe 5:51 in P1 | 32: star 9, Barrage 8, loose 7, on tank 6, Smash, BH DoT |
+| uld4 A | `603_23_…_1795618973` | kill 6:09 | 4: star 3 (Big Bang 2's runners), Big Bang |
+| uld2 B | `603_19_…_1795618880` | wipe 7:11, P1 320 s | 31: loose 15, star 5, on tank 4, Dark Matter 4, Barrage, BH DoT, Big Bang |
+| uld5 B | `603_24_…_1795619014` | wipe 5:45 in P1 | 31: loose 20, star 4, Barrage 3, on tank 3, Big Bang |
+| uld3 C | `603_20_…_1795618899` | kill 6:42 | 10: on tank 5, star 2, Barrage 2, Big Bang |
+| uld6 C | `603_22_…_1795618942` | wipe 4:10 in P1 | 32: star 11, loose 11, on tank 6, Smash 2, Barrage 2 |
+
+**Stop rules.** Not polished: B has no kill, C's has 10 dead. Not stuck: the hand-off (r16-r18) is left alone and
+this pick is new. Constellations closing the raid's holes were picked by other routes in r4 (built r5, Q4 (a)) and
+r11 (Q4 (b)); a fourth round on that symptom calls stuck.
+
+**Verdict on round 18 (the hand-off backout): held.** Against its Next window list:
+
+- Big Bang 2's under-stars in band with a hand-off in uld3, uld4, uld5; one `team 5, no hand-off` `early` (uld1
+  1880, an Arcane Blast 5.6% 8.6 s before the cast; w50 2). uld2's three went `late` (31/68/20%, 11-14 s before the
+  cast) after wave 2's deadline kill took the five off them (2:47-2:53): the fight model's lead, not the hand-off.
+- `early` over all cycles 4 (w50 9, w48 5), `above` at the cast 1 (uld1 1881, 9.8% over 9.6), bulk breaks 3 and
+  none from a channel (w50 5).
+- `--melee` P1 blocked 0-24 s a pull. No Smash deaths at 3:30 (w50 8); uld4 lost 3 there to Big Bang 2's
+  under-stars going off in the cast on 5 runners outside a field (lead).
+- uld4 reached P2 with 4 P1 deaths at P1 288 s and killed 17 s inside Berserk.
+
+**Picked: the raid's only hole closed before Big Bang 1, then `urgent`'s cascade** (the uld5 and uld6 wipes).
+
+- `--holes`: the shelter hole closed at 1:38.5 (uld5), 1:39.5 (uld6), 1:41.4 (uld1), w50 uld1 1:40.0, uld5 1:49.5,
+  w46 uld6 1:44.2; none in the other 17 pulls of windows 46-48. `urgent` then kills `LowestStar`: uld5 1594 died 1:42.9 and closed 1:43.7, uld6
+  1602 1:43.6 and 1:44.5; the third (1593 4.6 s later, 1603 3.9 s later) hit 18-19 under the line with a meteor
+  live: 4 and 8 dead, 2 healers each, then the tanks.
+- 5 of the 8 crossed the hole to the handler: uld1 (the DK's Icy Touch at 1:39.7 from 11.2 yd off the hole, across
+  at 3.6 yd up), w50 uld1 (taunted from 19-30 yd), w50 uld5 (handler 8.8-11.3 yd off, gather), uld5 1594 (taunted
+  across the dying star at 1:40.0), uld6 1602 (handler held them 4.9-7.8 yd from it as it died). The others: a dive
+  past the hole (uld6 1:39.5), the swap tank's Consecration (uld5 1:38.5).
+- Code: `GetAlgalonHandlerConstellation` chose `taunt` for any loose one and `AlgalonConstellationTauntAction` cast
+  the class taunt, else `Attack`, from wherever the handler stood, line unchecked (the off-tank's is,
+  `ConstellationPathClear`); holding with no spare hole (`kept`) it stood anywhere.
+
+**Bug**: the strategy keeps the raid's holes off the kite with Big Bang due; the handler's taunts and held ones
+did not. **Fix** (`UldEncounter_Algalon.cpp/.h`, `UldActions_Algalon.cpp`, `UldDefinition_Algalon.cpp`): raid
+points are `IsRaidShelterHole`'s holes and, while `urgent` runs, `LowestStar`. `TauntLine`: a loose one's line to
+the handler must clear them by 7.5 yd, else the handler walks to the nearest spot 12 or 20 yd from it whose line
+clears them by 8-9.5 yd, 12 yd off them, 8 off every hole, clear of meteors, out of his reach (`side`); with none
+(`blocked`) it leaves it, `AlgalonMayDamage` vetoing its damage, and the kite movement rule holds the generic
+movers. `KeepSpot`: holding any with no spare hole or gathering, within 12 yd of a point it walks away to the
+widest spot 14 yd off (`clear`, the kite action). Nothing changes outside the 60 s reserve or `urgent`. Replayed
+on the 8 eats: the line passed 0.2-4.7 yd from the hole; a side spot lay 18-35 yd from the handler for all but uld5
+1:38.5 (`blocked`). Dropped before build: re-picking the shelter star away from constellations, which changed no
+re-pick within the tanks' 35 yd reach in windows 46-51.
+
+**Reader.** `--holes` lists each raid hole a constellation closed with Big Bang due (`raid_holes_lost`; test
+`test_a_raid_hole_closed_with_big_bang_due_names_the_eater_and_the_handler`); `side` and `clear` are kite stages.
+w50-51: 17 in 12 pulls, 8 before Big Bang 1. `docs/raids/ulduar/algalon.md` records the rule.
+
+Bots only, 10 and 25 alike; the handler is always a bot. Shared code: none.
+
+**Next window should show.** `--holes`: no raid hole closed before Big Bang 1 by one on the handler (w50-51: 5),
+and the rest only dives or a swap tank's pull. No `urgent` kills 4 s apart before Big Bang 1 (w51 uld5, uld6).
+`algalon.kite` shows `side`/`clear`, `blocked` rare; `--constellations` still 0 on a healer at each cast; hole
+stock at Big Bang 2 and 3 not lower.

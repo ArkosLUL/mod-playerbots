@@ -140,6 +140,9 @@ movement booking another action made, since an equal priority waits it out.
 
 A bot only thinks again when its cast ends, so during the cast a cast or channel longer than its slack is held
 (`AlgalonHideCastMultiplier`): a 1.9 s Shadow Bolt started just before the slack ran out made a warlock late.
+One already running at the cast start can't be held, and the run's own break never fires before it ends, so
+the tick breaks a bot hider's cast once its slack is gone (`algalon.hidebreak`): a quarter of hiders were
+mid-cast then (up to 2.25 s left), set off ~0.7 s after the rest and were phased after hit − 4 twice as often.
 The class nodes hold Ice Block, Divine Shield, Cloak of Shadows and Anti-Magic Shell 20 s before the cast,
 through it and while phased ("algalon phase immunity hold"): magic immunity strips 62168 (arcane) or keeps it off,
 and two rogues who Cloaked inside were hit. The hide run cancels all four, so the explosion node may press them up
@@ -767,7 +770,8 @@ on the pet's owner, counted per owner by `--collateral`); `algalon.offtaunt` (th
 swap tank taunting a constellation off it, per Big Bang in `--constellations`); `algalon.personal` (the button's
 spell name, or `healthstone`/`healing potion`); `algalon.unblock` (`Ice Block`, on the bot whose node Ice
 Block the tick broke); `algalon.nitro` (`hide` on a bot using its boots on the
-run); `algalon.speed` (the class speed spell on a late run); `algalon.handover` (`nodef` on a holder
+run); `algalon.speed` (the class speed spell on a late run); `algalon.hidebreak` (the spell id, on a hider
+whose cast the tick broke, once per cast); `algalon.handover` (`nodef` on a holder
 handing him over for want of a defensive); `algalon.pull` (`inreach=N victim=GUID`) at the tick the
 intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`) per raid warning, sent only when a human
 is in the raid. Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
@@ -802,6 +806,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
   off, the eater's height, the handler's yards and `algalon.kite`.
+- `--bigbang`, per cast: hiders mid-cast at its start, each spell's time left, its hide start against the rest's
+  median, and the casts broken.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
   Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`.
 - `--melee`: per melee bot, per phase outside each Big Bang's cast and 4 s after it, seconds on him in his
