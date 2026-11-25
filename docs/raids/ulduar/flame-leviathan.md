@@ -301,9 +301,11 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   other gunners stay on their guns for the Mechanolifts and crates.
 - **Driver throws** any loaded passenger, human too: stop, face the aim within ±15°, cast; out of
   70 yd it drives to 55 yd of the aim (`fl.drive` `catapult`), and it holds the hull through the cast.
-  Never while Pursued, the ram target or he is shut down. A passenger left unthrown 10 s (Pursued time
-  not counted), or still loaded when he shuts down, leaves seat 3 and clicks back onto its gun
-  (`fl.unload` `wait` or `shutdown`).
+  Never while Pursued, the ram target or he is shut down. A passenger left unthrown 10 s, or still
+  loaded when he shuts down or its demolisher is Pursued or the ram target, leaves seat 3 and clicks
+  back onto its gun (`fl.unload` `wait`, `shutdown` or `pursued`): held through the chase, the
+  passenger left the hull without Increased Speed, and two of three such 10-man demolishers lost
+  over 80% of their health.
 - **Rider** (`flame leviathan seat`, an `Exclusive` rule over its movement and pickers, plus a block on
   Frost Nova, Blink, Disengage and charges: a gnome mage Blinked off within 2-6 s of every landing)
   attacks the nearest activated turret, its own first, and stays seated, immune, until he shuts
@@ -409,11 +411,14 @@ and its veto would hand the wheel to `follow`.
 
 `FlameLeviathanKiteRing()` builds eight nodes from the four `NPC_FREYA_WARD_TARGET` spawn points —
 `(159.4, 64.1)`, `(382.9, 74.0)`, `(374.0, -141.0)`, `(157.7, -140.3)` — inset 15 yd off the walls
-with each corner chamfered into two nodes 35 yd out. The direction is picked per kite, toward the
-neighbour node farther from him, and **never reversed** mid-kite (a pull-wide latch sent a demolisher
-134 yd out up the wall into him); nodes within 50 yd of him are skipped so the ring never routes
-through him; and the vehicle **advances on approach at 30 yd, never on arrival**: switching on
-arrival buried the vehicle in the corner while he cut the diagonal.
+with each corner chamfered into two nodes 35 yd out. **A kite runs away from him**: it starts at the
+node whose leg turns furthest from his bearing (`KiteAwayNode`), then heads toward that node's
+neighbour farther from him. Starting at the nearest node instead, 23-25% of kites ran toward him in
+their first 4 s and 27-28% closed over 8 yd, at a median 3 blasts a kite against 0. The direction is
+**never reversed** mid-kite but by a reroute (below): a pull-wide latch sent a demolisher 134 yd out
+up the wall into him. Nodes within 50 yd of him are skipped so the ring never routes through him,
+and the vehicle **advances on approach at 30 yd, never on arrival**: switching on arrival buried the
+vehicle in the corner while he cut the diagonal, so nodes within 30 yd never start a kite.
 
 **The kite steers round the Inferno trail itself**, because it outranks the hazard dodge. The trail
 loops 33–56 yd inside the ring, and every Inferno hit in one pull (1.19 M) landed on a kiting hull
@@ -426,6 +431,14 @@ Holding them back for Ram's 20 s debuff instead left kiting hulls burning with h
 to 100% of a pull's kite Inferno damage; one siege engine lost 80% in 4 s 72 yd from him. Station
 legs take the same detour, free to close on him (`station:detour`): without it the trail walled the
 vent reserve off for 20 s while he drove 90 yd away, and a 10-tick channel went through.
+
+**A kite detour turns at most 90° off the leg** (`ULDUAR_FL_KITE_DETOUR_MAX_TURN`). The trail is a
+wall, not a patch: 45% of walled kite ticks found a clear detour only behind the hull, which then
+shuttled between it and the leg at tick rate, going nowhere (one demolisher stayed within 7 yd for
+8 s while he closed from 61 to 18 yd). A leg walled ahead **reroutes** instead (`fl.drive`
+`kite:reroute`, direction re-picked): to the node turning furthest from his bearing, at least 90°
+off it, whose first 60 yd are clear; about 70% of walled ticks had one. Only without one does it
+take the full fan.
 
 ## Hard mode
 
@@ -652,7 +665,9 @@ so the next silent election failure is visible.
 - `--hulls` attributes hull loss by position, each `snap` health delta to the first matching cause, so
   its figures are shares; `dmg` covered roster players only before v13. `--inferno` reads the patches
   (62910) from `snap.hz` and splits kiting hulls' burns by his Ram reach and the 20 s debuff at the
-  hit; `--kite` lists kite legs aimed past him. `--pyrite` reads the demolisher's v13 power column:
+  hit; `--kite` lists kite legs aimed past him and scores kites against his bearing (first 4 s),
+  turn-backs, reroutes and stalls; `--hulls` names where a Pursued demolisher's gunner was at the
+  switch. `--pyrite` reads the demolisher's v13 power column:
   barrels 5 energy, crate credits +25. `fl.barrel` `dry` is no energy, `fail` the core refusing the
   cast. Traces that flap `fl.pursued` get one hull's spans merged within `PURSUED_FLAP_MS` (1.5 s),
   and without the notes the checker falls back to the boss's target column.
@@ -676,12 +691,10 @@ so the next silent election failure is visible.
 ## Known gaps
 
 - **The riders' cost is open**: whether the stun pays for the riders' lost Mortar, crate grabs and
-  Increased Speed (a Pursued demolisher whose gunner is away has none, at 10-man one of two). Load
-  into Catapult's 30 s cooldown floors the cycle.
-- **A kite can start toward him.** Its first node is the one nearest the hull, and the node check
-  skips only nodes within 50 yd of him, never the leg there, so a hull mid-arena can pick a node
-  across him: in 12 pulls 15 legs ran within 60° of his bearing and passed inside 30 yd of his
-  centre, 10 of them closing to 0.2-15 yd within 6 s (`--kite`).
+  Increased Speed (a Pursued demolisher whose gunner is away has none, at 10-man one of two).
+  Pursued with its gunner on his seat, a demolisher lost a median 20 (10-man) and 35 (25-man)
+  health points a span, against 8 with it on its gun, and 7 of the 15 10-man spans losing over 40.
+  Load into Catapult's 30 s cooldown floors the cycle.
 - **Nothing picks the landing seat**: the hookshot takes the free seat nearest the passenger in
   flight. In window48, throws from his front half landed 37 front, 31 rear and missed 14; from
   behind him 18 rear, 6 front and missed 27. Two riders on one side activate only its pair, so one

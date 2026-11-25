@@ -223,6 +223,9 @@ inline constexpr float ULDUAR_FL_KITE_BOSS_CLEARANCE = 50.0f;
 
 inline constexpr float ULDUAR_FL_KITE_FIRE_LOOKAHEAD = 30.0f;
 inline constexpr float ULDUAR_FL_KITE_DETOUR_STEP = 25.0f;
+inline constexpr float ULDUAR_FL_KITE_DETOUR_MAX_TURN = float(M_PI) / 2.0f;
+inline constexpr float ULDUAR_FL_KITE_REROUTE_MIN_TURN = float(M_PI) / 2.0f;
+inline constexpr float ULDUAR_FL_KITE_REROUTE_LOOKAHEAD = 2.0f * ULDUAR_FL_KITE_FIRE_LOOKAHEAD;
 
 inline constexpr float ULDUAR_FL_THROW_MAX_RANGE = 70.0f;
 inline constexpr float ULDUAR_FL_THROW_APPROACH = 55.0f;
