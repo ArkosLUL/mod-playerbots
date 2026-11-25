@@ -33,10 +33,10 @@
 #include "ThreatManager.h"
 #include "Timer.h"
 #include "ToCEncounterGate.h"
-#include "ToCFactionChampionsGripChain.h"
+#include "FactionChampionsGripChain.h"
 #include "ToCHelpers_FactionChampions.h"
 #include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_Shared.h"
+#include "ToCSharedHelpers.h"
 #include "ToCRaidWide.h"
 
 namespace TrialOfTheCrusaderHelpers

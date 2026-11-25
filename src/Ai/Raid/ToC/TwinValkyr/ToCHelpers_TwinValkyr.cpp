@@ -23,7 +23,7 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Shared.h"
+#include "ToCSharedHelpers.h"
 #include "Unit.h"
 
 #include <algorithm>

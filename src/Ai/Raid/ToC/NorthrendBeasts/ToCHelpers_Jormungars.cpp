@@ -35,7 +35,7 @@
 #include "ToCHelpers_Gormok.h"
 #include "ToCHelpers_Icehowl.h"
 #include "ToCHelpers_NorthrendBeasts.h"
-#include "ToCHelpers_Shared.h"
+#include "ToCSharedHelpers.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;

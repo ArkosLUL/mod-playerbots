@@ -7,18 +7,18 @@
 #ifndef PLAYERBOTS_ICCMULTIPLIERS_H
 #define PLAYERBOTS_ICCMULTIPLIERS_H
 
-#include "ICCMultipliers_BloodPrinces.h"
-#include "ICCMultipliers_BloodQueen.h"
-#include "ICCMultipliers_Deathwhisper.h"
-#include "ICCMultipliers_Dogs.h"
-#include "ICCMultipliers_Festergut.h"
-#include "ICCMultipliers_Gunship.h"
-#include "ICCMultipliers_LichKing.h"
-#include "ICCMultipliers_Putricide.h"
-#include "ICCMultipliers_Rotface.h"
-#include "ICCMultipliers_Saurfang.h"
-#include "ICCMultipliers_Sindragosa.h"
-#include "ICCMultipliers_SindragosaAdds.h"
-#include "ICCMultipliers_Valithria.h"
+#include "BloodPrincesMultipliers.h"
+#include "BloodQueenMultipliers.h"
+#include "DeathwhisperMultipliers.h"
+#include "DogsMultipliers.h"
+#include "FestergutMultipliers.h"
+#include "GunshipMultipliers.h"
+#include "LichKingMultipliers.h"
+#include "PutricideMultipliers.h"
+#include "RotfaceMultipliers.h"
+#include "SaurfangMultipliers.h"
+#include "SindragosaMultipliers.h"
+#include "SindragosaAddsMultipliers.h"
+#include "ValithriaMultipliers.h"
 
 #endif

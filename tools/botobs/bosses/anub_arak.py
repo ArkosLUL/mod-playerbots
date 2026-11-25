@@ -8893,11 +8893,11 @@ def show_pursuit(trace: Trace) -> None:
 
 # -------------------------------------------------------------------------------------------- kitesim
 #
-# A port of AnubarakKitePlanner (ToCAnubarakKitePlanner.h): its candidates, outcome, Finish and Compare row
+# A port of AnubarakKitePlanner (AnubarakKitePlanner.h): its candidates, outcome, Finish and Compare row
 # for row. The replay has no Hands, no own immunity, no ready speed boost, no Demonic Circle and no bystanders, so
 # their endings and checks are left out but for Finish's own immunity cost and next leg, and its world is heroic's.
 
-KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "ToCAnubarakKitePlanner.h")
+KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "AnubarakKitePlanner.h")
 PLANNER_FIELDS = ("centre", "floorRadius", "ring", "rim", "headings", "arcStraightS", "arcTurns", "horizonS",
                   "maxHorizonS", "patchReach", "fallingReach", "impaleReach", "slowReach", "edgeRadius", "edgeRunOn",
                   "gatherClearance", "startSlack", "testS", "endingShapes", "nearShapes", "patchNear", "earlyPatchS",

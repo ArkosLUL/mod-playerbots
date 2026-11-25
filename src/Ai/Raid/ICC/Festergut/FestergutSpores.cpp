@@ -1,0 +1,224 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "FestergutSpores.h"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "Playerbots.h"
+
+namespace IccFestergut
+{
+namespace
+{
+constexpr float SHIFT_STEP = 0.75f;
+constexpr float SHIFT_SEARCH = 12.0f;
+
+void ClearDeal(FgState& state)
+{
+    state.wave.clear();
+    std::vector<ObjectGuid> released;
+    for (auto const& [guid, group] : state.carrier.Raw())
+        released.push_back(guid);
+    for (ObjectGuid const& guid : released)
+        state.carrier.erase(guid);
+    state.closeCarried = false;
+    state.farCarried = false;
+    state.closeOn.Clear();
+    state.farOn.Clear();
+    state.closeShift = Shift();
+    state.farShift = Shift();
+}
+
+Player* SpareCarrier(std::vector<Player*> const& carriers, Unit* holder, Position const& to, bool melee)
+{
+    Player* pick = nullptr;
+    float pickDistance = 0.0f;
+    for (Player* member : carriers)
+    {
+        if (!IsDutyBot(member) || member == holder || (melee && IsTankPlayer(member)))
+            continue;
+
+        float const distance = member->GetExactDist2d(to);
+        if (!pick || distance < pickDistance || (distance == pickDistance && member->GetGUID() < pick->GetGUID()))
+        {
+            pick = member;
+            pickDistance = distance;
+        }
+    }
+
+    return pick;
+}
+
+ObjectGuid GroupAnchorOn(std::vector<Player*> const& carriers, Unit* holder)
+{
+    Player* human = nullptr;
+    bool holderCarries = false;
+    for (Player* member : carriers)
+    {
+        if (member == holder)
+            holderCarries = true;
+        else if (IsDutyBot(member))
+            return ObjectGuid::Empty;
+        else if (!human)
+            human = member;
+    }
+
+    if (holderCarries)
+        return holder->GetGUID();
+
+    return human ? human->GetGUID() : ObjectGuid::Empty;
+}
+
+Player* AnchorPlayer(Player* bot, ObjectGuid const& on)
+{
+    Player* player = on.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, on);
+    return player && player->IsAlive() && IccSameInstance(bot, player) ? player : nullptr;
+}
+
+bool FindShiftSpot(Position const& base, Position const* fixed, std::vector<Position> const& impacts, Position& spot)
+{
+    Position const& centre = fixed ? *fixed : base;
+    float const reach = fixed ? FG_SHIFT_REACH : SHIFT_SEARCH;
+    bool found = false;
+    float best = 0.0f;
+    for (uint32 step = 0; static_cast<float>(step) * SHIFT_STEP <= reach; ++step)
+    {
+        float const radius = static_cast<float>(step) * SHIFT_STEP;
+        uint32 const headings = step ? 16 : 1;
+        for (uint32 i = 0; i < headings; ++i)
+        {
+            float const angle = static_cast<float>(i) * static_cast<float>(M_PI) / 8.0f;
+            Position const candidate(centre.GetPositionX() + std::cos(angle) * radius,
+                                     centre.GetPositionY() + std::sin(angle) * radius,
+                                     ICC_FG_BOSS_SPOT.GetPositionZ());
+            if (candidate.GetExactDist2d(ICC_FG_BOSS_SPOT) > FG_FLOOR_RADIUS ||
+                !ClearOf(candidate, impacts, FG_GOO_CLEARANCE))
+                continue;
+
+            float const distance = candidate.GetExactDist2d(base);
+            if (!found || distance < best)
+            {
+                found = true;
+                best = distance;
+                spot = candidate;
+            }
+        }
+    }
+
+    return found;
+}
+
+void UpdateShift(Shift& shift, Position const& base, Unit* fixed, std::vector<Position> const& impacts)
+{
+    Position const fixedAt = fixed ? fixed->GetPosition() : Position();
+    if (shift.on)
+    {
+        bool const inReach = !fixed || !shift.fixedIn ||
+                             shift.spot.GetExactDist2d(fixedAt) <= FG_SPORE_BURST - FG_STAND_PARK;
+        if (inReach && ClearOf(shift.spot, impacts, FG_GOO_CLEARANCE))
+            return;
+    }
+    else if (ClearOf(base, impacts, FG_GOO_CLEARANCE + FG_SPORE_RING))
+        return;
+
+    Position spot;
+    if (fixed && FindShiftSpot(base, &fixedAt, impacts, spot))
+        shift = Shift{true, true, spot};
+    else if (FindShiftSpot(base, nullptr, impacts, spot))
+        shift = Shift{true, !fixed, spot};
+    else
+        shift = Shift();
+}
+
+uint8 ShiftValue(Shift const& shift) { return shift.on ? (shift.fixedIn ? 1 : 2) : 0; }
+}
+
+void UpdateDeal(FgState& state, Creature* boss, std::vector<Player*> const& members)
+{
+    std::vector<Player*> carriers;
+    for (Player* member : members)
+        if (member->HasAura(SPELL_GAS_SPORE))
+            carriers.push_back(member);
+    std::sort(carriers.begin(), carriers.end(), IccGuidLess());
+
+    if (carriers.empty())
+    {
+        if (!state.wave.empty() || !state.carrier.empty())
+            ClearDeal(state);
+        return;
+    }
+
+    Unit* holder = boss->GetVictim();
+    std::vector<ObjectGuid> wave;
+    for (Player* member : carriers)
+        wave.push_back(member->GetGUID());
+    wave.push_back(holder ? holder->GetGUID() : ObjectGuid::Empty);
+    if (wave == state.wave)
+        return;
+
+    ClearDeal(state);
+    state.wave = wave;
+
+    std::vector<Player*> close;
+    std::vector<Player*> distant;
+    for (Player* member : carriers)
+        (IsCloseRole(member) ? close : distant).push_back(member);
+
+    if (close.empty() && distant.size() >= 2)
+    {
+        if (Player* spare = SpareCarrier(distant, holder, ICC_FG_CLOSE_ANCHOR, false))
+        {
+            distant.erase(std::find(distant.begin(), distant.end(), spare));
+            close.push_back(spare);
+        }
+    }
+    else if (distant.empty() && close.size() >= 2)
+    {
+        if (Player* spare = SpareCarrier(close, holder, ActiveFarAnchor(state), true))
+        {
+            close.erase(std::find(close.begin(), close.end(), spare));
+            distant.push_back(spare);
+        }
+    }
+
+    for (Player* member : close)
+        state.carrier.Set(member->GetGUID(), GROUP_CLOSE);
+    for (Player* member : distant)
+        state.carrier.Set(member->GetGUID(), GROUP_FAR);
+
+    state.closeCarried = !close.empty();
+    state.farCarried = !distant.empty();
+    state.closeOn = GroupAnchorOn(close, holder);
+    state.farOn = GroupAnchorOn(distant, holder);
+}
+
+void UpdateShifts(FgState& state, Player* bot, Creature* boss, std::vector<Position> const& impacts)
+{
+    if (!state.wave.empty() && state.closeCarried)
+    {
+        Player* on = AnchorPlayer(bot, state.closeOn);
+        Unit* holder = boss->GetVictim();
+        Unit* fixed = on ? on : (holder && holder->IsPlayer() && IsTankPlayer(holder->ToPlayer()) ? holder : nullptr);
+        UpdateShift(state.closeShift, on ? on->GetPosition() : ICC_FG_CLOSE_ANCHOR, fixed, impacts);
+    }
+
+    if (!state.wave.empty() && state.farCarried)
+    {
+        Player* on = AnchorPlayer(bot, state.farOn);
+        UpdateShift(state.farShift, on ? on->GetPosition() : ActiveFarAnchor(state), on, impacts);
+    }
+
+    state.closeShifted = ShiftValue(state.closeShift);
+    state.farShifted = ShiftValue(state.farShift);
+}
+}

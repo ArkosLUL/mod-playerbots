@@ -50,7 +50,7 @@
 #include "ThreatManager.h"
 #include "UldEncounterGate.h"
 #include "UldHardMode.h"
-#include "UldYoggSaronPile.h"
+#include "YoggSaronPile.h"
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldSession.h"

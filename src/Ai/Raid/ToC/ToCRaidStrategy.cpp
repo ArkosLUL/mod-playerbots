@@ -2,8 +2,8 @@
 #include "RaidDirectTargeting.h"
 #include "ToCData.h"
 #include "ToCDefinitions.h"
-#include "ToCFactionChampions.h"
-#include "ToCMultipliers_Shared.h"
+#include "FactionChampions.h"
+#include "ToCSharedMultipliers.h"
 #include "ToCRaidWide.h"
 
 void RaidTrialOfTheCrusaderStrategy::OnTick()

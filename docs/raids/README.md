@@ -44,8 +44,8 @@ Naming: strategy keys are bare lowercase (`"blacktemple"`); triggers and actions
 space-separated and boss-prefixed; multipliers are `{BossName}{Purpose}Multiplier`.
 
 **Encounter definitions** (`Raid/RaidEncounter.{h,cpp}`) replace that wiring for Ulduar, ToC, ICC,
-EoE, OS, Onyxia and Naxx. One file per boss, `<Raid>Definition_<Boss>.cpp` in the boss folder or
-`<Raid>/Definition/`, declares:
+EoE, OS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its boss folder or
+`<Raid>Definition_<Boss>.cpp` in `<Raid>/Definition/`, declares:
 
 - **rows**: trigger class, action class, priority, `EncounterRow::Mover`. Each name is typed once, as
   the class's `Name` constant; a class built under several names (`BossNatureAspectHoldMultiplier`)
@@ -126,24 +126,26 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 
 ## Boss folder shape
 
-A split boss folder, the one holding a `<Raid><Folder>State.h`, holds per stem:
+A split boss folder, one holding a `*State.h`, holds per stem:
 
 | File | Holds |
 |---|---|
-| `<Raid>Definition_<Stem>.cpp` | rows, rules, `e.Tick` |
-| `<Raid>{Actions,Triggers,Multipliers}_<Stem>.{h,cpp}` | thin classes; row classes stay in the `.h`, which the botobs naming tests parse |
-| `<Raid><Stem>State.{h,cpp}` | state structs, the store, a `const` read accessor, named setters |
-| `<Raid><Stem>StateWrite.h` | the `extern` store and mutable access, for `State.cpp` and `Tick*.cpp` only |
-| `<Raid><Stem>Tick*.cpp` | one tick per definition, or per distinct gate |
-| `<Raid><Stem><Job>.{h,cpp}` | one per job (kite, tanks, healing, …): its decisions, including those actions and triggers make today |
-| `<Raid><Stem>Common.{h,cpp}` | lookups and geometry several jobs share |
-| `<Raid><Folder>.h` | the folder's face: the only header code outside the folder includes; it re-exports what that code calls (`using IccMarrowgar::Name;`), so a split edits nothing outside |
-| `<Raid><Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
+| `<Stem>Definition.cpp` | rows, rules, `e.Tick` |
+| `<Stem>{Actions,Triggers,Multipliers}.{h,cpp}` | thin classes; row classes stay in the `.h`, which the botobs naming tests parse |
+| `<Stem>State.{h,cpp}` | state structs, the store, a `const` read accessor, named setters |
+| `<Stem>StateWrite.h` | the `extern` store and mutable access, for `State.cpp` and `Tick*.cpp` only |
+| `<Stem>Tick*.cpp` | one tick per definition, or per distinct gate |
+| `<Stem><Job>.{h,cpp}` | one per job (kite, tanks, healing, …): its decisions, including those actions and triggers make today |
+| `<Stem>Common.{h,cpp}` | lookups and geometry several jobs share |
+| `<Folder>.h` | the folder's face: the only header code outside the folder includes; it re-exports what that code calls (`using IccMarrowgar::Name;`), so a split edits nothing outside |
+| `<Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
 
-Includes are bare names, so a basename is unique tree-wide, and no raid ToC name matches a dungeon
-`TOC*` file ignoring case (breaks Windows and macOS). An external-linkage name sits in a namespace
-naming the folder (`IccMarrowgar`) or carries the folder name itself (`IccMarrowgarDefinition`):
-several bosses define `Refresh` or `StateFor`.
+An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `ICCHelpers_<Stem>`);
+`Shared/` and `RaidWide/` files keep the raid prefix (`ToCStagingDefinition.cpp`). Includes are bare
+names, so a file name is unique in the module ignoring case (a case-only clash breaks Windows and
+macOS), a header's against the core's and other modules' too. An external-linkage name sits in a
+namespace naming the folder (`IccMarrowgar`) or carries the folder name itself
+(`IccMarrowgarDefinition`): several bosses define `Refresh` or `StateFor`.
 
 | Write | Lives in |
 |---|---|
@@ -164,10 +166,10 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 `UpdateStand`): only the tick holds a mutable state to call it with.
 
 pblint enforces the shape: `boss-namespace` and `boss-shape` (no `mutable`, no `const_cast`) in a
-split folder, `state-write` everywhere, `include-guard` uniqueness, and `file-size` in the
-three raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
-`merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call sites are
-reviewed by hand.
+split folder, `state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size`
+in the three raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default
+`HEAD`; `merge-lane.sh` passes the merge-base) fails unless listed in `SIZE_PENDING`. Setter call
+sites are reviewed by hand.
 
 ## Priority conventions
 

@@ -22,17 +22,17 @@ chase round a puddle)). A stem's files sit in its encounter's folder, `LichKing/
 `Svalna/` holding their extra stems and `RaidWide/` the raid-wide ones
 ([shape](../README.md#boss-folder-shape)). A stem owns:
 
-- `ICCActions_<Stem>`, `ICCTriggers_<Stem>`, `ICCMultipliers_<Stem>`;
+- `<Stem>Actions`, `<Stem>Triggers`, `<Stem>Multipliers`;
 - `ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers, until its folder is
   split into the [shape](../README.md#boss-folder-shape);
-- `ICCDefinition_<Stem>.cpp`: one `EncounterDefinition` with its rows and multipliers, the accessor
+- `<Stem>Definition.cpp`: one `EncounterDefinition` with its rows and multipliers, the accessor
   declared in `ICCDefinitions.h`.
 
 A file exists once it has content: `Marrowgar`, `FrostGiant`, `Svalna` and `LichKingLate` have no
 multipliers.
 Raid-wide parts:
 
-- `Shared/ICCHelpers_Shared`: helpers several encounters use (class taunt and CC, raid icons, heroic
+- `Shared/ICCSharedHelpers`: helpers several encounters use (class taunt and CC, raid icons, heroic
   buffs, the cheat helpers).
 - `Shared/ICCData.h`: map id, the `CreatureIdsICC` and `SpellIdsICC` enums, and the Defile and
   Malleable Goo ids the spell listeners watch. A new encounter-specific id or position goes in the
@@ -42,9 +42,9 @@ Raid-wide parts:
 - `Shared/ICCSeams.{h,cpp}`: the hooks table and the configs for the raid-wide helpers in
   `src/Ai/Raid/` (seams below).
 - Raid-wide definitions, on `IccRaidWideGate` (open, never live), `ICC_BOSS_NONE` and no trace name:
-  `RaidWide` (`RaidWide/ICCTriggers_RaidWide`, `RaidWide/ICCActions_RaidWide`,
-  `RaidWide/ICCDefinition_RaidWide.cpp`: the opener and resistance aura rows, their holds, and the
-  direct-targeting bases) and `RaidWide/ICCDefinition_HeroicBuffs.cpp` (the strip, [Cheats](#cheats)).
+  `RaidWide` (`RaidWide/ICCRaidWideTriggers`, `RaidWide/ICCRaidWideActions`,
+  `RaidWide/ICCRaidWideDefinition.cpp`: the opener and resistance aura rows, their holds, and the
+  direct-targeting bases) and `RaidWide/ICCHeroicBuffsDefinition.cpp` (the strip, [Cheats](#cheats)).
   Their rows sit on half steps (`ACTION_RAID + 1.5` the aura, `+ 2.5` the opener swing), so no encounter
   row ties with them; the swing sits above the aura since it lands on the next attack timer, not the
   next GCD.
@@ -259,7 +259,7 @@ by spell (72959, 72706), Svalna not at all.
 
 ## Cheats
 
-Every cheat site runs through one of two `ICCHelpers_Shared` helpers and writes a `cheat` record
+Every cheat site runs through one of two `ICCSharedHelpers` helpers and writes a `cheat` record
 ([observability.md](../../systems/observability.md)) keyed `<prefix>.<kind>`, with `tgt` the unit
 acted on when it is not the bot:
 

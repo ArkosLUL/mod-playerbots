@@ -4740,7 +4740,7 @@ class PlannerPort(unittest.TestCase):
 
     def test_a_header_missing_a_rule_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
-            header = pathlib.Path(folder) / "ToCAnubarakKitePlanner.h"
+            header = pathlib.Path(folder) / "AnubarakKitePlanner.h"
             header.write_text("struct Rules\n{\n    // float ring = 40.0f;\n    float rim = 45.0f;\n};\n",
                               encoding="utf-8")
             ab.planner_rules.cache_clear()

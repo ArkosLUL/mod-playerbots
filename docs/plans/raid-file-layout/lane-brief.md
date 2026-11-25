@@ -6,9 +6,10 @@ classes, tick rules, read accessor, face re-exports, pblint checks). The finishe
 Two commits, in this order:
 
 - **Split, no behaviour change.** Carve the folder's brain (`UldEncounter_<Stem>`, `ToCHelpers_<Stem>`,
-  `ICCHelpers_<Stem>`) and the decision logic in its action and trigger files into `<Raid><Stem>State.{h,cpp}`,
-  `<Raid><Stem>Tick.cpp`, one `<Raid><Stem><Job>.{h,cpp}` per job, `<Raid><Stem>Common.{h,cpp}` if several jobs share
-  helpers, and the face `<Raid><Folder>.h`; delete the brain. Move bodies verbatim: generate the files by copying line
+  `ICCHelpers_<Stem>`) and the decision logic in its action and trigger files into `<Stem>State.{h,cpp}`,
+  `<Stem>Tick.cpp`, one `<Stem><Job>.{h,cpp}` per job, `<Stem>Common.{h,cpp}` if several jobs share helpers, and the
+  face `<Folder>.h`; delete the brain. Marrowgar's commits predate these names (`ICCMarrowgarState.h` is now
+  `MarrowgarState.h`). Move bodies verbatim: generate the files by copying line
   ranges out of `git show <base>:<file>`, as `docs/plans/raid-file-layout/split-example-marrowgar.py` does. Lazy writes
   stay where they are in this commit. Everything with external linkage goes in one namespace per folder, `Icc<Folder>`,
   `Uld<Folder>` or `ToC<Folder>` (pick another containing the folder name if that one is already a type), except names
@@ -18,7 +19,7 @@ Two commits, in this order:
   new function signatures and returns, and lines you can justify one by one in your report.
 - **Writes.** Switch every reader to a const accessor that `Find`s, never `For`s (the compile errors are your write
   inventory), classify each write per the README's table, and move it: elections into the tick behind exactly their
-  consumers' guards and memo, claims into named setters in `State.cpp`, the store into `<Raid><Folder>StateWrite.h`. A ToC
+  consumers' guards and memo, claims into named setters in `State.cpp`, the store into `<Stem>StateWrite.h`. A ToC
   definition gains `e.Tick(&…)`; its gate's first read then moves earlier in the pass, so read the "A memo call is a
   side effect" bullet of `docs/engine/raid-mechanics-lessons.md` and check that order. Update the boss doc under
   `docs/raids/<raid>/` wherever it says a moved write happens in a query.

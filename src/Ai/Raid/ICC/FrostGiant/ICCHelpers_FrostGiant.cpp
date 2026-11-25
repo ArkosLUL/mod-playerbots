@@ -10,7 +10,7 @@
 #include <unordered_map>
 
 #include "Group.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "Playerbots.h"
 #include "RaidEncounter.h"
 #include "RaidInstanceState.h"

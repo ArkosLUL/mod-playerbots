@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-#include "UldYoggSaronPile.h"
+#include "YoggSaronPile.h"
 
 #include <cmath>
 #include <cstdio>

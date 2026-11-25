@@ -800,8 +800,8 @@ itself for an action that picks its target in `Execute`, so the encounter's own 
 #### The kite planner
 
 **One planner picks the kite's path and how it ends** (every difficulty, user call 2026-10-31;
-`ToCAnubarakKitePlanner.h`, pure, nativetest; `PlanKite`), re-planned every 250 ms per kiter, memoised
-per instance. Each candidate is judged by the pursuit model (`ToCAnubarakPursuit.h`: 100 ms steps of
+`AnubarakKitePlanner.h`, pure, nativetest; `PlanKite`), re-planned every 250 ms per kiter, memoised
+per instance. Each candidate is judged by the pursuit model (`AnubarakPursuit.h`: 100 ms steps of
 [pure pursuit](#pursuing-spike-34660), the speed steps off its auras) up to the spike's despawn when
 that is within 30 s, else 25 s; a run still going at 25 s counts as caught there (the spike runs at
 top speed by then). What it sees (`KiteWorldFor`):

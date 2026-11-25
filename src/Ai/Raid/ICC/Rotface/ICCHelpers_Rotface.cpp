@@ -20,7 +20,7 @@
 #include "GroupReference.h"
 #include "ICCData.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "ObjectAccessor.h"

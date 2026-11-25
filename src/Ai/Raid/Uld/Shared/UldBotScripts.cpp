@@ -11,8 +11,8 @@
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "UldData.h"
-#include "UldVezax.h"
-#include "UldYoggSaron.h"
+#include "Vezax.h"
+#include "YoggSaron.h"
 
 #include <algorithm>
 

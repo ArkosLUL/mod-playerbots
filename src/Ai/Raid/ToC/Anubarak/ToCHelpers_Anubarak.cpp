@@ -39,10 +39,10 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "ToCAnubarakKitePlanner.h"
-#include "ToCAnubarakPursuit.h"
+#include "AnubarakKitePlanner.h"
+#include "AnubarakPursuit.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Shared.h"
+#include "ToCSharedHelpers.h"
 #include "ToCRaidWide.h"
 #include "Unit.h"
 

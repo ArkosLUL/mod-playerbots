@@ -13,7 +13,7 @@
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "ICCSeams.h"
 #include "Map.h"
 #include "Player.h"

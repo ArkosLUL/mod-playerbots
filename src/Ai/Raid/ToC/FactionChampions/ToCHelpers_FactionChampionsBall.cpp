@@ -26,7 +26,7 @@
 #include "ToCEncounterGate.h"
 #include "ToCHelpers_FactionChampions.h"
 #include "ToCHelpers_FactionChampionsDefence.h"
-#include "ToCHelpers_Shared.h"
+#include "ToCSharedHelpers.h"
 #include "ToCRaidWide.h"
 
 namespace TrialOfTheCrusaderHelpers

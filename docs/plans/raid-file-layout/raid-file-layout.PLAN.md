@@ -50,17 +50,17 @@ Two naming constraints:
 src/Ai/Raid/<Raid>/
   <Raid>Strategy, contexts (incl. UldValueContext.h), <Raid>Definitions.h, umbrella headers
   Shared/     code with no definition used by several stems: Data, EncounterGate, Scripts, BotScripts, Seams,
-              HardMode, Targets, *_Shared files (incl. UldActions_Shared.h)
+              HardMode, Targets, *_Shared files (incl. UldSharedActions.h)
   RaidWide/   stems whose definition uses ToCRaidWideGate / IccRaidWideGate (ToC Staging, Opener, ResistAura;
               ICC RaidWide, HeroicBuffs)
   <Boss>/     one folder per boss doc in docs/raids/<raid>/
 ```
 
 Stem → folder. A doc covering several stems holds them all; every file is mapped.
-- **Uld:** one folder per stem (14). `UldYoggSaronPile.h` goes to `YoggSaron/`.
+- **Uld:** one folder per stem (14). `YoggSaronPile.h` goes to `YoggSaron/`.
 - **ToC:**
-  - `Anubarak/`, with `ToCAnubarakKitePlanner.h` and `ToCAnubarakPursuit.h`
-  - `FactionChampions/`: FC, Ball, Defence, `ToCFactionChampionsGripChain.h`
+  - `Anubarak/`, with `AnubarakKitePlanner.h` and `AnubarakPursuit.h`
+  - `FactionChampions/`: FC, Ball, Defence, `FactionChampionsGripChain.h`
   - `NorthrendBeasts/`: NB, Gormok, Jormungars, Icehowl
   - `Jaraxxus/`
   - `TwinValkyr/`
@@ -71,17 +71,7 @@ Stem → folder. A doc covering several stems holds them all; every file is mapp
 
 ## Boss shape (C)
 
-| File in `<Raid>/<Boss>/` | Holds |
-|---|---|
-| `<Raid>Definition_<Stem>.cpp` | rows, rules, `e.Tick` hookup (name kept) |
-| `<Raid>{Actions,Triggers,Multipliers}_<Stem>.{h,cpp}` | thin classes (names kept; row classes stay in `.h`, which botobs naming tests parse) |
-| `<Raid><Stem>State.{h,cpp}` | state structs, store, `const` read accessor, named setters |
-| `<Raid><Stem>StateWrite.h` | `extern` store and mutable access, included only by `State.cpp` and `Tick*.cpp`; created in 3b |
-| `<Raid><Stem>Tick*.cpp` | the tick: one function per definition (per distinct gate) |
-| `<Raid><Stem><Job>.{h,cpp}` | one per job (`ToCAnubarakKite`, `…Tanks`, `…Healing`, …): decision logic, including what actions and triggers carry today |
-| `<Raid><Stem>Common.{h,cpp}` | lookups and geometry several jobs share (if needed) |
-| `<Raid><Stem>.h` | the face for callers outside the folder |
-| `<Raid><Stem><Planner>.h` | pure std-only planners with `tools/nativetest` tests |
+The file table is `docs/raids/README.md` § "Boss folder shape"; `StateWrite.h` is created in 3b.
 
 Other shape rules:
 - Each boss's internals go in their own namespace. Names like `Refresh`, `StateFor` and `FindState` exist in several
@@ -120,7 +110,7 @@ Every reader outside the boss folder must work on stale or missing state. Build 
 - `RSMultipliers.cpp:17`
 - `UldStrategy.cpp:16-26`
 - `ICCSeams.cpp`
-- `ToCHelpers_Staging.cpp:618-645`
+- `ToCStagingHelpers.cpp:618-645`
 
 Enforcement:
 - The compiler enforces const reads.
@@ -167,7 +157,7 @@ breaks:
   - `UldStrategy.cpp:10-13`
   - `UldValueContext.h`
   - `ToCRaidStrategy.cpp`
-  - `ToCHelpers_ResistAura.cpp:4-6`
+  - `ToCResistAuraHelpers.cpp:4-6`
   - `GenericTriggers.cpp:27-28`
   - `RSMultipliers.cpp:17`
   - `Build*Contexts.cpp`
@@ -198,7 +188,7 @@ breaks:
   - Run the botobs naming tests when `src/Ai/Raid/**` changes.
   - Pass changed headers too, so out-of-raid includers compile.
 - **`raidobs/probes.py` `declared_keys`:** make it independent of file order. Resolve the `yogg.beaconstage` holder/
-  event conflict (`UldActions_YoggSaron.cpp:1829` vs `UldEncounter_YoggSaron.cpp:5617`).
+  event conflict (`YoggSaronActions.cpp:1829` vs `UldEncounter_YoggSaron.cpp:5617`).
 - **`docs/raids/README.md`:** a new "Boss folder shape" section (table, write-path classes, tick rules). Fix the
   passages this plan contradicts:
   - :408-409, static store in the boss `.cpp`

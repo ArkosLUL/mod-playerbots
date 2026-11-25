@@ -118,8 +118,7 @@ Nodes keyed on these, each live on a difficulty only through the remap or all fo
 
 ## Code layout
 
-`src/Ai/Raid/ToC/` has a folder per encounter holding its stems'
-`ToC{Actions,Triggers,Multipliers,Helpers}_<Stem>` and `ToCDefinition_<Stem>.cpp`
+`src/Ai/Raid/ToC/` has a folder per encounter holding its stems' files
 ([shape](../README.md#boss-folder-shape)): `NorthrendBeasts/` holds Gormok, Jormungars and Icehowl
 too, the `NorthrendBeasts` stem what the three share (its definition their rules);
 `FactionChampions/` the `Defence` and `Ball` stems; `RaidWide/` the raid-wide stems; `Shared/` what
@@ -140,7 +139,7 @@ no trace name.
   name or on a plain `Action`);
 - burst row: each encounter stem (`NorthrendBeasts`, `Jaraxxus`, `FactionChampions`, `TwinValkyr`,
   `Anubarak`) answers `ToC<Stem>BurstWindow` with a `RaidBurstWindow`, and `ToCLiveBurstWindow`
-  (`Shared/ToCMultipliers_Shared.{h,cpp}`) picks the live encounter's.
+  (`Shared/ToCSharedMultipliers.{h,cpp}`) picks the live encounter's.
   `RaidBurstWindowMultiplier` (`src/Ai/Raid/RaidBurstWindow.{h,cpp}`, named `toc burst window`)
   applies that row to in-combat burst cooldowns, mana-return ones exempt: `allowLust` to
   Bloodlust/Heroism, `allowAll` to the rest.
@@ -189,7 +188,7 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
   `inline constexpr uint32 SPELL_*`; remap one as
   `sSpellMgr->GetSpellIdForDifficulty(SPELL_X, unit)` at the call, never inside a wrapper: pblint's
   remap check reads that bare identifier.
-- Shared bases (`Shared/ToCActions_Shared.h`): `ToCMainTankHoldAction::DragBossToAnchor` backs the
+- Shared bases (`Shared/ToCSharedActions.h`): `ToCMainTankHoldAction::DragBossToAnchor` backs the
   tank 5 yd at a time (`TOC_DRAG_STEP`) toward an anchor while it tanks the boss and stands more than
   12 yd (`TOC_DRAG_DONE`) from it;
   the boss follows, so it settles up to melee reach past that, possibly on a hazard. Where the spot
@@ -200,16 +199,16 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
     `RaidRestoreLegacyRti` resets old `rti` tags.
   - `RaidCombatHelpers`: `IsRaidDpsBot` (not a tank by role or spec, not a healer) is the role every
     DPS resolver and its rule test; also `IsRaidAreaDamage` and `CastRaidThroughputHeal`.
-  - `Shared/ToCHelpers_Shared.h` aliases `IsToCDpsBot`, `GetToCHumanSkull` and `ToCPetOffPick` to the
-    raid-wide names for `ToCHelpers_Anubarak.cpp` and `ToCTriggers_Anubarak.cpp`, which still call
+  - `Shared/ToCSharedHelpers.h` aliases `IsToCDpsBot`, `GetToCHumanSkull` and `ToCPetOffPick` to the
+    raid-wide names for `ToCHelpers_Anubarak.cpp` and `AnubarakTriggers.cpp`, which still call
     them.
   - `RaidDefensive`, `RaidOpener` and `RaidResistAura` take map 649 and their `toc.` keys from ToC
     configs: `TOC_DEFENSIVE_SCOPE` (`Shared/ToCData.cpp`), `TOC_OPENER` (plus the live encounter's
-    bosses, `RaidWide/ToCHelpers_Opener.h`), `TOC_RESIST_AURA` (plus the wanted schools and whether fire
-    wants Aura Mastery, `RaidWide/ToCHelpers_ResistAura.h`). The `Opener` and `ResistAura` stems hold
+    bosses, `RaidWide/ToCOpenerHelpers.h`), `TOC_RESIST_AURA` (plus the wanted schools and whether fire
+    wants Aura Mastery, `RaidWide/ToCResistAuraHelpers.h`). The `Opener` and `ResistAura` stems hold
     only that config and the context entries that build the raid-wide classes under ToC's names.
 - **Group walks** a trigger or multiplier reaches run once per group per ms through `ToCGroupMemo`
-  (`Shared/ToCHelpers_Shared.h`), for upstream's O(1) trigger rule: guids only, keyed by the unit the
+  (`Shared/ToCSharedHelpers.h`), for upstream's O(1) trigger rule: guids only, keyed by the unit the
   answer depends on (boss, twin, kill target), a groupless bot's answer kept to itself. A member's
   change between two bots' ticks in one ms shows a tick later. A fill never reads its own memo: the
   refresh rebuilds the answer in place.
@@ -286,7 +285,7 @@ Where each boss turns hostile (`trial_of_the_crusader.h` `Locs[]`, `FactionChamp
   25N trace), so the worms leave about 15 s to stage and Icehowl about 13. A live Slime Pool keeps
   `IsInCombat` up far longer ([pitfalls.md](../../engine/pitfalls.md)).
 
-**Window** (`RaidWide/ToCHelpers_Staging`, read once per instance per ms), with nothing live:
+**Window** (`RaidWide/ToCStagingHelpers`, read once per instance per ms), with nothing live:
 
 - Opens at the gossip, not before, so bots stay with the player while they buff, eat or talk: no
   Barrett gossip after one was seen at this stage. The latch keeps the gap after a kill closed until
@@ -366,7 +365,7 @@ within 3 yd, else the raw stand; park within 1 yd, walk back past 2.5.
 **Hold.** `toc staging stand` → `toc move to staging stand` (`ACTION_RAID`) walks at
 `MOVEMENT_NORMAL`, latched, never attacks, and returns false once parked, so lower nodes buff and
 heal. The park latch moves in the strategy's `OnTick` (`UpdateToCStagingPark`), before the trigger
-reads it, never inside `IsActive`. Rules (`ToCDefinition_Staging.cpp`):
+reads it, never inside `IsActive`. Rules (`ToCStagingDefinition.cpp`):
 
 - `toc staging hold` zeroes follow, formation, set behind, tank face, rear flank, move random,
   `return` and `return to stay position` (a player's `stay` too), and tank and dps assist: out of

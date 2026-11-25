@@ -21,7 +21,7 @@
 #include "EncounterHelpers.h"
 #include "ICCData.h"
 #include "ICCHelpers_LichKing.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "ICCScripts.h"
 #include "Map.h"
 #include "ObjectAccessor.h"

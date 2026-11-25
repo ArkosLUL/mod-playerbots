@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import bisect
 import csv
+import functools
 import os
 import pathlib
 import re
@@ -849,9 +850,14 @@ def raid_layout_parts(rel: str) -> list[str] | None:
     return None
 
 
+@functools.lru_cache(maxsize=None)
+def _split_folder(raid: str, folder: str) -> bool:
+    return folder not in ("Shared", "RaidWide") and any((SRC / "Ai" / "Raid" / raid / folder).glob("*State.h"))
+
+
 def shaped_folder(rel: str) -> str | None:
     parts = raid_layout_parts(rel)
-    if parts and len(parts) >= 3 and (SRC / "Ai" / "Raid" / parts[0] / parts[1] / f"{parts[0]}{parts[1]}State.h").exists():
+    if parts and len(parts) >= 3 and _split_folder(parts[0], parts[1]):
         return parts[1]
     return None
 
@@ -911,6 +917,43 @@ def check_include_guards(sources) -> list[Finding]:
                 out.append(Finding("include-guard", src.rel, 1,
                                    f"include guard {guard} is also {others}'s: whichever is included second "
                                    f"is skipped"))
+    return out
+
+
+def outside_headers() -> dict[str, str]:
+    core = REPO.parent.parent
+    roots = []
+    if (core / "src" / "server").is_dir() and (core / "src" / "common").is_dir():
+        roots.append(core / "src")
+    if REPO.parent.name == "modules":
+        roots += [p / "src" for p in REPO.parent.iterdir() if p.is_dir() and p != REPO]
+    out: dict[str, str] = {}
+    for root in roots:
+        if root.is_dir():
+            for path in root.rglob("*"):
+                if path.suffix in (".h", ".hpp"):
+                    out.setdefault(path.name.lower(), path.relative_to(core).as_posix())
+    return out
+
+
+def check_file_names(sources) -> list[Finding]:
+    by_name: dict[str, list[Source]] = defaultdict(list)
+    for src in sources:
+        by_name[src.path.name.lower()].append(src)
+    out = []
+    for holders in by_name.values():
+        if len(holders) > 1:
+            for src in holders:
+                others = ", ".join(other.rel for other in holders if other is not src)
+                out.append(Finding("file-name", src.rel, 1,
+                                   f"{src.path.name} is also {others}: includes are bare names, so either may "
+                                   f"be picked"))
+    outside = outside_headers()
+    for src in sources:
+        if src.path.suffix in (".h", ".hpp") and src.path.name.lower() in outside:
+            out.append(Finding("file-name", src.rel, 1,
+                               f"{src.path.name} is also {outside[src.path.name.lower()]}: includes are bare "
+                               f"names, so either may be picked"))
     return out
 
 
@@ -1023,6 +1066,7 @@ CHECKS = {
     "shared-base-cast": (check_shared_base_cast, False),
     "file-size": (check_file_size, False),
     "include-guard": (check_include_guards, False),
+    "file-name": (check_file_names, False),
     "state-write": (check_state_write, False),
     "boss-shape": (check_boss_shape, False),
 }

@@ -29,7 +29,8 @@ from raidobs.trace import Trace  # noqa: E402
 
 TOC_SRC = RAID_ROOT / "ToC"
 CHAMPIONS_HEADER = raid_source_defining("ToC", r"\benum class ToCFactionChampions\b")
-DEFINITIONS = sorted(TOC_SRC.rglob("ToCDefinition_*.cpp"))
+DEFINITIONS = sorted(TOC_SRC.rglob("*Definition.cpp"))
+assert DEFINITIONS, f"no *Definition.cpp under {TOC_SRC}"
 
 CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')

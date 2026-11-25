@@ -2,7 +2,7 @@
 #define PLAYERBOTS_RAID_TOCRAIDACTIONCONTEXT_H
 
 #include "NamedObjectContext.h"
-#include "ToCActions_FactionChampionsDefence.h"
+#include "FactionChampionsDefenceActions.h"
 #include "ToCDefinitions.h"
 
 class RaidTrialOfTheCrusaderActionContext : public NamedObjectContext<Action>

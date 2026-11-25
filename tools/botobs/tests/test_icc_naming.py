@@ -29,7 +29,8 @@ from raidobs.probes import LATCH, emitted_keys, silent_keys  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 ICC_ROOT = RAID_ROOT / "ICC"
-DEFINITIONS = sorted(ICC_ROOT.rglob("ICCDefinition_*.cpp"))
+DEFINITIONS = sorted(ICC_ROOT.rglob("*Definition.cpp"))
+assert DEFINITIONS, f"no *Definition.cpp under {ICC_ROOT}"
 
 CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')

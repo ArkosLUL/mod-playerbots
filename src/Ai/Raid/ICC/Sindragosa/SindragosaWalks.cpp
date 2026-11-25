@@ -1,0 +1,492 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "SindragosaWalks.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "SindragosaBeacons.h"
+#include "SindragosaUnchained.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidObs.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccSindragosa
+{
+namespace
+{
+constexpr float PARK = 1.0f;
+constexpr float UNPARK = 2.5f;
+static_assert(PARK < UNPARK, "a walk has to end inside its own trigger");
+constexpr float FLOOR_TOLERANCE = 1.5f;
+constexpr float COLD_RANGE = 29.5f;
+constexpr float SPLASH_TRIGGER = 12.0f;
+constexpr float SPLASH_CLEAR = 13.5f;
+constexpr float SPLASH_SWEEP = 25.0f;
+constexpr uint32 SPLASH_RETRY_MS = 1000;
+constexpr float BOMB_HIDE_BEHIND = 3.5f;
+constexpr float BOMB_TOMB_MIN = 3.0f;
+constexpr uint32 BUFFET_HIDE_STACKS = 3;
+constexpr uint32 FREE_TANK_HIDE_STACKS = 1;
+constexpr float ESCAPE_TOMB_KEEP = 8.0f;
+
+enum class StandKind : uint8
+{
+    None,
+    Tank,
+    Melee,
+    Ranged,
+    Stage
+};
+
+Position Behind(Position const& from, Position const& cover, float behind)
+{
+    float const dx = cover.GetPositionX() - from.GetPositionX();
+    float const dy = cover.GetPositionY() - from.GetPositionY();
+    float const len = std::max(std::sqrt(dx * dx + dy * dy), 0.001f);
+    return Position(cover.GetPositionX() + dx / len * behind, cover.GetPositionY() + dy / len * behind,
+                    cover.GetPositionZ());
+}
+
+bool FloorSpot(Player* bot, Position const& wanted, Position& out)
+{
+    Position const floor = ValidateStaticFloorPoint(bot, wanted);
+    if (floor.GetExactDist2d(wanted) > FLOOR_TOLERANCE)
+        return false;
+
+    out = floor;
+    return true;
+}
+
+bool SegmentClear(std::vector<Position> const& hazards, Position const& from, Position const& to, float keep)
+{
+    float const dx = to.GetPositionX() - from.GetPositionX();
+    float const dy = to.GetPositionY() - from.GetPositionY();
+    float const length2 = dx * dx + dy * dy;
+    for (Position const& hazard : hazards)
+    {
+        float const hx = hazard.GetPositionX() - from.GetPositionX();
+        float const hy = hazard.GetPositionY() - from.GetPositionY();
+        float const along = length2 > 0.0f ? std::clamp((hx * dx + hy * dy) / length2, 0.0f, 1.0f) : 0.0f;
+        float const closest = std::hypot(hx - along * dx, hy - along * dy);
+        if (closest < std::min(keep, std::hypot(hx, hy) - 0.1f))
+            return false;
+    }
+
+    return true;
+}
+
+bool CastingCold(Unit* boss)
+{
+    return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_BLISTERING_COLD, boss));
+}
+
+bool IsHolderOrSwapper(SgState const& st, Player* bot)
+{
+    return st.holder == bot->GetGUID() || (st.swapper == bot->GetGUID() && !st.swapMissed);
+}
+
+float NearestHazard(std::vector<Position> const& hazards, Position const& pos)
+{
+    float nearest = 1000.0f;
+    for (Position const& hazard : hazards)
+        nearest = std::min(nearest, hazard.GetExactDist2d(pos));
+
+    return nearest;
+}
+
+bool EscapeFouled(SgState const& st, std::vector<Position> const& hazards, Position const& spot)
+{
+    return NearestHazard(hazards, spot) < SPLASH_TRIGGER ||
+           std::any_of(st.tombs.begin(), st.tombs.end(),
+                       [&](TombInfo const& tomb) { return tomb.pos.GetExactDist2d(spot) < ESCAPE_TOMB_KEEP; });
+}
+
+void UpdateCold(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+{
+    bool const casting = boss->IsInCombat() && st.phase != IccSindragosaPhaseId::Air && CastingCold(boss);
+    if (!casting || IsTombed(bot))
+    {
+        bs.cold = false;
+        bs.coldHold = false;
+        bs.coldNote = "none";
+        return;
+    }
+
+    bs.coldHold = !bs.cold && bot->GetExactDist2d(boss) > COLD_RANGE;
+    if (bs.cold || bs.coldHold)
+        return;
+
+    bs.cold = true;
+    Position const her = boss->GetPosition();
+    if (st.holder == bot->GetGUID())
+    {
+        bs.coldSpot = PolarSpot(her, COLD_HOLDER);
+        bs.coldNote = "tout";
+        return;
+    }
+
+    if (bs.unchainedValid && CarriesUnchained(bot))
+    {
+        bs.coldSpot = bs.unchainedSpot;
+        bs.coldNote = "unchained " + std::to_string(bs.unchainedFor);
+        return;
+    }
+
+    std::vector<Position> const hazards = BeaconHazards(st, bot);
+    size_t best = 0;
+    std::pair<bool, float> bestKey;
+    for (size_t i = 0; i < sizeof(COLD_ESCAPES) / sizeof(COLD_ESCAPES[0]); ++i)
+    {
+        Position const spot = PolarSpot(her, COLD_ESCAPES[i]);
+        std::pair<bool, float> const key(EscapeFouled(st, hazards, spot), bot->GetExactDist2d(spot));
+        if (!i || key < bestKey)
+        {
+            best = i;
+            bestKey = key;
+        }
+    }
+
+    bs.coldSpot = PolarSpot(her, COLD_ESCAPES[best]);
+    bs.coldNote = "escape " + std::to_string(best + 1);
+}
+
+void UpdateSplash(SgBotState& bs, Player* bot, std::vector<Position> const& hazards, Position const* destination)
+{
+    if (hazards.empty() || IsBeaconed(bot) || IsTombed(bot))
+    {
+        bs.splash = false;
+        NoteDerived(bot, "sg.splash", "none");
+        return;
+    }
+
+    float const nearest = NearestHazard(hazards, bot->GetPosition());
+    if (nearest >= (bs.splash ? SPLASH_CLEAR : SPLASH_TRIGGER))
+    {
+        bs.splash = false;
+        NoteDerived(bot, "sg.splash", "none");
+        return;
+    }
+
+    if (bs.splash && NearestHazard(hazards, bs.splashSpot) >= SPLASH_CLEAR)
+        return;
+
+    if (destination && NearestHazard(hazards, *destination) >= SPLASH_CLEAR &&
+        SegmentClear(hazards, bot->GetPosition(), *destination, SPLASH_TRIGGER))
+    {
+        bs.splash = true;
+        bs.splashSpot = *destination;
+        NoteDerived(bot, "sg.splash", "dodge");
+        return;
+    }
+
+    uint32 const now = getMSTime();
+    if (bs.splashBlockedMs && getMSTimeDiff(bs.splashBlockedMs, now) < SPLASH_RETRY_MS)
+        return;
+
+    std::vector<HazardCircle> circles;
+    for (Position const& hazard : hazards)
+        circles.emplace_back(hazard, SPLASH_CLEAR + PARK);
+
+    Position const found = FindNearestPositionClearOfHazards(bot, circles, SPLASH_SWEEP, 2.0f,
+                                                             static_cast<float>(M_PI) / 8.0f, destination);
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+    {
+        bs.splash = false;
+        bs.splashBlockedMs = now;
+        NoteDerived(bot, "sg.splash", "blocked");
+        return;
+    }
+
+    bs.splashBlockedMs = 0;
+
+    bs.splash = true;
+    bs.splashSpot = found;
+    NoteDerived(bot, "sg.splash", "dodge");
+}
+
+MarkerInfo const* OldestMarker(SgState const& st)
+{
+    MarkerInfo const* oldest = nullptr;
+    for (MarkerInfo const& marker : st.markers)
+        if (!oldest || marker.seenMs < oldest->seenMs)
+            oldest = &marker;
+
+    return oldest;
+}
+
+void UpdateBombHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+{
+    MarkerInfo const* marker = OldestMarker(st);
+    if (!boss->IsInCombat() || st.phase != IccSindragosaPhaseId::Air || !marker || st.tombs.empty() ||
+        IsBeaconed(bot) || IsTombed(bot))
+    {
+        bs.hideMarker.Clear();
+        bs.hideTomb.Clear();
+        return;
+    }
+
+    if (bs.hideMarker == marker->guid && (!bs.hideTomb || FindTomb(st, bs.hideTomb)))
+        return;
+
+    bs.hideMarker = marker->guid;
+    bs.hideTomb.Clear();
+
+    std::vector<std::pair<float, TombInfo const*>> candidates;
+    for (TombInfo const& tomb : st.tombs)
+        if (tomb.pos.GetExactDist2d(marker->pos) >= BOMB_TOMB_MIN)
+            candidates.emplace_back(bot->GetExactDist2d(Behind(marker->pos, tomb.pos, BOMB_HIDE_BEHIND)), &tomb);
+
+    std::sort(candidates.begin(), candidates.end(),
+              [](auto const& a, auto const& b) { return a.first < b.first; });
+
+    for (auto const& candidate : candidates)
+    {
+        Position spot;
+        if (!FloorSpot(bot, Behind(marker->pos, candidate.second->pos, BOMB_HIDE_BEHIND), spot))
+            continue;
+
+        bs.hideTomb = candidate.second->guid;
+        bs.coverTomb = candidate.second->guid;
+        bs.hideSpot = spot;
+        bs.hidThisAir = true;
+        return;
+    }
+}
+
+void UpdateBuffetHide(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+{
+    uint32 const stacks = BuffetStacks(bot, boss);
+    if (!stacks)
+        bs.buffetTried.Clear();
+
+    if (!stacks || !boss->IsInCombat() || IsTombed(bot) || IsHolderOrSwapper(st, bot) ||
+        (bs.buffetTomb && !FindTomb(st, bs.buffetTomb)))
+        bs.buffetTomb.Clear();
+
+    uint32 const hideAt = RoleOf(st, bot) == TankRole::Free ? FREE_TANK_HIDE_STACKS : BUFFET_HIDE_STACKS;
+    if (bs.buffetTomb || stacks < hideAt || st.phase != IccSindragosaPhaseId::Last ||
+        bs.buffetTried == st.newestTomb || IsHolderOrSwapper(st, bot) || IsBeaconed(bot) || IsTombed(bot) ||
+        (IsHeroic(bot) && bot->HasAura(SPELL_SG_INSTABILITY)))
+        return;
+
+    TombInfo const* tomb = FindTomb(st, st.newestTomb);
+    if (!tomb)
+        return;
+
+    bs.buffetTried = tomb->guid;
+    Position const wanted = Behind(boss->GetPosition(), tomb->pos, BUFFET_HIDE_BEHIND);
+    if (IsHealer(bot))
+    {
+        Player* holder = PlayerOf(bot, st.holder);
+        if (!holder || holder->GetExactDist2d(wanted) > HEAL_REACH)
+            return;
+    }
+
+    Position spot;
+    if (!FloorSpot(bot, wanted, spot))
+        return;
+
+    bs.buffetTomb = tomb->guid;
+    bs.buffetSpot = spot;
+}
+
+StandKind StandFor(SgState const& st, Player* bot, Creature* boss, uint32 now)
+{
+    if (IsTombed(bot))
+        return StandKind::None;
+
+    bool const live = boss->IsInCombat();
+    if (!live && !boss->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+        return StandKind::None;
+
+    if (live && st.phase == IccSindragosaPhaseId::Air)
+    {
+        auto const itr = st.bots.find(bot->GetGUID());
+        bool const hid = itr != st.bots.end() && itr->second.hidThisAir;
+        return IsBeaconed(bot) || hid ? StandKind::None : StandKind::Stage;
+    }
+
+    bool const swapWalk = st.swapper == bot->GetGUID() && !st.swapMissed && st.lastBreathMs &&
+                          getMSTimeDiff(st.lastBreathMs, now) >= SWAP_WALK_MS;
+    if (st.holder == bot->GetGUID() || swapWalk)
+        return StandKind::Tank;
+
+    if (IsTankPlayer(bot))
+        return StandKind::Melee;
+
+    return PlayerbotAI::IsHeal(bot) || PlayerbotAI::IsRanged(bot) ? StandKind::Ranged : StandKind::Melee;
+}
+
+Position StandSpot(SgState const& st, StandKind kind)
+{
+    switch (kind)
+    {
+        case StandKind::Tank:
+            return PolarSpot(st.anchor, STAND_HOLDER);
+        case StandKind::Melee:
+            return PolarSpot(st.anchor, STAND_MELEE);
+        case StandKind::Ranged:
+            return PolarSpot(st.anchor, STAND_RANGED);
+        case StandKind::Stage:
+            return ICC_SG_STAGE;
+        default:
+            return st.anchor;
+    }
+}
+
+char const* StandName(StandKind kind)
+{
+    switch (kind)
+    {
+        case StandKind::Tank:
+            return "T";
+        case StandKind::Melee:
+            return "M";
+        case StandKind::Ranged:
+            return "S";
+        case StandKind::Stage:
+            return "stage";
+        default:
+            return "none";
+    }
+}
+
+void SetWalk(SgBotState& bs, Player* bot, WalkKind kind, Position const& spot)
+{
+    if (kind != bs.walk || (kind != WalkKind::None && bs.walkSpot.GetExactDist2d(spot) > 0.5f))
+    {
+        bs.walk = kind;
+        bs.walkSpot = spot;
+        bs.walkParked = false;
+    }
+
+    if (kind == WalkKind::None)
+        return;
+
+    float const distance = bot->GetExactDist2d(bs.walkSpot);
+    bs.walkParked = bs.walkParked ? distance <= UNPARK : distance <= PARK;
+}
+
+bool WalkOf(PlayerbotAI* botAI, WalkKind kind, Position& spot)
+{
+    SgState const* st = StateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    if (!bs || bs->walk != kind || bs->walkParked)
+        return false;
+
+    spot = bs->walkSpot;
+    return true;
+}
+}
+
+void UpdateWalks(SgState& st, SgBotState& bs, Player* bot, Creature* boss, uint32 now)
+{
+    if (!bot->IsAlive())
+    {
+        bs = SgBotState();
+        return;
+    }
+
+    UpdateUnchainedSpot(st, bs, bot);
+    UpdateCold(st, bs, bot, boss);
+    UpdateBombHide(st, bs, bot, boss);
+    UpdateBuffetHide(st, bs, bot, boss);
+
+    StandKind const stand = StandFor(st, bot, boss, now);
+    Position const standSpot = StandSpot(st, stand);
+    bool const live = boss->IsInCombat();
+    bool const unchainedWalk = live && bs.unchainedValid && CarriesUnchained(bot);
+
+    Position const* destination = nullptr;
+    if (bs.hideTomb && bs.hideMarker)
+        destination = &bs.hideSpot;
+    else if (bs.buffetTomb)
+        destination = &bs.buffetSpot;
+    else if (unchainedWalk)
+        destination = &bs.unchainedSpot;
+    else if (stand != StandKind::None)
+        destination = &standSpot;
+
+    std::vector<Position> const hazards = live ? BeaconHazards(st, bot) : std::vector<Position>();
+    UpdateSplash(bs, bot, hazards, destination);
+
+    auto const beaconSpot = st.beaconSpots.find(bot->GetGUID());
+    bool const beaconWalk = live && IsBeaconed(bot) && !IsTombed(bot) && beaconSpot != st.beaconSpots.end();
+    bool const standYields = stand != StandKind::None && !hazards.empty() &&
+                             (NearestHazard(hazards, standSpot) < SPLASH_TRIGGER ||
+                              !SegmentClear(hazards, bot->GetPosition(), standSpot, SPLASH_TRIGGER));
+
+    if (bs.cold)
+        SetWalk(bs, bot, WalkKind::Cold, bs.coldSpot);
+    else if (bs.coldHold)
+        SetWalk(bs, bot, WalkKind::None, Position());
+    else if (bs.splash)
+        SetWalk(bs, bot, WalkKind::Splash, bs.splashSpot);
+    else if (bs.hideTomb && bs.hideMarker)
+        SetWalk(bs, bot, WalkKind::BombHide, bs.hideSpot);
+    else if (beaconWalk)
+        SetWalk(bs, bot, WalkKind::Beacon, beaconSpot->second);
+    else if (bs.buffetTomb)
+        SetWalk(bs, bot, WalkKind::BuffetHide, bs.buffetSpot);
+    else if (unchainedWalk)
+        SetWalk(bs, bot, WalkKind::Unchained, bs.unchainedSpot);
+    else if (stand != StandKind::None && !standYields)
+        SetWalk(bs, bot, WalkKind::Stand, standSpot);
+    else
+        SetWalk(bs, bot, WalkKind::None, Position());
+
+    bool const airHold = live && st.phase == IccSindragosaPhaseId::Air && !st.released && bs.hidThisAir &&
+                         !IsTombed(bot);
+    bs.owned = bs.walk != WalkKind::None || bs.coldHold || standYields || airHold;
+    bs.halt = bs.walk == WalkKind::None && standYields;
+
+    NoteDerived(bot, "sg.stand", bs.walk == WalkKind::Stand ? StandName(stand) : bs.halt ? "wait" : "none");
+    NoteDerived(bot, "sg.cold", bs.coldNote);
+    if (!RaidObs::Active())
+        return;
+
+    if (bs.hideTomb && bs.hideMarker)
+        NoteDerived(bot, "sg.hide", Tag("bomb", bs.hideTomb));
+    else if (bs.buffetTomb)
+        NoteDerived(bot, "sg.hide", Tag("buffet", bs.buffetTomb));
+    else
+        NoteDerived(bot, "sg.hide", "none");
+}
+
+bool GetSgColdWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Cold, spot); }
+bool GetSgSplashWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Splash, spot); }
+bool GetSgBombHideWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::BombHide, spot); }
+bool GetSgBeaconWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Beacon, spot); }
+bool GetSgBuffetHideWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::BuffetHide, spot); }
+bool GetSgUnchainedWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Unchained, spot); }
+bool GetSgStandWalk(PlayerbotAI* botAI, Position& spot) { return WalkOf(botAI, WalkKind::Stand, spot); }
+
+bool IsSgMovementOwned(PlayerbotAI* botAI)
+{
+    SgState const* st = StateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->owned;
+}
+
+bool IsSgStandHalted(PlayerbotAI* botAI)
+{
+    SgState const* st = StateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->halt;
+}
+}

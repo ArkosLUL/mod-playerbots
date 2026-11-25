@@ -23,7 +23,7 @@
 #include "Group.h"
 #include "GroupReference.h"
 #include "ICCHelpers_LichKingLate.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "ObjectAccessor.h"

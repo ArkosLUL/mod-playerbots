@@ -18,7 +18,7 @@
 #include "Group.h"
 #include "ICCDefinitions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Shared.h"
+#include "ICCSharedHelpers.h"
 #include "InstanceScript.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"

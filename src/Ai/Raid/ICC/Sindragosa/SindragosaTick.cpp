@@ -1,0 +1,281 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "SindragosaState.h"
+
+#include <iterator>
+#include <list>
+#include <unordered_set>
+#include <vector>
+
+#include "Creature.h"
+#include "Group.h"
+#include "ICCData.h"
+#include "SindragosaBeacons.h"
+#include "SindragosaStateWrite.h"
+#include "SindragosaSupport.h"
+#include "SindragosaTanks.h"
+#include "SindragosaUnchained.h"
+#include "SindragosaWalks.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidObs.h"
+#include "RtiTargetValue.h"
+#include "Timer.h"
+
+namespace IccSindragosa
+{
+namespace
+{
+constexpr float SCAN_RANGE = 150.0f;
+constexpr uint32 SCAN_MS = 200;
+constexpr uint32 DUTY_MS = 250;
+constexpr float STATIONS_RADIUS = 50.0f;
+constexpr size_t BOMBS_PER_AIR_PHASE = 4;
+constexpr float ANCHOR_DRIFT = 3.0f;
+constexpr float PRISONER_MATCH = 3.0f;
+constexpr float PRISONER_LOW_PCT = 40.0f;
+
+uint8 PrisonerTier(Player* prisoner)
+{
+    if (IsTankPlayer(prisoner))
+        return 0;
+
+    return PlayerbotAI::IsHeal(prisoner) ? 1 : 2;
+}
+
+void Scan(SgState& st, Player* bot, uint32 now)
+{
+    if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
+        return;
+
+    st.scanned = true;
+    st.scanMs = now;
+    st.tombs.clear();
+    st.markers.clear();
+
+    std::vector<Player*> prisoners;
+    for (Player* member : MembersOnMap(bot))
+        if (IsTombed(member))
+            prisoners.push_back(member);
+
+    Group* group = bot->GetGroup();
+    ObjectGuid const skull = group ? group->GetTargetIcon(RtiTargetValue::skullIndex) : ObjectGuid::Empty;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NPC_SG_ICE_TOMB, SCAN_RANGE);
+    std::unordered_set<ObjectGuid> alive;
+    for (Creature* tomb : found)
+    {
+        if (!tomb->IsAlive() || tomb->GetExactDist2d(ICC_SG_LAND) > SCAN_RANGE)
+            continue;
+
+        alive.insert(tomb->GetGUID());
+        auto const seen = st.tombSeen.try_emplace(tomb->GetGUID());
+        if (seen.second)
+        {
+            seen.first->second.ms = now;
+            seen.first->second.air = st.phase == IccSindragosaPhaseId::Air;
+        }
+
+        TombInfo info;
+        info.guid = tomb->GetGUID();
+        info.pos = tomb->GetPosition();
+        info.healthPct = tomb->GetHealthPct();
+        info.air = seen.first->second.air;
+        info.seenMs = seen.first->second.ms;
+        info.skulled = skull && skull == info.guid;
+
+        Player* prisoner = nullptr;
+        float best = PRISONER_MATCH;
+        for (Player* member : prisoners)
+        {
+            float const distance = member->GetExactDist2d(tomb);
+            if (distance <= best)
+            {
+                prisoner = member;
+                best = distance;
+            }
+        }
+
+        if (prisoner)
+        {
+            info.tier = PrisonerTier(prisoner);
+            info.asphyxiating = prisoner->HasAura(SPELL_SG_ASPHYXIATION);
+            info.danger = info.asphyxiating || prisoner->GetHealthPct() < PRISONER_LOW_PCT;
+        }
+
+        st.tombs.push_back(info);
+    }
+
+    for (auto itr = st.tombSeen.begin(); itr != st.tombSeen.end();)
+        itr = alive.count(itr->first) ? std::next(itr) : st.tombSeen.erase(itr);
+
+    found.clear();
+    bot->GetCreatureListWithEntryInGrid(found, NPC_SG_FROST_BOMB, SCAN_RANGE);
+    std::unordered_set<ObjectGuid> live;
+    for (Creature* marker : found)
+    {
+        if (!marker->IsAlive() || !marker->HasAura(SPELL_SG_FROST_BOMB_VISUAL) ||
+            marker->GetExactDist2d(ICC_SG_LAND) > SCAN_RANGE)
+            continue;
+
+        live.insert(marker->GetGUID());
+        auto const seen = st.markerSeen.try_emplace(marker->GetGUID(), now);
+        if (st.phase == IccSindragosaPhaseId::Air)
+            st.airMarkers.insert(marker->GetGUID());
+
+        st.markers.push_back({marker->GetGUID(), marker->GetPosition(), seen.first->second});
+    }
+
+    for (auto itr = st.markerSeen.begin(); itr != st.markerSeen.end();)
+        itr = live.count(itr->first) ? std::next(itr) : st.markerSeen.erase(itr);
+}
+
+void UpdatePhase(SgState& st, Creature* boss, uint32 now)
+{
+    IccSindragosaPhaseId const phase = PhaseOf(boss);
+    if (phase == IccSindragosaPhaseId::Air && st.phase != IccSindragosaPhaseId::Air)
+    {
+        st.airStartMs = now;
+        st.stationReached = false;
+        st.released = false;
+        st.airMarkers.clear();
+        st.bombs = 0;
+        for (auto& entry : st.bots)
+        {
+            entry.second.hidThisAir = false;
+            entry.second.coverTomb.Clear();
+        }
+    }
+
+    st.phase = phase;
+    if (phase == IccSindragosaPhaseId::Air)
+    {
+        bool const over = boss->GetExactDist2d(ICC_SG_FAR_STATION) <= STATIONS_RADIUS;
+        if (over)
+            st.stationReached = true;
+
+        if (!st.released && st.markers.empty() &&
+            (st.airMarkers.size() >= BOMBS_PER_AIR_PHASE || (st.stationReached && !over)))
+            st.released = true;
+
+        st.bombs = static_cast<uint32>(st.airMarkers.size());
+    }
+
+    st.tombhold = phase == IccSindragosaPhaseId::Air && !st.released;
+
+    if (!boss->IsInCombat())
+        st.anchor = ICC_SG_LAND;
+    else if (phase != IccSindragosaPhaseId::Air && boss->GetExactDist2d(st.anchor) > ANCHOR_DRIFT)
+        st.anchor = boss->GetPosition();
+}
+
+void UpdateBreath(SgState& st, Creature* boss, uint32 now)
+{
+    bool const casting = boss->IsInCombat() && CastingBreath(boss);
+    if (casting && !st.breathCasting)
+    {
+        st.breath = st.breath.Get() + 1;
+        st.lastBreathMs = now;
+    }
+
+    st.breathCasting = casting;
+}
+
+void UpdateNewestTomb(SgState& st)
+{
+    st.newestTomb.Clear();
+    uint32 newest = 0;
+    for (TombInfo const& tomb : st.tombs)
+        if (!tomb.air && (!st.newestTomb || tomb.seenMs >= newest))
+        {
+            st.newestTomb = tomb.guid;
+            newest = tomb.seenMs;
+        }
+}
+
+void RefreshDuties(SgState& st, Player* bot, Creature* boss, uint32 now)
+{
+    if (st.dutiesRan && getMSTimeDiff(st.dutyMs, now) < DUTY_MS)
+        return;
+
+    st.dutiesRan = true;
+    st.dutyMs = now;
+    std::vector<Player*> const members = MembersOnMap(bot);
+    std::vector<Player*> const tanks = RankedTanks(members);
+
+    UpdatePhase(st, boss, now);
+    AssignTanks(st, bot, members, tanks, boss);
+    UpdateSwap(st, bot, tanks, boss, now);
+    AssignBeacons(st, bot, members);
+    AssignUnchained(st, bot, members);
+    AssignFreedom(st, bot, members, boss, now);
+    AssignCover(st, bot, members, boss, now);
+    UpdateNewestTomb(st);
+
+    st.coverTombs.clear();
+    for (auto const& entry : st.bots)
+        if (entry.second.hideMarker && entry.second.hideTomb)
+            st.coverTombs.insert(entry.second.hideTomb);
+}
+}
+
+void TickSgEncounter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId() ||
+        bot->GetExactDist2d(ICC_SG_LAND) > GATE_RANGE)
+        return;
+
+    Creature* unit = BossUnit(bot);
+    SgState* found = sgStates.Find(bot->GetInstanceId());
+    if (!unit || !unit->IsAlive() || (found && found->pullMs && !unit->IsInCombat()))
+    {
+        if (found)
+            sgStates.Reset(bot->GetInstanceId());
+        return;
+    }
+
+    bool const live = unit->IsInCombat();
+    if (!live && !unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE))
+        return;
+
+    if (sgRtiChecked.For(bot->GetInstanceId()).insert(bot->GetGUID()).second)
+    {
+        Value<std::string>* rti = botAI->GetAiObjectContext()->GetValue<std::string>("rti");
+        if (rti->Get() == "cross" || rti->Get() == "star")
+            rti->Set("skull");
+    }
+
+    SgState& st = sgStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    if (live && !st.pullMs)
+        st.pullMs = now;
+
+    UpdateBreath(st, unit, now);
+    Scan(st, bot, now);
+    RefreshDuties(st, bot, unit, now);
+    if (IsDutyBot(bot))
+        CallHumanTank(st, bot, unit, now);
+
+    if (live)
+        IccSindragosaPhase(bot, unit);
+
+    if (!IsDutyBot(bot))
+        return;
+
+    SgBotState& bs = st.bots[bot->GetGUID()];
+    UpdateBrake(st, bot, unit);
+    UpdateHolds(st, bs, bot, unit);
+    UpdateWalks(st, bs, bot, unit, now);
+    NoteUnchained(st, bs, bot);
+    NoteDerived(bot, "sg.chilled", bs.chilled ? "stop" : "none");
+    NoteSwap(st, bot);
+}
+}

@@ -7,9 +7,9 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "EncounterHelpers.h"
-#include "UldIronAssembly.h"
+#include "IronAssembly.h"
 #include "UldScripts.h"
-#include "UldXT002.h"
+#include "XT002.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;

@@ -174,11 +174,11 @@ with no human client logged in, and reports from the RaidObs traces.
   it there. Its "the user always builds" line is superseded by the user's rebuild authorization.
 
 **Fork and server**:
-- Bots read the master in 12 raid files: `ToC/RaidWide/ToCHelpers_Staging.cpp` (`StagingLeader`
+- Bots read the master in 12 raid files: `ToC/RaidWide/ToCStagingHelpers.cpp` (`StagingLeader`
   :1027-1040: master, else group leader only when there is no master; a master off the instance gives
-  `nullptr`), `ToCActions_FactionChampionsDefence.cpp`, `Uld/FlameLeviathan/UldTriggers_FlameLeviathan.cpp`
-  (`master->GetVehicle()`), `UldTriggers_Thorim.cpp`, `UldActions_Thorim.cpp`, `UldEncounter_Thorim.cpp`,
-  `UldTriggers_YoggSaron.cpp`, `UldEncounter_YoggSaron.cpp`, `UldActions_Auriaya.cpp` (all under
+  `nullptr`), `FactionChampionsDefenceActions.cpp`, `Uld/FlameLeviathan/FlameLeviathanTriggers.cpp`
+  (`master->GetVehicle()`), `ThorimTriggers.cpp`, `ThorimActions.cpp`, `UldEncounter_Thorim.cpp`,
+  `YoggSaronTriggers.cpp`, `UldEncounter_YoggSaron.cpp`, `AuriayaActions.cpp` (all under
   `src/Ai/Raid/`).
 - No strategy starts an encounter. ToC: every stage is Barrett's gossip (core
   `instance_trial_of_the_crusader.cpp:223-252`; `docs/raids/trial-of-the-crusader/README.md:251-290`).

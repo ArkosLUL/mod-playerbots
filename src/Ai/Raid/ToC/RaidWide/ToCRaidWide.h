@@ -7,8 +7,8 @@
 #ifndef PLAYERBOTS_TOCRAIDWIDE_H
 #define PLAYERBOTS_TOCRAIDWIDE_H
 
-#include "ToCHelpers_Opener.h"
-#include "ToCHelpers_ResistAura.h"
-#include "ToCHelpers_Staging.h"
+#include "ToCOpenerHelpers.h"
+#include "ToCResistAuraHelpers.h"
+#include "ToCStagingHelpers.h"
 
 #endif

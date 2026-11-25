@@ -7,17 +7,17 @@
 #ifndef PLAYERBOTS_ULDMULTIPLIERS_H
 #define PLAYERBOTS_ULDMULTIPLIERS_H
 
-#include "UldMultipliers_Shared.h"
-#include "UldMultipliers_IronAssembly.h"
-#include "UldMultipliers_Ignis.h"
-#include "UldMultipliers_XT002.h"
-#include "UldMultipliers_Auriaya.h"
-#include "UldMultipliers_Hodir.h"
-#include "UldMultipliers_Freya.h"
-#include "UldMultipliers_Thorim.h"
-#include "UldMultipliers_Mimiron.h"
-#include "UldMultipliers_Vezax.h"
-#include "UldMultipliers_YoggSaron.h"
-#include "UldMultipliers_Algalon.h"
+#include "UldSharedMultipliers.h"
+#include "IronAssemblyMultipliers.h"
+#include "IgnisMultipliers.h"
+#include "XT002Multipliers.h"
+#include "AuriayaMultipliers.h"
+#include "HodirMultipliers.h"
+#include "FreyaMultipliers.h"
+#include "ThorimMultipliers.h"
+#include "MimironMultipliers.h"
+#include "VezaxMultipliers.h"
+#include "YoggSaronMultipliers.h"
+#include "AlgalonMultipliers.h"
 
 #endif

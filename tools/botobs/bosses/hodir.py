@@ -91,7 +91,7 @@ FIRE_MIN_LIFE_MS = 500
 UNDO_WINDOW_MS = 5000
 FLIP_WINDOW_MS = 5000
 
-# The hold and the stands, as UldEncounter_Hodir.h has them.
+# The hold and the stands, as HodirCommon.h has them.
 CENTRE = (1998.0, -235.5)
 HOLD_LEASH = 25.0
 FIRE_RADIUS = 11.0

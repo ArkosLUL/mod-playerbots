@@ -683,7 +683,7 @@ pass has no baseline, so it is unmeasured.
   (`GameTime::GetGameTimeMS()`); the ToC gate by guid slot alone (the slots in the header make it a
   one-liner); arena-centred ~95 yd sweeps; lazy FC Defence `Update*`; Icehowl's guid slot
   (`DATA_ICEHOWL`, 8) in `RefreshIcehowl`, whose comment wrongly says there is none.
-- Ulduar's two directly pushed multipliers (`UldMultipliers_Shared.cpp`): `UldThreatRedirectMultiplier`
+- Ulduar's two directly pushed multipliers (`UldSharedMultipliers.cpp`): `UldThreatRedirectMultiplier`
   makes seven `GetUldUnitByEntry` lookups per Misdirection/Tricks candidate where one scan would
   serve, and `UlduarBurstWindowMultiplier::EvaluateWindow` ends on an ungated
   `"find target" razorscale` in every other Ulduar fight. Do **not** split `EvaluateWindow` itself:

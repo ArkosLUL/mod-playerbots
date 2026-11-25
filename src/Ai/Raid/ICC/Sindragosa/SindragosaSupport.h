@@ -1,0 +1,25 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCSINDRAGOSASUPPORT_H
+#define PLAYERBOTS_ICCSINDRAGOSASUPPORT_H
+
+#include <string>
+#include <vector>
+
+#include "SindragosaState.h"
+
+namespace IccSindragosa
+{
+void AssignFreedom(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
+void AssignCover(SgState& st, Player* bot, std::vector<Player*> const& members, Creature* boss, uint32 now);
+
+Unit* GetSgFreedomTarget(PlayerbotAI* botAI);
+Unit* GetSgCoverTarget(PlayerbotAI* botAI, std::string& spell);
+Unit* GetSgBeaconHealTarget(PlayerbotAI* botAI, std::string& spell);
+}
+
+#endif
