@@ -5,11 +5,16 @@
 #include "Strategy.h"
 #include "ToCActions_Jaraxxus.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Jaraxxus.h"
+#include "ToCJaraxxusDefensives.h"
+#include "ToCJaraxxusFlames.h"
+#include "ToCJaraxxusPortals.h"
+#include "ToCJaraxxusTanks.h"
+#include "ToCJaraxxusTargets.h"
 #include "ToCMultipliers_Jaraxxus.h"
 #include "ToCTriggers_Jaraxxus.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCJaraxxus;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

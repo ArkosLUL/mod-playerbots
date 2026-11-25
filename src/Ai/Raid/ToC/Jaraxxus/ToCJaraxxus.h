@@ -7,6 +7,12 @@
 #ifndef PLAYERBOTS_TOCJARAXXUS_H
 #define PLAYERBOTS_TOCJARAXXUS_H
 
-#include "ToCHelpers_Jaraxxus.h"
+#include "ToCJaraxxusCommon.h"
+
+namespace TrialOfTheCrusaderHelpers
+{
+using ToCJaraxxus::GetJaraxxus;
+using ToCJaraxxus::JARAXXUS_COMBAT_REACH;
+}
 
 #endif

@@ -1,17 +1,24 @@
-#ifndef PLAYERBOTS_RAID_TOCHELPERS_JARAXXUS_H
-#define PLAYERBOTS_RAID_TOCHELPERS_JARAXXUS_H
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
 
+#ifndef PLAYERBOTS_TOCJARAXXUSCOMMON_H
+#define PLAYERBOTS_TOCJARAXXUSCOMMON_H
+
+#include <cmath>
 #include <string>
 #include <vector>
 
+#include "ObjectGuid.h"
 #include "PlayerbotAI.h"
 #include "Position.h"
 #include "RaidDefensive.h"
 #include "ToCData.h"
 
-namespace TrialOfTheCrusaderHelpers
+namespace ToCJaraxxus
 {
-
 inline constexpr uint32 SPELL_LEGION_FLAME_TRAIL = 66199;
 inline constexpr uint32 SPELL_MISTRESS_KISS = 66334;
 inline constexpr uint32 SPELL_BURNING_INFERNO = 66242;
@@ -52,55 +59,21 @@ enum class JaraxxusFlameRole : uint8
     Dodge
 };
 
+constexpr float SWEEP_RING_STEP = 2.0f;
+constexpr float SWEEP_ANGLE_STEP = static_cast<float>(M_PI) / 8.0f;
+
+Creature* ResolveAlive(Player* bot, ObjectGuid guid);
+Creature* FirstAlive(Player* bot, std::vector<ObjectGuid> const& guids);
+Unit* FindJaraxxus(Player* bot);
+std::vector<Player*> AliveMembersOnMap(Player* bot);
+bool IsEmptyPosition(Position const& position);
+
 Unit* GetJaraxxus(PlayerbotAI* botAI);
-
-bool JaraxxusHasNetherPower(Unit* jaraxxus);
-uint32 JaraxxusNetherPowerStacks(PlayerbotAI* botAI);
-bool JaraxxusIsNetherPowerRemover(Player* bot);
-
 bool HasIncinerateFlesh(Unit* unit);
-Unit* GetIncinerateFleshTarget(PlayerbotAI* botAI);
-
-bool GetJaraxxusBurningInferno(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool GetJaraxxusPersonalHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool JaraxxusRaidCoverHeld(PlayerbotAI* botAI);
-bool JaraxxusMagicHitOnBot(PlayerbotAI* botAI);
-bool JaraxxusRaidCoverPinned(Player* member);
-
 bool IsLegionFlameCarrier(Unit* unit);
 bool HasMistressKiss(Unit* unit);
-
 bool IsJaraxxusAdd(Unit* unit);
-Unit* GetJaraxxusFocusAdd(PlayerbotAI* botAI);
-Unit* GetJaraxxusAssistTankAdd(PlayerbotAI* botAI, uint8 index);
-
-Unit* GetJaraxxusPortalToClear(PlayerbotAI* botAI);
-bool DeriveJaraxxusPortalExit(Player* bot, Unit* portal, Position& spot);
-
-bool JaraxxusThreatCapped(Player* bot);
-
-bool JaraxxusMainTankHolds(PlayerbotAI* botAI);
-bool JaraxxusAssistTankHolds(PlayerbotAI* botAI, uint8 index);
-
-Unit* GetJaraxxusDpsTarget(PlayerbotAI* botAI);
-
-bool JaraxxusIsFelFireballCasting(Unit* boss);
-char const* JaraxxusReadyInterrupt(Player* bot, Unit* boss);
-bool JaraxxusIsFelFireballInterrupter(Player* bot, Unit* boss);
-
 bool JaraxxusSpellHasCastTime(PlayerbotAI* botAI, std::string const& spell, bool withChannels = true);
-
-std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot);
-
-JaraxxusFlameRole GetJaraxxusFlameRole(Player* bot);
-float GetLegionFlameCarrierHeading(Player* bot);
-bool DeriveLegionFlameSpot(Player* bot, JaraxxusFlameRole role, float heading, Position& spot);
-bool IsLegionFlameSpotClear(PlayerbotAI* botAI, Position const& spot);
-bool LegionFlameCrossesPath(Player* bot, Position const& to);
-bool DeriveLegionFlameDetour(Player* bot, Position const& anchor, float maxStep, Position& spot);
-bool JaraxxusAnyLegionFlame(PlayerbotAI* botAI);
-bool JaraxxusFlameNear(PlayerbotAI* botAI);
-
 }
 
 #endif

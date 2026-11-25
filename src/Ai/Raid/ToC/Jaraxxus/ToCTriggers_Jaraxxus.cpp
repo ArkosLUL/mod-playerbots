@@ -1,12 +1,20 @@
 #include "ToCTriggers_Jaraxxus.h"
 #include "ToCData.h"
-#include "ToCHelpers_Jaraxxus.h"
+#include "ToCJaraxxusDefensives.h"
+#include "ToCJaraxxusFlames.h"
+#include "ToCJaraxxusHealing.h"
+#include "ToCJaraxxusInterrupts.h"
+#include "ToCJaraxxusNetherPower.h"
+#include "ToCJaraxxusPortals.h"
+#include "ToCJaraxxusTanks.h"
+#include "ToCJaraxxusTargets.h"
 #include "Playerbots.h"
 #include "PlayerbotAIConfig.h"
 #include "RaidDefensive.h"
 #include "RaidDirectTargeting.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCJaraxxus;
 
 bool JaraxxusFelFireballInterruptibleTrigger::IsActive()
 {
