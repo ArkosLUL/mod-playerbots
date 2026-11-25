@@ -1,6 +1,6 @@
 # Festergut
 
-Boss id 4, slug `festergut`, prefix `fg.`. Code: stem `Festergut` (`src/Ai/Raid/ICC/*/ICC*_Festergut.*`);
+Boss id 4, slug `festergut`, prefix `fg.`. Code: stem `Festergut` (`src/Ai/Raid/ICC/Festergut/`);
 nodes `icc festergut` goo, bloat clear, pungent defensive, pungent cover, tank defensive, bloat swap,
 brake, target, stand; multiplier `icc festergut brake`. Raid conventions: [README.md](README.md). Core:
 `boss_festergut.cpp`.

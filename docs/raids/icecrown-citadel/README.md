@@ -18,37 +18,39 @@ changes so the user can pick which to port. Tactics come from the guides in
 (phases two and three and Frostmourne in `LichKingLate` files, under the one definition; its
 `OwnMovement` rules are `icc lich king movement` (Attack only), `icc lich king late movement` (Attack
 and Reach) and `icc lich king late reach hold` (Attack only, in heroic Frostmourne and on a Val'kyr
-chase round a puddle)). A stem owns:
+chase round a puddle)). A stem's files sit in its encounter's folder, `LichKing/`, `Sindragosa/` and
+`Svalna/` holding their extra stems and `RaidWide/` the raid-wide ones
+([shape](../README.md#boss-folder-shape)). A stem owns:
 
-- `Action/ICCActions_<Stem>`, `Trigger/ICCTriggers_<Stem>`, `Multiplier/ICCMultipliers_<Stem>`;
-- `Util/ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers;
-- `Definition/ICCDefinition_<Stem>.cpp`: one `EncounterDefinition` with its rows and multipliers,
-  the accessor declared in `Definition/ICCDefinitions.h`.
+- `ICCActions_<Stem>`, `ICCTriggers_<Stem>`, `ICCMultipliers_<Stem>`;
+- `ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers;
+- `ICCDefinition_<Stem>.cpp`: one `EncounterDefinition` with its rows and multipliers, the accessor
+  declared in `ICCDefinitions.h`.
 
 A file exists once it has content: `Marrowgar`, `FrostGiant`, `Svalna` and `LichKingLate` have no
 multipliers.
 Raid-wide parts:
 
-- `Util/ICCHelpers_Shared`: helpers several encounters use (class taunt and CC, raid icons, heroic
+- `Shared/ICCHelpers_Shared`: helpers several encounters use (class taunt and CC, raid icons, heroic
   buffs, the cheat helpers).
-- `Util/ICCData.h`: map id, the `CreatureIdsICC` and `SpellIdsICC` enums, and the Defile and
+- `Shared/ICCData.h`: map id, the `CreatureIdsICC` and `SpellIdsICC` enums, and the Defile and
   Malleable Goo ids the spell listeners watch. A new encounter-specific id or position goes in the
   stem's helpers.
-- `Util/ICCEncounterGate.h`: the boss state ids (`IccEncounterId`, mirroring the core's `DataTypes`)
+- `Shared/ICCEncounterGate.h`: the boss state ids (`IccEncounterId`, mirroring the core's `DataTypes`)
   and `IccRaidWideGate`.
-- `Util/ICCSeams.{h,cpp}`: the hooks table and the configs for the raid-wide helpers in
+- `Shared/ICCSeams.{h,cpp}`: the hooks table and the configs for the raid-wide helpers in
   `src/Ai/Raid/` (seams below).
 - Raid-wide definitions, on `IccRaidWideGate` (open, never live), `ICC_BOSS_NONE` and no trace name:
-  `RaidWide` (`Trigger/ICCTriggers_RaidWide`, `Action/ICCActions_RaidWide`,
-  `Definition/ICCDefinition_RaidWide.cpp`: the opener and resistance aura rows, their holds, and the
-  direct-targeting bases) and `Definition/ICCDefinition_HeroicBuffs.cpp` (the strip, [Cheats](#cheats)).
+  `RaidWide` (`RaidWide/ICCTriggers_RaidWide`, `RaidWide/ICCActions_RaidWide`,
+  `RaidWide/ICCDefinition_RaidWide.cpp`: the opener and resistance aura rows, their holds, and the
+  direct-targeting bases) and `RaidWide/ICCDefinition_HeroicBuffs.cpp` (the strip, [Cheats](#cheats)).
   Their rows sit on half steps (`ACTION_RAID + 1.5` the aura, `+ 2.5` the opener swing), so no encounter
   row ties with them; the swing sits above the aura since it lands on the next attack timer, not the
   next GCD.
-- `Util/ICCScripts.{h,cpp}`: per-instance state, the spell listeners, the state reset, the Blood
+- `Shared/ICCScripts.{h,cpp}`: per-instance state, the spell listeners, the state reset, the Blood
   Prince trash hook and the RaidObs name table, registered by `AddSC_IcecrownBotScripts` from
   `src/Script/Playerbots.cpp`.
-- Umbrellas `Action/ICCActions.h`, `Trigger/ICCTriggers.h`, `Multiplier/ICCMultipliers.h` include
+- Umbrellas `ICCActions.h`, `ICCTriggers.h`, `ICCMultipliers.h` include
   every stem; `RS/RSMultipliers.cpp` includes `ICCActions.h`.
 
 **Gates.** An encounter's definition carries its slug from the table below as trace name. A boss
@@ -112,7 +114,7 @@ definition alone:
   until no ICC code writes `rti`, and it never resets `star`. The Marrowgar, Sindragosa and Lich King ticks reset
   a bot's `cross` or `star` `rti` to `skull` once per instance, the Valithria tick a `cross`, and the
   Gunship tick a `star` while its gate is open; a bot that skips those rooms keeps what the old code set.
-- hooks: a row in `HookRows()` (`Util/ICCSeams.cpp`), `{&Icc<Stem>Definition, burstWindow,
+- hooks: a row in `HookRows()` (`Shared/ICCSeams.cpp`), `{&Icc<Stem>Definition, burstWindow,
   openerBosses, resistSchools, fireWantsMastery}`, unused hooks null, the functions in the stem's
   helpers. Only the first row whose definition is live is asked, so none answers before live (the
   table above). `burstWindow` feeds `icc burst window` (`RaidBurstWindow.h`), which with no row lets
@@ -248,7 +250,7 @@ read silent on every other ICC pull. An encounter with a phase publishes it as `
 the first bot to note it. Festergut's and Rotface's traces open on the engage, before their state
 moves, named by the DBC encounter credit, which matches the slug. The last three rows, and Rimefang and
 Spinestalker as `sindragosa`, open through `IccMarkPull` ([Gates](#code-layout-and-registration)); the
-Blood Prince trash through a hook in `Util/ICCScripts.cpp`
+Blood Prince trash through a hook in `Shared/ICCScripts.cpp`
 ([its section](blood-prince-council.md#blood-prince-trash)).
 The dungeon bosses are the kill-credit creatures: Marrowgar, Deathwhisper, Saurfang, Festergut,
 Rotface, Putricide, Valanar, the Blood-Queen, Sindragosa, the Lich King. Gunship and Valithria credit
@@ -335,7 +337,7 @@ listeners.
 
 ## Per-instance state
 
-`IccInstanceState` (`Util/ICCScripts.h`) sits in a `RaidInstanceState` store: `IccState(id)` creates
+`IccInstanceState` (`Shared/ICCScripts.h`) sits in a `RaidInstanceState` store: `IccState(id)` creates
 it, and a has-state read (`ActiveGooPositions`, the reset) uses `Find`. Assignments and latches are
 traced containers, unordered, and no loop over one depends on its order. Saurfang keeps
 `dbs.slot`, `dbs.kill`, `dbs.cc`, `dbs.markheal` and `dbs.protect` in its stem's own
@@ -368,7 +370,7 @@ not dungeon bosses, so a reset on "a dungeon boss left combat" let their latches
 
 ## Spell listeners
 
-`Util/ICCScripts.cpp`, on the caster's map thread, so their probes satisfy RaidObs's threading rule.
+`Shared/ICCScripts.cpp`, on the caster's map thread, so their probes satisfy RaidObs's threading rule.
 Unpaced: each fires once per cast, and 25H goo hits two players at once. A note's `txt` is the spell
 id.
 

@@ -1,7 +1,7 @@
 # Lord Marrowgar
 
-Boss id 0, slug `lord-marrowgar`, prefix `lm.`. Code: stem `Marrowgar` (`src/Ai/Raid/ICC/*/ICC*_Marrowgar.*`),
-`Definition/ICCDefinition_Marrowgar.cpp`. Raid conventions: [README.md](README.md). Guides: Warcraft
+Boss id 0, slug `lord-marrowgar`, prefix `lm.`. Code: stem `Marrowgar` (`src/Ai/Raid/ICC/Marrowgar/`),
+`Marrowgar/ICCDefinition_Marrowgar.cpp`. Raid conventions: [README.md](README.md). Guides: Warcraft
 Tavern 25 and 10, Wowhead, instant-carry.
 
 ## Mechanics

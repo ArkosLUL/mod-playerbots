@@ -1,6 +1,6 @@
 # Professor Putricide
 
-Boss id 6, slug `professor-putricide`, prefix `pp.`. Code: stem `Putricide` (`src/Ai/Raid/ICC/*/ICC*_Putricide.*`);
+Boss id 6, slug `professor-putricide`, prefix `pp.`. Code: stem `Putricide` (`src/Ai/Raid/ICC/Putricide/`);
 nodes `icc putricide` dodge, swap, tank defensive, kite, plague, stack, abomination, brake, target, stand;
 multiplier `icc putricide brake`. Raid conventions: [README.md](README.md). Core: `boss_professor_putricide.cpp`.
 

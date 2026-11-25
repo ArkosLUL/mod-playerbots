@@ -1,7 +1,7 @@
 # Deathbringer Saurfang
 
 Boss id 3, slug `deathbringer-saurfang`, prefix `dbs.`. Code: stem `Saurfang`
-(`src/Ai/Raid/ICC/*/ICC*_Saurfang.*`); nodes `icc dbs` rune swap, rune yield, beast taunt, beast
+(`src/Ai/Raid/ICC/Saurfang/`); nodes `icc dbs` rune swap, rune yield, beast taunt, beast
 control, mark heal, protect, tank defensive, mark defensive, target, stand; multipliers `icc dbs area
 damage`, `icc dbs beacon duty`. Raid conventions: [README.md](README.md). Core:
 `boss_deathbringer_saurfang.cpp`.

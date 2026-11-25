@@ -1,7 +1,7 @@
 # Icecrown Gunship Battle
 
 Boss id 2, slug `icecrown-gunship-battle`, prefix `gsb.`. Code: stem `Gunship`
-(`src/Ai/Raid/ICC/*/ICC*_Gunship.*`). Raid conventions: [README.md](README.md). Guides: Warcraft
+(`src/Ai/Raid/ICC/Gunship/`). Raid conventions: [README.md](README.md). Guides: Warcraft
 Tavern 25 and 10, Wowhead, instant-carry.
 
 ## The battle (core)

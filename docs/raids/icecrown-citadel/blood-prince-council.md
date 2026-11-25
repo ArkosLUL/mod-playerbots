@@ -1,7 +1,7 @@
 # Blood Prince Council
 
 Boss id 7, slug `blood-prince-council`, prefix `bpc.` ([README](README.md)). Code: stem `BloodPrinces`
-(`src/Ai/Raid/ICC/*/ICC*_BloodPrinces.*`); nodes `icc bpc` dodge, flame defensive, lance defensive, dispel,
+(`src/Ai/Raid/ICC/BloodPrinces/`); nodes `icc bpc` dodge, flame defensive, lance defensive, dispel,
 tank defensive, ball, prince taunt, nucleus, soak, target, stand, brake; multipliers `icc bpc` splash,
 brake, direct hit. Core: `boss_blood_prince_council.cpp`.
 
@@ -213,7 +213,7 @@ reads a trash file: banner and cheats.
 
 Boss id 14, slug `blood-prince-trash`, prefix `bpc.`. The state goes `NOT_STARTED` then `DONE` once
 the four spawns guarding the Crimson Hall door (201479, 201482, 201646, 201659) die, never
-`IN_PROGRESS`, and none of the trash is boss-flagged. So a `UnitScript` in `Util/ICCScripts.cpp`
+`IN_PROGRESS`, and none of the trash is boss-flagged. So a `UnitScript` in `Shared/ICCScripts.cpp`
 opens the trace with `RaidObs::MarkPull(map, creature, "blood-prince-trash")` when any spawn of the
 Darkfallen Advisor 37571, Archmage 37664, Blood Knight 37595 or Noble 37663 engages a player (18
 spawns on 631). The pull that kills the last door guard closes on the `DONE`, as `kill`; any other

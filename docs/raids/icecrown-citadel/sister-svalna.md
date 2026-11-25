@@ -1,7 +1,7 @@
 # Sister Svalna
 
 Boss id 9, trace slug `sister-svalna`, prefix `ss.` ([README](README.md)). Code: stem `Svalna`
-(`src/Ai/Raid/ICC/*/ICC*_Svalna.*`), two definitions: `Svalna`, nodes `icc valkyre spear` and `icc
+(`src/Ai/Raid/ICC/Svalna/`), two definitions: `Svalna`, nodes `icc valkyre spear` and `icc
 sister svalna` interrupt, tank defensive, hurl, taunt, target; `SvalnaGauntlet` (below). Core:
 `boss_sister_svalna`, the captains, Crok and `npc_frostwing_vrykul` in `icecrown_citadel.cpp`. Not
 boss-flagged and no kill credit, so only the boss-state table names her trace.

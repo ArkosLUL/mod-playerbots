@@ -1,7 +1,7 @@
 # Blood-Queen Lana'thel
 
 Boss id 8, slug `blood-queen-lana-thel`, prefix `bql.` ([README](README.md)). Code: stem `BloodQueen`
-(`src/Ai/Raid/ICC/*/ICC*_BloodQueen.*`); nodes `icc bql` dodge, vampiric bite, swarming shadows, pact of
+(`src/Ai/Raid/ICC/BloodQueen/`); nodes `icc bql` dodge, vampiric bite, swarming shadows, pact of
 darkfallen, mass dispel, whirl defensive, whirl cover, tank defensive, anti fear, frenzy cc, taunt, brake,
 target, stand; multipliers `icc bql brake`, `icc bql splash`, `icc bql anti fear totem guard`. Core:
 `boss_blood_queen_lana_thel.cpp`.

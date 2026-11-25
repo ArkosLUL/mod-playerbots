@@ -1,6 +1,6 @@
 # Rotface
 
-Boss id 5, slug `rotface`, prefix `rf.`. Code: stem `Rotface` (`src/Ai/Raid/ICC/*/ICC*_Rotface.*`); nodes
+Boss id 5, slug `rotface`, prefix `rf.`. Code: stem `Rotface` (`src/Ai/Raid/ICC/Rotface/`); nodes
 `icc rotface` dodge, freedom, totem, tank defensive, dispel, ooze taunt, kite, carrier, cure walk, target, stand;
 multipliers `icc rotface ooze splash`, `icc rotface self cure`. Raid conventions: [README.md](README.md). Core:
 `boss_rotface.cpp`.

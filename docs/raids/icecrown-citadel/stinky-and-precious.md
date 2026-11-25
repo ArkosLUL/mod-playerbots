@@ -1,7 +1,7 @@
 # Stinky and Precious
 
 Festergut's and Rotface's dogs. Slug `stinky-and-precious`, prefix `dogs.` ([README](README.md)). Code:
-stem `Dogs` (`src/Ai/Raid/ICC/*/ICC*_Dogs.*`); nodes `icc dogs` zombie taunt, tank defensive, decimate
+stem `Dogs` (`src/Ai/Raid/ICC/Dogs/`); nodes `icc dogs` zombie taunt, tank defensive, decimate
 cover, swap, yield, target; multiplier `icc dogs yield`. Core: `npc_stinky_icc` (`boss_festergut.cpp`),
 `npc_precious_icc` (`boss_rotface.cpp`), `spell_stinky_precious_decimate` (`icecrown_citadel.cpp`).
 

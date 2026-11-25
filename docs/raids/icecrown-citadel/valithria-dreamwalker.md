@@ -1,7 +1,7 @@
 # Valithria Dreamwalker
 
 Boss id 10, trace slug `valithria-dreamwalker`, prefix `vd.` ([README](README.md)). Code: stem `Valithria`
-(`src/Ai/Raid/ICC/*/ICC*_Valithria.*`); nodes `icc valithria` dodge, kite, interrupt, freedom, tank
+(`src/Ai/Raid/ICC/Valithria/`); nodes `icc valithria` dodge, kite, interrupt, freedom, tank
 defensive, lust, guardian spirit, beacon, dream, portal, taunt, snare, void, target, heal; multiplier
 `icc valithria splash`. Core: `boss_valithria_dreamwalker.cpp`.
 

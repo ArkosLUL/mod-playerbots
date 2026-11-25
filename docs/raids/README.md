@@ -26,8 +26,10 @@ vehicles, movement stability, reach and per-raid cost are in
 A raid is a folder under `src/Ai/Raid/<Raid>/` mirroring `src/Ai/Raid/Gruul/`, the reference
 implementation: `<X>Strategy`, `<X>Triggers` + `<X>TriggerContext.h`, `<X>Actions` +
 `<X>ActionContext.h`, `<X>Multipliers`, `<X>Helpers`, and `<X>ValueContext.h` for cached lookups.
-Large raids split per boss under `Action/` and `Trigger/` and keep a thin umbrella header
-(`UldActions.h`) that includes the parts, so contexts and registration maps need no edits. There is
+Ulduar, ToC and ICC give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
+owns in `Shared/` and the raid-wide stems in `RaidWide/`, and keep thin umbrella headers
+(`UldActions.h`) at the raid root that include the parts, so contexts and registration maps need no
+edits. There is
 no `CMakeLists.txt`: the core globs `src/**` and puts every source subdirectory on the include path,
 so a new directory needs no build file and includes stay flat (`#include "EoEData.h"`).
 
@@ -41,8 +43,9 @@ lacks is never removed on a zone change (`rs` once was). Its nodes run out of co
 Naming: strategy keys are bare lowercase (`"blacktemple"`); triggers and actions are lowercase,
 space-separated and boss-prefixed; multipliers are `{BossName}{Purpose}Multiplier`.
 
-**Encounter definitions** (`Raid/RaidEncounter.{h,cpp}`) replace that wiring for Ulduar, ToC, EoE,
-OS, Onyxia and Naxx. One file per boss, `<Raid>/Definition/<Raid>Definition_<Boss>.cpp`, declares:
+**Encounter definitions** (`Raid/RaidEncounter.{h,cpp}`) replace that wiring for Ulduar, ToC, ICC,
+EoE, OS, Onyxia and Naxx. One file per boss, `<Raid>Definition_<Boss>.cpp` in the boss folder or
+`<Raid>/Definition/`, declares:
 
 - **rows**: trigger class, action class, priority, `EncounterRow::Mover`. Each name is typed once, as
   the class's `Name` constant; a class built under several names (`BossNatureAspectHoldMultiplier`)

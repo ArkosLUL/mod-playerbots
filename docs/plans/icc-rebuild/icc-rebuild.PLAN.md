@@ -97,7 +97,7 @@ These bind every rebuilt encounter. Sources: **R** `docs/raids/README.md`, **P**
 `docs/engine/action-selection.md`, **O** `docs/systems/observability.md`, **C**
 `docs/systems/consumables-and-burst.md`, **T** `docs/raids/trial-of-the-crusader/README.md`.
 
-1. One `Definition/ICCDefinition_<Stem>.cpp` per encounter. Row classes carry a `static constexpr Name`. (R "File layout and wiring")
+1. One `ICCDefinition_<Stem>.cpp` per encounter. Row classes carry a `static constexpr Name`. (R "File layout and wiring")
 2. Everything sits behind the encounter gate, keyed on the fight (`BossStateGate` by boss id), not on a unit. (R "File layout and wiring")
 3. A config read, a guid lookup or a hand-pushed multiplier is not a gate. (P "Movement that silently no-ops")
 4. Housekeeping (notes, latch writes, wipe resets, buffs and strips) goes in the definition `Tick`, cheap checks first, never in a predicate or `IsActive`. (R "File layout and wiring")
@@ -174,7 +174,7 @@ force, stash, `clean`, a checkout that discards changes.
 **Files a lane may touch.** Its brief's "Owns" list. Anything else only where the brief says so, listed
 in the report. Never this file, `src/Ai/Raid/Uld/`, or `src/Ai/Raid/ToC/` (except `r1-foundation`'s
 hoist). From wave 3 on, the root strategy, the contexts, the umbrella headers, `HookRows()` in
-`src/Ai/Raid/ICC/Util/ICCSeams.cpp` and `docs/raids/icecrown-citadel/README.md` belong to the merge
+`src/Ai/Raid/ICC/Shared/ICCSeams.cpp` and `docs/raids/icecrown-citadel/README.md` belong to the merge
 stage: a boss lane reports what they need.
 
 **Sources.**

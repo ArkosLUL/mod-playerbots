@@ -2,7 +2,7 @@
 
 Boss id 12, trace slug `the-lich-king`, prefix `lk.` ([README](README.md)). Code: stem `LichKing` for
 phase one, the winters, tanks and targeting, stem `LichKingLate` for phases two and three and
-Frostmourne (`src/Ai/Raid/ICC/*/ICC*_LichKing*.*`), one definition. Mechanics: `boss_the_lich_king.cpp`.
+Frostmourne (`src/Ai/Raid/ICC/LichKing/`), one definition. Mechanics: `boss_the_lich_king.cpp`.
 
 ## Mechanics
 
@@ -46,7 +46,7 @@ Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
 
 ## Phase
 
-`IccLichKingPhase(bot, boss)` (`Util/ICCHelpers_LichKing`) reads his script's state and publishes
+`IccLichKingPhase(bot, boss)` (`LichKing/ICCHelpers_LichKing`) reads his script's state and publishes
 `lk.phase`; duties read the raid's phase, harvested if any member is:
 
 | Value | When |
