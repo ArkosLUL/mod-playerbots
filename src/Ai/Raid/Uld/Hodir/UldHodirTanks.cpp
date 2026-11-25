@@ -46,7 +46,7 @@ uint32 GetHodirTankDefensive(PlayerbotAI* botAI, Player* bot, char const* noteKi
         return 0;
 
     Aura const* blows = HodirFrozenBlowsAura(botAI, bot);
-    HodirTankDefensiveLatch& latch = HodirLatchesFor(bot).tankDefensive[bot->GetGUID()];
+    HodirTankDefensiveLatch& latch = Mine(bot).tankDefensive;
 
     char const* waiting = nullptr;
     if (!blows || GetHodir(botAI)->GetVictim() != bot)
@@ -77,24 +77,18 @@ uint32 GetHodirTankDefensive(PlayerbotAI* botAI, Player* bot, char const* noteKi
     return NextTankDefensive(botAI, bot, noteKind, false);
 }
 
-void LatchHodirTankDefensive(PlayerbotAI* botAI, Player* bot)
-{
-    if (Aura const* blows = HodirFrozenBlowsAura(botAI, bot))
-        HodirLatchesFor(bot).tankDefensive[bot->GetGUID()].spentWindow = blows->GetApplyTime();
-}
-
 bool IsHodirTankDefensiveHeld(PlayerbotAI* botAI)
 {
     return IsHodirEngaged(botAI) && botAI->GetBot()->GetHealthPct() >= ULDUAR_HODIR_TANK_DEFENSIVE_LAST_RESORT_PCT;
 }
 
-HodirHoldLatch const* DeriveHodirHold(PlayerbotAI* botAI, Player* bot)
+void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot)
 {
     Unit* hodir = bot ? GetHodir(botAI) : nullptr;
     if (!hodir)
-        return nullptr;
+        return;
 
-    HodirHoldLatch& hold = HodirLatchesFor(bot).hold;
+    HodirHoldLatch& hold = state.hold;
 
     std::list<Creature*> found;
     bot->GetCreatureListWithEntryInGrid(found, NPC_TOASTY_FIRE, ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
@@ -157,11 +151,19 @@ HodirHoldLatch const* DeriveHodirHold(PlayerbotAI* botAI, Player* bot)
     }
     else
         hold.offSince = 0;
+}
 
+HodirHoldLatch const* HodirHoldOf(PlayerbotAI* botAI, Player* bot)
+{
+    HodirState const* state = bot && IsHodirEngaged(botAI) ? HodirStateOf(bot) : nullptr;
+    if (!state)
+        return nullptr;
+
+    HodirHoldLatch const& hold = state->hold;
     if (RaidObs::Active())
     {
         RaidObs::NoteDerived(bot, "hodir.tankhold",
-                             pick ? RaidObs::DescribeAssignment(fire) : std::string("centre"));
+                             !hold.fire.IsEmpty() ? RaidObs::DescribeAssignment(hold.fire) : std::string("centre"));
         RaidObs::NoteDerived(bot, "hodir.hold", RaidObs::DescribeDerived(hold.point));
     }
 

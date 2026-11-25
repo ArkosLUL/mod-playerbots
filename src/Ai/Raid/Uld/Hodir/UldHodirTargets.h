@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ULDHODIRTARGETS_H
 #define PLAYERBOTS_ULDHODIRTARGETS_H
 
+#include "UldHodirState.h"
+
 class Player;
 class PlayerbotAI;
 class Unit;
@@ -15,6 +17,7 @@ namespace UldHodir
 {
 bool IsHodirTrappedAllyBreaker(Player* bot, Unit* block);
 
+void RankHodirBreakers(HodirState& state, PlayerbotAI* botAI, Player* bot);
 Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot);
 
 char const* GetHodirHelperBlockKind(Unit* block);

@@ -7,10 +7,52 @@
 #include "UldHodirState.h"
 
 #include "Player.h"
+#include "RaidObs.h"
+#include "SpellAuras.h"
+#include "UldHodirCommon.h"
+#include "UldHodirStateWrite.h"
 
 namespace UldHodir
 {
-RaidInstanceState<HodirBotLatches> hodirLatches;
+RaidInstanceState<HodirState> hodirStates;
 
-HodirBotLatches& HodirLatchesFor(Player* bot) { return hodirLatches.For(bot->GetInstanceId()); }
+HodirState const* HodirStateOf(Player* bot)
+{
+    return bot->GetInstanceId() ? hodirStates.Find(bot->GetInstanceId()) : nullptr;
+}
+
+HodirMine& Mine(Player* self) { return hodirStates.For(self->GetInstanceId()).mine[self->GetGUID()]; }
+
+HodirMine const* MineOf(Player* self)
+{
+    HodirState const* state = HodirStateOf(self);
+    if (!state)
+        return nullptr;
+
+    auto const mine = state->mine.find(self->GetGUID());
+    return mine != state->mine.end() ? &mine->second : nullptr;
+}
+
+void NoteHodirTankDefensive(PlayerbotAI* botAI, Player* bot)
+{
+    if (Aura const* blows = HodirFrozenBlowsAura(botAI, bot))
+        Mine(bot).tankDefensive.spentWindow = blows->GetApplyTime();
+}
+
+void NoteHodirShedHop(Player* bot, Position const& to)
+{
+    HodirMine& mine = Mine(bot);
+    if (mine.shedHop)
+        mine.shedHop->to = to;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "hodir.shuttle", "hop");
+}
+
+void ReleaseHodirShedHop(Player* bot)
+{
+    HodirMine& mine = Mine(bot);
+    if (mine.shedHop)
+        mine.shedHop->home = Position();
+}
 }

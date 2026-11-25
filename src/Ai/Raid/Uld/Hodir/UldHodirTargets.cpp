@@ -130,18 +130,19 @@ char const* GetHodirHelperBlockKind(Unit* block)
     }
 }
 
-Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
+static bool CollectHodirBreakers(PlayerbotAI* botAI, Player* bot, std::vector<Player*>& candidates,
+                                 std::vector<Creature*>& blocks)
 {
     Unit* boss = GetHodir(botAI);
     if (!bot || !boss)
-        return nullptr;
+        return false;
 
     if (boss->GetHealthPct() < ULDUAR_HODIR_LAST_WAVE_HEALTH_PCT)
-        return nullptr;
+        return false;
 
     Group* group = bot->GetGroup();
     if (!group)
-        return nullptr;
+        return false;
 
     std::vector<Player*> ranged;
     std::vector<Player*> rest;
@@ -161,25 +162,46 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
             rest.push_back(member);
     }
 
-    std::vector<Player*>& candidates = ranged.empty() ? rest : ranged;
+    candidates = ranged.empty() ? rest : ranged;
 
     if (std::find(candidates.begin(), candidates.end(), bot) == candidates.end())
-        return nullptr;
+        return false;
 
     std::list<Creature*> found;
     boss->GetCreatureListWithEntryInGrid(found, NPC_HODIR_FLASH_FREEZE_BLOCK, ULDUAR_HODIR_TRAPPED_ALLY_RANGE);
 
-    std::vector<Creature*> blocks;
     for (Creature* candidate : found)
         if (candidate && candidate->IsAlive())
             blocks.push_back(candidate);
 
-    std::unordered_map<ObjectGuid, Position>& ranks = HodirLatchesFor(bot).blockRank;
+    return true;
+}
+
+void RankHodirBreakers(HodirState& state, PlayerbotAI* botAI, Player* bot)
+{
+    std::vector<Player*> candidates;
+    std::vector<Creature*> blocks;
+    if (!CollectHodirBreakers(botAI, bot, candidates, blocks))
+        return;
+
     if (blocks.empty())
     {
-        ranks.clear();
-        return nullptr;
+        state.blockRank.clear();
+        return;
     }
+
+    for (Player* candidate : candidates)
+        state.blockRank.try_emplace(candidate->GetGUID(), candidate->GetPosition());
+}
+
+Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
+{
+    std::vector<Player*> candidates;
+    std::vector<Creature*> blocks;
+    if (!CollectHodirBreakers(botAI, bot, candidates, blocks) || blocks.empty())
+        return nullptr;
+
+    HodirState const* state = HodirStateOf(bot);
 
     std::sort(candidates.begin(), candidates.end(),
               [](Player* left, Player* right) { return left->GetGUID() < right->GetGUID(); });
@@ -222,11 +244,10 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
     std::vector<Position> spots(total);
     for (size_t i = 0; i < total; ++i)
     {
-        auto const known = ranks.find(candidates[i]->GetGUID());
-        if (known != ranks.end())
-            spots[i] = known->second;
-        else
-            spots[i] = ranks[candidates[i]->GetGUID()] = candidates[i]->GetPosition();
+        spots[i] = candidates[i]->GetPosition();
+        if (state)
+            if (auto const known = state->blockRank.find(candidates[i]->GetGUID()); known != state->blockRank.end())
+                spots[i] = known->second;
     }
 
     std::vector<bool> taken(total, false);

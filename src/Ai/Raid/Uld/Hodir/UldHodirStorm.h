@@ -10,6 +10,7 @@
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Position.h"
+#include "UldHodirState.h"
 
 class Player;
 class PlayerbotAI;
@@ -24,6 +25,9 @@ struct HodirStormGather
     int32 msToPulse = 0;
     int32 msToWalk = 0;
 };
+
+Position const* SeedHodirStormRally(HodirState& state, Player* bot, Player* carrier);
+void LatchHodirStormReceivers(HodirState& state, Player* bot);
 
 bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out);
 

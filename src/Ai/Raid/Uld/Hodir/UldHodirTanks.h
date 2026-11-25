@@ -21,11 +21,10 @@ bool HodirTauntWouldBeSuicide(PlayerbotAI* botAI, Player* bot);
 
 uint32 GetHodirTankDefensive(PlayerbotAI* botAI, Player* bot, char const* noteKind);
 
-void LatchHodirTankDefensive(PlayerbotAI* botAI, Player* bot);
-
 bool IsHodirTankDefensiveHeld(PlayerbotAI* botAI);
 
-HodirHoldLatch const* DeriveHodirHold(PlayerbotAI* botAI, Player* bot);
+void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot);
+HodirHoldLatch const* HodirHoldOf(PlayerbotAI* botAI, Player* bot);
 Position HodirTankSpot(Player* bot, Unit* hodir, HodirHoldLatch const& hold, bool offTank);
 bool IsHodirFrozenBlowsSwapDue(PlayerbotAI* botAI, Player* bot);
 bool IsHodirRedirectDue(PlayerbotAI* botAI, Player* bot);

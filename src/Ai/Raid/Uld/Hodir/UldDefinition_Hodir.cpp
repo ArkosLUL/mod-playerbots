@@ -16,6 +16,7 @@
 #include "UldHodirBuffs.h"
 #include "UldHodirCommon.h"
 #include "UldHodirIcicles.h"
+#include "UldHodirState.h"
 #include "UldHodirStorm.h"
 #include "UldHodirTanks.h"
 #include "UldMultipliers_Hodir.h"
@@ -120,6 +121,8 @@ void DefineHodir(EncounterBuilder& e)
              "shadow resistance aura", "fire resistance aura"});
 
     e.Block("hodir lust hold", Role::Any, IsHodirLustHeld, 0, {"heroism", "bloodlust"});
+
+    e.Tick(&TickHodirEncounter);
 }
 }
 

@@ -42,13 +42,13 @@ static float HodirBuffWalk(Player* bot)
 
 static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& out)
 {
-    std::unordered_map<ObjectGuid, HodirStarlightLatch>& latched = HodirLatchesFor(bot).starlight;
+    std::optional<HodirStarlightLatch>& held = Mine(bot).starlight;
 
     std::vector<Position> const zones =
         GetDynamicObjectPositions(bot, ULDUAR_HODIR_STARLIGHT_SEARCH_RADIUS, SPELL_HODIR_STARLIGHT);
     if (zones.empty())
     {
-        latched.erase(bot->GetGUID());
+        held.reset();
 
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "hodir.starlight", "none");
@@ -72,13 +72,12 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
         return nullptr;
     };
 
-    auto held = latched.find(bot->GetGUID());
-    if (held != latched.end())
+    if (held)
     {
         bool stillUp = false;
         for (Position const& zone : zones)
         {
-            if (zone.GetExactDist2d(&held->second.zone) <= ULDUAR_HODIR_STARLIGHT_ZONE_MATCH)
+            if (zone.GetExactDist2d(&held->zone) <= ULDUAR_HODIR_STARLIGHT_ZONE_MATCH)
             {
                 stillUp = true;
                 break;
@@ -87,13 +86,13 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
 
         if (stillUp)
         {
-            if (char const* reject = standRejects(held->second.stand))
+            if (char const* reject = standRejects(held->stand))
             {
                 uint32 const now = getMSTime();
-                if (!held->second.rejectedSince)
-                    held->second.rejectedSince = now;
+                if (!held->rejectedSince)
+                    held->rejectedSince = now;
 
-                if (getMSTimeDiff(held->second.rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
+                if (getMSTimeDiff(held->rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
                 {
                     if (RaidObs::Active())
                         RaidObs::NoteDerived(bot, "hodir.starlight", std::string("held ") + reject);
@@ -103,18 +102,17 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
             }
             else
             {
-                held->second.rejectedSince = 0;
-                out = held->second.stand;
+                held->rejectedSince = 0;
+                out = held->stand;
 
                 if (RaidObs::Active())
-                    RaidObs::NoteDerived(bot, "hodir.starlight",
-                                         "stand " + RaidObs::DescribeDerived(held->second.zone));
+                    RaidObs::NoteDerived(bot, "hodir.starlight", "stand " + RaidObs::DescribeDerived(held->zone));
 
                 return true;
             }
         }
 
-        latched.erase(held);
+        held.reset();
     }
 
     bool found = false;
@@ -158,7 +156,7 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
     }
 
     if (found)
-        latched[bot->GetGUID()] = HodirStarlightLatch{bestZone, out};
+        held = HodirStarlightLatch{bestZone, out};
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "hodir.starlight",
@@ -169,7 +167,7 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
 
 static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
 {
-    std::unordered_map<ObjectGuid, HodirFireLatch>& latched = HodirLatchesFor(bot).fireStand;
+    std::optional<HodirFireLatch>& held = Mine(bot).fireStand;
 
     std::list<Creature*> found;
     bot->GetCreatureListWithEntryInGrid(found, NPC_TOASTY_FIRE, ULDUAR_HODIR_ROOM_SEARCH_RADIUS);
@@ -199,18 +197,17 @@ static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
                           fire->GetPositionZ()));
     };
 
-    auto held = latched.find(bot->GetGUID());
-    if (held != latched.end())
+    if (held)
     {
         bool const burning = std::any_of(found.begin(), found.end(), [&](Creature* fire)
-                                         { return fire && fire->IsAlive() && fire->GetGUID() == held->second.fire; });
-        if (burning && !standRejects(held->second.stand))
+                                         { return fire && fire->IsAlive() && fire->GetGUID() == held->fire; });
+        if (burning && !standRejects(held->stand))
         {
-            held->second.rejectedSince = 0;
-            out = held->second.stand;
+            held->rejectedSince = 0;
+            out = held->stand;
 
             if (RaidObs::Active())
-                RaidObs::NoteDerived(bot, "hodir.firestand", "stand " + RaidObs::DescribeAssignment(held->second.fire));
+                RaidObs::NoteDerived(bot, "hodir.firestand", "stand " + RaidObs::DescribeAssignment(held->fire));
 
             return true;
         }
@@ -218,10 +215,10 @@ static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
         if (burning)
         {
             uint32 const now = getMSTime();
-            if (!held->second.rejectedSince)
-                held->second.rejectedSince = now;
+            if (!held->rejectedSince)
+                held->rejectedSince = now;
 
-            if (getMSTimeDiff(held->second.rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
+            if (getMSTimeDiff(held->rejectedSince, now) < ULDUAR_HODIR_STAND_REJECT_DROP_MS)
             {
                 if (RaidObs::Active())
                     RaidObs::NoteDerived(bot, "hodir.firestand", "held noreach");
@@ -230,7 +227,7 @@ static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
             }
         }
 
-        latched.erase(held);
+        held.reset();
     }
 
     bool picked = false;
@@ -260,7 +257,7 @@ static bool FindHodirFireStand(PlayerbotAI* botAI, Player* bot, Position& out)
     }
 
     if (picked)
-        latched[bot->GetGUID()] = HodirFireLatch{bestFire, out};
+        held = HodirFireLatch{bestFire, out};
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "hodir.firestand",
@@ -293,7 +290,7 @@ static bool DeriveHodirAnchor(PlayerbotAI* botAI, Player* bot, Position& out, fl
     bool const mainTank = PlayerbotAI::IsMainTank(bot);
     if (mainTank || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
     {
-        HodirHoldLatch const* hold = DeriveHodirHold(botAI, bot);
+        HodirHoldLatch const* hold = HodirHoldOf(botAI, bot);
         if (!hold)
             return false;
 

@@ -8,14 +8,15 @@
 #define PLAYERBOTS_ULDHODIRSTATE_H
 
 #include <ctime>
+#include <optional>
 #include <unordered_map>
 
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 
 class Player;
+class PlayerbotAI;
 
 namespace UldHodir
 {
@@ -67,25 +68,35 @@ struct HodirTankDefensiveLatch
     time_t spentWindow = 0;
 };
 
-struct HodirBotLatches
+struct HodirMine
 {
-    std::unordered_map<ObjectGuid, HodirTankDefensiveLatch> tankDefensive;
-    std::unordered_map<ObjectGuid, ObjectGuid> shelter;
-    std::unordered_map<ObjectGuid, HodirStarlightLatch> starlight;
-    std::unordered_map<ObjectGuid, HodirFireLatch> fireStand;
+    HodirTankDefensiveLatch tankDefensive;
+    ObjectGuid shelter;
+    std::optional<HodirStarlightLatch> starlight;
+    std::optional<HodirFireLatch> fireStand;
+    std::optional<HodirShedHopLatch> shedHop;
+};
+
+struct HodirState
+{
     std::unordered_map<ObjectGuid, HodirStormRally> stormRally;
     std::unordered_map<ObjectGuid, time_t> stormLanding;
     std::unordered_map<ObjectGuid, HodirStormReceiver> stormReceiver;
-    std::unordered_map<ObjectGuid, HodirShedHopLatch> shedHop;
 
     std::unordered_map<ObjectGuid, Position> blockRank;
 
     HodirHoldLatch hold;
+
+    std::unordered_map<ObjectGuid, HodirMine> mine;
 };
 
-extern RaidInstanceState<HodirBotLatches> hodirLatches;
-
-HodirBotLatches& HodirLatchesFor(Player* bot);
+HodirState const* HodirStateOf(Player* bot);
+HodirMine& Mine(Player* self);
+HodirMine const* MineOf(Player* self);
+void NoteHodirTankDefensive(PlayerbotAI* botAI, Player* bot);
+void NoteHodirShedHop(Player* bot, Position const& to);
+void ReleaseHodirShedHop(Player* bot);
+void TickHodirEncounter(PlayerbotAI* botAI);
 }
 
 #endif

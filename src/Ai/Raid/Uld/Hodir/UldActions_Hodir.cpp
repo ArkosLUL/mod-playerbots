@@ -25,6 +25,7 @@
 #include "UldHodirIcicles.h"
 #include "UldHodirShed.h"
 #include "UldHodirStands.h"
+#include "UldHodirState.h"
 #include "UldHodirStorm.h"
 #include "UldHodirTanks.h"
 #include "UldHodirTargets.h"
@@ -190,7 +191,7 @@ bool HodirBitingColdShedAction::Execute(Event /*event*/)
                     MovementPriority::MOVEMENT_COMBAT, speedXY, ULDUAR_HODIR_SHED_HOP_SPEED_Z))
             return false;
 
-        LatchHodirShedHop(bot, hop);
+        NoteHodirShedHop(bot, hop);
         return true;
     }
 
@@ -232,7 +233,7 @@ void HodirBitingColdShedAction::StopShedding()
 {
     _shedding = false;
     _leg = Position();
-    DropHodirShedHop(bot);
+    ReleaseHodirShedHop(bot);
 }
 
 bool HodirRaidPositionAction::Execute(Event /*event*/)
@@ -297,7 +298,7 @@ bool HodirTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    LatchHodirTankDefensive(botAI, bot);
+    NoteHodirTankDefensive(botAI, bot);
     return true;
 }
 

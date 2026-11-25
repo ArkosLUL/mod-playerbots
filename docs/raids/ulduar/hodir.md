@@ -71,7 +71,7 @@ moved with the hold ([pitfalls](../../engine/pitfalls.md#a-solved-table-outlives
 30 is ~4 s of walking against a zone that lives 51 s: with him on a fire, 15 yd reaches 6.7% of the
 legal stands up and 30 reaches 30.5%.
 
-**One hold point per instance, read by both tanks** (`DeriveHodirHold`, `HodirBotLatches::hold`): the
+**One hold point per instance, read by both tanks** (`HodirState::hold`, set by their ticks): the
 centre, or the live Toasty Fire nearest the centre that is within `_HOLD_FIRE_LEASH` **25** of it —
 and the point is **the fire itself**, not a spot beside it. Measured from the centre, never from him,
 so he never ends up more than 25 yd out and every tank spot stays 27+ yd inside the y band he evades
@@ -101,8 +101,8 @@ the caches at (1967, -204) / (2036, -202), all 35+ yd outside anything derived h
   A fixed 4.5, set when his reach was 5, parked him a median 2.5-5.0 yd short once it was 7.5 (his
   holder a median 5-9 yd off), and left 26-37% of the melee in his reach outside the held fire's
   11 yd. Within `_HOLD_BEARING_MIN_GAP` 3 of the point there is no far side, so it takes a fixed
-  bearing into the open floor north-east of the centre. Out of combat it is re-taken every tick and
-  latches on engage; a wipe drops the latch.
+  bearing into the open floor north-east of the centre. The hold is taken on his first engaged tick
+  and re-taken only when the held fire changes, not on a wipe.
 - **The off-tank stands as far off the point, square to the hold bearing**, so a Frozen Blows taunt
   finds him already inside its chase stop and leaves him on the fire. A tank's Biting Cold hops (or
   fallback ±3 yd legs) run square to him for the same reason: neither end may drag him off the fire.
@@ -503,7 +503,7 @@ for **22%**.
   landed, latched on `Aura::GetApplyTime()` — stack counts repeat across carries, so a rise cannot
   tell them apart — and held **per instance**, not per bot, because a carrier and a receiver that
   disagree walk past each other.
-- **The receivers are fixed at landing.** The first gather call to see a new cloud latches every
+- **The receivers are fixed at landing.** The first bot tick to see a new cloud latches every
   damage dealer within `_STORM_CLOUD_COLLECT_LEASH` 15 of its rally on it, each on the nearest cloud
   new in that pass (`LatchHodirStormReceivers`); one still lacking Storm Power keeps its latch, and
   one holding it is latched too and walks in if it lapses during that cloud. A leash tested live lost
@@ -627,8 +627,9 @@ was a mover overshooting. Each cause below is separate, and all of them are stil
 - **Rank the ice-block breakers on latched positions, not live ones.** Live distances re-shuffle the
   assignment every tick and bots flick between a block and the boss; a guid rotation holds still but
   hands blocks to bots across the room, and they were spending 61.6% of their time on ice walking to
-  one. `HodirBotLatches::blockRank` stores where each candidate stood when the wave went up and clears
-  once no block is left, so every bot reads the same numbers for as long as the wave lasts.
+  one. `HodirState::blockRank` stores where each candidate stood when a breaker's tick first saw the
+  wave, and clears once no block is left, so every bot reads the same numbers for as long as the wave
+  lasts.
 - **Nothing walks a bot back into a pool the dodge just left** (`IsHodirWalkThroughLiveIcicle`). The
   position anchor tests the walk against each live icicle's clear; `reach melee`, `reach spell` and
   `set behind` (hodir guard rule, toward any current target, not tanks or healers) and the Storm

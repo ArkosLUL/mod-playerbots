@@ -40,17 +40,16 @@ static bool HoldsHodirStormPower(Unit* unit)
 
 static bool IsHodirStormDealer(Player* member) { return !PlayerbotAI::IsTank(member) && !PlayerbotAI::IsHeal(member); }
 
-bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out)
+Position const* SeedHodirStormRally(HodirState& state, Player* bot, Player* carrier)
 {
     if (!bot || !carrier)
-        return false;
+        return nullptr;
 
     Aura* cloud = HodirStormCloudOn(carrier);
     if (!cloud)
-        return false;
+        return nullptr;
 
-    std::unordered_map<ObjectGuid, HodirStormRally>& latched = HodirLatchesFor(bot).stormRally;
-    HodirStormRally& entry = latched[carrier->GetGUID()];
+    HodirStormRally& entry = state.stormRally[carrier->GetGUID()];
 
     time_t const applied = cloud->GetApplyTime();
     if (entry.applied != applied)
@@ -60,32 +59,43 @@ bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out)
         entry.rally = ValidateStaticFloorPoint(bot, carrier->GetPosition());
     }
 
-    out = entry.rally;
+    return &entry.rally;
+}
+
+bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out)
+{
+    if (!bot || !carrier)
+        return false;
+
+    Aura* cloud = HodirStormCloudOn(carrier);
+    HodirState const* state = cloud ? HodirStateOf(bot) : nullptr;
+    if (!state)
+        return false;
+
+    auto const entry = state->stormRally.find(carrier->GetGUID());
+    if (entry == state->stormRally.end() || entry->second.applied != cloud->GetApplyTime())
+        return false;
+
+    out = entry->second.rally;
     return true;
 }
 
-static Player* GetHodirStormReceiverCarrier(HodirBotLatches& latches, Player* member)
+static Player* GetHodirStormReceiverCarrier(HodirState const& state, Player* member)
 {
-    auto const latch = latches.stormReceiver.find(member->GetGUID());
-    if (latch == latches.stormReceiver.end())
+    auto const latch = state.stormReceiver.find(member->GetGUID());
+    if (latch == state.stormReceiver.end())
         return nullptr;
 
     Player* carrier = ObjectAccessor::GetPlayer(*member, latch->second.carrier);
     Aura const* cloud = carrier && carrier->IsAlive() ? HodirStormCloudOn(carrier) : nullptr;
-    if (cloud && cloud->GetApplyTime() == latch->second.applied)
-        return carrier;
-
-    latches.stormReceiver.erase(latch);
-    return nullptr;
+    return cloud && cloud->GetApplyTime() == latch->second.applied ? carrier : nullptr;
 }
 
-static void LatchHodirStormReceivers(Player* bot)
+void LatchHodirStormReceivers(HodirState& state, Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group)
         return;
-
-    HodirBotLatches& latches = HodirLatchesFor(bot);
 
     std::vector<std::pair<Player*, Position>> landed;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -98,15 +108,14 @@ static void LatchHodirStormReceivers(Player* bot)
         if (!cloud)
             continue;
 
-        time_t& taken = latches.stormLanding[member->GetGUID()];
+        time_t& taken = state.stormLanding[member->GetGUID()];
         if (taken == cloud->GetApplyTime())
             continue;
 
         taken = cloud->GetApplyTime();
 
-        Position rally;
-        if (GetHodirStormCloudRally(bot, member, rally))
-            landed.emplace_back(member, rally);
+        if (Position const* rally = SeedHodirStormRally(state, bot, member))
+            landed.emplace_back(member, *rally);
     }
 
     if (landed.empty())
@@ -119,8 +128,13 @@ static void LatchHodirStormReceivers(Player* bot)
             !IsHodirStormDealer(member) || HodirStormCloudOn(member))
             continue;
 
-        if (!HoldsHodirStormPower(member) && GetHodirStormReceiverCarrier(latches, member))
-            continue;
+        if (!HoldsHodirStormPower(member))
+        {
+            if (GetHodirStormReceiverCarrier(state, member))
+                continue;
+
+            state.stormReceiver.erase(member->GetGUID());
+        }
 
         Player* nearest = nullptr;
         float nearestDist = ULDUAR_HODIR_STORM_CLOUD_COLLECT_LEASH;
@@ -135,7 +149,7 @@ static void LatchHodirStormReceivers(Player* bot)
         }
 
         if (nearest)
-            latches.stormReceiver[member->GetGUID()] =
+            state.stormReceiver[member->GetGUID()] =
                 HodirStormReceiver{nearest->GetGUID(), HodirStormCloudOn(nearest)->GetApplyTime()};
     }
 }
@@ -145,12 +159,11 @@ bool GetHodirStormGather(PlayerbotAI* botAI, Player* bot, HodirStormGather& out)
     if (!bot || !GetHodir(botAI))
         return false;
 
-    LatchHodirStormReceivers(bot);
-
     if (!IsHodirStormDealer(bot) || HoldsHodirStormPower(bot) || HodirStormCloudOn(bot))
         return false;
 
-    Player* carrier = GetHodirStormReceiverCarrier(HodirLatchesFor(bot), bot);
+    HodirState const* state = HodirStateOf(bot);
+    Player* carrier = state ? GetHodirStormReceiverCarrier(*state, bot) : nullptr;
     if (!carrier || !GetHodirStormCloudRally(bot, carrier, out.rally))
         return false;
 

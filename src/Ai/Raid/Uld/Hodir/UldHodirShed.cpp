@@ -66,7 +66,7 @@ static bool DeriveHodirShuttleLeg(PlayerbotAI* botAI, Player* bot, Position& out
     bool const mainTank = PlayerbotAI::IsMainTank(bot);
     if (mainTank || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
     {
-        HodirHoldLatch const* hold = DeriveHodirHold(botAI, bot);
+        HodirHoldLatch const* hold = HodirHoldOf(botAI, bot);
         if (!hold)
             return false;
 
@@ -218,26 +218,22 @@ bool GetHodirShedHop(PlayerbotAI* botAI, Player* bot, Position& out, uint32& fli
     if (!cold)
         return false;
 
-    auto& latches = HodirLatchesFor(bot).shedHop;
-    auto latched = latches.find(bot->GetGUID());
-    if (latched == latches.end() || bot->GetExactDist2d(&latched->second.home) > ULDUAR_HODIR_SHED_HOP_HOME_SLIP)
+    std::optional<HodirShedHopLatch>& latched = Mine(bot).shedHop;
+    if (!latched || bot->GetExactDist2d(&latched->home) > ULDUAR_HODIR_SHED_HOP_HOME_SLIP)
     {
-        Position const to = latched == latches.end() ? Position() : latched->second.to;
-        latched = latches
-                      .insert_or_assign(bot->GetGUID(),
-                                        HodirShedHopLatch{bot->GetPosition(), HodirShedHopAxis(botAI, bot), to})
-                      .first;
+        Position const to = latched ? latched->to : Position();
+        latched = HodirShedHopLatch{bot->GetPosition(), HodirShedHopAxis(botAI, bot), to};
     }
 
-    Position const& home = latched->second.home;
+    Position const& home = latched->home;
 
     if (PlayerbotAI::IsMelee(bot) && !PlayerbotAI::IsTank(bot))
         if (Unit* victim = bot->GetVictim())
             if (victim->GetExactDist2d(&home) > bot->GetMeleeRange(victim))
                 return false;
 
-    float const dx = std::cos(latched->second.axis) * ULDUAR_HODIR_SHED_HOP_HALF;
-    float const dy = std::sin(latched->second.axis) * ULDUAR_HODIR_SHED_HOP_HALF;
+    float const dx = std::cos(latched->axis) * ULDUAR_HODIR_SHED_HOP_HALF;
+    float const dy = std::sin(latched->axis) * ULDUAR_HODIR_SHED_HOP_HALF;
     std::array<Position, 2> ends = {
         ValidateStaticFloorPoint(bot, Position(home.GetPositionX() + dx, home.GetPositionY() + dy, home.GetPositionZ())),
         ValidateStaticFloorPoint(bot, Position(home.GetPositionX() - dx, home.GetPositionY() - dy, home.GetPositionZ()))};
@@ -272,37 +268,17 @@ bool GetHodirShedHop(PlayerbotAI* botAI, Player* bot, Position& out, uint32& fli
     return true;
 }
 
-void LatchHodirShedHop(Player* bot, Position const& to)
-{
-    auto& latches = HodirLatchesFor(bot).shedHop;
-    auto const latched = latches.find(bot->GetGUID());
-    if (latched != latches.end())
-        latched->second.to = to;
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "hodir.shuttle", "hop");
-}
-
 bool IsHodirShedHopInFlight(Player* bot)
 {
     if (!bot || bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != EFFECT_MOTION_TYPE)
         return false;
 
-    auto const& latches = HodirLatchesFor(bot).shedHop;
-    auto const latched = latches.find(bot->GetGUID());
+    HodirMine const* mine = MineOf(bot);
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
-    return latched != latches.end() && bot->GetMotionMaster()->GetDestination(x, y, z) &&
-           latched->second.to.GetExactDist2d(x, y) < 0.1f;
-}
-
-void DropHodirShedHop(Player* bot)
-{
-    auto& latches = HodirLatchesFor(bot).shedHop;
-    auto const latched = latches.find(bot->GetGUID());
-    if (latched != latches.end())
-        latched->second.home = Position();
+    return mine && mine->shedHop && bot->GetMotionMaster()->GetDestination(x, y, z) &&
+           mine->shedHop->to.GetExactDist2d(x, y) < 0.1f;
 }
 
 bool IsHodirBitingColdShedArmed(PlayerbotAI* botAI, Player* bot)

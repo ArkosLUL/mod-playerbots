@@ -44,7 +44,7 @@ Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot)
     if (!bot || !GetHodir(botAI))
         return nullptr;
 
-    std::unordered_map<ObjectGuid, ObjectGuid>& latched = HodirLatchesFor(bot).shelter;
+    ObjectGuid& latched = Mine(bot).shelter;
 
     std::vector<Creature*> candidates;
     std::list<Creature*> found;
@@ -65,7 +65,7 @@ Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot)
 
     if (candidates.empty())
     {
-        latched.erase(bot->GetGUID());
+        latched = ObjectGuid::Empty;
 
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "hodir.shelter", "none");
@@ -75,9 +75,9 @@ Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot)
 
     Creature* best = nullptr;
 
-    if (auto held = latched.find(bot->GetGUID()); held != latched.end())
+    if (!latched.IsEmpty())
         for (Creature* candidate : candidates)
-            if (candidate->GetGUID() == held->second)
+            if (candidate->GetGUID() == latched)
             {
                 best = candidate;
                 break;
@@ -96,7 +96,7 @@ Creature* GetHodirShelter(PlayerbotAI* botAI, Player* bot)
             }
         }
 
-        latched[bot->GetGUID()] = best->GetGUID();
+        latched = best->GetGUID();
     }
 
     if (RaidObs::Active())

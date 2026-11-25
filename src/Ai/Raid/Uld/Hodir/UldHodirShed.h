@@ -21,11 +21,7 @@ bool GetHodirShuttleLeg(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool GetHodirShedHop(PlayerbotAI* botAI, Player* bot, Position& out, uint32& flightMs);
 
-void LatchHodirShedHop(Player* bot, Position const& to);
-
 bool IsHodirShedHopInFlight(Player* bot);
-
-void DropHodirShedHop(Player* bot);
 
 bool IsHodirBitingColdShedArmed(PlayerbotAI* botAI, Player* bot);
 
