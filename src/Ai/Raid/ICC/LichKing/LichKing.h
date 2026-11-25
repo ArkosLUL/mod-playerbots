@@ -7,7 +7,22 @@
 #ifndef PLAYERBOTS_ICCLICHKING_H
 #define PLAYERBOTS_ICCLICHKING_H
 
-#include "ICCHelpers_LichKing.h"
-#include "ICCHelpers_LichKingLate.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccLichKing
+{
+RaidBurstWindow IccLichKingBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetLkOpenerBosses(PlayerbotAI* botAI);
+uint8 IccLichKingResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccLichKing::GetLkOpenerBosses;
+using IccLichKing::IccLichKingBurstWindow;
+using IccLichKing::IccLichKingResistSchools;
 
 #endif

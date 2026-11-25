@@ -1,8 +1,9 @@
 # The Lich King
 
-Boss id 12, trace slug `the-lich-king`, prefix `lk.` ([README](README.md)). Code: stem `LichKing` for
-phase one, the winters, tanks and targeting, stem `LichKingLate` for phases two and three and
-Frostmourne (`src/Ai/Raid/ICC/LichKing/`), one definition. Mechanics: `boss_the_lich_king.cpp`.
+Boss id 12, trace slug `the-lich-king`, prefix `lk.` ([README](README.md)). Code:
+`src/Ai/Raid/ICC/LichKing/`, one definition, stem `LichKing`: `LkState` for phase one, the winters,
+tanks and targeting, `LateState` for phases two and three and Frostmourne, whose rows sit in the
+`LichKingLate` class files. Mechanics: `boss_the_lich_king.cpp`.
 
 ## Mechanics
 
@@ -46,7 +47,7 @@ Val'kyr drop triggers (22515, Z 845.9) stand 64-68 yd out.
 
 ## Phase
 
-`IccLichKingPhase(bot, boss)` (`LichKing/ICCHelpers_LichKing`) reads his script's state and publishes
+`IccLichKingPhase(bot, boss)` (`LichKingCommon`) reads his script's state and publishes
 `lk.phase`; duties read the raid's phase, harvested if any member is:
 
 | Value | When |
@@ -62,7 +63,7 @@ C or 50 yd of F. A unit other than entry 36597 reads `one`: the Lich King voice 
 shares his name. The winters seen are latched per pull, since his transition waits for a hit he takes
 while not casting, so a cast in flight keeps the phase before it for up to 2 s; bots that arrive
 mid-pull take them from his health, and the lust window reads the same phase. A wipe, a kill or an
-intro that evades resets both stems' state; opening stands run only while he walks the intro: out of
+intro that evades resets both states; opening stands run only while he walks the intro: out of
 combat, immune, and no longer under the sit aura 73220, which he carries until Tirion stands him up
 and again after a wipe.
 
@@ -99,8 +100,8 @@ and back once the spot clears.
 ## Duties
 
 Two `RaidInstanceState`s, each a 200 ms scan and 250 ms duty passes, then per bot one walk, highest
-first: quake, trap, plague, trap reach, stand (`LichKing`); Defile, Vile Spirits, the Val'kyr chase
-round a puddle, stack (`LichKingLate`). The walk round a puddle and the stack yield to a plague walk;
+first: quake, trap, plague, trap reach, stand (`LkState`); Defile, Vile Spirits, the Val'kyr chase
+round a puddle, stack (`LateState`). The walk round a puddle and the stack yield to a plague walk;
 trap reach goes on the stand row, since it dodges nothing.
 
 - **Tanks** (`lk.tank`): the holder is his victim when a group tank, else the last holder alive, else
@@ -197,8 +198,8 @@ him; a melee bot on a spirit within 12 yd of him leaves its stack node (`lk.stac
 braked bot gets nothing for him.
 
 Rules: `OwnTargeting`; a `Block` of the pickers, follow, random moves and the pet picker while the
-resolver holds a tank or DPS bot; `OwnMovement` over every Mover row, Attack kept under a `LichKing`
-walk or stand, Attack and Reach under a `LichKingLate` one (a Harvest Soul victim walks to the Spirit
+resolver holds a tank or DPS bot; `OwnMovement` over every Mover row, Attack kept under an `LkState`
+walk or stand, Attack and Reach under a `LateState` one (a Harvest Soul victim walks to the Spirit
 Warden, far stack nodes step into melee), Attack alone in heroic Frostmourne and on a walk round a
 puddle; spell movers blocked; `AvoidAoe` (it flees a few yards at most, against the forced runs),
 tanks' taunts and caster form blocked while live; the tank defensive hold. Multipliers: brake, splash,
@@ -231,7 +232,7 @@ Source, then the choice:
   Siphon heals the Val'kyr 10× whoever it hits.
 - Instance script: the ring is down from the first Quake's shatter until the second winter's cast, so
   bots wait at 42 yd. WT, WH: each Raging Spirit on the tank holding fewer, held facing out.
-- Reach would walk a winter bot into Remorseless Winter: it is held under `LichKing` walks and stands,
+- Reach would walk a winter bot into Remorseless Winter: it is held under `LkState` walks and stands,
   so winter ranged picks stay within 30 yd, every caster's base nuke range.
 - WT, WH: back to 38 yd for the Quake, held for its 5 s. WH (swap once the tank has nothing left):
   Soul Reaper swaps only when no button runs or is ready for the hit; `NextTankDefensive` alone reads

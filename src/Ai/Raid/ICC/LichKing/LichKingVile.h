@@ -1,0 +1,26 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGVILE_H
+#define PLAYERBOTS_ICCLICHKINGVILE_H
+
+#include <vector>
+
+#include "LichKingState.h"
+
+namespace IccLichKing
+{
+void DetectVileCast(LateState& st, Creature* boss, IccLichKingPhaseId phase, uint32 now);
+void UpdateVileWave(LateState& st, Player* bot, std::vector<Player*> const& members, IccLichKingPhaseId phase,
+                    uint32 now);
+bool VileWalk(LateState const& st, LateBot& bs, PlayerbotAI* botAI, LateWalkKind& kind, Position& spot);
+
+uint32 GetLkSoakGuard(PlayerbotAI* botAI);
+bool IsLkTrapDue(PlayerbotAI* botAI);
+void NoteLkTrapDropped(PlayerbotAI* botAI);
+}
+
+#endif

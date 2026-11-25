@@ -1,0 +1,355 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingStands.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <tuple>
+#include <unordered_set>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "LichKingSpirits.h"
+#include "LichKingTraps.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr uint32 STAND_CAP_MS = 15000;
+constexpr uint32 STAND_REST_MS = 3000;
+
+constexpr Polar HOLDER_SPOT{180.0f, 12.0f};
+constexpr Polar OPENING_SPOT{180.0f, 14.0f};
+constexpr Polar ADD_PILE{90.0f, 17.0f};
+constexpr Polar RANGED_ROUND{0.0f, 8.0f};
+constexpr float LATTICE_SPACING = 6.0f;
+constexpr float LATTICE_REACH = 12.0f;
+constexpr float LATTICE_PILE_MIN = 12.0f;
+constexpr float LATTICE_HOLDER_MAX = 28.0f;
+
+constexpr float WINTER_INNER = 51.0f;
+constexpr float WINTER_OUTER = 57.0f;
+constexpr float WINTER_SPACING = 6.0f;
+constexpr float RANGED_CLUSTER_10N = 20.5f;
+constexpr float RANGED_CLUSTER = 60.0f;
+constexpr size_t SPHERE_GUARD_SHARE = 3;
+
+std::vector<Position> const& Lattice()
+{
+    static std::vector<Position> const nodes = []
+    {
+        Position const round = PolarSpot(RANGED_ROUND);
+        Position const pile = PolarSpot(ADD_PILE);
+        Position const holder = PolarSpot(HOLDER_SPOT);
+        std::vector<std::tuple<int, float, float>> found;
+        for (int i = -3; i <= 3; ++i)
+            for (int j = -3; j <= 3; ++j)
+            {
+                float const x = round.GetPositionX() + LATTICE_SPACING * (static_cast<float>(i) + 0.5f * j);
+                float const y = round.GetPositionY() + LATTICE_SPACING * 0.8660254f * static_cast<float>(j);
+                Position const node(x, y, FLOOR_Z);
+                float const distance = node.GetExactDist2d(round);
+                if (distance <= LATTICE_REACH + 0.01f && node.GetExactDist2d(pile) >= LATTICE_PILE_MIN &&
+                    node.GetExactDist2d(holder) <= LATTICE_HOLDER_MAX)
+                    found.emplace_back(static_cast<int>(std::lround(distance * 10.0f)), x, y);
+            }
+
+        std::sort(found.begin(), found.end());
+        std::vector<Position> out;
+        for (auto const& node : found)
+            out.emplace_back(std::get<1>(node), std::get<2>(node), FLOOR_Z);
+
+        return out;
+    }();
+
+    return nodes;
+}
+
+Position WinterSlotSpot(WinterSlot const& slot, bool tenNormal, bool standable)
+{
+    uint8 const column = slot.index / 2;
+    float const r = slot.index % 2 ? WINTER_OUTER : WINTER_INNER;
+    float const step = WINTER_SPACING / r * 180.0f / static_cast<float>(M_PI);
+    float const base = slot.ranged ? (tenNormal ? RANGED_CLUSTER_10N : RANGED_CLUSTER) : 0.0f;
+    float const deg = slot.ranged ? base + column * step : base - column * step;
+    return PolarSpot({deg, standable ? r : DAMAGED_HOLD});
+}
+
+bool StandsOnLattice(Player* member)
+{
+    return IsLkDutyBot(member) && !IsLkTankPlayer(member) &&
+           (IsLkHealer(member) || (IsRaidDpsBot(member) && !PlayerbotAI::IsMelee(member)));
+}
+
+void StandFor(LkState const& st, Player* bot, Creature* boss, StandKind& kind, Position& wanted, std::string& note)
+{
+    kind = StandKind::None;
+    note = "none";
+    bool const live = boss->IsInCombat();
+    IccLichKingPhaseId const phase = live ? st.phase : IccLichKingPhaseId::One;
+    if (phase == IccLichKingPhaseId::One)
+    {
+        if (bot->GetGUID() == st.holder)
+        {
+            kind = live ? StandKind::Holder : StandKind::Opening;
+            wanted = PolarSpot(live ? HOLDER_SPOT : OPENING_SPOT);
+            note = "holder";
+        }
+        else if (bot->GetGUID() == st.freeTank || bot->GetGUID() == st.standIn)
+        {
+            kind = StandKind::AddTank;
+            wanted = PolarSpot(ADD_TANK_SPOT);
+            note = "addtank";
+        }
+        else if (StandsOnLattice(bot))
+        {
+            auto const itr = st.rangedNode.find(bot->GetGUID());
+            if (itr != st.rangedNode.end() && itr->second < Lattice().size())
+            {
+                kind = StandKind::Ranged;
+                wanted = Lattice()[itr->second];
+                note = "ranged " + std::to_string(itr->second + 1);
+            }
+        }
+
+        if (!live && kind != StandKind::None)
+            note = "opening";
+
+        return;
+    }
+
+    if (!IsWinter(phase) || st.quake)
+        return;
+
+    int const index = SpiritTankIndex(st, bot->GetGUID());
+    if (index >= 0)
+    {
+        kind = StandKind::Spirit;
+        wanted = SpiritTankStand(st, bot, static_cast<size_t>(index));
+        note = "spirit";
+        return;
+    }
+
+    if (IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot) && st.ringStandable && MeleeSpiritStand(st, wanted))
+    {
+        kind = StandKind::Spirit;
+        note = "spirit";
+        return;
+    }
+
+    auto const itr = st.winterSlots.find(bot->GetGUID());
+    if (itr == st.winterSlots.end())
+        return;
+
+    kind = StandKind::Winter;
+    wanted = WinterSlotSpot(itr->second, st.tenNormal, st.ringStandable);
+    char const* cluster = itr->second.ranged ? "ranged " : itr->second.guard ? "guard " : "tank ";
+    note = std::string("winter ") + cluster + std::to_string(itr->second.index + 1);
+}
+}
+
+void AssignRangedNodes(LkState& st, std::vector<Player*> const& members)
+{
+    std::vector<Player*> ranged;
+    std::unordered_set<ObjectGuid> roster;
+    for (Player* member : members)
+        if (StandsOnLattice(member))
+        {
+            ranged.push_back(member);
+            roster.insert(member->GetGUID());
+        }
+
+    for (auto itr = st.rangedNode.begin(); itr != st.rangedNode.end();)
+        itr = roster.count(itr->first) ? std::next(itr) : st.rangedNode.erase(itr);
+
+    std::sort(ranged.begin(), ranged.end(), IccGuidLess());
+    size_t const count = Lattice().size();
+    if (!count)
+        return;
+
+    std::vector<uint8> used(count, 0);
+    for (auto const& entry : st.rangedNode)
+        if (entry.second < count)
+            ++used[entry.second];
+
+    for (Player* member : ranged)
+    {
+        if (st.rangedNode.count(member->GetGUID()))
+            continue;
+
+        size_t pick = 0;
+        for (size_t node = 1; node < count; ++node)
+            if (used[node] < used[pick])
+                pick = node;
+
+        ++used[pick];
+        st.rangedNode[member->GetGUID()] = static_cast<uint8>(pick);
+    }
+}
+
+void AssignWinterSlots(LkState& st, std::vector<Player*> const& members)
+{
+    if (!IsWinter(st.phase))
+    {
+        st.winterOf = IccLichKingPhaseId::One;
+        st.winterSlots.clear();
+        return;
+    }
+
+    if (st.winterOf != st.phase)
+    {
+        st.winterOf = st.phase;
+        st.winterSlots.clear();
+        st.winterNext[0] = 0;
+        st.winterNext[1] = 0;
+    }
+
+    std::vector<Player*> tanks;
+    std::vector<Player*> melee;
+    std::vector<Player*> healers;
+    std::vector<Player*> ranged;
+    for (Player* member : members)
+    {
+        if (!IsLkDutyBot(member) || SpiritTankIndex(st, member->GetGUID()) >= 0)
+            continue;
+
+        if (IsLkTankPlayer(member))
+            tanks.push_back(member);
+        else if (IsLkHealer(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsMelee(member))
+            melee.push_back(member);
+        else
+            ranged.push_back(member);
+    }
+
+    for (auto* list : {&tanks, &melee, &healers, &ranged})
+        std::sort(list->begin(), list->end(), IccGuidLess());
+
+    std::vector<Player*> guards;
+    if (!st.tenNormal)
+    {
+        std::stable_sort(ranged.begin(), ranged.end(), [](Player* a, Player* b)
+                         { return a->getClass() == CLASS_HUNTER && b->getClass() != CLASS_HUNTER; });
+        size_t const count = (ranged.size() + SPHERE_GUARD_SHARE - 1) / SPHERE_GUARD_SHARE;
+        guards.assign(ranged.begin(), ranged.begin() + count);
+        ranged.erase(ranged.begin(), ranged.begin() + count);
+    }
+
+    size_t const tankHealers = st.tenNormal ? healers.size() : (healers.size() + 1) / 2;
+    std::vector<Player*> cluster(tanks);
+    cluster.insert(cluster.end(), melee.begin(), melee.end());
+    cluster.insert(cluster.end(), healers.begin(), healers.begin() + tankHealers);
+    size_t const middle = (cluster.size() / 2) & ~size_t{1};
+    cluster.insert(cluster.begin() + middle, guards.begin(), guards.end());
+
+    auto const place = [&](Player* member, bool rangedCluster, bool guard)
+    {
+        if (st.winterSlots.count(member->GetGUID()))
+            return;
+
+        uint8& next = st.winterNext[rangedCluster ? 1 : 0];
+        st.winterSlots[member->GetGUID()] = {rangedCluster, next, guard};
+        ++next;
+    };
+
+    std::unordered_set<ObjectGuid> guardOf;
+    for (Player* member : guards)
+        guardOf.insert(member->GetGUID());
+
+    for (Player* member : cluster)
+        place(member, false, guardOf.count(member->GetGUID()) != 0);
+    for (size_t i = tankHealers; i < healers.size(); ++i)
+        place(healers[i], true, false);
+    for (Player* member : ranged)
+        place(member, true, false);
+}
+
+void UpdateStand(LkState const& st, LkBotState& bs, Player* bot, Creature* boss, uint32 now)
+{
+    StandKind kind = StandKind::None;
+    Position wanted;
+    std::string note = "none";
+    if (boss->IsInCombat() || IsIntro(boss))
+        StandFor(st, bot, boss, kind, wanted, note);
+
+    if (kind != bs.stand || (kind != StandKind::None && bs.standWanted.GetExactDist2d(wanted) > RELATCH))
+    {
+        bs.stand = kind;
+        bs.standWanted = wanted;
+        bs.standSpot = wanted;
+        bs.standHeld = false;
+        bs.standSinceMs = now;
+        bs.standResting = false;
+        bs.standBlockedMs = 0;
+    }
+
+    bs.standNote = note;
+    if (kind == StandKind::None)
+        return;
+
+    if (bs.standResting)
+    {
+        if (getMSTimeDiff(bs.standRestMs, now) < STAND_REST_MS)
+            return;
+
+        bs.standResting = false;
+        bs.standSinceMs = now;
+    }
+
+    bool const parked = bs.walk == WalkKind::Stand && bs.walkParked;
+    if (parked || bs.walk != WalkKind::Stand)
+        bs.standSinceMs = now;
+    else if (getMSTimeDiff(bs.standSinceMs, now) > STAND_CAP_MS)
+    {
+        bs.standResting = true;
+        bs.standRestMs = now;
+        return;
+    }
+
+    Position const from = bot->GetPosition();
+    auto const fouled = [&](Position const& spot)
+    {
+        return NearestTrap(st, spot) < TRAP_CLEAR ||
+               (from.GetExactDist2d(spot) > UNPARK && !SegmentClearOfTraps(st, from, spot));
+    };
+
+    if (!fouled(bs.standWanted))
+    {
+        bs.standSpot = bs.standWanted;
+        bs.standHeld = false;
+        return;
+    }
+
+    if (!bs.standHeld && bs.standSpot.GetExactDist2d(bs.standWanted) > 0.1f && !fouled(bs.standSpot))
+        return;
+
+    if (bs.standBlockedMs && getMSTimeDiff(bs.standBlockedMs, now) < SWEEP_RETRY_MS)
+        return;
+
+    Position clear;
+    if (SweepAround(st, bot, bs.standWanted, clear))
+    {
+        bs.standSpot = clear;
+        bs.standHeld = false;
+        bs.standBlockedMs = 0;
+        return;
+    }
+
+    bs.standHeld = true;
+    bs.standBlockedMs = now;
+}
+}

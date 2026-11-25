@@ -1,0 +1,402 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGSTATE_H
+#define PLAYERBOTS_ICCLICHKINGSTATE_H
+
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "LichKingCommon.h"
+#include "ObjectGuid.h"
+#include "Position.h"
+#include "RaidInstanceState.h"
+#include "RaidObs.h"
+
+namespace IccLichKing
+{
+enum class WalkKind : uint8
+{
+    None,
+    Quake,
+    Trap,
+    Plague,
+    Reach,
+    Stand
+};
+
+enum class StandKind : uint8
+{
+    None,
+    Opening,
+    Holder,
+    AddTank,
+    Ranged,
+    Winter,
+    Spirit
+};
+
+enum class PlagueMode : uint8
+{
+    None,
+    Walk,
+    Delivered,
+    Isolate
+};
+
+enum class CureRule : uint8
+{
+    None,
+    Delivered,
+    AddTank,
+    Isolated,
+    Emergency
+};
+
+struct AddInfo
+{
+    ObjectGuid guid;
+    uint32 entry = 0;
+    Position pos;
+    float healthPct = 100.0f;
+    bool emerged = false;
+    bool inCombat = false;
+    ObjectGuid victim;
+    bool enraged = false;
+    bool frenzied = false;
+};
+
+struct SpiritInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    float healthPct = 100.0f;
+    bool rooted = false;
+    bool passive = false;
+    bool inCombat = false;
+    ObjectGuid victim;
+};
+
+struct SphereInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    bool inCombat = false;
+    float toVictim = 1000.0f;
+};
+
+struct TrapInfo
+{
+    ObjectGuid guid;
+    Position pos;
+};
+
+struct TauntDuty
+{
+    char const* rule = nullptr;
+    ObjectGuid unit;
+    bool aoe = false;
+};
+
+struct CureDuty
+{
+    ObjectGuid carrier;
+    CureRule rule = CureRule::None;
+};
+
+struct WinterSlot
+{
+    bool ranged = false;
+    uint8 index = 0;
+    bool guard = false;
+};
+
+struct FloorMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    FloorContext ctx;
+};
+
+struct LkBotState
+{
+    WalkKind walk = WalkKind::None;
+    Position walkSpot;
+    bool walkParked = false;
+    bool owned = false;
+
+    StandKind stand = StandKind::None;
+    Position standWanted;
+    Position standSpot;
+    bool standHeld = false;
+    uint32 standSinceMs = 0;
+    bool standResting = false;
+    uint32 standRestMs = 0;
+    uint32 standBlockedMs = 0;
+    std::string standNote = "none";
+
+    bool trap = false;
+    ObjectGuid trapGuid;
+    Position trapSpot;
+    uint32 trapBlockedMs = 0;
+
+    bool reach = false;
+    bool reachValid = false;
+    ObjectGuid reachTrap;
+    ObjectGuid reachPick;
+    Position reachBasis;
+    Position reachSpot;
+    uint32 reachBlockedMs = 0;
+
+    PlagueMode plague = PlagueMode::None;
+    ObjectGuid plagueAdd;
+    ObjectGuid plagueJump;
+    Position plagueBasis;
+    Position plagueSpot;
+    bool plagueValid = false;
+    uint32 plagueBlockedMs = 0;
+
+    bool quake = false;
+    Position quakeSpot;
+};
+
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    Unit* pick = nullptr;
+};
+
+struct LkState
+{
+    uint32 pullMs = 0;
+
+    uint32 scanMs = 0;
+    bool scanned = false;
+    std::vector<AddInfo> adds;
+    std::vector<SpiritInfo> spirits;
+    std::vector<SphereInfo> spheres;
+    std::vector<TrapInfo> traps;
+
+    uint32 dutyMs = 0;
+    bool dutiesRan = false;
+    IccLichKingPhaseId phase = IccLichKingPhaseId::One;
+    bool reachedThree = false;
+    uint8 winters = 0;
+    bool heroic = false;
+    bool tenNormal = false;
+    bool ringStandable = true;
+    bool quake = false;
+
+    ObjectGuid holder;
+    ObjectGuid freeTank;
+    ObjectGuid standIn;
+    RaidObs::ObsGuidMap<uint8> tank{"lk.tank"};
+    RaidObs::ObsGuidSet brake{"lk.brake"};
+    std::unordered_map<ObjectGuid, TauntDuty> taunts;
+    std::vector<ObjectGuid> spiritTanks;
+    std::unordered_map<ObjectGuid, ObjectGuid> spiritTank;
+
+    std::unordered_set<ObjectGuid> carriers;
+    std::unordered_map<ObjectGuid, CureDuty> cures;
+    std::unordered_map<ObjectGuid, ObjectGuid> tranq;
+    RaidObs::ObsGuidMap<ObjectGuid> stun{"lk.stun"};
+    std::unordered_map<ObjectGuid, uint32> stunSince;
+    std::unordered_map<ObjectGuid, uint32> stunTried;
+    std::unordered_map<ObjectGuid, ObjectGuid> silence;
+
+    std::unordered_map<ObjectGuid, uint8> rangedNode;
+    IccLichKingPhaseId winterOf = IccLichKingPhaseId::One;
+    std::unordered_map<ObjectGuid, WinterSlot> winterSlots;
+    uint8 winterNext[2] = {0, 0};
+
+    uint32 humanCallMs = 0;
+    bool humanCallRan = false;
+
+    std::unordered_map<ObjectGuid, LkBotState> bots;
+    std::unordered_map<ObjectGuid, TargetMemo> targets;
+    std::unordered_map<ObjectGuid, FloorMemo> floors;
+};
+
+enum class LateWalkKind : uint8
+{
+    None,
+    DefileRun,
+    DefileClear,
+    Puddle,
+    Soak,
+    Trap,
+    FrostmourneLead,
+    FrostmourneFollow,
+    Stack,
+    Round,
+};
+
+struct ValkyrInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    bool carrier = false;
+    bool siphoner = false;
+    float healthPct = 100.0f;
+};
+
+struct PuddleInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    float radius = 0.0f;
+};
+
+struct LateSpiritInfo
+{
+    ObjectGuid guid;
+    Position pos;
+    bool woken = false;
+};
+
+struct ControlCast
+{
+    ObjectGuid by;
+    uint32 castMs = 0;
+};
+
+struct LateBot
+{
+    IccLichKingPhaseId phase = IccLichKingPhaseId::One;
+
+    LateWalkKind walk = LateWalkKind::None;
+    Position walkSpot;
+    bool walkParked = false;
+    bool owned = false;
+    bool reachHeld = false;
+
+    uint32 defileFor = 0;
+    bool defileValid = false;
+    Position defileSpot;
+    uint32 defileBlockedMs = 0;
+
+    ObjectGuid puddle;
+    bool puddleValid = false;
+    Position puddleSpot;
+    uint32 puddleBlockedMs = 0;
+
+    ObjectGuid chase;
+    bool roundValid = false;
+    Position roundStep;
+
+    uint32 guard = 0;
+    bool trapDue = false;
+
+    ObjectGuid controlTarget;
+    uint32 controlSpell = 0;
+    bool controlStun = false;
+
+    LkHarvestDuty harvest = LkHarvestDuty::None;
+    ObjectGuid harvestTarget;
+    std::string harvestSpell;
+};
+
+struct LateTargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    Unit* pick = nullptr;
+    char const* rule = nullptr;
+};
+
+struct LateState
+{
+    uint32 platformScanMs = 0;
+    bool platformScanned = false;
+    std::vector<ValkyrInfo> valkyrs;
+    std::vector<PuddleInfo> puddles;
+    std::vector<LateSpiritInfo> viles;
+
+    uint32 fmScanMs = 0;
+    bool fmScanned = false;
+    std::vector<LateSpiritInfo> bombs;
+    std::vector<LateSpiritInfo> wicked;
+    ObjectGuid warden;
+    ObjectGuid terenas;
+    uint8 ripScans = 0;
+
+    uint32 platformDutyMs = 0;
+    bool platformDutiesRan = false;
+    uint32 fmDutyMs = 0;
+    bool fmDutiesRan = false;
+
+    ObjectGuid holder;
+    ObjectGuid freeTank;
+
+    uint8 frameFor = 0;
+    float frame = 0.0f;
+    Position anchor;
+    Position holderSpot;
+    Position freeSpot;
+    Position stackCentre;
+    bool stackValid = false;
+    std::vector<Position> nodes;
+    std::unordered_map<ObjectGuid, size_t> node;
+
+    RaidObs::ObsValue<uint8> side{"lk.side"};
+    uint8 oldSide = 0;
+    bool vileCasting = false;
+
+    uint32 defileCastMs = 0;
+    ObjectGuid defileTarget;
+    bool defileActive = false;
+    bool defileRunValid = false;
+    Position defileRunSpot;
+
+    std::vector<ObjectGuid> carriers;
+    std::unordered_map<ObjectGuid, ObjectGuid> bucket;
+    std::unordered_map<ObjectGuid, ControlCast> stunCast;
+    std::unordered_map<ObjectGuid, ControlCast> slowCast;
+    std::unordered_map<ObjectGuid, ObjectGuid> stunner;
+    std::unordered_map<ObjectGuid, ObjectGuid> slower;
+    std::unordered_set<ObjectGuid> hammered;
+    std::unordered_map<ObjectGuid, uint32> siphonTaunted;
+
+    bool wave = false;
+    uint32 waveMs = 0;
+    ObjectGuid soaker;
+    ObjectGuid trapper;
+    bool trapDropped = false;
+    bool soakValid = false;
+    Position soakSpot;
+    Position trapSpot;
+
+    ObjectGuid leader;
+    bool leaderLatched = false;
+    Position leaderPos;
+    bool dodging = false;
+    bool dodgeSoonOnly = false;
+    Position dodgeSpot;
+
+    std::unordered_map<ObjectGuid, LateBot> bots;
+    std::unordered_map<ObjectGuid, LateTargetMemo> targets;
+};
+
+extern RaidInstanceState<LkState> lkStates;
+extern RaidInstanceState<std::unordered_set<ObjectGuid>> lkRtiChecked;
+extern RaidInstanceState<LateState> lateStates;
+
+LkState* StateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+LkState* LiveStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+LkBotState const* BotOf(LkState const& st, Player* bot);
+LateState* LateStateOf(PlayerbotAI* botAI);
+LateState* LiveLateStateOf(PlayerbotAI* botAI, Creature** boss = nullptr);
+LateBot* BotOf(LateState& st, Player* bot);
+LateBot const* BotOf(LateState const& st, Player* bot);
+
+void TickLkEncounter(PlayerbotAI* botAI);
+void TickLkLate(PlayerbotAI* botAI);
+}
+
+#endif

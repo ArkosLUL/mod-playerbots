@@ -1,0 +1,511 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingTargets.h"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "Creature.h"
+#include "LichKingSpirits.h"
+#include "LichKingState.h"
+#include "LichKingTanks.h"
+#include "LichKingValkyrs.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "RaidDirectTargeting.h"
+#include "RaidObs.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr float VILE_SHOOT_RANGE = 20.0f;
+
+bool IsSkullUnit(Unit* unit)
+{
+    if (!unit)
+        return false;
+
+    switch (unit->GetEntry())
+    {
+        case NPC_THE_LICH_KING:
+        case NPC_LK_DRUDGE_GHOUL:
+        case NPC_LK_SHAMBLING_HORROR:
+        case NPC_LK_RAGING_SPIRIT:
+        case NPC_LK_ICE_SPHERE:
+        case NPC_LK_VALKYR:
+        case NPC_LK_VILE_SPIRIT:
+        case NPC_LK_WICKED_SPIRIT:
+        case NPC_LK_SPIRIT_WARDEN:
+            return true;
+        default:
+            return false;
+    }
+}
+
+template <typename Info>
+Info const* Lowest(std::vector<Info> const& list, std::function<bool(Info const&)> const& wanted)
+{
+    Info const* best = nullptr;
+    for (Info const& info : list)
+        if (wanted(info) && (!best || info.healthPct < best->healthPct))
+            best = &info;
+
+    return best;
+}
+
+Unit* WinterPick(Player* bot, LkState const& st, char const*& rule)
+{
+    rule = "winter";
+    bool const ranged = IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot);
+    auto const inReach = [&](Position const& pos) { return !ranged || bot->GetExactDist2d(pos) <= RANGED_REACH; };
+
+    if (SpiritTankIndex(st, bot->GetGUID()) >= 0)
+    {
+        ObjectGuid const own = bot->GetGUID();
+        auto const mine = [&](SpiritInfo const& spirit)
+        {
+            auto const itr = st.spiritTank.find(spirit.guid);
+            return spirit.inCombat && itr != st.spiritTank.end() && itr->second == own;
+        };
+
+        SpiritInfo const* onMe =
+            Lowest<SpiritInfo>(st.spirits, [&](SpiritInfo const& s) { return mine(s) && s.victim == own; });
+        SpiritInfo const* any = onMe ? onMe : Lowest<SpiritInfo>(st.spirits, mine);
+        if (any)
+            if (Unit* unit = FoeOf(bot, any->guid))
+            {
+                rule = "spirit";
+                return unit;
+            }
+
+        if (own == st.freeTank)
+            if (AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.inCombat; }))
+                if (Unit* unit = FoeOf(bot, add->guid))
+                {
+                    rule = "leftover";
+                    return unit;
+                }
+
+        return nullptr;
+    }
+
+    if (!IsRaidDpsBot(bot))
+        return nullptr;
+
+    if (ranged)
+    {
+        SphereInfo const* nearest = nullptr;
+        for (SphereInfo const& sphere : st.spheres)
+            if (sphere.inCombat && inReach(sphere.pos) && (!nearest || sphere.toVictim < nearest->toVictim))
+                nearest = &sphere;
+
+        if (nearest)
+            if (Unit* unit = FoeOf(bot, nearest->guid))
+            {
+                rule = "sphere";
+                return unit;
+            }
+    }
+    else
+    {
+        if (SpiritInfo const* spirit = HeldSpirit(st))
+            if (Unit* unit = FoeOf(bot, spirit->guid))
+            {
+                rule = "spirit";
+                return unit;
+            }
+
+        if (AddInfo const* add = HeldLeftover(st))
+            if (Unit* unit = FoeOf(bot, add->guid))
+            {
+                rule = "leftover";
+                return unit;
+            }
+    }
+
+    if (SpiritInfo const* spirit =
+            Lowest<SpiritInfo>(st.spirits, [&](SpiritInfo const& s) { return s.inCombat && inReach(s.pos); }))
+        if (Unit* unit = FoeOf(bot, spirit->guid))
+        {
+            rule = "spirit";
+            return unit;
+        }
+
+    if (AddInfo const* add = Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && inReach(a.pos); }))
+        if (Unit* unit = FoeOf(bot, add->guid))
+        {
+            rule = "leftover";
+            return unit;
+        }
+
+    return nullptr;
+}
+
+Unit* PhaseOnePick(Player* bot, LkState const& st, Creature* boss, char const*& rule)
+{
+    rule = "boss";
+    if (bot->GetGUID() == st.freeTank)
+    {
+        ObjectGuid const own = bot->GetGUID();
+        AddInfo const* loose = nullptr;
+        for (AddInfo const& add : st.adds)
+            if (add.emerged && add.inCombat && add.victim != own &&
+                (!loose || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(loose->pos)))
+                loose = &add;
+
+        AddInfo const* pick =
+            loose ? loose : Lowest<AddInfo>(st.adds, [&](AddInfo const& a) { return a.inCombat && a.victim == own; });
+        if (pick)
+            if (Unit* unit = FoeOf(bot, pick->guid))
+            {
+                rule = loose ? "loose" : "add";
+                return unit;
+            }
+    }
+    else if (bot->GetGUID() == st.standIn)
+    {
+        ObjectGuid const own = bot->GetGUID();
+        AddInfo const* loose = nullptr;
+        AddInfo const* held = nullptr;
+        for (AddInfo const& add : st.adds)
+        {
+            if (add.entry != NPC_LK_DRUDGE_GHOUL || !add.emerged || !add.inCombat)
+                continue;
+
+            if (add.victim != own)
+            {
+                if (!loose || bot->GetExactDist2d(add.pos) < bot->GetExactDist2d(loose->pos))
+                    loose = &add;
+            }
+            else if (!held || add.healthPct > held->healthPct)
+                held = &add;
+        }
+
+        if (AddInfo const* pick = loose ? loose : held)
+            if (Unit* unit = FoeOf(bot, pick->guid))
+            {
+                rule = loose ? "loose" : "add";
+                return unit;
+            }
+    }
+    else if (bot->GetGUID() != st.holder && st.heroic && IsRaidDpsBot(bot) && PlayerbotAI::IsMelee(bot))
+    {
+        if (AddInfo const* add = Lowest<AddInfo>(st.adds, [](AddInfo const& a) { return a.frenzied && a.inCombat; }))
+            if (Unit* unit = FoeOf(bot, add->guid))
+            {
+                rule = "frenzy";
+                return unit;
+            }
+    }
+
+    return boss;
+}
+
+Unit* LatePhasePick(Player* bot, LkState const& st, Creature* boss, char const*& rule)
+{
+    rule = "boss";
+    ObjectGuid const own = bot->GetGUID();
+    if (own == st.holder)
+        return boss;
+
+    if (own == st.freeTank)
+    {
+        SpiritInfo const* loose = nullptr;
+        for (SpiritInfo const& spirit : st.spirits)
+            if (spirit.inCombat && !spirit.passive && spirit.victim != own &&
+                (!loose || bot->GetExactDist2d(spirit.pos) < bot->GetExactDist2d(loose->pos)))
+                loose = &spirit;
+
+        SpiritInfo const* pick =
+            loose ? loose
+                  : Lowest<SpiritInfo>(st.spirits, [&](SpiritInfo const& s) { return s.inCombat && s.victim == own; });
+        if (pick)
+            if (Unit* unit = FoeOf(bot, pick->guid))
+            {
+                rule = "spirit";
+                return unit;
+            }
+
+        return boss;
+    }
+
+    if (!IsRaidDpsBot(bot))
+        return boss;
+
+    if (PlayerbotAI::IsRanged(bot))
+    {
+        SphereInfo const* nearest = nullptr;
+        for (SphereInfo const& sphere : st.spheres)
+            if (sphere.inCombat && (!nearest || sphere.toVictim < nearest->toVictim))
+                nearest = &sphere;
+
+        if (nearest)
+            if (Unit* unit = FoeOf(bot, nearest->guid))
+            {
+                rule = "sphere";
+                return unit;
+            }
+    }
+
+    if (SpiritInfo const* spirit = Lowest<SpiritInfo>(st.spirits, [](SpiritInfo const& s) { return s.inCombat; }))
+        if (Unit* unit = FoeOf(bot, spirit->guid))
+        {
+            rule = "spirit";
+            return unit;
+        }
+
+    return boss;
+}
+
+Unit* ResolveTarget(PlayerbotAI* botAI, LkState const& st, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    if (!IsLkTankPlayer(bot) && !IsRaidDpsBot(bot))
+        return nullptr;
+
+    bool const braked = st.brake.count(bot->GetGUID()) != 0;
+    if (Unit* skull = GetRaidHumanSkull(botAI, &IsSkullUnit))
+        if (!braked || skull != boss)
+        {
+            if (RaidObs::Active())
+                NoteDerived(bot, "lk.target", Tag("skull", skull));
+
+            return skull;
+        }
+
+    if (st.phase == IccLichKingPhaseId::Outro)
+    {
+        bool const open = boss->IsLevitating() && bot->IsValidAttackTarget(boss);
+        if (RaidObs::Active())
+            NoteDerived(bot, "lk.target", open ? Tag("outro", boss) : std::string("outro"));
+
+        return open ? boss : nullptr;
+    }
+
+    char const* lateRule = nullptr;
+    Unit* late = GetLkLateTarget(botAI, lateRule);
+    if (late || IccLichKingInFrostmourne(bot))
+    {
+        if (RaidObs::Active())
+            NoteDerived(bot, "lk.target", late ? Tag(lateRule ? lateRule : "late", late) : std::string("frostmourne"));
+
+        return late;
+    }
+
+    if (bot->GetVehicle() || HarvestStunned(bot))
+    {
+        NoteDerived(bot, "lk.target", "held");
+        return nullptr;
+    }
+
+    char const* rule = "none";
+    Unit* pick = nullptr;
+    if (IsWinter(st.phase))
+        pick = WinterPick(bot, st, rule);
+    else if (st.phase == IccLichKingPhaseId::One)
+        pick = PhaseOnePick(bot, st, boss, rule);
+    else if (st.phase == IccLichKingPhaseId::Two || st.phase == IccLichKingPhaseId::Three)
+        pick = LatePhasePick(bot, st, boss, rule);
+
+    if (pick == boss && (!boss->IsInCombat() || !bot->IsValidAttackTarget(boss)))
+        pick = nullptr;
+
+    if (pick == boss && braked)
+    {
+        NoteDerived(bot, "lk.target", "brake");
+        return nullptr;
+    }
+
+    if (RaidObs::Active())
+        NoteDerived(bot, "lk.target", pick ? Tag(rule, pick) : std::string(rule));
+
+    return pick;
+}
+
+Unit* Pickable(Player* bot, Creature* unit)
+{
+    return unit && unit->IsAlive() && unit->IsInCombat() && !unit->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+                   bot->IsValidAttackTarget(unit)
+               ? unit
+               : nullptr;
+}
+
+Unit* Resolve(PlayerbotAI* botAI, LateState const& st, Creature* boss, char const*& rule)
+{
+    Player* bot = botAI->GetBot();
+    LateBot const* bs = BotOf(st, bot);
+    bool const dps = IsRaidDpsBot(bot);
+    if (!bs || (!dps && !IsLkTankPlayer(bot)) || !bot->IsAlive() || bot->GetVehicle() || HarvestStunned(bot, boss))
+        return nullptr;
+
+    bool const ranged = PlayerbotAI::IsRanged(bot);
+    if (InFrostmourne(bot))
+    {
+        if (!IsHeroic(bot))
+        {
+            Unit* warden = Pickable(bot, CreatureOf(bot, st.warden));
+            if (warden)
+                rule = "warden";
+
+            return warden;
+        }
+
+        if (!dps || !ranged)
+            return nullptr;
+
+        Player* leader = PlayerOf(bot, st.leader);
+        Position const from = leader ? leader->GetPosition() : bot->GetPosition();
+        Unit* best = nullptr;
+        float bestDistance = 0.0f;
+        for (LateSpiritInfo const& spirit : st.wicked)
+        {
+            if (!spirit.woken)
+                continue;
+
+            float const distance = from.GetExactDist2d(spirit.pos);
+            if (best && distance >= bestDistance)
+                continue;
+
+            Unit* unit = Pickable(bot, CreatureOf(bot, spirit.guid));
+            if (unit && bot->IsWithinCombatRange(unit, RANGED_REACH))
+            {
+                best = unit;
+                bestDistance = distance;
+            }
+        }
+
+        if (best)
+            rule = "wicked";
+
+        return best;
+    }
+
+    if (bs->phase == IccLichKingPhaseId::Two)
+    {
+        auto const bucket = st.bucket.find(bot->GetGUID());
+        if (bucket != st.bucket.end())
+            if (Unit* valkyr = Pickable(bot, CarrierOf(st, bot, bucket->second)))
+                if (bs->chase == valkyr->GetGUID() || InReach(bot, valkyr))
+                {
+                    rule = "valkyr";
+                    return valkyr;
+                }
+
+        if (!dps || !ranged || !IsHeroic(bot))
+            return nullptr;
+
+        Unit* best = nullptr;
+        for (ValkyrInfo const& info : st.valkyrs)
+        {
+            if (!info.siphoner || (best && info.healthPct >= best->GetHealthPct()))
+                continue;
+
+            if (Unit* unit = Pickable(bot, CreatureOf(bot, info.guid)))
+                best = unit;
+        }
+
+        if (best)
+            rule = "siphon";
+
+        return best;
+    }
+
+    if (bs->phase != IccLichKingPhaseId::Three || !dps || !ranged || !st.stackValid)
+        return nullptr;
+
+    Unit* best = nullptr;
+    float bestDistance = 0.0f;
+    for (LateSpiritInfo const& vile : st.viles)
+    {
+        float const distance = st.stackCentre.GetExactDist2d(vile.pos);
+        if (!vile.woken || distance > VILE_SHOOT_RANGE || (best && distance >= bestDistance))
+            continue;
+
+        if (Unit* unit = Pickable(bot, CreatureOf(bot, vile.guid)))
+        {
+            best = unit;
+            bestDistance = distance;
+        }
+    }
+
+    if (best)
+        rule = "vile";
+
+    return best;
+}
+}
+
+Unit* GetLkTarget(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    LkState* st = LiveStateOf(botAI, &boss);
+    if (!st)
+        return nullptr;
+
+    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    uint32 const now = getMSTime();
+    if (!memo.set || memo.ms != now)
+    {
+        memo.set = true;
+        memo.ms = now;
+        memo.pick = ResolveTarget(botAI, *st, boss);
+    }
+
+    return memo.pick;
+}
+
+bool IsLkTargetHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if ((!IsLkTankPlayer(bot) && !IsRaidDpsBot(bot)) || !IsLkLive(botAI))
+        return false;
+
+    if (bot->GetVehicle() || HarvestStunned(bot) || IsLkLateTargetHeld(botAI))
+        return true;
+
+    return IsLkBraked(botAI) && !GetLkTarget(botAI);
+}
+
+Unit* GetLkLateTarget(PlayerbotAI* botAI, char const*& rule)
+{
+    rule = nullptr;
+    Creature* boss = nullptr;
+    LateState* st = LiveLateStateOf(botAI, &boss);
+    if (!st)
+        return nullptr;
+
+    LateTargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    uint32 const now = getMSTime();
+    if (!memo.set || memo.ms != now)
+    {
+        memo.set = true;
+        memo.ms = now;
+        memo.rule = nullptr;
+        memo.pick = Resolve(botAI, *st, boss, memo.rule);
+    }
+
+    rule = memo.rule;
+    return memo.pick;
+}
+
+bool IsLkLateTargetHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if ((!IsLkTankPlayer(bot) && !IsRaidDpsBot(bot)) || !InFrostmourne(bot) || !LiveLateStateOf(botAI))
+        return false;
+
+    char const* rule = nullptr;
+    return !GetLkLateTarget(botAI, rule);
+}
+}

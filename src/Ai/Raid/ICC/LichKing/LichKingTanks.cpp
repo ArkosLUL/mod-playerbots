@@ -1,0 +1,388 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingTanks.h"
+
+#include <algorithm>
+#include <unordered_set>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "RaidHumanTankCall.h"
+#include "RaidObs.h"
+#include "RaidTankDefensive.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+constexpr float BRAKE_CAP = 0.9f;
+constexpr float BRAKE_RELEASE = 0.8f;
+constexpr float AOE_TAUNT_RADIUS = 10.0f;
+constexpr size_t AOE_TAUNT_MIN = 2;
+constexpr uint32 SPELL_CHALLENGING_SHOUT = 1161;
+constexpr uint32 SPELL_CHALLENGING_ROAR = 5209;
+constexpr uint32 SIPHON_DEFENSIVE_STACKS = 15;
+constexpr float TANK_LOW_PCT = 40.0f;
+constexpr float TANK_LAST_RESORT_PCT = 25.0f;
+
+bool IsFighting(IccLichKingPhaseId phase)
+{
+    return phase == IccLichKingPhaseId::One || phase == IccLichKingPhaseId::Two ||
+           phase == IccLichKingPhaseId::Three;
+}
+
+uint32 AoeTauntSpell(Player* tank)
+{
+    uint32 const spellId = tank->getClass() == CLASS_WARRIOR ? SPELL_CHALLENGING_SHOUT
+                           : tank->getClass() == CLASS_DRUID ? SPELL_CHALLENGING_ROAR
+                                                             : 0;
+    return spellId && KnownReady(tank, spellId) ? spellId : 0;
+}
+
+void AssignStandIn(LkState& st, std::vector<Player*> const& members)
+{
+    ObjectGuid const previous = st.standIn;
+    st.standIn.Clear();
+    if (st.freeTank || st.phase != IccLichKingPhaseId::One)
+        return;
+
+    for (Player* member : members)
+        if (IsLkTankPlayer(member) && member->GetGUID() != st.holder)
+            return;
+
+    Player* best = nullptr;
+    for (Player* member : members)
+    {
+        bool const dk = member->getClass() == CLASS_DEATH_KNIGHT;
+        if (!IsLkDutyBot(member) || !IsRaidDpsBot(member) || UnableToAct(member) ||
+            (!dk && member->getClass() != CLASS_PALADIN))
+            continue;
+
+        if (member->GetGUID() == previous)
+        {
+            best = member;
+            break;
+        }
+
+        bool const bestDk = best && best->getClass() == CLASS_DEATH_KNIGHT;
+        if (!best || (dk != bestDk ? dk : member->GetGUID() < best->GetGUID()))
+            best = member;
+    }
+
+    if (best)
+        st.standIn = best->GetGUID();
+}
+
+bool ReaperUncovered(Player* holder, Creature* boss)
+{
+    Aura const* aura = holder->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+    if (!aura)
+        return false;
+
+    uint32 const needMs = aura->GetDuration() > 0 ? static_cast<uint32>(aura->GetDuration()) : 0;
+    return !RunningTankDefensive(holder, false, needMs) && !ReadyTankDefensiveSpell(holder, false, 0, needMs);
+}
+
+uint32 HumanWindowHitMs(LkState const& st, Player* member, Creature* boss, bool& window)
+{
+    window = false;
+    if (Aura const* reaper = member->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss)))
+    {
+        window = true;
+        return reaper->GetDuration() > 0 ? static_cast<uint32>(reaper->GetDuration()) : 0;
+    }
+
+    window = member->GetGUID() == st.holder && boss->GetVictim() == member &&
+             boss->GetAuraCount(SPELL_LK_PLAGUE_SIPHON) >= SIPHON_DEFENSIVE_STACKS;
+    return 0;
+}
+}
+
+void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss)
+{
+    std::unordered_set<ObjectGuid> roster;
+    for (Player* member : members)
+        roster.insert(member->GetGUID());
+
+    auto const holds = [&](Player* player)
+    { return player && roster.count(player->GetGUID()) && IsLkTankPlayer(player) && !UnableToAct(player); };
+
+    std::vector<Player*> botTanks;
+    for (Player* member : members)
+        if (IsLkDutyBot(member) && IsLkTankPlayer(member))
+            botTanks.push_back(member);
+
+    std::sort(botTanks.begin(), botTanks.end(), IccGuidLess());
+
+    Unit* victim = boss->IsInCombat() ? boss->GetVictim() : nullptr;
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    if (!holds(holder))
+        holder = PlayerOf(bot, st.holder);
+    if (!holds(holder))
+        holder = GetGroupMainTank(bot);
+    for (auto itr = botTanks.begin(); !holds(holder) && itr != botTanks.end(); ++itr)
+        holder = *itr;
+
+    st.holder = holds(holder) ? holder->GetGUID() : ObjectGuid::Empty;
+    st.freeTank.Clear();
+    for (Player* tank : botTanks)
+        if (tank->GetGUID() != st.holder && holds(tank))
+        {
+            st.freeTank = tank->GetGUID();
+            break;
+        }
+
+    AssignStandIn(st, members);
+
+    std::vector<ObjectGuid> dropped;
+    for (auto const& entry : st.tank)
+        if (entry.first != st.holder && entry.first != st.freeTank && entry.first != st.standIn)
+            dropped.push_back(entry.first);
+
+    for (ObjectGuid const& guid : dropped)
+        st.tank.erase(guid);
+
+    if (st.holder)
+        st.tank[st.holder] = static_cast<uint8>(LkTankRole::Holder);
+    if (st.freeTank)
+        st.tank[st.freeTank] = static_cast<uint8>(LkTankRole::Free);
+    if (st.standIn)
+        st.tank[st.standIn] = static_cast<uint8>(LkTankRole::StandIn);
+}
+
+void AssignTaunts(LkState& st, Player* bot, Creature* boss)
+{
+    st.taunts.clear();
+    if (!boss->IsInCombat() || st.phase == IccLichKingPhaseId::Outro ||
+        st.phase == IccLichKingPhaseId::Frostmourne)
+        return;
+
+    Player* holder = PlayerOf(bot, st.holder);
+    Player* freeTank = PlayerOf(bot, st.freeTank);
+    auto const elect = [&](Player* tank, char const* rule, ObjectGuid const& unit, bool aoe)
+    {
+        if (tank && IsLkDutyBot(tank) && !st.taunts.count(tank->GetGUID()))
+            st.taunts[tank->GetGUID()] = {rule, unit, aoe};
+    };
+
+    Unit* victim = boss->GetVictim();
+    bool const aggressive = !boss->HasReactState(REACT_PASSIVE) && IsFighting(st.phase);
+
+    if (aggressive && st.phase != IccLichKingPhaseId::One && holder && freeTank && victim == holder &&
+        ReaperUncovered(holder, boss))
+        elect(freeTank, "reaper", boss->GetGUID(), false);
+
+    if (aggressive && holder && victim && victim != holder)
+    {
+        Player* held = victim->ToPlayer();
+        if (!(held && IsLkTankPlayer(held)))
+            elect(holder, "back", boss->GetGUID(), false);
+    }
+
+    for (SpiritInfo const& spirit : st.spirits)
+    {
+        auto const itr = st.spiritTank.find(spirit.guid);
+        if (spirit.rooted || spirit.passive || itr == st.spiritTank.end() || spirit.victim == itr->second)
+            continue;
+
+        Player* held = PlayerOf(bot, spirit.victim);
+        if (held && IsLkTankPlayer(held) && !IsLkDutyBot(held))
+            continue;
+
+        elect(PlayerOf(bot, itr->second), "spirit", spirit.guid, false);
+    }
+
+    if (Player* standIn = PlayerOf(bot, st.standIn))
+    {
+        AddInfo const* nearest = nullptr;
+        for (AddInfo const& add : st.adds)
+            if (add.entry == NPC_LK_DRUDGE_GHOUL && add.emerged && add.inCombat && add.victim != st.standIn &&
+                (!nearest || standIn->GetExactDist2d(add.pos) < standIn->GetExactDist2d(nearest->pos)))
+                nearest = &add;
+
+        if (nearest)
+            elect(standIn, "add", nearest->guid, false);
+    }
+
+    if (freeTank && (st.phase == IccLichKingPhaseId::One || IsWinter(st.phase)))
+    {
+        AddInfo const* nearest = nullptr;
+        size_t close = 0;
+        for (AddInfo const& add : st.adds)
+        {
+            if (!add.emerged || !add.inCombat || add.victim == st.freeTank)
+                continue;
+
+            if (freeTank->GetExactDist2d(add.pos) <= AOE_TAUNT_RADIUS)
+                ++close;
+
+            if (!nearest || freeTank->GetExactDist2d(add.pos) < freeTank->GetExactDist2d(nearest->pos))
+                nearest = &add;
+        }
+
+        if (nearest)
+            elect(freeTank, "add", nearest->guid, close >= AOE_TAUNT_MIN && AoeTauntSpell(freeTank));
+    }
+}
+
+void UpdateBrake(LkState& st, Player* bot, Creature* boss)
+{
+    bool hold = false;
+    Player* holder = PlayerOf(bot, st.holder);
+    if (boss->IsInCombat() && IsFighting(st.phase) && !boss->HasReactState(REACT_PASSIVE) && holder &&
+        holder != bot)
+    {
+        float const top = boss->GetThreatMgr().GetThreat(holder);
+        float const own = boss->GetThreatMgr().GetThreat(bot);
+        float const share = st.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
+        hold = top > 0.0f && own > 0.0f && own >= share * top;
+    }
+
+    if (hold)
+        st.brake.insert(bot->GetGUID());
+    else
+        st.brake.erase(bot->GetGUID());
+}
+
+void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now)
+{
+    if (st.humanCallRan && getMSTimeDiff(st.humanCallMs, now) < HUMAN_CALL_CHECK_MS)
+        return;
+
+    st.humanCallRan = true;
+    st.humanCallMs = now;
+    if (!boss->IsInCombat())
+        return;
+
+    for (Player* member : LkMembersOnMap(sender))
+    {
+        if (IsLkDutyBot(member) || !IsLkTankPlayer(member))
+            continue;
+
+        bool window = false;
+        uint32 const hitInMs = HumanWindowHitMs(st, member, boss, window);
+        bool const low = member->GetHealthPct() < TANK_LOW_PCT;
+        if (!low && !window)
+            continue;
+
+        bool const reaper = member->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+        if (uint32 const spellId = ReadyTankDefensiveSpell(member, !reaper, 0, hitInMs))
+            CallHumanTankDefensive(sender, member, spellId, hitInMs,
+                                   low ? "you are low" : hitInMs ? "Soul Reaper lands" : "Plague Siphon is high",
+                                   "lk.humancall");
+    }
+}
+
+LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player)
+{
+    LkState* st = player ? StateOf(botAI) : nullptr;
+    if (!st)
+        return LkTankRole::None;
+
+    auto const itr = st->tank.find(player->GetGUID());
+    return itr != st->tank.end() ? static_cast<LkTankRole>(itr->second) : LkTankRole::None;
+}
+
+Player* GetLkHolder(PlayerbotAI* botAI)
+{
+    LkState* st = StateOf(botAI);
+    return st ? PlayerOf(botAI->GetBot(), st->holder) : nullptr;
+}
+
+Player* GetLkFreeTank(PlayerbotAI* botAI)
+{
+    LkState* st = StateOf(botAI);
+    return st ? PlayerOf(botAI->GetBot(), st->freeTank) : nullptr;
+}
+
+bool IsLkTankDefensiveHeld(PlayerbotAI* botAI)
+{
+    return IsLkLive(botAI) && botAI->GetBot()->GetHealthPct() >= TANK_LAST_RESORT_PCT;
+}
+
+uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind)
+{
+    Creature* boss = nullptr;
+    LkState* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !boss->IsInCombat() || !IsLkDutyBot(bot) || !IsLkTankPlayer(bot) || UnableToAct(bot))
+        return 0;
+
+    bool const low = bot->GetHealthPct() < TANK_LOW_PCT;
+    bool const reaper = bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LK_SOUL_REAPER, boss));
+    bool const siphon = st->holder == bot->GetGUID() && boss->GetVictim() == bot &&
+                        boss->GetAuraCount(SPELL_LK_PLAGUE_SIPHON) >= SIPHON_DEFENSIVE_STACKS;
+    bool enrage = false;
+    if (st->freeTank == bot->GetGUID())
+        for (AddInfo const& add : st->adds)
+        {
+            bool answered = false;
+            for (auto const& entry : st->tranq)
+                answered = answered || entry.second == add.guid;
+
+            enrage = enrage || (add.enraged && add.victim == bot->GetGUID() && !answered);
+        }
+
+    if (!low && !reaper && !siphon && !enrage)
+    {
+        if (noteKind)
+            NoteDerived(bot, noteKind, "idle");
+
+        return 0;
+    }
+
+    return NextTankDefensive(botAI, bot, noteKind, !reaper);
+}
+
+Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell)
+{
+    aoeSpell = 0;
+    Creature* boss = nullptr;
+    LkState* st = LiveStateOf(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsLkDutyBot(bot) || (!IsLkTankPlayer(bot) && st->standIn != bot->GetGUID()) || UnableToAct(bot))
+        return nullptr;
+
+    auto const itr = st->taunts.find(bot->GetGUID());
+    if (itr == st->taunts.end())
+        return nullptr;
+
+    Unit* unit = itr->second.unit == boss->GetGUID() ? boss : ObjectAccessor::GetCreature(*bot, itr->second.unit);
+    if (!unit || !unit->IsAlive() || !bot->IsValidAttackTarget(unit))
+        return nullptr;
+
+    if (itr->second.aoe && bot->GetExactDist2d(unit) <= AOE_TAUNT_RADIUS)
+        if (uint32 const spellId = AoeTauntSpell(bot))
+        {
+            aoeSpell = spellId;
+            return unit;
+        }
+
+    if (!ClassTauntReady(botAI) || bot->GetExactDist(unit) > TAUNT_RANGE || !bot->IsWithinLOSInMap(unit) ||
+        unit->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_TAUNT_IMMUNE)
+        return nullptr;
+
+    return unit;
+}
+
+bool IsLkBraked(PlayerbotAI* botAI)
+{
+    LkState* st = LiveStateOf(botAI);
+    return st && st->brake.count(botAI->GetBot()->GetGUID());
+}
+}

@@ -1,0 +1,39 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGWALKS_H
+#define PLAYERBOTS_ICCLICHKINGWALKS_H
+
+#include "LichKingState.h"
+
+namespace IccLichKing
+{
+void UpdateQuake(LkState& st, Creature* boss);
+void UpdateWalks(LkState& st, LkBotState& bs, Player* bot, Creature* boss, Unit* pick, uint32 now);
+void Leave(LateState& st, Player* bot);
+void UpdateBot(LateState& st, LateBot& bs, PlayerbotAI* botAI, Creature* boss, IccLichKingPhaseId phase,
+               bool inFm, uint32 now);
+
+bool IsLkMovementOwned(PlayerbotAI* botAI);
+
+bool GetLkQuakeWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkTrapWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkPlagueWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkStandWalk(PlayerbotAI* botAI, Position& spot);
+bool IsLkStandUrgent(PlayerbotAI* botAI);
+
+bool IsLkLateMovementOwned(PlayerbotAI* botAI);
+bool IsLkLateReachHeld(PlayerbotAI* botAI);
+
+bool GetLkDefileWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkVileWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkFrostmourneWalk(PlayerbotAI* botAI, Position& spot);
+bool GetLkStackWalk(PlayerbotAI* botAI, Position& spot);
+bool IsLkDefileRun(PlayerbotAI* botAI);
+bool IsLkFrostmourneUrgent(PlayerbotAI* botAI);
+}
+
+#endif

@@ -1,0 +1,38 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGTANKS_H
+#define PLAYERBOTS_ICCLICHKINGTANKS_H
+
+#include <vector>
+
+#include "LichKingState.h"
+
+namespace IccLichKing
+{
+enum class LkTankRole : uint8
+{
+    None = 0,
+    Holder = 1,
+    Free = 2,
+    StandIn = 3
+};
+
+void AssignTanks(LkState& st, Player* bot, std::vector<Player*> const& members, Creature* boss);
+void AssignTaunts(LkState& st, Player* bot, Creature* boss);
+void UpdateBrake(LkState& st, Player* bot, Creature* boss);
+void CallHumanTank(LkState& st, Player* sender, Creature* boss, uint32 now);
+
+LkTankRole GetLkTankRole(PlayerbotAI* botAI, Player* player);
+Player* GetLkHolder(PlayerbotAI* botAI);
+Player* GetLkFreeTank(PlayerbotAI* botAI);
+bool IsLkTankDefensiveHeld(PlayerbotAI* botAI);
+uint32 GetLkTankDefensive(PlayerbotAI* botAI, char const* noteKind);
+Unit* GetLkTauntTarget(PlayerbotAI* botAI, uint32& aoeSpell);
+bool IsLkBraked(PlayerbotAI* botAI);
+}
+
+#endif

@@ -1,0 +1,25 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGFROSTMOURNE_H
+#define PLAYERBOTS_ICCLICHKINGFROSTMOURNE_H
+
+#include <string>
+
+#include "LichKingState.h"
+
+namespace IccLichKing
+{
+constexpr uint32 LATE_SPELL_SOUL_RIP = 69397;
+
+void FrostmourneWalk(LateState& st, Player* bot, LateWalkKind& kind, Position& spot, float& unpark,
+                     std::string& bombNote);
+void HarvestDuty(LateState const& st, LateBot& bs, PlayerbotAI* botAI, std::string& note);
+
+LkHarvestDuty GetLkHarvestDuty(PlayerbotAI* botAI, Unit*& target, std::string& spell);
+}
+
+#endif

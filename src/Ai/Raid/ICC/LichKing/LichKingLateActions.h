@@ -9,7 +9,6 @@
 
 #include "Action.h"
 #include "LichKingActions.h"
-#include "ICCHelpers_LichKingLate.h"
 
 class IccLichKingDefileAction : public IccLkWalkAction
 {

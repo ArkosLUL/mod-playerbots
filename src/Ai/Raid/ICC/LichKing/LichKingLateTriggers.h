@@ -7,7 +7,6 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_LICHKINGLATE_H
 #define PLAYERBOTS_ICCTRIGGERS_LICHKINGLATE_H
 
-#include "ICCHelpers_LichKingLate.h"
 #include "Trigger.h"
 
 class IccLichKingDefileTrigger : public Trigger

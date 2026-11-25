@@ -7,8 +7,8 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_LICHKING_H
 #define PLAYERBOTS_ICCTRIGGERS_LICHKING_H
 
-#include "ICCHelpers_LichKing.h"
 #include "ICCRaidWideTriggers.h"
+#include "LichKingTargets.h"
 #include "Trigger.h"
 
 class IccLichKingQuakeTrigger : public Trigger
@@ -106,7 +106,7 @@ class IccLichKingTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc lich king target";
 
-    IccLichKingTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetLkTarget) {}
+    IccLichKingTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccLichKing::GetLkTarget) {}
 };
 
 class IccLichKingBrakeTrigger : public Trigger

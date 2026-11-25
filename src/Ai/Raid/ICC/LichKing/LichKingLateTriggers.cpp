@@ -8,8 +8,14 @@
 
 #include <string>
 
+#include "LichKingFrostmourne.h"
+#include "LichKingValkyrs.h"
+#include "LichKingVile.h"
+#include "LichKingWalks.h"
 #include "Playerbots.h"
 #include "Position.h"
+
+using namespace IccLichKing;
 
 bool IccLichKingDefileTrigger::IsActive()
 {

@@ -1,0 +1,206 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "LichKingPlague.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "LichKingTraps.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccLichKing
+{
+namespace
+{
+constexpr float PLAGUE_JUMP = 10.0f;
+constexpr float PLAGUE_SIDE = 2.0f;
+constexpr float PLAGUE_ISOLATE = 12.0f;
+constexpr float PLAGUE_SWEEP = 30.0f;
+
+bool PlagueWalkSpot(LkState const& st, Player* bot, ObjectGuid& add, Position& basis, Position& spot)
+{
+    FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
+    Position const addTank = PolarSpot(ADD_TANK_SPOT);
+    std::vector<AddInfo const*> adds;
+    for (AddInfo const& info : st.adds)
+        adds.push_back(&info);
+
+    std::sort(adds.begin(), adds.end(), [&](AddInfo const* a, AddInfo const* b)
+              { return bot->GetExactDist2d(a->pos) < bot->GetExactDist2d(b->pos); });
+
+    for (AddInfo const* info : adds)
+    {
+        Position const away = info->pos.GetExactDist2d(addTank) > 0.5f
+                                  ? Toward(info->pos, addTank, -PLAGUE_SIDE)
+                                  : Toward(info->pos, LK_CENTER, PLAGUE_SIDE);
+        if (!FloorAccepts(bot, away.GetPositionX(), away.GetPositionY(), ctx) || NearestTrap(st, away) < TRAP_CLEAR ||
+            !SegmentClearOfTraps(st, from, away))
+            continue;
+
+        add = info->guid;
+        basis = info->pos;
+        spot = Position(away.GetPositionX(), away.GetPositionY(), FLOOR_Z);
+        return true;
+    }
+
+    return false;
+}
+}
+
+JumpPick NearestJumpUnit(LkState const& st, Player* carrier, std::vector<Player*> const& members)
+{
+    JumpPick pick;
+    float best = PLAGUE_JUMP;
+    for (Player* member : members)
+    {
+        if (member == carrier || !member->IsAlive())
+            continue;
+
+        float const distance = carrier->GetExactDist(member);
+        if (distance <= best)
+        {
+            best = distance;
+            pick = {true, false, member->GetGUID()};
+        }
+    }
+
+    for (AddInfo const& add : st.adds)
+    {
+        float const distance = carrier->GetExactDist(add.pos);
+        if (distance <= best)
+        {
+            best = distance;
+            pick = {true, true, add.guid};
+        }
+    }
+
+    return pick;
+}
+
+bool IsolateMode(LkState const& st)
+{
+    return st.phase != IccLichKingPhaseId::One || st.adds.empty();
+}
+
+void UpdatePlague(LkState const& st, LkBotState& bs, Player* bot, std::vector<Player*> const& members, uint32 now)
+{
+    if (!HasPlague(bot) || IsLkTankPlayer(bot) || bot->GetGUID() == st.standIn)
+    {
+        bs.plague = PlagueMode::None;
+        bs.plagueValid = false;
+        bs.plagueAdd.Clear();
+        bs.plagueJump.Clear();
+        return;
+    }
+
+    if (!IsolateMode(st))
+    {
+        if (bs.plague != PlagueMode::Walk && bs.plague != PlagueMode::Delivered)
+        {
+            bs.plagueValid = false;
+            bs.plagueBlockedMs = 0;
+        }
+
+        JumpPick const jump = NearestJumpUnit(st, bot, members);
+        bs.plague = jump.found && jump.add ? PlagueMode::Delivered : PlagueMode::Walk;
+        bs.plagueJump = jump.found && jump.add ? jump.guid : ObjectGuid::Empty;
+
+        AddInfo const* add = nullptr;
+        for (AddInfo const& info : st.adds)
+            if (info.guid == bs.plagueAdd)
+                add = &info;
+
+        bool const moved = !add || add->pos.GetExactDist2d(bs.plagueBasis) > RELATCH;
+        if (bs.plagueValid && !moved)
+            return;
+
+        if (!bs.plagueValid && bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
+            return;
+
+        bs.plagueValid = PlagueWalkSpot(st, bot, bs.plagueAdd, bs.plagueBasis, bs.plagueSpot);
+        bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
+        return;
+    }
+
+    std::vector<HazardCircle> circles;
+    for (Player* member : members)
+        if (member != bot)
+            circles.emplace_back(member->GetPosition(), PLAGUE_ISOLATE + PARK);
+
+    if (bs.plague != PlagueMode::Isolate)
+    {
+        bs.plague = PlagueMode::Isolate;
+        bs.plagueValid = false;
+        bs.plagueBlockedMs = 0;
+        bs.plagueAdd.Clear();
+        bs.plagueJump.Clear();
+    }
+    else if (bs.plagueValid &&
+             std::none_of(circles.begin(), circles.end(), [&](HazardCircle const& circle)
+                          { return circle.first.GetExactDist2d(bs.plagueSpot) < PLAGUE_JUMP + PARK; }))
+        return;
+
+    if (circles.empty())
+    {
+        bs.plagueValid = false;
+        return;
+    }
+
+    if (bs.plagueBlockedMs && getMSTimeDiff(bs.plagueBlockedMs, now) < SWEEP_RETRY_MS)
+        return;
+
+    FloorContext const ctx = FloorContextOf(bot);
+    Position const from = bot->GetPosition();
+    bool const winter = IsWinter(st.phase);
+    auto const accept = [&](float x, float y)
+    {
+        if (winter && LK_CENTER.GetExactDist2d(x, y) < RING_INNER)
+            return false;
+
+        return FloorAccepts(bot, x, y, ctx) && SegmentClearOfTraps(st, from, Position(x, y, FLOOR_Z));
+    };
+
+    Position const found = FindNearestPositionClearOfHazards(bot, circles, PLAGUE_SWEEP, 2.0f,
+                                                             static_cast<float>(M_PI) / 8.0f, nullptr, accept);
+    bs.plagueValid = !(found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f);
+    bs.plagueBlockedMs = bs.plagueValid ? 0 : now;
+    if (bs.plagueValid)
+        bs.plagueSpot = found;
+}
+
+std::string PlagueNote(LkBotState const& bs)
+{
+    switch (bs.plague)
+    {
+        case PlagueMode::Walk:
+            return Tag("walk", bs.plagueAdd);
+        case PlagueMode::Delivered:
+            return Tag("delivered", bs.plagueJump);
+        case PlagueMode::Isolate:
+            return "isolate";
+        default:
+            return "none";
+    }
+}
+
+void GetLkSplashAdds(PlayerbotAI* botAI, std::vector<Position>& out)
+{
+    out.clear();
+    LkState* st = LiveStateOf(botAI);
+    if (!st || st->phase != IccLichKingPhaseId::One)
+        return;
+
+    for (AddInfo const& add : st->adds)
+        out.push_back(add.pos);
+}
+}

@@ -1,0 +1,26 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCLICHKINGCONTROL_H
+#define PLAYERBOTS_ICCLICHKINGCONTROL_H
+
+#include <vector>
+
+#include "LichKingState.h"
+
+namespace IccLichKing
+{
+void AssignTranquilize(LkState& st, std::vector<Player*> const& members);
+void AssignStuns(LkState& st, Player* bot, std::vector<Player*> const& members, uint32 now);
+
+uint32 LkReadyStun(Player* member, Unit* target);
+uint32 LkReadySlow(Player* member, Unit* target);
+bool LkCastControl(PlayerbotAI* botAI, Unit* target, uint32 spellId);
+Unit* GetLkTranquilizeTarget(PlayerbotAI* botAI);
+Unit* GetLkStunTarget(PlayerbotAI* botAI, uint32& spellId);
+}
+
+#endif

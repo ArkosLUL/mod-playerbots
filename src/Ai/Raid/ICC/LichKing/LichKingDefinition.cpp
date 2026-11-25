@@ -9,14 +9,19 @@
 #include "LichKingActions.h"
 #include "LichKingLateActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_LichKing.h"
-#include "ICCHelpers_LichKingLate.h"
+#include "LichKingCommon.h"
 #include "LichKingMultipliers.h"
 #include "ICCSeams.h"
+#include "LichKingState.h"
+#include "LichKingTanks.h"
+#include "LichKingTargets.h"
 #include "LichKingTriggers.h"
 #include "LichKingLateTriggers.h"
+#include "LichKingWalks.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccLichKing;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
