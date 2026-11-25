@@ -37,7 +37,7 @@
 #include "ToCHelpers_FactionChampions.h"
 #include "ToCHelpers_FactionChampionsBall.h"
 #include "ToCHelpers_Shared.h"
-#include "ToCHelpers_Staging.h"
+#include "ToCRaidWide.h"
 
 namespace TrialOfTheCrusaderHelpers
 {

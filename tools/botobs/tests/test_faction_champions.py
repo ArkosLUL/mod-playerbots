@@ -23,12 +23,12 @@ sys.path.insert(0, str(BOTOBS))
 
 from bosses import faction_champions as fc  # noqa: E402
 from raidobs import probes  # noqa: E402
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import raid_source_defining  # noqa: E402
 from raidobs.probes import EVENT, HOLDER, LATCH  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 FULL = BOTOBS / "fixtures" / "full-v13.ndjson"
-CHAMPIONS_HEADER = RAID_ROOT / "ToC" / "Util" / "ToCHelpers_FactionChampions.h"
+CHAMPIONS_HEADER = raid_source_defining("ToC", r"\benum class ToCFactionChampions\b")
 
 TANK = 5001
 ROGUE = 5002

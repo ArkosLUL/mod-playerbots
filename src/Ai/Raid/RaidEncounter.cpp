@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <typeinfo>
 
+#include "AiObjectContext.h"
 #include "AttackAction.h"
 #include "ChooseTargetActions.h"
 #include "Creature.h"
@@ -22,9 +23,11 @@
 #include "Map.h"
 #include "MovementActions.h"
 #include "PaladinActions.h"
+#include "PerfMonitor.h"
 #include "PetsAction.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "ReachTargetActions.h"
@@ -687,8 +690,17 @@ void EncounterDefinition::AddMultipliers(PlayerbotAI* botAI, std::vector<Multipl
 
 void EncounterDefinition::OnTick(PlayerbotAI* botAI) const
 {
-    if (_tick && _gate.open(botAI, _encounterId))
-        _tick(botAI);
+    if (!_tick || !_gate.open(botAI, _encounterId))
+        return;
+
+    PerfMonitorOperation* pmo =
+        sPlayerbotAIConfig.PerfMonEnabled
+            ? sPerfMonitor.start(PERF_MON_TRIGGER, std::string(_traceName ? _traceName : "raid wide") + " tick",
+                                 &botAI->GetAiObjectContext()->performanceStack)
+            : nullptr;
+    _tick(botAI);
+    if (pmo)
+        pmo->finish();
 }
 
 void EncounterBuilder::Node(std::string trigger, EncounterDefinition::TriggerCreator makeTrigger, std::string action,

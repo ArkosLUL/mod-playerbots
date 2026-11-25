@@ -14,7 +14,7 @@
 #include "RaidObs.h"
 #include "Timer.h"
 #include "ToCData.h"
-#include "ToCHelpers_FactionChampions.h"
+#include "ToCFactionChampions.h"
 #include "ToCHelpers_Shared.h"
 
 namespace

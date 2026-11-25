@@ -22,11 +22,11 @@ BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BOTOBS))
 
 from bosses import trial_of_the_crusader as toc  # noqa: E402
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import raid_source_defining  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 FULL = BOTOBS / "fixtures" / "full-v13.ndjson"
-CHAMPIONS_HEADER = RAID_ROOT / "ToC" / "Util" / "ToCHelpers_FactionChampions.h"
+CHAMPIONS_HEADER = raid_source_defining("ToC", r"\benum class ToCFactionChampions\b")
 
 CREATURE = 1 << 32
 GORMOK = CREATURE | 100

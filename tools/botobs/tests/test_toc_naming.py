@@ -23,13 +23,13 @@ from raidobs.encounter import (  # noqa: E402
     BOSS_ALIASES, TOC_PREFIXES, boss_key, canonical_boss, encounter_of, node_encounter,
     prefix_matches_boss, slugify,
 )
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import RAID_ROOT, raid_source_defining  # noqa: E402
 from raidobs.probes import LATCH, emitted_keys, silent_keys  # noqa: E402
 from raidobs.trace import Trace  # noqa: E402
 
 TOC_SRC = RAID_ROOT / "ToC"
-CHAMPIONS_HEADER = TOC_SRC / "Util" / "ToCHelpers_FactionChampions.h"
-DEFINITIONS = TOC_SRC / "Definition"
+CHAMPIONS_HEADER = raid_source_defining("ToC", r"\benum class ToCFactionChampions\b")
+DEFINITIONS = sorted(TOC_SRC.rglob("ToCDefinition_*.cpp"))
 
 CLASS_OPEN = re.compile(r"^class (\w+)\b")
 NAME_CONSTANT = re.compile(r'static constexpr char const\* Name = "([^"]+)"')
@@ -88,7 +88,7 @@ def registered_triggers() -> set[str]:
                 names[current] = named.group(1)
 
     keys: set[str] = set()
-    for path in DEFINITIONS.glob("*.cpp"):
+    for path in DEFINITIONS:
         text = path.read_text(encoding="utf-8", errors="replace")
         keys |= {names[cls] for cls in ROW_TRIGGER_CLASS.findall(text)}
         keys |= set(ROW_TRIGGER_NAME.findall(text))
@@ -149,7 +149,7 @@ class NodeOwners(unittest.TestCase):
     def test_every_registered_trigger_has_an_owner(self):
         # An unowned node reads NEVER on every other encounter's pull instead of folding into the gate.
         keys = registered_triggers()
-        self.assertTrue(keys, f"no definition rows under {DEFINITIONS}")
+        self.assertTrue(keys, f"no definition rows under {TOC_SRC}")
         for key in sorted(keys - RAID_WIDE_TRIGGERS):
             self.assertIn(node_encounter(key), ENCOUNTERS, key)
 

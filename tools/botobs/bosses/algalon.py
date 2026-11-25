@@ -17,7 +17,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NUMBER, Unknown, anchor, dist2, first_seen, frames, guids_of_entry, radius  # noqa: E402
-from raidobs.paths import RAID_ROOT  # noqa: E402
+from raidobs.paths import RAID_ROOT, raid_sources_defining  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.records import STRIP_AT_DEATH_MS  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
@@ -120,7 +120,6 @@ UNDER_LEAD_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_LEAD_MS", 4000.0))
 UNDER_TAIL_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_TAIL_MS", 600.0))
 UNDER_TEAM_PCT = _radius_or("ULDUAR_ALGALON_UNDER_TEAM_PCT_PER_SEC", 6.0)
 
-ALGALON_SOURCE = RAID_ROOT / "Uld" / "Util" / "UldEncounter_Algalon.cpp"
 RING_SLOT_TABLE = re.compile(r"\bULDUAR_ALGALON_RING_SLOTS\s*=\s*\{\{?(.*?)\}?\};", re.S)
 RING_SLOT_ROW = re.compile(r"\bPosition\s*\(\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*,\s*" + NUMBER + r"\s*\)")
 # A row's comment, `// healer, 19 yd from the hold at +85 deg`, or before the edge hold `// healer, 19 yd at 0 deg`.
@@ -5582,6 +5581,16 @@ def arc_slots() -> list[tuple[float, float]]:
     except (Unknown, ValueError):
         return []
     return out
+
+
+def _ring_slot_source():
+    found = raid_sources_defining("Uld", r"\bULDUAR_ALGALON_RING_SLOTS\s*=")
+    if len(found) > 1:
+        raise FileNotFoundError(f"ULDUAR_ALGALON_RING_SLOTS is defined in {len(found)} files")
+    return found[0] if found else RAID_ROOT / "Uld" / "ULDUAR_ALGALON_RING_SLOTS.missing"
+
+
+ALGALON_SOURCE = _ring_slot_source()
 
 
 def algalon_source() -> str:

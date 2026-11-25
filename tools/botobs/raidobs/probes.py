@@ -41,7 +41,8 @@ PAIR_METRICS = 10
 MOVE_STREAM = "move.by"
 ACT_STREAM = "act.won"
 
-# First pattern to match a key wins, so a container declaration beats a bare call site. `\bNote\s*\(`
+# The earliest pattern to match a key in any file wins, so a container declaration beats a bare call site and
+# the file layout can't change a key's shape. `\bNote\s*\(`
 # does not match NoteDerived/NoteAssignment/NoteHazard: those have a letter where the paren must be.
 DECLARATIONS: tuple[tuple[re.Pattern, str], ...] = (
     (re.compile(r'ObsValue\s*<[^>]*>\s*\w+\s*[{(]\s*"([a-z0-9._]+)"'), LATCH),
@@ -59,7 +60,7 @@ def declared_keys(root: pathlib.Path = SRC_ROOT) -> dict[str, tuple[str, str]]:
     Parsed rather than listed because a hand-kept list is what CONSUMED_KEYS was, and it was already
     wrong about one of its two entries.
     """
-    found: dict[str, tuple[str, str]] = {}
+    found: dict[str, tuple[int, bool, str, int, str]] = {}
     for path in sorted(root.rglob("*.h")) + sorted(root.rglob("*.cpp")):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -69,12 +70,13 @@ def declared_keys(root: pathlib.Path = SRC_ROOT) -> dict[str, tuple[str, str]]:
             continue
         # Whole text, not line by line: a call wrapped after its opening paren puts the key on the
         # next line, and reading one line at a time misses it. `yogg.deathray` is written that way.
-        for pattern, kind in DECLARATIONS:
+        for rank, (pattern, kind) in enumerate(DECLARATIONS):
             for match in pattern.finditer(text):
                 key = match.group(1)
-                if key not in found:
-                    found[key] = (kind, f"{path.name}:{text.count(chr(10), 0, match.start()) + 1}")
-    return found
+                seen = (rank, path.suffix != ".h", path.name, text.count(chr(10), 0, match.start()) + 1, kind)
+                if key not in found or seen < found[key]:
+                    found[key] = seen
+    return {key: (kind, f"{name}:{line}") for key, (_, _, name, line, kind) in found.items()}
 
 
 GUID_TOKEN = re.compile(r"\b\d{4,}\b")

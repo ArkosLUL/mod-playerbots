@@ -1,9 +1,9 @@
 #include "ToCHelpers_ResistAura.h"
 
+#include "ToCAnubarak.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Anubarak.h"
-#include "ToCHelpers_NorthrendBeasts.h"
 #include "ToCHelpers_Staging.h"
+#include "ToCNorthrendBeasts.h"
 
 namespace TrialOfTheCrusaderHelpers
 {

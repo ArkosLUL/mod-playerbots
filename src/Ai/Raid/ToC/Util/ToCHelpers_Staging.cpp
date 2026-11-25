@@ -25,16 +25,13 @@
 #include "RaidObs.h"
 #include "SharedDefines.h"
 #include "Timer.h"
+#include "ToCAnubarak.h"
 #include "ToCData.h"
+#include "ToCFactionChampions.h"
 #include "ToCFactionChampionsGripChain.h"
-#include "ToCHelpers_Anubarak.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
-#include "ToCHelpers_Gormok.h"
-#include "ToCHelpers_Icehowl.h"
-#include "ToCHelpers_Jaraxxus.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
-#include "ToCHelpers_TwinValkyr.h"
+#include "ToCJaraxxus.h"
+#include "ToCNorthrendBeasts.h"
+#include "ToCTwinValkyr.h"
 
 namespace TrialOfTheCrusaderHelpers
 {

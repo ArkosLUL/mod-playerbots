@@ -629,6 +629,8 @@ refresh, not its own logic, and speeding it up means a cheaper refresh body.
   cannot reach (≥ 2000 calls in both runs); net = raw ratio / deflator. The control's p10–p90 range
   is the noise band; a row is slower only past p90 with ≥ 10 ms of baseline time.
 - Faction Champions draws a random champion set per run: compare it per check only.
+- Work moved from a trigger into a definition's tick leaves the trigger row: compare it with the
+  `<trace name> tick` row (`raid wide tick` without a trace name) in the trigger table.
 - A behaviour-neutral change keeps call frequencies: each trigger checked once per pass, each
   multiplier's reach (its calls / the first multiplier's) within ±1.5 pp. Per-full-tick and
   per-executed-action ratios drift on their own: `PlayerbotAIBase::FullTick` counts calls the check

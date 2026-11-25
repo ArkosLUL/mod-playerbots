@@ -4,7 +4,7 @@
  * or (at your option) any later version.
  */
 
-#include "ToC/Util/ToCAnubarakKitePlanner.h"
+#include "ToCAnubarakKitePlanner.h"
 
 #include <chrono>
 #include <cmath>

@@ -6,18 +6,17 @@
 
 #include "ICCSeams.h"
 
+#include "ICCBloodPrinces.h"
+#include "ICCBloodQueen.h"
+#include "ICCDeathwhisper.h"
 #include "ICCDefinitions.h"
-#include "ICCHelpers_BloodPrinces.h"
-#include "ICCHelpers_BloodQueen.h"
-#include "ICCHelpers_Deathwhisper.h"
-#include "ICCHelpers_Festergut.h"
-#include "ICCHelpers_LichKing.h"
-#include "ICCHelpers_Marrowgar.h"
-#include "ICCHelpers_Putricide.h"
-#include "ICCHelpers_Saurfang.h"
-#include "ICCHelpers_Sindragosa.h"
-#include "ICCHelpers_SindragosaAdds.h"
-#include "ICCHelpers_Valithria.h"
+#include "ICCFestergut.h"
+#include "ICCLichKing.h"
+#include "ICCMarrowgar.h"
+#include "ICCPutricide.h"
+#include "ICCSaurfang.h"
+#include "ICCSindragosa.h"
+#include "ICCValithria.h"
 #include "RaidEncounter.h"
 
 namespace
