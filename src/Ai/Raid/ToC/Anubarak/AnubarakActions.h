@@ -9,7 +9,6 @@
 #include "RaidDirectTargeting.h"
 #include "RaidRedirectThreat.h"
 #include "ToCSharedActions.h"
-#include "ToCHelpers_Anubarak.h"
 
 class AnubarakKiterImmunityAction : public Action
 {

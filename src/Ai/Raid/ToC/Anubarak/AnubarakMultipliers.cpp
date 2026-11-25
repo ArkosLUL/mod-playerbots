@@ -16,10 +16,17 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "AnubarakActions.h"
+#include "AnubarakBurrowers.h"
+#include "AnubarakHealing.h"
+#include "AnubarakPhases.h"
+#include "AnubarakSideTanks.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakTargets.h"
+#include "AnubarakThreat.h"
 #include "ToCData.h"
-#include "ToCHelpers_Anubarak.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCAnubarak;
 
 namespace
 {

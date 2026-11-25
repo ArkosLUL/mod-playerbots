@@ -7,6 +7,20 @@
 #ifndef PLAYERBOTS_TOCANUBARAK_H
 #define PLAYERBOTS_TOCANUBARAK_H
 
-#include "ToCHelpers_Anubarak.h"
+#include "AnubarakCommon.h"
+#include "AnubarakPhases.h"
+#include "AnubarakTanks.h"
+
+namespace TrialOfTheCrusaderHelpers
+{
+using ToCAnubarak::ANUBARAK_ROOM_CENTER;
+using ToCAnubarak::AnubarakPhase;
+using ToCAnubarak::AnubarakPrepullTanks;
+using ToCAnubarak::AnubarakSwarmHealing;
+using ToCAnubarak::GetAnubarakPhase;
+using ToCAnubarak::GetAnubarakPickupStand;
+using ToCAnubarak::GetAnubarakPrepullSideStand;
+using ToCAnubarak::GetAnubarakPrepullTanks;
+}
 
 #endif
