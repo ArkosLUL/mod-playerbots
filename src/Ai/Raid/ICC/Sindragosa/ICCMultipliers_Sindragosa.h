@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "ICCHelpers_Sindragosa.h"
+#include "ICCSindragosaTargets.h"
 #include "Multiplier.h"
 #include "RaidSplash.h"
 
@@ -35,7 +35,7 @@ private:
 
     std::unordered_map<Action*, uint8> _kinds;
     uint32 _checkedMs = 0;
-    std::vector<SgHeldTomb> _held;
+    std::vector<IccSindragosa::SgHeldTomb> _held;
 };
 
 #endif

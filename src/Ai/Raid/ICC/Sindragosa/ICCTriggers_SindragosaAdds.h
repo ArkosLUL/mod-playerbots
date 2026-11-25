@@ -7,7 +7,8 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_SINDRAGOSAADDS_H
 #define PLAYERBOTS_ICCTRIGGERS_SINDRAGOSAADDS_H
 
-#include "ICCHelpers_SindragosaAdds.h"
+#include "ICCSindragosaDrakesTargets.h"
+#include "ICCSindragosaGauntletTargets.h"
 #include "ICCTriggers_RaidWide.h"
 #include "RaidAntiFear.h"
 #include "Trigger.h"
@@ -55,7 +56,8 @@ class IccSgDrakeTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc sindragosa drake target";
 
-    IccSgDrakeTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetSgDrakeTarget) {}
+    IccSgDrakeTargetTrigger(PlayerbotAI* botAI)
+        : IccDirectTargetTrigger(botAI, Name, &IccSindragosa::GetSgDrakeTarget) {}
 };
 
 class IccSgDrakeStandTrigger : public Trigger
@@ -108,7 +110,8 @@ class IccSgGauntletTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc sindragosa gauntlet target";
 
-    IccSgGauntletTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetSgGauntletTarget) {}
+    IccSgGauntletTargetTrigger(PlayerbotAI* botAI)
+        : IccDirectTargetTrigger(botAI, Name, &IccSindragosa::GetSgGauntletTarget) {}
 };
 
 #endif

@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCActions_RaidWide.h"
-#include "ICCHelpers_Sindragosa.h"
+#include "ICCSindragosaTargets.h"
 #include "LastMovementValue.h"
 #include "MovementActions.h"
 #include "Position.h"
@@ -148,7 +148,7 @@ class IccSindragosaTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc sindragosa target";
 
-    IccSindragosaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetSgTarget) {}
+    IccSindragosaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSindragosa::GetSgTarget) {}
 };
 
 class IccSindragosaStandAction : public IccSindragosaBossWalkAction

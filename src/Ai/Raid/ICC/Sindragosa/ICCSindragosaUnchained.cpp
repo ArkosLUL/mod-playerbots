@@ -1,0 +1,276 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ICCSindragosaUnchained.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <string>
+#include <tuple>
+#include <unordered_set>
+#include <vector>
+
+#include "ICCHelpers_Shared.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidObs.h"
+#include "SpellAuras.h"
+
+namespace IccSindragosa
+{
+namespace
+{
+constexpr uint32 UNCHAINED_HOLD_STACKS = 3;
+constexpr float BACKLASH_KEEP = 23.0f;
+constexpr float UNCHAINED_RAID_KEEP = 24.0f;
+constexpr float UNCHAINED_CARRIER_APART = 25.0f;
+constexpr float UNCHAINED_HER_KEEP = 28.0f;
+constexpr float UNCHAINED_CAST_REACH = 46.0f;
+constexpr float BREATH_REACH = 62.0f;
+constexpr float BREATH_KEEP_DEG = 22.0f;
+constexpr float TAIL_KEEP = 23.0f;
+constexpr float SIGHT_EYE = 2.0f;
+constexpr uint32 CHILLED_STOP_STACKS = 6;
+constexpr Polar TAIL_SMASH{270.0f, 20.0f};
+
+constexpr int UNCHAINED_GRID_I0 = -13;
+constexpr int UNCHAINED_GRID_J0 = -11;
+constexpr int UNCHAINED_GRID_COLS = 25;
+constexpr float UNCHAINED_GRID_STEP = 5.0f;
+constexpr float UNCHAINED_GRID_Z = 203.38f;
+constexpr uint32 UNCHAINED_GRID[] = {
+    0x01F80FC, 0x01FFFFC, 0x01FFFFC, 0x03FFFFE, 0x07FFFFF, 0x0FFFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x1FFFFFF,
+    0x0FFFFFF, 0x07FFFFF, 0x07FFFFF, 0x1FFFFFF, 0x1FFFFFF, 0x0FFFFFF, 0x07FFFFF, 0x003FFE0, 0x001FFC0,
+    0x001FFE0, 0x001FFE0, 0x001FFE0, 0x001FFC0, 0x000FF80, 0x0007F00, 0x0001C00};
+constexpr int UNCHAINED_GRID_ROWS = static_cast<int>(sizeof(UNCHAINED_GRID) / sizeof(UNCHAINED_GRID[0]));
+constexpr uint8 HOLDER_SIGHT_TRIES = 8;
+
+bool StaticSight(Player* bot, Position const& from, Position const& to)
+{
+    return bot->GetMap()->isInLineOfSight(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ() + SIGHT_EYE,
+                                          to.GetPositionX(), to.GetPositionY(), to.GetPositionZ() + SIGHT_EYE,
+                                          bot->GetPhaseMask(), LINEOFSIGHT_CHECK_VMAP,
+                                          VMAP::ModelIgnoreFlags::Nothing);
+}
+
+bool UnchainedNode(uint16 index, Position& out)
+{
+    int const row = index / UNCHAINED_GRID_COLS;
+    int const col = index % UNCHAINED_GRID_COLS;
+    if (row >= UNCHAINED_GRID_ROWS || !((UNCHAINED_GRID[row] >> col) & 1u))
+        return false;
+
+    out = Position(ICC_SG_LAND.GetPositionX() + static_cast<float>(row + UNCHAINED_GRID_I0) * UNCHAINED_GRID_STEP,
+                   ICC_SG_LAND.GetPositionY() + static_cast<float>(col + UNCHAINED_GRID_J0) * UNCHAINED_GRID_STEP,
+                   UNCHAINED_GRID_Z);
+    return true;
+}
+
+std::vector<Position> UnchainedRaidSpots(SgState const& st)
+{
+    std::vector<Position> spots = {PolarSpot(st.anchor, STAND_HOLDER), PolarSpot(st.anchor, COLD_HOLDER),
+                                   PolarSpot(st.anchor, STAND_MELEE), PolarSpot(st.anchor, STAND_RANGED)};
+    for (Polar const& escape : COLD_ESCAPES)
+        spots.push_back(PolarSpot(st.anchor, escape));
+
+    if (st.phase == IccSindragosaPhaseId::Last)
+        for (Polar const& tomb : TOMB_SPOTS)
+        {
+            spots.push_back(PolarSpot(st.anchor, tomb));
+            spots.push_back(PolarSpot(st.anchor, {tomb.deg, tomb.r + BUFFET_HIDE_BEHIND}));
+        }
+
+    return spots;
+}
+
+bool UnchainedNodeClear(Position const& anchor, std::vector<Position> const& raid, Position const& node)
+{
+    float const her = node.GetExactDist2d(anchor);
+    if (her < UNCHAINED_HER_KEEP)
+        return false;
+
+    float const dx = node.GetPositionX() - anchor.GetPositionX();
+    float const dy = node.GetPositionY() - anchor.GetPositionY();
+    float const deg = std::atan2(dy, dx) * 180.0f / static_cast<float>(M_PI);
+    if (her <= BREATH_REACH && std::fabs(std::remainder(deg - STAND_HOLDER.deg, 360.0f)) < BREATH_KEEP_DEG)
+        return false;
+
+    if (node.GetExactDist2d(PolarSpot(anchor, TAIL_SMASH)) < TAIL_KEEP)
+        return false;
+
+    return std::none_of(raid.begin(), raid.end(),
+                        [&](Position const& spot) { return spot.GetExactDist2d(node) < UNCHAINED_RAID_KEEP; });
+}
+
+int PickUnchainedNode(SgState const& st, Player* bot, std::vector<Position> const& raid, bool healer)
+{
+    std::vector<Position> taken;
+    for (auto const& entry : st.unchained)
+        if (Position node; UnchainedNode(entry.second, node))
+            taken.push_back(node);
+
+    auto const crowded = [&](Position const& node)
+    {
+        return std::any_of(taken.begin(), taken.end(),
+                           [&](Position const& other) { return other.GetExactDist2d(node) < UNCHAINED_CARRIER_APART; });
+    };
+
+    Position const holder = PolarSpot(st.anchor, STAND_HOLDER);
+    Position const ranged = PolarSpot(st.anchor, STAND_RANGED);
+    std::vector<std::tuple<uint8, float, uint16>> ranked;
+    for (int row = 0; row < UNCHAINED_GRID_ROWS; ++row)
+        for (int col = 0; col < UNCHAINED_GRID_COLS; ++col)
+        {
+            uint16 const index = static_cast<uint16>(row * UNCHAINED_GRID_COLS + col);
+            Position node;
+            if (!UnchainedNode(index, node) || !UnchainedNodeClear(st.anchor, raid, node) || crowded(node))
+                continue;
+
+            float const toRanged = node.GetExactDist2d(ranged);
+            if (!healer)
+            {
+                if (node.GetExactDist2d(st.anchor) <= UNCHAINED_CAST_REACH)
+                    ranked.emplace_back(0, toRanged, index);
+                continue;
+            }
+
+            uint8 const tier = node.GetExactDist2d(holder) <= HEAL_REACH ? 0 : toRanged <= HEAL_REACH ? 1 : 2;
+            ranked.emplace_back(tier, toRanged, index);
+        }
+
+    std::sort(ranked.begin(), ranked.end());
+    uint8 tries = 0;
+    for (auto& entry : ranked)
+    {
+        if (std::get<0>(entry) != 0)
+            break;
+
+        Position node;
+        UnchainedNode(std::get<2>(entry), node);
+        if (tries++ < HOLDER_SIGHT_TRIES && StaticSight(bot, node, holder))
+            return std::get<2>(entry);
+
+        std::get<0>(entry) = std::get<1>(entry) <= HEAL_REACH ? 1 : 2;
+    }
+
+    std::sort(ranked.begin(), ranked.end());
+    return ranked.empty() ? -1 : std::get<2>(ranked.front());
+}
+}
+
+void AssignUnchained(SgState& st, Player* bot, std::vector<Player*> const& members)
+{
+    st.nonCarriers.clear();
+    for (Player* member : members)
+        if (!CarriesUnchained(member))
+            st.nonCarriers.push_back(member->GetPosition());
+
+    if (!IsHeroic(bot) || st.phase == IccSindragosaPhaseId::Air)
+    {
+        st.unchained.clear();
+        return;
+    }
+
+    std::vector<Player*> healers;
+    std::vector<Player*> others;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || !CarriesUnchained(member) || IsTombed(member))
+            continue;
+
+        (IsHealer(member) ? healers : others).push_back(member);
+    }
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(others.begin(), others.end(), IccGuidLess());
+    std::unordered_set<ObjectGuid> roster;
+    for (Player* member : healers)
+        roster.insert(member->GetGUID());
+    for (Player* member : others)
+        roster.insert(member->GetGUID());
+
+    std::vector<Position> const raid = UnchainedRaidSpots(st);
+    for (auto itr = st.unchained.begin(); itr != st.unchained.end();)
+    {
+        Position node;
+        bool const keep = roster.count(itr->first) && UnchainedNode(itr->second, node) &&
+                          UnchainedNodeClear(st.anchor, raid, node);
+        itr = keep ? std::next(itr) : st.unchained.erase(itr);
+    }
+
+    for (Player* member : others)
+        if (!st.unchained.count(member->GetGUID()))
+            if (int const node = PickUnchainedNode(st, bot, raid, false); node >= 0)
+                st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+
+    for (Player* member : healers)
+        if (!st.unchained.count(member->GetGUID()))
+            if (int const node = PickUnchainedNode(st, bot, raid, true); node >= 0)
+                st.unchained[member->GetGUID()] = static_cast<uint16>(node);
+}
+
+void UpdateHolds(SgState& st, SgBotState& bs, Player* bot, Creature* boss)
+{
+    bool const live = boss->IsInCombat();
+    bool const carrier = bot->HasAura(SPELL_SG_UNCHAINED_MAGIC);
+    Aura const* instability = bot->GetAura(SPELL_SG_INSTABILITY);
+    if (!instability)
+        bs.unchainedLatch = false;
+    else if (carrier && instability->GetStackAmount() >= UNCHAINED_HOLD_STACKS)
+        bs.unchainedLatch = true;
+
+    bool crowded = false;
+    if (IsHeroic(bot) && (carrier || instability))
+        crowded = std::any_of(st.nonCarriers.begin(), st.nonCarriers.end(),
+                              [&](Position const& pos) { return bot->GetExactDist2d(pos) <= BACKLASH_KEEP; });
+
+    bs.unchainedHeld = live && (bs.unchainedLatch || crowded);
+
+    uint32 const chill = bot->GetAuraCount(SPELL_SG_CHILLED_TO_THE_BONE);
+    if (!chill || st.holder == bot->GetGUID())
+        bs.chilled = false;
+    else if (chill >= CHILLED_STOP_STACKS)
+        bs.chilled = true;
+
+    bs.chilled = bs.chilled && live;
+}
+
+void UpdateUnchainedSpot(SgState& st, SgBotState& bs, Player* bot)
+{
+    auto const itr = st.unchained.find(bot->GetGUID());
+    bs.unchainedValid = itr != st.unchained.end() && !IsTombed(bot) && UnchainedNode(itr->second, bs.unchainedSpot);
+    bs.unchainedFor = bs.unchainedValid ? itr->second : 0;
+}
+
+void NoteUnchained(SgState const& st, SgBotState const& bs, Player* bot)
+{
+    if (!RaidObs::Active())
+        return;
+
+    if (!CarriesUnchained(bot))
+    {
+        NoteDerived(bot, "sg.unchained", "none");
+        return;
+    }
+
+    std::string value = st.unchained.count(bot->GetGUID()) && bs.unchainedValid
+                            ? "spot " + std::to_string(bs.unchainedFor)
+                            : std::string("carrier");
+    if (bs.unchainedHeld)
+        value += " hold";
+
+    NoteDerived(bot, "sg.unchained", value);
+}
+
+bool IsSgUnchainedHeld(PlayerbotAI* botAI)
+{
+    SgState const* st = LiveStateOf(botAI);
+    SgBotState const* bs = st ? BotOf(*st, botAI->GetBot()) : nullptr;
+    return bs && bs->unchainedHeld;
+}
+}

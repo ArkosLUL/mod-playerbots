@@ -12,9 +12,16 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCHelpers_Shared.h"
+#include "ICCSindragosaCommon.h"
+#include "ICCSindragosaState.h"
+#include "ICCSindragosaSupport.h"
+#include "ICCSindragosaTanks.h"
+#include "ICCSindragosaWalks.h"
 #include "Playerbots.h"
 #include "Spell.h"
 #include "Timer.h"
+
+using namespace IccSindragosa;
 
 namespace
 {

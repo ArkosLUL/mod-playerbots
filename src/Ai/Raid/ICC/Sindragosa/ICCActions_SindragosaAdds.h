@@ -11,7 +11,8 @@
 
 #include "Action.h"
 #include "ICCActions_RaidWide.h"
-#include "ICCHelpers_SindragosaAdds.h"
+#include "ICCSindragosaDrakesTargets.h"
+#include "ICCSindragosaGauntletTargets.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidAntiFear.h"
@@ -78,7 +79,7 @@ class IccSgDrakeTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc sindragosa drake target";
 
-    IccSgDrakeTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetSgDrakeTarget) {}
+    IccSgDrakeTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSindragosa::GetSgDrakeTarget) {}
 };
 
 class IccSgDrakeStandAction : public IccSgAddsWalkAction
@@ -131,7 +132,8 @@ class IccSgGauntletTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc sindragosa gauntlet target";
 
-    IccSgGauntletTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetSgGauntletTarget) {}
+    IccSgGauntletTargetAction(PlayerbotAI* botAI)
+        : IccDirectAttackAction(botAI, Name, &IccSindragosa::GetSgGauntletTarget) {}
 };
 
 #endif
