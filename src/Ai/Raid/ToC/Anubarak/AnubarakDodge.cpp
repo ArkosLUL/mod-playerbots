@@ -56,11 +56,20 @@ static AnubarakPursuit::Point SpikeMotion(Creature* spike)
     return {toward.x / length * speed, toward.y / length * speed};
 }
 
-static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creature* spike, AnubarakState& state)
+struct TrackMemo
 {
+    bool valid = false;
+    uint32 instanceId = 0;
+    uint32 ms = 0;
+    std::vector<AnubarakPursuit::Point> track;
+};
+
+static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creature* spike, AnubarakState const& state)
+{
+    thread_local TrackMemo memo;
     uint32 const now = getMSTime();
-    if (state.dodgeTrackMemoValid && state.dodgeTrackMemoMs == now)
-        return state.dodgeTrack;
+    if (memo.valid && memo.instanceId == bot->GetInstanceId() && memo.ms == now)
+        return memo.track;
 
     std::vector<AnubarakPursuit::Point> track;
     Player* kiter = GetSpikeTarget(bot);
@@ -69,7 +78,6 @@ static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creatu
                                              ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
     else
     {
-        // only read the plan here, judging it can call back into the dodge (the kiter's own ticks judge it)
         KitePlan const& plan = state.kitePlan;
         if (plan.valid && plan.kiter == kiter->GetGUID() && plan.candidate.track.size() >= 2)
             track = AnubarakPursuit::SpikeTrack(PursuitSpike(spike), PathFrom(plan, kiter), ANUBARAK_DODGE_TRACK_S,
@@ -80,10 +88,11 @@ static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creatu
                                                  ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
     }
 
-    state.dodgeTrack = std::move(track);
-    state.dodgeTrackMemoValid = true;
-    state.dodgeTrackMemoMs = now;
-    return state.dodgeTrack;
+    memo.track = std::move(track);
+    memo.valid = true;
+    memo.instanceId = bot->GetInstanceId();
+    memo.ms = now;
+    return memo.track;
 }
 
 static bool InDodgeDanger(Creature* spike, std::vector<AnubarakPursuit::Point> const& track,
@@ -101,34 +110,25 @@ static bool DodgeWalkClear(Creature* spike, std::vector<AnubarakPursuit::Point> 
            SegmentDistance2d(from, to, spike->GetPosition()) >= reach.danger;
 }
 
-static Position DodgeHome(Player* bot)
-{
-    Position home;
-    return (GetAnubarakGatherSpot(bot, home) || GetAnubarakHealerStand(bot, home)) ? home : bot->GetPosition();
-}
-
-static DodgeHold* ValidDodgeHold(Player* bot)
+static DodgeHold const* ValidDodgeHold(Player* bot)
 {
     if (!InToCInstance(bot) || !bot->IsAlive() || bot->HasAura(SPELL_MARK) ||
         !AnubarakEngaged(GET_PLAYERBOT_AI(bot)))
         return nullptr;
 
-    AnubarakState* state = anubarakStates.Find(bot->GetInstanceId());
-    if (!state)
+    AnubarakMine const* mine = MineOf(bot);
+    if (!mine || !mine->dodgeHold)
         return nullptr;
 
-    auto const it = state->dodgeHolds.find(bot->GetGUID());
-    if (it == state->dodgeHolds.end())
-        return nullptr;
-
-    DodgeHold& hold = it->second;
+    DodgeHold const& hold = *mine->dodgeHold;
     uint32 const heldMs = getMSTimeDiff(hold.setMs, getMSTime());
     if (heldMs >= ANUBARAK_DODGE_HOLD_MS ||
         (heldMs >= ANUBARAK_DODGE_WALK_MS && Dist2d(bot->GetPosition(), hold.spot) > ANUBARAK_DODGE_HOLD_TRIGGER))
         return nullptr;
 
     Creature* spike = GetPursuingSpike(bot);
-    if (!spike)
+    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
+    if (!state)
         return nullptr;
 
     Player* kiter = GetSpikeTarget(bot);
@@ -142,6 +142,12 @@ static DodgeHold* ValidDodgeHold(Player* bot)
 
     return &hold;
 }
+}
+
+Position DodgeHome(Player* bot)
+{
+    Position home;
+    return (GetAnubarakGatherSpot(bot, home) || GetAnubarakHealerStand(bot, home)) ? home : bot->GetPosition();
 }
 
 SpikeDodgeReach DodgeReach(Player* bot, Creature* spike)
@@ -177,7 +183,7 @@ bool AnubarakSpikeReachesFirst(Player* bot, Position const& spot, bool backwards
 bool AnubarakSpikeDangerAt(Player* bot, Position const& at)
 {
     Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState* state = spike ? anubarakStates.Find(bot->GetInstanceId()) : nullptr;
+    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
     return state && InDodgeDanger(spike, DodgeTrack(bot, spike, *state), DodgeReach(bot, spike), at);
 }
 
@@ -190,7 +196,7 @@ bool AnubarakInSpikeDanger(Player* bot)
 bool GetAnubarakSpikeDodgeSpot(Player* bot, Position& out)
 {
     Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState* state = spike ? anubarakStates.Find(bot->GetInstanceId()) : nullptr;
+    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
     if (!state)
         return false;
 
@@ -235,21 +241,6 @@ bool GetAnubarakDodgeHold(Player* bot, Position& spot)
     return true;
 }
 
-void SetAnubarakDodgeHold(Player* bot, Position const& spot)
-{
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state || !GetPursuingSpike(bot))
-        return;
-
-    Player* kiter = GetSpikeTarget(bot);
-    DodgeHold& hold = state->dodgeHolds[bot->GetGUID()];
-    hold.spot = spot;
-    hold.home = DodgeHome(bot);
-    hold.kiter = kiter ? kiter->GetGUID() : ObjectGuid::Empty;
-    hold.setMs = getMSTime();
-    hold.arrived = false;
-}
-
 bool IsAnubarakDodgeHeld(PlayerbotAI* botAI)
 {
     Position spot;
@@ -258,18 +249,19 @@ bool IsAnubarakDodgeHeld(PlayerbotAI* botAI)
 
 bool AnubarakDodgeWalking(Player* bot)
 {
-    DodgeHold* hold = ValidDodgeHold(bot);
+    DodgeHold const* hold = ValidDodgeHold(bot);
     if (!hold || hold->arrived)
         return false;
 
-    hold->arrived = Dist2d(bot->GetPosition(), hold->spot) <= ANUBARAK_DODGE_ARRIVE;
-    return !hold->arrived;
+    DodgeHold& own = *Mine(bot)->dodgeHold;
+    own.arrived = Dist2d(bot->GetPosition(), own.spot) <= ANUBARAK_DODGE_ARRIVE;
+    return !own.arrived;
 }
 
 bool AnubarakWalkClearOfSpike(Player* bot, Position const& to)
 {
     Creature* spike = bot ? GetPursuingSpike(bot) : nullptr;
-    AnubarakState* state = spike ? anubarakStates.Find(bot->GetInstanceId()) : nullptr;
+    AnubarakState const* state = spike ? SweepOf(bot) : nullptr;
     return !state ||
            DodgeWalkClear(spike, DodgeTrack(bot, spike, *state), DodgeReach(bot, spike), bot->GetPosition(), to);
 }

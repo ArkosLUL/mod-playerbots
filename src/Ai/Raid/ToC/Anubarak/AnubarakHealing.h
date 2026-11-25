@@ -57,6 +57,8 @@ bool AnubarakSwarmJudgementHeld(PlayerbotAI* botAI);
 bool AnubarakHealingStreamDue(PlayerbotAI* botAI);
 
 char const* SwarmFloorHeal(PlayerbotAI* botAI);
+void RefreshLightJudge(Player* bot, AnubarakState* state);
+void RefreshSwarmHeals(PlayerbotAI* botAI, AnubarakState* state);
 }
 
 #endif

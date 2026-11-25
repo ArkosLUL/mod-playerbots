@@ -15,8 +15,16 @@
 #include <utility>
 #include <vector>
 
+#include "AnubarakBurrowers.h"
 #include "AnubarakCommon.h"
+#include "AnubarakHands.h"
+#include "AnubarakHealing.h"
+#include "AnubarakKite.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakStands.h"
+#include "AnubarakStateWrite.h"
 #include "AnubarakTanks.h"
+#include "AnubarakThreat.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
@@ -104,9 +112,7 @@ void ClearPullLatches(AnubarakState& state)
     state.dpsSideValid = false;
     state.exits.clear();
     state.waveSeen = false;
-    state.ownerMemoValid = false;
-    state.owners.clear();
-    state.meleeStands.clear();
+    state.mine.clear();
     state.settles.clear();
     state.kiteBudgetSet = false;
     state.kiteBudgetFlying = 0;
@@ -141,17 +147,8 @@ void ClearPullLatches(AnubarakState& state)
     state.raidPointHeld = false;
     state.duties.clear();
     state.bossStillValid = false;
-    state.drag = DragLegLatch();
-    state.dragFreeValid = false;
-    state.dodgeHolds.clear();
-    state.dodgeTrackMemoValid = false;
-    state.threatCaps.clear();
-    state.burrowerCaps.clear();
-    state.burrowerAreaCaps.clear();
-    state.sideBossCaps.clear();
     state.behindSet = false;
     state.behindStands.clear();
-    state.behindGone.clear();
     state.healDuty.clear();
     state.coldOf.clear();
     state.coldAtRisk.clear();
@@ -172,8 +169,9 @@ void TrackBossStillness(AnubarakState& state, Creature* boss, uint32 now)
     if (boss->isMoving() || drifted)
     {
         state.bossStillValid = false;
-        if (state.drag.valid)
-            state.drag.bossMoved = true;
+        for (auto& [guid, mine] : state.mine)
+            if (mine.drag.valid)
+                mine.drag.bossMoved = true;
 
         return;
     }
@@ -731,7 +729,6 @@ void ReadPush(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
                              "on:" + std::to_string(std::lround(neededS)) + ":" +
                                  std::to_string(std::lround(leftS)));
 }
-}
 
 AnubarakState* Sweep(Player* bot)
 {
@@ -848,7 +845,8 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
         state->submergePos = boss->GetPosition();
         state->behindSet = false;
         state->behindStands.clear();
-        state->behindGone.clear();
+        for (auto& [guid, mine] : state->mine)
+            mine.behindGone = false;
     }
 
     if (state->phaseValue != before)
@@ -856,10 +854,11 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
 
     TrackBossStillness(*state, boss, now);
     if (state->phaseValue == AnubarakPhase::Submerged)
-    {
-        state->drag = DragLegLatch();
-        state->dragFreeValid = false;
-    }
+        for (auto& [guid, mine] : state->mine)
+        {
+            mine.drag = DragLegLatch();
+            mine.dragFreeValid = false;
+        }
 
     if (state->phaseValue == AnubarakPhase::Surface)
         ReadPush(bot, *state, boss, now);
@@ -933,7 +932,47 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     state->phase = static_cast<uint32>(state->phaseValue);
     state->patches = patchCount;
     state->flying = flyingCount;
+    TrackSettles(bot, *state);
+    TraceBurrowerSides(bot, *state);
 
     return state;
+}
+}
+
+void TickAnubarak(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!InToCInstance(bot) || !AnubarakEngaged(botAI))
+        return;
+
+    Sweep(bot);
+    AnubarakState* state = ReadPhase(botAI);
+    if (!state)
+        return;
+
+    UpdateThreatCap(bot, state);
+    RefreshProtection(bot, state);
+    if (bot->HasAura(SPELL_MARK) && AnubarakHeroic(bot))
+        if (Creature* spike = GetPursuingSpike(bot))
+            RefreshKiteStage(bot, spike, *state);
+
+    if (bot->getClass() == CLASS_PALADIN)
+        RefreshPaladinDuties(bot, state);
+
+    if (IsAnubarakPickupTank(bot))
+        RefreshSubmergeSpot(bot, state);
+
+    if (PlayerbotAI::IsRangedDps(bot) || bot->getClass() == CLASS_DEATH_KNIGHT)
+        RefreshDuties(bot, state);
+
+    RefreshStrikeDuties(bot, state);
+    if (IsToCDpsBot(bot))
+        RefreshDpsFocus(bot, *state);
+
+    RefreshLightJudge(bot, state);
+    if (PlayerbotAI::IsHeal(bot))
+        RefreshSwarmHeals(botAI, state);
+
+    RefreshBehind(botAI, *state);
 }
 }

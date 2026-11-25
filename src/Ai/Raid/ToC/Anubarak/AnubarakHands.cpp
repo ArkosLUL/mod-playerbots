@@ -41,9 +41,8 @@ constexpr float ANUBARAK_KITE_OWN_LOW_HEALTH_PCT = 50.0f;
 
 constexpr uint32 ANUBARAK_PROTECT_CLAIM_MS = 1500;
 
-ProtectClaim const* DeriveProtection(Player* bot)
+ProtectClaim const* DeriveProtection(Player* bot, AnubarakState* state)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return nullptr;
 
@@ -401,9 +400,8 @@ static Player* StandbyEscort(Player* kiter, AnubarakState& state)
     return best;
 }
 
-static EscortRead const* DeriveEscort(Player* bot)
+static EscortRead const* DeriveEscort(Player* bot, AnubarakState* state)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return nullptr;
 
@@ -449,9 +447,8 @@ static EscortRead const* DeriveEscort(Player* bot)
     return &escort;
 }
 
-static FreedomRead const* DeriveFreedom(Player* bot)
+static FreedomRead const* DeriveFreedom(Player* bot, AnubarakState* state)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return nullptr;
 
@@ -468,7 +465,7 @@ static FreedomRead const* DeriveFreedom(Player* bot)
     if (!kiter || !UnitOnPermafrost(kiter) || kiter->HasAura(ai::paladin::SPELL_HAND_OF_FREEDOM))
         return &freedom;
 
-    ProtectClaim const* claim = DeriveProtection(bot);
+    ProtectClaim const* claim = DeriveProtection(bot, state);
     ObjectGuid const protector = claim ? claim->protector : ObjectGuid::Empty;
     ObjectGuid handDue;
     Creature* spike = AnubarakHeroic(bot) ? GetPursuingSpike(bot) : nullptr;
@@ -509,6 +506,25 @@ static FreedomRead const* DeriveFreedom(Player* bot)
 
     return &freedom;
 }
+
+AnubarakState const* PaladinStateOf(Player* bot)
+{
+    return bot && bot->getClass() == CLASS_PALADIN ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+}
+
+ProtectClaim const* ProtectionOf(Player* bot)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    return state ? &state->protect : nullptr;
+}
+}
+
+void RefreshProtection(Player* bot, AnubarakState* state) { DeriveProtection(bot, state); }
+
+void RefreshPaladinDuties(Player* bot, AnubarakState* state)
+{
+    DeriveEscort(bot, state);
+    DeriveFreedom(bot, state);
 }
 
 std::vector<Player*> ProtectorOrder(Player* bot)
@@ -544,7 +560,8 @@ std::vector<Player*> ProtectorOrder(Player* bot)
 
 bool GetAnubarakEscortSpot(Player* bot, Position& out, bool* post, bool* patchPost, bool* standby)
 {
-    EscortRead const* escort = bot && bot->getClass() == CLASS_PALADIN ? DeriveEscort(bot) : nullptr;
+    AnubarakState const* state = PaladinStateOf(bot);
+    EscortRead const* escort = state ? &state->escort : nullptr;
     if (!escort || escort->paladin != bot->GetGUID() || !escort->spotValid)
         return false;
 
@@ -567,7 +584,7 @@ bool AnubarakHandReserved(PlayerbotAI* botAI)
     if (!bot || bot->getClass() != CLASS_PALADIN || !AnubarakHeroic(bot))
         return false;
 
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state)
         return false;
 
@@ -594,7 +611,8 @@ bool IsAnubarakEscort(PlayerbotAI* botAI)
 
 Player* GetAnubarakKiterToFree(Player* bot)
 {
-    FreedomRead const* freedom = bot && bot->getClass() == CLASS_PALADIN ? DeriveFreedom(bot) : nullptr;
+    AnubarakState const* state = PaladinStateOf(bot);
+    FreedomRead const* freedom = state ? &state->freedom : nullptr;
     bool const duty = freedom && freedom->paladin == bot->GetGUID();
     RaidObs::NoteDerived(bot, "anub.freedom", duty ? "cast" : "none");
     return duty ? ObjectAccessor::GetPlayer(*bot, freedom->kiter) : nullptr;
@@ -602,7 +620,7 @@ Player* GetAnubarakKiterToFree(Player* bot)
 
 Player* GetAnubarakKiterToProtect(Player* bot)
 {
-    ProtectClaim const* claim = DeriveProtection(bot);
+    ProtectClaim const* claim = ProtectionOf(bot);
     if (!claim)
         return nullptr;
 
@@ -617,7 +635,7 @@ Player* GetAnubarakKiterToProtect(Player* bot)
 
 bool AnubarakKiterNeedsImmunity(Player* bot)
 {
-    ProtectClaim const* claim = DeriveProtection(bot);
+    ProtectClaim const* claim = ProtectionOf(bot);
     if (!claim)
         return false;
 

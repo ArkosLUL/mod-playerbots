@@ -744,7 +744,9 @@ void ComputeDuties(Player* bot, AnubarakState& state)
             return false;
 
         Position spot;
-        bool const held = state.dodgeHolds.count(member->GetGUID()) && GetAnubarakDodgeHold(member, spot);
+        auto const mine = state.mine.find(member->GetGUID());
+        bool const held =
+            mine != state.mine.end() && mine->second.dodgeHold && GetAnubarakDodgeHold(member, spot);
         if (held && Dist2d(member->GetPosition(), spot) > ANUBARAK_DODGE_HOLD_TRIGGER)
             return false;
 
@@ -1011,12 +1013,10 @@ void ComputeDuties(Player* bot, AnubarakState& state)
     }
 }
 
-static AnubarakState* ResolveDuties(Player* bot)
-{
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
-        return nullptr;
+}
 
+void RefreshDuties(Player* bot, AnubarakState* state)
+{
     Group* group = bot->GetGroup();
     ObjectGuid const groupGuid = group ? group->GetGUID() : bot->GetGUID();
     uint32 const now = getMSTime();
@@ -1027,9 +1027,6 @@ static AnubarakState* ResolveDuties(Player* bot)
         state->dutyGroup = groupGuid;
         ComputeDuties(bot, *state);
     }
-
-    return state;
-}
 }
 
 Creature* GetAnubarakSphereToShoot(Player* bot)
@@ -1037,7 +1034,7 @@ Creature* GetAnubarakSphereToShoot(Player* bot)
     if (!bot || !PlayerbotAI::IsRangedDps(bot))
         return nullptr;
 
-    AnubarakState* state = ResolveDuties(bot);
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
     if (!state)
         return nullptr;
 
@@ -1064,7 +1061,7 @@ bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
     if (!bot || bot->getClass() != CLASS_DEATH_KNIGHT)
         return false;
 
-    AnubarakState* state = ResolveDuties(bot);
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
     GripDuty const* duty = nullptr;
     if (state)
         for (GripDuty const& candidate : state->gripDuties)
@@ -1143,35 +1140,6 @@ bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
     RaidObs::NoteDerived(bot, "anub.sphere", out.step == AnubarakGripStep::Kill ? SIDE_LABELS[duty->side]
                                                                                : GRIP_LABELS[duty->side]);
     return true;
-}
-
-void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side)
-{
-    AnubarakState* state = bot && sphere && side < 2 ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
-        return;
-
-    state->dutyMemoValid = false;
-    GripCast& cast = state->grips[side];
-    GripRelay& relay = state->relays[side];
-    bool const relayLink = relay.dk == bot->GetGUID() && cast.valid && cast.landed && cast.sphere == sphere->GetGUID();
-    cast.prevDk = relayLink ? cast.dk : ObjectGuid::Empty;
-    cast.prevFrom = relayLink ? cast.from : Position();
-    cast.relayLink = relayLink;
-    cast.valid = true;
-    cast.dk = bot->GetGUID();
-    cast.sphere = sphere->GetGUID();
-    cast.castMs = getMSTime();
-    cast.from = bot->GetPosition();
-    cast.landed = false;
-    cast.startDist = bot->GetExactDist(sphere);
-    state->needs[side].gripFailed = false;
-
-    if (relay.dk == bot->GetGUID())
-    {
-        relay = GripRelay();
-        RaidObs::NoteDerived(bot, "anub.relay", "cast");
-    }
 }
 
 Creature* GetAnubarakDutySphere(Player* bot)

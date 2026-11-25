@@ -17,10 +17,16 @@ bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius,
 Creature* GetAnubarakShadowStrikeDuty(Player* bot);
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target);
 
-std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState& state);
+std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state);
 int8 DpsSide(Player* bot, AnubarakState& state);
 bool LeftToSideTank(Player* bot, AnubarakState const& state, Creature* burrower);
 Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side);
+void TraceBurrowerSides(Player* bot, AnubarakState& state);
+void TrackSettles(Player* bot, AnubarakState& state);
+void RefreshDpsFocus(Player* bot, AnubarakState& state);
+Creature* FocusOf(Player* bot, AnubarakState const& state, uint8 side);
+int8 DpsSideOf(Player* bot, AnubarakState const& state);
+void RefreshStrikeDuties(Player* bot, AnubarakState* state);
 }
 
 #endif

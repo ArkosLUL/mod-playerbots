@@ -158,17 +158,17 @@ has the main tank pull on sight.
 reads `possible targets`, which drop `UNIT_FLAG_NOT_SELECTABLE`, and both are unselectable in phase
 2: through it the submerged phase never read true and the sphere node was dead on every difficulty.
 NPC entries are the base entry on every difficulty. Spheres, spike, burrowers and scarabs come from
-one 120 yd grid sweep per instance per ms (the whole room from anywhere in it), taken from him, so a
-bot that never landed can't blank it.
-Once per group per ms ([`ToCGroupMemo`](README.md#code-layout)): the marked kiter, the battle res
-druid and corpse, the Penetrating Cold carriers, the tanks, heals on the way, the members a phase 3
-heal can rank, the healer bots, and the hunters and first rogue for redirects.
+one 120 yd grid sweep the tick takes per instance per ms (the whole room from anywhere in it), from
+him, so a bot that never landed can't blank it; a sweep over 1 s old reads as none.
+Once per group per ms ([`ToCGroupMemo`](README.md#code-layout), per thread): the marked kiter, the
+battle res druid and corpse, the Penetrating Cold carriers, the tanks, heals on the way, the members a
+phase 3 heal can rank, the healer bots, and the hunters and first rogue for redirects.
 
-**Phase**, per instance, memoised per ms: `Submerged` while he is unselectable or carries 65981;
-`Swarm`, latched, once he is up and a group member carries the remapped Leeching Swarm, he casts it,
-or he is below 30%; else `Surface`; `None` while he is not engaged. Every gated node waits for the
-engage, so nothing reads the phase between pulls: a read 5 s after the last starts a new pull and
-resets every latch. Heroic is the map's difficulty, as the script reads it.
+**Phase**, per instance, read by the tick once per ms: `Submerged` while he is unselectable or
+carries 65981; `Swarm`, latched, once he is up and a group member carries the remapped Leeching
+Swarm, he casts it, or he is below 30%; else `Surface`; `None` while he is not engaged or the last read
+is over 1 s old. The tick runs only while he is engaged, so a read 5 s after the last starts a new pull
+and resets every latch. Heroic is the map's difficulty, as the script reads it.
 
 **Side tanks are latched per pull**, each while it lives: the first two living tanks after the main
 tank, bots before humans, assistants first as in `IsAssistTankOfIndex`, so a human takes only a side
@@ -465,7 +465,7 @@ down 15.4 yd off its r21 spot, 13.1 yd from side 0's patch (40 heroic submerges 
 CR and one 11.3); expected 28-35 yd off R, about (762, 165) or (762, 105). In 2026-10-30 Z it left
 at 40 s (84 yd / 2 + 3 = 45 s), the backpedal legs made 3.0-3.6 yd/s net, he went down 68-70 yd off
 the gather 10-17 s early, and 3 of 4 side-tank deaths came in the drag, 2 of 4 healers 35+ yd off the
-side tanks. Latched for the window, redone
+side tanks. The pickup tank's tick searches it, latched for the window, redone
 once a patch lands closer than the clearance it was found with; each search writes `anub.subspot`. With no patch alive or no spot clear,
 the anchor rule applies. The drag there also tries points 12 yd either side of each patch within
 11.5 yd of his line to the spot, nearer the spot than he is (`anub.pickup` `subhold` when none gives
@@ -800,8 +800,8 @@ itself for an action that picks its target in `Execute`, so the encounter's own 
 #### The kite planner
 
 **One planner picks the kite's path and how it ends** (every difficulty, user call 2026-10-31;
-`AnubarakKitePlanner.h`, pure, nativetest; `PlanKite`), re-planned every 250 ms per kiter, memoised
-per instance. Each candidate is judged by the pursuit model (`AnubarakPursuit.h`: 100 ms steps of
+`AnubarakKitePlanner.h`, pure, nativetest; `PlanKite`), re-planned by the tick every 250 ms per kiter,
+held per instance. Each candidate is judged by the pursuit model (`AnubarakPursuit.h`: 100 ms steps of
 [pure pursuit](#pursuing-spike-34660), the speed steps off its auras) up to the spike's despawn when
 that is within 30 s, else 25 s; a run still going at 25 s counts as caught there (the spike runs at
 top speed by then). What it sees (`KiteWorldFor`):
@@ -942,7 +942,7 @@ kept it 15 yd off): `ring` running, `patch` once the patch walk began, `hold` wi
 returns false so a healer or caster keeps working. Normal's `kite` duty drops a sphere while no non-tank
 patch is down.
 
-**Heroic stages** (`anub.kitestage`), per instance per ms:
+**Heroic stages** (`anub.kitestage`), read by the kiter's tick:
 
 - `patch` once the plan's walk began, latched while the plan still ends on a patch;
 - `immune`: Hand of Protection up, still running; the generic `feign death` is zeroed for a marked
@@ -1162,8 +1162,8 @@ keep theirs for wave 1. Otherwise each selectable burrower not on the usable bot
 to that tank and Steady Shots into it; a rogue Tricks that tank only while hitting that burrower and
 within 20 yd, since Tricks moves only the threat of what the rogue hits.
 
-**Shadow Strike** gets one interrupter per casting burrower, derived once per instance per ms, since
-25H's four a wave overlap their 8 s casts. Each goes to its victim if unmarked with an interrupt
+**Shadow Strike** gets one interrupter per casting burrower, derived by the tick once per group per
+ms, since 25H's four a wave overlap their 8 s casts. Each goes to its victim if unmarked with an interrupt
 ready, else to the lowest-guid alive unmarked group member with one ready within 30 yd but a side
 tank or the pickup tank, which interrupt only as the victim; nobody holds two casts. The test pools'
 lowest guids are tanks, so before that exclusion they took most open casts: in window 54 they walked
@@ -1228,8 +1228,8 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
 - **Duty** (`anub.healduty`, latched as `Swarm` starts): priests and druids `cold`, paladins and
   shamans `tank` (the guide's split); with 2+ healers all on one side, the lowest guid goes over. A
   healer back from a res takes its class duty.
-- **Assignment** (`anub.coldheal`, healer → carrier, once per instance per ms): each carrier at risk,
-  earliest tick, then one no cast or channel is heading for, then least left first, to the nearest free `cold` healer in heal range and sight; a
+- **Assignment** (`anub.coldheal`, healer → carrier, by a healer's tick once per instance per ms):
+  each carrier at risk, earliest tick, then one no cast or channel is heading for, then least left first, to the nearest free `cold` healer in heal range and sight; a
   healer at risk to itself. Kept until the carrier is safe, the aura ends or either dies.
 - **Healing** (`GetAnubarakSwarmHealPick`), every healer bot, the first row with someone in heal reach
   and sight:
@@ -1302,9 +1302,9 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   own, none while a tank is under 50% (`wait`). Then too (and while it is on its `floor`) a walk to its stand, or to the usual one
   meanwhile, stops and waits (`hstand` `heal`): the walk outranks the urgent heals (60.45 over 42), and
   BT 5:52 Tree walked 7 s through the crash. Held stands stay until 3 yd past those reaches (else
-  each tank step moves a healer); that one alone is dropped, and a bot without one asks again once a
-  second, else keeps its usual stand (`none`): in BQ and BP a submerge drag left an empty assignment
-  latched for the rest of the pull. All clear when he goes under.
+  each tank step moves a healer); that one alone is dropped, and a bot without one has its tick ask
+  again once a second, else keeps its usual stand (`none`): in BQ and BP a submerge drag left an empty
+  assignment latched for the rest of the pull. All clear when he goes under.
 - **Ranged behind the tank patches** (user call; `anub.rbehind` `go`/`none`, `anub.rstand`
   `walk`/`hold`/`none`): in heroic phase 3, all at once, each ranged DPS bot by guid takes a stand from
   the same slots after the healers, within 28 yd of his anchor and 36 of every healer stand, 3 yd off
@@ -1504,7 +1504,7 @@ personal burst is unrestricted.
   Wish, Bestial Wrath, Killing Spree, Force of Nature) went at 40.0-42.6% as wave 6 landed; 45% keeps 19.
 - Sphere and Shadow Strike duty are memoised for one group per instance per ms, kiter protection per
   instance per ms; two groups in one instance recompute the duties on every switch and share the
-  first reader's protection claim. Side tanks are latched per instance.
+  first ticking bot's protection claim. Side tanks are latched per instance.
 - While he is down, a DPS bot with no scarab within 30 yd falls back to `dps assist`, which can take
   a burrower off Permafrost.
 - A human marked by his own tank patch spends it (H 1:22 Deathsong); nothing steers a human kiter.

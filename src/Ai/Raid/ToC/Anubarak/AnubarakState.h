@@ -9,6 +9,7 @@
 
 #include <deque>
 #include <map>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -19,10 +20,9 @@
 #include "Define.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "ToCSharedHelpers.h"
 
+class Creature;
 class Player;
 class PlayerbotAI;
 
@@ -281,6 +281,20 @@ struct RedirectRoster
     ObjectGuid firstRogue;
 };
 
+struct AnubarakMine
+{
+    ThreatCapLatch threatCap;
+    ThreatCapLatch sideBossCap;
+    std::map<ObjectGuid, bool> burrowerCaps;
+    std::map<ObjectGuid, bool> burrowerAreaCaps;
+    std::optional<MeleeStandLatch> meleeStand;
+    std::optional<DodgeHold> dodgeHold;
+    DragLegLatch drag;
+    bool dragFreeValid = false;
+    uint32 dragFreeMs = 0;
+    bool behindGone = false;
+};
+
 struct AnubarakState
 {
     RaidObs::ObsValue<uint32> phase{"anub.phase"};
@@ -333,11 +347,7 @@ struct AnubarakState
     std::unordered_map<ObjectGuid, BurrowerExit> exits;
     bool waveSeen = false;
     uint32 lastWaveMs = 0;
-    bool ownerMemoValid = false;
-    uint32 ownerMemoMs = 0;
-    std::unordered_map<ObjectGuid, uint8> owners;
 
-    std::unordered_map<ObjectGuid, MeleeStandLatch> meleeStands;
     std::unordered_map<ObjectGuid, SettleWatch> settles;
 
     bool kiteBudgetSet = false;
@@ -404,23 +414,12 @@ struct AnubarakState
     bool bossStillValid = false;
     uint32 bossStillMs = 0;
     Position bossStillPos;
-    DragLegLatch drag;
-    bool dragFreeValid = false;
-    uint32 dragFreeMs = 0;
     float submergeSpotClearance = 0.0f;
 
-    std::unordered_map<ObjectGuid, DodgeHold> dodgeHolds;
-    bool dodgeTrackMemoValid = false;
-    uint32 dodgeTrackMemoMs = 0;
-    std::vector<AnubarakPursuit::Point> dodgeTrack;
-    std::unordered_map<ObjectGuid, ThreatCapLatch> threatCaps;
-    std::map<std::pair<ObjectGuid, ObjectGuid>, bool> burrowerCaps;
-    std::map<std::pair<ObjectGuid, ObjectGuid>, bool> burrowerAreaCaps;
-    std::unordered_map<ObjectGuid, ThreatCapLatch> sideBossCaps;
+    std::unordered_map<ObjectGuid, AnubarakMine> mine;
     bool behindSet = false;
     uint32 behindTriedMs = 0;
     std::map<ObjectGuid, Position> behindStands;
-    std::unordered_set<ObjectGuid> behindGone;
     RaidObs::ObsGuidMap<AnubarakHealDuty> healDuty{"anub.healduty"};
     RaidObs::ObsGuidMap<ObjectGuid> coldOf{"anub.coldheal"};
     std::vector<ObjectGuid> coldAtRisk;
@@ -436,24 +435,17 @@ struct AnubarakState
     bool lightDue = false;
     bool lightMemoValid = false;
     uint32 lightMemoMs = 0;
-
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<ObjectGuid> marked;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<ObjectGuid> resDruid;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<ObjectGuid> resHealer;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<std::vector<ObjectGuid>> coldCarriers;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<std::vector<ObjectGuid>> tankPlayers;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<std::vector<HealOnTheWay>> healsOnTheWay;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<std::vector<ObjectGuid>> swarmHealable;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<std::vector<ObjectGuid>> healerBots;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<RedirectRoster> redirect;
 };
 
-extern RaidInstanceState<AnubarakState> anubarakStates;
-
-AnubarakState* AnubarakStateOf(Player* bot);
-AnubarakState* Sweep(Player* bot);
-AnubarakState* ReadPhase(PlayerbotAI* botAI);
-AnubarakState const* LatchesFor(Player* player);
+AnubarakState const* StateOf(PlayerbotAI* botAI);
+AnubarakState const* LatchesOf(Player* player);
+AnubarakState const* SweepOf(Player* bot);
+AnubarakMine* Mine(Player* self);
+AnubarakMine const* MineOf(Player* self);
+void SetAnubarakDodgeHold(Player* bot, Position const& spot);
+void ClearAnubarakDrag(Player* bot);
+void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side);
+void TickAnubarak(PlayerbotAI* botAI);
 }
 
 #endif

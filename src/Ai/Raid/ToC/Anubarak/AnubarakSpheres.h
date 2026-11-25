@@ -30,7 +30,7 @@ struct AnubarakGripDuty
 
 Creature* GetAnubarakSphereToShoot(Player* bot);
 bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out);
-void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side);
+void RefreshDuties(Player* bot, AnubarakState* state);
 Creature* GetAnubarakDutySphere(Player* bot);
 bool AnubarakSphereInReach(Player* bot, Unit* sphere);
 bool GetAnubarakSphereStand(Player* bot, Unit* sphere, Position& out);

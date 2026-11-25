@@ -181,7 +181,7 @@ static bool ScarabKiteStep(Player* bot, AnubarakState const& state, Creature* sc
 static AnubarakState const* GatherState(Player* bot)
 {
     PlayerbotAI* botAI = bot && AnubarakHeroic(bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
-    AnubarakState const* state = botAI ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state || state->phaseValue != AnubarakPhase::Submerged || !state->submergePosValid ||
         bot->HasAura(SPELL_MARK) || (GetAnubarakBurrowerTankSide(bot) >= 0 && GetAnubarakBurrowerPick(botAI)) ||
         IsAnubarakEscort(botAI))
@@ -193,7 +193,7 @@ static AnubarakState const* GatherState(Player* bot)
 static AnubarakState const* HealerStandState(Player* bot)
 {
     PlayerbotAI* botAI = bot && bot->IsAlive() && PlayerbotAI::IsHeal(bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
-    AnubarakState const* state = botAI ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state || !state->raidPointValid || bot->HasAura(SPELL_MARK) ||
         (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm))
         return nullptr;
@@ -440,10 +440,10 @@ static void RefreshBehindStands(Player* bot, AnubarakState& state, Creature* bos
     state.behindTriedMs = now;
 }
 
-static AnubarakState* BehindWindow(Player* bot, Creature*& boss)
+static AnubarakState const* BehindWindow(Player* bot, Creature*& boss)
 {
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    AnubarakState* state = botAI && AnubarakHeroic(bot) ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = botAI && AnubarakHeroic(bot) ? StateOf(botAI) : nullptr;
     boss = state ? GetAnubarak(bot) : nullptr;
     if (!boss || (state->phaseValue != AnubarakPhase::Swarm &&
                   (state->phaseValue != AnubarakPhase::Surface || boss->GetHealthPct() > ANUBARAK_BEHIND_FROM_PCT)))
@@ -464,9 +464,10 @@ static bool AnyTankLow(Player* bot, AnubarakState const& state)
     return false;
 }
 
-static std::vector<ObjectGuid> const& HealerBots(Player* bot, AnubarakState const& state)
+static std::vector<ObjectGuid> const& HealerBots(Player* bot)
 {
-    return state.healerBots.Get(bot, [bot](std::vector<ObjectGuid>& healers)
+    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    return memo.Get(bot, [bot](std::vector<ObjectGuid>& healers)
     {
         ForEachGroupMember(bot, [&](Player* member)
         {
@@ -483,27 +484,21 @@ static std::vector<ObjectGuid> const& HealerBots(Player* bot, AnubarakState cons
 static bool BehindStand(Player* bot, Position& out)
 {
     Creature* boss = nullptr;
-    AnubarakState* state = BehindWindow(bot, boss);
+    AnubarakState const* state = BehindWindow(bot, boss);
     if (!state)
         return false;
 
-    auto mine = state->behindStands.find(bot->GetGUID());
-    std::vector<Position> const patches = PatchPositions(bot, *state);
-    bool const lost =
-        mine != state->behindStands.end() &&
-        (!OffPatches(mine->second, patches) ||
-         !HealerBehindFits(BehindReferences(bot, *state, boss), mine->second, ANUBARAK_BEHIND_KEEP_SLACK));
-    RefreshBehindStands(bot, *state, boss, lost);
-    mine = state->behindStands.find(bot->GetGUID());
+    auto const mine = state->behindStands.find(bot->GetGUID());
     if (mine == state->behindStands.end())
     {
         RaidObs::NoteDerived(bot, "anub.hbehind", "none");
         return false;
     }
 
-    if (!state->behindGone.count(bot->GetGUID()))
+    AnubarakMine const* own = MineOf(bot);
+    if (!own || !own->behindGone)
     {
-        for (ObjectGuid const& guid : HealerBots(bot, *state))
+        for (ObjectGuid const& guid : HealerBots(bot))
         {
             if (guid == bot->GetGUID())
                 break;
@@ -524,7 +519,7 @@ static bool BehindStand(Player* bot, Position& out)
             return false;
         }
 
-        state->behindGone.insert(bot->GetGUID());
+        Mine(bot)->behindGone = true;
     }
 
     RaidObs::NoteDerived(bot, "anub.hbehind", "go");
@@ -541,7 +536,7 @@ bool GetAnubarakBurrowerLead(PlayerbotAI* botAI, AnubarakBurrowerLead& out)
         (!PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsRangedDps(bot)) || !AnubarakEngaged(botAI))
         return false;
 
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state || bot->HasAura(SPELL_MARK) || IsAnubarakEscort(botAI) || AnubarakGathers(botAI) ||
         GetAnubarakDutySphere(bot) || GetAnubarakBattleResTarget(botAI))
     {
@@ -586,7 +581,7 @@ bool AnubarakNonTankOnPermafrost(Player* bot)
     if (!bot || !bot->IsAlive() || bot->HasAura(SPELL_MARK) || IsAnubarakTankPlayer(bot))
         return false;
 
-    AnubarakState const* state = ReadPhase(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
     if (!state)
         return false;
 
@@ -605,7 +600,7 @@ bool AnubarakNonTankOnPermafrost(Player* bot)
 bool GetAnubarakPermafrostStepOut(Player* bot, Position& out)
 {
     PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    AnubarakState const* state = botAI && AnubarakNonTankOnPermafrost(bot) ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = botAI && AnubarakNonTankOnPermafrost(bot) ? StateOf(botAI) : nullptr;
     if (!state)
         return false;
 
@@ -648,7 +643,7 @@ bool GetAnubarakPermafrostStepOut(Player* bot, Position& out)
 
 Position GetAnubarakPatchSafeLeg(Player* bot, Position const& to)
 {
-    AnubarakState const* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return to;
 
@@ -668,7 +663,7 @@ bool GetAnubarakScarabKite(PlayerbotAI* botAI, Position& out)
     if (!bot || !bot->IsAlive() || IsAnubarakTankPlayer(bot) || !AnubarakEngaged(botAI))
         return false;
 
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state)
         return false;
 
@@ -746,7 +741,7 @@ bool GetAnubarakHealerStand(Player* bot, Position& out)
     if (BehindStand(bot, out))
         return true;
 
-    std::vector<ObjectGuid> const healers = HealerBots(bot, *state);
+    std::vector<ObjectGuid> const healers = HealerBots(bot);
     size_t index = static_cast<size_t>(
         std::distance(healers.begin(), std::find(healers.begin(), healers.end(), bot->GetGUID())));
     size_t count = std::max<size_t>(healers.size(), 1);
@@ -823,22 +818,25 @@ bool GetAnubarakHealerStand(Player* bot, Position& out)
     return true;
 }
 
-bool GetAnubarakRangedStand(Player* bot, Position& out)
+static AnubarakState const* RangedBehindState(Player* bot, Creature*& boss)
 {
     PlayerbotAI* botAI = bot && bot->IsAlive() && BehindRanged(bot) ? GET_PLAYERBOT_AI(bot) : nullptr;
-    AnubarakState* state = botAI && AnubarakHeroic(bot) ? ReadPhase(botAI) : nullptr;
-    Creature* boss = state && state->phaseValue == AnubarakPhase::Swarm ? GetAnubarak(bot) : nullptr;
+    AnubarakState const* state = botAI && AnubarakHeroic(bot) ? StateOf(botAI) : nullptr;
+    boss = state && state->phaseValue == AnubarakPhase::Swarm ? GetAnubarak(bot) : nullptr;
     if (!boss || GetAnubarakDutySphere(bot) || GetAnubarakBattleResTarget(botAI))
+        return nullptr;
+
+    return state;
+}
+
+bool GetAnubarakRangedStand(Player* bot, Position& out)
+{
+    Creature* boss = nullptr;
+    AnubarakState const* state = RangedBehindState(bot, boss);
+    if (!state)
         return false;
 
-    auto mine = state->behindStands.find(bot->GetGUID());
-    std::vector<Position> const patches = PatchPositions(bot, *state);
-    bool const lost =
-        mine != state->behindStands.end() &&
-        (!OffPatches(mine->second, patches) ||
-         Dist2d(mine->second, BehindBossRef(bot, boss)) > ANUBARAK_BEHIND_RANGED_BOSS_REACH + ANUBARAK_BEHIND_KEEP_SLACK);
-    RefreshBehindStands(bot, *state, boss, lost);
-    mine = state->behindStands.find(bot->GetGUID());
+    auto const mine = state->behindStands.find(bot->GetGUID());
     RaidObs::NoteDerived(bot, "anub.rbehind", mine != state->behindStands.end() ? "go" : "none");
     if (mine == state->behindStands.end())
         return false;
@@ -905,5 +903,33 @@ bool AnubarakRangedStandDue(PlayerbotAI* botAI, Player* bot)
     bool const off = bot->GetExactDist2d(stand.GetPositionX(), stand.GetPositionY()) > ANUBARAK_HEALER_STAND_LEAVE;
     RaidObs::NoteDerived(bot, "anub.rstand", off ? "walk" : "hold");
     return off;
+}
+
+void RefreshBehind(PlayerbotAI* botAI, AnubarakState& state)
+{
+    Player* bot = botAI->GetBot();
+    Creature* boss = nullptr;
+    if (HealerStandState(bot) && BehindWindow(bot, boss))
+    {
+        auto const mine = state.behindStands.find(bot->GetGUID());
+        std::vector<Position> const patches = PatchPositions(bot, state);
+        bool const lost =
+            mine != state.behindStands.end() &&
+            (!OffPatches(mine->second, patches) ||
+             !HealerBehindFits(BehindReferences(bot, state, boss), mine->second, ANUBARAK_BEHIND_KEEP_SLACK));
+        RefreshBehindStands(bot, state, boss, lost);
+        return;
+    }
+
+    if (!RangedBehindState(bot, boss))
+        return;
+
+    auto const mine = state.behindStands.find(bot->GetGUID());
+    std::vector<Position> const patches = PatchPositions(bot, state);
+    bool const lost =
+        mine != state.behindStands.end() &&
+        (!OffPatches(mine->second, patches) ||
+         Dist2d(mine->second, BehindBossRef(bot, boss)) > ANUBARAK_BEHIND_RANGED_BOSS_REACH + ANUBARAK_BEHIND_KEEP_SLACK);
+    RefreshBehindStands(bot, state, boss, lost);
 }
 }

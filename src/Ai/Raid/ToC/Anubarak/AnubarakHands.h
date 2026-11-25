@@ -20,6 +20,8 @@ Player* GetAnubarakKiterToFree(Player* bot);
 bool AnubarakKiterNeedsImmunity(Player* bot);
 
 std::vector<Player*> ProtectorOrder(Player* bot);
+void RefreshProtection(Player* bot, AnubarakState* state);
+void RefreshPaladinDuties(Player* bot, AnubarakState* state);
 bool AnubarakHopEscortDue(PlayerbotAI* botAI, Player* bot);
 }
 

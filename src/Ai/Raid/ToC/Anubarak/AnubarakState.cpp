@@ -7,28 +7,124 @@
 #include "AnubarakState.h"
 
 #include "AnubarakCommon.h"
+#include "AnubarakDodge.h"
+#include "AnubarakSpheres.h"
+#include "AnubarakStateWrite.h"
+#include "Creature.h"
 #include "Player.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
+#include "Timer.h"
 
 using namespace TrialOfTheCrusaderHelpers;
 
 namespace ToCAnubarak
 {
-RaidInstanceState<AnubarakState> anubarakStates;
-
-AnubarakState* AnubarakStateOf(Player* bot)
+namespace
 {
-    return InToCInstance(bot) ? &anubarakStates.For(bot->GetInstanceId()) : nullptr;
+constexpr uint32 ANUBARAK_STATE_STALE_MS = 1000;
+
+bool Fresh(bool valid, uint32 ms) { return valid && getMSTimeDiff(ms, getMSTime()) <= ANUBARAK_STATE_STALE_MS; }
+
+AnubarakState* LiveState(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!InToCInstance(bot) || !AnubarakEngaged(botAI) || !GetAnubarak(bot))
+        return nullptr;
+
+    AnubarakState* state = anubarakStates.Find(bot->GetInstanceId());
+    return state && Fresh(state->phaseMemoValid, state->phaseMemoMs) ? state : nullptr;
+}
 }
 
-AnubarakState const* LatchesFor(Player* player)
+RaidInstanceState<AnubarakState> anubarakStates;
+
+AnubarakState const* StateOf(PlayerbotAI* botAI) { return LiveState(botAI); }
+
+AnubarakState const* LatchesOf(Player* player)
 {
     if (!InToCInstance(player))
         return nullptr;
 
     if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(player))
-        return ReadPhase(botAI);
+        return StateOf(botAI);
 
-    return anubarakStates.Find(player->GetInstanceId());
+    AnubarakState const* state = anubarakStates.Find(player->GetInstanceId());
+    return state && Fresh(state->phaseMemoValid, state->phaseMemoMs) ? state : nullptr;
+}
+
+AnubarakState const* SweepOf(Player* bot)
+{
+    AnubarakState const* state = InToCInstance(bot) ? anubarakStates.Find(bot->GetInstanceId()) : nullptr;
+    return state && Fresh(state->sweepMemoValid, state->sweepMemoMs) ? state : nullptr;
+}
+
+AnubarakMine* Mine(Player* self)
+{
+    AnubarakState* state = InToCInstance(self) ? anubarakStates.Find(self->GetInstanceId()) : nullptr;
+    return state ? &state->mine[self->GetGUID()] : nullptr;
+}
+
+AnubarakMine const* MineOf(Player* self)
+{
+    AnubarakState const* state = InToCInstance(self) ? anubarakStates.Find(self->GetInstanceId()) : nullptr;
+    if (!state)
+        return nullptr;
+
+    auto const mine = state->mine.find(self->GetGUID());
+    return mine != state->mine.end() ? &mine->second : nullptr;
+}
+
+void SetAnubarakDodgeHold(Player* bot, Position const& spot)
+{
+    AnubarakState* state = bot ? LiveState(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state || !GetPursuingSpike(bot))
+        return;
+
+    Player* kiter = GetSpikeTarget(bot);
+    DodgeHold& hold = state->mine[bot->GetGUID()].dodgeHold.emplace();
+    hold.spot = spot;
+    hold.home = DodgeHome(bot);
+    hold.kiter = kiter ? kiter->GetGUID() : ObjectGuid::Empty;
+    hold.setMs = getMSTime();
+    hold.arrived = false;
+}
+
+void ClearAnubarakDrag(Player* bot)
+{
+    AnubarakMine* mine = Mine(bot);
+    if (mine && mine->drag.valid && mine->drag.tank == bot->GetGUID())
+        mine->drag = DragLegLatch();
+}
+
+void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side)
+{
+    AnubarakState* state = bot && sphere && side < 2 ? LiveState(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state)
+        return;
+
+    state->dutyMemoValid = false;
+    GripCast& cast = state->grips[side];
+    GripRelay& relay = state->relays[side];
+    bool const relayLink = relay.dk == bot->GetGUID() && cast.valid && cast.landed && cast.sphere == sphere->GetGUID();
+    cast.prevDk = relayLink ? cast.dk : ObjectGuid::Empty;
+    cast.prevFrom = relayLink ? cast.from : Position();
+    cast.relayLink = relayLink;
+    cast.valid = true;
+    cast.dk = bot->GetGUID();
+    cast.sphere = sphere->GetGUID();
+    cast.castMs = getMSTime();
+    cast.from = bot->GetPosition();
+    cast.landed = false;
+    cast.startDist = bot->GetExactDist(sphere);
+    state->needs[side].gripFailed = false;
+
+    if (relay.dk == bot->GetGUID())
+    {
+        relay = GripRelay();
+        RaidObs::NoteDerived(bot, "anub.relay", "cast");
+    }
+
+    RefreshDuties(bot, state);
 }
 }

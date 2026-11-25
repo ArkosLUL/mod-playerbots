@@ -30,6 +30,14 @@ namespace
 {
 constexpr uint32 ANUBARAK_HUMAN_PICKUP_GRACE_MS = 5000;
 
+struct OwnerMemo
+{
+    bool valid = false;
+    uint32 instanceId = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, uint8> owners;
+};
+
 void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 {
     state.strikes.clear();
@@ -108,38 +116,39 @@ int32 FreeMsLeft(AnubarakState const& state, Creature* burrower, uint32 now)
     return up < ANUBARAK_BURROWER_FREE_MS ? static_cast<int32>(ANUBARAK_BURROWER_FREE_MS - up) : -1;
 }
 
-bool BurrowerSettled(Player* bot, AnubarakState& state, Creature* burrower)
+bool HeldByTank(Creature* burrower, bool& stacked)
 {
     Unit* victim = burrower->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     bool const held = holder && IsAnubarakTankPlayer(holder) && burrower->GetExactDist2d(holder) <= ANUBARAK_FOCUS_SETTLE;
-    if (held &&
-        holder->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_EXPOSE_WEAKNESS, holder)) >= ANUBARAK_FOCUS_STACKS)
+    stacked = held &&
+              holder->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_EXPOSE_WEAKNESS, holder)) >=
+                  ANUBARAK_FOCUS_STACKS;
+    return held;
+}
+
+bool BurrowerSettled(Player* bot, AnubarakState const& state, Creature* burrower)
+{
+    bool stacked = false;
+    bool const held = HeldByTank(burrower, stacked);
+    if (stacked)
         return true;
 
     if (held)
     {
-        uint32 const now = getMSTime();
-        auto const [watch, fresh] = state.settles.try_emplace(burrower->GetGUID());
-        if (fresh)
-            watch->second.sinceMs = now;
-
-        if (getMSTimeDiff(watch->second.sinceMs, now) >= ANUBARAK_FOCUS_SETTLE_MS)
+        auto const watch = state.settles.find(burrower->GetGUID());
+        if (watch != state.settles.end() &&
+            getMSTimeDiff(watch->second.sinceMs, getMSTime()) >= ANUBARAK_FOCUS_SETTLE_MS)
             return true;
     }
-    else
-        state.settles.erase(burrower->GetGUID());
 
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     auto const owner = owners.find(burrower->GetGUID());
     return owner != owners.end() && !UsableSideTank(bot, state, owner->second);
 }
 
-bool IsFocusableBurrower(Player* bot, AnubarakState& state, Creature* burrower, uint32 now)
+bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower, uint32 now)
 {
-    if (burrower && burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-        state.settles.erase(burrower->GetGUID());
-
     if (!burrower || !burrower->IsAlive() || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
         return false;
 
@@ -151,15 +160,18 @@ bool IsFocusableBurrower(Player* bot, AnubarakState& state, Creature* burrower, 
 }
 }
 
-std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState& state)
+std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state)
 {
+    thread_local OwnerMemo memo;
     uint32 const now = getMSTime();
-    if (state.ownerMemoValid && state.ownerMemoMs == now)
-        return state.owners;
+    if (memo.valid && memo.instanceId == bot->GetInstanceId() && memo.ms == now)
+        return memo.owners;
 
-    state.ownerMemoValid = true;
-    state.ownerMemoMs = now;
-    state.owners.clear();
+    memo.valid = true;
+    memo.instanceId = bot->GetInstanceId();
+    memo.ms = now;
+    std::unordered_map<ObjectGuid, uint8>& owners = memo.owners;
+    owners.clear();
 
     bool usable[2];
     bool human[2];
@@ -208,7 +220,7 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
         }
 
         for (Creature* burrower : held)
-            state.owners[burrower->GetGUID()] = side;
+            owners[burrower->GetGUID()] = side;
 
         count[side] = static_cast<uint8>(held.size());
     }
@@ -217,7 +229,7 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
         for (Creature* burrower : extra[side])
         {
             uint8 const owner = count[1 - side] < ANUBARAK_BURROWERS_PER_SIDE ? 1 - side : side;
-            state.owners[burrower->GetGUID()] = owner;
+            owners[burrower->GetGUID()] = owner;
             ++count[owner];
         }
 
@@ -236,17 +248,42 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
             getMSTimeDiff(exit->second.seenMs, now) >= ANUBARAK_HUMAN_PICKUP_GRACE_MS)
             owner = 1 - owner;
 
-        state.owners[burrower->GetGUID()] = owner;
+        owners[burrower->GetGUID()] = owner;
         ++count[owner];
     }
 
+    return owners;
+}
+
+void TraceBurrowerSides(Player* bot, AnubarakState& state)
+{
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     for (auto it = state.burrowerSide.begin(); it != state.burrowerSide.end();)
-        it = state.owners.count(it->first) ? std::next(it) : state.burrowerSide.erase(it);
+        it = owners.count(it->first) ? std::next(it) : state.burrowerSide.erase(it);
 
-    for (auto const& [guid, owner] : state.owners)
+    for (auto const& [guid, owner] : owners)
         state.burrowerSide[guid] = owner;
+}
 
-    return state.owners;
+void TrackSettles(Player* bot, AnubarakState& state)
+{
+    uint32 const now = getMSTime();
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        bool stacked = false;
+        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !HeldByTank(burrower, stacked))
+        {
+            state.settles.erase(burrower->GetGUID());
+            continue;
+        }
+
+        if (stacked)
+            continue;
+
+        auto const [watch, fresh] = state.settles.try_emplace(burrower->GetGUID());
+        if (fresh)
+            watch->second.sinceMs = now;
+    }
 }
 
 int8 DpsSide(Player* bot, AnubarakState& state)
@@ -337,9 +374,27 @@ Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side)
     return best;
 }
 
+void RefreshDpsFocus(Player* bot, AnubarakState& state)
+{
+    SideFocus(bot, state, 0);
+    SideFocus(bot, state, 1);
+    DpsSide(bot, state);
+}
+
+Creature* FocusOf(Player* bot, AnubarakState const& state, uint8 side)
+{
+    return ResolveCreature(bot, side == 0 ? state.focus0.Get() : state.focus1.Get());
+}
+
+int8 DpsSideOf(Player* bot, AnubarakState const& state)
+{
+    auto const it = state.dpsSide.find(bot->GetGUID());
+    return it == state.dpsSide.end() ? -1 : static_cast<int8>(it->second);
+}
+
 bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool waiting)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 
@@ -357,7 +412,7 @@ bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool wai
 
 bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius, float seconds)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 
@@ -371,12 +426,8 @@ bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius,
     return false;
 }
 
-Creature* GetAnubarakShadowStrikeDuty(Player* bot)
+void RefreshStrikeDuties(Player* bot, AnubarakState* state)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
-        return nullptr;
-
     Group* group = bot->GetGroup();
     ObjectGuid const groupGuid = group ? group->GetGUID() : bot->GetGUID();
     uint32 const now = getMSTime();
@@ -387,6 +438,13 @@ Creature* GetAnubarakShadowStrikeDuty(Player* bot)
         state->strikeGroup = groupGuid;
         ComputeStrikeDuties(bot, *state);
     }
+}
+
+Creature* GetAnubarakShadowStrikeDuty(Player* bot)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state)
+        return nullptr;
 
     for (StrikeDuty const& duty : state->strikes)
     {

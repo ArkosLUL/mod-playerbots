@@ -1013,7 +1013,7 @@ KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state)
 bool GetAnubarakKiteStand(Player* bot, AnubarakKiteStand& out)
 {
     out = AnubarakKiteStand();
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     Creature* spike = state ? GetPursuingSpike(bot) : nullptr;
     if (!spike)
     {
@@ -1021,9 +1021,9 @@ bool GetAnubarakKiteStand(Player* bot, AnubarakKiteStand& out)
         return false;
     }
 
-    KitePlan const& plan = PlanKite(bot, spike, *state);
+    KitePlan const& plan = state->kitePlan;
     std::vector<AnubarakPursuit::Point> const& track = plan.candidate.track;
-    if (track.empty())
+    if (track.empty() || plan.kiter != bot->GetGUID())
         return false;
 
     int const at = PlanTick(plan, bot);
@@ -1047,17 +1047,22 @@ AnubarakKiteStage GetAnubarakKiteStage(Player* kiter, AnubarakKiteBoost* boost)
     if (!kiter || !kiter->HasAura(SPELL_MARK) || !AnubarakHeroic(kiter))
         return AnubarakKiteStage::None;
 
-    AnubarakState* state = LatchesFor(kiter) ? anubarakStates.Find(kiter->GetInstanceId()) : nullptr;
+    AnubarakState const* state = LatchesOf(kiter);
     Creature* spike = state ? GetPursuingSpike(kiter) : nullptr;
     if (!spike)
         return AnubarakKiteStage::None;
 
-    KiteStageRead const& read = ReadKiteStage(kiter, spike, *state);
+    KiteStageRead const& read = state->kiteStage;
+    if (!read.valid || read.kiter != kiter->GetGUID())
+        return AnubarakKiteStage::None;
+
     if (boost)
         *boost = read.boost;
 
     return read.stage;
 }
+
+void RefreshKiteStage(Player* kiter, Creature* spike, AnubarakState& state) { ReadKiteStage(kiter, spike, state); }
 
 bool AnubarakDashRunningOrReady(Player* bot)
 {
@@ -1088,7 +1093,7 @@ bool AnubarakMainTankKeepsBear(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     AnubarakState const* state =
-        bot && bot->getClass() == CLASS_DRUID && AnubarakEngaged(botAI) ? ReadPhase(botAI) : nullptr;
+        bot && bot->getClass() == CLASS_DRUID && AnubarakEngaged(botAI) ? StateOf(botAI) : nullptr;
     if (!state || state->phaseValue != AnubarakPhase::Submerged || bot->GetGUID() != state->mainTank)
         return false;
 
@@ -1131,14 +1136,14 @@ bool GetAnubarakCircleSpot(PlayerbotAI* botAI, Position& spot)
 
 bool AnubarakKiterKeepsMark(Player* bot)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     Creature* spike = state ? GetPursuingSpike(bot) : nullptr;
     if (!spike)
         return false;
 
-    if (bot->HasAura(SPELL_MARK))
+    if (bot->HasAura(SPELL_MARK) && state->kitePlan.kiter == bot->GetGUID())
     {
-        KitePlan const& plan = PlanKite(bot, spike, *state);
+        KitePlan const& plan = state->kitePlan;
         if (plan.candidate.own)
             return false;
 

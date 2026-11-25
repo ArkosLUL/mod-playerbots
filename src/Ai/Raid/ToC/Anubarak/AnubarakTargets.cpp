@@ -51,7 +51,7 @@ constexpr float ANUBARAK_MELEE_BOSS_REACH_SLACK = 1.0f;
 constexpr float ANUBARAK_MELEE_STAND_ARRIVE = 1.5f;
 constexpr float ANUBARAK_MELEE_STAND_DRIFT = 1.5f;
 
-Creature* LooseBurrowerNear(Player* bot, AnubarakState& state)
+Creature* LooseBurrowerNear(Player* bot, AnubarakState const& state)
 {
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     Creature* nearest = nullptr;
@@ -222,7 +222,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     if (!IsToCDpsBot(bot) || !AnubarakEngaged(botAI))
         return nullptr;
 
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state)
         return nullptr;
 
@@ -233,9 +233,8 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     if (GetAnubarakGripDuty(bot, grip) && grip.step != AnubarakGripStep::Hold)
         return NoteDpsPick(bot, nullptr, "none");
 
-    // read both focuses before the skull check, their latches have to stay current under a skull
-    Creature* const focus[2] = {SideFocus(bot, *state, 0), SideFocus(bot, *state, 1)};
-    int8 const side = DpsSide(bot, *state);
+    Creature* const focus[2] = {FocusOf(bot, *state, 0), FocusOf(bot, *state, 1)};
+    int8 const side = DpsSideOf(bot, *state);
     bool const melee = PlayerbotAI::IsMelee(bot);
     Creature* own = side >= 0 ? focus[side] : (focus[0] ? focus[0] : focus[1]);
     Creature* other = side >= 0 ? focus[1 - side] : nullptr;
@@ -297,8 +296,9 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
 
 bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& out)
 {
-    AnubarakState* state = bot && burrower ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
+    AnubarakState const* state = bot && burrower ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakMine* mine = state ? Mine(bot) : nullptr;
+    if (!mine)
         return false;
 
     std::vector<Position> const patches = PatchPositions(bot, *state);
@@ -306,21 +306,21 @@ bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& ou
     if (!BurrowerNearPatch(burrower, patches, ring))
         return false;
 
-    auto const held = state->meleeStands.find(bot->GetGUID());
-    if (held != state->meleeStands.end() && held->second.burrower == burrower->GetGUID() &&
-        Dist2d(burrower->GetPosition(), held->second.at) <= ANUBARAK_MELEE_STAND_DRIFT &&
-        Dist2d(burrower->GetPosition(), held->second.stand) <= bot->GetMeleeRange(burrower) &&
+    std::optional<MeleeStandLatch> const& held = mine->meleeStand;
+    if (held && held->burrower == burrower->GetGUID() &&
+        Dist2d(burrower->GetPosition(), held->at) <= ANUBARAK_MELEE_STAND_DRIFT &&
+        Dist2d(burrower->GetPosition(), held->stand) <= bot->GetMeleeRange(burrower) &&
         std::none_of(patches.begin(), patches.end(), [&held, &ring](Position const& patch)
-                     { return Dist2d(held->second.stand, patch) < ring.clearance; }))
+                     { return Dist2d(held->stand, patch) < ring.clearance; }))
     {
-        out = held->second.stand;
+        out = held->stand;
         return true;
     }
 
     if (!MeleeBurrowerStand(bot, burrower, patches, ring, true, out))
         return false;
 
-    state->meleeStands[bot->GetGUID()] = MeleeStandLatch{burrower->GetGUID(), burrower->GetPosition(), out};
+    mine->meleeStand = MeleeStandLatch{burrower->GetGUID(), burrower->GetPosition(), out};
     return true;
 }
 
@@ -330,7 +330,7 @@ bool AnubarakMeleeBurrowerStandApplies(PlayerbotAI* botAI)
     if (!IsToCDpsBot(bot) || !PlayerbotAI::IsMelee(bot) || bot->HasAura(SPELL_MARK) || !AnubarakEngaged(botAI))
         return false;
 
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     Creature* burrower = target ? target->ToCreature() : nullptr;
     if (!state || !burrower || burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
@@ -349,7 +349,7 @@ bool AnubarakMeleeNeedsBurrowerStand(PlayerbotAI* botAI)
 
     Player* bot = botAI->GetBot();
     Unit* burrower = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     std::vector<Position> const patches = PatchPositions(bot, *state);
     float const clearance = MeleeBurrowerRing(bot, *state, burrower).clearance;
     bool const clear = std::none_of(patches.begin(), patches.end(), [bot, clearance](Position const& patch)
@@ -357,8 +357,8 @@ bool AnubarakMeleeNeedsBurrowerStand(PlayerbotAI* botAI)
     if (!clear || !bot->IsWithinMeleeRange(burrower))
         return true;
 
-    auto const held = state->meleeStands.find(bot->GetGUID());
-    return held != state->meleeStands.end() && held->second.burrower == burrower->GetGUID() &&
-           Dist2d(bot->GetPosition(), held->second.stand) > ANUBARAK_MELEE_STAND_ARRIVE;
+    AnubarakMine const* mine = MineOf(bot);
+    return mine && mine->meleeStand && mine->meleeStand->burrower == burrower->GetGUID() &&
+           Dist2d(bot->GetPosition(), mine->meleeStand->stand) > ANUBARAK_MELEE_STAND_ARRIVE;
 }
 }

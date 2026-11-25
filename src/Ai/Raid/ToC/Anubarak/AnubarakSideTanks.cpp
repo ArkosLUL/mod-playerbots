@@ -126,7 +126,7 @@ enum class SideAoeVerdict : uint8
     Cap,
 };
 
-static std::vector<SideAoeUnit> SideAoeUnits(Player* bot, AnubarakState& state, uint8 side)
+static std::vector<SideAoeUnit> SideAoeUnits(Player* bot, AnubarakState const& state, uint8 side)
 {
     std::vector<SideAoeUnit> units;
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
@@ -321,7 +321,7 @@ static bool SideAoeRunesReady(Player* bot, uint32 spellId)
 
 Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 {
-    if (AnubarakState const* state = ReadPhase(GET_PLAYERBOT_AI(bot)))
+    if (AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot)))
         for (GripDuty const& duty : state->gripDuties)
             if (duty.dk == bot->GetGUID() && duty.side == side)
                 return duty.stand;
@@ -416,7 +416,7 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
     AnubarakBurrowerPick pick;
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     int8 const side = GetAnubarakBurrowerTankSide(bot);
-    AnubarakState* state = side >= 0 ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
     if (!state)
         return pick;
 
@@ -504,11 +504,11 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
 
 bool AnubarakSideTankBossCapped(Player* bot)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state || GetAnubarakBurrowerTankSide(bot) < 0)
+    AnubarakMine* mine = bot && StateOf(GET_PLAYERBOT_AI(bot)) ? Mine(bot) : nullptr;
+    if (!mine || GetAnubarakBurrowerTankSide(bot) < 0)
         return false;
 
-    ThreatCapLatch& cap = state->sideBossCaps[bot->GetGUID()];
+    ThreatCapLatch& cap = mine->sideBossCap;
     uint32 const now = getMSTime();
     if (cap.memoValid && cap.memoMs == now)
         return cap.value;
@@ -537,7 +537,7 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
     out = AnubarakSideTankAoe();
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     int8 const side = bot ? GetAnubarakBurrowerTankSide(bot) : -1;
-    AnubarakState* state = side >= 0 ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
     if (!state || (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm) ||
         bot->HasAura(SPELL_MARK))
         return false;
@@ -634,7 +634,7 @@ bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spellNam
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     int8 const side = bot ? GetAnubarakBurrowerTankSide(bot) : -1;
-    AnubarakState* state = side >= 0 ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
     if (!state)
         return true;
 
@@ -689,7 +689,7 @@ bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
 
 Creature* GetAnubarakScarabToPickUp(Player* bot)
 {
-    AnubarakState const* state = Sweep(bot);
+    AnubarakState const* state = SweepOf(bot);
     if (!state)
         return nullptr;
 

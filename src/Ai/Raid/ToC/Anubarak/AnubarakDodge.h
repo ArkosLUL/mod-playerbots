@@ -26,12 +26,12 @@ bool AnubarakSpikeDangerAt(Player* bot, Position const& at);
 bool AnubarakInSpikeDanger(Player* bot);
 bool GetAnubarakSpikeDodgeSpot(Player* bot, Position& out);
 bool GetAnubarakDodgeHold(Player* bot, Position& spot);
-void SetAnubarakDodgeHold(Player* bot, Position const& spot);
 bool IsAnubarakDodgeHeld(PlayerbotAI* botAI);
 bool AnubarakDodgeWalking(Player* bot);
 bool AnubarakWalkClearOfSpike(Player* bot, Position const& to);
 
 SpikeDodgeReach DodgeReach(Player* bot, Creature* spike);
+Position DodgeHome(Player* bot);
 }
 
 #endif

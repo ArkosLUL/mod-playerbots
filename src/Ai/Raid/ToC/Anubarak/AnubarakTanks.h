@@ -38,7 +38,7 @@ std::vector<Position> GetAnubarakSubmergeDragPoints(Player* bot, Creature* boss,
 AnubarakDragLeg GetAnubarakDragLeg(Player* bot, Creature* boss, Position const& point, bool submerge);
 bool GetAnubarakTankStepOut(Player* bot, Creature* boss, Position& out);
 bool AnubarakTankPatchLatched(Player* bot);
-void ClearAnubarakDrag(Player* bot);
+void RefreshSubmergeSpot(Player* bot, AnubarakState* state);
 bool IsAnubarakDragInFlight(PlayerbotAI* botAI);
 
 bool AnubarakTauntWouldSteal(PlayerbotAI* botAI);

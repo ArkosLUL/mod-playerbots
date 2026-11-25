@@ -337,13 +337,13 @@ Creature* GetAnubarakTankPatch(Player* bot, uint8 side)
     if (!bot || side > 1)
         return nullptr;
 
-    AnubarakState const* state = ReadPhase(GET_PLAYERBOT_AI(bot));
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
     return state ? LatchedTankPatch(bot, *state, side) : nullptr;
 }
 
 Position GetAnubarakTankSpot(Player* bot, uint8 side)
 {
-    AnubarakState const* state = bot && side < 2 ? LatchesFor(bot) : nullptr;
+    AnubarakState const* state = bot && side < 2 ? LatchesOf(bot) : nullptr;
     if (!state)
         return GetAnubarakTankSidePoint(side > 1 ? 0 : side);
 
@@ -401,8 +401,9 @@ std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss)
     Position anchor;
     Position spot0;
     Position spot1;
-    AnubarakState* state = boss ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state || !GetAnubarakDragAnchor(bot, anchor) || !AnubarakSideSpots(bot, spot0, spot1))
+    AnubarakState const* state = boss ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakMine* mine = state ? Mine(bot) : nullptr;
+    if (!mine || !GetAnubarakDragAnchor(bot, anchor) || !AnubarakSideSpots(bot, spot0, spot1))
         return points;
 
     points.push_back(anchor);
@@ -439,12 +440,12 @@ std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss)
                                      ANUBARAK_DRAG_DETOUR_STANDOFF, ANUBARAK_TANK_KEEPOUT));
 
     uint32 const now = getMSTime();
-    if (!state->dragFreeValid || state->drag.valid || Dist2d(boss->GetPosition(), anchor) <= ANUBARAK_DRAG_STALL_RANGE)
+    if (!mine->dragFreeValid || mine->drag.valid || Dist2d(boss->GetPosition(), anchor) <= ANUBARAK_DRAG_STALL_RANGE)
     {
-        state->dragFreeValid = true;
-        state->dragFreeMs = now;
+        mine->dragFreeValid = true;
+        mine->dragFreeMs = now;
     }
-    else if (getMSTimeDiff(state->dragFreeMs, now) >= ANUBARAK_DRAG_STALL_MS)
+    else if (getMSTimeDiff(mine->dragFreeMs, now) >= ANUBARAK_DRAG_STALL_MS)
         add(AnubarakPursuit::RingPoints(ToPoint(anchor), ANUBARAK_DRAG_STALL_RANGE, from, patches,
                                         ANUBARAK_TANK_KEEPOUT));
 
@@ -454,7 +455,7 @@ std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss)
 std::vector<Position> GetAnubarakSubmergeDragPoints(Player* bot, Creature* boss, Position const& spot)
 {
     std::vector<Position> points = {spot};
-    AnubarakState* state = boss ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = boss ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return points;
 
@@ -478,7 +479,7 @@ std::vector<Position> GetAnubarakSubmergeDragPoints(Player* bot, Creature* boss,
 
 bool GetAnubarakSubmergeSpot(Player* bot, Position& out)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     bool const heroic = state && AnubarakHeroic(bot);
     uint32 const now = getMSTime();
     if (!state || state->phaseValue != AnubarakPhase::Surface ||
@@ -490,8 +491,28 @@ bool GetAnubarakSubmergeSpot(Player* bot, Position& out)
         if (IsPermafrostPatch(sphere))
             patches.push_back(sphere->GetPosition());
 
-    if (patches.empty())
+    if (patches.empty() || !state->submergeSpotValid || (heroic && !state->submergeDragStarted))
         return false;
+
+    out = state->submergeSpot;
+    return true;
+}
+
+void RefreshSubmergeSpot(Player* bot, AnubarakState* state)
+{
+    bool const heroic = AnubarakHeroic(bot);
+    uint32 const now = getMSTime();
+    if (state->phaseValue != AnubarakPhase::Surface ||
+        getMSTimeDiff(state->surfacedMs, now) < (heroic ? ANUBARAK_SUBMERGE_FAR_SEARCH_MS : ANUBARAK_SUBMERGE_PREP_MS))
+        return;
+
+    std::vector<Position> patches;
+    for (Creature* sphere : ResolveAlive(bot, state->spheres))
+        if (IsPermafrostPatch(sphere))
+            patches.push_back(sphere->GetPosition());
+
+    if (patches.empty())
+        return;
 
     auto const clear = [&patches](Position const& spot, float clearance)
     {
@@ -580,7 +601,7 @@ bool GetAnubarakSubmergeSpot(Player* bot, Position& out)
     }
 
     if (!state->submergeSpotValid)
-        return false;
+        return;
 
     if (heroic && !state->submergeDragStarted)
     {
@@ -590,23 +611,21 @@ bool GetAnubarakSubmergeSpot(Player* bot, Position& out)
                                  : 0.0f;
         if (SurfacedLeftS(*state, now) >= std::min(ANUBARAK_SUBMERGE_DRAG_LEAD_S, walkS) ||
             PushHoldsDrag(bot, *state, boss, now))
-            return false;
+            return;
 
         state->submergeDragStarted = true;
     }
-
-    out = state->submergeSpot;
-    return true;
 }
 
 AnubarakDragLeg GetAnubarakDragLeg(Player* bot, Creature* boss, Position const& point, bool submerge)
 {
     AnubarakDragLeg leg;
-    AnubarakState* state = bot && boss ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
+    AnubarakState const* state = bot && boss ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakMine* mine = state ? Mine(bot) : nullptr;
+    if (!mine)
         return leg;
 
-    DragLegLatch& latch = state->drag;
+    DragLegLatch& latch = mine->drag;
     if (latch.valid && latch.tank != bot->GetGUID())
         latch = DragLegLatch();
 
@@ -722,34 +741,24 @@ AnubarakDragLeg GetAnubarakDragLeg(Player* bot, Creature* boss, Position const& 
     return leg;
 }
 
-void ClearAnubarakDrag(Player* bot)
-{
-    if (!InToCInstance(bot))
-        return;
-
-    AnubarakState* state = anubarakStates.Find(bot->GetInstanceId());
-    if (state && state->drag.valid && state->drag.tank == bot->GetGUID())
-        state->drag = DragLegLatch();
-}
-
 bool IsAnubarakDragInFlight(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!InToCInstance(bot))
         return false;
 
-    AnubarakState const* state = anubarakStates.Find(bot->GetInstanceId());
-    if (!state || !state->drag.valid || state->drag.tank != bot->GetGUID() ||
-        getMSTimeDiff(state->drag.plannedMs, getMSTime()) >= ANUBARAK_DRAG_LEG_MS)
+    AnubarakMine const* mine = MineOf(bot);
+    if (!mine || !mine->drag.valid || mine->drag.tank != bot->GetGUID() ||
+        getMSTimeDiff(mine->drag.plannedMs, getMSTime()) >= ANUBARAK_DRAG_LEG_MS)
         return false;
 
     Creature* boss = GetAnubarak(bot);
-    return boss && boss->GetVictim() == bot && Dist2d(boss->GetPosition(), state->drag.point) > ANUBARAK_DRAG_DONE;
+    return boss && boss->GetVictim() == bot && Dist2d(boss->GetPosition(), mine->drag.point) > ANUBARAK_DRAG_DONE;
 }
 
 bool GetAnubarakTankStepOut(Player* bot, Creature* boss, Position& out)
 {
-    AnubarakState const* state = bot && boss ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot && boss ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 

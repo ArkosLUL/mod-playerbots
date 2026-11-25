@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 #include <boost/container/small_vector.hpp>
@@ -24,6 +25,7 @@
 #include "PlayerbotAI.h"
 #include "Position.h"
 #include "ToCData.h"
+#include "ToCSharedHelpers.h"
 
 class Unit;
 
@@ -279,7 +281,6 @@ void ForEachListed(Player* bot, std::vector<ObjectGuid> const& guids, Fn&& fn)
                 return;
 }
 
-// returns a copy on purpose: a sweep nested in the caller's loop clears the guid list
 template <class List = AliveCreatures>
 List ResolveAlive(Player* bot, std::vector<ObjectGuid> const& guids)
 {
@@ -302,6 +303,27 @@ uint32 KnownRank(Player* player, uint32 const (&ranks)[N])
 
     return 0;
 }
+
+template <typename T>
+class GroupMemo
+{
+public:
+    template <typename Fill>
+    T const& Get(Player* bot, Fill&& fill, ObjectGuid const& key = ObjectGuid::Empty)
+    {
+        if (_instanceId != bot->GetInstanceId())
+        {
+            _instanceId = bot->GetInstanceId();
+            _memo = TrialOfTheCrusaderHelpers::ToCGroupMemo<T>();
+        }
+
+        return _memo.Get(bot, std::forward<Fill>(fill), key);
+    }
+
+private:
+    uint32 _instanceId = 0;
+    TrialOfTheCrusaderHelpers::ToCGroupMemo<T> _memo;
+};
 }
 
 #endif

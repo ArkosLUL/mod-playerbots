@@ -36,6 +36,7 @@ bool AnubarakRangedStandApplies(PlayerbotAI* botAI);
 
 bool AnubarakHealerStandDue(PlayerbotAI* botAI, Player* bot);
 bool AnubarakRangedStandDue(PlayerbotAI* botAI, Player* bot);
+void RefreshBehind(PlayerbotAI* botAI, AnubarakState& state);
 }
 
 #endif

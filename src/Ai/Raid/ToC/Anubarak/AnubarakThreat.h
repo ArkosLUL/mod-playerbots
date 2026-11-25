@@ -27,6 +27,7 @@ struct AnubarakRedirect
 bool GetAnubarakRedirect(Player* bot, AnubarakRedirect& out);
 
 bool AnubarakRedirectDue(PlayerbotAI* botAI, Player* bot);
+void UpdateThreatCap(Player* bot, AnubarakState* state);
 }
 
 #endif

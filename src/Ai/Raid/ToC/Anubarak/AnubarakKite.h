@@ -65,6 +65,7 @@ float CatchLeftS(KitePlan const& plan);
 PlanPath PathFrom(KitePlan const& plan, Player* kiter);
 bool KitePatchAvailable(Player* kiter, AnubarakState const& state, bool tankToo);
 KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state);
+void RefreshKiteStage(Player* kiter, Creature* spike, AnubarakState& state);
 }
 
 #endif

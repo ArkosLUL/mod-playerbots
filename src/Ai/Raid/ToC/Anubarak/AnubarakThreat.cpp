@@ -32,19 +32,18 @@ constexpr uint32 ANUBARAK_REDIRECT_PULL_MS = 10000;
 constexpr float ANUBARAK_TRICKS_RANGE = 20.0f;
 }
 
-bool AnubarakThreatCapped(Player* bot)
+void UpdateThreatCap(Player* bot, AnubarakState* state)
 {
     if (!IsToCDpsBot(bot))
-        return false;
+        return;
 
-    AnubarakState* state = ReadPhase(GET_PLAYERBOT_AI(bot));
-    if (!state || (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm))
-        return false;
+    if (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm)
+        return;
 
-    ThreatCapLatch& cap = state->threatCaps[bot->GetGUID()];
+    ThreatCapLatch& cap = state->mine[bot->GetGUID()].threatCap;
     uint32 const now = getMSTime();
     if (cap.memoValid && cap.memoMs == now)
-        return cap.value;
+        return;
 
     cap.memoValid = true;
     cap.memoMs = now;
@@ -54,7 +53,7 @@ bool AnubarakThreatCapped(Player* bot)
     Unit* victim = boss ? boss->GetVictim() : nullptr;
     Player* tank = victim ? victim->ToPlayer() : nullptr;
     if (!tank || tank == bot || !IsAnubarakTankPlayer(tank))
-        return false;
+        return;
 
     float const own = boss->GetThreatMgr().GetThreat(bot);
     float const held = boss->GetThreatMgr().GetThreat(tank);
@@ -64,7 +63,19 @@ bool AnubarakThreatCapped(Player* bot)
         cap.capped = false;
 
     cap.value = cap.capped;
-    return cap.value;
+}
+
+bool AnubarakThreatCapped(Player* bot)
+{
+    if (!IsToCDpsBot(bot))
+        return false;
+
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    if (!state || (state->phaseValue != AnubarakPhase::Surface && state->phaseValue != AnubarakPhase::Swarm))
+        return false;
+
+    AnubarakMine const* mine = MineOf(bot);
+    return mine && mine->threatCap.value;
 }
 
 bool AnubarakBurrowerThreatCapped(Player* bot, Unit* burrower)
@@ -72,15 +83,15 @@ bool AnubarakBurrowerThreatCapped(Player* bot, Unit* burrower)
     if (!IsToCDpsBot(bot) || !burrower || burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
         return false;
 
-    AnubarakState* state = ReadPhase(GET_PLAYERBOT_AI(bot));
-    Unit* victim = state ? burrower->GetVictim() : nullptr;
+    AnubarakMine* mine = StateOf(GET_PLAYERBOT_AI(bot)) ? Mine(bot) : nullptr;
+    Unit* victim = mine ? burrower->GetVictim() : nullptr;
     Player* tank = victim ? victim->ToPlayer() : nullptr;
     if (!tank || tank == bot || !IsAnubarakTankPlayer(tank))
         return false;
 
     float const own = burrower->GetThreatMgr().GetThreat(bot);
     float const held = burrower->GetThreatMgr().GetThreat(tank);
-    bool& capped = state->burrowerCaps[{bot->GetGUID(), burrower->GetGUID()}];
+    bool& capped = mine->burrowerCaps[burrower->GetGUID()];
     if (!capped && own > 0.0f && own >= ANUBARAK_THREAT_CAP * held)
         capped = true;
     else if (capped && own < ANUBARAK_THREAT_RELEASE * held)
@@ -95,15 +106,15 @@ bool AnubarakBurrowerAreaCapped(Player* bot, Unit* burrower)
         burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
         return false;
 
-    AnubarakState* state = ReadPhase(GET_PLAYERBOT_AI(bot));
-    Unit* victim = state ? burrower->GetVictim() : nullptr;
+    AnubarakMine* mine = StateOf(GET_PLAYERBOT_AI(bot)) ? Mine(bot) : nullptr;
+    Unit* victim = mine ? burrower->GetVictim() : nullptr;
     Player* tank = victim ? victim->ToPlayer() : nullptr;
     if (!tank || tank == bot || !IsAnubarakTankPlayer(tank))
         return false;
 
     float const own = burrower->GetThreatMgr().GetThreat(bot);
     float const held = burrower->GetThreatMgr().GetThreat(tank);
-    bool& capped = state->burrowerAreaCaps[{bot->GetGUID(), burrower->GetGUID()}];
+    bool& capped = mine->burrowerAreaCaps[burrower->GetGUID()];
     if (!capped && own > 0.0f && own >= ANUBARAK_MELEE_AREA_CAP * held)
         capped = true;
     else if (capped && own < ANUBARAK_MELEE_AREA_RELEASE * held)
@@ -114,7 +125,7 @@ bool AnubarakBurrowerAreaCapped(Player* bot, Unit* burrower)
 
 bool AnubarakBurrowerAreaCappedNear(Player* bot, Position const& at, float range)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 
@@ -144,7 +155,7 @@ char const* GetAnubarakCleaveBuffToDrop(PlayerbotAI* botAI)
 
 bool AnubarakBurrowerThreatCappedNear(Player* bot, Position const& at, float range)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 
@@ -161,11 +172,12 @@ bool GetAnubarakRedirect(Player* bot, AnubarakRedirect& out)
     out = AnubarakRedirect();
     uint8 const cls = bot ? bot->getClass() : 0;
     PlayerbotAI* botAI = cls == CLASS_HUNTER || cls == CLASS_ROGUE ? GET_PLAYERBOT_AI(bot) : nullptr;
-    AnubarakState* state = botAI ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state || !bot->IsAlive() || bot->HasAura(SPELL_MARK))
         return false;
 
-    RedirectRoster const roster = state->redirect.Get(bot, [bot](RedirectRoster& found)
+    thread_local GroupMemo<RedirectRoster> redirectMemo;
+    RedirectRoster const roster = redirectMemo.Get(bot, [bot](RedirectRoster& found)
     {
         ForEachGroupMember(bot, [&](Player* member)
         {

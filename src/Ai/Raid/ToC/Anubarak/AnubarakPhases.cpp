@@ -71,7 +71,7 @@ static bool BurstBehind(AnubarakState const& state, Creature* boss, uint32 now)
 
 AnubarakPhase GetAnubarakPhase(PlayerbotAI* botAI)
 {
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     return state ? state->phaseValue : AnubarakPhase::None;
 }
 
@@ -89,7 +89,7 @@ bool AnubarakBurstHeld(PlayerbotAI* botAI)
     if (!bot || !AnubarakHeroic(bot) || !AnubarakEngaged(botAI))
         return false;
 
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     Creature* boss = state ? GetAnubarak(bot) : nullptr;
     if (!boss)
         return false;
@@ -126,7 +126,7 @@ bool AnubarakBurstHeld(PlayerbotAI* botAI)
 
 bool AnubarakLustOpen(PlayerbotAI* botAI)
 {
-    AnubarakState* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state || state->phaseValue != AnubarakPhase::Swarm)
         return false;
 
@@ -136,7 +136,7 @@ bool AnubarakLustOpen(PlayerbotAI* botAI)
 
 bool AnubarakWaveImminent(PlayerbotAI* botAI)
 {
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     if (!state || state->phaseValue == AnubarakPhase::Submerged)
         return false;
 

@@ -319,18 +319,18 @@ bool AnubarakEngaged(PlayerbotAI* botAI) { return ToCEncounterIsLive(botAI, ToCE
 
 Creature* GetPursuingSpike(Player* bot)
 {
-    AnubarakState const* state = Sweep(bot);
+    AnubarakState const* state = SweepOf(bot);
     Creature* spike = state ? ResolveCreature(bot, state->spikeGuid) : nullptr;
     return spike && spike->IsAlive() ? spike : nullptr;
 }
 
 Player* GetSpikeTarget(Player* bot)
 {
-    AnubarakState const* state = AnubarakStateOf(bot);
-    if (!state)
+    if (!InToCInstance(bot))
         return nullptr;
 
-    ObjectGuid const guid = state->marked.Get(bot, [bot](ObjectGuid& marked)
+    thread_local GroupMemo<ObjectGuid> markedMemo;
+    ObjectGuid const guid = markedMemo.Get(bot, [bot](ObjectGuid& marked)
     {
         ForEachGroupMember(bot, [&](Player* member)
         {
@@ -364,7 +364,7 @@ bool IsPermafrostPatch(Unit* sphere)
 
 std::vector<Creature*> GetFrostSpheres(Player* bot)
 {
-    AnubarakState const* state = Sweep(bot);
+    AnubarakState const* state = SweepOf(bot);
     return state ? ResolveSpheres(bot, *state) : std::vector<Creature*>();
 }
 
@@ -382,7 +382,7 @@ Position GetAnubarakTankSidePoint(uint8 side)
 
 int8 GetAnubarakBurrowerTankSide(Player* player)
 {
-    AnubarakState const* state = LatchesFor(player);
+    AnubarakState const* state = LatchesOf(player);
     if (!state)
         return -1;
 
@@ -395,7 +395,7 @@ int8 GetAnubarakBurrowerTankSide(Player* player)
 
 bool IsAnubarakPickupTank(Player* bot)
 {
-    AnubarakState const* state = bot && bot->IsAlive() ? LatchesFor(bot) : nullptr;
+    AnubarakState const* state = bot && bot->IsAlive() ? LatchesOf(bot) : nullptr;
     return state && PickupGuid(bot, *state) == bot->GetGUID();
 }
 
@@ -406,7 +406,7 @@ bool IsAnubarakTankPlayer(Player* player)
 
 std::vector<Creature*> GetAnubarakBurrowers(Player* bot)
 {
-    AnubarakState const* state = Sweep(bot);
+    AnubarakState const* state = SweepOf(bot);
     return state ? ResolveAlive<std::vector<Creature*>>(bot, state->burrowers) : std::vector<Creature*>();
 }
 

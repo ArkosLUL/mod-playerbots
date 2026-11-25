@@ -134,9 +134,10 @@ static bool SwarmFloor(PlayerbotAI* botAI)
            (left < ANUBARAK_SWARM_FLOOR_HP || bot->GetAuraEffectsByType(SPELL_AURA_PERIODIC_HEAL).empty());
 }
 
-static std::vector<ObjectGuid> const& ColdCarriers(Player* bot, AnubarakState const& state)
+static std::vector<ObjectGuid> const& ColdCarriers(Player* bot)
 {
-    return state.coldCarriers.Get(bot, [bot](std::vector<ObjectGuid>& carriers)
+    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    return memo.Get(bot, [bot](std::vector<ObjectGuid>& carriers)
     {
         uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
         ForEachGroupMember(bot, [&](Player* member)
@@ -149,9 +150,10 @@ static std::vector<ObjectGuid> const& ColdCarriers(Player* bot, AnubarakState co
     });
 }
 
-static std::vector<ObjectGuid> const& TankPlayers(Player* bot, AnubarakState const& state)
+static std::vector<ObjectGuid> const& TankPlayers(Player* bot)
 {
-    return state.tankPlayers.Get(bot, [bot](std::vector<ObjectGuid>& tanks)
+    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    return memo.Get(bot, [bot](std::vector<ObjectGuid>& tanks)
     {
         ForEachGroupMember(bot, [&](Player* member)
         {
@@ -308,10 +310,11 @@ struct ColdCarrierAtRisk
     bool coming;
 };
 
-static std::vector<ObjectGuid> HealsOnTheWay(Player* healer, AnubarakState const& state, bool own = false)
+static std::vector<ObjectGuid> HealsOnTheWay(Player* healer, bool own = false)
 {
+    thread_local GroupMemo<std::vector<HealOnTheWay>> memo;
     std::vector<HealOnTheWay> const& heals =
-        state.healsOnTheWay.Get(healer, [healer](std::vector<HealOnTheWay>& casts)
+        memo.Get(healer, [healer](std::vector<HealOnTheWay>& casts)
         {
             ForEachGroupMember(healer, [&](Player* member)
             {
@@ -337,12 +340,11 @@ static std::vector<ObjectGuid> HealsOnTheWay(Player* healer, AnubarakState const
     return targets;
 }
 
-static AnubarakState* RefreshColdHeals(PlayerbotAI* botAI)
+static AnubarakState* RefreshColdHeals(PlayerbotAI* botAI, AnubarakState* state)
 {
     if (!AnubarakSwarmHealing(botAI))
         return nullptr;
 
-    AnubarakState* state = ReadPhase(botAI);
     if (!state)
         return nullptr;
 
@@ -356,7 +358,7 @@ static AnubarakState* RefreshColdHeals(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     std::vector<Player*> healers;
     std::vector<ColdCarrierAtRisk> atRisk;
-    std::vector<ObjectGuid> const onTheWay = HealsOnTheWay(bot, *state, true);
+    std::vector<ObjectGuid> const onTheWay = HealsOnTheWay(bot, true);
     ForEachGroupMember(bot, [&](Player* member)
     {
         if (!member->IsAlive())
@@ -468,9 +470,10 @@ static uint8 SwarmHealTier(PlayerbotAI* botAI, Player* member, uint32 cold)
 }
 
 // has to list everyone SwarmHealTier ranks under SWARM_HEAL_TIERS, so change both together
-static std::vector<ObjectGuid> const& SwarmHealable(Player* bot, AnubarakState const& state)
+static std::vector<ObjectGuid> const& SwarmHealable(Player* bot)
 {
-    return state.swarmHealable.Get(bot, [bot](std::vector<ObjectGuid>& healable)
+    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    return memo.Get(bot, [bot](std::vector<ObjectGuid>& healable)
     {
         uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
         ForEachGroupMember(bot, [&](Player* member)
@@ -547,13 +550,14 @@ constexpr uint32 SPELL_MANA_TIDE_FIRST_RANK = 16190;
 Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    AnubarakState const* state = bot ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = bot ? StateOf(botAI) : nullptr;
     if (!state || !RebirthReady(bot) || bot->HasAura(SPELL_MARK))
         return nullptr;
 
     bool const surfaced = state->phaseValue == AnubarakPhase::Surface || state->phaseValue == AnubarakPhase::Swarm;
     ObjectGuid const pickup = surfaced ? PickupGuid(bot, *state) : ObjectGuid::Empty;
-    ObjectGuid const druid = state->resDruid.Get(
+    thread_local GroupMemo<ObjectGuid> druidMemo;
+    ObjectGuid const druid = druidMemo.Get(
         bot,
         [bot, &pickup](ObjectGuid& first)
         {
@@ -593,7 +597,8 @@ Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
             return tank;
     }
 
-    ObjectGuid const healer = state->resHealer.Get(bot, [bot, &resable](ObjectGuid& lowest)
+    thread_local GroupMemo<ObjectGuid> healerMemo;
+    ObjectGuid const healer = healerMemo.Get(bot, [bot, &resable](ObjectGuid& lowest)
     {
         ForEachGroupMember(bot, [&](Player* member)
         {
@@ -641,15 +646,14 @@ Player* GetAnubarakPenetratingColdHealTarget(PlayerbotAI* botAI)
     if (!group || AnubarakSwarmHealing(botAI))
         return nullptr;
 
-    AnubarakState const* state = AnubarakStateOf(bot);
-    if (!state)
+    if (!InToCInstance(bot))
         return nullptr;
 
     uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
     float const range = botAI->GetRange("heal");
 
     Player* lowest = nullptr;
-    for (ObjectGuid const& guid : ColdCarriers(bot, *state))
+    for (ObjectGuid const& guid : ColdCarriers(bot))
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, guid);
         if (!member || !member->IsInWorld() || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
@@ -714,7 +718,8 @@ AnubarakSwarmHealPick GetAnubarakSwarmHealPick(PlayerbotAI* botAI)
 {
     AnubarakSwarmHealPick pick;
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    AnubarakState const* state = bot && PlayerbotAI::IsHeal(bot) ? RefreshColdHeals(botAI) : nullptr;
+    AnubarakState const* state =
+        bot && PlayerbotAI::IsHeal(bot) && AnubarakSwarmHealing(botAI) ? StateOf(botAI) : nullptr;
     if (!state)
         return pick;
 
@@ -724,7 +729,7 @@ AnubarakSwarmHealPick GetAnubarakSwarmHealPick(PlayerbotAI* botAI)
         return member && member->IsAlive() && member->IsInMap(bot) && bot->IsWithinDistInMap(member, range) &&
                bot->IsWithinLOSInMap(member);
     };
-    std::vector<ObjectGuid> const onTheWay = HealsOnTheWay(bot, *state);
+    std::vector<ObjectGuid> const onTheWay = HealsOnTheWay(bot);
     auto const incoming = [&onTheWay](Player* member)
     { return std::find(onTheWay.begin(), onTheWay.end(), member->GetGUID()) != onTheWay.end(); };
     bool spread = false;
@@ -732,7 +737,7 @@ AnubarakSwarmHealPick GetAnubarakSwarmHealPick(PlayerbotAI* botAI)
     {
         Player* lowest = nullptr;
         Player* open = nullptr;
-        ForEachListed(bot, TankPlayers(bot, *state), [&](Player* member)
+        ForEachListed(bot, TankPlayers(bot), [&](Player* member)
         {
             if (!IsAnubarakTankPlayer(member) || member->GetHealthPct() >= below || !reaches(member))
                 return false;
@@ -765,7 +770,7 @@ AnubarakSwarmHealPick GetAnubarakSwarmHealPick(PlayerbotAI* botAI)
         Player* lowestTopOff = nullptr;
         bool bestIncoming = false;
         bestTier = SWARM_HEAL_TIERS;
-        ForEachListed(bot, SwarmHealable(bot, *state), [&](Player* member)
+        ForEachListed(bot, SwarmHealable(bot), [&](Player* member)
         {
             if (!member->IsAlive() || !bot->IsWithinDistInMap(member, range))
                 return false;
@@ -974,14 +979,13 @@ bool AnubarakAuraMasteryDue(PlayerbotAI* botAI)
 
     std::string verdict = "none";
     bool due = false;
-    AnubarakState const* state = AnubarakStateOf(bot);
     if (bot->GetAuraOfRankedSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1, bot->GetGUID()) &&
-        botAI->CanCastSpell("aura mastery", bot) && state)
+        botAI->CanCastSpell("aura mastery", bot) && InToCInstance(bot))
     {
         uint32 const coldId = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
         bool fresh = false;
         uint32 under = 0;
-        ForEachListed(bot, ColdCarriers(bot, *state), [&](Player* member)
+        ForEachListed(bot, ColdCarriers(bot), [&](Player* member)
         {
             Aura* cold = member->IsAlive() ? member->GetAura(coldId) : nullptr;
             AuraEffect* effect = cold ? cold->GetEffect(EFFECT_0) : nullptr;
@@ -1016,8 +1020,7 @@ bool AnubarakDivinePleaDue(PlayerbotAI* botAI)
         bot->GetPowerPct(POWER_MANA) >= ANUBARAK_PLEA_MANA_PCT || !botAI->CanCastSpell("divine plea", bot))
         return false;
 
-    AnubarakState const* state = AnubarakStateOf(bot);
-    if (!state)
+    if (!InToCInstance(bot))
         return false;
 
     uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
@@ -1028,9 +1031,9 @@ bool AnubarakDivinePleaDue(PlayerbotAI* botAI)
                (IsAnubarakTankPlayer(member) || member->HasAura(cold));
         return hurt;
     };
-    ForEachListed(bot, TankPlayers(bot, *state), check);
+    ForEachListed(bot, TankPlayers(bot), check);
     if (!hurt)
-        ForEachListed(bot, ColdCarriers(bot, *state), check);
+        ForEachListed(bot, ColdCarriers(bot), check);
 
     return !hurt;
 }
@@ -1087,11 +1090,10 @@ bool GetAnubarakTankRescue(PlayerbotAI* botAI, AnubarakTankRescue& out)
         return false;
 
     out = AnubarakTankRescue();
-    AnubarakState const* state = AnubarakStateOf(bot);
-    if (!state)
+    if (!InToCInstance(bot))
         return false;
 
-    ForEachListed(bot, TankPlayers(bot, *state), [&](Player* member)
+    ForEachListed(bot, TankPlayers(bot), [&](Player* member)
     {
         if (!IsAnubarakTankPlayer(member) || !member->IsAlive() ||
             member->GetHealthPct() >= ANUBARAK_TANK_RESCUE_PCT ||
@@ -1138,7 +1140,7 @@ char const* GetAnubarakManaTopUp(PlayerbotAI* botAI)
     if (!bot || (cls != CLASS_WARLOCK && cls != CLASS_MAGE) || !bot->IsAlive() || !AnubarakEngaged(botAI))
         return nullptr;
 
-    AnubarakState const* state = ReadPhase(botAI);
+    AnubarakState const* state = StateOf(botAI);
     Creature* boss = state ? GetAnubarak(bot) : nullptr;
     if (!boss || state->phaseValue == AnubarakPhase::Swarm || boss->GetHealthPct() > ANUBARAK_TOPUP_PCT)
         return nullptr;
@@ -1161,12 +1163,11 @@ char const* GetAnubarakManaTopUp(PlayerbotAI* botAI)
 
 bool AnubarakManaTopUpDue(PlayerbotAI* botAI) { return GetAnubarakManaTopUp(botAI) != nullptr; }
 
-Player* GetAnubarakLightJudge(Player* bot)
+void RefreshLightJudge(Player* bot, AnubarakState* state)
 {
-    AnubarakState* state = bot ? ReadPhase(GET_PLAYERBOT_AI(bot)) : nullptr;
     Creature* boss = state && state->phaseValue == AnubarakPhase::Swarm ? GetAnubarak(bot) : nullptr;
     if (!boss)
-        return nullptr;
+        return;
 
     uint32 const now = getMSTime();
     if (!state->lightMemoValid || state->lightMemoMs != now)
@@ -1205,6 +1206,14 @@ Player* GetAnubarakLightJudge(Player* bot)
             state->lightJudge = picked;
         }
     }
+}
+
+Player* GetAnubarakLightJudge(Player* bot)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    Creature* boss = state && state->phaseValue == AnubarakPhase::Swarm ? GetAnubarak(bot) : nullptr;
+    if (!boss)
+        return nullptr;
 
     return state->lightJudge.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state->lightJudge);
 }
@@ -1212,7 +1221,7 @@ Player* GetAnubarakLightJudge(Player* bot)
 bool AnubarakLightJudgeDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    AnubarakState const* state = bot && GetAnubarakLightJudge(bot) == bot ? ReadPhase(botAI) : nullptr;
+    AnubarakState const* state = bot && GetAnubarakLightJudge(bot) == bot ? StateOf(botAI) : nullptr;
     return state && state->lightDue;
 }
 
@@ -1246,4 +1255,6 @@ bool AnubarakHealingStreamDue(PlayerbotAI* botAI)
     uint32 const first = info ? info->GetFirstRankSpell()->Id : 0;
     return first != SPELL_HEALING_STREAM_FIRST_RANK && first != SPELL_MANA_TIDE_FIRST_RANK;
 }
+
+void RefreshSwarmHeals(PlayerbotAI* botAI, AnubarakState* state) { RefreshColdHeals(botAI, state); }
 }
