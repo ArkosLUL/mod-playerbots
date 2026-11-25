@@ -2,11 +2,17 @@
 
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsBallCyclone.h"
+#include "FactionChampionsBallEscape.h"
+#include "FactionChampionsBallKite.h"
+#include "FactionChampionsBallOpener.h"
+#include "FactionChampionsCrowdControl.h"
+#include "FactionChampionsDefenceHazards.h"
+#include "FactionChampionsDefenceSnares.h"
+#include "FactionChampionsIce.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 namespace
 {

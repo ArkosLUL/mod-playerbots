@@ -3,7 +3,10 @@
 #include "Strategy.h"
 #include "FactionChampionsBallActions.h"
 #include "ToCEncounterGate.h"
+#include "FactionChampionsBallState.h"
 #include "FactionChampionsBallTriggers.h"
+
+using namespace ToCFactionChampionsFight;
 
 namespace
 {
@@ -24,6 +27,8 @@ void DefineFactionChampionsBall(EncounterBuilder& e)
     e.Node<FactionChampionsCycloneStandTrigger, FactionChampionsCycloneStandAction>(ACTION_RAID + 1.9f);
 
     e.Node<FactionChampionsDemonicCircleTrigger, FactionChampionsDemonicCircleAction>(ACTION_RAID + 1);
+
+    e.Tick(&TickFactionChampionsBall);
 }
 }
 

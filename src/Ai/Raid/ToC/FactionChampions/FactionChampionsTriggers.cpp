@@ -1,10 +1,12 @@
 #include "FactionChampionsTriggers.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsCounterspell.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsTargets.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 bool FactionChampionsAntiFearTrigger::FearWindowActive() { return FactionChampionsFearWindowActive(botAI); }
 

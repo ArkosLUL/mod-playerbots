@@ -1,11 +1,13 @@
 #include "FactionChampionsActions.h"
+#include "FactionChampionsCounterspell.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsTargets.h"
 #include "Pet.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
 #include "Playerbots.h"
 #include "SpellMgr.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 bool FactionChampionsAntiFearAction::FearWindowActive() { return FactionChampionsFearWindowActive(botAI); }
 

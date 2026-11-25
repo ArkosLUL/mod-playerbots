@@ -8,13 +8,19 @@
 #include "Strategy.h"
 #include "FactionChampionsActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_FactionChampions.h"
-#include "ToCHelpers_FactionChampionsBall.h"
-#include "ToCHelpers_FactionChampionsDefence.h"
+#include "FactionChampionsBallKite.h"
+#include "FactionChampionsChain.h"
+#include "FactionChampionsDefenceGrip.h"
+#include "FactionChampionsDefenceTotems.h"
+#include "FactionChampionsDefenceWalls.h"
+#include "FactionChampionsIce.h"
 #include "FactionChampionsMultipliers.h"
+#include "FactionChampionsState.h"
+#include "FactionChampionsTargets.h"
 #include "FactionChampionsTriggers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCFactionChampionsFight;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -147,6 +153,8 @@ void DefineFactionChampions(EncounterBuilder& e)
     e.Block("faction champions heroic taunt guard", Role::Any, FactionChampionsHeroicLive, Family::Taunt);
 
     e.Block("faction champions chain grip reserve", Role::Any, FactionChampionsChainLink, 0, {"death grip"});
+
+    e.Tick(&TickFactionChampions);
 }
 }
 
