@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# usage: window.sh <jobs.json> <head-sha> <out-dir> <label> [prebuilt]
+# usage: [RT_MAX_RAIDS=n] window.sh <jobs.json> <head-sha> <out-dir> <label> [prebuilt]
 set -u
 JOBS=$1 HEAD=$2 OUT=$3 LABEL=$4 PREBUILT=${5:-}
 ROOT=${RT_ROOT:-/g/DevStuff/GitHub/azerothcore-wotlk-pb}
@@ -30,7 +30,7 @@ until docker logs ac-worldserver 2>&1 | grep -q "worldserver-daemon) ready\|Segm
 docker logs ac-worldserver 2>&1 | grep -E "ready|Segmentation|core dumped" | tail -1
 rm "$LOCK/owner" && rmdir "$LOCK" || exit 1
 cd "$ROOT/modules/mod-playerbots" || exit 1
-python tools/raidtest/raidtest.py window --jobs "$JOBS" --head "$HEAD" --max-raids 30 --skip-rebuild \
+python tools/raidtest/raidtest.py window --jobs "$JOBS" --head "$HEAD" --max-raids "${RT_MAX_RAIDS:-30}" --skip-rebuild \
   --report-dir "$OUT/$LABEL" --stop-file "$OUT/$LABEL.stop" --owner "raid polish loop orchestrator: $LABEL" \
   > "$OUT/$LABEL.out" 2>&1
 echo "window exit $?"
