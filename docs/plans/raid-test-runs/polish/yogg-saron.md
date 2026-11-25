@@ -57,7 +57,7 @@ Kills over the last four builds (2 per design, then 10): 2, 4, 1, then 7 of 30.
    mechanism of its own.
 2. Raiders killed before the first tank death: 103 (A 33, B 33, C 37; healers 28, ranged 41, melee 34). Of 75 by a
    Guardian under 16 s old: 37 never tanked (23 healers), 38 after a taunt faded. Causes: a swap's shed (r32's
-   pick, 32 raider deaths with the healed holder's taunt ready), taunts spent on beacon returns (Q6, 22 kills),
+   pick, 26 raider deaths with the healed holder's taunt ready), taunts spent on beacon returns (Q6, 22 kills),
    both tanks out of taunts otherwise.
 3. Phase 1 novas: 34 (A 24). Death Ray 18 in phase 2.
 4. Draggers killed by their healed marks: ~13 melee 34-40 yd out on the lanes.
@@ -165,9 +165,9 @@ holder is healed back within a second or two (uld28: 31% at the 10:38.37 swap, 8
 uld28 10:36.3: a spawn 65 yd out left stasis at 10:40.3 onto Uleday, took Uledae on heal threat at 10:41.3, walked
 in and killed her at 10:45.2; Uledaa had spent Hand of Reckoning and Righteous Defense on the take, and Uledam
 (DK) held Dark Command through its shed at 87-100% once the spawn was in reach. Same in uld21 9:18.6 and uld22
-9:50.9. New `--phase3` `swap sheds`: 67 sheds before a tank death, 51 with a Guardian on a raider inside the
-healed holder's reach (70%+, taunt off cooldown), those Guardians killing 32 raiders within 12 s (A 11, B 6, C 15;
-13 healers, 14 melee, 5 ranged).
+9:50.9. New `--phase3` `swap sheds`: 67 sheds before a tank death, 46 with a Guardian on a raider, outside a beacon
+drag or its return, inside the healed holder's reach (70%+, taunt off cooldown), those Guardians then killing 26
+raiders within 12 s of the swap (A 10, B 6, C 10; 13 healers, 8 melee, 5 ranged).
 
 Bug, not a plan change: the deferral rule (user) puts a Guardian on a raider before the pile while the holder can
 take it, and the shed was there to let a low holder drop the pile, not to leave a raider to a full-power swing.
@@ -176,10 +176,10 @@ take it, and the shed was there to let a low holder drop the pile, not to leave 
 loop over Guardians on a non-tank player at tier 1 only (the deferral's set: never a drag return or a Distracting
 Shot hold); a cast notes `yogg.tankhold` `shed taunt` / `shed defense`. Its area spells stay blocked, so the pile
 stays with the taker. Same at 10 and 25, normal and hard mode; only a bot holder sheds, so a player changes nothing.
-Reader: `swap sheds` (`shed_openings`, tested). Boss doc: the swap paragraph, the notes table, the trace note.
+Reader: `swap sheds` (`shed_openings`, `drag_spans`, tested). Boss doc: the swap paragraph, the notes table, the trace note.
 
 **Next window must show:** `shed taunt` / `shed defense` in `yogg.tankhold` on most pulls with sheds; `swap sheds`
-raiders killed under half of window 54's 32 over 30 pulls, per composition (A 11, B 6, C 15); healers killed before
+raiders killed under half of window 54's 26 over 30 pulls, per composition (A 10, B 6, C 10); healers killed before
 the first tank death under 28; no shedding holder dead within 10 s of a shed taunt more than once a window. Back it
 out if holders start dying in their shed.
 

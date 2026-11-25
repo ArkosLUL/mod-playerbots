@@ -531,6 +531,8 @@ CONTROL_TAUNTS = {1: 355, 2: 62124, 6: 56222, 11: 6795}
 SPELL_RIGHTEOUS_DEFENSE = 31789
 RIGHTEOUS_DEFENSE_ALLY_YD = 40.0
 SHED_KILL_LOOK_MS = 12000
+BEACON_RETURN_MS = 8000
+DRAG_TAUNT_MATCH_MS = 1500
 HOLD_BURST = "hold burst until tank engaged"
 SPELL_MISDIRECTION = 34477
 # A tank's own buttons and the externals it gives or takes, by spell id.
@@ -4784,8 +4786,8 @@ def fresh_on_raider(rows: list[list], tanks: set, raiders: set, stop: int) -> tu
 
 
 def shed_openings(start: int, holder: int, rows: dict[int, list[list]], guardians: set, raiders: set, ready,
-                  window_ms: int = SWAP_SHED_MS, line: float = SWAP_TAKER_PCT) -> set[int]:
-    out = set()
+                  window_ms: int = SWAP_SHED_MS, line: float = SWAP_TAKER_PCT) -> dict[int, int]:
+    out = {}
     own = rows.get(holder, [])
     for guid in guardians:
         for row in rows.get(guid, []):
@@ -4793,8 +4795,27 @@ def shed_openings(start: int, holder: int, rows: dict[int, list[list]], guardian
                 continue
             mine = row_before(own, row[0])
             if mine and mine[6] > 0 and mine[6] >= line and ready(row[0], row, mine):
-                out.add(guid)
+                out[guid] = row[0]
                 break
+    return out
+
+
+def drag_spans(drag_notes: list[dict], taunts: list[tuple[int, int, int]], cap_ms: int = DRAG_CLAIM_CAP_MS,
+               return_ms: int = BEACON_RETURN_MS) -> dict[int, list[tuple[int, int]]]:
+    out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for index, rec in enumerate(drag_notes):
+        if rec.get("txt") != "claim":
+            continue
+        dragger, began = rec.get("g"), rec["t"]
+        aim = next((aim for when, caster, aim in taunts
+                    if caster == dragger and -DRAG_TAUNT_MATCH_MS <= when - began <= DRAG_TAUNT_MATCH_MS), None)
+        if aim is None:
+            continue
+        end = next((later["t"] + (return_ms if later.get("txt") == "release" else 0)
+                    for later in drag_notes[index + 1:]
+                    if later.get("g") == dragger and later.get("txt") in ("claim", "release", "missed")),
+                   began + cap_ms)
+        out[aim].append((began, min(end, began + cap_ms + return_ms)))
     return out
 
 
@@ -5326,24 +5347,31 @@ def show_phase3_sheds(trace: Trace, start: int, stop: int, rows: dict[int, list[
     for rec in notes(trace, "yogg.tankswap"):
         words = str(rec.get("txt", "")).split()
         holder = next((tank for tank in tanks if len(words) > 1 and trace.name(tank) == words[1]), None)
-        if holder and start <= rec["t"] < first_tank_death:
+        if holder and holder not in trace.humans and start <= rec["t"] < first_tank_death:
             sheds.append((rec["t"], holder))
     if not sheds:
         return
     classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
     casts: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
     resets: dict[int, list[int]] = collections.defaultdict(list)
+    drag_taunts = []
     for rec in trace.of("cast"):
         if rec.get("s") in tanks and not rec.get("tr"):
             casts[(rec["s"], rec.get("sp"))].append(rec["t"])
         if rec.get("sp") == SPELL_VIGILANCE_TAUNT_RESET and rec.get("tgt") in tanks:
             resets[rec["tgt"]].append(rec["t"])
+        if (rec.get("sp") in TANK_TAUNT_SPELLS | {SPELL_DISTRACTING_SHOT} and rec.get("s") in roster
+                and rec.get("tgt") in guardians):
+            drag_taunts.append((rec["t"], rec.get("s"), rec.get("tgt")))
+    dragged = drag_spans(notes(trace, "yogg.beacondrag"), drag_taunts)
     raiders = roster - tanks
     opened = killed = 0
     for when, holder in sheds:
         taunt = CONTROL_TAUNTS.get(classes.get(holder))
 
         def ready(at: int, guardian: list, mine: list, holder: int = holder, taunt: int | None = taunt) -> bool:
+            if any(began <= at <= end for began, end in dragged.get(guardian[1], [])):
+                return False
             if (taunt and math.dist(mine[2:4], guardian[2:4]) <= PHASE_3_TANK_TAUNT_REACH
                     and not cooling_since(casts[(holder, taunt)], resets[holder] if taunt == 355 else [], at,
                                           TAUNT_COOLDOWN_MS)):
@@ -5356,12 +5384,12 @@ def show_phase3_sheds(trace: Trace, start: int, stop: int, rows: dict[int, list[
         open_ones = shed_openings(when, holder, rows, guardians, raiders, ready)
         opened += bool(open_ones)
         killed += sum(1 for rec in deaths if rec.get("killer") in open_ones and rec.get("g") in raiders
-                      and when <= rec["t"] <= when + SHED_KILL_LOOK_MS)
+                      and open_ones[rec["killer"]] <= rec["t"] <= when + SHED_KILL_LOOK_MS)
     shed_taunts = sum(1 for rec in notes(trace, "yogg.tankhold")
                       if start <= rec["t"] <= stop and str(rec.get("txt", "")).startswith("shed"))
     print(f"    swap sheds       : {len(sheds)} before the first tank death, {opened} with a Guardian on a raider the"
-          f" holder could taunt ({SWAP_TAKER_PCT:.0f}%+, taunt ready, in reach), raiders those killed within"
-          f" {SHED_KILL_LOOK_MS // 1000} s {killed}; shed taunts {shed_taunts}")
+          f" holder could taunt ({SWAP_TAKER_PCT:.0f}%+, taunt ready, in reach, not a beacon drag), raiders those"
+          f" killed from then to {SHED_KILL_LOOK_MS // 1000} s after the swap {killed}; shed taunts {shed_taunts}")
 
 
 def show_phase3_army(trace: Trace, start: int, stop: int, rows: dict[int, list[list]], guardians: set,

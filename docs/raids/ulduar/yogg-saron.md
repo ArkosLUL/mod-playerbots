@@ -1992,8 +1992,8 @@ hand of reckoning and righteous defense blocked (`yogg-saron tank swap hold`), l
 Shield and Shield of Righteousness stay. It ends early on the holder's death or the
 taker under 50%. **A shedding holder back at 70%+ still taunts a Guardian on a raider** (the deferral's set,
 `yogg.tankhold` `shed taunt` / `shed defense`): the take spends the taker's taunt, so a spawn arriving mid-shed
-met none; in 51 of 67 sheds before a tank death (30 pulls) the healed holder had one in reach with a taunt
-ready, and those Guardians killed 32 raiders inside 12 s, 13 of them healers.
+met none; in 46 of 67 sheds before a tank death (30 pulls) the healed holder had one in reach with a taunt
+ready, and those Guardians then killed 26 raiders inside 12 s of the swap, 13 of them healers.
 A tank under 50% also leaves loose Guardians to a tank at 70%+ (`YoggSaronTankLowHold`), or
 a soulstoned tank taunts straight back in and dies again. It moves the whole pile, so it buys a fresh bar
 and the holder's cooldown, not a lighter load. `yogg.tankswap` (`take`), `yogg.tankshed`, `yogg.tankhold`
@@ -2221,8 +2221,9 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   a raider` sums each one's time on a non-tank player before a tank first held it, and `raiders killed by a
   fresh Guardian` counts deaths to one no tank had held yet; `swaps deferred` ties a tank death to a
   `yogg.swapdefer` naming it within 10 s. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
-  on a raider within its taunt's 30 yd (or Righteous Defense's 40 to the victim) while it stood at 70%+ with
-  that taunt off cooldown, the raiders such Guardians killed inside 12 s, and the `shed` notes. `melee on
+  on a raider, outside a beacon drag (claim to release) and its 8 s return, within its taunt's 30 yd (or
+  Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
+  Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on
   Yogg` bands melee samples on Yogg from 15 s in by distance from the melee spot: within the 15 yd station, to
   the tanks' 30 yd taunts, beyond.
 - `--phase3`'s `dragged by` takes `yogg.beacondrag` claims within 6 s as one mark's and counts raiders,
