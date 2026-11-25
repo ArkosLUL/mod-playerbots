@@ -20,7 +20,7 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 
 ## Stage model and tank duties
 
-`Util/ToCHelpers_NorthrendBeasts.{h,cpp}` reads the world once per instance per ms into a
+`NorthrendBeasts/ToCHelpers_NorthrendBeasts.{h,cpp}` reads the world once per instance per ms into a
 `RaidInstanceState`, so every bot gets one answer. Nothing resolves off map 649.
 
 - **Beasts.** Gormok, Dreadscale and Acidmaw by `GetGuidData` 5, 6, 7; Icehowl by entry within 200 yd
