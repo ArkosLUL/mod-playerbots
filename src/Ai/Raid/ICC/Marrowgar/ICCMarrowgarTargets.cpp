@@ -40,6 +40,7 @@ bool IsMeleeDpsBot(Player* player)
 {
     return GET_PLAYERBOT_AI(player) && IsRaidDpsBot(player) && !PlayerbotAI::IsRanged(player);
 }
+}
 
 void ReadSpikes(LmState& state, Player* bot, uint32 now)
 {
@@ -90,6 +91,8 @@ void ReadSpikes(LmState& state, Player* bot, uint32 now)
     }
 }
 
+namespace
+{
 void NoteSpike(Player* bot, char const* rule)
 {
     if (RaidObs::Active())
@@ -104,7 +107,7 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Creature* boss = GetLmBoss(botAI);
-    LmState* state = boss ? LiveState(botAI) : nullptr;
+    LmState const* state = boss ? LiveState(botAI) : nullptr;
     if (!state)
         return nullptr;
 
@@ -114,7 +117,6 @@ Unit* GetLmTarget(PlayerbotAI* botAI)
         return skull;
     }
 
-    ReadSpikes(*state, bot, getMSTime());
     Map* map = bot->GetMap();
     bool const storm = !state->spikes.empty() && ReadPhase(boss) != IccLmPhase::Normal;
     float const stormReach = PlayerbotAI::IsRanged(bot) ? LM_STORM_RANGED_REACH : LM_MELEE_SPIKE_REACH;

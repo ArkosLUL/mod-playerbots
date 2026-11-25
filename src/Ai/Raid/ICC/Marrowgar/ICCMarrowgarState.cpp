@@ -7,6 +7,7 @@
 #include "ICCMarrowgarState.h"
 
 #include "Creature.h"
+#include "ICCMarrowgarStateWrite.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -16,21 +17,24 @@ namespace IccMarrowgar
 {
 namespace
 {
-constexpr float BOSS_SEARCH_RADIUS = 200.0f;
-constexpr uint32 BOSS_RESCAN_MS = 1000;
 constexpr uint32 BOSS_SETTLE_MS = 500;
 }
 
 RaidInstanceState<LmState> lmStates;
 RaidInstanceState<std::unordered_set<ObjectGuid>> lmRtiChecked;
 
-LmState* LiveState(PlayerbotAI* botAI)
+LmState const* LiveState(PlayerbotAI* botAI)
 {
     if (!IsLmLive(botAI))
         return nullptr;
 
     Player* bot = botAI->GetBot();
-    return bot->GetInstanceId() ? &lmStates.For(bot->GetInstanceId()) : nullptr;
+    return bot->GetInstanceId() ? lmStates.Find(bot->GetInstanceId()) : nullptr;
+}
+
+LmState const* LmStateOf(Player* player)
+{
+    return player->GetInstanceId() ? lmStates.Find(player->GetInstanceId()) : nullptr;
 }
 
 bool BossSettled(LmState const& state, uint32 now)
@@ -63,24 +67,19 @@ bool SlicingNow(LmState const& state, uint32 now) { return state.sliceArmed && U
 
 Creature* GetLmBoss(PlayerbotAI* botAI)
 {
-    LmState* state = LiveState(botAI);
-    if (!state)
+    LmState const* state = LiveState(botAI);
+    if (!state || state->boss.IsEmpty())
         return nullptr;
 
-    Player* bot = botAI->GetBot();
-    Creature* boss = state->boss.IsEmpty() ? nullptr : bot->GetMap()->GetCreature(state->boss);
-    if (!boss || !boss->IsAlive())
-    {
-        uint32 const now = getMSTime();
-        if (state->bossScanned && getMSTimeDiff(state->bossScanMs, now) < BOSS_RESCAN_MS)
-            return nullptr;
-
-        state->bossScanned = true;
-        state->bossScanMs = now;
-        boss = bot->FindNearestCreature(NPC_LORD_MARROWGAR, BOSS_SEARCH_RADIUS);
-        state->boss = boss ? boss->GetGUID() : ObjectGuid::Empty;
-    }
-
+    Creature* boss = botAI->GetBot()->GetMap()->GetCreature(state->boss);
     return boss && boss->IsAlive() && boss->IsInCombat() ? boss : nullptr;
+}
+
+void NoteLmTankDefensive(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LmState* state = IsLmLive(botAI) && bot->GetInstanceId() ? lmStates.Find(bot->GetInstanceId()) : nullptr;
+    if (state)
+        state->defensiveWindow[bot->GetGUID()] = state->sliceWindow;
 }
 }

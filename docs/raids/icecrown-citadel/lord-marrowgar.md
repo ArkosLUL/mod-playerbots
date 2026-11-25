@@ -78,8 +78,8 @@ once, so a player's later order sticks.
 
 ## Coldflame
 
-`GetLmColdflame`, cached per instance for 100 ms and swept from him: every live patch (remapped id),
-the next three patches of each live head (dead once still 700 ms past its first wait, or after 12.5
+`GetLmColdflame` reads the tick's sweep from him, at most every 100 ms per instance: every live
+patch (remapped id), the next three patches of each live head (dead once still 700 ms past its first wait, or after 12.5
 s), and while he charges in a storm the two nearest patches of each line of the cross at his spline's
 end. The dodge fires within 5 yd of one, at `ACTION_EMERGENCY + 6` with `MOVEMENT_FORCED`, interrupts a
 pinning cast and walks to the nearest spot 7 yd clear (5.5 if none), near its stand, below x −340,

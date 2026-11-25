@@ -26,7 +26,7 @@ namespace
 {
 bool HoldsAnchor(Player* player)
 {
-    LmState* state = player->GetInstanceId() ? lmStates.Find(player->GetInstanceId()) : nullptr;
+    LmState const* state = LmStateOf(player);
     return state && AnchorOf(*state, player->GetGUID()) != 0;
 }
 }
@@ -38,7 +38,7 @@ uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind)
         return 0;
 
     Creature* boss = GetLmBoss(botAI);
-    LmState* state = boss ? LiveState(botAI) : nullptr;
+    LmState const* state = boss ? LiveState(botAI) : nullptr;
     if (!state)
         return 0;
 
@@ -67,17 +67,10 @@ bool IsLmTankDefensiveHeld(PlayerbotAI* botAI)
     return IsLmLive(botAI) && botAI->GetBot()->GetHealthPct() >= LM_TANK_LAST_RESORT_PCT;
 }
 
-void LatchLmTankDefensive(PlayerbotAI* botAI)
-{
-    LmState* state = LiveState(botAI);
-    if (state)
-        state->defensiveWindow[botAI->GetBot()->GetGUID()] = state->sliceWindow;
-}
-
 bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     Creature* boss = GetLmBoss(botAI);
-    LmState* state = boss ? LiveState(botAI) : nullptr;
+    LmState const* state = boss ? LiveState(botAI) : nullptr;
     Aura const* storm = state && state->stormArmed ? boss->GetAura(SPELL_LM_BONE_STORM) : nullptr;
     SpellInfo const* tick =
         storm ? sSpellMgr->GetSpellInfo(sSpellMgr->GetSpellIdForDifficulty(SPELL_LM_BONE_STORM_HIT, boss)) : nullptr;

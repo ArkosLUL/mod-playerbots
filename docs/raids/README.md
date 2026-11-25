@@ -157,9 +157,11 @@ several bosses define `Refresh` or `StateFor`.
 | Raid-level writer (ToC `FactionChampionsTakePullRequest`, `UpdateToCStagingPark`) | the strategy's `OnTick`, ungated, after the definition loop |
 
 A tick never changes strategies: `Engine::addStrategy` re-inits the map `OnTick` loops over, so a
-wipe reset's `ChangeStrategy` stays an action. The read accessor returns null unless the encounter is
-live and the state fresh, as the lazy writer it replaces checked. A reader outside the folder, the
-dead engine's included (it never ticks), works on stale or missing state.
+wipe reset's `ChangeStrategy` stays an action. The read accessor `Find`s, never `For`s, and returns
+null unless the encounter is live and the state fresh, as the lazy writer it replaces checked. A
+reader outside the folder, the dead engine's included (it never ticks), works on stale or missing
+state. A job keeps the code that writes its slice as a function taking `State&` (`ScanColdflame`,
+`UpdateStand`): only the tick holds a mutable state to call it with.
 
 pblint enforces the shape: `boss-namespace` and `boss-shape` (no `mutable`, no `const_cast`) in a
 `SHAPED_FOLDERS` folder, `state-write` everywhere, `include-guard` uniqueness, and `file-size` in the

@@ -13,6 +13,7 @@
 
 #include "ICCMarrowgarColdflame.h"
 #include "ICCMarrowgarDefensives.h"
+#include "ICCMarrowgarState.h"
 #include "ICCMarrowgarStands.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
@@ -157,7 +158,7 @@ bool IccLmCastTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    LatchLmTankDefensive(botAI);
+    NoteLmTankDefensive(botAI);
     return true;
 }
 

@@ -7,11 +7,14 @@
 #ifndef PLAYERBOTS_ICCMARROWGARTARGETS_H
 #define PLAYERBOTS_ICCMARROWGARTARGETS_H
 
+#include "ICCMarrowgarState.h"
+
 class PlayerbotAI;
 class Unit;
 
 namespace IccMarrowgar
 {
+void ReadSpikes(LmState& state, Player* bot, uint32 now);
 Unit* GetLmTarget(PlayerbotAI* botAI);
 }
 

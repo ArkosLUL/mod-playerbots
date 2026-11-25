@@ -39,6 +39,7 @@ constexpr float CROSS_FIRST = 2.5f;
 constexpr uint32 CROSS_LOOKAHEAD = 2;
 constexpr uint32 CROSS_NOTE_TTL_MS = 3000;
 constexpr float DODGE_SWEEP_RADIUS = 16.0f;
+}
 
 void ScanColdflame(LmState& state, Creature* boss, uint32 now)
 {
@@ -109,18 +110,13 @@ void ScanColdflame(LmState& state, Creature* boss, uint32 now)
         }
     }
 }
-}
 
 void GetLmColdflame(PlayerbotAI* botAI, std::vector<Position>& circles)
 {
     circles.clear();
-    Creature* boss = GetLmBoss(botAI);
-    LmState* state = boss ? LiveState(botAI) : nullptr;
-    if (!state)
-        return;
-
-    ScanColdflame(*state, boss, getMSTime());
-    circles = state->circles;
+    LmState const* state = GetLmBoss(botAI) ? LiveState(botAI) : nullptr;
+    if (state)
+        circles = state->circles;
 }
 
 bool IsLmInColdflame(PlayerbotAI* botAI)

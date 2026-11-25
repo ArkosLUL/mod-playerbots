@@ -94,10 +94,8 @@ struct LmState
     std::unordered_map<ObjectGuid, Stand> stands;
 };
 
-extern RaidInstanceState<LmState> lmStates;
-extern RaidInstanceState<std::unordered_set<ObjectGuid>> lmRtiChecked;
-
-LmState* LiveState(PlayerbotAI* botAI);
+LmState const* LiveState(PlayerbotAI* botAI);
+LmState const* LmStateOf(Player* player);
 bool BossSettled(LmState const& state, uint32 now);
 uint8 DutyOf(LmState const& state, ObjectGuid guid);
 uint8 AnchorOf(LmState const& state, ObjectGuid guid);
@@ -105,6 +103,7 @@ int32 UntilMs(uint32 when, uint32 now);
 bool InSliceWindow(LmState const& state, uint32 now);
 bool SlicingNow(LmState const& state, uint32 now);
 Creature* GetLmBoss(PlayerbotAI* botAI);
+void NoteLmTankDefensive(PlayerbotAI* botAI);
 void TickLmEncounter(PlayerbotAI* botAI);
 }
 

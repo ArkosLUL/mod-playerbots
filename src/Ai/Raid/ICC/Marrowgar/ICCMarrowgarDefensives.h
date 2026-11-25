@@ -16,7 +16,6 @@ namespace IccMarrowgar
 {
 uint32 GetLmTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsLmTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchLmTankDefensive(PlayerbotAI* botAI);
 bool GetLmStormHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 RaidCover GetLmStormCover(PlayerbotAI* botAI);
 bool IsLmStormCoverHeld(PlayerbotAI* botAI);

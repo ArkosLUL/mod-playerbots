@@ -190,13 +190,11 @@ bool DesiredStand(LmState& state, PlayerbotAI* botAI, Creature* boss, IccLmPhase
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    if (!IsLmLive(botAI))
+    LmState const* state = LiveState(botAI);
+    if (!state)
         return nullptr;
 
     Player* bot = botAI->GetBot();
-    LmState* state = bot->GetInstanceId() ? lmStates.Find(bot->GetInstanceId()) : nullptr;
-    if (!state)
-        return nullptr;
 
     auto const itr = state->stands.find(bot->GetGUID());
     return itr != state->stands.end() && itr->second.held ? &itr->second : nullptr;

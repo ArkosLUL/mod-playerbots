@@ -13,8 +13,13 @@
 
 #include "Creature.h"
 #include "ICCHelpers_Shared.h"
+#include "ICCMarrowgarColdflame.h"
 #include "ICCMarrowgarStands.h"
+#include "ICCMarrowgarStateWrite.h"
+#include "ICCMarrowgarTargets.h"
+#include "Map.h"
 #include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "RaidDifficulty.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
@@ -25,6 +30,8 @@ namespace IccMarrowgar
 {
 namespace
 {
+constexpr float BOSS_SEARCH_RADIUS = 200.0f;
+constexpr uint32 BOSS_RESCAN_MS = 1000;
 constexpr uint32 ROSTER_REFRESH_MS = 1000;
 constexpr float BOSS_SETTLE_DRIFT = 0.5f;
 constexpr uint32 BAITS_10 = 3;
@@ -51,6 +58,18 @@ uint8 BaitRank(Player* player)
         default:
             return 6;
     }
+}
+
+void ScanBoss(LmState& state, Player* bot, uint32 now)
+{
+    Creature* boss = state.boss.IsEmpty() ? nullptr : bot->GetMap()->GetCreature(state.boss);
+    if ((boss && boss->IsAlive()) || (state.bossScanned && getMSTimeDiff(state.bossScanMs, now) < BOSS_RESCAN_MS))
+        return;
+
+    state.bossScanned = true;
+    state.bossScanMs = now;
+    boss = bot->FindNearestCreature(NPC_LORD_MARROWGAR, BOSS_SEARCH_RADIUS);
+    state.boss = boss ? boss->GetGUID() : ObjectGuid::Empty;
 }
 
 void TrackBoss(LmState& state, Creature* boss, uint32 now)
@@ -265,18 +284,21 @@ void TickLmEncounter(PlayerbotAI* botAI)
         return;
     }
 
+    LmState& state = lmStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    ScanBoss(state, bot, now);
     Creature* boss = GetLmBoss(botAI);
     if (!boss)
     {
-        if (LmState* state = lmStates.Find(bot->GetInstanceId()))
-            if (auto const held = state->stands.find(bot->GetGUID()); held != state->stands.end() && held->second.held)
-                ReleaseStand(bot, held->second);
+        if (auto const held = state.stands.find(bot->GetGUID()); held != state.stands.end() && held->second.held)
+            ReleaseStand(bot, held->second);
         return;
     }
 
-    LmState& state = lmStates.For(bot->GetInstanceId());
-    uint32 const now = getMSTime();
     TrackBoss(state, boss, now);
+    ScanColdflame(state, boss, now);
+    if (IsRaidDpsBot(bot) && !bot->HasAura(SPELL_LM_IMPALED))
+        ReadSpikes(state, bot, now);
 
     IccLmPhase const phase = GetLmPhase(bot, boss);
     if (phase != IccLmPhase::Normal)
