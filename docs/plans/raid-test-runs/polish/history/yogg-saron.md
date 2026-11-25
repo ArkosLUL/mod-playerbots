@@ -2574,3 +2574,75 @@ Same code at 10 and 25, normal and hard mode; a human tank is never turned. No s
 Dark Command didn't take, the heal reached 7 others and both tanks died +8-10 s. uld4 lost both tanks within 10 s
 of a swap deferral (holder at 74% and 48%), in the collapse after 12%. uld2's healers were at 2-17% mana (three of
 four) by +180 s. A and B reach 12% 10-50 s after C (leftovers 1-3).
+
+## Round 30 (2026-11-25, window 51 on build c9b718c29: round 29)
+
+**Data.** Reports `scratchpad/window51/window51/window51-yogg-saron.md`, `scratchpad/window49/.../window49-yogg-saron.md`.
+Traces `603_8…1795617686`, `603_12…1795617808`, `603_7…1795617615`, `603_11…1795617768`, `603_10…1795617706`,
+`603_9…1795617692` (uld1, uld4, uld2, uld5, uld3, uld6) with `--facing` and `--phase3`, window 49's six for the drag
+reads; `postmortem.py --death` on uld3's draggers; scratch reads of phase 3 deaths by killer age, `missed` verdicts
+and dragger damage before and after the heal.
+
+Deaths by mechanic (phase 1 / 2 / 3):
+
+- uld1 (A) kill: Sara's Blessing 1 (handover) / — / Guardian 1 (in the burn).
+- uld4 (A) kill: nova 2 (one enhancement shaman) / — / Guardian 2 (fresh, +85-91 s).
+- uld2 (B) kill: — / — / Guardian 6 (ranged 3, two fresh; a tank twice and a melee in the last 12 s).
+- uld5 (B) wipe 10.55%: nova 1 (handover) / Death Ray 1 / Guardian 29 (3 before, tanks 11:13-11:17 at the 12%
+  crossing, then 23).
+- uld3 (C) wipe 16.41%: nova 3 (one tick at the handover, three melee at 62-64%) / — / Guardian 29 (fresh 1,
+  draggers 4, then beacon 3 and 24).
+- uld6 (C) kill: Sara's Blessing 1 (handover) / — / Guardian 10 (fresh 3, draggers 3, both tanks +69 s past 12%).
+
+**Verdict on r29 (tanks face their pile): kept.** `--facing` to the first tank death, behind share out of gazes A 27%,
+B 35%, C 28% (all 30%, was 38%), in gazes A 27%, B 36%, C 31% (32%, was 45%): A and C met the targets, B the gaze
+one only. Landed a second front 0.11-0.22, behind 0.23-0.53, front no higher than window 49's 0.17. `yogg.pileface`
+7-28 turns on every bot tank, gaze `pile` 7-14 a pull, `pile attack` 2-16. First tank death after 12%: A none (was
++19-56 s), uld2 +65 s (was +22), uld6 +69 s (was +48); uld5 +2 s crossing at +184 s with both tanks under 9-12. No
+threat cost: `first off a tank` with a cause 2-4 a pull, fresh-on-raider medians A 0.3, B 1.5-1.7, C 0.5-0.8 s.
+Guardian deaths 121 → 77, kills 2 → 4, median deaths 30.5 → 8.5.
+
+**Stop rules.** Not polished: A has its kill (uld1, 2 deaths, Freya-only mask), B's best is 6 (uld2), C's 11 (uld6).
+Not stuck: phase 3 Guardians stay first, but r30 picks a new mechanism (beacon drags were r26 and r28, each fixed).
+
+**Picked: a false `missed` verdict at a Drain Life's end.** uld3's wipe came at beacon 3 (10:36): `beaconstage` picked
+two (Uldzak, Uldzas) for three marks, the bear's Growl missed, one mark had no claim, and the heal at 10:46.3 reached
+11 other Guardians on the pile; both tanks died +6.0/+6.4 s. Every paladin and DK was dead by then: Uldzao in the
+handover nova, Uldzaw on its beacon 1 return (+5.6 s, its DP spent 8 s before the heal), Uldzai on its beacon 2
+return (+7.0 s, IBF spent at beacon 1), and Uldzam to his mark's first swing, just after a verdict that was wrong:
+
+- 9:49.06 Guardian …633 (a mark) starts Drain Life on Uldzaj; 9:49.40 Uldzam's Dark Command on it; 9:51.381 a kick
+  cuts the channel; 9:51.390 `yogg.beacondrag missed`; the claim goes to the hunter Uldzau; 9:51.601 …633 one-shots
+  Uldzam (33.8k at 100%, the taunt had taken); 9:54.35 Uldzau's Distracting Shot takes …633, which kills Uldzau at
+  9:58.8. The verdict cost neither death (review): Uldzam's death 0.21 s later would have freed the mark for
+  Uldzau all the same, and the shot waits on the mark's time left, not the claim.
+- uld5 10:26.887: the same, Uldvan's Hand of Reckoning, the channel cut 10:26.9, the mark on Uldvan 0.14 s later
+  (absorbed, he lived); the claim went to a second paladin, Uldvaw, whose taunt then took it off him.
+
+Cause: `YoggSaronBeaconDragGuardian` (`UldEncounter_YoggSaron.cpp:1708-1720`) waits out a channel that hides the
+victim switch (`channelMs` elapsed, `…_TAUNT_LAND_MS`), but the tick the channel ends `channelMs` reads −1 and the
+check runs at once; the Guardian picks its victim on its next update, 0.1-0.2 s later. A bug: the doc already says a
+running channel defers the verdict. On windows 49-51, 13 verdicts: 2 of these (the reader's new line), 5 taunts that
+took and lost the mark at the 3 s fade, 6 that never took.
+
+**Fix.** `BeaconDrag::hiddenMs` stamps each check that sees a channel begun no later than `…_TAUNT_LAND_MS` after the
+taunt; the verdict waits until 1 s (`…_TAUNT_LAND_MS`) past the last such check; a new taunt clears it. Unchanged: no
+channel, or one begun later (the taunt had its second), checks at 1.5 s. Reader `--phase3`: `missed taunts` (verdicts,
+the mark on its dragger within 1 s after, at a Drain Life's end), `missed_verdicts`, tested; window 51 reads uld3
+2/1/1, uld5 1/1/1, uld4 2/0/0. Boss doc: the bullet and the trace note. Same code at 10 and 25, normal and hard mode,
+human draggers or not. No shared code.
+
+**Next window must show:**
+
+- `missed taunts`: the mark on its dragger within 1 s after 0 and at a Drain Life's end 0 (window 51: 2 of 6).
+- No second dragger claiming a mark already on its first; the hand-off on a real miss at most 1 s later than before
+  (`missed` to the next `claim`). A dragger one-shot by its mark's first swing after a kick is open failure 2, not
+  a verdict on r30: the fix saves a spare dragger's taunt, not the first dragger.
+- r29 held: behind under 30% / 32% per composition, first tank death after 12% no earlier than window 51.
+
+**Question.** Q5 in State (a mark with no free dragger; recommended: the tank with fewer Guardians drags it).
+
+**Seen, not picked.** uld3's handover nova at 2:10.3 came 6.6 s after the previous one: three melee at 62-64% had
+drawn ~12k of healing between, the healers on phase 1 station and spacing walks. A single-taunt swap taker (uld5's
+bear) spent Growl on a deferral at holder 45% and the holder died 6.9 s later, before the take. Draggers press
+their defensive at the taunt, ~10 s before the heal; 12 of 26 presses on windows 49-51.
