@@ -15,9 +15,19 @@
 #include "Strategy.h"
 #include "ThorimActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Thorim.h"
+#include "ThorimArena.h"
+#include "ThorimBalcony.h"
+#include "ThorimFrostAura.h"
+#include "ThorimGauntlet.h"
+#include "ThorimRing.h"
+#include "ThorimSquads.h"
+#include "ThorimState.h"
+#include "ThorimTanks.h"
+#include "ThorimTargets.h"
 #include "ThorimMultipliers.h"
 #include "ThorimTriggers.h"
+
+using namespace UldThorim;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -107,15 +117,6 @@ bool ThorimGiantHeld(PlayerbotAI* botAI) { return ThorimGauntletGiantHeld(botAI,
 bool ThorimCorridorFlee(PlayerbotAI* botAI) { return ThorimCorridorFleeHeld(botAI, botAI->GetBot()); }
 
 bool ThorimGauntletOnClock(PlayerbotAI* botAI) { return ThorimGauntletSquadOnClock(botAI, botAI->GetBot()); }
-
-void TickThorim(PlayerbotAI* botAI)
-{
-    ThorimTickBarrierBail(botAI, botAI->GetBot());
-    ThorimTickHumanTankCalls(botAI);
-    ThorimTickAnchorTank(botAI);
-    ThorimTickFrostAuraPaladin(botAI);
-    ThorimTickChainLightning(botAI);
-}
 
 void DefineThorim(EncounterBuilder& e)
 {

@@ -26,7 +26,11 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_Thorim.h"
+#include "ThorimBalcony.h"
+#include "ThorimCamp.h"
+#include "ThorimColossus.h"
+#include "ThorimRing.h"
+#include "ThorimSquads.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -36,6 +40,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldThorim;
 
 static bool ThorimIsTargetSelectionAction(Action* action)
 {
