@@ -4,8 +4,8 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERMIMIRON_H
-#define PLAYERBOTS_ULDENCOUNTERMIMIRON_H
+#ifndef PLAYERBOTS_ULDMIMIRONCOMMON_H
+#define PLAYERBOTS_ULDMIMIRONCOMMON_H
 
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -17,9 +17,10 @@
 class Creature;
 class Player;
 class PlayerbotAI;
-class Spell;
 class Unit;
 
+namespace UldMimiron
+{
 enum UlduarMimironIds
 {
     NPC_LEVIATHAN_MKII = 33432,
@@ -233,211 +234,7 @@ inline constexpr float ULDUAR_MIMIRON_PHASE4_DISPERSE_DISTANCE = 4.0f;
 
 inline constexpr uint32 ULDUAR_MIMIRON_OBS_SCAN_INTERVAL_MS = 250;
 
-bool IsMimironSpotMineSafe(Player* bot, Position const& dest,
-                           float clearance = ULDUAR_MIMIRON_MINE_CLEARANCE);
-
-struct MimironFirefighterHazards
-{
-    std::vector<Position> flames;
-    std::vector<Position> bombs;
-    std::vector<Position> fireBots;
-    std::vector<Position> sprayLanes;
-};
-
-MimironFirefighterHazards GetMimironFirefighterHazards(PlayerbotAI* botAI);
-
-bool IsMimironSpotFireSafe(MimironFirefighterHazards const& hazards, Position const& dest);
-bool IsMimironSpotBombSafe(MimironFirefighterHazards const& hazards, Position const& dest);
-
-bool IsMimironSpotBurning(MimironFirefighterHazards const& hazards, Position const& pos);
-
-bool IsMimironSpotFireBotSafe(Player* bot, MimironFirefighterHazards const& hazards, Position const& dest,
-                              float sirenRadius, float sprayHalfWidth);
-bool IsMimironSpotInFireBotSpray(MimironFirefighterHazards const& hazards, Position const& dest,
-                                 float halfWidth);
-
-std::vector<ObjectGuid> GetMimironKeptFireBots(PlayerbotAI* botAI, Player* bot);
-bool IsMimironFireBotProtected(PlayerbotAI* botAI, Player* bot, Unit* fireBot);
-bool IsMimironFireBotCullActive(PlayerbotAI* botAI, Player* bot);
-
-bool IsMimironSpotShockSafe(PlayerbotAI* botAI, Position const& dest);
-
-float GetMimironHolderRadius(PlayerbotAI* botAI, Player* bot);
-bool IsMimironSpotHolderSafe(float holderRadius, Position const& dest);
-
-bool IsMimironSpotOnFloor(Position const& dest);
-
-Unit* GetMimironUnreachableMech(PlayerbotAI* botAI, Player* bot);
-
-bool IsMimironSpotRocketSafe(PlayerbotAI* botAI, Position const& dest);
-
-struct MimironBombBotBlast
-{
-    bool valid = false;
-    bool chased = false;
-    Position bomb;
-    Position centre;
-    Position reach;
-};
-
-MimironBombBotBlast GetMimironBombBotBlast(PlayerbotAI* botAI, Player* bot, float within);
-std::vector<MimironBombBotBlast> GetMimironBombBotBlasts(PlayerbotAI* botAI, Player* bot);
-Position GetMimironBombBotBlastNearest(MimironBombBotBlast const& blast, Position const& at);
-bool IsMimironSpotBombBotSafe(std::vector<MimironBombBotBlast> const& blasts, Position const& dest);
-
-bool IsMimironSpotSafe(Player* bot, Position const& dest);
-
-bool IsMimironWalkFireSafe(Player* bot, MimironFirefighterHazards const& hazards, Position const& dest);
-
-std::vector<Position> GetMimironMines(PlayerbotAI* botAI);
-
-bool GetMimironCloseMine(PlayerbotAI* botAI, Player* bot, Position& mine);
-
-bool IsMimironLegMineSafe(Position const& from, std::vector<Position> const& mines, Position const& dest);
-
-bool IsMimironLegBombSafe(Position const& from, MimironFirefighterHazards const& hazards, Position const& dest);
-
-bool IsMimironWalkMineSafe(Player* bot, std::vector<Position> const& mines, Position const& dest);
-
-bool IsMimironPathMineSafe(Player* bot, std::vector<Position> const& mines, Position const& dest);
-
-struct MimironApproach
-{
-    Position dest;
-    char const* how;
-    float turn;
-    float burn = 0.0f;
-    bool overMines = false;
-};
-
-std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player* bot, Position const& slot,
-                                                      MimironFirefighterHazards const& hazards);
-
-bool IsMimironTankAnchorSlot(PlayerbotAI* botAI, Player* bot);
-
-bool ClaimMimironPlasmaWindow(Player* bot);
-
-bool IsMimironTankDragReady(PlayerbotAI* botAI, Player* bot);
-
-Position const& GetMimironPhase1StackAnchor(PlayerbotAI* botAI, Player* bot);
-
-void ResetMimironFightState(Player* bot);
-
-void NoteMimironFireDodge(Player* bot);
-bool IsMimironFireHoldActive(Player* bot);
-
-bool IsMimironNearFrostBomb(PlayerbotAI* botAI);
-bool IsMimironNearRocket(PlayerbotAI* botAI);
-bool IsMimironNearBombBotBlast(PlayerbotAI* botAI);
-bool IsMimironHeldByFire(PlayerbotAI* botAI);
-
-bool GetMimironTargetApproach(PlayerbotAI* botAI, Player* bot, Unit* target, float range,
-                              Position& out);
-
-bool GetMimironSightApproach(PlayerbotAI* botAI, Player* bot, Unit* target, float range,
-                             Position& out);
-
-float GetMimironApproachRange(PlayerbotAI* botAI, Player* bot);
-
-float GetMimironPhase1DisperseDistance(PlayerbotAI* botAI);
-
-bool IsMimironAcuGrounded(PlayerbotAI* botAI);
-
-bool IsMimironAcuAirborne(PlayerbotAI* botAI, Player* bot);
-
-Creature* GetMimironCoreCorpse(Player* bot);
-
-bool IsMimironCoreFetchDue(PlayerbotAI* botAI, Player* bot);
-
-bool TakeMimironCore(Player* bot, Creature* corpse);
-
-bool IsMimironCoreUseReady(PlayerbotAI* botAI, Player* bot);
-
-void NoteMimironCoreSpent(Player* bot);
-
-std::string GetMimironBombBotSnare(Player* bot);
-
-float GetMimironBombBotApproach(Player* bot, Unit* bombBot);
-
-Unit* GetMimironBombBotChasing(PlayerbotAI* botAI, Player* bot);
-
-bool IsMimironBombTank(PlayerbotAI* botAI, Player* bot);
-Unit* GetMimironBombBotToTaunt(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetMimironRingFocus(PlayerbotAI* botAI);
-
-Unit* GetMimironStagingFocus(Player* bot);
-
-bool IsNearMimironRoom(Player* bot);
-
-MimironHandoverStep GetMimironHandoverStep(PlayerbotAI* botAI, Player* bot);
-
-bool MimironTick(PlayerbotAI* botAI);
-
-bool IsMimironEngaged(PlayerbotAI* botAI);
-
-bool IsMimironPhase4(Player* bot);
-
-bool MimironPhase1Active(PlayerbotAI* botAI);
-
-bool IsMimironPhase2(PlayerbotAI* botAI);
-
 inline constexpr uint32 ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT = 6;
-
-bool IsMimironPhase3(PlayerbotAI* botAI);
-
-Player* GetMimironFrostResistancePaladin(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetMimironPhase4Focus(PlayerbotAI* botAI, Player* bot, bool melee);
-
-Unit* GetMimironPhase4TankFocus(PlayerbotAI* botAI, Player* bot);
-
-bool IsMimironPhase4AcuTank(Player* bot);
-Unit* GetMimironPhase4AcuTankFocus(PlayerbotAI* botAI, Player* bot);
-
-Player* GetMimironCoreCarrier(PlayerbotAI* botAI);
-
-float GetMimironSpinningUpSeconds(Unit* vx001);
-
-struct MimironBarrageWindow
-{
-    bool valid = false;
-    float lead = 0.0f;
-    float sweep = 0.0f;
-    float rate = 0.0f;
-    float untilLive = 0.0f;
-};
-
-MimironBarrageWindow GetMimironBarrageWindow(Player* bot, Unit* vx001);
-
-bool IsMimironSpotBarrageSafe(Unit* vx001, MimironBarrageWindow const& window, Position const& dest,
-                              float travelSeconds);
-
-bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out);
-
-Spell* GetMimironPlasmaBlastCast(Unit* cannon);
-
-struct MimironRapidBurstWindow
-{
-    bool valid = false;
-    float centreline = 0.0f;
-};
-
-MimironRapidBurstWindow GetMimironRapidBurstWindow(PlayerbotAI* botAI, Player* bot, Unit* vx001);
-
-bool IsMimironSpotRapidBurstSafe(Unit* vx001, MimironRapidBurstWindow const& window,
-                                 Position const& dest);
-
-struct MimironBurstSector
-{
-    bool valid = false;
-    float centre = 0.0f;
-    float halfWidth = 0.0f;
-};
-
-MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
-
-bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest);
 
 inline constexpr float ULDUAR_MIMIRON_FLAMES_RADIUS = 5.0f;
 
@@ -514,5 +311,76 @@ extern const Position ULDUAR_MIMIRON_PHASE1_TANK_SPOT;
 
 inline constexpr uint8 ULDUAR_MIMIRON_PHASE1_STACK_COUNT = 2;
 extern const Position ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[ULDUAR_MIMIRON_PHASE1_STACK_COUNT];
+
+struct MimironFirefighterHazards
+{
+    std::vector<Position> flames;
+    std::vector<Position> bombs;
+    std::vector<Position> fireBots;
+    std::vector<Position> sprayLanes;
+};
+
+struct MimironBombBotBlast
+{
+    bool valid = false;
+    bool chased = false;
+    Position bomb;
+    Position centre;
+    Position reach;
+};
+
+struct MimironApproach
+{
+    Position dest;
+    char const* how;
+    float turn;
+    float burn = 0.0f;
+    bool overMines = false;
+};
+
+struct MimironBarrageWindow
+{
+    bool valid = false;
+    float lead = 0.0f;
+    float sweep = 0.0f;
+    float rate = 0.0f;
+    float untilLive = 0.0f;
+};
+
+struct MimironRapidBurstWindow
+{
+    bool valid = false;
+    float centreline = 0.0f;
+};
+
+struct MimironBurstSector
+{
+    bool valid = false;
+    float centre = 0.0f;
+    float halfWidth = 0.0f;
+};
+
+bool IsMimironAcuGrounded(PlayerbotAI* botAI);
+
+bool IsMimironAcuAirborne(PlayerbotAI* botAI, Player* bot);
+
+Unit* GetMimironRingFocus(PlayerbotAI* botAI);
+
+Unit* GetMimironStagingFocus(Player* bot);
+
+bool IsNearMimironRoom(Player* bot);
+
+bool IsMimironEngaged(PlayerbotAI* botAI);
+
+bool IsMimironPhase4(Player* bot);
+
+bool MimironPhase1Active(PlayerbotAI* botAI);
+
+bool IsMimironPhase2(PlayerbotAI* botAI);
+
+bool IsMimironPhase3(PlayerbotAI* botAI);
+
+float GetMimironSpinningUpSeconds(Unit* vx001);
+}
 
 #endif

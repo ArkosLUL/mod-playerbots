@@ -9,7 +9,7 @@
 #include "RaidDirectTargeting.h"
 #include "RaidRedirectThreat.h"
 #include "Playerbots.h"
-#include "UldEncounter_Mimiron.h"
+#include "MimironCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -194,9 +194,6 @@ public:
 private:
     static constexpr char const* HEALER_EXTERNALS[] = {"pain suppression", "guardian spirit",
                                                        "hand of sacrifice"};
-
-    Unit* PlasmaVictim();
-    bool TankHasDefensive(Unit* victim);
 };
 
 class MimironRedirectThreatAction : public RaidRedirectThreatAction
@@ -223,17 +220,7 @@ public:
     bool Execute(Event event) override;
 
 private:
-    std::vector<std::pair<uint32, Unit*>> BuildPriorityList();
-
-    Unit* SelectByEntry(Unit* currentTarget, uint32 entry, std::vector<Unit*> const& candidates) const;
-
-    bool IsAllowedTarget(Unit* unit) const;
-
-    Unit* ResolveTarget(Unit* currentTarget, bool allowFallback);
-
     bool ApproachOutOfSight(Unit* target);
-
-    static char const* DescribeTargetRule(Unit* unit);
 };
 
 class MimironProximityMineAction : public MimironFleeAction

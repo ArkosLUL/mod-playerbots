@@ -7,6 +7,13 @@
 #ifndef PLAYERBOTS_ULDMIMIRON_H
 #define PLAYERBOTS_ULDMIMIRON_H
 
-#include "UldEncounter_Mimiron.h"
+#include "MimironCommon.h"
+#include "MimironTargets.h"
+
+using UldMimiron::GetMimironKeptFireBots;
+using UldMimiron::NPC_AERIAL_COMMAND_UNIT;
+using UldMimiron::NPC_LEVIATHAN_MKII;
+using UldMimiron::NPC_VX001;
+using UldMimiron::ULDUAR_MIMIRON_PHASE4_LUST_DELAY_MS;
 
 #endif

@@ -25,7 +25,15 @@
 #include "Spell.h"
 #include "Position.h"
 #include "UldData.h"
-#include "UldEncounter_Mimiron.h"
+#include "MimironApproach.h"
+#include "MimironCore.h"
+#include "MimironDodges.h"
+#include "MimironHazards.h"
+#include "MimironSpread.h"
+#include "MimironState.h"
+#include "MimironTanks.h"
+#include "MimironTargets.h"
+#include "MimironWedge.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
@@ -39,6 +47,7 @@
 #include <TankAssistStrategy.h>
 
 using namespace EncounterHelpers;
+using namespace UldMimiron;
 
 bool MimironFleeAction::MoveAwayClearOfMines(Unit* from, float distance, MovementPriority priority,
                                              bool fallbackUnfiltered, bool interrupt, char const* what,
@@ -1258,214 +1267,6 @@ bool MimironFrostBombAction::Execute(Event /*event*/)
                                 "frostbomb", ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE, true);
 }
 
-std::vector<std::pair<uint32, Unit*>> MimironSetDpsPriorityAction::BuildPriorityList()
-{
-    Unit* leviathanMkII = nullptr;
-    Unit* vx001 = nullptr;
-    Unit* aerialCommandUnit = nullptr;
-    std::vector<Unit*> bombBots;
-    std::vector<Unit*> assaultBots;
-    std::vector<Unit*> junkBots;
-    std::vector<Unit*> fireBots;
-
-    for (ObjectGuid const& guid :
-         botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        switch (unit->GetEntry())
-        {
-            case NPC_LEVIATHAN_MKII:      leviathanMkII = unit; break;
-            case NPC_VX001:               vx001 = unit; break;
-            case NPC_AERIAL_COMMAND_UNIT: aerialCommandUnit = unit; break;
-            case NPC_BOMB_BOT:            bombBots.push_back(unit); break;
-            case NPC_ASSAULT_BOT:         assaultBots.push_back(unit); break;
-            case NPC_JUNK_BOT:            junkBots.push_back(unit); break;
-            case NPC_EMERGENCY_FIRE_BOT:  fireBots.push_back(unit); break;
-            default: break;
-        }
-    }
-
-    Unit* currentTarget = AI_VALUE(Unit*, "current target");
-
-    std::vector<std::pair<uint32, Unit*>> priority;
-    if (PlayerbotAI::IsRangedDps(bot))
-    {
-        std::vector<Unit*> reachable;
-        for (Unit* bombBot : bombBots)
-            if (bot->GetExactDist2d(bombBot) <= sPlayerbotAIConfig.SpellDistance)
-                reachable.push_back(bombBot);
-
-        priority.emplace_back(NPC_BOMB_BOT, SelectByEntry(currentTarget, NPC_BOMB_BOT, reachable));
-    }
-
-    if (aerialCommandUnit && (PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsRangedDps(bot)) &&
-        IsMimironAcuGrounded(botAI))
-        priority.emplace_back(NPC_AERIAL_COMMAND_UNIT, aerialCommandUnit);
-
-    if (PlayerbotAI::IsMelee(bot) && (junkBots.size() >= ULDUAR_MIMIRON_JUNK_BOT_PILE ||
-                                (currentTarget && currentTarget->GetEntry() == NPC_JUNK_BOT)))
-        priority.emplace_back(NPC_JUNK_BOT, SelectByEntry(currentTarget, NPC_JUNK_BOT, junkBots));
-
-    priority.emplace_back(NPC_ASSAULT_BOT, SelectByEntry(currentTarget, NPC_ASSAULT_BOT, assaultBots));
-
-    priority.emplace_back(NPC_JUNK_BOT, SelectByEntry(currentTarget, NPC_JUNK_BOT, junkBots));
-
-    if (!PlayerbotAI::IsHeal(bot) && IsMimironFireBotCullActive(botAI, bot))
-        priority.emplace_back(NPC_EMERGENCY_FIRE_BOT,
-                              SelectByEntry(currentTarget, NPC_EMERGENCY_FIRE_BOT, fireBots));
-
-    if (IsMimironPhase4(bot))
-    {
-        if (Unit* focus = GetMimironPhase4Focus(botAI, bot, PlayerbotAI::IsMelee(bot)))
-            priority.emplace_back(focus->GetEntry(), focus);
-
-        return priority;
-    }
-
-    for (Unit* mech : {leviathanMkII, vx001, aerialCommandUnit})
-        if (mech)
-            priority.emplace_back(mech->GetEntry(), mech);
-
-    return priority;
-}
-
-Unit* MimironSetDpsPriorityAction::SelectByEntry(Unit* currentTarget, uint32 entry,
-                                                std::vector<Unit*> const& candidates) const
-{
-    Unit* selected = nullptr;
-    if (currentTarget && currentTarget->IsAlive() && currentTarget->GetEntry() == entry)
-        selected = currentTarget;
-
-    constexpr float switchMargin = 10.0f;
-    for (Unit* candidate : candidates)
-    {
-        if (!candidate || candidate == selected)
-            continue;
-
-        if (!selected)
-        {
-            selected = candidate;
-            continue;
-        }
-
-        if (candidate->GetExactDist2d(bot) + switchMargin < selected->GetExactDist2d(bot))
-            selected = candidate;
-    }
-
-    return selected;
-}
-
-bool MimironSetDpsPriorityAction::IsAllowedTarget(Unit* unit) const
-{
-    if (!unit || !unit->IsAlive())
-        return false;
-
-    switch (unit->GetEntry())
-    {
-        case NPC_BOMB_BOT:
-            if (PlayerbotAI::IsMelee(bot))
-                return false;
-
-            return unit->GetExactDist2d(bot) >= ULDUAR_MIMIRON_BOMB_BOT_RADIUS ||
-                   GetMimironBombBotChasing(botAI, bot) == unit;
-
-        case NPC_AERIAL_COMMAND_UNIT:
-        {
-            if (!PlayerbotAI::IsMelee(bot))
-                return true;
-
-            if (!IsMimironPhase4(bot))
-                return IsMimironAcuGrounded(botAI);
-
-            return GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) == nullptr ||
-                   GetUldUnitByEntry(botAI, NPC_VX001) == nullptr ||
-                   GetMimironPhase4Focus(botAI, bot, true) == unit;
-        }
-
-        case NPC_EMERGENCY_FIRE_BOT:
-            return !IsMimironFireBotProtected(botAI, bot, unit);
-
-        default:
-            return true;
-    }
-}
-
-char const* MimironSetDpsPriorityAction::DescribeTargetRule(Unit* unit)
-{
-    if (!unit)
-        return "none";
-
-    switch (unit->GetEntry())
-    {
-        case NPC_BOMB_BOT:            return "bombbot";
-        case NPC_ASSAULT_BOT:         return "assaultbot";
-        case NPC_EMERGENCY_FIRE_BOT:  return "firebot";
-        case NPC_JUNK_BOT:            return "junkbot";
-        case NPC_AERIAL_COMMAND_UNIT: return "acu";
-        case NPC_VX001:               return "vx001";
-        case NPC_LEVIATHAN_MKII:      return "mkii";
-        default:                      return "other";
-    }
-}
-
-Unit* MimironSetDpsPriorityAction::ResolveTarget(Unit* currentTarget, bool allowFallback)
-{
-    std::vector<std::pair<uint32, Unit*>> const priority = BuildPriorityList();
-
-    Unit* target = nullptr;
-    for (auto const& candidate : priority)
-    {
-        if (IsAllowedTarget(candidate.second))
-        {
-            target = candidate.second;
-            break;
-        }
-    }
-
-    auto const priorityIndex = [&](Unit* unit) -> size_t
-    {
-        if (!IsAllowedTarget(unit))
-            return priority.size();
-
-        for (size_t index = 0; index < priority.size(); ++index)
-        {
-            if (priority[index].first == unit->GetEntry())
-                return index;
-        }
-
-        return priority.size();
-    };
-
-    bool held = false;
-    if (currentTarget && IsAllowedTarget(currentTarget) &&
-        priorityIndex(currentTarget) <= priorityIndex(target))
-    {
-        held = target != currentTarget;
-        target = currentTarget;
-    }
-
-    if (target)
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "mimiron.dpsrule",
-                                 held ? std::string("held:") + DescribeTargetRule(target)
-                                      : std::string(DescribeTargetRule(target)));
-
-        return target;
-    }
-
-    if (!allowFallback)
-        return nullptr;
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "mimiron.dpsrule", "fallback");
-
-    return AI_VALUE(Unit*, "dps target");
-}
-
 bool MimironSetDpsPriorityAction::Execute(Event /*event*/)
 {
     Unit* currentTarget = AI_VALUE(Unit*, "current target");
@@ -1483,7 +1284,7 @@ bool MimironSetDpsPriorityAction::Execute(Event /*event*/)
     bool const phase3Wait =
         PlayerbotAI::IsMelee(bot) && !PlayerbotAI::IsHeal(bot) && IsMimironAcuAirborne(botAI, bot);
 
-    Unit* target = ResolveTarget(currentTarget, !phase3Wait);
+    Unit* target = GetMimironDpsTarget(botAI, bot, currentTarget, !phase3Wait);
     if (!target)
     {
         if (!phase3Wait)
@@ -1535,33 +1336,9 @@ bool MimironPlasmaBlastDefensiveAction::isUseful()
     return mimironPlasmaBlastDefensiveTrigger.IsActive();
 }
 
-Unit* MimironPlasmaBlastDefensiveAction::PlasmaVictim()
-{
-    Creature* cannon = bot->FindNearestCreature(NPC_LEVIATHAN_MKII_CANNON, ULDUAR_MIMIRON_ROOM_SEARCH_RANGE);
-    if (!cannon)
-        return nullptr;
-
-    Spell* spell = GetMimironPlasmaBlastCast(cannon);
-    if (!spell)
-        return nullptr;
-
-    Unit* victim = spell->m_targets.GetUnitTarget();
-    return victim && victim->IsAlive() ? victim : nullptr;
-}
-
-bool MimironPlasmaBlastDefensiveAction::TankHasDefensive(Unit* victim)
-{
-    Player* tank = victim ? victim->ToPlayer() : nullptr;
-    if (!tank)
-        return false;
-
-    PlayerbotAI* tankAI = GET_PLAYERBOT_AI(tank);
-    return tankAI && NextTankDefensive(tankAI, tank, nullptr) != 0;
-}
-
 bool MimironPlasmaBlastDefensiveAction::Execute(Event /*event*/)
 {
-    Unit* victim = PlasmaVictim();
+    Unit* victim = GetMimironPlasmaVictim(bot);
     if (!victim)
         return false;
 
@@ -1574,7 +1351,7 @@ bool MimironPlasmaBlastDefensiveAction::Execute(Event /*event*/)
         return ClaimMimironPlasmaWindow(bot) && botAI->CastSpell(defensive, bot);
     }
 
-    if (TankHasDefensive(victim))
+    if (HasMimironTankDefensive(victim))
         return false;
 
     for (char const* external : HEALER_EXTERNALS)
