@@ -415,6 +415,54 @@ class SchemaV13(unittest.TestCase):
         self.assertIn("snapshot rows well formed", failing)
 
 
+FULL_V14 = BOTOBS / "fixtures" / "full-v14.ndjson"
+FULL_V15 = BOTOBS / "fixtures" / "full-v15.ndjson"
+
+
+def load_lines(*records: dict) -> Trace:
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / "lines.ndjson"
+        path.write_text("".join(json.dumps(rec) + "\n" for rec in records), encoding="utf-8")
+        return Trace(path)
+
+
+class SchemaV15(unittest.TestCase):
+    def test_the_compact_file_reads_back_as_the_full_one(self):
+        full = Trace(FULL_V14).records
+        for rec in full:
+            if rec.get("e") == "snap":
+                rec.setdefault("hz", [])
+        self.assertEqual(Trace(FULL_V15).records, full)
+
+    def test_the_fixture_exercises_every_compaction(self):
+        raw = [json.loads(line) for line in FULL_V15.read_text(encoding="utf-8").splitlines()]
+        snaps = [rec for rec in raw if rec["e"] == "snap"]
+        self.assertTrue(any(len(row) == 1 for snap in snaps for row in snap["u"]))
+        self.assertTrue(any("hz" not in snap for snap in snaps))
+        self.assertTrue(any(rec["e"] == "cast" and "ct" not in rec for rec in raw))
+        self.assertTrue(any(rec["e"] == "aura" and not {"r", "st"} & rec.keys() for rec in raw))
+
+    def test_every_invariant_passes(self):
+        failures = [(label, count) for label, count, _ in verify_checks(Trace(FULL_V15)) if count]
+        self.assertEqual(failures, [])
+
+    def test_skipped_fields_read_as_their_defaults(self):
+        trace = load_lines({"v": 15, "e": "hdr", "roster": []},
+                           {"t": 1, "e": "cast", "s": 5001, "sp": 100},
+                           {"t": 2, "e": "aura", "d": 5001, "s": 5001, "sp": 100, "dur": 0})
+        cast, aura = trace.records
+        self.assertEqual((cast["tgt"], cast["ct"]), (0, 0))
+        self.assertEqual((aura["r"], aura["st"], aura["p"]), (0, 1, 1))
+
+    def test_an_older_trace_keeps_its_fields_as_written(self):
+        trace = load_lines({"v": 4, "e": "hdr", "roster": []},
+                           {"t": 2, "e": "aura", "d": 5001, "s": 5001, "sp": 100, "r": 0, "st": 1, "dur": 0},
+                           {"t": 3, "e": "snap", "u": [[5001, 1.0, 2.0, 0.0, 0.5, 100.0, 100.0, 0, 0, 0, 0]]})
+        aura, snap = trace.records
+        self.assertNotIn("p", aura)
+        self.assertNotIn("hz", snap)
+
+
 class Spatial(unittest.TestCase):
     def test_event_spots_reads_a_cast_as_its_casters_position(self):
         found = space.event_spots(rich(), "cast:100")

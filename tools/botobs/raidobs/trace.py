@@ -9,7 +9,7 @@ import json
 import pathlib
 import sys
 
-SUPPORTED_SCHEMA = 14
+SUPPORTED_SCHEMA = 15
 
 # Columns of a `cov` row after the node id, in order. Rows are written with trailing zeros trimmed, so
 # a short row is padded back out here and a column appended in a later schema reads as zero on an
@@ -26,7 +26,26 @@ COVERAGE_COLUMNS = ("checks", "fires", "pushes", "won", "shared", "throttled", "
 # a ridden vehicle and appends power type and power % to a snapshot row, so an older file has no hull
 # damage and reads as short rows for power. v14 adds the `cheat` record and hdr.cfg.iccbuffs, so an
 # older file cannot say which cheat fired.
-READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+
+COMPACT_SCHEMA = 15
+CAST_DEFAULTS = {"tgt": 0, "ct": 0}
+AURA_DEFAULTS = {"r": 0, "st": 1, "p": 1}
+
+
+def expand_snap(rec: dict, last_rows: dict, last_hz: list) -> list:
+    rows = rec.get("u", [])
+    for index, row in enumerate(rows):
+        if len(row) == 1:
+            full = last_rows.get(row[0])
+            if full is not None:
+                rows[index] = list(full)
+        else:
+            last_rows[row[0]] = row
+    if "hz" in rec:
+        return rec["hz"]
+    rec["hz"] = [list(row) for row in last_hz]
+    return last_hz
 
 
 def clock(ms: int) -> str:
@@ -61,6 +80,9 @@ class Trace:
 
     def _load(self) -> None:
         bad = 0
+        compact = False
+        last_rows: dict = {}
+        last_hz: list = []
         with self.path.open("r", encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 line = line.strip()
@@ -74,8 +96,20 @@ class Trace:
                     bad += 1
                     continue
 
-                if rec.get("e") == "hdr":
+                event = rec.get("e")
+                if compact:
+                    if event == "snap":
+                        last_hz = expand_snap(rec, last_rows, last_hz)
+                    elif event == "cast":
+                        for key, value in CAST_DEFAULTS.items():
+                            rec.setdefault(key, value)
+                    elif event == "aura":
+                        for key, value in AURA_DEFAULTS.items():
+                            rec.setdefault(key, value)
+
+                if event == "hdr":
                     self.header = rec
+                    compact = (rec.get("v") or 0) >= COMPACT_SCHEMA
                     for member in rec.get("roster", []):
                         self.names[member["g"]] = member["n"]
                         self.roles[member["g"]] = member.get("r", "?")

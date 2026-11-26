@@ -212,10 +212,16 @@ struct BotTrace
     std::unordered_map<std::string, uint32> wins;
 };
 
+struct SnapshotRows
+{
+    std::vector<std::pair<uint64, std::string>> units;
+    std::string hazards = "[]";
+};
+
 struct PreRollEntry
 {
     uint32 ms;
-    std::string payload;
+    SnapshotRows payload;
     // Casting spell ids inside the payload. Nothing can name them when the sample is taken - there is
     // no session yet - so they ride along and are swept when the ring is drained into one.
     std::vector<uint32> castSpells;
@@ -279,6 +285,8 @@ public:
     // NPC entries an encounter asked for: the roster's hits on them are logged like hits on a player.
     std::unordered_set<uint32> hitEntries;
     std::unordered_map<uint64, BotTrace> bots;
+    std::unordered_map<uint64, std::string> lastRows;
+    std::string lastHazards;
 
     // getMSTime() wraps every ~49.7 days. The unsigned subtraction wraps with it, so reading the
     // result back as int32 gives the true signed gap in both directions - pre-roll samples are older
@@ -292,6 +300,7 @@ public:
     void Write(std::string const& line, bool force = false);
     void Flush();
     void Emit(uint32 ms, char const* event, std::string const& fields, bool force = false);
+    void EmitSnapshot(uint32 ms, SnapshotRows const& snap);
 
     // Emitted once per guid per trace, so later records can carry a bare guid instead of a name.
     void EnsureUnit(Unit* unit);
@@ -310,8 +319,7 @@ public:
     void SeedWatched(Unit* source);
     void PruneWatched();
     void PruneAuras(uint32 now);
-    std::string SweepArea(Unit* anchor, std::string& units, bool& firstUnit,
-                          std::vector<uint32>& castSpells);
+    void SweepArea(Unit* anchor, SnapshotRows& snap, std::vector<uint32>& castSpells);
 
     // --- verdict ticks (RaidObsEngine.cpp) ---
 
@@ -403,10 +411,10 @@ bool HazardIsFriendly(DynamicObject* dyn);
 // passes `castSpells` and `unitRecords` instead and emits both once it has one. Only pets and ridden
 // vehicles reach `unitRecords`: the roster is already in the header, and the sweep that would find
 // anything else does not run without a session.
-std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster,
-                                 std::unordered_set<ObjectGuid> const& watched, ObsSession* session,
-                                 std::vector<uint32>* castSpells = nullptr,
-                                 std::unordered_map<uint64, std::string>* unitRecords = nullptr);
+SnapshotRows BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster,
+                                  std::unordered_set<ObjectGuid> const& watched, ObsSession* session,
+                                  std::vector<uint32>* castSpells = nullptr,
+                                  std::unordered_map<uint64, std::string>* unitRecords = nullptr);
 
 // --- verdict ticks (RaidObsEngine.cpp) ---
 

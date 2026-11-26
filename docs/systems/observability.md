@@ -31,7 +31,9 @@ one it would shorten.
 
 Traces land in `<LogsDir>/botobs/<map>_<instance>_<boss>_<epoch>.ndjson`, named from the creature that
 engaged. `.playerbots debug obs` lists what is open. NDJSON is one record per line with no enclosing
-array, so `grep '"e":"death"'` beats parsing the file.
+array, so `grep '"e":"death"'` beats parsing the file, but from v15 a line can leave out what an
+earlier one said ([schema](#schema-v-15)): read any field through `raidobs.trace.Trace`, which fills
+it back in.
 
 A fight with several bosses lands under whichever one engaged, so `BOSS_ALIASES` in
 `raidobs/encounter.py` maps every such slug to one encounter: Iron Assembly pulls file as Brundir or
@@ -264,7 +266,7 @@ Guardians pre-pull that way; against `t=0` none of them was.
 `reset`. **Latched during combat**, never at the close — `IdleCloseSeconds` (30 s) has by then let
 everyone release and run back alive, which filed a 31-death Flame Leviathan attempt as `idle`.
 
-## Schema (`v: 14`)
+## Schema (`v: 15`)
 
 `t` is milliseconds from the `hdr`. A guid is a type tag in the high 32 bits over
 `ObjectGuid::GetCounter()` in the low 32 — the counter alone is a separate numbering space per type, so
@@ -278,12 +280,12 @@ else `7`. `0` still means no unit.
 | `pull` / `end` | `boss`,`src`: bossstate, mark, engage, rename (then `was`) / `out`: kill, wipe, reset, idle, mapgone, shutdown |
 | `unit` | `g`,`en` entry,`n`,`lvl`,`mhp`,`b` is-boss,`own` owner guid when it has one, plus `c`,`r`,`h` for a player — once per guid |
 | `spell` | `sp`,`n` — once per spell id |
-| `snap` | `u[]` rows `[guid,x,y,z,o,hp%,mana%,target,moving,moveGen,castingSpell,dealt,powerType,power%]`, `dealt` cumulative damage to non-raid targets, 0 off the roster and on pet rows; `powerType` the unit's own, so a vehicle's bar reads there and not in `mana%`; roster players, their pets and guardians, ridden vehicles and the swept creatures; `hz[]` swept dynamic objects `[spellId,x,y,z,radius,foe]` |
+| `snap` | `u[]` rows `[guid,x,y,z,o,hp%,mana%,target,moving,moveGen,castingSpell,dealt,powerType,power%]`, `dealt` cumulative damage to non-raid targets, 0 off the roster and on pet rows; `powerType` the unit's own, so a vehicle's bar reads there and not in `mana%`; roster players, their pets and guardians, ridden vehicles and the swept creatures; `hz[]` swept dynamic objects `[spellId,x,y,z,radius,foe]`. From v15 a row equal to its guid's last full row is `[guid]` alone, and `hz` is absent while equal to the last one written |
 | `dmg` | `s`,`d`,`sp`,`a`,`ok` overkill,`sc` school,`ab`,`rs`,`hp` before the hit — roster players and the non-hostile vehicles they ride |
 | `heal` | `s`,`d`,`sp`,`a` gross,`oh` overheal,`hp` after; Beacon of Light's copy is its own row from the paladin |
 | `abs` | `d`,`s` shield caster,`sp`,`a` |
-| `aura` | `d`,`s` caster,`sp`,`r` 1=removed,`st` stacks,`dur` ms left,`p` 1=positive |
-| `cast` | `s`,`sp`,`tgt`,`ct` cast time,`tr` 1 when triggered, else absent — cast **start**, the reaction window, for a spell with a cast time ([not an instant](#what-a-trace-cannot-tell-you)); roster, its pets and watched creatures only |
+| `aura` | `d`,`s` caster,`sp`,`r` 1=removed,`st` stacks,`dur` ms left,`p` 1=positive; from v15 `r` 0, `st` 1 and `p` 1 are absent |
+| `cast` | `s`,`sp`,`tgt`,`ct` cast time (from v15 both absent at 0),`tr` 1 when triggered, else absent — cast **start**, the reaction window, for a spell with a cast time ([not an instant](#what-a-trace-cannot-tell-you)); roster, its pets and watched creatures only |
 | `act` | `g`,`a`,`rel`,`vd`: OK, FAILED, IMPOSSIBLE, USELESS, PREREQ, UNKNOWN |
 | `veto` | `g`,`m` multiplier,`a` action it zeroed. Only the first multiplier to zero an action writes, again only when the verdict changes, so counts are rows, not ticks, and miss a guard behind another zero |
 | `covdef` | `d[]` rows `[id,node,strategy,engine,trigger?]`; `engine` c/n/d, `trigger` only when it differs from the node's name; chunked, so a `cov` may cite a chunk several records back |
@@ -462,6 +464,12 @@ Bump `SCHEMA_VERSION` in `RaidObs.h` and `SUPPORTED_SCHEMA` in `raidobs/trace.py
 change; an additive one keeps the old version in `READABLE_SCHEMAS` so traces already on disk still
 read. A new sentinel in an existing column is not additive — a reader that does not know it computes a
 wrong number.
+
+**v15 writes only what changed**: unchanged snapshot rows were 18% of a v14 trace and the
+`cast`/`aura` defaults 5%. `Trace` restores each omission on load (`expand_snap`, `CAST_DEFAULTS`,
+`AURA_DEFAULTS`), so every view reads v15 exactly as v14; a new omission adds its default there in
+the same change. `Num` drops a second-decimal zero (`100.0`), the same float on read; note text
+keeps two decimals.
 
 **Audited and correct — do not re-audit** (cross-checked against `creature_template`, `Spell.dbc` and
 the snapshots): an aura `dur` longer than the DBC base is a talent or glyph extension, the real

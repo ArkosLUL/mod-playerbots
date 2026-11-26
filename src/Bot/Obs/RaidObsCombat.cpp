@@ -308,13 +308,17 @@ void NoteAura(Unit* target, Aura* aura, bool removed)
     // so a caster that despawned before this fired keeps its bare number - the honest answer.
     s.EnsureUnit(aura->GetCaster());
 
+    // trace.py fills skipped fields back in on load, keep its defaults in step with what's skipped here
     std::string fields = "\"d\":" + std::to_string(key);
     fields += ",\"s\":" + std::to_string(state.caster);
     fields += ",\"sp\":" + std::to_string(spellId);
-    fields += ",\"r\":" + std::string(removed ? "1" : "0");
-    fields += ",\"st\":" + std::to_string(stacks);
+    if (removed)
+        fields += ",\"r\":1";
+    if (stacks != 1)
+        fields += ",\"st\":" + std::to_string(stacks);
     fields += ",\"dur\":" + std::to_string(duration);
-    fields += ",\"p\":" + std::string(state.positive ? "1" : "0");
+    if (!state.positive)
+        fields += ",\"p\":0";
 
     s.Emit(now, "aura", fields);
 }
@@ -348,10 +352,13 @@ void NoteCast(Unit* caster, SpellInfo const* spell, Unit* target, uint32 castTim
     s.EnsureUnit(target);
     s.EnsureSpell(spell->Id);
 
+    // trace.py fills skipped fields back in on load, keep its defaults in step with what's skipped here
     std::string fields = "\"s\":" + std::to_string(GuidKey(caster->GetGUID()));
     fields += ",\"sp\":" + std::to_string(spell->Id);
-    fields += ",\"tgt\":" + std::to_string(target ? GuidKey(target->GetGUID()) : 0);
-    fields += ",\"ct\":" + std::to_string(castTimeMs);
+    if (target)
+        fields += ",\"tgt\":" + std::to_string(GuidKey(target->GetGUID()));
+    if (castTimeMs)
+        fields += ",\"ct\":" + std::to_string(castTimeMs);
     // Written only when set, the way a move omits hpr/hms off anything but a wait, so the ability
     // casts this channel exists for stay the cheap case.
     if (triggered)
