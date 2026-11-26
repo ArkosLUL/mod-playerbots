@@ -38,43 +38,47 @@ once a second from everyone (7-13k a tick on a healed side tank), so tanks live
 on heals plus a chained defensive. The push (latched about 30 s before the last
 submerge) leaves the wave landing at 5:36 on its side tanks into phase 3; the
 next lands 45 s after it, so the later phase 3 starts the less time that wave
-gets (r8). Max health matches the kills' (r6).
+gets (r8). Each phase 3 wave must die inside the 45 s: the kills' first one
+lived 39-42 s (r10). Max health matches the kills' (r6).
 
 **What kills raids.** Up to window 50: side tanks under burrowers in phase 1.
-Since r5 the raid reaches phase 3 and dies there: a side tank first in most
-(25 of 29 wipes in window 55), under 2-4 burrowers, then the swarm cascade.
-Since r8's read: the next phase 3 wave lands +16-33 s on 0-6 phase 1
-leftovers, the side tank holding two taunts a third off a healer and dies within
-20 s (45 of 51 such taunts). Avoidance and hit size match the user's tanks (r3);
-a burrower behind lands 0.6-0.7 hits a second against 0.28 in front (r4).
+Since r5 the raid reaches phase 3 and dies there: a side tank dies (28 of 29
+phase 3s in window 57), then the burrower cascade, the swarm on top. Since r9
+the push's wave mostly dies in the opener; the side tanks now die under the
+first phase 3 wave (13 of 23) or just after the next lands (8): that wave lives
+49-69 s because its side's focus sits empty and the DPS fall to him (r10).
+Avoidance and hit size match the user's tanks (r3); a burrower behind lands
+0.6-0.7 hits a second against 0.28 in front (r4).
 
-**Compositions on 2676bc65a (window 55, 30 valid pulls).**
+**Compositions on 42db19dba (window 57, 30 valid pulls, 30 wipes).**
 
-| Design | Clean / kills | Outcome (his lowest in wipes) |
+| Design | Clean / kills | Outcome (his health at the wipe) |
 |---|---|---|
-| A | 1 / 1 of 10 | toc1 kill 3 deaths; P3 in 10 (toc4, toc10 after three submerges); 3.3-24.9% |
-| B | 0 / 0 of 10 | P3 in 10 (toc2, toc5, toc14 after three submerges; toc29 lost both side tanks in P1c); 5.5-26.4% |
-| C | 0 / 0 of 10 | P3 in 10 (toc18, toc21, toc24, toc27 lost the DK side tank in P1c); 2.8-26.5% |
+| A | 0 / 0 of 10 | P3 in 10 (toc10, toc13, toc16 after three submerges); 4.3-29.4%, median 9.6 |
+| B | 0 / 0 of 10 | P3 in 9 (toc2, toc29 after three submerges); toc14 P2c 41.7%; 6.4-28.5%, median 15.7 |
+| C | 0 / 0 of 10 | P3 in 10 (toc30 after three submerges); 6.7-26.4%, median 16.0 |
+
+Window 55 (r7): A 1 kill (toc1, 3 deaths), medians A 5.9, B 11.7, C 19.6%.
 
 **Open failures, ranked.**
 
-1. Phase 3 side tank deaths (above). First phase 3 side tank death: A +44-108
-   s, B +16-90 (warrior `aa` first in 6), C +25-56. Picked r7 (strike walks),
-   r8 (the push's wave under the next one; Q6) and r9 (Q6 built): still there
-   next window means the stuck rule. Still open beside it: side tanks' 120 s+
-   defensives spent under 50% in P1c and still cooling; melee on him 906
-   bot-seconds of the window 55 openers with a leftover alive on their side but
-   none a focus would take (r9, `left` doesn't change it).
-2. P1c collapses, 5 of 30 (4 in window 54): wave 5 of one side lives into wave
-   6 because that side's melee have no stand on a focus 2.2-3.2 yd from its
-   patch centre and stay on him (toc24 side 1 melee 0 s on burrowers 4:51-5:34;
-   toc18 side 1, toc29 side 0 the same). Not looked at deeper.
-3. Three submerges, 5 of 30 (P1b 17.7-19.9% off him).
-4. Main tank first in phase 3: A's warrior toc7 +126, toc13 +93, toc28 +79; B's
-   bear toc5 +48 (three submerges).
-5. Opener: a DPS dead to his melee at 0:15-0:18 in toc12, toc21, toc22 (2),
-   toc29; he leaves the main tank at 0:11-0:13 for a melee bot, re-taunted
-   (toc12 Growl 0:11.1, back on the rogue at 0:13.1). Not looked at.
+1. Phase 3 side tank deaths: stuck (picked r7 strike walks, r8 the push's wave,
+   r9 Q6 built; still present). r10's read under it: phase 3 waves outlive
+   the 45 s timer because the focus sits empty, partly while held burrowers
+   park 5.0-5.5 yd from their tank, past the 5 yd settle reach; Q7 asks a
+   waiver.
+   Also open: side tanks' 120 s+ defensives spent under 50% in P1c and still
+   cooling.
+2. Three submerges, 7 of 30 (5 in window 55).
+3. P1c collapses: a side tank dead at the phase 3 edge with four alive, toc18,
+   toc29 (5 in window 55): wave 5 of one side lives into wave 6 because that
+   side's melee have no stand on a focus 2.2-3.2 yd from its patch centre and
+   stay on him (r8). Not looked at deeper.
+4. Main tank first in phase 3 (window 55: A's warrior toc7, toc13, toc28, B's
+   bear toc5). Not re-read in window 57.
+5. Opener: a DPS dead to his melee at 0:15-0:22 in toc1, toc16 (2) (4 pulls in
+   window 55); he leaves the main tank at 0:11-0:13 for a melee bot. Not
+   looked at.
 6. Main tank 120 s+ defensives outside phase 3 at 50%+ per `--tanks`: 13 of 39
    in window 54, cast by the class node at relevance 91; likely a dip under 50%
    between logged rows, unproven.
@@ -93,10 +97,11 @@ a burrower behind lands 0.6-0.7 hits a second against 0.28 in front (r4).
   `Swarm`, and in `Swarm` holds them at 50%+ while one of its own runs; tanks
   with a job never snare-taunt. Verdict r7: works in A and B, partly in C.
 - r7: the open Shadow Strike fallback skips side tanks and the pickup tank.
-  Verdict r8: works in B (open job tank walks 72 of 78 to 1, B's first phase 3
-  side tank death median +36 to +51 s); A and C unchanged.
+  Verdict r8: works in B; A and C unchanged.
 - r9 (Q6): heroic phase 3 melee take their side's phase 1 leftover over the
-  Berserk pace and him (`anub.dps` `left`). Verdict: next window.
+  Berserk pace and him (`anub.dps` `left`). Verdict r10: works in B and C (the
+  push's wave dead at the landing 12 of 29, was 6 of 28; first phase 3 side
+  tank death B +51 to +68 s, C +33 to +53), no change in A; kept.
 
 **Ideas rejected.**
 
@@ -111,20 +116,20 @@ a burrower behind lands 0.6-0.7 hits a second against 0.28 in front (r4).
 - r6: blocking every tank button (Barkskin too) in the swarm chain: the kills'
   bear stacked Barkskin on Frenzied Regeneration and lived.
 - r7: phase 3 DPS split as the gap: melee 50% on him and 34-46% on burrowers,
-  ranged 65-68% on burrowers, in toc8 and in CT alike.
+  ranged 65-68% on burrowers, in toc8 and in CT alike (whole phase 3; r10
+  finds the first wave's life is where they differ).
 - r8: the refactor as a regression: deaths, focus pick delays, burrower lives
   and DPS shares per phase match window 54.
-- r8: the push's wave killed slower than in the kills: its last died +24-51 s
-  against +31-57; melee spent about half the opener on him there too.
 - r8: capping a side tank's class taunt at two: the third is on a healer (36 of
   51), and the plan keeps burrowers off healers.
-- r8: re-asking Q4: C's tanks got about 32k/s of heals in phase 3's first 30 s
-  (A 30.5k, B 33.4k; `cold` healers cover them).
-- r8: re-asking Q5: healers walked for 34 phase 3 strikes in 30 pulls (median
-  9 yd; window 54 26), not seen in a death.
+- r8: re-asking Q4 (tank heals in phase 3, 30.5-33.4k/s) and Q5 (healer strike
+  walks, not seen in a death).
 - r9: melee onto a leftover no focus would take: unsettled ones are still
   walking in to their tank, and one off Permafrost past its free time burrows
   back to full under 80%.
+- r10: leaving phase 3 waves to the side tanks earlier than his last 10 s:
+  BH's left wave killed both side tanks 8-12 s in, and his time to die read
+  38 s or more (median 73) at wave 8's landing.
 
 **User answers in force.** The boss doc's user calls (east tank pair in heroic,
 DPS split by side, the push, keep killing phase 3 waves, battle res as is, focus
@@ -135,60 +140,94 @@ tank keeps the flag's job. Q3 (2026-11-25): no re-issued hold walk. Q4 and Q5
 (2026-11-26): dropped as overtaken by the refactor. Q6 (2026-11-26): yes, built
 r9.
 
-**Open questions.** None.
+**Open questions.** Q7 (r10, below): waive the stuck rule for one round to let
+a burrower settle at its melee reach rather than 5 yd. Recommended yes.
 
-## Round 9 (build 2676bc65a, window 55, no new pulls, Q6 built)
+## Round 10 (build 42db19dba, window 57, stuck)
 
-**Data.** No new pulls: Anub'arak was not in window 56, so the newest is still
-`window55-anub-arak.md` (30 valid pulls, r7 code), read in r8. New this round:
-scratch scans on all 30 window 55 traces of melee `anub.dps` in the phase 3
-opener (its start to the next wave's landing or its leftovers' last death, as
-`--p3open` cuts it) against their side's `anub.focus0`/`anub.focus1` and the
-leftovers' `anub.bside`, and of each leftover's distance from its side tank
-with that side unfocused.
+**Data.** `window57-anub-arak.md` (30 valid pulls on r9's build, 30 wipes) and
+`window55-anub-arak.md` (r7's build) as the baseline. `--p3open`, `--phases`,
+`--burrowers` on all 60 and CT, CU, CV; `--swarm`, `--dps` toc19;
+`--spheres` toc22. Scratch scans on the 60 and the three: `anub.dps` per phase
+3 wave from its landing to its death or the next landing; each side's
+`anub.focus0`/`anub.focus1` while its side tank held a wave burrower, the empty
+samples by why no burrower qualified; held burrowers' yards to their tank;
+burrower swings on side tanks by yards.
 
-**Deaths.** As r8: 940 in 30, burrower melee 693, his melee 121, Penetrating
-Cold 56, Leeching Swarm 37, Freezing Slash 19; every wipe ended in phase 3, a
-side tank first in 25 of 29.
+**Deaths.** 890 in 30 (window 55 940): burrower melee 616 (693), his melee
+116, Penetrating Cold 61, Leeching Swarm 55 (37), Freezing Slash 17,
+Mandibles 16, Impale 6, Shadow Strike 2. 29 wipes in phase 3, toc14 in P2c.
+Phase 3 length median A 114 s (117), B 104 (94), C 112 (86). A side tank died
+in 28 of 29 phase 3s (toc13 none), then the burrower cascade; the first phase 3
+death was a side tank in 10 (17 of 30), a DPS or healer in 18.
 
-**Stop rules.** Not polished (A 1, B 0, C 0 of 10). Not stuck: the phase 3 side
-tank deaths were picked in r7 and r8, r8 with no strategy change; r9 builds the
-user's answer to Q6 for them.
+**Stop rules.** Not polished (0 of 10 each). Stuck: phase 3 side tank deaths
+were picked r7, r8, r9 and are still present. No strategy change; Q7.
 
-**Previous fix (r8).** Reader only (`--p3open`), no window since: no verdict.
-r7's verdict stands (r8).
+**Previous fix (r9), against r8's `--p3open` read.**
 
-**Failure: the push's wave in phase 3's opener (r8, Q6 yes).**
+- Melee opener seconds: `berserk` 2,022 to 0, `left` 2,472, `burrower` 2,364
+  to 1,984, `boss` 1,231 to 803. As predicted.
+- The push's wave dead at the next landing 12 of 29 (6 of 28; predicted about
+  half).
+- Side tank taunts onto a third with the other side tank alive 51 to 41 (off a
+  healer 36 to 28), a death within 20 s after 45 to 27.
+- First phase 3 side tank death, median from phase 3 / from the landing: A +81
+  / +57 to +80 / +56 s, B +51 / +22 to +68 / +46, C +33 / +9 to +53 / +25.
+- Costs: no Berserk wipe; two-submerge pulls' first phase 3 wave (wave 7) died
+  in 12 of 23 (8 of 24) but 49-69 s after its landing (39-65); A's wipes higher
+  on him, its one kill gone (one build: no regression call).
+- Verdict: works in B and C, no change in A; kept.
 
-- Melee bot-seconds in the 30 openers: on a focus left from phase 1 2,319
-  (`burrower`); on him with their side's focus a leftover 1,995 (`berserk`);
-  on him with no focus on their side and a leftover alive there 906, with none
-  left 209 (`boss`); capped on the focus 145; on him with a leftover focus out
-  of stand 70. Ranged were on burrowers nearly all of theirs (toc8 198 of 202,
-  toc3 233 of 239).
-- Cause: `GetAnubarakDpsTarget` (AnubarakTargets.cpp:271-273 before the
-  change) sent heroic phase 3 melee to him on `SwarmBerserkBehind` whichever
-  burrower their focus was: with a leftover as their focus the pace took 46%
-  of their seconds (1,995 of 4,314). A plan change, answered by Q6.
-- The 906 seconds with no focus: of the samples with a leftover on its own
-  side tank, 45% stood within 5 yd of it, 14% at 5-6 yd, 41% further (walking
-  in); focusing them is a different rule (r9 rejected idea).
+**Failure: phase 3 waves outlive the 45 s timer (read under the stuck one).**
 
-**Change.** `AnubarakTargets.cpp` `GetAnubarakDpsTarget`, heroic phase 3 melee
-only: when the pace would send the bot to him, its focus if it is a leftover
-(`state.swarmBurrowers`), else `SwarmLeftover`, else him (`berserk`); with no
-usable focus (none, no stand, capped), `SwarmLeftover` before him.
-`SwarmLeftover`: its side's leftovers (any side outside the split) that
-`IsFocusableBurrower` takes, `MeleeReachesBurrower` and not threat-capped,
-lowest health, guid breaking a tie; `anub.dps` `left`. `IsFocusableBurrower`
-moved out of `AnubarakBurrowers.cpp`'s anonymous namespace. Ranged, phases 1
-and 2 and normal mode unchanged; 10H runs the same code; a human only changes
-picks through the skull row, as before. Boss doc: the melee stand paragraph,
-Known gaps, `dps` probe row. No shared code. pb-check passed.
+- Wave 7 lived 49-69 s where it died, CT, CU, CV 39-42 s; in 11 of 23 it
+  outlived the pull. The first side tank death came under it in 13 of 23, 8 more
+  0.5-30 s after wave 8 landed on what was left (`--burrowers` p3wave rows).
+- Over wave 7's life melee spent a median 74% of their seconds on him (window
+  55 67%, the kills 48-53%), ranged 47% (33%, 19-38%). toc22: melee `boss` 304
+  bot-seconds against `burrower` 51, ranged 330 against 120.
+- The side's focus latch sat empty: with its side tank holding a wave burrower,
+  41-66% of phase 3 side-seconds by composition and half-window (window 55
+  48-65%; phase 1 32-38%; the kills 49%, phase 1 40%). Over wave 7's life
+  alone (review scan, any burrower held) a median 62% (20-89%), the kills
+  29-48%: there they differ. toc22 wave 7 (up 6:20.9): `anub.focus0` empty
+  6:15.8-6:35.5 and 6:36.0-7:00.4, `anub.focus1` 6:33.5-6:54.8; from 6:38.6
+  all four sat 5.0-5.5 yd off their standing side tanks at 74-98%, both tanks
+  at 6+ stacks from 6:41.4 and still gaining them; `anub.focus1` took #737
+  at 6:54.8 as it came to 4.8 yd, `anub.focus0` #735 at 7:00.4 likewise.
+- Cause, mostly: `HeldByTank` (AnubarakBurrowers.cpp:119-128) settles a
+  burrower only within `ANUBARAK_FOCUS_SETTLE` 5 yd of its tank
+  (AnubarakCommon.h:77). Of phase 3 held time 24-53% was empty with every held
+  burrower past it (phase 1 20-27%, the kills 31%). From +10 s of their wave,
+  held burrowers sat 5.0-5.5 yd from their tank 9-41% of phase 3 (A 25-34, B
+  34-41, C 9-19; phase 1 3-9; the kills 12), the tank walking 5-24% of it; in 6
+  pulls their swings on side tanks landed from 5.0-5.5 yd 14-25% in phase 3
+  (phase 1 5-7%; the kills 14 and 7): in reach, hitting, not settled.
+- With a 6 yd settle that part falls to 16-34% of held time; a burrower would
+  then qualify for 8-18% (now 1-4%), and 3-20% (now 0-3%) would fail
+  Permafrost instead (off it past the 25 s free time). Part of the gap, not all.
+- Classification: bug (settled stands for no longer walking in from its exit;
+  a burrower swinging at its tank has settled), inside the stuck failure.
 
-**Next window should show.** `--p3open`: melee `left` seconds where `berserk`
-was (1,995 in window 55) and `berserk` near 0 while leftovers live; the push's
-wave dead before the next landing in about half the pulls (5 of 24 in window
-55); fewer side tank taunts onto a third (51); the first phase 3 side tank
-death later. Cost to watch: about 0.8M (2%) more on him at the landing; a
-phase 3 wipe on his Berserk would be new.
+**Change.** None to the strategy. Boss doc Known gaps: r9's result, the phase
+3 wave life and settle read. No shared code.
+
+**Q7 (stuck waiver).** The stuck rule bars more changes on phase 3 side tank
+deaths. Under them sits a bug: a burrower becomes a DPS focus only once its
+side tank stands within 5 yd of it, but burrowers swing from up to about 5.5 yd
+and in phase 3 park at 5.0-5.5 yd from their tank for 9-41% of the time, so
+that side's focus sits empty, the DPS fall to him, and the first phase
+3 wave lives 49-69 s against a 45 s timer (the kills 39-42 s). The fix: count a
+burrower settled once it is in melee reach of its tank (the core's melee range
+between them) instead of a fixed 5 yd, the 4 s hold and the 6+ stack call
+unchanged, every phase and difficulty, `AnubarakBurrowers.cpp` only, the same
+with or without a real player. Waive the stuck rule for one round to build it?
+Recommended yes: it is a bug, small and local; it would give a focus in about a
+quarter of the empty time, the rest being burrowers further off or held off
+Permafrost past their free time.
+
+**Next window should show.** Same code, same failure. With Q7 built: phase 3
+focus empty under 41-66% toward phase 1's 32-38%; wave 7 dead inside 45 s more
+often than 0 of 23; melee and ranged on him over wave 7's life under 74% and
+47%; the first phase 3 side tank death later in A.

@@ -622,3 +622,59 @@ Known gaps, What a trace answers. No shared code.
 `--p3open` in each pull's summary. With Q6 built: melee `burrower` seconds in
 the opener up from about half, the push's wave dead before the landing in
 about half the pulls, fewer taunts onto a third.
+
+## Round 9 (build 2676bc65a, window 55, no new pulls, Q6 built)
+
+**Data.** No new pulls: Anub'arak was not in window 56, so the newest is still
+`window55-anub-arak.md` (30 valid pulls, r7 code), read in r8. New this round:
+scratch scans on all 30 window 55 traces of melee `anub.dps` in the phase 3
+opener (its start to the next wave's landing or its leftovers' last death, as
+`--p3open` cuts it) against their side's `anub.focus0`/`anub.focus1` and the
+leftovers' `anub.bside`, and of each leftover's distance from its side tank
+with that side unfocused.
+
+**Deaths.** As r8: 940 in 30, burrower melee 693, his melee 121, Penetrating
+Cold 56, Leeching Swarm 37, Freezing Slash 19; every wipe ended in phase 3, a
+side tank first in 25 of 29.
+
+**Stop rules.** Not polished (A 1, B 0, C 0 of 10). Not stuck: the phase 3 side
+tank deaths were picked in r7 and r8, r8 with no strategy change; r9 builds the
+user's answer to Q6 for them.
+
+**Previous fix (r8).** Reader only (`--p3open`), no window since: no verdict.
+r7's verdict stands (r8).
+
+**Failure: the push's wave in phase 3's opener (r8, Q6 yes).**
+
+- Melee bot-seconds in the 30 openers: on a focus left from phase 1 2,319
+  (`burrower`); on him with their side's focus a leftover 1,995 (`berserk`);
+  on him with no focus on their side and a leftover alive there 906, with none
+  left 209 (`boss`); capped on the focus 145; on him with a leftover focus out
+  of stand 70. Ranged were on burrowers nearly all of theirs (toc8 198 of 202,
+  toc3 233 of 239).
+- Cause: `GetAnubarakDpsTarget` (AnubarakTargets.cpp:271-273 before the
+  change) sent heroic phase 3 melee to him on `SwarmBerserkBehind` whichever
+  burrower their focus was: with a leftover as their focus the pace took 46%
+  of their seconds (1,995 of 4,314). A plan change, answered by Q6.
+- The 906 seconds with no focus: of the samples with a leftover on its own
+  side tank, 45% stood within 5 yd of it, 14% at 5-6 yd, 41% further (walking
+  in); focusing them is a different rule (r9 rejected idea).
+
+**Change.** `AnubarakTargets.cpp` `GetAnubarakDpsTarget`, heroic phase 3 melee
+only: when the pace would send the bot to him, its focus if it is a leftover
+(`state.swarmBurrowers`), else `SwarmLeftover`, else him (`berserk`); with no
+usable focus (none, no stand, capped), `SwarmLeftover` before him.
+`SwarmLeftover`: its side's leftovers (any side outside the split) that
+`IsFocusableBurrower` takes, `MeleeReachesBurrower` and not threat-capped,
+lowest health, guid breaking a tie; `anub.dps` `left`. `IsFocusableBurrower`
+moved out of `AnubarakBurrowers.cpp`'s anonymous namespace. Ranged, phases 1
+and 2 and normal mode unchanged; 10H runs the same code; a human only changes
+picks through the skull row, as before. Boss doc: the melee stand paragraph,
+Known gaps, `dps` probe row. No shared code. pb-check passed.
+
+**Next window should show.** `--p3open`: melee `left` seconds where `berserk`
+was (1,995 in window 55) and `berserk` near 0 while leftovers live; the push's
+wave dead before the next landing in about half the pulls (5 of 24 in window
+55); fewer side tank taunts onto a third (51); the first phase 3 side tank
+death later. Cost to watch: about 0.8M (2%) more on him at the landing; a
+phase 3 wipe on his Berserk would be new.
