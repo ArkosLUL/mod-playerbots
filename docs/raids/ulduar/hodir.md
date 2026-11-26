@@ -102,7 +102,7 @@ the caches at (1967, -204) / (2036, -202), all 35+ yd outside anything derived h
   holder a median 5-9 yd off), and left 26-37% of the melee in his reach outside the held fire's
   11 yd. Within `_HOLD_BEARING_MIN_GAP` 3 of the point there is no far side, so it takes a fixed
   bearing into the open floor north-east of the centre. The hold is taken on his first engaged tick
-  and re-taken only when the held fire changes, not on a wipe.
+  and re-taken only when the held fire changes or a [wipe](#traps) drops it.
 - **The off-tank stands as far off the point, square to the hold bearing**, so a Frozen Blows taunt
   finds him already inside its chase stop and leaves him on the fire. A tank's Biting Cold hops (or
   fallback ±3 yd legs) run square to him for the same reason: neither end may drag him off the fire.
@@ -475,6 +475,14 @@ for **22%**.
   spots before anyone pulled, the targeting action's own `Attack()` pulled him, and a guard live on
   sight roots bots with no target. He never calls `SetInCombatWithZone`, so whoever pulls flips all
   of it for the whole raid at once.
+- **A wipe drops the whole `HodirState`**: the first tick to find him alive and out of combat after
+  an engaged one (`engagedSeen`) resets it, so a re-pull starts like the instance's first. All of it
+  is per pull: the hold, `blockRank`, the Storm Cloud latches, each bot's own. The jobs can't do it:
+  `UpdateHodirHold` and `RankHodirBreakers` run only while he is engaged, so a kept hold re-pulls on
+  the last pull's bearing and a kept `blockRank` on the last wave's spots. Key it on his combat
+  state, never on `GetHodir` returning null, which a bot over 100 yd away gets mid-fight
+  ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). He despawns for 20 s on evade
+  (`CREATURE_FLAG_EXTRA_HARD_RESET`), so the reset lands once he respawns.
 - **He is resolved by entry (`GetHodir`), never `"find target"`**
   ([threat list](../../engine/pitfalls.md#things-the-bot-cannot-see)): a bot parked on an ice block
   would lose him, and its Flash Freeze shelter with him.
