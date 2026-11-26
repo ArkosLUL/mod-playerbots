@@ -177,8 +177,10 @@ their drags, 6 of them after the first tank death. The four deaths: three shot w
 earlier (uld2 Uldyaj 11:13.957 and uld10 Uldeaj 9:40.344 outside a drag, uld18 Uldmak 9:25.447 on the beacon before),
 each dead 2.7-3.0 s after the shot to a 36-42k swing. uld29 Uleeaj shot 9:54.892 into a Drain Life on another raider
 (9:53.640, uncut 5 s): the mark turned at the channel's end, ran in and struck once at 9:59.516 from ~10 yd, 24.4k on
-the hunter at 85%, before the 10 yd gate had opened for a tick. uld4 (+1.4 s, 16.6k) and uld24 (+2.2 s, 12.4k) took
-the first swing before their press too. Valid draggers killed before the heal 18 of 319 (window 55: 23 of 331).
+the hunter at 85%, before the 10 yd gate had opened for a tick (it turned at ~14 yd, 9:58.98). uld4 (+1.4 s, 16.6k)
+and uld10 Uldeau 11:10.566 (+4.1 s, absorbed; pressed 0.9 s after the gate opened) took the first swing before their
+press too; uld24 Uldsau's (+2.2 s, 12.4k) came after its mark's heal at +0.7 s, outside the drag. Valid draggers killed
+before the heal 18 of 319 (window 55: 23 of 331).
 
 **Stop rules.** Not polished: clean A 4, B 0, C 0 of 10. Not stuck: r32 picked the swap shed, r33 and r34 the hunter
 drag.

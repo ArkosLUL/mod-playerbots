@@ -1826,7 +1826,7 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   (north and south: pile ~32° from Yogg; north-east ~17°, none), else faces the mark: a gaze tick is 5.7k, a
   swing 15-40k. The pacify only sets `UNIT_FLAG_PACIFIED`, so the taunt holds. The mark runs ~12 yd/s and
   swings from ~10 yd, its melee reach on a hunter: a flat 10 yd gate raced that first swing, and one
-  full-power swing (24k) killed a hunter from 85% when a Drain Life hid the switch until 10 yd. Without
+  full-power swing (24k) killed a hunter from 85% when a Drain Life hid the switch until 14 yd. Without
   Deterrence the mark killed 9 of 22 hunters before the heal, 0.3-3.5 s after their shot, each death sending
   it back to the pile for the heal, so **a hunter whose Deterrence is cooling at the mark drags after those
   with it** (`YoggSaronBeaconDraggerOrder`, bears still last): 9 of 27 shots went out cooling, 3 of them
