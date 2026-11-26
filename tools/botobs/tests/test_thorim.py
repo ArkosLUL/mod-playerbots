@@ -13,9 +13,10 @@ chain wait section; a ring walk held until that chain lands and a ring step rele
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
 pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
-section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a Giant
-last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins the deaths
-before it. The shared v14 fixture shows every section reads empty elsewhere.
+section; Thorim's swings on a tank 0.8 s apart with three melee in his front half and 2 s apart with none pin the
+swings section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section,
+a Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
+the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -702,6 +703,49 @@ class Drift(unittest.TestCase):
     def test_without_the_probe(self):
         records = [rec for rec in pull() if rec.get("k") != "thorim.ringspot"]
         self.assertIn("no thorim.ringspot probe", printed(thorim.show_drift, load(records)))
+
+
+MELEE_C = 8808
+
+
+def ring_point(off_deg: float) -> tuple[float, float]:
+    angle = FACING + math.radians(off_deg)
+    return BOSS[0] + 8.0 * math.cos(angle), BOSS[1] + 8.0 * math.sin(angle)
+
+
+def swing(t: int, victim: int) -> dict:
+    return {"t": t, "e": "dmg", "s": THORIM, "d": victim, "sp": 0, "a": 9000, "ok": 0, "ab": 1000, "hp": 100.0}
+
+
+def swings_pull() -> list[dict]:
+    records = pull()
+    records[0]["roster"] += [{"g": MELEE_B, "n": "Edge", "r": "melee", "c": 4, "h": 0},
+                             {"g": MELEE_C, "n": "Fang", "r": "melee", "c": 4, "h": 0}]
+    for rec in records:
+        if rec.get("e") != "snap":
+            continue
+        front = rec["t"] <= 27000
+        for guid, off in ((MELEE_B, 60.0 if front else 150.0), (MELEE_C, -60.0 if front else -150.0)):
+            spot = ring_point(off)
+            rec["u"].append([guid, spot[0], spot[1], 419.6, 0, 100, 0, THORIM])
+    records += [swing(t, TANK_B) for t in (20000, 20800, 21600, 22400, 31000, 33000, 35000)]
+    records.append(swing(25000, MELEE))
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Swings(unittest.TestCase):
+    def test_parry_cut_gaps_with_melee_in_his_front_half(self):
+        text = printed(thorim.show_swings, load(swings_pull()))
+        self.assertIn("+15 s to the end: landed swings on the tanks 7, 0.29/s, 10.0k each with absorbs; gaps on one "
+                      "tank 5, under 1.2 s 60.0% (his swing is 1.5 s, so only a parry gets one under it), mean 1.28 s",
+                      text)
+        self.assertIn("melee within 9.6 yd in his front half 0 / 1-2 / 3+: gaps 40.0% / 0.0% / 60.0%, mean "
+                      "2.00 / - / 0.80 s, under 1.2 s 0.0% / - / 100.0%; the waiting tank there in 100.0% of the gaps",
+                      text)
+
+    def test_without_phase_2(self):
+        records = [rec for rec in swings_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_swings, load(records)))
 
 
 COLOSSUS = (1 << 32) | 4

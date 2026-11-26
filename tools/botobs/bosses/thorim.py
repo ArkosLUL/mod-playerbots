@@ -48,6 +48,10 @@
                                  share of their time past 20 and 30 deg off their slot's solved bearing (by the
                                  mover that last walked them) and past 9 yd from him; from phase 2's start, reach
                                  melee walks and how many ended past 20 deg off the slot
+    thorim.py <file> --swings    from +15 s to the first tank death, Thorim's landed swings on the tanks: rate,
+                                 size, the gaps on one tank under 1.2 s (his swing is 1.5 s, so a parry cut
+                                 them short), and those gaps by the melee within 9.6 yd in his front half (0,
+                                 1-2, 3+) and whether the waiting tank stood there
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
 """
@@ -175,6 +179,10 @@ CONE_WALK_SAMPLE = radius("ULDUAR_THORIM_RING_CONE_WALK_SAMPLE")
 HEALER_MARKS_S = (0, 60, 120, 180)
 REACH_MOVER = "reach melee"
 DRIFT_DEG = (20.0, 30.0)
+SWING_FAST_MS = 1200
+SWING_REACH = 9.6
+FRONT_HALF_DEG = 90.0
+FRONT_BUCKETS = ((0.5, "0"), (2.5, "1-2"), (None, "3+"))
 NPC_RUNE_GIANT = 32873
 TOUCH_OF_DOMINION = 62507
 DOMINION_MS = 150000
@@ -1953,6 +1961,86 @@ def show_drift(trace: Trace) -> None:
           f"off the slot")
 
 
+def front_half_marks(trace: Trace, begin: int, end: int | None) -> tuple[list[int], list[int], list[bool]]:
+    boss = thorim_guid(trace)
+    tanks = tanks_of(trace)
+    melee = {guid for guid, role in trace.roles.items() if role == "melee"}
+    times: list[int] = []
+    counts: list[int] = []
+    waiting: list[bool] = []
+    for snap in frames(trace):
+        when = snap["t"]
+        if when < begin:
+            continue
+        if end is not None and when >= end:
+            break
+        rows = {row[0]: row for row in snap.get("u", [])}
+        spot = rows.get(boss)
+        if not spot or spot[5] <= 0 or spot[3] > FLOOR_Z:
+            continue
+        victim = spot[7] if len(spot) > 7 else 0
+        front = [guid for guid, row in rows.items()
+                 if guid != boss and row[5] > 0 and row[3] <= FLOOR_Z and dist2(row[1:3], spot[1:3]) <= SWING_REACH
+                 and angle_off(bearing(spot[1:3], row[1:3]), spot[4]) < FRONT_HALF_DEG]
+        times.append(when)
+        counts.append(sum(1 for guid in front if guid in melee))
+        waiting.append(any(guid in tanks and guid != victim for guid in front))
+    return times, counts, waiting
+
+
+def mean_s(values: list[int]) -> str:
+    return f"{sum(values) / len(values) / 1000.0:.2f}" if values else "-"
+
+
+def show_swings(trace: Trace) -> None:
+    print("THORIM SWINGS")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    boss = thorim_guid(trace)
+    tanks = tanks_of(trace)
+    end = first_tank_death(trace, start)
+    begin = start + SETTLED_MS
+    swings = [rec for rec in trace.of("dmg") if rec.get("s") == boss and not rec.get("sp") and rec["t"] >= begin
+              and (end is None or rec["t"] < end)]
+    on_tanks = [rec for rec in swings if rec.get("d") in tanks]
+    times, counts, waiting = front_half_marks(trace, begin, end)
+    gaps: list[tuple[int, str, bool]] = []
+    for first, second in zip(swings, swings[1:]):
+        if first.get("d") != second.get("d") or first.get("d") not in tanks:
+            continue
+        low = max(bisect.bisect_right(times, first["t"]) - 1, 0)
+        high = bisect.bisect_right(times, second["t"])
+        if high <= low:
+            continue
+        front = sum(counts[low:high]) / (high - low)
+        label = next(name for edge, name in FRONT_BUCKETS if edge is None or front < edge)
+        gaps.append((second["t"] - first["t"], label, any(waiting[low:high])))
+    stop = end if end is not None else (times[-1] if times else begin)
+    span = max((stop - begin) / 1000.0, 1.0)
+    raw = [rec.get("a", 0) + rec.get("ab", 0) for rec in on_tanks]
+    each = f"{sum(raw) / len(raw) / 1000.0:.1f}" if raw else "-"
+    fast = SWING_FAST_MS / 1000.0
+    until = f"the first tank death (+{(end - start) / 1000.0:.1f} s)" if end is not None else "the end"
+    print(f"  +{SETTLED_MS // 1000} s to {until}: landed swings on the tanks {len(on_tanks)}, "
+          f"{len(on_tanks) / span:.2f}/s, {each}k each with absorbs; gaps on one tank {len(gaps)}, under {fast:.1f} s "
+          f"{share(sum(1 for gap, _, _ in gaps if gap < SWING_FAST_MS), len(gaps))} (his swing is 1.5 s, so only a "
+          f"parry gets one under it), mean {mean_s([gap for gap, _, _ in gaps])} s")
+    shares, means, fasts = [], [], []
+    for _, label in FRONT_BUCKETS:
+        bucket = [gap for gap, name, _ in gaps if name == label]
+        shares.append(share(len(bucket), len(gaps)))
+        means.append(mean_s(bucket))
+        fasts.append(share(sum(1 for gap in bucket if gap < SWING_FAST_MS), len(bucket)))
+    labels = " / ".join(label for _, label in FRONT_BUCKETS)
+    print(f"  melee within {SWING_REACH:.1f} yd in his front half {labels}: gaps {' / '.join(shares)}, mean "
+          f"{' / '.join(means)} s, under {fast:.1f} s {' / '.join(fasts)}; the waiting tank there in "
+          f"{share(sum(1 for _, _, held in gaps if held), len(gaps))} of the gaps")
+
+
 def gauntlet_marks(trace: Trace) -> dict:
     marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
              "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
@@ -2084,6 +2172,8 @@ SECTIONS = (
      "nothing, how long, what the cone and the chain did to it, and charges off the off-tank spot", show_stalled),
     ("drift", "ring melee off their slot's solved bearing or past his reach while not stepped out, by the last "
      "mover, and where reach melee walked them", show_drift),
+    ("swings", "Thorim's landed swings on the tanks: how fast, the gaps a parry cut short, and the melee and "
+     "waiting tank in his front half over each gap", show_swings),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
 )

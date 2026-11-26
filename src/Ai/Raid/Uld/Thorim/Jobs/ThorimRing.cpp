@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 
-#include "AiObjectContext.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
 #include "Map.h"
@@ -169,11 +168,6 @@ bool RingSpotInOtherGroupJump(Player* bot, Unit* boss, Position const& spot, boo
     }
 
     return false;
-}
-
-bool RingBotOutOfReach(Player* bot, Unit* boss, Position const& spot)
-{
-    return !bot->IsWithinMeleeRange(boss) && boss->GetExactDist(&spot) < boss->GetMeleeRange(bot);
 }
 
 bool RingSpotBeatsTheDeadband(PlayerbotAI* botAI, Player* bot, Position const& spot)
@@ -528,17 +522,7 @@ bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot)
                                 ? ULDUAR_THORIM_RING_REPOSITION_TOLERANCE
                                 : ULDUAR_THORIM_RING_ARRIVE_TOLERANCE;
 
-    Unit* boss = GetThorim(botAI);
-    return bot->GetDistance(spot) > tolerance || (boss && RingBotOutOfReach(bot, boss, spot)) ||
-           RingSpotBeatsTheDeadband(botAI, bot, spot);
-}
-
-bool ThorimRingOwnsReach(PlayerbotAI* botAI, Player* bot)
-{
-    Unit* boss = GetThorim(botAI);
-    uint8 slot = 0;
-    return boss && ThorimRingMeleeOnFloor(botAI, bot) && MeleeSlotOf(bot, slot) &&
-           botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() == boss;
+    return bot->GetDistance(spot) > tolerance || RingSpotBeatsTheDeadband(botAI, bot, spot);
 }
 
 void ThorimTickChainLightning(ThorimEncounterState& state, PlayerbotAI* botAI)

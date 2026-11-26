@@ -385,7 +385,7 @@ bot stands outside the ring's cone and its straight walk to the point enters it.
 line but past 45°, where the cone step leaves a bot, it stays only when the walk comes within 45°: at
 the cast nobody 45-52.5° off the cone was hit (0 of 350), yet 14 of 20 walks from there into 45° were,
 7 dying. A bot within 45° always walks. The stay sets the arrival latch, so the movement guard holds
-the generic movers and `thorim ring reach hold` (below) holds `reach melee`. A bot in a
+the generic movers while `reach melee`, straight at him along one bearing, stays free. A bot in a
 Blizzard zone holds too: at its 2.4 yd/s the crossing outlasts the warning. Replayed, a held walk waits
 up to 5 s, about 4 bot-s a pull.
 
@@ -440,13 +440,13 @@ holds the generic movers, scoped to a **settled**, [stepped-out](#a-covered-slot
 chain-waiting ring holder and exempting `AttackAction` and `ReachTargetAction`: a permanent
 movement freeze is the Void Reaver failure.
 
-**`reach melee` is held for the ring.** It stops at 0.75 yd plus both reaches, 8.5 yd, inside the 8.8
-ring, so it walked ring bots straight at him from wherever they stood: over 25 hard-mode pulls 1091 walks,
-280 ending past 20° off the slot's solved bearing, and after a step's end p90 109° off. One left slot 1
-27° off, 5.5 yd from slot 2, and a chain killed two. `thorim ring reach hold` blocks `Reach` for a floor
-ring bot with a slot whose target is Thorim; instead `ThorimRingWantsMove` walks a bot out of his melee
-range (`IsWithinMeleeRange`, 9.08 yd) to its slot point when that point lies in range, since the deadband
-(net of the bot's 1.5 yd reach) leaves up to 6.5 yd of ground.
+**`reach melee` stays free for the ring.** It stops at 8.5 yd (0.75 plus both reaches), inside the 8.8
+ring, so it walks a ring bot straight at him: over 25 hard-mode pulls 280 of 1091 walks ended past 20° off
+the slot's solved bearing. Blocking it for a floor ring bot targeting him, with `ThorimRingWantsMove`
+walking a bot out of his melee range to its slot point instead, cut those walks to 0 over 24 pulls but left
+ring time past 20° off (12.2% → 13.2%), slot-to-slot chain deaths (11, 11) and Chain Lightning deaths
+before the first tank death (23, 21) unchanged, while the share of his swing gaps with 3+ melee in his
+front half ([parry](#only-the-covered-slot-moves)) rose from 48% to 57%.
 `ThorimMeleeRingSettled` refuses a bot above the floor line: a stale ring latch on the balcony froze two
 bots on the hallway for three minutes.
 
@@ -485,6 +485,15 @@ him, melee stood in his front arc **59.9%** of the time: three bots at 89-95%, t
 Narrowing to 60° (+120/+180/+240) would put all three behind him but cut the slot gap from 12.4 yd to
 **8.8** against the 8 yd chain jump, and 75° gives 10.7. **90° is kept** — the chain is what kills
 melee, and fixing the facing swing below moves the boundary slots without touching the gap.
+
+**A parry there speeds his next swing on the tank.** His swing is 1.5 s (`BaseAttackTime`, one weapon,
+no `CREATURE_FLAG_EXTRA_NO_PARRY_HASTEN`), and a parry cuts the timer by 40% of it (`Unit.cpp`), so a gap
+under 1.2 s between his landed swings on one tank means a parry. Over 49 hard-mode pulls, +15 s to the
+first tank death, 40-43% of those gaps came under 1.2 s; with 3+ melee within 9.6 yd in his front half
+they averaged **1.80 s**, with none **2.0-2.1 s**, and ran faster within the pull in 34 of 44 (1-2 melee
+ran slowest, 2.4 s), so the boundary slots cost the tanks ~15% more of his melee, half their intake. The
+tanks parry-haste him too: the waiting tank on the off-tank spot is in his front half and attacking for
+nearly every gap.
 
 **60° was exactly the jump at r 8, which is why the ring is 8.8.** Zero margin meant most honoured
 floors still bridged, so the radius carries the margin instead: a 60° gap is 8.8 yd, and one Blizzard
@@ -1046,8 +1055,10 @@ single difference between it and the wipes.
 reach **14.9**, last **~6 s**, and **10-62%** land on ranged and healers already clear of the damage.
 Rooted, a camp bot cannot walk home, take a shelter or leave a Blizzard zone: the most-rooted pull
 refused **31** positioning moves and **11** Blizzard escapes, and was also its worst Blizzard pull.
-The damage stays teleport luck: she casts 2.5 s after teleporting, ~8.6 yd of travel under the Volley
-slow, so nobody she lands on escapes either radius.
+She starts the 2.5 s cast (62605 `CastingTimeIndex` 20, `ct` 2500 in the trace) 2.5 s after
+teleporting, so the root lands ~5.1 s after she does: ~17 yd of walking even under the Volley slow. Over
+24 hard-mode pulls 12 of the 20 camp bots Lightning Charge killed before the first tank death were
+rooted, most roots landing ~2.2 s after the lit; a dispel at +2.7-4.7 s left too little of the warning.
 
 **The 16 yd Frost Nova back-off was deleted; it had never once run.** `thorim sif frost nova trigger`
 was asked **25,823x per pull and never returned true**, because it resolved Sif through
@@ -1056,7 +1067,8 @@ which Sif carries in `creature_template.unit_flags` (33587200) and nothing in th
 **Anything that resolves Sif through a targets value cannot see her; use `FindNearestCreature`, as the
 Blizzard trigger does.** Repairing it was rejected on its own merits too: ranged sit inside 16 yd of
 her **20-34%** of the arena phase, so it would have fired constantly against a spell worth 2-4% of
-incoming (5-6% on the index-1 row) whose damage never reaches past 11.6 yd.
+incoming (5-6% on the index-1 row) whose damage never reaches past 11.6 yd; that weighed the damage
+only, not the root's Lightning Charge deaths above.
 
 **The generic 30 yd flee was producing the damage it dodged.** `MoveAwayFromCreatureAction` scores 8
 compass rays out to 30 yd and takes the **furthest**, so every accepted melee flee asked for the full
@@ -1590,6 +1602,9 @@ or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
 - `--drift`: from +15 s to the first tank death, ring bots not stepped out: their time past 20° and 30°
   off their slot's solved bearing (by the mover that last walked them) and past 9.0 yd of him; from phase
   2's start, `reach melee` walks and those ending past 20° off the slot.
+- `--swings`: from +15 s to the first tank death, his landed swings on the tanks (rate, size with absorbs),
+  the gaps between two on one tank under 1.2 s, and those gaps by the melee within 9.6 yd in his front half
+  (0, 1-2, 3+, averaged over the gap's snapshots) and whether the waiting tank stood there.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
