@@ -4,18 +4,25 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_ROTFACE_H
-#define PLAYERBOTS_ICCHELPERS_ROTFACE_H
+#ifndef PLAYERBOTS_ICCROTFACECOMMON_H
+#define PLAYERBOTS_ICCROTFACECOMMON_H
 
+#include <cmath>
 #include <string>
+#include <vector>
 
 #include "Define.h"
+#include "ObjectGuid.h"
 #include "Position.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
+
+namespace IccRotface
+{
+struct RfState;
 
 constexpr uint32 NPC_RF_ROTFACE = 36627;
 constexpr uint32 NPC_RF_LITTLE_OOZE = 36897;
@@ -77,42 +84,37 @@ constexpr uint8 RF_OOZE_DEFENSIVE_STACKS = 4;
 constexpr float RF_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float RF_TANK_LAST_RESORT_PCT = 25.0f;
 
+constexpr float PI_F = static_cast<float>(M_PI);
+constexpr float DODGE_TRIGGER = 0.5f;
+constexpr float DODGE_MARGIN = 2.5f;
+constexpr float SPRAY_MARGIN = 2.0f;
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+void NoteDerived(Player* bot, char const* key, char const* value);
+std::vector<Player*> MembersOnMap(Player* bot);
+Position RingPoint(float radius, float bearingDeg);
+float BearingDeg(Position const& pos);
+Position OozeSpotOf(uint8 quadrant);
+uint8 WantedOozeQuadrant(RfState const& st);
+uint8 OozeQuadrant(RfState const& st);
+Position OozeSpot(RfState const& st);
+bool WetAt(RfState const& st, Position const& pos, float clearance);
+bool StickyAt(RfState const& st, Position const& pos, float clearance);
+std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+bool Bursting(Creature* ooze);
+uint8 Stacks(Creature* ooze);
+std::vector<Creature*> MergeableOozes(Player* bot, RfState const& st);
+Creature* Nearest(Position const& from, std::vector<Creature*> const& units);
+Player* LittleOozeVictim(Creature* ooze);
+bool Infected(Player* member, Creature* boss);
+Creature* RotfaceUnit(Player* bot);
+bool IsKiterBot(Player* bot, RfState const& st);
+bool IsCarrierBot(Player* bot, RfState const& st);
+Player* KiterOf(Player* bot, RfState const& st);
 bool IsRfLive(PlayerbotAI* botAI);
 Creature* GetRfBoss(PlayerbotAI* botAI);
-
-Unit* GetRfTarget(PlayerbotAI* botAI);
-Unit* GetRfPetTarget(PlayerbotAI* botAI);
-
-Unit* GetRfOozeToTaunt(PlayerbotAI* botAI);
-bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade);
-void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade);
-bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot);
-bool IsRfKiteUrgent(PlayerbotAI* botAI);
-bool IsRfKiter(PlayerbotAI* botAI);
-bool IsRfKiteHeld(PlayerbotAI* botAI);
-Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId);
-
-bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot);
-bool IsRfCarrierHeld(PlayerbotAI* botAI);
-Player* GetRfDispelTarget(PlayerbotAI* botAI, char const*& spell);
-bool GetRfCureWalk(PlayerbotAI* botAI, Position& spot);
-bool IsRfCureWalkHeld(PlayerbotAI* botAI);
-char const* GetRfTotemSwap(PlayerbotAI* botAI);
-
-char const* GetRfHazardKind(PlayerbotAI* botAI);
-bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch);
-bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot);
-bool IsRfHazardHeld(PlayerbotAI* botAI);
-
-bool IsRfHoldingStand(PlayerbotAI* botAI);
-bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot);
-bool IsRfMovementOwned(PlayerbotAI* botAI);
-
-uint32 GetRfTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsRfTankDefensiveHeld(PlayerbotAI* botAI);
-
-bool IsRfAreaDamageHeld(PlayerbotAI* botAI);
-
-void TickRfEncounter(PlayerbotAI* botAI);
+}
 
 #endif

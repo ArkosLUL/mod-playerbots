@@ -15,7 +15,16 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
+#include "RotfaceCarriers.h"
+#include "RotfaceCures.h"
+#include "RotfaceDefensives.h"
+#include "RotfaceHazards.h"
+#include "RotfaceKite.h"
+#include "RotfaceStands.h"
+#include "RotfaceTargets.h"
 #include "Timer.h"
+
+using namespace IccRotface;
 
 namespace
 {

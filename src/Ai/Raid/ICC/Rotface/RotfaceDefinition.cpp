@@ -6,14 +6,24 @@
 
 #include "ICCDefinitions.h"
 
-#include "RotfaceActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Rotface.h"
-#include "RotfaceMultipliers.h"
 #include "ICCSeams.h"
-#include "RotfaceTriggers.h"
 #include "RaidTankDefensive.h"
+#include "RotfaceActions.h"
+#include "RotfaceCarriers.h"
+#include "RotfaceCommon.h"
+#include "RotfaceCures.h"
+#include "RotfaceDefensives.h"
+#include "RotfaceHazards.h"
+#include "RotfaceKite.h"
+#include "RotfaceMultipliers.h"
+#include "RotfaceStands.h"
+#include "RotfaceState.h"
+#include "RotfaceTargets.h"
+#include "RotfaceTriggers.h"
 #include "Strategy.h"
+
+using namespace IccRotface;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

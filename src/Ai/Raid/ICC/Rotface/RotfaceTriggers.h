@@ -7,8 +7,8 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_ROTFACE_H
 #define PLAYERBOTS_ICCTRIGGERS_ROTFACE_H
 
-#include "ICCHelpers_Rotface.h"
 #include "ICCRaidWideTriggers.h"
+#include "RotfaceTargets.h"
 #include "Trigger.h"
 
 class IccRotfaceDodgeTrigger : public Trigger
@@ -97,7 +97,7 @@ class IccRotfaceTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc rotface target";
 
-    IccRotfaceTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetRfTarget) {}
+    IccRotfaceTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccRotface::GetRfTarget) {}
     bool IsActive() override;
 };
 
