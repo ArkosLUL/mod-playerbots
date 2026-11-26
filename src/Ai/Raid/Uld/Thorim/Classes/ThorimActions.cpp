@@ -474,6 +474,9 @@ bool ThorimPhase2PositioningAction::Execute(Event /*event*/)
                           std::cos(bot->GetAbsoluteAngle(&targetPosition) - bot->GetAbsoluteAngle(boss)) < 0.0f;
 
     ThorimReleaseStalledWalk(botAI, bot);
+    if (role == ThorimPhase2Role::Ranged)
+        ThorimReleaseRetargetedCampWalk(botAI, targetPosition);
+
     MoveTo(bot->GetMapId(), targetPosition.GetPositionX(), targetPosition.GetPositionY(), targetPosition.GetPositionZ(),
            false, false, false, true, MovementPriority::MOVEMENT_COMBAT, true, backward);
 

@@ -745,6 +745,23 @@ walk (2 chain hits, none dead); all 14 walkers a chain killed stand when it land
 hop model reproduces, camp hits at hop 5 or later fall from 14 to 4. Cone hits (37.5° off its axis, where every
 decoded hit lies): 11 walks newly end inside, 11 others leave it.
 
+**A cast in progress or the bot's own walk holds the shelter walk, so both are released.** A bot mid-cast
+runs no strategy until the cast ends (`PlayerbotAI::UpdateAI` waits on a preparing spell), so it calls its
+shelter only then. Before the first tank death over windows 56-58's 76 hard-mode pulls, 276 of 720
+sheltering camp bots called it over 0.8 s after the lit, mostly after a Chain Heal, Shadow Bolt or Fireball
+begun just before it; the cone hit 27% of them (25 dead) against 12% of the rest (32 dead).
+`ThorimTickCampCastBreaks`, run in every bot's tick, sends `RequestSpellInterrupt` once per lit stamp, while
+the 4.8 s warning runs, to a Ranged-role bot on the floor, unrooted, in the lit cone (camp margin), whose
+movement-pinning cast has over 0.5 s left (`ULDUAR_THORIM_CAMP_CAST_BREAK_MIN_MS`) and ends past its
+set-off: now, or the wait's end for a walk the chain wait would hold (orb 1 or 2, bridging). Note
+`thorim.castbreak` = the spell. A player's cast is left alone.
+
+The bot's own combat walk refuses its re-target at the same priority until that walk's time runs out
+(`IsWaitingForLastMove`): row to cone step, home to row, walk to a chain wait, held up to 3.8 s; 63 walkers
+in those windows, 7 dead under the cone. While an orb is lit,
+`ThorimReleaseRetargetedCampWalk` clears a combat-or-lower booking for a point over 1 yd from the camp
+bot's new one before the positioning action issues it; a forced Blizzard step keeps its booking.
+
 `ULDUAR_THORIM_LIGHTNING_CHARGE_RANGED_MARGIN` (2.5°) is deliberately untouched: it already read that
 home as covered, at 36° inside the 40° half-width, so the absent row was the whole defect. It is far
 tighter than the ring's because a yard of boss drift is 7° at 8 yd but 2-4° at 15-32 yd, and any wider
@@ -1538,9 +1555,10 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.ringspot` (each ring bot's slot), `thorim.ringstep` (a ring bot stepped out of Blizzard),
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
-camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait),
-`thorim.ringconehold` (a ring walk held for crossing the lit cone), `thorim.ringchainwait` (a ring walk
-or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
+camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.castbreak` (a camp
+cast broken for a lit orb), `thorim.ringconehold` (a ring walk held for crossing the lit cone),
+`thorim.ringchainwait` (a ring walk or step held for Chain Lightning) and `thorim.leverpulled` (the lever
+latch):
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
@@ -1591,6 +1609,10 @@ or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
   landing: start and landing after the lit (p50, p90, max), starts by 1.0 s, 1.0-1.5 s and later, orbs
   without a cast; chain deaths before the first tank death within 3 s of a cast, and those in casts
   started past 1 s; each cast's overrun of whole 15 s cycles since the cast before.
+- `--reaction`: per lit orb with a cone 3-7 s later, the camp bots calling a shelter: time from the lit
+  stamp to the first call (p50, max, past 0.8 s), casts broken, bots whose own walk refused a re-target (a
+  `wait` on a point 2+ yd off its last accepted move), cone hits and deaths on late and prompt bots; then
+  totals with the broken spells, and those before the first tank death.
 - `--spree`: each Killing Spree (aura 51690) a ring bot started in phase 2: seconds after the last lit
   orb, the Chain Lightning that hit the rogue from 0.3 s before it to 5.1 s after (its hop, whether that
   hop crossed groups, deaths in other groups past it), a cone hit in that span; then totals, with those
@@ -1608,6 +1630,11 @@ or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
+
+The banner flags a starved server: over 10% of the pull in snapshot gaps past 350 ms. A snapshot goes out
+on the first map update past 250 ms, so a longer gap is the update time. Window 56 (every pull 14-49%
+starved) and window 58 (none past 1%), on the same Thorim code, gave the same hard-mode health curve, p50
+72/41/25/12-13% at +60/120/150/180 s, so a starved window still compares on the race.
 
 Per snapshot the holder is the tank he hits and every other living tank on the floor waits; spacing
 counts from 15 s after the drop. Damage rows come in hop order (each hop does 1.5 times the last), every

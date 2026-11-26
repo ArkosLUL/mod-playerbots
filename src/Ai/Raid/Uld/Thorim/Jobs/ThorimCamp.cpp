@@ -15,6 +15,10 @@
 #include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidObs.h"
+#include "Spell.h"
+#include "SpellInfo.h"
 #include "ThorimBlizzard.h"
 #include "ThorimLightning.h"
 #include "ThorimStands.h"
@@ -175,6 +179,21 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
                      (!ThorimCampSpotInLitCone(botAI, shelter) && ThorimWalkBeatsCone(bot, shelter, setOffMs)) ||
                      ThorimCampConeStep(bot, boss, orb, shelter, step, setOffMs);
     return held.chainWait;
+}
+
+uint32 ThorimCampSetOffMs(ThorimEncounterState const& state, Player* member, Unit* boss, Unit* orb)
+{
+    uint32 const now = getMSTime();
+    uint8 slot = 0;
+    uint8 orbIndex = 0;
+    Position shelter;
+    if (!ThorimChainWaitDue(state, boss) || !RangedSlotOf(member, slot) || !ThorimThunderOrbIndex(orb, orbIndex) ||
+        std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), orbIndex) ==
+            ULDUAR_THORIM_CHAIN_WAIT_ORBS.end() ||
+        !ThorimShelterFor(orbIndex, slot, shelter) || !ThorimCampWalkBridgesChain(member, slot, shelter))
+        return now;
+
+    return ThorimChainWaitSetOff(state, boss);
 }
 }
 
@@ -339,6 +358,51 @@ bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot)
 
     Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
     return orb && orb->GetGUID() == mine->shelter.orb && ThorimChainWaitDue(*state, GetThorim(botAI));
+}
+
+void ThorimTickCampCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI)
+{
+    if (!state.lightningOrbLitMs || !ThorimPhase2Active(botAI) ||
+        GetMSTimeDiffToNow(state.lightningOrbLitMs) >= ULDUAR_THORIM_LIGHTNING_CHARGE_WARNING_MS)
+        return;
+
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    Unit* boss = GetThorim(botAI);
+    Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
+    if (!group || !boss || !orb)
+        return;
+
+    float const coneBearing = BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY());
+    uint32 const now = getMSTime();
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = member ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (!memberAI || !MemberCounts(member, bot->GetInstanceId()) ||
+            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || member->HasUnitState(UNIT_STATE_ROOT))
+            continue;
+
+        Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING || !member->IsMovementPreventedByCasting())
+            continue;
+
+        ThorimMine& mine = state.mine[member->GetGUID()];
+        if (mine.castBreakLitMs == state.lightningOrbLitMs ||
+            ResolveThorimPhase2Role(memberAI, member) != ThorimPhase2Role::Ranged ||
+            !InLightningChargeConeRanged(BearingFromBoss(boss, member->GetPositionX(), member->GetPositionY()),
+                                         coneBearing))
+            continue;
+
+        int32 const setOffIn = std::max(static_cast<int32>(ThorimCampSetOffMs(state, member, boss, orb) - now), 0);
+        if (cast->GetCastTimeRemaining() <=
+            std::max(setOffIn, static_cast<int32>(ULDUAR_THORIM_CAMP_CAST_BREAK_MIN_MS)))
+            continue;
+
+        mine.castBreakLitMs = state.lightningOrbLitMs;
+        memberAI->RequestSpellInterrupt();
+        RaidObs::Note(member, "thorim.castbreak", cast->GetSpellInfo()->SpellName[0]);
+    }
 }
 
 bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)

@@ -48,6 +48,7 @@ struct ThorimMine
 {
     ThorimRangedShelter shelter;
     ThorimRingChainHold chainHold;
+    uint32 castBreakLitMs = 0;
 };
 
 struct ThorimEncounterState

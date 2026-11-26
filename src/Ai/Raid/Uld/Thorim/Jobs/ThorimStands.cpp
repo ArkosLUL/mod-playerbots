@@ -18,6 +18,7 @@
 #include "RangeTriggers.h"
 #include "ThorimBlizzard.h"
 #include "ThorimCamp.h"
+#include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimRing.h"
 #include "ThorimState.h"
@@ -152,6 +153,17 @@ void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
 {
     LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
     if (!bot->isMoving() && last.msTime && getMSTimeDiff(last.msTime, getMSTime()) > ULDUAR_THORIM_WALK_STALL_MS)
+        last.clear();
+}
+
+void ThorimReleaseRetargetedCampWalk(PlayerbotAI* botAI, Position const& target)
+{
+    if (!ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL))
+        return;
+
+    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (last.msTime && last.priority <= MovementPriority::MOVEMENT_COMBAT &&
+        target.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
         last.clear();
 }
 

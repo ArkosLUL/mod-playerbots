@@ -1,9 +1,9 @@
 # Thorim polish log (25-man hard mode)
 
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
-`--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--spree`, `--stalled`, `--drift`,
-`--swings`, `--gauntlet`; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-34:
-`history/thorim.md`.
+`--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--reaction`, `--spree`, `--stalled`,
+`--drift`, `--swings`, `--gauntlet`; the banner flags a starved server; `raidtest.py report` runs `--summary` on
+every counted pull). Rounds 1-35: `history/thorim.md`.
 
 ## State
 
@@ -20,46 +20,50 @@ the Giant fight (w56 34.5-37.5 s) or before the Colossus (w57 up to 82 s). Phase
 (2110.75, −252.65), the waiting tank on the off-tank spot (2107.25, −252.65), a swap on every Unbalancing Strike; he
 stands 4.5-4.8 yd off the tank spot; melee on a 3-slot ring (r 8.8, slots at anchor +90/+180/+270°, his melee range
 9.08), the two side slots on his front/back boundary; ranged on 6 camp spots with shelter rows from the Lightning
-Charge cone (lit orb 4.5-5.3 s ahead); Chain Lightning every 15 s, p50 0.1 s past a whole cycle after the one before,
-a third of the events casting nothing; 8 targets at ×1.5 a hop, hop 8 yd (8.9 under Heroism), **players only**. Hard
-mode adds Sif: Volley (−50% speed), Frostbolt (−65%), Blizzard (−65% in a zone; its bunny walks a fixed path at
-~7 yd/s dropping a 10 s zone every 2 s, its west and north legs ~8.4-8.8 yd from him, so a covered slot's step lands
-out of his reach) and Frost Nova: she
-teleports every ~26 s, starts a 2.5 s cast 2.5 s later, and roots everyone within 15 yd for 6 s (all four Magic;
-~89% of roots end early, mostly by dispels). Sif is unselectable. **His swing is 1.5 s and parry-hastened** (no
-`NO_PARRY_HASTEN`): 40-43% of the gaps between his landed swings on one tank run under 1.2 s; with 3+ melee within
-9.6 yd in his front half they average 1.80 s, with none 2.0-2.1 s, faster within the pull in 34 of 44 (1-2 melee
-slowest, 2.4 s; w56+w57, `--swings`); the waiting tank stands in his front half and attacks for nearly every gap.
-Killing Spree puts a rogue 3.3 yd behind him for 2.5 s.
+Charge cone (lit orb 4.5-5.3 s ahead); a camp bot mid-cast runs no AI until the cast ends (38% of sheltering camp
+bots called their shelter over 0.8 s late, w56-58). Chain Lightning every 15 s, p50 0.1 s past a whole cycle after
+the one before, a third of the events casting nothing; 8 targets at ×1.5 a hop, hop 8 yd (8.9 under Heroism),
+**players only**. Hard mode adds Sif: Volley (−50% speed), Frostbolt (−65%), Blizzard (−65% in a zone; its bunny
+walks a fixed path at ~7 yd/s dropping a 10 s zone every 2 s, its west and north legs ~8.4-8.8 yd from him, so a
+covered slot's step lands out of his reach) and Frost Nova: she teleports every ~26 s, starts a 2.5 s cast 2.5 s
+later, and roots everyone within 15 yd for 6 s (all four Magic; ~89% of roots end early, mostly by dispels). Sif is
+unselectable. **His swing is 1.5 s and parry-hastened** (no `NO_PARRY_HASTEN`): 40-43% of the gaps between his
+landed swings on one tank run under 1.2 s; with 3+ melee within 9.6 yd in his front half they average 1.80 s, with
+none 2.0-2.1 s (`--swings`); the waiting tank stands in his front half and attacks for nearly every gap. Killing
+Spree puts a rogue 3.3 yd behind him for 2.5 s.
 
 **Rosters.** From window 34 every pool carries all eleven professions at 450 with their perks and enchants: compare
 only windows from 35 on. Pools B and C send a bear as corridor tank, A a DK. Four healers at 25 (user).
 
-**What kills raids.** Hard mode at ilvl 226 is a race: the raid takes him ~0.49 %/s to the first tank death, so a kill
-needs ~+190-230 s, and the tanks fall first: first tank death p50 w57 +138 s (A 163, B 128, C 137; w56 156) in 22 of
-24 hard pulls. Up to +100 s the tanks take p50 6.9k/s (w56 6.4): Thorim melee 3.3 (3.0), Blizzard 1.6, Unbalancing
-0.8, Volley 0.6; healer mana at +120 s p50 A 48%, B 34%, C 47%. After the first tank death Thorim's melee kills the
-raid. Deaths before the first tank death, w57 hard pulls: Chain Lightning 21, Lightning Charge 20 (camp 20, 12 of
-them rooted by Frost Nova), Volley 7, Frostbolt 3, others 3 (54 in 24 pulls; w56 50 in 25). Normal mode: kills with 0
-deaths.
+**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms. w56 14-49% per pull, w57
+up to 42%, w58 none (≤1%); Thorim's health curve was the same in w56 and w58 (same code), so starved windows
+still compare on the race.
 
-**Compositions** (w57, build 42db19dba with R34; one pull per pool). Hard mode in 24, normal mode in 6 (A uld25; B
-uld11, uld17; C uld6, uld18, uld24), all normal kills with 0 deaths. Hard-mode clean kills: A 2 (uld13 5, uld22 0), B 0,
-C 2 (uld21 4, uld27 2): 4 of 24 (w56 10 of 25, w55 3 of 22). Other hard kills A uld4 7, uld10 7, uld28 6; 17 wipes at
-1.4-35.9%, all 8 of B's hard pulls.
+**What kills raids.** Hard mode at ilvl 226 is a race: the raid takes him ~0.50 %/s to the first tank death (health
+p50 72/41/25/12-13% at +60/120/150/180 s, w56 and w58 alike), so a kill needs ~+190-230 s, and the tanks fall
+first: first tank death p50 w58 +151 s (A 154, B 117, C 169; w57 134, w56 155) in 26 of 27 hard pulls, by
+Thorim's melee 14, Unbalancing Strike 7. Up to +100 s the tanks take p50 6.8k/s (w57 6.9, w56 6.4; w57 split:
+Thorim melee 3.3, Blizzard 1.6, Unbalancing 0.8, Volley 0.6); healer mana at +120 s p50 A 48%, B 34%, C 47% (w57).
+After the first tank death Thorim's melee kills the raid; 8 of w58's 22 hard wipes ended under 6% of his health.
+Deaths before the first tank death, w58 hard pulls: Lightning Charge 26 (camp 24), Chain Lightning 18, Volley 11,
+Blizzard 3, Frost Nova 2, Frostbolt 2, Unbalancing 1 (63 in 27 pulls; w57 56 in 24, w56 50 in 25). Normal mode:
+kills with 0-1 deaths.
 
-**Open failures, ranked** (w57, before the first tank death unless noted):
-1. The race: tank attrition (Thorim melee, parry-hastened by the side slots and the waiting tank; Q1) and healer mana;
-   B's tanks fall first (+128 s). Four healers stay (user).
-2. Chain Lightning 21: by slot to slot, camp to slot, tank to slot and the seed's group; slot-to-slot deaths over
-   phase 2 11 (w56 11).
-3. Lightning Charge 20, all camp walkers: 12 rooted by Frost Nova at the lit (roots ~+2.2 s, dispels +2.7-4.7 s;
-   Q2), the rest slowed (Volley, Frostbolt, Blizzard) on 17-27 yd rows.
-4. Late gauntlet: 6 of 30 normal mode (A 1, B 2, C 3), Giant fights 28.5-38.8 s.
-5. Volley 7, Frostbolt 3, Blizzard 1, Frost Nova 1.
-6. Phase 1: uld16's two melee to an Iron Honor Guard and a Cleave.
+**Compositions** (w58, build 20de5e95b, R33's Thorim code; one pull per pool; unstarved). Hard mode in 27, normal
+in 3 (A uld13; C uld21, uld27). Hard-mode clean kills: A 3 (uld7 5, uld16 1, uld22 1), B 0, C 0: 3 of 27 (w57 4 of
+24, w56 10 of 25 on the same code). Other hard kills A uld1 9, C uld9 6; 22 wipes at 0.6-49.4%, all 10 of B's.
+
+**Open failures, ranked** (w58, before the first tank death unless noted):
+1. The race: tank attrition (Thorim melee, parry-hastened: 57% of the gaps on a tank have 3+ front-half melee, w56
+   48%; Q1) and healer mana; B's tanks fall first (+117 s). Four healers stay (user).
+2. Lightning Charge 26, camp 24. w56-58's 60 camp deaths: rooted by Frost Nova 22 (Q2), chain waiters 19
+   (mostly slowed on the walk after), re-targets refused by the bot's own walk 11 (R36), late casters (R36).
+3. Chain Lightning 18 (w57 21, w56 23): slot to slot, camp to slot, tank to slot.
+4. Volley 11, Frostbolt 2, Blizzard 3, Frost Nova 2.
+5. Late gauntlet: 3 of 30 normal mode (w57 6).
+6. Phase 1: Runic Smash 3, Iron Honor Guard, Cleave, Rune Giant melee, Stomp (one each).
 7. Blizzard on the tanks (~23% of their intake; the user keeps the waiting tank there); self-res into hazards (shared
-   res code).
+   res code); a healthstone use stops a walking bot (`UseItemAction` StopMoving, shared; 1 death in w58).
 
 **Fixes in place** (round: fix — verdict):
 - R1: the DPS picker opens nothing before Thorim is in combat — held.
@@ -101,8 +105,11 @@ C 2 (uld21 4, uld27 2): 4 of 24 (w56 10 of 25, w55 3 of 22). Other hard kills A 
 - R32: a ring Blizzard step never walks across the lit cone; a failed camp cone step is searched again each scan —
   held.
 - R33: the chain wait (R26 camp, R29 ring) with no cast bar ends at the predicted cast + 0.5 s — partly held.
-- R34: `reach melee` held for ring melee, out-of-reach ring bots walked to their slot point — no effect on its
-  target, more melee in his front half; backed out in R35 (pending).
+- R34: `reach melee` held for ring melee — no effect on its target; backed out in R35 — confirmed (w58: reach
+  walks and drift back, front-half swing share stayed 57%, so R34 did not raise it).
+- R35: reader `--swings` — held.
+- R36: a lit orb breaks a camp bot's cast in the cone past its set-off (`thorim.castbreak`); a camp re-target clears
+  the bot's own combat booking while an orb is lit — pending.
 
 **Tried and rejected:**
 - Balcony runner: the user ruled it out (phase 2 with the squad deep in the corridor).
@@ -138,77 +145,84 @@ C 2 (uld21 4, uld27 2): 4 of 24 (w56 10 of 25, w55 3 of 22). Other hard kills A 
 - 2026-11-26 (answered twice): no fifth healer; keep 4 healers and keep polishing. Don't ask about a fifth healer
   again unless something new changes the picture.
 
-**Open questions:** Q1 (R35) side slots behind his front half; Q2 (R35) Frost Nova step-out. Both in round 35.
+**Open questions:** Q1 (R35) side slots behind his front half; Q2 (R35) Frost Nova step-out. Both unanswered,
+restated in round 36.
 
-## Round 35 (window 57: build 42db19dba with R34; window 56: build 6d49b57ea with R33)
+## Round 36 (window 58: build 20de5e95b, R33 code after R35's backout; window 56: build 6d49b57ea with R33)
 
-**Data:** `window57-thorim.md` and `window56-thorim.md` (session scratchpad `window57/window57/`, `window56/window56/`);
-w57's 30 traces (`603_61`-`603_98`, epochs 1795717942-1795718670) and w56's 30; `thorim.py --summary/--drift/
---gauntlet/--chains/--chaintiming/--shelters/--ringcone` and the new `--swings` on all 60; scratch scripts in the
-session scratchpad `thorim_r35/`.
+**Data:** `window58-thorim.md`, `window56-thorim.md` (session scratchpad `window58/window58/`, `window56/window56/`);
+w58's 30 traces (epochs 1795725361-1795725405), w57's and w56's 30; the reader's sections and the new `--reaction`
+on all 90; scratch scripts in the session scratchpad `thorim_r36/`.
 
-**Per pull** (hard mode unless noted; deaths before the first tank death, then the first tank death):
-A: uld1 wipe 24.4% (LC 3, Volley 2; +111 s), uld4 kill 7 (LC 2, Blizzard; +121), uld7 wipe 3.7% (LC 6, Volley 2, CL;
-+187), uld10 kill 7 (Frostbolt 2, Volley; +167), uld13 **kill 5** (none; +107), uld16 wipe 24.2% (LC; +139; phase 1
-Honor Guard, Cleave), uld19 wipe 3.5% (LC 3, CL 2, Frostbolt; +188), uld22 **kill 0**, uld25 normal kill 0, uld28 kill
-6 (CL; +163). B: uld2 wipe 12.4% (CL 4, Volley, LC; +164), uld5 wipe 26.9% (none; +123), uld8 wipe 35.9% (CL 2, Frost
-Nova, melee; +119), uld11 normal kill 0, uld14 wipe 22.9% (none; +107), uld17 normal kill 0, uld20 wipe 20.8% (CL 2;
-+131), uld23 wipe 13.9% (CL 2, LC; +147), uld26 wipe 15.7% (CL; +125), uld29 wipe 6.2% (none; +143). C: uld3 wipe 21.7%
-(CL 3; +72), uld6 normal kill 0, uld9 wipe 21.6% (CL, LC; +137), uld12 wipe 2.1% (CL; +118), uld15 wipe 7.9% (LC 2, CL,
-Volley; +170), uld18 normal kill 0, uld21 **kill 4** (none; +179), uld24 normal kill 0, uld27 **kill 2** (none; none),
-uld30 wipe 1.4% (none; +94).
+**Pace:** w58 unstarved (snapshot gap mean 250 ms in every pull, no 10 s stretch past 301 ms); w56 14-49% of each
+pull in gaps past 350 ms, w57 up to 42%. Health p50 at +60/120/150/180 s w58 71.6/41.2/25.4/12.9%, w56
+72.0/40.8/24.8/11.5%: the same race.
 
-**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 2, B 0, C 2 (traces' hard-mode latch;
-the report's raw 3/2/5 counts six normal kills). Not polished.
+**Per pull** (hard unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 kill 9 (LC 5, Volley; +198), uld4 wipe 0.6% (Frostbolt, CL, LC; +180), uld7 **kill 5** (CL 2, LC; +157),
+uld10 wipe 5.1% (LC, Volley; +151), uld13 normal kill 0, uld16 **kill 1** (none; +168), uld19 wipe 3.3% (none;
++120), uld22 **kill 1** (Volley; none), uld25 wipe 1.4% (none; +151), uld28 wipe 10.8% (LC 2; +137).
+B: uld2 wipe 18.2% (Frost Nova, LC; +124), uld5 wipe 15.5% (none; +108), uld8 wipe 18.1% (none; +108), uld11 wipe
+16.8% (none; +156), uld14 wipe 35.1% (CL; +107), uld17 wipe 5.8% (Blizzard 2, Volley; +173), uld20 wipe 12.9%
+(Unbalancing; +116), uld23 wipe 16.4% (LC 4; +147), uld26 wipe 49.4% (LC 5, CL 3, Volley; +107), uld29 wipe 17.3%
+(LC; +119).
+C: uld3 wipe 1.2% (Volley, Frost Nova, CL; +171), uld6 wipe 15.4% (Volley 2, LC; +167), uld9 kill 6 (CL 2, Volley;
++152), uld12 wipe 19.1% (CL 6, Volley, Frostbolt, LC; +183), uld15 wipe 9.9% (LC; +153), uld18 wipe 3.7% (LC 2, CL,
+Blizzard; +190), uld21 normal kill 0, uld24 wipe 17.6% (CL; +150), uld27 normal kill 1, uld30 wipe 3.2% (Volley;
++172).
 
-**R34 verdict: no effect on its target; backed out.** Over 24 hard pulls (w56 25): `reach melee` walks 0 (1091), but
-ring time past 20° off the slot 13.2% (12.2%; A 13.0, B 12.6, C 14.0), past 9 yd 5.8% (5.3%); Chain Lightning before
-the first tank death 21 (23; A 4, B 11, C 6 against 16, 2, 5); slot-to-slot chain deaths over phase 2 11 (11). Thorim
-%/s to min(first tank death, +100 s) p50 0.487 (0.491). Against it: ring moves per bot-minute ~4.6 (3.6), and the
-gaps between his swings on a tank with 3+ melee in his front half 57% of all (48%), landed swings on the tanks
-0.46/s (0.44), his melee on the tanks 3.3k/s (3.0), first tank death p50 +138 s (+156), hard clean 4 of 24 (10 of 25).
-Not called a regression on one build (w55 was 3 of 22), but it bought nothing and the walk to the boundary slot
-points plausibly feeds the parry haste below.
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 3, B 0, C 0 (traces' hard-mode latch;
+the report's raw 4/0/2 counts three normal kills). Not polished.
 
-**Failure picked: the race, Thorim's melee on the tanks.** Root cause (new): his swing is parry-hastened.
-- `creature_template` 32865/33147: `BaseAttackTime` 1500, one weapon (`creature_equip_template` 45900 only),
-  `flags_extra` 524289 | 0x80000000, no `NO_PARRY_HASTEN` (0x8); `Unit.cpp:2044-2075` cuts a parried creature's
-  timer by 40% of its swing (to 20% when under 60%). Gaps under 1.2 s are therefore parries: 34.7-47.1% of the gaps on
-  one tank (w56 n 1371, w57 n 1248).
-- By melee within 9.6 yd in his front half over the gap: w56 0 / 1-2 / 3+ mean 2.11 / 2.42 / 1.80 s (under 1.2 s
-  34.7 / 33.1 / 47.1%), w57 2.00 / 2.37 / 1.82 s (40.7 / 30.2 / 46.2%). uld30 w57 (tank dead +94 s): 3+ in 71% of
-  gaps, mean 1.40 s against 2.82 with none; three swings in 1 s killed the holder (4:35.6-4:36.6).
-- Front-half melee sit at 70-90° off his facing (80% of them in w57, 68% in w56): the side slots at anchor ±90°
-  (`ThorimRing.cpp:51-54`, `SlotBearing`) are on the boundary by construction (boss doc kept 90° for chain margin).
-- The waiting tank stands in his front half within 9.6 yd for ~100% of gaps and attacks (w57 first 8 traces: maul
-  193, mangle 86, devastate 42 ... as often as the holder), so the 0-front bucket still runs 35-41% under 1.2 s.
-- **Classification: plan change** (slot positions, the waiting tank's job): Q1.
+**R35 verdict (R34 backed out): reach and drift back, the race did not recover.** Hard pulls, w58 (w57, w56):
+`reach melee` walks to the first tank death 846 (0, 759); drift past 20° 11.6% (13.2, 12.2); swing gaps with 3+
+front-half melee 57% (57, 48); landed swings on the tanks 0.46/s (0.47, 0.44); first tank death p50 +151 s (134,
+155); Chain Lightning before it 18 (21, 23); hard clean 3 of 27 (4 of 24, 10 of 25). The front-half share stayed
+57% without R34, so R34 did not cause it; w56's 10 clean on this code was the high end of the spread. Per
+composition w58 / w56: A clean 3 of 9 / 6 of 10, first tank death +154 / +175; B 0 of 10 / 1 of 8, +117 / +135;
+C 0 of 8 / 3 of 7, +169 / +168.
 
-**Fix** (Thorim files only): R34 backed out (`ThorimRing.cpp/.h`, `ThorimDefinition.cpp` match be3165c75). Reader
-`--swings` (tested), boss doc: the reach paragraph, the parry-haste measurement, Frost Nova's real timing (5.1 s from
-teleport to root, so escapable), the reader entry.
+**Failure picked: Lightning Charge on the camp walkers** (26 before the first tank death, the worst after the race,
+whose fix waits on Q1). w56-58 camp deaths to it before the first tank death: 60 (rooted 22, chain waiters 19,
+refused re-targets 11; overlapping). Two root causes are bugs (the strategy means the bot to walk at the lit):
+- **A cast in progress blocks the walk.** `PlayerbotAI::UpdateAI` (`PlayerbotAI.cpp:340-418`) waits out a
+  preparing spell, running no strategy or tick for that bot; R23 broke channels only. `--reaction`, w56-58 before
+  the first tank death: 276 of 720 sheltering camp bots called their shelter over 0.8 s after the lit (w58 98 of
+  277), mostly after a Chain Heal, Shadow Bolt, Incinerate, Lightning Bolt or Fireball begun just before; the cone
+  hit 27% (75) of them against 12% (53) of the rest, 25 dead against 32.
+- **The bot's own walk refuses its re-target.** `IsWaitingForLastMove` (`MovementActions.cpp:1059-1071`) turns away a
+  combat move while the previous combat walk's time runs: row to cone step, home to row, walk to chain wait. w58
+  uld26 +101 s: Ulebau's step `wait ... held by combat 3.6s`, it and Ulebad dead 21 yd short. 63 bot-windows, 28
+  hit, 7 dead.
 
-**Next window should show** (hard pulls; `--drift`, `--swings`):
-- `reach melee` walks back to ~1000; drift past 20° about 12-13%.
-- gaps with 3+ front-half melee back near 48%, landed swings on the tanks ~0.44/s, first tank death p50 ≥ +150 s.
-- Chain Lightning before the first tank death not above 23. If the race does not recover, w57's drop was noise.
+**Fix** (Thorim files only):
+- `ThorimTickCampCastBreaks` (`ThorimCamp.cpp`, from `TickThorim`): during the 4.8 s warning any bot's tick sends
+  `RequestSpellInterrupt`, once per lit stamp, to a bot-run Ranged-role member on the floor, unrooted, in the lit
+  cone, whose movement-pinning cast has over 0.5 s left and ends past its set-off (now, or the chain wait's end when
+  its orb 1/2 walk bridges); note `thorim.castbreak`. Players' casts untouched.
+- `ThorimReleaseRetargetedCampWalk` (`ThorimStands.cpp`, positioning action, Ranged): while an orb is lit, clears a
+  combat-or-lower booking for a point over 1 yd from the new one; forced Blizzard steps keep theirs.
+- Reader `--reaction` and the banner's starved flag (tested); boss doc § Shelters and Chain Lightning, reader entries.
 
-**Seen, not picked:** Frost Nova roots at the lit (Q2): she lands 5.1 s before the root (2.5 s wait + 2.5 s cast,
-`ct` 2500), not 2.5 s as the boss doc had it; w57 12 of 20 camp Lightning Charge deaths before the first tank death
-were rooted (w56 6 of 19), roots mostly +2.1-2.5 s after the lit, dispels at +2.7-4.7 s too late for a 17-27 yd row.
-Healers dispel Sif's Magic slows ~0.34 casts/s. The late gauntlet (6 normal). B's race (8 of 8 hard wipes).
+**Next window should show** (hard pulls; `--reaction`, `--shelters`): `thorim.castbreak` notes on the order of w58's
+98 late calls; calls past 0.8 s well under w58's 35%; refused re-targets near 0; camp Lightning Charge deaths before
+the first tank death down from 24 toward ~15 (rooted ones stay, Q2); healer mana and the race not worse.
 
-**Questions:**
-- **Q1. Pull the ring's side slots behind his front half?** His swing is parry-hastened, and with 3+ melee in his
-  front half it comes every 1.80 s against 2.0-2.1 s with none (~15% more of his melee, about half the tanks'
-  intake, the race that kills every wipe). The side slots sit at anchor ±90°, exactly on the boundary. Moving them to
-  ±105° keeps them behind with the facing jitter seen (front-half melee are 70-90° off), at the cost of the
-  side-to-back gap: 10.7 yd instead of 12.4 against Chain Lightning's 8.5 yd reach. A second lever: the waiting tank
-  stops meleeing from the off-tank spot (it takes him with the taunt anyway). Recommended: ±105° now, the waiting
+**Seen, not picked:** a healthstone use stops a walking bot (`UseItemAction.cpp:337-341`, shared; w58 uld6 Uldwaq
+stood 2.5 s, 20 yd short, dead; ~7 unrooted stand-stills a window). Chain waiters slowed by a Volley on the walk
+after (19 deaths in three windows); the wait is the user's call (R26/R33).
+
+**Questions** (from round 35, unanswered, not built):
+- **Q1. Pull the ring's side slots behind his front half?** His swing is parry-hastened; with 3+ melee in his front
+  half his swings come every 1.80 s against 2.0-2.1 s with none, about 15% more of his melee, which is half the
+  tanks' intake and the race every wipe loses. The side slots sit at anchor ±90°, exactly on the boundary; w58
+  without R34 still had 57% of the gaps with 3+ front-half melee. Moving them to ±105° keeps them behind with the
+  facing jitter seen, at the cost of the side-to-back gap: 10.7 yd instead of 12.4 against Chain Lightning's 8.5 yd
+  reach. A second lever: the waiting tank stops meleeing from the off-tank spot. Recommended: ±105° now, the waiting
   tank later if `--swings` still shows the 0-front gaps under 1.2 s near 40%.
-- **Q2. Step ranged out of Sif's Frost Nova?** She teleports, then roots everyone within 15 yd 5.1 s later for 6 s.
-  A rooted camp bot cannot leave a lit cone: 12 of 20 camp Lightning Charge deaths before the first tank death in
-  w57. The 16 yd back-off was rejected for damage only (2-4% of incoming). Recommended: yes, camp and healers within
-  16 yd of her landing spot walk to 16+ yd during the 5 s (ring melee and tanks stay).
+- **Q2. Step ranged out of Sif's Frost Nova?** She teleports, then roots everyone within 15 yd 5.1 s later for 6 s;
+  a rooted camp bot cannot leave a lit cone: 22 of w56-58's 60 camp Lightning Charge deaths before the first tank
+  death were rooted. Recommended: yes, camp and healers within 16 yd of her landing spot walk to 16+ yd during those
+  5 s (ring melee and tanks stay).
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
