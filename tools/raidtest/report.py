@@ -48,6 +48,7 @@ class State:
     baseline: dict[str, list[TraceFacts]] = field(default_factory=dict)
     label: str = ""
     history: list[tuple[str, TraceFacts]] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -60,6 +61,7 @@ class JobLine:
     verdict: str
     # (pool, valid pulls after the job's head, pulls this window)
     pools: list[tuple[str, int, int]]
+    skipped: list[tuple[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -133,7 +135,7 @@ def headline(state: State) -> str:
         line += f", {test_pulls} pulled this cycle (cap {state.cap} per pool)"
     if state.stopped:
         line += f". **Stopped:** {state.stopped}"
-    elif got < wanted and state.cap:
+    elif state.cap and any(count < state.wanted for pool, count in counts if pool not in state.skipped):
         line += ". The cap ran out first."
     return line
 
@@ -540,14 +542,15 @@ def render_window_header(window: WindowState, out: TextIO = sys.stdout) -> None:
         print(f"\n**Stopped:** {window.stopped}", file=out)
     for note in window.notes:
         print(f"\n{note}", file=out)
-    print("\n| job | label | boss | diff | head | verdict | valid/pulled per pool |", file=out)
-    print("|---|---|---|---|---|---|---|", file=out)
+    print("\n| job | label | boss | diff | head | verdict | valid/pulled per pool | skipped pools |", file=out)
+    print("|---|---|---|---|---|---|---|---|", file=out)
     for job in window.jobs:
         pools = ", ".join(f"{pool} {valid}/{pulled}" for pool, valid, pulled in job.pools)
+        skipped = "; ".join(f"{pool}: {why}" for pool, why in job.skipped) or "-"
         print(f"| {job.number} | {cell(job.label) or '-'} | {job.boss} | {job.diff} | `{job.head}` "
-              f"| {cell(job.verdict)} | {pools} |", file=out)
-    print("\nValid: the pool's valid pulls built after the job's head. Pulled: the pool's pulls in this window.",
-          file=out)
+              f"| {cell(job.verdict)} | {pools} | {cell(skipped)} |", file=out)
+    print("\nValid: the pool's valid pulls built after the job's head. Pulled: the pool's pulls in this window. "
+          "Skipped: pools the job gave up on after their retries also failed before a pull.", file=out)
 
 
 def percentile(ordered: list[int], share: float) -> int:
