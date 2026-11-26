@@ -841,9 +841,14 @@ def raid_layout_parts(rel: str) -> list[str] | None:
     return None
 
 
+BRAIN_PREFIXES = ("UldEncounter_", "ToCHelpers_", "ICCHelpers_")
+
+
 @functools.lru_cache(maxsize=None)
 def _split_folder(raid: str, folder: str) -> bool:
-    return folder not in ("Shared", "RaidWide") and any((SRC / "Ai" / "Raid" / raid / folder).glob("*State.h"))
+    path = SRC / "Ai" / "Raid" / raid / folder
+    return (folder not in ("Shared", "RaidWide") and path.is_dir()
+            and not any(file.name.startswith(BRAIN_PREFIXES) for file in path.iterdir()))
 
 
 def shaped_folder(rel: str) -> str | None:

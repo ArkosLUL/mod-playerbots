@@ -126,8 +126,10 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 
 ## Boss folder shape
 
-A split boss folder, one holding a `*State.h`, holds per definition stem (a stem without one keeps
-its class files and a `Common`; its state and tick join a definition stem's):
+A split boss folder, one whose brain is gone, holds per definition stem (a stem without one keeps
+its class files and a `Common`; its state and tick join a definition stem's; a stem with no shared
+state, Kologarn, has no State, StateWrite or Tick files and no `e.Tick`, a memo going in its
+`Common`):
 
 | File | Holds |
 |---|---|
