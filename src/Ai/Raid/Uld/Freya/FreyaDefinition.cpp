@@ -22,6 +22,7 @@
 #include "FreyaKite.h"
 #include "FreyaLashers.h"
 #include "FreyaMultipliers.h"
+#include "FreyaState.h"
 #include "FreyaTriggers.h"
 
 #include <cmath>
@@ -252,6 +253,8 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Multiplier<FreyaGroundTremorCastGateMultiplier>(Family::Spell);
     e.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "freya");
+
+    e.Tick(TickFreya);
 }
 }
 

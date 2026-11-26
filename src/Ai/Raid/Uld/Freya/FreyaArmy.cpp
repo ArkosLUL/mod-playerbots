@@ -15,8 +15,6 @@
 #include "Playerbots.h"
 #include "Unit.h"
 
-#include <algorithm>
-
 using namespace EncounterHelpers;
 
 namespace UldFreya
@@ -28,9 +26,7 @@ bool IsFreyaArmyTurn(PlayerbotAI* botAI)
     if (!group)
         return true;
 
-    // No early return: every DK's ghouls go into the mark, this bot's own included.
     bool turn = true;
-    uint32 ghoulMark = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -41,10 +37,7 @@ bool IsFreyaArmyTurn(PlayerbotAI* botAI)
         for (Unit* minion : member->m_Controlled)
         {
             if (minion && minion->IsAlive() && minion->GetEntry() == NPC_ARMY_OF_THE_DEAD)
-            {
                 turn = false;
-                ghoulMark = std::max(ghoulMark, minion->GetGUID().GetCounter());
-            }
         }
 
         if (member == bot)
@@ -58,19 +51,12 @@ bool IsFreyaArmyTurn(PlayerbotAI* botAI)
             turn = false;
     }
 
-    if (ghoulMark && bot->GetInstanceId())
-    {
-        FreyaArmyState& army = freyaArmyStates.For(bot->GetInstanceId());
-        army.ghoulMark = std::max(army.ghoulMark, ghoulMark);
-    }
-
     return turn;
 }
 
 bool HasUncoveredFreyaLasher(PlayerbotAI* botAI, FreyaWaveState const& state)
 {
-    uint32 const instanceId = botAI->GetBot()->GetInstanceId();
-    FreyaArmyState const* army = instanceId ? freyaArmyStates.Find(instanceId) : nullptr;
+    FreyaArmyState const* army = FreyaArmyStateOf(botAI);
     uint32 const ghoulMark = army ? army->ghoulMark : 0;
 
     for (Unit* lasher : state.detonatingLashers)
@@ -97,7 +83,6 @@ bool IsFreyaSummonArmyDue(PlayerbotAI* botAI, Player* bot)
     if (state.detonatingLashers.empty())
         return false;
 
-    // Keep the order: IsFreyaArmyTurn writes the ghoul mark HasUncoveredFreyaLasher reads.
     if (!IsFreyaArmyTurn(botAI) || !HasUncoveredFreyaLasher(botAI, state))
         return false;
 

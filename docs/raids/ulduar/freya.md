@@ -661,8 +661,9 @@ stay above it.
   2338-2347), so a per-instance `RaidInstanceState` mark of the highest ghoul counter seen tells a covered
   lasher from a new wave. Without it the second DK spent Army at 0:59.9 on one lasher at 4%, leaving the
   second wave none. An Army cut before its first ghoul moves no mark, so the next DK still casts.
-  `IsFreyaArmyTurn` writes the mark from every DK's ghouls, its own included, so its loop never returns
-  early, and `HasUncoveredFreyaLasher` reads it, so the turn is always asked first.
+  `TickFreya` writes the mark from every DK's ghouls, its own included, on a bot DK that sees Freya alive
+  with lashers up; `HasUncoveredFreyaLasher` reads it through `FreyaArmyStateOf`, as 0 outside a live
+  pull or 1 s after its last refresh.
 - **Nothing of ours cuts or starves the channel.** Army costs a rune of each kind and `CanCastSpell`
   ignores runes, so the rotation spent each one as it returned and Army landed 10-11s late:
   `FreyaArmyRuneReserveMultiplier` zeroes rune spenders for the DK whose turn it is (runic power still

@@ -8,16 +8,20 @@
 #define PLAYERBOTS_ULDFREYASTATE_H
 
 #include "Define.h"
-#include "RaidInstanceState.h"
+
+class PlayerbotAI;
 
 namespace UldFreya
 {
 struct FreyaArmyState
 {
     uint32 ghoulMark = 0;
+    uint32 scanMs = 0;
 };
 
-extern RaidInstanceState<FreyaArmyState> freyaArmyStates;
+FreyaArmyState const* FreyaArmyStateOf(PlayerbotAI* botAI);
+
+void TickFreya(PlayerbotAI* botAI);
 }
 
 #endif
