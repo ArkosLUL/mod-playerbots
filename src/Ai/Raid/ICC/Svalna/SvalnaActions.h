@@ -11,10 +11,11 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Svalna.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "SvalnaGauntletTargets.h"
+#include "SvalnaTargets.h"
 
 class IccSvalnaSpearAction : public MovementAction
 {
@@ -66,7 +67,7 @@ class IccSvalnaTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc sister svalna target";
 
-    IccSvalnaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetSsTarget) {}
+    IccSvalnaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSvalna::GetSsTarget) {}
 };
 
 class IccSsWalkAction : public MovementAction
@@ -128,7 +129,8 @@ class IccSvalnaGauntletTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc sister svalna gauntlet target";
 
-    IccSvalnaGauntletTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetSsGauntletTarget) {}
+    IccSvalnaGauntletTargetAction(PlayerbotAI* botAI)
+        : IccDirectAttackAction(botAI, Name, &IccSvalna::GetSsGauntletTarget) {}
 };
 
 #endif

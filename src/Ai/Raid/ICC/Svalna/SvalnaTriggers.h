@@ -7,8 +7,9 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_SVALNA_H
 #define PLAYERBOTS_ICCTRIGGERS_SVALNA_H
 
-#include "ICCHelpers_Svalna.h"
 #include "ICCRaidWideTriggers.h"
+#include "SvalnaGauntletTargets.h"
+#include "SvalnaTargets.h"
 #include "Trigger.h"
 
 class IccSvalnaSpearTrigger : public Trigger
@@ -61,7 +62,7 @@ class IccSvalnaTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc sister svalna target";
 
-    IccSvalnaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetSsTarget) {}
+    IccSvalnaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccSvalna::GetSsTarget) {}
 };
 
 class IccSvalnaGauntletDodgeTrigger : public Trigger
@@ -106,7 +107,7 @@ public:
     static constexpr char const* Name = "icc sister svalna gauntlet target";
 
     IccSvalnaGauntletTargetTrigger(PlayerbotAI* botAI)
-        : IccDirectTargetTrigger(botAI, Name, &GetSsGauntletTarget) {}
+        : IccDirectTargetTrigger(botAI, Name, &IccSvalna::GetSsGauntletTarget) {}
 };
 
 #endif
