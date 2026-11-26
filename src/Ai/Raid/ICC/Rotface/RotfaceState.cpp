@@ -9,17 +9,35 @@
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RotfaceStateWrite.h"
+#include "Timer.h"
 
 namespace IccRotface
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<RfState> rfStates;
 
-RfState* LiveState(PlayerbotAI* botAI, Creature** boss)
+RfState const* LiveState(PlayerbotAI* botAI, Creature** boss)
 {
     Creature* rotface = GetRfBoss(botAI);
     if (boss)
         *boss = rotface;
 
-    return rotface ? rfStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    RfState const* st = rotface ? rfStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
+}
+
+void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade)
+{
+    RfState* st = GetRfBoss(botAI) ? rfStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    if (st)
+    {
+        st->kiteDir = dir < 0 ? -1 : 1;
+        st->kiteWading = wade;
+    }
 }
 }

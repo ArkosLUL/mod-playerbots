@@ -24,7 +24,7 @@ bool CarrierWalks(Player* bot, RfState const& st)
 
 bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !CarrierWalks(bot, *st))
         return false;
@@ -64,7 +64,7 @@ bool GetRfCarrierWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsRfCarrierHeld(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && CarrierWalks(bot, *st);
 }

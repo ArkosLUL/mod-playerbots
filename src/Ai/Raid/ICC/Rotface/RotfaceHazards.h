@@ -14,8 +14,16 @@
 
 namespace IccRotface
 {
+struct Hazard
+{
+    Position at;
+    float radius = 0.0f;
+    char const* kind = "";
+    bool urgent = false;
+};
+
 bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float margin);
-std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState& st);
+std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st);
 char const* GetRfHazardKind(PlayerbotAI* botAI);
 bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch);
 bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot);

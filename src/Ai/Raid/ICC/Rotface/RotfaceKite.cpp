@@ -283,7 +283,7 @@ void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members
 
 Unit* GetRfOozeToTaunt(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsKiterBot(bot, *st))
         return nullptr;
@@ -298,7 +298,7 @@ Unit* GetRfOozeToTaunt(PlayerbotAI* botAI)
 
 bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     wade = false;
     if (!st || !IsKiterBot(bot, *st))
@@ -326,18 +326,9 @@ bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade)
     return wade;
 }
 
-void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade)
-{
-    if (RfState* st = LiveState(botAI))
-    {
-        st->kiteDir = dir < 0 ? -1 : 1;
-        st->kiteWading = wade;
-    }
-}
-
 bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsKiterBot(bot, *st))
         return false;
@@ -356,7 +347,7 @@ bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot)
 
 bool IsRfKiteUrgent(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsKiterBot(bot, *st))
         return false;
@@ -368,13 +359,13 @@ bool IsRfKiteUrgent(PlayerbotAI* botAI)
 
 bool IsRfKiter(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     return st && IsKiterBot(botAI->GetBot(), *st);
 }
 
 bool IsRfKiteHeld(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsKiterBot(bot, *st))
         return false;
@@ -386,7 +377,7 @@ bool IsRfKiteHeld(PlayerbotAI* botAI)
 
 Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     ObjectGuid const freer = st ? st->freer.Get() : ObjectGuid::Empty;
     Player* kiter = !freer.IsEmpty() && freer == bot->GetGUID() ? KiterOf(bot, *st) : nullptr;

@@ -32,7 +32,6 @@ bool KiterWet(RfState const& st, Player* kiter);
 void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members);
 Unit* GetRfOozeToTaunt(PlayerbotAI* botAI);
 bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade);
-void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade);
 bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot);
 bool IsRfKiteUrgent(PlayerbotAI* botAI);
 bool IsRfKiter(PlayerbotAI* botAI);

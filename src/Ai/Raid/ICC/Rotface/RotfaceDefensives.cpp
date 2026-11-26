@@ -37,7 +37,7 @@ bool GassedWithOozeNear(RfState const& st, Player* member, std::vector<Creature*
 
 uint32 GetRfTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot))
         return 0;

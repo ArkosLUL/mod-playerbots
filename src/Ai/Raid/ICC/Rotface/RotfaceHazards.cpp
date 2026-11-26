@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
@@ -37,6 +38,13 @@ constexpr float MELEE_KEEP = 9.0f;
 constexpr float KITE_KEEP_OUT = RF_OUTER_RADIUS + RF_RADIATING_RADIUS + 1.0f;
 constexpr float BURST_CLEAR = 12.5f;
 constexpr char const* KIND_BURST = "burst";
+
+struct HazardMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, std::vector<Hazard>> hazards;
+};
 
 bool LiveMarks(RfState const& st, uint32 now)
 {
@@ -71,27 +79,32 @@ bool ClearOfSpray(RfState const& st, Creature* boss, float x, float y, float mar
     return off >= half + std::asin(std::min(1.0f, margin / distance));
 }
 
-std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState& st)
+std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState const& st)
 {
+    thread_local HazardMemo memo;
     Player* bot = botAI->GetBot();
-    HazardMemo& memo = st.hazards[bot->GetGUID()];
     uint32 const now = getMSTime();
-    if (memo.set && memo.ms == now)
-        return memo.hazards;
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
+    {
+        memo.instance = bot->GetInstanceId();
+        memo.ms = now;
+        memo.hazards.clear();
+    }
 
-    memo.set = true;
-    memo.ms = now;
-    memo.hazards.clear();
+    auto const cached = memo.hazards.find(bot->GetGUID());
+    if (cached != memo.hazards.end())
+        return cached->second;
 
+    std::vector<Hazard>& hazards = memo.hazards[bot->GetGUID()];
     for (Mark const& mark : st.marks)
     {
         int32 const left = static_cast<int32>(mark.landsMs - now);
         if (left > 0)
-            memo.hazards.push_back({mark.at, RF_MARK_RADIUS, "mark", left < static_cast<int32>(URGENT_MARK_MS)});
+            hazards.push_back({mark.at, RF_MARK_RADIUS, "mark", left < static_cast<int32>(URGENT_MARK_MS)});
     }
 
     for (Position const& puddle : st.sticky)
-        memo.hazards.push_back({puddle, RF_STICKY_RADIUS, "sticky", true});
+        hazards.push_back({puddle, RF_STICKY_RADIUS, "sticky", true});
 
     bool const kiter = IsKiterBot(bot, st);
     Creature* towed = nullptr;
@@ -99,7 +112,7 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState& st)
         for (Wet const& wet : st.wet)
         {
             bool const urgent = wet.flooding || wet.warningLeftMs < URGENT_WARNING_MS;
-            memo.hazards.push_back({wet.at, RF_FLOOD_RADIUS, "flood", urgent});
+            hazards.push_back({wet.at, RF_FLOOD_RADIUS, "flood", urgent});
         }
 
     bool const gassed = std::find(st.gasCarriers.begin(), st.gasCarriers.end(), bot->GetGUID()) != st.gasCarriers.end();
@@ -107,28 +120,28 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, RfState& st)
         for (ObjectGuid const& guid : st.gasCarriers)
             if (Player* carrier = ObjectAccessor::FindPlayer(guid))
                 if (IccSameInstance(bot, carrier))
-                    memo.hazards.push_back({carrier->GetPosition(), RF_VILE_GAS_RADIUS, "gas", true});
+                    hazards.push_back({carrier->GetPosition(), RF_VILE_GAS_RADIUS, "gas", true});
 
     bool const wantsOozes = kiter || IsCarrierBot(bot, st);
     for (Creature* ooze : Resolve(bot, st.bigOozes))
     {
         if (ooze->FindCurrentSpellBySpellId(SPELL_RF_UNSTABLE_OOZE_EXPLOSION))
-            memo.hazards.push_back({ooze->GetPosition(), BURST_CLEAR, KIND_BURST, true});
+            hazards.push_back({ooze->GetPosition(), BURST_CLEAR, KIND_BURST, true});
         else if (!wantsOozes)
-            memo.hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "ooze", false});
+            hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "ooze", false});
     }
 
     if (!wantsOozes)
         for (Creature* ooze : Resolve(bot, st.littleOozes))
-            memo.hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "little", false});
+            hazards.push_back({ooze->GetPosition(), RF_RADIATING_RADIUS, "little", false});
 
-    return memo.hazards;
+    return hazards;
 }
 
 char const* GetRfHazardKind(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
-    RfState* st = LiveState(botAI, &boss);
+    RfState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive())
         return nullptr;
@@ -146,7 +159,7 @@ char const* GetRfHazardKind(PlayerbotAI* botAI)
 bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch)
 {
     Creature* boss = nullptr;
-    RfState* st = LiveState(botAI, &boss);
+    RfState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -246,7 +259,7 @@ bool FindRfDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
 bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot)
 {
     Creature* boss = nullptr;
-    RfState* st = LiveState(botAI, &boss);
+    RfState const* st = LiveState(botAI, &boss);
     if (!st || !ClearOfSpray(*st, boss, spot.GetPositionX(), spot.GetPositionY(), DODGE_TRIGGER))
         return false;
 
@@ -257,7 +270,7 @@ bool IsRfDodgeSpotClear(PlayerbotAI* botAI, Position const& spot)
 
 bool IsRfHazardHeld(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     return st && (st->spray || LiveMarks(*st, getMSTime()));
 }
 }

@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "RotfaceCommon.h"
 
@@ -31,34 +30,12 @@ struct Wet
     int32 warningLeftMs = 0;
 };
 
-struct Hazard
-{
-    Position at;
-    float radius = 0.0f;
-    char const* kind = "";
-    bool urgent = false;
-};
-
 struct Stand
 {
     uint8 id = 0;
     Position spot;
     bool held = false;
     bool parked = false;
-};
-
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
-struct HazardMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    std::vector<Hazard> hazards;
 };
 
 struct RfState
@@ -95,13 +72,10 @@ struct RfState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
-    std::unordered_map<ObjectGuid, HazardMemo> hazards;
 };
 
-extern RaidInstanceState<RfState> rfStates;
-
-RfState* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+RfState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade);
 void TickRfEncounter(PlayerbotAI* botAI);
 }
 

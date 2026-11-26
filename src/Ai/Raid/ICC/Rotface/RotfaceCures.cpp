@@ -176,7 +176,7 @@ void UpdateDispel(RfState& st, std::vector<Player*> const& members, Creature* bo
 
 Player* GetRfDispelTarget(PlayerbotAI* botAI, char const*& spell)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -201,7 +201,7 @@ Player* GetRfDispelTarget(PlayerbotAI* botAI, char const*& spell)
 bool GetRfCureWalk(PlayerbotAI* botAI, Position& spot)
 {
     Creature* boss = nullptr;
-    RfState* st = LiveState(botAI, &boss);
+    RfState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive())
         return false;
@@ -238,7 +238,7 @@ bool GetRfCureWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsRfCureWalkHeld(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     return st && st->cureWalk.count(botAI->GetBot()->GetGUID());
 }
 

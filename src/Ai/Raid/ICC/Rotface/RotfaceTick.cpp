@@ -24,6 +24,7 @@
 #include "RotfaceDefensives.h"
 #include "RotfaceKite.h"
 #include "RotfaceStands.h"
+#include "RotfaceStateWrite.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"

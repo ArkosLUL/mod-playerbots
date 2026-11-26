@@ -236,7 +236,7 @@ void UpdateStand(RfState& st, Player* bot, Creature* boss)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    RfState* st = LiveState(botAI);
+    RfState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -249,7 +249,7 @@ bool IsRfHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; 
 bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot)
 {
     Creature* boss = nullptr;
-    RfState* st = LiveState(botAI, &boss);
+    RfState const* st = LiveState(botAI, &boss);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
     if (!stand || stand->parked)
         return false;
