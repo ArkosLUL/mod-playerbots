@@ -71,6 +71,7 @@ SHOCK_ESCAPE = "mimiron shock blast action"
 BOMB_BOT_REFUSED = re.compile(r"bombbot(\d+)")
 BOMB_BOT_AIM_LEAD_MS = 300
 BOMB_BOT_KILL_MS = 300
+SIREN_TAUNT_LEAD_MS = 500
 
 # Read from the source so a retune shows up here without a second edit.
 BOMB_RADIUS = radius("ULDUAR_MIMIRON_FROST_BOMB_RADIUS")
@@ -1939,34 +1940,75 @@ def bomb_tank_rows(trace: Trace, samples: Samples, lives: dict[int, dict]) -> di
 
     holds = sum(1 for rec in trace.of("act")
                 if rec.get("a") == BOMB_TANK_HOLD and rec.get("vd") == "OK" and rec.get("g") in tanks)
-    verdicts = collections.Counter(rec.get("vd") for rec in trace.of("act")
-                                   if rec.get("a") == BOMB_TANK_TAUNT and rec.get("g") in tanks)
+    tries = [rec for rec in trace.of("act") if rec.get("a") == BOMB_TANK_TAUNT and rec.get("g") in tanks]
+    verdicts = collections.Counter(rec.get("vd") for rec in tries)
     bear = {guid: share for guid in tanks if (share := bear_form_share(trace, guid, span)) is not None}
     return {"tanks": tanks, "taunts": taunts, "gaps": gaps, "spacing": spacing, "holds": holds,
-            "verdicts": verdicts, "bear": bear}
+            "verdicts": verdicts, "bear": bear, **siren_rows(trace, tanks, span, tries, lives, taunts)}
+
+
+def siren_rows(trace: Trace, tanks: set, span, tries: list[dict], lives: dict[int, dict],
+               taunts: dict[int, dict]) -> dict:
+    changes = {guid: aura_changes(trace, guid, (SPELL_DEAFENING_SIREN,)) for guid in tanks}
+    silenced = {guid: share for guid in tanks if (share := aura_share(changes[guid], span)) is not None}
+    failed = [rec for rec in tries if rec.get("vd") == "FAILED"]
+    refused = [rec for rec in failed if aura_on(changes[rec["g"]], rec["t"])]
+
+    bombs = set(lives)
+    blows = collections.Counter(rec.get("killer") for rec in combat_deaths(trace) if rec.get("killer") in bombs)
+    left = [guid for guid, cell in lives.items()
+            if not (guid in taunts and taunts[guid]["by"] in tanks)
+            and any(cell["first"] - SIREN_TAUNT_LEAD_MS <= rec["t"] <= cell["last"] for rec in refused)]
+    hit = sum(max(lives[guid].get("victims", 0) - (lives[guid].get("chased") in tanks), 0) for guid in left)
+    return {"silenced": silenced, "failed": len(failed), "refused": len(refused), "left": len(left),
+            "left_hit": hit, "left_dead": sum(blows[guid] for guid in left)}
+
+
+def aura_changes(trace: Trace, guid: int, spells) -> list[tuple[int, bool, int]]:
+    return [(rec["t"], rec.get("r") == 0, rec.get("s")) for rec in trace.of("aura")
+            if rec.get("d") == guid and rec.get("sp") in spells]
+
+
+def aura_spans(changes: list[tuple[int, bool, int]], start: int, stop: int) -> list[tuple[int, int]]:
+    first: dict = {}
+    for _, on, source in changes:
+        first.setdefault(source, on)
+    active = {source for source, on in first.items() if not on}
+    spans = []
+    since = start if active else None
+    for when, on, source in changes:
+        if when >= stop:
+            break
+        if on:
+            active.add(source)
+        else:
+            active.discard(source)
+        when = max(when, start)
+        if active and since is None:
+            since = when
+        elif not active and since is not None:
+            if when > since:
+                spans.append((since, when))
+            since = None
+    if since is not None and stop > since:
+        spans.append((since, stop))
+    return spans
+
+
+def aura_on(changes: list[tuple[int, bool, int]], when: int) -> bool:
+    return bool(aura_spans(changes, when, when + 1))
 
 
 def bear_form_share(trace: Trace, guid: int, span) -> float | None:
-    changes = [(rec["t"], rec.get("r") == 0) for rec in trace.of("aura")
-               if rec.get("d") == guid and rec.get("sp") in BEAR_FORMS]
+    return aura_share(aura_changes(trace, guid, BEAR_FORMS), span)
+
+
+def aura_share(changes: list[tuple[int, bool, int]], span) -> float | None:
     if not changes or not span or span[1] <= span[0]:
         return None
 
     start, stop = span
-    since = None if changes[0][1] else start
-    covered = 0
-    for when, on in changes:
-        if when <= start:
-            since = start if on else None
-        elif when < stop:
-            if on and since is None:
-                since = when
-            elif not on and since is not None:
-                covered += when - since
-                since = None
-    if since is not None:
-        covered += stop - since
-    return covered / (stop - start)
+    return sum(end - begin for begin, end in aura_spans(changes, start, stop)) / (stop - start)
 
 
 def show_bombbots(trace: Trace) -> None:
@@ -2014,6 +2056,10 @@ def show_bombbots(trace: Trace) -> None:
         bear = "".join(f"; {trace.name(g)[:10]} in a bear form {share * 100:.0f}% of phase 3"
                        for g, share in rows["bear"].items())
         print(f"  bomb tank taunt action: {verdicts}{bear}")
+        silenced = ", ".join(f"{trace.name(g)[:10]} {share * 100:.0f}%" for g, share in rows["silenced"].items())
+        print(f"  under Deafening Siren: silenced {silenced or 'never'} of phase 3; taunts failed under it"
+              f" {rows['refused']} of {rows['failed']} failed; bombs left untaunted after one {rows['left']},"
+              f" {rows['left_hit']} hit besides a tank, {rows['left_dead']} dead")
     print("\n  'chased' is the bomb's target in the snapshot before the blast; a step-out is chased when the nearest"
           " bomb was after the bot itself; the bomb tank is whoever held a p3bomb slot")
 

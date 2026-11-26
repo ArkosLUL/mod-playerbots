@@ -1198,6 +1198,73 @@ class BombTankPull(unittest.TestCase):
         self.assertIsNone(mm.bear_form_share(self.trace, BULWARK, (0, 6000)))
 
 
+LOOSE_BOMB = 4294970802
+SIREN_A = 4294970803
+SIREN_B = 4294970804
+
+
+def siren_snap(when: int) -> dict:
+    record = bombtank_snap(when)
+    if 3000 <= when <= 3500:
+        record["u"].append([LOOSE_BOMB, 20.0, 0.0, 364.0, 0.0, 100.0, 0.0, AGONY, 1, 0, 0, 0, 0, 0.0])
+    return record
+
+
+def siren_pull() -> list[dict]:
+    def siren(when: int, source: int, removed: int) -> dict:
+        return {"t": when, "e": "aura", "d": GUARD, "s": source, "sp": mm.SPELL_DEAFENING_SIREN, "r": removed}
+
+    records = [rec for rec in bombtank_pull() if rec.get("e") != "snap"]
+    records += [
+        {"t": 1, "e": "unit", "g": LOOSE_BOMB, "en": mm.NPC_BOMB_BOT, "n": "Bomb Bot"},
+        siren(800, SIREN_A, 0), siren(950, SIREN_B, 0), siren(1000, SIREN_A, 1), siren(1100, SIREN_B, 1),
+        siren(3000, SIREN_A, 0), siren(3500, SIREN_A, 1),
+        {"t": 3100, "e": "act", "g": GUARD, "a": mm.BOMB_TANK_TAUNT, "rel": 65.0, "vd": "FAILED"},
+        {"t": 4000, "e": "act", "g": GUARD, "a": mm.BOMB_TANK_TAUNT, "rel": 65.0, "vd": "FAILED"},
+        {"t": 3600, "e": "dmg", "s": LOOSE_BOMB, "d": AGONY, "sp": mm.SPELL_BOMB_BOT_BLAST, "a": 25000},
+        {"t": 3600, "e": "dmg", "s": LOOSE_BOMB, "d": SHADOW, "sp": mm.SPELL_BOMB_BOT_BLAST, "a": 9000},
+        {"t": 3600, "e": "death", "g": AGONY, "killer": LOOSE_BOMB, "blow": [LOOSE_BOMB, 25000]},
+    ]
+    records.sort(key=lambda rec: (rec.get("e") != "hdr", rec.get("t", 0)))
+    return records + [siren_snap(when) for when in range(0, 6000, 250)]
+
+
+class SirenPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700009.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in siren_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.rows = mm.bombbot_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_overlapping_sirens_hold_the_silence_until_the_last_lifts(self):
+        changes = mm.aura_changes(self.trace, GUARD, (mm.SPELL_DEAFENING_SIREN,))
+        self.assertEqual(mm.aura_spans(changes, 0, 6000), [(800, 1100), (3000, 3500)])
+        self.assertTrue(mm.aura_on(changes, 1050))
+        self.assertFalse(mm.aura_on(changes, 1100))
+
+    def test_the_share_of_phase_3_the_bomb_tank_spent_silenced(self):
+        self.assertAlmostEqual(self.rows["silenced"][GUARD], 800 / 6000)
+
+    def test_only_a_taunt_failed_under_the_siren_is_refused(self):
+        self.assertEqual((self.rows["failed"], self.rows["refused"]), (3, 2))
+
+    def test_a_bomb_left_untaunted_after_a_refused_taunt_and_what_it_hit(self):
+        self.assertEqual((self.rows["left"], self.rows["left_hit"], self.rows["left_dead"]), (1, 2, 1))
+
+    def test_the_view_prints_the_siren(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bombbots(self.trace)
+        self.assertIn("under Deafening Siren: silenced Guard 13% of phase 3; taunts failed under it 2 of 3 failed;"
+                      " bombs left untaunted after one 1, 2 hit besides a tank, 1 dead", out.getvalue())
+
+
 ACU = 4294970700
 ACU_MKII = 4294970701
 WARD = 5005

@@ -773,6 +773,12 @@ bomb. `mimiron bomb tank form` (`ACTION_RAID` + 5.5, above the taunt) casts Dire
 Form, on a druid bomb tank, and the hold also zeroes `caster form`, so his heals fail in form instead of
 shifting him out.
 
+**Deafening Siren silences his taunt.** Over 60 pulls all 112 failed bomb tank taunts, Growl and Dark
+Command alike, came under a fire bot's siren, and none of the 211 that landed. He stood in one a median
+~38% of phase 3 (16-87%), and bombs left untaunted after such a failure made 17 of one window's 20 Bomb
+Bot deaths, against 1 for its 116 taunted bombs. So the siren screen covers him too
+([fire bots](#emergency-fire-bots-are-kept-and-dodged)).
+
 **It is the one Mimiron add that takes a snare.** Its immunity set **−263** leaves `SNARE`, `ROOT`, `STUN`,
 `FREEZE`, `GRIP` and `KNOCKOUT` off, all of which the Assault Bot's **−285** carries; at 8.0 yd/s a
 second of extra approach is most of a cast. `mimiron slow bomb
@@ -1294,7 +1300,7 @@ stood in some lane at a time.
 The bot's own spot is judged at 3.5 each side, a destination at `_SPRAY_STAND_HALF_WIDTH` (4.5), and the
 sidestep lands at 5.0, since a lane jumps whenever a spray puts out its flame. `IsMimironSpotFireBotSafe`
 refuses every spray lane for everyone and the siren's 13 yd (its 10 plus both object sizes,
-as area auras count them) for casters and healers in 25-man,
+as area auras count them) for casters, healers and the bomb tank (`IsMimironSirenScreened`) in 25-man,
 in `IsMimironSpotSafe` and the fan; `mimiron fire bot action` (`ACTION_RAID + 3`) steps sideways out of the
 lane, or away from the siren without interrupting, since losing a cast to leave a silence defeats the
 point. It ranks below the fire dodge, whose fan already refuses the line and the silence, since a fire
@@ -1709,8 +1715,10 @@ bot stands in its lane) with the hits within 3 s of one, and the ladder legs by 
 blast victim chased when the bomb targeted it in the snapshot 300 ms before, times each bomb's first
 roster taunt from its first snapshot, and takes whoever held a `p3bomb` slot as the bomb tank, measured
 off the unit through phase 3 and, at each blast on him, off the bomb's first snapshot, with his taunt
-action verdicts and, for a druid, his share of phase 3 in a bear form; `--bomb` counts as a walk-in any
-accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
+action verdicts, for a druid his share of phase 3 in a bear form, and his share under any fire bot's
+siren, the taunts that failed under it, and the bombs no bomb tank taunted after one (from 0.5 s before
+the bomb's first snapshot) with their kills and blast victims besides a tank; `--bomb` counts as a
+walk-in any accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
 escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
 ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing net of overheal, and
