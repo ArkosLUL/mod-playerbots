@@ -6,7 +6,29 @@
 
 #include "FrostGiantState.h"
 
+#include "FrostGiantStateWrite.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Timer.h"
+
 namespace IccFrostGiant
 {
+namespace
+{
+constexpr uint32 RFG_STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<RfgState> sRfgState;
+
+RfgState const* LiveState(PlayerbotAI* botAI)
+{
+    if (!RfgGiant(botAI))
+        return nullptr;
+
+    RfgState const* state = sRfgState.Find(botAI->GetBot()->GetInstanceId());
+    if (!state || !state->updatedMs || getMSTimeDiff(state->updatedMs, getMSTime()) > RFG_STATE_STALE_MS)
+        return nullptr;
+
+    return state;
+}
 }

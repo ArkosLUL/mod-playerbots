@@ -35,7 +35,7 @@ std::vector<EncounterHelpers::HazardCircle> BuildCarrierHazards(PlayerbotAI* bot
     if (!RfgGiant(botAI) || Carries(bot) || Cured(bot) || IsTankPlayer(bot))
         return hazards;
 
-    RfgState* state = sRfgState.Find(bot->GetInstanceId());
+    RfgState const* state = LiveState(botAI);
     for (Player* member : MembersOnMap(bot))
     {
         if (member == bot || !Carries(member))
@@ -64,10 +64,7 @@ RfgWalk RfgPairWalk(PlayerbotAI* botAI)
 {
     RfgWalk walk;
     Player* bot = botAI->GetBot();
-    if (!RfgGiant(botAI))
-        return walk;
-
-    RfgState* state = sRfgState.Find(bot->GetInstanceId());
+    RfgState const* state = LiveState(botAI);
     if (!state)
         return walk;
 

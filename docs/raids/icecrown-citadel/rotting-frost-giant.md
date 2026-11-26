@@ -1,8 +1,9 @@
 # Rotting Frost Giant
 
 No boss state: slug `rotting-frost-giant`, prefix `rfg.` (`icc.` is raid-wide only). Code: stem
-`FrostGiant` (`src/Ai/Raid/ICC/FrostGiant/`), node `icc rotting frost giant plague`; the
-definition's tick opens the pull with `IccMarkPull` while the gate is live. Raid conventions:
+`FrostGiant` (`src/Ai/Raid/ICC/FrostGiant/`), node `icc rotting frost giant plague`; while the
+gate is live, the definition's tick opens the pull with `IccMarkPull` and deals the pairs every
+250 ms, and pairs no tick refreshed for 1 s read as missing. Raid conventions:
 [README.md](README.md). Core: `npc_rotting_frost_giant`, `spell_frost_giant_death_plague`
 (`icecrown_citadel.cpp`). Entries 38490 (10) and 38494 (25), the same on heroic.
 

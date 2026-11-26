@@ -12,6 +12,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "FrostGiantStateWrite.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "Playerbots.h"

@@ -12,7 +12,6 @@
 #include "FrostGiantCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccFrostGiant
@@ -26,8 +25,7 @@ struct RfgState
     uint32 updatedMs = 0;
 };
 
-extern RaidInstanceState<RfgState> sRfgState;
-
+RfgState const* LiveState(PlayerbotAI* botAI);
 void RfgTick(PlayerbotAI* botAI);
 }
 
