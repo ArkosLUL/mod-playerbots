@@ -7,11 +7,14 @@
 #include "ICCDefinitions.h"
 
 #include "FrostGiantActions.h"
+#include "FrostGiantPlague.h"
+#include "FrostGiantState.h"
+#include "FrostGiantTriggers.h"
 #include "ICCData.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_FrostGiant.h"
-#include "FrostGiantTriggers.h"
 #include "Strategy.h"
+
+using namespace IccFrostGiant;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
