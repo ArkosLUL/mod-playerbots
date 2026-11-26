@@ -171,7 +171,7 @@ kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastes
 while Shatter Chest's timer `65272` on him has under 30 s left** (`_LAST_WAVE_CACHE_MS`; once it
 has expired, the 12% rule alone), so the third wave (landing ~2:34.5) never gets breakers before
 3:00: in window 55d every miss was over 12% there, and ranged spent 32-162 bot-seconds on it before
-3:00 for a fire at ~2:50 at best.
+3:00 for a fire at ~2:49 at best.
 
 **Freed mages melt the other blocks.** `EVENT_MAGE_MELT_ICE` casts `64528` (aura 89: 10% of the
 block a second for 10 s) on each helper block lacking it, one every 2 s as the mage's own casts
@@ -791,8 +791,8 @@ the second landing (1:46) and split after it, 269k against 214k to the third lan
 37% against 22% / 2%. Over a pull:
 - Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 go to druid and
   priest blocks after both mages and shamans are free, which Melt Ice frees anyway; the last wave
-  (third landing, always ~2:34.5) took 30-150 before 3:00 whenever he was over 12% then, for a fire
-  at ~2:49 at best, before the cache-timer skip (above).
+  (third landing, always ~2:34.5) took 32-162 before 3:00 in every miss until the cache-timer skip
+  (above).
 - Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:
   285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46.
 - 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
