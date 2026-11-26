@@ -190,13 +190,31 @@ bool FlameLeviathanVehicleAction::ThrowPassenger(Unit* boss)
     return true;
 }
 
-bool FlameLeviathanVehicleAction::LoadIntoCatapult()
+bool FlameLeviathanVehicleAction::GrabInFlight()
+{
+    if (!_grabMs)
+        return false;
+
+    uint32 const since = getMSTimeDiff(_grabMs, getMSTime());
+    if (since < _grabFlightMs)
+        return true;
+
+    Unit* crate = since < ULDUAR_FL_GRAB_HOLD_MAX_MS ? botAI->GetUnit(_grabbedCrate) : nullptr;
+    if (crate && crate->IsAlive() && !crate->GetVehicle())
+        return true;
+
+    _grabMs = 0;
+    return false;
+}
+
+bool FlameLeviathanVehicleAction::LoadIntoCatapult(bool& held)
 {
     Unit* demolisher = FlameLeviathanRiddenVehicle(bot);
     if (!demolisher || !FlameLeviathanWantsCatapult(botAI, bot))
         return false;
 
-    if (!botAI->CastVehicleSpell(SPELL_FL_LOAD_INTO_CATAPULT, _vehicleBase))
+    held = GrabInFlight();
+    if (held || !botAI->CastVehicleSpell(SPELL_FL_LOAD_INTO_CATAPULT, _vehicleBase))
         return false;
 
     if (!demolisher->HasAura(SPELL_FL_LOAD_INTO_CATAPULT, bot->GetGUID()))
@@ -239,11 +257,12 @@ bool FlameLeviathanVehicleAction::CatapultPassengerAction()
 
 bool FlameLeviathanVehicleAction::ChopperPassengerAction()
 {
-    if (!FlameLeviathanEngaged(botAI))
+    if (!FlameLeviathanEngaged(botAI) || FlameLeviathanToldToLeave(bot))
         return RequestVehicleExit(bot);
 
-    Unit* demolisher = FlameLeviathanFerryTarget(botAI, bot, _vehicleBase);
-    if (!demolisher || _vehicleBase->GetExactDist2d(demolisher) > ULDUAR_FL_FERRY_HOP_DIST)
+    Unit* demolisher = FlameLeviathanFerryTarget(bot);
+    if (!demolisher || _vehicleBase->GetExactDist2d(demolisher) > ULDUAR_FL_FERRY_HOP_DIST ||
+        !FlameLeviathanGunnerless(demolisher))
         return false;
 
     if (!RequestVehicleExit(bot))
@@ -400,6 +419,9 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
 
 bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
 {
+    if (FlameLeviathanToldToLeave(bot))
+        return RequestVehicleExit(bot);
+
     Unit* demolisher = FlameLeviathanRiddenVehicle(bot);
 
     if ((FlameLeviathanIsPursued(bot) || FlameLeviathanIsRamTarget(bot)) && demolisher &&
@@ -418,7 +440,8 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
         }
     }
 
-    if (LoadIntoCatapult())
+    bool loadHeld = false;
+    if (LoadIntoCatapult(loadHeld))
         return true;
 
     SpellInfo const* grabInfo = sSpellMgr->GetSpellInfo(SPELL_FL_GRAB_CRATE);
@@ -426,7 +449,8 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
     auto const grabOnCooldown = [grabInfo, charm]
     { return !grabInfo || !charm || charm->GetGlobalCooldownMgr().HasGlobalCooldown(grabInfo); };
 
-    if (demolisher && demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_CRATE_GRAB_CEILING && !grabOnCooldown())
+    if (!loadHeld && demolisher && demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_CRATE_GRAB_CEILING &&
+        !grabOnCooldown())
     {
         GuidVector npcs = AI_VALUE(GuidVector, "nearest npcs");
         for (auto const& guid : npcs)
@@ -438,8 +462,12 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
             if (crate->GetDistance(bot) >= ULDUAR_FL_CRATE_GRAB_RANGE)
                 continue;
 
+            float const flight = crate->GetExactDist(bot) / ULDUAR_FL_GRAB_CRATE_SPEED;
             if (CastVehicle(SPELL_FL_GRAB_CRATE, crate))
             {
+                _grabbedCrate = crate->GetGUID();
+                _grabMs = getMSTime();
+                _grabFlightMs = static_cast<uint32>(flight * IN_MILLISECONDS) + ULDUAR_FL_GRAB_LAND_SLACK_MS;
                 if (grabOnCooldown())
                     FlameLeviathanTakeCrate(bot, crate);
                 return true;
@@ -1207,7 +1235,7 @@ std::optional<Position> FlameLeviathanDriveAction::DetourToClearGoal(Unit* boss,
 bool FlameLeviathanDriveAction::Ferry(Unit* boss, char const*& branch)
 {
     Player* passenger = FlameLeviathanChopperPassenger(_vehicleBase);
-    Unit* demolisher = passenger ? FlameLeviathanFerryTarget(botAI, passenger, _vehicleBase) : nullptr;
+    Unit* demolisher = passenger ? FlameLeviathanFerryTarget(passenger) : nullptr;
     if (!demolisher)
         return false;
 

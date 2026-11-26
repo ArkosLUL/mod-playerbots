@@ -26,6 +26,7 @@ import contextlib  # noqa: E402
 import datetime  # noqa: E402
 import io  # noqa: E402
 import math  # noqa: E402
+import types  # noqa: E402
 from unittest import mock  # noqa: E402
 
 import postmortem  # noqa: E402
@@ -1054,6 +1055,36 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertEqual(flame_leviathan.gun_seat_state("900", 900, seat_of), "no gun seat")
         self.assertEqual(flame_leviathan.gun_seat_state("13", 900, seat_of), "held by a bot reading fl.seat 6")
         self.assertEqual(flame_leviathan.gun_seat_state("14", 900, seat_of), "held by a bot reading fl.seat 8")
+
+    def test_gun_seat_losses_mark_each_turn_to_the_demolishers_own_guid(self):
+        track = [("11", 0, 500), ("900", 500, 900), ("900", 900, 1200), ("0", 1200, 1500), ("900", 1500, 2000)]
+        self.assertEqual(flame_leviathan.gun_seat_losses(track, 900), [500, 1500])
+        self.assertEqual(flame_leviathan.gun_seat_losses([("900", 0, 100)], 900), [0])
+
+    def test_gun_loss_cause_reads_the_grab_race_before_a_second_load(self):
+        loads = [(10000, 11, 900), (20000, 12, 900), (30000, 13, 901)]
+        grabs = {11: [9200], 12: [15000], 13: [29500]}
+        casts = [(10000, 11, 900), (20000, 12, 900), (20100, 14, 900), (30000, 13, 901)]
+        cause = flame_leviathan.gun_loss_cause
+        self.assertEqual(cause(10300, 900, loads, grabs, casts), "grab in flight")
+        self.assertEqual(cause(20300, 900, loads, grabs, casts), "two loads")
+        self.assertEqual(cause(30300, 900, loads, grabs, casts), "other")
+        self.assertEqual(cause(26000, 900, loads, grabs, casts), "other")
+
+    def test_crew_tier_puts_hunters_behind_the_ranged_that_can_ride(self):
+        self.assertEqual(flame_leviathan.crew_tier("ranged", 8), "rider")
+        self.assertEqual(flame_leviathan.crew_tier("ranged", flame_leviathan.HUNTER_CLASS), "hunter")
+        self.assertEqual(flame_leviathan.crew_tier("heal", 5), "other")
+
+    def test_idle_rear_seats_count_a_raider_on_foot_until_they_die(self):
+        frames = [types.SimpleNamespace(t=t, hulls={900: (0, 0, 100)}) for t in range(0, 10000, 1000)]
+        fl = types.SimpleNamespace(frames=frames, deaths={11: 5000}, end=9000)
+        seats = {11: [(flame_leviathan.ON_FOOT, 0, 10000)], 12: [(flame_leviathan.CHOPPER_PASSENGER, 0, 10000)]}
+        manned = {900: [("13", 0, 10000)]}
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, manned, {}), (4000, {12}))
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, manned, {11: [("1", 0, 10000)]}), (0, set()))
+        free = {900: [("13", 0, 2000), ("0", 2000, 10000)]}
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, free, {}), (1000, {12}))
 
 
 class HodirReader(unittest.TestCase):

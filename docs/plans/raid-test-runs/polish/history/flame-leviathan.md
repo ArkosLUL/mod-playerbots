@@ -253,3 +253,74 @@ ended at 2:05.2, hull at 1.3. Two reroute gaps fixed in `Kite()`/`KiteAwayNode`:
 from inside a patch's reach a 60 yd leg through it counted clear, so the reroute now needs the 30 yd
 lookahead clear too, or the next tick walls it and the full fan's turn-back returns. The new reader
 docstrings went (comments rule).
+
+## Round 5 (build 82c682723, window55d)
+
+**Data.** `window55d-flame-leviathan-10n-job4.md` (27 valid of 40),
+`window55d-flame-leviathan-25n-job3.md` (20 valid of 47). All 47 valid traces through `--hulls`, `--kite`, `--vents`, `--pyrite`,
+`--mechanics` and the new `--rides`; frozen 10n pulls through a boss-health scan. Hard mode in every
+pull (mhp 268.9M / 88.4M).
+
+**Deaths, all on foot.** 10n (40 pulls): Lash 82, Vents 32, Ram 28, Fury 27, Inferno 25, Barrage 12;
+each wipe 10-13. Of the 127 deaths in valid 10n wipes, 54 came with a chopper alive and 51 of those
+had no pickup assigned. 25n (47): Inferno 28, Fury 14, Vents 12, Ram 9, Barrage 7, ≤4 a
+valid pull. 10n hull damage by spell: Vents 24.5%, Barrage 22.5%, Ram 20.0%, Inferno 11.8%, Hammer
+10.3%, Lash 9.7%.
+
+**Previous fix (r4), by mechanic.** `--kite` per design, 10n / 25n: starts within 90° of his bearing
+A 3/6%, B 11/10%, C 10/15% (was 23-25%); closing over 8 yd 10-15% / 11-16% (27-28%); turn-backs A
+30/21%, B 10/16%, C 19/10% (28-29%); reroutes 28 / 20; stalled 1.6-3.9% (4.6-5.4%). Ram share of
+10n hull damage A 21.9%, B 18.0%, C 20.7% (wipes 17-45%); Ram the top cause of the first hull lost
+in 4 of 11 10n wipes (r4: 7); `gunner catapult` spans 1 (3), `fl.unload pursued` 5. Works in part.
+
+**Failure picked: ferry and pickup legs bounce off the Inferno dodge.** uld9 10n (`603_354`): Ulddah
+was thrown from demolisher 1481 at 2:14, boarded Ulddak's chopper at 2:58; Ulddak's `fl.drive` went
+`ferry`, `hazard:inferno`, `ferry` every 1-2 s from 2:59 to 3:32 at ~(280, -15), 45 yd short of 1481
+at (273, 31), which died at 3:35 with its gun empty since 2:14. Over all valid pulls a ferry run
+ended in an Inferno dodge 388 of 618 times at 10n (63%), 612 of 1007 at 25n (61%); pickups 49% /
+46%; station runs, which detour, 21% / 15%. A bounced ride back to a gun took a median 25.1 s
+against 3.3 s (10n), 20.0 against 3.2 (25n); a bounced walk to a pickup 6.2 against 2.9, 5.1 against
+2.3. `--rides` baseline: 10n pickups bounced 50 of 130, rides to a gun 29 of 95, rides that never
+reached a gun 18 with a ferry leg (13 bounced) and 17 with none; 25n 70 of 247, 53 of 222, 12 (6) and
+13. In 10n wipes a demolisher's gun sat empty with a ranged bot in a rear seat for 24% of live
+demolisher time, 10% in kills. Cause: `FlameLeviathanDriveAction::Ferry()` and `Pickup()`
+(`FlameLeviathanActions.cpp`) drove straight at the goal, while `HoldStation` routes through
+`DetourAroundFire`. A bug: the strategy intends the ride.
+
+**Second, probe only: unboardable guns.** uld13 10n (`603_347`): Uldhag sat in Uldhai's chopper
+1:15-5:23; its demolisher 1487's gun was empty 2:11-5:25 and Uldhai never ran `ferry` after 1:17.
+uld9 10n: 1487's gun empty 3:16-5:39 with Ulddah and Ulddac aboard choppers, no ferry. uld21 25n
+(`603_215`): demolisher 1540's gun empty 2:14-5:19; Uldpau's chopper went `station` with Uldpap (its
+gunner) aboard at 2:41, and Uldpap regunned another demolisher at 3:00. `FlameLeviathanFerryTarget`
+and boarding take only guns `FlameLeviathanGunnerless` calls free, so it read them manned; the trace
+cannot show the core's seat registry, and throw timing does not separate these from the 363 of 403
+throws whose gun was manned again. `fl.gunseat` notes it.
+
+**Fix.** `FlameLeviathanActions.cpp`: `Ferry`/`Pickup` take `boss` and the branch name;
+`DetourToClearGoal` runs `DetourAroundFire(boss, goal, true)` unless the goal lies inside a fire's
+reach + 8 yd margin, where no detour clears it (straight, as before), and the leg notes
+`ferry:detour` / `pickup:detour`. `FlameLeviathanCrew.cpp` `TickSeats` sets `fl.gunseat` per driven
+demolisher (gun seat passenger, else catapult passenger, `0`, or the demolisher's own guid when it
+has no gun seat) and drops it to `0` once undriven; `FlameLeviathanState.h` holds it, the tick's
+reset clears it. Same code with a real player: the legs belong to whoever drives the chopper; the
+probe reads the core. No shared code. Reader `--rides` (helpers `fire_bounces`, `gun_seat_state`,
+tested); doc updated.
+
+**Review.** A dead demolisher kept its last `fl.gunseat` holder to the pull's end, which `--rides`
+listed as a stale seat; now pruned. `--rides` no longer fails on a chopper driver without `fl.drive`
+notes (a real player). Replaying `DetourToClearGoal` on window55d's bounced legs: ferries detour
+(mostly turning 1.2-1.8 rad), 65-73% of pickups keep the goal in fire's band and stay straight.
+
+**Next window should show.** `--rides`: legs bounced 10n ferry ≲100 (388), pickup ≲140 (192);
+bounced rides to a gun ≲10% (10n 31%, 25n 24%); fire detours taken >0; fewer rides that never
+reached a gun (10n 35). `--hulls`: no `ferry`/`pickup` driver share rising at `station`'s cost.
+`fl.gunseat`: for every gun `--rides` lists, whether the core holds a bot elsewhere (stale seat), no
+seat, or nothing (then the bug is in the ferry target). Outcome: fewer 10n Lash deaths with a
+chopper alive, B and C 10n back to ≥6 clean; 25n still clean.
+
+**Question Q2 (plan).** A chopper rear seat or demolisher gun goes to whoever reaches it: a healer
+whose hull died sat in a rear seat 3 min with no gunnerless demolisher (uld9 10n) while a rider
+walked to its death, and healers took empty guns and never loaded again (uld18, uld30 10n), ending
+that demolisher's throws. Choices: keep; ferry ranged DPS first and have a non-ranged gunner give
+the gun to a ranged DPS ferried to it; also drop a rear-seat passenger with nowhere to go once a
+raider on foot has no pickup. Recommended: both, after this window's `fl.gunseat` reading.

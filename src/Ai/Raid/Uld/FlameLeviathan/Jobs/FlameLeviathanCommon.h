@@ -238,6 +238,10 @@ inline constexpr uint32 ULDUAR_FL_SEAT_CLAIM_MS = 15000;
 inline constexpr uint32 ULDUAR_FL_SEAT_CLAIM_GRACE_MS = 2000;
 inline constexpr uint32 ULDUAR_FL_RIDER_CAP_25 = 2;
 inline constexpr uint32 ULDUAR_FL_RIDER_CAP_10 = 1;
+inline constexpr float ULDUAR_FL_GRAB_CRATE_SPEED = 40.0f;
+inline constexpr uint32 ULDUAR_FL_GRAB_LAND_SLACK_MS = 1000;
+inline constexpr uint32 ULDUAR_FL_GRAB_HOLD_MAX_MS = 5000;
+inline constexpr float ULDUAR_FL_CATAPULT_STACK_YD = 4.5f;
 
 inline constexpr float ULDUAR_FL_PICKUP_ARRIVE = 3.0f;
 inline constexpr uint32 ULDUAR_FL_PICKUP_TIMEOUT_MS = 20000;
@@ -262,6 +266,7 @@ bool FlameLeviathanInConeRange(Unit* caster, Unit* target, float radius);
 bool FlameLeviathanFaceForCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
 bool FlameLeviathanInCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
 bool FlameLeviathanCrewUsable(Player* member);
+bool FlameLeviathanCanRide(Player* member);
 Position FlameLeviathanCornerPostPoint(uint8 index);
 bool FlameLeviathanInArena(Position const& pos, float margin = 0.0f);
 float FlameLeviathanDemolisherStandDist(Unit* boss);

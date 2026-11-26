@@ -14,6 +14,8 @@
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "Timer.h"
 #include "UldScripts.h"
 #include "Unit.h"
@@ -54,6 +56,175 @@ ObjectGuid FlameLeviathanGunSeatHolder(Unit* demolisher)
     Unit* loaded = kit->GetPassenger(ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT);
     return loaded ? loaded->GetGUID() : ObjectGuid::Empty;
 }
+
+uint8 FlameLeviathanCrewTier(Player* member)
+{
+    if (FlameLeviathanCanRide(member))
+        return 0;
+
+    return PlayerbotAI::IsRangedDps(member, true) ? 1 : 2;
+}
+
+bool FlameLeviathanCanStepOff(Player* member)
+{
+    Vehicle* vehicle = member->GetVehicle();
+    VehicleSeatEntry const* seat = vehicle ? vehicle->GetSeatForPassenger(member) : nullptr;
+    return GET_PLAYERBOT_AI(member) && seat && seat->CanEnterOrExit();
+}
+
+Player* FlameLeviathanSwapGunner(Unit* demolisher)
+{
+    Vehicle* kit = demolisher->GetVehicleKit();
+    if (!kit || kit->GetPassenger(ULDUAR_FL_DEMOLISHER_CATAPULT_SEAT))
+        return nullptr;
+
+    Unit* seat = kit->GetPassenger(ULDUAR_FL_DEMOLISHER_GUNNER_SEAT);
+    Vehicle* seatKit = seat ? seat->GetVehicleKit() : nullptr;
+    Unit* passenger = seatKit ? seatKit->GetPassenger(0) : nullptr;
+    Player* gunner = passenger ? passenger->ToPlayer() : nullptr;
+    return gunner && !PlayerbotAI::IsRangedDps(gunner, true) && FlameLeviathanCanStepOff(gunner) ? gunner : nullptr;
+}
+
+Unit* FlameLeviathanListed(std::vector<Unit*> const& demolishers, ObjectGuid guid)
+{
+    auto const it = std::find_if(demolishers.begin(), demolishers.end(),
+                                 [guid](Unit* demolisher) { return demolisher->GetGUID() == guid; });
+    return it != demolishers.end() ? *it : nullptr;
+}
+
+bool FlameLeviathanReserved(FlameLeviathanState const& state, ObjectGuid demolisher)
+{
+    return std::any_of(state.ferry.begin(), state.ferry.end(),
+                       [demolisher](auto const& entry) { return entry.second == demolisher; });
+}
+
+void AssignFerries(FlameLeviathanState& state, std::vector<Player*>& passengers, std::vector<Unit*> const& gunnerless,
+                   std::vector<Unit*> const& swappable)
+{
+    std::sort(passengers.begin(), passengers.end(),
+              [](Player* a, Player* b)
+              {
+                  uint8 const tierA = FlameLeviathanCrewTier(a);
+                  uint8 const tierB = FlameLeviathanCrewTier(b);
+                  return tierA != tierB ? tierA < tierB : a->GetGUID() < b->GetGUID();
+              });
+
+    std::vector<ObjectGuid> taken;
+    auto const open = [&taken](Unit* demolisher)
+    { return demolisher && std::find(taken.begin(), taken.end(), demolisher->GetGUID()) == taken.end(); };
+    auto const nearest = [&open](Player* passenger, std::vector<Unit*> const& demolishers) -> Unit*
+    {
+        Unit* best = nullptr;
+        for (Unit* demolisher : demolishers)
+            if (open(demolisher) &&
+                (!best || passenger->GetExactDist2d(demolisher) < passenger->GetExactDist2d(best)))
+                best = demolisher;
+        return best;
+    };
+
+    std::vector<ObjectGuid> aboard;
+    for (Player* passenger : passengers)
+    {
+        ObjectGuid const guid = passenger->GetGUID();
+        aboard.push_back(guid);
+        bool const rider = FlameLeviathanCanRide(passenger);
+
+        Unit* target = nullptr;
+        if (auto const it = state.ferry.find(guid); it != state.ferry.end())
+        {
+            Unit* kept = FlameLeviathanListed(gunnerless, it->second);
+            if (!kept && rider)
+                kept = FlameLeviathanListed(swappable, it->second);
+            if (open(kept))
+                target = kept;
+        }
+
+        if (!target)
+            if (auto const it = state.origin.find(guid); it != state.origin.end())
+                if (Unit* own = FlameLeviathanListed(gunnerless, it->second); open(own))
+                    target = own;
+
+        if (!target)
+            target = nearest(passenger, gunnerless);
+
+        if (!target && rider)
+            target = nearest(passenger, swappable);
+
+        if (!target)
+        {
+            state.ferry.erase(guid);
+            continue;
+        }
+
+        taken.push_back(target->GetGUID());
+        state.ferry.Set(guid, target->GetGUID());
+    }
+
+    std::vector<ObjectGuid> landed;
+    for (auto const& entry : state.ferry)
+        if (std::find(aboard.begin(), aboard.end(), entry.first) == aboard.end())
+            landed.push_back(entry.first);
+
+    for (ObjectGuid const& guid : landed)
+        state.ferry.erase(guid);
+}
+
+void DealDrops(FlameLeviathanState& state, std::vector<Player*> const& passengers, std::vector<Unit*> const& swappable,
+               std::vector<Player*>& unserved)
+{
+    std::vector<ObjectGuid> leave;
+    std::vector<Player*> idle;
+    for (Player* passenger : passengers)
+    {
+        auto const it = state.ferry.find(passenger->GetGUID());
+        if (it == state.ferry.end())
+        {
+            if (FlameLeviathanCanStepOff(passenger))
+                idle.push_back(passenger);
+            continue;
+        }
+
+        Unit* demolisher = FlameLeviathanListed(swappable, it->second);
+        Unit* chopper = passenger->GetVehicleBase();
+        if (demolisher && chopper && chopper->GetExactDist2d(demolisher) <= ULDUAR_FL_FERRY_HOP_DIST)
+            if (Player* gunner = FlameLeviathanSwapGunner(demolisher))
+                leave.push_back(gunner->GetGUID());
+    }
+
+    std::sort(idle.begin(), idle.end(),
+              [](Player* a, Player* b)
+              {
+                  uint8 const tierA = FlameLeviathanCrewTier(a);
+                  uint8 const tierB = FlameLeviathanCrewTier(b);
+                  return tierA != tierB ? tierA > tierB : a->GetGUID() < b->GetGUID();
+              });
+    std::sort(unserved.begin(), unserved.end(),
+              [](Player* a, Player* b)
+              {
+                  uint8 const tierA = FlameLeviathanCrewTier(a);
+                  uint8 const tierB = FlameLeviathanCrewTier(b);
+                  return tierA != tierB ? tierA < tierB : a->GetGUID() < b->GetGUID();
+              });
+
+    for (size_t i = 0; i < unserved.size() && i < idle.size(); ++i)
+    {
+        if (FlameLeviathanCrewTier(idle[i]) < FlameLeviathanCrewTier(unserved[i]))
+            break;
+
+        leave.push_back(idle[i]->GetGUID());
+    }
+
+    std::vector<ObjectGuid> withdrawn;
+    for (ObjectGuid const& guid : state.drop)
+        if (std::find(leave.begin(), leave.end(), guid) == leave.end())
+            withdrawn.push_back(guid);
+
+    for (ObjectGuid const& guid : withdrawn)
+        state.drop.erase(guid);
+
+    for (ObjectGuid const& guid : leave)
+        state.drop.insert(guid);
+}
 }
 
 void TickSeats(FlameLeviathanState& state, Player* bot)
@@ -64,8 +235,10 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
 
     uint32 const now = getMSTime();
     std::vector<Player*> onFoot;
+    std::vector<Player*> passengers;
     std::vector<Unit*> choppers;
     std::vector<Unit*> gunnerless;
+    std::vector<Unit*> swappable;
     std::vector<ObjectGuid> driven;
 
     for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
@@ -81,6 +254,24 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
         else
             state.seats.Set(guid, static_cast<uint32>(kind));
 
+        if (kind == FlameLeviathanSeat::OnFoot)
+        {
+            if (state.drop.count(guid))
+            {
+                state.drop.erase(guid);
+                state.yielded.insert(guid);
+            }
+        }
+        else
+        {
+            state.yielded.erase(guid);
+            if (kind == FlameLeviathanSeat::None)
+                state.drop.erase(guid);
+        }
+
+        if (kind == FlameLeviathanSeat::ChopperPassenger)
+            passengers.push_back(member);
+
         if (kind == FlameLeviathanSeat::Catapult)
             if (Unit* demolisher = member->GetVehicleBase())
                 state.origin.Set(guid, demolisher->GetGUID());
@@ -95,6 +286,8 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
                 state.gunSeats.Set(demolisher->GetGUID(), FlameLeviathanGunSeatHolder(demolisher));
                 if (FlameLeviathanGunnerless(demolisher))
                     gunnerless.push_back(demolisher);
+                else if (FlameLeviathanSwapGunner(demolisher))
+                    swappable.push_back(demolisher);
             }
 
         if (state.seatClaims.count(guid))
@@ -133,16 +326,28 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
     for (ObjectGuid const& demolisher : undriven)
         state.gunSeats.erase(demolisher);
 
+    AssignFerries(state, passengers, gunnerless, swappable);
+
     std::sort(onFoot.begin(), onFoot.end(),
-              [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+              [&state](Player* a, Player* b)
+              {
+                  bool const yieldedA = state.yielded.count(a->GetGUID());
+                  bool const yieldedB = state.yielded.count(b->GetGUID());
+                  return yieldedA != yieldedB ? yieldedB : a->GetGUID() < b->GetGUID();
+              });
 
     std::vector<ObjectGuid> taken;
     std::vector<Player*> unassigned;
+    std::vector<Player*> unserved;
     for (Player* member : onFoot)
     {
         ObjectGuid const guid = member->GetGUID();
-        bool const regun = std::any_of(gunnerless.begin(), gunnerless.end(), [member](Unit* demolisher)
-                                       { return member->GetExactDist2d(demolisher) <= ULDUAR_FL_REGUN_RADIUS; });
+        bool const yielded = state.yielded.count(guid);
+        bool const regun = std::any_of(gunnerless.begin(), gunnerless.end(), [&state, member, yielded](Unit* demolisher)
+                                       {
+                                           return member->GetExactDist2d(demolisher) <= ULDUAR_FL_REGUN_RADIUS &&
+                                                  !(yielded && FlameLeviathanReserved(state, demolisher->GetGUID()));
+                                       });
 
         auto const it = state.pickup.find(guid);
         Creature* hull = nullptr;
@@ -182,12 +387,18 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
         }
 
         if (!best)
+        {
+            if (!state.yielded.count(member->GetGUID()))
+                unserved.push_back(member);
             continue;
+        }
 
         taken.push_back(best->GetGUID());
         state.pickup.Set(member->GetGUID(), best->GetGUID());
         state.pickupMs[member->GetGUID()] = now;
     }
+
+    DealDrops(state, passengers, swappable, unserved);
 }
 
 Unit* FlameLeviathanPickupChopper(PlayerbotAI* /*botAI*/, Player* member)
@@ -230,35 +441,30 @@ Player* FlameLeviathanPickupFor(Player* driver)
     return nullptr;
 }
 
-Unit* FlameLeviathanFerryTarget(PlayerbotAI* /*botAI*/, Player* passenger, Unit* from)
+Unit* FlameLeviathanFerryTarget(Player* passenger)
 {
-    if (!passenger || !from)
+    FlameLeviathanState const* state = passenger ? FlameLeviathanStateOf(passenger) : nullptr;
+    if (!state)
         return nullptr;
 
-    if (FlameLeviathanState const* state = FlameLeviathanStateOf(passenger))
-        if (auto const it = state->origin.find(passenger->GetGUID()); it != state->origin.end())
-            if (Creature* own = passenger->GetMap()->GetCreature(it->second); own && FlameLeviathanGunnerless(own))
-                return own;
-
-    Group* group = passenger->GetGroup();
-    if (!group)
+    auto const it = state->ferry.find(passenger->GetGUID());
+    if (it == state->ferry.end())
         return nullptr;
 
-    Unit* best = nullptr;
-    for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
-    {
-        Player* member = gref->GetSource();
-        if (!member || FlameLeviathanSeatOf(member) != FlameLeviathanSeat::DemolisherDriver)
-            continue;
+    Creature* demolisher = passenger->GetMap()->GetCreature(it->second);
+    return demolisher && demolisher->IsAlive() ? demolisher : nullptr;
+}
 
-        Unit* demolisher = member->GetVehicleBase();
-        if (!FlameLeviathanGunnerless(demolisher))
-            continue;
+bool FlameLeviathanToldToLeave(Player* member)
+{
+    FlameLeviathanState const* state = member ? FlameLeviathanStateOf(member) : nullptr;
+    return state && state->drop.count(member->GetGUID());
+}
 
-        if (!best || from->GetExactDist2d(demolisher) < from->GetExactDist2d(best))
-            best = demolisher;
-    }
-
-    return best;
+bool FlameLeviathanBarredFromGun(Player* member, Unit* demolisher)
+{
+    FlameLeviathanState const* state = member ? FlameLeviathanStateOf(member) : nullptr;
+    return state && demolisher && (state->yielded.count(member->GetGUID()) || state->drop.count(member->GetGUID())) &&
+           FlameLeviathanReserved(*state, demolisher->GetGUID());
 }
 }
