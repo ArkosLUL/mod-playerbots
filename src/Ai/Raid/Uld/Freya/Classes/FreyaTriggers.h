@@ -158,6 +158,15 @@ public:
     bool IsActive() override;
 };
 
+class FreyaArmyWalkTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "freya army walk";
+
+    FreyaArmyWalkTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class FreyaSummonArmyTrigger : public Trigger
 {
 public:

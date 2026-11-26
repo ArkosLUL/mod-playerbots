@@ -221,6 +221,20 @@ public:
     bool isUseful() override;
 };
 
+class FreyaArmyWalkAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "freya army walk";
+
+    FreyaArmyWalkAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+
+private:
+    Position walkSpot;
+    uint32 walkSpotMs = 0;
+};
+
 class FreyaSummonArmyAction : public Action
 {
 public:

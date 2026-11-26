@@ -191,6 +191,11 @@ inline constexpr uint32 ULDUAR_FREYA_GIFT_WALK_LATCH_MS = 3000;
 
 inline constexpr uint32 ULDUAR_FREYA_GIFT_WALK_RETRY_MS = 1000;
 
+inline constexpr float ULDUAR_FREYA_ARMY_CAMP_REACH = 8.0f;
+inline constexpr float ULDUAR_FREYA_ARMY_CAMP_STOP = 5.0f;
+
+inline constexpr uint32 ULDUAR_FREYA_ARMY_WALK_LATCH_MS = 5000;
+
 struct FreyaWaveState
 {
     Unit* eonarsGift = nullptr;

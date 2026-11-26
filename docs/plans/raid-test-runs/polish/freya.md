@@ -1,7 +1,7 @@
 # Freya polish log (25-man hard mode: all three Elders alive)
 
 Reader: `tools/botobs/bosses/freya.py` (`--waves`, `--tanks`, `--beams`, `--ghouls`, `--blasts`, `--lows`, `--submerge`,
-`--bombs`, `--crossings`, `--deaths`; `--summary` is the banner only). Rounds 1-18: `history/freya.md`.
+`--bombs`, `--crossings`, `--deaths`; `--summary` is the banner only). Rounds 1-19: `history/freya.md`.
 
 ## State
 
@@ -11,8 +11,9 @@ counts at 3 of 3 (kill chest 62952); the report's hard mode column stays `-`. Si
 and Conservator, every 60 s or 5 s after the set dies:
 
 - **Lashers** (10): spawn within 15 yd of Freya, submerged 5 s; every 10 s each casts Flame Lash, resets threat and
-  charges a random player, at 8.0 yd/s; Detonate 15 yd on death. Army of the Dead's ghouls taunt within 15 yd of each
-  ghoul; the add tank picks up loose ones; melee bail from lashers under 15%, ranged shoot those first.
+  charges a random player, at 8.0 yd/s; Detonate 15 yd on death. Army of the Dead's ghouls spawn on the DK and taunt
+  within 15 yd of each ghoul (R20: he casts at the back line); the add tank picks up loose ones; melee bail from
+  lashers under 15%, ranged shoot those first.
 - **Trio** (Snaplasher, Storm Lasher, Water Spirit): die within 11 s of each other or revive. The Snaplasher's
   Hardened Bark gives 30-50k swings; the add tank chains his own buttons and the healers' externals under it.
 - **Conservator**: Grip (pacify) unless under a spore, Nature's Fury.
@@ -29,20 +30,20 @@ bail, eating Unstable Energy and Detonate, 3-6 dead at once (R19).
 
 **Rosters** ("Roster drafts", ilvl 226): A blood DK add tank, B and C bear add tanks; four healers.
 
-**Compositions** (window 55d, build `82c682723`, the first after the boss folder refactor; 30 valid pulls, all 3 of 3
-Elders). Clean A 9, B 7, C 9 of 10, with the three `reset` pulls read as the kills they were (R19); not polished, B
-short. Unclean: A uld1 kill 9; B uld2 wipe 30, uld5 kill 8, uld23 kill 11; C uld27 wipe 32. Window 54 (build
-`90d00fe28`, before the refactor, 23 pulls): A 7 of 8, B 5 of 8, C 6 of 7. The refactor moved code unchanged (function
-bodies compared) bar the Army tick, and changed nothing measurable: 4.9 deaths a pull against 5.0.
+**Compositions.** Window 56 (build `6d49b57ea`, R19): only 12 valid pulls, all run while lane compile checks held
+most of the CPU (bot update gaps 1-4 s; the runner voided 47 Freya pulls for freezes over 2 s), so slow bot
+reactions: clean A 2 of 3, B 3 of 3, C 4 of 6, every kill 3 of 3 Elders; unclean A uld19 wipe 33, C uld6 wipe 32,
+uld21 kill 6 (the old runner's `reset`). No polish verdict from it. Window 55d (build `82c682723`, 30 valid): clean
+A 9, B 7, C 9 of 10; unclean A uld1 kill 9; B uld2 wipe 30, uld5 kill 8, uld23 kill 11; C uld27 wipe 32.
 
 **Open failures, ranked** (windows 54 and 55d, 262 deaths):
 
 1. Lasher waves on the back line: ~55 ranged and healer deaths to Flame Lash and lasher melee; opened the wipes of
-   55d uld27 and 54 uld13 and uld14. Ghouls hold 70% of the lashers that wake onto a back line within 22 yd of the
-   Army's caster, 56% farther (Q19).
+   55d uld27 and 54 uld13 and uld14 (window 56's two wipes too, under load). Ghouls hold 70% of the lashers that
+   wake onto a back line within 22 yd of the Army's caster, 56% farther: R20's Army walk (Q19) is the trial.
 2. Add tank dies to the Snaplasher: 14 tanks dead under one in 53 pulls, then Snaplasher 31 deaths in 55d (18 in its
    two wipes).
-3. Escape flips (R19): 20 melee deaths in 55d, 2 in 54, 12.8 and 9.5 flips a pull.
+3. Escape flips: 20 melee deaths in 55d, 2 in 54, 12.8 and 9.5 flips a pull; R19 fix, 0 deaths in window 56.
 4. Unstable Energy outside the flips (16 in 55d: uld29's back line 5 at 1:02, uld19's melee 3 at 4:00), Nature Bomb 8,
    Sunbeam 8: not root-caused; lead: the camp's walk back ends inside a live beam (R19).
 
@@ -70,7 +71,9 @@ bodies compared) bar the Army tick, and changed nothing measurable: 4.9 deaths a
 - R18: add tank's last resort at 50% under lashers (Q16); submerge walk-out dropped (Q17); the chase rule with a trio
   or Conservator up (Q18) — held (R19).
 - R19: escapes share hazards: the melee beam dodge avoids low lashers' blasts (sparing its chaser), the lasher bails
-  avoid beams and bombs, both latches need their own last `MoveTo` — pending.
+  avoid beams and bombs, both latches need their own last `MoveTo` — held in window 56's 12 loaded pulls (0 crossings,
+  0 flip deaths), to confirm on a full window.
+- R20: the Army's DK walks to within 8 yd of the camp anchor in the submerge and casts there (Q19) — pending.
 
 **Tried and rejected:**
 
@@ -95,89 +98,71 @@ bodies compared) bar the Army tick, and changed nothing measurable: 4.9 deaths a
   1.5 s early (Q15).
 - 2026-11-24: last resort at 50% while lashers hit the add tank (Q16); back to round 13's camp (Q17); a chased melee bot
   kills its chaser first with a trio or Conservator up too, the chaser ahead of the Gift (Q18).
+- 2026-11-26: the DK whose turn it is walks to within 8 yd of the ranged camp anchor in the 5 s submerge and casts
+  Army there, a one-window trial judged by `--submerge` (Q19).
 
-**Open questions:** Q19 (round 19): the Army caster at the back line.
+**Open questions:** none.
 
-## Round 19 (build 82c682723: the refactor with R18; window 54 on 90d00fe28)
+## Round 20 (build 6d49b57ea: R19; window 56)
 
-**Data:** `window55d-freya.md` (30 valid, uld21's first froze), `window54-freya.md` (23 valid, cut). Traces
-`env/dist/logs/botobs/603_<inst>_elder-stonebark_<epoch>.ndjson` as listed there. Scripts:
-`scratchpad/freya-r19/` (`verdict.py`, `rank.py`, `pingpong.py`, `flips.py`, `crossdest.py`, `latchidle.py`,
-`closeorder.py`, `armygap.py`, `fndiff.py`).
+**Data:** `window56-freya.md`: 12 valid of 59 pulls, all from 18:38-18:59 local, inside the stretch from 18:15 where
+lane compile checks held most of the CPU (bot update gaps 1-4 s). Traces `603_<inst>_elder-stonebark_<epoch>`: uld6
+294/1795711111, uld1 305/1795711398, uld2 310/1795711492, uld18 309/1795711519, uld29 318/1795711660, uld22
+315/1795711617, uld21 332/1795711859, uld19 340/1795712152, uld17 339/1795712106, uld30 342/1795712174, uld24
+345/1795712227, uld27 350/1795712343. Scripts: `scratchpad/freya-r20/` (`verdict.py`, `blasts.py`).
 
-**The `reset` pulls were kills.** All five (55d uld19, uld17, uld24; 54 uld15, uld21) cast kill chest 62952 with 3 of
-3 Elders, and DC logged `bossState(9)==3` and success; the sixth Freya `reset` in the corpus (window 16 uld1) too, and
-no `reset` trace lacks the chest. Freya never dies: `DamageTaken` casts the chest and sets DONE
-(`boss_freya.cpp:340-344`); RaidObs reads the state one map update later (`RaidObsLifecycle.cpp:315-361`). DC's
-teardown (`ReviveAndSendHome`: `CombatStop`, teleport) drops the raid's combat with her, she evades, and
-`BossAI::_Reset` sets NOT_STARTED (`ScriptedCreature.cpp:648-666`, no DONE guard; `InstanceScript::SetBossState`
-allows DONE to NOT_STARTED), so the close reads `reset`. Playerbots.log, 55d's 31 runs: all 26 kills closed before
-`TESTRUN END`, all 3 resets after. Reader fixed: the chest overrules the end record (`pull_outcome`, tested). The runner
-needs a change: `tools/raidtest/pulls.py` `read_facts` takes `outcome` from the end record, so its table and done rule
-still count these as `reset`; take Freya's from `freya.pull_outcome`, or count a `reset` whose DC run verdict is
-success as a kill. Thorim (25 of 238) and Mimiron (2 of 204) also have `reset` traces; worth the same check.
+**Stop rules:** not polished (12 of 30 pools valid; A 2 of 3, B 3 of 3, C 4 of 6 clean; uld21 is a chest kill the old
+runner read as `reset`, unclean at 6 deaths). Not stuck: R19's flips killed nobody; this round builds Q19's answer.
 
-**Stop rules:** 55d A 9, B 7, C 9 of 10 clean, every kill 3 of 3: not polished, B short. New failure, not stuck.
+**Deaths** (86, 65 of them in the two wipes): lasher melee 21, Flame Lash 17, Snaplasher 17, Freya melee 6, Nature
+Bomb 5, Ground Tremor 4, Unstable Energy 4, Lightning Lash 4, own Iron Roots 3, other 5. A: uld1 0, uld22 1 (Flame
+Lash, 3:00), uld19 wipe 33. B: uld2 1 (bomb), uld29 1 and uld17 1 (Snaplasher on a melee bot at 0:15 and 0:14). C:
+uld18 1 (Freya melee 0:30), uld30 1 (lasher melee 5:18), uld24 5, uld27 4, uld21 6 (Freya melee 0:07, the bear to the
+Snaplasher 3:31, two bombs, Flame Lash, Unstable Energy), uld6 wipe 32.
 
-**R17/R18 verdict: held.** Per composition A/B/C, window 55d (54), baseline windows 14-24:
+**The wipes carry the load's signature.** Each opened on a lasher wave that never ended: uld19's (0:09) lived 3:17,
+9 lashers under the bail line, 5 of them 8 s+; uld6's (0:54) 3:40, 3 lingering. Every Eonar's Gift lived to heal
+(uld19 4 of 4, uld6 5 of 6) against 0 of 10 and 0 of 9 in clean uld1 and uld27. uld6's second lasher wave got no
+Army (307k on the back line); uld19's Army came at +2.6 s, the back line 33 yd from its DK, ghouls on 0 of 2. Not
+root-caused: nothing here separates the strategy from 1-4 s update gaps.
 
-- Q18: melee bails from their own chasing lasher 6/8/3 over 60 lasher waves (15/11/19 over 46; 405 in 30 pulls);
-  chases of 5 s+ 0 (2/4/0; 19), none walking 20 yd (2; up to 73).
-- Q16: lasher piles with a button held under 50% (snapshot health) 1/3/2 of 79 (2/3/4 of 76; 39 of 67); add-tank
-  deaths in a pile 0/1/0 (1/1/2; 8): 55d uld5's bear died to a pile's Flame Lash at 2:50.5 from 73%, a held Barkskin.
-- Q17: back line within 18 yd of a lasher at the wake 83% (71%; round 13: 10-14 of 14); ghouls on the lashers that
-  woke onto it 32/46, 30/47, 12/33, 59% (70%; round 13: 61%); back-line damage 30 s after the wake 100k+ in 6 of 60
-  waves (9 of 46; 9 of 42): round 13's camp again, as asked.
+**R19 verdict, only as far as 12 loaded pulls allow; it waits for the next window.** Per composition A/B/C:
 
-**Deaths 55d** (146): Snaplasher 31, Unstable Energy 25, Flame Lash 21, lasher melee 18, Nature Bomb 8, Detonate 8,
-Sunbeam 8, other 27. Unclean pulls: uld1 the DK add tank twice in a pull-opening trio (0:18, 0:20, under Vampiric
-Blood), then 5 melee at 1:47.5 after flips; uld2 3 melee to 4 Detonates after a flip (2:23), then a 2 min Conservator
-wave with trio 2 on it, the bear bare at 5:13, collapse; uld5 the bear in a lasher pile (2:50) and 5 more lasher
-deaths to 3:10; uld23 the bear in both trios (1:09, 3:10), 6 melee at 3:59.3-3:59.9 after flips; uld27 the first
-lasher wave onto the back line 38 yd from the Army's DK (ghouls on 1 of 5), 8 ranged deaths by 2:06, both trios on it.
+- Melee beam dodges with a low lasher up ending in its blast 0 of 15/18/20 (55d 181 of 223); melee bails with a beam
+  up ending in its reach 0 of 61/71/151 (149 of 444); camp bails 0 of 53/27/41 (25 of 171).
+- Flips 21/33/54, 9.0 a pull (12.8); deaths within 6 s of one 0 (20).
+- Cost: melee Detonate 2.3 hits a lasher wave (5.6); melee deaths in lasher waves 31, 28 of them in the wipes.
+- R16-R18 not re-measured; no death points at them.
 
-**Failure picked: the beam dodge and the lasher bail hand melee back and forth.** 22 melee deaths within 6 s of a
-dodge/bail flip (55d 20 in 6 pulls, 54 2); flips 383 (55d) and 218 (54), so not a refactor regression.
+**Q19 baseline** (window 56: 23 lasher waves, 22 Armies, all by a melee DK): cast a median +1.6 s after the spawn
+(0.1-6.0); the DK 9-40 yd from the camp anchor at the spawn (median 23), never within 8 at the cast. Ghouls held 35 of
+the 54 lashers that woke onto the back line: 29 of 38 with the back line within 22 yd of the DK at the wake, 6 of 16
+farther, the same split as Q19's 70% and 56%.
 
-- 55d uld1 Uldxay: 1:43.606 dodge to (2352.9, -55.5), lashers 9-12 yd off, Detonate 8.6k at 1:44.457; 1:45.259 bail to
-  (2365.3, -55.5), back by the beams, Unstable Energy at 1:46.5; 1:47.024 dodge west again, Detonate 1:47.466, two
-  Unstable Energy ticks, dead at 1:47.547 (42.2k over 7 hits). Three melee beside him died in the same 3 ms.
-- `--crossings`, 55d (54): melee dodges given with a low lasher up ending in its blast 181 of 223 (93 of 139); melee
-  bails given with a beam up ending inside its 8 yd 149 of 444 (54 of 362); back-line camp bails (`forced`) 25 of 171
-  (6 of 136); back-line dodges 1 of 265 (0 of 228), which have the lasher third. The camp's walk back to its spot
-  (`combat`, no escape, left alone by R19) ends inside a beam's 8 yd 222 of 504 times with a beam up (123 of 384): a
-  lead for the back line's Unstable Energy, not checked.
-- Code: the dodge (`ACTION_RAID + 4`) sweeps bombs, beams and `GetFreyaEscapeLasherPositions`, empty for melee
-  (`FreyaHazards.cpp:98` at `82c682723`, from `1da20d43b`: "owing them the pile is the lattice"); the bail
-  (`ACTION_RAID + 3`, `StepOutOfBlasts`, `FreyaActions.cpp:1104`) sweeps only the low lashers. Both latches returned
-  true after the other's walk replaced theirs (the bail 29 times in 55d), idling the bot where the other left it.
+**Fix** (Q19, user 2026-11-26; Freya files only, any size or mode, no player branch):
 
-**Classification: bug.** The boss doc's rule is that every escape routes around all three hazards because escapes
-reading only their own kind alternate; the bails and the melee dodge broke it.
+- `freya army walk` (`ACTION_RAID + 2`; `IsFreyaArmyWalkDue`, `GetFreyaArmyWalkSpot` in `FreyaArmy.cpp`): while a
+  lasher above the ghoul mark is submerged, the turn DK, not a tank, Army ready and free to walk, farther than
+  `ULDUAR_FREYA_ARMY_CAMP_REACH` (8 yd) from the camp anchor, walks to `_ARMY_CAMP_STOP` (5 yd) from it on his
+  bearing, turned in sweep steps off beams and bombs; `MOVEMENT_COMBAT`; latched 5 s while it is his last `MoveTo`;
+  a `NoPath` casts in place.
+- `IsFreyaSummonArmyDue` waits while that walk is due; at the wake, with no anchor, rooted or as a tank he casts where
+  he stands, as before. `HasUncoveredFreyaLasher` takes `submergedOnly`.
+- Reader: `--submerge` gives the walk orders and the cast's distance from the camp anchor (tested). Boss doc: "The
+  Army is cast at the back line".
 
-**Fix** (Freya files only, any size or mode, no player branch):
+**Next window should show** (`--submerge` per lasher wave, against window 56):
 
-- `GetFreyaEscapeLasherPositions` gives every non-tank the low lashers, a melee bot's sparing its own chaser as its
-  bail does: melee beam dodges, bomb escapes and kites route round them.
-- `StepOutOfBlasts` (melee bail, `freya ranged camp`'s bail) sweeps live beams at `_SUN_BEAM_CLEARANCE` and bombs at
-  `_NATURE_BOMB_CLEAR_RADIUS` with the blasts, falling back to the blasts alone as before.
-- The dodge's and the bails' latches hold only while their spot is the bot's last `MoveTo`.
-- Reader: `--crossings` (tested); the banner's outcome from the kill chest (tested).
+- Walk orders in most waves whose DK started over 8 yd off; the cast within 8 yd of the anchor in most (0 of 22).
+- Cast time a median under +4 s (+1.6), none walked past the wake.
+- The back line within 22 yd of the caster at the wake in most waves; ghouls on more of the lashers that woke onto
+  it (35 of 54); fewer waves with 100k+ back-line lasher damage; fewer back-line lasher deaths.
+- The cost: melee Detonate (2.3 a wave) and melee lasher deaths no higher; lasher waves no longer.
+- If the cast lands at the camp yet ghouls hold fewer: the DK walks back to melee after the 4 s channel and idle
+  ghouls follow him.
+- R19 on a full unloaded window: crossings near 0, no flip deaths.
 
-**Next window should show** (`freya.py --crossings`, `--blasts`):
+**Questions:** none new. The trial ends after one window: report the `--submerge` figures above.
 
-- Melee dodges into a low blast and bails (melee and back line) into a beam near 0 (55d: 181 of 223, 149 of 444, 25
-  of 171); flips well under 12.8 a pull; no death within 6 s of a flip (20).
-- The cost: melee Detonate hits per lasher wave no higher (55d 337 over 60 waves), melee deaths in lasher waves no
-  higher.
-- R16-R18 still holding.
+**Shared code:** none changed; `TryMoveTo`, `CanCastSpell`, `GetFreyaLasherCampSpot` are read.
 
-**Question 19.** Back-line lasher deaths are the largest family left (~55 over the two windows) and the Army's ghouls
-reach the back line only near their DK. Over these 105 lasher waves with an Army: back line within 22 yd of the
-caster at the wake, ghouls held 114 of 163 lashers that woke onto it (70%), 100k+ back-line damage in 5 of 61 waves, 17
-back-line deaths in the 30 s after the wake; farther, 55 of 98 (56%), 9 of 44, 24. Options: (a) leave it; (b) the DK
-whose turn it is walks to within 8 yd of the ranged camp anchor during the 5 s submerge and casts Army there (ghouls
-spawn on him and taunt 15 yd). Recommendation: (b) as a one-window trial judged by `--submerge`; the link is a
-correlation, and his walk costs a few seconds of melee.
-
-**Shared code:** none changed; `FindNearestPositionClearOfHazards` and the `last movement` value are read.

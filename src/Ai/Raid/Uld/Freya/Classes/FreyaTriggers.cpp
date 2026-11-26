@@ -119,6 +119,11 @@ bool FreyaTrapLashersTrigger::IsActive()
     return IsFreyaLasherTrapDue(botAI, bot);
 }
 
+bool FreyaArmyWalkTrigger::IsActive()
+{
+    return IsFreyaArmyWalkDue(botAI, bot);
+}
+
 bool FreyaSummonArmyTrigger::IsActive()
 {
     return IsFreyaSummonArmyDue(botAI, bot);

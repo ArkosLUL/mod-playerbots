@@ -24,6 +24,7 @@
 #include "RaidTankDefensive.h"
 #include "Spell.h"
 #include "UldData.h"
+#include "FreyaArmy.h"
 #include "FreyaCommon.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
@@ -1404,6 +1405,48 @@ bool FreyaTrapLashersAction::isUseful()
 bool FreyaTrapLashersAction::Execute(Event /*event*/)
 {
     return botAI->CastSpell("frost trap", bot);
+}
+
+bool FreyaArmyWalkAction::isUseful()
+{
+    FreyaArmyWalkTrigger trigger(botAI);
+    return trigger.IsActive();
+}
+
+bool FreyaArmyWalkAction::Execute(Event /*event*/)
+{
+    Position const camp = GetFreyaLasherCampSpot(botAI);
+    if (camp == Position())
+    {
+        walkSpotMs = 0;
+        return false;
+    }
+
+    uint32 const now = getMSTime();
+    LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
+    if (walkSpotMs && getMSTimeDiff(walkSpotMs, now) < ULDUAR_FREYA_ARMY_WALK_LATCH_MS &&
+        camp.GetExactDist2d(walkSpot.GetPositionX(), walkSpot.GetPositionY()) < ULDUAR_FREYA_ARMY_CAMP_REACH &&
+        walkSpot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= CONTACT_DISTANCE &&
+        bot->GetExactDist2d(walkSpot.GetPositionX(), walkSpot.GetPositionY()) > CONTACT_DISTANCE)
+        return true;
+
+    walkSpotMs = 0;
+
+    Position const spot = GetFreyaArmyWalkSpot(botAI, camp);
+    MoveOutcome const outcome = TryMoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(),
+                                          spot.GetPositionZ(), false, false, false, false,
+                                          MovementPriority::MOVEMENT_COMBAT);
+    if (outcome == MoveOutcome::Issued)
+    {
+        walkSpot = spot;
+        walkSpotMs = now;
+        return true;
+    }
+
+    if (outcome == MoveOutcome::NoPath && CanFreyaArmyCastNow(botAI, bot))
+        return botAI->CastSpell("army of the dead", bot);
+
+    return false;
 }
 
 bool FreyaSummonArmyAction::isUseful()
