@@ -8,7 +8,7 @@ Each boss has its folder `<Boss>/` ([shape](../README.md#boss-folder-shape)); `U
 `UldActionContext.h`, `UldTriggerContext.h` and the registration maps include one header each.
 
 Every boss is an [encounter definition](../README.md#file-layout-and-wiring) in
-`<Boss>/UldDefinition_<Boss>.cpp`, listed in `UldDefinitions.h`; the two contexts
+`<Boss>/<Boss>Definition.cpp`, listed in `UldDefinitions.h`; the two contexts
 register only definitions, and `UldStrategy.cpp` adds each boss's nodes and multipliers in a fixed
 per-boss order, which sets node and veto order. `UldEncounterGate.h` holds the boss ids; it and
 `Shared/UldScripts.h` copy the boss ids, `GetCreature` data types, NPC entries and the Keeper bits of

@@ -131,7 +131,7 @@ its class files and a `Common`; its state and tick join a definition stem's):
 
 | File | Holds |
 |---|---|
-| `<Stem>Definition.cpp` | rows, rules, `e.Tick` |
+| `<Stem>Definition.cpp` | rows, rules, `e.Tick` and a wrapper that only calls ticks |
 | `<Stem>{Actions,Triggers,Multipliers}.{h,cpp}` | thin classes; row classes stay in the `.h`, which the botobs naming tests parse |
 | `<Stem>State.{h,cpp}` | state structs, the store, a `const` read accessor, named setters |
 | `<Stem>StateWrite.h` | the `extern` store and mutable access, for `State.cpp` and `Tick*.cpp` only |
@@ -152,11 +152,11 @@ once, in a `Common` both include.
 
 | Write | Lives in |
 |---|---|
-| Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards, keeping its per-instance per-ms memo |
-| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it), in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it; one traced in an `ObsGuidMap` or `ObsGuidSet` stays there, written by the tick or a `State.cpp` setter |
+| Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards (one already there keeps its own), keeping its per-instance per-ms memo |
+| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it); a query's in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it; the tick's may be a per-guid map; an action's or multiplier's member only it reads stays; one traced in an `ObsGuidMap` or `ObsGuidSet` stays there, written by the tick or a `State.cpp` setter |
 | First-asked clock: shared, started when a guard first asks | the tick, behind that guard |
 | Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms) plus whatever else the answer depends on (bot, group, unit), outside the store |
-| Action claim (`Claim…`/`Release…`/`Note…`), an action's write to its bot's slot included | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh |
+| Action claim (`Claim…`/`Release…`/`Note…`), an action's write to its bot's slot included | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh or checks freshness |
 | Script event | a named `On…` setter |
 | RaidObs note | where its value is computed; a value stored only for the trace, the tick |
 | Gate memo | exempt |
@@ -165,7 +165,9 @@ once, in a `Common` both include.
 A tick never changes strategies: `Engine::addStrategy` re-inits the map `OnTick` loops over, so a
 wipe reset's `ChangeStrategy` stays an action. The read accessor `Find`s, never `For`s, and returns
 null unless the encounter is live, as the lazy writer it replaces checked, and the state fresh: a
-stamp a few refresh periods old reads as missing (Jaraxxus: 1 s on a 200 ms scan). A
+stamp a few refresh periods old reads as missing (Jaraxxus: 1 s on a 200 ms scan). A state with no
+refresh scan (script events and latches, Vezax) checks only live; a reader outside the live window
+(Gunship's cannon seating before the pull) gets a freshness-only accessor and checks live itself. A
 reader outside the folder, the dead engine's included (it never ticks), works on stale or missing
 state. A job keeps the code that writes its slice as a function taking `State&` (`ScanColdflame`,
 `UpdateStand`): only the tick holds a mutable state to call it with.

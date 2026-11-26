@@ -115,7 +115,7 @@ MELEE_YD = 8.0                  # close enough for Lash (0-5 yd) plus a snapshot
 ATTRITION_WINDOW_MS = 5000
 CREW_YD = 8.0
 
-# keep in step with FlameLeviathanSeat in UldEncounter_FlameLeviathan.h, fl.seat writes its raw values
+# keep in step with FlameLeviathanSeat in FlameLeviathanCommon.h, fl.seat writes its raw values
 SEAT_NAMES = {"0": "gone", "1": "siege driver", "2": "siege gunner", "3": "demolisher driver",
               "4": "demolisher gunner", "5": "catapult", "6": "his seat", "7": "chopper driver",
               "8": "chopper passenger", "9": "on foot"}
