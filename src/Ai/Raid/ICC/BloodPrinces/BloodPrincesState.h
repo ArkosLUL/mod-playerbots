@@ -13,7 +13,6 @@
 
 #include "BloodPrincesCommon.h"
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccBloodPrinces
@@ -30,13 +29,6 @@ struct Stand
     StandKind kind = StandKind::None;
     Position spot;
     bool parked = false;
-};
-
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
 };
 
 struct BpcState
@@ -68,13 +60,10 @@ struct BpcState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<BpcState> bpcStates;
-
 bool InVortex(BpcState const& st, Position const& pos, float reach);
-BpcState* LiveState(PlayerbotAI* botAI, Creature** valanar = nullptr);
+BpcState const* LiveState(PlayerbotAI* botAI);
 uint8 OwnedBy(BpcState const& st, Player* bot);
 void TickBpcEncounter(PlayerbotAI* botAI);
 }

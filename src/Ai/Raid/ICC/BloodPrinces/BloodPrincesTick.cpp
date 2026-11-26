@@ -15,6 +15,7 @@
 #include "BloodPrincesDispels.h"
 #include "BloodPrincesFlames.h"
 #include "BloodPrincesStands.h"
+#include "BloodPrincesStateWrite.h"
 #include "BloodPrincesTanks.h"
 #include "BloodPrincesTargets.h"
 #include "Creature.h"

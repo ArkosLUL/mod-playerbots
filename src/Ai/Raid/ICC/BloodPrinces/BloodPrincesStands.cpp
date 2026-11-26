@@ -159,7 +159,7 @@ bool OnSideDuty(BpcState const& st, Player* bot)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -437,7 +437,7 @@ bool IsBpcHoldingTankStand(PlayerbotAI* botAI)
 
 bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
     if (!stand || stand->parked || InVortex(*st, stand->spot, VORTEX_TRIGGER))
         return false;
@@ -448,13 +448,13 @@ bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsBpcScattering(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     return st && st->scatter.count(botAI->GetBot()->GetGUID());
 }
 
 bool IsBpcMovementOwned(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;

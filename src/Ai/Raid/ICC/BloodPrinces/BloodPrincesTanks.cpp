@@ -148,7 +148,7 @@ Creature* OwnedPick(PlayerbotAI* botAI, uint8 owned)
 
 Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     uint8 const owned = st ? OwnedBy(*st, bot) : 0;
     if (!owned || !ClassTauntReady(botAI))

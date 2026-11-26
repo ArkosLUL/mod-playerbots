@@ -8,11 +8,18 @@
 
 #include <algorithm>
 
+#include "BloodPrincesStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
 
 namespace IccBloodPrinces
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<BpcState> bpcStates;
 
 bool InVortex(BpcState const& st, Position const& pos, float reach)
@@ -21,13 +28,10 @@ bool InVortex(BpcState const& st, Position const& pos, float reach)
                        [&](Position const& vortex) { return vortex.GetExactDist2d(pos) < reach; });
 }
 
-BpcState* LiveState(PlayerbotAI* botAI, Creature** valanar)
+BpcState const* LiveState(PlayerbotAI* botAI)
 {
-    Creature* boss = GetBpcValanar(botAI);
-    if (valanar)
-        *valanar = boss;
-
-    return boss ? bpcStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    BpcState const* st = GetBpcValanar(botAI) ? bpcStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
 }
 
 uint8 OwnedBy(BpcState const& st, Player* bot)

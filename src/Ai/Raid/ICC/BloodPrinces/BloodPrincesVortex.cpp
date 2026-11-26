@@ -36,7 +36,7 @@ bool InVortexWithoutNode(BpcState const& st, Player* bot)
 
 bool IsBpcInVortex(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -50,7 +50,7 @@ bool IsBpcInVortex(PlayerbotAI* botAI)
 
 bool FindBpcDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;

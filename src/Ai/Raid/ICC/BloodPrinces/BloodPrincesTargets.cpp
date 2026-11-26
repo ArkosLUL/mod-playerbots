@@ -30,6 +30,14 @@ constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 constexpr float SPLASH_GUARD = 12.0f;
 
+struct TargetMemo
+{
+    uint32 instance = 0;
+    ObjectGuid bot;
+    uint32 ms = 0;
+    Unit* pick = nullptr;
+};
+
 bool IsPrinceUnit(Unit* unit)
 {
     uint32 const entry = unit ? unit->GetEntry() : 0;
@@ -47,7 +55,7 @@ Player* OwnerOf(BpcState const& st, Player* bot, uint8 bit)
     return nullptr;
 }
 
-Unit* ResolveTarget(PlayerbotAI* botAI, BpcState& st)
+Unit* ResolveTarget(PlayerbotAI* botAI, BpcState const& st)
 {
     Player* bot = botAI->GetBot();
     bool const tank = IsTankPlayer(bot);
@@ -98,15 +106,17 @@ Unit* ResolveTarget(PlayerbotAI* botAI, BpcState& st)
 
 Unit* GetBpcTarget(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.bot != bot->GetGUID() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
+        memo.bot = bot->GetGUID();
         memo.ms = now;
         memo.pick = ResolveTarget(botAI, *st);
     }
@@ -116,7 +126,7 @@ Unit* GetBpcTarget(PlayerbotAI* botAI)
 
 bool IsBpcAreaDamageHeld(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || IsTankPlayer(bot))
         return false;
@@ -149,7 +159,7 @@ bool IsBpcDirectHitPick(PlayerbotAI* botAI) { return GetBpcDirectHitTarget(botAI
 
 Creature* GetBpcBrakeTarget(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && st->brake.count(bot->GetGUID()) ? EmpoweredPrince(bot) : nullptr;
 }

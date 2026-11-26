@@ -95,7 +95,7 @@ void UpdateDispel(BpcState& st, Player* bot, std::vector<Player*> const& members
 
 Player* GetBpcDispelTarget(PlayerbotAI* botAI, char const*& spell)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 

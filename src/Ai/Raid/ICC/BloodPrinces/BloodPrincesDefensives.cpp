@@ -37,7 +37,7 @@ constexpr uint32 LANCE_FLIGHT_MS = 1000;
 
 uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;
@@ -88,7 +88,7 @@ bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 
 uint32 GetBpcFlameDefensive(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
     if (!st || !ball || ball->GetEntry() != NPC_BPC_BALL_OF_INFERNO_FLAME ||

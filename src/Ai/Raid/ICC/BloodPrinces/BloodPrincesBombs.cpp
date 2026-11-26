@@ -234,7 +234,7 @@ bool NodeReachesBomb(BpcState const& st, Player* bot)
 
 Unit* GetBpcPetTarget(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 

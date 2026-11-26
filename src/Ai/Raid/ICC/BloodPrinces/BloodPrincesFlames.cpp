@@ -157,7 +157,7 @@ Creature* BallChasing(BpcState const& st, Player* bot)
 
 bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* ball = st ? BallChasing(*st, bot) : nullptr;
     if (!ball)
@@ -235,13 +235,13 @@ bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot)
 
 bool GetBpcSoakWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     return st && FindSoakPlace(*st, botAI->GetBot(), spot) == SoakPlace::Walk;
 }
 
 bool IsBpcSoakHeld(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Position spot;
     return st && FindSoakPlace(*st, botAI->GetBot(), spot) == SoakPlace::OnPath;
 }

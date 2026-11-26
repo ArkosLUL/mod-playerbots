@@ -71,7 +71,7 @@ Creature* NucleusToWalkTo(BpcState const& st, PlayerbotAI* botAI)
 
 Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsNucleusOwner(*st, bot))
         return nullptr;
@@ -107,7 +107,7 @@ Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI)
 
 bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* nucleus = st ? NucleusToWalkTo(*st, botAI) : nullptr;
     if (!nucleus)
@@ -123,7 +123,7 @@ bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsBpcStandIn(PlayerbotAI* botAI)
 {
-    BpcState* st = LiveState(botAI);
+    BpcState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && !IsTankPlayer(bot) && IsNucleusOwner(*st, bot);
 }
