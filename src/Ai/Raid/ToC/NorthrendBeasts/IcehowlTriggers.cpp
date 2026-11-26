@@ -1,10 +1,13 @@
 #include "IcehowlTriggers.h"
-#include "ToCHelpers_Icehowl.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "IcehowlBreath.h"
+#include "IcehowlCharge.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 bool IcehowlTankDutyTrigger::IsActive() { return GetBeastsTankDuty(botAI) == BeastsTankDuty::Icehowl; }
 

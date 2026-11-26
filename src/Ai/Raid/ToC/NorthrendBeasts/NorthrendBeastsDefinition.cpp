@@ -1,12 +1,18 @@
 #include "ToCDefinitions.h"
 
 #include "PlayerbotAI.h"
+#include "GormokState.h"
+#include "IcehowlState.h"
+#include "JormungarsState.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "JormungarsMoves.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
+#include "NorthrendBeastsTargets.h"
 #include "NorthrendBeastsMultipliers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -22,6 +28,16 @@ bool BeastsTankTargetOwned(PlayerbotAI* botAI)
 }
 
 bool WormEngaged(PlayerbotAI* botAI) { return (GetBeastsStageMask(botAI) & BEASTS_STAGE_WORMS) != 0; }
+
+void TickBeasts(PlayerbotAI* botAI)
+{
+    TickNorthrendBeasts(botAI);
+    TickIcehowlCharge(botAI);
+    TickJormungars(botAI);
+    TickIcehowlBreath(botAI);
+    TickGormok(botAI);
+    TickJormungarsToxinHeals(botAI);
+}
 
 void DefineNorthrendBeasts(EncounterBuilder& e)
 {
@@ -39,6 +55,8 @@ void DefineNorthrendBeasts(EncounterBuilder& e)
     e.Block("northrend worms spew reach guard", Role::Any, WormReachIntoSpew, Family::Charge,
             {"reach melee", "reach spell"});
     e.Block("northrend worms follow guard", Role::Any, WormEngaged, Family::Follow);
+
+    e.Tick(&TickBeasts);
 }
 }
 

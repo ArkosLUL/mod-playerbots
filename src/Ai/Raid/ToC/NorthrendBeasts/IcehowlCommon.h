@@ -1,16 +1,16 @@
-#ifndef PLAYERBOTS_RAID_TOCHELPERS_ICEHOWL_H
-#define PLAYERBOTS_RAID_TOCHELPERS_ICEHOWL_H
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
 
-#include "Define.h"
-#include "Position.h"
-#include "ToCData.h"
+#ifndef PLAYERBOTS_TOCICEHOWLCOMMON_H
+#define PLAYERBOTS_TOCICEHOWLCOMMON_H
 
-class PlayerbotAI;
-class Unit;
+#include "NorthrendBeastsCommon.h"
 
-namespace TrialOfTheCrusaderHelpers
+namespace ToCNorthrendBeasts
 {
-
 inline constexpr uint32 SPELL_STAGGERED_DAZE = 66758;
 inline constexpr uint32 SPELL_FROTHING_RAGE = 66759;
 inline constexpr uint32 SPELL_TRAMPLE = 66734;
@@ -68,42 +68,9 @@ static_assert(ICEHOWL_SPREAD_RANGED_MIN - ICEHOWL_SPREAD_TRIGGER > ICEHOWL_RANGE
 static_assert(ICEHOWL_SPREAD_MIN_ROOM - 1.0f >= ICEHOWL_SPREAD_RANGED_MIN, "a kept bearing fits the ranged band");
 static_assert(ICEHOWL_SPREAD_MELEE_ROOM >= ICEHOWL_SPREAD_MELEE_MAX + 1.0f, "a melee-only bearing fits the melee band");
 
-struct IcehowlBreathStand
-{
-    Position spot;
-    Position icehowl;
-    float bearing = 0.0f;
-    float bandMin = 0.0f;
-    float bandMax = 0.0f;
-    float trigger = 0.0f;
-    float arrive = 0.0f;
-};
-
-float IcehowlBreathStepDeg(Unit* anyUnitOnMap);
-
-bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end);
-
-bool IcehowlChargeCycleActive(PlayerbotAI* botAI);
-
-float DistanceToIcehowlCharge(PlayerbotAI* botAI, float x, float y);
-
-float DistanceToIcehowlLane(Position const& start, Position const& end, float x, float y);
-
 bool IsIcehowlStaggered(Unit* icehowl);
 
-inline constexpr float ICEHOWL_DAZE_NITRO_FROM = 10.0f;
-inline constexpr int32 ICEHOWL_DAZE_NITRO_MIN_LEFT_MS = 3000;
-
-bool IcehowlDazeNitroDue(PlayerbotAI* botAI);
-
 bool HasIcehowlFrothingRage(Unit* icehowl);
-
-bool GetIcehowlBreathStand(PlayerbotAI* botAI, IcehowlBreathStand& stand);
-
-bool IsOnIcehowlBreathStand(IcehowlBreathStand const& stand, float x, float y, float degrees, float yards);
-
-bool HasIcehowlBreathSlot(PlayerbotAI* botAI);
-
 }
 
 #endif

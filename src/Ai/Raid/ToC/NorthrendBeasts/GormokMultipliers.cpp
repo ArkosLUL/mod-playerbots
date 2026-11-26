@@ -7,9 +7,10 @@
 #include "MovementActions.h"
 #include "Playerbots.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Gormok.h"
+#include "GormokSnobolds.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace
 {

@@ -1,13 +1,15 @@
 #include "NorthrendBeastsMultipliers.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Icehowl.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "IcehowlCommon.h"
+#include "JormungarsTanks.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
 #include "EncounterHelpers.h"
 #include "MovementActions.h"
 #include "Playerbots.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace
 {

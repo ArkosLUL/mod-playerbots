@@ -7,17 +7,20 @@
 #include <vector>
 
 #include "EncounterHelpers.h"
+#include "GormokBombs.h"
+#include "GormokSnobolds.h"
+#include "GormokTanks.h"
+#include "IcehowlCharge.h"
 #include "LastMovementValue.h"
+#include "NorthrendBeastsState.h"
 #include "PaladinHelper.h"
 #include "Playerbots.h"
 #include "RaidTankDefensive.h"
 #include "ToCData.h"
-#include "ToCHelpers_Gormok.h"
-#include "ToCHelpers_Icehowl.h"
-#include "ToCHelpers_NorthrendBeasts.h"
 #include "Unit.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 using namespace EncounterHelpers;
 
 namespace
@@ -30,12 +33,6 @@ void NoteBomb(Player* bot, std::string const& branch)
 {
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "nb.bomb", branch);
-}
-
-bool ClearsBombs(Position const& spot, std::vector<Position> const& bombs, float clearance)
-{
-    return std::none_of(bombs.begin(), bombs.end(),
-                        [&spot, clearance](Position const& bomb) { return bomb.GetExactDist2d(spot) < clearance; });
 }
 }
 

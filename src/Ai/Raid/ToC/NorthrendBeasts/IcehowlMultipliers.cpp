@@ -10,9 +10,11 @@
 #include "IcehowlActions.h"
 #include "JormungarsActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_Icehowl.h"
+#include "IcehowlBreath.h"
+#include "IcehowlCharge.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 namespace
 {

@@ -1,10 +1,14 @@
 #include "GormokTriggers.h"
-#include "ToCHelpers_Gormok.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "GormokBombs.h"
+#include "GormokSnobolds.h"
+#include "GormokTanks.h"
+#include "NorthrendBeastsState.h"
+#include "NorthrendBeastsTanks.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 bool GormokTankDutyTrigger::IsActive()
 {

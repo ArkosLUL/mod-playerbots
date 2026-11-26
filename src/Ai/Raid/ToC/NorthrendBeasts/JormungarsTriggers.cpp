@@ -1,9 +1,13 @@
 #include "JormungarsTriggers.h"
-#include "ToCHelpers_Jormungars.h"
-#include "ToCHelpers_NorthrendBeasts.h"
+#include "JormungarsMoves.h"
+#include "JormungarsPools.h"
+#include "JormungarsThreat.h"
+#include "JormungarsToxin.h"
+#include "NorthrendBeastsTanks.h"
 #include "Playerbots.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCNorthrendBeasts;
 
 bool NorthrendWormsMobileTankDutyTrigger::IsActive()
 {
