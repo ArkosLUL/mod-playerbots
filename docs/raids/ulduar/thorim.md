@@ -610,7 +610,7 @@ past about **36.75 yd** from Thorim, which is why the balcony hold needs a `Reac
 
 ### Shelters and Chain Lightning
 
-Chain Lightning is cast 0.3-3.1 s after each orb lights (both run on 15 s cycles) and lands 0.5 s
+Chain Lightning is cast 0-3.1 s after each orb lights (both run on 15 s cycles) and lands 0.5 s
 later. So the camp shelters only while the orb is lit and walks home the moment it goes dark. Held
 until the next orb lit instead, 68 of 71 shelter exits over five pulls were walks home as the cast
 landed, and one chain ran from three bots stacked on a shelter through two walking home, killing a
