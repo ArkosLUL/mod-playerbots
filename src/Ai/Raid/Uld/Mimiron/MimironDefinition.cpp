@@ -75,8 +75,9 @@ bool MimironFormationHeld(PlayerbotAI* botAI)
 
     Player* bot = botAI->GetBot();
     Position slot;
-    return GetMimironSpreadSlot(botAI, bot, slot) &&
-           bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) <= ULDUAR_MIMIRON_SPREAD_TOLERANCE;
+    float tolerance = 0.0f;
+    return GetMimironSpreadSlot(botAI, bot, slot, tolerance) &&
+           bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) <= tolerance;
 }
 
 bool MimironFireFight(PlayerbotAI* botAI) { return IsMimironHardModeActive(botAI) && IsMimironEngaged(botAI); }

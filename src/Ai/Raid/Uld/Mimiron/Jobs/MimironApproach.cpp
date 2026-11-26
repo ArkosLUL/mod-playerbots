@@ -147,6 +147,8 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
         bool const meleeRing = vx001 && !PlayerbotAI::IsRanged(bot) && IsMimironPhase2(botAI);
         MimironBurstSector const sector =
             meleeRing ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
+        MimironBurstSector const clump =
+            meleeRing ? GetMimironOtherClumpSector(botAI, bot, vx001) : MimironBurstSector();
         float const meleeReach =
             vx001 ? vx001->GetCombatReach() + ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN : 0.0f;
 
@@ -181,7 +183,8 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
                 {
                     float const reach = candidate.GetExactDist2d(vx001);
                     if (reach < ULDUAR_MIMIRON_BARRAGE_MELEE_RING_MIN || reach > meleeReach ||
-                        IsMimironSpotInSector(vx001, sector, candidate))
+                        IsMimironSpotInSector(vx001, sector, candidate) ||
+                        IsMimironSpotInSector(vx001, clump, candidate))
                         continue;
                 }
 

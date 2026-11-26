@@ -185,6 +185,7 @@ CONE_MATE_SAMPLE_MS = 1000
 WEDGE_NOTE = re.compile(r"(reaim|fire|keep) (-?\d+)(?: (\d+)>(\d+))?")
 
 SLOT = re.compile(r"(\S+) (\d+)/(\d+) (-?\d+),(-?\d+),(-?\d+)")
+P2_MELEE_SLOT = "p2melee"
 
 
 def pull_end(trace: Trace) -> int:
@@ -652,6 +653,37 @@ def burst_cross(trace: Trace, rows: list[dict]) -> collections.Counter:
     return ticks
 
 
+def clump_of(index: int, count: int) -> str:
+    """The phase 2 melee clump a `p2melee` slot index stands in, as MimironPhase2ClumpOffset splits them."""
+    return "a" if index < (count + 1) // 2 else "b"
+
+
+def melee_burst_rows(trace: Trace, rows: list[dict]) -> list[dict]:
+    """Per Rapid Burst a melee or tank carried: the living melee and tanks, how many it hit, and the
+    clumps the hit ones held a `p2melee` slot in."""
+    slots: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "mimiron.slot"):
+        found = SLOT.match(str(rec.get("txt", "")))
+        if found and found.group(1) == P2_MELEE_SLOT:
+            slots[rec["g"]].append((rec["t"], clump_of(int(found.group(2)), int(found.group(3)))))
+
+    def clump_at(guid: int, when: int) -> str | None:
+        held = slots.get(guid, [])
+        index = bisect.bisect_right(held, (when, "z")) - 1
+        return held[index][1] if index >= 0 else None
+
+    out = []
+    for row in rows:
+        if burst_group(trace, row["carrier"]) != "melee":
+            continue
+        melee = [(row["carrier"], row["carrier_ticks"])] + [
+            (guid, ticks) for guid, ticks, _ in row["cone"] + row["outside"] if burst_group(trace, guid) == "melee"]
+        hit = [guid for guid, ticks in melee if ticks]
+        clumps = {clump_at(guid, row["t"]) for guid in hit} - {None}
+        out.append({"t": row["t"], "alive": len(melee), "hit": len(hit), "clumps": clumps})
+    return out
+
+
 def show_burst(trace: Trace) -> None:
     print("BURST")
     rows = burst_rows(trace)
@@ -681,6 +713,15 @@ def show_burst(trace: Trace) -> None:
     crossed = cross[("melee", "ranged")] + cross[("ranged", "melee")]
     print("  carrier -> victim ticks  " + "  ".join(f"{a}>{b} {cross[(a, b)]}" for a, b in pairs)
           + f"  cross {crossed * 100 / max(sum(cross.values()), 1):.0f}%")
+
+    melee = melee_burst_rows(trace, rows)
+    if melee:
+        share = statistics.median(row["hit"] / row["alive"] for row in melee)
+        both = sum(1 for row in melee if len(row["clumps"]) > 1)
+        print(f"  melee-carried {len(melee)} casts: melee and tanks hit a median"
+              f" {statistics.median(row['hit'] for row in melee):g} of"
+              f" {statistics.median(row['alive'] for row in melee):g} ({share * 100:.0f}%),"
+              f" both p2melee clumps in {both}")
 
 
 # ----------------------------------------------------------------------------------------------- bomb

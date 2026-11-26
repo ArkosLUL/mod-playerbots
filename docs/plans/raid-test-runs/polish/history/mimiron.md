@@ -2703,3 +2703,95 @@ an H3 that leaves fire bots, P4 closes with none.
 **Questions for the user.** None.
 
 **Shared code:** none (Mimiron action and constants, reader and its test, findings doc, this log).
+
+## Round 26 (build 82c682723, refactor retest, rounds 24-25's code)
+
+**Data:** window 55d (`window55d-mimiron.md`, 30 valid pulls, uld2 and uld4 also ran a frozen pull each)
+and window 54 (`window54-mimiron.md`, `90d00fe28`, 30 valid plus 7 frozen). Traces `603_<inst>_mimiron_*`
+from both reports; window 50's six for the before-r25 baseline. Scratch `mim26/` (phase spans, deaths by
+phase and mechanic, landing DPS, ACU position, P2 burst carriers, taunt verdicts against the siren).
+
+| Pool (55d) | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 10 | P2 Heat Wave and Rapid Burst 4 (3:20); P4 6 |
+| uld4 A | kill 6 | P3 Water Spray 4, Bomb Bot; P4 Plasma Ball |
+| uld19 A | kill 8 | P2 Rapid Burst 5 melee (3:21); P3 Bomb Bot 3 |
+| uld11 B | kill 18 | P4 Hand Pulse and Flames (P3 158 s, P4 164 s) |
+| uld26 B | wipe 31 | P1 mine; P2 7 (3:35-4:13); P3 244 s, P4 at 9:17 |
+| uld29 B | kill 22 | P2 6 (3:31); P4 13 |
+| uld3 C | kill 8 | P4 Hand Pulse and mines |
+| uld21 C | wipe 32 | P1 mines 4; P2 2; P3 Bomb Bot 2, Junk Bot; P4 at 7:43, Berserk |
+| uld24 C | wipe 32 | P2 Rapid Burst 7 (3:19-3:29); P3 210 s, P4 at 8:28 |
+| uld27 C | wipe 32 | P1 4; P3 342 s, 18 fire bots, 17 Bomb Bots, adds 16 |
+
+The other 20 pulls were clean (0-5). Before Berserk: P2 storm 39, P3 Bomb Bot 20, P3 Water Spray 16,
+P3 adds 16 (uld27), P4 Hand Pulse 22, P4 mines 14, P1 16.
+
+**Stop rules:** not polished (A 7, B 7, C 6 of 10). Not stuck: Bomb Bots were picked in r9, r21 and r23,
+each for another cause (step length, the bomb tank plan, bear form; both later fixes held); the siren
+never. The P2 melee arc was never picked.
+
+**Verdicts.** r25 held in A, B and C: no escape refused on every rung in 60 pulls (window 50: 133 and
+20), 95 and 24 ladder legs at +8 and +12 in 55d; Water Spray P3 deaths 0.3 a pull in 54 (A 2, B 4, C 3),
+0.5 in 55d (A 4, B 3, C 9, uld27 6) against 1.0 in window 50; no Frost Bomb leg past 90° and no hit after
+one, 4 blast hits a window. r24 held on its one case (uld21: 6 fire bots into P4, 0 at its end, 322 bot-s
+aimed). Refactor retest: by mechanic the same as window 54 except the P2 melee deaths (below) and P3's
+pace (State, Watch); cooldown timing, Rapid Burst exposure (cone 4.5 ticks a bot-cast) and the storm's
+intake (480-750k in the 15 s after barrage 1) match window 54.
+
+**Failure picked: the P2 storm, melee killed by bursts a melee carries (plan change, Q14).** Rapid Burst
+aims at a random player and hits the 60° cone off VX-001 (findings § "Rapid Burst and Hand Pulse are 60°
+cones"). `p2melee` holds every melee and tank on one arc, ±45° off VX-001's back on the 9 yd ring, 5 yd
+(~32°) slot tolerance (`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE`), so a burst on one melee hits a median
+7 of them (58% of the living melee and tanks in 54, 64% in 55d; a ranged carrier hits a median 0). Of
+55d's 40 P2 deaths, 19 were melee or tanks under a melee-carried burst (uld19 5 at 3:21-3:25, uld26 3,
+uld1 3, uld8 2, uld29 2, uld24 2); window 54 had 7 of 16. Bots do what the plan says; only a new layout
+cuts it.
+
+**Second, independent and small: Deafening Siren silences the bomb tank's taunt (bug).** Over 60 pulls
+every failed `mimiron bomb bot taunt action` (49 and 63) came while the bomb tank carried 64616, and none
+of 211 that landed: Growl and Dark Command fail silenced. The screen in `IsMimironSpotFireBotSafe`
+(`Jobs/MimironHazards.cpp`) kept only casters and healers out of the siren, so the bomb tank, standing
+12 yd off the ACU's ground point where fire bots pass, was silenced a median ~38% of P3 (16-87%; uld20
+87%: 0 of 4 bombs taunted, 3 dead). In 55d 43 bombs went untaunted after such a failure: 36 blast
+victims besides a tank and 17 of the 20 Bomb Bot deaths (A 6, B 5, C 6), against 8 victims and 1 dead
+for the 116 taunted bombs. Window 54: 36 such bombs, 6 dead.
+
+**Fix** (Mimiron only, 25-man hard mode; 10-man has no siren and keeps every path):
+
+- `IsMimironSirenScreened` adds the bomb tank (`IsMimironBombTank`, the first living assist tank in P3)
+  to the casters and healers: his own spot is judged at 13 yd, his slot and every destination clear 17,
+  and `mimiron fire bot action` hops him to 19. A player in that job is never moved; the same code runs
+  with or without one.
+- Reader: `--bombbots` adds the bomb tank's share of P3 under any fire bot's siren (overlapping sirens
+  held until the last lifts), the taunts that failed under it, and the bombs no bomb tank taunted after
+  one with their kills and victims besides a tank. Tests for both. Findings doc: the siren paragraph,
+  the screen's roles, the reader line.
+
+**Next window should show** (`--bombbots`): taunts failed under the siren near 0 (55d: 63), the bomb
+tank silenced well under the 55d median ~38%, bombs left untaunted after one near 0 and P3 Bomb Bot
+deaths 5 or fewer over 30 pulls (55d 20). Cost to watch: his "within 2 yd of 12" share (55d median 50%,
+13-83%) and victims of taunted bombs (55d 8, 1 dead) must not rise; a siren hop toward the melee pile
+would put his blast on them.
+
+**Not picked.**
+
+- P3 pace after the refactor (State, Watch): one build, and the main tank's late `p3tank` arrival is
+  there in window 54 too; its approach waits for a fire-free leg by design.
+- Water Spray 16: uld27's meltdown 6; uld9's 3 melee in one lane at 5:53.
+- P4 Hand Pulse (mana race, Q11 dropped) and mines (mixed movers).
+- P1: uld21's 35 mine hits (`set behind` 11, target approach 8) and uld27's Shock Blast, one pull each.
+
+**Questions for the user.**
+
+- **Q14 (P2 melee layout).** In phase 2 every melee and tank stands on one arc behind VX-001. Rapid
+  Burst picks a random player and hits everyone in a 60° cone toward them, so when it picks a melee it
+  hits about 7 of the 12 melee and tanks. That killed 19 of the 40 bots lost in phase 2 in the newest
+  window, and two of its four wipes started there. Choice: (a) split melee and tanks into two clumps 90°
+  apart behind VX-001 (its back ±45°), half each, slots held within ±15° so a burst on one clump never
+  reaches the other or the ranged: about half the melee a burst instead of ~60%; (b) three clumps (back
+  and ±60°), a third each, but the outer clumps sit 30° from the ranged cones, so slots within ±10°
+  (~1.5 yd) and more walking under the barrage; (c) keep one arc. Recommendation: (a), the only split
+  that keeps a 30° margin on every side.
+
+**Shared code:** none (Mimiron hazard screen, reader and its test, findings doc, this log).

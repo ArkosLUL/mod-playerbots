@@ -205,11 +205,12 @@ void UpdateMimironPhase4TankSpot(MimironFightState& state, PlayerbotAI* botAI, P
 }
 
 bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, char const*& branch,
-                             uint32& index, uint32& count)
+                             uint32& index, uint32& count, float& tolerance)
 {
     branch = "none";
     index = 0;
     count = 0;
+    tolerance = ULDUAR_MIMIRON_SPREAD_TOLERANCE;
 
     if (!botAI || !bot)
         return false;
@@ -294,26 +295,18 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
     if (firefighter && focus->GetEntry() == NPC_VX001 && (phase4 || !focus->GetVehicleBase()) &&
         !PlayerbotAI::IsRanged(bot))
     {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (!member || !member->IsAlive() || PlayerbotAI::IsRanged(member) ||
-                (phase4 && PlayerbotAI::IsMainTank(member)))
-                continue;
-
-            if (member == bot)
-                index = count;
-
-            ++count;
-        }
-
-        if (count == 0)
+        if (!MimironMeleeArcIndex(group, bot, phase4, index, count))
             return false;
 
         branch = phase4 ? "p4melee" : "p2melee";
 
         float const half = ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE;
-        float const offset = -half + 2.0f * half * (static_cast<float>(index) + 0.5f) / static_cast<float>(count);
+        float const offset =
+            phase4 ? -half + 2.0f * half * (static_cast<float>(index) + 0.5f) / static_cast<float>(count)
+                   : MimironPhase2ClumpOffset(index, count);
+        if (!phase4)
+            tolerance = ULDUAR_MIMIRON_PHASE2_CLUMP_TOLERANCE;
+
         float const bearing = Position::NormalizeOrientation(GetMimironWedgeCentreline(botAI, bot) +
                                                              static_cast<float>(M_PI) + offset);
         float const radius = focus->GetCombatReach() + ULDUAR_MIMIRON_BARRAGE_MELEE_RING_MARGIN;
@@ -391,13 +384,20 @@ float GetMimironPhase1DisperseDistance(PlayerbotAI* /*botAI*/)
 
 bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out)
 {
+    float tolerance = 0.0f;
+    return GetMimironSpreadSlot(botAI, bot, out, tolerance);
+}
+
+bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance)
+{
+    tolerance = ULDUAR_MIMIRON_SPREAD_TOLERANCE;
     if (!IsNearMimironRoom(bot))
         return false;
 
     char const* branch = "none";
     uint32 index = 0;
     uint32 count = 0;
-    bool const found = DeriveMimironSpreadSlot(botAI, bot, out, branch, index, count);
+    bool const found = DeriveMimironSpreadSlot(botAI, bot, out, branch, index, count, tolerance);
 
     if (RaidObs::Active())
     {
@@ -501,10 +501,11 @@ bool IsMimironPhase1DisperseDue(PlayerbotAI* botAI, Player* bot)
 bool IsMimironSpreadWalkDue(PlayerbotAI* botAI, Player* bot)
 {
     Position slot;
-    if (!GetMimironSpreadSlot(botAI, bot, slot))
+    float tolerance = 0.0f;
+    if (!GetMimironSpreadSlot(botAI, bot, slot, tolerance))
         return false;
 
-    if (bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) <= ULDUAR_MIMIRON_SPREAD_TOLERANCE)
+    if (bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) <= tolerance)
         return false;
 
     if (Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001))

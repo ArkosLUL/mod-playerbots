@@ -20,7 +20,11 @@ struct MimironFightState;
 Position const& GetMimironPhase1StackAnchor(PlayerbotAI* botAI, Player* bot);
 void UpdateMimironPhase1Camp(MimironFightState& state, PlayerbotAI* botAI, Player* bot, Unit* focus);
 
+bool MimironMeleeArcIndex(Group* group, Player* bot, bool phase4, uint32& index, uint32& count);
+float MimironPhase2ClumpOffset(uint32 index, uint32 count);
+
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
+MimironBurstSector GetMimironOtherClumpSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 
 bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest);
 

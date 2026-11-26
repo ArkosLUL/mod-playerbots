@@ -1021,6 +1021,47 @@ class BurstTargetPull(unittest.TestCase):
         self.assertEqual(rows[0]["cone"], [(SHADOW, 1, False)])
 
 
+def melee_burst_pull() -> list[dict]:
+    records = []
+    for rec in mimiron_pull():
+        if rec.get("e") == "cast" and rec.get("sp") == mm.SPELL_RAPID_BURST:
+            rec = {**rec, "tgt": SHADOW}
+        records.append(rec)
+    records += [
+        {"t": 8000, "e": "note", "g": SHADOW, "k": "mimiron.slot", "txt": "p2melee 0/2 3,0,364"},
+        {"t": 8000, "e": "note", "g": BULWARK, "k": "mimiron.slot", "txt": "p2melee 1/2 -3,0,364"},
+        {"t": 21000, "e": "dmg", "s": VX, "d": BULWARK, "sp": 64531, "a": 2200},
+    ]
+    return records
+
+
+class MeleeBurstPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700007.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in melee_burst_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_melee_burst_counts_the_melee_it_hit_and_their_clumps(self):
+        rows = mm.melee_burst_rows(self.trace, mm.burst_rows(self.trace))
+        self.assertEqual(rows, [{"t": 20000, "alive": 2, "hit": 2, "clumps": {"a", "b"}}])
+
+    def test_the_clump_is_the_first_half_of_the_melee_or_the_rest(self):
+        self.assertEqual([mm.clump_of(index, 5) for index in range(5)], ["a", "a", "a", "b", "b"])
+
+    def test_the_burst_view_reports_melee_carried_casts(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_burst(self.trace)
+        self.assertIn("melee-carried 1 casts: melee and tanks hit a median 2 of 2 (100%), both p2melee clumps in 1",
+                      out.getvalue())
+
+
 CHASER = 4294970700
 SPENT = 4294970701
 

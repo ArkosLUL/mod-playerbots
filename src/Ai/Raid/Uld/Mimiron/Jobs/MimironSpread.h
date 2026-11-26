@@ -16,6 +16,7 @@ struct MimironFightState;
 float GetMimironPhase1DisperseDistance(PlayerbotAI* botAI);
 
 bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out);
+bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, float& tolerance);
 void UpdateMimironSpread(MimironFightState& state, PlayerbotAI* botAI, Player* bot);
 
 bool IsMimironDisperseResetDue(PlayerbotAI* botAI, Player* bot);

@@ -129,6 +129,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
     MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
     MimironBurstSector const sector =
         sectorScreen && vx001 ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
+    MimironBurstSector const clump =
+        sectorScreen && vx001 ? GetMimironOtherClumpSector(botAI, bot, vx001) : MimironBurstSector();
 
     float centre = 0.0f;
     if (toward)
@@ -255,7 +257,7 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
-                if (IsMimironSpotInSector(vx001, sector, dest))
+                if (IsMimironSpotInSector(vx001, sector, dest) || IsMimironSpotInSector(vx001, clump, dest))
                 {
                     ++refusedBurst;
                     continue;
@@ -301,7 +303,7 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         }
     }
 
-    if (sector.valid)
+    if (sector.valid || clump.valid)
         return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
                        clearRadius, allowFire, false, toward, sirenScreen);
 
@@ -1150,8 +1152,9 @@ bool MimironDodgeFlamesAction::Execute(Event /*event*/)
 
     std::optional<float> toward;
     Position slot;
-    if (GetMimironSpreadSlot(botAI, bot, slot) &&
-        bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) > ULDUAR_MIMIRON_SPREAD_TOLERANCE)
+    float tolerance = 0.0f;
+    if (GetMimironSpreadSlot(botAI, bot, slot, tolerance) &&
+        bot->GetExactDist2d(slot.GetPositionX(), slot.GetPositionY()) > tolerance)
         toward = bot->GetAngle(slot.GetPositionX(), slot.GetPositionY());
     else if (Unit* target = AI_VALUE(Unit*, "current target"))
         toward = bot->GetAngle(target);

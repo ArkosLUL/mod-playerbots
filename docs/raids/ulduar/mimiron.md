@@ -199,9 +199,10 @@ anchor walk, so he holds where his escape left him, and the stack with him, unti
 bomb 10.6-15.1 yd off VX-001 spans 97-178° of bearing at the ranged radii, so the far side has room; the
 pack is the melee clump carried by the straight-away flee through the boss onto the ranged line, where
 Rapid Burst hits 13-17 bots a cast for 125-164k (seven dead in 3.6 s once). In hard-mode phase 2 the
-flee screens `IsMimironSpotInSector`: melee refuse the wedge ±90° (60 plus the 30° cone), ranged the
-melee sector ±75°, counted as `burst`. A fan that empties sweeps again unscreened before the fallback:
-the other group's line costs a burst, the blast kills.
+flee screens `IsMimironSpotInSector`: melee refuse the wedge ±90° (60 plus the 30° cone) and the other
+melee clump ±45° (15 plus 30), ranged VX-001's back ±90° (45 + 15 + 30), counted as `burst`. A fan
+that empties sweeps again unscreened before the fallback: the other group's line costs a burst, the
+blast kills.
 
 ## The dodge ladder and the movement lock
 
@@ -857,14 +858,17 @@ bearing is never keyed off VX-001's facing.
 burst aimed at that group: 21-39% of phase 2 Rapid Burst damage crossed between melee and ranged, once
 643k against a ~400k healing deficit. VX-001 never swings (`AttackStart` empty, no
 `DoMeleeAttackIfReady`) and turns to each Burst Target and the barrage arc, so "behind" moved every
-3.6 s. `p2melee` gives melee and tanks slots on the barrage melee ring (9.0) over
-`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE` (±45°) opposite the wedge centreline, following its re-aim and
-its move off fire. The 5 yd slot tolerance is ~32° there, and 77° off stays past the 90° where wedge plus
-cone ends. Mid-barrage the slot is in the swept band, so the arc spread waits and the barrage dodge owns
-the melee. A melee substitute stays 5.0-10.0 yd from VX-001
+3.6 s. `p2melee` puts melee and tanks on the barrage melee ring (9.0) in two clumps,
+±`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE` (45°) off VX-001's back as the wedge centreline sets it,
+following its re-aim and its move off fire: the first half in group order on one point, the rest on
+the other (`MimironPhase2ClumpOffset`). One arc over those ±45° let a burst on a melee hit a median 6-7
+of 11-12 melee and tanks, both halves in three casts of four. `_CLUMP_TOLERANCE` (2 yd, 13° there)
+holds each member within `_CLUMP_HALF_ANGLE` (15°) of its clump, so a burst on one clump passes 30°
+clear of the other and of the wedge. Mid-barrage the slot is in the swept band, so the arc spread waits
+and the barrage dodge owns the melee. A melee substitute stays 5.0-10.0 yd from VX-001
 (reach + `ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN` 2, inside the 10.25 where `reach melee` fires and walks it at the boss off its sector) and off the wedge's
-line, and skips the Napalm spacing test. `mimiron vx001 facing guard` zeroes `set behind` and `tank
-face` there. Hard-mode phase 4 hands out the same sector as `p4melee`, round VX-001 on the chassis,
+and the other clump's lines, and skips the Napalm spacing test. `mimiron vx001 facing guard` zeroes
+`set behind` and `tank face` there. Hard-mode phase 4 keeps one arc over ±45° as `p4melee`, round VX-001 on the chassis,
 without the main tank, who holds the MK II; melee sent to the ACU never reach it ([phase
 4](#phase-4-is-a-rendezvous-and-percent-is-the-only-correct-ordering)) and walk between slot and stack (174
 `arc spread <-> reach melee` A-B-A in one 10-man phase 4).
@@ -1071,9 +1075,9 @@ arc spread walked it back, unseen in the verdict stream
 ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). Ranged lost 13-17% of output.
 
 - `ULDUAR_MIMIRON_DISPERSE_DISTANCE` is **5.5**, between Napalm Shell's 5 yd splash and the wedge's 6.0.
-- `mimiron formation guard` zeroes `combat formation move` while the bot is within
-  `ULDUAR_MIMIRON_SPREAD_TOLERANCE` of its slot, the window the arc spread declines to act in. Match
-  **by name**: `TankFaceAction` derives from `CombatFormationMoveAction` and does real work. A bot with no
+- `mimiron formation guard` zeroes `combat formation move` while the bot is within its slot's
+  tolerance (`ULDUAR_MIMIRON_SPREAD_TOLERANCE`, `p2melee` 2 yd), the window the arc spread declines to
+  act in. Match **by name**: `TankFaceAction` derives from `CombatFormationMoveAction` and does real work. A bot with no
   slot keeps the unstacker, which is every mid-phase melee, and melee never had a disperse distance here
   anyway: the phase 1 node is ranged-only and `DisperseDistanceValue` defaults to -1. Phase 4 sets its
   own: `MimironPhase4FocusAction` puts `disperse distance` at **4.0** on its non-tank tail, since Hand
@@ -1691,8 +1695,9 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 leaves a dodge that refuses every bearing completely silent.
 
 `tools/botobs/bosses/mimiron.py --help` lists its reports. Beyond it: `--burst` names as carrier the roster
-member nearest the Burst Target at the cast; `--walk` charges a moving sample to
-the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
+member nearest the Burst Target at the cast, and of a melee-carried cast counts the melee and tanks any
+tick hit and their clumps by each one's last `p2melee` slot index (first half or rest); `--walk`
+charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
 leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch; `--fire` calls a
 dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback leg burning when it ends
@@ -1716,8 +1721,9 @@ blast victim chased when the bomb targeted it in the snapshot 300 ms before, tim
 roster taunt from its first snapshot, and takes whoever held a `p3bomb` slot as the bomb tank, measured
 off the unit through phase 3 and, at each blast on him, off the bomb's first snapshot, with his taunt
 action verdicts, for a druid his share of phase 3 in a bear form, and his share under any fire bot's
-siren, the taunts that failed under it, and the bombs no bomb tank taunted after one (from 0.5 s before
-the bomb's first snapshot) with their kills and blast victims besides a tank; `--bomb` counts as a
+siren (one whose lift is traced without its landing counts from phase 3's start), the taunts that
+failed under it, and the bombs no bomb tank taunted after one (from 0.5 s before the bomb's first
+snapshot) with their kills and blast victims besides a tank; `--bomb` counts as a
 walk-in any accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
 escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
