@@ -13,8 +13,10 @@
 #include "Strategy.h"
 #include "KologarnActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Kologarn.h"
+#include "KologarnCommon.h"
 #include "KologarnTriggers.h"
+
+using namespace UldKologarn;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

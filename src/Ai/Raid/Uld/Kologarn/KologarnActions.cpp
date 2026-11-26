@@ -10,12 +10,18 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "Position.h"
-#include "UldEncounter_Kologarn.h"
+#include "KologarnCommon.h"
+#include "KologarnEyebeam.h"
+#include "KologarnRubble.h"
+#include "KologarnTanks.h"
+#include "KologarnTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
 #include "ServerFacade.h"
 #include "Unit.h"
+
+using namespace UldKologarn;
 
 const Position ULDUAR_KOLOGARN_RESTORE_POSITION = Position(1764.3749f, -24.02903f, 448.0f, 0.00087690353f);
 
