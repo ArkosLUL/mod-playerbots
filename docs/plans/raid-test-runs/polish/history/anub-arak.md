@@ -488,3 +488,73 @@ cast big heals on it. Choice: keep the class split, or balance to two `tank`
 healers at 25 (the druid over, Nourish and HoTs on tanks). Recommendation:
 balance to two `tank` healers whenever the class split leaves one; it matches
 the kills' layout and costs the carriers one of three `cold` healers.
+
+## Round 7 (build 90d00fe28, window 54)
+
+**Data.** `window54-anub-arak.md`: 30 valid pulls, one per pool. Read
+`--phases`, `--tanks`, `--burrowers`, `--swarm` on all 30, `--healers`,
+`--burrowers`, `--tanks` on CT and CU; scratch scans of side tank deaths'
+rewind rows, DPS branch shares in phase 3, Shadow Strike move rows, taunts on him.
+
+**Deaths.** 922 in 30 pulls: burrower melee 649, Anub'arak melee 109,
+Penetrating Cold 79, Leeching Swarm 42,
+Freezing Slash 14, Mandibles 12, Impale 11, Shadow Strike 5. First phase 3 tank
+death: B side `aa` (warrior) toc2 +17.6 s, toc5 +28.7, toc8 +34.7, toc17 +34.7,
+toc20 +41.1, toc23 +36.2, toc26 +39.8, toc29 +45.4, toc14 `az` +32.6; C side
+`az` (DK) toc3 +64.3, toc6 +39.6, toc12 +55.1, toc21 +79.7, toc24 +42.5, toc27
++61.5, `aa` toc15 +8.0, main bear toc9 +28.0, toc30 +34.2; A side toc1 `am`
++81, toc4 `am` +15.7, toc7 `aa` +34.1, toc10 `aa` +59.3, toc13 `am` +79.9,
+toc22 `am` +82.9, toc25 `am` +57.9, main warrior toc16 +69.0, toc19 +82.7.
+
+**Stop rules.** Not polished (A 1, B 0, C 0 clean of 10). Not stuck: phase 3
+side tanks are a new pick.
+
+**Previous fix (r6), by its mechanic.** Main tank first in phase 3: A 2 of 9,
+at +69 and +83 s (window 52: 2 of 3 at +36-39 s); B 0 of 9; C 2 of 9 at +28 and
++34 s (window 52: 3 of 3 at +31-72 s). Long defensives outside phase 3 at 50%+:
+13 of 39 per `--tanks` (failure 5), with 4-13 `main tank defensive keep` vetoes
+a pull on bears. Phase 3 chain: Last Stand then Shield Wall 6-18 s later on A's
+warriors; bears' Survival Instincts and Frenzied Regeneration 6-19 s apart.
+Snare taunt guard vetoes in 5 A pulls; no side tank Taunt (355) on him, and the
+Hands of Reckoning checked (toc9, toc11, toc12) came 0.1-3.5 s after the main
+tank died. Verdict: works in A and B, partly in C.
+
+**Failure and cause: job tanks walk off for Shadow Strike.**
+
+- `ComputeStrikeDuties` (`ToCHelpers_Anubarak.cpp:3959`) gives a cast whose
+  victim can't interrupt to the lowest-guid member within 30 yd with one ready,
+  and `anubarak interrupt shadow strike` (EMERGENCY+3, `ToCActions_Anubarak.cpp:340`)
+  walks it into reach. `aa`, a side tank in every design, is the lowest guid;
+  the B/C bear `ab` on him the next.
+- New `--burrowers` lines: job tanks walked up to 28 yd for 78 casts, 49
+  holding burrowers, 31 in phase 3; 25 of those burrowers submerged to full off
+  Permafrost within 20 s. toc8: Toccaa (33%, two on it) walked 22.3 yd at
+  6:09.9, #302 and #303 went under at 6:14.3 at 67% and 27%, 15.8-18.2 yd off
+  the patch with Toccaa 1.7-5.6 yd off them, came back full, and with wave 7's
+  #674 killed it: from 38k at 6:26.45 to dead at 6:27.68, two swarm ticks
+  (11.5k, 5.2k) and four burrower hits (34k). In all 11 phase 3s with such a
+  submerge (B 8 of 9) the walker died 18-35 s later. B and C's bear `ab` walked
+  13-21 yd in phase 3 of 7 pulls (toc8 while on him).
+- Classification: bug. The side tank swarm leash and the hold mean side tanks
+  to keep their burrowers on Permafrost and the main tank to hold him; the
+  interrupt walk bypasses both.
+
+**Change.**
+
+- `ComputeStrikeDuties`: the open fallback skips the side tanks and the pickup
+  tank (`PickupGuid`); as a cast's victim they still interrupt in place. A human
+  tank is skipped the same way, so a bot takes the cast. Every difficulty
+  (Shadow Strike is heroic only).
+- Reader `--burrowers`: each Shadow Strike walk of a tank holding a side or
+  him, `own` when the casting burrower nearest its point was on the walker (the
+  victim path, kept) else `open`, its yards, burrowers on it, those under
+  within 20 s; tests.
+- Boss doc: Shadow Strike paragraph, What a trace answers.
+- No shared code.
+
+**Next window should show.** `--burrowers` strike walks: no `open` ones (72 of
+78 in window 54); `own` ones stay (6, 3-16.5 yd, 5 of their burrowers under).
+Phase 3 submerges with the side tank alive and within 6 yd: well under window
+54's. B's `aa` first phase 3 death later than +17.6-45.4 s or gone; first phase
+3 tank deaths later in B and C. Shadow Strike deaths not above 5 in 30, and its
+duty now on healers and DPS (Q5 watches the holy paladin's walks).

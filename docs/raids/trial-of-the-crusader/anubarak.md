@@ -1399,6 +1399,13 @@ personal burst is unrestricted.
 
 - A side tank under the push's wave can die at the phase 3 edge before any phase 3 rule acts (CB
   Felesta +4.3 s, saves spent on wave 5).
+- Phase 3's next wave lands on the push's wave (`--p3open`): the wave timer runs on from phase 1, so the
+  later phase 3 starts after that wave, the sooner the next lands. CT, CU and CV latched the push at
+  30-36% and reached phase 3 0-12 s after that wave; the next landed +33-45 s with 0-1 of it alive. The
+  2026-11-26 test pools latched at 36-44% and came 11-27 s after it; the next landed +15-36 s with 0-6
+  alive, though the wave died no slower (its last +24-51 s against +31-57). The new burrowers open on
+  healers, a side tank holding two taunts a third off them, and after 45 of 51 such taunts it was dead
+  within 20 s (CT, CU, CV: 0 of 2).
 - A dead side tank's burrowers walk off the patches onto non-tanks, and under 80% there they burrow back
   to full, so no focus takes them (CB #2 79 → 97%); a lone side tank can't take four.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
@@ -1630,7 +1637,7 @@ The per-bot keys are change only: a bot that takes the same branch twice writes 
 his name and boss flag, and checking map 649 since Azjol-Nerub's boss shares the `anub-arak` slug.
 Its banner names declared probes the pull never wrote, each side's tanks in order when short of 2
 (25-man) or 1 (10-man) or a human holds one, and a side with a tank but no tank patch for 15+ s while
-he was up with burrowers out. Per flag:
+he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag:
 
 - `--phases`: spans, his health at each edge, deaths per phase.
 - `--pull`: who stood west of the Web Door or above z 200 at the pull and when each got in, stage 9 to
@@ -1886,6 +1893,11 @@ he was up with burrowers out. Per flag:
     read off the casts (a creature aura, never recorded: 20 s each, cut at that paladin's next
     judgement), each paladin's judgements, `judge` rows, and each shaman's water totem at phase 3's start
     and 10 s in.
+- `--p3open`: phase 3's opener against the next wave's landing: the burrowers left from phase 1 with
+  their health then and their deaths, those alive at the landing, the DPS bots' `dps` seconds per value
+  until the last died or the landing, each side tank taunt onto a burrower while holding two with the
+  other side tank alive (the player it was on, the tank dead within 20 s), and the first side tank
+  death against the landing.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd
