@@ -1,0 +1,195 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ValithriaKite.h"
+
+#include <cmath>
+#include <unordered_map>
+#include <vector>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Timer.h"
+#include "ValithriaHazards.h"
+#include "ValithriaTanks.h"
+
+using namespace EncounterHelpers;
+
+namespace IccValithria
+{
+namespace
+{
+constexpr float KITE_RANGE = 45.0f;
+constexpr float KITE_ZOMBIE_CLEAR = 6.0f;
+
+Creature* ChasingZombie(VdState const& st, Player* bot)
+{
+    for (Creature* zombie : Resolve(bot, st.zombies))
+        if (zombie->GetVictim() == bot && !zombie->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+            bot->GetExactDist2d(zombie) <= KITE_RANGE)
+            return zombie;
+
+    return nullptr;
+}
+
+Position RingPoint(Creature* valithria, int32 index)
+{
+    int32 const wrapped = ((index % VD_KITE_POINTS) + VD_KITE_POINTS) % VD_KITE_POINTS;
+    float const angle = 2.0f * static_cast<float>(M_PI) * wrapped / VD_KITE_POINTS;
+    return Position(valithria->GetPositionX() + VD_KITE_RADIUS * std::cos(angle),
+                    valithria->GetPositionY() + VD_KITE_RADIUS * std::sin(angle), valithria->GetPositionZ());
+}
+
+int8 KiteDirection(Creature* valithria, Player* bot, Creature* zombie)
+{
+    float const bot_ = valithria->GetAngle(bot);
+    float const zombie_ = valithria->GetAngle(zombie);
+    float delta = bot_ - zombie_;
+    while (delta > static_cast<float>(M_PI))
+        delta -= 2.0f * static_cast<float>(M_PI);
+    while (delta <= -static_cast<float>(M_PI))
+        delta += 2.0f * static_cast<float>(M_PI);
+
+    return delta >= 0.0f ? 1 : -1;
+}
+}
+
+bool Kiting(VdState const& st, Player* bot)
+{
+    return !Dreaming(bot) && ChasingZombie(st, bot) && !(IsTankPlayer(bot) && HoldsAbomination(st, bot));
+}
+
+void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& members)
+{
+    std::unordered_map<ObjectGuid, int8> kept;
+    for (Player* member : members)
+    {
+        Creature* zombie = Kiting(st, member) ? ChasingZombie(st, member) : nullptr;
+        if (!zombie)
+            continue;
+
+        auto const itr = st.kiteDir.find(member->GetGUID());
+        kept[member->GetGUID()] = itr != st.kiteDir.end() ? itr->second : KiteDirection(valithria, member, zombie);
+    }
+
+    st.kiteDir.swap(kept);
+}
+
+bool IsVdKiting(PlayerbotAI* botAI)
+{
+    VdState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return false;
+
+    bool const kiting = Kiting(*st, bot);
+    if (!kiting)
+        NoteDerived(bot, "vd.kite", "none");
+
+    return kiting;
+}
+
+bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
+{
+    Creature* valithria = nullptr;
+    VdState* st = LiveState(botAI, &valithria);
+    Player* bot = botAI->GetBot();
+    Creature* zombie = st && Kiting(*st, bot) ? ChasingZombie(*st, bot) : nullptr;
+    if (!zombie)
+        return false;
+
+    auto const latched = st->kiteDir.find(bot->GetGUID());
+    int8 const dir = latched != st->kiteDir.end() ? latched->second : KiteDirection(valithria, bot, zombie);
+    float const step = 2.0f * static_cast<float>(M_PI) / VD_KITE_POINTS;
+    int32 const ringSlot = static_cast<int32>(std::lround(valithria->GetAngle(bot) / step));
+
+    uint32 const now = getMSTime();
+    Position const from = bot->GetPosition();
+    HazardCircle const chaser(zombie->GetPosition(), KITE_ZOMBIE_CLEAR);
+    std::vector<HazardCircle> bursts;
+    for (Creature* other : Resolve(bot, st->zombies))
+        if (other != zombie && ZombieDying(other))
+            bursts.emplace_back(other->GetPosition(), BURST_RADIUS + CLEAR_PAD);
+
+    auto const clear = [&](Position const& to)
+    {
+        if (SegmentCrossesCircle(from, to, chaser) || to.GetExactDist2d(zombie) < 2.0f * KITE_ZOMBIE_CLEAR)
+            return false;
+
+        for (auto const& [guid, column] : st->columns)
+            if (ColumnLive(column, now) && SegmentCrossesCircle(from, to, {column.pos, COLUMN_RADIUS + CLEAR_PAD}))
+                return false;
+
+        for (HazardCircle const& burst : bursts)
+            if (to.GetExactDist2d(burst.first) < burst.second ||
+                (from.GetExactDist2d(burst.first) >= burst.second && SegmentCrossesCircle(from, to, burst)))
+                return false;
+
+        return true;
+    };
+
+    for (int32 hops : {2, 3, 1, -2, -3})
+    {
+        Position const to = RingPoint(valithria, ringSlot + hops * dir);
+        if (!clear(to))
+            continue;
+
+        leg = to;
+        NoteDerived(bot, "vd.kite", hops > 0 ? (dir > 0 ? "ring ccw" : "ring cw") : "reverse");
+        return true;
+    }
+
+    Position farthest;
+    for (int32 index = 0; index < VD_KITE_POINTS; ++index)
+    {
+        Position const to = RingPoint(valithria, index);
+        if (index == 0 || to.GetExactDist2d(zombie) > farthest.GetExactDist2d(zombie))
+            farthest = to;
+    }
+
+    leg = farthest;
+    NoteDerived(bot, "vd.kite", "blocked");
+    return true;
+}
+
+namespace
+{
+OwnedMemo const* Owned(PlayerbotAI* botAI)
+{
+    VdState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return nullptr;
+
+    OwnedMemo& memo = st->owned[bot->GetGUID()];
+    uint32 const now = getMSTime();
+    if (!memo.set || memo.ms != now)
+    {
+        memo.set = true;
+        memo.ms = now;
+        memo.kiting = Kiting(*st, bot);
+        memo.owned = memo.kiting || Dreaming(bot) || st->claimSpot.count(bot->GetGUID()) || Danger(*st, bot) ||
+                     InVoid(*st, bot);
+    }
+
+    return &memo;
+}
+}
+
+bool IsVdMovementOwned(PlayerbotAI* botAI)
+{
+    OwnedMemo const* memo = Owned(botAI);
+    return memo && memo->owned;
+}
+
+bool IsVdKiteHeld(PlayerbotAI* botAI)
+{
+    OwnedMemo const* memo = Owned(botAI);
+    return memo && memo->kiting;
+}
+}

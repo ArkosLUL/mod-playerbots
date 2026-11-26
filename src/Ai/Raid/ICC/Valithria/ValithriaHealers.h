@@ -1,0 +1,27 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCVALITHRIAHEALERS_H
+#define PLAYERBOTS_ICCVALITHRIAHEALERS_H
+
+#include <vector>
+
+#include "ValithriaState.h"
+
+namespace IccValithria
+{
+void AssignHealers(VdState& st, Player* bot, std::vector<Player*> const& members);
+void AssignPortals(VdState& st, Player* bot, std::vector<Player*> const& members);
+void UpdateStand(VdState& st, Player* bot);
+void NoteWave(VdState const& st, Player* bot);
+bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal);
+bool IsVdHoldingPortal(PlayerbotAI* botAI);
+Creature* GetVdHealTarget(PlayerbotAI* botAI);
+bool IsVdBeaconOnHer(PlayerbotAI* botAI);
+Creature* GetVdBeaconTarget(PlayerbotAI* botAI);
+}
+
+#endif

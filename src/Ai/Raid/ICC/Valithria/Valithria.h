@@ -7,6 +7,15 @@
 #ifndef PLAYERBOTS_ICCVALITHRIA_H
 #define PLAYERBOTS_ICCVALITHRIA_H
 
-#include "ICCHelpers_Valithria.h"
+#include "Define.h"
+
+class PlayerbotAI;
+
+namespace IccValithria
+{
+uint8 IccValithriaResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccValithria::IccValithriaResistSchools;
 
 #endif

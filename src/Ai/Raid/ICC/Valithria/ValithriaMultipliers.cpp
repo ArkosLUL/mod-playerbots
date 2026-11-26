@@ -7,9 +7,11 @@
 #include "ValithriaMultipliers.h"
 
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Valithria.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "ValithriaTargets.h"
+
+using namespace IccValithria;
 
 float IccValithriaSplashMultiplier::GetValue(Action* action)
 {

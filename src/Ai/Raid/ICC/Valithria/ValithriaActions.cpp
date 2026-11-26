@@ -21,6 +21,15 @@
 #include "RaidObs.h"
 #include "SpellAuras.h"
 #include "Timer.h"
+#include "ValithriaControl.h"
+#include "ValithriaDream.h"
+#include "ValithriaHazards.h"
+#include "ValithriaHealers.h"
+#include "ValithriaKite.h"
+#include "ValithriaPush.h"
+#include "ValithriaTanks.h"
+
+using namespace IccValithria;
 
 namespace
 {
