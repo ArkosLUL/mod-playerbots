@@ -4,21 +4,23 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_BLOODPRINCES_H
-#define PLAYERBOTS_ICCHELPERS_BLOODPRINCES_H
+#ifndef PLAYERBOTS_ICCBLOODPRINCESCOMMON_H
+#define PLAYERBOTS_ICCBLOODPRINCESCOMMON_H
 
+#include <string>
 #include <vector>
 
 #include "Define.h"
+#include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidBurstWindow.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
-struct RaidPredictedHit;
 
+namespace IccBloodPrinces
+{
 constexpr uint32 NPC_BPC_VALANAR = 37970;
 constexpr uint32 NPC_BPC_KELESETH = 37972;
 constexpr uint32 NPC_BPC_TALDARAM = 37973;
@@ -83,48 +85,28 @@ constexpr float BPC_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float BPC_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr uint8 BPC_NUCLEUS_STACKS = 6;
 
+constexpr float VORTEX_RADIUS = 12.0f;
+constexpr float VORTEX_TRIGGER = VORTEX_RADIUS + 0.5f;
+constexpr float VORTEX_CLEAR = VORTEX_RADIUS + BPC_STAND_PARK + 1.5f;
+constexpr float BALL_SPEED = 11.0f;
+constexpr float BOT_SPEED = 7.0f;
+constexpr float TAUNT_RANGE = 30.0f;
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+void NoteDerived(Player* bot, char const* key, char const* value);
+uint8 PrinceBit(Unit* prince);
+Creature* PrinceUnit(Player* bot, uint8 bit);
+Creature* LivePrince(Player* bot, uint8 bit);
+Creature* EmpoweredPrince(Player* bot);
+std::vector<Player*> MembersOnMap(Player* bot);
+std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+Position const& NodeSpot(uint8 id);
+float RangedReach(Player* member, bool keep);
 bool IsBpcLive(PlayerbotAI* botAI);
 Creature* GetBpcValanar(PlayerbotAI* botAI);
 Creature* GetBpcEmpoweredPrince(PlayerbotAI* botAI);
-
-Unit* GetBpcTarget(PlayerbotAI* botAI);
-Unit* GetBpcPetTarget(PlayerbotAI* botAI);
-Unit* GetBpcDirectHitTarget(PlayerbotAI* botAI);
-bool IsBpcDirectHitPick(PlayerbotAI* botAI);
-Creature* GetBpcBrakeTarget(PlayerbotAI* botAI);
-bool IsBpcBraked(PlayerbotAI* botAI);
-bool IsBpcStandIn(PlayerbotAI* botAI);
-Unit* GetBpcPrinceToTaunt(PlayerbotAI* botAI);
-
-Unit* GetBpcNucleusToTaunt(PlayerbotAI* botAI);
-bool GetBpcNucleusWalk(PlayerbotAI* botAI, Position& spot);
-
-bool GetBpcBallWalk(PlayerbotAI* botAI, Position& spot);
-bool GetBpcSoakWalk(PlayerbotAI* botAI, Position& spot);
-bool IsBpcSoakHeld(PlayerbotAI* botAI);
-
-bool IsBpcInVortex(PlayerbotAI* botAI);
-bool FindBpcDodgeSpot(PlayerbotAI* botAI, Position& spot);
-
-bool IsBpcHoldingStand(PlayerbotAI* botAI);
-bool IsBpcHoldingTankStand(PlayerbotAI* botAI);
-bool GetBpcStandWalk(PlayerbotAI* botAI, Position& spot);
-bool IsBpcScattering(PlayerbotAI* botAI);
-bool IsBpcMovementOwned(PlayerbotAI* botAI);
-bool IsBpcPrisonHeld(PlayerbotAI* botAI);
-
-uint32 GetBpcTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsBpcTankDefensiveHeld(PlayerbotAI* botAI);
-bool GetBpcLanceHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-uint32 GetBpcFlameDefensive(PlayerbotAI* botAI);
-Player* GetBpcDispelTarget(PlayerbotAI* botAI, char const*& spell);
-
-bool IsBpcAreaDamageHeld(PlayerbotAI* botAI);
-
-void TickBpcEncounter(PlayerbotAI* botAI);
-
-RaidBurstWindow IccBloodPrincesBurstWindow(PlayerbotAI* botAI);
-std::vector<uint32> const& GetBpcOpenerBosses(PlayerbotAI* botAI);
-uint8 IccBloodPrincesResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
 
 #endif

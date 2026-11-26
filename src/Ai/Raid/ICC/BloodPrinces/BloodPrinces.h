@@ -7,6 +7,22 @@
 #ifndef PLAYERBOTS_ICCBLOODPRINCES_H
 #define PLAYERBOTS_ICCBLOODPRINCES_H
 
-#include "ICCHelpers_BloodPrinces.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccBloodPrinces
+{
+RaidBurstWindow IccBloodPrincesBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetBpcOpenerBosses(PlayerbotAI* botAI);
+uint8 IccBloodPrincesResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccBloodPrinces::GetBpcOpenerBosses;
+using IccBloodPrinces::IccBloodPrincesBurstWindow;
+using IccBloodPrinces::IccBloodPrincesResistSchools;
 
 #endif

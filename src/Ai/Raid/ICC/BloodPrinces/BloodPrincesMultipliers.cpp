@@ -6,14 +6,16 @@
 
 #include "BloodPrincesMultipliers.h"
 
+#include "BloodPrincesTargets.h"
 #include "Creature.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_BloodPrinces.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+
+using namespace IccBloodPrinces;
 
 namespace
 {

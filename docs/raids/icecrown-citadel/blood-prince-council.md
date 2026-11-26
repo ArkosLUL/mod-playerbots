@@ -50,6 +50,9 @@ nodes are normal. Stands park within 0.75 yd and walk back past 2.5. The floor i
 
 ## Duties
 
+The tick scans every 200 ms and deals duties every 250 ms; queries read its
+state as missing 1 s after the last scan.
+
 - **Tanks** (`bpc.tank`): bot tanks ranked main tank, assist tanks in order, guid. Three or more:
   Valanar, Keleseth, Taldaram one each; two: Valanar and Taldaram, then Keleseth; one: Valanar and
   Taldaram, and with no other tank in the raid, human or bot, Keleseth goes to a stand-in: a warlock,

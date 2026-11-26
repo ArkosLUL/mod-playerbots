@@ -1,0 +1,136 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "BloodPrincesState.h"
+
+#include <list>
+#include <string>
+#include <vector>
+
+#include "BloodPrincesBombs.h"
+#include "BloodPrincesDefensives.h"
+#include "BloodPrincesDispels.h"
+#include "BloodPrincesFlames.h"
+#include "BloodPrincesStands.h"
+#include "BloodPrincesStateWrite.h"
+#include "BloodPrincesTanks.h"
+#include "BloodPrincesTargets.h"
+#include "Creature.h"
+#include "ICCData.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidObs.h"
+#include "Timer.h"
+
+namespace IccBloodPrinces
+{
+namespace
+{
+constexpr float SCAN_RANGE = 100.0f;
+constexpr uint32 SCAN_MS = 200;
+constexpr uint32 DUTY_MS = 250;
+constexpr float KELESETH_PARKED = 12.0f;
+constexpr float KELESETH_DRIFTED = 16.0f;
+
+void Scan(BpcState& st, Player* bot, uint32 now)
+{
+    if (st.scanned && getMSTimeDiff(st.scanMs, now) < SCAN_MS)
+        return;
+
+    st.scanned = true;
+    st.scanMs = now;
+    auto const collect = [bot](uint32 entry, std::vector<ObjectGuid>& out)
+    {
+        out.clear();
+        std::list<Creature*> found;
+        bot->GetCreatureListWithEntryInGrid(found, entry, SCAN_RANGE);
+        for (Creature* unit : found)
+            if (unit->IsAlive())
+                out.push_back(unit->GetGUID());
+    };
+
+    collect(NPC_BPC_KINETIC_BOMB, st.bombs);
+    collect(NPC_BPC_DARK_NUCLEUS, st.nuclei);
+
+    std::vector<ObjectGuid> plain;
+    collect(NPC_BPC_BALL_OF_FLAME, plain);
+    collect(NPC_BPC_BALL_OF_INFERNO_FLAME, st.balls);
+    st.balls.insert(st.balls.end(), plain.begin(), plain.end());
+
+    std::vector<ObjectGuid> vortices;
+    collect(NPC_BPC_SHOCK_VORTEX, vortices);
+    st.vortices.clear();
+    for (Creature* vortex : Resolve(bot, vortices))
+        st.vortices.push_back(vortex->GetPosition());
+}
+
+void RefreshDuties(BpcState& st, Player* bot, Creature* valanar, uint32 now)
+{
+    if (st.dutiesRan && getMSTimeDiff(st.dutyMs, now) < DUTY_MS)
+        return;
+
+    st.dutiesRan = true;
+    st.dutyMs = now;
+    std::vector<Player*> const members = MembersOnMap(bot);
+    AssignTanks(st, members);
+    UpdateScatter(st, members, valanar, now);
+
+    Creature* empowered = EmpoweredPrince(bot);
+    AssignSlots(st, members, empowered ? empowered : valanar);
+    AssignBombs(st, bot, members);
+    AssignPetBombs(st, bot, members);
+    AssignSoak(st, bot, members);
+    UpdateDispel(st, bot, members);
+
+    if (Creature* keleseth = LivePrince(bot, BPC_PRINCE_KELESETH))
+    {
+        float const off = keleseth->GetExactDist2d(ICC_BPC_KELESETH_SPOT);
+        st.kelesethParked = st.kelesethParked ? off <= KELESETH_DRIFTED : off <= KELESETH_PARKED;
+    }
+}
+
+void NoteDuties(BpcState const& st, Player* bot)
+{
+    if (!RaidObs::Active())
+        return;
+
+    if (st.bomb.count(bot->GetGUID()))
+        NoteDerived(bot, "bpc.juggle", ShotFor(st, bot) ? "shoot" : "wait");
+
+    auto const hits = st.scatterHits.find(bot->GetGUID());
+    NoteDerived(bot, "bpc.hits", hits != st.scatterHits.end() ? std::to_string(hits->second) : "none");
+}
+}
+
+void TickBpcEncounter(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
+        return;
+
+    Creature* valanar = PrinceUnit(bot, BPC_PRINCE_VALANAR);
+    if (!valanar || !valanar->IsAlive() || !valanar->IsInCombat())
+    {
+        if (bpcStates.Find(bot->GetInstanceId()))
+            bpcStates.Reset(bot->GetInstanceId());
+        return;
+    }
+
+    Creature* boss = GetBpcValanar(botAI);
+    if (!boss)
+        return;
+
+    BpcState& st = bpcStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    Scan(st, bot, now);
+    RefreshDuties(st, bot, boss, now);
+    UpdateBrake(st, bot);
+    CallHumanTank(st, bot, now);
+    GetBpcEmpoweredPrince(botAI);
+    NoteDuties(st, bot);
+    UpdateStand(st, bot);
+}
+}

@@ -6,6 +6,15 @@
 
 #include "BloodPrincesTriggers.h"
 
+#include "BloodPrincesBombs.h"
+#include "BloodPrincesDefensives.h"
+#include "BloodPrincesDispels.h"
+#include "BloodPrincesFlames.h"
+#include "BloodPrincesNuclei.h"
+#include "BloodPrincesStands.h"
+#include "BloodPrincesTanks.h"
+#include "BloodPrincesTargets.h"
+#include "BloodPrincesVortex.h"
 #include "Creature.h"
 #include "ICCSeams.h"
 #include "Playerbots.h"
@@ -13,6 +22,8 @@
 #include "RaidDefensive.h"
 #include "RaidDirectTargeting.h"
 #include "Spell.h"
+
+using namespace IccBloodPrinces;
 
 bool IccBpcDodgeTrigger::IsActive() { return IsBpcInVortex(botAI); }
 

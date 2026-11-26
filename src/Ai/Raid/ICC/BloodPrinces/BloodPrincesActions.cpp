@@ -8,6 +8,15 @@
 
 #include <cmath>
 
+#include "BloodPrincesBombs.h"
+#include "BloodPrincesDefensives.h"
+#include "BloodPrincesDispels.h"
+#include "BloodPrincesFlames.h"
+#include "BloodPrincesNuclei.h"
+#include "BloodPrincesStands.h"
+#include "BloodPrincesTanks.h"
+#include "BloodPrincesTargets.h"
+#include "BloodPrincesVortex.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
@@ -17,6 +26,8 @@
 #include "RaidDefensive.h"
 #include "Spell.h"
 #include "Timer.h"
+
+using namespace IccBloodPrinces;
 
 namespace
 {
