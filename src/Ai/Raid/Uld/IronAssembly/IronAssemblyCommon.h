@@ -4,12 +4,11 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERIRONASSEMBLY_H
-#define PLAYERBOTS_ULDENCOUNTERIRONASSEMBLY_H
+#ifndef PLAYERBOTS_ULDIRONASSEMBLYCOMMON_H
+#define PLAYERBOTS_ULDIRONASSEMBLYCOMMON_H
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidResistAura.h"
 #include "UldData.h"
 
 #include <vector>
@@ -18,6 +17,8 @@ class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldIronAssembly
+{
 enum UlduarIronAssemblyIds
 {
     SPELL_LIGHTNING_TENDRILS_10_MAN = 61887,
@@ -136,6 +137,8 @@ inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS = 1000;
 
 extern const Position ULDUAR_IRON_ASSEMBLY_ANCHOR;
 
+struct IronAssemblyEncounterState;
+
 struct IronAssemblyTargets
 {
     Unit* steelbreaker = nullptr;
@@ -185,23 +188,6 @@ bool IronAssemblyFormationActive(PlayerbotAI* botAI);
 
 bool IronAssemblyBrundirIsLast(PlayerbotAI* botAI);
 
-Unit* IronAssemblyFocusTarget(PlayerbotAI* botAI);
-
-Unit* IronAssemblyAssignedBoss(PlayerbotAI* botAI, Player* bot);
-
-bool TryGetIronAssemblyTankSpot(PlayerbotAI* botAI, Player* bot, Position& position);
-
-bool TryGetIronAssemblyBossTankSpot(PlayerbotAI* botAI, Unit* boss, Position& position);
-
-bool TryGetIronAssemblyBossRuneOfPower(PlayerbotAI* botAI, Unit* boss, Position& rune);
-
-bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance = nullptr);
-
-bool IronAssemblyTakesRuneOfPower(Player* bot);
-bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI);
-
-bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& spot);
-
 bool IronAssemblyOverloadActive(Unit* brundir);
 bool IronAssemblyTendrilsActive(Unit* brundir);
 
@@ -212,92 +198,18 @@ bool IsIronAssemblyPositionClearOfRunes(Position const& spot, std::vector<Positi
 
 bool TryGetIronAssemblyRouteStep(PlayerbotAI* botAI, Player* bot, Position const& goal, Position& step);
 
-bool IronAssemblyMemberMustMove(PlayerbotAI* botAI, Player* member);
-
-char const* IronAssemblyReadyInterrupt(Player* bot, Unit* target);
-
-char const* IronAssemblyInterruptDuty(PlayerbotAI* botAI, Player* bot, Unit* brundir);
-
-bool IronAssemblyLightningWhirlActive(Unit* brundir);
-bool IronAssemblyChainLightningCasting(Unit* brundir);
-
-bool IronAssemblyShieldOfRunesUp(Unit* molgeim);
-bool IronAssemblyHasFusionPunch(Unit* unit);
 bool IronAssemblyHasOverwhelmingPower(Unit* unit);
 
-bool IronAssemblyHeldByOtherTank(Player* bot, Unit* boss);
-
-Unit* IronAssemblyUnheldMemberToTaunt(PlayerbotAI* botAI, Player* bot);
-
-uint32 IronAssemblyFusionPunchIncomingMs(PlayerbotAI* botAI, Player* bot);
-
-uint8 IronAssemblyResistWantedSchools(PlayerbotAI* botAI, uint8 previous);
-inline constexpr RaidResistAuraConfig ULD_IRON_ASSEMBLY_RESIST_AURA{ULDUAR_MAP_ID, "ironassembly.aura",
-                                                                   &IronAssemblyResistWantedSchools, nullptr};
-bool IsIronAssemblyNatureHunter(PlayerbotAI* botAI);
-
-Player* IronAssemblyNatureTotemShaman(PlayerbotAI* botAI);
-bool IsIronAssemblyNatureTotemShaman(PlayerbotAI* botAI);
-
-enum class IronAssemblyNatureTotemStep : uint8
-{
-    None,
-    SetButton,
-    Drop,
-};
-
-IronAssemblyNatureTotemStep IronAssemblyNatureTotemNext(PlayerbotAI* botAI);
-uint32 IronAssemblyNatureTotemSpell(Player* bot);
-
-enum class IronAssemblyMeltdownRole : uint8
-{
-    None,
-    Hold,
-    NoPartner,
-    Taunt,
-    Run,
-    Parked,
-    Late,
-};
-
-IronAssemblyMeltdownRole IronAssemblyMeltdownRoleFor(PlayerbotAI* botAI, Player* bot);
-Position IronAssemblyMeltdownPoint();
-
-bool IronAssemblyMeltdownMeleeWindow(PlayerbotAI* botAI);
-
-bool TryGetIronAssemblyMeltdownStepOut(PlayerbotAI* botAI, Player* bot, Position& spot);
-
-enum class IronAssemblyBattleRezStep : uint8
-{
-    None,
-    Walk,
-    Cast,
-};
-
-struct IronAssemblyBattleRez
-{
-    Player* tank = nullptr;
-    uint32 spellId = 0;
-    IronAssemblyBattleRezStep step = IronAssemblyBattleRezStep::None;
-    Position walkTo;
-};
-
-bool IronAssemblyBattleRezDuty(PlayerbotAI* botAI, Player* bot, IronAssemblyBattleRez& duty);
-
-struct IronAssemblyTankRebuff
-{
-    Player* tank = nullptr;
-    uint32 spellId = 0;
-};
-
-bool IronAssemblyTankRebuffDuty(PlayerbotAI* botAI, Player* bot, IronAssemblyTankRebuff& duty);
-
-bool IronAssemblyUseNitroBoosts(Player* bot, float walk, char const* why);
-
-bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI);
-
-void ResetIronAssemblyEncounterState(Player* bot, bool clearInstance);
-bool IronAssemblyEncounterStateIsStale(PlayerbotAI* botAI);
-bool IronAssemblyBotHasEncounterState(Player* bot);
+bool FreshThisTick(uint32& atMs);
+Position IronAssemblyPositionAt(float bearing, float radius);
+bool IronAssemblyHasEitherAura(Unit const* unit, uint32 first, uint32 second);
+bool IronAssemblyMemberCounts(Player* member, uint32 instanceId);
+uint32 IronAssemblyOverwhelmingPowerLeftMs(Unit const* unit);
+bool IronAssemblySwappedOut(Player* member, Unit* steelbreaker);
+Position IronAssemblyStackPoint(PlayerbotAI* botAI, bool& brundirLast);
+bool IronAssemblyBotInHall(Player* bot);
+bool IronAssemblyTargetsEngaged(IronAssemblyTargets const& targets);
+bool IronAssemblyCouncilAtFullHealth(IronAssemblyTargets const& targets);
+}
 
 #endif

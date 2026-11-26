@@ -7,8 +7,9 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyNature.h"
 #include "RaidResistAura.h"
-#include "UldEncounter_IronAssembly.h"
 #include "UldTriggers.h"
 
 class IronAssemblyResetEncounterStateAction : public Action
@@ -108,9 +109,6 @@ public:
     IronAssemblyRedirectThreatAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
     bool isUseful() override;
-
-private:
-    Player* GetRedirectTank();
 };
 
 class IronAssemblyRuneOfPowerMeleeAction : public MovementAction
@@ -173,7 +171,7 @@ public:
     static constexpr char const* Name = "iron assembly nature aspect action";
 
     IronAssemblyNatureAspectAction(PlayerbotAI* botAI)
-        : RaidRaiseResistAuraAction(botAI, Name, ULD_IRON_ASSEMBLY_RESIST_AURA)
+        : RaidRaiseResistAuraAction(botAI, Name, UldIronAssembly::ULD_IRON_ASSEMBLY_RESIST_AURA)
     {
     }
 };

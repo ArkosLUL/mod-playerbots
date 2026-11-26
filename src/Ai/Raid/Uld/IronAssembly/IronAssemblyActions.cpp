@@ -19,63 +19,31 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldData.h"
-#include "UldEncounter_IronAssembly.h"
+#include "IronAssemblyBattleRez.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyDefensives.h"
+#include "IronAssemblyDispels.h"
+#include "IronAssemblyFocus.h"
+#include "IronAssemblyHazards.h"
+#include "IronAssemblyInterrupts.h"
+#include "IronAssemblyMeltdown.h"
+#include "IronAssemblyNature.h"
+#include "IronAssemblyRebuff.h"
+#include "IronAssemblyStands.h"
+#include "IronAssemblyState.h"
+#include "IronAssemblyTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;
+using namespace UldIronAssembly;
 
 bool IronAssemblyResetEncounterStateAction::Execute(Event /*event*/)
 {
     ResetIronAssemblyEncounterState(bot, false);
 
     return false;
-}
-
-namespace
-{
-
-bool TryGetIronAssemblyStation(PlayerbotAI* botAI, Player* bot, Position& station)
-{
-    if (TryGetIronAssemblyRaidSpot(botAI, bot, station))
-        return true;
-
-    if (TryGetIronAssemblyTankSpot(botAI, bot, station))
-        return true;
-
-    if (Unit* focus = IronAssemblyFocusTarget(botAI))
-    {
-        station = focus->GetPosition();
-        return true;
-    }
-
-    return false;
-}
-
-bool TryGetIronAssemblyEscapeSpot(PlayerbotAI* botAI, Player* bot, std::vector<HazardCircle> const& hazards,
-                                  Position& spot)
-{
-    Position station;
-    bool const hasStation = TryGetIronAssemblyStation(botAI, bot, station);
-
-    Position const clear = FindNearestPositionClearOfHazards(
-        bot, hazards, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SEARCH_RADIUS, ULDUAR_IRON_ASSEMBLY_ESCAPE_SWEEP_STEP,
-        ULDUAR_IRON_ASSEMBLY_ESCAPE_SWEEP_ANGLE_STEP, hasStation ? &station : nullptr);
-    if (clear == Position())
-        return false;
-
-    spot = clear;
-    return true;
-}
-
-void AddIronAssemblyHazards(std::vector<Position> const& centres, float clearance,
-                            std::vector<HazardCircle>& hazards)
-{
-    for (Position const& centre : centres)
-        hazards.emplace_back(centre, clearance);
-}
-
 }
 
 bool IronAssemblyLightningTendrilsAction::Execute(Event /*event*/)
@@ -255,35 +223,9 @@ bool IronAssemblyRedirectThreatAction::isUseful()
     return bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE;
 }
 
-Player* IronAssemblyRedirectThreatAction::GetRedirectTank()
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return nullptr;
-
-    Unit* focus = IronAssemblyFocusTarget(botAI);
-    if (focus)
-    {
-        if (Unit* victim = focus->GetVictim())
-        {
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            {
-                Player* member = ref->GetSource();
-                if (!member || !member->IsAlive() || member == bot)
-                    continue;
-
-                if (PlayerbotAI::IsTank(member) && member == victim)
-                    return member;
-            }
-        }
-    }
-
-    return GetGroupMainTank(bot);
-}
-
 bool IronAssemblyRedirectThreatAction::Execute(Event /*event*/)
 {
-    Player* tank = GetRedirectTank();
+    Player* tank = GetIronAssemblyRedirectTank(botAI, bot);
     if (!tank || tank == bot)
         return false;
 

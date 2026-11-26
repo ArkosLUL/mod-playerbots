@@ -12,13 +12,21 @@
 #include "Strategy.h"
 #include "IronAssemblyActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_IronAssembly.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyHazards.h"
+#include "IronAssemblyMeltdown.h"
+#include "IronAssemblyNature.h"
+#include "IronAssemblyStands.h"
+#include "IronAssemblyState.h"
+#include "IronAssemblyTanks.h"
 #include "IronAssemblyMultipliers.h"
 #include "UldScripts.h"
 #include "IronAssemblyTriggers.h"
 
 #include <string>
 #include <vector>
+
+using namespace UldIronAssembly;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -145,6 +153,8 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Multiplier<IronAssemblyHoldDpsCooldownsMultiplier>(Family::AnyAction);
     e.Multiplier<IronAssemblyTauntGuardMultiplier>(Family::Spell);
+
+    e.Tick(TickIronAssembly);
 }
 }
 

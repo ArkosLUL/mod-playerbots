@@ -3,9 +3,10 @@
 
 #include "EventMap.h"
 #include "GenericTriggers.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyNature.h"
 #include "RaidResistAura.h"
 #include "Trigger.h"
-#include "UldEncounter_IronAssembly.h"
 
 class IronAssemblyResetEncounterStateTrigger : public Trigger
 {
@@ -151,7 +152,7 @@ public:
     static constexpr char const* Name = "iron assembly nature aspect trigger";
 
     IronAssemblyNatureAspectTrigger(PlayerbotAI* botAI)
-        : RaidResistAuraTrigger(botAI, Name, ULD_IRON_ASSEMBLY_RESIST_AURA)
+        : RaidResistAuraTrigger(botAI, Name, UldIronAssembly::ULD_IRON_ASSEMBLY_RESIST_AURA)
     {
     }
 };
