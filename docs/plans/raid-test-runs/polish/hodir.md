@@ -7,8 +7,9 @@ Rare Cache verdict). Rounds 1-9: `history/hodir.md`. Boss doc: `docs/raids/uldua
 
 ## State
 
-**Status: done.** Polished at 25 without the cache (user, 2026-11-22/23) in window 14 (R8), 10-man check passed in
-window 16 (R9: 10n kills 0/1/2 deaths). Window 55d confirmed it after the boss folder refactor (`2676bc65a`).
+**Status: in the loop** (rejoined 2026-11-26): the done rule now needs the Rare Cache (user). Without it he was
+polished at 25 in window 14 (R8) and passed the 10-man check in window 16 (R9: 10n kills 0/1/2 deaths), confirmed in
+window 55d after the boss folder refactor (`2676bc65a`).
 
 **Fight model.** One phase. Hard mode is a timer, not a toggle: a kill counts only if Hodir never cast Shatter Chest
 `62501`, which goes out ~180 s after the engage (`65272` on him), so the cache needs ~234.6k boss dps over 0-3:00;
@@ -26,16 +27,16 @@ tank (melee from Hodir at ~1:02, or a window swing). Before R1, Biting Cold plus
 healers; before R2, tanks spent their buttons outside the windows.
 
 **Compositions** (w55d, build `82c682723`, one pull per pool, 30 valid; uld3's first pull void, the server froze):
-A 10/10, B 10/10, C 10/10 clean kills (2:35-3:39, median 2:58). Cache kept A 6, B 4, C 6 of 10 (w16 0 of 3, w14
-1 of 3). Deaths 8 in 30 pulls: Frozen Blows swing 4 (tanks uld20, uld9; ranged uld20; melee uld30), melee from
+A 10/10, B 10/10, C 10/10 kills within 5 deaths (2:35-3:39, median 2:58), but clean with the cache only A 6, B 4, C 6
+of 10, needs 8 (w16 0 of 3, w14 1 of 3). Deaths 8 in 30 pulls: Frozen Blows swing 4 (tanks uld20, uld9; ranged uld20; melee uld30), melee from
 Hodir 2 (ranged uld18, uld24, both C, 1:02-1:03), raid tick 1, Ice Shards 1 (uld20's four came 2:06-2:17).
 
 **Open failures, ranked** (w55d):
-1. Frozen Blows swings, 4 deaths in 3 pulls; off-tank deaths stay ~1 in 10 windows, Barkskin often up. Option (b),
+1. The cache on 226 (16 of 30 kept), the done rule's gap: R11 takes his pace once R10 merges.
+2. Frozen Blows swings, 4 deaths in 3 pulls; off-tank deaths stay ~1 in 10 windows, Barkskin often up. Option (b),
    deliberate alternating taunts, is unbuilt (user: only if off-tanks still die after (c), which they rarely do).
-2. Ranged threat pulls at ~1:02 (C 2); R6 saw the same on a fire mage shooting its block in a window. Not
+3. Ranged threat pulls at ~1:02 (C 2); R6 saw the same on a fire mage shooting its block in a window. Not
    root-caused.
-3. The cache on 226 (16 of 30 kept): accepted without it.
 
 **Fixes in place** (round: fix — verdict):
 - R1: Biting Cold shed arms one stack sooner under Frozen Blows; redirect threat stands down while it is armed —
@@ -55,7 +56,8 @@ Hodir 2 (ranged uld18, uld24, both C, 1:02-1:03), raid tick 1, Ice Shards 1 (uld
 - R10: the tick drops the whole `HodirState` on a wipe — not testable (the test pulls never wipe).
 
 **Tried and rejected:**
-- Closing the cache gap at 226 with strategy levers (R6): sized ~18-21k against 20-27k, not reliable; user (a)/(c).
+- Closing the cache gap at 226 with strategy levers (R6): sized ~18-21k against 20-27k, not reliable; user (a)/(c),
+  reopened by the 2026-11-26 done rule.
 - Collect leash 15 → 20 (R6 Q2): user kept 15.
 - `_LAST_WAVE_HEALTH_PCT` 12 → 17 (R8): user kept 12.
 - A facing fix for the outbound melee hop (R4/R5): worth at most half of 0.3-1.6k dps.
@@ -65,7 +67,8 @@ Hodir 2 (ranged uld18, uld24, both C, 1:02-1:03), raid tick 1, Ice Shards 1 (uld
 **User answers in force:**
 - 2026-11-22: tank defensives option (c), one button per window; (b) alternating taunts only if off-tanks still die.
 - 2026-11-22: shed Biting Cold with short hops (~1 yd) on the fork's jump code, not upstream PR #3014.
-- 2026-11-22/23: Hodir is polished at 25 without the Rare Cache on the 226 rosters, judged on kills and deaths.
+- 2026-11-26: the done rule includes the Rare Cache (a kill before the 3:00 Shatter Chest), reversing 2026-11-22/23's
+  "polished at 25 without the cache"; Hodir rejoins the loop.
 
 **Open questions:** none.
 
@@ -77,8 +80,9 @@ on all 30 for the cache (State). Deaths per pull: uld20 4 (off-tank and a ranged
 tick, Ice Shards, 2:06-2:17), uld9 1 (tank swing 2:07), uld30 1 (melee swing 1:21), uld18 and uld24 1 each
 (ranged, melee from Hodir 1:02-1:03), the rest 0.
 
-**Stop rules.** Polished already (user's answer: no cache on 226). This round has one job, a refactor reviewer's
-report: Hodir's hold is not reset after a wipe. No pull wipes, so the fix is argued from the code.
+**Stop rules.** Not polished: the 2026-11-26 done rule needs the cache (A 6, B 4, C 6 of 10). This round has one job,
+a refactor reviewer's report: Hodir's hold is not reset after a wipe; the cache pace is R11's. No pull wipes, so the
+fix is argued from the code.
 
 **R9 verdict.** Held: w55d keeps the cache on 16 of 30 (w14 1 of 3, w16 0 of 3), no mechanic regressed.
 
