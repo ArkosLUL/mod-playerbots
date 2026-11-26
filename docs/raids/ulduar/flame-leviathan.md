@@ -697,9 +697,9 @@ so the next silent election failure is visible.
   behind; it also counts the samples where a rider faced a target behind, while he moves and while
   he stands.
 - **`fl.gunseat`**, keyed by each driven demolisher, is who the core holds in its gun seat, else its
-  catapult: `0` when both are free, the demolisher's own guid when it has no gun seat. `--rides`
-  splits pickups and rides back to a gun by whether the leg bounced off the Inferno dodge, and lists
-  gun seats held 30 s or more by someone not on that gun.
+  catapult: `0` when both are free or nobody drives it, the demolisher's own guid when it has no gun
+  seat. `--rides` splits pickups and rides back to a gun by whether the leg bounced off the Inferno
+  dodge, and lists gun seats held 30 s or more by someone not on that gun.
 
 ## Known gaps
 

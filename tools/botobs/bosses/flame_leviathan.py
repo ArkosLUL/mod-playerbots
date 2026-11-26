@@ -2433,7 +2433,7 @@ def show_rides(trace: Trace) -> int:
             driver = chopper_driver(fl, seats, member, aboard)
             if driver is None:
                 continue
-            bounced = any(start <= t <= stop for t in bounces[(driver, kind)])
+            bounced = any(start <= t <= stop for t in bounces.get((driver, kind), ()))
             if kind == "ferry" and after != DEMO_GUNNER:
                 ferried = any(start <= t <= stop and branch in RIDE_BRANCHES["ferry"] for t, branch in drives[driver])
                 stranded["ferried" if ferried else "no ferry"] += 1

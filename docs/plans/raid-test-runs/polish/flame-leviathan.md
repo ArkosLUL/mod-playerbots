@@ -39,7 +39,9 @@ problem). 10n trend: A 4/9 → 6/8, B 5/9 → 6/10, C 6/10 → 3/9 (one build, n
 **Open failures, ranked (10n).**
 
 1. Chopper legs bounce off the Inferno dodge (r5 fix): gunners sit in rear seats while their gun is
-   empty, rear seats stay full, riders who jump get no pickup.
+   empty, rear seats stay full, riders who jump get no pickup. The fix skips a goal inside fire's
+   band: in window55d that held for 65-73% of bounced pickups (the raider stands by the fire), 3-7%
+   of bounced ferries.
 2. Unboardable demolisher guns: an empty gun nobody is ferried to or regunned on for 2-4 min (uld13,
    uld9 10n, uld21 25n); `FlameLeviathanGunnerless` reads it manned, cause unknown (r5 probe
    `fl.gunseat`).
@@ -143,16 +145,22 @@ throws whose gun was manned again. `fl.gunseat` notes it.
 reach + 8 yd margin, where no detour clears it (straight, as before), and the leg notes
 `ferry:detour` / `pickup:detour`. `FlameLeviathanCrew.cpp` `TickSeats` sets `fl.gunseat` per driven
 demolisher (gun seat passenger, else catapult passenger, `0`, or the demolisher's own guid when it
-has no gun seat); `FlameLeviathanState.h` holds it, the tick's reset clears it. Same code with a real
-player: the legs belong to whoever drives the chopper; the probe reads the core. No shared code.
-Reader `--rides` (helpers `fire_bounces`, `gun_seat_state`, tested); doc updated.
+has no gun seat) and drops it to `0` once undriven; `FlameLeviathanState.h` holds it, the tick's
+reset clears it. Same code with a real player: the legs belong to whoever drives the chopper; the
+probe reads the core. No shared code. Reader `--rides` (helpers `fire_bounces`, `gun_seat_state`,
+tested); doc updated.
 
-**Next window should show.** `--rides`: legs bounced 10n ferry ≲100 (388), pickup ≲60 (192); bounced
-rides to a gun ≲10% (10n 31%, 25n 24%); fire detours taken >0; fewer rides that never reached a gun
-(10n 35). `--hulls`: no `ferry`/`pickup` driver share rising at `station`'s cost. `fl.gunseat`: for
-every gun `--rides` lists, whether the core holds a bot elsewhere (stale seat), no seat, or nothing
-(then the bug is in the ferry target). Outcome: fewer 10n Lash deaths with a chopper alive, B and C
-10n back to ≥6 clean; 25n still clean.
+**Review.** A dead demolisher kept its last `fl.gunseat` holder to the pull's end, which `--rides`
+listed as a stale seat; now pruned. `--rides` no longer fails on a chopper driver without `fl.drive`
+notes (a real player). Replaying `DetourToClearGoal` on window55d's bounced legs: ferries detour
+(mostly turning 1.2-1.8 rad), 65-73% of pickups keep the goal in fire's band and stay straight.
+
+**Next window should show.** `--rides`: legs bounced 10n ferry ≲100 (388), pickup ≲140 (192);
+bounced rides to a gun ≲10% (10n 31%, 25n 24%); fire detours taken >0; fewer rides that never
+reached a gun (10n 35). `--hulls`: no `ferry`/`pickup` driver share rising at `station`'s cost.
+`fl.gunseat`: for every gun `--rides` lists, whether the core holds a bot elsewhere (stale seat), no
+seat, or nothing (then the bug is in the ferry target). Outcome: fewer 10n Lash deaths with a
+chopper alive, B and C 10n back to ≥6 clean; 25n still clean.
 
 **Question Q2 (plan).** A chopper rear seat or demolisher gun goes to whoever reaches it: a healer
 whose hull died sat in a rear seat 3 min with no gunnerless demolisher (uld9 10n) while a rider

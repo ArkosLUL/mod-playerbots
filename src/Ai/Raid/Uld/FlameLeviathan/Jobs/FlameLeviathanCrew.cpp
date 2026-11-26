@@ -66,6 +66,7 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
     std::vector<Player*> onFoot;
     std::vector<Unit*> choppers;
     std::vector<Unit*> gunnerless;
+    std::vector<ObjectGuid> driven;
 
     for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
     {
@@ -90,6 +91,7 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
         if (kind == FlameLeviathanSeat::DemolisherDriver)
             if (Unit* demolisher = member->GetVehicleBase())
             {
+                driven.push_back(demolisher->GetGUID());
                 state.gunSeats.Set(demolisher->GetGUID(), FlameLeviathanGunSeatHolder(demolisher));
                 if (FlameLeviathanGunnerless(demolisher))
                     gunnerless.push_back(demolisher);
@@ -122,6 +124,14 @@ void TickSeats(FlameLeviathanState& state, Player* bot)
             state.pickupMs.erase(guid);
         }
     }
+
+    std::vector<ObjectGuid> undriven;
+    for (auto const& seat : state.gunSeats)
+        if (std::find(driven.begin(), driven.end(), seat.first) == driven.end())
+            undriven.push_back(seat.first);
+
+    for (ObjectGuid const& demolisher : undriven)
+        state.gunSeats.erase(demolisher);
 
     std::sort(onFoot.begin(), onFoot.end(),
               [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
