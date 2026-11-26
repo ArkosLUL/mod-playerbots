@@ -203,6 +203,8 @@ inline constexpr uint32 ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE = 2;
 
 inline constexpr float ULDUAR_HODIR_LAST_WAVE_HEALTH_PCT = 12.0f;
 
+inline constexpr uint32 ULDUAR_HODIR_LAST_WAVE_CACHE_MS = 30000;
+
 inline constexpr float ULDUAR_HODIR_TAUNT_HEALTH_FLOOR = 50.0f;
 
 inline constexpr uint32 ULDUAR_HODIR_TANK_DEFENSIVE_HOLD_MS = 1000;

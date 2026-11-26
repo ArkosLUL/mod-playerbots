@@ -941,3 +941,72 @@ bullet and a Traps bullet.
 after a wipe in one instance would show `hodir.tankhold` / `hodir.hold` re-taken from his position at the engage.
 
 **Shared code touched:** none.
+
+## Round 11 (2026-11-26, on Custom 866140543)
+
+**Data.** Window 55d's report (`window55d-hodir.md`, session scratchpad `window55r/window55d/`) and `hodir-hm.txt`
+(the cache per pull), build `82c682723`, 30 of 30 valid, no wipe; R10 changed nothing these pulls exercise. Deaths
+per pull as in R10 (uld20 4, uld9, uld30, uld18, uld24 1 each, the rest 0). Every trace re-read: `--pace`,
+`--blocks`, `--storm`, `--hold`, `--churn`, scratch splits by freeze cycle, then `--walk` (new).
+
+**Stop rules.** Not polished: cache kills A 6, B 4, C 6 of 10. Pace is picked again on the user's reopening of the
+cache (2026-11-26), so the R6 stop does not apply.
+
+**R10 verdict.** Not testable: no pull wiped, and nothing else changed.
+
+**Where the damage goes missing (0-3:00).** Kept and missed pulls run level to the second landing (1:46): boss dps
+249k / 245k from the first landing to the second. After it they split, 269k against 214k to the third landing and
+243k against 198k after it; there the misses had dealers on Storm Power 32% against 52% (ranged) and ranged on ice
+31% / 37% against 22% / 2%. Per pull, sized at ~14k a ranged bot-second on him and ~160k for the melee in reach:
+- Helper ice ~490 ranged bot-seconds; 75 of them go to druid and priest blocks after both mages and shamans are free
+  (~1.0 M), which Melt Ice frees a median 9.5 s after the first mage anyway (Q2).
+- The last wave (third landing ~2:34.5, over 12% in all 14 misses at 14.8-29.8%) took 30-150 ranged bot-seconds
+  before 3:00, ~0.3-1.6 M; alone that converts uld25 and halves the gap on uld27, uld28, uld24, uld2 (Q1).
+- Melee bots out of his reach (10.33 yd) 27.9% of alive time: him walking off them 11.0, freeze casts 4.0, the
+  pull 3.7, Storm Power collect 2.8, dodges 2.8, set behind 1.3, avoid aoe 0.7. He walked 285 yd a pull: after a
+  landing 72, re-aims ~80 (the tanks' anchor moves), new holds 49, the pull 46.
+- Storm Power: 14.2 leash dealers a pull got nothing from a cloud (4.8 with a Flash Freeze inside the carry, 3.7
+  walked but not inside when it emptied, 2.2 cloud timed out); at pulse 4 only 39% of due receivers were parked;
+  melee carriers stood off their rally 55% of the carry (walking back 22, dodge 11, reach melee 10).
+
+**Picked: the hold re-aim (a bug).** `UpdateHodirHold` (`Jobs/HodirTanks.cpp`) re-takes the bearing once he has
+stood over `_HOLD_REAIM_GAP` 5 off the point for 2 s, and the boss doc said he then stops within 1-2 yd. He does not:
+the hold settles a median 5.4 yd off its point after a new hold with the main tank on him (re-aims 4.8, p90 ~8),
+7.9 with the off-tank (re-aims 5.9), so the re-aim fires inside its own noise, 8.1 a pull, each walking him 6-12 yd
+and leaving him 5-6 yd off again. Second cause, same function: the bearing is always taken for the main tank's spot
+(`HodirTankSpot`, off-tank at bearing − 90°), but the off-tank holds him in the Frozen Blows windows, where a quarter
+of new holds (43 of 170) and half the re-aims (105 of 218) are taken: he trails toward the off-tank's square spot,
+not onto the point. He stood >5 yd off it 41% of the time outside Frozen Blows, 63% inside.
+
+*Review:* the lane's figures came from `--walk` labelling the main tank as the busier `hodir.tankhold` writer,
+which ties (each tank writes on change only) and swapped the tanks in 6 of 30 pulls (uld29's and uld30's
+"off-tank" new holds were the main tank's, outside a window). The reader now takes the tank on him most outside
+Frozen Blows; the figures above are re-measured over the 30 counted pulls. The fix stands, at a smaller share.
+
+**Fix** (Hodir files only): `_HOLD_REAIM_GAP` 5 → 9, above the settle spread, so a re-aim answers a real shove (a
+knockback, a shelter run) and not the hold's own slop. `HodirHoldBearing` takes the bearing for whichever tank he
+is on: with the assist tank 0 holding, a quarter turn more, so its spot (bearing − 90°) lies past the point; the
+main tank's falls square to it and a Frozen Blows taunt either way still finds him inside its chase stop. A
+non-tank on him keeps the main tank's geometry. Same code at 10 and 25, both modes, and with a player tank (the
+bearing reads his victim, not who is a bot). Reader: `--walk` (walking by cause, where each new hold or re-aim left
+him by the tank on him, off-point share in and out of Frozen Blows, melee out of reach by cause), with tests. Boss
+doc: the hold bullets and § Pace.
+
+**Next window should show** (`--walk`): re-aims ≤2 a pull (8.1), his walking after re-aims ≤20 yd a pull (~80),
+new holds with the off-tank on him settling ~5.5 yd off like the main tank's (7.9), melee out of reach from him
+walking under ~9% (11.0); no new tank or Frozen Blows death. Pace +3-5k, too little for B alone.
+
+**Questions (user).**
+1. *The last wave on the cache timer.* The third landing is always ~2:34.5, 25.5 s before the cache shatters, and
+   its helpers pay back almost nothing before 3:00 (a fire at ~2:49 at best, clouds 2:49-2:53, Starlight ~2:55).
+   Today it is skipped only when he is under 12% (`_LAST_WAVE_HEALTH_PCT`, which you kept in R8 when the cache was
+   not wanted); in all 14 misses he was over it and ranged spent 30-150 bot-seconds there. Option: no helper block
+   gets breakers while Shatter Chest's timer (`65272` on him) has under 30 s left; once it has expired, the 12% rule
+   as now. *Recommended: yes.*
+2. *Late breakers.* Once both mages and shamans are free, 3 ranged still break druid and priest blocks (your R8
+   plan); freed mages Melt Ice every block anyway (dead a median 9.5 s after the first mage is free). That is ~75
+   ranged bot-seconds a pull (~1.0 M, ~6k dps over 0-3:00) for Starlight a few seconds sooner and priest heals.
+   Option: 0 late breakers. *Recommended: yes*; together with Q1 and R11 that is ~+12-16k on the slow pulls, enough
+   for A and C, not yet for B.
+
+**Shared code touched:** none.

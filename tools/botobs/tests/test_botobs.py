@@ -1195,6 +1195,11 @@ class HodirReader(unittest.TestCase):
         self.assertIn("never decided", hodir.rare_cache("wipe", 150000, None))
         self.assertIn("unread: wipe", hodir.rare_cache("wipe", 201431, None))
 
+    def test_cache_closing_counts_only_ice_in_the_last_30_s_before_3_00(self):
+        self.assertEqual(hodir.cache_closing_ms([(146000, 152000), (155000, 185000)]), 27000)
+        self.assertEqual(hodir.cache_closing_ms([(107000, 149000), (181000, 190000)]), 0)
+        self.assertEqual(hodir.cache_closing_ms([(150000, 160000)], since=155000), 5000)
+
     def test_cold_stacks_at_death_counts_a_row_stripped_just_before(self):
         death = {"t": 127133, "auras": [[62039, 5, 12000, 1, 107948, 127121, 0], [62038, 1, -1, 2, 32, 127121, 0]]}
         self.assertEqual(hodir.cold_stacks_at_death(death), 5)

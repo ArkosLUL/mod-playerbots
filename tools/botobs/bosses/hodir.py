@@ -80,6 +80,7 @@ WALK_BACKS = ("reach melee", "set behind", "hodir collect storm power", "reach s
 
 # The Rare Cache shatters at 3:00 (SPELL_SHATTER_CHEST_TIMER), so that is the pace that matters.
 DEADLINE_MS = 180000
+LAST_WAVE_CACHE_MS = 30000
 SINGED_CAP = 25
 SINGED_MS = 25000
 # A small icicle detonates 3.7 s after it appears and splashes 4 yd; the dodge fires at 4.5.
@@ -247,6 +248,11 @@ def cluster_zones(rows: list[tuple[int, float, float, float]], gap_ms: int = 200
 
 def covered(spans: list[tuple[int, int]], low: int, high: int) -> int:
     return sum(max(0, min(stop, high) - max(start, low)) for start, stop in spans)
+
+
+def cache_closing_ms(spans: list[tuple[int, int]], since: int = 0, deadline: int = DEADLINE_MS,
+                     window: int = LAST_WAVE_CACHE_MS) -> int:
+    return covered(spans, max(since, deadline - window), deadline)
 
 
 def union_ms(spans: list[tuple[int, int]], low: int, high: int) -> int:
@@ -1703,9 +1709,15 @@ def show_blocks(trace: Trace) -> None:
         on_ice = sum(covered(rows, spawned, stop) for rows in spans.values())
         after = sum(covered(rows, max(mages), stop) for rows in spans.values()) if mages else 0
         after_early = sum(covered(rows, max(early), stop) for rows in spans.values()) if early else 0
-        if on_ice:
-            tail = (f", {after / 1000:.0f}s of it after the last mage was free, {after_early / 1000:.0f}s after the"
-                    f" last mage and shaman" if mages else " (no mage block named in this trace)")
+        closing = sum(cache_closing_ms(rows, spawned) for rows in spans.values())
+        overlaps = spawned < DEADLINE_MS and stop > DEADLINE_MS - LAST_WAVE_CACHE_MS
+        if on_ice or overlaps:
+            tail = ""
+            if on_ice:
+                tail = (f", {after / 1000:.0f}s of it after the last mage was free, {after_early / 1000:.0f}s after"
+                        f" the last mage and shaman" if mages else " (no mage block named in this trace)")
+            if overlaps:
+                tail += f", {closing / 1000:.0f}s in the cache's last {LAST_WAVE_CACHE_MS // 1000}s"
             print(f"    bots on ice {on_ice / 1000:.0f}s{tail}")
 
         # Every second a mage breaker casts elsewhere is a second later the wave's fire comes back.
