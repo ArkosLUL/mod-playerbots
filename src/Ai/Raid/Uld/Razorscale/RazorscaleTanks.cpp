@@ -56,16 +56,15 @@ bool RazorscaleBossHelper::CanSwapRoles() const
     if (!botGuid)
         return false;
 
-    auto& lastRoleSwapTime = razorscaleStates.For(bot->GetInstanceId()).lastRoleSwapTime;
-    auto it = lastRoleSwapTime.find(botGuid);
-    if (it == lastRoleSwapTime.end())
+    std::time_t lastSwapTime = 0;
+    if (RazorscaleInstanceState const* state = RazorscaleStateOf(botAI))
     {
-        lastRoleSwapTime[botGuid] = 0;
-        it = lastRoleSwapTime.find(botGuid);
+        auto it = state->lastRoleSwapTime.find(botGuid);
+        if (it != state->lastRoleSwapTime.end())
+            lastSwapTime = it->second;
     }
 
     std::time_t currentTime = std::time(nullptr);
-    std::time_t lastSwapTime = it->second;
 
     return (currentTime - lastSwapTime) >= _roleSwapCooldown;
 }
@@ -120,11 +119,7 @@ void RazorscaleBossHelper::AssignRolesBasedOnHealth()
     const std::string text = playerName + " set as main tank!";
     bot->Yell(text, LANG_UNIVERSAL);
 
-    ObjectGuid botGuid = bot->GetGUID();
-    if (!botGuid)
-        return;
-
-    razorscaleStates.For(bot->GetInstanceId()).lastRoleSwapTime[botGuid] = std::time(nullptr);
+    NoteRazorscaleRoleSwap(bot);
 }
 
 bool IsRazorscaleFuseArmorSwapDue(PlayerbotAI* botAI, Player* bot)

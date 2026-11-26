@@ -313,12 +313,7 @@ bool RazorscaleHarpoonAction::Execute(Event /*event*/)
     if (!bot)
         return false;
 
-    RazorscaleBossHelper razorscaleHelper(botAI);
-
-    if (!razorscaleHelper.UpdateBossAI())
-        return false;
-
-    Unit* boss = razorscaleHelper.GetBoss();
+    Unit* boss = GetRazorscaleScan(botAI).Boss();
     if (!boss || !boss->IsAlive())
         return false;
 

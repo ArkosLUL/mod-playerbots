@@ -91,12 +91,6 @@ bool IsRazorscaleHarpoonDue(PlayerbotAI* botAI, Player* bot)
     if (!boss || !boss->IsAlive())
         return false;
 
-    RazorscaleBossHelper razorscaleHelper(botAI);
-
-    if (!razorscaleHelper.UpdateBossAI())
-        return false;
-
-    // Keep this below UpdateBossAI(): that call assigns the tank roles as a side effect.
     if (!IsRazorscaleHarpoonCrew(bot))
         return false;
 
@@ -105,12 +99,7 @@ bool IsRazorscaleHarpoonDue(PlayerbotAI* botAI, Player* bot)
 
 bool IsRazorscaleHarpoonUseful(PlayerbotAI* botAI, Player* bot)
 {
-    RazorscaleBossHelper razorscaleHelper(botAI);
-
-    if (!razorscaleHelper.UpdateBossAI())
-        return false;
-
-    Unit* boss = razorscaleHelper.GetBoss();
+    Unit* boss = GetRazorscaleScan(botAI).Boss();
     if (!boss || !boss->IsAlive())
         return false;
 

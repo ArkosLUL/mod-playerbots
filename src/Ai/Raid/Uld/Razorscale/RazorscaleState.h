@@ -8,10 +8,12 @@
 #define PLAYERBOTS_ULDRAZORSCALESTATE_H
 
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 
 #include <ctime>
 #include <unordered_map>
+
+class Player;
+class PlayerbotAI;
 
 namespace UldRazorscale
 {
@@ -20,7 +22,11 @@ struct RazorscaleInstanceState
     std::unordered_map<ObjectGuid, std::time_t> lastRoleSwapTime;
 };
 
-extern RaidInstanceState<RazorscaleInstanceState> razorscaleStates;
+RazorscaleInstanceState const* RazorscaleStateOf(PlayerbotAI* botAI);
+
+void NoteRazorscaleRoleSwap(Player* bot);
+
+void TickRazorscale(PlayerbotAI* botAI);
 }
 
 #endif

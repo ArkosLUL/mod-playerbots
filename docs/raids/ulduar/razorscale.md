@@ -21,12 +21,13 @@ dps, never healers) fire the harpoons; the last hit grounds her, and the ground 
 damage window. **The main tank is picked by max health, not spec**: `AssignRolesBasedOnHealth` flags
 the living spec tank with the most, skipping anyone at `FUSEARMOR_THRESHOLD`, and runs while nobody
 holds the flag and again once the main tank reaches the threshold. A pick is throttled to one per
-`_roleSwapCooldown` (10 s) per bot, held in `RazorscaleInstanceState`, so a re-derivation cannot flip
-it mid-phase. Harpoons need no such throttle: the spent flag lands in the same call that fires.
+`_roleSwapCooldown` (10 s) per bot, held in `RazorscaleInstanceState` (set by `NoteRazorscaleRoleSwap`,
+read only while she is in progress), so a re-derivation cannot flip it mid-phase. Harpoons need no
+such throttle: the spent flag lands in the same call that fires.
 
-`UpdateBossAI()` runs that assignment as a side effect, so the harpoon trigger calls it for every bot
-before the crew check, and `IsGroundPhaseFor` reads the phase off a boss already in hand for code that
-must not run it. The harpoon pick replays `FindNearestGameObject`'s range check per entry over one grid
+With nobody flagged, the pick runs in the tick (`TickRazorscale`, via `UpdateBossAI()`) for every bot
+once she is alive on its threat list; the Fuse Armor swap stays an action. `IsGroundPhaseFor` reads
+the phase off a boss already in hand for code that must not run `UpdateBossAI()`. The harpoon pick replays `FindNearestGameObject`'s range check per entry over one grid
 visit in its own searcher's order (same phase filter, same cells), so it picks what that call would.
 
 ## Devouring Flame is 5 yd, and the skull has one owner
