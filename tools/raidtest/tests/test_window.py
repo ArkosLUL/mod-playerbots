@@ -635,6 +635,17 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(command[command.index("--per-design") + 1], "10")
         self.assertEqual(command[command.index("--pools") + 1], ",".join(f"uld{n}" for n in range(1, 61)))
 
+    def test_a_pool_left_out_of_the_designs_ten_still_shows_its_valid_pulls(self):
+        self.server.seed(XT, "uld1", AFTER)
+        self.server.bad = {(XT, "uld1"): 9}
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT, pulls=2, cap=3)], "--max-raids", "120"), 0)
+        self.assertEqual(self.started().count((XT, "uld1")), 3)
+        self.assertNotIn("uld1", self.state(1).counted)
+        self.assertEqual(self.per_design(1), {"A": 10, "B": 10, "C": 10})
+        self.assertIn("| done | uld1 1/3, uld2 2/2, ", self.header_row(1))
+        self.assertIn("uld1: the cap of 3 pulls ran out with 1 valid.", self.state(1).notes)
+
     def test_with_spare_pools_a_job_takes_a_free_pool_of_the_design_while_a_failed_one_rests(self):
         self.server.setup_fail = {(XT, "uld2"): 1}
         with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):

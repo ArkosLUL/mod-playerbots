@@ -15,10 +15,10 @@ compared with, that pool, and only from runs of the scenario (a report's from ev
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
 25h for toc and 25n for uld, whose hard modes come from the server's toggles. A report without --pools
 counts, like a window job without pools, only POOLS_PER_DESIGN pools of each roster design once the raid
-has more, those with the newest valid pulls; --per-design sets that number. The markdown report goes to
-stdout, progress to stderr. Reports are digests (pulls, the done rule per composition, deaths by
-mechanic, the trend over recent builds, each boss reader's --summary); --full prints every pool's
-sections and readers in full.
+has more, those with the most (up to --pulls), then the newest, valid pulls; --per-design sets that
+number. The markdown report goes to stdout, progress to stderr. Reports are digests (pulls, the done rule
+per composition, deaths by mechanic, the trend over recent builds, each boss reader's --summary); --full
+prints every pool's sections and readers in full.
 
 A window runs a list of jobs (window.py has the file format) on one build under one lock: the same
 dirty-tree check, rebuild and restart once at the start, no baseline phase, then every pool pulls the
@@ -557,7 +557,7 @@ def run_window(args, deps: Deps) -> int:
         for job in jobs:
             finish(job.state, job.corpus, job.ledger, records)
             for pool in job.pools:
-                valid = len(job.state.counted.get(pool, []))
+                valid = job.valid(pool)
                 if valid < job.pulls and job.pulled[pool] >= job.cap:
                     job.state.notes.append(f"{pool}: the cap of {job.cap} pulls ran out with {valid} valid.")
             job.state.notes += job.skip_notes()
@@ -567,8 +567,7 @@ def run_window(args, deps: Deps) -> int:
             listed = [pool for pool in job.pools if job.quota is None or job.pulled[pool]
                       or job.state.counted.get(pool) or pool in job.misses]
             summary.jobs.append(JobLine(job.number, job.label, job.state.boss, job.diff, job.head_sha, verdict,
-                                        [(pool, len(job.state.counted.get(pool, [])), job.pulled[pool])
-                                         for pool in listed],
+                                        [(pool, job.valid(pool), job.pulled[pool]) for pool in listed],
                                         [(pool, job.skipped[pool]) for pool in job.pools if pool in job.skipped],
                                         job.quota))
             traces.update((row.trace.path, row.trace) for row in job.state.rows if row.trace)
