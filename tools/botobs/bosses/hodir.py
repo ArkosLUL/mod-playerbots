@@ -696,6 +696,12 @@ def victim_stints(samples: list[tuple[int, int]], low: int, high: int) -> list[t
     return [(start, stop, target) for start, stop, target in runs]
 
 
+def main_tank_of(samples: list[tuple[int, int]], tanks: set[int], windows: list[tuple[int, int]]) -> int | None:
+    held = collections.Counter(target for when, target in samples
+                               if target in tanks and not any(low <= when < high for low, high in windows))
+    return held.most_common(1)[0][0] if held else None
+
+
 def bearing_changes(anchors: list[tuple[int, int, tuple[float, float]]], hold_changes: list[int],
                     jump: float = ANCHOR_JUMP_YD, near: int = HOLD_EVENT_MERGE_MS) -> list[int]:
     last: dict[int, tuple[float, float]] = {}
@@ -838,10 +844,19 @@ def shatter_cast(trace: Trace, boss: int | None) -> int | None:
     return min(casts) if casts else None
 
 
+def main_tank(trace: Trace, boss: int | None) -> int | None:
+    if boss is None:
+        return None
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    return main_tank_of([(row[0], row[4]) for row in boss_rows(trace, boss)], tanks,
+                        frozen_blows_windows(trace, boss))
+
+
 def tank_holder(trace: Trace) -> int | None:
-    """The bot writing hodir.tankhold. Before the hold was per instance only the main tank wrote it,
-    and after it every tank and ranged bot does, so the busiest writer is the main tank either way."""
     counts = collections.Counter(rec["g"] for rec in notes(trace, "hodir.tankhold"))
+    main = main_tank(trace, boss_guid(trace))
+    if main in counts:
+        return main
     tanks = [guid for guid in counts if trace.role(guid) == "tank"]
     return max(tanks, key=counts.get) if tanks else (counts.most_common(1)[0][0] if counts else None)
 
@@ -1891,7 +1906,7 @@ def show_walk(trace: Trace) -> None:
         return
     end = min(fight_end(trace), DEADLINE_MS)
     tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
-    main = tank_holder(trace)
+    main = main_tank(trace, boss)
     casts = freeze_casts(trace, boss)
     freezes = [(cast, cast + FREEZE_LANDS_MS) for cast in casts]
     landings = [cast + FREEZE_LANDS_MS for cast in casts]

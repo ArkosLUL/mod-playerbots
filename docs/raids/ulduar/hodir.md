@@ -107,9 +107,9 @@ the caches at (1967, -204) / (2036, -202), all 35+ yd outside anything derived h
   finds him already inside its chase stop and leaves him on the fire. A tank's Biting Cold hops (or
   fallback ±3 yd legs) run square to him for the same reason: neither end may drag him off the fire.
 - **The bearing aims the tank he is on.** Taken (new hold or re-aim) with the off-tank holding him, it
-  turns a quarter so the off-tank's spot lies past the point; most fires land inside a Frozen Blows
-  window, and aimed at the main tank's spot he trailed toward the off-tank's square one and settled
-  7.3 yd off the point against 5.5 (window 55d).
+  turns a quarter so the off-tank's spot lies past the point. A quarter of new holds find the
+  off-tank on him; aimed at the main tank's spot, he trailed toward the off-tank's square one,
+  settling a median 7.9 yd off the point against 5.4 (window 55d).
 - **Parked off the point, he is re-aimed.** He only walks toward whoever holds him, so once shoved past
   the spot (the tank flipping to a shelter after a freeze, a knockback) he parks with it already in
   reach. Still and over `_HOLD_REAIM_GAP` **9** off for `_HOLD_REAIM_MS` 2 s, the bearing is re-taken
@@ -716,7 +716,9 @@ the bot's own spot are refused, so the stall count cannot see them; the reader c
 death's killing spell, stacks and Frozen Blows window. `--walk` gives his walking over 0-3:00 by cause
 (the pull, a landing, a new hold, a re-aim, a non-tank on him), where each new hold or re-aim left him
 by the tank he was on, his time off the point in and out of Frozen Blows, and the melee bots' time
-out of his reach by cause. `--tanks` gives per window his time on each tank
+out of his reach by cause. It and `--hold` take as main tank the one on him most outside Frozen
+Blows: each tank writes `hodir.tankhold` on change only, so writer counts tie. `--tanks` gives per
+window his time on each tank
 (his snapshot target), the swings each took, every tank button as `node` or `class` (the OK `act` row
 sharing the cast's ms), the `hodir.defensive` values (`idle`, `wait`, `spent`, the button, `covered`,
 `none`), and the button up at each tank death. `--storm` gives clouds, Storm Power a cloud by role, clouds

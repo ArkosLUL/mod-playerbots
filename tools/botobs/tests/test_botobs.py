@@ -1198,6 +1198,12 @@ class HodirReader(unittest.TestCase):
                          [(1000, 1250, 1), (1250, 1500, 2), (1500, 2000, 1), (2000, 2500, 2)])
         self.assertEqual(hodir.victim_stints(samples, 5000, 6000), [])
 
+    def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
+        samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
+        self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)
+        self.assertEqual(hodir.main_tank_of(samples, {1, 2}, []), 2)
+        self.assertIsNone(hodir.main_tank_of(samples, {4}, []))
+
     def test_a_bearing_change_is_an_anchor_jump_away_from_any_new_hold(self):
         anchors = [(0, 1, (0.0, 0.0)), (0, 2, (5.0, 0.0)), (1000, 1, (1.0, 0.0)),
                    (2000, 1, (9.0, 0.0)), (2100, 2, (5.0, 8.0)), (6000, 1, (0.0, 0.0))]

@@ -111,12 +111,17 @@ cache (2026-11-26), so the R6 stop does not apply.
 
 **Picked: the hold re-aim (a bug).** `UpdateHodirHold` (`Jobs/HodirTanks.cpp`) re-takes the bearing once he has
 stood over `_HOLD_REAIM_GAP` 5 off the point for 2 s, and the boss doc said he then stops within 1-2 yd. He does not:
-the hold settles a median 5.1-5.5 yd off its point with the main tank on him (p90 ~8 after a re-aim), 6.0-7.3 with
-the off-tank, so the re-aim fires inside its own noise, 8.1 a pull, each walking him 6-12 yd and leaving him
-5.1-6.0 yd off again (from 7.2-8.0). Second cause, same function: the bearing is always taken for the main tank's
-spot (`HodirTankSpot`, off-tank at bearing − 90°), but the off-tank holds him in every Frozen Blows window, where
-most fires land (4 of 5 new holds in uld29, 4 of 4 in uld30): he trails toward the off-tank's square spot, not onto
-the point. He stood >5 yd off it 41% of the time outside Frozen Blows, 63% inside.
+the hold settles a median 5.4 yd off its point after a new hold with the main tank on him (re-aims 4.8, p90 ~8),
+7.9 with the off-tank (re-aims 5.9), so the re-aim fires inside its own noise, 8.1 a pull, each walking him 6-12 yd
+and leaving him 5-6 yd off again. Second cause, same function: the bearing is always taken for the main tank's spot
+(`HodirTankSpot`, off-tank at bearing − 90°), but the off-tank holds him in the Frozen Blows windows, where a quarter
+of new holds (43 of 170) and half the re-aims (105 of 218) are taken: he trails toward the off-tank's square spot,
+not onto the point. He stood >5 yd off it 41% of the time outside Frozen Blows, 63% inside.
+
+*Review:* the lane's figures came from `--walk` labelling the main tank as the busier `hodir.tankhold` writer,
+which ties (each tank writes on change only) and swapped the tanks in 6 of 30 pulls (uld29's and uld30's
+"off-tank" new holds were the main tank's, outside a window). The reader now takes the tank on him most outside
+Frozen Blows; the figures above are re-measured over the 30 counted pulls. The fix stands, at a smaller share.
 
 **Fix** (Hodir files only): `_HOLD_REAIM_GAP` 5 → 9, above the settle spread, so a re-aim answers a real shove (a
 knockback, a shelter run) and not the hold's own slop. `HodirHoldBearing` takes the bearing for whichever tank he
@@ -128,7 +133,7 @@ him by the tank on him, off-point share in and out of Frozen Blows, melee out of
 doc: the hold bullets and § Pace.
 
 **Next window should show** (`--walk`): re-aims ≤2 a pull (8.1), his walking after re-aims ≤20 yd a pull (~80),
-new holds with the off-tank on him settling ~5.5 yd off like the main tank's (7.3), melee out of reach from him
+new holds with the off-tank on him settling ~5.5 yd off like the main tank's (7.9), melee out of reach from him
 walking under ~9% (11.0); no new tank or Frozen Blows death. Pace +3-5k, too little for B alone.
 
 **Questions (user).**
