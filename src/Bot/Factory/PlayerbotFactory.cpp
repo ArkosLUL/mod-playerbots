@@ -3843,6 +3843,7 @@ void PlayerbotFactory::InitAvailableSpells()
             trainerIdCache[bot->getClass()].push_back(i->first);
         }
     }
+    bool const randomBot = sRandomPlayerbotMgr.IsRandomBot(bot);
     for (uint32 trainerId : trainerIdCache[bot->getClass()])
     {
         Trainer::Trainer* trainer = sObjectMgr->GetTrainer(trainerId);
@@ -3851,11 +3852,9 @@ void PlayerbotFactory::InitAvailableSpells()
         {
             // simplified version of Trainer::TeachSpell method
 
-            Trainer::Spell const* trainerSpell = trainer->GetSpell(spell.SpellId);
-            if (!trainerSpell)
-                continue;
+            Trainer::Spell const* trainerSpell = &spell;
 
-            if (!IsTrainerSpellAllowedForBot(bot, trainer, trainerSpell))
+            if (randomBot && !IsTrainerSpellAllowedForBot(bot, trainer, trainerSpell))
                 continue;
 
             if (!trainer->CanTeachSpell(bot, trainerSpell))
