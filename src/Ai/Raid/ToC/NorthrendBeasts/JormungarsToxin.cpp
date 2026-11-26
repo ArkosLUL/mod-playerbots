@@ -29,18 +29,14 @@ bool HasPlayer(std::vector<Player*> const& players, ObjectGuid const& guid)
 {
     return std::any_of(players.begin(), players.end(), [&guid](Player* player) { return player->GetGUID() == guid; });
 }
+}
 
-ToxinHealState* RefreshToxinHeals(PlayerbotAI* botAI)
+void RefreshToxinHeals(PlayerbotAI* botAI, ToxinHealState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    ToxinHealState& state = toxinHealStates.For(bot->GetInstanceId());
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -68,7 +64,7 @@ ToxinHealState* RefreshToxinHeals(PlayerbotAI* botAI)
         }
     }
 
-    JormungarsState const* worms = Refresh(botAI);
+    JormungarsState const* worms = JormungarsStateOf(bot);
     state.cureRuns = bile && worms && worms->engaged;
     if (state.cureRuns)
         carriers.clear();
@@ -108,15 +104,12 @@ ToxinHealState* RefreshToxinHeals(PlayerbotAI* botAI)
         if (nearest)
             state.carrierOf[nearest->GetGUID()] = carrierGuid;
     }
-
-    return &state;
-}
 }
 
 Player* GetWormToxinHealTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    ToxinHealState* state = bot && bot->IsAlive() ? RefreshToxinHeals(botAI) : nullptr;
+    ToxinHealState const* state = bot && bot->IsAlive() ? ToxinHealsOf(bot) : nullptr;
     if (!state)
         return nullptr;
 
@@ -130,7 +123,7 @@ char const* GetWormToxinSelfPurge(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive() || IsBeastsTank(bot))
         return nullptr;
 
-    ToxinHealState* state = RefreshToxinHeals(botAI);
+    ToxinHealState const* state = ToxinHealsOf(bot);
     if (!state || !state->open || state->cureRuns)
         return nullptr;
 

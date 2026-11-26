@@ -31,7 +31,7 @@ constexpr uint32 SLIME_POOL_RISE_TICKS = 3;
 std::vector<HazardCircle> GetSlimePoolCircles(PlayerbotAI* botAI, uint32 ticks, float pad)
 {
     std::vector<HazardCircle> circles;
-    JormungarsState const* state = Refresh(botAI);
+    JormungarsState const* state = botAI ? JormungarsStateOf(botAI->GetBot()) : nullptr;
     if (!state)
         return circles;
 
@@ -77,7 +77,7 @@ bool InSlimePoolWithoutWorms(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState const* state = Refresh(botAI);
+    JormungarsState const* state = botAI ? JormungarsStateOf(botAI->GetBot()) : nullptr;
     if (!state || state->engaged)
         return false;
 
@@ -89,7 +89,7 @@ bool InSlimePoolWithoutWorms(PlayerbotAI* botAI)
 bool FindSlimePoolExit(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsState const* state = bot ? Refresh(botAI) : nullptr;
+    JormungarsState const* state = bot ? JormungarsStateOf(bot) : nullptr;
     if (!state || state->pools.empty())
         return false;
 
@@ -143,7 +143,7 @@ bool FindSlimePoolExit(PlayerbotAI* botAI, Position& spot)
 
 bool CorpseInSlimePool(Player* dead)
 {
-    JormungarsState const* state = dead ? FindState(dead) : nullptr;
+    JormungarsState const* state = dead ? JormungarsStateOf(dead) : nullptr;
     if (!state || state->pools.empty() || getMSTimeDiff(state->poolsReadMs, getMSTime()) > SLIME_POOL_READ_STALE_MS)
         return false;
 

@@ -163,7 +163,7 @@ std::vector<Player*> GetBeastsTankRoster(Player* bot) { return bot ? GatherRoste
 BeastsTankDuty GetBeastsTankDuty(PlayerbotAI* botAI)
 {
     Map* map = nullptr;
-    BeastsState* state = ReadBeasts(botAI, map);
+    BeastsState const* state = BeastsStateOf(botAI, map);
     if (!state)
         return BeastsTankDuty::None;
 
@@ -196,7 +196,7 @@ Player* GetBeastsDutyHolder(PlayerbotAI* botAI, BeastsTankDuty duty)
         return nullptr;
 
     Map* map = nullptr;
-    BeastsState* state = ReadBeasts(botAI, map);
+    BeastsState const* state = BeastsStateOf(botAI, map);
     if (!state)
         return nullptr;
 
@@ -210,7 +210,7 @@ Unit* GetBeastOfDuty(PlayerbotAI* botAI, BeastsTankDuty duty)
         return nullptr;
 
     Map* map = nullptr;
-    BeastsState* state = ReadBeasts(botAI, map);
+    BeastsState const* state = BeastsStateOf(botAI, map);
     return state ? ResolveEngaged(map, state->dutyBeast[Index(duty)]) : nullptr;
 }
 
@@ -220,7 +220,7 @@ BeastsTankDuty GetDutyOfBeast(PlayerbotAI* botAI, Unit* beast)
         return BeastsTankDuty::None;
 
     Map* map = nullptr;
-    BeastsState* state = ReadBeasts(botAI, map);
+    BeastsState const* state = BeastsStateOf(botAI, map);
     if (!state)
         return BeastsTankDuty::None;
 

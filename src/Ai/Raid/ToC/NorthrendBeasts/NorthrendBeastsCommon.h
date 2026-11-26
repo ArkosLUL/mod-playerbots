@@ -67,6 +67,7 @@ size_t Index(BeastsTankDuty duty);
 bool IsEngaged(Creature const* creature);
 Creature* Resolve(Map* map, ObjectGuid const& guid);
 Creature* ResolveEngaged(Map* map, ObjectGuid const& guid);
+bool FreshStamp(bool valid, uint32 stampMs);
 bool IsBeastsTank(Player* player);
 }
 

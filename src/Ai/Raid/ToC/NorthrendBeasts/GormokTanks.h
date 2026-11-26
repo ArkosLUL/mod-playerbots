@@ -11,6 +11,8 @@
 
 namespace ToCNorthrendBeasts
 {
+struct ImpaleResetState;
+
 uint32 GetGormokImpaleStacks(Unit* unit);
 
 Unit* GetGormokSwapTauntTarget(PlayerbotAI* botAI);
@@ -18,6 +20,7 @@ Unit* GetGormokSwapTauntTarget(PlayerbotAI* botAI);
 bool GormokTankNeedsDefensive(PlayerbotAI* botAI);
 Player* GetGormokImpaleResetTarget(PlayerbotAI* botAI);
 bool GormokHandOfProtectionToCancel(PlayerbotAI* botAI);
+void RefreshImpaleReset(PlayerbotAI* botAI, Map* map, ImpaleResetState& state);
 }
 
 #endif

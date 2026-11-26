@@ -10,7 +10,6 @@
 #include <array>
 
 #include "NorthrendBeastsCommon.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
@@ -33,8 +32,8 @@ struct BeastsState
     bool meleeOnAcidmaw = false;
 };
 
-extern RaidInstanceState<BeastsState> beastsStates;
-BeastsState* ReadBeasts(PlayerbotAI* botAI, Map*& map);
+BeastsState const* BeastsStateOf(PlayerbotAI* botAI, Map*& map);
+void TickNorthrendBeasts(PlayerbotAI* botAI);
 
 Unit* GetEngagedBeast(PlayerbotAI* botAI, NorthrendBeast beast);
 

@@ -11,8 +11,11 @@
 
 namespace ToCNorthrendBeasts
 {
+struct ToxinHealState;
+
 Player* GetWormToxinHealTarget(PlayerbotAI* botAI);
 char const* GetWormToxinSelfPurge(PlayerbotAI* botAI);
+void RefreshToxinHeals(PlayerbotAI* botAI, ToxinHealState& state);
 }
 
 #endif

@@ -10,9 +10,15 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
 
 namespace ToCNorthrendBeasts
 {
+namespace
+{
+constexpr uint32 BEASTS_STALE_MS = 2000;
+}
+
 size_t Index(NorthrendBeast beast) { return static_cast<size_t>(beast); }
 
 size_t Index(BeastsTankDuty duty) { return static_cast<size_t>(duty); }
@@ -26,6 +32,8 @@ Creature* ResolveEngaged(Map* map, ObjectGuid const& guid)
     Creature* creature = Resolve(map, guid);
     return IsEngaged(creature) ? creature : nullptr;
 }
+
+bool FreshStamp(bool valid, uint32 stampMs) { return valid && getMSTimeDiff(stampMs, getMSTime()) <= BEASTS_STALE_MS; }
 
 bool IsBeastsTank(Player* player)
 {

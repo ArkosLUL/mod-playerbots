@@ -20,8 +20,10 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 
 ## Stage model and tank duties
 
-`NorthrendBeasts/NorthrendBeastsTick.cpp` reads the world once per instance per ms into a
-`RaidInstanceState`, so every bot gets one answer. Nothing resolves off map 649.
+The encounter tick (`e.Tick` on the `NorthrendBeasts` definition) reads the world once per instance
+per ms into a `RaidInstanceState`, so every bot gets one answer: the beasts scan, Icehowl's charge,
+the worms, his breath, Gormok, then the Toxin heals, each reading those before it. Queries only
+read; state no tick refreshed for 2 s reads as missing. Nothing resolves off map 649.
 
 - **Beasts.** Gormok, Dreadscale and Acidmaw by `GetGuidData` 5, 6, 7; Icehowl by entry within 200 yd
   of the reading bot (his script slot, 8, only the gate and staging read), his guid cached while it resolves and re-searched at most once a second
@@ -471,7 +473,9 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
     walked back past 2.5, or past 1 when its own spot is urgent or it owes a cure walk
     ([raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md): latch split by edge). The
     trigger is off while the bot stands on it. Holds, with member circles on them, stand in for a
-    dealt caster layout: sticky, and found again on emerge and drift. A hold releases when
+    dealt caster layout: sticky, and found again on emerge and drift. The bot's own tick checks its
+    hold and builds its move plan, which `northrend worms misplaced` and the reposition read. A hold
+    releases when
     - a rule breaks at the spot. Walking: the urgent circles, floor, cones and path, plus partner
       reach and rear arc unless urgent. Parked: every trigger its tier honoured (`pair` tolerates its
       lone partner, `nospread` skips spread, `partner` and `direct` skip spread and reach), and the
@@ -501,9 +505,9 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
     ([pitfalls.md](../../engine/pitfalls.md): frequency decides forced ties; interrupt per
     mechanic). Either first drops another node's booking at `MOVEMENT_COMBAT` or below, which a
     combat walk would wait out. `nb.cure`.
-    - The urgent move breaks a pinning channel itself. A bot mid hard cast runs no triggers, so the
-      per-instance read, on any other bot's tick, calls `RequestSpellInterrupt` on it; that read
-      can't tell a cure walk, so it counts the Spray for one too, which then walks its cure.
+    - The urgent move breaks a pinning channel itself. A bot mid hard cast runs no triggers, so any
+      other bot's tick calls `RequestSpellInterrupt` on it; that tick can't tell a cure walk, so it
+      counts the Spray for one too, which then walks its cure.
     - When no cure spot is safe, the escape drops the partner reach, and a run's escape also clears
       the other Bile carriers the walk ignores; the walk resumes once the bot is clear.
   - **`northrend worms move guard`**, while the walk to the held spot is in flight (under 5 s),
@@ -546,8 +550,8 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
     ends) walks to the nearest spot clear of every pool 5 s on + 2, on the floor, path-tested
     (dropped last: walking through a pool beats standing in one), in reach of its target first, off
     a latched charge lane, `MOVEMENT_FORCED`, latched till arrival. `icehowl charge guard` spares
-    it: the crash stuns a bot in a pool there. The per-instance read breaks a pinning cast in a pool
-    for it. `nb.poolmove`.
+    it: the crash stuns a bot in a pool there. Any bot's tick breaks a pinning cast in a pool for
+    it. `nb.poolmove`.
   - Breath bearings lose room at their ray's first pool (5 s on + 2), re-read every tick so a
     growing pool re-latches; a stand inside one takes the nearest clear distance in its band, else
     none. The charge dodge searches clear of pools first, then lane-only (Trample 50k beats a pool
@@ -649,7 +653,7 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   there.
 - **Arctic Breath spread** (`icehowl breath spread` → `icehowl move to breath stand`,
   `ACTION_RAID + 2`), by bearing round him, since the cone ignores distance (guide: a half circle
-  behind him, healers apart). Per instance, read once per ms:
+  behind him, healers apart). Per instance, read once per ms by a living bot's tick:
   - **On** while he is the only beast engaged, not passive, no charge is latched, no Staggered Daze,
     and his victim is a player in his melee range; a heroic overlap is the worm rules'. A victim that
     isn't a player turns it off at once. Off keeps the deal; Icehowl disengaged clears it.

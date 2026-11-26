@@ -8,18 +8,20 @@
 #define PLAYERBOTS_TOCJORMUNGARSSTATE_H
 
 #include <array>
+#include <functional>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
 #include "JormungarsCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "ToCSharedHelpers.h"
 
 namespace ToCNorthrendBeasts
 {
+constexpr float WALK_SPOT_TOLERANCE = 0.5f;
+
 enum class WormForm : uint8
 {
     None = 0,
@@ -144,6 +146,42 @@ struct BileScatter
     uint32 dealtMs = 0;
 };
 
+struct WormMovePlan
+{
+    WormMoveReason reason = WormMoveReason::None;
+    bool urgent = false;
+    bool held = false;
+    WormHoldView hold;
+    bool escapeFirst = false;
+    bool hasStand = false;
+    Position stand;
+    Position preferNear;
+    ObjectGuid partner;
+    Position partnerPos;
+    float partnerReach = WORM_CURE_REACH;
+    std::vector<EncounterHelpers::HazardCircle> circles;
+    std::vector<EncounterHelpers::HazardCircle> spreadCircles;
+    std::vector<EncounterHelpers::HazardCircle> pairCircles;
+    bool pairable = false;
+    bool spreadStrict = false;
+    std::vector<EncounterHelpers::HazardCircle> urgentCircles;
+    std::vector<EncounterHelpers::HazardCircle> escapeCircles;
+    std::vector<EncounterHelpers::HazardCircle> looseCircles;
+    std::function<bool(float, float)> accept;
+    std::function<bool(Position const& via, float, float)> acceptVia;
+    std::function<bool(float, float)> escapeAccept;
+    std::function<bool(float, float)> crossAccept;
+    std::function<bool(float, float)> roleAccept;
+};
+
+struct JormungarsMine
+{
+    std::optional<uint32> backoffMs;
+    std::optional<uint32> reachHoldMs;
+    std::optional<uint32> dragNeededMs;
+    std::optional<WormMovePlan> plan;
+};
+
 struct JormungarsState
 {
     RaidObs::ObsValue<uint8> worm{"nb.worm"};
@@ -173,14 +211,11 @@ struct JormungarsState
     bool rolesRead = false;
 
     std::unordered_map<ObjectGuid, WormHold> holds;
-    std::unordered_map<ObjectGuid, uint32> backoffs;
     std::unordered_map<ObjectGuid, BileScatter> bileScatter;
     std::unordered_map<ObjectGuid, uint32> bileScatterTried;
-    std::unordered_map<ObjectGuid, uint32> reachHolds;
-    std::unordered_map<ObjectGuid, uint32> dragNeededSince;
+    std::unordered_map<ObjectGuid, JormungarsMine> mine;
     RaidObs::ObsGuidMap<uint8> brake{"nb.brake"};
     std::unordered_map<ObjectGuid, uint32> brakeReadMs;
-    ToCGroupMemo<std::vector<ObjectGuid>> hunters;
 };
 
 struct ToxinHealState
@@ -192,11 +227,15 @@ struct ToxinHealState
     RaidObs::ObsGuidMap<ObjectGuid> carrierOf{"nb.toxinheal"};
 };
 
-extern RaidInstanceState<JormungarsState> jormungarsStates;
-extern RaidInstanceState<ToxinHealState> toxinHealStates;
+JormungarsState const* JormungarsStateOf(Player* bot);
+ToxinHealState const* ToxinHealsOf(Player* bot);
+JormungarsMine* Mine(Player* self);
+JormungarsMine const* MineOf(Player* self);
+void SetWormHold(PlayerbotAI* botAI, Position const& spot, WormMoveReason reason, WormSpotTier tier, bool parked);
+void BackOffWormSearch(PlayerbotAI* botAI);
+void TickJormungars(PlayerbotAI* botAI);
+void TickJormungarsToxinHeals(PlayerbotAI* botAI);
 
-JormungarsState* Refresh(PlayerbotAI* botAI);
-JormungarsState* FindState(Player* bot);
 bool IsUp(WormRead const& worm);
 WormRole RoleOf(Player* bot);
 bool IsCaster(WormRole role);

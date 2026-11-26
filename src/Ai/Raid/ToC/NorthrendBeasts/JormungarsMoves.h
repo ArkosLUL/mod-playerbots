@@ -23,40 +23,12 @@ bool WormTierParks(WormSpotTier tier);
 bool WormHoldParks(WormMoveReason reason, WormSpotTier tier);
 bool IsWormCureReason(WormMoveReason reason);
 
-struct WormMovePlan
-{
-    WormMoveReason reason = WormMoveReason::None;
-    bool urgent = false;
-    bool held = false;
-    WormHoldView hold;
-    bool escapeFirst = false;
-    bool hasStand = false;
-    Position stand;
-    Position preferNear;
-    ObjectGuid partner;
-    Position partnerPos;
-    float partnerReach = WORM_CURE_REACH;
-    std::vector<EncounterHelpers::HazardCircle> circles;
-    std::vector<EncounterHelpers::HazardCircle> spreadCircles;
-    std::vector<EncounterHelpers::HazardCircle> pairCircles;
-    bool pairable = false;
-    bool spreadStrict = false;
-    std::vector<EncounterHelpers::HazardCircle> urgentCircles;
-    std::vector<EncounterHelpers::HazardCircle> escapeCircles;
-    std::vector<EncounterHelpers::HazardCircle> looseCircles;
-    std::function<bool(float, float)> accept;
-    std::function<bool(Position const& via, float, float)> acceptVia;
-    std::function<bool(float, float)> escapeAccept;
-    std::function<bool(float, float)> crossAccept;
-    std::function<bool(float, float)> roleAccept;
-};
+bool PlanWormMove(PlayerbotAI* botAI, JormungarsState* state, WormMovePlan& plan);
 bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan);
 bool WormSpotStillSafe(WormMovePlan const& plan, Position const& spot);
 
-void SetWormHold(PlayerbotAI* botAI, Position const& spot, WormMoveReason reason, WormSpotTier tier, bool parked);
 bool IsWormSpotHeld(PlayerbotAI* botAI);
 bool IsWormWalkInFlight(PlayerbotAI* botAI);
-void BackOffWormSearch(PlayerbotAI* botAI);
 bool WormReachCrossesPool(PlayerbotAI* botAI);
 bool WormReachIntoSpew(PlayerbotAI* botAI);
 

@@ -94,18 +94,13 @@ void LatchLane(Map* map, IcehowlChargeState& state, float angle, uint32 now, boo
     if (note)
         NoteLane(map, state);
 }
+}
 
-IcehowlChargeState* RefreshCharge(PlayerbotAI* botAI)
+void RefreshCharge(PlayerbotAI* botAI, Map* map, IcehowlChargeState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    IcehowlChargeState& state = chargeStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -125,7 +120,7 @@ IcehowlChargeState* RefreshCharge(PlayerbotAI* botAI)
 
         state.phase = static_cast<uint8>(outcome);
         state.gaze = ObjectGuid::Empty;
-        return &state;
+        return;
     }
 
     if (!state.inCycle || getMSTimeDiff(state.lastPassiveMs, now) > CHARGE_REFRESH_GAP_MS)
@@ -176,9 +171,10 @@ IcehowlChargeState* RefreshCharge(PlayerbotAI* botAI)
 
     state.phase = static_cast<uint8>(phase);
     state.gaze = state.gazeTarget;
-    return &state;
 }
 
+namespace
+{
 std::vector<HazardCircle> LaneCircles(Position const& start, Position const& end, float clearance)
 {
     float const dx = end.GetPositionX() - start.GetPositionX();
@@ -201,7 +197,7 @@ std::vector<HazardCircle> LaneCircles(Position const& start, Position const& end
 
 bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end)
 {
-    IcehowlChargeState const* state = RefreshCharge(botAI);
+    IcehowlChargeState const* state = ChargeStateOf(botAI);
     if (!state || !state->latched)
         return false;
 
@@ -212,7 +208,7 @@ bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end)
 
 bool IcehowlChargeCycleActive(PlayerbotAI* botAI)
 {
-    IcehowlChargeState const* state = RefreshCharge(botAI);
+    IcehowlChargeState const* state = ChargeStateOf(botAI);
     if (!state || !state->inCycle)
         return false;
 

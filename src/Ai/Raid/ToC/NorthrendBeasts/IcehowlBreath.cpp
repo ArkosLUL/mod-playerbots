@@ -398,18 +398,13 @@ void SetSpread(IcehowlBreathState& state, BreathSpread spread)
     state.spread = spread;
     state.breath = static_cast<uint8>(spread);
 }
+}
 
-IcehowlBreathState* RefreshBreath(PlayerbotAI* botAI)
+void RefreshBreath(PlayerbotAI* botAI, Player* bot, Map* map, IcehowlBreathState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId() || !bot->IsAlive())
-        return nullptr;
-
-    IcehowlBreathState& state = breathStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -422,7 +417,7 @@ IcehowlBreathState* RefreshBreath(PlayerbotAI* botAI)
         state.movedSeen = false;
         TurnBreathOff(state);
         SetSpread(state, BreathSpread::Off);
-        return &state;
+        return;
     }
 
     state.pools = GetSlimePoolCircles(botAI, WORM_POOL_SOON_TICKS, WORM_POOL_CLEARANCE_PAD);
@@ -432,7 +427,7 @@ IcehowlBreathState* RefreshBreath(PlayerbotAI* botAI)
     if (spread == BreathSpread::Off || spread == BreathSpread::Daze)
     {
         TurnBreathOff(state);
-        return &state;
+        return;
     }
 
     if (spread == BreathSpread::Up)
@@ -448,7 +443,7 @@ IcehowlBreathState* RefreshBreath(PlayerbotAI* botAI)
     {
         state.active = false;
         state.arc = 0;
-        return &state;
+        return;
     }
 
     if (!state.rosterValid || getMSTimeDiff(state.rosterMs, now) >= BREATH_ROSTER_INTERVAL_MS)
@@ -462,9 +457,10 @@ IcehowlBreathState* RefreshBreath(PlayerbotAI* botAI)
 
     state.active = true;
     state.arc = static_cast<uint32>(state.bearings.size());
-    return &state;
 }
 
+namespace
+{
 BreathBearing const* SlotOf(IcehowlBreathState const& state, ObjectGuid const& guid)
 {
     if (!state.active)
@@ -550,7 +546,7 @@ bool GetIcehowlBreathStand(PlayerbotAI* botAI, IcehowlBreathStand& stand)
     if (!bot)
         return false;
 
-    IcehowlBreathState const* state = RefreshBreath(botAI);
+    IcehowlBreathState const* state = BreathStateOf(botAI);
     int32 step = 0;
     bool found = false;
     bool held = false;
@@ -585,7 +581,7 @@ bool IsOnIcehowlBreathStand(IcehowlBreathStand const& stand, float x, float y, f
 bool HasIcehowlBreathSlot(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    IcehowlBreathState const* state = bot ? RefreshBreath(botAI) : nullptr;
+    IcehowlBreathState const* state = bot ? BreathStateOf(botAI) : nullptr;
     return state && SlotOf(*state, bot->GetGUID());
 }
 }

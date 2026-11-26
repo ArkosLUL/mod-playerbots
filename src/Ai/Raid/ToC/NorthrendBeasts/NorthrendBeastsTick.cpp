@@ -12,6 +12,7 @@
 #include "InstanceScript.h"
 #include "JormungarsCommon.h"
 #include "Map.h"
+#include "NorthrendBeastsStateWrite.h"
 #include "NorthrendBeastsTanks.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -69,21 +70,21 @@ void SplitWorms(Creature* acidmaw, Creature* dreadscale, Creature*& mobile, Crea
 }
 }
 
-BeastsState* ReadBeasts(PlayerbotAI* botAI, Map*& map)
+void TickNorthrendBeasts(PlayerbotAI* botAI)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    map = bot ? bot->FindMap() : nullptr;
+    Player* bot = botAI->GetBot();
+    Map* map = bot->FindMap();
     if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
+        return;
 
     InstanceScript* instance = bot->GetInstanceScript();
     if (!instance)
-        return nullptr;
+        return;
 
     BeastsState& state = beastsStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -133,6 +134,5 @@ BeastsState* ReadBeasts(PlayerbotAI* botAI, Map*& map)
         state.dutyBeast[duty] = GuidOf(dutyCreature[duty]);
 
     Deal(bot, state, dutyCreature);
-    return &state;
 }
 }

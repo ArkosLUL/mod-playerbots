@@ -12,6 +12,8 @@
 
 namespace ToCNorthrendBeasts
 {
+struct IcehowlBreathState;
+
 struct IcehowlBreathStand
 {
     Position spot;
@@ -30,6 +32,7 @@ bool GetIcehowlBreathStand(PlayerbotAI* botAI, IcehowlBreathStand& stand);
 bool IsOnIcehowlBreathStand(IcehowlBreathStand const& stand, float x, float y, float degrees, float yards);
 
 bool HasIcehowlBreathSlot(PlayerbotAI* botAI);
+void RefreshBreath(PlayerbotAI* botAI, Player* bot, Map* map, IcehowlBreathState& state);
 }
 
 #endif

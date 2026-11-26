@@ -16,7 +16,6 @@
 #include "NorthrendBeastsState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "Timer.h"
 #include "Unit.h"
@@ -37,12 +36,11 @@ enum class SnoboldRider : uint8
 
 struct SnoboldCache
 {
+    uint32 instanceId = 0;
     uint32 memoMs = 0;
     bool memoValid = false;
     std::vector<ObjectGuid> guids;
 };
-
-RaidInstanceState<SnoboldCache> snoboldCaches;
 
 std::vector<std::pair<Creature*, Player*>> GetRidingSnobolds(Player* bot)
 {
@@ -51,10 +49,11 @@ std::vector<std::pair<Creature*, Player*>> GetRidingSnobolds(Player* bot)
     if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
         return riding;
 
-    SnoboldCache& cache = snoboldCaches.For(bot->GetInstanceId());
+    thread_local SnoboldCache cache;
     uint32 const now = getMSTime();
-    if (!cache.memoValid || cache.memoMs != now)
+    if (!cache.memoValid || cache.memoMs != now || cache.instanceId != bot->GetInstanceId())
     {
+        cache.instanceId = bot->GetInstanceId();
         cache.memoMs = now;
         cache.memoValid = true;
         cache.guids.clear();

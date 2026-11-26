@@ -87,16 +87,14 @@ bool IsYoungFireBomb(Creature* bomb, FireBomb const& entry, uint32 now)
 {
     return FireBombAge(bomb, entry, now) < entry.impactAgeMs;
 }
+}
 
-FireBombCache* ReadFireBombs(PlayerbotAI* botAI, Map*& map)
+void ScanFireBombs(PlayerbotAI* botAI, Map* map, FireBombCache& cache)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    FireBombCache& cache = fireBombCaches.For(bot->GetInstanceId());
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
+    cache.readMs = now;
+    cache.read = true;
 
     bool anyYoung = false;
     std::vector<FireBomb>& bombs = cache.bombs;
@@ -160,9 +158,6 @@ FireBombCache* ReadFireBombs(PlayerbotAI* botAI, Map*& map)
             entry.noted = true;
         }
     }
-
-    return &cache;
-}
 }
 
 bool ClearsBombs(Position const& spot, std::vector<Position> const& bombs, float clearance)
@@ -199,7 +194,7 @@ void GetFireBombs(PlayerbotAI* botAI, std::vector<Position>& young, std::vector<
     old.clear();
 
     Map* map = nullptr;
-    FireBombCache* cache = ReadFireBombs(botAI, map);
+    FireBombCache const* cache = FireBombsOf(botAI, map);
     if (!cache)
         return;
 

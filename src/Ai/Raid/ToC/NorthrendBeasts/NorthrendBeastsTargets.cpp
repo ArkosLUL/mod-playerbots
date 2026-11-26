@@ -79,7 +79,7 @@ BeastsDpsPick ResolveDpsPick(PlayerbotAI* botAI)
     if (acidmaw && !IsWormSubmerged(acidmaw))
     {
         Map* map = nullptr;
-        BeastsState const* state = ReadBeasts(botAI, map);
+        BeastsState const* state = BeastsStateOf(botAI, map);
         bool const dreadscaleLower =
             !GetEngagedBeast(botAI, NorthrendBeast::Dreadscale) || (state && state->meleeOnAcidmaw);
         if (PlayerbotAI::IsRanged(botAI->GetBot()) || acidmaw == worm || dreadscaleLower)

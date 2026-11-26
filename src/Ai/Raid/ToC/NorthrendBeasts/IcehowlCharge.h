@@ -15,6 +15,8 @@
 
 namespace ToCNorthrendBeasts
 {
+struct IcehowlChargeState;
+
 bool IcehowlChargeLatched(PlayerbotAI* botAI, Position& start, Position& end);
 
 bool IcehowlChargeCycleActive(PlayerbotAI* botAI);
@@ -32,6 +34,7 @@ Position FindLaneClearSpot(Player* bot, Position const& start, Position const& e
                            std::vector<EncounterHelpers::HazardCircle> const& pools,
                            EncounterHelpers::HazardSweepCache* sweep);
 bool InAnyCircle(std::vector<EncounterHelpers::HazardCircle> const& circles, Position const& at);
+void RefreshCharge(PlayerbotAI* botAI, Map* map, IcehowlChargeState& state);
 }
 
 #endif

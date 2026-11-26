@@ -32,7 +32,7 @@ float DragPoolClearance(WormPool const& pool) { return PoolRadiusIn(pool, DRAG_P
 
 bool IsWormSpewing(PlayerbotAI* botAI, Unit* worm)
 {
-    JormungarsState* state = worm ? Refresh(botAI) : nullptr;
+    JormungarsState const* state = worm && botAI ? JormungarsStateOf(botAI->GetBot()) : nullptr;
     WormRead const* read = state ? FindWorm(*state, worm->GetGUID()) : nullptr;
     return read && read->spewing;
 }
@@ -52,7 +52,7 @@ bool GetMobileWormDrag(PlayerbotAI* botAI, Unit* worm, WormDragPlan& plan)
     if (!bot || !worm || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
+    JormungarsState const* state = JormungarsStateOf(bot);
     if (!state || !state->engaged)
         return false;
 
@@ -85,7 +85,9 @@ bool GetMobileWormDrag(PlayerbotAI* botAI, Unit* worm, WormDragPlan& plan)
 
     if (!needed)
     {
-        state->dragNeededSince.erase(bot->GetGUID());
+        if (JormungarsMine* mine = Mine(bot))
+            mine->dragNeededMs.reset();
+
         return false;
     }
 
@@ -113,14 +115,17 @@ bool MobileWormDragWaits(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
-    if (!state || !state->engaged)
+    JormungarsState const* state = JormungarsStateOf(bot);
+    JormungarsMine* mine = state && state->engaged ? Mine(bot) : nullptr;
+    if (!mine)
         return false;
 
     ObjectGuid const self = bot->GetGUID();
     uint32 const now = getMSTime();
-    auto const since = state->dragNeededSince.try_emplace(self, now).first;
-    if (getMSTimeDiff(since->second, now) >= WORM_DRAG_CURE_WAIT_MS)
+    if (!mine->dragNeededMs)
+        mine->dragNeededMs = now;
+
+    if (getMSTimeDiff(*mine->dragNeededMs, now) >= WORM_DRAG_CURE_WAIT_MS)
         return false;
 
     WormMember const* me = FindMember(*state, self);

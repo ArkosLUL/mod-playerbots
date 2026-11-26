@@ -16,6 +16,7 @@ Unit* GetWormRedirectTarget(PlayerbotAI* botAI, Player*& holder);
 bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit);
 bool IsWormThreatBraking(PlayerbotAI* botAI);
 bool IsWormThreatBrakedNear(PlayerbotAI* botAI, Position const& at, float range);
+void UpdateWormBrake(PlayerbotAI* botAI, JormungarsState& state);
 }
 
 #endif

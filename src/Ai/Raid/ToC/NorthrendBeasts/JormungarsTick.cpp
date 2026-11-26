@@ -11,6 +11,7 @@
 #include <iterator>
 #include <list>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Creature.h"
@@ -19,6 +20,9 @@
 #include "JormungarsBile.h"
 #include "JormungarsCure.h"
 #include "JormungarsMoves.h"
+#include "JormungarsStateWrite.h"
+#include "JormungarsThreat.h"
+#include "JormungarsToxin.h"
 #include "Map.h"
 #include "NorthrendBeastsState.h"
 #include "NorthrendBeastsTanks.h"
@@ -272,11 +276,9 @@ void RefreshRoster(PlayerbotAI* botAI, Player* bot, Map* map, JormungarsState& s
                 NoteHold(player, "release gone");
 
     EraseDeparted(state, state.holds);
-    EraseDeparted(state, state.backoffs);
     EraseDeparted(state, state.bileScatter);
     EraseDeparted(state, state.bileScatterTried);
-    EraseDeparted(state, state.reachHolds);
-    EraseDeparted(state, state.dragNeededSince);
+    EraseDeparted(state, state.mine);
 }
 
 void Disengage(Map* map, JormungarsState& state)
@@ -295,11 +297,9 @@ void Disengage(Map* map, JormungarsState& state)
     state.roles.clear();
     state.rolesRead = false;
     state.holds.clear();
-    state.backoffs.clear();
     state.bileScatter.clear();
     state.bileScatterTried.clear();
-    state.reachHolds.clear();
-    state.dragNeededSince.clear();
+    state.mine.clear();
 
     std::vector<ObjectGuid> braked;
     for (auto const& entry : state.brake)
@@ -378,19 +378,12 @@ void BreakPoolCasts(PlayerbotAI* botAI, Map* map, JormungarsState const& state)
         }
     }
 }
-}
 
-JormungarsState* Refresh(PlayerbotAI* botAI)
+void Refresh(PlayerbotAI* botAI, Player* bot, Map* map, JormungarsState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    Map* map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    JormungarsState& state = jormungarsStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -413,7 +406,7 @@ JormungarsState* Refresh(PlayerbotAI* botAI)
         else
             ClearPools(state);
 
-        return &state;
+        return;
     }
 
     ReadWorm(map, acidmaw, SPELL_ACIDIC_SPEW, sSpellMgr->GetSpellIdForDifficulty(SPELL_ACIDIC_SPEW_TICK, bot),
@@ -433,6 +426,36 @@ JormungarsState* Refresh(PlayerbotAI* botAI)
     DealBileScatter(botAI, map, state, now);
     BreakPinnedCasts(botAI, map, state);
     state.worm = static_cast<uint8>(FormOf(botAI, state, acidmaw, dreadscale));
-    return &state;
+}
+}
+
+void TickJormungars(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Map* map = bot->FindMap();
+    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
+        return;
+
+    JormungarsState& state = jormungarsStates.For(bot->GetInstanceId());
+    Refresh(botAI, bot, map, state);
+    UpdateWormBrake(botAI, state);
+
+    ObjectGuid const self = bot->GetGUID();
+    WormMovePlan plan;
+    if (PlanWormMove(botAI, &state, plan))
+        state.mine[self].plan = std::move(plan);
+    else if (auto const mine = state.mine.find(self); mine != state.mine.end())
+        mine->second.plan.reset();
+}
+
+void TickJormungarsToxinHeals(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Map* map = bot->FindMap();
+    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId() || !bot->IsAlive() ||
+        (!PlayerbotAI::IsHeal(bot) && IsBeastsTank(bot)))
+        return;
+
+    RefreshToxinHeals(botAI, toxinHealStates.For(bot->GetInstanceId()));
 }
 }

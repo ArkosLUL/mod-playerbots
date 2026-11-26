@@ -67,18 +67,14 @@ uint32 CasterRank(Player* paladin, Player* target)
 
     return IsBeastsTank(paladin) ? 2 : 1;
 }
+}
 
-ImpaleResetState* RefreshImpaleReset(PlayerbotAI* botAI, Map*& map)
+void RefreshImpaleReset(PlayerbotAI* botAI, Map* map, ImpaleResetState& state)
 {
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    map = bot ? bot->FindMap() : nullptr;
-    if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
-
-    ImpaleResetState& state = impaleResets.For(bot->GetInstanceId());
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -87,7 +83,7 @@ ImpaleResetState* RefreshImpaleReset(PlayerbotAI* botAI, Map*& map)
     {
         state.target.Clear();
         state.caster.Clear();
-        return &state;
+        return;
     }
 
     std::vector<Unit*> victims;
@@ -103,7 +99,7 @@ ImpaleResetState* RefreshImpaleReset(PlayerbotAI* botAI, Map*& map)
         Player* caster = ObjectAccessor::GetPlayer(map, state.caster);
         if (OnMap(target, map) && OnMap(caster, map) && getMSTimeDiff(state.dealtMs, now) < HOP_DEAL_MS &&
             NeedsImpaleReset(target, victims))
-            return &state;
+            return;
 
         state.target.Clear();
         state.caster.Clear();
@@ -121,7 +117,7 @@ ImpaleResetState* RefreshImpaleReset(PlayerbotAI* botAI, Map*& map)
             target = member;
 
     if (!target)
-        return &state;
+        return;
 
     Player* caster = nullptr;
     for (Player* paladin : members)
@@ -141,9 +137,6 @@ ImpaleResetState* RefreshImpaleReset(PlayerbotAI* botAI, Map*& map)
         state.caster = caster->GetGUID();
         state.dealtMs = now;
     }
-
-    return &state;
-}
 }
 
 uint32 GetGormokImpaleStacks(Unit* unit)
@@ -154,7 +147,7 @@ uint32 GetGormokImpaleStacks(Unit* unit)
 Player* GetGormokImpaleResetTarget(PlayerbotAI* botAI)
 {
     Map* map = nullptr;
-    ImpaleResetState const* state = RefreshImpaleReset(botAI, map);
+    ImpaleResetState const* state = ImpaleResetOf(botAI, map);
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!state || bot->getClass() != CLASS_PALADIN)
         return nullptr;

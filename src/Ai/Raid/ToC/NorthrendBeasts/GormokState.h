@@ -11,7 +11,6 @@
 
 #include "GormokCommon.h"
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 
 namespace ToCNorthrendBeasts
 {
@@ -27,6 +26,8 @@ struct FireBombCache
 {
     uint32 scanMs = 0;
     bool scanned = false;
+    uint32 readMs = 0;
+    bool read = false;
     std::vector<FireBomb> bombs;
 };
 
@@ -39,8 +40,9 @@ struct ImpaleResetState
     uint32 dealtMs = 0;
 };
 
-extern RaidInstanceState<FireBombCache> fireBombCaches;
-extern RaidInstanceState<ImpaleResetState> impaleResets;
+FireBombCache const* FireBombsOf(PlayerbotAI* botAI, Map*& map);
+ImpaleResetState const* ImpaleResetOf(PlayerbotAI* botAI, Map*& map);
+void TickGormok(PlayerbotAI* botAI);
 }
 
 #endif

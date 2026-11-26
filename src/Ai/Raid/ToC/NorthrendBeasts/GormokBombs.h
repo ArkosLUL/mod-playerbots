@@ -14,6 +14,8 @@
 
 namespace ToCNorthrendBeasts
 {
+struct FireBombCache;
+
 bool GetFireBombDodgeAnchor(PlayerbotAI* botAI, Position& anchor);
 
 void GetFireBombs(PlayerbotAI* botAI, std::vector<Position>& young, std::vector<Position>& old);
@@ -21,6 +23,7 @@ void GetFireBombs(PlayerbotAI* botAI, std::vector<Position>& young, std::vector<
 bool IsInFireBombImpact(PlayerbotAI* botAI);
 
 bool ClearsBombs(Position const& spot, std::vector<Position> const& bombs, float clearance);
+void ScanFireBombs(PlayerbotAI* botAI, Map* map, FireBombCache& cache);
 }
 
 #endif

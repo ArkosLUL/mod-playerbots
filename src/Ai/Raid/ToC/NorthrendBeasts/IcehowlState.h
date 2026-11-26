@@ -14,7 +14,6 @@
 #include "IcehowlCommon.h"
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace ToCNorthrendBeasts
@@ -99,8 +98,10 @@ struct IcehowlBreathState
     bool dealDirty = false;
 };
 
-extern RaidInstanceState<IcehowlChargeState> chargeStates;
-extern RaidInstanceState<IcehowlBreathState> breathStates;
+IcehowlChargeState const* ChargeStateOf(PlayerbotAI* botAI);
+IcehowlBreathState const* BreathStateOf(PlayerbotAI* botAI);
+void TickIcehowlCharge(PlayerbotAI* botAI);
+void TickIcehowlBreath(PlayerbotAI* botAI);
 }
 
 #endif

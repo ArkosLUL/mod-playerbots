@@ -33,7 +33,6 @@ namespace
 {
 constexpr float MELEE_BEHIND = 6.0f;
 static_assert(MELEE_BEHIND <= WORM_STATIONARY_MELEE_RANGE - 1.0f, "the aim is inside either form's role reach");
-constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr float HUNTER_MIN_RANGE_PAD = 6.0f;
 constexpr float REACH_SEARCH_SLACK = 0.05f;
 constexpr float REACH_HOLD_SLACK = 1.0f;
@@ -57,8 +56,9 @@ bool HeldOut(JormungarsState const& state, WormMember const* me, BeastsTankDuty 
 
 bool SearchBackedOff(JormungarsState const& state, ObjectGuid const& guid, uint32 now)
 {
-    auto const backoff = state.backoffs.find(guid);
-    return backoff != state.backoffs.end() && getMSTimeDiff(backoff->second, now) < WORM_SEARCH_BACKOFF_MS;
+    auto const mine = state.mine.find(guid);
+    return mine != state.mine.end() && mine->second.backoffMs &&
+           getMSTimeDiff(*mine->second.backoffMs, now) < WORM_SEARCH_BACKOFF_MS;
 }
 
 bool SprayLandsNear(JormungarsState const& state, ObjectGuid const& self, float x, float y)
@@ -467,7 +467,7 @@ bool IsWormBileCarrierHeldOut(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
+    JormungarsState const* state = JormungarsStateOf(bot);
     if (!state || !state->engaged)
         return false;
 
@@ -553,14 +553,13 @@ bool IsWormCureReason(WormMoveReason reason)
     return reason == WormMoveReason::Cure || reason == WormMoveReason::Run;
 }
 
-bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan)
+bool PlanWormMove(PlayerbotAI* botAI, JormungarsState* state, WormMovePlan& plan)
 {
     plan = WormMovePlan();
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
     if (!state || !state->live)
         return false;
 
@@ -947,6 +946,18 @@ bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan)
     return true;
 }
 
+bool GetWormMovePlan(PlayerbotAI* botAI, WormMovePlan& plan)
+{
+    plan = WormMovePlan();
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    JormungarsMine const* mine = bot && bot->IsAlive() ? MineOf(bot) : nullptr;
+    if (!mine || !mine->plan)
+        return false;
+
+    plan = *mine->plan;
+    return true;
+}
+
 bool WormSpotStillSafe(WormMovePlan const& plan, Position const& spot)
 {
     float const x = spot.GetPositionX();
@@ -959,67 +970,10 @@ bool WormSpotStillSafe(WormMovePlan const& plan, Position const& spot)
     return !accept || accept(x, y);
 }
 
-void SetWormHold(PlayerbotAI* botAI, Position const& spot, WormMoveReason reason, WormSpotTier tier, bool parked)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive())
-        return;
-
-    JormungarsState* state = Refresh(botAI);
-    if (!state || !state->engaged)
-        return;
-
-    ObjectGuid const self = bot->GetGUID();
-    uint32 const now = getMSTime();
-    auto existing = state->holds.find(self);
-
-    bool const same = existing != state->holds.end() && existing->second.view.reason == reason &&
-                      existing->second.view.tier == tier &&
-                      existing->second.view.spot.GetExactDist2d(spot) <= WALK_SPOT_TOLERANCE;
-    if (!same)
-    {
-        WormHold fresh;
-        Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-        fresh.target = target ? target->GetGUID() : ObjectGuid::Empty;
-        fresh.worm = state->worm.Get();
-        if (WormRead const* anchor = AnchorWorm(*state))
-        {
-            fresh.anchor = anchor->guid;
-            fresh.anchorPos = anchor->pos;
-        }
-
-        WormMember const* me = FindMember(*state, self);
-        WormRole const role = me ? me->role : RoleOf(bot);
-        fresh.melee = role == WormRole::Melee || role == WormRole::Tank;
-        if (IsWormCureReason(reason))
-        {
-            CurePairing const pairing = PairingOf(*state, bot, me, GetBeastsTankDuty(botAI));
-            WormMember const* partner = pairing.carrier ? pairing.carrier : pairing.nearestBile;
-            if (partner)
-                fresh.partner = partner->guid;
-        }
-
-        existing = state->holds.insert_or_assign(self, fresh).first;
-    }
-
-    WormHold& hold = existing->second;
-    hold.view.spot = spot;
-    hold.view.reason = reason;
-    hold.view.tier = tier;
-    hold.view.issuedMs = now;
-    hold.view.parked = parked;
-    hold.checkedMs = now;
-
-    if (!same)
-        NoteHold(bot, std::string("set ") + WormMoveReasonName(reason) + " " + WormSpotTierName(tier));
-    if (parked)
-        NoteHold(bot, "park");
-}
-
 bool IsWormSpotHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsState* state = bot && bot->IsAlive() ? FindState(bot) : nullptr;
+    JormungarsState const* state = bot && bot->IsAlive() ? JormungarsStateOf(bot) : nullptr;
     if (!state)
         return false;
 
@@ -1030,7 +984,7 @@ bool IsWormSpotHeld(PlayerbotAI* botAI)
 bool IsWormWalkInFlight(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    JormungarsState* state = bot ? FindState(bot) : nullptr;
+    JormungarsState const* state = bot ? JormungarsStateOf(bot) : nullptr;
     if (!state)
         return false;
 
@@ -1046,20 +1000,13 @@ bool IsWormWalkInFlight(PlayerbotAI* botAI)
     return view.spot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= WALK_SPOT_TOLERANCE;
 }
 
-void BackOffWormSearch(PlayerbotAI* botAI)
-{
-    Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (JormungarsState* state = bot ? FindState(bot) : nullptr)
-        state->backoffs[bot->GetGUID()] = getMSTime();
-}
-
 bool WormReachCrossesPool(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
+    JormungarsState const* state = JormungarsStateOf(bot);
     if (!state || !state->engaged)
         return false;
 
@@ -1072,7 +1019,9 @@ bool WormReachCrossesPool(PlayerbotAI* botAI)
     ReachHazard const hazard = ReachThroughHazard(botAI, bot, *state, role, target, duty, HeldOut(*state, me, duty), now);
     if (hazard == ReachHazard::None)
     {
-        state->reachHolds.erase(self);
+        if (JormungarsMine* mine = Mine(bot))
+            mine->reachHoldMs.reset();
+
         return false;
     }
 
@@ -1082,8 +1031,14 @@ bool WormReachCrossesPool(PlayerbotAI* botAI)
     if (hazard != ReachHazard::EndsIn)
         return false;
 
-    auto const held = state->reachHolds.try_emplace(self, now).first;
-    return getMSTimeDiff(held->second, now) < WORM_REACH_HOLD_MS;
+    JormungarsMine* mine = Mine(bot);
+    if (!mine)
+        return false;
+
+    if (!mine->reachHoldMs)
+        mine->reachHoldMs = now;
+
+    return getMSTimeDiff(*mine->reachHoldMs, now) < WORM_REACH_HOLD_MS;
 }
 
 bool WormReachIntoSpew(PlayerbotAI* botAI)
@@ -1092,7 +1047,7 @@ bool WormReachIntoSpew(PlayerbotAI* botAI)
     if (!bot || !bot->IsAlive())
         return false;
 
-    JormungarsState* state = Refresh(botAI);
+    JormungarsState const* state = JormungarsStateOf(bot);
     if (!state || !state->engaged || GetBeastsTankDuty(botAI) != BeastsTankDuty::None)
         return false;
 

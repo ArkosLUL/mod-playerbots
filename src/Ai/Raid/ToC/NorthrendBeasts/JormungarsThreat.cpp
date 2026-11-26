@@ -17,18 +17,32 @@
 #include "RaidCombatHelpers.h"
 #include "RaidRedirectThreat.h"
 #include "Timer.h"
+#include "ToCSharedHelpers.h"
 
 namespace ToCNorthrendBeasts
 {
 namespace
 {
-int32 HunterIndex(Player* bot, JormungarsState const& state)
+struct HunterMemo
+{
+    uint32 instanceId = 0;
+    ToCGroupMemo<std::vector<ObjectGuid>> hunters;
+};
+
+int32 HunterIndex(Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group)
         return -1;
 
-    std::vector<ObjectGuid> const& hunters = state.hunters.Get(bot, [group](std::vector<ObjectGuid>& out)
+    thread_local HunterMemo memo;
+    if (memo.instanceId != bot->GetInstanceId())
+    {
+        memo.instanceId = bot->GetInstanceId();
+        memo.hunters = ToCGroupMemo<std::vector<ObjectGuid>>();
+    }
+
+    std::vector<ObjectGuid> const& hunters = memo.hunters.Get(bot, [group](std::vector<ObjectGuid>& out)
     {
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
         {
@@ -53,12 +67,12 @@ Unit* GetWormRedirectTarget(PlayerbotAI* botAI, Player*& holder)
     if (!bot || !bot->IsAlive() || (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE))
         return nullptr;
 
-    JormungarsState* state = Refresh(botAI);
+    JormungarsState const* state = JormungarsStateOf(bot);
     if (!state || !state->engaged)
         return nullptr;
 
     bool const hunter = bot->getClass() == CLASS_HUNTER;
-    int32 const index = hunter ? HunterIndex(bot, *state) : 0;
+    int32 const index = hunter ? HunterIndex(bot) : 0;
     if (index < 0)
         return nullptr;
 
@@ -85,27 +99,38 @@ Unit* GetWormRedirectTarget(PlayerbotAI* botAI, Player*& holder)
 
 namespace
 {
-uint8 WormBrakeBits(PlayerbotAI* botAI, JormungarsState*& state)
+uint8 WormBrakeBits(PlayerbotAI* botAI, JormungarsState const*& state)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    state = bot ? Refresh(botAI) : nullptr;
+    state = bot ? JormungarsStateOf(bot) : nullptr;
     if (!state || !state->engaged || !IsRaidDpsBot(bot))
         return 0;
 
-    ObjectGuid const guid = bot->GetGUID();
-    auto const held = state->brake.find(guid);
-    uint8 const bits = held != state->brake.end() ? held->second : 0;
-    uint32 const now = getMSTime();
-    auto const stamp = state->brakeReadMs.find(guid);
-    if (stamp != state->brakeReadMs.end() && stamp->second == now)
-        return bits;
+    auto const held = state->brake.find(bot->GetGUID());
+    return held != state->brake.end() ? held->second : 0;
+}
+}
 
-    state->brakeReadMs[guid] = now;
+void UpdateWormBrake(PlayerbotAI* botAI, JormungarsState& state)
+{
+    Player* bot = botAI->GetBot();
+    if (!state.engaged || !IsRaidDpsBot(bot))
+        return;
+
+    ObjectGuid const guid = bot->GetGUID();
+    auto const held = state.brake.find(guid);
+    uint8 const bits = held != state.brake.end() ? held->second : 0;
+    uint32 const now = getMSTime();
+    auto const stamp = state.brakeReadMs.find(guid);
+    if (stamp != state.brakeReadMs.end() && stamp->second == now)
+        return;
+
+    state.brakeReadMs[guid] = now;
     Map* map = bot->GetMap();
     uint8 next = 0;
     for (size_t slot = 0; bot->IsAlive() && slot < SLOT_COUNT; ++slot)
     {
-        Creature* worm = IsUp(state->worms[slot]) ? map->GetCreature(state->worms[slot].guid) : nullptr;
+        Creature* worm = IsUp(state.worms[slot]) ? map->GetCreature(state.worms[slot].guid) : nullptr;
         Player* holder = worm ? GetBeastsDutyHolder(botAI, GetDutyOfBeast(botAI, worm)) : nullptr;
         if (!holder || holder == bot)
             continue;
@@ -119,10 +144,7 @@ uint8 WormBrakeBits(PlayerbotAI* botAI, JormungarsState*& state)
     }
 
     if (next != bits)
-        state->brake.Set(guid, next);
-
-    return next;
-}
+        state.brake.Set(guid, next);
 }
 
 bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit)
@@ -130,7 +152,7 @@ bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit)
     if (!IsWormEntry(unit))
         return false;
 
-    JormungarsState* state = nullptr;
+    JormungarsState const* state = nullptr;
     uint8 const bits = WormBrakeBits(botAI, state);
     for (size_t slot = 0; bits && slot < SLOT_COUNT; ++slot)
         if ((bits & (1u << slot)) && state->worms[slot].guid == unit->GetGUID())
@@ -141,13 +163,13 @@ bool IsWormThreatBraked(PlayerbotAI* botAI, Unit* unit)
 
 bool IsWormThreatBraking(PlayerbotAI* botAI)
 {
-    JormungarsState* state = nullptr;
+    JormungarsState const* state = nullptr;
     return WormBrakeBits(botAI, state) != 0;
 }
 
 bool IsWormThreatBrakedNear(PlayerbotAI* botAI, Position const& at, float range)
 {
-    JormungarsState* state = nullptr;
+    JormungarsState const* state = nullptr;
     uint8 const bits = WormBrakeBits(botAI, state);
     for (size_t slot = 0; bits && slot < SLOT_COUNT; ++slot)
         if ((bits & (1u << slot)) && state->worms[slot].pos.GetExactDist2d(at) <= range)
