@@ -464,7 +464,7 @@ bool FlameLeviathanToldToLeave(Player* member)
 bool FlameLeviathanBarredFromGun(Player* member, Unit* demolisher)
 {
     FlameLeviathanState const* state = member ? FlameLeviathanStateOf(member) : nullptr;
-    return state && demolisher && state->yielded.count(member->GetGUID()) &&
+    return state && demolisher && (state->yielded.count(member->GetGUID()) || state->drop.count(member->GetGUID())) &&
            FlameLeviathanReserved(*state, demolisher->GetGUID());
 }
 }
