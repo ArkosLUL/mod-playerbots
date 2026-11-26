@@ -947,6 +947,9 @@ bool YoggSaronRoarAuraMasteryTrigger::IsActive()
 
 bool YoggSaronBeaconDefensiveTrigger::IsActive()
 {
+    if (bot->getClass() == CLASS_HUNTER)
+        return YoggSaronHunterDeterrenceMark(botAI) != nullptr;
+
     if (bot->getAttackers().empty())
         return false;
 

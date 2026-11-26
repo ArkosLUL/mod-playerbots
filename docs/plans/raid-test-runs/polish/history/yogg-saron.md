@@ -2735,3 +2735,70 @@ s, the hold's veto count). Boss doc: the hold's bullet, the claims sentence, the
 **Seen, not picked.** Five of window 52's six pre-collapse healer deaths: fresh Guardians spawned 39-56 yd from the
 tanks, first victim a fixed melee (Uldxay, Uldvay, Uldzax, Uldway), then a healer by heal threat, one swing at
 100% (25-75k) before any tank taunt reached it (open failure 2). uld5's Captured Mercenary Soldiers (State).
+
+## Round 32 (2026-11-25, window 54 on build 90d00fe28: round 31)
+
+**Data.** Report `window54-yogg-saron.md` (30 pulls, `uld1`-`uld30`). On all 30 traces: `--phase3`, `--burn`,
+`--novas --phases`, `postmortem.py` death lists; scratch reads of each raider killed before the first tank death
+(the killer's age, tanked before or not, each tank's taunt state as it came in) and of each swap's shed against
+Guardians on raiders, the last now the reader's `swap sheds`.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death):
+
+- A: uld1 wipe 18.75%, 33 (nova 4, ray, Squeeze / 1); uld4 kill 3 (nova / 2); uld7 wipe 7.89%, 32 (nova 3, ray,
+  Brain Link / 3); uld10 kill 2 (— / 2); uld13 wipe 17.28%, 33 (nova 3, ray 3 / 6); uld16 wipe 1.85%, 33 (nova,
+  ray 2 / 3); uld19 wipe 22.63%, 33 (nova 6 / 0, a tank dead +59 s); uld22 kill 21 (— / 9); uld25 wipe 4.25%, 33
+  (nova 2, ray / 3); uld28 kill 14 (nova 4 / 4).
+- B: uld2 wipe 7.86%, 30 (ray / 4); uld5 wipe 22.96%, 30 (Hand of Sacrifice, ray, Corruptor / 0, tank +83 s); uld8
+  wipe 26.13%, 31 (nova, Sara's Blessing, skull 3, Zealot / 7, 3 to a Corruptor; phase 3 at 9:24); uld11 7.39%, 31
+  (nova / 4); uld14 8.22%, 30 (nova, ray 2 / 2); uld17 4.25%, 30 (— / 3); uld20 2.68%, 31 (nova, ray / 3); uld23
+  9.41%, 30 (nova / 3); uld26 13.07%, 30 (ray 2 / 2); uld29 kill 17 (— / 5).
+- C: uld3 6.49%, 32 (Sara's Blessing / 5); uld6 13.04%, 32 (— / 8); uld9 8.45%, 32 (— / 3); uld12 3.76%, 32 (ray /
+  1); uld15 4.63%, 31 (nova / 3); uld18 kill 2 (ray 2); uld21 kill 12 (nova 2 / 3); uld24 3.51%, 32 (— / 4); uld27
+  11.39%, 30 (Sara's Blessing, nova 2 / 7); uld30 3.34%, 32 (Grim Reprisal / 3).
+
+**Verdict on r31 (Army of the Dead held in phase 3): fixed, kept.** Every pull reads `Army of the Dead : none, held
+10-31`. No 8+ jump onto the tanks came from ghouls (three of 7-9, uld7 / uld13 / uld24, are beacon returns and
+collapses). Beacon 3 had no tank dragging in any of 26 pulls that reached it. First tank death after 12%: A +34-59 s
+with two kills untouched (window 52 +24-27), C median +37 (was +6-7), B median +24 (window 52's one crossing +54,
+the other pull lost a tank before 12%; B was +2 on window 51): no regression shown. Guardian deaths 23.8 a pull
+(26.5). Tank deaths at +110-160 s: 4 of 30, none near a ghoul drop.
+
+**Stop rules.** Not polished: clean A 2, B 0, C 1 of 10. Not stuck: r29-r31 picked facing, a drag verdict and the
+ghouls; this round picks the swap shed, a mechanism no round picked.
+
+**Picked: a shedding swap holder leaves Guardians on raiders untaunted.** 103 raiders died before the first tank
+death, 75 to a Guardian under 16 s old: 37 never tanked (23 healers), 38 after a tank's taunt faded. A swap
+(holder under 50% with 3+ Guardians) spends the taker's taunt on the take and sheds the holder for 8 s, in which
+`ControlPhaseThree` skips the holder's whole loose loop (`UldActions_YoggSaron.cpp:2029-2037` before the fix). The
+holder is healed back within a second or two (uld28: 31% at the 10:38.37 swap, 89% at 10:38.77), its taunt ready.
+uld28 10:36.3: a spawn 65 yd out left stasis at 10:40.3 onto Uleday, took Uledae on heal threat at 10:41.3, walked
+in and killed her at 10:45.2; Uledaa had spent Hand of Reckoning and Righteous Defense on the take, and Uledam
+(DK) held Dark Command through its shed at 87-100% once the spawn was in reach. Same in uld21 9:18.6 and uld22
+9:50.9. New `--phase3` `swap sheds`: 67 sheds before a tank death, 46 with a Guardian on a raider, outside a beacon
+drag or its return, inside the healed holder's reach (70%+, taunt off cooldown), those Guardians then killing 26
+raiders within 12 s of the swap (A 10, B 6, C 10; 13 healers, 8 melee, 5 ranged).
+
+Bug, not a plan change: the deferral rule (user) puts a Guardian on a raider before the pile while the holder can
+take it, and the shed was there to let a low holder drop the pile, not to leave a raider to a full-power swing.
+
+**Fix.** `ControlPhaseThree`: a shedding holder at `ULDUAR_YOGG_SARON_TANK_SWAP_TAKER_PCT` (70) or over runs the loose
+loop over Guardians on a non-tank player at tier 1 only (the deferral's set: never a drag return or a Distracting
+Shot hold); a cast notes `yogg.tankhold` `shed taunt` / `shed defense`. Its area spells stay blocked, so the pile
+stays with the taker. Same at 10 and 25, normal and hard mode; only a bot holder sheds, so a player changes nothing.
+Reader: `swap sheds` (`shed_openings`, `drag_spans`, tested). Boss doc: the swap paragraph, the notes table, the trace note.
+
+**Next window must show:** `shed taunt` / `shed defense` in `yogg.tankhold` on most pulls with sheds; `swap sheds`
+raiders killed under half of window 54's 26 over 30 pulls, per composition (A 10, B 6, C 10); healers killed before
+the first tank death under 28; no shedding holder dead within 10 s of a shed taunt more than once a window. Back it
+out if holders start dying in their shed.
+
+**Question.** Q6 (State): 22 of the 29 young-Guardian kills with every taunt cooling (11 healers, 14 pulls) came
+within ~5 s of return taunts. Each heal lands 10 s after its mark and the marks come every 45 s, in step with the 10 s
+spawns, so the spawn leaving stasis with the heal arrives while both tanks' taunts cool on the returns (uld30
+10:04.0: Growl and Righteous Defense on returns, Hand of Reckoning on another; the 10:01.6 spawn killed Ulefad at
+10:08.5). Returns first is a target order (draggers waited ~8 s and died before tier 0), so the user picks.
+
+**Seen, not picked.** A's phase 1 nova deaths (State, difference 1). The other tank's chain missed 14 taunt fades
+with its taunt ready (`YoggSaronTauntFadesShort` asks for the chainer within the holder's distance + 5 yd; uld22
+7:52.9's DK stood 33.6 yd off against 20.5 + 5).

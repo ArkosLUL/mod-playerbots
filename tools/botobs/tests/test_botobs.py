@@ -1545,6 +1545,15 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.missed_verdicts([(3000, 5)], taunts, swings, channels, look_ms=100), (1, 0, 1))
         self.assertEqual(yogg_saron.missed_verdicts([], taunts, swings, channels), (0, 0, 0))
 
+    def test_dragger_deaths_count_draggers_dead_before_their_heal_and_covered_hunters(self):
+        taunts = [(1000, 5, "taunt"), (5000, 6, "shot"), (5200, 7, "shot"), (50000, 8, "taunt"), (90000, 5, "taunt")]
+        heals = [10000, 55000]
+        died_at = {5: [4000], 6: [8000], 7: [10200], 8: [70000]}
+        pressed = {7: [7500]}
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed), (4, 3, 2, 2, 1))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, {}, {}), (4, 0, 2, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths([], heals, died_at, pressed), (0, 0, 0, 0, 0))
+
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
         def row(t, hp, victim):
             return [t, 0, 0, 0, 0, 0, hp, 0, victim]

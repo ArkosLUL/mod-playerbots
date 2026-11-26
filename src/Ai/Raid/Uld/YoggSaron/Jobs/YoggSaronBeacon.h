@@ -47,6 +47,8 @@ Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI);
 bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI);
 
 bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI);
+Unit* YoggSaronHunterDeterrenceMark(PlayerbotAI* botAI);
+float YoggSaronHunterDeterrenceHeading(PlayerbotAI* botAI, Unit* mark);
 
 bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI);
 
