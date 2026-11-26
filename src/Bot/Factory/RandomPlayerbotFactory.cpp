@@ -779,7 +779,7 @@ void RandomPlayerbotFactory::CreateRandomBots()
 
         uint32 accountId = accountIt->second;
 
-        sPlayerbotAIConfig.RandomBotAccounts.push_back(accountId);
+        sPlayerbotAIConfig.AddRandomBotAccount(accountId);
 
         uint32 count = charCounts[accountId];
         if (count >= 10)

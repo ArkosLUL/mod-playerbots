@@ -15,6 +15,7 @@
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 enum class BotCheatMask : uint32
@@ -99,6 +100,7 @@ public:
     bool Initialize();
     void LoadRandomBotLevelConfig();
     bool IsInRandomAccountList(uint32 id);
+    void AddRandomBotAccount(uint32 id);
     bool IsInRandomQuestItemList(uint32 id);
     bool IsPvpProhibited(uint32 zoneId, uint32 areaId);
     bool IsInPvpProhibitedZone(uint32 id);
@@ -153,6 +155,7 @@ public:
     int WeightTeleToDalaran;
     std::vector<uint32> RandomBotMaps;
     std::vector<uint32> RandomBotQuestItems;
+    // add accounts with AddRandomBotAccount, IsInRandomAccountList only checks _randomBotAccountSet
     std::vector<uint32> RandomBotAccounts;
     std::vector<uint32> RandomBotSpellIds;
     std::vector<uint32> RandomBotQuestIds;
@@ -578,6 +581,8 @@ public:
     std::vector<std::string> ResetBotLevelExcludeNames;
 
 private:
+    std::unordered_set<uint32> _randomBotAccountSet;
+
     PlayerbotAIConfig() = default;
     ~PlayerbotAIConfig() = default;
 
