@@ -7,7 +7,6 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_BLOODPRINCES_H
 #define PLAYERBOTS_ICCTRIGGERS_BLOODPRINCES_H
 
-#include "ICCHelpers_BloodPrinces.h"
 #include "Trigger.h"
 
 class IccBpcDodgeTrigger : public Trigger

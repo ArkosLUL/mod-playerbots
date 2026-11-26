@@ -10,7 +10,6 @@
 #include <string>
 
 #include "Action.h"
-#include "ICCHelpers_BloodPrinces.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"

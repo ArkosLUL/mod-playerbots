@@ -7,13 +7,20 @@
 #include "ICCDefinitions.h"
 
 #include "BloodPrincesActions.h"
-#include "ICCEncounterGate.h"
-#include "ICCHelpers_BloodPrinces.h"
+#include "BloodPrincesDefensives.h"
+#include "BloodPrincesFlames.h"
 #include "BloodPrincesMultipliers.h"
-#include "ICCSeams.h"
+#include "BloodPrincesNuclei.h"
+#include "BloodPrincesStands.h"
+#include "BloodPrincesState.h"
+#include "BloodPrincesTargets.h"
 #include "BloodPrincesTriggers.h"
+#include "ICCEncounterGate.h"
+#include "ICCSeams.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccBloodPrinces;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
