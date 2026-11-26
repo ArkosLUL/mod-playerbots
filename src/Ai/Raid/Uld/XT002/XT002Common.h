@@ -4,10 +4,9 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERXT002_H
-#define PLAYERBOTS_ULDENCOUNTERXT002_H
+#ifndef PLAYERBOTS_ULDXT002COMMON_H
+#define PLAYERBOTS_ULDXT002COMMON_H
 
-#include <string>
 #include <vector>
 
 #include "Position.h"
@@ -17,6 +16,8 @@ class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldXT002
+{
 enum UlduarXT002Ids
 {
     PB_NPC_XT002_PUMMELLER = 33344,
@@ -134,44 +135,13 @@ uint32 GetXT002SearingLightSpellId(Player* bot);
 uint32 GetXT002GravityBombSpellId(Player* bot);
 uint32 GetXT002HeartbreakSpellId(Player* bot);
 
-struct XT002TankRoles
-{
-    Player* holder = nullptr;
-    Player* pummeller = nullptr;
-};
-
-XT002TankRoles GetXT002TankRoles(Player* bot, Unit* xt002);
-
-bool IsXT002PummellerTank(Player* bot, Unit* xt002);
-
-Player* GetXT002BuffTank(Player* bot, Unit* xt002);
-
-Player* GetXT002BuffTarget(PlayerbotAI* botAI, std::string const& spell);
-
-bool IsXT002ThreatBraked(Player* bot, Unit* xt002);
-
-struct XT002BombHealLatch
-{
-    Player* carrier = nullptr;
-    bool sent = false;
-};
-
-XT002BombHealLatch GetXT002BombHealLatch(Player* bot);
-
-Player* GetXT002BombHealTarget(Player* bot);
-
-std::vector<Player*> GetXT002BombCarriers(Player* bot);
-
 bool IsXT002AddEngageable(Unit* xt002, Unit* unit);
 
 Unit* GetXT002EngageableAdd(PlayerbotAI* botAI, Player* bot, uint32 entry, float botReach);
 
 bool IsXT002AddEvading(Unit* unit);
 
-bool GetXT002RangedSlot(Player* bot, Unit* xt002, Position& out);
-
-std::vector<Position> GetXT002OtherFormationSlots(Player* bot);
-
 std::vector<XT002BombLot> GetXT002BombLots(Player* bot);
+}
 
 #endif

@@ -14,6 +14,10 @@
 #include "XT002Multipliers.h"
 #include "UldScripts.h"
 #include "XT002Triggers.h"
+#include "XT002Common.h"
+#include "XT002Healing.h"
+
+using namespace UldXT002;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

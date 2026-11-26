@@ -10,7 +10,7 @@
 #include "AttackAction.h"
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
-#include "UldEncounter_XT002.h"
+#include "XT002Common.h"
 
 class XT002MoveClearAction : public MovementAction
 {
@@ -124,9 +124,6 @@ public:
 
     bool Execute(Event event) override;
     bool isUseful() override;
-
-private:
-    Player* GetRedirectTank(Unit* xt002);
 };
 
 class XT002HolderBuffAction : public Action
@@ -161,15 +158,6 @@ public:
     XT002SetDpsPriorityAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
 
     bool Execute(Event event) override;
-
-private:
-    std::vector<std::pair<uint32, Unit*>> BuildPriorityList(Unit*& xt002);
-
-    Unit* SelectByEntry(Unit* currentTarget, uint32 entry, std::vector<Unit*> const& candidates) const;
-
-    bool IsAllowedTarget(Unit* unit, Unit* xt002) const;
-
-    Unit* ResolveTarget(Unit* currentTarget);
 };
 
 #endif
