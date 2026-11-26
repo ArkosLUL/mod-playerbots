@@ -6,6 +6,8 @@
 
 #include "AuriayaMultipliers.h"
 
-#include "UldEncounter_Auriaya.h"
+#include "AuriayaCommon.h"
+
+using namespace UldAuriaya;
 
 bool AuriayaAntiFearTotemGuardMultiplier::FearWindowActive() { return AuriayaFearWindowActive(botAI); }

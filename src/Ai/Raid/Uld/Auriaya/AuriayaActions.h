@@ -9,7 +9,7 @@
 #include "Playerbots.h"
 #include "RaidAntiFear.h"
 #include "RaidDirectTargeting.h"
-#include "UldEncounter_Auriaya.h"
+#include "AuriayaCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -94,7 +94,7 @@ public:
     AuriayaAntiFearAction(PlayerbotAI* botAI) : RaidAntiFearAction(botAI, Name) {}
 
 protected:
-    bool FearWindowActive() override { return AuriayaFearWindowActive(botAI); }
+    bool FearWindowActive() override { return UldAuriaya::AuriayaFearWindowActive(botAI); }
 };
 
 #endif
