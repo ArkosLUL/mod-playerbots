@@ -17,6 +17,7 @@
 #include "Vehicle.h"
 
 #include <algorithm>
+#include <unordered_set>
 #include <vector>
 
 namespace RaidObs
@@ -302,6 +303,18 @@ void NoteAura(Unit* target, Aura* aura, bool removed)
     if (!g_cfg.logAuras)
         return;
 
+    if (removed)
+        state.logged = false;
+    else
+    {
+        if (state.positive && state.logged && state.loggedCaster == state.caster && state.loggedStacks == stacks)
+            return;
+
+        state.logged = true;
+        state.loggedCaster = state.caster;
+        state.loggedStacks = stacks;
+    }
+
     s.EnsureSpell(spellId);
 
     // Null once the caster is gone, which EnsureUnit handles. The guid below stays valid either way,
@@ -323,6 +336,11 @@ void NoteAura(Unit* target, Aura* aura, bool removed)
     s.Emit(now, "aura", fields);
 }
 
+static std::unordered_set<uint32> const KEPT_UNTARGETED_PROCS = {
+    12976, 22845, 30824, 35729, 39610, 49088, 50322, 54861, 57604, 58734, 63988,
+    64364, 64844, 64904, 65658, 67107, 67108, 67354, 67378, 67380, 70940, 71166,
+};
+
 void NoteCast(Unit* caster, SpellInfo const* spell, Unit* target, uint32 castTimeMs, bool triggered)
 {
     if (!Active() || !caster || !spell)
@@ -338,14 +356,18 @@ void NoteCast(Unit* caster, SpellInfo const* spell, Unit* target, uint32 castTim
     // rooms away and none at all from its own raid. The roster, its pets and totems, and whatever is
     // being watched are the pull; everything else on the map is somebody else's.
     bool relevant = false;
+    bool fromRaid = false;
     if (caster->IsPlayer())
-        relevant = s.Tracks(caster);
+        relevant = fromRaid = s.Tracks(caster);
     else if (s.watched.count(caster->GetGUID()))
         relevant = true;
     else if (Unit* owner = caster->GetOwner())
-        relevant = owner->IsPlayer() && s.Tracks(owner);
+        relevant = fromRaid = owner->IsPlayer() && s.Tracks(owner);
 
     if (!relevant)
+        return;
+
+    if (fromRaid && triggered && !target && !KEPT_UNTARGETED_PROCS.count(spell->Id))
         return;
 
     s.EnsureUnit(caster);

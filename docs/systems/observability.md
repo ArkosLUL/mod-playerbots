@@ -32,7 +32,7 @@ one it would shorten.
 Traces land in `<LogsDir>/botobs/<map>_<instance>_<boss>_<epoch>.ndjson`, named from the creature that
 engaged. `.playerbots debug obs` lists what is open. NDJSON is one record per line with no enclosing
 array, so `grep '"e":"death"'` beats parsing the file, but from v15 a line can leave out what an
-earlier one said ([schema](#schema-v-15)): read any field through `raidobs.trace.Trace`, which fills
+earlier one said ([schema](#schema-v-16)): read any field through `raidobs.trace.Trace`, which fills
 it back in.
 
 A fight with several bosses lands under whichever one engaged, so `BOSS_ALIASES` in
@@ -266,7 +266,7 @@ Guardians pre-pull that way; against `t=0` none of them was.
 `reset`. **Latched during combat**, never at the close — `IdleCloseSeconds` (30 s) has by then let
 everyone release and run back alive, which filed a 31-death Flame Leviathan attempt as `idle`.
 
-## Schema (`v: 15`)
+## Schema (`v: 16`)
 
 `t` is milliseconds from the `hdr`. A guid is a type tag in the high 32 bits over
 `ObjectGuid::GetCounter()` in the low 32 — the counter alone is a separate numbering space per type, so
@@ -284,8 +284,8 @@ else `7`. `0` still means no unit.
 | `dmg` | `s`,`d`,`sp`,`a`,`ok` overkill,`sc` school,`ab`,`rs`,`hp` before the hit — roster players and the non-hostile vehicles they ride |
 | `heal` | `s`,`d`,`sp`,`a` gross,`oh` overheal,`hp` after; Beacon of Light's copy is its own row from the paladin |
 | `abs` | `d`,`s` shield caster,`sp`,`a` |
-| `aura` | `d`,`s` caster,`sp`,`r` 1=removed,`st` stacks,`dur` ms left,`p` 1=positive; from v15 `r` 0, `st` 1 and `p` 1 are absent |
-| `cast` | `s`,`sp`,`tgt`,`ct` cast time (from v15 both absent at 0),`tr` 1 when triggered, else absent — cast **start**, the reaction window, for a spell with a cast time ([not an instant](#what-a-trace-cannot-tell-you)); roster, its pets and watched creatures only |
+| `aura` | `d`,`s` caster,`sp`,`r` 1=removed,`st` stacks,`dur` ms left,`p` 1=positive; from v15 `r` 0, `st` 1 and `p` 1 are absent; from v16 no row for a positive refresh (below) |
+| `cast` | `s`,`sp`,`tgt`,`ct` cast time (from v15 both absent at 0),`tr` 1 when triggered, else absent — cast **start**, the reaction window, for a spell with a cast time ([not an instant](#what-a-trace-cannot-tell-you)); roster, its pets and watched creatures only, from v16 without the roster's untargeted procs (below) |
 | `act` | `g`,`a`,`rel`,`vd`: OK, FAILED, IMPOSSIBLE, USELESS, PREREQ, UNKNOWN |
 | `veto` | `g`,`m` multiplier,`a` action it zeroed. Only the first multiplier to zero an action writes, again only when the verdict changes, so counts are rows, not ticks, and miss a guard behind another zero |
 | `covdef` | `d[]` rows `[id,node,strategy,engine,trigger?]`; `engine` c/n/d, `trigger` only when it differs from the node's name; chunked, so a `cov` may cite a chunk several records back |
@@ -470,6 +470,31 @@ wrong number.
 `AURA_DEFAULTS`), so every view reads v15 exactly as v14; a new omission adds its default there in
 the same change. `Num` drops a second-decimal zero (`100.0`), the same float on read; note text
 keeps two decimals.
+
+**v16 drops two kinds of rows, on the user's call, for size**: 13% of a v15 trace at 25-man (12.6
+to 10.9 MB a pull) and 12% at 10-man (4.5 to 4.0 MB), emulated on 102 Ulduar and ToC pulls.
+
+- **Untargeted procs.** A `cast` with `tr` and no `tgt` from a roster player or its pet, guardian or
+  totem (Blood Presence, Judgement of Wisdom and of Light, Fel Synergy) is written only for a spell in
+  `KEPT_UNTARGETED_PROCS` (`RaidObsCombat.cpp`); watched creatures' casts and targeted procs stay.
+  The list is every spell of `fixtures/untargeted-procs.json` a reader matches by id or name (case
+  and hyphens ignored) where such a row reaches it: the nearest `trace.of(...)` loop reads `cast`,
+  or with no such loop the function names `cast`; no `not tr`, `tgt` or `if tr: continue` test
+  filters it out; and a constant handed to a helper counts as the helper's match.
+  `tests/test_untargeted_procs.py` fails when a reader starts matching a catalogued spell the list
+  lacks. **Open:** the catalogue is the 732 spells such rows carried in the 2,729 traces on disk
+  before v16, so a proc first seen later — every ICC and Onyxia one — is dropped outside the pin; a
+  reader needing one adds it to both by hand.
+- **Aura refreshes.** An apply of a positive aura the unit already holds from the same caster at the
+  same stacks writes nothing (a third of it Light's Beacon); every first apply, removal and change of
+  caster or stacks stays, and `death.auras` still reads the tracked set. Lost: when each refresh
+  landed and the `dur` it set. A rename re-arms it, so the next apply writes.
+
+Older traces read as before. On v16, `--idle` and Yogg's frozen bots find more and longer quiet
+stretches, since a proc no longer breaks one; `--bot` shows one `got` per hold of a positive aura;
+`--where cast:<spell>` finds nothing for a dropped proc; Vezax's `--mana` `glyph` column counts holds
+of Glyph of Life Tap's buff, not each tap renewing it. Every other boss reader printed the same on 89
+pulls emulated as v16, none of which applied that buff.
 
 **Audited and correct — do not re-audit** (cross-checked against `creature_template`, `Spell.dbc` and
 the snapshots): an aura `dur` longer than the DBC base is a talent or glyph extension, the real

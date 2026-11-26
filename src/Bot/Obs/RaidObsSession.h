@@ -129,6 +129,9 @@ struct AuraState
     uint32 appliedMs = 0;
     uint32 removedMs = 0;
     bool positive = false;
+    uint64 loggedCaster = 0;
+    uint32 loggedStacks = 0;
+    bool logged = false;
 };
 
 struct ActionLatch
