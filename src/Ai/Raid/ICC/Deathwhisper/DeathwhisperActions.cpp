@@ -7,8 +7,11 @@
 #include "DeathwhisperActions.h"
 
 #include <algorithm>
-#include <cmath>
 
+#include "DeathwhisperDefensives.h"
+#include "DeathwhisperDominateMind.h"
+#include "DeathwhisperHazards.h"
+#include "DeathwhisperInterrupts.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
@@ -16,10 +19,11 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 
+using namespace IccDeathwhisper;
+
 namespace
 {
 constexpr uint32 LDW_STALL_MS = 500;
-constexpr float LDW_SHADE_CONTACT = 6.0f;
 constexpr float LDW_CC_STANDOFF = 3.0f;
 }
 
@@ -42,50 +46,7 @@ bool IccDeathwhisperDodgeAction::Dodge(std::vector<LdwHazard> const& hazards, Ld
         outsideAll(last.lastMoveToX, last.lastMoveToY))
         return true;
 
-    Position const from = bot->GetPosition();
-    auto accept = [&hazards, &from](float x, float y)
-    {
-        Position const to(x, y, from.GetPositionZ());
-        for (LdwHazard const& hazard : hazards)
-        {
-            if (hazard.kind != LdwHazardKind::Shade || from.GetExactDist2d(hazard.pos) < LDW_SHADE_CONTACT)
-                continue;
-
-            if (EncounterHelpers::SegmentCrossesCircle(from, to, {hazard.pos, LDW_SHADE_CONTACT}))
-                return false;
-        }
-
-        return true;
-    };
-
-    Unit* target = AI_VALUE(Unit*, "current target");
-    Position const prefer = target ? target->GetPosition() : from;
-
-    bool const lethal = kind == LdwHazardKind::Shade || kind == LdwHazardKind::Blast;
-    auto acceptInSight = [&accept, target, &from, lethal](float x, float y)
-    { return accept(x, y) && (lethal || !target || target->IsWithinLOS(x, y, from.GetPositionZ())); };
-
-    std::vector<EncounterHelpers::HazardCircle> circles;
-    for (LdwHazard const& hazard : hazards)
-        circles.push_back({hazard.pos, hazard.clear});
-
-    Position spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_DODGE_SWEEP, 2.0f,
-                                                                        static_cast<float>(M_PI) / 8.0f, &prefer,
-                                                                        acceptInSight);
-    if (LdwIsEmpty(spot) && !lethal && target)
-        spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_DODGE_SWEEP, 2.0f,
-                                                                   static_cast<float>(M_PI) / 8.0f, &prefer, accept);
-
-    if (LdwIsEmpty(spot))
-    {
-        circles.clear();
-        for (LdwHazard const& hazard : hazards)
-            circles.push_back({hazard.pos, hazard.trigger + 0.5f});
-
-        spot = EncounterHelpers::FindNearestPositionClearOfHazards(bot, circles, LDW_DODGE_SWEEP, 2.0f,
-                                                                   static_cast<float>(M_PI) / 8.0f, &prefer);
-    }
-
+    Position const spot = FindLdwDodgeSpot(bot, AI_VALUE(Unit*, "current target"), hazards, kind);
     if (LdwIsEmpty(spot))
         return false;
 

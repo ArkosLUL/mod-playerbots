@@ -11,7 +11,9 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Deathwhisper.h"
+#include "DeathwhisperCommon.h"
+#include "DeathwhisperTanks.h"
+#include "DeathwhisperTargets.h"
 #include "MovementActions.h"
 #include "RaidDirectTargeting.h"
 #include "RaidRedirectThreat.h"
@@ -22,7 +24,7 @@ public:
     IccDeathwhisperDodgeAction(PlayerbotAI* botAI, std::string const name) : MovementAction(botAI, name) {}
 
 protected:
-    bool Dodge(std::vector<LdwHazard> const& hazards, LdwHazardKind kind);
+    bool Dodge(std::vector<IccDeathwhisper::LdwHazard> const& hazards, IccDeathwhisper::LdwHazardKind kind);
 };
 
 class IccDarkReckoningAction : public IccDeathwhisperDodgeAction
@@ -87,8 +89,8 @@ public:
     IccLadyDeathwhisperRedirectAction(PlayerbotAI* botAI) : RaidRedirectThreatAction(botAI, Name) {}
 
 protected:
-    Player* GetRedirectTank() override { return LdwRedirectTank(botAI); }
-    Unit* GetThreatDumpTarget() override { return LdwBoss(botAI); }
+    Player* GetRedirectTank() override { return IccDeathwhisper::LdwRedirectTank(botAI); }
+    Unit* GetThreatDumpTarget() override { return IccDeathwhisper::LdwBoss(botAI); }
 };
 
 class IccLadyDeathwhisperTargetAction : public IccDirectAttackAction
@@ -96,7 +98,8 @@ class IccLadyDeathwhisperTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc lady deathwhisper target";
 
-    IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &LdwTarget) {}
+    IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI)
+        : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
 };
 
 #endif

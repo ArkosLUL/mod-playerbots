@@ -4,7 +4,8 @@ Boss id 1, slug `lady-deathwhisper`, prefix `ldw.`. Code: stem `Deathwhisper`
 (`src/Ai/Raid/ICC/Deathwhisper/`); nodes `icc lady deathwhisper` dodge, defensive, frostbolt,
 dominate mind, taunt, redirect, target, and the trash's `icc dark reckoning`. Raid conventions:
 [README.md](README.md). Core: `boss_lady_deathwhisper.cpp`; Dark Reckoning is the Deathspeaker High
-Priest's SmartAI.
+Priest's SmartAI. Her adds, shades and Death and Decay pools within 100 yd
+come from the tick's scan, every 200 ms; a scan over 1 s old reads as missing.
 
 ## Mechanics
 

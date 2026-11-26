@@ -4,16 +4,19 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_DEATHWHISPER_H
-#define PLAYERBOTS_ICCHELPERS_DEATHWHISPER_H
+#ifndef PLAYERBOTS_ICCDEATHWHISPERCOMMON_H
+#define PLAYERBOTS_ICCDEATHWHISPERCOMMON_H
 
 #include <vector>
 
 #include "EncounterHelpers.h"
 #include "ICCData.h"
 #include "Playerbots.h"
-#include "RaidBurstWindow.h"
 
+class SpellInfo;
+
+namespace IccDeathwhisper
+{
 constexpr uint32 SPELL_LDW_DEATH_AND_DECAY = 71001;
 constexpr uint32 SPELL_LDW_FROSTBOLT = 71420;
 constexpr uint32 SPELL_LDW_DARK_MARTYRDOM_FANATIC = 71236;
@@ -68,37 +71,19 @@ struct LdwHazard
     LdwHazardKind kind;
 };
 
+inline bool LdwIsEmpty(Position const& pos) { return !pos.GetPositionX() && !pos.GetPositionY(); }
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+bool IsDominated(Unit* unit);
+std::vector<Player*> MembersOnMap(Player* bot);
+Unit* CurrentTarget(PlayerbotAI* botAI);
+std::vector<Player*> BotTanks(Player* bot);
+bool HeldByTank(Unit* add);
+bool CanPayFor(Player* bot, SpellInfo const* info);
+bool IsHeroic(Player* bot);
 Creature* LdwBoss(PlayerbotAI* botAI);
 bool LdwBarrierUp(Player* bot, Unit* boss);
-
-Unit* LdwTarget(PlayerbotAI* botAI);
-Unit* LdwLooseAddToTaunt(PlayerbotAI* botAI);
-bool LdwSwapTaunt(PlayerbotAI* botAI);
-Player* LdwRedirectTank(PlayerbotAI* botAI);
-
-void LdwUpdateCcDuties(PlayerbotAI* botAI);
-Unit* LdwCcDuty(PlayerbotAI* botAI, char const*& spell, bool& waiting);
-void LdwLeaveFormFor(PlayerbotAI* botAI, char const* spell);
-bool LdwVictimInSplash(PlayerbotAI* botAI, float range);
-
-bool LdwThreatBraked(PlayerbotAI* botAI);
-
-uint32 LdwTankDefensive(PlayerbotAI* botAI);
-
-bool LdwIsFrostboltInterrupter(PlayerbotAI* botAI);
-char const* LdwReadyInterrupt(Player* bot, Unit* boss);
-
-std::vector<LdwHazard> LdwHazardsFor(PlayerbotAI* botAI);
-LdwHazardKind LdwDodgeKind(PlayerbotAI* botAI);
-bool LdwNearHazard(PlayerbotAI* botAI);
-
-std::vector<LdwHazard> LdwDarkReckoningHazards(PlayerbotAI* botAI);
-bool LdwDarkReckoningDodging(PlayerbotAI* botAI);
-
-RaidBurstWindow IccDeathwhisperBurstWindow(PlayerbotAI* botAI);
-
-void LdwTick(PlayerbotAI* botAI);
-
-inline bool LdwIsEmpty(Position const& pos) { return !pos.GetPositionX() && !pos.GetPositionY(); }
+}
 
 #endif

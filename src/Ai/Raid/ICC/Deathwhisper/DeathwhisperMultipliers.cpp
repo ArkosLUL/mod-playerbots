@@ -6,11 +6,15 @@
 
 #include "DeathwhisperMultipliers.h"
 
+#include "DeathwhisperBrake.h"
+#include "DeathwhisperCommon.h"
+#include "DeathwhisperDominateMind.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Deathwhisper.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "Timer.h"
+
+using namespace IccDeathwhisper;
 
 namespace
 {
