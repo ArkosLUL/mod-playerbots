@@ -6,6 +6,8 @@
 
 #include "FrostGiantTriggers.h"
 
-#include "ICCHelpers_FrostGiant.h"
+#include "FrostGiantPlague.h"
+
+using namespace IccFrostGiant;
 
 bool IccRottingFrostGiantPlagueTrigger::IsActive() { return RfgPlagueDuty(botAI); }

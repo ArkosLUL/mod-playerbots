@@ -4,61 +4,25 @@
  * or (at your option) any later version.
  */
 
-#include "ICCHelpers_FrostGiant.h"
+#include "FrostGiantState.h"
 
 #include <algorithm>
-#include <unordered_map>
+#include <cmath>
+#include <vector>
 
-#include "Group.h"
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "FrostGiantStateWrite.h"
 #include "ICCSharedHelpers.h"
+#include "Player.h"
 #include "Playerbots.h"
-#include "RaidEncounter.h"
-#include "RaidInstanceState.h"
-#include "RaidObs.h"
 #include "Timer.h"
 
+namespace IccFrostGiant
+{
 namespace
 {
 constexpr uint32 RFG_UPDATE_MS = 250;
-
-struct RfgState
-{
-    RaidObs::ObsGuidMap<ObjectGuid> partners{"rfg.partner"};
-    RaidObs::ObsGuidSet apart{"rfg.apart"};
-    std::unordered_map<ObjectGuid, Position> spots;
-    std::unordered_map<ObjectGuid, uint32> spotSince;
-    uint32 updatedMs = 0;
-};
-
-RaidInstanceState<RfgState> sRfgState;
-
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-bool Carries(Unit* unit) { return unit->HasAura(SPELL_DEATH_PLAGUE); }
-
-bool Cured(Unit* unit) { return unit->HasAura(SPELL_RFG_RECENTLY_INFECTED); }
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && member->IsInMap(bot))
-            members.push_back(member);
-    }
-
-    return members;
-}
 
 Player* Find(std::vector<Player*> const& members, ObjectGuid guid)
 {
@@ -93,21 +57,6 @@ Position PairSpot(Player* carrier, Player* partner, std::vector<Player*> const& 
     Position const prefer = giant->GetPosition();
     return EncounterHelpers::FindNearestPositionClearOfHazards(carrier, circles, RFG_SPOT_SWEEP, 2.0f,
                                                                static_cast<float>(M_PI) / 8.0f, &prefer, seesGiant);
-}
-
-struct CarrierMemo
-{
-    ObjectGuid bot;
-    uint32 ms = 0;
-    std::vector<EncounterHelpers::HazardCircle> hazards;
-};
-
-std::vector<EncounterHelpers::HazardCircle> BuildCarrierHazards(PlayerbotAI* botAI);
-}
-
-Creature* RfgGiant(PlayerbotAI* botAI)
-{
-    return UnitGateLiveUnit<NPC_ROTTING_FROST_GIANT_10, NPC_ROTTING_FROST_GIANT_25>(botAI);
 }
 
 void RfgUpdatePartners(PlayerbotAI* botAI)
@@ -210,129 +159,6 @@ void RfgUpdatePartners(PlayerbotAI* botAI)
         }
     }
 }
-
-RfgWalk RfgPairWalk(PlayerbotAI* botAI)
-{
-    RfgWalk walk;
-    Player* bot = botAI->GetBot();
-    if (!RfgGiant(botAI))
-        return walk;
-
-    RfgState* state = sRfgState.Find(bot->GetInstanceId());
-    if (!state)
-        return walk;
-
-    ObjectGuid carrierGuid;
-    ObjectGuid other;
-    if (Carries(bot))
-    {
-        auto const pair = state->partners.find(bot->GetGUID());
-        if (pair == state->partners.end() || IsTankPlayer(bot))
-            return walk;
-
-        carrierGuid = bot->GetGUID();
-        other = pair->second;
-    }
-    else
-    {
-        for (auto const& [carrier, partner] : state->partners)
-        {
-            if (partner == bot->GetGUID())
-            {
-                carrierGuid = carrier;
-                other = carrier;
-            }
-        }
-    }
-
-    Player* mate = other.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, other);
-    if (!mate || !mate->IsAlive() || !mate->IsInMap(bot))
-        return walk;
-
-    auto const spot = state->spots.find(carrierGuid);
-    if (spot != state->spots.end())
-    {
-        walk.spot = spot->second;
-        walk.toSpot = true;
-        return walk;
-    }
-
-    if (Carries(bot) || IsTankPlayer(mate) || !IsDutyBot(mate))
-        walk.mate = mate;
-
-    return walk;
-}
-
-std::vector<EncounterHelpers::HazardCircle> RfgCarrierHazards(PlayerbotAI* botAI)
-{
-    thread_local CarrierMemo memo;
-    Player* bot = botAI->GetBot();
-    uint32 const now = getMSTime();
-    if (memo.bot != bot->GetGUID() || memo.ms != now)
-    {
-        memo.bot = bot->GetGUID();
-        memo.ms = now;
-        memo.hazards = BuildCarrierHazards(botAI);
-    }
-
-    return memo.hazards;
-}
-
-namespace
-{
-std::vector<EncounterHelpers::HazardCircle> BuildCarrierHazards(PlayerbotAI* botAI)
-{
-    std::vector<EncounterHelpers::HazardCircle> hazards;
-    Player* bot = botAI->GetBot();
-    if (!RfgGiant(botAI) || Carries(bot) || Cured(bot) || IsTankPlayer(bot))
-        return hazards;
-
-    RfgState* state = sRfgState.Find(bot->GetInstanceId());
-    for (Player* member : MembersOnMap(bot))
-    {
-        if (member == bot || !Carries(member))
-            continue;
-
-        Position at = member->GetPosition();
-        if (state)
-        {
-            auto const pair = state->partners.find(member->GetGUID());
-            if (pair != state->partners.end() && pair->second == bot->GetGUID())
-                continue;
-
-            auto const spot = state->spots.find(member->GetGUID());
-            if (spot != state->spots.end())
-                at = spot->second;
-        }
-
-        hazards.push_back({at, RFG_PLAGUE_CLEAR});
-    }
-
-    return hazards;
-}
-}
-
-bool RfgPlagueDuty(PlayerbotAI* botAI)
-{
-    if (RfgPairWalk(botAI))
-        return true;
-
-    Player* bot = botAI->GetBot();
-    for (EncounterHelpers::HazardCircle const& carrier : RfgCarrierHazards(botAI))
-        if (bot->GetExactDist2d(carrier.first) < RFG_PLAGUE_REACH)
-            return true;
-
-    return false;
-}
-
-bool RfgNearCarrier(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    for (EncounterHelpers::HazardCircle const& carrier : RfgCarrierHazards(botAI))
-        if (bot->GetExactDist2d(carrier.first) < carrier.second)
-            return true;
-
-    return false;
 }
 
 void RfgTick(PlayerbotAI* botAI)
@@ -351,4 +177,5 @@ void RfgTick(PlayerbotAI* botAI)
 
     IccMarkPull(bot, giant, "rotting-frost-giant");
     RfgUpdatePartners(botAI);
+}
 }

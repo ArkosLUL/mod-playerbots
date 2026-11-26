@@ -6,15 +6,14 @@
 
 #include "FrostGiantActions.h"
 
-#include <cmath>
-
-#include "ICCHelpers_FrostGiant.h"
+#include "FrostGiantPlague.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 
+using namespace IccFrostGiant;
+
 namespace
 {
-constexpr float RFG_DODGE_SWEEP = 25.0f;
 constexpr float RFG_REAIM = 2.0f;
 }
 
@@ -52,9 +51,7 @@ bool IccRottingFrostGiantPlagueAction::Execute(Event /*event*/)
         return false;
 
     Unit* target = AI_VALUE(Unit*, "current target");
-    Position const prefer = target ? target->GetPosition() : bot->GetPosition();
-    Position const spot = EncounterHelpers::FindNearestPositionClearOfHazards(
-        bot, carriers, RFG_DODGE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f, &prefer);
+    Position const spot = RfgDodgeSpot(bot, carriers, target);
     if (!spot.GetPositionX() && !spot.GetPositionY())
         return false;
 

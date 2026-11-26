@@ -4,30 +4,17 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_FROSTGIANT_H
-#define PLAYERBOTS_ICCHELPERS_FROSTGIANT_H
+#ifndef PLAYERBOTS_ICCFROSTGIANTPLAGUE_H
+#define PLAYERBOTS_ICCFROSTGIANTPLAGUE_H
 
 #include <vector>
 
 #include "EncounterHelpers.h"
-#include "ICCData.h"
-#include "Playerbots.h"
+#include "FrostGiantCommon.h"
+#include "Position.h"
 
-constexpr uint32 SPELL_RFG_RECENTLY_INFECTED = 72884;
-
-constexpr float RFG_PLAGUE_REACH = 10.0f;
-constexpr float RFG_PLAGUE_CLEAR = 12.5f;
-constexpr float RFG_PAIR_DISTANCE = 3.0f;
-
-constexpr float RFG_SPOT_SWEEP = 30.0f;
-constexpr float RFG_SPOT_GIANT_MAX = 30.0f;
-constexpr float RFG_SPOT_ARRIVE = 3.0f;
-constexpr uint32 RFG_SPOT_BUDGET_MS = 7000;
-
-Creature* RfgGiant(PlayerbotAI* botAI);
-
-void RfgUpdatePartners(PlayerbotAI* botAI);
-
+namespace IccFrostGiant
+{
 struct RfgWalk
 {
     Player* mate = nullptr;
@@ -40,7 +27,7 @@ RfgWalk RfgPairWalk(PlayerbotAI* botAI);
 std::vector<EncounterHelpers::HazardCircle> RfgCarrierHazards(PlayerbotAI* botAI);
 bool RfgPlagueDuty(PlayerbotAI* botAI);
 bool RfgNearCarrier(PlayerbotAI* botAI);
-
-void RfgTick(PlayerbotAI* botAI);
+Position RfgDodgeSpot(Player* bot, std::vector<EncounterHelpers::HazardCircle> const& carriers, Unit* target);
+}
 
 #endif
