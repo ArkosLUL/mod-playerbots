@@ -161,9 +161,6 @@ void TickFactionChampions(PlayerbotAI* botAI)
         chain->ticked = true;
     }
 
-    if (!ToCEncounterIsLive(botAI, ToCEncounter::FactionChampions))
-        return;
-
     Refresh(botAI);
 }
 
