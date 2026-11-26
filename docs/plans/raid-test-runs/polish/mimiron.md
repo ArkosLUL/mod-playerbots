@@ -211,7 +211,8 @@ on ranged 405 → 1,078; 30 of those carriers stood within 13 yd of VX-001 (56: 
 each way, both clumps still ~25%; P2 deaths near 22 and melee Rapid Burst deaths 2-4. Q15 in `--mana`:
 healer priests' Hymn of Hope and second Shadowfiend in P4 (57: 43 of 46 and 35 of 44 before), B's
 priests at P4 open above a median 33%, two healers out later in `--pulse`, B's P4 Hand Pulse deaths
-under 27. Costs: melee P2 uptime (screened dodges land 13-16 yd out), P2 length, flames `none` notes.
+under 27. Costs: melee P2 uptime (screened dodges land 13-16 yd out), P2 length, flames `none` notes;
+Q15 gives up a late second Hymn inside P4 (57: 6 of 47 priests, 8:16-9:47, after a first by 3:47).
 
 **Not picked.** The P4 rendezvous (two a window in 56 and 57; uld18's melee took the pair to 0.2/1.3%
 with the ACU at 6.4%): next candidate. Mines 27 and Water Spray 25: mixed movers. Long P3s: one build.

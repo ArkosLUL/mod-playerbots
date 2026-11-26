@@ -687,7 +687,6 @@ def melee_burst_rows(trace: Trace, rows: list[dict]) -> list[dict]:
 
 
 def wedge_slots(trace: Trace) -> dict[int, list[tuple[int, float, float]]]:
-    """Per bot, its `hmwedge` slot points as `(t, x, y)` in time order."""
     out: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
     for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
         found = SLOT.match(str(rec.get("txt", "")))
@@ -698,7 +697,6 @@ def wedge_slots(trace: Trace) -> dict[int, list[tuple[int, float, float]]]:
 
 def wedge_centre(slots: dict[int, list[tuple[int, float, float]]], units: dict[int, list], boss,
                  when: int) -> float | None:
-    """VX-001's bearing to the wedge: the mean direction of the living bots' last `hmwedge` slots."""
     x = y = 0.0
     for guid, held in slots.items():
         unit = units.get(guid)
@@ -718,8 +716,6 @@ def on_wedge_half(point, boss, centre: float) -> bool:
 
 
 def wedge_half_bursts(trace: Trace, rows: list[dict]) -> dict:
-    """Melee-carried casts whose carrier stood on the wedge's half of VX-001, and the ticks they put on
-    ranged and healers."""
     slots = wedge_slots(trace)
     samples = Samples(trace)
     vx = guids_of_entry(trace, NPC_VX001)
@@ -2498,7 +2494,6 @@ def show_pulse(trace: Trace) -> None:
 
 
 def mana_rows(trace: Trace) -> list[dict]:
-    """Per healer: mana when phases 2, 3 and 4 open, and each Hymn of Hope and Shadowfiend it cast."""
     spans = phases(trace)
     samples = Samples(trace)
     opens = {label: span_of(spans, label) for label in MANA_OPENS}
