@@ -501,11 +501,12 @@ class ReportOnlyTest(unittest.TestCase):
         raidtest.render.side_effect = RuntimeError("reader blew up")
         with tempfile.TemporaryDirectory() as folder:
             target = pathlib.Path(folder) / "w-xt-002.md"
-            self.assertEqual(self.report("--out", str(target), "--label", "job 1"), 3)
+            self.assertEqual(self.report("--out", str(target), "--label", "job 1", "--scenario", "uld-xt002"), 3)
             text = target.read_text(encoding="utf-8")
         self.assertIn("# Raid test: xt-002 25n (job 1)", text)
         self.assertIn("**The report failed: RuntimeError: reader blew up**", text)
         self.assertIn("Rerun: `python tools/raidtest/raidtest.py report --boss xt-002 --raid uld", text)
+        self.assertIn(" --scenario uld-xt002`", text)
 
     def test_out_leaves_a_stub_when_the_head_is_unknown(self):
         raidtest.resolve_since.return_value = None
