@@ -1,0 +1,21 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCPUTRICIDESTACK_H
+#define PLAYERBOTS_ICCPUTRICIDESTACK_H
+
+#include "PutricideState.h"
+
+namespace IccPutricide
+{
+Player* StackVictim(PpState const& st, Player* bot);
+bool StackDuty(PpState const& st, Player* bot);
+
+bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
+bool IsPpStacking(PlayerbotAI* botAI);
+}
+
+#endif

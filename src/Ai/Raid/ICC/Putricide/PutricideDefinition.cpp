@@ -11,16 +11,26 @@
 #include "PutricideActions.h"
 #include "ICCData.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Putricide.h"
 #include "ICCSharedHelpers.h"
 #include "PutricideMultipliers.h"
 #include "ICCSeams.h"
 #include "PutricideTriggers.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "PutricideAbomination.h"
+#include "PutricideCommon.h"
+#include "PutricideKite.h"
+#include "PutricidePlague.h"
+#include "PutricideStack.h"
+#include "PutricideStands.h"
+#include "PutricideState.h"
+#include "PutricideTanks.h"
+#include "PutricideTargets.h"
 #include "RaidDifficulty.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccPutricide;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

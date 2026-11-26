@@ -1,0 +1,231 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "PutricidePlague.h"
+
+#include <algorithm>
+#include <iterator>
+#include <tuple>
+#include <vector>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "PutricideDodge.h"
+#include "PutricideStands.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccPutricide
+{
+namespace
+{
+constexpr uint32 PASS_TICK = 8;
+constexpr uint32 RECEIVER_ELECT_TICK = 6;
+constexpr float PASS_HEALTH_PCT = 50.0f;
+constexpr uint32 SEARCHER_TICKS = 2;
+constexpr int32 PASS_MIN_LEFT_MS = 3000;
+constexpr float PASS_TOUCH = 1.5f;
+
+uint32 PlagueTick(Player* carrier, Creature* boss)
+{
+    Aura const* aura = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, boss));
+    AuraEffect const* effect = aura ? aura->GetEffect(EFFECT_0) : nullptr;
+    return effect ? effect->GetTickNumber() : 0;
+}
+
+bool ReceiverEligible(Player* member, PpState const& st, Unit* victim)
+{
+    ObjectGuid const guid = member->GetGUID();
+    return IsDutyBot(member) && member != victim && !st.sick.count(guid) &&
+           std::find(st.carriers.begin(), st.carriers.end(), guid) == st.carriers.end() &&
+           !RiddenAbomination(member) && !IsVictimOf(st.clouds, guid) && !IsVictimOf(st.oozes, guid);
+}
+
+uint8 ReceiverRank(Player* member)
+{
+    if (PlayerbotAI::IsHeal(member))
+        return 2;
+
+    if (IsTankPlayer(member))
+        return 3;
+
+    return PlayerbotAI::IsRanged(member) ? 0 : 1;
+}
+
+bool IsAnchoredCarrier(PpState const& st, Player* carrier)
+{
+    return IsTankHolder(carrier, st) || IsVictimOf(st.oozes, carrier->GetGUID()) || RiddenAbomination(carrier);
+}
+
+std::vector<Player*> OthersNear(Player* bot, float radius)
+{
+    std::vector<Player*> out;
+    for (Player* member : MembersOnMap(bot))
+        if (member != bot && member->GetExactDist2d(bot) < radius)
+            out.push_back(member);
+
+    return out;
+}
+}
+
+void UpdateReceivers(PpState& st, Creature* boss, std::vector<Player*> const& members)
+{
+    for (auto itr = st.receiver.begin(); itr != st.receiver.end();)
+    {
+        bool const carrier = std::find(st.carriers.begin(), st.carriers.end(), itr->first) != st.carriers.end();
+        itr = carrier ? std::next(itr) : st.receiver.erase(itr);
+    }
+
+    Unit* victim = boss->GetVictim();
+    for (ObjectGuid const& guid : st.carriers)
+    {
+        Player* carrier = nullptr;
+        for (Player* member : members)
+            if (member->GetGUID() == guid)
+                carrier = member;
+
+        if (!carrier || !IsDutyBot(carrier) || PlagueTick(carrier, boss) < RECEIVER_ELECT_TICK)
+        {
+            st.receiver.erase(guid);
+            continue;
+        }
+
+        auto const held = st.receiver.find(guid);
+        if (held != st.receiver.end())
+        {
+            bool valid = false;
+            for (Player* member : members)
+                if (member->GetGUID() == held->second && ReceiverEligible(member, st, victim))
+                    valid = true;
+
+            if (valid)
+                continue;
+        }
+
+        Player* pick = nullptr;
+        for (Player* member : members)
+        {
+            if (member == carrier || !ReceiverEligible(member, st, victim))
+                continue;
+
+            auto const rank = [carrier](Player* player)
+            { return std::make_tuple(ReceiverRank(player), player->GetExactDist2d(carrier), player->GetGUID()); };
+            if (!pick || rank(member) < rank(pick))
+                pick = member;
+        }
+
+        if (pick)
+            st.receiver[guid] = pick->GetGUID();
+        else
+            st.receiver.erase(guid);
+    }
+}
+
+bool PassDue(Player* carrier, Creature* boss)
+{
+    Aura const* plague = carrier->GetAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_UNBOUND_PLAGUE, boss));
+    AuraEffect const* searcher = carrier->GetAuraEffect(SPELL_PP_UNBOUND_SEARCHER, EFFECT_0);
+    bool const due = PlagueTick(carrier, boss) >= PASS_TICK || carrier->GetHealthPct() < PASS_HEALTH_PCT;
+    return due && plague && plague->GetDuration() >= PASS_MIN_LEFT_MS && searcher &&
+           searcher->GetTickNumber() >= SEARCHER_TICKS;
+}
+
+Player* ReceiveFrom(PpState const& st, Player* bot, Creature* boss)
+{
+    for (auto const& [carrierGuid, receiverGuid] : st.receiver)
+        if (receiverGuid == bot->GetGUID())
+            if (Player* carrier = MemberOf(bot, carrierGuid))
+                if (IsAnchoredCarrier(st, carrier) && PassDue(carrier, boss))
+                    return carrier;
+
+    return nullptr;
+}
+
+bool IsPpPlagueCarrier(PlayerbotAI* botAI)
+{
+    PpState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !RiddenAbomination(bot) && !KiteCloud(*st, bot) &&
+           !IsTankHolder(bot, *st);
+}
+
+bool IsPpPlagueReceiving(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    PpState* st = LiveState(botAI, &boss);
+    return st && ReceiveFrom(*st, botAI->GetBot(), boss);
+}
+
+bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
+{
+    Creature* boss = nullptr;
+    PpState* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return false;
+
+    if (!IsPpPlagueCarrier(botAI))
+    {
+        Player* carrier = ReceiveFrom(*st, bot, boss);
+        if (!carrier || carrier->GetExactDist2d(bot) <= PASS_TOUCH)
+            return false;
+
+        branch = "receive";
+        spot = carrier->GetPosition();
+        return true;
+    }
+
+    if (IsAnchoredCarrier(*st, bot))
+        return false;
+
+    auto const held = st->receiver.find(bot->GetGUID());
+    Player* receiver = held != st->receiver.end() ? MemberOf(bot, held->second) : nullptr;
+    if (receiver && PassDue(bot, boss))
+    {
+        float const distance = receiver->GetExactDist2d(bot);
+        if (distance <= PASS_TOUCH)
+            return false;
+
+        branch = "pass";
+        spot = receiver->GetPosition();
+        return true;
+    }
+
+    std::vector<Player*> const neighbours = OthersNear(bot, PP_CARRIER_CLEAR);
+    if (neighbours.empty())
+        return false;
+
+    std::vector<HazardCircle> circles;
+    for (Player* member : MembersOnMap(bot))
+        if (member != bot)
+            circles.emplace_back(member->GetPosition(), PP_CARRIER_CLEAR + DODGE_MARGIN);
+
+    std::vector<Hazard> hazards;
+    FloorHazards(*st, getMSTime(), hazards);
+    for (Hazard const& hazard : hazards)
+        circles.emplace_back(hazard.at, hazard.radius + DODGE_TIGHT);
+
+    Position anchor = boss->GetPosition();
+    if (Stand const* stand = HeldStand(botAI))
+        anchor = stand->spot;
+
+    auto const accept = [](float x, float y)
+    { return Position(x, y, ICC_PP_CENTER.GetPositionZ()).GetExactDist2d(ICC_PP_CENTER) <= ROOM_RADIUS; };
+    spot = FindNearestPositionClearOfHazards(bot, circles, DODGE_SWEEP_RADIUS, 2.0f, PI_F / 8.0f, &anchor, accept);
+    if (spot == Position())
+        return false;
+
+    branch = "clear";
+    return true;
+}
+}

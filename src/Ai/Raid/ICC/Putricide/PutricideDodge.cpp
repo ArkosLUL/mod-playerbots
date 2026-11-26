@@ -1,0 +1,212 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "PutricideDodge.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "PutricideStack.h"
+#include "PutricideStands.h"
+#include "RaidCombatHelpers.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccPutricide
+{
+namespace
+{
+constexpr uint32 GOO_URGENT_MS = 2000;
+constexpr float MELEE_INSIDE = 1.5f;
+constexpr float CLOUD_CLEAR = 15.0f;
+
+bool IsMeleeDps(Player* bot) { return IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot); }
+
+bool Dodges(PpState const& st, Player* bot)
+{
+    return bot->IsAlive() && !IsTankHolder(bot, st) && !RiddenAbomination(bot) && !KiteCloud(st, bot) &&
+           !StackDuty(st, bot) && !IsVictimOf(st.oozes, bot->GetGUID());
+}
+}
+
+void FloorHazards(PpState const& st, uint32 now, std::vector<Hazard>& out)
+{
+    for (Puddle const& puddle : st.puddles)
+        out.push_back({puddle.at, puddle.radius + PUDDLE_GROWTH, "puddle", true});
+
+    for (Bomb const& bomb : st.bombs)
+    {
+        out.push_back({bomb.at, PP_GAS_RADIUS, "gas", true});
+        if (bomb.ageMs >= BLAST_ARMED_MS)
+            out.push_back({bomb.at, PP_BLAST_RADIUS, "blast", true});
+    }
+
+    for (Goo const& goo : st.goo)
+    {
+        int32 const left = static_cast<int32>(goo.landsMs - now);
+        if (left > 0)
+            out.push_back({goo.at, PP_GOO_RADIUS, "goo", left < static_cast<int32>(GOO_URGENT_MS)});
+    }
+}
+
+std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState& st)
+{
+    Player* bot = botAI->GetBot();
+    HazardMemo& memo = st.hazards[bot->GetGUID()];
+    uint32 const now = getMSTime();
+    if (memo.set && memo.ms == now)
+        return memo.hazards;
+
+    memo.set = true;
+    memo.ms = now;
+    memo.hazards.clear();
+    FloorHazards(st, now, memo.hazards);
+
+    if (IsMeleeDps(bot))
+        for (Add const& cloud : st.clouds)
+            if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID())
+                if (Creature* unit = bot->GetMap()->GetCreature(cloud.guid))
+                    memo.hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", false});
+
+    for (ObjectGuid const& guid : st.carriers)
+    {
+        auto const receiver = st.receiver.find(guid);
+        if (guid == bot->GetGUID() || (receiver != st.receiver.end() && receiver->second == bot->GetGUID()))
+            continue;
+
+        if (Player* carrier = MemberOf(bot, guid))
+            memo.hazards.push_back({carrier->GetPosition(), PP_CARRIER_CLEAR, "carrier", false});
+    }
+
+    return memo.hazards;
+}
+
+bool Covered(std::vector<Hazard> const& hazards, Position const& at, float margin)
+{
+    return std::any_of(hazards.begin(), hazards.end(),
+                       [&](Hazard const& hazard) { return hazard.at.GetExactDist2d(at) < hazard.radius + margin; });
+}
+
+char const* GetPpHazardKind(PlayerbotAI* botAI)
+{
+    PpState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !Dodges(*st, bot))
+        return nullptr;
+
+    for (Hazard const& hazard : HazardsFor(botAI, *st))
+        if (hazard.at.GetExactDist2d(bot) < hazard.radius + DODGE_TRIGGER)
+            return hazard.kind;
+
+    return nullptr;
+}
+
+bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch)
+{
+    Creature* boss = nullptr;
+    PpState* st = LiveState(botAI, &boss);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return false;
+
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
+    Position const from = bot->GetPosition();
+    interrupt = false;
+    std::vector<HazardCircle> crossing;
+    for (Hazard const& hazard : hazards)
+    {
+        bool const inside = hazard.at.GetExactDist2d(from) < hazard.radius + DODGE_TRIGGER;
+        interrupt = interrupt || (inside && hazard.urgent);
+        if (!inside)
+            crossing.emplace_back(hazard.at, hazard.radius);
+    }
+
+    bool const melee = IsMeleeDps(bot) || IsTankPlayer(bot);
+    float const meleeKeep = MeleeRange(boss) - MELEE_INSIDE;
+    Position anchor;
+    Position const* preferNear = nullptr;
+    if (melee)
+    {
+        anchor = boss->GetPosition();
+        preferNear = &anchor;
+    }
+    else if (Stand const* stand = HeldStand(botAI))
+    {
+        anchor = stand->spot;
+        preferNear = &anchor;
+    }
+
+    HazardSweepCache sweep;
+    auto const findSpot = [&](float margin, bool keepMelee, bool checkWalk)
+    {
+        std::vector<HazardCircle> circles;
+        circles.reserve(hazards.size() + 1);
+        for (Hazard const& hazard : hazards)
+            circles.emplace_back(hazard.at, hazard.radius + margin);
+
+        if (circles.empty())
+            circles.emplace_back(from, 1.0f);
+
+        auto const accept = [&](float x, float y)
+        {
+            Position const to(x, y, from.GetPositionZ());
+            if (to.GetExactDist2d(ICC_PP_CENTER) > ROOM_RADIUS)
+                return false;
+
+            if (keepMelee && boss->GetExactDist2d(x, y) > meleeKeep)
+                return false;
+
+            return !checkWalk || std::none_of(crossing.begin(), crossing.end(), [&](HazardCircle const& circle)
+                                              { return SegmentCrossesCircle(from, to, circle); });
+        };
+
+        return FindNearestPositionClearOfHazards(bot, circles, DODGE_SWEEP_RADIUS, 2.0f, PI_F / 8.0f, preferNear,
+                                                 accept, &sweep);
+    };
+
+    struct Attempt
+    {
+        float margin;
+        bool keepMelee;
+        bool checkWalk;
+        char const* branch;
+    };
+    Attempt const attempts[] = {
+        {DODGE_MARGIN, true, true, "move"},  {DODGE_MARGIN, false, true, "move"},
+        {DODGE_TIGHT, false, true, "tight"}, {DODGE_TIGHT, false, false, "cross"},
+    };
+
+    for (Attempt const& attempt : attempts)
+    {
+        if (attempt.keepMelee && !melee)
+            continue;
+
+        spot = findSpot(attempt.margin, attempt.keepMelee, attempt.checkWalk);
+        if (spot != Position())
+        {
+            branch = attempt.branch;
+            return true;
+        }
+    }
+
+    branch = "none";
+    return false;
+}
+
+bool IsPpDodgeSpotClear(PlayerbotAI* botAI, Position const& spot)
+{
+    PpState* st = LiveState(botAI);
+    return st && !Covered(HazardsFor(botAI, *st), spot, DODGE_TIGHT);
+}
+}

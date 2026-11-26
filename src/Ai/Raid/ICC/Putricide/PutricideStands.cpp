@@ -1,0 +1,368 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "PutricideStands.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <unordered_set>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "PutricideDodge.h"
+#include "PutricidePlague.h"
+#include "PutricideStack.h"
+
+namespace IccPutricide
+{
+namespace
+{
+constexpr uint8 STAND_TANK = PP_SLOT_COUNT + 1;
+
+constexpr float SPOT_BOSS_CLEAR = 9.0f;
+constexpr float SPOT_PUDDLE_MARGIN = 2.0f;
+constexpr float SPOT_BOMB_CLEAR = 9.0f;
+constexpr float SPOT_PICK_MARGIN = 1.0f;
+constexpr float DRAG_SHORT = 1.5f;
+constexpr float RING_RELEASE = 15.0f;
+constexpr float RING_REHOLD = 10.0f;
+
+constexpr float SLOT_MARGIN = 1.0f + PP_STAND_PARK;
+
+Position RingPoint(Position const& centre, float radius, float bearingDeg)
+{
+    float const angle = bearingDeg * PI_F / 180.0f;
+    return Position(centre.GetPositionX() + radius * std::cos(angle), centre.GetPositionY() + radius * std::sin(angle),
+                    ICC_PP_CENTER.GetPositionZ());
+}
+
+Position SpotPos(uint8 id)
+{
+    if (id <= 1)
+        return ICC_PP_CENTER;
+
+    if (id <= 9)
+        return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_NEAR, 45.0f * (id - 2));
+
+    return RingPoint(ICC_PP_CENTER, PP_SPOT_RING_FAR, 22.5f + 45.0f * (id - 10));
+}
+
+Position SlotPos(Position const& spot, uint8 id)
+{
+    if (id <= PP_INNER_SLOTS)
+        return RingPoint(spot, PP_INNER_RADIUS, (id - 1) * 360.0f / PP_INNER_SLOTS);
+
+    return RingPoint(spot, PP_OUTER_RADIUS, PP_OUTER_OFFSET_DEG + (id - 1 - PP_INNER_SLOTS) * 360.0f / PP_OUTER_SLOTS);
+}
+
+bool IsInnerSlot(uint8 id) { return id >= 1 && id <= PP_INNER_SLOTS; }
+
+bool SpotFouled(PpState const& st, Position const& at, float extra)
+{
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.at.GetExactDist2d(at) < puddle.radius + SPOT_BOSS_CLEAR + SPOT_PUDDLE_MARGIN + extra)
+            return true;
+
+    for (Bomb const& bomb : st.bombs)
+        if (bomb.at.GetExactDist2d(at) < SPOT_BOMB_CLEAR + extra)
+            return true;
+
+    return false;
+}
+
+float SpotClearance(PpState const& st, Position const& at)
+{
+    float clearance = 1000.0f;
+    for (Puddle const& puddle : st.puddles)
+        clearance = std::min(clearance, puddle.at.GetExactDist2d(at) - puddle.radius);
+    for (Bomb const& bomb : st.bombs)
+        clearance = std::min(clearance, bomb.at.GetExactDist2d(at));
+
+    return clearance;
+}
+
+Position TankStandFor(Position const& spot, Creature* boss)
+{
+    float dx = spot.GetPositionX() - boss->GetPositionX();
+    float dy = spot.GetPositionY() - boss->GetPositionY();
+    float length = std::sqrt(dx * dx + dy * dy);
+    if (length < 1.0f)
+    {
+        dx = spot.GetPositionX() - ICC_PP_CENTER.GetPositionX();
+        dy = spot.GetPositionY() - ICC_PP_CENTER.GetPositionY();
+        length = std::sqrt(dx * dx + dy * dy);
+    }
+
+    if (length < 1.0f)
+    {
+        dx = 0.0f;
+        dy = -1.0f;
+        length = 1.0f;
+    }
+
+    float const reach = MeleeRange(boss) - DRAG_SHORT;
+    return Position(spot.GetPositionX() + dx / length * reach, spot.GetPositionY() + dy / length * reach,
+                    ICC_PP_CENTER.GetPositionZ());
+}
+
+bool SlotUsable(PpState const& st, uint8 id, uint32 now)
+{
+    Position const spot = SlotPos(st.spotPos, id);
+    for (Puddle const& puddle : st.puddles)
+        if (puddle.at.GetExactDist2d(spot) < puddle.radius + PUDDLE_GROWTH + SLOT_MARGIN)
+            return false;
+
+    for (Bomb const& bomb : st.bombs)
+    {
+        float const radius = bomb.ageMs >= BLAST_ARMED_MS ? PP_BLAST_RADIUS : PP_GAS_RADIUS;
+        if (bomb.at.GetExactDist2d(spot) < radius + SLOT_MARGIN)
+            return false;
+    }
+
+    for (Goo const& goo : st.goo)
+        if (static_cast<int32>(goo.landsMs - now) > 0 && goo.at.GetExactDist2d(spot) < PP_GOO_RADIUS + SLOT_MARGIN)
+            return false;
+
+    return true;
+}
+}
+
+void UpdateSpot(PpState& st, Creature* boss)
+{
+    uint8 id = st.spot;
+    bool moved = false;
+    if (!id)
+    {
+        id = 1;
+        moved = true;
+    }
+    else if (SpotFouled(st, SpotPos(id), 0.0f))
+    {
+        Position const from = SpotPos(id);
+        uint8 best = 0;
+        float bestTravel = 0.0f;
+        for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+        {
+            Position const at = SpotPos(candidate);
+            if (SpotFouled(st, at, SPOT_PICK_MARGIN))
+                continue;
+
+            float const travel = at.GetExactDist2d(from);
+            if (!best || travel < bestTravel)
+            {
+                best = candidate;
+                bestTravel = travel;
+            }
+        }
+
+        if (!best)
+        {
+            float bestClearance = 0.0f;
+            for (uint8 candidate = 1; candidate <= PP_SPOT_COUNT; ++candidate)
+            {
+                float const clearance = SpotClearance(st, SpotPos(candidate));
+                if (!best || clearance > bestClearance)
+                {
+                    best = candidate;
+                    bestClearance = clearance;
+                }
+            }
+        }
+
+        moved = best != id;
+        id = best;
+    }
+
+    if (moved)
+    {
+        st.spotPos = SpotPos(id);
+        st.tankStand = TankStandFor(st.spotPos, boss);
+    }
+
+    st.spot = id;
+}
+
+void AssignSlots(PpState& st, std::vector<Player*> const& members, uint32 now)
+{
+    std::vector<Player*> healers;
+    std::vector<Player*> casters;
+    std::vector<Player*> hunters;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || IsTankPlayer(member) || member->GetGUID() == st.driver.Get() ||
+            RiddenAbomination(member))
+            continue;
+
+        if (PlayerbotAI::IsHeal(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsRanged(member))
+            (member->getClass() == CLASS_HUNTER ? hunters : casters).push_back(member);
+    }
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(casters.begin(), casters.end(), IccGuidLess());
+    std::sort(hunters.begin(), hunters.end(), IccGuidLess());
+
+    std::unordered_set<ObjectGuid> roster;
+    for (std::vector<Player*> const* group : {&healers, &casters, &hunters})
+        for (Player* member : *group)
+            roster.insert(member->GetGUID());
+
+    for (auto itr = st.slot.begin(); itr != st.slot.end();)
+        itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
+
+    bool used[PP_SLOT_COUNT + 1] = {};
+    bool usable[PP_SLOT_COUNT + 1] = {};
+    for (uint8 id = 1; id <= PP_SLOT_COUNT; ++id)
+        usable[id] = SlotUsable(st, id, now);
+
+    std::vector<Player*> unplaced;
+    auto const keep = [&](Player* member)
+    {
+        auto const held = st.slot.find(member->GetGUID());
+        uint8 const id = held != st.slot.end() ? held->second : 0;
+        bool const hunterInner = member->getClass() == CLASS_HUNTER && IsInnerSlot(id);
+        if (id >= 1 && id <= PP_SLOT_COUNT && !used[id] && usable[id] && !hunterInner)
+            used[id] = true;
+        else
+            unplaced.push_back(member);
+    };
+    for (std::vector<Player*> const* group : {&healers, &casters, &hunters})
+        for (Player* member : *group)
+            keep(member);
+
+    for (Player* member : unplaced)
+    {
+        bool const hunter = member->getClass() == CLASS_HUNTER;
+        uint8 best = 0;
+        float bestScore = 0.0f;
+        for (uint8 id = 1; id <= PP_SLOT_COUNT; ++id)
+        {
+            if (used[id] || !usable[id] || (hunter && IsInnerSlot(id)))
+                continue;
+
+            float const score =
+                member->GetExactDist2d(SlotPos(st.spotPos, id)) + (IsInnerSlot(id) || hunter ? 0.0f : 1000.0f);
+            if (!best || score < bestScore)
+            {
+                best = id;
+                bestScore = score;
+            }
+        }
+
+        if (best)
+        {
+            used[best] = true;
+            st.slot[member->GetGUID()] = best;
+        }
+        else
+            st.slot.erase(member->GetGUID());
+    }
+}
+
+void UpdateRings(PpState& st, Creature* boss)
+{
+    float const distance = boss->GetExactDist2d(st.spotPos);
+    st.arrived = st.arrived || distance <= RING_REHOLD;
+    if (!st.arrived)
+    {
+        st.rings = false;
+        return;
+    }
+
+    Unit* victim = boss->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    bool const dragged = st.passive || (holder && IsDutyBot(holder) && IsTankPlayer(holder));
+    float const limit = st.rings.Get() ? RING_RELEASE : RING_REHOLD;
+    st.rings = dragged || distance <= limit;
+}
+
+void UpdateStand(PpState& st, Player* bot, Creature* boss)
+{
+    Stand& stand = st.stands[bot->GetGUID()];
+    uint8 id = 0;
+    Position spot;
+    bool const free = bot->IsAlive() && IsDutyBot(bot) && !RiddenAbomination(bot) && !KiteCloud(st, bot) &&
+                      !StackDuty(st, bot) && (!IsCarrier(st, bot) || IsTankHolder(bot, st)) &&
+                      bot->GetGUID() != st.driver.Get() && !ReceiveFrom(st, bot, boss);
+    if (free)
+    {
+        if (IsTankHolder(bot, st))
+        {
+            if (!st.passive)
+            {
+                id = STAND_TANK;
+                spot = st.tankStand;
+            }
+        }
+        else if (st.rings.Get())
+        {
+            auto const held = st.slot.find(bot->GetGUID());
+            if (held != st.slot.end())
+            {
+                id = held->second;
+                spot = SlotPos(st.spotPos, id);
+            }
+        }
+    }
+
+    if (!id)
+    {
+        stand.held = false;
+        return;
+    }
+
+    if (!stand.held || stand.id != id || stand.spot.GetExactDist2d(spot) > 0.5f)
+    {
+        stand.id = id;
+        stand.spot = spot;
+        stand.held = true;
+        stand.parked = false;
+    }
+
+    float const distance = bot->GetExactDist2d(stand.spot);
+    stand.parked = stand.parked ? distance <= PP_STAND_UNPARK : distance <= PP_STAND_PARK;
+}
+
+Stand const* HeldStand(PlayerbotAI* botAI)
+{
+    PpState* st = LiveState(botAI);
+    if (!st)
+        return nullptr;
+
+    auto const itr = st->stands.find(botAI->GetBot()->GetGUID());
+    return itr != st->stands.end() && itr->second.held ? &itr->second : nullptr;
+}
+
+bool IsPpHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
+
+bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
+{
+    PpState* st = LiveState(botAI);
+    Stand const* stand = st ? HeldStand(botAI) : nullptr;
+    if (!stand || stand->parked)
+        return false;
+
+    if (stand->id != STAND_TANK && Covered(HazardsFor(botAI, *st), stand->spot, DODGE_TRIGGER))
+        return false;
+
+    spot = stand->spot;
+    return true;
+}
+
+bool IsPpMovementOwned(PlayerbotAI* botAI)
+{
+    PpState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    return st && (HeldStand(botAI) || KiteCloud(*st, bot) || StackDuty(*st, bot) || IsPpPlagueCarrier(botAI) ||
+                  IsPpPlagueReceiving(botAI) || RiddenAbomination(bot) || bot->GetGUID() == st->driver.Get());
+}
+}

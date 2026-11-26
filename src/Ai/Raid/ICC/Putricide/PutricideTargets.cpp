@@ -1,0 +1,158 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "PutricideTargets.h"
+
+#include <tuple>
+#include <vector>
+
+#include "Creature.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "PutricideState.h"
+#include "RaidCombatHelpers.h"
+#include "RaidDirectTargeting.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+namespace IccPutricide
+{
+namespace
+{
+constexpr float RANGED_REACH = 30.0f;
+constexpr float HUNTER_REACH = 35.0f;
+constexpr float BRAKE_CAP = 0.9f;
+constexpr float BRAKE_RELEASE = 0.8f;
+
+bool IsPpUnit(Unit* unit)
+{
+    uint32 const entry = unit ? unit->GetEntry() : 0;
+    return entry == NPC_PP_PUTRICIDE || entry == NPC_PP_VOLATILE_OOZE || entry == NPC_PP_GAS_CLOUD;
+}
+
+Add const* AddOf(std::vector<Add> const& adds, ObjectGuid guid)
+{
+    for (Add const& add : adds)
+        if (add.guid == guid)
+            return &add;
+
+    return nullptr;
+}
+
+Unit* ResolveTarget(PlayerbotAI* botAI, PpState const& st, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    bool const tank = IsTankPlayer(bot);
+    if ((!tank && !IsRaidDpsBot(bot)) || RiddenAbomination(bot) || bot->GetGUID() == st.driver.Get())
+        return nullptr;
+
+    bool const holder = IsHolder(bot, st);
+    bool const braked = st.brake.count(bot->GetGUID()) != 0;
+    if (holder && !st.passive)
+    {
+        NoteDerived(bot, "pp.target", "boss");
+        return boss;
+    }
+
+    if (!holder)
+        if (Unit* skull = GetRaidHumanSkull(botAI, &IsPpUnit))
+        {
+            if (!braked || skull != boss)
+            {
+                NoteDerived(bot, "pp.target", "skull");
+                return skull;
+            }
+        }
+
+    Creature* ooze = KillPick(bot, st.oozes);
+    Creature* cloud = KillPick(bot, st.clouds);
+    bool const ranged = PlayerbotAI::IsRanged(bot);
+    float const reach = bot->getClass() == CLASS_HUNTER ? HUNTER_REACH : RANGED_REACH;
+    if (ranged && ooze && bot->GetExactDist(ooze) > reach)
+        ooze = nullptr;
+    if (ranged && cloud && bot->GetExactDist(cloud) > reach)
+        cloud = nullptr;
+
+    Unit* fallback = braked ? nullptr : boss;
+    if (bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_OOZE_VARIABLE, bot)))
+    {
+        NoteDerived(bot, "pp.target", ooze ? "variable ooze" : "variable boss");
+        return ooze ? ooze : fallback;
+    }
+
+    if (bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_GAS_VARIABLE, bot)))
+    {
+        NoteDerived(bot, "pp.target", cloud ? "variable cloud" : "variable boss");
+        return cloud ? static_cast<Unit*>(cloud) : fallback;
+    }
+
+    if (ooze)
+    {
+        NoteDerived(bot, "pp.target", "ooze");
+        return ooze;
+    }
+
+    if (cloud)
+    {
+        Add const* add = AddOf(st.clouds, cloud->GetGUID());
+        bool const leave = !ranged && add && CloudRepicking(*add) && add->victim != bot->GetGUID();
+        if (!leave)
+        {
+            NoteDerived(bot, "pp.target", "cloud");
+            return cloud;
+        }
+    }
+
+    NoteDerived(bot, "pp.target", braked ? "brake" : "boss");
+    return fallback;
+}
+}
+
+void UpdateBrake(PpState& st, Player* bot, Creature* boss)
+{
+    bool hold = false;
+    Unit* holder = boss->GetVictim();
+    if (IsDutyBot(bot) && !PlayerbotAI::IsHeal(bot) && holder && holder != bot && !RiddenAbomination(bot))
+    {
+        float const top = boss->GetThreatMgr().GetThreat(holder);
+        float const own = boss->GetThreatMgr().GetThreat(bot);
+        float const share = st.brake.count(bot->GetGUID()) ? BRAKE_RELEASE : BRAKE_CAP;
+        hold = top > 0.0f && own > 0.0f && own >= share * top;
+    }
+
+    if (hold)
+        st.brake.insert(bot->GetGUID());
+    else
+        st.brake.erase(bot->GetGUID());
+}
+
+Unit* GetPpTarget(PlayerbotAI* botAI)
+{
+    Creature* boss = nullptr;
+    PpState* st = LiveState(botAI, &boss);
+    if (!st)
+        return nullptr;
+
+    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    uint32 const now = getMSTime();
+    if (!memo.set || memo.ms != now)
+    {
+        memo.set = true;
+        memo.ms = now;
+        memo.pick = ResolveTarget(botAI, *st, boss);
+    }
+
+    return memo.pick;
+}
+
+bool IsPpBraked(PlayerbotAI* botAI)
+{
+    PpState* st = LiveState(botAI);
+    return st && st->brake.count(botAI->GetBot()->GetGUID());
+}
+}
