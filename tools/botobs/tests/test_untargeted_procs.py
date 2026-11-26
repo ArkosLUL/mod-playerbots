@@ -43,6 +43,10 @@ def negation(node):
     return node.operand if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not) else None
 
 
+def fold(name: str) -> str:
+    return name.casefold().replace("-", " ")
+
+
 def no_dropped_row_passes(test) -> bool:
     if field(negation(test), "tr") or field(test, "tgt"):
         return True
@@ -176,8 +180,10 @@ class Matches:
         self.follow_calls()
 
     def used(self, procs: dict[int, str]) -> set[int]:
+        names = {fold(name) for name in self.names}
+        parts = {fold(part) for part in self.parts}
         return {spell for spell, name in procs.items()
-                if spell in self.ids or name in self.names or any(part in name for part in self.parts)}
+                if spell in self.ids or fold(name) in names or any(part in fold(name) for part in parts)}
 
     def literals(self, node, reader, func, seen) -> set:
         out: set = set()
@@ -331,6 +337,14 @@ class UntargetedProcs(unittest.TestCase):
                 return [rec for rec in trace.of("cast") if trace.spells.get(rec.get("sp"), "").startswith("Divine")]
         """)
         self.assertEqual(found.used({2825: "Bloodlust", 64844: "Divine Hymn", 100: "Charge"}), {2825, 64844})
+
+    def test_a_name_matches_in_any_case_and_hyphenation(self):
+        found = matches_in("""
+            AREA = {"blood boil", "anti magic shell"}
+            def area(trace):
+                return [rec for rec in trace.of("cast") if trace.spells.get(rec.get("sp"), "").lower() in AREA]
+        """)
+        self.assertEqual(found.used({65658: "Blood Boil", 49088: "Anti-Magic Shell", 100: "Charge"}), {65658, 49088})
 
     def test_a_constant_handed_to_a_cast_helper_counts(self):
         found = matches_in("""

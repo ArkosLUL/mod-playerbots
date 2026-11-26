@@ -338,7 +338,7 @@ void NoteAura(Unit* target, Aura* aura, bool removed)
 
 static std::unordered_set<uint32> const KEPT_UNTARGETED_PROCS = {
     12976, 22845, 30824, 35729, 39610, 49088, 50322, 54861, 57604, 58734, 63988,
-    64364, 64844, 64904, 67107, 67108, 67354, 67378, 67380, 70940, 71166,
+    64364, 64844, 64904, 65658, 67107, 67108, 67354, 67378, 67380, 70940, 71166,
 };
 
 void NoteCast(Unit* caster, SpellInfo const* spell, Unit* target, uint32 castTimeMs, bool triggered)

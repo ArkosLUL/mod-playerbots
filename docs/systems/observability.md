@@ -477,13 +477,14 @@ to 10.9 MB a pull) and 12% at 10-man (4.5 to 4.0 MB), emulated on 102 Ulduar and
 - **Untargeted procs.** A `cast` with `tr` and no `tgt` from a roster player or its pet, guardian or
   totem (Blood Presence, Judgement of Wisdom and of Light, Fel Synergy) is written only for a spell in
   `KEPT_UNTARGETED_PROCS` (`RaidObsCombat.cpp`); watched creatures' casts and targeted procs stay.
-  The list is every spell of `fixtures/untargeted-procs.json` a reader matches by id or name where
-  such a row reaches it: the nearest `trace.of(...)` loop reads `cast`, or with no such loop the
-  function names `cast`; no `not tr`, `tgt` or `if tr: continue` test filters it out; and a constant
-  handed to a helper counts as the helper's match. `tests/test_untargeted_procs.py` fails when a
-  reader starts matching a catalogued spell the list lacks. **Open:** the catalogue is the 732 spells
-  such rows carried in the 2,729 traces on disk before v16, so a proc first seen later — every ICC
-  and Onyxia one — is dropped outside the pin; a reader needing one adds it to both by hand.
+  The list is every spell of `fixtures/untargeted-procs.json` a reader matches by id or name (case
+  and hyphens ignored) where such a row reaches it: the nearest `trace.of(...)` loop reads `cast`,
+  or with no such loop the function names `cast`; no `not tr`, `tgt` or `if tr: continue` test
+  filters it out; and a constant handed to a helper counts as the helper's match.
+  `tests/test_untargeted_procs.py` fails when a reader starts matching a catalogued spell the list
+  lacks. **Open:** the catalogue is the 732 spells such rows carried in the 2,729 traces on disk
+  before v16, so a proc first seen later — every ICC and Onyxia one — is dropped outside the pin; a
+  reader needing one adds it to both by hand.
 - **Aura refreshes.** An apply of a positive aura the unit already holds from the same caster at the
   same stacks writes nothing (a third of it Light's Beacon); every first apply, removal and change of
   caster or stacks stays, and `death.auras` still reads the tracked set. Lost: when each refresh
@@ -491,8 +492,9 @@ to 10.9 MB a pull) and 12% at 10-man (4.5 to 4.0 MB), emulated on 102 Ulduar and
 
 Older traces read as before. On v16, `--idle` and Yogg's frozen bots find more and longer quiet
 stretches, since a proc no longer breaks one; `--bot` shows one `got` per hold of a positive aura;
-`--where cast:<spell>` finds nothing for a dropped proc. Every other boss reader printed the same on
-89 pulls emulated as v16.
+`--where cast:<spell>` finds nothing for a dropped proc; Vezax's `--mana` `glyph` column counts holds
+of Glyph of Life Tap's buff, not each tap renewing it. Every other boss reader printed the same on 89
+pulls emulated as v16, none of which applied that buff.
 
 **Audited and correct — do not re-audit** (cross-checked against `creature_template`, `Spell.dbc` and
 the snapshots): an aura `dur` longer than the DBC base is a talent or glyph extension, the real
