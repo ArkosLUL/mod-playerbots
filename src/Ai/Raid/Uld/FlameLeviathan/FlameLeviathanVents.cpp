@@ -75,7 +75,8 @@ bool FlameLeviathanIsVentInterrupter(PlayerbotAI* botAI, Player* bot)
     if (!FlameLeviathanCrewUsable(bot) || FlameLeviathanIsPursued(bot))
         return false;
 
-    ObjectGuid const claimed = FlameLeviathanStateFor(bot).ventClaimedBy.Get();
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    ObjectGuid const claimed = state ? state->ventClaimedBy.Get() : ObjectGuid::Empty;
     if (claimed)
         return claimed == bot->GetGUID();
 
@@ -113,7 +114,8 @@ uint32 FlameLeviathanMsToNextVent(Player* bot, Unit* boss)
     if (FlameLeviathanIsVentChanneling(boss))
         return 0;
 
-    uint32 const start = bot ? FlameLeviathanStateFor(bot).ventStartMs : 0;
+    FlameLeviathanState const* state = bot ? FlameLeviathanStateOf(bot) : nullptr;
+    uint32 const start = state ? state->ventStartMs : 0;
     if (!start)
         return std::numeric_limits<uint32>::max();
 
@@ -129,7 +131,8 @@ bool FlameLeviathanVentWindowOpen(Player* bot, Unit* boss)
 bool FlameLeviathanIsVentReserve(Player* bot)
 {
     Unit* hull = bot && FlameLeviathanIsDriver(bot) ? bot->GetVehicleBase() : nullptr;
-    ObjectGuid const reserve = bot ? FlameLeviathanStateFor(bot).ventReserve.Get() : ObjectGuid::Empty;
+    FlameLeviathanState const* state = bot ? FlameLeviathanStateOf(bot) : nullptr;
+    ObjectGuid const reserve = state ? state->ventReserve.Get() : ObjectGuid::Empty;
     return hull && reserve && hull->GetGUID() == reserve;
 }
 

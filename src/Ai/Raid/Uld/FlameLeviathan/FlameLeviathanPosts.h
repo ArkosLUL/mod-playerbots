@@ -7,10 +7,11 @@
 #ifndef PLAYERBOTS_ULDFLAMELEVIATHANPOSTS_H
 #define PLAYERBOTS_ULDFLAMELEVIATHANPOSTS_H
 
-#include "FlameLeviathanCommon.h"
+#include "FlameLeviathanState.h"
 
 namespace UldFlameLeviathan
 {
+void OrderFlameLeviathanSiegeEngines(FlameLeviathanState& state, Player* bot, Unit* boss);
 int8 FlameLeviathanCornerPost(PlayerbotAI* botAI, Player* bot);
 int8 FlameLeviathanHullCornerPost(PlayerbotAI* botAI, Player* bot, Unit* hull);
 }

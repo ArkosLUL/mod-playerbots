@@ -19,7 +19,8 @@ Unit* FlameLeviathanPursuedVehicle(PlayerbotAI* botAI, Player* bot)
     if (!botAI || !bot)
         return nullptr;
 
-    ObjectGuid const guid = FlameLeviathanStateFor(bot).pursuedVehicle.Get();
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    ObjectGuid const guid = state ? state->pursuedVehicle.Get() : ObjectGuid::Empty;
     return guid ? botAI->GetUnit(guid) : nullptr;
 }
 
@@ -28,14 +29,16 @@ Unit* FlameLeviathanRamCentre(PlayerbotAI* botAI, Player* bot)
     if (Unit* pursued = FlameLeviathanPursuedVehicle(botAI, bot))
         return pursued;
 
-    ObjectGuid const guid = botAI && bot ? FlameLeviathanStateFor(bot).ramTarget.Get() : ObjectGuid::Empty;
+    FlameLeviathanState const* state = botAI && bot ? FlameLeviathanStateOf(bot) : nullptr;
+    ObjectGuid const guid = state ? state->ramTarget.Get() : ObjectGuid::Empty;
     return guid ? botAI->GetUnit(guid) : nullptr;
 }
 
 bool FlameLeviathanIsRamTarget(Player* bot)
 {
     Unit* hull = FlameLeviathanRiddenVehicle(bot);
-    ObjectGuid const target = hull ? FlameLeviathanStateFor(bot).ramTarget.Get() : ObjectGuid::Empty;
+    FlameLeviathanState const* state = hull ? FlameLeviathanStateOf(bot) : nullptr;
+    ObjectGuid const target = state ? state->ramTarget.Get() : ObjectGuid::Empty;
     return target && hull->GetGUID() == target;
 }
 

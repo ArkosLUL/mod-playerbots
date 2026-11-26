@@ -89,7 +89,11 @@ void TickTurrets(FlameLeviathanState& state, Unit* boss)
     state.shutdownSoon = !down && riders > 0 && live <= 1;
 }
 
-bool FlameLeviathanShutdownSoon(Player* bot) { return bot && FlameLeviathanStateFor(bot).shutdownSoon; }
+bool FlameLeviathanShutdownSoon(Player* bot)
+{
+    FlameLeviathanState const* state = bot ? FlameLeviathanStateOf(bot) : nullptr;
+    return state && state->shutdownSoon;
+}
 
 bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot)
 {
@@ -118,13 +122,16 @@ bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot)
     if (demolisher->GetExactDist2d(boss) > ULDUAR_FL_THROW_MAX_RANGE + ULDUAR_FL_ARRIVE_TOLERANCE)
         return false;
 
-    FlameLeviathanState const& state = FlameLeviathanStateFor(bot);
-    if (state.seatClaims.count(bot->GetGUID()))
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    if (!state)
+        return false;
+
+    if (state->seatClaims.count(bot->GetGUID()))
         return true;
 
     uint32 const cap = IsRaid25Man(bot) ? ULDUAR_FL_RIDER_CAP_25 : ULDUAR_FL_RIDER_CAP_10;
-    uint32 const claims = static_cast<uint32>(state.seatClaims.size());
-    return !state.shutdownSoon && state.riders + claims < cap && FlameLeviathanSeatsNeedingRider(boss) > claims;
+    uint32 const claims = static_cast<uint32>(state->seatClaims.size());
+    return !state->shutdownSoon && state->riders + claims < cap && FlameLeviathanSeatsNeedingRider(boss) > claims;
 }
 
 Position FlameLeviathanThrowAim(Unit* boss)

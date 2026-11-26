@@ -165,9 +165,12 @@ Unit* FlameLeviathanPickupChopper(PlayerbotAI* /*botAI*/, Player* member)
     if (!member)
         return nullptr;
 
-    FlameLeviathanState const& state = FlameLeviathanStateFor(member);
-    auto const it = state.pickup.find(member->GetGUID());
-    if (it == state.pickup.end())
+    FlameLeviathanState const* state = FlameLeviathanStateOf(member);
+    if (!state)
+        return nullptr;
+
+    auto const it = state->pickup.find(member->GetGUID());
+    if (it == state->pickup.end())
         return nullptr;
 
     Creature* hull = nullptr;
@@ -180,7 +183,11 @@ Player* FlameLeviathanPickupFor(Player* driver)
     if (!chopper || chopper->GetEntry() != NPC_VEHICLE_CHOPPER)
         return nullptr;
 
-    for (auto const& [member, hull] : FlameLeviathanStateFor(driver).pickup)
+    FlameLeviathanState const* state = FlameLeviathanStateOf(driver);
+    if (!state)
+        return nullptr;
+
+    for (auto const& [member, hull] : state->pickup)
     {
         if (hull != chopper->GetGUID())
             continue;
@@ -198,10 +205,10 @@ Unit* FlameLeviathanFerryTarget(PlayerbotAI* /*botAI*/, Player* passenger, Unit*
     if (!passenger || !from)
         return nullptr;
 
-    FlameLeviathanState const& state = FlameLeviathanStateFor(passenger);
-    if (auto const it = state.origin.find(passenger->GetGUID()); it != state.origin.end())
-        if (Creature* own = passenger->GetMap()->GetCreature(it->second); own && FlameLeviathanGunnerless(own))
-            return own;
+    if (FlameLeviathanState const* state = FlameLeviathanStateOf(passenger))
+        if (auto const it = state->origin.find(passenger->GetGUID()); it != state->origin.end())
+            if (Creature* own = passenger->GetMap()->GetCreature(it->second); own && FlameLeviathanGunnerless(own))
+                return own;
 
     Group* group = passenger->GetGroup();
     if (!group)

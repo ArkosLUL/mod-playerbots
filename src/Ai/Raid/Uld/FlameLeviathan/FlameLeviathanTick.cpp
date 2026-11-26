@@ -6,9 +6,12 @@
 
 #include "FlameLeviathanState.h"
 
+#include "FlameLeviathanBoarding.h"
 #include "FlameLeviathanCatapult.h"
 #include "FlameLeviathanCrew.h"
 #include "FlameLeviathanHazards.h"
+#include "FlameLeviathanPosts.h"
+#include "FlameLeviathanStateWrite.h"
 #include "FlameLeviathanVents.h"
 #include "Group.h"
 #include "Player.h"
@@ -45,6 +48,7 @@ Unit* FlameLeviathanHullOf(Unit* unit)
 void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
 {
     FlameLeviathanState& state = FlameLeviathanStateFor(bot);
+    DealFlameLeviathanSeats(state, botAI, bot);
     if (state.scanMs && GetMSTimeDiffToNow(state.scanMs) < ULDUAR_FL_SCAN_INTERVAL_MS)
         return;
 
@@ -126,6 +130,7 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
     state.ramTarget = rammed;
 
     ElectVentReserve(state, bot, boss);
+    OrderFlameLeviathanSiegeEngines(state, bot, boss);
 
     TickTurrets(state, boss);
     TickSeats(state, bot);

@@ -39,9 +39,10 @@ Clicking a driven hull is how a gunner boards: the siege engine's `BeforeSpellCl
 demolisher's `spell_demolisher_ride_vehicle` send the clicker to the free turret or mechanic seat,
 and never to a siege engine's flagless seats or the catapult seat.
 
-**The seat plan** (`FlameLeviathanPlannedSeat`) is dealt once per pass, the same for every bot: seated
-members use up their kind, bots on foot are dealt the rest by guid, humans on foot are left out. Roles
-are read by spec, since `IsTank` flickers. First by role, then whoever is left, driver kinds first:
+**The seat plan** is dealt by the tick (`DealFlameLeviathanSeats`) once a second, and at once when a
+bot on foot is missing from it, the same for every bot: seated members use up their kind, bots on foot
+are dealt the rest by guid, humans on foot are left out. Roles are read by spec, since `IsTank`
+flickers. First by role, then whoever is left, driver kinds first:
 
 | Kind (N each: 10-man 2, 25-man 5) | By role | Why |
 |---|---|---|
@@ -544,10 +545,11 @@ wave and Ram is for what reaches melee. The siege engine's cast node runs with n
 a posted engine has adds to shoot whether or not he is reachable. With the Life tower down nobody
 posts and no reserve is elected: every engine holds station.
 
-- **Slots.** Siege hulls are ranked by guid once per pull, and ranks 1–4 own corners 0–3. Ranking
-  the live ones renumbered everyone below a loss, so a dead hull leaves its corner unmanned instead.
-  A hull nobody drove when the order latched gets a slot behind the originals, so a bot in a
-  replacement engine still posts.
+- **Slots.** Siege hulls are ranked by guid once per pull, latched by the tick
+  (`OrderFlameLeviathanSiegeEngines`) once the Life tower is up and an engine could post, and ranks
+  1–4 own corners 0–3. Ranking the live ones renumbered everyone below a loss, so a dead hull leaves
+  its corner unmanned instead. A hull nobody drove when the order latched gets a slot behind the
+  originals on the next scan, so a bot in a replacement engine still posts.
 - **The vent reserve never posts** (`fl.reserve`). A post is 98–188 yd from where he roams and
   Electroshock is a 25 yd cone, so posting every engine leaves Flame Vents running. The reserve is
   the usable, non-Pursued engine nearest him, kept until it freezes, dies or is Pursued: re-electing

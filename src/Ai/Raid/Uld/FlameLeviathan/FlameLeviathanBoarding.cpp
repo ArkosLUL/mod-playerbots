@@ -123,17 +123,12 @@ void FlameLeviathanDealSeats(Player* bot, std::unordered_map<ObjectGuid, FlameLe
 
 FlameLeviathanSeat FlameLeviathanPlannedSeat(Player* bot)
 {
-    FlameLeviathanState& state = FlameLeviathanStateFor(bot);
-    uint32 const now = getMSTime();
-    if (!state.planMs || getMSTimeDiff(state.planMs, now) >= ULDUAR_FL_PLAN_CACHE_MS ||
-        !state.plan.count(bot->GetGUID()))
-    {
-        FlameLeviathanDealSeats(bot, state.plan);
-        state.planMs = now;
-    }
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    if (!state)
+        return FlameLeviathanSeat::None;
 
-    auto const it = state.plan.find(bot->GetGUID());
-    return it != state.plan.end() ? it->second : FlameLeviathanSeat::None;
+    auto const it = state->plan.find(bot->GetGUID());
+    return it != state->plan.end() ? it->second : FlameLeviathanSeat::None;
 }
 
 bool FlameLeviathanHullOpenFor(Unit* hull, FlameLeviathanSeat kind, bool& waiting)
@@ -187,6 +182,20 @@ bool FlameLeviathanHullOpenFor(Unit* hull, FlameLeviathanSeat kind, bool& waitin
             return false;
     }
 }
+}
+
+void DealFlameLeviathanSeats(FlameLeviathanState& state, PlayerbotAI* botAI, Player* bot)
+{
+    if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::OnFoot || FlameLeviathanEngaged(botAI))
+        return;
+
+    uint32 const now = getMSTime();
+    if (!state.planMs || getMSTimeDiff(state.planMs, now) >= ULDUAR_FL_PLAN_CACHE_MS ||
+        !state.plan.count(bot->GetGUID()))
+    {
+        FlameLeviathanDealSeats(bot, state.plan);
+        state.planMs = now;
+    }
 }
 
 Unit* FlameLeviathanVehicleToBoard(PlayerbotAI* botAI)

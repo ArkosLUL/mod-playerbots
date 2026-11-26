@@ -6,6 +6,7 @@
 
 #include "FlameLeviathanState.h"
 
+#include "FlameLeviathanStateWrite.h"
 #include "Player.h"
 #include "RaidInstanceState.h"
 #include "Timer.h"
@@ -15,10 +16,21 @@ namespace UldFlameLeviathan
 {
 namespace
 {
-RaidInstanceState<FlameLeviathanState> flStates;
+constexpr uint32 ULDUAR_FL_STATE_STALE_MS = 1000;
 }
 
+RaidInstanceState<FlameLeviathanState> flStates;
+
 FlameLeviathanState& FlameLeviathanStateFor(Player* bot) { return flStates.For(bot->GetInstanceId()); }
+
+FlameLeviathanState const* FlameLeviathanStateOf(Player* bot)
+{
+    FlameLeviathanState const* state = bot && bot->GetInstanceId() ? flStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!state || !state->scanMs || getMSTimeDiff(state->scanMs, getMSTime()) > ULDUAR_FL_STATE_STALE_MS)
+        return nullptr;
+
+    return state;
+}
 
 void FlameLeviathanClaimVentChannel(Player* bot)
 {

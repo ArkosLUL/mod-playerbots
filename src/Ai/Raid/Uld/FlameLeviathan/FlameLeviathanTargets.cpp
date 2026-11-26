@@ -201,6 +201,7 @@ Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, floa
 
 bool FlameLeviathanCrateTaken(Player* bot, Unit* crate)
 {
-    return crate->GetVehicle() || FlameLeviathanStateFor(bot).cratesTaken.count(crate->GetGUID());
+    FlameLeviathanState const* state = FlameLeviathanStateOf(bot);
+    return crate->GetVehicle() || (state && state->cratesTaken.count(crate->GetGUID()));
 }
 }

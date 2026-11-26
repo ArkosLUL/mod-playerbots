@@ -7,10 +7,11 @@
 #ifndef PLAYERBOTS_ULDFLAMELEVIATHANBOARDING_H
 #define PLAYERBOTS_ULDFLAMELEVIATHANBOARDING_H
 
-#include "FlameLeviathanCommon.h"
+#include "FlameLeviathanState.h"
 
 namespace UldFlameLeviathan
 {
+void DealFlameLeviathanSeats(FlameLeviathanState& state, PlayerbotAI* botAI, Player* bot);
 Unit* FlameLeviathanVehicleToBoard(PlayerbotAI* botAI);
 }
 

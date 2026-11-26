@@ -158,7 +158,8 @@ float FlameLeviathanHazardReach(Unit* hazard, Unit* vehicle)
 
 bool FlameLeviathanFuryArmed(Player* bot, Unit* reticle)
 {
-    return bot && reticle && FlameLeviathanStateFor(bot).furyArmed.count(reticle->GetGUID());
+    FlameLeviathanState const* state = bot ? FlameLeviathanStateOf(bot) : nullptr;
+    return state && reticle && state->furyArmed.count(reticle->GetGUID());
 }
 
 Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float margin,

@@ -57,7 +57,7 @@ struct FlameLeviathanState
     uint32 scanMs = 0;
 };
 
-FlameLeviathanState& FlameLeviathanStateFor(Player* bot);
+FlameLeviathanState const* FlameLeviathanStateOf(Player* bot);
 void FlameLeviathanTick(PlayerbotAI* botAI);
 void FlameLeviathanClaimVentChannel(Player* bot);
 void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher);
