@@ -17,6 +17,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "SpellAuras.h"
 #include "TemporarySummon.h"
 #include "HodirCommon.h"
 #include "HodirState.h"
@@ -137,6 +138,10 @@ static bool CollectHodirBreakers(PlayerbotAI* botAI, Player* bot, std::vector<Pl
         return false;
 
     if (boss->GetHealthPct() < ULDUAR_HODIR_LAST_WAVE_HEALTH_PCT)
+        return false;
+
+    Aura const* cacheTimer = boss->GetAura(SPELL_HODIR_SHATTER_CHEST_TIMER);
+    if (cacheTimer && cacheTimer->GetDuration() < static_cast<int32>(ULDUAR_HODIR_LAST_WAVE_CACHE_MS))
         return false;
 
     Group* group = bot->GetGroup();

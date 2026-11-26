@@ -167,7 +167,11 @@ pace, ~18 s at the 279-291k a raid with nobody on ice runs after the last landin
 still do): a freed mage's fire comes ~15 s after the landing at best and the last fire's Singed runs
 25 s past it. Where the last wave lands moves with pace: in the two pulls that set the skip it went up
 at 7.6-9.9% (the one before at 31.7-36.7%) and soaked 0.44-0.78 M, its fire burning 2.8 s before the
-kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastest (below).
+kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastest (below). **Nor
+while Shatter Chest's timer `65272` on him has under 30 s left** (`_LAST_WAVE_CACHE_MS`; once it
+has expired, the 12% rule alone), so the third wave (landing ~2:34.5) never gets breakers before
+3:00: in window 55d every miss was over 12% there, and ranged spent 32-162 bot-seconds on it before
+3:00 for a fire at ~2:50 at best.
 
 **Freed mages melt the other blocks.** `EVENT_MAGE_MELT_ICE` casts `64528` (aura 89: 10% of the
 block a second for 10 s) on each helper block lacking it, one every 2 s as the mage's own casts
@@ -734,9 +738,9 @@ held out of the band. `--shed` gives per role stacks shed a second, the share of
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
 legs and cut hops, and how much of each shed a bot that started in Starlight, in melee reach or inside
 a Storm Cloud pulse stayed there. `--blocks` gives per wave the bots on ice (and how much of it came
-after the last mage, and the last mage and shaman, were free) and the next fire, and over
-the pull the ranged shooting ice: bot-seconds, dps there against on Hodir, moving, walked by the
-position node, and over 35 yd from the block.
+after the last mage, and the last mage and shaman, were free, and in the cache's last 30 s) and the
+next fire, and over the pull the ranged shooting ice: bot-seconds, dps there against on Hodir,
+moving, walked by the position node, and over 35 yd from the block.
 
 ## Pace
 
@@ -787,8 +791,8 @@ the second landing (1:46) and split after it, 269k against 214k to the third lan
 37% against 22% / 2%. Over a pull:
 - Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 go to druid and
   priest blocks after both mages and shamans are free, which Melt Ice frees anyway; the last wave
-  (third landing, always ~2:34.5) takes 30-150 before 3:00 whenever he is over 12% then, for a fire
-  at ~2:49 at best.
+  (third landing, always ~2:34.5) took 30-150 before 3:00 whenever he was over 12% then, for a fire
+  at ~2:49 at best, before the cache-timer skip (above).
 - Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:
   285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46.
 - 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
