@@ -87,7 +87,7 @@ totem this one replaces. In the spread phase the hunter takes slot 0 and the sha
 only while they are there), so every slot is within 31 yd of one of them. No spare, no totem.
 
 **Every ability is difficulty-mapped through `Unit::CastSpell`**, so each id is a 10/25 pair and
-callers test both (`UldEncounter_IronAssembly.h`). Two corrections to the written guides: Lightning
+callers test both (`IronAssemblyCommon.h`). Two corrections to the written guides: Lightning
 Tendrils is **18 yd** (61886/63485, 3,000 / 5,000 a second), not the 10 of the 61884 dummy; and **Overwhelming Power
 (64637/61888) is `DispelType 0`**, not dispellable.
 

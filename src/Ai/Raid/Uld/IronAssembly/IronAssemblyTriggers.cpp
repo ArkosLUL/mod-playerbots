@@ -11,12 +11,25 @@
 #include "SharedDefines.h"
 #include "Trigger.h"
 #include "UldData.h"
-#include "UldEncounter_IronAssembly.h"
+#include "IronAssemblyBattleRez.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyDefensives.h"
+#include "IronAssemblyDispels.h"
+#include "IronAssemblyFocus.h"
+#include "IronAssemblyHazards.h"
+#include "IronAssemblyInterrupts.h"
+#include "IronAssemblyMeltdown.h"
+#include "IronAssemblyNature.h"
+#include "IronAssemblyRebuff.h"
+#include "IronAssemblyStands.h"
+#include "IronAssemblyState.h"
+#include "IronAssemblyTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "Unit.h"
 
 using namespace EncounterHelpers;
+using namespace UldIronAssembly;
 
 bool IronAssemblyResetEncounterStateTrigger::IsActive()
 {
@@ -25,36 +38,17 @@ bool IronAssemblyResetEncounterStateTrigger::IsActive()
 
 bool IronAssemblyLightningTendrilsTrigger::IsActive()
 {
-    Unit* brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
-    if (!brundir || !IronAssemblyTendrilsActive(brundir))
-        return false;
-
-    return bot->GetDistance2d(brundir) < ULDUAR_IRON_ASSEMBLY_TENDRILS_CLEARANCE;
+    return IsIronAssemblyTendrilsEscapeDue(botAI, bot);
 }
 
 bool IronAssemblyOverloadTrigger::IsActive()
 {
-    if (PlayerbotAI::IsTank(bot))
-        return false;
-
-    Unit* brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
-    if (!brundir || !IronAssemblyOverloadActive(brundir))
-        return false;
-
-    return bot->GetDistance2d(brundir) < ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE;
+    return IsIronAssemblyOverloadEscapeDue(botAI, bot);
 }
 
 bool IronAssemblyRuneOfDeathTrigger::IsActive()
 {
-    if (!IronAssemblyEncounterActive(botAI))
-        return false;
-
-    std::vector<Position> const runes = GetIronAssemblyScan(botAI).RunesOfDeath();
-    if (runes.empty())
-        return false;
-
-    return !IsIronAssemblyPositionClearOfRunes(bot->GetPosition(), runes,
-                                               ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_DANGER_RADIUS);
+    return IsIronAssemblyRuneOfDeathEscapeDue(botAI, bot);
 }
 
 bool IronAssemblyInterruptTrigger::IsActive()
@@ -68,75 +62,27 @@ bool IronAssemblyInterruptTrigger::IsActive()
 
 bool IronAssemblyTankAssignmentTrigger::IsActive()
 {
-    if (!IronAssemblyFormationActive(botAI))
-        return false;
-
-    Unit* boss = IronAssemblyAssignedBoss(botAI, bot);
-    if (!boss)
-        return false;
-
-    if (boss->GetVictim() != bot)
-        return true;
-
-    Position spot;
-    if (!TryGetIronAssemblyBossTankSpot(botAI, boss, spot))
-        return false;
-
-    return bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) >
-           ULDUAR_IRON_ASSEMBLY_TANK_SPOT_TOLERANCE;
+    return IsIronAssemblyTankAssignmentDue(botAI, bot);
 }
 
 bool IronAssemblyShieldOfRunesTrigger::IsActive()
 {
-    Unit* molgeim = GetIronAssemblyMember(botAI, NPC_MOLGEIM);
-    if (!molgeim || !IronAssemblyShieldOfRunesUp(molgeim))
-        return false;
-
-    static std::vector<std::string> const dispels = {"spellsteal", "purge", "dispel magic"};
-    for (std::string const& dispel : dispels)
-        if (botAI->CanCastSpell(dispel, molgeim))
-            return true;
-
-    return false;
+    return IsIronAssemblyShieldOfRunesDispelDue(botAI);
 }
 
 bool IronAssemblyFusionPunchDispelTrigger::IsActive()
 {
-    if (!GetIronAssemblyMember(botAI, NPC_STEELBREAKER))
-        return false;
-
-    Group* group = bot->GetGroup();
-    if (!group)
-        return IronAssemblyHasFusionPunch(bot);
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != ULDUAR_MAP_ID)
-            continue;
-
-        if (IronAssemblyHasFusionPunch(member))
-            return true;
-    }
-
-    return false;
+    return IsIronAssemblyFusionPunchDispelDue(botAI, bot);
 }
 
 bool IronAssemblyRedirectThreatTrigger::IsActive()
 {
-    if (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE)
-        return false;
-
-    return IronAssemblyFocusTarget(botAI) != nullptr;
+    return IsIronAssemblyRedirectDue(botAI, bot);
 }
 
 bool IronAssemblyRuneOfPowerMeleeTrigger::IsActive()
 {
-    if (!IronAssemblyFormationActive(botAI))
-        return false;
-
-    Position spot;
-    return TryGetIronAssemblyMeleeRuneSpot(botAI, bot, spot);
+    return IsIronAssemblyMeleeRuneDue(botAI, bot);
 }
 
 bool IronAssemblyMeltdownRunOutTrigger::IsActive()
@@ -164,8 +110,7 @@ bool IronAssemblyTankRebuffTrigger::IsActive()
 
 bool IronAssemblyFusionPunchDefensiveTrigger::IsActive()
 {
-    uint32 const needMs = IronAssemblyFusionPunchIncomingMs(botAI, bot);
-    return needMs && NextMagicDefensive(botAI, bot, nullptr, needMs);
+    return IsIronAssemblyFusionPunchDefensiveDue(botAI, bot);
 }
 
 bool IronAssemblyNatureTotemTrigger::IsActive()
@@ -180,20 +125,10 @@ bool IronAssemblyUnheldTauntTrigger::IsActive()
 
 bool IronAssemblySetDpsPriorityTrigger::IsActive()
 {
-    if (PlayerbotAI::IsTank(bot))
-        return false;
-
-    if (!IronAssemblyFormationActive(botAI))
-        return false;
-
-    return IronAssemblyFocusTarget(botAI) != nullptr;
+    return IsIronAssemblyDpsPriorityDue(botAI, bot);
 }
 
 bool IronAssemblyRaidPositionTrigger::IsActive()
 {
-    if (!IronAssemblyFormationActive(botAI))
-        return false;
-
-    Position spot;
-    return TryGetIronAssemblyRaidSpot(botAI, bot, spot);
+    return IsIronAssemblyRaidPositionDue(botAI, bot);
 }

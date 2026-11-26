@@ -7,6 +7,10 @@
 #ifndef PLAYERBOTS_ULDIRONASSEMBLY_H
 #define PLAYERBOTS_ULDIRONASSEMBLY_H
 
-#include "UldEncounter_IronAssembly.h"
+#include "IronAssemblyCommon.h"
+
+using UldIronAssembly::GatherIronAssemblyTargets;
+using UldIronAssembly::IronAssemblyScan;
+using UldIronAssembly::IronAssemblyTargets;
 
 #endif

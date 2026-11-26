@@ -1,0 +1,603 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "IronAssemblyStands.h"
+
+#include "Group.h"
+#include "IronAssemblyFocus.h"
+#include "IronAssemblyNature.h"
+#include "IronAssemblyState.h"
+#include "IronAssemblyTanks.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidObs.h"
+#include "UldHardMode.h"
+#include "UldScripts.h"
+#include "Unit.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iterator>
+#include <set>
+#include <unordered_set>
+#include <vector>
+
+namespace UldIronAssembly
+{
+namespace
+{
+bool IronAssemblyOnFloor(Player* bot, float x, float y, float floorZ)
+{
+    float const ground = bot->GetMapWaterOrGroundLevel(x, y, floorZ);
+    return ground > INVALID_HEIGHT && std::fabs(ground - floorZ) <= ULDUAR_IRON_ASSEMBLY_FLOOR_TOLERANCE;
+}
+
+std::array<bool, ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES> const& IronAssemblyRingOnFloor(Player* bot,
+                                                                                         Position const& centre,
+                                                                                         float radius)
+{
+    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
+    if (state.ringFloorRadius == radius &&
+        state.ringFloorCentre.GetExactDist2d(centre.GetPositionX(), centre.GetPositionY()) < 0.1f)
+        return state.ringOnFloor;
+
+    state.ringFloorCentre = centre;
+    state.ringFloorRadius = radius;
+    float const sampleStep =
+        2.0f * static_cast<float>(M_PI) / static_cast<float>(ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES);
+    for (uint8 i = 0; i < ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES; ++i)
+    {
+        float const bearing = sampleStep * static_cast<float>(i);
+        state.ringOnFloor[i] = IronAssemblyOnFloor(bot, centre.GetPositionX() + std::cos(bearing) * radius,
+                                                   centre.GetPositionY() + std::sin(bearing) * radius,
+                                                   centre.GetPositionZ());
+    }
+
+    return state.ringOnFloor;
+}
+
+bool IronAssemblyTakesRaidSpot(PlayerbotAI* botAI, Player* member)
+{
+    return member && botAI && PlayerbotAI::IsRanged(member) && !PlayerbotAI::IsTank(member);
+}
+
+void EnsureIronAssemblySpreadSlot(PlayerbotAI* botAI, Player* bot)
+{
+    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
+
+    Group* group = bot->GetGroup();
+    if (!group)
+    {
+        state.spreadSlots[bot->GetGUID()] = 0;
+        return;
+    }
+
+    uint32 const instanceId = bot->GetInstanceId();
+
+    std::unordered_set<ObjectGuid> present;
+    ObjectGuid natureHunter;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IronAssemblyMemberCounts(member, instanceId) || !IronAssemblyTakesRaidSpot(botAI, member))
+            continue;
+
+        present.insert(member->GetGUID());
+        if (PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member))
+            if (IsIronAssemblyNatureHunter(memberAI))
+                natureHunter = member->GetGUID();
+    }
+
+    for (auto itr = state.spreadSlots.begin(); itr != state.spreadSlots.end();)
+        itr = present.count(itr->first) ? std::next(itr) : state.spreadSlots.erase(itr);
+
+    if (state.spreadSlots.count(bot->GetGUID()))
+        return;
+
+    std::set<uint8> taken;
+    for (auto const& assignment : state.spreadSlots)
+        taken.insert(assignment.second);
+
+    Player* totemShaman = IronAssemblyNatureTotemShaman(botAI);
+    ObjectGuid const natureTotem =
+        totemShaman && present.count(totemShaman->GetGUID()) ? totemShaman->GetGUID() : ObjectGuid::Empty;
+
+    auto const reservedFor = [&](uint8 slot)
+    {
+        if (slot == ULDUAR_IRON_ASSEMBLY_NATURE_HUNTER_SLOT)
+            return natureHunter;
+
+        return slot == ULDUAR_IRON_ASSEMBLY_NATURE_TOTEM_SLOT ? natureTotem : ObjectGuid::Empty;
+    };
+
+    for (uint8 slot : {ULDUAR_IRON_ASSEMBLY_NATURE_HUNTER_SLOT, ULDUAR_IRON_ASSEMBLY_NATURE_TOTEM_SLOT})
+    {
+        if (reservedFor(slot) == bot->GetGUID() && !taken.count(slot))
+        {
+            state.spreadSlots[bot->GetGUID()] = slot;
+            return;
+        }
+    }
+
+    for (uint8 slot = 0; slot < ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS; ++slot)
+    {
+        ObjectGuid const owner = reservedFor(slot);
+        if (!taken.count(slot) && (owner.IsEmpty() || owner == bot->GetGUID()))
+        {
+            state.spreadSlots[bot->GetGUID()] = slot;
+            return;
+        }
+    }
+
+    state.spreadSlots[bot->GetGUID()] = ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS;
+}
+}
+
+enum class IronAssemblyStackShift : uint8
+{
+    None,
+    Rune,
+    Overload,
+};
+
+struct IronAssemblyStackHazard
+{
+    Position centre;
+    float clearance;
+    IronAssemblyStackShift kind;
+};
+
+static void GatherIronAssemblyStackHazards(PlayerbotAI* botAI, Position const& stack,
+                                           std::vector<IronAssemblyStackHazard>& hazards)
+{
+    std::vector<Position> const swept = GetIronAssemblyScan(botAI).RunesOfDeath();
+
+    for (Position const& rune : swept)
+        if (rune.GetExactDist2d(stack.GetPositionX(), stack.GetPositionY()) <
+            ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_SEARCH_RADIUS)
+        {
+            hazards.push_back({rune, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE,
+                               IronAssemblyStackShift::Rune});
+        }
+
+    Unit* brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
+    if (brundir && IronAssemblyOverloadActive(brundir))
+    {
+        hazards.push_back({brundir->GetPosition(), ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE,
+                           IronAssemblyStackShift::Overload});
+    }
+}
+
+static bool IsIronAssemblyStackSpotClear(Position const& spot,
+                                         std::vector<IronAssemblyStackHazard> const& hazards)
+{
+    for (IronAssemblyStackHazard const& hazard : hazards)
+        if (hazard.centre.GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) < hazard.clearance)
+            return false;
+
+    return true;
+}
+
+static Position DisplaceIronAssemblyStackPoint(PlayerbotAI* botAI, Player* bot, Position const& stack,
+                                               IronAssemblyStackShift& shift)
+{
+    shift = IronAssemblyStackShift::None;
+
+    std::vector<IronAssemblyStackHazard> hazards;
+    GatherIronAssemblyStackHazards(botAI, stack, hazards);
+
+    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
+
+    if (IsIronAssemblyStackSpotClear(stack, hazards))
+    {
+        state.stackShiftHeading = -1;
+        return stack;
+    }
+
+    float worst = 0.0f;
+    for (IronAssemblyStackHazard const& hazard : hazards)
+    {
+        float const bite =
+            hazard.clearance - hazard.centre.GetExactDist2d(stack.GetPositionX(), stack.GetPositionY());
+        if (bite > worst)
+        {
+            worst = bite;
+            shift = hazard.kind;
+        }
+    }
+
+    if (state.stackShiftHeading >= 0 && state.stackShiftHeading < ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_HEADINGS)
+    {
+        float const bearing = 2.0f * static_cast<float>(M_PI) *
+                              static_cast<float>(state.stackShiftHeading) /
+                              static_cast<float>(ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_HEADINGS);
+        Position const held = IronAssemblyPositionAt(bearing, ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_RADIUS);
+        if (IsIronAssemblyStackSpotClear(held, hazards))
+            return held;
+    }
+
+    Position best;
+    float bestTravel = 0.0f;
+    int8 bestHeading = -1;
+    for (uint8 heading = 0; heading < ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_HEADINGS; ++heading)
+    {
+        float const bearing = 2.0f * static_cast<float>(M_PI) * static_cast<float>(heading) /
+                              static_cast<float>(ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_HEADINGS);
+        Position const candidate = IronAssemblyPositionAt(bearing, ULDUAR_IRON_ASSEMBLY_STACK_SHIFT_RADIUS);
+
+        if (!IsIronAssemblyStackSpotClear(candidate, hazards))
+            continue;
+
+        float const travel = stack.GetExactDist2d(candidate.GetPositionX(), candidate.GetPositionY());
+        if (bestHeading < 0 || travel < bestTravel)
+        {
+            best = candidate;
+            bestTravel = travel;
+            bestHeading = static_cast<int8>(heading);
+        }
+    }
+
+    if (bestHeading < 0)
+    {
+        state.stackShiftHeading = -1;
+        shift = IronAssemblyStackShift::None;
+        return stack;
+    }
+
+    state.stackShiftHeading = bestHeading;
+    return best;
+}
+
+static char const* IronAssemblySpotLabel(IronAssemblyStackShift shift, char const* plain,
+                                         char const* rune, char const* overload)
+{
+    switch (shift)
+    {
+        case IronAssemblyStackShift::Rune:
+            return rune;
+        case IronAssemblyStackShift::Overload:
+            return overload;
+        default:
+            return plain;
+    }
+}
+
+using IronAssemblyRingMask = std::array<bool, ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES>;
+
+static Position IronAssemblyRingPoint(Position const& centre, float radius, float bearing)
+{
+    return Position(centre.GetPositionX() + std::cos(bearing) * radius,
+                    centre.GetPositionY() + std::sin(bearing) * radius, centre.GetPositionZ());
+}
+
+static bool LongestIronAssemblyRingGap(IronAssemblyRingMask const& open, uint8& gapStart, uint8& gapLength)
+{
+    constexpr uint8 samples = ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES;
+
+    uint8 const openCount = static_cast<uint8>(std::count(open.begin(), open.end(), true));
+    if (openCount == 0 || openCount == samples)
+        return false;
+
+    uint8 origin = 0;
+    while (!open[origin])
+        ++origin;
+
+    gapStart = 0;
+    gapLength = 0;
+    uint8 runStart = 0;
+    uint8 runLength = 0;
+    for (uint8 k = 1; k <= samples; ++k)
+    {
+        uint8 const i = static_cast<uint8>((origin + k) % samples);
+        if (open[i])
+        {
+            runLength = 0;
+            continue;
+        }
+
+        if (runLength == 0)
+            runStart = i;
+
+        if (++runLength > gapLength)
+        {
+            gapStart = runStart;
+            gapLength = runLength;
+        }
+    }
+
+    return true;
+}
+
+static bool SpreadIronAssemblyRingOver(IronAssemblyRingMask const& open, float& bearing)
+{
+    uint8 gapStart = 0;
+    uint8 gapLength = 0;
+    if (!LongestIronAssemblyRingGap(open, gapStart, gapLength))
+        return false;
+
+    constexpr uint8 samples = ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES;
+    float const sampleStep = 2.0f * static_cast<float>(M_PI) / static_cast<float>(samples);
+
+    std::array<uint8, samples> order{};
+    uint8 openCount = 0;
+    for (uint8 k = 0; k < samples; ++k)
+    {
+        uint8 const i = static_cast<uint8>((gapStart + gapLength + k) % samples);
+        if (open[i])
+            order[openCount++] = i;
+    }
+
+    float const cut = sampleStep * (static_cast<float>(gapStart) + (gapLength - 1) * 0.5f);
+    float const fromCut = Position::NormalizeOrientation(bearing - cut) / (2.0f * static_cast<float>(M_PI));
+    uint8 const rank =
+        std::min<uint8>(openCount - 1, static_cast<uint8>(fromCut * static_cast<float>(openCount)));
+    bearing = sampleStep * static_cast<float>(order[rank]);
+    return true;
+}
+
+static bool SqueezeIronAssemblyRing(IronAssemblyRingMask const& clear, float& bearing)
+{
+    uint8 coveredStart = 0;
+    uint8 coveredLength = 0;
+    if (!LongestIronAssemblyRingGap(clear, coveredStart, coveredLength))
+        return false;
+
+    constexpr uint8 samples = ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES;
+    float const sampleStep = 2.0f * static_cast<float>(M_PI) / static_cast<float>(samples);
+
+    float const cut = sampleStep * (static_cast<float>(coveredStart) + (coveredLength - 1) * 0.5f);
+    float const arcStart = sampleStep * static_cast<float>(coveredStart + coveredLength);
+    float const arcSpan = sampleStep * static_cast<float>(samples - coveredLength - 1);
+
+    float const fromCut = Position::NormalizeOrientation(bearing - cut);
+    bearing = arcStart + arcSpan * fromCut / (2.0f * static_cast<float>(M_PI));
+    return true;
+}
+
+static bool TryGetIronAssemblySoakRune(PlayerbotAI* botAI, Position& rune)
+{
+    std::vector<Position> const runesOfPower = GetIronAssemblyScan(botAI).RunesOfPower();
+    if (runesOfPower.empty())
+        return false;
+
+    Position const opening =
+        IronAssemblyPositionAt(ULDUAR_IRON_ASSEMBLY_STACK_BEARING, ULDUAR_IRON_ASSEMBLY_STACK_RADIUS);
+    std::vector<Position> const runesOfDeath = GetIronAssemblyScan(botAI).RunesOfDeath();
+
+    Unit* brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
+    bool const overload = brundir && IronAssemblyOverloadActive(brundir);
+
+    float best = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SOAK_MAX_TRAVEL;
+    bool found = false;
+    for (Position const& candidate : runesOfPower)
+    {
+        float const travel = candidate.GetExactDist2d(opening.GetPositionX(), opening.GetPositionY());
+        if (travel >= best)
+            continue;
+
+        if (!IsIronAssemblyPositionClearOfRunes(candidate, runesOfDeath, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE))
+            continue;
+
+        if (overload && brundir->GetExactDist2d(candidate.GetPositionX(), candidate.GetPositionY()) <
+                            ULDUAR_IRON_ASSEMBLY_OVERLOAD_CLEARANCE)
+            continue;
+
+        best = travel;
+        rune = candidate;
+        found = true;
+    }
+
+    return found;
+}
+
+bool IronAssemblyTakesRuneOfPower(Player* bot)
+{
+    return bot && !PlayerbotAI::IsHeal(bot) && bot->getClass() != CLASS_HUNTER;
+}
+
+bool IronAssemblyOnRuneOfPower(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!IronAssemblyTakesRuneOfPower(bot) || !IronAssemblyTakesRaidSpot(botAI, bot) ||
+        !IronAssemblyFormationActive(botAI) || IsSteelbreakerEmpowered(botAI))
+        return false;
+
+    Position rune;
+    return TryGetIronAssemblySoakRune(botAI, rune);
+}
+
+static bool DeriveIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float& tolerance,
+                                       char const*& how)
+{
+    bool brundirLast = false;
+    Position const opening = IronAssemblyStackPoint(botAI, brundirLast);
+
+    IronAssemblyStackShift shift = IronAssemblyStackShift::None;
+    Position const stack = DisplaceIronAssemblyStackPoint(botAI, bot, opening, shift);
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+
+    if (!IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
+    {
+        Position rune;
+        if (IronAssemblyTakesRuneOfPower(bot) && TryGetIronAssemblySoakRune(botAI, rune))
+        {
+            how = "rune-power";
+            position = rune;
+            tolerance = ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_SLOT_TOLERANCE;
+            return true;
+        }
+
+        how = brundirLast ? IronAssemblySpotLabel(shift, "stack-late", "stack-late-rune",
+                                                  "stack-late-overload")
+                          : IronAssemblySpotLabel(shift, "stack", "stack-rune", "stack-overload");
+
+        position = stack;
+        return true;
+    }
+
+    EnsureIronAssemblySpreadSlot(botAI, bot);
+
+    IronAssemblyEncounterState const& state = IronAssemblyStateFor(bot);
+    auto const assignment = state.spreadSlots.find(bot->GetGUID());
+    if (assignment == state.spreadSlots.end() || assignment->second >= ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS)
+    {
+        how = IronAssemblySpotLabel(shift, "overflow", "overflow-rune", "overflow-overload");
+        position = stack;
+        return true;
+    }
+
+    float bearing = 2.0f * static_cast<float>(M_PI) * static_cast<float>(assignment->second) /
+                    static_cast<float>(ULDUAR_IRON_ASSEMBLY_SPREAD_SLOTS);
+
+    Position steelbreakerSpot;
+    if (!TryGetIronAssemblyBossTankSpot(botAI, targets.steelbreaker, steelbreakerSpot))
+    {
+        how = IronAssemblySpotLabel(shift, "spread", "spread-rune", "spread-overload");
+        position = IronAssemblyRingPoint(stack, ULDUAR_IRON_ASSEMBLY_SPREAD_RING_RADIUS, bearing);
+        return true;
+    }
+
+    float const ringRadius = ULDUAR_IRON_ASSEMBLY_EMPOWERED_SPREAD_RING_RADIUS;
+    IronAssemblyRingMask const onFloor = IronAssemblyRingOnFloor(bot, steelbreakerSpot, ringRadius);
+    std::vector<Position> const runes = GetIronAssemblyScan(botAI).RunesOfDeath();
+
+    float const sampleStep =
+        2.0f * static_cast<float>(M_PI) / static_cast<float>(ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES);
+    IronAssemblyRingMask clear{};
+    bool floorCut = false;
+    for (uint8 i = 0; i < ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES; ++i)
+    {
+        Position const point = IronAssemblyRingPoint(steelbreakerSpot, ringRadius, sampleStep * static_cast<float>(i));
+        clear[i] = onFloor[i] &&
+                   IsIronAssemblyPositionClearOfRunes(point, runes, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE);
+        floorCut = floorCut || !onFloor[i];
+    }
+
+    if (!floorCut)
+        how = SqueezeIronAssemblyRing(clear, bearing) ? "spread-rune" : "spread";
+    else if (SpreadIronAssemblyRingOver(clear, bearing) || SpreadIronAssemblyRingOver(onFloor, bearing))
+        how = "spread-floor";
+    else
+    {
+        how = "spread-nofloor";
+        position = stack;
+        return true;
+    }
+
+    position = IronAssemblyRingPoint(steelbreakerSpot, ringRadius, bearing);
+    return true;
+}
+
+bool TryGetIronAssemblyRaidSpot(PlayerbotAI* botAI, Player* bot, Position& position, float* tolerance)
+{
+    if (!IronAssemblyTakesRaidSpot(botAI, bot))
+        return false;
+
+    char const* how = "none";
+    float spotTolerance = ULDUAR_IRON_ASSEMBLY_SLOT_TOLERANCE;
+    bool const found = DeriveIronAssemblyRaidSpot(botAI, bot, position, spotTolerance, how);
+    if (tolerance)
+        *tolerance = spotTolerance;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "ironassembly.spot", how);
+
+    return found;
+}
+
+static bool DeriveIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& spot, char const*& how)
+{
+    Unit* focus = IronAssemblyFocusTarget(botAI);
+    Position rune;
+    if (!focus || !TryGetIronAssemblyBossRuneOfPower(botAI, focus, rune))
+    {
+        how = "none:norune";
+        return false;
+    }
+
+    float const dx = focus->GetPositionX() - rune.GetPositionX();
+    float const dy = focus->GetPositionY() - rune.GetPositionY();
+    float const offset = std::sqrt(dx * dx + dy * dy);
+    if (offset < 0.5f)
+    {
+        how = "none:centred";
+        return false;
+    }
+
+    float const reach = bot->GetMeleeRange(focus) - 1.0f;
+    float const depth = std::clamp(offset - reach + 0.5f, ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MELEE_DEPTH,
+                                   ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MELEE_DEPTH_MAX);
+    spot = Position(rune.GetPositionX() + dx / offset * depth, rune.GetPositionY() + dy / offset * depth,
+                    rune.GetPositionZ());
+
+    if (focus->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > reach)
+    {
+        how = "none:far";
+        return false;
+    }
+
+    std::vector<Position> const runesOfDeath = GetIronAssemblyScan(botAI).RunesOfDeath();
+    if (!IsIronAssemblyPositionClearOfRunes(spot, runesOfDeath, ULDUAR_IRON_ASSEMBLY_RUNE_OF_DEATH_CLEARANCE))
+    {
+        how = "none:deathrune";
+        return false;
+    }
+
+    Unit* brundir = GetIronAssemblyMember(botAI, NPC_BRUNDIR);
+    if (brundir && (IronAssemblyOverloadActive(brundir) || IronAssemblyTendrilsActive(brundir)))
+    {
+        how = "none:brundir";
+        return false;
+    }
+
+    float const fromRune = bot->GetExactDist2d(rune.GetPositionX(), rune.GetPositionY());
+    if (fromRune <= ULDUAR_IRON_ASSEMBLY_RUNE_OF_POWER_MELEE_HOLD && bot->IsWithinMeleeRange(focus))
+    {
+        how = "in";
+        return false;
+    }
+
+    how = "walk";
+    return true;
+}
+
+bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& spot)
+{
+    if (!botAI || !bot || PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsTank(bot))
+        return false;
+
+    char const* how = "none:norune";
+    bool const walk = DeriveIronAssemblyMeleeRuneSpot(botAI, bot, spot, how);
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "ironassembly.meleerune", how);
+
+    return walk;
+}
+
+bool IsIronAssemblyMeleeRuneDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IronAssemblyFormationActive(botAI))
+        return false;
+
+    Position spot;
+    return TryGetIronAssemblyMeleeRuneSpot(botAI, bot, spot);
+}
+
+bool IsIronAssemblyRaidPositionDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IronAssemblyFormationActive(botAI))
+        return false;
+
+    Position spot;
+    return TryGetIronAssemblyRaidSpot(botAI, bot, spot);
+}
+}

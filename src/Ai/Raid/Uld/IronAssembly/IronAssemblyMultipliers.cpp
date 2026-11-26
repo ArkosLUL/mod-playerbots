@@ -26,7 +26,10 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_IronAssembly.h"
+#include "IronAssemblyCommon.h"
+#include "IronAssemblyMeltdown.h"
+#include "IronAssemblyState.h"
+#include "IronAssemblyTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -36,6 +39,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldIronAssembly;
 
 namespace
 {
