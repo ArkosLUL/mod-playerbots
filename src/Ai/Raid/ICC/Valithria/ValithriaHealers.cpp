@@ -184,7 +184,7 @@ void NoteWave(VdState const& st, Player* bot)
 
 bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     portal = nullptr;
     if (!st || Dreaming(bot))
@@ -209,7 +209,7 @@ bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal)
 
 bool IsVdHoldingPortal(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && st->claimSpot.count(bot->GetGUID()) && !Dreaming(bot);
 }
@@ -217,7 +217,7 @@ bool IsVdHoldingPortal(PlayerbotAI* botAI)
 Creature* GetVdHealTarget(PlayerbotAI* botAI)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || !IsHealer(bot) || Dreaming(bot) || Kiting(*st, bot))
         return nullptr;
@@ -243,7 +243,7 @@ bool IsVdBeaconOnHer(PlayerbotAI* botAI)
     if (bot->getClass() != CLASS_PALADIN || !IsDutyBot(bot) || !IsHealer(bot))
         return false;
 
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     if (!st)
         return false;
 

@@ -27,6 +27,19 @@ namespace
 constexpr float KITE_RANGE = 45.0f;
 constexpr float KITE_ZOMBIE_CLEAR = 6.0f;
 
+struct OwnedMemo
+{
+    bool owned = false;
+    bool kiting = false;
+};
+
+struct OwnedMemos
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, OwnedMemo> bots;
+};
+
 Creature* ChasingZombie(VdState const& st, Player* bot)
 {
     for (Creature* zombie : Resolve(bot, st.zombies))
@@ -82,7 +95,7 @@ void UpdateKites(VdState& st, Creature* valithria, std::vector<Player*> const& m
 
 bool IsVdKiting(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -97,7 +110,7 @@ bool IsVdKiting(PlayerbotAI* botAI)
 bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
     Creature* zombie = st && Kiting(*st, bot) ? ChasingZombie(*st, bot) : nullptr;
     if (!zombie)
@@ -161,17 +174,24 @@ namespace
 {
 OwnedMemo const* Owned(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return nullptr;
 
-    OwnedMemo& memo = st->owned[bot->GetGUID()];
+    thread_local OwnedMemos memos;
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memos.instance != bot->GetInstanceId() || memos.ms != now)
     {
-        memo.set = true;
-        memo.ms = now;
+        memos.instance = bot->GetInstanceId();
+        memos.ms = now;
+        memos.bots.clear();
+    }
+
+    auto const [itr, fresh] = memos.bots.try_emplace(bot->GetGUID());
+    OwnedMemo& memo = itr->second;
+    if (fresh)
+    {
         memo.kiting = Kiting(*st, bot);
         memo.owned = memo.kiting || Dreaming(bot) || st->claimSpot.count(bot->GetGUID()) || Danger(*st, bot) ||
                      InVoid(*st, bot);

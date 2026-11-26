@@ -25,6 +25,7 @@
 #include "ValithriaDream.h"
 #include "ValithriaHealers.h"
 #include "ValithriaKite.h"
+#include "ValithriaStateWrite.h"
 #include "ValithriaTanks.h"
 
 namespace IccValithria

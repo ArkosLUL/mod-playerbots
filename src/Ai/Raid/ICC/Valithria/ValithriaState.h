@@ -8,15 +8,11 @@
 #define PLAYERBOTS_ICCVALITHRIASTATE_H
 
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "ValithriaCommon.h"
-
-class Unit;
 
 namespace IccValithria
 {
@@ -31,21 +27,6 @@ struct Column
 {
     Position pos;
     uint32 seenMs = 0;
-};
-
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
-struct OwnedMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    bool owned = false;
-    bool kiting = false;
 };
 
 struct VdState
@@ -79,15 +60,10 @@ struct VdState
     ObjectGuid dreamCloud;
     uint32 cloudArrivedMs = 0;
     std::unordered_map<ObjectGuid, uint32> popped;
-
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
-    std::unordered_map<ObjectGuid, OwnedMemo> owned;
 };
 
-extern RaidInstanceState<VdState> vdStates;
-extern RaidInstanceState<std::unordered_set<ObjectGuid>> vdRtiChecked;
-
-VdState* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);
+VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);
+VdState const* VdStateOf(Player* bot);
 void TickVdEncounter(PlayerbotAI* botAI);
 }
 

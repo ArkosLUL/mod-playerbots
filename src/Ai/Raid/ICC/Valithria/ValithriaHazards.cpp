@@ -125,7 +125,7 @@ bool InVoid(VdState const& st, Player* bot)
 
 bool IsVdInDanger(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -140,7 +140,7 @@ bool IsVdInDanger(PlayerbotAI* botAI)
 bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
     char const* danger = st ? Danger(*st, bot) : nullptr;
     if (!danger)
@@ -159,7 +159,7 @@ bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot)
 bool GetVdVoidStep(PlayerbotAI* botAI, Position& spot)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     Player* bot = botAI->GetBot();
     if (!st || bot->getPowerType() != POWER_MANA)
         return false;

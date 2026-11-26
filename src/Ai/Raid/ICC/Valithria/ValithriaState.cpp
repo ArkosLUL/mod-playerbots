@@ -8,18 +8,33 @@
 
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
+#include "ValithriaStateWrite.h"
 
 namespace IccValithria
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 1000;
+
+bool Fresh(VdState const& st, uint32 now) { return st.scanned && getMSTimeDiff(st.scanMs, now) <= STATE_STALE_MS; }
+}
+
 RaidInstanceState<VdState> vdStates;
 RaidInstanceState<std::unordered_set<ObjectGuid>> vdRtiChecked;
 
-VdState* LiveState(PlayerbotAI* botAI, Creature** valithria)
+VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria)
 {
     Creature* her = IsVdLive(botAI) ? GetVdValithria(botAI) : nullptr;
     if (valithria)
         *valithria = her;
 
-    return her ? vdStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    return her ? VdStateOf(botAI->GetBot()) : nullptr;
+}
+
+VdState const* VdStateOf(Player* bot)
+{
+    VdState const* st = vdStates.Find(bot->GetInstanceId());
+    return st && Fresh(*st, getMSTime()) ? st : nullptr;
 }
 }

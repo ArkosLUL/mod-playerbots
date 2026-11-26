@@ -7,6 +7,7 @@
 #include "ValithriaTargets.h"
 
 #include <algorithm>
+#include <unordered_map>
 
 #include "AiObjectContext.h"
 #include "Creature.h"
@@ -24,6 +25,13 @@ namespace
 {
 constexpr float ADD_RANGE = 50.0f;
 constexpr float SPLASH_GUARD = 10.0f;
+
+struct TargetMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, Unit*> picks;
+};
 
 int8 TierOf(uint32 entry)
 {
@@ -131,25 +139,32 @@ Unit* ResolveTarget(PlayerbotAI* botAI, VdState const& st, Creature* valithria)
 Unit* GetVdTarget(PlayerbotAI* botAI)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveTarget(botAI, *st, valithria);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveTarget(botAI, *st, valithria);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 
 bool IsVdSplashHeld(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || IsTankPlayer(bot))
         return false;

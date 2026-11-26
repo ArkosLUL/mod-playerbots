@@ -219,7 +219,7 @@ void AssignFreedom(VdState& st, std::vector<Player*> const& members)
 
 Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     spell = nullptr;
     if (!st || !IsDutyBot(bot) || IsHealer(bot))
@@ -248,7 +248,7 @@ Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell)
 
 Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     spell = nullptr;
     if (!st || !IsDutyBot(bot))
@@ -263,7 +263,7 @@ Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell)
 
 Unit* GetVdFreedom(PlayerbotAI* botAI, char const*& spell)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     spell = nullptr;
     if (!st || !IsDutyBot(bot))

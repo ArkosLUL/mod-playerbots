@@ -111,7 +111,7 @@ void CallHumanTank(VdState& st, Player* sender, std::vector<Player*> const& memb
 
 Unit* GetVdTankTaunt(PlayerbotAI* botAI)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot) || Dreaming(bot) || !ClassTauntReady(botAI))
         return nullptr;
@@ -148,7 +148,7 @@ Unit* GetVdTankTaunt(PlayerbotAI* botAI)
 
 uint32 GetVdTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;

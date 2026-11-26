@@ -72,7 +72,7 @@ bool CanGuardSpirit(Player* priest, Creature* valithria)
 bool IsVdPushWindow(PlayerbotAI* botAI)
 {
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     if (!st)
         return false;
 
@@ -87,7 +87,7 @@ char const* GetVdLust(PlayerbotAI* botAI)
     if (bot->getClass() != CLASS_SHAMAN || !IsDutyBot(bot) || Dreaming(bot))
         return nullptr;
 
-    VdState* st = LiveState(botAI);
+    VdState const* st = LiveState(botAI);
     char const* lust = st && !Kiting(*st, bot) ? ReadyLust(bot) : nullptr;
     if (!lust || !IsVdPushWindow(botAI) || LustRunning(bot))
         return nullptr;
@@ -107,7 +107,7 @@ Creature* GetVdGuardianSpiritTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Creature* valithria = nullptr;
-    VdState* st = LiveState(botAI, &valithria);
+    VdState const* st = LiveState(botAI, &valithria);
     if (!st || Kiting(*st, bot) || valithria->HasAura(SPELL_VD_GUARDIAN_SPIRIT) || !CanGuardSpirit(bot, valithria) ||
         !IsVdPushWindow(botAI))
         return nullptr;

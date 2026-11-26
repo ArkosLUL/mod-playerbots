@@ -148,7 +148,7 @@ VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest)
         return VdFlight::Human;
     }
 
-    VdState* st = vdStates.Find(bot->GetInstanceId());
+    VdState const* st = VdStateOf(bot);
     std::vector<Creature*> clouds = st ? Resolve(bot, st->clouds) : std::vector<Creature*>();
     if (st && !Refreshed(bot))
     {
