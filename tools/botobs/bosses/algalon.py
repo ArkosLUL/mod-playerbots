@@ -5792,8 +5792,6 @@ def melee_totals(trace: Trace) -> dict[str, collections.Counter]:
 
 
 def melee_out_causes(trace: Trace) -> dict[str, collections.Counter]:
-    """Per phase, the melee's out-of-reach seconds with no hole across the way in: `smash` from a Cosmic Smash
-    wave's markers to MELEE_SMASH_TAIL_MS after its impact (no spot of its own then), else the `algalon.spot` held."""
     totals: dict[str, collections.Counter] = {}
     for row in melee_rows(trace):
         for label, tally in row["out_causes"].items():

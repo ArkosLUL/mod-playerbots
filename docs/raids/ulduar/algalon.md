@@ -479,7 +479,7 @@ search, since `FleePosition` clamps to `Playerbots.FleeDistance` (5 yd), inside 
 prefers ground near the bot's slot, or a hider's hole when the impact falls in a Big Bang cast, running or
 starting first: a dodge 1 s before the cast took the melee 15 yd from theirs. Melee on him without either first
 try the nearest clear spot 3 yd inside his melee reach (`reach`, two waves in three): unanchored, the sweep runs a
-fixed compass way and kept melee out of his reach 13-20% of phase 1. It fires anywhere inside 15 yd, and an
+fixed compass way and kept melee out of his reach 14% of phase 1. It fires anywhere inside 15 yd, and an
 `OwnMovement` rule holds every generic mover for bots within 19 yd of a live marker: melee started the
 dodge within 0.3 s, then `reach melee` walked them back to 6-12 yd before the impact. Melee charges
 (Charge, Intercept, Feral Charge) are blocked there too, and wherever the bot stands while its target is
