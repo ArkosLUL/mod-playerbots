@@ -366,7 +366,7 @@ bool RazorscaleHarpoonAction::Execute(Event /*event*/)
 
 bool RazorscaleHarpoonAction::isUseful()
 {
-    return IsRazorscaleHarpoonUseful(botAI, bot);
+    return IsRazorscaleHarpoonDue(botAI, bot);
 }
 
 bool RazorscaleFuseArmorAction::isUseful()

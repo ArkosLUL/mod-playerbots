@@ -25,10 +25,11 @@ holds the flag and again once the main tank reaches the threshold. A pick is thr
 read only while she is in progress), so a re-derivation cannot flip it mid-phase. Harpoons need no
 such throttle: the spent flag lands in the same call that fires.
 
-With nobody flagged, the pick runs in the tick (`TickRazorscale`, via `UpdateBossAI()`) for every bot
-once she is alive on its threat list; the Fuse Armor swap stays an action. `IsGroundPhaseFor` reads
-the phase off a boss already in hand for code that must not run `UpdateBossAI()`. The harpoon pick replays `FindNearestGameObject`'s range check per entry over one grid
-visit in its own searcher's order (same phase filter, same cells), so it picks what that call would.
+With nobody flagged, the pick runs in the tick (`TickRazorscale`, via `UpdateBossAI()`) for every
+bot on her threat list while she lives; the Fuse Armor swap stays an action. `IsGroundPhaseFor`
+reads the phase off a boss already in hand for code that must not run `UpdateBossAI()`. The harpoon
+pick replays `FindNearestGameObject`'s range check per entry over one grid visit in its own
+searcher's order (same phase filter, same cells), so it picks what that call would.
 
 ## Devouring Flame is 5 yd, and the skull has one owner
 

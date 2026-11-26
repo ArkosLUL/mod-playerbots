@@ -96,16 +96,4 @@ bool IsRazorscaleHarpoonDue(PlayerbotAI* botAI, Player* bot)
 
     return GetRazorscaleClosestReadyHarpoon(botAI) != nullptr;
 }
-
-bool IsRazorscaleHarpoonUseful(PlayerbotAI* botAI, Player* bot)
-{
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive())
-        return false;
-
-    if (!IsRazorscaleHarpoonCrew(bot))
-        return false;
-
-    return GetRazorscaleClosestReadyHarpoon(botAI) != nullptr;
-}
 }

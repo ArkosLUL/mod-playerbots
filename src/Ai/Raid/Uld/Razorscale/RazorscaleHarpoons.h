@@ -18,8 +18,6 @@ bool IsRazorscaleHarpoonCrew(Player* bot);
 GameObject* GetRazorscaleClosestReadyHarpoon(PlayerbotAI* botAI);
 
 bool IsRazorscaleHarpoonDue(PlayerbotAI* botAI, Player* bot);
-
-bool IsRazorscaleHarpoonUseful(PlayerbotAI* botAI, Player* bot);
 }
 
 #endif
