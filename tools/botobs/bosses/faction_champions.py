@@ -3948,11 +3948,7 @@ def stranded_breaks(trace: Trace) -> dict:
 
 
 def closing_hops(trace: Trace) -> dict:
-    """The `fc.kite` hops whose walk the trace holds, a KITE_ACTION move issued at the note's ms: `hops`; `closing`,
-    those heading toward a melee champion with the bot as target within KITE_CHASE_YD in the last sample at or
-    before the hop, more than KITE_CLOSING_COS of the hop's direction its way; `caught` and `open_caught`, the
-    closing ones and the rest a melee champion hit the bot within KITE_CATCH_MS of."""
-    out = {"hops": 0, "closing": 0, "caught": 0, "open_caught": 0}
+    out ={"hops": 0, "closing": 0, "caught": 0, "open_caught": 0}
     if encounter_of(trace) != ENCOUNTER:
         return out
     melee = {guid for guid in champions(trace) if spec(trace, guid) in MELEE_SPECS}

@@ -221,7 +221,7 @@ bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers,
             }
         }
 
-        return found;
+        return found && (closing || bestHealed);
     };
 
     for (bool const closing : {false, true})

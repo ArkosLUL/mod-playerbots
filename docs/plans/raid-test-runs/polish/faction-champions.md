@@ -58,7 +58,7 @@ refactor changed nothing measurable (round 16).
 - R14: a half-step (7.5 yd) kite hop, a cast break only with a hop; Q5 stance swap — held; Q5 ran in two window 55d
   wipes (toc21 69 s uncovered, 2 swaps, both Disarms on the Hunter; toc12 1).
 - R15: Bladestorm reaches along his walk, casts broken inside a source (`fc.aoebreak`) — held (R16).
-- R16: kite hops never head toward a chaser while another is open; the tick resets the fight state off the live
+- R16: a healed kite hop not heading toward a chaser goes first; the tick resets the fight state off the live
   window; the CC dispel duty counts the champion's Repentance 66008 — pending.
 
 **Tried and rejected:**
@@ -75,9 +75,10 @@ refactor changed nothing measurable (round 16).
 - 2026-11-23 Q5: with no rogue alive and no prot warrior, a DPS warrior swaps to Defensive Stance to Disarm the Hunter
   kill target.
 - 2026-11-23 Q6: ranged bots don't step off a Tauren that isn't on them, for now.
-- Older calls (kite until the re-pick, melee kite too, every bot but tanks) live in the boss doc.
+- Older calls (kite until the re-pick, melee kite too, every bot but tanks, kite hops end in heal reach) live in the
+  boss doc.
 
-**Open questions:** none. Q6 comes back if iced Broln still tops the four-melee lineup's deaths after R16.
+**Open questions:** Q7 (round 16). Q6 comes back if iced Broln still tops the four-melee lineup's deaths after R16.
 
 ## Round 16 (2026-11-26, window 55d on build 82c682723)
 
@@ -119,10 +120,15 @@ Ruj'kah 9, Ginselle 7, free Gorgrim 6, iced Maz'dinah 3, free Narrhok 2, others 
   closing, and one was the last hop before 27 of the 88 deaths with a hop in the 5 s before. 11-25 the same (561 at
   120°, 60% hit): it predates the refactor.
 
-**Fix** (`FactionChampionsBallKite.cpp`). `KiteHop` first searches both steps (15, then 7.5 yd) skipping any turn
-heading toward a chaser it counts (cosine over `KITE_CLOSING_COS` 0.1), then, with none open, both steps as before.
-Ranking inside a pass unchanged; the cast break still needs only some hop. Reader `--personal`: hops heading toward a
-melee champion on the bot and how many of them and of the rest were hit within 2 s (`closing_hops`, tested).
+**Fix** (`FactionChampionsBallKite.cpp`). `KiteHop` first searches both steps (15, then 7.5 yd) for a healed hop
+skipping any turn heading toward a chaser it counts (cosine over `KITE_CLOSING_COS` 0.1), then, with none, both steps
+as before. Ranking inside a pass unchanged; the cast break still needs only some hop. Reader `--personal`: hops
+heading toward a melee champion on the bot and how many of them and of the rest were hit within 2 s (`closing_hops`,
+tested). The reviewer narrowed the lane's first pass, which took an open hop out of heal reach over a healed closing
+one, against the user's 2026-10-25 call (a hop ends in heal reach when one can); that trade is Q7. Replayed on 55d
+(no hazards, chasers within 30 yd): of 805 closing picks, 668 now go to a healed open hop (Tocqar's to a 90° turn
+22.9 yd from a healer, clearance 7.7) and 137 stay closing, 82 with no open turn; the lane's pass would have sent 148
+out of heal reach.
 
 **Fixed too, the refactor reviewers' two older bugs.**
 
@@ -137,11 +143,16 @@ melee champion on the bot and how many of them and of the rest were hit within 2
   (held a median 0.27 s). The list reads 66008 now. The peel's 20066 is the raid paladin's own Repentance (`--peel`: 1-7
   a pull on champions), right as it was; renamed `SPELL_RAID_REPENTANCE` so the two ids no longer share a name.
 
-**Next window should show.** `--personal` "fc.kite hops heading toward a melee champion on the bot" near 0 (55d: 883 of
-6,062) and kite hits within 2 s below 55d's ~36%; fewer early deaths to iced Broln in the four-melee lineup (28 of 57);
-B at 8 of 10 clean. `--dispel`: Repentance 66008 drawing `faction champions dispel cc`. Kill times no longer (median
+**Next window should show.** `--personal` "fc.kite hops heading toward a melee champion on the bot" about a sixth of
+55d's 883 of 6,062, kite hits within 2 s below 55d's ~36% and kites ending past 30 yd of every healer no higher;
+fewer early deaths to iced Broln in the four-melee lineup (28 of 57); B at 8 of 10 clean. `--dispel`: Repentance 66008 drawing `faction champions dispel cc`. Kill times no longer (median
 6:06).
 
-**Questions for the user.** None new.
+**Questions for the user.** Q7: when a kiter's only hops in heal reach (30 yd of a living healer, or nearer one than
+now) turn back toward the melee champion chasing it, should it hop away out of heal reach instead? Your 2026-10-25 call
+keeps it in heal reach, after kites ended at the wall out of healing. A hop back toward the chaser is hit within 2 s
+59% of the time against 31% for the rest; replayed, 53 of 55d's 6,057 hops (under 2 a pull) face this choice.
+Recommended: not yet. R16 already moves 668 of the 805 closing hops away inside heal reach; if the next window still
+shows closing hops before kited deaths, allow the out-of-reach hop then.
 
 **Shared code.** None: the kite, tick and dispel and peel jobs are this fight's, the reader its own.
