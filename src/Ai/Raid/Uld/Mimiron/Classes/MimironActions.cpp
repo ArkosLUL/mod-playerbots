@@ -63,10 +63,10 @@ bool MimironFleeAction::MoveAwayClearOfMines(Unit* from, float distance, Movemen
 bool MimironFleeAction::MoveAwayClearOfMines(Position const& from, float distance,
                                              MovementPriority priority, bool fallbackUnfiltered,
                                              bool interrupt, char const* what, float clearRadius,
-                                             std::optional<float> toward)
+                                             std::optional<float> toward, bool sectorScreen)
 {
     return FleeFan(from, nullptr, distance, priority, fallbackUnfiltered, interrupt, what,
-                   clearRadius, false, false, toward);
+                   clearRadius, false, sectorScreen, toward);
 }
 
 bool MimironFleeAction::MoveTowardClearOfMines(Position const& dest, MovementPriority priority,
@@ -87,7 +87,7 @@ bool MimironFleeAction::MoveTowardClearOfMines(Position const& dest, MovementPri
 bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float distance,
                                 MovementPriority priority, bool fallbackUnfiltered, bool interrupt,
                                 char const* what, float clearRadius, bool allowFire, bool sectorScreen,
-                                std::optional<float> toward, bool sirenScreen)
+                                std::optional<float> toward, bool sirenScreen, bool clumpScreen)
 {
     if (distance <= 0.0f)
         return false;
@@ -129,8 +129,9 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
     MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
     MimironBurstSector const sector =
         sectorScreen && vx001 ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
-    MimironBurstSector const clump =
-        sectorScreen && vx001 ? GetMimironOtherClumpSector(botAI, bot, vx001) : MimironBurstSector();
+    MimironBurstSector const clump = sectorScreen && clumpScreen && vx001
+                                         ? GetMimironOtherClumpSector(botAI, bot, vx001)
+                                         : MimironBurstSector();
 
     float centre = 0.0f;
     if (toward)
@@ -303,7 +304,11 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         }
     }
 
-    if (sector.valid || clump.valid)
+    if (clump.valid)
+        return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
+                       clearRadius, allowFire, true, toward, sirenScreen, false);
+
+    if (sector.valid)
         return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
                        clearRadius, allowFire, false, toward, sirenScreen);
 
@@ -1171,7 +1176,7 @@ bool MimironDodgeFlamesAction::Execute(Event /*event*/)
                                    ULDUAR_MIMIRON_FLAMES_MAX_HOP);
 
         if (MoveAwayClearOfMines(centre, hop, MovementPriority::MOVEMENT_FORCED, last, true, what, 0.0f,
-                                 toward))
+                                 toward, true))
         {
             NoteMimironFireDodge(bot);
             return true;
