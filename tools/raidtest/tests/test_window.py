@@ -1,6 +1,6 @@
-"""The window: its jobs file, the scheduler (priority, one run per pool, the raid cap, a job failing
-alone), per-job heads, failures that stop the window, and the load line. SOAP, docker, git, DC's run
-log and the trace corpus are stood in for.
+"""The window: its jobs file, the scheduler (priority, one run per pool, the raid cap, a pool retried or
+skipped, a job failing alone), per-job heads, failures that stop the window, and the load line. SOAP,
+docker, git, DC's run log and the trace corpus are stood in for.
 
     python -m unittest discover -s tools/raidtest/tests
 """
@@ -71,9 +71,10 @@ class FakeCorpus:
 
 
 class FakeServer:
-    """SOAP and DC's run log. A run stays in `.dc test status` for `length[scenario]` status calls (default
-    one), then writes its record and one trace per pull. Starting a pool that is already running is
-    recorded in `overlap`."""
+    """SOAP and DC's run log. A run stays in `.dc test status` for `length[(scenario, pool)]` or
+    `length[scenario]` status calls (default one), then writes its record and one trace per pull. Starting a
+    pool that is already running is recorded in `overlap`. `setup_fail`, `bad` and `engaged` count down per
+    (scenario, pool)."""
 
     def __init__(self, corpora: dict[str, FakeCorpus]):
         self.corpora = corpora
@@ -81,11 +82,11 @@ class FakeServer:
         self.commands: list[str] = []
         self.runs: list[tuple[str, str]] = []
         self.going: dict[str, dict] = {}
-        self.length: dict[str, int] = {}
+        self.length: dict[str | tuple[str, str], int] = {}
         self.bad: dict[tuple[str, str], int] = {}
         self.engaged: dict[tuple[str, str], int] = {}
         self.refuse: dict[tuple[str, str], str] = {}
-        self.setup_fail: set[tuple[str, str]] = set()
+        self.setup_fail: dict[tuple[str, str], int] = {}
         self.lose: set[tuple[str, str]] = set()
         self.built = AFTER
         self.gaps = [250, 250]
@@ -108,7 +109,8 @@ class FakeServer:
             run_id = f"tr-20261121-1400{self.serial:02d}-{self.serial}"
             self.runs.append((run_id, pool))
             self.going[run_id] = {"pool": pool, "scenario": scenario, "diff": diff, "pulls": count,
-                                  "left": self.length.get(scenario, 1), "start": self.now}
+                                  "left": self.length.get((scenario, pool), self.length.get(scenario, 1)),
+                                  "start": self.now}
             self.most = max(self.most, len(self.going))
             return f"Test run started: {run_id} {scenario} {diff} [Setup] elapsed 0s, pool {pool}"
         if command == dcmod.STATUS_COMMAND:
@@ -137,7 +139,10 @@ class FakeServer:
             return
         boss, map_id = SCENARIOS[run["scenario"]]
         self.instance += 1
-        count = 0 if stopped or key in self.setup_fail else run["pulls"]
+        failing = not stopped and self.setup_fail.get(key, 0) > 0
+        if failing:
+            self.setup_fail[key] -= 1
+        count = 0 if stopped or failing else run["pulls"]
         entries = []
         for index in range(count):
             begin = run["start"] + 60_000 + index * 100_000
@@ -152,11 +157,11 @@ class FakeServer:
             self.engaged[key] = self.engaged.get(key, 0) - 1
             entries.append({"n": index + 1, "startMs": begin, "endMs": begin + 60_000, "outcome": "wipe",
                             "start": kind})
-        result = "stopped" if stopped else ("setup_failed:login" if key in self.setup_fail else "success")
+        result = "stopped" if stopped else ("setup_failed:login" if failing else "success")
         self.records.append({
             "runId": run_id, "pool": run["pool"], "mapId": map_id,
-            "instanceId": 0 if key in self.setup_fail else self.instance, "difficulty": run["diff"],
-            "result": result, "failReason": "bots never logged in" if key in self.setup_fail else "",
+            "instanceId": 0 if failing else self.instance, "difficulty": run["diff"],
+            "result": result, "failReason": "bots never logged in" if failing else "",
             "startedAtMs": run["start"], "endedAtMs": run["start"] + 60_000 + count * 100_000,
             "bossPulls": entries})
 
@@ -220,7 +225,13 @@ class WindowTest(unittest.TestCase):
         with mock.patch.object(soap, "read_env", side_effect=soap.SoapError("no .env")):
             args = raidtest.parse_args(["window", "--jobs", str(path), "--lock", str(self.lock), *extra])
         self.out, self.log = io.StringIO(), io.StringIO()
-        deps = raidtest.Deps(call=lambda command: self.server.call(command), clock=self.clock,
+        self.at: list[tuple[str, float]] = []
+
+        def call(command):
+            self.at.append((command, self.clock.now))
+            return self.server.call(command)
+
+        deps = raidtest.Deps(call=call, clock=self.clock,
                              sleep=lambda seconds: self.sleep(seconds), out=self.out, log=self.log,
                              spawn=self.spawn)
         with mock.patch.object(raidtest, "Corpus", side_effect=lambda boss: self.corpora[boss]), \
@@ -230,6 +241,10 @@ class WindowTest(unittest.TestCase):
     def started(self) -> list[tuple[str, str]]:
         return [(command.split()[3], command.split()[4].split("=")[1])
                 for command in self.server.commands if command.startswith(".dc test start")]
+
+    def start_times(self, scenario: str, pool: str) -> list[float]:
+        prefix = f".dc test start {scenario} roster={pool} "
+        return [when for command, when in self.at if command.startswith(prefix)]
 
     def started_ids(self) -> list[str]:
         return [run_id for run_id, _ in self.server.runs]
@@ -292,11 +307,12 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.started(), [(XT, "uld1"), (XT, "uld1")])
         self.assertEqual(len(self.server.runs), 1)
 
-    def test_a_member_held_past_the_busy_wait_fails_the_job(self):
+    def test_a_member_held_through_every_retry_fails_a_one_pool_job(self):
         self.server.refuse = {(XT, "uld1"): "Test run not started: pool member 'Uldxaa' is logged in"}
         self.assertEqual(self.window([job(XT, pools=["uld1"])]), 3)
+        self.assertIn("every pool was skipped, uld1 after 3 tries failed before a pull", self.state(1).stopped)
         self.assertIn("is logged in", self.state(1).stopped)
-        self.assertGreaterEqual(self.clock.now, 60)
+        self.assertGreaterEqual(self.clock.now, 3 * 60 + 3 * window.BACKOFF_S)
 
     def test_a_pull_whose_boss_engaged_first_is_pulled_again(self):
         self.server.engaged = {(XT, "uld1"): 1}
@@ -337,32 +353,99 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.server.commands[6], dcmod.STATUS_COMMAND)
         self.assertEqual(sorted(pool for _, pool in self.started()), sorted(f"uld{n}" for n in range(1, 9)))
 
-    def test_a_refused_start_fails_that_job_alone(self):
-        self.server.refuse = {(XT, "uld2"): "Test run not started: no roster pool 'uld2'"}
-        self.assertEqual(self.window([job(XT), job(IGNIS)]), 3)
-        self.assertEqual(self.started(), [(XT, "uld1"), (XT, "uld2"), (IGNIS, "uld2"), (IGNIS, "uld3"),
-                                          (IGNIS, "uld1")])
+    def test_a_refused_start_is_retried(self):
+        original = self.server.call
+
+        def stray(command):
+            if command.startswith(f".dc test start {XT} roster=uld2 ") and self.clock.now < 90:
+                self.server.commands.append(command)
+                return "Test run not started: pool member 'Uldxbb' is logged in"
+            return original(command)
+
+        self.server.call = stray
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 0)
+        refused, retried = self.start_times(XT, "uld2")[-2:]
+        self.assertGreaterEqual(retried - refused, window.BACKOFF_S)
+        self.assertEqual([scenario for scenario, pool in self.started() if pool == "uld2"][-2:], [XT, IGNIS])
+        self.assertIn("job 1 (xt-002 25n): uld2 rests 60 s, then retry 1 of 2: DC refused `.dc test start uld-xt002 "
+                      "roster=uld2 diff=25n pulls=1`: Test run not started: pool member 'Uldxbb' is logged in",
+                      self.log.getvalue())
         self.assertEqual(self.stops(), [])
-        self.assertIn("no roster pool 'uld2'", self.state(1).stopped)
-        self.assertIsNone(self.state(2).stopped)
-        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 0, "uld3": 0})
-        self.assertIn("| failed: DC refused", self.header_row(1))
-        self.assertIn("| done | uld1 1/1, uld2 1/1, uld3 1/1 |", self.header_row(2))
-        self.assertNotIn("**Stopped:**", self.out.getvalue())
-
-    def test_a_run_without_a_pull_fails_its_job_alone(self):
-        self.server.setup_fail = {(XT, "uld2")}
-        self.assertEqual(self.window([job(XT), job(IGNIS)]), 3)
-        self.assertIn("on uld2 ended setup_failed:login without a pull: bots never logged in", self.state(1).stopped)
-        self.assertEqual(self.started().count((XT, "uld2")), 1)
+        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 1, "uld3": 1})
         self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+        self.assertIn("| done | uld1 1/1, uld2 1/1, uld3 1/1 | - |", self.header_row(1))
 
-    def test_a_run_lost_without_a_record_fails_its_job_alone(self):
+    def test_a_run_without_a_pull_is_retried_and_the_retry_pulls(self):
+        self.server.setup_fail = {(XT, "uld2"): 1}
+        self.assertEqual(self.window([job(XT)]), 0)
+        self.assertEqual(self.started(), [(XT, "uld1"), (XT, "uld2"), (XT, "uld3"), (XT, "uld2")])
+        failed, retried = self.start_times(XT, "uld2")
+        self.assertGreaterEqual(retried - failed, raidtest.SETTLE_S + window.BACKOFF_S)
+        self.assertIn(f"job 1 (xt-002 25n): uld2 rests 60 s, then retry 1 of 2: {self.started_ids()[1]} on uld2 "
+                      "ended setup_failed:login without a pull: bots never logged in", self.log.getvalue())
+        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 1, "uld3": 1})
+        self.assertIsNone(self.state(1).stopped)
+        self.assertIn("| done | uld1 1/1, uld2 1/1, uld3 1/1 | - |", self.header_row(1))
+
+    def test_a_pool_whose_retries_fail_is_skipped_and_its_job_still_ends_done(self):
+        self.server.setup_fail = {(XT, "uld2"): 3}
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 0)
+        self.assertEqual(self.started().count((XT, "uld2")), 3)
+        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 0, "uld3": 1})
+        self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+        last = [record["runId"] for record in self.server.records if record["result"] == "setup_failed:login"][-1]
+        reason = (f"3 tries failed before a pull, the last: {last} on uld2 ended setup_failed:login without a pull: "
+                  "bots never logged in")
+        log = self.log.getvalue()
+        self.assertIn("job 1 (xt-002 25n): uld2 rests 60 s, then retry 1 of 2: ", log)
+        self.assertIn("job 1 (xt-002 25n): uld2 rests 120 s, then retry 2 of 2: ", log)
+        self.assertIn(f"job 1 (xt-002 25n): skips uld2 after {reason}", log)
+        self.assertIn(f"| done | uld1 1/1, uld2 0/0, uld3 1/1 | uld2: {reason} |", self.header_row(1))
+        self.assertIn("| done | uld1 1/1, uld2 1/1, uld3 1/1 | - |", self.header_row(2))
+        self.assertIsNone(self.state(1).stopped)
+        self.assertIn(f"uld2 skipped: {reason}", self.state(1).notes)
+        self.assertNotIn("The cap ran out first", report.headline(self.state(1)))
+
+    def test_a_run_lost_without_a_record_is_retried_then_skipped(self):
         self.server.lose = {(XT, "uld3")}
-        self.assertEqual(self.window([job(XT), job(IGNIS)]), 3)
-        self.assertIn("left .dc test status without a record", self.state(1).stopped)
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 0)
+        self.assertEqual(self.started().count((XT, "uld3")), 3)
         self.assertEqual(self.stops(), [])
+        self.assertIn("| uld3: 3 tries failed before a pull, the last: ", self.header_row(1))
+        self.assertIn("on uld3 left .dc test status without a record in DC's run log |", self.header_row(1))
         self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+
+    def test_a_skipped_pool_rests_before_the_next_job_takes_it(self):
+        self.server.refuse = {(XT, "uld2"): "Test run not started: no roster pool 'uld2'"}
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 0)
+        self.assertEqual(self.started().count((XT, "uld2")), 3)
+        skipped, taken = self.start_times(XT, "uld2")[-1], self.start_times(IGNIS, "uld2")[0]
+        self.assertGreaterEqual(taken - skipped, window.BACKOFF_S)
+        self.assertIn("| done | uld1 1/1, uld2 0/0, uld3 1/1 | uld2: 3 tries failed before a pull, the last: "
+                      "DC refused", self.header_row(1))
+        self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+
+    def test_a_job_whose_first_three_pools_fail_before_a_pull_fails(self):
+        self.server.setup_fail = {(XT, pool): 9 for pool in ("uld1", "uld2", "uld3")}
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 3)
+        self.assertEqual([pool for scenario, pool in self.started() if scenario == XT], ["uld1", "uld2", "uld3"])
+        self.assertIn("each of its first 3 pools (uld1, uld2, uld3) failed before a pull and no run of it reached "
+                      "one; the last: ", self.state(1).stopped)
+        self.assertIn("| failed: each of its first 3 pools", self.header_row(1))
+        self.assertIsNone(self.state(2).stopped)
+        self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+
+    def test_a_going_run_that_pulls_saves_a_job_whose_first_three_pools_failed(self):
+        self.server.setup_fail = {(XT, pool): 1 for pool in ("uld1", "uld2", "uld3")}
+        self.server.length = {(XT, "uld4"): 30}
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 4}):
+            self.assertEqual(self.window([job(XT)]), 0)
+        log = self.log.getvalue()
+        self.assertIn("job 1 (xt-002 25n): each of its first 3 pools failed before a pull, so it starts no new run "
+                      "until its 1 other run(s) are read", log)
+        read = log.index(f"{self.started_ids()[3]} on uld4 ended success with 1 pull(s)")
+        self.assertEqual((log[:read].count("started on uld1"), log.count("started on uld1")), (1, 2))
+        self.assertEqual(self.counted(1), {"uld1": 1, "uld2": 1, "uld3": 1, "uld4": 1})
 
     def test_a_lost_run_after_a_restart_stops_the_window(self):
         self.server.lose = {(XT, "uld3")}
@@ -555,11 +638,20 @@ class WindowTest(unittest.TestCase):
         self.assertLess(text.index("# Job reports"), text.index("# Window load"))
 
     def test_a_failed_job_still_gets_its_report(self):
-        self.server.refuse = {(XT, "uld2"): "Test run not started: no roster pool 'uld2'"}
+        self.server.refuse = {(XT, pool): "Test run not started: unknown dungeon 'uld-xt002'"
+                              for pool in ("uld1", "uld2", "uld3")}
         self.assertEqual(self.window([job(XT)], "--report-dir", str(self.dir / "w")), 3)
         (command, _), = self.spawned
         notes = [command[i + 1] for i, part in enumerate(command) if part == "--note"]
-        self.assertTrue(any(note.startswith("The job failed: DC refused") for note in notes))
+        self.assertTrue(any(note.startswith("The job failed: each of its first 3 pools") for note in notes))
+
+    def test_a_report_names_its_skipped_pools(self):
+        self.server.setup_fail = {(XT, "uld2"): 3}
+        self.assertEqual(self.window([job(XT)], "--report-dir", str(self.dir / "w")), 0)
+        (command, _), = self.spawned
+        notes = [command[i + 1] for i, part in enumerate(command) if part == "--note"]
+        self.assertTrue(any(note.startswith("uld2 skipped: 3 tries failed before a pull, the last: ")
+                            for note in notes))
 
     def test_a_report_carries_the_cap_note(self):
         self.server.bad = {(XT, "uld2"): 5}

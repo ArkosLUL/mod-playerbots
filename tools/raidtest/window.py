@@ -3,9 +3,14 @@
 Job order is priority. Whenever a pool is free it takes the earliest job that still wants pulls on it,
 and max_raids caps the DC runs in flight across both raids, of which at most START_BATCH start per poll.
 A job wants pulls on a pool until the pool has `pulls` valid pulls built after the job's head or has run
-`cap` pulls in this window. A refused start, or a run that ends without a pull or without a record, fails
-that job alone; a build older than a job's head fails every job whose head it predates. SOAP going away
-or a crash raises Stop, and every run still going is stopped first.
+`cap` pulls in this window. A refused start, or a run that ends without a pull or without a record, is a
+try that failed before a pull: once it is read, no job starts on that pool for BACKOFF_S times the job's
+failed tries there, then the job tries it again; once its RETRIES retries failed too the job skips the pool,
+which then rests BACKOFF_S before another job takes it. Another job may take the pool between the run
+leaving status and being read, as with any pool. The job fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going
+ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's head
+fails every job whose head it predates. SOAP going away or a crash raises Stop, and every run still going
+is stopped first.
 
 The jobs file is a JSON list of objects:
 
@@ -42,6 +47,9 @@ DOWN_AFTER_S = 180.0
 # DC writes the record as the run leaves status; past this the run is taken as lost
 RECORD_WAIT_S = 120.0
 STOP_WAIT_S = 300.0
+RETRIES = 2
+BACKOFF_S = 60.0
+FIRST_POOLS = 3
 
 
 @dataclass
@@ -65,6 +73,11 @@ class Job:
     failed: str | None = None
     cut: str | None = None
     reported: bool = False
+    tried: list[str] = field(default_factory=list)
+    misses: dict[str, int] = field(default_factory=dict)
+    last_miss: str = ""
+    skipped: dict[str, str] = field(default_factory=dict)
+    reached_pull: bool = False
 
     @property
     def name(self) -> str:
@@ -73,9 +86,16 @@ class Job:
     def valid(self, pool: str) -> int:
         return len(self.ledger.counted(pool, self.head_time))
 
+    def first_pools_missed(self) -> bool:
+        first = self.tried[:FIRST_POOLS]
+        return not self.reached_pull and len(first) == FIRST_POOLS and all(pool in self.misses for pool in first)
+
+    def skip_notes(self) -> list[str]:
+        return [f"{pool} skipped: {self.skipped[pool]}" for pool in self.pools if pool in self.skipped]
+
     def wants(self, pool: str) -> int:
         """How many pulls to ask DC for on `pool` now, 0 once the pool is done for this job."""
-        if self.failed:
+        if self.failed or pool in self.skipped or self.first_pools_missed():
             return 0
         valid, pulled = self.valid(pool), self.pulled.get(pool, 0)
         if valid >= self.pulls or pulled >= self.cap:
@@ -172,6 +192,7 @@ class Window:
         self.stop_file = stop_file
         self.stop_seen: str | None = None
         self.flights: dict[str, Flight] = {}
+        self.resting: dict[str, float] = {}
         self.most_in_flight = 0
         self.notes: list[str] = []
         self._down_since: float | None = None
@@ -193,7 +214,10 @@ class Window:
                 self.start_free_pools()
                 self.report_finished()
                 if not self.flights:
-                    return
+                    if all(job.reported for job in self.jobs):
+                        return
+                    self.deps.sleep(self.poll_s)
+                    continue
                 self.poll()
                 if not self.collect():
                     self.deps.sleep(self.poll_s)
@@ -213,13 +237,19 @@ class Window:
             self.notes.append(f"The window started no new runs once `{self.stop_file}` appeared.")
         return self.stop_seen is not None
 
+    def runs_of(self, job: Job) -> int:
+        return sum(1 for flight in self.flights.values() if flight.job is job)
+
     def finished(self, job: Job) -> bool:
-        if any(flight.job is job for flight in self.flights.values()):
+        if self.runs_of(job):
             return False
         return bool(job.failed) or not any(job.wants(pool) for pool in job.pools) or self.stop_seen is not None
 
     def report_finished(self) -> None:
         for job in self.jobs:
+            if job.failed is None and job.first_pools_missed() and not self.runs_of(job):
+                self.fail(job, f"each of its first {FIRST_POOLS} pools ({', '.join(job.tried[:FIRST_POOLS])}) failed "
+                               f"before a pull and no run of it reached one; the last: {job.last_miss}")
             if not job.reported and self.finished(job):
                 job.reported = True
                 if self.stop_seen and any(job.wants(pool) for pool in job.pools):
@@ -229,11 +259,13 @@ class Window:
 
     def plan(self) -> list[tuple[Job, str, int]]:
         """(job, pool, pulls) to start now: each free pool to the earliest job that wants it, jobs in
-        order, until the raid cap is reached. A pool is free once its run has left status; the job that
-        ran it waits until that run is read, the other jobs don't."""
+        order, until the raid cap is reached. A pool is free once its run has left status and its rest after
+        a failed try is over; the job that ran it waits until that run is read, the other jobs don't."""
         if self.stopping():
             return []
-        taken = {flight.pool for flight in self.going()}
+        now = self.deps.clock()
+        resting = {pool for pool, until in self.resting.items() if until > now}
+        taken = {flight.pool for flight in self.going()} | resting
         unread = {(id(flight.job), flight.pool) for flight in self.flights.values() if flight.ended_at is not None}
         room = self.max_raids - len(self.going())
         starts: list[tuple[Job, str, int]] = []
@@ -250,24 +282,25 @@ class Window:
         return starts
 
     def start_free_pools(self) -> None:
-        # a refused start fails its job and frees the pool for the next job, so plan again
         started = 0
         while started < START_BATCH and (starts := self.plan()):
             for job, pool, count in starts[:START_BATCH - started]:
-                if not job.failed:
+                if job.wants(pool):
                     before = len(self.flights)
                     self.start(job, pool, count)
                     started += len(self.flights) - before
 
     def start(self, job: Job, pool: str, count: int) -> None:
         command = dc.start_command(job.scenario, pool, job.diff, count)
+        if pool not in job.tried:
+            job.tried.append(pool)
         try:
             run_id = dc.start_run(self.deps.call, command, self.deps.clock, self.deps.sleep,
                                   (soap.SoapUnavailable,))
         except dc.DriverOffline as exc:
             raise Stop(f"the DC test driver never got online: {exc}") from None
         except dc.StartRefused as exc:
-            self.fail(job, f"DC refused `{command}`: {exc}")
+            self.missed(job, pool, f"DC refused `{command}`: {exc}")
             return
         self.flights[run_id] = Flight(run_id, job, pool)
         self.most_in_flight = max(self.most_in_flight, len(self.going()))
@@ -277,6 +310,30 @@ class Window:
         if job.failed is None:
             job.failed = reason
             self.say(f"{job.name} failed, its other pools stop taking it: {reason}")
+
+    def rest(self, pool: str, seconds: float) -> None:
+        self.resting[pool] = max(self.resting.get(pool, 0.0), self.deps.clock() + seconds)
+
+    def missed(self, job: Job, pool: str, reason: str) -> None:
+        if job.failed:
+            return
+        held = job.first_pools_missed()
+        misses = job.misses[pool] = job.misses.get(pool, 0) + 1
+        job.last_miss = reason
+        if misses > RETRIES:
+            self.rest(pool, BACKOFF_S)
+            job.skipped[pool] = f"{misses} tries failed before a pull, the last: {reason}"
+            self.say(f"{job.name}: skips {pool} after {job.skipped[pool]}")
+            if all(name in job.skipped for name in job.pools):
+                self.fail(job, f"every pool was skipped, {pool} after {job.skipped[pool]}")
+                return
+        else:
+            wait = BACKOFF_S * misses
+            self.rest(pool, wait)
+            self.say(f"{job.name}: {pool} rests {wait:.0f} s, then retry {misses} of {RETRIES}: {reason}")
+        if not held and job.first_pools_missed() and self.runs_of(job):
+            self.say(f"{job.name}: each of its first {FIRST_POOLS} pools failed before a pull, so it starts no new "
+                     f"run until its {self.runs_of(job)} other run(s) are read")
 
     def poll(self) -> None:
         """Mark every run that left .dc test status as ended."""
@@ -322,8 +379,8 @@ class Window:
             self.judge(flight, run, self.take(flight, run))
         for flight in lost:
             del self.flights[flight.run_id]
-            self.fail(flight.job, f"{flight.run_id} on {flight.pool} left .dc test status without a record "
-                                  "in DC's run log")
+            self.missed(flight.job, flight.pool, f"{flight.run_id} on {flight.pool} left .dc test status without "
+                                                 "a record in DC's run log")
         return True
 
     def take(self, flight: Flight, run: dc.Run) -> list[PullRow]:
@@ -340,9 +397,10 @@ class Window:
         job = flight.job
         if not rows:
             reason = f": {run.fail_reason}" if run.fail_reason else ""
-            self.fail(job, f"{run.run_id} on {flight.pool} ended {run.result or 'without a verdict'} "
-                           f"without a pull{reason}")
+            self.missed(job, flight.pool, f"{run.run_id} on {flight.pool} ended {run.result or 'without a verdict'} "
+                                          f"without a pull{reason}")
             return
+        job.reached_pull = True
         built = [row.trace.built for row in rows if row.trace and row.trace.built]
         if not any(when < job.head_time for when in built):
             return

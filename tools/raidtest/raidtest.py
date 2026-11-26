@@ -22,9 +22,9 @@ earliest job that still wants it, at most --max-raids runs at once. With --repor
 is written to <dir>/<dir name>-<boss>.md as soon as the job is finished, and stdout carries only the
 window's header, the report files and the load line.
 
-Exit codes: 0 every pool got enough valid pulls (in a window, every job's), 1 a cap ran out first, 2
-refused before touching the server, 3 stopped on a failure (build, restart, driver, crash, a refused
-start) or, in a window, a job failed.
+Exit codes: 0 every pool got enough valid pulls (in a window, every job's but its skipped pools), 1 a cap
+ran out first, 2 refused before touching the server, 3 stopped on a failure (build, restart, driver,
+crash, a refused start) or, in a window, a job failed.
 """
 from __future__ import annotations
 
@@ -384,6 +384,7 @@ class JobReports:
             line = f"{pool}: the cap of {job.cap} pulls ran out with {valid} valid."
             if valid < job.pulls and job.pulled.get(pool, 0) >= job.cap and line not in notes:
                 notes.append(line)
+        notes += [line for line in job.skip_notes() if line not in notes]
         if job.failed:
             notes.append(f"The job failed: {job.failed}")
         elif stopped:
@@ -436,7 +437,7 @@ class JobReports:
 def job_verdict(job: window.Job, stopped: str | None) -> str:
     if job.failed:
         return f"failed: {job.failed}"
-    if all(len(job.state.counted.get(pool, [])) >= job.pulls for pool in job.pools):
+    if all(len(job.state.counted.get(pool, [])) >= job.pulls for pool in job.pools if pool not in job.skipped):
         return "done"
     if stopped:
         return "stopped"
@@ -540,11 +541,14 @@ def run_window(args, deps: Deps) -> int:
                 valid = len(job.state.counted.get(pool, []))
                 if valid < job.pulls and job.pulled[pool] >= job.cap:
                     job.state.notes.append(f"{pool}: the cap of {job.cap} pulls ran out with {valid} valid.")
+            job.state.notes += job.skip_notes()
+            job.state.skipped = list(job.skipped)
             verdict = job_verdict(job, summary.stopped)
             job.state.stopped = job.failed or (summary.stopped if verdict == "stopped" else None)
             summary.jobs.append(JobLine(job.number, job.label, job.state.boss, job.diff, job.head_sha, verdict,
                                         [(pool, len(job.state.counted.get(pool, [])), job.pulled[pool])
-                                         for pool in job.pools]))
+                                         for pool in job.pools],
+                                        [(pool, job.skipped[pool]) for pool in job.pools if pool in job.skipped]))
             traces.update((row.trace.path, row.trace) for row in job.state.rows if row.trace)
         summary.traces = list(traces.values())
         render_window_header(summary, deps.out)
