@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_VALITHRIA_H
 #define PLAYERBOTS_ICCTRIGGERS_VALITHRIA_H
 
-#include "ICCHelpers_Valithria.h"
+#include "ValithriaTargets.h"
 #include "ICCRaidWideTriggers.h"
 #include "Trigger.h"
 
@@ -79,7 +79,7 @@ class IccValithriaTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc valithria target";
 
-    IccValithriaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetVdTarget) {}
+    IccValithriaTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccValithria::GetVdTarget) {}
 };
 
 class IccValithriaHealTrigger : public Trigger

@@ -9,6 +9,15 @@
 #include "Creature.h"
 #include "Playerbots.h"
 #include "Position.h"
+#include "ValithriaControl.h"
+#include "ValithriaDream.h"
+#include "ValithriaHazards.h"
+#include "ValithriaHealers.h"
+#include "ValithriaKite.h"
+#include "ValithriaPush.h"
+#include "ValithriaTanks.h"
+
+using namespace IccValithria;
 
 bool IccValithriaDodgeTrigger::IsActive() { return IsVdInDanger(botAI); }
 

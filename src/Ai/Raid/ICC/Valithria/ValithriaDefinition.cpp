@@ -8,12 +8,19 @@
 
 #include "ValithriaActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Valithria.h"
+#include "ValithriaCommon.h"
+#include "ValithriaHealers.h"
+#include "ValithriaKite.h"
 #include "ValithriaMultipliers.h"
 #include "ICCSeams.h"
+#include "ValithriaState.h"
+#include "ValithriaTanks.h"
+#include "ValithriaTargets.h"
 #include "ValithriaTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccValithria;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

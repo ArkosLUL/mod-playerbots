@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Valithria.h"
+#include "ValithriaTargets.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
@@ -111,7 +111,7 @@ class IccValithriaTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc valithria target";
 
-    IccValithriaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetVdTarget) {}
+    IccValithriaTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccValithria::GetVdTarget) {}
 };
 
 class IccValithriaInterruptAction : public Action

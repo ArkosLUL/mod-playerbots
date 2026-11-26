@@ -4,17 +4,25 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_VALITHRIA_H
-#define PLAYERBOTS_ICCHELPERS_VALITHRIA_H
+#ifndef PLAYERBOTS_ICCVALITHRIACOMMON_H
+#define PLAYERBOTS_ICCVALITHRIACOMMON_H
+
+#include <string>
+#include <vector>
 
 #include "Define.h"
+#include "ICCData.h"
+#include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidEncounter.h"
 
 class Creature;
+class InstanceScript;
+class Player;
 class PlayerbotAI;
-class Unit;
 
+namespace IccValithria
+{
 constexpr uint32 VD_DATA_VALITHRIA_GUID = 10;
 constexpr uint32 VD_DATA_COMBAT_TRIGGER_GUID = 35;
 
@@ -48,17 +56,13 @@ static_assert(VD_STAND_PARK < VD_STAND_UNPARK, "a walk has to end inside its own
 
 constexpr uint8 VD_NIGHTMARE_STACK_CAP = 25;
 
-enum class VdFlight : uint8
-{
-    None,
-    Refresh,
-    Gather,
-    Cloud,
-    Human,
-    Hover,
-    Descend,
-    Land
-};
+constexpr float SCAN_RANGE = 100.0f;
+constexpr float COLUMN_RADIUS = 3.0f;
+constexpr uint32 COLUMN_LIVE_MS = 2500;
+constexpr float BURST_RADIUS = 15.0f;
+constexpr float VOID_RADIUS = 6.0f;
+constexpr float DANGER_PAD = 0.75f;
+constexpr float CLEAR_PAD = 2.5f;
 
 bool VdGateOpen(PlayerbotAI* botAI, uint32 encounterId);
 inline constexpr EncounterGate VdGate{&VdGateOpen, &BossStateGateLive};
@@ -67,40 +71,19 @@ bool IsVdLive(PlayerbotAI* botAI);
 Creature* GetVdValithria(PlayerbotAI* botAI);
 bool IsVdDreaming(PlayerbotAI* botAI);
 
-Unit* GetVdTarget(PlayerbotAI* botAI);
-Unit* GetVdTankTaunt(PlayerbotAI* botAI);
-Unit* GetVdZombieToSnare(PlayerbotAI* botAI, char const*& spell);
-
-bool IsVdInDanger(PlayerbotAI* botAI);
-bool FindVdDodgeSpot(PlayerbotAI* botAI, Position& spot);
-bool GetVdVoidStep(PlayerbotAI* botAI, Position& spot);
-
-bool IsVdKiting(PlayerbotAI* botAI);
-bool GetVdKiteLeg(PlayerbotAI* botAI, Position& leg);
-
-bool GetVdPortalWalk(PlayerbotAI* botAI, Position& spot, Creature*& portal);
-bool IsVdHoldingPortal(PlayerbotAI* botAI);
-Creature* GetVdHealTarget(PlayerbotAI* botAI);
-
-VdFlight GetVdFlight(PlayerbotAI* botAI, Position& dest);
-
-bool IsVdPushWindow(PlayerbotAI* botAI);
-char const* GetVdLust(PlayerbotAI* botAI);
-Creature* GetVdGuardianSpiritTarget(PlayerbotAI* botAI);
-bool IsVdBeaconOnHer(PlayerbotAI* botAI);
-Creature* GetVdBeaconTarget(PlayerbotAI* botAI);
-Unit* GetVdInterrupt(PlayerbotAI* botAI, char const*& spell);
-Unit* GetVdFreedom(PlayerbotAI* botAI, char const*& spell);
-uint32 GetVdTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsVdTankDefensiveHeld(PlayerbotAI* botAI);
-
-bool IsVdMovementOwned(PlayerbotAI* botAI);
-bool IsVdKiteHeld(PlayerbotAI* botAI);
-
-bool IsVdSplashHeld(PlayerbotAI* botAI);
-
-void TickVdEncounter(PlayerbotAI* botAI);
-
-uint8 IccValithriaResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+bool IsHealer(Player* player);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+void NoteDerived(Player* bot, char const* key, char const* value);
+InstanceScript* IccInstance(Player* bot);
+Creature* SlotCreature(Player* bot, uint32 data);
+bool InProgress(Player* bot);
+std::vector<Player*> MembersOnMap(Player* bot);
+std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+bool Dreaming(Player* player);
+uint32 VigorId(Player* bot);
+bool LandingPending(Player* bot);
+}
 
 #endif

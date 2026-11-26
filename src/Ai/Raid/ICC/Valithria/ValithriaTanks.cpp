@@ -1,0 +1,171 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "ValithriaTanks.h"
+
+#include <tuple>
+#include <vector>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidHumanTankCall.h"
+#include "RaidTankDefensive.h"
+#include "SpellMgr.h"
+#include "Timer.h"
+
+using namespace EncounterHelpers;
+
+namespace IccValithria
+{
+namespace
+{
+constexpr float TAUNT_RANGE = 30.0f;
+constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+
+float TankDefensivePct(Player* tank)
+{
+    return tank->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_VD_GUT_SPRAY, tank)) ? VD_TANK_SPRAYED_PCT
+                                                                                      : VD_TANK_DEFENSIVE_PCT;
+}
+
+bool AbominationHits(VdState const& st, Player* bot, Player* member)
+{
+    for (Creature* abomination : Resolve(bot, st.abominations))
+        if (abomination->GetVictim() == member)
+            return true;
+
+    return false;
+}
+}
+
+bool HoldsAbomination(VdState const& st, Player* bot)
+{
+    auto const itr = st.tank.find(bot->GetGUID());
+    Creature* abomination = itr != st.tank.end() ? bot->GetMap()->GetCreature(itr->second) : nullptr;
+    return abomination && abomination->IsAlive() && abomination->GetVictim() == bot;
+}
+
+void AssignAbominations(VdState& st, Player* bot, std::vector<Player*> const& members)
+{
+    std::vector<ObjectGuid> lapsed;
+    for (auto const& [holder, guid] : st.tank)
+    {
+        Creature* abomination = bot->GetMap()->GetCreature(guid);
+        Player* member = ObjectAccessor::GetPlayer(*bot, holder);
+        if (!abomination || !abomination->IsAlive() || !member || !member->IsAlive() ||
+            !IccSameInstance(bot, member))
+            lapsed.push_back(holder);
+    }
+    for (ObjectGuid const& holder : lapsed)
+        st.tank.erase(holder);
+
+    for (Creature* abomination : Resolve(bot, st.abominations))
+    {
+        bool owned = false;
+        for (auto const& [holder, guid] : st.tank)
+            owned = owned || guid == abomination->GetGUID();
+        if (owned)
+            continue;
+
+        Player* best = nullptr;
+        for (Player* member : members)
+        {
+            if (!IsDutyBot(member) || !IsTankPlayer(member) || Dreaming(member) || st.tank.count(member->GetGUID()))
+                continue;
+
+            if (!best || std::make_tuple(member->GetExactDist2d(abomination), member->GetGUID()) <
+                             std::make_tuple(best->GetExactDist2d(abomination), best->GetGUID()))
+                best = member;
+        }
+
+        if (best)
+            st.tank[best->GetGUID()] = abomination->GetGUID();
+    }
+}
+
+void CallHumanTank(VdState& st, Player* sender, std::vector<Player*> const& members, uint32 now)
+{
+    if (st.humanCallRan && getMSTimeDiff(st.humanCallMs, now) < HUMAN_CALL_CHECK_MS)
+        return;
+
+    st.humanCallRan = true;
+    st.humanCallMs = now;
+    for (Player* member : members)
+    {
+        if (IsDutyBot(member) || !IsTankPlayer(member) || member->GetHealthPct() >= TankDefensivePct(member) ||
+            !AbominationHits(st, sender, member))
+            continue;
+
+        if (uint32 const spellId = ReadyTankDefensiveSpell(member, true, 0, 0))
+            CallHumanTankDefensive(sender, member, spellId, 0, "you are low", "vd.humancall");
+    }
+}
+
+Unit* GetVdTankTaunt(PlayerbotAI* botAI)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot) || Dreaming(bot) || !ClassTauntReady(botAI))
+        return nullptr;
+
+    auto const reachable = [bot](Unit* unit)
+    { return bot->GetExactDist(unit) <= TAUNT_RANGE && bot->IsWithinLOSInMap(unit); };
+
+    auto const owned = st->tank.find(bot->GetGUID());
+    Creature* abomination = owned != st->tank.end() ? bot->GetMap()->GetCreature(owned->second) : nullptr;
+    bool const holding = abomination && abomination->IsAlive();
+    if (holding && abomination->GetVictim() != bot && reachable(abomination))
+        return abomination;
+
+    auto const onHealer = [](Unit* add)
+    {
+        Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
+        return victim && IsHealer(victim);
+    };
+
+    Creature* best = nullptr;
+    for (Creature* add : Resolve(bot, st->adds))
+    {
+        bool const wanted = add->GetEntry() == NPC_ROT_WORM ||
+                            (!holding && add->GetEntry() == NPC_BLISTERING_ZOMBIE);
+        if (!wanted || !onHealer(add) || !reachable(add))
+            continue;
+
+        if (!best || bot->GetExactDist(add) < bot->GetExactDist(best))
+            best = add;
+    }
+
+    return best;
+}
+
+uint32 GetVdTankDefensive(PlayerbotAI* botAI, char const* noteKind)
+{
+    VdState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot))
+        return 0;
+
+    if (bot->GetHealthPct() >= TankDefensivePct(bot) || !HoldsAbomination(*st, bot))
+    {
+        if (noteKind)
+            NoteDerived(bot, noteKind, "idle");
+
+        return 0;
+    }
+
+    return NextTankDefensive(botAI, bot, noteKind, true);
+}
+
+bool IsVdTankDefensiveHeld(PlayerbotAI* botAI)
+{
+    return LiveState(botAI) && botAI->GetBot()->GetHealthPct() >= VD_TANK_LAST_RESORT_PCT;
+}
+}
