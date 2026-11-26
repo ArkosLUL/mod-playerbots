@@ -10,8 +10,8 @@
 #include <string>
 
 #include "Action.h"
+#include "BloodQueenTargets.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_BloodQueen.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidAntiFear.h"
@@ -159,7 +159,7 @@ class IccBqlTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc bql target";
 
-    IccBqlTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetBqlTarget) {}
+    IccBqlTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccBloodQueen::GetBqlTarget) {}
 };
 
 class IccBqlStandAction : public IccBqlWalkAction

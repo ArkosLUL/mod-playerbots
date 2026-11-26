@@ -6,13 +6,18 @@
 
 #include "BloodQueenMultipliers.h"
 
+#include "BloodQueenCommon.h"
+#include "BloodQueenFear.h"
+#include "BloodQueenMindControl.h"
+#include "BloodQueenTargets.h"
 #include "Creature.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_BloodQueen.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "Timer.h"
+
+using namespace IccBloodQueen;
 
 namespace
 {

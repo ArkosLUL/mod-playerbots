@@ -4,21 +4,22 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_BLOODQUEEN_H
-#define PLAYERBOTS_ICCHELPERS_BLOODQUEEN_H
+#ifndef PLAYERBOTS_ICCBLOODQUEENCOMMON_H
+#define PLAYERBOTS_ICCBLOODQUEENCOMMON_H
 
+#include <string>
 #include <vector>
 
 #include "Define.h"
 #include "Position.h"
-#include "RaidBurstWindow.h"
-#include "RaidDefensive.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccBloodQueen
+{
 constexpr uint32 NPC_BQL_BLOOD_QUEEN = 37955;
 constexpr uint32 NPC_BQL_SWARMING_SHADOWS = 38163;
 constexpr uint32 BQL_DATA_BLOOD_QUEEN = 8;
@@ -108,48 +109,29 @@ enum class IccBqlPhase : uint8
     Air,
 };
 
+constexpr float SHADOW_RADIUS = 4.0f;
+constexpr float SHADOW_TRIGGER = SHADOW_RADIUS + 0.5f;
+constexpr float SHADOW_CLEAR = SHADOW_RADIUS + BQL_STAND_PARK + 1.0f;
+
 IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss);
 
 bool IsBqlLive(PlayerbotAI* botAI);
 Creature* GetBqlQueen(PlayerbotAI* botAI);
 
-Unit* GetBqlTarget(PlayerbotAI* botAI);
-Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
-bool IsBqlBraked(PlayerbotAI* botAI);
-
-bool IsBqlBiting(PlayerbotAI* botAI);
-Player* GetBqlBiteTarget(PlayerbotAI* botAI);
-Unit* GetBqlFrenzyCc(PlayerbotAI* botAI, uint32& spellId);
-bool IsBqlVampireInSplash(PlayerbotAI* botAI, float range);
-
-bool IsBqlPactMember(PlayerbotAI* botAI);
-bool GetBqlPactWalk(PlayerbotAI* botAI, Position& spot);
-bool IsBqlShadowCarrier(PlayerbotAI* botAI);
-bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot);
-bool IsBqlInShadow(PlayerbotAI* botAI);
-bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot);
-Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held);
-
-bool IsBqlHoldingStand(PlayerbotAI* botAI);
-bool IsBqlHoldingTankStand(PlayerbotAI* botAI);
-bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot);
-bool IsBqlMovementOwned(PlayerbotAI* botAI);
-
-bool IsBqlFearWindow(PlayerbotAI* botAI);
-bool IsBqlSelfWardDue(PlayerbotAI* botAI);
-Player* GetBqlMassDispelTarget(PlayerbotAI* botAI);
-
-bool GetBqlWhirlHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-RaidCover GetBqlWhirlCover(PlayerbotAI* botAI);
-bool IsBqlWhirlCoverHeld(PlayerbotAI* botAI);
-
-uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsBqlTankDefensiveHeld(PlayerbotAI* botAI);
-
-void TickBqlEncounter(PlayerbotAI* botAI);
-
-RaidBurstWindow IccBloodQueenBurstWindow(PlayerbotAI* botAI);
-std::vector<uint32> const& GetBqlOpenerBosses(PlayerbotAI* botAI);
-uint8 IccBloodQueenResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+bool Is25(Player* bot);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+void NoteDerived(Player* bot, char const* key, char const* value);
+bool IsMindControlled(Unit* member);
+Creature* QueenUnit(Player* bot);
+IccBqlPhase PhaseOf(Unit* boss);
+bool IsFrenzied(Player* member);
+bool IsVampire(Player* member);
+bool IsCarrier(Player* member);
+bool IsPactWalker(Player* member);
+bool OnSideDuty(Player* bot);
+std::vector<Player*> MembersOnMap(Player* bot);
+}
 
 #endif

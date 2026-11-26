@@ -1,0 +1,267 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "BloodQueenShadows.h"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "EncounterHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+
+using namespace EncounterHelpers;
+
+namespace IccBloodQueen
+{
+namespace
+{
+constexpr float LANE_CLEAR = SHADOW_RADIUS + 1.5f;
+constexpr float LANE_STEP = 5.0f;
+constexpr float LANE_REACHED = 3.0f;
+constexpr float LANE_INNER_PENALTY = 6.0f;
+constexpr float LANE_RUN_WANTED = 45.0f;
+constexpr float DODGE_SWEEP = 15.0f;
+constexpr float MELEE_KEEP = 3.0f;
+
+constexpr float DETOUR_SWEEP = 16.0f;
+constexpr float DETOUR_MAX_EXTRA = 8.0f;
+constexpr float DETOUR_REACHED = 2.0f;
+
+bool IsShadowWalker(Player* member) { return IsCarrier(member) && !IsFrenzied(member); }
+
+Position const* LanePoints(uint8 lane, int16& count)
+{
+    if (lane == 0)
+    {
+        count = static_cast<int16>(sizeof(ICC_BQL_LANE_OUTER) / sizeof(ICC_BQL_LANE_OUTER[0]));
+        return ICC_BQL_LANE_OUTER;
+    }
+
+    count = static_cast<int16>(sizeof(ICC_BQL_LANE_INNER) / sizeof(ICC_BQL_LANE_INNER[0]));
+    return ICC_BQL_LANE_INNER;
+}
+
+bool LanePointClear(BqlState const& st, Position const& point, ObjectGuid ignore = ObjectGuid::Empty)
+{
+    for (size_t i = 0; i < st.shadows.size(); ++i)
+        if ((!ignore || st.shadowOwners[i] != ignore) && st.shadows[i].GetExactDist2d(point) < LANE_CLEAR)
+            return false;
+
+    return true;
+}
+
+bool PlanLane(BqlState const& st, Player* bot, LanePlan& plan)
+{
+    bool found = false;
+    float bestScore = 0.0f;
+    for (uint8 lane = 0; lane < 2; ++lane)
+    {
+        int16 count = 0;
+        Position const* points = LanePoints(lane, count);
+        int16 entry = -1;
+        for (int16 i = 0; i < count; ++i)
+            if (LanePointClear(st, points[i]) &&
+                (entry < 0 || bot->GetExactDist2d(points[i]) < bot->GetExactDist2d(points[entry])))
+                entry = i;
+
+        if (entry < 0)
+            continue;
+
+        for (int8 dir : {int8(1), int8(-1)})
+        {
+            float run = 0.0f;
+            for (int16 k = entry + dir; k >= 0 && k < count && LanePointClear(st, points[k]); k += dir)
+                run += LANE_STEP;
+
+            float const score = bot->GetExactDist2d(points[entry]) + (lane ? LANE_INNER_PENALTY : 0.0f) +
+                                2.0f * std::max(0.0f, LANE_RUN_WANTED - run);
+            if (!found || score < bestScore)
+            {
+                found = true;
+                bestScore = score;
+                plan.lane = lane;
+                plan.dir = dir;
+                plan.next = entry;
+            }
+        }
+    }
+
+    return found;
+}
+}
+
+void UpdateLane(BqlState& st, Player* bot)
+{
+    ObjectGuid const guid = bot->GetGUID();
+    if (!IsCarrier(bot))
+    {
+        st.lanes.erase(guid);
+        if (st.curve.count(guid))
+            st.curve.erase(guid);
+
+        return;
+    }
+
+    auto itr = st.lanes.find(guid);
+    bool replan = itr == st.lanes.end();
+    if (!replan)
+    {
+        LanePlan& plan = itr->second;
+        int16 count = 0;
+        Position const* points = LanePoints(plan.lane, count);
+        while (plan.next >= 0 && plan.next < count && bot->GetExactDist2d(points[plan.next]) <= LANE_REACHED)
+            plan.next += plan.dir;
+
+        replan = plan.next < 0 || plan.next >= count || !LanePointClear(st, points[plan.next], guid);
+    }
+
+    if (replan)
+    {
+        LanePlan plan;
+        if (!PlanLane(st, bot, plan))
+        {
+            st.lanes.erase(guid);
+            if (st.curve.count(guid))
+                st.curve.erase(guid);
+
+            return;
+        }
+
+        st.lanes[guid] = plan;
+    }
+
+    LanePlan const& plan = st.lanes[guid];
+    st.curve[guid] = static_cast<uint8>(plan.lane * 2 + (plan.dir > 0 ? 1 : 2));
+}
+
+bool IsBqlShadowCarrier(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsShadowWalker(botAI->GetBot()); }
+
+bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsShadowWalker(bot))
+        return false;
+
+    auto const itr = st->lanes.find(bot->GetGUID());
+    if (itr == st->lanes.end())
+        return false;
+
+    int16 count = 0;
+    Position const* points = LanePoints(itr->second.lane, count);
+    if (itr->second.next < 0 || itr->second.next >= count)
+        return false;
+
+    spot = points[itr->second.next];
+    return true;
+}
+
+bool IsBqlInShadow(PlayerbotAI* botAI)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || OnSideDuty(bot))
+        return false;
+
+    bool const inside = InShadow(*st, bot->GetPosition(), SHADOW_TRIGGER);
+    if (!inside)
+        NoteDerived(bot, "bql.dodge", "none");
+
+    return inside;
+}
+
+bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return false;
+
+    std::vector<HazardCircle> hazards;
+    for (Position const& shadow : st->shadows)
+        hazards.emplace_back(shadow, SHADOW_CLEAR);
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    bool const melee = target && !PlayerbotAI::IsRanged(bot);
+    Position found;
+    if (melee)
+        found = FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f,
+                                                  nullptr,
+                                                  [target](float x, float y)
+                                                  {
+                                                      return target->GetExactDist2d(x, y) <=
+                                                             target->GetCombatReach() + MELEE_KEEP;
+                                                  });
+
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+        found = FindNearestPositionClearOfHazards(bot, hazards, DODGE_SWEEP, nullptr);
+
+    if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
+    {
+        NoteDerived(bot, "bql.dodge", "blocked");
+        return false;
+    }
+
+    NoteDerived(bot, "bql.dodge", melee ? "melee" : "clear");
+    spot = found;
+    return true;
+}
+
+Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held)
+{
+    BqlState const* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return goal;
+
+    std::vector<HazardCircle> crossings;
+    std::vector<HazardCircle> spots;
+    Position const from = bot->GetPosition();
+    for (Position const& shadow : st->shadows)
+    {
+        spots.emplace_back(shadow, SHADOW_CLEAR);
+        if (shadow.GetExactDist2d(from) >= SHADOW_TRIGGER && shadow.GetExactDist2d(goal) >= SHADOW_TRIGGER)
+            crossings.emplace_back(shadow, SHADOW_TRIGGER);
+    }
+
+    auto const clear = [&crossings](Position const& a, Position const& b)
+    {
+        return std::none_of(crossings.begin(), crossings.end(),
+                            [&](HazardCircle const& shadow) { return SegmentCrossesCircle(a, b, shadow); });
+    };
+
+    if (held && bot->GetExactDist2d(*held) > DETOUR_REACHED && clear(from, *held) && clear(*held, goal))
+        return *held;
+
+    if (clear(from, goal))
+    {
+        NoteDerived(bot, "bql.detour", "none");
+        return goal;
+    }
+
+    float const straight = from.GetExactDist2d(goal);
+    Position const via = FindNearestPositionClearOfHazards(
+        bot, spots, DETOUR_SWEEP, 2.0f, static_cast<float>(M_PI) / 8.0f, &goal,
+        [&](float x, float y)
+        {
+            Position const point(x, y, from.GetPositionZ());
+            return from.GetExactDist2d(point) + point.GetExactDist2d(goal) <= straight + DETOUR_MAX_EXTRA &&
+                   clear(from, point) && clear(point, goal);
+        });
+
+    if (via.GetPositionX() == 0.0f && via.GetPositionY() == 0.0f)
+    {
+        NoteDerived(bot, "bql.detour", "blocked");
+        return goal;
+    }
+
+    NoteDerived(bot, "bql.detour", "via");
+    return via;
+}
+}

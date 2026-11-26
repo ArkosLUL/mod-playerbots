@@ -6,11 +6,22 @@
 
 #include "BloodQueenTriggers.h"
 
+#include "BloodQueenBites.h"
+#include "BloodQueenCommon.h"
+#include "BloodQueenDefensives.h"
+#include "BloodQueenFear.h"
+#include "BloodQueenMindControl.h"
+#include "BloodQueenPact.h"
+#include "BloodQueenShadows.h"
+#include "BloodQueenStands.h"
+#include "BloodQueenTanks.h"
 #include "Creature.h"
 #include "ICCSeams.h"
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidDefensive.h"
+
+using namespace IccBloodQueen;
 
 bool IccBqlDodgeTrigger::IsActive() { return IsBqlInShadow(botAI); }
 

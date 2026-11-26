@@ -7,6 +7,22 @@
 #ifndef PLAYERBOTS_ICCBLOODQUEEN_H
 #define PLAYERBOTS_ICCBLOODQUEEN_H
 
-#include "ICCHelpers_BloodQueen.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccBloodQueen
+{
+RaidBurstWindow IccBloodQueenBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetBqlOpenerBosses(PlayerbotAI* botAI);
+uint8 IccBloodQueenResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccBloodQueen::GetBqlOpenerBosses;
+using IccBloodQueen::IccBloodQueenBurstWindow;
+using IccBloodQueen::IccBloodQueenResistSchools;
 
 #endif
