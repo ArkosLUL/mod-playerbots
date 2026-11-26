@@ -136,7 +136,7 @@ static bool SwarmFloor(PlayerbotAI* botAI)
 
 static std::vector<ObjectGuid> const& ColdCarriers(Player* bot)
 {
-    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
     return memo.Get(bot, [bot](std::vector<ObjectGuid>& carriers)
     {
         uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
@@ -152,7 +152,7 @@ static std::vector<ObjectGuid> const& ColdCarriers(Player* bot)
 
 static std::vector<ObjectGuid> const& TankPlayers(Player* bot)
 {
-    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
     return memo.Get(bot, [bot](std::vector<ObjectGuid>& tanks)
     {
         ForEachGroupMember(bot, [&](Player* member)
@@ -312,7 +312,7 @@ struct ColdCarrierAtRisk
 
 static std::vector<ObjectGuid> HealsOnTheWay(Player* healer, bool own = false)
 {
-    thread_local GroupMemo<std::vector<HealOnTheWay>> memo;
+    thread_local ToCGroupMemo<std::vector<HealOnTheWay>> memo;
     std::vector<HealOnTheWay> const& heals =
         memo.Get(healer, [healer](std::vector<HealOnTheWay>& casts)
         {
@@ -472,7 +472,7 @@ static uint8 SwarmHealTier(PlayerbotAI* botAI, Player* member, uint32 cold)
 // has to list everyone SwarmHealTier ranks under SWARM_HEAL_TIERS, so change both together
 static std::vector<ObjectGuid> const& SwarmHealable(Player* bot)
 {
-    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
     return memo.Get(bot, [bot](std::vector<ObjectGuid>& healable)
     {
         uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
@@ -556,7 +556,7 @@ Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
 
     bool const surfaced = state->phaseValue == AnubarakPhase::Surface || state->phaseValue == AnubarakPhase::Swarm;
     ObjectGuid const pickup = surfaced ? PickupGuid(bot, *state) : ObjectGuid::Empty;
-    thread_local GroupMemo<ObjectGuid> druidMemo;
+    thread_local ToCGroupMemo<ObjectGuid> druidMemo;
     ObjectGuid const druid = druidMemo.Get(
         bot,
         [bot, &pickup](ObjectGuid& first)
@@ -597,7 +597,7 @@ Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
             return tank;
     }
 
-    thread_local GroupMemo<ObjectGuid> healerMemo;
+    thread_local ToCGroupMemo<ObjectGuid> healerMemo;
     ObjectGuid const healer = healerMemo.Get(bot, [bot, &resable](ObjectGuid& lowest)
     {
         ForEachGroupMember(bot, [&](Player* member)

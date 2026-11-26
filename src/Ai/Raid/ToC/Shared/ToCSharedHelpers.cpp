@@ -61,4 +61,9 @@ ObjectGuid ToCGroupGuid(Player* bot)
     return group ? group->GetGUID() : ObjectGuid::Empty;
 }
 
+uint32 ToCInstanceId(Player* bot)
+{
+    return bot ? bot->GetInstanceId() : 0;
+}
+
 }

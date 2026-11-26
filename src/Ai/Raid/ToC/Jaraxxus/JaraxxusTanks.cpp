@@ -63,7 +63,7 @@ Unit* PickInfernal(Player* bot, JaraxxusScan const& scan)
 
 bool AnyLivingAssistTankOne(Player* bot)
 {
-    thread_local GroupMemo<bool> assistTankOne;
+    thread_local ToCGroupMemo<bool> assistTankOne;
     return assistTankOne.Get(bot, [bot](bool& any)
     {
         std::vector<Player*> const members = AliveMembersOnMap(bot);

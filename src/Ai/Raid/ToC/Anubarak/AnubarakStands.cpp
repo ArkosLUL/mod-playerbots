@@ -466,7 +466,7 @@ static bool AnyTankLow(Player* bot, AnubarakState const& state)
 
 static std::vector<ObjectGuid> const& HealerBots(Player* bot)
 {
-    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
     return memo.Get(bot, [bot](std::vector<ObjectGuid>& healers)
     {
         ForEachGroupMember(bot, [&](Player* member)

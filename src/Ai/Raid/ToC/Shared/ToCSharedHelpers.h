@@ -41,6 +41,7 @@ inline constexpr auto& GetToCHumanSkull = GetRaidHumanSkull;
 inline constexpr auto& ToCPetOffPick = RaidPetOffPick;
 
 ObjectGuid ToCGroupGuid(Player* bot);
+uint32 ToCInstanceId(Player* bot);
 
 template <typename T>
 class ToCGroupMemo
@@ -50,13 +51,15 @@ public:
     T const& Get(Player* bot, Fill&& fill, ObjectGuid const& key = ObjectGuid::Empty) const
     {
         ObjectGuid const group = ToCGroupGuid(bot);
+        uint32 const instance = ToCInstanceId(bot);
         uint32 const now = getMSTime();
-        if (group.IsEmpty() || !_valid || _ms != now || _group != group || _key != key)
+        if (group.IsEmpty() || !_valid || _ms != now || _instance != instance || _group != group || _key != key)
         {
             _value = T();
             fill(_value);
             _valid = !group.IsEmpty();
             _ms = now;
+            _instance = instance;
             _group = group;
             _key = key;
         }
@@ -67,6 +70,7 @@ public:
 private:
     mutable bool _valid = false;
     mutable uint32 _ms = 0;
+    mutable uint32 _instance = 0;
     mutable ObjectGuid _group;
     mutable ObjectGuid _key;
     mutable T _value{};

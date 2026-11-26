@@ -66,7 +66,7 @@ ObjectGuid CounterspellMage(Player* bot, Unit* target)
     if (!ChampionsOf(bot))
         return ObjectGuid::Empty;
 
-    thread_local GroupMemo<ObjectGuid> counterspellMage;
+    thread_local ToCGroupMemo<ObjectGuid> counterspellMage;
     return counterspellMage.Get(
         bot,
         [bot, group, target](ObjectGuid& chosen)

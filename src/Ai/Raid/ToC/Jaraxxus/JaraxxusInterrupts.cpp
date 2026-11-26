@@ -83,7 +83,7 @@ bool JaraxxusIsFelFireballInterrupter(Player* bot, Unit* boss)
     bool interrupter = JaraxxusIsFelFireballCasting(boss) && JaraxxusReadyInterrupt(bot, boss);
     if (interrupter)
     {
-        thread_local GroupMemo<ObjectGuid> fireballInterrupter;
+        thread_local ToCGroupMemo<ObjectGuid> fireballInterrupter;
         ObjectGuid const first = fireballInterrupter.Get(
             bot,
             [bot, boss](ObjectGuid& lowest)

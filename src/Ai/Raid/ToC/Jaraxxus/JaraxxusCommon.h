@@ -65,27 +65,6 @@ enum class JaraxxusFlameRole : uint8
 constexpr float SWEEP_RING_STEP = 2.0f;
 constexpr float SWEEP_ANGLE_STEP = static_cast<float>(M_PI) / 8.0f;
 
-template <typename T>
-class GroupMemo
-{
-public:
-    template <typename Fill>
-    T const& Get(Player* bot, Fill&& fill, ObjectGuid const& key = ObjectGuid::Empty)
-    {
-        if (_instanceId != bot->GetInstanceId())
-        {
-            _instanceId = bot->GetInstanceId();
-            _memo = TrialOfTheCrusaderHelpers::ToCGroupMemo<T>();
-        }
-
-        return _memo.Get(bot, std::forward<Fill>(fill), key);
-    }
-
-private:
-    uint32 _instanceId = 0;
-    TrialOfTheCrusaderHelpers::ToCGroupMemo<T> _memo;
-};
-
 Creature* ResolveAlive(Player* bot, ObjectGuid guid);
 Creature* FirstAlive(Player* bot, std::vector<ObjectGuid> const& guids);
 Unit* FindJaraxxus(Player* bot);

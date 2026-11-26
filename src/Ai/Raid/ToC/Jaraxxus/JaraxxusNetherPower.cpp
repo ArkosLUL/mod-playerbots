@@ -80,7 +80,7 @@ bool JaraxxusIsNetherPowerRemover(Player* bot)
     if (botClass != CLASS_PRIEST && botClass != CLASS_SHAMAN)
         return false;
 
-    thread_local GroupMemo<bool> nonHealingRemover;
+    thread_local ToCGroupMemo<bool> nonHealingRemover;
     bool const covered = nonHealingRemover.Get(bot, [bot](bool& any)
     {
         std::vector<Player*> const members = AliveMembersOnMap(bot);

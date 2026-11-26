@@ -206,11 +206,11 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
     bosses, `RaidWide/ToCOpenerHelpers.h`), `TOC_RESIST_AURA` (plus the wanted schools and whether fire
     wants Aura Mastery, `RaidWide/ToCResistAuraHelpers.h`). The `Opener` and `ResistAura` stems hold
     only that config and the context entries that build the raid-wide classes under ToC's names.
-- **Group walks** a trigger or multiplier reaches run once per group per ms through `ToCGroupMemo`
-  (`Shared/ToCSharedHelpers.h`), for upstream's O(1) trigger rule: guids only, keyed by the unit the
-  answer depends on (boss, twin, kill target), a groupless bot's answer kept to itself. A member's
-  change between two bots' ticks in one ms shows a tick later. A fill never reads its own memo: the
-  refresh rebuilds the answer in place.
+- **Group walks** a trigger or multiplier reaches run once per instance, group and ms through
+  `ToCGroupMemo` (`Shared/ToCSharedHelpers.h`), for upstream's O(1) trigger rule: guids only, keyed
+  by the unit the answer depends on (boss, twin, kill target), a groupless bot's answer kept to
+  itself. A member's change between two bots' ticks in one ms shows a tick later. A fill never reads
+  its own memo: the refresh rebuilds the answer in place.
 - `IsBotInFrontalCone` and `CastClassTaunt` live in `src/Util/EncounterHelpers.{h,cpp}`; ToC keeps no
   copies.
 

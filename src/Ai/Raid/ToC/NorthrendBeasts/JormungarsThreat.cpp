@@ -23,26 +23,14 @@ namespace ToCNorthrendBeasts
 {
 namespace
 {
-struct HunterMemo
-{
-    uint32 instanceId = 0;
-    ToCGroupMemo<std::vector<ObjectGuid>> hunters;
-};
-
 int32 HunterIndex(Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group)
         return -1;
 
-    thread_local HunterMemo memo;
-    if (memo.instanceId != bot->GetInstanceId())
-    {
-        memo.instanceId = bot->GetInstanceId();
-        memo.hunters = ToCGroupMemo<std::vector<ObjectGuid>>();
-    }
-
-    std::vector<ObjectGuid> const& hunters = memo.hunters.Get(bot, [group](std::vector<ObjectGuid>& out)
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
+    std::vector<ObjectGuid> const& hunters = memo.Get(bot, [group](std::vector<ObjectGuid>& out)
     {
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
         {

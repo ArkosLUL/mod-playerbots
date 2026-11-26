@@ -329,7 +329,7 @@ Player* GetSpikeTarget(Player* bot)
     if (!InToCInstance(bot))
         return nullptr;
 
-    thread_local GroupMemo<ObjectGuid> markedMemo;
+    thread_local ToCGroupMemo<ObjectGuid> markedMemo;
     ObjectGuid const guid = markedMemo.Get(bot, [bot](ObjectGuid& marked)
     {
         ForEachGroupMember(bot, [&](Player* member)

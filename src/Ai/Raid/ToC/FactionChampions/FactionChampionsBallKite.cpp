@@ -66,7 +66,7 @@ constexpr uint32 CAST_BREAK_HOLD_MS = 1000;
 
 std::vector<Player*> HealersOnMap(Player* bot)
 {
-    thread_local GroupMemo<std::vector<ObjectGuid>> memo;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> memo;
     std::vector<ObjectGuid> const& guids = memo.Get(bot, [bot](std::vector<ObjectGuid>& healers)
     {
         for (Player* member : GroupOnMap(bot))

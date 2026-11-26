@@ -176,7 +176,7 @@ bool GetAnubarakRedirect(Player* bot, AnubarakRedirect& out)
     if (!state || !bot->IsAlive() || bot->HasAura(SPELL_MARK))
         return false;
 
-    thread_local GroupMemo<RedirectRoster> redirectMemo;
+    thread_local ToCGroupMemo<RedirectRoster> redirectMemo;
     RedirectRoster const roster = redirectMemo.Get(bot, [bot](RedirectRoster& found)
     {
         ForEachGroupMember(bot, [&](Player* member)

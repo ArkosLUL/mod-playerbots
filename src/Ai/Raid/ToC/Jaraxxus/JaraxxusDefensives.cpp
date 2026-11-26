@@ -142,7 +142,7 @@ std::vector<Player*> GetJaraxxusPinnedCasters(Player* bot)
     if (!StateOf(bot))
         return pinned;
 
-    thread_local GroupMemo<std::vector<ObjectGuid>> pinnedCasters;
+    thread_local ToCGroupMemo<std::vector<ObjectGuid>> pinnedCasters;
     std::vector<ObjectGuid> const& casters = pinnedCasters.Get(bot, [bot](std::vector<ObjectGuid>& out)
     {
         for (Player* member : AliveMembersOnMap(bot))

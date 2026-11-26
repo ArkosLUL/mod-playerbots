@@ -34,7 +34,7 @@ Unit* IncinerateFleshTargetFor(Player* bot)
     if (!StateOf(bot))
         return nullptr;
 
-    thread_local GroupMemo<ObjectGuid> incinerateTarget;
+    thread_local ToCGroupMemo<ObjectGuid> incinerateTarget;
     ObjectGuid const guid = incinerateTarget.Get(bot, [bot](ObjectGuid& lowest)
     {
         for (Player* member : AliveMembersOnMap(bot))
