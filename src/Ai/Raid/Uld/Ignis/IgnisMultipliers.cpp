@@ -28,7 +28,8 @@
 #include "Timer.h"
 #include "UldActions.h"
 #include "UldData.h"
-#include "UldEncounter_Ignis.h"
+#include "IgnisCommon.h"
+#include "IgnisHazards.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -38,6 +39,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldIgnis;
 
 float IgnisFlameJetsHoldCastMultiplier::GetValue(Action* action)
 {
