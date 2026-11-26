@@ -83,6 +83,7 @@ struct ThorimEncounterState
 
     std::unordered_map<ObjectGuid, ThorimMine> mine;
     uint32 chainLightningEndMs = 0;
+    uint32 chainLightningStartMs = 0;
 
     RaidObs::ObsValue<uint32> runicSmashSide{"thorim.smashside"};
     uint32 runicSmashSeenMs = 0;

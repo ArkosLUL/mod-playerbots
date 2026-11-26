@@ -33,6 +33,10 @@
     thorim.py <file> --ringwait  each lit orb against the melee ring: walks and steps held until Chain Lightning
                                  landed, released by the landing or the cap, how long, and what the chain and the
                                  cone did to the waiters
+    thorim.py <file> --chaintiming each lit orb's Chain Lightning: cast start and landing after the lit stamp,
+                                 starts by 1 s, by 1.5 s and later, chain deaths before the first tank death and
+                                 those in casts started past 1 s, and each cast's overrun of whole 15 s cycles
+                                 since the cast before
     thorim.py <file> --spree     each Killing Spree from a ring bot in phase 2: how long after the lit orb it
                                  started, whether a Chain Lightning hit the rogue while it blinked or walked back,
                                  crossed groups through it and killed past it, and whether the cone hit it
@@ -140,6 +144,12 @@ CHAIN_LOOK_MS = (-1000, 3000)
 CAMP_CHAIN_BRIDGE = 4
 RELEASE_SLACK_MS = 500
 RING_CHAIN_WAIT = "thorim.ringchainwait"
+CHAIN_WAIT_CAP_MS = 1000
+CHAIN_PERIOD_MS = 15000
+CHAIN_CAST_LOOK_MS = (-500, 4000)
+CHAIN_LAND_LOOK_MS = 5000
+CHAIN_KILL_LOOK_MS = 3000
+CHAIN_START_BANDS = ((1000, "by 1.0 s"), (1500, "1.0-1.5 s"), (None, "past 1.5 s"))
 KILLING_SPREE = 51690
 SPREE_LOOK_MS = (-300, 5100)
 SPREE_WINDOW_MS = (5500, 9000)
@@ -1582,6 +1592,68 @@ def show_ringwait(trace: Trace) -> None:
           f"{total['cone hit']}, dead {total['cone dead']} ({total['early cone dead']} before the first tank death)")
 
 
+def chain_timing(trace: Trace, start: int) -> dict:
+    boss = thorim_guid(trace)
+    casts = sorted(rec["t"] for rec in trace.of("cast")
+                   if rec.get("sp") in CHAIN_LIGHTNING and rec.get("s") == boss and rec["t"] >= start)
+    landings = [cast[0]["t"] for cast in chain_casts(trace, start, set(trace.roles))]
+    first_tank = first_tank_death(trace, start)
+    deaths = [death["t"] for death in combat_deaths(trace) if blow_spell(death) in CHAIN_LIGHTNING
+              and death["t"] >= start and (first_tank is None or death["t"] <= first_tank)]
+    read = {"lits": 0, "uncast": 0, "starts": [], "landings": [], "bands": collections.Counter(), "late dead": 0,
+            "early dead": 0, "drift": []}
+    for lit in lit_orbs(trace, start):
+        read["lits"] += 1
+        cast = next((t for t in casts if CHAIN_CAST_LOOK_MS[0] <= t - lit <= CHAIN_CAST_LOOK_MS[1]), None)
+        land = next((t for t in landings if CHAIN_CAST_LOOK_MS[0] <= t - lit <= CHAIN_LAND_LOOK_MS), None)
+        if land is not None:
+            read["landings"].append(land - lit)
+        if cast is None:
+            read["uncast"] += 1
+            continue
+        delay = cast - lit
+        read["starts"].append(delay)
+        band = next(label for limit, label in CHAIN_START_BANDS if limit is None or delay <= limit)
+        read["bands"][band] += 1
+        dead = sum(1 for t in deaths if 0 <= t - cast <= CHAIN_KILL_LOOK_MS)
+        read["early dead"] += dead
+        read["late dead"] += dead if delay > CHAIN_WAIT_CAP_MS else 0
+    for before, after in zip(casts, casts[1:]):
+        cycles = round((after - before) / CHAIN_PERIOD_MS)
+        if cycles >= 1:
+            read["drift"].append(after - before - cycles * CHAIN_PERIOD_MS)
+    return read
+
+
+def show_chaintiming(trace: Trace) -> None:
+    print("CHAIN TIMING")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    if not lit_orbs(trace, start):
+        print("  no thorim.lightningorb probe or no lit orb in phase 2")
+        return
+    read = chain_timing(trace, start)
+
+    def seconds(values: list[int]) -> str:
+        values = [value / 1000.0 for value in values]
+        return (f"p50 {yd(quantile(values, .5))} p90 {yd(quantile(values, .9))} max "
+                f"{yd(max(values, default=None))} s")
+
+    bands = ", ".join(f"{label} {read['bands'][label]}" for _, label in CHAIN_START_BANDS)
+    print(f"  lit orbs {read['lits']}, with a cast {len(read['starts'])}, without {read['uncast']}; cast start after "
+          f"the lit {seconds(read['starts'])}, landing {seconds(read['landings'])}")
+    print(f"  starts {bands}; chain deaths before the first tank death {read['early dead']}, "
+          f"{read['late dead']} in casts started past {CHAIN_WAIT_CAP_MS / 1000.0:.1f} s")
+    drift = [value / 1000.0 for value in read["drift"]]
+    print(f"  each cast past a whole {CHAIN_PERIOD_MS // 1000} s cycle after the one before: p50 "
+          f"{yd(quantile(drift, .5))} p90 {yd(quantile(drift, .9))} max {yd(max(drift, default=None))} s over "
+          f"{len(drift)} gaps")
+
+
 def spree_read(trace: Trace, bridges: ChainBridges, rogue, begin: int, lits: list[int], cones: list[dict]) -> dict:
     prior = [lit for lit in lits if lit <= begin]
     since = begin - prior[-1] if prior else None
@@ -1857,6 +1929,9 @@ SECTIONS = (
      "the chain's camp hops, and what the chain and the cone did to the waiters", show_chainwait),
     ("ringwait", "each lit orb against the melee ring: walks and steps held for Chain Lightning, how they were "
      "released, how long, and what the chain and the cone did to the waiters", show_ringwait),
+    ("chaintiming", "each lit orb's Chain Lightning: how long after the lit it started and landed, the deaths in "
+     "casts that started late, and how far each cast ran past a whole cycle after the one before",
+     show_chaintiming),
     ("spree", "each Killing Spree from a ring bot: how long after the lit orb, whether a Chain Lightning crossed "
      "groups through the rogue, and the cone", show_spree),
     ("stalled", "each phase 2 walk left standing short: the booking refusing the repeat or a repeat that moved "

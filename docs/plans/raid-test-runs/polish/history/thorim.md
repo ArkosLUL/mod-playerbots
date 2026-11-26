@@ -3099,3 +3099,73 @@ the camp; slots at 60° under lust (8.8 yd against the 8.9 jump: uld5's slot 1 t
 **Questions for the user:** none.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 32 (window 53b: build ed8522b9b with R31, uld1-uld30)
+
+**Data:** `window53b-thorim.md` (session scratchpad `window53/window53b/`), regenerated with `raidtest.py report`;
+`thorim.py --summary/--stalled/--shelters/--ringcone/--blizzard` on all 30 traces; corpus replays over the 94
+hard-mode pulls since 11-24 18:00 (session scratchpad `thorim_r32/`).
+
+**Per pull** (hard mode unless noted; before the first tank death, then the first tank death):
+A: uld1 wipe 0.5% (Blizzard 2, Frostbolt 2; +188 s), uld4 wipe 28.8% (LC 2 on west-seat rows; +119 s), uld7 **kill 3**
+(LC 3: a ring Blizzard step across the cone), uld10 normal kill 0, uld13 kill 19 (Volley 1, LC 2 ring; +193 s), uld16
+wipe 0.1% (+161 s), uld19 normal kill 0, uld22 kill 11 (CL 3, LC 2 camp; +190 s), uld25 wipe 2.5% (Frostbolt,
+Volley; +172 s), uld28 **kill 3** (LC 2 slowed camp; +187 s). B: uld2 normal kill 0, uld5 wipe 39.5% (+86 s), uld8
+normal kill 1, uld11 normal kill 0, uld14 wipe 14.6% (LC 2 slowed slot 5; +123 s), uld17 wipe 8.4% (+139 s), uld20
+wipe 21.7% (Volley; +116 s), uld23 **kill 5** (+179 s), uld26 wipe 15.3% (+106 s), uld29 wipe 17.0% (+137 s). C: uld3
+normal kill 1, uld6 wipe 20.4% (LC 3 on west-seat rows; +159 s), uld9 wipe 6.1% (LC 1; +135 s), uld12 wipe 4.4%
+(Volley, CL 3 in one chain, LC 2; +188 s), uld15 kill 7 (CL 1; +180 s), uld18 kill 8 (Volley, CL, LC; +173 s), uld21
+wipe 28.3% (Frost Nova 2, LC 1 ring, CL 1; +115 s), uld24 wipe 1.0% (melee 2 at +25 s; +171 s), uld27 wipe 11.6%
+(Frost Nova, LC 2; +120 s), uld30 wipe 9.8% (LC 3, Blizzard; +139 s).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 2, B 1, C 0 of 10. Not polished.
+
+**R31 verdict: held in A, B and C.** Stalls of 1 s or more 0-5 a pull (w51 3-9), nearly all a ranged bot's first
+walk at +1.3-1.9 s or a rogue after Killing Spree; refused repeats 0-16 a pull (w51 12-43); cone hits on a stalled
+bot 0, deaths while stalled 1 (uld5); chains through a stalled bot 0; charges from a tank while the other held him 0
+in 30 pulls (w51 3 of 5). No opening chain death at +12 s.
+
+**Failure picked: Lightning Charge before the first tank death** (26, the top mechanic; failure 2 and part of 5).
+- Rows inside the live cone: `--shelters` (new count) shows 50 camp bots whose row lay within 40° of the live axis
+  in 9 pulls; R30's cone step took 34 (3 hit, 2 dead) and left 16 on the row in uld4, uld6, uld12, uld27 (west
+  seat; 14 hit, 9 dead), as `ThorimRangedSpot` (`UldEncounter_Thorim.cpp:1073`) latched `stepSought` after one
+  search: uld27 +101.4 s, Ulecan searched at +102.1 s from home under a Volley that lifted 70 ms later (reach
+  3.5 yd/s × 3.6 s), then walked 25 yd to its row at 35.6° and died there at +105.8 s; uld6 +146.4 s, slot 2's
+  45° point lay 22 yd from home against the 20 yd cap (`ThorimCampConeStep`, `:879`), three dead on the rows at
+  +151.2 s. Replay (search each 0.5 s, full
+  reach for a row in the cone; no navmesh, speed from the bot's slows, the chain wait not modelled) over the 94
+  pulls: of 87 unstepped walks to rows in the cone (44 hit, 27 dead) a step reachable before the cast exists for 65,
+  26 of the hit and 14 of the dead; w53b 8 of 13 hit, 5 of 8 dead. It overstates: it finds a first-search step for
+  47 walks the live code left on the row.
+- uld7 +150.2 s: slot 0's three melee in Blizzard 4, 51-54° off orb 2's cone, got a `thorim sif blizzard action` step
+  to (2126.25, −249.49), 53° off its far side; the walk passed 5.8 yd in front of him and the cast at +151.2 s killed
+  all three. `ThorimRingBlizzardStep` (`:3700`) tested `RingWalkCrossesLitCone` only when the bot stood clear; 5 such
+  orders over 94 pulls, 4 dead.
+- **Classification: bug** (both): the strategy already means the camp and ring out of the lit cone.
+
+**Fix** (Thorim files only, no size, mode or player branch): `RangedShelter::stepSoughtMs` lets a failed camp cone
+step search again each `ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS` until it finds a point; `ThorimCampConeStep` takes
+`ThorimConeReach` uncapped when the row lies in the live cone. Every `ThorimRingBlizzardStep` pass rejects a point
+whose walk `RingWalkCrossesLitCone`. Reader: `--phase2` healers line, `--shelters` rows in the live cone,
+`--ringcone` Blizzard steps across the lit cone (tested); boss doc. `pb-check` passes. Review: `--shelters` takes
+a walker's row from its slot and orb (`ULDUAR_THORIM_SHELTER_SPOTS`), so a bot stepped on its first search counts
+too; it counted only bots first noted heading to the row.
+
+**Next window should show** (hard-mode pulls):
+- `--ringcone`: Blizzard steps across the lit cone 0; no ring cone death walking for `thorim sif blizzard action`.
+- `--shelters`: rows in the live cone stepped in nearly all (w53b 34 of 50), hits well under 17, deaths ≤ 3
+  (w53b 11); camp cone deaths before the first tank death under 20 in 24 pulls; `--chains` camp crossings not up.
+- R31 holding; first tank death and %/s not lower.
+
+**Seen, not picked:** ring bots stranded 20-26 yd out in the lit cone (failure 5, needs a probe on the ring step
+search); slowed walkers on slot 5's long rows; the gauntlet's late tail (6 normal-mode pulls); Frost Nova deaths at
++13.5 s.
+
+**Q1 for the user (plan change, a roster choice):** should Thorim 25-man hard mode take a fifth healer in place of
+an arena DPS (the roster's italic one: A holy priest, B resto druid, C holy paladin; the gauntlet squad unchanged)?
+Why: the race is lost on the tanks, and the tanks on healing: healer mana runs 68% → 39% → 16% at +0/+120/+180 s,
+the first tank death falls at p50 +160 s against the ~+205 s a kill needs, and up to it the tanks take 6.8-9.7k/s
+against 6.2-9.3k/s healed. One healer more is ~25% more healing and mana for ~5% less damage (1 of 19 DPS).
+Recommended: yes.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).

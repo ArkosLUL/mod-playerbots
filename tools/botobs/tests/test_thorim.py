@@ -10,6 +10,7 @@ section; the same orb over a held ring walk and a ring Blizzard step across the 
 cone section; a Runic Colossus Smash over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
+section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
 pin the stalled section. The shared v14 fixture shows every section reads empty elsewhere.
 """
@@ -561,6 +562,35 @@ class RingWait(unittest.TestCase):
     def test_without_the_probe(self):
         self.assertIn("no thorim.ringchainwait probe (a build before it)",
                       printed(thorim.show_ringwait, load(chain_wait_pull())))
+
+
+def chain_timing_pull() -> list[dict]:
+    records = chain_wait_pull()
+    records += [
+        {"t": 5400, "e": "cast", "s": THORIM, "sp": 64390, "tgt": MELEE, "ct": 500},
+        {"t": 10500, "e": "note", "g": RANGED, "k": "thorim.lightningorb", "txt": "0"},
+        {"t": 20000, "e": "note", "g": RANGED, "k": "thorim.lightningorb", "txt": str(THUNDER_ORB)},
+        {"t": 21800, "e": "cast", "s": THORIM, "sp": 64390, "tgt": CASTER, "ct": 500},
+        {"t": 22400, "e": "dmg", "s": THORIM, "d": CASTER, "sp": 64390, "a": 30000, "ok": 0, "hp": 100.0},
+        {"t": 22400, "e": "death", "g": CASTER, "killer": THORIM, "x": 2132.5, "y": -257.5, "z": 419.8,
+         "blow": [THORIM, 30000], "rewind": [[22400, THORIM, 64390, 30000]]},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class ChainTiming(unittest.TestCase):
+    def test_a_cast_on_time_and_one_late(self):
+        text = printed(thorim.show_chaintiming, load(chain_timing_pull()))
+        self.assertIn("lit orbs 2, with a cast 2, without 0; cast start after the lit p50 0.4 p90 0.4 max 1.8 s, "
+                      "landing p50 1.0 p90 1.0 max 2.4 s", text)
+        self.assertIn("starts by 1.0 s 1, 1.0-1.5 s 0, past 1.5 s 1; chain deaths before the first tank death 1, 1 in "
+                      "casts started past 1.0 s", text)
+        self.assertIn("each cast past a whole 15 s cycle after the one before: p50 1.4 p90 1.4 max 1.4 s over 1 gaps",
+                      text)
+
+    def test_without_the_probe(self):
+        self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
+                      printed(thorim.show_chaintiming, load(pull())))
 
 
 def spree_pull() -> list[dict]:

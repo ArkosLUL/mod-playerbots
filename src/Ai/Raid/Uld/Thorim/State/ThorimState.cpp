@@ -253,6 +253,7 @@ void ResetThorimEncounterState(ThorimEncounterState& state, Player* bot)
     state.ringSolveMs = 0;
     state.mine.clear();
     state.chainLightningEndMs = 0;
+    state.chainLightningStartMs = 0;
     state.blizzardSpots.clear();
     state.blizzardBunnies.clear();
     state.blizzardScanMs = 0;
