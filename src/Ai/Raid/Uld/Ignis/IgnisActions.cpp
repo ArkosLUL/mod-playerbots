@@ -17,7 +17,12 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "Spell.h"
-#include "UldEncounter_Ignis.h"
+#include "IgnisCommon.h"
+#include "IgnisHazards.h"
+#include "IgnisHealing.h"
+#include "IgnisKite.h"
+#include "IgnisTanks.h"
+#include "IgnisTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
@@ -25,6 +30,8 @@
 #include "Unit.h"
 #include "Vehicle.h"
 #include <TankAssistStrategy.h>
+
+using namespace UldIgnis;
 
 bool IgnisScorchedGroundAction::isUseful()
 {

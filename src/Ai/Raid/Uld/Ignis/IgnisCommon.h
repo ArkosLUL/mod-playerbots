@@ -4,18 +4,22 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERIGNIS_H
-#define PLAYERBOTS_ULDENCOUNTERIGNIS_H
+#ifndef PLAYERBOTS_ULDIGNISCOMMON_H
+#define PLAYERBOTS_ULDIGNISCOMMON_H
+
+#include <functional>
+#include <vector>
 
 #include "Position.h"
 #include "UldData.h"
 
 class Creature;
-class Player;
 class PlayerbotAI;
 class Unit;
 class WorldObject;
 
+namespace UldIgnis
+{
 enum UlduarIgnisIds
 {
     NPC_IGNIS = 33118,
@@ -80,33 +84,12 @@ bool IsIgnisConstructMolten(Unit const* construct);
 
 bool IsIgnisConstructBrittle(Unit const* construct);
 
-Unit* GetIgnisBrittleConstruct(PlayerbotAI* botAI);
-Unit* GetIgnisNearestMoltenConstruct(PlayerbotAI* botAI, WorldObject const* from);
-
-Unit* GetIgnisDrivenConstruct(PlayerbotAI* botAI, Player* tank);
-
-Unit* GetIgnisHeldConstruct(PlayerbotAI* botAI, Player* tank);
-
-Unit* GetIgnisNearestScorchedGround(PlayerbotAI* botAI, WorldObject const* from);
 Position const& GetIgnisNearestWaterPool(WorldObject const* from);
 
-Unit* GetIgnisAssignedScorchedGround(PlayerbotAI* botAI, WorldObject const* from, int8 tankIndex);
+void CollectIgnisRoomCreatures(WorldObject const* from, uint32 entry, std::vector<Creature*>& out);
 
-int8 GetIgnisConstructTankIndex(Player* bot);
-
-Position const& GetIgnisAssignedWaterPool(int8 tankIndex);
-
-Position GetIgnisWaterApproach(Player* tank, Position const& pool);
-
-Position GetIgnisMainTankPosition(Player* bot, Unit* boss);
-
-Position GetIgnisMainTankLeg(Player* bot, Unit* boss, Position const& spot);
-
-bool IsIgnisScorchWindow(Unit const* boss);
-
-bool IsIgnisFlameJetsCasting(Unit const* boss);
-
-Player* GetIgnisSlagPotVictim(PlayerbotAI* botAI);
-bool IsIgnisSlagPotVictim(Player* bot);
+Unit* GetNearestIgnisConstructMatching(WorldObject const* from,
+                                       std::function<bool(Unit const*)> const& predicate);
+}
 
 #endif

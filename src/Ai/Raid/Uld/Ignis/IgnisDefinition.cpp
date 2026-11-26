@@ -13,9 +13,13 @@
 #include "IgnisActions.h"
 #include "UldData.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Ignis.h"
+#include "IgnisCommon.h"
+#include "IgnisHealing.h"
+#include "IgnisKite.h"
 #include "IgnisMultipliers.h"
 #include "IgnisTriggers.h"
+
+using namespace UldIgnis;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
