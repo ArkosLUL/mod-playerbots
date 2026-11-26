@@ -4,18 +4,20 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERFLAMELEVIATHAN_H
-#define PLAYERBOTS_ULDENCOUNTERFLAMELEVIATHAN_H
+#ifndef PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
+#define PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
+
+#include <vector>
 
 #include "Position.h"
 #include "UldData.h"
-
-#include <vector>
 
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldFlameLeviathan
+{
 enum UlduarFlameLeviathanIds
 {
     NPC_FL_THORIM_HAMMER_TARGET = 33364,
@@ -251,119 +253,25 @@ inline constexpr float ULDUAR_FL_FIRST_AID_KIT_HEALTH_PCT = 80.0f;
 inline constexpr uint32 ULDUAR_FL_FIRE_CANNON_POOL = 100;
 
 Unit* FlameLeviathanBoss(PlayerbotAI* botAI);
-
-void FlameLeviathanTick(PlayerbotAI* botAI);
-
 bool FlameLeviathanEngaged(PlayerbotAI* botAI);
-
 Unit* FlameLeviathanRiddenVehicle(Player* bot);
-
 bool FlameLeviathanIsDriver(Player* bot);
-
-Unit* FlameLeviathanVehicleToBoard(PlayerbotAI* botAI);
-
 bool FlameLeviathanIsPursued(Player* bot);
-
 bool FlameLeviathanIsVentChanneling(Unit* boss);
-
-bool FlameLeviathanIsVentInterrupter(PlayerbotAI* botAI, Player* bot);
-
-void FlameLeviathanClaimVentChannel(Player* bot);
-
-uint32 FlameLeviathanMsToNextVent(Player* bot, Unit* boss);
-
-bool FlameLeviathanVentWindowOpen(Player* bot, Unit* boss);
-
+bool FlameLeviathanInConeRange(Unit* caster, Unit* target, float radius);
 bool FlameLeviathanFaceForCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
-
 bool FlameLeviathanInCone(Unit* vehicleBase, Unit* target, float halfAngle, float radius);
-
 bool FlameLeviathanCrewUsable(Player* member);
-
-Unit* FlameLeviathanFrozenVehicle(Player* bot, Unit* from, float minRange, float maxRange);
-
-Unit* FlameLeviathanPursuedVehicle(PlayerbotAI* botAI, Player* bot);
-
-Unit* FlameLeviathanRamCentre(PlayerbotAI* botAI, Player* bot);
-
-bool FlameLeviathanIsRamTarget(Player* bot);
-
-bool FlameLeviathanInBatteringRamBlast(Unit* vehicleBase, Unit* centre);
-
-bool FlameLeviathanShouldClearBatteringRam(PlayerbotAI* botAI, Player* bot);
-
-bool FlameLeviathanIsTarLead(PlayerbotAI* botAI, Player* bot);
-
-Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, float maxRange, float splash,
-                            Position const* around = nullptr, float aroundRadius = 0.0f);
-
-int8 FlameLeviathanCornerPost(PlayerbotAI* botAI, Player* bot);
-
-int8 FlameLeviathanHullCornerPost(PlayerbotAI* botAI, Player* bot, Unit* hull);
-
-bool FlameLeviathanIsVentReserve(Player* bot);
-
 Position FlameLeviathanCornerPostPoint(uint8 index);
-
 bool FlameLeviathanInArena(Position const& pos, float margin = 0.0f);
-
 float FlameLeviathanDemolisherStandDist(Unit* boss);
-
-float FlameLeviathanHazardReach(Unit* hazard, Unit* vehicle);
-
-bool FlameLeviathanFuryArmed(Player* bot, Unit* reticle);
-
-Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32 towerMask,
-                                          float margin = ULDUAR_FL_TOWER_HAZARD_MARGIN, uint32 strictMask = 0);
-
-void GetFlameLeviathanTowerHazards(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float radius,
-                                   std::vector<Unit*>& out);
-
-Position FlameLeviathanRearPoint(Unit* boss, float standDist, float bearingOffset = 0.0f, float lead = 0.0f);
-
-float FlameLeviathanStationLead(Unit* boss);
-
-float FlameLeviathanStationBearingOffset(Player* bot, Unit* vehicleBase, float radius, float* fanHalf = nullptr);
-
-float FlameLeviathanCentreTurn(Unit* boss, float fanHalf);
-
 Position FlameLeviathanArenaCentre();
-Position FlameLeviathanLeadPoint(Unit* boss, float standDist);
-
-float FlameLeviathanTarLeadDistance(Unit* boss, Unit* pursued, float size);
-
-std::vector<Position> const& FlameLeviathanKiteRing();
-
 FlameLeviathanSeat FlameLeviathanSeatOf(Player* member);
-
 bool FlameLeviathanShutdown(Unit* boss);
-
-bool FlameLeviathanShutdownSoon(Player* bot);
-
-bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot);
-
-void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher);
-
+Player* FlameLeviathanSeatedPlayer(Unit* hull, int8 seat);
 Player* FlameLeviathanCatapultPassenger(Unit* demolisher);
-
-Position FlameLeviathanThrowAim(Unit* boss);
-
-Unit* FlameLeviathanRiderTurret(Player* bot);
-
-bool FlameLeviathanRiderStranded(Player* bot);
-
-Unit* FlameLeviathanPickupChopper(PlayerbotAI* botAI, Player* member);
-
-Player* FlameLeviathanPickupFor(Player* driver);
-
 Player* FlameLeviathanChopperPassenger(Unit* chopper);
-
-Unit* FlameLeviathanFerryTarget(PlayerbotAI* botAI, Player* passenger, Unit* from);
-
 bool FlameLeviathanGunnerless(Unit* demolisher);
-
-bool FlameLeviathanCrateTaken(Player* bot, Unit* crate);
-
-void FlameLeviathanTakeCrate(Player* bot, Unit* crate);
+}
 
 #endif

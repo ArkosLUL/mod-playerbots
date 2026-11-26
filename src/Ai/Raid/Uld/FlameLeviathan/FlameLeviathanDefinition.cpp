@@ -12,9 +12,12 @@
 #include "FlameLeviathanActions.h"
 #include "UldData.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_FlameLeviathan.h"
+#include "FlameLeviathanCommon.h"
+#include "FlameLeviathanState.h"
 #include "UldScripts.h"
 #include "FlameLeviathanTriggers.h"
+
+using namespace UldFlameLeviathan;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
