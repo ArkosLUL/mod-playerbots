@@ -190,10 +190,10 @@ raid](../../engine/raid-mechanics-lessons.md#coordinating-a-raid-with-no-shared-
 slots, the shift heading and the alive mask must agree across the raid, and per-thread copies handed
 one pull six independent states: two bots held slot 0 at once, 11 bots took 71 slot assignments in
 4.5s, 10 of 16 slots were ever used, and each ranged bot chased 4–6 destinations for 285–334 yd in a
-50s Steelbreaker phase. Only the encounter tick of a bot in the hall writes it; unstamped for 1 s, it
-reads as missing. Only pure memos (the floor samples, the carrier about to blow) are per-thread. It
-resets once all three are back at full health, never on leaving combat:
-Brundir spends 16 s of every Tendrils with no victim by design. The reset node never claims the
+50s Steelbreaker phase. Only the reset node and the encounter tick of a bot in the hall write it, and
+a state no tick stamped within 1 s reads as missing. Only pure memos (the floor samples, the carrier
+about to blow) are per-thread. It resets once all three are back at full health, never on leaving
+combat: Brundir spends 16 s of every Tendrils with no victim by design. The reset node never claims the
 tick (the pull still needs every node below it that tick) and fires only for a bot that holds
 encounter state, or it would swallow every tick before the pull, when all three are alive at full
 health by definition.
