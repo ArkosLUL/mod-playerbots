@@ -86,9 +86,10 @@ What the generic views miss here:
   before its spawn to its end; its caster's distance is read in the first snapshot of that window showing him, and
   the ghouls' hold at `ARMY_OUT_MS` after the cast or `WAKE_CHECK_MS` after the wake, whichever is later.
 - **A crossing is an escape order's destination in the other hazard.** `--crossings` reads the snapshot before
-  each beam dodge, melee lasher bail and `freya ranged camp` order (tanks left out): a dodge counts when its point
+  each beam dodge, melee lasher bail and `freya ranged camp` bail (tanks left out): a dodge counts when its point
   lies inside the blast of a lasher under the bail line, a bail when its point lies inside a live beam's dodge
-  trigger. A flip is a melee bot's dodge followed by a bail, or the reverse, within `FLIP_MS`.
+  trigger. The camp's bail is its `forced` order; its walk back to the camp is `combat` and no escape, so it is
+  left out. A flip is a melee bot's dodge followed by a bail, or the reverse, within `FLIP_MS`.
 """
 from __future__ import annotations
 
@@ -1118,6 +1119,8 @@ def crossing_counts(trace: Trace) -> dict:
     melee_walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in trace.of("move"):
         if not rec.get("ok") or rec.get("by") not in CROSS_ACTIONS:
+            continue
+        if rec["by"] == CAMP_ACTION and rec.get("pr") != "forced":
             continue
         role = trace.role(rec.get("g"))
         if role in ("tank", "?"):

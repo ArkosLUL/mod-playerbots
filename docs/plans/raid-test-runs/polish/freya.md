@@ -44,7 +44,7 @@ bodies compared) bar the Army tick, and changed nothing measurable: 4.9 deaths a
    two wipes).
 3. Escape flips (R19): 20 melee deaths in 55d, 2 in 54, 12.8 and 9.5 flips a pull.
 4. Unstable Energy outside the flips (16 in 55d: uld29's back line 5 at 1:02, uld19's melee 3 at 4:00), Nature Bomb 8,
-   Sunbeam 8: not root-caused.
+   Sunbeam 8: not root-caused; lead: the camp's walk back ends inside a live beam (R19).
 
 **Fixes in place** (round: fix — verdict):
 
@@ -143,8 +143,10 @@ dodge/bail flip (55d 20 in 6 pulls, 54 2); flips 383 (55d) and 218 (54), so not 
   (2365.3, -55.5), back by the beams, Unstable Energy at 1:46.5; 1:47.024 dodge west again, Detonate 1:47.466, two
   Unstable Energy ticks, dead at 1:47.547 (42.2k over 7 hits). Three melee beside him died in the same 3 ms.
 - `--crossings`, 55d (54): melee dodges given with a low lasher up ending in its blast 181 of 223 (93 of 139); melee
-  bails given with a beam up ending inside its 8 yd 149 of 444 (54 of 362); back-line camp bails 247 of 675 (129 of
-  520); back-line dodges 1 of 265 (0 of 228), which have the lasher third.
+  bails given with a beam up ending inside its 8 yd 149 of 444 (54 of 362); back-line camp bails (`forced`) 25 of 171
+  (6 of 136); back-line dodges 1 of 265 (0 of 228), which have the lasher third. The camp's walk back to its spot
+  (`combat`, no escape, left alone by R19) ends inside a beam's 8 yd 222 of 504 times with a beam up (123 of 384): a
+  lead for the back line's Unstable Energy, not checked.
 - Code: the dodge (`ACTION_RAID + 4`) sweeps bombs, beams and `GetFreyaEscapeLasherPositions`, empty for melee
   (`FreyaHazards.cpp:98` at `82c682723`, from `1da20d43b`: "owing them the pile is the lattice"); the bail
   (`ACTION_RAID + 3`, `StepOutOfBlasts`, `FreyaActions.cpp:1104`) sweeps only the low lashers. Both latches returned
@@ -164,8 +166,8 @@ reading only their own kind alternate; the bails and the melee dodge broke it.
 
 **Next window should show** (`freya.py --crossings`, `--blasts`):
 
-- Melee dodges into a low blast and bails (melee and back line) into a beam near 0 (55d: 181 of 223, 149 of 444, 247
-  of 675); flips well under 12.8 a pull; no death within 6 s of a flip (20).
+- Melee dodges into a low blast and bails (melee and back line) into a beam near 0 (55d: 181 of 223, 149 of 444, 25
+  of 171); flips well under 12.8 a pull; no death within 6 s of a flip (20).
 - The cost: melee Detonate hits per lasher wave no higher (55d 337 over 60 waves), melee deaths in lasher waves no
   higher.
 - R16-R18 still holding.

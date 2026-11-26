@@ -21,7 +21,8 @@ pins the back line near a submerged lasher pack, one walking clear in the submer
 after the wake and an Army's ghoul on one of two lashers that woke onto it, an eleventh a low lasher chasing a
 melee bot that bails from it twice, once with the Snaplasher up, while a melee bot beside it bails once, and a
 twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. A thirteenth
-pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying. The shared
+pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
+bot's walk back to the camp into the beam counts as no bail. The shared
 v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -532,8 +533,9 @@ def submerge_pull() -> list[dict]:
 def crossing_pull() -> list[dict]:
     lasher, beam = LASHERS[0], (1 << 32) | 60
 
-    def move(t: int, guid: int, by: str, x: float, y: float) -> dict:
-        return {"t": t, "e": "move", "g": guid, "k": "point", "x": x, "y": y, "z": 425.3, "ok": 1, "by": by}
+    def move(t: int, guid: int, by: str, x: float, y: float, priority: str = "forced") -> dict:
+        return {"t": t, "e": "move", "g": guid, "k": "point", "x": x, "y": y, "z": 425.3, "ok": 1, "by": by,
+                "pr": priority}
 
     return [
         {"e": "hdr", "v": 14, "ts": 1795343672000, "map": 603, "inst": 38, "diff": 1, "boss": "elder-stonebark",
@@ -555,6 +557,7 @@ def crossing_pull() -> list[dict]:
         ]},
         move(60100, MELEE, fr.DODGE_ACTION, 2352.0, -50.0),
         move(60200, NEAR, fr.CAMP_ACTION, 2390.0, -50.0),
+        move(60250, NEAR, fr.CAMP_ACTION, 2372.0, -50.0, "combat"),
         move(60300, NEAR, fr.DODGE_ACTION, 2330.0, -70.0),
         move(60400, MAIN, fr.DODGE_ACTION, 2352.0, -50.0),
         move(61000, MELEE, fr.BAIL_ACTION, 2368.0, -50.0),
