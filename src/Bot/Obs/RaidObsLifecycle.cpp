@@ -617,6 +617,8 @@ void ObsSession::Rename(std::string const& slug)
 
     Flush();
     file.close();
+    lastRows.clear();
+    lastHazards.clear();
 
     std::error_code ec;
     std::filesystem::rename(from, to, ec);
