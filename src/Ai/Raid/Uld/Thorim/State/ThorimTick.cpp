@@ -85,5 +85,6 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimTickAnchorTank(state, botAI);
     ThorimTickFrostAuraPaladin(state, botAI);
     ThorimTickChainLightning(state, botAI);
+    ThorimTickCampCastBreaks(state, botAI);
 }
 }

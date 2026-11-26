@@ -28,6 +28,7 @@ bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, P
 bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot);
 bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot);
+void ThorimTickCampCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

@@ -7,7 +7,8 @@ on the off-tank spot, the hazards on each tank and a healer's mana; a Sif Blizza
 Blizzard section; a second cast from the camp through a stepped slot 0 into slot 2 pins the chains section; one lit
 orb with a slowed camp bot dying short of its row in the live cone and another on a cone step pins the shelters
 section; the same orb over a held ring walk and a ring Blizzard step across the cone dying past reach pins the ring
-cone section; a Runic Colossus Smash over a healer on his
+cone section; that orb with the stepping caster's cast broken and its shelter called 1.2 s late, and the dying walker's
+re-target refused by its own walk, pins the reaction section; a Runic Colossus Smash over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
@@ -400,6 +401,34 @@ class Shelters(unittest.TestCase):
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
                       printed(thorim.show_shelters, load(pull())))
+
+
+def reaction_pull() -> list[dict]:
+    records = shelter_pull()
+    for rec in records:
+        if rec.get("g") == CASTER and rec.get("k") == "thorim.shelter":
+            rec["t"] = 6200
+    records += [
+        {"t": 5300, "e": "note", "g": CASTER, "k": "thorim.castbreak", "txt": "Fireball"},
+        {"t": 7000, "e": "move", "g": RANGED, "k": "point", "ok": 0, "r": "wait", "x": 2130.0, "y": -262.0,
+         "by": "thorim phase 2 positioning action", "pr": "combat", "hpr": "combat", "hms": 3000},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Reaction(unittest.TestCase):
+    def test_a_late_caster_broken_and_a_prompt_walker_refused_its_re_target(self):
+        text = printed(thorim.show_reaction, load(reaction_pull()))
+        self.assertIn("+4.0 s: shelters 2, reaction p50 0.1 max 1.2 s, past 0.8 s 1; cast breaks 1, re-targets "
+                      "refused 1; hit 1 (0 late), dead 1 (0 late)", text)
+        self.assertIn("all: shelters 2, reaction p50 0.1 p90 0.1 s, past 0.8 s 1 (50.0%); cast breaks 1 (Fireball 1); "
+                      "re-targets refused by the bot's own walk 1; cone hits late 0 / prompt 1, dead 0 / 1", text)
+        self.assertIn("before the first tank death: shelters 2, past 0.8 s 1; cast breaks 1; re-targets refused 1; "
+                      "cone hits late 0 / prompt 1, dead 0 / 1", text)
+
+    def test_without_the_probe(self):
+        self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
+                      printed(thorim.show_reaction, load(pull())))
 
 
 def ring_cone_pull(step=(2108.3, -266.1)) -> list[dict]:
@@ -815,6 +844,15 @@ class Deaths(unittest.TestCase):
     def test_banner(self):
         self.assertIn("outcome kill at 0:40.000, 2 death(s), phase 2 at 0:01.000, hard mode",
                       printed(thorim.show_banner, load(pull())))
+
+    def test_banner_flags_a_starved_server(self):
+        self.assertIn("server starved: 100% of the pull in snapshot gaps over 350 ms (~250 when it keeps up)",
+                      printed(thorim.show_banner, load(pull())))
+
+    def test_starved_share(self):
+        self.assertAlmostEqual(thorim.starved_share([0, 250, 500, 1200, 1450]), 700 / 1450)
+        self.assertEqual(thorim.starved_share([0, 250, 460, 750]), 0.0)
+        self.assertEqual(thorim.starved_share([5]), 0.0)
 
 
 class EveryView(unittest.TestCase):

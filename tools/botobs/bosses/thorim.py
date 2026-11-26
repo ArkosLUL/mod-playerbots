@@ -37,6 +37,10 @@
                                  starts by 1 s, by 1.5 s and later, chain deaths before the first tank death and
                                  those in casts started past 1 s, and each cast's overrun of whole 15 s cycles
                                  since the cast before
+    thorim.py <file> --reaction  each lit orb against the camp: how long each bot sheltering took from the lit stamp
+                                 to its first shelter call (a bot mid-cast calls only when the cast ends), the casts
+                                 broken for the orb (`thorim.castbreak`), the walks to a new point its own combat
+                                 booking refused, and the cone's hits and deaths on bots past 0.8 s and the rest
     thorim.py <file> --spree     each Killing Spree from a ring bot in phase 2: how long after the lit orb it
                                  started, whether a Chain Lightning hit the rogue while it blinked or walked back,
                                  crossed groups through it and killed past it, and whether the cone hit it
@@ -188,6 +192,11 @@ TOUCH_OF_DOMINION = 62507
 DOMINION_MS = 150000
 ENGAGED_HP = 99.9
 DEAD_HP = 15.0
+CAST_BREAK = "thorim.castbreak"
+REACT_LATE_MS = 800
+SNAPSHOT_MS = 250
+STARVED_GAP_MS = 350
+STARVED_SHARE = 0.1
 
 
 def mine(trace: Trace) -> bool:
@@ -249,6 +258,16 @@ def show_banner(trace: Trace) -> None:
     phase = f"phase 2 at {clock(start)}, {'hard' if hard_mode(trace) else 'normal'} mode" if start is not None \
         else "phase 2 never started"
     print(f"  outcome {out}{when}, {len(combat_deaths(trace))} death(s), {phase}")
+    slow = starved_share([snap["t"] for snap in frames(trace) if snap["t"] >= 0])
+    if slow > STARVED_SHARE:
+        print(f"  server starved: {slow:.0%} of the pull in snapshot gaps over {STARVED_GAP_MS} ms (~{SNAPSHOT_MS} "
+              f"when it keeps up)")
+
+
+def starved_share(stamps: list[int]) -> float:
+    span = stamps[-1] - stamps[0] if len(stamps) > 1 else 0
+    slow = sum(gap for gap in (b - a for a, b in zip(stamps, stamps[1:])) if gap > STARVED_GAP_MS)
+    return slow / span if span else 0.0
 
 
 def show_deaths(trace: Trace) -> None:
@@ -1685,6 +1704,90 @@ def show_chaintiming(trace: Trace) -> None:
           f"{len(drift)} gaps")
 
 
+class CampReactions:
+    def __init__(self, trace: Trace, start: int):
+        self.camp = {note.get("g") for note in notes(trace, "thorim.rangedslot")}
+        self.shelters = [note for note in notes(trace, "thorim.shelter") if " orb " in str(note.get("txt"))]
+        self.breaks = notes(trace, CAST_BREAK)
+        self.moves = [rec for rec in trace.of("move") if rec.get("g") in self.camp and "x" in rec and rec["t"] >= start]
+        self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
+        self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
+
+    def refused(self, lit: int, cast: int) -> set:
+        last: dict = {}
+        out = set()
+        for rec in self.moves:
+            if rec["t"] > cast:
+                break
+            guid = rec.get("g")
+            if rec.get("ok"):
+                last[guid] = rec
+            elif (rec["t"] >= lit - SHELTER_LEAD_MS and rec.get("by") == RING_MOVER and rec.get("r") == "wait"
+                  and guid in last and dist2((rec["x"], rec["y"]), (last[guid]["x"], last[guid]["y"])) >= STALL_GAP):
+                out.add(guid)
+        return out
+
+    def read(self, lit: int, cast: int) -> dict:
+        reactions: dict = {}
+        for note in self.shelters:
+            if lit - SHELTER_LEAD_MS <= note["t"] <= cast:
+                reactions.setdefault(note.get("g"), note["t"] - lit)
+        walkers = set(reactions)
+        return {"reactions": reactions, "late": {guid for guid, ms in reactions.items() if ms > REACT_LATE_MS},
+                "hit": walkers & {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS},
+                "dead": walkers & {death["g"] for death in self.deaths if abs(death["t"] - cast) <= CHAIN_DEATH_MS},
+                "breaks": [note for note in self.breaks if lit - SHELTER_LEAD_MS <= note["t"] <= cast],
+                "refused": walkers & self.refused(lit, cast)}
+
+
+def show_reaction(trace: Trace) -> None:
+    print("CAMP REACTION")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    if not lit_orbs(trace, start):
+        print("  no thorim.lightningorb probe or no lit orb in phase 2")
+        return
+    camp = CampReactions(trace, start)
+    first_tank = first_tank_death(trace, start)
+    total = collections.Counter()
+    delays: list[int] = []
+    spells = collections.Counter()
+    for lit, cast in cone_windows(trace, start):
+        read = camp.read(lit, cast)
+        if not read["reactions"]:
+            continue
+        late, hit, dead = read["late"], read["hit"], read["dead"]
+        delays += read["reactions"].values()
+        spells.update(str(note.get("txt")) for note in read["breaks"])
+        counts = {"walkers": len(read["reactions"]), "late": len(late), "breaks": len(read["breaks"]),
+                  "refused": len(read["refused"]), "late hit": len(hit & late), "prompt hit": len(hit - late),
+                  "late dead": len(dead & late), "prompt dead": len(dead - late)}
+        for key, n in counts.items():
+            total[key] += n
+            if first_tank is None or cast < first_tank:
+                total["early " + key] += n
+        values = [ms / 1000.0 for ms in read["reactions"].values()]
+        print(f"  +{(lit - start) / 1000.0:.1f} s: shelters {counts['walkers']}, reaction p50 "
+              f"{yd(quantile(values, .5))} max {yd(max(values))} s, past {REACT_LATE_MS / 1000.0:.1f} s "
+              f"{counts['late']}; cast breaks {counts['breaks']}, re-targets refused {counts['refused']}; hit "
+              f"{len(hit)} ({counts['late hit']} late), dead {len(dead)} ({counts['late dead']} late)")
+    seconds = [ms / 1000.0 for ms in delays]
+    broken = ", ".join(f"{name} {n}" for name, n in spells.most_common(5)) or "none"
+    print(f"  all: shelters {total['walkers']}, reaction p50 {yd(quantile(seconds, .5))} p90 "
+          f"{yd(quantile(seconds, .9))} s, past {REACT_LATE_MS / 1000.0:.1f} s {total['late']} "
+          f"({share(total['late'], total['walkers'])}); cast breaks {total['breaks']} ({broken}); re-targets refused "
+          f"by the bot's own walk {total['refused']}; cone hits late {total['late hit']} / prompt "
+          f"{total['prompt hit']}, dead {total['late dead']} / {total['prompt dead']}")
+    print(f"  before the first tank death: shelters {total['early walkers']}, past {REACT_LATE_MS / 1000.0:.1f} s "
+          f"{total['early late']}; cast breaks {total['early breaks']}; re-targets refused {total['early refused']}; "
+          f"cone hits late {total['early late hit']} / prompt {total['early prompt hit']}, dead "
+          f"{total['early late dead']} / {total['early prompt dead']}")
+
+
 def spree_read(trace: Trace, bridges: ChainBridges, rogue, begin: int, lits: list[int], cones: list[dict]) -> dict:
     prior = [lit for lit in lits if lit <= begin]
     since = begin - prior[-1] if prior else None
@@ -2166,6 +2269,8 @@ SECTIONS = (
     ("chaintiming", "each lit orb's Chain Lightning: how long after the lit it started and landed, the deaths in "
      "casts that started late, and how far each cast ran past a whole cycle after the one before",
      show_chaintiming),
+    ("reaction", "each lit orb against the camp: how long each bot took to call its shelter, the casts broken for it, "
+     "the re-targets its own walk refused, and the cone's hits on late and prompt bots", show_reaction),
     ("spree", "each Killing Spree from a ring bot: how long after the lit orb, whether a Chain Lightning crossed "
      "groups through the rogue, and the cone", show_spree),
     ("stalled", "each phase 2 walk left standing short: the booking refusing the repeat or a repeat that moved "
