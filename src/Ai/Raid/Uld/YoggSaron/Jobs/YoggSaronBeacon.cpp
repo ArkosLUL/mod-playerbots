@@ -132,6 +132,7 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
 
     std::vector<Player*> backups;
     std::vector<Player*> hunters;
+    std::vector<Player*> coolingHunters;
     std::vector<Player*> bears;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
@@ -150,6 +151,8 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
         else if (!PlayerbotAI::IsHeal(member) &&
                  (member->getClass() == CLASS_PALADIN || member->getClass() == CLASS_DEATH_KNIGHT))
             backups.push_back(member);
+        else if (member->getClass() == CLASS_HUNTER && member->GetSpellCooldownDelay(SPELL_DETERRENCE) > tauntWithinMs)
+            coolingHunters.push_back(member);
         else if (member->getClass() == CLASS_HUNTER)
             hunters.push_back(member);
         else if (member->getClass() == CLASS_DRUID && !PlayerbotAI::IsHeal(member) &&
@@ -164,9 +167,11 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
         tanks.resize(tankSlots);
     std::sort(backups.begin(), backups.end(), byGuid);
     std::sort(hunters.begin(), hunters.end(), byGuid);
+    std::sort(coolingHunters.begin(), coolingHunters.end(), byGuid);
     std::sort(bears.begin(), bears.end(), byGuid);
     tanks.insert(tanks.end(), backups.begin(), backups.end());
     tanks.insert(tanks.end(), hunters.begin(), hunters.end());
+    tanks.insert(tanks.end(), coolingHunters.begin(), coolingHunters.end());
     tanks.insert(tanks.end(), bears.begin(), bears.end());
 
     return tanks;
@@ -574,7 +579,7 @@ Unit* YoggSaronHunterDeterrenceMark(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     Unit* mark = YoggSaronHunterShotMark(bot);
     if (!mark || bot->HasAura(SPELL_DETERRENCE) ||
-        bot->GetExactDist2d(mark) > ULDUAR_YOGG_SARON_BEACON_DETERRENCE_REACH)
+        bot->GetExactDist2d(mark) > mark->GetMeleeRange(bot) + ULDUAR_YOGG_SARON_BEACON_DETERRENCE_LEAD)
         return nullptr;
 
     return botAI->CanCastSpell(SPELL_DETERRENCE, bot) ? mark : nullptr;
