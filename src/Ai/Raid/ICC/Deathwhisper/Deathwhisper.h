@@ -7,6 +7,15 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPER_H
 #define PLAYERBOTS_ICCDEATHWHISPER_H
 
-#include "ICCHelpers_Deathwhisper.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccDeathwhisper
+{
+RaidBurstWindow IccDeathwhisperBurstWindow(PlayerbotAI* botAI);
+}
+
+using IccDeathwhisper::IccDeathwhisperBurstWindow;
 
 #endif

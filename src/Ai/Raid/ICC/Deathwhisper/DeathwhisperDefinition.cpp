@@ -8,12 +8,17 @@
 
 #include "DeathwhisperActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Deathwhisper.h"
+#include "DeathwhisperCommon.h"
+#include "DeathwhisperHazards.h"
 #include "DeathwhisperMultipliers.h"
+#include "DeathwhisperState.h"
+#include "DeathwhisperTargets.h"
 #include "ICCSeams.h"
 #include "DeathwhisperTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccDeathwhisper;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

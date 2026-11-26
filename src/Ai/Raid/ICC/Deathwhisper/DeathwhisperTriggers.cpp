@@ -6,8 +6,14 @@
 
 #include "DeathwhisperTriggers.h"
 
-#include "ICCHelpers_Deathwhisper.h"
+#include "DeathwhisperDefensives.h"
+#include "DeathwhisperDominateMind.h"
+#include "DeathwhisperHazards.h"
+#include "DeathwhisperInterrupts.h"
+#include "DeathwhisperTanks.h"
 #include "Playerbots.h"
+
+using namespace IccDeathwhisper;
 
 bool IccDarkReckoningTrigger::IsActive() { return LdwDarkReckoningDodging(botAI); }
 

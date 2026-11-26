@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_DEATHWHISPER_H
 #define PLAYERBOTS_ICCTRIGGERS_DEATHWHISPER_H
 
-#include "ICCHelpers_Deathwhisper.h"
+#include "DeathwhisperTargets.h"
 #include "ICCRaidWideTriggers.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -81,7 +81,7 @@ class IccLadyDeathwhisperTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc lady deathwhisper target";
 
-    IccLadyDeathwhisperTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &LdwTarget) {}
+    IccLadyDeathwhisperTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccDeathwhisper::LdwTarget) {}
 };
 
 #endif
