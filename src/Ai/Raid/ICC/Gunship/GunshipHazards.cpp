@@ -56,7 +56,7 @@ std::vector<GsbHazard> BuildHazards(PlayerbotAI* botAI)
 {
     std::vector<GsbHazard> hazards;
     Player* bot = botAI->GetBot();
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!state || !GsbLive(botAI))
         return hazards;
 
@@ -67,10 +67,7 @@ std::vector<GsbHazard> BuildHazards(PlayerbotAI* botAI)
         if (!cast || !cast->m_targets.HasDst())
             continue;
 
-        Position const dest = *cast->m_targets.GetDstPos();
-        hazards.push_back({dest, GSB_ARTILLERY_RADIUS, "rocket"});
-        if (RaidObs::Active())
-            NoteArtillery(*state, bot, mortar, dest);
+        hazards.push_back({*cast->m_targets.GetDstPos(), GSB_ARTILLERY_RADIUS, "rocket"});
     }
 
     for (Position const& marker :
@@ -198,7 +195,7 @@ bool GsbNearHazard(PlayerbotAI* botAI)
 bool GsbOnDeck(Player* bot, GsbDeck deck, float x, float y, float z)
 {
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || GsbDeckAt(*side, Position(x, y, z)) != deck)
         return false;
 
@@ -216,5 +213,16 @@ bool GsbOnDeck(Player* bot, GsbDeck deck, float x, float y, float z)
     ship->CalculatePassengerOffset(x, y, z);
     DeckBox const& box = IsSkybreaker(ship->GetEntry()) ? SKYBREAKER_BOX : ORGRIMS_HAMMER_BOX;
     return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+}
+
+void NoteArtilleryCasts(GsbState& state, Player* bot)
+{
+    for (ObjectGuid const& guid : state.mortars)
+    {
+        Creature* mortar = AliveCreature(bot, guid);
+        Spell* cast = mortar ? mortar->FindCurrentSpellBySpellId(SPELL_GSB_ROCKET_ARTILLERY) : nullptr;
+        if (cast && cast->m_targets.HasDst())
+            NoteArtillery(state, bot, mortar, *cast->m_targets.GetDstPos());
+    }
 }
 }

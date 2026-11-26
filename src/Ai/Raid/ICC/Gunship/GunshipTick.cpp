@@ -12,7 +12,9 @@
 
 #include "GunshipBoarding.h"
 #include "GunshipDefensives.h"
+#include "GunshipHazards.h"
 #include "GunshipStands.h"
+#include "GunshipStateWrite.h"
 #include "Group.h"
 #include "ICCEncounterGate.h"
 #include "InstanceScript.h"
@@ -302,5 +304,7 @@ void GsbTick(PlayerbotAI* botAI)
     UpdateStand(botAI, state, *side);
     UpdateDefensive(botAI, state, *side);
     CallHumanTank(botAI, state, now);
+    if (RaidObs::Active())
+        NoteArtilleryCasts(state, bot);
 }
 }

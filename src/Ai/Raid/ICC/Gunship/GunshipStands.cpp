@@ -145,7 +145,7 @@ GsbStandKind DesiredStand(PlayerbotAI* botAI, GsbState const& state, GsbSide con
 GsbStand const* HeldStand(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!state || !GsbLive(botAI))
         return nullptr;
 

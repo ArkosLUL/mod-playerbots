@@ -25,7 +25,7 @@ bool GsbWantsCannon(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || bot->GetVehicle() || DutyIn(*state, bot) != GsbDuty::Cannon ||
         state->frozen)
         return false;
@@ -45,7 +45,7 @@ bool GsbWantsCannon(PlayerbotAI* botAI)
 Creature* GsbFreeCannon(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!state)
         return nullptr;
 
@@ -69,7 +69,7 @@ Unit* GsbCannonTarget(PlayerbotAI* botAI, Unit* cannon)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !cannon)
         return nullptr;
 

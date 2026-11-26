@@ -44,6 +44,9 @@ uint8 WaveWindow(GsbState const& state, GsbSide const& side, Player* tank)
     return 0;
 }
 
+bool IsTankDuty(GsbDuty duty) { return duty == GsbDuty::BoardTank || duty == GsbDuty::HomeTank; }
+}
+
 uint8 DefensiveWindow(GsbState const& state, GsbSide const& side, Player* tank, GsbDeck deck)
 {
     if (deck == GsbDeck::Home)
@@ -66,9 +69,6 @@ uint8 SpentWindow(GsbState const& state, Player* tank, GsbDeck deck)
         return 0;
 
     return found->second.window;
-}
-
-bool IsTankDuty(GsbDuty duty) { return duty == GsbDuty::BoardTank || duty == GsbDuty::HomeTank; }
 }
 
 void UpdateDefensive(PlayerbotAI* botAI, GsbState& state, GsbSide const& side)
@@ -108,7 +108,7 @@ uint32 GsbTankDefensive(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || bot->GetVehicle() || !IsTankDuty(DutyIn(*state, bot)) ||
         !GsbLive(botAI))
         return 0;
@@ -125,19 +125,6 @@ uint32 GsbTankDefensive(PlayerbotAI* botAI)
     }
 
     return NextTankDefensive(botAI, bot, "gsb.defensive", true);
-}
-
-void GsbSpentTankDefensive(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
-    if (!side || !state)
-        return;
-
-    GsbDeck const deck = GsbDeckOf(*side, bot);
-    uint8 const window = std::max(SpentWindow(*state, bot, deck), DefensiveWindow(*state, *side, bot, deck));
-    state->defensiveSpent[bot->GetGUID()] = GsbSpent{deck, window};
 }
 
 bool GsbTankDefensiveHeld(PlayerbotAI* botAI)

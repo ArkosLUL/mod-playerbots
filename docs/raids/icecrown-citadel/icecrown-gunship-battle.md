@@ -16,8 +16,9 @@ enemy's past 2445. Anyone at z 478 or more is airborne. A ship also dies when ev
 a vehicle (`WipeGunshipBlizzlike`). Bots put a unit on the ship on its side of the gap's middle (2033.5,
 2438), so a bot on a deck's very edge never reads as in flight; a dodge spot must lie inside the bound.
 Before the battle the ship still flies, so a bot's deck comes from its transport instead. The portal moves
-a boarder onto the raid's deck but leaves it its own ship's passenger, so bots scan both ships' passengers
-and place it by position.
+a boarder onto the raid's deck but leaves it its own ship's passenger, so the encounter tick scans both
+ships' passengers every 200 ms and places it by position; state no tick refreshed for 1 s reads as
+missing.
 
 | Ability (ids) | Script, 10N / 25N / 10H / 25H | Guide | Bots |
 |---|---|---|---|

@@ -66,7 +66,7 @@ GsbJump GsbJumpPlan(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || !GsbLive(botAI))
         return GsbJump::None;
 

@@ -11,11 +11,12 @@
 
 namespace IccGunship
 {
+uint8 DefensiveWindow(GsbState const& state, GsbSide const& side, Player* tank, GsbDeck deck);
+uint8 SpentWindow(GsbState const& state, Player* tank, GsbDeck deck);
 void UpdateDefensive(PlayerbotAI* botAI, GsbState& state, GsbSide const& side);
 void CallHumanTank(PlayerbotAI* botAI, GsbState& state, uint32 now);
 
 uint32 GsbTankDefensive(PlayerbotAI* botAI);
-void GsbSpentTankDefensive(PlayerbotAI* botAI);
 bool GsbTankDefensiveHeld(PlayerbotAI* botAI);
 }
 

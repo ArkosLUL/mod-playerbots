@@ -122,7 +122,7 @@ void UpdateFreeze(PlayerbotAI* botAI, GsbState& state, uint32 now)
 bool GsbCannonsFrozen(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!state || state->cannons.empty())
         return false;
 
@@ -139,7 +139,7 @@ GsbBoard GsbBoardOf(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !GsbLive(botAI))
         return GsbBoard::Home;
 

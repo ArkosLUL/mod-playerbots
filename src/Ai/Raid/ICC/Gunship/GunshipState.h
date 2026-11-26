@@ -74,10 +74,9 @@ struct GsbState
     uint32 humanCallMs = 0;
 };
 
-extern RaidInstanceState<GsbState> sGsbState;
-
-GsbState* StateOf(Player* bot);
+GsbState const* StateOf(Player* bot);
 GsbDuty DutyIn(GsbState const& state, Player* bot);
+void NoteGsbTankDefensive(PlayerbotAI* botAI);
 void GsbTick(PlayerbotAI* botAI);
 }
 

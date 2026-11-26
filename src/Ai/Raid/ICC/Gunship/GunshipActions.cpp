@@ -16,6 +16,7 @@
 #include "GunshipHazards.h"
 #include "GunshipJumps.h"
 #include "GunshipStands.h"
+#include "GunshipState.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
@@ -168,7 +169,7 @@ bool IccGunshipTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    GsbSpentTankDefensive(botAI);
+    NoteGsbTankDefensive(botAI);
     return true;
 }
 

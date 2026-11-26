@@ -9,7 +9,7 @@
 
 #include <vector>
 
-#include "GunshipCommon.h"
+#include "GunshipState.h"
 
 namespace IccGunship
 {
@@ -22,6 +22,7 @@ std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI);
 bool GsbDodging(PlayerbotAI* botAI);
 bool GsbNearHazard(PlayerbotAI* botAI);
 bool GsbOnDeck(Player* bot, GsbDeck deck, float x, float y, float z);
+void NoteArtilleryCasts(GsbState& state, Player* bot);
 }
 
 #endif

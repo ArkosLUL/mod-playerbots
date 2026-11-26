@@ -93,7 +93,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, char const*& why)
     why = "none";
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || bot->GetVehicle() || !GsbLive(botAI))
         return nullptr;
 
@@ -176,7 +176,7 @@ Unit* GsbTauntTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     GsbSide const* side = GsbSideOf(bot);
-    GsbState* state = StateOf(bot);
+    GsbState const* state = StateOf(bot);
     if (!side || !state || !bot->IsAlive() || !IsTankPlayer(bot) || !GsbLive(botAI) ||
         !EncounterHelpers::ClassTauntReady(botAI))
         return nullptr;
