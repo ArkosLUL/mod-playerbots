@@ -130,6 +130,28 @@ bool MimironRaidDropping(PlayerbotAI* botAI)
                                          ULDUAR_MIMIRON_STORM_COOLDOWN_LOW_COUNT;
 }
 
+bool MimironPriestManaHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_PRIEST && PlayerbotAI::IsHeal(bot) && MimironFirefighterLive(botAI) &&
+           !IsMimironPhase4(bot);
+}
+
+bool MimironShadowfiendHeld(PlayerbotAI* botAI)
+{
+    if (!MimironPriestManaHeld(botAI))
+        return false;
+
+    if (IsMimironPhase3(botAI))
+        return true;
+
+    if (IsMimironEngaged(botAI))
+        return false;
+
+    Unit* staging = GetMimironStagingFocus(botAI->GetBot());
+    return staging && (staging->GetEntry() == NPC_AERIAL_COMMAND_UNIT || staging->GetVehicleBase());
+}
+
 bool MimironMeleeSector(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -282,6 +304,9 @@ void DefineMimiron(EncounterBuilder& e)
 
     e.Block("mimiron storm cooldown hold", Role::Any, MimironRaidDropping, 0,
             {"divine sacrifice", "divine hymn", "power infusion"});
+
+    e.Block("mimiron hymn of hope hold", Role::Heal, MimironPriestManaHeld, 0, {"hymn of hope"});
+    e.Block("mimiron shadowfiend hold", Role::Heal, MimironShadowfiendHeld, 0, {"shadowfiend"});
 
     e.Block("mimiron vx001 facing guard", Role::Any, MimironMeleeSector, Family::TankFace, {"set behind"});
 

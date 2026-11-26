@@ -41,7 +41,7 @@ protected:
                               MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
                               bool fallbackUnfiltered = true, bool interrupt = false,
                               char const* what = "flee", float clearRadius = 0.0f,
-                              std::optional<float> toward = std::nullopt);
+                              std::optional<float> toward = std::nullopt, bool sectorScreen = false);
 
     bool MoveTowardClearOfMines(Position const& dest,
                                 MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
@@ -53,7 +53,7 @@ private:
     bool FleeFan(Position const& from, Unit* fallbackFrom, float distance, MovementPriority priority,
                  bool fallbackUnfiltered, bool interrupt, char const* what, float clearRadius = 0.0f,
                  bool allowFire = false, bool sectorScreen = false,
-                 std::optional<float> toward = std::nullopt, bool sirenScreen = true);
+                 std::optional<float> toward = std::nullopt, bool sirenScreen = true, bool clumpScreen = true);
 
     bool MoveAwayOnFloor(Unit* from, float distance);
 

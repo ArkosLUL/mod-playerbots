@@ -186,6 +186,11 @@ WEDGE_NOTE = re.compile(r"(reaim|fire|keep) (-?\d+)(?: (\d+)>(\d+))?")
 
 SLOT = re.compile(r"(\S+) (\d+)/(\d+) (-?\d+),(-?\d+),(-?\d+)")
 P2_MELEE_SLOT = "p2melee"
+WEDGE_SLOT = "hmwedge"
+
+SPELL_HYMN_OF_HOPE = 64901
+SPELL_SHADOWFIEND = 34433
+MANA_OPENS = ("P2", "P3", "P4")
 
 
 def pull_end(trace: Trace) -> int:
@@ -681,6 +686,57 @@ def melee_burst_rows(trace: Trace, rows: list[dict]) -> list[dict]:
     return out
 
 
+def wedge_slots(trace: Trace) -> dict[int, list[tuple[int, float, float]]]:
+    out: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
+    for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
+        found = SLOT.match(str(rec.get("txt", "")))
+        if found and found.group(1) == WEDGE_SLOT:
+            out[rec["g"]].append((rec["t"], float(found.group(4)), float(found.group(5))))
+    return out
+
+
+def wedge_centre(slots: dict[int, list[tuple[int, float, float]]], units: dict[int, list], boss,
+                 when: int) -> float | None:
+    x = y = 0.0
+    for guid, held in slots.items():
+        unit = units.get(guid)
+        index = bisect.bisect_right(held, (when, math.inf, math.inf)) - 1
+        if not unit or not living(unit) or index < 0:
+            continue
+        _, slot_x, slot_y = held[index]
+        bearing = math.atan2(slot_y - boss[2], slot_x - boss[1])
+        x += math.cos(bearing)
+        y += math.sin(bearing)
+    return math.atan2(y, x) if x or y else None
+
+
+def on_wedge_half(point, boss, centre: float) -> bool:
+    bearing = math.atan2(point[1] - boss[2], point[0] - boss[1])
+    return abs((bearing - centre + math.pi) % (2 * math.pi) - math.pi) < math.pi / 2
+
+
+def wedge_half_bursts(trace: Trace, rows: list[dict]) -> dict:
+    slots = wedge_slots(trace)
+    samples = Samples(trace)
+    vx = guids_of_entry(trace, NPC_VX001)
+    out = {"judged": 0, "half": 0, "ranged_ticks": 0}
+    for row in rows:
+        if burst_group(trace, row["carrier"]) != "melee":
+            continue
+        units = samples.before(row["t"])
+        boss = next((units[guid] for guid in vx if guid in units), None)
+        carrier = units.get(row["carrier"])
+        centre = wedge_centre(slots, units, boss, row["t"]) if boss else None
+        if not carrier or centre is None:
+            continue
+        out["judged"] += 1
+        if on_wedge_half((carrier[1], carrier[2]), boss, centre):
+            out["half"] += 1
+            out["ranged_ticks"] += sum(ticks for guid, ticks, _ in row["cone"] + row["outside"]
+                                       if burst_group(trace, guid) == "ranged")
+    return out
+
+
 def show_burst(trace: Trace) -> None:
     print("BURST")
     rows = burst_rows(trace)
@@ -719,6 +775,11 @@ def show_burst(trace: Trace) -> None:
               f" {statistics.median(row['hit'] for row in melee):g} of"
               f" {statistics.median(row['alive'] for row in melee):g} ({share * 100:.0f}%),"
               f" both p2melee clumps in {both}")
+
+    half = wedge_half_bursts(trace, rows)
+    if half["judged"]:
+        print(f"  melee-carried casts from the wedge's half of VX-001 {half['half']} of {half['judged']}:"
+              f" ranged and healer ticks {half['ranged_ticks']}")
 
 
 # ----------------------------------------------------------------------------------------------- bomb
@@ -1060,9 +1121,12 @@ def fire_rows(trace: Trace) -> dict[str, dict]:
     def blank() -> dict:
         return {"dodges": 0, "burned": 0, "full_unburned": 0, "judged": 0, "farther": 0, "closer": 0,
                 "fallbacks": 0, "fallback_legs": 0, "fallback_burning": 0, "cuts": collections.Counter(),
-                "approach": collections.Counter(), "detour_extra": [], "fire": collections.Counter()}
+                "approach": collections.Counter(), "detour_extra": [], "fire": collections.Counter(),
+                "wedge_judged": 0, "wedge_half": 0}
 
     rows: dict[str, dict] = collections.defaultdict(blank)
+    slots = wedge_slots(trace)
+    vx = guids_of_entry(trace, NPC_VX001)
 
     ticks: dict[int, list[int]] = collections.defaultdict(list)
     for rec in trace.of("dmg"):
@@ -1094,6 +1158,12 @@ def fire_rows(trace: Trace) -> dict[str, dict]:
                 continue
             if not burned and me[5] >= 90.0:
                 row["full_unburned"] += 1
+            boss = next((units[unit] for unit in vx if unit in units), None)
+            if boss and trace.role(guid) in ("melee", "tank") and phase_at(spans, rec["t"]) == "P2":
+                centre = wedge_centre(slots, units, boss, rec["t"])
+                if centre is not None:
+                    row["wedge_judged"] += 1
+                    row["wedge_half"] += int(on_wedge_half((rec["x"], rec["y"]), boss, centre))
             target = units.get(me[7]) if len(me) > 7 and me[7] else None
             if not target:
                 continue
@@ -1164,6 +1234,9 @@ def show_fire(trace: Trace) -> None:
             cuts = ", ".join(f"{spell} {count}" for spell, count in row["cuts"].most_common())
             print(f"       fallbacks {row['fallbacks']}, {row['fallback_burning']} of {row['fallback_legs']} legs"
                   f" ended in a burn; casts cut for the dodge: {cuts or 'none'}")
+        if row["wedge_judged"]:
+            print(f"       melee and tank dodges ending on the wedge's half of VX-001 {row['wedge_half']}"
+                  f" of {row['wedge_judged']}")
         extra = sorted(row["detour_extra"])
         detour = (f" (extra median {statistics.median(extra):.1f} yd, max {extra[-1]:.1f})" if extra else "")
         kinds = ", ".join(f"{kind} {count}" for kind, count in sorted(row["approach"].items()))
@@ -2420,6 +2493,47 @@ def show_pulse(trace: Trace) -> None:
           f" {DRY_MANA_PCT:.0f}% mana")
 
 
+def mana_rows(trace: Trace) -> list[dict]:
+    spans = phases(trace)
+    samples = Samples(trace)
+    opens = {label: span_of(spans, label) for label in MANA_OPENS}
+    rows = []
+    for guid in sorted(roster_guids(trace), key=trace.name):
+        if trace.role(guid) != "heal":
+            continue
+        mana = {}
+        for label, span in opens.items():
+            unit = samples.before(span[0] + SAMPLE_MS).get(guid) if span else None
+            mana[label] = unit[6] if unit and living(unit) else None
+        casts = {spell: [(rec["t"], phase_at(spans, rec["t"])) for rec in trace.of("cast")
+                         if rec.get("s") == guid and rec.get("sp") == spell]
+                 for spell in (SPELL_HYMN_OF_HOPE, SPELL_SHADOWFIEND)}
+        rows.append({"guid": guid, "mana": mana, "hymn": casts[SPELL_HYMN_OF_HOPE],
+                     "fiend": casts[SPELL_SHADOWFIEND]})
+    return rows
+
+
+def show_mana(trace: Trace) -> None:
+    print("MANA")
+    rows = mana_rows(trace)
+    if not rows:
+        print("  no healer in the roster")
+        return
+
+    def pct(value) -> str:
+        return "   -" if value is None else f"{value:3.0f}%"
+
+    def when(casts) -> str:
+        return ", ".join(f"{clock(at)} {label}" for at, label in casts) or "none"
+
+    print("  healer          " + "  ".join(f"{label} open" for label in MANA_OPENS))
+    for row in rows:
+        print(f"  {trace.name(row['guid'])[:14]:14}  "
+              + "  ".join(f"{pct(row['mana'][label]):>7}" for label in MANA_OPENS)
+              + f"   Hymn of Hope {when(row['hymn'])}; Shadowfiend {when(row['fiend'])}")
+    print("\n  mana is the first snapshot of each phase; a dead healer reads '-'")
+
+
 def floor_rows(trace: Trace) -> dict:
     roster = roster_guids(trace)
     spans = phases(trace)
@@ -2656,6 +2770,8 @@ SECTIONS = (
     ("pulse", "phase 4 Hand Pulse: healers hit per pulse, healers in reach of melee after a Shock Blast"
      " escape and how far, Hand Pulse damage against healing, Hand Pulse deaths after one, and when two"
      " healers were out", show_pulse),
+    ("mana", "healer mana as phases 2, 3 and 4 open, and when each Hymn of Hope and Shadowfiend went out",
+     show_mana),
     ("floor", "moves sent off the room's floor, bot-seconds above it, and each stretch with the move before it",
      show_floor),
     ("wedge", "phase 2 barrages: the re-aim, the move off fire once the beams stop and its turn, Flames under"

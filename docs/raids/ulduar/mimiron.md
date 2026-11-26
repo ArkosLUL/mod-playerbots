@@ -198,11 +198,13 @@ anchor walk, so he holds where his escape left him, and the stack with him, unti
 **A bomb near VX-001 packs the raid because of the melee, not the room.** Ground at least 32 yd from a
 bomb 10.6-15.1 yd off VX-001 spans 97-178° of bearing at the ranged radii, so the far side has room; the
 pack is the melee clump carried by the straight-away flee through the boss onto the ranged line, where
-Rapid Burst hits 13-17 bots a cast for 125-164k (seven dead in 3.6 s once). In hard-mode phase 2 the
-flee screens `IsMimironSpotInSector`: melee refuse the wedge ±90° (60 plus the 30° cone) and the other
-melee clump ±45° (15 plus 30), ranged VX-001's back ±90° (45 + 15 + 30), counted as `burst`. A fan
-that empties sweeps again unscreened before the fallback: the other group's line costs a burst, the
-blast kills.
+Rapid Burst hits 13-17 bots a cast for 125-164k (seven dead in 3.6 s once). In hard-mode phase 2 this
+flee and the [flames dodge](#two-dodges-fought-over-the-fire) screen `IsMimironSpotInSector`: melee
+refuse the wedge ±90° (60 plus the 30° cone) and the other melee clump ±45° (15 plus 30), ranged
+VX-001's back ±90° (45 + 15 + 30), counted as `burst`. A fan that empties sweeps again without the
+clump screen, then unscreened, then falls back: the other clump's line costs one clump a burst, the
+wedge's every ranged bot, the blast kills. With the clumps and only the unscreened sweep, 26% of melee
+escapes ended on the wedge's half of VX-001 (6% with one arc).
 
 ## The dodge ladder and the movement lock
 
@@ -361,7 +363,12 @@ cluster, the barrage `refuge` and every leg test. Destinations keep 5, a run/sta
 nearest node, so it leaves the cluster rather than step into the next node along. Straight away from
 the cluster ended 75-80% of dodges further from the target, so the flames dodge hands `FleeFan` a
 bearing, the bot's slot when it is off it, else its `"current target"`, and the sweep starts there,
-still within ±112.5° of straight away.
+still within ±112.5° of straight away. For a melee on its slot that bearing runs through VX-001: with
+8-12 yd hops, 56% of hard-mode phase 2 melee dodges ended on the wedge's half, and a burst carried
+from there hits the ranged (melee-carried casts from that half 18-43 a window, 405-1,078 ranged
+ticks). So in hard-mode phase 2 the fan takes the bomb flee's [sector
+screen](#the-frost-bomb-is-30-yd-and-it-lands-in-your-own-fire), each rung running all three sweeps
+before the next rung.
 
 **No walk may cross fire.** Arc spread screened its slot, not the walk, so a clean slot behind a burning
 band sent bots through it and the dodge threw them out the far side, up to 23 yd. No leg may pass within
@@ -847,8 +854,12 @@ a quarter (healers stand 13-29 yd off the MK II) and lose a tenth of the reach.
 and once two of four healers are out (dead or under 10% mana) it kills: 36 of one window's 43 Hand Pulse
 deaths before Berserk came after that point, reached at 8:08-8:53 in five of six pulls. The priests run
 dry first: they spend phase 3's 6k a second of intake on shields and renews, cast Shadowfiend at
-~1:10 and ~6:15 and Hymn of Hope at ~3:50, so phase 4 gets neither back. Open: holding those for phase 4
-or a fifth healer is a plan choice.
+~1:10 and ~6:15 and Hymn of Hope at ~3:50, so phase 4 got neither back. Under Firefighter healer
+priests hold Hymn of Hope until phase 4 (`mimiron hymn of hope hold`) and Shadowfiend from the 2→3
+handover until phase 4 (`mimiron shadowfiend hold`, staging unit the ACU or a riding VX-001). Either
+way the second 5 min Shadowfiend gets one use before Berserk; the 6 min Hymn gives up a late second
+cast (6 of 47 priests, inside phase 4 at 8:16-9:47) for one at phase 4's open. Shadow priests keep
+their Shadowfiend, a 3 min damage cooldown.
 
 **The ring survives the correction.** Six fixed phase-2 spots stacked the raid into three clumps, the
 worst shape against any cone; a radius-22 ring with one index-derived slot per ranged bot is not. The
@@ -864,10 +875,14 @@ following its re-aim and its move off fire: the first half in group order on one
 the other (`MimironPhase2ClumpOffset`). One arc over those ±45° let a burst on a melee hit a median 6-7
 of 11-12 melee and tanks, both halves in three casts of four. `_CLUMP_TOLERANCE` (2 yd, 13° there)
 holds each member within `_CLUMP_HALF_ANGLE` (15°) of its clump, so a burst on one clump passes 30°
-clear of the other and of the wedge. Mid-barrage the slot is in the swept band, so the arc spread waits
-and the barrage dodge owns the melee. A melee substitute stays 5.0-10.0 yd from VX-001
-(reach + `ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN` 2, inside the 10.25 where `reach melee` fires and walks it at the boss off its sector) and off the wedge's
-and the other clump's lines, and skips the Napalm spacing test. `mimiron vx001 facing guard` zeroes
+clear of the other and of the wedge. Bursts reaching both clumps fell from 76% to 25% of melee-carried
+casts. A clump is one fire target, though: phase 2 Flames on melee and tanks rose 39% and their fire
+dodges 37% against one arc, which is why the dodges [keep to the clump's
+sector](#the-frost-bomb-is-30-yd-and-it-lands-in-your-own-fire). Mid-barrage the slot is in the swept
+band, so the arc spread waits and the barrage dodge owns the melee. A melee substitute stays 5.0-10.0
+yd from VX-001 (reach + `ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN` 2, inside the 10.25 where
+`reach melee` fires and walks it at the boss off its sector) and off the wedge's and the other clump's
+lines, and skips the Napalm spacing test. `mimiron vx001 facing guard` zeroes
 `set behind` and `tank face` there. Hard-mode phase 4 keeps one arc over ±45° as `p4melee`, round VX-001 on the chassis,
 without the main tank, who holds the MK II; melee sent to the ACU never reach it ([phase
 4](#phase-4-is-a-rendezvous-and-percent-is-the-only-correct-ordering)) and walk between slot and stack (174
@@ -1696,7 +1711,10 @@ leaves a dodge that refuses every bearing completely silent.
 
 `tools/botobs/bosses/mimiron.py --help` lists its reports. Beyond it: `--burst` names as carrier the roster
 member nearest the Burst Target at the cast, and of a melee-carried cast counts the melee and tanks any
-tick hit and their clumps by each one's last `p2melee` slot index (first half or rest); `--walk`
+tick hit and their clumps by each one's last `p2melee` slot index (first half or rest), and whether the
+carrier stood on the wedge's half of VX-001, within 90° of the mean bearing to the living bots' last
+`hmwedge` slots, the half `--fire` also judges each phase 2 melee and tank dodge's end by; `--mana`
+reads healer mana at each phase's first snapshot; `--walk`
 charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
 leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch; `--fire` calls a

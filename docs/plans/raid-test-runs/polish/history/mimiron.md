@@ -2795,3 +2795,86 @@ would put his blast on them.
   that keeps a 30° margin on every side.
 
 **Shared code:** none (Mimiron hazard screen, reader and its test, findings doc, this log).
+
+## Round 27 (build 6d49b57ea, r26 built)
+
+**Data:** window 56 (`window56-mimiron.md`, 30 valid pulls, one per pool, no freeze). Traces
+`603_150`-`603_180_mimiron_*` from its pulls table. Scratch `mim27/` (deaths by phase and mechanic,
+healer mana at the P3 and P4 opens, priest mana cooldown casts); the reader's `--bombbots`, `--burst`,
+`--pulse` and `--walk` on all 30.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 8 | P1 Flames; P4 Hand Pulse 4, mines 3 |
+| uld13 A | kill 11 | P2 Heat Wave 4, Rapid Burst 3 (3:15-3:44); P4 mines 2 |
+| uld22 A | kill 7 | P2 3 (3:16-3:27); P3 Bomb Bot; P4 mines 2 |
+| uld5 B | wipe 31 | P4 Hand Pulse 22, Plasma Ball 5 (two healers out 7 s into P4) |
+| uld11 B | wipe 30 | P2 5 (3:28-3:33); P4 3, then Berserk 22 |
+| uld17 B | wipe 31 | P3 3; P4 Hand Pulse 12 (8:22-8:41), then Berserk 12 |
+| uld20 B | wipe 30 | P2 2; P4 Hand Pulse 7, mines 3, then Berserk 15 |
+| uld23 B | wipe 30 | P2b Frost Bomb 3; P3b Hand Pulse 5; P4 4, then Berserk 14 |
+| uld14 B | kill 6 | P2 Frost Bomb; P4 Hand Pulse 2 |
+| uld18 C | kill 8 | P1 mine; P3 Junk Bot; P4 Hand Pulse 4 |
+
+The other 20 pulls were clean (0-5). Before Berserk: P4 Hand Pulse 69 (B 53), P2 25, P4 mines 21 (A 16),
+Plasma Ball 14 (B 10), P3 Water Spray 10, P4 Flames 6, P3 Bomb Bots 5, P1 5.
+
+**Stop rules:** not polished (A 7, B 4, C 9 of 10). Not stuck: the P2 melee arc was picked once (r26, a
+question); Hand Pulse was last asked in r21 (Q11), never built.
+
+**Verdict on r26 (bomb tank siren screen): held in A, B and C.** `--bombbots` over 30 pulls: taunts
+failed under the siren 1 (55d 63), the bomb tank silenced a median 2% of P3 (55d ~38%), bombs left
+untaunted after a failure 1 with no victim (55d 43, 36 victims), 130 of 140 bombs taunted, P3 Bomb Bot
+deaths 5 (A 3, C 2, B 0; 55d 20). Cost: his "within 2 yd of 12" share fell to a median 29% (55d 50%) and
+taunted bombs hit 17 bystanders, 3 dead (55d 8, 1): watch, not worth undoing at 15 fewer deaths.
+
+**B's five wipes.** Not r26: B's bomb tank lost no bombs (0 Bomb Bot deaths) and its P3 ran 117-157 s.
+They are Q11's mana race: two of four healers out in P4 in 7 of 10 B pulls (uld5 6:38, uld17 7:55, uld20
+7:50, uld11 8:41, uld23 9:18), A 3 and C 4, all late. B's holy priest entered P4 at 11-37% mana in 6 of
+10 (C's priests 21-84%). B's two healing priests cast Hymn of Hope at 3:37-5:58 in 17 of 18 (uld2's
+holy priest held his to 7:59: no healer out there) and their second Shadowfiend before P4 opened in 11
+of 18, every one in the three B pulls that wiped at Berserk with healers out (uld11, uld17, uld20). One
+build, so no regression called on B; Q11 was dropped only because Mimiron met the done rule, so it goes
+back to the user as Q15.
+
+**Built: Q14, the user's answer (2026-11-26).** Rapid Burst hits the 60° cone off VX-001 toward a random
+player; `p2melee` spread every melee and tank over ±45° of VX-001's back, so a burst on a melee hit a
+median 6 of 11 (`--burst`, per pull 36-82%) and both halves of the arc in 184 of 243 melee-carried casts.
+
+**Fix** (Mimiron only; hard-mode P2, 10 and 25; P4's `p4melee` arc and normal mode unchanged):
+
+- `MimironMeleeArcIndex` (`Jobs/MimironWedge.cpp`) counts the arc as before; `MimironPhase2ClumpOffset`
+  puts the first half in group order at back −45°, the rest at +45°, each on one point of the 9 yd ring
+  (`Jobs/MimironSpread.cpp`). A death moves at most the boundary bot across.
+- `GetMimironSpreadSlot` gains a tolerance out: 2 yd for `p2melee` (`ULDUAR_MIMIRON_PHASE2_CLUMP_TOLERANCE`,
+  13° on the ring, inside `_CLUMP_HALF_ANGLE` 15°), 5 elsewhere; the arc spread walk, the formation guard
+  (`MimironDefinition.cpp`) and the fire dodge's "toward the slot" read it.
+- `GetMimironOtherClumpSector`: melee P2 slot substitutes (`Jobs/MimironApproach.cpp`) and the Frost Bomb
+  fan (`Classes/MimironActions.cpp`) also refuse the other clump ±45°; ranged refuse the back ±90° (was
+  ±75°). An emptied fan still sweeps unscreened.
+- A real player in the melee keeps his index, so the bots' clumps are the same with or without one.
+- Reader: `--burst` adds the melee-carried casts, the melee and tanks hit (median and share) and how many
+  hit both clumps by the `p2melee` slot index; test. Findings doc: the P2 melee paragraph, the Frost
+  Bomb screen, the formation guard, the reader lines.
+
+**Next window should show** (`--burst`): melee-carried casts hitting both clumps near 0 (56: 184 of
+243), the melee and tanks hit at most the carrier's clump, 6 of 11-12 (56: median 6 of 11, a pull's
+median up to 9, so the median itself barely moves), P2 Rapid Burst deaths of melee and tanks down. Costs
+to watch: melee P2 walking (`--walk`, 56 median 19.3%, arc spread 8%), P2 length (56 median 81 s), melee
+Frost Bomb flee `none`/`fallback` notes.
+
+**Not picked.** P4 mines 21 (A 16) and Plasma Ball 14: both mixed movers, one composition each. P3
+Water Spray 10 (uld30 3 in one lane at 5:31). P1 5.
+
+**Questions for the user.**
+
+- **Q15 (P4 healer mana, Q11 asked again).** B lost five of ten pulls in phase 4: Hand Pulse hits the
+  whole raid, and once two of four healers are dead or out of mana it kills. That happened in 7 of 10 B
+  pulls, once 7 s into phase 4. B's holy priest started phase 4 with 11-37% mana in 6 of 10, because
+  both priests spend Hymn of Hope near the end of phase 2 and their second Shadowfiend near the end of
+  phase 3. Choice: (a) under Firefighter, bot priests hold Hymn of Hope and the second Shadowfiend until
+  phase 4 opens (Q11 (a), no DPS lost); (b) a fifth healer at 25 (one DPS fewer, ~6% of phase 4's
+  output); (c) keep. Recommendation: (a), then (b) if B still loses two healers before ~9:00.
+
+**Shared code:** none (Mimiron slots, screens and tolerance, reader and its test, findings doc, this
+log).

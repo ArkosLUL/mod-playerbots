@@ -302,6 +302,9 @@ class FirePull(unittest.TestCase):
         self.assertAlmostEqual(row["detour_extra"][0], 6.0 + 40 ** 0.5 - 2.0)
         self.assertEqual(dict(row["fire"]), {"ranged": 3000})
 
+    def test_ranged_and_healer_dodges_are_not_judged_for_the_wedge_half(self):
+        self.assertEqual(mm.fire_rows(self.trace)["P2"]["wedge_judged"], 0)
+
 
 def fallback_pull() -> list[dict]:
     refused = "(back0 mine0 cone0 fire11 bomb0 rocket0 burst0 shock0 spray0 move0 hold0 bombbot0)"
@@ -350,6 +353,14 @@ class FallbackPull(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             mm.show_fire(self.trace)
         self.assertIn("fallbacks 3, 1 of 2 legs ended in a burn", out.getvalue())
+
+    def test_a_tank_dodge_toward_the_wedge_slots_ends_on_the_wedge_half(self):
+        row = mm.fire_rows(self.trace)["P2"]
+        self.assertEqual((row["wedge_half"], row["wedge_judged"]), (2, 2))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_fire(self.trace)
+        self.assertIn("melee and tank dodges ending on the wedge's half of VX-001 2 of 2", out.getvalue())
 
 
 # A 1 to 2 handover from 11 s to 59 s: both bots hold 40 yd west, walk in from 46 s, and at phase 2
@@ -1060,6 +1071,51 @@ class MeleeBurstPull(unittest.TestCase):
             mm.show_burst(self.trace)
         self.assertIn("melee-carried 1 casts: melee and tanks hit a median 2 of 2 (100%), both p2melee clumps in 1",
                       out.getvalue())
+
+    def test_a_carrier_on_the_wedge_half_counts_the_ranged_ticks_its_burst_put_on_them(self):
+        self.assertEqual(mm.wedge_half_bursts(self.trace, mm.burst_rows(self.trace)),
+                         {"judged": 1, "half": 1, "ranged_ticks": 3})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_burst(self.trace)
+        self.assertIn("melee-carried casts from the wedge's half of VX-001 1 of 1: ranged and healer ticks 3",
+                      out.getvalue())
+
+    def test_the_wedge_half_is_the_side_of_vx001_facing_the_slots(self):
+        boss = [VX, 0.0, 0.0]
+        self.assertTrue(mm.on_wedge_half((3.0, 0.0), boss, 0.0))
+        self.assertFalse(mm.on_wedge_half((-3.0, 0.0), boss, 0.0))
+
+
+def mana_pull() -> list[dict]:
+    return mimiron_pull() + [
+        {"t": 9000, "e": "cast", "s": TREE, "sp": mm.SPELL_HYMN_OF_HOPE, "tgt": 0, "ct": 0},
+        {"t": 9500, "e": "cast", "s": TREE, "sp": mm.SPELL_SHADOWFIEND, "tgt": VX, "ct": 0},
+    ]
+
+
+class ManaPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700017.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in mana_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_each_healer_reads_its_mana_at_the_phase_opens_and_its_mana_cooldowns(self):
+        self.assertEqual(mm.mana_rows(self.trace), [
+            {"guid": TREE, "mana": {"P2": 80.0, "P3": None, "P4": None},
+             "hymn": [(9000, "P2")], "fiend": [(9500, "P2")]}])
+
+    def test_the_mana_view_names_the_phase_of_each_cast(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_mana(self.trace)
+        self.assertIn("Hymn of Hope 0:09.000 P2; Shadowfiend 0:09.500 P2", out.getvalue())
 
 
 CHASER = 4294970700
