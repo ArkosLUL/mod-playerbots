@@ -9,7 +9,6 @@
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
-#include "IronAssemblyState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -172,21 +171,12 @@ Unit* IronAssemblyScan::Resolve(ObjectGuid const& guid) const
 
 void IronAssemblyScan::Members(IronAssemblyTargets& targets)
 {
-    bool const refreshed = !FreshThisTick(membersAtMs);
-    if (refreshed)
+    if (!FreshThisTick(membersAtMs))
         RefreshMembers();
 
     targets.steelbreaker = Resolve(steelbreaker);
     targets.molgeim = Resolve(molgeim);
     targets.brundir = Resolve(brundir);
-
-    if (refreshed && IronAssemblyBotInHall(botAI->GetBot()))
-    {
-        UpdateIronAssemblyEngage(botAI->GetBot(), targets);
-
-        if (IronAssemblyTargetsEngaged(targets))
-            TickIronAssemblyObs(botAI->GetBot(), targets);
-    }
 }
 
 Unit* IronAssemblyScan::Member(uint32 entry)

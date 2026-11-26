@@ -27,6 +27,8 @@ struct IronAssemblyBattleRez
 };
 
 bool IronAssemblyBattleRezDuty(PlayerbotAI* botAI, Player* bot, IronAssemblyBattleRez& duty);
+void ElectIronAssemblyRez(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot,
+                          IronAssemblyTargets const& targets);
 }
 
 #endif

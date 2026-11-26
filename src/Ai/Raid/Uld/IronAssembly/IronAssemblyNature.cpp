@@ -101,24 +101,30 @@ static Player* ElectIronAssemblyNatureTotemShaman(Player* bot)
     return best ? best->player : nullptr;
 }
 
+static Player* HeldIronAssemblyNatureTotemShaman(IronAssemblyEncounterState const& state, Player* bot)
+{
+    ObjectGuid const held = state.natureTotemShaman.Get();
+    Player* holder = held ? ObjectAccessor::FindPlayer(held) : nullptr;
+    return holder && holder->GetGroup() == bot->GetGroup() &&
+                   IronAssemblyMemberCounts(holder, bot->GetInstanceId())
+               ? holder
+               : nullptr;
+}
+
+void ElectIronAssemblyNatureTotem(IronAssemblyEncounterState& state, Player* bot)
+{
+    if (HeldIronAssemblyNatureTotemShaman(state, bot) || FreshThisTick(state.natureTotemElectMs))
+        return;
+
+    Player* holder = ElectIronAssemblyNatureTotemShaman(bot);
+    state.natureTotemShaman = holder ? holder->GetGUID() : ObjectGuid::Empty;
+}
+
 Player* IronAssemblyNatureTotemShaman(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot)
-        return nullptr;
-
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
-    ObjectGuid const held = state.natureTotemShaman.Get();
-    Player* holder = held ? ObjectAccessor::FindPlayer(held) : nullptr;
-    if (holder && holder->GetGroup() == bot->GetGroup() && IronAssemblyMemberCounts(holder, bot->GetInstanceId()))
-        return holder;
-
-    if (FreshThisTick(state.natureTotemElectMs))
-        return nullptr;
-
-    holder = ElectIronAssemblyNatureTotemShaman(bot);
-    state.natureTotemShaman = holder ? holder->GetGUID() : ObjectGuid::Empty;
-    return holder;
+    IronAssemblyEncounterState const* state = bot ? IronAssemblyStateOf(bot) : nullptr;
+    return state ? HeldIronAssemblyNatureTotemShaman(*state, bot) : nullptr;
 }
 
 bool IsIronAssemblyNatureTotemShaman(PlayerbotAI* botAI)

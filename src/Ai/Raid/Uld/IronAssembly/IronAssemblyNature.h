@@ -16,6 +16,8 @@ class PlayerbotAI;
 
 namespace UldIronAssembly
 {
+struct IronAssemblyEncounterState;
+
 uint8 IronAssemblyResistWantedSchools(PlayerbotAI* botAI, uint8 previous);
 inline constexpr RaidResistAuraConfig ULD_IRON_ASSEMBLY_RESIST_AURA{ULDUAR_MAP_ID, "ironassembly.aura",
                                                                    &IronAssemblyResistWantedSchools, nullptr};
@@ -23,6 +25,7 @@ bool IsIronAssemblyNatureHunter(PlayerbotAI* botAI);
 
 Player* IronAssemblyNatureTotemShaman(PlayerbotAI* botAI);
 bool IsIronAssemblyNatureTotemShaman(PlayerbotAI* botAI);
+void ElectIronAssemblyNatureTotem(IronAssemblyEncounterState& state, Player* bot);
 
 enum class IronAssemblyNatureTotemStep : uint8
 {

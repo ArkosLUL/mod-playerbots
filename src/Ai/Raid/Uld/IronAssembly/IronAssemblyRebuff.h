@@ -14,6 +14,8 @@ class PlayerbotAI;
 
 namespace UldIronAssembly
 {
+struct IronAssemblyEncounterState;
+
 struct IronAssemblyTankRebuff
 {
     Player* tank = nullptr;
@@ -21,6 +23,7 @@ struct IronAssemblyTankRebuff
 };
 
 bool IronAssemblyTankRebuffDuty(PlayerbotAI* botAI, Player* bot, IronAssemblyTankRebuff& duty);
+void UpdateIronAssemblyTankRises(IronAssemblyEncounterState& state, Player* bot);
 }
 
 #endif

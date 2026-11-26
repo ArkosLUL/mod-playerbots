@@ -20,6 +20,10 @@ bool TryGetIronAssemblyMeleeRuneSpot(PlayerbotAI* botAI, Player* bot, Position& 
 
 bool IsIronAssemblyMeleeRuneDue(PlayerbotAI* botAI, Player* bot);
 bool IsIronAssemblyRaidPositionDue(PlayerbotAI* botAI, Player* bot);
+
+bool IronAssemblyTakesRaidSpot(PlayerbotAI* botAI, Player* member);
+void UpdateIronAssemblyStackShift(IronAssemblyEncounterState& state, PlayerbotAI* botAI);
+void EnsureIronAssemblySpreadSlot(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

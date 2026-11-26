@@ -28,15 +28,34 @@ namespace UldIronAssembly
 {
 namespace
 {
+struct IronAssemblyBlowingCarrierMemo
+{
+    uint32 instanceId = 0;
+    ObjectGuid group;
+    ObjectGuid steelbreaker;
+    uint32 atMs = 0;
+    ObjectGuid carrier;
+};
+
 Player* IronAssemblyBlowingCarrier(Player* bot, Unit* steelbreaker)
 {
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
-    if (!FreshThisTick(state.blowingCarrierAtMs))
+    thread_local IronAssemblyBlowingCarrierMemo memo;
+    Group* group = bot->GetGroup();
+    ObjectGuid const groupGuid = group ? group->GetGUID() : ObjectGuid::Empty;
+    if (memo.instanceId != bot->GetInstanceId() || memo.group != groupGuid ||
+        memo.steelbreaker != steelbreaker->GetGUID())
     {
-        state.blowingCarrier = ObjectGuid::Empty;
+        memo.instanceId = bot->GetInstanceId();
+        memo.group = groupGuid;
+        memo.steelbreaker = steelbreaker->GetGUID();
+        memo.atMs = 0;
+    }
+
+    if (!FreshThisTick(memo.atMs))
+    {
+        memo.carrier = ObjectGuid::Empty;
         float nearest = 0.0f;
         uint32 const instanceId = bot->GetInstanceId();
-        Group* group = bot->GetGroup();
         for (GroupReference* ref = group ? group->GetFirstMember() : nullptr; ref; ref = ref->next())
         {
             Player* member = ref->GetSource();
@@ -48,15 +67,15 @@ Player* IronAssemblyBlowingCarrier(Player* bot, Unit* steelbreaker)
                 continue;
 
             float const distance = member->GetExactDist2d(steelbreaker);
-            if (state.blowingCarrier.IsEmpty() || distance < nearest)
+            if (memo.carrier.IsEmpty() || distance < nearest)
             {
-                state.blowingCarrier = member->GetGUID();
+                memo.carrier = member->GetGUID();
                 nearest = distance;
             }
         }
     }
 
-    return state.blowingCarrier.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.blowingCarrier);
+    return memo.carrier.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, memo.carrier);
 }
 }
 
@@ -106,8 +125,29 @@ bool IronAssemblyMeltdownRunner(Player* member, Unit* steelbreaker)
     if (!member || !IronAssemblySwappedOut(member, steelbreaker))
         return false;
 
-    IronAssemblyEncounterState const* state = ironAssemblyStates.Find(member->GetInstanceId());
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(member);
     return state && state->meltdownRunners.count(member->GetGUID());
+}
+
+void UpdateIronAssemblyMeltdownRunner(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot,
+                                      IronAssemblyTargets const& targets)
+{
+    uint32 const left = IronAssemblyOverwhelmingPowerLeftMs(bot);
+    if (!left)
+    {
+        state.meltdownRunners.erase(bot->GetGUID());
+        return;
+    }
+
+    if (state.meltdownRunners.count(bot->GetGUID()) ||
+        !IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir) ||
+        !IronAssemblySwappedOut(bot, targets.steelbreaker))
+        return;
+
+    Position const point = IronAssemblyMeltdownPoint();
+    float const distance = bot->GetExactDist2d(point.GetPositionX(), point.GetPositionY());
+    if (IronAssemblyWalkMs(bot, distance) + ULDUAR_IRON_ASSEMBLY_MELTDOWN_WALK_SLACK_MS <= left)
+        state.meltdownRunners.insert(bot->GetGUID());
 }
 
 static IronAssemblyMeltdownRole DeriveIronAssemblyMeltdownRole(PlayerbotAI* botAI, Player* bot)
@@ -116,12 +156,8 @@ static IronAssemblyMeltdownRole DeriveIronAssemblyMeltdownRole(PlayerbotAI* botA
     GatherIronAssemblyTargets(botAI, targets);
 
     Unit* steelbreaker = targets.steelbreaker;
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
 
     uint32 const left = IronAssemblyOverwhelmingPowerLeftMs(bot);
-    if (!left)
-        state.meltdownRunners.erase(bot->GetGUID());
-
     if (!IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
         return IronAssemblyMeltdownRole::None;
 
@@ -132,13 +168,11 @@ static IronAssemblyMeltdownRole DeriveIronAssemblyMeltdownRole(PlayerbotAI* botA
             Position const point = IronAssemblyMeltdownPoint();
             float const distance = bot->GetExactDist2d(point.GetPositionX(), point.GetPositionY());
 
-            if (!state.meltdownRunners.count(bot->GetGUID()))
+            if (!IronAssemblyMeltdownRunner(bot, steelbreaker))
             {
                 uint32 const walkMs = IronAssemblyWalkMs(bot, distance) + ULDUAR_IRON_ASSEMBLY_MELTDOWN_WALK_SLACK_MS;
                 if (walkMs > left)
                     return IronAssemblyMeltdownRole::Late;
-
-                state.meltdownRunners.insert(bot->GetGUID());
             }
 
             return distance <= ULDUAR_IRON_ASSEMBLY_MELTDOWN_POINT_TOLERANCE ? IronAssemblyMeltdownRole::Parked

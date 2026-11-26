@@ -32,6 +32,8 @@ bool TryGetIronAssemblyMeltdownStepOut(PlayerbotAI* botAI, Player* bot, Position
 bool IronAssemblyUseNitroBoosts(Player* bot, float walk, char const* why);
 
 bool IronAssemblyMeltdownRunner(Player* member, Unit* steelbreaker);
+void UpdateIronAssemblyMeltdownRunner(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot,
+                                      IronAssemblyTargets const& targets);
 }
 
 #endif

@@ -17,6 +17,7 @@
 #include "IronAssemblyMeltdown.h"
 #include "IronAssemblyNature.h"
 #include "IronAssemblyStands.h"
+#include "IronAssemblyState.h"
 #include "IronAssemblyTanks.h"
 #include "IronAssemblyMultipliers.h"
 #include "UldScripts.h"
@@ -152,6 +153,8 @@ void DefineIronAssembly(EncounterBuilder& e)
 
     e.Multiplier<IronAssemblyHoldDpsCooldownsMultiplier>(Family::AnyAction);
     e.Multiplier<IronAssemblyTauntGuardMultiplier>(Family::Spell);
+
+    e.Tick(TickIronAssembly);
 }
 }
 

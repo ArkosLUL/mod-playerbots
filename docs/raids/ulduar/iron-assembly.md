@@ -139,7 +139,7 @@ on a tank killed before phase 3 spends one.
 
 **A risen tank gets its raid buffs back in combat** (`ironassembly.rebuff`). It stands up with none
 (Rebirth: 16–19% health), and the class buff nodes are non-combat only: traced 41.8k max health
-against 48.5k. For 30 s after any tank rises (counted only once some buffer's call has seen it
+against 48.5k. For 30 s after any tank rises (counted only once some buffer's tick has seen it
 dead), bots already within 30 yd and sight put back Mark of
 the Wild, Power Word: Fortitude and, on a paladin tank, Arcane Intellect, one bot each, and each
 blessing its role gets from a different paladin (one blessing per paladin per target); a paladin
@@ -190,7 +190,9 @@ raid](../../engine/raid-mechanics-lessons.md#coordinating-a-raid-with-no-shared-
 slots, the shift heading and the alive mask must agree across the raid, and per-thread copies handed
 one pull six independent states: two bots held slot 0 at once, 11 bots took 71 slot assignments in
 4.5s, 10 of 16 slots were ever used, and each ranged bot chased 4–6 destinations for 285–334 yd in a
-50s Steelbreaker phase. It resets once all three are back at full health, never on leaving combat:
+50s Steelbreaker phase. Only the encounter tick of a bot in the hall writes it; unstamped for 1 s, it
+reads as missing. Only pure memos (the floor samples, the carrier about to blow) are per-thread. It
+resets once all three are back at full health, never on leaving combat:
 Brundir spends 16 s of every Tendrils with no victim by design. The reset node never claims the
 tick (the pull still needs every node below it that tick) and fires only for a bot that holds
 encounter state, or it would swallow every tick before the pull, when all three are alive at full

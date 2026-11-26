@@ -119,6 +119,97 @@ bool IronAssemblyRezDruid(Player* member, uint32 instanceId)
            !PlayerbotAI::IsTank(member) && IronAssemblyBotInHall(member) &&
            !IronAssemblyOverwhelmingPowerLeftMs(member) && IronAssemblyRebirthReady(member);
 }
+
+uint32 GatherIronAssemblyRezBodies(Group* group, Player* bot, Unit* steelbreaker, std::vector<Player*>& bodies)
+{
+    uint32 const instanceId = bot->GetInstanceId();
+    uint32 ready = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member->GetMapId() != ULDUAR_MAP_ID || member->GetInstanceId() != instanceId ||
+            !GET_PLAYERBOT_AI(member) || !PlayerbotAI::IsTank(member))
+            continue;
+
+        switch (IronAssemblyTankLifeOf(group, member, steelbreaker))
+        {
+            case IronAssemblyTankLife::Ready:
+            case IronAssemblyTankLife::Rising:
+                ++ready;
+                break;
+            case IronAssemblyTankLife::Body:
+                bodies.push_back(member);
+                break;
+            default:
+                break;
+        }
+    }
+
+    return ready;
+}
+
+bool IronAssemblyRezLatched(Player* druid, Player* tank, std::vector<Player*> const& bodies, uint32 instanceId)
+{
+    return druid && IronAssemblyRezDruid(druid, instanceId) &&
+           std::find(bodies.begin(), bodies.end(), tank) != bodies.end();
+}
+
+void PickIronAssemblyRezPair(Group* group, std::vector<Player*> const& bodies, uint32 instanceId, Player*& druid,
+                             Player*& tank)
+{
+    druid = nullptr;
+    tank = nullptr;
+    float best = 0.0f;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IronAssemblyRezDruid(member, instanceId))
+            continue;
+
+        for (Player* body : bodies)
+        {
+            float const distance = member->GetExactDist2d(body);
+            if (!druid || distance < best)
+            {
+                druid = member;
+                tank = body;
+                best = distance;
+            }
+        }
+    }
+}
+}
+
+void ElectIronAssemblyRez(IronAssemblyEncounterState& state, PlayerbotAI* botAI, Player* bot,
+                          IronAssemblyTargets const& targets)
+{
+    Group* group = bot->GetGroup();
+    if (!group || !targets.steelbreaker ||
+        !IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
+        return;
+
+    std::vector<Player*> bodies;
+    uint32 const ready = GatherIronAssemblyRezBodies(group, bot, targets.steelbreaker, bodies);
+    if (ready >= 2 || bodies.empty())
+    {
+        if (!state.rezDruid.Get().IsEmpty())
+        {
+            state.rezDruid = ObjectGuid::Empty;
+            state.rezTank = ObjectGuid::Empty;
+        }
+
+        return;
+    }
+
+    uint32 const instanceId = bot->GetInstanceId();
+    Player* druid = ObjectAccessor::GetPlayer(*bot, state.rezDruid.Get());
+    Player* tank = ObjectAccessor::GetPlayer(*bot, state.rezTank.Get());
+    if (IronAssemblyRezLatched(druid, tank, bodies, instanceId))
+        return;
+
+    PickIronAssemblyRezPair(group, bodies, instanceId, druid, tank);
+    state.rezDruid = druid ? druid->GetGUID() : ObjectGuid::Empty;
+    state.rezTank = tank ? tank->GetGUID() : ObjectGuid::Empty;
 }
 
 static bool DeriveIronAssemblyBattleRez(PlayerbotAI* botAI, Player* bot, IronAssemblyBattleRez& duty,
@@ -134,74 +225,21 @@ static bool DeriveIronAssemblyBattleRez(PlayerbotAI* botAI, Player* bot, IronAss
         return false;
     }
 
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(bot);
     uint32 const instanceId = bot->GetInstanceId();
 
-    uint32 ready = 0;
     std::vector<Player*> bodies;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member->GetMapId() != ULDUAR_MAP_ID || member->GetInstanceId() != instanceId ||
-            !GET_PLAYERBOT_AI(member) || !PlayerbotAI::IsTank(member))
-            continue;
-
-        switch (IronAssemblyTankLifeOf(group, member, targets.steelbreaker))
-        {
-            case IronAssemblyTankLife::Ready:
-            case IronAssemblyTankLife::Rising:
-                ++ready;
-                break;
-            case IronAssemblyTankLife::Body:
-                bodies.push_back(member);
-                break;
-            default:
-                break;
-        }
-    }
-
+    uint32 const ready = GatherIronAssemblyRezBodies(group, bot, targets.steelbreaker, bodies);
     if (ready >= 2 || bodies.empty())
     {
-        if (!state.rezDruid.Get().IsEmpty())
-        {
-            state.rezDruid = ObjectGuid::Empty;
-            state.rezTank = ObjectGuid::Empty;
-        }
-
         how = ready >= 2 ? "none:tanks" : "none:nobody";
         return false;
     }
 
-    Player* druid = ObjectAccessor::GetPlayer(*bot, state.rezDruid.Get());
-    Player* tank = ObjectAccessor::GetPlayer(*bot, state.rezTank.Get());
-    bool const latched = druid && IronAssemblyRezDruid(druid, instanceId) &&
-                         std::find(bodies.begin(), bodies.end(), tank) != bodies.end();
-    if (!latched)
-    {
-        druid = nullptr;
-        tank = nullptr;
-        float best = 0.0f;
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (!IronAssemblyRezDruid(member, instanceId))
-                continue;
-
-            for (Player* body : bodies)
-            {
-                float const distance = member->GetExactDist2d(body);
-                if (!druid || distance < best)
-                {
-                    druid = member;
-                    tank = body;
-                    best = distance;
-                }
-            }
-        }
-
-        state.rezDruid = druid ? druid->GetGUID() : ObjectGuid::Empty;
-        state.rezTank = tank ? tank->GetGUID() : ObjectGuid::Empty;
-    }
+    Player* druid = state ? ObjectAccessor::GetPlayer(*bot, state->rezDruid.Get()) : nullptr;
+    Player* tank = state ? ObjectAccessor::GetPlayer(*bot, state->rezTank.Get()) : nullptr;
+    if (!IronAssemblyRezLatched(druid, tank, bodies, instanceId))
+        PickIronAssemblyRezPair(group, bodies, instanceId, druid, tank);
 
     if (!druid)
     {

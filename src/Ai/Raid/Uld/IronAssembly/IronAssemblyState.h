@@ -9,11 +9,8 @@
 
 #include "IronAssemblyCommon.h"
 #include "ObjectGuid.h"
-#include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
-#include <array>
 #include <unordered_map>
 
 namespace UldIronAssembly
@@ -32,9 +29,6 @@ struct IronAssemblyEncounterState
 
     RaidObs::ObsGuidSet meltdownRunners{"ironassembly.meltdownrun"};
 
-    uint32 blowingCarrierAtMs = 0;
-    ObjectGuid blowingCarrier;
-
     RaidObs::ObsValue<ObjectGuid> rezDruid{"ironassembly.rezdruid"};
     RaidObs::ObsValue<ObjectGuid> rezTank{"ironassembly.reztank"};
 
@@ -43,16 +37,11 @@ struct IronAssemblyEncounterState
     RaidObs::ObsValue<ObjectGuid> natureTotemShaman{"ironassembly.totem"};
     uint32 natureTotemElectMs = 0;
 
-    Position ringFloorCentre;
-    float ringFloorRadius = 0.0f;
-    std::array<bool, ULDUAR_IRON_ASSEMBLY_SPREAD_RING_SAMPLES> ringOnFloor{};
+    uint32 refreshMs = 0;
 };
 
-extern RaidInstanceState<IronAssemblyEncounterState> ironAssemblyStates;
-
-IronAssemblyEncounterState& IronAssemblyStateFor(Player* bot);
-void UpdateIronAssemblyEngage(Player* bot, IronAssemblyTargets const& targets);
-void TickIronAssemblyObs(Player* bot, IronAssemblyTargets const& targets);
+IronAssemblyEncounterState const* IronAssemblyStateOf(Player const* bot);
+void TickIronAssembly(PlayerbotAI* botAI);
 
 bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI);
 

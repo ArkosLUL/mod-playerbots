@@ -6,17 +6,27 @@
 
 #include "IronAssemblyState.h"
 
+#include "IronAssemblyStateWrite.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
 
 namespace UldIronAssembly
 {
+namespace
+{
+constexpr uint32 IRON_ASSEMBLY_STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<IronAssemblyEncounterState> ironAssemblyStates;
 
-IronAssemblyEncounterState& IronAssemblyStateFor(Player* bot)
+IronAssemblyEncounterState const* IronAssemblyStateOf(Player const* bot)
 {
-    return ironAssemblyStates.For(bot->GetInstanceId());
+    IronAssemblyEncounterState const* state = bot ? ironAssemblyStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!state || !state->refreshMs || getMSTimeDiff(state->refreshMs, getMSTime()) > IRON_ASSEMBLY_STATE_STALE_MS)
+        return nullptr;
+
+    return state;
 }
 
 bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI)
@@ -26,7 +36,7 @@ bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI)
     if (targets.AliveCount() < 3)
         return false;
 
-    IronAssemblyEncounterState const* state = ironAssemblyStates.Find(botAI->GetBot()->GetInstanceId());
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(botAI->GetBot());
     return state && state->engagedAtMs &&
            GetMSTimeDiffToNow(state->engagedAtMs) < ULDUAR_IRON_ASSEMBLY_OPENER_BURST_WINDOW_MS;
 }
@@ -44,7 +54,7 @@ bool IronAssemblyBotHasEncounterState(Player* bot)
     if (!bot)
         return false;
 
-    IronAssemblyEncounterState const* state = ironAssemblyStates.Find(bot->GetInstanceId());
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(bot);
     return state && state->spreadSlots.count(bot->GetGUID()) > 0;
 }
 

@@ -137,6 +137,8 @@ inline constexpr uint32 ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS = 1000;
 
 extern const Position ULDUAR_IRON_ASSEMBLY_ANCHOR;
 
+struct IronAssemblyEncounterState;
+
 struct IronAssemblyTargets
 {
     Unit* steelbreaker = nullptr;

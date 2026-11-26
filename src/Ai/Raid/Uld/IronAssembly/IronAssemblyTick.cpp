@@ -7,10 +7,18 @@
 #include "IronAssemblyState.h"
 
 #include "Group.h"
+#include "IronAssemblyBattleRez.h"
+#include "IronAssemblyMeltdown.h"
+#include "IronAssemblyNature.h"
+#include "IronAssemblyRebuff.h"
+#include "IronAssemblyStands.h"
+#include "IronAssemblyStateWrite.h"
 #include "Map.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "Timer.h"
+#include "UldHardMode.h"
 #include "Unit.h"
 
 #include <algorithm>
@@ -28,14 +36,11 @@ void NoteIronAssemblyCircle(Map* map, uint32 spellId, Position const& origin, fl
     RaidObs::NoteHazard(map, spellId, origin, "circle", params,
                         ULDUAR_IRON_ASSEMBLY_HAZARD_NOTE_INTERVAL_MS);
 }
-}
 
-void TickIronAssemblyObs(Player* bot, IronAssemblyTargets const& targets)
+void TickIronAssemblyObs(IronAssemblyEncounterState& state, Player* bot, IronAssemblyTargets const& targets)
 {
     if (!RaidObs::Active())
         return;
-
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
 
     uint8 alive = 0;
     if (targets.steelbreaker)
@@ -89,10 +94,8 @@ void TickIronAssemblyObs(Player* bot, IronAssemblyTargets const& targets)
     }
 }
 
-void UpdateIronAssemblyEngage(Player* bot, IronAssemblyTargets const& targets)
+void UpdateIronAssemblyEngage(IronAssemblyEncounterState& state, IronAssemblyTargets const& targets)
 {
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
-
     if (!IronAssemblyTargetsEngaged(targets))
     {
         if (IronAssemblyCouncilAtFullHealth(targets))
@@ -109,5 +112,44 @@ void UpdateIronAssemblyEngage(Player* bot, IronAssemblyTargets const& targets)
 
     if (!state.engagedAtMs && targets.AliveCount() == 3)
         state.engagedAtMs = std::max<uint32>(getMSTime(), 1);
+}
+}
+
+void TickIronAssembly(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !IronAssemblyBotInHall(bot))
+        return;
+
+    IronAssemblyTargets targets;
+    GatherIronAssemblyTargets(botAI, targets);
+
+    IronAssemblyEncounterState& state = ironAssemblyStates.For(bot->GetInstanceId());
+    state.refreshMs = std::max<uint32>(getMSTime(), 1);
+    UpdateIronAssemblyEngage(state, targets);
+    if (!IronAssemblyTargetsEngaged(targets))
+        return;
+
+    TickIronAssemblyObs(state, bot, targets);
+
+    bool const empowered = IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir);
+    bool const raidSpot = IronAssemblyTakesRaidSpot(botAI, bot);
+    if (bot->getClass() == CLASS_SHAMAN || (raidSpot && empowered))
+        ElectIronAssemblyNatureTotem(state, bot);
+
+    if (raidSpot)
+    {
+        UpdateIronAssemblyStackShift(state, botAI);
+        if (empowered)
+            EnsureIronAssemblySpreadSlot(state, botAI, bot);
+    }
+
+    if (PlayerbotAI::IsTank(bot))
+        UpdateIronAssemblyMeltdownRunner(state, botAI, bot, targets);
+
+    if (bot->getClass() == CLASS_DRUID && !PlayerbotAI::IsTank(bot))
+        ElectIronAssemblyRez(state, botAI, bot, targets);
+
+    UpdateIronAssemblyTankRises(state, bot);
 }
 }

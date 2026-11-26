@@ -91,7 +91,10 @@ bool IronAssemblyCanRebuff(Player* member, Player* tank, uint32 spellId)
 
 void GatherIronAssemblyRevivedTanks(Player* bot, Group* group, std::vector<Player*>& revived)
 {
-    IronAssemblyEncounterState& state = IronAssemblyStateFor(bot);
+    IronAssemblyEncounterState const* state = IronAssemblyStateOf(bot);
+    if (!state)
+        return;
+
     uint32 const now = std::max<uint32>(getMSTime(), 1);
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
@@ -99,20 +102,12 @@ void GatherIronAssemblyRevivedTanks(Player* bot, Group* group, std::vector<Playe
         if (!member || member->GetMapId() != ULDUAR_MAP_ID || member->GetInstanceId() != bot->GetInstanceId())
             continue;
 
-        auto const up = state.tankUpAtMs.find(member->GetGUID());
-        if ((member->IsAlive() && up == state.tankUpAtMs.end()) || !PlayerbotAI::IsTank(member))
+        auto const up = state->tankUpAtMs.find(member->GetGUID());
+        if (!member->IsAlive() || up == state->tankUpAtMs.end() || !PlayerbotAI::IsTank(member))
             continue;
 
-        if (!member->IsAlive())
-        {
-            state.tankUpAtMs[member->GetGUID()] = 0;
-            continue;
-        }
-
-        if (!up->second)
-            up->second = now;
-
-        if (getMSTimeDiff(up->second, now) < ULDUAR_IRON_ASSEMBLY_REBUFF_WINDOW_MS && IronAssemblyBotInHall(member))
+        uint32 const upAt = up->second ? up->second : now;
+        if (getMSTimeDiff(upAt, now) < ULDUAR_IRON_ASSEMBLY_REBUFF_WINDOW_MS && IronAssemblyBotInHall(member))
             revived.push_back(member);
     }
 }
@@ -213,6 +208,34 @@ bool DeriveIronAssemblyBlessing(Player* bot, Group* group, std::vector<Player*> 
 
     return false;
 }
+}
+
+void UpdateIronAssemblyTankRises(IronAssemblyEncounterState& state, Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group || (bot->getClass() != CLASS_PALADIN && !IronAssemblyRaidBuffOf(bot->getClass())))
+        return;
+
+    uint32 const now = std::max<uint32>(getMSTime(), 1);
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member->GetMapId() != ULDUAR_MAP_ID || member->GetInstanceId() != bot->GetInstanceId())
+            continue;
+
+        auto const up = state.tankUpAtMs.find(member->GetGUID());
+        if ((member->IsAlive() && up == state.tankUpAtMs.end()) || !PlayerbotAI::IsTank(member))
+            continue;
+
+        if (!member->IsAlive())
+        {
+            state.tankUpAtMs[member->GetGUID()] = 0;
+            continue;
+        }
+
+        if (!up->second)
+            up->second = now;
+    }
 }
 
 static bool DeriveIronAssemblyTankRebuff(PlayerbotAI* botAI, Player* bot, IronAssemblyTankRebuff& duty,
