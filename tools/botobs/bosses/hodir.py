@@ -152,6 +152,9 @@ WALK_AFTER_MS = 6000
 PULL_WALK_MS = 8000
 BOSS_STEP_YD = 0.3
 MELEE_RUN_MOVER_MS = 3000
+SNAPSHOT_MS = 250
+STARVED_GAP_MS = 350
+IDLE_STILL_YD = 1.0
 
 
 # Pure pieces, kept free of the trace so the tests can hand them numbers.
@@ -650,6 +653,20 @@ def rare_cache(outcome: str, end: int, shatter: int | None) -> str:
     return f"Rare Cache never decided: {outcome} at {clock(end)}, before the timer"
 
 
+def update_gap(stamps: list[int]) -> tuple[int, int] | None:
+    gaps = sorted(b - a for a, b in zip(stamps, stamps[1:]))
+    if not gaps:
+        return None
+    return int(statistics.median(gaps)), gaps[int((len(gaps) - 1) * 0.9)]
+
+
+def idle_since_pull(samples: list[tuple[int, float, float, int]], still: float = IDLE_STILL_YD) -> bool:
+    fight = [row for row in samples if row[0] >= 0]
+    if not fight:
+        return False
+    return all(not row[3] and math.hypot(row[1] - fight[0][1], row[2] - fight[0][2]) <= still for row in fight)
+
+
 def cold_stacks_at_death(death: dict, settle_ms: int = 1500) -> int:
     """Biting Cold stacks on a raider as it died. The core strips auras a few ms before the death hook,
     so a row removed just before still counts; one that fell off earlier is a shed, not the death."""
@@ -964,6 +981,11 @@ def missing_probes(trace: Trace) -> list[str]:
     return [key for key, _, _ in silent_keys(emitted_keys(trace), encounter_of(trace))]
 
 
+def pace_gap(trace: Trace) -> tuple[int, int] | None:
+    stop = min(fight_end(trace), DEADLINE_MS)
+    return update_gap([rec["t"] for rec in trace.of("snap") if 0 <= rec["t"] <= stop])
+
+
 def show_banner(trace: Trace) -> None:
     end = pull_end(trace)
     outcome = trace.of("end")[-1].get("out", "?") if trace.of("end") else "no end record"
@@ -976,6 +998,10 @@ def show_banner(trace: Trace) -> None:
     gone = missing_probes(trace)
     print(f"probes absent from this trace: {', '.join(gone)}" if gone else "all hodir.* probes present")
     print(rare_cache(outcome, fight_end(trace), shatter_cast(trace, boss_guid(trace))))
+    gap = pace_gap(trace)
+    if gap and gap[0] > STARVED_GAP_MS:
+        print(f"server starved over 0-{clock(DEADLINE_MS)[:4]}: snapshots {gap[0]} ms apart (median, p90 {gap[1]};"
+              f" ~{SNAPSHOT_MS} when it keeps up), so the pace is the server's, not the strategy's")
 
 
 def show_pace(trace: Trace) -> None:
@@ -1006,6 +1032,10 @@ def show_pace(trace: Trace) -> None:
     if stop_hp is not None and stop > 0:
         dps = (start_hp - stop_hp) / 100 * max_hp / (stop / 1000)
         print(f"  0-{clock(stop)[:4]} {dps:,.0f} dps on the boss; the 3:00 cache wants {max_hp / 180:,.0f}")
+    gap = pace_gap(trace)
+    if gap:
+        print(f"  map update 0-{clock(stop)[:4]}: snapshots {gap[0]} ms apart (median, p90 {gap[1]}), ~{SNAPSHOT_MS}"
+              f" when the server keeps up, starved past {STARVED_GAP_MS}")
 
 
 def show_hold(trace: Trace) -> None:
@@ -1792,10 +1822,13 @@ def show_deaths(trace: Trace) -> None:
     counts = collections.Counter(death_mechanic(d) for d in deaths)
     print("  " + ", ".join(f"{name} {n}" for name, n in counts.most_common())
           + f"; {len(inside)} of {len(deaths)} inside a Frozen Blows window")
+    paths = track(trace, {death["g"] for death in deaths}, ("t", "x", "y", "target"))
     for death in deaths:
         where = "in Frozen Blows" if death in inside else "outside"
+        idle = idle_since_pull([row for row in paths.get(death["g"], []) if row[0] < death["t"]])
         print(f"  {clock(death['t'])}  {trace.name(death['g']):10} {trace.role(death['g']):6}"
-              f" {death_mechanic(death):22} Biting Cold x{cold_stacks_at_death(death)}  {where}")
+              f" {death_mechanic(death):22} Biting Cold x{cold_stacks_at_death(death)}  {where}"
+              + ("  idle since the pull: no target, never moved" if idle else ""))
 
 
 def show_tanks(trace: Trace) -> None:
