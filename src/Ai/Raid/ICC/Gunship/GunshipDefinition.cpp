@@ -8,12 +8,20 @@
 
 #include "GunshipActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Gunship.h"
+#include "GunshipCommon.h"
+#include "GunshipDefensives.h"
+#include "GunshipHazards.h"
+#include "GunshipJumps.h"
 #include "GunshipMultipliers.h"
+#include "GunshipStands.h"
+#include "GunshipState.h"
+#include "GunshipTargets.h"
 #include "ICCSeams.h"
 #include "GunshipTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccGunship;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

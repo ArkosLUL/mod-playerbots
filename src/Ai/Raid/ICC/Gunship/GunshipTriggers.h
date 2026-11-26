@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_GUNSHIP_H
 #define PLAYERBOTS_ICCTRIGGERS_GUNSHIP_H
 
-#include "ICCHelpers_Gunship.h"
+#include "GunshipTargets.h"
 #include "ICCRaidWideTriggers.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -72,7 +72,7 @@ class IccGunshipTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc gunship target";
 
-    IccGunshipTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GsbTarget) {}
+    IccGunshipTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccGunship::GsbTarget) {}
 };
 
 class IccGunshipStandTrigger : public Trigger

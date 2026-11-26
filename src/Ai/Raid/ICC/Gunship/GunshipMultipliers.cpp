@@ -7,8 +7,10 @@
 #include "GunshipMultipliers.h"
 
 #include "Action.h"
-#include "ICCHelpers_Gunship.h"
+#include "GunshipCommon.h"
 #include "PlayerbotAI.h"
+
+using namespace IccGunship;
 
 float IccGunshipDeckGuardMultiplier::GetValue(Action* action)
 {

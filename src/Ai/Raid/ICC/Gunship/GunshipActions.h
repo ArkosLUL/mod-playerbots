@@ -11,7 +11,7 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Gunship.h"
+#include "GunshipTargets.h"
 #include "MovementActions.h"
 #include "RaidDirectTargeting.h"
 
@@ -100,7 +100,7 @@ class IccGunshipTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc gunship target";
 
-    IccGunshipTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GsbTarget) {}
+    IccGunshipTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccGunship::GsbTarget) {}
 };
 
 class IccGunshipStandAction : public IccGunshipWalkAction

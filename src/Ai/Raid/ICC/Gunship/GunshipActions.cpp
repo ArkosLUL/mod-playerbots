@@ -11,6 +11,11 @@
 #include <vector>
 
 #include "EquipAction.h"
+#include "GunshipCannons.h"
+#include "GunshipDefensives.h"
+#include "GunshipHazards.h"
+#include "GunshipJumps.h"
+#include "GunshipStands.h"
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
@@ -18,53 +23,14 @@
 #include "Timer.h"
 #include "Vehicle.h"
 
+using namespace IccGunship;
+
 namespace
 {
 constexpr float WALK_SPOT_TOLERANCE = 0.5f;
 constexpr uint32 WALK_STALL_MS = 500;
-constexpr float DODGE_STEP = 1.5f;
-constexpr float DODGE_SWEEP = 12.0f;
-constexpr uint32 DODGE_HEADINGS = 16;
 constexpr uint32 ZAFOD_GOSSIP_MENU_ID = 10885;
 constexpr uint32 ZAFOD_GOSSIP_OPTION = 0;
-
-bool ClearOf(std::vector<EncounterHelpers::HazardCircle> const& hazards, float x, float y, float margin)
-{
-    return std::none_of(hazards.begin(), hazards.end(), [x, y, margin](EncounterHelpers::HazardCircle const& hazard)
-                        { return hazard.first.GetExactDist2d(x, y) < hazard.second + margin; });
-}
-
-bool SweepDeck(Player* bot, GsbDeck deck, std::vector<EncounterHelpers::HazardCircle> const& hazards, float margin,
-               Position const& prefer, Position& spot)
-{
-    for (float radius = DODGE_STEP; radius <= DODGE_SWEEP; radius += DODGE_STEP)
-    {
-        bool found = false;
-        float best = 0.0f;
-        for (uint32 heading = 0; heading < DODGE_HEADINGS; ++heading)
-        {
-            float const angle = 2.0f * static_cast<float>(M_PI) * heading / DODGE_HEADINGS;
-            float const x = bot->GetPositionX() + radius * std::cos(angle);
-            float const y = bot->GetPositionY() + radius * std::sin(angle);
-            float const z = bot->GetPositionZ();
-            if (!ClearOf(hazards, x, y, margin) || !GsbOnDeck(bot, deck, x, y, z))
-                continue;
-
-            float const score = prefer.GetExactDist2d(x, y);
-            if (!found || score < best)
-            {
-                spot = Position(x, y, z);
-                best = score;
-                found = true;
-            }
-        }
-
-        if (found)
-            return true;
-    }
-
-    return false;
-}
 }
 
 Position const* IccGunshipWalkAction::WalkInFlight()

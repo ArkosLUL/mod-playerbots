@@ -6,8 +6,15 @@
 
 #include "GunshipTriggers.h"
 
+#include "GunshipCannons.h"
+#include "GunshipDefensives.h"
+#include "GunshipHazards.h"
+#include "GunshipJumps.h"
+#include "GunshipStands.h"
 #include "Playerbots.h"
 #include "Vehicle.h"
+
+using namespace IccGunship;
 
 bool IccGunshipDodgeTrigger::IsActive() { return GsbDodging(botAI); }
 
