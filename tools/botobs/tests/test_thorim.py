@@ -12,7 +12,9 @@ target and one behind him pins the colossus section; orb 1 with two camp walks h
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
-pin the stalled section. The shared v14 fixture shows every section reads empty elsewhere.
+pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
+section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section; a tank
+death after the chain death pins the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -660,12 +662,101 @@ class Stalled(unittest.TestCase):
         self.assertIn("all: stalls 0 (0.0 bot-s; refused 0, re-issued 0)", printed(thorim.show_stalled, load(pull())))
 
 
+SLOT_0_POINT = (2107.23, -259.51)
+SLOT_0_OFF = (2111.1, -264.12)
+
+
+def drift_pull() -> list[dict]:
+    records = pull()
+    records[0]["roster"].append({"g": MELEE_B, "n": "Edge", "r": "melee", "c": 4, "h": 0})
+    for rec in records:
+        if rec.get("e") != "snap":
+            continue
+        spot = SLOT_0_POINT
+        if 20000 <= rec["t"] <= 24000:
+            spot = SLOT_0_OFF
+        elif 32000 <= rec["t"] <= 33000:
+            spot = (2100.0, -270.0)
+        rec["u"].append([MELEE_B, spot[0], spot[1], 419.6, 0, 100, 0, THORIM])
+    records += [
+        {"t": 1000, "e": "note", "g": MELEE_B, "k": "thorim.ringspot", "txt": "slot 0 bearing 200 solved 200"},
+        {"t": 19500, "e": "move", "g": MELEE_B, "k": "point", "ok": 1, "x": SLOT_0_OFF[0], "y": SLOT_0_OFF[1],
+         "by": "reach melee"},
+        {"t": 24500, "e": "move", "g": MELEE_B, "k": "point", "ok": 1, "x": SLOT_0_POINT[0], "y": SLOT_0_POINT[1],
+         "by": "thorim phase 2 positioning action"},
+        {"t": 31500, "e": "note", "g": MELEE_B, "k": "thorim.ringstep", "txt": "1"},
+        {"t": 33500, "e": "note", "g": MELEE_B, "k": "thorim.ringstep", "txt": "0"},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Drift(unittest.TestCase):
+    def test_a_reach_walk_off_the_slot_and_a_step_left_out(self):
+        text = printed(thorim.show_drift, load(drift_pull()))
+        self.assertIn("+15 s to the end: ring melee not stepped out 37.0 bot-s; past 20 deg off their slot's solved "
+                      "bearing 13.5% (last moved by reach melee 13.5%), past 30 deg 13.5%; past 9.0 yd from him 37.8%",
+                      text)
+        self.assertIn("reach melee moves 1, 1 ending past 20 deg off the slot", text)
+
+    def test_without_the_probe(self):
+        records = [rec for rec in pull() if rec.get("k") != "thorim.ringspot"]
+        self.assertIn("no thorim.ringspot probe", printed(thorim.show_drift, load(records)))
+
+
+COLOSSUS = (1 << 32) | 4
+GIANT = (1 << 32) | 5
+SIF = (1 << 32) | 6
+
+
+def gauntlet_pull() -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": COLOSSUS, "en": 32872, "n": "Runic Colossus"},
+               {"t": 0, "e": "unit", "g": GIANT, "en": 32873, "n": "Ancient Rune Giant"},
+               {"t": 0, "e": "unit", "g": SIF, "en": 33196, "n": "Sif"},
+               {"t": 2000, "e": "note", "g": TANK_A, "k": "thorim.leverpulled", "txt": 1},
+               {"t": 4000, "e": "cast", "s": SIF, "sp": 62507, "tgt": THORIM, "ct": 0},
+               {"t": 33000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 33000},
+               {"t": 33500, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1}]
+    for t in range(1000, 40001, 1000):
+        units = [[THORIM, BOSS[0], BOSS[1], 419.5, FACING, 100, 0, 0]]
+        if t <= 18000:
+            units.append([COLOSSUS, 2227.5, -396.2, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, 0])
+        if t <= 28000:
+            units.append([GIANT, 2187.8, -432.8, 427.0, 0, 100 if t <= 22000 else (1 if t == 28000 else 50), 0, 0])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 40000, "e": "end", "out": "kill"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Gauntlet(unittest.TestCase):
+    def test_the_corridor_clock(self):
+        text = printed(thorim.show_gauntlet, load(gauntlet_pull()))
+        self.assertIn("lever 0:02.000; Colossus engaged 9.0 s after it, dead after 7.0 s; Giant engaged 5.0 s later, "
+                      "dead after 5.0 s; phase 2 5.0 s after his death", text)
+        self.assertIn("Touch of Dominion to phase 2 29.0 s of its 150 s, hard mode", text)
+
+    def test_no_phase_2(self):
+        records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("Touch of Dominion to phase 2 - s of its 150 s, never started",
+                      printed(thorim.show_gauntlet, load(records)))
+
+
 class Deaths(unittest.TestCase):
     def test_by_phase_and_mechanic(self):
         self.assertEqual(printed(thorim.show_deaths, load(pull())), (
             "DEATHS BY MECHANIC\n"
             "  phase 1    1  Iron Ring Guard Impale\n"
-            "  phase 2    1  Chain Lightning\n"))
+            "  phase 2    1  Chain Lightning\n"
+            "  no tank death in phase 2\n"))
+
+    def test_before_the_first_tank_death(self):
+        records = pull()
+        records.insert(-1, {"t": 36000, "e": "death", "g": TANK_A, "killer": THORIM, "x": 2110.75, "y": -252.65,
+                            "z": 419.4, "blow": [THORIM, 20000], "rewind": [[36000, THORIM, 0, 20000]]})
+        text = printed(thorim.show_deaths, load(records))
+        self.assertIn("  phase 2    1  Thorim melee on a tank\n", text)
+        self.assertIn("  before the first tank death (+35.0 s): Chain Lightning 1\n", text)
 
     def test_banner(self):
         self.assertIn("outcome kill at 0:40.000, 2 death(s), phase 2 at 0:01.000, hard mode",

@@ -385,7 +385,7 @@ bot stands outside the ring's cone and its straight walk to the point enters it.
 line but past 45°, where the cone step leaves a bot, it stays only when the walk comes within 45°: at
 the cast nobody 45-52.5° off the cone was hit (0 of 350), yet 14 of 20 walks from there into 45° were,
 7 dying. A bot within 45° always walks. The stay sets the arrival latch, so the movement guard holds
-the generic movers while `reach melee`, straight at him along one bearing, stays free. A bot in a
+the generic movers and `thorim ring reach hold` (below) holds `reach melee`. A bot in a
 Blizzard zone holds too: at its 2.4 yd/s the crossing outlasts the warning. Replayed, a held walk waits
 up to 5 s, about 4 bot-s a pull.
 
@@ -439,6 +439,14 @@ three stacks into one arc behind the boss the moment the ring node yields. The `
 holds the generic movers, scoped to a **settled**, [stepped-out](#a-covered-slot-steps-out) or
 chain-waiting ring holder and exempting `AttackAction` and `ReachTargetAction`: a permanent
 movement freeze is the Void Reaver failure.
+
+**`reach melee` is held for the ring.** It stops at 0.75 yd plus both reaches, 8.5 yd, inside the 8.8
+ring, so it walked ring bots straight at him from wherever they stood: over 25 hard-mode pulls 1091 walks,
+280 ending past 20° off the slot's solved bearing, and after a step's end p90 109° off. One left slot 1
+27° off, 5.5 yd from slot 2, and a chain killed two. `thorim ring reach hold` blocks `Reach` for a floor
+ring bot with a slot whose target is Thorim; instead `ThorimRingWantsMove` walks a bot out of his melee
+range (`IsWithinMeleeRange`, 9.08 yd) to its slot point when that point lies in range, since the deadband
+(net of the bot's 1.5 yd reach) leaves up to 6.5 yd of ground.
 `ThorimMeleeRingSettled` refuses a bot above the floor line: a stale ring latch on the balcony froze two
 bots on the hallway for three minutes.
 
@@ -1001,8 +1009,9 @@ hard mode switches were dropped the banner no longer prints "thorim hard mode ON
 disqualifies the pull, while the latch still shows Sif joining.
 
 **What can be kicked depends on which difficulty row is cast.** Volley is `InterruptFlags 0` in both.
-Frostbolt is **0 at 62583 but 15 at 62601**, so in a 25-man instance her single-target bolt *is*
-kickable and worth **7.7-8.4% of all incoming**; no node tries, and that is open. Frost Nova is `15` in
+Frostbolt is **0 at 62583 but 15 at 62601**, so in a 25-man instance her single-target bolt would be
+kickable, worth **7.7-8.4% of all incoming**, but she is `UNIT_FLAG_NOT_SELECTABLE` (below), so nothing
+can target her to kick it. Frost Nova is `15` in
 both rows, but she casts it straight out of a teleport and it is 5-6%. Chain Lightning **64390** carries
 `InterruptFlags 1`, so only Thorim's own movement breaks it.
 
@@ -1518,10 +1527,10 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
 camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait),
-`thorim.ringconehold` (a ring walk held for crossing the lit cone) and `thorim.ringchainwait` (a ring walk
-or step held for Chain Lightning):
+`thorim.ringconehold` (a ring walk held for crossing the lit cone), `thorim.ringchainwait` (a ring walk
+or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
 
-- `--deaths`: deaths by mechanic, phase 1 and phase 2 apart.
+- `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
   slot, tank-to-ring hops and deaths; tank deaths; healer mana at +0/60/120/180 s and, to the first tank
   death, the tanks' intake against their healing and absorbs; his cannot-reach spans and step moves, and
@@ -1578,6 +1587,12 @@ or step held for Chain Lightning):
   1 s or more, counted from 0.5 s after its issue: how long, repeats the booking refused (`dup`) or issued
   without moving, the bot's actions since the issue; then totals, cone hits and deaths while stalled, chains
   through a stalled bot with deaths past it, and charges from a tank while the other held him.
+- `--drift`: from +15 s to the first tank death, ring bots not stepped out: their time past 20° and 30°
+  off their slot's solved bearing (by the mover that last walked them) and past 9.0 yd of him; `reach
+  melee` walks, and those ending past 20° off the slot.
+- `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
+  and dead (last seen under 5%: a dead unit leaves the snapshots), phase 2, and Touch of Dominion (62507)
+  to phase 2 against its 150 s.
 
 Per snapshot the holder is the tank he hits and every other living tank on the floor waits; spacing
 counts from 15 s after the drop. Damage rows come in hop order (each hop does 1.5 times the last), every

@@ -44,6 +44,12 @@
                                  the bot, the booking refusing the repeat (`dup`) or a repeat that moved nothing,
                                  how long and after what; cone hits and deaths while stalled, chains through a
                                  stalled bot, and charges from a tank while the other tank held him
+    thorim.py <file> --drift     from +15 s to the first tank death, ring melee not stepped out of Blizzard: the
+                                 share of their time past 20 and 30 deg off their slot's solved bearing (by the
+                                 mover that last walked them) and past 9 yd from him; reach melee walks, and how
+                                 many ended past 20 deg off the slot
+    thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
+                                 Touch of Dominion to phase 2 against its 150 s
 """
 from __future__ import annotations
 
@@ -167,6 +173,13 @@ CONE_STEP_EDGE = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_CONE_STEP_MARGIN
 CAMP_CONE_HALF = CONE_HALF + math.degrees(radius("ULDUAR_THORIM_LIGHTNING_CHARGE_RANGED_MARGIN"))
 CONE_WALK_SAMPLE = radius("ULDUAR_THORIM_RING_CONE_WALK_SAMPLE")
 HEALER_MARKS_S = (0, 60, 120, 180)
+REACH_MOVER = "reach melee"
+DRIFT_DEG = (20.0, 30.0)
+NPC_RUNE_GIANT = 32873
+TOUCH_OF_DOMINION = 62507
+DOMINION_MS = 150000
+ENGAGED_HP = 99.9
+DEAD_HP = 5.0
 
 
 def mine(trace: Trace) -> bool:
@@ -243,6 +256,16 @@ def show_deaths(trace: Trace) -> None:
         print("  none")
     for (phase, name), n in sorted(counts.items(), key=lambda item: (item[0][0], -item[1], item[0][1])):
         print(f"  {phase}  {n:3d}  {name}")
+    if start is None:
+        return
+    first_tank = first_tank_death(trace, start)
+    if first_tank is None:
+        print("  no tank death in phase 2")
+        return
+    early = collections.Counter(mechanic(trace, death) for death in combat_deaths(trace)
+                                if start <= death["t"] < first_tank)
+    named = ", ".join(f"{name} {n}" for name, n in sorted(early.items(), key=lambda item: (-item[1], item[0])))
+    print(f"  before the first tank death (+{(first_tank - start) / 1000.0:.1f} s): {named or 'none'}")
 
 
 def angle_off(first: float, second: float) -> float:
@@ -1850,6 +1873,124 @@ def show_stalled(trace: Trace) -> None:
           f"past it; charges from a tank while the other held him {tank_charges(trace, start)}")
 
 
+def ring_slot_bearings(trace: Trace) -> dict:
+    bearings = collections.defaultdict(list)
+    for note in notes(trace, "thorim.ringspot"):
+        if found := RINGSPOT_SOLVED.match(str(note.get("txt"))):
+            bearings[note.get("g")].append((note["t"], math.radians(int(found.group(3)))))
+    return bearings
+
+
+def show_drift(trace: Trace) -> None:
+    print("RING DRIFT")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    bearings = ring_slot_bearings(trace)
+    if not bearings:
+        print("  no thorim.ringspot probe")
+        return
+    boss = thorim_guid(trace)
+    end = first_tank_death(trace, start)
+    steps = collections.defaultdict(list)
+    for note in notes(trace, "thorim.ringstep"):
+        steps[note.get("g")].append((note["t"], str(note.get("txt")) == "1"))
+    moves = [rec for rec in trace.of("move") if rec.get("ok") and rec.get("g") in bearings and rec["t"] >= start
+             and (end is None or rec["t"] < end)]
+    last_by: dict = {}
+    cursor = 0
+    total = collections.Counter()
+    by_mover = collections.Counter()
+    previous = None
+    for snap in frames(trace):
+        when = snap["t"]
+        if end is not None and when >= end:
+            break
+        while cursor < len(moves) and moves[cursor]["t"] <= when:
+            last_by[moves[cursor]["g"]] = moves[cursor].get("by") or "-"
+            cursor += 1
+        dt = min(when - previous, 1000) if previous is not None else 0
+        previous = when
+        if when < start + SETTLED_MS:
+            continue
+        rows = {row[0]: row for row in snap.get("u", [])}
+        spot = rows.get(boss)
+        if not spot or spot[5] <= 0:
+            continue
+        for guid, events in bearings.items():
+            row = rows.get(guid)
+            event = RingBlizzard._latest(events, when)
+            stepped = RingBlizzard._latest(steps.get(guid, []), when)
+            if not row or row[5] <= 0 or row[3] > FLOOR_Z or not event or (stepped and stepped[1]):
+                continue
+            total["ms"] += dt
+            off = angle_off(bearing(spot[1:3], row[1:3]), event[1])
+            if off > DRIFT_DEG[0]:
+                total["off"] += dt
+                by_mover[last_by.get(guid, "-")] += dt
+            if off > DRIFT_DEG[1]:
+                total["far off"] += dt
+            if dist2(row[1:3], spot[1:3]) > MELEE_EDGE:
+                total["out"] += dt
+    reach = [rec for rec in moves if rec.get("by") == REACH_MOVER and "x" in rec]
+    reach_off = 0
+    for rec in reach:
+        event = RingBlizzard._latest(bearings[rec["g"]], rec["t"])
+        here = at(trace, boss, rec["t"], NEAREST, CHAIN_POSITION_MS)
+        if event and here and angle_off(bearing(here, (rec["x"], rec["y"])), event[1]) > DRIFT_DEG[0]:
+            reach_off += 1
+    ms = total["ms"]
+    movers = ", ".join(f"{name} {share(n, ms)}" for name, n in by_mover.most_common(3)) or "nobody"
+    until = f"the first tank death (+{(end - start) / 1000.0:.1f} s)" if end is not None else "the end"
+    print(f"  +{SETTLED_MS // 1000} s to {until}: ring melee not stepped out {ms / 1000.0:.1f} bot-s; past "
+          f"{DRIFT_DEG[0]:.0f} deg off their slot's solved bearing {share(total['off'], ms)} (last moved by {movers}), "
+          f"past {DRIFT_DEG[1]:.0f} deg {share(total['far off'], ms)}; past {MELEE_EDGE:.1f} yd from him "
+          f"{share(total['out'], ms)}")
+    print(f"  reach melee moves {len(reach)}, {reach_off} ending past {DRIFT_DEG[0]:.0f} deg off the slot")
+
+
+def gauntlet_marks(trace: Trace) -> dict:
+    marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
+             "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
+    seen: dict = {}
+    for snap in frames(trace):
+        for row in snap.get("u", []):
+            entry = trace.entries.get(row[0])
+            if entry not in (NPC_RUNIC_COLOSSUS, NPC_RUNE_GIANT):
+                continue
+            mark = seen.setdefault(entry, {"engaged": None, "dead": None})
+            if mark["engaged"] is None and row[5] < ENGAGED_HP:
+                mark["engaged"] = snap["t"]
+            mark["dead"] = snap["t"] if row[5] < DEAD_HP else None
+    for entry, key in ((NPC_RUNIC_COLOSSUS, "colossus"), (NPC_RUNE_GIANT, "giant")):
+        marks[key] = seen.get(entry, {}).get("engaged")
+        marks[key + " dead"] = seen.get(entry, {}).get("dead")
+    return marks
+
+
+def span_s(first, second) -> str:
+    return "-" if first is None or second is None else f"{(second - first) / 1000.0:.1f}"
+
+
+def show_gauntlet(trace: Trace) -> None:
+    print("GAUNTLET")
+    if not mine(trace):
+        return
+    marks = gauntlet_marks(trace)
+    start = phase2_start(trace)
+    lever = clock(marks["lever"]) if marks["lever"] is not None else "-"
+    print(f"  lever {lever}; Colossus engaged {span_s(marks['lever'], marks['colossus'])} s after it, dead after "
+          f"{span_s(marks['colossus'], marks['colossus dead'])} s; Giant engaged "
+          f"{span_s(marks['colossus dead'], marks['giant'])} s later, dead after "
+          f"{span_s(marks['giant'], marks['giant dead'])} s; phase 2 {span_s(marks['giant dead'], start)} s after his "
+          f"death")
+    mode = "never started" if start is None else ("hard mode" if hard_mode(trace) else "normal mode")
+    print(f"  Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s of its {DOMINION_MS // 1000} s, {mode}")
+
+
 def rows_before(trace: Trace, when: int) -> dict:
     last = None
     for snap in frames(trace):
@@ -1936,6 +2077,10 @@ SECTIONS = (
      "groups through the rogue, and the cone", show_spree),
     ("stalled", "each phase 2 walk left standing short: the booking refusing the repeat or a repeat that moved "
      "nothing, how long, what the cone and the chain did to it, and charges off the off-tank spot", show_stalled),
+    ("drift", "ring melee off their slot's solved bearing or past his reach while not stepped out, by the last "
+     "mover, and where reach melee walked them", show_drift),
+    ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
+     "Dominion's 150 s", show_gauntlet),
 )
 SUMMARY = ("deaths", "phase2")
 
