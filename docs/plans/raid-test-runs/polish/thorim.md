@@ -198,8 +198,10 @@ refused re-targets 11; overlapping). Two root causes are bugs (the strategy mean
 **Fix** (Thorim files only):
 - `ThorimTickCampCastBreaks` (`ThorimCamp.cpp`, from `TickThorim`): during the 4.8 s warning any bot's tick sends
   `RequestSpellInterrupt`, once per lit stamp, to a bot-run Ranged-role member on the floor, unrooted, in the lit
-  cone, whose movement-pinning cast has over 0.5 s left and ends past its set-off (now, or the chain wait's end when
-  its orb 1/2 walk bridges); note `thorim.castbreak`. Players' casts untouched.
+  cone, whose movement-pinning cast has over 0.5 s left and ends past its set-off (the chain wait's end when it
+  holds a row walk still beating the cone, else now; review: the first cut took any bridging orb 1/2 walk as held,
+  so a bot whose row walk was too late after the wait kept its cast); note `thorim.castbreak`. Players' casts
+  untouched.
 - `ThorimReleaseRetargetedCampWalk` (`ThorimStands.cpp`, positioning action, Ranged): while an orb is lit, clears a
   combat-or-lower booking for a point over 1 yd from the new one; forced Blizzard steps keep theirs.
 - Reader `--reaction` and the banner's starved flag (tested); boss doc § Shelters and Chain Lightning, reader entries.

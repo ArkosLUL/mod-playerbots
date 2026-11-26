@@ -753,7 +753,8 @@ begun just before it; the cone hit 27% of them (25 dead) against 12% of the rest
 `ThorimTickCampCastBreaks`, run in every bot's tick, sends `RequestSpellInterrupt` once per lit stamp, while
 the 4.8 s warning runs, to a Ranged-role bot on the floor, unrooted, in the lit cone (camp margin), whose
 movement-pinning cast has over 0.5 s left (`ULDUAR_THORIM_CAMP_CAST_BREAK_MIN_MS`) and ends past its
-set-off: now, or the wait's end for a walk the chain wait would hold (orb 1 or 2, bridging). Note
+set-off: the chain wait's end if it holds a row walk still beating the cone (orb 1 or 2, bridging, home in
+the cone, row out of it and over 1 yd off), else now, so a wait ending in a cone step costs that cast. Note
 `thorim.castbreak` = the spell. A player's cast is left alone.
 
 The bot's own combat walk refuses its re-target at the same priority until that walk's time runs out

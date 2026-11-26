@@ -181,19 +181,30 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
     return held.chainWait;
 }
 
-uint32 ThorimCampSetOffMs(ThorimEncounterState const& state, Player* member, Unit* boss, Unit* orb)
+uint32 ThorimCampSetOffMs(ThorimEncounterState const& state, Player* member, Unit* boss, Unit* orb,
+                          float coneBearing)
 {
+    auto const inCone = [boss, coneBearing](Position const& spot)
+    {
+        return InLightningChargeConeRanged(BearingFromBoss(boss, spot.GetPositionX(), spot.GetPositionY()),
+                                           coneBearing);
+    };
+
     uint32 const now = getMSTime();
     uint8 slot = 0;
     uint8 orbIndex = 0;
     Position shelter;
-    if (!ThorimChainWaitDue(state, boss) || !RangedSlotOf(member, slot) || !ThorimThunderOrbIndex(orb, orbIndex) ||
+    if (!ThorimChainWaitDue(state, boss) || !RangedSlotOf(member, slot) || !inCone(RangedSpot(slot)) ||
+        !ThorimThunderOrbIndex(orb, orbIndex) ||
         std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), orbIndex) ==
             ULDUAR_THORIM_CHAIN_WAIT_ORBS.end() ||
-        !ThorimShelterFor(orbIndex, slot, shelter) || !ThorimCampWalkBridgesChain(member, slot, shelter))
+        !ThorimShelterFor(orbIndex, slot, shelter) || inCone(shelter) ||
+        member->GetExactDist2d(&shelter) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
+        !ThorimCampWalkBridgesChain(member, slot, shelter))
         return now;
 
-    return ThorimChainWaitSetOff(state, boss);
+    uint32 const setOffMs = ThorimChainWaitSetOff(state, boss);
+    return ThorimWalkBeatsCone(member, shelter, setOffMs) ? setOffMs : now;
 }
 }
 
@@ -394,7 +405,8 @@ void ThorimTickCampCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI)
                                          coneBearing))
             continue;
 
-        int32 const setOffIn = std::max(static_cast<int32>(ThorimCampSetOffMs(state, member, boss, orb) - now), 0);
+        int32 const setOffIn =
+            std::max(static_cast<int32>(ThorimCampSetOffMs(state, member, boss, orb, coneBearing) - now), 0);
         if (cast->GetCastTimeRemaining() <=
             std::max(setOffIn, static_cast<int32>(ULDUAR_THORIM_CAMP_CAST_BREAK_MIN_MS)))
             continue;
