@@ -13,8 +13,9 @@ chain wait section; a ring walk held until that chain lands and a ring step rele
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
 pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
-section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section; a tank
-death after the chain death pins the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
+section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a Giant
+last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins the deaths
+before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -696,7 +697,7 @@ class Drift(unittest.TestCase):
         self.assertIn("+15 s to the end: ring melee not stepped out 37.0 bot-s; past 20 deg off their slot's solved "
                       "bearing 13.5% (last moved by reach melee 13.5%), past 30 deg 13.5%; past 9.0 yd from him 37.8%",
                       text)
-        self.assertIn("reach melee moves 1, 1 ending past 20 deg off the slot", text)
+        self.assertIn("phase 2 to the end: reach melee moves 1, 1 ending past 20 deg off the slot", text)
 
     def test_without_the_probe(self):
         records = [rec for rec in pull() if rec.get("k") != "thorim.ringspot"]
@@ -708,7 +709,7 @@ GIANT = (1 << 32) | 5
 SIF = (1 << 32) | 6
 
 
-def gauntlet_pull() -> list[dict]:
+def gauntlet_pull(giant_last_hp: float = 1, giant_until: int = 28000) -> list[dict]:
     records = [pull()[0],
                {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
                {"t": 0, "e": "unit", "g": COLOSSUS, "en": 32872, "n": "Runic Colossus"},
@@ -722,8 +723,9 @@ def gauntlet_pull() -> list[dict]:
         units = [[THORIM, BOSS[0], BOSS[1], 419.5, FACING, 100, 0, 0]]
         if t <= 18000:
             units.append([COLOSSUS, 2227.5, -396.2, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, 0])
-        if t <= 28000:
-            units.append([GIANT, 2187.8, -432.8, 427.0, 0, 100 if t <= 22000 else (1 if t == 28000 else 50), 0, 0])
+        if t <= giant_until:
+            hp = 100 if t <= 22000 else (giant_last_hp if t == giant_until else 50)
+            units.append([GIANT, 2187.8, -432.8, 427.0, 0, hp, 0, 0])
         records.append({"t": t, "e": "snap", "u": units})
     records.append({"t": 40000, "e": "end", "out": "kill"})
     return sorted(records, key=lambda rec: rec.get("t", -1))
@@ -735,6 +737,14 @@ class Gauntlet(unittest.TestCase):
         self.assertIn("lever 0:02.000; Colossus engaged 9.0 s after it, dead after 7.0 s; Giant engaged 5.0 s later, "
                       "dead after 5.0 s; phase 2 5.0 s after his death", text)
         self.assertIn("Touch of Dominion to phase 2 29.0 s of its 150 s, hard mode", text)
+
+    def test_a_giant_burst_down_between_snapshots(self):
+        text = printed(thorim.show_gauntlet, load(gauntlet_pull(giant_last_hp=6.3)))
+        self.assertIn("Giant engaged 5.0 s later, dead after 5.0 s; phase 2 5.0 s after his death", text)
+
+    def test_a_giant_in_the_last_snapshot_lives(self):
+        text = printed(thorim.show_gauntlet, load(gauntlet_pull(giant_until=40000)))
+        self.assertIn("Giant engaged 5.0 s later, dead after - s; phase 2 - s after his death", text)
 
     def test_no_phase_2(self):
         records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]

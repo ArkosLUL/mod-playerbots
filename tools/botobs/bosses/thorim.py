@@ -46,8 +46,8 @@
                                  stalled bot, and charges from a tank while the other tank held him
     thorim.py <file> --drift     from +15 s to the first tank death, ring melee not stepped out of Blizzard: the
                                  share of their time past 20 and 30 deg off their slot's solved bearing (by the
-                                 mover that last walked them) and past 9 yd from him; reach melee walks, and how
-                                 many ended past 20 deg off the slot
+                                 mover that last walked them) and past 9 yd from him; from phase 2's start, reach
+                                 melee walks and how many ended past 20 deg off the slot
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
 """
@@ -179,7 +179,7 @@ NPC_RUNE_GIANT = 32873
 TOUCH_OF_DOMINION = 62507
 DOMINION_MS = 150000
 ENGAGED_HP = 99.9
-DEAD_HP = 5.0
+DEAD_HP = 15.0
 
 
 def mine(trace: Trace) -> bool:
@@ -1949,25 +1949,30 @@ def show_drift(trace: Trace) -> None:
           f"{DRIFT_DEG[0]:.0f} deg off their slot's solved bearing {share(total['off'], ms)} (last moved by {movers}), "
           f"past {DRIFT_DEG[1]:.0f} deg {share(total['far off'], ms)}; past {MELEE_EDGE:.1f} yd from him "
           f"{share(total['out'], ms)}")
-    print(f"  reach melee moves {len(reach)}, {reach_off} ending past {DRIFT_DEG[0]:.0f} deg off the slot")
+    print(f"  phase 2 to {until}: reach melee moves {len(reach)}, {reach_off} ending past {DRIFT_DEG[0]:.0f} deg "
+          f"off the slot")
 
 
 def gauntlet_marks(trace: Trace) -> dict:
     marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
              "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
     seen: dict = {}
-    for snap in frames(trace):
+    snaps = frames(trace)
+    for snap in snaps:
         for row in snap.get("u", []):
             entry = trace.entries.get(row[0])
             if entry not in (NPC_RUNIC_COLOSSUS, NPC_RUNE_GIANT):
                 continue
-            mark = seen.setdefault(entry, {"engaged": None, "dead": None})
+            mark = seen.setdefault(entry, {"engaged": None, "last": None, "hp": None})
             if mark["engaged"] is None and row[5] < ENGAGED_HP:
                 mark["engaged"] = snap["t"]
-            mark["dead"] = snap["t"] if row[5] < DEAD_HP else None
+            mark["last"], mark["hp"] = snap["t"], row[5]
+    final = snaps[-1]["t"] if snaps else None
     for entry, key in ((NPC_RUNIC_COLOSSUS, "colossus"), (NPC_RUNE_GIANT, "giant")):
-        marks[key] = seen.get(entry, {}).get("engaged")
-        marks[key + " dead"] = seen.get(entry, {}).get("dead")
+        mark = seen.get(entry, {})
+        gone = mark.get("last") is not None and mark["last"] != final and mark["hp"] < DEAD_HP
+        marks[key] = mark.get("engaged")
+        marks[key + " dead"] = mark["last"] if gone else None
     return marks
 
 

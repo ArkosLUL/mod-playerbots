@@ -1588,11 +1588,11 @@ or step held for Chain Lightning) and `thorim.leverpulled` (the lever latch):
   without moving, the bot's actions since the issue; then totals, cone hits and deaths while stalled, chains
   through a stalled bot with deaths past it, and charges from a tank while the other held him.
 - `--drift`: from +15 s to the first tank death, ring bots not stepped out: their time past 20° and 30°
-  off their slot's solved bearing (by the mover that last walked them) and past 9.0 yd of him; `reach
-  melee` walks, and those ending past 20° off the slot.
+  off their slot's solved bearing (by the mover that last walked them) and past 9.0 yd of him; from phase
+  2's start, `reach melee` walks and those ending past 20° off the slot.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
-  and dead (last seen under 5%: a dead unit leaves the snapshots), phase 2, and Touch of Dominion (62507)
-  to phase 2 against its 150 s.
+  and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
+  phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
 
 Per snapshot the holder is the tank he hits and every other living tank on the floor waits; spacing
 counts from 15 s after the drop. Damage rows come in hop order (each hop does 1.5 times the last), every

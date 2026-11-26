@@ -16,7 +16,7 @@ frontal cone), the ramp's Honor Guards and Acolyte and the Rune Giant (held at (
 and hits him from `BALCONY_5`; the corridor tank jumps down at +5-12 s and walks ~40 yd to the off-tank spot. No
 phase 2 by phase 1 + 5 min wipes the raid to the Lightning Orb. Gauntlet segment medians A / B / C (w56): lever to
 Colossus engaged 62.7 / 64.4 / 68.7 s, Colossus 20.0 / 23.3 / 26.4, to the Giant 20.8 / 22.6 / 23.2, Giant 24.8 /
-30.7 / 29.0, Giant dead to phase 2 22.0 / 22.6 / 20.9; Dominion to phase 2 133.3 / 145.6 / 147.4. The Giant fight
+30.8 / 29.0, Giant dead to phase 2 22.0 / 22.3 / 20.9; Dominion to phase 2 133.3 / 145.6 / 147.4. The Giant fight
 decides it: all five normal-mode pulls of w56 ran it 34.5-37.5 s. Phase 2: tanks hold him on the tank spot
 (2110.75, −252.65), the waiting tank on the off-tank spot (2107.25, −252.65), a swap on every Unbalancing Strike; he
 stands 4.5-4.8 yd off the tank spot, east (x ~2115.5) or, at 17% of cones, west by the off-tank spot (x ~2107); melee
