@@ -46,13 +46,8 @@ constexpr float GOO_SPEED = 6.0f;
 constexpr uint32 GOO_GRACE_MS = 400;
 constexpr uint32 GOO_RETENTION_MS = 16000;
 
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
-
-std::string DescribeGuid(Unit* unit) { return unit ? RaidObs::DescribeAssignment(unit->GetGUID()) : "none"; }
+using IcecrownHelpers::IsHeroic;
+using IcecrownHelpers::DescribeGuid;
 
 void Scan(PpState& st, Player* bot, Creature* boss, uint32 now)
 {

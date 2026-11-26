@@ -37,12 +37,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, FgState const& state, Creature* boss)
 
     if (tank && state.brake.count(bot->GetGUID()))
     {
-        Note(bot, "fg.target", "brake");
+        NoteDerived(bot, "fg.target", "brake");
         return nullptr;
     }
 
     Unit* pick = GetRaidHumanSkull(botAI, &IsFgUnit);
-    Note(bot, "fg.target", pick ? "skull" : "boss");
+    NoteDerived(bot, "fg.target", pick ? "skull" : "boss");
     return pick ? pick : boss;
 }
 }

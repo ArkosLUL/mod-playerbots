@@ -11,6 +11,7 @@
 
 #include "Define.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 
 class Creature;
 class Player;
@@ -35,12 +36,12 @@ constexpr float DOGS_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr uint32 DOGS_DECIMATE_HIT_MS = 6000;
 constexpr float TAUNT_RANGE = 30.0f;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void Note(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
 uint32 Wounds(Unit* unit);
-std::vector<Player*> MembersOnMap(Player* bot);
-bool TauntUsable(Player* member);
+using IcecrownHelpers::MembersOnMap;
+using IcecrownHelpers::TauntUsable;
 bool CastingDecimate(Creature* dog);
 Creature* GetDogsBoss(PlayerbotAI* botAI);
 bool IsDogsLive(PlayerbotAI* botAI);

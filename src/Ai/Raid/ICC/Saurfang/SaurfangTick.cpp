@@ -208,7 +208,7 @@ void TickDbsEncounter(PlayerbotAI* botAI)
         return;
     }
 
-    Note(bot, "dbs.phase", boss->HasAura(SPELL_DBS_FRENZY) ? "2" : "1");
+    NoteDerived(bot, "dbs.phase", boss->HasAura(SPELL_DBS_FRENZY) ? "2" : "1");
 
     DbsState& state = dbsStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();

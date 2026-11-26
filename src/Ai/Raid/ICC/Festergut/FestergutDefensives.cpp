@@ -60,7 +60,7 @@ uint32 GetFgTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!window)
     {
         if (noteKind)
-            Note(bot, noteKind, "idle");
+            NoteDerived(bot, noteKind, "idle");
 
         return 0;
     }

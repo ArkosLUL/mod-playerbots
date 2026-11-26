@@ -28,73 +28,10 @@ namespace
 constexpr float LIVE_RANGE = 100.0f;
 }
 
-bool IsTankPlayer(Player* player)
-{
-    return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
-}
-
-bool IsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-bool IsHealer(Player* player) { return player && PlayerbotAI::IsHeal(player) && !IsTankPlayer(player); }
-
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-InstanceScript* IccInstance(Player* bot)
-{
-    return bot && bot->IsInWorld() && bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
-}
-
-Creature* SlotCreature(Player* bot, uint32 data)
-{
-    InstanceScript* instance = IccInstance(bot);
-    return instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(data)) : nullptr;
-}
-
 bool InProgress(Player* bot)
 {
     InstanceScript* instance = IccInstance(bot);
     return instance && instance->GetBossState(ICC_BOSS_VALITHRIA_DREAMWALKER) == IN_PROGRESS;
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
-
-std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids)
-{
-    std::vector<Creature*> units;
-    for (ObjectGuid const& guid : guids)
-        if (Creature* unit = bot->GetMap()->GetCreature(guid))
-            if (unit->IsAlive())
-                units.push_back(unit);
-
-    return units;
 }
 
 bool Dreaming(Player* player) { return player->HasAura(SPELL_DREAM_STATE); }

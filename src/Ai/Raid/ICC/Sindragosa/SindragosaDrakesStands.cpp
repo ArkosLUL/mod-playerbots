@@ -194,7 +194,7 @@ void UpdateStand(DrakeState& st, PlayerbotAI* botAI, uint32 now)
     {
         stand.role = StandRole::None;
         stand.alt = false;
-        Note(bot, "sg.drake.stand", "none");
+        NoteDerived(bot, "sg.drake.stand", "none");
         return;
     }
 
@@ -210,7 +210,7 @@ void UpdateStand(DrakeState& st, PlayerbotAI* botAI, uint32 now)
     float const distance = bot->GetExactDist2d(stand.spot);
     stand.parked = stand.parked ? distance <= SG_DRAKE_STAND_UNPARK : distance <= SG_DRAKE_STAND_PARK;
     if (RaidObs::Active())
-        Note(bot, "sg.drake.stand", std::string(RoleName(role)) + " " + DRAKE_NAMES[index] + (alt ? " alt" : ""));
+        NoteDerived(bot, "sg.drake.stand", std::string(RoleName(role)) + " " + DRAKE_NAMES[index] + (alt ? " alt" : ""));
 }
 
 bool IsSgDrakeHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }

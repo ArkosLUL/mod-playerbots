@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 
 class Creature;
 class Player;
@@ -31,8 +32,8 @@ constexpr uint32 RFG_SPOT_BUDGET_MS = 7000;
 
 Creature* RfgGiant(PlayerbotAI* botAI);
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
 bool Carries(Unit* unit);
 bool Cured(Unit* unit);
 std::vector<Player*> MembersOnMap(Player* bot);

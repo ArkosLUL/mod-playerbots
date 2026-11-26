@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 
 class Creature;
@@ -70,17 +71,17 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void NoteDerived(Player* bot, char const* key, char const* value);
-Creature* SlotCreature(Player* bot, uint32 data);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
+using IcecrownHelpers::SlotCreature;
 bool Casting(Unit* caster, uint32 spellId);
 bool IsRaisedCaptain(Unit* unit);
 bool IsFighting(Unit* unit);
 Creature* FightingCaptain(Player* bot, uint8 slot);
 bool AnyCaptainFighting(Player* bot);
 bool CaptainHits(Player* bot, Player* member);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::MembersOnMap;
 char const* ReadyKick(Player* member, Unit* caster, Stop stop);
 void AssignKicks(std::unordered_map<ObjectGuid, ObjectGuid>& kicks,
                  std::vector<std::pair<Creature*, Stop>> const& casters, std::vector<Player*> const& members);

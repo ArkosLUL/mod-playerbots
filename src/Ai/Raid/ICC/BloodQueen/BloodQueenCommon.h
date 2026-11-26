@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "Position.h"
 
 class Creature;
@@ -118,11 +119,10 @@ IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss);
 bool IsBqlLive(PlayerbotAI* botAI);
 Creature* GetBqlQueen(PlayerbotAI* botAI);
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
 bool Is25(Player* bot);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::NoteDerived;
 bool IsMindControlled(Unit* member);
 Creature* QueenUnit(Player* bot);
 IccBqlPhase PhaseOf(Unit* boss);
@@ -131,7 +131,7 @@ bool IsVampire(Player* member);
 bool IsCarrier(Player* member);
 bool IsPactWalker(Player* member);
 bool OnSideDuty(Player* bot);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::MembersOnMap;
 }
 
 #endif

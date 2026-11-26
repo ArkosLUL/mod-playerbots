@@ -11,6 +11,7 @@
 
 #include "Define.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "Position.h"
 
 class Creature;
@@ -96,12 +97,12 @@ constexpr float FG_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr uint8 GROUP_CLOSE = 1;
 constexpr uint8 GROUP_FAR = 2;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
 bool IsCloseRole(Player* player);
-void Note(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::NoteDerived;
 uint32 Stacks(Unit* unit, uint32 spellId);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::MembersOnMap;
 Creature* BossInCombat(Player* bot);
 bool ClearOf(Position const& spot, std::vector<Position> const& impacts, float radius);
 uint32 BloatId(Creature* boss);

@@ -24,68 +24,13 @@ namespace IccDogs
 {
 namespace
 {
-char const* TauntName(Player* bot)
-{
-    switch (bot->getClass())
-    {
-        case CLASS_PALADIN:
-            return "hand of reckoning";
-        case CLASS_DEATH_KNIGHT:
-            return "dark command";
-        case CLASS_DRUID:
-            return "growl";
-        case CLASS_WARRIOR:
-            return "taunt";
-        default:
-            return nullptr;
-    }
-}
-}
-
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-void Note(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
+using IcecrownHelpers::TauntName;
 }
 
 uint32 Wounds(Unit* unit)
 {
     Aura const* aura = unit->GetAura(SPELL_DOGS_MORTAL_WOUND);
     return aura ? aura->GetStackAmount() : 0;
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
-
-bool TauntUsable(Player* member)
-{
-    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    char const* taunt = memberAI ? TauntName(member) : nullptr;
-    uint32 const spellId = taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
-           info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
 }
 
 bool CastingDecimate(Creature* dog)

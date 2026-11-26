@@ -68,7 +68,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DogsState const& state, Creature* dog)
 
     if (tank && dog->GetVictim() == bot)
     {
-        Note(bot, "dogs.target", "dog");
+        NoteDerived(bot, "dogs.target", "dog");
         return dog;
     }
 
@@ -87,7 +87,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DogsState const& state, Creature* dog)
         pick = dog;
     }
 
-    Note(bot, "dogs.target", pick ? why : "none");
+    NoteDerived(bot, "dogs.target", pick ? why : "none");
     return pick;
 }
 }

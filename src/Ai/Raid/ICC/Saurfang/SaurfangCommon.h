@@ -11,6 +11,7 @@
 
 #include "Define.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "Position.h"
 
 class Creature;
@@ -65,10 +66,10 @@ constexpr float DBS_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr int32 DBS_PROTECT_MIN_LEFT_MS = 7000;
 constexpr float DBS_PROTECT_RANGE = 30.0f;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void Note(Player* bot, char const* key, char const* value);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
+using IcecrownHelpers::MembersOnMap;
 Player* LooseVictim(Unit* beast);
 uint32 BloodPowerPeakFor(Player* tank);
 bool IsDbsLive(PlayerbotAI* botAI);

@@ -4,6 +4,7 @@
  * or (at your option) any later version.
  */
 
+#include "ICCSharedHelpers.h"
 #include "SaurfangControl.h"
 
 #include <algorithm>
@@ -59,14 +60,7 @@ int32 HeldForMs(Unit* beast)
     return longest;
 }
 
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
+using IcecrownHelpers::CanPayFor;
 
 char const* ReadyControlSpell(Player* member, Unit* beast, size_t& rank)
 {

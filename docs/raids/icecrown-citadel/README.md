@@ -33,7 +33,8 @@ multipliers.
 Raid-wide parts:
 
 - `Shared/ICCSharedHelpers`: helpers several encounters use (class taunt and CC, raid icons, heroic
-  buffs, the cheat helpers).
+  buffs, the cheat helpers), and in `IcecrownHelpers` the lookups boss folders share (tank and duty
+  checks, members on the map, trace notes, taunts, heroic), which a folder re-exports with `using`.
 - `Shared/ICCData.h`: map id, the `CreatureIdsICC` and `SpellIdsICC` enums, and the Defile and
   Malleable Goo ids the spell listeners watch. A new encounter-specific id or position goes in the
   stem's helpers.

@@ -5,10 +5,16 @@
  */
 
 #include "ICCSharedHelpers.h"
+#include "Group.h"
 #include "ICCData.h"
 #include "ICCScripts.h"
+#include "InstanceScript.h"
+#include "ObjectAccessor.h"
 #include "Playerbots.h"
+#include "RaidDifficulty.h"
 #include "RaidObs.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
 #include <map>
@@ -215,4 +221,143 @@ bool IccAnyBloodPrincePresent(PlayerbotAI* botAI)
     return AI_VALUE2(Unit*, "find target", "prince valanar") ||
            AI_VALUE2(Unit*, "find target", "prince taldaram") ||
            AI_VALUE2(Unit*, "find target", "prince keleseth");
+}
+
+namespace IcecrownHelpers
+{
+bool CanPayFor(Player* bot, SpellInfo const* info)
+{
+    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
+        return true;
+
+    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
+           info->CalcPowerCost(bot, info->GetSchoolMask());
+}
+
+std::string DescribeGuid(Unit* unit) { return unit ? RaidObs::DescribeAssignment(unit->GetGUID()) : "none"; }
+
+InstanceScript* IccInstance(Player* bot)
+{
+    return bot && bot->IsInWorld() && bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
+}
+
+bool InGroup(Player* bot, Unit* victim)
+{
+    Player* player = victim ? victim->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+    return player && bot->IsInSameRaidWith(player);
+}
+
+bool IsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
+
+bool IsHealer(Player* player) { return player && PlayerbotAI::IsHeal(player) && !IsTankPlayer(player); }
+
+bool IsHeroic(Player* bot)
+{
+    Difficulty const difficulty = GetRaidMapDifficulty(bot);
+    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
+}
+
+bool IsTankPlayer(Player* player)
+{
+    return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
+}
+
+std::vector<Player*> MembersOnMap(Player* bot)
+{
+    std::vector<Player*> members;
+    Group* group = bot->GetGroup();
+    if (!group)
+    {
+        members.push_back(bot);
+        return members;
+    }
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsAlive() && IccSameInstance(bot, member))
+            members.push_back(member);
+    }
+
+    return members;
+}
+
+void NoteDerived(Player* bot, char const* key, std::string const& value)
+{
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, key, value);
+}
+
+void NoteDerived(Player* bot, char const* key, char const* value)
+{
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, key, value);
+}
+
+Player* PlayerOf(Player* bot, ObjectGuid const& guid)
+{
+    Player* player = guid ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+    return player && player->IsAlive() && IccSameInstance(bot, player) ? player : nullptr;
+}
+
+std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids)
+{
+    std::vector<Creature*> units;
+    for (ObjectGuid const& guid : guids)
+        if (Creature* unit = bot->GetMap()->GetCreature(guid))
+            if (unit->IsAlive())
+                units.push_back(unit);
+
+    return units;
+}
+
+Creature* SlotCreature(Player* bot, uint32 data)
+{
+    InstanceScript* instance = IccInstance(bot);
+    return instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(data)) : nullptr;
+}
+
+char const* TauntName(Player* bot)
+{
+    switch (bot->getClass())
+    {
+        case CLASS_PALADIN:
+            return "hand of reckoning";
+        case CLASS_DEATH_KNIGHT:
+            return "dark command";
+        case CLASS_DRUID:
+            return "growl";
+        case CLASS_WARRIOR:
+            return "taunt";
+        default:
+            return nullptr;
+    }
+}
+
+uint32 TauntSpellId(Player* player)
+{
+    switch (player->getClass())
+    {
+        case CLASS_PALADIN:
+            return SPELL_TAUNT_PALADIN;
+        case CLASS_DEATH_KNIGHT:
+            return SPELL_TAUNT_DK;
+        case CLASS_DRUID:
+            return SPELL_TAUNT_DRUID;
+        case CLASS_WARRIOR:
+            return SPELL_TAUNT_WARRIOR;
+        default:
+            return 0;
+    }
+}
+
+bool TauntUsable(Player* member)
+{
+    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+    char const* taunt = memberAI ? TauntName(member) : nullptr;
+    uint32 const spellId = taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && !member->HasSpellCooldown(spellId) &&
+           info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
+}
 }

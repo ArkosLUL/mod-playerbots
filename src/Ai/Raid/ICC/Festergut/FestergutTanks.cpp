@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Creature.h"
+#include "ICCSharedHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -30,49 +31,9 @@ constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 SPELL_FORBEARANCE = 25771;
 constexpr uint32 SPELL_AVENGING_WRATH_MARKER = 61987;
 
-char const* TauntName(Player* bot)
-{
-    switch (bot->getClass())
-    {
-        case CLASS_PALADIN:
-            return "hand of reckoning";
-        case CLASS_DEATH_KNIGHT:
-            return "dark command";
-        case CLASS_DRUID:
-            return "growl";
-        case CLASS_WARRIOR:
-            return "taunt";
-        default:
-            return nullptr;
-    }
-}
-
-uint32 TauntSpellId(Player* player)
-{
-    switch (player->getClass())
-    {
-        case CLASS_PALADIN:
-            return SPELL_TAUNT_PALADIN;
-        case CLASS_DEATH_KNIGHT:
-            return SPELL_TAUNT_DK;
-        case CLASS_DRUID:
-            return SPELL_TAUNT_DRUID;
-        case CLASS_WARRIOR:
-            return SPELL_TAUNT_WARRIOR;
-        default:
-            return 0;
-    }
-}
-
-bool TauntUsable(Player* member)
-{
-    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    char const* taunt = memberAI ? TauntName(member) : nullptr;
-    uint32 const spellId = taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
-           info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
-}
+using IcecrownHelpers::TauntName;
+using IcecrownHelpers::TauntSpellId;
+using IcecrownHelpers::TauntUsable;
 
 bool OnTankSpot(FgState const* state, Player* member)
 {
@@ -210,7 +171,7 @@ bool IsFgSwapTaunter(PlayerbotAI* botAI)
         return false;
 
     bool const elected = SwapTaunter(LiveState(botAI), bot, boss) == bot;
-    Note(bot, "fg.swap", elected ? "1" : "0");
+    NoteDerived(bot, "fg.swap", elected ? "1" : "0");
     return elected;
 }
 
@@ -239,7 +200,7 @@ bool IsFgBloatClear(PlayerbotAI* botAI)
                 botAI->CanCastSpell(SPELL_FG_DIVINE_SHIELD, bot);
     }
 
-    Note(bot, "fg.bloatclear", clear ? "1" : "0");
+    NoteDerived(bot, "fg.bloatclear", clear ? "1" : "0");
     return clear;
 }
 }

@@ -4,6 +4,7 @@
  * or (at your option) any later version.
  */
 
+#include "ICCSharedHelpers.h"
 #include "SaurfangTanks.h"
 
 #include "Creature.h"
@@ -30,11 +31,7 @@ constexpr uint32 SCENT_FROM_MS = 9000;
 constexpr uint32 SCENT_UNTIL_MS = 21500;
 constexpr int32 TAUNT_SPARE_SLACK_MS = 500;
 
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
+using IcecrownHelpers::IsHeroic;
 
 bool HasRune(Unit* unit) { return unit->HasAura(SPELL_DBS_RUNE_OF_BLOOD); }
 
@@ -47,32 +44,8 @@ bool Scented(Player* bot, DbsState const& state, uint32 now)
     return age >= SCENT_FROM_MS && age <= SCENT_UNTIL_MS;
 }
 
-char const* TauntName(Player* bot)
-{
-    switch (bot->getClass())
-    {
-        case CLASS_PALADIN:
-            return "hand of reckoning";
-        case CLASS_DEATH_KNIGHT:
-            return "dark command";
-        case CLASS_DRUID:
-            return "growl";
-        case CLASS_WARRIOR:
-            return "taunt";
-        default:
-            return nullptr;
-    }
-}
-
-bool TauntUsable(Player* member)
-{
-    PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
-    char const* taunt = memberAI ? TauntName(member) : nullptr;
-    uint32 const spellId = taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
-           info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
-}
+using IcecrownHelpers::TauntName;
+using IcecrownHelpers::TauntUsable;
 
 Player* SwapTaunter(Player* bot, Creature* boss)
 {
@@ -126,22 +99,7 @@ bool TauntSpareForBeast(PlayerbotAI* botAI, Creature* boss)
     return false;
 }
 
-uint32 TauntSpellId(Player* player)
-{
-    switch (player->getClass())
-    {
-        case CLASS_PALADIN:
-            return SPELL_TAUNT_PALADIN;
-        case CLASS_DEATH_KNIGHT:
-            return SPELL_TAUNT_DK;
-        case CLASS_DRUID:
-            return SPELL_TAUNT_DRUID;
-        case CLASS_WARRIOR:
-            return SPELL_TAUNT_WARRIOR;
-        default:
-            return 0;
-    }
-}
+using IcecrownHelpers::TauntSpellId;
 }
 
 bool RuneYields(Player* bot, Creature* boss)
@@ -218,7 +176,7 @@ bool IsDbsSwapTaunter(PlayerbotAI* botAI)
         return false;
 
     bool const elected = SwapTaunter(bot, boss) == bot;
-    Note(bot, "dbs.swap", elected ? "1" : "0");
+    NoteDerived(bot, "dbs.swap", elected ? "1" : "0");
     return elected;
 }
 
@@ -230,7 +188,7 @@ bool IsDbsRuneYielding(PlayerbotAI* botAI)
         return false;
 
     bool const yielding = RuneYields(bot, boss);
-    Note(bot, "dbs.yield", yielding ? "1" : "0");
+    NoteDerived(bot, "dbs.yield", yielding ? "1" : "0");
     return yielding;
 }
 

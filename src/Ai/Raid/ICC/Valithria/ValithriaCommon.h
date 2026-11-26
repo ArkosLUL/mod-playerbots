@@ -12,6 +12,7 @@
 
 #include "Define.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "RaidEncounter.h"
@@ -71,16 +72,15 @@ bool IsVdLive(PlayerbotAI* botAI);
 Creature* GetVdValithria(PlayerbotAI* botAI);
 bool IsVdDreaming(PlayerbotAI* botAI);
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-bool IsHealer(Player* player);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
-InstanceScript* IccInstance(Player* bot);
-Creature* SlotCreature(Player* bot, uint32 data);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::IsHealer;
+using IcecrownHelpers::NoteDerived;
+using IcecrownHelpers::IccInstance;
+using IcecrownHelpers::SlotCreature;
 bool InProgress(Player* bot);
-std::vector<Player*> MembersOnMap(Player* bot);
-std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+using IcecrownHelpers::MembersOnMap;
+using IcecrownHelpers::Resolve;
 bool Dreaming(Player* player);
 uint32 VigorId(Player* bot);
 bool LandingPending(Player* bot);

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -92,16 +93,15 @@ constexpr float BALL_SPEED = 11.0f;
 constexpr float BOT_SPEED = 7.0f;
 constexpr float TAUNT_RANGE = 30.0f;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
 uint8 PrinceBit(Unit* prince);
 Creature* PrinceUnit(Player* bot, uint8 bit);
 Creature* LivePrince(Player* bot, uint8 bit);
 Creature* EmpoweredPrince(Player* bot);
-std::vector<Player*> MembersOnMap(Player* bot);
-std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+using IcecrownHelpers::MembersOnMap;
+using IcecrownHelpers::Resolve;
 Position const& NodeSpot(uint8 id);
 float RangedReach(Player* member, bool keep);
 bool IsBpcLive(PlayerbotAI* botAI);

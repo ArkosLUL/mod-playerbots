@@ -23,14 +23,7 @@ namespace
 {
 constexpr float DISPEL_RANGE = 30.0f;
 
-bool CanPayFor(Player* member, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(member->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(member, info->GetSchoolMask());
-}
+using IcecrownHelpers::CanPayFor;
 
 char const* ReadyDispel(Player* member, Player* carrier)
 {

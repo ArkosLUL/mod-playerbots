@@ -4,6 +4,7 @@
  * or (at your option) any later version.
  */
 
+#include "ICCSharedHelpers.h"
 #include "SindragosaGauntletKicks.h"
 
 #include <algorithm>
@@ -28,14 +29,7 @@ namespace
 constexpr float MELEE_INTERRUPT_RANGE = 5.0f;
 constexpr uint8 SORCERESS_TIER = 0;
 
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
+using IcecrownHelpers::CanPayFor;
 
 char const* ReadyInterrupt(Player* member, Unit* caster)
 {
@@ -91,12 +85,12 @@ Unit* GetSgGauntletKickTarget(PlayerbotAI* botAI, std::string& spell)
         if (!first)
             continue;
 
-        Note(bot, "sg.gauntlet.kick", "sorceress");
+        NoteDerived(bot, "sg.gauntlet.kick", "sorceress");
         spell = interrupt;
         return sorceress;
     }
 
-    Note(bot, "sg.gauntlet.kick", "none");
+    NoteDerived(bot, "sg.gauntlet.kick", "none");
     return nullptr;
 }
 }

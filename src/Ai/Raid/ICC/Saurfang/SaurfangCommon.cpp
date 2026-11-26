@@ -26,36 +26,6 @@ namespace
 constexpr float ROOM_RADIUS = 80.0f;
 }
 
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-void Note(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
-
 Player* LooseVictim(Unit* beast)
 {
     Unit* victim = beast->GetVictim();

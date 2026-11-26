@@ -80,7 +80,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 
     if (tank && boss->GetVictim() == bot)
     {
-        Note(bot, "dbs.target", "boss");
+        NoteDerived(bot, "dbs.target", "boss");
         return boss;
     }
 
@@ -118,7 +118,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
         }
     }
 
-    Note(bot, "dbs.target", pick ? why : "none");
+    NoteDerived(bot, "dbs.target", pick ? why : "none");
     return pick;
 }
 }

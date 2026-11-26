@@ -51,14 +51,7 @@ bool MergeReady(RfState const& st, Player* carrier, Creature* boss)
     return false;
 }
 
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
+using IcecrownHelpers::CanPayFor;
 
 char const* ReadyCure(Player* member, Player* carrier, bool inReach = true)
 {

@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include "Creature.h"
+#include "ICCSharedHelpers.h"
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
@@ -22,22 +23,7 @@ namespace
 {
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 
-uint32 TauntSpellId(Player* player)
-{
-    switch (player->getClass())
-    {
-        case CLASS_PALADIN:
-            return SPELL_TAUNT_PALADIN;
-        case CLASS_DEATH_KNIGHT:
-            return SPELL_TAUNT_DK;
-        case CLASS_DRUID:
-            return SPELL_TAUNT_DRUID;
-        case CLASS_WARRIOR:
-            return SPELL_TAUNT_WARRIOR;
-        default:
-            return 0;
-    }
-}
+using IcecrownHelpers::TauntSpellId;
 }
 
 bool Yields(DogsState const* state, Player* bot, Creature* dog)
@@ -151,7 +137,7 @@ bool IsDogsSwapTaunter(PlayerbotAI* botAI)
         return false;
 
     bool const elected = SwapTaunter(bot, dog) == bot;
-    Note(bot, "dogs.swap", elected ? "1" : "0");
+    NoteDerived(bot, "dogs.swap", elected ? "1" : "0");
     return elected;
 }
 
@@ -163,7 +149,7 @@ bool IsDogsYielding(PlayerbotAI* botAI)
         return false;
 
     bool const yielding = Yields(LiveState(botAI), bot, dog);
-    Note(bot, "dogs.yield", yielding ? "1" : "0");
+    NoteDerived(bot, "dogs.yield", yielding ? "1" : "0");
     return yielding;
 }
 }

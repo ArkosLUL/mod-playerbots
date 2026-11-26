@@ -19,10 +19,6 @@
 
 namespace IccDeathwhisper
 {
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
 bool IsDominated(Unit* unit) { return unit && unit->HasAura(SPELL_LDW_DOMINATE_MIND); }
 
 std::vector<Player*> MembersOnMap(Player* bot)
@@ -71,21 +67,6 @@ bool HeldByTank(Unit* add)
 {
     Unit* victim = add->GetVictim();
     return victim && victim->IsPlayer() && IsTankPlayer(victim->ToPlayer());
-}
-
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
-
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
 }
 
 Creature* LdwBoss(PlayerbotAI* botAI)

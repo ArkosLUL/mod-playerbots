@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <initializer_list>
 #include <optional>
+#include <string>
 #include <vector>
 
 class Action;
@@ -98,5 +99,26 @@ bool IccAnyGroupMemberHasAura(Player* bot, uint32 spellId);
 bool IccAnyBloodPrincePresent(PlayerbotAI* botAI);
 std::vector<Creature*> IccGetCreaturesByEntries(WorldObject* searcher, std::initializer_list<uint32> entries,
                                                 float range);
+
+namespace IcecrownHelpers
+{
+bool CanPayFor(Player* bot, SpellInfo const* info);
+std::string DescribeGuid(Unit* unit);
+InstanceScript* IccInstance(Player* bot);
+bool InGroup(Player* bot, Unit* victim);
+bool IsDutyBot(Player* player);
+bool IsHealer(Player* player);
+bool IsHeroic(Player* bot);
+bool IsTankPlayer(Player* player);
+std::vector<Player*> MembersOnMap(Player* bot);
+void NoteDerived(Player* bot, char const* key, char const* value);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+Player* PlayerOf(Player* bot, ObjectGuid const& guid);
+std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids);
+Creature* SlotCreature(Player* bot, uint32 data);
+char const* TauntName(Player* bot);
+uint32 TauntSpellId(Player* player);
+bool TauntUsable(Player* member);
+}
 
 #endif

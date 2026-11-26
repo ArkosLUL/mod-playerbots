@@ -28,35 +28,6 @@ namespace
 constexpr float MELEE_KEEP = 3.0f;
 }
 
-void Note(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void Note(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-InstanceScript* IccInstance(Player* bot)
-{
-    return bot && bot->IsInWorld() && bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
-}
-
-Creature* SlotCreature(Player* bot, uint32 data)
-{
-    InstanceScript* instance = IccInstance(bot);
-    return instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(data)) : nullptr;
-}
-
-bool InGroup(Player* bot, Unit* victim)
-{
-    Player* player = victim ? victim->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
-    return player && bot->IsInSameRaidWith(player);
-}
-
 bool Casting(Unit* caster, uint32 spellId, Spell** out)
 {
     Spell* spell = caster ? caster->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;

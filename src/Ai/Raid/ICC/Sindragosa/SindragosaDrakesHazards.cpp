@@ -142,7 +142,7 @@ bool IsSgDrakeInHazard(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     bool const inside = StandingIn(*st, bot) != IcyKind::None;
     if (!inside)
-        Note(bot, "sg.drake.dodge", "none");
+        NoteDerived(bot, "sg.drake.dodge", "none");
 
     return inside;
 }
@@ -171,11 +171,11 @@ bool FindSgDrakeDodgeSpot(PlayerbotAI* botAI, Position& spot)
     Position const found = StepClearOf(bot, target, hazards, DODGE_SWEEP, melee);
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
     {
-        Note(bot, "sg.drake.dodge", "blocked");
+        NoteDerived(bot, "sg.drake.dodge", "blocked");
         return false;
     }
 
-    Note(bot, "sg.drake.dodge", kind == IcyKind::Blast ? "blast" : "puddle");
+    NoteDerived(bot, "sg.drake.dodge", kind == IcyKind::Blast ? "blast" : "puddle");
     spot = found;
     return true;
 }

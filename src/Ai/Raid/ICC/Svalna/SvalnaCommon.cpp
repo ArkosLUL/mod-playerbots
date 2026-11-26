@@ -34,38 +34,8 @@ constexpr char const* KICKS[] = {"kick", "pummel", "shield bash", "mind freeze",
 constexpr char const* SILENCES[] = {"silencing shot", "silence", "strangulate"};
 constexpr char const* STUNS[] = {"hammer of justice", "concussion blow", "bash"};
 
-InstanceScript* IccInstance(Player* bot)
-{
-    return bot && bot->IsInWorld() && bot->GetMapId() == ICC_MAP_ID ? bot->GetInstanceScript() : nullptr;
-}
-
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
-}
-
-bool IsTankPlayer(Player* player)
-{
-    return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
-}
-
-bool IsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-Creature* SlotCreature(Player* bot, uint32 data)
-{
-    InstanceScript* instance = IccInstance(bot);
-    return instance ? ObjectAccessor::GetCreature(*bot, instance->GetGuidData(data)) : nullptr;
+using IcecrownHelpers::IccInstance;
+using IcecrownHelpers::CanPayFor;
 }
 
 bool Casting(Unit* caster, uint32 spellId)
@@ -120,26 +90,6 @@ bool CaptainHits(Player* bot, Player* member)
                 return true;
 
     return false;
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
 }
 
 char const* ReadyKick(Player* member, Unit* caster, Stop stop)

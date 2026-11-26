@@ -41,13 +41,8 @@ constexpr uint32 MARK_LIFETIME_MS = 60000;
 constexpr uint32 MARK_GRACE_MS = 400;
 constexpr uint32 MARK_FLIGHT_CAP_MS = 12000;
 
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
-
-std::string DescribeGuid(Unit* unit) { return unit ? RaidObs::DescribeAssignment(unit->GetGUID()) : "none"; }
+using IcecrownHelpers::IsHeroic;
+using IcecrownHelpers::DescribeGuid;
 
 int8 QuadrantOf(Position const& pos)
 {

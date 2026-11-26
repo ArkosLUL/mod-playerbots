@@ -219,7 +219,7 @@ uint32 GetSgDrakeTankDefensive(PlayerbotAI* botAI, char const* noteKind)
     if (!breath && !low)
     {
         if (noteKind)
-            Note(bot, noteKind, "idle");
+            NoteDerived(bot, noteKind, "idle");
 
         return 0;
     }

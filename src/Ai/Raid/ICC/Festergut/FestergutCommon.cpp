@@ -29,45 +29,15 @@ namespace
 constexpr float ROOM_RADIUS = 60.0f;
 }
 
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
 bool IsCloseRole(Player* player)
 {
     return IsTankPlayer(player) || (!PlayerbotAI::IsHeal(player) && !PlayerbotAI::IsRanged(player));
-}
-
-void Note(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
 }
 
 uint32 Stacks(Unit* unit, uint32 spellId)
 {
     Aura const* aura = unit->GetAura(spellId);
     return aura ? aura->GetStackAmount() : 0;
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
 }
 
 Creature* BossInCombat(Player* bot)

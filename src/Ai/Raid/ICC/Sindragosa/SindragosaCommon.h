@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -80,24 +81,23 @@ struct TargetMemo
     std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-bool IsHealer(Player* player);
-bool IsHeroic(Player* bot);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::IsHealer;
+using IcecrownHelpers::IsHeroic;
+using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, Unit const* unit);
 std::string Tag(char const* rule, ObjectGuid const& guid);
 Position PolarSpot(Position const& anchor, Polar const& polar);
 Creature* BossUnit(Player* bot);
 IccSindragosaPhaseId PhaseOf(Unit const* boss);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::MembersOnMap;
 bool IsTombed(Player* member);
 bool IsBeaconed(Player* member);
 bool CarriesUnchained(Player* member);
 uint32 BuffetStacks(Player* member, Unit* boss);
 bool CastingBreath(Unit* boss);
-Player* PlayerOf(Player* bot, ObjectGuid const& guid);
+using IcecrownHelpers::PlayerOf;
 
 IccSindragosaPhaseId IccSindragosaPhase(Player* bot, Unit const* boss);
 

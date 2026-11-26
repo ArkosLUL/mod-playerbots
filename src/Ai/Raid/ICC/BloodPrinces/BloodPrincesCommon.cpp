@@ -39,22 +39,6 @@ uint32 InvocationOf(uint8 bit)
 }
 }
 
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
 uint8 PrinceBit(Unit* prince)
 {
     switch (prince ? prince->GetEntry() : 0)
@@ -96,37 +80,6 @@ Creature* EmpoweredPrince(Player* bot)
                 return prince;
 
     return nullptr;
-}
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
-
-std::vector<Creature*> Resolve(Player* bot, std::vector<ObjectGuid> const& guids)
-{
-    std::vector<Creature*> units;
-    for (ObjectGuid const& guid : guids)
-        if (Creature* unit = bot->GetMap()->GetCreature(guid))
-            if (unit->IsAlive())
-                units.push_back(unit);
-
-    return units;
 }
 
 Position const& NodeSpot(uint8 id) { return ICC_BPC_NODES[id - 1]; }

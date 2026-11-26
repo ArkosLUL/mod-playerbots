@@ -37,23 +37,7 @@ constexpr uint32 VAMPIRE_PEAK_10 = 8;
 constexpr uint32 VAMPIRE_PEAK_25 = 16;
 }
 
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
 bool Is25(Player* bot) { return IsRaid25Man(bot); }
-
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
 
 bool IsMindControlled(Unit* member) { return member && member->HasAura(SPELL_BQL_UNCONTROLLABLE_FRENZY); }
 
@@ -95,26 +79,6 @@ bool IsPactWalker(Player* member)
 }
 
 bool OnSideDuty(Player* bot) { return IsFrenzied(bot) || IsCarrier(bot) || IsPactWalker(bot); }
-
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
 
 IccBqlPhase IccBqlPhaseOf(Player* bot, Unit* boss)
 {

@@ -98,14 +98,14 @@ Unit* ResolveGauntletTarget(PlayerbotAI* botAI, GauntletState const& st)
 
     if (Unit* skull = GetRaidHumanSkull(botAI, &IsGauntletAdd))
     {
-        Note(bot, "sg.gauntlet.target", "skull");
+        NoteDerived(bot, "sg.gauntlet.target", "skull");
         return skull;
     }
 
     if (tank && IsDutyBot(bot))
         if (Creature* rescue = RescueFor(st, bot, false))
         {
-            Note(bot, "sg.gauntlet.target", "rescue");
+            NoteDerived(bot, "sg.gauntlet.target", "rescue");
             return rescue;
         }
 
@@ -129,12 +129,12 @@ Unit* ResolveGauntletTarget(PlayerbotAI* botAI, GauntletState const& st)
 
         if (pick)
         {
-            Note(bot, "sg.gauntlet.target", GAUNTLET_NAMES[tier]);
+            NoteDerived(bot, "sg.gauntlet.target", GAUNTLET_NAMES[tier]);
             return pick;
         }
     }
 
-    Note(bot, "sg.gauntlet.target", "none");
+    NoteDerived(bot, "sg.gauntlet.target", "none");
     return nullptr;
 }
 }
@@ -184,7 +184,7 @@ Unit* GetSgGauntletTauntTarget(PlayerbotAI* botAI)
     Creature* add = RescueFor(*st, bot, true);
     bool const ready = add && ClassTauntReady(botAI) && bot->GetExactDist(add) <= TAUNT_RANGE &&
                        bot->IsWithinLOSInMap(add);
-    Note(bot, "sg.gauntlet.taunt", ready ? GAUNTLET_NAMES[GauntletTier(add)] : "none");
+    NoteDerived(bot, "sg.gauntlet.taunt", ready ? GAUNTLET_NAMES[GauntletTier(add)] : "none");
     return ready ? add : nullptr;
 }
 }

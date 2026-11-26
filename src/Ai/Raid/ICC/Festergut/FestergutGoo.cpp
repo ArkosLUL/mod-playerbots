@@ -75,7 +75,7 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
     if (stand && ClearOf(stand->spot, impacts, FG_GOO_CLEARANCE))
     {
         spot = stand->spot;
-        Note(bot, "fg.goo", "stand");
+        NoteDerived(bot, "fg.goo", "stand");
         return true;
     }
 
@@ -103,7 +103,7 @@ bool GetFgGooDodge(PlayerbotAI* botAI, Position& spot)
     }
 
     bool const found = spot != Position();
-    Note(bot, "fg.goo", found ? branch : "none");
+    NoteDerived(bot, "fg.goo", found ? branch : "none");
     return found;
 }
 }

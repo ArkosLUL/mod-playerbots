@@ -12,6 +12,7 @@
 #include "Define.h"
 #include "EncounterHelpers.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -110,10 +111,10 @@ enum class GsbDuty : uint8
     HomeRanged
 };
 
-bool IsTankPlayer(Player* player);
+using IcecrownHelpers::IsTankPlayer;
 bool IsHealPlayer(Player* player);
 bool IsRangedDpsPlayer(Player* player);
-bool IsDutyBot(Player* player);
+using IcecrownHelpers::IsDutyBot;
 bool IsSkybreaker(uint32 entry);
 Transport* Ship(Player* bot, ObjectGuid const& guid);
 Creature* AliveCreature(Player* bot, ObjectGuid const& guid);

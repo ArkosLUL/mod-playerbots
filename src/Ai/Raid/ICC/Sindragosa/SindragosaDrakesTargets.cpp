@@ -40,7 +40,7 @@ Unit* ResolveDrakeTarget(PlayerbotAI* botAI, DrakeState const& st)
     if (Unit* skull = GetRaidHumanSkull(botAI, &IsDrake))
         if (!braked || skull != FocusDrake(botAI))
         {
-            Note(bot, "sg.drake.target", "skull");
+            NoteDerived(bot, "sg.drake.target", "skull");
             return skull;
         }
 
@@ -48,24 +48,24 @@ Unit* ResolveDrakeTarget(PlayerbotAI* botAI, DrakeState const& st)
         if (Creature* owned = OwnedDrake(st, bot))
         {
             if (RaidObs::Active())
-                Note(bot, "sg.drake.target", std::string("owned ") + DRAKE_NAMES[DrakeIndex(owned)]);
+                NoteDerived(bot, "sg.drake.target", std::string("owned ") + DRAKE_NAMES[DrakeIndex(owned)]);
 
             return owned;
         }
 
     if (braked)
     {
-        Note(bot, "sg.drake.target", "brake");
+        NoteDerived(bot, "sg.drake.target", "brake");
         return nullptr;
     }
 
     if (Creature* focus = FocusDrake(botAI))
     {
-        Note(bot, "sg.drake.target", DRAKE_NAMES[DrakeIndex(focus)]);
+        NoteDerived(bot, "sg.drake.target", DRAKE_NAMES[DrakeIndex(focus)]);
         return focus;
     }
 
-    Note(bot, "sg.drake.target", "none");
+    NoteDerived(bot, "sg.drake.target", "none");
     return nullptr;
 }
 }

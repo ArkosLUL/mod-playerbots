@@ -62,7 +62,7 @@ bool IsSgGauntletInBlade(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     bool const inside = NearBlade(*st, bot->GetPosition(), BLADE_TRIGGER);
     if (!inside)
-        Note(bot, "sg.gauntlet.dodge", "none");
+        NoteDerived(bot, "sg.gauntlet.dodge", "none");
 
     return inside;
 }
@@ -83,11 +83,11 @@ bool FindSgGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot)
     Position const found = StepClearOf(bot, target, hazards, BLADE_SWEEP, melee);
     if (found.GetPositionX() == 0.0f && found.GetPositionY() == 0.0f)
     {
-        Note(bot, "sg.gauntlet.dodge", "blocked");
+        NoteDerived(bot, "sg.gauntlet.dodge", "blocked");
         return false;
     }
 
-    Note(bot, "sg.gauntlet.dodge", melee ? "melee" : "clear");
+    NoteDerived(bot, "sg.gauntlet.dodge", melee ? "melee" : "clear");
     spot = found;
     return true;
 }
@@ -143,14 +143,14 @@ Unit* GetSgGauntletFreeTarget(PlayerbotAI* botAI, std::string& spell)
 
             if (elected == bot)
             {
-                Note(bot, "sg.gauntlet.free", electedSpell);
+                NoteDerived(bot, "sg.gauntlet.free", electedSpell);
                 spell = electedSpell;
                 return rooted;
             }
         }
     }
 
-    Note(bot, "sg.gauntlet.free", "none");
+    NoteDerived(bot, "sg.gauntlet.free", "none");
     return nullptr;
 }
 }

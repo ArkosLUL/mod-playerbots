@@ -16,10 +16,6 @@
 
 namespace IccFrostGiant
 {
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
 bool Carries(Unit* unit) { return unit->HasAura(SPELL_DEATH_PLAGUE); }
 
 bool Cured(Unit* unit) { return unit->HasAura(SPELL_RFG_RECENTLY_INFECTED); }

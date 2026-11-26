@@ -95,18 +95,6 @@ uint8 IccRemorselessWinterCastOf(Unit* boss)
 }
 }
 
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
 std::string Tag(char const* rule, ObjectGuid const& guid)
 {
     return guid ? std::string(rule) + " " + std::to_string(guid.GetCounter()) : std::string(rule);
@@ -138,12 +126,6 @@ Position Toward(Position const& from, Position const& to, float distance)
     float const len = std::max(std::sqrt(dx * dx + dy * dy), 0.001f);
     return Position(from.GetPositionX() + dx / len * distance, from.GetPositionY() + dy / len * distance,
                     from.GetPositionZ());
-}
-
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
 }
 
 bool InRoom(Player* bot)
@@ -235,25 +217,10 @@ IccLichKingPhaseId PhaseOf(Unit* boss, bool harvested, bool pastThree, uint8 win
     return IccLichKingPhaseId::Winter2;
 }
 
-Player* PlayerOf(Player* bot, ObjectGuid const& guid)
-{
-    Player* player = guid ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
-    return player && player->IsAlive() && IccSameInstance(bot, player) ? player : nullptr;
-}
-
 Unit* FoeOf(Player* bot, ObjectGuid const& guid)
 {
     Creature* unit = guid ? ObjectAccessor::GetCreature(*bot, guid) : nullptr;
     return unit && unit->IsAlive() && unit->IsInCombat() && bot->IsValidAttackTarget(unit) ? unit : nullptr;
-}
-
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
 }
 
 uint32 SpellIdOf(PlayerbotAI* ai, char const* name)

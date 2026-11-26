@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -89,11 +90,10 @@ constexpr float DODGE_TRIGGER = 0.5f;
 constexpr float DODGE_MARGIN = 2.5f;
 constexpr float SPRAY_MARGIN = 2.0f;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
+using IcecrownHelpers::MembersOnMap;
 Position RingPoint(float radius, float bearingDeg);
 float BearingDeg(Position const& pos);
 Position OozeSpotOf(uint8 quadrant);

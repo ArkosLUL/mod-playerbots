@@ -36,11 +36,7 @@ constexpr uint8 HEALER_PORTAL = 2;
 constexpr float BEACON_RANGE = 60.0f;
 constexpr int32 BEACON_REFRESH_MS = 5000;
 
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
+using IcecrownHelpers::IsHeroic;
 
 uint8 NightmareStacks(Player* bot)
 {

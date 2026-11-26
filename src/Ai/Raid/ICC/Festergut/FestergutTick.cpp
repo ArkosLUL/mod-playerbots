@@ -199,7 +199,7 @@ void RefreshRoster(FgState& state, Player* bot, Creature* boss, uint32 now)
 bool IccFestergutSporeCycle(Player* bot)
 {
     bool const spores = IccAnyGroupMemberHasAura(bot, SPELL_GAS_SPORE);
-    Note(bot, "fg.phase", spores ? "spore" : "normal");
+    NoteDerived(bot, "fg.phase", spores ? "spore" : "normal");
     return spores;
 }
 }
@@ -246,6 +246,6 @@ void TickFgEncounter(PlayerbotAI* botAI)
 
     std::vector<Position> impacts;
     if (GetFgGoo(botAI, impacts) && !IsFgInGoo(botAI))
-        Note(bot, "fg.goo", "out");
+        NoteDerived(bot, "fg.goo", "out");
 }
 }

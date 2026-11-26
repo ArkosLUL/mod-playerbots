@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "Define.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -81,12 +82,11 @@ constexpr float DODGE_MARGIN = 2.5f;
 constexpr float DODGE_TIGHT = 0.75f;
 constexpr float DODGE_SWEEP_RADIUS = 30.0f;
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
+using IcecrownHelpers::NoteDerived;
 uint8 PhaseOf(Unit* boss);
-std::vector<Player*> MembersOnMap(Player* bot);
+using IcecrownHelpers::MembersOnMap;
 Player* MemberOf(Player* bot, ObjectGuid guid);
 float MeleeRange(Creature* boss);
 Creature* PutricideUnit(Player* bot);

@@ -11,6 +11,7 @@
 
 #include "EncounterHelpers.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "Playerbots.h"
 
 class SpellInfo;
@@ -73,15 +74,15 @@ struct LdwHazard
 
 inline bool LdwIsEmpty(Position const& pos) { return !pos.GetPositionX() && !pos.GetPositionY(); }
 
-bool IsTankPlayer(Player* player);
-bool IsDutyBot(Player* player);
+using IcecrownHelpers::IsTankPlayer;
+using IcecrownHelpers::IsDutyBot;
 bool IsDominated(Unit* unit);
 std::vector<Player*> MembersOnMap(Player* bot);
 Unit* CurrentTarget(PlayerbotAI* botAI);
 std::vector<Player*> BotTanks(Player* bot);
 bool HeldByTank(Unit* add);
-bool CanPayFor(Player* bot, SpellInfo const* info);
-bool IsHeroic(Player* bot);
+using IcecrownHelpers::CanPayFor;
+using IcecrownHelpers::IsHeroic;
 Creature* LdwBoss(PlayerbotAI* botAI);
 bool LdwBarrierUp(Player* bot, Unit* boss);
 }

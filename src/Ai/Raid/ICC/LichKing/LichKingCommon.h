@@ -14,6 +14,7 @@
 #include "Define.h"
 #include "EncounterHelpers.h"
 #include "ICCData.h"
+#include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 
@@ -141,14 +142,13 @@ bool IsLkDutyBot(Player* player);
 bool IsLkTankPlayer(Player* player);
 bool IsLkHealer(Player* player);
 
-void NoteDerived(Player* bot, char const* key, std::string const& value);
-void NoteDerived(Player* bot, char const* key, char const* value);
+using IcecrownHelpers::NoteDerived;
 std::string Tag(char const* rule, ObjectGuid const& guid);
 std::string Tag(char const* rule, Unit const* unit);
 Position PolarSpot(Polar const& polar);
 Position AtRadius(Position const& pos, float r);
 Position Toward(Position const& from, Position const& to, float distance);
-bool IsHeroic(Player* bot);
+using IcecrownHelpers::IsHeroic;
 bool InRoom(Player* bot);
 Creature* BossUnit(Player* bot);
 bool IsLive(Creature const* boss);
@@ -158,10 +158,10 @@ bool Harvested(Player* bot);
 bool HarvestStunned(Player* bot);
 bool HarvestStunned(Player* player, Unit* boss);
 IccLichKingPhaseId PhaseOf(Unit* boss, bool harvested, bool pastThree, uint8 winters);
-Player* PlayerOf(Player* bot, ObjectGuid const& guid);
+using IcecrownHelpers::PlayerOf;
 Unit* FoeOf(Player* bot, ObjectGuid const& guid);
 Creature* CreatureOf(Player* bot, ObjectGuid const& guid);
-bool CanPayFor(Player* bot, SpellInfo const* info);
+using IcecrownHelpers::CanPayFor;
 uint32 SpellIdOf(PlayerbotAI* ai, char const* name);
 SpellInfo const* KnownReady(Player* member, uint32 spellId);
 Aura* PlagueAura(Unit* unit);

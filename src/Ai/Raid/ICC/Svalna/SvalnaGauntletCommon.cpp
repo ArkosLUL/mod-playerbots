@@ -4,6 +4,7 @@
  * or (at your option) any later version.
  */
 
+#include "ICCSharedHelpers.h"
 #include "SvalnaGauntletCommon.h"
 
 #include "Creature.h"
@@ -14,11 +15,7 @@ namespace IccSvalna
 {
 namespace
 {
-bool InGroup(Player* bot, Unit* victim)
-{
-    Player* player = victim ? victim->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
-    return player && bot->IsInSameRaidWith(player);
-}
+using IcecrownHelpers::InGroup;
 
 bool Engaged(Player* bot, Creature* add)
 {

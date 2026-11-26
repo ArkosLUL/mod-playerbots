@@ -43,11 +43,7 @@ constexpr uint32 SCATTER_TAIL_MS = 500;
 constexpr float VORTEX_TARGETS = 30.0f + 1.5f;
 constexpr float VORTEX_SHARED = VORTEX_RADIUS + BPC_STAND_PARK;
 
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
+using IcecrownHelpers::IsHeroic;
 
 bool TaldaramOwnSpot(BpcState const& st)
 {

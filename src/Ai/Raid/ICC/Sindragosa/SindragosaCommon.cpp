@@ -28,33 +28,6 @@
 
 namespace IccSindragosa
 {
-bool IsTankPlayer(Player* player)
-{
-    return player && (PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true));
-}
-
-bool IsDutyBot(Player* player) { return player && GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
-
-bool IsHealer(Player* player) { return player && PlayerbotAI::IsHeal(player) && !IsTankPlayer(player); }
-
-bool IsHeroic(Player* bot)
-{
-    Difficulty const difficulty = GetRaidMapDifficulty(bot);
-    return difficulty == RAID_DIFFICULTY_10MAN_HEROIC || difficulty == RAID_DIFFICULTY_25MAN_HEROIC;
-}
-
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
 std::string Tag(char const* rule, Unit const* unit)
 {
     return unit ? std::string(rule) + " " + std::to_string(unit->GetGUID().GetCounter()) : std::string(rule);
@@ -90,26 +63,6 @@ IccSindragosaPhaseId PhaseOf(Unit const* boss)
     return boss->HealthAbovePct(35) ? IccSindragosaPhaseId::Ground : IccSindragosaPhaseId::Last;
 }
 
-std::vector<Player*> MembersOnMap(Player* bot)
-{
-    std::vector<Player*> members;
-    Group* group = bot->GetGroup();
-    if (!group)
-    {
-        members.push_back(bot);
-        return members;
-    }
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->IsAlive() && IccSameInstance(bot, member))
-            members.push_back(member);
-    }
-
-    return members;
-}
-
 bool IsTombed(Player* member) { return member->HasAura(SPELL_SG_ICE_TOMB); }
 bool IsBeaconed(Player* member) { return member->HasAura(SPELL_SG_FROST_BEACON); }
 
@@ -127,12 +80,6 @@ bool CastingBreath(Unit* boss)
 {
     return boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH, boss)) ||
            boss->FindCurrentSpellBySpellId(sSpellMgr->GetSpellIdForDifficulty(SPELL_SG_FROST_BREATH_LAST, boss));
-}
-
-Player* PlayerOf(Player* bot, ObjectGuid const& guid)
-{
-    Player* player = guid ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
-    return player && player->IsAlive() && IccSameInstance(bot, player) ? player : nullptr;
 }
 
 IccSindragosaPhaseId IccSindragosaPhase(Player* bot, Unit const* boss)

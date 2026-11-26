@@ -153,7 +153,7 @@ void UpdateStand(FgState& state, Player* bot, Creature* boss)
     Position spot;
     char const* kind = "none";
     bool const wanted = bot->IsAlive() && DesiredStand(state, bot, boss, id, spot, kind);
-    Note(bot, "fg.stand", wanted ? kind : "none");
+    NoteDerived(bot, "fg.stand", wanted ? kind : "none");
 
     Stand& stand = state.stands[bot->GetGUID()];
     if (!wanted)

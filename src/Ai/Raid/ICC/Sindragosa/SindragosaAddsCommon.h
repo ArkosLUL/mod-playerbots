@@ -12,6 +12,7 @@
 
 #include "Define.h"
 #include "EncounterHelpers.h"
+#include "ICCSharedHelpers.h"
 #include "SindragosaCommon.h"
 #include "Position.h"
 
@@ -64,11 +65,10 @@ constexpr uint32 SPELL_SG_GAUNTLET_WEB = 71327;
 constexpr uint32 SCAN_MS = 200;
 constexpr float SCAN_RANGE = 100.0f;
 
-void Note(Player* bot, char const* key, std::string const& value);
-void Note(Player* bot, char const* key, char const* value);
-InstanceScript* IccInstance(Player* bot);
-Creature* SlotCreature(Player* bot, uint32 data);
-bool InGroup(Player* bot, Unit* victim);
+using IcecrownHelpers::NoteDerived;
+using IcecrownHelpers::IccInstance;
+using IcecrownHelpers::SlotCreature;
+using IcecrownHelpers::InGroup;
 bool Casting(Unit* caster, uint32 spellId, Spell** out = nullptr);
 Position StepClearOf(Player* bot, Unit* target, std::vector<EncounterHelpers::HazardCircle> const& hazards,
                      float sweep, bool& melee);

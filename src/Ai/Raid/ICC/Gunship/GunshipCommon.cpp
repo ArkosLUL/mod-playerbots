@@ -73,16 +73,12 @@ char const* DeckName(GsbDeck deck)
 }
 }
 
-bool IsTankPlayer(Player* player) { return PlayerbotAI::IsTank(player) || PlayerbotAI::IsTank(player, true); }
-
 bool IsHealPlayer(Player* player) { return !IsTankPlayer(player) && PlayerbotAI::IsHeal(player); }
 
 bool IsRangedDpsPlayer(Player* player)
 {
     return !IsTankPlayer(player) && !IsHealPlayer(player) && PlayerbotAI::IsRangedDps(player);
 }
-
-bool IsDutyBot(Player* player) { return GET_PLAYERBOT_AI(player) && !IsSelfBot(player); }
 
 bool IsSkybreaker(uint32 entry) { return entry == GO_GSB_SKYBREAKER_A || entry == GO_GSB_SKYBREAKER_H; }
 

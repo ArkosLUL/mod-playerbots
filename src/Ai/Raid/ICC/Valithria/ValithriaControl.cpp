@@ -60,14 +60,7 @@ char const* ReadySnare(Player* member, Unit* zombie)
     return nullptr;
 }
 
-bool CanPayFor(Player* bot, SpellInfo const* info)
-{
-    if (info->PowerType >= static_cast<uint32>(MAX_POWERS))
-        return true;
-
-    return static_cast<int32>(bot->GetPower(Powers(info->PowerType))) >=
-           info->CalcPowerCost(bot, info->GetSchoolMask());
-}
+using IcecrownHelpers::CanPayFor;
 
 char const* ReadyKick(Player* member, Unit* caster)
 {
