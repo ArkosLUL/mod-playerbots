@@ -8,14 +8,21 @@
 
 #include <algorithm>
 
+#include "BloodQueenStateWrite.h"
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Timer.h"
 
 namespace IccBloodQueen
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<BqlState> bqlStates;
 
 bool InShadow(BqlState const& st, Position const& pos, float reach)
@@ -30,13 +37,14 @@ TankRole RoleOf(BqlState const& st, Player* bot)
     return itr != st.tank.end() ? static_cast<TankRole>(itr->second) : TankRole::None;
 }
 
-BqlState* LiveState(PlayerbotAI* botAI, Creature** queen)
+BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen)
 {
     Creature* boss = GetBqlQueen(botAI);
     if (queen)
         *queen = boss;
 
-    return boss ? bqlStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    BqlState const* st = boss ? bqlStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
 }
 
 Player* MainTank(BqlState const& st, Player* bot)

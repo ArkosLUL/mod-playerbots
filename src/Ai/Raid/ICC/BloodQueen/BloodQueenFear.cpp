@@ -93,7 +93,7 @@ void UpdateMassDispel(BqlState& st, PlayerbotAI* botAI)
 bool IsBqlFearWindow(PlayerbotAI* botAI)
 {
     Creature* queen = nullptr;
-    BqlState* st = LiveState(botAI, &queen);
+    BqlState const* st = LiveState(botAI, &queen);
     if (!st)
         return false;
 
@@ -123,7 +123,7 @@ bool IsBqlSelfWardDue(PlayerbotAI* botAI)
 
 Player* GetBqlMassDispelTarget(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || IsFeared(bot))
         return nullptr;

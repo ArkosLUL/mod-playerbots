@@ -87,7 +87,7 @@ bool StandParkedOnTankSpot(BqlState const& st, ObjectGuid guid)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -431,7 +431,7 @@ bool GetBqlStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsBqlMovementOwned(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;

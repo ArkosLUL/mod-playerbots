@@ -88,7 +88,7 @@ bool IsBqlPactMember(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsPactWalk
 
 bool GetBqlPactWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !st->pactSpot || !IsPactWalker(bot))
         return false;

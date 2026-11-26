@@ -115,7 +115,7 @@ bool IsBqlWhirlCoverHeld(PlayerbotAI* botAI)
 uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
     Creature* queen = nullptr;
-    BqlState* st = LiveState(botAI, &queen);
+    BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
     bool const tank = IsTankPlayer(bot);
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || (!tank && RoleOf(*st, bot) != TankRole::Mirror))
@@ -141,7 +141,7 @@ uint32 GetBqlTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 
 bool IsBqlTankDefensiveHeld(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     return st && botAI->GetBot()->GetHealthPct() >= BQL_TANK_LAST_RESORT_PCT && !EndWindow(*st, getMSTime());
 }
 }

@@ -129,7 +129,7 @@ void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members)
 Unit* GetBqlTauntTarget(PlayerbotAI* botAI)
 {
     Creature* queen = nullptr;
-    BqlState* st = LiveState(botAI, &queen);
+    BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
     if (!st || RoleOf(*st, bot) != TankRole::Main || PhaseOf(queen) != IccBqlPhase::Ground)
         return nullptr;

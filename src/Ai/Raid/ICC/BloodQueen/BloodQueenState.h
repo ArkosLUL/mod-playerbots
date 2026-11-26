@@ -51,13 +51,6 @@ struct LanePlan
     int16 next = 0;
 };
 
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
 struct BqlState
 {
     uint32 pullMs = 0;
@@ -108,14 +101,11 @@ struct BqlState
 
     std::unordered_map<ObjectGuid, LanePlan> lanes;
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
-
-extern RaidInstanceState<BqlState> bqlStates;
 
 bool InShadow(BqlState const& st, Position const& pos, float reach);
 TankRole RoleOf(BqlState const& st, Player* bot);
-BqlState* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
+BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
 Player* MainTank(BqlState const& st, Player* bot);
 void TickBqlEncounter(PlayerbotAI* botAI);
 }

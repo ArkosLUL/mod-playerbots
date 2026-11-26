@@ -23,6 +23,15 @@ namespace
 constexpr float BRAKE_CAP = 0.9f;
 constexpr float BRAKE_RELEASE = 0.8f;
 
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    uint32 instance = 0;
+    ObjectGuid bot;
+    Unit* pick = nullptr;
+};
+
 bool IsSkullUnit(Unit* unit) { return unit && (unit->GetEntry() == NPC_BQL_BLOOD_QUEEN || IsMindControlled(unit)); }
 
 Unit* ResolveTarget(PlayerbotAI* botAI, BqlState const& st, Creature* queen)
@@ -92,16 +101,19 @@ void UpdateBrake(BqlState& st, Player* bot, Creature* queen)
 Unit* GetBqlTarget(PlayerbotAI* botAI)
 {
     Creature* queen = nullptr;
-    BqlState* st = LiveState(botAI, &queen);
+    BqlState const* st = LiveState(botAI, &queen);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (!memo.set || memo.ms != now || memo.instance != bot->GetInstanceId() || memo.bot != bot->GetGUID())
     {
         memo.set = true;
         memo.ms = now;
+        memo.instance = bot->GetInstanceId();
+        memo.bot = bot->GetGUID();
         memo.pick = ResolveTarget(botAI, *st, queen);
     }
 
@@ -110,7 +122,7 @@ Unit* GetBqlTarget(PlayerbotAI* botAI)
 
 bool IsBqlBraked(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     return st && st->brake.count(botAI->GetBot()->GetGUID());
 }
 }

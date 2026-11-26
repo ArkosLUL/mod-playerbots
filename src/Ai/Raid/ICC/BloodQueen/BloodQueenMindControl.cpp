@@ -212,7 +212,7 @@ Player* KillTarget(BqlState const& st, Player* bot)
 Unit* GetBqlFrenzyCc(PlayerbotAI* botAI, uint32& spellId)
 {
     spellId = 0;
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -232,7 +232,7 @@ Unit* GetBqlFrenzyCc(PlayerbotAI* botAI, uint32& spellId)
 
 bool IsBqlVampireInSplash(PlayerbotAI* botAI, float range)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     if (!st)
         return false;
 

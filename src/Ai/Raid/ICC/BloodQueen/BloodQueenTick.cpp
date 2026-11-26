@@ -17,6 +17,7 @@
 #include "BloodQueenPact.h"
 #include "BloodQueenShadows.h"
 #include "BloodQueenStands.h"
+#include "BloodQueenStateWrite.h"
 #include "BloodQueenTanks.h"
 #include "BloodQueenTargets.h"
 #include "Creature.h"

@@ -144,7 +144,7 @@ bool IsBqlShadowCarrier(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsShado
 
 bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsShadowWalker(bot))
         return false;
@@ -164,7 +164,7 @@ bool GetBqlShadowsWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsBqlInShadow(PlayerbotAI* botAI)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || OnSideDuty(bot))
         return false;
@@ -178,7 +178,7 @@ bool IsBqlInShadow(PlayerbotAI* botAI)
 
 bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -215,7 +215,7 @@ bool FindBqlDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
 Position GetBqlWalkVia(PlayerbotAI* botAI, Position const& goal, Position const* held)
 {
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return goal;

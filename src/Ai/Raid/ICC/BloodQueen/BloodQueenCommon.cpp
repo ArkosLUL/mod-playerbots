@@ -144,7 +144,7 @@ Creature* GetBqlQueen(PlayerbotAI* botAI)
 RaidBurstWindow IccBloodQueenBurstWindow(PlayerbotAI* botAI)
 {
     RaidBurstWindow window;
-    BqlState* st = LiveState(botAI);
+    BqlState const* st = LiveState(botAI);
     uint32 const peak = Is25(botAI->GetBot()) ? VAMPIRE_PEAK_25 : VAMPIRE_PEAK_10;
     window.allowLust =
         st && st->pullMs && (st->vampires >= peak || getMSTimeDiff(st->pullMs, getMSTime()) >= LUST_LATEST_MS);

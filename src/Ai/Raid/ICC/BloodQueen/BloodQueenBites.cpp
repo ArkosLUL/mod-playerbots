@@ -103,7 +103,7 @@ bool IsBqlBiting(PlayerbotAI* botAI) { return IsBqlLive(botAI) && IsFrenzied(bot
 Player* GetBqlBiteTarget(PlayerbotAI* botAI)
 {
     Creature* queen = nullptr;
-    BqlState* st = LiveState(botAI, &queen);
+    BqlState const* st = LiveState(botAI, &queen);
     Player* bot = botAI->GetBot();
     if (!st || !IsFrenzied(bot))
         return nullptr;
