@@ -288,6 +288,12 @@ One commit, tooling first:
 - Checks: `movecheck.py` 0/0 per folder, `git diff -M --stat` only 100% renames, pb-check, pblint over
   `src/Ai/Raid`. The new include directories cost one full modules rebuild.
 
+## Phase 3d: shared ICC helpers, after the last lane merges
+
+Helpers ICC folders copied into their own namespaces (`IsTankPlayer`, `IsDutyBot`, `MembersOnMap`, `NoteDerived`,
+`IccInstance`) move once into `ICC/Shared/ICCSharedHelpers.{h,cpp}`: identical bodies only, a differing copy stays
+in its folder.
+
 ## Phase 4: close-out
 
 - Fold durable content into `docs/raids/README.md` and the raid READMEs, and delete this plan.
