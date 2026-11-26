@@ -27,9 +27,10 @@ mode adds Sif: Volley (−50% speed), Frostbolt (−65%), Blizzard (−65% in a 
 out of his reach) and Frost Nova: she
 teleports every ~26 s, starts a 2.5 s cast 2.5 s later, and roots everyone within 15 yd for 6 s (all four Magic;
 ~89% of roots end early, mostly by dispels). Sif is unselectable. **His swing is 1.5 s and parry-hastened** (no
-`NO_PARRY_HASTEN`): 35-47% of the gaps between his landed swings on one tank run under 1.2 s; with 3+ melee within
-9.6 yd in his front half they average 1.80 s, with none 2.0-2.1 s (w56+w57, `--swings`); the waiting tank stands in
-his front half and attacks for nearly every gap. Killing Spree puts a rogue 3.3 yd behind him for 2.5 s.
+`NO_PARRY_HASTEN`): 40-43% of the gaps between his landed swings on one tank run under 1.2 s; with 3+ melee within
+9.6 yd in his front half they average 1.80 s, with none 2.0-2.1 s, faster within the pull in 34 of 44 (1-2 melee
+slowest, 2.4 s; w56+w57, `--swings`); the waiting tank stands in his front half and attacks for nearly every gap.
+Killing Spree puts a rogue 3.3 yd behind him for 2.5 s.
 
 **Rosters.** From window 34 every pool carries all eleven professions at 450 with their perks and enchants: compare
 only windows from 35 on. Pools B and C send a bear as corridor tank, A a DK. Four healers at 25 (user).
@@ -134,8 +135,8 @@ C 2 (uld21 4, uld27 2): 4 of 24 (w56 10 of 25, w55 3 of 22). Other hard kills A 
 - Bot tanks spend defensives from their class triggers only.
 - 2026-11-25: camp walks for orb 1 or 2 past another slot's body wait for the chain (R26); ring walks and steps under
   the lit orb ending in another group's jump wait for the cast (R29; R33 moves the cap to the predicted cast).
-- 2026-11-26 (answered twice): no fifth healer; keep 4 healers and keep polishing. Don't ask Q1 again unless
-  something new changes the picture.
+- 2026-11-26 (answered twice): no fifth healer; keep 4 healers and keep polishing. Don't ask about a fifth healer
+  again unless something new changes the picture.
 
 **Open questions:** Q1 (R35) side slots behind his front half; Q2 (R35) Frost Nova step-out. Both in round 35.
 

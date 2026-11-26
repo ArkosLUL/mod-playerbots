@@ -14,9 +14,9 @@ section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
 pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
 section; Thorim's swings on a tank 0.8 s apart with three melee in his front half and 2 s apart with none pin the
-swings section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a Giant
-last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins the deaths
-before it. The shared v14 fixture shows every section reads empty elsewhere.
+swings section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section,
+a Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
+the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 

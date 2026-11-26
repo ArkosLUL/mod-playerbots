@@ -445,8 +445,8 @@ ring, so it walks a ring bot straight at him: over 25 hard-mode pulls 280 of 109
 the slot's solved bearing. Blocking it for a floor ring bot targeting him, with `ThorimRingWantsMove`
 walking a bot out of his melee range to its slot point instead, cut those walks to 0 over 24 pulls but left
 ring time past 20° off (12.2% → 13.2%), slot-to-slot chain deaths (11, 11) and Chain Lightning deaths
-before the first tank death (23, 21) unchanged, while his swing gaps with 3+ melee in his front half
-([parry](#only-the-covered-slot-moves)) rose from 48% to 57%.
+before the first tank death (23, 21) unchanged, while the share of his swing gaps with 3+ melee in his
+front half ([parry](#only-the-covered-slot-moves)) rose from 48% to 57%.
 `ThorimMeleeRingSettled` refuses a bot above the floor line: a stale ring latch on the balcony froze two
 bots on the hallway for three minutes.
 
@@ -489,10 +489,11 @@ melee, and fixing the facing swing below moves the boundary slots without touchi
 **A parry there speeds his next swing on the tank.** His swing is 1.5 s (`BaseAttackTime`, one weapon,
 no `CREATURE_FLAG_EXTRA_NO_PARRY_HASTEN`), and a parry cuts the timer by 40% of it (`Unit.cpp`), so a gap
 under 1.2 s between his landed swings on one tank means a parry. Over 49 hard-mode pulls, +15 s to the
-first tank death, 35-47% of those gaps came under 1.2 s; with 3+ melee within 9.6 yd in his front half
-they averaged **1.80 s**, with none **2.0-2.1 s**, so the boundary slots cost the tanks ~15% more of his
-melee, half their intake. The tanks parry-haste him too: the waiting tank on the off-tank spot is in his
-front half and attacking for nearly every gap.
+first tank death, 40-43% of those gaps came under 1.2 s; with 3+ melee within 9.6 yd in his front half
+they averaged **1.80 s**, with none **2.0-2.1 s**, and ran faster within the pull in 34 of 44 (1-2 melee
+ran slowest, 2.4 s), so the boundary slots cost the tanks ~15% more of his melee, half their intake. The
+tanks parry-haste him too: the waiting tank on the off-tank spot is in his front half and attacking for
+nearly every gap.
 
 **60° was exactly the jump at r 8, which is why the ring is 8.8.** Zero margin meant most honoured
 floors still bridged, so the radius carries the margin instead: a 60° gap is 8.8 yd, and one Blizzard
