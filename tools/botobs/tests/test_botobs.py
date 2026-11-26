@@ -1594,11 +1594,14 @@ class YoggPhases(unittest.TestCase):
         heals = [10000, 55000]
         died_at = {5: [4000], 6: [8000], 7: [10200], 8: [70000]}
         pressed = {7: [7500]}
-        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed), (4, 3, 2, 2, 1, 0))
-        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, {}, {}), (4, 0, 2, 0, 0, 0))
-        self.assertEqual(yogg_saron.dragger_deaths([], heals, died_at, pressed), (0, 0, 0, 0, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed), (4, 3, 2, 2, 1, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, {}, {}), (4, 0, 2, 0, 0, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths([], heals, died_at, pressed), (0, 0, 0, 0, 0, 0, 0))
         self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, {6: [-80000], 7: [-90000, 7500]}),
-                         (4, 3, 2, 2, 1, 1))
+                         (4, 3, 2, 2, 1, 1, 0))
+        struck_at = {6: [6000], 7: [8000]}
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed, struck_at), (4, 3, 2, 2, 1, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed, {7: [6000]}), (4, 3, 2, 2, 1, 0, 1))
 
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
         def row(t, hp, victim):
@@ -2384,6 +2387,31 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.guardians_on(victims, 6, 1500), 1)
         # 13's only row is too old to say where it is now
         self.assertEqual(yogg_saron.guardians_on(victims, 5, 3000), 0)
+
+    def test_pile_takes_compare_the_taker_with_the_lightest_other_living_tank(self):
+        def row(t, hp, victim):
+            return [t, 0, 0, 0, 0, 0, hp, 0, victim]
+        victims = {10: [row(1000, 90.0, 5), row(2000, 90.0, 5), row(3000, 90.0, 5), row(4000, 90.0, 5)],
+                   11: [row(1500, 100.0, 77), row(2500, 100.0, 6)],
+                   12: [row(3000, 100.0, 77), row(3500, 100.0, 5)],
+                   13: [row(9000, 100.0, 6)]}
+        tanks = {5: [row(0, 100.0, 0)], 6: [row(0, 100.0, 0)]}
+        self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000),
+                         [(1000, 5, 0, 0), (2500, 6, 0, 1), (3500, 5, 1, 1)])
+        tanks[6] = [row(0, 100.0, 0), row(3000, 0.0, 0)]
+        self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000), [(1000, 5, 0, 0), (2500, 6, 0, 1)])
+
+    def test_pile_spot_gap_reads_the_assigned_spot_or_the_nearest(self):
+        north, south = (spot for _, spot in yogg_saron.PHASE_3_PILE_SPOTS)
+        rows = [[1000, 0, north[0] + 1.0, north[1], 0, 0, 90.0], [2000, 0, north[0], north[1] + 2.0, 0, 0, 90.0],
+                [3000, 0, south[0], south[1], 0, 0, 0.0], [9000, 0, north[0] + 3.0, north[1], 0, 0, 90.0]]
+        name, gap = yogg_saron.pile_spot_gap(rows, 0, 5000, None)
+        self.assertEqual(name, "north")
+        self.assertAlmostEqual(gap, 1.5)
+        name, gap = yogg_saron.pile_spot_gap(rows, 0, 5000, "south")
+        self.assertEqual(name, "south")
+        self.assertGreater(gap, 13.0)
+        self.assertIsNone(yogg_saron.pile_spot_gap(rows, 3000, 5000, None))
 
     def test_taunt_bounced_reads_the_victim_after_the_window(self):
         rows = [[1000, 9, 0, 0, 0, 0, 90.0, 0, 5], [3000, 9, 0, 0, 0, 0, 90.0, 0, 6],

@@ -25,6 +25,8 @@ bool YoggSaronMarkCaster(Unit* caster);
 
 bool YoggSaronMarkKicker(Player* bot);
 
+uint32 YoggSaronTauntSpellId(Player* player);
+
 bool YoggSaronMayDrag(Player* bot);
 void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);

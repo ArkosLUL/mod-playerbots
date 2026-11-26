@@ -1636,15 +1636,15 @@ releases it otherwise. Naming no entries is deliberate — a rule written as a l
 a new add appears. A melee bot's reach is `reach melee`'s, `MeleeDistance` plus both combat reaches: on
 `MeleeDistance` alone Yogg (reach 20) read out of reach of the melee spot 18.4 yd from him, so melee hit him
 from wherever they arrived, 45-97% of the time over 30 yd from the spot on his west side, out of the tanks'
-taunts and beside the Guardian spawn ring. Tanks keep a 30 yd leash instead, because `yogg-saron guardian
-control` outranks this node and brings them back whenever a Guardian is loose; the leash is only the way home
-once nothing is.
+taunts and beside the Guardian spawn ring. Tanks keep a 30 yd leash from their pile spot instead, because
+`yogg-saron guardian control` outranks this node and brings them back whenever a Guardian is loose; the leash
+is only the way home once nothing is.
 
 **Healers take the melee spot and no target.** A target is what the station releases a bot for, and
 healers chased tentacles to 40+ yd from the tank. The resolver gives a phase 3 healer none, dropped without
 interrupting its heal, and `YoggSaronPhaseThreeSpot` stations it at `ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT`:
 18.5 yd straight behind Yogg, who faces west (o 3.14) all phase, outside his 14 yd knockback, 20.6 yd from
-the ranged spot, where a Guardian chasing a healer's threat walks into the tank. **Kept by the user's
+the ranged spot, between the two tank piles. **Kept by the user's
 choice, at a known cost**: Guardians hit healers at ~41k, every Guardian leaves the tanks ~1 s after the
 first pickup on heal threat, and most Guardian samples sit at 90%+ health. Unsolved.
 
@@ -1962,15 +1962,17 @@ reads nearest and never attacks anyone, so a bot tank held Yogg all phase and ea
 nothing behind it. So in phase 3 `yogg-saron guardian control` (`ACTION_RAID + 3`), in order:
 
 0. Takes or sheds the pile in a tank swap (below).
-1. Taunts the nearest loose Guardian (not Weakened, victim not a tank). Failing Hand of Reckoning, a paladin
-   casts Righteous Defense on that Guardian's victim: 40 yd to the ally, and its dummy effect
-   (`SpellEffects.cpp`) casts 31790, range 50,000 yd, triggered on up to 3 of the ally's attackers, so it
-   reaches one still walking in.
-2. Walks the 5 yd leash home, round the body.
-3. `Attack`s the Guardian its lead (`YoggSaronTankThreatLead`, over the highest non-tank, pets included) is
-   thinnest on, in melee reach before merely near the spot, leaving its current one only past
-   `ULDUAR_YOGG_SARON_TANK_THREAT_SWITCH_LEAD` (1.5). While every one in reach and its current one lead
-   past 1.5, it takes the one letting it face most of its pile (below, `pile attack`).
+1. Taunts the nearest loose Guardian (not Weakened, victim not a tank) a lighter pile does not take (below).
+   Failing Hand of Reckoning, a paladin casts Righteous Defense on that Guardian's victim: 40 yd to the ally,
+   and its dummy effect (`SpellEffects.cpp`) casts 31790, range 50,000 yd, triggered on up to 3 of the ally's
+   attackers, so it reaches one still walking in.
+2. Walks the 5 yd leash to its pile spot, round the body.
+3. `Attack`s, of the Guardians on itself or on no tank, the one its lead (`YoggSaronTankThreatLead`, over the
+   highest non-tank, pets included) is thinnest on, in melee reach before merely near its spot, leaving its
+   current one only past `ULDUAR_YOGG_SARON_TANK_THREAT_SWITCH_LEAD` (1.5). While every one in reach and its
+   current one lead past 1.5, it takes the one letting it face most of its pile (below, `pile attack`). With
+   none and its target on the other tank, it attacks Yogg, in reach from both spots, rather than walk into the
+   other pile (`yogg`).
 
 **A bot tank faces its pile**: a player hit from outside its front 180° gets no dodge, parry or block
 (`Unit::RollMeleeOutcomeAgainst`). Facing only its target, a bot tank had its live (not Weakened) Guardians
@@ -1984,15 +1986,31 @@ on those pulls, that target limit covers 73% out of gazes, any target 87%, any h
 `yogg-saron dps target guard multiplier` zeroes `TankAssist` for tanks in phase 3 while a Guardian that can
 still be held lives within 70 yd, or the picker hands Yogg straight back; 70 yd covers the Guardian spawn
 ring, 38-48 yd from Yogg, from the melee spot. `yogg.tankhold`: `taunt` /
-`defense` / `leash` / `attack` / `pile attack`.
+`defense` / `leash` / `attack` / `pile attack` / `yogg`.
 
 `yogg-saron guardian control` is **not** gated on Thorim, or on hard mode. Hard mode means *fewer* Keepers,
 so demanding both asked for exactly the case where Thorim is least likely to be there — and Guardians parked
 on a tank beat Guardians loose among the casters even where none of them can die.
 
-**One pile, swapped on danger, by the user's choice** (two piles rejected). Both tanks share the melee spot,
-so Consecration kept the pile on whoever led threat. When the holder drops under 50% (`…_TANK_SWAP_PCT`)
-with 3+ Guardians, more than the other tank has, a tank at 70%+ not dragging takes the pile
+**Two piles, by the user's choice.** One shared pile sat on whoever led threat (Consecration kept it there):
+in the 30 s before the first tank death the holder carried a median 5.3 Guardians to the other tank's 2.5 and
+fell from 75-95% to dead in 2-3 s, and a swap moves only the taker's taunts' worth (Righteous Defense up to 3
+and a taunt, every other class one). Each tank holds its own pile at `ULDUAR_YOGG_SARON_PHASE_3_PILE_SPOTS`,
+7.5 yd north and south of the melee spot toward portal spots 9 and 8, 15 yd apart: outside each other's
+Consecration and Swipe, both in the healers' reach (`YoggSaronPileSpot`: its place among the group's tanks in
+group order, the dead counted so a death moves nobody; `yogg.pilespot`).
+
+**A loose Guardian goes to the tank holding fewer** (`YoggSaronLighterPile`, a tie to the lower guid): the
+other leaves it while that tank is at 50%+, on the platform, not dragging, returning or shedding, not stunned,
+charmed or silenced, with its taunt or Righteous Defense off cooldown, until the Guardian is within 15 yd of
+its non-tank victim (`…_PILE_SHARE_LAST_YD`); past that, it takes one the lighter tank never taunted (a human
+holding fewer has that job). Chain, swap and shed taunts never wait, nor does a drag return, already on its
+dragger. `--phase3` `pile split`: each tank's median distance to its spot, mean Guardians on each to the first
+tank death, first takes by the lighter tank, tied and heavier (one pile, 30 pulls: 151, 81 and 210; means 3.3
+and 1.4).
+
+**The swap stays for a tank under 50%.** When the holder drops under 50% (`…_TANK_SWAP_PCT`) with 3+
+Guardians, more than the other tank has, a tank at 70%+ not dragging takes the pile
 (`YoggSaronTankSwapHolder`): Righteous Defense on the holder, then a taunt on its highest Guardian, before the
 loose loop. **A Guardian on a raider goes first, by the user's choice**: while the holder is over 35%
 (`…_TANK_SWAP_DEFER_PCT`) the taker taunts one hitting a non-tank player, never a drag return or a Distracting
@@ -2007,8 +2025,8 @@ taker under 50%. **A shedding holder back at 70%+ still taunts a Guardian on a r
 met none; in 46 of 67 sheds before a tank death (30 pulls) the healed holder had one in reach with a taunt
 ready, and those Guardians then killed 26 raiders inside 12 s of the swap, 13 of them healers.
 A tank under 50% also leaves loose Guardians to a tank at 70%+ (`YoggSaronTankLowHold`), or
-a soulstoned tank taunts straight back in and dies again. It moves the whole pile, so it buys a fresh bar
-and the holder's cooldown, not a lighter load. `yogg.tankswap` (`take`), `yogg.tankshed`, `yogg.tankhold`
+a soulstoned tank taunts straight back in and dies again. It buys what it moves a fresh bar and the holder its
+cooldown. `yogg.tankswap` (`take`), `yogg.tankshed`, `yogg.tankhold`
 `swap defense` / `swap taunt`.
 
 **The control owns every phase 3 taunt** (`yogg-saron phase 3 taunt hold`: `Family::Taunt` on bot tanks; the
@@ -2172,7 +2190,7 @@ that the thing never happened. Two hazards go to the timeline only because nothi
 the body's knockback circle, and each Crusher's wedge carrying facing, arc and range so it can be tested by
 hand.
 
-**78 `yogg.` probe keys**, by topic:
+**79 `yogg.` probe keys**, by topic:
 
 | Topic | Keys (values) |
 |---|---|
@@ -2181,7 +2199,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2246,8 +2264,11 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   drag taunt: that mark swinging at the dragger within 1 s means the taunt had taken, and `at a Drain Life's
   end` counts verdicts within 0.2 s of the mark's channel ending. `draggers killed before the heal` reads
   each `taunt` / `shot` note against the first heal within 11 s: its dragger dead by 0.3 s past it, the
-  hunters' shots, those whose hunter cast Deterrence before it, and those made with it cooling (cast in the
-  90 s before the shot).
+  hunters' shots, those whose hunter cast Deterrence before it, those made with it cooling (cast in the
+  90 s before the shot), and those whose hunter a Guardian's melee struck between the shot and the press.
+- `--phase3`'s `pile split` takes each tank's spot from `yogg.pilespot` (else the nearer), and a first take
+  is a Guardian's first row on a tank before the first tank death, against the Guardians on each living tank
+  just before it.
 - `--phase3`'s `Army of the Dead` samples once a second from the cast the Guardians whose snapshot target is
   a ghoul (24207), and the tanks' Guardians at the last such sample and their most over the 10 s after; `held`
   counts the hold's veto rows.

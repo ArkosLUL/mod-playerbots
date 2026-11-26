@@ -41,6 +41,11 @@ uint32 YoggSaronGuardiansOn(Player* tank);
 
 uint32 YoggSaronPileHealedOn(Player* tank);
 
+Position const& YoggSaronPileSpot(Player* tank);
+bool YoggSaronPileHolds(Player* bot, Unit* guardian);
+bool YoggSaronTankTauntReady(Player* tank, Unit* guardian);
+Player* YoggSaronLighterPile(Player* bot, Unit* guardian);
+
 bool YoggSaronTankSwapLive(Player* bot, YoggSaronEncounterState const& state);
 void ReleaseYoggSaronTankSwap(YoggSaronEncounterState& state, Player* bot);
 Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI);

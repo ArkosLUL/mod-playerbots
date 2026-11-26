@@ -2876,3 +2876,69 @@ absent, i.e. facing fails).
 **Seen, not picked.** Paladin and DK draggers killed before the heal (14), then a late re-claim pulling the freed
 mark to a bot at the pile (Leads). uld11 10:32: two marks' Drain Life ran 4.8 and 5.0 s uncut and one healed 9.3
 yd from the pile (11 reached). uld3's phase 1: novas at 1:24.7, 1:33.4 and 1:39.7 killed five melee at 58-60%.
+
+## Round 34 (2026-11-26, window 55d on build 82c682723: round 33, 60 raids at once)
+
+**Data.** Reports `window55d-yogg-saron.md` (60 pulls, 30 valid) and `window55-yogg-saron.md`. On the 30 valid traces:
+`--phase3`, `--summary`, `--brain`; `postmortem.py --death` on first tank deaths; scratch reads of each hunter shot
+(Deterrence press and the mark's distance, earlier presses, first swing, death), the tanks' Guardian counts before the
+first tank death, swap outcomes by taker class, and healer mana. The reader's `draggers killed before the heal` now
+also prints `cooling at`.
+
+**The stall.** Window 55d's world ticks reached 5.4 s from 14:27 to 14:31 local while its first batch was in phase 2-3;
+the runner voided pulls 1-30 (frozen 2.4-11.5 s) and re-pulled them as 31-60. The `a script kill` deaths sit in the
+voided pulls (254 of 260; valid pulls hold one each in uld2, uld3, uld14, uld24, uld25, uld29), and so do the raiders
+killed by raiders' spells (83 of 85): insanity. In void uld25 (603_25) bots acted at a third of their rate with 1-6
+snapshots per 10 s instead of 40, and its 18 script kills fall inside the stall. Everything below reads pulls 31-60.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death):
+
+- A: uld1 kill 1 (— / 1); uld4 kill 9 (nova 2 / 1); uld7 kill 5 (nova 2, ray / 1); uld10 wipe 7.12%, 33 (ray / 9);
+  uld13 kill 5 (Crush, ray / 3); uld16 wipe 1.52%, 32 (— / 6); uld19 kill 4 (— / 4); uld22 wipe 6.72%, 32 (nova,
+  ray, Brain Link / 1); uld25 wipe 7.30%, 31 (— / 5); uld28 kill 8 (— / 3).
+- B: uld2 wipe 24.24%, 31 (nova 2, skull, Brain Link 2 / 1); uld5 wipe 15.88%, 31 (nova 3, ray / 2); uld8 wipe 5.97%,
+  30 (skull / 2); uld11 wipe 12.94%, 31 (nova 2, ray / 2); uld14 wipe 14.39%, 31 (nova 2, a pet / 1); uld17 wipe
+  9.42%, 31 (nova / 3); uld20 wipe 21.34%, 31 (ray 2, skull 2 / 5); uld23 kill 7 (— / 1); uld26 wipe 12.24%, 31 (nova
+  2, Brain Link / 2); uld29 wipe 23.55%, 31 (nova 3, ray 2, Brain Link 2 / 2).
+- C: uld3 wipe in phase 2, 31 (nova 7, Corruptor 5, Suit of Armor 4, ray 3); uld6 wipe 15.01%, 32 (nova 3, ray 2,
+  skull / 1); uld9 wipe 5.70%, 31 (— / 0); uld12 wipe 2.11%, 32 (nova / 3); uld15 wipe 7.98%, 32 (nova, skull / 3);
+  uld18 wipe 13.76%, 32 (Sara, nova 2 / 4); uld21 kill 29 (ray / 4); uld24 wipe 15.36%, 31 (Influence, skull / 8);
+  uld27 wipe 14.76%, 32 (nova / 2); uld30 kill 7 (— / 0).
+
+**Verdict on r33 (hunter draggers press Deterrence): working, kept.** Hunters killed before the heal: 4 of 27 shots
+(A 1 of 14, B 2 of 4, C 1 of 9) against window 55's 9 of 22 (A 4, B 2, C 3); Deterrence on 16 of 27 shots, no hunter
+killed under it. No collapse opened on a hunter's death (window 55: 5); 9 heals reaching 5+ had a hunter's shot among
+their drags, 6 of them after the first tank death. The four deaths: three shot with Deterrence cooling, spent 34-43 s
+earlier (uld2 Uldyaj 11:13.957 and uld10 Uldeaj 9:40.344 outside a drag, uld18 Uldmak 9:25.447 on the beacon before),
+each dead 2.7-3.0 s after the shot to a 36-42k swing. uld29 Uleeaj shot 9:54.892 into a Drain Life on another raider
+(9:53.640, uncut 5 s): the mark turned at the channel's end, ran in and struck once at 9:59.516 from ~10 yd, 24.4k on
+the hunter at 85%, before the 10 yd gate had opened for a tick (it turned at ~14 yd, 9:58.98). uld4 (+1.4 s, 16.6k)
+and uld10 Uldeau 11:10.566 (+4.1 s, absorbed; pressed 0.9 s after the gate opened) took the first swing before their
+press too; uld24 Uldsau's (+2.2 s, 12.4k) came after its mark's heal at +0.7 s, outside the drag. Valid draggers killed
+before the heal 18 of 319 (window 55: 23 of 331).
+
+**Stop rules.** Not polished: clean A 4, B 0, C 0 of 10. Not stuck: r32 picked the swap shed, r33 and r34 the hunter
+drag.
+
+**Picked: the phase 3 collapse, a plan question (Q7).** In window 55 a beacon heal opened 8 of 20 collapses; here 2
+of 21. The first tank death now follows attrition on the pile (State, phase 3): uld15 C 10:55-11:04, the paladin
+Uldjaa under 10 Guardians went 87% → 27% → 63% → dead while the bear Uldjab stood at 96-100% with one, its Growls
+spent on loose and chained Guardians, and no swap came: the paladin crossed 50% for under a second. uld5, uld12, uld18
+and uld26's holders fell from 76-94% to dead in 2.4-2.7 s. Swaps, by taker:
+paladin 27, druid 29, DK 17 (the pile moved in 2), warrior 8. The pile is one by the user's choice, so splitting it is
+Q7, not a fix.
+
+**Second, small: hunter Deterrence timing and readiness** (bug: r33 intends the hunter to hold the mark through the
+heal). `YoggSaronHunterDeterrenceMark` gated on 10 yd, the mark's own swing reach (`IsWithinMeleeRange`: both combat
+reaches + 4/3 + leeway), so the press raced the first swing; it now gates on `mark->GetMeleeRange(bot)` +
+`ULDUAR_YOGG_SARON_BEACON_DETERRENCE_LEAD` (10 yd, ~0.8 s of the run), still after the victim switch. Pressed at the
+switch at worst, it lasts past a heal that comes ≤5 s after the shot. `YoggSaronBeaconDraggerOrder` puts a hunter
+whose Deterrence is cooling at the mark (`GetSpellCooldownDelay` past the order's taunt window) after the ready
+hunters, bears still last: 9 of 27 shots went out cooling. Same at 10 and 25, normal and hard mode; only bot hunters
+drag. No shared code. Reader: `cooling at` on `draggers killed before the heal`, tested.
+
+**Next window must show:** `yogg.dragdef` `deterrence` before the mark's first swing (hits on a hunter dragger
+between the shot and the press: 2 of 16 here); `cooling at` under 9 of the shots where another hunter was ready;
+hunters killed before the heal at most 2. Q7 open: phase 3 still ends on the pile.
+
+**Seen, not picked.** Healer mana by +180 s and B's slow Yogg (State, differences 2-3). uld3 wiped in phase 2 again.

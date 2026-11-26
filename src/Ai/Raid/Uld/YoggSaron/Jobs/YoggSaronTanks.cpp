@@ -210,6 +210,78 @@ uint32 YoggSaronPileHealedOn(Player* tank)
     return count;
 }
 
+Position const& YoggSaronPileSpot(Player* tank)
+{
+    uint8 index = 0;
+    if (Group* group = tank->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (member == tank)
+                break;
+
+            if (member && member->GetMap() == tank->GetMap() && PlayerbotAI::IsTank(member))
+                ++index;
+        }
+    }
+
+    index %= ULDUAR_YOGG_SARON_PHASE_3_PILE_COUNT;
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(tank, "yogg.pilespot", index ? "south" : "north");
+
+    return ULDUAR_YOGG_SARON_PHASE_3_PILE_SPOTS[index];
+}
+
+bool YoggSaronPileHolds(Player* bot, Unit* guardian)
+{
+    Player* victim = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
+    return !victim || victim == bot || !PlayerbotAI::IsTank(victim);
+}
+
+bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
+{
+    if (tank->HasUnitState(UNIT_STATE_CONTROLLED) || tank->IsCharmed() || tank->HasUnitFlag(UNIT_FLAG_SILENCED))
+        return false;
+
+    uint32 const taunt = YoggSaronTauntSpellId(tank);
+    if (taunt && tank->HasSpell(taunt) && !tank->HasSpellCooldown(taunt))
+        return true;
+
+    Unit* victim = guardian->GetVictim();
+    return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
+           tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) && !tank->HasSpellCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
+           tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
+}
+
+Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
+{
+    Unit* victim = guardian->GetVictim();
+    Group* group = bot->GetGroup();
+    if (!group || (victim && victim->GetExactDist(guardian) <= ULDUAR_YOGG_SARON_PILE_SHARE_LAST_YD))
+        return nullptr;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    uint32 const mine = YoggSaronGuardiansOn(bot);
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
+            !PlayerbotAI::IsTank(member) || member->GetHealthPct() < ULDUAR_YOGG_SARON_TANK_SWAP_PCT ||
+            member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
+            YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member) ||
+            (state && state->tankSwap.from == member->GetGUID() && YoggSaronTankSwapLive(bot, *state)) ||
+            !YoggSaronTankTauntReady(member, guardian))
+            continue;
+
+        uint32 const theirs = YoggSaronGuardiansOn(member);
+        if (theirs < mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
+            return member;
+    }
+
+    return nullptr;
+}
+
 bool YoggSaronTankSwapLive(Player* bot, YoggSaronEncounterState const& state)
 {
     YoggSaronEncounterState::TankSwap const& swap = state.tankSwap;

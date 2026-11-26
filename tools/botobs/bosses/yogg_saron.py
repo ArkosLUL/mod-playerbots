@@ -381,6 +381,7 @@ PHASE_3_RANGED_SPOT = (2018.7628, -18.896868, 327.07245)
 PHASE_3_STATION_RADIUS = 15.0
 PHASE_3_TANK_TAUNT_REACH = 30.0
 MELEE_SPOT_SETTLE_MS = 15000
+PHASE_3_PILE_SPOTS = (("north", (1998.17, -15.41)), ("south", (1998.10, -30.39)))
 # ULDUAR_YOGG_SARON_PHASE_3_RANGED_STANDBY_SPOTS in the module's order, the ranged spot turned -15, +15,
 # -30 and +30 degrees round Yogg, and the clearance from a live Crusher that sends the ranged there.
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
@@ -3865,6 +3866,31 @@ def guardians_on(victims: dict[int, list[list]], tank: int, when: int, floor: fl
     return count
 
 
+def pile_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
+               stop: int) -> list[tuple[int, int, int, int]]:
+    out = []
+    for guid, own in victims.items():
+        row = next((row for row in own if row[0] < stop and row[8] in tank_rows), None)
+        if not row:
+            continue
+        others = {other: rows for other, rows in victims.items() if other != guid}
+        counts = {tank: guardians_on(others, tank, row[0] - 1) for tank, rows in tank_rows.items()
+                  if (mine := row_before(rows, row[0])) and mine[6] > 0}
+        rest = [count for tank, count in counts.items() if tank != row[8]]
+        if row[8] in counts and rest:
+            out.append((row[0], row[8], counts[row[8]], min(rest)))
+    return sorted(out)
+
+
+def pile_spot_gap(rows: list[list], start: int, stop: int, assigned: str | None) -> tuple[str, float] | None:
+    own = [row[2:4] for row in rows if start <= row[0] < stop and row[6] > 0]
+    if not own:
+        return None
+    gaps = {name: statistics.median(math.dist(spot, xy) for xy in own) for name, spot in PHASE_3_PILE_SPOTS}
+    name = assigned if assigned in gaps else min(gaps, key=gaps.get)
+    return name, gaps[name]
+
+
 def ghoul_hold(victims: dict[int, list[list]], ghouls: set, start: int, stop: int,
                step_ms: int = 1000, fresh_ms: int = 1500) -> tuple[int, int | None]:
     peak, last = 0, None
@@ -4927,9 +4953,9 @@ def missed_verdicts(missed: list[tuple[int, int]], taunts: list[tuple[int, int, 
 
 
 def dragger_deaths(taunts: list[tuple[int, int, str]], heals: list[int], died_at: dict[int, list[int]],
-                   pressed: dict[int, list[int]],
-                   look_ms: int = DRAG_DEATH_LOOK_MS) -> tuple[int, int, int, int, int, int]:
-    total = dead = shots = shot_dead = covered = cooling = 0
+                   pressed: dict[int, list[int]], struck_at: dict[int, list[int]] | None = None,
+                   look_ms: int = DRAG_DEATH_LOOK_MS) -> tuple[int, int, int, int, int, int, int]:
+    total = dead = shots = shot_dead = covered = cooling = struck = 0
     for when, dragger, kind in taunts:
         heal = next((at for at in sorted(heals) if when <= at <= when + look_ms), None)
         if heal is None:
@@ -4940,9 +4966,11 @@ def dragger_deaths(taunts: list[tuple[int, int, str]], heals: list[int], died_at
         if kind == "shot":
             shots += 1
             shot_dead += died
-            covered += any(when <= at <= heal for at in pressed.get(dragger, ()))
+            press = min((at for at in pressed.get(dragger, ()) if when <= at <= heal), default=None)
+            covered += press is not None
             cooling += any(when - DETERRENCE_COOLDOWN_MS < at < when for at in pressed.get(dragger, ()))
-    return total, dead, shots, shot_dead, covered, cooling
+            struck += press is not None and any(when <= at < press for at in (struck_at or {}).get(dragger, ()))
+    return total, dead, shots, shot_dead, covered, cooling, struck
 
 
 def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int, last: int) -> tuple[float, int, int]:
@@ -5276,6 +5304,24 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
             looks = "; ".join(f"+{look // 1000} s " + "/".join(str(guardians_on(victims, tank, rec["t"] + look))
                                                                 for tank in order) for look in TANK_SWAP_LOOKS_MS)
             print(f"    swap {clock(rec['t'])} by {trace.name(rec.get('g', 0))}, {rec.get('txt', '')}: {looks}")
+    fell = min((rec["t"] for rec in death_records(trace) if rec.get("g") in tanks and rec["t"] >= start), default=stop)
+    assigned = {rec.get("g", 0): str(rec.get("txt", "")) for rec in notes(trace, "yogg.pilespot") if rec["t"] <= stop}
+    spots = []
+    for tank in order:
+        gap = pile_spot_gap(rows.get(tank, []), start + MELEE_SPOT_SETTLE_MS, fell, assigned.get(tank))
+        if gap:
+            spots.append(f"{trace.name(tank)} {gap[0]} {gap[1]:.1f} yd")
+    means = []
+    for tank in order:
+        if fell > start:
+            mean = statistics.mean(guardians_on(victims, tank, when) for when in range(start, fell, 1000))
+            means.append(f"{trace.name(tank)} {mean:.1f}")
+    takes = pile_takes(victims, {tank: rows.get(tank, []) for tank in tanks}, fell)
+    lighter = sum(1 for _, _, mine, rest in takes if mine < rest)
+    tied = sum(1 for _, _, mine, rest in takes if mine == rest)
+    print(f"    pile split       : spots {', '.join(spots) or '-'} (median from +{MELEE_SPOT_SETTLE_MS // 1000} s);"
+          f" mean Guardians on each to the first tank death {', '.join(means) or '-'}; first takes by the lighter"
+          f" tank {lighter}, tied {tied}, heavier {len(takes) - lighter - tied}")
     for key in ("yogg.tankshed", "yogg.tankloh", "yogg.vigilance"):
         picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, key) if start <= rec["t"] <= stop)
         if picks:
@@ -5930,9 +5976,14 @@ def show_phase3(trace: Trace) -> None:
             if rec.get("sp") == SPELL_DETERRENCE and rec["t"] <= stop:
                 pressed[rec.get("s", 0)].append(rec["t"])
         heal_starts = [group[0] for group in group_runs([rec["t"] for rec in heals], 1000, 0)]
-        total, dead, shots, shot_dead, covered, cooling = dragger_deaths(drag_marks, heal_starts, died_at, pressed)
+        struck_at: dict[int, list[int]] = collections.defaultdict(list)
+        for hit in melee_hits:
+            struck_at[hit.get("d", 0)].append(hit["t"])
+        total, dead, shots, shot_dead, covered, cooling, struck = dragger_deaths(drag_marks, heal_starts, died_at,
+                                                                                 pressed, struck_at)
         print(f"    draggers killed before the heal: {dead} of {total} drag taunts; hunters {shot_dead} of"
-              f" {shots} shots, Deterrence pressed on {covered}, cooling at {cooling}")
+              f" {shots} shots, Deterrence pressed on {covered}, cooling at {cooling}, struck before the press"
+              f" {struck}")
     sides = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.beaconspot"))
     if sides:
         print(f"    yogg.beaconspot  : {dict(sides)}")

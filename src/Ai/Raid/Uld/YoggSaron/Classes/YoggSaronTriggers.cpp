@@ -781,7 +781,7 @@ bool YoggSaronPhase3PositioningTrigger::IsActive()
         return false;
 
     if (PlayerbotAI::IsTank(bot))
-        return bot->GetDistance(ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT) > ULDUAR_YOGG_SARON_PHASE_3_TANK_LEASH;
+        return bot->GetDistance(YoggSaronPileSpot(bot)) > ULDUAR_YOGG_SARON_PHASE_3_TANK_LEASH;
 
     Position const& spot = YoggSaronPhaseThreeSpot(bot);
 
@@ -843,6 +843,10 @@ bool YoggSaronGuardianControlTrigger::IsActive()
         return true;
 
     Unit* current = AI_VALUE(Unit*, "current target");
+    if (IsYoggSaronHoldableGuardian(current) && !YoggSaronPileHolds(bot, current))
+        return true;
+
+    Position const& spot = YoggSaronPileSpot(bot);
 
     for (ObjectGuid const& guid : targets)
     {
@@ -853,8 +857,8 @@ bool YoggSaronGuardianControlTrigger::IsActive()
         if (YoggSaronTauntFadesShort(bot, unit))
             return true;
 
-        if (unit != current && unit->GetExactDist2d(ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT) <=
-                                   ULDUAR_YOGG_SARON_PHASE_3_MELEE_GUARDIAN_RANGE)
+        if (unit != current && YoggSaronPileHolds(bot, unit) &&
+            unit->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_PHASE_3_MELEE_GUARDIAN_RANGE)
             return true;
     }
 
