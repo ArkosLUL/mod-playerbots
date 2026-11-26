@@ -22,8 +22,9 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 
 The encounter tick (`e.Tick` on the `NorthrendBeasts` definition) reads the world once per instance
 per ms into a `RaidInstanceState`, so every bot gets one answer: the beasts scan, Icehowl's charge,
-the worms, his breath, Gormok, then the Toxin heals, each reading those before it. Queries only
-read; state no tick refreshed for 2 s reads as missing. Nothing resolves off map 649.
+the worms, his breath, Gormok, then the Toxin heals, each reading those before it. Queries write
+only their bot's latches; state no tick refreshed for 2 s reads as missing. Nothing resolves off
+map 649.
 
 - **Beasts.** Gormok, Dreadscale and Acidmaw by `GetGuidData` 5, 6, 7; Icehowl by entry within 200 yd
   of the reading bot (his script slot, 8, only the gate and staging read), his guid cached while it resolves and re-searched at most once a second
