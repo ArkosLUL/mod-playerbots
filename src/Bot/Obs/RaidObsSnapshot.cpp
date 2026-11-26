@@ -113,10 +113,9 @@ bool HazardIsFriendly(DynamicObject* dyn)
 }
 
 // Hazards and the hostile units standing among them, from a single grid visit - a searcher each would
-// walk the same 150-yard cell range twice a snapshot. Swept creatures are appended to `units`, so they
+// walk the same 150-yard cell range twice a snapshot. Swept creatures are appended to `snap.units`, so they
 // land in the same row set as the roster.
-std::string ObsSession::SweepArea(Unit* anchor, std::string& units, bool& firstUnit,
-                                  std::vector<uint32>& castSpells)
+void ObsSession::SweepArea(Unit* anchor, SnapshotRows& snap, std::vector<uint32>& castSpells)
 {
     std::list<WorldObject*> objs;
     Acore::AllWorldObjectsInRange check(anchor, OBS_HAZARD_SWEEP_RADIUS);
@@ -182,23 +181,19 @@ std::string ObsSession::SweepArea(Unit* anchor, std::string& units, bool& firstU
     for (Creature* creature : sweptUnits)
     {
         EnsureUnit(creature);
-
-        if (!firstUnit)
-            units += ",";
-        firstUnit = false;
-        units += UnitRow(creature, 0, &castSpells);
+        snap.units.emplace_back(GuidKey(creature->GetGUID()), UnitRow(creature, 0, &castSpells));
     }
 
     out += "]";
-    return out;
+    snap.hazards = std::move(out);
 }
 
 // Built the same way with or without a session, so a flushed pre-roll and live sampling produce the
 // same row shape. Only the sweep differs - pre-roll has no session and cannot afford it.
-std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster,
-                                 std::unordered_set<ObjectGuid> const& watched, ObsSession* session,
-                                 std::vector<uint32>* castSpells,
-                                 std::unordered_map<uint64, std::string>* unitRecords)
+SnapshotRows BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster,
+                                  std::unordered_set<ObjectGuid> const& watched, ObsSession* session,
+                                  std::vector<uint32>* castSpells,
+                                  std::unordered_map<uint64, std::string>* unitRecords)
 {
     // A pet or vehicle sampled without a session is named here or never: it can be gone by the drain.
     // Looked up before building, not emplaced over: the fields would be serialised on every sample of
@@ -219,9 +214,8 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
             unitRecords->emplace(key, UnitRecordFields(unit));
     };
 
-    std::string units = "[";
+    SnapshotRows snap;
     std::vector<uint32> casting;
-    bool first = true;
     Unit* anchor = nullptr;
     std::unordered_set<ObjectGuid> ridden;
 
@@ -251,10 +245,7 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
 
         if (vehicle && vehicle->IsInWorld() && vehicle->GetMap() == map && ridden.insert(vehicle->GetGUID()).second)
         {
-            if (!first)
-                units += ",";
-            first = false;
-            units += UnitRow(vehicle, 0, &casting);
+            snap.units.emplace_back(GuidKey(vehicle->GetGUID()), UnitRow(vehicle, 0, &casting));
             name(vehicle);
         }
 
@@ -269,10 +260,7 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
             dealt = trace.damageDealt;
         }
 
-        if (!first)
-            units += ",";
-        first = false;
-        units += UnitRow(player, dealt, &casting);
+        snap.units.emplace_back(GuidKey(guid), UnitRow(player, dealt, &casting));
 
         // Pets are in nothing else: the sweep only keeps units hostile to the anchor and the watched
         // set is seeded from attackers, so a trace could say a pet cast something but never where it
@@ -294,7 +282,7 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
 
             // No damage column. AccrueDamageDealt already folds a pet's damage into its owner's total,
             // and a second copy here would double any window differenced out of two snapshots.
-            units += "," + UnitRow(pet, 0, &casting);
+            snap.units.emplace_back(GuidKey(pet->GetGUID()), UnitRow(pet, 0, &casting));
             name(pet);
         }
     }
@@ -305,16 +293,13 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
         if (!creature || !creature->IsInWorld() || !creature->IsAlive())
             continue;
 
-        if (!first)
-            units += ",";
-        first = false;
-        units += UnitRow(creature, 0, &casting);
+        snap.units.emplace_back(GuidKey(guid), UnitRow(creature, 0, &casting));
     }
 
     // The sweep visits every grid cell within 150 yards, which is far too much to run four times a
     // second on a map that is not in a pull. Pre-roll keeps the row so the shape does not change.
-    std::string const hazards = session && anchor ? session->SweepArea(anchor, units, first, casting) : "[]";
-    units += "]";
+    if (session && anchor)
+        session->SweepArea(anchor, snap, casting);
 
     // The pre-roll has no session to name them with, so it takes the ids and sweeps them at the drain.
     if (session)
@@ -323,7 +308,7 @@ std::string BuildSnapshotPayload(Map* map, std::vector<ObjectGuid> const& roster
     else if (castSpells)
         castSpells->insert(castSpells->end(), casting.begin(), casting.end());
 
-    return "\"u\":" + units + ",\"hz\":" + hazards;
+    return snap;
 }
 
 // A boss outranks trash for the bounded slots. The cap is filled first-come, so without eviction a

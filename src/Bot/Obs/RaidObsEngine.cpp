@@ -550,7 +550,9 @@ std::string DescribeAssignment(ObjectGuid const& value) { return std::to_string(
 
 std::string DescribeAssignment(Position const& value)
 {
-    return Num(value.GetPositionX()) + "," + Num(value.GetPositionY()) + "," + Num(value.GetPositionZ());
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%.2f,%.2f,%.2f", value.GetPositionX(), value.GetPositionY(), value.GetPositionZ());
+    return buf;
 }
 
 std::string DescribeDerived(Position const& value)

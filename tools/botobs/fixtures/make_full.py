@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build `full-v12.ndjson`, `full-v13.ndjson` and `full-v14.ndjson`: one small pull carrying every record
-type the recorder can write.
+"""Build `full-v12.ndjson` through `full-v15.ndjson`: one small pull carrying every record type the
+recorder can write.
 
 `coverage-v12.ndjson` holds only the six records the coverage view needs, so ten of the sixteen
 invariant checks iterate an empty list against it and pass without testing anything. This one has
@@ -13,7 +13,7 @@ row behind it - and keeping that consistent by hand is how a fixture ends up pro
 The v13 file is the same pull plus what v13 adds: a ridden siege engine with its own `dmg` row, and
 power type and power % on every snapshot row. The v12 file stays, so a pre-v13 reading keeps a test.
 The v14 file adds `cfg.iccbuffs` and `cheat` rows: one acting on the boss, and one bot's self-cast key
-written on first use and again at the close.
+written on first use and again at the close. The v15 file is the v14 pull written compactly.
 """
 from __future__ import annotations
 
@@ -186,11 +186,36 @@ def build(version: int) -> list[dict]:
     if v14:
         add(t=2700, e="cheat", g=RANGED, k="fixture.speed", n=3)
     add(t=2700, e="end", out="wipe")
-    return records
+    return compact(records) if version >= 15 else records
+
+
+def compact(records: list[dict]) -> list[dict]:
+    out = []
+    last_rows: dict = {}
+    last_hz = None
+    for rec in records:
+        rec = dict(rec)
+        event = rec.get("e")
+        if event == "snap":
+            rows = []
+            for row in rec["u"]:
+                rows.append([row[0]] if last_rows.get(row[0]) == row else row)
+                last_rows[row[0]] = row
+            rec["u"] = rows
+            hz = rec.pop("hz", [])
+            if hz != last_hz:
+                rec["hz"] = hz
+                last_hz = hz
+        elif event == "cast":
+            rec = {k: v for k, v in rec.items() if not (k in ("tgt", "ct") and v == 0)}
+        elif event == "aura":
+            rec = {k: v for k, v in rec.items() if (k, v) not in (("r", 0), ("st", 1), ("p", 1))}
+        out.append(rec)
+    return out
 
 
 def main() -> int:
-    for version in (12, 13, 14):
+    for version in (12, 13, 14, 15):
         records = build(version)
         out = pathlib.Path(__file__).resolve().parent / f"full-v{version}.ndjson"
         with out.open("w", encoding="utf-8", newline="\n") as handle:

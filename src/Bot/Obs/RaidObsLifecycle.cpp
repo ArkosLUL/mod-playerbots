@@ -201,7 +201,7 @@ void OpenSession(Map* map, Unit* source, char const* trigger, char const* name)
         for (uint32 spellId : entry.castSpells)
             s.EnsureSpell(spellId);
 
-        s.Emit(entry.ms, "snap", entry.payload);
+        s.EmitSnapshot(entry.ms, entry.payload);
     }
 
     s.Emit(s.startMs, "pull",
@@ -475,7 +475,7 @@ void OnMapUpdate(Map* map, uint32 diff)
 
         std::vector<uint32> casting;
         std::unordered_map<uint64, std::string> named;
-        std::string payload = BuildSnapshotPayload(map, roster, {}, nullptr, &casting, &named);
+        SnapshotRows payload = BuildSnapshotPayload(map, roster, {}, nullptr, &casting, &named);
 
         std::lock_guard<std::mutex> guard(g_registryMutex);
         PreRollRing& ring = g_preRoll[instanceId];
@@ -510,7 +510,7 @@ void OnMapUpdate(Map* map, uint32 diff)
         if (s.sinceSnapshotMs >= g_cfg.snapshotIntervalMs)
             s.sinceSnapshotMs = 0;
 
-        s.Emit(now, "snap", BuildSnapshotPayload(map, s.roster, s.watched, &s));
+        s.EmitSnapshot(now, BuildSnapshotPayload(map, s.roster, s.watched, &s));
     }
 
     if (s.sinceFlushMs >= OBS_FLUSH_INTERVAL_MS)

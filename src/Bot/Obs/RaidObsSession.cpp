@@ -71,7 +71,9 @@ std::string Quoted(std::string const& in) { return "\"" + JsonEscape(in) + "\"";
 std::string Num(float v)
 {
     char buf[32];
-    snprintf(buf, sizeof(buf), "%.2f", v);
+    int const len = snprintf(buf, sizeof(buf), "%.2f", v);
+    if (len >= 3 && len < static_cast<int>(sizeof(buf)) && buf[len - 1] == '0' && buf[len - 3] == '.')
+        buf[len - 1] = '\0';
     return buf;
 }
 
@@ -266,6 +268,38 @@ void ObsSession::Emit(uint32 ms, char const* event, std::string const& fields, b
     line += "}";
 
     Write(line, force);
+}
+
+void ObsSession::EmitSnapshot(uint32 ms, SnapshotRows const& snap)
+{
+    std::string fields = "\"u\":[";
+    bool first = true;
+    for (auto const& [key, row] : snap.units)
+    {
+        if (!first)
+            fields += ",";
+        first = false;
+
+        // trace.py rebuilds a guid-only row from that guid's last full row, change both together
+        std::string& last = lastRows[key];
+        if (last == row)
+        {
+            fields += "[" + std::to_string(key) + "]";
+            continue;
+        }
+
+        fields += row;
+        last = row;
+    }
+    fields += "]";
+
+    if (snap.hazards != lastHazards)
+    {
+        fields += ",\"hz\":" + snap.hazards;
+        lastHazards = snap.hazards;
+    }
+
+    Emit(ms, "snap", fields);
 }
 
 // Split from EnsureUnit so the pre-roll can name a unit at sample time. It has no session to write
