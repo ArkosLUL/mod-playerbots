@@ -943,7 +943,6 @@ def submerge_counts(trace: Trace, wave: dict) -> dict:
 
 
 def camp_anchor_gap(trace: Trace, guid: int, when: int) -> float | None:
-    """How far this bot stood from the camp anchor, the lowest-guid living ranged bot, in the snapshot at `when`."""
     snaps = frames(trace)
     if not snaps:
         return None

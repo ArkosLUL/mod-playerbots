@@ -1434,7 +1434,7 @@ bool FreyaArmyWalkAction::Execute(Event /*event*/)
 
     Position const spot = GetFreyaArmyWalkSpot(botAI, camp);
     MoveOutcome const outcome = TryMoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(),
-                                          spot.GetPositionZ(), false, false, false, true,
+                                          spot.GetPositionZ(), false, false, false, false,
                                           MovementPriority::MOVEMENT_COMBAT);
     if (outcome == MoveOutcome::Issued)
     {
