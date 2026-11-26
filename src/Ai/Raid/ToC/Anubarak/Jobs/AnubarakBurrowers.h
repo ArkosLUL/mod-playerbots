@@ -20,6 +20,7 @@ char const* AnubarakReadyInterrupt(Player* bot, Unit* target);
 std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state);
 int8 DpsSide(Player* bot, AnubarakState& state);
 bool LeftToSideTank(Player* bot, AnubarakState const& state, Creature* burrower);
+bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower, uint32 now);
 Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side);
 void TraceBurrowerSides(Player* bot, AnubarakState& state);
 void TrackSettles(Player* bot, AnubarakState& state);

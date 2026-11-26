@@ -558,3 +558,67 @@ Phase 3 submerges with the side tank alive and within 6 yd: well under window
 54's. B's `aa` first phase 3 death later than +17.6-45.4 s or gone; first phase
 3 tank deaths later in B and C. Shadow Strike deaths not above 5 in 30, and its
 duty now on healers and DPS (Q5 watches the holy paladin's walks).
+
+## Round 8 (build 2676bc65a, window 55)
+
+**Data.** `window55-anub-arak.md`: 30 valid pulls, one per pool, the first build
+after the boss folder refactor. Read `--phases`, `--tanks`, `--burrowers`,
+`--swarm`, `--dps`, `--healers` on all 30 and on CT, CU, CV; window 54's 30 on
+`--phases`, `--dps`, `--burrowers` for the refactor check; scratch scans of
+phase 3 taunts, heals onto tanks by duty, `anub.dps` in the opener, strike walks
+by role, his opener targets; the new `--p3open` on all 33.
+
+**Deaths.** 940 in 30: burrower melee 693, Anub'arak melee 121, Penetrating
+Cold 56, Leeching Swarm 37, Freezing Slash 19, Mandibles 5, Shadow Strike 4,
+Impale 4, Hand of Sacrifice 1. Every wipe ended in phase 3, five after three
+submerges (toc2, toc4, toc5, toc10, toc14). First phase 3 side tank death: A
+`am` toc4 +60, toc10 +81, toc16 +44, toc19 +86, toc25 +64, `aa` toc13 +96, toc28
++108 (A's warrior on him first in toc7, toc13, toc28); B `aa` toc2 +50, toc8 +35,
+toc11 +46, toc20 +90, toc23 +53, toc26 +16, `az` toc14 +70, toc17 +56; C `az`
+toc3 +54, toc9 +35, toc12 +53, toc15 +25, toc30 +32, `aa` toc6 +56. Side tank
+deaths in P1c: C `az` toc18, toc21, toc24, toc27; B toc29 both.
+
+**Stop rules.** Not polished (A 1, B 0, C 0 of 10). Not stuck: phase 3 side
+tank deaths picked in r7 and r8.
+
+**Previous fix (r7), by its mechanic.** `--burrowers` strike walks of job tanks:
+`open` 1 (Toctai, a melee bot holding him after the main tank died) against 72
+of 78; `own` 6 (2.6-13.8 yd, 1 burrower under after). Shadow Strike deaths 4.
+First phase 3 side tank death in B median +36 to +51 s; A and C about the same.
+Verdict: works in B, no change in A and C.
+
+**Failure and cause: the next phase 3 wave lands on the push's wave.**
+
+- `--p3open`: the push latched at 36-44%, so phase 3 began 11-27 s after the
+  5:36 wave; the timer runs on, so the next landed +16-33 s (two-submerge
+  pulls) with 1-6 left from phase 1 alive in 19 of 24 (toc8: dead +20.2, +22.2,
+  +30.4, +38.2, landing +20.2). CT, CU, CV latched at 30-36%, began 0-12 s after
+  it, landing +33-45 s with 0-1 alive. The wave died no slower here (last
+  +24-51 s against +31-57); melee spent about half the opener on him in both
+  (toc8 `berserk` 81 of 161 melee seconds, CT `boss` 150 of 259, CU 72%).
+- The new burrowers open on healers. A side tank holding two then taunts a
+  third off one: 51 such taunts with the other side tank alive (36 off a
+  healer), the taunter dead within 20 s after 45 (CT, CV: 2, both lived). toc8
+  Toccaa (warrior): its two landed 21k in 14 s to 6:30; Taunt at 6:24-6:30
+  (Vigilance resets it) put three on, 19-32k a second, dead 6:36.2, 14.9 s
+  after the landing. The first side tank death came 6-30 s after the landing
+  in 12 pulls with leftovers alive, 22-78 s with none (toc1, the kill, none).
+- Classification: plan change. The push leaving that wave, the berserk pace
+  and taking a third off a healer are all the plan; a faster kill of that
+  wave is a target order: Q6.
+- Failure 2 read on the way: toc24 side 1's wave 5 (#291, #292) sat 2.4-3.2 yd
+  from its patch centre with no melee stand, side 1 melee 0 s on burrowers
+  4:51-5:34 (on him), the wave lived into wave 6 and Toctaz died under four at
+  5:45.9; toc18 side 1 and toc29 side 0 the same.
+
+**Change.** No strategy change. Reader: new `--p3open`, in `--summary`: the
+next wave's landing, the push's wave's health at phase 3 and deaths, those
+alive at the landing, `anub.dps` seconds until they died or the landing, side
+tank taunts onto a third with the other side tank alive and the tank's death
+within 20 s, the first side tank death against the landing; tests. Boss doc:
+Known gaps, What a trace answers. No shared code.
+
+**Next window should show.** Phase 3 as in window 55 (no strategy change);
+`--p3open` in each pull's summary. With Q6 built: melee `burrower` seconds in
+the opener up from about half, the push's wave dead before the landing in
+about half the pulls, fewer taunts onto a third.

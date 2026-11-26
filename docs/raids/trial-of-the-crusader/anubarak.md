@@ -694,7 +694,10 @@ killed Felesta; melee never settle nearer a centre than their goal (CB/CC closes
 keep 4.5/8, melee on him there decide the push. The stand is held per bot while the burrower stays within
 1.5 yd of where it stood at the pick and in melee range of it: the walk happens once per burrower. Heroic
 phase 3 melee keep him over their focus while his loss since the swarm (from 10 s in) leaves him alive 30 s
-before the Berserk (`anub.dps` `berserk`): a whole-phase pace, so 8 melee don't swap on each 10 s dip. With a burrower
+before the Berserk (`anub.dps` `berserk`): a whole-phase pace, so 8 melee don't swap on each 10 s dip. A
+burrower of its side left from phase 1 beats that pace and him (`left`, user call 2026-11-26): its focus if
+one, else the lowest health that qualifies as a focus, has a stand and isn't capped; the next wave lands on
+what is left ([Known gaps](#known-gaps)). With a burrower
 within 12.5 yd of a patch as its target, `anubarak melee burrower stand` walks it there, round any
 patch it would cut, and `anubarak melee burrower stand hold` blocks `reach melee`, set behind and flank
 (behind a rim burrower is its patch). Held burrowers sit a median 12.7-16.8 yd from him, so one stand
@@ -1405,7 +1408,8 @@ personal burst is unrestricted.
   2026-11-26 test pools latched at 36-44% and came 11-27 s after it; the next landed +16-33 s with 0-6
   alive, though the wave died no slower (its last +24-51 s against +31-57). The new burrowers open on
   healers, a side tank holding two taunts a third off them, and after 45 of 51 such taunts it was dead
-  within 20 s (CT, CU, CV: 0 of 2).
+  within 20 s (CT, CU, CV: 0 of 2). Melee spent about half that opener on him; `left` puts them on that
+  wave.
 - A dead side tank's burrowers walk off the patches onto non-tanks, and under 80% there they burrow back
   to full, so no focus takes them (CB #2 79 → 97%); a lone side tank can't take four.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
@@ -1622,7 +1626,7 @@ personal burst is unrestricted.
 | `coldheal` | Heroic phase 3 healer bot's carrier at risk, its own guid when itself, 0 when none |
 | `mastery` | Heroic phase 3 paladin bot: `cast`, `hold N` (a fresh round, N carriers under the tick), `none` |
 | `focus0`, `focus1` | Each side's focus burrower, 0 when none; kept current under a skull. Per instance. Traces before 2026-10-27 carry one raid-wide `focus` and `focusdue` |
-| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
+| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
 | `push` | Written once per phase 1 by the bot whose read latched it: `on:<s needed>:<s left>`; then `drag:<s needed>:<s left>` once heroic's submerge drag leaves though it holds |
 | `kitespent` | Heroic: kite patches the spike took this submerge, written by the bot whose read saw one go |
 | `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `none` |
