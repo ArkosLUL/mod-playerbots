@@ -20,6 +20,7 @@ import dc
 from pulls import DIFF_IDS, Corpus, TraceFacts, match_traces
 
 POOLS_PER_RAID = {"uld": 30, "toc": 30}
+POOLS_PER_DESIGN = 10
 # Ulduar's hard modes come from the server's toggles, so its default is 25n
 DEFAULT_DIFF = {"uld": "25n", "toc": "25h"}
 SLACK_MS = 60_000
@@ -35,6 +36,39 @@ def composition(pool: str) -> str:
     if not match or int(match.group(1)) < 1:
         return ""
     return COMPOSITIONS[(int(match.group(1)) - 1) % len(COMPOSITIONS)]
+
+
+def by_design(pools: list[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for pool in pools:
+        out.setdefault(composition(pool), []).append(pool)
+    return out
+
+
+def design_quota(pools: list[str], per_design: int | None = None) -> int | None:
+    quota = per_design or POOLS_PER_DESIGN
+    return quota if any(len(mine) > quota for mine in by_design(pools).values()) else None
+
+
+def short_designs(counted: dict[str, list[TraceFacts]], pools: list[str], wanted: int, quota: int | None,
+                  skipped=()) -> dict[str, int]:
+    out = {}
+    for design, mine in by_design([pool for pool in pools if pool not in skipped]).items():
+        need = len(mine) if quota is None else min(quota, len(mine))
+        full = sum(1 for pool in mine if len(counted.get(pool, [])) >= wanted)
+        if full < need:
+            out[design] = need - full
+    return out
+
+
+def pick(counted: dict[str, list[TraceFacts]], wanted: int, quota: int | None) -> dict[str, list[TraceFacts]]:
+    if quota is None:
+        return counted
+    keep: set[str] = set()
+    for mine in by_design([pool for pool, facts in counted.items() if facts]).values():
+        mine.sort(key=lambda pool: (min(len(counted[pool]), wanted), counted[pool][0].start_ms or 0), reverse=True)
+        keep.update(mine[:quota])
+    return {pool: facts for pool, facts in counted.items() if pool in keep}
 
 
 @dataclass
@@ -57,13 +91,13 @@ class PullRow:
                 and not self.aborted)
 
 
-def rows_for_run(phase: str, run: dc.Run, corpus: Corpus) -> list[PullRow]:
+def rows_for_run(phase: str, run: dc.Run, corpus: Corpus, built_after_ms: int | None = None) -> list[PullRow]:
     """One row per pull DC logged, each with the trace it produced. A record without a pull list gets
     a row per trace of its instance inside the run instead."""
     traces = []
     if run.instance_id and run.started_ms and run.ended_ms:
         traces = corpus.in_instance(run.map_id, run.instance_id, run.started_ms - SLACK_MS,
-                                    run.ended_ms + SLACK_MS)
+                                    run.ended_ms + SLACK_MS, built_after_ms=built_after_ms)
     if run.pulls is not None:
         # DC writes endMs 0 for a pull it never closed
         windows = [(pull.start_ms, pull.end_ms or run.ended_ms or pull.start_ms) for pull in run.pulls]
@@ -78,21 +112,26 @@ def _newest_first(facts: list[TraceFacts]) -> list[TraceFacts]:
 
 
 class Ledger:
-    """Every pull the pools' DC runs of one scenario produced (of every scenario without one), so each pool is
-    counted and compared only with itself."""
+    """Every pull the pools' DC runs of one scenario produced (of every scenario without one; with since, only
+    those built after it), so each pool is counted and compared only with itself."""
 
-    def __init__(self, corpus: Corpus, pools: list[str], diff: str, scenario: str = ""):
+    def __init__(self, corpus: Corpus, pools: list[str], diff: str, scenario: str = "",
+                 since: datetime.datetime | None = None):
         self.corpus = corpus
         self.pools = pools
         self.diff_id = DIFF_IDS[diff]
         self.scenario = scenario
+        self.since_ms = int(since.timestamp() * 1000) if since else None
         self.rows: list[PullRow] = []
+        self._by_pool: dict[str, list[TraceFacts]] | None = None
 
     def load(self, records: list[dict]) -> None:
         self.corpus.rescan()
         self.rows = [row for run in dc.pool_runs(records, self.pools)
-                     if not self.scenario or run.scenario == self.scenario
-                     for row in rows_for_run("", run, self.corpus)]
+                     if (not self.scenario or run.scenario == self.scenario)
+                     and (self.since_ms is None or run.started_ms > self.since_ms)
+                     for row in rows_for_run("", run, self.corpus, self.since_ms)]
+        self._by_pool = None
         self.corpus.flush()
 
     def history(self) -> list[tuple[str, TraceFacts]]:
@@ -100,15 +139,14 @@ class Ledger:
         return sorted(pairs, key=lambda pair: pair[1].start_ms or 0, reverse=True)
 
     def _valid(self, pool: str) -> list[TraceFacts]:
-        seen, out = set(), []
-        for row in self.rows:
-            facts = row.trace
-            if row.pool != pool or facts is None or facts.path in seen:
-                continue
-            seen.add(facts.path)
-            if row.valid(self.diff_id):
-                out.append(facts)
-        return _newest_first(out)
+        if self._by_pool is None:
+            first: dict[str, dict] = {}
+            for row in self.rows:
+                if row.trace is not None:
+                    first.setdefault(row.pool, {}).setdefault(row.trace.path, row)
+            self._by_pool = {name: _newest_first([row.trace for row in rows.values() if row.valid(self.diff_id)])
+                             for name, rows in first.items()}
+        return self._by_pool.get(pool, [])
 
     def counted(self, pool: str, head_time: datetime.datetime) -> list[TraceFacts]:
         """The pool's valid pulls built after head_time, newest first."""

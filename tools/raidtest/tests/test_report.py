@@ -230,6 +230,34 @@ class DigestTest(unittest.TestCase):
                       "from uld6", text)
         self.assertIn("This build not yet: A, B, C.", text)
 
+    def test_done_rule_counts_ten_pools_per_design_wherever_they_ran(self):
+        after = HEAD + datetime.timedelta(minutes=30)
+        pools = [f"uld{number}" for number in range(1, 61)]
+        used = ["uld1", "uld4"] + [f"uld{number}" for number in range(31, 60) if number not in (55, 58)]
+        counted = {pool: [pull(pool, after, "kill", [])] for pool in used}
+        counted["uld32"] = [pull("uld32", after, "wipe", [])]
+
+        def render_state() -> str:
+            state = self.state(counted)
+            state.pools, state.quota = pools, 10
+            return self.render(state)[0]
+
+        text = render_state()
+        self.assertIn("**29/30 valid pulls** after `abc1234` (A 10/10, B 10/10, C 9/10; 10 pools per design, "
+                      "whichever were free), 29 pulled this cycle (cap 2 per pool). The cap ran out first.", text)
+        rule = self.section(text, "Done rule")
+        self.assertIn("On one build, 10 pools of each of A, B, C have a valid pull", rule)
+        self.assertIn("- A (10 of 20 pools): 10 of 10 clean, needs 8\n", rule)
+        self.assertIn("- B (10 of 20 pools): 9 of 10 clean, needs 8; not clean: uld32 wipe 0\n", rule)
+        self.assertIn("- C (10 of 20 pools): 9 of 9 clean, needs 8; 1 more pool needs a valid pull on this build",
+                      rule)
+        self.assertIn("This build not yet: C.", rule)
+        counted["uld60"] = [pull("uld60", after, "kill", [])]
+        text = render_state()
+        self.assertIn("- C (10 of 20 pools): 10 of 10 clean, needs 8\n", text)
+        self.assertIn("This build passes", self.section(text, "Done rule"))
+        self.assertNotIn("The cap ran out first", text)
+
     def test_done_rule_needs_every_composition_in_the_report(self):
         after = HEAD + datetime.timedelta(minutes=30)
         state = self.state({"uld1": [pull("a1", after, "kill", [])]})

@@ -346,6 +346,7 @@ class Corpus:
         self.boss = canonical_boss(boss)
         self.roots = roots or [LOG_ROOT]
         self._cache: dict[pathlib.Path, TraceFacts] = {}
+        self._built: dict[pathlib.Path, int] = {}
         self._by_instance: dict[int, list[tuple[int, int, pathlib.Path]]] | None = None
         self._disk = FactsCache(self.boss, cache_root or CACHE_ROOT)
 
@@ -365,6 +366,19 @@ class Corpus:
     def flush(self) -> None:
         self._disk.flush()
 
+    def built_ms(self, path: pathlib.Path) -> int | None:
+        if path not in self._built:
+            try:
+                with path.open("r", encoding="utf-8", errors="replace") as handle:
+                    header = json.loads(handle.readline())
+            except (OSError, ValueError):
+                return None
+            built = header.get("bin") if isinstance(header, dict) and header.get("e") == "hdr" else None
+            if not isinstance(built, (int, float)) or built <= 0:
+                return None
+            self._built[path] = int(built)
+        return self._built[path]
+
     def paths(self) -> list[pathlib.Path]:
         return find_traces(self.roots, self.boss)
 
@@ -378,15 +392,19 @@ class Corpus:
                 index.setdefault(instance, []).append((map_id, epoch, path))
         self._by_instance = index
 
-    def in_instance(self, map_id: int, instance: int, start_ms: int, end_ms: int) -> list[TraceFacts]:
+    def in_instance(self, map_id: int, instance: int, start_ms: int, end_ms: int,
+                    built_after_ms: int | None = None) -> list[TraceFacts]:
         """Traces recorded in one instance that opened inside a window, oldest first. The file name says
-        where and when, so no other file is opened."""
+        where and when, so no other file is opened; with built_after_ms, a trace whose header names a
+        binary built no later is left out after reading only its first line."""
         if self._by_instance is None:
             self.rescan()
         inside = []
         for file_map, epoch, path in self._by_instance.get(instance, []):
             # the name's epoch is the header's ts cut to whole seconds
             if (map_id and file_map != map_id) or not start_ms - 1000 < epoch * 1000 <= end_ms:
+                continue
+            if built_after_ms is not None and (built := self.built_ms(path)) is not None and built <= built_after_ms:
                 continue
             facts = self.facts(path)
             if facts.instance not in (None, instance) or facts.start_ms is None:

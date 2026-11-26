@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Callable, TextIO
 
 import dc
-from pools import COMPOSITIONS, PullRow, composition
+from pools import COMPOSITIONS, PullRow, by_design, composition, short_designs
 from pulls import BOTOBS, DIFF_IDS, TraceFacts, boss_reader, vetoes_inside
 
 Run = Callable[..., subprocess.CompletedProcess]
@@ -48,6 +48,7 @@ class State:
     label: str = ""
     history: list[tuple[str, TraceFacts]] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    quota: int | None = None
 
 
 @dataclass
@@ -61,6 +62,7 @@ class JobLine:
     # (pool, valid pulls after the job's head, pulls this window)
     pools: list[tuple[str, int, int]]
     skipped: list[tuple[str, str]] = field(default_factory=list)
+    quota: int | None = None
 
 
 @dataclass
@@ -124,17 +126,23 @@ def counted_of(state: State, pool: str) -> list[TraceFacts]:
 
 
 def headline(state: State) -> str:
-    counts = [(pool, len(counted_of(state, pool))) for pool in state.pools]
-    got = sum(count for _, count in counts)
-    wanted = state.wanted * len(state.pools)
-    per_pool = ", ".join(f"{pool} {count}/{state.wanted}" for pool, count in counts)
-    line = f"**{got}/{wanted} valid pulls** after `{state.head_sha}` ({per_pool})"
+    got = sum(len(counted_of(state, pool)) for pool in state.pools)
+    if state.quota is None:
+        wanted = state.wanted * len(state.pools)
+        detail = ", ".join(f"{pool} {len(counted_of(state, pool))}/{state.wanted}" for pool in state.pools)
+    else:
+        designs = {design: (sum(len(counted_of(state, pool)) for pool in mine), min(state.quota, len(mine)))
+                   for design, mine in by_design(state.pools).items()}
+        wanted = state.wanted * sum(need for _, need in designs.values())
+        detail = ", ".join(f"{design} {count}/{state.wanted * need}" for design, (count, need) in designs.items())
+        detail += f"; {state.quota} pools per design, whichever were free"
+    line = f"**{got}/{wanted} valid pulls** after `{state.head_sha}` ({detail})"
     test_pulls = sum(1 for row in state.rows if row.phase == "test")
     if state.cap:
         line += f", {test_pulls} pulled this cycle (cap {state.cap} per pool)"
     if state.stopped:
         line += f". **Stopped:** {state.stopped}"
-    elif state.cap and any(count < state.wanted for pool, count in counts if pool not in state.skipped):
+    elif state.cap and short_designs(state.counted, state.pools, state.wanted, state.quota, state.skipped):
         line += ". The cap ran out first."
     return line
 
@@ -315,7 +323,10 @@ def clean_needed(pulls: int) -> int:
 
 def section_done_rule(state: State, out: TextIO) -> None:
     print("\n## Done rule\n", file=out)
-    print(f"On one build, every pool of each of {', '.join(COMPOSITIONS)} has a valid pull and at least "
+    designs = ", ".join(COMPOSITIONS)
+    scope = f"every pool of each of {designs} has" if state.quota is None else \
+        f"{state.quota} pools of each of {designs} have"
+    print(f"On one build, {scope} a valid pull and at least "
           f"{DONE_SHARE:.0%} of each composition's pulls (8 of 10) are clean: a kill with at most {DONE_DEATHS} "
           "deaths; an Ulduar kill counts only if the boss reader shows hard mode triggered.\n", file=out)
     pulls = [(pool, facts) for pool in state.pools for facts in counted_of(state, pool) if facts.built]
@@ -333,20 +344,30 @@ def section_done_rule(state: State, out: TextIO) -> None:
             print(f"- {comp}: no pool of it in this report", file=out)
             continue
         mine = [(pool, facts) for pool, facts in pulls if pool in pools]
-        unpulled = [pool for pool in pools if not any(name == pool for name, _ in mine)]
+        pulled = {name for name, _ in mine}
         good = sum(1 for _, facts in mine if clean(facts))
         need = clean_needed(len(mine))
         line = f"{good} of {len(mine)} clean, needs {need}"
-        if mine and good >= need and not unpulled:
+        if state.quota is None:
+            unpulled = [pool for pool in pools if pool not in pulled]
+            short = len(unpulled)
+            label = f"{len(pools)} pool{'' if len(pools) == 1 else 's'}"
+        else:
+            wanted = min(state.quota, len(pools))
+            short = wanted - len(pulled)
+            label = f"{wanted} of {len(pools)} pools"
+        if mine and good >= need and short <= 0:
             passed.append(comp)
         bad = [(pool, facts) for pool, facts in mine if not clean(facts)]
         if bad:
             line += "; not clean: " + ", ".join(
                 f"{pool} {facts.outcome} {len(facts.deaths)}{' hard mode OFF' if facts.hardmode is False else ''}"
                 for pool, facts in bad)
-        if unpulled:
+        if short > 0 and state.quota is None:
             line += f"; no valid pull on this build from {', '.join(unpulled)}"
-        print(f"- {comp} ({len(pools)} pool{'' if len(pools) == 1 else 's'}): {line}", file=out)
+        elif short > 0:
+            line += f"; {short} more pool{' needs' if short == 1 else 's need'} a valid pull on this build"
+        print(f"- {comp} ({label}): {line}", file=out)
     if missing:
         verdict_text = f"can't be judged here: no pool of {', '.join(missing)}"
     elif len(passed) == len(COMPOSITIONS):
@@ -513,7 +534,8 @@ def render(state: State, run: Run = subprocess.run, out: TextIO = sys.stdout, fu
         render_digest(state, run, out)
         return
     for pool in state.pools:
-        section_pool(pool, state, run, out)
+        if state.quota is None or state.counted.get(pool) or any(row.pool == pool for row in state.rows):
+            section_pool(pool, state, run, out)
     section_overall(state, run, out)
 
 
@@ -542,6 +564,10 @@ def render_window_header(window: WindowState, out: TextIO = sys.stdout) -> None:
               f"| {cell(job.verdict)} | {pools} | {cell(skipped)} |", file=out)
     print("\nValid: the pool's valid pulls built after the job's head. Pulled: the pool's pulls in this window. "
           "Skipped: pools the job gave up on after their retries also failed before a pull.", file=out)
+    quota = next((job.quota for job in window.jobs if job.quota), None)
+    if quota:
+        print(f"A job that names no pools counts {quota} pools per design, whichever were free, and lists only the "
+              "pools it tried or counted.", file=out)
 
 
 def percentile(ordered: list[int], share: float) -> int:
