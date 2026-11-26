@@ -4,21 +4,25 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_GUNSHIP_H
-#define PLAYERBOTS_ICCHELPERS_GUNSHIP_H
+#ifndef PLAYERBOTS_ICCGUNSHIPCOMMON_H
+#define PLAYERBOTS_ICCGUNSHIPCOMMON_H
 
 #include <vector>
 
 #include "Define.h"
 #include "EncounterHelpers.h"
 #include "ICCData.h"
+#include "ObjectGuid.h"
 #include "Position.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
+class Transport;
 class Unit;
 
+namespace IccGunship
+{
 constexpr uint32 GSB_DATA_TEAMID_IN_INSTANCE = 27;
 constexpr uint32 GSB_DATA_ENEMY_GUNSHIP = 40;
 
@@ -106,32 +110,19 @@ enum class GsbDuty : uint8
     HomeRanged
 };
 
-enum class GsbBoard : uint8
-{
-    Home,
-    Wait,
-    Go,
-    Back,
-    Retreat
-};
-
-enum class GsbStandKind : uint8
-{
-    None,
-    Tank,
-    Landing,
-    Launch,
-    Exit,
-    Edge
-};
-
-enum class GsbJump : uint8
-{
-    None,
-    Walk,
-    Fire,
-    InFlight
-};
+bool IsTankPlayer(Player* player);
+bool IsHealPlayer(Player* player);
+bool IsRangedDpsPlayer(Player* player);
+bool IsDutyBot(Player* player);
+bool IsSkybreaker(uint32 entry);
+Transport* Ship(Player* bot, ObjectGuid const& guid);
+Creature* AliveCreature(Player* bot, ObjectGuid const& guid);
+bool OthersOnEnemyDeck(Player* bot, GsbSide const& side);
+uint32 FuryStacks(Creature* captain);
+int32 FuryPerStack(Creature* captain);
+uint8 FuryWindow(Creature* captain);
+bool IsGsbHostile(Unit* unit);
+uint8 Rank(Unit* unit);
 
 GsbSide const* GsbSideOf(Player* bot);
 bool GsbLive(PlayerbotAI* botAI);
@@ -139,36 +130,6 @@ bool GsbLive(PlayerbotAI* botAI);
 GsbDeck GsbDeckAt(GsbSide const& side, Position const& pos);
 GsbDeck GsbDeckOf(GsbSide const& side, Unit* unit);
 GsbDeck GsbBotDeck(PlayerbotAI* botAI);
-
-bool GsbCannonsFrozen(PlayerbotAI* botAI);
-
-GsbBoard GsbBoardOf(PlayerbotAI* botAI);
-
-Unit* GsbTarget(PlayerbotAI* botAI);
-Unit* GsbTauntTarget(PlayerbotAI* botAI);
-
-uint32 GsbTankDefensive(PlayerbotAI* botAI);
-void GsbSpentTankDefensive(PlayerbotAI* botAI);
-bool GsbTankDefensiveHeld(PlayerbotAI* botAI);
-
-GsbJump GsbJumpPlan(PlayerbotAI* botAI, Position& spot);
-bool GsbInFlight(PlayerbotAI* botAI);
-bool GsbHasRocketPack(Player* bot);
-bool GsbNeedsRocketPack(Player* bot);
-
-bool GsbHoldsStand(PlayerbotAI* botAI);
-GsbStandKind GsbStandOf(PlayerbotAI* botAI, Position& spot);
-bool GsbStandWalk(PlayerbotAI* botAI, Position& spot);
-
-std::vector<EncounterHelpers::HazardCircle> GsbHazards(PlayerbotAI* botAI);
-bool GsbDodging(PlayerbotAI* botAI);
-bool GsbNearHazard(PlayerbotAI* botAI);
-bool GsbOnDeck(Player* bot, GsbDeck deck, float x, float y, float z);
-
-bool GsbWantsCannon(PlayerbotAI* botAI);
-Creature* GsbFreeCannon(PlayerbotAI* botAI);
-Unit* GsbCannonTarget(PlayerbotAI* botAI, Unit* cannon);
-
-void GsbTick(PlayerbotAI* botAI);
+}
 
 #endif

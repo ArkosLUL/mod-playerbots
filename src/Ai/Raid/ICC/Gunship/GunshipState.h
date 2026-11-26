@@ -1,0 +1,83 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCGUNSHIPSTATE_H
+#define PLAYERBOTS_ICCGUNSHIPSTATE_H
+
+#include <unordered_map>
+#include <vector>
+
+#include "GunshipCommon.h"
+#include "ObjectGuid.h"
+#include "RaidInstanceState.h"
+#include "RaidObs.h"
+
+namespace IccGunship
+{
+enum class GsbStandKind : uint8
+{
+    None,
+    Tank,
+    Landing,
+    Launch,
+    Exit,
+    Edge
+};
+
+struct GsbStand
+{
+    Position spot;
+    GsbStandKind kind = GsbStandKind::None;
+    bool parked = false;
+};
+
+struct GsbSpent
+{
+    GsbDeck deck = GsbDeck::None;
+    uint8 window = 0;
+};
+
+struct GsbState
+{
+    bool wasLive = false;
+
+    uint32 unitsMs = 0;
+    ObjectGuid homeShip;
+    ObjectGuid enemyShip;
+    ObjectGuid captain;
+    ObjectGuid mage;
+    std::vector<ObjectGuid> cannons;
+    std::vector<ObjectGuid> gunners;
+    std::vector<ObjectGuid> mortars;
+    std::vector<ObjectGuid> boarders;
+    std::vector<Position> edgeSlots;
+
+    uint32 rosterMs = 0;
+    std::unordered_map<ObjectGuid, GsbDuty> duty;
+    std::unordered_map<ObjectGuid, uint32> edgeSlot;
+    bool rangedBoard = false;
+
+    bool frozen = false;
+    uint32 frozenSinceMs = 0;
+    uint32 releasedMs = 0;
+    RaidObs::ObsValue<uint32> retreat{"gsb.retreat", 0};
+    RaidObs::ObsValue<uint32> fury{"gsb.fury", 0};
+
+    std::unordered_map<ObjectGuid, GsbStand> stands;
+    std::unordered_map<ObjectGuid, Position> notedCasts;
+
+    RaidObs::ObsValue<uint32> furyWindow{"gsb.furywindow", 0};
+    std::unordered_map<ObjectGuid, GsbSpent> defensiveSpent;
+    uint32 humanCallMs = 0;
+};
+
+GsbState const* StateOf(Player* bot);
+GsbDuty DutyIn(GsbState const& state, Player* bot);
+void NoteGsbTankDefensive(PlayerbotAI* botAI);
+void GsbTick(PlayerbotAI* botAI);
+}
+
+#endif
