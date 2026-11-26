@@ -1214,6 +1214,34 @@ class HodirReader(unittest.TestCase):
                          [(1000, 1250, 1), (1250, 1500, 2), (1500, 2000, 1), (2000, 2500, 2)])
         self.assertEqual(hodir.victim_stints(samples, 5000, 6000), [])
 
+    def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
+        samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
+        self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)
+        self.assertEqual(hodir.main_tank_of(samples, {1, 2}, []), 2)
+        self.assertIsNone(hodir.main_tank_of(samples, {4}, []))
+
+    def test_a_bearing_change_is_an_anchor_jump_away_from_any_new_hold(self):
+        anchors = [(0, 1, (0.0, 0.0)), (0, 2, (5.0, 0.0)), (1000, 1, (1.0, 0.0)),
+                   (2000, 1, (9.0, 0.0)), (2100, 2, (5.0, 8.0)), (6000, 1, (0.0, 0.0))]
+        self.assertEqual(hodir.bearing_changes(anchors, [6100]), [2000])
+        self.assertEqual(hodir.bearing_changes(anchors, []), [2000, 6000])
+
+    def test_he_settles_where_he_stops_after_walking(self):
+        standing = [(0, 0.0, 0.0), (250, 0.0, 0.0), (500, 0.0, 0.0), (750, 0.0, 0.0), (1000, 0.0, 0.0)]
+        self.assertIsNone(hodir.settle_index(standing))
+        walk = [(0, 0.0, 0.0), (250, 2.0, 0.0), (500, 4.0, 0.0), (750, 4.1, 0.0), (1000, 4.1, 0.0),
+                (1250, 4.2, 0.0), (1500, 4.2, 0.0), (1750, 4.2, 0.0)]
+        self.assertEqual(hodir.settle_index(walk), 3)
+        self.assertIsNone(hodir.settle_index(walk[:5]))
+
+    def test_a_walk_belongs_to_the_newest_event_in_order_of_precedence(self):
+        self.assertEqual(hodir.walk_cause(3000, [], [], [], True), "pull")
+        self.assertEqual(hodir.walk_cause(60000, [57000], [58000], [], True), "after a landing")
+        self.assertEqual(hodir.walk_cause(70000, [57000], [68000], [69000], True), "after a hold change")
+        self.assertEqual(hodir.walk_cause(70000, [], [], [69000], True), "after a re-aim")
+        self.assertEqual(hodir.walk_cause(90000, [], [], [69000], True), "other")
+        self.assertEqual(hodir.walk_cause(90000, [], [], [], False), "on a non-tank")
+
     def test_button_up_at_death_reads_the_buff_not_the_cast(self):
         stand = {"t": 10000, "auras": [[12976, 1, 20000, 7, 0, -1, 0]]}
         self.assertEqual(hodir.button_up_at_death(stand), "last stand")

@@ -900,3 +900,44 @@ their shaman block; `replay_1.5.txt` reproduces the cycle means. Fixed:
 Left, for the next window to judge (already a watch item): a latched receiver now walks back from any
 distance while its cloud lives, and the position node stands down for it all that time, including
 on a stale rally (a tank carrier never walks to its rally; a carrier frozen away from it).
+
+## Round 10 (2026-11-26, on Custom a405442e0)
+
+**Data.** Window 55d's report (`window55d-hodir.md`, session scratchpad `window55r/window55d/`), build `82c682723`,
+the retest after the boss folder refactor: 30 of 30 valid, A/B/C 10/10/10 clean, no wipe. `hodir.py --summary`
+on all 30 for the cache (State). Deaths per pull: uld20 4 (off-tank and a ranged to Frozen Blows swings, raid
+tick, Ice Shards, 2:06-2:17), uld9 1 (tank swing 2:07), uld30 1 (melee swing 1:21), uld18 and uld24 1 each
+(ranged, melee from Hodir 1:02-1:03), the rest 0.
+
+**Stop rules.** Not polished: the 2026-11-26 done rule needs the cache (A 6, B 4, C 6 of 10). This round has one job,
+a refactor reviewer's report: Hodir's hold is not reset after a wipe; the cache pace is R11's. No pull wipes, so the
+fix is argued from the code.
+
+**R9 verdict.** Held: w55d keeps the cache on 16 of 30 (w14 1 of 3, w16 0 of 3), no mechanic regressed.
+
+**Root cause, confirmed.** `hodirStates` (`State/HodirState.cpp:17`) is a `RaidInstanceState`, dropped only on map
+destruction (`docs/raids/README.md` § Per-instance state), and nothing in Hodir called `Reset`. The tick returned
+while he was out of combat (`State/HodirTick.cpp:31` at `a405442e0`) before `UpdateHodirHold` (`:35`) and
+`RankHodirBreakers` (`:38`), so the hold's own reset, `!engaged` in `Jobs/HodirTanks.cpp:127-130`, was dead code.
+On a re-pull in the same instance:
+- the hold keeps `set`, the fire, the point and the bearing. If the last pull held the centre (common after a
+  Flash Freeze, which wipes the fires) and no fire burns at the re-pull, the first engaged tick re-takes nothing:
+  the main tank's spot is the point plus the last pull's bearing × 9.5, possibly on his side, parking him up to
+  ~19 yd off it until the 2 s re-aim (`_HOLD_REAIM_GAP` 5, `_REAIM_MS` 2000). A last-pull fire still alive
+  within 25 yd is kept with the old bearing.
+- `blockRank` (`Jobs/HodirTargets.cpp:186-193`) clears only when an engaged breaker sees no block, so a wipe
+  with blocks up ranks the opening wave's breakers on where they stood in the last pull (`try_emplace` keeps them).
+- Storm Cloud latches key on aura apply times and the per-bot latches re-validate, so those only linger.
+
+**Fix** (Hodir files only): the Algalon pattern. `HodirState::engagedSeen`, set by the tick while he is engaged;
+the first tick to find him alive and out of combat with it set calls `hodirStates.Reset` before `For`, so a re-pull
+starts like the instance's first. It keys on his combat state, never on `GetHodir` null, which a bot over 100 yd
+away gets mid-fight. He despawns for 20 s on evade, so the reset lands once he respawns. `UpdateHodirHold` loses its
+dead `!engaged` branch (`hold.set = true`). After a kill the gate is closed (`DONE` is set before he turns
+friendly), so nothing resets. 10 and 25, both modes and a player in the raid run the same code. Boss doc: hold
+bullet and a Traps bullet.
+
+**Next window should show:** nothing new on pulls that never wipe: same deaths, kill times and probes. A re-pull
+after a wipe in one instance would show `hodir.tankhold` / `hodir.hold` re-taken from his position at the engage.
+
+**Shared code touched:** none.
