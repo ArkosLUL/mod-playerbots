@@ -197,9 +197,10 @@ median 6 of 11 (`--burst`, per pull 36-82%) and both halves of the arc in 184 of
   Bomb screen, the formation guard, the reader lines.
 
 **Next window should show** (`--burst`): melee-carried casts hitting both clumps near 0 (56: 184 of
-243), the melee and tanks hit at most half (56: median 6 of 11), P2 Rapid Burst deaths of melee and tanks
-down. Costs to watch: melee P2 walking (`--walk`, 56 median 19.3%, arc spread 8%), P2 length (56 median
-81 s), melee Frost Bomb flee `none`/`fallback` notes.
+243), the melee and tanks hit at most the carrier's clump, 6 of 11-12 (56: median 6 of 11, a pull's
+median up to 9, so the median itself barely moves), P2 Rapid Burst deaths of melee and tanks down. Costs
+to watch: melee P2 walking (`--walk`, 56 median 19.3%, arc spread 8%), P2 length (56 median 81 s), melee
+Frost Bomb flee `none`/`fallback` notes.
 
 **Not picked.** P4 mines 21 (A 16) and Plasma Ball 14: both mixed movers, one composition each. P3
 Water Spray 10 (uld30 3 in one lane at 5:31). P1 5.

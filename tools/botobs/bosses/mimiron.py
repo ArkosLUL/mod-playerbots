@@ -654,13 +654,10 @@ def burst_cross(trace: Trace, rows: list[dict]) -> collections.Counter:
 
 
 def clump_of(index: int, count: int) -> str:
-    """The phase 2 melee clump a `p2melee` slot index stands in, as MimironPhase2ClumpOffset splits them."""
     return "a" if index < (count + 1) // 2 else "b"
 
 
 def melee_burst_rows(trace: Trace, rows: list[dict]) -> list[dict]:
-    """Per Rapid Burst a melee or tank carried: the living melee and tanks, how many it hit, and the
-    clumps the hit ones held a `p2melee` slot in."""
     slots: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in notes(trace, "mimiron.slot"):
         found = SLOT.match(str(rec.get("txt", "")))
