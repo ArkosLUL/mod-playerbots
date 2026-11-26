@@ -9,7 +9,6 @@
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "VezaxCommon.h"
 
@@ -39,7 +38,7 @@ struct VezaxEncounterState
     uint8 animusSurges = 0;
 };
 
-extern RaidInstanceState<VezaxEncounterState> vezaxEncounterStates;
+VezaxEncounterState const* VezaxStateOf(PlayerbotAI* botAI);
 
 void TickVezax(PlayerbotAI* botAI);
 

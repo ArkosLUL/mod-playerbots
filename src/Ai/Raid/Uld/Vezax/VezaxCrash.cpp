@@ -89,7 +89,7 @@ float VezaxBlastExitWalk(Position const& from, Position const& to, Position cons
 
 bool VezaxDodgeClearsInTime(Player* bot, Position const& impact, Position const& spot)
 {
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(bot->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(GET_PLAYERBOT_AI(bot));
     if (!state || !state->crashWindowMs)
         return true;
 
@@ -179,7 +179,7 @@ bool TryGetVezaxShadowCrashImpact(PlayerbotAI* botAI, Position& impact)
     if (!GetVezax(botAI))
         return false;
 
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     if (!state || !state->crashWindowMs ||
         getMSTimeDiff(state->crashCastMs, getMSTime()) >= state->crashWindowMs)
         return false;
@@ -269,7 +269,7 @@ bool TryGetVezaxDodgeSpot(Player* bot, Position const& impact, Position& spot)
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
     Unit* vezax = botAI ? GetVezax(botAI) : nullptr;
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(bot->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
 
     uint8 slotIndex = 0;
     Position slot;

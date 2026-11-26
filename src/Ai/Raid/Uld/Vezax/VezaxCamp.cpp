@@ -59,14 +59,11 @@ VezaxFormation ReadVezaxFormation(PlayerbotAI* botAI)
     if (!vezax->IsInCombat())
         return inRoom ? VezaxFormation::Idle : VezaxFormation::Outside;
 
-    VezaxEncounterState& state = vezaxEncounterStates.For(bot->GetInstanceId());
     if (inRoom)
-    {
-        state.formationJoined.insert(bot->GetGUID());
         return VezaxFormation::On;
-    }
 
-    return state.formationJoined.count(bot->GetGUID()) ? VezaxFormation::Kept : VezaxFormation::Outside;
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
+    return state && state->formationJoined.count(bot->GetGUID()) ? VezaxFormation::Kept : VezaxFormation::Outside;
 }
 
 bool VezaxFormationActive(PlayerbotAI* botAI)
@@ -84,13 +81,11 @@ float VezaxSlotTolerance(Player* bot)
                                         : ULDUAR_VEZAX_SLOT_TOLERANCE;
 }
 
-void EnsureVezaxSlotAssignments(Player* bot)
+void EnsureVezaxSlotAssignments(VezaxEncounterState& state, Player* bot)
 {
     Group* group = bot ? bot->GetGroup() : nullptr;
     if (!group || bot->GetMapId() != ULDUAR_MAP_ID)
         return;
-
-    VezaxEncounterState& state = vezaxEncounterStates.For(bot->GetInstanceId());
 
     std::vector<ObjectGuid> stale;
     for (auto const& assignment : state.slotAssignments)
@@ -158,9 +153,7 @@ bool TryGetVezaxSlot(Player* bot, Position& position)
     if (!VezaxTakesSlot(bot))
         return false;
 
-    EnsureVezaxSlotAssignments(bot);
-
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(bot->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(GET_PLAYERBOT_AI(bot));
     if (!state)
         return false;
 
@@ -185,5 +178,15 @@ bool IsVezaxRaidPositionDue(PlayerbotAI* botAI, Player* bot)
         return false;
 
     return VezaxFormationActive(botAI);
+}
+
+void UpdateVezaxCamp(VezaxEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (ReadVezaxFormation(botAI) == VezaxFormation::On)
+        state.formationJoined.insert(bot->GetGUID());
+
+    if (VezaxTakesSlot(bot) && IsVezaxRaidPositionDue(botAI, bot))
+        EnsureVezaxSlotAssignments(state, bot);
 }
 }

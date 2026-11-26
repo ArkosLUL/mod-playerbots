@@ -37,7 +37,7 @@ bool VezaxHardModePending(PlayerbotAI* botAI)
     if (!IsVezaxHardModeActive(botAI) || !VezaxEncounterActive(botAI))
         return false;
 
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     return !state || (!state->vaporKilled && !state->animusSummoned);
 }
 

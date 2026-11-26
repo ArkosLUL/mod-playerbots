@@ -150,7 +150,7 @@ VezaxBurstDecision VezaxBurstForAnimus(PlayerbotAI* botAI, std::string const& ac
     if (!IsVezaxHardModeActive(botAI) || !VezaxEncounterActive(botAI))
         return decision;
 
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     if (!state || state->vaporKilled || (state->animusSummoned && !VezaxAnimusPhaseActive(botAI)))
         return decision;
 

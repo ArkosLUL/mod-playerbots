@@ -78,14 +78,14 @@ Player* VezaxTankBuffTarget(PlayerbotAI* botAI, std::string const& spell)
 bool VezaxLateSurgeRunning(PlayerbotAI* botAI)
 {
     Unit* vezax = GetVezax(botAI);
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     return vezax && state && state->animusSurges == ULDUAR_VEZAX_LATE_SURGE &&
            vezax->HasAura(SPELL_VEZAX_SURGE_OF_DARKNESS);
 }
 
 bool VezaxHoldsExternalsForLateSurge(PlayerbotAI* botAI)
 {
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     if (!state || !state->animusSummoned || state->animusSurges > ULDUAR_VEZAX_LATE_SURGE)
         return false;
 

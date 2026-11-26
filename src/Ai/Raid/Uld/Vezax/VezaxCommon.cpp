@@ -70,7 +70,7 @@ bool VezaxSlotIsRightGroup(uint8 slotIndex) { return slotIndex >= ULDUAR_VEZAX_G
 
 bool TryGetVezaxDodgeSlot(Player* bot, uint8& slotIndex)
 {
-    VezaxEncounterState const* state = bot ? vezaxEncounterStates.Find(bot->GetInstanceId()) : nullptr;
+    VezaxEncounterState const* state = bot ? VezaxStateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return false;
 

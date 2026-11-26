@@ -59,13 +59,13 @@ bool VezaxAnimusDue(PlayerbotAI* botAI)
     if (!VezaxHardModePending(botAI))
         return false;
 
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     return state && state->vaporSummons >= ULDUAR_VEZAX_REDIRECT_SAVE_SUMMON;
 }
 
 bool TryGetVezaxAnimusAge(PlayerbotAI* botAI, uint32& ageMs)
 {
-    VezaxEncounterState const* state = vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId());
+    VezaxEncounterState const* state = VezaxStateOf(botAI);
     if (!state || !state->animusSummoned)
         return false;
 

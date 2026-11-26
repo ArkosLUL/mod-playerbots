@@ -15,6 +15,8 @@ class PlayerbotAI;
 
 namespace UldVezax
 {
+struct VezaxEncounterState;
+
 enum class VezaxFormation
 {
     Outside,
@@ -28,10 +30,11 @@ VezaxFormation ReadVezaxFormation(PlayerbotAI* botAI);
 bool VezaxFormationActive(PlayerbotAI* botAI);
 
 float VezaxSlotTolerance(Player* bot);
-void EnsureVezaxSlotAssignments(Player* bot);
+void EnsureVezaxSlotAssignments(VezaxEncounterState& state, Player* bot);
 bool TryGetVezaxSlot(Player* bot, Position& position);
 
 bool IsVezaxRaidPositionDue(PlayerbotAI* botAI, Player* bot);
+void UpdateVezaxCamp(VezaxEncounterState& state, PlayerbotAI* botAI);
 }
 
 #endif

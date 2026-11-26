@@ -9,14 +9,21 @@
 #include "Creature.h"
 #include "Map.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "Timer.h"
 #include "Unit.h"
+#include "VezaxStateWrite.h"
 
 #include <unordered_map>
 
 namespace UldVezax
 {
 RaidInstanceState<VezaxEncounterState> vezaxEncounterStates;
+
+VezaxEncounterState const* VezaxStateOf(PlayerbotAI* botAI)
+{
+    return VezaxEncounterActive(botAI) ? vezaxEncounterStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+}
 
 struct VezaxHushedPets
 {

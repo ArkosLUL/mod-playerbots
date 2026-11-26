@@ -12,6 +12,7 @@
 #include "Timer.h"
 #include "UldHardMode.h"
 #include "VezaxCamp.h"
+#include "VezaxStateWrite.h"
 
 namespace UldVezax
 {
@@ -22,6 +23,8 @@ void TickVezax(PlayerbotAI* botAI)
         VezaxEncounterState& state = vezaxEncounterStates.For(botAI->GetBot()->GetInstanceId());
         if (!state.engageMs)
             state.engageMs = getMSTime();
+
+        UpdateVezaxCamp(state, botAI);
     }
 
     if (!RaidObs::Active())
