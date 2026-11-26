@@ -1478,7 +1478,7 @@ bool YoggSaronBeaconDragAction::ReturnHealed()
         return true;
     }
 
-    Position const& spot = ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT;
+    Position const& spot = YoggSaronPhaseThreeSpot(bot);
     if (bot->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS ||
         !YoggSaronWalkMakingProgress(botAI, "beaconreturn", spot))
         return false;
@@ -1599,7 +1599,7 @@ bool YoggSaronGuardianControlAction::Execute(Event /*event*/)
 
 bool YoggSaronGuardianControlAction::ControlPhaseThree()
 {
-    Position const& spot = ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT;
+    Position const& spot = YoggSaronPileSpot(bot);
 
     GuidVector const targets = GetYoggSaronGuardiansInSight(botAI);
     struct LooseGuardian
@@ -1627,6 +1627,9 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
         }
         else if (YoggSaronTauntFadesShort(bot, unit))
             loose.push_back({YoggSaronLooseGuardianTier(bot, unit), bot->GetDistance(unit), unit, true, false});
+
+        if (!YoggSaronPileHolds(bot, unit))
+            continue;
 
         if (bot->IsWithinMeleeRange(unit))
             inReach.push_back(unit);
@@ -1656,6 +1659,9 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
                                           Player* tank = caster ? caster->ToPlayer() : nullptr;
                                           return tank && (tank == bot || PlayerbotAI::IsTank(tank));
                                       }))
+                continue;
+
+            if (!chain && !raidersOnly && YoggSaronLighterPile(bot, guardian))
                 continue;
 
             if (Taunt(guardian))
@@ -1737,7 +1743,7 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
     }
 
     Unit* current = AI_VALUE(Unit*, "current target");
-    bool const currentHeld = IsYoggSaronHoldableGuardian(current) &&
+    bool const currentHeld = IsYoggSaronHoldableGuardian(current) && YoggSaronPileHolds(bot, current) &&
                              current->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_PHASE_3_MELEE_GUARDIAN_RANGE;
     float const currentLead = currentHeld ? YoggSaronTankThreatLead(bot, current) : 0.0f;
     bool const comfortable = hold && !inReach.empty() && holdLead > ULDUAR_YOGG_SARON_TANK_THREAT_SWITCH_LEAD &&
@@ -1745,7 +1751,20 @@ bool YoggSaronGuardianControlAction::ControlPhaseThree()
     if (comfortable)
         hold = YoggSaronPileTarget(bot, inReach, current);
 
-    if (!hold || current == hold)
+    if (!hold)
+    {
+        Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+        if (!IsYoggSaronHoldableGuardian(current) || YoggSaronPileHolds(bot, current) || !yogg || !yogg->IsAlive() ||
+            !bot->IsWithinMeleeRange(yogg))
+            return false;
+
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "yogg.tankhold", "yogg");
+
+        return Attack(yogg);
+    }
+
+    if (current == hold)
         return false;
 
     if (currentHeld && !comfortable &&

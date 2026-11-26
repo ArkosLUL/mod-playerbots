@@ -90,6 +90,8 @@ const Position ULDUAR_YOGG_SARON_P1_RANGED_SPOT = Position(1958.78f, -25.587f, 3
 const Position ULDUAR_YOGG_SARON_HANDOVER_MELEE_SPOT = Position(1973.315f, -5.246f, 324.889f);
 const Position ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT = Position(1998.5377f, -22.90317f, 324.8895f);
 const Position ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT = Position(2018.7628f, -18.896868f, 327.07245f);
+const Position ULDUAR_YOGG_SARON_PHASE_3_PILE_SPOTS[ULDUAR_YOGG_SARON_PHASE_3_PILE_COUNT] = {
+    Position(1998.17f, -15.41f, 325.11f), Position(1998.10f, -30.39f, 324.97f)};
 const std::vector<Position> ULDUAR_YOGG_SARON_PHASE_3_RANGED_STANDBY_SPOTS = {
     Position(2019.18f, -29.08f, 327.154f), Position(2015.72f, -9.16f, 327.155f),
     Position(2016.95f, -39.03f, 327.678f), Position(2010.26f, -0.55f, 327.291f)};

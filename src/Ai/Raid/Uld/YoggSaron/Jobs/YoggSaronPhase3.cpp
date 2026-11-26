@@ -65,6 +65,9 @@ namespace UldYoggSaron
 {
 Position const& YoggSaronPhaseThreeSpot(Player* bot)
 {
+    if (PlayerbotAI::IsTank(bot))
+        return YoggSaronPileSpot(bot);
+
     if (!PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot))
         return ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT;
 

@@ -82,8 +82,6 @@ std::array<YoggSaronBeaconLane, 3> const YOGG_SARON_BEACON_LANES = {
       &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTHEAST, "northeast"}}};
 }
 
-namespace
-{
 uint32 YoggSaronTauntSpellId(Player* player)
 {
     switch (player->getClass())
@@ -103,6 +101,8 @@ uint32 YoggSaronTauntSpellId(Player* player)
     }
 }
 
+namespace
+{
 std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature*> const& unmarked,
                                                  uint32 tauntWithinMs)
 {
