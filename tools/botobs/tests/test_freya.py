@@ -18,7 +18,8 @@ melee bot joining a ranged one on a Gift after its walk away from it was cut, wh
 the lashers and spreads a DoT off it once and once onto it. An eighth pins a melee bot walking through a live
 Nature Bomb and dying to it, while another charges into it, and a ninth a bomb landing at two bots' feet, one ordering its escape at once and one 5.2 s later. A tenth
 pins the back line near a submerged lasher pack, one walking clear in the submerge, the lasher damage on it
-after the wake and an Army's ghoul on one of two lashers that woke onto it, an eleventh a low lasher chasing a
+after the wake and an Army's ghoul on one of two lashers that woke onto it, cast in place or after a walk to the
+camp anchor, an eleventh a low lasher chasing a
 melee bot that bails from it twice, once with the Snaplasher up, while a melee bot beside it bails once, and a
 twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. A thirteenth
 pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
@@ -795,8 +796,31 @@ class Submerge(unittest.TestCase):
             woke_snap(66000, HEALER_TWO, NEAR),
             woke_snap(69500, GHOUL, NEAR),
         ]
-        self.assertIn("; 2 of 2 woke onto the back line; Army -0.5s, the back line a median 14 yd from its caster "
-                      "at the wake, ghouls on 1 of the 2 still up once they were out; ",
+        self.assertIn("; 2 of 2 woke onto the back line; Army -0.5s after 0 'freya army walk' order(s), cast 21 yd from "
+                      "the camp anchor, the back line a median 14 yd from its caster at the wake, ghouls on 1 of the 2 "
+                      "still up once they were out; ",
+                      printed(fr.show_submerge, load(records)))
+
+    def test_an_army_walked_to_the_camp_anchor_in_the_submerge(self):
+        def walk(t: int, x: float) -> dict:
+            return {"t": t, "e": "move", "g": MAIN, "k": "point", "x": x, "y": -50.0, "z": 425.3, "ok": 1,
+                    "by": fr.ARMY_WALK_ACTION}
+
+        arrived = submerge_snap(62900, 2368.0, (2352.0, -55.0))
+        arrived["u"] = [[MAIN, 2376.0, -50.0, 425.3, 0, 100, 100, 0] if row[0] == MAIN else row
+                        for row in arrived["u"]]
+        records = submerge_pull() + [
+            {"t": 0, "e": "unit", "g": GHOUL, "en": 24207, "n": "Army of the Dead Ghoul"},
+            walk(60500, 2375.0),
+            walk(61500, 2375.0) | {"ok": 0},
+            walk(62000, 2376.0),
+            arrived,
+            cast(63000, MAIN, fr.ARMY_OF_THE_DEAD),
+            walk(66000, 2360.0),
+            woke_snap(66000, HEALER_TWO, NEAR),
+            woke_snap(71600, GHOUL, NEAR),
+        ]
+        self.assertIn("; Army +3.0s after 2 'freya army walk' order(s), cast 4 yd from the camp anchor, ",
                       printed(fr.show_submerge, load(records)))
 
     def test_trio_pull_has_no_lasher_wave(self):

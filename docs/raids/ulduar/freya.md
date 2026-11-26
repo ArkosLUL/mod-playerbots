@@ -647,7 +647,7 @@ stay above it.
   zeroes Explosive Trap for the wave: traps share a **30s category cooldown** and only one may be down.
 - `freya summon army` opens Army of the Dead on the wave. Its ghouls AoE-taunt through **43263**, **15 yd**
   round each ghoul, whose script filters only `isWorldBoss()` targets, so **cast on time it is the wave**:
-  the only thing that takes a lasher off a bot at all. They spawn on the DK in melee, so they take a lasher
+  the only thing that takes a lasher off a bot at all. They spawn on the DK, so they take a lasher
   that woke onto a back-line bot only while the back line stands near him: within 22 yd of him at the wake,
   61 of 71 such lashers and 1 of 23 waves with 100k+ lasher damage on the back line over the next 30s;
   farther, 11 of 47 and 8 of 18 (windows 14-21). Ghouls holding 7-10 of 10 lashers by +5.5s let through
@@ -656,6 +656,15 @@ stay above it.
   matches on the name, and the Ulduar burst gate holds that list until Attuned to Nature drops, the whole
   add phase. Without it a wave runs the raid: ghouls on **4%** of lasher time against 50-61% with a working Army,
   **920k** and 7 deaths, and Eonar's Gift healed the unfinished pack from ~18% to ~66% each.
+- **The Army is cast at the back line** (user's choice 2026-11-26, a one-window trial; not yet verified in a
+  pull). While a lasher of the uncovered wave is still submerged (`HasUncoveredFreyaLasher(…, true)`), the
+  non-tank bot DK whose turn it is, Army ready and free to walk, runs `freya army walk` (`ACTION_RAID + 2`) to
+  `GetFreyaArmyWalkSpot`: `ULDUAR_FREYA_ARMY_CAMP_STOP` (5 yd) from the camp anchor on his side, turned in
+  sweep steps off live beams and bombs. The cast waits until he is within `_ARMY_CAMP_REACH` (8 yd) of the
+  anchor and stands still (`CanCastSpell` refuses a moving caster). `MOVEMENT_COMBAT`, so escapes win and
+  `reach melee` waits; latched up to `_ARMY_WALK_LATCH_MS` (5 s, the submerge) while the spot stays within 8 yd
+  of the anchor. At the wake, with no anchor, rooted, or as a tank he casts where he stands; a walk with no path
+  casts at once. In window 56 the turn DK stood 9-40 yd from the anchor at the spawn, a median of about 23.
 - **One Army per lasher wave** (`IsFreyaArmyTurn`, `HasUncoveredFreyaLasher`). There are two lasher waves,
   one per random set of three, 1-5 min apart, and 42650's 10 min cooldown (6 with Night of the Dead)
   outlasts the gap, so one DK never covers both. The lowest-GUID in-combat bot DK with it ready casts.
@@ -878,7 +887,9 @@ line, those there 8s or more and hitting a player, what the ranged in reach of o
 Gift up, the share on it), and the back line's bails from one hitting them; `--submerge` per lasher wave, the ranged and
 healers within 18 yd of a lasher at its spawn and its wake 5s later, the camp's orders meanwhile and those
 ending 18 yd clear, the lashers whose first target after the wake was one of them, the Army's cast against the
-spawn, its caster's median distance from them at the wake and how many of those lashers ghouls held once out,
+spawn, the `freya army walk` orders in the submerge, the caster's distance from the camp anchor (lowest-guid
+living ranged bot) at the cast, his median distance from them at the wake and how many of those lashers ghouls
+held once out,
 and the lashers' melee and Flame Lash on them over the 30s after the wake; `--bombs` per
 action and role, the orders from outside every live bomb's avoid radius whose straight walk passes inside one
 and the charges landing inside one, those then hit by it, how soon each non-tank a bomb landed on (1.5 yd)

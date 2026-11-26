@@ -13,8 +13,13 @@ namespace UldFreya
 {
 bool IsFreyaArmyTurn(PlayerbotAI* botAI);
 
-bool HasUncoveredFreyaLasher(PlayerbotAI* botAI, FreyaWaveState const& state);
+bool HasUncoveredFreyaLasher(PlayerbotAI* botAI, FreyaWaveState const& state, bool submergedOnly = false);
 
+bool CanFreyaArmyCastNow(PlayerbotAI* botAI, Player* bot);
+
+Position GetFreyaArmyWalkSpot(PlayerbotAI* botAI, Position const& camp);
+
+bool IsFreyaArmyWalkDue(PlayerbotAI* botAI, Player* bot);
 bool IsFreyaSummonArmyDue(PlayerbotAI* botAI, Player* bot);
 }
 

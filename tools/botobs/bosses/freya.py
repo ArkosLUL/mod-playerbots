@@ -15,8 +15,9 @@
                              hitting a player shot (the Gift, while one was up), and the back line's bails from
                              one hitting them
     freya.py <file> --submerge  per lasher wave, the back line near the pack while it is submerged, the camp's
-                             orders then, the Army's ghouls on the lashers that woke onto the back line, and
-                             the lasher damage on the back line after it wakes
+                             orders then, the Army's walk to the camp and where it was cast, its ghouls on the
+                             lashers that woke onto the back line, and the lasher damage on the back line after
+                             it wakes
     freya.py <file> --bombs  Nature Bomb walks and charges into a live bomb per action, how soon a bot a bomb landed
                              on ordered its escape, and how each bot a bomb killed got there
     freya.py <file> --crossings  beam dodges ending in a low lasher's blast, lasher bails ending in a beam's
@@ -84,7 +85,9 @@ What the generic views miss here:
   Lash on them over `WAKE_WINDOW_MS` from the wake. A lasher woke onto the back line when its first target within
   `WAKE_PICK_MS` of the wake is a ranged DPS or healer. The wave's Army is the first cast from `ARMY_LEAD_MS`
   before its spawn to its end; its caster's distance is read in the first snapshot of that window showing him, and
-  the ghouls' hold at `ARMY_OUT_MS` after the cast or `WAKE_CHECK_MS` after the wake, whichever is later.
+  the ghouls' hold at `ARMY_OUT_MS` after the cast or `WAKE_CHECK_MS` after the wake, whichever is later. The
+  walk counts every `freya army walk` order in the submerge; the camp anchor is the lowest-guid living ranged bot
+  in the snapshot at the cast.
 - **A crossing is an escape order's destination in the other hazard.** `--crossings` reads the snapshot before
   each beam dodge, melee lasher bail and `freya ranged camp` bail (tanks left out): a dodge counts when its point
   lies inside the blast of a lasher under the bail line, a bail when its point lies inside a live beam's dodge
@@ -188,6 +191,7 @@ WAKE_WINDOW_MS = 30000
 WAKE_PICK_MS = 3000
 WAKE_CHECK_MS = 4000
 ARMY_OF_THE_DEAD = 42650
+ARMY_WALK_ACTION = "freya army walk"
 ARMY_LEAD_MS = 3000
 ARMY_OUT_MS = 8500
 FLAME_LASH = 62608
@@ -938,9 +942,22 @@ def submerge_counts(trace: Trace, wave: dict) -> dict:
             "damage": damage, **army_pickup(trace, wave, members, wake)}
 
 
+def camp_anchor_gap(trace: Trace, guid: int, when: int) -> float | None:
+    """How far this bot stood from the camp anchor, the lowest-guid living ranged bot, in the snapshot at `when`."""
+    snaps = frames(trace)
+    if not snaps:
+        return None
+    index = max(bisect.bisect_right([snap["t"] for snap in snaps], when) - 1, 0)
+    rows = {row[0]: row for row in snaps[index].get("u", []) if row[5] > 0}
+    anchor = min((g for g in rows if trace.role(g) == "ranged" and g not in trace.humans), default=None)
+    return dist2(rows[guid][1:3], rows[anchor][1:3]) if anchor and guid in rows else None
+
+
 def army_pickup(trace: Trace, wave: dict, members: set, wake: int) -> dict:
     army = next((rec for rec in trace.of("cast") if rec.get("sp") == ARMY_OF_THE_DEAD and not rec.get("tr")
                  and trace.role(rec.get("s")) != "?" and wave["t"] - ARMY_LEAD_MS <= rec["t"] <= wave["end"]), None)
+    walks = sum(1 for rec in trace.of("move")
+                if rec.get("by") == ARMY_WALK_ACTION and rec.get("ok") and wave["t"] <= rec["t"] < wake)
     ghouls = {guid for guid, entry in trace.entries.items() if entry == NPC_ARMY_GHOUL}
     first: dict[int, int] = {}
     gaps: list[float] = []
@@ -965,6 +982,7 @@ def army_pickup(trace: Trace, wave: dict, members: set, wake: int) -> dict:
         alive = [rows[guid] for guid in woke_on if guid in rows and rows[guid][5] > 0]
         up, held = len(alive), sum(1 for row in alive if row[7] in ghouls)
     return {"army": army["t"] - wave["t"] if army else None, "dk_gap": statistics.median(gaps) if gaps else None,
+            "walks": walks, "camp_gap": camp_anchor_gap(trace, army["s"], army["t"]) if army else None,
             "picked": len(first), "woke_on": len(woke_on), "up": up, "held": held}
 
 
@@ -984,8 +1002,10 @@ def show_submerge(trace: Trace) -> None:
             army = "no Army"
         else:
             gap = "-" if c["dk_gap"] is None else f"{c['dk_gap']:.0f}"
-            army = (f"Army {c['army'] / 1000:+.1f}s, the back line a median {gap} yd from its caster at the wake, "
-                    f"ghouls on {c['held']} of the {c['up']} still up once they were out")
+            camp = "-" if c["camp_gap"] is None else f"{c['camp_gap']:.0f}"
+            army = (f"Army {c['army'] / 1000:+.1f}s after {c['walks']} '{ARMY_WALK_ACTION}' order(s), cast {camp} yd "
+                    f"from the camp anchor, the back line a median {gap} yd from its caster at the wake, ghouls on "
+                    f"{c['held']} of the {c['up']} still up once they were out")
         print(f"  {clock(wave['t'])} lashers: back line within {c['standoff']:g} yd of a lasher {near[0]} of "
               f"{len(c['spawn'])} at the spawn, {near[1]} of {len(c['wake'])} at the wake (nearest, median {medians} "
               f"yd); {c['orders']} '{CAMP_ACTION}' order(s) in the submerge, {c['clear']} ending {c['standoff']:g} yd "

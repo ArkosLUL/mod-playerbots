@@ -187,6 +187,7 @@ void DefineFreya(EncounterBuilder& e)
     e.Node<FreyaKiteSnaplasherTrigger, FreyaKiteSnaplasherAction>(ACTION_RAID + 3);
     e.Node<FreyaFrostNovaLashersTrigger, FreyaFrostNovaLashersAction>(ACTION_RAID + 2);
     e.Node<FreyaTrapLashersTrigger, FreyaTrapLashersAction>(ACTION_RAID + 2);
+    e.Node<FreyaArmyWalkTrigger, FreyaArmyWalkAction>(ACTION_RAID + 2);
     e.Node<FreyaSummonArmyTrigger, FreyaSummonArmyAction>(ACTION_RAID + 2);
     e.Node<FreyaRangedCampTrigger, FreyaRangedCampAction>(ACTION_RAID);
 
