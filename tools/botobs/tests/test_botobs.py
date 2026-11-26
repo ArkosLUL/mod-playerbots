@@ -1279,6 +1279,22 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(hodir.cache_closing_ms([(107000, 149000), (181000, 190000)]), 0)
         self.assertEqual(hodir.cache_closing_ms([(150000, 160000)], since=155000), 5000)
 
+    def test_update_gap_reads_the_map_update_off_the_snapshot_stamps(self):
+        self.assertEqual(hodir.update_gap([0, 250, 500, 750, 1000]), (250, 250))
+        starved = [0, 600, 1250, 1850, 2500, 3400]
+        self.assertEqual(hodir.update_gap(starved), (650, 650))
+        self.assertGreater(hodir.update_gap(starved)[0], hodir.STARVED_GAP_MS)
+        self.assertIsNone(hodir.update_gap([100]))
+
+    def test_idle_since_pull_needs_no_target_and_no_step_off_the_first_fight_spot(self):
+        idle = [(-500, 1990.0, -280.0, 0), (0, 1998.0, -288.0, 0), (20000, 1998.0, -288.0, 0)]
+        self.assertTrue(hodir.idle_since_pull(idle))
+        targeted = [(0, 1998.0, -288.0, 0), (500, 1998.0, -288.0, 4294968292)]
+        self.assertFalse(hodir.idle_since_pull(targeted))
+        walked = [(0, 1998.0, -288.0, 0), (500, 1998.0, -285.0, 0)]
+        self.assertFalse(hodir.idle_since_pull(walked))
+        self.assertFalse(hodir.idle_since_pull([(-500, 1998.0, -288.0, 0)]))
+
     def test_cold_stacks_at_death_counts_a_row_stripped_just_before(self):
         death = {"t": 127133, "auras": [[62039, 5, 12000, 1, 107948, 127121, 0], [62038, 1, -1, 2, 32, 127121, 0]]}
         self.assertEqual(hodir.cold_stacks_at_death(death), 5)

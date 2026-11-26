@@ -1010,3 +1010,51 @@ walking under ~9% (11.0); no new tank or Frozen Blows death. Pace +3-5k, too lit
    for A and C, not yet for B.
 
 **Shared code touched:** none.
+
+## Round 12 (2026-11-26, on Custom 616c370a8)
+
+**Data.** No new window: the newest report is still window 55d (`window55d-hodir.md`, session scratchpad
+`window55r/window55d/`), build `82c682723`, 30 of 30 valid, no wipe. R11 is merged (`6b4dff7bb`) but no window ran
+on it. Deaths per pull as in R11 (uld20 4, uld9, uld30, uld18, uld24 1 each, the rest 0). Re-read all 30 traces'
+`--blocks` and `--pace` for the last wave, and uld18's and uld24's threat deaths (scratch).
+
+**Stop rules.** Not polished: cache kills A 6, B 4, C 6 of 10. Not stuck: R11 is untested and this round builds the
+user's answer to R11 Q1.
+
+**R11 verdict.** Not testable: no window on `6b4dff7bb`. Its checks stand (R11 in history): re-aims ≤2 a pull, his
+walking after re-aims ≤20 yd a pull, off-tank new holds settling ~5.5 yd off, melee out of reach from him walking
+under ~9%.
+
+**Picked: the last wave on the cache timer** (a plan change, approved as R11 Q1). The third cast starts
+2:24.7-2:26.7 and its blocks spawn 2:34.9-2:36.6, 23-25 s before the cache shatters, so its fire comes ~2:50 at best.
+Ranged bot-seconds on those blocks before 3:00 (`--blocks`, new): every miss was over 12% at the landing and spent
+32-162 (uld25 90, uld1 91, uld7 149, uld28 32; uld2 56, uld17 110, uld11 117, uld29 138, uld5 145, uld26 162; uld27
+33, uld24 46, uld3 102, uld15 111). Kept pulls: 9 under 12% at the landing (0), 6 over it at 12.2-13.9% (3-30), uld30
+killed him before it. Sized at each pull's ranged rate on him (`--blocks`, 11.0-14.8k a bot-second, so a ceiling) over
+0-3:00, against its gap (`--pace`): uld25 +6.6k against 5.2k converts; uld27 +2.4/4.9k, uld28 +2.2/5.6k, uld24
++3.3/5.7k, uld2 +4.6/6.9k close about half, which R11's +3-5k may finish; the other nine stay 8-42k short.
+
+**Fix** (Hodir files only): `CollectHodirBreakers` (`Jobs/HodirTargets.cpp`) seats no helper-block breaker while
+`65272` on him has under `ULDUAR_HODIR_LAST_WAVE_CACHE_MS` 30000 left (`Aura::GetDuration`, DBC duration index 25 =
+180000); once it has expired (aura gone), the 12% rule alone, as before. Trapped raiders keep their breakers
+(`IsHodirTrappedAllyBreaker` untouched), and `blockRank` is left alone during the skip, as under 12%. Same timer at 10
+and 25, both modes; with a player it only changes the bots' targets. Reader: `--blocks` prints, for a wave alive in
+2:30-3:00, its bot-seconds on ice there (`cache_closing_ms`, tested). Boss doc: the helper-block paragraph, § Pace,
+"What a trace answers".
+
+**Next window should show** (`--blocks`): "0s in the cache's last 30s" in every pull (misses 32-162 now); no
+ranged on helper ice from the third landing to 3:00 unless it is a trapped raider; cache kills A 7-8 (uld25, maybe
+uld28), C 7-8 (uld27, uld24), B ~5 (uld2), with R11; no new deaths. If he is over 12% at 3:00, breakers resume on
+that wave then. Watch boss dps over 2:45-3:00 in pulls over 12% at the third landing: the misses ran 114-164k at
+117-162 s of last-wave ice and 215-230k at 32-56 s (between, mixed: uld25 291k at 90 s; four of the five worst are
+B), so nothing seen says that wave's fire and clouds paid back, though gear confounds it.
+
+**Second failure looked at, not fixed:** the ranged threat pulls (uld18, uld24). Both victims are fire mages, dead
+1:02.9 / 1:03.1, just before the first Frozen Blows window. In uld24 his target went tank → mage (0:57.3) → tank →
+off-tank → tank → mage (1:01.3-1:03.5), the mage having walked to a Storm Power carrier at 0:59.8 (`hodir collect
+storm power`); uld18 shows only a 0.2 s target gap at the death. The trace has no threat column, so the cause is open
+and the fix not small.
+
+**Questions (user).** None new; R11 Q2 returns in R13 with window 56's figures.
+
+**Shared code touched:** none.
