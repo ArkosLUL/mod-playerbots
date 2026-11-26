@@ -7,7 +7,7 @@
 #include "RaidDirectTargeting.h"
 #include "RaidRedirectThreat.h"
 #include "ToCSharedActions.h"
-#include "ToCHelpers_TwinValkyr.h"
+#include "TwinValkyrOrbs.h"
 
 class TwinValkyrInterruptPactAction : public Action
 {
@@ -22,16 +22,16 @@ class TwinValkyrEssenceActionBase : public MovementAction
 {
 public:
     TwinValkyrEssenceActionBase(PlayerbotAI* botAI, std::string const name,
-                                TrialOfTheCrusaderHelpers::TwinEssenceReason reason)
+                                ToCTwinValkyr::TwinEssenceReason reason)
         : MovementAction(botAI, name), _reason(reason) {}
     bool Execute(Event event) override;
 
 protected:
-    bool AcquireEssence(TrialOfTheCrusaderHelpers::TwinColour colour);
+    bool AcquireEssence(ToCTwinValkyr::TwinColour colour);
 
 private:
-    TrialOfTheCrusaderHelpers::TwinEssenceReason const _reason;
-    TrialOfTheCrusaderHelpers::TwinWaitBudget _orbWait;
+    ToCTwinValkyr::TwinEssenceReason const _reason;
+    ToCTwinValkyr::TwinWaitBudget _orbWait;
 };
 
 class TwinValkyrSwapEssenceForTouchAction : public TwinValkyrEssenceActionBase
@@ -40,7 +40,7 @@ public:
     static constexpr char const* Name = "twin valkyr swap essence for touch";
 
     TwinValkyrSwapEssenceForTouchAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, TrialOfTheCrusaderHelpers::TwinEssenceReason::Touch) {}
+        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Touch) {}
 };
 
 class TwinValkyrSwapEssenceForVortexAction : public TwinValkyrEssenceActionBase
@@ -49,7 +49,7 @@ public:
     static constexpr char const* Name = "twin valkyr swap essence for vortex";
 
     TwinValkyrSwapEssenceForVortexAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, TrialOfTheCrusaderHelpers::TwinEssenceReason::Vortex) {}
+        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Vortex) {}
 };
 
 class TwinValkyrTakeBaseEssenceAction : public TwinValkyrEssenceActionBase
@@ -58,7 +58,7 @@ public:
     static constexpr char const* Name = "twin valkyr take base essence";
 
     TwinValkyrTakeBaseEssenceAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, TrialOfTheCrusaderHelpers::TwinEssenceReason::Base) {}
+        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Base) {}
 };
 
 class TwinValkyrWalkToNextPortalAction : public MovementAction
@@ -70,7 +70,7 @@ public:
     bool Execute(Event event) override;
 
 private:
-    TrialOfTheCrusaderHelpers::TwinWaitBudget _orbWait;
+    ToCTwinValkyr::TwinWaitBudget _orbWait;
 };
 
 class TwinValkyrCastVortexRaidCoverAction : public Action
@@ -100,7 +100,7 @@ public:
     bool Execute(Event event) override;
 
 private:
-    TrialOfTheCrusaderHelpers::TwinWaitBudget _orbWait;
+    ToCTwinValkyr::TwinWaitBudget _orbWait;
 };
 
 class TwinValkyrDodgeOrbAction : public MovementAction

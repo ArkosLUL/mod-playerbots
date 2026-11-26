@@ -12,9 +12,12 @@
 #include "RaidOpener.h"
 #include "RogueActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_TwinValkyr.h"
+#include "TwinValkyrCommon.h"
+#include "TwinValkyrLust.h"
+#include "TwinValkyrTanks.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCTwinValkyr;
 
 namespace
 {

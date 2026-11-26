@@ -7,6 +7,18 @@
 #ifndef PLAYERBOTS_TOCTWINVALKYR_H
 #define PLAYERBOTS_TOCTWINVALKYR_H
 
-#include "ToCHelpers_TwinValkyr.h"
+#include "TwinValkyrDoor.h"
+#include "TwinValkyrEssence.h"
+
+namespace TrialOfTheCrusaderHelpers
+{
+using ToCTwinValkyr::GetEssencePortal;
+using ToCTwinValkyr::GetTwinDoorStand;
+using ToCTwinValkyr::GetWantedEssence;
+using ToCTwinValkyr::TwinDoorRole;
+using ToCTwinValkyr::TwinDoorStand;
+using ToCTwinValkyr::TwinValkyrArrived;
+using ToCTwinValkyr::TwinValkyrMustSwapEssence;
+}
 
 #endif
