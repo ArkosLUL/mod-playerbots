@@ -11,9 +11,12 @@
 #include <vector>
 
 #include "XT002Common.h"
+#include "XT002State.h"
 
 namespace UldXT002
 {
+void ElectXT002BuffTank(XT002BuffTankState& state, Player* bot, Unit* xt002);
+
 Player* GetXT002BuffTank(Player* bot, Unit* xt002);
 
 Player* GetXT002BuffTarget(PlayerbotAI* botAI, std::string const& spell);
@@ -23,6 +26,8 @@ struct XT002BombHealLatch
     Player* carrier = nullptr;
     bool sent = false;
 };
+
+void UpdateXT002BombHeals(XT002BombHealState& state, Player* bot);
 
 XT002BombHealLatch GetXT002BombHealLatch(Player* bot);
 

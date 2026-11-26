@@ -7,12 +7,12 @@
 #ifndef PLAYERBOTS_ULDXT002STATE_H
 #define PLAYERBOTS_ULDXT002STATE_H
 
-#include <unordered_map>
-
 #include "Define.h"
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
+
+class Player;
+class PlayerbotAI;
 
 namespace UldXT002
 {
@@ -24,21 +24,23 @@ struct XT002BuffTankState
     uint32 lastAskedMs = 0;
 };
 
-struct XT002ThreatBrakeState
-{
-    RaidObs::ObsGuidSet braked{"xt002.brake"};
-    std::unordered_map<ObjectGuid, uint32> readMs;
-};
-
 struct XT002BombHealState
 {
     RaidObs::ObsGuidMap<ObjectGuid> healers{"xt002.bombheal"};
     RaidObs::ObsGuidSet inReach{"xt002.bombnear"};
 };
 
-extern RaidInstanceState<XT002BuffTankState> xt002BuffTankStates;
-extern RaidInstanceState<XT002ThreatBrakeState> xt002ThreatBrakeStates;
-extern RaidInstanceState<XT002BombHealState> xt002BombHealStates;
+struct XT002State
+{
+    XT002BuffTankState buffTank;
+    RaidObs::ObsGuidSet braked{"xt002.brake"};
+    XT002BombHealState bombHeal;
+    uint32 refreshMs = 0;
+};
+
+XT002State const* XT002StateOf(Player* bot);
+void SetXT002Braked(Player* bot, bool braked);
+void TickXT002(PlayerbotAI* botAI);
 }
 
 #endif

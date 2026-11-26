@@ -6,6 +6,8 @@
 
 #include "XT002Threat.h"
 
+#include <unordered_set>
+
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -23,16 +25,23 @@ bool IsXT002ThreatBraked(Player* bot, Unit* xt002)
     if (!bot || !bot->GetInstanceId() || !IsRaidDpsBot(bot))
         return false;
 
-    XT002ThreatBrakeState& state = xt002ThreatBrakeStates.For(bot->GetInstanceId());
+    XT002State const* state = XT002StateOf(bot);
     ObjectGuid const guid = bot->GetGUID();
-    bool const held = state.braked.count(guid) != 0;
+    bool const held = state && state->braked.count(guid) != 0;
 
     uint32 const now = getMSTime();
-    auto const stamp = state.readMs.find(guid);
-    if (stamp != state.readMs.end() && stamp->second == now)
-        return held;
+    thread_local uint32 readInstance = 0;
+    thread_local uint32 readMs = 0;
+    thread_local std::unordered_set<ObjectGuid> read;
+    if (readInstance != bot->GetInstanceId() || readMs != now)
+    {
+        readInstance = bot->GetInstanceId();
+        readMs = now;
+        read.clear();
+    }
 
-    state.readMs[guid] = now;
+    if (!read.insert(guid).second)
+        return held;
 
     bool brake = false;
     if (bot->IsAlive() && xt002 && xt002->IsAlive() && xt002->IsInCombat() && xt002->CanHaveThreatList())
@@ -45,10 +54,8 @@ bool IsXT002ThreatBraked(Player* bot, Unit* xt002)
         }
     }
 
-    if (brake && !held)
-        state.braked.insert(guid);
-    else if (!brake && held)
-        state.braked.erase(guid);
+    if (brake != held)
+        SetXT002Braked(bot, brake);
 
     return brake;
 }

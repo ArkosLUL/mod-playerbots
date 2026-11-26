@@ -16,6 +16,7 @@
 #include "XT002Triggers.h"
 #include "XT002Common.h"
 #include "XT002Healing.h"
+#include "XT002State.h"
 
 using namespace UldXT002;
 
@@ -104,6 +105,8 @@ void DefineXT002(EncounterBuilder& e)
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
              "sacred shield on main tank", "earth shield on main tank", "power word: shield on main tank",
              "renew on main tank"});
+
+    e.Tick(&TickXT002);
 }
 }
 

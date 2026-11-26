@@ -82,18 +82,17 @@ Player* NearestFreeXT002BombHealer(XT002BombHealState const& state, std::vector<
 }
 }
 
-Player* GetXT002BuffTank(Player* bot, Unit* xt002)
+void ElectXT002BuffTank(XT002BuffTankState& state, Player* bot, Unit* xt002)
 {
     Group* group = bot->GetGroup();
     if (!group || !xt002 || !xt002->IsInCombat() || !bot->GetInstanceId())
-        return nullptr;
+        return;
 
     Player* holder = GetXT002TankRoles(bot, xt002).holder;
     if (!holder)
-        return nullptr;
+        return;
 
     uint32 const now = getMSTime();
-    XT002BuffTankState& state = xt002BuffTankStates.For(bot->GetInstanceId());
 
     if (!state.lastAskedMs || getMSTimeDiff(state.lastAskedMs, now) > ULDUAR_XT002_BUFF_TANK_STALE_MS)
     {
@@ -119,8 +118,19 @@ Player* GetXT002BuffTank(Player* bot, Unit* xt002)
             state.candidate.Clear();
         }
     }
+}
 
-    return FindLivingMember(group, state.tank.Get());
+Player* GetXT002BuffTank(Player* bot, Unit* xt002)
+{
+    Group* group = bot->GetGroup();
+    if (!group || !xt002 || !xt002->IsInCombat() || !bot->GetInstanceId())
+        return nullptr;
+
+    XT002State const* state = XT002StateOf(bot);
+    if (!state)
+        return nullptr;
+
+    return FindLivingMember(group, state->buffTank.tank.Get());
 }
 
 Player* GetXT002BuffTarget(PlayerbotAI* botAI, std::string const& spell)
@@ -157,19 +167,15 @@ std::vector<Player*> GetXT002BombCarriers(Player* bot)
     return carriers;
 }
 
-XT002BombHealLatch GetXT002BombHealLatch(Player* bot)
+void UpdateXT002BombHeals(XT002BombHealState& state, Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group || !bot->GetInstanceId() || !PlayerbotAI::IsHeal(bot))
-        return {};
+        return;
 
     std::vector<Player*> const carriers = GetXT002BombCarriers(bot);
-    XT002BombHealState* state = xt002BombHealStates.Find(bot->GetInstanceId());
-    if (carriers.empty() && (!state || state->healers.empty()))
-        return {};
-
-    if (!state)
-        state = &xt002BombHealStates.For(bot->GetInstanceId());
+    if (carriers.empty() && state.healers.empty())
+        return;
 
     std::vector<Player*> healers;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -188,50 +194,62 @@ XT002BombHealLatch GetXT002BombHealLatch(Player* bot)
 
     std::vector<ObjectGuid> released;
     std::vector<ObjectGuid> outOfReach;
-    for (auto const& [carrierGuid, healerGuid] : state->healers)
+    for (auto const& [carrierGuid, healerGuid] : state.healers)
     {
         Player* carrier = FindByGuid(carriers, carrierGuid);
         Player* healer = FindByGuid(healers, healerGuid);
         if (!carrier || !healer || !CanGoToXT002BombCarrier(healer))
             released.push_back(carrierGuid);
-        else if (state->inReach.count(carrierGuid) && healer->GetExactDist2d(carrier) > healRange)
+        else if (state.inReach.count(carrierGuid) && healer->GetExactDist2d(carrier) > healRange)
             (covered(carrier) ? released : outOfReach).push_back(carrierGuid);
     }
 
     for (ObjectGuid const& carrier : released)
     {
-        state->healers.erase(carrier);
-        state->inReach.erase(carrier);
+        state.healers.erase(carrier);
+        state.inReach.erase(carrier);
     }
 
     for (ObjectGuid const& carrier : outOfReach)
-        state->inReach.erase(carrier);
+        state.inReach.erase(carrier);
 
     for (Player* carrier : carriers)
     {
         ObjectGuid const carrierGuid = carrier->GetGUID();
-        if (state->healers.count(carrierGuid) || HealsItselfUnderXT002Bomb(carrier))
+        if (state.healers.count(carrierGuid) || HealsItselfUnderXT002Bomb(carrier))
             continue;
 
         if (!covered(carrier))
         {
             if (Player* nearest =
-                    NearestFreeXT002BombHealer(*state, healers, carrier, std::numeric_limits<float>::max()))
-                state->healers[carrierGuid] = nearest->GetGUID();
+                    NearestFreeXT002BombHealer(state, healers, carrier, std::numeric_limits<float>::max()))
+                state.healers[carrierGuid] = nearest->GetGUID();
         }
         else if (carrier->GetHealthPct() <= ULDUAR_XT002_BOMB_HEAL_TOP_PCT)
         {
-            if (Player* nearest = NearestFreeXT002BombHealer(*state, healers, carrier, healRange))
+            if (Player* nearest = NearestFreeXT002BombHealer(state, healers, carrier, healRange))
             {
-                state->inReach.insert(carrierGuid);
-                state->healers[carrierGuid] = nearest->GetGUID();
+                state.inReach.insert(carrierGuid);
+                state.healers[carrierGuid] = nearest->GetGUID();
             }
         }
     }
+}
 
-    for (auto const& [carrier, healer] : state->healers)
+XT002BombHealLatch GetXT002BombHealLatch(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group || !bot->GetInstanceId() || !PlayerbotAI::IsHeal(bot))
+        return {};
+
+    XT002State const* state = XT002StateOf(bot);
+    if (!state || state->bombHeal.healers.empty())
+        return {};
+
+    std::vector<Player*> const carriers = GetXT002BombCarriers(bot);
+    for (auto const& [carrier, healer] : state->bombHeal.healers)
         if (healer == bot->GetGUID())
-            return {FindByGuid(carriers, carrier), state->inReach.count(carrier) == 0};
+            return {FindByGuid(carriers, carrier), state->bombHeal.inReach.count(carrier) == 0};
 
     return {};
 }

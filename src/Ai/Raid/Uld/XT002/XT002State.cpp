@@ -6,11 +6,34 @@
 
 #include "XT002State.h"
 
+#include "Player.h"
+#include "Timer.h"
+#include "XT002StateWrite.h"
+
 namespace UldXT002
 {
-RaidInstanceState<XT002BuffTankState> xt002BuffTankStates;
+namespace
+{
+constexpr uint32 XT002_STATE_STALE_MS = 1000;
+}
 
-RaidInstanceState<XT002ThreatBrakeState> xt002ThreatBrakeStates;
+RaidInstanceState<XT002State> xt002States;
 
-RaidInstanceState<XT002BombHealState> xt002BombHealStates;
+XT002State const* XT002StateOf(Player* bot)
+{
+    XT002State const* state = bot && bot->GetInstanceId() ? xt002States.Find(bot->GetInstanceId()) : nullptr;
+    if (!state || !state->refreshMs || getMSTimeDiff(state->refreshMs, getMSTime()) > XT002_STATE_STALE_MS)
+        return nullptr;
+
+    return state;
+}
+
+void SetXT002Braked(Player* bot, bool braked)
+{
+    XT002State& state = xt002States.For(bot->GetInstanceId());
+    if (braked)
+        state.braked.insert(bot->GetGUID());
+    else
+        state.braked.erase(bot->GetGUID());
+}
 }
