@@ -4,10 +4,9 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERKOLOGARN_H
-#define PLAYERBOTS_ULDENCOUNTERKOLOGARN_H
+#ifndef PLAYERBOTS_ULDKOLOGARNCOMMON_H
+#define PLAYERBOTS_ULDKOLOGARNCOMMON_H
 
-#include "Position.h"
 #include "UldData.h"
 
 class Player;
@@ -15,6 +14,8 @@ class PlayerbotAI;
 class Unit;
 class WorldObject;
 
+namespace UldKologarn
+{
 enum UlduarKologarnIds
 {
     NPC_LEFT_ARM = 32933,
@@ -63,26 +64,12 @@ bool KologarnEncounterActive(PlayerbotAI* botAI);
 Unit* GetKologarnNearestRubble(PlayerbotAI* botAI, WorldObject const* from);
 bool KologarnHasRubble(PlayerbotAI* botAI);
 
-Unit* GetKologarnLooseRubble(PlayerbotAI* botAI, Player* bot);
-
-uint8 GetKologarnCrunchArmorStacks(Unit const* unit);
-
 bool IsKologarnStoneGripped(Unit const* unit);
 
 Player* GetKologarnBodyTank(PlayerbotAI* botAI);
 bool IsKologarnBodyTank(PlayerbotAI* botAI, Player* bot);
 
 bool IsKologarnOffTank(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetKologarnDpsTarget(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetKologarnOffTankTarget(PlayerbotAI* botAI, Player* bot);
-
-Unit* GetKologarnEyebeamChasing(Player* bot);
-Unit* GetKologarnNearestEyebeam(Player* bot, float radius);
-
-Position GetKologarnRubbleHoldSpot(PlayerbotAI* botAI, Unit* rubble);
-
-Position GetKologarnEyebeamEscapeStep(Player* bot, Unit* eye);
+}
 
 #endif
