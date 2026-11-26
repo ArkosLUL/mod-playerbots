@@ -16,12 +16,19 @@
 #include "Strategy.h"
 #include "FreyaActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Freya.h"
+#include "FreyaCommon.h"
+#include "FreyaDefensives.h"
+#include "FreyaHazards.h"
+#include "FreyaKite.h"
+#include "FreyaLashers.h"
 #include "FreyaMultipliers.h"
+#include "FreyaState.h"
 #include "FreyaTriggers.h"
 
 #include <cmath>
 #include <vector>
+
+using namespace UldFreya;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -246,6 +253,8 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Multiplier<FreyaGroundTremorCastGateMultiplier>(Family::Spell);
     e.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "freya");
+
+    e.Tick(TickFreya);
 }
 }
 
