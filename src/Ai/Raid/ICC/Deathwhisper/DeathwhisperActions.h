@@ -98,7 +98,8 @@ class IccLadyDeathwhisperTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc lady deathwhisper target";
 
-    IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
+    IccLadyDeathwhisperTargetAction(PlayerbotAI* botAI)
+        : IccDirectAttackAction(botAI, Name, &IccDeathwhisper::LdwTarget) {}
 };
 
 #endif
