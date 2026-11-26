@@ -20,7 +20,6 @@ struct DbsState;
 void UpdatePower(DbsState& state, Creature* boss);
 uint32 GetDbsTankDefensive(PlayerbotAI* botAI, char const* noteKind);
 bool IsDbsTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchDbsTankDefensive(PlayerbotAI* botAI);
 bool GetDbsMarkHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
 }
 

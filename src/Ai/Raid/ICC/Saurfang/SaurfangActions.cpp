@@ -21,6 +21,7 @@
 #include "SaurfangMarks.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
+#include "SaurfangState.h"
 #include "SaurfangTanks.h"
 #include "Timer.h"
 
@@ -99,7 +100,7 @@ bool IccDbsCastTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    LatchDbsTankDefensive(botAI);
+    NoteDbsTankDefensive(botAI);
     return true;
 }
 

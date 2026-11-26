@@ -114,7 +114,7 @@ Player* GetDbsMarkWork(PlayerbotAI* botAI, bool& beacon)
 {
     beacon = false;
     Player* bot = botAI->GetBot();
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     if (!state || !bot->IsAlive())
         return nullptr;
 
@@ -168,7 +168,7 @@ bool IsDbsBeaconDutyHeld(PlayerbotAI* botAI)
     if (bot->getClass() != CLASS_PALADIN)
         return false;
 
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     if (!state)
         return false;
 

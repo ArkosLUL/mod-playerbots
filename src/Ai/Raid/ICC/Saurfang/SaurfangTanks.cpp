@@ -237,7 +237,7 @@ bool IsDbsRuneYielding(PlayerbotAI* botAI)
 Unit* GetDbsBeastToTaunt(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
     if (!boss || !IsDutyBot(bot) || !IsTankPlayer(bot) || boss->GetVictim() == bot || !TauntUsable(bot))
         return nullptr;

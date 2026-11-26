@@ -22,6 +22,7 @@
 #include "SaurfangMarks.h"
 #include "SaurfangProtect.h"
 #include "SaurfangStands.h"
+#include "SaurfangStateWrite.h"
 #include "SaurfangTanks.h"
 #include "SaurfangTargets.h"
 #include "Timer.h"

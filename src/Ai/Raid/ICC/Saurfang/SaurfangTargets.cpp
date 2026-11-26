@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "ICCSharedHelpers.h"
 #include "ObjectAccessor.h"
+#include "ObjectGuid.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
@@ -26,6 +27,15 @@ namespace IccSaurfang
 namespace
 {
 constexpr float RANGED_REACH = 32.0f;
+
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    uint32 instance = 0;
+    ObjectGuid bot;
+    Unit* pick = nullptr;
+};
 
 bool IsDbsBeast(Unit* unit) { return unit && unit->GetEntry() == NPC_DBS_BLOOD_BEAST; }
 
@@ -61,7 +71,7 @@ Unit* BeastOn(Player* bot, std::vector<Creature*> const& beasts)
     return nullptr;
 }
 
-Unit* ResolveTarget(PlayerbotAI* botAI, DbsState& state, Creature* boss)
+Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
 {
     Player* bot = botAI->GetBot();
     bool const tank = IsTankPlayer(bot);
@@ -190,17 +200,20 @@ void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& beas
 
 Unit* GetDbsTarget(PlayerbotAI* botAI)
 {
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
     if (!boss)
         return nullptr;
 
-    TargetMemo& memo = state->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (!memo.set || memo.ms != now || memo.instance != bot->GetInstanceId() || memo.bot != bot->GetGUID())
     {
         memo.set = true;
         memo.ms = now;
+        memo.instance = bot->GetInstanceId();
+        memo.bot = bot->GetGUID();
         memo.pick = ResolveTarget(botAI, *state, boss);
     }
 

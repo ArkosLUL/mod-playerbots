@@ -105,7 +105,7 @@ void UpdateProtect(DbsState& state, Creature* boss, std::vector<Player*> const& 
 Player* GetDbsProtectTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     if (!state || !bot->IsAlive() || bot->getClass() != CLASS_PALADIN)
         return nullptr;
 

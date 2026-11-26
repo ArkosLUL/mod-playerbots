@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "SaurfangCommon.h"
 
@@ -24,13 +23,6 @@ struct Stand
     Position spot;
     bool held = false;
     bool parked = false;
-};
-
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
 };
 
 struct DbsState
@@ -64,13 +56,11 @@ struct DbsState
     bool humanCallRan = false;
 
     std::unordered_map<ObjectGuid, Stand> stands;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<DbsState> dbsStates;
-
-DbsState* LiveState(PlayerbotAI* botAI);
+DbsState const* LiveState(PlayerbotAI* botAI);
 std::vector<Creature*> LiveBeasts(Player* bot, DbsState const& state);
+void NoteDbsTankDefensive(PlayerbotAI* botAI);
 void TickDbsEncounter(PlayerbotAI* botAI);
 }
 

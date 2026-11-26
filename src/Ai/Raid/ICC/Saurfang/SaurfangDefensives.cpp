@@ -38,7 +38,7 @@ void UpdatePower(DbsState& state, Creature* boss)
 
 uint32 GetDbsTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
     Player* bot = botAI->GetBot();
     if (!boss || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot))
@@ -67,13 +67,6 @@ uint32 GetDbsTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 bool IsDbsTankDefensiveHeld(PlayerbotAI* botAI)
 {
     return IsDbsLive(botAI) && botAI->GetBot()->GetHealthPct() >= DBS_TANK_LAST_RESORT_PCT;
-}
-
-void LatchDbsTankDefensive(PlayerbotAI* botAI)
-{
-    DbsState* state = LiveState(botAI);
-    if (state)
-        state->defensiveCycle[botAI->GetBot()->GetGUID()] = state->powerCycle;
 }
 
 bool GetDbsMarkHit(PlayerbotAI* botAI, RaidPredictedHit& hit)

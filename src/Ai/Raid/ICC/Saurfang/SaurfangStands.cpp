@@ -27,7 +27,7 @@ Position const& StandSpot(uint8 id)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     if (!state)
         return nullptr;
 

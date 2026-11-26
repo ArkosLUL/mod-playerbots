@@ -188,7 +188,7 @@ void UpdateControl(DbsState& state, Creature* boss, std::vector<Player*> const& 
 Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell)
 {
     Player* bot = botAI->GetBot();
-    DbsState* state = LiveState(botAI);
+    DbsState const* state = LiveState(botAI);
     if (!state)
         return nullptr;
 
