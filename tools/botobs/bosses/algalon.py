@@ -214,6 +214,7 @@ WORST_WINDOW_MS = 10000
 TEAM_FAR_YD = 40.0
 # a nearest hole further than this at the cast start can't be reached before the impact
 HOLE_REACH_YD = 43.0
+PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
 PINNED_PHASE_LEAD_MS = 4000
@@ -2817,7 +2818,7 @@ UNDER_PART = re.compile(r"^under (-?\d+)\.\.(-?\d+)$")
 
 
 def parse_starplan(text) -> dict:
-    """`algalon.starplan` reads `<counter> <hp>% <s>s[ <u|s>]` per star, comma separated, soonest first, then
+    """`algalon.starplan` reads `<counter> <hp>% <s>s[ <u|s|p>]` per star, comma separated, soonest first, then
     blackouts (`smash 2..11`) and `under <a>..<b>`, joined by ` | `. Seconds from the note; older traces mark none."""
     stars: dict[int, dict] = {}
     under = None
@@ -3145,15 +3146,16 @@ def focus_near(spans, when: int) -> int:
 
 
 def window_opens(trace: Trace) -> list[dict]:
-    """Each kill window opening (`open`/`deadline` on the merged `algalon.starwindow`, or `algalon.urgent` turning
-    1): the focus star, the team, its mean distance to the star and the star's distance from the team's centre."""
+    """Each kill window opening (`open`/`deadline`/`pair` on the merged `algalon.starwindow`, or `algalon.urgent`
+    turning 1): the focus star, the team, its mean distance to the star and the star's distance from the team's
+    centre."""
     def build(trace: Trace) -> list[dict]:
         samples = samples_of(trace)
         end = pull_end(trace)
         focus = latch_spans(trace, "algalon.focusstar", end)
         team = holder_spans(trace, "algalon.starteam", end)
         urgent = latch_spans(trace, "algalon.urgent", end)
-        opens = [(start, value) for value, start, _ in window_spans(trace) if value in ("open", "deadline")]
+        opens = [(start, value) for value, start, _ in window_spans(trace) if value in ("open", "deadline", "pair")]
         opens += [(start, "urgent") for value, start, _ in urgent if value == "1"]
         out = []
         for when, kind in sorted(opens):
@@ -3176,7 +3178,7 @@ def window_opens(trace: Trace) -> list[dict]:
     return cached(trace, "_algalon_window_opens", build)
 
 
-PLAN_NAMES = {"u": "under", "s": "shelter", "o": "other"}
+PLAN_NAMES = {"u": "under", "s": "shelter", "p": "pair", "o": "other"}
 
 
 def trim_label(trace: Trace, run: dict) -> str:
@@ -3929,6 +3931,87 @@ def show_holes(trace: Trace) -> None:
                    + f" ({row['kite'] or '-'})") if row["handler"] else "; no handler"
         print(f"    {clock(row['t'])} hole {row['hold']:.1f} yd from the hold spot, {row['up']} up:"
               f" eater {victim}{height}{handler}")
+
+
+def pair_band(yards: float | None) -> str:
+    if yards is None:
+        return "no hole"
+    if yards <= PAIR_REACH_YD:
+        return f"within {PAIR_REACH_YD:.0f} yd"
+    return f"{PAIR_REACH_YD:.0f}-{HOLE_REACH_YD:.0f} yd" if yards <= HOLE_REACH_YD else f"beyond {HOLE_REACH_YD:.0f} yd"
+
+
+def pair_hole_rows(trace: Trace) -> list[dict]:
+    """Per phase 1 Big Bang: each `algalon.pairstar` latched since the last cast with its death (`star_rows`) and
+    yards from the tank slot there, the nearest hole to the tank slot at the cast, and per tank alive and unphased
+    then or hit: its nearest hole, hit unphased, killed."""
+    samples = samples_of(trace)
+    spans = latch_spans(trace, "algalon.pairstar", pull_end(trace))
+    deaths = {row["star"]: row for row in star_rows(trace) if row["star"]}
+    tanks = [guid for guid in roster_guids(trace) if trace.role(guid) == "tank"]
+    phase_spans = phases(trace)[0]
+    out = []
+    since = 0
+    for row in big_bang_rows(trace):
+        start = row["start"]
+        if phase_at(phase_spans, start) != "P1":
+            continue
+        stars: dict[int, dict] = {}
+        for value, begin, _ in spans:
+            star = as_guid(value)
+            if star and since <= begin < start and star not in stars:
+                last = samples.seen(star)
+                spot = samples.row(star, last[1])[1:3] if last else None
+                stars[star] = {"star": star, "from": begin, "death": deaths.get(star),
+                               "yd": dist2(spot, TANK_SLOT[:2]) if spot else None}
+        spots = [found[1:3] for hole in row["holes"] if (found := samples.row(hole, start))]
+        hit = {guid for guid in row["victims"] if guid != row["soaker"]}
+        out.append({"n": row["n"], "start": start, "stars": list(stars.values()),
+                    "nearest": min((dist2(spot, TANK_SLOT[:2]) for spot in spots), default=None),
+                    "tanks": [(guid, row["hole_gaps"].get(guid), guid in hit, guid in row["killed"])
+                              for guid in tanks if guid in row["hole_gaps"] or guid in hit]})
+        since = row["end"]
+    return out
+
+
+def show_pairhole(trace: Trace) -> None:
+    print("PAIR HOLE")
+    rows = pair_hole_rows(trace)
+    if not rows:
+        print("  no Big Bang was cast")
+        return
+    show_absent(trace, "algalon.pairstar")
+    print(f"  the swap tanks' hole is one within {PAIR_REACH_YD:.0f} yd of the tank slot; while there is none,"
+          " algalon.pairstar names the star killed for it")
+    bangs: collections.Counter = collections.Counter()
+    hits: collections.Counter = collections.Counter()
+    for row in rows:
+        parts = []
+        for star in row["stars"]:
+            text = f"pair star {star['star'] & 0xFFFFFFFF} from {clock(star['from'])}"
+            death = star["death"]
+            if death:
+                lead = (row["start"] - death["t"]) / 1000
+                when = f"{lead:.1f} s before the cast" if lead >= 0 else f"{-lead:.1f} s after the cast start"
+                yards = f" {star['yd']:.0f} yd from the tank slot," if star["yd"] is not None else ""
+                text += (f", died {clock(death['t'])} ({death['window'] or '-'}, {when}){yards}"
+                         f" {len(death['below'])} under the line, {death['killed']} dead")
+            else:
+                text += ", never died"
+            parts.append(text)
+        band = pair_band(row["nearest"])
+        bangs[band] += 1
+        nearest = f"nearest hole {row['nearest']:.0f} yd from the tank slot" if row["nearest"] is not None else "no hole"
+        tanks = []
+        for guid, gap, struck, died in row["tanks"]:
+            hits[band] += struck
+            tanks.append((f"{trace.name(guid)} {gap:.0f} yd" if gap is not None else f"{trace.name(guid)} -")
+                         + (" hit" if struck else "") + (" DIED" if died else ""))
+        print(f"  Big Bang {row['n']} {clock(row['start'])}: {'; '.join(parts) or 'no pair star'}; {nearest};"
+              f" tanks: {', '.join(tanks) or '-'}")
+    order = [pair_band(0.0), pair_band(HOLE_REACH_YD), pair_band(math.inf), pair_band(None)]
+    print("  by the nearest hole to the tank slot at the cast, Big Bangs (tanks hit unphased): "
+          + ", ".join(f"{band} {bangs[band]} ({hits[band]})" for band in order if bangs[band]))
 
 
 # ------------------------------------------------------------------------------------- constellations
@@ -6213,6 +6296,8 @@ SECTIONS = (
      show_stars),
     ("collateral", "star health lost beyond the drain while unfocused, every cast on a star", show_collateral),
     ("holes", "hole stock, empty seconds before each Big Bang, holes lost, urgent spans", show_holes),
+    ("pairhole", "every Big Bang: the star killed for the swap tanks' hole and how it died, the nearest hole to the"
+                 " tank slot at the cast, each tank's nearest hole and the hit", show_pairhole),
     ("constellations", "activations, victims, one stuck in the air, the handler's kite stages, what each kite ate,"
                        " healer time and the swap tank's taunts before each Big Bang, seconds the kite was blocked,"
                        " parked stretches, removals", show_constellations),

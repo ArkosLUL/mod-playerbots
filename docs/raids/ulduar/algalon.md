@@ -201,7 +201,17 @@ ranged join the star team for it (below).
   left), has overrun the cast for 1 s, so pacing kills it first; or
   `nosoak`, no disperser for
   2 s (a shorter gap is a phase or a re-election).
-- **Shelter**: with no hole at all, the star nearest the hold spot is paced dead before the cast.
+- **Pair star** (`algalon.pairstar`), the swap tanks' own hole: with no hole outside the kite within 35 yd of
+  the tank slot (`…_TANK_SHELTER_REACH`; a tank runs ~43 in the cast), the star nearest the slot within 35 yd,
+  16 yd off the hold spot first, is latched while within 43 yd and kept out of the under plan. From 45 s before
+  the cast it is due (`pair`), behind every star dying sooner: held only by the aftermath and `smashrecovery`,
+  never the raid's health, and only clear of his ring, never as a fallback. Without it the nearest hole lay over
+  43 yd from the slot in 16 of 90 casts (24 tank hits, 10 dead, window 57), each with a star within 35 yd of the
+  slot in the 60 s before, mostly gone under, its hole too late. The core fills spawn slots from the alive count up
+  (`CollapsingStarPos[i]`), so wave 2's lone star always rises at slot 3, 54 yd from the tank slot; only slots
+  0 and 2 (24-25 yd) feed the pair, before Big Bang 2 wave 3's slot-2 star, 44 s before the cast.
+- **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before
+  the cast; `urgent` takes it.
 - Pacing and `urgent` ignore under-stars (`urgent` takes one only when nothing else is left).
 - **Bulk** (`algalon.starwindow` `under`): with no paced kill, the team takes an under-star to half a tick under
   its band's top and stays on it until done (re-picked each tick, it moved every ~3 s and only matched the drain),
@@ -292,7 +302,7 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   6.6 s killed 6);
 - not within 8 s of the last explosion. A "finish stars under 15 %" bypass put two explosions 3.2 s apart
   and killed 12;
-- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath and `smashrecovery`, soonest death first: its own death isn't clear and is
+- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath, `smashrecovery` and `drainwait`, soonest death first: its own death isn't clear and is
   ≤ 30 s off (a fresh wave forecasts four deaths together; the next rule paces those), or it dies no later
   than an i-th soonest within i × 16 s (a gap plus a kill each) plus the walk and any blackout before it. Never one within 9 yd
   of a swap tank or the handler (a hole under the holder sets him loose; it did twice), given a choice not
@@ -301,7 +311,11 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   clear, the one landing furthest from the rest is still taken if that beats their own deaths. **Aftermath**:
   no due kill, fallback included, lands within 16 s of a Big Bang hit while anyone is under the explosion's
   line (the void's DoT leaves most of the raid there that long; one at 9.2 s killed 12); a star draining into
-  it isn't made due for that;
+  it isn't made due for that. **`drainwait`**: one whose own death is clear (blackouts, the last explosion,
+  every other forecast death ± 8 s) waits while anyone is under the explosion's line, so it drains at the
+  latest moment with up to 9 s more healing: wave 2's star, due serially, went as a kill at P1 + 167-175, 8-10 s
+  after a meteor, with 5-11 under (23 dead in 10 pulls, window 56). A pair-only due star never waits on health,
+  and with no other star due the open kills below still run;
 - not while any living raid member, phased ones too (back long before a kill lands; left out, the gate opened
   1.6 s after a hit with the raid drained, 7 dead), is below the explosion's top roll (16.9 k / 21.5 k), or
   below full health if their maximum is lower. A percentage gate can't work: 80 % of a 26 k clothie is
@@ -312,7 +326,7 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   drift past the edge doesn't flip the team between stars.
 
 A wave's four stars spawn and drain together; without the deadline the gates could hold until all four went
-off in the same second. `urgent` takes the lowest star anywhere.
+off in the same second. `urgent` takes the shelter star, else the lowest star anywhere.
 
 **Splash breaks the pacing.** Stars died chewed, 75% gone in 11 s with nobody sent, two 1.4 s apart, from
 Starfall, Blade Flurry, Death and Decay, Pestilence diseases, warrior cleaves, Divine Storm and Avenger's
@@ -441,7 +455,7 @@ that fits before any loose one is taunted: taunting each time the class taunt ca
 healers and diseases peeling them it crossed 5 times in 305 s. Once held, the taunt's spot past the hole is
 dropped: a stage walk kept on it found no way round and stood still until the next taunt (`stuck`, a walk refused
 standing still). Never kited: the raid's two holes with Big Bang due, and the only
-hole within 35 yd of the hold spot, the swap tanks' reach. The walks run at combat priority, so the exit and
+hole within 35 yd of the hold spot or of the tank slot, the swap tanks' reach. The walks run at combat priority, so the exit and
 the meteor dodge always win over them: a straight forced walk crossed the field, and its booking refused both
 the tank slot walk and the exit when the handler took him as Big Bang began. Its movement rule still passes
 its taunts, the pickup and the swap: all are `AttackAction`s, and a swap it can't make phases the holder out.
@@ -735,7 +749,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Raid-wide, written by the instance tick:** `algalon.phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2,
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
   `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.urgent`, `algalon.holes`,
-  `algalon.focusstar`, `algalon.finishstar` and `algalon.finisher` (0 while no finish runs), `algalon.handler`,
+  `algalon.focusstar`, `algalon.finishstar` and `algalon.finisher` (0 while no finish runs), `algalon.pairstar`
+  (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
 - **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.starteam` (urgent
   recruits aren't recorded), `algalon.swappair`, `algalon.tankhealer`.
@@ -751,14 +766,15 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   only).
 - **Computed in the tick:** `algalon.tankrole` (`hold`/`yield`/`take`/`call`/`out`/`none`) per pair bot,
   and `algalon.starwindow`
-  (`urgent`/`under`/`bigbang`/`smash`/`prebang`/`recovery`/`smashrecovery`/`spacing`/`gap`/`deadline`/
-  `raidhp`/`near`/`open`/`none`; `smash`, `prebang`, `recovery`, `smashrecovery` and `spacing` name what a
-  kill's finish would land on: an impact, the Big Bang window, its aftermath, a meteor's, another star's death),
+  (`urgent`/`under`/`bigbang`/`smash`/`prebang`/`recovery`/`smashrecovery`/`drainwait`/`spacing`/`gap`/
+  `deadline`/`pair`/`raidhp`/`near`/`open`/`none`; `smash`, `prebang`, `recovery`, `smashrecovery` and `spacing`
+  name what a kill's finish would land on: an impact, the Big Bang window, its aftermath, a meteor's, another
+  star's death),
   written on the tracker bot since the tick runs on whichever bot comes
   first, with `algalon.starplan` on each change: every star's guid counter, health and forecast death,
   soonest first, then the merged blackouts, in seconds from now
   (`2136 28% 3s, 2133 85% 83s u | smash 2..11 | prebang 59..71 | under 66..69`; `u` an under-star at
-  its drain death, `s` the shelter star).
+  its drain death, `s` the shelter star, `p` the pair star).
 
 Events: `algalon.holelost` (`kite`/`stray`/`phase2`/`bigbang`, the last a non-kite hole lost during the cast:
 the handler's constellations followed it into the raid's; `stray` any other loss), one per hole, skipped when every summon goes at once on a kill or Ascend; `algalon.stardeath`
@@ -811,6 +827,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
   off, the eater's height, the handler's yards and `algalon.kite`.
+- `--pairhole`, per phase 1 cast: each pair star latched since the last cast, its death (window, lead, yards
+  from the tank slot, bots under the line, dead), the nearest hole to the tank slot, each tank's nearest hole
+  and hit; then casts and tank hits by that hole's band (35 yd, 43 yd, beyond).
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
@@ -845,8 +864,8 @@ What the reader infers, because no record says it outright:
 - **Latches.** `algalon.shelter` clears without a row when a Big Bang starts. The soaker a view names is
   the cast's last: `--bigbang` and `--soak` list every soaker and backup change with the previous holder's
   phase or death within `CAUSE_MS` (1.5 s) before it. A kill the tracker keeps going stays under the
-  `algalon.starwindow` label it opened with, so a window opens only where the label turns `open` or
-  `deadline` or `algalon.urgent` turns 1. `algalon.starplan` rounds to whole seconds (`STAR_PLAN_SLACK_MS`
+  `algalon.starwindow` label it opened with, so a window opens only where the label turns `open`,
+  `deadline` or `pair`, or `algalon.urgent` turns 1. `algalon.starplan` rounds to whole seconds (`STAR_PLAN_SLACK_MS`
   1 s either side). `--formation` measures each ring bot from its own slot, against the current source,
   so a trace with no `algalon.spot=pickup` predates the edge hold.
 - **Casts and buttons.** A wand's Shoot (5019) writes an untriggered `cast` per start and a triggered one

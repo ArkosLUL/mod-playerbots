@@ -88,6 +88,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
     RaidObs::ObsValue<ObjectGuid> finishStar{"algalon.finishstar"};
     RaidObs::ObsValue<ObjectGuid> finisher{"algalon.finisher"};
+    RaidObs::ObsValue<ObjectGuid> pairStar{"algalon.pairstar"};
     RaidObs::ObsGuidSet starTeam{"algalon.starteam"};
     RaidObs::ObsValue<ObjectGuid> handler{"algalon.handler"};
     RaidObs::ObsGuidSet swapPair{"algalon.swappair"};

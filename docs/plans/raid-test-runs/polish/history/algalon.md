@@ -1673,3 +1673,70 @@ key and the split.
 ~300 a pull (aim ≤ 150) and in-reach seconds up; Smash deaths not up (w55c 25 in 13 of 29 pulls); P1 median among
 pulls reaching P2 down from ~310 s toward 300, fewer Berserk wipes. Watch: melee dying to Smash or a dying star
 after a `reach` dodge, and melee stepping into a hole's field.
+
+## Round 22 (2026-11-26, window 56 build 6d49b57ea: round 21)
+
+**Data.** `window56-algalon.md` (30 pulls, uld1-uld30); every pull's `--summary`, `--phases`, `--verdict`,
+`--melee`, `--deaths`; `--stars` on uld4, uld12, uld18, uld28; `--bigbang` on uld19, uld25, uld28, uld30; `--smash`
+on uld20, uld27; w55c's `--melee` (`alg21/`) for like counts. Scratch `alg22/`: star deaths by planner window with
+the dead each took, the raid under the explosion line over time, melee `nearhole` leave and settle times (the
+first folded into `--melee`).
+
+Deaths per pull: the compositions table in State (window report for the list).
+
+**Stop rules.** Not polished (A 4, B 5, C 3 of 10). Stuck, left alone: under-stars in a cast (r6, r10, r20) and,
+newly called, star kills on a drained raid (r2 `recovery`, r3 carried kill, r7 `smashrecovery`; still 39 P1 dead to
+focus kills). Berserk is picked by a third cause (r17 holes, r21 Cosmic Smash): allowed, a fourth calls stuck.
+
+**Verdict on round 21 (melee dodge Cosmic Smash inside his reach): held, partly**, in every composition.
+`algalon.dodge` `reach` in all 30 pulls (30-140 changes a pull). P1 out of reach in a wave to 3 s past its impact:
+A 267 → 203 s a pull, B 309 → 241, C 324 → 232 (all 8,733 → 6,765, −23%; aim ≤ 150 missed); in reach A 1544 → 1788,
+B 1676 → 1754, C 1737 → 1754. Smash deaths 25 in 13 of 29 pulls → 13 (`--deaths`; 17 by killing blow, 9 pulls). P1
+among pulls reaching P2: median 306 s (w55c ~310); Berserk wipes 8 (w55c 11); kills 16 (13).
+
+**Picked: Berserk, through melee waiting on `nearhole` before each cast.**
+
+- `--melee` P1 out of reach on `nearhole`: 0-227 s a pull, mean 98 (all 30: 2,933 s).
+- uld20 Big Bang 2 and 3: all 8 melee took `nearhole` 14.0-14.8 s before the cast and stood still 1.5-4.0 s later;
+  `--melee` `nearhole` 212 s, the pull's P1 351 s.
+- All 30 pulls: per leave, median lead 11-14.5 s before the cast, walk done in a median 2-4 s (p90 up to 10 s);
+  2,883 melee seconds standing on the spot before the cast, ~96 a pull.
+- Cause: `FarHoleSpot` (`AlgalonPositions.cpp:85`) gates every bot on `BigBangDueWithin(…_FAR_HOLE_SECONDS = 15)`, a
+  lead set for ranged 45-64 yd from the only hole (doc). Melee lose all damage there; ranged mostly keep casting.
+
+**Bug**: the strategy keeps melee on him until the walk to their hole is due, but the far-hole approach takes
+them off ~11 s early. **Fix** (`AlgalonPositions.cpp:76`, `AlgalonCommon.h:164`): outside the cast, a bot that is not
+ranged takes the `nearhole` spot only once its straight walk there at its own run speed plus 3 s
+(`ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS`) is all that is left before the cast (`MeleeLeavesForFarHole`); ranged keep
+15 s; the spot, the hide and the cast are unchanged. The test reads the bot's own distance and speed, so once it
+walks the lead shrinks with the clock and the spot holds (review: at a flat 7 yd/s the ret paladins, ~8 yd/s with
+Pursuit of Justice, and the cat, ~9, outran the clock and dropped the spot mid-walk; speeds from uld w56 snapshots).
+Bots only, 10 and 25 alike; a human is never moved and changes nothing for the bots. Shared code: none.
+
+**Reader.** `--melee` prints per Big Bang how long before the cast melee first took `nearhole` (median, latest,
+earliest; `melee_nearhole_leads`, test `test_melee_leaving_for_a_far_hole_are_timed_against_the_cast`).
+`docs/raids/ulduar/algalon.md` records the rule and the line.
+
+**Q7 (plan change, the swap pair outside a hole at Big Bang).** 17 tank hits in 10 pulls, 6 tank deaths; uld30
+lost both pair tanks at Big Bang 3 (52-60 yd from any hole) and wiped. Half are holes beyond the ~43 yd a tank
+covers in the cast (uld6 47, uld27 54, uld10 62, uld1 70 yd); half a hole a constellation ate in the cast before the
+tanks, going last, got there (uld25 Big Bang 2 3:30.8, all three tanks; uld28, uld19). Choice: (a) from 15 s before
+the cast the holder walks him along the edge toward the raid's nearest hole until both pair tanks are within 40 yd
+of it; (b) the star team kills one star within 35 yd of the tank slot before each cast as the pair's own hole, kept
+out of the kite; (c) leave it. Recommended: (b): (a) moves him off the hold spot the rings, star clearances and the
+melee arc are keyed on, while (b) only chooses where a paced kill lands. Neither stops the holes eaten in the cast.
+
+**Q8 (stuck rule waiver).** Wave 2's star dies on the raid at P1 + 167-175 s in nearly every pull: its `deadline`
+kill lands ~9 s before its drain death, 8-10 s after a meteor, with 5-11 under the line (uld12 3:13.4: 11 under,
+3 dead; C's two raid healers lifted 15 chipped bots only to 11 in 8 s). The planner holds a due kill on a low raid
+only 16 s after a hit or 10 s after an impact. Waive the stop rule to try holding a due kill while anyone is under
+the line when its drain death is clear of blackouts and other stars? Recommended: yes; the drain death then lands
+at the latest moment, with up to 9 s more healing.
+
+**Not picked.** Star kills on a drained raid and under-stars in a cast (stuck); the pair at Big Bang (Q7); the
+`stage` wait at the pull (60 s a pull, by design); Barrage; Q2.
+
+**Next window should show.** `--melee`: each Big Bang's melee `nearhole` median lead about 4-7 s (w56 11-14.5), P1
+`nearhole` seconds well under w56's 98 a pull (aim ≤ 40) and in-reach seconds up; P1 among pulls reaching P2 below
+306 s, fewer Berserk wipes. Watch: melee phased after hit − 4 or hit by an under-star in the cast (`--bigbang`
+pinned and late hiders), melee arriving at `nearhole` after the cast start.

@@ -203,6 +203,23 @@ bool IsKiteHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole)
     return false;
 }
 
+bool PairHoleUp(AlgalonEncounterState const& state)
+{
+    return std::any_of(state.holes.begin(), state.holes.end(), [&state](AlgalonScanUnit const& hole)
+                       { return !IsKiteHole(state, hole) && hole.position.GetExactDist2d(ULDUAR_ALGALON_TANK_SLOT) <=
+                                                                ULDUAR_ALGALON_TANK_SHELTER_REACH; });
+}
+
+bool OnlyHoleWithin(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from,
+                    float reach)
+{
+    if (hole.position.GetExactDist2d(from) > reach)
+        return false;
+
+    return std::none_of(state.holes.begin(), state.holes.end(), [&](AlgalonScanUnit const& other)
+                        { return other.guid != hole.guid && other.position.GetExactDist2d(from) <= reach; });
+}
+
 AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Position const& from)
 {
     constexpr float kiteHolePenalty = 1000.0f;
@@ -286,8 +303,11 @@ Player* BossHolder(Creature* boss)
     return victim ? victim->ToPlayer() : nullptr;
 }
 
-AlgalonScanUnit const* LowestStar(AlgalonEncounterState const& state)
+AlgalonScanUnit const* UrgentStar(AlgalonEncounterState const& state)
 {
+    if (AlgalonScanUnit const* shelter = FindScanned(state.stars, state.shelterStar))
+        return shelter;
+
     AlgalonScanUnit const* lowest = nullptr;
     for (AlgalonScanUnit const& star : state.stars)
         if (!lowest || lowest->under > star.under ||

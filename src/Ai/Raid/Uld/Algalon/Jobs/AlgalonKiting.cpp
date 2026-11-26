@@ -82,15 +82,9 @@ bool KiteSpotNear(AlgalonEncounterState const& state, AlgalonScanUnit const& hol
 
 bool KiteableHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, uint32 now)
 {
-    if (state.kiteRefusedHoles.count(hole.guid) || IsRaidShelterHole(state, hole.guid, now))
-        return false;
-
-    if (hole.position.GetExactDist2d(ULDUAR_ALGALON_HOLD_SPOT) > ULDUAR_ALGALON_TANK_SHELTER_REACH)
-        return true;
-
-    return std::any_of(state.holes.begin(), state.holes.end(), [&hole](AlgalonScanUnit const& other)
-        { return other.guid != hole.guid &&
-                 other.position.GetExactDist2d(ULDUAR_ALGALON_HOLD_SPOT) <= ULDUAR_ALGALON_TANK_SHELTER_REACH; });
+    return !state.kiteRefusedHoles.count(hole.guid) && !IsRaidShelterHole(state, hole.guid, now) &&
+           !OnlyHoleWithin(state, hole, ULDUAR_ALGALON_HOLD_SPOT, ULDUAR_ALGALON_TANK_SHELTER_REACH) &&
+           !OnlyHoleWithin(state, hole, ULDUAR_ALGALON_TANK_SLOT, ULDUAR_ALGALON_TANK_SHELTER_REACH);
 }
 
 bool KiteHoleFits(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from, bool loose)
@@ -146,7 +140,7 @@ std::vector<Position> RaidShelterPoints(AlgalonEncounterState const& state, uint
             points.push_back(hole.position);
 
     if (state.urgent.Get() && state.holes.empty())
-        if (AlgalonScanUnit const* star = LowestStar(state))
+        if (AlgalonScanUnit const* star = UrgentStar(state))
             points.push_back(star->position);
 
     return points;

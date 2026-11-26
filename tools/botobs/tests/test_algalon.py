@@ -3113,6 +3113,62 @@ class PinnedHiders(unittest.TestCase):
                                              " before\n")
 
 
+PH_HOLD, PH_SWAP, PH_SOAK = 8601, 8602, 8603
+PH_STAR = CREATURE | 701
+PH_NEAR = CREATURE | 702
+PH_FAR = CREATURE | 703
+PH_END = 50000
+
+
+def ph_snap(when: int) -> dict:
+    units = [row(PH_HOLD, (0, 0), 100.0, ALGALON), row(PH_SWAP, (3, 4), 100.0, ALGALON),
+             row(PH_SOAK, (0, 30), 100.0, ALGALON), row(ALGALON, (0, 8), 90.0, PH_HOLD)]
+    if when < 8000:
+        units.append(row(PH_STAR, (10, 20), 60.0, 0))
+    if 8000 <= when < 28000:
+        units.append(row(PH_NEAR, (10, 20), 100.0, 0))
+    units.append(row(PH_FAR, (0, 50), 100.0, 0))
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def pair_hole_pull() -> list[dict]:
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1, "boss": "algalon-the-observer",
+         "roster": [{"g": PH_HOLD, "n": "Hold", "r": "tank", "c": "warrior", "h": 0},
+                    {"g": PH_SWAP, "n": "Swap", "r": "tank", "c": "paladin", "h": 0},
+                    {"g": PH_SOAK, "n": "Soak", "r": "ranged", "c": "priest", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "unit", "g": PH_STAR, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+        *({"t": 1, "e": "unit", "g": guid, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"} for guid in (PH_NEAR, PH_FAR)),
+        note(0, PH_SOAK, "algalon.phase", 2),
+        note(2000, PH_SOAK, "algalon.pairstar", PH_STAR), note(8000, PH_SOAK, "algalon.pairstar", 0),
+        note(7000, PH_SOAK, "algalon.starwindow", "pair"),
+        cast(20000, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000), cast(40000, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000),
+        dmg(48000, ALGALON, PH_SWAP, al.SPELL_BIG_BANG[1], 30000, 0.0, 2000),
+        *(ph_snap(when) for when in range(0, PH_END, 500)),
+        {"t": PH_END, "e": "end", "out": "wipe"},
+    ]
+
+
+class PairHole(unittest.TestCase):
+    def test_each_big_bang_shows_its_pair_star_the_nearest_hole_to_the_tank_slot_and_the_tanks_hit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(pair_hole_pull(), key=lambda rec: rec.get("t", -1)))
+            rows = al.pair_hole_rows(trace)
+            self.assertEqual([(row["n"], round(row["nearest"])) for row in rows], [(1, 22), (2, 50)])
+            self.assertEqual([star["star"] for star in rows[0]["stars"]], [PH_STAR])
+            self.assertEqual(rows[1]["stars"], [])
+            self.assertEqual([(guid, struck, died) for guid, _, struck, died in rows[1]["tanks"]],
+                             [(PH_HOLD, False, False), (PH_SWAP, True, True)])
+            text = render(trace, "pairhole")
+            self.assertIn("Big Bang 1 0:20.000: pair star 701 from 0:02.000, died 0:07.500 (pair, 12.5 s before the"
+                          " cast) 22 yd from the tank slot,", text)
+            self.assertIn("Big Bang 2 0:40.000: no pair star; nearest hole 50 yd from the tank slot; tanks: Hold 50 yd,"
+                          " Swap 46 yd hit DIED", text)
+            self.assertIn("Big Bangs (tanks hit unphased): within 35 yd 1 (0), beyond 43 yd 1 (1)", text)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

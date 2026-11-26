@@ -445,6 +445,8 @@ std::string DescribeStarPlan(AlgalonEncounterState const& state, uint32 now)
             stars += " u";
         else if (star->guid == state.shelterStar)
             stars += " s";
+        else if (star->guid == state.pairStar.Get())
+            stars += " p";
     }
 
     std::vector<std::string> parts;
@@ -476,7 +478,7 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
 
     if (state.urgent)
     {
-        star = LowestStar(state);
+        star = UrgentStar(state);
         return "urgent";
     }
 
@@ -528,12 +530,19 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         if (SerialDue(plan, state, group, *candidate))
             serialLine = std::max(serialLine, death);
 
+    AlgalonScanUnit const* pair = BigBangDueWithin(state, ULDUAR_ALGALON_PAIR_STAR_DUE_SECONDS, now)
+                                      ? FindScanned(state.stars, state.pairStar.Get())
+                                      : nullptr;
     std::vector<AlgalonScanUnit const*> due;
+    std::vector<AlgalonScanUnit const*> drainDue;
     for (auto const& [candidate, death] : plan.deaths)
     {
         bool const collides = death <= static_cast<int32>(ULDUAR_ALGALON_STAR_DUE_HORIZON_MS) &&
                               StarCollision(plan, {death, death}, candidate, gap);
         if (collides || death <= serialLine)
+            drainDue.push_back(candidate);
+
+        if (collides || death <= serialLine || candidate == pair)
             due.push_back(candidate);
     }
 
@@ -549,24 +558,29 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         {
             for (AlgalonScanUnit const* candidate : due)
             {
-                if (!StarPassesFilter(state, group, boss, *candidate, filter))
+                bool const pairOnly = std::find(drainDue.begin(), drainDue.end(), candidate) == drainDue.end();
+                if ((pairOnly && filter == StarFilter::Tanks) ||
+                    !StarPassesFilter(state, group, boss, *candidate, filter))
                     continue;
 
                 StarSpan const finish = FinishBand(state, group, *candidate);
+                int32 const death = ForecastDeath(plan, candidate);
                 char const* held = drained && finish.from < recovery ? "recovery"
                                    : InSmashRecovery(plan, state, now, raidLow, finish.from) ? "smashrecovery"
-                                                                                             : nullptr;
+                                   : !pairOnly && raidLow && !StarCollision(plan, {death, death}, candidate, gap)
+                                       ? "drainwait"
+                                       : nullptr;
                 char const* collision = held ? held : StarCollision(plan, finish, candidate, gap);
                 if (!collision)
                 {
                     star = candidate;
-                    return "deadline";
+                    return pairOnly ? "pair" : "deadline";
                 }
 
                 if (!std::strcmp(blocked, "near"))
                     blocked = collision;
 
-                if (held)
+                if (held || pairOnly)
                     continue;
 
                 int32 const separation = StarSeparation(plan, finish, candidate);
@@ -579,7 +593,7 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         }
 
         int32 natural = std::numeric_limits<int32>::max();
-        for (AlgalonScanUnit const* candidate : due)
+        for (AlgalonScanUnit const* candidate : drainDue)
         {
             int32 const death = ForecastDeath(plan, candidate);
             natural = std::min(natural, std::max(0, StarSeparation(plan, {death, death}, candidate)));
@@ -591,7 +605,8 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
             return "deadline";
         }
 
-        return blocked;
+        if (!drainDue.empty() || raidLow)
+            return blocked;
     }
 
     if (raidLow)

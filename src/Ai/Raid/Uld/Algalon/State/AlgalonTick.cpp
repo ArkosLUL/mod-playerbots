@@ -213,6 +213,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->finisher = ObjectGuid::Empty;
         state->finishLatch = ObjectGuid::Empty;
         state->finisherLatch = ObjectGuid::Empty;
+        state->pairStar = ObjectGuid::Empty;
         state->shadowAuraPaladin = ObjectGuid::Empty;
         return;
     }
