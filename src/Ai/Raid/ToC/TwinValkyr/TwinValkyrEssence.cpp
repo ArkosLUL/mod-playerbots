@@ -63,7 +63,7 @@ TwinColour BaseColourOf(Player* bot)
 
 TwinEssenceWant WantedEssence(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     if (!state || (state->fjola.IsEmpty() && state->eydis.IsEmpty()))
         return {};
 
@@ -152,7 +152,7 @@ Creature* GetEssencePortal(Player* bot, TwinColour colour)
         return nullptr;
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state)
         return nullptr;
 
@@ -173,14 +173,14 @@ Creature* GetEssencePortal(Player* bot, TwinColour colour)
 
 bool TwinValkyrArrived(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     return state && !state->portals.empty();
 }
 
 bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Creature* portal)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot && portal ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = bot && portal ? StateOf(botAI) : nullptr;
     if (!state || !state->pull.engaged || bot->HasAura(NITRO_BOOSTS_SPEED_SPELL) || !NitroBoostsReady(bot))
         return false;
 
@@ -224,17 +224,18 @@ bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Cr
 bool TwinValkyrNextPortalDue(PlayerbotAI* botAI, Position& spot, Creature*& portal, TwinEssenceReason& reason)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState* state = bot ? ReadTwins(botAI) : nullptr;
-    if (!state)
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
+    TwinValkyrMine* mine = state ? Mine(bot) : nullptr;
+    if (!mine)
         return false;
 
     portal = NextPortal(botAI, *state, spot, reason);
     if (!portal)
     {
-        state->nextPortalParked.erase(bot->GetGUID());
+        mine->nextPortalParked = false;
         return false;
     }
 
-    return ParkedWalkDue(state->nextPortalParked[bot->GetGUID()], bot->GetExactDist2d(spot));
+    return ParkedWalkDue(mine->nextPortalParked, bot->GetExactDist2d(spot));
 }
 }

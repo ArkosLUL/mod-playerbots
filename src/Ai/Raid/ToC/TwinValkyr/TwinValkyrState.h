@@ -13,15 +13,11 @@
 
 #include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
-#include "ToCSharedHelpers.h"
 #include "TwinValkyrCommon.h"
 
 namespace ToCTwinValkyr
 {
-using TrialOfTheCrusaderHelpers::ToCGroupMemo;
-
 struct TwinOrb
 {
     ObjectGuid guid;
@@ -60,11 +56,10 @@ struct TwinPull
     std::array<TwinApproach, 2> approach{};
 };
 
-struct TwinAlly
+struct TwinValkyrMine
 {
-    ObjectGuid guid;
-    Position position;
-    TwinColour essence = TwinColour::None;
+    bool doorParked = false;
+    bool nextPortalParked = false;
 };
 
 struct TwinValkyrState
@@ -88,17 +83,12 @@ struct TwinValkyrState
     uint32 doorDealMs = 0;
     ObjectGuid doorGroup;
     std::unordered_map<ObjectGuid, TwinDoorStand> doorStands;
-    std::unordered_map<ObjectGuid, bool> doorParked;
-    std::unordered_map<ObjectGuid, bool> nextPortalParked;
-
-    ToCGroupMemo<std::vector<TwinAlly>> allies;
-    ToCGroupMemo<ObjectGuid> pactInterrupter;
-    ToCGroupMemo<bool> lustReady;
+    std::unordered_map<ObjectGuid, TwinValkyrMine> mine;
 };
 
-extern RaidInstanceState<TwinValkyrState> twinStates;
-
-TwinValkyrState* ReadTwins(PlayerbotAI* botAI);
+TwinValkyrState const* StateOf(PlayerbotAI* botAI);
+TwinValkyrMine* Mine(Player* self);
+void TickTwinValkyr(PlayerbotAI* botAI);
 }
 
 #endif

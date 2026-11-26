@@ -9,6 +9,7 @@
 #include "TwinValkyrDoor.h"
 #include "TwinValkyrLust.h"
 #include "TwinValkyrMultipliers.h"
+#include "TwinValkyrState.h"
 #include "TwinValkyrTanks.h"
 #include "TwinValkyrTargets.h"
 #include "TwinValkyrTriggers.h"
@@ -73,6 +74,8 @@ void DefineTwinValkyr(EncounterBuilder& e)
 
     e.Block("twin valkyr power infusion hold", Role::Heal, TwinValkyrBurstHeld, 0,
             {"power infusion", "power infusion on party"});
+
+    e.Tick(&TickTwinValkyr);
 }
 }
 

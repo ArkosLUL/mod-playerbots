@@ -25,6 +25,7 @@
 #include "ToCEncounterGate.h"
 #include "ToCSharedHelpers.h"
 #include "TwinValkyrDoor.h"
+#include "TwinValkyrStateWrite.h"
 #include "TwinValkyrTanks.h"
 
 using namespace TrialOfTheCrusaderHelpers;
@@ -195,21 +196,21 @@ void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, bool e
 }
 }
 
-TwinValkyrState* ReadTwins(PlayerbotAI* botAI)
+void TickTwinValkyr(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     Map* map = bot ? bot->FindMap() : nullptr;
     if (!map || map->GetId() != TRIAL_OF_THE_CRUSADER_MAP_ID || !bot->GetInstanceId())
-        return nullptr;
+        return;
 
     InstanceScript* instance = bot->GetInstanceScript();
     if (!instance)
-        return nullptr;
+        return;
 
     TwinValkyrState& state = twinStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.memoValid && state.memoMs == now)
-        return &state;
+        return;
 
     state.memoMs = now;
     state.memoValid = true;
@@ -251,7 +252,6 @@ TwinValkyrState* ReadTwins(PlayerbotAI* botAI)
     state.tanks = group ? ResolveTwinTanks(group) : std::vector<ObjectGuid>();
 
     UpdatePull(state, fjola, eydis, darkShield, darkPact, map, group, now);
-
-    return &state;
+    DealDoorStands(state, bot, now);
 }
 }

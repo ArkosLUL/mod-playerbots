@@ -78,6 +78,24 @@ std::vector<Player*> DoorBots(Player* bot, Group* group)
     return bots;
 }
 
+char const* DoorRoleName(TwinDoorRole role)
+{
+    switch (role)
+    {
+        case TwinDoorRole::Tank:
+            return "tank";
+        case TwinDoorRole::Melee:
+            return "melee";
+        case TwinDoorRole::Ranged:
+            return "ranged";
+        case TwinDoorRole::Heal:
+            return "heal";
+        default:
+            return "none";
+    }
+}
+}
+
 void DealDoorStands(TwinValkyrState& state, Player* bot, uint32 now)
 {
     Group* group = bot->GetGroup();
@@ -142,24 +160,6 @@ void DealDoorStands(TwinValkyrState& state, Player* bot, uint32 now)
     }
 }
 
-char const* DoorRoleName(TwinDoorRole role)
-{
-    switch (role)
-    {
-        case TwinDoorRole::Tank:
-            return "tank";
-        case TwinDoorRole::Melee:
-            return "melee";
-        case TwinDoorRole::Ranged:
-            return "ranged";
-        case TwinDoorRole::Heal:
-            return "heal";
-        default:
-            return "none";
-    }
-}
-}
-
 Position DoorOf(TwinColour colour, size_t tankCount)
 {
     if (tankCount == 1)
@@ -171,11 +171,10 @@ Position DoorOf(TwinColour colour, size_t tankCount)
 TwinDoorStand GetTwinDoorStand(Player* bot)
 {
     PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
-    TwinValkyrState* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state)
         return {};
 
-    DealDoorStands(*state, bot, getMSTime());
     auto const dealt = state->doorStands.find(bot->GetGUID());
     TwinDoorStand const stand = dealt != state->doorStands.end() ? dealt->second : TwinDoorStand();
     if (RaidObs::Active())
@@ -197,7 +196,7 @@ Position GetTwinDoorSpot(Player* bot, Unit* twin)
 bool TwinValkyrDoorHold(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
     if (!state || GetTwinDoorStand(bot).role == TwinDoorRole::None)
         return false;
 
@@ -230,7 +229,7 @@ bool ParkedWalkDue(bool& parked, float distance)
 bool TwinValkyrDoorWalkDue(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState* state = bot ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
     if (!state || !state->pull.engaged || !bot->IsAlive() || TankRoleOf(bot) != TwinTankRole::None)
         return false;
 
@@ -247,6 +246,7 @@ bool TwinValkyrDoorWalkDue(PlayerbotAI* botAI)
     if (NextPortal(botAI, *state, nextSpot, nextReason))
         return false;
 
-    return ParkedWalkDue(state->doorParked[bot->GetGUID()], bot->GetExactDist2d(stand.spot));
+    TwinValkyrMine* mine = Mine(bot);
+    return mine && ParkedWalkDue(mine->doorParked, bot->GetExactDist2d(stand.spot));
 }
 }

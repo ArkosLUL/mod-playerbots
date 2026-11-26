@@ -126,7 +126,7 @@ std::vector<ObjectGuid> TwinTankGuids(Player* bot)
         return {};
 
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     if (state && state->tankGroup == group->GetGUID())
         return state->tanks;
 
@@ -172,7 +172,7 @@ bool IsTwinTank(Player* bot, Unit* twin)
 
 bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     TwinColour const colour = TwinColourOf(twin);
     if (!state || colour == TwinColour::None || twin->GetVictim() == botAI->GetBot())
         return false;

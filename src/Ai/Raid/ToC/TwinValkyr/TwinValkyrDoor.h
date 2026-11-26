@@ -12,8 +12,11 @@
 
 namespace ToCTwinValkyr
 {
+struct TwinValkyrState;
+
 Position DoorOf(TwinColour colour, size_t tankCount);
 bool ParkedWalkDue(bool& parked, float distance);
+void DealDoorStands(TwinValkyrState& state, Player* bot, uint32 now);
 
 TwinDoorStand GetTwinDoorStand(Player* bot);
 Position GetTwinDoorSpot(Player* bot, Unit* twin);

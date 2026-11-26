@@ -42,13 +42,13 @@ char const* ColourName(TwinColour colour)
 
 Unit* GetFjola(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     return state ? ResolveAlive(botAI, state->fjola) : nullptr;
 }
 
 Unit* GetEydis(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     return state ? ResolveAlive(botAI, state->eydis) : nullptr;
 }
 
@@ -100,13 +100,13 @@ bool HasDarkTouch(Unit* unit)
 
 Unit* GetTwinCastingPact(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     return state ? ResolveAlive(botAI, state->pactTwin) : nullptr;
 }
 
 Unit* GetShieldedTwin(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     return state ? ResolveAlive(botAI, state->shieldedTwin) : nullptr;
 }
 }

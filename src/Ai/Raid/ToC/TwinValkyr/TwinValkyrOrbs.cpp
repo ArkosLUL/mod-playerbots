@@ -18,6 +18,7 @@
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "Timer.h"
+#include "ToCSharedHelpers.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrState.h"
 #include "TwinValkyrVortex.h"
@@ -49,9 +50,17 @@ struct OrbHazard
     OrbRule rule;
 };
 
-bool OtherColourAllyNear(Player* bot, TwinValkyrState const& state, TwinColour colour, float radius)
+struct TwinAlly
 {
-    std::vector<TwinAlly> const& allies = state.allies.Get(bot, [bot](std::vector<TwinAlly>& out)
+    ObjectGuid guid;
+    Position position;
+    TwinColour essence = TwinColour::None;
+};
+
+bool OtherColourAllyNear(Player* bot, TwinColour colour, float radius)
+{
+    thread_local ToCGroupMemo<std::vector<TwinAlly>> memo;
+    std::vector<TwinAlly> const& allies = memo.Get(bot, [bot](std::vector<TwinAlly>& out)
     {
         Group* group = bot->GetGroup();
         if (!group)
@@ -95,7 +104,7 @@ void AppendOrbPath(TwinOrb const& orb, OrbRule rule, std::vector<OrbHazard>& haz
 std::vector<OrbHazard> OrbHazards(PlayerbotAI* botAI)
 {
     std::vector<OrbHazard> hazards;
-    TwinValkyrState const* state = ReadTwins(botAI);
+    TwinValkyrState const* state = StateOf(botAI);
     if (!state || state->orbs.empty())
         return hazards;
 
@@ -113,7 +122,7 @@ std::vector<OrbHazard> OrbHazards(PlayerbotAI* botAI)
 
         if (!splashChecked)
         {
-            splash = OtherColourAllyNear(bot, *state, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
+            splash = OtherColourAllyNear(bot, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
             splashChecked = true;
         }
 
@@ -142,7 +151,7 @@ float ClosestOrbPass(Player* bot, TwinValkyrState const& state, Position const& 
         {
             if (!splashChecked)
             {
-                splash = OtherColourAllyNear(bot, state, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
+                splash = OtherColourAllyNear(bot, held, TWIN_ORB_SPLASH_ALLY_RADIUS);
                 splashChecked = true;
             }
 
@@ -287,7 +296,7 @@ bool FindTwinOrbDodgeSpot(PlayerbotAI* botAI, Position& spot)
 TwinWalkWait TwinValkyrWalkWait(PlayerbotAI* botAI, Position const& to, TwinEssenceReason reason, TwinColour swap,
                                 TwinWaitBudget& budget)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state)
         return TwinWalkWait::None;
 
@@ -299,7 +308,7 @@ TwinWalkWait TwinValkyrWalkWait(PlayerbotAI* botAI, Position const& to, TwinEsse
 bool TwinValkyrDodgeYields(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    TwinValkyrState const* state = bot ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
     if (!state)
         return false;
 

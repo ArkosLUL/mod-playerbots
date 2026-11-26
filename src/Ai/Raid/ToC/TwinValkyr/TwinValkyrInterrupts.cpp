@@ -17,6 +17,7 @@
 #include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "ToCSharedHelpers.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrState.h"
 
@@ -103,10 +104,11 @@ bool IsTwinPactInterrupter(PlayerbotAI* botAI, Unit* twin)
     }
 
     bool duty = !TwinValkyrMustSwapEssence(botAI, true);
-    TwinValkyrState const* state = duty ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = duty ? StateOf(botAI) : nullptr;
     if (state)
     {
-        ObjectGuid const first = state->pactInterrupter.Get(
+        thread_local ToCGroupMemo<ObjectGuid> pactInterrupter;
+        ObjectGuid const first = pactInterrupter.Get(
             bot,
             [bot, twin](ObjectGuid& lowest)
             {

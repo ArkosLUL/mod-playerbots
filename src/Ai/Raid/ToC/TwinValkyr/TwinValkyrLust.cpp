@@ -13,6 +13,7 @@
 #include "PlayerbotAI.h"
 #include "SpellAuras.h"
 #include "Timer.h"
+#include "ToCSharedHelpers.h"
 #include "TwinValkyrState.h"
 
 using namespace TrialOfTheCrusaderHelpers;
@@ -51,9 +52,10 @@ SatedSince SatedOf(Player* bot, uint32 pullMs, uint32 now)
     return SatedSince::None;
 }
 
-bool LustReady(Player* bot, TwinValkyrState const& state)
+bool LustReady(Player* bot)
 {
-    return state.lustReady.Get(bot, [bot](bool& ready)
+    thread_local ToCGroupMemo<bool> lustReady;
+    return lustReady.Get(bot, [bot](bool& ready)
     {
         Group* group = bot->GetGroup();
         if (!group)
@@ -75,13 +77,13 @@ bool LustReady(Player* bot, TwinValkyrState const& state)
 
 bool TwinValkyrLustWindowOpen(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     return state && state->pull.lustOpen;
 }
 
 bool TwinValkyrBurstHeld(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     if (!state || !state->pull.engaged)
         return false;
 
@@ -94,7 +96,7 @@ bool TwinValkyrBurstHeld(PlayerbotAI* botAI)
     if (!state->pull.lustOpen)
         return true;
 
-    if (sated == SatedSince::Before || !LustReady(bot, *state))
+    if (sated == SatedSince::Before || !LustReady(bot))
         return false;
 
     return getMSTimeDiff(state->pull.lustOpenMs, now) < TWIN_LUST_GRACE_MS;

@@ -273,12 +273,13 @@ heroic wave ([pitfalls.md](../../engine/pitfalls.md)). It now only fires for bot
 Empowered comes from matching Vortex ticks (the Dark Vortex gives the Dark raid ~80 stacks). The
 dodge yields only to a Vortex swap with no time left to wait.
 
-**Lookups.** One scan per instance per ms (`RaidInstanceState`) resolves the twins through
-`GetGuidData`, reads the Vortex, the Pact, the shield, the tank list and the pull's state (specials,
-lust window, each twin's approach to her door), and takes every orb and portal in one 100 yd sweep
-from a twin (one from a bot at the gate would miss the circle's far side); `GetFirstAliveUnitByEntry`
-is deprecated and sight-capped, and per-bot sweeps and group walks multiply. The door deal refreshes
-once a second. Once per group per ms ([`ToCGroupMemo`](README.md#code-layout)): the living members'
+**Lookups.** The tick's scan, once per instance per ms (`RaidInstanceState`), resolves the twins
+through `GetGuidData`, reads the Vortex, the Pact, the shield, the tank list and the pull's state
+(specials, lust window, each twin's approach to her door), and takes every orb and portal in one
+100 yd sweep from a twin (one from a bot at the gate would miss the circle's far side);
+`GetFirstAliveUnitByEntry` is deprecated and sight-capped, and per-bot sweeps and group walks
+multiply. The tick redeals the door stands once a second; a scan over 1 s old reads as none. Once
+per group per ms ([`ToCGroupMemo`](README.md#code-layout), per thread): the living members'
 positions and essences for the orb splash test, the Pact interrupter and whether a shaman has lust
 ready.
 
@@ -346,7 +347,7 @@ ready.
 - A lone tank can't truly hold both (**Targets**): Light bots deal half on Fjola, and an Eydis
   Pact still pulls her off.
 - Deferred cleanup: each essence and orb trigger re-derives `GetWantedEssence` every tick. A
-  per-bot, per-ms memo in `TwinValkyrState` must match its `tv.essence` probe and the peer loop in
+  per-bot, per-ms `thread_local` memo must match its `tv.essence` probe and the peer loop in
   `IsTwinPactInterrupter`, which reads other bots' wants.
 
 ## What a trace answers

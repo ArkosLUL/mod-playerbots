@@ -94,13 +94,13 @@ bool VortexWalkFits(PlayerbotAI* botAI, TwinValkyrState const& state, float walk
 
 bool GetTwinVortexHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     return state && WantedEssence(botAI).reason == TwinEssenceReason::Hold && VortexHit(botAI, *state, hit);
 }
 
 bool GetTwinVortexRaidHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
-    TwinValkyrState const* state = botAI ? ReadTwins(botAI) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
     return state && state->pull.raidHold && state->vortex == TwinColour::Light && VortexHit(botAI, *state, hit);
 }
 
