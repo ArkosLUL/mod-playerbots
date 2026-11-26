@@ -7,12 +7,11 @@
 #ifndef PLAYERBOTS_ICCDEATHWHISPERDOMINATEMIND_H
 #define PLAYERBOTS_ICCDEATHWHISPERDOMINATEMIND_H
 
-class PlayerbotAI;
-class Unit;
+#include "DeathwhisperState.h"
 
 namespace IccDeathwhisper
 {
-void LdwUpdateCcDuties(PlayerbotAI* botAI);
+void LdwUpdateCcDuties(PlayerbotAI* botAI, LdwState& state);
 Unit* LdwCcDuty(PlayerbotAI* botAI, char const*& spell, bool& waiting);
 void LdwLeaveFormFor(PlayerbotAI* botAI, char const* spell);
 bool LdwVictimInSplash(PlayerbotAI* botAI, float range);

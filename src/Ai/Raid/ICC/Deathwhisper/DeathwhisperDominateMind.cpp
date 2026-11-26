@@ -135,14 +135,9 @@ bool ReadyCcSpell(Player* member, Unit* victim, bool followUp, CcPick& pick)
 }
 }
 
-void LdwUpdateCcDuties(PlayerbotAI* botAI)
+void LdwUpdateCcDuties(PlayerbotAI* botAI, LdwState& state)
 {
     Player* bot = botAI->GetBot();
-    Creature* boss = LdwBoss(botAI);
-    if (!boss)
-        return;
-
-    LdwState& state = sLdwState.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.ccUpdatedMs && getMSTimeDiff(state.ccUpdatedMs, now) < LDW_CC_UPDATE_MS)
         return;
@@ -236,10 +231,7 @@ void LdwUpdateCcDuties(PlayerbotAI* botAI)
 Unit* LdwCcDuty(PlayerbotAI* botAI, char const*& spell, bool& waiting)
 {
     Player* bot = botAI->GetBot();
-    if (!LdwBoss(botAI))
-        return nullptr;
-
-    LdwState* state = sLdwState.Find(bot->GetInstanceId());
+    LdwState const* state = LiveState(botAI);
     if (!state)
         return nullptr;
 

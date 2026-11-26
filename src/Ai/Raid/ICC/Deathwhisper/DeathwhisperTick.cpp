@@ -12,6 +12,7 @@
 #include "DeathwhisperBrake.h"
 #include "DeathwhisperDefensives.h"
 #include "DeathwhisperDominateMind.h"
+#include "DeathwhisperStateWrite.h"
 #include "DynamicObject.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -45,14 +46,12 @@ void HeroicBuffs(PlayerbotAI* botAI, Creature* boss)
         IccNoteCheat(bot, "ldw.spitefulfury");
     }
 }
-}
 
-LdwState& Scan(Player* bot, Creature* boss)
+void Scan(LdwState& state, Creature* boss)
 {
-    LdwState& state = sLdwState.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     if (state.scanMs && getMSTimeDiff(state.scanMs, now) < LDW_SCAN_MS)
-        return state;
+        return;
 
     state.scanMs = now;
     state.adds.clear();
@@ -78,8 +77,7 @@ LdwState& Scan(Player* bot, Creature* boss)
     for (WorldObject* object : objects)
         if (object->GetTypeId() == TYPEID_DYNAMICOBJECT && static_cast<DynamicObject*>(object)->GetSpellId() == dndId)
             state.deathAndDecay.emplace_back(object->GetPositionX(), object->GetPositionY(), object->GetPositionZ());
-
-    return state;
+}
 }
 
 void LdwTick(PlayerbotAI* botAI)
@@ -98,9 +96,10 @@ void LdwTick(PlayerbotAI* botAI)
 
     LdwBarrierUp(bot, boss);
     HeroicBuffs(botAI, boss);
-    LdwUpdateCcDuties(botAI);
 
-    LdwState& state = Scan(bot, boss);
+    LdwState& state = sLdwState.For(bot->GetInstanceId());
+    LdwUpdateCcDuties(botAI, state);
+    Scan(state, boss);
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }

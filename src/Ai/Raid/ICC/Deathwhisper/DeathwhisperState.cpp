@@ -6,7 +6,24 @@
 
 #include "DeathwhisperState.h"
 
+#include "DeathwhisperStateWrite.h"
+#include "Timer.h"
+
 namespace IccDeathwhisper
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 1000;
+}
+
 RaidInstanceState<LdwState> sLdwState;
+
+LdwState const* LiveState(PlayerbotAI* botAI)
+{
+    LdwState const* state = sLdwState.Find(botAI->GetBot()->GetInstanceId());
+    if (!state || !state->scanMs || getMSTimeDiff(state->scanMs, getMSTime()) > STATE_STALE_MS)
+        return nullptr;
+
+    return LdwBoss(botAI) ? state : nullptr;
+}
 }

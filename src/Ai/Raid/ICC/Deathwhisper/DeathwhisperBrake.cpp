@@ -36,7 +36,7 @@ void UpdateBrake(Player* bot, Creature* boss, LdwState& state)
 bool LdwThreatBraked(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    LdwState* state = sLdwState.Find(bot->GetInstanceId());
+    LdwState const* state = LiveState(botAI);
     return state && state->braked.count(bot->GetGUID());
 }
 }

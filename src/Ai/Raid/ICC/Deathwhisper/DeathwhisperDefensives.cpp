@@ -39,7 +39,7 @@ bool AnyKickReady(Player* from, Creature* boss)
     return false;
 }
 
-Incoming IncomingFor(Player* tank, Creature* boss, LdwState& state)
+Incoming IncomingFor(Player* tank, Creature* boss, LdwState const& state)
 {
     Incoming incoming;
     if (!tank->IsAlive() || !tank->IsInCombat() || IsDominated(tank))
@@ -108,10 +108,11 @@ uint32 LdwTankDefensive(PlayerbotAI* botAI)
         return 0;
 
     Creature* boss = LdwBoss(botAI);
-    if (!boss)
+    LdwState const* state = boss ? LiveState(botAI) : nullptr;
+    if (!state)
         return 0;
 
-    Incoming const incoming = IncomingFor(bot, boss, Scan(bot, boss));
+    Incoming const incoming = IncomingFor(bot, boss, *state);
     if (!incoming.Any())
         return 0;
 

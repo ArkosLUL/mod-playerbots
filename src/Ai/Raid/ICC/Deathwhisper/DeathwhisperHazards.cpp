@@ -88,11 +88,11 @@ std::vector<LdwHazard> BuildHazards(PlayerbotAI* botAI)
 {
     std::vector<LdwHazard> hazards;
     Player* bot = botAI->GetBot();
-    Creature* boss = LdwBoss(botAI);
-    if (!boss || IsDominated(bot))
+    LdwState const* live = LiveState(botAI);
+    if (!live || IsDominated(bot))
         return hazards;
 
-    LdwState& state = Scan(bot, boss);
+    LdwState const& state = *live;
     for (Position const& pool : state.deathAndDecay)
         hazards.push_back({pool, LDW_DND_REACH, LDW_DND_REACH + LDW_DODGE_MARGIN, LdwHazardKind::DeathAndDecay});
 

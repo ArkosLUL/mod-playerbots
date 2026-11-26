@@ -13,7 +13,6 @@
 
 #include "DeathwhisperCommon.h"
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccDeathwhisper
@@ -34,9 +33,7 @@ struct LdwState
     std::vector<Position> deathAndDecay;
 };
 
-extern RaidInstanceState<LdwState> sLdwState;
-
-LdwState& Scan(Player* bot, Creature* boss);
+LdwState const* LiveState(PlayerbotAI* botAI);
 void LdwTick(PlayerbotAI* botAI);
 }
 

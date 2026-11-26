@@ -85,7 +85,7 @@ char const* AddName(Unit* add)
     }
 }
 
-Unit* DpsPick(Player* bot, Creature* boss, LdwState& state, Unit* current, char const*& why)
+Unit* DpsPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
 {
     bool const physical = bot->getClass() == CLASS_HUNTER || PlayerbotAI::IsMelee(bot);
 
@@ -128,7 +128,7 @@ Unit* DpsPick(Player* bot, Creature* boss, LdwState& state, Unit* current, char 
     return nullptr;
 }
 
-Unit* TankPick(Player* bot, Creature* boss, LdwState& state, Unit* current, char const*& why)
+Unit* TankPick(Player* bot, Creature* boss, LdwState const& state, Unit* current, char const*& why)
 {
     std::vector<Player*> const tanks = BotTanks(bot);
     auto const self = std::find(tanks.begin(), tanks.end(), bot);
@@ -214,11 +214,10 @@ Unit* ResolveTarget(PlayerbotAI* botAI)
     Unit* pick = GetRaidHumanSkull(botAI, &IsLdwFightUnit);
     if (pick)
         why = "skull";
-    else
+    else if (LdwState const* state = LiveState(botAI))
     {
-        LdwState& state = Scan(bot, boss);
         Unit* const current = CurrentTarget(botAI);
-        pick = tank ? TankPick(bot, boss, state, current, why) : DpsPick(bot, boss, state, current, why);
+        pick = tank ? TankPick(bot, boss, *state, current, why) : DpsPick(bot, boss, *state, current, why);
     }
 
     RaidObs::NoteDerived(bot, "ldw.target", why);
