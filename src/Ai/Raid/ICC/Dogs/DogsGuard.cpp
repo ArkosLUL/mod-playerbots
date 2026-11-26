@@ -66,9 +66,8 @@ void UpdateGuard(DogsState& state, Player* bot, Creature* dog, uint32 now)
 
 Unit* GetDogsZombieTaunt(PlayerbotAI* botAI)
 {
-    Creature* dog = GetDogsBoss(botAI);
+    DogsState const* state = LiveState(botAI);
     Player* bot = botAI->GetBot();
-    DogsState* state = dog && bot->GetInstanceId() ? dogsStates.Find(bot->GetInstanceId()) : nullptr;
     if (!state || !IsGuard(state, bot) || !TauntUsable(bot))
         return nullptr;
 

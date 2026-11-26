@@ -6,10 +6,13 @@
 
 #include "DogsTargets.h"
 
+#include <unordered_map>
+
 #include "Creature.h"
 #include "DogsGuard.h"
 #include "DogsTanks.h"
 #include "ICCSharedHelpers.h"
+#include "ObjectGuid.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
@@ -20,6 +23,13 @@ namespace IccDogs
 namespace
 {
 constexpr float ZOMBIE_RANGE = 30.0f;
+
+struct TargetMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, Unit*> picks;
+};
 
 bool IsDog(Unit* unit) { return unit && (unit->GetEntry() == NPC_STINKY || unit->GetEntry() == NPC_PRECIOUS); }
 
@@ -84,21 +94,27 @@ Unit* ResolveTarget(PlayerbotAI* botAI, DogsState const& state, Creature* dog)
 
 Unit* GetDogsTarget(PlayerbotAI* botAI)
 {
-    Creature* dog = GetDogsBoss(botAI);
-    Player* bot = botAI->GetBot();
-    DogsState* state = dog && bot->GetInstanceId() ? dogsStates.Find(bot->GetInstanceId()) : nullptr;
+    Creature* dog = nullptr;
+    DogsState const* state = LiveState(botAI, &dog);
     if (!state)
         return nullptr;
 
-    TargetMemo& memo = state->targets[bot->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveTarget(botAI, *state, dog);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveTarget(botAI, *state, dog);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 }

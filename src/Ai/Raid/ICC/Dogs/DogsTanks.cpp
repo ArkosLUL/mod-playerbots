@@ -158,11 +158,11 @@ bool IsDogsSwapTaunter(PlayerbotAI* botAI)
 bool IsDogsYielding(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Creature* dog = GetDogsBoss(botAI);
+    Creature* dog = nullptr;
+    DogsState const* state = LiveState(botAI, &dog);
     if (!dog || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return false;
 
-    DogsState const* state = bot->GetInstanceId() ? dogsStates.Find(bot->GetInstanceId()) : nullptr;
     bool const yielding = Yields(state, bot, dog);
     Note(bot, "dogs.yield", yielding ? "1" : "0");
     return yielding;

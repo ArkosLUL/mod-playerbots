@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "DogsGuard.h"
+#include "DogsStateWrite.h"
 #include "DogsTanks.h"
 #include "ICCSharedHelpers.h"
 #include "Player.h"

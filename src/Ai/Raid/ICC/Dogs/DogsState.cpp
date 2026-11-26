@@ -6,7 +6,33 @@
 
 #include "DogsState.h"
 
+#include "DogsStateWrite.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Timer.h"
+
 namespace IccDogs
 {
+namespace
+{
+constexpr uint32 STATE_STALE_MS = 3000;
+
+bool Fresh(DogsState const& state, uint32 now)
+{
+    return state.guardRan && getMSTimeDiff(state.guardMs, now) <= STATE_STALE_MS;
+}
+}
+
 RaidInstanceState<DogsState> dogsStates;
+
+DogsState const* LiveState(PlayerbotAI* botAI, Creature** dog)
+{
+    Creature* live = GetDogsBoss(botAI);
+    if (dog)
+        *dog = live;
+
+    uint32 const instance = live ? botAI->GetBot()->GetInstanceId() : 0;
+    DogsState const* state = instance ? dogsStates.Find(instance) : nullptr;
+    return state && Fresh(*state, getMSTime()) ? state : nullptr;
+}
 }

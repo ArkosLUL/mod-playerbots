@@ -7,22 +7,11 @@
 #ifndef PLAYERBOTS_ICCDOGSSTATE_H
 #define PLAYERBOTS_ICCDOGSSTATE_H
 
-#include <unordered_map>
-
 #include "DogsCommon.h"
-#include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccDogs
 {
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
 struct DogsState
 {
     uint32 humanCallMs = 0;
@@ -31,11 +20,9 @@ struct DogsState
     bool guardRan = false;
     RaidObs::ObsGuidSet brake{"dogs.brake"};
     RaidObs::ObsGuidSet guard{"dogs.guard"};
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
 };
 
-extern RaidInstanceState<DogsState> dogsStates;
-
+DogsState const* LiveState(PlayerbotAI* botAI, Creature** dog = nullptr);
 void TickDogsEncounter(PlayerbotAI* botAI);
 }
 
