@@ -78,7 +78,8 @@ bool MeleeLeavesForFarHole(Player* bot, AlgalonEncounterState const& state, Posi
     if (state.bigBangCasting || PlayerbotAI::IsRanged(bot))
         return true;
 
-    int32 const walk = static_cast<int32>(bot->GetExactDist2d(spot) / ULDUAR_ALGALON_RUN_SPEED * IN_MILLISECONDS);
+    float const speed = std::max(1.0f, bot->GetSpeed(MOVE_RUN));
+    int32 const walk = static_cast<int32>(bot->GetExactDist2d(spot) / speed * IN_MILLISECONDS);
     return MsUntil(state.nextBigBangMs, getMSTime()) <= walk + ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS;
 }
 

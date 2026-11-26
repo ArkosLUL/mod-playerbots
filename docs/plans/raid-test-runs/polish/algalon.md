@@ -178,11 +178,12 @@ among pulls reaching P2: median 306 s (w55c ~310); Berserk wipes 8 (w55c 11); ki
 
 **Bug**: the strategy keeps melee on him until the walk to their hole is due, but the far-hole approach takes
 them off ~11 s early. **Fix** (`AlgalonPositions.cpp:76`, `AlgalonCommon.h:164`): outside the cast, a bot that is not
-ranged takes the `nearhole` spot only once its straight walk there at 7 yd/s plus 3 s
+ranged takes the `nearhole` spot only once its straight walk there at its own run speed plus 3 s
 (`ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS`) is all that is left before the cast (`MeleeLeavesForFarHole`); ranged keep
-15 s; the spot, the hide and the cast are unchanged. The test reads the bot's own distance, so once it walks the
-lead shrinks with the clock and the spot holds. Bots only, 10 and 25 alike; a human is never moved and changes
-nothing for the bots. Shared code: none.
+15 s; the spot, the hide and the cast are unchanged. The test reads the bot's own distance and speed, so once it
+walks the lead shrinks with the clock and the spot holds (review: at a flat 7 yd/s the ret paladins, ~8 yd/s with
+Pursuit of Justice, and the cat, ~9, outran the clock and dropped the spot mid-walk; speeds from uld w56 snapshots).
+Bots only, 10 and 25 alike; a human is never moved and changes nothing for the bots. Shared code: none.
 
 **Reader.** `--melee` prints per Big Bang how long before the cast melee first took `nearhole` (median, latest,
 earliest; `melee_nearhole_leads`, test `test_melee_leaving_for_a_far_hole_are_timed_against_the_cast`).
