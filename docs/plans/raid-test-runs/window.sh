@@ -30,7 +30,7 @@ until docker logs ac-worldserver 2>&1 | grep -q "worldserver-daemon) ready\|Segm
 docker logs ac-worldserver 2>&1 | grep -E "ready|Segmentation|core dumped" | tail -1
 rm "$LOCK/owner" && rmdir "$LOCK" || exit 1
 cd "$ROOT/modules/mod-playerbots" || exit 1
-python tools/raidtest/raidtest.py window --jobs "$JOBS" --head "$HEAD" --max-raids "${RT_MAX_RAIDS:-30}" --skip-rebuild \
+python tools/raidtest/raidtest.py window --jobs "$JOBS" --head "$HEAD" --max-raids "${RT_MAX_RAIDS:-120}" --skip-rebuild \
   --report-dir "$OUT/$LABEL" --stop-file "$OUT/$LABEL.stop" --owner "raid polish loop orchestrator: $LABEL" \
   > "$OUT/$LABEL.out" 2>&1
 echo "window exit $?"
