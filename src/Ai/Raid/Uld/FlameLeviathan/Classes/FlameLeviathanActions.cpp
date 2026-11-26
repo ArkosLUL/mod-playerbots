@@ -691,15 +691,17 @@ bool FlameLeviathanDriveAction::Execute(Event /*event*/)
         return true;
     }
 
-    if (Ferry())
+    char const* ride = "ferry";
+    if (Ferry(boss, ride))
     {
-        branch("ferry");
+        branch(ride);
         return true;
     }
 
-    if (Pickup())
+    ride = "pickup";
+    if (Pickup(boss, ride))
     {
-        branch("pickup");
+        branch(ride);
         return true;
     }
 
@@ -1192,7 +1194,17 @@ bool FlameLeviathanDriveAction::Catapult(Unit* boss)
     return true;
 }
 
-bool FlameLeviathanDriveAction::Ferry()
+std::optional<Position> FlameLeviathanDriveAction::DetourToClearGoal(Unit* boss, Position const& goal)
+{
+    std::vector<Unit*> fires;
+    GetFlameLeviathanTowerHazards(botAI, _vehicleBase, FL_TOWER_FLAMES, ULDUAR_FL_TOWER_HAZARD_CLEAR_SCAN, fires);
+    if (!LegClearOfHazards(_vehicleBase, goal, goal, fires, ULDUAR_FL_TOWER_HAZARD_MARGIN))
+        return std::nullopt;
+
+    return DetourAroundFire(boss, goal, true);
+}
+
+bool FlameLeviathanDriveAction::Ferry(Unit* boss, char const*& branch)
 {
     Player* passenger = FlameLeviathanChopperPassenger(_vehicleBase);
     Unit* demolisher = passenger ? FlameLeviathanFerryTarget(botAI, passenger, _vehicleBase) : nullptr;
@@ -1201,13 +1213,19 @@ bool FlameLeviathanDriveAction::Ferry()
 
     float const angle = demolisher->GetAngle(_vehicleBase);
     float const stand = demolisher->GetObjectSize() + _vehicleBase->GetObjectSize() + 1.0f;
-    Position const goal(demolisher->GetPositionX() + std::cos(angle) * stand,
-                        demolisher->GetPositionY() + std::sin(angle) * stand, demolisher->GetPositionZ());
+    Position goal(demolisher->GetPositionX() + std::cos(angle) * stand,
+                  demolisher->GetPositionY() + std::sin(angle) * stand, demolisher->GetPositionZ());
+    if (std::optional<Position> detour = DetourToClearGoal(boss, goal))
+    {
+        goal = *detour;
+        branch = "ferry:detour";
+    }
+
     DriveTo(goal, demolisher, false, MovementPriority::MOVEMENT_COMBAT, ULDUAR_FL_FERRY_ARRIVE);
     return true;
 }
 
-bool FlameLeviathanDriveAction::Pickup()
+bool FlameLeviathanDriveAction::Pickup(Unit* boss, char const*& branch)
 {
     Player* member = FlameLeviathanPickupFor(bot);
     if (!member)
@@ -1215,8 +1233,14 @@ bool FlameLeviathanDriveAction::Pickup()
 
     float const angle = member->GetAngle(_vehicleBase);
     float const stand = _vehicleBase->GetObjectSize() + 1.0f;
-    Position const goal(member->GetPositionX() + std::cos(angle) * stand,
-                        member->GetPositionY() + std::sin(angle) * stand, member->GetPositionZ());
+    Position goal(member->GetPositionX() + std::cos(angle) * stand,
+                  member->GetPositionY() + std::sin(angle) * stand, member->GetPositionZ());
+    if (std::optional<Position> detour = DetourToClearGoal(boss, goal))
+    {
+        goal = *detour;
+        branch = "pickup:detour";
+    }
+
     DriveTo(goal, member, false, MovementPriority::MOVEMENT_COMBAT, ULDUAR_FL_PICKUP_ARRIVE);
     return true;
 }

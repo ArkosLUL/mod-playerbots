@@ -99,6 +99,7 @@ protected:
     std::optional<Position> DetourAroundFire(Unit* boss, Position const& goal, bool mayClose,
                                              float margin = UldFlameLeviathan::ULDUAR_FL_TOWER_HAZARD_MARGIN,
                                              float maxTurn = float(M_PI));
+    std::optional<Position> DetourToClearGoal(Unit* boss, Position const& goal);
     bool ClearHazard(Unit* hazard, Unit* keepInReachOf = nullptr);
     bool ClearBatteringRam(Unit* boss);
     bool DetourToCrate(Unit* boss);
@@ -107,8 +108,8 @@ protected:
     bool RushToVents(Unit* boss);
 
     bool Catapult(Unit* boss);
-    bool Ferry();
-    bool Pickup();
+    bool Ferry(Unit* boss, char const*& branch);
+    bool Pickup(Unit* boss, char const*& branch);
 
     bool DriveTo(Position const& goal, Unit* faceTarget, bool faceAway,
                  MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
