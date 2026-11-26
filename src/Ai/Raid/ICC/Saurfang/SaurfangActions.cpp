@@ -14,7 +14,17 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDefensive.h"
+#include "SaurfangCommon.h"
+#include "SaurfangControl.h"
+#include "SaurfangDefensives.h"
+#include "SaurfangMarks.h"
+#include "SaurfangProtect.h"
+#include "SaurfangStands.h"
+#include "SaurfangTanks.h"
 #include "Timer.h"
+
+using namespace IccSaurfang;
 
 namespace
 {

@@ -9,10 +9,10 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Saurfang.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "SaurfangTargets.h"
 
 class IccDbsRuneSwapAction : public RaidDirectAttackAction
 {
@@ -91,7 +91,7 @@ class IccDbsTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc dbs target";
 
-    IccDbsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetDbsTarget) {}
+    IccDbsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccSaurfang::GetDbsTarget) {}
 };
 
 class IccDbsStandAction : public MovementAction

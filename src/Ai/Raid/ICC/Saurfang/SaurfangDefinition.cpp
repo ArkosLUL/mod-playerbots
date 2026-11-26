@@ -8,12 +8,19 @@
 
 #include "SaurfangActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Saurfang.h"
+#include "SaurfangCommon.h"
+#include "SaurfangDefensives.h"
 #include "SaurfangMultipliers.h"
+#include "SaurfangStands.h"
+#include "SaurfangState.h"
+#include "SaurfangTanks.h"
+#include "SaurfangTargets.h"
 #include "ICCSeams.h"
 #include "SaurfangTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccSaurfang;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

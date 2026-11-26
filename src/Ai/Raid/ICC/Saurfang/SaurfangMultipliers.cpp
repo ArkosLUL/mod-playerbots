@@ -7,10 +7,12 @@
 #include "SaurfangMultipliers.h"
 
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Saurfang.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "SaurfangMarks.h"
+
+using namespace IccSaurfang;
 
 float IccDbsAreaDamageMultiplier::GetValue(Action* action)
 {

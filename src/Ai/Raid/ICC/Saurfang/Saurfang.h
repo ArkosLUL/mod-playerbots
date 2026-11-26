@@ -7,6 +7,20 @@
 #ifndef PLAYERBOTS_ICCSAURFANG_H
 #define PLAYERBOTS_ICCSAURFANG_H
 
-#include "ICCHelpers_Saurfang.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccSaurfang
+{
+RaidBurstWindow IccSaurfangBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetDbsOpenerBosses(PlayerbotAI* botAI);
+}
+
+using IccSaurfang::GetDbsOpenerBosses;
+using IccSaurfang::IccSaurfangBurstWindow;
 
 #endif

@@ -10,6 +10,16 @@
 #include "ICCSeams.h"
 #include "Playerbots.h"
 #include "Position.h"
+#include "RaidDefensive.h"
+#include "SaurfangCommon.h"
+#include "SaurfangControl.h"
+#include "SaurfangDefensives.h"
+#include "SaurfangMarks.h"
+#include "SaurfangProtect.h"
+#include "SaurfangStands.h"
+#include "SaurfangTanks.h"
+
+using namespace IccSaurfang;
 
 bool IccDbsRuneSwapTrigger::IsActive() { return IsDbsSwapTaunter(botAI); }
 
