@@ -42,8 +42,6 @@ constexpr float PURGE_RANGE = 30.0f;
 constexpr int32 CC_MIN_LEFT_MS = 2000;
 constexpr int32 SHIELD_MIN_LEFT_MS = 3000;
 
-constexpr uint32 SPELL_REPENTANCE = 20066;
-
 struct DispelSpell
 {
     char const* name;

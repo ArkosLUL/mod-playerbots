@@ -40,7 +40,7 @@ constexpr uint32 SPELL_CHAMPION_DETERRENCE = 65871;
 constexpr std::array<uint32, 6> FROST_NOVA_RANKS = {42917, 27088, 10230, 6131, 865, 122};
 constexpr std::array<uint32, 8> ENTANGLING_ROOTS_RANKS = {53308, 26989, 9853, 9852, 5196, 5195, 1062, 339};
 constexpr std::array<uint32, 4> HAMMER_OF_JUSTICE_RANKS = {10308, 5589, 5588, 853};
-constexpr uint32 SPELL_REPENTANCE = 20066;
+constexpr uint32 SPELL_RAID_REPENTANCE = 20066;
 constexpr uint32 SPELL_BLIND = 2094;
 constexpr uint32 SPELL_FREEZING_ARROW = 60192;
 constexpr uint32 SPELL_FREEZING_ARROW_EFFECT = 60210;
@@ -176,7 +176,7 @@ uint32 ReadyPeel(Player* peeler, Unit* champion, bool nearPackTank, bool danger,
                 champion->GetDiminishing(GetDiminishingReturnsGroupForSpell(info, false)) < DIMINISHING_LEVEL_3)
                 return rank;
 
-            return ReadyInRange(peeler, champion, SPELL_REPENTANCE);
+            return ReadyInRange(peeler, champion, SPELL_RAID_REPENTANCE);
         }
         case CLASS_WARRIOR:
             return ReadyDisarm(peeler, champion);
