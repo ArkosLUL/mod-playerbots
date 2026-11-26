@@ -1716,6 +1716,44 @@ class StrandedBreaks(unittest.TestCase):
                       f" after those 1k; half-step hops 1 of {hops}", out.getvalue())
 
 
+def closing_pull() -> list[dict]:
+    roster = [{"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0}]
+
+    def hop(when: int, x: float, y: float) -> list[dict]:
+        return [note(when, MAGE, fc.KITE, "1 melee, 10 yd"),
+                {"t": when, "e": "move", "g": MAGE, "k": "point", "x": x, "y": y, "z": 0.0, "by": fc.KITE_ACTION,
+                 "ok": 1}]
+
+    records = [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 649, "inst": 1, "diff": 3, "boss": "velanaa",
+         "roster": roster},
+        {"t": 0, "e": "pull", "boss": "velanaa", "src": "engage"},
+        {"t": 1, "e": "unit", "g": WARRIOR_C, "en": 34475, "n": "Narrhok", "b": 1},
+        *hop(1000, -15.0, 0.0), *hop(3000, 7.5, 13.0), *hop(6000, 0.0, 15.0),
+        note(8000, MAGE, fc.KITE, "1 melee, 10 yd"),
+        dmg(4000, WARRIOR_C, MAGE, 0),
+        {"t": 9000, "e": "end", "out": "wipe"},
+    ]
+    for when in range(0, 9001, 500):
+        records.append({"t": when, "e": "snap", "u": [placed(MAGE, 0.0, 0.0, 100.0, 0),
+                                                      placed(WARRIOR_C, 10.0, 0.0, 100.0, MAGE)]})
+    return records
+
+
+class ClosingHops(unittest.TestCase):
+    def test_a_hop_toward_its_chaser_counts_apart_from_one_away_or_square_to_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "649_1_velanaa_1789500000.ndjson"
+            path.write_text("\n".join(json.dumps(rec) for rec in closing_pull()) + "\n", encoding="utf-8")
+            trace = Trace(path)
+            self.assertEqual(fc.closing_hops(trace), {"hops": 3, "closing": 1, "caught": 1, "open_caught": 0})
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                fc.show_personal(trace)
+        self.assertIn("fc.kite hops heading toward a melee champion on the bot: 1 of 3, hit within 2 s 1 (100%), the"
+                      " rest 0 of 2 (0%)", out.getvalue())
+
+
 def storm_pull() -> list[dict]:
     roster = [{"g": TANK, "n": "Bulwark", "r": "tank", "c": 1, "h": 0},
               {"g": MAGE, "n": "Frost", "r": "ranged", "c": 8, "h": 0},

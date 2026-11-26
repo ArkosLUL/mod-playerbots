@@ -461,6 +461,8 @@ KITE_HEAL_REACH = 30.0
 KITE_HEAL_AFTER_MS = 2000
 # a kite whose nearest chaser still hits the bot this soon after its first hop started inside its reach
 KITE_CATCH_MS = 2000
+KITE_CHASE_YD = 30.0
+KITE_CLOSING_COS = 0.1
 TAUREN_ENTRIES = frozenset((34453, 34455))
 TAUREN_REACH = 6.075
 CHAMPION_REACH = 2.25
@@ -3945,6 +3947,42 @@ def stranded_breaks(trace: Trace) -> dict:
     return out
 
 
+def closing_hops(trace: Trace) -> dict:
+    """The `fc.kite` hops whose walk the trace holds, a KITE_ACTION move issued at the note's ms: `hops`; `closing`,
+    those heading toward a melee champion with the bot as target within KITE_CHASE_YD in the last sample at or
+    before the hop, more than KITE_CLOSING_COS of the hop's direction its way; `caught` and `open_caught`, the
+    closing ones and the rest a melee champion hit the bot within KITE_CATCH_MS of."""
+    out = {"hops": 0, "closing": 0, "caught": 0, "open_caught": 0}
+    if encounter_of(trace) != ENCOUNTER:
+        return out
+    melee = {guid for guid in champions(trace) if spec(trace, guid) in MELEE_SPECS}
+    walks = {(rec.get("g"), rec["t"]): (rec.get("x", 0.0), rec.get("y", 0.0)) for rec in trace.of("move")
+             if rec.get("by") == KITE_ACTION and rec.get("ok")}
+    hits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in melee:
+            hits[rec.get("d")].append(rec["t"])
+    for rec in notes(trace, KITE):
+        bot, when = rec.get("g"), rec["t"]
+        spot = walks.get((bot, when))
+        snap = snap_at(trace, when)
+        me = next((row for row in snap.get("u", []) if row[0] == bot), None) if snap and spot else None
+        if me is None:
+            continue
+        step = math.hypot(spot[0] - me[1], spot[1] - me[2])
+        chasers = [row for row in live_rows(snap, melee)
+                   if len(row) > 7 and row[7] == bot and 0 < distance(row, me) <= KITE_CHASE_YD]
+        if not chasers or step <= 0:
+            continue
+        closing = any(((row[1] - me[1]) * (spot[0] - me[1]) + (row[2] - me[2]) * (spot[1] - me[2]))
+                      / (distance(row, me) * step) > KITE_CLOSING_COS for row in chasers)
+        caught = any(when <= hit <= when + KITE_CATCH_MS for hit in hits[bot])
+        out["hops"] += 1
+        out["closing"] += closing
+        out["caught" if closing else "open_caught"] += caught
+    return out
+
+
 def chase_spacing(trace: Trace) -> list[dict]:
     """Per role in CHASE_ROLES, humans apart, over the roster's live samples from the pull with a melee champion
     alive: `role`, `samples`, `median` distance to the nearest melee champion, `contact`, the share within
@@ -4118,6 +4156,14 @@ def show_personal(trace: Trace) -> None:
     print(f"  {CAST_BREAK}: {stranded['breaks']}, with no hop by the bot within {STRANDED_KITE_MS / 1000:.1f} s"
           f" {stranded['stranded']}, melee champion damage on it in the {STRANDED_DAMAGE_MS // 1000} s after those"
           f" {stranded['damage'] / 1000:.0f}k; half-step hops {stranded['short']} of {stranded['hops']}")
+    turns = closing_hops(trace)
+    if turns["hops"]:
+        rest = turns["hops"] - turns["closing"]
+        closing = turns["caught"] / turns["closing"] if turns["closing"] else None
+        others = turns["open_caught"] / rest if rest else None
+        print(f"  {KITE} hops heading toward a melee champion on the bot: {turns['closing']} of {turns['hops']},"
+              f" hit within {KITE_CATCH_MS // 1000} s {turns['caught']} ({share(closing)}),"
+              f" the rest {turns['open_caught']} of {rest} ({share(others)})")
     print("  speed rows are every raid Sprint or Dash cast in the pull; hp is the bot's health in the last sample at or"
           " before the cast or first hop; melee and other are the"
           f" champions with the bot as target then, nearest the nearest of those melee champions then and its"

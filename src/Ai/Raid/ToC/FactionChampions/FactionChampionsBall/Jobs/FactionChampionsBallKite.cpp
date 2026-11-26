@@ -62,6 +62,7 @@ constexpr float KITE_CRAWL_RATE = 0.6f;
 constexpr float KITE_CRAWL_MARGIN = 2.25f;
 constexpr float KITE_CRAWL_REACH_RET = 17.0f;
 constexpr float KITE_HEAL_REACH = 30.0f;
+constexpr float KITE_CLOSING_COS = 0.1f;
 constexpr uint32 CAST_BREAK_HOLD_MS = 1000;
 
 std::vector<Player*> HealersOnMap(Player* bot)
@@ -164,6 +165,17 @@ bool Healed(float gap, float nowGap)
     return gap <= KITE_HEAL_REACH || gap < nowGap || nowGap == std::numeric_limits<float>::max();
 }
 
+bool TowardChaser(Player* bot, Vec dir, std::vector<Unit*> const& chasers)
+{
+    return std::any_of(chasers.begin(), chasers.end(),
+                       [bot, dir](Unit* chaser)
+                       {
+                           Vec const to = Unit2(chaser->GetPositionX() - bot->GetPositionX(),
+                                                chaser->GetPositionY() - bot->GetPositionY());
+                           return dir.x * to.x + dir.y * to.y > KITE_CLOSING_COS;
+                       });
+}
+
 bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers, Position& hop, bool& shortHop)
 {
     float sumX = 0.0f;
@@ -178,7 +190,7 @@ bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers,
     std::vector<EncounterHelpers::HazardCircle> const hazards = FactionChampionsAoeClearances(botAI);
     Vec const away = Unit2(bot->GetPositionX() - sumX / chasers.size(), bot->GetPositionY() - sumY / chasers.size());
     float const nowGap = HealerGap(bot, healers, bot->GetPosition());
-    for (float step : KITE_STEPS)
+    auto const bestHop = [&](float step, bool closing)
     {
         bool found = false;
         bool bestHealed = false;
@@ -186,7 +198,11 @@ bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers,
         float bestGap = 0.0f;
         for (float turn : RUN_TURNS)
         {
-            Position const target = Along(bot->GetPosition(), Rotate(away, turn), step);
+            Vec const dir = Rotate(away, turn);
+            if (!closing && TowardChaser(bot, dir, chasers))
+                continue;
+
+            Position const target = Along(bot->GetPosition(), dir, step);
             if (!Clear(target, hazards) || NearHealer(bot, healers, target))
                 continue;
 
@@ -205,10 +221,18 @@ bool KiteHop(PlayerbotAI* botAI, Player* bot, std::vector<Unit*> const& chasers,
             }
         }
 
-        if (found)
+        return found;
+    };
+
+    for (bool const closing : {false, true})
+    {
+        for (float step : KITE_STEPS)
         {
-            shortHop = step != KITE_STEPS.front();
-            return true;
+            if (bestHop(step, closing))
+            {
+                shortHop = step != KITE_STEPS.front();
+                return true;
+            }
         }
     }
 
