@@ -146,6 +146,7 @@ bool BurrowerSettled(Player* bot, AnubarakState const& state, Creature* burrower
     auto const owner = owners.find(burrower->GetGUID());
     return owner != owners.end() && !UsableSideTank(bot, state, owner->second);
 }
+}
 
 bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower, uint32 now)
 {
@@ -157,7 +158,6 @@ bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burr
 
     return BurrowerSettled(bot, state, burrower) &&
            (UnitOnPermafrost(burrower) || FreeMsLeft(state, burrower, now) >= 0);
-}
 }
 
 std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state)

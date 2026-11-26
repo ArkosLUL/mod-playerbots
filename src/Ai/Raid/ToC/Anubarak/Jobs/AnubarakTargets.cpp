@@ -214,6 +214,28 @@ bool MeleeReachesBurrower(Player* bot, AnubarakState const& state, Creature* bur
     return !BurrowerNearPatch(burrower, patches, ring) ||
            MeleeBurrowerStand(bot, burrower, patches, ring, false, stand);
 }
+
+Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
+{
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
+    uint32 const now = getMSTime();
+    Creature* best = nullptr;
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        auto const owner = owners.find(burrower->GetGUID());
+        if (!state.swarmBurrowers.count(burrower->GetGUID()) || owner == owners.end() ||
+            (side >= 0 && owner->second != side) || !IsFocusableBurrower(bot, state, burrower, now) ||
+            !MeleeReachesBurrower(bot, state, burrower) || AnubarakBurrowerThreatCapped(bot, burrower))
+            continue;
+
+        float const pct = burrower->GetHealthPct();
+        if (!best || pct < best->GetHealthPct() ||
+            (!(best->GetHealthPct() < pct) && burrower->GetGUID() < best->GetGUID()))
+            best = burrower;
+    }
+
+    return best;
+}
 }
 
 Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
@@ -268,9 +290,13 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         if (Creature* him = GetAnubarak(bot); him && !him->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
             return NoteDpsPick(bot, him, "push");
 
-    if (own && melee && state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot))
+    bool const swarmMelee = melee && state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
+    if (own && swarmMelee)
         if (Creature* him = GetAnubarak(bot); him && SwarmBerserkBehind(*state, him, getMSTime()))
-            return NoteDpsPick(bot, him, "berserk");
+        {
+            Creature* left = state->swarmBurrowers.count(own->GetGUID()) ? own : SwarmLeftover(bot, *state, side);
+            return left ? NoteDpsPick(bot, left, "left") : NoteDpsPick(bot, him, "berserk");
+        }
 
     if (own)
         return NoteDpsPick(bot, own, "burrower");
@@ -283,6 +309,10 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
 
     if (!melee && other)
         return NoteDpsPick(bot, other, "burrower");
+
+    if (swarmMelee)
+        if (Creature* left = SwarmLeftover(bot, *state, side))
+            return NoteDpsPick(bot, left, "left");
 
     Creature* boss = GetAnubarak(bot);
     if (boss && !boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
