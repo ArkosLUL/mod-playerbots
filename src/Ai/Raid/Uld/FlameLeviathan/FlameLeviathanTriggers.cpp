@@ -8,9 +8,14 @@
 #include "ScriptedCreature.h"
 #include "SharedDefines.h"
 #include "Trigger.h"
-#include "UldEncounter_FlameLeviathan.h"
+#include "FlameLeviathanBoarding.h"
+#include "FlameLeviathanCommon.h"
+#include "FlameLeviathanRam.h"
+#include "FlameLeviathanVents.h"
 #include "UldScripts.h"
 #include "Vehicle.h"
+
+using namespace UldFlameLeviathan;
 
 namespace
 {
@@ -42,28 +47,10 @@ bool FlameLeviathanVehicleNearTrigger::IsActive() { return FlameLeviathanVehicle
 
 bool FlameLeviathanFlameVentsTrigger::IsActive()
 {
-    Unit* vehicleBase = bot->GetVehicleBase();
-    if (!vehicleBase || vehicleBase->GetEntry() != NPC_SALVAGED_SIEGE_ENGINE)
-        return false;
-
-    if (!FlameLeviathanIsVentChanneling(FlameLeviathanBoss(botAI)))
-        return false;
-
-    return FlameLeviathanIsVentInterrupter(botAI, bot);
+    return FlameLeviathanVentShotDue(botAI, bot);
 }
 
 bool FlameLeviathanDriveUrgentTrigger::IsActive()
 {
-    if (!FlameLeviathanIsDriver(bot) || !FlameLeviathanEngaged(botAI))
-        return false;
-
-    bool const stunned = FlameLeviathanShutdown(FlameLeviathanBoss(botAI));
-    if (!stunned && (FlameLeviathanIsPursued(bot) || FlameLeviathanIsRamTarget(bot)))
-        return true;
-
-    if (FlameLeviathanShouldClearBatteringRam(botAI, bot))
-        return true;
-
-    Unit* vehicleBase = bot->GetVehicleBase();
-    return GetFlameLeviathanNearestTowerHazard(botAI, vehicleBase, FL_TOWER_ALL) != nullptr;
+    return FlameLeviathanDriveUrgent(botAI, bot);
 }

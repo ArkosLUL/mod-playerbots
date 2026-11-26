@@ -21,96 +21,28 @@
 #include "ScriptedCreature.h"
 #include "ServerFacade.h"
 #include "Spell.h"
-#include "UldEncounter_FlameLeviathan.h"
+#include "FlameLeviathanBoarding.h"
+#include "FlameLeviathanCatapult.h"
+#include "FlameLeviathanCrew.h"
+#include "FlameLeviathanHazards.h"
+#include "FlameLeviathanKite.h"
+#include "FlameLeviathanPosts.h"
+#include "FlameLeviathanRam.h"
+#include "FlameLeviathanState.h"
+#include "FlameLeviathanStations.h"
+#include "FlameLeviathanTargets.h"
+#include "FlameLeviathanVents.h"
 #include "UldScripts.h"
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 
+using namespace UldFlameLeviathan;
+
 namespace
 {
 constexpr float HAZARD_FAN[] = {0.0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.8f, -1.8f, 2.4f, -2.4f, 3.0f};
-
-bool LegClearOfHazards(Unit* vehicle, Position const& from, Position const& to, std::vector<Unit*> const& hazards,
-                       float margin)
-{
-    float const dx = to.GetPositionX() - from.GetPositionX();
-    float const dy = to.GetPositionY() - from.GetPositionY();
-    float const lengthSq = dx * dx + dy * dy;
-
-    for (Unit* hazard : hazards)
-    {
-        float const safe = FlameLeviathanHazardReach(hazard, vehicle) + margin;
-        float const start = hazard->GetExactDist2d(from.GetPositionX(), from.GetPositionY());
-        if (start < safe)
-        {
-            if (hazard->GetExactDist2d(to.GetPositionX(), to.GetPositionY()) <= start)
-                return false;
-            continue;
-        }
-
-        float along = 0.0f;
-        if (lengthSq > 0.0f)
-            along = std::clamp(((hazard->GetPositionX() - from.GetPositionX()) * dx +
-                                (hazard->GetPositionY() - from.GetPositionY()) * dy) / lengthSq,
-                               0.0f, 1.0f);
-
-        if (hazard->GetExactDist2d(from.GetPositionX() + along * dx, from.GetPositionY() + along * dy) < safe)
-            return false;
-    }
-
-    return true;
-}
-
-Position PointToward(Position const& from, Position const& to, float maxDist)
-{
-    float const dist = from.GetExactDist2d(to);
-    if (dist <= maxDist)
-        return to;
-
-    float const scale = maxDist / dist;
-    return Position(from.GetPositionX() + (to.GetPositionX() - from.GetPositionX()) * scale,
-                    from.GetPositionY() + (to.GetPositionY() - from.GetPositionY()) * scale, from.GetPositionZ());
-}
-
-float TurnFrom(float bearing, float reference)
-{
-    float const turn = Position::NormalizeOrientation(bearing - reference);
-    return turn > float(M_PI) ? 2.0f * float(M_PI) - turn : turn;
-}
-
-int32 KiteAwayNode(Unit* vehicle, Unit* boss, std::vector<Position> const& ring, std::vector<Unit*> const* fires,
-                   float margin)
-{
-    Position const here = vehicle->GetPosition();
-    float const toBoss = vehicle->GetAngle(boss);
-    int32 best = -1;
-    float bestTurn = -1.0f;
-    for (int32 i = 0; i < static_cast<int32>(ring.size()); ++i)
-    {
-        Position const& node = ring[i];
-        if (node.GetExactDist2d(boss->GetPositionX(), boss->GetPositionY()) < ULDUAR_FL_KITE_BOSS_CLEARANCE ||
-            vehicle->GetExactDist2d(node) <= ULDUAR_FL_KITE_ADVANCE_DIST)
-            continue;
-
-        float const turn = TurnFrom(vehicle->GetAngle(&node), toBoss);
-        if (fires && (turn < ULDUAR_FL_KITE_REROUTE_MIN_TURN ||
-                      !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_FIRE_LOOKAHEAD),
-                                         *fires, margin) ||
-                      !LegClearOfHazards(vehicle, here, PointToward(here, node, ULDUAR_FL_KITE_REROUTE_LOOKAHEAD),
-                                         *fires, margin)))
-            continue;
-
-        if (turn > bestTurn)
-        {
-            best = i;
-            bestTurn = turn;
-        }
-    }
-
-    return best;
-}
 
 bool CastVehicleSelfSpell(PlayerbotAI* botAI, Unit* vehicleBase, uint32 spellId, uint32 cost, uint32 cooldownMs)
 {
@@ -170,25 +102,6 @@ bool FlameLeviathanVehicleAction::CastVehicle(uint32 spellId, Unit* target, uint
     return true;
 }
 
-Unit* FlameLeviathanVehicleAction::FindMechanolift()
-{
-    Position const centre = FlameLeviathanArenaCentre();
-    GuidVector targets = AI_VALUE(GuidVector, "possible targets");
-    for (auto const& guid : targets)
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !FlameLeviathanInArena(unit->GetPosition()))
-            continue;
-
-        if (unit->GetExactDist2d(&centre) > ULDUAR_FL_LIFT_DROP_RADIUS && unit->HasInArc(float(M_PI), &centre))
-            continue;
-
-        return unit;
-    }
-
-    return nullptr;
-}
-
 void FlameLeviathanVehicleAction::NoteLiftShot(Unit* lift)
 {
     if (!RaidObs::Active() || lift->GetGUID() == _lastLiftNoted)
@@ -201,26 +114,6 @@ void FlameLeviathanVehicleAction::NoteLiftShot(Unit* lift)
                       std::to_string(static_cast<int32>(lift->GetPositionY())));
 }
 
-Unit* FlameLeviathanVehicleAction::NearestFightingHostile()
-{
-    Unit* nearest = nullptr;
-    for (auto const& guid : AI_VALUE(GuidVector, "possible targets"))
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive() || !unit->IsInCombat())
-            continue;
-
-        uint32 const entry = unit->GetEntry();
-        if (entry == NPC_FLAME_LEVIATHAN || entry == NPC_FL_TURRET || entry == NPC_FL_DEFENSE_TURRET)
-            continue;
-
-        if (!nearest || _vehicleBase->GetExactDist(unit) < _vehicleBase->GetExactDist(nearest))
-            nearest = unit;
-    }
-
-    return nearest;
-}
-
 bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
 {
     _vehicleBase = bot->GetVehicleBase();
@@ -230,28 +123,7 @@ bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::Catapult)
         _catapultSinceMs = 0;
 
-    Unit* boss = FlameLeviathanBoss(botAI);
-
-    Unit* add = nullptr;
-    GuidVector attackers = context->GetValue<GuidVector>("attackers")->Get();
-    for (auto const& guid : attackers)
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit)
-            continue;
-
-        uint32 const entry = unit->GetEntry();
-        if (entry == NPC_FL_TURRET || entry == NPC_FL_DEFENSE_TURRET || entry == NPC_FLAME_LEVIATHAN)
-            continue;
-
-        if (!add || bot->GetExactDist(add) > bot->GetExactDist(unit))
-            add = unit;
-    }
-
-    Unit* target = boss && boss->IsInCombat() ? boss : add;
-
-    if (!target)
-        target = NearestFightingHostile();
+    Unit* target = FlameLeviathanWeaponTarget(botAI, bot, _vehicleBase);
 
     switch (_vehicleBase->GetEntry())
     {
@@ -579,7 +451,7 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
         if (CastVehicle(SPELL_FL_MORTAR, frozen, ULDUAR_FL_MORTAR_COOLDOWN_MS))
             return true;
 
-    if (Unit* lift = FindMechanolift())
+    if (Unit* lift = FlameLeviathanMechanolift(botAI))
         if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
         {
             NoteLiftShot(lift);
@@ -639,7 +511,7 @@ bool FlameLeviathanVehicleAction::SiegeEngineTurretAction(Unit* target)
                     return true;
     }
 
-    if (Unit* lift = FindMechanolift())
+    if (Unit* lift = FlameLeviathanMechanolift(botAI))
         if (CastVehicle(SPELL_FL_ANTI_AIR_ROCKET_SIEGE, lift, ULDUAR_FL_ANTI_AIR_ROCKET_COOLDOWN_MS))
         {
             NoteLiftShot(lift);

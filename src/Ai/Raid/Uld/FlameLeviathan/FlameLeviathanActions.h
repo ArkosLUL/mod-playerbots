@@ -8,7 +8,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Position.h"
-#include "UldEncounter_FlameLeviathan.h"
+#include "FlameLeviathanCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -40,10 +40,7 @@ protected:
 
     bool CastVehicle(uint32 spellId, Unit* target, uint32 cooldownMs = 1000);
 
-    Unit* FindMechanolift();
     void NoteLiftShot(Unit* lift);
-
-    Unit* NearestFightingHostile();
 
 private:
     Unit* _vehicleBase = nullptr;
@@ -100,7 +97,7 @@ public:
 protected:
     bool Kite(Unit* boss, char const*& branch);
     std::optional<Position> DetourAroundFire(Unit* boss, Position const& goal, bool mayClose,
-                                             float margin = ULDUAR_FL_TOWER_HAZARD_MARGIN,
+                                             float margin = UldFlameLeviathan::ULDUAR_FL_TOWER_HAZARD_MARGIN,
                                              float maxTurn = float(M_PI));
     bool ClearHazard(Unit* hazard, Unit* keepInReachOf = nullptr);
     bool ClearBatteringRam(Unit* boss);
@@ -115,13 +112,13 @@ protected:
 
     bool DriveTo(Position const& goal, Unit* faceTarget, bool faceAway,
                  MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
-                 float arrive = ULDUAR_FL_ARRIVE_TOLERANCE);
+                 float arrive = UldFlameLeviathan::ULDUAR_FL_ARRIVE_TOLERANCE);
 
     bool DriveTo(Position const& goal, Position const& facePoint,
                  MovementPriority priority = MovementPriority::MOVEMENT_COMBAT);
 
     bool DriveToImpl(Position const& goal, std::optional<float> facing, MovementPriority priority,
-                     float arrive = ULDUAR_FL_ARRIVE_TOLERANCE);
+                     float arrive = UldFlameLeviathan::ULDUAR_FL_ARRIVE_TOLERANCE);
 
     Unit* NearestCrate(float radius);
     void ResetKite();

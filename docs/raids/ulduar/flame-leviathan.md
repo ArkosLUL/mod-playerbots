@@ -39,9 +39,10 @@ Clicking a driven hull is how a gunner boards: the siege engine's `BeforeSpellCl
 demolisher's `spell_demolisher_ride_vehicle` send the clicker to the free turret or mechanic seat,
 and never to a siege engine's flagless seats or the catapult seat.
 
-**The seat plan** (`FlameLeviathanPlannedSeat`) is dealt once per pass, the same for every bot: seated
-members use up their kind, bots on foot are dealt the rest by guid, humans on foot are left out. Roles
-are read by spec, since `IsTank` flickers. First by role, then whoever is left, driver kinds first:
+**The seat plan** is dealt by the tick (`DealFlameLeviathanSeats`) once a second, and at once when a
+bot on foot is missing from it, the same for every bot: seated members use up their kind, bots on foot
+are dealt the rest by guid, humans on foot are left out. Roles are read by spec, since `IsTank`
+flickers. First by role, then whoever is left, driver kinds first:
 
 | Kind (N each: 10-man 2, 25-man 5) | By role | Why |
 |---|---|---|
@@ -78,14 +79,15 @@ one down and the container falls, `MovementInform` summons `33189 Liquid Pyrite`
 gunner's Grab Crate runs `62496 → 62473 Reload Ammo` = `SPELL_EFFECT_ENERGIZE` **+25 to the
 demolisher**. Anti-Air Rocket reaches 1000 yd, so the gunners choose where crates land.
 
-**Shoot a lift over the arena, at its closest pass to the centre** (`FindMechanolift`). The container
-falls straight down and demolishers ride a median 30-35 yd from the centre: a crate within 20 yd of it
-has a live demolisher inside the 49 yd grab reach 86-96% of the time, one 80-100 yd out 14-37%. Lifts
-fly facing their course (within 1° p90), so the centre falling behind one marks the pass; inside
-`ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once. Holding costs no crates: lifts respawn in 30 s and
-all 47 spawns on loops crossing the box are still shot once a pass. Only one loop (path `13682000`,
-10 spawns) crosses the middle; the other 37 bottom out 81-88 yd from the centre, so most drops gain
-little. `fl.lift` records each shot, once per lift (the rocket repeats every 250 ms until one lands).
+**Shoot a lift over the arena, at its closest pass to the centre** (`FlameLeviathanMechanolift`).
+The container falls straight down and demolishers ride a median 30-35 yd from the centre: a crate
+within 20 yd of it has a live demolisher inside the 49 yd grab reach 86-96% of the time, one
+80-100 yd out 14-37%. Lifts fly facing their course (within 1° p90), so the centre falling behind
+one marks the pass; inside `ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once. Holding costs no
+crates: lifts respawn in 30 s and all 47 spawns on loops crossing the box are still shot once a
+pass. Only one loop (path `13682000`, 10 spawns) crosses the middle; the other 37 bottom out
+81-88 yd from the centre, so most drops gain little. `fl.lift` records each shot, once per lift (the
+rocket repeats every 250 ms until one lands).
 
 **A crate is taken by the first grab only.** The core credits every 62482 hit —
 `spell_vehicle_grab_pyrite` despawns the crate only 1300 ms later, and every traced repeat drew its
@@ -544,10 +546,11 @@ wave and Ram is for what reaches melee. The siege engine's cast node runs with n
 a posted engine has adds to shoot whether or not he is reachable. With the Life tower down nobody
 posts and no reserve is elected: every engine holds station.
 
-- **Slots.** Siege hulls are ranked by guid once per pull, and ranks 1–4 own corners 0–3. Ranking
-  the live ones renumbered everyone below a loss, so a dead hull leaves its corner unmanned instead.
-  A hull nobody drove when the order latched gets a slot behind the originals, so a bot in a
-  replacement engine still posts.
+- **Slots.** Siege hulls are ranked by guid once per pull, latched by the tick
+  (`OrderFlameLeviathanSiegeEngines`) once the Life tower is up and an engine could post, and ranks
+  1–4 own corners 0–3. Ranking the live ones renumbered everyone below a loss, so a dead hull leaves
+  its corner unmanned instead. A hull nobody drove when the order latched gets a slot behind the
+  originals on the next scan, so a bot in a replacement engine still posts.
 - **The vent reserve never posts** (`fl.reserve`). A post is 98–188 yd from where he roams and
   Electroshock is a 25 yd cone, so posting every engine leaves Flame Vents running. The reserve is
   the usable, non-Pursued engine nearest him, kept until it freezes, dies or is Pursued: re-electing

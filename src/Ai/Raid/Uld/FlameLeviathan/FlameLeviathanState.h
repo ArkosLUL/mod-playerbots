@@ -1,0 +1,67 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ULDFLAMELEVIATHANSTATE_H
+#define PLAYERBOTS_ULDFLAMELEVIATHANSTATE_H
+
+#include <unordered_map>
+#include <vector>
+
+#include "FlameLeviathanCommon.h"
+#include "ObjectGuid.h"
+#include "RaidObs.h"
+
+namespace UldFlameLeviathan
+{
+struct FlameLeviathanState
+{
+    bool pullTraced = false;
+
+    RaidObs::ObsValue<ObjectGuid> ventClaimedBy{"fl.interrupter"};
+
+    RaidObs::ObsValue<ObjectGuid> pursuedVehicle{"fl.pursued"};
+
+    RaidObs::ObsValue<ObjectGuid> ramTarget{"fl.ramtarget"};
+
+    uint32 ventStartMs = 0;
+    bool ventChanneling = false;
+
+    RaidObs::ObsGuidMap<bool> frozen{"fl.frozen"};
+
+    RaidObs::ObsValue<ObjectGuid> ventReserve{"fl.reserve"};
+
+    std::vector<ObjectGuid> siegeOrder;
+
+    std::vector<ObjectGuid> furyReticles;
+    std::unordered_map<ObjectGuid, uint32> furyStunnedMs;
+    RaidObs::ObsGuidSet furyArmed{"fl.fury"};
+
+    RaidObs::ObsGuidMap<uint32> seats{"fl.seat"};
+    RaidObs::ObsGuidMap<ObjectGuid> origin{"fl.origin"};
+    RaidObs::ObsGuidSet seatClaims{"fl.claim"};
+    std::unordered_map<ObjectGuid, uint32> claimMs;
+    RaidObs::ObsGuidMap<ObjectGuid> pickup{"fl.pickup"};
+    std::unordered_map<ObjectGuid, uint32> pickupMs;
+    RaidObs::ObsGuidSet cratesTaken{"fl.crate"};
+    RaidObs::ObsValue<uint32> turrets{"fl.turrets"};
+    RaidObs::ObsValue<bool> shutdown{"fl.shutdown"};
+    bool shutdownSoon = false;
+    uint32 riders = 0;
+
+    std::unordered_map<ObjectGuid, FlameLeviathanSeat> plan;
+    uint32 planMs = 0;
+
+    uint32 scanMs = 0;
+};
+
+FlameLeviathanState const* FlameLeviathanStateOf(Player* bot);
+void FlameLeviathanTick(PlayerbotAI* botAI);
+void FlameLeviathanClaimVentChannel(Player* bot);
+void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher);
+void FlameLeviathanTakeCrate(Player* bot, Unit* crate);
+}
+
+#endif
