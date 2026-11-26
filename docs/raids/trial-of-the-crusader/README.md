@@ -119,9 +119,10 @@ Nodes keyed on these, each live on a difficulty only through the remap or all fo
 ## Code layout
 
 `src/Ai/Raid/ToC/` has a folder per encounter holding its stems' files
-([shape](../README.md#boss-folder-shape)): `NorthrendBeasts/` holds Gormok, Jormungars and Icehowl
-too, the `NorthrendBeasts` stem what the three share (its definition their rules);
-`FactionChampions/` the `Defence` and `Ball` stems; `RaidWide/` the raid-wide stems; `Shared/` what
+([shape](../README.md#boss-folder-shape)): `NorthrendBeasts/` holds `Gormok/`, `Jormungars/` and
+`Icehowl/` too, the `NorthrendBeasts` stem what the three share (its definition their rules);
+`FactionChampions/` holds `FactionChampionsDefence/` and `FactionChampionsBall/`; `RaidWide/` the
+raid-wide stems; `Shared/` what
 several encounters use. A definition takes gate `ToCGate`, its encounter's `ToCEncounter` id and
 trace slug: Gormok, Jormungars and Icehowl share the Beasts', the Faction Champions `Defence` and
 `Ball` stems the champions'. The raid-wide stems `Staging`, `ResistAura` ([below](#pre-pull-staging))

@@ -23,8 +23,6 @@ chase round a puddle)). A stem's files sit in its encounter's folder, `LichKing/
 ([shape](../README.md#boss-folder-shape)). A stem owns:
 
 - `<Stem>Actions`, `<Stem>Triggers`, `<Stem>Multipliers`;
-- `ICCHelpers_<Stem>`: its positions, constants, phase readers and other helpers, until its folder is
-  split into the [shape](../README.md#boss-folder-shape);
 - `<Stem>Definition.cpp`: one `EncounterDefinition` with its rows and multipliers, the accessor
   declared in `ICCDefinitions.h`.
 

@@ -126,10 +126,9 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 
 ## Boss folder shape
 
-A split boss folder, one whose brain is gone, holds per definition stem (a stem without one keeps
-its class files and a `Common`; its state and tick join a definition stem's; a stem with no shared
-state, Kologarn, has no State, StateWrite or Tick files and no `e.Tick`, a memo going in its
-`Common`):
+A boss folder holds per definition stem (a stem without one keeps its class files and a `Common`;
+its state and tick join a definition stem's; a stem with no shared state, Kologarn, has no State,
+StateWrite or Tick files and no `e.Tick`, a memo going in its `Common`):
 
 | File | Holds |
 |---|---|
@@ -143,10 +142,16 @@ state, Kologarn, has no State, StateWrite or Tick files and no `e.Tick`, a memo 
 | `<Folder>.h` | the folder's face, once outside code calls in: the only header that code includes, besides class and planner headers; it re-exports what that code calls into the namespace it used (`using IccMarrowgar::Name;`, for ToC inside `TrialOfTheCrusaderHelpers`), so a split edits nothing outside |
 | `<Stem><Planner>.h` | a pure std-only planner with a `tools/nativetest` test |
 
-An unsplit folder's brain keeps its old name (`UldEncounter_`, `ToCHelpers_`, `ICCHelpers_<Stem>`);
+An extra definition stem's files sit in `<Folder>/<Stem>/` (the longest stem the name starts with);
+the main stem's, and a stem's without a definition (`SindragosaAdds`, `LichKingLate`), in the
+folder. Each level keeps the face and its `*Definition.cpp` and groups the rest: `*State`,
+`*StateWrite` and `*Tick` in `State/`, `*Actions`, `*Triggers` and `*Multipliers` in `Classes/`,
+everything else in `Jobs/`.
+
 `Shared/` and `RaidWide/` files keep the raid prefix (`ToCStagingDefinition.cpp`). Includes are bare
-names, so a file name is unique in the module ignoring case (a case-only clash breaks Windows and
-macOS), a header's against the core's and other modules' too. An external-linkage name sits in a
+names, never a path (`State/` is in every boss folder), so a file name is unique in the module
+ignoring case (a case-only clash breaks Windows and macOS), a header's against the core's and other
+modules' too. An external-linkage name sits in a
 namespace naming the folder (`IccMarrowgar`) or carries the folder's or a stem's name
 (`IccMarrowgarDefinition`; `ToCGormokDefinition` in `NorthrendBeasts/`): several bosses define
 `Refresh` or `StateFor`. A folder's stems share its namespace, so a helper two stems copied lives
@@ -155,12 +160,14 @@ once, in a `Common` both include.
 | Write | Lives in |
 |---|---|
 | Shared election: stored, read by other bots (duties, phase reads, plans) | the tick, behind exactly its consumers' role, phase and heroic guards (one already there keeps its own), keeping its per-instance per-ms memo |
-| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it); a query's in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it; the tick's may be a per-guid map; an action's or multiplier's member only it reads stays; one traced in an `ObsGuidMap` or `ObsGuidSet` stays there, written by the tick or a `State.cpp` setter |
+| Bot-private latch: only its own bot writes it, one keyed on query arguments included | its job query or the tick (the tick once other bots read it); a query's in the bot's slot: `Mine(self)` in `State.cpp` creates it, `MineOf(self)` reads it; the tick's may be a per-guid map; one traced in an `ObsGuidMap` or `ObsGuidSet` stays there, written by the tick or a `State.cpp` setter |
 | First-asked clock: shared, started when a guard first asks | the tick, behind that guard |
 | Memo of a pure function of state and world | a `thread_local` keyed by (instance, ms) plus whatever else the answer depends on (bot, group, unit), outside the store |
+| Latch or memo in an action's or multiplier's member that only it reads | stays a member |
 | Action claim (`Claim…`/`Release…`/`Note…`), an action's write to its bot's slot included | a named setter in `State.cpp`; one invalidating an election reruns it, none calls the refresh or checks freshness |
 | Script event | a named `On…` setter |
 | RaidObs note | where its value is computed; a value stored only for the trace, the tick |
+| Group or world state (main tank flag, raid icons, pet orders) | an election a query hid: the tick; an action's own effect: the action |
 | Gate memo | exempt |
 | Raid-level writer (ToC `FactionChampionsTakePullRequest`, `UpdateToCStagingPark`) | the strategy's `OnTick`, ungated, after the definition loop |
 
@@ -175,7 +182,8 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 `UpdateStand`): only the tick holds a mutable state to call it with.
 
 pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
-pb-check never links) and `boss-shape` (no `mutable`, no `const_cast`) in a split folder,
+pb-check never links), `boss-shape` (no `mutable`, no `const_cast`) and `boss-layout` (each file
+where the layout puts it, no include with a path) in a boss folder,
 `state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the three
 raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
 `merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
@@ -466,7 +474,7 @@ fights" hides the fallback. The call carries any spell id, so it can ask a human
 ## Per-instance state
 
 Cross-bot state an encounter latches per instance (slots, clocks, held choices) lives in a
-`static RaidInstanceState<State>` in the boss `.cpp` (a split folder's `State.cpp`, `extern` in its
+`static RaidInstanceState<State>` in the boss `.cpp` (a boss folder's `State.cpp`, `extern` in its
 `StateWrite.h`; `src/Ai/Raid/RaidInstanceState.h`), never in a
 hand-rolled mutex + `unordered_map`. `For(id)` creates the entry, `Find(id)` never does, `Reset(id)`
 erases it. A has-state check, such as a reset trigger's gate, must use `Find`: `For` re-creates the

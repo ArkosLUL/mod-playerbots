@@ -35,7 +35,7 @@ User decisions (2026-11-25):
   (module, other modules and core headers, case-insensitive); waves 2+ use the new names. Old brains keep their names
   until their split; namespaces and include guards stay.
 - **Subfolders** (2026-11-26): split boss folders get stem and role subfolders in one move pass after the last lane
-  merges (Phase 3c).
+  merges.
 
 First step after approval: save this plan as `docs/plans/raid-file-layout/raid-file-layout.PLAN.md`.
 
@@ -263,30 +263,6 @@ rework.
 Link errors are caught by the pblint namespace rule and the line-multiset check. Whatever slips through shows up in
 the loop's next `build.sh` run. Because lanes merge one at a time, a failed build points at one lane, and that lane is
 fixed before the next merge.
-
-## Phase 3c: subfolders, one move pass after the last lane merges
-
-Rule, from the file name without extension, in split folders (not `Shared/`, `RaidWide/`):
-1. **Stem level.** A file whose name starts with an extra definition stem (the `*Definition.cpp` prefixes
-   `folder_names` builds, longest match) goes to `<Folder>/<Stem>/`. The main stem and stems without a definition
-   (`SindragosaAdds`, `LichKingLate`) stay at the folder level.
-2. **Role level, inside each stem level.** The face and `*Definition.cpp` stay; `*State`, `*StateWrite` and
-   `*Tick*` go to `State/`; `*Actions`, `*Triggers` and `*Multipliers` to `Classes/`; the rest (jobs, `Common`,
-   planners) to `Jobs/`.
-
-An `.h`/`.cpp` pair always lands together: pb-check pairs a header with the `.cpp` in its own directory.
-
-One commit, tooling first:
-- pblint: `_split_folder` and `folder_names` glob recursively (flat globs silently skip a moved folder's checks or
-  turn extra stems' names into false `boss-namespace` errors). A `boss-layout` check (every file where the rule
-  puts it, no quoted include with `/` under `src/Ai/Raid`) with a test in `tools/botobs/tests/` that patches
-  `pblint.SRC` and `REPO` and clears the lru-cached helpers.
-- `git mv` by a script that imports the rule from pblint.
-- Docs: `docs/raids/README.md` "Boss folder shape" (rule, pblint list), the ToC and ICC README stem lines, the
-  `faction-champions.md` path, the `raid-boss-strategy-recipe` skill (definition location), and the
-  `raid-test-runs.PLAN.md` note that older `file:line` refs point at `<move>^`.
-- Checks: `movecheck.py` 0/0 per folder, `git diff -M --stat` only 100% renames, pb-check, pblint over
-  `src/Ai/Raid`. The new include directories cost one full modules rebuild.
 
 ## Phase 4: close-out
 
