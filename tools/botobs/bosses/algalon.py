@@ -3942,9 +3942,6 @@ def pair_band(yards: float | None) -> str:
 
 
 def pair_hole_rows(trace: Trace) -> list[dict]:
-    """Per phase 1 Big Bang: each `algalon.pairstar` latched since the last cast with its death (`star_rows`) and
-    yards from the tank slot there, the nearest hole to the tank slot at the cast, and per tank alive and unphased
-    then or hit: its nearest hole, hit unphased, killed."""
     samples = samples_of(trace)
     spans = latch_spans(trace, "algalon.pairstar", pull_end(trace))
     deaths = {row["star"]: row for row in star_rows(trace) if row["star"]}

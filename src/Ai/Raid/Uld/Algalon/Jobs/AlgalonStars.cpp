@@ -500,7 +500,8 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         bool const placed =
             state.focusByDeadline
                 ? StarClearOfTanks(state, group, boss, *focus, false)
-                : NearestRaidMember(group, focus->position) >= ULDUAR_ALGALON_STAR_CLEAR_RADIUS - 2.0f &&
+                : (state.focusByPair ||
+                   NearestRaidMember(group, focus->position) >= ULDUAR_ALGALON_STAR_CLEAR_RADIUS - 2.0f) &&
                       StarClearOfTanks(state, group, boss, *focus, true);
         if (placed)
         {
@@ -517,7 +518,7 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
                              (StarCollision(plan, {fast, slow}, focus, keep, meteors) && finish.to <= slow)))
             {
                 star = focus;
-                return state.focusByDeadline ? "deadline" : "open";
+                return state.focusByDeadline ? "deadline" : state.focusByPair ? "pair" : "open";
             }
         }
     }

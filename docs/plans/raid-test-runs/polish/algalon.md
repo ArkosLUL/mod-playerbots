@@ -181,6 +181,9 @@ tank and no star); the far half is where stars died, the near half holes eaten i
   fallback, and with no other star due the open kills still run (`:608`).
 - Kite (`KiteableHole`, `AlgalonKiting.cpp:83`): the only hole within 35 yd of the tank slot is never kited (the
   hold spot rule stays).
+- Review fix: a running pair kill fell to the `open` rule a tick later (label `open`, kept only with nobody within
+  5 yd), so the reader counted a second window; it now keeps `pair` and its ring rule (`focusByPair`) like
+  `deadline`. The reader's new docstring went (comments rule).
 
 **Built: Q8, `drainwait`** (`AlgalonStars.cpp:571`): a due star whose own forecast death is clear of blackouts, the
 last explosion and every other forecast death ± 8 s isn't opened while anyone is under the explosion's line; one due
