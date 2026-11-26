@@ -115,7 +115,8 @@ the caches at (1967, -204) / (2036, -202), all 35+ yd outside anything derived h
   reach. Still and over `_HOLD_REAIM_GAP` **9** off for `_HOLD_REAIM_MS` 2 s, the bearing is re-taken
   from where he stands. **The hold settles a median 5-6 yd off its point** (p90 ~8 after a re-aim:
   the tank's 3 yd arrival tolerance plus chase slop), so keep the gap above that: at 5 it fired inside
-  the noise, 8 re-aims a pull, each walking him 6-12 yd and leaving him 5-6 yd off again.
+  the noise, 8 re-aims a pull, each walking him 6-12 yd and leaving him 5-6 yd off again; at 9, 2.6 a
+  pull and 32 yd of his walking (window 57).
 
 **Singed lands on Hodir, and no `aura` row can show it**
 ([observability](../../systems/observability.md#what-a-trace-cannot-tell-you)). Each proc is a
@@ -171,12 +172,14 @@ kill or never; in window 14 (212-243k) at 11.4-17.4%, skipped only in the fastes
 while Shatter Chest's timer `65272` on him has under 30 s left** (`_LAST_WAVE_CACHE_MS`; once it
 has expired, the 12% rule alone), so the third wave (landing ~2:34.5) never gets breakers before
 3:00: in window 55d every miss was over 12% there, and ranged spent 32-162 bot-seconds on it before
-3:00 for a fire at ~2:49 at best.
+3:00 for a fire at ~2:49 at best. Skipping it lifted boss dps from that landing to 3:00 from 226k to
+261k (window 57).
 
-**Freed mages melt the other blocks.** `EVENT_MAGE_MELT_ICE` casts `64528` (aura 89: 10% of the
-block a second for 10 s) on each helper block lacking it, one every 2 s as the mage's own casts
-allow, so a block no bot shoots dies a median 9.5 s after the first mage is free (4-14 s, a few up to
-33).
+**Freed mages melt the other blocks, slowly.** `EVENT_MAGE_MELT_ICE` casts `64528` (aura 89: 10% of
+the block a second for 10 s) on each helper block lacking it, one every 2 s as the mage's own casts
+allow. Yet a druid or priest block no bot shoots loses only 3-5% a second once the first mage is free
+(window 57), 20-33 s from full; the never-shot blocks that die within seconds stand near the raid and
+take its spill before any mage is free.
 
 **A shaman's second Storm Cloud of a freeze cycle needs its block dead within ~12 s, so shamans go
 with the mages.** A freed `npc_ulduar_hodir_shaman` casts Storm Cloud 1 s after `ScheduleAbilities`,
@@ -717,7 +720,8 @@ boss dps comes off his health column, since `dealt` counts the ice blocks too; a
 comes only from `hodir.dpstarget`, so it reads `?` before the centre-hold build. Shed legs sent onto
 the bot's own spot are refused, so the stall count cannot see them; the reader counts them apart.
 **A Biting Cold death is the victim's own blow**: it casts `62188` on itself. `--deaths` names each
-death's killing spell, stacks and Frozen Blows window. `--walk` gives his walking over 0-3:00 by cause
+death's killing spell, stacks and Frozen Blows window, and tags a victim that never had a target
+nor moved 1 yd since the pull: an idle bot, not a shed that failed. `--walk` gives his walking over 0-3:00 by cause
 (the pull, a landing, a new hold, a re-aim, a non-tank on him), where each new hold or re-aim left him
 by the tank he was on, his time off the point in and out of Frozen Blows, and the melee bots' time
 out of his reach by cause. It and `--hold` take as main tank the one on him most outside Frozen
@@ -790,11 +794,19 @@ the second landing (1:46) and split after it, 269k against 214k to the third lan
 198k after it, the misses with damage dealers on Storm Power 32% against 52% and ranged on ice 31% /
 37% against 22% / 2%. Over a pull:
 - Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 go to druid and
-  priest blocks after both mages and shamans are free, which Melt Ice frees anyway; the last wave
+  priest blocks after both mages and shamans are free (74 in window 57, 33-106), whose blocks then die
+  4-5.5 s later, ~3-4 s sooner than Melt Ice and spill alone would free them (above); the last wave
   (third landing, always ~2:34.5) took 32-162 before 3:00 in every miss until the cache-timer skip
   (above).
 - Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:
-  285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46.
+  285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46. With the re-aim gap at 9
+  (window 57): 258 yd, re-aims 32, out of reach still 28%, 10 points of it his walking.
+
+**A starved server sinks the pace, not the strategy.** A RaidObs snapshot goes out on the first map
+update past 250 ms, so once the server falls behind, the snapshot gap is the map's update time. In
+window 57, 12 of 30 pulls ran beside a Freya and a Flame Leviathan job at a 360-666 ms median gap
+(~250-290 otherwise) and paced 195k, 1 cache kept, against 238k and 11 of 18. Judge pace only on
+pulls near 250: `--pace` prints the gap, the banner flags one over 350.
 - 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
   are parked by pulse 4, the rest still walking or cut by a dodge.
 
