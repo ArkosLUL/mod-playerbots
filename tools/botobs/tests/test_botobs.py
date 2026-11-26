@@ -447,12 +447,14 @@ class SchemaV15(unittest.TestCase):
         self.assertEqual(failures, [])
 
     def test_skipped_fields_read_as_their_defaults(self):
-        trace = load_lines({"v": 15, "e": "hdr", "roster": []},
-                           {"t": 1, "e": "cast", "s": 5001, "sp": 100},
-                           {"t": 2, "e": "aura", "d": 5001, "s": 5001, "sp": 100, "dur": 0})
-        cast, aura = trace.records
-        self.assertEqual((cast["tgt"], cast["ct"]), (0, 0))
-        self.assertEqual((aura["r"], aura["st"], aura["p"]), (0, 1, 1))
+        for version in (15, 16):
+            with self.subTest(version=version):
+                trace = load_lines({"v": version, "e": "hdr", "roster": []},
+                                   {"t": 1, "e": "cast", "s": 5001, "sp": 100},
+                                   {"t": 2, "e": "aura", "d": 5001, "s": 5001, "sp": 100, "dur": 0})
+                cast, aura = trace.records
+                self.assertEqual((cast["tgt"], cast["ct"]), (0, 0))
+                self.assertEqual((aura["r"], aura["st"], aura["p"]), (0, 1, 1))
 
     def test_an_older_trace_keeps_its_fields_as_written(self):
         trace = load_lines({"v": 4, "e": "hdr", "roster": []},

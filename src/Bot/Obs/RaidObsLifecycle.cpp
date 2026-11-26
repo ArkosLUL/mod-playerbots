@@ -619,6 +619,9 @@ void ObsSession::Rename(std::string const& slug)
     file.close();
     lastRows.clear();
     lastHazards.clear();
+    for (auto& bot : bots)
+        for (auto& aura : bot.second.auras)
+            aura.second.logged = false;
 
     std::error_code ec;
     std::filesystem::rename(from, to, ec);
