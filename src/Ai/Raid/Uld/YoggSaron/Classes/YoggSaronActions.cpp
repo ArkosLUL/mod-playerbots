@@ -1414,6 +1414,17 @@ bool YoggSaronBeaconDragAction::HunterDrag(Unit* guardian)
         return true;
     }
 
+    if (bot->HasAura(SPELL_DETERRENCE) && guardian->GetVictim() == bot)
+    {
+        if (!bot->HasInArc(static_cast<float>(M_PI), guardian))
+            bot->SetFacingTo(bot->GetAngle(guardian));
+
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "yogg.beacondrag", "hold");
+
+        return true;
+    }
+
     Position destination = YoggSaronBeaconHunterSpot(bot);
     float const reach = guardian->GetExactDist2d(destination);
     if (reach > ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE && guardian->GetVictim() != bot)
@@ -1979,6 +1990,18 @@ bool YoggSaronRoarAuraMasteryAction::Execute(Event /*event*/)
 
 bool YoggSaronBeaconDefensiveAction::Execute(Event /*event*/)
 {
+    if (Unit* mark = YoggSaronHunterDeterrenceMark(botAI))
+    {
+        bot->SetFacingTo(bot->GetAngle(mark));
+        if (!botAI->CastSpell(SPELL_DETERRENCE, bot))
+            return false;
+
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "yogg.dragdef", "deterrence");
+
+        return true;
+    }
+
     uint32 const defensive = NextPhysicalDefensive(botAI, bot, "yogg.dragdef", 0);
 
     return defensive && botAI->CastSpell(defensive, bot);

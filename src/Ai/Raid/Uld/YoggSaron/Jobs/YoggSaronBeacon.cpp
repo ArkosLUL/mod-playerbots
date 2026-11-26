@@ -545,6 +545,40 @@ bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI)
     return bot->getClass() == CLASS_HUNTER && YoggSaronBeaconDragging(bot);
 }
 
+namespace
+{
+Unit* YoggSaronHunterShotMark(Player* bot)
+{
+    YoggSaronEncounterState const* state = bot->getClass() == CLASS_HUNTER ? YoggSaronStateOf(bot) : nullptr;
+    if (!state)
+        return nullptr;
+
+    for (auto const& [guid, drag] : state->beaconDrags)
+    {
+        if (drag.dragger != bot->GetGUID())
+            continue;
+
+        Creature* guardian = ObjectAccessor::GetCreature(*bot, guid);
+        if (guardian && guardian->IsAlive() && guardian->GetVictim() == bot &&
+            guardian->HasAura(SPELL_DISTRACTING_SHOT, bot->GetGUID()))
+            return guardian;
+    }
+
+    return nullptr;
+}
+}
+
+Unit* YoggSaronHunterDeterrenceMark(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Unit* mark = YoggSaronHunterShotMark(bot);
+    if (!mark || bot->HasAura(SPELL_DETERRENCE) ||
+        bot->GetExactDist2d(mark) > ULDUAR_YOGG_SARON_BEACON_DETERRENCE_REACH)
+        return nullptr;
+
+    return botAI->CanCastSpell(SPELL_DETERRENCE, bot) ? mark : nullptr;
+}
+
 bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

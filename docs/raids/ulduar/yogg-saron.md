@@ -1818,9 +1818,13 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   ≤5 s of the mark left, so it covers the heal. It must be late: 20736 is effect 63, a fixed threat for 6 s,
   where Taunt, Hand of Reckoning and Dark Command are effect 114, which `Spell::EffectTaunt` matches to the
   top threat for good. No damage on it before then (the multiplier; Feign Death, which drops the pull, and
-  Deterrence, which pacifies the shot, blocked by `yogg-saron beacon hunter hold`), and Feign Death if it is
-  still on the hunter 1 s into the heal with the taunt gone (`shot` / `feign`). A human tank taunting a mark
-  off a hunter before the heal leaves it in the pile.
+  Deterrence, whose pacify blocks the shot, blocked by `yogg-saron beacon hunter hold`). **Once its shot
+  holds the mark within 10 yd, the hunter faces it and presses Deterrence** (`yogg-saron beacon defensive`,
+  `yogg.dragdef` `deterrence`), then stands: 5 s of 100% parry, which needs the attacker in front, and
+  deflected Drain Life, past the heal. The pacify only sets `UNIT_FLAG_PACIFIED`, so the taunt holds. The mark
+  runs ~12 yd/s and killed 9 of 22 hunters before the heal, 0.3-3.5 s after their shot, each death sending
+  it back to the pile for the heal. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone (`shot` /
+  `feign`). A human tank taunting a mark off a hunter before the heal leaves it in the pile.
 - **The tank takes a healed Guardian off a paladin, DK or druid dragger first**
   (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger within 8 s of the release, 1 the rest, 2
   one under its hunter's Distracting Shot, which goes back by itself; then highest health, then nearest
@@ -2233,7 +2237,9 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   Guardians whose snapshot target is a dragger's pet or summon (the trace's owner field), and `a dragger's pets
   held Guardians` the heals those marks spread. `missed taunts` reads each `missed` against the dragger's last
   drag taunt: that mark swinging at the dragger within 1 s means the taunt had taken, and `at a Drain Life's
-  end` counts verdicts within 0.2 s of the mark's channel ending.
+  end` counts verdicts within 0.2 s of the mark's channel ending. `draggers killed before the heal` reads
+  each `taunt` / `shot` note against the first heal within 11 s: its dragger dead by 0.3 s past it, the
+  hunters' shots, and those whose hunter cast Deterrence before it.
 - `--phase3`'s `Army of the Dead` samples once a second from the cast the Guardians whose snapshot target is
   a ghoul (24207), and the tanks' Guardians at the last such sample and their most over the 10 s after; `held`
   counts the hold's veto rows.
