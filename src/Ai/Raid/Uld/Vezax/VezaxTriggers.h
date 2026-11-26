@@ -4,8 +4,8 @@
 #include "BurstCooldowns.h"
 #include "EventMap.h"
 #include "GenericTriggers.h"
-#include "UldEncounter_Vezax.h"
 #include "Trigger.h"
+#include "VezaxState.h"
 
 class VezaxResetEncounterStateTrigger : public Trigger
 {

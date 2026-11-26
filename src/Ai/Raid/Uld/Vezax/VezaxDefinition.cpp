@@ -9,11 +9,18 @@
 #include "BossAuraActions.h"
 #include "BossAuraTriggers.h"
 #include "Strategy.h"
-#include "VezaxActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Vezax.h"
+#include "VezaxActions.h"
+#include "VezaxAnimus.h"
+#include "VezaxCamp.h"
+#include "VezaxCrash.h"
+#include "VezaxHolds.h"
 #include "VezaxMultipliers.h"
+#include "VezaxState.h"
+#include "VezaxSurvival.h"
 #include "VezaxTriggers.h"
+
+using namespace UldVezax;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

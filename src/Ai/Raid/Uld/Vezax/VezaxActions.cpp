@@ -18,7 +18,14 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "UldData.h"
-#include "UldEncounter_Vezax.h"
+#include "VezaxAnimus.h"
+#include "VezaxCamp.h"
+#include "VezaxCrash.h"
+#include "VezaxHolds.h"
+#include "VezaxInterrupts.h"
+#include "VezaxMark.h"
+#include "VezaxState.h"
+#include "VezaxSurvival.h"
 #include "UldScripts.h"
 #include "UldTargets.h"
 #include "EncounterHelpers.h"
@@ -31,6 +38,7 @@
 #include <TankAssistStrategy.h>
 
 using namespace EncounterHelpers;
+using namespace UldVezax;
 
 namespace
 {
