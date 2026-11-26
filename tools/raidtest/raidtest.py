@@ -5,27 +5,32 @@
                       [--diff 25n] [--pulls 1] [--cap 2] [--skip-baseline] [--skip-rebuild]
     raidtest.py window --jobs <file.json> [--head HEAD] [--max-raids 30] [--skip-rebuild] [--report-dir DIR]
     raidtest.py report --boss xt-002 --raid uld [--pools ...] [--diff 25n] [--pulls 1] [--runs tr-...,tr-...]
-                       [--scenario <dc scenario>] [--full] [--out FILE]
+                       [--scenario <dc scenario>] [--per-design 10] [--full] [--out FILE]
 
 A cycle takes the server lock, gets baseline pulls on the live build for every pool with fewer than
 --pulls valid ones from before HEAD, rebuilds and restarts the worldserver, then pulls the boss until
 every pool has --pulls valid pulls built after HEAD or ran --cap pulls. Each round starts one DC run per
 pool still short, all at once, and waits for all of them. A pool's pulls are only counted for, and
 compared with, that pool, and only from runs of the scenario (a report's from every scenario's runs
-unless it names one). --pools defaults to <raid>1-<raid>30 and --diff to 25h for toc and 25n
-for uld, whose hard modes come from the server's toggles. The markdown report goes to stdout, progress
-to stderr. Reports are digests (pulls, the done rule per composition, deaths by mechanic, the trend over
-recent builds, each boss reader's --summary); --full prints every pool's sections and readers in full.
+unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
+25h for toc and 25n for uld, whose hard modes come from the server's toggles. A report without --pools
+counts, like a window job without pools, only POOLS_PER_DESIGN pools of each roster design once the raid
+has more, those with the most (up to --pulls), then the newest, valid pulls; --per-design sets that
+number. The markdown report goes to stdout, progress to stderr. Reports are digests (pulls, the done rule
+per composition, deaths by mechanic, the trend over recent builds, each boss reader's --summary); --full
+prints every pool's sections and readers in full.
 
 A window runs a list of jobs (window.py has the file format) on one build under one lock: the same
 dirty-tree check, rebuild and restart once at the start, no baseline phase, then every pool pulls the
-earliest job that still wants it, at most --max-raids runs at once. With --report-dir each job's report
-is written to <dir>/<dir name>-<boss>.md as soon as the job is finished, and stdout carries only the
-window's header, the report files and the load line.
+earliest job that still wants it, at most --max-raids runs at once. Before its first start it reads only
+the traces that can count for a job, those of runs started after the job's head whose header names a
+binary built after it. With --report-dir each job's report is written to <dir>/<dir name>-<boss>.md as
+soon as the job is finished, and stdout carries only the window's header, the report files and the load
+line; a report reads older builds too, for its trend.
 
-Exit codes: 0 every pool got enough valid pulls (in a window, every job's but its skipped pools), 1 a cap
-ran out first, 2 refused before touching the server, 3 stopped on a failure (build, restart, driver,
-crash, a refused start) or, in a window, a job failed.
+Exit codes: 0 every pool got enough valid pulls (in a window, every job's pools or its share of each
+design, but its skipped pools), 1 a cap ran out first, 2 refused before touching the server, 3 stopped
+on a failure (build, restart, driver, crash, a refused start) or, in a window, a job failed.
 """
 from __future__ import annotations
 
@@ -46,7 +51,8 @@ import dc
 import server
 import soap
 import window
-from pools import DEFAULT_DIFF, Ledger, PullRow, pool_names, rows_for_run
+from pools import (DEFAULT_DIFF, POOLS_PER_DESIGN, Ledger, PullRow, design_quota, pick, pool_names, rows_for_run,
+                   short_designs)
 from pulls import DIFF_IDS, Corpus
 from raidobs.paths import REPO
 from raidobs.validity import resolve_since
@@ -206,9 +212,13 @@ def finish(state: State, corpus: Corpus, ledger: Ledger, records: list[dict]) ->
             except OSError:
                 pass
     ledger.load(records)
-    state.counted = {pool: ledger.counted(pool, state.head_time) for pool in state.pools}
+    state.counted = counted_pulls(state, ledger)
     state.baseline = {pool: ledger.baseline(pool, state.head_time, state.wanted) for pool in state.pools}
     state.history = ledger.history()
+
+
+def counted_pulls(state: State, ledger: Ledger) -> dict[str, list]:
+    return pick({pool: ledger.counted(pool, state.head_time) for pool in state.pools}, state.wanted, state.quota)
 
 
 def resolve_head(repo: pathlib.Path, head: str) -> tuple[str, datetime.datetime] | None:
@@ -306,6 +316,7 @@ def rerun_command(args) -> str:
     command = (f"python tools/raidtest/raidtest.py report --boss {args.boss} --raid {args.raid} "
                f"--pools {','.join(args.pools)} --diff {args.diff} --pulls {args.pulls} --head {args.head}")
     command += f" --scenario {args.scenario}" if args.scenario else ""
+    command += f" --per-design {args.per_design}" if args.per_design else ""
     return command + (f" --runs {','.join(args.runs)}" if args.runs else "")
 
 
@@ -340,7 +351,7 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
         return 2
     corpus = Corpus(args.boss)
     state = State(boss=corpus.boss, diff=args.diff, head_sha=head[0], head_time=head[1], wanted=args.pulls,
-                  pools=list(args.pools), label=args.label, notes=list(args.note))
+                  pools=list(args.pools), label=args.label, notes=list(args.note), quota=args.per_design)
     if args.runs:
         for run_id in args.runs:
             run = dc.find_run(records, run_id)
@@ -360,8 +371,9 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
     ledger = Ledger(corpus, state.pools, args.diff, args.scenario)
     if not args.runs:
         ledger.load(records)
+        counted = counted_pulls(state, ledger)
         for pool in state.pools:
-            for row in ledger.rows_of(ledger.counted(pool, state.head_time)[:args.pulls]):
+            for row in ledger.rows_of(counted.get(pool, [])[:args.pulls]):
                 row.phase = "test"
                 state.rows.append(row)
     finish(state, corpus, ledger, records)
@@ -404,6 +416,8 @@ class JobReports:
                    "--pulls", str(job.pulls), "--head", job.head_sha, "--repo", str(self.args.repo),
                    "--dc-runs-file", str(self.args.dc_runs_file), "--label", job.state.label,
                    "--out", str(target)]
+        if job.quota:
+            command += ["--per-design", str(job.quota)]
         runs = [run.run_id for _, run in job.state.runs if run.run_id]
         if runs:
             command += ["--runs", ",".join(runs)]
@@ -442,7 +456,7 @@ class JobReports:
 def job_verdict(job: window.Job, stopped: str | None) -> str:
     if job.failed:
         return f"failed: {job.failed}"
-    if all(len(job.state.counted.get(pool, [])) >= job.pulls for pool in job.pools if pool not in job.skipped):
+    if not short_designs(job.state.counted, job.pools, job.pulls, job.quota, job.skipped):
         return "done"
     if stopped:
         return "stopped"
@@ -471,11 +485,11 @@ def run_window(args, deps: Deps) -> int:
         if job.boss not in corpora:
             corpora[job.boss] = Corpus(job.boss)
         job.corpus = corpora[job.boss]
-        job.ledger = Ledger(job.corpus, job.pools, job.diff, job.scenario)
+        job.ledger = Ledger(job.corpus, job.pools, job.diff, job.scenario, since=job.head_time)
         job.pulled = dict.fromkeys(job.pools, 0)
         job.state = State(boss=job.corpus.boss, diff=job.diff, head_sha=job.head_sha, head_time=job.head_time,
                           wanted=job.pulls, pools=list(job.pools), cap=job.cap,
-                          label=f"job {job.number}" + (f", {job.label}" if job.label else ""))
+                          label=f"job {job.number}" + (f", {job.label}" if job.label else ""), quota=job.quota)
     summary = WindowState(build_sha=build[0] if build else "?", build_time=build[1] if build else None,
                           build_note="not rebuilt (--skip-rebuild), the jobs ran on the build already up",
                           max_raids=args.max_raids)
@@ -543,17 +557,19 @@ def run_window(args, deps: Deps) -> int:
         for job in jobs:
             finish(job.state, job.corpus, job.ledger, records)
             for pool in job.pools:
-                valid = len(job.state.counted.get(pool, []))
+                valid = job.valid(pool)
                 if valid < job.pulls and job.pulled[pool] >= job.cap:
                     job.state.notes.append(f"{pool}: the cap of {job.cap} pulls ran out with {valid} valid.")
             job.state.notes += job.skip_notes()
             job.state.skipped = list(job.skipped)
             verdict = job_verdict(job, summary.stopped)
             job.state.stopped = job.failed or (summary.stopped if verdict == "stopped" else None)
+            listed = [pool for pool in job.pools if job.quota is None or job.pulled[pool]
+                      or job.state.counted.get(pool) or pool in job.misses]
             summary.jobs.append(JobLine(job.number, job.label, job.state.boss, job.diff, job.head_sha, verdict,
-                                        [(pool, len(job.state.counted.get(pool, [])), job.pulled[pool])
-                                         for pool in job.pools],
-                                        [(pool, job.skipped[pool]) for pool in job.pools if pool in job.skipped]))
+                                        [(pool, job.valid(pool), job.pulled[pool]) for pool in listed],
+                                        [(pool, job.skipped[pool]) for pool in job.pools if pool in job.skipped],
+                                        job.quota))
             traces.update((row.trace.path, row.trace) for row in job.state.rows if row.trace)
         summary.traces = list(traces.values())
         render_window_header(summary, deps.out)
@@ -562,16 +578,17 @@ def run_window(args, deps: Deps) -> int:
                 if not job.reported:
                     job.reported = True
                     reports.start(job, jobs, job.state.stopped)
-        else:
-            for job in jobs:
-                print(file=deps.out)
-                render(job.state, deps.run, deps.out)
     finally:
         lock.release()
 
     if reports:
         print("\n# Job reports\n", file=deps.out)
         print("\n".join(reports.wait()), file=deps.out)
+    else:
+        for job in jobs:
+            finish(job.state, job.corpus, Ledger(job.corpus, job.pools, job.diff, job.scenario), records)
+            print(file=deps.out)
+            render(job.state, deps.run, deps.out)
     render_window_load(summary, deps.out)
     if summary.stopped or any(job.failed for job in jobs):
         return 3
@@ -609,7 +626,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     def common(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--boss", required=True, help="RaidObs trace slug, e.g. xt-002 or northrend-beasts")
         sub.add_argument("--raid", required=True, choices=dc.RAIDS, help="the raid whose roster pools to use")
-        sub.add_argument("--pools", type=pool_list, help="roster pools (default <raid>1-<raid>30)")
+        sub.add_argument("--pools", type=pool_list, help="roster pools (default every pool of the raid)")
         sub.add_argument("--diff", choices=sorted(DIFF_IDS), help="default 25h for toc, 25n for uld")
         sub.add_argument("--pulls", type=int, default=1, help="valid pulls wanted per pool (default 1)")
         sources(sub, "commit-ish the build must be newer than")
@@ -647,6 +664,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rep.add_argument("--out", help="write the report to this file, all at once, instead of stdout")
     rep.add_argument("--label", default="", help="text for the report's title")
     rep.add_argument("--note", action="append", default=[], help="a line to put under the title")
+    rep.add_argument("--per-design", type=int,
+                     help="count this many pools of each roster design, whichever have pulls (default "
+                          f"{POOLS_PER_DESIGN} without --pools, else every pool)")
 
     args = parser.parse_args(argv)
     if args.command == "window":
@@ -657,8 +677,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             parser.error("--pulls must be at least 1")
         if args.command == "cycle" and args.cap < args.pulls:
             parser.error("--cap can't be below --pulls")
+        named = args.pools is not None
         args.pools = args.pools or pool_names(args.raid)
         args.diff = args.diff or DEFAULT_DIFF[args.raid]
+        if args.command == "report":
+            if args.per_design is not None and args.per_design < 1:
+                parser.error("--per-design must be at least 1")
+            args.per_design = design_quota(args.pools, args.per_design) if args.per_design or not named else None
     if args.command in ("cycle", "window"):
         args.core = pathlib.Path(args.core)
     return args

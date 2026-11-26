@@ -3,22 +3,27 @@
 Job order is priority. Whenever a pool is free it takes the earliest job that still wants pulls on it,
 and max_raids caps the DC runs in flight across both raids, of which at most START_BATCH start per poll.
 A job wants pulls on a pool until the pool has `pulls` valid pulls from runs of the job's scenario built
-after the job's head, or has run `cap` pulls in this window. A refused start, or a run that ends without a
-pull or without a record, is a try that failed before a pull: once it is read, no job starts on that pool
-for BACKOFF_S times the job's failed tries there, then the job tries it again; once its RETRIES retries
-failed too the job skips the pool, which then rests BACKOFF_S before another job takes it. Another job may
-take the pool between the run leaving status and being read, as with any pool. The job fails as a whole
-once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going ones read
-in first, reached a pull, or once every pool of it is skipped. A build older than a job's head fails every
-job whose head it predates. SOAP going away or a crash raises Stop, and every run still going is stopped
-first.
+after the job's head, or has run `cap` pulls in this window. A job that names no pools needs that on only
+POOLS_PER_DESIGN pools of each roster design, taken from whichever of its raid's pools are free: a
+design's other pools stop being wanted while that many are filled or running the job. With at most that
+many pools per design this is every pool, as for a job that names its pools; with more, several jobs of
+one raid run side by side. A refused start, or a run that ends without a pull or without a record, is a
+try that failed before a pull: once it is read, no job starts on that pool for BACKOFF_S times the job's
+failed tries there, then the job tries it again unless another pool filled its place meanwhile; once its
+RETRIES retries failed too the job skips the pool, which then rests BACKOFF_S before another job takes it.
+Another job may take the pool between the run leaving status and being read, as with any pool. The job
+fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the
+going ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's
+head fails every job whose head it predates. SOAP going away or a crash raises Stop, and every run still
+going is stopped first.
 
 The jobs file is a JSON list of objects:
 
     boss      RaidObs trace slug (required)
     scenario  DC scenario token (required)
     raid      uld or toc (required)
-    pools     list of roster pools, default <raid>1-<raid>30
+    pools     list of roster pools, each pulled; default POOLS_PER_DESIGN pools of each design out of
+              <raid>1 to <raid>N, N being POOLS_PER_RAID
     diff      10n, 10h, 25n or 25h, default 25n for uld and 25h for toc
     pulls     valid pulls wanted per pool, default 1
     cap       most pulls per pool, default 2
@@ -28,6 +33,7 @@ The jobs file is a JSON list of objects:
 from __future__ import annotations
 
 import datetime
+import functools
 import json
 import pathlib
 from dataclasses import dataclass, field
@@ -35,7 +41,7 @@ from typing import Callable
 
 import dc
 import soap
-from pools import DEFAULT_DIFF, Ledger, PullRow, pool_names, rows_for_run
+from pools import DEFAULT_DIFF, Ledger, PullRow, by_design, composition, design_quota, pool_names, rows_for_run
 from pulls import Corpus
 from report import State
 from server import Stop
@@ -65,6 +71,7 @@ class Job:
     cap: int
     head: str
     label: str = ""
+    quota: int | None = None
     head_sha: str = ""
     head_time: datetime.datetime | None = None
     corpus: Corpus | None = None
@@ -84,6 +91,10 @@ class Job:
     def name(self) -> str:
         return f"job {self.number} ({' '.join(part for part in (self.label, self.boss, self.diff) if part)})"
 
+    @functools.cached_property
+    def designs(self) -> dict[str, list[str]]:
+        return by_design(self.pools)
+
     def valid(self, pool: str) -> int:
         return len(self.ledger.counted(pool, self.head_time))
 
@@ -94,14 +105,22 @@ class Job:
     def skip_notes(self) -> list[str]:
         return [f"{pool} skipped: {self.skipped[pool]}" for pool in self.pools if pool in self.skipped]
 
-    def wants(self, pool: str) -> int:
-        """How many pulls to ask DC for on `pool` now, 0 once the pool is done for this job."""
+    def wants(self, pool: str, held: set[str] | frozenset[str] = frozenset()) -> int:
+        """How many pulls to ask DC for on `pool` now, 0 once the pool is done for this job. `held` are the
+        pools running this job, or about to."""
         if self.failed or pool in self.skipped or self.first_pools_missed():
             return 0
         valid, pulled = self.valid(pool), self.pulled.get(pool, 0)
-        if valid >= self.pulls or pulled >= self.cap:
+        if valid >= self.pulls or pulled >= self.cap or not self.room(pool, held):
             return 0
         return min(self.pulls - valid, self.cap - pulled)
+
+    def room(self, pool: str, held: set[str] | frozenset[str]) -> bool:
+        if self.quota is None:
+            return True
+        mine = [name for name in self.designs.get(composition(pool), []) if name not in self.skipped]
+        taken = sum(1 for name in mine if name in held or self.valid(name) >= self.pulls)
+        return taken < min(self.quota, len(mine))
 
 
 def _text(entry: dict, key: str, where: str, default: str | None = None) -> str:
@@ -155,7 +174,8 @@ def parse_jobs(data, default_head: str) -> list[Job]:
         if not isinstance(label, str):
             raise ValueError(f"{where}: label must be a string")
         jobs.append(Job(number, boss, scenario, raid, list(pools), diff, pulls, cap,
-                        _text(entry, "head", where, default_head), label.strip()))
+                        _text(entry, "head", where, default_head), label.strip(),
+                        None if "pools" in entry else design_quota(pools)))
     return jobs
 
 
@@ -241,6 +261,9 @@ class Window:
     def runs_of(self, job: Job) -> int:
         return sum(1 for flight in self.flights.values() if flight.job is job)
 
+    def held(self, job: Job) -> set[str]:
+        return {flight.pool for flight in self.flights.values() if flight.job is job}
+
     def finished(self, job: Job) -> bool:
         if self.runs_of(job):
             return False
@@ -271,14 +294,16 @@ class Window:
         room = self.max_raids - len(self.going())
         starts: list[tuple[Job, str, int]] = []
         for job in self.jobs:
+            held = self.held(job)
             for pool in job.pools:
                 if len(starts) >= room:
                     return starts
                 if pool in taken or (id(job), pool) in unread:
                     continue
-                count = job.wants(pool)
+                count = job.wants(pool, held)
                 if count:
                     taken.add(pool)
+                    held.add(pool)
                     starts.append((job, pool, count))
         return starts
 
@@ -286,7 +311,7 @@ class Window:
         started = 0
         while started < START_BATCH and (starts := self.plan()):
             for job, pool, count in starts[:START_BATCH - started]:
-                if job.wants(pool):
+                if job.wants(pool, self.held(job)):
                     before = len(self.flights)
                     self.start(job, pool, count)
                     started += len(self.flights) - before

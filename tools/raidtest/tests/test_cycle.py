@@ -56,7 +56,7 @@ class FakeCorpus:
     def facts(self, path):
         return next(t for t in self.traces if t.path == path)
 
-    def in_instance(self, map_id, instance, start, end):
+    def in_instance(self, map_id, instance, start, end, built_after_ms=None):
         return sorted((t for t in self.traces if t.instance == instance and start <= t.start_ms <= end),
                       key=lambda t: t.start_ms)
 
@@ -475,6 +475,21 @@ class ReportOnlyTest(unittest.TestCase):
         self.assertIn("Without --scenario this counts xt-002 traces from every DC scenario's runs on these pools, "
                       "another boss's run included.", state.notes)
 
+    def test_a_per_design_quota_counts_each_designs_newest_pools(self):
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 6}):
+            self.dc.write_run("uld1", 1, AFTER)
+            self.dc.now += 1_000_000
+            newer = self.dc.write_run("uld4", 1, AFTER)
+            second = self.dc.write_run("uld2", 1, AFTER)
+            self.assertEqual(self.report("--per-design", "1", "--scenario", "uld-xt002"), 0)
+            self.assertEqual(self.report("--scenario", "uld-xt002"), 0)
+        quota, every = self.rendered
+        self.assertEqual(quota.quota, 1)
+        self.assertEqual({pool for pool, found in quota.counted.items() if found}, {"uld2", "uld4"})
+        self.assertEqual([row.run_id for row in quota.rows], [second["runId"], newer["runId"]])
+        self.assertIsNone(every.quota)
+        self.assertEqual({pool for pool, found in every.counted.items() if found}, {"uld1", "uld2", "uld4"})
+
     def test_a_timestamp_head_reaches_the_report_as_given(self):
         raidtest.resolve_since.return_value = ("given", HEAD)
         self.assertEqual(self.report("--head", "2026-11-21T12:00"), 0)
@@ -557,6 +572,17 @@ class ArgsTest(unittest.TestCase):
 
     def test_cap_below_pulls(self):
         self.refused("cycle", "--boss", "x", "--scenario", "s", "--raid", "uld", "--pulls", "3")
+
+    def test_report_per_design(self):
+        report = ("report", "--boss", "x", "--raid", "uld")
+        self.assertIsNone(self.parse(*report).per_design)
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            args = self.parse(*report)
+            self.assertEqual(args.per_design, 10)
+            self.assertIn(" --per-design 10", raidtest.rerun_command(args))
+            self.assertIsNone(self.parse(*report, "--pools", "uld1,uld4").per_design)
+            self.assertEqual(self.parse(*report, "--pools", "uld1,uld4", "--per-design", "1").per_design, 1)
+        self.refused(*report, "--per-design", "0")
 
 
 if __name__ == "__main__":

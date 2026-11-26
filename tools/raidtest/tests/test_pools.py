@@ -10,13 +10,15 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import dc  # noqa: E402
-from pools import Ledger, composition, pool_names, rows_for_run  # noqa: E402
-from pulls import Corpus  # noqa: E402
+import pulls  # noqa: E402
+from pools import Ledger, composition, design_quota, pick, pool_names, rows_for_run, short_designs  # noqa: E402
+from pulls import Corpus, TraceFacts  # noqa: E402
 from test_pulls import HEAD, isolate_cache, ms, write_trace  # noqa: E402
 
 
@@ -47,6 +49,35 @@ class PoolNamesTest(unittest.TestCase):
         self.assertEqual([composition(pool) for pool in pool_names("uld")], list("ABC" * 10))
         self.assertEqual([composition(pool) for pool in pool_names("toc")], list("ABC" * 10))
         self.assertEqual((composition("uld0"), composition("lab"), composition("x9")), ("", "", "C"))
+
+
+class QuotaTest(unittest.TestCase):
+    def facts(self, name: str, minutes: float) -> TraceFacts:
+        start = ms(at(minutes))
+        return TraceFacts(path=pathlib.Path(name), encounter="xt-002", built=at(1), diff=1, warnings=[],
+                          hardmode=True, start_ms=start, end_ms=start + 60_000, outcome="kill", closed=True)
+
+    def test_a_quota_only_once_a_design_has_more_pools_than_it(self):
+        self.assertIsNone(design_quota(pool_names("uld", 30)))
+        self.assertEqual(design_quota(pool_names("uld", 31)), 10)
+        self.assertEqual(design_quota(pool_names("uld", 60)), 10)
+        self.assertEqual(design_quota(pool_names("uld", 6), 1), 1)
+        self.assertIsNone(design_quota(pool_names("uld", 3), 1))
+
+    def test_pick_keeps_each_designs_fullest_then_newest_pools(self):
+        counted = {"uld1": [self.facts("a1", 50)], "uld4": [self.facts("a4", 40), self.facts("a4b", 30)],
+                   "uld7": [self.facts("a7", 60)], "uld2": [self.facts("b2", 10)], "uld5": []}
+        self.assertEqual(set(pick(counted, 2, 2)), {"uld4", "uld7", "uld2"})
+        self.assertEqual(set(pick(counted, 1, 2)), {"uld7", "uld1", "uld2"})
+        self.assertIs(pick(counted, 1, None), counted)
+
+    def test_short_designs(self):
+        counted = {pool: [self.facts(pool, 10)] for pool in ("uld1", "uld4", "uld7", "uld2")}
+        nine = pool_names("uld", 9)
+        self.assertEqual(short_designs(counted, nine, 1, 2), {"B": 1, "C": 2})
+        self.assertEqual(short_designs(counted, nine, 1, None), {"B": 2, "C": 3})
+        self.assertEqual(short_designs(counted, nine, 1, None, {"uld5", "uld8"}), {"C": 3})
+        self.assertEqual(short_designs(counted, nine, 2, 1), {"A": 1, "B": 1, "C": 1})
 
 
 class TraceDir(unittest.TestCase):
@@ -176,6 +207,26 @@ class LedgerTest(TraceDir):
         ledger.load(records)
         self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [own])
         self.assertEqual([f.path for f in self.ledger(records, ["uld1"]).counted("uld1", HEAD)], [own, stray])
+
+    def test_since_reads_only_the_traces_that_can_count(self):
+        self.trace(-100, 7, built=-400)
+        self.trace(31, 8, built=-20)
+        unknown = write_trace(self.dir, at(36), None, inst=9)
+        new = self.trace(41, 10)
+        records = [record("tr-a", "uld1", 7, -101, -90, [(-100, -99, "kill")]),
+                   record("tr-b", "uld2", 8, 30, 33, [(31, 32, "kill")]),
+                   record("tr-c", "uld3", 9, 35, 38, [(36, 37, "kill")]),
+                   record("tr-d", "uld1", 10, 40, 43, [(41, 42, "kill")])]
+        ledger = Ledger(self.corpus, ["uld1", "uld2", "uld3"], "25n", since=HEAD)
+        with mock.patch.object(pulls, "read_facts", wraps=pulls.read_facts) as read:
+            ledger.load(records)
+        self.assertEqual([call.args[0] for call in read.call_args_list], [unknown, new])
+        full = self.ledger(records)
+        self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [new])
+        for pool in ("uld1", "uld2", "uld3"):
+            self.assertEqual(ledger.counted(pool, HEAD), full.counted(pool, HEAD))
+        self.assertEqual(ledger.baseline("uld1", HEAD, 1), [])
+        self.assertEqual(len(full.baseline("uld1", HEAD, 1)), 1)
 
     def test_a_trace_outside_every_pool_run_counts_for_none(self):
         self.trace(31, 7)

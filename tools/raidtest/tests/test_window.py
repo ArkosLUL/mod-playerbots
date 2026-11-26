@@ -52,9 +52,12 @@ XT, IGNIS, BEASTS = "uld-xt002", "uld-ignis", "totc-beasts"
 
 
 class FakeCorpus:
+    """`read` lists every trace handed out, the way the real corpus reads a trace in full."""
+
     def __init__(self, boss: str):
         self.boss = boss
         self.traces: list[TraceFacts] = []
+        self.read: list[pathlib.Path] = []
 
     def rescan(self) -> None:
         pass
@@ -65,9 +68,11 @@ class FakeCorpus:
     def facts(self, path):
         return next(t for t in self.traces if t.path == path)
 
-    def in_instance(self, map_id, instance, start, end):
-        return sorted((t for t in self.traces if t.instance == instance and start <= t.start_ms <= end),
-                      key=lambda t: t.start_ms)
+    def in_instance(self, map_id, instance, start, end, built_after_ms=None):
+        found = [t for t in self.traces if t.instance == instance and start <= t.start_ms <= end
+                 and (built_after_ms is None or t.built.timestamp() * 1000 > built_after_ms)]
+        self.read += [t.path for t in found]
+        return sorted(found, key=lambda t: t.start_ms)
 
 
 class FakeServer:
@@ -165,9 +170,11 @@ class FakeServer:
             "startedAtMs": run["start"], "endedAtMs": run["start"] + 60_000 + count * 100_000,
             "bossPulls": entries})
 
-    def seed(self, scenario: str, pool: str, built: datetime.datetime, diff: str = "25n") -> None:
-        """A finished run from a day before, with one valid pull."""
-        saved, self.built, self.now = (self.built, self.now), built, T0 - 86_400_000 - len(self.records) * 1_000_000
+    def seed(self, scenario: str, pool: str, built: datetime.datetime, diff: str = "25n",
+             at: int | None = None) -> None:
+        """A finished run with one valid pull, started after its binary was built like any real one."""
+        start = at or int(built.timestamp() * 1000) + 600_000 + len(self.records) * 1_000_000
+        saved, self.built, self.now = (self.built, self.now), built, start
         run_id = f"tr-20261120-0900{len(self.records):02d}-{len(self.records)}"
         self.finish(run_id, {"pool": pool, "scenario": scenario, "diff": diff, "pulls": 1, "start": self.now})
         self.built, self.now = saved
@@ -589,6 +596,101 @@ class WindowTest(unittest.TestCase):
     def test_more_pulls_per_pool(self):
         self.assertEqual(self.window([job(XT, pools=["uld1"], pulls=2, cap=3)]), 0)
         self.assertEqual(self.server.commands[0], ".dc test start uld-xt002 roster=uld1 diff=25n pulls=2")
+
+    def per_design(self, number: int) -> dict[str, int]:
+        found = {pool for pool, facts in self.state(number).counted.items() if facts}
+        return {design: len(mine) for design, mine in pools.by_design(sorted(found)).items()}
+
+    def test_two_jobs_of_one_raid_run_at_once_on_disjoint_pools_with_sixty_pools(self):
+        self.server.length = {XT: 20, IGNIS: 20}
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT), job(IGNIS)], "--max-raids", "120"), 0)
+        self.assertEqual([pool for scenario, pool in self.started() if scenario == XT],
+                         [f"uld{n}" for n in range(1, 31)])
+        self.assertEqual([pool for scenario, pool in self.started() if scenario == IGNIS],
+                         [f"uld{n}" for n in range(31, 61)])
+        self.assertEqual(self.server.most, 60)
+        self.assertEqual(self.server.overlap, [])
+        self.assertEqual(self.per_design(1), {"A": 10, "B": 10, "C": 10})
+        self.assertEqual(self.per_design(2), {"A": 10, "B": 10, "C": 10})
+        self.assertIn("| done | uld1 1/1, uld2 1/1, ", self.header_row(1))
+        self.assertIn("| done | uld31 1/1, uld32 1/1, ", self.header_row(2))
+        self.assertNotIn("uld31", self.header_row(1))
+        self.assertIn("A job that names no pools counts 10 pools per design", self.out.getvalue())
+
+    def test_a_job_finishes_on_ten_pools_per_design_and_replaces_a_pool_whose_cap_ran_out(self):
+        self.server.bad = {(XT, "uld1"): 2}
+        folder = self.dir / "w"
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT)], "--max-raids", "120", "--report-dir", str(folder)), 0)
+        started = self.started()
+        self.assertEqual(started.count((XT, "uld1")), 2)
+        self.assertEqual(sorted({pool for _, pool in started}, key=lambda pool: int(pool[3:])),
+                         [f"uld{n}" for n in range(1, 32)])
+        self.assertEqual(len(started), 32)
+        row = self.header_row(1)
+        self.assertIn("| done | uld1 0/2, uld2 1/1, ", row)
+        self.assertIn(", uld30 1/1, uld31 1/1 |", row)
+        (command, _), = self.spawned
+        self.assertEqual(command[command.index("--per-design") + 1], "10")
+        self.assertEqual(command[command.index("--pools") + 1], ",".join(f"uld{n}" for n in range(1, 61)))
+
+    def test_a_pool_left_out_of_the_designs_ten_still_shows_its_valid_pulls(self):
+        self.server.seed(XT, "uld1", AFTER)
+        self.server.bad = {(XT, "uld1"): 9}
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT, pulls=2, cap=3)], "--max-raids", "120"), 0)
+        self.assertEqual(self.started().count((XT, "uld1")), 3)
+        self.assertNotIn("uld1", self.state(1).counted)
+        self.assertEqual(self.per_design(1), {"A": 10, "B": 10, "C": 10})
+        self.assertIn("| done | uld1 1/3, uld2 2/2, ", self.header_row(1))
+        self.assertIn("uld1: the cap of 3 pulls ran out with 1 valid.", self.state(1).notes)
+
+    def test_with_spare_pools_a_job_takes_a_free_pool_of_the_design_while_a_failed_one_rests(self):
+        self.server.setup_fail = {(XT, "uld2"): 1}
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT)], "--max-raids", "120"), 0)
+        started = self.started()
+        self.assertEqual((started.count((XT, "uld2")), started.count((XT, "uld32")), len(started)), (1, 1, 31))
+        self.assertIn("job 1 (xt-002 25n): uld2 rests 60 s, then retry 1 of 2: ", self.log.getvalue())
+        self.assertIn("| done | uld1 1/1, uld2 0/0, uld3 1/1, ", self.header_row(1))
+        self.assertEqual(self.per_design(1), {"A": 10, "B": 10, "C": 10})
+
+    def test_with_thirty_pools_a_job_pulls_every_pool_and_no_other_as_before(self):
+        self.server.bad = {(XT, "uld1"): 2}
+        folder = self.dir / "w"
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 30}):
+            self.assertEqual(self.window([job(XT), job(IGNIS)], "--report-dir", str(folder)), 1)
+        xt = [pool for scenario, pool in self.started() if scenario == XT]
+        self.assertEqual(xt, [f"uld{n}" for n in range(1, 31)] + ["uld1"])
+        self.assertEqual(sorted(pool for scenario, pool in self.started() if scenario == IGNIS),
+                         sorted(f"uld{n}" for n in range(1, 31)))
+        self.assertIn("| cap ran out | uld1 0/2, uld2 1/1, ", self.header_row(1))
+        self.assertIn("| done | uld1 1/1, ", self.header_row(2))
+        self.assertNotIn("names no pools", self.out.getvalue())
+        self.assertFalse(any("--per-design" in command for command, _ in self.spawned))
+
+    def test_a_job_that_names_its_pools_pulls_each_of_them(self):
+        named = [f"uld{n}" for n in range(1, 41)]
+        with mock.patch.dict(pools.POOLS_PER_RAID, {"uld": 60}):
+            self.assertEqual(self.window([job(XT, pools=named)], "--max-raids", "120"), 0)
+        self.assertEqual(sorted(pool for _, pool in self.started()), sorted(named))
+        self.assertEqual(self.per_design(1), {"A": 14, "B": 13, "C": 13})
+
+    def test_start_up_reads_no_trace_older_than_the_jobs_head(self):
+        self.server.seed(XT, "uld1", OLD)
+        before_head = self.corpora["xt-002"].traces[-1].path
+        self.server.seed(XT, "uld2", BETWEEN, at=T0 - 600_000)
+        stale_binary = self.corpora["xt-002"].traces[-1].path
+        self.server.seed(XT, "uld3", AFTER)
+        counts = self.corpora["xt-002"].traces[-1].path
+        self.assertEqual(self.window([job(XT)], "--report-dir", str(self.dir / "w")), 0)
+        read = self.corpora["xt-002"].read
+        self.assertNotIn(before_head, read)
+        self.assertNotIn(stale_binary, read)
+        self.assertIn(counts, read)
+        self.assertEqual(self.started(), [(XT, "uld1"), (XT, "uld2")])
+        self.assertIn("| done | uld1 1/1, uld2 1/1, uld3 1/0 |", self.header_row(1))
 
     def test_skip_rebuild(self):
         self.assertEqual(self.window([job(XT)], "--skip-rebuild"), 0)
