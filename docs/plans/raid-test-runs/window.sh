@@ -24,7 +24,7 @@ else
   fi
   echo "build ok"
 fi
-docker compose $F up -d --no-deps ac-worldserver 2>&1 | tail -2
+docker compose $F up -d --no-deps --force-recreate ac-worldserver 2>&1 | tail -2
 sleep 5
 until docker logs ac-worldserver 2>&1 | grep -q "worldserver-daemon) ready\|Segmentation\|core dumped"; do sleep 3; done
 docker logs ac-worldserver 2>&1 | grep -E "ready|Segmentation|core dumped" | tail -1
