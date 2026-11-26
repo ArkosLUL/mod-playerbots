@@ -1550,9 +1550,11 @@ class YoggPhases(unittest.TestCase):
         heals = [10000, 55000]
         died_at = {5: [4000], 6: [8000], 7: [10200], 8: [70000]}
         pressed = {7: [7500]}
-        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed), (4, 3, 2, 2, 1))
-        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, {}, {}), (4, 0, 2, 0, 0))
-        self.assertEqual(yogg_saron.dragger_deaths([], heals, died_at, pressed), (0, 0, 0, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed), (4, 3, 2, 2, 1, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, {}, {}), (4, 0, 2, 0, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths([], heals, died_at, pressed), (0, 0, 0, 0, 0, 0))
+        self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, {6: [-80000], 7: [-90000, 7500]}),
+                         (4, 3, 2, 2, 1, 1))
 
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
         def row(t, hp, victim):

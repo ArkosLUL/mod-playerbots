@@ -2802,3 +2802,77 @@ spawns, so the spawn leaving stasis with the heal arrives while both tanks' taun
 **Seen, not picked.** A's phase 1 nova deaths (State, difference 1). The other tank's chain missed 14 taunt fades
 with its taunt ready (`YoggSaronTauntFadesShort` asks for the chainer within the holder's distance + 5 yd; uld22
 7:52.9's DK stood 33.6 yd off against 20.5 + 5).
+
+## Round 33 (2026-11-26, window 55 on build 2676bc65a: round 32, first build after the boss folder refactor)
+
+**Data.** Report `window55-yogg-saron.md` (30 pulls, `uld1`-`uld30`). On all 30 traces: `--phase3`, `--burn`,
+`--novas --fervor`, `--phases`, `postmortem.py` death lists; `batch.py --split-at 2676bc65a` over windows 54-55;
+`yogg.*` note counts per pull against window 54; scratch reads of each beacon's drag taunts, the draggers' deaths
+before the heal and the hunters' Deterrence, now the reader's `draggers killed before the heal`.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death):
+
+- A: uld1 wipe 3.81%, 32 (nova / 2); uld4 kill 5 (nova 2 / 2); uld7 kill 7 (nova 2 / 5); uld10 wipe 5.43%, 33
+  (nova 3, Crush, ray / 2); uld13 kill 2 (nova / 1); uld16 wipe 17.38%, 33 (nova 5, Squeeze, ray / 2); uld19 wipe
+  3.34%, 30 (— / 0); uld22 kill 1 (— / 1); uld25 wipe 5.00%, 30 (nova, Brain Link / 7); uld28 wipe 4.31%, 29 (nova
+  / 2).
+- B: uld2 kill 4 (— / 2); uld5 wipe 14.28%, 30 (— / 11); uld8 kill 5 (ray / 3); uld11 wipe 14.45%, 30 (Crush, ray
+  3, skull / 3); uld14 wipe 11.88%, 31 (Sara's Blessing / 3); uld17 wipe 5.02%, 30 (— / 1); uld20 kill 24 (nova /
+  1); uld23 wipe 3.61%, 29 (nova 2 / 3); uld26 wipe 14.83%, 30 (ray 3 / 1); uld29 wipe 28.56%, 30 (nova 5, Squeeze
+  2, ray 2, Corruptor 2 / 2).
+- C: uld3 wipe in phase 2 at 7:14, 31 (nova 9, then Squeeze 6, Dark Volley 4, Corruptor 5, illusion rooms);
+  uld6 wipe 21.74%, 32 (nova 2, Crush 2, Corruptor / 4); uld9 kill 7 (skull 2 / 0); uld12 wipe 2.83%, 32 (— / 2);
+  uld15 kill 2 (nova / 1); uld18 wipe 12.13%, 30 (nova 3, ray / 4); uld21 kill 7 (nova 2, ray / 3); uld24 wipe
+  1.80%, 32 (— / 3); uld27 wipe 5.11%, 32 (nova 3 / 4); uld30 wipe 2.14%, 30 (nova, ray / 1).
+
+**Refactor.** No regression read: `batch.py --split-at 2676bc65a` moved no metric (every range overlaps), every
+`yogg.*` key still fires at window 54's rate within noise (`brainteam` / `portalslot` notes 237 → 171 a pull, the
+widest drop), nova cooldowns press as before (`novadef` 8.3 → 8.7, `novaext` 2.9 → 3.0,
+`novaraid` 2.1 → 2.2). Kills 7 → 10, clean 3 → 6, Guardian deaths 23.8 → 18.9 a pull.
+
+**Verdict on r32 (a shedding holder taunts a Guardian on a raider): fixed, kept.** `swap sheds` raiders killed:
+5 (A 0, B 1, C 4) against window 54's 26 (A 10, B 6, C 10); 35 shed casts (A 14, B 14, C 7) over 18 pulls. Two
+holders died within 10 s of one (uld20 Uldoaa 10:08.6, uld10 Uldeaa 11:25.5), both inside a beacon collapse, not
+in the shed. Raiders killed before the first tank death 103 → 76, healers 28 → 15.
+
+**Stop rules.** Not polished: clean A 3, B 2, C 1 of 10. Not stuck: r30-r32 picked a drag verdict, the ghouls and
+the swap shed; this round picks the hunters' drag deaths, a mechanism no round picked.
+
+**Picked: hunter draggers dead before their mark's heal.** 8 of 20 wipes opened with a beacon heal reaching
+5-11 pile Guardians and both tanks dead within 18 s; in 7 a dragger had died first, and in 5 of those
+(uld6, uld16, uld18, uld25, uld29) a hunter. Hunters were killed before the heal on 9 of 22 Distracting Shots,
+0.3-3.5 s after the shot, with Deterrence ready on 19 of the 22 and pressed on none.
+
+uld6 10:05.810: Uldwak shoots the mark (…707) from its north-east spot (2017.0, 5.3) with 5.2 s left; the mark
+leaves the pile at 10:06.76 and covers 26 yd in 2.2 s (~12 yd/s), Uldwak goes 83% → 60% → dead at 10:09.17; the
+mark is back on Uldwaa at the pile by 10:11.5 and the heal at 10:11.05 reaches 7 others; Uldwab dies +6.2 s,
+Uldwaa +8.3 s. uld16 9:53.889: Uldkaj's shot, Uldkaj dead 9:57.270, Uldkah (DK, at the pile after a missed taunt)
+claims and taunts the freed mark 2.0 s before the heal: 7 reached, tanks dead +11.2 / +17.7 s. uld29 9:02.341:
+Uleeau's shot, Uleeau dead 9:05.219, the tank Uleeaa's Taunt takes it 47 ms later: tanks dead +5.6 / +6.6 s.
+
+Cause: `yogg-saron beacon hunter hold` blocks Deterrence for the whole drag (`YoggSaronDefinition.cpp:217-218`), on
+the reading that it "undoes the pull". It doesn't: 19263's pacify (aura 25) only sets `UNIT_FLAG_PACIFIED`
+(`AttackStop` commented out, `HandleAuraModPacify`), so the Guardian's Distracting Shot taunt holds; it only blocks
+casting the shot (20736 `PreventionType` 2). Deterrence is 100% parry from the front (`RollMeleeOutcomeAgainst`
+needs `HasInArc(M_PI)` and no cast) and 100% deflect for 5 s, which covers a mark that arrives ~2.5 s after a shot
+made with ≤5 s left. `NextPhysicalDefensive` has no hunter row, so `yogg.dragdef` never fires for one. A bug: the
+drag intends the hunter to hold the mark through the heal.
+
+**Fix.** `YoggSaronHunterDeterrenceMark` (Beacon job): a hunter whose claimed mark carries its Distracting Shot,
+targets it and stands within 10 yd (`…_BEACON_DETERRENCE_REACH`), Deterrence castable. `yogg-saron beacon defensive`
+turns it to the mark and casts 19263 by id (`yogg.dragdef` `deterrence`); `HunterDrag` then holds it in place facing
+the mark instead of walking. The class `deterrence` stays held, so it still can't go up before the shot. Same at 10
+and 25, normal and hard mode; only bot hunters drag, a player changes nothing. No shared code. Reader `--phase3`:
+`draggers killed before the heal` (`dragger_deaths`, tested; window 55 23 of 331, hunters 9 of 22, Deterrence 0).
+Boss doc: the hunter bullet, the trace note. Review: facing the mark puts Yogg in the gaze arc at every hunter
+spot (pile 17-32° off Yogg; window 55's dragging hunters took 64164 ticks of 4.5-5.3k), so during a gaze
+`YoggSaronHunterDeterrenceHeading` keeps the mark within 80° and Yogg 100°+ off where a heading allows.
+
+**Next window must show:** `yogg.dragdef` `deterrence` on most hunter shots; hunters killed before the heal at most
+3 of the window's shots (window 55: 9 of 22), per composition (A 4, B 2, C 3); fewer beacon heals reaching 5+ pile
+Guardians after a hunter shot (window 55: 5). Back it out if hunters die anyway under Deterrence (parried swings
+absent, i.e. facing fails).
+
+**Seen, not picked.** Paladin and DK draggers killed before the heal (14), then a late re-claim pulling the freed
+mark to a bot at the pile (Leads). uld11 10:32: two marks' Drain Life ran 4.8 and 5.0 s uncut and one healed 9.3
+yd from the pile (11 reached). uld3's phase 1: novas at 1:24.7, 1:33.4 and 1:39.7 killed five melee at 58-60%.

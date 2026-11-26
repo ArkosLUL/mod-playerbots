@@ -453,6 +453,7 @@ ROAR_CAST_MS = 2300
 SPELL_DISTRACTING_SHOT = 20736
 SPELL_FEIGN_DEATH = 5384
 SPELL_DETERRENCE = 19263
+DETERRENCE_COOLDOWN_MS = 90000
 DRAG_WATCH_MS = 20000
 DRAG_DEATH_LOOK_MS = 11000
 DRAG_DEATH_SLACK_MS = 300
@@ -4926,8 +4927,9 @@ def missed_verdicts(missed: list[tuple[int, int]], taunts: list[tuple[int, int, 
 
 
 def dragger_deaths(taunts: list[tuple[int, int, str]], heals: list[int], died_at: dict[int, list[int]],
-                   pressed: dict[int, list[int]], look_ms: int = DRAG_DEATH_LOOK_MS) -> tuple[int, int, int, int, int]:
-    total = dead = shots = shot_dead = covered = 0
+                   pressed: dict[int, list[int]],
+                   look_ms: int = DRAG_DEATH_LOOK_MS) -> tuple[int, int, int, int, int, int]:
+    total = dead = shots = shot_dead = covered = cooling = 0
     for when, dragger, kind in taunts:
         heal = next((at for at in sorted(heals) if when <= at <= when + look_ms), None)
         if heal is None:
@@ -4939,7 +4941,8 @@ def dragger_deaths(taunts: list[tuple[int, int, str]], heals: list[int], died_at
             shots += 1
             shot_dead += died
             covered += any(when <= at <= heal for at in pressed.get(dragger, ()))
-    return total, dead, shots, shot_dead, covered
+            cooling += any(when - DETERRENCE_COOLDOWN_MS < at < when for at in pressed.get(dragger, ()))
+    return total, dead, shots, shot_dead, covered, cooling
 
 
 def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int, last: int) -> tuple[float, int, int]:
@@ -5924,12 +5927,12 @@ def show_phase3(trace: Trace) -> None:
     if drag_marks:
         pressed: dict[int, list[int]] = collections.defaultdict(list)
         for rec in trace.of("cast"):
-            if rec.get("sp") == SPELL_DETERRENCE and start <= rec["t"] <= stop:
+            if rec.get("sp") == SPELL_DETERRENCE and rec["t"] <= stop:
                 pressed[rec.get("s", 0)].append(rec["t"])
         heal_starts = [group[0] for group in group_runs([rec["t"] for rec in heals], 1000, 0)]
-        total, dead, shots, shot_dead, covered = dragger_deaths(drag_marks, heal_starts, died_at, pressed)
+        total, dead, shots, shot_dead, covered, cooling = dragger_deaths(drag_marks, heal_starts, died_at, pressed)
         print(f"    draggers killed before the heal: {dead} of {total} drag taunts; hunters {shot_dead} of"
-              f" {shots} shots, Deterrence pressed on {covered}")
+              f" {shots} shots, Deterrence pressed on {covered}, cooling at {cooling}")
     sides = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.beaconspot"))
     if sides:
         print(f"    yogg.beaconspot  : {dict(sides)}")
