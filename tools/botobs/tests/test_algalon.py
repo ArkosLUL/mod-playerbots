@@ -3006,6 +3006,16 @@ class MeleeWayIn(unittest.TestCase):
         self.assertIn("P1: 9.5 s in reach, 20.0 s blocked by a hole, 29.5 s out otherwise, 10.0 s on the melee spot",
                       render(self.trace, "melee"))
 
+    def test_out_of_reach_seconds_split_by_cosmic_smash_and_spot(self):
+        x, y = spot(-25, 5)
+        smashed = melee_way_pull() + [{"t": 5000, "e": "haz", "sp": al.SPELL_COSMIC_SMASH[1], "shape": "circle",
+                                       "x": x, "y": y, "z": 417.3, "ttl": 5500, "rad": 6.0}]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(smashed, key=lambda rec: rec.get("t", -1)))
+            self.assertEqual(al.melee_out_causes(trace), {"P1": {"smash": 8000, "-": 21500}})
+            self.assertIn("out otherwise: smash = a Cosmic Smash wave to 3 s past its impact, else the algalon.spot"
+                          " held: - 21.5, smash 8.0", render(trace, "melee"))
+
     def test_a_straight_way_past_a_hole_beside_it_is_not_blocked(self):
         self.assertTrue(al.way_in_blocked((0.0, 30.0), (0.0, 0.0), [(0.0, 12.0)]))
         self.assertFalse(al.way_in_blocked((0.0, 30.0), (0.0, 0.0), [(9.0, 20.0)]))

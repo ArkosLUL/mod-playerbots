@@ -220,6 +220,7 @@ PINNED_PHASE_LEAD_MS = 4000
 FIELD_STAND_YD = _radius_or("ULDUAR_ALGALON_FIELD_STAND_CLEARANCE", 7.5)
 FIELD_PATH_YD = _radius_or("ULDUAR_ALGALON_FIELD_PATH_CLEARANCE", 6.3)
 MELEE_BANG_TAIL_MS = 4000
+MELEE_SMASH_TAIL_MS = 3000
 MELEE_BLOCKED_MS = 10000
 
 # The phase latch and the pull note trail his first swing by up to a tick.
@@ -5746,14 +5747,17 @@ def melee_rows(trace: Trace) -> list[dict]:
         phased = all_phases(trace)
         spot = holder_spans(trace, "algalon.spot", end)
         bangs = [(cast["start"], cast["end"] + MELEE_BANG_TAIL_MS) for cast in big_bang_casts(trace)]
+        smashes = [(wave["seen"], wave["impact"] + MELEE_SMASH_TAIL_MS) for wave in smash_waves(trace)]
         holes = hole_guids(trace)
         members = [guid for guid in roster_guids(trace) if trace.role(guid) == "melee" and guid not in pair]
-        out = {guid: {"guid": guid, **{label: collections.Counter() for _, _, label in fights}} for guid in members}
+        out = {guid: {"guid": guid, **{label: collections.Counter() for _, _, label in fights},
+                      "out_causes": {label: collections.Counter() for _, _, label in fights}} for guid in members}
         for start, stop, label in fights:
             for _, when, weight in samples.steps(start, stop):
                 him = samples.row(boss, when)
                 if not alive(him) or any(low <= when < high for low, high in bangs):
                     continue
+                smash = any(low <= when < high for low, high in smashes)
                 here = [found[1:3] for hole in holes_at(samples, holes, when)
                         if (found := samples.row(hole, when))]
                 for guid in members:
@@ -5762,13 +5766,16 @@ def melee_rows(trace: Trace) -> list[dict]:
                             as_guid(value_at(handler, when)) == guid):
                         continue
                     tally = out[guid][label]
+                    value = value_at(spot.get(guid, []), when)
                     if dist2(row[1:3], him[1:3]) <= MELEE_REACH:
                         tally["reach"] += weight
                     elif way_in_blocked(row[1:3], him[1:3], here):
                         tally["blocked"] += weight
                     else:
                         tally["out"] += weight
-                    if value_at(spot.get(guid, []), when) == "melee":
+                        cause = "smash" if smash and value in (None, "none", "smash") else value or "-"
+                        out[guid]["out_causes"][label][cause] += weight
+                    if value == "melee":
                         tally["spot"] += weight
         return [row for row in out.values() if any(sum(row[label].values()) for _, _, label in fights)]
 
@@ -5779,8 +5786,18 @@ def melee_totals(trace: Trace) -> dict[str, collections.Counter]:
     totals: dict[str, collections.Counter] = {}
     for row in melee_rows(trace):
         for label, tally in row.items():
-            if label != "guid":
+            if label not in ("guid", "out_causes"):
                 totals.setdefault(label, collections.Counter()).update(tally)
+    return totals
+
+
+def melee_out_causes(trace: Trace) -> dict[str, collections.Counter]:
+    """Per phase, the melee's out-of-reach seconds with no hole across the way in: `smash` from a Cosmic Smash
+    wave's markers to MELEE_SMASH_TAIL_MS after its impact (no spot of its own then), else the `algalon.spot` held."""
+    totals: dict[str, collections.Counter] = {}
+    for row in melee_rows(trace):
+        for label, tally in row["out_causes"].items():
+            totals.setdefault(label, collections.Counter()).update(tally)
     return totals
 
 
@@ -5800,9 +5817,14 @@ def show_melee(trace: Trace) -> None:
                            f" {row[label]['out'] / 1000:5.1f}" for label in totals)
         spot = sum(row[label]["spot"] for label in totals)
         print(f"    {who(trace, row['guid']):28} {parts}   spot {spot / 1000:5.1f}")
+    causes = melee_out_causes(trace)
     for label, tally in totals.items():
         print(f"  {label}: {tally['reach'] / 1000:.1f} s in reach, {tally['blocked'] / 1000:.1f} s blocked by a hole,"
               f" {tally['out'] / 1000:.1f} s out otherwise, {tally['spot'] / 1000:.1f} s on the melee spot")
+        if causes.get(label):
+            print(f"    out otherwise: smash = a Cosmic Smash wave to {MELEE_SMASH_TAIL_MS // 1000} s past its impact,"
+                  " else the algalon.spot held: " + ", ".join(
+                      f"{cause} {held / 1000:.1f}" for cause, held in causes[label].most_common()))
 
 
 # ----------------------------------------------------------------------------------------- darkmatter
@@ -6180,7 +6202,7 @@ SECTIONS = (
                    " personal buttons at each explosion death", show_defensives),
     ("formation", "each ring bot's distance to its slot and to him, spot branches, stalls", show_formation),
     ("melee", "each melee bot's seconds on him in his reach, held off by a hole across its way in, or out"
-              " otherwise, per phase, and on the melee spot", show_melee),
+              " otherwise (by cause: Cosmic Smash or the spot held), per phase, and on the melee spot", show_melee),
     ("darkmatter", "phase 2 Unleashed Dark Matter: loose seconds, handler damage, kills", show_darkmatter),
     ("verdict", "one line per detected failure, in time order", show_verdict),
 )

@@ -1560,3 +1560,62 @@ Bots only, 10 and 25 alike; the handler is always a bot. Shared code: none.
 and the rest only dives or a swap tank's pull. No `urgent` kills 4 s apart before Big Bang 1 (w51 uld5, uld6).
 `algalon.kite` shows `side`/`clear`, `blocked` rare; `--constellations` still 0 on a healer at each cast; hole
 stock at Big Bang 2 and 3 not lower.
+
+## Round 20 (2026-11-25, window 53b build ed8522b9b: round 19)
+
+**Data.** `window53b-algalon.md` (30 pulls, uld1-uld30); every pull's `--verdict`, `--deaths`, `--phases`,
+`--holes`, `--stars`, `--constellations`, `--bigbang`. Scratch `alg20/`: per-role damage on him by second around
+each hit, melee reach around each cast, each hider's phase time against each in-cast star death, and each hider's
+cast at the cast start against its first `algalon.hide` row (folded into `--bigbang` as `pinned_hiders`).
+
+Deaths per pull: the compositions table in State (window report for the full list).
+
+**Stop rules.** Not polished (A 5, B 1, C 3 of 10). Not stuck: stars going off in a cast on hiders were picked in
+r6 (the meteor wait, released stars) and r10 (stars in the cast's first seconds); this is the third pick on that
+symptom, by a new cause. A fourth calls stuck.
+
+**Verdict on round 19 (the handler's taunt line and keep spot): held.** Raid holes a constellation closed with Big
+Bang due, before Big Bang 1: 5 in 30 pulls (w50-51: 8 in 12), one with the eater on the handler (uld1 1:44.7,
+`kept`; w50-51 5); the rest dives on healers 12-26 yd off (uld23 1:40.6, uld25 1:35.5, uld29 1:40.5) and one on
+nobody (uld23 1:43.6). No `urgent` cascade before Big Bang 1 (w51 uld5, uld6 wipes): urgent kills killed 4 in 30
+pulls. `algalon.kite` `side` 174.5 s in 29 pulls, `blocked` 58 s in 26, `clear` 22.4 s. Holes at Big Bang 1: one in
+29 pulls (unchanged).
+
+**Picked: under-stars going off in a Big Bang cast on hiders still outside a field** (47 dead in 17 pulls, the uld12
+and uld13 wipes, and phase 1 deaths behind Berserk). Berserk ranks first but is no single bug (State).
+
+- In-cast star deaths at hit − 5..−3: 49 stars, 119 hits on hiders; at hit − 2.5 or later: ~155 stars, 15 hits.
+  35 hiders died to them (tanks and soakers aside).
+- Hider phase times (P1 casts, 1718 hider-casts): 78% by hit − 4.5, 90% by − 4.0, 96% by − 3.0, 35 never.
+- Hiders mid-cast (a spell with a cast time) at the cast start: 438 of 1718, ~1 s left (p90 1.6, max 2.25 s; Shadow
+  Bolt, Steady Shot, Chain Heal, Arcane Blast, Incinerate, Lightning Bolt). Their first `algalon.hide` row came +0.9
+  (healers) / +1.05 s (ranged) after the cast start, p90 +1.8, against +0.24 s (p90 +0.36) for the rest, right as
+  the cast ended (uld10 Big Bang 3: Uldeaj's Steady Shot to 4:58.92, run 4:59.09; Uldeag's Frostbolt to 4:59.12,
+  run 4:59.22; both phased at hit − 3.6). Phased after hit − 4: 22-25% of them against 8-13%. They took 68 of the
+  157 in-cast star hits on hiders and 13 of 35 deaths.
+- Cause: `PlayerbotAI::UpdateAI` runs no trigger while a spell prepares (docs/engine/pitfalls.md). The hide action
+  breaks a cast pinning the feet (`BreakCastPinningTheFeet`, `UldActions_Algalon.cpp:25`), but only once it runs,
+  after the cast; `AlgalonHideCastMultiplier` holds only casts started in the cast.
+
+**Bug**: the hide means every hider to start its walk once its slack is gone; one mid-cast starts when the cast
+ends. **Fix** (`UldEncounter_Algalon.cpp/.h`): `BreakHidersCasts`, on the encounter tick during the cast: each bot
+able to stay out whose movement its cast prevents, outside 4.5 yd of its shelter hole and with
+`AlgalonShouldRunForShelter`, gets `RequestSpellInterrupt` (the ToC pattern), noted once per cast
+(`algalon.hidebreak`, the spell id; `hideCastBreaks`, cleared at each cast start). The soaker and backup stay out
+(`AlgalonStaysOut`), a bot with slack left keeps casting. Bots only, 10 and 25 alike; a human is never touched and
+changes nothing for the bots. Shared code: none.
+
+**Reader.** `--bigbang` per cast: hiders mid-cast at the cast start with each spell's time left, `run` start, break
+and phase time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never
+(`pinned_hiders`, `hide_runs`, `phase_lead`; test `PinnedHiders`). `docs/raids/ulduar/algalon.md` records the rule
+and the key.
+
+**Not picked.** Berserk's melee tax (lead 1, ~9 s of P1 a pull); the 22 yd `nearhole` pulse misses (lead 2); wave 3
+`late`; star kills on a drained raid; Barrage; Q2.
+
+**Next window should show.** `--bigbang`: `algalon.hidebreak` rows, each broken hider's `run` before its spell's
+time left ran out; phase 1 mid-cast hiders phased under 4 s before the impact or never, tanks aside, down to the
+rest's share (w53b 81 of 513, 16%, against 118 of 1209, 10%; with 1 s or more left 46 of 150, 31%). Hider phase
+times by hit − 4 above 90% (w53b 90.2%). In-cast star hits on hiders below 157 and deaths below 35 per 30 pulls,
+the mid-cast share well under 68 hits / 13 dead. Watch: healing on the pair in the cast (a broken Chain Heal or
+Greater Heal), Big Bang hits on hiders.

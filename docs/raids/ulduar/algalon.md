@@ -477,8 +477,10 @@ The meteor's damage caster hangs 35 yd up, so the impact is the floor below it. 
 search, since `FleePosition` clamps to `Playerbots.FleeDistance` (5 yd), inside the doubled band. It clears
 **15 yd** from every marker (10 yd if nothing clears), 8 yd from every hole, stays 44 yd inside the room and
 prefers ground near the bot's slot, or a hider's hole when the impact falls in a Big Bang cast, running or
-starting first: a dodge 1 s before the cast took the melee 15 yd from theirs. It fires anywhere inside 15 yd,
-and an `OwnMovement` rule holds every generic mover for bots within 19 yd of a live marker: melee started the
+starting first: a dodge 1 s before the cast took the melee 15 yd from theirs. Melee on him without either first
+try the nearest clear spot 3 yd inside his melee reach (`reach`, two waves in three): unanchored, the sweep runs a
+fixed compass way and kept melee out of his reach 13-20% of phase 1. It fires anywhere inside 15 yd, and an
+`OwnMovement` rule holds every generic mover for bots within 19 yd of a live marker: melee started the
 dodge within 0.3 s, then `reach melee` walked them back to 6-12 yd before the impact. Melee charges
 (Charge, Intercept, Feral Charge) are blocked there too, and wherever the bot stands while its target is
 within 15 yd plus that target's reach of a marker: he can stand on the impact, and a cat's Feral Charge
@@ -741,7 +743,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
   (`pickup`/`tank`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`melee`/`buried`/`blocked`/`smash`/`none`),
-  `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`clear`/`min`/`field`/`cross`/`none`,
+  `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change
   only).
@@ -812,8 +814,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
   Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`.
 - `--melee`: per melee bot, per phase outside each Big Bang's cast and 4 s after it, seconds on him in his
-  reach, held off by a hole (the walk guard's test, re-run on the rows) or out otherwise, and on the melee spot.
-  Verdict: 10 s or more held off in a phase.
+  reach, held off by a hole (the walk guard's test, re-run on the rows) or out otherwise, and on the melee spot;
+  out otherwise by cause: `smash` from a Cosmic Smash wave's markers to 3 s past its impact, else the
+  `algalon.spot` held. Verdict: 10 s or more held off in a phase.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys
