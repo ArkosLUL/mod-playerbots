@@ -124,10 +124,9 @@ void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot)
 
     ObjectGuid const fire = pick ? pick->GetGUID() : ObjectGuid::Empty;
 
-    bool const engaged = hodir->IsInCombat();
-    if (!engaged || !hold.set || hold.fire != fire)
+    if (!hold.set || hold.fire != fire)
     {
-        hold.set = engaged;
+        hold.set = true;
         hold.fire = fire;
         hold.point = pick ? pick->GetPosition() : ULDUAR_HODIR_CENTRE;
         hold.offSince = 0;
