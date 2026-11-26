@@ -6867,5 +6867,107 @@ class StrikeWalkLines(unittest.TestCase):
         self.assertIn("2 walk(s), 1 own, 1 holding a burrower, 1 of their burrowers under after\n", text)
 
 
+R39_SIDE0, R39_SIDE1, R39_MAIN, R39_HEAL, R39_MELEE, R39_RANGED = 7301, 7302, 7303, 7304, 7305, 7306
+R39_OLD1, R39_OLD2, R39_NEW1, R39_NEW2 = (CREATURE | n for n in (2001, 2002, 2003, 2004))
+
+
+def r39_pull() -> list[dict]:
+    def frame(when):
+        side1_hp = 0.0 if when >= 40000 else 100.0
+        units = [[R39_SIDE0, X + 10.0, Y, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+                 [R39_SIDE1, X - 10.0, Y, Z, 0.0, side1_hp, 100.0, 0, 0, 0, 0, 0],
+                 [R39_MAIN, X, Y + 5.0, Z, 0.0, 100.0, 100.0, BOSS, 0, 0, 0, 0],
+                 [R39_HEAL, X, Y - 20.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+                 [R39_MELEE, X, Y + 3.0, Z, 0.0, 100.0, 100.0, BOSS, 0, 0, 0, 0],
+                 [R39_RANGED, X, Y - 25.0, Z, 0.0, 100.0, 100.0, R39_OLD2, 0, 0, 0, 0],
+                 [BOSS, X, Y + 6.0, Z, 0.0, 30.0, 0.0, R39_MAIN, 0, 0, 0, 0]]
+        if when <= 24500:
+            units.append([R39_OLD1, X - 12.0, Y, Z, 0.0, 50.0, 0.0, R39_SIDE1, 0, 0, 0, 0])
+        units.append([R39_OLD2, X - 12.0, Y + 1.0, Z, 0.0, 80.0, 0.0, R39_SIDE1, 0, 0, 0, 0])
+        if when >= 30000:
+            units.append([R39_NEW1, X - 14.0, Y - 2.0, Z, 0.0, 100.0, 0.0,
+                          R39_SIDE1 if when >= 32500 else R39_HEAL, 0, 0, 0, 0])
+            units.append([R39_NEW2, X - 12.0, Y - 1.0, Z, 0.0, 100.0, 0.0,
+                          R39_SIDE1 if when >= 30500 else R39_HEAL, 0, 0, 0, 0])
+        return {"t": when, "e": "snap", "hz": [], "u": units}
+
+    def taunt(when, tank, target):
+        return {"t": when, "e": "cast", "s": tank, "sp": 355, "tgt": target, "ct": 0}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791300000000, "map": ab.MAP_TOC, "inst": 10, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": R39_SIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": R39_SIDE1, "n": "Mighty", "r": "tank", "c": 1, "h": 0},
+                    {"g": R39_MAIN, "n": "Ecoterrorist", "r": "tank", "c": 11, "h": 0},
+                    {"g": R39_HEAL, "n": "Elemena", "r": "heal", "c": 7, "h": 0},
+                    {"g": R39_MELEE, "n": "Assasin", "r": "melee", "c": 4, "h": 0},
+                    {"g": R39_RANGED, "n": "Trueshot", "r": "ranged", "c": 3, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (R39_OLD1, R39_OLD2, R39_NEW1, R39_NEW2)),
+        note(0, R39_MAIN, "anub.phase", 1),
+        note(0, R39_SIDE0, "anub.side0", R39_SIDE0),
+        note(0, R39_SIDE1, "anub.side1", R39_SIDE1),
+        note(1000, R39_MAIN, "anub.wave", 1),
+        note(0, R39_RANGED, "anub.dps", "burrower"),
+        note(5000, R39_MELEE, "anub.dps", "push"),
+        note(10000, R39_MAIN, "anub.phase", 3),
+        note(12000, R39_MELEE, "anub.dps", "berserk"),
+        note(20000, R39_MELEE, "anub.dps", "burrower"),
+        note(30000, R39_MAIN, "anub.wave", 2),
+        taunt(5000, R39_SIDE1, R39_OLD2),
+        taunt(31000, R39_SIDE0, R39_NEW1),
+        taunt(32000, R39_SIDE1, R39_NEW1),
+        {"t": 40000, "e": "death", "g": R39_SIDE1, "killer": R39_NEW1, "x": X - 10.0, "y": Y, "z": Z},
+        {"t": 45000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 45500, 500)]
+    return records
+
+
+class PhaseThreeOpenerLines(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_10_anub-arak_1791300000.ndjson", r39_pull())
+        cls.samples = ab.Samples(cls.trace)
+        cls.read = ab.p3_opener(cls.trace, cls.samples)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_leftovers_are_the_burrowers_alive_across_the_start(self):
+        self.assertEqual(self.read["landed"], 30000)
+        self.assertEqual([(row["guid"], row["hp"], row["gone"]) for row in self.read["left"]],
+                         [(R39_OLD1, 50.0, 24500), (R39_OLD2, 80.0, None)])
+        self.assertEqual(self.read["alive"], 1)
+
+    def test_the_opener_runs_to_the_landing_while_a_leftover_lives(self):
+        self.assertEqual(self.read["upto"], 30000)
+        self.assertEqual(dict(self.read["branches"]["melee"]), {"push": 2000, "berserk": 8000, "burrower": 10000})
+        self.assertEqual(dict(self.read["branches"]["ranged"]), {"burrower": 20000})
+
+    def test_only_a_taunt_onto_a_third_in_phase_3_counts(self):
+        self.assertEqual([(row["t"], row["tank"], row["held"], row["victim"], row["dead"])
+                          for row in self.read["pickups"]], [(32000, R39_SIDE1, 2, R39_HEAL, 40000)])
+
+    def test_the_first_side_tank_death_after_the_start(self):
+        self.assertEqual(self.read["first"], {"guid": R39_SIDE1, "t": 40000})
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3open(self.trace)
+        text = out.getvalue()
+        self.assertIn("from 0:10.000; the next wave landed +20.0 s\n", text)
+        self.assertIn("#2001 50% +14.5 s, #2002 80% alive; 1 alive as the next wave landed\n", text)
+        self.assertIn("to +20.0 s, the last of them dead or the next wave landed: melee burrower 10, berserk 8,"
+                      " push 2; ranged burrower 20\n", text)
+        self.assertIn("    +22.0 s Mighty Taunt off Elemena (heal), holding 2, dead 8.0 s later\n", text)
+        self.assertIn("first side tank death: Mighty +30.0 s, +10.0 s from the landing\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()

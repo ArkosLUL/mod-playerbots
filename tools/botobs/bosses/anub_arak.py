@@ -152,7 +152,13 @@
                                      reached it; Judgement of Light's
                                      uptime on him off the casts, each paladin's judgements, anub.judge rows,
                                      each shaman's water totem at the start and 10 s in; deaths
-    anub_arak.py <file> --healers    per healer and phase its median distance to the main tank and each side
+    anub_arak.py <file> --p3open     phase 3's opener against the next wave's landing: the burrowers left
+                                     from phase 1 with their health then and when each died, those alive at
+                                     the landing, the DPS bots' anub.dps seconds per value until the last
+                                     died or the landing, each side tank taunt onto a burrower while holding
+                                     two with the other side tank alive, the player it was on and the tank
+                                     dead within 20 s, and the first side tank death against the landing
+    anub_arak.py <file> --healers   per healer and phase its median distance to the main tank and each side
                                      tank, the seconds over 35 yd from a side tank a burrower was on, follow
                                      acts in the pull, its engine passes, anub.hstand; per healer its first
                                      anub.hbehind go and the seconds until it stood still at its stand; each
@@ -7357,6 +7363,129 @@ def show_swarm(trace: Trace) -> None:
                   f" by {trace.name(rec.get('killer'))}")
 
 
+P3_PICKUP_HELD = 2
+P3_PICKUP_DEATH_MS = 20000
+P3_SIDE_DEATH_LOOKBACK_MS = 1000
+P3_BRANCH_SHOWN_MS = 500
+
+
+def p3_leftovers(trace: Trace, start: int, stop: int, samples: Samples) -> list[dict]:
+    out = []
+    for guid in guids_of_entry(trace, NPC_BURROWER):
+        stamps, rows = samples.track(guid)
+        alive = [when for when, row in zip(stamps, rows) if row[5] > 0]
+        if not alive or alive[0] > start or alive[-1] < start:
+            continue
+        row = samples.row(guid, start)
+        out.append({"guid": guid, "hp": row[5] if row else None,
+                    "gone": alive[-1] if stop - alive[-1] > MAX_STEP_MS else None})
+    return sorted(out, key=lambda row: (row["gone"] is None, row["gone"] or 0, row["guid"]))
+
+
+def p3_branch_ms(trace: Trace, start: int, upto: int) -> dict[str, collections.Counter]:
+    died: dict[int, int] = {}
+    for rec in combat_deaths(trace):
+        if rec["t"] >= start:
+            died.setdefault(rec.get("g"), rec["t"])
+    out = {"melee": collections.Counter(), "ranged": collections.Counter()}
+    for guid, rows in per_bot(trace, "anub.dps").items():
+        counts = out.get(trace.role(guid))
+        if counts is None:
+            continue
+        until = min(upto, died.get(guid, upto))
+        for index, (when, value) in enumerate(rows):
+            low = max(when, start)
+            high = min(rows[index + 1][0] if index + 1 < len(rows) else until, until)
+            if high > low:
+                counts[value] += high - low
+    return out
+
+
+def p3_third_pickups(trace: Trace, start: int, stop: int, samples: Samples) -> list[dict]:
+    sides = side_spans(trace)
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in combat_deaths(trace):
+        deaths[rec.get("g")].append(rec["t"])
+    out = []
+    for rec in trace.of("cast"):
+        tank, target, when = rec.get("s"), rec.get("tgt"), rec["t"]
+        if rec.get("sp") not in BURROWER_TAUNTS or target not in burrowers or not start <= when < stop:
+            continue
+        side = held_side(sides, tank, when)
+        other = as_guid(held_at(sides[1 - side], when)) if side is not None else 0
+        if not other or (health(samples, other, when) or 0.0) <= 0.0:
+            continue
+        held = 0
+        for guid in burrowers:
+            row = samples.recent(guid, when) if guid != target else None
+            if row and row[5] > 0 and len(row) > 7 and row[7] == tank:
+                held += 1
+        if held < P3_PICKUP_HELD:
+            continue
+        its = samples.recent(target, when)
+        out.append({"t": when, "tank": tank, "spell": rec["sp"], "held": held,
+                    "victim": its[7] if its and len(its) > 7 else 0,
+                    "dead": next((at for at in deaths.get(tank, ()) if when <= at <= when + P3_PICKUP_DEATH_MS),
+                                 None)})
+    return out
+
+
+def p3_opener(trace: Trace, samples: Samples | None = None) -> dict | None:
+    samples = samples or Samples(trace)
+    span = swarm_span(trace)
+    if span is None:
+        return None
+    start, stop = span[0], span[1]
+    landed = next((spawn for _, spawn in wave_starts(trace, samples) if spawn > start), None)
+    left = p3_leftovers(trace, start, stop, samples)
+    cleared = None if any(row["gone"] is None for row in left) else max((row["gone"] for row in left), default=None)
+    upto = min([stop] + [when for when in (landed, cleared) if when is not None])
+    sides = side_spans(trace)
+    first = next(({"guid": rec.get("g"), "t": rec["t"]} for rec in combat_deaths(trace)
+                  if rec["t"] >= start
+                  and held_side(sides, rec.get("g"), rec["t"] - P3_SIDE_DEATH_LOOKBACK_MS) is not None), None)
+    return {"start": start, "landed": landed, "left": left, "upto": upto,
+            "alive": sum(1 for row in left if landed is not None and (row["gone"] is None or row["gone"] > landed)),
+            "branches": p3_branch_ms(trace, start, upto),
+            "pickups": p3_third_pickups(trace, start, stop, samples), "first": first}
+
+
+def show_p3open(trace: Trace) -> None:
+    print("PHASE 3 OPENER")
+    read = p3_opener(trace)
+    if read is None:
+        print("  never reached")
+        return
+
+    start = read["start"]
+
+    def rel(when: int) -> str:
+        return f"+{(when - start) / 1000:.1f} s"
+
+    print(f"  from {clock(start)}; the next wave landed " + ("never" if read["landed"] is None else rel(read["landed"])))
+    left = ", ".join(f"{short(trace, row['guid'])} " + ("-" if row["hp"] is None else f"{row['hp']:.0f}%")
+                     + (" alive" if row["gone"] is None else f" {rel(row['gone'])}") for row in read["left"])
+    print("  left from phase 1, health then and when it died: " + (left or "none")
+          + (f"; {read['alive']} alive as the next wave landed" if read["left"] and read["landed"] is not None else ""))
+    branches = "; ".join(f"{role} " + ", ".join(f"{value} {ms / 1000:.0f}" for value, ms in counts.most_common()
+                                                if ms >= P3_BRANCH_SHOWN_MS)
+                         for role, counts in read["branches"].items() if counts)
+    print(f"  DPS bot-seconds by anub.dps to {rel(read['upto'])}, the last of them dead or the next wave landed:"
+          f" {branches or 'none'}")
+    print(f"  side tank taunts onto a burrower while holding {P3_PICKUP_HELD}+ with the other side tank alive, the"
+          f" player it was on, and the tank's death within {P3_PICKUP_DEATH_MS // 1000} s:"
+          + ("" if read["pickups"] else " none"))
+    for row in read["pickups"]:
+        victim = f"{trace.name(row['victim'])} ({trace.role(row['victim'])})" if row["victim"] else "-"
+        print(f"    {rel(row['t'])} {trace.name(row['tank'])} {BURROWER_TAUNTS[row['spell']]} off {victim},"
+              f" holding {row['held']}"
+              + ("" if row["dead"] is None else f", dead {(row['dead'] - row['t']) / 1000:.1f} s later"))
+    first = read["first"]
+    print("  first side tank death: " + ("none" if first is None else f"{trace.name(first['guid'])} {rel(first['t'])}"
+          + ("" if read["landed"] is None else f", {(first['t'] - read['landed']) / 1000:+.1f} s from the landing")))
+
+
 # -------------------------------------------------------------------------------------------- healers
 
 def healer_guids(trace: Trace) -> list[int]:
@@ -10011,6 +10140,10 @@ SECTIONS = (
      " of healers on one carrier while another at risk got nothing, the externals with a caster dead within"
      " 10 s flagged and the tank dips under 35%%, defensives, deaths",
      show_swarm),
+    ("p3open", "phase 3's opener: the next wave's landing, the burrowers left from phase 1 with their health then"
+     " and when each died, the DPS bots' anub.dps seconds until they were dead or the next wave landed, side tank"
+     " taunts onto a burrower while holding two with the other side tank alive and the tank's death within 20 s,"
+     " and the first side tank death against the landing", show_p3open),
     ("healers", "per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
      " follow acts, engine passes, anub.hstand, the walk behind the tank patches from anub.hbehind go to standing"
      " still, burrowers reaching a healer in phase 3 past no patch; side tanks and the main tank with no healer in"
@@ -10044,7 +10177,7 @@ SECTIONS = (
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, summary=("p3open",))
 
 
 if __name__ == "__main__":
