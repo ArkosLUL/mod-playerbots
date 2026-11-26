@@ -278,10 +278,10 @@ through `GetGuidData`, reads the Vortex, the Pact, the shield, the tank list and
 (specials, lust window, each twin's approach to her door), and takes every orb and portal in one
 100 yd sweep from a twin (one from a bot at the gate would miss the circle's far side);
 `GetFirstAliveUnitByEntry` is deprecated and sight-capped, and per-bot sweeps and group walks
-multiply. The tick redeals the door stands once a second; a scan over 1 s old reads as none. Once
-per group per ms ([`ToCGroupMemo`](README.md#code-layout), per thread): the living members'
-positions and essences for the orb splash test, the Pact interrupter and whether a shaman has lust
-ready.
+multiply. While a twin lives, the tick redeals the door stands once a second and clears them
+otherwise; a scan over 1 s old reads as none. Once per group per ms
+([`ToCGroupMemo`](README.md#code-layout), per thread): the living members' positions and essences
+for the orb splash test, the Pact interrupter and whether a shaman has lust ready.
 
 | Trigger | Action | Relevance |
 |---|---|---|

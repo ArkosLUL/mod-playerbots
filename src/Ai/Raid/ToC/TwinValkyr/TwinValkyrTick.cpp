@@ -252,6 +252,14 @@ void TickTwinValkyr(PlayerbotAI* botAI)
     state.tanks = group ? ResolveTwinTanks(group) : std::vector<ObjectGuid>();
 
     UpdatePull(state, fjola, eydis, darkShield, darkPact, map, group, now);
-    DealDoorStands(state, bot, now);
+    if (fjola || eydis)
+    {
+        DealDoorStands(state, bot, now);
+    }
+    else
+    {
+        state.doorDealValid = false;
+        state.doorStands.clear();
+    }
 }
 }
