@@ -1408,8 +1408,16 @@ personal burst is unrestricted.
   2026-11-26 test pools latched at 36-44% and came 11-27 s after it; the next landed +16-33 s with 0-6
   alive, though the wave died no slower (its last +24-51 s against +31-57). The new burrowers open on
   healers, a side tank holding two taunts a third off them, and after 45 of 51 such taunts it was dead
-  within 20 s (CT, CU, CV: 0 of 2). Melee spent about half that opener on him; `left` puts them on that
-  wave.
+  within 20 s (CT, CU, CV: 0 of 2). Melee spent about half that opener on him; with `left` on it (the
+  2026-11-26 evening pools) it died before the landing in 12 of 29 (6 of 28), 27 of 41 such taunts
+  were followed by its death, and B's and C's first phase 3 side tank deaths came 18-20 s later
+  (medians).
+- Heroic phase 3's waves outlive the 45 s timer: the first lived 49-69 s in the 2026-11-26 evening
+  pools (CT, CU, CV 39-42 s), so the next lands on half of it. A held burrower swings from up to
+  about 5.5 yd, past the 5 yd settle reach, and in phase 3 parks 5.0-5.5 yd from a mostly standing side
+  tank for 9-41% of its held time (phase 1 3-9%, the kills 12%), so its side's focus sits empty for
+  41-66% of it (phase 1 32-38%, the kills 49%): melee spent a median 74% and ranged 47% of that wave's
+  life on him (CT, CU, CV 48-53% and 19-38%).
 - A dead side tank's burrowers walk off the patches onto non-tanks, and under 80% there they burrow back
   to full, so no focus takes them (CB #2 79 → 97%); a lone side tank can't take four.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
