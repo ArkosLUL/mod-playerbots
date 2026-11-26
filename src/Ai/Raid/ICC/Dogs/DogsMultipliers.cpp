@@ -7,11 +7,14 @@
 #include "DogsMultipliers.h"
 
 #include "Creature.h"
+#include "DogsCommon.h"
+#include "DogsTanks.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Dogs.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+
+using namespace IccDogs;
 
 namespace
 {

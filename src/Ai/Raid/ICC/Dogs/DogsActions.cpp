@@ -7,9 +7,15 @@
 #include "DogsActions.h"
 
 #include "Creature.h"
+#include "DogsCommon.h"
+#include "DogsDefensives.h"
+#include "DogsGuard.h"
+#include "DogsTanks.h"
 #include "ICCSharedHelpers.h"
 #include "Playerbots.h"
 #include "RaidDefensive.h"
+
+using namespace IccDogs;
 
 bool IccDogsCastTankDefensiveAction::Execute(Event /*event*/)
 {

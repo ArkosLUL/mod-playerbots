@@ -8,8 +8,8 @@
 #define PLAYERBOTS_ICCACTIONS_DOGS_H
 
 #include "Action.h"
+#include "DogsTargets.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Dogs.h"
 #include "RaidDirectTargeting.h"
 
 class IccDogsCastTankDefensiveAction : public Action
@@ -62,7 +62,7 @@ class IccDogsTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc dogs target";
 
-    IccDogsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetDogsTarget) {}
+    IccDogsTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccDogs::GetDogsTarget) {}
 };
 
 #endif

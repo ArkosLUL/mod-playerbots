@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_DOGS_H
 #define PLAYERBOTS_ICCTRIGGERS_DOGS_H
 
-#include "ICCHelpers_Dogs.h"
+#include "DogsTargets.h"
 #include "ICCRaidWideTriggers.h"
 #include "Trigger.h"
 
@@ -61,7 +61,7 @@ class IccDogsTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc dogs target";
 
-    IccDogsTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetDogsTarget) {}
+    IccDogsTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccDogs::GetDogsTarget) {}
 };
 
 #endif
