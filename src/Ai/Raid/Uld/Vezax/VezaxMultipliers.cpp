@@ -27,17 +27,21 @@
 #include "ThreatManager.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_Vezax.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
 #include "WarlockActions.h"
+#include "VezaxAnimus.h"
+#include "VezaxBurst.h"
+#include "VezaxCommon.h"
+#include "VezaxHolds.h"
 #include "VehicleActions.h"
 
 #include <limits>
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldVezax;
 
 namespace
 {

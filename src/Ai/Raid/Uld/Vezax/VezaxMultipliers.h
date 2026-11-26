@@ -10,7 +10,7 @@
 #include "Define.h"
 #include "Multiplier.h"
 #include "RaidCombatHelpers.h"
-#include "UldEncounter_Vezax.h"
+#include "VezaxBurst.h"
 
 #include <string>
 #include <unordered_map>
@@ -61,10 +61,10 @@ public:
     float GetValue(Action* action) override;
 
 private:
-    void NoteDecision(std::string const& name, VezaxBurstDecision const& decision);
+    void NoteDecision(std::string const& name, UldVezax::VezaxBurstDecision const& decision);
 
     RaidActionCache<std::string> burstNames;
-    std::unordered_map<std::string, VezaxBurstCall> noted;
+    std::unordered_map<std::string, UldVezax::VezaxBurstCall> noted;
     uint32 notedPull = 0;
 };
 

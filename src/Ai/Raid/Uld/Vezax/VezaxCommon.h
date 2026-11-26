@@ -4,24 +4,21 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERVEZAX_H
-#define PLAYERBOTS_ULDENCOUNTERVEZAX_H
+#ifndef PLAYERBOTS_ULDVEZAXCOMMON_H
+#define PLAYERBOTS_ULDVEZAXCOMMON_H
 
+#include "Define.h"
 #include "Position.h"
-#include "RaidObs.h"
 #include "UldData.h"
 
-#include "ObjectGuid.h"
+#include <functional>
 
-#include <string>
-#include <vector>
-
-class Creature;
 class Player;
 class PlayerbotAI;
-class Spell;
 class Unit;
 
+namespace UldVezax
+{
 enum UlduarVezaxIds
 {
     SPELL_MARK_OF_THE_FACELESS = 63276,
@@ -111,124 +108,31 @@ inline constexpr uint8 ULDUAR_VEZAX_MARK_SPOT_COUNT = 3;
 
 extern const Position ULDUAR_VEZAX_ANCHOR;
 
-struct VezaxHazard
+enum class VezaxFloor
 {
-    Position position;
-    float radius = ULDUAR_VEZAX_HAZARD_RADIUS;
-};
-
-struct VezaxEncounterState
-{
-    RaidObs::ObsGuidMap<uint8> slotAssignments{"vezax.slot"};
-    RaidObs::ObsGuidSet formationJoined{"vezax.joined"};
-
-    Position crashImpact;
-    uint32 crashCastMs = 0;
-    uint32 crashWindowMs = 0;
-    ObjectGuid crashMarked;
-
-    bool vaporKilled = false;
-    bool animusSummoned = false;
-    uint32 animusSummonMs = 0;
-    uint32 engageMs = 0;
-    uint32 vaporSummonMs = 0;
-    uint8 vaporSummons = 0;
-    uint8 animusSurges = 0;
-};
-
-enum class VezaxBurstCall : uint8
-{
-    None,
-    Use,
-    Hold,
-    Wait,
-    Animus
-};
-
-struct VezaxBurstDecision
-{
-    VezaxBurstCall call = VezaxBurstCall::None;
-    uint32 cooldownMs = 0;
-    uint32 pullMs = 0;
+    On,
+    Edge,
+    Off
 };
 
 Unit* GetVezax(PlayerbotAI* botAI);
 bool VezaxEncounterActive(PlayerbotAI* botAI);
 
-bool VezaxFormationActive(PlayerbotAI* botAI);
-
-void TickVezax(PlayerbotAI* botAI);
-
-void GatherVezaxHazards(Player* bot, std::vector<VezaxHazard>& hazards,
-                        float searchRadius = ULDUAR_VEZAX_HAZARD_SEARCH_RADIUS);
-
-bool TryGetVezaxNearestHazard(Player* bot, std::vector<VezaxHazard> const& hazards,
-                              VezaxHazard& hazard);
-
-bool VezaxCanSoakShadowCrashField(Player* bot);
-
+Position VezaxCampPosition(Position const& boss, float radius, float tangentialOffset);
+bool VezaxSlotIsRightGroup(uint8 slotIndex);
 bool TryGetVezaxSlotPosition(Player* bot, uint8 slotIndex, Position& position);
-float VezaxSlotTolerance(Player* bot);
-void EnsureVezaxSlotAssignments(Player* bot);
+bool TryGetVezaxDodgeSlot(Player* bot, uint8& slotIndex);
 
-bool TryGetVezaxSlot(Player* bot, Position& position);
-
+VezaxFloor CheckVezaxFloor(Player* bot, Position const& from, Position& point);
+void NoteVezaxFloor(Player* bot, VezaxFloor floor);
+std::function<bool(float, float)> VezaxFloorFilter(Player* bot);
 bool VezaxPlaceOnFloor(Player* bot, Position& point);
 
-bool TryGetVezaxMarkSpot(Player* bot, Position& position);
+Unit* VezaxAnimusTargetOf(PlayerbotAI* botAI);
+bool PullVezaxSpotIntoAnimusReach(PlayerbotAI* botAI, Unit* animus, Position& spot);
+void PullVezaxSlotIntoAnimusReach(Player* bot, Unit* vezax, Position& slot);
 
-Unit* GetVezaxMarkedAlly(Player* bot);
-
-bool TryGetVezaxMarkBreakSpot(Player* bot, Unit* marked, Position& spot);
-
-bool TryGetVezaxShadowCrashImpact(PlayerbotAI* botAI, Position& impact);
-void VezaxNoteShadowCrash(Unit* vezax, Position const& impact, uint32 flightMs);
-bool VezaxWalkMeetsShadowCrash(PlayerbotAI* botAI, Position const& destination);
-bool VezaxReachSpellMeetsShadowCrash(PlayerbotAI* botAI);
-bool VezaxMarkWalkMeetsShadowCrash(PlayerbotAI* botAI);
-bool VezaxEscapeUnderway(PlayerbotAI* botAI);
-bool VezaxCarriesProfoundDarkness(PlayerbotAI* botAI);
-
-Player* VezaxTankBuffHolder(PlayerbotAI* botAI);
-bool VezaxHolderTakesTankBuffs(PlayerbotAI* botAI);
-Player* VezaxMainTankHolder(PlayerbotAI* botAI);
-Player* VezaxTankBuffTarget(PlayerbotAI* botAI, std::string const& spell);
-
-bool VezaxHardModePending(PlayerbotAI* botAI);
-bool VezaxDamageHeld(PlayerbotAI* botAI);
-bool VezaxVaporInAreaReach(PlayerbotAI* botAI);
-void VezaxHushPet(Creature* pet);
-void VezaxUnhushPet(Creature* pet);
-bool VezaxIsHushedPet(Creature* pet);
-bool VezaxHarmfulCastOn(Spell const* spell, Unit* vezax);
-void VezaxNoteVaporKilled(Unit* vapor);
-void VezaxNoteAnimusSummoned(Unit* vapor);
-void VezaxNoteVaporSummon(Unit* vezax);
-
-bool VezaxAnimusDue(PlayerbotAI* botAI);
-bool TryGetVezaxAnimusAge(PlayerbotAI* botAI, uint32& ageMs);
-VezaxBurstDecision VezaxBurstForAnimus(PlayerbotAI* botAI, std::string const& action);
-char const* VezaxAnimusRedirectSpell(Player* bot);
-bool IsVezaxAnimusOnBot(Player* bot);
-bool VezaxAnimusPhaseActive(PlayerbotAI* botAI);
-bool VezaxTargetingAnimus(PlayerbotAI* botAI);
-bool VezaxAnimusOffAnchor(PlayerbotAI* botAI);
-float VezaxMeleeHoldDistance(Player* bot, Unit* vezax);
-bool TryGetVezaxAnimusMeleeSpot(Player* bot, Unit* animus, Position& spot);
-
-bool VezaxDodgesShadowCrash(Player* bot);
-bool TryGetVezaxDodgeSpot(Player* bot, Position const& impact, Position& spot);
-
-void ResetVezaxEncounterState(Player* bot, bool clearInstance);
-bool VezaxHasEncounterState(Player* bot);
-
-char const* VezaxReadyInterrupt(Player* bot, Unit* target);
-
-bool VezaxIsSearingFlamesInterrupter(Player* bot, Unit* boss);
-
-void VezaxNoteSurge(Unit* vezax);
-bool VezaxLateSurgeRunning(PlayerbotAI* botAI);
-bool VezaxHoldsExternalsForLateSurge(PlayerbotAI* botAI);
-char const* VezaxLateSurgeExternal(PlayerbotAI* botAI, Player*& holder);
+bool VezaxSpellInReach(PlayerbotAI* botAI, Player* bot, char const* spell, Unit* target);
+}
 
 #endif
