@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 #include "SvalnaCommon.h"
 
@@ -25,14 +24,11 @@ struct SsState
     RaidObs::ObsGuidMap<ObjectGuid> spear{"ss.spear"};
     RaidObs::ObsGuidMap<ObjectGuid> tank{"ss.tank"};
     std::unordered_map<ObjectGuid, ObjectGuid> kicks;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
     uint32 humanCallMs = 0;
     bool humanCallRan = false;
 };
 
-extern RaidInstanceState<SsState> ssStates;
-
-SsState* LiveState(PlayerbotAI* botAI);
+SsState const* LiveState(PlayerbotAI* botAI);
 void TickSsEncounter(PlayerbotAI* botAI);
 }
 

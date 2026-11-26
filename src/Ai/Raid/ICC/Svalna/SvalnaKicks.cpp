@@ -45,7 +45,7 @@ void AssignArnathKicks(SsState& st, Player* bot, std::vector<Player*> const& mem
 
 Unit* GetSsInterrupt(PlayerbotAI* botAI, char const*& spell)
 {
-    SsState* st = LiveState(botAI);
+    SsState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     spell = nullptr;
     if (!st || !IsDutyBot(bot))

@@ -8,13 +8,19 @@
 
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SvalnaStateWrite.h"
+#include "Timer.h"
 
 namespace IccSvalna
 {
 RaidInstanceState<SsState> ssStates;
 
-SsState* LiveState(PlayerbotAI* botAI)
+SsState const* LiveState(PlayerbotAI* botAI)
 {
-    return IsSsLive(botAI) ? ssStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    if (!IsSsLive(botAI))
+        return nullptr;
+
+    SsState const* st = ssStates.Find(botAI->GetBot()->GetInstanceId());
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
 }
 }

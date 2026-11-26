@@ -11,6 +11,8 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidEncounter.h"
+#include "SvalnaGauntletStateWrite.h"
+#include "Timer.h"
 
 namespace IccSvalna
 {
@@ -22,9 +24,13 @@ Creature* GauntletLiveUnit(PlayerbotAI* botAI)
                             NPC_SS_WARLORD, NPC_SS_CORRUPTED_YMIRJAR, NPC_SS_WARHAWK>(botAI);
 }
 
-GauntletState* LiveGauntlet(PlayerbotAI* botAI)
+GauntletState const* LiveGauntlet(PlayerbotAI* botAI)
 {
-    return IsSsGauntletLive(botAI) ? gauntletStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    if (!IsSsGauntletLive(botAI))
+        return nullptr;
+
+    GauntletState const* st = gauntletStates.Find(botAI->GetBot()->GetInstanceId());
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
 }
 
 bool IsSsGauntletLive(PlayerbotAI* botAI)

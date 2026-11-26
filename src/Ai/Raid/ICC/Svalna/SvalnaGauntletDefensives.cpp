@@ -19,7 +19,7 @@ namespace IccSvalna
 {
 uint32 GetSsGauntletTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;

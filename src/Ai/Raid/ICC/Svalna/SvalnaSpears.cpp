@@ -125,7 +125,7 @@ void AssignSpears(SsState& st, Player* bot, std::vector<Player*> const& members)
 
 Creature* GetSsSpearToPull(PlayerbotAI* botAI)
 {
-    SsState* st = LiveState(botAI);
+    SsState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st)
         return nullptr;

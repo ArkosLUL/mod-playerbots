@@ -48,6 +48,13 @@ struct GauntletHazard
     char const* kind;
 };
 
+struct ReachMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, bool> held;
+};
+
 std::vector<GauntletHazard> GauntletHazardsAround(GauntletState const& st, Player* bot)
 {
     std::vector<GauntletHazard> hazards;
@@ -124,7 +131,7 @@ void TrackOrbs(GauntletState& st, Player* bot, uint32 now)
 
 bool IsSsGauntletInDanger(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     if (!st)
         return false;
 
@@ -138,7 +145,7 @@ bool IsSsGauntletInDanger(PlayerbotAI* botAI)
 
 bool FindSsGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     char const* danger = st ? GauntletDanger(*st, bot) : nullptr;
     if (!danger)
@@ -174,22 +181,30 @@ bool FindSsGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot)
 
 bool IsSsGauntletReachHeld(PlayerbotAI* botAI)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     if (!st || PlayerbotAI::IsRanged(bot))
         return false;
 
+    thread_local ReachMemo memo;
     uint32 const now = getMSTime();
-    auto const memo = st->reachHeld.find(bot->GetGUID());
-    if (memo != st->reachHeld.end() && memo->second.first == now)
-        return memo->second.second;
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
+    {
+        memo.instance = bot->GetInstanceId();
+        memo.ms = now;
+        memo.held.clear();
+    }
+
+    auto const cached = memo.held.find(bot->GetGUID());
+    if (cached != memo.held.end())
+        return cached->second;
 
     bool held = false;
     if (Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get())
         for (HazardCircle const& hazard : GauntletHazards(*st, bot, CLEAR_PAD))
             held = held || target->GetExactDist2d(hazard.first) < hazard.second;
 
-    st->reachHeld[bot->GetGUID()] = {now, held};
+    memo.held[bot->GetGUID()] = held;
     return held;
 }
 }

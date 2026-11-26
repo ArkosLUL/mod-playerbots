@@ -48,7 +48,7 @@ bool CastToStopOf(Creature* add, CastToStop& cast)
 
 Unit* GetSsGauntletInterrupt(PlayerbotAI* botAI, char const*& spell)
 {
-    GauntletState* st = LiveGauntlet(botAI);
+    GauntletState const* st = LiveGauntlet(botAI);
     Player* bot = botAI->GetBot();
     spell = nullptr;
     if (!st || !IsDutyBot(bot))

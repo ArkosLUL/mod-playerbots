@@ -16,6 +16,7 @@
 #include "RaidTankDefensive.h"
 #include "SvalnaKicks.h"
 #include "SvalnaSpears.h"
+#include "SvalnaStateWrite.h"
 #include "SvalnaTargets.h"
 #include "Timer.h"
 

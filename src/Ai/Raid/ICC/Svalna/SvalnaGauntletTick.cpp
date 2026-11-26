@@ -23,6 +23,7 @@
 #include "SvalnaGauntletCommon.h"
 #include "SvalnaGauntletHazards.h"
 #include "SvalnaGauntletKicks.h"
+#include "SvalnaGauntletStateWrite.h"
 #include "Timer.h"
 
 namespace IccSvalna

@@ -15,7 +15,7 @@ namespace IccSvalna
 {
 uint32 GetSsTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    SsState* st = LiveState(botAI);
+    SsState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot))
         return 0;

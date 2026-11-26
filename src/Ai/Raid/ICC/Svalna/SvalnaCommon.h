@@ -53,6 +53,7 @@ constexpr float SS_TANK_LAST_RESORT_PCT = 25.0f;
 
 constexpr float SCAN_RANGE = 100.0f;
 constexpr uint32 SCAN_MS = 200;
+constexpr uint32 STATE_STALE_MS = 1000;
 constexpr float TAUNT_RANGE = 30.0f;
 constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
 
@@ -64,9 +65,9 @@ enum class Stop : uint8
 
 struct TargetMemo
 {
+    uint32 instance = 0;
     uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
+    std::unordered_map<ObjectGuid, Unit*> picks;
 };
 
 bool IsTankPlayer(Player* player);

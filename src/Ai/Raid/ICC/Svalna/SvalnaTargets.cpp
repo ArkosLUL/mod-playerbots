@@ -130,25 +130,32 @@ void AssignCaptainTanks(SsState& st, Player* bot, std::vector<Player*> const& me
 
 Unit* GetSsTarget(PlayerbotAI* botAI)
 {
-    SsState* st = LiveState(botAI);
+    SsState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
-    TargetMemo& memo = st->targets[botAI->GetBot()->GetGUID()];
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
     uint32 const now = getMSTime();
-    if (!memo.set || memo.ms != now)
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
     {
-        memo.set = true;
+        memo.instance = bot->GetInstanceId();
         memo.ms = now;
-        memo.pick = ResolveTarget(botAI, *st);
+        memo.picks.clear();
     }
 
-    return memo.pick;
+    auto const cached = memo.picks.find(bot->GetGUID());
+    if (cached != memo.picks.end())
+        return cached->second;
+
+    Unit* pick = ResolveTarget(botAI, *st);
+    memo.picks[bot->GetGUID()] = pick;
+    return pick;
 }
 
 Unit* GetSsCaptainToTaunt(PlayerbotAI* botAI)
 {
-    SsState* st = LiveState(botAI);
+    SsState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* captain = st ? OwnedCaptain(*st, bot) : nullptr;
     if (!captain || captain->GetVictim() == bot || !ClassTauntReady(botAI))
