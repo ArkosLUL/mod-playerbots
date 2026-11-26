@@ -31,10 +31,11 @@ protected:
     bool ChopperAction(Unit* target);
 
     bool ThrowPassenger(Unit* boss);
-    bool LoadIntoCatapult();
+    bool LoadIntoCatapult(bool& held);
     bool CatapultPassengerAction();
     bool ChopperPassengerAction();
     bool FirstAidKit();
+    bool GrabInFlight();
 
     Aura* TrackBarrels(Unit* target);
 
@@ -54,6 +55,10 @@ private:
     ObjectGuid _lastLiftNoted;
 
     uint32 _catapultSinceMs = 0;
+
+    ObjectGuid _grabbedCrate;
+    uint32 _grabMs = 0;
+    uint32 _grabFlightMs = 0;
 };
 
 class FlameLeviathanSeatAction : public AttackAction

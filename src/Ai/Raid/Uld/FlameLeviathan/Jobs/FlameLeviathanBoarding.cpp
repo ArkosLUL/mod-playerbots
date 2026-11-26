@@ -223,7 +223,8 @@ Unit* FlameLeviathanVehicleToBoard(PlayerbotAI* botAI)
         Unit* best = nullptr;
         for (Unit* hull : hulls)
         {
-            if (bot->GetExactDist(hull) > maxDist || !FlameLeviathanHullOpenFor(hull, kind, waiting))
+            if (bot->GetExactDist(hull) > maxDist || !FlameLeviathanHullOpenFor(hull, kind, waiting) ||
+                (kind == FlameLeviathanSeat::DemolisherGunner && FlameLeviathanBarredFromGun(bot, hull)))
                 continue;
 
             if (!best || bot->GetExactDist(hull) < bot->GetExactDist(best))

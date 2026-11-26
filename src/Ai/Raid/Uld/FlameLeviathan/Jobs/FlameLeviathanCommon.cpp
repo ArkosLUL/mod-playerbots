@@ -187,6 +187,11 @@ bool FlameLeviathanCrewUsable(Player* member)
     return base && !base->HasUnitState(UNIT_STATE_NOT_MOVE) && !member->HasUnitState(UNIT_STATE_STUNNED);
 }
 
+bool FlameLeviathanCanRide(Player* member)
+{
+    return member && PlayerbotAI::IsRangedDps(member, true) && member->getClass() != CLASS_HUNTER;
+}
+
 Position FlameLeviathanArenaCentre()
 {
     float centreX = 0.0f;

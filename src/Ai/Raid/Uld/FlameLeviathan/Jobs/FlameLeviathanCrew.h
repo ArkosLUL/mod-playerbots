@@ -14,7 +14,9 @@ namespace UldFlameLeviathan
 void TickSeats(FlameLeviathanState& state, Player* bot);
 Unit* FlameLeviathanPickupChopper(PlayerbotAI* botAI, Player* member);
 Player* FlameLeviathanPickupFor(Player* driver);
-Unit* FlameLeviathanFerryTarget(PlayerbotAI* botAI, Player* passenger, Unit* from);
+Unit* FlameLeviathanFerryTarget(Player* passenger);
+bool FlameLeviathanToldToLeave(Player* member);
+bool FlameLeviathanBarredFromGun(Player* member, Unit* demolisher);
 }
 
 #endif

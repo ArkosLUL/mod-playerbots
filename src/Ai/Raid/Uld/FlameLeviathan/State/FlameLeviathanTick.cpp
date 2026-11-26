@@ -77,6 +77,9 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
         state.claimMs.clear();
         state.pickup.clear();
         state.pickupMs.clear();
+        state.ferry.clear();
+        state.drop.clear();
+        state.yielded.clear();
         state.cratesTaken.clear();
         state.shutdown = false;
         state.shutdownSoon = false;

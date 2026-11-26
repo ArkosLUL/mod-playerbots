@@ -6,8 +6,11 @@
 
 #include "FlameLeviathanCatapult.h"
 
+#include <algorithm>
 #include <cmath>
+#include <list>
 
+#include "Creature.h"
 #include "FlameLeviathanRam.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -54,6 +57,17 @@ Unit* FlameLeviathanBossUnder(Player* rider)
     Unit* seat = rider ? rider->GetVehicleBase() : nullptr;
     return seat && seat->GetEntry() == NPC_FL_SEAT ? seat->GetVehicleBase() : nullptr;
 }
+
+bool FlameLeviathanStackedDemolisher(Player* gunner, Unit* demolisher)
+{
+    std::list<Creature*> nearby;
+    gunner->GetCreatureListWithEntryInGrid(nearby, NPC_SALVAGED_DEMOLISHER, ULDUAR_FL_CATAPULT_STACK_YD);
+    return std::any_of(nearby.begin(), nearby.end(), [gunner, demolisher](Creature* other)
+                       {
+                           return other != demolisher && other->IsAlive() &&
+                                  gunner->GetExactDist2d(other) <= ULDUAR_FL_CATAPULT_STACK_YD;
+                       });
+}
 }
 
 void TickTurrets(FlameLeviathanState& state, Unit* boss)
@@ -97,8 +111,7 @@ bool FlameLeviathanShutdownSoon(Player* bot)
 
 bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot)
 {
-    if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner || !PlayerbotAI::IsRangedDps(bot, true) ||
-        bot->getClass() == CLASS_HUNTER)
+    if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner || !FlameLeviathanCanRide(bot))
         return false;
 
     if (bot->HasSpellCooldown(SPELL_FL_LOAD_INTO_CATAPULT))
@@ -119,7 +132,8 @@ bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot)
     if (!driver || !FlameLeviathanCrewUsable(driver))
         return false;
 
-    if (demolisher->GetExactDist2d(boss) > ULDUAR_FL_THROW_MAX_RANGE + ULDUAR_FL_ARRIVE_TOLERANCE)
+    if (demolisher->GetExactDist2d(boss) > ULDUAR_FL_THROW_MAX_RANGE + ULDUAR_FL_ARRIVE_TOLERANCE ||
+        FlameLeviathanStackedDemolisher(bot, demolisher))
         return false;
 
     FlameLeviathanState const* state = FlameLeviathanStateOf(bot);

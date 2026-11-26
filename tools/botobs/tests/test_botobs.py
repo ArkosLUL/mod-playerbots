@@ -1007,6 +1007,26 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertEqual(flame_leviathan.gun_seat_state("13", 900, seat_of), "held by a bot reading fl.seat 6")
         self.assertEqual(flame_leviathan.gun_seat_state("14", 900, seat_of), "held by a bot reading fl.seat 8")
 
+    def test_gun_seat_losses_mark_each_turn_to_the_demolishers_own_guid(self):
+        track = [("11", 0, 500), ("900", 500, 900), ("900", 900, 1200), ("0", 1200, 1500), ("900", 1500, 2000)]
+        self.assertEqual(flame_leviathan.gun_seat_losses(track, 900), [500, 1500])
+        self.assertEqual(flame_leviathan.gun_seat_losses([("900", 0, 100)], 900), [0])
+
+    def test_gun_loss_cause_reads_the_grab_race_before_a_second_load(self):
+        loads = [(10000, 11, 900), (20000, 12, 900), (30000, 13, 901)]
+        grabs = {11: [9200], 12: [15000], 13: [29500]}
+        casts = [(10000, 11, 900), (20000, 12, 900), (20100, 14, 900), (30000, 13, 901)]
+        cause = flame_leviathan.gun_loss_cause
+        self.assertEqual(cause(10300, 900, loads, grabs, casts), "grab in flight")
+        self.assertEqual(cause(20300, 900, loads, grabs, casts), "two loads")
+        self.assertEqual(cause(30300, 900, loads, grabs, casts), "other")
+        self.assertEqual(cause(26000, 900, loads, grabs, casts), "other")
+
+    def test_crew_tier_puts_hunters_behind_the_ranged_that_can_ride(self):
+        self.assertEqual(flame_leviathan.crew_tier("ranged", 8), "rider")
+        self.assertEqual(flame_leviathan.crew_tier("ranged", flame_leviathan.HUNTER_CLASS), "hunter")
+        self.assertEqual(flame_leviathan.crew_tier("heal", 5), "other")
+
 
 class HodirReader(unittest.TestCase):
     def test_singed_stacks_climb_cap_and_reset(self):

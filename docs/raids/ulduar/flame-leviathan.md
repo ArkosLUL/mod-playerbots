@@ -301,6 +301,16 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   outnumber the claims; its demolisher has a usable driver, is not Pursued or the ram target, stands
   within 78 yd of him, and he is neither shut down nor down to one turret with a rider aboard. The
   other gunners stay on their guns for the Mechanolifts and crates.
+- **A load must not race the gunner's own crate grab**: Grab Crate 62482 is a 40 yd/s missile, and
+  `spell_vehicle_grab_pyrite` reads the caster's vehicle base when it lands. A gunner that loaded
+  meanwhile sits in seat 3, so the script takes the demolisher for the seat and ejects its passenger
+  1, the mechanic seat accessory, which the core unsummons: no gun for the rest of the pull (31 of
+  35 lost gun seats in window56; a load within 1 s of the grab lost it 26 of 26, after 1.5 s 0 of
+  27). So a gunner due to load holds it, grabbing nothing new, for the flight plus 1 s and while the
+  grabbed crate stands free (5 s at most). Load into Catapult also takes the nearest 33109 within 8 yd, not its own: with
+  another demolisher within ~4 yd of the gunner, 16 of 62 loads went into the other one, dropping
+  the gunner on foot and 4 times costing that demolisher its gun seat, so no load goes out with
+  another live demolisher within `ULDUAR_FL_CATAPULT_STACK_YD` (4.5 yd, two hull reaches).
 - **Driver throws** any loaded passenger, human too: stop, face the aim within ±15°, cast; out of
   70 yd it drives to 55 yd of the aim (`fl.drive` `catapult`), and it holds the hull through the cast.
   Never while Pursued, the ram target or he is shut down. A passenger left unthrown 10 s, or still
@@ -324,14 +334,22 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   of a gunnerless demolisher — gets the nearest chopper with a usable driver and an empty rear seat
   (`fl.pickup`, kept 20 s). The driver parks 2 yd off them; they walk to it and click (65030 seats a
   clicker in seat 1 once seat 0 is taken). The rear seat is `PASSENGER_NOT_SELECTABLE`, so boss AoE
-  skips it. Bots whose hull died ride too. A chopper on pickup or carrying someone gives up the tar
-  lead.
+  skips it. Bots whose hull died ride too; a bot that gave up its seat (below) comes last. A chopper
+  on pickup or carrying someone gives up the tar lead.
 - **First Aid Kit 64660** targets the chopper's passenger 1: 30% health a second for 4 s, 60 s; the
   driver casts it under 80%.
-- **Ferry**: the driver takes its passenger to the demolisher whose catapult it left (`fl.origin`)
-  if that one is gunnerless (a driver, empty gun and catapult seats), else to the nearest gunnerless
-  one; within 10 yd the passenger leaves and clicks it (`fl.regun`). With none, the passenger stays
-  aboard.
+- **Ferry**: the tick deals each chopper passenger a demolisher (`fl.ferry`), riders (ranged DPS but
+  hunters) first, then hunters, then the rest, ties by guid: the one it holds while still open, else
+  the one whose catapult it left (`fl.origin`) if gunnerless (a driver, empty gun and catapult
+  seats), else the nearest gunnerless one; a rider left without takes the nearest whose gun a
+  non-ranged bot holds, since such a gunner never loads and its demolisher's throws stop. The driver
+  takes the passenger there; within 10 yd it leaves and clicks a gunnerless one (`fl.regun`), and at
+  a held gun the tick tells the gunner to step off (`fl.drop`).
+- **Making room**: a passenger dealt nothing is told to get off (`fl.drop`) for a raider on foot the
+  pickups left without a chopper, the lowest tier first and never for a raider of a lower tier. Who
+  left on such a call (`fl.yield`, until seated again) comes last for pickups, never counts as left
+  without, and never boards a gun the ferry holds for someone else, so a swap cannot chain or undo
+  itself. Only bots are told, and only from a seat that permits exit.
 - **Damage timing**: shut down, he can neither move nor ram, so nothing kites or backs out of
   Battering Ram, siege engines Ram without the Electroshock and Steam Rush reserves, demolishers burst
   Blue Pyrite to 10, and the vent reserve holds the siege stand. With one turret left and a rider
@@ -698,8 +716,12 @@ so the next silent election failure is visible.
   he stands.
 - **`fl.gunseat`**, keyed by each driven demolisher, is who the core holds in its gun seat, else its
   catapult: `0` when both are free or nobody drives it, the demolisher's own guid when it has no gun
-  seat. `--rides` splits pickups and rides back to a gun by whether the leg bounced off the Inferno
-  dodge, and lists gun seats held 30 s or more by someone not on that gun.
+  seat. `fl.ferry` is each passenger's dealt demolisher, `fl.drop` who the tick told to leave a seat,
+  `fl.yield` who left on that call. `--rides` splits pickups and rides back to a gun by whether the
+  leg bounced off the Inferno dodge; counts lost gun seats by cause (a load with the crate grab in
+  flight, two loads on one demolisher, other); splits gun time by holder (rider, hunter, other);
+  sums rear-seat time with no free gun while a raider on foot had no pickup; counts `fl.drop` calls
+  on gunners and on passengers; and lists gun seats held 30 s or more by someone not on that gun.
 
 ## Known gaps
 
@@ -714,15 +736,11 @@ so the next silent election failure is visible.
   of them must leave stranded before a throw can reach the other side.
 - **A crewless bot walks to its pickup**, on foot under Missile Barrage and, outside a stun, Flame Vents
   (500 yd), which killed 22 of 26 bots in one wipe before pickups. With every chopper's rear seat
-  full it gets no pickup and walks to any open seat.
+  full and no passenger making room it gets no pickup and walks to any open seat.
 - **The tar lead runs but is unmeasured.** Its note emits only when `FlameLeviathanTarLeadDistance`'s
   clamp opens — lead capped at `dist(boss, pursued) − bossReach(15) − BATTERING_RAM_RADIUS(25) − size`,
   needing the pursued vehicle more than ~40 yd out. What the role is worth is unknown.
 - **No chopper pyrite ferry**, so crates only reach a demolisher that drives to them itself.
-- **A demolisher's gun can turn unboardable.** With gunners waiting in chopper rear seats, a driven
-  demolisher whose snapshots showed an empty gun went 2-4 minutes with no ferry or regun, so its
-  throws stopped: `FlameLeviathanGunnerless` read it as manned. Cause unknown; `--rides` reads
-  `fl.gunseat` for what the core holds there.
 - **Tar is never ignited deliberately**: `PlayerbotAI::CastVehicleSpell(uint32, float, float, float)`
   aims a ground spell, but no bot fires one at a pool.
 - **The Flames thaw is unverified in the field**: no traced hull took `62297` from its first build

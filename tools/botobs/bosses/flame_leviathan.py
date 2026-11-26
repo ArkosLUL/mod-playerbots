@@ -123,6 +123,11 @@ ON_HIS_SEAT, ON_FOOT, CHOPPER_PASSENGER, DEMO_GUNNER = "6", "9", "8", "4"
 CHOPPER_DRIVER, CATAPULT = "7", "5"
 RIDE_BRANCHES = {"pickup": ("pickup", "pickup:detour"), "ferry": ("ferry", "ferry:detour")}
 BOUNCE_MS = 4000
+LOAD_SPELL = 64414
+GUN_LOSS_LOOKBACK_MS = 4000     # a lost mechanic seat shows in fl.gunseat within a tick or two of the load
+GRAB_RACE_MS = 2000             # Grab Crate 62482 flies 40 yd/s from up to 49 yd, so it lands inside this
+STACKED_LOAD_MS = 300
+CREW_TIERS = ("rider", "hunter", "other")
 ABOARD_MS = 500
 GUN_SEAT_WATCH_MS = 30000
 LAND_WINDOW_MS = 3000
@@ -2405,6 +2410,81 @@ def chopper_driver(fl: Fight, seats, member: int, when: int) -> int | None:
                 None)
 
 
+def gun_seat_losses(track: list[tuple[str, int, int]], demolisher: int) -> list[int]:
+    own = str(demolisher)
+    return [start for index, (value, start, _stop) in enumerate(track)
+            if value == own and (index == 0 or track[index - 1][0] != own)]
+
+
+def gun_loss_cause(when: int, demolisher: int, loads: list[tuple[int, int, int]], grabs: dict[int, list[int]],
+                   load_casts: list[tuple[int, int, int]]) -> str:
+    recent = [(t, gunner) for t, gunner, target in loads
+              if target == demolisher and when - GUN_LOSS_LOOKBACK_MS <= t <= when]
+    if any(0 <= t - grab <= GRAB_RACE_MS for t, gunner in recent for grab in grabs.get(gunner, ())):
+        return "grab in flight"
+    if any(target == demolisher and caster != gunner and abs(t - loaded) <= STACKED_LOAD_MS
+           for t, caster, target in load_casts for loaded, gunner in recent):
+        return "two loads"
+    return "other"
+
+
+def crew_tier(role: str, cls: int) -> str:
+    if role == "ranged":
+        return "hunter" if cls == HUNTER_CLASS else "rider"
+    return "other"
+
+
+def show_gun_seats(trace: Trace, fl: Fight, seats, gun) -> None:
+    loads = [(rec["t"], rec.get("g", 0), as_guid(rec.get("txt"))) for rec in trace.of("note") if rec.get("k") == "fl.load"]
+    grabs: dict[int, list[int]] = collections.defaultdict(list)
+    load_casts = []
+    for rec in trace.of("cast"):
+        if rec.get("sp") == GRAB_CRATE:
+            grabs[rec.get("s", 0)].append(rec["t"])
+        elif rec.get("sp") == LOAD_SPELL:
+            load_casts.append((rec["t"], rec.get("s", 0), rec.get("tgt", 0)))
+    causes = collections.Counter(gun_loss_cause(when, demolisher, loads, grabs, load_casts)
+                                 for demolisher, track in gun.items() for when in gun_seat_losses(track, demolisher))
+    print(f"  gun seats lost (the core dropped the mechanic seat) {sum(causes.values())}: loaded with its crate grab"
+          f" in flight {causes['grab in flight']}, two gunners loading one demolisher {causes['two loads']},"
+          f" other {causes['other']} (want 0)")
+
+    classes = {member["g"]: member.get("c", 0) for member in trace.header.get("roster", [])}
+    held = collections.Counter()
+    for demolisher, track in gun.items():
+        for value, start, stop in track:
+            holder = as_guid(value)
+            if holder in fl.roster:
+                held[crew_tier(trace.roles.get(holder, "?"), classes.get(holder, 0))] += stop - start
+    total = sum(held.values())
+    if total:
+        print("  demolisher gun time by holder: " + ", ".join(
+            f"{tier} {100.0 * held[tier] / total:.0f}%" for tier in CREW_TIERS))
+
+    pickups = holder_spans(trace, "fl.pickup", fl.end)
+    idle_ms, idle_bots, last = 0, set(), None
+    for frame in fl.frames:
+        step = frame.t - last if last is not None else 0
+        last = frame.t
+        free_gun = any(value_at(track, frame.t) == "0" and frame.hulls.get(demolisher, (0, 0, 0))[2] > 0
+                       for demolisher, track in gun.items())
+        walking = any(value_at(track, frame.t) == ON_FOOT and value_at(pickups.get(member), frame.t, "0") == "0"
+                      and member not in fl.deaths for member, track in seats.items())
+        if free_gun or not walking:
+            continue
+        riding = [member for member, track in seats.items() if value_at(track, frame.t) == CHOPPER_PASSENGER]
+        idle_ms += step * len(riding)
+        idle_bots.update(riding)
+    drops = collections.Counter()
+    for rec in trace.of("note"):
+        if rec.get("k") == "fl.drop" and str(rec.get("txt")) == "1":
+            seat = value_at(seats.get(rec.get("g", 0)), rec["t"])
+            drops["gun" if seat == DEMO_GUNNER else "seat" if seat == CHOPPER_PASSENGER else "other"] += 1
+    print(f"  rear seats held with no free gun while a raider on foot had no pickup: {idle_ms / 1000:.0f} s"
+          f" ({len(idle_bots)} passengers); told to leave (fl.drop): gunners for a rider {drops['gun']},"
+          f" passengers for a raider {drops['seat']}")
+
+
 def show_rides(trace: Trace) -> int:
     fl = fight(trace)
     print("Chopper legs: on foot to a pickup and a ride back to a gun, split by whether the driver's leg\n"
@@ -2460,6 +2540,7 @@ def show_rides(trace: Trace) -> int:
     if not gun:
         print("\n  no fl.gunseat notes: a trace from before the gun seat probe")
         return 0
+    show_gun_seats(trace, fl, seats, gun)
     print(f"\n  gun seats the core held for {GUN_SEAT_WATCH_MS // 1000} s or more against the snapshots:")
     shown = 0
     for demolisher, track in sorted(gun.items()):

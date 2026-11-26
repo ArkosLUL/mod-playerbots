@@ -9,7 +9,7 @@ Reader `tools/botobs/bosses/flame_leviathan.py` (`--summary` is `--mechanics`; a
 
 **Setup.** Trace slug `flame-leviathan`, raid `uld`, DC row `uld-leviathan`: the raid boards beside
 the vehicle line, DC stages the fleet inside the arena and pulls. Hard mode is all four towers; the
-trace shows it as his `mhp` 268.9M at 25-man, 88.4M at 10-man (every window55d pull had it; the
+trace shows it as his `mhp` 268.9M at 25-man, 88.4M at 10-man (every window56 pull had it; the
 report's hard mode column stays `-`). 25-man: 5 each of siege engine, demolisher, chopper; 10-man: 2
 each. Since `2676bc65a` the boss folder is split into state, tick and job files; only the tick writes
 shared state, and state no tick refreshed for 1 s reads as missing.
@@ -21,38 +21,35 @@ Vents when the reserve engine misses (500 yd, every hull), Missile Barrage (no a
 Inferno. Boss damage is Blue Pyrite from the demolishers plus Systems Shutdown (riders kill his
 turrets: 20 s stun at +50% damage taken, 10-18% of his health a stun at 10n). A 10n pull is a race:
 wipes trail kills by 7-11% of his health at 2:00-3:00 and lose the fleet at 5-7 min. What loses it
-is a demolisher out of the cycle: dead early, starved of crates (`dry` up to 85% of its time), or
-its gun empty so no throw, crate grab or Increased Speed. Gathering Speed makes him faster all
-fight. Riders turn and reach every activated turret.
+is a demolisher out of the cycle: dead early, starved of crates, or without a gun (no throw, crate
+grab or Increased Speed). Until r6 a gunner that loaded with its own crate grab in flight cost its
+demolisher the gun seat for the pull (round 6). Gathering Speed makes him faster all fight. Riders
+turn and reach every activated turret.
 
-**Compositions on 82c682723 (window55d, r4's code).**
+**Compositions on 6d49b57ea (window56, r5's code).**
 
-| Design | 25n clean | 10n clean |
+| Design | 25n clean | 10n clean (valid pulls) |
 |---|---|---|
-| A | 5/5 (5 pools no valid pull) | 6/8 (uld13 wipe 11, uld25 kill 8; uld1, uld7 no valid pull) |
-| B | 7/7 (3 pools none) | 6/10 (wipes uld2, uld17, uld26, uld29, 10-11 each) |
-| C | 8/8 (2 pools none) | 3/9 (wipes uld9, uld12, uld15, uld18, uld24, uld30, 12-13; uld6 none) |
+| A | 9/10 (uld19 kill 7) | 5/6 (uld1 wipe 11) |
+| B | 10/10 | 3/5 (uld2 wipe 11, uld23 wipe 10) |
+| C | 8/9 (uld21 wipe 29; uld30 no valid pull) | 3/4 (uld27 wipe 12) |
 
-25n: every valid pull a hard-mode kill with ≤4 deaths; server freezes voided 27 pulls (orchestrator's
-problem). 10n trend: A 4/9 → 6/8, B 5/9 → 6/10, C 6/10 → 3/9 (one build, not yet a regression).
+25n: every kill hard mode; not polished only for uld30's missing pull and C's one wipe. 10n: 15 valid
+of 55; from 18:15 local the server ran slow (lane compiles), so 10 of the 15 ran with slow bot
+reactions; outside it A 2/3, B 1/2. 10n trend A 4/9 → 6/8 → 5/6, B 5/9 → 6/10 → 3/5, C 6/10 → 3/9
+→ 3/4 (too few pulls to call).
 
 **Open failures, ranked (10n).**
 
-1. Chopper legs bounce off the Inferno dodge (r5 fix): gunners sit in rear seats while their gun is
-   empty, rear seats stay full, riders who jump get no pickup. The fix skips a goal inside fire's
-   band: in window55d that held for 65-73% of bounced pickups (the raider stands by the fire), 3-7%
-   of bounced ferries.
-2. Unboardable demolisher guns: an empty gun nobody is ferried to or regunned on for 2-4 min (uld13,
-   uld9 10n, uld21 25n); `FlameLeviathanGunnerless` reads it manned, cause unknown (r5 probe
-   `fl.gunseat`).
-3. Flame Vents 24.5% of 10n hull damage: 63 channels ran full with nobody firing in 27 pulls (wipes
-   3.5 a pull, kills 1.5); the reserve started 50-180 yd out, often the posted engine after the
-   reserve was Pursued.
-4. Throw misses: 10n 41 of 162, 25n 49 of 292; at 10n a throw at a standing boss (just after a stun,
-   `FlameLeviathanThrowAim` takes no lead) missed 9 of 12.
-5. Kite turn-backs still 30% of A 10n kite legs (uld22 55%, uld18 41%, uld13 37%).
-6. Non-ranged gunners (Q2): a healer whose hull died takes an empty gun and never loads (uld18,
-   uld30 10n), or sits in a rear seat with nowhere to go (uld9 10n, 3 min).
+1. Lost gun seats (fixed r6): 10n 10 in 15 valid pulls, 25n 25 in 29; in 3 of the 5 valid wipes
+   (25n uld21 lost 4 of 5 guns).
+2. Flame Vents: 22-28% of hull damage in the two 10n wipes outside the slow stretch, demolishers
+   dead at 3:07-4:27; r5: 63 channels ran full in 27 pulls, the reserve 50-180 yd out.
+3. Lash on foot, the top death (10n valid 26 of 58): bots whose hulls died.
+4. Throw misses: r5 10n 41 of 162, 25n 49 of 292; at a standing boss 9 of 12 missed.
+5. Kite turn-backs: r5 A 10n 30%.
+6. Who holds a gun or a rear seat (Q2, built r6): non-ranged bots held guns in 4 of 15 valid 10n
+   pulls and 13 of 29 25n pulls.
 
 **Fixes in place.**
 
@@ -61,15 +58,16 @@ problem). 10n trend: A 4/9 → 6/8, B 5/9 → 6/10, C 6/10 → 3/9 (one build, n
 - r2: a bot's turn on a turning seat goes into its seat offset (shared `ServerFacade::SetFacingTo`);
   riders attack the nearest activated turret. Verdict r3: works on A, B, C at 10 and 25.
 - r3: the kite detours round fire even under Ram (margin 0 inside his Ram cast range); a rider never
-  leaves stranded while its Hookshot Aura 62336 lasts. Verdict r4: works; Inferno r5: 10n 8.8-13.2%
-  of hull damage, 25n 2.7-4.7%.
+  leaves stranded while its Hookshot Aura 62336 lasts. Verdict r4: works.
 - r4: kite starts at the node running furthest from his bearing; a kite detour turns ≤90° or
   reroutes; a catapult passenger unloads once its demolisher is Pursued or the ram target. Verdict
-  r5: works in part on A, B, C at 10 and 25 (starts toward him 23-25% → 3-15%, stalls ≤3.9%, Ram
-  share of 10n hull damage 18-22% against 17-45% in wipes, `gunner catapult` spans 1); A 10n
-  turn-backs 30%.
-- r5: ferry and pickup legs detour round the Inferno (`ferry:detour`, `pickup:detour`) unless the
-  goal is in fire's band; tick probe `fl.gunseat`; reader `--rides`. Verdict: next window.
+  r5: works in part (A 10n turn-backs 30%).
+- r5: ferry and pickup legs detour round the Inferno unless the goal is in fire's band; probe
+  `fl.gunseat`; reader `--rides`. Verdict r6: works (bounced legs down 2-4x a pull, bounced rides to
+  a gun 10n 20%, 25n 10%).
+- r6: no catapult load while the gunner's crate grab flies or another demolisher overlaps; the tick
+  deals ferries ranged DPS first, a non-ranged gunner steps off for a rider ferried to it, a
+  passenger with no gun to go to gets off for an unserved raider. Verdict: next window.
 
 **Ideas rejected.**
 
@@ -84,87 +82,72 @@ problem). 10n trend: A 4/9 → 6/8, B 5/9 → 6/10, C 6/10 → 3/9 (one build, n
 - Latching the kite detour until reached, r4 (reasoned, not run): a backward detour then shuttles on
   a ~7 s cycle instead of a tick, the same stall.
 
-**User answers in force (2026-11-25).** Riders kill all of his turrets, not only their own seat's
-pair; riders are ranged DPS, hunters excluded if the turrets sit inside a hunter's minimum range
-(they do, r1); 2 riders at 25 and 1 at 10, the other demolisher gunners stay and shoot down the
-Pyrite carriers; the throw stays capped at 70 yd; a gunner still in the catapult when the stun
-starts gets back on its gun. Riders can turn: a Death Knight thrown onto a front seat faced the rear
-turrets and killed all four alone. Window 54's Q1 (time the gunner throw against the Pursued switch)
-was dropped as overtaken by the refactor; raise it again only if the traces show it anew (r5:
-`gunner his seat` spans 10n median ~7 pts, 5 of 24 over 40; 25n median ~18, 4 of 10 over 40; down
-from 20/35, not raised).
+**User answers in force.** (2026-11-25) Riders kill all of his turrets, not only their own seat's
+pair; riders are ranged DPS, hunters excluded (turrets inside a hunter's minimum range, r1); 2 riders
+at 25 and 1 at 10, the other demolisher gunners stay and shoot down the Pyrite carriers; the throw
+stays capped at 70 yd; a gunner still in the catapult when the stun starts gets back on its gun.
+Riders can turn. Window 54's Q1 (time the gunner throw against the Pursued switch) was dropped;
+raise it again only if the traces show it anew. (2026-11-26, r5 Q2) Ranged DPS are ferried to
+demolisher guns first, a non-ranged gunner gives its gun to a ranged DPS ferried to it, and a
+chopper rear-seat passenger with nowhere to go gets off once a raider on foot has no pickup (built
+r6 with riders ahead of hunters, swaps only to riders, and no passenger leaving for a lower-tier
+raider).
 
-**Open questions.** Q2 (r5): who may hold a demolisher gun and a chopper rear seat. Recommended:
-the ferry delivers ranged DPS first, and a non-ranged gunner gives its gun to a ranged DPS ferried
-to it; a passenger with no gunnerless demolisher gets off when a raider on foot has no pickup.
+**Open questions.** None.
 
-## Round 5 (build 82c682723, window55d)
+## Round 6 (build 6d49b57ea, window56)
 
-**Data.** `window55d-flame-leviathan-10n-job4.md` (27 valid of 40),
-`window55d-flame-leviathan-25n-job3.md` (20 valid of 47). All 47 valid traces through `--hulls`, `--kite`, `--vents`, `--pyrite`,
-`--mechanics` and the new `--rides`; frozen 10n pulls through a boss-health scan. Hard mode in every
-pull (mhp 268.9M / 88.4M).
+**Data.** `window56-flame-leviathan-10n-job7.md` (15 valid of 55), `window56-flame-leviathan-25n-job6.md`
+(29 valid of 31). All 44 valid traces through `--rides` (and the new gun seat lines), the wipes
+outside the slow stretch through `--hulls`; trace scans of every `fl.gunseat` loss against the casts
+before it (Grab Crate 62482, Load into Catapult 64414). Hard mode in every pull (mhp 268.9M / 88.4M).
+Only uld4, uld1, uld7, uld2, uld5 10n started before the 18:15 slow stretch.
 
-**Deaths, all on foot.** 10n (40 pulls): Lash 82, Vents 32, Ram 28, Fury 27, Inferno 25, Barrage 12;
-each wipe 10-13. Of the 127 deaths in valid 10n wipes, 54 came with a chopper alive and 51 of those
-had no pickup assigned. 25n (47): Inferno 28, Fury 14, Vents 12, Ram 9, Barrage 7, ≤4 a
-valid pull. 10n hull damage by spell: Vents 24.5%, Barrage 22.5%, Ram 20.0%, Inferno 11.8%, Hammer
-10.3%, Lash 9.7%.
+**Deaths, valid pulls, all on foot.** 10n (15): Lash 26, Inferno 10, Vents 8, Barrage 6, Ram 4,
+Fury 4; wipes uld1 11, uld2 11, uld23 10, uld27 12. 25n (29): Inferno 14, Lash 10, Ram 10, Fury 9,
+Vents 7, Barrage 3; uld21 wipe 29, uld19 kill 7, the rest ≤4. uld1 and uld2 10n lost both
+demolishers at 3:07-4:27 to Vents (22-28% of hull damage) and Barrage.
 
-**Previous fix (r4), by mechanic.** `--kite` per design, 10n / 25n: starts within 90° of his bearing
-A 3/6%, B 11/10%, C 10/15% (was 23-25%); closing over 8 yd 10-15% / 11-16% (27-28%); turn-backs A
-30/21%, B 10/16%, C 19/10% (28-29%); reroutes 28 / 20; stalled 1.6-3.9% (4.6-5.4%). Ram share of
-10n hull damage A 21.9%, B 18.0%, C 20.7% (wipes 17-45%); Ram the top cause of the first hull lost
-in 4 of 11 10n wipes (r4: 7); `gunner catapult` spans 1 (3), `fl.unload pursued` 5. Works in part.
+**Previous fix (r5), by mechanic.** `--rides` per design, pickups bounced / rides to a gun bounced:
+10n A 7/29, 5/24; B 7/24, 4/18; C 5/17, 2/14 (r5 50/130, 29/95); 25n A 29/118, 10/101; B 44/128,
+13/112; C 35/107, 7/87 (r5 70/247, 53/222). Legs bounced a pull 10n ferry 3.1 (r5 14.4), pickup 4.1
+(7.1); fire detours ferry 66 / 320, pickup 11 / 79. Rides that never reached a gun 10n 14 in 15
+pulls (r5 35 in 27), 25n 53 in 29 (25 in 20): the rise is the lost gun seats below. Works.
 
-**Failure picked: ferry and pickup legs bounce off the Inferno dodge.** uld9 10n (`603_354`): Ulddah
-was thrown from demolisher 1481 at 2:14, boarded Ulddak's chopper at 2:58; Ulddak's `fl.drive` went
-`ferry`, `hazard:inferno`, `ferry` every 1-2 s from 2:59 to 3:32 at ~(280, -15), 45 yd short of 1481
-at (273, 31), which died at 3:35 with its gun empty since 2:14. Over all valid pulls a ferry run
-ended in an Inferno dodge 388 of 618 times at 10n (63%), 612 of 1007 at 25n (61%); pickups 49% /
-46%; station runs, which detour, 21% / 15%. A bounced ride back to a gun took a median 25.1 s
-against 3.3 s (10n), 20.0 against 3.2 (25n); a bounced walk to a pickup 6.2 against 2.9, 5.1 against
-2.3. `--rides` baseline: 10n pickups bounced 50 of 130, rides to a gun 29 of 95, rides that never
-reached a gun 18 with a ferry leg (13 bounced) and 17 with none; 25n 70 of 247, 53 of 222, 12 (6) and
-13. In 10n wipes a demolisher's gun sat empty with a ranged bot in a rear seat for 24% of live
-demolisher time, 10% in kills. Cause: `FlameLeviathanDriveAction::Ferry()` and `Pickup()`
-(`FlameLeviathanActions.cpp`) drove straight at the goal, while `HoldStation` routes through
-`DetourAroundFire`. A bug: the strategy intends the ride.
+**Failure picked: demolishers lose their gun seat.** `fl.gunseat` answered r5's probe: every gun held
+30 s or more was "no gun seat", the demolisher's mechanic seat (accessory 33167) gone. uld17 25n
+(`603_203`): Uldlaq's Grab Crate 62482 at 6.856, Load into Catapult at 7.559, demolisher 1534 read
+no gun seat from 7.689 to the end; Uldlaq came back via a chopper and regunned 1528. Cause: Grab
+Crate is a 40 yd/s missile and `spell_vehicle_grab_pyrite` (`boss_flame_leviathan.cpp`) reads
+`GetCaster()->GetVehicleBase()` on landing: a gunner in seat 3 makes that the demolisher, whose
+passenger 1 (the mechanic seat, not a player) it ejects, and `Unit::_ExitVehicle` unsummons an
+accessory that leaves its vehicle. Over the 44 traces: 35 losses; loads within 0.5 s of the gunner's
+own grab lost the seat 10 of 10, 0.5-1 s 16 of 16, 1-1.5 s 5 of 14, 1.5-2 s 0 of 9, later 4 of 338
+(no grab 0 of 72). The 4 others had a second gunner's Load into Catapult hit the same demolisher
+within 120 ms: 16 loads went into another demolisher, all with one within 4 yd of the gunner (<2 yd
+13 of 23, 2-4 yd 3 of 39, beyond 0 of 411). A bug: the strategy intends each gunner to load into
+its own demolisher.
 
-**Second, probe only: unboardable guns.** uld13 10n (`603_347`): Uldhag sat in Uldhai's chopper
-1:15-5:23; its demolisher 1487's gun was empty 2:11-5:25 and Uldhai never ran `ferry` after 1:17.
-uld9 10n: 1487's gun empty 3:16-5:39 with Ulddah and Ulddac aboard choppers, no ferry. uld21 25n
-(`603_215`): demolisher 1540's gun empty 2:14-5:19; Uldpau's chopper went `station` with Uldpap (its
-gunner) aboard at 2:41, and Uldpap regunned another demolisher at 3:00. `FlameLeviathanFerryTarget`
-and boarding take only guns `FlameLeviathanGunnerless` calls free, so it read them manned; the trace
-cannot show the core's seat registry, and throw timing does not separate these from the 363 of 403
-throws whose gun was manned again. `fl.gunseat` notes it.
+**Second: Q2 as answered.** Gun time held by non-ranged bots in 4 of 15 10n and 13 of 29 25n pulls;
+rear seats held with no free gun while a raider on foot had no pickup 66 s (2 pulls) 10n, 246 s (5)
+25n.
 
-**Fix.** `FlameLeviathanActions.cpp`: `Ferry`/`Pickup` take `boss` and the branch name;
-`DetourToClearGoal` runs `DetourAroundFire(boss, goal, true)` unless the goal lies inside a fire's
-reach + 8 yd margin, where no detour clears it (straight, as before), and the leg notes
-`ferry:detour` / `pickup:detour`. `FlameLeviathanCrew.cpp` `TickSeats` sets `fl.gunseat` per driven
-demolisher (gun seat passenger, else catapult passenger, `0`, or the demolisher's own guid when it
-has no gun seat) and drops it to `0` once undriven; `FlameLeviathanState.h` holds it, the tick's
-reset clears it. Same code with a real player: the legs belong to whoever drives the chopper; the
-probe reads the core. No shared code. Reader `--rides` (helpers `fire_bounces`, `gun_seat_state`,
-tested); doc updated.
+**Fix.** `FlameLeviathanActions.cpp`: the turret action records each crate grab (crate, flight at
+`ULDUAR_FL_GRAB_CRATE_SPEED` plus `_LAND_SLACK_MS` 1 s) and `LoadIntoCatapult` holds while it flies
+or the crate stands free (5 s cap). `FlameLeviathanCatapult.cpp`: no load with another live
+demolisher within `ULDUAR_FL_CATAPULT_STACK_YD` 4.5 yd of the gunner; `FlameLeviathanCanRide`
+(Common) is the rider test. `FlameLeviathanCrew.cpp` `TickSeats`: `AssignFerries` deals `fl.ferry`
+(riders, hunters, rest; sticky, then origin, then nearest gunnerless; a rider left over takes the
+nearest gun a non-ranged bot holds); `DealDrops` sets `fl.drop` on a non-ranged bot gunner once its
+rider's chopper is within 10 yd, and on idle bot passengers for unserved raiders (lowest tier first,
+never for a lower tier); who left goes to `fl.yield` (last for pickups, never unserved, barred from
+the reserved gun in `TickSeats` and `FlameLeviathanBoarding.cpp`). The passenger hops only onto a
+gunnerless demolisher. Same code with a real player: humans are never told to leave or swapped off
+a gun; a human passenger is ferried like a bot. No shared code. Reader `--rides` gains lost gun
+seats by cause, gun time by holder, idle rear-seat time and `fl.drop` counts (tested).
 
-**Review.** A dead demolisher kept its last `fl.gunseat` holder to the pull's end, which `--rides`
-listed as a stale seat; now pruned. `--rides` no longer fails on a chopper driver without `fl.drive`
-notes (a real player). Replaying `DetourToClearGoal` on window55d's bounced legs: ferries detour
-(mostly turning 1.2-1.8 rad), 65-73% of pickups keep the goal in fire's band and stay straight.
-
-**Next window should show.** `--rides`: legs bounced 10n ferry ≲100 (388), pickup ≲140 (192);
-bounced rides to a gun ≲10% (10n 31%, 25n 24%); fire detours taken >0; fewer rides that never
-reached a gun (10n 35). `--hulls`: no `ferry`/`pickup` driver share rising at `station`'s cost.
-`fl.gunseat`: for every gun `--rides` lists, whether the core holds a bot elsewhere (stale seat), no
-seat, or nothing (then the bug is in the ferry target). Outcome: fewer 10n Lash deaths with a
-chopper alive, B and C 10n back to ≥6 clean; 25n still clean.
-
-**Question Q2 (plan).** A chopper rear seat or demolisher gun goes to whoever reaches it: a healer
-whose hull died sat in a rear seat 3 min with no gunnerless demolisher (uld9 10n) while a rider
-walked to its death, and healers took empty guns and never loaded again (uld18, uld30 10n), ending
-that demolisher's throws. Choices: keep; ferry ranged DPS first and have a non-ranged gunner give
-the gun to a ranged DPS ferried to it; also drop a rear-seat passenger with nowhere to go once a
-raider on foot has no pickup. Recommended: both, after this window's `fl.gunseat` reading.
+**Next window should show.** `--rides`: gun seats lost 0 (10n 10, 25n 25), none "grab in flight";
+rides that never reached a gun with none ≲0.3 a pull (10n 0.7, 25n 0.9); gun time "other" lower;
+`fl.drop` on gunners where non-ranged bots held guns (none at all would mean the mechanic seat's
+VehicleSeat lacks `CAN_ENTER_OR_EXIT`, unchecked: no DBC on the host); idle rear-seat time down. `--mechanics`:
+more throws and stuns a pull. Outcome: no 25n wipe like uld21; 10n B and C ≥ A's clean rate.

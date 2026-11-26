@@ -46,6 +46,9 @@ struct FlameLeviathanState
     std::unordered_map<ObjectGuid, uint32> claimMs;
     RaidObs::ObsGuidMap<ObjectGuid> pickup{"fl.pickup"};
     std::unordered_map<ObjectGuid, uint32> pickupMs;
+    RaidObs::ObsGuidMap<ObjectGuid> ferry{"fl.ferry"};
+    RaidObs::ObsGuidSet drop{"fl.drop"};
+    RaidObs::ObsGuidSet yielded{"fl.yield"};
     RaidObs::ObsGuidSet cratesTaken{"fl.crate"};
     RaidObs::ObsValue<uint32> turrets{"fl.turrets"};
     RaidObs::ObsValue<bool> shutdown{"fl.shutdown"};
