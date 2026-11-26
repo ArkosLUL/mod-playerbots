@@ -96,11 +96,49 @@ void MarkUnder(AlgalonEncounterState& state, uint32 now)
     }
 }
 
+void PlanPairStar(AlgalonEncounterState& state)
+{
+    if (PairHoleUp(state))
+    {
+        state.pairStar = ObjectGuid::Empty;
+        return;
+    }
+
+    AlgalonScanUnit const* latched = FindScanned(state.stars, state.pairStar.Get());
+    if (latched && latched->position.GetExactDist2d(ULDUAR_ALGALON_TANK_SLOT) <= ULDUAR_ALGALON_PAIR_STAR_KEEP_REACH)
+        return;
+
+    AlgalonScanUnit const* pick = nullptr;
+    bool pickClear = false;
+    for (AlgalonScanUnit const& star : state.stars)
+    {
+        float const reach = star.position.GetExactDist2d(ULDUAR_ALGALON_TANK_SLOT);
+        if (reach > ULDUAR_ALGALON_TANK_SHELTER_REACH)
+            continue;
+
+        bool const clear = star.position.GetExactDist2d(ULDUAR_ALGALON_HOLD_SPOT) >= ULDUAR_ALGALON_STAR_BOSS_CLEARANCE;
+        if (!pick || (clear && !pickClear) ||
+            (clear == pickClear && reach < pick->position.GetExactDist2d(ULDUAR_ALGALON_TANK_SLOT)))
+        {
+            pick = &star;
+            pickClear = clear;
+        }
+    }
+
+    state.pairStar = pick ? pick->guid : ObjectGuid::Empty;
+}
+
 void PlanShelterStar(AlgalonEncounterState& state)
 {
     if (!state.holes.empty())
     {
         state.shelterStar = ObjectGuid::Empty;
+        return;
+    }
+
+    if (FindScanned(state.stars, state.pairStar.Get()))
+    {
+        state.shelterStar = state.pairStar.Get();
         return;
     }
 
@@ -239,6 +277,7 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
         state.finisherLatch = ObjectGuid::Empty;
     }
 
+    PlanPairStar(state);
     PlanShelterStar(state);
     if (!state.nextBigBangMs || state.phase.Get() != AlgalonPhase::One)
     {
@@ -286,7 +325,8 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
     {
         star.underLo = 0;
         star.underHi = 0;
-        if (state.underReleased.count(star.guid) || star.guid == state.shelterStar || !star.tickHp ||
+        if (state.underReleased.count(star.guid) || star.guid == state.shelterStar ||
+            star.guid == state.pairStar.Get() || !star.tickHp ||
             !UnderBand(star.tickHp, star.nextTickMs, from, to, star.underLo, star.underHi))
             continue;
 

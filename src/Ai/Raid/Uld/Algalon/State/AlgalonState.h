@@ -88,6 +88,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
     RaidObs::ObsValue<ObjectGuid> finishStar{"algalon.finishstar"};
     RaidObs::ObsValue<ObjectGuid> finisher{"algalon.finisher"};
+    RaidObs::ObsValue<ObjectGuid> pairStar{"algalon.pairstar"};
     RaidObs::ObsGuidSet starTeam{"algalon.starteam"};
     RaidObs::ObsValue<ObjectGuid> handler{"algalon.handler"};
     RaidObs::ObsGuidSet swapPair{"algalon.swappair"};
@@ -155,6 +156,7 @@ struct AlgalonEncounterState
     uint32 nextSmashImpactMs = 0;
     std::string lastStarWindow;
     bool focusByDeadline = false;
+    bool focusByPair = false;
     std::unordered_map<ObjectGuid, AlgalonKite> kites;
     std::unordered_set<ObjectGuid> kiteRefusedHoles;
     std::unordered_map<ObjectGuid, std::vector<uint32>> petSplashHeld;

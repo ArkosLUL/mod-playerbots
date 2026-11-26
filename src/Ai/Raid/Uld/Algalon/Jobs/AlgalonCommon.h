@@ -101,6 +101,8 @@ inline constexpr float ULDUAR_ALGALON_HANDLER_KEEP_MARGIN = 2.0f;
 inline constexpr uint32 ULDUAR_ALGALON_TAUNT_COOLDOWN_MS = 8000;
 inline constexpr uint32 ULDUAR_ALGALON_OFFTANK_TAUNT_SECONDS = 30;
 inline constexpr float ULDUAR_ALGALON_TANK_SHELTER_REACH = 35.0f;
+inline constexpr float ULDUAR_ALGALON_PAIR_STAR_KEEP_REACH = 43.0f;
+inline constexpr uint32 ULDUAR_ALGALON_PAIR_STAR_DUE_SECONDS = 45;
 inline constexpr float ULDUAR_ALGALON_ROOM_CLAMP = 44.0f;
 
 inline constexpr uint8 ULDUAR_ALGALON_PHASE_PUNCH_SWAP_STACKS = 4;
@@ -291,13 +293,16 @@ uint8 ReservedHoles(AlgalonEncounterState const& state, uint32 now);
 AlgalonScanUnit const* FindScanned(std::vector<AlgalonScanUnit> const& units, ObjectGuid const& guid);
 Creature* Resolve(Player* bot, ObjectGuid const& guid);
 bool IsKiteHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole);
+bool PairHoleUp(AlgalonEncounterState const& state);
+bool OnlyHoleWithin(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from,
+                    float reach);
 AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Position const& from);
 AlgalonScanUnit const* ShelterHole(Player* bot, AlgalonEncounterState const& state);
 Player* FindTracker(Group* group);
 Player* PairPartner(Group* group, AlgalonEncounterState const& state, Player* tank);
 void SendAlgalonCall(Player* sender, char const* kind, std::string const& text);
 Player* BossHolder(Creature* boss);
-AlgalonScanUnit const* LowestStar(AlgalonEncounterState const& state);
+AlgalonScanUnit const* UrgentStar(AlgalonEncounterState const& state);
 int32 MsUntil(uint32 when, uint32 now);
 int32 DrainDeathMs(AlgalonScanUnit const& star);
 int32 StarDeathAt(AlgalonScanUnit const& star, float lossPctPerSec);
