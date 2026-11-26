@@ -94,7 +94,8 @@ leads: history, rounds 17-20.
 - r31 bots hold Army of the Dead in phase 3: fixed, kept.
 - r32 a shedding swap holder at 70%+ taunts a Guardian on a raider (`shed taunt` / `shed defense`): fixed (window
   55: swap-shed raider kills 26 → 5; 2 holders dead within 10 s of 35 shed casts, both in a collapse): kept.
-- r33 a hunter dragger presses Deterrence once its shot holds the mark within 10 yd, and stands facing it: pending.
+- r33 a hunter dragger presses Deterrence once its shot holds the mark within 10 yd, and stands facing it (Yogg
+  kept out of its front in a gaze where a heading allows): pending.
 
 **Tried and rejected.**
 
@@ -184,7 +185,9 @@ turns it to the mark and casts 19263 by id (`yogg.dragdef` `deterrence`); `Hunte
 the mark instead of walking. The class `deterrence` stays held, so it still can't go up before the shot. Same at 10
 and 25, normal and hard mode; only bot hunters drag, a player changes nothing. No shared code. Reader `--phase3`:
 `draggers killed before the heal` (`dragger_deaths`, tested; window 55 23 of 331, hunters 9 of 22, Deterrence 0).
-Boss doc: the hunter bullet, the trace note.
+Boss doc: the hunter bullet, the trace note. Review: facing the mark puts Yogg in the gaze arc at every hunter
+spot (pile 17-32° off Yogg; window 55's dragging hunters took 64164 ticks of 4.5-5.3k), so during a gaze
+`YoggSaronHunterDeterrenceHeading` keeps the mark within 80° and Yogg 100°+ off where a heading allows.
 
 **Next window must show:** `yogg.dragdef` `deterrence` on most hunter shots; hunters killed before the heal at most
 3 of the window's shots (window 55: 9 of 22), per composition (A 4, B 2, C 3); fewer beacon heals reaching 5+ pile

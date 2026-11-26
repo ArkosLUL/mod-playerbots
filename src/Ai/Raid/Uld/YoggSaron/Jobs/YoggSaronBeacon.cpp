@@ -58,6 +58,7 @@
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronInterrupts.h"
+#include "YoggSaronPile.h"
 
 namespace UldYoggSaron
 {
@@ -577,6 +578,20 @@ Unit* YoggSaronHunterDeterrenceMark(PlayerbotAI* botAI)
         return nullptr;
 
     return botAI->CanCastSpell(SPELL_DETERRENCE, bot) ? mark : nullptr;
+}
+
+float YoggSaronHunterDeterrenceHeading(PlayerbotAI* botAI, Unit* mark)
+{
+    Player* bot = botAI->GetBot();
+    float const towardMark = bot->GetAngle(mark);
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!yogg || !yogg->HasAura(SPELL_LUNATIC_GAZE_YS))
+        return towardMark;
+
+    std::optional<YoggSaronPile::Facing> const clear =
+        YoggSaronPile::Best({towardMark}, std::nullopt, bot->GetAngle(yogg), towardMark);
+
+    return clear && clear->covered > 0 ? Position::NormalizeOrientation(clear->heading) : towardMark;
 }
 
 bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI)

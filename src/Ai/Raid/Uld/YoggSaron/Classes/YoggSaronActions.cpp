@@ -1416,8 +1416,9 @@ bool YoggSaronBeaconDragAction::HunterDrag(Unit* guardian)
 
     if (bot->HasAura(SPELL_DETERRENCE) && guardian->GetVictim() == bot)
     {
-        if (!bot->HasInArc(static_cast<float>(M_PI), guardian))
-            bot->SetFacingTo(bot->GetAngle(guardian));
+        float const heading = YoggSaronHunterDeterrenceHeading(botAI, guardian);
+        if (YoggSaronHeadingGap(bot->GetOrientation(), heading) > ULDUAR_YOGG_SARON_FACING_TOLERANCE)
+            bot->SetFacingTo(heading);
 
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.beacondrag", "hold");
@@ -1992,7 +1993,7 @@ bool YoggSaronBeaconDefensiveAction::Execute(Event /*event*/)
 {
     if (Unit* mark = YoggSaronHunterDeterrenceMark(botAI))
     {
-        bot->SetFacingTo(bot->GetAngle(mark));
+        bot->SetFacingTo(YoggSaronHunterDeterrenceHeading(botAI, mark));
         if (!botAI->CastSpell(SPELL_DETERRENCE, bot))
             return false;
 

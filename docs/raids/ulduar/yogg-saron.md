@@ -1821,10 +1821,12 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   Deterrence, whose pacify blocks the shot, blocked by `yogg-saron beacon hunter hold`). **Once its shot
   holds the mark within 10 yd, the hunter faces it and presses Deterrence** (`yogg-saron beacon defensive`,
   `yogg.dragdef` `deterrence`), then stands: 5 s of 100% parry, which needs the attacker in front, and
-  deflected Drain Life, past the heal. The pacify only sets `UNIT_FLAG_PACIFIED`, so the taunt holds. The mark
-  runs ~12 yd/s and killed 9 of 22 hunters before the heal, 0.3-3.5 s after their shot, each death sending
-  it back to the pile for the heal. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone (`shot` /
-  `feign`). A human tank taunting a mark off a hunter before the heal leaves it in the pile.
+  deflected Drain Life, past the heal. During a gaze it keeps the mark within 80° and Yogg 100°+ off where a
+  heading allows (north and south: pile ~32° from Yogg; north-east ~17°, none), else faces the mark: a gaze
+  tick is 5.7k, a swing 15-40k. The pacify only sets `UNIT_FLAG_PACIFIED`, so the taunt holds. The mark runs
+  ~12 yd/s and killed 9 of 22 hunters before the heal, 0.3-3.5 s after their shot, each death sending it back
+  to the pile for the heal. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone
+  (`shot` / `feign`). A human tank taunting a mark off a hunter before the heal leaves it in the pile.
 - **The tank takes a healed Guardian off a paladin, DK or druid dragger first**
   (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger within 8 s of the release, 1 the rest, 2
   one under its hunter's Distracting Shot, which goes back by itself; then highest health, then nearest
