@@ -21,7 +21,7 @@ namespace UldThorim
 {
 namespace
 {
-bool ThorimChainLightningCasting(Unit* boss, int32& remainingMs)
+bool ThorimChainLightningCasting(Unit* boss, int32& remainingMs, int32& castMs)
 {
     Spell* spell = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
     if (!spell || !spell->GetSpellInfo())
@@ -32,7 +32,15 @@ bool ThorimChainLightningCasting(Unit* boss, int32& remainingMs)
         return false;
 
     remainingMs = std::max(0, spell->GetCastTimeRemaining());
+    castMs = std::max(remainingMs, spell->GetCastTime());
     return true;
+}
+
+bool ThorimChainLightningCasting(Unit* boss)
+{
+    int32 remainingMs = 0;
+    int32 castMs = 0;
+    return ThorimChainLightningCasting(boss, remainingMs, castMs);
 }
 
 bool ThorimChainLightningLanded(ThorimEncounterState const& state)
@@ -42,6 +50,32 @@ bool ThorimChainLightningLanded(ThorimEncounterState const& state)
 
     return GetMSTimeDiffToNow(state.chainLightningEndMs) <=
            GetMSTimeDiffToNow(state.lightningOrbLitMs) + ULDUAR_THORIM_CHAIN_WAIT_LEAD_MS;
+}
+
+uint32 ThorimChainWaitEndMs(ThorimEncounterState const& state)
+{
+    uint32 const litMs = state.lightningOrbLitMs;
+    uint32 const capMs = litMs + ULDUAR_THORIM_CHAIN_WAIT_CAP_MS;
+    if (!state.chainLightningStartMs)
+        return capMs;
+
+    int32 const sinceCast = static_cast<int32>(litMs - state.chainLightningStartMs) -
+                            static_cast<int32>(ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS);
+    if (sinceCast <= 0)
+        return capMs;
+
+    uint32 const periods = std::max<uint32>(
+        1, (static_cast<uint32>(sinceCast) + ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS - 1) /
+               ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS);
+    uint32 const predictedMs = state.chainLightningStartMs + periods * ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS;
+    int32 const afterLit = static_cast<int32>(predictedMs - litMs);
+    if (afterLit > static_cast<int32>(ULDUAR_THORIM_CHAIN_WAIT_MAX_MS))
+        return capMs;
+
+    int32 const pastCap = std::min(afterLit + static_cast<int32>(ULDUAR_THORIM_CHAIN_WAIT_SLACK_MS),
+                                   static_cast<int32>(ULDUAR_THORIM_CHAIN_WAIT_MAX_MS)) -
+                          static_cast<int32>(ULDUAR_THORIM_CHAIN_WAIT_CAP_MS);
+    return pastCap > 0 ? capMs + static_cast<uint32>(pastCap) : capMs;
 }
 }
 
@@ -72,28 +106,27 @@ bool ThorimWalkBeatsCone(Player* bot, Position const& spot, uint32 setOffMs)
 bool ThorimNoteChainLightning(ThorimEncounterState& state, Unit* boss)
 {
     int32 remainingMs = 0;
-    if (!ThorimChainLightningCasting(boss, remainingMs))
+    int32 castMs = 0;
+    if (!ThorimChainLightningCasting(boss, remainingMs, castMs))
         return false;
 
     state.chainLightningEndMs = getMSTime() + static_cast<uint32>(remainingMs);
+    state.chainLightningStartMs = state.chainLightningEndMs - static_cast<uint32>(castMs);
     return true;
 }
 
 bool ThorimChainWaitDue(ThorimEncounterState const& state, Unit* boss)
 {
-    int32 remainingMs = 0;
-    if (ThorimChainLightningCasting(boss, remainingMs))
+    if (ThorimChainLightningCasting(boss))
         return true;
 
     return state.lightningOrbLitMs && !ThorimChainLightningLanded(state) &&
-           GetMSTimeDiffToNow(state.lightningOrbLitMs) < ULDUAR_THORIM_CHAIN_WAIT_CAP_MS;
+           static_cast<int32>(ThorimChainWaitEndMs(state) - getMSTime()) > 0;
 }
 
 uint32 ThorimChainWaitSetOff(ThorimEncounterState const& state, Unit* boss)
 {
-    int32 remainingMs = 0;
-    return ThorimChainLightningCasting(boss, remainingMs) ? state.chainLightningEndMs
-                                                          : state.lightningOrbLitMs + ULDUAR_THORIM_CHAIN_WAIT_CAP_MS;
+    return ThorimChainLightningCasting(boss) ? state.chainLightningEndMs : ThorimChainWaitEndMs(state);
 }
 
 bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit)

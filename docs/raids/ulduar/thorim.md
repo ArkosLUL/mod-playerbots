@@ -395,8 +395,8 @@ opening aside) came in casts whose bridge closed in the 2.5 s before the landing
 ordered on the lit orb. So while `ThorimChainWaitDue` holds, `ThorimRingChainWait` stands a ring bot whose
 positioning walk or Blizzard step would end within the jump (5.5 yd plus both reaches) of another group's
 floor body (a tank, the camp, a human, another slot's bot) or another slot's point, until the bar ends or,
-with none started, the cap passes. Released, it is not held again under that orb; a walk already under
-way is not stopped. It holds only:
+with none started, the camp's cap passes. Released, it is not held again under that orb; a walk already
+under way is not stopped. It holds only:
 
 - **from a clear spot:** a bot already in such a body's jump walks, since it bridges either way; held
   regardless, 7 replayed chains grew, against 1.
@@ -610,7 +610,7 @@ past about **36.75 yd** from Thorim, which is why the balcony hold needs a `Reac
 
 ### Shelters and Chain Lightning
 
-Chain Lightning is cast within 0.8 s of each orb lighting (both run on 15 s cycles) and lands 0.5 s
+Chain Lightning is cast 0.3-3.1 s after each orb lights (both run on 15 s cycles) and lands 0.5 s
 later. So the camp shelters only while the orb is lit and walks home the moment it goes dark. Held
 until the next orb lit instead, 68 of 71 shelter exits over five pulls were walks home as the cast
 landed, and one chain ran from three bots stacked on a shelter through two walking home, killing a
@@ -686,10 +686,10 @@ bound for a row in the live cone, unrooted and in the lit cone, `ThorimCampConeS
 nearest point in the uncut reach **45°** off the cone (7.5° past its edge: hits decode to 43.8°), 12-32 yd
 from Thorim, 11 yd clear of every zone, its walk clear of zones unless the bot already stands in one,
 ties to the row; the note reads `slot N orb M step`. The reach stops at 20 yd unless the row itself lies
-in the live cone. It needs no body clearance: Chain Lightning lands 0.4-1.4 s after the orb lights,
-before any walker arrives. The positioning action breaks a channel while the camp bot stands in the lit
-cone. Replayed on those walks, the step took 11 of 25 hit walkers out of the cone and 6 of 16 dying ones
-(deaths within 1.5 s); a rooted or late bot it cannot save.
+in the live cone. It needs no body clearance: Chain Lightning lands at p50 1.0-1.4 s after the orb
+lights, mostly before a walker arrives. The positioning action breaks a channel while the camp bot stands
+in the lit cone. Replayed on those walks, the step took 11 of 25 hit walkers out of the cone and 6 of 16
+dying ones (deaths within 1.5 s); a rooted or late bot it cannot save.
 
 **A failed search runs again each scan until it finds a point.** Searched once per orb, it stepped 34 of
 50 camp bots whose row lay in the live cone in one 24-pull window (3 hit) and left 16 on the row (14 hit,
@@ -698,8 +698,10 @@ past 20 yd, and the walk then carried the bot to the row with no time left. Retr
 cone's edge finds a point a few yards off.
 
 **A walk that passes another slot's body waits for the chain.** Measured from the lit stamp, Chain
-Lightning's cast starts at p50 0.5 s, p90 1.0, max 1.5 and lands at p50 1.05 s (395 hard-mode casts), so
-it lands mid-walk, and crossing walks bridge it: on the 53 hard-mode pulls on disk, 16 of the 20 camp chain
+Lightning's cast starts at p50 0.5-0.85 s, p90 1.0-2.0, max 1.5-3.1 and lands at p50 1.05-1.4 s (395
+hard-mode casts to window 53, 182 in window 55): each starts p50 0.05-0.07 s, p90 0.13-0.22 s past a whole
+15 s cycle after the one before while the orb keeps 15 s, so it drifts later through the fight. It lands
+mid-walk, and crossing walks bridge it: on the 53 hard-mode pulls on disk, 16 of the 20 camp chain
 deaths before the first tank death came under orbs 1 and 2, whose walks cross (slots 3 and 4 under orb 1,
 slots 0-4 under orb 2). There (`ULDUAR_THORIM_CHAIN_WAIT_ORBS`, the user's call) `ThorimCampChainWait`
 decides once per orb: a camp bot whose straight walk to its row passes within the jump (5 yd plus both
@@ -707,9 +709,13 @@ reaches) of any floor member outside its own ranged slot stands until Thorim's C
 ends; the note reads `slot N orb M wait`.
 
 - **No cast, no wait.** 191 of 586 lit orbs had no Chain Lightning: the core drops a cast that fails its
-  checks and still repeats the event in 15 s. With no cast bar 1 s after the lit
-  (`ULDUAR_THORIM_CHAIN_WAIT_CAP_MS`) the bot walks; a cast that ended up to 5 s before the lit
-  (`ULDUAR_THORIM_CHAIN_WAIT_LEAD_MS`) counts as this orb's, so the bot never waits.
+  checks and still repeats the event in 15 s. With no cast bar by the cap the bot walks: 1 s after the lit
+  (`ULDUAR_THORIM_CHAIN_WAIT_CAP_MS`) or, if later, 0.5 s (`_SLACK_MS`) past the predicted cast, the last
+  cast started over 0.5 s before the lit plus whole `ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS` cycles, at most
+  lit + 3 s (`_MAX_MS`); a prediction past that keeps the 1 s. The 1 s alone let 65 of window 55's 182 casts
+  start past it, with 16 of its 28 chain deaths before the first tank death; the prediction holds 60 of them.
+  A cast that ended up to 5 s before the lit (`ULDUAR_THORIM_CHAIN_WAIT_LEAD_MS`) counts as this orb's, so
+  the bot never waits.
 - **Only when the late start is affordable:** the bot waits only if, setting off at the bar's end or the
   cap, its row or a cone step is still in reach, or it stands outside the lit cone. After the wait the
   in-time test and the step run as above.
@@ -1560,6 +1566,10 @@ or step held for Chain Lightning):
   landing or the cap, waiters the chain hit standing or walking, cone hits and deaths on them; then
   totals with wait p50 and max, deaths also before the first tank death. Traces without
   `thorim.ringchainwait` say so.
+- `--chaintiming`: per lit orb, Thorim's Chain Lightning cast from 0.5 s before it to 4 s after and the
+  landing: start and landing after the lit (p50, p90, max), starts by 1.0 s, 1.0-1.5 s and later, orbs
+  without a cast; chain deaths before the first tank death within 3 s of a cast, and those in casts
+  started past 1 s; each cast's overrun of whole 15 s cycles since the cast before.
 - `--spree`: each Killing Spree (aura 51690) a ring bot started in phase 2: seconds after the last lit
   orb, the Chain Lightning that hit the rogue from 0.3 s before it to 5.1 s after (its hop, whether that
   hop crossed groups, deaths in other groups past it), a cone hit in that span; then totals, with those
