@@ -153,7 +153,7 @@ Player* ReceiveFrom(PpState const& st, Player* bot, Creature* boss)
 
 bool IsPpPlagueCarrier(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && IsDutyBot(bot) && IsCarrier(*st, bot) && !RiddenAbomination(bot) && !KiteCloud(*st, bot) &&
            !IsTankHolder(bot, *st);
@@ -162,14 +162,14 @@ bool IsPpPlagueCarrier(PlayerbotAI* botAI)
 bool IsPpPlagueReceiving(PlayerbotAI* botAI)
 {
     Creature* boss = nullptr;
-    PpState* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI, &boss);
     return st && ReceiveFrom(*st, botAI->GetBot(), boss);
 }
 
 bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch)
 {
     Creature* boss = nullptr;
-    PpState* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;

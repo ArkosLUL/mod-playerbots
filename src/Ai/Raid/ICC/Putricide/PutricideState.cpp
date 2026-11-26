@@ -7,6 +7,7 @@
 #include "PutricideState.h"
 
 #include <algorithm>
+#include <cmath>
 #include <tuple>
 #include <vector>
 
@@ -14,23 +15,46 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PutricideStateWrite.h"
+#include "Timer.h"
 
 namespace IccPutricide
 {
 namespace
 {
 constexpr uint8 CLOUD_REPICK_STACKS = 2;
+constexpr uint32 STATE_STALE_MS = 1000;
+
+PpState* LiveFind(PlayerbotAI* botAI)
+{
+    return GetPpBoss(botAI) ? ppStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+}
 }
 
 RaidInstanceState<PpState> ppStates;
 
-PpState* LiveState(PlayerbotAI* botAI, Creature** boss)
+PpState const* LiveState(PlayerbotAI* botAI, Creature** boss)
 {
     Creature* putricide = GetPpBoss(botAI);
     if (boss)
         *boss = putricide;
 
-    return putricide ? ppStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    PpState const* st = putricide ? ppStates.Find(botAI->GetBot()->GetInstanceId()) : nullptr;
+    return st && st->scanned && getMSTimeDiff(st->scanMs, getMSTime()) <= STATE_STALE_MS ? st : nullptr;
+}
+
+void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
+{
+    PpState* st = LiveFind(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st)
+        return;
+
+    float const dx = to.GetPositionX() - bot->GetPositionX();
+    float const dy = to.GetPositionY() - bot->GetPositionY();
+    float const length = std::sqrt(dx * dx + dy * dy);
+    if (length > 0.01f)
+        st->kiteDir[bot->GetGUID()] = Position(dx / length, dy / length, 0.0f);
 }
 
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds)

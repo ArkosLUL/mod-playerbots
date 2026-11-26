@@ -44,13 +44,13 @@ bool LegCrosses(std::vector<Hazard> const& hazards, Position const& from, Positi
 
 bool IsPpKiter(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     return st && KiteCloud(*st, botAI->GetBot()) != nullptr;
 }
 
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
     if (!cloud)
@@ -132,7 +132,7 @@ bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch)
 
 bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     Creature* cloud = st ? KiteCloud(*st, bot) : nullptr;
     if (!cloud)
@@ -149,19 +149,5 @@ bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot)
     float const ly = spot.GetPositionY() - bot->GetPositionY();
     float const norm = std::sqrt(ax * ax + ay * ay) * std::sqrt(lx * lx + ly * ly);
     return norm < 0.01f || (ax * lx + ay * ly) / norm > KITE_KEEP_DOT;
-}
-
-void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to)
-{
-    PpState* st = LiveState(botAI);
-    Player* bot = botAI->GetBot();
-    if (!st)
-        return;
-
-    float const dx = to.GetPositionX() - bot->GetPositionX();
-    float const dy = to.GetPositionY() - bot->GetPositionY();
-    float const length = std::sqrt(dx * dx + dy * dy);
-    if (length > 0.01f)
-        st->kiteDir[bot->GetGUID()] = Position(dx / length, dy / length, 0.0f);
 }
 }

@@ -145,7 +145,7 @@ void UpdateEating(PpState& st)
 
 bool IsPpDriver(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && IsDutyBot(bot) && (RiddenAbomination(bot) || bot->GetGUID() == st->driver.Get());
 }
@@ -155,7 +155,7 @@ bool IsPpDriving(PlayerbotAI* botAI) { return IsPpLive(botAI) && RiddenAbominati
 bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
 {
     Creature* boss = nullptr;
-    PpState* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     plan = PpAbomPlan();
     if (!st || !IsPpDriver(botAI))

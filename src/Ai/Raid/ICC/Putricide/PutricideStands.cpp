@@ -334,7 +334,7 @@ void UpdateStand(PpState& st, Player* bot, Creature* boss)
 
 Stand const* HeldStand(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     if (!st)
         return nullptr;
 
@@ -346,7 +346,7 @@ bool IsPpHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; 
 
 bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Stand const* stand = st ? HeldStand(botAI) : nullptr;
     if (!stand || stand->parked)
         return false;
@@ -360,7 +360,7 @@ bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsPpMovementOwned(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     return st && (HeldStand(botAI) || KiteCloud(*st, bot) || StackDuty(*st, bot) || IsPpPlagueCarrier(botAI) ||
                   IsPpPlagueReceiving(botAI) || RiddenAbomination(bot) || bot->GetGUID() == st->driver.Get());

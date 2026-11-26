@@ -14,7 +14,6 @@
 #include "ObjectGuid.h"
 #include "Position.h"
 #include "PutricideCommon.h"
-#include "RaidInstanceState.h"
 #include "RaidObs.h"
 
 namespace IccPutricide
@@ -68,20 +67,6 @@ struct Stand
     bool parked = false;
 };
 
-struct TargetMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    Unit* pick = nullptr;
-};
-
-struct HazardMemo
-{
-    uint32 ms = 0;
-    bool set = false;
-    std::vector<Hazard> hazards;
-};
-
 struct PpState
 {
     uint32 scanMs = 0;
@@ -122,13 +107,10 @@ struct PpState
 
     std::unordered_map<ObjectGuid, Stand> stands;
     std::unordered_map<ObjectGuid, Position> kiteDir;
-    std::unordered_map<ObjectGuid, TargetMemo> targets;
-    std::unordered_map<ObjectGuid, HazardMemo> hazards;
 };
 
-extern RaidInstanceState<PpState> ppStates;
-
-PpState* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+PpState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
+void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
 std::vector<Creature*> Resolve(Player* bot, std::vector<Add> const& adds);
 Creature* KillPick(Player* bot, std::vector<Add> const& adds);
 bool IsVictimOf(std::vector<Add> const& adds, ObjectGuid guid);

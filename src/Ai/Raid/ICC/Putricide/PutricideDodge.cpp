@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "Creature.h"
@@ -30,6 +31,13 @@ namespace
 constexpr uint32 GOO_URGENT_MS = 2000;
 constexpr float MELEE_INSIDE = 1.5f;
 constexpr float CLOUD_CLEAR = 15.0f;
+
+struct HazardMemo
+{
+    uint32 instance = 0;
+    uint32 ms = 0;
+    std::unordered_map<ObjectGuid, std::vector<Hazard>> hazards;
+};
 
 bool IsMeleeDps(Player* bot) { return IsRaidDpsBot(bot) && !PlayerbotAI::IsRanged(bot); }
 
@@ -60,24 +68,30 @@ void FloorHazards(PpState const& st, uint32 now, std::vector<Hazard>& out)
     }
 }
 
-std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState& st)
+std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState const& st)
 {
     Player* bot = botAI->GetBot();
-    HazardMemo& memo = st.hazards[bot->GetGUID()];
+    thread_local HazardMemo memo;
     uint32 const now = getMSTime();
-    if (memo.set && memo.ms == now)
-        return memo.hazards;
+    if (memo.instance != bot->GetInstanceId() || memo.ms != now)
+    {
+        memo.instance = bot->GetInstanceId();
+        memo.ms = now;
+        memo.hazards.clear();
+    }
 
-    memo.set = true;
-    memo.ms = now;
-    memo.hazards.clear();
-    FloorHazards(st, now, memo.hazards);
+    auto const cached = memo.hazards.find(bot->GetGUID());
+    if (cached != memo.hazards.end())
+        return cached->second;
+
+    std::vector<Hazard>& hazards = memo.hazards[bot->GetGUID()];
+    FloorHazards(st, now, hazards);
 
     if (IsMeleeDps(bot))
         for (Add const& cloud : st.clouds)
             if (CloudRepicking(cloud) && cloud.victim != bot->GetGUID())
                 if (Creature* unit = bot->GetMap()->GetCreature(cloud.guid))
-                    memo.hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", false});
+                    hazards.push_back({unit->GetPosition(), CLOUD_CLEAR, "cloud", false});
 
     for (ObjectGuid const& guid : st.carriers)
     {
@@ -86,10 +100,10 @@ std::vector<Hazard> const& HazardsFor(PlayerbotAI* botAI, PpState& st)
             continue;
 
         if (Player* carrier = MemberOf(bot, guid))
-            memo.hazards.push_back({carrier->GetPosition(), PP_CARRIER_CLEAR, "carrier", false});
+            hazards.push_back({carrier->GetPosition(), PP_CARRIER_CLEAR, "carrier", false});
     }
 
-    return memo.hazards;
+    return hazards;
 }
 
 bool Covered(std::vector<Hazard> const& hazards, Position const& at, float margin)
@@ -100,7 +114,7 @@ bool Covered(std::vector<Hazard> const& hazards, Position const& at, float margi
 
 char const* GetPpHazardKind(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !Dodges(*st, bot))
         return nullptr;
@@ -115,7 +129,7 @@ char const* GetPpHazardKind(PlayerbotAI* botAI)
 bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch)
 {
     Creature* boss = nullptr;
-    PpState* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     if (!st)
         return false;
@@ -206,7 +220,7 @@ bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::s
 
 bool IsPpDodgeSpotClear(PlayerbotAI* botAI, Position const& spot)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     return st && !Covered(HazardsFor(botAI, *st), spot, DODGE_TIGHT);
 }
 }

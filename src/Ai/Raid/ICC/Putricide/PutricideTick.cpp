@@ -24,6 +24,7 @@
 #include "PutricidePlague.h"
 #include "PutricideStack.h"
 #include "PutricideStands.h"
+#include "PutricideStateWrite.h"
 #include "PutricideTanks.h"
 #include "PutricideTargets.h"
 #include "RaidDifficulty.h"

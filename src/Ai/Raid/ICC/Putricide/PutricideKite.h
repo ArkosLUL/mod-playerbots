@@ -16,7 +16,6 @@ namespace IccPutricide
 bool IsPpKiter(PlayerbotAI* botAI);
 bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch);
 bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot);
-void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
 }
 
 #endif

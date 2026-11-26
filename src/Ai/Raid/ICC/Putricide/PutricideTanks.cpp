@@ -274,7 +274,7 @@ void UpdateHolder(PpState& st, Creature* boss, uint32 now)
 bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt)
 {
     Creature* boss = nullptr;
-    PpState* st = LiveState(botAI, &boss);
+    PpState const* st = LiveState(botAI, &boss);
     Player* bot = botAI->GetBot();
     defensive = 0;
     taunt = false;
@@ -303,7 +303,7 @@ bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt)
 
 uint32 GetPpTankDefensive(PlayerbotAI* botAI, char const* noteKind)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !bot->IsAlive() || !IsDutyBot(bot) || !IsTankPlayer(bot) || RiddenAbomination(bot))
         return 0;

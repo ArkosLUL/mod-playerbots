@@ -50,7 +50,7 @@ bool StackDuty(PpState const& st, Player* bot)
 
 bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     Player* bot = botAI->GetBot();
     if (!st || !StackDuty(*st, bot))
         return false;
@@ -103,7 +103,7 @@ bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot)
 
 bool IsPpStacking(PlayerbotAI* botAI)
 {
-    PpState* st = LiveState(botAI);
+    PpState const* st = LiveState(botAI);
     return st && StackDuty(*st, botAI->GetBot());
 }
 }
