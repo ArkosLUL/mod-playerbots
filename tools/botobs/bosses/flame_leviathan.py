@@ -124,8 +124,8 @@ CHOPPER_DRIVER, CATAPULT = "7", "5"
 RIDE_BRANCHES = {"pickup": ("pickup", "pickup:detour"), "ferry": ("ferry", "ferry:detour")}
 BOUNCE_MS = 4000
 LOAD_SPELL = 64414
-GUN_LOSS_LOOKBACK_MS = 4000     # a lost mechanic seat shows in fl.gunseat within a tick or two of the load
-GRAB_RACE_MS = 2000             # Grab Crate 62482 flies 40 yd/s from up to 49 yd, so it lands inside this
+GUN_LOSS_LOOKBACK_MS = 4000
+GRAB_RACE_MS = 2000
 STACKED_LOAD_MS = 300
 CREW_TIERS = ("rider", "hunter", "other")
 ABOARD_MS = 500
@@ -2434,6 +2434,24 @@ def crew_tier(role: str, cls: int) -> str:
     return "other"
 
 
+def idle_rear_seats(fl: Fight, seats, gun, pickups) -> tuple[int, set[int]]:
+    idle_ms, idle_bots, last = 0, set(), None
+    for frame in fl.frames:
+        step = frame.t - last if last is not None else 0
+        last = frame.t
+        living = {member: track for member, track in seats.items() if fl.deaths.get(member, fl.end + 1) > frame.t}
+        free_gun = any(value_at(track, frame.t) == "0" and frame.hulls.get(demolisher, (0, 0, 0))[2] > 0
+                       for demolisher, track in gun.items())
+        walking = any(value_at(track, frame.t) == ON_FOOT and value_at(pickups.get(member), frame.t, "0") == "0"
+                      for member, track in living.items())
+        if free_gun or not walking:
+            continue
+        riding = [member for member, track in living.items() if value_at(track, frame.t) == CHOPPER_PASSENGER]
+        idle_ms += step * len(riding)
+        idle_bots.update(riding)
+    return idle_ms, idle_bots
+
+
 def show_gun_seats(trace: Trace, fl: Fight, seats, gun) -> None:
     loads = [(rec["t"], rec.get("g", 0), as_guid(rec.get("txt"))) for rec in trace.of("note") if rec.get("k") == "fl.load"]
     grabs: dict[int, list[int]] = collections.defaultdict(list)
@@ -2461,20 +2479,7 @@ def show_gun_seats(trace: Trace, fl: Fight, seats, gun) -> None:
         print("  demolisher gun time by holder: " + ", ".join(
             f"{tier} {100.0 * held[tier] / total:.0f}%" for tier in CREW_TIERS))
 
-    pickups = holder_spans(trace, "fl.pickup", fl.end)
-    idle_ms, idle_bots, last = 0, set(), None
-    for frame in fl.frames:
-        step = frame.t - last if last is not None else 0
-        last = frame.t
-        free_gun = any(value_at(track, frame.t) == "0" and frame.hulls.get(demolisher, (0, 0, 0))[2] > 0
-                       for demolisher, track in gun.items())
-        walking = any(value_at(track, frame.t) == ON_FOOT and value_at(pickups.get(member), frame.t, "0") == "0"
-                      and member not in fl.deaths for member, track in seats.items())
-        if free_gun or not walking:
-            continue
-        riding = [member for member, track in seats.items() if value_at(track, frame.t) == CHOPPER_PASSENGER]
-        idle_ms += step * len(riding)
-        idle_bots.update(riding)
+    idle_ms, idle_bots = idle_rear_seats(fl, seats, gun, holder_spans(trace, "fl.pickup", fl.end))
     drops = collections.Counter()
     for rec in trace.of("note"):
         if rec.get("k") == "fl.drop" and str(rec.get("txt")) == "1":

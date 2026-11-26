@@ -129,8 +129,8 @@ within 120 ms: 16 loads went into another demolisher, all with one within 4 yd o
 its own demolisher.
 
 **Second: Q2 as answered.** Gun time held by non-ranged bots in 4 of 15 10n and 13 of 29 25n pulls;
-rear seats held with no free gun while a raider on foot had no pickup 66 s (2 pulls) 10n, 246 s (5)
-25n.
+rear seats held with no free gun while a raider on foot had no pickup 266 s (6 pulls) 10n, 1690 s
+(8, 1035 of it uld21's wipe) 25n.
 
 **Fix.** `FlameLeviathanActions.cpp`: the turret action records each crate grab (crate, flight at
 `ULDUAR_FL_GRAB_CRATE_SPEED` plus `_LAND_SLACK_MS` 1 s) and `LoadIntoCatapult` holds while it flies
@@ -148,6 +148,6 @@ seats by cause, gun time by holder, idle rear-seat time and `fl.drop` counts (te
 
 **Next window should show.** `--rides`: gun seats lost 0 (10n 10, 25n 25), none "grab in flight";
 rides that never reached a gun with none ≲0.3 a pull (10n 0.7, 25n 0.9); gun time "other" lower;
-`fl.drop` on gunners where non-ranged bots held guns (none at all would mean the mechanic seat's
-VehicleSeat lacks `CAN_ENTER_OR_EXIT`, unchecked: no DBC on the host); idle rear-seat time down. `--mechanics`:
+`fl.drop` on gunners where non-ranged bots held guns (the mechanic seat's seat 0, VehicleSeat 3077 of
+vehicle 345, carries `CAN_ENTER_OR_EXIT` in `A:/WOW/dbc`); idle rear-seat time down. `--mechanics`:
 more throws and stuns a pull. Outcome: no 25n wipe like uld21; 10n B and C ≥ A's clean rate.

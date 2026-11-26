@@ -26,6 +26,7 @@ import contextlib  # noqa: E402
 import datetime  # noqa: E402
 import io  # noqa: E402
 import math  # noqa: E402
+import types  # noqa: E402
 from unittest import mock  # noqa: E402
 
 import postmortem  # noqa: E402
@@ -1026,6 +1027,16 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertEqual(flame_leviathan.crew_tier("ranged", 8), "rider")
         self.assertEqual(flame_leviathan.crew_tier("ranged", flame_leviathan.HUNTER_CLASS), "hunter")
         self.assertEqual(flame_leviathan.crew_tier("heal", 5), "other")
+
+    def test_idle_rear_seats_count_a_raider_on_foot_until_they_die(self):
+        frames = [types.SimpleNamespace(t=t, hulls={900: (0, 0, 100)}) for t in range(0, 10000, 1000)]
+        fl = types.SimpleNamespace(frames=frames, deaths={11: 5000}, end=9000)
+        seats = {11: [(flame_leviathan.ON_FOOT, 0, 10000)], 12: [(flame_leviathan.CHOPPER_PASSENGER, 0, 10000)]}
+        manned = {900: [("13", 0, 10000)]}
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, manned, {}), (4000, {12}))
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, manned, {11: [("1", 0, 10000)]}), (0, set()))
+        free = {900: [("13", 0, 2000), ("0", 2000, 10000)]}
+        self.assertEqual(flame_leviathan.idle_rear_seats(fl, seats, free, {}), (1000, {12}))
 
 
 class HodirReader(unittest.TestCase):
