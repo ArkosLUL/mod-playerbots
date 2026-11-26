@@ -77,7 +77,8 @@ class FakeDc:
         self.instance = 100
         self.serial = 0
 
-    def write_run(self, pool: str, count: int, built: datetime.datetime, start: int | None = None) -> dict:
+    def write_run(self, pool: str, count: int, built: datetime.datetime, start: int | None = None,
+                  scenario: str = "uld-xt002") -> dict:
         start = self.now if start is None else start
         self.instance += 1
         pulls = []
@@ -92,7 +93,7 @@ class FakeDc:
             pulls.append({"n": index + 1, "startMs": begin, "endMs": begin + 60_000, "outcome": outcome,
                           "start": kind})
         self.serial += 1
-        record = {"runId": f"tr-20261121-1300{self.serial:02d}-{self.serial}", "pool": pool,
+        record = {"runId": f"tr-20261121-1300{self.serial:02d}-{self.serial}", "pool": pool, "scenario": scenario,
                   "mapId": 603, "instanceId": self.instance, "difficulty": "25n", "result": "success",
                   "failReason": "", "startedAtMs": start, "endedAtMs": start + 60_000 + count * 100_000,
                   "bossPulls": pulls}
@@ -207,6 +208,12 @@ class CycleTest(unittest.TestCase):
         self.dc.bad = {"uld2": 1}
         self.assertEqual(self.cycle(), 0)
         self.assertEqual(self.started(), [("uld1", "1"), ("uld2", "1"), ("uld3", "1"), ("uld2", "1")])
+
+    def test_another_scenarios_run_on_a_pool_counts_for_nothing(self):
+        self.baseline_for(*POOLS)
+        self.dc.write_run("uld2", 1, AFTER, start=T0 - 1_000_000, scenario="uld-yogg")
+        self.assertEqual(self.cycle(), 0)
+        self.assertEqual(self.started(), [("uld1", "1"), ("uld2", "1"), ("uld3", "1")])
 
     def test_a_pull_whose_boss_engaged_first_is_pulled_again(self):
         self.baseline_for(*POOLS)
@@ -450,6 +457,24 @@ class ReportOnlyTest(unittest.TestCase):
         self.assertEqual(len(state.counted["toc2"]), 1)
         self.assertIn("No DC record for tr-missing.", state.notes)
 
+    def test_a_named_scenario_counts_only_its_own_runs(self):
+        own = self.dc.write_run("uld1", 1, AFTER)
+        self.dc.write_run("uld2", 1, AFTER, scenario="uld-yogg")
+        self.assertEqual(self.report("--scenario", "uld-xt002"), 0)
+        state = self.rendered[0]
+        self.assertEqual({pool: len(found) for pool, found in state.counted.items()}, {"uld1": 1, "uld2": 0, "uld3": 0})
+        self.assertEqual([row.run_id for row in state.rows], [own["runId"]])
+        self.assertEqual([facts.path for _, facts in state.history], [state.rows[0].trace.path])
+        self.assertEqual(state.notes, [])
+
+    def test_without_a_scenario_every_runs_pull_counts_and_the_report_says_so(self):
+        self.dc.write_run("uld2", 1, AFTER, scenario="uld-yogg")
+        self.assertEqual(self.report(), 0)
+        state = self.rendered[0]
+        self.assertEqual(len(state.counted["uld2"]), 1)
+        self.assertIn("Without --scenario this counts xt-002 traces from every DC scenario's runs on these pools, "
+                      "another boss's run included.", state.notes)
+
     def test_a_timestamp_head_reaches_the_report_as_given(self):
         raidtest.resolve_since.return_value = ("given", HEAD)
         self.assertEqual(self.report("--head", "2026-11-21T12:00"), 0)
@@ -467,7 +492,8 @@ class ReportOnlyTest(unittest.TestCase):
         raidtest.render.side_effect = lambda state, run, out, **_: print(f"{state.label}|{state.notes}", file=out)
         with tempfile.TemporaryDirectory() as folder:
             target = pathlib.Path(folder) / "w-xt-002.md"
-            self.assertEqual(self.report("--out", str(target), "--label", "job 1", "--note", "a note"), 0)
+            self.assertEqual(self.report("--out", str(target), "--label", "job 1", "--note", "a note",
+                                         "--scenario", "uld-xt002"), 0)
             self.assertEqual(target.read_text(encoding="utf-8"), "job 1|['a note']\n")
             self.assertEqual(list(pathlib.Path(folder).iterdir()), [target])
 
