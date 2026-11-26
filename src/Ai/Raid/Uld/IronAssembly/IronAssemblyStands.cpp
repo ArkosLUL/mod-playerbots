@@ -112,6 +112,7 @@ void EnsureIronAssemblySpreadSlot(IronAssemblyEncounterState& state, PlayerbotAI
     for (auto const& assignment : state.spreadSlots)
         taken.insert(assignment.second);
 
+    ElectIronAssemblyNatureTotem(state, bot);
     Player* totemShaman = IronAssemblyNatureTotemShaman(botAI);
     ObjectGuid const natureTotem =
         totemShaman && present.count(totemShaman->GetGUID()) ? totemShaman->GetGUID() : ObjectGuid::Empty;

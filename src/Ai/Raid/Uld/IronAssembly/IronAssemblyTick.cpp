@@ -132,15 +132,13 @@ void TickIronAssembly(PlayerbotAI* botAI)
 
     TickIronAssemblyObs(state, bot, targets);
 
-    bool const empowered = IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir);
-    bool const raidSpot = IronAssemblyTakesRaidSpot(botAI, bot);
-    if (bot->getClass() == CLASS_SHAMAN || (raidSpot && empowered))
+    if (bot->getClass() == CLASS_SHAMAN)
         ElectIronAssemblyNatureTotem(state, bot);
 
-    if (raidSpot)
+    if (IronAssemblyTakesRaidSpot(botAI, bot))
     {
         UpdateIronAssemblyStackShift(state, botAI);
-        if (empowered)
+        if (IsSteelbreakerEmpowered(botAI, targets.steelbreaker, targets.molgeim, targets.brundir))
             EnsureIronAssemblySpreadSlot(state, botAI, bot);
     }
 
