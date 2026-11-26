@@ -5,13 +5,14 @@
                       [--diff 25n] [--pulls 1] [--cap 2] [--skip-baseline] [--skip-rebuild]
     raidtest.py window --jobs <file.json> [--head HEAD] [--max-raids 30] [--skip-rebuild] [--report-dir DIR]
     raidtest.py report --boss xt-002 --raid uld [--pools ...] [--diff 25n] [--pulls 1] [--runs tr-...,tr-...]
-                       [--full] [--out FILE]
+                       [--scenario <dc scenario>] [--full] [--out FILE]
 
 A cycle takes the server lock, gets baseline pulls on the live build for every pool with fewer than
 --pulls valid ones from before HEAD, rebuilds and restarts the worldserver, then pulls the boss until
 every pool has --pulls valid pulls built after HEAD or ran --cap pulls. Each round starts one DC run per
 pool still short, all at once, and waits for all of them. A pool's pulls are only counted for, and
-compared with, that pool. --pools defaults to <raid>1-<raid>30 and --diff to 25h for toc and 25n
+compared with, that pool, and only from runs of the scenario (a report's from every scenario's runs
+unless it names one). --pools defaults to <raid>1-<raid>30 and --diff to 25h for toc and 25n
 for uld, whose hard modes come from the server's toggles. The markdown report goes to stdout, progress
 to stderr. Reports are digests (pulls, the done rule per composition, deaths by mechanic, the trend over
 recent builds, each boss reader's --summary); --full prints every pool's sections and readers in full.
@@ -242,7 +243,7 @@ def cycle(args, deps: Deps) -> int:
         print(f"cannot resolve {args.head} in {args.repo}", file=deps.log)
         return 2
     corpus = Corpus(args.boss)
-    ledger = Ledger(corpus, args.pools, args.diff)
+    ledger = Ledger(corpus, args.pools, args.diff, args.scenario)
     state = State(boss=corpus.boss, diff=args.diff, head_sha=head[0], head_time=head[1], wanted=args.pulls,
                   pools=list(args.pools), cap=args.cap)
 
@@ -304,6 +305,7 @@ def write_whole(target: pathlib.Path, text: str, sleep: Callable[[float], None] 
 def rerun_command(args) -> str:
     command = (f"python tools/raidtest/raidtest.py report --boss {args.boss} --raid {args.raid} "
                f"--pools {','.join(args.pools)} --diff {args.diff} --pulls {args.pulls} --head {args.head}")
+    command += f" --scenario {args.scenario}" if args.scenario else ""
     return command + (f" --runs {','.join(args.runs)}" if args.runs else "")
 
 
@@ -352,7 +354,10 @@ def build_report(args, deps: Deps, out: TextIO) -> int:
                 state.pools.append(run.pool)
             state.runs.append(("run", run))
             state.rows += rows_for_run("run", run, corpus)
-    ledger = Ledger(corpus, state.pools, args.diff)
+    if not args.scenario:
+        state.notes.append(f"Without --scenario this counts {corpus.boss} traces from every DC scenario's runs on "
+                           "these pools, another boss's run included.")
+    ledger = Ledger(corpus, state.pools, args.diff, args.scenario)
     if not args.runs:
         ledger.load(records)
         for pool in state.pools:
@@ -395,7 +400,7 @@ class JobReports:
 
     def command(self, job: window.Job, target: pathlib.Path, stopped: str | None = None) -> list[str]:
         command = [sys.executable, str(pathlib.Path(__file__).resolve()), "report", "--boss", job.boss,
-                   "--raid", job.raid, "--pools", ",".join(job.pools), "--diff", job.diff,
+                   "--raid", job.raid, "--pools", ",".join(job.pools), "--diff", job.diff, "--scenario", job.scenario,
                    "--pulls", str(job.pulls), "--head", job.head_sha, "--repo", str(self.args.repo),
                    "--dc-runs-file", str(self.args.dc_runs_file), "--label", job.state.label,
                    "--out", str(target)]
@@ -466,7 +471,7 @@ def run_window(args, deps: Deps) -> int:
         if job.boss not in corpora:
             corpora[job.boss] = Corpus(job.boss)
         job.corpus = corpora[job.boss]
-        job.ledger = Ledger(job.corpus, job.pools, job.diff)
+        job.ledger = Ledger(job.corpus, job.pools, job.diff, job.scenario)
         job.pulled = dict.fromkeys(job.pools, 0)
         job.state = State(boss=job.corpus.boss, diff=job.diff, head_sha=job.head_sha, head_time=job.head_time,
                           wanted=job.pulls, pools=list(job.pools), cap=job.cap,
@@ -635,6 +640,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
     rep = commands.add_parser("report", help="only the report, from the traces and DC's run log on disk")
     common(rep)
+    rep.add_argument("--scenario", default="", help="DC scenario token: count only its runs' pulls")
     rep.add_argument("--runs", type=lambda text: [part for part in text.split(",") if part],
                      help="DC run ids to report pull by pull")
     rep.add_argument("--full", action="store_true", help="every pool's sections and boss readers in full")

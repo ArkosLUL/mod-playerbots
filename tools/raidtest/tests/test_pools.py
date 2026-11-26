@@ -167,6 +167,16 @@ class LedgerTest(TraceDir):
         self.assertEqual([row.aborted for row in ledger.rows], [False, True])
         self.assertIn(stopped, [row.trace.path for row in ledger.rows if row.trace])
 
+    def test_a_trace_opened_in_another_scenarios_pull_counts_only_without_a_scenario(self):
+        stray = self.trace(31.9, 7, length_ms=800, out="reset")
+        own = self.trace(41, 8)
+        records = [record("tr-1", "uld1", 7, 30, 33, [(31, 32, "kill")]) | {"scenario": "uld-yogg"},
+                   record("tr-2", "uld1", 8, 40, 45, [(41, 42, "kill")]) | {"scenario": "uld-xt002"}]
+        ledger = Ledger(self.corpus, ["uld1"], "25n", "uld-xt002")
+        ledger.load(records)
+        self.assertEqual([f.path for f in ledger.counted("uld1", HEAD)], [own])
+        self.assertEqual([f.path for f in self.ledger(records, ["uld1"]).counted("uld1", HEAD)], [own, stray])
+
     def test_a_trace_outside_every_pool_run_counts_for_none(self):
         self.trace(31, 7)
         self.assertEqual(self.ledger([]).counted("uld1", HEAD), [])

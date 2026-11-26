@@ -2,15 +2,16 @@
 
 Job order is priority. Whenever a pool is free it takes the earliest job that still wants pulls on it,
 and max_raids caps the DC runs in flight across both raids, of which at most START_BATCH start per poll.
-A job wants pulls on a pool until the pool has `pulls` valid pulls built after the job's head or has run
-`cap` pulls in this window. A refused start, or a run that ends without a pull or without a record, is a
-try that failed before a pull: once it is read, no job starts on that pool for BACKOFF_S times the job's
-failed tries there, then the job tries it again; once its RETRIES retries failed too the job skips the pool,
-which then rests BACKOFF_S before another job takes it. Another job may take the pool between the run
-leaving status and being read, as with any pool. The job fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going
-ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's head
-fails every job whose head it predates. SOAP going away or a crash raises Stop, and every run still going
-is stopped first.
+A job wants pulls on a pool until the pool has `pulls` valid pulls from runs of the job's scenario built
+after the job's head, or has run `cap` pulls in this window. A refused start, or a run that ends without a
+pull or without a record, is a try that failed before a pull: once it is read, no job starts on that pool
+for BACKOFF_S times the job's failed tries there, then the job tries it again; once its RETRIES retries
+failed too the job skips the pool, which then rests BACKOFF_S before another job takes it. Another job may
+take the pool between the run leaving status and being read, as with any pool. The job fails as a whole
+once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going ones read
+in first, reached a pull, or once every pool of it is skipped. A build older than a job's head fails every
+job whose head it predates. SOAP going away or a crash raises Stop, and every run still going is stopped
+first.
 
 The jobs file is a JSON list of objects:
 

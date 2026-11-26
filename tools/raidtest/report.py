@@ -15,8 +15,7 @@ from typing import Callable, TextIO
 
 import dc
 from pools import COMPOSITIONS, PullRow, composition
-from pulls import BOTOBS, DIFF_IDS, TraceFacts, vetoes_inside
-from raidobs.encounter import canonical_boss
+from pulls import BOTOBS, DIFF_IDS, TraceFacts, boss_reader, vetoes_inside
 
 Run = Callable[..., subprocess.CompletedProcess]
 
@@ -233,14 +232,6 @@ def tool_output(title: str, command: list[str], run: Run, out: TextIO, level: st
     print("```", file=out)
     if result.returncode:
         print(f"\nexit {result.returncode}", file=out)
-
-
-def boss_reader(boss: str) -> pathlib.Path | None:
-    """The reader for a canonical boss slug, which can be filed under an alias (general_vezax.py reads vezax)."""
-    for path in sorted((BOTOBS / "bosses").glob("*.py")):
-        if canonical_boss(path.stem.replace("_", "-")) == boss:
-            return path
-    return None
 
 
 def section_pool(pool: str, state: State, run: Run, out: TextIO) -> None:

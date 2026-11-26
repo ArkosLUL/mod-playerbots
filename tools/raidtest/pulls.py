@@ -2,13 +2,17 @@
 
 A pull counts when the trace has no warning at all (batch.py --strict), its build is newer than the
 reference commit and its header's difficulty is the one under test. Baseline pulls are the newest such
-traces built before the reference instead. Which pool a trace belongs to is pools.py's business, and
-so is a pull DC started without its pre-pull refresh, since only DC's record says so.
+traces built before the reference instead. A pull's outcome is the trace's end record, unless its boss
+reader judges it with pull_outcome(trace), as Freya's does when her kill chest outlives a reset end record.
+Which pool a trace belongs to is pools.py's business, and so is a pull DC started without its pre-pull
+refresh, since only DC's record says so.
 """
 from __future__ import annotations
 
 import datetime
+import functools
 import hashlib
+import importlib
 import json
 import os
 import pathlib
@@ -142,6 +146,31 @@ def snapshot_gaps(trace: Trace) -> list[int]:
     return [later - earlier for earlier, later in zip(stamps, stamps[1:])]
 
 
+def boss_reader(boss: str) -> pathlib.Path | None:
+    """The reader for a canonical boss slug, which can be filed under an alias (general_vezax.py reads vezax)."""
+    for path in sorted((BOTOBS / "bosses").glob("*.py")):
+        if canonical_boss(path.stem.replace("_", "-")) == boss:
+            return path
+    return None
+
+
+@functools.lru_cache(maxsize=None)
+def outcome_reader(boss: str):
+    path = boss_reader(boss)
+    if path is None:
+        return None
+    module = importlib.import_module(f"bosses.{path.stem}")
+    return module if callable(getattr(module, "pull_outcome", None)) else None
+
+
+def outcome_of(trace: Trace, encounter: str) -> str:
+    ends = trace.of("end")
+    if not ends:
+        return "cut short"
+    reader = outcome_reader(encounter)
+    return reader.pull_outcome(trace)[0] if reader else ends[-1].get("out", "?")
+
+
 def read_facts(path: pathlib.Path) -> TraceFacts:
     trace = Trace(path)
     facts, warnings = inspect(trace, None)
@@ -170,7 +199,7 @@ def read_facts(path: pathlib.Path) -> TraceFacts:
         hardmode=facts["hardmode"],
         start_ms=int(start) if start is not None else None,
         end_ms=int(start) + int(last_t) if start is not None else None,
-        outcome=ends[-1].get("out", "?") if ends else "cut short",
+        outcome=outcome_of(trace, facts["encounter"]),
         closed=bool(ends),
         deaths=deaths,
         wipe_commands=len(death_records(trace)) - len(combat_deaths(trace)),
@@ -211,9 +240,11 @@ def facts_from_json(data: dict) -> TraceFacts:
     )
 
 
-def code_stamp() -> str:
+def code_stamp(boss: str = "") -> str:
     digest = hashlib.sha1()
-    for source in [pathlib.Path(__file__), *sorted((BOTOBS / "raidobs").glob("*.py"))]:
+    reader = outcome_reader(boss) if boss else None
+    sources = [pathlib.Path(__file__), *sorted((BOTOBS / "raidobs").glob("*.py"))]
+    for source in sources + ([pathlib.Path(reader.__file__)] if reader else []):
         digest.update(source.name.encode())
         digest.update(source.read_bytes())
     return digest.hexdigest()[:16]
@@ -222,7 +253,7 @@ def code_stamp() -> str:
 class FactsCache:
     def __init__(self, boss: str, root: pathlib.Path):
         self.root = root
-        self.folder = root / code_stamp()
+        self.folder = root / code_stamp(boss)
         self.path = self.folder / f"{boss}.json"
         self.entries: dict[str, dict] | None = None
         self.dirty = False

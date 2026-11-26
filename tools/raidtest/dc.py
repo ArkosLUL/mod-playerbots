@@ -123,6 +123,7 @@ class Run:
     ended_ms: int
     pulls: list[Pull] | None
     pool: str = ""
+    scenario: str = ""
     map_id: int = 0
     instance_id: int = 0
     difficulty: str = ""
@@ -203,6 +204,7 @@ def run_of(record: dict) -> Run:
         ended_ms=_int(record, "endedAtMs"),
         pulls=pulls_of(record),
         pool=str(record.get("pool") or ""),
+        scenario=str(record.get("scenario") or ""),
         map_id=_int(record, "mapId"),
         instance_id=_int(record, "instanceId"),
         difficulty=str(record.get("difficulty") or ""),

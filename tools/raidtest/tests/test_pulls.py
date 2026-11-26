@@ -29,9 +29,10 @@ def ms(when: datetime.datetime) -> int:
 
 def write_trace(folder: pathlib.Path, pulled: datetime.datetime, built: datetime.datetime | None, diff: int = 1,
                 human: bool = False, dead: bool = False, records: list[dict] | None = None,
-                closed: bool = True, length_ms: int = 60000, inst: int = 7, map_id: int = 603) -> pathlib.Path:
+                closed: bool = True, length_ms: int = 60000, inst: int = 7, map_id: int = 603,
+                boss: str = "xt-002-deconstructor", out: str = "kill") -> pathlib.Path:
     header = {"e": "hdr", "v": 14, "ts": ms(pulled), "map": map_id, "inst": inst, "diff": diff,
-              "boss": "xt-002-deconstructor", "cfg": {},
+              "boss": boss, "cfg": {},
               "roster": [{"g": TANK, "n": "Tanky", "c": 1, "r": "tank"},
                          {"g": HEALER, "n": "Mendy", "c": 2, "r": "heal"}]}
     if human:
@@ -44,8 +45,8 @@ def write_trace(folder: pathlib.Path, pulled: datetime.datetime, built: datetime
                                          [HEALER, 1, 1, 0, 0, hp, 100, 0, 0, 0, 0, 0]]}]
     lines += records or []
     if closed:
-        lines.append({"e": "end", "t": length_ms, "out": "kill"})
-    path = folder / f"{map_id}_{inst}_xt-002-deconstructor_{int(pulled.timestamp())}.ndjson"
+        lines.append({"e": "end", "t": length_ms, "out": out})
+    path = folder / f"{map_id}_{inst}_{boss}_{int(pulled.timestamp())}.ndjson"
     path.write_text("\n".join(json.dumps(line) for line in lines) + "\n", encoding="utf-8")
     return path
 
@@ -196,6 +197,39 @@ class CorpusTest(unittest.TestCase):
         corpus.facts(path)
         corpus.flush()
         self.assertEqual(list(self.cache.rglob("*.json")), [])
+
+
+class OutcomeTest(unittest.TestCase):
+    CHEST = {"t": 30000, "e": "cast", "s": (1 << 32) | 1, "sp": 62952, "tgt": 0, "ct": 0}
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = pathlib.Path(folder.name)
+        isolate_cache(self)
+
+    def outcome(self, boss: str, records: list[dict], out: str = "reset") -> str:
+        path = write_trace(self.dir, HEAD + datetime.timedelta(minutes=30), HEAD, records=records, boss=boss, out=out)
+        return pulls.read_facts(path).outcome
+
+    def test_freyas_kill_chest_overrules_a_reset_end_record(self):
+        self.assertEqual(self.outcome("elder-stonebark", [self.CHEST]), "kill")
+        self.assertEqual(self.outcome("freya", [self.CHEST], out="wipe"), "kill")
+        self.assertEqual(self.outcome("elder-stonebark", []), "reset")
+
+    def test_a_boss_whose_reader_does_not_judge_keeps_the_end_record(self):
+        self.assertEqual(self.outcome("xt-002-deconstructor", [self.CHEST]), "reset")
+        self.assertEqual(self.outcome("auriaya", [self.CHEST]), "reset")
+
+    def test_editing_the_outcome_reader_reads_the_boss_again(self):
+        source = self.dir / "reader.py"
+        source.write_text("one", encoding="utf-8")
+        with mock.patch.object(pulls, "outcome_reader", return_value=mock.Mock(__file__=str(source))):
+            before = pulls.code_stamp("freya")
+            source.write_text("two", encoding="utf-8")
+            self.assertNotEqual(pulls.code_stamp("freya"), before)
+        self.assertNotEqual(pulls.code_stamp("freya"), pulls.code_stamp("xt-002"))
+        self.assertEqual(pulls.code_stamp("xt-002"), pulls.code_stamp())
 
 
 class MatchTest(unittest.TestCase):

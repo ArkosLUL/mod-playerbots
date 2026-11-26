@@ -78,17 +78,20 @@ def _newest_first(facts: list[TraceFacts]) -> list[TraceFacts]:
 
 
 class Ledger:
-    """Every pull the pools' DC runs produced, so each pool is counted and compared only with itself."""
+    """Every pull the pools' DC runs of one scenario produced (of every scenario without one), so each pool is
+    counted and compared only with itself."""
 
-    def __init__(self, corpus: Corpus, pools: list[str], diff: str):
+    def __init__(self, corpus: Corpus, pools: list[str], diff: str, scenario: str = ""):
         self.corpus = corpus
         self.pools = pools
         self.diff_id = DIFF_IDS[diff]
+        self.scenario = scenario
         self.rows: list[PullRow] = []
 
     def load(self, records: list[dict]) -> None:
         self.corpus.rescan()
         self.rows = [row for run in dc.pool_runs(records, self.pools)
+                     if not self.scenario or run.scenario == self.scenario
                      for row in rows_for_run("", run, self.corpus)]
         self.corpus.flush()
 

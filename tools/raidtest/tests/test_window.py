@@ -159,7 +159,7 @@ class FakeServer:
                             "start": kind})
         result = "stopped" if stopped else ("setup_failed:login" if failing else "success")
         self.records.append({
-            "runId": run_id, "pool": run["pool"], "mapId": map_id,
+            "runId": run_id, "pool": run["pool"], "scenario": run["scenario"], "mapId": map_id,
             "instanceId": 0 if failing else self.instance, "difficulty": run["diff"],
             "result": result, "failReason": "bots never logged in" if failing else "",
             "startedAtMs": run["start"], "endedAtMs": run["start"] + 60_000 + count * 100_000,
@@ -564,6 +564,21 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(self.started(), [(IGNIS, "uld1"), (IGNIS, "uld2"), (IGNIS, "uld3")])
         self.assertIn("| done | uld1 1/0, uld2 1/0, uld3 1/0 |", self.header_row(1))
 
+    def test_a_stray_trace_from_another_scenarios_run_neither_satisfies_nor_spoils_a_pool(self):
+        self.server.seed(IGNIS, "uld1", AFTER)
+        ignis = self.server.records[-1]
+        opened = ignis["bossPulls"][0]["endMs"] - 500
+        stray = TraceFacts(path=pathlib.Path(f"603_{ignis['instanceId']}_xt-002_{opened}.ndjson"), encounter="xt-002",
+                           built=AFTER, diff=1, warnings=[], hardmode=True, start_ms=opened, end_ms=opened + 800,
+                           outcome="reset", closed=True, map_id=603, instance=ignis["instanceId"])
+        self.corpora["xt-002"].traces.append(stray)
+        self.assertEqual(self.window([job(XT, pools=["uld1"])]), 0)
+        self.assertEqual(self.started(), [(XT, "uld1")])
+        own = [row.trace for row in self.state(1).rows]
+        self.assertEqual(self.state(1).counted["uld1"], own)
+        self.assertNotIn(stray, [facts for _, facts in self.state(1).history])
+        self.assertIn("| done | uld1 1/1 |", self.header_row(1))
+
     def test_a_cap_that_runs_out(self):
         self.server.bad = {(XT, "uld2"): 5}
         self.assertEqual(self.window([job(XT)]), 1)
@@ -629,6 +644,7 @@ class WindowTest(unittest.TestCase):
         self.assertIn("--runs", xt)
         self.assertEqual(xt[xt.index("--pools") + 1], "uld1,uld2,uld3")
         self.assertEqual(xt[xt.index("--head") + 1], "abc1234")
+        self.assertEqual(xt[xt.index("--scenario") + 1], XT)
         self.assertEqual(xt[xt.index("--out") + 1], str(folder / "window28-xt-002-25n-job1.md"))
         self.assertEqual(xt10[xt10.index("--out") + 1], str(folder / "window28-xt-002-10n-job3.md"))
         self.assertEqual(ignis[ignis.index("--out") + 1], str(folder / "window28-ignis.md"))
