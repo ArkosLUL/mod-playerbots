@@ -13,7 +13,16 @@
 #include "Item.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "SvalnaCommon.h"
+#include "SvalnaDefensives.h"
+#include "SvalnaGauntletDefensives.h"
+#include "SvalnaGauntletHazards.h"
+#include "SvalnaGauntletKicks.h"
+#include "SvalnaKicks.h"
+#include "SvalnaSpears.h"
 #include "Timer.h"
+
+using namespace IccSvalna;
 
 namespace
 {

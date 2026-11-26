@@ -8,11 +8,15 @@
 
 #include "SvalnaActions.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Svalna.h"
 #include "ICCSeams.h"
+#include "SvalnaDefensives.h"
+#include "SvalnaState.h"
+#include "SvalnaTargets.h"
 #include "SvalnaTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccSvalna;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

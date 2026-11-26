@@ -7,6 +7,14 @@
 #include "SvalnaTriggers.h"
 
 #include "Playerbots.h"
+#include "SvalnaDefensives.h"
+#include "SvalnaGauntletDefensives.h"
+#include "SvalnaGauntletHazards.h"
+#include "SvalnaGauntletKicks.h"
+#include "SvalnaKicks.h"
+#include "SvalnaSpears.h"
+
+using namespace IccSvalna;
 
 bool IccSvalnaSpearTrigger::IsActive() { return GetSsSpearToPull(botAI) != nullptr; }
 

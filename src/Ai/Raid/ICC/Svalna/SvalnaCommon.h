@@ -4,17 +4,23 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_SVALNA_H
-#define PLAYERBOTS_ICCHELPERS_SVALNA_H
+#ifndef PLAYERBOTS_ICCSVALNACOMMON_H
+#define PLAYERBOTS_ICCSVALNACOMMON_H
+
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "Define.h"
-#include "Position.h"
+#include "ObjectGuid.h"
 
 class Creature;
-class Item;
+class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccSvalna
+{
 constexpr uint32 NPC_SS_SVALNA = 37126;
 constexpr uint32 NPC_SS_ARNATH_UNDEAD = 37491;
 constexpr uint32 NPC_SS_BRANDON_UNDEAD = 37493;
@@ -45,32 +51,44 @@ constexpr uint32 SPELL_SS_EMPOWERED_SHADOW_BOLT = 69528;
 constexpr float SS_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float SS_TANK_LAST_RESORT_PCT = 25.0f;
 
+constexpr float SCAN_RANGE = 100.0f;
+constexpr uint32 SCAN_MS = 200;
+constexpr float TAUNT_RANGE = 30.0f;
+constexpr uint32 HUMAN_CALL_CHECK_MS = 500;
+
+enum class Stop : uint8
+{
+    Kick,
+    Stun
+};
+
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    Unit* pick = nullptr;
+};
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void NoteDerived(Player* bot, char const* key, char const* value);
+Creature* SlotCreature(Player* bot, uint32 data);
+bool Casting(Unit* caster, uint32 spellId);
+bool IsRaisedCaptain(Unit* unit);
+bool IsFighting(Unit* unit);
+Creature* FightingCaptain(Player* bot, uint8 slot);
+bool AnyCaptainFighting(Player* bot);
+bool CaptainHits(Player* bot, Player* member);
+std::vector<Player*> MembersOnMap(Player* bot);
+char const* ReadyKick(Player* member, Unit* caster, Stop stop);
+void AssignKicks(std::unordered_map<ObjectGuid, ObjectGuid>& kicks,
+                 std::vector<std::pair<Creature*, Stop>> const& casters, std::vector<Player*> const& members);
+Creature* KickFor(std::unordered_map<ObjectGuid, ObjectGuid> const& kicks, Player* bot);
+bool Shielded(Unit* svalna);
+
 bool IsSsLive(PlayerbotAI* botAI);
 Creature* GetSsSvalna(PlayerbotAI* botAI);
 bool IsSsShielded(PlayerbotAI* botAI, Unit* svalna);
-
-Unit* GetSsTarget(PlayerbotAI* botAI);
-Unit* GetSsCaptainToTaunt(PlayerbotAI* botAI);
-
-Creature* GetSsSpearToPull(PlayerbotAI* botAI);
-Item* GetSsSpearToThrow(PlayerbotAI* botAI);
-
-Unit* GetSsInterrupt(PlayerbotAI* botAI, char const*& spell);
-
-uint32 GetSsTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsSsTankDefensiveHeld(PlayerbotAI* botAI);
-
-void TickSsEncounter(PlayerbotAI* botAI);
-
-bool IsSsGauntletLive(PlayerbotAI* botAI);
-Unit* GetSsGauntletTarget(PlayerbotAI* botAI);
-Unit* GetSsGauntletTauntTarget(PlayerbotAI* botAI);
-Unit* GetSsGauntletInterrupt(PlayerbotAI* botAI, char const*& spell);
-bool IsSsGauntletInDanger(PlayerbotAI* botAI);
-bool FindSsGauntletDodgeSpot(PlayerbotAI* botAI, Position& spot);
-bool IsSsGauntletReachHeld(PlayerbotAI* botAI);
-uint32 GetSsGauntletTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsSsGauntletTankDefensiveHeld(PlayerbotAI* botAI);
-void TickSsGauntletEncounter(PlayerbotAI* botAI);
+}
 
 #endif
