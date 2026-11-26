@@ -6,9 +6,25 @@
 
 #include "IgnisState.h"
 
+#include "IgnisStateWrite.h"
+#include "Player.h"
+#include "Timer.h"
+
 namespace UldIgnis
 {
-RaidInstanceState<std::unordered_map<ObjectGuid, ObjectGuid>> ignisTankDrivenConstructGuid;
+namespace
+{
+constexpr uint32 IGNIS_STATE_STALE_MS = 1000;
+}
 
-RaidInstanceState<IgnisTankArcState> _ignisTankArcStates;
+RaidInstanceState<IgnisState> ignisStates;
+
+IgnisState const* IgnisStateOf(Player* bot)
+{
+    IgnisState const* state = bot && bot->GetInstanceId() ? ignisStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!state || !state->refreshMs || getMSTimeDiff(state->refreshMs, getMSTime()) > IGNIS_STATE_STALE_MS)
+        return nullptr;
+
+    return state;
+}
 }

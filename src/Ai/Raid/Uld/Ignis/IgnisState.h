@@ -11,7 +11,9 @@
 
 #include "Define.h"
 #include "ObjectGuid.h"
-#include "RaidInstanceState.h"
+
+class Player;
+class PlayerbotAI;
 
 namespace UldIgnis
 {
@@ -21,8 +23,15 @@ struct IgnisTankArcState
     bool scorchUp = false;
 };
 
-extern RaidInstanceState<std::unordered_map<ObjectGuid, ObjectGuid>> ignisTankDrivenConstructGuid;
-extern RaidInstanceState<IgnisTankArcState> _ignisTankArcStates;
+struct IgnisState
+{
+    std::unordered_map<ObjectGuid, ObjectGuid> driven;
+    IgnisTankArcState arc;
+    uint32 refreshMs = 0;
+};
+
+IgnisState const* IgnisStateOf(Player* bot);
+void TickIgnis(PlayerbotAI* botAI);
 }
 
 #endif

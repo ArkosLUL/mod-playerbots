@@ -41,8 +41,8 @@ rooted and rotation-locked for those 3 s and the patch spawns from the orientati
 start, 20 yd along it (`spell_ignis_scorch_aura`'s last tick). With Ignis on the anchor the step is
 free and leaves him 17.3 yd from the patch — 26.1 on the 120° wrap from the third slot to the first —
 outside its 13 yd burn, where standing still would have left him 10.5 yd from its centre. The slot is
-latched per instance id, and only the main tank advances it: anyone else asking would eat the rising
-edge. A reactive "step out once it lands" was rejected: it is the
+latched per instance id, and Ignis' tick advances it only on the main tank Ignis is on: any other bot
+would eat the rising edge. A reactive "step out once it lands" was rejected: it is the
 [dodge-and-hold oscillation](../../engine/raid-mechanics-lessons.md#movement-that-oscillates).
 
 Reaching the spot latches it: he moves again only past twice `ULDUAR_IGNIS_TANK_SPOT_TOLERANCE` (2 yd),
@@ -65,13 +65,13 @@ pulses and both Shatters in one spot.
 Kiting is **assist-tank only, on purpose**: a main tank pulled off Ignis drags the boss along behind
 the construct, and a DPS holding a Molten one dies. A raid without an assist tank skips the loop and
 lets the Strength stacks climb; with one, tank 1 never finds a construct anyway, since
-`GetIgnisDrivenConstruct` excludes whatever the other tank holds.
+`ElectIgnisDrivenConstruct` excludes whatever the other tank holds.
 
 **A tank's construct is sticky**: kept until Brittle or dead, never handed to a closer new one, since
 Molten wiped its threat and letting go releases it into the raid. With no lit patch yet he holds it
 where it stands; within 18 yd of the pool he holds still for the poll rather than walk it back out.
-The claim is kept per instance, since the same tank GUID comes back on a re-pull and in a second raid
-running the fight.
+Ignis' tick makes the claim on each construct tank and keeps it per instance, since the same tank
+GUID comes back on a re-pull and in a second raid running the fight.
 
 **The walk stops 12 yd short of the trigger** (`ULDUAR_IGNIS_WATER_STANDOFF`), never on it: the
 trigger sits in a channel whose surface is ~1.8 yd below the room floor of 360.802, so a tank parked

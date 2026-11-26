@@ -8,12 +8,13 @@
 #define PLAYERBOTS_ULDIGNISKITE_H
 
 #include "IgnisCommon.h"
+#include "IgnisState.h"
 
 class Player;
 
 namespace UldIgnis
 {
-Unit* GetIgnisDrivenConstruct(PlayerbotAI* botAI, Player* tank);
+void ElectIgnisDrivenConstruct(IgnisState& state, PlayerbotAI* botAI, Player* tank);
 
 Unit* GetIgnisHeldConstruct(PlayerbotAI* botAI, Player* tank);
 

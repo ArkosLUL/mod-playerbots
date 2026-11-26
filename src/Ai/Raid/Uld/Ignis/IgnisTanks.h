@@ -8,12 +8,15 @@
 #define PLAYERBOTS_ULDIGNISTANKS_H
 
 #include "IgnisCommon.h"
+#include "IgnisState.h"
 
 class Player;
 
 namespace UldIgnis
 {
-Position GetIgnisMainTankPosition(Player* bot, Unit* boss);
+void UpdateIgnisTankArc(IgnisTankArcState& state, Unit* boss);
+
+Position GetIgnisMainTankPosition(Player* bot);
 
 Position GetIgnisMainTankLeg(Player* bot, Unit* boss, Position const& spot);
 

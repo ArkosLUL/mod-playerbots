@@ -60,7 +60,7 @@ bool IgnisMainTankPositionAction::Execute(Event /*event*/)
     if (!boss)
         return false;
 
-    Position const spot = GetIgnisMainTankPosition(bot, boss);
+    Position const spot = GetIgnisMainTankPosition(bot);
     float const distance = bot->GetExactDist2d(&spot);
 
     if (_spotReached && distance > ULDUAR_IGNIS_TANK_SPOT_TOLERANCE * 2.0f)
@@ -93,7 +93,7 @@ bool IgnisConstructTankAction::Execute(Event event)
     if (tankIndex < 0)
         return false;
 
-    Unit* construct = GetIgnisDrivenConstruct(botAI, bot);
+    Unit* construct = GetIgnisHeldConstruct(botAI, bot);
     if (!construct)
         return false;
 

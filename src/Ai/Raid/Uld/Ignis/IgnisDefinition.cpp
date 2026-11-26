@@ -17,6 +17,7 @@
 #include "IgnisHealing.h"
 #include "IgnisKite.h"
 #include "IgnisMultipliers.h"
+#include "IgnisState.h"
 #include "IgnisTriggers.h"
 
 using namespace UldIgnis;
@@ -80,6 +81,8 @@ void DefineIgnis(EncounterBuilder& e)
                    Family::DpsAssist | Family::TankAssist | Family::AttackRti);
 
     e.Multiplier<IgnisFlameJetsHoldCastMultiplier>(Family::Spell);
+
+    e.Tick(&TickIgnis);
 }
 }
 

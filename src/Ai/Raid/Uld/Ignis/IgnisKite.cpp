@@ -23,9 +23,18 @@ using namespace EncounterHelpers;
 
 namespace UldIgnis
 {
-static std::unordered_map<ObjectGuid, ObjectGuid>& IgnisDrivenConstructsFor(Player* tank)
+namespace
 {
-    return ignisTankDrivenConstructGuid.For(tank->GetInstanceId());
+Unit* HeldIgnisConstruct(std::unordered_map<ObjectGuid, ObjectGuid> const& driven, PlayerbotAI* botAI, Player* tank)
+{
+    auto const held = driven.find(tank->GetGUID());
+    if (held == driven.end())
+        return nullptr;
+
+    Unit* construct = botAI->GetUnit(held->second);
+
+    return IsIgnisConstructActivated(construct) && !IsIgnisConstructBrittle(construct) ? construct : nullptr;
+}
 }
 
 Unit* GetIgnisHeldConstruct(PlayerbotAI* botAI, Player* tank)
@@ -33,32 +42,19 @@ Unit* GetIgnisHeldConstruct(PlayerbotAI* botAI, Player* tank)
     if (!tank)
         return nullptr;
 
-    uint32 const instanceId = tank->GetInstanceId();
-    if (!instanceId)
+    IgnisState const* state = IgnisStateOf(tank);
+    if (!state)
         return nullptr;
 
-    auto* driven = ignisTankDrivenConstructGuid.Find(instanceId);
-    if (!driven)
-        return nullptr;
-
-    auto const held = driven->find(tank->GetGUID());
-    if (held == driven->end())
-        return nullptr;
-
-    Unit* construct = botAI->GetUnit(held->second);
-
-    return IsIgnisConstructActivated(construct) && !IsIgnisConstructBrittle(construct) ? construct : nullptr;
+    return HeldIgnisConstruct(state->driven, botAI, tank);
 }
 
-Unit* GetIgnisDrivenConstruct(PlayerbotAI* botAI, Player* tank)
+void ElectIgnisDrivenConstruct(IgnisState& state, PlayerbotAI* botAI, Player* tank)
 {
-    if (!tank)
-        return nullptr;
+    if (HeldIgnisConstruct(state.driven, botAI, tank))
+        return;
 
-    if (Unit* held = GetIgnisHeldConstruct(botAI, tank))
-        return held;
-
-    auto& driven = IgnisDrivenConstructsFor(tank);
+    auto& driven = state.driven;
 
     ObjectGuid const tankGuid = tank->GetGUID();
     driven.erase(tankGuid);
@@ -76,11 +72,9 @@ Unit* GetIgnisDrivenConstruct(PlayerbotAI* botAI, Player* tank)
     });
 
     if (!construct)
-        return nullptr;
+        return;
 
     driven[tankGuid] = construct->GetGUID();
-
-    return construct;
 }
 
 Unit* GetIgnisAssignedScorchedGround(PlayerbotAI* /*botAI*/, WorldObject const* from, int8 tankIndex)
@@ -163,6 +157,6 @@ bool IsIgnisConstructTankDue(PlayerbotAI* botAI, Player* bot)
     if (GetIgnisConstructTankIndex(bot) < 0)
         return false;
 
-    return GetIgnisDrivenConstruct(botAI, bot) != nullptr;
+    return GetIgnisHeldConstruct(botAI, bot) != nullptr;
 }
 }
