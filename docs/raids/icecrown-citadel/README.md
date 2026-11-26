@@ -383,8 +383,7 @@ id.
   16 s (the listener evicts at 9 s only on the next cast), Festergut uses 5 yd, 8.5 s.
 - **Vile Gas**: Putricide's balcony cast on Rotface heroic, 69240 remapped by the `Spell` constructor to
   73019 (10H) or 73020 (25H), so it is matched through `GetSpellIdForDifficulty`, and on Putricide's
-  entry, since Festergut casts the same spell himself. Notes `rf.vilegas`
-  on the victim; no Rotface code reads `rotfaceVileGas` any more.
+  entry, since Festergut casts the same spell himself. Notes `rf.vilegas` on the victim.
 - **Defile** 72762, a 2 s cast with no difficulty row, read at `OnSpellPrepare`, the cast's start
   (`OnSpellCast` fires at its end, too late for bots to move out). Notes `lk.defile` on
   the target and a 10 yd hazard circle (the script's 10 × scale, spawn scale 1) for the cast time;

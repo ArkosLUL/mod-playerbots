@@ -29,12 +29,6 @@ namespace IcecrownHelpers
         uint32 castTime = 0;
     };
 
-    struct VileGasVictim
-    {
-        ObjectGuid victimGuid;
-        uint32 castTime = 0;
-    };
-
     struct WinterStageState
     {
         uint32 startMs;
@@ -78,7 +72,6 @@ namespace IcecrownHelpers
         std::vector<MalleableGooImpact> malleableGoo;
         std::map<ObjectGuid, uint32> festergutGooWaitUntil;
         DefileCastInfo defileCast;
-        VileGasVictim rotfaceVileGas;
         std::map<ObjectGuid, uint32> rotfaceVileGasWaitUntil;
         std::map<ObjectGuid, uint32> lastTauntMs;
         std::map<ObjectGuid, uint32> lastCcMs;

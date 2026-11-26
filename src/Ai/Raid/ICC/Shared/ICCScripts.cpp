@@ -98,11 +98,6 @@ public:
         if (!target || !target->IsPlayer())
             return;
 
-        IcecrownHelpers::VileGasVictim& entry =
-            IcecrownHelpers::IccState(caster->GetMap()->GetInstanceId()).rotfaceVileGas;
-        entry.victimGuid = target->GetGUID();
-        entry.castTime = getMSTime();
-
         RaidObs::Note(target->ToPlayer(), "rf.vilegas", std::to_string(spellInfo->Id));
     }
 };
