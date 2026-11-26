@@ -832,6 +832,7 @@ RE_NAMESPACE_HEAD = re.compile(r"\bnamespace\s*([\w:]*)\s*$")
 RE_TYPE_HEAD = re.compile(r"\b(?:class|struct|union|enum)\b")
 RE_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'')
 RE_MUTABLE = re.compile(r"\bmutable\b")
+RE_PATH_INCLUDE = re.compile(r'^\s*#\s*include\s*"[^"]*/[^"]*"')
 
 
 def raid_layout_parts(rel: str) -> list[str] | None:
@@ -848,7 +849,25 @@ BRAIN_PREFIXES = ("UldEncounter_", "ToCHelpers_", "ICCHelpers_")
 def _split_folder(raid: str, folder: str) -> bool:
     path = SRC / "Ai" / "Raid" / raid / folder
     return (folder not in ("Shared", "RaidWide") and path.is_dir()
-            and not any(file.name.startswith(BRAIN_PREFIXES) for file in path.iterdir()))
+            and not any(file.name.startswith(BRAIN_PREFIXES) for file in path.rglob("*")))
+
+
+@functools.lru_cache(maxsize=None)
+def definition_stems(raid: str, folder: str) -> tuple[str, ...]:
+    return tuple(sorted(path.name.removesuffix("Definition.cpp")
+                        for path in (SRC / "Ai" / "Raid" / raid / folder).rglob("*Definition.cpp")))
+
+
+LAYOUT_ROLES = (("State", ("State", "StateWrite", "Tick")), ("Classes", ("Actions", "Triggers", "Multipliers")))
+
+
+def boss_layout_path(raid: str, folder: str, file_name: str) -> str:
+    name = file_name.rsplit(".", 1)[0]
+    stems = [stem for stem in definition_stems(raid, folder) if stem != folder and name.startswith(stem)]
+    parts = [max(stems, key=len)] if stems else []
+    if name != folder and not name.endswith("Definition"):
+        parts.append(next((role for role, endings in LAYOUT_ROLES if name.endswith(endings)), "Jobs"))
+    return "/".join([*parts, file_name])
 
 
 def shaped_folder(rel: str) -> str | None:
@@ -1069,9 +1088,7 @@ def namespace_functions(src: Source) -> list[NamespaceFunction]:
 
 @functools.lru_cache(maxsize=None)
 def folder_names(raid: str, folder: str) -> tuple[str, ...]:
-    stems = sorted(path.name.removesuffix("Definition.cpp")
-                   for path in (SRC / "Ai" / "Raid" / raid / folder).glob("*Definition.cpp"))
-    return (folder, *(stem for stem in stems if stem and folder not in stem))
+    return (folder, *(stem for stem in definition_stems(raid, folder) if stem and folder not in stem))
 
 
 def free_functions_outside(src: Source, names: tuple[str, ...]) -> list[tuple[int, str]]:
@@ -1116,6 +1133,27 @@ def check_boss_shape(sources) -> list[Finding]:
     return out
 
 
+def check_boss_layout(sources) -> list[Finding]:
+    out = []
+    for src in sources:
+        parts = raid_layout_parts(src.rel)
+        if not parts:
+            continue
+        folder = shaped_folder(src.rel)
+        if folder:
+            want = boss_layout_path(parts[0], folder, src.path.name)
+            if "/".join(parts[2:]) != want:
+                out.append(Finding("boss-layout", src.rel, 1,
+                                   f"belongs at src/Ai/Raid/{parts[0]}/{folder}/{want}: a boss folder groups its "
+                                   f"files by stem, then State/, Classes/ and Jobs/"))
+        for number, line in enumerate(src.lines, 1):
+            if RE_PATH_INCLUDE.match(line):
+                out.append(Finding("boss-layout", src.rel, number,
+                                   "include with a path: raid includes are bare names, and a subfolder name like "
+                                   "State/ exists in every boss folder"))
+    return out
+
+
 CHECKS = {
     "unresolved": (check_unresolved, True),
     "orphan-creators": (check_orphan_creators, True),
@@ -1134,6 +1172,7 @@ CHECKS = {
     "file-name": (check_file_names, False),
     "state-write": (check_state_write, False),
     "boss-shape": (check_boss_shape, False),
+    "boss-layout": (check_boss_layout, False),
 }
 
 
