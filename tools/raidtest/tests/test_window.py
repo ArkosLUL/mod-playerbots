@@ -415,6 +415,16 @@ class WindowTest(unittest.TestCase):
         self.assertIn("on uld3 left .dc test status without a record in DC's run log |", self.header_row(1))
         self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
 
+    def test_a_skipped_pool_rests_before_the_next_job_takes_it(self):
+        self.server.refuse = {(XT, "uld2"): "Test run not started: no roster pool 'uld2'"}
+        self.assertEqual(self.window([job(XT), job(IGNIS)]), 0)
+        self.assertEqual(self.started().count((XT, "uld2")), 3)
+        skipped, taken = self.start_times(XT, "uld2")[-1], self.start_times(IGNIS, "uld2")[0]
+        self.assertGreaterEqual(taken - skipped, window.BACKOFF_S)
+        self.assertIn("| done | uld1 1/1, uld2 0/0, uld3 1/1 | uld2: 3 tries failed before a pull, the last: "
+                      "DC refused", self.header_row(1))
+        self.assertEqual(self.counted(2), {"uld1": 1, "uld2": 1, "uld3": 1})
+
     def test_a_job_whose_first_three_pools_fail_before_a_pull_fails(self):
         self.server.setup_fail = {(XT, pool): 9 for pool in ("uld1", "uld2", "uld3")}
         self.assertEqual(self.window([job(XT), job(IGNIS)]), 3)

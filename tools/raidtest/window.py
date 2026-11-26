@@ -4,9 +4,10 @@ Job order is priority. Whenever a pool is free it takes the earliest job that st
 and max_raids caps the DC runs in flight across both raids, of which at most START_BATCH start per poll.
 A job wants pulls on a pool until the pool has `pulls` valid pulls built after the job's head or has run
 `cap` pulls in this window. A refused start, or a run that ends without a pull or without a record, is a
-try that failed before a pull: no job starts on that pool for BACKOFF_S times the job's failed tries there,
-then the job tries it again, and once its RETRIES retries failed too the job skips the pool. The job fails
-as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going
+try that failed before a pull: once it is read, no job starts on that pool for BACKOFF_S times the job's
+failed tries there, then the job tries it again; once its RETRIES retries failed too the job skips the pool,
+which then rests BACKOFF_S before another job takes it. Another job may take the pool between the run
+leaving status and being read, as with any pool. The job fails as a whole once each of the first FIRST_POOLS pools it tried has failed so and none of its runs, the going
 ones read in first, reached a pull, or once every pool of it is skipped. A build older than a job's head
 fails every job whose head it predates. SOAP going away or a crash raises Stop, and every run still going
 is stopped first.
@@ -310,6 +311,9 @@ class Window:
             job.failed = reason
             self.say(f"{job.name} failed, its other pools stop taking it: {reason}")
 
+    def rest(self, pool: str, seconds: float) -> None:
+        self.resting[pool] = max(self.resting.get(pool, 0.0), self.deps.clock() + seconds)
+
     def missed(self, job: Job, pool: str, reason: str) -> None:
         if job.failed:
             return
@@ -317,6 +321,7 @@ class Window:
         misses = job.misses[pool] = job.misses.get(pool, 0) + 1
         job.last_miss = reason
         if misses > RETRIES:
+            self.rest(pool, BACKOFF_S)
             job.skipped[pool] = f"{misses} tries failed before a pull, the last: {reason}"
             self.say(f"{job.name}: skips {pool} after {job.skipped[pool]}")
             if all(name in job.skipped for name in job.pools):
@@ -324,7 +329,7 @@ class Window:
                 return
         else:
             wait = BACKOFF_S * misses
-            self.resting[pool] = max(self.resting.get(pool, 0.0), self.deps.clock() + wait)
+            self.rest(pool, wait)
             self.say(f"{job.name}: {pool} rests {wait:.0f} s, then retry {misses} of {RETRIES}: {reason}")
         if not held and job.first_pools_missed() and self.runs_of(job):
             self.say(f"{job.name}: each of its first {FIRST_POOLS} pools failed before a pull, so it starts no new "
