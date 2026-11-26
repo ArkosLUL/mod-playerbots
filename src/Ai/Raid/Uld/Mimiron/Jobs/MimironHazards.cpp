@@ -273,6 +273,17 @@ MimironRapidBurstWindow ReadMimironRapidBurstWindow(PlayerbotAI* botAI, Player* 
 
     return window;
 }
+
+bool IsMimironSirenScreened(Player* bot)
+{
+    if (!bot || !bot->GetMap()->Is25ManRaid())
+        return false;
+
+    if (PlayerbotAI::IsCaster(bot) || PlayerbotAI::IsHeal(bot))
+        return true;
+
+    return IsMimironBombTank(GET_PLAYERBOT_AI(bot), bot);
+}
 }
 
 bool IsMimironSpotMineSafe(Player* bot, Position const& dest, float clearance)
@@ -343,10 +354,7 @@ bool IsMimironSpotFireBotSafe(Player* bot, MimironFirefighterHazards const& haza
     if (hazards.fireBots.empty())
         return true;
 
-    bool const silenced = bot && (PlayerbotAI::IsCaster(bot) || PlayerbotAI::IsHeal(bot)) &&
-                          bot->GetMap()->Is25ManRaid();
-
-    if (silenced)
+    if (IsMimironSirenScreened(bot))
         for (Position const& fireBot : hazards.fireBots)
             if (dest.GetExactDist2d(fireBot.GetPositionX(), fireBot.GetPositionY()) < sirenRadius)
                 return false;

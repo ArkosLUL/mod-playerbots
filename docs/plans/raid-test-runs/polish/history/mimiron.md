@@ -1,6 +1,6 @@
 # Mimiron polish history
 
-Rounds 1-23 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
+Rounds 1-25 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
 
 ## Round 1 (build 02925e260, DC 5443dbc)
 
@@ -2637,3 +2637,69 @@ With none left (most pulls) the fix is not exercised.
   race); (c) leave it and waive the 10n stop rule for Mimiron. Recommendation: (a).
 
 **Shared code:** none (Mimiron fire bot fold, reader and its test, findings doc, this log).
+
+## Round 25 (build 0200b8827, round 23's code, stock spawn)
+
+**Data:** window 50 (`window50-mimiron.md`, 25n, one pull per pool). Traces `603_<inst>_mimiron_<epoch>`:
+uld1 `25_1795615039`, uld2 `26_1795615062`, uld3 `27_1795615070`, uld4 `28_1795615233`, uld5
+`29_1795615273`, uld6 `30_1795615427`. Hard mode real in all six (64563 at 7.08-7.14 s, 64582 cast).
+Scratch `mim25/` (bomb hits over 99 traces, spray stats and a ladder replay over the last 40).
+
+| Pool | Out | Deaths |
+|---|---|---|
+| uld1 A | wipe 10:24 | 32: P4 Frost Bomb (healer 6:41), Hand Pulse 18 from 7:17, mines 2, then Self Repair: Plasma Ball 5, MK II 5, Flames 2 |
+| uld2 B | **kill** 9:35 | 3: P3 Water Spray 2 (6:16); P4 Flames |
+| uld3 C | **kill** 9:09 | 2: mines (P1, P4) |
+| uld4 A | **kill** 9:34 | 8: P2 Rapid Burst; P3 Water Spray 4, Bomb Bot; P4 Frost Bomb (healer 7:15), Hand Pulse |
+| uld5 B | **kill** 9:28 | 12: P2 Rapid Burst; P3 Bomb Bot 3; P4 Hand Pulse 8 (after 8:43) |
+| uld6 C | **kill** 8:44 | 1: P2 Rapid Burst |
+
+**Stop rules:** not polished (A open on this build; 10n B and C open on window 49's). Not stuck: `spray
+unsafe` was picked once before (r5), the Frost Bomb escape bearing never.
+
+**Verdict on round 24:** none, its build has no pulls. Round 23 (bear bomb tank) held again: every B and C
+bomb tank in a bear form, uld2 and uld6 5 of 5 and 4 of 4 taunted on him; uld5 taunted 2 of 4.
+
+**Failure picked: Water Spray escapes refused on every step (bug).** `MimironFireBotAction`
+(`UldActions_Mimiron.cpp:1171`) tried the lane edge (5 yd less the bot's offset) and the far side (5
+plus it); with six fire bots round the melee (12 lanes) both land in other lanes, so the fan logged
+`spray none` and `spray unsafe` every tick and the bot stood in its line until the spray came. uld2
+6:12.7-6:16.7: Uldyar, Uldyag and the tank Uldyaa 4 s in a lane, two dead; uld4 6:13.9-6:17.2 Ulduax 3 s,
+dead. Last 40 traces: 142 hits, 30 dead, 10 of them within 3.5 s of a `spray unsafe` (37 hits). Replay of
+the 170 stuck moments (lanes rebuilt as the C++ does): 25 not in a lane by the model, 40 cleared at the
+edge step (the model's lanes differ), 80 at 8 yd, 25 at 12, none unresolved; out of every lane in a
+median 0.8 s, at most 1.6.
+
+**Second, independent and small: the Frost Bomb escape's 112.5° bearings (bug).** The fan takes the hop
+onto 34 yd at any bearing to ±112.5°; past 90° the leg passes closer to the bomb than it starts, at
+112.5° from 31 yd down to 28.6 over 30 yd. Over 60 traces the ±112.5° legs were 158 of 5,053 escapes and
+the last leg before 11 of 20 blast hits on an escaping bot (9 dead); ±22.5-45° 1,020 legs, none. uld4
+7:13.7: `combat formation move` took Ulduab 32.7→31 yd, the escape went `ok +113` (bearings to 90°
+refused for mines and fire), hit at 29.2 yd.
+
+**Fix** (Mimiron only, hard mode, 10 and 25, with or without a player):
+
+- After the edge step both sides repeat at 8 and 12 yd (`ULDUAR_MIMIRON_FIREBOT_SPRAY_ESCAPE_LADDER`,
+  notes `spray+8`, `spray+12`); only the last rung's far side takes the unscreened fallback.
+- The Frost Bomb escape fan refuses a bearing past 90° (`ULDUAR_MIMIRON_FROST_BOMB_FAN_MAX`, counted as
+  `bomb`); with all to 90° refused, the unit flee's fallback walks straight away.
+- Reader: `--firebots` adds the `spray unsafe` notes, the Water Spray hits and deaths within 3 s of one,
+  and ladder legs by rung, and counts a ladder leg as a spray step for walk-backs; `--bomb` adds escape
+  legs past 90° and the blast hits whose victim's last escape was one. Tests for both. Findings doc:
+  both fixes and the reader lines.
+
+**Next window should show** (`--firebots`, `--bomb`): P3 `spray escapes refused on every rung` near 0
+(window 50: uld2 133, uld4 20) with `ladder legs +8`/`+12` in their place, Water Spray deaths at 1 or
+fewer a pull; `escape legs past 90 deg` 0 and no blast hit after an escape. Round 24's check stands: after
+an H3 that leaves fire bots, P4 closes with none.
+
+**Not picked.**
+
+- uld1's stranded healer: needs navprobe of the east edge before a detour bound (State, failure 1).
+- The `combat formation move` walk-in into the P4 bomb (Watch); the bearing fix covers uld4's death.
+- uld5's Bomb Bots: 2 of 4 taunted, one on the pile at its first sample.
+- The P4 tank-spot drag under Hand Pulse (uld1 7:11, 39 yd); Hand Pulse in the mana race (Q11 dropped).
+
+**Questions for the user.** None.
+
+**Shared code:** none (Mimiron action and constants, reader and its test, findings doc, this log).
