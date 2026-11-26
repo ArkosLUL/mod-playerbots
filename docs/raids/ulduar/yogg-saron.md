@@ -1795,8 +1795,9 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   Block are blocked on such a victim (`yogg-saron beacon immunity hold`): an immune victim sheds aggro onto
   somebody else at full power
   ([RML](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)). After the release the
-  dragger walks back to the melee spot until a tank has it or 8 s pass (`return`), since the tank is ~39 yd
-  away and a taunt reaches 30, and guardian control takes it back first (below).
+  dragger walks back to its `YoggSaronPhaseThreeSpot` until a tank has it or 8 s pass (`return`), since the
+  tank is ~39 yd away and a taunt reaches 30, and guardian control takes it back first (below). For a tank
+  that is its pile spot, else its 5 yd leash pulls it back every tick.
   - **A tank holding the pile is covered too**: its own button the moment 2+ Guardians on it carry a 64486
     / 64468 application another Guardian cast (`YoggSaronPileHealedOn`, `…_BEACON_PILE_RESET_GUARDIANS`, at
     any health, by the user's choice, since a failed drag takes the pile from the floor to 50-77% in 6 s),
@@ -2001,13 +2002,14 @@ Consecration and Swipe, both in the healers' reach (`YoggSaronPileSpot`: its pla
 group order, the dead counted so a death moves nobody; `yogg.pilespot`).
 
 **A loose Guardian goes to the tank holding fewer** (`YoggSaronLighterPile`, a tie to the lower guid): the
-other leaves it while that tank is at 50%+, on the platform, not dragging, returning or shedding, not stunned,
-charmed or silenced, with its taunt or Righteous Defense off cooldown, until the Guardian is within 15 yd of
-its non-tank victim (`…_PILE_SHARE_LAST_YD`); past that, it takes one the lighter tank never taunted (a human
-holding fewer has that job). Chain, swap and shed taunts never wait, nor does a drag return, already on its
-dragger. `--phase3` `pile split`: each tank's median distance to its spot, mean Guardians on each to the first
-tank death, first takes by the lighter tank, tied and heavier (one pile, 30 pulls: 151, 81 and 210; means 3.3
-and 1.4).
+other leaves it while that tank is at 50%+, on the platform, not staged for a drag, dragging, returning or
+shedding, not stunned, charmed or silenced, with its taunt or Righteous Defense off cooldown, until the
+Guardian is within 15 yd of its non-tank victim (`…_PILE_SHARE_LAST_YD`); past that, it takes one the lighter
+tank never taunted (a human holding fewer has that job). A staged tank always reads lighter (the dragger order
+skips a tank any Guardian is on) and never taunts (its stage node outranks guardian control). Chain, swap and
+shed taunts never wait, nor does a drag return, already on its dragger. `--phase3` `pile split`: each tank's
+median distance to its spot, mean Guardians on each to the first tank death, first takes by the lighter tank,
+tied and heavier (one pile, 30 pulls: 151, 81 and 210; means 3.3 and 1.4).
 
 **The swap stays for a tank under 50%.** When the holder drops under 50% (`…_TANK_SWAP_PCT`) with 3+
 Guardians, more than the other tank has, a tank at 70%+ not dragging takes the pile

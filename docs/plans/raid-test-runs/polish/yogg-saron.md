@@ -106,8 +106,9 @@ the pull. Older leads: history, rounds 17-20.
 - r33 a hunter dragger presses Deterrence and stands facing its mark: working, kept.
 - r34 Deterrence at the mark's melee reach + 10 yd; a hunter with it cooling drags after those with it: working,
   kept (hunters killed before the heal 4 of 27 → 2 of 29; pressed shots struck before the press 2 of 16 → 0 of 23).
-- r35 two piles 15 yd apart, a loose Guardian left to the tank holding fewer, tanks hit only their own or loose
-  Guardians, else Yogg (Q7): pending. Pile spots not navprobed (orchestrator).
+- r35 two piles 15 yd apart, a loose Guardian left to the tank holding fewer (never one staged for a drag),
+  tanks hit only their own or loose Guardians, else Yogg, a tank's drag return ends at its pile (Q7): pending.
+  Pile spots not navprobed (orchestrator).
 
 **Tried and rejected.**
 
@@ -197,6 +198,12 @@ takes by a tank 151 went to the tank holding fewer, 81 tied, 210 to the one hold
 
 Same at 10 and 25, normal and hard mode; a human tank takes its slot in group order. Doc: `yogg-saron.md` "The
 tanks in phase 3".
+
+**Review fixes.** A tank dragger's `return` walked to the melee spot while its leash walked it to its pile, each
+tick undoing the other (tanks returned 22 marks in window 56): `ReturnHealed` now walks to
+`YoggSaronPhaseThreeSpot` (`YoggSaronActions.cpp`). `YoggSaronLighterPile` waited on a tank staged for a drag,
+which holds none and never taunts while its stage node outranks the control (8 of 107 stage picks held a tank):
+it now skips one (`YoggSaronTanks.cpp`).
 
 **Next window must show:** `pile split` spots each tank within ~3 yd of its own (north and south); the means to the
 first tank death closer than 3.3 / 1.4; first takes by the lighter tank over 60% (151 of 442); the first tank death

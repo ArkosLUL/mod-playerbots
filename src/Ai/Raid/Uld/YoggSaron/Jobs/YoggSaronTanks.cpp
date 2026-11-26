@@ -250,7 +250,8 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
 
     Unit* victim = guardian->GetVictim();
     return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
-           tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) && !tank->HasSpellCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
+           tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
+           !tank->HasSpellCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
 }
 
@@ -269,7 +270,7 @@ Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
         if (!member || member == bot || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
             !PlayerbotAI::IsTank(member) || member->GetHealthPct() < ULDUAR_YOGG_SARON_TANK_SWAP_PCT ||
             member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT ||
-            YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member) ||
+            YoggSaronBeaconStageSpot(member) || YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member) ||
             (state && state->tankSwap.from == member->GetGUID() && YoggSaronTankSwapLive(bot, *state)) ||
             !YoggSaronTankTauntReady(member, guardian))
             continue;

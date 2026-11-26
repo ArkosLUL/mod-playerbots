@@ -1478,7 +1478,7 @@ bool YoggSaronBeaconDragAction::ReturnHealed()
         return true;
     }
 
-    Position const& spot = ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT;
+    Position const& spot = YoggSaronPhaseThreeSpot(bot);
     if (bot->GetExactDist2d(spot) <= ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS ||
         !YoggSaronWalkMakingProgress(botAI, "beaconreturn", spot))
         return false;
