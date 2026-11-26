@@ -8,10 +8,13 @@
 
 #include "Creature.h"
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Putricide.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "PutricideCommon.h"
+#include "PutricideTargets.h"
 #include "RaidCombatHelpers.h"
+
+using namespace IccPutricide;
 
 namespace
 {

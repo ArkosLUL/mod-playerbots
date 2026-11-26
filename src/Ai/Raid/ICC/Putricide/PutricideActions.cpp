@@ -16,11 +16,23 @@
 #include "ICCSharedHelpers.h"
 #include "LastMovementValue.h"
 #include "Playerbots.h"
+#include "PutricideAbomination.h"
+#include "PutricideCommon.h"
+#include "PutricideDodge.h"
+#include "PutricideKite.h"
+#include "PutricidePlague.h"
+#include "PutricideStack.h"
+#include "PutricideStands.h"
+#include "PutricideState.h"
+#include "PutricideTanks.h"
+#include "PutricideTargets.h"
 #include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "Vehicle.h"
+
+using namespace IccPutricide;
 
 namespace
 {
@@ -31,18 +43,6 @@ constexpr float FOLLOW_REAIM = 1.0f;
 constexpr float DRIVE_REAIM = 2.0f;
 constexpr uint32 DRINK_RETRY_MS = 2000;
 constexpr uint32 VEHICLE_SPELL_RECOVERY_MS = 1000;
-
-void NoteDerived(Player* bot, char const* key, std::string const& value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
-
-void NoteDerived(Player* bot, char const* key, char const* value)
-{
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, key, value);
-}
 
 MovementPriority Below(MovementPriority priority)
 {

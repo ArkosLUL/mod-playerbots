@@ -7,8 +7,8 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_PUTRICIDE_H
 #define PLAYERBOTS_ICCTRIGGERS_PUTRICIDE_H
 
-#include "ICCHelpers_Putricide.h"
 #include "ICCRaidWideTriggers.h"
+#include "PutricideTargets.h"
 #include "Trigger.h"
 
 class IccPutricideDodgeTrigger : public Trigger
@@ -88,7 +88,7 @@ class IccPutricideTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc putricide target";
 
-    IccPutricideTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetPpTarget) {}
+    IccPutricideTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccPutricide::GetPpTarget) {}
 };
 
 class IccPutricideStandTrigger : public Trigger

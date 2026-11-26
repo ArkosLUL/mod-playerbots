@@ -7,6 +7,22 @@
 #ifndef PLAYERBOTS_ICCPUTRICIDE_H
 #define PLAYERBOTS_ICCPUTRICIDE_H
 
-#include "ICCHelpers_Putricide.h"
+#include <vector>
+
+#include "Define.h"
+#include "RaidBurstWindow.h"
+
+class PlayerbotAI;
+
+namespace IccPutricide
+{
+RaidBurstWindow IccPutricideBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& GetPpOpenerBosses(PlayerbotAI* botAI);
+uint8 IccPutricideResistSchools(PlayerbotAI* botAI, uint8 previous);
+}
+
+using IccPutricide::GetPpOpenerBosses;
+using IccPutricide::IccPutricideBurstWindow;
+using IccPutricide::IccPutricideResistSchools;
 
 #endif

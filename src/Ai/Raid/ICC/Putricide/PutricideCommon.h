@@ -4,22 +4,24 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_PUTRICIDE_H
-#define PLAYERBOTS_ICCHELPERS_PUTRICIDE_H
+#ifndef PLAYERBOTS_ICCPUTRICIDECOMMON_H
+#define PLAYERBOTS_ICCPUTRICIDECOMMON_H
 
+#include <cmath>
 #include <string>
 #include <vector>
 
 #include "Define.h"
+#include "ObjectGuid.h"
 #include "Position.h"
-#include "RaidBurstWindow.h"
 
 class Creature;
-class GameObject;
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccPutricide
+{
 constexpr uint32 NPC_PP_PUTRICIDE = 36678;
 constexpr uint32 NPC_PP_VOLATILE_OOZE = 37697;
 constexpr uint32 NPC_PP_GAS_CLOUD = 37562;
@@ -70,69 +72,31 @@ constexpr float PP_CARRIER_CLEAR = 4.5f;
 constexpr float PP_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float PP_TANK_LAST_RESORT_PCT = 25.0f;
 
+constexpr float PI_F = static_cast<float>(M_PI);
+constexpr float ROOM_RADIUS = 42.0f;
+constexpr float PUDDLE_GROWTH = 1.0f;
+constexpr uint32 BLAST_ARMED_MS = 8000;
+constexpr float DODGE_TRIGGER = 0.5f;
+constexpr float DODGE_MARGIN = 2.5f;
+constexpr float DODGE_TIGHT = 0.75f;
+constexpr float DODGE_SWEEP_RADIUS = 30.0f;
+
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void NoteDerived(Player* bot, char const* key, std::string const& value);
+void NoteDerived(Player* bot, char const* key, char const* value);
+uint8 PhaseOf(Unit* boss);
+std::vector<Player*> MembersOnMap(Player* bot);
+Player* MemberOf(Player* bot, ObjectGuid guid);
+float MeleeRange(Creature* boss);
+Creature* PutricideUnit(Player* bot);
+Creature* RiddenAbomination(Player* bot);
+bool IsTauntDps(Player* member);
+
 uint8 IccPutricidePhase(Player* bot, Unit* boss);
 
 Creature* GetPpBoss(PlayerbotAI* botAI);
 bool IsPpLive(PlayerbotAI* botAI);
-
-Unit* GetPpTarget(PlayerbotAI* botAI);
-
-char const* GetPpHazardKind(PlayerbotAI* botAI);
-bool FindPpDodgeSpot(PlayerbotAI* botAI, Position& spot, bool& interrupt, std::string& branch);
-bool IsPpDodgeSpotClear(PlayerbotAI* botAI, Position const& spot);
-
-bool IsPpKiter(PlayerbotAI* botAI);
-bool GetPpKiteLeg(PlayerbotAI* botAI, Position& spot, char const*& branch);
-bool IsPpKiteLegSafe(PlayerbotAI* botAI, Position const& spot);
-void CommitPpKiteLeg(PlayerbotAI* botAI, Position const& to);
-
-bool GetPpStackWalk(PlayerbotAI* botAI, Position& spot);
-bool IsPpStacking(PlayerbotAI* botAI);
-
-bool IsPpPlagueCarrier(PlayerbotAI* botAI);
-bool IsPpPlagueReceiving(PlayerbotAI* botAI);
-bool GetPpPlagueWalk(PlayerbotAI* botAI, Position& spot, char const*& branch);
-
-enum class PpAbomDuty : uint8
-{
-    None,
-    Drink,
-    Spit,
-    Eat,
-    Slash,
-    Exit
-};
-
-struct PpAbomPlan
-{
-    PpAbomDuty duty = PpAbomDuty::None;
-    Unit* target = nullptr;
-    GameObject* table = nullptr;
-    Position spot;
-    bool walk = false;
-    bool cast = false;
-};
-
-bool IsPpDriver(PlayerbotAI* botAI);
-bool IsPpDriving(PlayerbotAI* botAI);
-bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan);
-char const* PpAbomDutyName(PpAbomDuty duty);
-
-bool IsPpSwapTaunter(PlayerbotAI* botAI, uint32& defensive, bool& taunt);
-
-bool IsPpBraked(PlayerbotAI* botAI);
-
-uint32 GetPpTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsPpTankDefensiveHeld(PlayerbotAI* botAI);
-
-bool IsPpHoldingStand(PlayerbotAI* botAI);
-bool GetPpStandWalk(PlayerbotAI* botAI, Position& spot);
-bool IsPpMovementOwned(PlayerbotAI* botAI);
-
-RaidBurstWindow IccPutricideBurstWindow(PlayerbotAI* botAI);
-std::vector<uint32> const& GetPpOpenerBosses(PlayerbotAI* botAI);
-uint8 IccPutricideResistSchools(PlayerbotAI* botAI, uint8 previous);
-
-void TickPpEncounter(PlayerbotAI* botAI);
+}
 
 #endif

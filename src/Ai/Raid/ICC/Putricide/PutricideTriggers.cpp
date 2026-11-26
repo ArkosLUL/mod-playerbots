@@ -9,6 +9,16 @@
 #include "Creature.h"
 #include "Playerbots.h"
 #include "Position.h"
+#include "PutricideAbomination.h"
+#include "PutricideCommon.h"
+#include "PutricideDodge.h"
+#include "PutricideKite.h"
+#include "PutricidePlague.h"
+#include "PutricideStack.h"
+#include "PutricideStands.h"
+#include "PutricideTanks.h"
+
+using namespace IccPutricide;
 
 bool IccPutricideDodgeTrigger::IsActive() { return GetPpHazardKind(botAI) != nullptr; }
 
