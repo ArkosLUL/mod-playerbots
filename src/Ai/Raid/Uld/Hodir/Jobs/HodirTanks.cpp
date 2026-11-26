@@ -82,6 +82,19 @@ bool IsHodirTankDefensiveHeld(PlayerbotAI* botAI)
     return IsHodirEngaged(botAI) && botAI->GetBot()->GetHealthPct() >= ULDUAR_HODIR_TANK_DEFENSIVE_LAST_RESORT_PCT;
 }
 
+static float HodirHoldBearing(Unit* hodir, Position const& point)
+{
+    float const aim =
+        std::atan2(point.GetPositionY() - hodir->GetPositionY(), point.GetPositionX() - hodir->GetPositionX());
+
+    Unit* victim = hodir->GetVictim();
+    Player* holder = victim ? victim->ToPlayer() : nullptr;
+    if (holder && PlayerbotAI::IsAssistTankOfIndex(holder, 0, true))
+        return aim + static_cast<float>(M_PI) / 2.0f;
+
+    return aim;
+}
+
 void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot)
 {
     Unit* hodir = bot ? GetHodir(botAI) : nullptr;
@@ -132,8 +145,7 @@ void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot)
         hold.offSince = 0;
 
         hold.bearing = hodir->GetExactDist2d(&hold.point) > ULDUAR_HODIR_HOLD_BEARING_MIN_GAP
-                           ? std::atan2(hold.point.GetPositionY() - hodir->GetPositionY(),
-                                        hold.point.GetPositionX() - hodir->GetPositionX())
+                           ? HodirHoldBearing(hodir, hold.point)
                            : ULDUAR_HODIR_HOLD_FALLBACK_BEARING;
     }
     else if (!hodir->isMoving() && hodir->GetExactDist2d(&hold.point) > ULDUAR_HODIR_HOLD_REAIM_GAP)
@@ -143,8 +155,7 @@ void UpdateHodirHold(HodirState& state, PlayerbotAI* botAI, Player* bot)
             hold.offSince = now;
         else if (getMSTimeDiff(hold.offSince, now) >= ULDUAR_HODIR_HOLD_REAIM_MS)
         {
-            hold.bearing = std::atan2(hold.point.GetPositionY() - hodir->GetPositionY(),
-                                      hold.point.GetPositionX() - hodir->GetPositionX());
+            hold.bearing = HodirHoldBearing(hodir, hold.point);
             hold.offSince = 0;
         }
     }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Score a Hodir pull from a RaidObs trace: pace, where he was held, Singed, buffs, Storm Cloud, churn, ice blocks,
-deaths, tanks."""
+"""Score a Hodir pull from a RaidObs trace: pace, where he was held, how far he walked, Singed, buffs, Storm Cloud,
+churn, ice blocks, deaths, tanks."""
 from __future__ import annotations
 
 import bisect
@@ -101,6 +101,7 @@ BUFF_WALK = 15.0
 # What a bot with neither Starlight nor a fire walks; the short one is for a bot that already holds one.
 BUFF_WALK_UNBUFFED = 30.0
 BAND = (15.0, 35.0)
+HOLD_REAIM_GAP = 9.0
 # His melee range against a raider: combat reaches 7.5 and 1.5 plus 4/3. The code reads it live.
 HODIR_MELEE_RANGE = 7.5 + 1.5 + 4.0 / 3.0
 # A Starlight stand may come closer than the band's inner edge, as far in as his melee range.
@@ -142,6 +143,14 @@ BLOCK_FAR_YD = 35.0
 POSITION = "hodir raid position action"
 # A sample counts as moved by the last accepted move this recent.
 MOVER_WINDOW_MS = 4000
+ANCHOR_JUMP_YD = 3.0
+HOLD_EVENT_MERGE_MS = 500
+SETTLE_STILL_YD = 0.3
+SETTLE_HOLD_MS = 1000
+WALK_AFTER_MS = 6000
+PULL_WALK_MS = 8000
+BOSS_STEP_YD = 0.3
+MELEE_RUN_MOVER_MS = 3000
 
 
 # Pure pieces, kept free of the trace so the tests can hand them numbers.
@@ -685,6 +694,50 @@ def victim_stints(samples: list[tuple[int, int]], low: int, high: int) -> list[t
             runs[-1][1] = when
         runs.append([when, high, target])
     return [(start, stop, target) for start, stop, target in runs]
+
+
+def bearing_changes(anchors: list[tuple[int, int, tuple[float, float]]], hold_changes: list[int],
+                    jump: float = ANCHOR_JUMP_YD, near: int = HOLD_EVENT_MERGE_MS) -> list[int]:
+    last: dict[int, tuple[float, float]] = {}
+    out: list[int] = []
+    for when, guid, spot in sorted(anchors):
+        moved = guid in last and math.dist(spot, last[guid]) > jump
+        last[guid] = spot
+        if not moved or any(abs(when - change) < near for change in hold_changes):
+            continue
+        if not out or when - out[-1] >= near:
+            out.append(when)
+    return out
+
+
+def settle_index(path: list[tuple[int, float, float]], still: float = SETTLE_STILL_YD,
+                 hold_ms: int = SETTLE_HOLD_MS) -> int | None:
+    moved = False
+    for index, (when, x, y) in enumerate(path):
+        if index and math.hypot(x - path[index - 1][1], y - path[index - 1][2]) > still:
+            moved = True
+            continue
+        if not moved:
+            continue
+        later = [row for row in path[index:] if row[0] <= when + hold_ms]
+        if later[-1][0] - when >= hold_ms * 0.9 and all(math.hypot(row[1] - x, row[2] - y) < still for row in later):
+            return index
+    return None
+
+
+def walk_cause(when: int, landings: list[int], hold_changes: list[int], reaims: list[int], on_tank: bool) -> str:
+    def recent(times: list[int]) -> bool:
+        return any(0 <= when - mark < WALK_AFTER_MS for mark in times)
+
+    if when < PULL_WALK_MS:
+        return "pull"
+    if recent(landings):
+        return "after a landing"
+    if recent(hold_changes):
+        return "after a hold change"
+    if recent(reaims):
+        return "after a re-aim"
+    return "other" if on_tank else "on a non-tank"
 
 
 # Trace readers.
@@ -1765,9 +1818,146 @@ def show_tanks(trace: Trace) -> None:
               f" button up: {button_up_at_death(death) or 'none'}")
 
 
+def hold_anchors(trace: Trace, tanks: set[int]) -> list[tuple[int, int, tuple[float, float]]]:
+    out = []
+    for rec in notes(trace, "hodir.anchor"):
+        parts = str(rec.get("txt", "")).split(" ")[0].split(",")
+        if rec["g"] not in tanks or len(parts) < 2:
+            continue
+        try:
+            out.append((rec["t"], rec["g"], (float(parts[0]), float(parts[1]))))
+        except ValueError:
+            continue
+    return sorted(out)
+
+
+def melee_reach_loss(trace: Trace, boss: int, end: int, freezes: list[tuple[int, int]]) -> tuple[int, collections.Counter]:
+    movers: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") == 1:
+            movers[rec["g"]].append((rec["t"], str(rec.get("by", ""))))
+    stamps = {guid: [when for when, _ in rows] for guid, rows in movers.items()}
+    melee = {guid for guid in bots(trace) if trace.role(guid) == "melee"}
+    lost: collections.Counter = collections.Counter()
+    alive = 0
+    last: dict[int, tuple[int, float, float, str | None]] = {}
+    him_before = None
+    for snap in frames(trace):
+        when = snap["t"]
+        rows = {row[0]: row for row in snap.get("u", [])}
+        him = rows.get(boss)
+        if not him or not 0 <= when < end:
+            him_before = him or him_before
+            continue
+        for guid in melee:
+            row = rows.get(guid)
+            if not row or row[5] <= 0:
+                last.pop(guid, None)
+                continue
+            before = last.get(guid)
+            if before:
+                alive += when - before[0]
+            if math.hypot(row[1] - him[1], row[2] - him[2]) <= HODIR_MELEE_RANGE:
+                last[guid] = (when, row[1], row[2], None)
+                continue
+            cause = before[3] if before and before[3] else None
+            if cause is None:
+                index = bisect.bisect_right(stamps.get(guid, []), when) - 1
+                mover = movers[guid][index][1] if index >= 0 and when - movers[guid][index][0] < MELEE_RUN_MOVER_MS else ""
+                stepped = before and math.hypot(row[1] - before[1], row[2] - before[2]) > 0.5
+                walked = him_before and math.hypot(him[1] - him_before[1], him[2] - him_before[2]) > 0.5
+                if when < PULL_WALK_MS:
+                    cause = "pull"
+                elif any(low <= when < high for low, high in freezes):
+                    cause = "freeze cast"
+                elif stepped and mover:
+                    cause = mover
+                elif walked:
+                    cause = "Hodir walked"
+                else:
+                    cause = mover or "other"
+            if before:
+                lost[cause] += when - before[0]
+            last[guid] = (when, row[1], row[2], cause)
+        him_before = him
+    return alive, lost
+
+
+def show_walk(trace: Trace) -> None:
+    print("WALK (0-3:00: Hodir's walking by cause, where a new hold or re-aim left him, melee out of his reach)")
+    boss = boss_guid(trace)
+    if boss is None:
+        print("  Hodir was never sampled")
+        return
+    end = min(fight_end(trace), DEADLINE_MS)
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    main = tank_holder(trace)
+    casts = freeze_casts(trace, boss)
+    freezes = [(cast, cast + FREEZE_LANDS_MS) for cast in casts]
+    landings = [cast + FREEZE_LANDS_MS for cast in casts]
+    points = hold_points(trace)
+    marks = [when for when, _ in points]
+    changes = [when for index, (when, point) in enumerate(points)
+               if index == 0 or math.dist(point, points[index - 1][1]) > 0.5]
+    reaims = bearing_changes(hold_anchors(trace, tanks), changes)
+    path = [(when, x, y, target) for when, x, y, _, target in boss_rows(trace, boss)]
+
+    def point_at(when: int) -> tuple[float, float] | None:
+        index = bisect.bisect_right(marks, when) - 1
+        return points[index][1] if index >= 0 else None
+
+    walked: collections.Counter = collections.Counter()
+    for before, row in zip(path, path[1:]):
+        step = math.hypot(row[1] - before[1], row[2] - before[2])
+        if 0 <= row[0] < end and step > BOSS_STEP_YD:
+            walked[walk_cause(row[0], landings, changes, reaims, before[3] in tanks)] += step
+    print(f"  Hodir walked {sum(walked.values()):.0f} yd: "
+          + ", ".join(f"{cause} {yards:.0f}" for cause, yards in walked.most_common()))
+
+    settles: dict[tuple[str, str], list[tuple[float, float]]] = collections.defaultdict(list)
+    for kind, times in (("new hold", [when for when in changes if when > PULL_WALK_MS]), ("re-aim", reaims)):
+        for when in times:
+            if when >= end or any(low - 500 <= when <= high for low, high in freezes):
+                continue
+            segment = [row for row in path if when <= row[0] <= when + 10000]
+            index = settle_index([(row[0], row[1], row[2]) for row in segment]) if len(segment) > 3 else None
+            point = point_at(segment[index][0]) if index is not None else None
+            if index is None or point is None:
+                continue
+            victim = segment[0][3]
+            role = "main tank" if victim == main else ("off-tank" if victim in tanks else "non-tank")
+            trail = sum(math.hypot(b[1] - a[1], b[2] - a[2]) for a, b in zip(segment, segment[1:index + 1]))
+            settles[(kind, role)].append((math.dist((segment[index][1], segment[index][2]), point), trail))
+    print(f"  {len(changes)} hold points, {len(reaims)} re-aims; where he stopped (median off the point, walked):")
+    for (kind, role), rows in sorted(settles.items()):
+        print(f"    {kind:8} on the {role:9} {len(rows):2}x  {statistics.median(r[0] for r in rows):4.1f} yd off,"
+              f" walked {statistics.median(r[1] for r in rows):4.1f} yd")
+
+    blows = frozen_blows_windows(trace, boss)
+    off: collections.Counter = collections.Counter()
+    for when, x, y, _ in path:
+        point = point_at(when)
+        if not 0 <= when < end or point is None:
+            continue
+        inside = "in Frozen Blows" if any(low <= when < high for low, high in blows) else "outside"
+        off[(inside, "n")] += 1
+        off[(inside, "far")] += math.dist((x, y), point) > OFF_POINT_YD
+        off[(inside, "reaim")] += math.dist((x, y), point) > HOLD_REAIM_GAP
+    print("  off the hold point " + ", ".join(
+        f"{inside} >{OFF_POINT_YD:.0f} yd {off[(inside, 'far')] / off[(inside, 'n')] * 100:.0f}%"
+        f" >{HOLD_REAIM_GAP:.0f} yd {off[(inside, 'reaim')] / off[(inside, 'n')] * 100:.0f}%"
+        for inside in ("outside", "in Frozen Blows") if off[(inside, "n")]))
+
+    alive, lost = melee_reach_loss(trace, boss, end, freezes)
+    if alive:
+        print(f"  melee bots out of his reach {sum(lost.values()) / alive * 100:.1f}% of alive time: " + ", ".join(
+            f"{cause} {ms / alive * 100:.1f}" for cause, ms in lost.most_common(6)))
+
+
 SECTIONS = (
     ("pace", "health, boss dps per 15 s, 0-3:00 against the cache pace", show_pace),
     ("hold", "hodir.tankhold windows and the fire gaps after each freeze", show_hold),
+    ("walk", "Hodir's walking by cause, where a new hold or re-aim left him, melee out of his reach", show_walk),
     ("singed", "Singed on the boss by caster kind, modelled stacks", show_singed),
     ("buffs", "Starlight, fire, Storm Power, Biting Cold by role", show_buffs),
     ("storm", "Storm Cloud carries, Storm Power per cloud, collect walks against the carrier", show_storm),

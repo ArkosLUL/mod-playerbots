@@ -106,11 +106,16 @@ the caches at (1967, -204) / (2036, -202), all 35+ yd outside anything derived h
 - **The off-tank stands as far off the point, square to the hold bearing**, so a Frozen Blows taunt
   finds him already inside its chase stop and leaves him on the fire. A tank's Biting Cold hops (or
   fallback ±3 yd legs) run square to him for the same reason: neither end may drag him off the fire.
+- **The bearing aims the tank he is on.** Taken (new hold or re-aim) with the off-tank holding him, it
+  turns a quarter so the off-tank's spot lies past the point; most fires land inside a Frozen Blows
+  window, and aimed at the main tank's spot he trailed toward the off-tank's square one and settled
+  7.3 yd off the point against 5.5 (window 55d).
 - **Parked off the point, he is re-aimed.** He only walks toward whoever holds him, so once shoved past
   the spot (the tank flipping to a shelter after a freeze, a knockback) he parks with it already in
-  reach — 5+ yd off for 80 s of 113 in centre windows, which also put the western Starlight zone
-  inside the 15 yd gap. Still and over `_HOLD_REAIM_GAP` 5 off for `_HOLD_REAIM_MS` 2 s, the bearing is
-  re-taken from where he stands; he normally stops within 1-2 yd.
+  reach. Still and over `_HOLD_REAIM_GAP` **9** off for `_HOLD_REAIM_MS` 2 s, the bearing is re-taken
+  from where he stands. **The hold settles a median 5-6 yd off its point** (p90 ~8 after a re-aim:
+  the tank's 3 yd arrival tolerance plus chase slop), so keep the gap above that: at 5 it fired inside
+  the noise, 8 re-aims a pull, each walking him 6-12 yd and leaving him 5-6 yd off again.
 
 **Singed lands on Hodir, and no `aura` row can show it**
 ([observability](../../systems/observability.md#what-a-trace-cannot-tell-you)). Each proc is a
@@ -708,7 +713,10 @@ boss dps comes off his health column, since `dealt` counts the ice blocks too; a
 comes only from `hodir.dpstarget`, so it reads `?` before the centre-hold build. Shed legs sent onto
 the bot's own spot are refused, so the stall count cannot see them; the reader counts them apart.
 **A Biting Cold death is the victim's own blow**: it casts `62188` on itself. `--deaths` names each
-death's killing spell, stacks and Frozen Blows window. `--tanks` gives per window his time on each tank
+death's killing spell, stacks and Frozen Blows window. `--walk` gives his walking over 0-3:00 by cause
+(the pull, a landing, a new hold, a re-aim, a non-tank on him), where each new hold or re-aim left him
+by the tank he was on, his time off the point in and out of Frozen Blows, and the melee bots' time
+out of his reach by cause. `--tanks` gives per window his time on each tank
 (his snapshot target), the swings each took, every tank button as `node` or `class` (the OK `act` row
 sharing the cast's ms), the `hodir.defensive` values (`idle`, `wait`, `spent`, the button, `covered`,
 `none`), and the button up at each tank death. `--storm` gives clouds, Storm Power a cloud by role, clouds
@@ -770,6 +778,19 @@ all level at the second landing (1:46). From there to 2:52 the two slower ones d
 from two clouds against four: their shamans broke too late to repeat, above), ranged on ice 0.6 /
 1.3 M (their last wave landed at 14.7 / 17.4%, over the 12% skip, where the fast pull's at 11.4%
 went unbroken), and melee uptime the rest.
+
+**Where 0-3:00 loses it** (window 55d, 30 pulls at 226, 16 kept): kept and missed pulls run level to
+the second landing (1:46) and split after it, 269k against 214k to the third landing and 243k against
+198k after it, the misses with damage dealers on Storm Power 32% against 52% and ranged on ice 31% /
+37% against 22% / 2%. Over a pull:
+- Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 go to druid and
+  priest blocks after both mages and shamans are free, which Melt Ice frees anyway; the last wave
+  (third landing, always ~2:34.5) takes 30-150 before 3:00 whenever he is over 12% then, for a fire
+  at ~2:49 at best.
+- Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:
+  285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46.
+- 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
+  are parked by pulse 4, the rest still walking or cut by a dodge.
 
 **Lust waits for the first Toasty Fire** (`hodir lust hold`, `IsHodirLustHeld`), or 30 s into the pull
 (`_LUST_FALLBACK_MS`; first fires come 17-26 s in, ~9 s after the first mage block breaks). Cast at

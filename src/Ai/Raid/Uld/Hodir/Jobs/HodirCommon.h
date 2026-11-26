@@ -141,7 +141,7 @@ inline constexpr float ULDUAR_HODIR_HOLD_FIRE_LEASH = 25.0f;
 
 inline constexpr float ULDUAR_HODIR_HOLD_BEARING_MIN_GAP = 3.0f;
 
-inline constexpr float ULDUAR_HODIR_HOLD_REAIM_GAP = 5.0f;
+inline constexpr float ULDUAR_HODIR_HOLD_REAIM_GAP = 9.0f;
 inline constexpr uint32 ULDUAR_HODIR_HOLD_REAIM_MS = 2000;
 
 inline constexpr float ULDUAR_HODIR_SHUTTLE_HALF_LEG = 3.0f;
