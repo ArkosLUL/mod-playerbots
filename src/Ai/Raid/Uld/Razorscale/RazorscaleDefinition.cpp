@@ -14,8 +14,11 @@
 #include "RazorscaleActions.h"
 #include "UldData.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Razorscale.h"
+#include "RazorscaleCommon.h"
+#include "RazorscaleState.h"
 #include "RazorscaleTriggers.h"
+
+using namespace UldRazorscale;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;
@@ -81,6 +84,8 @@ void DefineRazorscale(EncounterBuilder& e)
     e.Block("razorscale", Role::Any, RazorscaleHoldMovers,
             Family::Reach | Family::ReachHeal | Family::Charge | Family::CombatFormationMove | Family::TankFace |
                 Family::SetBehind | Family::RearFlank | Family::Follow | Family::AvoidAoe);
+
+    e.Tick(&TickRazorscale);
 }
 }
 

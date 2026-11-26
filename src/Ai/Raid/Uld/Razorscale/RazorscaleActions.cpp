@@ -20,7 +20,12 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "UldData.h"
-#include "UldEncounter_Razorscale.h"
+#include "RazorscaleCommon.h"
+#include "RazorscaleHarpoons.h"
+#include "RazorscaleHazards.h"
+#include "RazorscalePositions.h"
+#include "RazorscaleTanks.h"
+#include "RazorscaleTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "RtiValue.h"
@@ -33,6 +38,7 @@
 #include <TankAssistStrategy.h>
 
 using namespace EncounterHelpers;
+using namespace UldRazorscale;
 
 RazorscaleAvoidDevouringFlameAction::FlameScan const& RazorscaleAvoidDevouringFlameAction::Scan()
 {
@@ -138,18 +144,7 @@ bool RazorscaleAvoidSentinelAction::Execute(Event /*event*/)
 
 bool RazorscaleAvoidSentinelAction::isUseful()
 {
-    if (!PlayerbotAI::IsRanged(bot))
-        return false;
-
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
-    {
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
-            bot->GetDistance2d(unit) < RazorscaleBossHelper::SENTINEL_AVOID_RADIUS)
-            return true;
-    }
-
-    return false;
+    return IsRazorscaleSentinelTooClose(botAI, bot);
 }
 
 bool RazorscaleAvoidWhirlwindAction::Execute(Event /*event*/)
@@ -171,61 +166,12 @@ bool RazorscaleAvoidWhirlwindAction::Execute(Event /*event*/)
 
 bool RazorscaleAvoidWhirlwindAction::isUseful()
 {
-    if (PlayerbotAI::IsTank(bot))
-        return false;
-
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
-    {
-        Unit* unit = botAI->GetUnit(npc);
-        if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
-            (unit->HasAura(RazorscaleBossHelper::SPELL_SENTINEL_WHIRLWIND) ||
-             unit->GetCurrentSpell(CURRENT_CHANNELED_SPELL)) &&
-            bot->GetDistance2d(unit) < RazorscaleBossHelper::SENTINEL_AVOID_RADIUS)
-            return true;
-    }
-
-    return false;
+    return IsRazorscaleWhirlwindTooClose(botAI, bot);
 }
 
 bool RazorscaleIgnoreBossAction::isUseful()
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss)
-        return false;
-
-    if (boss->GetPositionZ() >= RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
-    {
-        if (bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
-                               RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y) >
-            RazorscaleBossHelper::RAZORSCALE_ARENA_RADIUS + RazorscaleBossHelper::RAZORSCALE_ARENA_LEASH_MARGIN)
-            return true;
-
-        if (!PlayerbotAI::IsTank(bot))
-            return false;
-
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        ObjectGuid currentMoonTarget = group->GetTargetIcon(RtiTargetValue::moonIndex);
-        if (currentMoonTarget == boss->GetGUID())
-            return false;
-
-        Unit* mainTankUnit = AI_VALUE(Unit*, "main tank");
-        Player* mainTank = mainTankUnit ? mainTankUnit->ToPlayer() : nullptr;
-
-        if (mainTankUnit == bot)
-            return true;
-
-        if (mainTank && !GET_PLAYERBOT_AI(mainTank))
-        {
-            for (int i = 0; i < RazorscaleBossHelper::RAZORSCALE_ASSIST_TANK_SLOTS; ++i)
-                if (PlayerbotAI::IsAssistTankOfIndex(bot, i) && GET_PLAYERBOT_AI(bot))
-                    return true;
-        }
-    }
-
-    return false;
+    return IsRazorscaleArenaHoldDue(botAI, bot);
 }
 
 bool RazorscaleIgnoreBossAction::Execute(Event /*event*/)
@@ -286,69 +232,7 @@ bool RazorscaleIgnoreBossAction::Execute(Event /*event*/)
 
 bool RazorscaleGroundedAction::isUseful()
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
-    if (!boss || !boss->IsAlive() || boss->GetPositionZ() > RazorscaleBossHelper::RAZORSCALE_FLYING_Z_THRESHOLD)
-        return false;
-
-    if (PlayerbotAI::IsMainTank(bot))
-    {
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        ObjectGuid currentMoonTarget = group->GetTargetIcon(RtiTargetValue::moonIndex);
-
-        return currentMoonTarget == boss->GetGUID();
-    }
-
-    if (PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsMainTank(bot))
-    {
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        Player* mainTank = nullptr;
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member && PlayerbotAI::IsMainTank(member))
-            {
-                mainTank = member;
-                break;
-            }
-        }
-
-        if (mainTank)
-        {
-            constexpr float maxDistance = 2.0f;
-            float distanceToMainTank = bot->GetDistance2d(mainTank);
-            return (distanceToMainTank > maxDistance);
-        }
-    }
-
-    if (PlayerbotAI::IsMelee(bot))
-        return false;
-
-    if (PlayerbotAI::IsRanged(bot))
-    {
-        constexpr float initialLandingRadius = 14.0f;
-
-        if (IsRazorscaleAtFirstLanding(boss))
-        {
-            float adjustedCenterX = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X;
-            float adjustedCenterY = RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y -
-                                    RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_STACK_OFFSET_Y;
-
-            float distanceToAdjustedCenter = bot->GetDistance2d(adjustedCenterX, adjustedCenterY);
-            return distanceToAdjustedCenter > initialLandingRadius;
-        }
-
-        float distanceToCenter = bot->GetDistance2d(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
-                                                    RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y);
-        return distanceToCenter > RazorscaleBossHelper::RAZORSCALE_RANGED_STACK_RADIUS;
-    }
-
-    return false;
+    return IsRazorscaleGroundedMoveDue(botAI, bot);
 }
 
 bool RazorscaleGroundedAction::Execute(Event /*event*/)
@@ -429,12 +313,7 @@ bool RazorscaleHarpoonAction::Execute(Event /*event*/)
     if (!bot)
         return false;
 
-    RazorscaleBossHelper razorscaleHelper(botAI);
-
-    if (!razorscaleHelper.UpdateBossAI())
-        return false;
-
-    Unit* boss = razorscaleHelper.GetBoss();
+    Unit* boss = GetRazorscaleScan(botAI).Boss();
     if (!boss || !boss->IsAlive())
         return false;
 
@@ -487,52 +366,12 @@ bool RazorscaleHarpoonAction::Execute(Event /*event*/)
 
 bool RazorscaleHarpoonAction::isUseful()
 {
-    RazorscaleBossHelper razorscaleHelper(botAI);
-
-    if (!razorscaleHelper.UpdateBossAI())
-        return false;
-
-    Unit* boss = razorscaleHelper.GetBoss();
-    if (!boss || !boss->IsAlive())
-        return false;
-
-    if (!IsRazorscaleHarpoonCrew(bot))
-        return false;
-
-    return GetRazorscaleClosestReadyHarpoon(botAI) != nullptr;
+    return IsRazorscaleHarpoonDue(botAI, bot);
 }
 
 bool RazorscaleFuseArmorAction::isUseful()
 {
-    if (!PlayerbotAI::IsTank(bot))
-        return false;
-
-    if (PlayerbotAI::IsMainTank(bot))
-    {
-        Aura* fuseArmor = bot->GetAura(RazorscaleBossHelper::SPELL_FUSE_ARMOR);
-        if (fuseArmor && fuseArmor->GetStackAmount() >= RazorscaleBossHelper::FUSEARMOR_THRESHOLD)
-            return true;
-    }
-
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
-    {
-        Player* member = gref->GetSource();
-        if (!member)
-            continue;
-
-        if (PlayerbotAI::IsMainTank(member) && member != bot)
-        {
-            Aura* fuseArmor = member->GetAura(RazorscaleBossHelper::SPELL_FUSE_ARMOR);
-            if (fuseArmor && fuseArmor->GetStackAmount() >= RazorscaleBossHelper::FUSEARMOR_THRESHOLD)
-                return true;
-        }
-    }
-
-    return false;
+    return IsRazorscaleFuseArmorSwapUseful(bot);
 }
 
 bool RazorscaleFuseArmorAction::Execute(Event /*event*/)
