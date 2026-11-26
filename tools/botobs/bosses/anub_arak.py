@@ -152,7 +152,13 @@
                                      reached it; Judgement of Light's
                                      uptime on him off the casts, each paladin's judgements, anub.judge rows,
                                      each shaman's water totem at the start and 10 s in; deaths
-    anub_arak.py <file> --healers    per healer and phase its median distance to the main tank and each side
+    anub_arak.py <file> --p3open     phase 3's opener against the next wave's landing: the burrowers left
+                                     from phase 1 with their health then and when each died, those alive at
+                                     the landing, the DPS bots' anub.dps seconds per value until the last
+                                     died or the landing, each side tank taunt onto a burrower while holding
+                                     two with the other side tank alive, the player it was on and the tank
+                                     dead within 20 s, and the first side tank death against the landing
+    anub_arak.py <file> --healers   per healer and phase its median distance to the main tank and each side
                                      tank, the seconds over 35 yd from a side tank a burrower was on, follow
                                      acts in the pull, its engine passes, anub.hstand; per healer its first
                                      anub.hbehind go and the seconds until it stood still at its stand; each
@@ -10138,7 +10144,7 @@ SECTIONS = (
      " and when each died, the DPS bots' anub.dps seconds until they were dead or the next wave landed, side tank"
      " taunts onto a burrower while holding two with the other side tank alive and the tank's death within 20 s,"
      " and the first side tank death against the landing", show_p3open),
-    ("healers","per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
+    ("healers", "per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
      " follow acts, engine passes, anub.hstand, the walk behind the tank patches from anub.hbehind go to standing"
      " still, burrowers reaching a healer in phase 3 past no patch; side tanks and the main tank with no healer in"
      " reach, phase 3 side tanks with under 2 and the walks before; raid healer engine coverage; per phase healing done on Warcraft Logs' rules with pets and totems"

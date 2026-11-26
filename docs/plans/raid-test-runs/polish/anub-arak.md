@@ -43,8 +43,8 @@ gets (r8). Max health matches the kills' (r6).
 **What kills raids.** Up to window 50: side tanks under burrowers in phase 1.
 Since r5 the raid reaches phase 3 and dies there: a side tank first in most
 (25 of 29 wipes in window 55), under 2-4 burrowers, then the swarm cascade.
-Since r8's read: the next phase 3 wave lands +15-36 s on 0-6 of the push's
-wave, the side tank holding two taunts a third off a healer and dies within
+Since r8's read: the next phase 3 wave lands +16-33 s on 0-6 phase 1
+leftovers, the side tank holding two taunts a third off a healer and dies within
 20 s (45 of 51 such taunts). Avoidance and hit size match the user's tanks (r3);
 a burrower behind lands 0.6-0.7 hits a second against 0.28 in front (r4).
 
@@ -129,7 +129,7 @@ tank keeps the flag's job. Q3 (2026-11-25): no re-issued hold walk. Q4 and Q5
 **Open questions.**
 
 - Q6 (r8, not built): melee and the push's wave in phase 3. Phase 3 begins
-  11-27 s after that wave lands, so the next lands +15-36 s with 0-6 of it alive
+  11-27 s after that wave lands, so the next lands +16-33 s with 0-6 left alive
   (the kills: +33-45 s, 0-1), and the side tank holding two then takes a third
   off a healer and dies. Melee spend about half the opener on him (`berserk`,
   `boss`). Choice: keep, or have heroic phase 3 melee bots take their side's
@@ -169,8 +169,8 @@ Verdict: works in B, no change in A and C.
 **Failure and cause: the next phase 3 wave lands on the push's wave.**
 
 - `--p3open`: the push latched at 36-44%, so phase 3 began 11-27 s after the
-  5:36 wave; the timer runs on, so the next landed +15-36 s (two-submerge
-  pulls) with 1-6 of the old wave alive in 19 of 24 (toc8: dead +20.2, +22.2,
+  5:36 wave; the timer runs on, so the next landed +16-33 s (two-submerge
+  pulls) with 1-6 left from phase 1 alive in 19 of 24 (toc8: dead +20.2, +22.2,
   +30.4, +38.2, landing +20.2). CT, CU, CV latched at 30-36%, began 0-12 s after
   it, landing +33-45 s with 0-1 alive. The wave died no slower here (last
   +24-51 s against +31-57); melee spent about half the opener on him in both

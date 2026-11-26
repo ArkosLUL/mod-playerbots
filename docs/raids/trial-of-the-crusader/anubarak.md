@@ -1402,7 +1402,7 @@ personal burst is unrestricted.
 - Phase 3's next wave lands on the push's wave (`--p3open`): the wave timer runs on from phase 1, so the
   later phase 3 starts after that wave, the sooner the next lands. CT, CU and CV latched the push at
   30-36% and reached phase 3 0-12 s after that wave; the next landed +33-45 s with 0-1 of it alive. The
-  2026-11-26 test pools latched at 36-44% and came 11-27 s after it; the next landed +15-36 s with 0-6
+  2026-11-26 test pools latched at 36-44% and came 11-27 s after it; the next landed +16-33 s with 0-6
   alive, though the wave died no slower (its last +24-51 s against +31-57). The new burrowers open on
   healers, a side tank holding two taunts a third off them, and after 45 of 51 such taunts it was dead
   within 20 s (CT, CU, CV: 0 of 2).
