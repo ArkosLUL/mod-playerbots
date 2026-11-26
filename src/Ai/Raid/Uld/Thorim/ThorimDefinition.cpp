@@ -53,8 +53,6 @@ bool ThorimRingStepped(PlayerbotAI* botAI) { return ThorimRingSteppedOut(botAI, 
 
 bool ThorimRingChainHeld(PlayerbotAI* botAI) { return ThorimRingWaitingOnChain(botAI, botAI->GetBot()); }
 
-bool ThorimRingReachHeld(PlayerbotAI* botAI) { return ThorimRingOwnsReach(botAI, botAI->GetBot()); }
-
 bool ThorimSpreeHeld(PlayerbotAI* botAI) { return ThorimKillingSpreeHeld(botAI, botAI->GetBot()); }
 
 bool ThorimPickingFor(PlayerbotAI* botAI)
@@ -172,7 +170,6 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim ring aoe hold", Role::Any, ThorimRingMelee, Family::AvoidAoe);
     e.Block("thorim ring blizzard step", Role::Any, ThorimRingStepped, Family::Reach | Family::Charge);
     e.Block("thorim ring chain wait", Role::Any, ThorimRingChainHeld, Family::Reach | Family::Charge);
-    e.Block("thorim ring reach hold", Role::Any, ThorimRingReachHeld, Family::Reach);
     e.Block("thorim killing spree hold", Role::Any, ThorimSpreeHeld, 0, {"killing spree"});
 
     e.OwnMovement("thorim tank anchor guard", Role::Tank, ThorimTankAnchored,

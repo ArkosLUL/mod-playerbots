@@ -3245,3 +3245,66 @@ unchanged)? Why: the refactor build shows the same race. Over 22 hard-mode pulls
 ~25% more healing and mana for ~5% less damage (1 of 19 DPS). Recommended: yes.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 34 (window 56: build 6d49b57ea with R33, uld1-uld30)
+
+**Data:** `window56-thorim.md` (session scratchpad `window56/window56/`); its 30 traces (`603_62`-`603_120`, epochs
+1795707051-1795707748); `thorim.py --summary/--chaintiming/--chainwait/--ringwait/--chains/--shelters/--ringcone/
+--blizzard/--stalled/--spree` on all 30, and the new `--drift`, `--gauntlet` and `--deaths` line; session scratchpad
+`thorim_r34/` (`early.py`, `tanks.py`, `tankbreak.py`, `manacd.py`, `waiters.py`, `drift.py`, `reachmoves.py`,
+`crossmovers.py`, `reachcone.py`, `gaunt2.py`, `at.py`).
+
+**Per pull** (hard mode unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 **kill 4** (CL 1; +187 s), uld4 kill 6 (CL 2, LC 2; +200), uld7 **kill 3** (CL 1, LC 1; none), uld10 wipe
+19.4% (CL 2, Volley 2, LC 1; +67), uld13 wipe 9.9% (CL 3, LC 2; +173), uld16 **kill 1** (none; none), uld19 **kill 5**
+(CL 3, LC 1; none), uld22 kill 11 (CL 2, LC 1, Frostbolt; +176), uld25 **kill 3** (CL 2, Volley; none), uld28 **kill
+4** (none; +121). B: uld2 wipe 18.0% (none; +147), uld5 wipe 15.6% (LC 1; +129), uld8 wipe 23.9% (CL, LC; +121),
+uld11 normal kill 0, uld14 wipe 11.4% (none; +133), uld17 wipe 9.5% (CL 1; +156), uld20 **kill 5** (none; +137),
+uld23 wipe 13.8% (LC 2, Frostbolt; +155), uld26 normal kill 0, uld29 wipe 27.4% (LC 1; +107). C: uld3 **kill 4** (LC,
+Volley; +203), uld6 kill 17 (LC 1; +156), uld9 normal kill 0, uld12 normal kill 0, uld15 normal kill 1, uld18 wipe
+22.2% (LC 4, CL 2, Blizzard; +123), uld21 wipe 0.6% (LC 1; +181), uld24 wipe 2.0% (CL 1; +148), uld27 **kill 5** (CL
+2; +168), uld30 **kill 3** (none; +174). Phase 1: Runic Smash 5 (uld1, uld3, uld7, uld16, uld19).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 6, B 1, C 3 of 10 (counted from the
+traces' hard-mode latch). Not polished.
+
+**R33 verdict: partly held (deaths in casts past 1 s A 9, B 0, C 2).** Over 25 hard pulls (w55 22): camp
+waits 304, released by the cap 143 (w55 112 of 234); waiters hit walking camp 0, ring 5 (6, 20); camp chain deaths
+before the first tank death 4 (7); casts past 1 s 68 of 198, past 1.5 s 18 (65 of 182, 37); deaths in casts past
+1 s 11 (A 9, C 2; w55 16); Chain Lightning before the first tank death 23, 0.92 a pull (A 16, B 2, C 5; w55 28,
+1.27). Cost: camp waiters dead by the cone 9, 5 before the first tank death (w55 5, 2), about half under orbs that
+cast nothing.
+
+**Failure picked: Chain Lightning before the first tank death** (23, the top mechanic). By cause: in the seed's group
+8, slot to slot 6, tank to slot 2, camp and ring 7. `crossmovers.py`: in two lethal crossings a body stood where
+`reach melee` had walked it off its slot.
+- `ReachTargetAction::isUseful` wants `IsWithinCombatRange(target, 0.75)`, 0.75 + 1.5 + his 6.25 = 8.5 yd, inside the
+  8.8 ring (`ThorimCommon.h:120`), and the `thorim movement guard` passes `Family::Reach`
+  (`ThorimDefinition.cpp:168`), so it walks ring bots straight at him from wherever they stand. Ring bots' reach
+  walks over 25 hard pulls: 1091, 280 ending past 20° off the slot's solved bearing; 172 right after a step's end,
+  p50 14°, p90 109° off.
+- uld25 +87.1: Uldtaf's step ended at 4:21.004 4.3 yd off slot 1's point (278°), counted arrived (`GetDistance` nets
+  his 1.5 reach: 2.8 < 3) though 9.4 yd from him; `reach melee` walked slot 1 to (2114.5, −264.03), 27° off, 5.5 yd
+  from slot 2 walking to its relaxed 330°; the chain crossed slot 2 → slot 1, 2 dead. uld7 +26.9: reach walks at
+  +19-20 s left slot 2 at 37-42° against its 77°; tank → slot 2 → slot 1, 1 dead.
+- **Classification: bug.** The ring means bots to hold their slot bearing (solver ≥60° apart); a generic mover
+  undoes it. Reach walks crossing the lit cone: 1 of 163 under a lit orb, so the cone is not the issue.
+
+**Fix** (Thorim files only, no size, mode or player branch): `thorim ring reach hold` blocks `Reach` for a ring bot on
+the floor with a slot whose target is Thorim (`ThorimRingOwnsReach`); `ThorimRingWantsMove` also walks a bot out of
+his melee range (`IsWithinMeleeRange`) to its slot point when the point lies in range. Reader `--drift` (and
+`--gauntlet`, `--deaths`' before-the-first-tank-death line), tested; boss doc (also its stale Sif Frostbolt kick line).
+
+**Next window should show** (hard-mode pulls, `--drift` to the first tank death):
+- reach melee moves ~0 (w56 759, 164 ending past 20° off); ring bots past 20° off the slot ≤ 10% (w56 12.2%, reach
+  2.4 points of it); past 9.0 yd from him not above w56 (5.3%, per pull 3.6-11.0%).
+- Chain Lightning slot to slot plus tank to slot before the first tank death under 8 (8); all of it under 20 (23).
+- Thorim %/s not lower (p50 0.47).
+
+**Seen, not picked:** the late gauntlet (5 normal-mode pulls, all B/C, Giant fights 34.5-37.5 s); B's race (7 of 8
+hard wipes, mana +120 s p50 31%); camp Lightning Charge on slowed walkers (18); Blizzard-stepped melee out of reach
+(geometry); Runic Smash 5 in phase 1; R33's camp waiters dead by the cone.
+
+**Questions:** none (Q1 answered: four healers).
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
