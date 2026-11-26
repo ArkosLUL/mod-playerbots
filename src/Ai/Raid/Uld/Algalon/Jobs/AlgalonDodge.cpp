@@ -7,8 +7,10 @@
 #include "AlgalonDodge.h"
 
 #include <algorithm>
+#include <functional>
 #include <vector>
 
+#include "AiObjectContext.h"
 #include "AlgalonPositions.h"
 #include "AlgalonState.h"
 #include "Player.h"
@@ -30,11 +32,11 @@ enum class AlgalonPathRule
 };
 
 Position FindAlgalonClearSpot(Player* bot, float markerClearance, AlgalonPathRule rule, Position const* prefer,
-                              HazardSweepCache& sweep)
+                              HazardSweepCache& sweep, std::function<bool(float, float)> const& also = {})
 {
-    auto const reachable = [bot, rule](float x, float y)
+    auto const reachable = [bot, rule, &also](float x, float y)
     {
-        if (!AlgalonSpotInRoom(x, y))
+        if (!AlgalonSpotInRoom(x, y) || (also && !also(x, y)))
             return false;
 
         switch (rule)
@@ -50,6 +52,19 @@ Position FindAlgalonClearSpot(Player* bot, float markerClearance, AlgalonPathRul
     return FindNearestPositionClearOfHazards(bot, GetAlgalonDodgeHazards(bot, markerClearance),
                                              ULDUAR_ALGALON_DODGE_SEARCH_RADIUS, ULDUAR_ALGALON_SWEEP_STEP,
                                              ULDUAR_ALGALON_SWEEP_ANGLE_STEP, prefer, reachable, &sweep);
+}
+
+Unit* MeleeDodgeTarget(Player* bot)
+{
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    if (!botAI || PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsTank(bot) || IsAlgalonPhased(bot))
+        return nullptr;
+
+    Unit* boss = GetAlgalon(botAI);
+    if (!boss || !boss->IsAlive() || botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() != boss)
+        return nullptr;
+
+    return boss;
 }
 }
 
@@ -162,8 +177,20 @@ Position FindAlgalonSmashDodge(Player* bot)
     HazardSweepCache sweep;
     Position anchor;
     Position const* prefer = GetAlgalonDodgeAnchor(bot, anchor) ? &anchor : nullptr;
-    Position clear =
-        FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE, AlgalonPathRule::Clear, prefer, sweep);
+    Position clear;
+    if (Unit* boss = prefer ? nullptr : MeleeDodgeTarget(bot))
+    {
+        Position const at = boss->GetPosition();
+        float const reach = bot->GetMeleeRange(boss) - ULDUAR_ALGALON_MELEE_SPOT_INSET;
+        clear = FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE, AlgalonPathRule::Clear, &at, sweep,
+                                     [&at, reach](float x, float y) { return at.GetExactDist2d(x, y) <= reach; });
+        if (clear != Position())
+            branch = "reach";
+    }
+
+    if (clear == Position())
+        clear = FindAlgalonClearSpot(bot, ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE, AlgalonPathRule::Clear, prefer, sweep);
+
     if (clear == Position())
     {
         branch = "min";
