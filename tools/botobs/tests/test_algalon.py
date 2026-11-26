@@ -3016,6 +3016,20 @@ class MeleeWayIn(unittest.TestCase):
             self.assertIn("out otherwise: smash = a Cosmic Smash wave to 3 s past its impact, else the algalon.spot"
                           " held: - 21.5, smash 8.0", render(trace, "melee"))
 
+    def test_melee_leaving_for_a_far_hole_are_timed_against_the_cast(self):
+        cast = {"t": 25000, "e": "cast", "g": ALGALON, "sp": al.SPELL_BIG_BANG[1], "ct": 8000}
+        approach = melee_way_pull()[:-1] + [note(14000, MW_FLANK, "algalon.spot", "nearhole"),
+                                            note(16000, MW_FLANK, "algalon.spot", "smash"),
+                                            note(18000, MW_FLANK, "algalon.spot", "nearhole"),
+                                            note(21000, MW_SWING, "algalon.spot", "nearhole"),
+                                            note(21000, MW_GUARD, "algalon.spot", "nearhole"), cast,
+                                            {"t": MW_END, "e": "end", "out": "wipe"}]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(approach, key=lambda rec: rec.get("t", -1)))
+            self.assertEqual(al.melee_nearhole_leads(trace), {1: [(MW_SWING, 4000), (MW_FLANK, 11000)]})
+            self.assertIn("Big Bang 1: 2 melee left him for algalon.spot nearhole a median 7.5 s before the cast"
+                          " (latest 4.0, earliest 11.0)", render(trace, "melee"))
+
     def test_a_straight_way_past_a_hole_beside_it_is_not_blocked(self):
         self.assertTrue(al.way_in_blocked((0.0, 30.0), (0.0, 0.0), [(0.0, 12.0)]))
         self.assertFalse(al.way_in_blocked((0.0, 30.0), (0.0, 0.0), [(9.0, 20.0)]))

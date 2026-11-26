@@ -222,6 +222,7 @@ FIELD_PATH_YD = _radius_or("ULDUAR_ALGALON_FIELD_PATH_CLEARANCE", 6.3)
 MELEE_BANG_TAIL_MS = 4000
 MELEE_SMASH_TAIL_MS = 3000
 MELEE_BLOCKED_MS = 10000
+MELEE_NEARHOLE_LOOKBACK_MS = 16000
 
 # The phase latch and the pull note trail his first swing by up to a tick.
 INTRO_LEAD_MS = 1500
@@ -5799,6 +5800,25 @@ def melee_out_causes(trace: Trace) -> dict[str, collections.Counter]:
     return totals
 
 
+def melee_nearhole_leads(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    end = pull_end(trace)
+    pair, _ = swap_pair(trace)
+    spots = holder_spans(trace, "algalon.spot", end)
+    out: dict[int, list[tuple[int, int]]] = {}
+    for cast in big_bang_casts(trace):
+        leads = []
+        for guid, track in spots.items():
+            if trace.role(guid) != "melee" or guid in pair:
+                continue
+            starts = [start for value, start, _ in track if value == "nearhole"
+                      and cast["start"] - MELEE_NEARHOLE_LOOKBACK_MS <= start <= cast["start"]]
+            if starts:
+                leads.append((guid, cast["start"] - starts[0]))
+        if leads:
+            out[cast["n"]] = sorted(leads)
+    return out
+
+
 def show_melee(trace: Trace) -> None:
     print("MELEE ON HIM")
     rows = melee_rows(trace)
@@ -5823,6 +5843,11 @@ def show_melee(trace: Trace) -> None:
             print(f"    out otherwise: smash = a Cosmic Smash wave to {MELEE_SMASH_TAIL_MS // 1000} s past its impact,"
                   " else the algalon.spot held: " + ", ".join(
                       f"{cause} {held / 1000:.1f}" for cause, held in causes[label].most_common()))
+    for number, leads in melee_nearhole_leads(trace).items():
+        held = sorted(ms for _, ms in leads)
+        print(f"  Big Bang {number}: {len(held)} melee left him for algalon.spot nearhole a median"
+              f" {statistics.median(held) / 1000:.1f} s before the cast (latest {held[0] / 1000:.1f},"
+              f" earliest {held[-1] / 1000:.1f})")
 
 
 # ----------------------------------------------------------------------------------------- darkmatter

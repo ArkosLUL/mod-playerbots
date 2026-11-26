@@ -1619,3 +1619,57 @@ rest's share (w53b 81 of 513, 16%, against 118 of 1209, 10%; with 1 s or more le
 times by hit − 4 above 90% (w53b 90.2%). In-cast star hits on hiders below 157 and deaths below 35 per 30 pulls,
 the mid-cast share well under 68 hits / 13 dead. Watch: healing on the pair in the cast (a broken Chain Heal or
 Greater Heal), Big Bang hits on hiders.
+
+## Round 21 (2026-11-26, window 55c build 2676bc65a: round 20 and the boss folder refactor)
+
+**Data.** `window55c-algalon.md` (30 pulls, uld1-uld30; uld1's trace `603_68_…_1795693157` is missing from its pulls
+table); every pull's `--summary`, `--verdict`, `--bigbang`, `--deaths`, `--melee`, and w53b's `--summary`,
+`--verdict`, `--bigbang` for like counts. Scratch `alg21/`: melee out-of-reach seconds against the smash waves, his
+move and the nearest meteor per wave, spots in his reach clear of every meteor (the first folded into `--melee`).
+
+Deaths per pull: the compositions table in State (window report for the list).
+
+**Stop rules.** Not polished (A 3, B 1, C 2 of 10). Under-stars going off in a cast were picked r6, r10 and r20 and
+are still there: stuck by the rule, left alone, reported. Berserk is picked by a new cause (r17 took melee held off
+by holes; this is Cosmic Smash), so the lane is not stuck.
+
+**Verdict on round 20 (the tick breaks pinned hiders' casts): held** in every composition. P1 casts, tanks aside,
+mid-cast hiders phased under 4 s before the impact or never: A 1 of 198, B 5 of 181, C 6 of 160 (12 of 539, 2.2%;
+w53b 81 of 513, 16%); the rest 54 of 1243 (4.3%; w53b 106 of 1185, 9%); 280 casts broken. Phased by hit − 4: 96%
+(w53b 90%). In-cast star hits on bots outside a field did not drop (347 against 290; Big Bang 1 169/120, 2 44/83,
+3 134/87): the large ones are stars dying 0.7-3.2 s into the cast, before any runner could reach a hole, which no
+hide timing reaches (failure 2). Median deaths 30.5 against 19.5, kills 13 against 15, P1 median among pulls
+reaching P2 310 against 307 s: one build, no regression called, and no failure traced to the refactor.
+
+**Picked: Berserk, through melee out of his reach in every Cosmic Smash wave.**
+
+- `--melee` P1 out of reach with no hole across the way in: 14,949 s in 30 pulls against 49,909 s in reach;
+  8,985 s of it (~300 s a pull, 14% of melee P1 seconds) from a wave's markers to 3 s past its impact; `nearhole`
+  0-227 s a pull, `stage` ~60 s.
+- uld10 Uldeah 3:51.5-4:00.1: dodge `clear` from 12.3 yd to 35.6 yd off him at (1646,-312) while the holder dragged
+  him 15 yd west; still 3:53.5-3:56.5 under `algalon smash hold` (it vetoes `reach melee` within 19 yd of a marker),
+  then the walk back after the impact: 8.6 s out. Four more such stretches for that bot in P1.
+- Cause: `FindAlgalonSmashDodge` (`AlgalonDodge.cpp`) prefers ground near the bot's slot (`GetAlgalonDodgeAnchor`);
+  a melee bot on him has none (`RawSlot` gives no kind), so the sweep takes the first passing bearing of the nearest
+  clear ring, a fixed compass way, often away from him, and the hold keeps it there until the impact.
+- 273 P1 waves outside the casts: meteors land a median 8.5 yd from him; a spot within 9 yd of him 15 yd clear of
+  every meteor in 185 (68%), 10 yd clear in 86 more; he moved over 5 yd in 81.
+
+**Bug**: the strategy keeps melee on him, but the dodge walks them out of his reach when a clear spot inside it
+exists. **Fix** (`AlgalonDodge.cpp`): with no dodge anchor, a melee bot (not ranged, not a tank, unphased) whose
+target is him first sweeps for the nearest spot 15 yd clear of every marker and 8 yd of every hole, its path clear
+of holes, within his melee range less 3 yd (`ULDUAR_ALGALON_MELEE_SPOT_INSET`), ties going to the spot nearest him
+(`algalon.dodge` `reach`); none, the old sweep. A hider's hole in a cast keeps priority. Bots only, 10 and 25 alike;
+a human is never moved and changes nothing for the bots. Shared code: none (the sweep's accept hook existed).
+
+**Reader.** `--melee` splits out-of-reach seconds by cause: `smash` from a wave's markers to 3 s past its impact
+(spot none or smash), else the spot held (`melee_out_causes`; test
+`test_out_of_reach_seconds_split_by_cosmic_smash_and_spot`). `docs/raids/ulduar/algalon.md` records the rule, the
+key and the split.
+
+**Not picked.** Under-stars in a cast (stuck); the `nearhole` wait (lead); star kills on a drained raid; Barrage; Q2.
+
+**Next window should show.** `algalon.dodge` `reach` in every pull; `--melee` P1 `smash` seconds well under w55c's
+~300 a pull (aim ≤ 150) and in-reach seconds up; Smash deaths not up (w55c 25 in 13 of 29 pulls); P1 median among
+pulls reaching P2 down from ~310 s toward 300, fewer Berserk wipes. Watch: melee dying to Smash or a dying star
+after a `reach` dodge, and melee stepping into a hole's field.

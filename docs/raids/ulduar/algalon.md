@@ -386,8 +386,10 @@ pulls losing over 220 s, against 301-309 s in the kills, and Berserk ended them.
 
 **A far hole is approached before the cast.** Within 15 s of it or during it, a bot whose hole is over
 35 yd from its own spot (a melee bot's is him) waits 30 yd from that hole (`nearhole`; with a star under, over 22 yd and at 22, `…_UNDER_HOLE_REACH`, since from 28-34 yd the walk alone took up to 5 s), with the generic movers
-held: three ranged 45-64 yd from the only hole couldn't make it in 8 s. With that spot in his reach (healers
-ring him), the nearest point 30 yd round the hole that isn't. Swap tanks and the handler are left out.
+held: three ranged 45-64 yd from the only hole couldn't make it in 8 s. Melee go only once their walk there
+plus 3 s is all that is left before the cast: from 15 s out they walked 2-4 s, then idled off him ~11 s. With
+that spot in his reach (healers ring him), the nearest point 30 yd round the hole that isn't. Swap tanks and
+the handler are left out.
 
 ## Constellations: the handler collects them
 
@@ -816,7 +818,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--melee`: per melee bot, per phase outside each Big Bang's cast and 4 s after it, seconds on him in his
   reach, held off by a hole (the walk guard's test, re-run on the rows) or out otherwise, and on the melee spot;
   out otherwise by cause: `smash` from a Cosmic Smash wave's markers to 3 s past its impact, else the
-  `algalon.spot` held. Verdict: 10 s or more held off in a phase.
+  `algalon.spot` held; per Big Bang, how long before the cast melee first took `nearhole` (median, latest,
+  earliest). Verdict: 10 s or more held off in a phase.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys
