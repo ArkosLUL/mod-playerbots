@@ -7,14 +7,20 @@
 #include "ICCDefinitions.h"
 
 #include "DogsActions.h"
+#include "DogsCommon.h"
+#include "DogsDefensives.h"
+#include "DogsMultipliers.h"
+#include "DogsState.h"
+#include "DogsTanks.h"
+#include "DogsTargets.h"
+#include "DogsTriggers.h"
 #include "ICCData.h"
 #include "ICCEncounterGate.h"
-#include "ICCHelpers_Dogs.h"
-#include "DogsMultipliers.h"
 #include "ICCSeams.h"
-#include "DogsTriggers.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccDogs;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

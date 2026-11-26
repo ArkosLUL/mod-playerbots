@@ -4,17 +4,21 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_DOGS_H
-#define PLAYERBOTS_ICCHELPERS_DOGS_H
+#ifndef PLAYERBOTS_ICCDOGSCOMMON_H
+#define PLAYERBOTS_ICCDOGSCOMMON_H
+
+#include <vector>
 
 #include "Define.h"
 #include "ICCData.h"
-#include "RaidDefensive.h"
 
 class Creature;
+class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccDogs
+{
 constexpr uint32 NPC_DOGS_PLAGUED_ZOMBIE = 38104;
 
 constexpr uint32 SPELL_DOGS_MORTAL_WOUND = 71127;
@@ -29,23 +33,17 @@ constexpr float DOGS_BRAKE_RELEASE = 0.8f;
 constexpr float DOGS_TANK_DEFENSIVE_PCT = 40.0f;
 constexpr float DOGS_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr uint32 DOGS_DECIMATE_HIT_MS = 6000;
+constexpr float TAUNT_RANGE = 30.0f;
 
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void Note(Player* bot, char const* key, char const* value);
+uint32 Wounds(Unit* unit);
+std::vector<Player*> MembersOnMap(Player* bot);
+bool TauntUsable(Player* member);
+bool CastingDecimate(Creature* dog);
 Creature* GetDogsBoss(PlayerbotAI* botAI);
 bool IsDogsLive(PlayerbotAI* botAI);
-
-Unit* GetDogsTarget(PlayerbotAI* botAI);
-
-bool IsDogsSwapTaunter(PlayerbotAI* botAI);
-bool IsDogsYielding(PlayerbotAI* botAI);
-
-Unit* GetDogsZombieTaunt(PlayerbotAI* botAI);
-
-uint32 GetDogsTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsDogsTankDefensiveHeld(PlayerbotAI* botAI);
-
-bool GetDogsDecimateHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-RaidCover GetDogsDecimateCover(PlayerbotAI* botAI);
-
-void TickDogsEncounter(PlayerbotAI* botAI);
+}
 
 #endif
