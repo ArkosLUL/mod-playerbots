@@ -1,7 +1,12 @@
 #include "TwinValkyrActions.h"
 #include "ToCData.h"
 #include "RaidDefensive.h"
-#include "ToCHelpers_TwinValkyr.h"
+#include "TwinValkyrEssence.h"
+#include "TwinValkyrDoor.h"
+#include "TwinValkyrInterrupts.h"
+#include "TwinValkyrTanks.h"
+#include "TwinValkyrTargets.h"
+#include "TwinValkyrVortex.h"
 #include "Playerbots.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -16,6 +21,7 @@
 #include <cmath>
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCTwinValkyr;
 using namespace EncounterHelpers;
 
 namespace

@@ -6,11 +6,16 @@
 #include "Strategy.h"
 #include "TwinValkyrActions.h"
 #include "ToCEncounterGate.h"
-#include "ToCHelpers_TwinValkyr.h"
+#include "TwinValkyrDoor.h"
+#include "TwinValkyrLust.h"
 #include "TwinValkyrMultipliers.h"
+#include "TwinValkyrTanks.h"
+#include "TwinValkyrTargets.h"
 #include "TwinValkyrTriggers.h"
+#include "TwinValkyrVortex.h"
 
 using namespace TrialOfTheCrusaderHelpers;
+using namespace ToCTwinValkyr;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

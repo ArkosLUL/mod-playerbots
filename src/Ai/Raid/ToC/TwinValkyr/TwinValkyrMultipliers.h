@@ -20,12 +20,15 @@ public:
     float GetValue(Action* action) override;
 };
 
+namespace ToCTwinValkyr
+{
 enum class TwinInterruptKind : uint8
 {
     None,
     Kick,
     Refused
 };
+}
 
 class TwinValkyrInterruptHoldMultiplier : public Multiplier
 {
@@ -35,7 +38,7 @@ public:
     float GetValue(Action* action) override;
 
 private:
-    RaidActionCache<TwinInterruptKind> _kinds;
+    RaidActionCache<ToCTwinValkyr::TwinInterruptKind> _kinds;
 };
 
 class TwinValkyrRedirectGuardMultiplier : public Multiplier
