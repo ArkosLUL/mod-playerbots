@@ -9,9 +9,12 @@
 #include "Strategy.h"
 #include "AuriayaActions.h"
 #include "UldEncounterGate.h"
-#include "UldEncounter_Auriaya.h"
+#include "AuriayaCommon.h"
 #include "AuriayaMultipliers.h"
 #include "AuriayaTriggers.h"
+#include "AuriayaTanks.h"
+
+using namespace UldAuriaya;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

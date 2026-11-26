@@ -4,7 +4,7 @@
 #include "EventMap.h"
 #include "GenericTriggers.h"
 #include "RaidAntiFear.h"
-#include "UldEncounter_Auriaya.h"
+#include "AuriayaCommon.h"
 #include "Trigger.h"
 
 class AuriayaFallFromFloorTrigger : public Trigger
@@ -78,7 +78,7 @@ public:
     AuriayaAntiFearTrigger(PlayerbotAI* botAI) : RaidAntiFearTrigger(botAI, Name) {}
 
 protected:
-    bool FearWindowActive() override { return AuriayaFearWindowActive(botAI); }
+    bool FearWindowActive() override { return UldAuriaya::AuriayaFearWindowActive(botAI); }
 };
 
 #endif

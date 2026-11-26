@@ -4,15 +4,13 @@
  * or (at your option) any later version.
  */
 
-#include "UldEncounter_Auriaya.h"
+#include "AuriayaCommon.h"
 
 #include "AttackersValue.h"
 #include "CellImpl.h"
 #include "Creature.h"
-#include "EncounterHelpers.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
-#include "Group.h"
 #include "Map.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -22,7 +20,6 @@
 #include "RaidObs.h"
 #include "Timer.h"
 #include "UldScripts.h"
-#include "UldTargets.h"
 #include "Unit.h"
 
 #include <algorithm>
@@ -30,11 +27,10 @@
 #include <iterator>
 #include <limits>
 #include <list>
-#include <string>
 #include <vector>
 
-using namespace EncounterHelpers;
-
+namespace UldAuriaya
+{
 namespace
 {
 struct UnfriendlyOfEntryInRangeCheck
@@ -44,23 +40,6 @@ struct UnfriendlyOfEntryInRangeCheck
 
     bool operator()(Unit* unit) { return unit->GetEntry() == entry && inRange(unit); }
 };
-
-std::vector<Unit*> CollectPossibleTargetsByEntry(Player* bot, uint32 entry)
-{
-    float const range = sPlayerbotAIConfig.SightDistance;
-
-    std::vector<Unit*> matches;
-    UnfriendlyOfEntryInRangeCheck check{Acore::AnyUnfriendlyUnitInObjectRangeCheck(bot, bot, range), entry};
-    Acore::UnitListSearcher<UnfriendlyOfEntryInRangeCheck> searcher(bot, matches, check);
-    Cell::VisitObjects(bot, searcher, range);
-
-    std::vector<Unit*> targets;
-    for (Unit* unit : matches)
-        if (AttackersValue::IsPossibleTarget(unit, bot, range))
-            targets.push_back(unit);
-
-    return targets;
-}
 
 struct AuriayaRoomScan
 {
@@ -220,158 +199,21 @@ bool IsAuriayaEngaged(PlayerbotAI* botAI)
     return boss && boss->IsInCombat();
 }
 
-Unit* GetAuriayaFocusTarget(PlayerbotAI* botAI)
+std::vector<Unit*> CollectPossibleTargetsByEntry(Player* bot, uint32 entry)
 {
-    if (Unit* sentry = GetUldUnitByEntry(botAI, NPC_AURIAYA_SANCTUM_SENTRY))
-        return sentry;
+    float const range = sPlayerbotAIConfig.SightDistance;
 
-    Unit* defender = GetUldUnitByEntry(botAI, NPC_AURIAYA_FERAL_DEFENDER);
+    std::vector<Unit*> matches;
+    UnfriendlyOfEntryInRangeCheck check{Acore::AnyUnfriendlyUnitInObjectRangeCheck(bot, bot, range), entry};
+    Acore::UnitListSearcher<UnfriendlyOfEntryInRangeCheck> searcher(bot, matches, check);
+    Cell::VisitObjects(bot, searcher, range);
 
-    return IsDownOrFeigning(defender) ? nullptr : defender;
-}
+    std::vector<Unit*> targets;
+    for (Unit* unit : matches)
+        if (AttackersValue::IsPossibleTarget(unit, bot, range))
+            targets.push_back(unit);
 
-bool AuriayaSentriesUnengaged(PlayerbotAI* botAI)
-{
-    Unit* boss = GetAuriaya(botAI);
-    if (!boss || !boss->IsInCombat())
-        return false;
-
-    std::list<Creature*> sentries;
-    boss->GetCreatureListWithEntryInGrid(sentries, NPC_AURIAYA_SANCTUM_SENTRY, ULDUAR_AURIAYA_PACK_RADIUS);
-
-    return std::any_of(sentries.begin(), sentries.end(),
-                       [](Creature* sentry) { return sentry->IsAlive() && !sentry->IsInCombat(); });
-}
-
-Unit* GetAuriayaLooseSentry(PlayerbotAI* botAI, Player* tank)
-{
-    enum LooseRank
-    {
-        ON_NON_TANK,
-        OUT_OF_COMBAT,
-        ON_OTHER_TANK,
-        NOT_LOOSE
-    };
-    static char const* const rankNames[] = {"dps", "free", "tank", "none"};
-
-    Unit* pick = nullptr;
-    LooseRank pickRank = NOT_LOOSE;
-    float pickDistance = 0.0f;
-    for (Unit* sentry : CollectPossibleTargetsByEntry(botAI->GetBot(), NPC_AURIAYA_SANCTUM_SENTRY))
-    {
-        Unit* victim = sentry->GetVictim();
-        if (victim == tank)
-            continue;
-
-        LooseRank rank = ON_NON_TANK;
-        if (!victim || !sentry->IsInCombat())
-            rank = OUT_OF_COMBAT;
-        else if (Player* player = victim->ToPlayer(); player && PlayerbotAI::IsTank(player))
-            rank = ON_OTHER_TANK;
-
-        float const distance = tank->GetExactDist2d(sentry);
-        if (rank < pickRank || (rank == pickRank && distance < pickDistance))
-        {
-            pick = sentry;
-            pickRank = rank;
-            pickDistance = distance;
-        }
-    }
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(botAI->GetBot(), "auriaya.sentry", rankNames[pickRank]);
-
-    return pick;
-}
-
-bool InAuriayaSentryTauntReach(Player* tank, Unit* sentry)
-{
-    return tank->GetExactDist2d(sentry) <= ULDUAR_AURIAYA_SENTRY_TAUNT_REACH && tank->IsWithinLOSInMap(sentry);
-}
-
-Unit* GetAuriayaOffTankSentry(Player* bot)
-{
-    Player* offTank = GetGroupAssistTank(bot, 0);
-    if (!offTank || !offTank->IsInMap(bot))
-        return nullptr;
-
-    Unit* victim = offTank->GetVictim();
-    if (victim && victim->IsAlive() && victim->GetEntry() == NPC_AURIAYA_SANCTUM_SENTRY)
-        return victim;
-
-    return GET_PLAYERBOT_AI(offTank) ? GetAuriayaOffTankHoldSentry(offTank) : nullptr;
-}
-
-Unit* GetAuriayaOffTankHoldSentry(Player* tank)
-{
-    Unit* pick = nullptr;
-    bool pickOnTank = false;
-    float pickDistance = 0.0f;
-    for (Unit* sentry : CollectPossibleTargetsByEntry(tank, NPC_AURIAYA_SANCTUM_SENTRY))
-    {
-        Unit* victim = sentry->GetVictim();
-        if (!victim || !sentry->IsInCombat())
-            continue;
-
-        bool const onTank = victim == tank;
-        float const distance = tank->GetExactDist2d(sentry);
-        if (!pick || (onTank && !pickOnTank) || (onTank == pickOnTank && distance < pickDistance))
-        {
-            pick = sentry;
-            pickOnTank = onTank;
-            pickDistance = distance;
-        }
-    }
-
-    return pick;
-}
-
-bool AuriayaOffTankHoldsSentries(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    return IsAuriayaEngaged(botAI) && PlayerbotAI::IsAssistTankOfIndex(bot, 0, true) &&
-           !CollectPossibleTargetsByEntry(bot, NPC_AURIAYA_SANCTUM_SENTRY).empty();
-}
-
-bool AuriayaMainTankAlone(PlayerbotAI* botAI)
-{
-    Player* bot = botAI->GetBot();
-    return PlayerbotAI::IsMainTank(bot) && IsAuriayaEngaged(botAI) && !GetGroupAssistTank(bot, 0);
-}
-
-Unit* GetAuriayaMainTankSentry(Player* tank)
-{
-    std::vector<Unit*> const sentries = CollectPossibleTargetsByEntry(tank, NPC_AURIAYA_SANCTUM_SENTRY);
-    auto const held = std::count_if(sentries.begin(), sentries.end(),
-                                    [tank](Unit* sentry) { return sentry->GetVictim() == tank; });
-
-    Unit* pick = nullptr;
-    float pickDistance = ULDUAR_AURIAYA_MAINTANK_TAUNT_REACH;
-    if (held < ULDUAR_AURIAYA_MAINTANK_MAX_SENTRIES)
-    {
-        for (Unit* sentry : sentries)
-        {
-            Unit* victim = sentry->GetVictim();
-            if (!victim || victim == tank || !sentry->IsInCombat())
-                continue;
-
-            if (Player* player = victim->ToPlayer(); player && PlayerbotAI::IsTank(player))
-                continue;
-
-            float const distance = tank->GetExactDist2d(sentry);
-            if (distance <= pickDistance && tank->IsWithinLOSInMap(sentry))
-            {
-                pick = sentry;
-                pickDistance = distance;
-            }
-        }
-    }
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(tank, "auriaya.sentry",
-                             pick ? "dps" : held >= ULDUAR_AURIAYA_MAINTANK_MAX_SENTRIES ? "full" : "none");
-
-    return pick;
+    return targets;
 }
 
 std::vector<Unit*> CollectAuriayaEssencePools(WorldObject* from, float radius)
@@ -403,28 +245,6 @@ bool IsInAuriayaPool(Player* bot)
 {
     return GetAuriayaPoolClearance(CollectAuriayaEssencePools(bot, ULDUAR_AURIAYA_SEEPING_ESSENCE_RADIUS),
                                    bot->GetPositionX(), bot->GetPositionY()) < ULDUAR_AURIAYA_SEEPING_ESSENCE_RADIUS;
-}
-
-int GetAuriayaStationIndex(std::vector<Unit*> const& roomPools)
-{
-    int best = 0;
-    float bestClearance = -1.0f;
-
-    for (int i = 0; i < ULDUAR_AURIAYA_STATION_COUNT; ++i)
-    {
-        Position const& spot = ULDUAR_AURIAYA_MAINTANK_SPOTS[i];
-        float const clearance = GetAuriayaPoolClearance(roomPools, spot.GetPositionX(), spot.GetPositionY());
-        if (clearance >= ULDUAR_AURIAYA_STATION_FOUL_RADIUS)
-            return i;
-
-        if (clearance > bestClearance)
-        {
-            bestClearance = clearance;
-            best = i;
-        }
-    }
-
-    return best;
 }
 
 bool GetAuriayaSoakSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<Unit*> const& pools,
@@ -467,27 +287,4 @@ bool PickAuriayaSoakSpotFromBoss(Unit* boss, std::vector<Unit*> const& pools, Po
     bool boxed = false;
     return boss && PickSoakSpot(boss, boss, pools, out, boxed);
 }
-
-bool GetAuriayaAnchor(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<Unit*> const& roomPools,
-                      Position& out, float& tolerance)
-{
-    if (!boss)
-        return false;
-
-    if (PlayerbotAI::IsMainTank(bot))
-    {
-        int const station = GetAuriayaStationIndex(roomPools);
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "auriaya.station", std::to_string(station));
-
-        out = ULDUAR_AURIAYA_MAINTANK_SPOTS[station];
-        tolerance = ULDUAR_AURIAYA_MAINTANK_SPOT_TOLERANCE;
-        return true;
-    }
-
-    if (!PlayerbotAI::IsRanged(bot))
-        return false;
-
-    tolerance = ULDUAR_AURIAYA_SOAK_SPOT_TOLERANCE;
-    return GetAuriayaSoakSpot(botAI, bot, boss, roomPools, out);
 }

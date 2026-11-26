@@ -4,8 +4,8 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERAURIAYA_H
-#define PLAYERBOTS_ULDENCOUNTERAURIAYA_H
+#ifndef PLAYERBOTS_ULDAURIAYACOMMON_H
+#define PLAYERBOTS_ULDAURIAYACOMMON_H
 
 #include "Position.h"
 #include "UldData.h"
@@ -17,6 +17,8 @@ class PlayerbotAI;
 class Unit;
 class WorldObject;
 
+namespace UldAuriaya
+{
 enum UlduarAuriayaIds
 {
     NPC_AURIAYA_SANCTUM_SENTRY = 34014,
@@ -60,23 +62,7 @@ bool AuriayaEncounterActive(PlayerbotAI* botAI);
 
 bool IsAuriayaEngaged(PlayerbotAI* botAI);
 
-bool AuriayaSentriesUnengaged(PlayerbotAI* botAI);
-
-Unit* GetAuriayaFocusTarget(PlayerbotAI* botAI);
-
-Unit* GetAuriayaLooseSentry(PlayerbotAI* botAI, Player* tank);
-
-bool InAuriayaSentryTauntReach(Player* tank, Unit* sentry);
-
-Unit* GetAuriayaOffTankSentry(Player* bot);
-
-Unit* GetAuriayaOffTankHoldSentry(Player* tank);
-
-bool AuriayaOffTankHoldsSentries(PlayerbotAI* botAI);
-
-bool AuriayaMainTankAlone(PlayerbotAI* botAI);
-
-Unit* GetAuriayaMainTankSentry(Player* tank);
+std::vector<Unit*> CollectPossibleTargetsByEntry(Player* bot, uint32 entry);
 
 std::vector<Unit*> CollectAuriayaEssencePools(WorldObject* from, float radius);
 
@@ -86,14 +72,10 @@ float GetAuriayaPoolClearance(std::vector<Unit*> const& pools, float x, float y)
 
 bool IsInAuriayaPool(Player* bot);
 
-int GetAuriayaStationIndex(std::vector<Unit*> const& roomPools);
-
 bool GetAuriayaSoakSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<Unit*> const& pools,
                         Position& out);
 
 bool PickAuriayaSoakSpotFromBoss(Unit* boss, std::vector<Unit*> const& pools, Position& out);
-
-bool GetAuriayaAnchor(PlayerbotAI* botAI, Player* bot, Unit* boss, std::vector<Unit*> const& roomPools,
-                      Position& out, float& tolerance);
+}
 
 #endif
