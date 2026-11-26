@@ -427,3 +427,5 @@ one unbuilt.
   loses it.
 - The hooks answer only while a definition is live, so Festergut's and Valithria's aura hooks, and
   any for Rotface, sit out the seconds before their state moves.
+- The [boss folder shape](../README.md#boss-folder-shape) moved every ICC boss's writes into its
+  tick, checked only by compiling: ICC has no test harness, so no ICC boss was pulled since.

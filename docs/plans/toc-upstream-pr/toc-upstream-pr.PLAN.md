@@ -20,6 +20,11 @@ Tested by the user on this build: **25N and 25H**. The fights play the same on 1
 The merge stage alone edits this table. Export base (the Custom commit `trial-of-the-crusader`
 mirrors): `83683770f` (set by `p3-toc` at `e0b85bf6c`, moved by each `sync`; sync 5 moved it).
 
+**Next, as a dedicated effort (user, 2026-11-26):** Custom's ToC code now follows the boss folder
+shape (`docs/raids/README.md`), so `trial-of-the-crusader` is re-exported from Custom with the p3
+export steps (RaidObs strip and the adaptations), not a delta sync, and the PR text's layout
+paragraph is rewritten. Pushing and the wording each need the user's go.
+
 | Wave | Lane | State | Commit / merge | Decisions for review | Carried over / gaps |
 |---|---|---|---|---|---|
 | 1 | c1-toc-base | merged; review fixed 3 minor + 1 cleanup | `87966aa89` + review `6bacd8137`, merge `572c83f56` | self-res guard stays in `GenericTriggers.cpp` (no ToC hook reaches the dead engine), PR drops it; pinned-cast memo per group per ms; staging park latch in `OnTick` (also moves on minimal ticks); shared raid headers keep plain `constexpr`; group walks left uncached listed in the brief | no GPLv2 headers (PR branch adds them); rebuild needed |

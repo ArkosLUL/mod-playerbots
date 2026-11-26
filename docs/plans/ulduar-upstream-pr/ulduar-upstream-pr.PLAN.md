@@ -21,6 +21,11 @@ draft, no feedback, **conflicting**.
 
 Export base (Custom commit `ulduar-rework` mirrors): `653e2c09e` (set by `p3-ulduar`, moved by each `sync`).
 
+**Next, as a dedicated effort (user, 2026-11-26):** Custom's Uld code now follows the boss folder shape
+(`docs/raids/README.md`), so `ulduar-rework` is re-exported from Custom with the p3 export steps (RaidObs strip and
+the adaptations), not a delta sync, and the PR text's layout paragraph is rewritten. Pushing and the wording each
+need the user's go.
+
 | Wave | Lane | State | Commit / merge | Decisions for review | Carried over / gaps |
 |---|---|---|---|---|---|
 | 0 | step0-vezax-hold | committed | `52ff85161` | Block rule + spell multiplier + hold node (AttackStop, casts on him interrupted, pets passive with stances in a per-instance store); hold-target row takes him without a swing under the hold; probe `vezax.hold`, reader prints it with his health | Not tested in game. Gaps: totems already down keep shooting, DoTs already on him tick out |

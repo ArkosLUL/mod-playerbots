@@ -126,6 +126,9 @@ Horsemen lookup ([naxxramas.md](naxxramas.md#four-horsemen)).
 
 ## Boss folder shape
 
+The shape gives shared state one writer, the tick, so no answer depends on which bot's query ran
+first, and keeps any file from growing into a brain of several thousand lines.
+
 A boss folder holds per definition stem (a stem without one keeps its class files and a `Common`;
 its state and tick join a definition stem's; a stem with no shared state, Kologarn, has no State,
 StateWrite or Tick files and no `e.Tick`, a memo going in its `Common`):
@@ -155,7 +158,8 @@ modules' too. An external-linkage name sits in a
 namespace naming the folder (`IccMarrowgar`) or carries the folder's or a stem's name
 (`IccMarrowgarDefinition`; `ToCGormokDefinition` in `NorthrendBeasts/`): several bosses define
 `Refresh` or `StateFor`. A folder's stems share its namespace, so a helper two stems copied lives
-once, in a `Common` both include.
+once, in a `Common` both include. No file's dynamic initializer reads another file's namespace-scope
+object built at run time (`CHAMPION_ENTRY_SET`): the order across files is unspecified.
 
 | Write | Lives in |
 |---|---|
