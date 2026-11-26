@@ -981,9 +981,8 @@ def missing_probes(trace: Trace) -> list[str]:
     return [key for key, _, _ in silent_keys(emitted_keys(trace), encounter_of(trace))]
 
 
-def pace_gap(trace: Trace) -> tuple[int, int] | None:
-    stop = min(fight_end(trace), DEADLINE_MS)
-    return update_gap([rec["t"] for rec in trace.of("snap") if 0 <= rec["t"] <= stop])
+def pace_gap(trace: Trace, stop: int) -> tuple[int, int] | None:
+    return update_gap([snap["t"] for snap in frames(trace) if 0 <= snap["t"] <= stop])
 
 
 def show_banner(trace: Trace) -> None:
@@ -998,9 +997,10 @@ def show_banner(trace: Trace) -> None:
     gone = missing_probes(trace)
     print(f"probes absent from this trace: {', '.join(gone)}" if gone else "all hodir.* probes present")
     print(rare_cache(outcome, fight_end(trace), shatter_cast(trace, boss_guid(trace))))
-    gap = pace_gap(trace)
+    stop = min(fight_end(trace), DEADLINE_MS)
+    gap = pace_gap(trace, stop)
     if gap and gap[0] > STARVED_GAP_MS:
-        print(f"server starved over 0-{clock(DEADLINE_MS)[:4]}: snapshots {gap[0]} ms apart (median, p90 {gap[1]};"
+        print(f"server starved over 0-{clock(stop)[:4]}: snapshots {gap[0]} ms apart (median, p90 {gap[1]};"
               f" ~{SNAPSHOT_MS} when it keeps up), so the pace is the server's, not the strategy's")
 
 
@@ -1032,7 +1032,7 @@ def show_pace(trace: Trace) -> None:
     if stop_hp is not None and stop > 0:
         dps = (start_hp - stop_hp) / 100 * max_hp / (stop / 1000)
         print(f"  0-{clock(stop)[:4]} {dps:,.0f} dps on the boss; the 3:00 cache wants {max_hp / 180:,.0f}")
-    gap = pace_gap(trace)
+    gap = pace_gap(trace, stop)
     if gap:
         print(f"  map update 0-{clock(stop)[:4]}: snapshots {gap[0]} ms apart (median, p90 {gap[1]}), ~{SNAPSHOT_MS}"
               f" when the server keeps up, starved past {STARVED_GAP_MS}")
@@ -2015,7 +2015,7 @@ def show_walk(trace: Trace) -> None:
 
 
 SECTIONS = (
-    ("pace", "health, boss dps per 15 s, 0-3:00 against the cache pace", show_pace),
+    ("pace", "health, boss dps per 15 s, 0-3:00 against the cache pace, the map update gap", show_pace),
     ("hold", "hodir.tankhold windows and the fire gaps after each freeze", show_hold),
     ("walk", "Hodir's walking by cause, where a new hold or re-aim left him, melee out of his reach", show_walk),
     ("singed", "Singed on the boss by caster kind, modelled stacks", show_singed),
@@ -2024,7 +2024,8 @@ SECTIONS = (
     ("shed", "Biting Cold sheds by role: stacks a second, ticks used, hops, distance off the spot", show_shed),
     ("churn", "walking undone, A-B-A flips, moves by action, dodge walk-backs", show_churn),
     ("blocks", "helper ice blocks per freeze and the next fire", show_blocks),
-    ("deaths", "each death's killing spell, Biting Cold stacks and Frozen Blows window", show_deaths),
+    ("deaths", "each death's killing spell, Biting Cold stacks and Frozen Blows window, bots idle since the pull",
+     show_deaths),
     ("tanks", "per Frozen Blows window: his time on each tank, swings, defensives cast", show_tanks),
 )
 

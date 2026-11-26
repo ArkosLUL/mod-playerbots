@@ -801,14 +801,14 @@ the second landing (1:46) and split after it, 269k against 214k to the third lan
 - Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:
   285 yd a pull, after landings 72, re-aims ~80, new holds 49, the pull 46. With the re-aim gap at 9
   (window 57): 258 yd, re-aims 32, out of reach still 28%, 10 points of it his walking.
+- 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
+  are parked by pulse 4, the rest still walking or cut by a dodge.
 
 **A starved server sinks the pace, not the strategy.** A RaidObs snapshot goes out on the first map
 update past 250 ms, so once the server falls behind, the snapshot gap is the map's update time. In
-window 57, 12 of 30 pulls ran beside a Freya and a Flame Leviathan job at a 360-666 ms median gap
-(~250-290 otherwise) and paced 195k, 1 cache kept, against 238k and 11 of 18. Judge pace only on
-pulls near 250: `--pace` prints the gap, the banner flags one over 350.
-- 14 damage dealers a pull in a cloud's leash at landing get nothing from it; 39% of due receivers
-  are parked by pulse 4, the rest still walking or cut by a dodge.
+window 57, 12 of 30 pulls ran at a 360-666 ms median gap (~250-290 otherwise; the Freya, Flame
+Leviathan and Auriaya traces of those minutes too) and paced 195k, 1 cache kept, against 238k and 11
+of 18. Judge pace only on pulls near 250: `--pace` prints the gap, the banner flags one over 350.
 
 **Lust waits for the first Toasty Fire** (`hodir lust hold`, `IsHodirLustHeld`), or 30 s into the pull
 (`_LUST_FALLBACK_MS`; first fires come 17-26 s in, ~9 s after the first mage block breaks). Cast at
