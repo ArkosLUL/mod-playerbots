@@ -73,6 +73,15 @@ bool SpotOffFrom(Unit* boss, Position const& origin, Position const& toward, flo
     return true;
 }
 
+bool MeleeLeavesForFarHole(Player* bot, AlgalonEncounterState const& state, Position const& spot)
+{
+    if (state.bigBangCasting || PlayerbotAI::IsRanged(bot))
+        return true;
+
+    int32 const walk = static_cast<int32>(bot->GetExactDist2d(spot) / ULDUAR_ALGALON_RUN_SPEED * IN_MILLISECONDS);
+    return MsUntil(state.nextBigBangMs, getMSTime()) <= walk + ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS;
+}
+
 bool FarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor,
                  Position& spot)
 {
@@ -97,7 +106,7 @@ bool FarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Po
         return false;
 
     if (SpotOffFrom(boss, nearest->position, anchor, standoff, spot))
-        return true;
+        return MeleeLeavesForFarHole(bot, state, spot);
 
     float closest = std::numeric_limits<float>::max();
     for (uint8 step = 0; step < ULDUAR_ALGALON_SWEEP_BEARINGS; ++step)
@@ -114,7 +123,7 @@ bool FarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Po
         spot = Position(x, y, ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
     }
 
-    return closest != std::numeric_limits<float>::max();
+    return closest != std::numeric_limits<float>::max() && MeleeLeavesForFarHole(bot, state, spot);
 }
 
 char const* StarTeamSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor,

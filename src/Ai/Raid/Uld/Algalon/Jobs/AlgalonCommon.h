@@ -161,6 +161,7 @@ inline constexpr float ULDUAR_ALGALON_RUN_SPEED = 7.0f;
 inline constexpr float ULDUAR_ALGALON_FAR_HOLE_YARDS = 35.0f;
 inline constexpr float ULDUAR_ALGALON_NEAR_HOLE_STANDOFF = 30.0f;
 inline constexpr uint32 ULDUAR_ALGALON_FAR_HOLE_SECONDS = 15;
+inline constexpr int32 ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS = 3000;
 
 inline constexpr int32 ULDUAR_ALGALON_UNDER_LEAD_MS = 4000;
 inline constexpr int32 ULDUAR_ALGALON_UNDER_TAIL_MS = 600;
