@@ -4,22 +4,22 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ICCHELPERS_SAURFANG_H
-#define PLAYERBOTS_ICCHELPERS_SAURFANG_H
+#ifndef PLAYERBOTS_ICCSAURFANGCOMMON_H
+#define PLAYERBOTS_ICCSAURFANGCOMMON_H
 
 #include <vector>
 
 #include "Define.h"
 #include "ICCData.h"
 #include "Position.h"
-#include "RaidBurstWindow.h"
-#include "RaidDefensive.h"
 
 class Creature;
 class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace IccSaurfang
+{
 constexpr uint32 NPC_DBS_SAURFANG = 37813;
 constexpr uint32 NPC_DBS_BLOOD_BEAST = 38508;
 
@@ -65,37 +65,15 @@ constexpr float DBS_TANK_LAST_RESORT_PCT = 25.0f;
 constexpr int32 DBS_PROTECT_MIN_LEFT_MS = 7000;
 constexpr float DBS_PROTECT_RANGE = 30.0f;
 
+bool IsTankPlayer(Player* player);
+bool IsDutyBot(Player* player);
+void Note(Player* bot, char const* key, char const* value);
+std::vector<Player*> MembersOnMap(Player* bot);
+Player* LooseVictim(Unit* beast);
+uint32 BloodPowerPeakFor(Player* tank);
 bool IsDbsLive(PlayerbotAI* botAI);
 Creature* GetDbsBoss(PlayerbotAI* botAI);
 bool IsDbsArmyHeld(PlayerbotAI* botAI);
-
-Unit* GetDbsTarget(PlayerbotAI* botAI);
-
-bool IsDbsSwapTaunter(PlayerbotAI* botAI);
-bool IsDbsRuneYielding(PlayerbotAI* botAI);
-Unit* GetDbsBeastToTaunt(PlayerbotAI* botAI);
-
-Unit* GetDbsControlDuty(PlayerbotAI* botAI, char const*& spell);
-
-Player* GetDbsMarkWork(PlayerbotAI* botAI, bool& beacon);
-bool IsDbsBeaconDutyHeld(PlayerbotAI* botAI);
-
-Player* GetDbsProtectTarget(PlayerbotAI* botAI);
-
-uint32 GetDbsTankDefensive(PlayerbotAI* botAI, char const* noteKind);
-bool IsDbsTankDefensiveHeld(PlayerbotAI* botAI);
-void LatchDbsTankDefensive(PlayerbotAI* botAI);
-
-bool GetDbsMarkHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-
-bool IsDbsHoldingStand(PlayerbotAI* botAI);
-bool IsDbsHoldingSpreadStand(PlayerbotAI* botAI);
-bool IsDbsHoldingTankStand(PlayerbotAI* botAI);
-bool GetDbsStandWalk(PlayerbotAI* botAI, Position& spot);
-
-void TickDbsEncounter(PlayerbotAI* botAI);
-
-RaidBurstWindow IccSaurfangBurstWindow(PlayerbotAI* botAI);
-std::vector<uint32> const& GetDbsOpenerBosses(PlayerbotAI* botAI);
+}
 
 #endif

@@ -1,0 +1,181 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "SaurfangMarks.h"
+
+#include <algorithm>
+#include <unordered_map>
+#include <vector>
+
+#include "AiFactory.h"
+#include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
+#include "Playerbots.h"
+#include "SaurfangState.h"
+#include "SpellAuras.h"
+
+namespace IccSaurfang
+{
+namespace
+{
+constexpr float MARK_HEAL_BELOW = 75.0f;
+constexpr float TANK_EMERGENCY_BELOW = 35.0f;
+constexpr int32 BEACON_REFRESH_MS = 5000;
+
+uint8 MarkHealerRank(Player* member)
+{
+    switch (member->getClass())
+    {
+        case CLASS_PALADIN:
+            return 0;
+        case CLASS_PRIEST:
+            return AiFactory::GetPlayerSpecTab(member) == PRIEST_TAB_HOLY ? 1 : 4;
+        case CLASS_SHAMAN:
+            return 2;
+        case CLASS_DRUID:
+            return 3;
+        default:
+            return 5;
+    }
+}
+}
+
+void UpdateMarks(DbsState& state, std::vector<Player*> const& members)
+{
+    std::vector<Player*> marks;
+    std::vector<Player*> healers;
+    for (Player* member : members)
+    {
+        if (member->HasAura(SPELL_DBS_MARK))
+            marks.push_back(member);
+        if (IsDutyBot(member) && PlayerbotAI::IsHeal(member) && !IsTankPlayer(member))
+            healers.push_back(member);
+    }
+    std::sort(marks.begin(), marks.end(), IccGuidLess());
+    std::sort(healers.begin(), healers.end(),
+              [](Player* a, Player* b)
+              {
+                  uint8 const rankA = MarkHealerRank(a);
+                  uint8 const rankB = MarkHealerRank(b);
+                  return rankA != rankB ? rankA < rankB : a->GetGUID() < b->GetGUID();
+              });
+
+    auto const listed = [](std::vector<Player*> const& list, ObjectGuid guid)
+    { return std::any_of(list.begin(), list.end(), [guid](Player* p) { return p->GetGUID() == guid; }); };
+
+    std::vector<ObjectGuid> released;
+    std::unordered_map<ObjectGuid, size_t> load;
+    for (auto const& [mark, healer] : state.markHealer.Raw())
+    {
+        if (!listed(marks, mark) || !listed(healers, healer))
+            released.push_back(mark);
+        else
+            ++load[healer];
+    }
+    for (ObjectGuid const& mark : released)
+        state.markHealer.erase(mark);
+
+    float const healDistance = sPlayerbotAIConfig.HealDistance;
+    for (Player* mark : marks)
+    {
+        if (state.markHealer.count(mark->GetGUID()))
+            continue;
+
+        Player* best = nullptr;
+        bool bestNear = false;
+        size_t bestLoad = 0;
+        for (Player* healer : healers)
+        {
+            bool const inReach = healer->GetExactDist2d(mark) <= healDistance;
+            size_t const carried = load[healer->GetGUID()];
+            if (!best || (inReach && !bestNear) || (inReach == bestNear && carried < bestLoad))
+            {
+                best = healer;
+                bestNear = inReach;
+                bestLoad = carried;
+            }
+        }
+
+        if (best)
+        {
+            state.markHealer.Set(mark->GetGUID(), best->GetGUID());
+            ++load[best->GetGUID()];
+        }
+    }
+}
+
+Player* GetDbsMarkWork(PlayerbotAI* botAI, bool& beacon)
+{
+    beacon = false;
+    Player* bot = botAI->GetBot();
+    DbsState const* state = LiveState(botAI);
+    if (!state || !bot->IsAlive())
+        return nullptr;
+
+    std::vector<Player*> marks;
+    for (auto const& [markGuid, healer] : state->markHealer.Raw())
+    {
+        if (healer != bot->GetGUID())
+            continue;
+
+        Player* mark = ObjectAccessor::GetPlayer(*bot, markGuid);
+        if (mark && mark->IsAlive() && IccSameInstance(bot, mark))
+            marks.push_back(mark);
+    }
+    if (marks.empty())
+        return nullptr;
+
+    std::sort(marks.begin(), marks.end(), IccGuidLess());
+    if (bot->getClass() == CLASS_PALADIN)
+    {
+        Aura* held = marks.front()->GetAura(SPELL_DBS_BEACON_OF_LIGHT, bot->GetGUID());
+        if ((!held || held->GetDuration() < BEACON_REFRESH_MS) && botAI->CanCastSpell("beacon of light", marks.front()))
+        {
+            beacon = true;
+            return marks.front();
+        }
+    }
+
+    float const healDistance = sPlayerbotAIConfig.HealDistance;
+    for (Player* member : MembersOnMap(bot))
+        if (IsTankPlayer(member) && member->GetHealthPct() < TANK_EMERGENCY_BELOW &&
+            bot->GetExactDist2d(member) <= healDistance)
+            return nullptr;
+
+    Player* low = nullptr;
+    for (Player* mark : marks)
+    {
+        if (mark->GetHealthPct() >= MARK_HEAL_BELOW || bot->GetExactDist2d(mark) > healDistance ||
+            !bot->IsWithinLOSInMap(mark))
+            continue;
+
+        if (!low || mark->GetHealthPct() < low->GetHealthPct())
+            low = mark;
+    }
+
+    return low;
+}
+
+bool IsDbsBeaconDutyHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN)
+        return false;
+
+    DbsState const* state = LiveState(botAI);
+    if (!state)
+        return false;
+
+    for (auto const& [mark, healer] : state->markHealer.Raw())
+        if (healer == bot->GetGUID())
+            return true;
+
+    return false;
+}
+}

@@ -1,0 +1,222 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "SaurfangTargets.h"
+
+#include <unordered_map>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "ObjectAccessor.h"
+#include "ObjectGuid.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "RaidDirectTargeting.h"
+#include "SaurfangState.h"
+#include "SaurfangTanks.h"
+#include "Timer.h"
+
+namespace IccSaurfang
+{
+namespace
+{
+constexpr float RANGED_REACH = 32.0f;
+
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    uint32 instance = 0;
+    ObjectGuid bot;
+    Unit* pick = nullptr;
+};
+
+bool IsDbsBeast(Unit* unit) { return unit && unit->GetEntry() == NPC_DBS_BLOOD_BEAST; }
+
+bool IsDbsUnit(Unit* unit) { return unit && (unit->GetEntry() == NPC_DBS_SAURFANG || IsDbsBeast(unit)); }
+
+Unit* MeleeBeast(PlayerbotAI* botAI, std::vector<Creature*> const& beasts)
+{
+    Player* bot = botAI->GetBot();
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Creature* pick = nullptr;
+    for (Creature* beast : beasts)
+    {
+        if (!bot->IsWithinMeleeRange(beast))
+            continue;
+
+        if (beast == current)
+            return beast;
+
+        if (!pick || beast->GetHealthPct() < pick->GetHealthPct() ||
+            (beast->GetHealthPct() == pick->GetHealthPct() && beast->GetGUID() < pick->GetGUID()))
+            pick = beast;
+    }
+
+    return pick;
+}
+
+Unit* BeastOn(Player* bot, std::vector<Creature*> const& beasts)
+{
+    for (Creature* beast : beasts)
+        if (beast->GetVictim() == bot)
+            return beast;
+
+    return nullptr;
+}
+
+Unit* ResolveTarget(PlayerbotAI* botAI, DbsState const& state, Creature* boss)
+{
+    Player* bot = botAI->GetBot();
+    bool const tank = IsTankPlayer(bot);
+    if (!tank && !IsRaidDpsBot(bot))
+        return nullptr;
+
+    if (tank && boss->GetVictim() == bot)
+    {
+        Note(bot, "dbs.target", "boss");
+        return boss;
+    }
+
+    bool const yielding = tank && RuneYields(bot, boss);
+    char const* why = "skull";
+    Unit* pick = GetRaidHumanSkull(botAI, yielding ? &IsDbsBeast : &IsDbsUnit);
+    if (!pick)
+    {
+        std::vector<Creature*> const beasts = LiveBeasts(bot, state);
+        if (tank)
+        {
+            why = "beast";
+            pick = BeastOn(bot, beasts);
+            if (!pick && yielding)
+                pick = MeleeBeast(botAI, beasts);
+        }
+        else if (PlayerbotAI::IsRanged(bot))
+        {
+            why = "kill";
+            auto const duty = state.kill.find(bot->GetGUID());
+            for (Creature* beast : beasts)
+                if (duty != state.kill.end() && beast->GetGUID() == duty->second)
+                    pick = beast;
+        }
+        else
+        {
+            why = "reach";
+            pick = MeleeBeast(botAI, beasts);
+        }
+
+        if (!pick && !yielding)
+        {
+            why = "boss";
+            pick = boss;
+        }
+    }
+
+    Note(bot, "dbs.target", pick ? why : "none");
+    return pick;
+}
+}
+
+void UpdateKill(DbsState& state, Player* bot, std::vector<Creature*> const& beasts)
+{
+    std::vector<Player*> ranged;
+    for (ObjectGuid const& guid : state.rangedDps)
+    {
+        Player* member = ObjectAccessor::GetPlayer(*bot, guid);
+        if (member && member->IsAlive() && IccSameInstance(bot, member))
+            ranged.push_back(member);
+    }
+
+    std::unordered_map<ObjectGuid, ObjectGuid> wanted;
+    if (!beasts.empty())
+    {
+        std::vector<size_t> const quota = IccBalancedGroupSizes(ranged.size(), beasts.size());
+        std::vector<size_t> load(beasts.size(), 0);
+        auto const indexOf = [&beasts](ObjectGuid guid)
+        {
+            for (size_t i = 0; i < beasts.size(); ++i)
+                if (beasts[i]->GetGUID() == guid)
+                    return static_cast<int32>(i);
+            return -1;
+        };
+
+        std::vector<Player*> open;
+        for (Player* member : ranged)
+        {
+            auto const held = state.kill.find(member->GetGUID());
+            int32 const index = held == state.kill.end() ? -1 : indexOf(held->second);
+            if (index >= 0 && load[index] < quota[index] && member->GetExactDist2d(beasts[index]) <= RANGED_REACH)
+            {
+                ++load[index];
+                wanted[member->GetGUID()] = beasts[index]->GetGUID();
+            }
+            else
+                open.push_back(member);
+        }
+
+        for (Player* member : open)
+        {
+            int32 pick = -1;
+            bool pickUnder = false;
+            float pickDistance = 0.0f;
+            for (size_t i = 0; i < beasts.size(); ++i)
+            {
+                float const distance = member->GetExactDist2d(beasts[i]);
+                if (distance > RANGED_REACH)
+                    continue;
+
+                bool const under = load[i] < quota[i];
+                if (pick < 0 || (under && !pickUnder) || (under == pickUnder && distance > pickDistance))
+                {
+                    pick = static_cast<int32>(i);
+                    pickUnder = under;
+                    pickDistance = distance;
+                }
+            }
+
+            if (pick >= 0)
+            {
+                ++load[pick];
+                wanted[member->GetGUID()] = beasts[pick]->GetGUID();
+            }
+        }
+    }
+
+    std::vector<ObjectGuid> released;
+    for (auto const& [guid, beast] : state.kill.Raw())
+        if (!wanted.count(guid))
+            released.push_back(guid);
+    for (ObjectGuid const& guid : released)
+        state.kill.erase(guid);
+    for (auto const& [guid, beast] : wanted)
+        state.kill.Set(guid, beast);
+}
+
+Unit* GetDbsTarget(PlayerbotAI* botAI)
+{
+    DbsState const* state = LiveState(botAI);
+    Creature* boss = state ? GetDbsBoss(botAI) : nullptr;
+    if (!boss)
+        return nullptr;
+
+    thread_local TargetMemo memo;
+    Player* bot = botAI->GetBot();
+    uint32 const now = getMSTime();
+    if (!memo.set || memo.ms != now || memo.instance != bot->GetInstanceId() || memo.bot != bot->GetGUID())
+    {
+        memo.set = true;
+        memo.ms = now;
+        memo.instance = bot->GetInstanceId();
+        memo.bot = bot->GetGUID();
+        memo.pick = ResolveTarget(botAI, *state, boss);
+    }
+
+    return memo.pick;
+}
+}

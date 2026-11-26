@@ -7,8 +7,8 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_SAURFANG_H
 #define PLAYERBOTS_ICCTRIGGERS_SAURFANG_H
 
-#include "ICCHelpers_Saurfang.h"
 #include "ICCRaidWideTriggers.h"
+#include "SaurfangTargets.h"
 #include "Trigger.h"
 
 class IccDbsRuneSwapTrigger : public Trigger
@@ -88,7 +88,7 @@ class IccDbsTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc dbs target";
 
-    IccDbsTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetDbsTarget) {}
+    IccDbsTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccSaurfang::GetDbsTarget) {}
 };
 
 class IccDbsStandTrigger : public Trigger

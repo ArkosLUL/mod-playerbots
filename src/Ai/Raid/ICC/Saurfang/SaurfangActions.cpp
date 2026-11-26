@@ -14,7 +14,18 @@
 #include "LastMovementValue.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
+#include "RaidDefensive.h"
+#include "SaurfangCommon.h"
+#include "SaurfangControl.h"
+#include "SaurfangDefensives.h"
+#include "SaurfangMarks.h"
+#include "SaurfangProtect.h"
+#include "SaurfangStands.h"
+#include "SaurfangState.h"
+#include "SaurfangTanks.h"
 #include "Timer.h"
+
+using namespace IccSaurfang;
 
 namespace
 {
@@ -89,7 +100,7 @@ bool IccDbsCastTankDefensiveAction::Execute(Event /*event*/)
     if (!spellId || !botAI->CastSpell(spellId, bot))
         return false;
 
-    LatchDbsTankDefensive(botAI);
+    NoteDbsTankDefensive(botAI);
     return true;
 }
 
