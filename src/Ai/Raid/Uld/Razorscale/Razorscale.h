@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ULDRAZORSCALE_H
 #define PLAYERBOTS_ULDRAZORSCALE_H
 
-#include "UldEncounter_Razorscale.h"
+#include "RazorscaleCommon.h"
+
+using UldRazorscale::RazorscaleBossHelper;
+using UldRazorscale::RazorscaleScan;
 
 #endif

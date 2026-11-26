@@ -4,8 +4,8 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERRAZORSCALE_H
-#define PLAYERBOTS_ULDENCOUNTERRAZORSCALE_H
+#ifndef PLAYERBOTS_ULDRAZORSCALECOMMON_H
+#define PLAYERBOTS_ULDRAZORSCALECOMMON_H
 
 #include "AiObject.h"
 #include "ObjectGuid.h"
@@ -22,6 +22,8 @@ class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldRazorscale
+{
 class RazorscaleBossHelper : public AiObject
 {
 public:
@@ -151,17 +153,6 @@ private:
 };
 
 RazorscaleScan& GetRazorscaleScan(PlayerbotAI* botAI);
-
-bool IsRazorscaleHarpoonCrew(Player* bot);
-
-GameObject* GetRazorscaleClosestReadyHarpoon(PlayerbotAI* botAI);
-
-Unit* GetRazorscaleAddKillTarget(PlayerbotAI* botAI);
-
-bool IsRazorscaleAtFirstLanding(Unit* boss);
-
-bool GetRazorscaleRangedStackSpot(Player* bot, float x, float y, float radius, Position& spot);
-
-Unit* GetRazorscaleKillTarget(PlayerbotAI* botAI);
+}
 
 #endif
