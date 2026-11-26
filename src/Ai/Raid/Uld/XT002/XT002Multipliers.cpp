@@ -27,17 +27,19 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "UldActions.h"
-#include "UldEncounter_XT002.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
 #include "VehicleActions.h"
 #include "WarlockActions.h"
+#include "XT002Common.h"
+#include "XT002Threat.h"
 
 #include <set>
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldXT002;
 
 float XT002BurstWindowMultiplier::GetValue(Action* action)
 {

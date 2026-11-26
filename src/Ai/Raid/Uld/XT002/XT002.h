@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ULDXT002_H
 #define PLAYERBOTS_ULDXT002_H
 
-#include "UldEncounter_XT002.h"
+#include "XT002Common.h"
+
+using UldXT002::GetXT002HeartbreakSpellId;
 
 #endif
