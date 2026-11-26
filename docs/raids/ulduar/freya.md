@@ -280,19 +280,24 @@ a median escape latency of **0.65s**.
   bearing away from their centre: returning false left bots in a blast for the whole fuse, 15 times in
   one pull, one dead at 100% with a bomb at 0.0 yd.
 
-**Both escapes route around all three hazards** (`GetFreyaEscapeHazards`: bombs at CLEAR, beams at
-`_SUN_BEAM_CLEARANCE`, low lashers at `_DETONATE_RADIUS`). They sit at the same relevance, so a bot
-reading only its own kind alternates forever: **30%** of bomb destinations landed inside a beam and
-**61%** of beam destinations inside a bomb. Each falls back to its own hazard alone before giving up:
-somebody else's hazard beats your own.
+**Every escape routes around all three hazards** (`GetFreyaEscapeHazards`: bombs at CLEAR, beams at
+`_SUN_BEAM_CLEARANCE`, low lashers at `_DETONATE_RADIUS`). A bot whose escapes read only their own kind
+is handed back and forth: **30%** of bomb destinations landed inside a beam and **61%** of beam
+destinations inside a bomb; with a low lasher up, **67-81%** of melee beam dodges ended in its blast, and
+with a beam up 15-34% of the melee lasher bails inside its 8 yd, 10-13 such flips a pull, killing 20 melee in one
+window, 3-6 at once. Each falls back to its own hazard alone before giving up: somebody else's hazard beats your
+own. The lasher bails (`StepOutOfBlasts`, melee and back line) route round live beams and bombs too (not
+yet verified in a pull). The beam dodge's and the bails' latches hold only while their spot is the bot's
+last `MoveTo`, so neither idles a bot the other has walked off.
 
-**The lasher third is per bot: only ranged and healers pay it** (`GetFreyaEscapeLasherPositions`). A
+**The lasher third counts only lashers under `_LASHER_BAIL_PCT`, and tanks never pay it**
+(`GetFreyaEscapeLasherPositions`); a melee bot's spares the low lasher chasing it, as its bail does. A
 beam exit has no other reason to know the pile is there: a Sunbeam during a lasher finish sent five of
-the back line to one point 9-10 yd from lashers at 5-9%, and three died. Melee and tanks get `{}` and
-keep `freya lasher about to blow`; owing them the pile is the lattice again. Only lashers under
-`_LASHER_BAIL_PCT` count. When nothing clears both, the step-out drops the bombs before the lasher: a
-bomb is a 6s fuse on a spot the bot can still walk off, a lasher under 15% is not. Since: 0 of 47
-back-line beam escapes with a low lasher aimed inside 15.5 yd of one (nearest 18.4).
+the back line to one point 9-10 yd from lashers at 5-9%, and three died. When nothing clears both, the
+step-out drops the bombs before the lasher: a bomb is a 6s fuse on a spot the bot can still walk off, a
+lasher under 15% is not. Since: 0 of 47 back-line beam escapes with a low lasher aimed inside 15.5 yd of
+one (nearest 18.4). Melee were left out as "the lattice again", but these are the blasts their bail walks
+them out of anyway (melee not yet verified in a pull).
 
 **The main tank answers a bomb by moving Freya** (`freya tank nature bomb`, `ACTION_RAID + 4`), since
 bombs land at players' feet and the melee stack is on her: **23 of 48** landed within 10 yd of her, her
@@ -845,7 +850,11 @@ named trace.
 `cfg.hardmode` has no Freya key, so the report's column reads `-`; the banner reads hard mode off the
 Elders' essence channels into Freya at her engage (62483-62485), else their empowers (Ground Tremor casts,
 Strengthened Iron Roots, Sun Beam stalkers), and a kill's chest, which the core picks by that count (25-man
-62952 = three); `--waves` each add wave and Eonar's Gift, with raid deaths meanwhile, and per Gift the most
+62952 = three). The chest also overrules the end record: Freya never dies, the recorder reads her DONE one
+map update late, and a test run's teardown in between drops the raid's combat, so she evades and
+`BossAI::_Reset` (no DONE guard, unlike `_EnterEvadeMode`) sets her NOT_STARTED, filed `reset` (3 of 30
+kills in one window); the banner then reads `kill` and names the end record's word; `--waves` each add wave
+and Eonar's Gift, with raid deaths meanwhile, and per Gift the most
 ranged and melee DPS on it in one snapshot, its cut walks, its `freya reach gift` walks and the `… on
 attacker` casts its takers (target in the snapshot before) landed off it;
 `--tanks` who held Freya and each Snaplasher, every tank's Challenging Roar, Challenging Shout or
@@ -874,4 +883,6 @@ and the lashers' melee and Flame Lash on them over the 30s after the wake; `--bo
 action and role, the orders from outside every live bomb's avoid radius whose straight walk passes inside one
 and the charges landing inside one, those then hit by it, how soon each non-tank a bomb landed on (1.5 yd)
 ordered its escape (from 4.5s on: the plant's collision outlasted), and how each bomb death got in (a bomb is
-live 6s from its first snapshot); `--deaths` by killer and spell.
+live 6s from its first snapshot); `--crossings` per escape and role (tanks out), the beam dodges given with a
+low lasher up that ended in its blast and the lasher bails given with a beam up that ended inside its 8 yd,
+and the melee dodge/bail flips inside 3s with the deaths within 6s of one; `--deaths` by killer and spell.

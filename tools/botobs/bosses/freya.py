@@ -19,6 +19,8 @@
                              the lasher damage on the back line after it wakes
     freya.py <file> --bombs  Nature Bomb walks and charges into a live bomb per action, how soon a bot a bomb landed
                              on ordered its escape, and how each bot a bomb killed got there
+    freya.py <file> --crossings  beam dodges ending in a low lasher's blast, lasher bails ending in a beam's
+                             reach, and the melee bots handed back and forth between the two
 
 What the generic views miss here:
 
@@ -27,6 +29,11 @@ What the generic views miss here:
   at once (62483 Stonebark, 62484 Ironbranch, 62485 Brightleaf). A kill also casts the chest the core picks
   by that count (25-man 62952 for three). A trace without the channels falls back to the empowers: Ground
   Tremor casts, Strengthened Iron Roots, Sun Beam stalkers.
+- **A kill can end on `reset`.** Freya never dies: her defeat casts the kill chest and sets her boss state
+  DONE, which the recorder reads one map update later. A test run's teardown inside that update drops the
+  raid's combat with her, she evades, and the core's reset sets her back to NOT_STARTED, so the end record
+  says `reset` (or `wipe`, once most of the raid had died). The kill chest overrules it: the banner reads
+  `kill` and names the end record's word.
 - **The trace files under `elder-stonebark`.** Freya's engage pulls each living Elder into combat first, in
   the order Stonebark, Ironbranch, Brightleaf, and the recorder names the pull after the first boss-flagged
   creature to engage; a later name never replaces it. Only a pull with no Elder alive files as `freya`.
@@ -78,6 +85,10 @@ What the generic views miss here:
   `WAKE_PICK_MS` of the wake is a ranged DPS or healer. The wave's Army is the first cast from `ARMY_LEAD_MS`
   before its spawn to its end; its caster's distance is read in the first snapshot of that window showing him, and
   the ghouls' hold at `ARMY_OUT_MS` after the cast or `WAKE_CHECK_MS` after the wake, whichever is later.
+- **A crossing is an escape order's destination in the other hazard.** `--crossings` reads the snapshot before
+  each beam dodge, melee lasher bail and `freya ranged camp` order (tanks left out): a dodge counts when its point
+  lies inside the blast of a lasher under the bail line, a bail when its point lies inside a live beam's dodge
+  trigger. A flip is a melee bot's dodge followed by a bail, or the reverse, within `FLIP_MS`.
 """
 from __future__ import annotations
 
@@ -179,6 +190,10 @@ ARMY_OF_THE_DEAD = 42650
 ARMY_LEAD_MS = 3000
 ARMY_OUT_MS = 8500
 FLAME_LASH = 62608
+BEAM_ENTRIES = (NPC_SUN_BEAM, NPC_BRIGHTLEAF_SUN_BEAM)
+CROSS_ACTIONS = (DODGE_ACTION, BAIL_ACTION, CAMP_ACTION)
+FLIP_MS = 3000
+FLIP_DEATH_MS = 6000
 
 
 def mine(trace: Trace) -> bool:
@@ -224,17 +239,26 @@ def kill_chest(trace: Trace) -> tuple[int, int] | None:
     return next(((rec["sp"], KILL_CHESTS[rec["sp"]]) for rec in trace.of("cast") if rec.get("sp") in KILL_CHESTS), None)
 
 
+def pull_outcome(trace: Trace) -> tuple[str, str | None]:
+    ends = trace.of("end")
+    recorded = ends[-1].get("out", "?") if ends else "?"
+    if kill_chest(trace) and recorded != "kill":
+        return "kill", recorded
+    return recorded, None
+
+
 def show_banner(trace: Trace) -> None:
     print(f"Freya  {trace.path.name}")
     if not mine(trace):
         print("  not a Freya pull, every section below reads empty")
         return
     ends = trace.of("end")
-    out = ends[-1].get("out", "?") if ends else "?"
+    out, recorded = pull_outcome(trace)
     when = f" at {clock(ends[-1]['t'])}" if ends else ""
+    overruled = f" (the end record's {recorded}, overruled by the kill chest)" if recorded else ""
     found, source = elders(trace)
     chest = kill_chest(trace)
-    print(f"  outcome {out}{when}, {len(combat_deaths(trace))} death(s)")
+    print(f"  outcome {out}{when}{overruled}, {len(combat_deaths(trace))} death(s)")
     print(f"  hard mode: {len(found)} of 3 Elders ({', '.join(found) or 'none'}), from their {source}")
     if chest:
         print(f"  kill chest {chest[0]}: {chest[1]} Elder(s)")
@@ -1084,6 +1108,64 @@ def show_bombs(trace: Trace) -> None:
         print(line + (f"walked in, {how[1]} at {clock(how[0])}" if how else "stood in it"))
 
 
+def crossing_counts(trace: Trace) -> dict:
+    low_pct = radius("ULDUAR_FREYA_LASHER_BAIL_PCT")
+    beam_reach = radius("ULDUAR_FREYA_UNSTABLE_SUN_BEAM_RADIUS")
+    blast = radius("ULDUAR_FREYA_DETONATE_RADIUS")
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+    rows: dict[tuple[str, str], collections.Counter] = collections.defaultdict(collections.Counter)
+    melee_walks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if not rec.get("ok") or rec.get("by") not in CROSS_ACTIONS:
+            continue
+        role = trace.role(rec.get("g"))
+        if role in ("tank", "?"):
+            continue
+        side = "melee" if role == "melee" else "back line"
+        index = bisect.bisect_right(stamps, rec["t"]) - 1
+        if index < 0:
+            continue
+        units = snaps[index].get("u", [])
+        beams = [row[1:3] for row in units if trace.entries.get(row[0]) in BEAM_ENTRIES and row[5] > 0]
+        lows = low_lashers(snaps[index], trace, low_pct)
+        dest = (rec.get("x", 0.0), rec.get("y", 0.0))
+        row = rows[(rec["by"], side)]
+        row["orders"] += 1
+        if rec["by"] == DODGE_ACTION and lows:
+            row["other up"] += 1
+            row["into it"] += any(dist2(dest, low) < blast for low in lows)
+        elif rec["by"] != DODGE_ACTION and beams:
+            row["other up"] += 1
+            row["into it"] += any(dist2(dest, beam) < beam_reach for beam in beams)
+        if side == "melee" and rec["by"] in (DODGE_ACTION, BAIL_ACTION):
+            melee_walks[rec["g"]].append((rec["t"], rec["by"]))
+    flips: dict[int, list[int]] = collections.defaultdict(list)
+    for guid, walks in melee_walks.items():
+        for (t0, by0), (t1, by1) in zip(walks, walks[1:]):
+            if by0 != by1 and t1 - t0 <= FLIP_MS:
+                flips[guid].append(t1)
+    died = sum(1 for death in combat_deaths(trace)
+               if any(0 <= death["t"] - t <= FLIP_DEATH_MS for t in flips.get(death["g"], [])))
+    return {"rows": rows, "flips": sum(len(ts) for ts in flips.values()), "died": died}
+
+
+def show_crossings(trace: Trace) -> None:
+    print("CROSSINGS")
+    if not mine(trace):
+        return
+    c = crossing_counts(trace)
+    if not c["rows"]:
+        print("  no beam dodge or lasher bail")
+        return
+    for (action, side), row in sorted(c["rows"].items()):
+        other = "a low lasher up, ending in its blast" if action == DODGE_ACTION else "a beam up, ending in its reach"
+        print(f"  {action} ({side}): {row['orders']} order(s), {row['into it']} of the {row['other up']} given with "
+              f"{other}")
+    print(f"  melee flips between '{DODGE_ACTION}' and '{BAIL_ACTION}' inside {FLIP_MS / 1000:g}s: {c['flips']}, "
+          f"{c['died']} death(s) within {FLIP_DEATH_MS / 1000:g}s of one")
+
+
 def mechanic(trace: Trace, death: dict) -> str:
     own = own_blow_spell(death)
     if own:
@@ -1119,6 +1201,8 @@ SECTIONS = (
      "the Army's ghouls on the lashers that woke onto it, and lasher damage on it after the wake", show_submerge),
     ("bombs", "Nature Bomb walks and charges into a live bomb per action, and how each bomb death got there",
      show_bombs),
+    ("crossings", "beam dodges ending in a low lasher's blast, lasher bails ending in a beam's reach, and the melee "
+     "flips between the two", show_crossings),
     ("deaths", "deaths by killer and spell", show_deaths),
 )
 

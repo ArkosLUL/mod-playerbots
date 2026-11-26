@@ -95,13 +95,14 @@ std::vector<Position> GetFreyaEscapeLasherPositions(PlayerbotAI* botAI, float se
 {
     Player* bot = botAI->GetBot();
 
-    if (PlayerbotAI::IsTank(bot) || !(PlayerbotAI::IsRangedDps(bot) || PlayerbotAI::IsHeal(bot)))
+    if (PlayerbotAI::IsTank(bot))
         return {};
 
     FreyaWaveState state;
     GatherFreyaWaveState(botAI, state);
 
-    return GetFreyaLowLasherPositions(botAI, state, ULDUAR_FREYA_LASHER_BAIL_PCT, searchRadius);
+    return GetFreyaLowLasherPositions(botAI, state, ULDUAR_FREYA_LASHER_BAIL_PCT, searchRadius,
+                                      PlayerbotAI::IsMelee(bot));
 }
 
 std::vector<EncounterHelpers::HazardCircle> GetFreyaEscapeHazards(PlayerbotAI* botAI, float searchRadius)
