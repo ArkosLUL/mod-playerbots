@@ -8,6 +8,15 @@
 
 #include <cmath>
 
+#include "BloodQueenBites.h"
+#include "BloodQueenCommon.h"
+#include "BloodQueenDefensives.h"
+#include "BloodQueenFear.h"
+#include "BloodQueenMindControl.h"
+#include "BloodQueenPact.h"
+#include "BloodQueenShadows.h"
+#include "BloodQueenStands.h"
+#include "BloodQueenTanks.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ICCSharedHelpers.h"
@@ -17,6 +26,8 @@
 #include "RaidDefensive.h"
 #include "SpellMgr.h"
 #include "Timer.h"
+
+using namespace IccBloodQueen;
 
 namespace
 {

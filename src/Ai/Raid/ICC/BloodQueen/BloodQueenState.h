@@ -1,0 +1,123 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCBLOODQUEENSTATE_H
+#define PLAYERBOTS_ICCBLOODQUEENSTATE_H
+
+#include <unordered_map>
+#include <vector>
+
+#include "BloodQueenCommon.h"
+#include "ObjectGuid.h"
+#include "RaidInstanceState.h"
+#include "RaidObs.h"
+
+namespace IccBloodQueen
+{
+constexpr uint8 GROUP_MAX = 3;
+
+enum class TankRole : uint8
+{
+    None = 0,
+    Main = 1,
+    Mirror = 2,
+    Spare = 3
+};
+
+enum class StandKind : uint8
+{
+    None,
+    Tank,
+    Mirror,
+    Group,
+    Node,
+    Air
+};
+
+struct Stand
+{
+    StandKind kind = StandKind::None;
+    Position spot;
+    bool parked = false;
+};
+
+struct LanePlan
+{
+    uint8 lane = 0;
+    int8 dir = 1;
+    int16 next = 0;
+};
+
+struct TargetMemo
+{
+    uint32 ms = 0;
+    bool set = false;
+    Unit* pick = nullptr;
+};
+
+struct BqlState
+{
+    uint32 pullMs = 0;
+    bool vampireSeen = false;
+    uint32 vampires = 0;
+
+    uint32 scanMs = 0;
+    bool scanned = false;
+    std::vector<Position> shadows;
+    std::vector<ObjectGuid> shadowOwners;
+
+    uint32 dutyMs = 0;
+    bool dutiesRan = false;
+    ObjectGuid mainTank;
+    RaidObs::ObsGuidMap<uint8> tank{"bql.tank"};
+    RaidObs::ObsGuidMap<uint8> slot{"bql.slot"};
+    RaidObs::ObsGuidMap<uint8> airslot{"bql.airslot"};
+    RaidObs::ObsGuidMap<uint8> group{"bql.group"};
+    RaidObs::ObsGuidMap<ObjectGuid> bite{"bql.bite"};
+    RaidObs::ObsGuidMap<ObjectGuid> cc{"bql.cc"};
+    std::unordered_map<ObjectGuid, uint32> looseSince;
+    RaidObs::ObsGuidSet kill{"bql.kill"};
+    RaidObs::ObsGuidMap<ObjectGuid> massDispel{"bql.massdispel"};
+    RaidObs::ObsGuidMap<uint8> curve{"bql.curve"};
+    RaidObs::ObsGuidSet brake{"bql.brake"};
+
+    Position herLatch;
+    bool herLatched = false;
+    Position herLast;
+    uint32 herStillMs = 0;
+    Position groupSpots[GROUP_MAX];
+    bool groupValid[GROUP_MAX] = {};
+    float groupOffset[GROUP_MAX] = {};
+    bool groupOffsetHeld[GROUP_MAX] = {};
+
+    IccBqlPhase phase = IccBqlPhase::Ground;
+    uint32 nextCenterMs = 0;
+    bool centerArrived = false;
+    bool whirlSeen = false;
+    bool whirlDone = false;
+
+    uint8 pactSpot = 0;
+    uint32 pactSinceMs = 0;
+    ObjectGuid pactHuman;
+
+    uint32 humanCallMs = 0;
+    bool humanCallRan = false;
+
+    std::unordered_map<ObjectGuid, LanePlan> lanes;
+    std::unordered_map<ObjectGuid, Stand> stands;
+    std::unordered_map<ObjectGuid, TargetMemo> targets;
+};
+
+extern RaidInstanceState<BqlState> bqlStates;
+
+bool InShadow(BqlState const& st, Position const& pos, float reach);
+TankRole RoleOf(BqlState const& st, Player* bot);
+BqlState* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
+Player* MainTank(BqlState const& st, Player* bot);
+void TickBqlEncounter(PlayerbotAI* botAI);
+}
+
+#endif

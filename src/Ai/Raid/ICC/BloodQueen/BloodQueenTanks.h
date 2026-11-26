@@ -1,0 +1,20 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef PLAYERBOTS_ICCBLOODQUEENTANKS_H
+#define PLAYERBOTS_ICCBLOODQUEENTANKS_H
+
+#include <vector>
+
+#include "BloodQueenState.h"
+
+namespace IccBloodQueen
+{
+void AssignTanks(BqlState& st, Player* bot, std::vector<Player*> const& members);
+Unit* GetBqlTauntTarget(PlayerbotAI* botAI);
+}
+
+#endif

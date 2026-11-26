@@ -7,14 +7,23 @@
 #include "ICCDefinitions.h"
 
 #include "BloodQueenActions.h"
-#include "ICCEncounterGate.h"
-#include "ICCHelpers_BloodQueen.h"
+#include "BloodQueenBites.h"
+#include "BloodQueenCommon.h"
+#include "BloodQueenDefensives.h"
 #include "BloodQueenMultipliers.h"
-#include "ICCSeams.h"
+#include "BloodQueenPact.h"
+#include "BloodQueenShadows.h"
+#include "BloodQueenStands.h"
+#include "BloodQueenState.h"
+#include "BloodQueenTargets.h"
 #include "BloodQueenTriggers.h"
+#include "ICCEncounterGate.h"
+#include "ICCSeams.h"
 #include "RaidDefensive.h"
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
+
+using namespace IccBloodQueen;
 
 namespace Family = RaidEncounterRules::Family;
 namespace Role = RaidEncounterRules::Role;

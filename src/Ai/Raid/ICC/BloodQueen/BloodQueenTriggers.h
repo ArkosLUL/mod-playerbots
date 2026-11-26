@@ -7,7 +7,7 @@
 #ifndef PLAYERBOTS_ICCTRIGGERS_BLOODQUEEN_H
 #define PLAYERBOTS_ICCTRIGGERS_BLOODQUEEN_H
 
-#include "ICCHelpers_BloodQueen.h"
+#include "BloodQueenTargets.h"
 #include "ICCRaidWideTriggers.h"
 #include "RaidAntiFear.h"
 #include "Trigger.h"
@@ -128,7 +128,7 @@ class IccBqlTargetTrigger : public IccDirectTargetTrigger
 public:
     static constexpr char const* Name = "icc bql target";
 
-    IccBqlTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &GetBqlTarget) {}
+    IccBqlTargetTrigger(PlayerbotAI* botAI) : IccDirectTargetTrigger(botAI, Name, &IccBloodQueen::GetBqlTarget) {}
 };
 
 class IccBqlStandTrigger : public Trigger
