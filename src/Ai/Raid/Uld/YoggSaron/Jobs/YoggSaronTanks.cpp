@@ -180,6 +180,19 @@ uint32 YoggSaronGuardiansOn(Player* tank)
     return count;
 }
 
+uint32 YoggSaronPileWeight(Player* tank)
+{
+    if (!tank)
+        return 0;
+
+    uint32 weight = 0;
+    for (Unit* attacker : tank->getAttackers())
+        if (attacker->GetVictim() == tank && IsYoggSaronHoldableGuardian(attacker))
+            weight += YoggSaronPile::Weight(static_cast<int>(attacker->GetAuraCount(SPELL_EMPOWERED)));
+
+    return weight;
+}
+
 uint32 YoggSaronPileHealedOn(Player* tank)
 {
     if (!tank)
@@ -263,7 +276,7 @@ Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
         return nullptr;
 
     YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
-    uint32 const mine = YoggSaronGuardiansOn(bot);
+    uint32 const mine = YoggSaronPileWeight(bot);
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -275,7 +288,7 @@ Player* YoggSaronLighterPile(Player* bot, Unit* guardian)
             !YoggSaronTankTauntReady(member, guardian))
             continue;
 
-        uint32 const theirs = YoggSaronGuardiansOn(member);
+        uint32 const theirs = YoggSaronPileWeight(member);
         if (theirs < mine || (theirs == mine && member->GetGUID() < bot->GetGUID()))
             return member;
     }
@@ -313,21 +326,22 @@ Player* YoggSaronTankSwapHolder(PlayerbotAI* botAI)
         YoggSaronBeaconReturning(bot))
         return nullptr;
 
-    uint32 const mine = YoggSaronGuardiansOn(bot);
+    uint32 const mine = YoggSaronPileWeight(bot);
     Player* holder = nullptr;
-    uint32 holderCount = 0;
+    uint32 holderWeight = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
         if (!member || member == bot || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
-            !PlayerbotAI::IsTank(member) || member->GetHealthPct() >= ULDUAR_YOGG_SARON_TANK_SWAP_PCT)
+            !PlayerbotAI::IsTank(member) || member->GetHealthPct() >= ULDUAR_YOGG_SARON_TANK_SWAP_PCT ||
+            YoggSaronGuardiansOn(member) < ULDUAR_YOGG_SARON_TANK_SWAP_MIN_GUARDIANS)
             continue;
 
-        uint32 const count = YoggSaronGuardiansOn(member);
-        if (count >= ULDUAR_YOGG_SARON_TANK_SWAP_MIN_GUARDIANS && count > mine && count > holderCount)
+        uint32 const weight = YoggSaronPileWeight(member);
+        if (weight > mine && weight > holderWeight)
         {
             holder = member;
-            holderCount = count;
+            holderWeight = weight;
         }
     }
 
