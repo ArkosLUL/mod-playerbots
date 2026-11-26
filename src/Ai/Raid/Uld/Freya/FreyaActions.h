@@ -9,7 +9,7 @@
 #include "MovementActions.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
-#include "UldEncounter_Freya.h"
+#include "FreyaCommon.h"
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
@@ -55,11 +55,11 @@ public:
 private:
     Unit* ResolveFreyaDpsTarget(Unit* currentTarget);
 
-    bool TakesEonarsGift(FreyaWaveState const& state);
+    bool TakesEonarsGift(UldFreya::FreyaWaveState const& state);
 
     void CutWalkAwayFromGift(Unit* gift);
 
-    Unit* ShedSnaplasherThreat(FreyaWaveState const& state, Unit* assigned);
+    Unit* ShedSnaplasherThreat(UldFreya::FreyaWaveState const& state, Unit* assigned);
 
     ObjectGuid giftGuid;
     uint32 giftSeenMs = 0;
@@ -137,9 +137,6 @@ public:
     FreyaRedirectThreatAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
     bool isUseful() override;
-
-private:
-    Player* GetRedirectTank(Unit*& dumpTarget);
 };
 
 class FreyaLasherBailAction : public MovementAction

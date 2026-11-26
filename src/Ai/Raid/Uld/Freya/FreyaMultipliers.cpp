@@ -28,7 +28,11 @@
 #include "Timer.h"
 #include "UldActions.h"
 #include "UldData.h"
-#include "UldEncounter_Freya.h"
+#include "FreyaArmy.h"
+#include "FreyaCommon.h"
+#include "FreyaDefensives.h"
+#include "FreyaTargets.h"
+#include "FreyaTremor.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -38,6 +42,7 @@
 #include <string>
 
 using namespace EncounterHelpers;
+using namespace UldFreya;
 
 float FreyaTrioSyncMultiplier::GetValue(Action* action)
 {

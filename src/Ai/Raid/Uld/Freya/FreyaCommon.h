@@ -4,8 +4,8 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_ULDENCOUNTERFREYA_H
-#define PLAYERBOTS_ULDENCOUNTERFREYA_H
+#ifndef PLAYERBOTS_ULDFREYACOMMON_H
+#define PLAYERBOTS_ULDFREYACOMMON_H
 
 #include "EncounterHelpers.h"
 #include "ObjectGuid.h"
@@ -20,6 +20,8 @@ class Player;
 class PlayerbotAI;
 class Unit;
 
+namespace UldFreya
+{
 enum UlduarFreyaIds
 {
     NPC_SNAPLASHER = 32916,
@@ -239,114 +241,15 @@ Unit* GetFreyaScanUnitByEntry(PlayerbotAI* botAI, uint32 entry);
 
 Unit* GetFreyaBossByEntry(PlayerbotAI* botAI);
 
-bool FreyaTrioSyncSuppress(FreyaWaveState const& state, Unit* target);
-
-Unit* GetFreyaTrioAssignment(PlayerbotAI* botAI, FreyaWaveState const& state);
-
-Unit* GetFreyaTankTarget(PlayerbotAI* botAI, FreyaWaveState const& state, Unit* currentTarget);
-
-Unit* GetFreyaSnaplasherToKite(PlayerbotAI* botAI);
-
-float GetFreyaSnaplasherKiteReach(Unit* snaplasher, Player* bot, float margin);
-
-Unit* GetFreyaLocalLasherTarget(PlayerbotAI* botAI, FreyaWaveState const& state, Unit* currentTarget, float range);
-
-Unit* GetFreyaRangedLasherFocus(FreyaWaveState const& state);
-
-Unit* GetFreyaLowLasherOnPlayer(Player* bot, FreyaWaveState const& state, float range, bool backLineOnly = false);
-
-bool IsFreyaLowLasherChasing(Player* bot, Unit* lasher);
-
-Unit* GetFreyaLowLasherChasing(Player* bot, FreyaWaveState const& state);
-
-bool IsFreyaLasherTail(FreyaWaveState const& state);
-
-Player* GetFreyaStackedSnaplasherTank(FreyaWaveState const& state);
-
-bool IsFreyaAddTankDefensiveHeld(PlayerbotAI* botAI);
-
-bool IsFreyaAddTankExternalHeld(PlayerbotAI* botAI);
-
-bool HasFreyaTankExternal(Player* tank, uint32 forMs = 0);
-
-bool IsFreyaAddTankCovered(Player* tank);
-
-char const* GetFreyaTankExternal(PlayerbotAI* botAI, Player*& tank);
-
-Unit* GetFreyaConservatorSpore(Unit* conservator);
-
-Unit* GetFreyaTargetSpore(PlayerbotAI* botAI);
-
-std::vector<Unit*> GetFreyaSpores(PlayerbotAI* botAI);
-
 uint32 CountFreyaRaidNear(PlayerbotAI* botAI, Position const& centre, float radius, Player* except);
-
-Unit* GetFreyaNaturesFuryShelter(PlayerbotAI* botAI);
-
-bool IsFreyaGiftFiller(PlayerbotAI* botAI, Unit* gift);
-
-std::vector<Position> GetFreyaNatureBombPositions(Player* bot, float searchRadius);
-
-bool FreyaWalkCrossesNatureBomb(Position const& from, Position const& to, std::vector<Position> const& bombs,
-                                float clearance);
-
-std::vector<Position> GetFreyaSunBeamPositions(PlayerbotAI* botAI, float searchRadius);
-
-std::vector<EncounterHelpers::HazardCircle> GetFreyaEscapeHazards(PlayerbotAI* botAI, float searchRadius);
-
-std::vector<EncounterHelpers::HazardCircle> BuildFreyaEscapeHazards(std::vector<Position> const& bombs,
-                                                                    std::vector<Position> const& beams,
-                                                                    std::vector<Position> const& lashers = {});
-
-std::vector<Position> GetFreyaEscapeLasherPositions(PlayerbotAI* botAI, float searchRadius);
 
 Player* GetFreyaRangedCampAnchor(PlayerbotAI* botAI);
 
-uint32 GetFreyaRangedDpsRank(PlayerbotAI* botAI);
-
-bool IsFreyaArmyTurn(PlayerbotAI* botAI);
-
-bool HasUncoveredFreyaLasher(PlayerbotAI* botAI, FreyaWaveState const& state);
-
 bool IsFreyaArmyChanneling(Player* player);
 
-Player* GetFreyaLooseLasherVictim(Unit* lasher);
+void FreyaClearCastBlockingMove(Player* bot);
 
-bool IsFreyaRooted(Unit* unit);
-
-uint32 GetFreyaHazardsUnder(PlayerbotAI* botAI, Unit* unit, Position* centre = nullptr);
-
-Player* GetFreyaRootedAllyToFree(PlayerbotAI* botAI);
-
-Position GetFreyaLasherCampSpot(PlayerbotAI* botAI);
-
-bool FreyaShedsSnaplasherThreat(PlayerbotAI* botAI, Unit* snaplasher, uint32 seenForMs, bool shedding);
-
-std::vector<Position> GetFreyaLowLasherPositions(PlayerbotAI* botAI, FreyaWaveState const& state, float maxPct,
-                                                 float radius, bool spareChasers = false);
-
-bool IsFreyaLasherSubmerged(Unit* lasher);
-
-std::vector<Position> GetFreyaSubmergedLasherPositions(PlayerbotAI* botAI, FreyaWaveState const& state, float radius);
-
-Position FindFreyaStaticFloorSpot(Player* bot, std::vector<EncounterHelpers::HazardCircle> const& hazards,
-                                  float maxRadius, Position const* preferNear,
-                                  std::function<bool(float, float)> const& accept);
-
-Unit* GetFreyaLasherPackFocus(FreyaWaveState const& state);
-
-bool IsFreyaLasherPackFinishing(FreyaWaveState const& state, Position const& centre);
-
-Unit* GetFreyaFinishingPackNear(PlayerbotAI* botAI, FreyaWaveState const& state, float radius);
-
-Unit* GetFreyaRangedLasherAim(FreyaWaveState const& state);
-
-bool IsFreyaLasherHeldByGhoul(PlayerbotAI* botAI, Unit* lasher);
-
-uint32 CountFreyaLashersNear(Position const& centre, FreyaWaveState const& state, float radius);
-
-bool IsFreyaGroundTremorCasting(Unit* boss);
-
-Unit* GetFreyaSunbeamTarget(Unit* boss);
+bool FreyaBotCannotWalk(Player* bot);
+}
 
 #endif

@@ -7,6 +7,9 @@
 #ifndef PLAYERBOTS_ULDFREYA_H
 #define PLAYERBOTS_ULDFREYA_H
 
-#include "UldEncounter_Freya.h"
+#include "FreyaCommon.h"
+
+using UldFreya::FreyaScan;
+using UldFreya::SPELL_ATTUNED_TO_NATURE;
 
 #endif

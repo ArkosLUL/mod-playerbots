@@ -24,7 +24,15 @@
 #include "RaidTankDefensive.h"
 #include "Spell.h"
 #include "UldData.h"
-#include "UldEncounter_Freya.h"
+#include "FreyaCommon.h"
+#include "FreyaDefensives.h"
+#include "FreyaHazards.h"
+#include "FreyaKite.h"
+#include "FreyaLashers.h"
+#include "FreyaRoots.h"
+#include "FreyaSpores.h"
+#include "FreyaTanks.h"
+#include "FreyaTargets.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
@@ -34,150 +42,7 @@
 #include <TankAssistStrategy.h>
 
 using namespace EncounterHelpers;
-
-namespace
-{
-void FreyaClearCastBlockingMove(Player* bot)
-{
-    if (bot->IsMovementPreventedByCasting())
-        bot->InterruptNonMeleeSpells(true);
-}
-
-bool FreyaBotCannotWalk(Player* bot)
-{
-    return bot->HasUnitState(UNIT_STATE_NOT_MOVE) || IsFreyaArmyChanneling(bot);
-}
-
-Position const* GetFreyaBeamEscapeBias(PlayerbotAI* botAI)
-{
-    Unit* freya = GetFreyaScan(botAI).Boss();
-    return freya && freya->IsAlive() ? freya : nullptr;
-}
-
-bool TryFreyaLasherPickup(PlayerbotAI* botAI, FreyaWaveState const& state)
-{
-    Player* bot = botAI->GetBot();
-
-    std::vector<Unit*> loose;
-    std::vector<std::pair<Player*, uint32>> hitCounts;
-    for (Unit* lasher : state.detonatingLashers)
-    {
-        Player* victim = GetFreyaLooseLasherVictim(lasher);
-        if (!victim)
-            continue;
-
-        loose.push_back(lasher);
-        auto const counted = std::find_if(hitCounts.begin(), hitCounts.end(),
-                                          [victim](auto const& entry) { return entry.first == victim; });
-        if (counted == hitCounts.end())
-            hitCounts.emplace_back(victim, 1);
-        else
-            ++counted->second;
-    }
-
-    if (loose.empty())
-        return false;
-
-    Unit* freya = GetFreyaScanUnitByEntry(botAI, NPC_FREYA);
-
-    Player* rescue = nullptr;
-    uint32 mostHits = 0;
-    for (auto const& [member, count] : hitCounts)
-    {
-        if (count > mostHits && (!freya || freya->GetVictim() != member) &&
-            bot->GetExactDist2d(member) <= ULDUAR_FREYA_RIGHTEOUS_DEFENSE_RANGE && bot->IsWithinLOSInMap(member))
-        {
-            rescue = member;
-            mostHits = count;
-        }
-    }
-
-    if (rescue && botAI->CanCastSpell("righteous defense", rescue))
-        return botAI->CastSpell("righteous defense", rescue);
-
-    bool const freyaClear =
-        !freya || bot->GetExactDist2d(freya) > ULDUAR_FREYA_LASHER_SHOUT_RADIUS + freya->GetCombatReach();
-    auto const inShout = [bot](Unit* lasher) { return bot->GetExactDist2d(lasher) <= ULDUAR_FREYA_LASHER_SHOUT_RADIUS; };
-    if (freyaClear && std::count_if(loose.begin(), loose.end(), inShout) >= 2)
-    {
-        for (char const* shout : {"challenging shout", "challenging roar"})
-        {
-            if (botAI->CanCastSpell(shout, bot))
-                return botAI->CastSpell(shout, bot);
-        }
-    }
-
-    if (!ClassTauntReady(botAI))
-        return false;
-
-    Unit* nearest = nullptr;
-    for (Unit* lasher : loose)
-    {
-        float const dist = bot->GetExactDist2d(lasher);
-        if (dist <= ULDUAR_FREYA_LASHER_TAUNT_RANGE && (!nearest || dist < bot->GetExactDist2d(nearest)) &&
-            bot->IsWithinLOSInMap(lasher))
-            nearest = lasher;
-    }
-
-    return nearest && CastClassTaunt(botAI, nearest);
-}
-
-std::vector<Position> GetFreyaAlliesNear(PlayerbotAI* botAI, float radius)
-{
-    Player* bot = botAI->GetBot();
-    Group* group = bot->GetGroup();
-    if (!group)
-        return {};
-
-    std::vector<Position> allies;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
-            continue;
-
-        if (bot->GetExactDist2d(member) < radius)
-            allies.push_back(member->GetPosition());
-    }
-
-    return allies;
-}
-
-Position StepOffNatureBombs(Player* bot, std::vector<Position> const& bombs)
-{
-    float sumX = 0.0f;
-    float sumY = 0.0f;
-    uint32 covering = 0;
-    for (Position const& bomb : bombs)
-    {
-        if (bomb.GetExactDist2d(bot->GetPositionX(), bot->GetPositionY()) >= ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS)
-            continue;
-
-        sumX += bomb.GetPositionX();
-        sumY += bomb.GetPositionY();
-        ++covering;
-    }
-
-    if (!covering)
-        return Position();
-
-    float const centreX = sumX / covering;
-    float const centreY = sumY / covering;
-
-    float const bearing = bot->GetExactDist2d(centreX, centreY) > CONTACT_DISTANCE
-                              ? std::atan2(bot->GetPositionY() - centreY, bot->GetPositionX() - centreX)
-                              : bot->GetOrientation();
-
-    float x = bot->GetPositionX() + std::cos(bearing) * ULDUAR_FREYA_NATURE_BOMB_CLEAR_RADIUS;
-    float y = bot->GetPositionY() + std::sin(bearing) * ULDUAR_FREYA_NATURE_BOMB_CLEAR_RADIUS;
-    float z = bot->GetPositionZ();
-    if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
-                                                        bot->GetPositionZ(), x, y, z))
-        return Position();
-
-    return Position(x, y, z, 0.0f);
-}
-}
+using namespace UldFreya;
 
 bool FreyaMoveAwayNatureBombAction::isUseful()
 {
@@ -885,74 +750,10 @@ bool FreyaRedirectThreatAction::isUseful()
     return bot->getClass() == CLASS_HUNTER || bot->getClass() == CLASS_ROGUE;
 }
 
-Player* FreyaRedirectThreatAction::GetRedirectTank(Unit*& dumpTarget)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return nullptr;
-
-    Unit* snaplasher = nullptr;
-    Unit* conservator = nullptr;
-    Unit* freya = nullptr;
-    for (ObjectGuid const& guid : GetFreyaScan(botAI).PossibleTargets())
-    {
-        Unit* unit = botAI->GetUnit(guid);
-        if (!unit || !unit->IsAlive())
-            continue;
-
-        switch (unit->GetEntry())
-        {
-            case NPC_SNAPLASHER:
-                if (!snaplasher)
-                    snaplasher = unit;
-                break;
-            case NPC_ANCIENT_CONSERVATOR:
-                if (!conservator)
-                    conservator = unit;
-                break;
-            case NPC_FREYA:
-                if (!freya)
-                    freya = unit;
-                break;
-            default:
-                break;
-        }
-    }
-
-    if (snaplasher || conservator)
-    {
-        if (Player* assistTank = GetGroupAssistTank(bot, 0))
-        {
-            dumpTarget = snaplasher ? snaplasher : conservator;
-            return assistTank;
-        }
-    }
-
-    dumpTarget = freya;
-
-    if (freya)
-    {
-        if (Unit* victim = freya->GetVictim())
-        {
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-            {
-                Player* member = ref->GetSource();
-                if (!member || !member->IsAlive() || member == bot)
-                    continue;
-
-                if (PlayerbotAI::IsTank(member) && member == victim)
-                    return member;
-            }
-        }
-    }
-
-    return GetGroupMainTank(bot);
-}
-
 bool FreyaRedirectThreatAction::Execute(Event /*event*/)
 {
     Unit* dumpTarget = nullptr;
-    Player* tank = GetRedirectTank(dumpTarget);
+    Player* tank = GetFreyaRedirectTank(botAI, bot, dumpTarget);
     if (!tank || tank == bot)
         return false;
 
