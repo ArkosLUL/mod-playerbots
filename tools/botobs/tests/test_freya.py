@@ -20,7 +20,9 @@ Nature Bomb and dying to it, while another charges into it, and a ninth a bomb l
 pins the back line near a submerged lasher pack, one walking clear in the submerge, the lasher damage on it
 after the wake and an Army's ghoul on one of two lashers that woke onto it, an eleventh a low lasher chasing a
 melee bot that bails from it twice, once with the Snaplasher up, while a melee bot beside it bails once, and a
-twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. The shared
+twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. A thirteenth
+pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
+bot's walk back to the camp into the beam counts as no bail. The shared
 v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -528,6 +530,43 @@ def submerge_pull() -> list[dict]:
     ]
 
 
+def crossing_pull() -> list[dict]:
+    lasher, beam = LASHERS[0], (1 << 32) | 60
+
+    def move(t: int, guid: int, by: str, x: float, y: float, priority: str = "forced") -> dict:
+        return {"t": t, "e": "move", "g": guid, "k": "point", "x": x, "y": y, "z": 425.3, "ok": 1, "by": by,
+                "pr": priority}
+
+    return [
+        {"e": "hdr", "v": 14, "ts": 1795343672000, "map": 603, "inst": 38, "diff": 1, "boss": "elder-stonebark",
+         "bin": 1795338959000, "cfg": {"cheats": "food,taxi,raid", "mapthreads": 6, "hardmode": {}, "iccbuffs": 0},
+         "roster": [{"g": MAIN, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": NEAR, "n": "Nearby", "r": "ranged", "c": 3, "h": 0},
+                    {"g": MELEE, "n": "Swinger", "r": "melee", "c": 4, "h": 0}]},
+        {"t": 0, "e": "unit", "g": FREYA, "en": 32906, "n": "Freya", "b": 1},
+        {"t": 0, "e": "unit", "g": lasher, "en": 32918, "n": "Detonating Lasher"},
+        {"t": 0, "e": "unit", "g": beam, "en": 33170, "n": "Sun Beam"},
+        {"t": 0, "e": "pull", "boss": "elder-stonebark", "src": "engage"},
+        {"t": 60000, "e": "snap", "u": [
+            [FREYA, 2362.0, -43.0, 425.3, 0, 100, 0, MAIN],
+            [MAIN, 2360.0, -43.0, 425.3, 0, 100, 100, FREYA],
+            [NEAR, 2385.0, -50.0, 425.3, 0, 100, 100, FREYA],
+            [MELEE, 2366.0, -48.0, 425.3, 0, 100, 100, FREYA],
+            [lasher, 2350.0, -50.0, 425.3, 0, 10, 0, MAIN],
+            [beam, 2370.0, -50.0, 425.3, 0, 100, 0, 0],
+        ]},
+        move(60100, MELEE, fr.DODGE_ACTION, 2352.0, -50.0),
+        move(60200, NEAR, fr.CAMP_ACTION, 2390.0, -50.0),
+        move(60250, NEAR, fr.CAMP_ACTION, 2372.0, -50.0, "combat"),
+        move(60300, NEAR, fr.DODGE_ACTION, 2330.0, -70.0),
+        move(60400, MAIN, fr.DODGE_ACTION, 2352.0, -50.0),
+        move(61000, MELEE, fr.BAIL_ACTION, 2368.0, -50.0),
+        {"t": 63000, "e": "death", "g": MELEE, "killer": beam, "x": 2368.0, "y": -50.0, "z": 425.3,
+         "rewind": [[62900, beam, 62865, 5000]]},
+        {"t": 64000, "e": "end", "out": "wipe"},
+    ]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / "603_38_elder-stonebark_1795343672.ndjson"
@@ -553,6 +592,19 @@ class Banner(unittest.TestCase):
         text = printed(fr.show_banner, load(records))
         self.assertIn("3 of 3 Elders (Stonebark, Ironbranch, Brightleaf), from their essence channels", text)
         self.assertIn("kill chest 62952: 3 Elder(s)", text)
+
+    def test_the_kill_chest_overrules_a_reset_end_record(self):
+        records = [rec for rec in pull() if rec.get("e") != "end"]
+        records += [cast(30500, FREYA, 62952) | {"tr": 1}, {"t": 30640, "e": "end", "out": "reset"}]
+        trace = load(records)
+        self.assertEqual(fr.pull_outcome(trace), ("kill", "reset"))
+        self.assertIn("outcome kill at 0:30.640 (the end record's reset, overruled by the kill chest)",
+                      printed(fr.show_banner, trace))
+
+    def test_an_end_record_without_a_kill_chest_stands(self):
+        trace = load(pull())
+        self.assertEqual(fr.pull_outcome(trace), ("wipe", None))
+        self.assertIn("outcome wipe at 0:31.000, ", printed(fr.show_banner, trace))
 
 
 class Waves(unittest.TestCase):
@@ -749,6 +801,32 @@ class Submerge(unittest.TestCase):
 
     def test_trio_pull_has_no_lasher_wave(self):
         self.assertEqual(printed(fr.show_submerge, load(pull())), "SUBMERGE\n  no lasher wave\n")
+
+
+class Crossings(unittest.TestCase):
+    def test_a_dodge_into_a_blast_a_bail_into_a_beam_and_the_death_after_the_flip(self):
+        self.assertEqual(printed(fr.show_crossings, load(crossing_pull())), (
+            "CROSSINGS\n"
+            "  freya dodge unstable sun beam (back line): 1 order(s), 0 of the 1 given with a low lasher up, ending in "
+            "its blast\n"
+            "  freya dodge unstable sun beam (melee): 1 order(s), 1 of the 1 given with a low lasher up, ending in its "
+            "blast\n"
+            "  freya lasher about to blow (melee): 1 order(s), 1 of the 1 given with a beam up, ending in its reach\n"
+            "  freya ranged camp (back line): 1 order(s), 0 of the 1 given with a beam up, ending in its reach\n"
+            "  melee flips between 'freya dodge unstable sun beam' and 'freya lasher about to blow' inside 3s: 1, "
+            "1 death(s) within 6s of one\n"))
+
+    def test_dodges_with_no_lasher_up_cross_nothing(self):
+        self.assertEqual(printed(fr.show_crossings, load(pull())), (
+            "CROSSINGS\n"
+            "  freya dodge unstable sun beam (back line): 3 order(s), 0 of the 0 given with a low lasher up, ending in "
+            "its blast\n"
+            "  melee flips between 'freya dodge unstable sun beam' and 'freya lasher about to blow' inside 3s: 0, "
+            "0 death(s) within 6s of one\n"))
+
+    def test_a_pull_with_no_escape_order(self):
+        records = [rec for rec in crossing_pull() if rec.get("e") != "move"]
+        self.assertEqual(printed(fr.show_crossings, load(records)), "CROSSINGS\n  no beam dodge or lasher bail\n")
 
 
 class Deaths(unittest.TestCase):

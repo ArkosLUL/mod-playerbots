@@ -869,8 +869,10 @@ bool FreyaDodgeUnstableSunBeamAction::Execute(Event /*event*/)
     };
 
     uint32 const now = getMSTime();
+    LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
 
     if (dodgeSpotMs && getMSTimeDiff(dodgeSpotMs, now) < ULDUAR_FREYA_SUN_BEAM_LATCH_MS && stillClear(dodgeSpot) &&
+        dodgeSpot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= CONTACT_DISTANCE &&
         !bot->IsMovementPreventedByCasting() &&
         bot->GetExactDist2d(dodgeSpot.GetPositionX(), dodgeSpot.GetPositionY()) > CONTACT_DISTANCE)
         return true;
@@ -1121,8 +1123,10 @@ bool FreyaLasherBailAction::StepOutOfBlasts(std::vector<Position> const& blasts,
     };
 
     uint32 const now = getMSTime();
+    LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
 
     if (bailSpotMs && getMSTimeDiff(bailSpotMs, now) < ULDUAR_FREYA_LASHER_BAIL_LATCH_MS && stillClear(bailSpot) &&
+        bailSpot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= CONTACT_DISTANCE &&
         !bot->IsMovementPreventedByCasting() &&
         bot->GetExactDist2d(bailSpot.GetPositionX(), bailSpot.GetPositionY()) > CONTACT_DISTANCE)
         return true;
@@ -1131,8 +1135,28 @@ bool FreyaLasherBailAction::StepOutOfBlasts(std::vector<Position> const& blasts,
 
     HazardSweepCache sweep;
 
-    Position safe =
-        FindNearestPositionClearOfHazards(bot, blasts, clearance, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, &sweep);
+    std::vector<HazardCircle> const others =
+        BuildFreyaEscapeHazards(GetFreyaNatureBombPositions(bot, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS),
+                                GetFreyaSunBeamPositions(botAI, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS));
+    auto const withOthers = [&others, &blasts](float blastClearance)
+    {
+        std::vector<HazardCircle> circles = others;
+        for (Position const& blast : blasts)
+            circles.emplace_back(blast, blastClearance);
+
+        return circles;
+    };
+
+    Position safe;
+    if (!others.empty())
+    {
+        safe = FindNearestPositionClearOfHazards(bot, withOthers(clearance), ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, &sweep);
+        if (safe == Position() && clearance > edge)
+            safe = FindNearestPositionClearOfHazards(bot, withOthers(edge), ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, &sweep);
+    }
+
+    if (safe == Position())
+        safe = FindNearestPositionClearOfHazards(bot, blasts, clearance, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, &sweep);
 
     if (safe == Position() && clearance > edge)
         safe = FindNearestPositionClearOfHazards(bot, blasts, edge, ULDUAR_FREYA_HAZARD_SEARCH_RADIUS, &sweep);
