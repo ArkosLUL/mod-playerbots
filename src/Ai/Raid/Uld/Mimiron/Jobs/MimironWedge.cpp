@@ -568,6 +568,39 @@ void UpdateMimironWedgeAim(MimironFightState& state, PlayerbotAI* botAI, Player*
     }
 }
 
+bool MimironMeleeArcIndex(Group* group, Player* bot, bool phase4, uint32& index, uint32& count)
+{
+    index = 0;
+    count = 0;
+    if (!group)
+        return false;
+
+    bool found = false;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || PlayerbotAI::IsRanged(member) ||
+            (phase4 && PlayerbotAI::IsMainTank(member)))
+            continue;
+
+        if (member == bot)
+        {
+            index = count;
+            found = true;
+        }
+
+        ++count;
+    }
+
+    return found;
+}
+
+float MimironPhase2ClumpOffset(uint32 index, uint32 count)
+{
+    return index < (count + 1) / 2 ? -ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE
+                                   : ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE;
+}
+
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001)
 {
     MimironBurstSector sector;
@@ -578,9 +611,29 @@ MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, U
     sector.valid = true;
     sector.centre = Position::NormalizeOrientation(GetMimironWedgeCentreline(botAI, bot) +
                                                    (ranged ? static_cast<float>(M_PI) : 0.0f));
-    sector.halfWidth =
-        (ranged ? ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE : ULDUAR_MIMIRON_PHASE3_WEDGE_HALF_ANGLE) +
-        ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE;
+    sector.halfWidth = (ranged ? ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE + ULDUAR_MIMIRON_PHASE2_CLUMP_HALF_ANGLE
+                               : ULDUAR_MIMIRON_PHASE3_WEDGE_HALF_ANGLE) +
+                       ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE;
+    return sector;
+}
+
+MimironBurstSector GetMimironOtherClumpSector(PlayerbotAI* botAI, Player* bot, Unit* vx001)
+{
+    MimironBurstSector sector;
+    if (!botAI || !bot || !vx001 || PlayerbotAI::IsRanged(bot) || !IsMimironHardModeActive(botAI) ||
+        !IsMimironPhase2(botAI))
+        return sector;
+
+    uint32 index = 0;
+    uint32 count = 0;
+    if (!MimironMeleeArcIndex(bot->GetGroup(), bot, false, index, count) || count < 2)
+        return sector;
+
+    sector.valid = true;
+    sector.centre = Position::NormalizeOrientation(GetMimironWedgeCentreline(botAI, bot) +
+                                                   static_cast<float>(M_PI) -
+                                                   MimironPhase2ClumpOffset(index, count));
+    sector.halfWidth = ULDUAR_MIMIRON_PHASE2_CLUMP_HALF_ANGLE + ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE;
     return sector;
 }
 

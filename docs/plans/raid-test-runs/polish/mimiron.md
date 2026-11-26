@@ -1,6 +1,6 @@
 # Mimiron polish log (hard mode, Firefighter, 25 and 10)
 
-Rounds 1-25: [history/mimiron.md](history/mimiron.md).
+Rounds 1-26: [history/mimiron.md](history/mimiron.md).
 
 ## State
 
@@ -20,41 +20,42 @@ shared state, and state no tick refreshed for 1 s reads as missing.
 
 **Rosters.** From window 34 every pool has all eleven professions at 450 with their perks and profession
 enchants: compare deaths with window 33 and older only by mechanic and target, never by total. Tanks:
-A blood DK off-tank, B and C a bear. 10-man takes the first six DPS, the same classes in every design:
-rogue, DK, enh shaman, ret paladin, mage, hunter; a warlock joins Mimiron's 10-man group (Q12).
+A blood DK off-tank, B and C a bear. Healers: A holy paladin, disc, resto shaman, resto druid; B holy
+paladin, disc, resto shaman, holy priest; C disc, resto shaman, holy priest, resto druid. 10-man takes
+the first six DPS, the same classes in every design: rogue, DK, enh shaman, ret paladin, mage, hunter; a
+warlock joins Mimiron's 10-man group (Q12).
 
 **Fight model.** Z1 13 s; P1 MK II 69-94 s; Z2+H1 48 s (the raid holds a band 40 yd out, walks in 12.75 s
 before P2); P2 VX-001 68-103 s; H2 24 s; P3 ACU 113-171 s at 25, set by Magnetic Core landings ~54 s apart
 (9-48 points each; airborne it loses ~0.05-0.15%/s); H3 32 s (fire bots culled); P4 the three parts at
-50%, 100-165 s at 25. A clean 25n pull reaches P4 by 6:30-7:15; every body lost before P4 costs the clock.
+50%, 100-178 s at 25. A clean 25n pull reaches P4 by 6:30-7:15; every body lost before P4 costs the clock.
 In P4 the ACU hovers 15 yd above the chassis, out of every melee swing, so its pace is the ranged's
 (`--p4pace`). At 10n P4 is the DPS check (both ranged alive or Berserk). At 25n P4 is a mana race: once
-two of four healers are out Hand Pulse kills (`--pulse`). What loses bodies: the P2 storm after a barrage
-(Heat Wave, Rapid Burst, the Frost Bomb), above all a burst a melee carries into the melee arc; P3 Bomb
-Bots whose taunt the siren blocked, Water Spray where fire bots crowd the melee; P4 mines and Hand Pulse.
-Deafening Siren (25-man fire bots, 13 yd as area auras count it) silences Growl and Dark Command.
+two of four healers are out Hand Pulse kills (`--pulse`); priests spend Hymn of Hope at ~3:40-4:10 and
+their second Shadowfiend at ~6:00-6:40, before P4 opens. What loses bodies: the P2 storm after a barrage
+(Heat Wave, Rapid Burst, the Frost Bomb), a burst a melee carries across the melee; P3 Water Spray where
+fire bots crowd the melee; P4 Hand Pulse and mines. Deafening Siren (25-man fire bots, 13 yd as area
+auras count it) silences Growl and Dark Command.
 
 **Compositions (25n).**
 
-- `82c682723` (window 55d, refactor retest, 30 pools, rounds 24-25's code): A 7, B 7, C 6 clean of 10;
-  wipes uld21, uld24, uld27 (C) and uld26 (B), all to the clock. Hard mode real in every pull.
-- `90d00fe28` (window 54, re-check, rounds 24-25's code): A 7, B 8, C 8.
+- `6d49b57ea` (window 56, r26's code, 30 pools): A 7, B 4, C 9 clean of 10; wipes uld5, uld11, uld17,
+  uld20, uld23 (all B: P4 mana race, four at Berserk). Hard mode real in every pull.
+- `82c682723` (window 55d, rounds 24-25's code): A 7, B 7, C 6; `90d00fe28` (window 54): A 7, B 8, C 8.
 - 10n: window 49 (`06854755f`) the newest in this log: A met, B and C out of clock (Q12's warlock since).
-- Round 26 has no pulls yet.
+- Round 27 has no pulls yet.
 
-**Open failures, ranked** (window 55d, 30 pulls, deaths before 9:58; 91 more at Berserk in 4 wipes):
+**Open failures, ranked** (window 56, 30 pulls, deaths before 9:58; 63 more at Berserk in 4 wipes):
 
-1. P2 storm 39 (Rapid Burst 29, Heat Wave 5, Flames 5): 19 are melee or tanks under a burst a melee
-   carried, which hits a median 7 of ~12 melee and tanks (58-64%, both windows).
-   Positions change: Q14. It set up two of the four wipes (uld24 and uld26 lost 7 each, P3 then 210 and
-   244 s).
-2. P3 Bomb Bots 20 (A 6, B 6, C 8): 17 from bombs left untaunted after the bomb tank's taunt failed under
-   the siren (r26).
-3. P3 Water Spray 16 (uld27's 342 s meltdown 6, uld9 3 at once, uld4 3); no escape refused on every rung.
-4. P4 Hand Pulse 22 and mines 14 before Berserk (mana race; Q11 dropped).
-5. P1 openers: uld21 four mine kills (35 hits), uld27 four (mine, Shock Blast 2, Flames), both wiped.
-6. A's P4 Frost Bomb healer (window 50) did not recur; uld1's stranded healer needs navprobe of the east
-   edge (x 2785-2800, y 2535-2560) before a detour bound.
+1. P4 Hand Pulse 69 (B 53, A 10, C 6): B had two healers out in 7 of 10 pulls (uld5 7 s into P4), its
+   holy priest entering P4 at 11-37% mana in 6 of 10. Plan change: Q15.
+2. P2 storm 25 (Heat Wave 8, Frost Bomb 8, Rapid Burst 6, Flames 3): a melee-carried burst hit a median 6
+   of 11 melee and tanks, both halves of the arc in 184 of 243 casts. Q14 built in r27.
+3. P4 mines 21 (A 16).
+4. Plasma Ball 14 (P4 9, B 8; P3 5).
+5. P3 Water Spray 10 (C 6: uld30 3 in one lane), Bomb Bots 5, Junk Bots 3.
+6. P1 openers 5. uld1's stranded healer (window 55d) needs navprobe of the east edge (x 2785-2800,
+   y 2535-2560) before a detour bound.
 
 **Fixes in place** (round: what; verdict).
 
@@ -82,7 +83,9 @@ Deafening Siren (25-man fire bots, 13 yd as area auras count it) silences Growl 
 - r24: fire bots alive when P4 starts stay cull targets (Q13); held (uld21 opened P4 with 6, closed 0).
 - r25: spray escape ladder 8 and 12 yd; Frost Bomb fan stops at 90°; held (60 pulls: no escape refused
   on every rung, no leg past 90°).
-- r26: the bomb tank takes the casters' siren screen and dodge; pending.
+- r26: the bomb tank takes the casters' siren screen and dodge; held (window 56: 1 taunt failed under
+  the siren against 63, P3 Bomb Bot deaths 5 against 20).
+- r27: P2 melee in two clumps at VX-001's back ±45° (Q14); pending.
 
 **Tried and rejected.**
 
@@ -109,116 +112,108 @@ Deafening Siren (25-man fire bots, 13 yd as area auras count it) silences Growl 
 - Q7 (a): P4 healers on the wedge's front row; Q8: that row stays at 18 yd.
 - Q10 (a) (2026-11-24): the off-tank stands 10-12 yd off the ACU's ground spot, taunts every phase 3 Bomb
   Bot and takes the blast.
-- Q11 (2026-11-24 yes, dropped 2026-11-25): the phase 4 healer mana change is not built.
+- Q11 (2026-11-24 yes, dropped 2026-11-25 because Mimiron met the done rule): the phase 4 healer mana
+  change is not built. Asked again as Q15.
 - Q12 (2026-11-25): only Mimiron's 10-man group gets a third ranged DPS, a warlock (DC row `uld-mimiron`,
   DC `d8859c6`); every other boss's 10-man group unchanged.
 - Q13 (2026-11-25): fire bots still alive when P4 starts are culled early in P4 (r24), extending Q4.
+- Q14 (2026-11-26 yes): in P2 the melee and tanks stand in two clumps 90° apart behind VX-001 (r27).
 
-**Open questions.** Q14 (round 26): split the P2 melee arc into two clumps.
+**Open questions.** Q15 (round 27): build Q11 (a), priests hold Hymn of Hope and the second Shadowfiend
+for P4.
 
-**Watch.** The refactor retest's P3 ran a median 141 s against 126 in window 54: the first core landing
-was worth 31.8 points against 37.9, ranged dealt 75k/s in it against 91k, 27% of ranged sat over 30 yd
-from the ACU against 11%, and the ACU parked a median 7.5 yd off the room centre against 2.5. One build,
-not called a regression. Its likely root, in both windows: the main tank reaches `p3tank` late (median
-21 s of P3's first minute off it in window 54, 30 s in 55d), since his approach has no fire-free leg, and
-the ACU drifts toward him at its 30 yd chase and stays. `combat formation move` (generic disperse 4.0,
-shared code) runs unscreened off-slot in P4. The P4 tank-spot drag moves the raid 25-39 yd every ~30 s
-under Hand Pulse. Melee sent to the unreachable P4 ACU walk between slot and stack. The H3 cull loses to
-leftover Junk and Assault Bots. The P2 Frost Bomb fuse: melee and tanks flee to one clump. The barrage
-dodge walks onto a live P4 bomb when no ring step is clean. Siren legs across a spray lane. A bot off the
-navmesh has no flee leg at all. `mimiron.phase` flickers (H3 0.3 s, P2b 0.25 s), splitting reader spans.
-Shared code, not raised: healer mana (priests overheal P3), Reincarnation into the killing lane, Ice
-Block ending inside a Frost Bomb fuse. DC side: auras carried over a logout, Boomer XP-500 trash west of
-the room.
+**Watch.** r26's cost: the bomb tank sat within 2 yd of his 12 yd spot a median 29% of P3 (55d 50%), and
+taunted bombs' blasts hit 17 bystanders, 3 dead (55d 8, 1). `--bombbots` reads a siren whose lift the
+trace shows without its landing as on from P3's start (uld23 100% silenced, yet 5 of 5 taunts landed).
+P3 ran a median 134 s in window 56 (55d 141, 54 126): no trend. The main tank reaches `p3tank` late (his
+approach has no fire-free leg) and the ACU drifts toward him at its 30 yd chase. `combat formation move`
+(generic disperse 4.0, shared code) runs unscreened off-slot in P4. The P4 tank-spot drag moves the raid
+25-39 yd every ~30 s under Hand Pulse. Melee sent to the unreachable P4 ACU walk between slot and stack.
+The H3 cull loses to leftover Junk and Assault Bots. The barrage dodge walks onto a live P4 bomb when no
+ring step is clean. Siren legs across a spray lane. A bot off the navmesh has no flee leg at all.
+`mimiron.phase` flickers (H3 0.3 s, P2b 0.25 s, P3b), splitting reader spans. Shared code, not raised:
+Reincarnation into the killing lane, Ice Block ending inside a Frost Bomb fuse. DC side: auras carried
+over a logout, Boomer XP-500 trash west of the room.
 
-## Round 26 (build 82c682723, refactor retest, rounds 24-25's code)
+## Round 27 (build 6d49b57ea, r26 built)
 
-**Data:** window 55d (`window55d-mimiron.md`, 30 valid pulls, uld2 and uld4 also ran a frozen pull each)
-and window 54 (`window54-mimiron.md`, `90d00fe28`, 30 valid plus 7 frozen). Traces `603_<inst>_mimiron_*`
-from both reports; window 50's six for the before-r25 baseline. Scratch `mim26/` (phase spans, deaths by
-phase and mechanic, landing DPS, ACU position, P2 burst carriers, taunt verdicts against the siren).
+**Data:** window 56 (`window56-mimiron.md`, 30 valid pulls, one per pool, no freeze). Traces
+`603_150`-`603_180_mimiron_*` from its pulls table. Scratch `mim27/` (deaths by phase and mechanic,
+healer mana at the P3 and P4 opens, priest mana cooldown casts); the reader's `--bombbots`, `--burst`,
+`--pulse` and `--walk` on all 30.
 
-| Pool (55d) | Out | Deaths before Berserk |
+| Pool | Out | Deaths before Berserk |
 |---|---|---|
-| uld1 A | kill 10 | P2 Heat Wave and Rapid Burst 4 (3:20); P4 6 |
-| uld4 A | kill 6 | P3 Water Spray 4, Bomb Bot; P4 Plasma Ball |
-| uld19 A | kill 8 | P2 Rapid Burst 5 melee (3:21); P3 Bomb Bot 3 |
-| uld11 B | kill 18 | P4 Hand Pulse and Flames (P3 158 s, P4 164 s) |
-| uld26 B | wipe 31 | P1 mine; P2 7 (3:35-4:13); P3 244 s, P4 at 9:17 |
-| uld29 B | kill 22 | P2 6 (3:31); P4 13 |
-| uld3 C | kill 8 | P4 Hand Pulse and mines |
-| uld21 C | wipe 32 | P1 mines 4; P2 2; P3 Bomb Bot 2, Junk Bot; P4 at 7:43, Berserk |
-| uld24 C | wipe 32 | P2 Rapid Burst 7 (3:19-3:29); P3 210 s, P4 at 8:28 |
-| uld27 C | wipe 32 | P1 4; P3 342 s, 18 fire bots, 17 Bomb Bots, adds 16 |
+| uld1 A | kill 8 | P1 Flames; P4 Hand Pulse 4, mines 3 |
+| uld13 A | kill 11 | P2 Heat Wave 4, Rapid Burst 3 (3:15-3:44); P4 mines 2 |
+| uld22 A | kill 7 | P2 3 (3:16-3:27); P3 Bomb Bot; P4 mines 2 |
+| uld5 B | wipe 31 | P4 Hand Pulse 22, Plasma Ball 5 (two healers out 7 s into P4) |
+| uld11 B | wipe 30 | P2 5 (3:28-3:33); P4 3, then Berserk 22 |
+| uld17 B | wipe 31 | P3 3; P4 Hand Pulse 12 (8:22-8:41), then Berserk 12 |
+| uld20 B | wipe 30 | P2 2; P4 Hand Pulse 7, mines 3, then Berserk 15 |
+| uld23 B | wipe 30 | P2b Frost Bomb 3; P3b Hand Pulse 5; P4 4, then Berserk 14 |
+| uld14 B | kill 6 | P2 Frost Bomb; P4 Hand Pulse 2 |
+| uld18 C | kill 8 | P1 mine; P3 Junk Bot; P4 Hand Pulse 4 |
 
-The other 20 pulls were clean (0-5). Before Berserk: P2 storm 39, P3 Bomb Bot 20, P3 Water Spray 16,
-P3 adds 16 (uld27), P4 Hand Pulse 22, P4 mines 14, P1 16.
+The other 20 pulls were clean (0-5). Before Berserk: P4 Hand Pulse 69 (B 53), P2 25, P4 mines 21 (A 16),
+Plasma Ball 14 (B 10), P3 Water Spray 10, P4 Flames 6, P3 Bomb Bots 5, P1 5.
 
-**Stop rules:** not polished (A 7, B 7, C 6 of 10). Not stuck: Bomb Bots were picked in r9, r21 and r23,
-each for another cause (step length, the bomb tank plan, bear form; both later fixes held); the siren
-never. The P2 melee arc was never picked.
+**Stop rules:** not polished (A 7, B 4, C 9 of 10). Not stuck: the P2 melee arc was picked once (r26, a
+question); Hand Pulse was last asked in r21 (Q11), never built.
 
-**Verdicts.** r25 held in A, B and C: no escape refused on every rung in 60 pulls (window 50: 133 and
-20), 95 and 24 ladder legs at +8 and +12 in 55d; Water Spray P3 deaths 0.3 a pull in 54 (A 2, B 4, C 3),
-0.5 in 55d (A 4, B 3, C 9, uld27 6) against 1.0 in window 50; no Frost Bomb leg past 90° and no hit after
-one, 4 blast hits a window. r24 held on its one case (uld21: 6 fire bots into P4, 0 at its end, 322 bot-s
-aimed). Refactor retest: by mechanic the same as window 54 except the P2 melee deaths (below) and P3's
-pace (State, Watch); cooldown timing, Rapid Burst exposure (cone 4.5 ticks a bot-cast) and the storm's
-intake (480-750k in the 15 s after barrage 1) match window 54.
+**Verdict on r26 (bomb tank siren screen): held in A, B and C.** `--bombbots` over 30 pulls: taunts
+failed under the siren 1 (55d 63), the bomb tank silenced a median 2% of P3 (55d ~38%), bombs left
+untaunted after a failure 1 with no victim (55d 43, 36 victims), 130 of 140 bombs taunted, P3 Bomb Bot
+deaths 5 (A 3, C 2, B 0; 55d 20). Cost: his "within 2 yd of 12" share fell to a median 29% (55d 50%) and
+taunted bombs hit 17 bystanders, 3 dead (55d 8, 1): watch, not worth undoing at 15 fewer deaths.
 
-**Failure picked: the P2 storm, melee killed by bursts a melee carries (plan change, Q14).** Rapid Burst
-aims at a random player and hits the 60° cone off VX-001 (findings § "Rapid Burst and Hand Pulse are 60°
-cones"). `p2melee` holds every melee and tank on one arc, ±45° off VX-001's back on the 9 yd ring, 5 yd
-(~32°) slot tolerance (`ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE`), so a burst on one melee hits a median
-7 of them (58% of the living melee and tanks in 54, 64% in 55d; a ranged carrier hits a median 0). Of
-55d's 40 P2 deaths, 19 were melee or tanks under a melee-carried burst (uld19 5 at 3:21-3:25, uld26 3,
-uld1 3, uld8 2, uld29 2, uld24 2); window 54 had 7 of 16. Bots do what the plan says; only a new layout
-cuts it.
+**B's five wipes.** Not r26: B's bomb tank lost no bombs (0 Bomb Bot deaths) and its P3 ran 117-157 s.
+They are Q11's mana race: two of four healers out in P4 in 7 of 10 B pulls (uld5 6:38, uld17 7:55, uld20
+7:50, uld11 8:41, uld23 9:18), A 3 and C 4, all late. B's holy priest entered P4 at 11-37% mana in 6 of
+10 (C's priests 21-84%). B's two healing priests cast Hymn of Hope at 3:37-5:58 in 17 of 18 (uld2's
+holy priest held his to 7:59: no healer out there) and their second Shadowfiend before P4 opened in 11
+of 18, every one in the three B pulls that wiped at Berserk with healers out (uld11, uld17, uld20). One
+build, so no regression called on B; Q11 was dropped only because Mimiron met the done rule, so it goes
+back to the user as Q15.
 
-**Second, independent and small: Deafening Siren silences the bomb tank's taunt (bug).** Over 60 pulls
-every failed `mimiron bomb bot taunt action` (49 and 63) came while the bomb tank carried 64616, and none
-of 211 that landed: Growl and Dark Command fail silenced. The screen in `IsMimironSpotFireBotSafe`
-(`Jobs/MimironHazards.cpp`) kept only casters and healers out of the siren, so the bomb tank, standing
-12 yd off the ACU's ground point where fire bots pass, was silenced a median ~38% of P3 (16-87%; uld20
-87%: 0 of 4 bombs taunted, 3 dead). In 55d 43 bombs went untaunted after such a failure: 36 blast
-victims besides a tank and 17 of the 20 Bomb Bot deaths (A 6, B 5, C 6), against 8 victims and 1 dead
-for the 116 taunted bombs. Window 54: 36 such bombs, 6 dead.
+**Built: Q14, the user's answer (2026-11-26).** Rapid Burst hits the 60° cone off VX-001 toward a random
+player; `p2melee` spread every melee and tank over ±45° of VX-001's back, so a burst on a melee hit a
+median 6 of 11 (`--burst`, per pull 36-82%) and both halves of the arc in 184 of 243 melee-carried casts.
 
-**Fix** (Mimiron only, 25-man hard mode; 10-man has no siren and keeps every path):
+**Fix** (Mimiron only; hard-mode P2, 10 and 25; P4's `p4melee` arc and normal mode unchanged):
 
-- `IsMimironSirenScreened` adds the bomb tank (`IsMimironBombTank`, the first living assist tank in P3)
-  to the casters and healers: his own spot is judged at 13 yd, his slot and every destination clear 17,
-  and `mimiron fire bot action` hops him to 19. A player in that job is never moved; the same code runs
-  with or without one.
-- Reader: `--bombbots` adds the bomb tank's share of P3 under any fire bot's siren (overlapping sirens
-  held until the last lifts), the taunts that failed under it, and the bombs no bomb tank taunted after
-  one with their kills and victims besides a tank. Tests for both. Findings doc: the siren paragraph,
-  the screen's roles, the reader line.
+- `MimironMeleeArcIndex` (`Jobs/MimironWedge.cpp`) counts the arc as before; `MimironPhase2ClumpOffset`
+  puts the first half in group order at back −45°, the rest at +45°, each on one point of the 9 yd ring
+  (`Jobs/MimironSpread.cpp`). A death moves at most the boundary bot across.
+- `GetMimironSpreadSlot` gains a tolerance out: 2 yd for `p2melee` (`ULDUAR_MIMIRON_PHASE2_CLUMP_TOLERANCE`,
+  13° on the ring, inside `_CLUMP_HALF_ANGLE` 15°), 5 elsewhere; the arc spread walk, the formation guard
+  (`MimironDefinition.cpp`) and the fire dodge's "toward the slot" read it.
+- `GetMimironOtherClumpSector`: melee P2 slot substitutes (`Jobs/MimironApproach.cpp`) and the Frost Bomb
+  fan (`Classes/MimironActions.cpp`) also refuse the other clump ±45°; ranged refuse the back ±90° (was
+  ±75°). An emptied fan still sweeps unscreened.
+- A real player in the melee keeps his index, so the bots' clumps are the same with or without one.
+- Reader: `--burst` adds the melee-carried casts, the melee and tanks hit (median and share) and how many
+  hit both clumps by the `p2melee` slot index; test. Findings doc: the P2 melee paragraph, the Frost
+  Bomb screen, the formation guard, the reader lines.
 
-**Next window should show** (`--bombbots`): taunts failed under the siren near 0 (55d: 63), the bomb
-tank silenced well under the 55d median ~38%, bombs left untaunted after one near 0 and P3 Bomb Bot
-deaths 5 or fewer over 30 pulls (55d 20). Cost to watch: his "within 2 yd of 12" share (55d median 50%,
-13-83%) and victims of taunted bombs (55d 8, 1 dead) must not rise; a siren hop toward the melee pile
-would put his blast on them.
+**Next window should show** (`--burst`): melee-carried casts hitting both clumps near 0 (56: 184 of
+243), the melee and tanks hit at most the carrier's clump, 6 of 11-12 (56: median 6 of 11, a pull's
+median up to 9, so the median itself barely moves), P2 Rapid Burst deaths of melee and tanks down. Costs
+to watch: melee P2 walking (`--walk`, 56 median 19.3%, arc spread 8%), P2 length (56 median 81 s), melee
+Frost Bomb flee `none`/`fallback` notes.
 
-**Not picked.**
-
-- P3 pace after the refactor (State, Watch): one build, and the main tank's late `p3tank` arrival is
-  there in window 54 too; its approach waits for a fire-free leg by design.
-- Water Spray 16: uld27's meltdown 6; uld9's 3 melee in one lane at 5:53.
-- P4 Hand Pulse (mana race, Q11 dropped) and mines (mixed movers).
-- P1: uld21's 35 mine hits (`set behind` 11, target approach 8) and uld27's Shock Blast, one pull each.
+**Not picked.** P4 mines 21 (A 16) and Plasma Ball 14: both mixed movers, one composition each. P3
+Water Spray 10 (uld30 3 in one lane at 5:31). P1 5.
 
 **Questions for the user.**
 
-- **Q14 (P2 melee layout).** In phase 2 every melee and tank stands on one arc behind VX-001. Rapid
-  Burst picks a random player and hits everyone in a 60° cone toward them, so when it picks a melee it
-  hits about 7 of the 12 melee and tanks. That killed 19 of the 40 bots lost in phase 2 in the newest
-  window, and two of its four wipes started there. Choice: (a) split melee and tanks into two clumps 90°
-  apart behind VX-001 (its back ±45°), half each, slots held within ±15° so a burst on one clump never
-  reaches the other or the ranged: about half the melee a burst instead of ~60%; (b) three clumps (back
-  and ±60°), a third each, but the outer clumps sit 30° from the ranged cones, so slots within ±10°
-  (~1.5 yd) and more walking under the barrage; (c) keep one arc. Recommendation: (a), the only split
-  that keeps a 30° margin on every side.
+- **Q15 (P4 healer mana, Q11 asked again).** B lost five of ten pulls in phase 4: Hand Pulse hits the
+  whole raid, and once two of four healers are dead or out of mana it kills. That happened in 7 of 10 B
+  pulls, once 7 s into phase 4. B's holy priest started phase 4 with 11-37% mana in 6 of 10, because
+  both priests spend Hymn of Hope near the end of phase 2 and their second Shadowfiend near the end of
+  phase 3. Choice: (a) under Firefighter, bot priests hold Hymn of Hope and the second Shadowfiend until
+  phase 4 opens (Q11 (a), no DPS lost); (b) a fifth healer at 25 (one DPS fewer, ~6% of phase 4's
+  output); (c) keep. Recommendation: (a), then (b) if B still loses two healers before ~9:00.
 
-**Shared code:** none (Mimiron hazard screen, reader and its test, findings doc, this log).
+**Shared code:** none (Mimiron slots, screens and tolerance, reader and its test, findings doc, this
+log).

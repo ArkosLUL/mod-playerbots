@@ -301,6 +301,9 @@ inline constexpr float ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE = 30.0f * static_ca
 
 inline constexpr float ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE = 45.0f * static_cast<float>(M_PI) / 180.0f;
 
+inline constexpr float ULDUAR_MIMIRON_PHASE2_CLUMP_HALF_ANGLE = 15.0f * static_cast<float>(M_PI) / 180.0f;
+inline constexpr float ULDUAR_MIMIRON_PHASE2_CLUMP_TOLERANCE = 2.0f;
+
 inline constexpr float ULDUAR_MIMIRON_PHASE2_MELEE_REACH_MARGIN = 2.0f;
 
 extern const Position ULDUAR_MIMIRON_ROOM_CENTER;
