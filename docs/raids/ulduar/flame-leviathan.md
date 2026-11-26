@@ -79,14 +79,15 @@ one down and the container falls, `MovementInform` summons `33189 Liquid Pyrite`
 gunner's Grab Crate runs `62496 → 62473 Reload Ammo` = `SPELL_EFFECT_ENERGIZE` **+25 to the
 demolisher**. Anti-Air Rocket reaches 1000 yd, so the gunners choose where crates land.
 
-**Shoot a lift over the arena, at its closest pass to the centre** (`FindMechanolift`). The container
-falls straight down and demolishers ride a median 30-35 yd from the centre: a crate within 20 yd of it
-has a live demolisher inside the 49 yd grab reach 86-96% of the time, one 80-100 yd out 14-37%. Lifts
-fly facing their course (within 1° p90), so the centre falling behind one marks the pass; inside
-`ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once. Holding costs no crates: lifts respawn in 30 s and
-all 47 spawns on loops crossing the box are still shot once a pass. Only one loop (path `13682000`,
-10 spawns) crosses the middle; the other 37 bottom out 81-88 yd from the centre, so most drops gain
-little. `fl.lift` records each shot, once per lift (the rocket repeats every 250 ms until one lands).
+**Shoot a lift over the arena, at its closest pass to the centre** (`FlameLeviathanMechanolift`).
+The container falls straight down and demolishers ride a median 30-35 yd from the centre: a crate
+within 20 yd of it has a live demolisher inside the 49 yd grab reach 86-96% of the time, one
+80-100 yd out 14-37%. Lifts fly facing their course (within 1° p90), so the centre falling behind
+one marks the pass; inside `ULDUAR_FL_LIFT_DROP_RADIUS` (20) it fires at once. Holding costs no
+crates: lifts respawn in 30 s and all 47 spawns on loops crossing the box are still shot once a
+pass. Only one loop (path `13682000`, 10 spawns) crosses the middle; the other 37 bottom out
+81-88 yd from the centre, so most drops gain little. `fl.lift` records each shot, once per lift (the
+rocket repeats every 250 ms until one lands).
 
 **A crate is taken by the first grab only.** The core credits every 62482 hit —
 `spell_vehicle_grab_pyrite` despawns the crate only 1300 ms later, and every traced repeat drew its
