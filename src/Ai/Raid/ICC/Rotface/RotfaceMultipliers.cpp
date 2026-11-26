@@ -7,10 +7,13 @@
 #include "RotfaceMultipliers.h"
 
 #include "GenericSpellActions.h"
-#include "ICCHelpers_Rotface.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
+#include "RotfaceCommon.h"
+#include "RotfaceTargets.h"
+
+using namespace IccRotface;
 
 float IccRotfaceOozeSplashMultiplier::GetValue(Action* action)
 {

@@ -9,6 +9,15 @@
 #include "Playerbots.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RotfaceCarriers.h"
+#include "RotfaceCures.h"
+#include "RotfaceDefensives.h"
+#include "RotfaceHazards.h"
+#include "RotfaceKite.h"
+#include "RotfaceStands.h"
+#include "RotfaceTargets.h"
+
+using namespace IccRotface;
 
 bool IccRotfaceDodgeTrigger::IsActive() { return GetRfHazardKind(botAI) != nullptr; }
 

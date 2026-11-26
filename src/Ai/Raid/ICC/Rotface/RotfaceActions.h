@@ -11,10 +11,10 @@
 
 #include "Action.h"
 #include "ICCRaidWideActions.h"
-#include "ICCHelpers_Rotface.h"
 #include "MovementActions.h"
 #include "Position.h"
 #include "RaidDirectTargeting.h"
+#include "RotfaceTargets.h"
 
 class IccRotfaceWalkAction : public MovementAction
 {
@@ -120,7 +120,7 @@ class IccRotfaceTargetAction : public IccDirectAttackAction
 public:
     static constexpr char const* Name = "icc rotface target";
 
-    IccRotfaceTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &GetRfTarget) {}
+    IccRotfaceTargetAction(PlayerbotAI* botAI) : IccDirectAttackAction(botAI, Name, &IccRotface::GetRfTarget) {}
     bool Execute(Event event) override;
 };
 

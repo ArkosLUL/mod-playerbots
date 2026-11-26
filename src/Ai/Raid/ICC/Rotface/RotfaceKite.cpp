@@ -1,0 +1,412 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "RotfaceKite.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+
+#include "Creature.h"
+#include "EncounterHelpers.h"
+#include "PaladinHelper.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
+#include "SpellAuras.h"
+
+using namespace EncounterHelpers;
+
+namespace IccRotface
+{
+namespace
+{
+constexpr float KITE_GO = 15.0f;
+constexpr float KITE_MIN_LEAD = 16.0f;
+constexpr float KITE_OFF_RING = 3.0f;
+constexpr int8 KITE_LEG_STEPS[] = {2, 3, 1, 4};
+constexpr int8 WADE_LEG_STEPS[] = {4, 3, 2, 1};
+static_assert(std::size(KITE_LEG_STEPS) == std::size(WADE_LEG_STEPS), "both leg orders walk the same steps");
+constexpr float KITE_FLOOD_CLEARANCE = RF_FLOOD_RADIUS + 3.0f;
+constexpr float KITE_STICKY_CLEARANCE = RF_STICKY_RADIUS + 2.5f;
+constexpr float KITE_TANK_REACH = 15.0f;
+constexpr float TAUNT_RANGE = 30.0f;
+constexpr float FREEDOM_OOZE_NEAR = 20.0f;
+constexpr float FREEDOM_RANGE = 30.0f;
+constexpr uint64 FREEDOM_MECHANICS = (1ULL << MECHANIC_SNARE) | (1ULL << MECHANIC_ROOT);
+constexpr uint32 SPELL_RF_HAND_OF_FREEDOM = 1044;
+constexpr uint32 SPELL_RF_EVERY_MAN_FOR_HIMSELF = 59752;
+constexpr uint32 SPELL_RF_ESCAPE_ARTIST = 20589;
+constexpr uint32 SPELL_RF_ANTI_MAGIC_SHELL = 48707;
+constexpr float DPS_PICKUP_STANDOFF = 20.0f;
+constexpr float DPS_PICKUP_REACH = 25.0f;
+constexpr float DPS_MERGE_GO = 9.0f;
+
+Position KitePoint(int32 index)
+{
+    int32 const wrapped = ((index % RF_KITE_POINTS) + RF_KITE_POINTS) % RF_KITE_POINTS;
+    return RingPoint(RF_KITE_RADIUS, wrapped * 360.0f / RF_KITE_POINTS);
+}
+
+bool CanKiteAsDps(Player* member)
+{
+    uint8 const cls = member->getClass();
+    return IsRaidDpsBot(member) && (cls == CLASS_DEATH_KNIGHT || cls == CLASS_PALADIN);
+}
+
+uint8 KiterRank(Player* member)
+{
+    if (!IsTankPlayer(member))
+        return member->getClass() == CLASS_DEATH_KNIGHT ? 3 : 4;
+
+    if (PlayerbotAI::IsAssistTank(member))
+        return 0;
+
+    return PlayerbotAI::IsMainTank(member) ? 2 : 1;
+}
+
+float KiteGo(Player* kiter, RfState const& st)
+{
+    if (IsTankPlayer(kiter))
+        return KITE_GO;
+
+    for (Creature* little : Resolve(kiter, st.littleOozes))
+        if (LittleOozeVictim(little) == kiter)
+            return DPS_MERGE_GO;
+
+    return KITE_GO;
+}
+
+bool DpsPickupWalk(Player* kiter, Creature* ooze, Position& spot)
+{
+    float const distance = ooze->GetExactDist2d(kiter);
+    if (distance <= DPS_PICKUP_REACH)
+        return false;
+
+    float const scale = DPS_PICKUP_STANDOFF / distance;
+    spot = Position(ooze->GetPositionX() + (kiter->GetPositionX() - ooze->GetPositionX()) * scale,
+                    ooze->GetPositionY() + (kiter->GetPositionY() - ooze->GetPositionY()) * scale,
+                    ICC_RF_CENTER.GetPositionZ());
+    return spot.GetExactDist2d(ICC_RF_CENTER) <= RF_ROOM_RADIUS;
+}
+
+bool KiterFlooded(RfState const& st, Player* kiter)
+{
+    return std::any_of(st.wet.begin(), st.wet.end(), [kiter](Wet const& wet)
+                       { return wet.flooding && wet.at.GetExactDist2d(kiter) < RF_FLOOD_RADIUS + DODGE_TRIGGER; });
+}
+
+void KiterBind(RfState const& st, Player* kiter, Creature* ooze, bool& impaired, bool& wading)
+{
+    impaired = ooze->GetExactDist2d(kiter) <= FREEDOM_OOZE_NEAR && !kiter->HasAura(SPELL_RF_HAND_OF_FREEDOM) &&
+               kiter->HasAuraWithMechanic(FREEDOM_MECHANICS);
+    wading = kiter->getClass() == CLASS_DEATH_KNIGHT && KiterFlooded(st, kiter);
+}
+
+uint32 SelfFreedom(PlayerbotAI* kiterAI, Player* kiter, bool impaired, bool wading)
+{
+    if (impaired)
+        for (uint32 spellId : {SPELL_RF_HAND_OF_FREEDOM, SPELL_RF_EVERY_MAN_FOR_HIMSELF, SPELL_RF_ESCAPE_ARTIST})
+            if (kiterAI->CanCastSpell(spellId, kiter))
+                return spellId;
+
+    return wading && kiterAI->CanCastSpell(SPELL_RF_ANTI_MAGIC_SHELL, kiter) ? SPELL_RF_ANTI_MAGIC_SHELL : 0;
+}
+
+Player* FreedomPaladin(Player* kiter, std::vector<Player*> const& members)
+{
+    Player* best = nullptr;
+    for (Player* member : members)
+    {
+        bool const paladinBot = member != kiter && member->getClass() == CLASS_PALADIN && IsDutyBot(member);
+        PlayerbotAI* memberAI = paladinBot ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (!memberAI || member->HasUnitState(UNIT_STATE_LOST_CONTROL) || member->GetExactDist(kiter) > FREEDOM_RANGE ||
+            !member->IsWithinLOSInMap(kiter) || ai::paladin::HasAnyPaladinHandFromCaster(kiter, member) ||
+            !memberAI->CanCastSpell(SPELL_RF_HAND_OF_FREEDOM, kiter))
+            continue;
+
+        if (!best || member->GetExactDist(kiter) < best->GetExactDist(kiter))
+            best = member;
+    }
+
+    return best;
+}
+
+bool PlanKiteLeg(Player* kiter, RfState const& st, Creature* ooze, bool wade, Position& spot, int8& dir)
+{
+    float const step = 360.0f / RF_KITE_POINTS;
+    int32 const from = static_cast<int32>(std::lround(BearingDeg(kiter->GetPosition()) / step));
+    Position const here = kiter->GetPosition();
+    bool const inReach = ooze->GetExactDist2d(here) < RF_RADIATING_RADIUS + 1.0f;
+    int8 const* legs = wade ? WADE_LEG_STEPS : KITE_LEG_STEPS;
+
+    for (int8 const way : {st.kiteDir, static_cast<int8>(-st.kiteDir)})
+        for (size_t leg = 0; leg < std::size(KITE_LEG_STEPS); ++leg)
+        {
+            Position const point = KitePoint(from + way * legs[leg]);
+            float const lead = ooze->GetExactDist2d(point);
+            if (lead < KITE_MIN_LEAD || StickyAt(st, point, KITE_STICKY_CLEARANCE) ||
+                (!wade && WetAt(st, point, KITE_FLOOD_CLEARANCE)))
+                continue;
+
+            if (inReach ? lead <= ooze->GetExactDist2d(here)
+                        : SegmentCrossesCircle(here, point, {ooze->GetPosition(), RF_RADIATING_RADIUS + 1.0f}))
+                continue;
+
+            bool const floods = !wade && std::any_of(st.wet.begin(), st.wet.end(),
+                                                     [&](Wet const& wet)
+                                                     {
+                                                         return wet.at.GetExactDist2d(here) >= RF_FLOOD_RADIUS &&
+                                                                SegmentCrossesCircle(here, point,
+                                                                                     {wet.at, RF_FLOOD_RADIUS});
+                                                     });
+            if (floods)
+                continue;
+
+            spot = point;
+            dir = way;
+            return true;
+        }
+
+    return false;
+}
+}
+
+Player* ElectKiter(RfState const& st, std::vector<Player*> const& members)
+{
+    ObjectGuid const current = st.kiter;
+    Player* kept = nullptr;
+    Player* best = nullptr;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || member->GetGUID() == st.holder || (!IsTankPlayer(member) && !CanKiteAsDps(member)))
+            continue;
+
+        if (member->GetGUID() == current)
+            kept = member;
+
+        uint8 const rank = KiterRank(member);
+        if (!best || rank < KiterRank(best) || (rank == KiterRank(best) && member->GetGUID() < best->GetGUID()))
+            best = member;
+    }
+
+    bool const tankFree = best && IsTankPlayer(best) && !PlayerbotAI::IsMainTank(best);
+    return kept && (IsTankPlayer(kept) || !tankFree) ? kept : best;
+}
+
+void UpdateOozeSpot(RfState& st)
+{
+    bool const needed = !st.bigOozes.empty() || !st.littleOozes.empty() || !st.carriers.empty();
+    st.oozeSpot = needed ? static_cast<uint8>(WantedOozeQuadrant(st) + 1) : 0;
+}
+
+Creature* DutyOoze(Player* kiter, RfState const& st)
+{
+    std::vector<Creature*> oozes = Resolve(kiter, st.bigOozes);
+    oozes.erase(std::remove_if(oozes.begin(), oozes.end(), &Bursting), oozes.end());
+    std::vector<Creature*> loose;
+    for (Creature* ooze : oozes)
+        if (ooze->GetVictim() != kiter)
+            loose.push_back(ooze);
+
+    return Nearest(kiter->GetPosition(), loose.empty() ? oozes : loose);
+}
+
+KiteMode ModeOf(Player* kiter, RfState const& st, Creature*& ooze)
+{
+    ooze = DutyOoze(kiter, st);
+    if (!ooze)
+        return st.carriers.empty() && st.littleOozes.empty() ? KiteMode::None : KiteMode::Spot;
+
+    if (ooze->GetVictim() != kiter)
+        return KiteMode::Pickup;
+
+    if (!IsTankPlayer(kiter))
+        return KiteMode::Run;
+
+    if (st.carriers.count(kiter->GetGUID()))
+        return KiteMode::Hold;
+
+    uint8 const spot = st.oozeSpot;
+    bool const spotHeld = spot && !WetAt(st, OozeSpotOf(spot - 1), KITE_FLOOD_CLEARANCE) &&
+                          kiter->GetExactDist2d(OozeSpotOf(spot - 1)) <= KITE_TANK_REACH;
+    return Stacks(ooze) < RF_KITE_FROM_STACKS && spotHeld ? KiteMode::Tank : KiteMode::Run;
+}
+
+char const* ModeName(KiteMode mode, bool wading)
+{
+    switch (mode)
+    {
+        case KiteMode::Spot:
+            return "spot";
+        case KiteMode::Pickup:
+            return "pickup";
+        case KiteMode::Tank:
+            return "tank";
+        case KiteMode::Hold:
+            return "hold";
+        case KiteMode::Run:
+            return wading ? "wade" : "kite";
+        default:
+            return "none";
+    }
+}
+
+bool KiterWet(RfState const& st, Player* kiter)
+{
+    return WetAt(st, kiter->GetPosition(), RF_FLOOD_RADIUS + DODGE_TRIGGER);
+}
+
+void UpdateFreedom(RfState& st, Player* bot, std::vector<Player*> const& members)
+{
+    ObjectGuid freer;
+    Player* kiter = KiterOf(bot, st);
+    PlayerbotAI* kiterAI = kiter ? GET_PLAYERBOT_AI(kiter) : nullptr;
+    Creature* ooze = nullptr;
+    if (kiterAI && ModeOf(kiter, st, ooze) == KiteMode::Run)
+    {
+        bool impaired = false;
+        bool wading = false;
+        KiterBind(st, kiter, ooze, impaired, wading);
+        if (SelfFreedom(kiterAI, kiter, impaired, wading))
+            freer = kiter->GetGUID();
+        else if (Player* paladin = impaired ? FreedomPaladin(kiter, members) : nullptr)
+            freer = paladin->GetGUID();
+    }
+
+    st.freer = freer;
+}
+
+Unit* GetRfOozeToTaunt(PlayerbotAI* botAI)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsKiterBot(bot, *st))
+        return nullptr;
+
+    Creature* ooze = DutyOoze(bot, *st);
+    if (!ooze || ooze->GetVictim() == bot || bot->GetExactDist(ooze) > TAUNT_RANGE || !bot->IsWithinLOSInMap(ooze) ||
+        !ClassTauntReady(botAI))
+        return nullptr;
+
+    return ooze->GetDiminishing(DIMINISHING_TAUNT) < DIMINISHING_LEVEL_TAUNT_IMMUNE ? ooze : nullptr;
+}
+
+bool GetRfKiteWalk(PlayerbotAI* botAI, Position& spot, int8& dir, bool& wade)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    wade = false;
+    if (!st || !IsKiterBot(bot, *st))
+        return false;
+
+    Creature* ooze = nullptr;
+    KiteMode const mode = ModeOf(bot, *st, ooze);
+    if (mode == KiteMode::Pickup && !IsTankPlayer(bot))
+    {
+        dir = st->kiteDir;
+        return DpsPickupWalk(bot, ooze, spot);
+    }
+
+    if (mode != KiteMode::Run)
+        return false;
+
+    float const offRing = std::fabs(bot->GetExactDist2d(ICC_RF_CENTER) - RF_KITE_RADIUS);
+    if (!KiterWet(*st, bot) && ooze->GetExactDist2d(bot) >= KiteGo(bot, *st) && offRing <= KITE_OFF_RING)
+        return false;
+
+    if (PlanKiteLeg(bot, *st, ooze, false, spot, dir))
+        return true;
+
+    wade = PlanKiteLeg(bot, *st, ooze, true, spot, dir);
+    return wade;
+}
+
+void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade)
+{
+    if (RfState* st = LiveState(botAI))
+    {
+        st->kiteDir = dir < 0 ? -1 : 1;
+        st->kiteWading = wade;
+    }
+}
+
+bool IsRfKiteSpotSafe(PlayerbotAI* botAI, Position const& spot)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsKiterBot(bot, *st))
+        return false;
+
+    Creature* ooze = nullptr;
+    KiteMode const mode = ModeOf(bot, *st, ooze);
+    if (mode == KiteMode::Pickup && !IsTankPlayer(bot))
+        return ooze->GetExactDist2d(bot) > DPS_PICKUP_REACH;
+
+    if (mode != KiteMode::Run)
+        return false;
+
+    return (st->kiteWading || !WetAt(*st, spot, KITE_FLOOD_CLEARANCE)) && !StickyAt(*st, spot, KITE_STICKY_CLEARANCE) &&
+           ooze->GetExactDist2d(spot) >= RF_RADIATING_RADIUS + 1.0f;
+}
+
+bool IsRfKiteUrgent(PlayerbotAI* botAI)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsKiterBot(bot, *st))
+        return false;
+
+    Creature* ooze = nullptr;
+    ModeOf(bot, *st, ooze);
+    return ooze && (ooze->GetExactDist2d(bot) < RF_RADIATING_RADIUS || KiterWet(*st, bot));
+}
+
+bool IsRfKiter(PlayerbotAI* botAI)
+{
+    RfState* st = LiveState(botAI);
+    return st && IsKiterBot(botAI->GetBot(), *st);
+}
+
+bool IsRfKiteHeld(PlayerbotAI* botAI)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    if (!st || !IsKiterBot(bot, *st))
+        return false;
+
+    Creature* ooze = nullptr;
+    KiteMode const mode = ModeOf(bot, *st, ooze);
+    return mode == KiteMode::Run || mode == KiteMode::Hold || (mode == KiteMode::Pickup && !IsTankPlayer(bot));
+}
+
+Unit* GetRfFreedom(PlayerbotAI* botAI, uint32& spellId)
+{
+    RfState* st = LiveState(botAI);
+    Player* bot = botAI->GetBot();
+    ObjectGuid const freer = st ? st->freer.Get() : ObjectGuid::Empty;
+    Player* kiter = !freer.IsEmpty() && freer == bot->GetGUID() ? KiterOf(bot, *st) : nullptr;
+    if (!kiter)
+        return nullptr;
+
+    if (kiter != bot)
+    {
+        spellId = SPELL_RF_HAND_OF_FREEDOM;
+        return !kiter->HasAura(SPELL_RF_HAND_OF_FREEDOM) && botAI->CanCastSpell(spellId, kiter) ? kiter : nullptr;
+    }
+
+    Creature* ooze = nullptr;
+    if (ModeOf(bot, *st, ooze) != KiteMode::Run)
+        return nullptr;
+
+    bool impaired = false;
+    bool wading = false;
+    KiterBind(*st, bot, ooze, impaired, wading);
+    spellId = SelfFreedom(botAI, bot, impaired, wading);
+    return spellId ? bot : nullptr;
+}
+}

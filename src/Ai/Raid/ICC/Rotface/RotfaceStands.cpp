@@ -1,0 +1,273 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "RotfaceStands.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <unordered_set>
+#include <vector>
+
+#include "Creature.h"
+#include "ICCSharedHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RotfaceCarriers.h"
+#include "RotfaceCures.h"
+#include "RotfaceHazards.h"
+#include "RotfaceKite.h"
+
+namespace IccRotface
+{
+namespace
+{
+constexpr uint8 STAND_STACK = RF_SLOT_COUNT + 1;
+constexpr uint8 STAND_TANK = STAND_STACK + 1;
+constexpr uint8 STAND_OOZE_SPOT = STAND_TANK + 1;
+constexpr float SLOT_MARGIN = 1.0f + RF_STAND_PARK;
+constexpr float LONE_HEALER_REACH = 30.0f;
+constexpr float DPS_SPOT_LEAD_DEG = 30.0f;
+
+Position SlotSpot(uint8 id)
+{
+    if (id >= 1 && id <= RF_INNER_SLOTS)
+        return RingPoint(RF_INNER_RADIUS, RF_INNER_OFFSET_DEG + (id - 1) * 360.0f / RF_INNER_SLOTS);
+
+    if (id > RF_INNER_SLOTS && id <= RF_SLOT_COUNT)
+        return RingPoint(RF_OUTER_RADIUS, RF_OUTER_OFFSET_DEG + (id - 1 - RF_INNER_SLOTS) * 360.0f / RF_OUTER_SLOTS);
+
+    return RingPoint(RF_STACK_DISTANCE, 180.0f);
+}
+
+bool IsOuterSlot(uint8 id) { return id > RF_INNER_SLOTS && id <= RF_SLOT_COUNT; }
+
+float SlotGapDeg(uint8 a, uint8 b)
+{
+    float const gap = std::fabs(BearingDeg(SlotSpot(a)) - BearingDeg(SlotSpot(b)));
+    return gap > 180.0f ? 360.0f - gap : gap;
+}
+
+Position DpsKiterWait(RfState const& st)
+{
+    return RingPoint(RF_KITE_RADIUS, 45.0f + 90.0f * OozeQuadrant(st) + DPS_SPOT_LEAD_DEG);
+}
+
+Position TankSpot() { return RingPoint(RF_TANK_SPOT_DISTANCE, 0.0f); }
+
+Position DragSpot(Creature* boss)
+{
+    float const dx = ICC_RF_CENTER.GetPositionX() - boss->GetPositionX();
+    float const dy = ICC_RF_CENTER.GetPositionY() - boss->GetPositionY();
+    float const len = std::sqrt(dx * dx + dy * dy);
+    if (len < 0.1f)
+        return TankSpot();
+
+    return Position(ICC_RF_CENTER.GetPositionX() + dx / len * RF_DRAG_DISTANCE,
+                    ICC_RF_CENTER.GetPositionY() + dy / len * RF_DRAG_DISTANCE, ICC_RF_CENTER.GetPositionZ());
+}
+
+bool SlotUsable(RfState const& st, Player* bot, uint8 id)
+{
+    Position const spot = SlotSpot(id);
+    if (WetAt(st, spot, RF_FLOOD_RADIUS + SLOT_MARGIN) || StickyAt(st, spot, RF_STICKY_RADIUS + SLOT_MARGIN))
+        return false;
+
+    for (Creature* ooze : Resolve(bot, st.bigOozes))
+        if (ooze->GetExactDist2d(spot) < RF_RADIATING_RADIUS + SLOT_MARGIN)
+            return false;
+
+    return true;
+}
+}
+
+void AssignSlots(RfState& st, Player* bot, std::vector<Player*> const& members)
+{
+    std::vector<Player*> healers;
+    std::vector<Player*> ranged;
+    for (Player* member : members)
+    {
+        if (!IsDutyBot(member) || IsTankPlayer(member) || IsKiterBot(member, st))
+            continue;
+
+        if (PlayerbotAI::IsHeal(member))
+            healers.push_back(member);
+        else if (PlayerbotAI::IsRanged(member))
+            ranged.push_back(member);
+    }
+
+    std::sort(healers.begin(), healers.end(), IccGuidLess());
+    std::sort(ranged.begin(), ranged.end(), IccGuidLess());
+
+    Player* kiter = KiterOf(bot, st);
+    Player* lone = healers.size() == 1 && kiter ? healers.front() : nullptr;
+
+    std::unordered_set<ObjectGuid> roster;
+    for (Player* member : healers)
+        roster.insert(member->GetGUID());
+    for (Player* member : ranged)
+        roster.insert(member->GetGUID());
+
+    for (auto itr = st.slot.begin(); itr != st.slot.end();)
+        itr = roster.count(itr->first) ? std::next(itr) : st.slot.erase(itr);
+
+    bool used[RF_SLOT_COUNT + 2] = {};
+    std::vector<Player*> unplaced;
+    std::vector<uint8> healerSlots;
+    auto const keep = [&](Player* member)
+    {
+        auto const held = st.slot.find(member->GetGUID());
+        uint8 const id = held != st.slot.end() ? held->second : 0;
+        bool const hunterInner = member->getClass() == CLASS_HUNTER && id >= 1 && id <= RF_INNER_SLOTS;
+        bool const strayed = member == lone && SlotSpot(id).GetExactDist2d(kiter) > LONE_HEALER_REACH;
+        if (id >= 1 && id <= RF_SLOT_COUNT && !used[id] && !hunterInner && !strayed && SlotUsable(st, bot, id))
+        {
+            used[id] = true;
+            if (PlayerbotAI::IsHeal(member) && !IsOuterSlot(id))
+                healerSlots.push_back(id);
+        }
+        else
+            unplaced.push_back(member);
+    };
+    for (Player* member : healers)
+        keep(member);
+    for (Player* member : ranged)
+        keep(member);
+
+    for (Player* member : unplaced)
+    {
+        bool const healer = PlayerbotAI::IsHeal(member);
+        bool const hunter = member->getClass() == CLASS_HUNTER;
+        bool const spread = healer && st.slot.find(member->GetGUID()) == st.slot.end();
+        uint8 best = 0;
+        float bestScore = 0.0f;
+        for (uint8 id = 1; id <= RF_SLOT_COUNT; ++id)
+        {
+            if (used[id] || (hunter && !IsOuterSlot(id)) || !SlotUsable(st, bot, id))
+                continue;
+
+            bool const wanted = healer != IsOuterSlot(id);
+            Player const* from = member == lone ? kiter : member;
+            float score = from->GetExactDist2d(SlotSpot(id)) + (wanted ? 0.0f : 100000.0f);
+            if (spread && wanted)
+            {
+                float gap = 180.0f;
+                for (uint8 other : healerSlots)
+                    gap = std::min(gap, SlotGapDeg(id, other));
+
+                score -= 100.0f * std::round(gap);
+            }
+
+            if (!best || score < bestScore)
+            {
+                best = id;
+                bestScore = score;
+            }
+        }
+
+        if (best)
+        {
+            used[best] = true;
+            st.slot[member->GetGUID()] = best;
+            if (healer && !IsOuterSlot(best))
+                healerSlots.push_back(best);
+        }
+        else if (hunter)
+            st.slot.erase(member->GetGUID());
+        else
+            st.slot[member->GetGUID()] = STAND_STACK;
+    }
+}
+
+void UpdateStand(RfState& st, Player* bot, Creature* boss)
+{
+    Stand& stand = st.stands[bot->GetGUID()];
+    uint8 id = 0;
+    Position spot;
+    if (bot->IsAlive() && !IsCarrierBot(bot, st) && !st.cureWalk.count(bot->GetGUID()))
+    {
+        if (bot->GetGUID() == st.holder)
+        {
+            id = STAND_TANK;
+            spot = st.dragging ? DragSpot(boss) : TankSpot();
+        }
+        else if (IsKiterBot(bot, st))
+        {
+            Creature* ooze = nullptr;
+            KiteMode const mode = ModeOf(bot, st, ooze);
+            if (mode == KiteMode::Spot || mode == KiteMode::Tank)
+            {
+                id = STAND_OOZE_SPOT;
+                spot = IsTankPlayer(bot) ? OozeSpot(st) : DpsKiterWait(st);
+            }
+        }
+        else
+        {
+            auto const held = st.slot.find(bot->GetGUID());
+            if (held != st.slot.end())
+            {
+                id = held->second;
+                spot = SlotSpot(id);
+            }
+        }
+    }
+
+    if (!id)
+    {
+        stand.held = false;
+        return;
+    }
+
+    if (!stand.held || stand.id != id || stand.spot.GetExactDist2d(spot) > 0.5f)
+    {
+        stand.id = id;
+        stand.spot = spot;
+        stand.held = true;
+        stand.parked = false;
+    }
+
+    float const distance = bot->GetExactDist2d(stand.spot);
+    stand.parked = stand.parked ? distance <= RF_STAND_UNPARK : distance <= RF_STAND_PARK;
+}
+
+Stand const* HeldStand(PlayerbotAI* botAI)
+{
+    RfState* st = LiveState(botAI);
+    if (!st)
+        return nullptr;
+
+    auto const itr = st->stands.find(botAI->GetBot()->GetGUID());
+    return itr != st->stands.end() && itr->second.held ? &itr->second : nullptr;
+}
+
+bool IsRfHoldingStand(PlayerbotAI* botAI) { return HeldStand(botAI) != nullptr; }
+
+bool GetRfStandWalk(PlayerbotAI* botAI, Position& spot)
+{
+    Creature* boss = nullptr;
+    RfState* st = LiveState(botAI, &boss);
+    Stand const* stand = st ? HeldStand(botAI) : nullptr;
+    if (!stand || stand->parked)
+        return false;
+
+    if (!ClearOfSpray(*st, boss, stand->spot.GetPositionX(), stand->spot.GetPositionY(), DODGE_TRIGGER))
+        return false;
+
+    std::vector<Hazard> const& hazards = HazardsFor(botAI, *st);
+    if (std::any_of(hazards.begin(), hazards.end(), [stand](Hazard const& hazard)
+                    { return hazard.at.GetExactDist2d(stand->spot) < hazard.radius + DODGE_TRIGGER; }))
+        return false;
+
+    spot = stand->spot;
+    return true;
+}
+
+bool IsRfMovementOwned(PlayerbotAI* botAI)
+{
+    return IsRfHoldingStand(botAI) || IsRfKiteHeld(botAI) || IsRfCarrierHeld(botAI) || IsRfCureWalkHeld(botAI);
+}
+}
