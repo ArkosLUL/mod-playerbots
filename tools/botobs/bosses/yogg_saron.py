@@ -382,6 +382,10 @@ PHASE_3_STATION_RADIUS = 15.0
 PHASE_3_TANK_TAUNT_REACH = 30.0
 MELEE_SPOT_SETTLE_MS = 15000
 PHASE_3_PILE_SPOTS = (("north", (1998.17, -15.41)), ("south", (1998.10, -30.39)))
+PILE_SWING_WEIGHT = 10
+PILE_STACK_WEIGHT = 18
+EMPOWERED_MAX_STACKS = 9
+PILE_DEATH_LOOK_MS = 10000
 # ULDUAR_YOGG_SARON_PHASE_3_RANGED_STANDBY_SPOTS in the module's order, the ranged spot turned -15, +15,
 # -30 and +30 degrees round Yogg, and the clearance from a live Crusher that sends the ranged there.
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
@@ -3866,20 +3870,41 @@ def guardians_on(victims: dict[int, list[list]], tank: int, when: int, floor: fl
     return count
 
 
+def guardian_weight(health: float) -> int:
+    return PILE_SWING_WEIGHT + PILE_STACK_WEIGHT * min(EMPOWERED_MAX_STACKS, max(0, int(health // 10)))
+
+
+def pile_weight(victims: dict[int, list[list]], tank: int, when: int, fresh_ms: int = 1500) -> int:
+    weight = 0
+    for own in victims.values():
+        row = row_before(own, when)
+        if row and when - row[0] <= fresh_ms and row[8] == tank and row[6] >= GUARDIAN_WEAKENED_PCT:
+            weight += guardian_weight(row[6])
+    return weight
+
+
 def pile_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
-               stop: int) -> list[tuple[int, int, int, int]]:
+               stop: int) -> list[tuple[int, int, int, int, int, int]]:
     out = []
     for guid, own in victims.items():
         row = next((row for row in own if row[0] < stop and row[8] in tank_rows), None)
         if not row:
             continue
         others = {other: rows for other, rows in victims.items() if other != guid}
-        counts = {tank: guardians_on(others, tank, row[0] - 1) for tank, rows in tank_rows.items()
-                  if (mine := row_before(rows, row[0])) and mine[6] > 0}
-        rest = [count for tank, count in counts.items() if tank != row[8]]
-        if row[8] in counts and rest:
-            out.append((row[0], row[8], counts[row[8]], min(rest)))
+        alive = [tank for tank, rows in tank_rows.items() if (mine := row_before(rows, row[0])) and mine[6] > 0]
+        rest = [tank for tank in alive if tank != row[8]]
+        if row[8] in alive and rest:
+            out.append((row[0], row[8], guardians_on(others, row[8], row[0] - 1),
+                        min(guardians_on(others, tank, row[0] - 1) for tank in rest),
+                        pile_weight(others, row[8], row[0] - 1),
+                        min(pile_weight(others, tank, row[0] - 1) for tank in rest)))
     return sorted(out)
+
+
+def lighter_split(pairs: list[tuple[int, int]]) -> tuple[int, int, int]:
+    lighter = sum(1 for mine, rest in pairs if mine < rest)
+    tied = sum(1 for mine, rest in pairs if mine == rest)
+    return lighter, tied, len(pairs) - lighter - tied
 
 
 def pile_spot_gap(rows: list[list], start: int, stop: int, assigned: str | None) -> tuple[str, float] | None:
@@ -5304,24 +5329,33 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
             looks = "; ".join(f"+{look // 1000} s " + "/".join(str(guardians_on(victims, tank, rec["t"] + look))
                                                                 for tank in order) for look in TANK_SWAP_LOOKS_MS)
             print(f"    swap {clock(rec['t'])} by {trace.name(rec.get('g', 0))}, {rec.get('txt', '')}: {looks}")
-    fell = min((rec["t"] for rec in death_records(trace) if rec.get("g") in tanks and rec["t"] >= start), default=stop)
+    first = min(((rec["t"], rec.get("g")) for rec in death_records(trace) if rec.get("g") in tanks
+                 and rec["t"] >= start), default=None)
+    fell = first[0] if first else stop
     assigned = {rec.get("g", 0): str(rec.get("txt", "")) for rec in notes(trace, "yogg.pilespot") if rec["t"] <= stop}
     spots = []
     for tank in order:
         gap = pile_spot_gap(rows.get(tank, []), start + MELEE_SPOT_SETTLE_MS, fell, assigned.get(tank))
         if gap:
             spots.append(f"{trace.name(tank)} {gap[0]} {gap[1]:.1f} yd")
-    means = []
-    for tank in order:
-        if fell > start:
-            mean = statistics.mean(guardians_on(victims, tank, when) for when in range(start, fell, 1000))
-            means.append(f"{trace.name(tank)} {mean:.1f}")
-    takes = pile_takes(victims, {tank: rows.get(tank, []) for tank in tanks}, fell)
-    lighter = sum(1 for _, _, mine, rest in takes if mine < rest)
-    tied = sum(1 for _, _, mine, rest in takes if mine == rest)
+    death = f"{trace.name(first[1])} +{(fell - start) / 1000:.1f} s" if first else "none"
     print(f"    pile split       : spots {', '.join(spots) or '-'} (median from +{MELEE_SPOT_SETTLE_MS // 1000} s);"
-          f" mean Guardians on each to the first tank death {', '.join(means) or '-'}; first takes by the lighter"
-          f" tank {lighter}, tied {tied}, heavier {len(takes) - lighter - tied}")
+          f" first tank death {death}")
+    if fell > start:
+        def means(read, span: range, scale: int = 1) -> str:
+            return ", ".join(f"{trace.name(tank)} {statistics.mean(read(victims, tank, when) for when in span) / scale:.1f}"
+                             for tank in order)
+
+        steps = range(start, fell, 1000)
+        last = range(max(start, fell - PILE_DEATH_LOOK_MS), fell, 1000)
+        print(f"      to it          : mean Guardians {means(guardians_on, steps)}; mean weight"
+              f" {means(pile_weight, steps, PILE_SWING_WEIGHT)}; weight in its last {PILE_DEATH_LOOK_MS // 1000} s"
+              f" {means(pile_weight, last, PILE_SWING_WEIGHT)}")
+    takes = pile_takes(victims, {tank: rows.get(tank, []) for tank in tanks}, fell)
+    by_weight = lighter_split([(take[4], take[5]) for take in takes])
+    by_count = lighter_split([(take[2], take[3]) for take in takes])
+    print(f"      first takes    : by the lighter pile by weight {by_weight[0]}, tied {by_weight[1]}, heavier"
+          f" {by_weight[2]}; by count {by_count[0]}, {by_count[1]}, {by_count[2]}")
     for key in ("yogg.tankshed", "yogg.tankloh", "yogg.vigilance"):
         picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, key) if start <= rec["t"] <= stop)
         if picks:

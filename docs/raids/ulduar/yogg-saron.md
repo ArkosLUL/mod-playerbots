@@ -2001,18 +2001,25 @@ and a taunt, every other class one). Each tank holds its own pile at `ULDUAR_YOG
 Consecration and Swipe, both in the healers' reach (`YoggSaronPileSpot`: its place among the group's tanks in
 group order, the dead counted so a death moves nobody; `yogg.pilespot`).
 
-**A loose Guardian goes to the tank holding fewer** (`YoggSaronLighterPile`, a tie to the lower guid): the
+**A loose Guardian goes to the lighter pile** (`YoggSaronLighterPile`, a tie to the lower guid): the
 other leaves it while that tank is at 50%+, on the platform, not staged for a drag, dragging, returning or
 shedding, not stunned, charmed or silenced, with its taunt or Righteous Defense off cooldown, until the
 Guardian is within 15 yd of its non-tank victim (`…_PILE_SHARE_LAST_YD`); past that, it takes one the lighter
-tank never taunted (a human holding fewer has that job). A staged tank always reads lighter (the dragger order
-skips a tank any Guardian is on) and never taunts (its stage node outranks guardian control). Chain, swap and
-shed taunts never wait, nor does a drag return, already on its dragger. `--phase3` `pile split`: each tank's
-median distance to its spot, mean Guardians on each to the first tank death, first takes by the lighter tank,
-tied and heavier (one pile, 30 pulls: 151, 81 and 210; means 3.3 and 1.4).
+tank never taunted (a human with the lighter pile has that job). A staged tank always reads lighter (the dragger
+order skips a tank any Guardian is on) and never taunts (its stage node outranks guardian control). Chain, swap
+and shed taunts never wait, nor does a drag return, already on its dragger.
+
+**A pile is weighed by damage, not head count** (`YoggSaronPileWeight`, `YoggSaronPile::Weight`, native test):
+each Guardian not Weakened counts 1 plus 1.8 per Empowered stack (65294, health / 10, cap 9), so a full one
+weighs 17.2 and one at 30% 6.4. Shared by head count (30 pulls), the first tank to die had held more Guardians
+in its last 10 s in 13 of 27 pulls but more weight in 21; every first tank death came 0.5-17 s after a beacon
+heal, and 62 of the 84 Guardians at 70%+ on it then were fresh ones or returned marks it had taken. `--phase3`
+`pile split`: each tank's median distance to its spot, the first tank death, mean Guardians and weight on each
+to it, the weight in its last 10 s, first takes by the lighter pile by weight, then by count (lighter, tied,
+heavier).
 
 **The swap stays for a tank under 50%.** When the holder drops under 50% (`…_TANK_SWAP_PCT`) with 3+
-Guardians, more than the other tank has, a tank at 70%+ not dragging takes the pile
+Guardians and a heavier pile than the other tank's, a tank at 70%+ not dragging takes the pile
 (`YoggSaronTankSwapHolder`): Righteous Defense on the holder, then a taunt on its highest Guardian, before the
 loose loop. **A Guardian on a raider goes first, by the user's choice**: while the holder is over 35%
 (`…_TANK_SWAP_DEFER_PCT`) the taker taunts one hitting a non-tank player, never a drag return or a Distracting

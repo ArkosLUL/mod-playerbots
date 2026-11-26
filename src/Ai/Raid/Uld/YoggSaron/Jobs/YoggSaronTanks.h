@@ -38,6 +38,7 @@ bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding);
 float YoggSaronTankThreatLead(Player* tank, Unit* guardian);
 
 uint32 YoggSaronGuardiansOn(Player* tank);
+uint32 YoggSaronPileWeight(Player* tank);
 
 uint32 YoggSaronPileHealedOn(Player* tank);
 

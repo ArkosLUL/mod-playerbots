@@ -2481,9 +2481,24 @@ class YoggPhases(unittest.TestCase):
                    13: [row(9000, 100.0, 6)]}
         tanks = {5: [row(0, 100.0, 0)], 6: [row(0, 100.0, 0)]}
         self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000),
-                         [(1000, 5, 0, 0), (2500, 6, 0, 1), (3500, 5, 1, 1)])
+                         [(1000, 5, 0, 0, 0, 0), (2500, 6, 0, 1, 0, 172), (3500, 5, 1, 1, 172, 172)])
         tanks[6] = [row(0, 100.0, 0), row(3000, 0.0, 0)]
-        self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000), [(1000, 5, 0, 0), (2500, 6, 0, 1)])
+        self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000),
+                         [(1000, 5, 0, 0, 0, 0), (2500, 6, 0, 1, 0, 172)])
+
+    def test_pile_weight_counts_empowered_stacks_and_skips_weakened_guardians(self):
+        self.assertEqual(yogg_saron.guardian_weight(100.0), 172)
+        self.assertEqual(yogg_saron.guardian_weight(95.0), 172)
+        self.assertEqual(yogg_saron.guardian_weight(34.9), 64)
+        self.assertEqual(yogg_saron.guardian_weight(5.0), 10)
+        victims = {10: [[1000, 10, 0, 0, 0, 0, 100.0, 0, 5]],
+                   11: [[1000, 11, 0, 0, 0, 0, 30.0, 0, 5]],
+                   12: [[1000, 12, 0, 0, 0, 0, 9.9, 0, 5]],
+                   13: [[1000, 13, 0, 0, 0, 0, 100.0, 0, 6]],
+                   14: [[-2000, 14, 0, 0, 0, 0, 100.0, 0, 5]]}
+        self.assertEqual(yogg_saron.pile_weight(victims, 5, 1500), 172 + 64)
+        self.assertEqual(yogg_saron.pile_weight(victims, 6, 1500), 172)
+        self.assertEqual(yogg_saron.lighter_split([(0, 172), (172, 172), (236, 172), (64, 10)]), (1, 1, 2))
 
     def test_pile_spot_gap_reads_the_assigned_spot_or_the_nearest(self):
         north, south = (spot for _, spot in yogg_saron.PHASE_3_PILE_SPOTS)

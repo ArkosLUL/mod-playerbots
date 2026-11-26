@@ -78,6 +78,17 @@ void TiesStayOnThePreferredHeading()
     std::optional<Facing> const best = Best(none, std::nullopt, Deg(0.0f), Deg(183.0f));
     CHECK(best && std::fabs(best->heading - Deg(183.0f)) < 0.001f);
 }
+
+void WeightFollowsEmpoweredDamage()
+{
+    using YoggSaronPile::Weight;
+    CHECK(Weight(0) == 10);
+    CHECK(Weight(3) == 64);
+    CHECK(Weight(9) == 172);
+    CHECK(Weight(12) == Weight(9));
+    CHECK(Weight(-1) == Weight(0));
+    CHECK(Weight(9) > 5 * Weight(1));
+}
 }
 
 int main()
@@ -88,6 +99,7 @@ int main()
     GazeKeepsYoggBehind();
     TargetTooNearYoggHasNoHeading();
     TiesStayOnThePreferredHeading();
+    WeightFollowsEmpoweredDamage();
     std::printf("yogg_pile_test: ok\n");
     return 0;
 }

@@ -2942,3 +2942,81 @@ between the shot and the press: 2 of 16 here); `cooling at` under 9 of the shots
 hunters killed before the heal at most 2. Q7 open: phase 3 still ends on the pile.
 
 **Seen, not picked.** Healer mana by +180 s and B's slow Yogg (State, differences 2-3). uld3 wiped in phase 2 again.
+
+## Round 35 (2026-11-26, window 56 on build 6d49b57ea: round 34, 60 raids, no freeze)
+
+**Data.** Report `window56-yogg-saron.md` (30 pulls, all valid). On all 30 traces: `--phase3`, `--burn`, `--phases`;
+a scratch read of each pull's first tank death. The reader's `--phase3` now prints `pile split` (each tank's
+median distance to its pile spot, mean Guardians on each to the first tank death, first takes by the lighter tank,
+tied, heavier) and `struck before the press` on `draggers killed before the heal`, both tested.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death, first tank death +s):
+
+- A: uld1 wipe 7.15%, 33 (5 / 3, +195); uld4 kill 2 (0 / 2, none); uld7 wipe 6.35%, 31 (4 / 3, +201); uld10 kill 5
+  (3 / 2, none); uld13 kill 3 (1 / 2, none); uld16 wipe 5.45%, 30 (4 / 1, +216); uld19 wipe 6.32%, 31 (4 / 0, +206);
+  uld22 wipe 25.88%, 29 (4 / 4, +74, phase 2 439 s); uld25 wipe 6.50%, 31 (4 / 7, +212); uld28 wipe 11.96%, 30
+  (1 / 3, +164).
+- B: uld2 wipe 11.39%, 29 (2 / 3, +157); uld5 wipe 16.74%, 28 (1 / 3, +143); uld8 wipe 14.44%, 29 (2 / 3, +157);
+  uld11 wipe 26.92%, 29 (6 / 7, +59, phase 2 436 s); uld14 wipe 10.02%, 28 (1 / 2, +171); uld17 wipe 21.68%, 29
+  (3 / 0, +73); uld20 kill 3 (0 / 0, +155); uld23 wipe 25.89%, 29 (8 / 4, +63); uld26 wipe 25.85%, 29 (5 / 3, +62,
+  phase 2 434 s); uld29 wipe 12.38%, 28 (2 / 3, +163).
+- C: uld3 wipe 3.80%, 30 (2 / 3, +212); uld6 kill 1 (0 / 1, none); uld9 wipe 25.51%, 30 (8 / 2, +61); uld12 wipe
+  3.14%, 30 (2 / 3, +205); uld15 wipe 10.50%, 30 (0 / 3, +166); uld18 wipe 13.18%, 30 (3 / 4, +183); uld21 wipe
+  14.69%, 30 (5 / 8, +154); uld24 wipe 12.33%, 26 (0 / 10, +189); uld27 wipe 26.06%, 30 (5 / 5, +79, phase 2 438 s);
+  uld30 wipe 3.88%, 30 (2 / 5, +208).
+
+By mechanic: Guardian melee 635, Shadow Nova 45, Death Ray 15, Lunatic Gaze 15, Drain Life 11, Grim Reprisal 8.
+
+**Verdict on r34 (Deterrence at the mark's reach + 10 yd, cooling hunters drag later): working, kept.** Hunters
+killed before the heal 2 of 29 shots (A 0 of 6, B 1 of 13, C 1 of 10) against window 55d's 4 of 27; Deterrence
+pressed on 23 of 29 (16 of 27); no pressed shot struck before its press, 0 of 23 (2 of 16); shots made with
+Deterrence cooling 7 of 29 (9 of 27). The two deaths (uld5, uld15) come from pulls with one cooling shot each; the
+five shots struck before any press all went unpressed. Draggers of other classes killed before the heal rose to 26
+of 259 (window 55d 14 of 292), outside r34's scope (Seen, not picked).
+
+**Stop rules.** Not polished: clean A 3, B 1, C 1 of 10. Not stuck: r33 and r34 picked the hunter drag, r35 the
+pile on the user's answer.
+
+**Picked: the phase 3 collapse, built as the user's answer to Q7 (yes, 2026-11-26).** On one pile in window 56 the
+heavier tank held a median mean of 3.3 Guardians to the first tank death against the other's 1.4, and of 442 first
+takes by a tank 151 went to the tank holding fewer, 81 tied, 210 to the one holding more (`pile split`).
+
+**The change** (Yogg-Saron files only, no shared code):
+
+- `ULDUAR_YOGG_SARON_PHASE_3_PILE_SPOTS` (`YoggSaronCommon.cpp`): north (1998.17, −15.41, 325.11) and south
+  (1998.10, −30.39, 324.97), each 7.5 yd from the melee spot (1998.54, −22.90) on the line to a portal spot the code
+  already uses, 9 (1998.07, −13.36) and 8 (1997.69, −37.46); 14.98 yd apart, 20.6 and 18.5 yd from Yogg's middle,
+  in his melee reach; z interpolated. Nearest lanes: north pile 13.2 yd from the north stage and 28.0 yd from the
+  north-east drag spot (melee spot: 20, 33.7), south pile 12.5 yd from the south stage. **Not navprobed: the
+  orchestrator must navprobe both before the window.**
+- `YoggSaronPileSpot` (`YoggSaronTanks.cpp`): a tank's place among the group's tanks in group order (dead ones
+  counted), mod 2; `yogg.pilespot`. `YoggSaronPhaseThreeSpot`, the 30 yd positioning leash, the control's 5 yd leash
+  and its near-the-spot set use it.
+- `YoggSaronLighterPile`: in the loose loop (not chain, swap-defer or shed taunts), a tank skips a loose Guardian
+  while another tank holds fewer (a tie to the lower guid) and is at 50%+, on the platform, not dragging, returning
+  or shedding, not stunned, charmed or silenced, with its taunt (`YoggSaronTauntSpellId`, now shared from
+  `YoggSaronBeacon.cpp`) or Righteous Defense off cooldown; the deferral ends once the Guardian is within 15 yd of
+  its victim (`…_PILE_SHARE_LAST_YD`): a human holding fewer has the job, and if no taunt comes the other tank
+  still has ~1.4 s of the Guardian's run to take it.
+- `YoggSaronPileHolds`: the hold target, the current-target check and the trigger's near-the-spot set skip
+  Guardians on another tank; a tank whose target sits on the other tank and that holds none attacks Yogg in place
+  (`yogg.tankhold` `yogg`), and the trigger fires on that target so the tank never walks into the other pile.
+
+Same at 10 and 25, normal and hard mode; a human tank takes its slot in group order. Doc: `yogg-saron.md` "The
+tanks in phase 3".
+
+**Review fixes.** A tank dragger's `return` walked to the melee spot while its leash walked it to its pile, each
+tick undoing the other (tanks returned 22 marks in window 56): `ReturnHealed` now walks to
+`YoggSaronPhaseThreeSpot` (`YoggSaronActions.cpp`). `YoggSaronLighterPile` waited on a tank staged for a drag,
+which holds none and never taunts while its stage node outranks the control (8 of 107 stage picks held a tank):
+it now skips one (`YoggSaronTanks.cpp`).
+
+**Next window must show:** `pile split` spots each tank within ~3 yd of its own (north and south); the means to the
+first tank death closer than 3.3 / 1.4; first takes by the lighter tank over 60% (151 of 442); the first tank death
+later (B median +149, C +183); fewer Guardian melee deaths than 21.2 a pull. Guards: fresh Guardians on a raider
+before a tank held them no more than 278 of 452, raiders killed by a fresh Guardian no more than 25, and
+`yogg.tankhold` `yogg` rare. If tanks stand off their spots or fall at the spot, check the navprobe first.
+
+**Seen, not picked.** Non-hunter draggers killed before the heal 26 of 259 (window 55d 14 of 292). The collapses by
++80 s after a 434-439 s phase 2 (uld11, 22, 26, 27). Healer mana by +180 s and B's slow Yogg (State, differences
+2-3).

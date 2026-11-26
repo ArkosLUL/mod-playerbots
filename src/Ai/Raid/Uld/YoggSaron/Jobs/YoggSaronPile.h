@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_RAID_ULDYOGGSARONPILE_H
 #define PLAYERBOTS_RAID_ULDYOGGSARONPILE_H
 
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <vector>
@@ -19,6 +20,14 @@ inline constexpr float FRONT_ARC = 80.0f * DEG_TO_RAD;
 inline constexpr float TARGET_ARC = 40.0f * DEG_TO_RAD;
 inline constexpr float GAZE_CLEAR = 100.0f * DEG_TO_RAD;
 inline constexpr int STEPS = 72;
+inline constexpr int EMPOWERED_MAX_STACKS = 9;
+inline constexpr int SWING_WEIGHT = 10;
+inline constexpr int EMPOWERED_STACK_WEIGHT = 18;
+
+inline int Weight(int empoweredStacks)
+{
+    return SWING_WEIGHT + EMPOWERED_STACK_WEIGHT * std::clamp(empoweredStacks, 0, EMPOWERED_MAX_STACKS);
+}
 
 struct Facing
 {
