@@ -64,8 +64,9 @@ Window 55 (r7): A 1 kill (toc1, 3 deaths), medians A 5.9, B 11.7, C 19.6%.
 
 1. Phase 3 side tank deaths: stuck (picked r7 strike walks, r8 the push's wave,
    r9 Q6 built; still present). r10's read under it: phase 3 waves outlive
-   the 45 s timer because the focus sits empty while held burrowers park
-   5.0-5.5 yd from their tank, past the 5 yd settle reach; Q7 asks a waiver.
+   the 45 s timer because the focus sits empty, partly while held burrowers
+   park 5.0-5.5 yd from their tank, past the 5 yd settle reach; Q7 asks a
+   waiver.
    Also open: side tanks' 120 s+ defensives spent under 50% in P1c and still
    cooling.
 2. Three submerges, 7 of 30 (5 in window 55).
@@ -188,14 +189,18 @@ were picked r7, r8, r9 and are still present. No strategy change; Q7.
   bot-seconds against `burrower` 51, ranged 330 against 120.
 - The side's focus latch sat empty: with its side tank holding a wave burrower,
   41-66% of phase 3 side-seconds by composition and half-window (window 55
-  48-65%; phase 1 32-38%; the kills 49%, phase 1 40%). toc22 wave 7:
-  `anub.focus0` empty 6:15.8-6:35.5 and 6:36.0-7:00.4, `anub.focus1`
-  6:33.5-6:54.8, all four at 85-100% on their side tanks.
+  48-65%; phase 1 32-38%; the kills 49%, phase 1 40%). Over wave 7's life
+  alone (review scan, any burrower held) a median 62% (20-89%), the kills
+  29-48%: there they differ. toc22 wave 7 (up 6:20.9): `anub.focus0` empty
+  6:15.8-6:35.5 and 6:36.0-7:00.4, `anub.focus1` 6:33.5-6:54.8; from 6:38.6
+  all four sat 5.0-5.5 yd off their standing side tanks at 74-98%, both tanks
+  at 6+ stacks from 6:41.4 and still gaining them; `anub.focus1` took #737
+  at 6:54.8 as it came to 4.8 yd, `anub.focus0` #735 at 7:00.4 likewise.
 - Cause, mostly: `HeldByTank` (AnubarakBurrowers.cpp:119-128) settles a
   burrower only within `ANUBARAK_FOCUS_SETTLE` 5 yd of its tank
   (AnubarakCommon.h:77). Of phase 3 held time 24-53% was empty with every held
   burrower past it (phase 1 20-27%, the kills 31%). From +10 s of their wave,
-  held burrowers sat 5.0-5.5 yd from their tank 19-41% of phase 3 (A 25-34, B
+  held burrowers sat 5.0-5.5 yd from their tank 9-41% of phase 3 (A 25-34, B
   34-41, C 9-19; phase 1 3-9; the kills 12), the tank walking 5-24% of it; in 6
   pulls their swings on side tanks landed from 5.0-5.5 yd 14-25% in phase 3
   (phase 1 5-7%; the kills 14 and 7): in reach, hitting, not settled.
