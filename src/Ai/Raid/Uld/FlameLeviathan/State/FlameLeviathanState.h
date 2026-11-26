@@ -41,6 +41,7 @@ struct FlameLeviathanState
 
     RaidObs::ObsGuidMap<uint32> seats{"fl.seat"};
     RaidObs::ObsGuidMap<ObjectGuid> origin{"fl.origin"};
+    RaidObs::ObsGuidMap<ObjectGuid> gunSeats{"fl.gunseat"};
     RaidObs::ObsGuidSet seatClaims{"fl.claim"};
     std::unordered_map<ObjectGuid, uint32> claimMs;
     RaidObs::ObsGuidMap<ObjectGuid> pickup{"fl.pickup"};

@@ -991,6 +991,22 @@ class FlameLeviathanReader(unittest.TestCase):
         self.assertTrue(flame_leviathan.outside_him(him, (cx + 80.0, cy)))
         self.assertFalse(flame_leviathan.outside_him(him, (cx + 10.0, cy + 20.0)))
 
+    def test_fire_bounces_counts_a_ride_leg_the_inferno_dodge_took_and_gave_back(self):
+        seq = [(0, "ferry"), (900, "hazard:inferno"), (1300, "ferry"), (2000, "hazard:inferno"),
+               (2300, "ferry:detour"), (3000, "hazard:fury"), (3400, "ferry"), (9000, "hazard:inferno"),
+               (14000, "ferry"), (15000, "hazard:inferno"), (15500, "station")]
+        self.assertEqual(flame_leviathan.fire_bounces(seq, flame_leviathan.RIDE_BRANCHES["ferry"]), [900, 2000])
+        self.assertEqual(flame_leviathan.fire_bounces(seq, flame_leviathan.RIDE_BRANCHES["pickup"]), [])
+
+    def test_gun_seat_state_flags_only_a_seat_nobody_could_board(self):
+        seat_of = {11: "4", 12: "5", 13: "6", 14: "8"}.get
+        self.assertIsNone(flame_leviathan.gun_seat_state("0", 900, seat_of))
+        self.assertIsNone(flame_leviathan.gun_seat_state("11", 900, seat_of))
+        self.assertIsNone(flame_leviathan.gun_seat_state("12", 900, seat_of))
+        self.assertEqual(flame_leviathan.gun_seat_state("900", 900, seat_of), "no gun seat")
+        self.assertEqual(flame_leviathan.gun_seat_state("13", 900, seat_of), "held by a bot reading fl.seat 6")
+        self.assertEqual(flame_leviathan.gun_seat_state("14", 900, seat_of), "held by a bot reading fl.seat 8")
+
 
 class HodirReader(unittest.TestCase):
     def test_singed_stacks_climb_cap_and_reset(self):

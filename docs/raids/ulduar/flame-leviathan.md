@@ -432,7 +432,10 @@ detours once took 62% of a pull's Ram hull damage while the trail cost 0.7% of f
 Holding them back for Ram's 20 s debuff instead left kiting hulls burning with him out of range, up
 to 100% of a pull's kite Inferno damage; one siege engine lost 80% in 4 s 72 yd from him. Station
 legs take the same detour, free to close on him (`station:detour`): without it the trail walled the
-vent reserve off for 20 s while he drove 90 yd away, and a 10-tick channel went through.
+vent reserve off for 20 s while he drove 90 yd away, and a 10-tick channel went through. So do the
+chopper's ferry and pickup legs (`ferry:detour`, `pickup:detour`), unless the goal itself lies in
+fire's band, which no detour clears. Straight, they bounced off the hazard dodge: a bounced ride
+back to a gun took a median 20-25 s against 3.3 s, a bounced walk to a pickup 5-6 s against 2-3 s.
 
 **A kite detour turns at most 90° off the leg** (`ULDUAR_FL_KITE_DETOUR_MAX_TURN`). The trail is a
 wall, not a patch: 45% of walled kite ticks found a clear detour only behind the hull, which then
@@ -693,6 +696,10 @@ so the next silent election failure is visible.
   snapshot's dealt column) by its target's bearing from his heading: ahead ≤45°, flank ≤90°,
   behind; it also counts the samples where a rider faced a target behind, while he moves and while
   he stands.
+- **`fl.gunseat`**, keyed by each driven demolisher, is who the core holds in its gun seat, else its
+  catapult: `0` when both are free, the demolisher's own guid when it has no gun seat. `--rides`
+  splits pickups and rides back to a gun by whether the leg bounced off the Inferno dodge, and lists
+  gun seats held 30 s or more by someone not on that gun.
 
 ## Known gaps
 
@@ -712,6 +719,10 @@ so the next silent election failure is visible.
   clamp opens — lead capped at `dist(boss, pursued) − bossReach(15) − BATTERING_RAM_RADIUS(25) − size`,
   needing the pursued vehicle more than ~40 yd out. What the role is worth is unknown.
 - **No chopper pyrite ferry**, so crates only reach a demolisher that drives to them itself.
+- **A demolisher's gun can turn unboardable.** With gunners waiting in chopper rear seats, a driven
+  demolisher whose snapshots showed an empty gun went 2-4 minutes with no ferry or regun, so its
+  throws stopped: `FlameLeviathanGunnerless` read it as manned. Cause unknown; `--rides` reads
+  `fl.gunseat` for what the core holds there.
 - **Tar is never ignited deliberately**: `PlayerbotAI::CastVehicleSpell(uint32, float, float, float)`
   aims a ground spell, but no bot fires one at a pool.
 - **The Flames thaw is unverified in the field**: no traced hull took `62297` from its first build

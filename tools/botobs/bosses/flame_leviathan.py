@@ -120,6 +120,11 @@ SEAT_NAMES = {"0": "gone", "1": "siege driver", "2": "siege gunner", "3": "demol
               "4": "demolisher gunner", "5": "catapult", "6": "his seat", "7": "chopper driver",
               "8": "chopper passenger", "9": "on foot"}
 ON_HIS_SEAT, ON_FOOT, CHOPPER_PASSENGER, DEMO_GUNNER = "6", "9", "8", "4"
+CHOPPER_DRIVER, CATAPULT = "7", "5"
+RIDE_BRANCHES = {"pickup": ("pickup", "pickup:detour"), "ferry": ("ferry", "ferry:detour")}
+BOUNCE_MS = 4000
+ABOARD_MS = 500
+GUN_SEAT_WATCH_MS = 30000
 LAND_WINDOW_MS = 3000
 JUMP_NOTE_MS = 1000
 FIRST_AID_KIT = 64660
@@ -2371,6 +2376,108 @@ def show_mechanics(trace: Trace) -> int:
     return 0
 
 
+def fire_bounces(seq: list[tuple[int, str]], family: tuple[str, ...], window_ms: int = BOUNCE_MS) -> list[int]:
+    return [t1 for (t0, b0), (t1, b1), (t2, b2) in zip(seq, seq[1:], seq[2:])
+            if b0 in family and b1 == "hazard:inferno" and b2 in family and t2 - t0 < window_ms]
+
+
+def gun_seat_state(value: str, demolisher: int, seat_of) -> str | None:
+    if value in ("", "0"):
+        return None
+    if value == str(demolisher):
+        return "no gun seat"
+    seat = seat_of(int(value)) if value.isdigit() else None
+    return None if seat in (DEMO_GUNNER, CATAPULT) else f"held by a bot reading fl.seat {seat}"
+
+
+def chopper_driver(fl: Fight, seats, member: int, when: int) -> int | None:
+    frame = fl.frame_at(when)
+    spot = frame.bots.get(member) if frame else None
+    if not spot:
+        return None
+    choppers = {guid: (h[0], h[1]) for guid, h in frame.hulls.items() if h[3] == CHOPPER and h[2] > 0}
+    near = geometry.nearest((spot[0], spot[1]), choppers)
+    if not near or near[1] > CREW_YD:
+        return None
+    hx, hy = choppers[near[0]]
+    return next((bot for bot, (bx, by, _hp) in frame.bots.items()
+                 if value_at(seats.get(bot), frame.t) == CHOPPER_DRIVER and math.hypot(bx - hx, by - hy) <= CREW_YD),
+                None)
+
+
+def show_rides(trace: Trace) -> int:
+    fl = fight(trace)
+    print("Chopper legs: on foot to a pickup and a ride back to a gun, split by whether the driver's leg\n"
+          "bounced off the Inferno dodge; demolisher gun seats the core holds while nobody sits there\n")
+    seats = holder_spans(trace, "fl.seat", fl.end)
+    drives: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("note"):
+        if rec.get("k") == "fl.drive":
+            drives[rec.get("g", 0)].append((rec["t"], str(rec.get("txt", ""))))
+    bounces = {(driver, kind): fire_bounces(seq, family)
+               for driver, seq in drives.items() for kind, family in RIDE_BRANCHES.items()}
+
+    legs: dict[str, dict[str, list[float]]] = {kind: {"clean": [], "bounced": []} for kind in RIDE_BRANCHES}
+    stranded = collections.Counter()
+    for member, track in seats.items():
+        for index, (held, start, stop) in enumerate(track):
+            after = track[index + 1][0] if index + 1 < len(track) else None
+            if start < OPENING_MS:
+                continue
+            if held == ON_FOOT and after == CHOPPER_PASSENGER:
+                kind, aboard = "pickup", stop + ABOARD_MS
+            elif held == CHOPPER_PASSENGER:
+                kind, aboard = "ferry", start + ABOARD_MS
+            else:
+                continue
+            driver = chopper_driver(fl, seats, member, aboard)
+            if driver is None:
+                continue
+            bounced = any(start <= t <= stop for t in bounces[(driver, kind)])
+            if kind == "ferry" and after != DEMO_GUNNER:
+                ferried = any(start <= t <= stop and branch in RIDE_BRANCHES["ferry"] for t, branch in drives[driver])
+                stranded["ferried" if ferried else "no ferry"] += 1
+                stranded["bounced"] += ferried and bounced
+                continue
+            legs[kind]["bounced" if bounced else "clean"].append((stop - start) / 1000.0)
+
+    for kind, label in (("pickup", "on foot to a pickup"), ("ferry", "ride back to a gun")):
+        parts = []
+        for split in ("clean", "bounced"):
+            values = sorted(legs[kind][split])
+            parts.append(f"{split} {len(values)}" + (f" median {statistics.median(values):.1f} s,"
+                                                     f" p90 {pick(values, 0.9):.1f} s" if values else ""))
+        print(f"  {label:20s}: " + "; ".join(parts))
+    print(f"  rides that never reached a gun: {stranded['ferried']} with a ferry leg ({stranded['bounced']} of them"
+          f" bounced), {stranded['no ferry']} with none")
+    detours = collections.Counter(branch for seq in drives.values() for _t, branch in seq
+                                  if branch in ("ferry:detour", "pickup:detour"))
+    print(f"  legs bounced: pickup {sum(len(v) for (_d, k), v in bounces.items() if k == 'pickup')},"
+          f" ferry {sum(len(v) for (_d, k), v in bounces.items() if k == 'ferry')};"
+          f" fire detours taken: pickup {detours['pickup:detour']}, ferry {detours['ferry:detour']}")
+
+    gun = holder_spans(trace, "fl.gunseat", fl.end)
+    if not gun:
+        print("\n  no fl.gunseat notes: a trace from before the gun seat probe")
+        return 0
+    print(f"\n  gun seats the core held for {GUN_SEAT_WATCH_MS // 1000} s or more against the snapshots:")
+    shown = 0
+    for demolisher, track in sorted(gun.items()):
+        for value, start, stop in track:
+            if stop - start < GUN_SEAT_WATCH_MS:
+                continue
+            middle = (start + stop) // 2
+            state = gun_seat_state(value, demolisher, lambda bot: value_at(seats.get(bot), middle))
+            if state is None:
+                continue
+            shown += 1
+            who = f" ({trace.name(int(value))})" if value.isdigit() and int(value) in fl.roster else ""
+            print(f"     {demolisher & 0xffffffff:6d}  {clock(start):>9s}-{clock(stop):>9s}  {state}{who}")
+    if not shown:
+        print("     none (want none)")
+    return 0
+
+
 SECTIONS = (
     ("mechanics", "catapult throws, his turrets, Systems Shutdowns, jumps, pickups, heals, crate grabs",
      show_mechanics),
@@ -2386,6 +2493,8 @@ SECTIONS = (
     ("adds", "Freya's Ward adds only", show_adds),
     ("corners", "corner containment per ward wave", show_corners),
     ("vents", "Flame Vents channels and interrupts only", show_vents),
+    ("rides", "chopper pickups and rides back to a gun against the fire, gun seats nobody can board",
+     show_rides),
 )
 
 
