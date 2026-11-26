@@ -26,6 +26,7 @@ float RingSlotBearing(Player* bot, Unit* boss, uint8 slot);
 bool StaticMeleeSpot(Unit* boss, uint8 slot, Position& out);
 
 bool ThorimRingWantsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
+bool ThorimRingOwnsReach(PlayerbotAI* botAI, Player* bot);
 bool ThorimMeleeRingSettled(PlayerbotAI* botAI, Player* bot);
 bool ThorimRingMeleeOnFloor(PlayerbotAI* botAI, Player* bot);
 bool ThorimRingBlizzardCovered(Player* bot, Position const& ringPoint);
