@@ -141,11 +141,14 @@ itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAG
 `ULDUAR_HODIR_MAGE_BLOCK_BREAKERS` **5** a mage block, `_SHAMAN_BLOCK_BREAKERS` **3** a shaman
 block, one each for druid and priest, inside the 8-breaker budget, which always leaves
 `_HELPER_BLOCK_MIN_FREE` 2 of the ranged present on him (a 10-man's three face four blocks, one
-breaker at a time) — **and drops to `_LATE_BLOCK_BREAKERS` 3 once no mage or shaman block is
-left**, since nothing still on ice holds up the next fire or cloud: with the drop keyed on mages
-alone, **170-176 bot-seconds a pull**, near a tenth of the ranged group's whole fight, went on ice
-after the last mage was already free. Once the first mage is free, the second keeps its five beside
-the first shaman's three (`static_assert`ed within the 8). **The budget is one ceiling over every
+breaker at a time) — **and drops to `_LATE_BLOCK_BREAKERS` 2, one per druid block, once no mage or
+shaman block is left**, since nothing still on ice holds up the next fire or cloud: with the drop
+keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the ranged group's whole fight,
+went on ice after the last mage was already free. **Late priest blocks are left to Melt Ice**
+(user): their breaker spent ~34 ranged bot-seconds a pull (window 59), ~+2.6k on Hodir over 0-3:00,
+to free the priest ~9 s before Melt Ice does; druid blocks keep theirs for Starlight. Once the
+first mage is free, the second keeps its five beside the first shaman's three (`static_assert`ed
+within the 8). **The budget is one ceiling over every
 block up, never a per-block cap**: one freeze ices all eight helpers, so a cap per block multiplied,
 8 × 5 slots over 18 eligible bots, and put every dps on ice, up to eleven on one block a median 21
 yd from the boss. Breakers are ranged (melee only when the raid has none): a melee bot leaving him
@@ -532,7 +535,12 @@ for **22%**.
   one (two clouds landed within a second in 7 of 13 pairs). Receivers lacking the buff walk in
   (timed, below) to park 2.0 (a yard inside the pulse, about what a bot covers between snapshots) /
   release 2.5, `static_assert`ed inside the pulse: at 4.0 a bot 3-4 yd out counted as arrived and
-  waited outside it. Healers and tanks are excluded, and tanks still never carry. **Carrier and
+  waited outside it. Healers and tanks are excluded, and tanks still never carry. **A tank's cloud
+  latches nobody**: the tank holds him, not the rally, so its receivers walked between an empty rally
+  and their job for the cloud's 30 s. In window 59 (~1 tank cloud a pull) 132 such latches drew 28
+  Storm Power from those clouds, for 55-78 bot-seconds a pull at 4-6k a second under the receivers'
+  own rate; 1.1-1.55 M in the worst pulls, nine melee through uld25's first fire window. Its pulse
+  still buffs whoever stands within 3 yd of the tank. **Carrier and
   receivers walk to the rally point itself.** `MoveInside` parks each bot at its own follow angle on
   a 2 yd ring, so once `GetFollowAngle` spread the raid (`61011f323`) a carrier and a receiver
   could stand 4 yd apart, outside the pulse: parked receivers lacking the buff stood in it 20-45% of
@@ -734,15 +742,18 @@ spent out or timed out, the carrier's share within 2 yd of its rally, how often 
 at its carrier's rally stood inside that carrier's pulse (the carrier `hodir.receiver` names; the
 lowest-guid one on older traces), per cloud the damage dealers lacking it within the leash at
 landing, how many of them it buffed, and its pulses (pulse 4 is the shared one), what those dealers
-got (pulse 1-3, 4, 5+, another cloud, none), and the clouds per freeze cycle by shaman, in seconds
-after the blocks spawned; `hodir.gather` reads `none`, `wait`, `walk` or `in` (inside release) per
+got (pulse 1-3, 4, 5+, another cloud, none), the clouds per freeze cycle by shaman, in seconds
+after the blocks spawned, and the receivers latched by carrier role: latches, bot-seconds, and their
+damage a second then against their own over the pull (a tank's should read 0); `hodir.gather`
+reads `none`, `wait`, `walk` or `in` (inside release) per
 bot, `hodir.receiver` the carrier it is latched on or `none`;
 `--buffs` adds ranged in a legal fire over the first fire window and 0-3:00, and the fire latch's runs
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
 legs and cut hops, and how much of each shed a bot that started in Starlight, in melee reach or inside
 a Storm Cloud pulse stayed there. `--blocks` gives per wave the bots on ice (and how much of it came
-after the last mage, and the last mage and shaman, were free, and in the cache's last 30 s) and the
+after the last mage, and the last mage and shaman, were free, the latter by block kind, and in the
+cache's last 30 s) and the
 next fire, and over the pull the ranged shooting ice: bot-seconds, dps there against on Hodir,
 moving, walked by the position node, and over 35 yd from the block.
 
@@ -793,9 +804,9 @@ went unbroken), and melee uptime the rest.
 the second landing (1:46) and split after it, 269k against 214k to the third landing and 243k against
 198k after it, the misses with damage dealers on Storm Power 32% against 52% and ranged on ice 31% /
 37% against 22% / 2%. Over a pull:
-- Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 go to druid and
-  priest blocks after both mages and shamans are free (74 in window 57, 33-106), whose blocks then die
-  4-5.5 s later, ~3-4 s sooner than Melt Ice and spill alone would free them (above); the last wave
+- Ranged spend ~490 bot-seconds on helper ice, worth ~14k a second each on him. ~75 went to druid
+  and priest blocks after both mages and shamans were free (74 in window 57, 33-106), freeing them a
+  median ~9-10 s before Melt Ice would; the priest half now goes to him (above). The last wave
   (third landing, always ~2:34.5) took 32-162 before 3:00 in every miss until the cache-timer skip
   (above).
 - Melee bots stand out of his reach 28% of their time, 11 points of it because he walked off them:

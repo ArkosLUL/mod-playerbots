@@ -105,7 +105,7 @@ void LatchHodirStormReceivers(HodirState& state, Player* bot)
             continue;
 
         Aura const* cloud = HodirStormCloudOn(member);
-        if (!cloud)
+        if (!cloud || PlayerbotAI::IsTank(member))
             continue;
 
         time_t& taken = state.stormLanding[member->GetGUID()];

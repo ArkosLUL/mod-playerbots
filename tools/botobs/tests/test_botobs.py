@@ -1411,6 +1411,18 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(cycles, [[(1, 15.0)], [(2, 2.0), (1, 15.0), (1, 45.0)], [(2, 2.0)]])
         self.assertEqual(hodir.cycle_clouds([0], []), [[]])
 
+    def test_dealt_between_takes_the_cumulative_rise_inside_the_span(self):
+        rows = [(0, 0), (1000, 500), (2000, 1500), (3000, 1500), (4000, 4000)]
+        self.assertEqual(hodir.dealt_between(rows, 900, 3100), 1000)
+        self.assertEqual(hodir.dealt_between(rows, 0, 9000), 4000)
+        self.assertEqual(hodir.dealt_between(rows, 1500, 1900), 0)
+
+    def test_late_ice_splits_by_block_kind_inside_the_window(self):
+        windows = {1: [(0, 10000, 7), (10000, 20000, 9)], 2: [(5000, 15000, 8), (15000, 30000, 6)]}
+        kinds = {7: "druid", 8: "priest", 9: "druid"}
+        late = hodir.late_ice_by_kind(windows, kinds, {7, 8, 9}, 8000, 18000)
+        self.assertEqual(late, {"druid": 10000, "priest": 7000})
+
 
 class LatchAllValues(unittest.TestCase):
     def test_latch_spans_keeps_every_value_in_order(self):

@@ -3,14 +3,14 @@
 Trace slug `hodir`, raid `uld`, scenario `uld-hodir` (aggro start, drop (1998, -288) from DC `e8c3b0c`, 46 yd
 from the nearest ice block, Winter Revenant pack despawned). Reader `tools/botobs/bosses/hodir.py` (`--pace`,
 `--hold`, `--walk`, `--deaths`, `--tanks`, `--buffs`, `--storm`, `--shed`, `--blocks`, `--churn`; `--summary`
-prints the Rare Cache verdict and flags a starved server). Rounds 1-12: `history/hodir.md`. Boss doc:
+prints the Rare Cache verdict and flags a starved server). Rounds 1-13: `history/hodir.md`. Boss doc:
 `docs/raids/ulduar/hodir.md`.
 
 ## State
 
 **Status: in the loop** (rejoined 2026-11-26): the done rule now needs the Rare Cache (user). Without it he was
 polished at 25 in window 14 (R8) and passed the 10-man check in window 16 (R9: 10n kills 0/1/2 deaths), confirmed in
-windows 55d and 57. R11 and R12 held their targets in window 57; the cache is still short.
+windows 55d, 57 and 59. Window 59: B and C pass with the cache, A is short (6 of 10).
 
 **Fight model.** One phase. Hard mode is a timer, not a toggle: a kill counts only if Hodir never cast Shatter Chest
 `62501`, which goes out ~180 s after the engage (`65272` on him, 180000 ms, its time left is the aura's duration), so
@@ -21,38 +21,38 @@ spawn at +10 s, trapping helpers and the unsheltered, and wipe the fires); Froze
 25-40k swings (`63511`) on his holder plus a 3,999 raid tick every 2 s (`64545`); Biting Cold stacks on bots standing
 still (shed by moving on two ticks in a row, or a Toasty Fire); icicles (small 33169, drift 33173 that lands as the
 shelter); Freeze 17-20 s in. Freed helpers give Toasty Fire (mage; Singed), Starlight (druid, +50% haste, 3 yd),
-Storm Cloud → Storm Power (shaman, ×1.7-1.9 on a damage dealer) and priest heals; freed mages also Melt Ice (64528),
-but a block no bot shoots still loses only 3-5% a second (R13); breakers free them mage, shaman, druid, priest (R9).
-On a wipe he evades, despawns 20 s (`CREATURE_FLAG_EXTRA_HARD_RESET`) and respawns with his helpers re-frozen.
+Storm Cloud → Storm Power (shaman, on a random player in 35 yd, tanks included; ×1.7-1.9 on a damage dealer) and
+priest heals; freed mages also Melt Ice (64528), but a block no bot shoots still loses only 3-5% a second (R13);
+breakers free them mage, shaman, druid, priest (R9), late only druids (R14). On a wipe he evades, despawns 20 s
+(`CREATURE_FLAG_EXTRA_HARD_RESET`) and respawns with his helpers re-frozen.
 
 **What kills raids** (now): the off-tank under Frozen Blows swings inside a window; a ranged bot pulling him off a
-tank (melee from Hodir at ~1:02, or a window swing); a bot idle since the pull dying to its own Biting Cold at ~0:28
-(harness, R13). Before R1, Biting Cold plus the raid tick killed ranged and healers; before R2, tanks spent their
-buttons outside the windows.
+tank (melee from Hodir at ~1:00, or a window swing); a bot idle since the pull dying to its own Biting Cold at ~0:28
+(harness, R13; none in w59). Before R1, Biting Cold plus the raid tick killed ranged and healers; before R2, tanks
+spent their buttons outside the windows.
 
 **Judge pace only on an unstarved server.** The snapshot gap is the map update time once it passes 250 ms; window 57
 ran 12 of 30 pulls at a 360-666 ms median beside Freya, Flame Leviathan and Auriaya jobs, and those paced 195k with 1
 cache kept against 238k and 11 of 18 (boss doc § Pace). `--pace` prints the gap, the banner flags one over 350 ms.
+Window 59 ran quiet (218-234 ms).
 
-**Compositions** (w57, build `42db19dba`, one pull per pool, 30 valid, no freeze): A 10/10, B 10/10, C 10/10 kills
-within 5 deaths, cache kept A 2, B 6, C 4. Unstarved pulls only: A 2 of 4, B 5 of 7, C 4 of 7 (61%; w55d's unstarved
-15 of 27). Unstarved misses at 3:00 (health left): A uld25 0.4%, uld19 13.7% (an idle bot); B uld26 2.3%, uld11 4.0%;
-C uld27 1.1%, uld18 2.4%, uld6 12.0% (starved from 2:30). Deaths 16 in 30 pulls, 3 in the 18 unstarved: Biting Cold 5
-(all idle bots), Ice Shards 6 (all starved), Frozen Blows swing 4 (3 starved; uld11's tank at 2:54), melee from Hodir
-1 (uld15's ranged at 2:38).
+**Compositions** (w59, build `9dcd80ed2`, one pull per pool, 30 valid, quiet): A, B, C 10/10 kills within 5 deaths,
+cache kept A 6, B 8, C 9. Pace to the kill or 3:00: A 197-274k (mean 236k), B 223-264k (247k), C 232-262k (247k).
+Misses at 3:00 (health left): A uld10 16.0%, uld19 12.6%, uld16 4.0%, uld25 3.9%; B uld26 5.0%, uld20 2.2%; C uld12
+1.3%. Deaths 9 in 30: Frozen Blows swing 4 (tanks, 2:08-2:54), melee from Hodir 3 (ranged, 0:59, 1:02, 2:13), Ice
+Shards 1, Frozen Blows tick 1.
 
-**Open failures, ranked** (w57):
-1. The cache on 226 (unstarved 11 of 18 kept, 4 of the 7 misses within 2.5% of his health). Where 0-3:00 loses it
-   is in the boss doc § Pace: late druid and priest breakers 74 ranged bot-seconds a pull (R13 Q1), melee out of his
-   reach 28% (10 points him walking), Storm Power missed by 14 leash dealers a pull. If B and A still miss after Q1,
-   R6's option (d), more gear on the Hodir rosters, is what is left.
-2. Bots idle since the pull (uld3, uld7, uld8, uld19, uld28 in w57; 8 Auriaya pulls of the same hours): no target,
-   never move, AI acting every few seconds, dead at 0:25-0:32 to their own Biting Cold. Not Hodir code; handed to the
-   orchestrator. `--deaths` tags them.
-3. Frozen Blows swings: off-tank deaths stay ~1 in 10 pulls. Option (b), deliberate alternating taunts, is unbuilt
-   (user: only if off-tanks still die after (c), which they rarely do).
-4. Ranged threat pulls at ~1:02 (w55d C 2, w57 uld15 at 2:38): fire mages, his target flickering between both tanks
-   and the mage; no threat column in the trace; not root-caused (R12).
+**Open failures, ranked** (w59):
+1. The cache on A. Not the roster: in kept pulls A's slots dealt 238k on Hodir, B's 240k, C's 238k. A's misses:
+   uld25 lost 1.55 M to nine melee latched 30 s on the main tank's cloud (R14 fix); uld10 and uld19 are slow starts
+   (first cloud on a tank or late shaman blocks, 7-8 clouds against ~11; uld10's second mage blocks 8-11 s against
+   4-5, its ranged 10.3k a second on him against 14-17k; uld19's first mage blocks 12 s); uld16 melee carried 6 of
+   11 clouds. Levers left: shaman blocks in cycles 2-3 (clouds per cycle), R6's option (d), more gear.
+2. Frozen Blows swings: w59 4 tank deaths in 30 pulls, all in B and C (3 bear off-tanks, 1 warrior main tank).
+   Option (b), deliberate alternating taunts, is unbuilt (user: only if off-tanks still die after (c)).
+3. Ranged threat pulls at ~1:00 (w59 uld5, uld9, uld6 at 2:13): fire mages, his target flickering between both
+   tanks and the mage; no threat column in the trace; not root-caused (R12).
+4. Bots idle since the pull: none in w59 (5 in w57). Not Hodir code; `--deaths` tags them.
 
 **Fixes in place** (round: fix — verdict):
 - R1: Biting Cold shed arms one stack sooner under Frozen Blows; redirect threat stands down while it is armed —
@@ -71,11 +71,13 @@ C uld27 1.1%, uld18 2.4%, uld6 12.0% (starved from 2:30). Deaths 16 in 30 pulls,
   up; receivers latched at landing on the nearest carrier — w55d kept 16 of 30, w57 unstarved 11 of 18.
 - R10: the tick drops the whole `HodirState` on a wipe — not testable (the test pulls never wipe).
 - R11: `_HOLD_REAIM_GAP` 5 → 9; the hold bearing aims the tank he is on (off-tank: a quarter turn) — held: re-aims
-  8.5 → 2.6 a pull, his walking 282 → 258 yd (re-aims ~80 → 32); melee out of reach unchanged at 28%.
+  8.5 → 2.4-2.7 a pull (w59), his walking 244-275 yd; melee out of reach unchanged at 28-31%.
 - R12: no helper block gets breakers while `65272` has under 30 s left (`_LAST_WAVE_CACHE_MS`), the 12% rule
-  alone once it has expired — held: last-wave ice 45 → 0 bot-seconds a pull, boss dps third landing to 3:00
-  226k → 261k.
-- R13: reader only — `--pace` map update gap, banner starved flag, `--deaths` idle tag.
+  alone once it has expired — held: last-wave ice 0 in w57 and w59.
+- R13: reader only — `--pace` map update gap, banner starved flag, `--deaths` idle tag — held (w59 cache 23 of 30
+  on a quiet server against w57's unstarved 11 of 18).
+- R14: a tank's Storm Cloud latches no receivers; late breakers on druid blocks only (user, R13 Q1 (c)),
+  `_LATE_BLOCK_BREAKERS` 2 — to judge in the next window.
 
 **Tried and rejected:**
 - Closing the cache gap at 226 with strategy levers (R6): sized ~18-21k against 20-27k, not reliable; user (a)/(c),
@@ -86,6 +88,8 @@ C uld27 1.1%, uld18 2.4%, uld6 12.0% (starved from 2:30). Deaths 16 in 30 pulls,
 - Moving the drop back north (R3 Q1): kept south, as a real raid enters there.
 - Second shaman block ahead of the second mage's last two breakers (R9): not proposed; it delays the second fire.
 - Backing out R11 or R12 for window 57's cache drop (R13): the drop came from the starved server.
+- Gathering receivers on a tank carrier's live spot (R14): not proposed; the tank moves with him, melee would stand
+  in front of him through Frozen Blows windows, and parry haste on Hodir is unchecked.
 
 **User answers in force:**
 - 2026-11-22: tank defensives option (c), one button per window; (b) alternating taunts only if off-tanks still die.
@@ -94,67 +98,67 @@ C uld27 1.1%, uld18 2.4%, uld6 12.0% (starved from 2:30). Deaths 16 in 30 pulls,
   "polished at 25 without the cache"; Hodir rejoins the loop.
 - 2026-11-26 (R11 Q1): no helper block gets breakers while Shatter Chest's timer has under 30 s left; once it has
   expired, the 12% rule as before. Built in R12.
-- 2026-11-26 (R11 Q2): no for now, the late breakers on druid and priest blocks stay; check again next round (R13 Q1
-  re-asks with window 57's numbers).
+- 2026-11-27 (R13 Q1, replacing R11 Q2's "keep"): option (c), late breakers break druid blocks only, priest blocks
+  are left to Melt Ice. Built in R14.
 
-**Open questions:** R13 Q1 (late breakers, with a druid-only option).
+**Open questions:** none.
 
-## Round 13 (2026-11-26, on Custom 709f739bb)
+## Round 14 (2026-11-27, on Custom 5ffd42f1c)
 
-**Data.** `window57-hodir.md` (session scratchpad `window57/window57/`, build `42db19dba`, 30 of 30 valid, no
-freeze) and `hodir-hm-57.txt` (the cache per pull), against `window55d-hodir.md` (`82c682723`). All 60 traces re-read
-(scratch): pace per freeze cycle, `--walk`, `--blocks`, snapshot gaps, helper block health against breaker seats.
-Deaths per pull: uld3 3, uld7 3, uld8 2, uld24 2, uld1, uld13, uld28, uld19, uld11, uld15 1 each, the rest 0.
+**Data.** `window59-hodir.md` (session scratchpad `window59/window59/`, build `9dcd80ed2`, 30 of 30 valid, map update
+218-234 ms median) and `hodir-hm-59.txt` (the cache per pull). All 30 traces read with `--pace --hold --buffs
+--storm --blocks --walk --tanks --deaths`, plus scratch: boss damage per roster slot, receiver latches by carrier
+role (now in `--storm`), per-cycle block health and breakers. Deaths per pull: uld19 2 (Ice Shards 2:19, Frozen
+Blows tick 2:43, melee), uld6 2 (swing on the tank 2:11, melee from Hodir 2:13), uld2, uld20, uld17 1 each (swing on
+the tank 2:50 / 2:54 / 2:08), uld5, uld9 1 each (melee from Hodir, ranged, 0:59 / 1:02), the rest 0.
 
-**Stop rules.** Not polished: cache kept A 2, B 6, C 4 of 10. Not stuck: R11 and R12 each held their target.
+**Stop rules.** Not polished: cache kept A 6, B 8, C 9 (every pull a kill within 5 deaths). Not stuck: no failure
+picked three rounds.
 
-**Which of R11 and R12 cost the cache: neither; a starved server did.** A RaidObs snapshot goes out on the first map
-update past 250 ms (`RaidObsLifecycle.cpp:492-511`), so its gap is the map update time once that runs longer. Pulls
-3-14 by start (uld2, uld14, uld9, uld4, uld1, uld3, uld7, uld8, uld13, uld10, uld28, uld24; runs 19:26-19:31) ran at
-a 360-666 ms median gap (p90 770-998), the other 18 at 261-288, w55d at 238-291; the Hodir job overlapped Freya 25n
-(job 8), Flame Leviathan 10n (job 7) and the Auriaya filler (job 10). Starved: 0-3:00 pace 195k, 1 kept, misses
-3.6-26.1%, 13 deaths. Unstarved: 238k (w55d's unstarved 233k), 11 of 18 kept (15 of 27), 3 deaths.
+**Verdict** (R13 reader only; R11 and R12 on a quiet window): cache 23 of 30 (w57 unstarved 11 of 18, w55d 16 of
+30). R12: ranged on ice in the cache's last 30 s 0 in every pull. R11: re-aims 2.7 / 2.5 / 2.4 a pull (A / B / C),
+his walking 275 / 244 / 265 yd, melee out of reach 30.8 / 29.9 / 27.6%: re-aims held, reach unchanged. No Biting
+Cold death, no idle bot.
 
-**R11 verdict** (unstarved, A / B / C, w55d in brackets): re-aims 2.5 / 2.6 / 2.6 a pull (7.9 / 9.7 / 7.8); his
-walking 254 / 275 / 243 yd (271 / 295 / 278), 32 yd of it after re-aims (~80); melee out of reach 25.9 / 30.2 / 26.6%
-(25.0 / 30.0 / 26.5), him walking 9.4 / 10.3 / 9.5 points (8.9 / 11.9 / 9.8). Held on the re-aims; the walking target
-(≤20 yd) is missed, and melee uptime did not move. No new tank death from it.
+**What holds A back.** Not the roster (slot sums above). Per miss: uld25 below; uld10 had three melee latched on the
+off-tank's first cloud (0.5 M), cycle 2's first mage block untouched ~4 s with its five breakers on it, 7 clouds
+(cycle 2 2, cycle 3 1), ranged Storm Power 18%, 550 ranged bot-seconds on ice; uld19's first mage blocks 12.0 / 12.5
+s (first fire 0:22.7), shaman blocks 19-24 s in cycles 1-2, 8 clouds, a DK and the ret at 6-7k; uld16's ranged held
+Storm Power 27% (melee carried 6 of 11 clouds) and spent 47 s on late priest ice.
 
-**R12 verdict:** ranged on last-wave ice 0 in all 30 pulls (w55d 28 / 74 / 30 a pull); boss dps from the third
-landing to 3:00 225k / 274k / 267k (242k / 201k / 242k). Held; B, which spent most there, gained most (4 → 5 of 7).
-A's 4 unstarved pulls ran slower throughout (234k / 232k / 225k a freeze cycle), uld19 with an idle melee.
+**Failure picked: receivers latched on a tank's cloud (bug).** `LatchHodirStormReceivers`
+(`Jobs/HodirStorm.cpp:94-155`) latched dealers on every cloud that landed, a tank carrier's too, but a tank never
+holds a rally: `HodirTick.cpp:33-34` seeds none for a tank and `IsHodirStormCloudSpreadDue`
+(`HodirStorm.cpp:208-217`) is false for one, as the boss doc says ("tanks never carry"). Receivers walk to where the
+tank stood at landing while it holds him elsewhere; once pulse 4 has passed, `msToWalk` stays negative, so
+`reach melee` or the position node pulls them out and `hodir collect storm power` walks them back, for the cloud's
+30 s. uld10 Uldeaf (rogue): rally (2006.4, -235.1), melee spot (2002.5, -243.1), a round trip every ~1.1 s from
+0:22 to 0:48, 2.5k a second against its own 8.8k. uld25: nine melee on the main tank's cloud 0:19.8-0:49.9,
+through the first fire window and lust, 2.4-6.7k a second against 7-16k: 1.55 M, the whole 1.65 M miss. Window 59:
+132 latches on tank clouds (A 43, B 44, C 45) drew 28 Storm Power from those clouds; latched 78 / 55 / 77
+bot-seconds a pull at 5.3 / 6.9 / 6.9k a second against the same bots' 11.2 / 12.7 / 10.7k: 0.46 / 0.32 / 0.29 M a
+pull, 1.1-1.55 M in uld25, uld20, uld13, uld21, uld9. It alone covers the misses uld25 (A) and uld20 (B, 0.93 M
+short), and nearly cost uld9 and uld21 (kept by 1.6 / 1.8 s).
 
-**Idle bots** (all 5 Biting Cold deaths): uld3 Uldzat, uld7 Uldbar, uld8 Uldcar, uld19 Uldnar, uld28 Uledam (rogues,
-feral druids, a death knight tank), dead 0:25-0:32 at 6-7 stacks. Each kept target 0 and never left its drop spot; in
-uld19 Uldnar logged 16 actions from 40 s before the pull to its death against 121 for a neighbour, `hodir set dps
-priority action` OK every
-~12 s, then `loot roll`, `avoid aoe`. The same start shows in 8 Auriaya pulls of the same hours (1-4 melee each, often
-roster slot `ar`, the feral druid) and in no w55d Hodir pull. Not Hodir code (the bot never reaches the encounter's
-movers): the orchestrator's call (DC refresh or bot AI under load).
+**Fix.** `LatchHodirStormReceivers` skips a tank carrier (`PlayerbotAI::IsTank`, by spec for a player); its pulse
+still buffs whoever stands within 3 yd. Cost: at most the 28 gathered Storm Power (~0.15 M each), net ~+2.0 / +0.7 /
++0.9k over 0-3:00 a pull, lumpy.
 
-**Q1 numbers** (the user's R11 Q2, unstarved pulls): late breakers spent 74 ranged bot-seconds a pull before 3:00
-(33-106; w55d 73), druid blocks 32, priest 34. At 14.1k a second on him (11.1-16.3) that is ~1.0 M, +5.8k over
-0-3:00, 2.5% of his health. Melt Ice does not free those blocks soon: unseated druid and priest blocks lose 3.0-5.2% a
-second after the first mage is free (seated ones 7-10). Those still up when the last mage or shaman is freed hold a
-median 77% (druid) / 70% (priest) and die 6.8 / 6.7 s later; at 4% a second they would take a median ~10 / ~9 s more
-(p90 ~15). At R9's Starlight sizing (−0.5k for 2.8 s later) that costs ~1.5-2k.
+**Also built: the user's R13 Q1 (c).** `GetHodirAssignedHelperBlock` (`Jobs/HodirTargets.cpp`) seats no priest block
+once no mage or shaman block is up, `_LATE_BLOCK_BREAKERS` 3 → 2 (one a druid block). The early phase is unchanged:
+a priest block still takes a spare seat while a mage or shaman block is up. Window 59's late priest ice was 34 ranged
+bot-seconds a pull (A 33, B 30, C 40, 2-22 s a wave): ~+2.6k over 0-3:00 on him.
 
-**Change:** reader only. `--pace` prints the 0-3:00 map update gap; the banner flags one over 350 ms
-(`STARVED_GAP_MS`); `--deaths` tags a victim that never had a target nor moved 1 yd since the pull (`idle_since_pull`).
-Tests in `tests/test_botobs.py`. Boss doc: § Pace (starved server, R11/R12 figures, late blocks), Melt Ice paragraph,
-the re-aim bullet, "What a trace answers".
+**Reader.** `--storm` adds receivers latched by carrier role (latches, bot-seconds, damage a second then against
+their own); `--blocks` splits the ice after the last mage and shaman by block kind. Tests in `tests/test_botobs.py`.
 
-**Next window should show:** no strategy change, so judge R11 + R12 on a Hodir run whose banners carry no starved
-flag: about the unstarved 11 of 18 (A ~5, B ~7, C ~6 of 10), still short of 8 each; no Biting Cold death unless
-`--deaths` tags it idle.
+**10/25, modes, player.** Neither change depends on size or mode (hard mode is only the timer); 10-man keeps its one
+late seat, on the druid. A player tank's cloud is skipped the same way (spec), a player dealer is latched as before,
+block seats stay bots only.
 
-**Questions (user).**
-1. *Late breakers, again (your R11 Q2).* Once both mages and shamans are free, 3 ranged still break druid and priest
-   blocks: 74 ranged bot-seconds a pull before 3:00, ~+5.8k over 0-3:00 if they shot Hodir instead (2.5% of his
-   health; the unstarved misses were 0.4, 1.1, 2.3, 2.4, 4.0, 12.0 and 13.7%). R11 said Melt Ice frees those blocks
-   anyway; window 57 says it does not: without breakers they would stay up a median ~9-10 s longer. Options: (a)
-   keep as is; (b) no late breakers, net ~+4k, druids and their Starlight ~10 s later each cycle; (c) late breakers on
-   druid blocks only, priest blocks left to Melt Ice, net ~+2.5-3k, Starlight untouched, priest heals ~9 s later.
-   *Recommended: (c)*; it converts uld25 and maybe uld27 without betting on Starlight.
+**Next window should show:** `--storm` `tank 0` in every pull, ~1 tank cloud a pull still landing; `--blocks` priest
+0 s after the last mage and shaman (w59 2-22 s a wave), druid unchanged; no healer-side deaths from priest heals ~9 s
+later; cache A 7+, B 9, C 9-10 at w59's spread (uld25, uld20, uld12 convert). A's eighth needs no uld10 / uld19-type
+slow start.
 
-**Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests only).
+**Shared code touched:** none.

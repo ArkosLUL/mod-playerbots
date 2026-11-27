@@ -195,7 +195,7 @@ static_assert(ULDUAR_HODIR_MAGE_BLOCK_BREAKERS + ULDUAR_HODIR_SHAMAN_BLOCK_BREAK
                   ULDUAR_HODIR_HELPER_BLOCK_BREAKERS,
               "with the first mage free, the second mage block keeps all its breakers beside the first shaman's");
 
-inline constexpr uint32 ULDUAR_HODIR_LATE_BLOCK_BREAKERS = 3;
+inline constexpr uint32 ULDUAR_HODIR_LATE_BLOCK_BREAKERS = 2;
 static_assert(ULDUAR_HODIR_LATE_BLOCK_BREAKERS <= ULDUAR_HODIR_HELPER_BLOCK_BREAKERS,
               "the wave standing down cannot pull in more bots than it had while a mage or shaman was iced");
 
