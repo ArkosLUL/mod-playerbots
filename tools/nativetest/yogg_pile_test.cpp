@@ -89,6 +89,17 @@ void WeightFollowsEmpoweredDamage()
     CHECK(Weight(-1) == Weight(0));
     CHECK(Weight(9) > 5 * Weight(1));
 }
+
+void HeavierPileIsHitFirst()
+{
+    using YoggSaronPile::HitsFirst;
+    CHECK(HitsFirst(300, 400000, 200, 150000));
+    CHECK(!HitsFirst(200, 150000, 300, 400000));
+    CHECK(HitsFirst(300, 150000, 300, 400000));
+    CHECK(!HitsFirst(300, 400000, 300, 150000));
+    CHECK(!HitsFirst(300, 150000, 300, 150000));
+    CHECK(HitsFirst(64, 500000, 0, 140000));
+}
 }
 
 int main()
@@ -100,6 +111,7 @@ int main()
     TargetTooNearYoggHasNoHeading();
     TiesStayOnThePreferredHeading();
     WeightFollowsEmpoweredDamage();
+    HeavierPileIsHitFirst();
     std::printf("yogg_pile_test: ok\n");
     return 0;
 }

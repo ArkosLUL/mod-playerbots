@@ -56,6 +56,7 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronPile.h"
 #include "YoggSaronSara.h"
 #include "YoggSaronIllusions.h"
 #include "YoggSaronBrain.h"
@@ -238,7 +239,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
     bool const brainLevel = YoggSaronOnBrainLevel(bot);
     bool const phaseThreeRanged =
         !brainLevel && PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot) && YoggSaronInPhase3(botAI);
-    bool const beaconHealFirst = phaseThreeRanged && !YoggThorimKeeperActive(botAI);
+    bool const rangedWithoutThorim = phaseThreeRanged && !YoggThorimKeeperActive(botAI);
 
     std::vector<uint32> entries;
     size_t tierCount = 0;
@@ -276,9 +277,27 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
     std::vector<size_t> tiers;
     tiers.reserve(candidates.size());
     for (Unit* unit : candidates)
-        tiers.push_back(TierOf(unit, brainLevel, phaseThreeRanged, beaconHealFirst));
+        tiers.push_back(TierOf(unit, brainLevel, phaseThreeRanged, rangedWithoutThorim));
+
+    std::vector<std::pair<Player*, uint32>> pileWeights;
+    auto const pileWeightOf = [&pileWeights](Unit* guardian) -> uint32
+    {
+        Player* tank = guardian->GetVictim() ? guardian->GetVictim()->ToPlayer() : nullptr;
+        if (!tank || !PlayerbotAI::IsTank(tank))
+            return 0;
+
+        auto const known = std::find_if(pileWeights.begin(), pileWeights.end(),
+                                        [tank](auto const& entry) { return entry.first == tank; });
+        if (known != pileWeights.end())
+            return known->second;
+
+        uint32 const weight = YoggSaronPileWeight(tank);
+        pileWeights.emplace_back(tank, weight);
+        return weight;
+    };
 
     Unit* target = nullptr;
+    Unit* lowest = nullptr;
     size_t desiredTier = none;
     for (size_t tier = 0; tier < tierCount && !target; ++tier)
     {
@@ -290,12 +309,20 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
 
             if (!target)
             {
-                target = unit;
+                target = lowest = unit;
                 continue;
             }
 
             bool better;
-            if (IsYoggSaronFocusedGuardian(unit))
+            if (rangedWithoutThorim && unit->GetEntry() == NPC_IMMORTAL_GUARDIAN)
+            {
+                if (unit->GetHealth() < lowest->GetHealth())
+                    lowest = unit;
+
+                better = YoggSaronPile::HitsFirst(pileWeightOf(unit), unit->GetHealth(), pileWeightOf(target),
+                                                  target->GetHealth());
+            }
+            else if (IsYoggSaronFocusedGuardian(unit))
                 better = unit->GetHealth() < target->GetHealth();
             else
                 better = unit->GetExactDist2d(bot) < target->GetExactDist2d(bot);
@@ -310,7 +337,7 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
 
     size_t currentTier = none;
     if (currentTarget && IsAllowedTarget(botAI, bot, currentTarget, brain))
-        currentTier = TierOf(currentTarget, brainLevel, phaseThreeRanged, beaconHealFirst);
+        currentTier = TierOf(currentTarget, brainLevel, phaseThreeRanged, rangedWithoutThorim);
 
     if (currentTier != none && currentTier <= desiredTier)
     {
@@ -329,6 +356,12 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
             target = currentTarget;
         }
     }
+
+    if (target && rangedWithoutThorim && target != currentTarget && target->GetEntry() == NPC_IMMORTAL_GUARDIAN &&
+        RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.p3pile",
+                             std::string(target == lowest ? "lowest " : "heavier ") +
+                                 std::to_string(target->GetGUID().GetCounter()));
 
     if (target)
         return target;

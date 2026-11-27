@@ -658,8 +658,9 @@ worst, and the `dps target` fallback takes the same test. With no tank alive in 
 
 Every Guardian tier is picked lowest-health first and then held outright: an order that flips mid-fight
 resets every swing and cast timer in the raid. Phase 1 replaces both with a shared focus, and a much lower
-leftover takes over (below). An Immortal Guardian below 10% is Weakened and only Thorim's Titanic Storm can
-finish it, so it stops being a target. Other tiers go nearest first; the resolver never leaves a target
+leftover takes over (below); phase 3 ranged without Thorim pick the heaviest pile first
+([below](#the-tanks-in-phase-3)). An Immortal Guardian below 10% is Weakened and only Thorim's Titanic
+Storm can finish it, so it stops being a target. Other tiers go nearest first; the resolver never leaves a target
 for a lower tier, and inside one switches only to a target 10 yd nearer, or two tentacles ping-pong the
 raid.
 
@@ -2037,6 +2038,15 @@ switch onto a tank of a Guardian on no tank (a raider, a pet or none) by the lig
 then per tank its heavier takes and how many came with the lighter tank's taunt cooling (`PILE_SHARE_KITS`,
 the taunts `YoggSaronTankTauntReady` reads).
 
+**So the ranged even the piles by damage, by the user's choice** (`YoggSaronPile::HitsFirst`, native test):
+without Thorim a phase 3 ranged bot picks its next Guardian from the heaviest pile by `YoggSaronPileWeight`,
+lowest health within it, still held outright and only to the 30% floor, so Yogg loses nothing. With Thorim
+lowest-first stays: Titanic Storm kills each one reaching Weakened. Lowest-first already put 66% of ranged
+Guardian damage on the heavier pile (30 pulls, 50-82%), which holds more Guardians over the floor.
+`yogg.p3pile`: each new pick, `heavier` where the order moved it off the lowest one, else `lowest`.
+`--phase3` `ranged by pile`: ranged damage into Guardians to the first tank death by the side of the pile each
+step's target sat on (heavier, tied, lighter, alone, off a pile), and the picks.
+
 **The swap stays for a tank under 50%.** When the holder drops under 50% (`…_TANK_SWAP_PCT`) with 3+
 Guardians and a heavier pile than the other tank's, a tank at 70%+ not dragging takes the pile
 (`YoggSaronTankSwapHolder`): Righteous Defense on the holder, then a taunt on its highest Guardian, before the
@@ -2227,7 +2237,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack

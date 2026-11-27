@@ -6,7 +6,7 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`), tests in
-`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-36
+`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-37
 in `history/yogg-saron.md`. From window 53 the pools are `uld1`-`uld30`, ten copies of each design (pool n is A,
 B or C by (n−1) mod 3). A report's deaths by mechanic count every pull, voided ones too: read verdicts off the
 valid pulls. Windows 56, 57 and 59 ran with no freeze, all 30 pulls valid. From window 59 traces are RaidObs
@@ -43,7 +43,7 @@ schema v16 (fewer proc rows; postmortem `--idle` not comparable with older trace
   Guardians (swaps, chains). Of 326 Guardians leaving a tank for a raider, ~120 follow a beacon dragger's taunt, the
   rest raider threat (ranged ~115, healers 33, melee ~50).
 
-**Compositions on 9dcd80ed2 (window 59, ten pulls each, r36).** None meets the done rule (clean A 2, B 1, C 2).
+**Compositions on 9dcd80ed2 (window 59, ten pulls each, r36; r37 and r38 not run yet).** None meets the done rule (clean A 2, B 1, C 2).
 
 | Design | Kills | Clean | 12% crossed (+s) | First tank death (+s) | Never under 12% |
 |---|---|---|---|---|---|
@@ -67,8 +67,8 @@ Kills over the last four builds (30 pulls each): 9, 5, 6, 9; clean 4, 5, 2, 5.
 **Open failures, ranked (9dcd80ed2, 30 valid pulls).**
 
 1. Phase 3 attrition collapse: 656 Guardian melee deaths (21.9 a pull; windows 55-57: 20.8, 21.2, 22.1), after the
-   first tank death, mostly the heavier pile's tank. Picked r35 (two piles), r36 (weighed piles); r37 shows routing
-   cannot balance it (taunt supply, above): Q8.
+   first tank death, mostly the heavier pile's tank. Picked r35 (two piles), r36 (weighed piles); r37 showed routing
+   cannot balance it (taunt supply, above); r38 builds the user's Q8 (a), the ranged evening the piles by damage.
 2. Phase 3 deaths before the first tank death: 71 (window 57 43); raiders killed by a fresh Guardian 17 (7, window
    56 25).
 3. Before phase 3: 58 deaths (window 57 45); Shadow Nova 32, Death Ray 15.
@@ -105,6 +105,8 @@ threat). Older leads: history, rounds 17-20.
 - r36 piles weighed by Empowered stacks (`YoggSaronPileWeight`): not working, kept as the right measure; it decides
   only when both tanks can taunt (first takes by the lighter pile 61% → 64%).
 - r37 a bot tank keeps its tank form all fight (`yogg-saron tank form hold`): pending.
+- r38 phase 3 ranged without Thorim pick the heaviest pile's Guardian first, lowest health within it (Q8 (a),
+  `YoggSaronPile::HitsFirst`, `yogg.p3pile`): pending.
 
 **Tried and rejected.**
 
@@ -125,7 +127,8 @@ to 30% and keep DoTs (Flame Shock included) on Yogg; a bot tank taunts a fresh G
 while the holder is over 35%; two piles 15 yd apart at the melee spot, fresh Guardians to the lighter pile, the swap
 kept for a tank under 50%, positions derived from the code's or asked, navprobed by the orchestrator (Q7,
 2026-11-26); if the split underperforms, fix how it is done rather than drop it, and ask only with evidence that it
-cannot work. Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a
+cannot work. Q8 (a) (2026-11-28): since taunts cannot even the piles, the ranged take the heavier pile's Guardians
+(by Empowered weight) first, still to 30% lowest health first; the routing and the two-pile split stay. Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a
 finished bot waits at the stage unless a live tentacle stands within 40 yd of it; the room healer heals a
 reprisal-held bot first; exit lead 1.2×; the swap deferral covers any Guardian on a raider. Diminish Power: a bot
 tank breaks a Crusher's channel once bots carrying its stack are below (Q2). Cloud geometry (Q1): re-derive phase 1
@@ -135,89 +138,48 @@ phase 3 melee spot at a known cost. A feral druid drags last. Left alone by choi
 the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
 gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.**
+**Open questions.** None.
 
-- **Q8 (r37): how to even the two piles when taunts cannot.** The paladin or warrior holds the heavier pile in 30 of
-  30 pulls because it has a second taunt and takes whatever comes loose while the DK's or bear's one 8 s taunt cools;
-  waiting for that cooldown buys nothing (the Guardian is at the raider in 1-3 s). Options: (a) the ranged, who take
-  Guardians to 30% lowest health first, take those on the heavier pile (by Empowered weight) first, so damage evens
-  out what taunts cannot; (b) keep the routing and treat the paladin or warrior as the main pile, healer and external
-  priority on it; (c) leave it. **Recommended: (a)**: a Guardian's weight is its health / 10, the ranged already
-  spend most of their damage on Guardians over 30%, so only the order changes and Yogg loses nothing.
+## Round 38 (2026-11-28, no new window: window 59 on build 9dcd80ed2 is still the newest)
 
-## Round 37 (2026-11-27, window 59 on build 9dcd80ed2: round 36, no freeze)
+**Data.** No Yogg-Saron pull since r37: window 59 ran r36's build, and r37 (bear tanks held in tank form, merge
+`b928c3a87`) has not run. The user answered Q8 (a) on 2026-11-28; this round builds it and nothing else. Read: the
+new `--phase3` `ranged by pile` line on all 30 window 59 traces, for its baseline. Deaths by mechanic stay r37's
+(Guardian melee 656, Shadow Nova 32, Death Ray 15; history, round 37).
 
-**Data.** Report `window59-yogg-saron.md` (30 pulls, all valid). On all 30 traces: `--phase3`, `--burn`; scratch reads
-of every switch of a Guardian onto a tank before the first tank death (both piles' weight, the other tank's taunt
-state, the Guardian's source and distance to its raider), every Guardian leaving a tank for a raider, the tanks'
-taunts by aim, Guardian run speed, bear tanks' time out of bear form. An earlier lead of this round left uncommitted
-edits (a taunt-cooldown wait, a reader line, the form hold): kept the form hold, rewrote the reader line, dropped
-the wait.
+**Verdict on r37 (bot tanks held in their tank form): pending**, not run yet.
 
-Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death, first tank death +s):
+**Stop rules.** Not polished: clean A 2, B 1, C 2 on window 59. Not stuck: the phase 3 collapse was picked in r35,
+r36 and r37, but the user's Q7 answer keeps the split until there is evidence it cannot work, and this round builds
+his Q8 answer to r37's evidence instead of a fourth routing change.
 
-- A: uld1 wipe 7.92%, 33 (5 / 4, +202); uld4 wipe 11.90%, 32 (3 / 6, +162); uld7 wipe 9.75%, 32 (0 / 5, +157); uld10
-  kill 6 (0 / 2, +192); uld13 kill 3 (0 / 2, +172); uld16 kill 19 (3 / 1, +202); uld19 wipe 4.04%, 33 (4 / 3, +203);
-  uld22 kill 4 (0 / 3, +188); uld25 wipe 7.63%, 33 (4 / 1, +198); uld28 wipe 5.56%, 33 (0 / 2, +173).
-- B: uld2 wipe 3.32%, 31 (2 / 2, +212); uld5 wipe 4.72%, 31 (2 / 2, +180); uld8 wipe 7.12%, 31 (2 / 3, +182); uld11
-  wipe 12.79%, 30 (0 / 2, +160); uld14 wipe 14.24%, 31 (1 / 7, +165); uld17 wipe 6.10%, 31 (4 / 0, +227); uld20 wipe
-  15.41%, 31 (3 / 3, +153); uld23 wipe 1.70%, 31 (2 / 1, +205); uld26 wipe 10.88%, 31 (1 / 0, +124); uld29 kill 1
-  (0 / 1, none).
-- C: uld3 wipe 7.39%, 31 (2 / 1, +209); uld6 kill 2 (1 / 1, none); uld9 kill 9 (0 / 1, +206); uld12 wipe 18.74%, 32
-  (5 / 2, +112); uld15 wipe 4.90%, 32 (2 / 3, +174); uld18 kill 3 (1 / 2, none); uld21 wipe 15.50%, 32 (5 / 3,
-  +157); uld24 wipe 13.91%, 32 (2 / 4, +140); uld27 wipe 10.38%, 32 (4 / 4, +158); uld30 kill 24 (0 / 0, +153).
+**Picked: Q8 (a) against open failure 1, the phase 3 collapse.** r37's root cause: the tank with a second taunt
+takes what comes loose while the other's single 8 s taunt cools, so the paladin or warrior held the heavier mean
+weight in 30 of 30 pulls. The ranged ignored the piles: `ResolveTarget` (`YoggSaronTargets.cpp`) took every focused
+Guardian tier lowest health first (`better = unit->GetHealth() < target->GetHealth()`). Baseline on window 59,
+ranged damage into Guardians to the first tank death by the pile each step's target sat on: heavier 65.9% pooled
+(393M; per pull 50-82%, median 65.5%), lighter 32.5%, the rest tied or off a pile. Lowest-first already favours the
+heavier pile because it holds more Guardians over the floor.
 
-By mechanic: Guardian melee 656, Shadow Nova 32, Death Ray 15, Drain Life 10, Lunatic Gaze 7, Curse of Doom 3.
+**The change** (Yogg-Saron files only, no shared code). `ResolveTarget`, phase 3 ranged without Thorim, Immortal
+Guardian tier: the next pick goes to the Guardian whose tank's pile weighs most (`YoggSaronPileWeight`, cached per
+tank for the call, 0 for a Guardian on no tank), lower health within a pile (`YoggSaronPile::HitsFirst`, native
+test `HeavierPileIsHitFirst`). Unchanged: the hold outright, the 30% floor, the threat gate, the gaze exception and
+the burn; with Thorim lowest-first stays, since Titanic Storm kills each one reaching Weakened. Probe `yogg.p3pile`
+on each new pick: `heavier` where the order moved it off the lowest allowed Guardian, else `lowest`, with the
+Guardian's guid counter. Reader: `--phase3` `ranged by pile` (`pile_side`, `ranged_pile_damage`, tested). Doc:
+`yogg-saron.md` "Targeting is direct", "The tanks in phase 3", "Reading a trace". Same at 10 and 25, normal and hard
+mode; a human ranged player picks his own target, a human tank's pile is weighed like a bot's.
 
-**Verdict on r36 (piles weighed by Empowered stacks): not working, kept.** Against its checks: first takes by the
-lighter pile by weight 324 of 510, 64% (61%, wanted over 70%), heavier 139 (141, wanted under 100); the dead tank
-heavier in its last 10 s in 20 of 27 (21), median ratio 1.57 (1.32); first tank death A +190 (+197), B +181 (+165),
-C +166 (+187); Guardian melee 21.9 a pull (22.1). Kills 9 (6), clean 5 (2), 11 wipes under 8%. Guards:
-fresh on a raider 324 of 515, 63% (62%); raiders killed by a fresh Guardian 17 (7; window 56 25, noisy, no trend
-call). The weight is the right measure but rarely gets to decide (below).
+**Next window must show**, beside r37's `--forms` checks:
 
-**Stop rules.** Not polished: clean A 2, B 1, C 2. Not stuck: the user's Q7 answer has the split fixed rather than
-dropped until there is evidence it cannot work; this round brings that evidence and asks (Q8) instead of a third
-routing change.
+- `ranged by pile`: the heavier share over window 59's 65.9% pooled, `yogg.p3pile` `heavier` picks in every pull
+  with two tanks up.
+- `pile split` `to it`: the paladin or warrior no longer the heavier mean weight in 30 of 30, median ratio under
+  1.5×.
+- First tank death later (medians A +190, B +181, C +166 s); Guardian melee deaths under 21.9 a pull.
+- Guards: ranged damage into Guardians to the first tank death not lower (13.1M a pull on window 59), Yogg crossing
+  12% no later (A 130-182 s), phase 3 deaths before the first tank death not over 71.
 
-**Picked: the phase 3 collapse, why the piles stay uneven.** The paladin (A, C) or warrior (B) held the heavier mean
-weight in 30 of 30 pulls. Every switch onto a tank of a Guardian on no tank (778 off a raider, 168 untargeted, 12
-off a pet) before the first tank death: by the lighter pile 517, tied 91, heavier 350. Of the heavier ones the
-paladin or warrior made 292, and in 247 every taunt of the lighter tank was cooling (paladin kit Hand of
-Reckoning + Righteous Defense, DK Dark Command, Growl, Taunt with Vigilance resets); the DK or bear made 58 (24
-cooling). `YoggSaronLighterPile` (`YoggSaronTanks.cpp:271`) only
-defers to a lighter tank whose taunt is ready, so the tank with the second taunt (Righteous Defense; for the warrior,
-Vigilance resets: 271 taunts against the bear's 165 in B) absorbs the overflow. To the first tank death the DK or
-bear taunted once per ~11 s against an 8 s cooldown, 34% / 28% / 33% (A / B / C) of those on the other tank's
-Guardians (swap and chain taunts). Demand: of 326 Guardians leaving a tank for a raider, ~120 followed a beacon
-dragger's Hand of Reckoning, Dark Command or Distracting Shot, ~115 ranged threat, 33 heal threat, ~50 melee procs.
-Ties went to the lower guid 65 against 26; a lighter tank with its taunt ready still lost the take 72 times (35
-inside the 15 yd ring).
-
-The earlier lead's fix (defer while the lighter tank's cooldown ends before the Guardian reaches the 15 yd ring)
-cannot act: Guardians run 11.9 yd/s (median of 23,432 moving samples), so at the measured distances it would have
-moved 9 of the 214 cooling takes off a raider (21 even at 8 yd/s; 33 more had no target). Routing is at its supply
-ceiling: a plan change, Q8.
-
-**Picked second, independent and small, a bug: bear tanks leave bear form.** The druid class nodes shifted a bear
-tank to caster form 127 times in 20 pulls (22-80 s a pull, 834 s of it in phases 1-2) for Rejuvenation 156,
-Regrowth 60, Mark of the Wild 12, Thorns 9, Remove Curse on the party, losing armor, threat and Growl; in uld12,
-uld5, uld30, uld29, uld18 and uld8 for 3.5-12.9 s early in phase 3, and uld29's caster-form bear took a 37k
-Guardian swing at +13.5 s.
-
-**The change** (Yogg-Saron files only, no shared code): `yogg-saron tank form hold` (`YoggSaronDefinition.cpp`):
-`caster form` blocked for bot tanks while the encounter runs (both engines carry the raid strategy). Reader:
-`loose_takes` (every switch onto a tank of a Guardian on no tank: taker, its weight, the lightest other tank and
-its weight) and `heavier_takes` (per taker, heavier takes with the lighter tank's taunt kit cooling,
-`PILE_SHARE_KITS`), printed as `--phase3` `every take`, tested; review added `--forms` (each bot tank's time out
-of its tank form by phase, `caster form` shifts, the hold's vetoes), tested. Doc: `yogg-saron.md` "Threat" (tank
-form) and "The tanks in phase 3" (taunt supply). Same at 10 and 25, normal and hard mode; a human tank is
-untouched.
-
-**Next window must show:** `--forms`: no bot bear tank out of bear form while alive in the encounter (127 windows,
-22-80 s a pull, P2 664 of 888 s); `yogg-saron tank form hold` vetoes on bear tanks; the bear's Growl count to the
-first tank death not lower (B 165, C 158 in 10 pulls). `every take` should read as here (heavier takes mostly the
-paladin's or warrior's, lighter tank cooling) until Q8 is answered.
-
-**Seen, not picked.** Raiders killed by a fresh Guardian 17 (7). Phase 3 deaths before the first tank death 71 (43).
-Deaths before phase 3 58 (45). Healer mana by +180 s and B's and C's slow Yogg (State, differences 2-3).
+If the heavier share stays near 66%, the order rarely decides (the hold and the floor leave few picks): read how
+often each ranged bot picks, from `yogg.p3pile`, before anything else.

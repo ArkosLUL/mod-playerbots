@@ -2536,6 +2536,29 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.heavier_takes(takes, casts, kits, {}), {6: (2, 1)})
         self.assertEqual(yogg_saron.PILE_SHARE_KITS[6], {56222: yogg_saron.TAUNT_COOLDOWN_MS})
 
+    def test_pile_side_reads_the_pile_against_the_heaviest_other(self):
+        self.assertEqual(yogg_saron.pile_side({5: 172, 6: 100, 7: 64}, 5), "heavier")
+        self.assertEqual(yogg_saron.pile_side({5: 172, 6: 100, 7: 64}, 7), "lighter")
+        self.assertEqual(yogg_saron.pile_side({5: 100, 6: 100}, 6), "tied")
+        self.assertEqual(yogg_saron.pile_side({5: 100}, 5), "alone")
+        self.assertEqual(yogg_saron.pile_side({5: 100, 6: 0}, 0), "off a pile")
+        self.assertEqual(yogg_saron.pile_side({5: 100, 6: 0}, None), "off a pile")
+
+    def test_ranged_pile_damage_credits_each_step_to_the_pile_its_target_sat_on(self):
+        def row(t, hp, victim, dealt=0):
+            return [t, 0, 0, 0, 0, 0, hp, 0, victim, 0, 0, 0, dealt]
+        victims = {10: [row(when, 100.0, 5) for when in (1000, 2000, 3000)],
+                   11: [row(when, 50.0, 6) for when in (1000, 2000, 3000)]}
+        tanks = {5: [row(0, 100.0, 0)], 6: [row(0, 100.0, 0)]}
+        ranged = {20: [row(1000, 100.0, 10, 0), row(2000, 100.0, 11, 50000), row(3000, 100.0, 11, 80000),
+                       row(4000, 100.0, 11, 90000)],
+                  21: [row(1000, 100.0, 99, 0), row(2000, 100.0, 10, 10000)]}
+        self.assertEqual(yogg_saron.ranged_pile_damage(ranged, victims, tanks, 1000, 4000),
+                         {"heavier": 50000, "lighter": 30000})
+        tanks[6] = [row(0, 100.0, 0), row(1500, 0.0, 0)]
+        self.assertEqual(yogg_saron.ranged_pile_damage(ranged, victims, tanks, 1000, 4000),
+                         {"heavier": 50000, "off a pile": 30000})
+
     def test_form_gaps_skip_a_death_strip_and_end_at_the_next_death(self):
         rows = [(1000, True), (3000, False), (5000, True), (9000, True), (9200, False), (12000, True)]
         self.assertEqual(yogg_saron.form_gaps(rows, [9300], 20000), [(1000, 3000), (5000, 9200), (12000, 20000)])
