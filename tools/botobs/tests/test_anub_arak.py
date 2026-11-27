@@ -1528,7 +1528,7 @@ class FrostPull(unittest.TestCase):
         self.assertIn("anub.lead: Frostfire walk 1, none 1\n", text)
         self.assertIn("anub.sidetank gather while he was down: P2 Ecoterrorist 19.0 s; P2b none\n", text)
         self.assertRegex(text, r"0:06\.500 #981 +95% +0\.5 s Ecoterrorist .* before its tank\n")
-        self.assertIn("1 of 3 pick(s) before its target was a tank within 5 yd", text)
+        self.assertIn("1 of 3 pick(s) before its target was a tank within 5.8 yd", text)
         self.assertRegex(text, r"#982 +11 +11 +3\.0 yd\n")
         self.assertIn("side 0   0:05.500  #971 from a grip by Deathsong at 0:03.000, landed +0.5 s, killed by"
                       " Frostfire Frostbolt 42842, 3.0 yd off its spot\n", text)

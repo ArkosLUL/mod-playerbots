@@ -74,7 +74,6 @@ inline constexpr uint32 ANUBARAK_WAVE_READY_MS = 8000;
 inline constexpr uint32 ANUBARAK_SURFACED_MS = 80000;
 inline constexpr uint32 ANUBARAK_SUBMERGED_MS = 62000;
 inline constexpr float ANUBARAK_FOCUS_OFF_FROST_PCT = 10.0f;
-inline constexpr float ANUBARAK_FOCUS_SETTLE = 5.0f;
 inline constexpr uint32 ANUBARAK_FOCUS_SETTLE_MS = 4000;
 inline constexpr uint32 ANUBARAK_FOCUS_STACKS = 6;
 inline constexpr uint32 ANUBARAK_BURROWER_FREE_MS = 25000;

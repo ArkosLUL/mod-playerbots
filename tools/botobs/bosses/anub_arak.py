@@ -489,7 +489,8 @@ KITE_SPHERE_TANK_CLEARANCE = SPIKE_PATCH_REACH + 5.25 + 14.0
 RESTART_GAP_MS = (3000, 5000)
 RESTART_TANK_YD = SPIKE_PATCH_REACH + 5.25
 SPIKE_ROUTE_CLEARANCE = radius("ANUBARAK_SPIKE_ROUTE_CLEARANCE")
-FOCUS_SETTLE = radius("ANUBARAK_FOCUS_SETTLE")
+BURROWER_COMBAT_REACH = 3.0
+FOCUS_SETTLE = BURROWER_COMBAT_REACH + 1.5 + 4.0 / 3.0
 FOCUS_LOW_PCT = radius("ANUBARAK_FOCUS_OFF_FROST_PCT")
 # ANUBARAK_KITE_GATHER_CLEARANCE, a sum radius() doesn't read: a kite ending nearer hands the spike to the
 # gather
@@ -5005,14 +5006,14 @@ def show_focus_picks(trace: Trace, samples: Samples) -> None:
                   f" {unit_label(trace, row['target'])[:14]:14} {tank:>9} {patch:>7} {focus_label(row['side']):>4}"
                   + ("  before its tank" if early else ""))
         early = sum(1 for row in picks if not row["settled"] and row["hp"] >= FOCUS_LOW_PCT)
-        print(f"  {early} of {len(picks)} pick(s) before its target was a tank within {FOCUS_SETTLE:.0f} yd, at"
+        print(f"  {early} of {len(picks)} pick(s) before its target was a tank within {FOCUS_SETTLE:.1f} yd, at"
               f" {FOCUS_LOW_PCT:.0f}% or more health; up runs from its first sample or its last emerge")
 
     held = held_rows(trace, samples)
     if not held:
-        print(f"  no burrower sampled on a side tank within {FOCUS_SETTLE:.0f} yd")
+        print(f"  no burrower sampled on a side tank within {FOCUS_SETTLE:.1f} yd")
         return
-    print(f"\n  on a side tank, its target the tank holding a side and within {FOCUS_SETTLE:.0f} yd: median distance"
+    print(f"\n  on a side tank, its target the tank holding a side and within {FOCUS_SETTLE:.1f} yd: median distance"
           " from\n  that side's latched tank patch over those samples with one")
     print(f"  {'burrower':10} {'samples':>7} {'patched':>7} {'median':>7}")
     for row in held:

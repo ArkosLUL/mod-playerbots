@@ -132,9 +132,10 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
 ## Adds
 
 - **Nerubian Burrower** (34607): 1/2/2/4 a wave from the four burrow points (AnubLocs 1-4). Each
-  attacks its nearest player and zones in. **From 30 s after spawn or emerge, checked every 3 s, one
-  below 80% health without Permafrost submerges for 10 s and comes back where it went down at full
-  health**, in every difficulty,
+  attacks its nearest player and zones in. Combat reach 3 (display 29325's `creature_model_info`): it
+  chases to 5.0 yd of a player and swings from up to 5.83, 2.66 more while both run. **From 30 s
+  after spawn or emerge, checked every 3 s, one below 80% health without Permafrost submerges for 10 s
+  and comes back where it went down at full health**, in every difficulty,
   not only heroic. Spider Frenzy hastes burrowers within 12 yd of each other; Expose Weakness stacks
   +25% physical damage taken on its victim (9 stacks, 10 s). Immune to silence, fear, root, polymorph
   and the like (`CreatureImmunitiesId` -207), not to interrupt or stun. Heroic Shadow Strike: first
@@ -666,10 +667,11 @@ the drag left 7 and 10 s before phase 3 and walked him 19-32 yd off the anchor i
 latch (0.54, 0.59%/s) would have held both.
 
 A bot outside the split (a human, one joined since) takes side 0's focus, else side 1's. A side's
-focus (per instance): selectable and under 10%; else **settled**: tanks within 5 yd have held it 4 s,
-the clock running on across a swap between tanks and reset by a non-tank victim or none within 5 yd
+focus (per instance): selectable and under 10%; else **settled**: tanks in its melee range
+(`IsWithinMeleeRange`; a 2D 5 yd cut missed the 9-20% parked at 5.0-5.83 yd) have held it 4 s, the
+clock running on across a swap between tanks and reset by a non-tank victim or none in range
 (restarted per tank, BH wave 6 passed side 1 → 0 → 1 and went 14 s unfocused, Felesta dead at 9
-Expose Weakness stacks), its tank within 5 yd carries 6+ Expose Weakness stacks (67721/67847, user
+Expose Weakness stacks), its tank in range carries 6+ Expose Weakness stacks (67721/67847, user
 call; BH's 6th came 1 s before the late pick; with no distance, BK 5:49 #330 was picked 14.7 yd off
 its tank, still walking in), or its side has no usable side tank; and then on Permafrost or in its **free time**, the 25 s after it first
 shows or emerges, since the script's first submerge check comes at 30 s. Unsettled, it is still
@@ -688,7 +690,7 @@ A **melee** bot takes its focus only with a **stand**: a floor point within 4.5 
 every patch centre, out from its nearest patch, turned up to 100°; one in his melee reach (less 1 yd)
 behind him first, then one in his reach, nearest the bot, so the switch to him needs no walk; else the
 one nearest him. Else him, or a scarab while he is down. Heroic phase 3's ring is the burrower's melee
-range less 0.25 (4.75 yd) and 7.9 off every centre (`ANUBARAK_SWARM_MELEE_*`, `MeleeBurrowerRing`), past
+range less 0.25 (5.58 yd) and 7.9 off every centre (`ANUBARAK_SWARM_MELEE_*`, `MeleeBurrowerRing`), past
 the leave rule's 7.5: CC's wave 6 sat 2.6-3.3 yd in, so all 8 melee stayed on him 6:01-6:23 while it
 killed Felesta; melee never settle nearer a centre than their goal (CB/CC closest 8.01). Phases 1 and 2
 keep 4.5/8, melee on him there decide the push. The stand is held per bot while the burrower stays within
@@ -1413,11 +1415,11 @@ personal burst is unrestricted.
   taunts the side tank was dead within 20 s, and B's and C's first phase 3 side tank deaths came 17-20 s
   later (medians from phase 3).
 - Heroic phase 3's waves outlive the 45 s timer: the first lived 49-69 s in the 2026-11-26 evening
-  pools (CT, CU, CV 39-42 s), so the next lands with a median 2 of its 4 alive (CT, CU, CV none). A
-  held burrower swings from up to about 5.5 yd, past the 5 yd settle reach, and in phase 3 parks
-  5.0-5.5 yd from a mostly standing side tank for 9-41% of its held time (phase 1 3-9%, the kills 12%),
-  part of why its side's focus sits empty for 41-66% of it (phase 1 32-38%, the kills 49%): melee
-  spent a median 74% and ranged 47% of that wave's life on him (CT, CU, CV 48-53% and 19-38%).
+  pools (CT, CU, CV 39-42 s), so the next lands with a median 2 of its 4 alive (CT, CU, CV none). Its
+  side's focus sat empty for 41-66% of it (phase 1 32-38%, the kills 49%), partly while held burrowers
+  parked 5.0-5.5 yd from a mostly standing side tank, in melee range but past the 5 yd settle reach
+  then in use, for 9-41% of their held time (phase 1 3-9%, the kills 12%): melee spent a median 74%
+  and ranged 47% of that wave's life on him (CT, CU, CV 48-53% and 19-38%).
 - A dead side tank's burrowers walk off the patches onto non-tanks, and under 80% there they burrow back
   to full, so no focus takes them (CB #2 79 → 97%); a lone side tank can't take four.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
@@ -1771,7 +1773,7 @@ he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag
     target's Shadow Strike left out) and each `focusdue` drop with the focus still sampled.
   - per burrower when it came up and whether it died inside 30 s, counted per wave, per `focus` pick its
     seconds since it came up and distance to the nearest side tank and patch (flagged `before its tank`
-    unless a tank within 5 yd has it or it is under 10%), per burrower held on a side tank its median
+    unless a tank within 5.8 yd has it or it is under 10%), per burrower held on a side tank its median
     distance from that side's patch centre, `sidetank` `gather` and `mstand` rows.
   - per submerge where it went under, the nearest patch, patches alive, its side tank alive and how far,
     its target (pets and ghouls as "Name (Owner)") and why it could go under.
@@ -1925,8 +1927,9 @@ Caveats:
 - **A leg starts on his first sample flagged moving**, so it misses up to one snapshot of walk.
 - **Creature auras are never recorded**, so a burrower's submerge is read as its health going back to
   full, after 5 s unsampled or as a 15-point jump, and its Permafrost as its distance from a
-  Permafrost centre: 6 yd plus its own size, the core's 0.389 default since its display has none,
-  not a player's 1.5.
+  Permafrost centre: 6 yd plus 0.389 for its size, though its combat reach is 3 ([Adds](#adds)), so
+  this likely undercounts. The phase 3 ring, healer reach and melee-on-unheld reads also still take
+  its melee range as 5 yd.
 
 Baselines:
 
