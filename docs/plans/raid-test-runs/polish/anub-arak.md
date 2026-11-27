@@ -85,10 +85,8 @@ Window 55 (r7): A 1 kill (toc1, 3 deaths), medians A 5.9, B 11.7, C 19.6%.
    between logged rows, unproven.
 7. A running defensive blocks a ready long one (shared `RaidTankDefensive.cpp`,
    every boss using it pulled again).
-8. Reader: constants assume a burrower reach of 0.389: `MELEE_YD` 5 (phase 3
-   ring, healer reach, melee on unheld burrowers; the code's ring is 5.58) and
-   `BURROWER_PERMAFROST_REACH` 6.389 (its on-frost share likely undercounts).
-   Unfixed (r11).
+8. Reader: `BURROWER_PERMAFROST_REACH` 6.389 assumes a burrower reach of
+   0.389, not 3 (its on-frost share likely undercounts). Unfixed (r11).
 
 **Fixes in place.**
 
@@ -191,8 +189,9 @@ change in A).
   the side focus, `AnubarakBurrowerNear` and `AnubarakLooseBurrowerReaches`.
   `ANUBARAK_FOCUS_SETTLE` removed from `AnubarakCommon.h`. Every phase and
   difficulty, 10 and 25, one path with or without a real player.
-- Reader: `FOCUS_SETTLE` = 3 + 1.5 + 4/3 (2D, no leeway), its printouts at
-  5.8 yd, test updated.
+- Reader: `MELEE_YD` and `FOCUS_SETTLE` = 3 + 1.5 + 4/3 (2D, no leeway), so
+  the settle reads, melee on unheld burrowers, healer reach and the phase 3
+  ring (5.58, as the code's) agree; printouts at 5.8 yd, tests updated.
 - Boss doc: the burrower's reach under Adds, the settled rule, the phase 3
   ring at 5.58 yd, the reader caveat, Known gaps.
 - No shared code.

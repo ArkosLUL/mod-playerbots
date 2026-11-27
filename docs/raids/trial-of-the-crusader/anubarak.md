@@ -1799,8 +1799,8 @@ he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag
     area spell with it within 11.5 yd); each Bladestorm's burrower closest over the spin, inside 9.5 yd
     flagged.
   - each pulled-off burrower's seconds until a tank had it back and the taunt that did it.
-  - per melee bot the seconds on a burrower no tank within 5 yd held, by `anub.dps` (BK-BN 14-36 s, about
-    70% `loose`).
+  - per melee bot the seconds on a burrower no tank within 5.8 yd held, by `anub.dps` (BK-BN at 5 yd
+    14-36 s, about 70% `loose`).
   - per heroic phase 3 focus pick its depth from the nearest centre, the phase 3 ring's reach and its
     side's melee on it.
   - `anub.dps` `capped` rows per ranged bot.
@@ -1864,8 +1864,8 @@ he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag
     tank the seconds with no healer within 40 yd.
   - each bot paladin's `toc.aura` seconds per resistance, a tank on one flagged.
   - each healer's first `hbehind` `go` and the seconds until it stood at its stand (`hstand` `hold`,
-    under 1.5 yd in 1 s), and each burrower within 5 yd of a healer in phase 3 with no step from its exit
-    or emerge within 7.5 yd of a Permafrost centre.
+    under 1.5 yd in 1 s), and each burrower within 5.8 yd of a healer in phase 3 with no step from its
+    exit or emerge within 7.5 yd of a Permafrost centre.
   - per side tank its phase 3 seconds with under 2 living healers within 40 yd, each stretch of 0.5 s+
     with its move rows' `by` from 6 s before.
   - a healing table per phase on Warcraft Logs' rules (effective plus absorbs to the shield's caster,
@@ -1928,8 +1928,7 @@ Caveats:
 - **Creature auras are never recorded**, so a burrower's submerge is read as its health going back to
   full, after 5 s unsampled or as a 15-point jump, and its Permafrost as its distance from a
   Permafrost centre: 6 yd plus 0.389 for its size, though its combat reach is 3 ([Adds](#adds)), so
-  this likely undercounts. The phase 3 ring, healer reach and melee-on-unheld reads also still take
-  its melee range as 5 yd.
+  this likely undercounts.
 
 Baselines:
 

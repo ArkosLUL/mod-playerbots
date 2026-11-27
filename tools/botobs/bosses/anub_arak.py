@@ -490,13 +490,12 @@ RESTART_GAP_MS = (3000, 5000)
 RESTART_TANK_YD = SPIKE_PATCH_REACH + 5.25
 SPIKE_ROUTE_CLEARANCE = radius("ANUBARAK_SPIKE_ROUTE_CLEARANCE")
 BURROWER_COMBAT_REACH = 3.0
-FOCUS_SETTLE = BURROWER_COMBAT_REACH + 1.5 + 4.0 / 3.0
+MELEE_YD = BURROWER_COMBAT_REACH + 1.5 + 4.0 / 3.0
+FOCUS_SETTLE = MELEE_YD
 FOCUS_LOW_PCT = radius("ANUBARAK_FOCUS_OFF_FROST_PCT")
 # ANUBARAK_KITE_GATHER_CLEARANCE, a sum radius() doesn't read: a kite ending nearer hands the spike to the
 # gather
 KITE_END_GATHER_YD = 20.0
-# Permafrost's target search adds only the target's size. A burrower's display has no combat reach, so
-# it gets the core's 0.389 default, not the 1.5 of ANUBARAK_PERMAFROST_SLOW_REACH's player.
 BURROWER_PERMAFROST_REACH = 6.0 + 0.389
 
 # Not constants in the module. The Web Door is GO 195485 and shuts at the engage. Before the floor
@@ -713,8 +712,6 @@ THIN_COVER_HEALERS = 2
 THIN_COVER_MERGE_MS = 700
 THIN_COVER_SHOWN_MS = 500
 THIN_COVER_WALK_MS = 6000
-# NOMINAL_MELEE_RANGE: a burrower this close to a healer can hit it
-MELEE_YD = 5.0
 TANK_DEATH_LOOKBACK_MS = 12000
 TANK_DEATH_TOP_MS = 6000
 HEALTH_PAIR_MS = 400
@@ -5546,7 +5543,7 @@ def loose_burrower_time(trace: Trace, samples: Samples | None = None) -> dict[in
 
 def show_loose_burrowers(trace: Trace, samples: Samples) -> None:
     rows = loose_burrower_time(trace, samples)
-    print(f"  melee bot seconds on a burrower no tank within {MELEE_YD:.0f} yd held, by anub.dps then: " + ("; ".join(
+    print(f"  melee bot seconds on a burrower no tank within {MELEE_YD:.1f} yd held, by anub.dps then: " + ("; ".join(
         f"{trace.name(guid)} {sum(held.values()) / 1000:.1f} s ("
         + ", ".join(f"{branch} {ms / 1000:.1f}" for branch, ms in held.most_common()) + ")"
         for guid, held in sorted(rows.items(), key=lambda item: -sum(item[1].values()))) or "none"))
@@ -7939,7 +7936,7 @@ def show_healers(trace: Trace) -> None:
               for row in walks) or "none"))
     reaches = healer_reaches(trace, samples)
     clear = [row for row in reaches if not row["crossed"]]
-    print(f"  burrowers within {MELEE_YD:.0f} yd of a healer in phase 3: {len(reaches)}; with no step from the exit"
+    print(f"  burrowers within {MELEE_YD:.1f} yd of a healer in phase 3: {len(reaches)}; with no step from the exit"
           f" or the emerge\n  within {PERMAFROST_SLOW_REACH} yd of a Permafrost centre: " + (", ".join(
               f"{short(trace, row['guid'])} {trace.name(row['healer'])} {clock(row['t'])}"
               + (" after an emerge" if row["emerged"] else "") + (" on it" if row["target"] == row["healer"] else "")
