@@ -219,23 +219,24 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
                   return left->GetGUID() < right->GetGUID();
               });
 
-    std::vector<Creature*> seats;
-    for (Creature* block : blocks)
-    {
-        HodirHelperKind const kind = GetHodirHelperKind(block);
-        uint32 const want = kind == HodirHelperKind::Mage     ? ULDUAR_HODIR_MAGE_BLOCK_BREAKERS
-                            : kind == HodirHelperKind::Shaman ? ULDUAR_HODIR_SHAMAN_BLOCK_BREAKERS
-                                                              : 1;
-        for (uint32 i = 0; i < want; ++i)
-            seats.push_back(block);
-    }
-
     bool const earlyIced = std::any_of(blocks.begin(), blocks.end(),
                                        [](Creature* block)
                                        {
                                            HodirHelperKind const kind = GetHodirHelperKind(block);
                                            return kind == HodirHelperKind::Mage || kind == HodirHelperKind::Shaman;
                                        });
+
+    std::vector<Creature*> seats;
+    for (Creature* block : blocks)
+    {
+        HodirHelperKind const kind = GetHodirHelperKind(block);
+        uint32 const want = kind == HodirHelperKind::Mage     ? ULDUAR_HODIR_MAGE_BLOCK_BREAKERS
+                            : kind == HodirHelperKind::Shaman ? ULDUAR_HODIR_SHAMAN_BLOCK_BREAKERS
+                            : kind == HodirHelperKind::Priest ? (earlyIced ? 1 : 0)
+                                                              : 1;
+        for (uint32 i = 0; i < want; ++i)
+            seats.push_back(block);
+    }
 
     size_t const total = candidates.size();
     size_t budget = std::min<size_t>(

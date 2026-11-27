@@ -1058,3 +1058,63 @@ and the fix not small.
 **Questions (user).** None new; R11 Q2 returns in R13 with window 56's figures.
 
 **Shared code touched:** none.
+
+## Round 13 (2026-11-26, on Custom 709f739bb)
+
+**Data.** `window57-hodir.md` (session scratchpad `window57/window57/`, build `42db19dba`, 30 of 30 valid, no
+freeze) and `hodir-hm-57.txt` (the cache per pull), against `window55d-hodir.md` (`82c682723`). All 60 traces re-read
+(scratch): pace per freeze cycle, `--walk`, `--blocks`, snapshot gaps, helper block health against breaker seats.
+Deaths per pull: uld3 3, uld7 3, uld8 2, uld24 2, uld1, uld13, uld28, uld19, uld11, uld15 1 each, the rest 0.
+
+**Stop rules.** Not polished: cache kept A 2, B 6, C 4 of 10. Not stuck: R11 and R12 each held their target.
+
+**Which of R11 and R12 cost the cache: neither; a starved server did.** A RaidObs snapshot goes out on the first map
+update past 250 ms (`RaidObsLifecycle.cpp:492-511`), so its gap is the map update time once that runs longer. Pulls
+3-14 by start (uld2, uld14, uld9, uld4, uld1, uld3, uld7, uld8, uld13, uld10, uld28, uld24; runs 19:26-19:31) ran at
+a 360-666 ms median gap (p90 770-998), the other 18 at 261-288, w55d at 238-291; the Hodir job overlapped Freya 25n
+(job 8), Flame Leviathan 10n (job 7) and the Auriaya filler (job 10). Starved: 0-3:00 pace 195k, 1 kept, misses
+3.6-26.1%, 13 deaths. Unstarved: 238k (w55d's unstarved 233k), 11 of 18 kept (15 of 27), 3 deaths.
+
+**R11 verdict** (unstarved, A / B / C, w55d in brackets): re-aims 2.5 / 2.6 / 2.6 a pull (7.9 / 9.7 / 7.8); his
+walking 254 / 275 / 243 yd (271 / 295 / 278), 32 yd of it after re-aims (~80); melee out of reach 25.9 / 30.2 / 26.6%
+(25.0 / 30.0 / 26.5), him walking 9.4 / 10.3 / 9.5 points (8.9 / 11.9 / 9.8). Held on the re-aims; the walking target
+(≤20 yd) is missed, and melee uptime did not move. No new tank death from it.
+
+**R12 verdict:** ranged on last-wave ice 0 in all 30 pulls (w55d 28 / 74 / 30 a pull); boss dps from the third
+landing to 3:00 225k / 274k / 267k (242k / 201k / 242k). Held; B, which spent most there, gained most (4 → 5 of 7).
+A's 4 unstarved pulls ran slower throughout (234k / 232k / 225k a freeze cycle), uld19 with an idle melee.
+
+**Idle bots** (all 5 Biting Cold deaths): uld3 Uldzat, uld7 Uldbar, uld8 Uldcar, uld19 Uldnar, uld28 Uledam (rogues,
+feral druids, a death knight tank), dead 0:25-0:32 at 6-7 stacks. Each kept target 0 and never left its drop spot; in
+uld19 Uldnar logged 16 actions from 40 s before the pull to its death against 121 for a neighbour, `hodir set dps
+priority action` OK every
+~12 s, then `loot roll`, `avoid aoe`. The same start shows in 8 Auriaya pulls of the same hours (1-4 melee each, often
+roster slot `ar`, the feral druid) and in no w55d Hodir pull. Not Hodir code (the bot never reaches the encounter's
+movers): the orchestrator's call (DC refresh or bot AI under load).
+
+**Q1 numbers** (the user's R11 Q2, unstarved pulls): late breakers spent 74 ranged bot-seconds a pull before 3:00
+(33-106; w55d 73), druid blocks 32, priest 34. At 14.1k a second on him (11.1-16.3) that is ~1.0 M, +5.8k over
+0-3:00, 2.5% of his health. Melt Ice does not free those blocks soon: unseated druid and priest blocks lose 3.0-5.2% a
+second after the first mage is free (seated ones 7-10). Those still up when the last mage or shaman is freed hold a
+median 77% (druid) / 70% (priest) and die 6.8 / 6.7 s later; at 4% a second they would take a median ~10 / ~9 s more
+(p90 ~15). At R9's Starlight sizing (−0.5k for 2.8 s later) that costs ~1.5-2k.
+
+**Change:** reader only. `--pace` prints the 0-3:00 map update gap; the banner flags one over 350 ms
+(`STARVED_GAP_MS`); `--deaths` tags a victim that never had a target nor moved 1 yd since the pull (`idle_since_pull`).
+Tests in `tests/test_botobs.py`. Boss doc: § Pace (starved server, R11/R12 figures, late blocks), Melt Ice paragraph,
+the re-aim bullet, "What a trace answers".
+
+**Next window should show:** no strategy change, so judge R11 + R12 on a Hodir run whose banners carry no starved
+flag: about the unstarved 11 of 18 (A ~5, B ~7, C ~6 of 10), still short of 8 each; no Biting Cold death unless
+`--deaths` tags it idle.
+
+**Questions (user).**
+1. *Late breakers, again (your R11 Q2).* Once both mages and shamans are free, 3 ranged still break druid and priest
+   blocks: 74 ranged bot-seconds a pull before 3:00, ~+5.8k over 0-3:00 if they shot Hodir instead (2.5% of his
+   health; the unstarved misses were 0.4, 1.1, 2.3, 2.4, 4.0, 12.0 and 13.7%). R11 said Melt Ice frees those blocks
+   anyway; window 57 says it does not: without breakers they would stay up a median ~9-10 s longer. Options: (a)
+   keep as is; (b) no late breakers, net ~+4k, druids and their Starlight ~10 s later each cycle; (c) late breakers on
+   druid blocks only, priest blocks left to Melt Ice, net ~+2.5-3k, Starlight untouched, priest heals ~9 s later.
+   *Recommended: (c)*; it converts uld25 and maybe uld27 without betting on Starlight.
+
+**Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests only).

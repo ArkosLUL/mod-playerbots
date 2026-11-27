@@ -16,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import at, frames, guids_of_entry, track  # noqa: E402
-from raidobs.probes import emitted_keys, silent_keys  # noqa: E402
+from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
 NPC_HODIR = 32845
@@ -371,6 +371,23 @@ def receiver_fate(start: int, got: int | None, other: bool) -> str:
         return "other cloud" if other else "none"
     pulse = round((got - start) / 1000)
     return "pulse 1-3" if pulse < STORM_GATHER_TICK else "pulse 4" if pulse == STORM_GATHER_TICK else "pulse 5+"
+
+
+def dealt_between(rows: list[tuple[int, int]], low: int, high: int) -> int:
+    times = [when for when, _ in rows]
+    first = bisect.bisect_left(times, low)
+    last = bisect.bisect_right(times, high) - 1
+    return rows[last][1] - rows[first][1] if last > first else 0
+
+
+def late_ice_by_kind(windows: dict[int, list[tuple[int, int, int]]], kinds: dict[int, str], blocks: set[int],
+                     since: int, stop: int) -> collections.Counter:
+    late: collections.Counter = collections.Counter()
+    for rows in windows.values():
+        for low, high, block in rows:
+            if block in blocks:
+                late[kinds.get(block, "?")] += covered([(low, high)], since, stop)
+    return late
 
 
 def cycle_clouds(starts: list[int], landings: list[tuple[int, int]]) -> list[list[tuple[int, float]]]:
@@ -1472,6 +1489,27 @@ def show_storm(trace: Trace) -> None:
               f" {on_gather} of {len(powered)}")
         print("  what they got: " + ", ".join(f"{fate} {fates[fate]}" for fate in RECEIVER_FATES))
 
+    dealt = track(trace, dealers, ("t", "dealt"))
+    by_role: dict[str, list[float]] = {role: [0, 0, 0, 0.0] for role, _ in ROLE_TAGS}
+    for guid, spans in holder_spans(trace, "hodir.receiver", end).items():
+        rows = dealt.get(guid, [])
+        if guid not in dealers or not rows:
+            continue
+        own = dealt_between(rows, 0, end) / max(1, end)
+        for carrier, low, high in spans:
+            high = min(high, end)
+            if not carrier.isdigit() or high <= low:
+                continue
+            tally = by_role.setdefault(trace.role(int(carrier)), [0, 0, 0, 0.0])
+            tally[0] += 1
+            tally[1] += high - low
+            tally[2] += dealt_between(rows, low, high)
+            tally[3] += own * (high - low)
+    print("  receivers latched, by carrier role: " + "; ".join(
+        f"{role} {int(n)}" + (f" for {ms / 1000:.0f} bot-seconds, dealing {got / ms:.1f}k a second against their"
+                              f" own {own / ms:.1f}k" if ms else "")
+        for role, (n, ms, got, own) in by_role.items()))
+
     boss = boss_guid(trace)
     starts = [0] + [cast + FREEZE_LANDS_MS + 1000 for cast in (freeze_casts(trace, boss) if boss is not None else [])
                     if cast + FREEZE_LANDS_MS + 1000 < end]
@@ -1744,8 +1782,11 @@ def show_blocks(trace: Trace) -> None:
         if on_ice or overlaps:
             tail = ""
             if on_ice:
+                late = late_ice_by_kind(targets, kinds, {guid for guid, _ in batch}, max(early), stop) if early else {}
+                split_late = ", ".join(f"{kind} {ms / 1000:.0f}s" for kind, ms in sorted(late.items()) if ms)
                 tail = (f", {after / 1000:.0f}s of it after the last mage was free, {after_early / 1000:.0f}s after"
-                        f" the last mage and shaman" if mages else " (no mage block named in this trace)")
+                        f" the last mage and shaman" + (f" ({split_late})" if split_late else "")
+                        if mages else " (no mage block named in this trace)")
             if overlaps:
                 tail += f", {closing / 1000:.0f}s in the cache's last {LAST_WAVE_CACHE_MS // 1000}s"
             print(f"    bots on ice {on_ice / 1000:.0f}s{tail}")
