@@ -386,6 +386,7 @@ PILE_SWING_WEIGHT = 10
 PILE_STACK_WEIGHT = 18
 EMPOWERED_MAX_STACKS = 9
 PILE_DEATH_LOOK_MS = 10000
+PILE_SIDES = ("heavier", "tied", "lighter", "alone", "off a pile")
 # ULDUAR_YOGG_SARON_PHASE_3_RANGED_STANDBY_SPOTS in the module's order, the ranged spot turned -15, +15,
 # -30 and +30 degrees round Yogg, and the clearance from a live Crusher that sends the ranged there.
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
@@ -3941,6 +3942,42 @@ def lighter_split(pairs: list[tuple[int, int]]) -> tuple[int, int, int]:
     return lighter, tied, len(pairs) - lighter - tied
 
 
+def pile_side(weights: dict[int, int], tank: int | None) -> str:
+    """Where `tank`'s pile stands against the heaviest other living tank's: heavier, tied or lighter; `off a pile`
+    for a Guardian on no living tank, `alone` with no other tank up."""
+    if tank not in weights:
+        return "off a pile"
+    rest = [weight for other, weight in weights.items() if other != tank]
+    if not rest:
+        return "alone"
+    top = max(rest)
+    return "heavier" if weights[tank] > top else "tied" if weights[tank] == top else "lighter"
+
+
+def ranged_pile_damage(ranged_rows: dict[int, list[list]], victims: dict[int, list[list]],
+                       tank_rows: dict[int, list[list]], start: int, stop: int,
+                       fresh_ms: int = 1500) -> collections.Counter:
+    """Ranged damage into Guardians from `start` to `stop`, by the side (`pile_side`) of the pile the Guardian sat on
+    at the start of each snapshot step, read off each bot's dealt column and target."""
+    sides: collections.Counter = collections.Counter()
+    weights_at: dict[int, dict[int, int]] = {}
+    for own in ranged_rows.values():
+        steps = [row for row in own if len(row) > 12 and start <= row[0] < stop]
+        for previous, row in zip(steps, steps[1:]):
+            gain = row[12] - previous[12]
+            if gain <= 0 or gain > 200000 or previous[8] not in victims:
+                continue
+            aimed = row_before(victims[previous[8]], previous[0])
+            if not aimed or previous[0] - aimed[0] > fresh_ms:
+                continue
+            when = previous[0]
+            if when not in weights_at:
+                weights_at[when] = {tank: pile_weight(victims, tank, when) for tank, rows in tank_rows.items()
+                                    if (mine := row_before(rows, when)) and mine[6] > 0}
+            sides[pile_side(weights_at[when], aimed[8])] += gain
+    return sides
+
+
 def pile_spot_gap(rows: list[list], start: int, stop: int, assigned: str | None) -> tuple[str, float] | None:
     own = [row[2:4] for row in rows if start <= row[0] < stop and row[6] > 0]
     if not own:
@@ -5405,6 +5442,15 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
     print(f"      every take     : by the lighter pile {split[0]}, tied {split[1]}, heavier {split[2]}: "
           + ", ".join(f"{trace.name(tank)} {heavier[tank][0]} ({heavier[tank][1]} with the lighter tank's taunt"
                       f" cooling)" for tank in order if tank in heavier))
+    ranged = {guid: rows.get(guid, []) for guid in roster if trace.role(guid) == "ranged" and guid not in trace.humans}
+    sides = ranged_pile_damage(ranged, victims, {tank: rows.get(tank, []) for tank in tanks}, start, fell)
+    total = sum(sides.values())
+    picks = collections.Counter(str(rec.get("txt", "")).split(" ", 1)[0] for rec in notes(trace, "yogg.p3pile")
+                                if start <= rec["t"] < fell)
+    if total or picks:
+        shares = ", ".join(f"{side} {sides[side] * 100 / total:.0f}%" for side in PILE_SIDES if sides[side])
+        print(f"      ranged by pile : into Guardians {total / 1e6:.1f}M, {shares or '-'};"
+              f" yogg.p3pile picks {dict(picks) or '-'}")
     for key in ("yogg.tankshed", "yogg.tankloh", "yogg.vigilance"):
         picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, key) if start <= rec["t"] <= stop)
         if picks:

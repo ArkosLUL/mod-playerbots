@@ -29,6 +29,11 @@ inline int Weight(int empoweredStacks)
     return SWING_WEIGHT + EMPOWERED_STACK_WEIGHT * std::clamp(empoweredStacks, 0, EMPOWERED_MAX_STACKS);
 }
 
+inline bool HitsFirst(unsigned pileWeight, unsigned health, unsigned otherPileWeight, unsigned otherHealth)
+{
+    return pileWeight != otherPileWeight ? pileWeight > otherPileWeight : health < otherHealth;
+}
+
 struct Facing
 {
     float heading = 0.0f;
