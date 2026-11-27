@@ -141,7 +141,7 @@ itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAG
 `ULDUAR_HODIR_MAGE_BLOCK_BREAKERS` **5** a mage block, `_SHAMAN_BLOCK_BREAKERS` **3** a shaman
 block, one each for druid and priest, inside the 8-breaker budget, which always leaves
 `_HELPER_BLOCK_MIN_FREE` 2 of the ranged present on him (a 10-man's three face four blocks, one
-breaker at a time) — **and drops to `_LATE_BLOCK_BREAKERS` 2, one a druid block, once no mage or
+breaker at a time) — **and drops to `_LATE_BLOCK_BREAKERS` 2, one per druid block, once no mage or
 shaman block is left**, since nothing still on ice holds up the next fire or cloud: with the drop
 keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the ranged group's whole fight,
 went on ice after the last mage was already free. **Late priest blocks are left to Melt Ice**
@@ -539,7 +539,7 @@ for **22%**.
   latches nobody**: the tank holds him, not the rally, so its receivers walked between an empty rally
   and their job for the cloud's 30 s. In window 59 (~1 tank cloud a pull) 132 such latches drew 28
   Storm Power from those clouds, for 55-78 bot-seconds a pull at 4-6k a second under the receivers'
-  own rate; 1.2-1.55 M in the worst pulls, nine melee through uld25's first fire window. Its pulse
+  own rate; 1.1-1.55 M in the worst pulls, nine melee through uld25's first fire window. Its pulse
   still buffs whoever stands within 3 yd of the tank. **Carrier and
   receivers walk to the rally point itself.** `MoveInside` parks each bot at its own follow angle on
   a 2 yd ring, so once `GetFollowAngle` spread the raid (`61011f323`) a carrier and a receiver

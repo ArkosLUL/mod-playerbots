@@ -128,16 +128,17 @@ Storm Power 27% (melee carried 6 of 11 clouds) and spent 47 s on late priest ice
 
 **Failure picked: receivers latched on a tank's cloud (bug).** `LatchHodirStormReceivers`
 (`Jobs/HodirStorm.cpp:94-155`) latched dealers on every cloud that landed, a tank carrier's too, but a tank never
-holds a rally: `HodirTick.cpp:33-34` seeds none for a tank and `IsHodirStormCloudSpreadDue` (`:208-217`) is false
-for one, as the boss doc says ("tanks never carry"). Receivers walk to where the tank stood at landing while it holds
-him elsewhere; once pulse 4 has passed, `msToWalk` stays negative, so `reach melee` or the position node pulls them
-out and `hodir collect storm power` walks them back, for the cloud's 30 s. uld10 Uldeaf (rogue): rally (2006.4,
--235.1), melee spot (2002.5, -243.1), a round trip every ~1.1 s from 0:22 to 0:48, 2.5k a second against its own
-8.8k. uld25: nine melee on the main tank's cloud 0:19.8-0:49.9, through the first fire window and lust, 2.4-6.7k a
-second against 7-16k: 1.55 M, the whole 1.65 M miss. Window 59: 132 latches on tank clouds (A 43, B 44, C 45) drew
-28 Storm Power from those clouds; latched 78 / 55 / 77 bot-seconds a pull at 5.3 / 6.9 / 6.9k a second against the
-same bots' 11.2 / 12.7 / 10.7k: 0.46 / 0.32 / 0.29 M a pull, 1.1-1.55 M in uld25, uld20, uld13, uld21, uld9. It
-alone covers the misses uld25 (A) and uld20 (B, 0.93 M short), and nearly cost uld9 and uld21 (kept by 1.6 / 1.8 s).
+holds a rally: `HodirTick.cpp:33-34` seeds none for a tank and `IsHodirStormCloudSpreadDue`
+(`HodirStorm.cpp:208-217`) is false for one, as the boss doc says ("tanks never carry"). Receivers walk to where the
+tank stood at landing while it holds him elsewhere; once pulse 4 has passed, `msToWalk` stays negative, so
+`reach melee` or the position node pulls them out and `hodir collect storm power` walks them back, for the cloud's
+30 s. uld10 Uldeaf (rogue): rally (2006.4, -235.1), melee spot (2002.5, -243.1), a round trip every ~1.1 s from
+0:22 to 0:48, 2.5k a second against its own 8.8k. uld25: nine melee on the main tank's cloud 0:19.8-0:49.9,
+through the first fire window and lust, 2.4-6.7k a second against 7-16k: 1.55 M, the whole 1.65 M miss. Window 59:
+132 latches on tank clouds (A 43, B 44, C 45) drew 28 Storm Power from those clouds; latched 78 / 55 / 77
+bot-seconds a pull at 5.3 / 6.9 / 6.9k a second against the same bots' 11.2 / 12.7 / 10.7k: 0.46 / 0.32 / 0.29 M a
+pull, 1.1-1.55 M in uld25, uld20, uld13, uld21, uld9. It alone covers the misses uld25 (A) and uld20 (B, 0.93 M
+short), and nearly cost uld9 and uld21 (kept by 1.6 / 1.8 s).
 
 **Fix.** `LatchHodirStormReceivers` skips a tank carrier (`PlayerbotAI::IsTank`, by spec for a player); its pulse
 still buffs whoever stands within 3 yd. Cost: at most the 28 gathered Storm Power (~0.15 M each), net ~+2.0 / +0.7 /
