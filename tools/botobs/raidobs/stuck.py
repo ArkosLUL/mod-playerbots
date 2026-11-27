@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 
-from .trace import Trace, clock, first_deaths, roster_guids
+from .trace import Trace, clock, first_deaths, roster_guids, untargeted_proc
 
 
 def position_runs(track: list, tol: float, min_ms: int) -> list:
@@ -115,7 +115,7 @@ def idle_windows(trace: Trace, min_ms: int) -> list[dict]:
 
     casts: dict = defaultdict(list)
     for rec in trace.of("cast"):
-        if rec.get("s") in roster:
+        if rec.get("s") in roster and not untargeted_proc(trace, rec):
             casts[rec["s"]].append(rec["t"])
 
     holding: dict = defaultdict(list)

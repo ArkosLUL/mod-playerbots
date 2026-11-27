@@ -7,6 +7,7 @@ import re
 REPO = pathlib.Path(__file__).resolve().parents[3]
 SRC_ROOT = REPO / "src"
 RAID_ROOT = SRC_ROOT / "Ai" / "Raid"
+PROC_CATALOGUE = REPO / "tools" / "botobs" / "fixtures" / "untargeted-procs.json"
 # env/ belongs to the server checkout two levels up, not to this module
 LOG_ROOT = REPO.parents[1] / "env" / "dist" / "logs" / "botobs"
 

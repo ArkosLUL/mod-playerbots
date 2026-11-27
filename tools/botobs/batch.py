@@ -11,6 +11,7 @@ disk. This makes the corpus the unit of analysis instead of the pull.
     batch.py --boss thorim --valid  only the pulls that count as evidence
     batch.py --census               validity and outcome totals, no per-trace rows
     batch.py --probes               probe keys declared in source that never reach a trace
+    batch.py --procs                untargeted raid procs missing from the proc catalogue
     batch.py --verify               roll up the invariant checks across the selection
     batch.py --boss X --split-at R  did the change help: pulls built before R against after
 
@@ -20,6 +21,7 @@ outside the log dir - pass its directory as an extra positional and it joins the
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import sys
 from collections import Counter
@@ -27,11 +29,13 @@ from collections import Counter
 from raidobs.corpus import find_traces, pull_time
 from raidobs.encounter import encounter_of
 from raidobs.metrics import Side, show_compare, trace_metrics
-from raidobs.paths import LOG_ROOT, REPO
+from raidobs.paths import LOG_ROOT, PROC_CATALOGUE, REPO
 from raidobs.probes import silent_keys
-from raidobs.trace import Trace, combat_deaths
+from raidobs.trace import Trace, combat_deaths, untargeted_proc
 from raidobs.validity import ON_ASK, decidable_kinds, inspect, resolve_since
 from raidobs.verify import verify_checks
+
+CATALOGUED_PROCS = frozenset(int(spell) for spell in json.loads(PROC_CATALOGUE.read_text(encoding="utf-8")))
 
 # One letter per disqualifier for the row table. Not the first letter of the kind: hardmode-off and
 # human-in-raid would collide, and those two are the pair most worth telling apart.
@@ -44,6 +48,12 @@ FLAG = {"stale-build": "S", "hardmode-off": "M", "human-role": "R", "human-in-ra
 
 def decidable(row: dict, decisive: set[str]) -> list[tuple[str, str]]:
     return [w for w in row["warnings"] if w[0] in decisive]
+
+
+def uncatalogued_procs(trace: Trace) -> dict[int, tuple[str, int]]:
+    counts = Counter(rec.get("sp", 0) for rec in trace.of("cast")
+                     if untargeted_proc(trace, rec) and rec.get("sp", 0) not in CATALOGUED_PROCS)
+    return {spell: (trace.spell(spell), count) for spell, count in counts.items()}
 
 
 def row_for(trace: Trace, ref, with_metrics: bool = False) -> dict:
@@ -70,6 +80,7 @@ def row_for(trace: Trace, ref, with_metrics: bool = False) -> dict:
         "deaths": len(combat_deaths(trace)),
         "truncated": trace.truncated,
         "keys": Counter(rec.get("k", "") for rec in trace.of("note")),
+        "procs": uncatalogued_procs(trace),
         "built": facts["built"],
         "pulled": pull_time(trace.path),
         "metrics": trace_metrics(trace) if with_metrics else None,
@@ -164,6 +175,24 @@ def show_probes(rows: list[dict]) -> None:
             print(f"           {boss:<18} {entry}")
 
 
+def show_procs(rows: list[dict]) -> None:
+    found: dict[int, list] = {}
+    for row in rows:
+        for spell, (name, count) in row["procs"].items():
+            entry = found.setdefault(spell, [name, 0, 0])
+            entry[1] += count
+            entry[2] += 1
+
+    print(f"\nprocs      {len(found)} untargeted raid proc(s) missing from {PROC_CATALOGUE.name}")
+    if found:
+        print(f"           {'rows':>7} {'pulls':>5}  spell")
+    for name, count, pulls in sorted(found.values(), key=lambda entry: (-entry[2], -entry[1], entry[0])):
+        print(f"           {count:7d} {pulls:5d}  {name}")
+    blind = sum(1 for row in rows if row["v"] == 16)
+    if blind:
+        print(f"\n           {blind} v16 trace(s) wrote only the procs a reader matched, so they cannot show one")
+
+
 def read_rows(paths: list[pathlib.Path], ref, with_metrics: bool) -> list[dict]:
     # Reading the corpus takes minutes, so say where it is - but only to a terminal, since the
     # carriage returns turn a redirected run into one long line.
@@ -197,6 +226,8 @@ def main() -> int:
     parser.add_argument("--verify", action="store_true", help="roll up the invariant checks")
     parser.add_argument("--probes", action="store_true",
                         help="probe keys declared in source that never reach a trace")
+    parser.add_argument("--procs", action="store_true",
+                        help="untargeted raid procs the traces carry and the proc catalogue lacks")
     parser.add_argument("--split-at", metavar="REF",
                         help="compare pulls built before REF against pulls built after it; REF reads "
                              "like --since")
@@ -258,6 +289,8 @@ def main() -> int:
         show_verify_rollup(rows)
     if args.probes:
         show_probes(rows)
+    if args.procs:
+        show_procs(rows)
 
     if args.baseline:
         return show_compare(Side(str(args.baseline), baseline_rows), Side("selection", rows))
