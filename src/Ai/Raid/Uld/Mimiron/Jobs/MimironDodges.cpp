@@ -104,11 +104,9 @@ bool IsMimironBarrageUp(PlayerbotAI* botAI)
            boss->HasAura(SPELL_P3WX2_LASER_BARRAGE_AURA_2);
 }
 
-bool IsMimironRocketDodgeDue(PlayerbotAI* botAI, Player* bot)
+bool IsMimironRocketDodgeDue(PlayerbotAI* /*botAI*/, Player* bot)
 {
-    Unit* boss = GetUldUnitByEntry(botAI, NPC_VX001);
-
-    if (!boss || !boss->IsAlive())
+    if (!IsNearMimironRoom(bot))
         return false;
 
     Creature* rocketStrikeN = bot->FindNearestCreature(NPC_ROCKET_STRIKE_N, ULDUAR_MIMIRON_ROOM_SEARCH_RANGE);

@@ -526,7 +526,8 @@ bool IsMimironSpreadWalkDue(PlayerbotAI* botAI, Player* bot)
 
     if (IsMimironTankAnchorSlot(botAI, bot))
     {
-        if (!IsMimironLegBombSafe(bot->GetPosition(), GetMimironFirefighterHazards(botAI), slot))
+        if (!IsMimironLegBombSafe(bot->GetPosition(), GetMimironFirefighterHazards(botAI), slot) ||
+            !IsMimironLegRocketSafe(bot->GetPosition(), GetMimironMarkers(botAI).rockets, slot))
             return false;
     }
     else if (GetMimironSlotApproaches(botAI, bot, slot, GetMimironFirefighterHazards(botAI)).empty())

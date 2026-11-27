@@ -1,6 +1,6 @@
 # Mimiron polish history
 
-Rounds 1-25 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
+Rounds 1-28 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
 
 ## Round 1 (build 02925e260, DC 5443dbc)
 
@@ -2878,3 +2878,80 @@ Water Spray 10 (uld30 3 in one lane at 5:31). P1 5.
 
 **Shared code:** none (Mimiron slots, screens and tolerance, reader and its test, findings doc, this
 log).
+
+## Round 28 (build 42db19dba, r27 built)
+
+**Data:** window 57 (`window57-mimiron.md`, 30 valid pulls, one per pool, no freeze, hard mode real in
+all 30), against window 56 (r26). Traces `603_125`-`603_161_mimiron_*` from its pulls table. Scratch
+`mim28/` (deaths by phase and mechanic, P2 deaths located, Rapid Burst cross ticks by carrier spot, P2
+leg landings, P2 intake by source); the reader's `--burst`, `--walk`, `--fire`, `--bomb`, `--p4pace`,
+`--phases` and the new `--mana` on all 60.
+
+| Pool | Out | Deaths |
+|---|---|---|
+| uld7 A | kill 11 | P2 Heat Wave 2; P4 mines 2, Hand Pulse 2, Flames, Frost Bomb; P3b 3 |
+| uld19 A | kill 6 | P4 mines 3, Hand Pulse, Rocket Strike; P3b mine |
+| uld22 A | wipe 33 | P2 3; P3 5 (Bomb Bots 3) over 201 s, P4 from 8:07; Berserk 25 |
+| uld25 A | wipe 33 | P2 melee 4 (Rapid Burst 3, 3:21-3:27); P4 169 s, done 9:55; Berserk 26 |
+| uld28 A | reset 1 | P2 Rapid Burst |
+| uld8 B | wipe 30 | P2 2; P4 Hand Pulse 16 from 7:52; Berserk 11 |
+| uld11 B | wipe 31 | P2 8 (Heat Wave 4, Rapid Burst 3); P3 7 over 207 s; P4 from 8:25 |
+| uld23 B | wipe 30 | P2 2; ACU down first at 8:43, Self Repair; Berserk 27 |
+| uld29 B | wipe 30 | P2 11 (Rapid Burst 6, Heat Wave 4); P3 17 (adds 15) over 324 s, no P4 |
+| uld3, 6, 9, 15, 30 C | kill 6-9 | P3 Water Spray 8; P4 mines 7, Plasma Ball 2; P2 4; Berserk 4 |
+| uld18 C | wipe 32 | P4 Flames 5; MK II Self Repair 9:34 with the ACU at 6.4%; Berserk 25 |
+| uld27 C | wipe 32 | P4 from 7:41, done 10:02; Berserk 27 |
+
+The other 14 were clean (0-5). Before Berserk: P2 43 (window 56 22 + P2b 5), P4 Hand Pulse 41 (B 27),
+mines 27, P3 Water Spray 25, P3 adds 25, Plasma Ball 12, P4 Flames 10.
+
+**Stop rules:** not polished (A 5, B 6, C 3). Not stuck: the P2 storm was picked in r27 (a question
+built) and now; Hand Pulse was never fixed in code.
+
+**Verdict on r27 (two clumps): not held; kept and fixed.** Its own checks: bursts reaching both clumps
+59 of 235 melee-carried casts (56: 184 of 243; A 20/78, B 19/74, C 20/83); melee and tanks hit a median
+6 of 11 a cast (as expected); melee P2 walking 19.6% (19.4), arc spread 8% (8.5); P2 a median 83 s (81).
+But the deaths it targeted rose: P2 Rapid Burst on melee and tanks 2 → 13 (A 1 → 4, B 1 → 7, C 0 → 2),
+all P2 deaths A 11 → 13, B 9 + 5 → 26 (uld29 11, uld11 8), C 2 → 4.
+
+**Root cause: melee leave the clumps for the wedge's half.** Melee-to-melee burst ticks fell 7,085 →
+5,729, but cross ticks doubled (melee>ranged 589 → 1,264, ranged>melee 601 → 1,205), ranged Rapid Burst
+intake +1.8M, melee flat. Melee-carried casts from the wedge's half of VX-001 rose 18 → 43, their ticks
+on ranged 405 → 1,078; 30 of those carriers stood within 13 yd of VX-001 (56: 13), 8 still under it.
+
+- Flames dodge (`Classes/MimironActions.cpp` `MimironDodgeFlamesAction::Execute`): a bot on its slot
+  aims the fan at its current target, VX-001 for melee, with an 8-12 yd hop from the 9 yd ring, and
+  `FleeFan` gets no sector screen: 518 of 920 P2 melee dodges ended on the wedge's half (56), 693 of
+  1,249 (57). A clump is one fire target: melee and tank P2 Flames 3.2M → 4.5M (+39%), dodges +37%.
+- Frost Bomb flee: the clump screen leaves each clump 90° of the fan, an empty fan swept unscreened next,
+  and melee escapes ending on the wedge's half went 6% → 26%.
+
+**Fix** (Mimiron only; hard-mode P2 only, where `GetMimironOtherGroupSector` is valid; 10 and 25):
+
+- `FleeFan` sweeps clump+wedge screened, then wedge only (`clumpScreen` false), then unscreened, then the
+  fallback; ranged have no clump sector, so theirs is unchanged.
+- The flames dodge passes `sectorScreen` through the position overload of `MoveAwayClearOfMines`, so
+  every rung runs the three sweeps.
+- Q15 (`MimironDefinition.cpp`): `mimiron hymn of hope hold` zeroes `hymn of hope` for healer priests
+  while Firefighter is live and P4 has not opened; `mimiron shadowfiend hold` zeroes `shadowfiend` in P3
+  and the handovers whose staging unit is the ACU or a riding VX-001. Bots only by nature, so a real
+  priest is untouched.
+- Reader: `--burst` adds melee-carried casts from the wedge's half and their ranged ticks; `--fire` the
+  P2 melee and tank dodges ending there; new `--mana` (healer mana at P2/P3/P4 open, Hymn of Hope and
+  Shadowfiend casts by phase); tests. Findings doc: the bomb flee screen, the flames dodge, the clump
+  paragraph, the P4 mana paragraph, the reader lines.
+
+**Next window should show:** `--fire` P2 melee dodges on the wedge's half well under half (57: 693 of
+1,249); `--burst` melee-carried casts from that half under 18 (57: 43) and cross ticks back near 600
+each way, both clumps still ~25%; P2 deaths near 22 and melee Rapid Burst deaths 2-4. Q15 in `--mana`:
+healer priests' Hymn of Hope and second Shadowfiend in P4 (57: 43 of 46 and 35 of 44 before), B's
+priests at P4 open above a median 33%, two healers out later in `--pulse`, B's P4 Hand Pulse deaths
+under 27. Costs: melee P2 uptime (screened dodges land 13-16 yd out), P2 length, flames `none` notes;
+Q15 gives up a late second Hymn inside P4 (57: 6 of 47 priests, 8:16-9:47, after a first by 3:47).
+
+**Not picked.** The P4 rendezvous (two a window in 56 and 57; uld18's melee took the pair to 0.2/1.3%
+with the ACU at 6.4%): next candidate. Mines 27 and Water Spray 25: mixed movers. Long P3s: one build.
+
+**Questions for the user.** None.
+
+**Shared code:** none (Mimiron's own flee fan and blocks, reader and its test, findings doc, this log).

@@ -146,6 +146,7 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
     bool const bombFlee = fallbackFrom && fallbackFrom->GetEntry() == NPC_FROST_BOMB;
 
     std::vector<Position> const mines = GetMimironMines(botAI);
+    std::vector<Position> const rockets = GetMimironMarkers(botAI).rockets;
     std::vector<MimironBombBotBlast> const bombBotBlasts = GetMimironBombBotBlasts(botAI, bot);
     for (bool const mineClearWalk : {true, false})
     {
@@ -246,7 +247,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
-                if (!IsMimironSpotRocketSafe(botAI, dest))
+                if (!IsMimironSpotRocketSafe(botAI, dest) ||
+                    !IsMimironLegRocketSafe(bot->GetPosition(), rockets, dest))
                 {
                     ++refusedRocket;
                     continue;
@@ -542,7 +544,7 @@ bool MimironShockBlastAction::Execute(Event /*event*/)
         return true;
     }
 
-    return PlayerbotAI::IsMelee(bot);
+    return PlayerbotAI::IsMelee(bot) && !IsMimironRocketDodgeDue(botAI, bot);
 }
 
 bool MimironShockBlastAction::isUseful()
@@ -946,8 +948,10 @@ bool MimironRocketStrikeAction::Execute(Event /*event*/)
 
     float const escape = ULDUAR_MIMIRON_ROCKET_CLEARANCE + ULDUAR_MIMIRON_ROCKET_FLEE_MARGIN;
     float const gap = escape - bot->GetExactDist2d(rocketStrikeN);
-    return MoveAwayClearOfMines(rocketStrikeN, gap, MovementPriority::MOVEMENT_FORCED, true, true,
-                                "rocket", escape);
+    return MoveAwayClearOfMines(rocketStrikeN, gap, MovementPriority::MOVEMENT_FORCED, false, true, "rocket",
+                                escape) ||
+           MoveAwayClearOfMines(rocketStrikeN, gap, MovementPriority::MOVEMENT_FORCED, true, true,
+                                "rocket fire", escape, false, true);
 }
 
 bool MimironPhase4FocusAction::Execute(Event /*event*/)

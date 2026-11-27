@@ -192,6 +192,10 @@ SPELL_HYMN_OF_HOPE = 64901
 SPELL_SHADOWFIEND = 34433
 MANA_OPENS = ("P2", "P3", "P4")
 
+SPELL_ROCKET_STRIKE_DAMAGE = 63041
+ROCKET_FLEE = re.compile(r"(rocket(?: fire)?) (ok|fallback|unsafe|none|locked)")
+ROCKET_FUSE_MS = 6000
+
 
 def pull_end(trace: Trace) -> int:
     ends = trace.of("end")
@@ -2534,6 +2538,57 @@ def show_mana(trace: Trace) -> None:
     print("\n  mana is the first snapshot of each phase; a dead healer reads '-'")
 
 
+def killing_spell(death: dict) -> int | None:
+    rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+    return rewind[-1][2] if rewind and len(rewind[-1]) > 2 else None
+
+
+def rocket_rows(trace: Trace) -> dict:
+    spans = phases(trace)
+    outcomes: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    dodges: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "mimiron.flee"):
+        match = ROCKET_FLEE.match(str(rec.get("txt", "")))
+        if not match:
+            continue
+        outcome = f"{match.group(1)} {match.group(2)}"
+        outcomes[phase_at(spans, rec["t"])][outcome] += 1
+        dodges[rec.get("g")].append((rec["t"], outcome))
+
+    moves = accepted_moves(trace)
+    deaths = []
+    for death in combat_deaths(trace):
+        if killing_spell(death) != SPELL_ROCKET_STRIKE_DAMAGE:
+            continue
+        guid, at = death["g"], death["t"]
+        ran = [row for row in dodges.get(guid, []) if at - ROCKET_FUSE_MS <= row[0] <= at]
+        legs = [rec for rec in moves.get(guid, []) if at - ROCKET_FUSE_MS <= rec["t"] <= at]
+        deaths.append({"guid": guid, "t": at, "phase": phase_at(spans, at),
+                       "dodge": ran[-1] if ran else None, "mover": legs[-1].get("by") if legs else None})
+    order = [label for _, _, label in spans]
+    return {"outcomes": sorted(outcomes.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else -1),
+            "deaths": deaths}
+
+
+def show_rockets(trace: Trace) -> None:
+    print("ROCKETS")
+    rows = rocket_rows(trace)
+    if not rows["outcomes"] and not rows["deaths"]:
+        print("  no rocket dodge and no Rocket Strike death")
+        return
+
+    for label, counts in rows["outcomes"]:
+        print(f"  {label:4} " + ", ".join(f"{what} {n}" for what, n in sorted(counts.items())))
+    print(f"  Rocket Strike deaths {len(rows['deaths'])}")
+    for row in rows["deaths"]:
+        dodge = f"last dodge {clock(row['dodge'][0])} {row['dodge'][1]}" if row["dodge"] else "no rocket dodge"
+        print(f"    {clock(row['t'])} {row['phase']:4} {trace.name(row['guid'])[:14]:14} "
+              f"{trace.role(row['guid']):6}  {dodge}; last leg {row['mover'] or 'none'}")
+    print(f"\n  outcomes count the rocket dodge's mimiron.flee notes, 'rocket fire' being its fire-allowed second"
+          f" sweep; a death looks back {ROCKET_FUSE_MS // 1000} s, the marker's fuse and blast, for the dodge"
+          f" and the bot's last accepted leg")
+
+
 def floor_rows(trace: Trace) -> dict:
     roster = roster_guids(trace)
     spans = phases(trace)
@@ -2772,6 +2827,8 @@ SECTIONS = (
      " healers were out", show_pulse),
     ("mana", "healer mana as phases 2, 3 and 4 open, and when each Hymn of Hope and Shadowfiend went out",
      show_mana),
+    ("rockets", "Rocket Strike: the rocket dodge's outcomes per phase, and each Rocket Strike death with the"
+     " dodge and the leg before it", show_rockets),
     ("floor", "moves sent off the room's floor, bot-seconds above it, and each stretch with the move before it",
      show_floor),
     ("wedge", "phase 2 barrages: the re-aim, the move off fire once the beams stop and its turn, Flames under"
