@@ -427,6 +427,8 @@ TANK_TAUNT_KITS = {1: {355: TAUNT_COOLDOWN_MS},
                    2: {SPELL_HAND_OF_RECKONING: TAUNT_COOLDOWN_MS, 31789: TAUNT_COOLDOWN_MS},
                    6: {56222: TAUNT_COOLDOWN_MS, 49576: 35000},
                    11: {6795: TAUNT_COOLDOWN_MS}}
+# The taunts YoggSaronTankTauntReady reads for a lighter pile: Death Grip is not one.
+PILE_SHARE_KITS = {**TANK_TAUNT_KITS, 6: {56222: TAUNT_COOLDOWN_MS}}
 SPELL_VIGILANCE_TAUNT_RESET = 50725
 # What a tank can turn a Guardian back with: the class taunts, Growl 6795 and Righteous Defense 31789,
 # whose cast row on the Guardian sits beside the one on the friendly target.
@@ -3901,6 +3903,39 @@ def pile_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
     return sorted(out)
 
 
+def loose_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
+                stop: int) -> list[tuple[int, int, int, int, int]]:
+    """Every switch of a Guardian not Weakened onto a living tank from anyone but a tank, before `stop`: (t, taker,
+    the taker's pile weight, the lightest other living tank's weight, that tank; the lower guid on a tie)."""
+    out = []
+    for guid, own in victims.items():
+        others = {other: rows for other, rows in victims.items() if other != guid}
+        for before, row in zip(own, own[1:]):
+            if (row[0] >= stop or row[8] not in tank_rows or before[8] == row[8] or before[8] in tank_rows
+                    or row[6] < GUARDIAN_WEAKENED_PCT):
+                continue
+            alive = [tank for tank, rows in tank_rows.items() if (mine := row_before(rows, row[0])) and mine[6] > 0]
+            rest = sorted((pile_weight(others, tank, row[0] - 1), tank) for tank in alive if tank != row[8])
+            if row[8] not in alive or not rest:
+                continue
+            out.append((row[0], row[8], pile_weight(others, row[8], row[0] - 1), *rest[0]))
+    return sorted(out)
+
+
+def heavier_takes(takes: list[tuple[int, int, int, int, int]], casts: dict[int, dict[int, list[int]]],
+                  kits: dict[int, dict[int, int]], resets: dict[int, dict[int, list[int]]]) -> dict[int, tuple[int, int]]:
+    """Per taker, its loose_takes onto the heavier pile: (all, those while every taunt of the lighter tank's kit was
+    cooling)."""
+    out: dict[int, tuple[int, int]] = {}
+    for when, taker, mine, light, other in takes:
+        if mine <= light:
+            continue
+        cooling = taunts_cooling(casts.get(other, {}), kits.get(other, {}), when, resets.get(other))
+        total, cooled = out.get(taker, (0, 0))
+        out[taker] = (total + 1, cooled + cooling)
+    return out
+
+
 def lighter_split(pairs: list[tuple[int, int]]) -> tuple[int, int, int]:
     lighter = sum(1 for mine, rest in pairs if mine < rest)
     tied = sum(1 for mine, rest in pairs if mine == rest)
@@ -5356,6 +5391,21 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
     by_count = lighter_split([(take[2], take[3]) for take in takes])
     print(f"      first takes    : by the lighter pile by weight {by_weight[0]}, tied {by_weight[1]}, heavier"
           f" {by_weight[2]}; by count {by_count[0]}, {by_count[1]}, {by_count[2]}")
+    loose = loose_takes(victims, {tank: rows.get(tank, []) for tank in tanks}, fell)
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    casts: dict[int, dict[int, list[int]]] = {tank: collections.defaultdict(list) for tank in tanks}
+    resets: dict[int, dict[int, list[int]]] = {tank: collections.defaultdict(list) for tank in tanks}
+    for rec in trace.of("cast"):
+        if rec.get("s") in casts:
+            casts[rec["s"]][rec.get("sp")].append(rec["t"])
+        if rec.get("sp") == SPELL_VIGILANCE_TAUNT_RESET and rec.get("tgt") in resets:
+            resets[rec["tgt"]][355].append(rec["t"])
+    split = lighter_split([(take[2], take[3]) for take in loose])
+    heavier = heavier_takes(loose, casts, {tank: PILE_SHARE_KITS.get(classes.get(tank), {}) for tank in tanks},
+                            resets)
+    print(f"      every take     : by the lighter pile {split[0]}, tied {split[1]}, heavier {split[2]}: "
+          + ", ".join(f"{trace.name(tank)} {heavier[tank][0]} ({heavier[tank][1]} with the lighter tank's taunt"
+                      f" cooling)" for tank in order if tank in heavier))
     for key in ("yogg.tankshed", "yogg.tankloh", "yogg.vigilance"):
         picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, key) if start <= rec["t"] <= stop)
         if picks:

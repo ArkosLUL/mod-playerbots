@@ -2504,6 +2504,26 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.pile_takes(victims, tanks, 8000),
                          [(1000, 5, 0, 0, 0, 0), (2500, 6, 0, 1, 0, 172)])
 
+    def test_loose_takes_read_every_switch_off_a_raider_against_the_lightest_other_tank(self):
+        def row(t, hp, victim):
+            return [t, 0, 0, 0, 0, 0, hp, 0, victim]
+        victims = {10: [row(1000, 100.0, 0), row(2000, 100.0, 77), row(3000, 100.0, 5), row(4000, 100.0, 77),
+                        row(5000, 100.0, 6), row(6000, 100.0, 5)],
+                   11: [row(when, 100.0, 6) for when in range(1000, 6000, 1000)],
+                   12: [row(1000, 100.0, 77), row(2000, 5.0, 5)]}
+        tanks = {5: [row(0, 100.0, 0)], 6: [row(0, 100.0, 0)]}
+        self.assertEqual(yogg_saron.loose_takes(victims, tanks, 8000), [(3000, 5, 0, 172, 6), (5000, 6, 172, 0, 5)])
+        self.assertEqual(yogg_saron.loose_takes(victims, tanks, 4000), [(3000, 5, 0, 172, 6)])
+        tanks[7] = [row(0, 100.0, 0)]
+        self.assertEqual(yogg_saron.loose_takes(victims, tanks, 4000), [(3000, 5, 0, 0, 7)])
+
+    def test_heavier_takes_count_those_made_while_the_lighter_tank_could_not_taunt(self):
+        takes = [(3000, 5, 0, 172, 6), (5000, 6, 172, 0, 5), (7000, 6, 172, 0, 5), (8000, 6, 172, 172, 5)]
+        casts = {5: {62124: [1000], 31789: [6500]}}
+        kits = {5: yogg_saron.PILE_SHARE_KITS[2], 6: yogg_saron.PILE_SHARE_KITS[11]}
+        self.assertEqual(yogg_saron.heavier_takes(takes, casts, kits, {}), {6: (2, 1)})
+        self.assertEqual(yogg_saron.PILE_SHARE_KITS[6], {56222: yogg_saron.TAUNT_COOLDOWN_MS})
+
     def test_pile_weight_counts_empowered_stacks_and_skips_weakened_guardians(self):
         self.assertEqual(yogg_saron.guardian_weight(100.0), 172)
         self.assertEqual(yogg_saron.guardian_weight(95.0), 172)
