@@ -1740,3 +1740,60 @@ at the latest moment, with up to 9 s more healing.
 `nearhole` seconds well under w56's 98 a pull (aim ≤ 40) and in-reach seconds up; P1 among pulls reaching P2 below
 306 s, fewer Berserk wipes. Watch: melee phased after hit − 4 or hit by an under-star in the cast (`--bigbang`
 pinned and late hiders), melee arriving at `nearhole` after the cast start.
+
+## Round 23 (2026-11-26, window 57 build 42db19dba: round 22)
+
+**Data.** `window57-algalon.md` (30 pulls, uld1-uld30); every pull's `--summary`, `--melee`, `--verdict`,
+`--deaths`, `--bigbang`, `--holes`, `--stars` and the new `--pairhole`; the same for w56 (`--bigbang`, `--verdict`,
+`--stars`, `--pairhole`) and w55c (`--bigbang`) for like counts. Scratch `alg23/`: per cast the nearest hole to the
+tank slot and the stars near it in the 60 s before (folded into `--pairhole`), star deaths before Big Bang 2.
+
+Deaths per pull: the compositions table in State (window report for the list).
+
+**Stop rules.** Not polished (A 3, B 5, C 1 of 10). Berserk not picked (a fourth pick calls stuck). Star kills on a
+drained raid stuck, waived once by the user (Q8). This round builds the user's answers Q7 and Q8.
+
+**Verdict on round 22 (melee leave for the far hole just in time): held on its mechanic, no P1 gain**, every
+composition. `--melee` P1 `nearhole` seconds a pull A 32, B 33, C 36 (w56 mean 98; aim ≤ 40 met); melee's median
+lead Big Bang 2 5.0 s (3.1-7.7), Big Bang 3 4.8 (3.6-6.8; w56 11-14.5). In-reach P1 seconds a pull A 1788 → 1754,
+B 1754 → 1712, C 1754 → 1918; Smash out-of-reach rose 225 → 254. P1 median among pulls reaching P2 306.5 s (w56
+306); Berserk wipes 8 (8), kills 14 (16). Melee late into holes not read beyond star explosion deaths (88, w56
+81). Watch, not a regression call: tank Big Bang hits 12 → 17 → 42 over w55c-w57, which r22 can't reach (it moves no
+tank and no star); the far half is where stars died, the near half holes eaten in the cast.
+
+**Built: Q7, the pair star.**
+
+- Evidence (`--pairhole`, 90 P1 casts): nearest hole to the tank slot within 35 yd in 59 (14 tank hits), 35-43 in
+  15 (4), over 43 in 16 (24 hits, 10 dead). Each far cast had a star within 35 yd of the slot in the 60 s before,
+  mostly gone under, its hole landing at hit − 4 .. hit + 0.6. uld16 Big Bang 2: holes 2, pair 49-63 yd off, both
+  dead, wipe. Core: wave 2's lone star always spawns at slot 3 (`CollapsingStarPos[3]`, 54 yd from the tank slot).
+- `PlanPairStar` (`AlgalonUnder.cpp:99`): with no hole outside the kite within 35 yd of the tank slot
+  (`PairHoleUp`, `AlgalonCommon.cpp:206`), the star nearest the slot within 35 yd, 16 yd off the hold spot first,
+  is latched while within 43 yd (`algalon.pairstar`) and kept out of the under plan (`:329`). With no hole at all it
+  is the shelter star (`:141`), and `urgent` takes the shelter star before the lowest (`UrgentStar`,
+  `AlgalonCommon.cpp:306`): w57's Big Bang 1 shelter kills landed 36-55 yd off the slot in 8 casts.
+- `StarWindow` (`AlgalonStars.cpp:533`): from 45 s before the cast the pair star is due, label `pair`, behind every
+  star dying sooner; aftermath and `smashrecovery` hold it, the raid's health doesn't; his ring filter only, never a
+  fallback, and with no other star due the open kills still run (`:608`).
+- Kite (`KiteableHole`, `AlgalonKiting.cpp:83`): the only hole within 35 yd of the tank slot is never kited (the
+  hold spot rule stays).
+- Review fix: a running pair kill fell to the `open` rule a tick later (label `open`, kept only with nobody within
+  5 yd), so the reader counted a second window; it now keeps `pair` and its ring rule (`focusByPair`) like
+  `deadline`. The reader's new docstring went (comments rule).
+
+**Built: Q8, `drainwait`** (`AlgalonStars.cpp:571`): a due star whose own forecast death is clear of blackouts, the
+last explosion and every other forecast death ± 8 s isn't opened while anyone is under the explosion's line; one due
+because its own death collides still goes. Baseline: 21 `deadline` kills 0-22 s before Big Bang 2's cast, 11 dead
+(w56 25, 32 dead).
+
+Both bots only, 10 and 25 alike (the room, slots and spawn points are the same); a human tank changes only who the
+pair is. Shared code: none. Reader `--pairhole` (`pair_hole_rows`, test `PairHole`); `pair` opens a kill window,
+plan mark `p`. `docs/raids/ulduar/algalon.md` records both rules.
+
+**Next window should show.** `--pairhole`: casts with the nearest hole over 43 yd from the tank slot well under 16
+of 90 (aim ≤ 5) and tank hits there under 24; pair stars dying by `pair`, `open` or `urgent` before each cast within
+35 yd of the slot. Big Bang 2 is the tight one (meteor at cast − 22, wave 2's death at cast − 4), so expect fewer
+pair kills there. `--stars`: `drainwait` in the window timeline and wave 2's star drained at ~P1 + 176.5 rather than
+killed at 167-175; dead to star deaths 0-22 s before Big Bang 2's cast under 11. Watch: an extra raid-wide explosion
+per cast from the pair kill (star explosion deaths, w57 88), under-stars released `late` for Big Bang 2 (the pair
+kill takes the team off the bulk), and a raid entering Big Bang 2's void just after wave 2's drain explosion.

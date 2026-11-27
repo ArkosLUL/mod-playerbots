@@ -3368,12 +3368,17 @@ def bulk_finishes(trace: Trace) -> list[dict]:
             landed = sum(rec.get("a", 0) for rec in victim_hits(trace).get(star, [])
                          if start <= rec["t"] < stop and trace.owners.get(rec.get("s"), rec.get("s")) != owner
                          and value_at(team.get(trace.owners.get(rec.get("s"), rec.get("s")), []), rec["t"]) == "1")
+            own: collections.Counter = collections.Counter()
+            for rec in victim_hits(trace).get(star, []):
+                if start <= rec["t"] < stop and rec.get("s") == owner:
+                    own[rec.get("sp", 0)] += rec.get("a", 0)
             cast = next((cast for cast in big_bang_casts(trace) if cast["start"] >= start), None)
             at_cast = samples.row(star, cast["start"]) if cast else None
             alive_then = at_cast is not None and alive(at_cast) and samples.present(star, cast["start"])
             out.append({"star": star, "finisher": owner, "start": start, "stop": stop,
                         "first": first[5] if first else None, "last": last[5] if last else None,
                         "others": 100.0 * landed / full if full else None,
+                        "own": [(spell, 100.0 * amount / full) for spell, amount in own.most_common()] if full else [],
                         "team": sum(value_at(spans, start) == "1" for spans in team.values()),
                         "at_cast": at_cast[5] if alive_then else None,
                         "band": ((cast["end"] - UNDER_LEAD_MS - cast["start"]) / 1000.0,
@@ -3393,9 +3398,11 @@ def show_finishes(trace: Trace) -> None:
         others = "-" if row["others"] is None else f"{row['others']:.1f}%"
         cast = ("" if row["at_cast"] is None or not row["band"]
                 else f"; at the cast {row['at_cast']:.1f}%, band {row['band'][0]:.1f}..{row['band'][1]:.1f}%")
+        own = ", ".join(f"{trace.spells.get(spell) or ('melee' if not spell else spell)} {pct:.1f}%"
+                        for spell, pct in row["own"][:UNDER_SPLASH_TOP])
         print(f"    {clock(row['start']):>9} .. {clock(row['stop']):>9}  {counter_label(trace, row['star'] & 0xFFFFFFFF):16}"
               f" {trace.name(row['finisher']) if row['finisher'] else '-'}, team {row['team']}: {health}, the rest of"
-              f" the team {others}{cast}")
+              f" the team {others}{cast}" + (f"; its own {own}" if own else ""))
 
 
 def show_focus_rates(trace: Trace) -> None:

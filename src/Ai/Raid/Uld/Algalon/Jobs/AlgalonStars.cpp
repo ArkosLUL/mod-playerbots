@@ -706,6 +706,13 @@ bool IsAlgalonStarTeam(Player* bot)
     return state->starTeam.count(bot->GetGUID()) || (state->urgent.Get() && IsRangedDps(bot));
 }
 
+bool IsAlgalonFinishing(Player* bot, Unit* star)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    return state && star && !state->finishStar.Get().IsEmpty() && state->finishStar.Get() == star->GetGUID() &&
+           state->finisher.Get() == bot->GetGUID();
+}
+
 Unit* GetAlgalonFocusStar(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

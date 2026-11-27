@@ -2542,9 +2542,10 @@ class UnderFinish(unittest.TestCase):
         self.assertEqual((row["star"], row["finisher"], row["start"], row["stop"], row["first"], row["last"]),
                          (UD_STAR_A, UD_LOCK, 28000, 32000, 56.0, 52.0))
         self.assertAlmostEqual(row["others"], 2.0)
+        self.assertEqual(row["own"], [(686, 1.5)])
         self.assertEqual((row["at_cast"], row["band"], row["team"]), (44.0, (4.0, 9.6), 2))
         self.assertIn("     0:28.000 ..  0:32.000  star 1 (501)     Lock, team 2:  56.0% >  52.0%, the rest of the team"
-                      " 2.0%; at the cast 44.0%, band 4.0..9.6%\n", render(self.trace, "stars"))
+                      " 2.0%; at the cast 44.0%, band 4.0..9.6%; its own 686 1.5%\n", render(self.trace, "stars"))
 
     def test_the_finisher_on_its_finish_star_counts_as_on_the_focus_star(self):
         group = al.star_grouper(self.trace)

@@ -12,6 +12,8 @@
 
 #include <unordered_map>
 
+class SpellInfo;
+
 class AlgalonTargetGuardMultiplier : public Multiplier
 {
 public:
@@ -25,8 +27,13 @@ private:
         Current,
         Own,
     };
+    struct StarSpell
+    {
+        SpellInfo const* info = nullptr;
+        bool lingers = false;
+    };
     std::unordered_map<Action*, Aim> aims;
-    std::unordered_map<Action*, bool> lingers;
+    std::unordered_map<Action*, StarSpell> starSpells;
 };
 
 class AlgalonCooldownReserveMultiplier : public Multiplier

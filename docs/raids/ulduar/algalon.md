@@ -237,12 +237,15 @@ ranged join the star team for it (below).
   dealer off him against the enrage, and a far star nobody could wand died after the strip and killed 5. At the
   line the tick interrupts any bot cast, channel or wand on the star, a paced kill's focus excepted, and on an
   under-star that isn't the focus at once (a paced kill took the team, or the cast began; a skull excepted): an
-  Arcane Blast landing 1.1 s after a switch put 6.6% on one (`early`, 10 dead). The line and the work left net
-  out `pendingHp`, which counts Explosive Shot's later ticks too (a periodic dummy casting 53352 each second, ~2.3%
-  of a 25-man star, valued with the caster's bonuses; the second-largest share landing on under-stars after the
-  team left). It counts a channel's ticks too: a team warlock's Drain Soul on a star under 25% zeroed its work
-  left, the bulk dropped off it, the cut ended the channel, and the bulk came back, each cast, so the team stood
-  idle 5 s before the cast.
+  Arcane Blast landing 1.1 s after a switch put 6.6% on one (`early`, 10 dead). An instant can't be cut, so the
+  finisher casts none on its finish star (target guard; Auto Shot and cast-time spells go on, its finishes
+  mostly end 15-50 s before the cast): its Kill Shot (8.2-8.5%) took two of Big Bang 2's under-stars under their band
+  next to wave 2's `drainwait` death, 18 dead, both wipes, and Chimera Shot (2.9-3.8%) two more (window 59).
+  The line and the work left net out `pendingHp`, which counts Explosive Shot's later ticks too (a periodic dummy
+  casting 53352 each second, ~2.3% of a 25-man star, valued with the caster's bonuses; the second-largest share
+  landing on under-stars after the team left). It counts a channel's ticks too: a team warlock's Drain Soul on a
+  star under 25% zeroed its work left, the bulk dropped off it, the cut ended the channel, and the bulk came back,
+  each cast, so the team stood idle 5 s before the cast.
 - **No DoT on any star** (target guard): a non-channelled spell doing more by ticks than by its hit, at base values
   (Moonfire, Immolate, Flame Shock; Fireball, Pyroblast, Holy Fire are nukes). Allowed, they ticked 12-24 s after
   the team moved on, 16-24% beyond the drain and more than `pendingHp` counts (base ticks, no Haunt, Shadow
@@ -822,7 +825,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   member in Ice Block or Deterrence over 2 s.
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band
-  at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s.
+  at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each bulk finish
+  lists the finisher's own damage on its star by spell.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
