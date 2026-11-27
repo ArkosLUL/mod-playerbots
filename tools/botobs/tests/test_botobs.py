@@ -448,7 +448,7 @@ class SchemaV15(unittest.TestCase):
         self.assertEqual(failures, [])
 
     def test_skipped_fields_read_as_their_defaults(self):
-        for version in (15, 16):
+        for version in (15, 16, 17):
             with self.subTest(version=version):
                 trace = load_lines({"v": version, "e": "hdr", "roster": []},
                                    {"t": 1, "e": "cast", "s": 5001, "sp": 100},
@@ -2864,7 +2864,7 @@ class ShortRows(unittest.TestCase):
 
 
 class Idle(unittest.TestCase):
-    def test_the_window_starts_where_the_silence_did(self):
+    def found(self, extra: list) -> list:
         # Target held from 0 to 30 s, casts at 2 s and 5 s: quiet for 25 s from 5 s, not from 0.
         rows = [{"e": "hdr", "v": 12, "boss": "idle", "roster": [{"g": 1, "n": "Still", "r": "ranged"}]}]
         rows += [{"t": when, "e": "snap", "u": [[1, 0.0, 0.0, 0.0, 0.0, 100.0, 100.0, 99, 0, 0, 0, 0]]}
@@ -2872,9 +2872,19 @@ class Idle(unittest.TestCase):
         rows += [{"t": when, "e": "cast", "s": 1, "sp": 100, "tgt": 99} for when in (2000, 5000)]
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "603_4_idle_1789500000.ndjson"
-            path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
-            found = idle_windows(Trace(path), 10000)
-        self.assertEqual(found, [{"guid": 1, "start": 5000, "quiet": 25000}])
+            path.write_text("\n".join(json.dumps(row) for row in rows + extra) + "\n", encoding="utf-8")
+            return idle_windows(Trace(path), 10000)
+
+    def test_the_window_starts_where_the_silence_did(self):
+        self.assertEqual(self.found([]), [{"guid": 1, "start": 5000, "quiet": 25000}])
+
+    def test_an_untargeted_proc_does_not_break_the_silence(self):
+        proc = {"t": 15000, "e": "cast", "s": 1, "sp": 12536, "tgt": 0, "tr": 1}
+        self.assertEqual(self.found([proc]), [{"guid": 1, "start": 5000, "quiet": 25000}])
+
+    def test_a_targeted_proc_does(self):
+        proc = {"t": 15000, "e": "cast", "s": 1, "sp": 20267, "tgt": 99, "tr": 1}
+        self.assertEqual(self.found([proc]), [{"guid": 1, "start": 15000, "quiet": 15000}])
 
 
 class Renderers(unittest.TestCase):

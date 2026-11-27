@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import ast
+import contextlib
+import io
 import json
 import pathlib
 import re
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -12,6 +15,10 @@ BOTOBS = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = BOTOBS.parent
 RECORDER = TOOLS.parent / "src" / "Bot" / "Obs" / "RaidObsCombat.cpp"
 CATALOGUE = BOTOBS / "fixtures" / "untargeted-procs.json"
+sys.path.insert(0, str(BOTOBS))
+
+import batch  # noqa: E402
+from raidobs.trace import Trace, untargeted_proc  # noqa: E402
 
 COLLECTIONS = ("frozenset", "set", "tuple", "list", "dict", "sorted")
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -24,8 +31,8 @@ def reader_paths() -> list[pathlib.Path]:
             + [BOTOBS / "batch.py", BOTOBS / "postmortem.py"] + sorted((TOOLS / "raidtest").glob("*.py")))
 
 
-def kept_procs() -> set[int]:
-    body = re.search(r"KEPT_UNTARGETED_PROCS = \{([^}]*)\}", RECORDER.read_text(encoding="utf-8"))
+def dropped_procs() -> set[int]:
+    body = re.search(r"DROPPED_UNTARGETED_PROCS = \{([^}]*)\}", RECORDER.read_text(encoding="utf-8"))
     return {int(spell) for spell in re.findall(r"\d+", body.group(1))}
 
 
@@ -320,13 +327,14 @@ def matches_in(source: str) -> Matches:
 
 
 class UntargetedProcs(unittest.TestCase):
-    def test_every_catalogued_proc_a_reader_matches_on_a_cast_is_kept(self):
-        used = Matches(reader_paths()).used(catalogue())
-        self.assertEqual(sorted(used - kept_procs()), [],
-                         "readers match these procs on cast rows: add them to KEPT_UNTARGETED_PROCS")
+    def test_no_reader_matches_a_dropped_proc_on_a_cast(self):
+        names = catalogue()
+        dropped = {spell: names[spell] for spell in dropped_procs() if spell in names}
+        self.assertEqual(sorted(Matches(reader_paths()).used(dropped)), [],
+                         "readers match these procs on cast rows: take them off DROPPED_UNTARGETED_PROCS")
 
-    def test_every_kept_proc_is_catalogued(self):
-        self.assertEqual(sorted(kept_procs() - catalogue().keys()), [])
+    def test_every_dropped_proc_is_catalogued(self):
+        self.assertEqual(sorted(dropped_procs() - catalogue().keys()), [])
 
     def test_a_match_on_any_cast_counts(self):
         found = matches_in("""
@@ -384,6 +392,54 @@ class UntargetedProcs(unittest.TestCase):
                 return [rec for rec in trace.of("heal") if rec.get("sp") == LIGHT or "Light" in trace.spell(rec["sp"])]
         """)
         self.assertEqual(found.used({20267: "Judgement of Light"}), set())
+
+
+PLAYER = 5001
+PET = (2 << 32) | 77
+CREATURE = (1 << 32) | 900
+UNSEEN = 99999
+CLEARCASTING = 12536
+
+
+def proc(when: int, source: int, spell: int, target: int = 0) -> dict:
+    return {"t": when, "e": "cast", "s": source, "sp": spell, "tgt": target, "tr": 1}
+
+
+def trace_of(*records) -> Trace:
+    rows = [{"v": 17, "e": "hdr", "roster": [{"g": PLAYER, "n": "Bulwark", "r": "tank"}]},
+            {"t": 0, "e": "unit", "g": PET, "n": "Wolf", "own": PLAYER},
+            {"t": 0, "e": "unit", "g": CREATURE, "n": "Boss"},
+            {"t": 0, "e": "spell", "sp": UNSEEN, "n": "Unseen Proc"},
+            {"t": 0, "e": "spell", "sp": CLEARCASTING, "n": "Clearcasting"}, *records]
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / "603_1_test_1795700000.ndjson"
+        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+        return Trace(path)
+
+
+class Uncatalogued(unittest.TestCase):
+    def test_an_untargeted_proc_comes_from_a_player_or_something_a_player_owns(self):
+        trace = trace_of()
+        self.assertTrue(untargeted_proc(trace, proc(1, PLAYER, UNSEEN)))
+        self.assertTrue(untargeted_proc(trace, proc(1, PET, UNSEEN)))
+        self.assertFalse(untargeted_proc(trace, proc(1, CREATURE, UNSEEN)))
+        self.assertFalse(untargeted_proc(trace, proc(1, PLAYER, UNSEEN, CREATURE)))
+        self.assertFalse(untargeted_proc(trace, {**proc(1, PLAYER, UNSEEN), "tr": 0}))
+
+    def test_the_lister_counts_only_raid_procs_the_catalogue_lacks(self):
+        trace = trace_of(proc(1, PLAYER, UNSEEN), proc(2, PET, UNSEEN), proc(3, PLAYER, CLEARCASTING),
+                         proc(4, CREATURE, UNSEEN), proc(5, PLAYER, UNSEEN, CREATURE))
+        self.assertEqual(batch.uncatalogued_procs(trace), {UNSEEN: ("Unseen Proc 99999", 2)})
+
+    def test_the_listing_sums_rows_and_pulls_and_names_the_blind_traces(self):
+        rows = [{"v": 17, "procs": {UNSEEN: ("Unseen Proc 99999", 3)}},
+                {"v": 17, "procs": {UNSEEN: ("Unseen Proc 99999", 1)}},
+                {"v": 16, "procs": {}}]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            batch.show_procs(rows)
+        self.assertIn("      4     2  Unseen Proc 99999", out.getvalue())
+        self.assertIn("1 v16 trace(s)", out.getvalue())
 
 
 if __name__ == "__main__":

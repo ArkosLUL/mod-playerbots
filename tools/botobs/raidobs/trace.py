@@ -9,7 +9,7 @@ import json
 import pathlib
 import sys
 
-SUPPORTED_SCHEMA = 16
+SUPPORTED_SCHEMA = 17
 
 # Columns of a `cov` row after the node id, in order. Rows are written with trailing zeros trimmed, so
 # a short row is padded back out here and a column appended in a later schema reads as zero on an
@@ -26,7 +26,7 @@ COVERAGE_COLUMNS = ("checks", "fires", "pushes", "won", "shared", "throttled", "
 # a ridden vehicle and appends power type and power % to a snapshot row, so an older file has no hull
 # damage and reads as short rows for power. v14 adds the `cheat` record and hdr.cfg.iccbuffs, so an
 # older file cannot say which cheat fired.
-READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+READABLE_SCHEMAS = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
 
 COMPACT_SCHEMA = 15
 CAST_DEFAULTS = {"tgt": 0, "ct": 0}
@@ -212,6 +212,17 @@ class Trace:
 
 def roster_guids(trace: Trace) -> set:
     return {member["g"] for member in trace.header.get("roster", [])}
+
+
+def is_player(guid) -> bool:
+    return bool(guid) and guid >> 32 == 0
+
+
+def untargeted_proc(trace: Trace, rec: dict) -> bool:
+    if not rec.get("tr") or rec.get("tgt"):
+        return False
+    caster = rec.get("s", 0)
+    return is_player(caster) or is_player(trace.owners.get(caster, 0))
 
 
 # An aura that kills its owner when it comes off - Yogg's Insane - is stripped by Unit::Kill and calls
