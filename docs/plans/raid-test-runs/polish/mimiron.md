@@ -100,7 +100,8 @@ bots, 13 yd as area auras count it) silences Growl and Dark Command.
   cross ticks halved), P2 deaths flat. Q15 (priests hold Hymn of Hope and Shadowfiend for P4): held, B's
   Hand Pulse deaths 27 → 14 and wipes 4 → 0.
 - r29: Rocket Strike dodge reads the marker without VX-001, Shock Blast's melee hold yields to it, a
-  fire-allowed second sweep, rocket leg screens on the flee fan and slot approaches; pending.
+  fire-allowed second sweep, rocket leg screens on the flee fan, slot approaches and the main tank's
+  anchor walk; pending.
 
 **Tried and rejected.**
 
@@ -226,7 +227,9 @@ and legs (`--rockets`, new):
   fallback.
 - `IsMimironLegRocketSafe` (`Jobs/MimironHazards.cpp`, run radius 5 yd, markers the bot starts inside
   skipped): the flee fan counts a crossing leg as `rocket`; the slot approach's direct leg, detours,
-  cross and stranded legs refuse it, `approach none rocket` when nothing passes.
+  cross and stranded legs refuse it, `approach none rocket` when nothing passes; the main tank's anchor
+  walk (`IsMimironSpreadWalkDue`, the drag that moves the P4 stack) holds on it as on a bomb leg
+  (review).
 - Reader `--rockets` (per-phase rocket flee outcomes; each Rocket Strike death with its last rocket note
   and leg) and its test; findings doc paragraph, `flee` and `approach` rows, reader line.
 

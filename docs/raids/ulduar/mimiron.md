@@ -1677,8 +1677,9 @@ never ran or stood still:
 - With every bearing refused for fire or a second marker, the fan left the bot in the fuse
   (`rocket unsafe`). Like Shock Blast it sweeps again with fire allowed (`rocket fire`).
 - Legs were screened at their end only: the formation walked a bot back across the marker it had just
-  fled, and a Frost Bomb escape ran through one. The flee fan and the slot approach refuse a leg passing
-  within the run radius of a live marker it did not start inside (`IsMimironLegRocketSafe`).
+  fled, and a Frost Bomb escape ran through one. The flee fan, the slot approach and the main tank's
+  anchor walk refuse a leg passing within the run radius of a live marker it did not start inside
+  (`IsMimironLegRocketSafe`).
 
 Open: a bot at the floor's edge with every bearing off the floor takes `MoveAwayOnFloor`'s `COMBAT` leg
 (`rocket fallback`, all `move`) and can stay in the fuse.
