@@ -427,6 +427,11 @@ TANK_TAUNT_KITS = {1: {355: TAUNT_COOLDOWN_MS},
                    2: {SPELL_HAND_OF_RECKONING: TAUNT_COOLDOWN_MS, 31789: TAUNT_COOLDOWN_MS},
                    6: {56222: TAUNT_COOLDOWN_MS, 49576: 35000},
                    11: {6795: TAUNT_COOLDOWN_MS}}
+PILE_SHARE_KITS = {**TANK_TAUNT_KITS, 6: {56222: TAUNT_COOLDOWN_MS}}
+TANK_FORMS = {9634: "Dire Bear Form", 5487: "Bear Form", 71: "Defensive Stance", 25780: "Righteous Fury",
+              48263: "Frost Presence"}
+TANK_FORM_HOLD = "yogg-saron tank form hold"
+FORM_DEATH_MS = 500
 SPELL_VIGILANCE_TAUNT_RESET = 50725
 # What a tank can turn a Guardian back with: the class taunts, Growl 6795 and Righteous Defense 31789,
 # whose cast row on the Guardian sits beside the one on the friendly target.
@@ -3901,6 +3906,35 @@ def pile_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
     return sorted(out)
 
 
+def loose_takes(victims: dict[int, list[list]], tank_rows: dict[int, list[list]],
+                stop: int) -> list[tuple[int, int, int, int, int]]:
+    out = []
+    for guid, own in victims.items():
+        others = {other: rows for other, rows in victims.items() if other != guid}
+        for before, row in zip(own, own[1:]):
+            if (row[0] >= stop or row[8] not in tank_rows or before[8] == row[8] or before[8] in tank_rows
+                    or row[6] < GUARDIAN_WEAKENED_PCT):
+                continue
+            alive = [tank for tank, rows in tank_rows.items() if (mine := row_before(rows, row[0])) and mine[6] > 0]
+            rest = sorted((pile_weight(others, tank, row[0] - 1), tank) for tank in alive if tank != row[8])
+            if row[8] not in alive or not rest:
+                continue
+            out.append((row[0], row[8], pile_weight(others, row[8], row[0] - 1), *rest[0]))
+    return sorted(out)
+
+
+def heavier_takes(takes: list[tuple[int, int, int, int, int]], casts: dict[int, dict[int, list[int]]],
+                  kits: dict[int, dict[int, int]], resets: dict[int, dict[int, list[int]]]) -> dict[int, tuple[int, int]]:
+    out: dict[int, tuple[int, int]] = {}
+    for when, taker, mine, light, other in takes:
+        if mine <= light:
+            continue
+        cooling = taunts_cooling(casts.get(other, {}), kits.get(other, {}), when, resets.get(other))
+        total, cooled = out.get(taker, (0, 0))
+        out[taker] = (total + 1, cooled + cooling)
+    return out
+
+
 def lighter_split(pairs: list[tuple[int, int]]) -> tuple[int, int, int]:
     lighter = sum(1 for mine, rest in pairs if mine < rest)
     tied = sum(1 for mine, rest in pairs if mine == rest)
@@ -5356,6 +5390,21 @@ def show_phase3_tanks(trace: Trace, start: int, stop: int, rows: dict[int, list[
     by_count = lighter_split([(take[2], take[3]) for take in takes])
     print(f"      first takes    : by the lighter pile by weight {by_weight[0]}, tied {by_weight[1]}, heavier"
           f" {by_weight[2]}; by count {by_count[0]}, {by_count[1]}, {by_count[2]}")
+    loose = loose_takes(victims, {tank: rows.get(tank, []) for tank in tanks}, fell)
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    casts: dict[int, dict[int, list[int]]] = {tank: collections.defaultdict(list) for tank in tanks}
+    resets: dict[int, dict[int, list[int]]] = {tank: collections.defaultdict(list) for tank in tanks}
+    for rec in trace.of("cast"):
+        if rec.get("s") in casts:
+            casts[rec["s"]][rec.get("sp")].append(rec["t"])
+        if rec.get("sp") == SPELL_VIGILANCE_TAUNT_RESET and rec.get("tgt") in resets:
+            resets[rec["tgt"]][355].append(rec["t"])
+    split = lighter_split([(take[2], take[3]) for take in loose])
+    heavier = heavier_takes(loose, casts, {tank: PILE_SHARE_KITS.get(classes.get(tank), {}) for tank in tanks},
+                            resets)
+    print(f"      every take     : by the lighter pile {split[0]}, tied {split[1]}, heavier {split[2]}: "
+          + ", ".join(f"{trace.name(tank)} {heavier[tank][0]} ({heavier[tank][1]} with the lighter tank's taunt"
+                      f" cooling)" for tank in order if tank in heavier))
     for key in ("yogg.tankshed", "yogg.tankloh", "yogg.vigilance"):
         picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, key) if start <= rec["t"] <= stop)
         if picks:
@@ -6691,6 +6740,68 @@ def show_novas(trace: Trace) -> None:
         print(f"    {clock(when):>9}  {trace.name(guid):14} {added} over {running}")
 
 
+def form_gaps(rows: list[tuple[int, bool]], deaths: list[int], stop: int) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
+    off = None
+    for when, removed in sorted(rows):
+        if removed and off is None and not any(0 <= dead - when <= FORM_DEATH_MS for dead in deaths):
+            off = when
+        elif not removed and off is not None:
+            out.append((off, min([when] + [dead for dead in deaths if dead > off])))
+            off = None
+    if off is not None:
+        out.append((off, min([stop] + [dead for dead in deaths if dead > off])))
+    return out
+
+
+def phase_seconds(gaps: list[tuple[int, int]], spans: list[tuple[int, int, int]]) -> dict[int, float]:
+    out: dict[int, float] = collections.defaultdict(float)
+    for begin, end in gaps:
+        for phase, start, stop in spans:
+            overlap = min(end, stop) - max(begin, start)
+            if phase and overlap > 0:
+                out[phase] += overlap / 1000
+    return dict(out)
+
+
+def show_forms(trace: Trace) -> None:
+    print("FORMS")
+    spans = phase_spans(trace)
+    live = [(start, stop) for phase, start, stop in spans if phase]
+    if not live:
+        print("  no phase in this trace")
+        return
+    end = trace.records[-1].get("t", 0) if trace.records else 0
+    bots = sorted((guid for guid in roster_guids(trace) if trace.role(guid) == "tank" and guid not in trace.humans),
+                  key=trace.name)
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in death_records(trace):
+        deaths[rec.get("g")].append(rec["t"])
+    forms: dict[int, dict[int, list[tuple[int, bool]]]] = {guid: collections.defaultdict(list) for guid in bots}
+    for rec in trace.of("aura"):
+        if rec.get("d") in forms and rec.get("sp") in TANK_FORMS:
+            forms[rec["d"]][rec["sp"]].append((rec["t"], bool(rec.get("r"))))
+
+    def inside(when: int) -> bool:
+        return any(start <= when < stop for start, stop in live)
+
+    shifts = collections.Counter(rec.get("g") for rec in trace.of("act") if rec.get("g") in forms
+                                 and rec.get("a") == "caster form" and rec.get("vd") == "OK" and inside(rec["t"]))
+    held = collections.Counter(rec.get("g") for rec in trace.of("veto") if rec.get("g") in forms
+                               and rec.get("m") == TANK_FORM_HOLD and inside(rec["t"]))
+    for guid in bots:
+        texts = []
+        for spell, rows in sorted(forms[guid].items()):
+            gaps = [gap for gap in form_gaps(rows, deaths[guid], end)
+                    if any(gap[0] < stop and gap[1] > start for start, stop in live)]
+            by_phase = phase_seconds(gaps, spans)
+            split = ", ".join(f"P{phase} {seconds:.1f}" for phase, seconds in sorted(by_phase.items()))
+            texts.append(f"{TANK_FORMS[spell]} out {len(gaps)} times, {sum(by_phase.values()):.1f} s"
+                         + (f" ({split})" if split else ""))
+        print(f"  {trace.name(guid):14}: {'; '.join(texts) or 'no tank form row'}; caster form OK {shifts[guid]},"
+              f" hold vetoes {held[guid]}")
+
+
 SECTIONS = (
     ("phases", "phase timeline, the Keepers freed, the pre-pull window, Guardian deaths in the back line's"
      " reach and tank pulls, leftover Guardian deaths after the handover", show_phases),
@@ -6700,6 +6811,8 @@ SECTIONS = (
     ("novas", "every Shadow Nova: the warning it gave, who it would have killed, what covered them, ladder rows"
      " stacked on a running one", show_novas),
     ("threat", "who the Guardians were on, and taunts", show_threat),
+    ("forms", "each bot tank's time out of its tank form while alive in the encounter by phase, its caster form"
+     " shifts and the tank form hold's vetoes", show_forms),
     ("portals", "portal waves, assignments, and who never walked for one", show_portals),
     ("phase2", "Constrictor and what the busy melee did per grab, Brain Link, node handovers", show_phase2),
     ("tentacles", "platform tentacle stock, Shattered Illusion stuns, leftovers at phase 3", show_tentacles),

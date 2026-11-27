@@ -219,6 +219,8 @@ void DefineYoggSaron(EncounterBuilder& e)
 
     e.Block("yogg-saron beacon bear hold", Role::Any, YoggSaronBeaconBearHeld, 0, {"cat form", "caster form"});
 
+    e.Block("yogg-saron tank form hold", Role::Tank, YoggSaronEncounterActive, 0, {"caster form"});
+
     e.Block("yogg-saron death ray avoid aoe hold", Role::Any, YoggSaronDeathRayNear, Family::AvoidAoe);
 
     e.Block("yogg-saron tank swap hold", Role::Tank, YoggSaronTankShedding, 0,

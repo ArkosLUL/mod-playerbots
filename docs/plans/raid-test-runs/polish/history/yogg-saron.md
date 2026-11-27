@@ -3020,3 +3020,71 @@ before a tank held them no more than 278 of 452, raiders killed by a fresh Guard
 **Seen, not picked.** Non-hunter draggers killed before the heal 26 of 259 (window 55d 14 of 292). The collapses by
 +80 s after a 434-439 s phase 2 (uld11, 22, 26, 27). Healer mana by +180 s and B's slow Yogg (State, differences
 2-3).
+
+## Round 36 (2026-11-26, window 57 on build 42db19dba: round 35, no freeze)
+
+**Data.** Reports `window57-yogg-saron.md` (30 pulls, all valid) and `window56-yogg-saron.md`. On all 60 traces:
+`--phase3`; on window 57's 28 phase 3s `--burn`, the new `pile split`, scratch reads of each first tank death (piles
+in its last 20 s, Guardians at 70%+ on the dead tank by origin, each first take's taker and the other tank's taunt,
+health and drag state); `--phases` and `--brain` on uld26 and uld27.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death, first tank death +s):
+
+- A: uld1 kill 7 (0 / 2, +194); uld4 wipe 7.33%, 29 (1 / 0, +183); uld7 kill 8 (1 / 0, +202); uld10 wipe 6.16%, 31
+  (4 / 1, +201); uld13 wipe 2.18%, 30 (0 / 3, +197); uld16 wipe 6.06%, 32 (0 / 1, +174); uld19 wipe 7.13%, 33 (4 / 3,
+  +164); uld22 wipe 2.70%, 32 (5 / 6, +200); uld25 kill 4 (1 / 3, none); uld28 wipe 4.32%, 31 (2 / 2, +205).
+- B: uld2 wipe 19.12%, 27 (2 / 0, +62); uld5 wipe 16.23%, 29 (3 / 4, +148); uld8 wipe 15.27%, 28 (0 / 1, +153);
+  uld11 wipe 3.81%, 29 (1 / 1, +165); uld14 wipe 5.18%, 31 (1 / 3, +193); uld17 wipe 2.54%, 31 (1 / 0, +181); uld20
+  kill 21 (1 / 1, +208); uld23 wipe 5.48%, 31 (3 / 0, +207); uld26 phase 2 wipe after 444 s, 29; uld29 wipe 19.37%,
+  31 (2 / 0, +38).
+- C: uld3 wipe 5.60%, 30 (1 / 3, +201); uld6 wipe 4.20%, 30 (2 / 2, +187); uld9 kill 2 (1 / 0, +201); uld12 wipe
+  5.18%, 31 (1 / 1, +184); uld15 kill 10 (2 / 1, +207); uld18 wipe 10.06%, 32 (2 / 2, +163); uld21 wipe 14.70%, 32
+  (3 / 2, +128); uld24 wipe 15.82%, 30 (1 / 1, +78); uld27 phase 2 wipe after 546 s, 32; uld30 wipe 1.54%, 32 (0 / 0,
+  +194).
+
+By mechanic: Guardian melee 662, Shadow Nova 32, Death Ray 14, script kills 13 (brain room), Drain Life 10, Draining
+Poison 10, Lunatic Gaze (skull) 9.
+
+**Verdict on r35 (two piles): working in part, kept.** Against its checks: spots within ~3 yd, median 2.9 (28 of 56
+within 3, 53 within 6; uld29's warrior 28.4 off, dead at +38). Means 3.3 / 2.1 (3.3 / 1.4). First takes by the
+lighter tank 218 of 457, 48% (34%), short of 60%. First tank death: A median +197 (+201), B +165 (+149), C +187
+(+183); collapses by +80 s 3 (7). Guardian melee deaths 22.1 a pull (21.2): not fewer. Guards held: fresh on a
+raider 287 of 464 (278 of 452), raiders killed by a fresh Guardian 7 (25), `yogg.tankhold` `yogg` 48 in 28 pulls.
+Kills 6 (5), clean 2 (5), but A's 7 wipes ended at 2.2-7.3% and 20 of 28 phase 3s crossed 12%.
+
+**Stop rules.** Not polished: clean A 1, B 0, C 1. Not stuck: r35 and r36 pick the phase 3 collapse through the
+split the user chose, each a different mechanism.
+
+**Picked: the phase 3 collapse, why the split underperforms.** The split balances head count, but damage follows the
+Guardians' Empowered stacks: in the 10 s before each first tank death the two tanks held 5.3 and 5.0 Guardians not
+Weakened on average, the dead tank more in 13 of 27, while it held the heavier pile by weight in 21 of 27 (median
+1.32×; uld18 88 vs 18, uld10 85 vs 51, uld20 87 vs 53). Every first tank death came 0.5-17 s after a beacon heal; of
+the 84 Guardians at 70%+ on the dead tank 1 s before it died, 40 were fresh (taken within 25 s), 22 returned marks,
+15 held, 5 healed in place, 2 swapped. The share sent them to the tank holding fewer: uld19's north tank, lighter by
+count, took two returned marks at −10 and −6 s and died holding 98, 97, 90, 65 and 46% while the south held ten,
+five of them under 15%. Weighed, the count rule's first takes
+went 281 lighter, 35 tied, 141 heavier (457). Heavier takes on the count rule (105): the lighter tank's taunt cooling
+73, dragging or off its spot 19, eligible 13 (Seen, not picked).
+
+**The change** (Yogg-Saron files only, no shared code):
+
+- `YoggSaronPile::Weight` (`YoggSaronPile.h`, native test): 10 + 18 per Empowered stack, clamped 0-9, in tenths of an
+  unstacked swing (integers, so ties are exact).
+- `YoggSaronPileWeight` (`YoggSaronTanks.cpp`): the sum over holdable Guardians on the tank, stacks from 65294
+  (`SPELL_EMPOWERED`, `YoggSaronCommon.h`).
+- `YoggSaronLighterPile` compares weights (tie to the lower guid). `YoggSaronTankSwapHolder` keeps the 3+ Guardian
+  floor but takes the holder whose weight beats the taker's (and the heaviest of several) instead of its count.
+- Reader: `pile split` now prints the first tank death, mean Guardians and mean weight on each tank to it, the weight
+  in its last 10 s, and first takes by weight, then by count (`guardian_weight`, `pile_weight`, `lighter_split`,
+  tested). Doc: `yogg-saron.md` "The tanks in phase 3".
+
+Same at 10 and 25, normal and hard mode; a human tank's pile is weighed the same, its slot unchanged.
+
+**Next window must show:** `first takes` by weight lighter over 70% (61%) and heavier under 100 (141); `weight in
+its last 10 s` the dead tank heavier in fewer than 21 of 27, its ratio nearer 1 (median 1.32); the first tank death
+later (A +197, B +165, C +187) and more of the wipes under 8% turned into kills; Guardian melee deaths under 22.1 a
+pull. Guards: raiders killed by a fresh Guardian about 7, fresh on a raider about 62%, swaps not more frequent.
+
+**Seen, not picked.** A heavier tank takes a loose Guardian mostly because the lighter one's taunt is cooling (73 of
+105). Beacon heals reaching a pile at 9 of 27 first-death beacons. Phase 2 wipes after a 444-546 s phase 2 (uld26,
+uld27). Healer mana by +180 s and B's slow Yogg (State, differences 2-3).
