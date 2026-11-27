@@ -20,6 +20,7 @@
 #include "ThorimArena.h"
 #include "ThorimBalcony.h"
 #include "ThorimColossus.h"
+#include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
@@ -465,7 +466,7 @@ bool ThorimPhase2PositioningAction::Execute(Event /*event*/)
     }
 
     if (role == ThorimPhase2Role::Ranged && bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL) &&
-        ThorimCampSpotInLitCone(botAI, *bot))
+        (ThorimCampSpotInLitCone(botAI, *bot) || ThorimFrostNovaStepping(bot)))
         bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
 
     Unit* const boss = GetThorim(botAI);

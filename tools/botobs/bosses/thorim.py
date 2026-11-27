@@ -41,6 +41,10 @@
                                  to its first shelter call (a bot mid-cast calls only when the cast ends), the casts
                                  broken for the orb (`thorim.castbreak`), the walks to a new point its own combat
                                  booking refused, and the cone's hits and deaths on bots past 0.8 s and the rest
+    thorim.py <file> --frostnova each Sif landing on the floor: her Frost Nova cast and root after it, the camp
+                                 within 16 yd of her at the landing, who stepped (`thorim.novastep`), who stood
+                                 past 15 yd when the root landed, who it rooted, casts broken for it
+                                 (`thorim.novabreak`), and the cone's hits and deaths on rooted camp bots
     thorim.py <file> --spree     each Killing Spree from a ring bot in phase 2: how long after the lit orb it
                                  started, whether a Chain Lightning hit the rogue while it blinked or walked back,
                                  crossed groups through it and killed past it, and whether the cone hit it
@@ -197,6 +201,15 @@ REACT_LATE_MS = 800
 SNAPSHOT_MS = 250
 STARVED_GAP_MS = 350
 STARVED_SHARE = 0.1
+NOVA_STEP = "thorim.novastep"
+NOVA_BREAK = "thorim.novabreak"
+NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")
+NOVA_ROOT_REACH = 15.0
+SIF_MOVED = radius("ULDUAR_THORIM_SIF_LANDING_MOVE")
+NOVA_CAST_LOOK_MS = 7000
+NOVA_ROOT_LOOK_MS = 1500
+ROOT_MS = 6000
+CONE_WARNING_MS = 4800
 
 
 def mine(trace: Trace) -> bool:
@@ -1207,10 +1220,12 @@ def show_chains(trace: Trace) -> None:
 
 
 def cone_casts(trace: Trace, start: int) -> list[int]:
+    stamps = ([rec["t"] for rec in trace.of("cast") if rec.get("sp") == LIGHTNING_CHARGE and rec["t"] >= start]
+              or [rec["t"] for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE and rec["t"] >= start])
     casts: list[int] = []
-    for rec in trace.of("dmg"):
-        if rec.get("sp") == LIGHTNING_CHARGE and rec["t"] >= start and (not casts or rec["t"] - casts[-1] > CAST_GAP_MS):
-            casts.append(rec["t"])
+    for when in stamps:
+        if not casts or when - casts[-1] > CAST_GAP_MS:
+            casts.append(when)
     return casts
 
 
@@ -1788,6 +1803,110 @@ def show_reaction(trace: Trace) -> None:
           f"{total['early late dead']} / {total['early prompt dead']}")
 
 
+def sif_landings(trace: Trace, start: int) -> list[tuple[int, tuple[float, float]]]:
+    sifs = {guid for guid, entry in trace.entries.items() if entry == NPC_SIF}
+    landings = []
+    for rows in track(trace, sifs, cols=("t", "x", "y", "z")).values():
+        last = None
+        for when, x, y, z in rows:
+            if z > FLOOR_Z:
+                continue
+            if (last is None or dist2((x, y), last) > SIF_MOVED) and when >= start:
+                landings.append((when, (x, y)))
+            last = (x, y)
+    return sorted(landings)
+
+
+class FrostNovas:
+    def __init__(self, trace: Trace):
+        self.trace = trace
+        sifs = {guid for guid, entry in trace.entries.items() if entry == NPC_SIF}
+        self.camp = {note.get("g") for note in notes(trace, "thorim.rangedslot")}
+        self.casts = [rec for rec in trace.of("cast") if rec.get("sp") in FROST_NOVA and rec.get("s") in sifs]
+        self.roots = [rec for rec in trace.of("aura") if rec.get("sp") in FROST_NOVA]
+        self.steps = [note for note in notes(trace, NOVA_STEP) if str(note.get("txt")) == "step"]
+        self.breaks = notes(trace, NOVA_BREAK)
+        self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
+        self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
+
+    def freed(self, guid, root: int) -> int:
+        return next((rec["t"] for rec in self.roots if rec.get("r") and rec.get("d") == guid and rec["t"] > root),
+                    root + ROOT_MS)
+
+    def read(self, landed: int, spot: tuple[float, float]) -> dict | None:
+        cast = next((rec for rec in self.casts if landed <= rec["t"] <= landed + NOVA_CAST_LOOK_MS), None)
+        if cast is None:
+            return None
+        due = cast["t"] + cast.get("ct", 0)
+        applied = [rec for rec in self.roots
+                   if not rec.get("r") and cast["t"] <= rec["t"] <= due + NOVA_ROOT_LOOK_MS]
+        root = min((rec["t"] for rec in applied), default=due)
+        rooted = {rec["d"] for rec in applied} & self.camp
+        before, after = rows_before(self.trace, landed), rows_before(self.trace, root)
+
+        def away(rows: dict, guid):
+            row = rows.get(guid)
+            if not row or len(row) < 6 or row[5] <= 0 or row[3] > FLOOR_Z:
+                return None
+            return dist2(row[1:3], spot)
+
+        near = {guid for guid in self.camp if (gap := away(before, guid)) is not None and gap < NOVA_STEP_REACH}
+        hit, dead = set(), set()
+        for guid in rooted:
+            reach = self.freed(guid, root) + CONE_WARNING_MS
+            hit |= {rec["d"] for rec in self.hits if rec.get("d") == guid and root <= rec["t"] <= reach}
+            dead |= {death["g"] for death in self.deaths if death["g"] == guid and root <= death["t"] <= reach}
+        return {"cast": cast["t"] - landed, "root": root - landed, "near": near,
+                "stepped": near & {note.get("g") for note in self.steps if landed - SHELTER_LEAD_MS <= note["t"] <= root},
+                "clear": {guid for guid in near if (gap := away(after, guid)) is not None and gap >= NOVA_ROOT_REACH},
+                "rooted": rooted, "breaks": [note for note in self.breaks if landed <= note["t"] <= root],
+                "hit": hit, "dead": dead}
+
+
+def show_frostnova(trace: Trace) -> None:
+    print("FROST NOVA")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    landings = sif_landings(trace, start)
+    if not landings:
+        print("  Sif never landed on the floor in phase 2 (normal mode)")
+        return
+    novas = FrostNovas(trace)
+    first_tank = first_tank_death(trace, start)
+    total = collections.Counter()
+    for landed, spot in landings:
+        read = novas.read(landed, spot)
+        if read is None:
+            continue
+        near, rooted = read["near"], read["rooted"]
+        counts = {"landings": 1, "near": len(near), "stepped": len(read["stepped"]), "clear": len(read["clear"]),
+                  "near rooted": len(near & rooted), "rooted": len(rooted), "breaks": len(read["breaks"]),
+                  "hit": len(read["hit"]), "dead": len(read["dead"])}
+        for key, n in counts.items():
+            total[key] += n
+            if first_tank is None or landed < first_tank:
+                total["early " + key] += n
+        print(f"  +{(landed - start) / 1000.0:.1f} s at ({spot[0]:.0f}, {spot[1]:.0f}): nova +{read['cast'] / 1000.0:.1f} "
+              f"s, root +{read['root'] / 1000.0:.1f} s; camp within {NOVA_STEP_REACH:.0f} yd {counts['near']} (stepped "
+              f"{counts['stepped']}, past {NOVA_ROOT_REACH:.0f} yd at the root {counts['clear']}, rooted "
+              f"{counts['near rooted']}), camp rooted {counts['rooted']}; casts broken {counts['breaks']}; rooted camp "
+              f"hit by the cone {counts['hit']}, dead {counts['dead']}")
+
+    def line(prefix: str) -> str:
+        return (f"landings {total[prefix + 'landings']}, camp within {NOVA_STEP_REACH:.0f} yd {total[prefix + 'near']} "
+                f"(stepped {total[prefix + 'stepped']}, past {NOVA_ROOT_REACH:.0f} yd at the root "
+                f"{total[prefix + 'clear']}, rooted {total[prefix + 'near rooted']}), camp rooted "
+                f"{total[prefix + 'rooted']}; casts broken {total[prefix + 'breaks']}; rooted camp hit by the cone "
+                f"{total[prefix + 'hit']}, dead {total[prefix + 'dead']}")
+
+    print(f"  all: {line('')}")
+    print(f"  before the first tank death: {line('early ')}")
+
+
 def spree_read(trace: Trace, bridges: ChainBridges, rogue, begin: int, lits: list[int], cones: list[dict]) -> dict:
     prior = [lit for lit in lits if lit <= begin]
     since = begin - prior[-1] if prior else None
@@ -2271,6 +2390,8 @@ SECTIONS = (
      show_chaintiming),
     ("reaction", "each lit orb against the camp: how long each bot took to call its shelter, the casts broken for it, "
      "the re-targets its own walk refused, and the cone's hits on late and prompt bots", show_reaction),
+    ("frostnova", "each Sif landing against the camp: who stood within the step radius, stepped, cleared the root "
+     "or got rooted, the casts broken for it, and the cone on rooted camp bots", show_frostnova),
     ("spree", "each Killing Spree from a ring bot: how long after the lit orb, whether a Chain Lightning crossed "
      "groups through the rogue, and the cone", show_spree),
     ("stalled", "each phase 2 walk left standing short: the booking refusing the repeat or a repeat that moved "

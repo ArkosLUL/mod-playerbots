@@ -8,7 +8,9 @@ Blizzard section; a second cast from the camp through a stepped slot 0 into slot
 orb with a slowed camp bot dying short of its row in the live cone and another on a cone step pins the shelters
 section; the same orb over a held ring walk and a ring Blizzard step across the cone dying past reach pins the ring
 cone section; that orb with the stepping caster's cast broken and its shelter called 1.2 s late, and the dying walker's
-re-target refused by its own walk, pins the reaction section; a Runic Colossus Smash over a healer on his
+re-target refused by its own walk, pins the reaction section; a cone cast record that hit nobody pins the cone
+windows; Sif landing by the camp, one caster stepping out on a broken cast and a rooted bot the cone kills, pins the
+Frost Nova section; a Runic Colossus Smash over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
@@ -429,6 +431,51 @@ class Reaction(unittest.TestCase):
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
                       printed(thorim.show_reaction, load(pull())))
+
+
+class ConeCasts(unittest.TestCase):
+    def test_the_cast_record_counts_a_cone_that_hit_nobody(self):
+        records = pull()
+        records.insert(-1, {"t": 33000, "e": "cast", "s": THORIM, "sp": 62466, "tgt": GUARD, "tr": 1})
+        self.assertEqual([33000], thorim.cone_casts(load(records), 1000))
+
+    def test_damage_stands_in_without_cast_records(self):
+        self.assertEqual([30000], thorim.cone_casts(load(pull()), 1000))
+
+
+def nova_pull() -> list[dict]:
+    records = shelter_pull()
+    for rec in records:
+        if rec.get("e") != "snap":
+            continue
+        rec["u"].append([SIF, 2148.3, -297.85, 438.33, 0, 100, 0, 0] if rec["t"] < 3000
+                        else [SIF, 2132.0, -262.0, 420.02, 0, 100, 0, 0])
+        if rec["t"] >= 7000:
+            for row in rec["u"]:
+                if row[0] == CASTER:
+                    row[1] = 2150.0
+    records += [
+        {"t": 0, "e": "unit", "g": SIF, "en": 33196, "n": "Sif"},
+        {"t": 3200, "e": "note", "g": CASTER, "k": "thorim.novastep", "txt": "step"},
+        {"t": 3300, "e": "note", "g": CASTER, "k": "thorim.novabreak", "txt": "Shadow Bolt"},
+        {"t": 5500, "e": "cast", "s": SIF, "sp": 62605, "ct": 2500},
+        {"t": 8000, "e": "aura", "d": RANGED, "s": SIF, "sp": 62605, "dur": 5983, "p": 0},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class FrostNova(unittest.TestCase):
+    def test_a_stepping_caster_clears_and_a_rooted_bot_dies_to_the_cone(self):
+        text = printed(thorim.show_frostnova, load(nova_pull()))
+        self.assertIn("+2.0 s at (2132, -262): nova +2.5 s, root +5.0 s; camp within 16 yd 2 (stepped 1, past 15 yd "
+                      "at the root 1, rooted 1), camp rooted 1; casts broken 1; rooted camp hit by the cone 1, dead 1",
+                      text)
+        self.assertIn("before the first tank death: landings 1, camp within 16 yd 2 (stepped 1, past 15 yd at the root "
+                      "1, rooted 1), camp rooted 1; casts broken 1; rooted camp hit by the cone 1, dead 1", text)
+
+    def test_normal_mode(self):
+        self.assertIn("Sif never landed on the floor in phase 2 (normal mode)",
+                      printed(thorim.show_frostnova, load(shelter_pull())))
 
 
 def ring_cone_pull(step=(2108.3, -266.1)) -> list[dict]:

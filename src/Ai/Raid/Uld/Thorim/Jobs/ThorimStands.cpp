@@ -18,6 +18,7 @@
 #include "RangeTriggers.h"
 #include "ThorimBlizzard.h"
 #include "ThorimCamp.h"
+#include "ThorimFrostNova.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimRing.h"
@@ -93,6 +94,7 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
         if (ThorimOpeningSpot(botAI, bot, opening))
         {
             position = opening;
+            ThorimFrostNovaStep(botAI, bot, boss, position);
             return true;
         }
 
@@ -106,6 +108,7 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
                                  (sheltered ? " orb " + std::to_string(uint32(orbIndex)) +
                                                   (waiting ? " wait" : (stepped ? " step" : ""))
                                             : " home"));
+        ThorimFrostNovaStep(botAI, bot, boss, position);
         return true;
     }
 
@@ -158,7 +161,7 @@ void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
 
 void ThorimReleaseRetargetedCampWalk(PlayerbotAI* botAI, Position const& target)
 {
-    if (!ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL))
+    if (!ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) && !ThorimFrostNovaPending(botAI->GetBot()))
         return;
 
     LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();

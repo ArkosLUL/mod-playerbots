@@ -44,11 +44,21 @@ struct ThorimRingChainHold
     bool released = false;
 };
 
+struct ThorimNovaStep
+{
+    uint32 landedMs = 0;
+    uint32 soughtMs = 0;
+    bool stepped = false;
+    Position step;
+};
+
 struct ThorimMine
 {
     ThorimRangedShelter shelter;
     ThorimRingChainHold chainHold;
+    ThorimNovaStep novaStep;
     uint32 castBreakLitMs = 0;
+    uint32 novaBreakLandedMs = 0;
 };
 
 struct ThorimEncounterState
@@ -127,6 +137,10 @@ struct ThorimEncounterState
     uint32 unreachableSinceMs = 0;
 
     RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
+
+    Position sifSpot;
+    uint32 sifLandedMs = 0;
+    uint32 sifScanMs = 0;
 
     RaidObs::ObsGuidMap<uint8> squads{"thorim.squad"};
     RaidObs::ObsValue<bool> squadsAssigned{"thorim.squadsassigned"};
