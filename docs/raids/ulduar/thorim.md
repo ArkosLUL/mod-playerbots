@@ -328,8 +328,9 @@ Positioning has to clear 5 yd between stacks. The main tank drags Thorim to
 `ULDUAR_THORIM_RANGED_SLOTS` = **6** spots (the most the room fits 11 yd apart, 22 off the tank spot
 and 12 off Sif's loop), **latched per bot** (`EnsureRangedSlot`, `thorim.rangedslot`), because the
 shelter table is keyed by slot and a live re-derivation moves the key. Melee take a **dynamic ring of
-radius 8.8 around Thorim's live position**, three slots at the ring anchor bearing +90 / +180 / +270
-degrees, which leaves the whole tank side clear and puts the stacks 12.4 yd apart. Slots are sticky
+radius 8.8 around Thorim's live position**, three slots at the ring anchor bearing +105 / +180 / +255
+degrees, which leaves the whole tank side clear and puts the back stack 10.7 yd from each side stack
+([why 105](#only-the-covered-slot-moves)). Slots are sticky
 per guid, handed out least-loaded so the melee spread evenly, and kept while a bot is dead, or a
 rezzed bot's slot comes back a quarter turn off. **`RingAnchorBearing` reads only the two tank spots**
 (the bearing to their midpoint): the live tank is deliberately not an input, as the rule rather than a
@@ -363,7 +364,7 @@ and never writing it ([why](../../engine/raid-mechanics-lessons.md#movement-that
 **40-60%** of move orders come back refused, and a nested escape re-latched inside 3 yd and was never
 retried.
 
-**It breaks for a Chain Lightning bridge too.** The solver keeps slot points 8.8-12.4 yd apart, but the
+**It breaks for a Chain Lightning bridge too.** The solver keeps slot points 8.8-10.7 yd apart, but the
 deadband lets a body rest up to ~6.5 yd off its point, so two slots' bodies stood inside the jump in
 **60-78%** of hard-mode phase 2 snapshots while their points did under 10% of the time, and two casts
 crossed slots to kill five melee. So `RingBodyBridgesChain` breaks it for a ring bot more than
@@ -478,13 +479,13 @@ A slot tries the side it answered on last time first, so one new cone cannot fli
 The note reads `slot N bearing B solved S`, and the gap between two slots' `solved` is what Chain
 Lightning reads; one latched bearing per slot replaced the 3-33° smear.
 
-**Two of the three slots straddle his front arc by construction.** `SlotBearing` places them at the
-anchor bearing **+90°, +180° and +270°**, which empties his tank side but leaves the outer two on the
-front/back boundary, where parry and block apply. Measured over 884 phase 2 snapshots within 12 yd of
-him, melee stood in his front arc **59.9%** of the time: three bots at 89-95%, three at 26-32%.
-Narrowing to 60° (+120/+180/+240) would put all three behind him but cut the slot gap from 12.4 yd to
-**8.8** against the 8 yd chain jump, and 75° gives 10.7. **90° is kept** — the chain is what kills
-melee, and fixing the facing swing below moves the boundary slots without touching the gap.
+**The side slots sit 15° behind his flank** (the user's call). `SlotBearing` places the slots at the
+anchor bearing **+105°, +180° and +255°** (`ULDUAR_THORIM_RING_SIDE_SLOT_BEARING`). At +90/+270 the side
+slots stood on the front/back boundary, where parry and block apply: melee stood in his front arc 59.9%
+of 884 snapshots within 12 yd, and 3+ melee in his front half covered 53-57% of his swing gaps on a tank
+over 51 hard-mode pulls. His facing runs p10 −23°, p50 −6.5°, p90 +17° off the anchor bearing (six
+hard-mode pulls), so 105° keeps a side slot behind him most of the time. The price is the side-to-back
+gap: **10.7 yd** instead of 12.4 against the 8 yd chain jump; 120° would cut it to 8.8.
 
 **A parry there speeds his next swing on the tank.** His swing is 1.5 s (`BaseAttackTime`, one weapon,
 no `CREATURE_FLAG_EXTRA_NO_PARRY_HASTEN`), and a parry cuts the timer by 40% of it (`Unit.cpp`), so a gap
@@ -759,7 +760,7 @@ the cone, row out of it and over 1 yd off), else now, so a wait ending in a cone
 
 The bot's own combat walk refuses its re-target at the same priority until that walk's time runs out
 (`IsWaitingForLastMove`): row to cone step, home to row, walk to a chain wait, held up to 3.8 s; 63 walkers
-in those windows, 7 dead under the cone. While an orb is lit,
+in those windows, 7 dead under the cone. While an orb is lit or a [Frost Nova](#hard-mode) is due,
 `ThorimReleaseRetargetedCampWalk` clears a combat-or-lower booking for a point over 1 yd from the camp
 bot's new one before the positioning action issues it; a forced Blizzard step keeps its booking.
 
@@ -1078,15 +1079,32 @@ teleporting, so the root lands ~5.1 s after she does: ~17 yd of walking even und
 24 hard-mode pulls 12 of the 20 camp bots Lightning Charge killed before the first tank death were
 rooted, most roots landing ~2.2 s after the lit; a dispel at +2.7-4.7 s left too little of the warning.
 
-**The 16 yd Frost Nova back-off was deleted; it had never once run.** `thorim sif frost nova trigger`
-was asked **25,823x per pull and never returned true**, because it resolved Sif through
-`GetFirstAliveUnitByEntry`, and `AttackersValue::IsPossibleTarget` drops `UNIT_FLAG_NOT_SELECTABLE`,
-which Sif carries in `creature_template.unit_flags` (33587200) and nothing in the boss script clears.
-**Anything that resolves Sif through a targets value cannot see her; use `FindNearestCreature`, as the
-Blizzard trigger does.** Repairing it was rejected on its own merits too: ranged sit inside 16 yd of
-her **20-34%** of the arena phase, so it would have fired constantly against a spell worth 2-4% of
-incoming (5-6% on the index-1 row) whose damage never reaches past 11.6 yd; that weighed the damage
-only, not the root's Lightning Charge deaths above.
+**Anything that resolves Sif through a targets value cannot see her; use `FindNearestCreature`.** An
+earlier 16 yd back-off, `thorim sif frost nova trigger`, was asked **25,823x per pull and never returned
+true**: it resolved her through `GetFirstAliveUnitByEntry`, and `AttackersValue::IsPossibleTarget` drops
+`UNIT_FLAG_NOT_SELECTABLE`, which Sif carries in `creature_template.unit_flags` (33587200) and nothing in
+the boss script clears.
+
+**So the camp steps out of her landing's 16 yd** (the user's call; ring melee and tanks stay). Over 51
+hard-mode pulls before the first tank death, 961 of the 1,177 camp bots within 16 yd of a landing were
+rooted, and 25 cone hits (11 dead) fell on camp bots rooted inside the warning; about 3.8 camp bots stand
+within 16 yd of each landing.
+
+- **The landing:** every 250 ms (`ULDUAR_THORIM_SIF_SCAN_INTERVAL_MS`) the tick of a bot on the floor
+  finds her (`ScanThorimSifLanding`); on the floor, a move over 1 yd stamps `sifSpot` and `sifLandedMs`.
+  The root lands 4.8-5.2 s after the landing snapshot.
+- **The step:** for 6 s after the stamp (`ULDUAR_THORIM_FROST_NOVA_WINDOW_MS`), `ThorimFrostNovaStep`
+  replaces the phase 2 point (opening wait, home, row, cone step or chain wait) of an unrooted Ranged-role
+  bot when the bot or that point lies within 16 yd of her (`ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS`). It
+  takes the nearest point within 20 yd of the bot, 16 off her, 11 off every zone, 45° off a lit cone, its
+  walk clear of zones unless the bot stands in one, ties to the replaced point; 18-32 yd from Thorim, so a
+  ring body's 8 yd jump cannot reach it, else 12-32. The point latches per landing and is searched again
+  each scan while none is found or a zone or the lit cone covers it. Note `thorim.novastep` = `step` or
+  `none`.
+- **Getting there:** `ThorimTickFrostNovaCastBreaks` breaks once per landing the pinning cast of such a
+  bot within 16 yd that would end past the root (5 s after the stamp) less its walk at run speed less
+  0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,
+  and `ThorimReleaseRetargetedCampWalk` clears its booking as under a lit orb.
 
 **The generic 30 yd flee was producing the damage it dodged.** `MoveAwayFromCreatureAction` scores 8
 compass rays out to 30 yd and takes the **furthest**, so every accepted melee flee asked for the full
@@ -1557,9 +1575,11 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
 camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.castbreak` (a camp
-cast broken for a lit orb), `thorim.ringconehold` (a ring walk held for crossing the lit cone),
+cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova), `thorim.novabreak`
+(a camp cast broken for it), `thorim.ringconehold` (a ring walk held for crossing the lit cone),
 `thorim.ringchainwait` (a ring walk or step held for Chain Lightning) and `thorim.leverpulled` (the lever
-latch):
+latch). A cone is Thorim's 62466 cast row, or its first damage row in a trace without one, so the
+per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
@@ -1614,6 +1634,10 @@ latch):
   stamp to the first call (p50, max, past 0.8 s), casts broken, bots whose own walk refused a re-target (a
   `wait` on a point 2+ yd off its last accepted move), cone hits and deaths on late and prompt bots; then
   totals with the broken spells, and those before the first tank death.
+- `--frostnova`: per Sif landing on the floor (a snapshot move over 1 yd), her Frost Nova cast and root
+  after it; the camp bots within 16 yd of her at the landing, those stepping, past 15 yd at the root and
+  rooted; camp bots rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
+  root's end; then totals and those before the first tank death. Normal mode reads that she never landed.
 - `--spree`: each Killing Spree (aura 51690) a ring bot started in phase 2: seconds after the last lit
   orb, the Chain Lightning that hit the rogue from 0.3 s before it to 5.1 s after (its hop, whether that
   hop crossed groups, deaths in other groups past it), a cone hit in that span; then totals, with those

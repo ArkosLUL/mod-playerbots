@@ -13,6 +13,7 @@
 #include "ThorimCamp.h"
 #include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
+#include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
@@ -44,7 +45,10 @@ void ScanThorimHazards(ThorimEncounterState& state, PlayerbotAI* botAI, Player* 
     {
         ScanThorimOrb(state, bot, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
         if (bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        {
             ScanThorimBlizzard(state, bot);
+            ScanThorimSifLanding(state, bot);
+        }
 
         return;
     }
@@ -86,5 +90,6 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimTickFrostAuraPaladin(state, botAI);
     ThorimTickChainLightning(state, botAI);
     ThorimTickCampCastBreaks(state, botAI);
+    ThorimTickFrostNovaCastBreaks(state, botAI);
 }
 }

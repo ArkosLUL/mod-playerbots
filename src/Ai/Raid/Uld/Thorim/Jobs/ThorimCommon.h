@@ -76,6 +76,14 @@ inline constexpr float ULDUAR_THORIM_BLIZZARD_SCAN_RANGE = 70.0f;
 inline constexpr float ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS = 15.0f;
 inline constexpr float ULDUAR_THORIM_CAMP_MAX_BOSS_RANGE = 32.0f;
 
+inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS = 16.0f;
+inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_SEARCH = 20.0f;
+inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE = 18.0f;
+inline constexpr uint32 ULDUAR_THORIM_FROST_NOVA_ROOT_MS = 5000;
+inline constexpr uint32 ULDUAR_THORIM_FROST_NOVA_WINDOW_MS = 6000;
+inline constexpr uint32 ULDUAR_THORIM_SIF_SCAN_INTERVAL_MS = 250;
+inline constexpr float ULDUAR_THORIM_SIF_LANDING_MOVE = 1.0f;
+
 inline constexpr float ULDUAR_THORIM_BLIZZARD_SPEED_FACTOR = 0.35f;
 inline constexpr float ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS = 20.0f;
 inline constexpr float ULDUAR_THORIM_CONE_STEP_MARGIN = 0.1309f;
@@ -119,6 +127,7 @@ inline constexpr float ULDUAR_THORIM_BARRIER_BAIL_DISTANCE = 14.0f;
 
 inline constexpr float ULDUAR_THORIM_MELEE_RING_RADIUS = 8.8f;
 inline constexpr uint8 ULDUAR_THORIM_MELEE_SLOTS = 3;
+inline constexpr float ULDUAR_THORIM_RING_SIDE_SLOT_BEARING = 1.8326f;
 
 inline constexpr float ULDUAR_THORIM_RING_SLOT_SEPARATION = 1.0472f;
 inline constexpr float ULDUAR_THORIM_RING_ANCHOR_GAIN = 0.5f;

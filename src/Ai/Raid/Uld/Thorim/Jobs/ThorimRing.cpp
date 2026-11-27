@@ -49,7 +49,11 @@ float RingAnchorBearing(Unit* boss)
 
 float SlotBearing(float anchor, uint8 slot)
 {
-    return Position::NormalizeOrientation(anchor + (static_cast<float>(M_PI) / 2.0f) * static_cast<float>(slot + 1));
+    static std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const offsets = {
+        ULDUAR_THORIM_RING_SIDE_SLOT_BEARING, static_cast<float>(M_PI),
+        2.0f * static_cast<float>(M_PI) - ULDUAR_THORIM_RING_SIDE_SLOT_BEARING};
+
+    return Position::NormalizeOrientation(anchor + offsets[std::min<uint8>(slot, ULDUAR_THORIM_MELEE_SLOTS - 1)]);
 }
 
 float RingSlotPointsApart(ThorimEncounterState const& state, uint8 first, uint8 second)
