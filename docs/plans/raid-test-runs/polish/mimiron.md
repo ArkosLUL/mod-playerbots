@@ -1,6 +1,6 @@
 # Mimiron polish log (hard mode, Firefighter, 25 and 10)
 
-Rounds 1-27: [history/mimiron.md](history/mimiron.md).
+Rounds 1-28: [history/mimiron.md](history/mimiron.md).
 
 ## State
 
@@ -40,25 +40,30 @@ bots, 13 yd as area auras count it) silences Growl and Dark Command.
 
 **Compositions (25n).**
 
-- `42db19dba` (window 57, r27's code, 30 pools): A 5, B 6, C 3 clean of 10; wipes A uld22, uld25, B
-  uld8, uld11, uld23, uld29, C uld18, uld27 (6 at Berserk), uld28 A reset. Hard mode real in every pull.
+- `9dcd80ed2` (window 59, r28's code, 30 pools): A 8, B 6, C 6 clean of 10; wipes A uld25 (Berserk
+  after 8 P2 deaths), C uld9 (13 P2 deaths, then P3 Assault Bots); B's four misses are kills with 7-9
+  deaths, mostly P4. Hard mode real in every pull.
+- `42db19dba` (window 57, r27's code): A 5, B 6, C 3 (8 wipes, 6 at Berserk).
 - `6d49b57ea` (window 56, r26's code): A 7, B 4, C 9 (B's five wipes the P4 mana race).
 - `82c682723` (window 55d, rounds 24-25's code): A 7, B 7, C 6; `90d00fe28` (window 54): A 7, B 8, C 8.
 - 10n: window 49 (`06854755f`) the newest in this log: A met, B and C out of clock (Q12's warlock since).
-- Round 28 has no pulls yet.
+- Round 29 has no pulls yet.
 
-**Open failures, ranked** (window 57, 30 pulls, deaths before 9:58; 146 more at Berserk in 6 wipes):
+**Open failures, ranked** (window 59, 30 pulls, 165 deaths before Berserk; 22 more at Berserk in uld25):
 
-1. P2 storm 43 (Rapid Burst 21, melee and tanks 13; Heat Wave 15; Flames 4): window 56 had 22 + P2b 5.
-   r27's clumps send melee onto the wedge's half (round 28). Fixed in r28.
-2. P4 Hand Pulse 41 (B 27): priests spend Hymn of Hope and the second Shadowfiend before P4 (43 of 46,
-   35 of 44). Q15 built in r28.
-3. Clock: P4 ran a median 134 s (window 56 126). Two rendezvous failures a window (57 uld18: melee took
-   the pair to 0.2/1.3% with the ACU at 6.4%, MK II Self Repair; uld23: the ACU first); long P3s (uld22
-   201 s, uld11 207, uld29 324 after 11 P2 deaths).
-4. Mines 27 (P4 19, P3b 4, P1 4; C 10, A 10).
-5. P3 Water Spray 25 (C 13), Bomb Bots 10, Junk and Assault Bots 15 (uld29 11), Plasma Ball 12.
-6. P1 openers 6. uld1's stranded healer (window 55d) needs navprobe of the east edge (x 2785-2800,
+1. P2 storm 45 (Rapid Burst 22, melee 15; Heat Wave 13; Flames 4; Frost Bomb 4; A 16, B 9, C 20): 26 in
+   three cascades 57-67 s into P2 (uld9 13, uld25 8, uld28 5), after the first barrage and the second
+   Frost Bomb. r28's cause is gone; no single cause found (round 29). Melee Rapid Burst deaths 2 (window
+   56, one arc), 13, 15 since the clumps.
+2. Mines 27 (P4 22, P1 3, H4 2): P4 killing blows by mover barrage dodge 8, Shock Blast escape 3, reach
+   melee 3, the rest one or two each.
+3. P4 Hand Pulse 26 (B 14, C 9, A 3; window 57 41): Q15 holds; what is left follows healer deaths (uld27
+   two healers out 24 s into P4).
+4. P3 Assault and Junk Bots 13 (uld9 12), Water Spray 10, Bomb Bots 9.
+5. Rocket Strike 8 (windows 56 7, 57 3): fixed in r29.
+6. P4 Flames 7, Shock Blast 7, Plasma Ball 6. Clock: P2 84 s, P3 127 s, P4 125 s medians; no rendezvous
+   failure in window 59.
+7. P1 openers 6. uld1's stranded healer (window 55d) needs navprobe of the east edge (x 2785-2800,
    y 2535-2560) before a detour bound.
 
 **Fixes in place** (round: what; verdict).
@@ -89,10 +94,13 @@ bots, 13 yd as area auras count it) silences Growl and Dark Command.
   on every rung, no leg past 90°).
 - r26: the bomb tank takes the casters' siren screen and dodge; held (window 56: 1 taunt failed under
   the siren against 63, P3 Bomb Bot deaths 5 against 20).
-- r27: P2 melee in two clumps at VX-001's back ±45° (Q14); both clumps hit 76% → 25% of melee-carried
-  casts, but P2 deaths 22 → 43 (melee left the clumps for the wedge's half): kept, fixed in r28.
-- r28: P2 flames dodges take the bomb flee's sector screen; both fans sweep clump+wedge, wedge, then
-  unscreened; healer priests hold Hymn of Hope to P4 and Shadowfiend from H2 to P4 (Q15); pending.
+- r27: P2 melee in two clumps at VX-001's back ±45° (Q14); both clumps hit 76% → 25-30% of melee-carried
+  casts, but P2 deaths 22 → 43 → 45: kept (Q14).
+- r28: P2 flames dodges take the bomb flee's sector screen; held (dodges on the wedge's half 55% → 25%,
+  cross ticks halved), P2 deaths flat. Q15 (priests hold Hymn of Hope and Shadowfiend for P4): held, B's
+  Hand Pulse deaths 27 → 14 and wipes 4 → 0.
+- r29: Rocket Strike dodge reads the marker without VX-001, Shock Blast's melee hold yields to it, a
+  fire-allowed second sweep, rocket leg screens on the flee fan and slot approaches; pending.
 
 **Tried and rejected.**
 
@@ -129,12 +137,16 @@ bots, 13 yd as area auras count it) silences Growl and Dark Command.
 
 **Open questions.** None.
 
-**Watch.** A clump is one fire target: P2 Flames on melee and tanks +39%, their dodges +37% (window 57
-against 56). r28's screened dodges can land 13-16 yd out, past melee reach. r26's cost: the bomb tank
+**Watch.** A clump is one fire target: melee and tank P2 Flames 3.2M (window 56), 4.5M, 5.1M (59).
+r28's screened dodges can land 13-16 yd out, past melee reach. The first barrage's settle turn matched
+window 59's cascades (≥70°: 29 dead in 14 pulls, else 6 in 16) but not window 57's (≥70°: 2 in 6): one
+more build before it is a question. Q15's cost: B's priests open P4 at a median 14% mana and spend the
+held cooldowns in its first ~40 s (uld2: two healers under 10% for 6 s at P4 open). A rocket fan at the
+floor's edge with every bearing off the floor stands still (uld29, `rocket fallback`, `move22`). r26's cost: the bomb tank
 sat within 2 yd of his 12 yd spot a median 29% of P3 (55d 50%), and taunted bombs' blasts hit 17
 bystanders, 3 dead (55d 8, 1). `--bombbots` reads a siren whose lift the trace shows without its landing
-as on from P3's start (uld23 100% silenced, yet 5 of 5 taunts landed). P3 ran a median 142 s in window 57
-(56 134, 55d 141, 54 126): no trend yet. The main tank reaches `p3tank` late (his
+as on from P3's start (uld23 100% silenced, yet 5 of 5 taunts landed). P3 ran a median 127 s in window 59
+(57 142, 56 134, 55d 141): no trend. The main tank reaches `p3tank` late (his
 approach has no fire-free leg) and the ACU drifts toward him at its 30 yd chase. `combat formation move`
 (generic disperse 4.0, shared code) runs unscreened off-slot in P4. The P4 tank-spot drag moves the raid
 25-39 yd every ~30 s under Hand Pulse. Melee sent to the unreachable P4 ACU walk between slot and stack.
@@ -144,79 +156,85 @@ ring step is clean. Siren legs across a spray lane. A bot off the navmesh has no
 Reincarnation into the killing lane, Ice Block ending inside a Frost Bomb fuse. DC side: auras carried
 over a logout, Boomer XP-500 trash west of the room.
 
-## Round 28 (build 42db19dba, r27 built)
+## Round 29 (build 9dcd80ed2, r28 built)
 
-**Data:** window 57 (`window57-mimiron.md`, 30 valid pulls, one per pool, no freeze, hard mode real in
-all 30), against window 56 (r26). Traces `603_125`-`603_161_mimiron_*` from its pulls table. Scratch
-`mim28/` (deaths by phase and mechanic, P2 deaths located, Rapid Burst cross ticks by carrier spot, P2
-leg landings, P2 intake by source); the reader's `--burst`, `--walk`, `--fire`, `--bomb`, `--p4pace`,
-`--phases` and the new `--mana` on all 60.
+**Data:** window 59 (`window59-mimiron.md`, 30 valid pulls, one per pool, no freeze; Summon Flames
+(Initial) and Emergency Mode cast in all 30). Traces `603_61`-`603_90_mimiron_*` from its pulls table.
+Scratch `mim29/` (deaths by phase and mechanic, P2 deaths by time into P2, P2 intake by source, rocket
+deaths with marker reads and flee notes); the reader's `--fire`, `--burst`, `--mana`, `--pulse`,
+`--mines`, `--wedge`, `--spin`, `--heal`, `--flips` on all 30, `--mines`, `--wedge`, `--flips` on
+window 57's 30.
 
-| Pool | Out | Deaths |
+| Pool | Out | Deaths before Berserk |
 |---|---|---|
-| uld7 A | kill 11 | P2 Heat Wave 2; P4 mines 2, Hand Pulse 2, Flames, Frost Bomb; P3b 3 |
-| uld19 A | kill 6 | P4 mines 3, Hand Pulse, Rocket Strike; P3b mine |
-| uld22 A | wipe 33 | P2 3; P3 5 (Bomb Bots 3) over 201 s, P4 from 8:07; Berserk 25 |
-| uld25 A | wipe 33 | P2 melee 4 (Rapid Burst 3, 3:21-3:27); P4 169 s, done 9:55; Berserk 26 |
-| uld28 A | reset 1 | P2 Rapid Burst |
-| uld8 B | wipe 30 | P2 2; P4 Hand Pulse 16 from 7:52; Berserk 11 |
-| uld11 B | wipe 31 | P2 8 (Heat Wave 4, Rapid Burst 3); P3 7 over 207 s; P4 from 8:25 |
-| uld23 B | wipe 30 | P2 2; ACU down first at 8:43, Self Repair; Berserk 27 |
-| uld29 B | wipe 30 | P2 11 (Rapid Burst 6, Heat Wave 4); P3 17 (adds 15) over 324 s, no P4 |
-| uld3, 6, 9, 15, 30 C | kill 6-9 | P3 Water Spray 8; P4 mines 7, Plasma Ball 2; P2 4; Berserk 4 |
-| uld18 C | wipe 32 | P4 Flames 5; MK II Self Repair 9:34 with the ACU at 6.4%; Berserk 25 |
-| uld27 C | wipe 32 | P4 from 7:41, done 10:02; Berserk 27 |
+| uld4 A | kill 9 | P2 Rapid Burst 2; P4 mines 3, Hand Pulse 3, Flames |
+| uld25 A | wipe 33 | P2 8 (3:23-3:57, 4 melee in 0.4 s); P4 mines 2, Shock Blast; Berserk 22 |
+| uld2 B | kill 7 | P1 Plasma Blast; P4 Rocket Strike 3, Hand Pulse 2, Laser Barrage |
+| uld14 B | kill 7 | P1 MK II melee; P4 mines 3, Hand Pulse, Flames; H4 mine |
+| uld17 B | kill 8 | P2 Flames; P4 Hand Pulse 2, Flames 2, Shock Blast; P3b Hand Pulse; H4 mine |
+| uld26 B | kill 9 | P2 Rapid Burst; H2 Rocket Strike; P4 Hand Pulse 4, Plasma Ball, Flames, mine |
+| uld3 C | kill 6 | P1 mines 2; P3 Bomb Bots 2; P4 mine, Flames |
+| uld6 C | kill 6 | P2 Frost Bomb, Heat Wave; P3 Water Spray; P4 mines 2, Shock Blast |
+| uld9 C | wipe 31 | P2 13 (3:12-3:19); P3 Assault Bots 11, Water Spray 3, Bomb Bots 2, 2 more |
+| uld27 C | kill 11 | P2 Heat Wave; P4 Hand Pulse 5, mines 3, Shock Blast 2 |
 
-The other 14 were clean (0-5). Before Berserk: P2 43 (window 56 22 + P2b 5), P4 Hand Pulse 41 (B 27),
-mines 27, P3 Water Spray 25, P3 adds 25, Plasma Ball 12, P4 Flames 10.
+The other 20 were clean (1-5).
 
-**Stop rules:** not polished (A 5, B 6, C 3). Not stuck: the P2 storm was picked in r27 (a question
-built) and now; Hand Pulse was never fixed in code.
+**Stop rules:** not polished (A 8, B 6, C 6). Not stuck: the P2 storm was picked in r26 and r28 (r27
+built Q14) and is not picked now; Rocket Strike was never picked.
 
-**Verdict on r27 (two clumps): not held; kept and fixed.** Its own checks: bursts reaching both clumps
-59 of 235 melee-carried casts (56: 184 of 243; A 20/78, B 19/74, C 20/83); melee and tanks hit a median
-6 of 11 a cast (as expected); melee P2 walking 19.6% (19.4), arc spread 8% (8.5); P2 a median 83 s (81).
-But the deaths it targeted rose: P2 Rapid Burst on melee and tanks 2 → 13 (A 1 → 4, B 1 → 7, C 0 → 2),
-all P2 deaths A 11 → 13, B 9 + 5 → 26 (uld29 11, uld11 8), C 2 → 4.
+**Verdict on r28: held by its checks, P2 deaths flat; Q15 held.**
 
-**Root cause: melee leave the clumps for the wedge's half.** Melee-to-melee burst ticks fell 7,085 →
-5,729, but cross ticks doubled (melee>ranged 589 → 1,264, ranged>melee 601 → 1,205), ranged Rapid Burst
-intake +1.8M, melee flat. Melee-carried casts from the wedge's half of VX-001 rose 18 → 43, their ticks
-on ranged 405 → 1,078; 30 of those carriers stood within 13 yd of VX-001 (56: 13), 8 still under it.
+- `--fire`: P2 melee and tank dodges ending on the wedge's half 322 of 1,299 (57: 693 of 1,249); A 55/307,
+  B 124/479, C 143/513.
+- `--burst`: melee-carried casts from the wedge's half 25 (57: 43; A 4, B 7, C 14), their ranged ticks
+  468 (1,078); cross ticks 596 and 619 each way (1,264, 1,205); both clumps hit in 75 of 254 (30%).
+- P2 deaths 45 (43): A 13 → 16, B 26 → 9, C 4 → 20; melee Rapid Burst 15 (13). 26 of them in uld9,
+  uld25 and uld28.
+- `--mana`: Hymn of Hope 39 of 43 casts in P4 (one P3b), the second Shadowfiend 46 of 47. B's priests open
+  P4 at a median 14% (the r28 forecast of "above 33%" was wrong: the held cooldowns land after the open),
+  B's P4 Hand Pulse deaths 27 → 14, two healers out in 6 of 10 B pulls, from 8:08 on except uld2 (two
+  priests under 10% mana at the open, back after Shadowfiend and Hymn at 6:52-6:54). B wipes 4 → 0.
 
-- Flames dodge (`Classes/MimironActions.cpp` `MimironDodgeFlamesAction::Execute`): a bot on its slot
-  aims the fan at its current target, VX-001 for melee, with an 8-12 yd hop from the 9 yd ring, and
-  `FleeFan` gets no sector screen: 518 of 920 P2 melee dodges ended on the wedge's half (56), 693 of
-  1,249 (57). A clump is one fire target: melee and tank P2 Flames 3.2M → 4.5M (+39%), dodges +37%.
-- Frost Bomb flee: the clump screen leaves each clump 90° of the fan, an empty fan swept unscreened next,
-  and melee escapes ending on the wedge's half went 6% → 26%.
+**Not picked: the P2 storm (45).** Every cascade is 57-67 s into P2: the first barrage, its settle walk,
+Heat Wave and Rocket Strike, then the second Frost Bomb lands among 13-23 bots and healers flee (`--heal`
+uld9: healers moving 75-100% 3:00-3:08, raid 88% → 47%). Melee P2 intake by source against window 56:
+Rapid Burst 13.5M (13.8M), Heat Wave 17.5M (16.5M), Flames 5.1M (3.2M). The settle turn (`--wedge`) fits
+window 59 (≥70°: 29 dead in 14 pulls, else 6 in 16) but not window 57 (≥70°: 2 dead in 6, keep: 10 in
+11), so no question on one build. Mines (27): mixed movers; the barrage dodge's 8 come from a ring step that
+already prefers a mine-clear spot and crosses mines only when none is left. Hand Pulse (26): Q15's first window.
 
-**Fix** (Mimiron only; hard-mode P2 only, where `GetMimironOtherGroupSector` is valid; 10 and 25):
+**Failure picked: Rocket Strike dodges that never ran or stood still (8 deaths, bug).** The trace has no
+marker position (34047 appears only as the damage source), so each death is read off the victim's notes
+and legs (`--rockets`, new):
 
-- `FleeFan` sweeps clump+wedge screened, then wedge only (`clumpScreen` false), then unscreened, then the
-  fallback; ranged have no clump sector, so theirs is unchanged.
-- The flames dodge passes `sectorScreen` through the position overload of `MoveAwayClearOfMines`, so
-  every rung runs the three sweeps.
-- Q15 (`MimironDefinition.cpp`): `mimiron hymn of hope hold` zeroes `hymn of hope` for healer priests
-  while Firefighter is live and P4 has not opened; `mimiron shadowfiend hold` zeroes `shadowfiend` in P3
-  and the handovers whose staging unit is the ACU or a riding VX-001. Bots only by nature, so a real
-  priest is untouched.
-- Reader: `--burst` adds melee-carried casts from the wedge's half and their ranged ticks; `--fire` the
-  P2 melee and tank dodges ending there; new `--mana` (healer mana at P2/P3/P4 open, Hymn of Hope and
-  Shadowfiend casts by phase); tests. Findings doc: the bomb flee screen, the flames dodge, the clump
-  paragraph, the P4 mana paragraph, the reader lines.
+- uld26 H2 3:55.0, uld22 P3b 8:23.1, uld12 H4 8:56.9: no rocket note at all. `IsMimironRocketDodgeDue`
+  (`Jobs/MimironDodges.cpp`) returned false unless VX-001 was alive in `possible targets no los`
+  (`GetUldUnitByEntry`, `Shared/UldTargets.cpp:15`): not in the handover, not during Self Repair.
+- uld2 P4 8:16.7 Uldyap: `rocket unsafe (fire14 rocket8)` at 8:12.657 (a second marker near), stood 4 s.
+- uld2 P4 8:39.18 Uldyaw and Uldyan: `MimironShockBlastAction::Execute` returned `IsMelee` for melee
+  already clear (OK 8:38.51, 8:38.67) while arc spread legs (`detour +35`, `+50`) carried both across
+  the marker; Uldyaw had fled it at 8:37.793 (`rocket ok`) and was walked back 0.6 s later.
+- uld7 P4 7:11.97: a Frost Bomb escape leg (7:11.308) ran into a marker; `rocket locked` behind it.
+- uld29 P4 7:29.62: `rocket fallback (move22)` at the east edge (2796, 2571), stood 5 s: not covered.
 
-**Next window should show:** `--fire` P2 melee dodges on the wedge's half well under half (57: 693 of
-1,249); `--burst` melee-carried casts from that half under 18 (57: 43) and cross ticks back near 600
-each way, both clumps still ~25%; P2 deaths near 22 and melee Rapid Burst deaths 2-4. Q15 in `--mana`:
-healer priests' Hymn of Hope and second Shadowfiend in P4 (57: 43 of 46 and 35 of 44 before), B's
-priests at P4 open above a median 33%, two healers out later in `--pulse`, B's P4 Hand Pulse deaths
-under 27. Costs: melee P2 uptime (screened dodges land 13-16 yd out), P2 length, flames `none` notes;
-Q15 gives up a late second Hymn inside P4 (57: 6 of 47 priests, 8:16-9:47, after a first by 3:47).
+**Fix** (Mimiron only; every phase, 10 and 25, normal and hard; no player branch):
 
-**Not picked.** The P4 rendezvous (two a window in 56 and 57; uld18's melee took the pair to 0.2/1.3%
-with the ACU at 6.4%): next candidate. Mines 27 and Water Spray 25: mixed movers. Long P3s: one build.
+- `IsMimironRocketDodgeDue` reads the marker alone, in the room.
+- The Shock Blast action's melee hold returns false when a rocket dodge is due.
+- `MimironRocketStrikeAction` sweeps without fire, then with fire allowed (`rocket fire`) before the
+  fallback.
+- `IsMimironLegRocketSafe` (`Jobs/MimironHazards.cpp`, run radius 5 yd, markers the bot starts inside
+  skipped): the flee fan counts a crossing leg as `rocket`; the slot approach's direct leg, detours,
+  cross and stranded legs refuse it, `approach none rocket` when nothing passes.
+- Reader `--rockets` (per-phase rocket flee outcomes; each Rocket Strike death with its last rocket note
+  and leg) and its test; findings doc paragraph, `flee` and `approach` rows, reader line.
+
+**Next window should show** (`--rockets`): Rocket Strike deaths at most 2 (59: 8, 57: 3, 56: 7), none in
+H2, P3b or H4, none after `rocket unsafe`, `rocket fire` notes where P2 ran `rocket fallback` (59: 66).
+Costs: more `approach none rocket` and detours in P4, Shock Blast melee walking back during a rocket.
 
 **Questions for the user.** None.
 
-**Shared code:** none (Mimiron's own flee fan and blocks, reader and its test, findings doc, this log).
+**Shared code:** none (Mimiron's dodges, flee fan and approach, reader and its test, findings doc, this
+log).

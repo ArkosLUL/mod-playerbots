@@ -1666,6 +1666,23 @@ Bomb guard does: `reach spell` walked three ranged back onto one in a kill. Unli
 in normal mode too, where Rocket Strike is also cast. Both guards scan
 `ULDUAR_MIMIRON_HOLD_SEARCH_PAD` (5) past their centre-to-centre hold.
 
+**A live marker always moves the bot and is never walked into.** Rocket Strike deaths were dodges that
+never ran or stood still:
+
+- The trigger read the marker only while VX-001 was a possible target, so a rocket landing in the 2→3
+  handover or during phase 4's Self Repair went undodged. It reads the marker alone.
+- Shock Blast (+ 5.5) returns `true` for a melee already clear so nothing walks it back in, which starved
+  the rocket dodge while a formation leg carried the bot onto a marker. It yields once a rocket dodge is
+  due.
+- With every bearing refused for fire or a second marker, the fan left the bot in the fuse
+  (`rocket unsafe`). Like Shock Blast it sweeps again with fire allowed (`rocket fire`).
+- Legs were screened at their end only: the formation walked a bot back across the marker it had just
+  fled, and a Frost Bomb escape ran through one. The flee fan and the slot approach refuse a leg passing
+  within the run radius of a live marker it did not start inside (`IsMimironLegRocketSafe`).
+
+Open: a bot at the floor's edge with every bearing off the floor takes `MoveAwayOnFloor`'s `COMBAT` leg
+(`rocket fallback`, all `move`) and can stay in the fuse.
+
 `IsMimironSpotSafe` covers Firefighter's ground fire on the same argument, behind the hard-mode check
 (else the flames node pushes a bot out of a burning slot and the formation pulls it straight back), and
 the Frost Bomb for the mirror reason (else the formation walks the raid back inside the blast for the
@@ -1699,10 +1716,10 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
-| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
+| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
 | `castcut` | The spell id of a cast the encounter tick cut for the flames dodge; a cut can write two notes 250 ms apart |
 | `campturn` | The phase 1 camp's sight turn toward the room, degrees, on change. Per instance |
-| `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot; a `stranded` leg can still follow |
+| `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot, and `none rocket` the same for a Rocket Strike marker; a `stranded` leg can still follow |
 | `close` | A melee approach steered round the fire instead of straight at the target |
 | `dpsrule` | Which priority rule chose the target, `held:` when the hold kept it, `fallback`, `p3hold` or `p4hold` |
 
@@ -1714,7 +1731,8 @@ member nearest the Burst Target at the cast, and of a melee-carried cast counts 
 tick hit and their clumps by each one's last `p2melee` slot index (first half or rest), and whether the
 carrier stood on the wedge's half of VX-001, within 90° of the mean bearing to the living bots' last
 `hmwedge` slots, the half `--fire` also judges each phase 2 melee and tank dodge's end by; `--mana`
-reads healer mana at each phase's first snapshot; `--walk`
+reads healer mana at each phase's first snapshot; `--rockets` takes a death whose last rewind hit is
+63041 and gives the bot's last rocket `flee` note and accepted leg in the 6 s before it; `--walk`
 charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
 leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch; `--fire` calls a

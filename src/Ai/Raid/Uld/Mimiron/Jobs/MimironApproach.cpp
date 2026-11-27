@@ -222,13 +222,15 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
     bool const directFireSafe = IsMimironLegFireSafe(from, hazards, goal);
     bool const directMineSafe = IsMimironLegMineSafe(from, markers.mines, goal);
     bool const directBombSafe = IsMimironLegBombSafe(from, hazards, goal);
-    if (directFireSafe && directMineSafe && directBombSafe)
+    bool const directRocketSafe = IsMimironLegRocketSafe(from, markers.rockets, goal);
+    bool const directBlastSafe = directBombSafe && directRocketSafe;
+    if (directFireSafe && directMineSafe && directBlastSafe)
     {
         approaches.push_back({goal, how, 0.0f});
         return approaches;
     }
 
-    if (!directFireSafe && directMineSafe && directBombSafe &&
+    if (!directFireSafe && directMineSafe && directBlastSafe &&
         bot->GetHealthPct() >= ULDUAR_MIMIRON_FLAMES_CROSS_HEALTH_PCT)
     {
         MimironLegBurn const burn = MeasureMimironLegBurn(from, hazards, goal);
@@ -236,10 +238,15 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
             approaches.push_back({goal, "cross", 0.0f, burn.yards});
     }
 
+    auto const legBlastSafe = [&](Position const& start, Position const& end)
+    {
+        return IsMimironLegBombSafe(start, hazards, end) && IsMimironLegRocketSafe(start, markers.rockets, end);
+    };
+
     auto const legSafe = [&](Position const& start, Position const& end)
     {
         return IsMimironLegFireSafe(start, hazards, end) && IsMimironLegMineSafe(start, markers.mines, end) &&
-               IsMimironLegBombSafe(start, hazards, end);
+               legBlastSafe(start, end);
     };
 
     float const distance = from.GetExactDist2d(goal.GetPositionX(), goal.GetPositionY());
@@ -263,7 +270,7 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
         }
     }
 
-    if (directFireSafe && directBombSafe)
+    if (directFireSafe && directBlastSafe)
     {
         if (bot->GetHealthPct() >= ULDUAR_MIMIRON_MINE_CROSS_HEALTH_PCT &&
             CountMimironLegHazards(from, markers.mines, ULDUAR_MIMIRON_MINE_LEG_CLEARANCE, goal) <= 1)
@@ -271,22 +278,22 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
         else if (approaches.empty() && RaidObs::Active())
             RaidObs::NoteDerived(bot, "mimiron.approach", "none mines");
     }
-    else if (!directBombSafe && approaches.empty() && RaidObs::Active())
-        RaidObs::NoteDerived(bot, "mimiron.approach", "none bomb");
+    else if (!directBlastSafe && approaches.empty() && RaidObs::Active())
+        RaidObs::NoteDerived(bot, "mimiron.approach", directBombSafe ? "none rocket" : "none bomb");
 
     if (!approaches.empty() || distance <= ULDUAR_MIMIRON_SLOT_STRANDED_DISTANCE ||
         bot->GetHealthPct() < ULDUAR_MIMIRON_FLAMES_CROSS_HEALTH_PCT || MimironPhase1Active(botAI))
         return approaches;
 
     std::optional<MimironApproach> leastBurn;
-    if (directMineSafe && directBombSafe)
+    if (directMineSafe && directBlastSafe)
         leastBurn = MimironApproach{goal, "stranded", 0.0f, MeasureMimironLegBurn(from, hazards, goal).yards};
 
     for (auto const& [waypoint, turn] : waypoints)
     {
         if (!IsMimironLegMineSafe(from, markers.mines, waypoint) ||
-            !IsMimironLegMineSafe(waypoint, markers.mines, goal) ||
-            !IsMimironLegBombSafe(from, hazards, waypoint) || !IsMimironLegBombSafe(waypoint, hazards, goal))
+            !IsMimironLegMineSafe(waypoint, markers.mines, goal) || !legBlastSafe(from, waypoint) ||
+            !legBlastSafe(waypoint, goal))
             continue;
 
         float const yards = MeasureMimironLegBurn(from, hazards, waypoint).yards +

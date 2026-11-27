@@ -1118,6 +1118,51 @@ class ManaPull(unittest.TestCase):
         self.assertIn("Hymn of Hope 0:09.000 P2; Shadowfiend 0:09.500 P2", out.getvalue())
 
 
+ROCKET = 4294970200
+
+
+def rocket_pull() -> list[dict]:
+    refusals = "(back0 mine0 cone0 fire7 bomb0 rocket4 burst0 shock0 spray0 move0 hold0 bombbot0)"
+    return mimiron_pull() + [
+        {"t": 20000, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": "rocket ok +0 " + refusals},
+        {"t": 31000, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": "rocket none " + refusals},
+        {"t": 31000, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": "rocket fire unsafe " + refusals},
+        {"t": 31100, "e": "note", "g": AGONY, "k": "mimiron.flee", "txt": "shock ok +22 " + refusals},
+        move(31500, TREE, mm.FORMATION, 2.0, 20.0),
+        {"t": 33000, "e": "unit", "g": ROCKET, "en": 34047, "n": "Rocket Strike"},
+        {"t": 33000, "e": "death", "g": TREE, "killer": ROCKET, "x": 2.0, "y": 20.0,
+         "rewind": [[32000, VX, mm.SPELL_HEAT_WAVE, 2000], [33000, ROCKET, mm.SPELL_ROCKET_STRIKE_DAMAGE, 5000000]]},
+    ]
+
+
+class RocketPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700018.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in rocket_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_rocket_dodge_outcomes_count_per_phase_and_skip_other_flees(self):
+        self.assertEqual(mm.rocket_rows(self.trace)["outcomes"],
+                         [("P2", {"rocket ok": 1, "rocket none": 1, "rocket fire unsafe": 1})])
+
+    def test_a_rocket_death_names_the_last_dodge_and_leg_inside_the_fuse(self):
+        self.assertEqual(mm.rocket_rows(self.trace)["deaths"],
+                         [{"guid": TREE, "t": 33000, "phase": "P2", "dodge": (31000, "rocket fire unsafe"),
+                           "mover": mm.FORMATION}])
+
+    def test_the_rocket_view_prints_the_death_line(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_rockets(self.trace)
+        self.assertIn("last dodge 0:31.000 rocket fire unsafe; last leg mimiron arc spread action", out.getvalue())
+
+
 CHASER = 4294970700
 SPENT = 4294970701
 

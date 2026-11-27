@@ -570,6 +570,11 @@ bool IsMimironLegMineSafe(Position const& from, std::vector<Position> const& min
     return IsMimironLegClearOf(from, mines, ULDUAR_MIMIRON_MINE_LEG_CLEARANCE, dest);
 }
 
+bool IsMimironLegRocketSafe(Position const& from, std::vector<Position> const& rockets, Position const& dest)
+{
+    return IsMimironLegClearOf(from, rockets, ULDUAR_MIMIRON_ROCKET_RUN_RADIUS, dest);
+}
+
 bool IsMimironLegBombSafe(Position const& from, MimironFirefighterHazards const& hazards, Position const& dest)
 {
     float const fromX = from.GetPositionX();
