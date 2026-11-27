@@ -2524,6 +2524,16 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.heavier_takes(takes, casts, kits, {}), {6: (2, 1)})
         self.assertEqual(yogg_saron.PILE_SHARE_KITS[6], {56222: yogg_saron.TAUNT_COOLDOWN_MS})
 
+    def test_form_gaps_skip_a_death_strip_and_end_at_the_next_death(self):
+        rows = [(1000, True), (3000, False), (5000, True), (9000, True), (9200, False), (12000, True)]
+        self.assertEqual(yogg_saron.form_gaps(rows, [9300], 20000), [(1000, 3000), (5000, 9200), (12000, 20000)])
+        self.assertEqual(yogg_saron.form_gaps([(1000, True), (8000, False)], [6000], 20000), [(1000, 6000)])
+        self.assertEqual(yogg_saron.form_gaps([(1000, True), (8000, False)], [1300], 20000), [])
+
+    def test_phase_seconds_split_a_gap_across_phases_and_skip_phase_0(self):
+        spans = [(0, 0, 2000), (1, 2000, 6000), (2, 6000, 10000)]
+        self.assertEqual(yogg_saron.phase_seconds([(1000, 7000), (9000, 12000)], spans), {1: 4.0, 2: 2.0})
+
     def test_pile_weight_counts_empowered_stacks_and_skips_weakened_guardians(self):
         self.assertEqual(yogg_saron.guardian_weight(100.0), 172)
         self.assertEqual(yogg_saron.guardian_weight(95.0), 172)

@@ -118,7 +118,7 @@ threat). Older leads: history, rounds 17-20.
 - Hunters Misdirecting fresh Guardians onto a tank (r27, Q4): backed out in r28, 4 raiders killed by them.
 - Sharing the piles by head count (r35): replaced by weight in r36.
 - The heavier tank waiting out the lighter one's taunt cooldown until the 15 yd ring (r37 draft): at ~12 yd/s it
-  would have moved 9 of 241 takes; dropped.
+  would have moved 9 of 214 takes off a raider; dropped.
 
 **User answers in force.** Keepers: Freya only. Phase 3: no leave-alone for healed Guardians; ranged take Guardians
 to 30% and keep DoTs (Flame Shock included) on Yogg; a bot tank taunts a fresh Guardian on a non-tank before a swap
@@ -181,10 +181,11 @@ dropped until there is evidence it cannot work; this round brings that evidence 
 routing change.
 
 **Picked: the phase 3 collapse, why the piles stay uneven.** The paladin (A, C) or warrior (B) held the heavier mean
-weight in 30 of 30 pulls. Every switch of a Guardian off a raider onto a tank before the first tank death: by the
-lighter pile 517, tied 91, heavier 350. Of the heavier ones the paladin or warrior made 292, and in 247 every taunt
-of the lighter tank was cooling (paladin kit Hand of Reckoning + Righteous Defense, DK Dark Command, Growl, Taunt
-with Vigilance resets); the DK or bear made 58 (24 cooling). `YoggSaronLighterPile` (`YoggSaronTanks.cpp:274`) only
+weight in 30 of 30 pulls. Every switch onto a tank of a Guardian on no tank (778 off a raider, 168 untargeted, 12
+off a pet) before the first tank death: by the lighter pile 517, tied 91, heavier 350. Of the heavier ones the
+paladin or warrior made 292, and in 247 every taunt of the lighter tank was cooling (paladin kit Hand of
+Reckoning + Righteous Defense, DK Dark Command, Growl, Taunt with Vigilance resets); the DK or bear made 58 (24
+cooling). `YoggSaronLighterPile` (`YoggSaronTanks.cpp:271`) only
 defers to a lighter tank whose taunt is ready, so the tank with the second taunt (Righteous Defense; for the warrior,
 Vigilance resets: 271 taunts against the bear's 165 in B) absorbs the overflow. To the first tank death the DK or
 bear taunted once per ~11 s against an 8 s cooldown, 34% / 28% / 33% (A / B / C) of those on the other tank's
@@ -195,7 +196,8 @@ inside the 15 yd ring).
 
 The earlier lead's fix (defer while the lighter tank's cooldown ends before the Guardian reaches the 15 yd ring)
 cannot act: Guardians run 11.9 yd/s (median of 23,432 moving samples), so at the measured distances it would have
-moved 9 of the 241 cooling takes (21 even at 8 yd/s). Routing is at its supply ceiling: a plan change, Q8.
+moved 9 of the 214 cooling takes off a raider (21 even at 8 yd/s; 33 more had no target). Routing is at its supply
+ceiling: a plan change, Q8.
 
 **Picked second, independent and small, a bug: bear tanks leave bear form.** The druid class nodes shifted a bear
 tank to caster form 127 times in 20 pulls (22-80 s a pull, 834 s of it in phases 1-2) for Rejuvenation 156,
@@ -205,15 +207,17 @@ Guardian swing at +13.5 s.
 
 **The change** (Yogg-Saron files only, no shared code): `yogg-saron tank form hold` (`YoggSaronDefinition.cpp`):
 `caster form` blocked for bot tanks while the encounter runs (both engines carry the raid strategy). Reader:
-`loose_takes` (every switch off a raider onto a tank: taker, its weight, the lightest other tank and its weight)
-and `heavier_takes` (per taker, heavier takes with the lighter tank's taunt kit cooling, `PILE_SHARE_KITS`), printed
-as `--phase3` `every take`, tested. Doc: `yogg-saron.md` "Threat" (tank form) and "The tanks in phase 3" (taunt
-supply). Same at 10 and 25, normal and hard mode; a human tank is untouched.
+`loose_takes` (every switch onto a tank of a Guardian on no tank: taker, its weight, the lightest other tank and
+its weight) and `heavier_takes` (per taker, heavier takes with the lighter tank's taunt kit cooling,
+`PILE_SHARE_KITS`), printed as `--phase3` `every take`, tested; review added `--forms` (each bot tank's time out
+of its tank form by phase, `caster form` shifts, the hold's vetoes), tested. Doc: `yogg-saron.md` "Threat" (tank
+form) and "The tanks in phase 3" (taunt supply). Same at 10 and 25, normal and hard mode; a human tank is
+untouched.
 
-**Next window must show:** no bot bear tank out of bear form while alive in the encounter (127 windows, 22-80 s a
-pull); `yogg-saron tank form hold` vetoes on bear tanks; the bear's Growl count to the first tank death not lower
-(B 165, C 158 in 10 pulls). `every take` should read as here (heavier takes mostly the paladin's or warrior's,
-lighter tank cooling) until Q8 is answered.
+**Next window must show:** `--forms`: no bot bear tank out of bear form while alive in the encounter (127 windows,
+22-80 s a pull, P2 664 of 888 s); `yogg-saron tank form hold` vetoes on bear tanks; the bear's Growl count to the
+first tank death not lower (B 165, C 158 in 10 pulls). `every take` should read as here (heavier takes mostly the
+paladin's or warrior's, lighter tank cooling) until Q8 is answered.
 
 **Seen, not picked.** Raiders killed by a fresh Guardian 17 (7). Phase 3 deaths before the first tank death 71 (43).
 Deaths before phase 3 58 (45). Healer mana by +180 s and B's and C's slow Yogg (State, differences 2-3).

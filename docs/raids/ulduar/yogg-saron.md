@@ -778,8 +778,9 @@ class (a pet under its owner's).
 
 **A bot tank keeps its tank form all fight** (`yogg-saron tank form hold`: `caster form` blocked for tanks
 while the encounter runs). The druid class nodes shifted a bear tank out 127 times in 20 pulls, 22-80 s a
-pull, mostly in phases 1 and 2, to cast Rejuvenation, Regrowth, Mark of the Wild, Thorns or Remove Curse on
-the party, with no bear armor, threat or Growl; a Guardian swing on one hit for 37k.
+pull, mostly in phase 2, to cast Rejuvenation, Regrowth, Mark of the Wild, Thorns or Remove Curse on the
+party, with no bear armor, threat or Growl; a Guardian swing on one hit for 37k. `--forms`: each bot tank's
+time out of its tank form by phase, its `caster form` shifts and the hold's vetoes.
 
 ## Crush is a ±5° cone that tracks its victim
 
@@ -2031,9 +2032,10 @@ the blood DK or bear did so 58 times (24). That tank taunted once per ~11 s, a t
 tank's Guardians (swaps, chains). Demand is not only spawns: of 326 Guardians leaving a tank for a raider,
 ~120 followed a beacon dragger's taunt, the rest raider threat (ranged ~115, healers 33, melee ~50).
 Waiting out the lighter tank's cooldown cannot help: a loose Guardian runs ~12 yd/s and reaches the 15 yd
-ring within 1-3 s, which would have moved 9 of 241 such takes. `--phase3` `every take`: every switch off
-a raider onto a tank by the lighter pile, tied and heavier, then per tank its heavier takes and how many
-came with the lighter tank's taunt cooling (`PILE_SHARE_KITS`, the taunts `YoggSaronTankTauntReady` reads).
+ring within 1-3 s, which would have moved 9 of the 214 cooling takes off a raider. `--phase3` `every take`: every
+switch onto a tank of a Guardian on no tank (a raider, a pet or none) by the lighter pile, tied and heavier,
+then per tank its heavier takes and how many came with the lighter tank's taunt cooling (`PILE_SHARE_KITS`,
+the taunts `YoggSaronTankTauntReady` reads).
 
 **The swap stays for a tank under 50%.** When the holder drops under 50% (`…_TANK_SWAP_PCT`) with 3+
 Guardians and a heavier pile than the other tank's, a tank at 70%+ not dragging takes the pile
