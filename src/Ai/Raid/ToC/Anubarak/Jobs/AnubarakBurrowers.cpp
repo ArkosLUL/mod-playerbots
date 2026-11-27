@@ -120,7 +120,7 @@ bool HeldByTank(Creature* burrower, bool& stacked)
 {
     Unit* victim = burrower->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    bool const held = holder && IsAnubarakTankPlayer(holder) && burrower->GetExactDist2d(holder) <= ANUBARAK_FOCUS_SETTLE;
+    bool const held = holder && IsAnubarakTankPlayer(holder) && burrower->IsWithinMeleeRange(holder);
     stacked = held &&
               holder->GetAuraCount(sSpellMgr->GetSpellIdForDifficulty(SPELL_EXPOSE_WEAKNESS, holder)) >=
                   ANUBARAK_FOCUS_STACKS;

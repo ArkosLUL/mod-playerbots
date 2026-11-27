@@ -1528,7 +1528,7 @@ class FrostPull(unittest.TestCase):
         self.assertIn("anub.lead: Frostfire walk 1, none 1\n", text)
         self.assertIn("anub.sidetank gather while he was down: P2 Ecoterrorist 19.0 s; P2b none\n", text)
         self.assertRegex(text, r"0:06\.500 #981 +95% +0\.5 s Ecoterrorist .* before its tank\n")
-        self.assertIn("1 of 3 pick(s) before its target was a tank within 5 yd", text)
+        self.assertIn("1 of 3 pick(s) before its target was a tank within 5.8 yd", text)
         self.assertRegex(text, r"#982 +11 +11 +3\.0 yd\n")
         self.assertIn("side 0   0:05.500  #971 from a grip by Deathsong at 0:03.000, landed +0.5 s, killed by"
                       " Frostfire Frostbolt 42842, 3.0 yd off its spot\n", text)
@@ -3717,7 +3717,7 @@ class EscortPull(unittest.TestCase):
         self.assertIn("  patch kites turned within 3 s of a boost going out: none\n", text)
         self.assertIn("  escort waiting by the patch (anub.escort patch), at the Hand or the kite's end: none\n", text)
         self.assertIn("  under 1.5 yd in 1 s: none\n", text)
-        self.assertIn("  burrowers within 5 yd of a healer in phase 3: 0; with no step from the exit or the emerge\n"
+        self.assertIn("  burrowers within 5.8 yd of a healer in phase 3: 0; with no step from the exit or the emerge\n"
                       "  within 7.5 yd of a Permafrost centre: none\n", text)
         self.assertIn("  escort carrying Permafrost in the kite: Agony 0:12.000 3.0 s\n", text)
         self.assertIn("  kiter dead to anything but the spike with its own immunity unused: Holylight 0:40.000 by"
@@ -4385,7 +4385,7 @@ class BehindPull(unittest.TestCase):
         self.assertIn("  anub.hbehind, each healer's first go and the seconds until it stood still at its stand,"
                       " anub.hstand hold and\n  under 1.5 yd in 1 s: Elemena 0:26.000 never, Prayer 0:22.000 3.0 s,"
                       " Tree 0:15.000 4.0 s\n", text)
-        self.assertIn("  burrowers within 5 yd of a healer in phase 3: 4; with no step from the exit or the emerge\n"
+        self.assertIn("  burrowers within 5.8 yd of a healer in phase 3: 4; with no step from the exit or the emerge\n"
                       "  within 7.5 yd of a Permafrost centre: #1921 Elemena 0:34.000 on it, #1924 Prayer 0:42.000"
                       " after an emerge on it\n", text)
         self.assertIn("  under 1.5 yd in 1 s: none\n", self.text(self.bare, ab.show_healers))
@@ -5411,7 +5411,7 @@ class NextLegPull(unittest.TestCase):
 
     def test_melee_seconds_on_a_burrower_no_tank_holds_by_anub_dps(self):
         self.assertEqual(ab.loose_burrower_time(self.trace), {NXANGRY: {"loose": 4000, "burrower": 6000}})
-        self.assertIn("  melee bot seconds on a burrower no tank within 5 yd held, by anub.dps then: Angry 10.0 s"
+        self.assertIn("  melee bot seconds on a burrower no tank within 5.8 yd held, by anub.dps then: Angry 10.0 s"
                       " (burrower 6.0, loose 4.0)\n", self.text(ab.show_burrowers))
 
 
@@ -5701,7 +5701,7 @@ LP_BOSS_SPOT = (X + 30.0, Y)
 def loop_snap(when: int) -> dict:
     """The melee bot walks 7 yd/s at him from 30 yd, reaching 6 yd at 3.5 s; the ranged bot stands 40 yd off
     and the healer has no target. In phase 3 the melee bot is on the shallow burrower, 3.3 yd out of its
-    patch, the other one is 2.6 yd into the other patch."""
+    patch, the other one is 2.0 yd into the other patch."""
     melee_x = X + min(max(when, 0) / 1000 * 7.0, 24.5)
     units = [[LPTANK, *LP_BOSS_SPOT, Z, 0.0, 100.0, 100.0, LPBOSS, 0, 0, 0, 0],
              [LPMELEE, melee_x, Y, Z, 0.0, 100.0, 100.0, LPSHALLOW if when >= 61000 else LPBOSS, 0, 0, 0, 0],
@@ -5711,7 +5711,7 @@ def loop_snap(when: int) -> dict:
              [LPBOSS, *LP_BOSS_SPOT, Z, 0.0, 100.0 - max(when, 0) / 1000, 0.0, LPTANK, 0, 0, 0, 0]]
     if when >= 60000:
         units.append([LPSHALLOW, LP_PATCHES[0][0] + 3.3, LP_PATCHES[0][1], Z, 0.0, 90.0, 0.0, LPTANK, 0, 0, 0, 0])
-        units.append([LPDEEP, LP_PATCHES[1][0] + 2.6, LP_PATCHES[1][1], Z, 0.0, 90.0, 0.0, LPTANK, 0, 0, 0, 0])
+        units.append([LPDEEP, LP_PATCHES[1][0] + 2.0, LP_PATCHES[1][1], Z, 0.0, 90.0, 0.0, LPTANK, 0, 0, 0, 0])
     hz = [[ab.PERMAFROST[3], x, y, PATCH_Z, 6.0, 1] for x, y in LP_PATCHES]
     return {"t": when, "e": "snap", "u": units, "hz": hz}
 
@@ -5799,11 +5799,11 @@ class LoopPull(unittest.TestCase):
     def test_phase_3_focus_depth_ring_reach_and_melee_on_it(self):
         rows = [(row["t"], row["side"], row["guid"], round(row["depth"], 1), row["reach"], row["peak"],
                  row["median"]) for row in ab.swarm_focus_reach(self.trace)]
-        self.assertEqual(rows, [(61000, 0, LPSHALLOW, 3.3, True, 1, 1), (61000, 1, LPDEEP, 2.6, False, 0, 0)])
+        self.assertEqual(rows, [(61000, 0, LPSHALLOW, 3.3, True, 1, 1), (61000, 1, LPDEEP, 2.0, False, 0, 0)])
         text = self.text(ab.show_burrowers)
         self.assertIn(f"     1:01.000 #{LPSHALLOW & 0xFFFFFFFF}      side 0  3.3 yd  reach  melee 1 peak, 1 median\n",
                       text)
-        self.assertIn(f"     1:01.000 #{LPDEEP & 0xFFFFFFFF}      side 1  2.6 yd  deep   melee 0 peak, 0 median\n", text)
+        self.assertIn(f"     1:01.000 #{LPDEEP & 0xFFFFFFFF}      side 1  2.0 yd  deep   melee 0 peak, 0 median\n", text)
 
 
 class EveryView(unittest.TestCase):
