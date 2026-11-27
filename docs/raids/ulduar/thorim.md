@@ -1098,9 +1098,10 @@ within 16 yd of each landing.
   bot when the bot or that point lies within 16 yd of her (`ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS`). It
   takes the nearest point within 20 yd of the bot, 16 off her, 11 off every zone, 45° off a lit cone, its
   walk clear of zones unless the bot stands in one, ties to the replaced point; 18-32 yd from Thorim, so a
-  ring body's 8 yd jump cannot reach it, else 12-32. The point latches per landing and is searched again
-  each scan while none is found or a zone or the lit cone covers it. Note `thorim.novastep` = `step` or
-  `none`.
+  ring body's 8 yd jump cannot reach it, else 12-32. A bot standing still 16+ yd off her keeps its own place
+  when it passes those tests, so it doesn't shuffle a sweep step. The point latches per landing and is
+  searched again each scan while none is found or a zone or the lit cone covers it. Note `thorim.novastep` =
+  `step` or `none`.
 - **Getting there:** `ThorimTickFrostNovaCastBreaks` breaks once per landing the pinning cast of such a
   bot within 16 yd that would end past the root (5 s after the stamp) less its walk at run speed less
   0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,

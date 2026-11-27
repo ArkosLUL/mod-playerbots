@@ -197,10 +197,10 @@ Lightning Charge deaths before the first tank death, pulls with one: A 4 (10), B
   stamps `sifSpot`/`sifLandedMs` on a move over 1 yd; `ThorimFrostNovaStep`, from `TryGetThorimPhase2Spot`'s Ranged
   branch (opening and the rest), for 6 s after the stamp replaces the point of an unrooted bot when it or the point
   lies within 16 yd of her: nearest point within 20 yd, 16 off her, 11 off zones, 45° off a lit cone, walk clear of
-  zones, 18-32 yd from Thorim (else 12-32), ties to the old point; latched per landing, re-searched each scan while
-  missing or covered; note `thorim.novastep`. `ThorimTickFrostNovaCastBreaks` breaks a pinning cast that would make
-  the step late (`thorim.novabreak`); the positioning action breaks a channel while stepping;
-  `ThorimReleaseRetargetedCampWalk` also runs in the window.
+  zones, 18-32 yd from Thorim (else 12-32), ties to the old point, a still bot 16+ yd off her keeping its place if
+  it passes (review); latched per landing, re-searched each scan while missing or covered; note `thorim.novastep`.
+  `ThorimTickFrostNovaCastBreaks` breaks a pinning cast that would make the step late (`thorim.novabreak`); the
+  positioning action breaks a channel while stepping; `ThorimReleaseRetargetedCampWalk` also runs in the window.
 - Reader: `--frostnova` (tested); `cone_casts` takes the 62466 cast row (damage rows without one), so cones that hit
   nobody count in `--shelters`, `--ringcone` and `--reaction` (tested). Boss doc § Phase 2, Hard mode, What a trace
   answers.

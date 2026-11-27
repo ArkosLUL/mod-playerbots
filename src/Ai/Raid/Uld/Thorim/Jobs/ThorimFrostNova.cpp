@@ -43,6 +43,8 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Posit
     float const coneBearing = orb ? BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()) : 0.0f;
     float const halfWidth = ULDUAR_THORIM_LIGHTNING_CHARGE_CONE_ANGLE / 2.0f + ULDUAR_THORIM_CONE_STEP_MARGIN;
     bool const inZone = ThorimSpotUnderBlizzard(bot, *bot);
+    bool const standsClear =
+        !inZone && !bot->isMoving() && sif.GetExactDist2d(bot) >= ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS;
     HazardSweepCache cache;
     for (float const minRange :
          {ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE, ULDUAR_THORIM_CAMP_CONE_STEP_MIN_BOSS_RANGE})
@@ -60,6 +62,12 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Posit
 
             return inZone || !ThorimWalkUnderBlizzard(bot, *bot, Position(x, y, bot->GetPositionZ()));
         };
+
+        if (standsClear && accept(bot->GetPositionX(), bot->GetPositionY()))
+        {
+            out = bot->GetPosition();
+            return true;
+        }
 
         Position const found = FindNearestPositionClearOfHazards(
             bot, circles, ULDUAR_THORIM_FROST_NOVA_STEP_SEARCH, ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP,
