@@ -1785,6 +1785,18 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.mark_band(69), "40-70")
         self.assertEqual(yogg_saron.mark_band(70), "70+")
 
+    def test_hunters_passed_lists_free_ready_hunters_at_each_bare_paladin_or_dk_claim(self):
+        covers = [(100000, 5, "bare 65"), (100000, 6, "covered 80"), (100100, 7, "bare 20"), (100100, 8, "bare 50"),
+                  (100200, 9, "bare ?"), (145000, 5, "bare 30")]
+        classes = {5: 2, 6: 2, 7: 6, 8: 3, 9: 2, 20: 3, 21: 3}
+        presses = {20: [5000], 21: [50000]}
+        busy = {100100: {20}}
+        self.assertEqual(yogg_saron.hunters_passed(covers, classes, {20, 21}, presses, busy),
+                         [(100000, 5, 65, [20]), (100100, 7, 20, []), (145000, 5, 30, [20, 21])])
+        self.assertEqual(yogg_saron.hunters_passed(covers, classes, set(), presses, busy),
+                         [(100000, 5, 65, []), (100100, 7, 20, []), (145000, 5, 30, [])])
+        self.assertEqual(yogg_saron.hunters_passed([], classes, {20, 21}, presses, busy), [])
+
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
         def row(t, hp, victim):
             return [t, 0, 0, 0, 0, 0, hp, 0, victim]

@@ -1817,10 +1817,10 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   one latched side healed each other, up to 112.5k/s each. West and south-west were rejected (53 yd walks
   round Yogg), east (2028.3, −25.6) sat 11.5 yd from the ranged spot, south-east (2010.2, −50.7) 20.2 from
   south; closer 27 yd spots let three stacked heals reach the tank's own Guardians.
-  - **Claims** (`beaconDrags`): bot tanks while another living tank isn't dragging, then non-heal
-    paladins and Death Knights, covered ones first (below), then hunters, then feral druids, by GUID,
-    taunt off cooldown, **never a bot an unmarked Guardian is hitting, or whose pet or summon one is** —
-    those would follow it out. Army of the Dead's ghouls (a human's;
+  - **Claims** (`beaconDrags`): bot tanks while another living tank isn't dragging, then covered non-heal
+    paladins and Death Knights (below), hunters with Deterrence ready, bare paladins and DKs, cooling
+    hunters, then feral druids, by GUID, taunt off cooldown, **never a bot an unmarked Guardian is
+    hitting, or whose pet or summon one is** — those would follow it out. Army of the Dead's ghouls (a human's;
     [bots hold it](#phase-3-cooldowns-and-casts)) took up to 9-14 Guardians
     off the tanks; at the next mark they reached their dragging Death Knight's lane, took the mark back within
     4-7 s, and its heal spread to a median 6 (0-12) Guardians over 11 such drags. A tank holding only marked
@@ -1863,8 +1863,10 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   `NextPhysicalDefensive` (`ACTION_EMERGENCY + 6`, `yogg.dragdef`); a healer or paladin gives Pain
   Suppression, Guardian Spirit or Hand of Sacrifice to one without a button of its own, draggers first,
   humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`), never a paladin
-  dragging, returning or under a healed Guardian itself: two dragging paladins gave each other Hand of
-  Sacrifice and died together, both marks back to the pile. Divine Shield and Ice
+  dragging, returning or under a healed Guardian itself, and such a paladin skips its class `hand of
+  sacrifice on party` too (`yogg-saron dragger sacrifice hold`): two dragging paladins gave each other Hand
+  of Sacrifice and died together, both marks back to the pile, and 2 of 3 dragging or returning class
+  casters died (window 66). Divine Shield and Ice
   Block are blocked on such a victim (`yogg-saron beacon immunity hold`): an immune victim sheds aggro onto
   somebody else at full power
   ([RML](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)). After the release the
@@ -1884,7 +1886,7 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
     both (`spell_pal_immunities`). Tanks give no external here, and `hand of sacrifice on party` is blocked
     for tanks in phase 3 (`yogg-saron tank sacrifice hold`): it moved 30% of a dps's damage onto a tank
     under the pile.
-- **Hunters drag only marks nobody else can**, the Stars method, on their claim's lane: spots north (1986.0,
+- **Hunters drag**, the Stars method, on their claim's lane: spots north (1986.0,
   7.63, 326.797) and south (1994.44, −55.65, 326.394), north-east its own drag spot, navprobe
   `PATHFIND_NORMAL` 33.2 / 33.1 yd from the melee spot, 42 / 44 from the ranged spot, inside Distracting
   Shot's 35 yd (6 s taunt, 8 s cooldown, no Guardian immunity), or short of it toward the Guardian when the
@@ -1904,8 +1906,11 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   Deterrence the mark killed 9 of 22 hunters before the heal, 0.3-3.5 s after their shot, each death sending
   it back to the pile for the heal, so **a hunter whose Deterrence is cooling at the mark drags after those
   with it** (`YoggSaronBeaconDraggerOrder`, bears still last): 9 of 27 shots went out cooling, 3 of them
-  died. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone (`shot` / `feign`). A
-  human tank taunting a mark off a hunter before the heal leaves it in the pile.
+  died. **One with it ready drags before a bare paladin or DK, by the user's choice**: on 40%+ marks bare
+  paladin and DK draggers died before the heal in 16 of 45 drags, hunters 0 of 16 at 40-70% and 0 of 7 at
+  70%+ with Deterrence ready (windows 64-65); window 66 had a free ready hunter at 68 of 78 bare paladin
+  and DK claims. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone (`shot` /
+  `feign`). A human tank taunting a mark off a hunter before the heal leaves it in the pile.
 - **The tank takes a healed Guardian off a paladin, DK or druid dragger first**
   (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger within 8 s of the release, 1 the rest, 2
   one under its hunter's Distracting Shot, which goes back by itself; then highest health, then nearest
@@ -2380,7 +2385,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   hunters' shots, those whose hunter cast Deterrence before it, those made with it cooling (cast in the
   90 s before the shot), and those whose hunter a Guardian's melee struck between the shot and the press.
   `yogg.dragcover` bins each claim by cover and mark band (under 40, 40-70, 70+) against the first heal
-  within 12 s: draggers dead by 0.3 s past it, of claims.
+  within 12 s: draggers dead by 0.3 s past it, of claims; `hunter claims` the same for hunters alone.
+  `hunters passed` counts bare paladin and DK claims with a bot hunter free and Deterrence uncast for 90 s:
+  alive, no claim of its own within 6 s, no Distracting Shot in the 8 s before, no Guardian's fresh row
+  (1.5 s) on it or its pet.
 - `--phase3`'s `pile split` takes each tank's spot from `yogg.pilespot` (else the nearer), and a first take
   is a Guardian's first row on a tank before the first tank death, against the Guardians on each living tank
   just before it.

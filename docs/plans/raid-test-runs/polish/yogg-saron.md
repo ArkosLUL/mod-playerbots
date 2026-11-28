@@ -6,11 +6,11 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`), tests in
-`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-43
+`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-44
 in `history/yogg-saron.md`. A report's deaths by mechanic count every pull, voided ones too: read verdicts off the
-valid pulls. Windows 56-65 ran with no freeze, all 30 pulls valid. Traces are RaidObs schema v17; pet guids carry
-tag 2 (`guid >> 32`), temporary guardians and totems 1. Snapshot rows carry no damage column for pets. Since core
-36aa5ea3b (window 64) a phase 1 Guardian casts its Shadow Nova on the killing hit and dies 100 ms later.
+valid pulls. Traces are RaidObs schema v17; pet guids carry tag 2 (`guid >> 32`), temporary guardians and totems
+1. Snapshot rows carry no damage column for pets. Since core 36aa5ea3b (window 64) a phase 1 Guardian casts its
+Shadow Nova on the killing hit and dies 100 ms later.
 
 **Fight model.**
 
@@ -18,64 +18,63 @@ tag 2 (`guid >> 32`), temporary guardians and totems 1. Snapshot rows carry no d
   r22; the code and `yogg.cloudreach` still hold the old 11.6-60.8 at 3.0, Q1 step 2). Bot tanks pull Guardians onto
   the stack (6.5 yd), one focus per instance, melee stand in it and eat every nova, the back line holds the 21.5 yd
   station. Sara needs ~11 deaths inside 15 yd. A nova gap (6 s after any death), a chain rule, a non-tank AoE hold
-  and a free low Guardian taking the focus back (r23) space the novas. What kills (window 65, 41 nova deaths): the
-  enhancement shaman's 23.5k bar against a 23.4-23.9k unresisted nova (15, Reincarnation brings him back), Fervor
-  holders, a second nova inside 6.5 s; retribution paladins 4 (window 64: 6).
+  and a free low Guardian taking the focus back (r23) space the novas. What kills (window 66: 52 nova deaths in 20
+  of 30 pulls, window 65: 41): the enhancement shaman's 23.5k bar against a 23.4-23.9k unresisted nova
+  (Reincarnation brings him back, so he dies twice), Fervor holders, a second nova inside 6.5 s.
 - **Phase 2** (275-440 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
-  illusion room, then the Brain until Induce Madness, holding at 32% while a tentacle lives. Death Rays killed 12-14
-  a window until r40, 1-8 since. Brain room melee die to a Laughing Skull's gaze (window 65: 9, rogues 5), Grim
-  Reprisal, Brain Link, or a Corruptor's Curse of Doom carried in (12 s fuse, no decurser below). Phase 3 opens
-  mid-stun with 0-3 leftovers: a Crusher at 5-73% and a Corruptor that spawned 7:40-8:00 at 90-100% in most. A
-  fifth wave or a short platform (window 64 uld17: 7 leftovers) loses the pull.
+  illusion room, then the Brain until Induce Madness, holding at 32% while a tentacle lives. Brain room melee die
+  to a Laughing Skull's gaze, Grim Reprisal, Brain Link, or a Corruptor's Curse of Doom carried in (12 s fuse, no
+  decurser below). Phase 3 opens mid-stun with 0-3 leftovers: a Crusher at 5-73% and a Corruptor that spawned
+  7:40-8:00 at 90-100% in most. A fifth wave or a short platform loses the pull (window 66 uld24: six waves, no
+  phase 3).
 - **Phase 3** (Brain at 30%). With no Thorim no Immortal Guardian dies; one spawns every 10 s 38-48 yd from Yogg
   and leaves stasis at +4 s onto the roster's first melee, then heal threat sends it to a healer at the melee spot,
   one swing at 100% killing one unless a tank taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack
   (health / 10, cap 9): a full one hits a non-tank for 30-75k. Ranged take Guardians to 30% (the user's floor),
   heaviest pile first, lowest health within it (r38), and burn Yogg under 12% (r25); melee put ~60% on Yogg before
-  it. Shadow Beacon every 45 s (+45, ~90, ~137, ~183) marks 3 Guardians, dragged to lanes, paladins and DKs
-  first; a dragger dead before the heal returns its mark to the pile, which the heal resets. Each tank holds its
-  own pile 15 yd apart (r35), a loose Guardian going to the lighter pile by weight (r36). Tanks die in a 2-3 s
-  burst, mostly 0.5-17 s after a beacon heal. Yogg has 57.2M.
-- **The clock decides the pull** (r39, r41): every kill of windows 59-65 crossed 12% by +150.3 s; the burn from 12%
-  takes 55-68 s and the tanks die 150-205 s into phase 3, mostly on the third or fourth beacon. Yogg's pace goes
-  with melee damage on him: windows 64-65 crossed in time 15 and 14 times and lost 6 and 9 of those. Yogg falls
-  8.5-10.4% from +10 to +70 s in kills, 5.9-8% in the slow pulls.
+  it. Shadow Beacon every 45 s (+45, ~90, ~137, ~183) marks 3 Guardians, dragged to lanes; claims go tanks, covered
+  paladins and DKs, ready hunters (r45), bare paladins and DKs; a dragger dead before the heal returns its mark to
+  the pile, which the heal resets. Each tank holds its own pile 15 yd apart (r35), a loose Guardian going to the
+  lighter pile by weight (r36). Tanks die in a 2-3 s burst, mostly 0.5-17 s after a beacon heal. Yogg has 57.2M.
+- **The clock decides the pull** (r39, r41): every kill of windows 59-66 crossed 12% by +159.2 s, all but two by
+  +150.3 s; the burn from 12% takes 55-68 s and the tanks die 150-205 s into phase 3, mostly on the third or fourth
+  beacon.
 
-**Compositions on 3309198bf (window 65, ten pulls each, r43).** None meets the done rule (kills A 3, B 0, C 2).
+**Compositions on 8b01793b7 (window 66, ten counted pulls each, r44).** None meets the done rule (kills A 3, B 2, C 3).
 
 | Design | Kills (deaths) | 12% by +150.3 s | Never under 12% | Tanks dead by +80 s |
 |---|---|---|---|---|
-| A | uld28 1, uld10 3, uld13 6 | 7 of 10 (126-150) | uld1 (10 dead before phase 3), uld7 | uld1 |
-| B | none | 2 of 10 (132-136) | uld2, 14, 17, 20, 23, 26 | uld17, uld20 |
-| C | uld9 2, uld15 23 | 5 of 10 (126-144) | uld3, 12, 18, 27 | uld12 |
+| A | uld25 5, uld16 7, uld1 15 | 4 of 10 (122-146) | none | none |
+| B | uld17 1, uld14 2 | 3 of 10 (140-147) | uld8, 11, 23, 29 | uld11, uld23 (uld26 soulstoned) |
+| C | uld15 2, uld18 5, uld21 12 | 6 of 10 (140-148) | uld24 (no phase 3), uld27 | none |
 
-Kills over the last four builds (30 pulls each): 5, 5, 9, 5; clean 3, 3, 5, 3.
+Kills over the last four builds (30 pulls each): 8, 5, 9, 5; clean 5, 3, 5, 3.
 
 **Composition differences.**
 
 1. **The paladin or warrior holds the heavier pile** in 29 of 30 and dies first in A 7 of 9, B 7 of 10, C 6 of 9
    (window 61).
 2. **B's and C's healers run dry by +180 s** (window 55d); a B priest starts phase 3 at 2-36% mana in 5 of 10.
-3. **B's Yogg is slowest**: 12% by +150 s in 13 of 50 over windows 59-65 (A 27, C 25).
-4. **Collapses by +80 s**: windows 57, 59, 61, 63, 64, 65: 3, 0, 2, 1, 1, 4.
-5. **Phase 1 novas follow no design across builds.**
+3. **B's Yogg is slowest**: 12% by +150 s in 16 of 60 over windows 59-66 (A 31, C 31).
+4. **Collapses by +80 s**: windows 57, 59, 61, 63, 64, 65, 66: 3, 0, 2, 1, 1, 4, 2.
+5. **A's bare draggers die most**: on 40%+ marks 5 of 8 (B 0 of 3, C 1 of 4, window 66); A has three paladin or
+   DK backups, B and C four.
+6. **Phase 1 novas follow no design across builds.**
 
-**Open failures, ranked (3309198bf, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
+**Open failures, ranked (8b01793b7, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
 
-1. Phase 3 raiders dead before the first tank death: 67 (window 64: 79). Fresh Guardians 33 (healers 13); beacon
-   draggers 24, paladins 13 and DKs 10, on marks at 40%+ (round 44's pick); other 10.
-2. Melee lost before phase 3: phase 1 novas (26 deaths besides the enhancement shaman's 15), the brain room 18
-   (skull gaze 9, Grim Reprisal 6, Curse of Doom 3), Death Ray 7.
-3. The burn after 12%: 9 of 14 in-time crossings (126-150 s) wiped, tanks dead 152-205 s into phase 3.
-4. Phase 3 leftovers: a Corruptor drew 35-54% of the pets to 12% in uld6, 22, 24 (Q11 (b): faster, if it
-   matters); a Crusher at 72-73% holding the ranged ~40 s (window 64 uld3, 9, 28).
-5. B's phase 2 tentacle build-up (fifth waves, window 61; window 64 uld17).
+1. The burn after 12%: 7 of 13 in-time crossings (122-148 s) wiped, tanks dead 151-197 s into phase 3; five at
+   1.7-3.3% (uld3, 4, 5, 9, 13, tanks dead 39-62 s after 12%). Lead: what kills the tanks on the fourth beacon.
+2. Phase 3 raiders dead before the first tank death: fresh Guardians 20 (window 65: 33), beacon draggers 17 of 317
+   taunts (25 of 298).
+3. Melee lost before phase 3: phase 1 novas 52 in 20 pulls, the brain room and Death Rays under 10.
+4. Phase 2 tentacle build-up: uld24 (C) six waves and no phase 3; B never under 12% in 4.
+5. Phase 3 leftovers: a Corruptor holding the pets (Q11 (b): faster, if it matters); a Crusher at 72-73% holding the
+   ranged ~40 s (window 64).
 6. The brain team's return: ~4 s standing in the first gaze.
 
-Leads, not picked: a retribution paladin's phase 3 Hand of Sacrifice on a tank under its pile (window 65: 5 of 21
-casters dead, most in the collapse) or 0-15 s before its own claim, which r44's guard misses (5 casts, 2 casters
-dead: uld11 Uldfaw, uld23 Uldran); Fervor holders parked at the handover anchor while a Guardian under 50% lives
-within 17 yd (window 64 uld3, 15, 25); a blood DK's Death Grip, never cast. Older: history, rounds 17-20, 37.
+Leads, not picked: Fervor holders parked at the handover anchor while a Guardian under 50% lives within 17 yd
+(window 64 uld3, 15, 25); a blood DK's Death Grip, never cast. Older: history, rounds 17-20, 37.
 
 **Fixes in place.**
 
@@ -107,9 +106,11 @@ within 17 yd (window 64 uld3, 15, 25); a blood DK's Death Grip, never cast. Olde
   17.5% → 0-2%).
 - r43 a paladin casts Hand of Sacrifice for a nova only while its own coming nova plus 30% of the victim's leaves
   it alive (`YoggSaronSacrificeAffordable`, `yogg.sachold`): fixed (melee casts 40 → 5, casters dead inside 6 → 1).
-- r44 marks, fullest first, to the best-covered claiming draggers, covered paladins and DKs first; a dragger's
-  Avenging Wrath held while Divine Protection is ready; no beacon Hand of Sacrifice from a busy paladin
-  (`yogg.dragcover`): unread.
+- r44 marks, fullest first, to the best-covered claiming draggers; a dragger's Avenging Wrath held while Divine
+  Protection is ready; no beacon Hand of Sacrifice from a busy paladin (`yogg.dragcover`): working (bare claims on
+  40%+ marks 27 → 15, their deaths 10 → 6; draggers dead before the heal 25 → 17).
+- r45 ready hunters claim before bare paladins and DKs (Q12 (a)); a dragging, returning or held paladin keeps its
+  class `hand of sacrifice on party` (`yogg-saron dragger sacrifice hold`): unread.
 
 **Tried and rejected.**
 
@@ -133,85 +134,67 @@ under 50% (Q7); the ranged take the heavier pile's Guardians first, to 30%, lowe
 (2026-11-28): the pile work is closed; the next rounds aim at Yogg's pace to 12% by +150 s, bugs first (melee lost
 before phase 3, B's phase 2 tentacle build-up, Death Rays on phase 2 walks, the brain team's return), a question
 when one needs a new tactic. Q10 (a) (2026-11-28): in phase 3 proper pets with no killable leftover attack Yogg,
-not their owner's Guardian. Q11 (b) (2026-11-28): phase 3 pets keep killing a Corruptor however healthy, since its
-curses cost dispel GCDs; never move them off it, kill it faster instead if it matters. Phase 2 goal: start phase 3
-with at most one Crusher. Brain team melee first, exactly one healer; a finished bot waits at the stage unless a
-live tentacle stands within 40 yd of it; the room healer heals a reprisal-held bot first; exit lead 1.2×; the swap
-deferral covers any Guardian on a raider. Diminish Power: a bot tank breaks a Crusher's channel once bots carrying
-its stack are below (Q2). Cloud geometry (Q1): re-derive phase 1 positions from the measured orbits, one navprobed
-position change per round, the melee core first, picked only when it ranks first. Phase 3 burn (Q3): under 12% the
-ranged leave the Guardians for Yogg. Healers hold the phase 3 melee spot at a known cost. A feral druid drags last.
-Draggers are pre-staged. Left alone by choice: the shaman's Reincarnation onto the stack, late Guardians woken by
-the back line, the raid working the next Guardian while a low one waits out its gap. Q5 and Q6 dropped as overtaken
-by the refactor: ask again only if a window shows them anew.
+not their owner's Guardian. Q11 (b) (2026-11-28, kept): phase 3 pets keep killing a Corruptor however healthy,
+since its curses cost dispel GCDs; never move them off it, kill it faster instead if it matters. Q12 (a)
+(2026-11-28): a hunter with Deterrence ready claims a beacon mark before a paladin or DK with no defensive ready.
+Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a finished bot
+waits at the stage unless a live tentacle stands within 40 yd of it; the room healer heals a reprisal-held bot
+first; exit lead 1.2×; the swap deferral covers any Guardian on a raider. Diminish Power: a bot tank breaks a
+Crusher's channel once bots carrying its stack are below (Q2). Cloud geometry (Q1): re-derive phase 1 positions from
+the measured orbits, one navprobed position change per round, the melee core first, picked only when it ranks
+first. Phase 3 burn (Q3): under 12% the ranged leave the Guardians for Yogg. Healers hold the phase 3 melee spot at a
+known cost. A feral druid drags last. Draggers are pre-staged. Left alone by choice: the shaman's Reincarnation onto
+the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
+gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.** Q12 (round 44): a covered hunter before a bare paladin or DK in the claim order.
+**Open questions.** None.
 
-## Round 44 (2026-11-28, window 65 on build 3309198bf: round 43, no freeze)
+## Round 45 (2026-11-28, window 66 on build 8b01793b7: round 44, 12 pulls voided by a freeze)
 
-**Data.** Report `window65-yogg-saron.md` (30 valid pulls). All 30 traces read with `--phases`, `--novas`,
-`--tentacles`, `--phase3`, `--burn`, `--brain`, window 64's 30 the same way for the verdict; postmortems on uld5, 11,
-19, 22, 26, 30. Scratch over windows 63-65 (90 traces): deaths before phase 3 and in phase 3 before the first tank
-death by role, class and killer age; each drag's mark health at the taunt, the dragger's Divine Protection,
-Icebound Fortitude or Deterrence by cast history and Avenging Wrath's marker; phase 3 Hand of Sacrifice by caster
-state.
+**Data.** Report `window66-yogg-saron.md` (42 pulls; the first 12 voided by a 12.8 s freeze 22 s in and
+re-pulled, 30 counted). All 30 counted traces read with `--phase3` and `--burn`, then again with the new
+`--phase3` lines. Scratch over the 30: deaths by mechanic on counted pulls only; paladin draggers' Avenging Wrath
+before their deaths; phase 3 Hand of Sacrifice by caster drag state and the action that cast it; bare paladin and
+DK claims on 40%+ marks against each hunter's Deterrence casts.
 
-**Deaths.** Guardian melee 727 (the wipes), phase 1 Shadow Nova 41 in 17 pulls, skull gaze 9, Death Ray 8, Curse of
-Doom 7, Grim Reprisal 6, Lunatic Gaze 5, Crush 3, script kill 3, Drain Life 3, Hand of Sacrifice 2. Per pull: the
-report. Phase 3 before the first tank death: 67, fresh Guardians 33, drags 24, other 10.
+**Deaths (counted pulls).** Guardian melee 645 (the wipes), phase 1 Shadow Nova 52 in 20 pulls, Draining Poison 9
+(uld23, uld24), Squeeze 8 (uld24 6), script kill 7, Lunatic Gaze 8, Curse of Doom 3, Psychosis 3, Drain Life 3,
+Death Ray 2, Deafening Roar 2, Sara's Blessing 2, Grim Reprisal 1, Divine Sacrifice 1. Per pull: the report. Phase 3
+before the first tank death: fresh Guardians 20, draggers before the heal 17.
 
-**Verdict on r43: fixed, A, B and C alike.** Phase 1 Hand of Sacrifice by melee casters 40 → 5, casters dead inside
-their hand 6 → 1 (uld17 Uldlaw); `yogg.sachold` in all 30 pulls on 1-3 bots; holy 17 and protection 15 casts (15 /
-15); retribution paladins dead to novas 6 → 4; nova deaths besides the enhancement shaman 24 → 26 (guard held). The
-kill drop (9 → 5) is not r43's: it reads only Guardians of Yogg-Saron (33136), none in phase 3; crossings by
-+150.3 s 14 (15); the losses came after crossing, 9 of 14 (6 of 15). Beacon draggers killed before the heal 25 of
-298 taunts (window 64: 13 of 318); paladin and DK drag deaths by one scratch, windows 63-65: 19, 10, 25, so window
-64 was the low one.
+**Verdict on r44: working, A, B and C alike; the guards hold.** Bare claims on 40%+ marks 27 → 15 (A 8, B 3, C 4),
+dead before the heal 10 → 6 (A 5, B 0, C 1); covered claims on 40%+ 4 of 58 dead (guard: 11 of 56); draggers
+killed before the heal 25 of 298 → 17 of 317 taunts (A 7 of 122, B 3 of 97, C 7 of 98). Paladin draggers dead
+before the heal 5, none with Avenging Wrath cast in the 30 s before. Beacon externals by a dragging paladin 0 (19
+dragging or returning in window 65); 6 came within 8 s of the caster's release, which the code's returning test
+(the Guardian still on it) allows. Its class `hand of sacrifice on party` (relevance 93) still fired 3 times
+(below). 12% by +150.3 s 13 (14); kills 5 → 8.
 
-**Stop rules.** Not polished: kills A 3, B 0, C 2. Not stuck: rounds 41-43 picked pets and phase 1 Hand of
-Sacrifice; drags are a first pick.
+**Stop rules.** Not polished: kills A 3, B 2, C 3. Not stuck: drags picked in r44 and now r45 (the user's Q12).
 
-**Picked: beacon draggers killed before the heal** (24 deaths, paladins 13, DKs 10). The mark's health at the
-taunt decides: paladin and DK draggers died in 16 of 52 drags at 70%+, 13 of 99 at 40-70%, 3 of 364 under 40%
-(windows 64-65). A death sends the mark back to the pile: uld30 (C), the window's earliest crossing (+126.4 s),
-Ulefao (paladin) took a 63% mark at 8:34.4 ten seconds after his Avenging Wrath, had no Divine Protection and died
-8:43.1; on the third beacon (9:21.5, 66%) one 29.9k swing killed him from 95% at 9:25.2 under Divine Protection, the
-9:31.7 heal reached 11 pile Guardians, both tanks dead +8.8 / +12.7 s, wipe at 6.29%.
+**Picked: the user's Q12 (a), built.** The new `--phase3` `hunters passed` line: at 68 of 78 bare paladin and DK
+claims a bot hunter stood alive, unclaimed, unheld, shot ready, Deterrence uncast for 90 s (A 29 of 37, B 18 of 20,
+C 21 of 21), 10 of them on 40%+ marks (A 4, B 2, C 4). uld7 (A) 11:25.6: DK Uldbah on a 77% mark died +6.1 s,
+paladin Uldban on 61% +7.9 s, both bare, with Uldbau's Deterrence ready; the pull wiped at 4.24%. uld22 (A)
+10:29.5: DK Uldqah on 65% died +3.2 s, Uldqaj's Deterrence ready. Hunter claims this window: 27, covered 0 of 23
+dead, cooling 1 of 4. Root cause: `YoggSaronBeaconDraggerOrder` (`YoggSaronBeacon.cpp:211-214` before this round)
+appended bare paladins and DKs before every hunter.
 
-**Root cause.** Three gaps, one failure. `YoggSaronBeaconDragGuardian` (`YoggSaronBeacon.cpp:317-321` before this
-round) handed the marks to the order by GUID, so mark power and the dragger's button never met: uld25 10:27.8
-Uldtan (paladin, DP cooling) on 71% died +2.0 s while a DK with Icebound Fortitude ready took a mark at 0%; uld26
-9:58.8 Uleban (DP cooling) on 73% died +8.9 s beside DKs with IBF on 35% and 61%; uld5 11:19.4 Uldvan on 64% died
-+5.1 s, a DK with IBF on 16%. Bare draggers on 40%+ marks: 27 in window 65 (10 dead), 18 in window 64 (6). Second,
-nothing held a retribution paladin's Avenging Wrath, whose 30 s marker locks Divine Protection: on 40%+ marks a
-paladin with DP free died 5 of 66 times, cooling or locked 17 of 44, the marker locking 13 (windows 63-65), some
-pressed at the taunt (uld23 Uldraw 1.0 s after it, uld11 Uldfaw 3.3 s before). Third, the beacon external let a
-dragging paladin give Hand of Sacrifice: uld11 (B) Uldfan, dragging, → Uldfaw 10:36.8, both dead 10:43.0, the
-10:43.4 heal reached 11, tanks +7.9 / +11.3 s; window 65 had 19 such casts by dragging or returning paladins
-(window 64: 14). Uldfaw's own to Uldfan (10:33.9) came before he took the mark Uldfam's missed taunt freed
-(10:36.6), so the guard below misses such casts: 5 in window 65 0-15 s before the caster's claim, 2 casters dead.
+**Second, small and independent: a busy paladin's class Hand of Sacrifice.** r44 held only the beacon external;
+`hand of sacrifice on party` from the paladin class strategy has no such guard: uld20 (B) Uldoan, dragging, cast it
+on Uldoas 11:36.7 on arrival at his lane and died 11:38.2 before the heal; uld6 (C) Uldwao 10:33.8 mid-walk; uld29
+(B) Uleeaw 0.5 s after his release, dead within 12 s.
 
-**Fix.** `YoggSaronDraggerCover`: tank; covered (a physical button ready or running by `ReadyTankDefensive` /
-`RunningTankDefensive`, which count the Avenging Wrath lock, or a hunter's Deterrence ready or up); bare.
-`YoggSaronBeaconDraggerOrder` puts covered paladins and DKs before bare ones, tiers unchanged; the claim takes the
-first draggers as before, ranks them by cover (stable) and gives them the marks highest health first, noting
-`yogg.dragcover` `<cover> <mark health>`. `yogg-saron dragger wrath hold` (`Role::NonTank`): a paladin that may drag
-keeps Avenging Wrath in phase 3 without Thorim while Divine Protection is ready within 30 s. The beacon external
-skips a paladin caster that is dragging, returning or under a healed Guardian. Same at 10 man (one mark: a covered
-backup claims first) and 25, normal and hard mode; humans never drag and their buttons read the same. Reader:
-`--phase3` `yogg.dragcover` (killed before the heal / claims by cover and mark band), test
-`drag_cover_deaths`. Re-mapping alone would have moved 12 of window 65's 27 bare draggers on 40%+ marks to
-covered ones (window 64: 8 of 18).
+**Fix.** The order is now tanks, covered paladins and DKs, hunters with Deterrence ready, bare paladins and DKs,
+cooling hunters, bears; the claim still ranks the first draggers by cover (a ready hunter is covered) and gives
+marks highest health first, so a ready hunter takes the mark a bare paladin or DK would have. Staging uses the same
+order, Deterrence ready by the beacon. `YoggSaronPaladinSacrificeHeld` (paladin dragging, returning or under a
+healed Guardian) feeds both the beacon external's skip and `yogg-saron dragger sacrifice hold` (`Role::NonTank`,
+`hand of sacrifice on party`). Same at 10 man (one mark, the tank slot first) and 25, normal and hard mode; humans
+never drag. Reader: `--phase3` `hunters passed`, `hunter claims` (`hunters_passed`, test
+`test_hunters_passed_lists_free_ready_hunters_at_each_bare_paladin_or_dk_claim`).
 
-**Next window.** `yogg.dragcover`: bare claims on 40%+ marks about half of 18-27, their deaths down from 6-10;
-draggers killed before the heal under 13-25 taunts; no paladin dragger dead with its Avenging Wrath marker up; no
-beacon Hand of Sacrifice from a dragging or returning paladin (19). Guards: 12% by +150.3 s at least 14; covered
-claims on 40%+ marks dying no more often than 11 of 56.
-
-**Q12. A covered hunter before a bare paladin or DK?** Claims go tanks, paladins and DKs, then hunters, so a
-paladin or DK with no button ready drags while a hunter with Deterrence ready stands by. Bare draggers on 40%+
-marks died before the heal in 16 of 45 drags (windows 64-65), hunters 0 of 16 at 40-70% and, with Deterrence
-ready, 0 of 7 at 70%+; each dead dragger returns its mark to the pile for the heal, and a dragging paladin or DK
-is melee off Yogg ~20 s per beacon. (a) Yes (recommended): a hunter whose Deterrence is ready claims before a
-bare paladin or DK; the cost is one hunter's ranged damage on the Guardians for ~15 s per beacon. (b) Keep the
-class order.
+**Next window.** `hunters passed`: a free ready hunter at few of the bare claims (68 of 78), bare paladin and DK
+claims well under 78, bare 40%+ deaths under 6; `hunter claims` up from 27 with at most 2 dead; no `hand of
+sacrifice on party` by a dragging or returning paladin (3). Guards: draggers killed before the heal at most 17 of
+~317; 12% by +150.3 s at least 13.

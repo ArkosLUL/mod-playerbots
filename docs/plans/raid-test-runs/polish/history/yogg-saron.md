@@ -3499,3 +3499,72 @@ to 12% on it in 7 pulls: about six pets at ~1k/s each take 90-155 s to kill its 
 6k/s more on Yogg, a tenth of his pace in those pulls (uld2 188 → ~171 s, uld27 156 → ~147, uld4 149 → ~142); its
 curses are dispelled (990 applications, 9 landed all window) and uld7 and uld16 killed with one at 100% all phase.
 (b) Keep killing it, as now.
+
+## Round 44 (2026-11-28, window 65 on build 3309198bf: round 43, no freeze)
+
+**Data.** Report `window65-yogg-saron.md` (30 valid pulls). All 30 traces read with `--phases`, `--novas`,
+`--tentacles`, `--phase3`, `--burn`, `--brain`, window 64's 30 the same way for the verdict; postmortems on uld5, 11,
+19, 22, 26, 30. Scratch over windows 63-65 (90 traces): deaths before phase 3 and in phase 3 before the first tank
+death by role, class and killer age; each drag's mark health at the taunt, the dragger's Divine Protection,
+Icebound Fortitude or Deterrence by cast history and Avenging Wrath's marker; phase 3 Hand of Sacrifice by caster
+state.
+
+**Deaths.** Guardian melee 727 (the wipes), phase 1 Shadow Nova 41 in 17 pulls, skull gaze 9, Death Ray 8, Curse of
+Doom 7, Grim Reprisal 6, Lunatic Gaze 5, Crush 3, script kill 3, Drain Life 3, Hand of Sacrifice 2. Per pull: the
+report. Phase 3 before the first tank death: 67, fresh Guardians 33, drags 24, other 10.
+
+**Verdict on r43: fixed, A, B and C alike.** Phase 1 Hand of Sacrifice by melee casters 40 → 5, casters dead inside
+their hand 6 → 1 (uld17 Uldlaw); `yogg.sachold` in all 30 pulls on 1-3 bots; holy 17 and protection 15 casts (15 /
+15); retribution paladins dead to novas 6 → 4; nova deaths besides the enhancement shaman 24 → 26 (guard held). The
+kill drop (9 → 5) is not r43's: it reads only Guardians of Yogg-Saron (33136), none in phase 3; crossings by
++150.3 s 14 (15); the losses came after crossing, 9 of 14 (6 of 15). Beacon draggers killed before the heal 25 of
+298 taunts (window 64: 13 of 318); paladin and DK drag deaths by one scratch, windows 63-65: 19, 10, 25, so window
+64 was the low one.
+
+**Stop rules.** Not polished: kills A 3, B 0, C 2. Not stuck: rounds 41-43 picked pets and phase 1 Hand of
+Sacrifice; drags are a first pick.
+
+**Picked: beacon draggers killed before the heal** (24 deaths, paladins 13, DKs 10). The mark's health at the
+taunt decides: paladin and DK draggers died in 16 of 52 drags at 70%+, 13 of 99 at 40-70%, 3 of 364 under 40%
+(windows 64-65). A death sends the mark back to the pile: uld30 (C), the window's earliest crossing (+126.4 s),
+Ulefao (paladin) took a 63% mark at 8:34.4 ten seconds after his Avenging Wrath, had no Divine Protection and died
+8:43.1; on the third beacon (9:21.5, 66%) one 29.9k swing killed him from 95% at 9:25.2 under Divine Protection, the
+9:31.7 heal reached 11 pile Guardians, both tanks dead +8.8 / +12.7 s, wipe at 6.29%.
+
+**Root cause.** Three gaps, one failure. `YoggSaronBeaconDragGuardian` (`YoggSaronBeacon.cpp:317-321` before this
+round) handed the marks to the order by GUID, so mark power and the dragger's button never met: uld25 10:27.8
+Uldtan (paladin, DP cooling) on 71% died +2.0 s while a DK with Icebound Fortitude ready took a mark at 0%; uld26
+9:58.8 Uleban (DP cooling) on 73% died +8.9 s beside DKs with IBF on 35% and 61%; uld5 11:19.4 Uldvan on 64% died
++5.1 s, a DK with IBF on 16%. Bare draggers on 40%+ marks: 27 in window 65 (10 dead), 18 in window 64 (6). Second,
+nothing held a retribution paladin's Avenging Wrath, whose 30 s marker locks Divine Protection: on 40%+ marks a
+paladin with DP free died 5 of 66 times, cooling or locked 17 of 44, the marker locking 13 (windows 63-65), some
+pressed at the taunt (uld23 Uldraw 1.0 s after it, uld11 Uldfaw 3.3 s before). Third, the beacon external let a
+dragging paladin give Hand of Sacrifice: uld11 (B) Uldfan, dragging, → Uldfaw 10:36.8, both dead 10:43.0, the
+10:43.4 heal reached 11, tanks +7.9 / +11.3 s; window 65 had 19 such casts by dragging or returning paladins
+(window 64: 14). Uldfaw's own to Uldfan (10:33.9) came before he took the mark Uldfam's missed taunt freed
+(10:36.6), so the guard below misses such casts: 5 in window 65 0-15 s before the caster's claim, 2 casters dead.
+
+**Fix.** `YoggSaronDraggerCover`: tank; covered (a physical button ready or running by `ReadyTankDefensive` /
+`RunningTankDefensive`, which count the Avenging Wrath lock, or a hunter's Deterrence ready or up); bare.
+`YoggSaronBeaconDraggerOrder` puts covered paladins and DKs before bare ones, tiers unchanged; the claim takes the
+first draggers as before, ranks them by cover (stable) and gives them the marks highest health first, noting
+`yogg.dragcover` `<cover> <mark health>`. `yogg-saron dragger wrath hold` (`Role::NonTank`): a paladin that may drag
+keeps Avenging Wrath in phase 3 without Thorim while Divine Protection is ready within 30 s. The beacon external
+skips a paladin caster that is dragging, returning or under a healed Guardian. Same at 10 man (one mark: a covered
+backup claims first) and 25, normal and hard mode; humans never drag and their buttons read the same. Reader:
+`--phase3` `yogg.dragcover` (killed before the heal / claims by cover and mark band), test
+`drag_cover_deaths`. Re-mapping alone would have moved 12 of window 65's 27 bare draggers on 40%+ marks to
+covered ones (window 64: 8 of 18).
+
+**Next window.** `yogg.dragcover`: bare claims on 40%+ marks about half of 18-27, their deaths down from 6-10;
+draggers killed before the heal under 13-25 taunts; no paladin dragger dead with its Avenging Wrath marker up; no
+beacon Hand of Sacrifice from a dragging or returning paladin (19). Guards: 12% by +150.3 s at least 14; covered
+claims on 40%+ marks dying no more often than 11 of 56.
+
+**Q12. A covered hunter before a bare paladin or DK?** Claims go tanks, paladins and DKs, then hunters, so a
+paladin or DK with no button ready drags while a hunter with Deterrence ready stands by. Bare draggers on 40%+
+marks died before the heal in 16 of 45 drags (windows 64-65), hunters 0 of 16 at 40-70% and, with Deterrence
+ready, 0 of 7 at 70%+; each dead dragger returns its mark to the pile for the heal, and a dragging paladin or DK
+is melee off Yogg ~20 s per beacon. (a) Yes (recommended): a hunter whose Deterrence is ready claims before a
+bare paladin or DK; the cost is one hunter's ranged damage on the Guardians for ~15 s per beacon. (b) Keep the
+class order.

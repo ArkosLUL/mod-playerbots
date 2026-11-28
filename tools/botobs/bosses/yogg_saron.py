@@ -468,6 +468,7 @@ SPELL_DISTRACTING_SHOT = 20736
 SPELL_FEIGN_DEATH = 5384
 SPELL_DETERRENCE = 19263
 DETERRENCE_COOLDOWN_MS = 90000
+DISTRACTING_SHOT_COOLDOWN_MS = 8000
 DRAG_WATCH_MS = 20000
 DRAG_DEATH_LOOK_MS = 11000
 DRAG_DEATH_SLACK_MS = 300
@@ -481,6 +482,7 @@ DRAG_CLAIM_CAP_MS = 15000
 # Roster class ids. A paladin's, DK's or druid's taunt matches top threat for good, so only a tank's taunt
 # takes a healed Guardian off them. A hunter's shot wears off by itself.
 CLASS_HUNTER = 3
+CLASS_DEATH_KNIGHT = 6
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 TAUNT_DRAGGER_CLASSES = {2, 6, 11}
@@ -5159,6 +5161,19 @@ def drag_cover_deaths(covers: list[tuple[int, int, str]], heals: list[int], died
     return {key: (drags, dead) for key, (drags, dead) in out.items()}
 
 
+def hunters_passed(covers: list[tuple[int, int, str]], classes: dict[int, int | None], hunters: set[int],
+                   presses: dict[int, list[int]], busy: dict[int, set[int]]) -> list[tuple[int, int, int, list[int]]]:
+    out = []
+    for when, dragger, text in covers:
+        cover, _, health = text.partition(" ")
+        if cover != "bare" or classes.get(dragger) not in (CLASS_PALADIN, CLASS_DEATH_KNIGHT) or not health.isdigit():
+            continue
+        free = [guid for guid in sorted(hunters) if guid not in busy.get(when, set())
+                and not any(when - DETERRENCE_COOLDOWN_MS < at <= when for at in presses.get(guid, ()))]
+        out.append((when, dragger, int(health), free))
+    return out
+
+
 def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int, last: int) -> tuple[float, int, int]:
     """One marked Guardian's Drain Life between its mark and the heal: (seconds channelled inside
     [first, last], channels, of those cut before DRAIN_FULL_MS). Channels are (start, caster, ms)."""
@@ -6219,14 +6234,40 @@ def show_phase3(trace: Trace) -> None:
               f" {struck}")
         cover_rows = [(rec["t"], rec.get("g", 0), str(rec.get("txt", ""))) for rec in notes(trace, "yogg.dragcover")
                       if start <= rec["t"] <= stop]
+        def cover_parts(by_cover: dict[tuple[str, str], tuple[int, int]]) -> str:
+            return "; ".join(f"{cover} {band} {dead}/{drags}" for (cover, band), (drags, dead)
+                             in sorted(by_cover.items(), key=lambda item: (DRAG_COVERS.index(item[0][0])
+                                                                            if item[0][0] in DRAG_COVERS else 9,
+                                                                            MARK_BANDS.index(item[0][1]))))
+
         by_cover = drag_cover_deaths(cover_rows, heal_starts, died_at)
         if by_cover:
-            parts = [f"{cover} {band} {dead}/{drags}" for (cover, band), (drags, dead)
-                     in sorted(by_cover.items(), key=lambda item: (DRAG_COVERS.index(item[0][0])
-                                                                    if item[0][0] in DRAG_COVERS else 9,
-                                                                    MARK_BANDS.index(item[0][1])))]
             print(f"    yogg.dragcover   : killed before the heal / claims, by the dragger's button and the mark's"
-                  f" health: {'; '.join(parts)}")
+                  f" health: {cover_parts(by_cover)}")
+        hunters = {guid for guid in roster if classes.get(guid) == CLASS_HUNTER and guid not in trace.humans}
+        shot_at: dict[int, list[int]] = collections.defaultdict(list)
+        for when, caster, spell, _ in hunter_casts:
+            if spell == SPELL_DISTRACTING_SHOT:
+                shot_at[caster].append(when)
+        busy: dict[int, set[int]] = {}
+        for when, _, _ in cover_rows:
+            out = {guid for guid in hunters
+                   if not (row := row_before(rows.get(guid, []), when)) or row[6] <= 0
+                   or any(who == guid and abs(at - when) <= DRAG_CLAIM_GAP_MS for at, who in claims)
+                   or any(when - DISTRACTING_SHOT_COOLDOWN_MS < at <= when for at in shot_at[guid])}
+            for guardian in guardians:
+                row = row_before(rows.get(guardian, []), when)
+                if row and when - row[0] <= 1500 and trace.owners.get(row[8], row[8]) in hunters:
+                    out.add(trace.owners.get(row[8], row[8]))
+            busy[when] = out
+        passed = hunters_passed(cover_rows, classes, hunters, pressed, busy)
+        if passed:
+            skipped = [health for _, _, health, free in passed if free]
+            print(f"    hunters passed   : bare paladin/DK claims {len(passed)}, with a free hunter's Deterrence ready"
+                  f" {len(skipped)}, of those on 40%+ marks {sum(1 for health in skipped if health >= BEACON_DANGER_PCT)}")
+        by_hunter = drag_cover_deaths([row for row in cover_rows if row[1] in hunters], heal_starts, died_at)
+        if by_hunter:
+            print(f"    hunter claims    : killed before the heal / claims: {cover_parts(by_hunter)}")
     sides = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.beaconspot"))
     if sides:
         print(f"    yogg.beaconspot  : {dict(sides)}")

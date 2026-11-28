@@ -49,6 +49,7 @@ Unit* YoggSaronHealedGuardianOn(PlayerbotAI* botAI, Player* victim);
 Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI);
 
 bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI);
+bool YoggSaronPaladinSacrificeHeld(PlayerbotAI* botAI);
 
 bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI);
 Unit* YoggSaronHunterDeterrenceMark(PlayerbotAI* botAI);
