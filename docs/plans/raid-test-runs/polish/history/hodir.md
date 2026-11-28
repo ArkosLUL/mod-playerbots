@@ -1118,3 +1118,63 @@ flag: about the unstarved 11 of 18 (A ~5, B ~7, C ~6 of 10), still short of 8 ea
    *Recommended: (c)*; it converts uld25 and maybe uld27 without betting on Starlight.
 
 **Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests only).
+
+## Round 14 (2026-11-27, on Custom 5ffd42f1c)
+
+**Data.** `window59-hodir.md` (session scratchpad `window59/window59/`, build `9dcd80ed2`, 30 of 30 valid, map update
+218-234 ms median) and `hodir-hm-59.txt` (the cache per pull). All 30 traces read with `--pace --hold --buffs
+--storm --blocks --walk --tanks --deaths`, plus scratch: boss damage per roster slot, receiver latches by carrier
+role (now in `--storm`), per-cycle block health and breakers. Deaths per pull: uld19 2 (Ice Shards 2:19, Frozen
+Blows tick 2:43, melee), uld6 2 (swing on the tank 2:11, melee from Hodir 2:13), uld2, uld20, uld17 1 each (swing on
+the tank 2:50 / 2:54 / 2:08), uld5, uld9 1 each (melee from Hodir, ranged, 0:59 / 1:02), the rest 0.
+
+**Stop rules.** Not polished: cache kept A 6, B 8, C 9 (every pull a kill within 5 deaths). Not stuck: no failure
+picked three rounds.
+
+**Verdict** (R13 reader only; R11 and R12 on a quiet window): cache 23 of 30 (w57 unstarved 11 of 18, w55d 16 of
+30). R12: ranged on ice in the cache's last 30 s 0 in every pull. R11: re-aims 2.7 / 2.5 / 2.4 a pull (A / B / C),
+his walking 275 / 244 / 265 yd, melee out of reach 30.8 / 29.9 / 27.6%: re-aims held, reach unchanged. No Biting
+Cold death, no idle bot.
+
+**What holds A back.** Not the roster (slot sums above). Per miss: uld25 below; uld10 had three melee latched on the
+off-tank's first cloud (0.5 M), cycle 2's first mage block untouched ~4 s with its five breakers on it, 7 clouds
+(cycle 2 2, cycle 3 1), ranged Storm Power 18%, 550 ranged bot-seconds on ice; uld19's first mage blocks 12.0 / 12.5
+s (first fire 0:22.7), shaman blocks 19-24 s in cycles 1-2, 8 clouds, a DK and the ret at 6-7k; uld16's ranged held
+Storm Power 27% (melee carried 6 of 11 clouds) and spent 47 s on late priest ice.
+
+**Failure picked: receivers latched on a tank's cloud (bug).** `LatchHodirStormReceivers`
+(`Jobs/HodirStorm.cpp:94-155`) latched dealers on every cloud that landed, a tank carrier's too, but a tank never
+holds a rally: `HodirTick.cpp:33-34` seeds none for a tank and `IsHodirStormCloudSpreadDue`
+(`HodirStorm.cpp:208-217`) is false for one, as the boss doc says ("tanks never carry"). Receivers walk to where the
+tank stood at landing while it holds him elsewhere; once pulse 4 has passed, `msToWalk` stays negative, so
+`reach melee` or the position node pulls them out and `hodir collect storm power` walks them back, for the cloud's
+30 s. uld10 Uldeaf (rogue): rally (2006.4, -235.1), melee spot (2002.5, -243.1), a round trip every ~1.1 s from
+0:22 to 0:48, 2.5k a second against its own 8.8k. uld25: nine melee on the main tank's cloud 0:19.8-0:49.9,
+through the first fire window and lust, 2.4-6.7k a second against 7-16k: 1.55 M, the whole 1.65 M miss. Window 59:
+132 latches on tank clouds (A 43, B 44, C 45) drew 28 Storm Power from those clouds; latched 78 / 55 / 77
+bot-seconds a pull at 5.3 / 6.9 / 6.9k a second against the same bots' 11.2 / 12.7 / 10.7k: 0.46 / 0.32 / 0.29 M a
+pull, 1.1-1.55 M in uld25, uld20, uld13, uld21, uld9. It alone covers the misses uld25 (A) and uld20 (B, 0.93 M
+short), and nearly cost uld9 and uld21 (kept by 1.6 / 1.8 s).
+
+**Fix.** `LatchHodirStormReceivers` skips a tank carrier (`PlayerbotAI::IsTank`, by spec for a player); its pulse
+still buffs whoever stands within 3 yd. Cost: at most the 28 gathered Storm Power (~0.15 M each), net ~+2.0 / +0.7 /
++0.9k over 0-3:00 a pull, lumpy.
+
+**Also built: the user's R13 Q1 (c).** `GetHodirAssignedHelperBlock` (`Jobs/HodirTargets.cpp`) seats no priest block
+once no mage or shaman block is up, `_LATE_BLOCK_BREAKERS` 3 → 2 (one a druid block). The early phase is unchanged:
+a priest block still takes a spare seat while a mage or shaman block is up. Window 59's late priest ice was 34 ranged
+bot-seconds a pull (A 33, B 30, C 40, 2-22 s a wave): ~+2.6k over 0-3:00 on him.
+
+**Reader.** `--storm` adds receivers latched by carrier role (latches, bot-seconds, damage a second then against
+their own); `--blocks` splits the ice after the last mage and shaman by block kind. Tests in `tests/test_botobs.py`.
+
+**10/25, modes, player.** Neither change depends on size or mode (hard mode is only the timer); 10-man keeps its one
+late seat, on the druid. A player tank's cloud is skipped the same way (spec), a player dealer is latched as before,
+block seats stay bots only.
+
+**Next window should show:** `--storm` `tank 0` in every pull, ~1 tank cloud a pull still landing; `--blocks` priest
+0 s after the last mage and shaman (w59 2-22 s a wave), druid unchanged; no healer-side deaths from priest heals ~9 s
+later; cache A 7+, B 9, C 9-10 at w59's spread (uld25, uld20, uld12 convert). A's eighth needs no uld10 / uld19-type
+slow start.
+
+**Shared code touched:** none.

@@ -1417,6 +1417,16 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(hodir.dealt_between(rows, 0, 9000), 4000)
         self.assertEqual(hodir.dealt_between(rows, 1500, 1900), 0)
 
+    def test_buff_state_names_every_buff_held_in_table_order(self):
+        spans = {"storm": [(0, 30000)], "fire": [(10000, 20000)], "starlight": []}
+        self.assertEqual(hodir.buff_state(15000, spans), "storm+fire")
+        self.assertEqual(hodir.buff_state(20000, spans), "storm")
+        self.assertEqual(hodir.buff_state(30000, spans), "none")
+
+    def test_rate_table_sums_damage_and_time_per_state(self):
+        steps = [("none", 1000, 250), ("storm", 3000, 250), ("none", 1000, 250), ("fire", 5, 0)]
+        self.assertEqual(hodir.rate_table(steps), {"none": (4.0, 500), "storm": (12.0, 250)})
+
     def test_late_ice_splits_by_block_kind_inside_the_window(self):
         windows = {1: [(0, 10000, 7), (10000, 20000, 9)], 2: [(5000, 15000, 8), (15000, 30000, 6)]}
         kinds = {7: "druid", 8: "priest", 9: "druid"}
