@@ -349,8 +349,7 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
         branch = "hmwedge";
 
         uint32 const rows = MimironRangedWedgeRows(count);
-        if (phase4)
-            index = MimironPhase4WedgeIndex(group, bot, rows, count);
+        index = MimironHardModeWedgeIndex(group, bot, rows, count);
 
         float radius = 0.0f;
         float offset = 0.0f;

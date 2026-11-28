@@ -395,7 +395,7 @@ bool IsMimironWedgeMember(Player* member)
     return member && member->IsAlive() && PlayerbotAI::IsRanged(member) && !PlayerbotAI::IsMainTank(member);
 }
 
-uint32 MimironPhase4WedgeIndex(Group* group, Player* bot, uint32 rows, uint32 count)
+uint32 MimironHardModeWedgeIndex(Group* group, Player* bot, uint32 rows, uint32 count)
 {
     uint32 healers = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())

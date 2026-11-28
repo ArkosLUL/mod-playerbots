@@ -40,7 +40,7 @@ uint32 MimironRangedWedgeRows(uint32 count);
 
 bool IsMimironWedgeMember(Player* member);
 
-uint32 MimironPhase4WedgeIndex(Group* group, Player* bot, uint32 rows, uint32 count);
+uint32 MimironHardModeWedgeIndex(Group* group, Player* bot, uint32 rows, uint32 count);
 
 void MimironStickyShiftIntoRange(Player* bot, std::vector<Position> const& slots, Unit* focus, float& shiftX,
                                  float& shiftY);
