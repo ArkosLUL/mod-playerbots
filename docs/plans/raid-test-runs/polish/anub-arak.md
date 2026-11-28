@@ -1,10 +1,10 @@
 # Polish log: Anub'arak (25-man heroic)
 
 Reader `tools/botobs/bosses/anub_arak.py` (`--tanks`, `--burrowers`,
-`--healers`, `--dps`, `--phases`, `--swarm`, `--p3open`, `--p3waves`,
-`--threat`, `--pull`; its `--summary` is the banner, `--p3open` and
-`--p3waves`), tests in `tools/botobs/tests/test_anub_arak.py`. Older rounds:
-`history/anub-arak.md`.
+`--healers`, `--dps`, `--p1budget`, `--phases`, `--swarm`, `--p3open`,
+`--p3waves`, `--threat`, `--pull`; its `--summary` is the banner, `--p3open`
+and `--p3waves`), tests in `tools/botobs/tests/test_anub_arak.py`. Older
+rounds: `history/anub-arak.md`.
 
 ## State
 
@@ -19,84 +19,91 @@ class (r5): on him A `az` (warrior), B and C `ab` (bear); side tanks A `aa` +
 `am`, B `aa` + `az`, C `aa` + `az`. Healers by guid: A `ab` holy paladin, disc,
 resto shaman, resto druid; B `ac` holy paladin, disc, resto shaman, holy priest;
 C `ac` disc, `ad` resto shaman, holy priest, resto druid (one class `tank`
-healer). `aa` is every roster's lowest guid. The user's raid (all bots but
-Deathsong, a DK DPS) killed 25H: kills CT `649_1_anub-arak_1794829976` and CU
-`649_2_anub-arak_1794938939`, wipe CV `649_1_anub-arak_1795027085`; bear
-Ecoterrorist on him, side tanks Bulwark (paladin) and Felesta (DK), A's healers.
-A re-pull (r2) matches a first pull but for healer mana (82-98% mean).
+healer). `aa` is every roster's lowest guid. The pools are all Alliance. The
+user's raid (all bots but Deathsong, a human DK DPS; Horde) killed 25H: kills CT
+`649_1_anub-arak_1794829976` and CU `649_2_anub-arak_1794938939`, wipe CV
+`649_1_anub-arak_1795027085`; bear Ecoterrorist on him, side tanks Bulwark
+(paladin) and Felesta (DK), A's healers. A re-pull (r2) matches a first pull
+but for healer mana (82-98% mean).
 
 **Fight model.** He submerges 80 s after the engage and after each emerge, for
 62 s; phase 3 starts at 30%, which needs about 23% off him per phase 1 to come
 with two submerges, and the raid must then kill him before the 10 min Berserk.
 From a P1c start over 55% the push never latched and a third submerge came;
-52-55% went either way (r12). Heroic burrower waves (4, level 83,
-753k each, 2 per side tank) come 5 s and 50 s into each phase 1, then every 45 s
-in phase 3 on the same timer, from the west exits. A burrower's combat reach is
-3: it chases to 5.0 yd of a player and swings from up to 5.83 (2.66 more while
-both run) (r11). A side tank holding two reaches 9 Expose Weakness stacks
-(+225% physical, 10 s); at 9 stacks a landed hit is 15-19k on a bear, 13-15k on
-a DK, 11-14k on a warrior, 9-13k on a paladin. Off Permafrost, after 30 s, a
-burrower under 80% submerges back to full. Heroic Shadow Strike (8 s cast, 40k)
-needs an interrupter per cast. Phase 3: Leeching Swarm takes 30% of current
-health about once a second from everyone (7-13k a tick on a healed side tank),
-so tanks live on heals plus a chained defensive. The push's wave lands at 5:36
-on its side tanks into phase 3; the next lands 45 s after it, so the later phase
-3 starts the less time that wave gets (r8). Each phase 3 wave must die inside
-the 45 s: the kills' first one lived 39-42 s (r10). The user's raid took 27-31%
-and 25-26% off him in the first two phase 1s (bots 21-29% and 17-24%) and so
-reached phase 3 at 5:36-5:47 with 35-45 s on him before wave 7 (bots 5:50-6:01,
-20-31 s) (r12). The second phase 3 wave lands with him at a median 19% (13.0-22.4,
-two-submerge pulls; CT, CU, CV 9.4-15.4%) on side tanks whose long defensives
-all went in the 120 s before, as the kills' did (r13). Max health matches the
-kills' (r6).
+52-55% went either way (r12). The push's latch estimate matches the real time
+to 30% (r14). Heroic burrower waves (4, level 83, 753k each, 2 per side tank)
+come 5 s and 50 s into each phase 1, then every 45 s in phase 3 on the same
+timer, from the west exits. A burrower's combat reach is 3: it chases to 5.0 yd
+of a player and swings from up to 5.83 (2.66 more while both run) (r11). A side
+tank holding two reaches 9 Expose Weakness stacks (+225% physical, 10 s); at 9
+stacks a landed hit is 15-19k on a bear, 13-15k on a DK, 11-14k on a warrior,
+9-13k on a paladin. Off Permafrost, after 30 s, a burrower under 80% submerges
+back to full. Heroic Shadow Strike (8 s cast, 40k) needs an interrupter per
+cast. Phase 3: Leeching Swarm takes 30% of current health about once a second
+from everyone (7-13k a tick on a healed side tank), so tanks live on heals plus
+a chained defensive. The push's wave lands at 5:36 on its side tanks into phase
+3; the next lands 45 s after it, so the later phase 3 starts the less time that
+wave gets (r8). Each phase 3 wave must die inside the 45 s: the kills' first
+one lived 39-42 s (r10). The second phase 3 wave lands with him at a median 19%
+(13.0-22.4, two-submerge pulls; CT, CU, CV 9.4-15.4%) on side tanks whose long
+defensives all went in the 120 s before, as the kills' did (r13). Max health
+matches the kills' (r6).
+
+**Phase 1 budget (r14).** A phase 1 gives him the raid's damage less the
+burrowers and scarabs taken while he is up (`--p1budget`; the rest a median
+0.03M a P1b). Per P1b the pools' burrowers (4.4-4.8M) and scarabs (0.8-0.9M)
+match CT, CU, CV's (4.5-5.0M, 0.8-1.2M); the raid's damage doesn't: pools
+12.8-13.0M, kills 14.8-15.0M, of which Deathsong 1.1-1.3M nearly all on him,
+plus Horde racials (Blood Fury 10-11 a phase 1). The late wave (waves 2, 4, 6,
+landing 30 s before the submerge) takes a median 1.6M while he is up; each
+million of it costs him 2.8-3.2%, and the submerge kills what is left
+(0.5-3.0M seen) with no fewer scarabs taken and nothing carried on.
 
 **What kills raids.** Up to window 50: side tanks under burrowers in phase 1.
 Since r5 the raid reaches phase 3 and dies there: a tank dies, then the burrower
 cascade, the swarm on top. Since r11 the first phase 3 wave mostly dies like the
 kills' (34-42 s); the tanks die under the second, which outlives the pull: its
 first tank death a side tank's in 34 of 52 (main 11, none 7), a median 12-20 s
-after the landing (r13). Its empty focus is a consequence, not the cause (r13).
-His health there is not the cause either: side tanks alive at its landing die
-under it A 18 of 36, B 28 of 30, C 29 of 30, CT's and CU's none (CU's through
-its 41.6 s at 15.4%), and 35 of 41 in three-submerge pulls at a median 15-16%
-(r13 review).
+after the landing (r13). His health there is not the cause: side tanks alive at
+its landing die under it A 18 of 36, B 28 of 30, C 29 of 30, CT's and CU's none
+(r13 review). A third submerge (19 of 30 in window 63) leaves phase 3 too
+little time: A's five closest wipes died to the Berserk at 0.9-3.0% (r14).
 Avoidance and hit size match the user's tanks (r3); a burrower behind lands
 0.6-0.7 hits a second against 0.28 in front (r4).
 
-**Compositions on 0241babb6 (window 62, r11's code, 30 valid pulls, 5 kills).**
+**Compositions on e976e0bd8 (window 63, r11's code, 30 valid pulls, 0 kills).**
 
 | Design | Clean / kills | Outcome (his health at the wipe) |
 |---|---|---|
-| A | 3 / 5 of 10 | kills toc16 (2 deaths), toc19 (0), toc28 (2), toc1 (8), toc25 (7); P3 wipes 3.3-24.5%, median 5.7 |
-| B | 0 / 0 of 10 | P3 in 10 (six after three submerges); 6.5-17.7%, median 9.8 |
-| C | 0 / 0 of 10 | toc18 P1d 41.0% (side tanks dead 1:20, 1:48); P3 in 9 (three after three submerges); 4.1-23.9%, median 18.1 |
+| A | 0 / 0 of 10 | three submerges 8 (Berserk wipes toc10 0.9%, toc4 2.0, toc1 2.2, toc25 2.7, toc13 3.0); P3 wipes 0.9-29.9%, median 4.6 |
+| B | 0 / 0 of 10 | three submerges 8; 6.7-40.8%, median 14.0 |
+| C | 0 / 0 of 10 | toc18 P1 71.8% at 2:18 (tank dead 0:34, 1:02); three submerges 3; P3 2.5-28.0%, median 10.0 |
 
-Window 61 (the same code): A 1/2, B 0/0, C 0/1; medians A 8, B 17, C 12%.
+Window 62 (the same code): A 3/5 clean/kills, B 0/0, C 0/0, three submerges
+15; window 61: A 1/2, B 0/0, C 0/1, 14.
 
 **Open failures, ranked.**
 
-1. Phase 3 side tank deaths: stuck (picked r7 strike walks, r8 the push's wave,
+1. Phase 1 damage (Q9: picked r14): three submerges 19 of 30 (window 62 15,
+   61 14; 7 on r9's build), ending P1c at a median 36-37%. Not a bug (r14): the
+   budget matches the kills' but for raw damage. Q10.
+2. Phase 3 side tank deaths: stuck (picked r7 strike walks, r8 the push's wave,
    r9 Q6, r11 Q7, r13 Q8, the last three on one-round waivers; still present).
-   r13: the 4 s hold is not why the second wave lives (first contact to first
-   pick 4.0-4.2 s in A and B, as under the first wave); its tanks die first.
-   Window 62's C lost the first phase 3 wave too: dead inside 45 s 0 of 6
-   two-submerge pulls (A 5 of 5, B 3 of 4), its side tank (the DK 4 times)
-   dead first +8.8 to +20.9 s. Q9. Also open: side tanks' 120 s+ defensives
-   spent under 50% in P1c and still cooling.
-2. Three submerges, 15 of 30 (window 61 14, window 57 on r9's build 7): two
-   builds of r11's code, so likely r11's earlier focus; P1b took 17-24% off him
-   against the kills' 25-26%. Decides his health at the second phase 3 wave.
+   The 4 s hold is not why the second wave lives (r13). Also open: side tanks'
+   120 s+ defensives spent under 50% in P1c and still cooling.
 3. Main tank first in phase 3: 11 of 28 in window 61 (C's bear 6 of 10). C's
    bear, one class `tank` healer, healed 11.7k/s and absorbed 1.2k/s over phase
    3's first 40 s against CT, CU, CV's 13.4k and 2.2k (r12).
-4. P1 collapses: toc18 (C, window 62) P1d at 41% after its DK side tank died
-   at 1:20 under burrowers and the paladin to Impale at 1:48; toc22 (A, window
+4. P1 collapses: toc18 (C) in windows 62 (P1d 41%, DK side tank dead 1:20) and
+   63 (P1 at 2:18, a tank dead 0:34 and 1:02 to burrowers); toc22 (A, window
    61) in P1c.
-5. Opener: a DPS dead to his melee at 0:10-0:16 (window 61 three, window 62
-   toc27); he leaves the main tank at 0:11-0:13 for a melee bot. Not looked at.
+5. Opener: a DPS dead to his melee at 0:10-0:16 (window 63 six in toc22,
+   toc27, toc3 two, toc4, toc10); he leaves the main tank at 0:11-0:13 for a
+   melee bot. Not looked at.
 6. r11's costs: DPS pulls off a side tank within 15 s 64 to 120, never back on a
    tank 18 to 35; picks the reader flags `before its tank` 186 to 432, 233 at
-   5.8-8.5 yd (the core's run leeway) (r12).
+   5.8-8.5 yd (the core's run leeway) (r12); 0.3M more of wave 4 taken before
+   the submerge (r14).
 7. Main tank 120 s+ defensives outside phase 3 at 50%+ per `--tanks`: 13 of 39
    in window 54, cast by the class node at relevance 91; likely a dip under 50%
    between logged rows, unproven.
@@ -125,8 +132,8 @@ Window 61 (the same code): A 1/2, B 0/0, C 0/1; medians A 8, B 17, C 12%.
 - r11 (Q7): a burrower is held, for the 4 s settle and the 6+ stack call, while
   in the core's melee range of its tank (`IsWithinMeleeRange`), not 2D 5 yd.
   Verdict r12: works in A, B and C (first phase 3 wave dead inside 45 s 12 of
-  15, was 0 of 23; 3 kills); r13 (second build): A 5 of 5, B 3 of 4, C 0 of 6;
-  costs in failures 2 and 6.
+  15, was 0 of 23); r13: A 5 of 5, B 3 of 4, C 0 of 6; r14 (window 63): A 1 of
+  2, B 1 of 2, C 4 of 6; costs in failures 1 and 6.
 
 **Ideas rejected.**
 
@@ -161,103 +168,108 @@ Window 61 (the same code): A 1/2, B 0/0, C 0/1; medians A 8, B 17, C 12%.
 - r12: spent tank patches under the second phase 3 wave: every side kept a
   latched patch, `unfrosted` 0-1%.
 - r13: the 4 s settle hold as the second phase 3 wave's gap: first contact to
-  first pick a median 4.0-4.2 s in A and B, as under the first wave; its empty
-  share is the walk-in inside an 8-25 s pre-death window and picks dropped at
-  side tank deaths.
+  first pick a median 4.0-4.2 s in A and B, as under the first wave.
 - r13: side tank defensives saved for the second phase 3 wave: CT, CU and CV's
   side tanks also met it with every long defensive cast in the 120 s before.
+- r14: the push's 0.75 margin as too timid: latched pushes' seconds needed
+  matched the real time to 30% (10 to 11, 14 to 11-16, 20 to 18, 23 to 17, 25
+  to 23, 26 to 22, 27 to 28; both at 28 s failed).
+- r14: phase 1 throughput as a strategy bug: P1b's burrower and scarab budgets
+  match the kills', DPS idle 1-4% and melee moving 18-23% (kills 18%); the
+  pools' per-class damage sits 5-15% under the kills' bots in P1b.
 
 **User answers in force.** The boss doc's user calls (east tank pair in heroic,
 DPS split by side, the push, keep killing phase 3 waves, battle res as is, focus
-once the side tank carries 6+ stacks, heroic tank jobs by class). r1's defensive
-keep from the pull (kept 2026-11-25). Q1: polish with 4 healers, no fifth.
-Q2 (2026-11-25): built r5; one code path with or without a real player, a human
-tank keeps the flag's job. Q3 (2026-11-25): no re-issued hold walk. Q4 and Q5
-(2026-11-26): dropped as overtaken by the refactor. Q6 (2026-11-26): yes, built
-r9. Q7 (2026-11-27): yes, built r11. Q8 (2026-11-28): yes, the stuck rule
-waived for r13 only; answered r13, not a bug; the waiver has ended.
+once the side tank carries 6+ stacks, heroic tank jobs by class, Heroism waits
+for phase 3). r1's defensive keep from the pull (kept 2026-11-25). Q1: polish
+with 4 healers, no fifth. Q2 (2026-11-25): built r5; one code path with or
+without a real player, a human tank keeps the flag's job. Q3 (2026-11-25): no
+re-issued hold walk. Q4 and Q5 (2026-11-26): dropped as overtaken by the
+refactor. Q6 (2026-11-26): yes, built r9. Q7 (2026-11-27): yes, built r11. Q8
+(2026-11-28): answered r13, not a bug; its waiver has ended. Q9 (2026-11-28):
+yes, leave phase 3 and work phase 1's damage on him; a new failure needs no
+stuck waiver.
 
-**Open questions.** Q9 (r13): leave phase 3 and take failure 2, phase 1's
-damage on him? Recommended yes.
+**Open questions.** Q10 (r14): leave each phase 1's late wave to its side tanks
+until he submerges? Recommended yes.
 
-## Round 13 (build 0241babb6, window 62, stuck, Q8 answered)
+## Round 14 (build e976e0bd8, window 63, question only)
 
-**Data.** `window62-anub-arak.md` (30 valid pulls, r11's code again) and
-`window61-anub-arak.md` (30, the same code), CT, CU, CV. `--p3waves` on all 63
-(with this round's new line). Scratch scans over the 60 pools and the 3 kills:
-per side first contact to first pick, the empty focus split by what began it
-(before the first pick, a pick dropped from a living burrower, after its kill),
-each drop's cause, the first tank death per phase 3 wave, side tank long
-defensives round the second phase 3 wave, `anub.dps` by role per wave up to its
-first tank death.
+**Data.** `window63-anub-arak.md` (30 valid pulls, r11's code a third time),
+`window62-anub-arak.md` and `window61` (the same code), `window57` (r9's
+build) and CT, CU, CV: 123 traces. The new `--p1budget` on all; `--dps`,
+`--phases`, `--burrowers` on samples, `--p3waves` on windows 62 and 63.
+Scratch scans: damage dealt per role, class and phase; burrower and scarab
+health taken per phase and wave; burst auras per phase; the push's estimate
+against the real time to 30%.
 
-**Deaths.** 818 in 30 (887): burrower melee 576, his melee 95, Penetrating
-Cold 75, Mandibles 24, Freezing Slash 17, Leeching Swarm 16, Impale 10, Shadow
-Strike 4. 5 kills, all A: toc16 (2), toc19 (0), toc28 (2) clean, toc1 (8),
-toc25 (7). 24 wipes in phase 3, toc18 C in P1d. Three submerges in 15 (14).
+**Shared change.** `e976e0bd8` switched `BossStateGateOpen` to fight-only; ToC
+runs on `ToCGate` (`ToCEncounterGate.h:56`, no between-pulls member) and no ToC
+definition has a `BetweenPulls` item or `OnFightEnd`, so `ItemOpen` is
+`gate.open` and `NoteFightEnd` never runs for Anub'arak. Untouched; the drop is
+more three-submerge pulls (A 8, was 5).
 
-**Stop rules.** Not polished (A 3, B 0, C 0 clean of 10). Failure 1 stuck;
-Q8's waiver covered this round's root cause and a fix if a bug.
+**Deaths.** 969 in 30 (818): burrower melee 660, his melee 112, Leeching
+Swarm 74 (toc10 20 at the Berserk), Penetrating Cold 56, Mandibles 33, Impale
+17, Freezing Slash 13, Shadow Strike 3, scarab 1. No kills; toc18 C wiped in
+P1 at 2:18; three submerges in 19, five of A's dead to the Berserk at 0.9-3.0%.
 
-**Previous fix.** r12 changed nothing. r11's (the first phase 3 wave) on its
-second build, two-submerge pulls: dead inside 45 s A 5 of 5, B 3 of 4, C 0 of 6
-(12 of 15 in window 61); C's side tank dead first under it +8.8 to +20.9 s in 4
-(Toczaz, Tocgaz, Tockaz, Tcrdaz: the DK `az`), Tcrgaa (paladin) +11.5, main
-toc6 +25.5. One build, no regression call.
+**Stop rules.** Not polished (0 clean). Failure 1 is new (Q9), so not stuck.
 
-**Q8: why the second phase 3 wave's focus sits empty.**
+**Previous fix.** r13 changed no strategy code. `--p3waves`' first contact to
+first pick, two-submerge pulls, wave 1 and 2 of phase 3: A 0.1 / 3.0 s (n 4
+each), B 5.8 / 7.8, C 4.0 / 4.3; near 4 s where samples allow. r11 on its
+third build: first phase 3 wave dead inside 45 s A 1 of 2, B 1 of 2, C 4 of 6.
 
-- The hold itself, first contact (a burrower of the wave in its tank's melee
-  reach, the run leeway counted) to the focus first taking one, medians:
-  window 62 wave 7 A 4.1, B 4.0, C 3.9 s, wave 8 A 4.2, B 4.1, C 0.5 (n 12);
-  window 61 wave 7 4.0-4.1, wave 8 A 4.0, B 4.0, C 6.6. CT, CU, CV 8.2, 10.1
-  (the 5 yd rule). The hold does not run long.
-- Up to the wave's first tank death each side held a median 24.9 and 13.8 s
-  (A, windows 62 and 61), 9.0 and 8.2 (B), 11.5 and 9.8 (C), its focus empty
-  34-43%, 48-79%, 53-82%: segments before the first pick run a median
-  5.9-6.6 s, the walk-in plus the hold, as under wave 7 (5.4-6.3).
-- After the first tank death picks drop with each side tank's death: focus
-  dropped from a living burrower within 1.5 s of its side tank dying A 26, B
-  38, C 26 times (both windows); the rest (A 24, B 26, C 19) spread over
-  non-tank victims, in-reach blips between snapshots, hold walks and ownership
-  moves, none over 7 in a design. Before the death those drops fill 5-10% of
-  the held time.
-- DPS up to the first tank death match wave 7: ranged on burrowers A 65% (71),
-  B 45% (66), C 60% (63), CT, CU, CV 40% (67).
-- Classification: not a bug; the hold does what the doc says, as long as
-  under the first wave.
+**Failure: phase 1 damage (Q9).**
 
-**What kills the second wave's tanks.** First tank death a side tank's in 34
-of 52 (main 11, none 7), a median 12-20 s after the landing. Every side tank
-alive at the landing had cast each long defensive it used in the 120 s before
-(A 34 of 36, B 28 of 30, C 30 of 30; CT, CU, CV 6 of 6); one cast under it A
-14, B 2, C 5 (CT, CU, CV 3 of 6). His health at the landing, window 62
-two-submerge pulls: 13.0-22.4%, median 19.0 (window 61 18.8; CT, CU, CV
-9.4-15.4%). Review: that does not keep the tanks alive. Side tanks alive at
-the landing died under it A 18 of 36, B 28 of 30, C 29 of 30 (both windows);
-CT's and CU's none, CU's through the wave's whole 41.6 s at 15.4% (him dead
-64 s after it landed), CV's both +23-26 s at 10.9%; three-submerge pulls met
-it at a median 15.0-16.4% and lost 35 of 41 (two-submerge 40 of 55). His
-health sets how long the tanks must last, not whether they die 12-20 s in.
+- His loss, medians per design, P1 / P1b: window 63 A 24.2 / 19.1, B 24.9 /
+  19.4, C 27.4 / 22.5; window 62 25.6-26.7 / 20.0-20.1; window 57 (r9) 24.8-27.1
+  / 21.6-21.9; CT, CU, CV 27.3-31.4 / 25.0-26.1.
+- `--p1budget`, P1b medians, windows 57, 61, 62, 63: raid 13.03, 12.91, 12.75,
+  12.87M; burrowers 4.44, 4.74, 4.83, 4.73M; scarabs 0.80-0.86M; him 7.69,
+  7.28, 7.10, 6.99M; rest -0.02 to 0.09M (median 0.03). CT, CU, CV: raid
+  14.76, 14.98, 14.91M (Deathsong 1.25, 1.23, 1.14M, 95-96% on him), burrowers
+  4.46-5.04M, scarabs 0.82-1.22M.
+- Same throughput, more late wave (scratch scan, deaths' last health left
+  out): wave 4 taken in P1b 1.39M (r9) against 1.65-1.73M on r11; P1b's loss
+  falls 2.76% per M of it (119 pulls, r -0.50;
+  wave 2 in P1 3.22%, r -0.52). Per M taken while he is up the submerge takes
+  1.02 (wave 2) and 0.92 (wave 4) M less of it (r -0.81, -0.82), scarabs in the
+  submerge +0.08 / -0.04 and in the next phase 1 -0.06 / +0.03 M, nothing of
+  the wave carried on, the next phase 1's loss rate unchanged. Seen range while
+  up 0.5-2.5M, in the submerge up to 3.0M.
+- Raw damage: P1 per DPS slot (median of 20 pulls per design) totals 163-167k/s
+  for 18 bots, the kills' 17 bots 164k/s; P1b 150-157 against 160, the pools'
+  rogues, enhancement, hunters and casters 5-15% under. Melee moving P1b 18-23%
+  (kills 18%), ranged 3-6% (4%), idle 1-4%. No Blood Fury or Berserking in
+  the pools (kills 10-11 and 3 a phase 1).
+- The three-submerge pulls end P1c at 31.5-44.1% (median 36-37): 6-7% short,
+  Deathsong's two phase 1s' worth.
+- Classification: not a bug. The strategy plays phase 1's adds like the kills;
+  the gap is the pools' raw damage. The one lever is when the late wave dies, a
+  kill-order change: Q10.
 
-**Change.** Reader: `--p3waves` adds per wave the empty share up to its first
-tank death and per side the first contact to first pick (in `--summary`);
-tests. Boss doc: Known gaps (the second phase 3 wave), What a trace answers.
-No strategy code, no shared code.
+**Change.** Reader: `--p1budget` (not in `--summary`), tests. Boss doc: DPS
+row 4's reason, Known gaps (third submerges), What a trace answers. No
+strategy code, no shared code.
 
-**Q9 (stuck).** Q8 is answered: the hold isn't why the second phase 3 wave
-lives. Its side tanks die 12-20 s after it lands with their long defensives
-cooling, as the kills' were. The kills had him at 9.4-15.4% there against our
-19%, set by phase 1: the bots take 17-24% off him in P1b against the kills'
-25-26%, and a third submerge came in 15 of 30 (7 before r11). That gap does
-not keep tanks alive, though: CU's side tanks lived through the whole wave at
-15.4%, ours die under it at lower health too. Leave phase 3 and take failure 2
-next round, the damage on him in phase 1? Recommended yes: it needs no stuck
-waiver, closes a measured gap against the kills, shortens how long the tanks
-must last under that wave and cuts the third submerges. The alternative,
-another waiver to find why our side tanks die under that wave where CU's
-lived, has a gap to aim at but no candidate cause yet: their long defensives
-were as spent as the kills'.
+**Q10.** In every phase 1 the wave landing 30 s before he submerges (waves 2,
+4, 6) is killed while he is up as soon as it settles. Its burrowers soak a
+median 1.6M of the raid's damage then, which would have gone on him: 2.8-3.2%
+of his health per million. Whatever is left of that wave when he goes down dies
+in the submerge, which already takes 0.5-3.0M of it with no scarabs left over
+and nothing carried into the next phase 1. Should the DPS leave that wave to its
+side tanks while he is up (no focus, `left` or other-side pick; still killed if
+its side loses its side tank) and kill it once he submerges? Every difficulty;
+in P1c it only changes pulls where the push doesn't latch, since the push
+already leaves that wave. Recommended yes: up to about 4.5% more off him in each
+of P1 and P1b, against the 6-7% the three-submerge pulls miss by, and A lost
+five to the Berserk at 0.9-3.0%. The cost: each side tank holds two untouched
+burrowers about 30 s longer and into the submerge, with 9 Expose Weakness stacks
+and Shadow Strikes from 30 s on; and the submerge may not absorb a whole wave
+plus scarabs every time. The alternative is to accept the pools' raw damage gap
+and go back to phase 3, which needs a stuck waiver.
 
-**Next window should show.** Same code. `--p3waves`' new line in each summary:
-first contact to first pick near 4 s under both waves.
+**Next window should show.** Same code. Three submerges stay at 14-19 of 30 and
+`--p1budget` keeps the late wave at about 1.6M while he is up.
