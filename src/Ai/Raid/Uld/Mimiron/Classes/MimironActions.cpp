@@ -87,7 +87,7 @@ bool MimironFleeAction::MoveTowardClearOfMines(Position const& dest, MovementPri
 bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float distance,
                                 MovementPriority priority, bool fallbackUnfiltered, bool interrupt,
                                 char const* what, float clearRadius, bool allowFire, bool sectorScreen,
-                                std::optional<float> toward, bool sirenScreen, bool clumpScreen)
+                                std::optional<float> toward, bool sirenScreen, bool clumpScreen, bool relaxed)
 {
     if (distance <= 0.0f)
         return false;
@@ -229,7 +229,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
-                if (!allowFire && !IsMimironSpotFireSafe(hazards, dest))
+                if (!allowFire &&
+                    (relaxed ? IsMimironSpotBurning(hazards, dest) : !IsMimironSpotFireSafe(hazards, dest)))
                 {
                     ++refusedFire;
                     continue;
@@ -254,7 +255,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
-                if (!IsMimironSpotRapidBurstSafe(vx001, burst, dest))
+                if ((!relaxed || travel < ULDUAR_MIMIRON_RAPID_BURST_SECONDS) &&
+                    !IsMimironSpotRapidBurstSafe(vx001, burst, dest))
                 {
                     ++refusedBurst;
                     continue;
@@ -295,9 +297,9 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                 if (TryMoveTo(bot->GetMapId(), dx, dy, dz, false, false, true, exact, priority) ==
                     MoveOutcome::Issued)
                 {
-                    NoteFleeOutcome(what, "ok", &offAway, refusedBack, refusedMine, refusedCone, refusedFire,
-                                    refusedBomb, refusedRocket, refusedBurst, refusedShock, refusedSpray,
-                                    refusedMove, refusedHold, refusedBombBot);
+                    NoteFleeOutcome(relaxed ? "frostbomb fire" : what, "ok", &offAway, refusedBack, refusedMine,
+                                    refusedCone, refusedFire, refusedBomb, refusedRocket, refusedBurst,
+                                    refusedShock, refusedSpray, refusedMove, refusedHold, refusedBombBot);
                     return true;
                 }
 
@@ -306,13 +308,27 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         }
     }
 
+    if (relaxed)
+        return false;
+
+    if (bombFlee && (clump.valid || sector.valid) &&
+        FleeFan(from, fallbackFrom, distance, priority, false, interrupt, what, clearRadius, allowFire,
+                sectorScreen, toward, sirenScreen, clumpScreen, true))
+        return true;
+
     if (clump.valid)
         return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
                        clearRadius, allowFire, true, toward, sirenScreen, false);
 
     if (sector.valid)
+    {
+        std::optional<float> const ownSide =
+            bombFlee && !toward
+                ? std::optional<float>(Position::NormalizeOrientation(sector.centre + static_cast<float>(M_PI)))
+                : toward;
         return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
-                       clearRadius, allowFire, false, toward, sirenScreen);
+                       clearRadius, allowFire, false, ownSide, sirenScreen);
+    }
 
     if (!fallbackUnfiltered)
     {

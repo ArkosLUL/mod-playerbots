@@ -363,6 +363,67 @@ class FallbackPull(unittest.TestCase):
         self.assertIn("melee and tank dodges ending on the wedge's half of VX-001 2 of 2", out.getvalue())
 
 
+def bomb_side_snap(when: int) -> dict:
+    rows = [[VX, 0.0, 0.0, 364.0, 0.0, 90.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0]]
+    for guid, (x, y) in {AGONY: (20.0, 0.0), TREE: (0.0, 22.0), SHADOW: (-6.0, 6.0),
+                         BULWARK: (-6.0, -6.0)}.items():
+        rows.append([guid, x, y, 364.0, 0.0, 100.0, 80.0, VX, 0, 0, 0, 0, 0, 0.0])
+    if when >= 4000:
+        rows.append([BOMB, -15.0, 0.0, 364.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def bomb_side_pull() -> list[dict]:
+    refused = "(back0 mine0 cone0 fire3 bomb0 rocket0 burst2 shock0 spray0 move0 hold0 bombbot0)"
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 6, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": VX, "en": mm.NPC_VX001, "n": "VX-001", "b": 1},
+        {"t": 1, "e": "unit", "g": BOMB, "en": mm.NPC_FROST_BOMB, "n": "Frost Bomb"},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "2"},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.slot", "txt": "hmwedge 0/1 20,0,364"},
+        {"t": 0, "e": "note", "g": SHADOW, "k": "mimiron.slot", "txt": "p2melee 0/2 -6,6,364"},
+        {"t": 0, "e": "note", "g": BULWARK, "k": "mimiron.slot", "txt": "p2melee 1/2 -6,-6,364"},
+        {"t": 2000, "e": "cast", "s": VX, "sp": mm.SPELL_FROST_BOMB, "tgt": 0, "ct": 2000},
+        {"t": 4500, "e": "note", "g": SHADOW, "k": "mimiron.flee", "txt": f"frostbomb ok +22 {refused}"},
+        move(4500, SHADOW, mm.BOMB_DODGE, -20.0, 25.0),
+        {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb fire ok -45 {refused}"},
+        move(4600, BULWARK, mm.BOMB_DODGE, -25.0, 15.0),
+        move(5000, SHADOW, mm.BOMB_DODGE, 20.0, 10.0),
+        move(5100, AGONY, mm.BOMB_DODGE, 30.0, 0.0),
+        {"t": 16000, "e": "end", "out": "wipe"},
+    ]
+    records += [bomb_side_snap(when) for when in range(0, 16000, 250)]
+    return records
+
+
+class BombSidePull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_6_mimiron_1789700006.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in bomb_side_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_melee_escape_lands_on_its_side_the_other_clump_or_the_wedge(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(dict(row["sides"]), {"own side": 1, "other clump": 1, "wedge": 1})
+        self.assertEqual(row["escapes"], 4)
+
+    def test_a_fire_sweep_note_counts_and_still_reads_as_an_escape(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(row["fire_sweeps"], 1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("escape legs: own side 1, other clump 1, wedge 1; fire sweeps 1", out.getvalue())
+
+
 # A 1 to 2 handover from 11 s to 59 s: both bots hold 40 yd west, walk in from 46 s, and at phase 2
 # Agony stands on her wedge slot while Tree is 9 yd short of hers.
 CX, CY = mm.ROOM_CENTRE

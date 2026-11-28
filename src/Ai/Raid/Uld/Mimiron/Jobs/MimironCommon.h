@@ -298,6 +298,7 @@ inline constexpr float ULDUAR_MIMIRON_FROST_BOMB_FAN_MAX = 4.0f * ULDUAR_MIMIRON
 inline constexpr float ULDUAR_MIMIRON_FLEE_MIN_PROGRESS_PCT = 0.5f;
 
 inline constexpr float ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE = 30.0f * static_cast<float>(M_PI) / 180.0f;
+inline constexpr float ULDUAR_MIMIRON_RAPID_BURST_SECONDS = 3.0f;
 
 inline constexpr float ULDUAR_MIMIRON_PHASE2_MELEE_HALF_ANGLE = 45.0f * static_cast<float>(M_PI) / 180.0f;
 

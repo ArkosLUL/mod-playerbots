@@ -206,6 +206,19 @@ clump screen, then unscreened, then falls back: the other clump's line costs one
 wedge's every ranged bot, the blast kills. With the clumps and only the unscreened sweep, 26% of melee
 escapes ended on the wedge's half of VX-001 (6% with one arc).
 
+**A bomb escape gives up fire before a sector.** The second phase 2 bomb, ~51 s in, catches every melee
+within its 30 yd, and the 16 s after it held 38 of one window's 57 phase 2 deaths. Its fuse outlives any
+fire tick, so the fan that refused a node's 5 yd screen or the live Rapid Burst cone and then dropped the
+clump and wedge screens put 74 of 185 melee escapes in the other clump's line or on the wedge's half,
+some on the wedge's centreline, and Rapid Burst intake over those 16 s ran a median 1.29× the rest of
+the phase (3.1× once, 10 dead). Before each screen drops, the bomb flee sweeps again with the same screens,
+refusing only a burning spot (`ULDUAR_MIMIRON_FLAMES_BURN_RADIUS`) and ignoring the live cone on a leg of
+at least `ULDUAR_MIMIRON_RAPID_BURST_SECONDS` (3), which the 3 s aura has left by its arrival; it notes
+`frostbomb fire`. The unscreened sweep starts from the bot's own side of VX-001 (the other group's
+sector centre + 180°) instead of straight away, which ran through the boss onto the wedge's centre.
+Where a bomb sits between a clump and VX-001 the ±90° fan holds no own-side spot at 34 yd at all, so a
+merge is still forced there.
+
 ## The dodge ladder and the movement lock
 
 | node | `ACTION_RAID` + | move |
@@ -1717,7 +1730,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
-| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
+| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb` and `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
 | `castcut` | The spell id of a cast the encounter tick cut for the flames dodge; a cut can write two notes 250 ms apart |
 | `campturn` | The phase 1 camp's sight turn toward the room, degrees, on change. Per instance |
 | `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot, and `none rocket` the same for a Rocket Strike marker; a `stranded` leg can still follow |
@@ -1762,7 +1775,9 @@ siren (one whose lift is traced without its landing counts from phase 3's start)
 failed under it, and the bombs no bomb tank taunted after one (from 0.5 s before the bomb's first
 snapshot) with their kills and blast victims besides a tank; `--bomb` counts as a
 walk-in any accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
-escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was;
+escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was,
+and sorts each phase 2 melee and tank escape leg onto the wedge's half, within 45° of the other clump's
+slot bearing (its own mirrored about VX-001's back) or its own side, counting `frostbomb fire` sweeps;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
 ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing net of overheal, and
 `--pulse` calls a healer out when dead or under 10% mana; `--floor` counts a move more than 3 yd off the

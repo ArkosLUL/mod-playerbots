@@ -78,7 +78,9 @@ BOMB_RADIUS = radius("ULDUAR_MIMIRON_FROST_BOMB_RADIUS")
 BOMB_STAND = radius("ULDUAR_MIMIRON_FROST_BOMB_STAND_RADIUS")
 BOMB_CLEARANCE = radius("ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE")
 BOMB_WIDE_DEG = 90
-BOMB_FLEE = re.compile(r"frostbomb (ok|fallback)(?: ([+-]\d+))?")
+BOMB_FLEE = re.compile(r"frostbomb(?: fire)? (ok|fallback)(?: ([+-]\d+))?")
+BOMB_FIRE_SWEEP = "frostbomb fire ok"
+CLUMP_SCREEN_HALF = math.radians(45.0)
 SPRAY_FLEE = re.compile(r"spray(?:\+(\d+))? (\w+)")
 SPRAY_LENGTH = radius("ULDUAR_MIMIRON_FIREBOT_SPRAY_LENGTH")
 SPRAY_HALF_WIDTH = radius("ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH")
@@ -792,6 +794,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
     """One row per Frost Bomb cast, keyed off the bomb's first sample: the 10 s fuse starts at the summon,
     not the cast. A cast with no bomb after it summoned nothing."""
     roster = roster_guids(trace)
+    spans = phases(trace)
     vx = guids_of_entry(trace, NPC_VX001)
     bombs = guids_of_entry(trace, NPC_FROST_BOMB)
     samples = Samples(trace)
@@ -799,10 +802,19 @@ def bomb_rows(trace: Trace) -> list[dict]:
     moves = accepted_moves(trace)
     dodges = [rec for recs in moves.values() for rec in recs if rec.get("by") == BOMB_DODGE]
     escapes: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
+    fire_sweeps = []
     for rec in notes(trace, "mimiron.flee"):
         match = BOMB_FLEE.match(str(rec.get("txt", "")))
         if match:
             escapes[rec["g"]].append((rec["t"], bool(match.group(2)) and abs(int(match.group(2))) > BOMB_WIDE_DEG))
+            if str(rec.get("txt", "")).startswith(BOMB_FIRE_SWEEP):
+                fire_sweeps.append(rec["t"])
+    wedge = wedge_slots(trace)
+    clumps: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
+    for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
+        found = SLOT.match(str(rec.get("txt", "")))
+        if found and found.group(1) == P2_MELEE_SLOT and int(found.group(3)) > 1:
+            clumps[rec["g"]].append((rec["t"], float(found.group(4)), float(found.group(5))))
 
     sampled = {}
     for index, snap in enumerate(samples.snaps):
@@ -819,7 +831,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
         row = {"t": when, "seen": None, "spot": None, "inside": collections.Counter(), "moving": 0.0,
                "casting": 0.0, "out_of_reach": 0, "hits": 0, "escapes": 0, "short_stand": 0,
                "short_clearance": 0, "walk_ins": collections.Counter(), "vx_moved": 0.0, "wide": 0,
-               "wide_hits": 0}
+               "wide_hits": 0, "sides": collections.Counter(), "fire_sweeps": 0}
         rows.append(row)
         first = min((found for found in sampled.values() if when <= found[0] <= when + LANDING_MS),
                     default=None)
@@ -873,13 +885,37 @@ def bomb_rows(trace: Trace) -> list[dict]:
         for rec in fused:
             last = [wide for at, wide in escapes.get(rec.get("d"), []) if when <= at <= rec["t"]]
             row["wide_hits"] += bool(last) and last[-1]
+        row["fire_sweeps"] = sum(1 for at in fire_sweeps if when <= at <= seen + FUSE_MS + 500)
         for rec in dodges:
             if when <= rec["t"] <= seen + FUSE_MS + 500:
                 landed = dist2((rec["x"], rec["y"]), spot)
                 row["escapes"] += 1
                 row["short_stand"] += landed < BOMB_STAND
                 row["short_clearance"] += landed < BOMB_CLEARANCE
+                side = escape_side(trace, samples, vx, wedge, clumps, spans, rec)
+                if side:
+                    row["sides"][side] += 1
     return rows
+
+
+def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -> str | None:
+    if trace.role(rec["g"]) not in ("melee", "tank") or not phase_at(spans, rec["t"]).startswith("P2"):
+        return None
+    units = samples.before(rec["t"])
+    boss = next((units[guid] for guid in vx if guid in units), None)
+    held = [slot for slot in clumps.get(rec["g"], []) if slot[0] <= rec["t"]]
+    centre = wedge_centre(wedge, units, boss, rec["t"]) if boss else None
+    if centre is None or not held:
+        return None
+    if on_wedge_half((rec["x"], rec["y"]), boss, centre):
+        return "wedge"
+    back = centre + math.pi
+    own = math.atan2(held[-1][2] - boss[2], held[-1][1] - boss[1])
+    other = 2.0 * back - own
+    bearing = math.atan2(rec["y"] - boss[2], rec["x"] - boss[1])
+    if abs((bearing - other + math.pi) % (2 * math.pi) - math.pi) < CLUMP_SCREEN_HALF:
+        return "other clump"
+    return "own side"
 
 
 def show_bomb(trace: Trace) -> None:
@@ -902,6 +938,9 @@ def show_bomb(trace: Trace) -> None:
         if row["escapes"]:
             print(f"            {row['escapes']} escapes, {row['short_stand']} under {BOMB_STAND:.0f} yd,"
                   f" {row['short_clearance']} under {BOMB_CLEARANCE:.0f}")
+        if row["sides"] or row["fire_sweeps"]:
+            sides = ", ".join(f"{side} {row['sides'][side]}" for side in ("own side", "other clump", "wedge"))
+            print(f"            phase 2 melee and tank escape legs: {sides}; fire sweeps {row['fire_sweeps']}")
         if row["wide"] or row["wide_hits"]:
             print(f"            escape legs past {BOMB_WIDE_DEG} deg off straight away {row['wide']},"
                   f" blast hits on a bot whose last escape was one {row['wide_hits']}")
@@ -910,7 +949,10 @@ def show_bomb(trace: Trace) -> None:
               f"{f' ({walk_ins})' if walk_ins else ''}; VX-001 moved {row['vx_moved']:.0f} yd over the fuse")
     print(f"\n  a walk-in is an accepted leg, any mover but the bomb's own escape, that ran deeper inside"
           f" {BOMB_STAND:.0f} yd of the bomb than the bot stood; an escape past {BOMB_WIDE_DEG} deg is a"
-          f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts")
+          f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts; a phase 2"
+          f" escape leg lands on the wedge's half of VX-001, within 45 deg of the other p2melee clump's bearing"
+          f" or on its own side, and a fire sweep is a 'frostbomb fire ok' note, an escape that kept its sector"
+          f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts")
 
 
 # ---------------------------------------------------------------------------------------------- slots
