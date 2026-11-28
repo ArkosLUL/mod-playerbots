@@ -403,6 +403,24 @@ Player* YoggSaronNovaVictim(PlayerbotAI* botAI)
     return victim;
 }
 
+bool YoggSaronSacrificeAffordable(Player* caster, Player* victim)
+{
+    if (!caster || !victim)
+        return false;
+
+    std::vector<Creature*> const low = YoggSaronLowGuardians(caster, ULDUAR_YOGG_SARON_NOVA_NOW_HEALTH_PCT,
+                                                             ULDUAR_YOGG_SARON_P1_ROOM_RADIUS);
+    uint32 const own = YoggSaronNovaDamageFrom(low, caster);
+    uint32 const moved = YoggSaronNovaDamageFrom(low, victim) * ULDUAR_YOGG_SARON_SACRIFICE_TRANSFER_PCT / 100;
+    if (caster->GetHealth() > own + moved)
+        return true;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(caster, "yogg.sachold", RaidObs::DescribeAssignment(victim->GetGUID()));
+
+    return false;
+}
+
 ObjectGuid NovaGuardian(Player* bot)
 {
     std::vector<Creature*> const low = YoggSaronLowGuardians(bot, ULDUAR_YOGG_SARON_NOVA_SOON_HEALTH_PCT,

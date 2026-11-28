@@ -199,6 +199,8 @@ NOVA_DEFENSIVES = {
 }
 NOVA_DEFENSIVE_AURAS = {12976 if spell == 12975 else spell: name for spell, name in NOVA_DEFENSIVES.items()}
 NOVA_EXTERNALS = {33206: "pain suppression", 47788: "guardian spirit", 6940: "hand of sacrifice"}
+SPELL_HAND_OF_SACRIFICE = 6940
+HAND_OF_SACRIFICE_MS = 12000
 
 # Divine Sacrifice is the cast; Divine Guardian is the raid-wide 20% its talent procs, and the one that
 # says the reduction actually reached the raid.
@@ -6619,6 +6621,17 @@ def nova_preresist(rows: list[dict]) -> tuple[int, int, int]:
     return len(rows), len(clean), max(clean, default=0)
 
 
+def sacrifice_outcomes(casts: list[tuple[int, int]], moved: dict[int, list[tuple[int, int]]],
+                       died: dict[int, list[int]],
+                       hand_ms: int = HAND_OF_SACRIFICE_MS) -> list[tuple[int, int, int, bool]]:
+    rows = []
+    for when, caster in casts:
+        took = sum(amount for at, amount in moved.get(caster, []) if when <= at <= when + hand_ms)
+        fell = any(when <= at <= when + hand_ms for at in died.get(caster, []))
+        rows.append((when, caster, took, fell))
+    return rows
+
+
 def defensive_spans(trace: Trace, until: int, wanted: dict[int, str]) -> dict[int, list[tuple]]:
     """guid -> (start, end, name) for each of `wanted` a roster member carried before `until`. An aura
     still up at the end of the window is closed there rather than dropped."""
@@ -6769,6 +6782,23 @@ def show_novas(trace: Trace) -> None:
     for when, who, what in spent:
         says = "on a nova that killed" if any(abs(when - one) <= 4000 for _, one in lethal) else ""
         print(f"    {clock(when):>9}  {who:14} {what:18} {says}")
+
+    hands = [(rec["t"], rec.get("s")) for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"])
+             if rec.get("sp") == SPELL_HAND_OF_SACRIFICE and rec.get("s") in roster and rec["t"] <= p1_end]
+    held = notes(trace, "yogg.sachold")
+    if hands or held:
+        moved: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+        for rec in trace.of("dmg"):
+            if rec.get("sp") == SPELL_HAND_OF_SACRIFICE and rec.get("d") in roster:
+                moved[rec.get("d")].append((rec["t"], rec.get("a", 0)))
+        rows = sacrifice_outcomes(hands, moved, died)
+        roles = collections.Counter(trace.role(caster) for _, caster, _, _ in rows)
+        fell = [f"{trace.name(caster)} ({trace.role(caster)}) {clock(when)}" for when, caster, _, dead in rows if dead]
+        print(f"  Hand of Sacrifice in phase 1: {len(rows)} by caster role {dict(roles)}, "
+              f"{sum(took for _, _, took, _ in rows):,} moved onto the casters; "
+              f"casters dead inside their hand: {len(fell)}" + (f" - {', '.join(fell)}" if fell else ""))
+        print(f"    yogg.sachold (held, the caster's own nova plus the transfer would kill it): {len(held)} rows "
+              f"on {len({rec.get('g') for rec in held})} bots")
 
     # A step-out only counts if the bot stays out. Phase 1 is left out because melee stand in the blast
     # there on purpose.
@@ -6995,7 +7025,7 @@ SECTIONS = (
     ("clouds", "cloud-orbit exposure per role", show_clouds),
     ("fervor", "Sara's Fervor runs, novas on holders, Guardians runners summoned", show_fervor),
     ("novas", "every Shadow Nova: the warning it gave, who it would have killed, what covered them, ladder rows"
-     " stacked on a running one", show_novas),
+     " stacked on a running one, Hand of Sacrifice's cost to its casters", show_novas),
     ("threat", "who the Guardians were on, and taunts", show_threat),
     ("forms", "each bot tank's time out of its tank form while alive in the encounter by phase, its caster form"
      " shifts and the tank form hold's vetoes", show_forms),

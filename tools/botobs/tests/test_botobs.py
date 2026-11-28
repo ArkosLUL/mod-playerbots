@@ -1841,6 +1841,14 @@ class YoggPhases(unittest.TestCase):
         self.assertAlmostEqual(split["Corruptor"], 0.25)
         self.assertEqual(yogg_saron.pet_seconds([], 1000), {})
 
+    def test_sacrifice_outcomes_sum_the_transfer_and_the_caster_death_inside_the_hand(self):
+        casts = [(1000, 7), (30000, 7), (5000, 8)]
+        moved = {7: [(900, 50), (2000, 6000), (13000, 4000), (13100, 99)], 8: [(6000, 300)]}
+        died = {7: [12900], 8: [20000]}
+        rows = yogg_saron.sacrifice_outcomes(casts, moved, died)
+        self.assertEqual(rows, [(1000, 7, 10000, True), (30000, 7, 0, False), (5000, 8, 300, False)])
+        self.assertEqual(yogg_saron.sacrifice_outcomes([], moved, died), [])
+
     def test_drag_wave_runs_to_the_last_release_and_counts_raiders_dead_in_it(self):
         tanks = {1, 2}
         claims = [(1000, 3), (1100, 1), (1200, 2), (60000, 3)]

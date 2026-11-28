@@ -244,14 +244,17 @@ Three tiers, in relevance order, since one cast covering 25 raiders beats any si
   `NextMagicDefensive` return the id and `PickDefensive` tests it, safe because all eleven rows are
   single-rank, while `castName` stays the action name `IsHeldTankDefensive` and the class contexts match
   on.
-- **`yogg-saron nova external`** (`+ 5`): a healer's, in worth order `pain suppression`,
-  `guardian spirit`, `hand of sacrifice`, chained novas only, **claimed per Guardian**
+- **`yogg-saron nova external`** (`+ 5`): a healer's (Hand of Sacrifice any paladin's), in worth order
+  `pain suppression`, `guardian spirit`, `hand of sacrifice`, chained novas only, **claimed per Guardian**
   (`ClaimYoggSaronNovaExternal`): claimed per victim, `YoggSaronNovaVictim`'s pick flipped between ticks
   and four Hands of Sacrifice went in 15 s. The victim is whoever the nova leaves furthest past dead
   **after their own button** (`BestMagicDefensiveCut`; a human counts as having none, since nothing makes
   him press on cue), so a rogue who dodges it outright comes behind a warrior with nothing, and a Fervor
   holder is always first. Guardian Spirit is the one external that answers a Fervor holder's one-shot.
-  Hand of Protection is out: physical only, and it sheds threat.
+  Hand of Protection is out: physical only, and it sheds threat. **Hand of Sacrifice goes only while the
+  caster outlives its own coming nova plus the 30% it takes off the victim's**
+  (`YoggSaronSacrificeAffordable`; `yogg.sachold` names the victim when held): a retribution paladin in
+  the pile takes both, which was in 5 of its 9 phase 1 deaths over one window.
 
 **The external and the raid count consider melee and tanks only** (`YoggSaronNovaCandidate`): the back
 line stands outside the blast by design, so a cooldown spent there is lost to the pile.
@@ -2281,12 +2284,12 @@ that the thing never happened. Two hazards go to the timeline only because nothi
 the body's knockback circle, and each Crusher's wedge carrying facing, arc and range so it can be tested by
 hand.
 
-**85 `yogg.` probe keys**, by topic:
+**86 `yogg.` probe keys**, by topic:
 
 | Topic | Keys (values) |
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`) |
-| Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `humancall` |
+| Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |

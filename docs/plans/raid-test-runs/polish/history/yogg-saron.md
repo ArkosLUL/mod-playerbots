@@ -3405,3 +3405,43 @@ ghoul. Proper pets do ~6k/s together, about a tenth of what Yogg takes before 12
 pace; on Guardians it lowers their power instead, which the ranged already spend 65-80% of their damage on.
 Should proper pets with no killable leftover attack Yogg? (a) Yogg (recommended: a direct ~10% on the pace that
 decides 12% by +150 s), (b) the owner's target, as now.
+
+## Round 42 (2026-11-28, no new window: window 63 on build e976e0bd8 is still the newest)
+
+**Data.** Report `window63-yogg-saron.md` (30 pulls, all valid, r40 code); r41 merged since, never pulled.
+Scratch over all 30: proper pets' phase 3 targets up to Yogg's 12% (now `--phase3` `proper pets to 12%`),
+the leftover Crushers' distance from Yogg's back point at phase 3. Deaths by mechanic as round 41.
+
+**Verdict on round 41: unread** (no pulls on it).
+
+**Stop rules.** Not polished: clean A 1, B 0, C 2. Not stuck: this round builds the user's Q10 answer.
+
+**Picked: Q10 (a), proper pets with no killable leftover attack Yogg.** Window 63's proper pets (trace pet
+guids, tag 2) to 12%: Corruptor 52.4%, Yogg 27.1%, Guardian 17.5%, none 3.0% of pet-seconds. Yogg share per
+pull 0% (uld2, 11, 13, 20, 22, 27: all on a lane Corruptor) to 92% (uld21); Guardians up to 58% (uld9), 38-39%
+in uld6, 12, 18. PetAI keeps a live victim and no Guardian dies without Thorim, so a pet stays on whatever it
+latched onto; r41 alone would hand the spent pets to their owner's Guardian.
+
+**Fix.** `YoggSaronPhase3PetYogg` (`YoggSaronPhase3.cpp`): a proper pet, its owner off the brain level, phase 3,
+no Thorim, Yogg alive, valid and without Shadow Barrier, and no swinging Crusher within 25 yd of Yogg's back
+point (orientation + π at both combat reaches, where `PetAI::StartChase`'s π ± 45° angle sends a melee pet) or,
+for a pet already in his melee range, of the pet. The pet guard (`YoggSaronActions.cpp`) unhushed: leftover
+first, then Yogg, then the r41 spent handling; hushed by a Crusher: `elsewhere` is the leftover, then Yogg,
+then the old chain. Its trigger also fires while such a pet's victim is not Yogg. `yogg.petguard` `yogg` ranks
+after `leftover`, before `held`. With Thorim nothing changes: Guardians can die there and Q10 asked about the
+fight without him. Window 63's leftover Crushers stood 23-68 yd from the back point, 2 of 26 within 25 yd
+(uld14, uld19), both dead by +19 s. Reader: `--phase3` `proper pets to 12%` (pet-seconds by target and
+`yogg.petguard` counts), tests `pet_target_kind`, `pet_seconds`.
+
+**Next window.** `proper pets to 12%`: Yogg from 27% toward 90%+, Guardians near 0, Corruptor only on lane
+leftovers under 40% before the first heal (r41); `yogg.petguard` `yogg` rows in every pull with a proper pet;
+12% crossed earlier than window 63's full-melee median (~146 s without a lane leftover, ~160 s with). Guards:
+Crush cones aimed at pets (`--crush`) not up, beacon draggers' pets hit (`--phase3` `on their pets at the
+mark`) not up, lane leftovers under 40% still killed before the first heal.
+
+**Review fix.** `AttackStart` with `IsCommandAttack` set never moves a non-passive pet off a live victim to a
+unit its owner hasn't selected (`PetAI::CanAttack`), so the Yogg send failed for every pet on a Guardian or
+Corruptor under a ranged owner, and so did the older leftover send (window 63: 62 pet-s on the owner's
+Guardian while its `yogg.petguard` read `leftover` and a Corruptor lived). Both sends
+now go through `CommandPetAttack`, which stops the pet first; `leftover` and `yogg` note only a pet that
+took the target.
