@@ -1414,12 +1414,16 @@ personal burst is unrestricted.
   2026-11-26 evening pools) it died before the landing in 12 of 29 (6 of 28), after 27 of 41 such
   taunts the side tank was dead within 20 s, and B's and C's first phase 3 side tank deaths came 17-20 s
   later (medians from phase 3).
-- Heroic phase 3's waves outlive the 45 s timer: the first lived 49-69 s in the 2026-11-26 evening
-  pools (CT, CU, CV 39-42 s), so the next lands with a median 2 of its 4 alive (CT, CU, CV none). Its
-  side's focus sat empty for 41-66% of it (phase 1 32-38%, the kills 49%), partly while held burrowers
-  parked 5.0-5.5 yd from a mostly standing side tank, in melee range but past the 5 yd settle reach
-  then in use, for 9-41% of their held time (phase 1 3-9%, the kills 12%): melee spent a median 74%
-  and ranged 47% of that wave's life on him (CT, CU, CV 48-53% and 19-38%).
+- Heroic phase 3's second wave outlives the 45 s timer. With the settle read in melee range (2026-11-28
+  pools; a 5 yd cut before) the first dies inside 45 s in 12 of 15 two-submerge pulls, 34-42 s like CT,
+  CU and CV (49-69 s before), its side's focus empty a median 29-38% of its held time (`--p3waves`; 57-60%
+  before). The next outlives the pull in 12 of 15, the first side tank dead 10-31 s after its landing,
+  its focus empty 46-55%, mostly `settling`: in melee range short of the 4 s hold (the kill CU's 28-35%,
+  dead in 42 s).
+- Heroic phase 3 main tank: C's bear, with one `tank` healer, died first of the tanks in 6 of C's 10
+  phase 3s (A 3, B 2), Survival Instincts and Frenzied Regeneration gone in the first 25 s, then
+  Barkskin alone. CT and CU's bear spent them the same way and lived 104-142 s, healed 13-15k/s plus
+  2k/s absorbed over phase 3's first 40 s against C's 12k/s and 1k/s.
 - A dead side tank's burrowers walk off the patches onto non-tanks, and under 80% there they burrow back
   to full, so no focus takes them (CB #2 79 → 97%); a lone side tank can't take four.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
@@ -1651,7 +1655,7 @@ The per-bot keys are change only: a bot that takes the same branch twice writes 
 his name and boss flag, and checking map 649 since Azjol-Nerub's boss shares the `anub-arak` slug.
 Its banner names declared probes the pull never wrote, each side's tanks in order when short of 2
 (25-man) or 1 (10-man) or a human holds one, and a side with a tank but no tank patch for 15+ s while
-he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag:
+he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3waves`. Per flag:
 
 - `--phases`: spans, his health at each edge, deaths per phase.
 - `--pull`: who stood west of the Web Door or above z 200 at the pull and when each got in, stage 9 to
@@ -1912,6 +1916,13 @@ he was up with burrowers out. `--summary` is the banner and `--p3open`. Per flag
   until the last died or the landing, each side tank taunt onto a burrower while holding two with the
   other side tank alive (the player it was on, the tank dead within 20 s), and the first side tank
   death against the landing.
+- `--p3waves`: heroic, per phase 3 wave its landing, his health then, its life and its first `p3wave`
+  `leave`; over that life the DPS bots' samples on him and on it by role; per side the share of the
+  samples its side tank held a burrower with the side's focus empty, by the best reason a held one
+  gave: `left` (up after the swarm began, under a `leave` verdict), `walking` (out of the core's melee
+  range of the tank, the leeway while both move), `settling` (in it short of the 4 s hold under 6 Expose
+  Weakness stacks), `unfrosted` (settled, off Permafrost past its free time) or `due`; the tank deaths
+  to the next landing, main or side.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd

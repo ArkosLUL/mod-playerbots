@@ -33,7 +33,8 @@ scarab victim's stacks and kite seconds and phase 3's heals by kind, Light's upt
 one again phase 3's race against the swarm and the bot tanks at the engage, a twenty-third the move swings, the
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
-ground area emptying and the paladins' resistance auras, and the shared fixture shows every
+ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
+focus and tank deaths, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -6967,6 +6968,106 @@ class PhaseThreeOpenerLines(unittest.TestCase):
                       " push 2; ranged burrower 20\n", text)
         self.assertIn("    +22.0 s Mighty Taunt off Elemena (heal), holding 2, dead 8.0 s later\n", text)
         self.assertIn("first side tank death: Mighty +30.0 s, +10.0 s from the landing\n", text)
+
+
+W3_SIDE0, W3_SIDE1, W3_MAIN, W3_MELEE, W3_RANGED = 7401, 7402, 7403, 7404, 7405
+W3_OLD, W3_NEAR, W3_RUN = (CREATURE | n for n in (2101, 2102, 2103))
+
+
+def p3_waves_pull() -> list[dict]:
+    def frame(when):
+        side1_hp = 0.0 if when >= 40000 else 100.0
+        main_hp = 0.0 if when >= 44000 else 100.0
+        running = 1 if 30000 <= when < 34000 else 0
+        units = [[W3_SIDE0, X + 10.0, Y, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+                 [W3_SIDE1, X - 10.0, Y, Z, 0.0, side1_hp, 100.0, 0, running, 0, 0, 0],
+                 [W3_MAIN, X, Y + 5.0, Z, 0.0, main_hp, 100.0, BOSS, 0, 0, 0, 0],
+                 [W3_MELEE, X, Y + 3.0, Z, 0.0, 100.0, 100.0, BOSS, 0, 0, 0, 0],
+                 [W3_RANGED, X, Y - 25.0, Z, 0.0, 100.0, 100.0, W3_NEAR if when < 42000 else W3_RUN, 0, 0, 0, 0],
+                 [BOSS, X, Y + 6.0, Z, 0.0, 30.0, 0.0, W3_MAIN, 0, 0, 0, 0]]
+        if when <= 6000:
+            units.append([W3_OLD, X + 12.0, Y, Z, 0.0, 100.0, 0.0, W3_SIDE0, 0, 0, 0, 0])
+        if 30000 <= when <= 41500:
+            gap = 10.0 if when < 33000 else 4.0
+            units.append([W3_NEAR, X + 10.0 + gap, Y, Z, 0.0, 100.0, 0.0, W3_SIDE0, 0, 0, 0, 0])
+        if 30000 <= when <= 42500:
+            units.append([W3_RUN, X - 17.0, Y, Z, 0.0, 100.0, 0.0, W3_SIDE1, running, 0, 0, 0])
+        return {"t": when, "e": "snap", "hz": [], "u": units}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791400000000, "map": ab.MAP_TOC, "inst": 11, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": W3_SIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": W3_SIDE1, "n": "Mighty", "r": "tank", "c": 1, "h": 0},
+                    {"g": W3_MAIN, "n": "Ecoterrorist", "r": "tank", "c": 11, "h": 0},
+                    {"g": W3_MELEE, "n": "Assasin", "r": "melee", "c": 4, "h": 0},
+                    {"g": W3_RANGED, "n": "Trueshot", "r": "ranged", "c": 3, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (W3_OLD, W3_NEAR, W3_RUN)),
+        note(0, W3_MAIN, "anub.phase", 1),
+        note(0, W3_SIDE0, "anub.side0", W3_SIDE0),
+        note(0, W3_SIDE1, "anub.side1", W3_SIDE1),
+        note(1000, W3_MAIN, "anub.wave", 1),
+        note(10000, W3_MAIN, "anub.phase", 3),
+        note(30000, W3_MAIN, "anub.wave", 2),
+        note(34000, W3_SIDE1, "anub.focus1", W3_RUN),
+        note(38000, W3_SIDE0, "anub.focus0", W3_NEAR),
+        note(39000, W3_MAIN, "anub.p3wave", "leave:9"),
+        note(40000, W3_SIDE0, "anub.focus0", 0),
+        {"t": 40000, "e": "death", "g": W3_SIDE1, "killer": W3_RUN, "x": X - 10.0, "y": Y, "z": Z},
+        {"t": 44000, "e": "death", "g": W3_MAIN, "killer": BOSS, "x": X, "y": Y + 5.0, "z": Z},
+        {"t": 45000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 45500, 500)]
+    return records
+
+
+class PhaseThreeWaves(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_11_anub-arak_1791400000.ndjson", p3_waves_pull())
+        cls.samples = ab.Samples(cls.trace)
+        cls.rows = ab.p3_wave_rows(cls.trace, cls.samples)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_only_the_phase_3_wave_reads(self):
+        self.assertEqual([(row["wave"], row["start"], row["died"], row["hp"], row["leave"]) for row in self.rows],
+                         [(2, 30000, 42500, 30.0, 39000)])
+
+    def test_the_dps_split_runs_over_the_wave_life(self):
+        row = self.rows[0]
+        self.assertEqual(dict(row["on"]["melee"]), {"him": 25})
+        self.assertEqual(dict(row["on"]["ranged"]), {"wave": 25})
+
+    def test_an_empty_focus_reads_walking_then_settling_then_due_then_left(self):
+        row = self.rows[0]
+        self.assertEqual(row["held"][0], 24)
+        self.assertEqual(dict(row["empty"][0]), {"walking": 6, "settling": 8, "due": 2, "left": 4})
+
+    def test_the_run_leeway_counts_a_moving_pair_in_reach(self):
+        row = self.rows[0]
+        self.assertEqual(row["held"][1], 20)
+        self.assertEqual(dict(row["empty"][1]), {"settling": 8})
+
+    def test_tank_deaths_say_main_or_side(self):
+        self.assertEqual([(rec["guid"], rec["side"]) for rec in self.rows[0]["deaths"]],
+                         [(W3_SIDE1, 1), (W3_MAIN, None)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3waves(self.trace)
+        text = out.getvalue()
+        self.assertIn("    wave 2   0:30.000 at 30.0%, died +12.5 s, left +9.0 s; tank deaths Mighty (side 1) +10.0 s,"
+                      " Ecoterrorist (main) +14.0 s\n", text)
+        self.assertIn("DPS melee him 100% it 0%, ranged him 0% it 100%\n", text)
+        self.assertIn("focus empty side 0 83% (left 17, walking 25, settling 33, unfrosted 0, due 8); side 1 40%"
+                      " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
 
 
 if __name__ == "__main__":
