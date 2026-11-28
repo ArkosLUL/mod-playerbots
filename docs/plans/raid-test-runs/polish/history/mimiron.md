@@ -2955,3 +2955,88 @@ with the ACU at 6.4%): next candidate. Mines 27 and Water Spray 25: mixed movers
 **Questions for the user.** None.
 
 **Shared code:** none (Mimiron's own flee fan and blocks, reader and its test, findings doc, this log).
+
+## Round 29 (build 9dcd80ed2, r28 built)
+
+**Data:** window 59 (`window59-mimiron.md`, 30 valid pulls, one per pool, no freeze; Summon Flames
+(Initial) and Emergency Mode cast in all 30). Traces `603_61`-`603_90_mimiron_*` from its pulls table.
+Scratch `mim29/` (deaths by phase and mechanic, P2 deaths by time into P2, P2 intake by source, rocket
+deaths with marker reads and flee notes); the reader's `--fire`, `--burst`, `--mana`, `--pulse`,
+`--mines`, `--wedge`, `--spin`, `--heal`, `--flips` on all 30, `--mines`, `--wedge`, `--flips` on
+window 57's 30.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld4 A | kill 9 | P2 Rapid Burst 2; P4 mines 3, Hand Pulse 3, Flames |
+| uld25 A | wipe 33 | P2 8 (3:23-3:57, 4 melee in 0.4 s); P4 mines 2, Shock Blast; Berserk 22 |
+| uld2 B | kill 7 | P1 Plasma Blast; P4 Rocket Strike 3, Hand Pulse 2, Laser Barrage |
+| uld14 B | kill 7 | P1 MK II melee; P4 mines 3, Hand Pulse, Flames; H4 mine |
+| uld17 B | kill 8 | P2 Flames; P4 Hand Pulse 2, Flames 2, Shock Blast; P3b Hand Pulse; H4 mine |
+| uld26 B | kill 9 | P2 Rapid Burst; H2 Rocket Strike; P4 Hand Pulse 4, Plasma Ball, Flames, mine |
+| uld3 C | kill 6 | P1 mines 2; P3 Bomb Bots 2; P4 mine, Flames |
+| uld6 C | kill 6 | P2 Frost Bomb, Heat Wave; P3 Water Spray; P4 mines 2, Shock Blast |
+| uld9 C | wipe 31 | P2 13 (3:12-3:19); P3 Assault Bots 11, Water Spray 3, Bomb Bots 2, 2 more |
+| uld27 C | kill 11 | P2 Heat Wave; P4 Hand Pulse 5, mines 3, Shock Blast 2 |
+
+The other 20 were clean (1-5).
+
+**Stop rules:** not polished (A 8, B 6, C 6). Not stuck: the P2 storm was picked in r26 and r28 (r27
+built Q14) and is not picked now; Rocket Strike was never picked.
+
+**Verdict on r28: held by its checks, P2 deaths flat; Q15 held.**
+
+- `--fire`: P2 melee and tank dodges ending on the wedge's half 322 of 1,299 (57: 693 of 1,249); A 55/307,
+  B 124/479, C 143/513.
+- `--burst`: melee-carried casts from the wedge's half 25 (57: 43; A 4, B 7, C 14), their ranged ticks
+  468 (1,078); cross ticks 596 and 619 each way (1,264, 1,205); both clumps hit in 75 of 254 (30%).
+- P2 deaths 45 (43): A 13 → 16, B 26 → 9, C 4 → 20; melee Rapid Burst 15 (13). 26 of them in uld9,
+  uld25 and uld28.
+- `--mana`: Hymn of Hope 39 of 43 casts in P4 (one P3b), the second Shadowfiend 46 of 47. B's priests open
+  P4 at a median 14% (the r28 forecast of "above 33%" was wrong: the held cooldowns land after the open),
+  B's P4 Hand Pulse deaths 27 → 14, two healers out in 6 of 10 B pulls, from 8:08 on except uld2 (two
+  priests under 10% mana at the open, back after Shadowfiend and Hymn at 6:52-6:54). B wipes 4 → 0.
+
+**Not picked: the P2 storm (45).** Every cascade is 57-67 s into P2: the first barrage, its settle walk,
+Heat Wave and Rocket Strike, then the second Frost Bomb lands among 13-23 bots and healers flee (`--heal`
+uld9: healers moving 75-100% 3:00-3:08, raid 88% → 47%). Melee P2 intake by source against window 56:
+Rapid Burst 13.5M (13.8M), Heat Wave 17.5M (16.5M), Flames 5.1M (3.2M). The settle turn (`--wedge`) fits
+window 59 (≥70°: 29 dead in 14 pulls, else 6 in 16) but not window 57 (≥70°: 2 dead in 6, keep: 10 in
+11), so no question on one build. Mines (27): mixed movers; the barrage dodge's 8 come from a ring step that
+already prefers a mine-clear spot and crosses mines only when none is left. Hand Pulse (26): Q15's first window.
+
+**Failure picked: Rocket Strike dodges that never ran or stood still (8 deaths, bug).** The trace has no
+marker position (34047 appears only as the damage source), so each death is read off the victim's notes
+and legs (`--rockets`, new):
+
+- uld26 H2 3:55.0, uld22 P3b 8:23.1, uld12 H4 8:56.9: no rocket note at all. `IsMimironRocketDodgeDue`
+  (`Jobs/MimironDodges.cpp`) returned false unless VX-001 was alive in `possible targets no los`
+  (`GetUldUnitByEntry`, `Shared/UldTargets.cpp:15`): not in the handover, not during Self Repair.
+- uld2 P4 8:16.7 Uldyap: `rocket unsafe (fire14 rocket8)` at 8:12.657 (a second marker near), stood 4 s.
+- uld2 P4 8:39.18 Uldyaw and Uldyan: `MimironShockBlastAction::Execute` returned `IsMelee` for melee
+  already clear (OK 8:38.51, 8:38.67) while arc spread legs (`detour +35`, `+50`) carried both across
+  the marker; Uldyaw had fled it at 8:37.793 (`rocket ok`) and was walked back 0.6 s later.
+- uld7 P4 7:11.97: a Frost Bomb escape leg (7:11.308) ran into a marker; `rocket locked` behind it.
+- uld29 P4 7:29.62: `rocket fallback (move22)` at the east edge (2796, 2571), stood 5 s: not covered.
+
+**Fix** (Mimiron only; every phase, 10 and 25, normal and hard; no player branch):
+
+- `IsMimironRocketDodgeDue` reads the marker alone, in the room.
+- The Shock Blast action's melee hold returns false when a rocket dodge is due.
+- `MimironRocketStrikeAction` sweeps without fire, then with fire allowed (`rocket fire`) before the
+  fallback.
+- `IsMimironLegRocketSafe` (`Jobs/MimironHazards.cpp`, run radius 5 yd, markers the bot starts inside
+  skipped): the flee fan counts a crossing leg as `rocket`; the slot approach's direct leg, detours,
+  cross and stranded legs refuse it, `approach none rocket` when nothing passes; the main tank's anchor
+  walk (`IsMimironSpreadWalkDue`, the drag that moves the P4 stack) holds on it as on a bomb leg
+  (review).
+- Reader `--rockets` (per-phase rocket flee outcomes; each Rocket Strike death with its last rocket note
+  and leg) and its test; findings doc paragraph, `flee` and `approach` rows, reader line.
+
+**Next window should show** (`--rockets`): Rocket Strike deaths at most 2 (59: 8, 57: 3, 56: 7), none in
+H2, P3b or H4, none after `rocket unsafe`, `rocket fire` notes where P2 ran `rocket fallback` (59: 66).
+Costs: more `approach none rocket` and detours in P4, Shock Blast melee walking back during a rocket.
+
+**Questions for the user.** None.
+
+**Shared code:** none (Mimiron's dodges, flee fan and approach, reader and its test, findings doc, this
+log).
