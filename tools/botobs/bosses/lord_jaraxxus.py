@@ -15,8 +15,8 @@ What the generic views miss here, and what this reads instead:
 - **Every difficulty id of a row counts.** ToC remaps only in the client DBC, so a 25H pull logs
   66965 for Fel Fireball, never 66532.
 - **His own auras are never recorded** (`NoteAura` wants a player), so Nether Power has no `aura`
-  row. `jaraxxus.netherpower` carries his stacks, and a Spellsteal that took one shows as Nether
-  Power landing on the mage.
+  row. `jaraxxus.netherpower` carries his stacks, and a Spellsteal that took one shows as a stack
+  more on the mage's one stolen copy, a new aura row each time with the count in `st`.
 - **An instant with no travel time writes its hits before its `cast` row**: `Spell::prepare` casts
   a spell with no cast time before the `OnSpellPrepare` hook fires, so Fel Lightning's (Speed 0)
   come 0 to 3 ms before its row. One with a travel speed lands after the row, late by the flight
@@ -563,10 +563,23 @@ def nether_removals(trace: Trace) -> dict[int, dict]:
 
 
 def nether_steals(trace: Trace) -> dict[int, int]:
-    """Nether Power windows on raid members, which only a Spellsteal puts there."""
+    """Spellsteals of Nether Power per raid member: a repeat adds a stack to the stolen copy, so each
+    stack its aura rows gain is one."""
     roster = roster_guids(trace)
-    return dict(collections.Counter(window["guid"] for window in aura_windows(trace, NETHER_POWER)
-                                    if window["guid"] in roster))
+    held: dict[tuple[int, int], int] = {}
+    out: collections.Counter = collections.Counter()
+    for rec in trace.of("aura"):
+        guid = rec.get("d")
+        if rec.get("sp") not in NETHER_POWER or guid not in roster:
+            continue
+        key = (guid, rec["sp"])
+        if rec.get("r"):
+            held.pop(key, None)
+            continue
+        stacks = rec.get("st", 1)
+        out[guid] += max(stacks - held.get(key, 0), 0)
+        held[key] = stacks
+    return dict(out)
 
 
 def show_nether(trace: Trace) -> None:
@@ -601,8 +614,8 @@ def show_nether(trace: Trace) -> None:
 
     steals = nether_steals(trace)
     if steals:
-        print("  Nether Power landed on: " + ", ".join(f"{trace.name(guid)} x{count}"
-                                                      for guid, count in steals.items()))
+        print("  Spellsteals landed: " + ", ".join(f"{trace.name(guid)} x{count}"
+                                                   for guid, count in steals.items()))
 
 
 def absorb_marks(trace: Trace) -> list[tuple[int, int]]:

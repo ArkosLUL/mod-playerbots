@@ -19,8 +19,8 @@ The raid fights the other faction's champions: `ToCFactionChampions` in
 
 They jump in `UNIT_FLAG_NON_ATTACKABLE` and `REACT_PASSIVE`; `EVENT_CHAMPIONS_ATTACK` releases them
 4 s later and sets `IsEncounterInProgress`. Released, they idle (no AI out of combat) until a player
-comes within 23 yd (`detection_range` 20 + the level gap, 3D centre to centre) or attacks one. The
-first to engage calls `SetInCombatWithZone` and starts the others on their nearest player
+comes within 20 yd (`detection_range` 20; level 80 like the raid, so no level gap; 3D centre to
+centre) or attacks one. The first to engage calls `SetInCombatWithZone` and starts the others on their nearest player
 (`TYPE_FACTION_CHAMPIONS_START`, `SelectNearestTarget(200)`). The last champion's death gives kill credit and stage 6. A wipe
 (`TYPE_FAILED` → `InstanceCleanup`) despawns them at stage 4; the next pull brings new guids and a new
 lineup.
@@ -31,12 +31,13 @@ lineup.
   later, then every 8.75-9.25 s, `RecalculateThreat` resets each player holding **nonzero** threat on
   that champion (damage on it, or any heal, self-heals included, split over every champion) to
   10,000,000 × `mod_dist × mod_health × mod_armor`: health 2.0 above 40,000 current, rising to 6.0 near
-  0; melee and pets `15/(10+d)` past 5 yd and the damage share armour leaves (`1 − A/(A+16635)`, level
-  83); casters `25/(d−10)` past 35 yd, no armour. So at the release each champion takes the nearest
-  player, and a tank (~0.72 for melee, 2.0 for casters) keeps a melee champion only while plate DPS
-  stand ~22+ yd off it, leather and mail ~37, a plate healer ~31, cloth ~57; casters take almost any
-  raider within 50-57 yd. A plate DPS in melee range (~1.4-1.6) keeps one against cloth ~23-27 yd off
-  and leather or mail ~13. A taunt lasts until the next reset, a threat redirect does nothing, and pets
+  0; melee and pets `15/(10+d)` past 5 yd and the damage share armour leaves (`1 − A/(A+15232.5)`,
+  the champion's level 80); casters `25/(d−10)` past 35 yd, no armour. So at the release each
+  champion takes the nearest player, and a tank (~0.68 for melee, 2.0 for casters) keeps a melee
+  champion only while plate DPS stand ~23+ yd off it, leather and mail ~38, a plate healer ~32,
+  cloth ~60; casters take almost any raider within 50-57 yd. A plate DPS in melee range (~1.35-1.55)
+  keeps one against cloth ~24-28 yd off and leather or mail ~13 (rescaled from level-83 figures, a
+  tank at ~29.6k armour). A taunt lasts until the next reset, a threat redirect does nothing, and pets
   keep earned threat, which never nears a player's 10M x modifier.
 - **The champions focus one victim together**: the same modifiers give every one the same pick, casters
   too (the lowest current health within 35 yd), and they stay on it until it dies or turns suppressed
@@ -193,7 +194,7 @@ so a Balance druid casts them in Moonkin Form.
 | Silence 65542, Strangulate 66018 | Shadow Priest on a mana user within 30 yd, every 45 s; DK on his victim, every 2 min | 5 s | Magic |
 | Cyclone 65859 | Balance, farthest within 20 yd, every 25-40 s | 6 s, immune to everything | nothing |
 | Blind 65960 | Rogue, lowest threat within 20 yd, every 2 min | 10 s, breaks on damage | nothing |
-| Death Grip (row 66017), Chains of Ice 66020 | DK, his victim 12-30 yd away: pulled in, then rooted | 10 s | nothing |
+| Death Grip (row 66017), Chains of Ice 66020 | DK, his victim 12-30 yd away: pulled in by 49560 on a hit only (an immune target stays put; Spell Reflection pulls the DK to the reflector), then rooted | 10 s | nothing |
 
 Also Magic: Entangling Roots 65857 (Balance, random within 30 yd), Frost Nova 65792 (Mage below 50%,
 3+ within 10 yd), both roots; Psychic Horror 65545 (3 s). Counterspell 65790 (8 s), Spell Lock 67519

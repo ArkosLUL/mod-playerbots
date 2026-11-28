@@ -357,6 +357,7 @@ def breath_bomb_pull() -> list[dict]:
 
         # A charge drops the layout, and two bearings are walled on the way back.
         note(30000, ARROW, "nb.arc", "0"),
+        note(30000, BOLT, "nb.spread", "none"),
         note(40000, BOLT, "nb.arc", "9"),
 
         # On Arrow, with Blade inside on the same bearing.
@@ -397,6 +398,7 @@ class BreathAndBombPull(unittest.TestCase):
         rows = nb.breaths(self.trace)
         self.assertEqual([row["spread"] for row in rows], [{MENDER: "3"}, {ARROW: "0", BLADE: "0"}])
         self.assertEqual([row["arc"] for row in rows], ["11", "9"])
+        self.assertEqual([row["bearings"] for row in rows], [4, 3])
 
     def test_times_frozen_per_bot(self):
         self.assertEqual(nb.times_frozen(nb.breaths(self.trace)),
@@ -987,7 +989,7 @@ def heroic_snap(when: int) -> dict:
         units.append([ACIDMAW, 10.0, 30.0, 0.0, 0.0, 50.0, 0.0, AIM, 0, 0, 0, 0])
         units.append([DREADSCALE, 60.0, 3.0, 0.0, 0.0, 50.0, 0.0, WALL, 0, 0, 0, 0])
     if when >= 100000:
-        health = 40.0 if when < 500000 else (516000 - when) / 2500
+        health = 40.0 if when < 500000 else (526000 - when) / 2500
         units.append([ICEHOWL, *icehowl_spot(when), 0.0, 0.0, health, 0.0, WALL, 0, 0, 0, 0])
     return {"t": when, "e": "snap", "u": units}
 
@@ -1008,7 +1010,7 @@ def move(when: int, guid: int, action: str, ok: bool = True) -> dict:
             "ok": 1 if ok else 0, "r": "" if ok else "dup", "by": action, "pr": "combat"}
 
 
-def heroic_pull(berserk_row: bool = True, end: int = 515000, src: str = "engage") -> list[dict]:
+def heroic_pull(berserk_row: bool = True, end: int = 525000, src: str = "engage") -> list[dict]:
     records = [
         {"e": "hdr", "v": 13, "ts": 1789800000000, "map": 649, "inst": 11, "diff": 3,
          "boss": "gormok-the-impaler", "roster": [
@@ -1088,8 +1090,8 @@ def heroic_pull(berserk_row: bool = True, end: int = 515000, src: str = "engage"
         {"t": end, "e": "end", "out": "wipe"},
     ]
     if berserk_row:
-        records.append(cast(508986, ICEHOWL, nb.SPELL_BERSERK, triggered=True))
-    stamps = [*range(0, 41000, 1000), *range(100000, 125500, 500), *range(505000, 515500, 500)]
+        records.append(cast(518986, ICEHOWL, nb.SPELL_BERSERK, triggered=True))
+    stamps = [*range(0, 41000, 1000), *range(100000, 125500, 500), *range(515000, 525500, 500)]
     records += [heroic_snap(when) for when in stamps if when <= end]
     return records
 
@@ -1113,14 +1115,14 @@ class HeroicPull(unittest.TestCase):
     def test_berserk_reads_its_cast_row_and_each_beasts_health(self):
         # Gormok is never sampled and the worms leave the snapshot at 40 s
         self.assertEqual(nb.berserk(self.trace), {
-            "t": 508986, "cast": True, "reached": True,
+            "t": 518986, "cast": True, "reached": True,
             "health": {"Gormok": None, "Acidmaw": None, "Dreadscale": None, "Icehowl": 3.0}})
 
     def test_banner_prints_the_berserk_line(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             nb.show_banner(self.trace)
-        self.assertIn("Berserk 26662 at 8:28.986 (cast): Gormok dead, Acidmaw dead, Dreadscale dead, Icehowl 3.0%",
+        self.assertIn("Berserk 26662 at 8:38.986 (cast): Gormok dead, Acidmaw dead, Dreadscale dead, Icehowl 3.0%",
                       out.getvalue())
 
     def test_daze_reads_a_moving_and_a_still_bot(self):
@@ -1140,6 +1142,15 @@ class HeroicPull(unittest.TestCase):
         self.assertEqual([(row["t"], row["state"], row["since_whirl"]) for row in rows],
                          [(119500, "3", 2500), (122000, "1", 5000)])
         self.assertEqual([row["walked"] for row in rows], [25.0, 20.0])
+
+    def test_only_a_dazes_first_breath_reads_its_time_since_the_daze(self):
+        rows = nb.breaths(self.trace)
+        self.assertEqual([row["since_daze"] for row in rows], [500, None])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            nb.show_breath(self.trace)
+        self.assertIn("0.5 s after the daze ended, 2.5 s after a Whirl", out.getvalue())
+        self.assertIn("first after a daze: 1, 1.0 frozen a breath, max 1; 1.0 on the rest", out.getvalue())
 
     def test_spray_reads_the_splash_at_its_end_and_the_first_burst_of_its_debuff(self):
         rows = nb.spray_casts(self.trace)
@@ -1195,20 +1206,20 @@ class BerserkWithoutRow(unittest.TestCase):
             nb.show_banner(trace)
         return out.getvalue()
 
-    def test_with_no_row_berserk_is_due_509_s_in(self):
+    def test_with_no_row_berserk_is_due_520_s_in(self):
         self.assertEqual(nb.berserk(self.due), {
-            "t": 509000, "cast": False, "reached": True,
-            "health": {"Gormok": None, "Acidmaw": None, "Dreadscale": None, "Icehowl": 2.8}})
-        self.assertIn("Berserk 26662 at 8:29.000 (due, no cast row): Gormok dead, Acidmaw dead, Dreadscale dead,"
-                      " Icehowl 2.8%", self.banner(self.due))
+            "t": 520000, "cast": False, "reached": True,
+            "health": {"Gormok": None, "Acidmaw": None, "Dreadscale": None, "Icehowl": 2.4}})
+        self.assertIn("Berserk 26662 at 8:40.000 (due, no cast row): Gormok dead, Acidmaw dead, Dreadscale dead,"
+                      " Icehowl 2.4%", self.banner(self.due))
 
     def test_a_trace_ending_first_never_reaches_it(self):
-        self.assertEqual(nb.berserk(self.short), {"t": 509000, "cast": False, "reached": False, "health": {}})
-        self.assertIn("Berserk 26662 due at 8:29.000, not reached", self.banner(self.short))
+        self.assertEqual(nb.berserk(self.short), {"t": 520000, "cast": False, "reached": False, "health": {}})
+        self.assertIn("Berserk 26662 due at 8:40.000, not reached", self.banner(self.short))
 
-    def test_a_trace_opened_on_the_boss_state_dates_it_520_s_in(self):
-        self.assertEqual(nb.berserk(self.on_state), {"t": 520000, "cast": False, "reached": False, "health": {}})
-        self.assertIn("Berserk 26662 due at 8:40.000, not reached", self.banner(self.on_state))
+    def test_a_trace_opened_on_the_boss_state_dates_it_544_s_in(self):
+        self.assertEqual(nb.berserk(self.on_state), {"t": 544150, "cast": False, "reached": False, "health": {}})
+        self.assertIn("Berserk 26662 due at 9:04.150, not reached", self.banner(self.on_state))
 
 
 def toxin_after_worms_pull() -> list[dict]:

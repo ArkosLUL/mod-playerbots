@@ -2,7 +2,7 @@
 ## Phase 1: Sara is friendly, and only Guardians can hurt her
 
 Sara is `FACTION_FRIENDLY` all of P1, and her `DamageTaken` zeroes anything whose attacker is not a
-Guardian of Yogg-Saron (33136). Their death explosion Shadow Nova Sara (65719, 15 yd, a flat **25,000**)
+Guardian of Yogg-Saron (33136). The Shadow Nova Sara each casts as it dies (65719, 15 yd, a flat **25,000**)
 is her only damage source, so P1 is a counter: her health over 25,000 kills **on top of her**, and a kill
 outside 15 yd buys nothing.
 
@@ -66,7 +66,7 @@ phase 3 control node; `IsDesignatedBotTank` falls back to the first living bot t
 
 | Spell | Shape | Answer |
 |---|---|---|
-| Shadow Nova 62714 / 65209 | instant, uninterruptible, DBC 15 yd but **16.2 measured**, on Guardian **death**, also hitting other Guardians (below) | ranged and healers stand off; melee mitigate it and hold their ground, only a Fervor holder leaves (below) |
+| Shadow Nova 62714 / 65209 | instant, uninterruptible, DBC 15 yd but **16.2 measured**, on a Guardian's **killing hit** (it dies 100 ms later), also hitting other Guardians (below) | ranged and healers stand off; melee mitigate it and hold their ground, only a Fervor holder leaves (below) |
 | Dark Volley 63038 / 65330 | 1500 ms cast, 35 yd, `InterruptFlags` 0xF | interrupt it — distance is no answer |
 
 They were ~97% of raid damage across two wipes; the nova leads with few Guardians up, Dark Volley once
@@ -79,8 +79,10 @@ interrupter by its index so the raid does not spend every cooldown on one cast. 
 **this** bot — a caster in its own reach, not claimed by another — since a bot that claimed the tick at
 `ACTION_EMERGENCY + 1` and then found nothing in reach wasted 63 of 92 attempts.
 
-**The nova is a death explosion, not a cast** (`boss_yoggsaron_guardian_of_ys::JustDied` → `DoCastAOE`),
-so nothing interrupts or outranges it once the Guardian dies in the stack, and **its kill zone is Sara**:
+**The nova goes off on the killing hit, not as a cast**: `boss_yoggsaron_guardian_of_ys::DamageTaken` leaves
+the Guardian at 1 health, casts it triggered, zeroes all further damage and kills it 100 ms later, its
+`JustDied` casting Shadow Nova Sara. So nothing interrupts or outranges it once the Guardian takes that hit in
+the stack, and **its kill zone is Sara**:
 once every kill landed inside 15 yd, novas caught 12-23 raiders each and were 65% of damage taken.
 
 ### The nova's tail, and shadow resistance
@@ -502,7 +504,7 @@ active ([a hold that lets go on arrival](../../engine/raid-mechanics-lessons.md#
   in range from 21.5 yd.
 - **`flee` walks ranged and healers off the station**: `RangedCombatStrategy`'s `"enemy too close for
   spell"` at `ACTION_MOVE + 4`, true whenever a Guardian stands on a caster, not a panic route. Its 3 yd
-  escapes nothing (Dark Volley is 35 yd, the nova a death explosion), and 96.4% of 957 moves in one phase
+  escapes nothing (Dark Volley is 35 yd, the nova lands with the killing hit), and 96.4% of 957 moves in one phase
   1 ended further from the band. Zeroed for ranged and healers in phase 1; melee and the tank keep it.
 
 **Who dodges what in phase 1.** Nobody dodges clouds; the only cloud move is stepping off one a bot

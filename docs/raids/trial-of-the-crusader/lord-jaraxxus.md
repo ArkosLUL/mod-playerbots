@@ -15,9 +15,9 @@ Raid-wide facts and the code layout: [README.md](README.md). Mechanics source:
   stays 3, so the gate stays open; the retry gossip frees him straight into a forced attack on the
   nearest player, so bots stage round the centre meanwhile and the main tank's hold waits for
   combat. `Reset` despawns every portal and volcano within 500 yd.
-- **Kill**: `summons.DespawnAll` takes the portals and volcanoes, not the Mistresses and Infernals
-  they summoned, which live on into stage 4 (heroic Mistresses keep kissing). Multipliers that
-  concern the adds gate on "open", not "live".
+- **Kill**: `summons.DespawnAll` takes the portals, the volcanoes and the Mistresses and Infernals
+  they summoned, which `LoadSummonData` registers as his summons. Multipliers that concern the adds
+  gate on "open", not "live".
 - **Berserk** 64238 at 10 min (`ScheduleEnrageTimer`). Touch of Jaraxxus (25H) is commented out.
 
 ## Boss abilities
@@ -26,12 +26,12 @@ Timers from engage; events run only while he is not casting, so they slip.
 
 | Ability | Ids | Timer | Effect |
 |---|---|---|---|
-| Fel Fireball | 66532/66963/66964/66965 | 5 s, then 10-15 s | on his victim; cast 2.5/2.0/2.5/2.0 s; 15.1k/24.4k/18.0k/34.1k fire plus a Magic DoT 5.8k/9.3k/7.8k/10.7k a second for 5 s |
-| Fel Lightning | 66528/67029/67030/67031 | 10-15 s, repeat | instant, random player, chains to 3/5/3/5 targets; 7.9-9.1k/9.7-11.3k/9.7-11.3k/11.7-12.3k, each jump ×0.8/0.9/1.1/1.1 |
-| Incinerate Flesh | 66237/67049/67050/67051 | 24-26 s, then 20-25 s | random player; undispellable heal absorb 30k/60k/40k/85k for 15/15/12/12 s |
+| Fel Fireball | 66532/66963/66964/66965 | 6-8 s, then 11-13 s | on his victim; cast 2.5/2.0/2.5/2.0 s; 15.1k/24.4k/18.0k/34.1k fire plus a Magic DoT 5.8k/9.3k/7.8k/10.7k a second for 5 s |
+| Fel Lightning | 66528/67029/67030/67031 | 6-8 s, then 11-19 s | instant, random player, chains to 3/5/3/5 targets; 7.9-9.1k/9.7-11.3k/9.7-11.3k/11.7-12.3k, each jump ×0.8/0.9/1.1/1.1 |
+| Incinerate Flesh | 66237/67049/67050/67051 | 16-19 s, then 21-27 s | random player; undispellable heal absorb 30k/60k/40k/85k for 15/15/12/12 s |
 | Burning Inferno | 66242/67059/67060/67061 | Incinerate expiring unhealed | every player, 2.4k/2.4k/3.9k/7.8k a second for 5 s |
-| Nether Power | 66228/67106/67107/67108 | 25-45 s, repeat; delays every event 5 s | full 5/10/5/10 stacks on himself, 30 s, +20% spell damage per stack, Magic |
-| Legion Flame | 66197/68123/68124/68125 | 30 s, repeat | random player; 2 s later 66199/68126/68127/68128 for 6 s |
+| Nether Power | 66228/67106/67107/67108 | 13-26 s, then 42-52 s | full 5/10/5/10 stacks on himself, 30 s, +20% spell damage per stack, Magic |
+| Legion Flame | 66197/68123/68124/68125 | 11-29 s, then 30-39 s | random player; 2 s later 66199/68126/68127/68128 for 6 s |
 | Nether Portal | 66269/67898/67899/67900 | 20 s | 15 yd to his left; schedules the Volcano 60 s later |
 | Infernal Eruption | 66258/67901/67902/67903 | Portal + 60 s | 15 yd to his left; schedules the Portal 60 s later |
 
@@ -58,9 +58,9 @@ healers took; every hit landed on full health and none fell below 59%. On the 20
 14 casts, 745k (13.5% of the raid's), no lethal hit.
 
 **Nether Power.** His `SpellHit` resets the stacks to full on each cast. A Spellsteal (30449)
-strips one: this core marks Nether Power unstealable (SpellInfoCorrections), so only the script's
-`SpellHit` removes a stack, casting Nether Power on the mage. Purge and Dispel Magic remove a stack
-per effect dispelled.
+takes one through the core's steal effect and puts a copy on the mage with the time he had left;
+another on a mage holding one adds a stack to that copy and resets it to his time left. Purge and
+Dispel Magic remove a stack per effect dispelled.
 
 **Incinerate Flesh.** Effect 0 is the absorb (aura 301, `AuraEffect::GetAmount` is what is left);
 effect 2 ticks once, at the aura's end, and casts Burning Inferno while the aura is up. The heal that
@@ -95,9 +95,10 @@ summons each Mistress on its periodic tick (one tick at 8 s on normal, every 6 s
 around it.
 
 **Mistress of Pain** (34826, health ×25/×70/×25/×70; immune to STUN and INTERRUPT) opens on the nearest
-player (`SelectNearestTarget(200)`): Shivan Slash on her victim; Spinning Pain Spike, a jump to a
-random player within 140 yd. Heroic adds **Mistress' Kiss**: a 1.5 s cast every 25-35 s after 10-15 s
-onto one random mana user, landing 66334/67905/67906/67907 for 15 s. Every 0.5 s, if the target has
+player (`SelectNearestTarget(200)`): Shivan Slash on her victim at 7-12 s, then every 10-16 s;
+Spinning Pain Spike, a jump to a random player within 140 yd, at 11-13 s, then every 20-22 s.
+Heroic adds **Mistress' Kiss**: a 1.5 s cast at 7-10 s, then every 25-35 s, onto 2 random mana-using
+players (5 on 25-man), landing 66334/67905/67906/67907 for 15 s. Every 0.5 s, if a target has
 `UNIT_STATE_CASTING` — a cast-time spell or a channel, never an instant — it takes
 66359/67073/67074/67075 (8.3k, 13.6k on 25H) plus an 8 s school lockout, and the kiss is spent. A bot
 mid-cast runs no triggers (`UpdateAIInternal` yields while a spell prepares), so only
@@ -107,7 +108,7 @@ arrived 6.0-6.3 s after their portal with 8 melee inside its 10 yd, and her firs
 goes by threat (`UpdateVictim`).
 
 **Felflame Infernal** (34815, health ×6/×16/×7/×23; stunnable on normal only, immune to
-INTERRUPT): melee. Every 30 s after 7-20 s, Fel Streak: `DoResetThreatList`, 50,000 threat on a
+INTERRUPT): melee. At 10-14 s, then every 20-21 s, Fel Streak: `DoResetThreatList`, 50,000 threat on a
 random player within 44 yd, tanks included, a charge there with a 15 yd impact, then Fel Inferno
 pulsing 13-15 yd around it for 6 s. A taunt answers the reset by copying the top threat.
 
@@ -236,8 +237,8 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 
 Direct, no icon or `rti` ([README.md](README.md#targeting-is-direct-no-raid-icons)).
 
-- **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open since his adds outlive the
-  kill: a player's skull on him or an add, else the kill-order add, else him once in combat.
+- **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open: a player's skull on him
+  or an add, else the kill-order add, else him once in combat.
   `jaraxxus dps target guard` zeroes `dps assist`.
 - **Tanks** `Attack()` their unit from their hold. `jaraxxus tank target guard` zeroes `tank assist`
   on the three holds' own trigger tests (`JaraxxusMainTankHolds`, `JaraxxusAssistTankHolds`), so a
@@ -336,7 +337,8 @@ banner names declared probes the pull never wrote.
   damage taken, the longest jump between sampled victims against the 13 yd reach, and his Nether
   Power stacks.
 - `--nether`: the stack timeline, seconds at 1+ and at full; Spellsteal, Purge and Dispel Magic at
-  him, those cast while stacked and those the count fell after; Nether Power landing on a mage.
+  him, those cast while stacked and those the count fell after; Spellsteals landed per mage, one per
+  stack its stolen copy gained.
 - `--incinerate`: per window, the target, how it ended (healed, expired, died), heals landed on the
   target, the absorb it started with and had left, Burning Inferno in the 6 s after.
 - `--flame`: per carrier window (debuff and trail joined), yards walked, legs issued, nearest other
