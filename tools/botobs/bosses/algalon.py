@@ -344,6 +344,10 @@ PARKED_MS = 3000
 PARKED_HOLE_YD = 10.0
 EATEN_SLACK_MS = HOLE_MATCH_MS
 KITE_STAGES = frozenset(("taunt", "behind", "side", "clear", "stage", "wait", "cross", "parked", "hole"))
+SEGMENT_APPROACH_MS = 30000
+SEGMENT_CAST_MS = 19000
+BIG_BANG_FIRST_MS = 90000
+BIG_BANG_PERIOD_MS = 90500
 
 
 def secs(ms: int) -> str:
@@ -2918,6 +2922,28 @@ def parse_underdrop(text) -> tuple[str, int, float | None, int | None]:
     return why, as_guid(counter), health, to_cast
 
 
+def bulk_speeds(trace: Trace) -> dict[int, dict]:
+    """Per Big Bang, the bulk speed `algalon.bulkspeed` carried into its plan when the cycle before it ended:
+    `<Big Bang> <%/s x100> <team> <ms of bulk measured>`, 0 ms for none, which plans on the paced kills."""
+    out = {}
+    for rec in sorted(notes(trace, "algalon.bulkspeed"), key=lambda rec: rec["t"]):
+        try:
+            n, speed, team, ms = (int(part) for part in str(rec.get("txt") or "").split())
+        except ValueError:
+            continue
+        out[n] = {"t": rec["t"], "speed": speed / 100.0, "team": team, "ms": ms}
+    return out
+
+
+def bulk_speed_label(row: dict | None) -> str:
+    if row is None:
+        return ""
+    if not row["ms"]:
+        return "; bulk speed none measured the cycle before, the paced kills' used"
+    return (f"; bulk speed {row['speed']:.2f} %/s for {row['team']} from {row['ms'] / 1000:.1f} s of bulk the cycle"
+            " before")
+
+
 def bang_cycles(trace: Trace) -> list[dict]:
     """`{n, low, high}` per Big Bang the planner worked toward, `[low, high)` running from the previous
     cast's end to this one's, each plus PLAN_KEEP_MS. The last runs on for the cast that never came."""
@@ -3325,12 +3351,20 @@ def overshoot_label(trace: Trace, row: dict) -> str:
 
 def show_under_cycles(trace: Trace) -> None:
     cycles = under_cycles(trace)
-    if not cycles:
+    speeds = bulk_speeds(trace)
+    spans = phases(trace)[0]
+    planned = {cycle["n"] for cycle in cycles}
+    bare = [cast["n"] for cast in big_bang_casts(trace)
+            if cast["n"] not in planned and cast["n"] in speeds and phase_at(spans, cast["start"]) == "P1"]
+    if not cycles and not bare:
         return
     print("  under-stars per Big Bang, every star an algalon.starplan marked u toward it:")
-    for cycle in cycles:
+    for cycle in sorted(cycles + [{"n": n, "bare": True} for n in bare], key=lambda cycle: cycle["n"]):
+        if cycle.get("bare"):
+            print(f"    Big Bang {cycle['n']}: no under-star planned{bulk_speed_label(speeds[cycle['n']])}")
+            continue
         print(f"    Big Bang {cycle['n']}: {len(cycle['stars'])} under-star(s), the focus on {cycle['visited']} of them"
-              f" switched {cycle['switches']} time(s) between them")
+              f" switched {cycle['switches']} time(s) between them{bulk_speed_label(speeds.get(cycle['n']))}")
         for counter in cycle["stars"]:
             drop = cycle["releases"].get(counter)
             health = cycle["at_cast"].get(counter)
@@ -4650,6 +4684,67 @@ def show_deaths(trace: Trace) -> None:
         human = "*" if row["guid"] in trace.humans else ""
         print(f"  {clock(row['t']):>9}  {who(trace, row['guid']) + human:28} {row['cause']}"
               + (f": {row['detail']}" if row["detail"] else ""))
+
+
+def bang_starts(trace: Trace) -> list[tuple[int, bool]]:
+    """`(cast start, cast)` per Big Bang: the casts, then those the clock still owed before the pull or phase 1
+    ended, 90 s after P1 began and every 90.5 s after the last cast."""
+    out = [(cast["start"], True) for cast in big_bang_casts(trace)]
+    p1 = phase_start(trace, "P1")
+    if p1 is None:
+        return out
+    p2 = phase_start(trace, "P2")
+    end = pull_end(trace) if p2 is None else min(pull_end(trace), p2)
+    due = out[-1][0] + BIG_BANG_PERIOD_MS if out else p1 + BIG_BANG_FIRST_MS
+    while due - SEGMENT_APPROACH_MS < end:
+        out.append((due, False))
+        due += BIG_BANG_PERIOD_MS
+    return out
+
+
+def death_segment(trace: Trace, when: int) -> str:
+    """Where a death fell: before P1, Berserk on, P2, or phase 1 split at each Big Bang into its approach (the
+    SEGMENT_APPROACH_MS before the cast), its cast (SEGMENT_CAST_MS from the cast's start) and the stretch after."""
+    p1 = phase_start(trace, "P1")
+    if p1 is None or when < p1:
+        return "before P1"
+    if when >= p1 + ENRAGE_MS:
+        return "Berserk on"
+    p2 = phase_start(trace, "P2")
+    if p2 is not None and when >= p2:
+        return "P2"
+    label = "before Big Bang 1"
+    for n, (start, _) in enumerate(bang_starts(trace), 1):
+        if when < start - SEGMENT_APPROACH_MS:
+            break
+        if when < start:
+            return f"Big Bang {n} approach"
+        if when < start + SEGMENT_CAST_MS:
+            return f"Big Bang {n} cast"
+        label = f"after Big Bang {n}"
+    return label
+
+
+def show_segments(trace: Trace) -> None:
+    print("SEGMENTS")
+    if boss_guid(trace) is None:
+        print("  Algalon was never sampled")
+        return
+    starts = bang_starts(trace)
+    if starts:
+        print("  Big Bang casts: " + ", ".join(f"{n} {clock(start)}" + ("" if cast else " (due, never cast)")
+                                              for n, (start, cast) in enumerate(starts, 1)))
+    rows = [row for row in death_rows(trace) if row["cause"] != "wipe command"]
+    if not rows:
+        print("  nobody died")
+        return
+    segments: dict[str, list[dict]] = {}
+    for row in rows:
+        segments.setdefault(death_segment(trace, row["t"]), []).append(row)
+    for label, dead in segments.items():
+        causes = collections.Counter(row["cause"] for row in dead)
+        print(f"  {label:24} {len(dead):3} dead  {clock(dead[0]['t'])}..{clock(dead[-1]['t'])}  "
+              + ", ".join(f"{cause} {count}" for cause, count in causes.most_common()))
 
 
 # ---------------------------------------------------------------------------------------------- tanks
@@ -6306,6 +6401,8 @@ SECTIONS = (
     ("phases", "phase spans, deaths per phase, boss health at each change, the enrage", show_phases),
     ("pull", "the intro's end: who stood in his reach, his first victim and swings", show_pull),
     ("deaths", "every death by the mechanic that killed it, cause by role", show_deaths),
+    ("segments", "deaths by cause in each Big Bang's approach (30 s before its cast), its cast (to 11 s past the"
+                 " hit) and the stretch after, then P2 and Berserk", show_segments),
     ("loose", "every stretch he spent off the swap pair: cause, hits, deaths, who took him back", show_loose),
     ("swaps", "the swap pair, Phase Punch, swaps due and their latency, calls, threat steals", show_swaps),
     ("hold", "the edge hold: his distance from A and C, every pickup's drag to the tank slot", show_hold),

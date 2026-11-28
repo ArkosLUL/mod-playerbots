@@ -268,6 +268,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->bulkFromMs = now;
         state->bulkFromPct = star->healthPct;
         state->bulkFromTeam = static_cast<uint32>(state->starTeam.size());
+        state->bulkFromCycle = state->bigBangCount;
     }
 
     if (RaidObs::Active())

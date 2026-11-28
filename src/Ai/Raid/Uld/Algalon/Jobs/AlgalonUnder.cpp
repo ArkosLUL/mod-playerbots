@@ -167,6 +167,24 @@ void ReleaseUnderStar(Group* group, AlgalonEncounterState& state, AlgalonScanUni
                           std::to_string(static_cast<int32>(star.healthPct)) + " " + std::to_string(toCastMs));
 }
 
+void CarryBulkSpeed(Group* group, AlgalonEncounterState& state)
+{
+    bool const measured =
+        state.bulkCycle == state.underPlanCycle && state.bulkCycleMs >= ULDUAR_ALGALON_STAR_LOG_MS;
+    state.bulkPctPerSec = measured ? std::min(state.bulkCycleLostPct * IN_MILLISECONDS / state.bulkCycleMs,
+                                              ULDUAR_ALGALON_STAR_KILL_PEAK_PCT_PER_SEC)
+                                   : 0.0f;
+    state.bulkTeam = measured ? (state.bulkCycleTeamMs + state.bulkCycleMs / 2) / state.bulkCycleMs : 0;
+    if (!RaidObs::Active())
+        return;
+
+    if (Player* tracker = FindTracker(group))
+        RaidObs::Note(tracker, "algalon.bulkspeed",
+                      std::to_string(state.bigBangCount + 1) + " " +
+                          std::to_string(static_cast<int32>(state.bulkPctPerSec * 100.0f)) + " " +
+                          std::to_string(state.bulkTeam) + " " + std::to_string(measured ? state.bulkCycleMs : 0));
+}
+
 uint8 FinisherRank(Player* member)
 {
     switch (member->getClass())
@@ -265,9 +283,7 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
 
     if (state.underPlanCycle != state.bigBangCount)
     {
-        if (state.bulkMeasuredCycle != state.underPlanCycle)
-            state.bulkPctPerSec = 0.0f;
-
+        CarryBulkSpeed(group, state);
         state.underPlanCycle = state.bigBangCount;
         state.underStars.clear();
         state.underReleased.clear();
@@ -460,12 +476,25 @@ void CommitBulkSpeed(AlgalonEncounterState& state, uint32 now)
 {
     AlgalonScanUnit const* star = FindScanned(state.stars, state.bulkFrom);
     uint32 const span = getMSTimeDiff(state.bulkFromMs, now);
-    if (star && span >= ULDUAR_ALGALON_STAR_LOG_MS && star->healthPct < state.bulkFromPct)
+    if (star && span && star->healthPct < state.bulkFromPct)
     {
-        float const speed = (state.bulkFromPct - star->healthPct) * IN_MILLISECONDS / span;
-        state.bulkPctPerSec = std::min(speed, ULDUAR_ALGALON_STAR_KILL_PEAK_PCT_PER_SEC);
-        state.bulkTeam = state.bulkFromTeam;
-        state.bulkMeasuredCycle = state.bigBangCount;
+        float const lost = state.bulkFromPct - star->healthPct;
+        if (state.bulkCycle != state.bulkFromCycle)
+        {
+            state.bulkCycle = state.bulkFromCycle;
+            state.bulkCycleLostPct = 0.0f;
+            state.bulkCycleMs = 0;
+            state.bulkCycleTeamMs = 0;
+        }
+
+        state.bulkCycleLostPct += lost;
+        state.bulkCycleMs += span;
+        state.bulkCycleTeamMs += state.bulkFromTeam * span;
+        if (span >= ULDUAR_ALGALON_STAR_LOG_MS)
+        {
+            state.bulkPctPerSec = std::min(lost * IN_MILLISECONDS / span, ULDUAR_ALGALON_STAR_KILL_PEAK_PCT_PER_SEC);
+            state.bulkTeam = state.bulkFromTeam;
+        }
     }
 
     state.bulkFrom = ObjectGuid::Empty;

@@ -193,9 +193,14 @@ ranged join the star team for it (below).
 - **Plan**, per tick outside the cast, only with a disperser latched (a tank soaker would take each explosion
   whole), started afresh at each cast: a new star joins if its drain death isn't before the window and the
   team's work ends 5 s before the cast (at 6 %/s, or the measured speed when lower, less the drain, which moves
-  the band: the bulk's own, averaged over a span from past its first casts and dropped after a cycle with none,
-  else a paced kill's; either's excess over the drain scaled by the team's size now over then), smallest first;
-  the rest are paced. **A planned star stays planned**:
+  the band: the bulk's own, from past each span's first casts, else a paced kill's; either's excess over the
+  drain scaled by the team's size now over then), smallest first; the rest are paced. Within a cycle the bulk's
+  speed is its latest span of 4 s or more; after the cast the next cycle starts on the mean of all its spans, each
+  counted in the cycle it began in, or on the paced kills' after under 4 s of bulk (`algalon.bulkspeed`). The
+  latest span alone, often the slowest with the finisher off it (+0.4 to +0.9 %/s beyond the drain), admitted
+  none of wave 3 under Big Bang 2 in 3 of 30 pulls and one in a fourth (window 63), so no bulk ran to measure it
+  again: uld3's three went off on the raid after the hit, 15 dead, a wipe. A span cut by the cast went to the new cycle and
+  dropped the speed. **A planned star stays planned**:
   re-planned each tick, all were dropped 6 s before the cast, and three died together after the strip and killed
   18. It is released for good (`algalon.underdrop`) only `early`, dying before hit − 5 s (the stretch's reach);
   `late`, between cast −15 and −8 s once the bulk's work, the finish star's first, then smallest first, has
@@ -801,7 +806,8 @@ older traces say `collapsed`); the roster's hits on stars (pets under their owne
 (`<window|low|loh> <tank health %> <tank guid> <spell name>` on the caster); `algalon.cover`
 (`aura mastery`/`divine sacrifice` on the caster); `algalon.trim` (older traces:
 `start|stop <star counter> <hp%>` on the wand); `algalon.underdrop`
-(`early|late|nosoak <star counter> <hp%> <ms to cast>` on the tracker); `algalon.petsplash` (`off|on <spell id>`
+(`early|late|nosoak <star counter> <hp%> <ms to cast>` on the tracker); `algalon.bulkspeed` (`<Big Bang> <%/s ×100>
+<team> <ms of bulk>` on the tracker as each cycle starts, 0 ms for the paced kills' speed); `algalon.petsplash` (`off|on <spell id>`
 on the pet's owner, counted per owner by `--collateral`); `algalon.offtaunt` (the healer's guid, on the
 swap tank taunting a constellation off it, per Big Bang in `--constellations`); `algalon.personal` (the button's
 spell name, or `healthstone`/`healing potion`); `algalon.unblock` (`Ice Block`, on the bot whose node Ice
@@ -838,7 +844,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band
   at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each under-star
-  lists its death against that Big Bang's hit and the raid dead to it. Each bulk finish
+  lists its death against that Big Bang's hit and the raid dead to it; each Big Bang its plan's carried bulk
+  speed, and a phase 1 one with none planned says so. Each bulk finish
   lists the finisher's own damage on its star by spell, and its seconds over 35 yd from it and on `nearhole`.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.

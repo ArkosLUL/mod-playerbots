@@ -1916,3 +1916,50 @@ kills on a drained raid (Q8 spent).
 uld4 14.3 s, uld30 9.4, uld1 5.1); under-stars above their band at the cast 9 → ≤ 4, at Big Bang 2 7 → ≤ 3, their
 after-hit dead ~25 → < 10; `--phasing`: no soaker phased before a hit. Watch: hiders late from the new spots (Big
 Bang cast star deaths on runners, Smash deaths there), `early` releases (w61 15) and below band (12).
+
+## Round 26 (2026-11-28, window 62 build 0241babb6: round 25)
+
+**Data.** `window62-algalon.md` and `window61-algalon.md` (30 pulls each); every w62 pull's `--verdict`, `--deaths`,
+`--stars`, every w61 pull's `--deaths`, `--stars`; uld21 `--bigbang`, `--phasing`, `--holes`; uld10 and uld22
+finisher positions, casts and holes from the raw trace. Scratch `alg26/`: deaths per Big Bang segment, star
+explosions by plan, bulk and finisher pace per window, `late` releases.
+
+Deaths per pull: the compositions table in State. P1 by segment (approach = the 30 s before a cast, cast = the cast
++ 19 s), w61 → w62: Big Bang 1's approach 5 → 11, Big Bang 2's approach 33 → 25, its cast 101 → 98 (star 41 → 60),
+after it 96 → 65, Big Bang 3's approach 63 → 65, its cast 22 → 53 (uld21 20), after it 44 → 80; Berserk on 122 →
+151.
+
+**Stop rules.** Not polished (A 4, B 5, C 3 of 10). Berserk not picked (a fourth pick calls stuck). The pick is the
+third of Big Bang 2's under-stars going off after the hit (r13, r25): still present next window, it calls stuck.
+
+**Verdict on round 25: held on its mechanisms, its target missed.**
+
+- Finishers on `nearhole` over 35 yd from their star: w61 uld4 14.3 s, uld30 9.4, uld1 5.1 → w62 only uld10 (8.2 s:
+  both holes 42-63 yd from the wandering star, no point 22 yd round one within 28 yd of it).
+- No soaker phased before a hit (w61 uld5's Ascend).
+- Under-stars above their band at the cast (reader tally) 9 → 10, at Big Bang 2 7 → 8 (A 2 → 4, B 2 → 3 with uld11's
+  1851, a pair star the reader counts, C 5 → 3), further above it (w61 10.8-14.9%, w62 12.2-25.3%); Big Bang 2's
+  after-hit dead ~25 → 46. Below band 12 → 9. One build: no regression call.
+- The bulk's pace in Big Bang 2's approach held (+3.5 %/s beyond the drain from cast − 46 to − 15 in both); in its
+  last 15 s the bulk ran 24 s summed over pulls (w61 3 s) and the finisher +0.7 %/s (w61 +0.9): more work left late.
+
+**Picked: `late` releases of nearly finished under-stars** (bug: `late` is meant to free the bulk so pacing kills
+the star). Big Bang 2 saw 14 `late` releases (w61 6), 6 at 19-29%: uld15 1884 22% at cast − 13.9, uld18 1844 19% at
+− 10.9, uld20 1839 29%, uld21 1862 27%, uld29 1890 21%, uld3 1860 21%. In 5 of those pulls the big star (52-68%)
+went `late` 1-3 s later anyway. Two drained into hit + 1.1 s: uld18 3:35.670 on 16 under, 10 dead; uld15 3:35.686 on
+21 under, 10 dead; both wipes. `PlanUnderStars` (`AlgalonUnder.cpp:350`) sorted kept stars bulk- or finish-latched
+first, then most left, and released whatever overflowed the cast after them: a latched big star nearly filling the
+time pushed a small one with seconds of work over.
+
+**Fix.** The late budget sorts the finish star first, then least left first, so an overflow releases the stars with
+most left (dying furthest past the hit, pacing's after the aftermath) and keeps the near-done ones under. 10 and 25,
+no hard mode; the bulk and finisher are bots, a human's damage only moves the health it reads. Shared code: none.
+Reader: `--stars` under-star lines print each star's death against that Big Bang's hit and the raid dead to it
+(`under_cycles` `died`, test in `StarsUnder`). Doc: `docs/raids/ulduar/algalon.md` `late`.
+
+**Not picked.** The slow finisher on a late hand-off (uld9, 19, 22, 30; r17's cap by its own reach was rejected);
+the far finish star (uld10); Big Bang 3 without a hole (uld21, one pull); soakers dead to Big Bang 2 (uld9, 18).
+
+**Next window should show.** `--stars` Big Bang 2: no `late` release under 35% (w62 6 of 14); under-stars going off
+after the hit on fewer dead (w62 46 → < 20); `late` stars at 50%+ going off 25 s or more after the hit with ≤ 4 dead
+each. Watch: the bulk dropping a latched big star mid-work, near-done stars still reaching the cast above their band.
