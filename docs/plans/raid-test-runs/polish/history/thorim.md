@@ -3462,3 +3462,69 @@ after (19 deaths in three windows); the wait is the user's call (R26/R33).
   5 s (ring melee and tanks stay).
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 37 (window 60: build 35c2d6b00 with R36; window 58: build 20de5e95b, R33 code)
+
+**Data:** `window60-thorim.md`, `window58-thorim.md` (session scratchpad `window60/window60/`, `window58/window58/`);
+w60's 30 traces (epochs 1795730763-1795730809) and w58's 30 with `--deaths`, `--reaction`, `--shelters`,
+`--swings`, `--chains`, `--gauntlet` and the new `--frostnova`; scratch in the session scratchpad `thorim_r37/`.
+
+**Pace:** w60 unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 6, B 1, C 0 (the report's raw 7/3/3
+counts six normal-mode kills: A uld22, B uld2 and uld20, C uld3, uld18 and uld27, Touch of Dominion to phase 2
+154-163 s). Not polished. The report's 10 wipes are 9 (uld5, uld6, uld8, uld10, uld11, uld17, uld19, uld23, uld26).
+
+**Per pull** (hard unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 kill 0 (no tank death), uld4 kill 3 (none; +197), uld7 kill 2 (no tank death: Thorim melee, LC), uld10
+wipe (CL, LC; +181), uld13 kill 0 (no tank death), uld16 kill 2 (Volley; +190), uld19 wipe (CL 4, Blizzard 2, LC;
++149), uld22 normal kill 0, uld25 kill 25 (CL 3, Blizzard 2; +163), uld28 kill 3 (LC 2; +187).
+B: uld2 normal kill 0, uld5 wipe (Frostbolt, LC, melee; +117), uld8 wipe (none; +152), uld11 wipe (Blizzard, CL,
+Volley; +84), uld14 kill 6 (none; +173), uld17 wipe (LC 2; +136), uld20 normal kill 0, uld23 wipe (none; +134),
+uld26 wipe (Volley; +104), uld29 kill 4 (Frost Nova, Volley; +173).
+C: uld3 normal kill 1, uld6 wipe (Volley; +172), uld9 kill 9 (CL 4, Volley; +187), uld12 kill 7 (LC 2; +156), uld15
+kill 12 (CL 4, LC; +188), uld18 normal kill 0, uld21 kill 20 (LC; +162), uld24 kill 9 (CL 2, Blizzard, Frost Nova;
++147), uld27 normal kill 0, uld30 kill 8 (Volley; +121).
+
+**R36 verdict: held in every composition.** Hard pulls before the first tank death, w60 against w58 (the cone
+windows now taken from the cone's cast row, so both windows re-read): shelter calls past 0.8 s A 21 of 319 (91 of
+264), B 13 of 241 (75 of 262), C 11 of 201 (86 of 258); 246 `thorim.castbreak` notes; re-targets refused by the
+bot's own walk 1 (47); cone hits on sheltering walkers 21 (45), 8 dead (22); camp Lightning Charge deaths 8 (24).
+Lightning Charge deaths before the first tank death, pulls with one: A 4 (10), B 3 (11), C 4 (5).
+
+**Failures picked: the two answered questions** (the race and the camp's rooted cone deaths; user 2026-11-27).
+- **Side slots on his front/back boundary.** `SlotBearing` (`ThorimRing.cpp:50`) put the slots at anchor +90/+180/
+  +270°; his facing runs p10 −23°, p50 −6.5°, p90 +17° off the anchor (six w60 hard pulls), so one side slot is in
+  his front half most of the time: melee within 9.6 yd counted by 15° band put 18.9% at anchor ±75-90° and 23.5% at
+  ±90-105°. `--swings` w60: 1,450 gaps on one tank, 42.0% under 1.2 s, 52.7% with 3+ front-half melee (w58 44.6%,
+  57.3%).
+- **Rooted camp under the cone.** `--frostnova` before the first tank death, w60 (w58): 148 (160) landings, camp
+  within 16 yd 564 (613), none stepping, past 15 yd at the root 92 (85), rooted 456 (505); rooted camp hit by the
+  cone up to 4.8 s past the root's end 12 (13), 4 dead (7); Frost Nova deaths 2 (2).
+
+**Fix** (Thorim files only):
+- `SlotBearing` places the slots at anchor +105/+180/+255° (`ULDUAR_THORIM_RING_SIDE_SLOT_BEARING`).
+- New job `ThorimFrostNova.{h,cpp}`: `ScanThorimSifLanding` (tick, floor bots, every 250 ms, `FindNearestCreature`)
+  stamps `sifSpot`/`sifLandedMs` on a move over 1 yd; `ThorimFrostNovaStep`, from `TryGetThorimPhase2Spot`'s Ranged
+  branch (opening and the rest), for 6 s after the stamp replaces the point of an unrooted bot when it or the point
+  lies within 16 yd of her: nearest point within 20 yd, 16 off her, 11 off zones, 45° off a lit cone, walk clear of
+  zones, 18-32 yd from Thorim (else 12-32), ties to the old point, a still bot 16+ yd off her keeping its place if
+  it passes (review); latched per landing, re-searched each scan while missing or covered; note `thorim.novastep`.
+  `ThorimTickFrostNovaCastBreaks` breaks a pinning cast that would make the step late (`thorim.novabreak`); the
+  positioning action breaks a channel while stepping; `ThorimReleaseRetargetedCampWalk` also runs in the window.
+- Reader: `--frostnova` (tested); `cone_casts` takes the 62466 cast row (damage rows without one), so cones that hit
+  nobody count in `--shelters`, `--ringcone` and `--reaction` (tested). Boss doc § Phase 2, Hard mode, What a trace
+  answers.
+
+**Next window should show** (hard pulls, before the first tank death): `--swings` gaps with 3+ front-half melee well
+under 53% and gaps under 1.2 s under 42%, first tank death later than A +187 / B +136 / C +162; Chain Lightning
+deaths not above 19 (`--chains`, slot to camp and camp to slot); `--frostnova` camp within 16 yd mostly stepping and
+past 15 yd at the root (w60 0 and 92 of 564), near-rooted well under 456, rooted camp cone hits under 12; Frost Nova
+deaths near 0; Lightning Charge and healer mana not worse.
+
+**Seen, not picked:** the late gauntlet (6 of 30 normal mode, time lost over several segments); a healthstone use
+stops a walking bot (`UseItemAction.cpp:337-341`, shared).
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).

@@ -282,6 +282,90 @@ void RelatchRingAnchor(ThorimEncounterState& state, Unit* boss)
         state.ringArrived.erase(guid);
 }
 
+void ComposeRingSeparated(ThorimEncounterState& state, Unit* orb, float coneBearing, float step,
+                          std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const& previous)
+{
+    static_assert(ULDUAR_THORIM_MELEE_SLOTS == 3);
+
+    float const anchor = state.ringAnchor;
+    float const span = 2.0f * static_cast<float>(M_PI) - 2.0f * ULDUAR_THORIM_RING_SLOT_SEPARATION;
+    std::vector<float> offsets;
+    for (uint32 tick = 0; static_cast<float>(tick) * step <= span; ++tick)
+    {
+        float const offset = ULDUAR_THORIM_RING_SLOT_SEPARATION + static_cast<float>(tick) * step;
+        if (!orb || !InLightningChargeCone(Position::NormalizeOrientation(anchor + offset), coneBearing))
+            offsets.push_back(offset);
+    }
+
+    std::array<uint8, ULDUAR_THORIM_MELEE_SLOTS> order = {0, 1, 2};
+    std::sort(order.begin(), order.end(),
+              [&state, anchor](uint8 first, uint8 second)
+              {
+                  return Position::NormalizeOrientation(state.ringSlots[first].latched - anchor) <
+                         Position::NormalizeOrientation(state.ringSlots[second].latched - anchor);
+              });
+
+    auto const turn = [&state, anchor](uint8 slot, float offset)
+    { return AbsAngleDelta(Position::NormalizeOrientation(anchor + offset), state.ringSlots[slot].latched); };
+    auto const drift = [&previous, anchor](uint8 slot, float offset)
+    { return AbsAngleDelta(Position::NormalizeOrientation(anchor + offset), previous[slot]); };
+    auto const after = [&offsets](size_t index)
+    {
+        return static_cast<size_t>(
+            std::lower_bound(offsets.begin(), offsets.end(), offsets[index] + ULDUAR_THORIM_RING_SLOT_SEPARATION) -
+            offsets.begin());
+    };
+
+    float const tie = 0.0001f;
+    float bestWorst = std::numeric_limits<float>::max();
+    float bestTotal = std::numeric_limits<float>::max();
+    float bestDrift = std::numeric_limits<float>::max();
+    std::array<float, ULDUAR_THORIM_MELEE_SLOTS> best{};
+    bool found = false;
+    for (size_t first = 0; first < offsets.size(); ++first)
+    {
+        float const firstTurn = turn(order[0], offsets[first]);
+        if (firstTurn > bestWorst + tie)
+            continue;
+
+        for (size_t second = after(first); second < offsets.size(); ++second)
+        {
+            float const secondTurn = turn(order[1], offsets[second]);
+            if (std::max(firstTurn, secondTurn) > bestWorst + tie)
+                continue;
+
+            for (size_t third = after(second); third < offsets.size(); ++third)
+            {
+                float const thirdTurn = turn(order[2], offsets[third]);
+                float const worst = std::max({firstTurn, secondTurn, thirdTurn});
+                float const total = firstTurn + secondTurn + thirdTurn;
+                float const moved = drift(order[0], offsets[first]) + drift(order[1], offsets[second]) +
+                                    drift(order[2], offsets[third]);
+                bool const better =
+                    worst < bestWorst - tie ||
+                    (worst <= bestWorst + tie &&
+                     (total < bestTotal - tie || (total <= bestTotal + tie && moved < bestDrift)));
+                if (!better)
+                    continue;
+
+                bestWorst = worst;
+                bestTotal = total;
+                bestDrift = moved;
+                best[order[0]] = offsets[first];
+                best[order[1]] = offsets[second];
+                best[order[2]] = offsets[third];
+                found = true;
+            }
+        }
+    }
+
+    if (!found)
+        return;
+
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
+        state.ringSlots[slot].composed = Position::NormalizeOrientation(anchor + best[slot]);
+}
+
 void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* boss)
 {
     if (!state.ringLatched)
@@ -311,8 +395,12 @@ void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* bo
     float const coneBearing = orb ? BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()) : 0.0f;
 
     std::array<float, ULDUAR_THORIM_MELEE_SLOTS> taken{};
+    std::array<float, ULDUAR_THORIM_MELEE_SLOTS> previous{};
     for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
+    {
         taken[slot] = state.ringSlots[slot].latched;
+        previous[slot] = state.ringSlots[slot].composed;
+    }
 
     float const step = 0.0349f;
     for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
@@ -352,6 +440,15 @@ void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* bo
 
         taken[slot] = answer;
         state.ringSlots[slot].composed = answer;
+    }
+
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
+    {
+        if (!RingBearingSeparated(taken[slot], slot, taken, state.ringAnchor))
+        {
+            ComposeRingSeparated(state, orb, coneBearing, step, previous);
+            return;
+        }
     }
 }
 
