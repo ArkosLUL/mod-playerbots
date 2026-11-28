@@ -691,7 +691,7 @@ class CampPull(unittest.TestCase):
         vortex, eydis, fjola = rows
         self.assertEqual(vortex["camp"], (vk.LIGHT, vk.DARK))
         self.assertEqual(vortex["swaps"], {"stack": {vk.LIGHT: 2}, "soak": {vk.DARK: 1}})
-        self.assertEqual((vortex["outs"], vortex["backs"]), ([17000], []))
+        self.assertEqual((vortex["outs"], vortex["backs"]), ([], []))
         self.assertEqual((vortex["move"], vortex["settled"]), ((21500, vk.DARK), [5500]))
         self.assertEqual((eydis["swaps"], eydis["move"]), ({}, None))
         self.assertEqual(fjola["swaps"], {"stack": {vk.DARK: 1}, "soak": {vk.LIGHT: 1}})
@@ -702,6 +702,14 @@ class CampPull(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rows = vk.specials(load(folder, records))
         self.assertEqual(rows[2]["answer"], "brute")
+
+    def test_soakers_walk_out_and_back_only_for_a_vortex_of_the_raids_colour(self):
+        extra = [cast(70000, FJOLA, 66046, 0, 6000), *swap(73000, FROST, 65684, 65686),
+                 *swap(84000, FROST, 65686, 65684)]
+        with tempfile.TemporaryDirectory() as folder:
+            rows = vk.specials(load(folder, camp_pull() + extra))
+        self.assertEqual([(row["t"], row["outs"], row["backs"]) for row in rows],
+                         [(10000, [], []), (50000, [], []), (70000, [3000], [3000]), (95000, [], [])])
 
     def test_every_section_prints(self):
         out = io.StringIO()

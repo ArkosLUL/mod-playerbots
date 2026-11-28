@@ -523,6 +523,7 @@ def specials(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = N
     out = []
     for low, high, kind in special_windows(trace):
         after = min(high + AFTER_SPECIAL_MS, end)
+        vortex = kind.removesuffix(" vortex") if kind.endswith(" vortex") else None
         swaps: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
         outs, backs = [], []
         for guid, (times, colours) in timelines.items():
@@ -532,7 +533,7 @@ def specials(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = N
             job = jobs.job(guid, low)
             for _, colour in changes:
                 swaps[job][colour] += 1
-            if job == "soak":
+            if job == "soak" and changes[0][1] == vortex and changes[0][0] <= high:
                 outs.append(changes[0][0] - low)
                 if len(changes) > 1:
                     backs.append(changes[1][0] - high)

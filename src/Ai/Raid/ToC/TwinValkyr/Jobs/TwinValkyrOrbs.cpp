@@ -389,7 +389,7 @@ bool TwinValkyrDodgeYields(PlayerbotAI* botAI)
     if (want.reason != TwinEssenceReason::Vortex || !TwinEssenceClickDue(bot, want))
         return false;
 
-    Creature* portal = GetEssencePortal(bot, want.colour);
+    Creature* portal = GetEssencePortal(bot, want.colour, true);
     return !portal || !VortexWalkFits(botAI, *state, bot->GetExactDist2d(portal));
 }
 }
