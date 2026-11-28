@@ -371,11 +371,10 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
     if (sector.valid)
     {
         std::optional<float> const ownSide =
-            bombFlee && !toward
-                ? std::optional<float>(Position::NormalizeOrientation(sector.centre + static_cast<float>(M_PI)))
-                : toward;
-        return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
-                       clearRadius, allowFire, false, ownSide, sirenScreen);
+            bombFlee ? std::optional<float>(Position::NormalizeOrientation(sector.centre + static_cast<float>(M_PI)))
+                     : toward;
+        return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt,
+                       bombFlee ? "frostbomb" : what, clearRadius, allowFire, false, ownSide, sirenScreen);
     }
 
     if (!fallbackUnfiltered)
@@ -1339,7 +1338,10 @@ bool MimironFrostBombAction::Execute(Event /*event*/)
         return false;
 
     float const gap = ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE - bot->GetExactDist2d(frostBomb);
-    std::optional<float> const lean = GetMimironPhase4BombLean(botAI, bot, frostBomb);
+    std::optional<float> lean = GetMimironPhase4BombLean(botAI, bot, frostBomb);
+    if (!lean)
+        lean = GetMimironPhase2BombLean(botAI, bot, frostBomb);
+
     return MoveAwayClearOfMines(frostBomb, gap, MovementPriority::MOVEMENT_FORCED, true, true,
                                 lean ? "frostbomb lean" : "frostbomb", ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE, true,
                                 false, lean);

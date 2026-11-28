@@ -855,7 +855,8 @@ def bomb_rows(trace: Trace) -> list[dict]:
                "short_clearance": 0, "walk_ins": collections.Counter(), "vx_moved": 0.0, "wide": 0,
                "wide_hits": 0, "sides": collections.Counter(), "band": 0, "fire_sweeps": 0, "far_sweeps": 0,
                "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0,
-               "phase4": phase_at(spans, when).startswith("P4"), "leans": 0, "unreached": collections.Counter(),
+               "phase4": phase_at(spans, when).startswith("P4"), "phase2": phase_at(spans, when).startswith("P2"),
+               "leans": 0, "unreached": collections.Counter(),
                "pulse_dead": 0, "fuse_pulses": 0, "fuse_victims": 0, "shock_legs": 0, "shock_hits": 0}
         rows.append(row)
         if row["phase4"]:
@@ -939,12 +940,20 @@ def bomb_rows(trace: Trace) -> list[dict]:
                     row["sides"][side] += 1
                     row["band"] += band
                     row["bearings"][clump].append(off_back)
-        if phase_at(spans, when).startswith("P2"):
+        if row["phase2"]:
             storm = [burst for burst in melee_bursts if seen <= burst["t"] <= seen + BOMB_STORM_MS]
             row["storm_casts"] = len(storm)
             row["storm_both"] = sum(1 for burst in storm if len(burst["clumps"]) == 2)
-        if row["phase4"]:
+        if row["phase2"] or row["phase4"]:
             row["leans"] = sum(1 for at in lean_sweeps if when <= at <= seen + FUSE_MS + 500)
+            for guid, unit in end_units.items():
+                if guid not in roster or not living(unit):
+                    continue
+                wet = [end_units[heal] for heal in heals if heal != guid and heal in end_units
+                       and living(end_units[heal]) and end_units[heal][6] >= DRY_MANA_PCT]
+                if wet and min(dist2((heal[1], heal[2]), (unit[1], unit[2])) for heal in wet) > HEAL_REACH:
+                    row["unreached"]["melee and tanks" if trace.role(guid) in ("melee", "tank") else "the rest"] += 1
+        if row["phase4"]:
             row["pulse_dead"] = sum(1 for at in pulse_deaths if when <= at < when + P4_BOMB_DEATHS_MS)
             casts: list[set] = []
             last = None
@@ -957,13 +966,6 @@ def bomb_rows(trace: Trace) -> list[dict]:
                 casts[-1].add(hit["d"])
             row["fuse_pulses"] = len(casts)
             row["fuse_victims"] = sum(len(victims) for victims in casts)
-            for guid, unit in end_units.items():
-                if guid not in roster or not living(unit):
-                    continue
-                wet = [end_units[heal] for heal in heals if heal != guid and heal in end_units
-                       and living(end_units[heal]) and end_units[heal][6] >= DRY_MANA_PCT]
-                if wet and min(dist2((heal[1], heal[2]), (unit[1], unit[2])) for heal in wet) > HEAL_REACH:
-                    row["unreached"]["melee and tanks" if trace.role(guid) in ("melee", "tank") else "the rest"] += 1
     return rows
 
 
@@ -1045,8 +1047,11 @@ def show_bomb(trace: Trace) -> None:
         walk_ins = ", ".join(f"{by} {n}" for by, n in row["walk_ins"].most_common())
         print(f"            walks into the live bomb {sum(row['walk_ins'].values())}"
               f"{f' ({walk_ins})' if walk_ins else ''}; VX-001 moved {row['vx_moved']:.0f} yd over the fuse")
+        unreached = ", ".join(f"{who} {row['unreached'][who]}" for who in ("melee and tanks", "the rest"))
+        if row["phase2"] and row["escapes"]:
+            print(f"            phase 2: escapes leaning to the healers {row['leans']}; out of every healer's reach at"
+                  f" the blast: {unreached}")
         if row["phase4"]:
-            unreached = ", ".join(f"{who} {row['unreached'][who]}" for who in ("melee and tanks", "the rest"))
             victims = row["fuse_victims"] / row["fuse_pulses"] if row["fuse_pulses"] else 0.0
             print(f"            phase 4: escapes leaning to the MK II's target {row['leans']}; out of every healer's"
                   f" reach at the blast: {unreached}; Hand Pulse over the fuse {row['fuse_pulses']} casts,"
@@ -1064,7 +1069,9 @@ def show_bomb(trace: Trace) -> None:
           f" from the other clump's slot; a clump's escapes are the"
           f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg;"
           f" a phase 4 leaning escape is a 'frostbomb lean ok' note, one whose fan centred on the bearing from the"
-          f" bomb to the MK II's target (a lean fallback ran straight away), and a bot is out of reach with no other healer at {DRY_MANA_PCT:.0f}% mana"
+          f" bomb to the MK II's target (a lean fallback ran straight away), a phase 2 one a melee or tank escape"
+          f" whose band sweep started from the bearing to the healers' centre, and a bot is out of reach with no"
+          f" other healer at {DRY_MANA_PCT:.0f}% mana"
           f" within {HEAL_REACH} yd; a leg into the MK II's Shock Blast reach is a phase 4 escape leg that starts"
           f" {SHOCK_REACH:.0f} yd or more off the MK II and passes within {SHOCK_REACH:.0f} yd of it, and a hit on it"
           f" a Shock Blast within {SHOCK_LEG_MS // 1000} s of the leg")
