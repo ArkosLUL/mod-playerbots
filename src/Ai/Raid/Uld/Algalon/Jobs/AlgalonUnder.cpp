@@ -206,14 +206,14 @@ uint8 FinisherRank(Player* member)
     }
 }
 
-Player* ElectFinisher(Group* group, AlgalonEncounterState const& state)
+Player* ElectFinisher(Group* group, AlgalonEncounterState const& state, ObjectGuid const& taken)
 {
     Player* best = nullptr;
     uint32 able = 0;
     for (ObjectGuid const& guid : state.starTeam)
     {
         Player* member = FindGroupMember(group, guid);
-        if (!IsBot(member) || !CanStayOut(member))
+        if (guid == taken || !IsBot(member) || !CanStayOut(member))
             continue;
 
         ++able;
@@ -230,10 +230,18 @@ void ValidateUnderFinish(Group* group, AlgalonEncounterState& state)
     AlgalonScanUnit const* finish = FindScanned(state.stars, state.finishLatch);
     if (finish && finish->under && BulkLeftHp(*finish) && state.starTeam.count(state.finisherLatch) &&
         CanStayOut(FindGroupMember(group, state.finisherLatch)))
+    {
+        ObjectGuid const cofinisher = state.cofinisherLatch;
+        if (!cofinisher.IsEmpty() &&
+            (!state.starTeam.count(cofinisher) || !CanStayOut(FindGroupMember(group, cofinisher))))
+            state.cofinisherLatch = ObjectGuid::Empty;
+
         return;
+    }
 
     state.finishLatch = ObjectGuid::Empty;
     state.finisherLatch = ObjectGuid::Empty;
+    state.cofinisherLatch = ObjectGuid::Empty;
 }
 
 uint32 FinishHandOverHp(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
@@ -243,18 +251,27 @@ uint32 FinishHandOverHp(AlgalonEncounterState const& state, AlgalonScanUnit cons
     return star.tickHp * ULDUAR_ALGALON_UNDER_FINISH_TICKS * members / pair;
 }
 
-bool HandOverFinish(Group* group, AlgalonEncounterState& state, AlgalonScanUnit const& star)
+void ElectCofinisher(Group* group, AlgalonEncounterState& state, int32 toCast)
+{
+    bool const late =
+        state.bigBangCount + 1 == ULDUAR_ALGALON_UNDER_COFINISH_BIG_BANG && toCast <= ULDUAR_ALGALON_UNDER_COFINISH_MS;
+    Player* cofinisher = late ? ElectFinisher(group, state, state.finisherLatch) : nullptr;
+    state.cofinisherLatch = cofinisher ? cofinisher->GetGUID() : ObjectGuid::Empty;
+}
+
+bool HandOverFinish(Group* group, AlgalonEncounterState& state, AlgalonScanUnit const& star, int32 toCast)
 {
     uint32 const left = BulkLeftHp(star);
     if (!state.finishLatch.IsEmpty() || !left || left > FinishHandOverHp(state, star))
         return false;
 
-    Player* finisher = ElectFinisher(group, state);
+    Player* finisher = ElectFinisher(group, state, ObjectGuid::Empty);
     if (!finisher)
         return false;
 
     state.finishLatch = star.guid;
     state.finisherLatch = finisher->GetGUID();
+    ElectCofinisher(group, state, toCast);
     if (state.bulkStar == star.guid)
         state.bulkStar = ObjectGuid::Empty;
 
@@ -291,6 +308,7 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
         state.bulkStar = ObjectGuid::Empty;
         state.finishLatch = ObjectGuid::Empty;
         state.finisherLatch = ObjectGuid::Empty;
+        state.cofinisherLatch = ObjectGuid::Empty;
     }
 
     PlanPairStar(state);
@@ -423,7 +441,11 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
     if (state.bigBangCasting || !state.nextBigBangMs)
         return nullptr;
 
-    if (latched && !HandOverFinish(group, state, *latched))
+    int32 const toCast = MsUntil(state.nextBigBangMs, now);
+    if (!state.finishLatch.IsEmpty() && state.finishStar.Get().IsEmpty() && state.cofinisherLatch.IsEmpty())
+        ElectCofinisher(group, state, toCast);
+
+    if (latched && !HandOverFinish(group, state, *latched, toCast))
         return latched;
 
     int32 work = 0;
@@ -431,11 +453,11 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
         if (star.under && BulkLeftHp(star))
             work += BulkWorkMs(state, star);
 
-    if (!latched && MsUntil(state.nextBigBangMs, now) > work + ULDUAR_ALGALON_UNDER_BULK_SLACK_MS)
+    if (!latched && toCast > work + ULDUAR_ALGALON_UNDER_BULK_SLACK_MS)
         return nullptr;
 
     AlgalonScanUnit const* next = PickBulkStar(state);
-    if (next && HandOverFinish(group, state, *next))
+    if (next && HandOverFinish(group, state, *next, toCast))
         next = PickBulkStar(state);
 
     if (!next)
