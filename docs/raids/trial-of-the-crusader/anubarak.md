@@ -1417,9 +1417,15 @@ personal burst is unrestricted.
 - Heroic phase 3's second wave outlives the 45 s timer. With the settle read in melee range (2026-11-28
   pools; a 5 yd cut before) the first dies inside 45 s in 12 of 15 two-submerge pulls, 34-42 s like CT,
   CU and CV (49-69 s before), its side's focus empty a median 29-38% of its held time (`--p3waves`; 57-60%
-  before). The next outlives the pull in 12 of 15, the first side tank dead 10-31 s after its landing,
-  its focus empty 46-55%, mostly `settling`: in melee range short of the 4 s hold (the kill CU's 28-35%,
-  dead in 42 s).
+  before). The next outlives the pull in 12 of 15, its first tank death a side tank's in 34 of 52 (the
+  main tank's 11), a median 12-20 s after its landing. It lands with him at a median 18% (CT, CU and
+  CV 9.4-15.4%) on side tanks that cast every long defensive they used in the 120 s before, as CT, CU
+  and CV's did (one cast under it: A 14 of 36, B 2 of 30, C 5 of 30). Its focus sits empty 46-55%
+  (the kill CU's 28-35%, dead in 42 s), though the 4 s hold runs no longer than under the first wave: a
+  side's first pick comes a median 4.0-4.2 s after its first burrower reaches the tank in A and B (CT,
+  CU and CV 8-10 s on the 5 yd cut). Each side holds only 8-25 s before the first tank death, so the
+  walk-in and that hold fill 34-82% of it, and after it the picks drop with each dead side tank and
+  settle again.
 - Heroic phase 3 main tank: C's bear, with one `tank` healer, died first of the tanks in 6 of C's 10
   phase 3s (A 3, B 2), Survival Instincts and Frenzied Regeneration gone in the first 25 s, then
   Barkskin alone. CT and CU's bear spent them the same way and lived 104-142 s, healed 13-15k/s plus
@@ -1921,8 +1927,9 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   samples its side tank held a burrower with the side's focus empty, by the best reason a held one
   gave: `left` (up after the swarm began, under a `leave` verdict), `walking` (out of the core's melee
   range of the tank, the leeway while both move), `settling` (in it short of the 4 s hold under 6 Expose
-  Weakness stacks), `unfrosted` (settled, off Permafrost past its free time) or `due`; the tank deaths
-  to the next landing, main or side.
+  Weakness stacks), `unfrosted` (settled, off Permafrost past its free time) or `due`, and that share up
+  to the wave's first tank death; per side the hold itself, from the first of the wave's burrowers in
+  its tank's reach to the focus first taking one; the tank deaths to the next landing, main or side.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd
