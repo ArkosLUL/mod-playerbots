@@ -255,13 +255,14 @@ own-side sweep. Only the bomb flee holds the band; the flames dodge keeps the sl
 **The band spot leans toward the healers.** The fuse holds a Heat Wave and a burst or two, and heal
 reach decides who lives through it: of 809 melee and tanks at the second bomb over three windows,
 those with no healer within 41.5 yd for half the fuse died at 13%, those in reach at 4.5%; out of
-reach and within 30° of the other clump 26%, in reach and apart 3%. Straight-away sweeps left 39% of
-band escapes out of reach at the blast, and no band spot does better than ~29% with the healers where
-they stood. `GetMimironPhase2BombLean` starts a melee or tank's band sweep from the bearing to the
-living healers' centre, snapped to the fan's 22.5° steps so it tries the same bearings in a new order
-and finds a band spot exactly when the plain sweep does (modelled 39% → 31% out of reach); noted
-`frostbomb lean`. The far pass ignores it and the unscreened sweep keeps its own-side start. Far
-escapes (a third of them) were 60% out of reach and held 28 of 64 deaths.
+reach and within 30° of the other clump 26%, in reach and apart 3%. Band escapes stood 34% out of
+reach at the blast; a model of the fan (band and floor only, healers where they stood) gives
+straight-away sweeps 39% and the best band spot ~29%. `GetMimironPhase2BombLean` starts a melee or
+tank's band sweep from the bearing to the living healers' centre, snapped to the fan's 22.5° steps so
+it tries the same bearings in a new order and finds a band spot exactly when the plain sweep does
+(modelled 39% → 31%); noted `frostbomb lean`. The fire resweep keeps it, the far pass ignores it, and
+the unscreened sweep keeps its own-side start, noted plain `frostbomb`. Far escapes (a third of them)
+were 60% out of reach and held 28 of 64 deaths.
 
 ## The dodge ladder and the movement lock
 
@@ -908,8 +909,8 @@ group order slots ⌊(i + ½)·n / k⌋ of that row's n, evenly across it (four 
 34-40° apart, so a pulse hits at most two), and ranged DPS the rest in group order, the row's gaps
 first; the slots themselves are unchanged. Measured on the row: 221 of 272 pairs of escaped melee
 and healer with mana in reach, no escape unreached (88). Healers inside the MK II's 18 yd flee its
-Shock Blast, about one a cast, casting as much inside the cast as outside it; a 20 yd row would cut those flights by
-a quarter (healers stand 13-29 yd off the MK II) and lose a tenth of the reach.
+Shock Blast, about one a cast, casting as much inside the cast as outside it; a 20 yd row would cut
+those flights by a quarter (healers stand 13-29 yd off the MK II) and lose a tenth of the reach.
 
 Phase 2 keeps plain group order, which seats the four test-pool healers last (indices 10-13 of 14), on
 one half of the 24 yd row. Its melee stand within 33 yd of it, but the second bomb's escapes do not

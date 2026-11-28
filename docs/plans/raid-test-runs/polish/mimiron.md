@@ -216,13 +216,15 @@ of bursts from a burst on its own escaped clump (3-6 melee a cast) plus 2-12k of
 valid (hard-mode P2), the bearing from the bomb to the living group healers' centre, snapped to
 `ULDUAR_MIMIRON_FLEE_FAN_STEP` off straight away so the band sweep tries the same bearings, nearest the
 healers first; `MimironFrostBombAction` takes it when the P4 lean is absent (`frostbomb lean`). The
-fire resweep keeps it; the unscreened sweep keeps its own-side start (`ownSide` for every bomb flee). A
-real healer counts in the centre like a bot; 10 and 25 alike; normal mode has no bomb.
+fire resweep keeps it; the unscreened sweep keeps its own-side start (`ownSide` for every bomb flee)
+and its plain `frostbomb` note. A real healer counts in the centre like a bot; 10 and 25 alike; normal
+mode has no bomb.
 
 **Reader:** `--bomb` prints per phase 2 bomb its `frostbomb lean ok` escapes and the bots out of every
-healer's reach at the blast (melee and tanks, the rest); a test. Baseline, second bomb: melee and tanks
-out of reach 112, 108, 99 of 281, 220, 211 inside (windows 64-66; 66: A 25, B 29, C 45). Findings doc:
-§ "The band spot leans toward the healers", the P2 healer seating, the `flee` row, `--bomb`.
+healer's reach at the blast (melee and tanks, the rest); a test. Baseline, second bomb (a sampled bomb
+cast 40-60 s into P2, 22 in 66): melee and tanks out of reach 112, 108, 99 of 281, 220, 211 inside
+(windows 64-66; 66: A 25, B 29, C 45). Findings doc: § "The band spot leans toward the healers", the
+P2 healer seating, the `flee` row, `--bomb`.
 
 **Next window:** `frostbomb lean ok` on most second-bomb melee band escapes; second-bomb melee and tanks
 out of reach at the blast under 99 (model ~85); melee deaths in the 16 s from it under 17, P2 melee

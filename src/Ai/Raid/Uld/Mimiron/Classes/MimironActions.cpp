@@ -373,8 +373,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         std::optional<float> const ownSide =
             bombFlee ? std::optional<float>(Position::NormalizeOrientation(sector.centre + static_cast<float>(M_PI)))
                      : toward;
-        return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
-                       clearRadius, allowFire, false, ownSide, sirenScreen);
+        return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt,
+                       bombFlee ? "frostbomb" : what, clearRadius, allowFire, false, ownSide, sirenScreen);
     }
 
     if (!fallbackUnfiltered)
