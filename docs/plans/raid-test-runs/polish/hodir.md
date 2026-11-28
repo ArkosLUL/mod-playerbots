@@ -197,4 +197,4 @@ cloud rallies and the shelter put ranged 156-181 bot-seconds a pull at 25.
 normal and hard mode. A real player is never moved; a real tank's threat counts toward the top tank, and a real
 carrier's rally is left where the player put it.
 
-**Shared code touched:** none.
+**Shared code touched:** none (`tests/test_botobs.py` gains Hodir reader tests only).
