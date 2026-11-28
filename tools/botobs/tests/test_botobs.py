@@ -1328,6 +1328,13 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(hodir.mark_at(marks, 8999), "block")
         self.assertIsNone(hodir.mark_at([], 5000))
 
+    def test_the_shelter_then_a_cloud_then_the_gather_outrank_a_stale_stand(self):
+        self.assertEqual(hodir.placed_by("starlight", True, True, "in"), "shelter")
+        self.assertEqual(hodir.placed_by("block", False, True, "walk"), "cloud")
+        self.assertEqual(hodir.placed_by("fire", False, False, "in"), "gather")
+        self.assertEqual(hodir.placed_by("fire", False, False, "wait"), "fire")
+        self.assertEqual(hodir.placed_by(None, False, False, None), "?")
+
     def test_stand_shares_sum_by_stand_largest_first(self):
         whole, shares = hodir.stand_shares([(250, "block"), (250, "starlight"), (500, "block")])
         self.assertEqual(whole, 1000)

@@ -97,7 +97,7 @@ cache kept against 238k and 11 of 18 (boss doc § Pace). `--pace` prints the gap
 - Gathering receivers on a tank carrier's live spot (R14): not proposed; the tank moves with him, melee would stand
   in front of him through Frozen Blows windows, and parry haste on Hodir is unchecked.
 - Fire hold leash 25 → 35 at 10 (R15): not proposed; ~+24 s held fire a pull, ~+1.2k.
-- Starlight stands rejected from melee range plus their 1 yd tolerance (R17): not proposed; only ~26% of ranged
+- Starlight stands rejected from melee range plus their 1 yd tolerance (R17): not proposed; only 20-28% of ranged
   Starlight time in his reach sits at that edge, the rest 3-9 yd where he walked onto them.
 
 **User answers in force:**
@@ -155,27 +155,31 @@ ranged threat pulls, every one in a cache miss.
 
 **Root cause: ranged stand inside his 10.33 yd melee range, where 110% pulls him** (`ThreatManager::ReselectVictim`,
 `ThreatManager.cpp:690-697`). `--aggro` over w61-w63: ranged in his reach 127-165 bot-seconds a pull at 25 (w61),
-156-181 (w63, C highest with its eighth breaker), 36-44 / 49-72 at 10; by `hodir.stand` block 37-50% (the position
-node stands down for breakers, R5) and Starlight 32-45% (mostly 3-9 yd from him: he walked onto them). 24 of the 27
-times he turned on a ranged after 0:05 with both tanks up began inside 10.5 yd, 21 on warlocks. Deaths:
+156-181 (w63, C highest with its eighth breaker), 36-44 / 49-72 at 10; by stand at 25 block 36-38% (the position
+node stands down for breakers, R5), Starlight 21-23% (mostly 3-9 yd from him: he walked onto them), shelter 15%,
+cloud or gather walks 11-13%; at 10 shelter 24-33%, block 15-31%, Starlight 16-25%. 24 of the 27 times he turned on a
+ranged after 0:05 with both tanks up began inside 10.5 yd, 21 on warlocks; 8 of all 30 ranged turns began in the
+shelter during the cast. Deaths:
 - 25n uld9 (`603_9_hodir_1795863201`): destro warlock carrying a cloud walked its rally (`hodir spread storm cloud`
   0:59.09) to 8.6 yd of him; one 27,354 melee hit at 0:59.726, between two snapshots on the paladin.
 - 25n uld18 (`603_18_hodir_1795863213`): fire mage breaking a block, still while he came 27.7 → 1.4 yd (0:58-1:01);
   turned on at 1:08.07 at 3.4 yd, swing 1:08.28.
-- 10n uld9 (`603_82_hodir_1795863445`): affliction warlock at a fire stand 10.2-10.4 yd off, turned on at 0:56.25
-  (Storm Power 0:56.26), held 8.8 s; taunts at 1:01.4-1:02.9, after three at 0:53.3-0:53.9, never took him off;
-  swing 1:04.91. Taunt DR: his `flags_extra` 524289 carries 0x80000
-  (`data/sql/base/db_world/creature_template.sql:26403`; no update clears it).
+- 10n uld9 (`603_82_hodir_1795863445`): affliction warlock in the shelter through the first cast (0:48.7-0:57.7,
+  `hodir move snowpacked icicle` 0:52.6), 10.2-10.4 yd off, turned on at 0:53.2 and 0:56.25 (Storm Power 0:56.26),
+  held 8.8 s; taunts at 1:01.4-1:02.9, after three at 0:53.3-0:53.9, never took him off; swing 1:04.91. Taunt
+  DR: his `flags_extra` 524289 carries 0x80000 (`data/sql/base/db_world/creature_template.sql:26403`; no update
+  clears it).
 
 **Classification: plan changes** (where ranged stand, a threat rule), so no strategy code. Reader: `--aggro`
-(`turned_on`, `mark_at`, `stand_shares`, tested). Boss doc: breaker and fill paragraphs, § Pace 10-man, reader
-paragraph, Still open (threat pulls, taunt DR); `raid-mechanics-lessons.md` names Hodir among the taunt-DR bosses.
+(`turned_on`, `mark_at`, `placed_by`, `stand_shares`, tested). Boss doc: breaker and fill paragraphs, § Pace 10-man,
+reader paragraph, Still open (threat pulls, taunt DR); `raid-mechanics-lessons.md` names Hodir among the taunt-DR
+bosses.
 
 **Questions (user).**
 1. *The 10-man cache (your R15 Q3).* R16 nearly doubled the 10-man's Storm Power, and kills now keep the cache
    5 / 4 / 4 of 10, at the line you set. The 17 misses are a median 3.1k short, and what is left sits in the
-   roster, not in Hodir's code. (a) waive the cache for the 10-man check (it passes on clean kills, 30 of 30); (b) change the
-   10-man DPS pick (outside Hodir: Replenishment, a mage that keeps mana). *Recommended: (a).*
+   roster, not in Hodir's code. (a) waive the cache for the 10-man check (it passes on clean kills, 30 of 30);
+   (b) change the 10-man DPS pick (outside Hodir: Replenishment, a mage that keeps mana). *Recommended: (a).*
 2. *C's eighth breaker.* At 25 R16 changed only C (9 ranged: 8 early breakers, not 7). The eighth breaks the second
    druid block while shaman blocks are up and frees no shaman sooner, ~3-4k. (a) keep; (b) once both mages are free,
    breakers past the two-on-him floor take only shaman seats: C goes back to 7 there, nothing changes at 10 or in A
@@ -183,8 +187,10 @@ paragraph, Still open (threat pulls, taunt DR); `raid-mechanics-lessons.md` name
 3. *Ranged inside his melee range.* 110% of the tank's threat pulls him there, and rescue taunts can meet his taunt
    DR; three deaths in w63, all in cache misses. (a) keep; (b) a ranged bot inside his melee range + 2 yd holding
    90%+ of the top tank's threat on him steps out to the nearest spot outside it that still reaches its target,
-   breakers and Starlight stands included; (c) the same for every ranged, whatever its threat. *Recommended: (b)*:
-   only the dealers near the top pay the walk, and warlocks were 21 of 27 turns.
+   breakers and Starlight stands included; (c) the same for every ranged, whatever its threat. Neither reaches the
+   shelter, where a bot that steps out during the cast is frozen: 8 of the 30 ranged turns over w61-w63 began
+   there, w63's 10-man death among them. *Recommended: (b)*: only the dealers near the top pay the walk, and
+   warlocks were 21 of 27 turns.
 
 **Next window should show:** no Hodir strategy change; a window on this code re-reads C's 25n cache on a second
 build sample and tests nothing new.

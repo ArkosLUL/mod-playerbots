@@ -769,6 +769,16 @@ def mark_at(marks: list[tuple[int, str]], when: int) -> str | None:
     return marks[index][1] if index >= 0 else None
 
 
+def placed_by(stand: str | None, sheltering: bool, carrying: bool, gather: str | None) -> str:
+    if sheltering:
+        return "shelter"
+    if carrying:
+        return "cloud"
+    if gather in ("walk", "in"):
+        return "gather"
+    return stand or "?"
+
+
 def stand_shares(samples: list[tuple[int, str]]) -> tuple[int, list[tuple[str, float]]]:
     held: collections.Counter = collections.Counter()
     for ms, stand in samples:
@@ -2029,7 +2039,18 @@ def show_aggro(trace: Trace) -> None:
     stands: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in notes(trace, "hodir.stand"):
         stands[rec["g"]].append((rec["t"], str(rec.get("txt", ""))))
-    deaths = {death["g"]: death for death in combat_deaths(trace)}
+    gathers: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "hodir.gather"):
+        gathers[rec["g"]].append((rec["t"], str(rec.get("txt", ""))))
+    casts = freeze_casts(trace, boss)
+    clouds = aura_spans(trace, SPELL_STORM_CLOUD)
+    deaths = sorted(combat_deaths(trace), key=lambda death: death["t"])
+
+    def placed(guid: int, when: int) -> str:
+        return placed_by(mark_at(stands.get(guid, []), when),
+                         any(cast <= when < cast + FREEZE_LANDS_MS for cast in casts),
+                         any(low <= when < high for low, high in clouds.get(guid, [])),
+                         mark_at(gathers.get(guid, []), when))
 
     def gap(guid: int, when: int) -> float | None:
         him = at(trace, boss, when)
@@ -2037,30 +2058,30 @@ def show_aggro(trace: Trace) -> None:
         return math.dist(him[:2], spot[:2]) if him and spot else None
 
     def died_by(guid: int, when: int) -> str:
-        death = deaths.get(guid)
-        return f"  died {clock(death['t'])}" if death and 0 <= death["t"] - when <= AGGRO_DEATH_MS else ""
+        death = next((death for death in deaths
+                      if death["g"] == guid and 0 <= death["t"] - when <= AGGRO_DEATH_MS), None)
+        return f"  died {clock(death['t'])}" if death else ""
 
     roles = collections.Counter(trace.role(target) for _, _, target in turns)
     lost = {target for start, _, target in turns if died_by(target, start)}
-    print(f"  turned on a raider {len(turns)} times: {role_split(roles) or 'none'}; {len(lost)} of them died within"
-          f" {AGGRO_DEATH_MS // 1000} s")
+    print(f"  turned on a raider {len(turns)} times: {role_split(roles) or 'none'}; {len(lost)} raider(s) died within"
+          f" {AGGRO_DEATH_MS // 1000} s of one")
     for start, stop, target in turns:
         yards = gap(target, start)
-        stand = mark_at(stands.get(target, []), start)
+        stand = placed(target, start)
         print(f"    {clock(start)}  {trace.name(target):10} {trace.role(target):6} {classes.get(target, '?'):12}"
               f" {'?' if yards is None else f'{yards:4.1f}'} yd  for {(stop - start) / 1000:4.1f}s"
-              + (f"  stand {stand}" if stand else "") + died_by(target, start))
+              + (f"  stand {stand}" if stand != "?" else "") + died_by(target, start))
 
-    between = [death for death in deaths.values()
+    between = [death for death in deaths
                if death_mechanic(death) in AGGRO_BLOWS and trace.role(death["g"]) not in ("tank", "?")
                and not any(target == death["g"] and start <= death["t"] <= stop + AGGRO_DEATH_MS
                            for start, stop, target in turns)]
-    for death in sorted(between, key=lambda d: d["t"]):
+    for death in between:
         yards = gap(death["g"], death["t"])
         print(f"  killed by him between samples: {clock(death['t'])} {trace.name(death['g'])}"
               f" {trace.role(death['g'])} {classes.get(death['g'], '?')}"
-              f" {'?' if yards is None else f'{yards:.1f}'} yd,"
-              f" stand {mark_at(stands.get(death['g'], []), death['t']) or '?'}")
+              f" {'?' if yards is None else f'{yards:.1f}'} yd, stand {placed(death['g'], death['t'] - SNAPSHOT_MS)}")
 
     ranged = {guid for guid in roster if trace.role(guid) == "ranged"}
     stop = min(end, DEADLINE_MS)
@@ -2078,10 +2099,10 @@ def show_aggro(trace: Trace) -> None:
         for row in snap.get("u", []):
             if row[0] in ranged and len(row) > 5 and row[5] > 0 \
                     and math.dist(row[1:3], him[1:3]) < HODIR_MELEE_RANGE:
-                samples.append((step, mark_at(stands.get(row[0], []), when) or "?"))
+                samples.append((step, placed(row[0], when)))
     whole, shares = stand_shares(samples)
     print(f"  ranged inside his melee range 0-{clock(stop)[:4]}: {whole / 1000:.0f} bot-seconds"
-          + ("; by hodir.stand " + ", ".join(f"{stand} {share * 100:.0f}%" for stand, share in shares)
+          + ("; by stand " + ", ".join(f"{stand} {share * 100:.0f}%" for stand, share in shares)
              if shares else ""))
 
 
@@ -2235,7 +2256,7 @@ SECTIONS = (
     ("deaths", "each death's killing spell, Biting Cold stacks and Frozen Blows window, bots idle since the pull",
      show_deaths),
     ("tanks", "per Frozen Blows window: his time on each tank, swings, defensives cast", show_tanks),
-    ("aggro", "raiders other than a tank he turned on, ranged inside his melee range by hodir.stand", show_aggro),
+    ("aggro", "raiders other than a tank he turned on, ranged inside his melee range by stand", show_aggro),
 )
 
 

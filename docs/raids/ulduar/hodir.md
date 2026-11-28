@@ -537,8 +537,8 @@ for **22%**.
   nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user): a 10-man
   cloud's leash held a mean 2.2 against 4 charges, and 58 of 111 ran out of time with charges left
   (window 61b). Live (window 63) it latched 4-6 dealers a pull at 10 and 12-13 at 25, 66-87% of them
-  buffed by that cloud; clouds timing out with charges left fell to 56 of 163 at 10 and 31 of 301 at
-  25 (60 of 314), and 25-man pace rose 6-10k in the two rosters it alone changed. ~80% of its
+  buffed by that cloud; clouds timing out with charges left fell to 56 of 163 at 10 and from 60 of
+  314 to 31 of 301 at 25, and 25-man pace rose 6-10k in the two rosters it alone changed. ~80% of its
   latches at 10 and ~2/3 at 25 cross groups (a ranged bot to a melee carrier, a melee one to a
   ranged or healer carrier), and ~1 a pull at 25 takes a dealer from the leash of a second cloud
   landing within 3 s: the first latch holds. A leash tested
@@ -759,9 +759,11 @@ bot, `hodir.receiver` the carrier it is latched on or `none`;
 `--rates` gives the damage dealers' rate on Hodir per role by the buffs they held (Storm Power, fire,
 Starlight, alone or together) and their Storm Power bot-seconds over 0-3:00;
 `--aggro` lists each run of his snapshot target on a raider other than a tank from 0:05 (role,
-class, gap to him, length, its `hodir.stand`, a death within 12 s), the melee or swing deaths no run
+class, gap to him, length, its stand, a death within 12 s), the melee or swing deaths no run
 covers (he turned and hit between two snapshots), and ranged bot-seconds inside his melee range over
-0-3:00 by `hodir.stand`;
+0-3:00 by stand. A stand reads `shelter` through a Flash Freeze cast, `cloud` while carrying one,
+`gather` while `hodir.gather` reads `walk` or `in`, else `hodir.stand`, which only the position
+node writes, so it goes stale under all three;
 `--buffs` adds ranged in a legal fire over the first fire window and 0-3:00, and the fire latch's runs
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
@@ -860,11 +862,14 @@ landed; from the first fire it covers that fire's window to the landing. The pul
 ## Still open
 
 - **Ranged pull him inside his melee range.** They stand within its 10.33 yd 127-181 bot-seconds a
-  pull at 25 and 36-72 at 10 (windows 61-63, `--aggro`), 37-50% of it breaking a block (the position
-  node stands down for breakers) and 32-45% at a Starlight stand he walked onto, mostly 3-9 yd from
-  him, not at the stand's edge. 24 of the 27 times he turned on a ranged after the opening with both
-  tanks up began inside 10.5 yd, 21 of them on warlocks; three of those died at 1:04-1:15, and a
-  fourth ranged he turned on and killed between two snapshots at 0:59. `neglect threat` keeps
+  pull at 25 and 36-72 at 10 (windows 61-63, `--aggro`). At 25, 36-38% of it is breaking a block
+  (the position node stands down for breakers), 21-23% at a Starlight stand he walked onto, mostly
+  3-9 yd from him, not at the stand's edge, and 15% in the Flash Freeze shelter; at 10 the shelter
+  holds 24-33%, blocks 15-31%, Starlight 16-25%. 24 of the 27 times he turned on a ranged after the
+  opening with both tanks up began inside 10.5 yd, 21 of them on warlocks; three of those died at
+  1:04-1:15, and a fourth ranged, walking its Storm Cloud rally, he turned on and killed between two
+  snapshots at 0:59. 8 of all 30 ranged turns began in the shelter during the cast, where a bot
+  stepping out is frozen. `neglect threat` keeps
   dealers casting at any threat, and each Frozen Blows taunt only matches top threat
   ([targeting](#traps)), so a dealer in his reach needs just 10% over the tank, and the rescue taunt
   can meet his taunt DR (below).
