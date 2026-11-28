@@ -54,11 +54,11 @@ ToCEncounter ToCLiveEncounter(PlayerbotAI* botAI);
 
 bool ToCGateOpen(PlayerbotAI* botAI, uint32 encounterId);
 bool ToCGateLive(PlayerbotAI* botAI, uint32 encounterId);
-inline constexpr EncounterGate ToCGate{&ToCGateOpen, &ToCGateLive};
+inline constexpr EncounterGate ToCGate{&ToCGateOpen, &ToCGateLive, nullptr};
 
 bool ToCRaidWideGateOpen(PlayerbotAI* botAI, uint32 encounterId);
 bool ToCRaidWideGateLive(PlayerbotAI* botAI, uint32 encounterId);
-inline constexpr EncounterGate ToCRaidWideGate{&ToCRaidWideGateOpen, &ToCRaidWideGateLive};
+inline constexpr EncounterGate ToCRaidWideGate{&ToCRaidWideGateOpen, &ToCRaidWideGateLive, nullptr};
 
 bool ToCEncounterOfName(std::string const& name, ToCEncounter& encounter);
 

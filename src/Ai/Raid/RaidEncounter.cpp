@@ -7,6 +7,7 @@
 #include "RaidEncounter.h"
 
 #include <algorithm>
+#include <cassert>
 #include <typeinfo>
 
 #include "AiObjectContext.h"
@@ -123,6 +124,31 @@ namespace
         return states;
     }
 
+    // Boss state only moves on a pull, a wipe or a kill, so one read of all of them serves every gate the
+    // pass asks. Ulduar alone asks for about 180 triggers.
+    Rules::BossStates const& PassBossStates(PlayerbotAI* botAI)
+    {
+        thread_local uint32 readInPass = 0;
+        thread_local Rules::BossStates states;
+
+        uint32 const pass = CurrentGatePass(botAI);
+        if (readInPass != pass)
+        {
+            states = ReadBossStates(botAI);
+            readInPass = pass;
+        }
+
+        return states;
+    }
+
+    bool ItemOpen(PlayerbotAI* botAI, EncounterGate const& gate, uint32 encounterId, bool (*where)(PlayerbotAI*))
+    {
+        if (gate.open(botAI, encounterId))
+            return true;
+
+        return where && gate.betweenPulls && gate.betweenPulls(botAI, encounterId) && where(botAI);
+    }
+
     bool BotHasRole(PlayerbotAI* botAI, Rules::RoleMask role)
     {
         Player* bot = botAI->GetBot();
@@ -207,13 +233,14 @@ namespace
     public:
         EncounterRuleMultiplier(PlayerbotAI* botAI, char const* name, std::shared_ptr<Rules::Rule const> rule,
                                 Rules::RoleMask roles, EncounterDefinition::Predicate predicate, EncounterGate gate,
-                                uint32 encounterId)
+                                uint32 encounterId, EncounterDefinition::Predicate where)
             : EncounterMultiplier(botAI, name),
               _rule(std::move(rule)),
               _roles(roles),
               _predicate(predicate),
               _gate(gate),
-              _encounterId(encounterId)
+              _encounterId(encounterId),
+              _where(where)
         {
         }
 
@@ -228,7 +255,7 @@ namespace
 
             auto const hasRole = [&](Rules::RoleMask role) { return BotHasRole(botAI, role); };
             return Rules::Evaluate(
-                cares, [&] { return _gate.open(botAI, _encounterId); },
+                cares, [&] { return ItemOpen(botAI, _gate, _encounterId, _where); },
                 [&] { return Rules::RoleMatches(_roles, hasRole); }, [&] { return _predicate(botAI); });
         }
 
@@ -238,19 +265,21 @@ namespace
         EncounterDefinition::Predicate _predicate;
         EncounterGate _gate;
         uint32 _encounterId;
+        EncounterDefinition::Predicate _where;
     };
 
     class EncounterGatedMultiplier : public EncounterMultiplier
     {
     public:
         EncounterGatedMultiplier(PlayerbotAI* botAI, Multiplier* inner, Rules::FamilyMask families, EncounterGate gate,
-                                 uint32 encounterId, bool live)
+                                 uint32 encounterId, bool live, EncounterDefinition::Predicate where)
             : EncounterMultiplier(botAI, inner->getName()),
               _inner(inner),
               _families(families),
               _gate(gate),
               _encounterId(encounterId),
-              _live(live)
+              _live(live),
+              _where(where)
         {
         }
 
@@ -261,7 +290,7 @@ namespace
         float GetValue(Action* action) override
         {
             if (!action || !Cares(action) ||
-                !(_live ? _gate.live(botAI, _encounterId) : _gate.open(botAI, _encounterId)))
+                !(_live ? _gate.live(botAI, _encounterId) : ItemOpen(botAI, _gate, _encounterId, _where)))
                 return 1.0f;
 
             return _inner->GetValue(action);
@@ -273,6 +302,7 @@ namespace
         EncounterGate _gate;
         uint32 _encounterId;
         bool _live;
+        EncounterDefinition::Predicate _where;
     };
 
     constexpr uint32 UNIT_GATE_RESCAN_MS = 1000;
@@ -356,22 +386,12 @@ namespace
 
 bool BossStateGateOpen(PlayerbotAI* botAI, uint32 encounterId)
 {
-    if (!botAI)
-        return true;
+    return !botAI || Rules::BetweenPulls(PassBossStates(botAI), encounterId);
+}
 
-    // Boss state only moves on a pull, a wipe or a kill, so one read of all of them serves every gate the
-    // pass asks. Ulduar alone asks for about 180 triggers.
-    thread_local uint32 readInPass = 0;
-    thread_local Rules::BossStates states;
-
-    uint32 const pass = CurrentGatePass(botAI);
-    if (readInPass != pass)
-    {
-        states = ReadBossStates(botAI);
-        readInPass = pass;
-    }
-
-    return Rules::GateOpen(states, encounterId);
+bool BossStateGateBetweenPulls(PlayerbotAI* botAI, uint32 encounterId)
+{
+    return !botAI || Rules::BetweenPulls(PassBossStates(botAI), encounterId);
 }
 
 bool BossStateGateLive(PlayerbotAI* botAI, uint32 encounterId)
@@ -445,11 +465,12 @@ uint32 EncounterTriggerPassId(PlayerbotAI* botAI)
 // Name and check interval come off the inner trigger: Engine::ProcessTriggers calls needCheck on this
 // object, so the default interval of 1 would quietly run every throttled trigger every tick.
 EncounterGatedTrigger::EncounterGatedTrigger(PlayerbotAI* botAI, Trigger* inner, EncounterGate gate,
-                                             uint32 encounterId, char const* traceName)
+                                             uint32 encounterId, bool (*where)(PlayerbotAI*), char const* traceName)
     : Trigger(botAI, inner ? inner->getName() : "trigger", inner ? inner->getCheckInterval() : 1),
       _inner(inner),
       _gate(gate),
       _encounterId(encounterId),
+      _where(where),
       _traceName(traceName)
 {
 }
@@ -458,7 +479,7 @@ EncounterGatedTrigger::~EncounterGatedTrigger() { delete _inner; }
 
 Event EncounterGatedTrigger::Check()
 {
-    if (!_inner || !_gate.open(botAI, _encounterId))
+    if (!_inner || !ItemOpen(botAI, _gate, _encounterId, _where))
         return Event();
 
     Event event = [this]()
@@ -478,7 +499,10 @@ Event EncounterGatedTrigger::Check()
     return event;
 }
 
-bool EncounterGatedTrigger::IsActive() { return _inner && _gate.open(botAI, _encounterId) && _inner->IsActive(); }
+bool EncounterGatedTrigger::IsActive()
+{
+    return _inner && ItemOpen(botAI, _gate, _encounterId, _where) && _inner->IsActive();
+}
 
 bool EncounterGatedTrigger::IsBuffTrigger() { return _inner && _inner->IsBuffTrigger(); }
 
@@ -620,6 +644,15 @@ EncounterDefinition::EncounterDefinition(uint32 encounterId, EncounterGate gate,
     EncounterBuilder builder(*this);
     define(builder);
 
+#ifndef NDEBUG
+    std::unordered_map<std::string, Predicate> whereOf;
+    for (Row const& row : _rows)
+    {
+        auto const [found, added] = whereOf.try_emplace(row.trigger, row.where);
+        assert(added || found->second == row.where);
+    }
+#endif
+
     std::vector<std::string> movers;
     for (Row const& row : _rows)
         if (row.flag == EncounterRow::Mover)
@@ -636,9 +669,10 @@ void EncounterDefinition::RegisterTriggers(std::unordered_map<std::string, Trigg
         TriggerCreator inner = row.makeTrigger;
         EncounterGate const gate = _gate;
         uint32 const encounterId = _encounterId;
+        Predicate const where = row.where;
         char const* traceName = _traceName;
-        creators[row.trigger] = [inner, gate, encounterId, traceName](PlayerbotAI* botAI) -> Trigger*
-        { return new EncounterGatedTrigger(botAI, inner(botAI), gate, encounterId, traceName); };
+        creators[row.trigger] = [inner, gate, encounterId, where, traceName](PlayerbotAI* botAI) -> Trigger*
+        { return new EncounterGatedTrigger(botAI, inner(botAI), gate, encounterId, where, traceName); };
     }
 }
 
@@ -688,9 +722,32 @@ void EncounterDefinition::AddMultipliers(PlayerbotAI* botAI, std::vector<Multipl
     multipliers.insert(multipliers.end(), made.begin(), made.end());
 }
 
+void EncounterDefinition::NoteFightEnd(PlayerbotAI* botAI) const
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    uint32 const instanceId = bot ? bot->GetInstanceId() : 0;
+    if (!instanceId)
+        return;
+
+    if (_gate.live(botAI, _encounterId))
+    {
+        _wasLive.For(instanceId) = true;
+        return;
+    }
+
+    if (!_wasLive.Find(instanceId))
+        return;
+
+    _wasLive.Reset(instanceId);
+    _onFightEnd(botAI);
+}
+
 void EncounterDefinition::OnTick(PlayerbotAI* botAI) const
 {
-    if (!_tick || !_gate.open(botAI, _encounterId))
+    if (_onFightEnd)
+        NoteFightEnd(botAI);
+
+    if (!_tick || !ItemOpen(botAI, _gate, _encounterId, _tickWhere))
         return;
 
     PerfMonitorOperation* pmo =
@@ -706,8 +763,8 @@ void EncounterDefinition::OnTick(PlayerbotAI* botAI) const
 void EncounterBuilder::Node(std::string trigger, EncounterDefinition::TriggerCreator makeTrigger, std::string action,
                             EncounterDefinition::ActionCreator makeAction, float priority, EncounterRow flag)
 {
-    _definition._rows.push_back(
-        {std::move(trigger), std::move(makeTrigger), std::move(action), std::move(makeAction), priority, flag});
+    _definition._rows.push_back({std::move(trigger), std::move(makeTrigger), std::move(action), std::move(makeAction),
+                                 priority, flag, _where});
 }
 
 void EncounterBuilder::OwnMovement(char const* name, RoleMask roles, Predicate predicate, FamilyMask keep,
@@ -734,7 +791,22 @@ void EncounterBuilder::Exclusive(char const* name, RoleMask roles, Predicate pre
     AddRule(name, roles, predicate, Rules::Exclusive(families, std::move(names)), false);
 }
 
-void EncounterBuilder::Tick(EncounterDefinition::TickFn tick) { _definition._tick = tick; }
+void EncounterBuilder::Tick(EncounterDefinition::TickFn tick)
+{
+    _definition._tick = tick;
+    _definition._tickWhere = _where;
+}
+
+void EncounterBuilder::BetweenPulls(Predicate where, EncounterDefinition::Define define)
+{
+    assert(where && !_where && _definition._gate.betweenPulls);
+
+    _where = where;
+    define(*this);
+    _where = nullptr;
+}
+
+void EncounterBuilder::OnFightEnd(EncounterDefinition::TickFn reset) { _definition._onFightEnd = reset; }
 
 void EncounterBuilder::AddRule(char const* name, RoleMask roles, Predicate predicate, Rules::Rule rule, bool moverRows)
 {
@@ -744,16 +816,20 @@ void EncounterBuilder::AddRule(char const* name, RoleMask roles, Predicate predi
 
     EncounterGate const gate = _definition._gate;
     uint32 const encounterId = _definition._encounterId;
+    Predicate const where = _where;
     _definition._multipliers.push_back(
-        [name, roles, predicate, shared, gate, encounterId](PlayerbotAI* botAI) -> ::Multiplier*
-        { return new EncounterRuleMultiplier(botAI, name, shared, roles, predicate, gate, encounterId); });
+        [name, roles, predicate, shared, gate, encounterId, where](PlayerbotAI* botAI) -> ::Multiplier*
+        { return new EncounterRuleMultiplier(botAI, name, shared, roles, predicate, gate, encounterId, where); });
 }
 
 void EncounterBuilder::HandWritten(FamilyMask families, EncounterDefinition::MultiplierCreator make, bool live)
 {
+    assert(!live || !_where);
+
     EncounterGate const gate = _definition._gate;
     uint32 const encounterId = _definition._encounterId;
+    Predicate const where = _where;
     _definition._multipliers.push_back(
-        [families, make, gate, encounterId, live](PlayerbotAI* botAI) -> ::Multiplier*
-        { return new EncounterGatedMultiplier(botAI, make(botAI), families, gate, encounterId, live); });
+        [families, make, gate, encounterId, live, where](PlayerbotAI* botAI) -> ::Multiplier*
+        { return new EncounterGatedMultiplier(botAI, make(botAI), families, gate, encounterId, live, where); });
 }

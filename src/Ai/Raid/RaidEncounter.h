@@ -17,25 +17,29 @@
 #include "Multiplier.h"
 #include "ObjectGuid.h"
 #include "RaidEncounterRules.h"
+#include "RaidInstanceState.h"
 #include "Trigger.h"
 
 class Action;
 class Creature;
 class PlayerbotAI;
 
-// Open: the encounter's mechanics may run. Live: the encounter itself is in progress. A raid strategy
-// registers every boss at once, so without a gate every boss's mechanics run on every pull.
+// Open: the encounter's mechanics may run. Live: the encounter itself is in progress. Between pulls:
+// what EncounterBuilder::BetweenPulls items also need, null on a gate that has no such window. A raid
+// strategy registers every boss at once, so without a gate every boss's mechanics run on every pull.
 struct EncounterGate
 {
     bool (*open)(PlayerbotAI* botAI, uint32 encounterId);
     bool (*live)(PlayerbotAI* botAI, uint32 encounterId);
+    bool (*betweenPulls)(PlayerbotAI* botAI, uint32 encounterId);
 };
 
-// Keyed by the InstanceScript boss index, rule in RaidEncounterRules::GateOpen. Gate on the fight, not
-// the unit: an add a boss calls in (Sartharion's drakes) never starts an encounter of its own.
+// Keyed by the InstanceScript boss index, rules in RaidEncounterRules::FightLive and BetweenPulls. Gate on
+// the fight, not the unit: an add a boss calls in (Sartharion's drakes) never starts an encounter of its own.
 bool BossStateGateOpen(PlayerbotAI* botAI, uint32 encounterId);
 bool BossStateGateLive(PlayerbotAI* botAI, uint32 encounterId);
-inline constexpr EncounterGate BossStateGate{&BossStateGateOpen, &BossStateGateLive};
+bool BossStateGateBetweenPulls(PlayerbotAI* botAI, uint32 encounterId);
+inline constexpr EncounterGate BossStateGate{&BossStateGateOpen, &BossStateGateLive, &BossStateGateBetweenPulls};
 
 namespace UnitGateDetail
 {
@@ -76,7 +80,8 @@ bool Live(PlayerbotAI* botAI, uint32 /*encounterId*/)
 // Units come from a per-instance guid cache rescanned at most once a second, so a unit in an unloaded
 // grid isn't found and the gate stays closed.
 template <uint32... Entries>
-inline constexpr EncounterGate UnitGate{&UnitGateDetail::Open<Entries...>, &UnitGateDetail::Live<Entries...>};
+inline constexpr EncounterGate UnitGate{&UnitGateDetail::Open<Entries...>, &UnitGateDetail::Live<Entries...>,
+                                        nullptr};
 
 // The unit holding UnitGate<Entries...> live, or null.
 template <uint32... Entries>
@@ -94,7 +99,7 @@ class EncounterGatedTrigger : public Trigger
 {
 public:
     EncounterGatedTrigger(PlayerbotAI* botAI, Trigger* inner, EncounterGate gate, uint32 encounterId,
-                          char const* traceName);
+                          bool (*where)(PlayerbotAI*), char const* traceName);
     ~EncounterGatedTrigger() override;
 
     Event Check() override;
@@ -113,6 +118,7 @@ private:
     Trigger* _inner;
     EncounterGate _gate;
     uint32 _encounterId;
+    bool (*_where)(PlayerbotAI*);
     char const* _traceName;
 };
 
@@ -148,7 +154,7 @@ public:
     void AddTriggerNodes(std::vector<TriggerNode*>& triggers) const;
     void AddMultipliers(PlayerbotAI* botAI, std::vector<Multiplier*>& multipliers) const;
 
-    // Housekeeping for Strategy::OnTick. Runs only while the gate is open.
+    // Housekeeping for Strategy::OnTick: the fight-end reset, then the tick while its gate is open.
     void OnTick(PlayerbotAI* botAI) const;
 
     bool Open(PlayerbotAI* botAI) const { return _gate.open(botAI, _encounterId); }
@@ -165,7 +171,10 @@ private:
         ActionCreator makeAction;
         float priority;
         EncounterRow flag;
+        Predicate where;
     };
+
+    void NoteFightEnd(PlayerbotAI* botAI) const;
 
     uint32 _encounterId;
     EncounterGate _gate;
@@ -173,6 +182,9 @@ private:
     std::vector<Row> _rows;
     std::vector<MultiplierCreator> _multipliers;  // in declaration order, which is veto order
     TickFn _tick = nullptr;
+    Predicate _tickWhere = nullptr;
+    TickFn _onFightEnd = nullptr;
+    mutable RaidInstanceState<bool> _wasLive;
 };
 
 // What a definition function gets. Rules and multipliers keep the order they're declared in: the
@@ -238,6 +250,12 @@ public:
 
     void Tick(EncounterDefinition::TickFn tick);
 
+    // where runs on every check of these items between pulls: a position against a constant or the
+    // bot's own state, never a search.
+    void BetweenPulls(Predicate where, EncounterDefinition::Define define);
+
+    void OnFightEnd(EncounterDefinition::TickFn reset);
+
 private:
     friend class EncounterDefinition;
 
@@ -249,6 +267,7 @@ private:
 
     EncounterDefinition& _definition;
     std::vector<std::shared_ptr<RaidEncounterRules::Rule>> _moverRules;  // filled once define returns
+    Predicate _where = nullptr;
 };
 
 #endif

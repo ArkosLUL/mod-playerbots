@@ -35,6 +35,6 @@ enum IccEncounterId : uint32
 
 inline bool IccRaidWideGateOpen(PlayerbotAI* /*botAI*/, uint32 /*encounterId*/) { return true; }
 inline bool IccRaidWideGateLive(PlayerbotAI* /*botAI*/, uint32 /*encounterId*/) { return false; }
-inline constexpr EncounterGate IccRaidWideGate{&IccRaidWideGateOpen, &IccRaidWideGateLive};
+inline constexpr EncounterGate IccRaidWideGate{&IccRaidWideGateOpen, &IccRaidWideGateLive, nullptr};
 
 #endif

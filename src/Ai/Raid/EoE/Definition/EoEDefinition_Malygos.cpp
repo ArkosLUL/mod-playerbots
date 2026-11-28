@@ -49,7 +49,7 @@ bool MalygosGateOpen(PlayerbotAI* botAI, uint32 encounterId)
     return drake && drake->GetEntry() == NPC_WYRMREST_SKYTALON;
 }
 
-constexpr EncounterGate MalygosGate{&MalygosGateOpen, &BossStateGateLive};
+constexpr EncounterGate MalygosGate{&MalygosGateOpen, &BossStateGateLive, nullptr};
 
 void DefineMalygos(EncounterBuilder& e)
 {

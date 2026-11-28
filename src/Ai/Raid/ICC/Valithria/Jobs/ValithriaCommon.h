@@ -66,7 +66,7 @@ constexpr float DANGER_PAD = 0.75f;
 constexpr float CLEAR_PAD = 2.5f;
 
 bool VdGateOpen(PlayerbotAI* botAI, uint32 encounterId);
-inline constexpr EncounterGate VdGate{&VdGateOpen, &BossStateGateLive};
+inline constexpr EncounterGate VdGate{&VdGateOpen, &BossStateGateLive, &BossStateGateBetweenPulls};
 
 bool IsVdLive(PlayerbotAI* botAI);
 Creature* GetVdValithria(PlayerbotAI* botAI);
