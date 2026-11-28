@@ -372,6 +372,12 @@ bool IsMimironSpotShockSafe(PlayerbotAI* botAI, Position const& dest)
            ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST;
 }
 
+bool IsMimironLegShockSafe(Position const& from, Unit* leviathanMkII, Position const& dest)
+{
+    return !leviathanMkII || IsMimironLegClearOf(from, std::vector<Position>{leviathanMkII->GetPosition()},
+                                                 ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST, dest);
+}
+
 float GetMimironHolderRadius(PlayerbotAI* botAI, Player* bot)
 {
     Unit* leviathanMkII = botAI && bot ? GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) : nullptr;

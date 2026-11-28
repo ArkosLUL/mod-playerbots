@@ -27,6 +27,7 @@ bool IsMimironMineDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFlamesDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFireBotDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFrostBombDodgeDue(PlayerbotAI* botAI);
+Unit* GetMimironPhase4MkII(PlayerbotAI* botAI, Player* bot);
 std::optional<float> GetMimironPhase4BombLean(PlayerbotAI* botAI, Player* bot, Unit* frostBomb);
 }
 
