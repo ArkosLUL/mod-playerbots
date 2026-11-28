@@ -639,8 +639,9 @@ wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, a
 3. a melee bot: a burrower within 10 yd on a non-tank, any side, whose side has no usable side tank
    to taunt it back (`loose`; with one, BK and BN melee spent 14-35 s each on burrowers no tank held,
    the whole group after one on a healer, the side tank's taunt back in 0.4-0.9 s);
-4. its side's **focus** whenever one qualifies (below), he up or down: no rate test, since a wave's
-   8 burrowers × 753k and 14 scarabs × 212k a cycle are fixed and he gets what is left;
+4. its side's **focus** whenever one qualifies (below), he up or down: no rate test, since a cycle's
+   8 burrowers × 753k and 14 scarabs × 212k are fixed, though what dies in the submerge costs him
+   nothing ([Known gaps](#known-gaps));
 5. once he is up, the nearest leftover scarab, within 10 yd for melee, 30 for ranged ([Adds](#adds):
    their stacks last a minute and every hit refreshes them);
 6. a ranged bot: the other side's focus, reached from where it stands; a melee bot never walks over;
@@ -1480,6 +1481,16 @@ personal burst is unrestricted.
 - A third submerge's kites have only the patches the first two kept back (one each at best), and the
   boss stood at 31-47% at the third submerge of the 2026-10-29, -30 and 11-03 wipes; the push only
   fires within reach.
+- Bot-only rosters come to a third submerge in about half their pulls (2026-11-28 pools 14-19 of 30, 7
+  on the 5 yd settle cut), ending P1c at a median 36-37%. A phase 1 gives him the raid's damage less the
+  burrowers and scarabs taken while he is up (`--p1budget`, the rest a median 0.03M a P1b). Per P1b the
+  pools' burrowers (4.4-4.8M) and scarabs (0.8-0.9M) match CT, CU and CV's (4.5-5.0M, 0.8-1.2M); the
+  raid's damage does not: 12.8-13.0M against 14.8-15.0M, of which their human DK dealt 1.1-1.3M,
+  nearly all on him, beside Horde racials. Each million of the late wave (landing 30 s before the
+  submerge) taken while he is up costs him 2.8-3.2%; the submerge kills what is left of it (0.5-3.0M)
+  with no fewer scarabs taken and nothing carried into the next phase 1. The settle read in melee
+  range took 0.3M more of wave 4 before the submerge (1.39 to 1.65-1.73M), and P1b fell from 21.7 to
+  19.8-20.6%.
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
 - With 4 healers (Z) a side tank holding a burrower goes uncovered while two follow the main tank.
 - A bear tank kiting in Cat Form has cat armour against scarabs, and a Feral Charge can land among bugs
@@ -1838,6 +1849,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   melee walks across the midline between `spot0` and `spot1` (5 yd either side counts as neither), into
   the other group's half flagged `astray`; per phase 1 its first `push` with his health and seconds left,
   the submerge drag after it with its `drag` row, and whether phase 3 or a submerge ended it.
+- `--p1budget`: per phase 1 and the submerge after it, in hit points: the raid's damage dealt (the
+  `dealt` column, humans' part apart), his loss, burrower health taken per wave (`*` on one that came
+  up 35 s or less before its phase 1 ended), scarab health taken, and the rest. A fall counts at the
+  sample before it, a death at its last sample, so health a burrower's submerge gave back still counts.
 - `--swings`: per phase, role and move pair the walks to one goal, 8+ yd off to another and back within 5
   yd inside 15 s, with yards (CC P2 melee gather/stand 47, P1b side tank ready/follow 42).
 - `--frost`: seconds carrying Permafrost (the 67857 `aura` stream) per group (main, side and other tanks,
