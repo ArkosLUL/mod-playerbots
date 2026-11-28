@@ -3165,3 +3165,47 @@ paladin's or warrior's, lighter tank cooling) until Q8 is answered.
 
 **Seen, not picked.** Raiders killed by a fresh Guardian 17 (7). Phase 3 deaths before the first tank death 71 (43).
 Deaths before phase 3 58 (45). Healer mana by +180 s and B's and C's slow Yogg (State, differences 2-3).
+
+## Round 38 (2026-11-28, no new window: window 59 on build 9dcd80ed2 is still the newest)
+
+**Data.** No Yogg-Saron pull since r37: window 59 ran r36's build, and r37 (bear tanks held in tank form, merge
+`b928c3a87`) has not run. The user answered Q8 (a) on 2026-11-28; this round builds it and nothing else. Read: the
+new `--phase3` `ranged by pile` line on all 30 window 59 traces, for its baseline. Deaths by mechanic stay r37's
+(Guardian melee 656, Shadow Nova 32, Death Ray 15; history, round 37).
+
+**Verdict on r37 (bot tanks held in their tank form): pending**, not run yet.
+
+**Stop rules.** Not polished: clean A 2, B 1, C 2 on window 59. Not stuck: the phase 3 collapse was picked in r35,
+r36 and r37, but the user's Q7 answer keeps the split until there is evidence it cannot work, and this round builds
+his Q8 answer to r37's evidence instead of a fourth routing change.
+
+**Picked: Q8 (a) against open failure 1, the phase 3 collapse.** r37's root cause: the tank with a second taunt
+takes what comes loose while the other's single 8 s taunt cools, so the paladin or warrior held the heavier mean
+weight in 30 of 30 pulls. The ranged ignored the piles: `ResolveTarget` (`YoggSaronTargets.cpp`) took every focused
+Guardian tier lowest health first (`better = unit->GetHealth() < target->GetHealth()`). Baseline on window 59,
+ranged damage into Guardians to the first tank death by the pile each step's target sat on: heavier 65.9% pooled
+(393M; per pull 50-82%, median 65.5%), lighter 32.5%, the rest tied or off a pile. Lowest-first already favours the
+heavier pile because it holds more Guardians over the floor.
+
+**The change** (Yogg-Saron files only, no shared code). `ResolveTarget`, phase 3 ranged without Thorim, Immortal
+Guardian tier: the next pick goes to the Guardian whose tank's pile weighs most (`YoggSaronPileWeight`, cached per
+tank for the call, 0 for a Guardian on no tank), lower health within a pile (`YoggSaronPile::HitsFirst`, native
+test `HeavierPileIsHitFirst`). Unchanged: the hold outright, the 30% floor, the threat gate, the gaze exception and
+the burn; with Thorim lowest-first stays, since Titanic Storm kills each one reaching Weakened. Probe `yogg.p3pile`
+on each new pick: `heavier` where the order moved it off the lowest allowed Guardian, else `lowest`, with the
+Guardian's guid counter. Reader: `--phase3` `ranged by pile` (`pile_side`, `ranged_pile_damage`, tested). Doc:
+`yogg-saron.md` "Targeting is direct", "The tanks in phase 3", "Reading a trace". Same at 10 and 25, normal and hard
+mode; a human ranged player picks his own target, a human tank's pile is weighed like a bot's.
+
+**Next window must show**, beside r37's `--forms` checks:
+
+- `ranged by pile`: the heavier share over window 59's 65.9% pooled, `yogg.p3pile` `heavier` picks in every pull
+  with two tanks up.
+- `pile split` `to it`: the paladin or warrior no longer the heavier mean weight in 30 of 30, median ratio under
+  1.5×.
+- First tank death later (medians A +190, B +181, C +166 s); Guardian melee deaths under 21.9 a pull.
+- Guards: ranged damage into Guardians to the first tank death not lower (13.1M a pull on window 59), Yogg crossing
+  12% no later (A 130-182 s), phase 3 deaths before the first tank death not over 71.
+
+If the heavier share stays near 66%, the order rarely decides (the hold and the floor leave few picks): read how
+often each ranged bot picks, from `yogg.p3pile`, before anything else.
