@@ -612,15 +612,20 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
 
 void TrackLateWave(Player* bot, AnubarakState& state)
 {
+    bool const leave = state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) &&
+                       UsableSideTank(bot, state, 1);
     std::unordered_set<ObjectGuid> left;
-    if (state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) && UsableSideTank(bot, state, 1))
-        for (Creature* burrower : ResolveAlive(bot, state.burrowers))
-        {
-            auto const exit = state.exits.find(burrower->GetGUID());
-            if (exit != state.exits.end() && exit->second.late &&
-                static_cast<int32>(exit->second.seenMs - state.surfacedMs) >= 0)
-                left.insert(burrower->GetGUID());
-        }
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        auto const exit = state.exits.find(burrower->GetGUID());
+        if (exit == state.exits.end() || !exit->second.late)
+            continue;
+
+        if (leave && static_cast<int32>(exit->second.seenMs - state.surfacedMs) >= 0)
+            left.insert(burrower->GetGUID());
+        else
+            exit->second.late = false;
+    }
 
     std::vector<ObjectGuid> dropped;
     for (ObjectGuid const& guid : state.lateLeft)

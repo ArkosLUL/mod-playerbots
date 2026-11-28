@@ -229,7 +229,9 @@ burrowers first seen in this phase 1 sit in `lateLeft` (`ObsGuidSet`
 leave, so neither side's focus takes one and no DPS bot picks it while he is
 up; the burrower guard already zeroes any DPS action on a burrower other than
 its pick. The submerge, a side tank lost, marked or holding him, or the next
-phase 1 ends the leave, and the focus takes it as before. Every difficulty and
+phase 1 ends the leave, and the focus takes it as before; a burrower once out
+stays out (review: a battle res or a new side tank brings none back, since
+`SideFocus` keeps a latch it already holds). Every difficulty and
 size; a human side tank counts as usable like a bot, and a player's skull still
 wins. Reader: `--p1budget` prints per late wave the longest `anub.lateleft`
 hold and the focus time while its phase 1 lasted, then each burrower's death by
