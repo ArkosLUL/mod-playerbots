@@ -3209,3 +3209,84 @@ mode; a human ranged player picks his own target, a human tank's pile is weighed
 
 If the heavier share stays near 66%, the order rarely decides (the hold and the floor leave few picks): read how
 often each ranged bot picks, from `yogg.p3pile`, before anything else.
+
+## Round 39 (2026-11-28, window 61 on build 26ff1522a: rounds 37 and 38, no freeze)
+
+**Data.** Report `window61-yogg-saron.md` (30 pulls, all valid). On all 30: `--forms`, `--phase3`, `--burn`, the
+last two also on window 59's 30 as a same-reader baseline; `--tentacles --brain` on uld2, 11, 20, 26; `--crush` on
+uld1, 3, 18, 29. Scratch (both windows): bear Growls and deaths to the first tank death, pile balance and the 12%
+crossing against the outcome.
+
+Deaths (pool: outcome, deaths; before phase 3 / phase 3 before the first tank death, first tank death +s):
+
+- A: uld1 wipe 3.96%, 32 (2 / 4, +195); uld4 wipe 9.91%, 32 (1 / 6, +173); uld7 kill 2 (0 / 0, +170); uld10 wipe
+  8.26%, 32 (1 / 4, +168); uld13 wipe 6.88%, 32 (4 / 1, +176); uld16 wipe 4.56%, 31 (3 / 0, +208); uld19 wipe
+  17.62%, 33 (5 / 4, +144); uld22 wipe 3.46%, 32 (0 / 2, +189); uld25 kill 2 (0 / 2, none); uld28 wipe 5.67%, 32
+  (3 / 3, +182).
+- B: uld2 wipe 8.31%, 30 (0 / 1, +200); uld5 wipe 12.26%, 30 (3 / 0, +188); uld8 wipe 22.58%, 31 (3 / 4, +108);
+  uld11 wipe 27.87%, 30 (4 / 10, +65); uld14 wipe 3.86%, 31 (3 / 2, +201); uld17 wipe 8.67%, 31 (1 / 1, +132); uld20
+  wipe 19.12%, 30 (1 / 1, +108); uld23 wipe 7.27%, 30 (0 / 2, +192); uld26 wipe 26.76%, 30 (6 / 3, +62); uld29 wipe
+  7.18%, 31 (1 / 1, +160).
+- C: uld3 wipe 9.51%, 32 (4 / 4, +200); uld6 wipe 7.10%, 32 (1 / 2, +158); uld9 kill 4 (1 / 3, none); uld12 wipe
+  6.39%, 32 (0 / 2, +201); uld15 kill 20 (0 / 2, +198); uld18 wipe 11.39%, 32 (3 / 1, +147); uld21 kill 11 (3 / 2,
+  +202); uld24 wipe 3.56%, 32 (0 / 3, +154); uld27 wipe 20.81%, 32 (5 / 0, +89); uld30 wipe 12.22%, 32 (4 / 4,
+  +159).
+
+By mechanic: Guardian melee 732, Shadow Nova 30, Death Ray 14, Drain Life 12, Lunatic Gaze 15, Crush 5.
+
+**Verdict on r37 (bot tanks held in their tank form): fixed, kept.** `--forms`: every bot bear 0 s out of Dire Bear
+Form in all 20 B and C pulls (window 59: 127 windows, 22-80 s a pull), 2-9 hold vetoes a pull; warriors and
+paladins 0 s. Bear Growls to the first tank death B 129, C 154 (165, 158), one per ~11 s both times (B's first
+tank deaths came earlier).
+
+**Verdict on r38 (phase 3 ranged hit the heavier pile first, Q8 (a)): not working, kept as the user's answer.** The
+order acts: `yogg.p3pile` `heavier` picks in all 27 pulls with the line (5-54 each); ranged damage into Guardians to
+the first tank death on the heavier pile 72.5% pooled (65.9%, same reader), per pull 57-88%. The piles did not move:
+the paladin or warrior heavier by mean weight in 29 of 30 (30), median ratio 1.50 (1.49); first tank death A +176
+(+190), B +146 (+180), C +159 (+157); Guardian melee 24.4 a pull (21.9; one build, no regression call). Guards:
+ranged into Guardians 11.5M a pull (13.1M), 12.8M over the 27 with any (the fifth-wave pulls had none); phase 3
+deaths before the first tank death 74 (71); raiders killed by a fresh Guardian 20 (21); A crossed 12% at +133-172 s
+(130-182), uld19 never.
+
+**Why damage cannot even the piles.** The gap is head count: to the first tank death the heavier pile held 3.4
+Guardians against 1.8 (window 59 3.5 / 2.0), at 8.65 weight each against 9.96 (7.96 / 9.45): already lower, still
+over the floor as spawns and returned marks outrun the ranged, and even at the floor (6.4) 3.4 weigh 21.8 against
+the lighter pile's mean 18.2. Without Thorim none dies, so only taunts move the count (r37: at their supply).
+
+**Stop rules.** Not polished: clean A 2, B 0, C 1. The phase 3 collapse was picked r35-r38 and stays; Q7 waives the
+stuck rule for the split until there is evidence it cannot work. This round brings that evidence and asks Q9.
+
+**Picked: open failure 1, what decides the phase 3 collapse.** Not evenness: kills had less even piles (median
+weight ratio 1.80 against 1.38 for wipes; window 59 1.56 / 1.47), and the ratio does not track the first tank death
+(rank correlation +0.20; window 59 −0.04). The clock does: all 14 kills of windows 59 and 61 crossed 12% by +150.3 s;
+none of the 36 crossing later or never killed; the 10 wipes that crossed in time lost the first tank at +132-195 s.
+Yogg's pace goes with melee damage (phase 3 median 95k/s, 83-117, in the 13 pulls crossing by +140 s; 69k/s, 12-90,
+in the 27 after +165 s or never; over the whole phase, so a collapse lowers it too). B crosses in time least (4 of 20;
+A 9, C 11). B's worst: uld11, 26 and 20 needed a fifth portal wave (window 59 none), the platform's tentacle stock
+climbing from 4.2 / 2.6 / 2.0M at wave 1 to 10.6 / 9.1 / 7.4M at wave 5, and opened phase 3 with 11, 8 and 5
+tentacles; the ranged spent phase 3 91, 94 and 87% on tentacles, the first tank died at +65, +62 and +108 s.
+
+A plan question: Q7 asks for this evidence before the split's goal changes.
+
+**Q9. The two piles cannot be evened, and evening them does not win: what should phase 3 work target?** Taunts
+(r37) and ranged damage (r38) both failed, because the paladin or warrior's second taunt keeps putting more
+Guardians on its pile and none can die without Thorim. Kills came with less even piles, while every kill of the last
+60 pulls had Yogg under 12% by +150 s into phase 3 and no later pull killed. The choice sets what the next rounds
+change.
+
+- (a) Close the pile work: keep both piles, the weight routing and r38's order as they are, and point the next
+  rounds at Yogg's pace to 12%: bugs first (melee lost before phase 3, B's phase 2 tentacle build-up, Death Rays on
+  phase 2 spacing walks, the brain team's 13-21 s return), a question when one needs a new tactic.
+- (b) Keep evening by taunts: the lighter tank spends a ready taunt with nothing loose on the other pile's heaviest
+  Guardian, and a blood DK adds Death Grip (A only). Neither gives B's or C's bear a second taunt.
+- (c) Back to one pile (Q7's fallback): one pile had kills 10, 9, 5 and clean 6, 4, 5 (windows 55, 55d, 56), two
+  piles 6, 9, 5 and 2, 5, 3 (57, 59, 61), no clear difference.
+
+Recommended: (a), since it works on the one condition every kill met.
+
+**Seen, not picked.** Death Ray 14: of 8 hits listed in uld1, 3, 18, 29, 7 came on a bot walking `yogg-saron phase 2
+spacing action`, 4 of them deaths, the eighth a grabbed bot. B's priest at 2-36% mana at phase 3 in 5 of 10. The
+brain team reaches the station a median 13-21 s into phase 3.
+
+**Next window.** No change: a window on this build adds samples to the r38 verdict and the 12% gate; the next round
+starts from Q9's answer.

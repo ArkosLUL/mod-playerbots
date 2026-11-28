@@ -436,6 +436,13 @@ bool YoggSaronBodyDetourAction::Execute(Event /*event*/)
     if (!YoggSaronBodyDetour(bot, target->GetPosition(), waypoint))
         return false;
 
+    bool const rayHeld = YoggSaronWalkMeetsDeathRay(bot, waypoint.GetPositionX(), waypoint.GetPositionY());
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.raydetour", rayHeld ? "held" : "clear");
+
+    if (rayHeld)
+        return YoggSaronHoldWalkForDeathRay(botAI);
+
     if (!YoggSaronWalkMakingProgress(botAI, "detour", waypoint))
         return false;
 
@@ -902,10 +909,16 @@ bool YoggSaronMoveToEnterPortalAction::Execute(Event /*event*/)
 
     botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("diamond");
 
+    Position const destination = YoggSaronBodyRoute(bot, spot);
+    bool const rayHeld = YoggSaronWalkMeetsDeathRay(bot, destination.GetPositionX(), destination.GetPositionY());
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.rayportal", rayHeld ? "held" : "clear");
+
+    if (rayHeld)
+        return YoggSaronHoldWalkForDeathRay(botAI);
+
     if (!YoggSaronWalkMakingProgress(botAI, "enter", spot))
         return false;
-
-    Position const destination = YoggSaronBodyRoute(bot, spot);
 
     return MoveNear(bot->GetMapId(), destination.GetPositionX(), destination.GetPositionY(),
                     destination.GetPositionZ(), sPlayerbotAIConfig.ContactDistance,

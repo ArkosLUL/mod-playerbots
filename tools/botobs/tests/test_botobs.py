@@ -2690,6 +2690,24 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.ray_hit_movers(moves, 1000), ("yogg-saron body detour action", {}))
         self.assertEqual(yogg_saron.ray_hit_movers([], 3000), ("-", {}))
 
+    def test_ray_walk_in_skips_the_dodges_and_reads_back_four_seconds(self):
+        walks = [(500, "yogg-saron move to enter portal action", 1.0, 2.0), (2000, "reach spell", 3.0, 4.0),
+                 (3500, "yogg-saron phase 2 spacing action", 5.0, 6.0), (3700, "avoid aoe", 7.0, 8.0)]
+        self.assertEqual(yogg_saron.ray_walk_in(walks, 4000), (2000, "reach spell", 3.0, 4.0))
+        self.assertEqual(yogg_saron.ray_walk_in(walks, 4400), (2000, "reach spell", 3.0, 4.0))
+        self.assertEqual(yogg_saron.ray_walk_in(walks[:1], 4400), (500, "yogg-saron move to enter portal action",
+                                                                   1.0, 2.0))
+        self.assertIsNone(yogg_saron.ray_walk_in(walks[:1], 4600))
+        self.assertIsNone(yogg_saron.ray_walk_in(walks[2:], 4000))
+
+    def test_ray_hit_cause_ranks_the_grip_and_the_casts_before_the_walk(self):
+        self.assertEqual(yogg_saron.ray_hit_cause(True, "cast", None, "reach spell", True), "grabbed")
+        self.assertEqual(yogg_saron.ray_hit_cause(False, "cast", None, "reach spell", True), "casting")
+        self.assertEqual(yogg_saron.ray_hit_cause(False, None, "Mind Sear", "reach spell", True), "channelling")
+        self.assertEqual(yogg_saron.ray_hit_cause(False, None, None, "reach spell", True), "walked in by reach spell")
+        self.assertEqual(yogg_saron.ray_hit_cause(False, None, None, None, True), "dodge too late")
+        self.assertEqual(yogg_saron.ray_hit_cause(False, None, None, None, False), "standing")
+
     def test_guardian_power_splits_full_and_weakened(self):
         self.assertEqual(yogg_saron.guardian_power_shares([100.0, 95.0, 50.0, 9.9]), (0.5, 0.25))
         self.assertEqual(yogg_saron.guardian_power_shares([]), (0.0, 0.0))

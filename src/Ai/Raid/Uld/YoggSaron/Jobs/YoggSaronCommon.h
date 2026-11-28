@@ -556,6 +556,10 @@ bool YoggSaronRouteClearOfBody(Player* bot, float x, float y);
 
 bool YoggSaronRouteClearOfDeathRays(Player* bot, std::vector<Position> const& rays, float x, float y);
 
+bool YoggSaronWalkMeetsDeathRay(Player* bot, float x, float y);
+
+bool YoggSaronHoldWalkForDeathRay(PlayerbotAI* botAI);
+
 bool YoggSaronDeathRayNear(PlayerbotAI* botAI);
 
 bool YoggSaronBodyDetour(Player* bot, Position const& destination, Position& waypoint);

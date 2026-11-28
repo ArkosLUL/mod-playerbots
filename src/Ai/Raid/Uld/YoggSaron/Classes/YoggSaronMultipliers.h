@@ -29,6 +29,7 @@ private:
     float FleeGuard();
     float SetBehindGuard();
     bool ReachIsWrong(Action* action);
+    bool ReachMeetsDeathRay(Action* action);
     bool CrusherReachIsWrong();
 };
 

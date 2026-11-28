@@ -465,7 +465,9 @@ Iron Assembly, Mimiron and Thorim zero `ReachTargetAction` while a positioning n
 ([../README.md](../README.md)). `YoggSaronMovementGuardMultiplier` closes only the windows where the
 generic reach or `set behind` is simply wrong, since reach is the only way a bot closes on anything
 ([pitfalls](../../engine/pitfalls.md#movement-that-silently-no-ops)), and `reach party member to heal` is
-exempt:
+exempt from all but the first:
+
+- **A walk to range that meets a Death Ray** ([below](#the-death-orb-is-not-the-hazard)).
 
 - **The walk out of the knockback ring**, spanning the phase boundary: phase 1 and the 6 s hold that
   outlives it. Two nodes at `MOVEMENT_FORCED` and `MOVEMENT_COMBAT` traded the bot every ~300 ms.
@@ -1539,6 +1541,10 @@ over `…_NITRO_MIN_WALK` (40 yd; a shorter walk ends before 5 s of +150% pays) 
 surfaces at (1924.7, −25.4, 328.5), 74 / 94 yd from the melee / ranged spot; a released ranged walk
 boosts once its leftover dies.
 
+**A teleport leaves the old level's walk booked.** The exit walk's forced booking ran on after the portal
+took the bot up, and the station walk waited ~0.5 s for it. In phases 2 and 3 the tick drops a running
+booking whose destination is on the other side of z 300 from the bot (`yogg.levelwalk`), either way.
+
 ## The encounter plays its own mechanics
 
 No node in this fight cheats: `HasCheat(BotCheatMask::raid)` appears nowhere under `src/Ai/Raid/Uld/`.
@@ -1587,8 +1593,23 @@ falls to the floor, warns 5 s with `63882`, then runs `63883 → 63884`: **3 yd 
 ([pitfalls](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all)): a ray crosses the 9 yd dodge
 trigger in ~1.3 s, and a hunter casting Revive Pet (8.9 s) and a warlock casting Incinerate died where they
 stood. The encounter tick, on a 250 ms scan, requests the interrupt for any bot on the platform that can
-move, casts with over 0.5 s left and has a live ray within 9 yd (`yogg.castcut`, spell), so the phase 2
-dodge runs on its next update.
+move, casts or channels with over 0.5 s left and has a live ray within 9 yd (`yogg.castcut`, spell), so the
+phase 2 dodge runs on its next update. Channels count too: a shadow priest kept Mind Sear up while the dodge
+issued a walk every 0.25 s and died where it stood.
+
+**No walk starts toward a ray.** The dodge acts only inside 9 yd, so a walk issued past a ray was dodged
+late or not at all: of 38 hits in one window, 28 came on a walk that took the bot in, the portal walk 18
+(it re-walked straight back in after each dodge), the body detour 5, reach 5. `YoggSaronWalkMeetsDeathRay`
+refuses a straight walk that passes a live ray closer than 9 yd or than the bot stands now, whichever is
+less, so walking away from one stays free:
+
+- the portal walk and the body detour claim the tick standing (`YoggSaronHoldWalkForDeathRay`, which
+  stops an in-flight walk that meets one, leaving a dodge's walk alone), since a free tick hands the bot to
+  reach or a detour that walks it off toward a target;
+- `yogg-saron movement guard multiplier` zeroes reach melee, reach spell and heal reach whose walk to range
+  of the target meets one.
+
+A bot in a Constrictor's grip is beyond both: neither the cut nor any walk moves it.
 
 ## `64163 Lunatic Gaze` is an aura, not a channel
 
@@ -2233,13 +2254,13 @@ that the thing never happened. Two hazards go to the timeline only because nothi
 the body's knockback circle, and each Crusher's wedge carrying facing, arc and range so it can be tested by
 hand.
 
-**79 `yogg.` probe keys**, by topic:
+**83 `yogg.` probe keys**, by topic:
 
 | Topic | Keys (values) |
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `humancall` |
-| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
+| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `rayreach` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
@@ -2266,7 +2287,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   `yogg.regroup` is derived, written only when its value changes, so `regroup walks` counts bots per reason.
 - `--crush`'s Death Ray hits name the cast-time spell running in the 1.5 s before (`cut` once
   `yogg.castcut` cut it, since a cut cast still logs its full cast time), or `grabbed`: a bot in a
-  Constrictor's grab rides its seat, `CanMove` is false, and neither the cut nor the dodge acts on it.
+  Constrictor's grab rides its seat, `CanMove` is false, and neither the cut nor the dodge acts on it. A
+  channel logs no cast time, so a still bot's snapshot cast column names it. A late dodge is the last walk
+  out, so `walked in by` is the last walk no dodge issued in the 4 s before, with its end's distance from the
+  ray then; `by cause` tallies the hits and deaths, `walks held for a ray` the `yogg.ray*` holds.
 - The trace has no DmgClass, so a ranged bot's melee hits on a Crusher are matched by name
   (`MELEE_CLASS_NAMES`), and `--brain`'s `melee at the Brain` reads a swing's reach off the 3D distance
   against the Brain's reach of 27.
