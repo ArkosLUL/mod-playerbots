@@ -49,6 +49,7 @@ struct ThorimNovaStep
     uint32 landedMs = 0;
     uint32 soughtMs = 0;
     bool stepped = false;
+    bool walkBackDone = false;
     Position step;
 };
 

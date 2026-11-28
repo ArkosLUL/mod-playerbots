@@ -45,7 +45,9 @@
     thorim.py <file> --frostnova each Sif landing on the floor: her Frost Nova cast and root after it, the camp
                                  within 16 yd of her at the landing, who stepped (`thorim.novastep`), who stood
                                  past 15 yd when the root landed, who it rooted, casts broken for it
-                                 (`thorim.novabreak`), and the cone's hits and deaths on rooted camp bots
+                                 (`thorim.novabreak`), the cone's hits and deaths on rooted camp bots, and the
+                                 walks back from a step: held for Chain Lightning (`wait`), and the chain's hits on
+                                 those still walking and the deaths from that hop on
     thorim.py <file> --spree     each Killing Spree from a ring bot in phase 2: how long after the lit orb it
                                  started, whether a Chain Lightning hit the rogue while it blinked or walked back,
                                  crossed groups through it and killed past it, and whether the cone hit it
@@ -229,6 +231,9 @@ SIF_MOVED = radius("ULDUAR_THORIM_SIF_LANDING_MOVE")
 NOVA_CAST_LOOK_MS = 7000
 NOVA_ROOT_LOOK_MS = 1500
 NOVA_CHAIN_LOOK_MS = 7000
+NOVA_WINDOW_MS = 6000
+WALK_BACK_LOOK_MS = 12000
+WALK_BACK_MAX_MS = 6000
 SLOT_SEPARATION_DEG = math.degrees(radius("ULDUAR_THORIM_RING_SLOT_SEPARATION"))
 ROOT_MS = 6000
 CONE_WARNING_MS = 4800
@@ -1874,6 +1879,10 @@ class FrostNovas:
         self.casts = [rec for rec in trace.of("cast") if rec.get("sp") in FROST_NOVA and rec.get("s") in sifs]
         self.roots = [rec for rec in trace.of("aura") if rec.get("sp") in FROST_NOVA]
         self.steps = [note for note in notes(trace, NOVA_STEP) if str(note.get("txt")) == "step"]
+        self.marks = collections.defaultdict(list)
+        for note in notes(trace, NOVA_STEP):
+            self.marks[note.get("g")].append((note["t"], str(note.get("txt"))))
+        self.moving = track(trace, set(self.marks), cols=("t", "moving"))
         self.breaks = notes(trace, NOVA_BREAK)
         self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
         self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
@@ -1911,6 +1920,44 @@ class FrostNovas:
                             for rec in cast[crossed:])
         return hops, dead
 
+    def walk_backs(self, landed: int) -> tuple[list[tuple], set]:
+        backs, held = [], set()
+        for guid, marks in self.marks.items():
+            last = None
+            for when, txt in marks:
+                if landed + NOVA_WINDOW_MS - SHELTER_LEAD_MS <= when <= landed + WALK_BACK_LOOK_MS:
+                    if txt == "wait":
+                        held.add(guid)
+                    elif txt == "none" and last in ("step", "wait"):
+                        backs.append((guid, when))
+                        break
+                last = txt
+        return backs, held
+
+    def arrival(self, guid, begin: int) -> int:
+        rows = self.moving.get(guid, [])
+        for when, moving in rows[bisect.bisect_left(rows, (begin + SNAPSHOT_MS,)):]:
+            if when > begin + WALK_BACK_MAX_MS:
+                break
+            if not moving:
+                return when
+        return begin + WALK_BACK_MAX_MS
+
+    def walk_back_chains(self, backs: list[tuple]) -> tuple[int, int]:
+        first = {}
+        for guid, begin in backs:
+            end = self.arrival(guid, begin)
+            for number, cast in enumerate(self.chains):
+                if not begin <= cast[0]["t"] <= end:
+                    continue
+                index = next((index for index, rec in enumerate(cast) if rec["d"] == guid), None)
+                if index is not None:
+                    first.setdefault(number, []).append(index)
+        hits = sum(len(indexes) for indexes in first.values())
+        dead = sum(any(rec["t"] <= t <= rec["t"] + CHAIN_DEATH_MS for t in self.chain_deaths.get(rec["d"], []))
+                   for number, indexes in first.items() for rec in self.chains[number][min(indexes):])
+        return hits, dead
+
     def freed(self, guid, root: int) -> int:
         return next((rec["t"] for rec in self.roots if rec.get("r") and rec.get("d") == guid and rec["t"] > root),
                     root + ROOT_MS)
@@ -1940,8 +1987,11 @@ class FrostNovas:
             dead |= {death["g"] for death in self.deaths if death["g"] == guid and root <= death["t"] <= reach}
         steppers = {note.get("g") for note in self.steps if landed - SHELTER_LEAD_MS <= note["t"] <= root}
         hops, hop_dead = self.chain_hops(landed, steppers)
+        backs, held = self.walk_backs(landed)
+        back_hits, back_dead = self.walk_back_chains(backs)
         return {"cast": cast["t"] - landed, "root": root - landed, "near": near, "stepped": near & steppers,
-                "hops": hops, "hop dead": hop_dead,
+                "hops": hops, "hop dead": hop_dead, "backs": len(backs), "held": len(held),
+                "back hits": back_hits, "back dead": back_dead,
                 "clear": {guid for guid in near if (gap := away(after, guid)) is not None and gap >= NOVA_ROOT_REACH},
                 "rooted": rooted, "breaks": [note for note in self.breaks if landed <= note["t"] <= root],
                 "hit": hit, "dead": dead}
@@ -1970,7 +2020,8 @@ def show_frostnova(trace: Trace) -> None:
         counts = {"landings": 1, "near": len(near), "stepped": len(read["stepped"]), "clear": len(read["clear"]),
                   "near rooted": len(near & rooted), "rooted": len(rooted), "breaks": len(read["breaks"]),
                   "hit": len(read["hit"]), "dead": len(read["dead"]), "hops": read["hops"],
-                  "hop dead": read["hop dead"]}
+                  "hop dead": read["hop dead"], "backs": read["backs"], "held": read["held"],
+                  "back hits": read["back hits"], "back dead": read["back dead"]}
         for key, n in counts.items():
             total[key] += n
             if first_tank is None or landed < first_tank:
@@ -1980,7 +2031,8 @@ def show_frostnova(trace: Trace) -> None:
               f"{counts['stepped']}, past {NOVA_ROOT_REACH:.0f} yd at the root {counts['clear']}, rooted "
               f"{counts['near rooted']}), camp rooted {counts['rooted']}; casts broken {counts['breaks']}; rooted camp "
               f"hit by the cone {counts['hit']}, dead {counts['dead']}; chain hops between camp spots through a "
-              f"stepper {counts['hops']}, dead {counts['hop dead']}")
+              f"stepper {counts['hops']}, dead {counts['hop dead']}; walks back {counts['backs']} (held for the chain "
+              f"{counts['held']}), chain hits on them in flight {counts['back hits']}, dead {counts['back dead']}")
 
     def line(prefix: str) -> str:
         return (f"landings {total[prefix + 'landings']}, camp within {NOVA_STEP_REACH:.0f} yd {total[prefix + 'near']} "
@@ -1988,7 +2040,9 @@ def show_frostnova(trace: Trace) -> None:
                 f"{total[prefix + 'clear']}, rooted {total[prefix + 'near rooted']}), camp rooted "
                 f"{total[prefix + 'rooted']}; casts broken {total[prefix + 'breaks']}; rooted camp hit by the cone "
                 f"{total[prefix + 'hit']}, dead {total[prefix + 'dead']}; chain hops between camp spots through a "
-                f"stepper {total[prefix + 'hops']}, dead {total[prefix + 'hop dead']}")
+                f"stepper {total[prefix + 'hops']}, dead {total[prefix + 'hop dead']}; walks back "
+                f"{total[prefix + 'backs']} (held for the chain {total[prefix + 'held']}), chain hits on them in "
+                f"flight {total[prefix + 'back hits']}, dead {total[prefix + 'back dead']}")
 
     print(f"  all: {line('')}")
     print(f"  before the first tank death: {line('early ')}")
@@ -2590,7 +2644,8 @@ SECTIONS = (
     ("reaction", "each lit orb against the camp: how long each bot took to call its shelter, the casts broken for it, "
      "the re-targets its own walk refused, and the cone's hits on late and prompt bots", show_reaction),
     ("frostnova", "each Sif landing against the camp: who stood within the step radius, stepped, cleared the root "
-     "or got rooted, the casts broken for it, and the cone on rooted camp bots", show_frostnova),
+     "or got rooted, the casts broken for it, the cone on rooted camp bots, and the walks back held for Chain "
+     "Lightning or hit by one in flight", show_frostnova),
     ("spree", "each Killing Spree from a ring bot: how long after the lit orb, whether a Chain Lightning crossed "
      "groups through the rogue, and the cone", show_spree),
     ("stalled", "each phase 2 walk left standing short: the booking refusing the repeat or a repeat that moved "

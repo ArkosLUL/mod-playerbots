@@ -139,6 +139,31 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Thori
 
     return false;
 }
+
+bool ThorimFrostNovaWalkBackHeld(PlayerbotAI* botAI, Player* bot, Unit* boss, ThorimEncounterState const& state,
+                                 Position const& destination)
+{
+    ThorimNovaStep& held = Mine(bot).novaStep;
+    if (!held.stepped || held.walkBackDone || held.landedMs != state.sifLandedMs || ThorimFrostNovaPending(bot))
+        return false;
+
+    uint8 slot = 0;
+    float const walk = bot->GetExactDist2d(&destination);
+    float const speed = bot->GetSpeed(MOVE_RUN);
+    uint32 const walkMs =
+        speed > 0.0f ? static_cast<uint32>(walk / speed * 1000.0f) : ULDUAR_THORIM_NOVA_CHAIN_HOLD_MS;
+    uint32 const withinMs = std::min(walkMs + ULDUAR_THORIM_CHAIN_WAIT_SLACK_MS, ULDUAR_THORIM_NOVA_CHAIN_HOLD_MS);
+    bool const hold = RangedSlotOf(bot, slot) && !bot->HasUnitState(UNIT_STATE_ROOT) && !bot->isMoving() &&
+                      walk > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE &&
+                      bot->GetExactDist2d(&held.step) <= ULDUAR_THORIM_RING_ARRIVE_TOLERANCE &&
+                      ThorimChainLightningLandsWithin(state, boss, withinMs) && !ThorimSpotUnderBlizzard(bot, *bot) &&
+                      !ThorimCampSpotInLitCone(botAI, *bot) && ThorimCampWalkBridgesChain(bot, slot, destination) &&
+                      !ThorimCampWalkBridgesChain(bot, slot, bot->GetPosition());
+    if (!hold)
+        held.walkBackDone = true;
+
+    return hold;
+}
 }
 
 void ScanThorimSifLanding(ThorimEncounterState& state, Player* bot)
@@ -182,6 +207,13 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
                       state->sifSpot.GetExactDist2d(&spot) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
     if (!due)
     {
+        if (state && boss && ThorimFrostNovaWalkBackHeld(botAI, bot, boss, *state, spot))
+        {
+            spot = bot->GetPosition();
+            RaidObs::NoteDerived(bot, "thorim.novastep", "wait");
+            return true;
+        }
+
         RaidObs::NoteDerived(bot, "thorim.novastep", "none");
         return false;
     }

@@ -25,6 +25,7 @@ Position const& RangedSpot(uint8 slot);
 bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, Position& out, uint8& orbIndex,
                       bool& stepped, bool& waiting);
 
+bool ThorimCampWalkBridgesChain(Player* bot, uint8 slot, Position const& shelter);
 bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot);
 bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimCampWaitingOnChain(PlayerbotAI* botAI, Player* bot);

@@ -138,6 +138,7 @@ inline constexpr uint32 ULDUAR_THORIM_CHAIN_WAIT_LEAD_MS = 5000;
 inline constexpr uint32 ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS = 15000;
 inline constexpr uint32 ULDUAR_THORIM_CHAIN_WAIT_SLACK_MS = 500;
 inline constexpr uint32 ULDUAR_THORIM_CHAIN_WAIT_MAX_MS = 3000;
+inline constexpr uint32 ULDUAR_THORIM_NOVA_CHAIN_HOLD_MS = 3000;
 inline constexpr float ULDUAR_THORIM_RING_CHAIN_MARGIN = 0.5f;
 inline constexpr float ULDUAR_THORIM_RING_CHAIN_MIN_STEP = 1.0f;
 

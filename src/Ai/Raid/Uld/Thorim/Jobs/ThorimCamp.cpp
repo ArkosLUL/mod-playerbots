@@ -128,31 +128,6 @@ static bool ThorimCampConeStep(Player* bot, Unit* boss, Unit* orb, Position cons
     return true;
 }
 
-bool ThorimCampWalkBridgesChain(Player* bot, uint8 slot, Position const& shelter)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member == bot || !MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() ||
-            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
-            continue;
-
-        uint8 memberSlot = 0;
-        if (RangedSlotOf(member, memberSlot) && memberSlot == slot)
-            continue;
-
-        float const jump = ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + bot->GetCombatReach() + member->GetCombatReach();
-        if (ThorimSegmentDistance2d(*member, *bot, shelter) <= jump)
-            return true;
-    }
-
-    return false;
-}
-
 bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb, uint8 slot, Position const& shelter,
                          ThorimRangedShelter& held)
 {
@@ -206,6 +181,31 @@ uint32 ThorimCampSetOffMs(ThorimEncounterState const& state, Player* member, Uni
     uint32 const setOffMs = ThorimChainWaitSetOff(state, boss);
     return ThorimWalkBeatsCone(member, shelter, setOffMs) ? setOffMs : now;
 }
+}
+
+bool ThorimCampWalkBridgesChain(Player* bot, uint8 slot, Position const& shelter)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member == bot || !MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() ||
+            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+            continue;
+
+        uint8 memberSlot = 0;
+        if (RangedSlotOf(member, memberSlot) && memberSlot == slot)
+            continue;
+
+        float const jump = ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + bot->GetCombatReach() + member->GetCombatReach();
+        if (ThorimSegmentDistance2d(*member, *bot, shelter) <= jump)
+            return true;
+    }
+
+    return false;
 }
 
 void EnsureRangedSlot(ThorimEncounterState& state, Player* bot)
