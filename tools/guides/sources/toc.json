@@ -1,0 +1,13 @@
+{
+  "raid": "toc",
+  "name": "Trial of the Crusader",
+  "slugs": {
+    "val-kyr-twins": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/twin-valkyrs-strategy-guide-toc-25/"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/trial-of-the-crusader/twin-valkyr-strategy",
+      "wowhead_title": "twin valkyr"
+    }
+  }
+}

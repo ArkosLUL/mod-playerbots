@@ -34,11 +34,12 @@ The tool enforces these; no agent fetches a guide page by any other route.
 
 ## Commands and cache
 
-From the module root, for ICC (cache `G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-icc-wt/_guides`):
+From the module root, `<raid>` `icc` or `toc`, each with its cache
+`G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-<raid>-wt/_guides`:
 
 ```
-python -I tools/guides/guide_text.py convert --manifest tools/guides/sources/icc.json --cache <cache>
-python -I tools/guides/guide_text.py fetch --images --manifest tools/guides/sources/icc.json --cache <cache>
+python -I tools/guides/guide_text.py convert --manifest tools/guides/sources/<raid>.json --cache <cache>
+python -I tools/guides/guide_text.py fetch --images --manifest tools/guides/sources/<raid>.json --cache <cache>
 ```
 
 `convert` picks up newly saved Wowhead pages and rewrites every text file and `INDEX.md`; run it before
