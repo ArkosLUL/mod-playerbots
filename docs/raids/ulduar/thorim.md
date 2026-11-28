@@ -897,7 +897,7 @@ stop swing action` (`AttackStop` on a swing at him, `ACTION_RAID + 1`), and
 him. Spells, buffs, defensives and the slows (Judgement, Icy Touch, Thunder Clap) still go out;
 `AttackStop` keeps the bot's `current target`, and the swap's taunt goes through `DoSpecificAction`,
 which no multiplier sees. It needs no threat of its own: `Spell::EffectTaunt` matches the taunter to the
-highest threat. White swings are [the only parry source](#only-the-covered-slot-moves), and the
+highest threat. Only a parried white swing [hastens him](#only-the-covered-slot-moves), and the
 waiting tank's share of the parry-cut gaps is at most the 2.2-4.4% with no ring melee in his front half.
 
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
@@ -1691,7 +1691,8 @@ its first damage row in a trace without one, so the per-orb sections count a con
   swing hasted 15% a stack at the gap's start (parry-cut), the one-swing gaps (0.85-1.35 of it) run at a
   slowed pace (1.1+), and the gaps by the melee within 9.6 yd in his front half (0, 1-2, 3+, averaged over
   the gap's snapshots) and whether the waiting tank stood there; over the pull, the `thorim.tankhold`
-  spans: their time, `melee` and stop-swing actions in them, and the taunts and other casts on him.
+  spans: their time, `melee` and stop-swing actions in them, and the taunts, other casts and procs on him
+  apart (a melee proc means a landed melee hit).
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

@@ -61,8 +61,8 @@
                                  his 1.5 s swing hasted 15% a stack, the one-swing gaps run at a slowed pace,
                                  those gaps by the melee within 9.6 yd in his front half (0, 1-2, 3+) and
                                  whether the waiting tank stood there; over the pull, the waiting tank's hold
-                                 (`thorim.tankhold`): its time, melee starts, swings stopped, taunts and other
-                                 casts on him
+                                 (`thorim.tankhold`): its time, melee starts, swings stopped, taunts, and the
+                                 other casts and the procs on him
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
 """
@@ -198,7 +198,8 @@ LIGHTNING_CHARGE_BUFF = 62279
 CHARGE_HASTE = 0.15
 TANK_HOLD = "thorim.tankhold"
 STOP_SWING_ACTION = "thorim waiting tank stop swing action"
-TAUNT_SPELLS = {355, 694, 6795, 31789, 49576, 56222, 62124}
+TAUNT_SPELLS = {355, 694, 6795, 31790, 49576, 56222, 62124}
+TAUNT_RIDERS = {67485}
 SWING_REACH = 9.6
 FRONT_HALF_DEG = 90.0
 FRONT_BUCKETS = ((0.5, "0"), (2.5, "1-2"), (None, "3+"))
@@ -2314,15 +2315,20 @@ def hold_line(trace: Trace, boss) -> str:
     count = sum(len(runs) for runs in spans.values())
     acts = collections.Counter(rec.get("a") for rec in trace.of("act")
                                if rec.get("vd") == "OK" and held(rec.get("g"), rec["t"]))
-    casts = collections.Counter(trace.spells.get(rec.get("sp"), f"spell {rec.get('sp')}") for rec in trace.of("cast")
-                                if rec.get("tgt") == boss and rec.get("sp") not in TAUNT_SPELLS
-                                and held(rec.get("s"), rec["t"]))
-    taunts = sum(1 for rec in trace.of("cast") if rec.get("tgt") == boss and rec.get("sp") in TAUNT_SPELLS
-                 and held(rec.get("s"), rec["t"]))
-    top = ", ".join(f"{name} {n}" for name, n in casts.most_common(4)) or "none"
+    on_him = [rec for rec in trace.of("cast") if rec.get("tgt") == boss and held(rec.get("s"), rec["t"])]
+    taunts = sum(1 for rec in on_him if rec.get("sp") in TAUNT_SPELLS)
+    rest = [rec for rec in on_him if rec.get("sp") not in TAUNT_SPELLS | TAUNT_RIDERS]
+    casts = collections.Counter(trace.spells.get(rec.get("sp"), f"spell {rec.get('sp')}")
+                                for rec in rest if not rec.get("tr"))
+    procs = collections.Counter(trace.spells.get(rec.get("sp"), f"spell {rec.get('sp')}")
+                                for rec in rest if rec.get("tr"))
+
+    def top(counts: collections.Counter, size: int) -> str:
+        return ", ".join(f"{name} {n}" for name, n in counts.most_common(size)) or "none"
+
     return (f"  waiting tank hold: {total / 1000.0:.1f} s over {count} holds; in them melee started "
             f"{acts.get('melee', 0)}x, swings stopped {acts.get(STOP_SWING_ACTION, 0)}x, taunts {taunts}, other casts "
-            f"on him {sum(casts.values())} ({top})")
+            f"on him {sum(casts.values())} ({top(casts, 4)}), procs on him {sum(procs.values())} ({top(procs, 3)})")
 
 
 def show_swings(trace: Trace) -> None:
@@ -2343,7 +2349,7 @@ def show_swings(trace: Trace) -> None:
               and (end is None or rec["t"] < end)]
     on_tanks = [rec for rec in swings if rec.get("d") in tanks]
     times, counts, waiting = front_half_marks(trace, begin, end)
-    gaps: list[tuple[int, str, bool, bool]] = []
+    gaps: list[tuple[int, str, bool, bool, float]] = []
     for first, second in zip(swings, swings[1:]):
         if first.get("d") != second.get("d") or first.get("d") not in tanks:
             continue

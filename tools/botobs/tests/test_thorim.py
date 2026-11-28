@@ -20,8 +20,9 @@ section; a camp walk refused for 3 s under the cone and a chain, a short ring st
 pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
 section; Thorim's swings on a tank 0.8 s apart with three melee in his front half and 2 s apart with none, then a
 Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, and both tanks' holds with a melee start,
-a stopped swing, a taunt and an Icy Touch its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section,
-a Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
+a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
+its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
+Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
 the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -833,6 +834,8 @@ def swings_pull() -> list[dict]:
     records.append(swing(25000, MELEE))
     records += [
         {"t": 0, "e": "spell", "sp": 49909, "n": "Icy Touch"},
+        {"t": 0, "e": "spell", "sp": 42463, "n": "Seal of Vengeance"},
+        {"t": 0, "e": "spell", "sp": 67485, "n": "Hand of Reckoning"},
         {"t": 34000, "e": "cast", "s": THORIM, "sp": 62279},
         {"t": 1000, "e": "note", "g": TANK_B, "k": "thorim.tankhold", "txt": "hold"},
         {"t": 10000, "e": "act", "g": TANK_B, "a": "melee", "vd": "OK"},
@@ -843,6 +846,9 @@ def swings_pull() -> list[dict]:
         {"t": 20100, "e": "act", "g": TANK_A, "a": "thorim waiting tank stop swing action", "vd": "OK"},
         {"t": 22000, "e": "cast", "s": TANK_A, "sp": 49909, "tgt": THORIM},
         {"t": 23000, "e": "cast", "s": TANK_B, "sp": 49909, "tgt": THORIM},
+        {"t": 24000, "e": "cast", "s": TANK_A, "sp": 42463, "tgt": THORIM, "tr": 1},
+        {"t": 30000, "e": "cast", "s": TANK_A, "sp": 62124, "tgt": THORIM},
+        {"t": 30000, "e": "cast", "s": TANK_A, "sp": 67485, "tgt": THORIM, "tr": 1},
     ]
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
@@ -859,8 +865,8 @@ class Swings(unittest.TestCase):
 
     def test_the_waiting_tank_hold(self):
         text = printed(thorim.show_swings, load(swings_pull()))
-        self.assertIn("waiting tank hold: 39.0 s over 2 holds; in them melee started 1x, swings stopped 1x, taunts 1, "
-                      "other casts on him 1 (Icy Touch 1)", text)
+        self.assertIn("waiting tank hold: 39.0 s over 2 holds; in them melee started 1x, swings stopped 1x, taunts 2, "
+                      "other casts on him 1 (Icy Touch 1), procs on him 1 (Seal of Vengeance 1)", text)
 
     def test_without_the_hold_probe(self):
         records = [rec for rec in swings_pull() if rec.get("k") != "thorim.tankhold"]

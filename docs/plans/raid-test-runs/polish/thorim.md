@@ -188,14 +188,14 @@ before the first tank death 32 (38); in the seed's group 32 (21), mostly camp ch
   `DmgClass` MELEE spell aimed at him. Spells, slows, buffs and defensives stay; the swap's `DoSpecificAction`
   taunt and the take-boss action are untouched, and the taunt matches the holder's threat.
 - Reader `--swings`: Lightning Charge stacks, parry-cut against the stacked swing, one-swing gaps at a slowed pace,
-  and the hold line (time, melee starts, swings stopped, taunts, other casts on him); tests. Boss doc § Only the
-  covered slot moves, Somebody has to hold the boss, Known gaps, What a trace answers.
+  and the hold line (time, melee starts, swings stopped, taunts, other casts and procs on him); tests. Boss doc
+  § Only the covered slot moves, Somebody has to hold the boss, Known gaps, What a trace answers.
 
-**Next window should show** (hard pulls): the hold line with melee started ~0 and only spells among the other
-casts; parry-cut gaps with no front-half melee below w62's 4.4% (toward ~2%); one-swing gaps at a slowed pace still
-90%+; time on a non-tank with a tank up not higher (w62 mean 3.4 s, p50 1.5); strike to swap unchanged; health
-lost not slower than ~0.48 %/s; first tank death not earlier (A +180, B +135, C +133). Expected gain small: at most
-~2-4% of gaps.
+**Next window should show** (hard pulls): the hold line with melee started ~0, only spells among the other
+casts and no melee procs (Seal of Vengeance, Infected Wounds); parry-cut gaps with no front-half melee below w62's
+4.4% (toward ~2%); one-swing gaps at a slowed pace still 90%+; time on a non-tank with a tank up not higher (w62
+mean 3.4 s, p50 1.5); strike to swap unchanged; health lost not slower than ~0.48 %/s; first tank death not earlier
+(A +180, B +135, C +133). Expected gain small: at most ~2-4% of gaps.
 
 **Seen, not picked:** the +117 s chain over the Frost Nova steppers (rank 2, 19 dead in 6 pulls; R38's step point
 test misses bodies mid-walk); the late gauntlet (6 normal, one A); the front-arc cost of R38.

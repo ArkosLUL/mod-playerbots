@@ -138,7 +138,7 @@ float ThorimChainWaitCastHoldMultiplier::GetValue(Action* action)
 
 float ThorimWaitingTankHoldMultiplier::GetValue(Action* action)
 {
-    if (!action)
+    if (!action || !PlayerbotAI::IsTank(bot))
         return 1.0f;
 
     auto const classify = [action]
