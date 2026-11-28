@@ -3683,3 +3683,69 @@ test misses bodies mid-walk); the late gauntlet (6 normal, one A); the front-arc
   it, and let the strikes go out again.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 40 (window 63: build e976e0bd8 with R39; window 62: build 0241babb6 with R38)
+
+**Data:** `window63-thorim.md` and `window62-thorim.md` (session scratchpad `window63/window63/`,
+`window62/window62/`); w63's 30 traces (epochs 1795864720-1795864996) and w62's 30 with `--summary`, `--swings`,
+`--chains`, `--frostnova`, `--shelters`, `--ringcone`, `--gauntlet`; scratch in the session scratchpad
+`thorim_r40/` (aggregates of those sections per composition, Thorim's spans on a non-tank against the tank deaths).
+
+**Pace:** unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 6, B 0, C 1 (the report's raw 7/3/4
+counts the seven normal-mode kills). Not polished.
+
+**Shared gate change (`e976e0bd8`, with `70379252c` in the same build):** Thorim's rows outside the between-pulls
+four now run only from his `JustEngagedWith` `IN_PROGRESS` (`boss_thorim.cpp:505-508`) to the reset or kill, the
+whole of phase 1 and 2. w63 against w62 medians: pull to lever 28.2 s (27.3), lever to Colossus 65.0 (62.2), Giant
+30.6 (28.9), Touch of Dominion to phase 2 142.8 (138.9), within their spread (120-166 s); normal mode 7 (6);
+phase 2 pickup +0.2-6.3 s as before. Nothing in w63 points at it; watch the gauntlet segments next window.
+
+**Per pull** (hard unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 kill 19 (CL 2, LC; +191), uld4 kill 4 (CL 3; +183), uld7 kill 4 (no tank death), uld10 kill 6 (LC 3,
+Frostbolt; +187), uld13 kill 5 (none), uld16 kill 3 (none), uld19 normal kill 0, uld22 kill 2 (none), uld25 kill
+11 (CL 3, Frost Nova, Volley, LC; +184), uld28 kill 1 (none).
+B: uld2 normal kill 0, uld5 wipe (none; +119), uld8 wipe (CL, Volley, LC; +178), uld11 wipe (Frost Nova 2,
+Blizzard; +139), uld14 wipe (CL 2, Volley; +137), uld17 normal kill 0, uld20 wipe (melee 2, CL; +139), uld23
+normal kill 0, uld26 wipe (CL 4; +187), uld29 wipe (none; +147).
+C: uld3 wipe (CL 2; +181), uld6 wipe (Volley; +119), uld9 wipe (CL, Frost Nova, Volley, melee, Unbalancing Strike;
++134), uld12 normal kill 0, uld15 kill 7 (CL 3; +192), uld18 wipe (Blizzard 2; +156), uld21 normal kill 2, uld24
+normal kill 4, uld27 kill 4 (LC; +168), uld30 wipe (LC 3, Frostbolt; +136).
+
+**R39 verdict** (hard pulls, w63 against w62). The swing hold: in all 23 pulls `melee` started 0 times in a hold,
+the stop-swing action ran 6-13 times a pull, and the other casts on him were spells only (Icy Touch, Death Coil,
+Judgement of Wisdom, Avenger's Shield, Faerie Fire (Feral), Hammer of Wrath, Pestilence). Parry-cut gaps A 6.6 →
+3.0%, B 7.0 → 6.1, C 8.1 → 3.3 (all 7.2 → 3.9); with no front-half melee A 3.8 → 1.6, B 5.3 → 4.8, C 4.6 → 1.3
+(4.4 → 2.5); one-swing gaps at a slowed pace 92.1 → 95.7%: held. The strike hold: Thorim's health lost A 0.500 →
+0.507 %/s, B 0.466 → 0.433, C 0.460 → 0.441, opening 30 s 0.385 → 0.366; B's warrior and bear had only Faerie
+Fire left to cast in a hold, A's DK and paladin kept Icy Touch, Death Coil, Judgement and Avenger's Shield. One build,
+but it fits a damage loss. First tank death not earlier (A 5 of 9 none, w62 3; B +139, +135; C +156, +134). Time on
+a non-tank with a tank up mean 4.1 s (3.4), nearly all after the first tank death in both windows (before it ≤3 s a
+pull but uld9 8.0 s from +23.7 and uld18 6.0 s from +0); strike to swap p50 0.2 s, 7 unanswered (7). Ring front
+arc 16.0% (23.1).
+
+**Failure picked: the race (rank 1), through the user's R39 Q1 answer.** The strike hold costs damage in a race
+decided by kill speed, and buys nothing: a parried special attack changes no timer (R39, `Unit.cpp:2044-2076`).
+An on-next-swing strike (Heroic Strike, Maul, Cleave, Rune Strike) is the exception: it lands only on a swing, so
+with `melee` held it never fires, and `SpellCastUsefulValue` (`SpellCastUsefulValue.cpp:21-27`) only reads a queued
+one as not useful while the bot is `UNIT_STATE_MELEE_ATTACKING`, so a held bot would re-cast it every tick.
+
+**Fix** (Thorim files only): `ThorimWaitingTankHoldMultiplier` (`ThorimMultipliers.cpp`) zeroes `melee` and only
+the spells with `SPELL_ATTR0_ON_NEXT_SWING` or `SPELL_ATTR0_ON_NEXT_SWING_NO_DAMAGE` aimed at him while
+`ThorimTankWaitingOnHolder`, instead of every `DmgClass` MELEE spell. The stop-swing action, the swap's taunt and
+the take-boss action are untouched. Boss doc § Somebody has to hold the boss.
+
+**Next window should show** (hard pulls): the hold line with melee started 0 and the weapon strikes among the other
+casts (Heart Strike, Death Strike, Shield of Righteousness, Hammer of the Righteous, Mangle, Lacerate, Devastate,
+Shield Slam, Revenge), no Heroic Strike, Maul, Cleave or Rune Strike; parry-cut gaps with no front-half melee near
+w63's 2.5%; health lost per second in B and C back toward w62's 0.466 and 0.460 (w63 0.433, 0.441), A near 0.50;
+first tank death not earlier (A 5 of 9 none, B +139, C +156); time on a non-tank before the first tank death not
+higher.
+
+**Seen, not picked:** Chain Lightning 24 (no cluster); uld30's Frost Nova landing among the camp (6 rooted, 3 dead
+to the next cone); the late gauntlet (7 normal).
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim files and the boss doc).

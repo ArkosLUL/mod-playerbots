@@ -8,10 +8,15 @@
 
 #include <vector>
 
+#include "CharmInfo.h"
 #include "MotionMaster.h"
 #include "PetDefines.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidObs.h"
+#include "SpellAuraDefines.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimStands.h"
@@ -176,5 +181,36 @@ void ThorimSendPetToRingSlot(PlayerbotAI* botAI, Player* bot, Unit* pet)
 
     pet->GetMotionMaster()->MoveChase(boss, ChaseRange(0.0f, 0.0f),
                                       ChaseAngle(relative, ULDUAR_THORIM_PET_SLOT_TOLERANCE));
+}
+
+void ThorimTickGuardianTaunts(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot)
+        return;
+
+    for (Unit* unit : bot->m_Controlled)
+    {
+        if (!unit || !unit->IsAlive() || unit->IsPet() || unit->IsTotem())
+            continue;
+
+        CharmInfo* charmInfo = unit->GetCharmInfo();
+        if (!charmInfo)
+            continue;
+
+        for (uint8 pos = 0; pos < MAX_SPELL_CHARM; ++pos)
+        {
+            CharmSpellInfo const* slot = charmInfo->GetCharmSpell(pos);
+            if (!slot || slot->GetType() != ACT_ENABLED)
+                continue;
+
+            SpellInfo const* info = sSpellMgr->GetSpellInfo(slot->GetAction());
+            if (!info || (!info->HasAura(SPELL_AURA_MOD_TAUNT) && !info->HasEffect(SPELL_EFFECT_ATTACK_ME)))
+                continue;
+
+            charmInfo->ToggleCreatureAutocast(info, false);
+            RaidObs::Note(bot, "thorim.guardiantaunt", info->SpellName[0]);
+        }
+    }
 }
 }

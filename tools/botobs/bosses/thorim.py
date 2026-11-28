@@ -65,6 +65,10 @@
                                  other casts and the procs on him
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
+    thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
+                                 autocasts the bots turned off (`thorim.guardiantaunt`); each phase 2 stretch
+                                 Thorim's victim was a pet or guardian: how long after its own Twin Howl (its 6 s
+                                 taunt), how long until a tank held him again, and the players he hit in between
 """
 from __future__ import annotations
 
@@ -213,6 +217,9 @@ REACT_LATE_MS = 800
 SNAPSHOT_MS = 250
 STARVED_GAP_MS = 350
 STARVED_SHARE = 0.1
+TWIN_HOWL = 58857
+TWIN_HOWL_MS = 6000
+GUARDIAN_TAUNT = "thorim.guardiantaunt"
 NOVA_STEP = "thorim.novastep"
 NOVA_BREAK = "thorim.novabreak"
 NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")
@@ -2388,6 +2395,61 @@ def show_swings(trace: Trace) -> None:
     print(hold_line(trace, boss))
 
 
+def pet_takes(trace: Trace, phase: Phase2) -> list[dict]:
+    howls = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") == TWIN_HOWL:
+            howls[rec.get("s")].append(rec["t"])
+    takes: list[dict] = []
+    current = None
+    previous = None
+    for when, victim, _ in phase.victims:
+        if current is not None:
+            if victim in phase.tanks:
+                current["back"] = when
+                current = None
+            elif victim in trace.roles:
+                current["players"].append(victim)
+        if current is None and victim in trace.owners and victim != previous:
+            howled = next((t for t in reversed(howls.get(victim, [])) if when - TWIN_HOWL_MS <= t <= when), None)
+            current = {"t": when, "pet": victim, "howled": howled, "back": None, "players": []}
+            takes.append(current)
+        previous = victim
+    for take in takes:
+        take["end"] = take["back"] if take["back"] is not None else phase.end
+    return takes
+
+
+def show_pettaunts(trace: Trace) -> None:
+    print("PET TAUNTS")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    howls = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == TWIN_HOWL]
+    before = sum(1 for t in howls if start is None or t < start)
+    toggles = notes(trace, GUARDIAN_TAUNT)
+    turned = f"{len(toggles)} ({GUARDIAN_TAUNT})" if toggles else f"none, or no {GUARDIAN_TAUNT} probe"
+    print(f"  Twin Howl casts phase 1 / phase 2: {before} / {len(howls) - before}; guardian taunt autocasts turned "
+          f"off {turned}")
+    if start is None:
+        print("  phase 2 never started")
+        return
+    takes = pet_takes(trace, Phase2(trace, start))
+    spans = [take["end"] - take["t"] for take in takes]
+    longest = f"{max(spans) / 1000.0:.1f}" if spans else "-"
+    print(f"  phase 2: Thorim on a pet or guardian {len(takes)}x; off the tanks after them "
+          f"{sum(spans) / 1000.0:.1f} s, longest {longest} s")
+    for take in takes:
+        howled = take["howled"]
+        cast = (f"{(take['t'] - howled) / 1000.0:.1f} s after its Twin Howl" if howled is not None
+                else f"no Twin Howl of its own in the {TWIN_HOWL_MS // 1000} s before")
+        back = (f"back on a tank after {(take['back'] - take['t']) / 1000.0:.1f} s" if take["back"] is not None
+                else "not back on a tank")
+        others = sorted({trace.name(guid) for guid in take["players"]})
+        via = f", on the way {', '.join(others)}" if others else ""
+        print(f"    +{(take['t'] - start) / 1000.0:6.1f} {trace.name(take['pet'])} {cast}, {back}{via}")
+
+
 def gauntlet_marks(trace: Trace) -> dict:
     marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
              "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
@@ -2528,6 +2590,9 @@ SECTIONS = (
      show_swings),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
+    ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts turned off, then each phase 2 stretch "
+     "Thorim spent on a pet or guardian: how long after its Twin Howl, how long until a tank held him again, and "
+     "the players he hit on the way", show_pettaunts),
 )
 SUMMARY = ("deaths", "phase2")
 
