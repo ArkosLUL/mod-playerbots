@@ -118,7 +118,9 @@ Windows 61 and 61b ran quiet (215-234 ms).
 - 2026-11-28 (R15 Q3): decided after the window that judges Q1/Q2; the 10-man cache is waived if it then stays
   under about 5 of 10 per composition.
 
-**Open questions:** none new; R15 Q3 is applied after the next window (above).
+**Open questions:** R15 Q3 is applied after the next window (above). For the user: R15 Q2 (b) was sized as
+touching ~20% of 25-man clouds; as built it fills about half (~11 latches a pull, two thirds across groups) beside
+a 25n cache at 8 / 9 / 8 of 10. Recommended: keep, judged by the next 25n window (R16 "Next window").
 
 ## Round 16 (2026-11-28, on Custom c6a6c3b46)
 
@@ -153,6 +155,9 @@ cache (A 1, B 0, C 1). Not stuck: the 10-man cache is picked for the second roun
 **The fill at 25 is wider than R15 said.** On these traces it fires on 70 of 81 non-tank 10n clouds before 3:00
 (~3.7 latches a pull) and on 150 of 285 at 25 (~11.2 a pull), not only the ~20% that time out (R15 Q2's figure).
 A 25-man cloud can still be spent by healers or the last pulse, so some fill walks there may come back empty.
+Replayed in landing order with latches kept: ~80% of the fill's latches at 10 and ~2/3 at 25 cross groups (a ranged
+bot to a melee carrier, a melee one to a ranged or healer carrier), and 35 of 353 at 25 (~1.2 a pull) take a dealer
+within 15 yd of a second cloud's carrier landing within 3 s; that cloud's leash then comes up short.
 
 **Next window should show** (10n judges R16, 25n must hold):
 - 10n `--blocks`: mage blocks free ~5 s and shaman ~9 s into a cycle (R15: 16 / 11 / 12 and 25 / 17 / 21 s).

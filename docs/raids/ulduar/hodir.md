@@ -536,7 +536,10 @@ for **22%**.
   nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user): a 10-man
   cloud's leash held a mean 2.2 against 4 charges, and 58 of 111 ran out of time with charges left
   (window 61b). Replayed on windows 61b / 61, it latches ~3.7 dealers a pull at 10 and ~11 at 25,
-  where 150 of 285 clouds before 3:00 are short, not only the ~20% that time out. A leash tested
+  where 150 of 285 clouds before 3:00 are short, not only the ~20% that time out. ~80% of those
+  latches at 10 and ~2/3 at 25 cross groups (a ranged bot to a melee carrier, a melee one to a
+  ranged or healer carrier), and ~1 a pull at 25 takes a dealer from the leash of a second cloud
+  landing within 3 s: the first latch holds. A leash tested
   live lost 11 of window 14's 143 receivers, walked past 15 yd while they waited (position node,
   shed, melee chasing him), and gathering everyone on the lowest-guid carrier lost 7 standing round the other
   one (two clouds landed within a second in 7 of 13 pairs). Receivers lacking the buff walk in
@@ -557,7 +560,7 @@ for **22%**.
   anchor or declump walked both off: carriers stood within 2 yd of their rally 18-27% of carry
   samples (windows 7-8), it was a parked ranged receiver's commonest next mover, and its
   `MOVEMENT_COMBAT` lock refused the walk back until it landed. Seeding from the carrier is what
-  keeps a melee carrier gathering melee and a ranged one gathering the casters, instead of walking
+  keeps a melee carrier's leash melee and a ranged one's the casters, instead of walking
   half the raid across the room for six seconds of buff.
 - The old lap is still the cautionary tale: read centre, radius and bearing off the bot each tick and
   the target sits 45° ahead of a moving bot forever while `std::max` locks in every yard of outward
