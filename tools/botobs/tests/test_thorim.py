@@ -205,8 +205,20 @@ class Phase2(unittest.TestCase):
             {"t": 9000, "e": "note", "k": "thorim.unreach", "txt": "0"},
         ]
         text = printed(thorim.show_phase2, load(records))
-        self.assertIn("untouchable       cannot-reach flag 1x, 4.0 s, longest 4.0 s (Anvil 1); step moves 1; "
-                      "held without losing health 1x, 4.0 s; +4.0..+8.0 s 96.0% to max 96.0%", text)
+        self.assertIn("untouchable       cannot-reach flag 1x, 4.0 s, longest 4.0 s (Anvil 1), 0.0 s of it naming "
+                      "someone he was not on; step moves 1, 1 by his victim; held without losing health 1x, 4.0 s; "
+                      "+4.0..+8.0 s 96.0% to max 96.0%", text)
+
+    def test_untouchable_flag_left_on_the_waiting_tank(self):
+        records = pull() + [
+            {"t": 5000, "e": "note", "k": "thorim.unreach", "txt": str(TANK_B)},
+            {"t": 6500, "e": "move", "g": TANK_B, "k": "point", "ok": 1, "by": "thorim unreachable step action"},
+            {"t": 7500, "e": "move", "g": TANK_A, "k": "point", "ok": 1, "by": "thorim unreachable step action"},
+            {"t": 9000, "e": "note", "k": "thorim.unreach", "txt": "0"},
+        ]
+        text = printed(thorim.show_phase2, load(records))
+        self.assertIn("cannot-reach flag 1x, 4.0 s, longest 4.0 s (Bulwark 1), 4.0 s of it naming someone he was not "
+                      "on; step moves 2, 1 by his victim", text)
 
     def test_no_phase_2(self):
         records = [rec for rec in pull() if rec.get("k") != "thorim.p2start"]

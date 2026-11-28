@@ -4,7 +4,8 @@
     thorim.py <file>           every section
     thorim.py <file> --deaths  deaths by mechanic, phase 1 and phase 2 apart
     thorim.py <file> --phase2  Chain Lightning, tank deaths, healer mana and the tanks' intake against healing
-                               up to the first tank death, his cannot-reach flag and stretches held without
+                               up to the first tank death, his cannot-reach flag (how long it named someone
+                               he was not on, step moves and those by his victim) and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
                                opening trade and how far it dragged him, Thorim's
                                spot and facing, tank trades, the waiting tank, chain bridges, melee
@@ -661,6 +662,14 @@ class Phase2:
                 spans.append((max(rec["t"], self.start), stop, flagged))
         return spans
 
+    def stale_flag_ms(self, spans: list[tuple[int, int, int]]) -> int:
+        stale = 0
+        for (when, victim, _), (after, _, _) in zip(self.victims, self.victims[1:]):
+            for begin, stop, flagged in spans:
+                if begin <= when < stop and victim != flagged:
+                    stale += min(after, stop) - when
+        return stale
+
     def tank_hazards(self) -> dict:
         tally = collections.defaultdict(lambda: [0, 0])
         for rec in self.trace.of("dmg"):
@@ -728,14 +737,16 @@ def untouchable_line(phase: Phase2) -> str:
     spans = phase.unreach_spans()
     if spans is None:
         return f"no thorim.unreach probe (a build before it); {stall_text}"
-    steps = sum(1 for rec in phase.trace.of("move")
-                if rec.get("ok") and rec.get("by") == UNREACH_MOVER and phase.start <= rec["t"] <= phase.end)
+    steps = [rec for rec in phase.trace.of("move")
+             if rec.get("ok") and rec.get("by") == UNREACH_MOVER and phase.start <= rec["t"] <= phase.end]
+    by_victim = sum(1 for rec in steps if phase.victim_at(rec["t"]) == rec.get("g"))
     total = sum(stop - begin for begin, stop, _ in spans) / 1000.0
     longest = max(((stop - begin) / 1000.0 for begin, stop, _ in spans), default=0.0)
     named = collections.Counter(phase.trace.name(guid) for _, _, guid in spans)
     who = ", ".join(f"{name} {n}" for name, n in named.most_common(3)) or "nobody"
-    return (f"cannot-reach flag {len(spans)}x, {total:.1f} s, longest {longest:.1f} s ({who}); "
-            f"step moves {steps}; {stall_text}")
+    return (f"cannot-reach flag {len(spans)}x, {total:.1f} s, longest {longest:.1f} s ({who}), "
+            f"{phase.stale_flag_ms(spans) / 1000.0:.1f} s of it naming someone he was not on; "
+            f"step moves {len(steps)}, {by_victim} by his victim; {stall_text}")
 
 
 def opening_line(phase: Phase2) -> str:

@@ -203,6 +203,13 @@ Every distance helper measures differently, and a large-model boss inflates all 
   12.8). Read `GetCombatReach()` at runtime, not `creature_model_info`. A chasing creature stops at
   both combat reaches plus `CONTACT_DISTANCE`, not at melee range, so derive a drag or stand-off
   distance from those live.
+- **A creature's cannot-reach flag outlives a victim change.** A failed chase path flags the chase
+  target (`Creature::GetCannotReachTarget`), and while it stands the creature evades every hit and
+  taunt (`IsEvadingAttacks`) and, in a raid, regenerates instead of evading home.
+  `ChaseMovementGenerator::SetNewTarget` keeps the flag, so it can name the old victim while the new
+  one stands still in reach; only a dispatched chase move (that victim leaving the stop distance
+  above) or a cast with a cast time clears it. The unit the creature is on must step out, whoever
+  the flag names: on Thorim the waiting tank's swap taunt left it on that tank for 39 s.
 - **A range literal in a boss script is not the distance it says.** `GetDistance2d(WorldObject
   const*)` subtracts both reaches too: Mimiron's Napalm picks among players at
   `GetDistance2d(mkII) > 15.0f`, which the MK II's CombatReach of 8 makes raw > ~24.5 yd. Convert
