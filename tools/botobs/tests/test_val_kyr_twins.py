@@ -455,6 +455,18 @@ class FirstVictim(unittest.TestCase):
         self.assertIn("first victim from the engage: Fjola Lightbane Shiv, her tank from 0:02.000;"
                       " Eydis Darkbane Aegis, her tank from 0:00.000", out.getvalue())
 
+    def test_a_tank_stance_counts_its_first_application_only(self):
+        extra = [aura(7500, BULWARK, 71, 0), aura(9000, BULWARK, 71, 1), aura(9100, BULWARK, 71, 0),
+                 aura(3000, TIDE, 71, 0)]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, twins_pull() + extra)
+            forms = vk.tank_forms(trace)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_tanks(trace)
+        self.assertEqual(forms, {BULWARK: (71, 7500)})
+        self.assertIn("stance or form taken from the engage: Bulwark Defensive Stance 0:07.500", out.getvalue())
+
 
 class StandTime(unittest.TestCase):
     @classmethod

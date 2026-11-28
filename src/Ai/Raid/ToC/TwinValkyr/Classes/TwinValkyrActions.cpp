@@ -278,9 +278,12 @@ bool TwinValkyrTankHoldAction::HoldTwin(Unit* twin)
     if (AI_VALUE(Unit*, "current target") != twin && Attack(twin))
         return true;
 
+    char const* form = TwinTankFormSpell(botAI);
+    if (form && botAI->CastSpell(form, bot))
+        return true;
+
     for (Unit* assigned : {GetFjola(botAI), GetEydis(botAI)})
-        if (assigned && IsTwinTank(bot, assigned) &&
-            (assigned->GetVictim() != bot || TwinValkyrOpenerTauntDue(botAI, assigned)) &&
+        if (assigned && assigned->GetVictim() != bot && IsTwinTank(bot, assigned) &&
             CastClassTaunt(botAI, assigned))
             return true;
 

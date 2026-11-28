@@ -293,13 +293,15 @@ DPS bot attacks its own pick directly ([README.md](README.md#targeting-is-direct
 keeps his twin). The twins turn aggressive ~9.5 s after the summon. No bot pulls: the player pulls,
 or tells a bot tank to `attack` (or `tank attack`) either twin, which every bot tank reads as the call
 to fetch its own; without a player (DC) the raid waits on its stands and DC engages Fjola on the main
-tank. The engaged twin takes her puller, her sister her nearest player. Each tank taunts its twin
-once in range in the pull's first 6 s, since its walk to the Light camp casts nothing for ~7 s and
-the first Surge's heals and procs (2 s) turn a threatless twin onto a passing bot, and taunts back
-an assigned twin on someone else. Mid-pull a twin on someone else, more than 30 yd off her tank spot
-and no yard closer for 2 s, sends her tank to 25 yd of her. A tank more than
-7.5 yd off its spot with its twin on it walks first to its lead point, waits up to 3 s for her to
-settle, then backs to its spot: she stays over the lead point, between it and the stack.
+tank. The engaged twin takes her puller, her sister her nearest player. A warrior or druid tank in
+combat first takes Defensive Stance or bear form (`TwinTankFormSpell`), which Taunt and Growl need:
+its hold outranks the class stance node, which would wait out the 7-10 s walk to the Light camp.
+Each tank taunts its twin in range and taunts back an assigned twin on someone else, never one
+already on it: that taunt adds no threat (`Spell::EffectTaunt`) and burns the cooldown the taunt-back
+needs. Mid-pull a twin on someone else, more than 30 yd off her tank spot and no yard closer for 2 s,
+sends her tank to 25 yd of her. A tank more than 7.5 yd off its spot with its twin on it walks first
+to its lead point, waits up to 3 s for her to settle, then backs to its spot: she stays over the lead
+point, between it and the stack.
 `twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
 `TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns,
 `TwinValkyrControlTankMovementMultiplier` formation moves for a tank holding its twin. Hunters and
@@ -354,6 +356,8 @@ lust ready.
 
 - A twin reaching her tank from the side, not chasing it to the lead point, parks beside it, out of
   the stack's melee reach until the tank's next lead.
+- The tanks deal nothing on the walk to the Light camp, so the first Surge's heal and Lightning
+  Shield threat (2 s) turns Fjola onto a bot, and the taunt-back races her first swing ~0.1 s later.
 - Nobody catches in an orb cover window; Aura Mastery and Divine Guardian only soften a blast, and
   Aura Mastery on Dark orbs needs the Shadow Resistance Aura holder to know it, while the resist
   election (`RaidResistAura`) gives fire the Aura Mastery paladin first.
@@ -406,8 +410,9 @@ that came within 8 yd of the stack point by outcome, and Empowered uptime by job
 `tv.cover` window with the special or move it opened in, its Aura Mastery and Divine Sacrifice casts
 with the caster's `toc.aura`, and each harmful blast on the stack inside it, under Aura Mastery on
 the orbs' aura or not and its bots under Divine Guardian (`--cover`); each twin's time on her
-`tv.tank` tank, taunts and first victim (`--tanks`); each DPS bot's time on the
-twin the rule names (`--targets`). In a trace the summon opened, time shares count from the engage.
+`tv.tank` tank, taunts and first victim, and each tank's first Defensive Stance or bear form
+(`--tanks`); each DPS bot's time on the twin the rule names (`--targets`). In a trace the summon
+opened, time shares count from the engage.
 
 Still invisible, and what stands in:
 

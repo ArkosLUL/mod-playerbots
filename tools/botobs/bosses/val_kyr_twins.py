@@ -19,7 +19,8 @@ targets.
                                         and Empowered
     val_kyr_twins.py <file> --cover     each window the soakers left the stack uncovered (`tv.cover`), the Aura
                                         Mastery and Divine Sacrifice casts in it, the harmful blasts on the stack
-    val_kyr_twins.py <file> --tanks    who each twin hit, taunts, where the twins stood, who she took first
+    val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first, when
+                                        each warrior or druid tank took its stance or bear form
     val_kyr_twins.py <file> --targets   how long each DPS bot hit the twin its rule sends it to
 
 Ids are listed for 10N, 25N, 10H and 25H: the Spell constructor remaps every cast to the map's
@@ -101,6 +102,7 @@ EMPOWERED_DARK = (65724, 67213, 67214, 67215)
 AURA_MASTERY = 31821
 DIVINE_SACRIFICE = 64205
 DIVINE_GUARDIAN = 70940
+TANK_FORMS = {71: "Defensive Stance", 5487: "Bear Form", 9634: "Dire Bear Form"}
 
 
 def by_colour(light, dark) -> dict[int, str]:
@@ -1423,6 +1425,18 @@ def tank_rows(trace: Trace, samples: Samples | None = None) -> tuple[list[dict],
     return out, apart
 
 
+def tank_forms(trace: Trace) -> dict[int, tuple[int, int]]:
+    """Per tank, the first Defensive Stance or bear form it took and when; one held from before the trace
+    began leaves no row, and Taunt or Growl fails until it lands."""
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    out: dict[int, tuple[int, int]] = {}
+    for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"]):
+        guid = rec.get("d")
+        if guid in tanks and guid not in out and rec.get("sp") in TANK_FORMS and not rec.get("r"):
+            out[guid] = (rec["sp"], rec["t"])
+    return out
+
+
 def show_tanks(trace: Trace) -> None:
     print("TANKS")
     rows, apart = tank_rows(trace)
@@ -1441,6 +1455,11 @@ def show_tanks(trace: Trace) -> None:
     print("  first victim from the engage: " + "; ".join(
         f"{trace.name(row['guid'])} {trace.name(row['first']) if row['first'] else 'nobody'}, her tank "
         + (f"from {clock(row['own'])}" if row["own"] is not None else "never") for row in rows))
+    forms = sorted(tank_forms(trace).items(), key=lambda item: item[1][1])
+    if forms:
+        engage = engage_at(trace)
+        print("  stance or form taken from the engage: " + ", ".join(
+            f"{trace.name(guid)} {TANK_FORMS[spell]} {clock(when - engage)}" for guid, (spell, when) in forms))
 
     held = {guid: values[-1] for guid, (_, values) in note_track(trace, "tv.tank").items()}
     print("  tv.tank at the end: " + (", ".join(f"{trace.name(guid)} {value}" for guid, value
@@ -1585,7 +1604,8 @@ SECTIONS = (
      " the stack caught, Powering Up, Empowered", show_orbs),
     ("cover", "each window the soakers left the stack uncovered, its Aura Mastery and Divine Sacrifice casts,"
      " the harmful blasts on the stack inside it", show_cover),
-    ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim", show_tanks),
+    ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim, the tanks' stance or"
+     " form", show_tanks),
     ("targets", "each DPS bot's time on the twin its rule names", show_targets),
 )
 

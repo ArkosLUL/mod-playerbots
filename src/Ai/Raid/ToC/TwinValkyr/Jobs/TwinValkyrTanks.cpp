@@ -27,7 +27,6 @@ namespace
 {
 constexpr float TWIN_TAUNT_RANGE = 30.0f;
 constexpr uint32 TWIN_FETCH_STALL_MS = 2000;
-constexpr uint32 TWIN_OPENER_TAUNT_MS = 6000;
 
 char const* TankRoleName(TwinTankRole role)
 {
@@ -187,10 +186,26 @@ bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
            getMSTimeDiff(approach.sinceMs, getMSTime()) >= TWIN_FETCH_STALL_MS;
 }
 
-bool TwinValkyrOpenerTauntDue(PlayerbotAI* botAI, Unit* twin)
+char const* TwinTankFormSpell(PlayerbotAI* botAI)
 {
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    return state && twin && state->pull.engaged && twin->IsInCombat() &&
-           getMSTimeDiff(state->pull.startMs, getMSTime()) <= TWIN_OPENER_TAUNT_MS;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot)
+        return nullptr;
+
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (bot->getClass() == CLASS_WARRIOR)
+    {
+        bool const due = form != FORM_DEFENSIVESTANCE && botAI->CanCastSpell("defensive stance", bot);
+        return due ? "defensive stance" : nullptr;
+    }
+
+    if (bot->getClass() != CLASS_DRUID || form == FORM_BEAR || form == FORM_DIREBEAR)
+        return nullptr;
+
+    for (char const* spell : {"dire bear form", "bear form"})
+        if (botAI->CanCastSpell(spell, bot))
+            return spell;
+
+    return nullptr;
 }
 }

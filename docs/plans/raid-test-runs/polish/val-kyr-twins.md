@@ -38,13 +38,15 @@ The door plan was done at 25H and 10H through 11-26 and wiped every pool on core
    cover); of 55 with soakers holding the harmful colour, 36 came from the rim behind the portal,
    where no catch clears the tank (Q5), and 21 had a soak job dropped 1-8 s before the blast (cause
    unread). Wipes toc5 (tank side, 1:08) and toc23 (uncovered after a Pact swap, 3:04).
-3. Opener: 10 deaths in 8 pulls at 0:02-0:07, all to Fjola, twins without threat (r3's taunt).
+3. Opener: 10 deaths in 8 pulls at 0:02-0:07, all to Fjola, 9 of them in B, whose warrior and druid
+   tanks hold no Defensive Stance or bear form until 6.7-10.5 s, so no Taunt or Growl (r3's stance
+   step).
 
 **Fixes in place.**
 
 - r1: the harness pulls (DC lane P, `0498f87`): works.
 - r2: the stack plan: works, Unleashed deaths 19 in 30 pulls (the door on the new core: 46 in 3).
-- r3: soak staging by Light 1, orb cover, opener taunt: verdict on the next window.
+- r3: soak staging by Light 1, orb cover, tank stance or form first: verdict on the next window.
 
 **Tried and rejected.**
 
@@ -55,6 +57,8 @@ The door plan was done at 25H and 10H through 11-26 and wiped every pool on core
   place.
 - Touch swaps: the Touch hurts only the touched since core `512343e24`, a swap at the Light camp
   strands a stack bot Light 40 yd from a Dark portal.
+- An opener taunt on a twin already on her tank (r3 draft, dropped in review): `Spell::EffectTaunt`
+  matches no threat then, so it only moves the flip to the 3 s lock's end with the taunt on cooldown.
 
 **User answers in force** (2026-11-28).
 
@@ -101,9 +105,19 @@ the Light camp casting nothing (649_55: the warrior's first cast at 7.19 s), and
 heals and Lightning Shield procs at 2.07 s turned Fjola off her tank: 649_32 Tocvaa → Tocvak at
 2.075, one 24k swing at 2.183, then a healer, a pet, the bear. 6 of the 10 deaths fell at 2.16-2.21 s
 with Fjola 22-26 yd from her tank, inside taunt reach (30 plus both combat reaches); 649_55 and
-649_48 lost the bear to Fjola at 6.3 and 7.7 s. Fix: `TwinValkyrOpenerTauntDue`
-(`Jobs/TwinValkyrTanks.cpp`); `HoldTwin`'s taunt loop also taunts its own twin once in range in the
-pull's first 6 s.
+649_48 lost the bear to Fjola at 6.3 and 7.7 s.
+
+Review: the taunt-back was due from 2.075 and failed. 9 of the 10 deaths are B's, whose tanks enter
+the pull bare: Defensive Stance at 6.7-7.6 s and Dire Bear Form at 7.1-10.5 s in every warrior and
+druid pull, taunts only after (649_32: `taunt` IMPOSSIBLE at 7.278, `defensive stance` at 7.571,
+Taunt 7.856; both bears died in caster form). `HoldTwin` (64) returns OK all walk and starves the
+class stance nodes (29, 28). A and C's paladins taunt back in 0.05-0.4 s (649_33: flip 2.033, HoR
+2.129), C's one death (649_47) to a swing 50 ms before it. The draft's opener taunt on a twin
+already on her tank can't fix it: `Spell::EffectTaunt` matches no threat when the caster is the
+victim, the tanks deal 0 damage to the twins in the first 5 s (10 pulls read), so it moves the flip
+to the 3 s lock's end with the taunt on cooldown. Fix: `TwinTankFormSpell` (`Jobs/TwinValkyrTanks`):
+in combat `HoldTwin` takes Defensive Stance or bear form before its taunt loop; the opener taunt is
+gone.
 
 **Q2 built: the orb cover** (`Jobs/TwinValkyrCover`, `tv.cover`). Window: a Vortex runs or no living
 soaker holds the colour the raid doesn't. Due: a harmful orb's next 2 s pass within 4 yd of 3 stack
@@ -124,12 +138,13 @@ threat within 0.8 s (649_32, 649_55). Q1 needs no change.
 
 **Reader.** `--cover`: each `tv.cover` window, its AM/DS casts with the caster's `toc.aura`, each
 harmful stack blast inside under AM or not and its bots under Divine Guardian; tests in
-`OrbCover`.
+`OrbCover`. `--tanks` adds each tank's first Defensive Stance or bear form from the engage.
 
 **Next window should show.** `--cover`: AM on fire for Light windows and shadow for Dark, and DS,
 cast 0-2 s before each harmful stack blast inside a window, those blasts under AM and Divine
-Guardian, fewer deaths to them. `--tanks`: each twin on her tank by ~2 s, no twin melee deaths in the
-first 10 s (window 65: 10). `--essence`: soakers' pre-pull Light clicks at 10.3 yd or less with no
+Guardian, fewer deaths to them. `--tanks`: B's Defensive Stance and bear form within ~1.5 s of the
+engage (window 65: 6.7-10.5 s), its Taunt and Growl from then; twin melee deaths in the first 10 s
+down from 10 (B 9), a few left to the 2.07 s flip racing the taunt-back. `--essence`: soakers' pre-pull Light clicks at 10.3 yd or less with no
 fetch walk; no soaker death before 10 s.
 
 **Verdict on r2.** Works: Unleashed deaths 19 in 30 pulls against 46 in 3 on the door, A 10 of 10
