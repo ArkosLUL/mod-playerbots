@@ -616,6 +616,7 @@ inline void NextLeg(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules c
         t = 0.0f;
         leftS = w.lifeS - static_cast<float>(end.failTick) * TICK_S - r.idleS - r.holdS;
         spike = Spike();
+        spike.nextStepS = AnubarakPursuit::STEP_S - r.holdS;
         spike.pos = Ahead(end.spike.pos, end.heading, r.idleS * AnubarakPursuit::SPEEDS[0], r);
     }
 

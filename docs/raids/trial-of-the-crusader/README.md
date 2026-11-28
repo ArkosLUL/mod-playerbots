@@ -263,7 +263,7 @@ Where each boss turns hostile (`trial_of_the_crusader.h` `Locs[]`, `FactionChamp
 | Jaraxxus | (563.7, 129.6), 10 yd south of `Locs[4]` | forced, 71.8 s from the gossip. A wipe respawns him on `Locs[4]` chained and unattackable; the retry gossip frees him with a forced attack at once |
 | Faction Champions | `FactionChampionLoc[10..19]`, x 520-536 for an Alliance raid, mirrored about `Locs[4]` x for Horde | proximity, from 4 s after the jump; the first engaged pulls all (`TYPE_FACTION_CHAMPIONS_START`) |
 | Twins | Fjola `Locs[9]` (585.5, 170), Eydis `Locs[10]` (545.5, 170), 6 yd up | proximity, from 25.5 s after the gossip |
-| Anub'arak | `Locs[17]` (785.9, 133.4) | attackable once a player is inside 80 yd, then proximity |
+| Anub'arak | `Locs[17]` (785.9, 133.4) | attackable 7 s after his chamber areatrigger 5475 (a client's or a bot's, [anubarak.md](anubarak.md)), at once after a wipe, then proximity |
 
 - **Forced** is `StartAttack`'s `SelectNearestTarget(200)`, which picks any attackable unit, totems
   and pets too, and isn't the nearest ([pitfalls.md](../../engine/pitfalls.md)): grid order decides
@@ -369,7 +369,7 @@ reads it, never inside `IsActive`. Rules (`ToCStagingDefinition.cpp`):
 
 - `toc staging hold` zeroes follow, formation, set behind, tank face, rear flank, move random,
   `return` and `return to stay position` (a player's `stay` too), and tank and dps assist: out of
-  combat they pull on a skull, and Anub'arak turns attackable inside 80 yd.
+  combat they pull on a skull, and Anub'arak turns attackable before the pull.
 - `toc staging rest guard` blocks food and drink while walking or on a forced arrival's duty stand
   (eating blinds 12-18 s). A parked bot elsewhere may eat and drink: a player-pulled wait has no time
   limit.

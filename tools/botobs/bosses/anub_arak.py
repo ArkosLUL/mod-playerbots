@@ -241,8 +241,10 @@ What the generic views get wrong here, and what this reads instead:
   `snap.hz`. A low sphere with no Permafrost centre on it is still falling: it casts Permafrost as it
   lands, about 1.3 s after the killing blow (1.5 s on traces before core `ca4e94478`).
 - **Creature auras and deaths are never recorded**, so a burrower's submerge only shows as its health
-  going back to full, which the core sets as it emerges, its time on Permafrost as its distance from a
-  Permafrost centre, and its death as its last sample before the trace ends.
+  going back to full, which the core sets as it emerges (since core `99a1f75b3` as it goes under, so
+  a jump within 6 s of its Submerge casts 67322 or 68394 reads its emerge 31 s on), its time on
+  Permafrost as its distance from a Permafrost centre, and its death as its last sample before the
+  trace ends.
 - **`anub.kite`, `anub.dodge`, `anub.sphere` and the other derived keys are per bot and change only**:
   a bot that takes the same branch twice writes one row. `anub.kite` goes back to `none` when the mark
   moves on, so a window never opens on the branch the last one ended with. `anub.gather` never does,
@@ -552,7 +554,6 @@ FREEZING_SLASH_STUN_MS = 3000
 
 # the spike's fail despawns the patch 1.5 s after the mark comes off
 CONSUMED_MS = 3000
-# the spike despawns 2 s before he turns selectable, so a mark ended by the emerge lands near that edge
 EMERGE_SLACK_MS = 3000
 IMPALE_SLACK_MS = 500
 # Divine Shield, Ice Block, Feign Death and Vanish hand the mark on at once, so one cast this close
@@ -562,6 +563,9 @@ SUBMERGE_GAP_MS = 5000
 BURROWER_SAFE_MS = 30000
 NEAR_FULL = 95.0
 SUBMERGE_JUMP = 15.0
+SUBMERGE_CASTS = (67322, 68394)
+SUBMERGE_CAST_LOOKBACK_MS = 6000
+BURROWER_DOWN_MS = 31000
 SHADOW_STRIKE_CAST_MS = 8000
 STRIKE_WALK_GAP_MS = 3000
 STRIKE_WALK_UNDER_MS = 20000
@@ -631,7 +635,7 @@ KITE_TOOL_COOLDOWN_MS = {11305: 180000, 8696: 180000, 2983: 180000, 33357: 18000
                          55004: 180000, 642: 300000, 45438: 300000, 26889: 180000, 1857: 180000, 1856: 180000,
                          SPELL_FEIGN_DEATH: 30000}
 # the spike is summoned on him this long after he goes down
-SPIKE_SUMMON_MS = 2500
+SPIKE_SUMMON_MS = 3200
 SPELL_CIRCLE_SUMMON = 48018
 # a circle summoned this soon after the engage was missing at the pull: the code places it before
 PULL_CIRCLE_MS = 10000
@@ -716,7 +720,6 @@ PURSUIT_STEP_MS = 500
 PURSUIT_GAP_MS = 600
 PURSUIT_PATCH_YD = 30.0
 PURSUIT_FLAG_YD = 1.5
-# a submerged burrower keeps its spot and its health until it comes back up full
 FROZEN_YD = 0.3
 # a submerged burrower targets nobody, so its victim is the last target it had this far back
 VICTIM_LOOKBACK_MS = 5000
@@ -1200,7 +1203,6 @@ def stage_nine(trace: Trace) -> tuple[int | None, bool]:
 
 
 def chamber_sends(trace: Trace) -> list[tuple[int, int]]:
-    """`(t, bot)` per `anub.intro` `sent` row: a bot sending his chamber areatrigger, in time order."""
     return sorted((rec["t"], rec.get("g")) for rec in notes(trace, "anub.intro") if str(rec.get("txt", "")) == "sent")
 
 
@@ -1330,7 +1332,8 @@ def show_pull(trace: Trace) -> None:
         print(f"  chamber areatrigger {CHAMBER_TRIGGER} first sent by {trace.name(sender)} at {clock(sent)},"
               f" {-sent / 1000:.1f} s before the pull" + (f"; {len(sends)} sends" if len(sends) > 1 else ""))
     else:
-        print(f"  no anub.intro row: no bot sent his chamber areatrigger {CHAMBER_TRIGGER}")
+        print(f"  no anub.intro row: no bot sent his chamber areatrigger {CHAMBER_TRIGGER} inside the trace"
+              " (a send before it opened, a client's send and a respawn after a wipe write none)")
 
     spread = engage_spread(trace)
     if spread is not None:
@@ -1412,8 +1415,6 @@ def consumed_patches(trace: Trace, samples: Samples) -> dict[int, tuple[int, int
 
 
 def spend_reaches(trace: Trace, samples: Samples) -> list[tuple[int, int, float]]:
-    """`(patch, mark end, yards)` per patch the spike spent: its 3D yards from the patch as the mark came off,
-    the spike interpolated between its snapshots. The fail test reaches SPIKE_TEST_YD plus both sizes."""
     spikes = guids_of_entry(trace, NPC_SPIKE)
     out = []
     for patch, (seen, stop) in sorted(consumed_patches(trace, samples).items(), key=lambda item: item[1][1]):
@@ -4420,6 +4421,17 @@ def returned(before: tuple[int, float], after: tuple[int, float]) -> bool:
     return high - low >= SUBMERGE_JUMP
 
 
+def came_up(stamps: list[int], rows: list, index: int) -> int | None:
+    when = stamps[index]
+    back = index - 1
+    while back >= 0 and when - stamps[back] <= SUBMERGE_CAST_LOOKBACK_MS:
+        if len(rows[back]) > 10 and rows[back][10] in SUBMERGE_CASTS:
+            up = bisect.bisect_left(stamps, stamps[index - 1] + BURROWER_DOWN_MS)
+            return stamps[up] if up < len(stamps) else None
+        back -= 1
+    return when
+
+
 def on_permafrost(samples: Samples, row, when: int) -> bool:
     return any(dist2(row[1:3], centre) <= BURROWER_PERMAFROST_REACH for centre in samples.frost_at(when))
 
@@ -4442,14 +4454,15 @@ def burrower_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             hit.get("s") == guid
             and rec["t"] <= hit["t"] <= rec["t"] + (rec.get("ct") or SHADOW_STRIKE_CAST_MS) + LAND_SLACK_MS
             for hit in hits))
-        emerges = [points[index][0] for index in range(1, len(points)) if returned(points[index - 1], points[index])]
+        jumps = [index for index in range(1, len(points)) if returned(points[index - 1], points[index])]
+        emerges = [up for up in (came_up(stamps, rows, index) for index in jumps) if up is not None]
         out.append({
             "guid": guid,
             "first": stamps[0],
             "last": stamps[-1],
             "low": min(hp for _, hp in points),
             "end": points[-1][1],
-            "submerges": len(emerges),
+            "submerges": len(jumps),
             "ups": [stamps[0], *emerges],
             "died": stamps[-1] if stamps[-1] < last else None,
             "frost": sum(1 for when, row in zip(stamps, rows)
@@ -9691,7 +9704,7 @@ def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail
         t, left = 0.0, world.life - fail_tick * CATCH_TICK_S - rules["idleS"] - rules["holdS"]
         walk = rules["idleS"] * SPIKE_SPEEDS[0]
         rx, ry = on_floor(fail[0] + hx * walk, fail[1] + hy * walk, rules)
-        spike = (rx, ry, SPIKE_SPEEDS[0], 0, SPIKE_STEP_S)
+        spike = (rx, ry, SPIKE_SPEEDS[0], 0, SPIKE_STEP_S - rules["holdS"])
     if left <= 0.0:
         return
     if spent:

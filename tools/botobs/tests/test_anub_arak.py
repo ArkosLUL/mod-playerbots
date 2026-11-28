@@ -4079,7 +4079,48 @@ class SwarmRace(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 ab.show_pull(trace)
-        self.assertIn("no anub.intro row: no bot sent his chamber areatrigger 5475", out.getvalue())
+        self.assertIn("no anub.intro row: no bot sent his chamber areatrigger 5475 inside the trace (a send before"
+                      " it opened, a client's send and a respawn after a wipe write none)", out.getvalue())
+
+
+EB_NEW, EB_OLD = CREATURE | 1701, CREATURE | 1702
+
+
+def emerge_burrowers(when: int) -> list[list]:
+    rows = []
+    hp = 100.0 if when < 6000 else 70.0 if when < 14000 else 100.0
+    casting = 67322 if 10000 <= when < 12000 else 68394 if 12000 <= when < 14000 else 0
+    rows.append([EB_NEW, X - 20.0, Y, Z, 0.0, hp, 0.0, 0 if casting else TANK, 0, 0, casting, 0])
+    old = 100.0 if when < 6000 else 70.0 if when < 24000 else 100.0
+    rows.append([EB_OLD, X + 20.0, Y, Z, 0.0, old, 0.0, TANK, 0, 0, 0, 0])
+    return rows
+
+
+class BurrowerEmerge(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        records = [anub_pull()[0], {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+                   {"t": 2000, "e": "unit", "g": EB_NEW, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+                   {"t": 2000, "e": "unit", "g": EB_OLD, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+                   *({"t": when, "e": "snap", "u": emerge_burrowers(when), "hz": []}
+                     for when in range(2000, 60001, 500))]
+        cls.trace = write_trace(cls.folder.name, "649_4_anub-arak_1789500203.ndjson", records)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_heal_after_its_submerge_casts_comes_up_31_s_on_and_a_bare_jump_at_once(self):
+        rows = {row["guid"]: row for row in ab.burrower_rows(self.trace)}
+        self.assertEqual((rows[EB_NEW]["submerges"], rows[EB_NEW]["ups"]), (1, [2000, 44500]))
+        self.assertEqual((rows[EB_OLD]["submerges"], rows[EB_OLD]["ups"]), (1, [2000, 24000]))
+
+    def test_a_heal_whose_emerge_falls_past_the_trace_never_comes_up(self):
+        stamps = [10000, 10500, 11000]
+        rows = [[EB_NEW, 0, 0, 0, 0, 70.0, 0, 0, 0, 0, 67322, 0], [EB_NEW, 0, 0, 0, 0, 70.0, 0, 0, 0, 0, 0, 0],
+                [EB_NEW, 0, 0, 0, 0, 100.0, 0, 0, 0, 0, 0, 0]]
+        self.assertIsNone(ab.came_up(stamps, rows, 2))
 
 
 JTANK, JPALADIN, JPYRO, JSHADOW, JDRUID = range(9701, 9706)

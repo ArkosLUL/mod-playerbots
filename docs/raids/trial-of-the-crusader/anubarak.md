@@ -314,7 +314,7 @@ east and stops on the anchor.
 **Heroic's tank pair is the east one** (user call, 2026-10-29), homes 0 (north, side 0) and 5
 (south): pulled in like a refill pair (`PairSpots`, pure, nativetest) to (779.6, 150.1) / (769.8, 121.7),
 anchor (774.7, 135.9), R (757.7, 141.7), from the engage. Its grips and shots take only spheres homed
-there while one flies, so the four nearer the centre are left for the kites; the pre-pull side points
+there while one flies, so the other four are left for the kites; the pre-pull side points
 are those spots (`GetAnubarakPrepullSideStand`) and the pickup point 10 yd west of that anchor, (764.7,
 135.9), not west of the centre, where he was run across the room and dragged back. All three lie 18-21 yd
 from his wait point, inside his 23 yd aggro: walking onto his, Bulwark pulled
@@ -891,8 +891,8 @@ candidates, 1.2-3.5 ms at `-O2`, the boost adding up to 0.7, the teleport up to 
 
 **The spike's next leg** (heroic, gather up): after an own ending or a catch it runs on at its speed,
 after a patch it walks on its heading at the fail through the 4 s idle and restarts at base speed 14 yd
-on (4 s at 3.5, floor-clamped) after the 1.6 s start (`holdS`), toward the gather either way, as far
-as its life lets it. A tank patch
+on (4 s at 3.5, floor-clamped) after the 1.6 s start (`holdS`), its first step 5.4 s from the mark,
+toward the gather either way, as far as its life lets it. A tank patch
 or another usable kite patch within 11.5 yd of that leg, or of the walk out to 17 yd (the measured
 top), is a tank or kite hazard at the kite's end (2026-10-31 BM: two Vanishes handed a top speed spike
 over side 1's tank patch, then its kite patch; BL: a restart from #577 spent #576 3.1 s in; 2026-11-04
@@ -1636,7 +1636,7 @@ personal burst is unrestricted.
 
 | Key | Says |
 |---|---|
-| `intro` | `sent`: the bot sent his chamber areatrigger 5475 before the pull, change-only per bot. None when a player's client sent it first or he came back after a wipe |
+| `intro` | `sent`: the bot sent his chamber areatrigger 5475 before the pull, change-only per bot. None when a player's client sent it first, he came back after a wipe or it went before the trace's 30 s pre-roll |
 | `phase` | 1 up, 2 submerged, 3 swarm; no row before the pull, the last value stands to the end. Per instance |
 | `patches`, `flying` | Patches alive and flying spheres, as the tick's sweep saw them. Per instance |
 | `patch0`, `patch1` | Each side's latched tank patch, 0 when none. Per instance |
@@ -1989,9 +1989,10 @@ Caveats:
   ended within 3 s of the phase 2 edge with no patch seen going.
 - **A leg starts on his first sample flagged moving**, so it misses up to one snapshot of walk.
 - **Creature auras are never recorded**, so a burrower's submerge is read as its health going back to
-  full, after 5 s unsampled or as a 15-point jump, and its Permafrost as its distance from a
-  Permafrost centre: 6 yd plus 0.389 for its size, though its combat reach is 3 ([Adds](#adds)), so
-  this likely undercounts.
+  full, after 5 s unsampled or as a 15-point jump; that heal now lands as it goes under, so one within
+  6 s of a sampled Submerge cast (67322, 68394) reads its emerge 31 s on. Its Permafrost is its
+  distance from a Permafrost centre: 6 yd plus 0.389 for its size, though its combat reach is 3
+  ([Adds](#adds)), so this likely undercounts.
 
 Baselines:
 
