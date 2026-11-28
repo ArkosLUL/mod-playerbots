@@ -7,11 +7,10 @@
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`), tests in
 `tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-43
-in `history/yogg-saron.md`. Pools `uld1`-`uld30`, ten copies of each design (pool n is A, B or C by (n−1) mod 3). A
-report's deaths by mechanic count every pull, voided ones too: read verdicts off the valid pulls. Windows 56-65 ran
-with no freeze, all 30 pulls valid. Traces are RaidObs schema v17; pet guids carry tag 2 (`guid >> 32`), temporary
-guardians and totems 1. Snapshot rows carry no damage column for pets. Since core 36aa5ea3b (window 64) a phase 1
-Guardian casts its Shadow Nova on the killing hit and dies 100 ms later.
+in `history/yogg-saron.md`. A report's deaths by mechanic count every pull, voided ones too: read verdicts off the
+valid pulls. Windows 56-65 ran with no freeze, all 30 pulls valid. Traces are RaidObs schema v17; pet guids carry
+tag 2 (`guid >> 32`), temporary guardians and totems 1. Snapshot rows carry no damage column for pets. Since core
+36aa5ea3b (window 64) a phase 1 Guardian casts its Shadow Nova on the killing hit and dies 100 ms later.
 
 **Fight model.**
 
@@ -39,9 +38,8 @@ Guardian casts its Shadow Nova on the killing hit and dies 100 ms later.
   burst, mostly 0.5-17 s after a beacon heal. Yogg has 57.2M.
 - **The clock decides the pull** (r39, r41): every kill of windows 59-65 crossed 12% by +150.3 s; the burn from 12%
   takes 55-68 s and the tanks die 150-205 s into phase 3, mostly on the third or fourth beacon. Yogg's pace goes
-  with melee damage on him: windows 64-65 crossed in time 15 and 14 times, window 65 losing 9 of its 14 after
-  crossing (window 64: 6 of 15). Yogg falls 8.5-10.4% from +10 to
-  +70 s in kills, 5.9-8% in the slow pulls.
+  with melee damage on him: windows 64-65 crossed in time 15 and 14 times and lost 6 and 9 of those. Yogg falls
+  8.5-10.4% from +10 to +70 s in kills, 5.9-8% in the slow pulls.
 
 **Compositions on 3309198bf (window 65, ten pulls each, r43).** None meets the done rule (kills A 3, B 0, C 2).
 
@@ -58,15 +56,14 @@ Kills over the last four builds (30 pulls each): 5, 5, 9, 5; clean 3, 3, 5, 3.
 1. **The paladin or warrior holds the heavier pile** in 29 of 30 and dies first in A 7 of 9, B 7 of 10, C 6 of 9
    (window 61).
 2. **B's and C's healers run dry by +180 s** (window 55d); a B priest starts phase 3 at 2-36% mana in 5 of 10.
-3. **B's Yogg is slowest**: 12% by +150 s in 13 of 50 over windows 59-65 (A 27, C 25); B never under 12% in 6 of
-   window 65's 10.
+3. **B's Yogg is slowest**: 12% by +150 s in 13 of 50 over windows 59-65 (A 27, C 25).
 4. **Collapses by +80 s**: windows 57, 59, 61, 63, 64, 65: 3, 0, 2, 1, 1, 4.
 5. **Phase 1 novas follow no design across builds.**
 
 **Open failures, ranked (3309198bf, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
 
-1. Phase 3 raiders dead before the first tank death: 67 (window 64: 79). Fresh Guardians 33 (healers 13, the
-   spot's known cost); beacon draggers 24, paladins 13 and DKs 10, on marks at 40%+ (round 44's pick); other 10.
+1. Phase 3 raiders dead before the first tank death: 67 (window 64: 79). Fresh Guardians 33 (healers 13); beacon
+   draggers 24, paladins 13 and DKs 10, on marks at 40%+ (round 44's pick); other 10.
 2. Melee lost before phase 3: phase 1 novas (26 deaths besides the enhancement shaman's 15), the brain room 18
    (skull gaze 9, Grim Reprisal 6, Curse of Doom 3), Death Ray 7.
 3. The burn after 12%: 9 of 14 in-time crossings (126-150 s) wiped, tanks dead 152-205 s into phase 3.
@@ -76,7 +73,8 @@ Kills over the last four builds (30 pulls each): 5, 5, 9, 5; clean 3, 3, 5, 3.
 6. The brain team's return: ~4 s standing in the first gaze.
 
 Leads, not picked: a retribution paladin's phase 3 Hand of Sacrifice on a tank under its pile (window 65: 5 of 21
-casters dead, most in the collapse); Fervor holders parked at the handover anchor while a Guardian under 50% lives
+casters dead, most in the collapse) or 0-15 s before its own claim, which r44's guard misses (5 casts, 2 casters
+dead: uld11 Uldfaw, uld23 Uldran); Fervor holders parked at the handover anchor while a Guardian under 50% lives
 within 17 yd (window 64 uld3, 15, 25); a blood DK's Death Grip, never cast. Older: history, rounds 17-20, 37.
 
 **Fixes in place.**
@@ -188,9 +186,10 @@ Uldtan (paladin, DP cooling) on 71% died +2.0 s while a DK with Icebound Fortitu
 nothing held a retribution paladin's Avenging Wrath, whose 30 s marker locks Divine Protection: on 40%+ marks a
 paladin with DP free died 5 of 66 times, cooling or locked 17 of 44, the marker locking 13 (windows 63-65), some
 pressed at the taunt (uld23 Uldraw 1.0 s after it, uld11 Uldfaw 3.3 s before). Third, the beacon external let a
-dragging paladin give Hand of Sacrifice: uld11 (B) Uldfaw → Uldfan 10:33.9 and Uldfan → Uldfaw 10:36.8, both dead
-10:43.0, the 10:43.4 heal reached 11, tanks +7.9 / +11.3 s; window 65 had 19 such casts by dragging or returning
-paladins (window 64: 14).
+dragging paladin give Hand of Sacrifice: uld11 (B) Uldfan, dragging, → Uldfaw 10:36.8, both dead 10:43.0, the
+10:43.4 heal reached 11, tanks +7.9 / +11.3 s; window 65 had 19 such casts by dragging or returning paladins
+(window 64: 14). Uldfaw's own to Uldfan (10:33.9) came before he took the mark Uldfam's missed taunt freed
+(10:36.6), so the guard below misses such casts: 5 in window 65 0-15 s before the caster's claim, 2 casters dead.
 
 **Fix.** `YoggSaronDraggerCover`: tank; covered (a physical button ready or running by `ReadyTankDefensive` /
 `RunningTankDefensive`, which count the Avenging Wrath lock, or a hunter's Deterrence ready or up); bare.
