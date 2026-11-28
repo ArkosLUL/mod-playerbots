@@ -856,7 +856,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
                "wide_hits": 0, "sides": collections.Counter(), "band": 0, "fire_sweeps": 0, "far_sweeps": 0,
                "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0,
                "phase4": phase_at(spans, when).startswith("P4"), "phase2": phase_at(spans, when).startswith("P2"),
-               "leans": 0, "unreached": collections.Counter(),
+               "leans": 0, "unreached": collections.Counter(), "healer_seats": [],
                "pulse_dead": 0, "fuse_pulses": 0, "fuse_victims": 0, "shock_legs": 0, "shock_hits": 0}
         rows.append(row)
         if row["phase4"]:
@@ -944,6 +944,13 @@ def bomb_rows(trace: Trace) -> list[dict]:
             storm = [burst for burst in melee_bursts if seen <= burst["t"] <= seen + BOMB_STORM_MS]
             row["storm_casts"] = len(storm)
             row["storm_both"] = sum(1 for burst in storm if len(burst["clumps"]) == 2)
+            centre = wedge_centre(wedge, end_units, boss, seen + FUSE_MS) if boss else None
+            if centre is not None:
+                row["healer_seats"] = sorted(
+                    (round(math.degrees((math.atan2(unit[2] - boss[2], unit[1] - boss[1]) - centre + math.pi)
+                                        % (2 * math.pi) - math.pi)),
+                     round(dist2((unit[1], unit[2]), (boss[1], boss[2]))))
+                    for unit in (end_units.get(heal) for heal in heals) if unit and living(unit))
         if row["phase2"] or row["phase4"]:
             row["leans"] = sum(1 for at in lean_sweeps if when <= at <= seen + FUSE_MS + 500)
             for guid, unit in end_units.items():
@@ -1049,8 +1056,9 @@ def show_bomb(trace: Trace) -> None:
               f"{f' ({walk_ins})' if walk_ins else ''}; VX-001 moved {row['vx_moved']:.0f} yd over the fuse")
         unreached = ", ".join(f"{who} {row['unreached'][who]}" for who in ("melee and tanks", "the rest"))
         if row["phase2"] and row["escapes"]:
+            seats = ", ".join(f"{off:+d}@{yd}" for off, yd in row["healer_seats"])
             print(f"            phase 2: escapes leaning to the healers {row['leans']}; out of every healer's reach at"
-                  f" the blast: {unreached}")
+                  f" the blast: {unreached}; healers off the wedge centre at the blast {seats or 'none'}")
         if row["phase4"]:
             victims = row["fuse_victims"] / row["fuse_pulses"] if row["fuse_pulses"] else 0.0
             print(f"            phase 4: escapes leaning to the MK II's target {row['leans']}; out of every healer's"
@@ -1072,7 +1080,8 @@ def show_bomb(trace: Trace) -> None:
           f" bomb to the MK II's target (a lean fallback ran straight away), a phase 2 one a melee or tank escape"
           f" whose band sweep started from the bearing to the healers' centre, and a bot is out of reach with no"
           f" other healer at {DRY_MANA_PCT:.0f}% mana"
-          f" within {HEAL_REACH} yd; a leg into the MK II's Shock Blast reach is a phase 4 escape leg that starts"
+          f" within {HEAL_REACH} yd; a healer's seat is its bearing in deg off the hmwedge slots' mean bearing"
+          f" round VX-001 @ its yards off VX-001; a leg into the MK II's Shock Blast reach is a phase 4 escape leg that starts"
           f" {SHOCK_REACH:.0f} yd or more off the MK II and passes within {SHOCK_REACH:.0f} yd of it, and a hit on it"
           f" a Shock Blast within {SHOCK_LEG_MS // 1000} s of the leg")
 

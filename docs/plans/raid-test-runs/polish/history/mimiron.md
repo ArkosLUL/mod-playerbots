@@ -3434,3 +3434,90 @@ Plasma Blast on the main tank 3.
 
 **Shared code:** none (Mimiron's dodges and hazards jobs, its flee fan, reader and its test, findings
 doc, this log).
+
+## Round 35 (build after 8b01793b7, r34's code)
+
+**Data:** window 66 (`window66-mimiron.md`, 30 valid pulls; 64563 and 64582 in all 30), windows 64-65
+for the second-bomb sample (809 melee and tanks); traces from its pulls table. Scratch `mim35/`: deaths
+by phase and mechanic, phase spans, each melee storm death, melee reach over the fuse against deaths,
+burst exposure in and out of the storm, a band and far-pass flee model, P2 healer seating against a
+front-row spread. Reader `--bomb`, `--phases`, `--p4pace`, `--heal`.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 3 | P2 3 melee 3:21-3:25, the clump's far escape 41.6 yd off VX-001, all 11 out of reach |
+| uld10 A | wipe 31 | P2 1; P3 2; P4 179 s, 9 (Hand Pulse, mines) |
+| uld2 B | wipe 27 | P4 1, P3b 3: the MK II died 9:10 with the ACU at 5.0%, Self Repair rounds |
+| uld8 B | kill 14 | P1 3 (tank Plasma Blast); P3 3; P4 160 s, 6; killed 10:15 |
+| uld11 B | wipe 30 | P2 17 (melee Flames 2:58-3:03 in barrage 1, then bursts, Heat Wave); P3 13, wipe 7:21 |
+| uld29 B | wipe 30 | P2 4; P3 196 s, 4; P4 from 8:08 on two healers |
+| uld15 C | wipe 32 | P1 4 melee to one mine 0:45; P3 174 s, 6; P4 on one healer, 13 |
+| uld24 C | kill 11 | P2 2; P3 2; P4 154 s, 4; killed 10:23 |
+| uld27 C | wipe 31 | P2 3; P4 153 s on two healers; the MK II died with the ACU at 2.6% |
+
+The other 21 were 0-6. Before Berserk: P4 66 (A 13, B 15, C 38), P2 52 (A 17, B 27, C 8), P3 47, P3b
+15, P1 10.
+
+**Stop rules:** not polished (hard-mode kills A 9, B 7, C 8). P2 stuck, waived for this round (Q17).
+
+**Verdict on r34: held; kept.** `--bomb` P4 legs from 18 yd or more off the MK II passing within it 158
+→ 27, Shock Blast hits on them 7 → 0. P4 Shock Blast deaths 7 → 5, none on a lean leg: three melee and
+uld5's two healers boxed in under a live bomb (`shock none`: fire 6, bomb 5, rocket 10). The lean holds
+(1,939 `frostbomb lean ok`; out of reach at the blast 24 and 26 over 74 sampled bombs, 65: 7 and 22 over
+56). P4 mines 20 → 13, Hand Pulse 32 → 32.
+
+**Failure picked: the second bomb's melee escapes stand out of every healer's reach (bug, Q17).** 17 melee
+and tanks died in the 16 s from it (Rapid Burst 13, Heat Wave 4), 9.6-14.1 s after its first snapshot,
+at their escape spots 25-42 yd off VX-001 or walking back, at 48-77% health at the bomb; each took 11-27k
+of bursts from a burst on its own escaped clump (3-6 melee a cast) plus 2-12k of Heat Wave.
+
+- Burst exposure in the storm is the rest of P2's (melee-carried casts hit 5.1 melee against 5.3); the
+  difference is healing. Over windows 64-66, melee and tanks with no healer within 41.5 yd for half the
+  fuse died at 13% (42/318), those in reach 4.5% (22/491); healed over the fuse a median 3.6-5.3k
+  against 11-15k. Out of reach and within 30° of the other clump 26% (20/76), in reach and apart 3%.
+- Band escapes (`frostbomb ok`) were 34% out of reach, far ones 60% (28 of the 64 deaths), fire ones
+  27%. Off VX-001's back: 0-30° 74-88% out, 30-60° ~50%, 60-90° 7-26%.
+- Cause: the band sweep (`FleeFan`, `Classes/MimironActions.cpp:163-349`) tries bearings from straight
+  away, which from a bomb near VX-001 runs deep behind it, away from the wedge; and P2's group order
+  seats the healers at wedge indices 10-13 of 14, one half of the 24 yd row
+  (`Jobs/MimironSpread.cpp:351-353`; uld1 at P2+59 s: healers −1..+47° off the wedge centre, clump a
+  straight back 41.6 yd off VX-001, 66 yd from the nearest).
+- Model (fan grid, band and floor only, healers at the blast): out of reach 39% plain, 31% leaning to
+  the healers' centre, 29% the best band spot; the band and the seating cap it, hence Q18.
+
+**Fix.** `GetMimironPhase2BombLean` (`Jobs/MimironWedge.cpp`): for a melee or tank whose clump band is
+valid (hard-mode P2), the bearing from the bomb to the living group healers' centre, snapped to
+`ULDUAR_MIMIRON_FLEE_FAN_STEP` off straight away so the band sweep tries the same bearings, nearest the
+healers first; `MimironFrostBombAction` takes it when the P4 lean is absent (`frostbomb lean`). The
+fire resweep keeps it; the unscreened sweep keeps its own-side start (`ownSide` for every bomb flee)
+and its plain `frostbomb` note. A real healer counts in the centre like a bot; 10 and 25 alike; normal
+mode has no bomb.
+
+**Reader:** `--bomb` prints per phase 2 bomb its `frostbomb lean ok` escapes and the bots out of every
+healer's reach at the blast (melee and tanks, the rest); a test. Baseline, second bomb (a sampled bomb
+cast 40-60 s into P2, 22 in 66): melee and tanks out of reach 112, 108, 99 of 281, 220, 211 inside
+(windows 64-66; 66: A 25, B 29, C 45). Findings doc: § "The band spot leans toward the healers", the
+P2 healer seating, the `flee` row, `--bomb`.
+
+**Next window:** `frostbomb lean ok` on most second-bomb melee band escapes; second-bomb melee and tanks
+out of reach at the blast under 99 (model ~85); melee deaths in the 16 s from it under 17, P2 melee
+Rapid Burst deaths under 19. Costs: no rise in `frostbomb far` sweeps (75), other-clump legs (31),
+clump gap under 60° (6 of 19) or Frost Bomb blast hits.
+
+**Questions for the user.**
+
+- **Q18 (phase 2 healer seats).** In phase 2 the healers stand where group order puts them, which in
+  every test roster is one half of the wedge's back row. When the second Frost Bomb lands on the melee,
+  the melee clump on the other side escapes out of every healer's reach for its 10 s fuse, and a bot out
+  of reach then dies three times as often (13% against 4.5% over three windows, 42 of the 64 melee deaths
+  there). Choice: (a) seat the healers in phase 2 as in phase 4 (Q7): spread evenly across the wedge's
+  18 yd front row, the ranged DPS behind (model: band escapes out of a healer's reach 22% → 1%, far ones
+  47% → 31%; healers 6 yd nearer VX-001, so a bomb near it catches them a little more often); (b) keep
+  group order and rely on r35's lean (out of reach 39% → ~31%). Recommendation: (a), the only change that
+  reaches the far clump. It is a new P2 position, so it needs a stuck waiver too.
+
+**Not picked.** P4 Self Repair desync (uld2, uld27): next. P4 Hand Pulse 32: symptoms of two healers out
+(uld15, uld27, uld29). uld11's barrage-1 melee Flames: one pull, P2 stuck.
+
+**Shared code:** none (Mimiron's wedge job and frost bomb action, its flee fan, reader and its test,
+findings doc, this log).

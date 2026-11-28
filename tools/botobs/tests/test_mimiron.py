@@ -473,6 +473,14 @@ class BombSidePull(unittest.TestCase):
         self.assertIn("phase 2: escapes leaning to the healers 1; out of every healer's reach at the blast:"
                       " melee and tanks 0, the rest 0", out.getvalue())
 
+    def test_a_phase_2_bomb_seats_each_healer_off_the_wedge_centre_at_the_blast(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(row["healer_seats"], [(90, 22)])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("healers off the wedge centre at the blast +90@22", out.getvalue())
+
 
 LATE_BOMB_HOME = {AGONY: (30.0, 0.0), TREE: (-40.0, 0.0), SHADOW: (60.0, 0.0), BULWARK: (-35.0, 0.0)}
 LATE_MKII = 4294970200

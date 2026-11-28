@@ -260,9 +260,11 @@ reach at the blast; a model of the fan (band and floor only, healers where they 
 straight-away sweeps 39% and the best band spot ~29%. `GetMimironPhase2BombLean` starts a melee or
 tank's band sweep from the bearing to the living healers' centre, snapped to the fan's 22.5° steps so
 it tries the same bearings in a new order and finds a band spot exactly when the plain sweep does
-(modelled 39% → 31%); noted `frostbomb lean`. The fire resweep keeps it, the far pass ignores it, and
-the unscreened sweep keeps its own-side start, noted plain `frostbomb`. Far escapes (a third of them)
-were 60% out of reach and held 28 of 64 deaths.
+(modelled 39% → 31%; measured 47% → 42% of melee and tanks at the second blast, capped by the
+healers' seats, hence [their spread](#rapid-burst-and-hand-pulse-are-60-cones)); noted `frostbomb
+lean`. The fire resweep keeps it, the far pass ignores it, and the unscreened sweep keeps its own-side
+start, noted plain `frostbomb`. Far escapes (a third of them) were 60% out of reach and held 28 of 64
+deaths.
 
 ## The dodge ladder and the movement lock
 
@@ -896,7 +898,7 @@ melee opposite the wedge 4.45 (−19%); ranged over 240° as well 3.31. Widening
 of the raid in every barrage's ~240° band, so only the melee move (`p4melee`, below); it then measured
 28-33% of the living raid a cast, the floor this layout gives.
 
-**In phase 4 healers take the wedge's front row, spread across it.** In group order, `hmwedge` seated
+**Healers take the wedge's front row, spread across it.** In group order, phase 4's `hmwedge` seated
 every test-pool healer in its outer row (24-26 yd off VX-001) in a ~70° arc, so a pulse that hit one
 healer hit 1.85. The Shock Blast escape walks melee straight out to 20 yd on the far side, 35-47 yd from
 them centre to centre. Heal reach is `Playerbots.HealDistance` (38.5) between the two bots' edges
@@ -904,7 +906,7 @@ them centre to centre. Heal reach is `Playerbots.HealDistance` (38.5) between th
 healthier, while the arc spread (`ACTION_RAID`) keeps healers within 5 yd of their slots. Over 541
 escapes 1.50 of 3.19 healers with mana stood in reach and 105 escapes had none; 15 of 37 melee Hand
 Pulse deaths before Berserk came within 6 s of the victim's own escape. From the 18 yd row a healer
-reaches every escape point (38 yd at most). So `MimironPhase4WedgeIndex` gives the first k healers in
+reaches every escape point (38 yd at most). So `MimironHardModeWedgeIndex` gives the first k healers in
 group order slots ⌊(i + ½)·n / k⌋ of that row's n, evenly across it (four in a 25-man row of 7-8 sit
 34-40° apart, so a pulse hits at most two), and ranged DPS the rest in group order, the row's gaps
 first; the slots themselves are unchanged. Measured on the row: 221 of 272 pairs of escaped melee
@@ -912,10 +914,11 @@ and healer with mana in reach, no escape unreached (88). Healers inside the MK I
 Shock Blast, about one a cast, casting as much inside the cast as outside it; a 20 yd row would cut
 those flights by a quarter (healers stand 13-29 yd off the MK II) and lose a tenth of the reach.
 
-Phase 2 keeps plain group order, which seats the four test-pool healers last (indices 10-13 of 14), on
-one half of the 24 yd row. Its melee stand within 33 yd of it, but the second bomb's escapes do not
-([the band lean](#each-clump-escapes-into-its-own-band)): with the healers spread across the 18 yd
-row, 1% of band escapes would stand out of a healer slot's reach against 22%.
+Phase 2 seats them the same way, walk-in included. Group order put the four test-pool healers last
+(indices 10-13 of 14), 0-60° to one side on the 24 yd row: the melee stand within 33 yd of it, but
+the second bomb's escapes do not ([the band lean](#each-clump-escapes-into-its-own-band)). On one
+window's 280 melee and tanks at that blast, 102 stood out of every healer's reach, 31 against healers
+on their front-row slots; 40° apart, a 60° Rapid Burst cone holds two healers at most, not all four.
 
 **Phase 4 then runs out of healer mana.** Hand Pulse takes 11-18k a second off the raid for 100-160 s,
 and once two of four healers are out (dead or under 10% mana) it kills: 36 of one window's 43 Hand Pulse
@@ -1838,8 +1841,9 @@ slot bearing (its own mirrored about VX-001's back) or its own side, with those 
 gives each clump's circular mean escape bearing off VX-001's back by each bot's last `p2melee` slot,
 and counts the melee-carried Rapid Bursts in the 16 s from a phase 2 bomb's first snapshot and those
 reaching both clumps, per phase 2 or 4 bomb its `frostbomb lean ok` escapes and the bots with no
-other healer at 10% mana or more within 41.5 yd at the blast (melee and tanks apart), and per phase 4
-bomb the Hand Pulse casts
+other healer at 10% mana or more within 41.5 yd at the blast (melee and tanks apart), per phase 2 bomb
+each living healer's bearing off the `hmwedge` slots' mean bearing and yards off VX-001 at the blast,
+and per phase 4 bomb the Hand Pulse casts
 over the fuse and hits per cast, the Hand Pulse deaths in the 20 s from the cast, and, sampled bomb
 or not, the escape legs from 18 yd or more off the MK II passing within it, with the Shock Blast hits
 in the 6 s after each;
