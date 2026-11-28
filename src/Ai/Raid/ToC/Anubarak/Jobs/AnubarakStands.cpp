@@ -187,10 +187,8 @@ static AnubarakState const* GatherState(Player* bot)
         IsAnubarakEscort(botAI))
         return nullptr;
 
-    if (bot->GetGUID() == state->mainTank)
-        for (Creature* burrower : ResolveAlive(bot, state->burrowers))
-            if (burrower->GetVictim() == bot && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
-                return nullptr;
+    if (bot->GetGUID() == state->mainTank && BurrowerOn(bot, *state, state->mainTank))
+        return nullptr;
 
     return state;
 }

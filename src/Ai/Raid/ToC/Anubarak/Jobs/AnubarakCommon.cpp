@@ -126,6 +126,19 @@ Creature* FindSphere(std::vector<Creature*> const& spheres, ObjectGuid guid)
 
 bool AnyBurrower(Player* bot, AnubarakState const& state) { return !ResolveAlive(bot, state.burrowers).empty(); }
 
+bool BurrowerOn(Player* bot, AnubarakState const& state, ObjectGuid const& tank)
+{
+    if (tank.IsEmpty())
+        return false;
+
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+        if (Unit* victim = burrower->GetVictim();
+            victim && victim->GetGUID() == tank && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            return true;
+
+    return false;
+}
+
 bool OnFloor(Player* bot, Position const& raw, Position& valid)
 {
     valid = ValidateFloorPoint(bot, raw);

@@ -236,6 +236,7 @@ Creature* ResolveCreature(Player* bot, ObjectGuid guid);
 std::vector<Creature*> ResolveSpheres(Player* bot, AnubarakState const& state);
 Creature* FindSphere(std::vector<Creature*> const& spheres, ObjectGuid guid);
 bool AnyBurrower(Player* bot, AnubarakState const& state);
+bool BurrowerOn(Player* bot, AnubarakState const& state, ObjectGuid const& tank);
 bool OnFloor(Player* bot, Position const& raw, Position& valid);
 std::array<AnubarakPursuit::Point, 2> PairSpotsOf(Position const& north, Position const& south);
 std::array<AnubarakPursuit::Point, 2> HeroicPairSpots();

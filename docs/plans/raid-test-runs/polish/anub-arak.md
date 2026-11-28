@@ -135,7 +135,8 @@ window 64 A 1/2, B 1/1, C 0/0.
 - r18 (Q11): heroic, while he is down and exactly one side tank is dead or
   marked, the main tank holds that side (`anub.standin`) on its hold; it ends at
   the emerge, the side tank back or the main tank lost, and the main tank
-  doesn't gather while a burrower is on it. Verdict due window 68.
+  neither gathers nor battle-reses while a burrower is on it. Verdict due
+  window 68.
 - r18 (Q12): a burrower casting Submerge gets a stun duty on the Shadow Strike
   list, victim first, only a stun in reach (`anubarak stun burrower submerge`,
   `anub.stunner`). Verdict due window 68.
@@ -242,7 +243,10 @@ main tank gets the side's job, and if it leaves the burrowers loose the
 5 s human grace hands them to the bot side tank. Both run at 10 and 25, the
 stand-in in heroic only, the stun in every difficulty. Reader `--subcasts`,
 `--standin`, tests. Boss doc: the Submerge claim corrected, stand-in, Submerge
-duty, known gaps, keys. No shared code.
+duty, known gaps, keys. No shared code. Review: the battle res pick
+(`GetAnubarakBattleResTarget`) skips the main tank while a burrower is on it,
+so B and C's bear stand-in doesn't shift out under its pair once no other
+druid has Rebirth.
 
 **Next window should show.** `--standin` spans in pulls with a side tank
 marked or dead while he is down, the other side tank's peak at 2 in them, the

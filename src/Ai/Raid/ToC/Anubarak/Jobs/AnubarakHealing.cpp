@@ -555,7 +555,8 @@ Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
         return nullptr;
 
     bool const surfaced = state->phaseValue == AnubarakPhase::Surface || state->phaseValue == AnubarakPhase::Swarm;
-    ObjectGuid const pickup = surfaced ? PickupGuid(bot, *state) : ObjectGuid::Empty;
+    ObjectGuid const pickup =
+        surfaced || BurrowerOn(bot, *state, state->mainTank) ? PickupGuid(bot, *state) : ObjectGuid::Empty;
     thread_local ToCGroupMemo<ObjectGuid> druidMemo;
     ObjectGuid const druid = druidMemo.Get(
         bot,
