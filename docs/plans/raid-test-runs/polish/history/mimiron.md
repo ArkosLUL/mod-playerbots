@@ -3346,3 +3346,91 @@ blast), P4 mines (12) and Frost Bomb blasts (1) not up.
 
 **Shared code:** none (Mimiron's dodges job, its frost bomb action and flee overload, reader and its
 test, findings doc, this log).
+
+## Round 34 (build after 3309198bf, r33's code on core 36aa5ea3b)
+
+**Data:** window 65 (`window65-mimiron.md`, 30 valid pulls, one per pool; 64563 and 64582 cast in all
+30), windows 61-64 for the before side; traces `603_152`-`603_181`. Scratch `mim34/`: deaths by phase
+and mechanic before Berserk, P3 landings by melee alive, P4 bomb lines per composition, P4 mine kills by
+mover, P4 Shock Blast deaths' legs. Reader `--bomb`, `--pulse`, `--mines`, `--p4pace`, `--p3`.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 6 | P2 1; P3 2 Bomb Bots; P4 3 mines (ranged) |
+| uld7 A | kill 8 | P2 5; P4 Hand Pulse 2, mine |
+| uld10 A | wipe 31 | P2 8 (7 melee 3:19-3:31); P3 167 s on 5 melee; P4 from 7:43; Berserk 22 |
+| uld19 A | kill 9 | P2 2; P3 2; P4 Hand Pulse 3, mine, Rocket Strike |
+| uld28 A | wipe 32 | P2 2, P3 1; P4 fast, but the ACU died 7:59 with MK II 15.9, VX 17.0: Self Repair rounds; Berserk 28 |
+| uld2 B | wipe 29 | P1 mine; P2 7 (6 melee 3:23-3:27), H2 4; P3 178 s on 4 melee; P4 from 7:50; Berserk 16 |
+| uld8 B | kill 11 | P2 5, P3 3, H3 1; 2 at Berserk (kill 10:18) |
+| uld11 B | kill 6 | P2 4 melee; P4 mine, Hand Pulse |
+| uld17 B | wipe 30 | P1 Shock Blast; P2 5 melee; P3 3, 210 s on 4-5 melee; P4 from 8:19; Berserk 21 |
+| uld20 B | kill 7 | P1 tank Plasma Blast; P4 2 healers to mines 6:55, Plasma Ball, Hand Pulse 3 |
+| uld29 B | wipe 31 | P1 3 (tank Plasma Blast 1:17, two healers); P2 4; P4 two healers out from its start: Hand Pulse 14, mines 3 |
+| uld3 C | kill 9 | P3 3 Bomb Bots; P4 Laser Barrage 4 melee 8:22, Hand Pulse, mine |
+| uld9 C | kill 8 | P1 tank Plasma Blast; P2 2, H2 1, P3 1; P4 Flames 2, Plasma Ball |
+| uld12 C | wipe 32 | P1 Shock Blast; P2 4 (a healer, 2 ranged, a melee); P3 2, 171 s on 5-6 ranged; P4 from 7:50; Berserk 22 |
+| uld15 C | wipe 31 | P2 10 (ranged and healers 3:10-3:53), H2 1; P3 20 (adds 12) |
+| uld27 C | kill 6 | P1 Napalm Shell; P4 Shock Blast 2 (ranged on lean legs), mines 2, Hand Pulse |
+
+The other 14 were clean (1-5). Before Berserk: P4 75 (A 20, B 36, C 19), P2 67 (A 25, B 26, C 16), P3
+48 (C 30), P1 10, H2 6, H3 3; Berserk 115 in six wipes.
+
+**Stop rules:** not polished (A 5, B 4, C 5). P2 stuck, left alone.
+
+**Verdict on r33: held on its mechanic, not the drop's cause; kept.** At a P4 bomb's blast (bombs with a
+sample, 56 of 84; window 64: 67 of 81) melee and tanks out of every healer's reach 52 → 7, the rest 54
+→ 22 (model 13, 22); Hand Pulse hits a cast over the fuse 6.48 → 6.25; P4 Hand Pulse before Berserk 52 →
+32 (A 6 → 8, B 24 → 22, C 22 → 2), 14 of B's in uld29 with two healers out from P4's start. Mine hits
+flat (437 → 421, bomb legs 13 → 14), kills 12 → 18 (Laser Barrage legs 8). P4 kill pace unchanged
+(median 140 s both windows). The drop is Berserk wipes 2 → 6: four after P3s of 167-210 s (window medians
+133-138) on 4-6 melee or 5 ranged left by P2, uld28's desync, uld29's P1 losses; r33 touches only P4 bomb
+escapes. Its one cost is below.
+
+**Failure picked: P4 bomb escapes walk ranged and healers through the MK II's Shock Blast (bug, r33's
+cost).** All 7 P4 Shock Blast deaths were ranged bots on a `frostbomb lean ok` leg (window 64: 3, both
+non-melee on bomb legs; 62: 4 non-melee, all on bomb legs).
+
+- The lean aims at the MK II's target, who stands at the chassis, so a ranged bot 24-31 yd off the MK II
+  with the bomb beside it runs ~30 yd across the chassis: uld22 Uldqap 7:19 lean +90 to (2733,2583),
+  6.5 yd off the MK II at 7:23, dead 7:24; uld4 Ulduas 7:55 lean -72 to (2750,2577), 2.8 yd at 7:59.9;
+  uld13 Uldhas and Uldhaq 7:49-7:50 +85/+86, 6.3 and 2.8 yd; uld27 Ulecak and Ulecal 7:32 +29/-83, 1.8
+  and 4.3 yd; uld14 Ulegas 7:40.9 -80, 1.9 yd.
+- The cast-only screen (`IsMimironSpotShockSafe`, `Jobs/MimironHazards.cpp:365`) passed each leg: it was
+  picked before the 4 s cast, and from the cast the shock escape logged `shock locked` (move1) behind the
+  forced bomb leg (`FleeFan`, `Classes/MimironActions.cpp:114-118`).
+- P4 bomb legs from 18 yd or more off the MK II that pass within it: 158, 154 of them leans (64: 60, 63:
+  44); Shock Blast hits on them in 6 s 7, all deaths (64: 2, 63: 0); legs that stayed out took none.
+
+**Fix.** `GetMimironPhase4MkII` (`Jobs/MimironDodges.cpp`): the MK II in P4, alive and not repairing;
+r33's lean reuses it and adds its root test. `IsMimironLegShockSafe` (`Jobs/MimironHazards.cpp`): a leg
+from outside 18 yd of the MK II that passes within it fails, as the mine and rocket leg screens measure.
+`FleeFan` refuses such a bearing on the Frost Bomb flee, counted as `shock`; a bot starting inside (melee,
+the tank) flees as before, and the fallbacks are unchanged. P2 has no MK II, so nothing changes there. The
+code is the same with a player in the raid; 10 and 25 alike; normal mode has no P4 bomb.
+
+**Reader:** the `--bomb` phase 4 line adds the escape legs into the MK II's Shock Blast reach and the
+Shock Blast hits in the 6 s after each, keyed off the cast so a bomb with no snapshot counts too (printed
+under its "no bomb sampled" line); two tests. Findings doc: Shock Blast's "Nothing may walk into the
+circle", the lean paragraph, the `flee` row and the `--bomb` paragraph.
+
+**Next window:** `--bomb` legs into the reach near 0 (158) with 0 hits (7); P4 Shock Blast deaths of
+ranged and healers 0-1. The lean still holds: out of reach at the blast near 7 and 22, `frostbomb lean
+ok` ~2,000 notes, `lean fallback` 54 and `lean unsafe` 41 not far up. Costs: P4 mine kills (18-20) and
+bomb-leg mine hits (14) not up.
+
+**Questions for the user.**
+
+- **Q17 (one more P2 round?).** Phase 2 is under the stuck rule (picked in r26, r28, r30 and r32 and
+  still the top killer), so no P2 code changes without your waiver. Its melee deaths now also cost the
+  clock: four of the six window 65 pulls that left P2 with 4-6 of their 9-10 melee ran P3 for 164-210 s
+  (98-147 s with the melee whole), reached P4 at 7:25-8:19, and three hit Berserk, half of the window's
+  six Berserk wipes. Choice: (a) waive the stuck rule for one round aimed only at the melee clumps'
+  Rapid Burst and Heat Wave deaths after the second Frost Bomb (36 of P2's 67 deaths were melee), or
+  (b) keep P2 frozen. Recommendation: (a), since no other open failure costs as many clean pulls.
+
+**Not picked.** P4 mines 20 (Laser Barrage legs 8 of 18 kills): next. uld28's desync: one pull. P1
+Plasma Blast on the main tank 3.
+
+**Shared code:** none (Mimiron's dodges and hazards jobs, its flee fan, reader and its test, findings
+doc, this log).

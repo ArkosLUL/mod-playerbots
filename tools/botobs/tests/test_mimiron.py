@@ -391,6 +391,7 @@ def bomb_side_pull() -> list[dict]:
         {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb fire ok -45 {refused}"},
         move(4600, BULWARK, mm.BOMB_DODGE, -25.0, 15.0),
         {"t": 4700, "e": "note", "g": AGONY, "k": "mimiron.flee", "txt": f"frostbomb far ok -60 {refused}"},
+        {"t": 5000, "e": "note", "g": SHADOW, "k": "mimiron.flee", "txt": f"frostbomb lean ok +45 {refused}"},
         move(5000, SHADOW, mm.BOMB_DODGE, 20.0, 10.0),
         move(5100, AGONY, mm.BOMB_DODGE, 30.0, 0.0),
         {"t": 6000, "e": "cast", "s": VX, "sp": mm.SPELL_RAPID_BURST, "tgt": SHADOW, "ct": 0},
@@ -461,6 +462,16 @@ class BombSidePull(unittest.TestCase):
         self.assertIn("clump escapes a -102, b -31 deg off VX-001's back, 71 apart; melee-carried bursts in the"
                       " 16 s from the bomb 1, both clumps in 1", out.getvalue())
         self.assertNotIn("phase 4:", out.getvalue())
+
+    def test_a_phase_2_lean_counts_and_the_bomb_prints_who_stood_out_of_healer_reach(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual((row["phase2"], row["phase4"], row["leans"]), (True, False, 1))
+        self.assertEqual(sum(row["unreached"].values()), 0)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("phase 2: escapes leaning to the healers 1; out of every healer's reach at the blast:"
+                      " melee and tanks 0, the rest 0", out.getvalue())
 
 
 LATE_BOMB_HOME = {AGONY: (30.0, 0.0), TREE: (-40.0, 0.0), SHADOW: (60.0, 0.0), BULWARK: (-35.0, 0.0)}

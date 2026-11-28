@@ -656,6 +656,44 @@ MimironBurstSector GetMimironClumpBandSector(PlayerbotAI* botAI, Player* bot, Un
     return sector;
 }
 
+std::optional<float> GetMimironPhase2BombLean(PlayerbotAI* botAI, Player* bot, Unit* frostBomb)
+{
+    if (!botAI || !bot || !frostBomb)
+        return std::nullopt;
+
+    Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
+    Group* group = bot->GetGroup();
+    if (!vx001 || !group || !GetMimironClumpBandSector(botAI, bot, vx001).valid)
+        return std::nullopt;
+
+    float x = 0.0f;
+    float y = 0.0f;
+    uint32 healers = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive() || member->GetMapId() != bot->GetMapId() ||
+            !PlayerbotAI::IsHeal(member))
+            continue;
+
+        x += member->GetPositionX();
+        y += member->GetPositionY();
+        ++healers;
+    }
+
+    if (!healers)
+        return std::nullopt;
+
+    float const pi = static_cast<float>(M_PI);
+    float const away = frostBomb->GetAngle(bot);
+    float off = Position::NormalizeOrientation(frostBomb->GetAngle(x / healers, y / healers) - away);
+    if (off > pi)
+        off -= 2.0f * pi;
+
+    return Position::NormalizeOrientation(
+        away + std::round(off / ULDUAR_MIMIRON_FLEE_FAN_STEP) * ULDUAR_MIMIRON_FLEE_FAN_STEP);
+}
+
 bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest)
 {
     if (!vx001 || !sector.valid)

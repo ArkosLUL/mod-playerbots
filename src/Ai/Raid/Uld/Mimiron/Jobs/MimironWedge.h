@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ULDMIMIRONWEDGE_H
 #define PLAYERBOTS_ULDMIMIRONWEDGE_H
 
+#include <optional>
 #include <vector>
 
 #include "MimironCommon.h"
@@ -26,6 +27,7 @@ float MimironPhase2ClumpOffset(uint32 index, uint32 count);
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 MimironBurstSector GetMimironOtherClumpSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 MimironBurstSector GetMimironClumpBandSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
+std::optional<float> GetMimironPhase2BombLean(PlayerbotAI* botAI, Player* bot, Unit* frostBomb);
 
 bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest);
 
