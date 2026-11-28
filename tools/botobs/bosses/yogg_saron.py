@@ -5199,8 +5199,6 @@ def beacon_heal_rises(series: list[tuple[int, float]], heals: list[int], look_ms
 
 
 def weighted_counts(stamps: list[int], counts: list[int], split: int, cap_ms: int = 1000) -> tuple[float, float]:
-    """Unit-seconds before and from `split`: each snapshot's count held to the next snapshot, a gap over
-    `cap_ms` (a stalled recorder) counted as `cap_ms`, the last snapshot as nothing."""
     before = after = 0.0
     for index in range(len(stamps) - 1):
         seconds = min(stamps[index + 1] - stamps[index], cap_ms) / 1000 * counts[index]

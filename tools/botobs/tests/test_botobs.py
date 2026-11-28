@@ -1787,7 +1787,6 @@ class YoggPhases(unittest.TestCase):
         counts = [2, 2, 1, 3, 9]
         before, after = yogg_saron.weighted_counts(stamps, counts, 500)
         self.assertAlmostEqual(before, 1.0)
-        # The 3 s gap counts as 1 s, and the last snapshot holds nothing.
         self.assertAlmostEqual(after, 1.0 + 0.75)
         self.assertEqual(yogg_saron.weighted_counts([], [], 0), (0.0, 0.0))
 

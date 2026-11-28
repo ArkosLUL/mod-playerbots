@@ -396,7 +396,7 @@ struct PetTargetInRangeCheck
 
 bool PetLeftoverSpent(Unit* tentacle)
 {
-    return !YoggSaronConstrictorHolding(tentacle) && YoggSaronBeaconHealReaches(tentacle) &&
+    return !YoggSaronConstrictorHolding(tentacle) && YoggSaronStagedBeaconHealReaches(tentacle) &&
            tentacle->GetHealthPct() > ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT &&
            ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT.GetExactDist2d(tentacle->GetPositionX(), tentacle->GetPositionY()) -
                    ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS >
@@ -416,7 +416,7 @@ bool YoggSaronPetLeftoverSpent(PlayerbotAI* botAI, Unit* tentacle)
     return PetLeftoverSpent(tentacle);
 }
 
-Unit* YoggSaronPetFallbackTarget(Creature* pet)
+Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet)
 {
     if (!pet)
         return nullptr;
@@ -430,6 +430,9 @@ Unit* YoggSaronPetFallbackTarget(Creature* pet)
     float best = 0.0f;
     for (Unit* candidate : found)
     {
+        if (pet->IsPet() && YoggSaronPetLeftoverSpent(botAI, candidate))
+            continue;
+
         float const distance = pet->GetExactDist2d(candidate);
         if (!nearest || distance < best)
         {

@@ -22,7 +22,7 @@ Position const& YoggSaronPhaseThreeSpot(Player* bot);
 
 bool YoggSaronPhaseThreeStationReaches(Player* bot, Unit* target);
 
-Unit* YoggSaronPetFallbackTarget(Creature* pet);
+Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet);
 
 Unit* YoggSaronPhase3PetLeftover(PlayerbotAI* botAI);
 bool YoggSaronPetLeftoverSpent(PlayerbotAI* botAI, Unit* tentacle);

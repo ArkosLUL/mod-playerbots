@@ -534,23 +534,25 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
 
         Hush(pet);
 
+        bool const victimSpent = pet->IsPet() && YoggSaronPetLeftoverSpent(botAI, victim);
         Unit* elsewhere = nullptr;
         if (petLeftover)
             elsewhere = petLeftover;
         else if (!touching && victim && victim->IsAlive() && victim->GetEntry() != NPC_CRUSHER_TENTACLE &&
-                 !(pet->IsPet() && YoggSaronPetLeftoverSpent(botAI, victim)))
+                 !victimSpent)
             elsewhere = victim;
         else
-            elsewhere = target ? target : YoggSaronPetFallbackTarget(pet);
+            elsewhere = target ? target : YoggSaronPetFallbackTarget(botAI, pet);
 
         if (CharmInfo* charm = pet->GetCharmInfo())
             charm->SetIsCommandAttack(elsewhere != nullptr);
 
-        if (touching || onCrusher)
-        {
+        bool const drop = touching || onCrusher || (victimSpent && !elsewhere);
+        if (drop)
             pet->AttackStop();
+
+        if (touching || onCrusher)
             pulled = true;
-        }
         else
             held = true;
 
@@ -559,7 +561,7 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
             pet->AI()->AttackStart(elsewhere);
             sent = sent || elsewhere == petLeftover;
         }
-        else if (!elsewhere && (touching || onCrusher))
+        else if (!elsewhere && drop)
             pet->GetMotionMaster()->MoveFollow(bot, PET_FOLLOW_DIST, pet->GetFollowAngle());
     }
 

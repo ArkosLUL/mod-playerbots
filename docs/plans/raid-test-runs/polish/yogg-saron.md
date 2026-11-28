@@ -108,8 +108,8 @@ cast. Older leads: history, rounds 17-20, 37.
 - r37 a bot tank keeps its tank form all fight: fixed (bears 0 s out of form).
 - r40 no walk toward a Death Ray (`yogg.ray*`), the ray cast cut covers channels, a walk booked on the other level
   dropped (`yogg.levelwalk`): fixed (Death Ray deaths 14 → 3, guarded walk-ins 28 → 2).
-- r41 proper pets skip a leftover a lane heal resets out of the ranged station's reach, over 40%
-  (`YoggSaronPetLeftoverSpent`, `yogg.petguard` `spent`): unread.
+- r41 proper pets skip a leftover a staged lane's heal resets (10-man: north only) out of the ranged
+  station's reach, over 40% (`YoggSaronPetLeftoverSpent`, `yogg.petguard` `spent`): unread.
 
 **Tried and rejected.**
 
@@ -186,6 +186,9 @@ it; a proper pet on one goes to its owner's target, else stops and follows (`yog
 Crusher pull-off no longer keeps it as `elsewhere`. Lane leftovers killed before the first heal stay pet targets
 (window 63 uld15 31% at +22 s, uld10 38% at +30 s, uld3 18%); a heal lifting one over 40% sends the pets off.
 Reader: `--phase3` leftovers print `pet-s on it` before the first mark and from it, and `yogg.petguard` spent rows.
+Review: the heal counts only from staged lanes (`YoggSaronStagedBeaconHealReaches`: 10-man stages its one drag
+north, so a south leftover there is never reset and stays a pet target), and `YoggSaronPetFallbackTarget` skips
+a spent leftover, which it re-picked for a pet already on one while the owner shot a Crusher.
 
 **Next window.** On lane Corruptors over 40%, `pet-s on it ... from it` near 0 and `spent` rows in those pulls;
 their crossings toward the full-melee median. Guards: lane leftovers under 40% still die before the first heal;
