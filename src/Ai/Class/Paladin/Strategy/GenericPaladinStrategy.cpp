@@ -29,10 +29,10 @@ void GenericPaladinStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
     // Topping up inside the bubble must stay below the emergency heals on someone who is dying.
     triggers.push_back(new TriggerNode("divine shield low health",
         { NextAction("flash of light", ACTION_EMERGENCY - 1), NextAction("holy light", ACTION_EMERGENCY - 2)}));
-    // BoP wipes threat and applies Forbearance, so Hand of Sacrifice goes first.
+    // Hand of Protection wipes threat and applies Forbearance, so Hand of Sacrifice goes first.
     triggers.push_back(new TriggerNode("protect party member",
         { NextAction("hand of sacrifice on party", ACTION_EMERGENCY + 3),
-          NextAction("blessing of protection on party", ACTION_EMERGENCY + 2.8f) }));
+          NextAction("hand of protection on party", ACTION_EMERGENCY + 2.8f) }));
     triggers.push_back(new TriggerNode("hand of freedom on party",
         { NextAction("hand of freedom on party", ACTION_HIGH + 4) }));
 }

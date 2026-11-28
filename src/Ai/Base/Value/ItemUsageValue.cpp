@@ -1218,6 +1218,46 @@ static BagSlot SmallestBagSlot(Player* bot)
     return best;
 }
 
+static std::optional<uint32> QuiverSubClassFor(Player* bot)
+{
+    if (bot->getClass() != CLASS_HUNTER)
+        return std::nullopt;
+
+    Item* ranged = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_RANGED);
+    if (!ranged)
+        return std::nullopt;
+
+    switch (ranged->GetTemplate()->SubClass)
+    {
+        case ITEM_SUBCLASS_WEAPON_BOW:
+        case ITEM_SUBCLASS_WEAPON_CROSSBOW:
+            return ITEM_SUBCLASS_QUIVER;
+        case ITEM_SUBCLASS_WEAPON_GUN:
+            return ITEM_SUBCLASS_AMMO_POUCH;
+        default:
+            return std::nullopt;
+    }
+}
+
+static Bag* EquippedQuiver(Player* bot)
+{
+    for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (Bag* bag = bot->GetBagByPos(slot))
+            if (bag->GetTemplate()->Class == ITEM_CLASS_QUIVER)
+                return bag;
+
+    return nullptr;
+}
+
+static uint8 FreeBagSlot(Player* bot)
+{
+    for (uint8 slot = INVENTORY_SLOT_BAG_START; slot < INVENTORY_SLOT_BAG_END; ++slot)
+        if (!bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            return slot;
+
+    return NULL_SLOT;
+}
+
 static bool HasProficiency(Player* bot, ItemTemplate const* proto)
 {
     uint32 const skill = proto->GetSkill();
@@ -1258,10 +1298,6 @@ static char const* EquipRefusal(Player* bot, ItemTemplate const* proto, Item con
 
     if (proto->Class == ITEM_CLASS_WEAPON && proto->SubClass == ITEM_SUBCLASS_WEAPON_MISC)
         return "misc weapon";
-
-    // FindEquipSlot has no slot for them, so they were never equipped
-    if (proto->Class == ITEM_CLASS_QUIVER)
-        return "quiver";
 
     // Titan's Grip takes no staff or polearm in either hand
     if (bot->CanTitanGrip() && proto->InventoryType == INVTYPE_2HWEAPON && !IsTitanGripType(proto))
@@ -1304,6 +1340,36 @@ GearChoice EvaluateGear(PlayerbotAI* botAI, ItemTemplate const* proto, int32 ran
     if (char const* refusal = EquipRefusal(bot, proto, candidate))
     {
         choice.reason = refusal;
+        return choice;
+    }
+
+    if (proto->Class == ITEM_CLASS_QUIVER)
+    {
+        std::optional<uint32> const needed = QuiverSubClassFor(bot);
+        if (!needed || proto->SubClass != *needed)
+        {
+            choice.reason = "wrong quiver type";
+            return choice;
+        }
+
+        Bag* quiver = EquippedQuiver(bot);
+        bool const wrongType = quiver && quiver->GetTemplate()->SubClass != *needed;
+        choice.slot = quiver ? quiver->GetSlot() : FreeBagSlot(bot);
+        choice.newScore = float(proto->ContainerSlots);
+        choice.oldScore = quiver ? float(quiver->GetBagSize()) : 0.0f;
+        if (choice.slot == NULL_SLOT)
+            choice.reason = "no bag slot";
+        // the core won't swap in a quiver the old one's ammo can't move into
+        else if (wrongType && !quiver->IsEmpty())
+            choice.reason = "old quiver not empty";
+        else if (force || !quiver || wrongType || quiver->GetBagSize() < proto->ContainerSlots)
+        {
+            choice.usage = ITEM_USAGE_EQUIP;
+            choice.reason = force ? "forced" : "better quiver";
+        }
+        else
+            choice.reason = "no bigger";
+
         return choice;
     }
 

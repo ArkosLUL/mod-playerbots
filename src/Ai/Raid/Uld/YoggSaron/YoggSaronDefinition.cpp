@@ -234,6 +234,8 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Block("yogg-saron tank wrath hold", Role::Tank, YoggSaronTankWrathHeld, 0, {"avenging wrath"});
 
     e.Block("yogg-saron tank sacrifice hold", Role::Tank, YoggSaronInPhase3, 0, {"hand of sacrifice on party"});
+    e.Block("yogg-saron hand of protection reserve", Role::Any, YoggSaronEncounterActive, 0,
+            {"hand of protection on party"});
 
     e.Block("yogg-saron lay on hands hold", Role::Any, YoggSaronEncounterActive, 0, {"lay on hands on party"});
     e.Block("yogg-saron lay on hands hold", Role::NonTank, YoggSaronEncounterActive, 0, {"lay on hands"});

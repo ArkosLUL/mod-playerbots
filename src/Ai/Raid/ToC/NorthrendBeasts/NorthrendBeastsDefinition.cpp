@@ -27,6 +27,8 @@ bool BeastsTankTargetOwned(PlayerbotAI* botAI)
     return duty != BeastsTankDuty::None && GetBeastOfDuty(botAI, duty) != nullptr;
 }
 
+bool GormokEngaged(PlayerbotAI* botAI) { return (GetBeastsStageMask(botAI) & BEASTS_STAGE_GORMOK) != 0; }
+
 bool WormEngaged(PlayerbotAI* botAI) { return (GetBeastsStageMask(botAI) & BEASTS_STAGE_WORMS) != 0; }
 
 void TickBeasts(PlayerbotAI* botAI)
@@ -55,6 +57,8 @@ void DefineNorthrendBeasts(EncounterBuilder& e)
     e.Block("northrend worms spew reach guard", Role::Any, WormReachIntoSpew, Family::Charge,
             {"reach melee", "reach spell"});
     e.Block("northrend worms follow guard", Role::Any, WormEngaged, Family::Follow);
+    e.Block("northrend gormok hand of protection reserve", Role::Any, GormokEngaged, 0,
+            {"hand of protection on party"});
 
     e.Tick(&TickBeasts);
 }

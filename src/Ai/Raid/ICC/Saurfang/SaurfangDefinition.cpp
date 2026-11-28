@@ -57,6 +57,7 @@ void DefineSaurfang(EncounterBuilder& e)
     e.BetweenPulls(&InDbsRoom, [](EncounterBuilder& s)
                    { s.Block("icc dbs army", Role::Any, &IsDbsArmyHeld, 0, {"army of the dead"}); });
     e.Block("icc dbs tank form", Role::Tank, &IsDbsLive, 0, {"caster form"});
+    e.Block("icc dbs hand of protection reserve", Role::Any, &IsDbsLive, 0, {"hand of protection on party"});
     e.Block("icc dbs tank defensive hold", Role::Tank, &IsDbsTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickDbsEncounter);

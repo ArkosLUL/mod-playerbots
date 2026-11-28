@@ -71,7 +71,7 @@ void EquipAction::EquipItem(Item* item, bool force)
     if (choice.usage != ITEM_USAGE_EQUIP && choice.usage != ITEM_USAGE_REPLACE && choice.usage != ITEM_USAGE_BAD_EQUIP)
         return;
 
-    if (itemProto->Class == ITEM_CLASS_CONTAINER)
+    if (itemProto->Class == ITEM_CLASS_CONTAINER || itemProto->Class == ITEM_CLASS_QUIVER)
     {
         bot->SwapItem((item->GetBagSlot() << 8) | item->GetSlot(), (INVENTORY_SLOT_BAG_0 << 8) | choice.slot);
         std::ostringstream out;

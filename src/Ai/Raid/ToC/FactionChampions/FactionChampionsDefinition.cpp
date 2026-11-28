@@ -141,6 +141,8 @@ void DefineFactionChampions(EncounterBuilder& e)
     e.Block("faction champions battle res guard", Role::Any, FactionChampionsLive, 0, {"rebirth"});
 
     e.Block("faction champions lay on hands guard", Role::Any, FactionChampionsLive, 0, {"lay on hands on party"});
+    e.Block("faction champions hand of protection guard", Role::Any, FactionChampionsLive, 0,
+            {"hand of protection on party"});
     e.Block("faction champions self lay on hands hold", Role::Any, FactionChampionsBubbleReady, 0, {"lay on hands"});
     e.Block("faction champions avenging wrath hold", Role::Any, FactionChampionsWrathHeld, 0, {"avenging wrath"});
     e.Block("faction champions divine sacrifice hold", Role::Any, FactionChampionsLive, 0, {"divine sacrifice"});

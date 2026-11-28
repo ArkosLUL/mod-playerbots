@@ -302,13 +302,14 @@ public:
     bool isUseful() override;
 };
 
-// BoP wipes melee threat and applies Forbearance, so it never goes on a tank.
-class CastBlessingOfProtectionProtectAction : public CastProtectSpellAction
+// Hand of Protection wipes melee threat and applies Forbearance, so it never goes on a tank.
+class CastHandOfProtectionOnPartyAction : public CastProtectSpellAction, public PartyMemberActionNameSupport
 {
 public:
-    CastBlessingOfProtectionProtectAction(PlayerbotAI* botAI)
-        : CastProtectSpellAction(botAI, "blessing of protection") {}
+    CastHandOfProtectionOnPartyAction(PlayerbotAI* botAI)
+        : CastProtectSpellAction(botAI, "hand of protection"), PartyMemberActionNameSupport("hand of protection") {}
 
+    std::string const getName() override { return PartyMemberActionNameSupport::getName(); }
     std::string const GetTargetName() override { return "party member to protect no tank"; }
     bool isUseful() override
     {
@@ -324,7 +325,8 @@ public:
     bool isUseful() override;
 };
 
-// Redirects damage onto the caster, so it goes on the tank list, not the "no tank" one BoP uses.
+// Redirects damage onto the caster, so it goes on the tank list, not the "no tank" one Hand of
+// Protection uses.
 class CastHandOfSacrificeOnPartyAction : public CastProtectSpellAction
 {
 public:

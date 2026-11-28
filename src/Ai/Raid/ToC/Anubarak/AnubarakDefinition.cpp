@@ -264,6 +264,8 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak tank sacrifice hold", Role::Tank, AnubarakEngaged, 0, {"hand of sacrifice on party"});
     e.Block("anubarak swarm sacrifice hold", Role::Any, AnubarakLeechingSwarmActive, 0,
             {"hand of sacrifice on party"});
+    e.Block("anubarak hand of protection reserve", Role::Any, AnubarakEngaged, 0,
+            {"hand of protection on party"});
     e.Block("anubarak swarm save hold", Role::Any, AnubarakSwarmHealing, 0,
             {"lay on hands", "lay on hands on party", "pain suppression", "pain suppression on party",
              "guardian spirit on party"});

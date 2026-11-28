@@ -118,7 +118,7 @@ float KalecgosWaitToDecurseMultiplier::GetValue(Action* action)
     if (!AI_VALUE2(Unit*, "find target", "kalecgos"))
         return 1.0f;
 
-    Unit* target = AI_VALUE2(Unit*, "party member to dispel", DISPEL_CURSE);
+    Unit* target = action->GetTarget();
     if (!target)
         return 1.0f;
 
