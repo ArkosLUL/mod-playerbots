@@ -127,9 +127,10 @@ Barrett's gossip summons fresh twins, so each attempt restarts every timer. The 
 ## Floor
 
 No point on the arena floor can be verified offline ([README.md](README.md#arena-floor)). Every spot
-below is derived from the script's own points, the two camp portals and `ARENA_CENTER`, and each was
-stood on (within 1.5 yd) by players in 34 to 60 of 74 ToC arena traces (Jaraxxus, the champions,
-Gormok, the Twins), floor z 394.4-394.8.
+below is derived from the script's own points, a portal and `ARENA_CENTER`, and each was stood on
+(within 1.5 yd) by players in ToC arena traces (Jaraxxus, the champions, Gormok, the Twins): the
+camp spots in 34 to 60 of 74, floor z 394.4-394.8, the soak staging spots in 43 to 48 of 90, z
+394.3-394.6.
 
 ## Strategy
 
@@ -156,6 +157,13 @@ The twins hover over their lead points, 8.4 yd 2D (10.3 3D) from the stack, insi
 (11.8), so melee, casters and healers all stand on the stack point: every orb that meets the stack
 blasts all of it. Hunters can't shoot from there, so they soak first.
 
+**Soak staging**, the soakers' spots before the pull, by Light 1 (541.0, 117.3) on its side toward
+the Light camp, with u and w taken there: 7u + (−3 ± 1.5, −3 ± 4.5)w, so (551.3, 116.9),
+(549.2, 119.0), (547.0, 121.1), (544.9, 123.3) on 25-man and the middle two on 10-man. They sit
+7.2-10.3 yd from the portal, inside click reach, and 46.7+ yd from idle Eydis (61.9+ from Fjola),
+past the 42 yd that bars a portal before the pull (**Walks**). A soaker takes Light there without a
+step and walks to the Light camp with the raid at the pull.
+
 **Jobs**, dealt by the tick each second and on a camp change, over the group's bots by guid: the tank
 list's tanks; soakers, the living ranged DPS bots ranked hunters, shadow priests, the rest, up to 4
 on 25-man and 2 on 10-man, so a dead soaker's place goes to the next; everyone else stacks. Humans
@@ -168,8 +176,9 @@ specials, since the next Vortex can only be the other one (Wowhead); otherwise t
 shield where it stands (`brute`: heroic opens the lust window, normal leaves the Pact alone). The
 cycle mirrors the core's `SpecialMask`: a kind already seen, or all four, starts a new one. The camp
 follows the colour once no special runs (the Vortex channel or the Pact over), so no tank walks off a
-casting twin. Before the pull the camp is `staging`, the Dark camp's spots, 38+ yd from both idle
-twins (proximity 23); the engage moves everyone to the Light camp (Warcraft Tavern's pull).
+casting twin. Before the pull the camp is `staging`: the Dark camp's spots, 38+ yd from both idle
+twins (proximity 23), soakers on the soak staging spots; the engage moves everyone to the Light camp
+(Warcraft Tavern's pull).
 
 **Colours** (`GetWantedEssence`). In a Vortex a tank keeps its colour (`hold`), everyone else takes
 the Vortex's; otherwise Fjola's tank Dark, Eydis's Light, a stack bot the raid's colour, a soaker its
@@ -222,6 +231,18 @@ within 1.5 yd of the spot, then each orb by how soon it reaches its catch, to th
 holding the soak colour, no Vortex of the other colour running) who gets there first.
 `twin valkyr soak orb` walks there forced and stands; a resting orb has no path yet.
 
+**Orb cover** (`Jobs/TwinValkyrCover`, Warcraft Tavern's "The Fight"). The tick holds a window
+(`tv.cover`, the colour harmful to the stack, the one the raid doesn't hold) while a Vortex runs or
+no living soaker holds that colour: the soakers' walk for a Vortex of the raid's colour, and after a
+raid swap until they take the new soak colour at the new camp. In a window, a harmful orb whose path
+over the next 2 s passes within 4 yd of 3 stack bots (all of a smaller stack) makes the cover due:
+the paladin bot holding the orbs' resistance aura (Fire for Light orbs, Shadow for Dark) casts Aura
+Mastery, and unless one is up, the lowest-GUID bot paladin with Divine Sacrifice ready, Divine
+Guardian talented and 50%+ health casts Divine Sacrifice, cancelled once Divine Guardian lands
+(`FinishRaidCover`). Aura Mastery and Divine Guardian last 6 s against windows of 10-25 s, so they
+answer the orb, not the window's start. `twin valkyr orb cover hold` keeps both class nodes off all
+pull: the holy group-heal node and the protection tank node spend them otherwise.
+
 **Orbs.** A bot dodges an orb of another colour, and one of its own while an other-colour member
 stands within 7 yd (`splash`), except an orb a holder of its colour stands in the path of (within
 2.5 yd, met before the orb comes within 4 yd of the bot) whose blast reach stays 6.5 yd off the bot:
@@ -272,9 +293,11 @@ DPS bot attacks its own pick directly ([README.md](README.md#targeting-is-direct
 keeps his twin). The twins turn aggressive ~9.5 s after the summon. No bot pulls: the player pulls,
 or tells a bot tank to `attack` (or `tank attack`) either twin, which every bot tank reads as the call
 to fetch its own; without a player (DC) the raid waits on its stands and DC engages Fjola on the main
-tank. The engaged twin takes her puller, her sister her nearest player; each tank taunts its twin in
-range and taunts back an assigned twin on someone else. Mid-pull a twin on someone else, more than
-30 yd off her tank spot and no yard closer for 2 s, sends her tank to 25 yd of her. A tank more than
+tank. The engaged twin takes her puller, her sister her nearest player. Each tank taunts its twin
+once in range in the pull's first 6 s, since its walk to the Light camp casts nothing for ~7 s and
+the first Surge's heals and procs (2 s) turn a threatless twin onto a passing bot, and taunts back
+an assigned twin on someone else. Mid-pull a twin on someone else, more than 30 yd off her tank spot
+and no yard closer for 2 s, sends her tank to 25 yd of her. A tank more than
 7.5 yd off its spot with its twin on it walks first to its lead point, waits up to 3 s for her to
 settle, then backs to its spot: she stays over the lead point, between it and the stack.
 `twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
@@ -315,6 +338,7 @@ lust ready.
 |---|---|---|
 | `twin valkyr pact interrupt duty` | `twin valkyr interrupt pact` | `ACTION_EMERGENCY + 8` |
 | `twin valkyr vortex requires essence` | `twin valkyr swap essence for vortex` | `ACTION_EMERGENCY + 7` |
+| `twin valkyr orb cover due` | `twin valkyr cast orb cover` | `ACTION_EMERGENCY + 5` |
 | `twin valkyr vortex defensive` | `twin valkyr cast vortex defensive` | `ACTION_EMERGENCY + 4` |
 | `twin valkyr orb incoming` | `twin valkyr dodge orb` | `ACTION_EMERGENCY + 3` |
 | `twin valkyr soak orb due` | `twin valkyr soak orb` | `ACTION_EMERGENCY + 2` |
@@ -330,14 +354,12 @@ lust ready.
 
 - A twin reaching her tank from the side, not chasing it to the lead point, parks beside it, out of
   the stack's melee reach until the tank's next lead.
-- Nobody catches while the soakers are away: the Vortex walk out and back (~12 s), the walk to a new
-  camp, and a shield swap's Pact, while soakers and stack hold one colour; the stack dodges.
-- The soak slots sit on the stack's inward side only: an orb from the tank side meets the tanks
-  first, and a soaker reaches a catch there late.
-- A soaker's catch where the 10 yd ring meets an orb passing the twins can fall inside a tank's 7 yd,
-  so it goes uncaught.
-- Before the pull a soaker walks ~80 yd for Light at Light 1 and back; under DC the pull comes ~9.5 s
-  after the portals appear.
+- Nobody catches in an orb cover window; Aura Mastery and Divine Guardian only soften a blast, and
+  Aura Mastery on Dark orbs needs the Shadow Resistance Aura holder to know it, while the resist
+  election (`RaidResistAura`) gives fire the Aura Mastery paladin first.
+- The soak slots sit on the stack's inward side only, and a catch on the tank side mostly falls
+  inside 7 yd of the tank not holding the soak colour, so an orb from the rim behind the portal goes
+  uncaught into the stack.
 - Humans hold no job and no interrupt duty: there is no `PlayerbotAI` to ask. A human tank keeps his
   twin where he likes, out of the camps.
 - A lone tank can't truly hold both: Light DPS deal half on Fjola, and a Pact still pulls the other
@@ -358,6 +380,7 @@ Position, verdicts and movement come from the raid-agnostic streams. The Twins r
 | `stand` | `<job>:<x>,<y>`, the bot's job and spot: `tank`, `stack`, `soak`; `none` without one |
 | `raid` | The raid's colour, `1` Light, `2` Dark. Per instance |
 | `camp` | `0` staging, `1` the Light camp, `2` the Dark camp. Per instance |
+| `cover` | The orb cover window's harmful colour, `1` Light, `2` Dark, `0` none. Per instance |
 | `soak` | Per soaker, the orb its job catches, `0` none |
 | `nitro` | `vortex`, a Nitro Boosts use; per use |
 | `tank` | `fjola`, `eydis`, `both` or `none`, tanks only |
@@ -380,7 +403,10 @@ kicks, outcome, the raid's colour before and after, duty and lust (`--pact`); Un
 blast by its source orb with the jobs it hit and the jobs that absorbed it, read `soaked`, `on stack`
 or `elsewhere` for a soak-colour orb and `stack caught` for a raid-colour one, the soak-colour orbs
 that came within 8 yd of the stack point by outcome, and Empowered uptime by job (`--orbs`); each
-twin's time on her `tv.tank` tank, taunts and first victim (`--tanks`); each DPS bot's time on the
+`tv.cover` window with the special or move it opened in, its Aura Mastery and Divine Sacrifice casts
+with the caster's `toc.aura`, and each harmful blast on the stack inside it, under Aura Mastery on
+the orbs' aura or not and its bots under Divine Guardian (`--cover`); each twin's time on her
+`tv.tank` tank, taunts and first victim (`--tanks`); each DPS bot's time on the
 twin the rule names (`--targets`). In a trace the summon opened, time shares count from the engage.
 
 Still invisible, and what stands in:

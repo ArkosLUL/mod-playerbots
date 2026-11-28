@@ -76,6 +76,7 @@ struct TwinValkyrState
     RaidObs::ObsValue<TwinColour> shield{"tv.shield"};
     RaidObs::ObsValue<TwinColour> raid{"tv.raid"};
     RaidObs::ObsValue<TwinCamp> camp{"tv.camp"};
+    RaidObs::ObsValue<TwinColour> cover{"tv.cover"};
     RaidObs::ObsGuidMap<ObjectGuid> soak{"tv.soak"};
 
     uint32 memoMs = 0;
@@ -98,6 +99,7 @@ struct TwinValkyrState
     std::unordered_map<ObjectGuid, TwinStand> stands;
     std::vector<ObjectGuid> soakers;
     std::unordered_map<ObjectGuid, Position> soakSpots;
+    TwinColour coverDue = TwinColour::None;
     std::unordered_map<ObjectGuid, TwinValkyrMine> mine;
 };
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Score a Twin Val'kyr pull from a RaidObs trace: deaths, specials, stack, essences, Touch, Pact, orbs, tanks, targets.
+"""Score a Twin Val'kyr pull from a RaidObs trace: deaths, specials, stack, essences, Touch, Pact, orbs, cover, tanks,
+targets.
 
     val_kyr_twins.py <file>             every section
     val_kyr_twins.py <file> --summary   the banner, --deaths and --specials
@@ -16,7 +17,9 @@
     val_kyr_twins.py <file> --orbs      Unleashed hits taken or absorbed, each blast by job, soak-colour orbs on the
                                         stack against those soaked, raid-colour orbs the stack caught, Powering Up
                                         and Empowered
-    val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first
+    val_kyr_twins.py <file> --cover     each window the soakers left the stack uncovered (`tv.cover`), the Aura
+                                        Mastery and Divine Sacrifice casts in it, the harmful blasts on the stack
+    val_kyr_twins.py <file> --tanks    who each twin hit, taunts, where the twins stood, who she took first
     val_kyr_twins.py <file> --targets   how long each DPS bot hit the twin its rule sends it to
 
 Ids are listed for 10N, 25N, 10H and 25H: the Spell constructor remaps every cast to the map's
@@ -95,6 +98,9 @@ UNLEASHED_DARK = (65808, 67172, 67173, 67174)
 POWERING_UP = (67590, 67602, 67603, 67604)
 EMPOWERED_LIGHT = (65748, 67216, 67217, 67218)
 EMPOWERED_DARK = (65724, 67213, 67214, 67215)
+AURA_MASTERY = 31821
+DIVINE_SACRIFICE = 64205
+DIVINE_GUARDIAN = 70940
 
 
 def by_colour(light, dark) -> dict[int, str]:
@@ -153,6 +159,9 @@ SWAP_TICK_MS = 250
 SWAP_MATCH_MS = 500
 TOUCH_DURATION_MS = 20000
 EMPOWERED_MS = 20000
+AURA_MASTERY_MS = 6000
+DIVINE_GUARDIAN_MS = 6000
+COVER_SCHOOL = {LIGHT: "fire", DARK: "shadow"}
 # one application can reach the aura hook twice in a tick
 DUPLICATE_AURA_MS = 100
 # one snapshot gap longer than this is a hole in the trace, not time spent anywhere
@@ -1261,6 +1270,103 @@ def orb_rules(trace: Trace) -> dict[str, set[int]]:
     return out
 
 
+def guardian_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per bot, each Divine Guardian it held; an application without its removal runs its 6 s."""
+    roster = roster_guids(trace)
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    opened: dict[int, int] = {}
+    for rec in sorted((rec for rec in trace.of("aura") if rec.get("sp") == DIVINE_GUARDIAN
+                       and rec.get("d") in roster), key=lambda rec: rec["t"]):
+        guid = rec["d"]
+        if rec.get("r"):
+            if guid in opened:
+                spans[guid].append((opened.pop(guid), rec["t"]))
+        elif guid not in opened:
+            opened[guid] = rec["t"]
+    for guid, start in opened.items():
+        spans[guid].append((start, start + DIVINE_GUARDIAN_MS))
+    return spans
+
+
+def cover_windows(trace: Trace, jobs: Jobs | None = None) -> list[dict]:
+    """Each `tv.cover` window: the harmful orbs' colour, its span and the special or camp move it opened
+    in, the Aura Mastery and Divine Sacrifice casts inside it with the caster's `toc.aura` duty, and each
+    harmful blast on the stack inside it: the stack bots it hit, whether an Aura Mastery on the orbs'
+    resistance aura was up, and how many of those bots held Divine Guardian."""
+    jobs = jobs or Jobs(trace)
+    end = pull_end(trace)
+    roster = roster_guids(trace)
+    duty = holder_spans(trace, "toc.aura", end)
+    casts = sorted((rec["t"], rec["sp"], rec.get("s")) for rec in trace.of("cast")
+                   if rec.get("sp") in (AURA_MASTERY, DIVINE_SACRIFICE) and not rec.get("tr")
+                   and rec.get("s") in roster)
+    guardian = guardian_spans(trace)
+    blasts = [blast for blast in blast_rows(trace, jobs) if blast["kind"] == "soak" and blast["hit_jobs"].get("stack")]
+    specials_at = special_windows(trace)
+    moves = jobs.camp_changes()
+    out = []
+    for value, low, high in latch_spans(trace, "tv.cover", end):
+        colour = COLOUR_CODE.get(value)
+        if colour is None:
+            continue
+        during = next((kind for start, stop, kind in specials_at if start <= low <= stop + VORTEX_SLACK_MS), None)
+        if during is None and any(0 <= low - when <= MOVE_GRACE_MS for when, _ in moves):
+            during = "camp move"
+        inside = [{"t": when, "spell": spell, "guid": guid,
+                   "school": span_value(duty.get(guid, []), when, NONE)}
+                  for when, spell, guid in casts if low <= when <= high]
+        mastery = [cast["t"] for cast in inside
+                   if cast["spell"] == AURA_MASTERY and cast["school"] == COVER_SCHOOL[colour]]
+        hits = []
+        for blast in blasts:
+            if blast["colour"] != colour or not low <= blast["t"] <= high:
+                continue
+            stack = {guid for guid in blast["hit"] if jobs.job(guid, blast["t"]) == "stack"}
+            hits.append({"t": blast["t"], "hit": len(stack),
+                         "mastery": any(when <= blast["t"] <= when + AURA_MASTERY_MS for when in mastery),
+                         "guardian": sum(1 for guid in stack if any(start <= blast["t"] <= stop
+                                                                    for start, stop in guardian.get(guid, [])))})
+        out.append({"t": low, "end": high, "colour": colour, "during": during or "-", "casts": inside,
+                    "blasts": hits})
+    return out
+
+
+def show_cover(trace: Trace) -> None:
+    print("COVER")
+    jobs = Jobs(trace)
+    rows = cover_windows(trace, jobs)
+    if not rows:
+        print("  no tv.cover window")
+        return
+
+    names = {AURA_MASTERY: "AM", DIVINE_SACRIFICE: "DS"}
+    print(f"  {'window':>9} {'orbs':5} {'length':>6} {'opened in':13} casts / harmful blasts on the stack")
+    for row in rows:
+        casts = ", ".join(f"{names[cast['spell']]} {trace.name(cast['guid'])[:10]} +{(cast['t'] - row['t']) / 1000:.1f}"
+                          f" ({cast['school']})" for cast in row["casts"]) or "no cast"
+        blasts = ", ".join(f"+{(blast['t'] - row['t']) / 1000:.1f} on {blast['hit']}"
+                           f" ({'AM' if blast['mastery'] else 'no AM'}, DG {blast['guardian']})"
+                           for blast in row["blasts"]) or "none"
+        print(f"  {clock(row['t']):>9} {row['colour']:5} {(row['end'] - row['t']) / 1000:5.1f}s"
+              f" {row['during'][:13]:13} {casts} / {blasts}")
+
+    inside = [blast for row in rows for blast in row["blasts"]]
+    outside = [blast for blast in blast_rows(trace, jobs) if blast["kind"] == "soak"
+               and blast["hit_jobs"].get("stack")
+               and not any(row["t"] <= blast["t"] <= row["end"] for row in rows)]
+    print(f"  windows {len(rows)}, {sum(row['end'] - row['t'] for row in rows) / 1000:.1f} s in all; harmful"
+          f" blasts on the stack inside {len(inside)} (AM up {sum(blast['mastery'] for blast in inside)},"
+          f" DG on a bot {sum(1 for blast in inside if blast['guardian'])}), outside {len(outside)}")
+    roster = roster_guids(trace)
+    spells = collections.Counter(names[rec["sp"]] for rec in trace.of("cast")
+                                 if rec.get("sp") in names and not rec.get("tr") and rec.get("s") in roster)
+    within = collections.Counter(names[cast["spell"]] for row in rows for cast in row["casts"])
+    print("  casts: " + (", ".join(f"{name} {count} ({within[name]} in a window)"
+                                   for name, count in sorted(spells.items())) or "none"))
+    print("  a window: no living soaker holds the colour harmful to the stack, or a Vortex runs; AM counts"
+          " only on the orbs' resistance aura")
+
+
 # -------------------------------------------------------------------------------------------- tanks
 
 def assigned(spans: dict[int, list[tuple[str, int, int]]], name: str, when: int) -> set[int]:
@@ -1477,6 +1583,8 @@ SECTIONS = (
     ("pact", "every Pact: shield, break, kicks, outcome, the raid's answer, interrupt duty, lust", show_pact),
     ("orbs", "Unleashed taken or absorbed, each blast by job, soak-colour orbs at the stack, raid-colour orbs"
      " the stack caught, Powering Up, Empowered", show_orbs),
+    ("cover", "each window the soakers left the stack uncovered, its Aura Mastery and Divine Sacrifice casts,"
+     " the harmful blasts on the stack inside it", show_cover),
     ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim", show_tanks),
     ("targets", "each DPS bot's time on the twin its rule names", show_targets),
 )

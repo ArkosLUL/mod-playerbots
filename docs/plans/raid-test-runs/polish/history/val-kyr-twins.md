@@ -117,3 +117,60 @@ Every pull below ran the door plan: the raid in the entrance tunnel, no soakers.
 - Deferred cleanup: each essence and orb trigger re-derives `GetWantedEssence` every tick. A
   per-bot, per-ms `thread_local` memo must match its `tv.essence` probe and the peer loop in
   `IsTwinPactInterrupter`, which reads other bots' wants.
+
+## Round 2 (2026-11-28, on Custom 36e84ae56: the user's stack-plan decision)
+
+**Data.** The core-sync report `scratchpad/coresync/coresync/coresync-val-kyr-twins.md`, traces
+`649_{1,2,3}_val-kyr-twins_1795877601` (toc1 A, toc2 B, toc3 C, 25H on the build of `75bd5a0f4`):
+wipes at 3:21 / 3:26 / 3:50, 31 / 30 / 32 deaths. Window 64's report was not written yet.
+
+**Deaths by mechanic** (reader `--deaths`): toc1 Unleashed Light 17, Light Surge 7, melee 7; toc2
+Light Surge 10, Unleashed Light 9, Dark Surge 5, melee 5, Twin Spike 1; toc3 Unleashed Light 20, Light
+Surge 7, melee 3, Touch of Light 1, Dark Surge 1. First deaths: toc1 four at 1:06-1:07 to Light blasts
+in the tunnel, toc3 three at 0:24 to the first burst.
+
+**Picked: the door no longer keeps orbs off.** The world update `2026_11_21_00` (in core `36aa5ea3b`)
+spawns 9 of the 88 Bullet Stalkers among the door stands; the ranged rows stood 0.4-1.5 yd from one,
+so an orb spawned there blasts on them at its first pulse, and every orb leaving the back five walks
+out through the stack. Orbs within 3 yd of a door stand went from 0 (40 traces to 11-26) to 13-15 a
+minute. Not a bug: a plan change, decided by the user.
+
+**Change.** The guides' stack plan, door code removed (`Jobs/TwinValkyrDoor` gone):
+
+- `Jobs/TwinValkyrCamp`: two camps on Light 2 and Dark 1, every spot derived from the portal and
+  `ARENA_CENTER` and checked against 74 arena traces (each stood on in 34-60 of them, z 394.4-394.8);
+  the job deal (tanks, 4/2 soakers, the stack); the camp hold; the stand walk.
+- `State/TwinValkyrTick`: the raid colour, camp and special cycle; the lust window on a brute-force
+  shield or the 3rd special.
+- `Jobs/TwinValkyrSoak` + pure `TwinValkyrSoakPlanner.h` (native test): soak jobs on the 12/10 yd
+  ring, blast reach kept 7 yd off every other-colour player.
+- `Jobs/TwinValkyrOrbs`: an orb a same-colour holder will meet first, its blast clear of the bot, is
+  no hazard (the stack ignores soaked orbs, a soaker ignores the stack's).
+- Wants: no Touch reason; tanks hold, stack the raid's colour, soakers their camp's; Vortex walks go to
+  the nearest portal; no portal within 42 yd of an idle twin before the pull.
+- Targets: `reach` (10 yd off the stand) replaces `door`; normal ignores a Pact on the raid's own twin.
+- Removed: Touch swaps and their Nitro, the normal raid hold and its raid cover, door stands and hold.
+- Probes: `tv.stand` (was `tv.door`), `tv.raid`, `tv.camp`, `tv.soak`; essence reasons `tank`, `stack`,
+  `soak`.
+- Reader: `--deaths`, `--specials`, `--stack` (replacing `--door`), `--orbs` by source orb and job.
+- Staging puts the raid on the Dark camp's stands before the pull; the DC row needs no change.
+
+**Next window should show** (`--summary`, `--stack`, `--orbs`): the camp move to the Light camp
+within ~8 s of the engage with the stack's median under 2.5 yd once settled; soak jobs mostly
+`caught`, soak-colour orbs near the stack mostly `soaked`, few `on stack` blasts; raid-colour blasts
+`stack caught` with Empowered uptime on the stack; per special the table's swaps (stack in place,
+soakers out and back), camp moves after each raid swap, `swap`/`brute` Pact answers as the cycle
+says; Unleashed Light deaths near zero.
+
+**Verdict on r1.** Works: every core-sync pull engaged with Fjola on the slot-0 tank.
+
+**Questions for the user.**
+
+- Q1. Soakers are ranged DPS only (hunters, shadow priests, the rest), never healers, 4 on 25-man and
+  2 on 10-man. Wowhead prefers a disc priest and a resto druid among them. Recommended: keep DPS
+  soakers; revisit only if the next window shows soakers dying to Vortexes they can't reach in time.
+- Q2. Nobody catches orbs while the soakers walk for a Vortex of the raid's colour (~12 s), during a
+  camp move or a shield swap's Pact; the stack dodges. Warcraft Tavern calls Divine Sacrifice and Aura
+  Mastery for that window. Recommended: wait for the window's `--orbs` before adding a raid cover.
+- Q3. Before the pull soakers fetch Light at Light 1 (~80 yd round trip), since Light 2 sits 8 yd from
+  idle Fjola. Recommended: keep it; under DC the pull comes ~9.5 s after the portals.

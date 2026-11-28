@@ -27,6 +27,7 @@ namespace
 {
 constexpr float TWIN_TAUNT_RANGE = 30.0f;
 constexpr uint32 TWIN_FETCH_STALL_MS = 2000;
+constexpr uint32 TWIN_OPENER_TAUNT_MS = 6000;
 
 char const* TankRoleName(TwinTankRole role)
 {
@@ -184,5 +185,12 @@ bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
     Position const spot = CampTankSpot(state->pull.camp, colour, state->tanks.size());
     return approach.valid && twin->GetExactDist2d(spot) > TWIN_TAUNT_RANGE &&
            getMSTimeDiff(approach.sinceMs, getMSTime()) >= TWIN_FETCH_STALL_MS;
+}
+
+bool TwinValkyrOpenerTauntDue(PlayerbotAI* botAI, Unit* twin)
+{
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    return state && twin && state->pull.engaged && twin->IsInCombat() &&
+           getMSTimeDiff(state->pull.startMs, getMSTime()) <= TWIN_OPENER_TAUNT_MS;
 }
 }
