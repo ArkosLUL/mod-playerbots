@@ -242,7 +242,11 @@ ranged join the star team for it (below).
   band (a Kill Shot 7.7% 1.8 s before the cast; that star went off in it on 23) and one stalled above it (6 pulls,
   window 50), against one lone finish reaching the cast above its band in 6 (window 48, 6 dead). One finish
   at a time (a second star reaching its hand-off meanwhile stays the team's), only with two members able; a paced
-  kill takes the finisher along, and the finish resumes after it. No wands: they took 0.2-0.3 %/s each, a damage
+  kill takes the finisher along, and the finish resumes after it. A hand-off inside Big Bang 2's last 15 s
+  takes a second finisher (`algalon.cofinisher`, the next smallest hits, same guard) while a third member is
+  able, dropped alone once it can't stay out: five members hand over 12.5 ticks, ~18 s for a lone finisher at
+  ~0.7 %/s beyond the drain, and 17 of 29 such hand-offs reached the cast above their band (57 dead after the
+  hit), against 1 of 121 handed earlier (windows 62-64). No wands: they took 0.2-0.3 %/s each, a damage
   dealer off him against the enrage, and a far star nobody could wand died after the strip and killed 5. At the
   line the tick interrupts any bot cast, channel or wand on the star, a paced kill's focus excepted, and on an
   under-star that isn't the focus at once (a paced kill took the team, or the cast began; a skull excepted): an
@@ -769,7 +773,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Raid-wide, written by the instance tick:** `algalon.phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2,
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
   `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.urgent`, `algalon.holes`,
-  `algalon.focusstar`, `algalon.finishstar` and `algalon.finisher` (0 while no finish runs), `algalon.pairstar`
+  `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and `algalon.cofinisher` (0 while none),
+  `algalon.pairstar`
   (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
 - **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.starteam` (urgent
@@ -846,7 +851,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each under-star
   lists its death against that Big Bang's hit and the raid dead to it; each Big Bang its plan's carried bulk
   speed, and a phase 1 one with none planned says so. Each bulk finish
-  lists the finisher's own damage on its star by spell, and its seconds over 35 yd from it and on `nearhole`.
+  lists each finisher's own damage on its star by spell, and the first's seconds over 35 yd from it and on
+  `nearhole`. `--handoffs`, per Big Bang: the under-stars kept to its cast by their last hand-off's lead on it
+  (late: inside 15 s; earlier; none), how many sat above their band and the dead to those going off after the
+  hit, a line for each late one or one above.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards

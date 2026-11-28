@@ -2611,6 +2611,54 @@ class UnderFinish(unittest.TestCase):
         self.assertFalse(al.finishing(self.trace, UD_STAR_A, 30000, UD_MAGE))
         self.assertFalse(al.finishing(self.trace, UD_STAR_B, 30000))
 
+    def test_a_second_finisher_finishes_beside_the_first_and_is_not_the_rest_of_the_team(self):
+        records = self.trace_records + [note(28000, UD_TRACKER, "algalon.cofinisher", UD_MAGE),
+                                        note(32000, UD_TRACKER, "algalon.cofinisher", 0)]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            (row,) = al.bulk_finishes(trace)
+            self.assertEqual((row["finisher"], row["cofinisher"], row["own"], row["second_own"]),
+                             (UD_LOCK, UD_MAGE, [(686, 1.5)], [(686, 2.0)]))
+            self.assertAlmostEqual(row["others"], 0.0)
+            self.assertTrue(al.finishing(trace, UD_STAR_A, 30000, UD_MAGE))
+            self.assertFalse(al.finishing(trace, UD_STAR_A, 33000, UD_MAGE))
+            self.assertEqual(al.star_grouper(trace)(UD_MAGE, UD_STAR_A, 29000), al.STAR_GROUPS[0])
+            self.assertIn("     0:28.000 ..  0:32.000  star 1 (501)     Lock and Mage, team 2:  56.0% >  52.0%, the rest"
+                          " of the team 0.0%; at the cast 44.0%, band 4.0..9.6%; its own 686 1.5%; the second"
+                          " finisher's 686 2.0%\n", render(trace, "stars"))
+
+
+class UnderHandoffs(unittest.TestCase):
+    def test_a_kept_under_star_reads_its_last_hand_off_lead_finishers_and_health_at_the_cast(self):
+        records = underdrop_pull() + [
+            note(30000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(30000, UD_TRACKER, "algalon.finisher", UD_LOCK),
+            note(30000, UD_TRACKER, "algalon.cofinisher", UD_MAGE),
+            note(34000, UD_TRACKER, "algalon.finishstar", 0), note(34000, UD_TRACKER, "algalon.finisher", 0),
+            note(34000, UD_TRACKER, "algalon.cofinisher", 0),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            (row,) = al.under_handoffs(trace)
+            self.assertEqual((row["n"], row["counter"], row["lead"], row["from_hp"], row["finishers"], row["at_cast"],
+                              row["above"], row["off"], row["dead"]),
+                             (1, 502, 10000, 46.0, (UD_LOCK, UD_MAGE), 36.0, True, None, 0))
+            text = render(trace, "handoffs")
+            self.assertIn("    Big Bang 1: late 1, 1 above, 0 dead; earlier 0, 0 above, 0 dead; none 0, 0 above, 0 dead\n"
+                          "      star 2 (502): hand-off 10.0 s before the cast at 46.0%, Lock and Mage; at the cast"
+                          " 36.0%, band 4.0..9.6%; alive\n", text)
+
+    def test_a_kept_star_with_no_hand_off_shows_only_when_above_its_band_and_none_reads_empty(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, underdrop_pull())
+            (row,) = al.under_handoffs(trace)
+            self.assertEqual((row["counter"], row["lead"], row["finishers"], row["above"]), (502, None, (), True))
+            self.assertIn("      star 2 (502): no hand-off; at the cast 36.0%, band 4.0..9.6%; alive\n",
+                          render(trace, "handoffs"))
+        with tempfile.TemporaryDirectory() as folder:
+            bare = load(folder, underdrop_pull(drop=("algalon.starplan", "algalon.underdrop")))
+            self.assertEqual(al.under_handoffs(bare), [])
+            self.assertIn("  no under-star kept to a Big Bang's cast\n", render(bare, "handoffs"))
+
 
 def overshoot_hp(when: int) -> float:
     return 100.0 - 3.45 * when / 1000.0 if when <= 20000 else {20500: 25.0, 21000: 21.0}.get(when, 20.0)

@@ -200,8 +200,10 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->focusStar = ObjectGuid::Empty;
         state->finishStar = ObjectGuid::Empty;
         state->finisher = ObjectGuid::Empty;
+        state->cofinisher = ObjectGuid::Empty;
         state->finishLatch = ObjectGuid::Empty;
         state->finisherLatch = ObjectGuid::Empty;
+        state->cofinisherLatch = ObjectGuid::Empty;
         state->pairStar = ObjectGuid::Empty;
         state->shadowAuraPaladin = ObjectGuid::Empty;
         return;
@@ -259,6 +261,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     state->focusStar = next;
     state->finishStar = finish ? finish->guid : ObjectGuid::Empty;
     state->finisher = finish ? state->finisherLatch : ObjectGuid::Empty;
+    state->cofinisher = finish ? state->cofinisherLatch : ObjectGuid::Empty;
     StopCastsAtLine(bot, group, *state, window);
 
     if (star && !std::strcmp(window, "under") && state->bulkFrom.IsEmpty() &&

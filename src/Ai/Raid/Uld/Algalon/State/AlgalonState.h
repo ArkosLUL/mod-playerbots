@@ -88,6 +88,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
     RaidObs::ObsValue<ObjectGuid> finishStar{"algalon.finishstar"};
     RaidObs::ObsValue<ObjectGuid> finisher{"algalon.finisher"};
+    RaidObs::ObsValue<ObjectGuid> cofinisher{"algalon.cofinisher"};
     RaidObs::ObsValue<ObjectGuid> pairStar{"algalon.pairstar"};
     RaidObs::ObsGuidSet starTeam{"algalon.starteam"};
     RaidObs::ObsValue<ObjectGuid> handler{"algalon.handler"};
@@ -130,6 +131,7 @@ struct AlgalonEncounterState
     ObjectGuid bulkStar;
     ObjectGuid finishLatch;
     ObjectGuid finisherLatch;
+    ObjectGuid cofinisherLatch;
     ObjectGuid shelterStar;
     std::unordered_set<ObjectGuid> starTeamExtras;
     float bulkPctPerSec = 0.0f;

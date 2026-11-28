@@ -118,6 +118,7 @@ DODGE_TRIGGER_YD = _radius_or("ULDUAR_ALGALON_COSMIC_SMASH_TRIGGER_RADIUS", 12.0
 CONSTELLATION_LOW_Z = _radius_or("ULDUAR_ALGALON_CONSTELLATION_LOW_Z", 5.0)
 UNDER_LEAD_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_LEAD_MS", 4000.0))
 UNDER_TAIL_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_TAIL_MS", 600.0))
+LATE_HANDOFF_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_COFINISH_MS", 15000.0))
 UNDER_TEAM_PCT = _radius_or("ULDUAR_ALGALON_UNDER_TEAM_PCT_PER_SEC", 6.0)
 
 RING_SLOT_TABLE = re.compile(r"\bULDUAR_ALGALON_RING_SLOTS\s*=\s*\{\{?(.*?)\}?\};", re.S)
@@ -3398,6 +3399,7 @@ def bulk_finishes(trace: Trace) -> list[dict]:
         samples = samples_of(trace)
         end = pull_end(trace)
         finisher = latch_spans(trace, "algalon.finisher", end)
+        cofinisher = latch_spans(trace, "algalon.cofinisher", end)
         team = holder_spans(trace, "algalon.starteam", end)
         spots = holder_spans(trace, "algalon.spot", end)
         out = []
@@ -3406,6 +3408,7 @@ def bulk_finishes(trace: Trace) -> list[dict]:
             if not star:
                 continue
             owner = as_guid(value_at(finisher, start))
+            second = as_guid(value_at(cofinisher, start))
             far = 0
             for when, row, weight in samples.unit_steps(owner) if owner else ():
                 there = samples.row(star, when) if start <= when < stop else None
@@ -3416,19 +3419,25 @@ def bulk_finishes(trace: Trace) -> list[dict]:
             first, last = samples.row(star, start), samples.row(star, stop)
             full = trace.maxhp.get(star)
             landed = sum(rec.get("a", 0) for rec in victim_hits(trace).get(star, [])
-                         if start <= rec["t"] < stop and trace.owners.get(rec.get("s"), rec.get("s")) != owner
+                         if start <= rec["t"] < stop
+                         and trace.owners.get(rec.get("s"), rec.get("s")) not in (owner, second)
                          and value_at(team.get(trace.owners.get(rec.get("s"), rec.get("s")), []), rec["t"]) == "1")
             own: collections.Counter = collections.Counter()
+            seconds: collections.Counter = collections.Counter()
             for rec in victim_hits(trace).get(star, []):
                 if start <= rec["t"] < stop and rec.get("s") == owner:
                     own[rec.get("sp", 0)] += rec.get("a", 0)
+                elif start <= rec["t"] < stop and second and rec.get("s") == second:
+                    seconds[rec.get("sp", 0)] += rec.get("a", 0)
             cast = next((cast for cast in big_bang_casts(trace) if cast["start"] >= start), None)
             at_cast = samples.row(star, cast["start"]) if cast else None
             alive_then = at_cast is not None and alive(at_cast) and samples.present(star, cast["start"])
-            out.append({"star": star, "finisher": owner, "start": start, "stop": stop,
+            out.append({"star": star, "finisher": owner, "cofinisher": second or None, "start": start, "stop": stop,
                         "first": first[5] if first else None, "last": last[5] if last else None,
                         "others": 100.0 * landed / full if full else None,
                         "own": [(spell, 100.0 * amount / full) for spell, amount in own.most_common()] if full else [],
+                        "second_own": ([(spell, 100.0 * amount / full) for spell, amount in seconds.most_common()]
+                                       if full else []),
                         "team": sum(value_at(spans, start) == "1" for spans in team.values()),
                         "far_ms": far, "nearhole_ms": nearhole,
                         "at_cast": at_cast[5] if alive_then else None,
@@ -3449,15 +3458,83 @@ def show_finishes(trace: Trace) -> None:
         others = "-" if row["others"] is None else f"{row['others']:.1f}%"
         cast = ("" if row["at_cast"] is None or not row["band"]
                 else f"; at the cast {row['at_cast']:.1f}%, band {row['band'][0]:.1f}..{row['band'][1]:.1f}%")
-        own = ", ".join(f"{trace.spells.get(spell) or ('melee' if not spell else spell)} {pct:.1f}%"
-                        for spell, pct in row["own"][:UNDER_SPLASH_TOP])
+        def spells(rows):
+            return ", ".join(f"{trace.spells.get(spell) or ('melee' if not spell else spell)} {pct:.1f}%"
+                             for spell, pct in rows[:UNDER_SPLASH_TOP])
+        own, second = spells(row["own"]), spells(row["second_own"])
         away = ", ".join(part for part in (
             f"over {FINISH_REACH_YD:.0f} yd from it {row['far_ms'] / 1000.0:.1f} s" if row["far_ms"] else "",
             f"on algalon.spot=nearhole {row['nearhole_ms'] / 1000.0:.1f} s" if row["nearhole_ms"] else "") if part)
         away = f"; {away}" if away else ""
+        names = trace.name(row["finisher"]) if row["finisher"] else "-"
+        if row["cofinisher"]:
+            names += f" and {trace.name(row['cofinisher'])}"
         print(f"    {clock(row['start']):>9} .. {clock(row['stop']):>9}  {counter_label(trace, row['star'] & 0xFFFFFFFF):16}"
-              f" {trace.name(row['finisher']) if row['finisher'] else '-'}, team {row['team']}: {health}, the rest of"
-              f" the team {others}{cast}" + (f"; its own {own}" if own else "") + away)
+              f" {names}, team {row['team']}: {health}, the rest of the team {others}{cast}"
+              + (f"; its own {own}" if own else "") + (f"; the second finisher's {second}" if second else "") + away)
+
+
+def under_handoffs(trace: Trace) -> list[dict]:
+    """Per Big Bang, per under-star kept (never released) to its cast: `lead`, ms from its last hand-off to the cast
+    (None without one), `from_hp` then, its finishers, `at_cast` against `band`, `off` ms from the hit it went off
+    (None alive) and `dead`, the raid deaths to it."""
+    def build(trace: Trace) -> list[dict]:
+        finishes = bulk_finishes(trace)
+        out = []
+        for cycle in under_cycles(trace):
+            cast, band = cycle["cast"], cycle["band"]
+            if cast is None or not band:
+                continue
+            for counter in cycle["stars"]:
+                if counter in cycle["releases"]:
+                    continue
+                guid = star_by_counter(trace).get(counter)
+                handed = [row for row in finishes if row["star"] == guid and row["start"] <= cast]
+                last = handed[-1] if handed else None
+                health = cycle["at_cast"].get(counter)
+                died = cycle["died"].get(counter)
+                out.append({"n": cycle["n"], "counter": counter, "lead": cast - last["start"] if last else None,
+                            "from_hp": last["first"] if last else None,
+                            "finishers": tuple(guid for guid in (last["finisher"], last["cofinisher"]) if guid)
+                            if last else (),
+                            "at_cast": health, "band": band, "above": health is not None and health > band[1],
+                            "off": died[1] if died else None, "dead": died[2] if died else 0})
+        return out
+    return cached(trace, "_algalon_under_handoffs", build)
+
+
+def show_handoffs(trace: Trace) -> None:
+    rows = under_handoffs(trace)
+    print("HAND-OFFS")
+    if not rows:
+        print("  no under-star kept to a Big Bang's cast")
+        return
+    print(f"  under-stars kept to each Big Bang's cast by their last hand-off's lead on it (late: inside"
+          f" {LATE_HANDOFF_MS // 1000} s), above their band at the cast, deaths to those going off after the hit:")
+
+    def after_hit(row):
+        return row["dead"] if row["off"] is not None and row["off"] > UNDER_TAIL_MS else 0
+
+    for n in sorted({row["n"] for row in rows}):
+        cycle = [row for row in rows if row["n"] == n]
+        groups = (("late", [row for row in cycle if row["lead"] is not None and row["lead"] <= LATE_HANDOFF_MS]),
+                  ("earlier", [row for row in cycle if row["lead"] is not None and row["lead"] > LATE_HANDOFF_MS]),
+                  ("none", [row for row in cycle if row["lead"] is None]))
+        print(f"    Big Bang {n}: " + "; ".join(
+            f"{label} {len(group)}, {sum(row['above'] for row in group)} above, {sum(map(after_hit, group))} dead"
+            for label, group in groups))
+        for row in cycle:
+            late = row["lead"] is not None and row["lead"] <= LATE_HANDOFF_MS
+            if not (late or row["above"]):
+                continue
+            handed = ("no hand-off" if row["lead"] is None else
+                      f"hand-off {row['lead'] / 1000:.1f} s before the cast at "
+                      + ("-" if row["from_hp"] is None else f"{row['from_hp']:.1f}%") + ", "
+                      + " and ".join(trace.name(guid) for guid in row["finishers"]))
+            health = "-" if row["at_cast"] is None else f"{row['at_cast']:.1f}%"
+            off = "alive" if row["off"] is None else f"went off {row['off'] / 1000:+.1f} s from the hit, {row['dead']} dead"
+            print(f"      {counter_label(trace, row['counter'])}: {handed}; at the cast {health},"
+                  f" band {row['band'][0]:.1f}..{row['band'][1]:.1f}%; {off}")
 
 
 def show_focus_rates(trace: Trace) -> None:
@@ -3722,10 +3799,15 @@ def finishing(trace: Trace, star: int, when: int, owner: int | None = None) -> b
     finish = cached(trace, "_algalon_finish_spans", lambda trace: latch_spans(trace, "algalon.finishstar", end))
     if not star or as_guid(value_at(finish, when)) != star:
         return False
-    if owner is None:
-        return True
-    finisher = cached(trace, "_algalon_finisher_spans", lambda trace: latch_spans(trace, "algalon.finisher", end))
-    return as_guid(value_at(finisher, when)) == owner
+    return owner is None or owner in finishers_at(trace, when)
+
+
+def finishers_at(trace: Trace, when: int) -> tuple[int, ...]:
+    """The finisher and the second finisher (`algalon.cofinisher`, Big Bang 2's late hand-offs) at `when`."""
+    end = pull_end(trace)
+    spans = cached(trace, "_algalon_finisher_spans",
+                   lambda trace: [latch_spans(trace, key, end) for key in ("algalon.finisher", "algalon.cofinisher")])
+    return tuple(guid for guid in (as_guid(value_at(track, when)) for track in spans) if guid)
 
 
 def star_grouper(trace: Trace):
@@ -6412,6 +6494,9 @@ SECTIONS = (
               " bulk's median overall and per team size, the bulk broken off 2 s or less and the cast on its star"
               " before, bulk finishes and the team then, the star team",
      show_stars),
+    ("handoffs", "each Big Bang's under-stars kept to its cast, by their last hand-off's lead on it: the late ones"
+                 " (inside 15 s) and those above their band, the finishers, health at the cast, deaths after the hit",
+     show_handoffs),
     ("collateral", "star health lost beyond the drain while unfocused, every cast on a star", show_collateral),
     ("holes", "hole stock, empty seconds before each Big Bang, holes lost, urgent spans", show_holes),
     ("pairhole", "every Big Bang: the star killed for the swap tanks' hole and how it died, the nearest hole to the"

@@ -181,6 +181,8 @@ inline constexpr float ULDUAR_ALGALON_UNDER_TEAM_PCT_PER_SEC = 6.0f;
 inline constexpr int32 ULDUAR_ALGALON_UNDER_SWITCH_MS = 3000;
 inline constexpr int32 ULDUAR_ALGALON_UNDER_BULK_SLACK_MS = 35000;
 inline constexpr uint32 ULDUAR_ALGALON_UNDER_FINISH_TICKS = 5;
+inline constexpr int32 ULDUAR_ALGALON_UNDER_COFINISH_MS = 15000;
+inline constexpr uint32 ULDUAR_ALGALON_UNDER_COFINISH_BIG_BANG = 2;
 inline constexpr float ULDUAR_ALGALON_UNDER_HOLE_REACH = 22.0f;
 
 inline constexpr uint32 ULDUAR_ALGALON_STAR_PACING_GAP_MS = 8000;

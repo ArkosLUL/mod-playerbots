@@ -129,7 +129,8 @@ bool IsBot(Player* member) { return member && GET_PLAYERBOT_AI(member); }
 ObjectGuid StarFocusOf(AlgalonEncounterState const& state, ObjectGuid const& member)
 {
     ObjectGuid const finish = state.finishStar.Get();
-    return !finish.IsEmpty() && state.finisher.Get() == member ? finish : state.focusStar.Get();
+    bool const finishing = state.finisher.Get() == member || state.cofinisher.Get() == member;
+    return !finish.IsEmpty() && !member.IsEmpty() && finishing ? finish : state.focusStar.Get();
 }
 
 float NearestRaidMember(Group* group, Position const& spot)
