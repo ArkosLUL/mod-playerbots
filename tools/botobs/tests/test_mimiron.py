@@ -464,7 +464,6 @@ class BombSidePull(unittest.TestCase):
 
 
 LATE_BOMB_HOME = {AGONY: (30.0, 0.0), TREE: (-40.0, 0.0), SHADOW: (60.0, 0.0), BULWARK: (-35.0, 0.0)}
-# Tree and Bulwark both start over 18 yd off the MK II; only Tree's leg north passes inside it.
 LATE_MKII = 4294970200
 LATE_MKII_SPOT = (-30.0, 20.0)
 

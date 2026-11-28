@@ -826,7 +826,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
     heals = [guid for guid in roster if trace.role(guid) == "heal"]
     mkii = guids_of_entry(trace, NPC_LEVIATHAN_MKII)
     shock_hits = [rec for rec in trace.of("dmg") if rec.get("sp") == SPELL_SHOCK_BLAST and rec.get("d") in roster]
-    pulse_hits =[rec for rec in trace.of("dmg") if rec.get("sp") in SPELL_HAND_PULSE and rec.get("d") in roster]
+    pulse_hits = [rec for rec in trace.of("dmg") if rec.get("sp") in SPELL_HAND_PULSE and rec.get("d") in roster]
     pulse_deaths = [rec["t"] for rec in combat_deaths(trace) if any(
         hit["d"] == rec["g"] and 0 <= rec["t"] - hit["t"] <= PULSE_KILL_MS for hit in pulse_hits)]
     wedge = wedge_slots(trace)
