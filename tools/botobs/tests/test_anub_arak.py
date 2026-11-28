@@ -358,6 +358,17 @@ class SyntheticPull(unittest.TestCase):
     def test_the_boss_is_his_entry_not_the_spike_that_shares_his_name(self):
         self.assertEqual(ab.boss_guid(self.trace), BOSS)
 
+    def test_a_spent_patch_reads_the_spike_yards_as_the_mark_came_off(self):
+        [(patch, stop, yards)] = ab.spend_reaches(self.trace, ab.Samples(self.trace))
+        self.assertEqual((patch, stop), (S3, 30000))
+        self.assertAlmostEqual(yards, math.dist((X - 30.0, Y + 14.0, Z), (*KITE_PATCH, PATCH_Z)), places=3)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_spike(self.trace)
+        self.assertIn("spike's 3D yards from each patch it spent as the mark came off, under the fail test's"
+                      " 8 + 1.5 + the patch's size (11.5 at a 2.0 patch): median 10.0, max 10.0 over 1\n",
+                      out.getvalue())
+
     def test_phases_letter_the_repeats_and_read_his_health_at_each_edge(self):
         rows = ab.phase_rows(self.trace)
         self.assertEqual([row["label"] for row in rows], ["P1", "P2", "P1b", "P3"])
@@ -927,10 +938,10 @@ class RefinedPull(unittest.TestCase):
         rows = ab.sphere_deaths(self.trace)
         self.assertEqual([(row["guid"], row["killed"], row["killer"], row["pet"], row["spell"], row["source"],
                            row["shape"]) for row in rows],
-                         [(G0, 5000, MAGE, None, 42842, "dmg", ()),
-                          (G1, 12500, LOCK, IMP, 47964, "cast", ()),
-                          (K1, 32500, MAGE, None, 42842, "cast", ()),
-                          (K2, 36500, DRUID, None, 53190, "cast", ("area",))])
+                         [(G0, 5200, MAGE, None, 42842, "dmg", ()),
+                          (G1, 12700, LOCK, IMP, 47964, "cast", ()),
+                          (K1, 32700, MAGE, None, 42842, "cast", ()),
+                          (K2, 36700, DRUID, None, 53190, "cast", ("area",))])
 
     def test_a_sphere_lands_against_its_sides_spot(self):
         rows = {row["guid"]: row for row in ab.sphere_deaths(self.trace)}
@@ -1807,7 +1818,7 @@ class RefillPull(unittest.TestCase):
 
     def test_a_refill_lands_against_the_spot_its_side_wrote(self):
         rows = {row["guid"]: row for row in ab.sphere_deaths(self.trace)}
-        self.assertEqual((rows[RR]["side"], rows[RR]["killed"]), (0, 50000))
+        self.assertEqual((rows[RR]["side"], rows[RR]["killed"]), (0, 50200))
         self.assertAlmostEqual(rows[RR]["off_spot"], 2.0, places=2)
         self.assertAlmostEqual(rows[R0]["off_spot"], 3.0, places=2)
 
@@ -3264,7 +3275,7 @@ class RelayPull(unittest.TestCase):
 
     def test_the_sphere_section_prints_each_link_and_the_relay_rows(self):
         text = self.text(self.trace, ab.show_spheres)
-        self.assertIn(f"    #{RSPHERE & 0xFFFFFFFF} side 1, died 0:54.500, 18.1 yd off its spot\n"
+        self.assertIn(f"    #{RSPHERE & 0xFFFFFFFF} side 1, died 0:54.700, 18.1 yd off its spot\n"
                       f"      link 1 {'0:52.000':>9} {'Obliteration':22} {'landed +0.5 s':24} 60.8 > 40.3 yd\n"
                       f"      link 2 {'0:54.000':>9} {'Felesta':22} {'landed +0.5 s':24} 40.3 > 18.1 yd\n", text)
         self.assertIn("  anub.relay: 0:51.000 Felesta wait, 0:54.000 Felesta cast, 0:58.600 Felesta miss\n", text)
@@ -3481,7 +3492,7 @@ class ReworkPull(unittest.TestCase):
     def test_per_submerge_the_kite_and_idle_seconds_and_the_terminals(self):
         rows = ab.submerge_kites(self.trace, ab.mark_windows(self.trace), ab.spent_patches(self.trace))
         self.assertEqual([(row["label"], row["kite"], row["idle"], dict(row["terminals"]), row["after"], row["deaths"])
-                          for row in rows], [("P2", 18000, 40000, {"hand": 1}, None, 0)])
+                          for row in rows], [("P2", 18000, 42000, {"hand": 1}, None, 0)])
 
     def test_the_spike_section_prints_the_rework_lines(self):
         text = self.text(self.trace)
@@ -3503,7 +3514,7 @@ class ReworkPull(unittest.TestCase):
         self.assertIn("  kiter within 15.5 yd of a tank patch under a Hand: Smartface 0:12.000 7.1 yd\n", text)
         self.assertIn("  own immunity after a Hand ran out: Smartface 0:12.000 Ice Block +0.5 s\n", text)
         self.assertIn("  anub.second grants: Smartface 0:12.000 +17.0 s\n", text)
-        self.assertIn("    P2     0:10.000  kite 18.0 s, idle 40.0 s; hand 1; no tank patch gone; 0 kiter death(s)\n",
+        self.assertIn("    P2     0:10.000  kite 18.0 s, idle 42.0 s; hand 1; no tank patch gone; 0 kiter death(s)\n",
                       text)
 
     def test_the_new_keys_count_as_present(self):
@@ -3888,9 +3899,9 @@ class CirclePull(unittest.TestCase):
     def test_a_kite_sphere_spent_early_in_its_kite(self):
         [row] = ab.kite_sphere_rows(self.trace)
         self.assertEqual((row["label"], row["start"], row["ready"], row["down"]), ("P2", 40000, 1, [CPRESHOT]))
-        self.assertEqual(row["spheres"], [{"guid": CPRESHOT, "killed": 25000, "spent": None, "kiter": None,
+        self.assertEqual(row["spheres"], [{"guid": CPRESHOT, "killed": 25200, "spent": None, "kiter": None,
                                            "into": None, "tank_gap": None},
-                                          {"guid": CSPHERE, "killed": 61000, "spent": 70000, "kiter": CKITER,
+                                          {"guid": CSPHERE, "killed": 61200, "spent": 70000, "kiter": CKITER,
                                            "into": 4000, "tank_gap": None}])
 
     def test_no_preshot_and_no_summon_in_the_trace(self):
@@ -3939,8 +3950,8 @@ class CirclePull(unittest.TestCase):
         self.assertIn("  Demonic Circle teleports: Hellflame 0:51.000 spike 4.0 yd off, the circle 21.0 yd from it;"
                       " Nitro Boosts 3.0 s before, passing the circle at 25.0 yd; stood 1.5 s on landing\n", text)
         self.assertIn("  kite tools a bot spent off its own mark, per phase: P1 Shadow Sprint 0:05.000\n", text)
-        self.assertIn(" down -15.0 s, never spent; ", text)
-        self.assertIn("down +21.0 s, spent +30.0 s by Pyro 4.0 s into its kite, early\n", text)
+        self.assertIn(" down -14.8 s, never spent; ", text)
+        self.assertIn("down +21.2 s, spent +30.0 s by Pyro 4.0 s into its kite, early\n", text)
         self.assertIn("  kite patches on the floor as he went down, under 2 flagged: P2 1 under\n", text)
 
 
@@ -4050,6 +4061,25 @@ class SwarmRace(unittest.TestCase):
                 ab.show_pull(trace)
         self.assertIn("nearest his wait point Bulwark (bot tank) 20.0 yd; bot tanks Bulwark 20.0 yd;"
                       " inside his 23 yd aggro: Bulwark", out.getvalue())
+
+    def test_the_pull_names_the_first_chamber_trigger_send(self):
+        records = anub_pull() + [note(-12000, HEAL, "anub.intro", "sent"), note(-11000, TANK, "anub.intro", "sent")]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = write_trace(folder, "649_4_anub-arak_1789500201.ndjson", records)
+            self.assertEqual(ab.chamber_sends(trace), [(-12000, HEAL), (-11000, TANK)])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ab.show_pull(trace)
+        self.assertIn("chamber areatrigger 5475 first sent by Mercy at -0:12.000, 12.0 s before the pull; 2 sends",
+                      out.getvalue())
+
+    def test_the_pull_says_when_no_bot_sent_the_chamber_trigger(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = write_trace(folder, "649_4_anub-arak_1789500202.ndjson", anub_pull())
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ab.show_pull(trace)
+        self.assertIn("no anub.intro row: no bot sent his chamber areatrigger 5475", out.getvalue())
 
 
 JTANK, JPALADIN, JPYRO, JSHADOW, JDRUID = range(9701, 9706)
@@ -5021,7 +5051,7 @@ class KitesimPull(unittest.TestCase):
         self.assertEqual(sorted(starts), [PRUNNER, PSECOND])
         runner, second = starts[PRUNNER], starts[PSECOND]
         self.assertEqual((runner["at"], runner["kiter"], runner["life"], runner["catch_from"]),
-                         (12500, (X + 30.0, Y), 57.5, 0.0))
+                         (12500, (X + 30.0, Y), 62.2, 0.0))
         self.assertEqual(runner["spike"], (X, Y - 38.0, ab.SPIKE_SPEEDS[0], 0, 7.0))
         # the stray patch sits 15 yd off the tank patch, so no kite ends on it
         self.assertEqual(sorted(runner["patches"]), sorted([(*PATCH_SPOTS[PTP], True, False, False),
@@ -5029,7 +5059,7 @@ class KitesimPull(unittest.TestCase):
                                                              (*PATCH_SPOTS[PSP], False, False, False)]))
         # as formed: at the mark the gatherer is still walking in from the east
         self.assertEqual(runner["gather"], (X + 5.0, Y + 17.0))
-        self.assertEqual((second["at"], second["life"], len(second["patches"])), (44000, 26.0, 2))
+        self.assertEqual((second["at"], second["life"], len(second["patches"])), (44000, 30.7, 2))
         # its speed reads the second step while the restart clock reads the first, so half a step is left
         self.assertEqual(second["spike"], (X - 20.0, Y + 30.0, ab.SPIKE_SPEEDS[1], 1, 3.5))
 
@@ -5045,8 +5075,8 @@ class KitesimPull(unittest.TestCase):
         text = self.text(ab.show_kitesim)
         self.assertIn("KITE PLANNER REPLAY\n  each bot kite's start replayed through a port of the kite planner,"
                       " re-planned every 0.3 s on 0.1 s ticks;\n", text)
-        self.assertRegex(text, r"\n   0:12\.500 Runner            0  57\.5  \S+ +\w+ [\d.]+ s[ \w]* +patch 15\.0 s\n")
-        self.assertRegex(text, r"\n   0:44\.000 Second            1  26\.0  \S+ +\w+ [\d.]+ s[ \w]* +catch 6\.0 s;"
+        self.assertRegex(text, r"\n   0:12\.500 Runner            0  62\.2  \S+ +\w+ [\d.]+ s[ \w]* +patch 15\.0 s\n")
+        self.assertRegex(text, r"\n   0:44\.000 Second            1  30\.7  \S+ +\w+ [\d.]+ s[ \w]* +catch 6\.0 s;"
                                r" (replay raid pass \+[\d.]+ s, )?real raid pass \+2\.0 s, real tank pass\n")
         self.assertIn("  fresh-spike kites, the spike at its base step and over 2 s to the replay's first event:"
                       " 1 of 2\n", text)
@@ -7044,10 +7074,10 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertEqual(dict(row["on"]["melee"]), {"him": 25})
         self.assertEqual(dict(row["on"]["ranged"]), {"wave": 25})
 
-    def test_an_empty_focus_reads_walking_then_settling_then_due_then_left(self):
+    def test_an_empty_focus_reads_walking_then_settling_then_unfrosted_then_left(self):
         row = self.rows[0]
         self.assertEqual(row["held"][0], 24)
-        self.assertEqual(dict(row["empty"][0]), {"walking": 6, "settling": 8, "due": 2, "left": 4})
+        self.assertEqual(dict(row["empty"][0]), {"walking": 6, "settling": 8, "unfrosted": 2, "left": 4})
 
     def test_the_run_leeway_counts_a_moving_pair_in_reach(self):
         row = self.rows[0]
@@ -7074,7 +7104,7 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertIn("    wave 2   0:30.000 at 30.0%, died +12.5 s, left +9.0 s; tank deaths Mighty (side 1) +10.0 s,"
                       " Ecoterrorist (main) +14.0 s\n", text)
         self.assertIn("DPS melee him 100% it 0%, ranged him 0% it 100%\n", text)
-        self.assertIn("focus empty side 0 83% (left 17, walking 25, settling 33, unfrosted 0, due 8); side 1 40%"
+        self.assertIn("focus empty side 0 83% (left 17, walking 25, settling 33, unfrosted 8, due 0); side 1 40%"
                       " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
         self.assertIn("to the first tank death (+10.0 s) focus empty side 0 80%, side 1 40%; first pick of it after"
                       " its first contact side 0 5.0 s, side 1 4.0 s\n", text)

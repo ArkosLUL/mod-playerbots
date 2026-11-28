@@ -90,6 +90,21 @@ void SetAnubarakDodgeHold(Player* bot, Position const& spot)
     hold.arrived = false;
 }
 
+bool ClaimAnubarakChamberTrigger(Player* bot)
+{
+    if (!InToCInstance(bot))
+        return false;
+
+    AnubarakState& state = anubarakStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    if (state.chamberTriggerSent && getMSTimeDiff(state.chamberTriggerMs, now) < ANUBARAK_CHAMBER_TRIGGER_RESEND_MS)
+        return false;
+
+    state.chamberTriggerSent = true;
+    state.chamberTriggerMs = now;
+    return true;
+}
+
 void ClearAnubarakDrag(Player* bot)
 {
     AnubarakMine* mine = Mine(bot);

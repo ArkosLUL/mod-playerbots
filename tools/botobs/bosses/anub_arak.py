@@ -3,7 +3,8 @@
 
     anub_arak.py <file>              every section
     anub_arak.py <file> --phases     anub.phase spans, his health at each edge, deaths per phase
-    anub_arak.py <file> --pull       who was locked out or never landed, stage 9 to the pull, and at the
+    anub_arak.py <file> --pull       who was locked out or never landed, stage 9 to the pull, the first bot
+                                     to send his chamber areatrigger 5475 (anub.intro) and when, and at the
                                      engage the player nearest his wait point and each bot tank's yards from
                                      it, one inside his 23 yd aggro flagged; per role the bots' median yards
                                      from him at the engage and seconds to a target in reach
@@ -65,7 +66,9 @@
                                      speeds over it, summed per pull; per submerge the kite patches
                                      anub.kitespent counted, over 1 before the third flagged, and each Hand of
                                      Protection cast with its caster's cooldown off anub.hands; per side tank
-                                     and phase the seconds on escort duty with a burrower on it
+                                     and phase the seconds on escort duty with a burrower on it; the
+                                     spike's 3D yards from each patch it spent as the mark came off, median
+                                     and max against its fail test's reach
     anub_arak.py <file> --spheres    spheres over time, patch supply at each mark, sphere duty and its shots,
                                      each dead sphere's killer and landing against its side's spot, Death Grips
                                      against the DK's spot at the cast, whether the grip duty held to kill and
@@ -168,8 +171,8 @@
                                      empty, by the best reason a held one gave: left (a phase 3 burrower
                                      under a leave verdict), walking (out of the core's melee range of the
                                      tank, the run leeway counted), settling (in it under the 4 s hold, the
-                                     tank under 6 Expose Weakness stacks), unfrosted (settled off Permafrost
-                                     past its 25 s free time) or due, and that share up to the wave's first
+                                     tank under 6 Expose Weakness stacks), unfrosted (settled off Permafrost)
+                                     or due, and that share up to the wave's first
                                      tank death; per side the seconds from the first of the wave's burrowers
                                      in its tank's reach to the focus first taking one; and the tank deaths
                                      to the next landing, main or side
@@ -233,10 +236,10 @@ What the generic views get wrong here, and what this reads instead:
 - **Two units are called Anub'arak.** The Pursuing Spike (34660) carries his name and the boss flag,
   so anything keyed on the name or the flag can pick the spike. He is keyed on entry 34564 here.
 - **The `anub-arak` slug is also Azjol-Nerub's boss**, so the banner checks map 649 as well.
-- **One entry, two states.** A flying Frost Sphere hovers at z 155.67 and a patch sits at 142.7, and
-  neither carries Permafrost itself, so spheres are split by height and Permafrost is read off
-  `snap.hz`. A low sphere with no Permafrost centre on it is still falling: it casts Permafrost
-  1.5 s after it drops.
+- **One entry, two states.** A flying Frost Sphere hovers near z 158 and a patch sits on the floor,
+  and neither carries Permafrost itself, so spheres are split by height and Permafrost is read off
+  `snap.hz`. A low sphere with no Permafrost centre on it is still falling: it casts Permafrost as it
+  lands, about 1.3 s after the killing blow (1.5 s on traces before core `ca4e94478`).
 - **Creature auras and deaths are never recorded**, so a burrower's submerge only shows as its health
   going back to full, which the core sets as it emerges, its time on Permafrost as its distance from a
   Permafrost centre, and its death as its last sample before the trace ends.
@@ -293,8 +296,8 @@ What the generic views get wrong here, and what this reads instead:
   so the non-combat engine's passes while he is in combat are a pull total, not a timeline.
 - **A sphere's killer is rarely a hit.** `dmg` rows only land on the roster, so the killer is the last
   `dmg` row on the sphere when there is one, else the last cast aimed at it. The killing blow makes it
-  unselectable and it casts Permafrost 1.5 s later, so its death is timed off the patch, not its
-  height: a gripped sphere sits low while it's still alive.
+  unselectable and drops it, and it casts Permafrost as it lands, so its death is timed off the patch,
+  not its height: a gripped sphere sits low while it's still alive.
 """
 from __future__ import annotations
 
@@ -494,6 +497,8 @@ GRIP_RELAY_FROM = radius("ANUBARAK_SIDE_SHOOT_FAR")
 # tank patch is a fallback
 SUBMERGE_PATCH_CLEARANCE = 25.0
 SPIKE_PATCH_REACH = radius("ANUBARAK_SPIKE_PATCH_REACH")
+SPIKE_TEST_YD = 8.0
+SPIKE_SIZE_YD = 1.5
 # a gripped patch this close to the other side's never latches
 TANK_PATCH_GAP = radius("ANUBARAK_TANK_PATCH_GAP")
 # ANUBARAK_KITE_SPHERE_TANK_CLEARANCE, a sum radius() doesn't read: the spike's restart reach and first walk
@@ -514,12 +519,13 @@ KITE_END_GATHER_YD = 20.0
 BURROWER_PERMAFROST_REACH = 6.0 + 0.389
 
 # Not constants in the module. The Web Door is GO 195485 and shuts at the engage. Before the floor
-# breaks the raid stands near z 395, the pit floor is 142. Spheres fly at 155.67 and land at 142.7.
+# breaks the raid stands near z 395, the pit floor is 142. Spheres fly near 158 and fall to the floor.
 WEB_DOOR_X = 661.6
 LANDED_Z = 200.0
 # Locs[17], where he waits before the pull, and his proximity aggro: detection_range 20 plus the level gap
 ANUB_WAIT = (785.90, 133.42)
 AGGRO_YD = 23.0
+CHAMBER_TRIGGER = 5475
 SPHERE_FLYING_Z = 150.0
 SPHERE_PATCH_Z = 146.0
 # a patch's Permafrost dynobject sits on the sphere itself
@@ -527,7 +533,7 @@ PATCH_MATCH_YD = 1.0
 # (x, y, side) per burrow exit: the north pair feeds side 0, the south pair side 1
 BURROW_EXITS = ((740.2, 193.4, 0), (694.5, 185.4, 0), (732.0, 83.4, 1), (694.9, 102.5, 1))
 # the killing blow sets the sphere falling and it casts Permafrost this long after
-PERMAFROST_DELAY_MS = 1500
+PERMAFROST_DELAY_MS = 1300
 # a wave's burrowers spawn in one tick and waves come 45 s apart
 WAVE_SPLIT_MS = 10000
 
@@ -553,7 +559,6 @@ IMPALE_SLACK_MS = 500
 # before the mark comes off ended it
 IMMUNE_END_MS = 1000
 SUBMERGE_GAP_MS = 5000
-# npc_nerubian_burrowerAI runs its first submerge check 30 s after it spawns or emerges
 BURROWER_SAFE_MS = 30000
 NEAR_FULL = 95.0
 SUBMERGE_JUMP = 15.0
@@ -687,8 +692,7 @@ KITE_PRESHOT_MS = int(radius("ANUBARAK_KITE_PRESHOT_LEFT_S") * 1000)
 KITE_SPHERES_PER_SUBMERGE = 2
 # a stray patch this close to a tank patch is no kite patch: the spike's restart test plus its first walk
 KITE_PATCH_TANK_YD = SPIKE_PATCH_REACH + 5.25
-# the emerge despawns the spike a minute after he goes down
-SPIKE_LIFE_MS = 60000
+SPIKE_LIFE_MS = 64700
 # rank 3, for a cast whose aura the trace doesn't hold
 HOP_DURATION_MS = 10000
 IMPALE_REACH = radius("ANUBARAK_IMPALE_REACH")
@@ -1195,6 +1199,11 @@ def stage_nine(trace: Trace) -> tuple[int | None, bool]:
     return None, False
 
 
+def chamber_sends(trace: Trace) -> list[tuple[int, int]]:
+    """`(t, bot)` per `anub.intro` `sent` row: a bot sending his chamber areatrigger, in time order."""
+    return sorted((rec["t"], rec.get("g")) for rec in notes(trace, "anub.intro") if str(rec.get("txt", "")) == "sent")
+
+
 def pull_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Roster members west of the Web Door or above the pit at the pull, and when each first stood in
     the room after it. Nobody sampled near the pull is listed too."""
@@ -1315,6 +1324,14 @@ def show_pull(trace: Trace) -> None:
         print(f"  toc.progress read 9 on its first row at {clock(when)}: a restate, the floor broke"
               " before the trace opened")
 
+    sends = chamber_sends(trace)
+    if sends:
+        sent, sender = sends[0]
+        print(f"  chamber areatrigger {CHAMBER_TRIGGER} first sent by {trace.name(sender)} at {clock(sent)},"
+              f" {-sent / 1000:.1f} s before the pull" + (f"; {len(sends)} sends" if len(sends) > 1 else ""))
+    else:
+        print(f"  no anub.intro row: no bot sent his chamber areatrigger {CHAMBER_TRIGGER}")
+
     spread = engage_spread(trace)
     if spread is not None:
         nearest = spread["nearest"]
@@ -1391,6 +1408,29 @@ def consumed_patches(trace: Trace, samples: Samples) -> dict[int, tuple[int, int
         near = [stop for stop, _ in stops if abs(seen - stop) <= CONSUMED_MS]
         if near:
             out[patch] = (seen, min(near, key=lambda stop: abs(seen - stop)))
+    return out
+
+
+def spend_reaches(trace: Trace, samples: Samples) -> list[tuple[int, int, float]]:
+    """`(patch, mark end, yards)` per patch the spike spent: its 3D yards from the patch as the mark came off,
+    the spike interpolated between its snapshots. The fail test reaches SPIKE_TEST_YD plus both sizes."""
+    spikes = guids_of_entry(trace, NPC_SPIKE)
+    out = []
+    for patch, (seen, stop) in sorted(consumed_patches(trace, samples).items(), key=lambda item: item[1][1]):
+        spot = samples.row(patch, seen)
+        if spot is None:
+            continue
+        for spike in spikes:
+            stamps, rows = samples.track(spike)
+            index = bisect.bisect_right(stamps, stop)
+            if not index or stop - stamps[index - 1] > MAX_STEP_MS:
+                continue
+            here = rows[index - 1][1:4]
+            if index < len(stamps) and stamps[index] - stamps[index - 1] <= MAX_STEP_MS:
+                share = (stop - stamps[index - 1]) / max(stamps[index] - stamps[index - 1], 1)
+                here = [a + (b - a) * share for a, b in zip(here, rows[index][1:4])]
+            out.append((patch, stop, math.dist(here, spot[1:4])))
+            break
     return out
 
 
@@ -2716,6 +2756,11 @@ def show_spike(trace: Trace) -> None:
                       if any(yards < SPIKE_PATCH_REACH for yards in window["tank_near"].values()))
         print(f"  spike within {SPIKE_PATCH_REACH} yd of a latched tank patch, its fail test's reach:"
               f" {reached} window(s)")
+        reaches = [yards for _, _, yards in spend_reaches(trace, samples)]
+        print(f"  spike's 3D yards from each patch it spent as the mark came off, under the fail test's"
+              f" {SPIKE_TEST_YD:.0f} + {SPIKE_SIZE_YD} + the patch's size ({SPIKE_PATCH_REACH} at a 2.0 patch): "
+              + (f"median {statistics.median(reaches):.1f}, max {max(reaches):.1f} over {len(reaches)}"
+                 if reaches else "none spent"))
         near = [window for window in windows if window["near"] is not None]
         print(f"  near is the seconds in when the spike first came within {KITE_PROTECT_RANGE:.0f} yd of the"
               f" kiter: {len(near)} window(s), Hand of Protection in"
@@ -4417,8 +4462,7 @@ def burrower_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
 
 def burrower_windows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Per burrower, its wave, the last time it came up, whether that was an emerge, and whether it died
-    inside BURROWER_SAFE_MS of it, before the core could submerge it. `inside` is None for one alive at
-    the end."""
+    inside BURROWER_SAFE_MS of it. `inside` is None for one alive at the end."""
     samples = samples or Samples(trace)
     waves = wave_starts(trace, samples)
     out = []
@@ -5040,7 +5084,7 @@ def show_focus_picks(trace: Trace, samples: Samples) -> None:
 
 def show_burrower_windows(trace: Trace, samples: Samples) -> None:
     rows = burrower_windows(trace, samples)
-    print(f"\n  dead inside {BURROWER_SAFE_MS / 1000:.0f} s of coming up, before the core's first submerge check:")
+    print(f"\n  dead inside {BURROWER_SAFE_MS / 1000:.0f} s of coming up:")
     print(f"  {'burrower':10} {'wave':>4} {'came up':>9} {'from':6} {'died':>9} {'after':>7} inside")
     tally: dict[int | None, collections.Counter] = collections.defaultdict(collections.Counter)
     for row in rows:
@@ -7618,13 +7662,11 @@ def source_uint(name: str) -> int:
 
 FOCUS_SETTLE_MS = source_uint("ANUBARAK_FOCUS_SETTLE_MS")
 FOCUS_STACKS = source_uint("ANUBARAK_FOCUS_STACKS")
-BURROWER_FREE_MS = source_uint("ANUBARAK_BURROWER_FREE_MS")
 LEEWAY_BONUS_YD = 2.66
 P3_EMPTY_WHY = ("left", "walking", "settling", "unfrosted", "due")
 
 
-def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks: int, ups: list[int],
-                left: bool) -> str:
+def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks: int, left: bool) -> str:
     if left:
         return "left"
     reach = MELEE_YD + (LEEWAY_BONUS_YD if len(row) > 8 and row[8] and len(tank_row) > 8 and tank_row[8] else 0.0)
@@ -7634,10 +7676,7 @@ def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks:
         return "walking"
     if stacks < FOCUS_STACKS and when - since.get(row[0], when) < FOCUS_SETTLE_MS:
         return "settling"
-    came = [up for up in ups if up <= when]
-    if on_permafrost(samples, row, when) or (came and when - came[-1] < BURROWER_FREE_MS):
-        return "due"
-    return "unfrosted"
+    return "due" if on_permafrost(samples, row, when) else "unfrosted"
 
 
 def p3_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
@@ -7733,8 +7772,7 @@ def p3_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             stacks = stack_at(tracks.get(tank, []), when)
             verdict = bisect.bisect_right(verdict_stamps, when) - 1
             leaving = verdict >= 0 and verdicts[verdict][1].startswith("leave")
-            whys = [p3_held_why(samples, brow, tank_row, when, since, stacks, ups.get(brow[0], []),
-                                leaving and brow[0] not in leftovers)
+            whys = [p3_held_why(samples, brow, tank_row, when, since, stacks, leaving and brow[0] not in leftovers)
                     for brow in held]
             row["empty"][side][max(whys, key=P3_EMPTY_WHY.index)] += 1
     return out
@@ -9333,7 +9371,7 @@ KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "AnubarakKitePlanner.h")
 PLANNER_FIELDS = ("centre", "floorRadius", "ring", "rim", "headings", "arcStraightS", "arcTurns", "horizonS",
                   "maxHorizonS", "patchReach", "fallingReach", "impaleReach", "slowReach", "edgeRadius", "edgeRunOn",
                   "gatherClearance", "startSlack", "testS", "endingShapes", "nearShapes", "patchNear", "earlyPatchS",
-                  "patchWindowS", "edgeWindowS", "turnStepS", "catchMargin", "postCatchS", "idleS", "driftReach",
+                  "patchWindowS", "edgeWindowS", "turnStepS", "catchMargin", "postCatchS", "idleS", "holdS", "driftReach",
                   "freshS", "fastS",
                   "ownLateS", "ownLeadS", "costOwn", "costOwnMid", "costPatch",
                   "hazardBandS", "uncoveredBandS", "endBandS", "gatherBand", "marginCap", "marginBand", "keepEndS",
@@ -9579,7 +9617,8 @@ def uncovered_s(rest: float, fast: bool, patches: int, rules: dict) -> float:
     """Uncovered with no Hands: the spike's life after this kite that the patches left can't cover."""
     if rest <= 0.0:
         return 0.0
-    cover = (rules["fastS"] if fast else rules["freshS"]) + max(patches, 0) * (rules["idleS"] + rules["freshS"])
+    cover = ((rules["fastS"] if fast else rules["freshS"])
+             + max(patches, 0) * (rules["idleS"] + rules["holdS"] + rules["freshS"]))
     return max(0.0, rest - cover)
 
 
@@ -9649,7 +9688,7 @@ def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail
     hx, hy = heading
     t, left = out.end_s, world.life - out.end_s
     if spent:
-        t, left = 0.0, world.life - fail_tick * CATCH_TICK_S - rules["idleS"]
+        t, left = 0.0, world.life - fail_tick * CATCH_TICK_S - rules["idleS"] - rules["holdS"]
         walk = rules["idleS"] * SPIKE_SPEEDS[0]
         rx, ry = on_floor(fail[0] + hx * walk, fail[1] + hy * walk, rules)
         spike = (rx, ry, SPIKE_SPEEDS[0], 0, SPIKE_STEP_S)
@@ -9695,7 +9734,7 @@ def planner_finish(world: KiteWorld, rules: dict, ticks: int, end_tick: int, end
     left = world.budget - (1 if spent and world.patches[fail_patch][3] else 0)
     rest = world.life - out.end_s
     if failed:
-        rest -= rules["idleS"]
+        rest -= rules["idleS"] + rules["holdS"]
     out.uncovered = uncovered_s(rest, not failed, left, rules)
     out.cost = rules["costPatch"] if ended else 0.0
     if own_used:

@@ -10,9 +10,13 @@
 
 #include "AnubarakCommon.h"
 #include "Creature.h"
+#include "ObjectMgr.h"
+#include "Opcodes.h"
 #include "Player.h"
 #include "RaidObs.h"
 #include "Timer.h"
+#include "WorldPacket.h"
+#include "WorldSession.h"
 
 using namespace TrialOfTheCrusaderHelpers;
 
@@ -27,20 +31,21 @@ constexpr uint32 ANUBARAK_SWARM_BURST_WAIT_MS = 15000;
 
 uint32 NextWaveMs(AnubarakState const& state)
 {
-    uint32 const emerge = state.submergedMs + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_MS;
+    uint32 const emerge = state.submergedMs + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_EMERGE_MS;
     if (state.phaseValue == AnubarakPhase::Submerged)
         return emerge;
 
     bool const sinceSurface =
         state.waveSeen && static_cast<int32>(state.lastWaveMs - state.surfacedMs) >= 0;
-    uint32 const next = sinceSurface ? state.lastWaveMs + ANUBARAK_WAVE_INTERVAL_MS
-                                     : state.surfacedMs + ANUBARAK_WAVE_FIRST_MS;
+    uint32 const first = state.submerges ? ANUBARAK_WAVE_FIRST_EMERGE_MS : ANUBARAK_WAVE_FIRST_PULL_MS;
+    uint32 const next = sinceSurface ? state.lastWaveMs + ANUBARAK_WAVE_INTERVAL_MS : state.surfacedMs + first;
     if (state.phaseValue != AnubarakPhase::Surface)
         return next;
 
-    uint32 const submerge = state.surfacedMs + ANUBARAK_SURFACED_MS;
-    return static_cast<int32>(next - submerge) > 0 ? submerge + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_MS
-                                                   : next;
+    uint32 const submerge = state.surfacedMs + SurfacedSpanMs(state);
+    return static_cast<int32>(next - submerge) > 0
+               ? submerge + ANUBARAK_SUBMERGED_MS + ANUBARAK_WAVE_FIRST_EMERGE_MS
+               : next;
 }
 
 int32 MsUntilWave(AnubarakState const& state, uint32 now) { return static_cast<int32>(NextWaveMs(state) - now); }
@@ -142,5 +147,33 @@ bool AnubarakWaveImminent(PlayerbotAI* botAI)
 
     int32 const until = MsUntilWave(*state, getMSTime());
     return until <= static_cast<int32>(ANUBARAK_WAVE_READY_MS);
+}
+
+bool AnubarakChamberTriggerDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->IsAlive() || bot->IsInFlight() || !InToCInstance(bot) || AnubarakEngaged(botAI))
+        return false;
+
+    Creature* boss = GetAnubarak(bot);
+    if (!boss || boss->IsInCombat() || !boss->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+        !boss->HasAura(SPELL_SUBMERGE_ANUB))
+        return false;
+
+    AreaTrigger const* chamber = sObjectMgr->GetAreaTrigger(ANUBARAK_CHAMBER_TRIGGER);
+    return chamber && bot->IsInAreaTriggerRadius(chamber);
+}
+
+bool SendAnubarakChamberTrigger(PlayerbotAI* botAI)
+{
+    if (!AnubarakChamberTriggerDue(botAI) || !ClaimAnubarakChamberTrigger(botAI->GetBot()))
+        return false;
+
+    Player* bot = botAI->GetBot();
+    WorldPacket packet(CMSG_AREATRIGGER);
+    packet << uint32(ANUBARAK_CHAMBER_TRIGGER);
+    bot->GetSession()->HandleAreaTriggerOpcode(packet);
+    RaidObs::NoteDerived(bot, "anub.intro", "sent");
+    return true;
 }
 }

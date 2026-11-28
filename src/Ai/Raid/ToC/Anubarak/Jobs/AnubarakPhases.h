@@ -18,6 +18,9 @@ bool AnubarakBurstHeld(PlayerbotAI* botAI);
 bool AnubarakLustOpen(PlayerbotAI* botAI);
 
 bool AnubarakWaveImminent(PlayerbotAI* botAI);
+
+bool AnubarakChamberTriggerDue(PlayerbotAI* botAI);
+bool SendAnubarakChamberTrigger(PlayerbotAI* botAI);
 }
 
 #endif

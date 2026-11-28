@@ -15,21 +15,30 @@ tactics: Warcraft Tavern `anubarak-master-strategy-guide-toc-25/`.
   navprobe models no liquid and paths from there to the door come back `INCOMPLETE`, yet in the
   2026-10-16 25N kill every bot stood in the pit at the pull. Anyone who never landed is still up
   near z 395.
-- **Pre-pull**: he waits at (785.9, 133.4) submerged and `UNIT_FLAG_NON_ATTACKABLE` until a player
-  comes within 80 yd, then stands and turns attackable; `detection_range` 20. His engage sets
-  `IsEncounterInProgress()`, and his combat marks the pull. Ten prey scarabs
-  (non-attackable) roam round (722.65, 135.41) and die 2 s after the engage.
+- **Pre-pull**: he waits at (785.9, 133.4). The floor break submerges him (65981), unselectable and
+  immune to all, until a player sends areatrigger 5475 (`SmartTrigger`, Do Action 3): he emerges,
+  speaks and turns attackable 7 s later; `detection_range` 20. 5475 is a box on map 649, x
+  661.7-826.7, y 57.1-207.1, z 135-165: the chamber east of the Web Door, every staging stand and the
+  DC drop inside, the pit under the arena outside. Only a client sends `CMSG_AREATRIGGER`, the core
+  never scans for it, so a bot-only raid would leave him down: `anubarak chamber trigger due` sends it
+  for a bot inside the box. A respawn after a wipe skips the intro and stands attackable. His engage
+  sets `IsEncounterInProgress()`, and his combat marks the pull. Eleven Skittering Scarabs (35763)
+  wander the chamber, submerging and emerging, from a player within 60 yd; the engage despawns them
+  for the lockout. No sweep reads them.
 
 ## Timeline
 
-Engage: Berserk at 10 min. Freezing Slash on the victim at 7-15 s, then every 15-20 s (3 s stun).
-Penetrating Cold at 15-20 s, then every 18 s. Burrowers at 5-8 s, then every 45 s. **Submerge 80 s
-after the engage and after every emerge**; the guide's 105 s is wrong here.
+Engage: Berserk at 10 min. Freezing Slash on the victim at 21-28 s, then every 21-28 s (3 s stun).
+Penetrating Cold at 17-30 s, then every 18-26 s (18-21 while submerged: it runs through phase 2).
+Burrowers at 11 s, then every 45 s; heroic Shadow Strike at 30 s, then every 30.5 s ([Adds](#adds)).
+**Submerge 80 s after the engage, 74.5 s after each emerge** (a 2 s cast, unselectable from its
+start); the guide's 105 s is wrong here. After an emerge: burrowers at 5 s, Freezing Slash at 6-18 s,
+Shadow Strike at 35 s.
 
-**Phase 2**, 60 s: unselectable, stunned, clears his debuffs. The spike is summoned at him 2.5 s in.
-From 3 s in, every 4 s, one scarab comes out of a random one of the four burrows (66339, 4 s aura
-with one 4 s tick), so the last arrives about 4 s after he emerges. At 60 s he **teleports to the
-spike** (66170) and despawns it; 2 s later he is selectable again, stunned 1 s.
+**Phase 2**, 66.3 s unselectable, stunned. 3.2 s in he clears his debuffs, summons the spike at him
+and puts Summon Scarab (66339, 50 s) on all four burrows, each rolling 24% on its 4 s ticks: about 12
+scarabs, the last by 54 s, before the emerge. At 64.7 s he **teleports to the spike** (66170) and
+despawns it; 1.6 s later he is selectable again, stunned 1 s.
 
 **Phase 3**: the first surfaced `UpdateAI` below 30% health casts Leeching Swarm once (1.5 s) and
 stops submerging. Burrowers stop in normal only; heroic keeps them coming.
@@ -65,15 +74,18 @@ to its owner: the players carry it, he never does.
 
 ## Frost Spheres and Permafrost
 
-Six slots (AnubLocs 5-10, z 155.67) summoned at the engage, each drifting within 20 yd. A flying
-sphere carries 67539. Damage that would kill it sets `UNIT_FLAG_NOT_SELECTABLE` and drops it to
-z 143; 1.5 s later it loses 67539 and casts Permafrost. A dynobject aura skips its caster
-(`Unit::_IsValidAttackTarget` refuses self), so **no sphere ever carries Permafrost**: a patch is an
-alive sphere without 67539 (`IsPermafrostPatch`), a flying one has 67539 and is selectable
-(`IsFrostSphereFlying`).
+Six slots (AnubLocs 4-9, `ANUBARAK_SPHERE_HOMES` 0-5: (779.8, 150.7), (736.0, 113.4), (712.6,
+161.0), (701.4, 126.5), (747.9, 155.1), (769.6, 121.1), z 158.0-158.4) summoned at the engage, each
+drifting within 20 yd. A flying sphere carries 67539. Damage that would kill it sets
+`UNIT_FLAG_NOT_SELECTABLE`, removes every aura and drops it with `MoveFall` (about 1.3 s from z 158);
+landed, it casts Permafrost and the Permafrost model (66185, a transform to 24648's display 16946). A
+dynobject aura skips its caster (`Unit::_IsValidAttackTarget` refuses self), so **no sphere ever
+carries Permafrost**: a flying one has 67539 and is selectable (`IsFrostSphereFlying`), a falling one
+is unselectable with neither 67539 nor 66185 (`IsFrostSphereFalling`), a patch has 66185 and no
+67539 (`IsPermafrostPatch`). Spike Fail keeps the model until its despawn.
 
 - **Normal respawns, heroic never.** Every 4 s, from a random slot on, the first slot whose sphere
-  is still alive as a patch gets a new flying sphere; the old patch stays. A slot whose patch the
+  is still alive without 67539 (falling or a patch) gets a new flying sphere; the old one stays. A slot whose patch the
   spike uses before that tick reaches it stays empty for the pull, so normal runs down too, only
   slower. Heroic has six for the whole pull.
 - **Permafrost hits everything hostile to faction 1925**: players, burrowers, scarabs. He is immune
@@ -94,24 +106,29 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
 `UNIT_FLAG_NOT_SELECTABLE`, zeroes all damage. It resets its own threat and marks a random player
 (67574). A reader keys the boss on entry 34564, never on name or boss flag.
 
-- **Speed** 3.5 yd/s, 6.1 from 7 s, 11.4 from 14 s (`speed_run` 0.5 with +75%, then +225%). A
-  player at 7 yd/s gains about 30 yd in the first 14 s, then loses it in 7. The steps are auras:
-  65920 and 65922 last 7 s and the next goes out as each ends, 65923 stays, so the time to the next
-  step is the running aura's duration. A fail strips them all.
+- **Start**: each pursuit, first or after a fail, casts its target search (67470) and 65920 with the
+  spike standing still, then marks 1.6 s later. A target lost mid-pursuit is re-marked at once.
+- **Speed** 3.5 yd/s, 6.1 from 7 s, 11.4 from 14 s after the search, so 5.4 and 12.4 s after the mark
+  (`speed_run` 0.5 with +75%, then +225%). A player at 7 yd/s gains about 25 yd by the third step,
+  then loses it in 6. The steps are auras: 65920 and 65922 last 7 s and the next goes out as each
+  ends, 65923 stays, so the time to the next step is the running aura's duration. A fail strips them
+  all, not its trail (65921).
 - **Pure pursuit**: it heads straight at its target's position each moment. Replayed from the
   kiter's real path over six 25H pulls (2026-10-26), its position 6 s on is within 0.3 yd median,
   0.9 p90, its closest pass by a patch 0.4 p90; a straight lane to where the kiter will be is 6.5 /
   19.7 and 10.4. A kiter faster than it (Nitro, about 17.5 yd/s) running an arc has it cut the chord.
 - **Each tick** (1.5 / 0.8 / 0.4 s by speed stage) it tests for an alive sphere within 8 yd, 3D plus
-  both sizes (spike 1.5, patch 2.0 at scale 2, falling sphere 1.0): **11.5 yd round a patch, 10.5
-  round a falling sphere**. One found: Spike Fail (66181) strips the sphere's auras and despawns it
-  1.5 s later, the mark comes off, and after 4 s idle it marks a new random player at base speed. The
+  both sizes (spike 1.5, patch 2.0: display 16946's combat reach 2 at the sphere's scale 1, falling
+  sphere 1.0): **11.5 yd round a patch, 10.5 round a falling sphere**. One found: Spike Fail (66181)
+  strips the sphere's auras but the model and despawns it 1.5 s later, the mark comes off, and after
+  4 s idle and the 1.6 s start it marks a new random player at base speed. The
   script's `UpdatePosition` onto the sphere doesn't stick: its last chase spline carries it on through
   the idle, 8.6-16.9 yd (median 13.2, 18 fails over 2026-11-04 CC-CH), so the next mark starts there. None: it casts Impale. So a patch is single-use, a falling sphere counts too, the test
   precedes Impale on the same tick, and any patch the spike merely passes is spent.
-- **Submerging next to a patch spends it.** The spike is summoned on him and first tests 1.5 s
-  later, about 5 yd on, so a patch within 16.75 yd of where he submerges goes before the chase. The
-  guide drags him away from the centre 15 s before the submerge.
+- **Submerging next to a patch spends it.** The spike is summoned on him and stands 3.2 s (1.6 s, then
+  the start); it first tests 1.5 s after the search, still on his spot, and next 1.4 s after the mark,
+  about 5 yd on, so a patch within 16.75 yd of where he submerges goes before the chase. The guide
+  drags him away from the centre 15 s before the submerge.
 - **Safe stand**: with the patch on the line between the spike and its target, the fail fires 11.5
   yd out, before Impale's 6 + 1.5 yd can reach the target, whatever the target's distance from the
   patch. That is the guide's "sit outside the frost patch". Walking into the patch instead costs the
@@ -131,29 +148,32 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
 
 ## Adds
 
-- **Nerubian Burrower** (34607): 1/2/2/4 a wave from the four burrow points (AnubLocs 1-4). Each
-  attacks its nearest player and zones in. Combat reach 3 (display 29325's `creature_model_info`): it
-  chases to 5.0 yd of a player and swings from up to 5.83, 2.66 more while both run. **From 30 s
-  after spawn or emerge, checked every 3 s, one below 80% health without Permafrost submerges for 10 s
-  and comes back where it went down at full health**, in every difficulty,
-  not only heroic. Spider Frenzy hastes burrowers within 12 yd of each other; Expose Weakness stacks
-  +25% physical damage taken on its victim (9 stacks, 10 s). Immune to silence, fear, root, polymorph
-  and the like (`CreatureImmunitiesId` -207), not to interrupt or stun. Heroic Shadow Strike: first
-  30-45 s after spawn, then every 30-45 s, on a random player; on hit it teleports behind the target
-  and attacks it.
+- **Nerubian Burrower** (34607): 1/2/2/4 a wave from the four burrow points (AnubLocs 0-3). Each
+  comes up stunned 1 s (Emerge 65982), attacks its nearest player and zones in. Combat reach 3
+  (display 29325's `creature_model_info`): it chases to 5.0 yd of a player and swings from up to
+  5.83, 2.66 more while both run. **From 1.6 s after spawn or emerge, checked every 1.6 s, one below
+  80% health without Permafrost casts Submerge (67322, 2 s, interruptible, broken by moving), then,
+  unselectable, Submerge Burrower (68394, 2 s), which full heals it; 31 s later it comes back where it
+  went down**, in every difficulty, not only heroic. Spider Frenzy hastes burrowers within 12 yd of
+  each other; Expose Weakness stacks +25% physical damage taken on its victim (9 stacks, 10 s). Immune
+  to silence, fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or
+  stun. Heroic Shadow Strike: he forces it (66379) on one random selectable burrower not casting and
+  past its first 8 s (Recently Awakened 66311), on his timer ([Timeline](#timeline)); it casts on one
+  random unit (66135 has no target condition) and on hit teleports behind the target and attacks it.
 - **Swarm Scarab** (34605): adds 20000 threat on a random player, so neither threat nor redirect
   holds one. Acid-Drenched Mandibles (25H 67863) stacks a nature DoT, 1,800 a stack every 3 s, 60 s,
-  refreshed by each hit, up to 40, no dispel; the scarab's melee itself does nothing. Determination
-  fires first at 10-50 s, then every 20-60 s: full heal, +100% speed, immune to most crowd control.
+  refreshed by each hit, up to 40, no dispel; the scarab's melee itself does nothing; his death or a
+  wipe clears it (Reset Cleanup 66508). Determination on a quarter of them, once, at 1-50 s: full
+  heal, +100% speed, immune to most crowd control.
   Phase 2's are 600 s summons (66340), living a median 12-17 s, 3-4 a submerge 20-60 s past the
   emerge in the 2026-10-26 late wipes, where the main tank, their pickup, came up with 7-13 stacks
   and died to them plus his melee (58-123k Mandibles in his last 20 s) in every one.
 
 ## How the bots play it
 
-**Every node waits for the pull** (`AnubarakEngaged`, the encounter live). The stage gate opens at
-the floor break and he turns attackable within 80 yd before anyone engages, so a stage-gated node
-has the main tank pull on sight.
+**Every node waits for the pull** (`AnubarakEngaged`, the encounter live), but the chamber trigger
+and the warlock's circle. The stage gate opens at the floor break and he can turn attackable before
+anyone engages, so a stage-gated node would have the main tank pull on sight.
 
 **Resolve him through guid slot 11 and the spike by a grid search.** `GetFirstAliveUnitByEntry`
 reads `possible targets`, which drop `UNIT_FLAG_NOT_SELECTABLE`, and both are unselectable in phase
@@ -196,8 +216,9 @@ there, so walking past doesn't swap. Never between two humans.
 reach in fewer yards summed, side 0 on the usual spots (user call 2026-11-17: CU's
 side 1 re-latched north-west, and 10 burrowers went back and forth between the side tanks in
 P1c-P3, Elemena dead to a loose one). The
-next is due 5 s after the pull or emerge, then 45 s after each; one that would fall after the 80 s
-submerge comes 5 s after the emerge instead.
+next is due 11 s after the pull or 5 s after an emerge, then 45 s after each; one that would fall
+after the submerge (80 s after the pull, 74.5 s after an emerge; `SurfacedSpanMs`) comes 5 s after the
+emerge instead.
 
 No ties, since a tie falls to insertion order:
 
@@ -213,6 +234,7 @@ No ties, since a tie falls to insertion order:
 | EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | interrupt or stun; out of range, walks in first |
 | EMERGENCY+2 | `anubarak penetrating cold self save` → `anubarak penetrating cold self save` | `Swarm`, a non-healer bot carrying Penetrating Cold with a tick due and none of these up; or a bubble up | the first of Cloak of Shadows, Ice Block, Divine Shield, Anti-Magic Shell, Dispersion, Divine Protection, Shamanistic Rage, Barkskin (a tank: Anti-Magic Shell, Divine Protection; Forbearance and Hypothermia checked, which `CanCastSpell`'s probe misses), `anub.coldself`; a bubble it cast cancelled within 3 s |
 | EMERGENCY+1 | `anubarak lust due` → `anubarak lust` | phase 3, `AnubarakLustOpen`, a living unmarked shaman bot, not Sated or Exhausted | `heroism` or `bloodlust` on itself, whatever it has selected, over the stand walks and swarm heals since it is instant and castable on the move: the class trigger wants the boss selected (BY +33 s, 18 s after the burst opened, the DPS shamans on burrowers and Elemena with nothing) |
+| RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
 | RAID+7.5 | `anubarak kite cat drop` → `anubarak kite cat drop` | a tank (by strategy: a cat DPS with Thick Hide reads as a tank by spec), healer or ranged DPS druid bot in Cat Form, not [held there](#the-kite-planner) | drops the form, past caster form's mana gate; off the GCD, so ahead of the battle res and every heal that won't cast from Cat Form |
 | RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
 | RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, until `Swarm`, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling |
@@ -271,9 +293,10 @@ to top threat after 3 s anyway ([thorim.md](../ulduar/thorim.md)).
 **Tank patches and the anchor.** Each side has a **spot**, 12 yd either side of the room centre,
 (745, 135 ± 12), 24 yd apart (navprobe-clean, bot filter, and so are 16 yd rings round both): burrowers
 held 4 yd inside each patch toward him ([below](#how-the-bots-play-it)) stay 16 yd apart, past Spider
-Frenzy's 12 (66129, radius index 32); slot 3's sphere starts 26 yd 3D from the north spot, inside
-Death Grip's 28 (at ± 7 it sat 33-38 yd off, and the north patch came at 0:31 and 1:14 in the
-2026-10-26 late wipes); and after a fail on one the spike's restart lane to the gather clears the other
+Frenzy's 12 (66129, radius index 32); home 4 hovers 8.6 yd off the north spot (17.7 3D) and home 1
+13.1 off the south one (20.2), inside Death Grip's 28 (the homes before core `587eaae63` put the
+nearest north sphere 26 yd 3D off at ± 12, 33-38 at ± 7, and the north patch came at 0:31 and 1:14
+in the 2026-10-26 late wipes); and after a fail on one the spike's restart lane to the gather clears the other
 by about 22 yd (13.6 at ± 7). Once one side has a patch, the other's spot is that patch moved 24 yd
 toward its own side, so a patch off its spot drags the pair along. Each side latches the patch nearest
 its spot within 30 yd and nearer its spot than the other's, never the other side's, re-latching once
@@ -288,40 +311,42 @@ picked up, he stood 14-31 yd off the burrowers in the 2026-10-26 wipes. The pre-
 anchor (`GetAnubarakPickupStand`, (735, 135), navprobe-clean), off both spots; he runs in from the
 east and stops on the anchor.
 
-**Heroic's tank pair is the east one** (user call, 2026-10-29), homes 1 (north, side 0) and 0
-(south): pulled in like a refill pair (`PairSpots`, pure, nativetest) to (789.6, 141.1) / (786.4, 117.5),
-anchor (788.0, 129.3), R (770.2, 131.7), from the engage. Its grips and shots take only spheres homed
+**Heroic's tank pair is the east one** (user call, 2026-10-29), homes 0 (north, side 0) and 5
+(south): pulled in like a refill pair (`PairSpots`, pure, nativetest) to (779.6, 150.1) / (769.8, 121.7),
+anchor (774.7, 135.9), R (757.7, 141.7), from the engage. Its grips and shots take only spheres homed
 there while one flies, so the four nearer the centre are left for the kites; the pre-pull side points
-are those spots (`GetAnubarakPrepullSideStand`) and the pickup point 10 yd west of that anchor, (778.0,
-129.3), not west of the centre, where he was run across the room and dragged back. All three lie 8-16 yd
+are those spots (`GetAnubarakPrepullSideStand`) and the pickup point 10 yd west of that anchor, (764.7,
+135.9), not west of the centre, where he was run across the room and dragged back. All three lie 18-21 yd
 from his wait point, inside his 23 yd aggro: walking onto his, Bulwark pulled
 him at 21-23 yd in Z and AA (2026-10-30), before the player. So `LayoutAnubarak` steps each toward the
-centre to 23 + `STAGING_UNPARK` yd off `Locs[17]`: (760.3, 132.4), (760.4, 137.1), (760.7, 128.4),
-navprobe-clean (bot filter, 16/16 at 3 yd). Normal's are already clear. Heroic's raid waits on the line
+centre to 23 + `STAGING_UNPARK` yd off `Locs[17]`: pickup (760.2, 135.7), side 0 (761.7, 142.3), side 1
+(761.0, 126.4), not yet navprobed (the old homes' (760.3, 132.4), (760.4, 137.1), (760.7, 128.4) were
+clean, bot filter, 16/16 at 3 yd). Normal's are already clear. Heroic's raid waits on the line
 from `Locs[17]` to the room centre instead of round it: melee 31 yd off it at 0/±25° ((754.9, 134.6),
 (757.3, 121.4), (758.3, 147.6)), just past the tanks and `STAGING_RELEASE_MARGIN`; healers then ranged on
 34 yd at 0/±20/±40/±60° and 40 yd at ±10/±30/±50°, all 16 navprobe-clean (bot filter, z 142.1-142.2, plain
 paths to the anchor). On the room-centre layout CB/CC melee stood 46-48 yd off him at the engage (first
 in reach a median 10.8-15.5 s), ranged 63 yd (15-16 s), healers 61. Burrowers walk 64-105 yd from the west exits to
 them (41-63 to the old centre spots). **Heroic refills follow the spheres left** (`anub.spot0`/`anub.spot1`), from once both sides have
-held a patch: each sphere's home is its nearest spawn (AnubLocs 5-10) at its first sample, and heroic
-never respawns one. After the first pair the four left hover 38-57 yd from the centre, the fixed spots
-35-62 yd from them, and 2026-10-26 refills waited 25-38 s on drift. One side held: the open spot is on
-the line from the held patch to the nearest home past it on the open side (north +y) and 20+ yd off,
-20-30 yd out. Both open: the nearest north/south pair of homes 20+ apart, each pulled in until 30
-apart (west pair 5.4 yd each). Spots are pulled in to 45 yd from the centre and floor-checked; no
-candidate, the rule above. A falling sphere's home still counts and the spots rebuild after the
-latches, so the spot it falls for holds until its patch latches. Likely spots, navprobe-clean: west
-pair (707.1, 156.1) / (709.6, 126.2); east (789.6, 141.1) / (786.5, 117.5); north open off (745, 123)
-(723.8, 144.3); south open off (745, 147) (721.0, 129.0). Normal keeps the fixed rule.
+held a patch: each sphere's home is its nearest spawn (AnubLocs 4-9) at its first sample, and heroic
+never respawns one. After the first pair the four left hover 20-44 yd from the centre, the first
+pair's spots 32-82 yd from them (2026-10-26 refills, on the old homes, waited 25-38 s on drift). One
+side held: the open spot is on the line from the held patch to the nearest home past it on the open
+side (north +y) and 20+ yd off, 20-30 yd out. Both open: the nearest north/south pair of homes 20+
+apart, each pulled in until 30 apart. Spots are pulled in to 45 yd from the centre and floor-checked;
+no candidate, the rule above. A falling sphere's home still counts and the spots rebuild after the
+latches, so the spot it falls for holds until its patch latches. After the east pair, not yet
+navprobed: both open homes 2/4, (715.5, 160.5) / (745.0, 155.6), 2.9 yd pulled in each; side 0 open,
+side 1 held on its spot, (753.4, 146.8); side 1 open, side 0 held, (756.6, 130.8). Normal keeps the
+fixed rule.
 
 **The raid point** (R) is 18 yd off the anchor at right angles to the spot line, on the room centre's
-side, west on a tie: (727, 135) for the first pair, 21.6 yd from both patches, 8 behind the pickup
-stand. Rebuilt as the anchor moves while he is up and at the emerge; held from a submerge to the emerge,
+side, west on a tie: (727, 135) for normal's first pair, 21.6 yd from both patches, 8 behind the
+pickup stand; (757.7, 141.7) for heroic's, 23.4 yd from both. Rebuilt as the anchor moves while he is up and at the emerge; held from a submerge to the emerge,
 except heroic steps it 12 yd straight off a tank patch spent while he is down (within 45 yd of the
 centre, on the floor), since the spike restarts from there. It is the healer stand and heroic's phase 2 gather, and the
-submerge spot keeps off it ([below](#how-the-bots-play-it)). R for the refill cases above, navprobe-
-clean with 3 and 6 yd rings 12/12: (726.3, 142.7), (770.2, 131.7), (747.2, 146.3), (743.8, 123.6).
+submerge spot keeps off it ([below](#how-the-bots-play-it)). R for the refill cases above, not yet
+navprobed: (727.3, 140.3), (746.6, 124.4), (756.5, 154.2).
 
 **Healer stand**, every difficulty, while he is up: each healer bot (by guid) has a slot on a 3 yd
 ring round R, turned until 8.5 yd clear of every patch, else R; over 6 yd off it walks back
@@ -337,10 +362,9 @@ the side tanks. Heroic, from his 35% in a phase 1, it is behind the tank patches
 ran Tree and Prayer 35-45 yd off it 4-7 times each); reach spell, reach heal and the burrower lead stay. In the 2026-10-26 wipes healers stood 13-19 yd from the main tank and trailed the
 human ([healer engine](../README.md)); side tanks went 15-17 s with no healer in 40 yd.
 
-**A sphere within 12 yd of a side's spot is shot first**, no grip spent. At the pull one always hovers
-over the south spot (slot 4, home (744.4, 119.5)); the other five drift within 20 yd of homes 22-62
-yd from the spots, slot 3 (759.1, 164.0) nearest the north one. Gripping first, the north side took
-the south sphere.
+**A sphere within 12 yd of a side's spot is shot first**, no grip spent. At the pull home 4 hovers
+8.6 yd off normal's north spot and home 1 13.1 off the south one; the other four drift within 20 yd of
+homes 24.7-43.7 yd from the spots. Gripping first, the north side took the south sphere (old homes).
 
 A side still open is **gripped** while it can be (`anub.grip` 1): a bot DK with Death Grip back within
 3 s, the side's own tank if it is one, else the lowest guid holding no tank duty, else, before any
@@ -448,7 +472,7 @@ flight: any other walk replaces the leg's, and he stops wherever the tank stops.
 calls `GetAnubarakDragPoints` (it times the stall) and `GetAnubarakDragLeg` (it latches the leg); the
 block reads `IsAnubarakDragInFlight`, a pure read.
 
-**From 65 s after the pull or an emerge** (he submerges at 80 s) the point is the spot nearest the
+**From 15 s before he submerges** (`ANUBARAK_SUBMERGE_PREP_LEFT_MS`) the point is the spot nearest the
 tank, within 40 yd of it and 40 of the room centre (navprobe-clean to 45, 16/16), 30 yd from every
 patch, else 25, 20.75 (11.5 + 5.25 + the 4 yd done radius), 16.75; within the nearest clear ring, the
 one toward a point 40 yd past the tank, away from the tank patches. Every difficulty, first 25+ yd from
@@ -460,7 +484,7 @@ and -30; `FarSubmergeSpot`): searched from 40 s left, the point every 15° on th
 within the drag's 36 yd of him ((18 - 3 - 3 s) × 3 yd/s), farthest from R in 5 yd bands, nearest the tank
 on a tie, 50+ yd off R first, the same patch clearances and line to R, on the floor; none, the rule
 above. The drag leaves the anchor with under 18 s left, later once the walk there (distance / 3 yd/s
-+ 3 s + 3 s for one Freezing Slash stun, every 15-20 s, user call 2026-11-10) takes less: CR 1:05.97
++ 3 s + 3 s for one Freezing Slash stun, every 21-28 s, user call 2026-11-10) takes less: CR 1:05.97
 pre-stepped round him, a stun 1:07.4-1:10.4 and a 2 s `subhold` left the leg 6.2 s before, and he went
 down 15.4 yd off its r21 spot, 13.1 yd from side 0's patch (40 heroic submerges on disk: 0.4-6.3 yd but
 CR and one 11.3); expected 28-35 yd off R, about (762, 165) or (762, 105). In 2026-10-30 Z it left
@@ -676,18 +700,15 @@ clock running on across a swap between tanks and reset by a non-tank victim or n
 (restarted per tank, BH wave 6 passed side 1 → 0 → 1 and went 14 s unfocused, Felesta dead at 9
 Expose Weakness stacks), its tank in range carries 6+ Expose Weakness stacks (67721/67847, user
 call; BH's 6th came 1 s before the late pick; with no distance, BK 5:49 #330 was picked 14.7 yd off
-its tank, still walking in), or its side has no usable side tank; and then on Permafrost or in its **free time**, the 25 s after it first
-shows or emerges, since the script's first submerge check comes at 30 s. Unsettled, it is still
+its tank, still walking in), or its side has no usable side tank; and then on Permafrost: off it, one
+below 80% starts its submerge within a 1.6 s check from its spawn ([Adds](#adds)). Unsettled, it is still
 walking in from its exit: every wave's first pick in the 2026-10-26 late wipes came at the spawn,
 51-61 yd from any tank, and the raid ran across the patches after it. Picked the moment a tank stood
 within 5 yd, it lost Mighty in 2026-10-27 L 2:28: Felesta held both south burrowers from +0.7 s,
-Mighty hit one from +2.3 s and had both by +4.7 s. Off Permafrost in its free time
-goes first, the one whose time ends first, then the lowest health, guid breaking a tie; the pick is
-kept while it qualifies, stays on the side, and nothing in its free time outranks it; held outside its
-own free time, it gives way to one in its free time. Off Permafrost
-one below 80% submerges on a 3 s check and comes back full, but one under 10% dies first (one was left
-at 0.1% in a 2026-10-26 wipe). Shooting only patched ones, side 0's wave 1 lived 39-45 s in a
-2026-10-26 pull.
+Mighty hit one from +2.3 s and had both by +4.7 s. The lowest health goes first, guid breaking a tie;
+the pick is kept while it qualifies and stays on the side. One under 10% dies before it submerges (one
+was left at 0.1% in a 2026-10-26 wipe). Shooting only patched ones, side 0's wave 1 lived 39-45 s in a
+2026-10-26 pull, when a 25 s free time off Permafrost still held (the old core's first check at 30 s).
 
 A **melee** bot takes its focus only with a **stand**: a floor point within 4.5 yd of it and 8 from
 every patch centre, out from its nearest patch, turned up to 100°; one in his melee reach (less 1 yd)
@@ -870,7 +891,8 @@ candidates, 1.2-3.5 ms at `-O2`, the boost adding up to 0.7, the teleport up to 
 
 **The spike's next leg** (heroic, gather up): after an own ending or a catch it runs on at its speed,
 after a patch it walks on its heading at the fail through the 4 s idle and restarts at base speed 14 yd
-on (4 s at 3.5, floor-clamped), toward the gather either way, as far as its life lets it. A tank patch
+on (4 s at 3.5, floor-clamped) after the 1.6 s start (`holdS`), toward the gather either way, as far
+as its life lets it. A tank patch
 or another usable kite patch within 11.5 yd of that leg, or of the walk out to 17 yd (the measured
 top), is a tank or kite hazard at the kite's end (2026-10-31 BM: two Vanishes handed a top speed spike
 over side 1's tank patch, then its kite patch; BL: a restart from #577 spent #576 3.1 s in; 2026-11-04
@@ -891,8 +913,8 @@ ends 28 → 35.
 3. the spike never inside the gather's or a player's clearance (one it starts inside only has to get
    no closer than 0.5 yd past that), else the later;
 4. no uncovered catch, then the smaller uncovered remainder: the life left after this kite (after a
-   patch's 4 s idle the next kite starts fresh, else fast) against 15 s for the next kite (6 if fast)
-   plus 19 s per patch and 10 s per spare Hand left (a Hand not spare leaves the count as it is);
+   patch's 4 s idle and 1.6 s start the next kite starts fresh, else fast) against 15 s for the next
+   kite (6 if fast) plus 20.6 s per patch and 10 s per spare Hand left (a Hand not spare leaves the count as it is);
 5. heroic, between two endings on a planned kite patch, neither spending the Hand kept back, the later
    end (user call, 2026-11-04: CD-CH spent both kite patches every submerge, 13-22 s into each kite,
    since a plain patch at 2 beat Hand-then-patch at 4), so a spare Hand or the teleport that carries
@@ -1005,7 +1027,7 @@ out at +25.2. The Hand goes through `anubarak protect kiter`, which no Spell fam
 
 **Heroic phase 2 gathers** everyone but the kiter and a side tank with a burrower to hold or take at
 R, each on its slot 3 yd round it (`anub.gather`), walking once 6 yd off; the main tank's slot is 6 yd
-off R away from where he went down, the spike's summon 2.5 s in, and it picks up scarabs from there.
+off R away from where he went down, the spike's summon 3.2 s in, and it picks up scarabs from there.
 The melee hit him to the submerge (user: the damage is vital) and walk once he is down. `anubarak gather hold` blocks `reach melee`, `reach
 spell`, `reach party member to heal`, `anubarak melee burrower stand`, set behind, flank, formation,
 follow, flee and charges meanwhile; the dodge, the scarab kite and the burrower lead still outrank it. A bot holding a dodge still
@@ -1489,7 +1511,7 @@ personal burst is unrestricted.
   pools' burrowers (4.4-4.8M) and scarabs (0.8-0.9M) match CT, CU and CV's (4.5-5.0M, 0.8-1.2M); the
   raid's damage does not: 12.8-13.0M against 14.8-15.0M, of which their human DK dealt 1.1-1.3M,
   nearly all on him, beside Horde racials. Each million of the late wave (landing 30 s before the
-  submerge) taken while he is up costs him 2.8-3.2%; the submerge kills what is left of it (0.5-3.0M)
+  submerge on the old core, 24-24.5 s since) taken while he is up costs him 2.8-3.2%; the submerge kills what is left of it (0.5-3.0M)
   with no fewer scarabs taken and nothing carried into the next phase 1. The settle read in melee
   range took 0.3M more of wave 4 before the submerge (1.39 to 1.65-1.73M), and P1b fell from 21.7 to
   19.8-20.6%.
@@ -1600,7 +1622,7 @@ personal burst is unrestricted.
     lands. The hold must not starve a real emergency. 2026-10-16 25N: phase 3 55.4 s, 66240 landed
     1.96M over 1259 ticks (about 9% of his health), no deaths, carriers at 46-67%.
   - Freezing Slash defensives, one per slash: instant and untelegraphed, so only a timer model on the
-    engage and emerge edges (7-15 s, then every 15-20 s) can place one.
+    engage and emerge edges (21-28 s or 6-18 s, then every 21-28 s) can place one.
   - External cooldowns on side tanks.
   - Scarab threat: no DPS threat brake against a scarab's 20000. Acid-Drenched Mandibles is
     65775/67861/67862/67863; the guide limits stacks going into phase 3. 2026-10-16 25N: 123k
@@ -1614,6 +1636,7 @@ personal burst is unrestricted.
 
 | Key | Says |
 |---|---|
+| `intro` | `sent`: the bot sent his chamber areatrigger 5475 before the pull, change-only per bot. None when a player's client sent it first or he came back after a wipe |
 | `phase` | 1 up, 2 submerged, 3 swarm; no row before the pull, the last value stands to the end. Per instance |
 | `patches`, `flying` | Patches alive and flying spheres, as the tick's sweep saw them. Per instance |
 | `patch0`, `patch1` | Each side's latched tank patch, 0 when none. Per instance |
@@ -1681,7 +1704,7 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 
 - `--phases`: spans, his health at each edge, deaths per phase.
 - `--pull`: who stood west of the Web Door or above z 200 at the pull and when each got in, stage 9 to
-  the pull, the player nearest his wait point and each bot tank's yards at the engage, one inside 23 yd
+  the pull, the first `intro` send with its bot and seconds before the pull, the player nearest his wait point and each bot tank's yards at the engage, one inside 23 yd
   flagged, and the healers' mana; per role the bots' median yards from him at the engage and seconds to a
   target in reach, and per warlock bot its Demonic Circle: Summon casts in the first 10 s with yards off the
   centre.
@@ -1753,6 +1776,8 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
     spent side 1's tank patch +1.1 s in, BM 3:44 #1118 +4.1 s, BL 1:39 #576 +2.6 s); summed per pull.
   - per submerge the most `kitespent`, over 1 before the third flagged, and each Hand of Protection with
     its caster's cooldown off `hands` (CA: Holylight 4:00.7 180 s, Bulwark 6:57.2 300 s).
+  - the spike's 3D yards from each patch it spent as the mark came off, median and max: a max past
+    11.5 means a patch bigger than 2.0.
 - `--pursuit`: pure pursuit replayed per kite at 3 and 6 s, end and patch-pass error, flagged past a 1.5
   yd p90.
 - `--kitesim` (25H): the planner ported (its `Rules` read from the header, a missing one refused)
@@ -1947,7 +1972,7 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   samples its side tank held a burrower with the side's focus empty, by the best reason a held one
   gave: `left` (up after the swarm began, under a `leave` verdict), `walking` (out of the core's melee
   range of the tank, the leeway while both move), `settling` (in it short of the 4 s hold under 6 Expose
-  Weakness stacks), `unfrosted` (settled, off Permafrost past its free time) or `due`, and that share up
+  Weakness stacks), `unfrosted` (settled, off Permafrost) or `due`, and that share up
   to the wave's first tank death; per side the hold itself, from the first of the wave's burrowers in
   its tank's reach to the focus first taking one; the tank deaths to the next landing, main or side.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks

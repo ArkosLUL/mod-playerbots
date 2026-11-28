@@ -185,8 +185,6 @@ struct BurrowerExit
 {
     uint8 side = 0;
     uint32 seenMs = 0;
-    uint32 upMs = 0;
-    bool down = false;
 };
 
 struct SideNeed
@@ -316,6 +314,8 @@ struct AnubarakState
     bool engagedSeen = false;
     uint32 lastEngagedMs = 0;
     uint32 pullMs = 0;
+    bool chamberTriggerSent = false;
+    uint32 chamberTriggerMs = 0;
     bool swarm = false;
     uint32 swarmMs = 0;
     float swarmHpPct = 30.0f;
@@ -443,6 +443,7 @@ AnubarakState const* SweepOf(Player* bot);
 AnubarakMine* Mine(Player* self);
 AnubarakMine const* MineOf(Player* self);
 void SetAnubarakDodgeHold(Player* bot, Position const& spot);
+bool ClaimAnubarakChamberTrigger(Player* bot);
 void ClearAnubarakDrag(Player* bot);
 void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side);
 void TickAnubarak(PlayerbotAI* botAI);

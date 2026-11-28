@@ -255,6 +255,15 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakChamberTriggerDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak chamber trigger due";
+
+    AnubarakChamberTriggerDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakDemonicCircleDueTrigger : public Trigger
 {
 public:

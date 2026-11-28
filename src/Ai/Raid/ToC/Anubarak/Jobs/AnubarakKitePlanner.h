@@ -126,6 +126,7 @@ struct Rules
     float handRange = 30.0f;
     float paladinSpeed = 7.0f;
     float idleS = 4.0f;
+    float holdS = 1.6f;
     float driftReach = 17.0f;
     float freshS = 15.0f;
     float fastS = 6.0f;
@@ -496,7 +497,8 @@ inline float Uncovered(float restS, bool fast, int patches, int hands, Rules con
     if (restS <= 0.0f)
         return 0.0f;
 
-    float const cover = (fast ? r.fastS : r.freshS) + static_cast<float>(std::max(patches, 0)) * (r.idleS + r.freshS) +
+    float const cover = (fast ? r.fastS : r.freshS) +
+                        static_cast<float>(std::max(patches, 0)) * (r.idleS + r.holdS + r.freshS) +
                         static_cast<float>(std::max(hands, 0)) * r.handS;
     return std::max(0.0f, restS - cover);
 }
@@ -612,7 +614,7 @@ inline void NextLeg(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules c
     if (spent)
     {
         t = 0.0f;
-        leftS = w.lifeS - static_cast<float>(end.failTick) * TICK_S - r.idleS;
+        leftS = w.lifeS - static_cast<float>(end.failTick) * TICK_S - r.idleS - r.holdS;
         spike = Spike();
         spike.pos = Ahead(end.spike.pos, end.heading, r.idleS * AnubarakPursuit::SPEEDS[0], r);
     }
@@ -667,7 +669,7 @@ inline void Finish(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules co
     bool fast = true;
     if (failed)
     {
-        restS -= r.idleS;
+        restS -= r.idleS + r.holdS;
         fast = false;
     }
 

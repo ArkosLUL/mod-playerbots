@@ -591,21 +591,12 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
         ObjectGuid const guid = burrower->GetGUID();
-        bool const down = burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
-        auto const known = state.exits.find(guid);
-        if (known != state.exits.end())
-        {
-            BurrowerExit& exit = known->second;
-            if (exit.down && !down)
-                exit.upMs = now;
-
-            exit.down = down;
+        if (state.exits.count(guid))
             continue;
-        }
 
         bool const north = burrower->GetPositionY() >= ANUBARAK_ROOM_CENTER.GetPositionY();
         uint8 const side = north ? northSide : static_cast<uint8>(1 - northSide);
-        state.exits[guid] = BurrowerExit{side, now, now, down};
+        state.exits[guid] = BurrowerExit{side, now};
         if (!state.waveSeen || getMSTimeDiff(state.lastWaveMs, now) > ANUBARAK_WAVE_GAP_MS)
         {
             state.waveSeen = true;
@@ -703,7 +694,7 @@ void ReadPush(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
 
     PushSample const& first = state.pushSamples.front();
     uint32 const span = getMSTimeDiff(first.ms, now);
-    int32 const leftMs = static_cast<int32>(state.surfacedMs + ANUBARAK_SURFACED_MS - now);
+    int32 const leftMs = SurfacedLeftMs(state, now);
     float const lost = first.healthPct - health;
     if (span < ANUBARAK_PUSH_MIN_SPAN_MS || leftMs <= 0 || leftMs > static_cast<int32>(ANUBARAK_PUSH_WINDOW_MS) ||
         lost <= 0.0f)
