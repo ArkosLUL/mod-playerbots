@@ -25,8 +25,8 @@ window 59, v17 from window 61 (postmortem `--idle` not comparable with older tra
 - **Phase 2** (275-440 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
   illusion room, then the Brain until Induce Madness, holding at 32% while a tentacle lives. Phase 3 opens mid-stun
   with 1-5 tentacles, in most a Crusher at 2-100%, which the ranged kill first. DKs cast their first Army here. A
-  fifth wave (window 61 B uld11, uld26: platform stock 2.6-4.2M at wave 1, 9.1-10.6M at wave 5) opens phase 3 with
-  8-11 tentacles and loses the pull.
+  fifth wave (window 61 B uld11, 20, 26: platform stock 2.0-4.2M at wave 1, 7.4-10.6M at wave 5) opens phase 3 with
+  5-11 tentacles and loses the pull.
 - **Phase 3** (Brain at 30%). With no Thorim no Immortal Guardian dies; one spawns every 10 s 38-48 yd from Yogg
   (41-65 yd from the melee spot) and leaves stasis at +4 s onto a fixed melee (the roster's first), then heal threat
   sends it to a healer at the melee spot, one swing at 100% killing one at +5-10 s unless a tank taunts it first.
@@ -64,7 +64,7 @@ Kills over the last four builds (30 pulls each): 5, 6, 9, 5; clean 5, 2, 5, 3.
    phase 3 at 2-36% mana in 5 of 10 (window 61).
 3. **B's Yogg is slowest**: 12% by +150 s in 4 of 20 over windows 59 and 61 (A 9, C 11); window 55d's B leftover
    Crushers (median 44% at phase 3, A 22%) held the ranged 20-60 s.
-4. **Collapses by +80 s**: window 57 three, window 59 none, window 61 two (uld11, uld26, the fifth-wave pulls).
+4. **Collapses by +80 s**: window 57 three, window 59 none, window 61 two (uld11, uld26, both fifth-wave pulls).
 5. **Phase 1 novas follow no design across builds.**
 
 **Open failures, ranked (26ff1522a, 30 valid pulls).**
@@ -74,7 +74,8 @@ Kills over the last four builds (30 pulls each): 5, 6, 9, 5; clean 5, 2, 5, 3.
 2. Phase 3 deaths before the first tank death: 74 (71); raiders killed by a fresh Guardian 20 (21, same reader).
 3. Before phase 3: 62 deaths (58); Shadow Nova 30, Death Ray 14 (7 of 8 hits read came on a bot walking `yogg-saron
    phase 2 spacing action`).
-4. B's fifth portal wave (uld11, uld26): the platform's tentacle stock outgrows its damage from wave 1.
+4. B's fifth portal wave (window 61 uld11, 20, 26; window 59 none): the platform's tentacle stock outgrows its damage
+   from wave 1.
 
 Leads, not picked: healer mana by +180 s (difference 2); the brain team reaching the station a median 13-21 s into
 phase 3; a blood DK's Death Grip, never cast by the control (`CastYoggSaronTaunt`: Dark Command only); a mark
@@ -176,8 +177,9 @@ order acts: `yogg.p3pile` `heavier` picks in all 27 pulls with the line (5-54 ea
 the first tank death on the heavier pile 72.5% pooled (65.9%, same reader), per pull 57-88%. The piles did not move:
 the paladin or warrior heavier by mean weight in 29 of 30 (30), median ratio 1.50 (1.49); first tank death A +176
 (+190), B +146 (+180), C +159 (+157); Guardian melee 24.4 a pull (21.9; one build, no regression call). Guards:
-ranged into Guardians 12.8M a pull (13.1M); phase 3 deaths before the first tank death 74 (71); raiders killed by a
-fresh Guardian 20 (21); A crossed 12% at +133-172 s (130-182), uld19 never.
+ranged into Guardians 11.5M a pull (13.1M), 12.8M over the 27 with any (the fifth-wave pulls had none); phase 3
+deaths before the first tank death 74 (71); raiders killed by a fresh Guardian 20 (21); A crossed 12% at +133-172 s
+(130-182), uld19 never.
 
 **Why damage cannot even the piles.** The gap is head count: to the first tank death the heavier pile held 3.4
 Guardians against 1.8 (window 59 3.5 / 2.0), at 8.65 weight each against 9.96 (7.96 / 9.45): already lower, still
@@ -193,9 +195,9 @@ weight ratio 1.80 against 1.38 for wipes; window 59 1.56 / 1.47), and the ratio 
 none of the 36 crossing later or never killed; the 10 wipes that crossed in time lost the first tank at +132-195 s.
 Yogg's pace goes with melee damage (phase 3 median 95k/s, 83-117, in the 13 pulls crossing by +140 s; 69k/s, 12-90,
 in the 27 after +165 s or never; over the whole phase, so a collapse lowers it too). B crosses in time least (4 of 20;
-A 9, C 11). B's worst: uld11 and uld26 needed a fifth portal wave, the platform's tentacle stock climbing from 4.2 /
-2.6M at wave 1 to 10.6 / 9.1M at wave 5, and opened phase 3 with 11 and 8 tentacles; the ranged spent phase 3 91-94%
-on tentacles and the first tank died at +65 / +62 s.
+A 9, C 11). B's worst: uld11, 26 and 20 needed a fifth portal wave (window 59 none), the platform's tentacle stock
+climbing from 4.2 / 2.6 / 2.0M at wave 1 to 10.6 / 9.1 / 7.4M at wave 5, and opened phase 3 with 11, 8 and 5
+tentacles; the ranged spent phase 3 91, 94 and 87% on tentacles, the first tank died at +65, +62 and +108 s.
 
 A plan question: Q7 asks for this evidence before the split's goal changes.
 
