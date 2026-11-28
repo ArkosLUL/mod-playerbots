@@ -320,7 +320,8 @@ static bool SideAoeRunesReady(Player* bot, uint32 spellId)
 
 Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 {
-    if (AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot)))
+    AnubarakState const* state = StateOf(GET_PLAYERBOT_AI(bot));
+    if (state)
         for (GripDuty const& duty : state->gripDuties)
             if (duty.dk == bot->GetGUID() && duty.side == side)
                 return duty.stand;
@@ -352,10 +353,10 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
     Vec2 const otherDir = otherLength > 0.1f ? Vec2{otherToward.x / otherLength, otherToward.y / otherLength}
                                              : Vec2{-dir.x, -dir.y};
     Creature* boss = GetAnubarak(bot);
+    Position const lean = state && state->raidPointValid ? state->raidPoint : boss ? boss->GetPosition() : anchor;
     AnubarakPursuit::HoldDirs const dirs =
         AnubarakPursuit::SideHoldDirs(ToPoint(centre), ToPoint(otherCentre), {dir.x, dir.y}, {otherDir.x, otherDir.y},
-                                      ToPoint(boss ? boss->GetPosition() : anchor), ANUBARAK_SIDE_TANK_RIM,
-                                      ANUBARAK_FRENZY_APART);
+                                      ToPoint(lean), ANUBARAK_SIDE_TANK_RIM, ANUBARAK_FRENZY_APART);
     if (!dirs.turned)
         return Offset(centre, dir, ANUBARAK_SIDE_TANK_RIM);
 

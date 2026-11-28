@@ -125,7 +125,8 @@ Window 65 A 2/3, B 0/0, C 0/0 clean/kills; window 64 A 1/2, B 1/1, C 0/0.
   9 s earlier), B's P1b flat; costs 11 s more at 5+ stacks per late wave and 7
   side tanks first dead in a submerge (3). Kept.
 - r17: side holds turn apart until the two holds stand 14 yd apart (was the
-  burrowers 4 yd in), for patches under 28 yd apart. Verdict due window 67.
+  burrowers 4 yd in), for patches under 28 yd apart, toward R's side (was his,
+  which flipped as he crossed the patch line). Verdict due window 67.
 
 **Ideas rejected.**
 
@@ -165,8 +166,9 @@ burrower's Submerge), round 17.
 
 **Data.** `window66-anub-arak.md` (30 valid pulls, r16's code). `--phases`,
 `--p1budget`, `--tanks`, `--burrowers`, `--spike`, `--spheres`, `--threat`,
-`--dps`, `--p3waves`, `--p3open` and the new `--frenzy` on all 30; `--burrowers`,
-`--tanks`, `--phases`, `--spike` on window 65's 30; `postmortem.py` on all 30.
+`--dps`, `--p3waves`, `--p3open` and the new `--frenzy` on all 30;
+`--burrowers`, `--tanks`, `--phases`, `--spike` on window 65's 30;
+`postmortem.py` on all 30.
 Scratch scans, folded into `--frenzy`: hit gaps by burrowers near, side tank
 spacing against cross-side frenzy, frenzy per tank death.
 
@@ -229,12 +231,16 @@ spots (24 yd) now turn 45° every pull. Every difficulty and size; a human side
 tank's hold is never walked by a bot. Native test `CloseHoldsTurnApart` checks
 the rim: 30 yd unturned, 24 yd 45°, toc24's pair 60°. Reader `--frenzy` (not in
 `--summary`), tests. Boss doc: Spider Frenzy's stacking, the hold rule, Known
-gaps (self-submerges, four-in-one), `--frenzy`. No shared code.
+gaps (self-submerges, four-in-one), `--frenzy`. No shared code. Review: the
+turn takes R's side; held on the patch line, his side swapped the holds 61
+times in window 66's phase 1s under 28 yd (toc18's side 0 walked between its
+two at 3:08 and 3:16); every phase 2 he sat on R's side. Phase 3 turns alike.
 
 **Next window should show.** In pulls whose patches latch under 28 yd apart,
 `--frenzy` samples at 8-14 yd near zero and cross-side close samples under 1%
 (window 66 at 8-12 yd 190 of 2,805); side tank deaths with 2+ near outside a
-hand-off down; no change where patches sit 28+ apart. Q10's numbers hold (P1
+hand-off down; no side tank walking across its patch between mirrored holds
+while he is up; no change where patches sit 28+ apart. Q10's numbers hold (P1
 near 30%, three submerges 0-1).
 
 **Q11.** While he is down, a side tank marked by the spike or dead hands its

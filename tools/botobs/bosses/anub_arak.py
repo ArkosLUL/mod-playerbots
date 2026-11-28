@@ -5389,7 +5389,8 @@ def frenzy_tank_deaths(trace: Trace, samples: Samples | None = None) -> list[dic
     sides = side_spans(trace)
     spans = phase_spans(trace)
     frenzy_frames = burrower_frames(trace, samples)
-    melee = [rec for rec in trace.of("dmg") if rec.get("s") in burrowers and rec.get("d") in tanks]
+    melee = [rec for rec in trace.of("dmg")
+             if rec.get("s") in burrowers and rec.get("d") in tanks and not rec.get("sp")]
     out = []
     for death in combat_deaths(trace):
         guid, when = death.get("g"), death["t"]

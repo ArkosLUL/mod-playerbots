@@ -595,22 +595,22 @@ struct HoldDirs
     bool turned = false;
 };
 
-inline HoldDirs SideHoldDirs(Point a, Point b, Point dirA, Point dirB, Point boss, float inset, float apart,
+inline HoldDirs SideHoldDirs(Point a, Point b, Point dirA, Point dirB, Point lean, float reach, float apart,
                              float stepDegrees = 15.0f)
 {
-    auto const burrowersApart = [&](Point da, Point db)
+    auto const holdsApart = [&](Point da, Point db)
     {
-        return Dist({a.x + da.x * inset, a.y + da.y * inset}, {b.x + db.x * inset, b.y + db.y * inset}) >= apart;
+        return Dist({a.x + da.x * reach, a.y + da.y * reach}, {b.x + db.x * reach, b.y + db.y * reach}) >= apart;
     };
 
     HoldDirs out = {dirA, dirB, false};
     float const length = Dist(a, b);
-    if (length < 0.1f || burrowersApart(dirA, dirB))
+    if (length < 0.1f || holdsApart(dirA, dirB))
         return out;
 
     Point const along = {(b.x - a.x) / length, (b.y - a.y) / length};
     Point normal = {-along.y, along.x};
-    if (Cross(a, b, boss) < 0.0f)
+    if (Cross(a, b, lean) < 0.0f)
         normal = {-normal.x, -normal.y};
 
     out.turned = true;
@@ -620,7 +620,7 @@ inline HoldDirs SideHoldDirs(Point a, Point b, Point dirA, Point dirB, Point bos
         float const s = std::sin(degrees * DEG_TO_RAD);
         out.a = {along.x * c + normal.x * s, along.y * c + normal.y * s};
         out.b = {-along.x * c + normal.x * s, -along.y * c + normal.y * s};
-        if (burrowersApart(out.a, out.b))
+        if (holdsApart(out.a, out.b))
             return out;
     }
 

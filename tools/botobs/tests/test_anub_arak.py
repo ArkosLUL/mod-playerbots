@@ -7252,6 +7252,7 @@ def frenzy_pull() -> list[dict]:
         *(dmg(when, FZB1, FZSIDE0, 0, 10000) for when in (1000, 3400, 6100, 6400)),
         *(dmg(when, FZB5, FZSIDE1, 0, 5000) for when in (1200, 3600)),
         *(dmg(when, FZB3, FZSIDE1, 0, 8000) for when in (6000, 6300)),
+        dmg(8000, FZB2, FZSIDE0, ab.SPELL_SHADOW_STRIKE, 40000),
         {"t": 9000, "e": "death", "g": FZSIDE0, "killer": FZB1, "x": 720.0, "y": 120.0, "z": Z,
          "blow": [FZB1, 10000]},
         {"t": 12000, "e": "end", "out": "wipe"},

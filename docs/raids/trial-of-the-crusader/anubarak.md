@@ -585,9 +585,12 @@ p95 3.49 over four 25H pulls), so from every exit they sit 3.5-5.7 yd in, on fro
 with melee room outside the 7.5 yd slow. Held at the centre they sat on the exit side, the far side
 from him, and melee crossed the patch: 216 and 462 s slowed in the 2026-10-26 late wipes. The rim
 is not floor-checked (read every tick; it lies between patch and anchor). Patches under 28 yd apart
-turn both rims toward his side of the line between them, by the smallest 15° step that puts the two
-holds 14 yd apart, at most straight apart (`SideHoldDirs`, pure, nativetest); a turned rim is
-floor-checked, else the centre. A burrower stands up to 3.5 yd off its tank on any side, so the holds
+turn both rims toward R's side of the line between them, his while R is unset, by the smallest 15°
+step that puts the two holds 14 yd apart, at most straight apart (`SideHoldDirs`, pure, nativetest).
+Not toward him: held on the anchor he stands on that line, and judged by him the holds swap sides
+each time he crosses it, 61 times in window 66's phase 1s with patches under 28 yd apart (toc18's
+side 0 walked between its two at 3:08 and 3:16), and in their phase 2s he sat on R's side. A turned
+rim is floor-checked, else the centre. A burrower stands up to 3.5 yd off its tank on any side, so the holds
 decide Spider Frenzy, not a burrower point on the rim line: window 66, with a burrower within 7 yd of
 each side tank, one of each side's sat within 12 yd of the other's in 11.4% of samples with the tanks
 8-10 yd apart, 2.5% at 10-12, 0.7% at 12-14 and 5 of 20,663 past 14 (`--frenzy`). The old test, those
