@@ -360,6 +360,10 @@ What lands on a raid add is not what PvP experience predicts.
   harmful spell the owner casts), `KilledUnit` → `SelectNextTarget` and `AttackedBy`. All three skip a
   passive pet, which still attacks while `IsCommandAttack` is set (`PetAI::CanAttack`)
   ([Yogg-Saron's Crushers](../raids/ulduar/yogg-saron.md#crush-is-a-5-cone-that-tracks-its-victim)).
+- **`AttackStart` never moves a pet off a live victim to a unit its owner hasn't selected.** With
+  `IsCommandAttack` set and the pet not passive, `PetAI::CanAttack` refuses it and the old victim
+  stays. `AttackStop` first, as `EncounterHelpers::CommandPetAttack` does
+  ([Yogg-Saron's pets](../raids/ulduar/yogg-saron.md#crush-is-a-5-cone-that-tracks-its-victim)).
 - **A kiter's pet must not get the kited unit.** `RaidDirectAttackAction::AttackDirect` sends the pet
   onto the owner's pick, so a ghoul pulls the kited add's threat and takes its swings: give the pet
   its own pick ([Rotface](../raids/icecrown-citadel/rotface.md)).

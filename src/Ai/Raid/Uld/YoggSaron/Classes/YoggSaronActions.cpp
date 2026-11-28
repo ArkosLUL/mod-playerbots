@@ -479,10 +479,12 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
     bool pulled = false;
     bool held = false;
     bool sent = false;
+    bool onYogg = false;
     bool spent = false;
     for (Creature* pet : owned)
     {
         Unit* const petLeftover = pet->IsPet() ? leftover : nullptr;
+        Unit* const petYogg = pet->IsPet() && !leftover ? YoggSaronPhase3PetYogg(botAI, pet) : nullptr;
 
         std::list<Creature*> crushers;
         pet->GetCreatureListWithEntryInGrid(crushers, NPC_CRUSHER_TENTACLE, ULDUAR_YOGG_SARON_CRUSH_RANGE);
@@ -504,13 +506,15 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
         {
             Unhush(pet);
 
-            if (petLeftover && victim != petLeftover && pet->AI())
+            if (petLeftover && victim != petLeftover)
             {
-                if (CharmInfo* charm = pet->GetCharmInfo())
-                    charm->SetIsCommandAttack(true);
-
-                pet->AI()->AttackStart(petLeftover);
-                sent = true;
+                CommandPetAttack(pet, petLeftover);
+                sent = sent || pet->GetVictim() == petLeftover;
+            }
+            else if (petYogg && victim != petYogg)
+            {
+                CommandPetAttack(pet, petYogg);
+                onYogg = onYogg || pet->GetVictim() == petYogg;
             }
             else if (!petLeftover && pet->IsPet() && pet->AI() && YoggSaronPetLeftoverSpent(botAI, victim))
             {
@@ -538,6 +542,8 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
         Unit* elsewhere = nullptr;
         if (petLeftover)
             elsewhere = petLeftover;
+        else if (petYogg)
+            elsewhere = petYogg;
         else if (!touching && victim && victim->IsAlive() && victim->GetEntry() != NPC_CRUSHER_TENTACLE &&
                  !victimSpent)
             elsewhere = victim;
@@ -560,14 +566,17 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
         {
             pet->AI()->AttackStart(elsewhere);
             sent = sent || elsewhere == petLeftover;
+            onYogg = onYogg || elsewhere == petYogg;
         }
         else if (!elsewhere && drop)
             pet->GetMotionMaster()->MoveFollow(bot, PET_FOLLOW_DIST, pet->GetFollowAngle());
     }
 
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.petguard",
-                             pulled ? "pulled" : (sent ? "leftover" : (held ? "held" : (spent ? "spent" : "clear"))));
+        RaidObs::NoteDerived(
+            bot, "yogg.petguard",
+            pulled ? "pulled"
+                   : (sent ? "leftover" : (onYogg ? "yogg" : (held ? "held" : (spent ? "spent" : "clear")))));
 
     return false;
 }

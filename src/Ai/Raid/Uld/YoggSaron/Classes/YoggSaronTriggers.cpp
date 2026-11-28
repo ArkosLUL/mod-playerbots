@@ -691,6 +691,9 @@ bool YoggSaronPetGuardTrigger::IsActive()
         if (controlled->IsPet() && YoggSaronPetLeftoverSpent(botAI, victim))
             return true;
 
+        if (Unit* yogg = YoggSaronPhase3PetYogg(botAI, controlled->ToCreature()); yogg && victim != yogg)
+            return true;
+
         if (Creature* creature = controlled->ToCreature(); creature && creature->HasReactState(REACT_PASSIVE))
             return true;
 

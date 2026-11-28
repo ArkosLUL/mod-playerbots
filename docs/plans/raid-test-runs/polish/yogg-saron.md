@@ -6,11 +6,11 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`), tests in
-`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-40
+`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-41
 in `history/yogg-saron.md`. Pools `uld1`-`uld30`, ten copies of each design (pool n is A, B or C by (n−1) mod 3). A
 report's deaths by mechanic count every pull, voided ones too: read verdicts off the valid pulls. Windows 56, 57,
-59, 61 and 63 ran with no freeze, all 30 pulls valid. Traces are RaidObs schema v17 from window 61. The shared
-`FightLive` gate (`e976e0bd8`) changed nothing here: the phase reads already sat behind `BossStateGateLive`.
+59, 61 and 63 ran with no freeze, all 30 pulls valid. Traces are RaidObs schema v17 from window 61; a trace's
+pet guids carry tag 2 (`guid >> 32`), temporary guardians and totems 1.
 
 **Fight model.**
 
@@ -61,10 +61,10 @@ Kills over the last four builds (30 pulls each): 6, 9, 5, 5; clean 2, 5, 3, 3.
    (window 61).
 2. **B's and C's healers run dry by +180 s** (window 55d); a B priest starts phase 3 at 2-36% mana in 5 of 10.
 3. **B's Yogg is slowest**: 12% by +150 s in 7 of 30 over windows 59-63 (A 13, C 16). Window 63's B lost one
-   pull's melee (uld5 2, uld11 1), so B's pace is slow with full melee too; its pets sat on Corruptors 43-100% of
-   phase 3 in 9 of 10 pulls of window 61 (the r41 fix's target).
-4. **Collapses by +80 s**: window 57 three, window 59 none, window 61 two (uld11, uld26, both fifth-wave pulls),
-   window 63 one (uld5: first tank death at +73 s, a 95% Crusher at phase 3).
+   pull's melee (uld5 2, uld11 1), so B's pace is slow with full melee too; its proper pets sat on Corruptors
+   80-99% of phase 3 to 12% in 5 of 10 (window 63; r41's target).
+4. **Collapses by +80 s**: windows 57, 59, 61, 63: 3, 0, 2 (uld11, uld26, fifth-wave pulls), 1 (uld5: a tank
+   dead at +73 s, a 95% Crusher at phase 3).
 5. **Phase 1 novas follow no design across builds.**
 
 **Open failures, ranked (e976e0bd8, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
@@ -72,7 +72,8 @@ Kills over the last four builds (30 pulls each): 6, 9, 5, 5; clean 2, 5, 3, 3.
 1. Melee lost before phase 3: 10 melee dead at phase 3 in 9 pulls (Shadow Nova 4; the brain room 4: skull gaze
    after Grim Reprisal on the regroup walk 3, Brain Link 1; Death Ray 1; Consecration 1).
 2. Phase 3 leftovers: proper pets 40-80% of phase 3 on a Corruptor a lane heal resets (7 pulls; fixed in r41,
-   unread); a Crusher at 50-95% holding the ranged 35-52 s (4 pulls, none in time).
+   unread); a Crusher at 50-95% holding the ranged 35-52 s (4 pulls, none in time). Proper pets to 12%:
+   Yogg 27%, Guardians 18% (r42, unread).
 3. The burn after 12%: 7 wipes crossed in time and lost a tank 16-66 s later (Guardian melee 25.1 a pull).
 4. B's phase 2 tentacle build-up (fifth waves, window 61).
 5. The brain team's return: ~4 s standing in the first gaze.
@@ -110,6 +111,8 @@ cast. Older leads: history, rounds 17-20, 37.
   dropped (`yogg.levelwalk`): fixed (Death Ray deaths 14 → 3, guarded walk-ins 28 → 2).
 - r41 proper pets skip a leftover a staged lane's heal resets (10-man: north only) out of the ranged
   station's reach, over 40% (`YoggSaronPetLeftoverSpent`, `yogg.petguard` `spent`): unread.
+- r42 without Thorim a proper pet with no killable leftover hits Yogg unless a swinging Crusher stands within
+  25 yd of his back point (`YoggSaronPhase3PetYogg`, `yogg.petguard` `yogg`; Q10 (a)): unread.
 
 **Tried and rejected.**
 
@@ -132,6 +135,7 @@ kept for a tank under 50% (Q7); the ranged take the heavier pile's Guardians fir
 (a)). Q9 (a) (2026-11-28): the pile work is closed, both piles, the weight routing and r38's order stay as they
 are; the next rounds aim at Yogg's pace to 12% by +150 s, bugs first (melee lost before phase 3, B's phase 2
 tentacle build-up, Death Rays on phase 2 walks, the brain team's return), a question when one needs a new tactic.
+Q10 (a) (2026-11-28): in phase 3 proper pets with no killable leftover attack Yogg, not their owner's Guardian.
 Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a finished bot
 waits at the stage unless a live tentacle stands within 40 yd of it; the room healer heals a reprisal-held bot
 first; exit lead 1.2×; the swap deferral covers any Guardian on a raider. Diminish Power: a bot tank breaks a
@@ -142,60 +146,44 @@ a known cost. A feral druid drags last. Left alone by choice: the shaman's Reinc
 Guardians woken by the back line, the raid working the next Guardian while a low one waits out its gap. Q5 and Q6
 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.** Q10 (r41): in phase 3, should proper pets with no killable leftover attack Yogg instead of
-their owner's target? (a) Yogg (recommended), (b) the owner's target, as now.
+**Open questions.** None.
 
-## Round 41 (2026-11-28, window 63 on build e976e0bd8: round 40 and the shared gate change, no freeze)
+## Round 42 (2026-11-28, no new window: window 63 on build e976e0bd8 is still the newest)
 
-**Data.** Reports `window63-yogg-saron.md` (30 pulls, all valid) and `window61-yogg-saron.md`. On all 30 of window
-63: `--burn`, `--phase3`, `--crush`, `--phases`; `--brain` on uld18; postmortem on the four skull gaze deaths
-(uld4, 18, 27, 30). Scratch over windows 63 and 61: the crossing, melee dead at phase 3 and first tank death per
-pull; melee damage by gaze and beacon heal; pet targets in phase 3; leftover positions and health; pet-seconds on
-lane-healed leftovers after the first mark.
+**Data.** Report `window63-yogg-saron.md` (30 pulls, all valid, r40 code); r41 merged since, never pulled.
+Scratch over all 30: proper pets' phase 3 targets up to Yogg's 12% (now `--phase3` `proper pets to 12%`),
+the leftover Crushers' distance from Yogg's back point at phase 3. Deaths by mechanic as round 41.
 
-Deaths by mechanic: Guardian melee 754, Shadow Nova 30, Lunatic Gaze 64164 8, Drain Life 5, the skulls' 64168 4,
-Death Ray 3, Squeeze 2, Hand of Sacrifice 2, Crush 2. Per pull: report table.
+**Verdict on round 41: unread** (no pulls on it).
 
-**Verdict on round 40: fixed.** Death Ray deaths 14 → 3 (uld5 B, uld6 C, uld9 C), hits 38 → 23; walked in by the
-portal walk 18 → 2 (1 died), the detour 5 → 0, reach 5 → 0; the rest grabbed 7 (3 died), Brain Link walk 3,
-Malady walk 2, late dodge 1. Walks held for a ray: portal 313, detour 243, reach 771. `yogg.levelwalk` drops ~10
-walks a pull. Melee dead at phase 3 17 → 10.
+**Stop rules.** Not polished: clean A 1, B 0, C 2. Not stuck: this round builds the user's Q10 answer.
 
-**Shared change `e976e0bd8`.** It closes Yogg's definition gate until `IN_PROGRESS`. Every Yogg phase read already
-sat behind `BossStateGateLive`: the gate opened at the pull in all 30, 13-16 phase 1 Guardians with none before it,
-30 nova deaths as in window 61. No effect seen.
+**Picked: Q10 (a), proper pets with no killable leftover attack Yogg.** Window 63's proper pets (trace pet
+guids, tag 2) to 12%: Corruptor 52.4%, Yogg 27.1%, Guardian 17.5%, none 3.0% of pet-seconds. Yogg share per
+pull 0% (uld2, 11, 13, 20, 22, 27: all on a lane Corruptor) to 92% (uld21); Guardians up to 58% (uld9), 38-39%
+in uld6, 12, 18. PetAI keeps a live victim and no Guardian dies without Thorim, so a pet stays on whatever it
+latched onto; r41 alone would hand the spent pets to their owner's Guardian.
 
-**Stop rules.** Not polished: clean A 1, B 0, C 2. Not stuck: Death Rays closed, this pick is new.
+**Fix.** `YoggSaronPhase3PetYogg` (`YoggSaronPhase3.cpp`): a proper pet, its owner off the brain level, phase 3,
+no Thorim, Yogg alive, valid and without Shadow Barrier, and no swinging Crusher within 25 yd of Yogg's back
+point (orientation + π at both combat reaches, where `PetAI::StartChase`'s π ± 45° angle sends a melee pet) or,
+for a pet already in his melee range, of the pet. The pet guard (`YoggSaronActions.cpp`) unhushed: leftover
+first, then Yogg, then the r41 spent handling; hushed by a Crusher: `elsewhere` is the leftover, then Yogg,
+then the old chain. Its trigger also fires while such a pet's victim is not Yogg. `yogg.petguard` `yogg` ranks
+after `leftover`, before `held`. With Thorim nothing changes: Guardians can die there and Q10 asked about the
+fight without him. Window 63's leftover Crushers stood 23-68 yd from the back point, 2 of 26 within 25 yd
+(uld14, uld19), both dead by +19 s. Reader: `--phase3` `proper pets to 12%` (pet-seconds by target and
+`yogg.petguard` counts), tests `pet_target_kind`, `pet_seconds`.
 
-**Picked: proper pets spending phase 3 on a leftover a lane heal resets** (Q9 (a): B's tentacle build-up costs
-the pace through them). uld11 (B): a Corruptor at (1984.8, 14.2), 1.5 yd from the north lane, 47 yd from the
-ranged spot; pets alone took it 97% → 54% by 9:08 (~6.4k/s, ~0.9% a second), the 9:13 heal put it back to 100%,
-10:08 again, 99.4% at the end; all 7 proper pets on it ~170 s each (hunter, warlock pets, ghoul, Water
-Elemental). Same in uld2, 10, 13, 20, 22 (south or north lane, 6.5-13.4 yd) and uld27; window 61 in 9 pulls.
-Pet-seconds on such leftovers after the first mark: 5140 (window 63), 6000 (window 61), ~14% of all pet time to
-12%, 40-80% of it in those pulls. Full-melee pulls with one crossed 12% at a median ~160 s, without ~146 s.
+**Next window.** `proper pets to 12%`: Yogg from 27% toward 90%+, Guardians near 0, Corruptor only on lane
+leftovers under 40% before the first heal (r41); `yogg.petguard` `yogg` rows in every pull with a proper pet;
+12% crossed earlier than window 63's full-melee median (~146 s without a lane leftover, ~160 s with). Guards:
+Crush cones aimed at pets (`--crush`) not up, beacon draggers' pets hit (`--phase3` `on their pets at the
+mark`) not up, lane leftovers under 40% still killed before the first heal.
 
-Root cause: without Thorim `YoggSaronPhase3PetLeftover` ranks a leftover the heal reaches first
-(`YoggSaronPhase3.cpp`, `rank`), the ranged join it only where their station reaches
-(`YoggSaronTargets.cpp`, `IsAllowedTarget`'s tentacle branch), and PetAI never leaves a live victim, so the pets
-stay on it until it dies, which it never does. A bug: the strategy means pets to kill it.
-
-**Fix.** `YoggSaronPetLeftoverSpent`: without Thorim, a Corruptor or Constrictor holding nobody, a heal reaches,
-the ranged spot's station doesn't, over 40% (`ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT`). The leftover pick skips
-it; a proper pet on one goes to its owner's target, else stops and follows (`yogg.petguard` `spent`); the
-Crusher pull-off no longer keeps it as `elsewhere`. Lane leftovers killed before the first heal stay pet targets
-(window 63 uld15 31% at +22 s, uld10 38% at +30 s, uld3 18%); a heal lifting one over 40% sends the pets off.
-Reader: `--phase3` leftovers print `pet-s on it` before the first mark and from it, and `yogg.petguard` spent rows.
-Review: the heal counts only from staged lanes (`YoggSaronStagedBeaconHealReaches`: 10-man stages its one drag
-north, so a south leftover there is never reset and stays a pet target), and `YoggSaronPetFallbackTarget` skips
-a spent leftover, which it re-picked for a pet already on one while the owner shot a Crusher.
-
-**Next window.** On lane Corruptors over 40%, `pet-s on it ... from it` near 0 and `spent` rows in those pulls;
-their crossings toward the full-melee median. Guards: lane leftovers under 40% still die before the first heal;
-beacon drag claims and draggers' pets hit by Guardians (`--phase3` `on their pets at the mark`) not up.
-
-**Q10.** Freed pets now go to their owner's target: a Guardian over 30% for hunters and warlocks, Yogg for a
-ghoul. Proper pets do ~6k/s together, about a tenth of what Yogg takes before 12%, and the user aims at Yogg's
-pace; on Guardians it lowers their power instead, which the ranged already spend 65-80% of their damage on.
-Should proper pets with no killable leftover attack Yogg? (a) Yogg (recommended: a direct ~10% on the pace that
-decides 12% by +150 s), (b) the owner's target, as now.
+**Review fix.** `AttackStart` with `IsCommandAttack` set never moves a non-passive pet off a live victim to a
+unit its owner hasn't selected (`PetAI::CanAttack`), so the Yogg send failed for every pet on a Guardian or
+Corruptor under a ranged owner, and so did the older leftover send (window 63: 62 pet-s on the owner's
+Guardian while its `yogg.petguard` read `leftover` and a Corruptor lived). Both sends
+now go through `CommandPetAttack`, which stops the pet first; `leftover` and `yogg` note only a pet that
+took the target.

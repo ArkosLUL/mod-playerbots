@@ -907,9 +907,23 @@ heal reaches it (10-man stages only north, so a south one stays a pet target), t
 doesn't, it holds nobody, and it is over 40% (`…_PET_LEFTOVER_SPENT_PCT`). Pets alone strip ~0.9% of a
 745k Corruptor a second, ~45% before the first heal at ~+55 s, and each heal puts it back to full: by the
 north and south lanes such Corruptors took 40-80% of the proper pets' phase 3 time in 7-9 of 30 pulls a
-window and never died. PetAI never leaves a live victim by itself, so a pet still on one is sent to its
-owner's target, else stopped to follow (`yogg.petguard` `spent`); by a Crusher `YoggSaronPetFallbackTarget`
-skips one too. `--phase3` `phase 2 leftovers`: `pet-s on it` before the first mark and from it.
+window and never died. PetAI never leaves a live victim by itself, so a pet still on one is sent to Yogg
+(below), else its owner's target, else stopped to follow (`yogg.petguard` `spent`); by a Crusher
+`YoggSaronPetFallbackTarget` skips one too. `--phase3` `phase 2 leftovers`: `pet-s on it` before the first
+mark and from it.
+
+**Without Thorim a proper pet with no leftover to kill hits Yogg** (`YoggSaronPhase3PetYogg`, the user's
+choice): no Guardian can die, so pet damage there only trims its power, while Yogg's pace to 12% decides
+the pull. Before it, pets kept whatever victim they latched onto: window 63's split to 12% was Corruptor
+52%, Yogg 27%, Guardian 18%. A melee pet chases to Yogg's back (PetAI's chase angle, π ± 45°, at his
+combat reach), ~4 yd from the melee spot; an imp or Water Elemental casts from where it stands. So the
+send waits while a swinging Crusher stands within 25 yd of that back point or, for a pet already in his
+melee range, of the pet (window 63: 2 of 26 leftover Crushers, dead by +19 s). By a Crusher, Yogg is the
+`elsewhere` after a leftover, ahead of the owner's target (`yogg.petguard` `yogg`). This send and the
+leftover's stop the pet first (`CommandPetAttack`): `PetAI::CanAttack` moves a pet off a live victim
+only to its owner's selection, for a ranged owner a Guardian. With Thorim the pets keep their owner's
+Guardian, which can die. `--phase3` `proper pets to 12%`: pet-seconds by target (Yogg, Guardian, a
+leftover by name, none).
 
 **For ranged and healers the reach itself is the hazard.** The tentacle's melee range on a player is
 `CombatReach` 8 + 1.5 + 4/3 = **10.83 yd**, no leeway since it never moves. Inside it a ranged bot hits it
@@ -2273,7 +2287,7 @@ hand.
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `humancall` |
-| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
+| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |

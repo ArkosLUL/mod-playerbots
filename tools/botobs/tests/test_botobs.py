@@ -1815,6 +1815,21 @@ class YoggPhases(unittest.TestCase):
         self.assertAlmostEqual(after, 1.0 + 0.75)
         self.assertEqual(yogg_saron.weighted_counts([], [], 0), (0.0, 0.0))
 
+    def test_pet_target_kind_names_yogg_guardians_and_leftovers(self):
+        self.assertEqual(yogg_saron.pet_target_kind(None), "none")
+        self.assertEqual(yogg_saron.pet_target_kind(yogg_saron.NPC_YOGG_SARON), "Yogg")
+        self.assertEqual(yogg_saron.pet_target_kind(yogg_saron.NPC_MARKED_IMMORTAL_GUARDIAN), "Guardian")
+        self.assertEqual(yogg_saron.pet_target_kind(yogg_saron.NPC_CORRUPTOR_TENTACLE), "Corruptor")
+        self.assertEqual(yogg_saron.pet_target_kind(1), "other")
+
+    def test_pet_seconds_holds_each_sample_to_the_next_capped(self):
+        samples = [(0, ["Yogg", "Guardian"]), (250, ["Yogg", "Yogg"]), (3250, ["Corruptor"])]
+        split = yogg_saron.pet_seconds(samples, 3500)
+        self.assertAlmostEqual(split["Yogg"], 0.25 + 2.0)
+        self.assertAlmostEqual(split["Guardian"], 0.25)
+        self.assertAlmostEqual(split["Corruptor"], 0.25)
+        self.assertEqual(yogg_saron.pet_seconds([], 1000), {})
+
     def test_drag_wave_runs_to_the_last_release_and_counts_raiders_dead_in_it(self):
         tanks = {1, 2}
         claims = [(1000, 3), (1100, 1), (1200, 2), (60000, 3)]

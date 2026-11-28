@@ -25,6 +25,7 @@ bool YoggSaronPhaseThreeStationReaches(Player* bot, Unit* target);
 Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet);
 
 Unit* YoggSaronPhase3PetLeftover(PlayerbotAI* botAI);
+Unit* YoggSaronPhase3PetYogg(PlayerbotAI* botAI, Creature* pet);
 bool YoggSaronPetLeftoverSpent(PlayerbotAI* botAI, Unit* tentacle);
 
 Unit* YoggSaronMortalStrikeTarget(PlayerbotAI* botAI, char const*& reason);
