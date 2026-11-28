@@ -50,6 +50,17 @@ victim's threat rather than 130%. So **a Starlight stand may come to his melee r
 stand within 15 yd walk rose from 32.6% of caster samples at 15 to 48.3% at 10. Fire stands, the
 position rules and the crowd shed keep 15.
 
+**A ranged bot near the top of his threat steps out of his reach** (`IsHodirThreatStepOutDue`, user):
+inside his melee range + `_THREAT_STEP_OUT_MARGIN` 2 with `_THREAT_STEP_OUT_SHARE` **90%** of the top
+tank's threat on him, healers included, it walks to the nearest spot `_THREAT_STEP_OUT_CLEAR` 3 past
+his melee range, clear of icicles, that still reaches its target (spell range plus both reaches), so
+breakers and Starlight stands step out too. It breaks a channel and lets a cast finish. Never during
+the Flash Freeze cast, where a bot leaving the shelter is frozen, nor for his victim: stepping out
+would not shed him, only drag him off the hold. Nothing walks such a bot back inside the 2 yd
+ring: a Starlight stand there is rejected (`hodir.starlight` `threat`), a Storm Cloud receiver whose
+rally lies there skips that cloud and its cast hold lifts (`hodir.gather` `threat`), and the tick
+pushes a carrier's own rally straight out from him to melee range + 3, its receivers following.
+
 **Ranged and healers have no home spot.** Nothing in his kit asks them to stand anywhere in
 particular, so `DeriveHodirAnchor` offers a **buff stand or nothing**: Starlight first, since +50%
 haste beats what a fire gives, else the nearest point of a live fire, capped at `_FIRE_STAND_RADIUS`
@@ -142,9 +153,10 @@ itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAG
 block, one each for druid and priest, inside the 8-breaker budget. **While a mage or shaman block
 is up every ranged bot breaks** (up to the 8; user): keeping `_HELPER_BLOCK_MIN_FREE` 2 on him left a
 10-man's three ranged one breaker for four blocks, and its shaman came free a median 17-25 s into a
-cycle, too late for a second cloud (§ Pace). At 25 only a 9-ranged roster changes, to 8 early
-breakers: the eighth takes the second druid block once both mages are free, +17 ranged bot-seconds
-of ice a cycle with no shaman freed sooner (window 63), ~3-4k off 0-3:00. **Once no mage or shaman
+cycle, too late for a second cloud (§ Pace). **Once both mages are free, a breaker that would leave
+fewer than 2 on him takes only a shaman seat** (user): a 9-ranged roster's eighth took the second
+druid block, +17 ranged bot-seconds of ice a cycle with no shaman freed sooner (window 63), ~3-4k off
+0-3:00; 10+ ranged rosters and the 10-man never reach it. **Once no mage or shaman
 block is left the budget drops to `_LATE_BLOCK_BREAKERS` 2, one per druid block, and keeps those 2
 on him** (melee breakers, in a raid with no ranged, keep the floor throughout), since nothing still on ice holds up the next fire
 or cloud: with the drop keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the
@@ -754,16 +766,18 @@ pulses (pulse 4 is the shared one), what the leash's and the fill's dealers
 got (pulse 1-3, 4, 5+, another cloud, none), the clouds per freeze cycle by shaman, in seconds
 after the blocks spawned, and the receivers latched by carrier role: latches, bot-seconds, and their
 damage a second then against their own over the pull (a tank's should read 0); `hodir.gather`
-reads `none`, `wait`, `walk` or `in` (inside release) per
+reads `none`, `wait`, `walk`, `in` (inside release) or `threat` (kept off its rally) per
 bot, `hodir.receiver` the carrier it is latched on or `none`;
 `--rates` gives the damage dealers' rate on Hodir per role by the buffs they held (Storm Power, fire,
 Starlight, alone or together) and their Storm Power bot-seconds over 0-3:00;
 `--aggro` lists each run of his snapshot target on a raider other than a tank from 0:05 (role,
-class, gap to him, length, its stand, a death within 12 s), the melee or swing deaths no run
-covers (he turned and hit between two snapshots), and ranged bot-seconds inside his melee range over
-0-3:00 by stand. A stand reads `shelter` through a Flash Freeze cast, `cloud` while carrying one,
-`gather` while `hodir.gather` reads `walk` or `in`, else `hodir.stand`, which only the position
-node writes, so it goes stale under all three;
+class, gap to him, length, its stand, a step-out or death within 12 s), the melee or swing deaths no
+run covers (he turned and hit between two snapshots), the step-outs (runs of `hodir threat step out`
+acts) by the stand they left with their median threat share (`hodir.stepout`: the share, else
+`none`), the receivers and Starlight stands kept off (`threat`), and ranged bot-seconds inside his
+melee range over 0-3:00 by stand. A stand reads `shelter` through a Flash Freeze cast, `cloud` while
+carrying one, `gather` while `hodir.gather` reads `walk` or `in`, else `hodir.stand`, which only the
+position node writes, so it goes stale under all three;
 `--buffs` adds ranged in a legal fire over the first fire window and 0-3:00, and the fire latch's runs
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
@@ -861,15 +875,16 @@ landed; from the first fire it covers that fire's window to the landing. The pul
 
 ## Still open
 
-- **Ranged pull him inside his melee range.** They stand within its 10.33 yd 127-181 bot-seconds a
-  pull at 25 and 36-72 at 10 (windows 61-63, `--aggro`). At 25, 36-38% of it is breaking a block
+- **Ranged pull him inside his melee range**, which the step-out (above) targets. Before it they stood
+  within its 10.33 yd 127-181 bot-seconds a pull at 25 and 36-72 at 10 (windows 61-63, `--aggro`). At
+  25, 36-38% of it is breaking a block
   (the position node stands down for breakers), 21-23% at a Starlight stand he walked onto, mostly
   3-9 yd from him, not at the stand's edge, and 15% in the Flash Freeze shelter; at 10 the shelter
   holds 24-33%, blocks 15-31%, Starlight 16-25%. 24 of the 27 times he turned on a ranged after the
   opening with both tanks up began inside 10.5 yd, 21 of them on warlocks; three of those died at
   1:04-1:15, and a fourth ranged, walking its Storm Cloud rally, he turned on and killed between two
-  snapshots at 0:59. 8 of all 30 ranged turns began in the shelter during the cast, where a bot
-  stepping out is frozen. `neglect threat` keeps
+  snapshots at 0:59. 8 of all 30 ranged turns began in the shelter during the cast, out of the
+  step-out's reach. `neglect threat` keeps
   dealers casting at any threat, and each Frozen Blows taunt only matches top threat
   ([targeting](#traps)), so a dealer in his reach needs just 10% over the tank, and the rescue taunt
   can meet his taunt DR (below).

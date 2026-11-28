@@ -206,6 +206,15 @@ inline constexpr float ULDUAR_HODIR_LAST_WAVE_HEALTH_PCT = 12.0f;
 
 inline constexpr uint32 ULDUAR_HODIR_LAST_WAVE_CACHE_MS = 30000;
 
+inline constexpr float ULDUAR_HODIR_THREAT_STEP_OUT_SHARE = 0.9f;
+static_assert(ULDUAR_HODIR_THREAT_STEP_OUT_SHARE < 1.1f,
+              "inside his melee range 110% of his victim's threat takes him, so the step-out has to come first");
+
+inline constexpr float ULDUAR_HODIR_THREAT_STEP_OUT_MARGIN = 2.0f;
+inline constexpr float ULDUAR_HODIR_THREAT_STEP_OUT_CLEAR = 3.0f;
+static_assert(ULDUAR_HODIR_THREAT_STEP_OUT_MARGIN < ULDUAR_HODIR_THREAT_STEP_OUT_CLEAR,
+              "a bot that stepped out has to land outside the ring that sends it out");
+
 inline constexpr float ULDUAR_HODIR_TAUNT_HEALTH_FLOOR = 50.0f;
 
 inline constexpr uint32 ULDUAR_HODIR_TANK_DEFENSIVE_HOLD_MS = 1000;

@@ -95,6 +95,15 @@ public:
     bool IsActive() override;
 };
 
+class HodirThreatStepOutTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "hodir threat step out";
+
+    HodirThreatStepOutTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class HodirRedirectThreatTrigger : public Trigger
 {
 public:

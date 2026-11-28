@@ -14,6 +14,7 @@
 #include "HodirStorm.h"
 #include "HodirTanks.h"
 #include "HodirTargets.h"
+#include "HodirThreat.h"
 
 namespace UldHodir
 {
@@ -30,6 +31,12 @@ void TickHodirEncounter(PlayerbotAI* botAI)
 
     if (!IsHodirEngaged(botAI))
         return;
+
+    if (!PlayerbotAI::IsTank(bot))
+    {
+        PushHodirStormRallyOutOfReach(state, botAI, bot);
+        NoteHodirThreatStepOut(botAI, bot);
+    }
 
     if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
         UpdateHodirHold(state, botAI, bot);

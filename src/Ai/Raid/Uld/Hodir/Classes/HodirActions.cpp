@@ -29,6 +29,7 @@
 #include "HodirStorm.h"
 #include "HodirTanks.h"
 #include "HodirTargets.h"
+#include "HodirThreat.h"
 #include "UldScripts.h"
 #include "EncounterHelpers.h"
 #include "ScriptedCreature.h"
@@ -300,6 +301,37 @@ bool HodirTankDefensiveAction::Execute(Event /*event*/)
 
     NoteHodirTankDefensive(botAI, bot);
     return true;
+}
+
+bool HodirThreatStepOutAction::Execute(Event /*event*/)
+{
+    if (bot->IsMovementPreventedByCasting())
+    {
+        if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+            botAI->RequestSpellInterrupt();
+
+        return false;
+    }
+
+    CutShedHop(botAI, bot);
+
+    float const remaining = IsEmptyPosition(_dest) ? 0.0f : bot->GetExactDist2d(&_dest);
+    if (IsEmptyPosition(_dest) || remaining > _destDist + ULDUAR_HODIR_DODGE_SLIP ||
+        !IsHodirThreatStepOutClear(botAI, bot, _dest))
+    {
+        _dest = FindHodirThreatStepOut(botAI, bot);
+        if (IsEmptyPosition(_dest))
+            return false;
+
+        _destDist = bot->GetExactDist2d(&_dest);
+    }
+    else
+        _destDist = std::min(_destDist, remaining);
+
+    ReleaseStalledWalk(botAI, bot);
+    ReleaseWalkElsewhere(botAI, _dest);
+    return MoveTo(bot->GetMapId(), _dest.GetPositionX(), _dest.GetPositionY(), _dest.GetPositionZ(), false, false,
+                  false, false, MovementPriority::MOVEMENT_COMBAT);
 }
 
 Player* HodirRedirectThreatAction::GetRedirectTank()

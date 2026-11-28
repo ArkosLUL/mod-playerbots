@@ -1341,6 +1341,17 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(shares, [("block", 0.75), ("starlight", 0.25)])
         self.assertEqual(hodir.stand_shares([]), (0, []))
 
+    def test_step_out_acts_close_together_are_one_step_out(self):
+        self.assertEqual(hodir.step_out_runs([1000, 1250, 1500, 5000, 3600]), [(1000, 1500), (3600, 5000)])
+        self.assertEqual(hodir.step_out_runs([]), [])
+
+    def test_a_turn_names_the_newest_step_out_before_it(self):
+        runs = [(1000, 1500), (8000, 8500)]
+        self.assertEqual(hodir.stepped_out_before(runs, 9000), 8000)
+        self.assertEqual(hodir.stepped_out_before(runs, 7000), 1000)
+        self.assertIsNone(hodir.stepped_out_before(runs, 500))
+        self.assertIsNone(hodir.stepped_out_before(runs, 30000))
+
     def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
         samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
         self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)
