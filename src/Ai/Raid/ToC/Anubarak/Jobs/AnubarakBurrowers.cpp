@@ -313,7 +313,9 @@ int8 DpsSide(Player* bot, AnubarakState& state)
 
 bool LeftToSideTank(Player* bot, AnubarakState const& state, Creature* burrower)
 {
-    return state.swarm && state.waveLeave && AnubarakHeroic(bot) && !state.swarmBurrowers.count(burrower->GetGUID());
+    ObjectGuid const guid = burrower->GetGUID();
+    return state.lateLeft.count(guid) ||
+           (state.swarm && state.waveLeave && AnubarakHeroic(bot) && !state.swarmBurrowers.count(guid));
 }
 
 Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side)

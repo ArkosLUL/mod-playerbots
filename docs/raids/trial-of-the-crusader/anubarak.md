@@ -667,8 +667,8 @@ wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, a
    to taunt it back (`loose`; with one, BK and BN melee spent 14-35 s each on burrowers no tank held,
    the whole group after one on a healer, the side tank's taunt back in 0.4-0.9 s);
 4. its side's **focus** whenever one qualifies (below), he up or down: no rate test, since a cycle's
-   8 burrowers × 753k and 14 scarabs × 212k are fixed, though what dies in the submerge costs him
-   nothing ([Known gaps](#known-gaps));
+   8 burrowers × 753k and 14 scarabs × 212k are fixed; what dies in the submerge costs him nothing,
+   so phase 1's late wave waits for it (below, [Known gaps](#known-gaps));
 5. once he is up, the nearest leftover scarab, within 10 yd for melee, 30 for ranged ([Adds](#adds):
    their stacks last a minute and every hit refreshes them);
 6. a ranged bot: the other side's focus, reached from where it stands; a melee bot never walks over;
@@ -710,6 +710,12 @@ Mighty hit one from +2.3 s and had both by +4.7 s. The lowest health goes first,
 the pick is kept while it qualifies and stays on the side. One under 10% dies before it submerges (one
 was left at 0.1% in a 2026-10-26 wipe). Shooting only patched ones, side 0's wave 1 lived 39-45 s in a
 2026-10-26 pull, when a 25 s free time off Permafrost still held (the old core's first check at 30 s).
+
+**Phase 1's late wave** (user call 2026-11-28, every difficulty): while a phase 1 lasts and both side
+tanks are usable, a burrower first seen in it with his submerge 35 s off or less (the second wave,
+24-24.5 s before it) is no focus, loose or other-side pick and stays on its side tank (`LeftToSideTank`,
+`anub.lateleft`), so it dies in the submerge. A side tank dead, marked or holding him ends the leave;
+one living into the next phase 1 is picked there like any other.
 
 A **melee** bot takes its focus only with a **stand**: a floor point within 4.5 yd of it and 8 from
 every patch centre, out from its nearest patch, turned up to 100°; one in his melee reach (less 1 yd)
@@ -1522,7 +1528,10 @@ personal burst is unrestricted.
   submerge), a median 1.17M in P1 and 1.04M in P1b on the new (24-24.5 s). The submerge kills the
   rest (0.5-3.0M) on the old core, most of it (1.3-2.4M) on the new, where some lives into the next
   phase 1 in 9 of 30 P1b (up to 1.4M) and 3 of 28 P1c. The settle read in melee range took 0.3M more of wave 4 before the submerge
-  (1.39 to 1.65-1.73M), and P1b fell from 21.7 to 19.8-20.6%.
+  (1.39 to 1.65-1.73M), and P1b fell from 21.7 to 19.8-20.6%. Left for the submerge (user call
+  2026-11-28), the whole wave (3.0M) falls there to the ranged, gathered heroic melee taking only
+  scarabs within 10 yd; before that the wave's last burrower died a median 30 s into its submerge,
+  and some lived into the next phase 1 in 3 of 30 P1b and 11 of 29 P1c (2026-11-28 pools).
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
 - With 4 healers (Z) a side tank holding a burrower goes uncovered while two follow the main tank.
 - A bear tank kiting in Cat Form has cat armour against scarabs, and a Feral Charge can land among bugs
@@ -1651,6 +1660,7 @@ personal burst is unrestricted.
 | `side0`, `side1` | Each side's tank, human included, 0 when none. Per instance |
 | `wave` | Burrower waves seen this pull. Per instance |
 | `bside` | A burrower's side, keyed on the burrower |
+| `lateleft` | 1 while phase 1's late wave leaves a burrower to its side tank, 0 once it doesn't; keyed on the burrower |
 | `dside` | A DPS bot's burrower side, 0 or 1, keyed on the bot: living DPS bots per role by guid, the sides in turn, re-split at each wave |
 | `grip` | 1 a grip went out this pull, 2 while a side waits on a failed one. Per instance |
 | `spot0`, `spot1` | Each side's tank spot, `x,y,z`: its latched patch, else the open spot. Per instance |
@@ -1888,6 +1898,8 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   `dealt` column, humans' part apart), his loss, burrower health taken per wave (`*` on one that came
   up 35 s or less before its phase 1 ended), scarab health taken, and the rest. A fall counts at the
   sample before it, a death at its last sample, so health a burrower's submerge gave back still counts.
+  Per late wave: the longest `lateleft` hold and the focus latches' time on it while its phase 1
+  lasted, then each burrower's death by phase and seconds into it.
 - `--swings`: per phase, role and move pair the walks to one goal, 8+ yd off to another and back within 5
   yd inside 15 s, with yards (CC P2 melee gather/stand 47, P1b side tank ready/follow 42).
 - `--frost`: seconds carrying Permafrost (the 67857 `aura` stream) per group (main, side and other tanks,

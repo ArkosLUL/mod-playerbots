@@ -130,7 +130,9 @@
     anub_arak.py <file> --p1budget   per phase 1 and the submerge after it, in hit points: the raid's damage
                                      dealt with the humans' part, his loss, burrower health taken per wave
                                      with the wave that came up 35 s or less before its phase 1 ended marked,
-                                     scarab health taken, and what is left of the raid's damage
+                                     scarab health taken, and what is left of the raid's damage; per late
+                                     wave its anub.lateleft and focus time while he was up and each
+                                     burrower's death by phase
     anub_arak.py <file> --swarm      phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
                                      tank and non-tank health, the swarm on each and the healers' heals onto
                                      tanks, carriers and others; bot heals it cast onto a non-tank with no
@@ -481,7 +483,8 @@ READ_KEYS = ("toc.progress", "anub.phase", "anub.patch0", "anub.patch1", "anub.s
              "anub.bside", "anub.dside", "anub.gripstep", "anub.sidetank", "anub.kitestage", "anub.kiteplan",
              "anub.gather", "anub.spot0", "anub.spot1", "anub.hstand", "anub.kitemove", "anub.kitepath",
              "anub.kitepred", "anub.relay", "anub.subspot", "anub.saoe", "anub.hbehind", "anub.swarmheal",
-             "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura")
+             "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura",
+             "anub.lateleft")
 SPOT_KEYS = ("anub.spot0", "anub.spot1")
 
 # Read from the source so a retune shows up here without a second edit.
@@ -6071,6 +6074,51 @@ def budget_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     return rows
 
 
+def late_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Per phase 1's late wave, one up BUDGET_LATE_MS or less before that phase 1 ended, with a burrower
+    sampled: the phase 1, the wave and its landing; `left`, the longest any of its burrowers held
+    `anub.lateleft` while that phase 1 lasted, None for a trace without the key; `focus`, the time the focus
+    latches held one of them then; and `deaths`, `(label, ms into that phase)` per burrower in death order,
+    None for one alive at the end."""
+    samples = samples or Samples(trace)
+    spans = phase_spans(trace)
+    waves = wave_starts(trace, samples)
+    lives = burrower_rows(trace, samples)
+    end = pull_end(trace)
+    left_spans = holder_spans(trace, "anub.lateleft", end)
+    latches = [(as_guid(value), start, stop)
+               for _, values in focus_latches(trace) for value, start, stop in values]
+
+    def death_at(died: int | None) -> tuple[str, int] | None:
+        if died is None:
+            return None
+        for lo, hi, _, label in spans:
+            if lo <= died < hi:
+                return label, died - lo
+        return (spans[-1][3], died - spans[-1][0]) if spans else ("pre", died)
+
+    out = []
+    for start, stop, phase, label in spans:
+        if phase != 1:
+            continue
+        for wave, spawn in waves:
+            if not (start <= spawn < stop and stop - spawn <= BUDGET_LATE_MS):
+                continue
+            members = sorted((row for row in lives if wave_of(waves, row["first"]) == wave),
+                             key=lambda row: (row["died"] is None, row["died"] or 0, row["guid"]))
+            if not members:
+                continue
+            guids = {row["guid"] for row in members}
+            left = None
+            if left_spans:
+                left = max((covered([(lo, hi) for held, lo, hi in left_spans.get(guid, []) if held == "1"],
+                                    start, stop) for guid in guids), default=0)
+            focus = covered([(lo, hi) for guid, lo, hi in latches if guid in guids], start, stop)
+            out.append({"label": label, "wave": wave, "spawn": spawn, "left": left, "focus": focus,
+                        "deaths": [death_at(row["died"]) for row in members]})
+    return out
+
+
 def show_p1budget(trace: Trace) -> None:
     print("PHASE 1 BUDGET")
     if not is_toc_anubarak(trace):
@@ -6111,6 +6159,17 @@ def show_p1budget(trace: Trace) -> None:
         elif him is not None:
             line += f"  rest {mill(row['raid'] - him - taken - row['scarabs'])}"
         print(line)
+
+    late = late_wave_rows(trace)
+    if not late:
+        return
+    print("  each late wave while its phase 1 lasted: the longest any of its burrowers held anub.lateleft and the"
+          "\n  focus latches' time on them; then each burrower's death, the phase and seconds into it")
+    for row in late:
+        left = "-" if row["left"] is None else f"{row['left'] / 1000:.1f} s"
+        deaths = ", ".join("alive" if at is None else f"{at[0]} +{at[1] / 1000:.1f}" for at in row["deaths"])
+        print(f"    w{row['wave']:<3} {row['label']:5} {clock(row['spawn']):>9}  left {left}, focus"
+              f" {row['focus'] / 1000:.1f} s; died {deaths}")
 
 
 # ---------------------------------------------------------------------------------------------- frost
@@ -10538,7 +10597,8 @@ SECTIONS = (
      " side spots", show_dps),
     ("p1budget", "per phase 1 and the submerge after it, in hit points: the raid's damage dealt with the humans'"
      " part, his loss, burrower health taken per wave with the wave that came up 35 s or less before its phase 1"
-     " ended marked, scarab health taken, and what is left of the raid's damage", show_p1budget),
+     " ended marked, scarab health taken, and what is left of the raid's damage; per late wave its"
+     " anub.lateleft and focus time while he was up and each burrower's death by phase", show_p1budget),
     ("frost", "seconds carrying Permafrost per group and bot, he up and he down, stints over 3 s with the"
      " bot's target", show_frost),
     ("threat", "per surfaced window: his target by role, time to a tank, drag legs, taunts, threat cap, main"

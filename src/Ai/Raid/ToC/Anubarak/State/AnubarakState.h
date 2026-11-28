@@ -185,6 +185,7 @@ struct BurrowerExit
 {
     uint8 side = 0;
     uint32 seenMs = 0;
+    bool late = false;
 };
 
 struct SideNeed
@@ -347,6 +348,7 @@ struct AnubarakState
     std::unordered_map<ObjectGuid, BurrowerExit> exits;
     bool waveSeen = false;
     uint32 lastWaveMs = 0;
+    RaidObs::ObsGuidSet lateLeft{"anub.lateleft"};
 
     std::unordered_map<ObjectGuid, SettleWatch> settles;
 

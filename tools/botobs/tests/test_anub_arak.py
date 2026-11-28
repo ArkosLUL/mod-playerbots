@@ -35,7 +35,7 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus and tank deaths, the seventh again with max health each phase 1's budget, and the shared fixture shows every
+focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -7173,8 +7173,10 @@ class PhaseOneBudget(unittest.TestCase):
         for rec in records:
             if rec.get("e") == "unit":
                 rec["mhp"] = {BOSS: 1000000, BU0: 100000, BU1: 100000}.get(rec["g"])
+        records += [note(15000, BU1, "anub.lateleft", 1), note(20000, BU1, "anub.lateleft", 0)]
         cls.folder = tempfile.TemporaryDirectory()
         cls.trace = write_trace(cls.folder.name, "649_13_anub-arak_1789500011.ndjson", records)
+        cls.bare = write_trace(cls.folder.name, "649_13_anub-arak_1789500012.ndjson", split_pull())
         cls.rows = ab.budget_rows(cls.trace)
 
     @classmethod
@@ -7202,6 +7204,15 @@ class PhaseOneBudget(unittest.TestCase):
         self.assertIn("    P2     0:20.000   20.0 s  raid 0.00 [0.00]  burrowers 0.01 (w1* 0.01)  scarabs 0.00", text)
         self.assertIn("    P1b    0:40.000   10.0 s  raid 0.20 [0.10]  him 0.28 (28.5%)  burrowers 0.00"
                       "  scarabs 0.00  rest -0.09\n", text)
+        self.assertIn("    w1   P1     0:01.000  left 5.0 s, focus 14.0 s; died P1 +10.0, P2 +0.0\n", text)
+
+    def test_a_late_wave_reads_its_leave_the_focus_while_he_was_up_and_each_death_by_phase(self):
+        self.assertEqual(ab.late_wave_rows(self.trace),
+                         [{"label": "P1", "wave": 1, "spawn": 1000, "left": 5000, "focus": 14000,
+                           "deaths": [("P1", 10000), ("P2", 0)]}])
+
+    def test_a_late_wave_without_the_leave_key_reads_none(self):
+        self.assertEqual([row["left"] for row in ab.late_wave_rows(self.bare)], [None])
 
 
 if __name__ == "__main__":
