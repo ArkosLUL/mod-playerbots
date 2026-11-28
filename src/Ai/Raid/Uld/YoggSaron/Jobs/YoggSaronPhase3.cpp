@@ -201,7 +201,8 @@ bool PetSpellTaunts(SpellInfo const* spellInfo)
 char const* YoggSaronPetAutocastOff(PlayerbotAI* botAI, Pet* pet)
 {
     char const* off = nullptr;
-    if (pet && pet->IsAlive())
+    bool const alive = pet && pet->IsAlive();
+    if (alive)
     {
         for (auto const& [spellId, petSpell] : pet->m_spells)
         {
@@ -222,7 +223,7 @@ char const* YoggSaronPetAutocastOff(PlayerbotAI* botAI, Pet* pet)
     }
 
     if (RaidObs::Active())
-        RaidObs::NoteDerived(botAI->GetBot(), "yogg.petautocast", off ? off : "on");
+        RaidObs::NoteDerived(botAI->GetBot(), "yogg.petautocast", off ? off : alive ? "on" : "none");
 
     return off;
 }

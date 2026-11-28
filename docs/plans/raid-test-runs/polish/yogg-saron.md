@@ -188,10 +188,12 @@ spell` while the encounter is live and the bot's pet has an autocastable spell t
 off (`YoggSaronPetAutocastOff`, `YoggSaronPhase3.cpp:201`), retrying a pet every 10 s; every such spell is one the
 shared action turns on, so the node goes quiet once it ran. Shared code untouched; the root cause stays in the
 warlock and hunter non-combat strategies for every other boss. Same at 10 and 25, normal and hard mode; a human's
-pet is never touched. Probe `yogg.petautocast` (the spell off, or `on`); reader `--pets` (each pet's casts on Yogg
-to 12% by summon time, `summon_split`, test `test_summon_split_counts_idle_pets_by_summon_time`).
+pet is never touched. Probe `yogg.petautocast` (the spell off, `on`, or `none` with no live pet); reader `--pets`
+(each pet's casts on enemies, and on Yogg, to 12% by summon time, `summon_split`, test
+`test_summon_split_counts_idle_pets_by_summon_time`).
 
-**Next window.** `--pets`: pets summoned in the fight idle 0 (window 67: imps 8 of 8, felhunters 20 of 20, hunter
-pets 8 of 16), at 20+ a minute for imps and felhunters; `yogg.petautocast` back to `on` within ~1 s of each summon.
+**Next window.** `--pets`: pets summoned in the fight idle 0 (window 67 by `--pets`: warlock pets 33 of 34, hunter
+pets 11 of 25, ghouls and water elementals 0 of 34, pre-pull 0 of 97), at 20+ a minute for imps and felhunters;
+`yogg.petautocast` back to `on` within ~1 s of each summon.
 B's Yogg fall in the first 110 s up from 63.6k/s, 12% by +150.3 s up from 4 of 10. Guards: draggers killed before the
 heal at most 21 of ~322; no pet on a swinging Crusher's reach more often than window 67 (`yogg.petguard` `pulled`).
