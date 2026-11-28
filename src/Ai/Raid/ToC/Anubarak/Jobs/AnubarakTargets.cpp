@@ -218,13 +218,12 @@ bool MeleeReachesBurrower(Player* bot, AnubarakState const& state, Creature* bur
 Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
 {
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
-    uint32 const now = getMSTime();
     Creature* best = nullptr;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
         auto const owner = owners.find(burrower->GetGUID());
         if (!state.swarmBurrowers.count(burrower->GetGUID()) || owner == owners.end() ||
-            (side >= 0 && owner->second != side) || !IsFocusableBurrower(bot, state, burrower, now) ||
+            (side >= 0 && owner->second != side) || !IsFocusableBurrower(bot, state, burrower) ||
             !MeleeReachesBurrower(bot, state, burrower) || AnubarakBurrowerThreatCapped(bot, burrower))
             continue;
 

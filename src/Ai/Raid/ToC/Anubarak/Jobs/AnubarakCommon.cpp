@@ -263,9 +263,19 @@ bool ReadyInstant(Player* player, uint32 spellId)
            static_cast<int32>(player->GetPower(Powers(info->PowerType)));
 }
 
+uint32 SurfacedSpanMs(AnubarakState const& state)
+{
+    return state.submerges ? ANUBARAK_SURFACED_MS : ANUBARAK_FIRST_SURFACED_MS;
+}
+
+int32 SurfacedLeftMs(AnubarakState const& state, uint32 now)
+{
+    return static_cast<int32>(state.surfacedMs + SurfacedSpanMs(state) - now);
+}
+
 float SurfacedLeftS(AnubarakState const& state, uint32 now)
 {
-    return static_cast<float>(static_cast<int32>(state.surfacedMs + ANUBARAK_SURFACED_MS - now)) / IN_MILLISECONDS;
+    return static_cast<float>(SurfacedLeftMs(state, now)) / IN_MILLISECONDS;
 }
 
 ObjectGuid FirstBotSideTank(Player* bot, ObjectGuid const sides[2])
@@ -353,13 +363,14 @@ bool IsFrostSphereFlying(Unit* sphere)
 bool IsFrostSphereFalling(Unit* sphere)
 {
     return sphere && sphere->IsAlive() && sphere->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE) &&
-           sphere->HasAura(SPELL_FROST_SPHERE) && sphere->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
+           sphere->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && !sphere->HasAura(SPELL_FROST_SPHERE) &&
+           !sphere->HasAura(SPELL_PERMAFROST_MODEL);
 }
 
 bool IsPermafrostPatch(Unit* sphere)
 {
     return sphere && sphere->IsAlive() && sphere->GetEntry() == static_cast<uint32>(ToCNpcs::NPC_FROST_SPHERE) &&
-           !sphere->HasAura(SPELL_FROST_SPHERE);
+           !sphere->HasAura(SPELL_FROST_SPHERE) && sphere->HasAura(SPELL_PERMAFROST_MODEL);
 }
 
 std::vector<Creature*> GetFrostSpheres(Player* bot)

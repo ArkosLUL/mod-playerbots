@@ -269,6 +269,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AnubarakSendChamberTriggerAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak send chamber trigger";
+
+    AnubarakSendChamberTriggerAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
 class AnubarakDemonicCircleAction : public MovementAction
 {
 public:

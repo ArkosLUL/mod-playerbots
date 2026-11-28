@@ -33,6 +33,7 @@ namespace ToCAnubarak
 {
 inline constexpr uint32 SPELL_FROST_SPHERE = 67539;
 inline constexpr uint32 SPELL_PERMAFROST = 66193;
+inline constexpr uint32 SPELL_PERMAFROST_MODEL = 66185;
 inline constexpr uint32 SPELL_PENETRATING_COLD = 66013;
 inline constexpr uint32 SPELL_SHADOW_STRIKE = 66134;
 inline constexpr uint32 SPELL_EXPOSE_WEAKNESS = 67721;
@@ -67,16 +68,17 @@ inline constexpr float ANUBARAK_SWARM_MELEE_REACH_MARGIN = 0.25f;
 inline constexpr float ANUBARAK_SWARM_MELEE_PATCH_CLEARANCE = 7.9f;
 
 inline constexpr uint8 ANUBARAK_BURROWERS_PER_SIDE = 2;
-inline constexpr uint32 ANUBARAK_WAVE_FIRST_MS = 5000;
+inline constexpr uint32 ANUBARAK_WAVE_FIRST_PULL_MS = 11000;
+inline constexpr uint32 ANUBARAK_WAVE_FIRST_EMERGE_MS = 5000;
 inline constexpr uint32 ANUBARAK_WAVE_INTERVAL_MS = 45000;
 inline constexpr uint32 ANUBARAK_WAVE_GAP_MS = 10000;
 inline constexpr uint32 ANUBARAK_WAVE_READY_MS = 8000;
-inline constexpr uint32 ANUBARAK_SURFACED_MS = 80000;
-inline constexpr uint32 ANUBARAK_SUBMERGED_MS = 62000;
+inline constexpr uint32 ANUBARAK_FIRST_SURFACED_MS = 80000;
+inline constexpr uint32 ANUBARAK_SURFACED_MS = 74500;
+inline constexpr uint32 ANUBARAK_SUBMERGED_MS = 66300;
 inline constexpr float ANUBARAK_FOCUS_OFF_FROST_PCT = 10.0f;
 inline constexpr uint32 ANUBARAK_FOCUS_SETTLE_MS = 4000;
 inline constexpr uint32 ANUBARAK_FOCUS_STACKS = 6;
-inline constexpr uint32 ANUBARAK_BURROWER_FREE_MS = 25000;
 
 inline constexpr uint32 ANUBARAK_SIDE_DEFENSIVE_STACKS = 5;
 inline constexpr float ANUBARAK_SIDE_DEFENSIVE_PCT = 50.0f;
@@ -114,7 +116,7 @@ inline constexpr float ANUBARAK_SPIKE_LANE_HALF_WIDTH_FAST = 10.0f;
 inline constexpr float ANUBARAK_SPIKE_LANE_CLEARANCE_FAST = 12.0f;
 inline constexpr float ANUBARAK_SPIKE_DODGE_SEARCH = 30.0f;
 inline constexpr float ANUBARAK_INTERRUPT_RANGE = 30.0f;
-inline constexpr uint32 ANUBARAK_SUBMERGE_PREP_MS = 65000;
+inline constexpr int32 ANUBARAK_SUBMERGE_PREP_LEFT_MS = 15000;
 
 inline constexpr float ANUBARAK_DRAG_START = 8.0f;
 inline constexpr float ANUBARAK_DRAG_DONE = 4.0f;
@@ -173,12 +175,15 @@ constexpr float ANUBARAK_PIT_CEILING_Z = 200.0f;
 
 constexpr float ANUBARAK_TANK_STEP_SEARCH = 15.0f;
 
-const Position ANUBARAK_SPHERE_HOMES[] = {{786.64f, 108.25f, 142.6f}, {806.84f, 150.59f, 142.6f},
-                                          {759.14f, 163.97f, 142.6f}, {744.37f, 119.52f, 142.6f},
-                                          {710.02f, 120.82f, 142.6f}, {706.64f, 161.53f, 142.6f}};
+const Position ANUBARAK_SPHERE_HOMES[] = {{779.80f, 150.66f, 142.6f}, {736.02f, 113.42f, 142.6f},
+                                          {712.57f, 160.99f, 142.6f}, {701.43f, 126.47f, 142.6f},
+                                          {747.92f, 155.09f, 142.6f}, {769.63f, 121.10f, 142.6f}};
 
-constexpr uint8 ANUBARAK_TANK_HOME_NORTH = 1;
-constexpr uint8 ANUBARAK_TANK_HOME_SOUTH = 0;
+constexpr uint8 ANUBARAK_TANK_HOME_NORTH = 0;
+constexpr uint8 ANUBARAK_TANK_HOME_SOUTH = 5;
+
+constexpr uint32 ANUBARAK_CHAMBER_TRIGGER = 5475;
+constexpr uint32 ANUBARAK_CHAMBER_TRIGGER_RESEND_MS = 1000;
 
 constexpr float ANUBARAK_REFILL_MAX = 30.0f;
 constexpr float ANUBARAK_REFILL_FLOOR = 45.0f;
@@ -247,6 +252,8 @@ std::vector<Position> PatchPositions(Player* bot, AnubarakState const& state);
 bool GatherCentre(Player* bot, AnubarakState const& state, Position& out);
 AnubarakPursuit::Point ToPoint(Position const& pos);
 bool ReadyInstant(Player* player, uint32 spellId);
+uint32 SurfacedSpanMs(AnubarakState const& state);
+int32 SurfacedLeftMs(AnubarakState const& state, uint32 now);
 float SurfacedLeftS(AnubarakState const& state, uint32 now);
 ObjectGuid FirstBotSideTank(Player* bot, ObjectGuid const sides[2]);
 ObjectGuid PickupGuid(Player* bot, AnubarakState const& state);

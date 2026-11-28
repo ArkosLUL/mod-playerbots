@@ -304,19 +304,21 @@ void PassHorizonCoversTheRun()
     CHECK(full.spikeArriveS[0] > 6.0f);
 }
 
-// The heroic tank pair from the east homes (AnubLocs 6 north, 5 south): pulled to 30 apart, then in to the
-// navprobe-clean 45 yd ring, the spots the refills already used
-void EastPairLandsOnTheRing()
+void PairSpotsPullInToThirtyAndTheRing()
 {
     using AnubarakPursuit::PairSpots;
 
-    auto const spots = PairSpots({806.84f, 150.59f}, {786.64f, 108.25f}, 30.0f, ROOM_CENTER, 45.0f);
-    CHECK(Near(spots[0].x, 789.6f, 0.2f) && Near(spots[0].y, 141.1f, 0.2f));
-    CHECK(Near(spots[1].x, 786.4f, 0.2f) && Near(spots[1].y, 117.5f, 0.2f));
-    CHECK(AnubarakPursuit::Dist(spots[0], ROOM_CENTER) <= 45.01f);
-    CHECK(AnubarakPursuit::Dist(spots[1], ROOM_CENTER) <= 45.01f);
+    auto const east = PairSpots({779.80f, 150.66f}, {769.63f, 121.10f}, 30.0f, ROOM_CENTER, 45.0f);
+    CHECK(Near(east[0].x, 779.6f, 0.1f) && Near(east[0].y, 150.1f, 0.1f));
+    CHECK(Near(east[1].x, 769.8f, 0.1f) && Near(east[1].y, 121.7f, 0.1f));
+    CHECK(Near(AnubarakPursuit::Dist(east[0], east[1]), 30.0f, 0.01f));
 
-    // Already close and inside the ring: left where they are
+    auto const far = PairSpots({806.84f, 150.59f}, {786.64f, 108.25f}, 30.0f, ROOM_CENTER, 45.0f);
+    CHECK(Near(far[0].x, 789.6f, 0.2f) && Near(far[0].y, 141.1f, 0.2f));
+    CHECK(Near(far[1].x, 786.4f, 0.2f) && Near(far[1].y, 117.5f, 0.2f));
+    CHECK(AnubarakPursuit::Dist(far[0], ROOM_CENTER) <= 45.01f);
+    CHECK(AnubarakPursuit::Dist(far[1], ROOM_CENTER) <= 45.01f);
+
     auto const close = PairSpots({745.0f, 147.0f}, {745.0f, 123.0f}, 30.0f, ROOM_CENTER, 45.0f);
     CHECK(Near(close[0].y, 147.0f, 0.01f) && Near(close[1].y, 123.0f, 0.01f));
 }
@@ -661,7 +663,7 @@ int main()
     EdgeBeatsTheSlow();
     SpikeBetweenKiterAndPatches();
     PassHorizonCoversTheRun();
-    EastPairLandsOnTheRing();
+    PairSpotsPullInToThirtyAndTheRing();
     TeleportBuysByTheCircle();
     EscortPostsKeepOffTheChase();
     TrackClearReadsEveryLeg();

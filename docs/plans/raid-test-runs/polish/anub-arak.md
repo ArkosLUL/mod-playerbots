@@ -8,6 +8,18 @@ rounds: `history/anub-arak.md`.
 
 ## State
 
+**Core sync (2026-11-28, core `36aa5ea3b`; every window below ran on the
+core before it).** These State facts no longer hold: he submerges 80 s
+after the engage but 74.5 s after each emerge, for 66.3 s; waves come 11 s
+and 56 s into the first phase 1, 5 s and 50 s into later ones, so the late
+wave (Q10) lands 24-24.5 s before the submerge; a burrower off Permafrost
+under 80% submerges from 1.6 s after its spawn or emerge, not 30 s, so the
+strategy dropped the 25 s free time; Shadow Strike is one burrower at a
+time, 30 s after the pull and every 30.5 s, from him; Penetrating Cold
+runs through phase 2; the sphere homes moved (heroic's east pair is now
+homes 0 and 5); a bot-only raid must send his chamber areatrigger 5475
+itself before he can be pulled. See the boss doc.
+
 **Setup.** Trace slug `anub-arak`, raid `toc`, DC scenario `totc-anubarak` (3
 tanks at 25 and 10, 4 healers at 25, 2 at 10). Since window 54 a window pulls
 each pool `toc1`-`toc30` once (design by (n-1) mod 3, ten per design); a trace's

@@ -58,6 +58,8 @@ bool AnubarakTankNeedsRescueTrigger::IsActive()
 
 bool AnubarakLustDueTrigger::IsActive() { return GetAnubarakLust(botAI) != nullptr; }
 
+bool AnubarakChamberTriggerDueTrigger::IsActive() { return AnubarakChamberTriggerDue(botAI); }
+
 bool AnubarakPursuedBySpikeTrigger::IsActive()
 {
     return AnubarakEngaged(botAI) && bot->HasAura(SPELL_MARK);

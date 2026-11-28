@@ -154,6 +154,7 @@ void DefineAnubarak(EncounterBuilder& e)
 
     e.Node<AnubarakLustDueTrigger, AnubarakLustAction>(ACTION_EMERGENCY + 1);
 
+    e.Node<AnubarakChamberTriggerDueTrigger, AnubarakSendChamberTriggerAction>(ACTION_RAID + 8);
     e.Node<AnubarakKiteCatDropTrigger, AnubarakKiteCatDropAction>(ACTION_RAID + 7.5f);
     e.Node<AnubarakSideTankDeadTrigger, AnubarakBattleResSideTankAction>(ACTION_RAID + 7);
     e.Node(

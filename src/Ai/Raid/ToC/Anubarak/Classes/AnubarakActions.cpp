@@ -735,6 +735,8 @@ bool AnubarakLustAction::Execute(Event /*event*/)
     return lust && botAI->CastSpell(lust, bot);
 }
 
+bool AnubarakSendChamberTriggerAction::Execute(Event /*event*/) { return SendAnubarakChamberTrigger(botAI); }
+
 bool AnubarakDemonicCircleAction::Execute(Event /*event*/)
 {
     if (!AnubarakDemonicCircleDue(botAI))

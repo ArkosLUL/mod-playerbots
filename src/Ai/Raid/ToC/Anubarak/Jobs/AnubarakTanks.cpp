@@ -38,7 +38,7 @@ constexpr uint32 ANUBARAK_PUSH_LIVE_MS = 3000;
 
 constexpr float ANUBARAK_SUBMERGE_SPOT_SEARCH = 40.0f;
 constexpr float ANUBARAK_SUBMERGE_SPOT_FLOOR = 40.0f;
-constexpr uint32 ANUBARAK_SUBMERGE_FAR_SEARCH_MS = 40000;
+constexpr int32 ANUBARAK_SUBMERGE_FAR_SEARCH_LEFT_MS = 40000;
 constexpr float ANUBARAK_SUBMERGE_FAR_RINGS[] = {45.0f, 40.0f, 35.0f};
 constexpr uint32 ANUBARAK_SUBMERGE_FAR_HEADINGS = 24;
 constexpr float ANUBARAK_SUBMERGE_FAR_MIN = 50.0f;
@@ -483,7 +483,7 @@ bool GetAnubarakSubmergeSpot(Player* bot, Position& out)
     bool const heroic = state && AnubarakHeroic(bot);
     uint32 const now = getMSTime();
     if (!state || state->phaseValue != AnubarakPhase::Surface ||
-        getMSTimeDiff(state->surfacedMs, now) < (heroic ? ANUBARAK_SUBMERGE_FAR_SEARCH_MS : ANUBARAK_SUBMERGE_PREP_MS))
+        SurfacedLeftMs(*state, now) > (heroic ? ANUBARAK_SUBMERGE_FAR_SEARCH_LEFT_MS : ANUBARAK_SUBMERGE_PREP_LEFT_MS))
         return false;
 
     std::vector<Position> patches;
@@ -503,7 +503,7 @@ void RefreshSubmergeSpot(Player* bot, AnubarakState* state)
     bool const heroic = AnubarakHeroic(bot);
     uint32 const now = getMSTime();
     if (state->phaseValue != AnubarakPhase::Surface ||
-        getMSTimeDiff(state->surfacedMs, now) < (heroic ? ANUBARAK_SUBMERGE_FAR_SEARCH_MS : ANUBARAK_SUBMERGE_PREP_MS))
+        SurfacedLeftMs(*state, now) > (heroic ? ANUBARAK_SUBMERGE_FAR_SEARCH_LEFT_MS : ANUBARAK_SUBMERGE_PREP_LEFT_MS))
         return;
 
     std::vector<Position> patches;

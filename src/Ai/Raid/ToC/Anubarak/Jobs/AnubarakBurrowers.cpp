@@ -105,17 +105,6 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
     }
 }
 
-int32 FreeMsLeft(AnubarakState const& state, Creature* burrower, uint32 now)
-{
-    auto const exit = state.exits.find(burrower->GetGUID());
-    if (exit == state.exits.end() || exit->second.down || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-        UnitOnPermafrost(burrower))
-        return -1;
-
-    uint32 const up = getMSTimeDiff(exit->second.upMs, now);
-    return up < ANUBARAK_BURROWER_FREE_MS ? static_cast<int32>(ANUBARAK_BURROWER_FREE_MS - up) : -1;
-}
-
 bool HeldByTank(Creature* burrower, bool& stacked)
 {
     Unit* victim = burrower->GetVictim();
@@ -148,7 +137,7 @@ bool BurrowerSettled(Player* bot, AnubarakState const& state, Creature* burrower
 }
 }
 
-bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower, uint32 now)
+bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower)
 {
     if (!burrower || !burrower->IsAlive() || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
         return false;
@@ -156,8 +145,7 @@ bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burr
     if (burrower->GetHealthPct() < ANUBARAK_FOCUS_OFF_FROST_PCT)
         return true;
 
-    return BurrowerSettled(bot, state, burrower) &&
-           (UnitOnPermafrost(burrower) || FreeMsLeft(state, burrower, now) >= 0);
+    return BurrowerSettled(bot, state, burrower) && UnitOnPermafrost(burrower);
 }
 
 std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state)
@@ -330,7 +318,6 @@ bool LeftToSideTank(Player* bot, AnubarakState const& state, Creature* burrower)
 
 Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side)
 {
-    uint32 const now = getMSTime();
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     auto const onSide = [&](Creature* burrower)
     {
@@ -339,35 +326,20 @@ Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side)
     };
 
     Creature* best = nullptr;
-    int32 bestFree = -1;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
     {
-        if (!onSide(burrower) || LeftToSideTank(bot, state, burrower) ||
-            !IsFocusableBurrower(bot, state, burrower, now))
+        if (!onSide(burrower) || LeftToSideTank(bot, state, burrower) || !IsFocusableBurrower(bot, state, burrower))
             continue;
 
-        int32 const free = FreeMsLeft(state, burrower, now);
         float const pct = burrower->GetHealthPct();
-        bool better = !best;
-        if (best && (free >= 0) != (bestFree >= 0))
-            better = free >= 0;
-        else if (best && free >= 0 && free != bestFree)
-            better = free < bestFree;
-        else if (best)
-            better = pct < best->GetHealthPct() ||
-                     (!(best->GetHealthPct() < pct) && burrower->GetGUID() < best->GetGUID());
-
-        if (better)
-        {
+        if (!best || pct < best->GetHealthPct() ||
+            (!(best->GetHealthPct() < pct) && burrower->GetGUID() < best->GetGUID()))
             best = burrower;
-            bestFree = free;
-        }
     }
 
     RaidObs::ObsValue<ObjectGuid>& latch = side == 0 ? state.focus0 : state.focus1;
     Creature* latched = ResolveCreature(bot, latch.Get());
-    if (onSide(latched) && IsFocusableBurrower(bot, state, latched, now) &&
-        (bestFree < 0 || FreeMsLeft(state, latched, now) >= 0))
+    if (onSide(latched) && IsFocusableBurrower(bot, state, latched))
         return latched;
 
     latch = best ? best->GetGUID() : ObjectGuid::Empty;
