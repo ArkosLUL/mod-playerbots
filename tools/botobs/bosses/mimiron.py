@@ -899,8 +899,6 @@ def bomb_rows(trace: Trace) -> list[dict]:
 
 
 def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -> str | None:
-    """Where a phase 2 melee or tank bomb escape leg ends against the screens it runs: the wedge's half of
-    VX-001, the other p2melee clump's 45 degrees, or the bot's own side."""
     if trace.role(rec["g"]) not in ("melee", "tank") or not phase_at(spans, rec["t"]).startswith("P2"):
         return None
     units = samples.before(rec["t"])

@@ -363,8 +363,6 @@ class FallbackPull(unittest.TestCase):
         self.assertIn("melee and tank dodges ending on the wedge's half of VX-001 2 of 2", out.getvalue())
 
 
-# A phase 2 bomb west of VX-001 with the wedge east (Agony's slot at bearing 0), so the melee back is
-# west: Shadow's clump sits at 135, Bulwark's at 225, and their escapes land on each side of that.
 def bomb_side_snap(when: int) -> dict:
     rows = [[VX, 0.0, 0.0, 364.0, 0.0, 90.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0]]
     for guid, (x, y) in {AGONY: (20.0, 0.0), TREE: (0.0, 22.0), SHADOW: (-6.0, 6.0),
