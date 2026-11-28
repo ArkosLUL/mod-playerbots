@@ -1797,3 +1797,63 @@ pair kills there. `--stars`: `drainwait` in the window timeline and wave 2's sta
 killed at 167-175; dead to star deaths 0-22 s before Big Bang 2's cast under 11. Watch: an extra raid-wide explosion
 per cast from the pair kill (star explosion deaths, w57 88), under-stars released `late` for Big Bang 2 (the pair
 kill takes the team off the bulk), and a raid entering Big Bang 2's void just after wave 2's drain explosion.
+
+## Round 24 (2026-11-27, window 59 build 9dcd80ed2: round 23)
+
+**Data.** `window59-algalon.md` (30 pulls, uld1-uld30) and `window57-algalon.md` for like counts; every pull of both
+windows' `--deaths`, `--phases`, `--stars`, `--pairhole`, `--collateral`, and w59's `--verdict`, `--bigbang`.
+Scratch `alg24/`: P1 deaths per Big Bang cycle segment, star explosions under 2.5 s apart, wave 2's star's death,
+early under-star releases with the finisher's share.
+
+Deaths per pull: the compositions table in State (window report for the list). P1 deaths by segment, w57 → w59:
+Big Bang 1's approach 7 → 7, after Big Bang 1 11 → 33, Big Bang 2's approach 18 → 60 (star 11 → 43, C 6 → 30),
+its cast 33 → 61, after it 55 → 110, Big Bang 3's approach 37 → 69.
+
+**Stop rules.** Not polished (A 3, B 5, C 0 of 10). Berserk not picked (a fourth pick calls stuck). The pick below
+is a first: the finisher's own overshoot stood as a lead since r16.
+
+**Verdict on round 23.**
+
+- Q7, the pair star: held on its mechanic. `--pairhole` (86 P1 casts): nearest hole over 43 yd 16 → 9 (A 6 → 3,
+  B 6 → 1, C 4 → 5), tank hits there 24 → 12, all tank Big Bang hits 42 → 20, tanks dead 20 → 7. Aim ≤ 5 not met:
+  Big Bang 2 still 5 (uld7, 12, 24, 28 at 46-61 yd). Big Bang 1's pair star dies by `urgent`, `deadline` or `open`
+  24-46 s before the cast; Big Bang 2's mostly after it (`under`/`gap`/`smashrecovery` 30-50 s after): latched at
+  wave 3's spawn (cast − 44), its kill collides with the meteor (cast − 22), `smashrecovery` and wave 2's death
+  (± 8 s of cast − 4). Before the cast only uld17 (`pair` 36.8 s before), uld1 (`open`, 14 under, 6 dead) and
+  uld20 (`deadline`, 13 under, 2 dead).
+- Q8, `drainwait`: shows in the timeline; wave 2's star drained at P1 + 173.5-177.6 in 7 pulls (uld3, 9, 12, 13, 18,
+  27, 29), elsewhere killed `open` at 120-150 or `deadline` at 142-175. Its own explosion cost 8 dead outside
+  collisions (w57's kills 13). Its target missed: star dead 0-22 s before Big Bang 2's cast 11 → 43. One build, so
+  no regression call; the deaths came from what landed beside the drain death, below.
+
+**Picked: under-stars the finisher shoots under their band (Big Bang 2's approach).** Bug: the finisher is meant to
+take the last ticks to the line; the line cut (`StopCastsAtLine`, `AlgalonUnder.cpp:432`) interrupts casts,
+channels and Auto Shot but an instant lands whole.
+
+- uld3 (C): star 1876 handed to the hunter Uldzak at 3:13.1 at 36.3%; at 3:20.7 17.1%, then Kill Shot 8.5%, Auto
+  Shot 2.0%, Steady Shot 1.9% → 4.5%, released `early` 3:21.5 (5.1 s before the cast). Wave 2's star drained at
+  3:23.6; 1876 went off 0.7 s later on 18 under the line: 10 dead, wipe.
+- uld15 (C): wave 2's star chewed at 3:15.6; 1851's finisher Kill Shot 8.2% took it 18.2 → 10.0% at 3:18.3
+  (`early` at 7%); it drained at 3:24.6, 9 s after, on 16 under: 8 dead, wipe.
+- Chimera Shot 2.9-3.8% in the finisher's share released uld24 1876 and 1877 and uld27 1878 21-33 s before the
+  cast (their deaths at P1 + 166-168 as `deadline` kills, 1 dead each). A finisher instant in the share of
+  `early` releases: w59 11 of 25 (Explosive Shot 5, Chimera 3, Kill Shot 2, Aimed 1), w57 15 of 32.
+- New reader rows show the finisher's own damage per finish: uld3's 1876 finish 36.3 → 4.5% was Kill Shot 8.5%,
+  Auto Shot 7.4%, Steady Shot 5.0%; finishes elsewhere carry Arcane, Chimera and Explosive Shot 2-4%.
+
+**Fix.** `AlgalonTargetGuardMultiplier` (`AlgalonMultipliers.cpp:135`) holds any instant (no cast time, not a
+channel, not Auto Shot or a wand) the finisher aims at its finish star (`IsAlgalonFinishing`,
+`AlgalonStars.cpp:709`); its Steady Shot and Auto Shot go on, and the line cut stops those. Finishes mostly end
+15-50 s before the cast at +1-2 %/s of the finisher's own (uld3's 5 s before); a hunter without Kill Shot needs
+~5 s more for its 8%. Bots only (the finisher is always a bot), 10 and 25 alike. Shared code: none. Reader:
+`--stars` bulk finishes list the finisher's own damage by spell (`bulk_finishes` `own`, test `UnderFinish`).
+`docs/raids/ulduar/algalon.md` Bulk bullet records it.
+
+**Not picked.** A pair kill on a drained raid (uld1, uld20: 8 dead; r23 lets health never hold it, and holding it
+leaves Big Bang 2's tanks without a hole); the uld18 deadline kill landing 0.9 s before the pair star's drain (a
+splash release); Big Bang 2's pair star dying after the cast; uld16's Ascend.
+
+**Next window should show.** `--stars`: no Kill Shot, Chimera, Aimed, Arcane or Explosive Shot in any bulk finish's
+`its own`; `early` releases with a finisher instant in their share near 0 (w59 11 of 25); Big Bang 2's approach
+star dead well under 43 (aim ≤ 15), no C wipe there from an `early` under-star. Watch: under-stars `above` their
+band at the cast (w59 4), finishes still running at the cast.
