@@ -1254,3 +1254,55 @@ carrier's rally works as now.
 **Next window should show:** no strategy change; nothing to judge for Hodir until the user answers.
 
 **Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests only).
+
+## Round 16 (2026-11-28, on Custom c6a6c3b46)
+
+**Data.** No new Hodir pulls: `window61-hodir.md` (25n) and `window61b-hodir.md` (10n), both on `26ff1522a`, as
+read in R15 (deaths per pull there). This round builds the user's R15 answers. Scratch: the fill sized on both
+windows' traces (per non-tank cloud before 3:00, dealers lacking Storm Power within 15 yd of the carrier at
+landing against its landing charges, and those 15-30 yd out).
+
+**Stop rules.** As R15: 25n polished (cache A 8, B 9, C 8 of 10, every pool valid); the 10n check fails on the
+cache (A 1, B 0, C 1). Not stuck: the 10-man cache is picked for the second round, the first with a fix.
+
+**Verdict on R15:** reader only, no build to judge; `--rates` gave the R15 sizing.
+
+**Failure picked: the 10-man cache** (root cause in R15: Storm Power held 21% of dealers' time against 45% at
+25, from one breaker at a time and a leash short of the charges).
+
+**Fix** (user R15 Q1 (b), Q2 (b)):
+- `HodirTargets.cpp` `GetHodirAssignedHelperBlock`: the `_HELPER_BLOCK_MIN_FREE` floor applies only when no mage
+  or shaman block is up, or when the breakers are melee (a raid with no ranged); otherwise the budget is
+  min(8, seats). A 10-man's three ranged go mage, then shaman, then one on the druid block; at 25 only C (9
+  ranged) changes, 8 early breakers instead of 7.
+- `HodirStorm.cpp` `LatchHodirStormReceivers`: each non-tank cloud new in the pass keeps `open`, its stack
+  amount at landing less the dealers lacking Storm Power the 15 yd pass latched on it (holders latched within
+  15 do not count); then the nearest dealers lacking Storm Power that no live cloud holds and no landed cloud's
+  15 yd took are latched while within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 of its rally, until `open` is 0. They
+  walk in for the shared pulse as every receiver does. `HodirCommon.h` gains the constant.
+- Reader `--storm`: per cloud `fill N/M` (dealers lacking it 15-30 yd from the carrier at landing whose
+  `hodir.receiver` named it within 2 s, and of them buffed by it), and a fill line with their fates. `latched_on`
+  with a test in `tests/test_botobs.py`. Boss doc: the breaker and receiver paragraphs, § Pace 10-man,
+  "What a trace answers".
+
+**The fill at 25 is wider than R15 said.** On these traces it fires on 70 of 81 non-tank 10n clouds before 3:00
+(~3.7 latches a pull) and on 150 of 285 at 25 (~11.2 a pull), not only the ~20% that time out (R15 Q2's figure).
+A 25-man cloud can still be spent by healers or the last pulse, so some fill walks there may come back empty.
+Replayed in landing order with latches kept: ~80% of the fill's latches at 10 and ~2/3 at 25 cross groups (a ranged
+bot to a melee carrier, a melee one to a ranged or healer carrier), and 35 of 353 at 25 (~1.2 a pull) take a dealer
+within 15 yd of a second cloud's carrier landing within 3 s; that cloud's leash then comes up short.
+
+**Next window should show** (10n judges R16, 25n must hold):
+- 10n `--blocks`: mage blocks free ~5 s and shaman ~9 s into a cycle (R15: 16 / 11 / 12 and 25 / 17 / 21 s).
+  `--storm`: two clouds in cycles whose shaman freed by ~12 s, ~5+ clouds before 3:00 (3.6); fill ~4+ latches a
+  pull, most buffed; clouds timed out with charges left well under 58 of 111; Storm Power a cloud to dealers over
+  2.1. `--rates`: dealers' Storm Power share over 21%. Pace median over 50.8k (R15 sized +5-9k). Then R15 Q3.
+- 25n: cache 8+ of 10 per composition. `--storm` fill ~11 a pull with fates mostly buffed, not `none`; `--walk`
+  melee out of reach not over 28-31%. If the cache drops with the fill's fates mostly `none`, the fill at 25 is
+  the first suspect.
+
+**10/25, modes, player.** Both read who is present (ranged count, the cloud's charges at landing), not the raid
+size; hard mode is only the timer. A player dealer is latched and counted like a bot, and block seats stay as
+before.
+
+**Shared code touched:** none (`tests/test_botobs.py` gains a Hodir test only).

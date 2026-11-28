@@ -1316,6 +1316,24 @@ class HodirReader(unittest.TestCase):
                          [(1000, 1250, 1), (1250, 1500, 2), (1500, 2000, 1), (2000, 2500, 2)])
         self.assertEqual(hodir.victim_stints(samples, 5000, 6000), [])
 
+    def test_turns_count_only_raiders_past_the_opening(self):
+        stints = [(1000, 4000, 7), (4000, 9000, 1), (9000, 9250, 7), (9250, 12000, 2), (12000, 13000, 0)]
+        self.assertEqual(hodir.turned_on(stints, {7}, 5000), [(9000, 9250, 7)])
+        self.assertEqual(hodir.turned_on(stints, set(), 0), [])
+
+    def test_a_probe_reads_its_newest_value(self):
+        marks = [(1000, "fire"), (4000, "block"), (9000, "starlight")]
+        self.assertIsNone(hodir.mark_at(marks, 999))
+        self.assertEqual(hodir.mark_at(marks, 4000), "block")
+        self.assertEqual(hodir.mark_at(marks, 8999), "block")
+        self.assertIsNone(hodir.mark_at([], 5000))
+
+    def test_stand_shares_sum_by_stand_largest_first(self):
+        whole, shares = hodir.stand_shares([(250, "block"), (250, "starlight"), (500, "block")])
+        self.assertEqual(whole, 1000)
+        self.assertEqual(shares, [("block", 0.75), ("starlight", 0.25)])
+        self.assertEqual(hodir.stand_shares([]), (0, []))
+
     def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
         samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
         self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)
