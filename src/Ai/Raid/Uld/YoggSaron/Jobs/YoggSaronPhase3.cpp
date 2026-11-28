@@ -34,6 +34,7 @@
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
+#include "Pet.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -178,6 +179,52 @@ char const* YoggSaronWarlockSummon(PlayerbotAI* botAI)
             return summon;
 
     return nullptr;
+}
+
+namespace
+{
+bool PetSpellDamages(SpellInfo const* spellInfo)
+{
+    return spellInfo->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE) || spellInfo->HasEffect(SPELL_EFFECT_WEAPON_DAMAGE) ||
+           spellInfo->HasEffect(SPELL_EFFECT_WEAPON_DAMAGE_NOSCHOOL) ||
+           spellInfo->HasEffect(SPELL_EFFECT_NORMALIZED_WEAPON_DMG) ||
+           spellInfo->HasEffect(SPELL_EFFECT_WEAPON_PERCENT_DAMAGE);
+}
+
+bool PetSpellTaunts(SpellInfo const* spellInfo)
+{
+    return spellInfo->HasAura(SPELL_AURA_MOD_TAUNT) || spellInfo->HasEffect(SPELL_EFFECT_ATTACK_ME) ||
+           spellInfo->HasEffect(SPELL_EFFECT_THREAT);
+}
+}
+
+char const* YoggSaronPetAutocastOff(PlayerbotAI* botAI, Pet* pet)
+{
+    char const* off = nullptr;
+    if (pet && pet->IsAlive())
+    {
+        for (auto const& [spellId, petSpell] : pet->m_spells)
+        {
+            if (petSpell.state == PETSPELL_REMOVED)
+                continue;
+
+            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+            if (!spellInfo || !spellInfo->IsAutocastable() || !PetSpellDamages(spellInfo) ||
+                PetSpellTaunts(spellInfo))
+                continue;
+
+            if (std::find(pet->m_autospells.begin(), pet->m_autospells.end(), spellId) == pet->m_autospells.end())
+            {
+                off = spellInfo->SpellName[0];
+                break;
+            }
+        }
+    }
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(botAI->GetBot(), "yogg.petautocast", off ? off : "on");
+
+    return off;
 }
 
 namespace

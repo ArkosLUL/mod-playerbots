@@ -11,6 +11,7 @@
 
 class Creature;
 class GameObject;
+class Pet;
 class Player;
 class PlayerbotAI;
 class Spell;
@@ -31,6 +32,7 @@ bool YoggSaronPetLeftoverSpent(PlayerbotAI* botAI, Unit* tentacle);
 Unit* YoggSaronMortalStrikeTarget(PlayerbotAI* botAI, char const*& reason);
 
 char const* YoggSaronWarlockSummon(PlayerbotAI* botAI);
+char const* YoggSaronPetAutocastOff(PlayerbotAI* botAI, Pet* pet);
 
 char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg);
 

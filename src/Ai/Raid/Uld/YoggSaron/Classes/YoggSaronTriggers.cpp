@@ -381,6 +381,24 @@ bool YoggSaronWarlockPetTrigger::IsActive()
     return summon && botAI->CanCastSpell(summon, bot);
 }
 
+bool YoggSaronPetAutocastTrigger::IsActive()
+{
+    if (!IsYoggSaronFight())
+        return false;
+
+    Pet* pet = bot->GetPet();
+    if (!YoggSaronPetAutocastOff(botAI, pet))
+        return false;
+
+    uint32 const now = getMSTime();
+    if (pet->GetGUID() == firedFor && getMSTimeDiff(firedAt, now) < ULDUAR_YOGG_SARON_PET_AUTOCAST_RETRY_MS)
+        return false;
+
+    firedFor = pet->GetGUID();
+    firedAt = now;
+    return true;
+}
+
 bool YoggSaronMaladyOfTheMindTrigger::IsActive()
 {
     if (!IsPhase2())
