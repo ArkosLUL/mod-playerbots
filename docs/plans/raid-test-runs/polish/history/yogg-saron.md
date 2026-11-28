@@ -3568,3 +3568,53 @@ ready, 0 of 7 at 70%+; each dead dragger returns its mark to the pile for the he
 is melee off Yogg ~20 s per beacon. (a) Yes (recommended): a hunter whose Deterrence is ready claims before a
 bare paladin or DK; the cost is one hunter's ranged damage on the Guardians for ~15 s per beacon. (b) Keep the
 class order.
+
+## Round 45 (2026-11-28, window 66 on build 8b01793b7: round 44, 12 pulls voided by a freeze)
+
+**Data.** Report `window66-yogg-saron.md` (42 pulls; the first 12 voided by a 12.8 s freeze 22 s in and
+re-pulled, 30 counted). All 30 counted traces read with `--phase3` and `--burn`, then again with the new
+`--phase3` lines. Scratch over the 30: deaths by mechanic on counted pulls only; paladin draggers' Avenging Wrath
+before their deaths; phase 3 Hand of Sacrifice by caster drag state and the action that cast it; bare paladin and
+DK claims on 40%+ marks against each hunter's Deterrence casts.
+
+**Deaths (counted pulls).** Guardian melee 645 (the wipes), phase 1 Shadow Nova 52 in 20 pulls, Draining Poison 9
+(uld23, uld24), Squeeze 8 (uld24 6), script kill 7, Lunatic Gaze 8, Curse of Doom 3, Psychosis 3, Drain Life 3,
+Death Ray 2, Deafening Roar 2, Sara's Blessing 2, Grim Reprisal 1, Divine Sacrifice 1. Per pull: the report. Phase 3
+before the first tank death: fresh Guardians 20, draggers before the heal 17.
+
+**Verdict on r44: working, A, B and C alike; the guards hold.** Bare claims on 40%+ marks 27 → 15 (A 8, B 3, C 4),
+dead before the heal 10 → 6 (A 5, B 0, C 1); covered claims on 40%+ 4 of 58 dead (guard: 11 of 56); draggers
+killed before the heal 25 of 298 → 17 of 317 taunts (A 7 of 122, B 3 of 97, C 7 of 98). Paladin draggers dead
+before the heal 5, none with Avenging Wrath cast in the 30 s before. Beacon externals by a dragging paladin 0 (19
+dragging or returning in window 65); 6 came within 8 s of the caster's release, which the code's returning test
+(the Guardian still on it) allows. Its class `hand of sacrifice on party` (relevance 93) still fired 3 times
+(below). 12% by +150.3 s 13 (14); kills 5 → 8.
+
+**Stop rules.** Not polished: kills A 3, B 2, C 3. Not stuck: drags picked in r44 and now r45 (the user's Q12).
+
+**Picked: the user's Q12 (a), built.** The new `--phase3` `hunters passed` line: at 68 of 78 bare paladin and DK
+claims a bot hunter stood alive, unclaimed, unheld, shot ready, Deterrence uncast for 90 s (A 29 of 37, B 18 of 20,
+C 21 of 21), 10 of them on 40%+ marks (A 4, B 2, C 4). uld7 (A) 11:25.6: DK Uldbah on a 77% mark died +6.1 s,
+paladin Uldban on 61% +7.9 s, both bare, with Uldbau's Deterrence ready; the pull wiped at 4.24%. uld22 (A)
+10:29.5: DK Uldqah on 65% died +3.2 s, Uldqaj's Deterrence ready. Hunter claims this window: 27, covered 0 of 23
+dead, cooling 1 of 4. Root cause: `YoggSaronBeaconDraggerOrder` (`YoggSaronBeacon.cpp:211-214` before this round)
+appended bare paladins and DKs before every hunter.
+
+**Second, small and independent: a busy paladin's class Hand of Sacrifice.** r44 held only the beacon external;
+`hand of sacrifice on party` from the paladin class strategy has no such guard: uld20 (B) Uldoan, dragging, cast it
+on Uldoas 11:36.7 on arrival at his lane and died 11:38.2 before the heal; uld6 (C) Uldwao 10:33.8 mid-walk; uld29
+(B) Uleeaw 0.5 s after his release, dead within 12 s.
+
+**Fix.** The order is now tanks, covered paladins and DKs, hunters with Deterrence ready, bare paladins and DKs,
+cooling hunters, bears; the claim still ranks the first draggers by cover (a ready hunter is covered) and gives
+marks highest health first, so a ready hunter takes the mark a bare paladin or DK would have. Staging uses the same
+order, Deterrence ready by the beacon. `YoggSaronPaladinSacrificeHeld` (paladin dragging, returning or under a
+healed Guardian) feeds both the beacon external's skip and `yogg-saron dragger sacrifice hold` (`Role::NonTank`,
+`hand of sacrifice on party`). Same at 10 man (one mark, the tank slot first) and 25, normal and hard mode; humans
+never drag. Reader: `--phase3` `hunters passed`, `hunter claims` (`hunters_passed`, test
+`test_hunters_passed_lists_free_ready_hunters_at_each_bare_paladin_or_dk_claim`).
+
+**Next window.** `hunters passed`: a free ready hunter at few of the bare claims (68 of 78), bare paladin and DK
+claims well under 78, bare 40%+ deaths under 6; `hunter claims` up from 27 with at most 2 dead; no `hand of
+sacrifice on party` by a dragging or returning paladin (3). Guards: draggers killed before the heal at most 17 of
+~317; 12% by +150.3 s at least 13.

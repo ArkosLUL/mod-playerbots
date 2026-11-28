@@ -23,7 +23,7 @@ from raidobs.geometry import track as tracks  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.space import show_share, threat_share  # noqa: E402
 from raidobs.stuck import IDLE_MS, idle_windows, veto_counts  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, death_records, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, death_records, is_player, notes, roster_guids  # noqa: E402
 
 NPC_GUARDIAN = 33136
 NPC_YOGG_SARON = 33288
@@ -6442,6 +6442,64 @@ def show_phase3_pets(trace: Trace, start: int, stop: int, yogg_rows: list[list])
         print(f"    yogg.petguard    : {dict(guard)}")
 
 
+PET_IDLE_PER_MIN = 2.0
+PET_MIN_SAMPLE_MS = 20000
+
+
+def summon_split(pets: list[tuple[int, float]], pull: int = 0) -> dict[str, tuple[int, float, int]]:
+    out = {}
+    for label, group in (("before", [rate for born, rate in pets if born < pull]),
+                         ("during", [rate for born, rate in pets if born >= pull])):
+        idle = sum(1 for rate in group if rate < PET_IDLE_PER_MIN)
+        out[label] = (len(group), statistics.median(group) if group else 0.0, idle)
+    return out
+
+
+def show_pets(trace: Trace) -> None:
+    print(f"PETS (proper pets in phase 3 to {BURN_PCT:.0f}%: their own casts on enemies and on Yogg, by summon time)")
+    span = next(((start, stop) for phase, start, stop in phase_spans(trace) if phase == 3), None)
+    yogg = set(guids_of_entry(trace, NPC_YOGG_SARON))
+    if not span or not yogg:
+        print("  phase 3 never reached")
+        return
+    start, stop = span
+    roster = roster_guids(trace)
+    pets = {guid: owner for guid, owner in trace.owners.items() if owner in roster and guid >> 32 == PROPER_PET_TAG}
+    rows = snapshot_rows(trace, set(pets) | yogg)
+    series = sorted((row[0], row[6]) for guid in yogg for row in rows.get(guid, []) if start <= row[0] <= stop)
+    end = burn_crossing(series) or stop
+    casts: collections.Counter = collections.Counter()
+    on_yogg: collections.Counter = collections.Counter()
+    for rec in trace.of("cast"):
+        target = rec.get("tgt")
+        if (rec.get("s") in pets and start <= rec["t"] <= end and target and not is_player(target)
+                and not is_player(trace.owners.get(target, 0))):
+            casts[rec["s"]] += 1
+            on_yogg[rec["s"]] += target in yogg
+    autocast: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.petautocast"):
+        autocast[rec.get("g")].append((rec["t"], str(rec.get("txt", ""))))
+
+    found = []
+    for pet, owner in sorted(pets.items(), key=lambda item: (trace.name(item[1]), item[0])):
+        own = [row for row in rows.get(pet, []) if start <= row[0] <= end and row[6] > 0]
+        if len(own) < 2 or own[-1][0] - own[0][0] < PET_MIN_SAMPLE_MS:
+            continue
+        born = rows[pet][0][0]
+        alive = own[-1][0] - own[0][0]
+        rate = casts[pet] * 60000 / alive
+        found.append((born, rate))
+        flips = [f"{text} {clock(when)}" for when, text in autocast.get(owner, []) if when >= born - 1000][:3]
+        when = "before the pull" if born < 0 else f"at {clock(born)}"
+        print(f"  {trace.name(pet):26} summoned {when:16} {rate:5.1f}/min ({on_yogg[pet] * 60000 / alive:.1f} on Yogg)"
+              f"{'  idle' if rate < PET_IDLE_PER_MIN else ''}" + (f"  yogg.petautocast: {', '.join(flips)}" if flips else ""))
+    split = summon_split(found)
+    for label, text in (("before", "summoned before the pull"), ("during", "summoned in the fight")):
+        count, median, idle = split[label]
+        if count:
+            print(f"  {text:25}: {count}, median {median:.1f}/min, idle {idle}")
+
+
 def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
     """The tentacles phase 2 left standing: where each one ended, and how long Diminish Power, the
     Crusher's 20% off the raid's damage, sat on the average raider while it lived."""
@@ -7121,6 +7179,8 @@ SECTIONS = (
      " and the raid's last life from there, the ranged bots' targets and the Guardians' power after", show_burn),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),
+    ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
+     " and on Yogg, yogg.petautocast", show_pets),
     ("crush", "Crush and who took it, knockback, Death Rays and the last walk before each", show_crush),
     ("sanity", "Sanity minima, trips below, the bench, Rebirths into Insane", show_sanity),
 )

@@ -96,6 +96,19 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronPetAutocastTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron pet autocast trigger";
+
+    YoggSaronPetAutocastTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+
+private:
+    ObjectGuid firedFor;
+    uint32 firedAt = 0;
+};
+
 class YoggSaronGuardianPositioningTrigger : public YoggSaronTrigger
 {
 public:

@@ -1543,6 +1543,13 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.damage_band(guardian, None, False), "guardian ?")
         self.assertEqual(yogg_saron.damage_band(None, None, False), "other")
 
+    def test_summon_split_counts_idle_pets_by_summon_time(self):
+        pets = [(-30000, 31.0), (-29000, 12.5), (503000, 0.0), (486000, 1.9), (420000, 14.6)]
+        split = yogg_saron.summon_split(pets)
+        self.assertEqual(split["before"], (2, 21.75, 0))
+        self.assertEqual(split["during"], (3, 1.9, 2))
+        self.assertEqual(yogg_saron.summon_split([])["during"], (0, 0.0, 0))
+
     def test_burn_crossing_is_the_first_sample_under_the_line(self):
         series = [(0, 30.0), (10000, 12.0), (20000, 11.9), (30000, 8.0)]
         self.assertEqual(yogg_saron.burn_crossing(series), 20000)

@@ -134,6 +134,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronDiminishPowerJudgementTrigger, YoggSaronDiminishPowerJudgementAction>(ACTION_RAID - 0.5f);
     e.Node<YoggSaronMortalStrikeTrigger, YoggSaronMortalStrikeAction>(ACTION_RAID - 0.5f);
     e.Node<YoggSaronWarlockPetTrigger, YoggSaronWarlockPetAction>(ACTION_RAID - 0.5f);
+    e.Node<YoggSaronPetAutocastTrigger>("toggle pet spell", ACTION_RAID + 2);
     e.Node<YoggSaronIllusionHealerStationTrigger, YoggSaronIllusionHealerStationAction>(ACTION_RAID);
     e.Node<YoggSaronReprisalRegroupTrigger, YoggSaronReprisalRegroupAction>(ACTION_RAID);
     e.Node<YoggSaronReprisalHealTrigger, YoggSaronReprisalHealAction>(ACTION_RAID - 1);
