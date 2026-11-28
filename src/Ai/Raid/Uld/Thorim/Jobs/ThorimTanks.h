@@ -33,6 +33,7 @@ bool ThorimAtTankSpots(Player const* bot);
 
 bool ThorimTankOnAnchor(PlayerbotAI* botAI, Player* bot);
 bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot);
+bool ThorimTankWaitingOnHolder(PlayerbotAI* botAI, Player* bot);
 
 Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot);
 

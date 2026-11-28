@@ -488,14 +488,18 @@ over 51 hard-mode pulls. His facing runs p10 −23°, p50 −6.5°, p90 +17° of
 hard-mode pulls), so 105° keeps a side slot behind him most of the time. The price is the side-to-back
 gap: **10.7 yd** instead of 12.4 against the 8 yd chain jump; 120° would cut it to 8.8.
 
-**A parry there speeds his next swing on the tank.** His swing is 1.5 s (`BaseAttackTime`, one weapon,
-no `CREATURE_FLAG_EXTRA_NO_PARRY_HASTEN`), and a parry cuts the timer by 40% of it (`Unit.cpp`), so a gap
-under 1.2 s between his landed swings on one tank means a parry. Over 49 hard-mode pulls, +15 s to the
-first tank death, 40-43% of those gaps came under 1.2 s; with 3+ melee within 9.6 yd in his front half
-they averaged **1.80 s**, with none **2.0-2.1 s**, and ran faster within the pull in 34 of 44 (1-2 melee
-ran slowest, 2.4 s), so the boundary slots cost the tanks ~15% more of his melee, half their intake. The
-tanks parry-haste him too: the waiting tank on the off-tank spot is in his front half and attacking for
-nearly every gap.
+**A parry there speeds his next swing on the tank, but rarely.** His swing is 1.5 s (`BaseAttackTime`,
+one weapon, no `CREATURE_FLAG_EXTRA_NO_PARRY_HASTEN`), and a parry cuts the timer by 40% of it, but only
+a parried **white swing** does (`Unit::DealMeleeDamage`): a parried special attack never hastens him,
+and an on-next-swing strike (Heroic Strike, Maul, Cleave, Rune Strike) replaces the white swing it rides.
+**Each Lightning Charge stack hastens him 15%** (62279, aura 138; one stack a cone, every 15 s from
+~+16 s), and the tanks' slows (Judgements of the Just, Frost Fever, Thunder Clap, Infected Wounds) hold
+him at 1.2x 90-98% of the time, so his landed swings run **1.8 / (1 + 0.15 n) s** apart at n stacks,
+under 1.2 s from the fourth stack. A gap is parry-cut only under 0.8 of the hasted 1.5 s: over 48
+hard-mode pulls (+15 s to the first tank death) that was **4.7-7.2%** of the gaps on one tank, 2.2-4.4%
+with no melee within 9.6 yd in his front half, ~9% with 3+. Parries cost the tanks a few percent of his
+melee; the stack ramp is the [race](#known-gaps). The old "under 1.2 s means a parry" read (39-43%) was
+the haste.
 
 **60° was exactly the jump at r 8, which is why the ring is 8.8.** Zero margin meant most honoured
 floors still bridged, so the radius carries the margin instead: a 60° gap is 8.8 yd, and one Blizzard
@@ -519,7 +523,9 @@ of points) through bodies 0.7-7.6 yd apart. So when a held slot's per-slot answe
 cone, 60° off the anchor and each other, in latched order, the largest turn off the latched bearing
 smallest, then the total, then the move from the last composition. Simulated on those orbs it leaves no
 pair inside the jump and no slot within 60° of the anchor, at the same largest turn (~38°), total turn
-28° → 41° an orb.
+28° → 41° an orb. Over 24 hard-mode pulls it cut casts with two slots solved under 60° apart 67 → 2 and
+slot-to-slot chain deaths 18 → 7, but stood more melee in his front half: front arc 16.3% → 23.1%, gaps
+with 3+ there 33.5% → 48.5%.
 
 **The anchor term is still angle-only** — the tank sits at r 5.5, so 60° off him is **7.1 yd** of ground
 and a chain still bridges the pair. Unfixed. Nor does it count the waiting tank, whose
@@ -883,6 +889,16 @@ Chain Lightning. The struck holder now keeps him until the corridor tank comes i
 family while `ThorimTankBoundForOffTankSpot`). The corridor bear Feral Charged him off the jump landing in
 44 of 45 hard-mode pulls with a bear (+6.5-15 s), landed 6-8 yd south-east of him between slots 0 and 1 and
 stood there ~3.7 s on a [stalled walk](#phase-2): 5 opening chains ran through it, 8 dead past it.
+
+**A bot tank holds its white swings and weapon strikes while he hits another tank** (the user's call),
+until its own taunt takes him: `ThorimTankWaitingOnHolder` (`thorim.tankhold`) runs `thorim waiting tank
+stop swing action` (`AttackStop` on a swing at him, `ACTION_RAID + 1`), and
+`ThorimWaitingTankHoldMultiplier` zeroes `melee` and every melee-class (`DmgClass` MELEE) spell aimed at
+him. Spells, buffs, defensives and the slows (Judgement, Icy Touch, Thunder Clap) still go out;
+`AttackStop` keeps the bot's `current target`, and the swap's taunt goes through `DoSpecificAction`,
+which no multiplier sees. It needs no threat of its own: `Spell::EffectTaunt` matches the taunter to the
+highest threat. Only a parried white swing [hastens him](#only-the-covered-slot-moves), and the
+waiting tank's share of the parry-cut gaps is at most the 2.2-4.4% with no ring melee in his front half.
 
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
@@ -1316,15 +1332,16 @@ Nature needs nothing more: Aspect of the Wild was up in all three pulls measured
 
 **The wipe is a damage race, and nothing positional answers it.** Tank intake reaches **190-260k per
 20 s by +100 s** (Thorim's melee 110-150k of it) against **180-210k healed**; the Lightning Charge stack
-buff takes his melee from **6.8k to 15.6k a swing by +140 s**, Lightning Charge **13k → 28k**, and Chain
-Lightning peaks at **31.5k**. **The survival ceiling is ~190-200 s**: past it the tanks fall with
-healers at 13-17% mean mana and the rest melts in 20-30 s. Boss DPS over the arena's first 150 s runs
-**112.8-134.8k**, so 25.101 M needs **186-197 s**; a kill did it in **196 s of arena**. Damage is no
-longer what binds: the latest wipes died at 34-37% to the ceiling, earlier ones at 3.1-3.6%. Phase 2
-intake is **3.0-5.0 M** against normal mode's **0.64 M**. **Sif is about half of that and most of it is
-undodgeable**; the Volley also carries a **-51% slow**, which doubles every reposition. Mana is the
-wall, and not for want of cooldowns: healers run **29-30% overheal** with Innervate, Mana Tide, Hymn of
-Hope, Shadowfiend, gems and potions all already spent. This is the encounter's actual remaining problem.
+buff takes his melee from **6.8k to 15.6k a swing by +140 s** and hastens it 15% a stack, Lightning
+Charge **13k → 28k**, and Chain Lightning peaks at **31.5k**. **The survival ceiling is ~190-200 s**:
+past it the tanks fall with healers at 13-17% mean mana and the rest melts in 20-30 s. Boss DPS over the
+arena's first 150 s runs **112.8-134.8k**, so 25.101 M needs **186-197 s**; a kill did it in **196 s of
+arena**. Damage is no longer what binds: the latest wipes died at 34-37% to the ceiling, earlier ones at
+3.1-3.6%. Phase 2 intake is **3.0-5.0 M** against normal mode's **0.64 M**. **Sif is about half of that
+and most of it is undodgeable**; the Volley also carries a **-51% slow**, which doubles every
+reposition. Mana is the wall, and not for want of cooldowns: healers run **29-30% overheal** with
+Innervate, Mana Tide, Hymn of Hope, Shadowfiend, gems and potions all already spent. This is the
+encounter's actual remaining problem.
 
 On the ilvl 226 test rosters (four healers, bot-led gauntlet) hard-mode phase 2 intake was **3.8-6.2 M**,
 Sif **52-55%** of it (Volley alone 1.3-1.9 M) and the tanks taking **160-289k** of Blizzard on the tank
@@ -1594,9 +1611,9 @@ turns from 0: any instance's trace opening or closing re-emits it unchanged), `t
 camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.castbreak` (a camp
 cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova), `thorim.novabreak`
 (a camp cast broken for it), `thorim.ringconehold` (a ring walk held for crossing the lit cone),
-`thorim.ringchainwait` (a ring walk or step held for Chain Lightning) and `thorim.leverpulled` (the lever
-latch). A cone is Thorim's 62466 cast row, or its first damage row in a trace without one, so the
-per-orb sections count a cone that hit nobody:
+`thorim.ringchainwait` (a ring walk or step held for Chain Lightning), `thorim.tankhold` (a tank waiting
+while he hits another) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or
+its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
@@ -1670,8 +1687,12 @@ per-orb sections count a cone that hit nobody:
   off their slot's solved bearing (by the mover that last walked them) and past 9.0 yd of him; from phase
   2's start, `reach melee` walks and those ending past 20° off the slot.
 - `--swings`: from +15 s to the first tank death, his landed swings on the tanks (rate, size with absorbs),
-  the gaps between two on one tank under 1.2 s, and those gaps by the melee within 9.6 yd in his front half
-  (0, 1-2, 3+, averaged over the gap's snapshots) and whether the waiting tank stood there.
+  his Lightning Charge stacks (his 62279 casts), the gaps between two on one tank under 0.8 of his 1.5 s
+  swing hasted 15% a stack at the gap's start (parry-cut), the one-swing gaps (0.85-1.35 of it) run at a
+  slowed pace (1.1+), and the gaps by the melee within 9.6 yd in his front half (0, 1-2, 3+, averaged over
+  the gap's snapshots) and whether the waiting tank stood there; over the pull, the `thorim.tankhold`
+  spans: their time, `melee` and stop-swing actions in them, and the taunts, other casts and procs on him
+  apart (a melee proc means a landed melee hit).
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

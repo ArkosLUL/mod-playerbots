@@ -3528,3 +3528,87 @@ stops a walking bot (`UseItemAction.cpp:337-341`, shared).
 **Questions:** none.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 38 (window 61: build 26ff1522a with R37; window 60: build 35c2d6b00 with R36)
+
+**Data:** `window61-thorim.md` (session scratchpad `window61/window61/`); w61's 30 traces (epochs
+1795851323-1795851644) and w60's 30 with `--summary`, `--swings`, `--frostnova`, `--chains`, `--gauntlet`; scratch
+in the session scratchpad `thorim_r38/` (a replay of `SolveRingBearings` on each lit orb matched 889 of 903 noted
+slot answers within 4°).
+
+**Pace:** unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 5, B 0, C 2 (the report's raw 5/4/4
+counts six normal-mode kills: B uld11, uld17, uld23, uld26; C uld9, uld24). Not polished.
+
+**Per pull** (hard unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 kill 6 (CL, LC; +167), uld4 kill 2 (no tank death), uld7 kill 7 (CL 2, Blizzard, LC; +167), uld10 kill 9
+(CL 5, Frostbolt, melee; +184), uld13 kill 1 (none; +173), uld16 wipe (LC 3, Blizzard 2, CL; +122), uld19 kill 3
+(no tank death), uld22 kill 5 (CL 2, Volley; +165), uld25 kill 3 (Frostbolt, LC; +122), uld28 kill 7 (CL 4, LC,
+melee; +191).
+B: uld2 wipe (CL 3, melee; +118), uld5 wipe (CL; +139), uld8 wipe (none; +139), uld11 normal kill 3, uld14 wipe (CL,
+melee; +121), uld17 normal kill 0, uld20 wipe (none; +107), uld23 normal kill 0, uld26 normal kill 0, uld29 wipe
+(CL 2; +136).
+C: uld3 wipe (CL, LC; +160), uld6 wipe (CL 5; +118), uld9 normal kill 0, uld12 wipe (CL 5, LC; +175), uld15 kill 7
+(LC 2, CL, Frostbolt, Volley; +187), uld18 wipe (CL 3, Volley 2; +155), uld21 kill 0 (no tank death), uld24 normal
+kill 1, uld27 wipe (Volley, LC, melee; +185), uld30 kill 5 (CL, LC; +169).
+
+**R37 verdict.** Side slots (hard pulls, +15 s to the first tank death, w61 against w60): gaps on one tank 1,318
+(1,450), under 1.2 s 39.9% (42.0%), with 3+ front-half melee 33.5% (52.7%): A 17.3% (53.0), B 45.2 (50.2), C 44.8
+(54.8); under 1.2 s A 39.4% (44.2), B 37.1 (40.9), C 41.8 (39.9); gaps with no front-half melee still 39.4% under
+1.2 s in both windows; his landed swings on the tanks 0.442/s (0.472), 5.62k/s (6.00k). First tank death not later
+(A +167, B +129, C +169). Held on its target in A, partly in B and C, no gain on the race yet. Frost Nova step: held
+in every composition: camp within 16 yd 652, stepped 649, past 15 yd at the root 574 (w60 92), near-rooted 70 (456):
+A 29 of 304, B 9 of 135, C 32 of 213; rooted camp cone hits 4 (12), 3 dead; Frost Nova deaths 0 (2).
+
+**Failure picked: Chain Lightning, 38 before the first tank death (w60 19), two causes, both R37 side effects.**
+- **Ring slots composed into each other's jump.** Crossings before the first tank death (156 casts; w60 158): slot to
+  slot 13 (2) with 16 deaths (4), tank to slot 0 (6). The side slots now sit 75° off the back slot, so a lit cone
+  over one leaves the greedy `SolveRingBearings` (`ThorimRing.cpp`, its per-slot loop with the relax pass) no
+  separated answer, and the relax pass takes the nearest out-of-cone bearing next to a neighbour: e.g. A uld10
+  +177.7 s slot 2 latched 43 solved 17, 49° off slot 1, 3 dead; B uld14 +12.0 s slot 2 solved 352, 27° off slot 1.
+  Replayed on every hard-mode lit orb: the greedy breaks 60° in 152 of 301 (w60 149 of
+  304) and leaves two slot points inside 8.5 yd in 95 (w60 42), a slot within 60° of the anchor in 16 (w60 67).
+  Any single cone leaves 135° of the 240° the anchor allows, so three slots 60° apart always fit.
+  Review: only 5 of the 13 (7 of 16 dead; w60 1 of 2) crossed slots solved under 60° apart; 8 (9 dead) crossed
+  slots solved 61-113° apart through bodies 0.7-7.6 yd apart, off their points, 4 with a stepped slot.
+- **Frost Nova steps stacked camp spots.** `ThorimFrostNovaClearSpot` took the nearest point 16 yd off Sif for each
+  bot, blind to other bodies: camp-only chains of 4+ hits 11 (w60 2), 9 camp dead; uld6 +87.4 s slot 4's pair
+  stepped from 3.4 to 13 yd off her onto (2142, −262), 8.1 yd from slot 2's pair, the chain ran 4 → 2 → 3, 2 dead;
+  uld22 +87.2 s slots 1 and 0 stepped 6.7 yd apart, 6 hit, 2 dead.
+  New reader count: 7 hops between camp spots through a stepper before the first tank death, 5 dead.
+
+**Fix** (Thorim files only):
+- `ComposeRingSeparated` (`ThorimRing.cpp`): when a per-slot answer breaks separation, the three slots are solved
+  together on the 2° grid round the anchor, out of the cone, 60° off the anchor and each other, in latched order;
+  the largest turn off the latched bearing smallest, then the total, then the move from the last composition.
+  Replayed: 0 of 301 orbs with a pair inside 8.5 yd or a slot within 60° of the anchor, the largest turn the same
+  (~38° on the orbs it re-solves), total turn 28° → 41° an orb. Review: both passes count only slots a living
+  floor bot holds (10-man runs one or two ring melee; an empty slot pushed a held one aside); with three held the
+  answers are unchanged (replica, 300 cones).
+- `ThorimFrostNovaClearSpot`: passes 18 yd and 12 yd from Thorim first keep the step out of the chain jump (5.5 yd
+  plus both reaches) of every floor body outside the bot's camp spot, a bot stepping for this landing counted at
+  its step point, then the old two passes; a still bot keeps its place in the first passes only when clear of them.
+- Reader: `--chains` counts casts with two slots' `solved` bearings under 60° apart (w61 67 of 201 hard-mode casts,
+  w60 26 of 200) and the slot-to-slot crossings in them; `--frostnova` counts chain hops between camp spots through
+  a stepper and the deaths past them (tests). Boss doc § Only the covered slot moves, Hard mode, What a trace answers.
+
+**Next window should show** (hard pulls, before the first tank death): `--chains` casts with two slots solved under
+60° near 0 and slot-to-slot crossings between slots solved under 60° near 0 (w61 5 of 13, 7 dead; not the 8
+through bodies off their points), Chain Lightning deaths down about that much; tank-to-slot
+crossings still near 0; `--frostnova` camp hops through a stepper near 0 (w61 7, 5 dead) with stepping and past
+15 yd at the root not worse (649 and 574 of 652); ring front arc (summary, w61 hard mean 16.3%) and moves per ring
+bot a minute not much higher; `--swings` 3+ front gaps near 33%.
+
+**Seen, not picked:** the late gauntlet (6 of 30 normal mode, all B and C; lever to Colossus 71.5-80.0 s against a
+hard median ~62, the Giant 32-41 s against ~27); the seed's-group chain deaths 15 (w60 5), mostly camp pairs.
+
+**Questions:**
+- **Q1. Should the waiting tank stop hitting Thorim while the other tank holds him?** Parked by the user until
+  `--swings` still showed the gaps with no ring melee in his front half near 40% under 1.2 s: w61 39.4% (w60 39.4%).
+  The fast gaps left come from the two tanks, both in his front half where he parries, each parry cutting his next
+  swing on the holder by 0.6 s; the waiting tank needs no threat, since the swap is a taunt. Recommended: yes, it
+  stops auto-attack and weapon strikes on him until its taunt lands, keeping buffs and defensives. Expected: fewer
+  gaps under 1.2 s, slower damage on the holder, a later first tank death.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).

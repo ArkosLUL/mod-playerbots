@@ -560,3 +560,11 @@ bool ThorimTankPickupAction::isUseful()
     ThorimTankPickupTrigger thorimTankPickupTrigger(botAI);
     return thorimTankPickupTrigger.IsActive();
 }
+
+bool ThorimWaitingTankStopSwingAction::Execute(Event /*event*/) { return bot->AttackStop(); }
+
+bool ThorimWaitingTankStopSwingAction::isUseful()
+{
+    ThorimWaitingTankSwingTrigger thorimWaitingTankSwingTrigger(botAI);
+    return thorimWaitingTankSwingTrigger.IsActive();
+}

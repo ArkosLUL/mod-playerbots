@@ -17,6 +17,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidHumanTankCall.h"
+#include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "ThorimBlizzard.h"
 #include "ThorimStands.h"
@@ -182,6 +183,24 @@ bool ThorimTankBoundForOffTankSpot(PlayerbotAI* botAI, Player* bot)
     Position spot;
     return TryGetThorimPhase2Spot(botAI, bot, role, spot) &&
            spot.GetExactDist2d(&ULDUAR_THORIM_PHASE2_OFFTANK_SPOT) < ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE;
+}
+
+bool ThorimTankWaitingOnHolder(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !PlayerbotAI::IsTank(bot))
+        return false;
+
+    bool waiting = false;
+    if (ThorimPhase2Active(botAI))
+    {
+        Unit* boss = GetThorim(botAI);
+        Unit* victim = boss && boss->IsAlive() ? boss->GetVictim() : nullptr;
+        Player* holder = victim ? victim->ToPlayer() : nullptr;
+        waiting = holder && holder != bot && PlayerbotAI::IsTank(holder);
+    }
+
+    RaidObs::NoteDerived(bot, "thorim.tankhold", waiting ? "hold" : "free");
+    return waiting;
 }
 
 Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
