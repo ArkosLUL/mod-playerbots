@@ -15,8 +15,6 @@
 #include "Spell.h"
 #include "Timer.h"
 #include "Unit.h"
-#include "WorldSession.h"
-#include "WorldPacket.h"
 
 #include <cmath>
 
@@ -121,7 +119,6 @@ bool TwinValkyrEssenceActionBase::AcquireEssence(TwinColour colour)
     if (!portal)
         return false;
 
-    // keep it 3D like the gossip's own check, or a raised portal reads in reach and the gossip silently does nothing
     if (bot->GetDistance(portal) > INTERACTION_DISTANCE)
     {
         TwinWalkWait const wait = TwinValkyrWalkWait(botAI, portal->GetPosition(), _reason, TwinColour::None, _orbWait);
@@ -149,10 +146,7 @@ bool TwinValkyrEssenceActionBase::AcquireEssence(TwinColour colour)
 
     bot->CastStop();
     bot->SetFacingToObject(portal);
-
-    WorldPacket packet;
-    packet << portal->GetGUID();
-    bot->GetSession()->HandleGossipHelloOpcode(packet);
+    portal->HandleSpellClick(bot);
 
     if (EssenceOf(bot) != colour)
         return false;

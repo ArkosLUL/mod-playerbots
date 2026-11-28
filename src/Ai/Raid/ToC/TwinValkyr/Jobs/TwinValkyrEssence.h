@@ -23,7 +23,7 @@ Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position&
 
 TwinEssenceWant GetWantedEssence(PlayerbotAI* botAI);
 bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly);
-bool TwinEssenceGossipDue(Player* bot, TwinEssenceWant const& want);
+bool TwinEssenceClickDue(Player* bot, TwinEssenceWant const& want);
 Creature* GetEssencePortal(Player* bot, TwinColour colour);
 bool TwinValkyrArrived(PlayerbotAI* botAI);
 bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Creature* portal);

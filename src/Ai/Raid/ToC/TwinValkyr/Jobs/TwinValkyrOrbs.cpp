@@ -313,7 +313,7 @@ bool TwinValkyrDodgeYields(PlayerbotAI* botAI)
         return false;
 
     TwinEssenceWant const want = GetWantedEssence(botAI);
-    if (want.reason != TwinEssenceReason::Vortex || !TwinEssenceGossipDue(bot, want))
+    if (want.reason != TwinEssenceReason::Vortex || !TwinEssenceClickDue(bot, want))
         return false;
 
     Creature* portal = GetEssencePortal(bot, want.colour);

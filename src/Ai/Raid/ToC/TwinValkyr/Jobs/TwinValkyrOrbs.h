@@ -12,7 +12,7 @@
 
 namespace ToCTwinValkyr
 {
-inline constexpr float TWIN_ORB_TRIGGER_RADIUS = 2.75f;
+inline constexpr float TWIN_ORB_TRIGGER_RADIUS = 3.0f;
 inline constexpr float TWIN_ORB_BLAST_RADIUS = 6.0f;
 inline constexpr float TWIN_ORB_DODGE_CLEARANCE = 4.0f;
 inline constexpr float TWIN_ORB_DODGE_SEARCH_CLEARANCE = 5.0f;

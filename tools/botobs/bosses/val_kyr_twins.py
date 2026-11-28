@@ -2,12 +2,14 @@
 """Score a Twin Val'kyr pull from a RaidObs trace: essences, Touch, Pact, orbs, tanks, targets, door.
 
     val_kyr_twins.py <file>             every section
-    val_kyr_twins.py <file> --essence   time without an essence, swaps by reason, who ate each Vortex,
-                                        how fast the raid swapped back and reached the tunnel
-    val_kyr_twins.py <file> --touch     every Touch: how long it stayed up, what it cost the raid
+    val_kyr_twins.py <file> --essence   time without an essence, swaps by reason, each essence click's
+                                        reach, who ate each Vortex, how fast the raid swapped back and
+                                        reached the tunnel
+    val_kyr_twins.py <file> --touch     every Touch: how long it stayed up, what it cost the raid, the
+                                        touched bot's clicks
     val_kyr_twins.py <file> --pact      every Twin's Pact: shield, break, kicks, outcome, duty, lust
     val_kyr_twins.py <file> --orbs      Unleashed hits taken or absorbed, each blast's size, tv.orb rules,
-                                        Powering Up
+                                        Powering Up, orbs that reached the door stands
     val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first
     val_kyr_twins.py <file> --targets   how long each DPS bot hit the twin its rule sends it to
     val_kyr_twins.py <file> --door      time on the door stand and in the tunnel, time out by reason,
@@ -42,6 +44,7 @@ from __future__ import annotations
 
 import bisect
 import collections
+import math
 import pathlib
 import statistics
 import sys
@@ -51,7 +54,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import anchor, dist2, frames, guids_of_entry  # noqa: E402
+from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 from raidobs.validity import DIFFICULTY  # noqa: E402
@@ -60,6 +63,8 @@ ENCOUNTER = "val-kyr-twins"
 
 NPC_FJOLA = 34497
 NPC_EYDIS = 34496
+NPC_CONCENTRATED_LIGHT = 34630
+NPC_CONCENTRATED_DARK = 34628
 
 LIGHT = "light"
 DARK = "dark"
@@ -110,6 +115,12 @@ LUST_NAMES = {"bloodlust", "heroism"}
 ORB_DODGE = "twin valkyr dodge orb"
 
 ARENA_CENTER = anchor("ARENA_CENTER")
+PORTALS = {
+    LIGHT: ((541.021118, 117.262932, 395.314819), (586.200562, 162.145523, 394.626129)),
+    DARK: ((586.060242, 117.514809, 394.314026), (541.602112, 161.879837, 394.587952)),
+}
+ORB_TRIGGER_YD = radius("TWIN_ORB_TRIGGER_RADIUS")
+ORB_BLAST_YD = radius("TWIN_ORB_BLAST_RADIUS")
 
 # heroic casts in 6 s; the cast row's own ct wins when it has one
 VORTEX_CAST_MS = 8000
@@ -133,7 +144,7 @@ DUPLICATE_AURA_MS = 100
 # one snapshot gap longer than this is a hole in the trace, not time spent anywhere
 MAX_STEP_MS = 2000
 START = -(1 << 62)
-# every door stand is 51+ yd from ARENA_CENTER, past every orb
+# every door stand is 51+ yd from ARENA_CENTER
 DOOR_RADIUS = 51.0
 # TWIN_DOOR_UNPARK: a bot this close to its stand doesn't walk back
 DOOR_STAND_YD = 2.5
@@ -325,6 +336,39 @@ def colour_at(timeline, when: int) -> str:
     return colours[bisect.bisect_right(times, when) - 1]
 
 
+def position_at(samples: Samples, guid: int, when: int):
+    near = samples.track(guid, when - MAX_STEP_MS, when + MAX_STEP_MS)
+    before = [(stamp, row) for stamp, row in near if stamp <= when]
+    after = [(stamp, row) for stamp, row in near if stamp >= when]
+    if not before or not after:
+        return None
+    (low, first), (high, second) = before[-1], after[0]
+    part = 0.0 if high == low else (when - low) / (high - low)
+    return tuple(first[axis] + (second[axis] - first[axis]) * part for axis in (1, 2, 3))
+
+
+def essence_clicks(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    roster = roster_guids(trace)
+    timelines = essence_timelines(trace)
+    out = []
+    for rec in trace.of("cast"):
+        colour = ESSENCE.get(rec.get("sp"))
+        guid = rec.get("s")
+        if not colour or rec.get("tr") or guid not in roster:
+            continue
+        when = rec["t"]
+        spot = position_at(samples, guid, when) if samples is not None else None
+        out.append({
+            "t": when,
+            "guid": guid,
+            "colour": colour,
+            "reach": None if spot is None else min(math.dist(spot, portal) for portal in PORTALS[colour]),
+            "held": colour_at(timelines[guid], when - 1) == colour,
+            "landed": colour_at(timelines[guid], when + SWAP_MATCH_MS) == colour,
+        })
+    return out
+
+
 # ------------------------------------------------------------------------------------------ essence
 
 def essence_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
@@ -431,6 +475,25 @@ def vortexes(trace: Trace, samples: Samples | None = None) -> list[dict]:
     return out
 
 
+def show_clicks(trace: Trace, clicks: list[dict]) -> None:
+    print("\n  CLICKS")
+    if not clicks:
+        print("  no essence click")
+        return
+    swaps = [click for click in clicks if not click["held"]]
+    landed = [click for click in swaps if click["landed"]]
+    failed = [click for click in swaps if not click["landed"]]
+    print(f"  {len(clicks)} click(s) by {len({click['guid'] for click in clicks})} bot(s): {len(landed)} landed,"
+          f" {len(failed)} failed, {len(clicks) - len(swaps)} on a colour already held")
+    reach = sorted(click["reach"] for click in landed if click["reach"] is not None)
+    if reach:
+        print(f"  landed from {reach[0]:.1f} to {reach[-1]:.1f} yd 3D off the portal's centre,"
+              f" median {statistics.median(reach):.1f}")
+    for click in failed:
+        where = "?" if click["reach"] is None else f"{click['reach']:.1f} yd"
+        print(f"  failed {clock(click['t']):>9} {trace.name(click['guid'])[:14]:14} {click['colour']:5} at {where}")
+
+
 def show_essence(trace: Trace) -> None:
     print("ESSENCE")
     samples = Samples(trace)
@@ -452,6 +515,8 @@ def show_essence(trace: Trace) -> None:
         print(f"  no essence row and no Surge hit, colour unknown: {', '.join(map(trace.name, unplaced))}")
     print("  no ess is living time from the pull on holding neither essence; swaps sit under the"
           " tv.essence reason held when the essence landed")
+
+    show_clicks(trace, essence_clicks(trace, samples))
 
     print("\n  VORTEX")
     casts = vortexes(trace, samples)
@@ -509,11 +574,20 @@ def touches(trace: Trace) -> list[dict]:
             taken[(rec.get("d"), ESSENCE[rec["sp"]])].append(rec["t"])
     deaths = death_times(trace)
     ticks = [rec for rec in trace.of("dmg") if rec.get("sp") in TOUCH]
+    clicks = collections.defaultdict(list)
+    for click in essence_clicks(trace):
+        clicks[(click["guid"], click["colour"])].append(click)
 
     out = []
     for (guid, spell), start, stop in sorted(spans, key=lambda span: span[1]):
         colour = TOUCH[spell]
         close = end if stop is None else stop
+        during = [click for click in clicks[(guid, colour)] if start <= click["t"] <= close]
+        again = [click["t"] for click in during if click["held"]]
+        reclick = None
+        if again:
+            cleared = stop is not None and any(0 <= stop - when <= SWAP_MATCH_MS for when in again)
+            reclick = "cleared" if cleared else "kept"
         if stop is None:
             ended = "pull end"
         elif any(abs(when - stop) <= SWAP_MATCH_MS for when in taken[(guid, colour)]):
@@ -533,6 +607,8 @@ def touches(trace: Trace) -> list[dict]:
             "victims": len({rec.get("d") for rec in mine}),
             "damage": sum(rec.get("a", 0) for rec in mine),
             "spent": sum(rec.get("ab", 0) for rec in mine),
+            "clicks": len(during),
+            "reclick": reclick,
         })
     return out
 
@@ -546,15 +622,19 @@ def show_touch(trace: Trace) -> None:
         return
 
     print(f"  {'at':>9} {'touched':14} {'role':6} {'colour':6} {'held':>6} {'ended':8} {'ticks':>5}"
-          f" {'victims':>7} {'damage':>9} {'ab spent':>9}")
+          f" {'victims':>7} {'damage':>9} {'ab spent':>9} {'clicks':>6} {'reclick':7}")
     for row in rows:
         print(f"  {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {trace.role(row['guid']):6}"
               f" {row['colour']:6} {row['held'] / 1000:5.1f}s {row['ended']:8} {row['ticks']:5}"
-              f" {row['victims']:7} {row['damage']:9,} {row['spent']:9,}")
+              f" {row['victims']:7} {row['damage']:9,} {row['spent']:9,} {row['clicks']:6} {row['reclick'] or '-':7}")
     total = sum(row["damage"] for row in rows)
     print(f"\n  {total:,} raid damage from {len(rows)} Touch(es), median held"
           f" {statistics.median(row['held'] for row in rows) / 1000:.1f} s; the script deals the"
           " amount before absorbs, so ab spent is shield used up, not damage saved")
+    again = [row for row in rows if row["reclick"]]
+    print(f"  clicks are the touched bot's on the Touch's colour; {len(again)} Touch(es) saw a click on a colour"
+          f" already held, {sum(row['reclick'] == 'cleared' for row in again)} ended within"
+          f" {SWAP_MATCH_MS / 1000:g} s of it")
 
 
 # --------------------------------------------------------------------------------------------- pact
@@ -754,14 +834,65 @@ def orb_rules(trace: Trace) -> dict[str, set[int]]:
     return out
 
 
+def door_spots(trace: Trace) -> set[tuple[float, float]]:
+    spots = (parse_stand(str(rec.get("txt", "")))[1] for rec in notes(trace, "tv.door"))
+    return {spot for spot in spots if spot is not None}
+
+
+def segment_gap(point, start, stop) -> float:
+    dx, dy = stop[0] - start[0], stop[1] - start[1]
+    span = dx * dx + dy * dy
+    part = 0.0 if not span else max(0.0, min(1.0, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / span))
+    return math.hypot(point[0] - start[0] - part * dx, point[1] - start[1] - part * dy)
+
+
+def door_orbs(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    spots = door_spots(trace)
+    if not spots:
+        return []
+    engage, end = engage_at(trace), pull_end(trace)
+    out = []
+    for entry, colour in ((NPC_CONCENTRATED_LIGHT, LIGHT), (NPC_CONCENTRATED_DARK, DARK)):
+        for guid in sorted(guids_of_entry(trace, entry)):
+            track = [(when, row) for when, row in samples.track(guid, engage, end) if row[5] > 0]
+            if not track:
+                continue
+            first = min(dist2(track[0][1][1:3], spot) for spot in spots)
+            closest = first
+            for (low, before), (high, after) in zip(track, track[1:]):
+                if high - low > MAX_STEP_MS:
+                    closest = min([closest] + [dist2(after[1:3], spot) for spot in spots])
+                    continue
+                closest = min([closest] + [segment_gap(spot, before[1:3], after[1:3]) for spot in spots])
+            out.append({"guid": guid, "colour": colour, "t": track[0][0], "first": first, "closest": closest})
+    return out
+
+
+def show_door_orbs(trace: Trace) -> None:
+    visits = door_orbs(trace)
+    if not visits:
+        print("  no orb sampled, or no tv.door stand")
+        return
+    minutes = max(pull_end(trace) - engage_at(trace), 1) / 60000.0
+
+    def count(test) -> str:
+        light = sum(1 for visit in visits if visit["colour"] == LIGHT and test(visit))
+        dark = sum(1 for visit in visits if visit["colour"] == DARK and test(visit))
+        return f"light {light}, dark {dark} ({(light + dark) / minutes:.1f}/min)"
+
+    print(f"  {len(visits)} orb(s) sampled from the engage; came within {ORB_TRIGGER_YD:g} yd of a door stand:"
+          f" {count(lambda visit: visit['closest'] <= ORB_TRIGGER_YD)}; within {ORB_BLAST_YD:g} yd:"
+          f" {count(lambda visit: visit['closest'] <= ORB_BLAST_YD)}; first sampled within {ORB_BLAST_YD:g} yd:"
+          f" {count(lambda visit: visit['first'] <= ORB_BLAST_YD)}")
+
+
 def show_orbs(trace: Trace) -> None:
     print("ORBS")
     rows = orb_rows(trace)
     rules = orb_rules(trace)
     if not rows and not rules:
         print("  no Unleashed hit, Powering Up, Empowered or tv.orb row")
-        return
-
     if rows:
         print(f"  {'bot':14} {'role':6} {'taken':>5} {'absorbed':>8} {'damage':>9} {'peak PU':>7}"
               f" {'empowered':>9} {'dodges':>6}")
@@ -784,8 +915,11 @@ def show_orbs(trace: Trace) -> None:
         biggest = max(blasts, key=lambda blast: blast["hit"])
         print(f"  {len(blasts)} blast(s), median {statistics.median(blast['hit'] for blast in blasts):g} bots hit,"
               f" biggest {biggest['hit']} at {clock(biggest['t'])}")
-    print("  bots per tv.orb rule (none: found no spot): "
-          + (", ".join(f"{rule} {len(bots)}" for rule, bots in sorted(rules.items())) or "no row"))
+    if rows or rules:
+        print("  bots per tv.orb rule (none: found no spot): "
+              + (", ".join(f"{rule} {len(bots)}" for rule, bots in sorted(rules.items())) or "no row"))
+    print("\n  DOOR")
+    show_door_orbs(trace)
 
 
 # -------------------------------------------------------------------------------------------- tanks
@@ -1028,7 +1162,7 @@ def show_door(trace: Trace) -> None:
     alive = sum(row["alive"] for row in rows)
     print(f"\n  in the tunnel {share(sum(row['tunnel'] for row in rows), alive)} of living time,"
           f" Unleashed taken there {sum(row['unleashed_in'] for row in rows)}; the tunnel is"
-          f" {DOOR_RADIUS:.0f}+ yd from ARENA_CENTER, past every orb")
+          f" {DOOR_RADIUS:.0f}+ yd from ARENA_CENTER")
     uses = collections.Counter(reason for row in rows for reason in row["nitro"])
     detail = ", ".join(f"{reason} {count}" for reason, count in uses.most_common())
     print(f"  Nitro Boosts on colour walks: {sum(uses.values())}{f' ({detail})' if detail else ''}")
@@ -1082,12 +1216,13 @@ def show_banner(trace: Trace) -> None:
 
 
 SECTIONS = (
-    ("essence", "time without an essence, swaps by reason, Vortex damage by role, the swap back after it",
-     show_essence),
-    ("touch", "every Touch, how long it stayed up and the raid damage meanwhile", show_touch),
+    ("essence", "time without an essence, swaps by reason, click reach, Vortex damage by role, the swap back"
+     " after it", show_essence),
+    ("touch", "every Touch, how long it stayed up, the raid damage meanwhile, the touched bot's clicks",
+     show_touch),
     ("pact", "every Pact: shield, break, kicks, outcome, interrupt duty, lust", show_pact),
-    ("orbs", "Unleashed hits taken or absorbed, each blast's size, tv.orb rules, Powering Up, Empowered",
-     show_orbs),
+    ("orbs", "Unleashed hits taken or absorbed, each blast's size, tv.orb rules, Powering Up, Empowered, orbs"
+     " at the door stands", show_orbs),
     ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim", show_tanks),
     ("targets", "each DPS bot's time on the twin its rule names", show_targets),
     ("door", "time on the door stand and in the tunnel, time out by reason, Unleashed there, Nitro",
