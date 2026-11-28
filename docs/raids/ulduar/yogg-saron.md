@@ -2284,7 +2284,7 @@ that the thing never happened. Two hazards go to the timeline only because nothi
 the body's knockback circle, and each Crusher's wedge carrying facing, arc and range so it can be tested by
 hand.
 
-**86 `yogg.` probe keys**, by topic:
+**`yogg.` probe keys** by topic:
 
 | Topic | Keys (values) |
 |---|---|
