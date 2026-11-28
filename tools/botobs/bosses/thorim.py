@@ -66,7 +66,7 @@
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
-                                 autocasts the bots turned off (`thorim.guardiantaunt`); each phase 2 stretch
+                                 autocasts the bots turned on or off (`raid.guardiantaunt`); each phase 2 stretch
                                  Thorim's victim was a pet or guardian: how long after its own Twin Howl (its 6 s
                                  taunt), how long until a tank held him again, and the players he hit in between
 """
@@ -219,7 +219,7 @@ STARVED_GAP_MS = 350
 STARVED_SHARE = 0.1
 TWIN_HOWL = 58857
 TWIN_HOWL_MS = 6000
-GUARDIAN_TAUNT = "thorim.guardiantaunt"
+GUARDIAN_TAUNT = "raid.guardiantaunt"
 NOVA_STEP = "thorim.novastep"
 NOVA_BREAK = "thorim.novabreak"
 NOVA_STEP_REACH = radius("ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS")
@@ -2427,10 +2427,11 @@ def show_pettaunts(trace: Trace) -> None:
     start = phase2_start(trace)
     howls = [rec["t"] for rec in trace.of("cast") if rec.get("sp") == TWIN_HOWL]
     before = sum(1 for t in howls if start is None or t < start)
-    toggles = notes(trace, GUARDIAN_TAUNT)
-    turned = f"{len(toggles)} ({GUARDIAN_TAUNT})" if toggles else f"none, or no {GUARDIAN_TAUNT} probe"
-    print(f"  Twin Howl casts phase 1 / phase 2: {before} / {len(howls) - before}; guardian taunt autocasts turned "
-          f"off {turned}")
+    toggles = collections.Counter(str(note.get("txt", "")) for note in notes(trace, GUARDIAN_TAUNT))
+    listed = ", ".join(f"{txt} {count}" for txt, count in sorted(toggles.items()))
+    turned = f"{listed} ({GUARDIAN_TAUNT})" if toggles else f"none, or no {GUARDIAN_TAUNT} probe"
+    print(f"  Twin Howl casts phase 1 / phase 2: {before} / {len(howls) - before}; guardian taunt autocasts "
+          f"toggled {turned}")
     if start is None:
         print("  phase 2 never started")
         return
@@ -2590,7 +2591,7 @@ SECTIONS = (
      show_swings),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
-    ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts turned off, then each phase 2 stretch "
+    ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
      "Thorim spent on a pet or guardian: how long after its Twin Howl, how long until a tank held him again, and "
      "the players he hit on the way", show_pettaunts),
 )

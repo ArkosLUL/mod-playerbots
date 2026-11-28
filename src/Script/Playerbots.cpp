@@ -12,15 +12,18 @@
 #include "Channel.h"
 #include "CheckMountStateAction.h"
 #include "Config.h"
+#include "Creature.h"
 #include "BuiltInConfig.h"
 #include "DBUpdater.h"
 #include "DatabaseEnv.h"
 #include "PlayerbotsDatabase.h"
 #include <mysqld_error.h>
+#include "AllCreatureScript.h"
 #include "AllMapScript.h"
 #include "GatherNodeMgr.h"
 #include "GlobalScript.h"
 #include "GuildTaskMgr.h"
+#include "PetsAction.h"
 #include "PlayerScript.h"
 #include "PlayerbotAIConfig.h"
 #include "PlayerbotCommandScript.h"
@@ -509,6 +512,22 @@ public:
     }
 };
 
+class PlayerbotsAllCreatureScript : public AllCreatureScript
+{
+public:
+    PlayerbotsAllCreatureScript() : AllCreatureScript("PlayerbotsAllCreatureScript") {}
+
+    void OnCreatureAddWorld(Creature* creature) override
+    {
+        if (!creature->IsGuardian() || creature->IsPet() || !creature->GetCharmInfo())
+            return;
+
+        Unit* owner = creature->GetOwner();
+        if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(owner ? owner->ToPlayer() : nullptr))
+            TogglePetSpellAutoCastAction::ToggleGuardianTaunts(botAI, creature);
+    }
+};
+
 class PlayerbotsGlobalScript : public GlobalScript
 {
 public:
@@ -670,6 +689,7 @@ void AddPlayerbotsScripts()
     new PlayerbotsServerScript();
     new PlayerbotsSessionScript();
     new PlayerbotsAllMapScript();
+    new PlayerbotsAllCreatureScript();
     new PlayerbotsGlobalScript();
     new PlayerbotsWorldScript();
     new PlayerBotsBGScript();

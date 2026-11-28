@@ -104,9 +104,9 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
 - **Items in combat pass `skipAutorepeat`**: Auto Shot holds `CURRENT_AUTOREPEAT_SPELL` all fight, so
   item, trinket and tinker use refusing on `IsNonMeleeSpellCast(...)` meant no Potion of Speed,
   Hyperspeed, on-use trinket or healthstone.
-- **Pet taunts stay off in groups**: `TogglePetSpellAutoCastAction` leaves Growl, Torment and Suffering
-  off while the group has a main tank other than the bot. Autocast Growl pulled the boss and burned
-  focus (36-48 per 180 s; Bite fell to 94 against the sim's 116).
+- **Pet taunts stay off in groups**
+  ([rule](../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): autocast Growl
+  pulled the boss and burned focus (36-48 per 180 s; Bite fell to 94 against the sim's 116).
 - **Viper band 30/60 against the sim's 10/30** costs short fights ~1 extra Viper stint per 180 s,
   roughly 1-3% DPS, shrinking with fight length. Kept for mana-starved encounters.
 

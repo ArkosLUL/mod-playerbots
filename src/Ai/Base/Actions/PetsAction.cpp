@@ -14,9 +14,11 @@
 #include "PlayerbotAIConfig.h"
 #include "PlayerbotTextMgr.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include <algorithm>
+#include <string>
 #include <vector>
 
 enum PetSpells
@@ -45,6 +47,21 @@ static std::vector<uint32> disabledPetSpells = {
     PET_DEVOUR_MAGIC_1, PET_DEVOUR_MAGIC_2, PET_DEVOUR_MAGIC_3,
     PET_DEVOUR_MAGIC_4, PET_DEVOUR_MAGIC_5, PET_DEVOUR_MAGIC_6, PET_DEVOUR_MAGIC_7, PET_SPIRIT_WOLF_LEAP
 };
+
+namespace
+{
+bool IsPetTaunt(SpellInfo const* spellInfo)
+{
+    return spellInfo->HasAura(SPELL_AURA_MOD_TAUNT) || spellInfo->HasEffect(SPELL_EFFECT_ATTACK_ME) ||
+           spellInfo->HasEffect(SPELL_EFFECT_THREAT);
+}
+
+bool GroupHasOtherTank(Player* bot)
+{
+    ObjectGuid const mainTank = PlayerbotAI::GetMainTankGuid(bot->GetGroup());
+    return !mainTank.IsEmpty() && mainTank != bot->GetGUID();
+}
+}
 
 bool PetsAction::Execute(Event event)
 {
@@ -341,10 +358,14 @@ bool PetsAction::Execute(Event event)
 
 bool TogglePetSpellAutoCastAction::Execute(Event /*event*/)
 {
+    bool toggled = false;
+    for (Unit* unit : bot->m_Controlled)
+        toggled = ToggleGuardianTaunts(botAI, unit) || toggled;
+
     Pet* pet = bot->GetPet();
     if (!pet)
     {
-        return false;
+        return toggled;
     }
     // hack on high level spell after low level initialization
     std::vector<unsigned int> shouldRemove;
@@ -361,10 +382,8 @@ bool TogglePetSpellAutoCastAction::Execute(Event /*event*/)
         if (autospellItr != pet->m_autospells.end())
             pet->m_autospells.erase(autospellItr);
     }
-    bool toggled = false;
     // pet taunts (Growl, Torment, Suffering) pull the boss off the group's tank and burn focus
-    Unit* mainTank = AI_VALUE(Unit*, "main tank");
-    bool const groupHasTank = mainTank && mainTank != bot;
+    bool const groupHasTank = GroupHasOtherTank(bot);
     for (PetSpellMap::const_iterator itr = pet->m_spells.begin(); itr != pet->m_spells.end(); ++itr)
     {
         if (itr->second.state == PETSPELL_REMOVED)
@@ -375,9 +394,7 @@ bool TogglePetSpellAutoCastAction::Execute(Event /*event*/)
         if (!spellInfo || !spellInfo->IsAutocastable())
             continue;
 
-        bool shouldApply = !(groupHasTank && (spellInfo->HasAura(SPELL_AURA_MOD_TAUNT) ||
-                                              spellInfo->HasEffect(SPELL_EFFECT_ATTACK_ME) ||
-                                              spellInfo->HasEffect(SPELL_EFFECT_THREAT)));
+        bool shouldApply = !(groupHasTank && IsPetTaunt(spellInfo));
         for (uint32 disabledSpell : disabledPetSpells)
         {
             if (spellId == disabledSpell)
@@ -405,6 +422,44 @@ bool TogglePetSpellAutoCastAction::Execute(Event /*event*/)
     // Debug message if pet spells have been toggled and debug is enabled
     if (toggled && sPlayerbotAIConfig.PetChatCommandDebug == 1)
         botAI->TellMaster("Pet autocast spells have been toggled.");
+
+    return toggled;
+}
+
+bool TogglePetSpellAutoCastAction::ToggleGuardianTaunts(PlayerbotAI* botAI, Unit* guardian)
+{
+    if (!botAI || !guardian || !guardian->IsGuardian() || guardian->IsPet())
+        return false;
+
+    CharmInfo* charmInfo = guardian->GetCharmInfo();
+    if (!charmInfo)
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (!bot)
+        return false;
+
+    bool const shouldApply = !GroupHasOtherTank(bot);
+    bool toggled = false;
+    for (uint8 i = 0; i < MAX_SPELL_CHARM; ++i)
+    {
+        CharmSpellInfo const* charmSpell = charmInfo->GetCharmSpell(i);
+        ActiveStates const state = charmSpell->GetType();
+        if ((state != ACT_ENABLED && state != ACT_DISABLED) || (state == ACT_ENABLED) == shouldApply)
+            continue;
+
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(charmSpell->GetAction());
+        if (!spellInfo || !spellInfo->IsAutocastable() || !IsPetTaunt(spellInfo))
+            continue;
+
+        charmInfo->ToggleCreatureAutocast(spellInfo, shouldApply);
+        charmInfo->SetSpellAutocast(spellInfo, shouldApply);
+        toggled = true;
+
+        if (RaidObs::Active())
+            RaidObs::Note(bot, "raid.guardiantaunt",
+                          std::string(spellInfo->SpellName[0]) + (shouldApply ? " on" : " off"));
+    }
 
     return toggled;
 }

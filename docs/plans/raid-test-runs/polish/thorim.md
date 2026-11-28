@@ -106,7 +106,7 @@ B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
   in every hold, w63 and w64).
 - R40: the waiting tank's weapon strikes back, `melee` and on-next-swing strikes held (user) — held (w64: B and C
   +1.5 points by +140 s, first tank death 12-18 s later; A no gain).
-- R41: `ThorimTickGuardianTaunts` turns bot guardians' taunt autocasts off; reader `--pettaunts` — pending.
+- R41: bot guardians' taunt autocasts off (shared code since lane AT); reader `--pettaunts` — pending.
 
 **Tried and rejected:**
 - Balcony runner: the user ruled it out (phase 2 with the squad deep in the corridor).
@@ -222,3 +222,9 @@ Chain Lightning 25 (no cluster).
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc; the review added
 Thorim and guardian taunts to the taunt DR lesson in `docs/engine/raid-mechanics-lessons.md`).
+
+**Lane AT (Q1, user: shared now):** moved the fix into shared code. `ThorimTickGuardianTaunts` is gone;
+`TogglePetSpellAutoCastAction::ToggleGuardianTaunts` runs as each bot guardian spawns, so a summon's first
+howl is off too, and notes `raid.guardiantaunt` (`Twin Howl off`, `Spirit Wolf Leap off`); the group's
+main tank counts however far away, for pets too, so the corridor's wolves are covered. Next window: those
+notes in every pull instead of `thorim.guardiantaunt`, Twin Howl casts 0 in both phases.

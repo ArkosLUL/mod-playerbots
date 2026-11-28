@@ -558,7 +558,7 @@ portal this way.
 - **`CommandPetAttack(botAI, …)` reaches at most one guardian.** It drives `bot->GetGuardianPet()`, which reads
   the single `SUMMON_SLOT_PET` slot, so a shaman's two Feral Spirits are invisible to it — the exact
   pets most likely to run off — and it dereferences `GetCharmInfo()` unchecked. Redirecting every
-  guardian means walking `m_Controlled`; one with no `CharmInfo` (Army of the Dead, Feral Spirits)
+  guardian means walking `m_Controlled`; one with no `CharmInfo` (Army of the Dead, Mirror Image)
   still takes a direct `MotionMaster` order ([Thorim](../raids/ulduar/thorim.md#known-gaps)). The
   `CommandPetAttack(Creature*, …)` overload and `CallBackPets` take one controlled unit or all of
   them.
