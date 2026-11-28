@@ -971,17 +971,20 @@ avoided damage against 11-38k from a single Thorim swing.
 
 **A failed chase path makes him untouchable**, as it does
 [Mimiron's MK II](mimiron.md#an-mk-ii-that-cannot-reach-its-tank-is-immune-and-heals): the core flags
-his victim unreachable (`Creature::GetCannotReachTarget`), every hit and taunt on him evades, and 5 s
-later he regenerates. The flag clears only on a chase move that dispatches or a cast with a cast time
-(Chain Lightning), never while the victim stands still in his reach. Once in 31 phase 2s: the corridor
-tank dragged him onto the tank spot at 2.4 yd, and from +16.5 to +41.7 s he took nothing, went
-97.8 → 100% and evaded three swap taunts, about 29 s of the race. A bot the flag has named for
-`ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), on the floor, steps out of his chase range
-(`thorim unreachable step action`, which both movement guards pass): both reaches plus
-`ULDUAR_THORIM_UNREACH_STEP_MARGIN` (4) from his centre, 11.75 yd against the core's 8.25, straight
-away from him or turned in 30° steps until the point, pulled back onto the navmesh, still stands
-9.75 yd from him and within `ULDUAR_THORIM_UNREACH_ARENA_RADIUS` (30) of the arena centre, clear of
-Blizzard where one is. The disc is not the floor: under the balcony, the side he and the corridor
+his chase target unreachable (`Creature::GetCannotReachTarget`), every hit and taunt on him evades, and
+5 s later he regenerates. The flag clears only on a chase move that dispatches or a cast with a cast time
+(Chain Lightning), never while his victim stands still in his reach, and
+[a victim change keeps it](../../engine/raid-mechanics-lessons.md#range-and-reach). Once in 31 phase 2s
+the corridor tank dragged him onto the tank spot at 2.4 yd, and from +16.5 to +41.7 s he took nothing,
+went 97.8 → 100% and evaded three swap taunts, about 29 s of the race. Once in 26 more the DK waiting
+tank's swap taunt flagged it, he went back to the holder 6.3 yd off on the tank spot, and the flag named
+the DK from +17.2 to +56.8 s, 97.0 → 100%, two Chain Lightnings skipped, while only the DK stepped. The
+bot he is on, once the flag has stood `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s) whoever it names, on the
+floor, steps out of his chase range (`thorim unreachable step action`, which both movement guards pass):
+both reaches plus `ULDUAR_THORIM_UNREACH_STEP_MARGIN` (4) from his centre, 11.75 yd against the core's
+8.25, straight away from him or turned in 30° steps until the point, pulled back onto the navmesh,
+still stands 9.75 yd from him and within `ULDUAR_THORIM_UNREACH_ARENA_RADIUS` (30) of the arena centre,
+clear of Blizzard where one is. The disc is not the floor: under the balcony, the side he and the corridor
 squad come down on, no trace has a player on the floor past 22.5-26.6 yd from the centre. The chase
 re-paths, and the positioning row walks it back.
 
@@ -1642,7 +1645,8 @@ its first damage row in a trace without one, so the per-orb sections count a con
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
   slot, tank-to-ring hops and deaths; tank deaths; healer mana at +0/60/120/180 s and, to the first tank
-  death, the tanks' intake against their healing and absorbs; his cannot-reach spans and step moves, and
+  death, the tanks' intake against their healing and absorbs; his cannot-reach spans, the time they named
+  someone he was not on, and step moves, those by his victim apart; and
   stretches of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a
   tank first held him, his melee on non-tanks before it); the opening (first trade,
   the taker's distance off the tank spot, his farthest from it over the next 8 s, health lost per second

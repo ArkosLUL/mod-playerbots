@@ -3749,3 +3749,85 @@ to the next cone); the late gauntlet (7 normal).
 **Questions:** none.
 
 **Shared code touched:** none (Thorim files and the boss doc).
+
+## Round 41 (window 64: build 75bd5a0f4 with R40 on core 36aa5ea3b; window 63: build e976e0bd8 with R39)
+
+**Data:** `window64-thorim.md` (session scratchpad `window64/window64/`); w64's 30 traces (epochs
+1795880085-1795880892) and w63's 30 with `--summary`, `--swings`, `--gauntlet` and the new `--pettaunts`; scratch in
+the session scratchpad `thorim_r41/` (per-composition aggregates, Thorim's stretches on non-tanks by victim, Twin
+Howl takes, unanswered strikes, his health lost by +60/+100/+140 s).
+
+**Pace:** unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 3, B 0, C 0 (the report's 4/0/1
+counts uld25 and uld12, normal mode). Not polished.
+
+**Build changes besides R40:** core 36aa5ea3b (upstream `0554bcdd6..69429067b`: nothing in `boss_thorim.cpp`, the
+threat code or aura handling; `c3e629753` makes guardians autocast every autocastable spell); the module's upstream
+merge `af193deec` (spell rank pick without mana save, ConserveMana removed, party dispel range, paladin Hand spells);
+other lanes' Yogg-Saron, Hodir, Mimiron, Algalon and ToC files.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
+A: uld1 kill 7 (+160), uld4 wipe 32 (+166), uld7 kill 1 (none), uld10 wipe 32 (+199), uld13 wipe 32 (+166), uld16
+wipe 33 (+167), uld19 wipe 33 (+169), uld22 kill 5 (+191), uld25 normal kill 0, uld28 kill 2 (+178).
+B: uld2 wipe 30 (+168), uld5 wipe 29 (+107), uld8 wipe 31 (+168), uld11 wipe 29 (+178), uld14 wipe 30 (+137), uld17
+wipe 31 (+153), uld20 wipe 31 (+160), uld23 wipe 30 (+106), uld26 wipe 30 (+157), uld29 wipe 30 (+122).
+C: uld3 wipe 32 (+168), uld6 wipe 31 (+122), uld9 wipe 32 (+175), uld12 normal kill 0, uld15 wipe 31 (+188), uld18
+kill 12 (+179), uld21 wipe 32 (+179), uld24 wipe 30 (+148), uld27 kill 12 (+152), uld30 wipe 32 (+119).
+
+**R40 verdict** (hard pulls, w64 against w63): melee started 0 in all 28 holds, the weapon strikes among the other
+casts on him (Heart Strike, Death Strike, Shield of Righteousness, Hammer of the Righteous, Mangle, Devastate), no
+Heroic Strike, Maul, Cleave or Rune Strike in a hold; parry-cut gaps A 3.0 → 3.3%, B 6.1 → 4.5, C 3.3 → 3.0, with no
+front-half melee A 1.6 → 1.7, B 4.8 → 1.1, C 1.3 → 2.2. Health lost by +140 s A 69.5 → 68.8 points, B 66.2 → 67.8,
+C 65.2 → 66.5; first tank death B +139 → +157, C +156 → +168, A +187 → +169 (none 5 → 1). Held for B and C; A's
+earlier tank deaths come with the wolves and the merge in the same build, one build.
+
+**Failure picked: the race (rank 1), through its new contributor, guardian taunts (rank 2).** Every pool has an
+enhancement shaman. w64 had 121 phase 2 Twin Howl casts (w63 0); 49 took Thorim, 93 stretches on a wolf in all, 32
+before the first tank death (96 s). uld6 (`603_262`, C): Twin Howl +13.37, wolf his victim +13.48, Righteous
+Defense back +13.68, wolf again +14.44 (its 6 s taunt still on him), the owner Uldwaj +15.93, ring melee Uldwai
++19.99; seven taunts (Hand of Reckoning +16.67, +22.84, +28.96; Growl +17.43, +25.52; Righteous Defense +21.66,
++29.92) did not take him back until Growl +33.53; three ring melee died to one Chain Lightning at +42.0. uld9 17.3 s
+and uld24 23.1 s ran the same way. Unbalancing Strikes no living tank answered within 15 s rose 2 → 16, 12 with a
+howl in the 12 s before. Cause: core `CharmInfo::InitCharmCreateSpells` (`CharmInfo.cpp:122-131`) now enables
+every autocastable charm spell and `PetAI` casts it (`PetAI.cpp:247-300`); the module's
+`TogglePetSpellAutoCastAction` (`PetsAction.cpp:342-405`), which turns pet taunts off when the group has a tank,
+reads only `bot->GetPet()`, never a guardian. A bug: no strategy asks a pet to take him.
+
+**Review:** the seven failed taunts are his taunt DR (`flags_extra` 0x80000, `creature_template.sql`; boss doc §
+Somebody has to hold the boss). uld6: Hand of Reckoning +0.39 and +10.61, the +13.37 howl (aura to +15.9, 42%) and
+Righteous Defense +13.50 (27%, so the wolf again +14.44) spent all four levels; every taunt to +30.9 landed immune
+(Hand of Reckoning +16.67, +22.84, +28.96 without the 67485 rider the earlier ones drew); Growl +33.53 took him.
+uld9 (`603_258`, Righteous Defense +39.14) and uld24 (`603_282`, +36.11) fit the same. The fix still holds: fewer
+howls spend fewer levels; each summon's first howl and the tanks' own taunt-backs still spend them (uld6's Hand of
+Reckonings at +183.94 and +190.08, him on non-tanks, landed immune).
+
+**Fix** (Thorim files only): `ThorimTickGuardianTaunts` (`ThorimPets.cpp`), called from `TickThorim`: for each
+living non-pet, non-totem unit the bot controls, every enabled charm spell with `SPELL_AURA_MOD_TAUNT` or
+`SPELL_EFFECT_ATTACK_ME` goes off via `CharmInfo::ToggleCreatureAutocast`, noted as `thorim.guardiantaunt`. Both
+phases, 10 and 25, normal and hard; a real player's own wolves are his. The first howl of a summon lands p50 79 ms
+after Feral Spirit, before the owner's next tick, so it stays (9 of the 49 takes). Reader `--pettaunts` with tests;
+boss doc § Pets.
+
+**Next window should show** (hard pulls): `thorim.guardiantaunt` notes in every pull; phase 2 Twin Howl casts
+down from 121 to one per summon (~2-3 a pull) and stretches on a wolf from 93 to under 20; no stretch over 5 s off the
+tanks before the first tank death (w64 3); unanswered strikes back toward 2; A's first tank death back toward +187;
+health by +140 s B and C not below w64's 67.8 and 66.5.
+
+**Seen, not picked:** Lightning Charge 22 before the first tank death (13); A and C healer mana lower at +120 s;
+Chain Lightning 25 (no cluster).
+
+**Questions:**
+- Q1 (shared code, every raid): since core `c3e629753` every bot enhancement shaman's Spirit Wolves taunt the
+  boss they fight (Twin Howl, 10 yd), and only Thorim turns that off. Move the toggle into shared code, letting
+  `TogglePetSpellAutoCastAction` also cover guardians, so every boss is fixed and pulled again? Recommended: yes,
+  once w65 shows the Thorim version works.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc; the review added
+Thorim and guardian taunts to the taunt DR lesson in `docs/engine/raid-mechanics-lessons.md`).
+
+**Lane AT (Q1, user: shared now):** moved the fix into shared code. `ThorimTickGuardianTaunts` is gone;
+`TogglePetSpellAutoCastAction::ToggleGuardianTaunts` runs as each bot guardian spawns, so a summon's first
+howl is off too, and notes `raid.guardiantaunt` (`Twin Howl off`, `Spirit Wolf Leap off`); the group's
+main tank counts however far away, for pets too, so the corridor's wolves are covered. Next window: those
+notes in every pull instead of `thorim.guardiantaunt`, Twin Howl casts 0 in both phases.

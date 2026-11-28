@@ -3,7 +3,7 @@
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
 `--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--reaction`, `--frostnova`, `--spree`,
 `--stalled`, `--drift`, `--swings`, `--gauntlet`, `--pettaunts`; the banner flags a starved server; `raidtest.py
-report` runs `--summary` on every counted pull). Rounds 1-40: `history/thorim.md`.
+report` runs `--summary` on every counted pull). Rounds 1-41: `history/thorim.md`.
 
 ## State
 
@@ -14,7 +14,7 @@ above z 430, allowed once the Rune Giant dies. The arena squad holds the adds; t
 healers) pulls the lever, clears the corridor's two trash packs under the Runic Smash lanes, kills the Runic Colossus
 (the leader tanks him ~4.4 yd south of him; Smash 62339, a 3 s cast, 37k in a 10 yd frontal cone), the ramp's Honor
 Guards and Acolyte and the Rune Giant (held at (2187.79, −432.78)), walks the balcony and hits him from `BALCONY_5`.
-No phase 2 by phase 1 + 5 min wipes the raid to the Lightning Orb. Segment medians (w63 hard and normal): pull to
+No phase 2 by phase 1 + 5 min wipes the raid to the Lightning Orb. Segment medians (w63): pull to
 lever ~28 s, lever to Colossus ~65, Colossus ~22, to the Giant ~22, Giant ~31, to phase 2 ~21. Phase 2: tanks hold
 him on the tank spot (2110.75, −252.65), the waiting tank on the off-tank spot (2107.25, −252.65), a swap on every
 Unbalancing Strike; he stands 4.5-4.8 yd off the tank spot; melee on a 3-slot ring (r 8.8, slots at anchor
@@ -26,50 +26,51 @@ Heroism), **players only**. Hard mode adds Sif: Volley (−50% speed), Frostbolt
 its bunny walks a fixed path at ~7 yd/s dropping a 10 s zone every 2 s) and Frost Nova: she teleports every ~26 s
 (landings ~+8.5, 34, 60, 86, 112, 137 … s), starts a 2.5 s cast 2.5 s later, and roots everyone within 15 yd for
 6 s, the root landing 4.8-5.2 s after the landing snapshot (all four Magic); the camp steps out of 16 yd (R37).
-Sif is unselectable. **His swing:** 1.5 s, each Lightning Charge stack (one a cone, every 15 s from ~+16 s) +15%
-melee haste and damage, the tanks' slows hold him at 1.2x 90-98% of the time, so gaps run 1.8 / (1 + 0.15 n) s.
-Only a parried white swing hastens him (`Unit::DealMeleeDamage`), never a special attack: parry-cut gaps (under
-0.8 of the hasted swing) w64 3.6% with the waiting tank's swings held, 1.1-2.2% with no ring melee in his front half.
-Killing Spree puts a rogue 3.3 yd behind him for 2.5 s. **Guardian taunts:** since core `c3e629753` Spirit Wolves
-autocast Twin Howl 58857 (10 yd, 6 s, every 15 s from ~80 ms after Feral Spirit), which spends his **taunt DR**
-(0x80000): the fifth taunt in a row and all until 15 s after the last fades are immune; R41 turns the howl off
-after each summon's first.
+**His swing:** 1.5 s, each Lightning Charge stack (one a cone, every 15 s from ~+16 s) +15% melee haste and damage,
+the tanks' slows hold him at 1.2x 90-98% of the time, so gaps run 1.8 / (1 + 0.15 n) s. Only a parried white swing
+hastens him (`Unit::DealMeleeDamage`), never a special attack: parry-cut gaps (under 0.8 of the hasted swing) 3.3%
+with ring melee in his front arc under 15% of the time, 8.3% at 25%+ (w63-w65). Killing Spree puts a rogue 3.3 yd
+behind him for 2.5 s. **Guardian taunts:** Spirit Wolves' Twin Howl 58857 spends his **taunt DR** (0x80000); shared
+code (`b6ba65b80`) turns bot guardians' taunt autocasts off at the summon (`raid.guardiantaunt`). **Cannot-reach:**
+a failed chase path flags his chase target and he evades every hit and taunt, then regenerates; a victim change
+keeps the flag until a chase move dispatches or he casts Chain Lightning (boss doc).
 
-**Gate.** From `e976e0bd8` (w63) Thorim's nodes and tick run only while he is `IN_PROGRESS` (his `JustEngagedWith`
-to the reset or kill), but for the between-pulls rows (nature resistance, aspect hold, fall rescue, the follow-master
-reset row); the per-bot stale reset is a fight-end reset (`70379252c`). w63-w64 showed no change it explains.
+**Gate.** From `e976e0bd8` (w63) Thorim's nodes and tick run only while he is `IN_PROGRESS`, but for the
+between-pulls rows (nature resistance, aspect hold, fall rescue, follow-master reset); the per-bot stale reset is a
+fight-end reset (`70379252c`).
 
 **Rosters.** From window 34 every pool carries all eleven professions at 450 with their perks and enchants: compare
 only windows from 35 on. Tanks: A paladin + DK, B warrior + bear, C paladin + bear (bear or DK as corridor tank).
 Four healers at 25 (user). Every design has an enhancement shaman (Feral Spirit).
 
-**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w64 none).
+**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w65 none).
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second on a
-tank grows (1 + 0.15 n)², n +1 every 15 s): the raid takes ~66-69 points of his health by +140 s (w64 A 68.8, B
-67.8, C 66.5; w63 69.5, 66.2, 65.2), so a kill needs ~+200 s, and the tanks fall first: first tank death p50 A
-+169 (1 of 9 none), B +157, C +168 (w63 A +187, 5 of 9 none, B +139, C +156), by Thorim's melee mostly, then
-Unbalancing Strike. After it Thorim's melee kills the raid. Deaths before the first tank death, w64 hard pulls, 28
-(w63, 23): Chain Lightning 25 (24), Lightning Charge 22 (13), Blizzard 8 (4), Volley 7 (9), Frost Nova 3 (5),
-Frostbolt 3 (3), Unbalancing Strike 2 (2), Thorim melee 1 (5). Normal mode: kills with 0-4 deaths.
+tank grows (1 + 0.15 n)², n +1 every 15 s): the raid takes ~65-68 points of his health by +140 s (w65 A 65.3, 67.9
+without uld16's lockout, B 67.6, C 66.7; w64 68.8, 67.8, 66.5), so a kill needs ~+200 s, and the tanks fall first:
+first tank death p50 A +184 (3 of 10 none), B +150, C +129 (w64 +169, +155, +168), by Thorim's melee mostly, then
+Unbalancing Strike. After it Thorim's melee kills the raid. Deaths before the first tank death, w65's 26 hard pulls,
+54 (w64's 28, 71): Chain Lightning 16 (25), Lightning Charge 13 (22), Volley 12 (7), Blizzard 4 (8), Frostbolt 3
+(3), Frost Nova 2 (3), Dark Rune Champion 2, Unbalancing Strike 1 (2), Thorim melee 1 (1). Normal mode: kills with
+0-1 deaths.
 
-**Compositions** (w64, build 75bd5a0f4 with R40 on core 36aa5ea3b and the upstream module merge `af193deec`; one
-pull per pool; unstarved). Hard mode in 28, normal in 2 (A uld25, C uld12), both kills with 0 deaths. Hard-mode
-clean kills: A 3 (uld7 1, uld22 5, uld28 2), B 0, C 0: 3 of 28 (w63 7 of 23). Other hard kills A uld1 7; C uld18 12,
-uld27 12 (6 of 28, w63 11 of 23; A 4 of 9, w63 9 of 9). Wipes: A uld4, uld10, uld13, uld16, uld19 (2.4-7.2% left);
-B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
+**Compositions** (w65, build 3309198bf with R41's Thorim-only guardian taunt toggle; one pull per pool; unstarved).
+Hard mode in 26, normal in 4 (B uld2, uld17; C uld6, uld18), all kills. Hard-mode clean kills: A 4 (uld4 1, uld13
+1, uld22 0, uld28 4), B 0, C 2 (uld21 5, uld27 4): 6 of 26 (w64 3 of 28). Other hard kill A uld7 21 (hard kills A
+5/10, B 0/8, C 2/8). Wipes: A uld1, uld10, uld16, uld19, uld25 (1.1-27.6% left); B all eight (3.3-30.4%);
+C uld3, uld9, uld12, uld15, uld24, uld30 (1.0-25.6%).
 
-**Open failures, ranked** (w64):
-1. The race: tank attrition under the stack ramp and healer mana; B 0 of 10 hard kills. A's tanks fell earlier
-   (+169 against +187) with its damage by +140 s unchanged; A and C healers' mana at +120 s 38% and 46% (w63 46,
-   53), B 30 (30), not traced (the upstream module merge is in this build). Four healers stay.
-2. Guardian taunts (R41): Twin Howl took him 93 times in phase 2, 32 stretches off the tanks before the first
-   tank death (96 s), C uld6, uld9, uld24 17-23 s (taunt DR); unanswered Unbalancing Strikes 2 → 16.
-3. Chain Lightning 25 before the first tank death: no cluster.
-4. Lightning Charge 22 before the first tank death (w63 13).
-5. Late gauntlet: 2 of 30 normal mode (w63 7); Touch of Dominion to phase 2 p50 142.7 s (142.8).
-6. Blizzard 8, Volley 7, Frost Nova 3 before the first tank death.
-7. Phase 1 (all pulls): Runic Smash 3, Iron Honor Guard melee 3, Colossus Smash 2, Rune Detonation 2.
+**Open failures, ranked** (w65):
+1. The race: tank attrition under the stack ramp and healer mana (mana at +120 s A 37%, B 28, C 41; w64 38, 30,
+   46); B 0 hard kills in w63-w65. Four healers stay.
+2. Cannot-reach lockouts (R42): uld16, 39 s without damage, 97 → 100%.
+3. Chain Lightning 16 before the first tank death: no cluster.
+4. Lightning Charge 13 and Volley 12 (C 7) before the first tank death.
+5. Late gauntlet: 4 of 30 normal mode (w64 2); Touch of Dominion to phase 2 p50 140.8 s (142.7). uld6 lever to
+   Colossus 99.8 s: a corridor Iron Ring Guard sat at 100% on a felguard for 30 s (the cannot-reach evade, unprobed
+   on corridor mobs).
+6. Blizzard 4, Frostbolt 3, Frost Nova 2 before the first tank death.
+7. Phase 1 (all pulls): Runic Smash 4, Colossus Smash 1.
 8. Blizzard on the tanks (~23% of their intake; the user keeps the waiting tank there); self-res into hazards (shared
    res code); a healthstone use stops a walking bot (`UseItemAction` StopMoving, shared).
 
@@ -96,7 +97,6 @@ B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
   another group's jump wait for the chain (user), capped at the predicted cast + 0.5 s — partly held.
 - R30: `killing spree` held for ring bots outside 5.5-9.0 s after the lit stamp — held.
 - R31: phase 2 walks re-issue once stalled 500 ms; the waiting tank holds its charges — held.
-- R34: `reach melee` held for ring melee — no effect, backed out in R35.
 - R36: a lit orb breaks a camp bot's cast in the cone; a camp re-target clears its own booking — held (w60).
 - R37: ring side slots at ±105° (user) — front-half melee fell in w61; camp Frost Nova step with cast breaks (user)
   — held (near-rooted 456 → 70 → 61).
@@ -106,7 +106,10 @@ B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
   in every hold, w63 and w64).
 - R40: the waiting tank's weapon strikes back, `melee` and on-next-swing strikes held (user) — held (w64: B and C
   +1.5 points by +140 s, first tank death 12-18 s later; A no gain).
-- R41: bot guardians' taunt autocasts off (shared code since lane AT); reader `--pettaunts` — pending.
+- R41: bot guardians' taunt autocasts off (shared code since lane AT, `b6ba65b80`); reader `--pettaunts` — held
+  (w65 phase 2 Twin Howls 127 → 23, stretches on a pet 101 → 15).
+- R42: the bot he is on steps for his cannot-reach flag, whoever it names; reader `untouchable` splits the stale
+  flag — pending.
 
 **Tried and rejected:**
 - Balcony runner: the user ruled it out (phase 2 with the squad deep in the corridor).
@@ -144,87 +147,70 @@ B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
   before her Frost Nova, ring melee and tanks stay.
 - 2026-11-28: the waiting tank holds only its auto-attack on Thorim until its taunt lands, keeping weapon strikes,
   spells, buffs and defensives (R38 Q1, revised by R39 Q1; built in R39-R40).
+- 2026-11-28: the guardian taunt toggle lives in shared code for every raid (R41 Q1; built by lane AT).
 
-**Open questions:** R41 Q1 (the guardian taunt toggle in shared code for every raid).
+**Open questions:** none.
 
-## Round 41 (window 64: build 75bd5a0f4 with R40 on core 36aa5ea3b; window 63: build e976e0bd8 with R39)
+## Round 42 (window 65: build 3309198bf with R41; window 64: build 75bd5a0f4 with R40)
 
-**Data:** `window64-thorim.md` (session scratchpad `window64/window64/`); w64's 30 traces (epochs
-1795880085-1795880892) and w63's 30 with `--summary`, `--swings`, `--gauntlet` and the new `--pettaunts`; scratch in
-the session scratchpad `thorim_r41/` (per-composition aggregates, Thorim's stretches on non-tanks by victim, Twin
-Howl takes, unanswered strikes, his health lost by +60/+100/+140 s).
+**Data:** `window65-thorim.md` (session scratchpad `window65/window65/`); w65's 30 traces (epochs
+1795887063-1795887332), w64's and w63's 30 each with `--summary`, `--pettaunts`, `--swings`, `--gauntlet`; scratch
+in the session scratchpad `thorim_r42/` (per-composition aggregates, his health lost by +60/+100/+140 s from the
+snapshots, unhurt mobs under attack, Thorim and the tanks through uld16's lockout).
 
 **Pace:** unstarved (no pull flagged).
 
-**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 3, B 0, C 0 (the report's 4/0/1
-counts uld25 and uld12, normal mode). Not polished.
-
-**Build changes besides R40:** core 36aa5ea3b (upstream `0554bcdd6..69429067b`: nothing in `boss_thorim.cpp`, the
-threat code or aura handling; `c3e629753` makes guardians autocast every autocastable spell); the module's upstream
-merge `af193deec` (spell rank pick without mana save, ConserveMana removed, party dispel range, paladin Hand spells);
-other lanes' Yogg-Saron, Hodir, Mimiron, Algalon and ToC files.
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 4, B 0, C 2 (the report's 4/2/4
+counts uld2, uld17, uld6 and uld18, normal mode). Not polished.
 
 **Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
-A: uld1 kill 7 (+160), uld4 wipe 32 (+166), uld7 kill 1 (none), uld10 wipe 32 (+199), uld13 wipe 32 (+166), uld16
-wipe 33 (+167), uld19 wipe 33 (+169), uld22 kill 5 (+191), uld25 normal kill 0, uld28 kill 2 (+178).
-B: uld2 wipe 30 (+168), uld5 wipe 29 (+107), uld8 wipe 31 (+168), uld11 wipe 29 (+178), uld14 wipe 30 (+137), uld17
-wipe 31 (+153), uld20 wipe 31 (+160), uld23 wipe 30 (+106), uld26 wipe 30 (+157), uld29 wipe 30 (+122).
-C: uld3 wipe 32 (+168), uld6 wipe 31 (+122), uld9 wipe 32 (+175), uld12 normal kill 0, uld15 wipe 31 (+188), uld18
-kill 12 (+179), uld21 wipe 32 (+179), uld24 wipe 30 (+148), uld27 kill 12 (+152), uld30 wipe 32 (+119).
+A: uld1 wipe 33 (+157), uld4 kill 1 (none), uld7 kill 21 (+197), uld10 wipe 33 (+107), uld13 kill 1 (none), uld16
+wipe 32 (+173), uld19 wipe 32 (+196), uld22 kill 0 (none), uld25 wipe 32 (+172), uld28 kill 4 (+170).
+B: uld2 normal kill 1, uld5 wipe 30 (+114), uld8 wipe 30 (+155), uld11 wipe 29 (+141), uld14 wipe 31 (+159), uld17
+normal kill 0, uld20 wipe 31 (+146), uld23 wipe 30 (+159), uld26 wipe 30 (+154), uld29 wipe 30 (+135).
+C: uld3 wipe 32 (+121), uld6 normal kill 0, uld9 wipe 32 (+136), uld12 wipe 32 (+168), uld15 wipe 31 (+107), uld18
+normal kill 0, uld21 kill 5 (+168), uld24 wipe 32 (+115), uld27 kill 4 (+189), uld30 wipe 31 (+122).
 
-**R40 verdict** (hard pulls, w64 against w63): melee started 0 in all 28 holds, the weapon strikes among the other
-casts on him (Heart Strike, Death Strike, Shield of Righteousness, Hammer of the Righteous, Mangle, Devastate), no
-Heroic Strike, Maul, Cleave or Rune Strike in a hold; parry-cut gaps A 3.0 → 3.3%, B 6.1 → 4.5, C 3.3 → 3.0, with no
-front-half melee A 1.6 → 1.7, B 4.8 → 1.1, C 1.3 → 2.2. Health lost by +140 s A 69.5 → 68.8 points, B 66.2 → 67.8,
-C 65.2 → 66.5; first tank death B +139 → +157, C +156 → +168, A +187 → +169 (none 5 → 1). Held for B and C; A's
-earlier tank deaths come with the wolves and the merge in the same build, one build.
+**R41 verdict** (Twin Howl on Thorim; all 30 pulls, same reader on w64): `thorim.guardiantaunt` notes in every pull
+(3-6); phase 2 Twin Howls 127 → 23 (0-3 a pull, one per summon), stretches on a pet or guardian 101 → 15, none over
+5 s before the first tank death (w64 3; longest 4.7 s, uld1 +14.8, a summon's first howl, which lane AT now turns
+off too); Thorim on a non-tank with a tank up, hard pulls, A 94 → 50 s, B 86 → 31, C 152 → 84; unanswered strikes
+23 → 16. A's first tank death +169 → +184 (none 1 → 3); health by +140 s B 67.8 → 67.6, C 66.5 → 66.7, A 68.8 →
+65.3 (67.9 without uld16). Held. C's earlier first tank death (+168 → +129) is one build.
 
-**Failure picked: the race (rank 1), through its new contributor, guardian taunts (rank 2).** Every pool has an
-enhancement shaman. w64 had 121 phase 2 Twin Howl casts (w63 0); 49 took Thorim, 93 stretches on a wolf in all, 32
-before the first tank death (96 s). uld6 (`603_262`, C): Twin Howl +13.37, wolf his victim +13.48, Righteous
-Defense back +13.68, wolf again +14.44 (its 6 s taunt still on him), the owner Uldwaj +15.93, ring melee Uldwai
-+19.99; seven taunts (Hand of Reckoning +16.67, +22.84, +28.96; Growl +17.43, +25.52; Righteous Defense +21.66,
-+29.92) did not take him back until Growl +33.53; three ring melee died to one Chain Lightning at +42.0. uld9 17.3 s
-and uld24 23.1 s ran the same way. Unbalancing Strikes no living tank answered within 15 s rose 2 → 16, 12 with a
-howl in the 12 s before. Cause: core `CharmInfo::InitCharmCreateSpells` (`CharmInfo.cpp:122-131`) now enables
-every autocastable charm spell and `PetAI` casts it (`PetAI.cpp:247-300`); the module's
-`TogglePetSpellAutoCastAction` (`PetsAction.cpp:342-405`), which turns pet taunts off when the group has a tank,
-reads only `bot->GetPet()`, never a guardian. A bug: no strategy asks a pet to take him.
+**Failure picked: the race (rank 1), through its largest single loss this window, uld16's cannot-reach lockout.**
+`603_150` (A, wipe at 27.6%): his health 97.0% at +17 s, 100% from +24 to +56.8 s, nothing landed on him for 39 s
+(`--phase2`: held without losing health +17.2..+56.8 s; raid dealt 0.7 points by +60 s against 24.3-29.4 in A's
+other pulls). Trace: 0.1 s after the paladin holder Uldkaa's pickup taunt (Hand of Reckoning 2:57.09; its damage
+half 67485 fired, so he was off Uldkaa), the DK waiting tank Uldkam's swap taunt (`thorim unbalancing strike swap
+action` OK 2:57.19) took him at 2:57.26 (Thorim moving, 3.9 yd); `thorim.unreach` = Uldkam at 2:57.49; by 2:58.00,
+no taunt since, he was back on Uldkaa and stood at (2115.6, −256.7), 6.3 yd off Uldkaa on the tank spot, unmoving
+to 3:37.2, while the flag still named Uldkam to 3:36.91, 130 ms after his next Chain Lightning cast (3:36.78, 500 ms
+cast; none since 2:51.6, two skipped). Uldkam made 26 `thorim unreachable step action` moves, 0 by his victim.
+Cause: core `ChaseMovementGenerator::SetNewTarget` (`TargetedMovementGenerator.cpp:75-80`) retargets his chase
+without clearing the flag; `DoUpdate` clears it only on a root or stun, a lost target or a cast (`:230-237`), a
+chase move ending (`:283-309`) or a dispatched path (`:194`), and Uldkaa stood inside his 8.25 yd stop distance, so
+nothing re-pathed; `IsEvadingAttacks` (`Creature.h:138`) is any flag.
+`ThorimUnreachableBy` (`ThorimTanks.cpp:206-226`) stepped only the bot the flag named. A bug: R15 meant the flag's
+step to re-path his chase, which only his victim's move does.
 
-**Review:** the seven failed taunts are his taunt DR (`flags_extra` 0x80000, `creature_template.sql`; boss doc §
-Somebody has to hold the boss). uld6: Hand of Reckoning +0.39 and +10.61, the +13.37 howl (aura to +15.9, 42%) and
-Righteous Defense +13.50 (27%, so the wolf again +14.44) spent all four levels; every taunt to +30.9 landed immune
-(Hand of Reckoning +16.67, +22.84, +28.96 without the 67485 rider the earlier ones drew); Growl +33.53 took him.
-uld9 (`603_258`, Righteous Defense +39.14) and uld24 (`603_282`, +36.11) fit the same. The fix still holds: fewer
-howls spend fewer levels; each summon's first howl and the tanks' own taunt-backs still spend them (uld6's Hand of
-Reckonings at +183.94 and +190.08, him on non-tanks, landed immune).
+**Fix** (Thorim files only): `ThorimUnreachableBy` returns him for the bot he is on, once any flag has stood
+`ULDUAR_THORIM_UNREACH_GRACE_MS`, whoever it names; a named bot he is not on no longer steps. A fresh flag names
+his victim anyway (`HasLostTarget` clears it otherwise), so R15's case is unchanged. The step (11.75 yd from his
+centre) takes the holder past 8.25, his chase dispatches, the flag clears, and the positioning row walks it back.
+10 and 25, normal and hard; a real player holding him steps himself. Reader: `untouchable` adds the seconds the
+flag named someone he was not on and the step moves by his victim, with a test; boss doc § A failed chase path,
+lesson in `docs/engine/raid-mechanics-lessons.md` § Range and reach.
 
-**Fix** (Thorim files only): `ThorimTickGuardianTaunts` (`ThorimPets.cpp`), called from `TickThorim`: for each
-living non-pet, non-totem unit the bot controls, every enabled charm spell with `SPELL_AURA_MOD_TAUNT` or
-`SPELL_EFFECT_ATTACK_ME` goes off via `CharmInfo::ToggleCreatureAutocast`, noted as `thorim.guardiantaunt`. Both
-phases, 10 and 25, normal and hard; a real player's own wolves are his. The first howl of a summon lands p50 79 ms
-after Feral Spirit, before the owner's next tick, so it stays (9 of the 49 takes). Reader `--pettaunts` with tests;
-boss doc § Pets.
+**Next window should show** (hard pulls): no held-without-losing-health stretch over 5 s in phase 2; any span with
+seconds naming someone he was not on followed within ~1.5 s by a step move by his victim and the flag back to 0
+within ~2 s of it; no step moves except by his victim.
 
-**Next window should show** (hard pulls): `thorim.guardiantaunt` notes in every pull; phase 2 Twin Howl casts
-down from 121 to one per summon (~2-3 a pull) and stretches on a wolf from 93 to under 20; no stretch over 5 s off the
-tanks before the first tank death (w64 3); unanswered strikes back toward 2; A's first tank death back toward +187;
-health by +140 s B and C not below w64's 67.8 and 66.5.
+**Seen, not picked:** uld6's corridor guard on a felguard (rank 5; a pet's owner would have to move the pet);
+Hand of Sacrifice deaths 2 (uld14, uld20; Yogg has its own fix, `94c3ef996`); parry-cut 16-21% in uld23, uld25,
+uld30 with ring melee in his front arc 27-33% (rank 1, the cone-off slots); Volley 7 before the first tank death in C;
+uld16's pickup and swap taunts 0.1 s apart (2:57.09, 2:57.19), two of his taunt DR steps for one swap.
 
-**Seen, not picked:** Lightning Charge 22 before the first tank death (13); A and C healer mana lower at +120 s;
-Chain Lightning 25 (no cluster).
+**Questions:** none.
 
-**Questions:**
-- Q1 (shared code, every raid): since core `c3e629753` every bot enhancement shaman's Spirit Wolves taunt the
-  boss they fight (Twin Howl, 10 yd), and only Thorim turns that off. Move the toggle into shared code, letting
-  `TogglePetSpellAutoCastAction` also cover guardians, so every boss is fixed and pulled again? Recommended: yes,
-  once w65 shows the Thorim version works.
-
-**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc; the review added
-Thorim and guardian taunts to the taunt DR lesson in `docs/engine/raid-mechanics-lessons.md`).
-
-**Lane AT (Q1, user: shared now):** moved the fix into shared code. `ThorimTickGuardianTaunts` is gone;
-`TogglePetSpellAutoCastAction::ToggleGuardianTaunts` runs as each bot guardian spawns, so a summon's first
-howl is off too, and notes `raid.guardiantaunt` (`Twin Howl off`, `Spirit Wolf Leap off`); the group's
-main tank counts however far away, for pets too, so the corridor's wolves are covered. Next window: those
-notes in every pull instead of `thorim.guardiantaunt`, Twin Howl casts 0 in both phases.
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc, the reach lesson).

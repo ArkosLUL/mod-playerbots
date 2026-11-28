@@ -210,11 +210,11 @@ Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
 
     Unit* boss = GetThorim(botAI);
     Creature* thorim = boss && boss->IsAlive() && boss->IsInCombat() ? boss->ToCreature() : nullptr;
-    if (!thorim)
+    if (!thorim || thorim->GetVictim() != bot)
         return nullptr;
 
     ObjectGuid const flagged = thorim->GetCannotReachTarget();
-    if (!flagged || flagged != bot->GetGUID() || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+    if (!flagged || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return nullptr;
 
     ThorimEncounterState const* state = ThorimStateOf(bot);
