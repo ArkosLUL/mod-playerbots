@@ -17,6 +17,7 @@ namespace UldAlgalon
 bool SmashLandsInCast(AlgalonEncounterState const& state, uint32 now);
 bool CaughtOutside(AlgalonEncounterState const& state, Player* member, int32 deathMs);
 void CountHidersOut(Group* group, AlgalonEncounterState& state);
+void AssignOwnHoles(Group* group, AlgalonEncounterState& state);
 void BreakHidersCasts(Group* group, AlgalonEncounterState& state);
 
 enum class AlgalonHideRole : uint8

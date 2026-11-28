@@ -221,14 +221,21 @@ bool OnlyHoleWithin(AlgalonEncounterState const& state, AlgalonScanUnit const& h
                         { return other.guid != hole.guid && other.position.GetExactDist2d(from) <= reach; });
 }
 
+bool IsOwnHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, ObjectGuid const& except)
+{
+    return std::any_of(state.ownHoles.begin(), state.ownHoles.end(), [&](auto const& own)
+                       { return own.second == hole.guid && own.first != except; });
+}
+
 AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Position const& from)
 {
-    constexpr float kiteHolePenalty = 1000.0f;
+    constexpr float takenHolePenalty = 1000.0f;
     AlgalonScanUnit const* nearest = nullptr;
     float bestDistance = std::numeric_limits<float>::max();
     for (AlgalonScanUnit const& hole : state.holes)
     {
-        float const distance = from.GetExactDist2d(hole.position) + (IsKiteHole(state, hole) ? kiteHolePenalty : 0.0f);
+        bool const taken = IsKiteHole(state, hole) || IsOwnHole(state, hole);
+        float const distance = from.GetExactDist2d(hole.position) + (taken ? takenHolePenalty : 0.0f);
         if (distance < bestDistance)
         {
             nearest = &hole;
@@ -239,8 +246,6 @@ AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Positi
     return nearest;
 }
 
-namespace
-{
 bool ShelterInReach(Player* bot, AlgalonEncounterState const& state, AlgalonScanUnit const& hole)
 {
     if (!state.bigBangCasting)
@@ -253,7 +258,6 @@ bool ShelterInReach(Player* bot, AlgalonEncounterState const& state, AlgalonScan
     float const walk = std::max(0.0f, bot->GetExactDist2d(hole.position) - ULDUAR_ALGALON_SHELTER_IN_RADIUS);
     float const speed = std::max(1.0f, bot->GetSpeed(MOVE_RUN));
     return static_cast<int32>(walk / speed * IN_MILLISECONDS) + ULDUAR_ALGALON_LAST_IN_MARGIN_MS <= remaining;
-}
 }
 
 AlgalonScanUnit const* ShelterHole(Player* bot, AlgalonEncounterState const& state)
@@ -272,10 +276,15 @@ AlgalonScanUnit const* ShelterHole(Player* bot, AlgalonEncounterState const& sta
             }
     }
 
+    auto const own = state.ownHoles.find(bot->GetGUID());
+    if (own != state.ownHoles.end())
+        if (AlgalonScanUnit const* hole = FindScanned(state.holes, own->second))
+            return hole;
+
     auto const latched = state.shelterAssignments.find(bot->GetGUID());
     if (latched != state.shelterAssignments.end())
         if (AlgalonScanUnit const* hole = FindScanned(state.holes, latched->second))
-            if (hole != farKite)
+            if (hole != farKite && !IsOwnHole(state, *hole, bot->GetGUID()))
                 return hole;
 
     return NearestShelter(state, bot->GetPosition());

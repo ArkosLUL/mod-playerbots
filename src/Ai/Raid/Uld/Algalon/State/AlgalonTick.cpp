@@ -111,6 +111,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         ++state->bigBangCount;
         state->nextBigBangMs = now + ULDUAR_ALGALON_BIG_BANG_INTERVAL_MS;
         state->shelterAssignments.clear();
+        state->ownHoles.clear();
         if (Spell* bang = CurrentBigBang(boss))
         {
             uint32 const hit = now + static_cast<uint32>(std::max(0, bang->GetCastTimeRemaining()));
@@ -149,6 +150,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     state->bigBang = casting ? state->bigBangCount : 0;
     state->holeCount = static_cast<uint32>(state->holes.size());
     CountHidersOut(group, *state);
+    AssignOwnHoles(group, *state);
     BreakHidersCasts(group, *state);
 
     if (!casting)

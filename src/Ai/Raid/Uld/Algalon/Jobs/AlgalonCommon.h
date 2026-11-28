@@ -298,7 +298,10 @@ bool IsKiteHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole)
 bool PairHoleUp(AlgalonEncounterState const& state);
 bool OnlyHoleWithin(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from,
                     float reach);
+bool IsOwnHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hole,
+               ObjectGuid const& except = ObjectGuid::Empty);
 AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Position const& from);
+bool ShelterInReach(Player* bot, AlgalonEncounterState const& state, AlgalonScanUnit const& hole);
 AlgalonScanUnit const* ShelterHole(Player* bot, AlgalonEncounterState const& state);
 Player* FindTracker(Group* group);
 Player* PairPartner(Group* group, AlgalonEncounterState const& state, Player* tank);

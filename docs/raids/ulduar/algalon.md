@@ -440,11 +440,12 @@ woke it, still selectable, and held the handler on `taunt` 80 s with the rest he
 7.5 yd above the floor, where no hole takes one (2-23 s of descent after waking), it isn't kited, nor taunted
 outside the gather: the field picks constellations in 2D, and `SpellHit`'s 5 yd height limit counts past both
 combat reaches (1.5 default, the hole's 1.0), so ones diving 6.4-7.2 yd up have closed holes. At Big Bang it
-**hides last**,
+**hides alone or last**,
 since they follow it in and close the hole (65509, 6 yd) while those already inside stay phased: 62168 is
 owned by each target, and a despawning caster strips only area and single-target auras. It takes its kite
-hole, nobody else's, while that is reachable 1.5 s before the hit, else its shelter (kite holes 58-60 yd off
-left two handlers out beside a hole 10-28 yd away, both dead, window 65), and waits there (`hold`) until every
+hole, nobody else's, while that is reachable 1.5 s before the hit, else a hole of its own, else its shelter
+(kite holes 58-60 yd off left two handlers out beside a hole 10-28 yd away, both dead, window 65), and waits
+there (`hold`) until every
 hider bound for that hole is in (bots by shelter, humans by the nearest hole, kite hole included), or until its
 walk plus 2 s is left before the hit; with a star under, any but a tank above the explosion's top roll waits
 only until its walk plus 2 s before the earliest under-star death (the hit, if later), and not at all when no
@@ -454,8 +455,15 @@ on the other tank. A tank
 is caught out under its walk plus 1.5 s, and with the same threshold a 250 ms tick read that first. From 10 s
 before the cast it only taunts (`gather`), keeping its kite hole unless that became one of the raid's: a constellation
 keeps its victim 9.5 s from the cast start, and one chasing a healer closed a hole a ranged was walking to.
-Any bot a constellation chases waits the same way at its shelter, and the count leaves chased bots out: one
+Any bot a constellation chases does the same, kite hole aside, and the count leaves chased bots out: one
 chasing a healer took the nearest hole of 12 bots in the cast, and 8 died running to the last.
+
+**A hole of its own** (`algalon.ownhole`): in the cast the tick gives each chased bot, nearest pair first, a
+hole no other unphased hider is bound for (counted as `hold` counts, the handler and its reachable kite hole
+included) that it reaches 1.5 s before the hit on a straight walk clearing every other hole as a dodge must,
+and keeps it through the cast while the hole lasts. Everyone else's nearest-shelter pick skips it like a kite
+hole, and so does their latched shelter, so its owner goes in at the hiders' margin: two chased bots on one
+hole can't both go last, and the first in closes it on the other (window 66: 19 such holes, 2 bots left out).
 
 **A spare hole eats one, only if it comes across the hole at the handler.** It chases at 7 yd/s (run speed),
 rests 3-3.5 yd off its victim, and is eaten within about 6.5 yd of the centre, never at 7.4-9.8 yd even after
@@ -507,7 +515,7 @@ the nearest constellation on a healer within 28 yd (`algalon.offtaunt`), not the
 only when its straight path in clears every hole by 7.5 yd. Its taunt must be back (8 s) before any
 swap: the holder at 2 stacks or fewer and 70% or more, and with no disperser latched, nothing within 23 s
 of the cast (the early swap's and handover's 15 s plus that cooldown). It never damages one; at the cast
-it hides last like any chased bot.
+it hides like any chased bot.
 
 ## Phase 2
 
@@ -783,7 +791,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   `algalon.pairstar`
   (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
-- **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.starteam` (urgent
+- **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.ownhole`, `algalon.starteam` (urgent
   recruits aren't recorded), `algalon.swappair`, `algalon.tankhealer`.
 - **Derived per bot, each inside the helper that derives it:** `algalon.tankheal`
   (`holder`/`offtank`/`self`/`range`/`full`, tank healers only), `algalon.hide`
@@ -871,7 +879,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
-  from when, its nearest and kite hole; then holes, hits and dead by closer: a tank, another bot, none found.
+  from when, its nearest and kite hole; each own hole given and whether its owner phased; each hole the last
+  `algalon.shelter` of two or more `hold` bots and which phased; then holes, hits and dead by closer (a tank,
+  another bot, none found), own holes and those in, shared holes and their bots left out.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
@@ -903,7 +913,8 @@ What the reader infers, because no record says it outright:
   together. 33105 is the meteor, 33104 stands ~2 yd off it, and two meteors of one wave can land a yard
   apart, so markers are never merged by place. A hole, constellation or Dark Matter counts from its first
   row to its last, gaps included.
-- **Latches.** `algalon.shelter` clears without a row when a Big Bang starts. The soaker a view names is
+- **Latches.** `algalon.shelter` and `algalon.ownhole` clear without a row when a Big Bang starts, `ownhole`
+  also at its end and for a dead owner or a gone hole. The soaker a view names is
   the cast's last: `--bigbang` and `--soak` list every soaker and backup change with the previous holder's
   phase or death within `CAUSE_MS` (1.5 s) before it. A kill the tracker keeps going stays under the
   `algalon.starwindow` label it opened with, so a window opens only where the label turns `open`,
