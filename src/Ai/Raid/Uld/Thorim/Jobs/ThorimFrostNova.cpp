@@ -31,13 +31,47 @@ namespace UldThorim
 {
 namespace
 {
-bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Position const& sif,
+void ThorimFrostNovaChainBodies(Player* bot, ThorimEncounterState const& state, std::vector<HazardCircle>& out)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return;
+
+    uint8 ownSlot = 0;
+    bool const camp = RangedSlotOf(bot, ownSlot);
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member == bot || !MemberCounts(member, bot->GetInstanceId()) || !member->IsInWorld() ||
+            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+            continue;
+
+        uint8 slot = 0;
+        if (camp && RangedSlotOf(member, slot) && slot == ownSlot)
+            continue;
+
+        Position body = member->GetPosition();
+        auto const held = state.mine.find(member->GetGUID());
+        if (held != state.mine.end() && held->second.novaStep.stepped &&
+            held->second.novaStep.landedMs == state.sifLandedMs && !member->HasUnitState(UNIT_STATE_ROOT))
+            body = held->second.novaStep.step;
+
+        out.emplace_back(body, ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + ULDUAR_THORIM_RING_CHAIN_MARGIN +
+                                   bot->GetCombatReach() + member->GetCombatReach());
+    }
+}
+
+bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, ThorimEncounterState const& state,
                               Position const& prefer, Position& out)
 {
+    Position const& sif = state.sifSpot;
     std::vector<HazardCircle> circles;
     circles.emplace_back(sif, ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
     for (Position const& zone : ThorimBlizzardSpots(bot))
         circles.emplace_back(zone, ULDUAR_THORIM_RING_BLIZZARD_CLEARANCE);
+
+    std::vector<HazardCircle> clearOfChain = circles;
+    ThorimFrostNovaChainBodies(bot, state, clearOfChain);
 
     Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
     float const coneBearing = orb ? BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()) : 0.0f;
@@ -45,10 +79,24 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Posit
     bool const inZone = ThorimSpotUnderBlizzard(bot, *bot);
     bool const standsClear =
         !inZone && !bot->isMoving() && sif.GetExactDist2d(bot) >= ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS;
-    HazardSweepCache cache;
-    for (float const minRange :
-         {ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE, ULDUAR_THORIM_CAMP_CONE_STEP_MIN_BOSS_RANGE})
+
+    struct NovaPass
     {
+        float minRange;
+        bool chainClear;
+    };
+
+    HazardSweepCache cache;
+    for (NovaPass const pass : {NovaPass{ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE, true},
+                                NovaPass{ULDUAR_THORIM_CAMP_CONE_STEP_MIN_BOSS_RANGE, true},
+                                NovaPass{ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE, false},
+                                NovaPass{ULDUAR_THORIM_CAMP_CONE_STEP_MIN_BOSS_RANGE, false}})
+    {
+        if (pass.chainClear && clearOfChain.size() == circles.size())
+            continue;
+
+        float const minRange = pass.minRange;
+        std::vector<HazardCircle> const& hazards = pass.chainClear ? clearOfChain : circles;
         auto const accept = [bot, boss, orb, coneBearing, halfWidth, inZone, minRange](float x, float y)
         {
             if (x < ULDUAR_THORIM_ARENA_BOX_MIN_X || x > ULDUAR_THORIM_ARENA_BOX_MAX_X ||
@@ -63,14 +111,24 @@ bool ThorimFrostNovaClearSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, Posit
             return inZone || !ThorimWalkUnderBlizzard(bot, *bot, Position(x, y, bot->GetPositionZ()));
         };
 
-        if (standsClear && accept(bot->GetPositionX(), bot->GetPositionY()))
+        auto const clearOfBodies = [&circles, &hazards](float x, float y)
+        {
+            for (size_t index = circles.size(); index < hazards.size(); ++index)
+                if (hazards[index].first.GetExactDist2d(x, y) < hazards[index].second)
+                    return false;
+
+            return true;
+        };
+
+        if (standsClear && accept(bot->GetPositionX(), bot->GetPositionY()) &&
+            clearOfBodies(bot->GetPositionX(), bot->GetPositionY()))
         {
             out = bot->GetPosition();
             return true;
         }
 
         Position const found = FindNearestPositionClearOfHazards(
-            bot, circles, ULDUAR_THORIM_FROST_NOVA_STEP_SEARCH, ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP,
+            bot, hazards, ULDUAR_THORIM_FROST_NOVA_STEP_SEARCH, ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP,
             &prefer, accept, &cache);
         if (found != Position())
         {
@@ -141,7 +199,7 @@ bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& 
         (!held.soughtMs || GetMSTimeDiffToNow(held.soughtMs) >= ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS))
     {
         held.soughtMs = std::max<uint32>(getMSTime(), 1);
-        held.stepped = ThorimFrostNovaClearSpot(botAI, bot, boss, state->sifSpot, spot, held.step);
+        held.stepped = ThorimFrostNovaClearSpot(botAI, bot, boss, *state, spot, held.step);
     }
 
     RaidObs::NoteDerived(bot, "thorim.novastep", held.stepped ? "step" : "none");

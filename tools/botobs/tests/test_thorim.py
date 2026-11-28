@@ -4,13 +4,15 @@
 
 A synthetic phase 2 pins one tank trade, a Chain Lightning cast from both tanks into slot 2, the waiting tank
 on the off-tank spot, the hazards on each tank and a healer's mana; a Sif Blizzard over slot 2 pins the ring
-Blizzard section; a second cast from the camp through a stepped slot 0 into slot 2 pins the chains section; one lit
+Blizzard section; a second cast from the camp through a stepped slot 0 into slot 2 pins the chains section, and slot 0
+solved 36 deg off slot 2 its close-slot count; one lit
 orb with a slowed camp bot dying short of its row in the live cone and another on a cone step pins the shelters
 section; the same orb over a held ring walk and a ring Blizzard step across the cone dying past reach pins the ring
 cone section; that orb with the stepping caster's cast broken and its shelter called 1.2 s late, and the dying walker's
 re-target refused by its own walk, pins the reaction section; a cone cast record that hit nobody pins the cone
 windows; Sif landing by the camp, one caster stepping out on a broken cast and a rooted bot the cone kills, pins the
-Frost Nova section; a Runic Colossus Smash over a healer on his
+Frost Nova section, and a chain from the other camp spot onto the stepping caster its camp hops; a Runic Colossus Smash
+over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
@@ -335,6 +337,14 @@ class Chains(unittest.TestCase):
                       "through a stepped slot: slot to slot 1); crossings tank to slot 1, camp to slot 1, slot to slot "
                       "1; through a stepped slot: camp to slot 1, slot to slot 1", self.text)
 
+    def test_casts_with_two_slots_solved_too_close(self):
+        self.assertIn("casts with two slots solved under 60 deg apart 0 (slot to slot crossings 0)", self.text)
+        records = chain_pull()
+        records.append({"t": 27000, "e": "note", "g": MELEE_B, "k": "thorim.ringspot",
+                        "txt": "slot 0 bearing 200 solved 80"})
+        text = printed(thorim.show_chains, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("casts with two slots solved under 60 deg apart 1 (slot to slot crossings 1)", text)
+
     def test_walking_back_still_counts_as_stepped(self):
         records = chain_pull()
         records.append({"t": 28500, "e": "note", "g": MELEE_B, "k": "thorim.ringstep", "txt": "0"})
@@ -472,6 +482,20 @@ class FrostNova(unittest.TestCase):
                       text)
         self.assertIn("before the first tank death: landings 1, camp within 16 yd 2 (stepped 1, past 15 yd at the root "
                       "1, rooted 1), camp rooted 1; casts broken 1; rooted camp hit by the cone 1, dead 1", text)
+
+    def test_a_chain_from_another_camp_spot_onto_the_stepper(self):
+        records = nova_pull() + [
+            {"t": 9000, "e": "dmg", "s": THORIM, "d": RANGED, "sp": 64390, "a": 4000, "ok": 0, "hp": 100.0},
+            {"t": 9001, "e": "dmg", "s": THORIM, "d": CASTER, "sp": 64390, "a": 6000, "ok": 0, "hp": 10.0},
+            {"t": 9500, "e": "death", "g": CASTER, "killer": THORIM, "x": 2150.0, "y": -255.0, "z": 419.7,
+             "blow": [THORIM, 6000], "rewind": [[9001, THORIM, 64390, 6000]]},
+        ]
+        text = printed(thorim.show_frostnova, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("chain hops between camp spots through a stepper 1, dead 1", text)
+        same_spot = [dict(rec, txt="5") if rec.get("g") == CASTER and rec.get("k") == "thorim.rangedslot" else rec
+                     for rec in records]
+        text = printed(thorim.show_frostnova, load(sorted(same_spot, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("chain hops between camp spots through a stepper 0, dead 0", text)
 
     def test_normal_mode(self):
         self.assertIn("Sif never landed on the floor in phase 2 (normal mode)",

@@ -208,6 +208,8 @@ NOVA_ROOT_REACH = 15.0
 SIF_MOVED = radius("ULDUAR_THORIM_SIF_LANDING_MOVE")
 NOVA_CAST_LOOK_MS = 7000
 NOVA_ROOT_LOOK_MS = 1500
+NOVA_CHAIN_LOOK_MS = 7000
+SLOT_SEPARATION_DEG = math.degrees(radius("ULDUAR_THORIM_RING_SLOT_SEPARATION"))
 ROOT_MS = 6000
 CONE_WARNING_MS = 4800
 
@@ -1100,9 +1102,12 @@ class ChainBridges:
         self.tanks = tanks_of(trace)
         self.casts = chain_casts(trace, start, set(trace.roles))
         self.slots = collections.defaultdict(list)
+        self.solved = collections.defaultdict(list)
         for note in notes(trace, "thorim.ringspot"):
             if found := RINGSPOT.match(str(note.get("txt"))):
                 self.slots[note.get("g")].append((note["t"], int(found.group(1))))
+            if found := RINGSPOT_SOLVED.match(str(note.get("txt"))):
+                self.solved[int(found.group(1))].append((note["t"], int(found.group(3))))
         self.steps = collections.defaultdict(list)
         for note in notes(trace, "thorim.ringstep"):
             self.steps[note.get("g")].append((note["t"], str(note.get("txt")) == "1"))
@@ -1128,6 +1133,13 @@ class ChainBridges:
             return "camp", False
         step = RingBlizzard._latest(self.steps.get(guid, []), when)
         return f"slot {slot[1]}", bool(step and (step[1] or when - step[0] <= CHAIN_STEP_BACK_MS))
+
+    def solved_gap(self, when: int) -> float | None:
+        bearings = [found[1] for rows in self.solved.values()
+                    if (found := RingBlizzard._latest(rows, when)) is not None]
+        gaps = [angle_off(math.radians(first), math.radians(second))
+                for index, first in enumerate(bearings) for second in bearings[index + 1:]]
+        return min(gaps) if gaps else None
 
     def lusted(self, guid, when: int) -> bool:
         return any(begin <= when <= end for begin, end in self.lust.get(guid, []))
@@ -1194,10 +1206,16 @@ def show_chains(trace: Trace) -> None:
     deaths = collections.Counter()
     stepped_deaths = collections.Counter()
     early = 0
+    close = collections.Counter()
     for cast in bridges.casts:
         segments = bridges.read(cast)
         dead = sum(segment["dead"] for segment in segments)
         early += dead if first_tank is None or cast[0]["t"] < first_tank else 0
+        gap = bridges.solved_gap(cast[0]["t"])
+        if gap is not None and gap < SLOT_SEPARATION_DEG - 1.0:
+            close["casts"] += 1
+            close["slot to slot"] += sum(1 for index in range(1, len(segments))
+                                         if crossing_kind(segments, index) == "slot to slot")
         print(f"  +{(cast[0]['t'] - start) / 1000.0:.1f} s: {len(cast)} hit{'' if len(cast) == 1 else 's'}, "
               f"{dead} dead; "
               + ", ".join(segment_text(segment) for segment in segments))
@@ -1216,7 +1234,8 @@ def show_chains(trace: Trace) -> None:
 
     print(f"  all: casts {len(bridges.casts)}, hits {hits}, deaths {sum(deaths.values())}, {early} before the first "
           f"tank death ({counted(deaths)}; through a stepped slot: {counted(stepped_deaths)}); crossings "
-          f"{counted(crossings)}; through a stepped slot: {counted(stepped_crossings)}")
+          f"{counted(crossings)}; through a stepped slot: {counted(stepped_crossings)}; casts with two slots solved "
+          f"under {SLOT_SEPARATION_DEG:.0f} deg apart {close['casts']} (slot to slot crossings {close['slot to slot']})")
 
 
 def cone_casts(trace: Trace, start: int) -> list[int]:
@@ -1818,7 +1837,7 @@ def sif_landings(trace: Trace, start: int) -> list[tuple[int, tuple[float, float
 
 
 class FrostNovas:
-    def __init__(self, trace: Trace):
+    def __init__(self, trace: Trace, start: int | None = None):
         self.trace = trace
         sifs = {guid for guid, entry in trace.entries.items() if entry == NPC_SIF}
         self.camp = {note.get("g") for note in notes(trace, "thorim.rangedslot")}
@@ -1828,6 +1847,39 @@ class FrostNovas:
         self.breaks = notes(trace, NOVA_BREAK)
         self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
         self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
+        self.spots = collections.defaultdict(list)
+        for note in notes(trace, "thorim.rangedslot"):
+            if str(note.get("txt")).isdigit():
+                self.spots[note.get("g")].append((note["t"], int(note["txt"])))
+        self.chains = chain_casts(trace, start, set(trace.roles)) if start is not None else []
+        self.chain_deaths = collections.defaultdict(list)
+        for death in combat_deaths(trace):
+            if blow_spell(death) in CHAIN_LIGHTNING:
+                self.chain_deaths[death["g"]].append(death["t"])
+
+    def camp_spot(self, guid, when: int) -> int | None:
+        found = RingBlizzard._latest(self.spots.get(guid, []), when)
+        return found[1] if found else None
+
+    def chain_hops(self, landed: int, stepped: set) -> tuple[int, int]:
+        hops = dead = 0
+        for cast in self.chains:
+            if not landed <= cast[0]["t"] <= landed + NOVA_CHAIN_LOOK_MS:
+                continue
+            crossed = None
+            for index in range(1, len(cast)):
+                first, second = cast[index - 1]["d"], cast[index]["d"]
+                if first not in self.camp or second not in self.camp or not ({first, second} & stepped):
+                    continue
+                spots = self.camp_spot(first, cast[index]["t"]), self.camp_spot(second, cast[index]["t"])
+                if None in spots or spots[0] == spots[1]:
+                    continue
+                hops += 1
+                crossed = index if crossed is None else crossed
+            if crossed is not None:
+                dead += sum(any(rec["t"] <= t <= rec["t"] + CHAIN_DEATH_MS for t in self.chain_deaths.get(rec["d"], []))
+                            for rec in cast[crossed:])
+        return hops, dead
 
     def freed(self, guid, root: int) -> int:
         return next((rec["t"] for rec in self.roots if rec.get("r") and rec.get("d") == guid and rec["t"] > root),
@@ -1856,8 +1908,10 @@ class FrostNovas:
             reach = self.freed(guid, root) + CONE_WARNING_MS
             hit |= {rec["d"] for rec in self.hits if rec.get("d") == guid and root <= rec["t"] <= reach}
             dead |= {death["g"] for death in self.deaths if death["g"] == guid and root <= death["t"] <= reach}
-        return {"cast": cast["t"] - landed, "root": root - landed, "near": near,
-                "stepped": near & {note.get("g") for note in self.steps if landed - SHELTER_LEAD_MS <= note["t"] <= root},
+        steppers = {note.get("g") for note in self.steps if landed - SHELTER_LEAD_MS <= note["t"] <= root}
+        hops, hop_dead = self.chain_hops(landed, steppers)
+        return {"cast": cast["t"] - landed, "root": root - landed, "near": near, "stepped": near & steppers,
+                "hops": hops, "hop dead": hop_dead,
                 "clear": {guid for guid in near if (gap := away(after, guid)) is not None and gap >= NOVA_ROOT_REACH},
                 "rooted": rooted, "breaks": [note for note in self.breaks if landed <= note["t"] <= root],
                 "hit": hit, "dead": dead}
@@ -1875,7 +1929,7 @@ def show_frostnova(trace: Trace) -> None:
     if not landings:
         print("  Sif never landed on the floor in phase 2 (normal mode)")
         return
-    novas = FrostNovas(trace)
+    novas = FrostNovas(trace, start)
     first_tank = first_tank_death(trace, start)
     total = collections.Counter()
     for landed, spot in landings:
@@ -1885,7 +1939,8 @@ def show_frostnova(trace: Trace) -> None:
         near, rooted = read["near"], read["rooted"]
         counts = {"landings": 1, "near": len(near), "stepped": len(read["stepped"]), "clear": len(read["clear"]),
                   "near rooted": len(near & rooted), "rooted": len(rooted), "breaks": len(read["breaks"]),
-                  "hit": len(read["hit"]), "dead": len(read["dead"])}
+                  "hit": len(read["hit"]), "dead": len(read["dead"]), "hops": read["hops"],
+                  "hop dead": read["hop dead"]}
         for key, n in counts.items():
             total[key] += n
             if first_tank is None or landed < first_tank:
@@ -1894,14 +1949,16 @@ def show_frostnova(trace: Trace) -> None:
               f"s, root +{read['root'] / 1000.0:.1f} s; camp within {NOVA_STEP_REACH:.0f} yd {counts['near']} (stepped "
               f"{counts['stepped']}, past {NOVA_ROOT_REACH:.0f} yd at the root {counts['clear']}, rooted "
               f"{counts['near rooted']}), camp rooted {counts['rooted']}; casts broken {counts['breaks']}; rooted camp "
-              f"hit by the cone {counts['hit']}, dead {counts['dead']}")
+              f"hit by the cone {counts['hit']}, dead {counts['dead']}; chain hops between camp spots through a "
+              f"stepper {counts['hops']}, dead {counts['hop dead']}")
 
     def line(prefix: str) -> str:
         return (f"landings {total[prefix + 'landings']}, camp within {NOVA_STEP_REACH:.0f} yd {total[prefix + 'near']} "
                 f"(stepped {total[prefix + 'stepped']}, past {NOVA_ROOT_REACH:.0f} yd at the root "
                 f"{total[prefix + 'clear']}, rooted {total[prefix + 'near rooted']}), camp rooted "
                 f"{total[prefix + 'rooted']}; casts broken {total[prefix + 'breaks']}; rooted camp hit by the cone "
-                f"{total[prefix + 'hit']}, dead {total[prefix + 'dead']}")
+                f"{total[prefix + 'hit']}, dead {total[prefix + 'dead']}; chain hops between camp spots through a "
+                f"stepper {total[prefix + 'hops']}, dead {total[prefix + 'hop dead']}")
 
     print(f"  all: {line('')}")
     print(f"  before the first tank death: {line('early ')}")

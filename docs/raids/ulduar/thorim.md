@@ -473,7 +473,8 @@ anchor and then dodged the cone and the Blizzard alone, blind to the other slots
 `thorim.ringspot` notes carried an offset, spread inside one slot ran 3-33°, and one slot's composed
 bearings spanned **166°** and reached its neighbour's median. `SolveRingBearings` answers all three at
 once for the instance — everyone in a slot reads the same point, and no candidate is taken within
-`ULDUAR_THORIM_RING_SLOT_SEPARATION` (60°, **8.8 yd at r 8.8**) of another slot or of the tank anchor.
+`ULDUAR_THORIM_RING_SLOT_SEPARATION` (60°, **8.8 yd at r 8.8**) of another slot a living floor bot holds
+(10-man leaves one or two empty) or of the tank anchor.
 Nor can it be wider: a lit cone forbids 105°, and three slots plus the anchor need 240 of the 255 left.
 A slot tries the side it answered on last time first, so one new cone cannot flip it across the ring.
 The note reads `slot N bearing B solved S`, and the gap between two slots' `solved` is what Chain
@@ -507,9 +508,21 @@ catches the floor hole south of y −288. With no ring point, a melee bot takes 
 DPS is worse than unspread. An r 8 ring round the tank spot is walkable all the way, its west arc on rim
 polys.
 
-**Separation gives way when the arc will not hold it, the cone never** (~20k in one instant). **The
-anchor term is still angle-only** — the tank sits at r 5.5, so 60° off him is **7.1 yd** of ground and a
-chain still bridges the pair. Unfixed. Nor does it count the waiting tank, whose
+**The cone never gives way** (~20k in one instant), **and separation needn't**: one lit cone leaves
+135° of the 240° the anchor allows, and any split of that holds three slots 60° apart. Slot by slot,
+though, the solver can't push a neighbour aside: at +105/+180/+255 it dropped separation in 152 of 301
+hard-mode lit orbs and left two slot points inside the jump in 95 (at ±90°, 42 of 304). Slot-to-slot
+chain crossings before the first tank death went 2 → 13, their deaths 4 → 16, but only 5 of the 13 (7
+deaths) ran between slots solved under 60° apart; the other 8 linked slots solved 61-113° apart (8.9+ yd
+of points) through bodies 0.7-7.6 yd apart. So when a held slot's per-slot answer breaks separation,
+`ComposeRingSeparated` solves the held slots together on the solver's 2° grid: out of the
+cone, 60° off the anchor and each other, in latched order, the largest turn off the latched bearing
+smallest, then the total, then the move from the last composition. Simulated on those orbs it leaves no
+pair inside the jump and no slot within 60° of the anchor, at the same largest turn (~38°), total turn
+28° → 41° an orb.
+
+**The anchor term is still angle-only** — the tank sits at r 5.5, so 60° off him is **7.1 yd** of ground
+and a chain still bridges the pair. Unfixed. Nor does it count the waiting tank, whose
 [spot](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) is placed off the ring instead; only
 the anchor re-latch measures yards to both spots.
 
@@ -1097,11 +1110,14 @@ within 16 yd of each landing.
   replaces the phase 2 point (opening wait, home, row, cone step or chain wait) of an unrooted Ranged-role
   bot when the bot or that point lies within 16 yd of her (`ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS`). It
   takes the nearest point within 20 yd of the bot, 16 off her, 11 off every zone, 45° off a lit cone, its
-  walk clear of zones unless the bot stands in one, ties to the replaced point; 18-32 yd from Thorim, so a
-  ring body's 8 yd jump cannot reach it, else 12-32. A bot standing still 16+ yd off her keeps its own place
-  when it passes those tests, so it doesn't shuffle a sweep step. The point latches per landing and is
-  searched again each scan while none is found or a zone or the lit cone covers it. Note `thorim.novastep` =
-  `step` or `none`.
+  walk clear of zones unless the bot stands in one, ties to the replaced point, out of the chain jump (5.5 yd
+  plus both reaches) of every floor body outside its camp spot, one stepping for this landing counted at its
+  step; 18-32 yd from Thorim, so a ring body's 8 yd jump cannot reach it, else 12-32; failing both, the same
+  two without the bodies. Blind to them, steps stacked spots: before the first tank death in 24 hard-mode
+  pulls, 7 chain hops between camp spots ran through a stepper (5 dead), and casts with 4+ camp hits went
+  2 → 11. A bot standing still 16+ yd off her keeps its own place when it passes those tests, so it
+  doesn't shuffle a sweep step. The point latches per landing and is searched again each scan while none
+  is found or a zone or the lit cone covers it. Note `thorim.novastep` = `step` or `none`.
 - **Getting there:** `ThorimTickFrostNovaCastBreaks` breaks once per landing the pinning cast of such a
   bot within 16 yd that would end past the root (5 s after the stamp) less its walk at run speed less
   0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,
@@ -1606,7 +1622,8 @@ per-orb sections count a cone that hit nobody:
   step point or within 3 s of leaving it), the yards between groups, `(lust)` when both bodies carried
   Heroism or Bloodlust (8.9 yd jump), deaths per group; then deaths by the crossing that reached them,
   those before the first tank death, and crossings by kind, each kind also counted where it entered or
-  left a stepped slot.
+  left a stepped slot; and casts with two slots' latest `solved` bearings under 60° apart, with the
+  slot-to-slot crossings in them.
 - `--shelters`: per lit orb with a cone 3-7 s later, the camp bots that walked to a row or a cone step,
   how many got within 2 yd of their last move's point, and each one the cone hit: walk, yards short,
   Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walkers whose row lay within
@@ -1638,7 +1655,9 @@ per-orb sections count a cone that hit nobody:
 - `--frostnova`: per Sif landing on the floor (a snapshot move over 1 yd), her Frost Nova cast and root
   after it; the camp bots within 16 yd of her at the landing, those stepping, past 15 yd at the root and
   rooted; camp bots rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
-  root's end; then totals and those before the first tank death. Normal mode reads that she never landed.
+  root's end; Chain Lightning hops between two camp spots onto or off a bot stepping for that landing,
+  up to 7 s after it, and the chain deaths from the first such hop on; then totals and those before the
+  first tank death. Normal mode reads that she never landed.
 - `--spree`: each Killing Spree (aura 51690) a ring bot started in phase 2: seconds after the last lit
   orb, the Chain Lightning that hit the rogue from 0.3 s before it to 5.1 s after (its hop, whether that
   hop crossed groups, deaths in other groups past it), a cone hit in that span; then totals, with those
