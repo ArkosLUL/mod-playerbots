@@ -41,16 +41,25 @@ struct TwinApproach
     uint32 sinceMs = 0;
 };
 
+enum TwinSpecialKind : uint8
+{
+    TWIN_SPECIAL_LIGHT_VORTEX = 0x1,
+    TWIN_SPECIAL_DARK_VORTEX = 0x2,
+    TWIN_SPECIAL_LIGHT_PACT = 0x4,
+    TWIN_SPECIAL_DARK_PACT = 0x8,
+    TWIN_SPECIAL_ALL = 0xF
+};
+
 struct TwinPull
 {
     bool engaged = false;
     uint32 startMs = 0;
-    bool special = false;
+    TwinColour raid = TwinColour::Dark;
+    TwinCamp camp = TwinCamp::Staging;
+    uint8 cycle = 0;
+    uint8 special = 0;
     uint8 specials = 0;
-    bool eydisPact = false;
-    TwinColour lastVortex = TwinColour::None;
-    bool lightVortexSeen = false;
-    bool raidHold = false;
+    bool bruteShield = false;
     bool lustOpen = false;
     uint32 lustOpenMs = 0;
     std::array<TwinApproach, 2> approach{};
@@ -58,13 +67,16 @@ struct TwinPull
 
 struct TwinValkyrMine
 {
-    bool doorParked = false;
+    bool standParked = false;
     bool nextPortalParked = false;
 };
 
 struct TwinValkyrState
 {
     RaidObs::ObsValue<TwinColour> shield{"tv.shield"};
+    RaidObs::ObsValue<TwinColour> raid{"tv.raid"};
+    RaidObs::ObsValue<TwinCamp> camp{"tv.camp"};
+    RaidObs::ObsGuidMap<ObjectGuid> soak{"tv.soak"};
 
     uint32 memoMs = 0;
     bool memoValid = false;
@@ -79,10 +91,13 @@ struct TwinValkyrState
     std::vector<ObjectGuid> tanks;
     TwinPull pull;
 
-    bool doorDealValid = false;
-    uint32 doorDealMs = 0;
-    ObjectGuid doorGroup;
-    std::unordered_map<ObjectGuid, TwinDoorStand> doorStands;
+    bool standDealValid = false;
+    uint32 standDealMs = 0;
+    ObjectGuid standGroup;
+    TwinCamp standCamp = TwinCamp::Staging;
+    std::unordered_map<ObjectGuid, TwinStand> stands;
+    std::vector<ObjectGuid> soakers;
+    std::unordered_map<ObjectGuid, Position> soakSpots;
     std::unordered_map<ObjectGuid, TwinValkyrMine> mine;
 };
 

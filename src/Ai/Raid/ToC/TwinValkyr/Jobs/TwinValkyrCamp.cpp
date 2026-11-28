@@ -1,0 +1,342 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "TwinValkyrCamp.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <tuple>
+#include <vector>
+
+#include "Group.h"
+#include "Map.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidObs.h"
+#include "Timer.h"
+#include "TwinValkyrEssence.h"
+#include "TwinValkyrSoak.h"
+#include "TwinValkyrSoakPlanner.h"
+#include "TwinValkyrState.h"
+#include "TwinValkyrTanks.h"
+
+using namespace TrialOfTheCrusaderHelpers;
+
+namespace ToCTwinValkyr
+{
+namespace
+{
+Position const TWIN_LIGHT_CAMP_PORTAL{586.2006f, 162.1455f, 394.6261f};
+Position const TWIN_DARK_CAMP_PORTAL{586.0602f, 117.5148f, 394.3140f};
+constexpr float TWIN_CAMP_Z = 394.6f;
+constexpr float TWIN_STACK_IN = 4.0f;
+constexpr float TWIN_TANK_OUT = 9.0f;
+constexpr float TWIN_TANK_SIDE = 2.5f;
+constexpr float TWIN_TANK_LEAD = 5.0f;
+constexpr float TWIN_SOAK_ARC_DEGREES = 240.0f;
+constexpr size_t TWIN_SOAKERS_25 = 4;
+constexpr size_t TWIN_SOAKERS_10 = 2;
+constexpr uint32 TWIN_STAND_DEAL_MS = 1000;
+
+struct CampFrame
+{
+    float px;
+    float py;
+    float ux;
+    float uy;
+    float wx;
+    float wy;
+};
+
+CampFrame FrameOf(TwinCamp camp)
+{
+    Position const& portal = camp == TwinCamp::Light ? TWIN_LIGHT_CAMP_PORTAL : TWIN_DARK_CAMP_PORTAL;
+    float const dx = ARENA_CENTER.GetPositionX() - portal.GetPositionX();
+    float const dy = ARENA_CENTER.GetPositionY() - portal.GetPositionY();
+    float const span = std::max(std::hypot(dx, dy), 1.0f);
+    float const ux = dx / span;
+    float const uy = dy / span;
+    float const wx = ux >= 0.0f ? -uy : uy;
+    float const wy = ux >= 0.0f ? ux : -ux;
+    return {portal.GetPositionX(), portal.GetPositionY(), ux, uy, wx, wy};
+}
+
+Position CampPoint(TwinCamp camp, float along, float side)
+{
+    CampFrame const frame = FrameOf(camp);
+    return Position(frame.px + frame.ux * along + frame.wx * side, frame.py + frame.uy * along + frame.wy * side,
+                    TWIN_CAMP_Z);
+}
+
+float TankSide(TwinColour twin, size_t tankCount)
+{
+    if (tankCount == 1)
+        return 0.0f;
+
+    return twin == TwinColour::Light ? TWIN_TANK_SIDE : -TWIN_TANK_SIDE;
+}
+
+Position SoakSlot(TwinCamp camp, size_t index, size_t count)
+{
+    CampFrame const frame = FrameOf(camp);
+    Position const stack = CampStackSpot(camp);
+    float const degrees = -TWIN_SOAK_ARC_DEGREES / 2.0f +
+                          TWIN_SOAK_ARC_DEGREES * (static_cast<float>(index) + 0.5f) / static_cast<float>(count);
+    float const angle = degrees * static_cast<float>(M_PI) / 180.0f;
+    float const along = TwinValkyrSoakPlanner::TWIN_SOAK_RING * std::cos(angle);
+    float const side = TwinValkyrSoakPlanner::TWIN_SOAK_RING * std::sin(angle);
+    return Position(stack.GetPositionX() + frame.ux * along + frame.wx * side,
+                    stack.GetPositionY() + frame.uy * along + frame.wy * side, TWIN_CAMP_Z);
+}
+
+std::vector<Player*> CampBots(Player* bot, Group* group)
+{
+    std::vector<Player*> bots;
+    if (!group)
+    {
+        bots.push_back(bot);
+        return bots;
+    }
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsInWorld() && member->GetMapId() == bot->GetMapId() &&
+            member->GetInstanceId() == bot->GetInstanceId() && GET_PLAYERBOT_AI(member))
+            bots.push_back(member);
+    }
+
+    std::sort(bots.begin(), bots.end(), [](Player* lhs, Player* rhs) { return lhs->GetGUID() < rhs->GetGUID(); });
+    return bots;
+}
+
+int32 SoakRank(Player* member, std::vector<ObjectGuid> const& tanks)
+{
+    if (!member->IsAlive() || std::find(tanks.begin(), tanks.end(), member->GetGUID()) != tanks.end() ||
+        PlayerbotAI::IsTank(member) || PlayerbotAI::IsTank(member, true) || PlayerbotAI::IsHeal(member) ||
+        !PlayerbotAI::IsRangedDps(member))
+        return -1;
+
+    switch (member->getClass())
+    {
+        case CLASS_HUNTER:
+            return 0;
+        case CLASS_PRIEST:
+            return 1;
+        default:
+            return 2;
+    }
+}
+
+std::vector<ObjectGuid> PickSoakers(std::vector<Player*> const& bots, std::vector<ObjectGuid> const& tanks,
+                                    size_t wanted)
+{
+    std::vector<std::tuple<int32, ObjectGuid>> ranked;
+    for (Player* member : bots)
+    {
+        int32 const rank = SoakRank(member, tanks);
+        if (rank >= 0)
+            ranked.emplace_back(rank, member->GetGUID());
+    }
+
+    std::sort(ranked.begin(), ranked.end());
+    std::vector<ObjectGuid> soakers;
+    for (auto const& [rank, guid] : ranked)
+        if (soakers.size() < wanted)
+            soakers.push_back(guid);
+
+    return soakers;
+}
+
+char const* StandRoleName(TwinStandRole role)
+{
+    switch (role)
+    {
+        case TwinStandRole::Tank:
+            return "tank";
+        case TwinStandRole::Stack:
+            return "stack";
+        case TwinStandRole::Soak:
+            return "soak";
+        default:
+            return "none";
+    }
+}
+}
+
+TwinCamp CampFor(TwinColour raid) { return raid == TwinColour::Light ? TwinCamp::Dark : TwinCamp::Light; }
+
+TwinColour SoakColourOf(TwinPull const& pull)
+{
+    switch (pull.camp)
+    {
+        case TwinCamp::Light:
+            return TwinColour::Light;
+        case TwinCamp::Dark:
+            return TwinColour::Dark;
+        default:
+            return OtherColour(pull.raid);
+    }
+}
+
+Position CampStackSpot(TwinCamp camp) { return CampPoint(camp, TWIN_STACK_IN, 0.0f); }
+
+Position CampTankSpot(TwinCamp camp, TwinColour twin, size_t tankCount)
+{
+    return CampPoint(camp, -TWIN_TANK_OUT, TankSide(twin, tankCount));
+}
+
+Position CampLeadPoint(TwinCamp camp, TwinColour twin, size_t tankCount)
+{
+    return CampPoint(camp, TWIN_TANK_LEAD - TWIN_TANK_OUT, TankSide(twin, tankCount));
+}
+
+void DealStands(TwinValkyrState& state, Player* bot, uint32 now)
+{
+    Group* group = bot->GetGroup();
+    ObjectGuid const groupGuid = group ? group->GetGUID() : ObjectGuid::Empty;
+    TwinCamp const camp = state.pull.camp;
+    if (state.standDealValid && state.standGroup == groupGuid && state.standCamp == camp &&
+        getMSTimeDiff(state.standDealMs, now) < TWIN_STAND_DEAL_MS)
+        return;
+
+    state.standDealValid = true;
+    state.standDealMs = now;
+    state.standGroup = groupGuid;
+    state.standCamp = camp;
+    state.stands.clear();
+
+    std::vector<ObjectGuid> const tanks = TwinTankGuids(bot);
+    std::vector<Player*> const bots = CampBots(bot, group);
+    Map* map = bot->GetMap();
+    size_t const wanted = map && map->Is25ManRaid() ? TWIN_SOAKERS_25 : TWIN_SOAKERS_10;
+    state.soakers = PickSoakers(bots, tanks, wanted);
+
+    for (Player* member : bots)
+    {
+        TwinStand stand;
+        auto const tank = std::find(tanks.begin(), tanks.end(), member->GetGUID());
+        auto const soaker = std::find(state.soakers.begin(), state.soakers.end(), member->GetGUID());
+        if (tank != tanks.end())
+        {
+            TwinColour const twin = tank == tanks.begin() ? TwinColour::Light : TwinColour::Dark;
+            stand.role = TwinStandRole::Tank;
+            stand.label = tanks.size() == 1 ? "both" : twin == TwinColour::Light ? "fjola" : "eydis";
+            stand.spot = CampTankSpot(camp, twin, tanks.size());
+        }
+        else if (soaker != state.soakers.end())
+        {
+            stand.role = TwinStandRole::Soak;
+            stand.label = "soak";
+            stand.spot = SoakSlot(camp, static_cast<size_t>(soaker - state.soakers.begin()), state.soakers.size());
+        }
+        else
+        {
+            stand.role = TwinStandRole::Stack;
+            stand.label = "stack";
+            stand.spot = CampStackSpot(camp);
+        }
+
+        state.stands[member->GetGUID()] = stand;
+    }
+}
+
+TwinStand GetTwinCampStand(Player* bot)
+{
+    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    if (!state)
+        return {};
+
+    auto const dealt = state->stands.find(bot->GetGUID());
+    TwinStand const stand = dealt != state->stands.end() ? dealt->second : TwinStand();
+    if (RaidObs::Active())
+    {
+        char note[48];
+        std::snprintf(note, sizeof(note), "%s:%.1f,%.1f", StandRoleName(stand.role), stand.spot.GetPositionX(),
+                      stand.spot.GetPositionY());
+        RaidObs::NoteDerived(bot, "tv.stand", stand.role == TwinStandRole::None ? "none" : note);
+    }
+
+    return stand;
+}
+
+Position GetTwinTankSpot(Player* bot, Unit* twin)
+{
+    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    TwinCamp const camp = state ? state->pull.camp : TwinCamp::Staging;
+    return CampTankSpot(camp, TwinColourOf(twin), bot ? TwinTankGuids(bot).size() : 0);
+}
+
+Position GetTwinLeadPoint(Player* bot, Unit* twin)
+{
+    PlayerbotAI* botAI = bot ? GET_PLAYERBOT_AI(bot) : nullptr;
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    TwinCamp const camp = state ? state->pull.camp : TwinCamp::Staging;
+    return CampLeadPoint(camp, TwinColourOf(twin), bot ? TwinTankGuids(bot).size() : 0);
+}
+
+bool TwinValkyrCampHold(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
+    if (!state || GetTwinCampStand(bot).role == TwinStandRole::None)
+        return false;
+
+    if (!state->pull.engaged && (TankRoleOf(bot) == TwinTankRole::None ||
+                                 (!IsTwinAttackable(GetFjola(botAI)) && !IsTwinAttackable(GetEydis(botAI)))))
+        return false;
+
+    for (Unit* twin : {GetFjola(botAI), GetEydis(botAI)})
+        if (twin && IsTwinTank(bot, twin) && TwinValkyrFetchDue(botAI, twin))
+            return false;
+
+    return true;
+}
+
+bool ParkedWalkDue(bool& parked, float distance)
+{
+    if (distance <= TWIN_STAND_PARK)
+    {
+        parked = true;
+        return false;
+    }
+
+    if (parked && distance <= TWIN_STAND_UNPARK)
+        return false;
+
+    parked = false;
+    return true;
+}
+
+bool TwinValkyrStandWalkDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    TwinValkyrState const* state = bot ? StateOf(botAI) : nullptr;
+    if (!state || !state->pull.engaged || !bot->IsAlive() || TankRoleOf(bot) != TwinTankRole::None)
+        return false;
+
+    TwinStand const stand = GetTwinCampStand(bot);
+    if (stand.role == TwinStandRole::None || MustSwap(bot, WantedEssence(botAI), false))
+        return false;
+
+    TwinColour const held = EssenceOf(bot);
+    if (state->vortex != TwinColour::None && held == state->vortex && held != BaseWant(botAI, *state).colour)
+        return false;
+
+    Position nextSpot;
+    TwinEssenceReason nextReason = TwinEssenceReason::None;
+    Position soakSpot;
+    if (NextPortal(botAI, *state, nextSpot, nextReason) || TwinSoakSpot(bot, soakSpot))
+        return false;
+
+    TwinValkyrMine* mine = Mine(bot);
+    return mine && ParkedWalkDue(mine->standParked, bot->GetExactDist2d(stand.spot));
+}
+}

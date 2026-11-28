@@ -1,10 +1,11 @@
 #include "TwinValkyrTriggers.h"
 #include "ToCData.h"
 #include "ToCEncounterGate.h"
-#include "TwinValkyrDoor.h"
+#include "TwinValkyrCamp.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrInterrupts.h"
 #include "TwinValkyrOrbs.h"
+#include "TwinValkyrSoak.h"
 #include "TwinValkyrTanks.h"
 #include "TwinValkyrTargets.h"
 #include "TwinValkyrVortex.h"
@@ -23,10 +24,10 @@ namespace
 {
 constexpr uint32 SPELL_AUTO_SHOT = 75;
 
-bool WantsEssenceFor(PlayerbotAI* botAI, Player* bot, TwinEssenceReason reason)
+bool WantsEssenceFor(PlayerbotAI* botAI, Player* bot, bool vortex)
 {
     TwinEssenceWant const want = GetWantedEssence(botAI);
-    return want.reason == reason && TwinEssenceClickDue(bot, want);
+    return (want.reason == TwinEssenceReason::Vortex) == vortex && TwinEssenceClickDue(bot, want);
 }
 
 bool InAutoShotRange(Player* bot, Unit* target)
@@ -47,26 +48,17 @@ bool TwinValkyrPactInterruptDutyTrigger::IsActive()
     return twin && IsTwinPactInterrupter(botAI, twin);
 }
 
-bool TwinValkyrTouchedRequiresEssenceTrigger::IsActive()
-{
-    return WantsEssenceFor(botAI, bot, TwinEssenceReason::Touch);
-}
-
-bool TwinValkyrVortexRequiresEssenceTrigger::IsActive()
-{
-    return WantsEssenceFor(botAI, bot, TwinEssenceReason::Vortex);
-}
+bool TwinValkyrVortexRequiresEssenceTrigger::IsActive() { return WantsEssenceFor(botAI, bot, true); }
 
 bool TwinValkyrOrbIncomingTrigger::IsActive()
 {
     return !TwinValkyrDodgeYields(botAI) && TwinOrbThreatens(botAI, TWIN_ORB_DODGE_CLEARANCE);
 }
 
-bool TwinValkyrVortexRaidCoverTrigger::IsActive()
+bool TwinValkyrSoakOrbDueTrigger::IsActive()
 {
-    RaidPredictedHit hit;
-    return GetRaidCover(botAI, TOC_DEFENSIVE_SCOPE, GetTwinVortexRaidHit(botAI, hit) ? &hit : nullptr) !=
-           RaidCover::None;
+    Position spot;
+    return TwinValkyrSoakWalkDue(botAI, spot);
 }
 
 bool TwinValkyrVortexDefensiveTrigger::IsActive()
@@ -84,10 +76,7 @@ bool TwinValkyrNextPortalDueTrigger::IsActive()
     return TwinValkyrNextPortalDue(botAI, spot, portal, reason);
 }
 
-bool TwinValkyrNeedsBaseEssenceTrigger::IsActive()
-{
-    return WantsEssenceFor(botAI, bot, TwinEssenceReason::Base);
-}
+bool TwinValkyrNeedsCampEssenceTrigger::IsActive() { return WantsEssenceFor(botAI, bot, false); }
 
 bool TwinValkyrEngagedByMainTankTrigger::IsActive()
 {
@@ -124,7 +113,7 @@ bool TwinValkyrRedirectThreatTrigger::IsActive()
     return bot->getClass() != CLASS_HUNTER || InAutoShotRange(bot, twin);
 }
 
-bool TwinValkyrDoorStandTrigger::IsActive() { return TwinValkyrDoorWalkDue(botAI); }
+bool TwinValkyrCampStandTrigger::IsActive() { return TwinValkyrStandWalkDue(botAI); }
 
 bool TwinValkyrDpsTargetTrigger::IsActive()
 {

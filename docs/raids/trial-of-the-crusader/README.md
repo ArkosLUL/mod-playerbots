@@ -109,8 +109,8 @@ Nodes keyed on these, each live on a difficulty only through the remap or all fo
 | `jaraxxus fel fireball interruptible` | Fel Fireball cast |
 | `jaraxxus nether power active` | Nether Power |
 | `jaraxxus legion flame nearby` | Legion Flame |
-| `twin valkyr needs base essence`, `… vortex requires essence`, `… touched requires essence`, `… door stand` | essences, Vortex casts, Touch |
-| `twin valkyr vortex defensive`, `… vortex raid cover` | Vortex casts |
+| `twin valkyr needs camp essence`, `… vortex requires essence`, `… camp stand` | essences, Vortex casts |
+| `twin valkyr vortex defensive` | Vortex casts |
 | `twin valkyr pact interrupt duty` | Twin's Pact cast |
 | `anubarak dps target` | Permafrost on the burrower |
 | `anubarak penetrating cold on raid` | Penetrating Cold |
@@ -353,10 +353,10 @@ within 3 yd, else the raw stand; park within 1 yd, walk back past 2.5.
     ([faction-champions.md](faction-champions.md), Escapes). 25H 2026-10-23 evening, farthest-first:
     healers 40-53 yd behind the tanks walked 25-31 yd at the pull, and the gripped healer landed
     among them.
-  - Twins: every bot on its fight door stand in the entrance tunnel, `GetTwinDoorStand`
-    ([twin-valkyr.md](twin-valkyr.md#strategy)), past `AddArenaSlot`'s floor radius, 80+ yd from
-    both twins. None until the twins and their portals appear (16 s after the gossip), so bots
-    follow the player through the speech; a bot due an essence walk gets no stand until it has it.
+  - Twins: every bot on its job's stand at the Dark camp, `GetTwinCampStand`
+    ([twin-valkyr.md](twin-valkyr.md#strategy)), 38+ yd from both twins. None until the twins and
+    their portals appear (16 s after the gossip), so bots follow the player through the speech; a
+    bot due an essence walk gets no stand until it has it.
   - Anub'arak, from `GetAnubarakPrepullTanks` (bots before humans, a human on the side point he
     stands at): `pickup` (the main tank, else the first bot side tank) on `GetAnubarakPickupStand`,
     `side0`/`side1` on the side points; melee 8 yd west of
@@ -449,7 +449,7 @@ The `ResistAura` stem picks:
   falls back to the raw stand.
 - A heroic raid out of attempts keeps the window open: no Barrett comes back.
 - Shaman resistance totems don't count toward a school; Aura Mastery is called only as a Jaraxxus
-  or normal Light Vortex cover and on heroic Anub'arak's Penetrating Cold; with no hunter at or
+  cover and on heroic Anub'arak's Penetrating Cold; with no hunter at or
   above 30% mana the one wearing Aspect of the Wild stays pinned in it and loses Viper
   (`GetNatureResistanceHunter`'s last fallback).
 - A holder already covered by another paladin's aura of its school fires its trigger every tick

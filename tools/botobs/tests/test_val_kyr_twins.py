@@ -198,7 +198,7 @@ def pact_pull() -> list[dict]:
     return records
 
 
-def door_pull() -> list[dict]:
+def stand_pull() -> list[dict]:
     """Shiv walks out to Light 1 for a Vortex from 10 s to 20 s on Nitro Boosts; Frost steps 4 yd off
     its stand at 5 s and takes an Unleashed there, Shiv one out at the portal."""
     records = [
@@ -207,12 +207,12 @@ def door_pull() -> list[dict]:
              {"g": SHIV, "n": "Shiv", "r": "melee", "c": "rogue", "h": 0},
              {"g": FROST, "n": "Frost", "r": "ranged", "c": "mage", "h": 0}]},
         {"t": 0, "e": "pull", "boss": "fjola-lightbane", "src": "engage"},
-        note(0, SHIV, "tv.door", "melee:563.2,87.0"),
-        note(0, FROST, "tv.door", "ranged:563.2,81.0"),
-        note(0, SHIV, "tv.essence", "base:dark"),
+        note(0, SHIV, "tv.stand", "stack:563.2,87.0"),
+        note(0, FROST, "tv.stand", "soak:563.2,81.0"),
+        note(0, SHIV, "tv.essence", "stack:dark"),
         note(10000, SHIV, "tv.essence", "vortex:light"),
         note(10000, SHIV, "tv.nitro", "vortex"),
-        note(20000, SHIV, "tv.essence", "base:dark"),
+        note(20000, SHIV, "tv.essence", "stack:dark"),
         dmg(6000, 0, FROST, 65795, 8000),
         dmg(12000, 0, SHIV, 65795, 8000),
         {"t": 30000, "e": "end", "out": "kill"},
@@ -273,7 +273,7 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual((casts[0]["matched"], casts[0]["known"]), (2, 4))
         self.assertEqual(casts[0]["hits"], {TIDE: 1, BULWARK: 2})
         self.assertEqual(casts[0]["damage"], {TIDE: 6000, BULWARK: 12000})
-        # Shiv swaps back a second after the channel and never reaches the tunnel
+        # Shiv swaps back a second after the channel and has no stand to reach
         self.assertEqual(casts[0]["back"], {SHIV: (1000, None)})
 
     def test_a_touch_ended_by_the_swap_and_its_raid_damage(self):
@@ -396,13 +396,20 @@ class SkullPick(unittest.TestCase):
 
 
 class NormalPact(unittest.TestCase):
-    def test_eydiss_pact_sends_nobody_on_normal(self):
-        records = twins_pull()
+    def test_a_pact_on_the_raids_own_colour_sends_nobody_on_normal(self):
+        records = twins_pull() + [note(0, BULWARK, "tv.raid", "2")]
         records[0] = {**records[0], "diff": 1}
         with tempfile.TemporaryDirectory() as folder:
             rows = {row["guid"]: row for row in vk.target_rows(load(folder, records))}
         # Shiv stays on Fjola through Eydis's Pact at 26 s to 34 s, wrong only while it held Light
         self.assertEqual((rows[SHIV]["right"], rows[SHIV]["wrong"]), (43000, 12000))
+
+    def test_once_the_raid_holds_light_fjolas_pact_is_the_one_left_alone(self):
+        records = twins_pull() + [note(0, BULWARK, "tv.raid", "1")]
+        records[0] = {**records[0], "diff": 1}
+        with tempfile.TemporaryDirectory() as folder:
+            rows = {row["guid"]: row for row in vk.target_rows(load(folder, records))}
+        self.assertEqual((rows[SHIV]["right"], rows[SHIV]["wrong"]), (35000, 20000))
 
 
 class VortexHold(unittest.TestCase):
@@ -416,19 +423,19 @@ class VortexHold(unittest.TestCase):
 
 class BackFromTheVortex(unittest.TestCase):
     def test_a_swap_before_the_channels_end_reads_negative_and_home_counts_from_it(self):
-        # Shiv takes Light for a Vortex channelled 15 s to 20 s, swaps back at 18 s, in the tunnel at 20 s
+        # Shiv takes Light for a Vortex channelled 15 s to 20 s, swaps back at 18 s, on its stand at 20 s
         extra = [cast(9000, FJOLA, 66046, 0, 6000),
                  aura(10000, SHIV, 65684, 1), aura(10000, SHIV, 65686, 0),
                  aura(18000, SHIV, 65686, 1), aura(18000, SHIV, 65684, 0)]
         with tempfile.TemporaryDirectory() as folder:
-            trace = load(folder, door_pull() + extra)
+            trace = load(folder, stand_pull() + extra)
             back = vk.vortexes(trace)[0]["back"]
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 vk.show_essence(trace)
         self.assertEqual(back, {SHIV: (-2000, 0)})
         self.assertIn("back: 1 bot(s) swapped onto it, off it a median -2.0s after the channel (1 early),"
-                      " in the tunnel 0.0s after", out.getvalue())
+                      " on its stand 0.0s after", out.getvalue())
 
 
 class FirstVictim(unittest.TestCase):
@@ -449,113 +456,264 @@ class FirstVictim(unittest.TestCase):
                       " Eydis Darkbane Aegis, her tank from 0:00.000", out.getvalue())
 
 
-class DoorStand(unittest.TestCase):
+class StandTime(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
-        cls.trace = load(cls.folder.name, door_pull())
+        cls.trace = load(cls.folder.name, stand_pull())
 
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
 
     def test_a_stand_note_carries_its_spot(self):
-        self.assertEqual(vk.parse_stand("melee:563.2,87.0"), ("melee", (563.2, 87.0)))
+        self.assertEqual(vk.parse_stand("stack:563.2,87.0"), ("stack", (563.2, 87.0)))
         self.assertEqual(vk.parse_stand("none"), ("none", None))
 
-    def test_time_out_of_the_tunnel_sits_under_the_reason_held(self):
-        rows = {row["guid"]: row for row in vk.door_rows(self.trace)}
+    def test_time_off_the_stand_counts_against_it(self):
+        rows = {row["guid"]: row for row in vk.stand_rows(self.trace)}
         shiv = rows[SHIV]
-        self.assertEqual((shiv["alive"], shiv["stand"], shiv["tunnel"]), (30000, 20000, 20000))
-        self.assertEqual(shiv["away"], {"vortex": 10000})
-        self.assertEqual((shiv["unleashed_in"], shiv["unleashed_out"]), (0, 1))
+        self.assertEqual((shiv["role"], shiv["alive"], shiv["settled"], shiv["near"]), ("stack", 30000, 30000, 20000))
 
-    def test_a_step_off_the_stand_stays_in_the_tunnel(self):
-        frost = {row["guid"]: row for row in vk.door_rows(self.trace)}[FROST]
-        self.assertEqual((frost["stand"], frost["tunnel"]), (28000, 30000))
-        self.assertEqual((frost["unleashed_in"], frost["unleashed_out"]), (1, 0))
-
-    def test_nitro_uses_sit_under_their_walk(self):
-        rows = {row["guid"]: row for row in vk.door_rows(self.trace)}
-        self.assertEqual((rows[SHIV]["nitro"], rows[FROST]["nitro"]), (["vortex"], []))
+    def test_a_four_yard_step_is_off_the_stand(self):
+        frost = {row["guid"]: row for row in vk.stand_rows(self.trace)}[FROST]
+        self.assertEqual((frost["role"], frost["near"], frost["tight"]), ("soak", 28000, 28000))
+        self.assertAlmostEqual(frost["median"], 0.0, places=3)
 
     def test_the_section_prints(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            vk.show_door(self.trace)
-        self.assertIn("in the tunnel", out.getvalue())
-        self.assertIn("Nitro Boosts on colour walks: 1 (vortex 1)", out.getvalue())
+            vk.show_stack(self.trace)
+        self.assertIn("stack: 1 bot(s), within 2.5 yd 66.7%", out.getvalue())
+        self.assertIn("soak: 1 bot(s), within 2.5 yd 93.3%", out.getvalue())
+        self.assertIn("Nitro Boosts on Vortex walks: 1", out.getvalue())
 
 
 class Blasts(unittest.TestCase):
-    def test_hits_inside_a_tick_are_one_blast(self):
-        # Frost, on its stand in the tunnel, shares Shiv's blast at the portal, then takes one alone
-        extra = [dmg(12030, 0, FROST, 65795, 8000), dmg(12100, 0, FROST, 65795, 8000)]
+    def test_rows_of_one_orb_are_one_blast_and_sourceless_rows_group_by_tick(self):
+        extra = [dmg(12030, 0, FROST, 65795, 8000), dmg(12100, 0, FROST, 65795, 8000),
+                 dmg(15000, 7009, SHIV, 65795, 8000), dmg(15400, 7009, FROST, 65795, 8000)]
         with tempfile.TemporaryDirectory() as folder:
-            rows = [(row["t"], row["hit"], row["tunnel"]) for row in vk.blast_rows(load(folder, door_pull() + extra))]
-        self.assertEqual(rows, [(6000, 1, True), (12000, 2, False), (12100, 1, True)])
+            rows = [(row["t"], len(row["hit"])) for row in vk.blast_rows(load(folder, stand_pull() + extra))]
+        self.assertEqual(rows, [(6000, 1), (12000, 2), (12100, 1), (15000, 2)])
 
-    def test_absorbed_bots_count_apart_and_a_fully_absorbed_blast_drops(self):
+    def test_absorbed_bots_count_apart_and_a_fully_absorbed_blast_stays(self):
         extra = [dmg(44000, 0, AEGIS, 65795, 0, 8000)]
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, twins_pull() + extra)
-            rows = [(row["t"], row["colour"], row["hit"], row["absorbed"]) for row in vk.blast_rows(trace)]
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                vk.show_orbs(trace)
-        self.assertEqual(rows, [(40000, "light", 1, 1), (41000, "dark", 1, 0)])
-        self.assertIn("2 blast(s), median 1 bots hit, biggest 1 at 0:40.000", out.getvalue())
+            rows = [(row["t"], row["colour"], len(row["hit"]), len(row["absorbed"])) for row in vk.blast_rows(trace)]
+        self.assertEqual(rows, [(40000, "light", 1, 1), (41000, "dark", 1, 0), (44000, "light", 0, 1)])
 
 
-LIGHT_ORB, DARK_ORB, SPAWNED_ORB = 7001, 7002, 7003
+SOAKED_ORB, STACK_ORB, CAUGHT_ORB, AWAY_ORB, KILLER_ORB = 7101, 7102, 7103, 7104, 7105
+
+L_STACK, D_STACK = (583.4, 159.3), (583.2, 120.3)
+L_SOAK, D_SOAK = (580.3, 147.7), (571.6, 123.3)
+L_FTANK, D_FTANK = (590.8, 170.3), (594.2, 113.0)
+L_ETANK, D_ETANK = (594.3, 166.8), (590.7, 109.4)
+L_FJOLA, D_FJOLA = (587.3, 166.7), (590.7, 116.5)
+L_EYDIS, D_EYDIS = (590.8, 163.2), (587.2, 112.9)
+TIDE_DIES = (583.3, 140.0)
 
 
-def orb_row(guid: int, x: float, y: float) -> list:
-    return [guid, x, y, CZ, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]
+def between(light, dark, when: int, out: tuple[int, int], back: tuple[int, int]) -> tuple[float, float]:
+    def lerp(a, b, part):
+        return a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part
+
+    if when <= out[0] or when >= back[1]:
+        return light
+    if when < out[1]:
+        return lerp(light, dark, (when - out[0]) / (out[1] - out[0]))
+    if when <= back[0]:
+        return dark
+    return lerp(dark, light, (when - back[0]) / (back[1] - back[0]))
 
 
-def door_orb_pull() -> list[dict]:
-    records = door_pull() + [
-        {"t": 1, "e": "unit", "g": LIGHT_ORB, "en": vk.NPC_CONCENTRATED_LIGHT, "n": "Concentrated Light", "b": 0},
-        {"t": 1, "e": "unit", "g": DARK_ORB, "en": vk.NPC_CONCENTRATED_DARK, "n": "Concentrated Darkness", "b": 0},
-        {"t": 1, "e": "unit", "g": SPAWNED_ORB, "en": vk.NPC_CONCENTRATED_LIGHT, "n": "Concentrated Light", "b": 0},
+def stand(when: int, guid: int, role: str, spot) -> dict:
+    return note(when, guid, "tv.stand", f"{role}:{spot[0]:.1f},{spot[1]:.1f}")
+
+
+def camp_stands(when: int, camp: str) -> list[dict]:
+    light = camp == "light"
+    return [stand(when, BULWARK, "tank", L_FTANK if light else D_FTANK),
+            stand(when, AEGIS, "tank", L_ETANK if light else D_ETANK),
+            stand(when, SHIV, "stack", L_STACK if light else D_STACK),
+            stand(when, TIDE, "stack", L_STACK if light else D_STACK),
+            stand(when, FROST, "soak", L_SOAK if light else D_SOAK)]
+
+
+def unit(guid: int, entry: int, name: str) -> dict:
+    return {"t": 1, "e": "unit", "g": guid, "en": entry, "n": name, "b": 0}
+
+
+def swap(when: int, guid: int, old: int, new: int) -> list[dict]:
+    return [aura(when, guid, old, 1), aura(when, guid, new, 0)]
+
+
+def camp_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 12, "ts": 1789500000000, "map": 649, "inst": 1, "diff": 3,
+         "boss": "val-kyr-twins", "roster": [
+             {"g": BULWARK, "n": "Bulwark", "r": "tank", "c": "warrior", "h": 0},
+             {"g": AEGIS, "n": "Aegis", "r": "tank", "c": "paladin", "h": 0},
+             {"g": TIDE, "n": "Tide", "r": "heal", "c": "shaman", "h": 0},
+             {"g": SHIV, "n": "Shiv", "r": "melee", "c": "rogue", "h": 0},
+             {"g": FROST, "n": "Frost", "r": "ranged", "c": "mage", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "val-kyr-twins", "src": "engage"},
+        {"t": 1, "e": "unit", "g": FJOLA, "en": vk.NPC_FJOLA, "n": "Fjola Lightbane", "b": 1},
+        {"t": 1, "e": "unit", "g": EYDIS, "en": vk.NPC_EYDIS, "n": "Eydis Darkbane", "b": 1},
+        unit(SOAKED_ORB, vk.NPC_CONCENTRATED_LIGHT, "Concentrated Light"),
+        unit(STACK_ORB, vk.NPC_CONCENTRATED_LIGHT, "Concentrated Light"),
+        unit(CAUGHT_ORB, vk.NPC_CONCENTRATED_DARK, "Concentrated Darkness"),
+        unit(AWAY_ORB, vk.NPC_CONCENTRATED_LIGHT, "Concentrated Light"),
+        unit(KILLER_ORB, vk.NPC_CONCENTRATED_DARK, "Concentrated Darkness"),
+        {"t": 1, "e": "spell", "sp": 65808, "n": "Unleashed Dark"},
+        note(0, BULWARK, "tv.raid", "2"),
+        note(0, BULWARK, "tv.camp", "1"),
+        *camp_stands(0, "light"),
+        dmg(2000, FJOLA, SHIV, 65767, 1500), dmg(2000, FJOLA, TIDE, 65767, 1500),
+        dmg(2000, FJOLA, BULWARK, 65767, 1500), dmg(2000, EYDIS, FROST, 65769, 1500),
+        dmg(2000, EYDIS, AEGIS, 65769, 1500),
+
+        note(4500, FROST, "tv.soak", str(SOAKED_ORB)),
+        dmg(6000, SOAKED_ORB, FROST, 65795, 0, 8000),
+        note(6100, FROST, "tv.soak", "0"),
+        dmg(8000, STACK_ORB, SHIV, 65795, 8000), dmg(8000, STACK_ORB, TIDE, 65795, 8000),
+        dmg(9000, CAUGHT_ORB, SHIV, 65808, 0, 8000), dmg(9000, CAUGHT_ORB, TIDE, 65808, 0, 8000),
+        aura(9100, SHIV, 65724, 0),
+        aura(29100, SHIV, 65724, 1),
+
+        cast(10000, FJOLA, 66046, 0, 6000),
+        note(10200, BULWARK, "tv.raid", "1"),
+        *swap(11000, SHIV, 65684, 65686), *swap(11000, TIDE, 65684, 65686),
+        note(21500, BULWARK, "tv.camp", "2"),
+        *camp_stands(21500, "dark"),
+        dmg(24990, KILLER_ORB, TIDE, 65808, 9000),
+        {"t": 25000, "e": "death", "g": TIDE, "killer": KILLER_ORB, "x": TIDE_DIES[0], "y": TIDE_DIES[1],
+         "z": CZ, "rewind": [[24990, KILLER_ORB, 65808, 9000]], "blow": [KILLER_ORB, 9000]},
+        *swap(27000, FROST, 65686, 65684),
+        note(30000, FROST, "tv.soak", str(AWAY_ORB)),
+        note(31000, FROST, "tv.soak", "0"),
+
+        cast(50000, EYDIS, 65875, 0, 15000),
+        note(50100, BULWARK, "tv.shield", "2"),
+        note(53000, BULWARK, "tv.shield", "0"),
+
+        cast(95000, FJOLA, 65876, 0, 15000),
+        note(95100, BULWARK, "tv.shield", "1"),
+        note(95200, BULWARK, "tv.raid", "2"),
+        *swap(96000, SHIV, 65686, 65684),
+        note(98000, BULWARK, "tv.shield", "0"),
+        note(100500, BULWARK, "tv.camp", "1"),
+        *camp_stands(100500, "light"),
+        *swap(107000, FROST, 65684, 65686),
+        {"t": 120000, "e": "end", "out": "kill"},
     ]
-    light = {2000: (563.2, 100.0), 3000: (563.2, 93.0), 4000: (563.2, 86.0)}
-    for rec in records:
-        if rec.get("e") != "snap":
-            continue
-        when = rec["t"]
-        if when in light:
-            rec["u"].append(orb_row(LIGHT_ORB, *light[when]))
-        if 2000 <= when <= 6000:
-            rec["u"].append(orb_row(DARK_ORB, 580.0, 120.0))
-        if when == 10000:
-            rec["u"].append(orb_row(SPAWNED_ORB, 563.6, 79.6))
+    walk, tanks = ((21000, 27000), (100000, 106000)), ((21000, 28000), (100000, 107000))
+    orbs = {SOAKED_ORB: {4000: (583.4, 175.0), 5000: (583.4, 168.0), 6000: (583.4, 166.0)},
+            STACK_ORB: {7000: (583.4, 165.0), 8000: (583.4, 160.0)},
+            CAUGHT_ORB: {8000: (583.4, 150.0), 9000: (583.4, 157.0)},
+            AWAY_ORB: {30000: (575.0, 100.0)},
+            KILLER_ORB: {24000: (583.3, 141.0), 25000: (583.3, 140.0)}}
+    for when in range(0, 121000, 1000):
+        fjola_cast = 65876 if 95000 <= when < 99000 else 0
+        eydis_cast = 65875 if 50000 <= when < 55000 else 0
+        tide = TIDE_DIES if when >= 25000 else between(L_STACK, D_STACK, when, *walk)
+        units = [
+            [FJOLA, *between(L_FJOLA, D_FJOLA, when, *tanks), CZ, 0.0, 60.0, 0.0, BULWARK, 0, 0, fjola_cast, 0],
+            [EYDIS, *between(L_EYDIS, D_EYDIS, when, *tanks), CZ, 0.0, 60.0, 0.0, AEGIS, 0, 0, eydis_cast, 0],
+            [BULWARK, *between(L_FTANK, D_FTANK, when, *tanks), CZ, 0.0, 100.0, 100.0, FJOLA, 0, 0, 0, 0],
+            [AEGIS, *between(L_ETANK, D_ETANK, when, *tanks), CZ, 0.0, 100.0, 100.0, EYDIS, 0, 0, 0, 0],
+            [SHIV, *between(L_STACK, D_STACK, when, *walk), CZ, 0.0, 100.0, 100.0, FJOLA, 0, 0, 0, 0],
+            [TIDE, *tide, CZ, 0.0, 0.0 if when >= 25000 else 100.0, 100.0, 0, 0, 0, 0, 0],
+            [FROST, *between(L_SOAK, D_SOAK, when, (21000, 27000), (100000, 107000)), CZ, 0.0, 100.0, 100.0,
+             EYDIS, 0, 0, 0, 0],
+        ]
+        for orb, track in orbs.items():
+            if when in track:
+                units.append([orb, *track[when], CZ, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0])
+        records.append({"t": when, "e": "snap", "hz": [], "u": units})
     return records
 
 
-class DoorOrbs(unittest.TestCase):
-    def test_each_orb_carries_its_closest_pass_and_its_first_sample(self):
-        with tempfile.TemporaryDirectory() as folder:
-            trace = load(folder, door_orb_pull())
-            visits = {visit["guid"]: visit for visit in vk.door_orbs(trace)}
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                vk.show_orbs(trace)
-        self.assertEqual(set(visits), {LIGHT_ORB, DARK_ORB, SPAWNED_ORB})
-        self.assertAlmostEqual(visits[LIGHT_ORB]["closest"], 0.0, places=3)
-        self.assertAlmostEqual(visits[LIGHT_ORB]["first"], 13.0, places=3)
-        self.assertAlmostEqual(visits[SPAWNED_ORB]["closest"], 1.456, places=3)
-        self.assertAlmostEqual(visits[DARK_ORB]["closest"], 37.030, places=3)
-        self.assertEqual(visits[DARK_ORB]["colour"], vk.DARK)
-        self.assertIn("3 orb(s) sampled from the engage; came within 3 yd of a door stand: light 2, dark 0"
-                      " (4.0/min); within 6 yd: light 2, dark 0 (4.0/min); first sampled within 6 yd: light 1,"
-                      " dark 0 (2.0/min)", out.getvalue())
+class CampPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, camp_pull())
 
-    def test_no_stand_means_no_count(self):
-        records = [rec for rec in door_orb_pull() if rec.get("k") != "tv.door"]
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_jobs_read_the_raid_colour_the_camp_and_each_stand(self):
+        jobs = vk.Jobs(self.trace)
+        self.assertEqual((jobs.raid_at(5000), jobs.raid_at(20000), jobs.raid_at(96000)), (vk.DARK, vk.LIGHT, vk.DARK))
+        self.assertEqual((jobs.camp_at(20000), jobs.camp_at(22000), jobs.camp_at(101000)),
+                         (vk.LIGHT, vk.DARK, vk.LIGHT))
+        self.assertEqual(jobs.stand(FROST, 30000), ("soak", D_SOAK))
+        self.assertEqual(jobs.stack_spot(60000), D_STACK)
+        self.assertEqual(jobs.camp_changes(), [(21500, vk.DARK), (100500, vk.LIGHT)])
+
+    def test_each_blast_reads_against_the_raid_colour_and_the_jobs(self):
+        outcomes = [(blast["t"], blast["kind"], vk.blast_outcome(blast)) for blast in vk.blast_rows(self.trace)]
+        self.assertEqual(outcomes, [(6000, "soak", "soaked"), (8000, "soak", "on stack"),
+                                    (9000, "raid", "stack caught"), (24990, "soak", "on stack")])
+
+    def test_soak_colour_orbs_near_the_stack(self):
+        near = {orb["orb"]: orb for orb in vk.stack_orbs(self.trace)}
+        self.assertEqual(set(near), {SOAKED_ORB, STACK_ORB})
+        self.assertEqual((near[SOAKED_ORB]["outcome"], near[STACK_ORB]["outcome"]), ("soaked", "on stack"))
+        self.assertAlmostEqual(near[SOAKED_ORB]["closest"], 6.7, places=3)
+
+    def test_a_soak_job_is_caught_or_lets_its_orb_away(self):
+        self.assertEqual([(job["orb"], job["outcome"]) for job in vk.soak_jobs(self.trace)],
+                         [(SOAKED_ORB, "caught"), (AWAY_ORB, "away")])
+
+    def test_empowered_uptime_by_job(self):
+        uptime = vk.empowered_uptime(self.trace)
+        self.assertEqual(uptime["stack"], (20000, 145000))
+        self.assertEqual(uptime["soak"], (0, 120000))
+
+    def test_a_death_on_the_walk_names_its_job_and_the_move(self):
+        rows = vk.death_rows(self.trace)
+        self.assertEqual(len(rows), 1)
+        death = rows[0]
+        self.assertEqual((death["guid"], death["job"], death["during"], death["mechanic"]),
+                         (TIDE, "stack", "camp move", "Unleashed Dark 65808"))
+        self.assertAlmostEqual(death["off"], 19.7, places=3)
+
+    def test_each_special_reads_the_raids_answer_and_the_move(self):
+        rows = vk.specials(self.trace)
+        self.assertEqual([(row["kind"], row["raid"], row["answer"]) for row in rows],
+                         [("light vortex", (vk.DARK, vk.LIGHT), "-"), ("eydis pact", (vk.LIGHT, vk.LIGHT), "easy"),
+                          ("fjola pact", (vk.LIGHT, vk.DARK), "swap")])
+        vortex, eydis, fjola = rows
+        self.assertEqual(vortex["camp"], (vk.LIGHT, vk.DARK))
+        self.assertEqual(vortex["swaps"], {"stack": {vk.LIGHT: 2}, "soak": {vk.DARK: 1}})
+        self.assertEqual((vortex["outs"], vortex["backs"]), ([17000], []))
+        self.assertEqual((vortex["move"], vortex["settled"]), ((21500, vk.DARK), [5500]))
+        self.assertEqual((eydis["swaps"], eydis["move"]), ({}, None))
+        self.assertEqual(fjola["swaps"], {"stack": {vk.DARK: 1}, "soak": {vk.LIGHT: 1}})
+        self.assertEqual((fjola["move"], fjola["settled"]), ((100500, vk.LIGHT), [5500]))
+
+    def test_a_brute_force_pact_keeps_the_raid_colour(self):
+        records = [rec for rec in camp_pull() if not (rec.get("k") == "tv.raid" and rec["t"] == 95200)]
         with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(vk.door_orbs(load(folder, records)), [])
+            rows = vk.specials(load(folder, records))
+        self.assertEqual(rows[2]["answer"], "brute")
+
+    def test_every_section_prints(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            vk.show_banner(self.trace)
+            for _, _, section in vk.SECTIONS:
+                section(self.trace)
+        text = out.getvalue()
+        self.assertIn("by mechanic: Unleashed Dark 65808 1 (stack 1)", text)
+        self.assertIn("camp move to dark at 0:21.500: 1 stack bot(s) on the new stand a median 5.5s later", text)
+        self.assertIn("soak-colour orbs within 8 yd of the stack spot: 2 (soaked 1, on stack 1)", text)
+        self.assertIn("soak jobs: 2 (caught 1, away 1)", text)
 
 
 class EssenceClicks(unittest.TestCase):
@@ -588,7 +746,7 @@ class EssenceClicks(unittest.TestCase):
 
     def test_a_click_between_snapshots_reads_the_walk_between_them(self):
         with tempfile.TemporaryDirectory() as folder:
-            trace = load(folder, door_pull() + [cast(9500, SHIV, 65686)])
+            trace = load(folder, stand_pull() + [cast(9500, SHIV, 65686)])
             click = vk.essence_clicks(trace, vk.Samples(trace))[0]
         self.assertAlmostEqual(click["reach"], 18.918, places=3)
 

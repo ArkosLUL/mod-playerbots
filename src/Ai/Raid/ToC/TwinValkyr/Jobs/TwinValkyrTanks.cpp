@@ -15,7 +15,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Timer.h"
-#include "TwinValkyrDoor.h"
+#include "TwinValkyrCamp.h"
 #include "TwinValkyrState.h"
 #include "Unit.h"
 
@@ -181,7 +181,8 @@ bool TwinValkyrFetchDue(PlayerbotAI* botAI, Unit* twin)
         return IsTwinAttackable(twin) && PullCalled(botAI, *state);
 
     TwinApproach const& approach = state->pull.approach[colour == TwinColour::Light ? 0 : 1];
-    return approach.valid && twin->GetExactDist2d(DoorOf(colour, state->tanks.size())) > TWIN_TAUNT_RANGE &&
+    Position const spot = CampTankSpot(state->pull.camp, colour, state->tanks.size());
+    return approach.valid && twin->GetExactDist2d(spot) > TWIN_TAUNT_RANGE &&
            getMSTimeDiff(approach.sinceMs, getMSTime()) >= TWIN_FETCH_STALL_MS;
 }
 }

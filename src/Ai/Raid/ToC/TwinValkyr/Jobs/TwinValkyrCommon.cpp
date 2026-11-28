@@ -78,6 +78,19 @@ TwinColour EssenceOf(Unit* unit)
     return HasDarkEssence(unit) ? TwinColour::Dark : TwinColour::None;
 }
 
+TwinColour OtherColour(TwinColour colour)
+{
+    switch (colour)
+    {
+        case TwinColour::Light:
+            return TwinColour::Dark;
+        case TwinColour::Dark:
+            return TwinColour::Light;
+        default:
+            return TwinColour::None;
+    }
+}
+
 bool HasLightEssence(Unit* unit)
 {
     return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_ESSENCE, unit));
@@ -86,16 +99,6 @@ bool HasLightEssence(Unit* unit)
 bool HasDarkEssence(Unit* unit)
 {
     return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_ESSENCE, unit));
-}
-
-bool HasLightTouch(Unit* unit)
-{
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_LIGHT_TOUCH, unit));
-}
-
-bool HasDarkTouch(Unit* unit)
-{
-    return unit && unit->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_DARK_TOUCH, unit));
 }
 
 Unit* GetTwinCastingPact(PlayerbotAI* botAI)

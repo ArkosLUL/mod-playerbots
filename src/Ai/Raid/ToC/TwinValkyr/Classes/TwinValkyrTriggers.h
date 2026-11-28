@@ -12,15 +12,6 @@ public:
     bool IsActive() override;
 };
 
-class TwinValkyrTouchedRequiresEssenceTrigger : public Trigger
-{
-public:
-    static constexpr char const* Name = "twin valkyr touched requires essence";
-
-    TwinValkyrTouchedRequiresEssenceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
-    bool IsActive() override;
-};
-
 class TwinValkyrVortexRequiresEssenceTrigger : public Trigger
 {
 public:
@@ -39,12 +30,12 @@ public:
     bool IsActive() override;
 };
 
-class TwinValkyrVortexRaidCoverTrigger : public Trigger
+class TwinValkyrSoakOrbDueTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "twin valkyr vortex raid cover";
+    static constexpr char const* Name = "twin valkyr soak orb due";
 
-    TwinValkyrVortexRaidCoverTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    TwinValkyrSoakOrbDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 
@@ -66,12 +57,12 @@ public:
     bool IsActive() override;
 };
 
-class TwinValkyrNeedsBaseEssenceTrigger : public Trigger
+class TwinValkyrNeedsCampEssenceTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "twin valkyr needs base essence";
+    static constexpr char const* Name = "twin valkyr needs camp essence";
 
-    TwinValkyrNeedsBaseEssenceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    TwinValkyrNeedsCampEssenceTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 
@@ -102,12 +93,12 @@ public:
     bool IsActive() override;
 };
 
-class TwinValkyrDoorStandTrigger : public Trigger
+class TwinValkyrCampStandTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "twin valkyr door stand";
+    static constexpr char const* Name = "twin valkyr camp stand";
 
-    TwinValkyrDoorStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    TwinValkyrCampStandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

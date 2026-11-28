@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Score a Twin Val'kyr pull from a RaidObs trace: essences, Touch, Pact, orbs, tanks, targets, door.
+"""Score a Twin Val'kyr pull from a RaidObs trace: deaths, specials, stack, essences, Touch, Pact, orbs, tanks, targets.
 
     val_kyr_twins.py <file>             every section
-    val_kyr_twins.py <file> --essence   time without an essence, swaps by reason, each essence click's
-                                        reach, who ate each Vortex, how fast the raid swapped back and
-                                        reached the tunnel
-    val_kyr_twins.py <file> --touch     every Touch: how long it stayed up, what it cost the raid, the
-                                        touched bot's clicks
-    val_kyr_twins.py <file> --pact      every Twin's Pact: shield, break, kicks, outcome, duty, lust
-    val_kyr_twins.py <file> --orbs      Unleashed hits taken or absorbed, each blast's size, tv.orb rules,
-                                        Powering Up, orbs that reached the door stands
+    val_kyr_twins.py <file> --summary   the banner, --deaths and --specials
+    val_kyr_twins.py <file> --deaths    every death with the bot's job and where it stood, then counts by
+                                        mechanic and job
+    val_kyr_twins.py <file> --specials  every Vortex and Pact: the raid's colour and camp before and after, who
+                                        swapped, the soakers' walk out and back, the camp move
+    val_kyr_twins.py <file> --stack     how tight the stack held, each bot's time on its stand, the soak jobs
+    val_kyr_twins.py <file> --essence   time without an essence, swaps by reason, each essence click's reach, who
+                                        ate each Vortex, how fast the raid swapped back and got to its stand
+    val_kyr_twins.py <file> --touch     every Touch: how long it stayed up, what it cost the raid, the touched
+                                        bot's clicks
+    val_kyr_twins.py <file> --pact      every Twin's Pact: shield, break, kicks, outcome, the raid's answer, duty, lust
+    val_kyr_twins.py <file> --orbs      Unleashed hits taken or absorbed, each blast by job, soak-colour orbs on the
+                                        stack against those soaked, raid-colour orbs the stack caught, Powering Up
+                                        and Empowered
     val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first
     val_kyr_twins.py <file> --targets   how long each DPS bot hit the twin its rule sends it to
-    val_kyr_twins.py <file> --door      time on the door stand and in the tunnel, time out by reason,
-                                        Nitro Boosts per bot by walk
 
 Ids are listed for 10N, 25N, 10H and 25H: the Spell constructor remaps every cast to the map's
 difficulty, so rows carry that difficulty's id. Interrupts, taunts and lust are matched by the spell
@@ -35,8 +39,10 @@ What the generic views miss here, and what this reads instead:
   at its death. Duty is only read inside a Pact's unshielded window.
 - **A lone tank sends every DPS bot to Fjola** outside a Pact. The reader takes a `tv.tank` of `both`
   for that, so a lone human tank goes unnoticed.
-- **The door stand rides on `tv.door`** as `role:x,y`: the deal runs over the group in guid order, which
-  the trace can't replay.
+- **A bot's job and spot ride on `tv.stand`** as `role:x,y`: the deal runs over the group in guid
+  order, which the trace can't replay. A human has none.
+- **An orb's blast is its `dmg` rows**: the orb casts Unleashed on itself, so every row of one blast
+  names the orb as its source. A blast that reached nobody leaves no row.
 - **Vortexes and Pacts come from cast rows**, so a twin RaidObs never watched drops out of both. The
   banner names such a twin.
 """
@@ -56,7 +62,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, latch_spans, silent_keys  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, notes, own_blow, roster_guids  # noqa: E402
 from raidobs.validity import DIFFICULTY  # noqa: E402
 
 ENCOUNTER = "val-kyr-twins"
@@ -103,9 +109,12 @@ TOUCH = by_colour(LIGHT_TOUCH, DARK_TOUCH)
 PACT = by_colour(LIGHT_PACT, DARK_PACT)
 UNLEASHED = by_colour(UNLEASHED_LIGHT, UNLEASHED_DARK)
 EMPOWERED = by_colour(EMPOWERED_LIGHT, EMPOWERED_DARK)
+ORB_COLOUR = {NPC_CONCENTRATED_LIGHT: LIGHT, NPC_CONCENTRATED_DARK: DARK}
 
-# tv.shield is a TwinColour written as its raw number
+# tv.shield and tv.raid are a TwinColour, tv.camp a TwinCamp, each written as its raw number
+COLOUR_CODE = {"1": LIGHT, "2": DARK}
 SHIELD_CODE = {LIGHT: "1", DARK: "2"}
+CAMP_CODE = {"0": "staging", "1": LIGHT, "2": DARK}
 
 INTERRUPT_NAMES = {"kick", "pummel", "shield bash", "counterspell", "wind shear", "mind freeze",
                    "spell lock"}
@@ -121,6 +130,10 @@ PORTALS = {
 }
 ORB_TRIGGER_YD = radius("TWIN_ORB_TRIGGER_RADIUS")
 ORB_BLAST_YD = radius("TWIN_ORB_BLAST_RADIUS")
+SOAK_THREAT_YD = radius("TWIN_SOAK_THREAT")
+# TWIN_STAND_UNPARK: a bot this close to its stand doesn't walk back
+STAND_YD = radius("TWIN_STAND_UNPARK")
+TIGHT_YD = radius("TWIN_STAND_PARK")
 
 # heroic casts in 6 s; the cast row's own ct wins when it has one
 VORTEX_CAST_MS = 8000
@@ -139,25 +152,26 @@ SWAP_TICK_MS = 250
 # an essence taken this close to a Touch dropping is the swap that ended it
 SWAP_MATCH_MS = 500
 TOUCH_DURATION_MS = 20000
+EMPOWERED_MS = 20000
 # one application can reach the aura hook twice in a tick
 DUPLICATE_AURA_MS = 100
 # one snapshot gap longer than this is a hole in the trace, not time spent anywhere
 MAX_STEP_MS = 2000
 START = -(1 << 62)
-# every door stand is 51+ yd from ARENA_CENTER
-DOOR_RADIUS = 51.0
-# TWIN_DOOR_UNPARK: a bot this close to its stand doesn't walk back
-DOOR_STAND_YD = 2.5
-# one Unleashed blast reaches every victim inside a server tick
-BLAST_MS = 50
+MOVE_GRACE_MS = 10000
+LATCH_MS = 1500
+AFTER_SPECIAL_MS = 15000
+SOAK_LATE_MS = 1500
+DEATHS_LISTED = 12
 
 SILENT_WHY = {
     "tv.shield": "no twin helper ran with a bot on this map (the value restates on every trace open)",
     "tv.interrupt": "written by every living bot while a twin casts an unshielded Pact, so no shield broke",
     "tv.orb": "written only when a bot looks for a dodge spot",
     "tv.tank": "no bot held a tank role",
-    "tv.nitro": "written only when a bot spends Nitro Boosts on a colour walk",
+    "tv.nitro": "written only when a bot spends Nitro Boosts on a Vortex walk",
     "tv.wait": "written only by a bot walking to a portal or back to its stand",
+    "tv.soak": "written only when a soaker takes an orb heading at the stack",
 }
 
 
@@ -180,6 +194,11 @@ def named(trace: Trace, spell, names: set[str]) -> bool:
 
 def share(part: float, whole: float) -> str:
     return f"{part * 100.0 / whole:.1f}%" if whole else "-"
+
+
+def median_s(values) -> str:
+    values = list(values)
+    return f"{statistics.median(values) / 1000:.1f}s" if values else "-"
 
 
 class Samples:
@@ -276,6 +295,10 @@ def value_at(track, when: int):
     return track[1][index - 1] if index else None
 
 
+def span_value(spans: list[tuple[str, int, int]], when: int, default=None):
+    return next((value for value, low, high in spans if low <= when < high), default)
+
+
 def essence_timelines(trace: Trace) -> dict[int, tuple[list[int], list[str]]]:
     """Per roster bot, `(times, colours)` at each change of the essence it held, from START.
 
@@ -369,6 +392,288 @@ def essence_clicks(trace: Trace, samples: Samples | None = None) -> list[dict]:
     return out
 
 
+def parse_stand(value: str) -> tuple[str, tuple[float, float] | None]:
+    """`stack:583.4,159.3` as its role and spot; `none`, or anything unparsed, has no spot."""
+    role, _, spot = value.partition(":")
+    try:
+        x, y = (float(part) for part in spot.split(","))
+    except ValueError:
+        return role, None
+    return role, (x, y)
+
+
+class Jobs:
+
+    def __init__(self, trace: Trace):
+        end = pull_end(trace)
+        self.stands = {guid: [(parse_stand(value), low, high) for value, low, high in spans]
+                       for guid, spans in holder_spans(trace, "tv.stand", end).items()}
+        self.raid = [(COLOUR_CODE.get(value, UNKNOWN), low, high) for value, low, high in
+                     latch_spans(trace, "tv.raid", end)]
+        self.camp = [(CAMP_CODE.get(value, UNKNOWN), low, high) for value, low, high in
+                     latch_spans(trace, "tv.camp", end)]
+
+    def stand(self, guid: int, when: int) -> tuple[str, tuple[float, float] | None]:
+        return span_value(self.stands.get(guid, []), when, ("?", None))
+
+    def job(self, guid: int, when: int) -> str:
+        return self.stand(guid, when)[0]
+
+    def raid_at(self, when: int) -> str:
+        return span_value(self.raid, when, UNKNOWN)
+
+    def camp_at(self, when: int) -> str:
+        return span_value(self.camp, when, UNKNOWN)
+
+    def camp_changes(self) -> list[tuple[int, str]]:
+        return [(low, value) for value, low, _ in self.camp[1:]]
+
+    def stack_spot(self, when: int) -> tuple[float, float] | None:
+        for spans in self.stands.values():
+            (role, spot) = span_value(spans, when, ("?", None))
+            if role == "stack" and spot is not None:
+                return spot
+        return None
+
+
+def soak_colour(camp: str) -> str | None:
+    return camp if camp in (LIGHT, DARK) else None
+
+
+def mechanic_of(trace: Trace, death: dict) -> str:
+    if death.get("cause") == "self" or own_blow(death):
+        return "its own blow or a script kill"
+    rewind = sorted(death.get("rewind") or [], key=lambda row: row[0])
+    if rewind:
+        _, source, spell = rewind[-1][:3]
+        name = trace.spell(spell)
+        return f"melee from {trace.name(source)}" if name == "melee" else name
+    return f"killed by {trace.name(death.get('killer'))}"
+
+
+def special_windows(trace: Trace) -> list[tuple[int, int, str]]:
+    out = []
+    for rec in trace.of("cast"):
+        if rec.get("tr"):
+            continue
+        spell = rec.get("sp")
+        if spell in VORTEX:
+            out.append((rec["t"], rec["t"] + (rec.get("ct") or VORTEX_CAST_MS) + VORTEX_CHANNEL_MS,
+                        f"{VORTEX[spell]} vortex"))
+        elif spell in PACT:
+            out.append((rec["t"], rec["t"] + (rec.get("ct") or PACT_CAST_MS),
+                        f"{'fjola' if PACT[spell] == LIGHT else 'eydis'} pact"))
+    return sorted(out)
+
+
+def death_rows(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    windows = special_windows(trace)
+    moves = jobs.camp_changes()
+    engage = engage_at(trace)
+    out = []
+    for death in combat_deaths(trace):
+        when, guid = death["t"], death.get("g")
+        if when < engage:
+            continue
+        role, spot = jobs.stand(guid, when)
+        where = (death.get("x"), death.get("y"))
+        off = dist2(where, spot) if spot is not None and None not in where else None
+        during = next((kind for low, high, kind in windows if low <= when <= high + VORTEX_SLACK_MS), None)
+        if during is None and any(0 <= when - low <= MOVE_GRACE_MS for low, _ in moves):
+            during = "camp move"
+        out.append({"t": when, "guid": guid, "mechanic": mechanic_of(trace, death), "job": role,
+                    "off": off, "during": during or "-"})
+    return out
+
+
+def show_deaths(trace: Trace) -> None:
+    print("DEATHS")
+    rows = death_rows(trace)
+    if not rows:
+        print("  nobody died")
+        return
+
+    print(f"  {'at':>9} {'bot':14} {'job':6} {'off stand':>9} {'during':13} mechanic")
+    for row in rows[:DEATHS_LISTED]:
+        off = "-" if row["off"] is None else f"{row['off']:.1f} yd"
+        print(f"  {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['job']:6} {off:>9}"
+              f" {row['during'][:13]:13} {row['mechanic']}")
+    if len(rows) > DEATHS_LISTED:
+        print(f"  then {len(rows) - DEATHS_LISTED} more from {clock(rows[DEATHS_LISTED]['t'])}"
+              f" to {clock(rows[-1]['t'])}")
+
+    tally: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    for row in rows:
+        tally[row["mechanic"]][row["job"]] += 1
+    print("\n  by mechanic: " + "; ".join(
+        f"{mechanic} {sum(jobs.values())} ({', '.join(f'{job} {count}' for job, count in jobs.most_common())})"
+        for mechanic, jobs in sorted(tally.items(), key=lambda item: -sum(item[1].values()))))
+    print("  off stand is the death's distance from the bot's tv.stand spot; during names the special or"
+          f" a camp move under {MOVE_GRACE_MS // 1000} s old")
+
+
+def specials(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    timelines = essence_timelines(trace)
+    pact_rows = {row["t"]: row for row in pacts(trace, samples, jobs)}
+    end = pull_end(trace)
+    out = []
+    for low, high, kind in special_windows(trace):
+        after = min(high + AFTER_SPECIAL_MS, end)
+        swaps: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+        outs, backs = [], []
+        for guid, (times, colours) in timelines.items():
+            changes = [(when, colour) for when, colour in zip(times, colours) if low <= when <= after]
+            if not changes:
+                continue
+            job = jobs.job(guid, low)
+            for _, colour in changes:
+                swaps[job][colour] += 1
+            if job == "soak":
+                outs.append(changes[0][0] - low)
+                if len(changes) > 1:
+                    backs.append(changes[1][0] - high)
+
+        move = next(((when, camp) for when, camp in jobs.camp_changes() if low <= when <= after), None)
+        settled = []
+        if move is not None:
+            for guid, spans in jobs.stands.items():
+                role, spot = span_value(spans, move[0] + LATCH_MS, ("?", None))
+                if role != "stack" or spot is None:
+                    continue
+                home = next((when for when, row in samples.track(guid, move[0], end)
+                             if row[5] > 0 and dist2(row[1:3], spot) <= STAND_YD), None)
+                if home is not None:
+                    settled.append(home - move[0])
+
+        raid_before = jobs.raid_at(low - 1)
+        raid_during = jobs.raid_at(low + LATCH_MS)
+        answer = "-"
+        pact = pact_rows.get(low)
+        if pact is not None and raid_before == UNKNOWN:
+            answer = UNKNOWN
+        elif pact is not None:
+            shielded = pact["colour"]
+            answer = "easy" if shielded != raid_before else "swap" if raid_during != raid_before else "brute"
+        out.append({"t": low, "end": high, "kind": kind, "raid": (raid_before, raid_during),
+                    "camp": (jobs.camp_at(low - 1), jobs.camp_at(after)), "answer": answer,
+                    "swaps": swaps, "outs": outs, "backs": backs, "move": move, "settled": settled})
+    return out
+
+
+def show_specials(trace: Trace) -> None:
+    print("SPECIALS")
+    rows = specials(trace)
+    if not rows:
+        print("  no Vortex or Pact cast")
+        return
+
+    for row in rows:
+        swaps = "; ".join(f"{job} {', '.join(f'{count} to {colour}' for colour, count in sorted(tally.items()))}"
+                          for job, tally in sorted(row["swaps"].items())) or "nobody"
+        print(f"  {clock(row['t']):>9} {row['kind']:12} raid {row['raid'][0]}->{row['raid'][1]}"
+              f" camp {row['camp'][0]}->{row['camp'][1]} answer {row['answer']}")
+        print(f"            swapped: {swaps}")
+        if row["outs"]:
+            print(f"            soakers: off {len(row['outs'])}, a median {median_s(row['outs'])} after the cast,"
+                  f" back {len(row['backs'])}, a median {median_s(row['backs'])} from its end")
+        if row["move"]:
+            print(f"            camp move to {row['move'][1]} at {clock(row['move'][0])}: {len(row['settled'])}"
+                  f" stack bot(s) on the new stand a median {median_s(row['settled'])} later")
+    print("  answer, for a Pact: easy (the raid already on her at +50%), swap (the raid took the other colour)"
+          " or brute (it broke her shield at -50%)")
+
+
+def stand_rows(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    end = pull_end(trace)
+    moves = [when for when, _ in jobs.camp_changes()]
+    soaking = holder_spans(trace, "tv.soak", end)
+    out = []
+    for guid in sorted(roster_guids(trace), key=trace.name):
+        if guid not in jobs.stands:
+            continue
+        alive = settled = near = tight = 0
+        gaps = []
+        role = None
+        for when, weight in samples.steps(engage_at(trace), end):
+            row = samples.exact(guid, when)
+            job, spot = jobs.stand(guid, when)
+            if not row or row[5] <= 0 or spot is None:
+                continue
+            role = job
+            alive += weight
+            if any(0 <= when - low < MOVE_GRACE_MS for low in moves):
+                continue
+            if job == "soak" and span_value(soaking.get(guid, []), when, "0") != "0":
+                continue
+            settled += weight
+            gap = dist2(row[1:3], spot)
+            gaps.append(gap)
+            near += weight if gap <= STAND_YD else 0
+            tight += weight if gap <= TIGHT_YD else 0
+        if alive:
+            out.append({"guid": guid, "role": role, "alive": alive, "settled": settled, "near": near,
+                        "tight": tight, "median": statistics.median(gaps) if gaps else None})
+    return out
+
+
+def soak_jobs(trace: Trace, jobs: Jobs | None = None) -> list[dict]:
+    jobs = jobs or Jobs(trace)
+    end = pull_end(trace)
+    blasts = {blast["orb"]: blast for blast in blast_rows(trace, jobs)}
+    out = []
+    for soaker, spans in holder_spans(trace, "tv.soak", end).items():
+        for value, low, high in spans:
+            if value in ("0", ""):
+                continue
+            orb = int(value)
+            blast = blasts.get(orb)
+            if blast and low <= blast["t"] <= high + SOAK_LATE_MS:
+                outcome = "caught" if soaker in blast["absorbed"] and not blast["hit"] else "missed"
+            else:
+                outcome = "away"
+            out.append({"soaker": soaker, "orb": orb, "t": low, "end": high, "outcome": outcome})
+    return sorted(out, key=lambda job: job["t"])
+
+
+def show_stack(trace: Trace) -> None:
+    print("STACK")
+    samples = Samples(trace)
+    jobs = Jobs(trace)
+    rows = stand_rows(trace, samples, jobs)
+    if not rows:
+        print("  no tv.stand")
+        return
+
+    print(f"  {'bot':14} {'job':6} {'settled':>8} {'<=2.5yd':>8} {'<=1yd':>7} {'median':>7}")
+    for row in rows:
+        median = "-" if row["median"] is None else f"{row['median']:.1f}"
+        print(f"  {trace.name(row['guid'])[:14]:14} {row['role'] or '-':6} {row['settled'] / 1000:7.1f}s"
+              f" {share(row['near'], row['settled']):>8} {share(row['tight'], row['settled']):>7} {median:>7}")
+    for role in ("stack", "soak", "tank"):
+        mine = [row for row in rows if row["role"] == role]
+        if not mine:
+            continue
+        settled = sum(row["settled"] for row in mine)
+        near = share(sum(row["near"] for row in mine), settled)
+        tight = share(sum(row["tight"] for row in mine), settled)
+        gaps = [row["median"] for row in mine if row["median"] is not None]
+        print(f"\n  {role}: {len(mine)} bot(s), within {STAND_YD:g} yd {near} and {TIGHT_YD:g} yd {tight} of settled"
+              " living time" + (f", median gap {statistics.median(gaps):.1f} yd" if gaps else ""))
+
+    soaks = soak_jobs(trace, jobs)
+    outcomes = collections.Counter(job["outcome"] for job in soaks)
+    print(f"\n  soak jobs: {len(soaks)}" + (" (" + ", ".join(f"{outcome} {count}" for outcome, count
+                                                         in outcomes.most_common()) + ")" if soaks else ""))
+    print(f"  Nitro Boosts on Vortex walks: {len(notes(trace, 'tv.nitro'))}")
+    print(f"  settled leaves out {MOVE_GRACE_MS // 1000} s after each camp change and a soaker's time on a job")
+
+
 # ------------------------------------------------------------------------------------------ essence
 
 def essence_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
@@ -412,26 +717,32 @@ def essence_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     return out
 
 
-def back_from(samples: Samples, guid: int, timeline, channel: int, end: int) -> tuple[int | None, int | None]:
-    """A bot's first essence change after the channel opened and its first sample in the tunnel after
+def back_from(samples: Samples, jobs: Jobs, guid: int, timeline, channel: int,
+              end: int) -> tuple[int | None, int | None]:
+    """A bot's first essence change after the channel opened and its first sample on its stand after
     that, both from the channel's end. A change before the end is negative."""
     times = timeline[0]
     index = bisect.bisect_right(times, channel)
     if index >= len(times):
         return None, None
     off = times[index]
-    home = next((when for when, row in samples.track(guid, off, end)
-                 if dist2(row[1:3], ARENA_CENTER) >= DOOR_RADIUS), None)
+    home = None
+    for when, row in samples.track(guid, off, end):
+        spot = jobs.stand(guid, when)[1]
+        if spot is not None and dist2(row[1:3], spot) <= STAND_YD:
+            home = when
+            break
     channel_end = channel + VORTEX_CHANNEL_MS
     return off - channel_end, None if home is None else home - channel_end
 
 
-def vortexes(trace: Trace, samples: Samples | None = None) -> list[dict]:
+def vortexes(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
     """Every Vortex cast: how many living bots held its colour when the channel opened, of those
     whose colour is known, the bots whose `tv.essence` kept their colour through it on purpose, and
     each bot's unabsorbed hits and damage from it. `back` holds, per bot that swapped onto its colour
     for it, `back_from`'s two delays."""
     samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
     roster = roster_guids(trace)
     timelines = essence_timelines(trace)
     wanted = note_track(trace, "tv.essence")
@@ -458,7 +769,7 @@ def vortexes(trace: Trace, samples: Samples | None = None) -> list[dict]:
             known += 1
             matched += held == colour
             if held == colour and colour_at(timelines[guid], start) != colour:
-                off, home = back_from(samples, guid, timelines[guid], channel, end)
+                off, home = back_from(samples, jobs, guid, timelines[guid], channel, end)
                 if off is not None:
                     back[guid] = (off, home)
 
@@ -503,7 +814,7 @@ def show_essence(trace: Trace) -> None:
         print("  no essence or Surge rows")
         return
 
-    reasons = ["touch", "vortex", "base", "other", "-"]
+    reasons = ["vortex", "stack", "soak", "tank", "other", "-"]
     print(f"  {'bot':14} {'role':6} {'at pull':7} {'at end':6} {'no ess':>7}"
           + "".join(f" {reason:>6}" for reason in reasons))
     for row in rows:
@@ -544,9 +855,9 @@ def show_essence(trace: Trace) -> None:
             early = sum(off < 0 for off in offs)
             print(f"            back: {len(offs)} bot(s) swapped onto it, off it a median"
                   f" {statistics.median(offs) / 1000:.1f}s after the channel ({early} early)"
-                  + (f", in the tunnel {statistics.median(homes) / 1000:.1f}s after" if homes else ""))
-    print("  held is a tv.essence of hold at the channel's open: a tank, or the raid through a normal"
-          " Light Vortex; back counts from the channel's end")
+                  + (f", on its stand {statistics.median(homes) / 1000:.1f}s after" if homes else ""))
+    print("  held is a tv.essence of hold at the channel's open, a tank keeping its colour; back counts from"
+          " the channel's end")
 
 
 # -------------------------------------------------------------------------------------------- touch
@@ -659,10 +970,12 @@ def health_jump(samples: Samples, twin: int, stop: int) -> float | None:
     return max(after) - before[5]
 
 
-def pacts(trace: Trace, samples: Samples | None = None) -> list[dict]:
+def pacts(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
     """Every Twin's Pact cast. `down` before `close` is a broken shield, and only then does anything
-    count as landing after the break."""
+    count as landing after the break. `raid` is the raid's colour before the cast and once it latched:
+    a Pact on the twin of its colour it answers with a swap or breaks at -50%."""
     samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
     end = pull_end(trace)
     shields = latch_spans(trace, "tv.shield", end)
     deaths = death_times(trace)
@@ -714,6 +1027,7 @@ def pacts(trace: Trace, samples: Samples | None = None) -> list[dict]:
             "broke": broke,
             "outcome": outcome,
             "jump": jump,
+            "raid": (jobs.raid_at(start - 1), jobs.raid_at(start + LATCH_MS)),
             "shielded": [cast for cast in kicks if not broke or cast["t"] < down],
             "after": [cast for cast in kicks if broke and cast["t"] >= down],
             "duty": sorted({guid for guid, spans in duty.items() for value, low, high in spans
@@ -734,14 +1048,15 @@ def show_pact(trace: Trace) -> None:
     def rel(when, start):
         return "-" if when is None else f"{(when - start) / 1000:+.1f}"
 
-    print(f"  {'at':>9} {'twin':16} {'up':>5} {'down':>6} {'cast':>5} {'outcome':9} {'hp':>6}"
+    print(f"  {'at':>9} {'twin':16} {'raid':11} {'up':>5} {'down':>6} {'cast':>5} {'outcome':9} {'hp':>6}"
           f" {'kicks on shield':>15} {'after':>5}  duty / lust")
     for row in rows:
         jump = "-" if row["jump"] is None else f"{row['jump']:+.1f}"
         down = rel(row["down"], row["t"]) + ("" if row["broke"] else "*")
         after = ", ".join(trace.name(cast.get("s")) for cast in row["after"])
         lust = ", ".join(f"{trace.name(cast.get('s'))} {rel(cast['t'], row['t'])}" for cast in row["lust"])
-        print(f"  {clock(row['t']):>9} {trace.name(row['twin'])[:16]:16} {rel(row['up'], row['t']):>5}"
+        raid = f"{row['raid'][0]}>{row['raid'][1]}"
+        print(f"  {clock(row['t']):>9} {trace.name(row['twin'])[:16]:16} {raid:11} {rel(row['up'], row['t']):>5}"
               f" {down:>6} {(row['close'] - row['t']) / 1000:5.1f} {row['outcome']:9} {jump:>6}"
               f" {len(row['shielded']):15} {len(row['after']):5}"
               f"  duty {', '.join(map(trace.name, row['duty'])) or 'nobody'}"
@@ -760,8 +1075,8 @@ def show_pact(trace: Trace) -> None:
             inside = any(low <= cast["t"] <= high for low, high in windows)
             print(f"  {trace.spell(cast['sp'])} by {trace.name(cast.get('s'))} at {clock(cast['t'])}"
                   f" {'inside a Pact' if inside else 'outside every Pact'}")
-    print("  up/down are s from the cast off tv.shield, * a shield that outlasted the cast;"
-          " hp is shared health's jump after it")
+    print("  raid is tv.raid before the cast > once it latched; up/down are s from the cast off tv.shield,"
+          " * a shield that outlasted the cast; hp is shared health's jump after it")
 
 
 # --------------------------------------------------------------------------------------------- orbs
@@ -800,29 +1115,140 @@ def orb_rows(trace: Trace) -> list[dict]:
     return [{"guid": guid, **row} for guid, row in sorted(rows.items(), key=lambda item: trace.name(item[0]))]
 
 
-def blast_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    """Each Unleashed blast that hit a bot unabsorbed: when, colour, bots hit and bots that absorbed
-    it, and whether every bot it reached stood in the tunnel. A blast lands on everyone it reaches in
-    one server tick, so rows of one spell within BLAST_MS of its first are one blast."""
-    samples = samples or Samples(trace)
+def blast_rows(trace: Trace, jobs: Jobs | None = None) -> list[dict]:
+    """Each orb's blast that reached a roster bot: when, colour, the bots it hit unabsorbed and those
+    that absorbed it, by guid and by job, and whether its colour was the raid's or the soakers'. Every
+    row of one blast names the orb as its source; an older trace without one groups rows of a spell
+    within 50 ms."""
+    jobs = jobs or Jobs(trace)
     roster = roster_guids(trace)
-    found: list[dict] = []
-    latest: dict[int, dict] = {}
+    found: dict[tuple, dict] = {}
     hits = sorted((rec for rec in trace.of("dmg") if rec.get("sp") in UNLEASHED and rec.get("d") in roster),
                   key=lambda rec: rec["t"])
     for rec in hits:
-        blast = latest.get(rec["sp"])
-        if blast is None or rec["t"] - blast["t"] > BLAST_MS:
-            blast = {"t": rec["t"], "colour": UNLEASHED[rec["sp"]], "hit": set(), "absorbed": set(),
-                     "tunnel": True}
-            latest[rec["sp"]] = blast
-            found.append(blast)
+        orb = rec.get("s") or 0
+        key = (orb,) if orb else (rec["sp"], rec["t"] // 50)
+        blast = found.setdefault(key, {"orb": orb, "t": rec["t"], "colour": UNLEASHED[rec["sp"]], "hit": set(),
+                                       "absorbed": set()})
         (blast["hit"] if rec.get("a", 0) > 0 else blast["absorbed"]).add(rec["d"])
-        row = samples.row(rec["d"], rec["t"])
-        if not row or dist2(row[1:3], ARENA_CENTER) < DOOR_RADIUS:
-            blast["tunnel"] = False
-    return [{**blast, "hit": len(blast["hit"]), "absorbed": len(blast["absorbed"])}
-            for blast in found if blast["hit"]]
+
+    out = []
+    for blast in sorted(found.values(), key=lambda blast: blast["t"]):
+        raid = jobs.raid_at(blast["t"])
+        blast["kind"] = "raid" if blast["colour"] == raid else "soak" if raid in (LIGHT, DARK) else "?"
+        blast["hit_jobs"] = collections.Counter(jobs.job(guid, blast["t"]) for guid in blast["hit"])
+        blast["absorb_jobs"] = collections.Counter(jobs.job(guid, blast["t"]) for guid in blast["absorbed"])
+        out.append(blast)
+    return out
+
+
+def blast_outcome(blast: dict) -> str:
+    if blast["kind"] == "soak":
+        if blast["hit_jobs"].get("stack"):
+            return "on stack"
+        return "soaked" if blast["absorb_jobs"].get("soak") else "elsewhere"
+    if blast["kind"] == "raid":
+        return "stack caught" if blast["absorb_jobs"].get("stack") else "elsewhere"
+    return "elsewhere"
+
+
+def stack_orbs(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    jobs = jobs or Jobs(trace)
+    blasts = {blast["orb"]: blast for blast in blast_rows(trace, jobs) if blast["orb"]}
+    engage, end = engage_at(trace), pull_end(trace)
+    out = []
+    for entry, colour in ORB_COLOUR.items():
+        for guid in sorted(guids_of_entry(trace, entry)):
+            closest = None
+            for when, row in samples.track(guid, engage, end):
+                if row[5] <= 0 or soak_colour(jobs.camp_at(when)) != colour:
+                    continue
+                spot = jobs.stack_spot(when)
+                if spot is None:
+                    continue
+                gap = dist2(row[1:3], spot)
+                closest = gap if closest is None else min(closest, gap)
+            if closest is None or closest > SOAK_THREAT_YD:
+                continue
+            blast = blasts.get(guid)
+            out.append({"orb": guid, "colour": colour, "closest": closest,
+                        "outcome": blast_outcome(blast) if blast else "none"})
+    return out
+
+
+def empowered_uptime(trace: Trace, jobs: Jobs | None = None) -> dict[str, tuple[int, int]]:
+    jobs = jobs or Jobs(trace)
+    roster = roster_guids(trace)
+    engage, end = engage_at(trace), pull_end(trace)
+    deaths = death_times(trace)
+    spans: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    opened: dict[int, int] = {}
+    for rec in sorted((rec for rec in trace.of("aura") if rec.get("sp") in EMPOWERED and rec.get("d") in roster),
+                      key=lambda rec: rec["t"]):
+        guid = rec["d"]
+        if rec.get("r"):
+            if guid in opened:
+                spans[guid].append((opened.pop(guid), rec["t"]))
+        elif guid not in opened:
+            opened[guid] = rec["t"]
+    for guid, start in opened.items():
+        spans[guid].append((start, min(start + EMPOWERED_MS, end)))
+
+    out: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    for guid in roster:
+        job = jobs.job(guid, engage + LATCH_MS)
+        died = min((when for when in deaths.get(guid, []) if when >= engage), default=end)
+        out[job][1] += max(died - engage, 0)
+        out[job][0] += sum(max(min(high, died) - max(low, engage), 0) for low, high in spans.get(guid, []))
+    return {job: (up, alive) for job, (up, alive) in out.items()}
+
+
+def show_orbs(trace: Trace) -> None:
+    print("ORBS")
+    samples = Samples(trace)
+    jobs = Jobs(trace)
+    rows = orb_rows(trace)
+    if rows:
+        print(f"  {'bot':14} {'role':6} {'taken':>5} {'absorbed':>8} {'damage':>9} {'peak PU':>7}"
+              f" {'empowered':>9} {'dodges':>6}")
+        for row in rows:
+            print(f"  {trace.name(row['guid'])[:14]:14} {trace.role(row['guid']):6} {row['taken']:5}"
+                  f" {row['absorbed']:8} {row['damage']:9,} {row['peak']:7} {row['empowered']:9}"
+                  f" {row['dodges']:6}")
+    else:
+        print("  no Unleashed hit, Powering Up, Empowered or dodge")
+
+    blasts = blast_rows(trace, jobs)
+    if blasts:
+        print(f"\n  {'at':>9} {'colour':6} {'kind':5} {'outcome':12} hit / absorbed by job")
+        for blast in blasts:
+            if not blast["hit"]:
+                continue
+            hit = ", ".join(f"{job} {count}" for job, count in blast["hit_jobs"].most_common())
+            absorbed = ", ".join(f"{job} {count}" for job, count in blast["absorb_jobs"].most_common()) or "-"
+            print(f"  {clock(blast['t']):>9} {blast['colour']:6} {blast['kind']:5} {blast_outcome(blast):12}"
+                  f" {hit} / {absorbed}")
+        outcomes = collections.Counter((blast["kind"], blast_outcome(blast)) for blast in blasts)
+        print("  blasts: " + ", ".join(f"{kind} {outcome} {count}" for (kind, outcome), count
+                                       in sorted(outcomes.items())))
+        caught = [blast for blast in blasts if blast_outcome(blast) == "stack caught"]
+        if caught:
+            print(f"  raid-colour orbs the stack caught: {len(caught)}, a median"
+                  f" {statistics.median(blast['absorb_jobs']['stack'] for blast in caught):g} stack bots each")
+
+    near = stack_orbs(trace, samples, jobs)
+    tally = collections.Counter(orb["outcome"] for orb in near)
+    print(f"\n  soak-colour orbs within {SOAK_THREAT_YD:g} yd of the stack spot: {len(near)}"
+          + (" (" + ", ".join(f"{outcome} {count}" for outcome, count in tally.most_common()) + ")" if near else ""))
+
+    uptime = empowered_uptime(trace, jobs)
+    if uptime:
+        print("  Empowered uptime of living time: " + ", ".join(
+            f"{job} {share(up, alive)}" for job, (up, alive) in sorted(uptime.items()) if alive))
+    rules = orb_rules(trace)
+    print("  bots per tv.orb rule (none: found no spot): "
+          + (", ".join(f"{rule} {len(bots)}" for rule, bots in sorted(rules.items())) or "no row"))
 
 
 def orb_rules(trace: Trace) -> dict[str, set[int]]:
@@ -832,94 +1258,6 @@ def orb_rules(trace: Trace) -> dict[str, set[int]]:
     for rec in notes(trace, "tv.orb"):
         out[str(rec.get("txt", ""))].add(rec.get("g", 0))
     return out
-
-
-def door_spots(trace: Trace) -> set[tuple[float, float]]:
-    spots = (parse_stand(str(rec.get("txt", "")))[1] for rec in notes(trace, "tv.door"))
-    return {spot for spot in spots if spot is not None}
-
-
-def segment_gap(point, start, stop) -> float:
-    dx, dy = stop[0] - start[0], stop[1] - start[1]
-    span = dx * dx + dy * dy
-    part = 0.0 if not span else max(0.0, min(1.0, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / span))
-    return math.hypot(point[0] - start[0] - part * dx, point[1] - start[1] - part * dy)
-
-
-def door_orbs(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    samples = samples or Samples(trace)
-    spots = door_spots(trace)
-    if not spots:
-        return []
-    engage, end = engage_at(trace), pull_end(trace)
-    out = []
-    for entry, colour in ((NPC_CONCENTRATED_LIGHT, LIGHT), (NPC_CONCENTRATED_DARK, DARK)):
-        for guid in sorted(guids_of_entry(trace, entry)):
-            track = [(when, row) for when, row in samples.track(guid, engage, end) if row[5] > 0]
-            if not track:
-                continue
-            first = min(dist2(track[0][1][1:3], spot) for spot in spots)
-            closest = first
-            for (low, before), (high, after) in zip(track, track[1:]):
-                if high - low > MAX_STEP_MS:
-                    closest = min([closest] + [dist2(after[1:3], spot) for spot in spots])
-                    continue
-                closest = min([closest] + [segment_gap(spot, before[1:3], after[1:3]) for spot in spots])
-            out.append({"guid": guid, "colour": colour, "t": track[0][0], "first": first, "closest": closest})
-    return out
-
-
-def show_door_orbs(trace: Trace) -> None:
-    visits = door_orbs(trace)
-    if not visits:
-        print("  no orb sampled, or no tv.door stand")
-        return
-    minutes = max(pull_end(trace) - engage_at(trace), 1) / 60000.0
-
-    def count(test) -> str:
-        light = sum(1 for visit in visits if visit["colour"] == LIGHT and test(visit))
-        dark = sum(1 for visit in visits if visit["colour"] == DARK and test(visit))
-        return f"light {light}, dark {dark} ({(light + dark) / minutes:.1f}/min)"
-
-    print(f"  {len(visits)} orb(s) sampled from the engage; came within {ORB_TRIGGER_YD:g} yd of a door stand:"
-          f" {count(lambda visit: visit['closest'] <= ORB_TRIGGER_YD)}; within {ORB_BLAST_YD:g} yd:"
-          f" {count(lambda visit: visit['closest'] <= ORB_BLAST_YD)}; first sampled within {ORB_BLAST_YD:g} yd:"
-          f" {count(lambda visit: visit['first'] <= ORB_BLAST_YD)}")
-
-
-def show_orbs(trace: Trace) -> None:
-    print("ORBS")
-    rows = orb_rows(trace)
-    rules = orb_rules(trace)
-    if not rows and not rules:
-        print("  no Unleashed hit, Powering Up, Empowered or tv.orb row")
-    if rows:
-        print(f"  {'bot':14} {'role':6} {'taken':>5} {'absorbed':>8} {'damage':>9} {'peak PU':>7}"
-              f" {'empowered':>9} {'dodges':>6}")
-        for row in rows:
-            print(f"  {trace.name(row['guid'])[:14]:14} {trace.role(row['guid']):6} {row['taken']:5}"
-                  f" {row['absorbed']:8} {row['damage']:9,} {row['peak']:7} {row['empowered']:9}"
-                  f" {row['dodges']:6}")
-        by_role: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
-        for row in rows:
-            by_role[trace.role(row["guid"])][0] += row["taken"]
-            by_role[trace.role(row["guid"])][1] += row["absorbed"]
-        print("\n  Unleashed taken/absorbed: " + "  ".join(
-            f"{role} {taken}/{absorbed}" for role, (taken, absorbed) in sorted(by_role.items())))
-    blasts = blast_rows(trace)
-    if blasts:
-        print(f"\n  {'at':>9} {'colour':6} {'where':6} {'hit':>3} {'absorbed':>8}   blasts with unabsorbed damage")
-        for blast in blasts:
-            print(f"  {clock(blast['t']):>9} {blast['colour']:6} {'tunnel' if blast['tunnel'] else 'arena':6}"
-                  f" {blast['hit']:3} {blast['absorbed']:8}")
-        biggest = max(blasts, key=lambda blast: blast["hit"])
-        print(f"  {len(blasts)} blast(s), median {statistics.median(blast['hit'] for blast in blasts):g} bots hit,"
-              f" biggest {biggest['hit']} at {clock(biggest['t'])}")
-    if rows or rules:
-        print("  bots per tv.orb rule (none: found no spot): "
-              + (", ".join(f"{rule} {len(bots)}" for rule, bots in sorted(rules.items())) or "no row"))
-    print("\n  DOOR")
-    show_door_orbs(trace)
 
 
 # -------------------------------------------------------------------------------------------- tanks
@@ -1005,10 +1343,6 @@ def show_tanks(trace: Trace) -> None:
 
 # ------------------------------------------------------------------------------------------ targets
 
-def pact_windows(trace: Trace, samples: Samples) -> list[tuple[int, int, int]]:
-    return [(row["t"], row["close"], row["twin"]) for row in pacts(trace, samples)]
-
-
 def lone_tank_windows(trace: Trace, end: int) -> list[tuple[int, int]]:
     """While a living tank's `tv.tank` reads `both`."""
     deaths = death_times(trace)
@@ -1018,18 +1352,21 @@ def lone_tank_windows(trace: Trace, end: int) -> list[tuple[int, int]]:
 
 def target_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Per DPS bot, living sampled time on the twin the rule names (its `tv.target` twin while that
-    reads `skull`, or `door` for a melee bot whose twin is out of reach of the tunnel, else the Pact
-    twin during a Pact, Eydis's only on heroic, else Fjola under a lone tank, else Eydis for a Light
-    bot and Fjola for Dark or none), on the other twin, or on neither, off its own `snap.u[7]`. Time
-    with its colour unknown counts nowhere."""
+    reads `skull`, or `reach` for a melee bot whose twin is out of reach of its stand, else the Pact
+    twin during a Pact, on normal only the one not of the raid's colour, else Fjola under a lone tank,
+    else Eydis for a Light bot and Fjola for Dark or none), on the other twin, or on neither, off its
+    own `snap.u[7]`. Time with its colour unknown counts nowhere."""
     samples = samples or Samples(trace)
+    jobs = Jobs(trace)
     end = pull_end(trace)
     twins = twin_guids(trace, samples)
     fjola, eydis = twins["fjola"], twins["eydis"]
     if fjola is None or eydis is None:
         return []
     heroic = trace.header.get("diff") in (2, 3)
-    windows = [window for window in pact_windows(trace, samples) if heroic or window[2] == fjola]
+    windows = [(row["t"], row["close"], row["twin"], row["colour"], row["raid"][1])
+               for row in pacts(trace, samples, jobs)]
+    windows = [(low, high, twin) for low, high, twin, colour, raid in windows if heroic or colour != raid]
     lone = lone_tank_windows(trace, end)
     timelines = essence_timelines(trace)
     picks = note_track(trace, "tv.target")
@@ -1044,7 +1381,7 @@ def target_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             if not row or row[5] <= 0:
                 continue
             name, _, rule = str(value_at(picks.get(guid), when) or "").partition(":")
-            want = twins.get(name) if rule in ("skull", "door") else None
+            want = twins.get(name) if rule in ("skull", "reach") else None
             if want is None:
                 want = next((twin for low, high, twin in windows if low <= when < high), None)
             if want is None and any(low <= when < high for low, high in lone):
@@ -1078,94 +1415,6 @@ def show_targets(trace: Trace) -> None:
     known = sum(row["right"] + row["wrong"] + row["neither"] for row in rows)
     print(f"\n  on the rule twin {share(right, known)} of DPS time; without a lone tank the wrong one"
           " halves a bot's damage and the right one adds 50%")
-
-
-# --------------------------------------------------------------------------------------------- door
-
-def parse_stand(value: str) -> tuple[str, tuple[float, float] | None]:
-    """`melee:563.2,87.0` as its role and spot; `none`, or anything unparsed, has no spot."""
-    role, _, spot = value.partition(":")
-    try:
-        x, y = (float(part) for part in spot.split(","))
-    except ValueError:
-        return role, None
-    return role, (x, y)
-
-
-def door_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    """Per roster bot with a door stand: living combat time, the part of it within DOOR_STAND_YD of
-    the stand and the part DOOR_RADIUS or more from ARENA_CENTER, time out of the tunnel under the
-    `tv.essence` reason it held then, its Unleashed hits taken in the tunnel and out of it, and the
-    walk reason of each Nitro Boosts use (`tv.nitro`)."""
-    samples = samples or Samples(trace)
-    end = pull_end(trace)
-    stands = holder_spans(trace, "tv.door", end)
-    wanted = note_track(trace, "tv.essence")
-    nitro = collections.defaultdict(list)
-    for rec in notes(trace, "tv.nitro"):
-        nitro[rec.get("g")].append(rec.get("txt", "?"))
-    unleashed = collections.defaultdict(list)
-    for rec in trace.of("dmg"):
-        if rec.get("sp") in UNLEASHED and rec.get("a", 0) > 0 and rec["t"] >= 0:
-            unleashed[rec.get("d")].append(rec["t"])
-
-    out = []
-    for guid in sorted(roster_guids(trace), key=trace.name):
-        spans = [(parse_stand(value), low, high) for value, low, high in stands.get(guid, [])]
-        spans = [(stand, low, high) for stand, low, high in spans if stand[1] is not None]
-        if not spans:
-            continue
-        alive = on_stand = tunnel = 0
-        role = spans[-1][0][0]
-        away: collections.Counter = collections.Counter()
-        for when, weight in samples.steps(engage_at(trace), end):
-            row = samples.exact(guid, when)
-            stand = next((stand for stand, low, high in spans if low <= when < high), None)
-            if not row or row[5] <= 0 or stand is None:
-                continue
-            alive += weight
-            on_stand += weight if dist2(row[1:3], stand[1]) <= DOOR_STAND_YD else 0
-            if dist2(row[1:3], ARENA_CENTER) >= DOOR_RADIUS:
-                tunnel += weight
-            else:
-                away[str(value_at(wanted.get(guid), when) or "-").partition(":")[0]] += weight
-        if not alive:
-            continue
-
-        inside = outside = 0
-        for when in unleashed.get(guid, []):
-            row = samples.row(guid, when)
-            if row and dist2(row[1:3], ARENA_CENTER) >= DOOR_RADIUS:
-                inside += 1
-            elif row:
-                outside += 1
-        out.append({"guid": guid, "role": role, "alive": alive, "stand": on_stand, "tunnel": tunnel,
-                    "away": away, "unleashed_in": inside, "unleashed_out": outside,
-                    "nitro": nitro.get(guid, [])})
-    return out
-
-
-def show_door(trace: Trace) -> None:
-    print("DOOR")
-    rows = door_rows(trace)
-    if not rows:
-        print("  no tv.door stand")
-        return
-
-    print(f"  {'bot':14} {'stand':6} {'on it':>6} {'tunnel':>6} {'unleashed in/out':>16} {'nitro':12}"
-          "  out of the tunnel by reason")
-    for row in rows:
-        away = ", ".join(f"{reason} {weight / 1000:.1f}s" for reason, weight in row["away"].most_common())
-        print(f"  {trace.name(row['guid'])[:14]:14} {row['role']:6} {share(row['stand'], row['alive']):>6}"
-              f" {share(row['tunnel'], row['alive']):>6} {row['unleashed_in']:>7}/{row['unleashed_out']:<8}"
-              f" {','.join(row['nitro']) or '-':12}  {away or '-'}")
-    alive = sum(row["alive"] for row in rows)
-    print(f"\n  in the tunnel {share(sum(row['tunnel'] for row in rows), alive)} of living time,"
-          f" Unleashed taken there {sum(row['unleashed_in'] for row in rows)}; the tunnel is"
-          f" {DOOR_RADIUS:.0f}+ yd from ARENA_CENTER")
-    uses = collections.Counter(reason for row in rows for reason in row["nitro"])
-    detail = ", ".join(f"{reason} {count}" for reason, count in uses.most_common())
-    print(f"  Nitro Boosts on colour walks: {sum(uses.values())}{f' ({detail})' if detail else ''}")
 
 
 # ------------------------------------------------------------------------------------------- banner
@@ -1216,22 +1465,26 @@ def show_banner(trace: Trace) -> None:
 
 
 SECTIONS = (
+    ("deaths", "every death with the bot's job and where it stood, then counts by mechanic and job", show_deaths),
+    ("specials", "every Vortex and Pact: the raid's colour and camp, who swapped, the soakers' walk, the camp"
+     " move", show_specials),
+    ("stack", "how tight the stack held, each bot's time on its stand, the soak jobs", show_stack),
     ("essence", "time without an essence, swaps by reason, click reach, Vortex damage by role, the swap back"
      " after it", show_essence),
     ("touch", "every Touch, how long it stayed up, the raid damage meanwhile, the touched bot's clicks",
      show_touch),
-    ("pact", "every Pact: shield, break, kicks, outcome, interrupt duty, lust", show_pact),
-    ("orbs", "Unleashed hits taken or absorbed, each blast's size, tv.orb rules, Powering Up, Empowered, orbs"
-     " at the door stands", show_orbs),
+    ("pact", "every Pact: shield, break, kicks, outcome, the raid's answer, interrupt duty, lust", show_pact),
+    ("orbs", "Unleashed taken or absorbed, each blast by job, soak-colour orbs at the stack, raid-colour orbs"
+     " the stack caught, Powering Up, Empowered", show_orbs),
     ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim", show_tanks),
     ("targets", "each DPS bot's time on the twin its rule names", show_targets),
-    ("door", "time on the door stand and in the tunnel, time out by reason, Unleashed there, Nitro",
-     show_door),
 )
+
+SUMMARY = ("deaths", "specials")
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner)
+    return run_sections(__doc__, SECTIONS, show_banner, SUMMARY)
 
 
 if __name__ == "__main__":
