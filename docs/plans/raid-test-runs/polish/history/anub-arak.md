@@ -767,3 +767,60 @@ Permafrost past their free time.
 focus empty under 41-66% toward phase 1's 32-38%; wave 7 dead inside 45 s more
 often than 0 of 23; melee and ranged on him over wave 7's life under 74% and
 47%; the first phase 3 side tank death later in A.
+
+## Round 11 (build 42db19dba, window 57, no new pulls, Q7 built)
+
+**Data.** No pulls since r10: window 57 (`window57-anub-arak.md`, 30 valid,
+30 wipes on r9's build) is still the newest; the last traces are its
+2026-11-26 20:32 ones. Scratch scan on window 57's `649_57_anub-arak_1795717925`
+and CT: each burrower's 2D yards to its tank target, both unmoved between
+samples.
+
+**Deaths.** As r10: 890 in 30, burrower melee 616, his melee 116, Penetrating
+Cold 61, Leeching Swarm 55; 29 wipes in phase 3, a side tank dead in 28 of them.
+
+**Stop rules.** Not polished (0 of 10 each). Stuck on phase 3 side tank
+deaths, waived for this round by the user's Q7 answer.
+
+**Previous fix (r9).** No new data; r10's verdict stands (works in B and C, no
+change in A).
+
+**Failure: held burrowers outside the settle reach (r10's read).**
+
+- The burrower display 29325 has combat reach 3 in the core's
+  `creature_model_info` (`data/sql/updates/db_world/2026_11_06_01.sql:2287`).
+  `ChaseMovementGenerator` aims at `CONTACT_DISTANCE` plus both reaches, 5.0 yd
+  3D from a 1.5 player (`TargetedMovementGenerator.cpp:256`), and re-plans only
+  once the target moves (:323), so a burrower parks where its shortened path
+  ends. `GetMeleeRange` is 3 + 1.5 + 4/3 = 5.83 yd (`Unit.cpp:807-811`), plus
+  `LEEWAY_BONUS_RANGE` 2.66 while both run (`Object.cpp:1765-1775`).
+- Still pairs: 649_57 2,496 samples, 89.8% within 5.0 yd, 9.3% at 5.0-5.83,
+  0.9% past; CT 1,575, 78.5 / 19.7 / 1.8%. A hard edge at the melee range; a
+  0.389 reach would park them at 2.4 yd. So 9-20% of parked burrowers were
+  swinging at their tank and never settled.
+- `HeldByTank` (`AnubarakBurrowers.cpp:119-128`) took a 2D 5 yd cut
+  (`ANUBARAK_FOCUS_SETTLE`). Bug, inside the stuck failure; Q7 approved it.
+
+**Change.**
+
+- `HeldByTank`: held is `burrower->IsWithinMeleeRange(holder)`, the core's own
+  swing test (3D, 5.83 yd standing, 8.49 while both run). It feeds
+  `TrackSettles`' 4 s watch, the 6+ stack call, and through `BurrowerSettled`
+  the side focus, `AnubarakBurrowerNear` and `AnubarakLooseBurrowerReaches`.
+  `ANUBARAK_FOCUS_SETTLE` removed from `AnubarakCommon.h`. Every phase and
+  difficulty, 10 and 25, one path with or without a real player.
+- Reader: `MELEE_YD` and `FOCUS_SETTLE` = 3 + 1.5 + 4/3 (2D, no leeway), so
+  the settle reads, melee on unheld burrowers, healer reach and the phase 3
+  ring (5.58, as the code's) agree; printouts at 5.8 yd, tests updated.
+- Boss doc: the burrower's reach under Adds, the settled rule, the phase 3
+  ring at 5.58 yd, the reader caveat, Known gaps.
+- No shared code.
+
+**Next window should show.** Phase 3 focus empty while its side tank holds a
+wave burrower under r10's 41-66%, toward phase 1's 32-38%; wave 7 dead inside
+45 s in more than 0 of the two-submerge pulls (the kills 39-42 s); melee and
+ranged on him over wave 7's life under 74% and 47%; the first phase 3 side tank
+death later than A +81, B +51, C +33 s (medians from phase 3). Costs to check:
+no rise in `--burrowers` picks flagged `before its tank` (now 5.8 yd) or in
+burrowers pulled off a side tank by a non-tank within 15 s; phase 1 burrower
+deaths and push timing as window 57.
