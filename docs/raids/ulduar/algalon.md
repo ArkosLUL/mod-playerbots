@@ -460,9 +460,9 @@ chasing a healer took the nearest hole of 12 bots in the cast, and 8 died runnin
 
 **A hole of its own** (`algalon.ownhole`): in the cast the tick gives each chased bot, nearest pair first, a
 hole no other unphased hider is bound for (counted as `hold` counts, the handler and its reachable kite hole
-included), that a straight walk clearing every other hole as a dodge must reaches 1.5 s before the hit, and
-keeps it through the cast while the hole lasts. Everyone else's nearest-shelter pick and another chased bot's
-latched shelter skip it like a kite hole, so its owner goes in at the hiders' margin: two chased bots on one
+included) that it reaches 1.5 s before the hit on a straight walk clearing every other hole as a dodge must,
+and keeps it through the cast while the hole lasts. Everyone else's nearest-shelter pick skips it like a kite
+hole, and so does their latched shelter, so its owner goes in at the hiders' margin: two chased bots on one
 hole can't both go last, and the first in closes it on the other (window 66: 19 such holes, 2 bots left out).
 
 **A spare hole eats one, only if it comes across the hole at the handler.** It chases at 7 yd/s (run speed),

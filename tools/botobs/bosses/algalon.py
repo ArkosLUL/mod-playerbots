@@ -4166,7 +4166,6 @@ def show_pairhole(trace: Trace) -> None:
 
 
 def phase_in(phased, guid: int, start: int, impact: int) -> int | None:
-    """When `guid` was first phased in `[start, impact]`, else None."""
     return next((span[0] for span in phased.get(guid, []) if start <= span[0] <= impact), None)
 
 
