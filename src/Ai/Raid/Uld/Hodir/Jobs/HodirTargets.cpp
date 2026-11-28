@@ -241,10 +241,9 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
     size_t const total = candidates.size();
     size_t budget = std::min<size_t>(
         earlyIced ? ULDUAR_HODIR_HELPER_BLOCK_BREAKERS : ULDUAR_HODIR_LATE_BLOCK_BREAKERS, seats.size());
-    if (total > ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE)
-        budget = std::min(budget, total - ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE);
-    else
-        budget = std::min<size_t>(budget, 1);
+    if (!earlyIced || !PlayerbotAI::IsRanged(bot))
+        budget = std::min<size_t>(
+            budget, total > ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE ? total - ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE : 1);
 
     std::vector<Position> spots(total);
     for (size_t i = 0; i < total; ++i)

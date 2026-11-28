@@ -78,6 +78,7 @@ static_assert(ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK < ULDUAR_HODIR_STORM_CLOUD_C
               "a receiver that stops walking has to still be inside the pulse");
 
 inline constexpr float ULDUAR_HODIR_STORM_CLOUD_COLLECT_LEASH = 15.0f;
+inline constexpr float ULDUAR_HODIR_STORM_CLOUD_COLLECT_FILL_LEASH = 30.0f;
 
 inline constexpr uint32 ULDUAR_HODIR_STORM_GATHER_TICK = 4;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_LEAD_MS = 600;

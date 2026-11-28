@@ -139,17 +139,19 @@ itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAG
 
 **Helper blocks are broken mage, shaman, druid, priest** (`GetHodirAssignedHelperBlock`):
 `ULDUAR_HODIR_MAGE_BLOCK_BREAKERS` **5** a mage block, `_SHAMAN_BLOCK_BREAKERS` **3** a shaman
-block, one each for druid and priest, inside the 8-breaker budget, which always leaves
-`_HELPER_BLOCK_MIN_FREE` 2 of the ranged present on him (a 10-man's three face four blocks, one
-breaker at a time) — **and drops to `_LATE_BLOCK_BREAKERS` 2, one per druid block, once no mage or
-shaman block is left**, since nothing still on ice holds up the next fire or cloud: with the drop
-keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the ranged group's whole fight,
-went on ice after the last mage was already free. **Late priest blocks are left to Melt Ice**
-(user): their breaker spent ~34 ranged bot-seconds a pull (window 59), ~+2.6k on Hodir over 0-3:00,
-to free the priest ~9 s before Melt Ice does; druid blocks keep theirs for Starlight. Once the
-first mage is free, the second keeps its five beside the first shaman's three (`static_assert`ed
-within the 8). **The budget is one ceiling over every
-block up, never a per-block cap**: one freeze ices all eight helpers, so a cap per block multiplied,
+block, one each for druid and priest, inside the 8-breaker budget. **While a mage or shaman block
+is up every ranged bot breaks** (up to the 8; user): keeping `_HELPER_BLOCK_MIN_FREE` 2 on him left a
+10-man's three ranged one breaker for four blocks, and its shaman came free a median 17-25 s into a
+cycle, too late for a second cloud (§ Pace). **Once no mage or shaman block is left the budget drops
+to `_LATE_BLOCK_BREAKERS` 2, one per druid block, and keeps those 2 on him** (melee breakers, in a
+raid with no ranged, keep the floor throughout), since nothing still on ice holds up the next fire
+or cloud: with the drop keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the
+ranged group's whole fight, went on ice after the last mage was already free. **Late priest blocks
+are left to Melt Ice** (user): their breaker spent ~34 ranged bot-seconds a pull (window 59),
+~+2.6k on Hodir over 0-3:00, to free the priest ~9 s before Melt Ice does; druid blocks keep theirs
+for Starlight. Once the first mage is free, the second keeps its five beside the first shaman's
+three (`static_assert`ed within the 8). **The budget is one ceiling over every block up, never a
+per-block cap**: one freeze ices all eight helpers, so a cap per block multiplied,
 8 × 5 slots over 18 eligible bots, and put every dps on ice, up to eleven on one block a median 21
 yd from the boss. Breakers are ranged (melee only when the raid has none): a melee bot leaving him
 makes a ~21 yd round trip. Tanks get only the boss: he follows his holder, so a tank walking 20 yd
@@ -529,9 +531,17 @@ for **22%**.
 - **The receivers are fixed at landing.** The first bot tick to see a new cloud latches every
   damage dealer within `_STORM_CLOUD_COLLECT_LEASH` 15 of its rally on it, each on the nearest cloud
   new in that pass (`LatchHodirStormReceivers`); one still lacking Storm Power keeps its latch, and
-  one holding it is latched too and walks in if it lapses during that cloud. A leash tested live lost
-  11 of window 14's 143 receivers, walked past 15 yd while they waited (position node, shed, melee
-  chasing him), and gathering everyone on the lowest-guid carrier lost 7 standing round the other
+  one holding it is latched too and walks in if it lapses during that cloud. **A leash holding fewer
+  dealers lacking it than the cloud's charges** (its stack amount at landing) **is filled** with the
+  nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user): a 10-man
+  cloud's leash held a mean 2.2 against 4 charges, and 58 of 111 ran out of time with charges left
+  (window 61b). Replayed on windows 61b / 61, it latches ~3.7 dealers a pull at 10 and ~11 at 25,
+  where 150 of 285 clouds before 3:00 are short, not only the ~20% that time out. ~80% of those
+  latches at 10 and ~2/3 at 25 cross groups (a ranged bot to a melee carrier, a melee one to a
+  ranged or healer carrier), and ~1 a pull at 25 takes a dealer from the leash of a second cloud
+  landing within 3 s: the first latch holds. A leash tested
+  live lost 11 of window 14's 143 receivers, walked past 15 yd while they waited (position node,
+  shed, melee chasing him), and gathering everyone on the lowest-guid carrier lost 7 standing round the other
   one (two clouds landed within a second in 7 of 13 pairs). Receivers lacking the buff walk in
   (timed, below) to park 2.0 (a yard inside the pulse, about what a bot covers between snapshots) /
   release 2.5, `static_assert`ed inside the pulse: at 4.0 a bot 3-4 yd out counted as arrived and
@@ -550,7 +560,7 @@ for **22%**.
   anchor or declump walked both off: carriers stood within 2 yd of their rally 18-27% of carry
   samples (windows 7-8), it was a parked ranged receiver's commonest next mover, and its
   `MOVEMENT_COMBAT` lock refused the walk back until it landed. Seeding from the carrier is what
-  keeps a melee carrier gathering melee and a ranged one gathering the casters, instead of walking
+  keeps a melee carrier's leash melee and a ranged one's the casters, instead of walking
   half the raid across the room for six seconds of buff.
 - The old lap is still the cautionary tale: read centre, radius and bearing off the bot each tick and
   the target sits 45° ahead of a moving bot forever while `std::max` locks in every yard of outward
@@ -741,7 +751,8 @@ sharing the cast's ms), the `hodir.defensive` values (`idle`, `wait`, `spent`, t
 spent out or timed out, the carrier's share within 2 yd of its rally, how often a receiver parked
 at its carrier's rally stood inside that carrier's pulse (the carrier `hodir.receiver` names; the
 lowest-guid one on older traces), per cloud the damage dealers lacking it within the leash at
-landing, how many of them it buffed, and its pulses (pulse 4 is the shared one), what those dealers
+landing, how many of them it buffed, the fill's latches 15-30 yd out and how many it buffed, and its
+pulses (pulse 4 is the shared one), what the leash's and the fill's dealers
 got (pulse 1-3, 4, 5+, another cloud, none), the clouds per freeze cycle by shaman, in seconds
 after the blocks spawned, and the receivers latched by carrier role: latches, bot-seconds, and their
 damage a second then against their own over the pull (a tank's should read 0); `hodir.gather`
@@ -827,12 +838,13 @@ of 18. Judge pace only on pulls near 250: `--pace` prints the gap, the banner fl
 window 61b's kills paced 44.6-60.2k, median 50.8k. Its bots spend their time as at 25 (ranged casting ~55%,
 moving ~35%), and the same characters deal 55-70% of their 25-man rate (raid buffs; the arcane mage
 runs dry before 3:00 in 17 of 30 pulls, with no Replenishment in the 10-man pick). The strategy's
-part is one helper of each kind: damage dealers hold Storm Power **21%** of their time against
+part is one helper of each kind: damage dealers held Storm Power **21%** of their time against
 **45%** at 25, worth ×1.8 there too (melee 7.1k a second unbuffed, 13.1k with it alone; ranged 5.2k
-/ 9.4k). One breaker at a time frees the shaman a median 17-25 s into a cycle, too late for its cloud
-to repeat, so a pull gets 3.6 clouds before 3:00 of 6 possible; and the 15 yd leash rarely holds the
+/ 9.4k). One breaker at a time freed the shaman a median 17-25 s into a cycle, too late for its cloud
+to repeat, so a pull got 3.6 clouds before 3:00 of 6 possible; and the 15 yd leash rarely held the
 four dealers a 10-man cloud's charges need, so 58 of 111 clouds ran out of time with charges left
-(60 of 300 at 25) and dealers took 2.1 Storm Power a cloud.
+(60 of 300 at 25) and dealers took 2.1 Storm Power a cloud. Hence every ranged on the early blocks
+and the fill (above), sized together at ~+5-9k against a 7.8k median gap.
 
 **Lust waits for the first Toasty Fire** (`hodir lust hold`, `IsHodirLustHeld`), or 30 s into the pull
 (`_LUST_FALLBACK_MS`; first fires come 17-26 s in, ~9 s after the first mage block breaks). Cast at

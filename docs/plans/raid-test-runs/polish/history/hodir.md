@@ -1178,3 +1178,79 @@ later; cache A 7+, B 9, C 9-10 at w59's spread (uld25, uld20, uld12 convert). A'
 slow start.
 
 **Shared code touched:** none.
+
+## Round 15 (2026-11-28, on Custom 0e27a9932)
+
+**Data.** `window61-hodir.md` (25n, session scratchpad `window61/window61/`) and `window61b-hodir.md` (10n,
+`window61b/window61b/`), both on `26ff1522a`, 30 of 30 valid each, map update 227-234 / 215-218 ms. All 60 traces
+read with `--pace --storm --blocks --walk --deaths --tanks`, the 10n ones also `--hold --singed --buffs`; scratch:
+per-bot damage on him and on ice by class, time budget by mover at 10 against 25, fires by distance from the centre,
+dealers' rate by buff state (now `--rates`), mana. Deaths per pull: w61 uld6, uld20, uld27, uld12 1 each (tank,
+Frozen Blows swing 2:07 / 2:01 / 2:59 / 2:11), uld7 (melee, swing 1:07), uld26 (ranged, swing 1:15), the rest 0.
+w61b uld20 wipe 11 (healers first: Freeze 1:25, tick 2:09), uld14 6 (tick 2:11, Ice Shards 2:18, then Biting Cold
+×3 and a tick 3:47-4:04), uld7 5 (swing 1:17, Biting Cold 2:13, then 2:59-3:53), uld21 3, uld12 2, uld27 2, one
+each in uld3, uld6, uld19, uld24, uld13, uld29, uld11, the rest 0.
+
+**Stop rules.** 25n polished: every pool valid, at least 8 of 10 clean kills with the cache kept per composition
+(A 8, B 9, C 8). The 10n check fails on the cache (A 1, B 0, C 1), its kills clean A 10, B 8, C 10. Not stuck: the
+10-man cache is picked for the first time.
+
+**Verdict on R14** (w61 against w59): `--storm` `tank 0` in all 30 pulls; priest ice after the last mage and
+shaman 0-2 s a wave (w59 2-22), druid 35 bot-seconds a pull; cache A 6 → 8, B 8 → 9, C 9 → 8 (C's misses are
+uld27, a 4:02 kill, and uld12): held.
+
+**Failure picked: the 10-man cache.** Median 50.8k against 58.6k (A 51.3, B 49.5, C 51.4k means); uld18 60.2k and
+uld19 58.5k kept. Root cause, with what was ruled out:
+- *Not time use.* Ranged at 10 cast 55% of their time standing (25: 52%), move by the position node 11% (10%),
+  shed 8% (5%), dodge 7% (7%); melee likewise, out of his reach 16-21% at both sizes.
+- *Roster, not Hodir:* the same characters deal 55-70% of their 25-man rate (uld9 DK 16.4 → 8.9k, rogue 14.0 →
+  9.6k, lock 12.9 → 8.3k); the 10-man pick (lock, hunter, enh, DK, arcane mage, rogue) has no Replenishment and its
+  mage, 4.7k on him, is under 5% mana before 3:00 in 17 of 30 pulls (median 2:42).
+- *What the strategy sets: Storm Power.* `--rates` over the 30 pulls: melee 7.1k a second unbuffed, 13.1k with
+  Storm Power alone; ranged 5.2k / 9.4k (Starlight 7.8k, fire 6.9k). Dealers hold it 228 bot-seconds a pull, 21% of
+  their time, against 45% at 25 (1,452); across the 30 pulls it tracks pace at r = +0.68 (fire time +0.33).
+- *Why so little:* (1) one breaker (`HodirTargets.cpp` `GetHodirAssignedHelperBlock`, three ranged less
+  `_HELPER_BLOCK_MIN_FREE` 2) frees the mage a median 16 / 11 / 12 s and the shaman 25 / 17 / 21 s into cycles 1-3;
+  a cloud lands ~3.5 s after its shaman and repeats 30 s later only if the shaman was free by ~12 s, so 71 of
+  the first 90 cycles had one cloud, 18 two: 3.6 clouds a pull before 3:00 against 6 possible.
+  (2) `LatchHodirStormReceivers` latches dealers within 15 yd of the rally: a mean 2.2 at landing against a
+  10-man cloud's 4 charges (under 4 in 91 of 113), so 58 of 111 clouds ran out their 30 s with charges left (w61:
+  60 of 300) and dealers took 2.1 Storm Power a cloud (healers and tanks 0.9). 27 clouds (24%) went to tanks,
+  which latch nobody (R14).
+- *Also measured, not picked:* fire alive 88 s a pull, 60 s of it within the 25 yd hold leash (all held), 84 s
+  within 35; held-fire boss dps ~57k against ~48k otherwise, so a 35 yd leash is worth ~+1.2k. Singed means 3.4-17.0
+  stacks; ranged prefer Starlight over a fire even when no fire is held.
+
+**Classification: plan changes** (breaker counts and who a cloud latches are assignments), so no strategy code.
+
+**Questions (user).**
+1. *10-man breakers.* A 10-man's three ranged keep two on Hodir, so one bot breaks four 44k blocks in turn and the
+   shaman comes free too late for its cloud to repeat inside the freeze cycle (above). Options: (a) keep; (b) while a
+   mage or shaman block is up every ranged breaks, the two-on-him floor applying only once both are free; three
+   breakers should free the mage ~5 s and the shaman ~9 s in, for ~2 more clouds a pull and the fire ~5-8 s sooner
+   a wave: ~+3-5k at 10. At 25 only C changes (9 ranged: 8 early breakers instead of 7); A and B already field 8.
+   *Recommended: (b).*
+2. *Cloud receivers when the leash is thin.* (a) keep the 15 yd latch (your R6 Q2); (b) when the leash holds fewer
+   dealers lacking Storm Power than the cloud has charges, also latch the nearest others within 30 yd of the rally
+   until it does; they walk in for the shared pulse as now. A melee bot walking out to a ranged or healer carrier
+   gives up ~8 s of swings for 30 s at ×1.8: ~+2-4k at 10 (more with Q1's extra clouds); at 25 it touches only the
+   ~20% of clouds that time out today. *Recommended: (b), built with Q1 (b) in one round*: separate lines judge
+   each (`--blocks` block lives and `--storm` clouds per cycle; `--storm` Storm Power a cloud and clouds timed out).
+3. *If both still leave the 10-man short.* Dealers at the 25-man's 45% would be worth ~6-9k, about the whole gap,
+   but Q1 and Q2 together size ~+5-9k against a 7.8k median gap, so 8 of 10 per composition is not assured.
+   Options then: (a) waive the cache for the 10-man check (it passes on clean kills today); (b) change the 10-man
+   DPS pick (outside Hodir: Replenishment, a mage that holds mana). *Recommended: decide after the window that
+   judges Q1/Q2; (a) if the cache stays under ~5 of 10 per composition.*
+
+**Reader.** `--rates`: per role the damage dealers' rate on Hodir by the buffs held (Storm Power, fire, Starlight,
+alone or together, states under 5 s dropped), and their Storm Power bot-seconds and share of time alive over 0-3:00.
+Tests in `tests/test_botobs.py` (`buff_state`, `rate_table`; the renderer smoke test runs it). Boss doc: § Pace,
+the 10-man paragraph; the reader paragraph.
+
+**10/25, modes, player** (for Q1/Q2 if built): both read who is present (ranged count, cloud charges), not the raid
+size; hard mode is only the timer. Block seats stay bots only; a player dealer is latched like a bot and a player
+carrier's rally works as now.
+
+**Next window should show:** no strategy change; nothing to judge for Hodir until the user answers.
+
+**Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests only).

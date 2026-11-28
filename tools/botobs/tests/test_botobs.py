@@ -1406,6 +1406,14 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(hodir.receiver_fate(20000, None, True), "other cloud")
         self.assertEqual(hodir.receiver_fate(20000, None, False), "none")
 
+    def test_a_fill_receiver_is_latched_on_that_carrier_by_its_landing(self):
+        spans = [("none", 0, 20400), ("7", 20400, 26000), ("none", 26000, 90000)]
+        self.assertTrue(hodir.latched_on(spans, 7, 20000))
+        self.assertFalse(hodir.latched_on(spans, 8, 20000))
+        self.assertFalse(hodir.latched_on(spans, 7, 50000))
+        self.assertFalse(hodir.latched_on([("7", 23000, 26000)], 7, 20000))
+        self.assertFalse(hodir.latched_on([], 7, 20000))
+
     def test_clouds_fall_into_the_freeze_cycle_they_landed_in(self):
         cycles = hodir.cycle_clouds([0, 60000, 110000], [(15000, 1), (62000, 2), (75000, 1), (105000, 1), (112000, 2)])
         self.assertEqual(cycles, [[(1, 15.0)], [(2, 2.0), (1, 15.0), (1, 45.0)], [(2, 2.0)]])
