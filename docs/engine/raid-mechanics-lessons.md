@@ -326,7 +326,8 @@ What lands on a raid add is not what PvP experience predicts.
   (`OBEYS_TAUNT_DIMINISHING_RETURNS`) runs taunts at 100/65/42/27% duration, then immune until 15 s
   after the last one fades (`Unit::GetDiminishing`, `Spell.cpp` DR block). A taunt every 8 s plus a
   Righteous Defense in between keeps such a boss immune, so a plan built on repeated taunt-backs
-  fails there. Onyxia, the Twin Val'kyr and Hodir carry it. Swaps 20 s or more apart stay at full duration,
+  fails there. Onyxia, the Twin Val'kyr, Hodir and Thorim carry it, and a player's pet or guardian
+  taunt spends it too. Swaps 20 s or more apart stay at full duration,
   but generic tank taunts spend the DR in between: block `Family::Taunt` and own the swap
   ([Saurfang](../raids/icecrown-citadel/deathbringer-saurfang.md)).
 - **A taunt lends the boss for 3 s, then real threat decides.** `Spell::EffectTaunt` only matches the

@@ -910,6 +910,15 @@ a tank's Hand of Reckoning, Unbalancing Strike went to a hunter **44 yd out**. T
 changes, why the answer is "keep the tank parked and swinging" rather than re-taunting, and why
 re-taunt cadence is still open.
 
+**His taunts diminish**
+([`flags_extra` 0x80000](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)), a
+guardian's included: the fifth in a row lands immune, and so does every one until 15 s after the last
+aura fades. A Hand of Reckoning on him while he hits someone else draws its 67485 damage rider unless it
+landed immune. In window 64's uld6 two Hand of Reckonings, a Twin Howl and a Righteous Defense in 13 s
+spent all four levels, the howl's aura faded at +15.9, the seven taunts from +16.7 to +29.9 took nothing
+(no rider on any Hand of Reckoning), and the first past +30.9, a Growl at +33.5, took him; uld9 and
+uld24 ran the same way.
+
 **The class taunts fight the encounter for the boss.** `TankPaladinStrategy::InitTriggers` wires
 `"lose aggro"` to `hand of reckoning` at `ACTION_HIGH + 7`, falling back to `righteous defense`; it
 fires every ~2 s at `rel 27.0`, so a bot paladin rips the boss off a human tank: **34 and 45 victim
@@ -1260,13 +1269,15 @@ hazards is a cost with no payoff.
 now enables every autocastable charm spell, not only those needing a unit target. A Spirit Wolf's Twin
 Howl (58857: `SPELL_AURA_MOD_TAUNT` on every enemy within 10 yd, 6 s, 15 s cooldown) then taunts Thorim:
 window 64 (28 hard pulls) had 121 phase 2 casts, Thorim on a wolf 93 times, 32 stretches off the tanks
-before the first tank death (96 s), 3 over 5 s (17-23 s: he went on to the wolf's owner and ring melee
-and seven tank taunts in uld6 did not take him back), Unbalancing Strikes no living tank answered within
-15 s 2 → 16 (12 with a howl in the 12 s before); window 63 none. The shared `TogglePetSpellAutoCastAction` reads only `GetPet()`, so `ThorimTickGuardianTaunts`
-turns off each bot guardian's taunt autocast (`SPELL_AURA_MOD_TAUNT` or `SPELL_EFFECT_ATTACK_ME`) on its
-owner's tick. A wolf howls p50 79 ms after Feral Spirit, before that tick, so each summon's first howl
-still goes out (9 of the 49 casts that took him). Every raid boss with a bot enhancement shaman is exposed
-the same way.
+before the first tank death (96 s), 3 over 5 s (17-23 s on the wolf's owner and ring melee: each howl
+that reaches him spends a level of his
+[taunt DR](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it), so the tanks' taunts after it
+land immune), Unbalancing Strikes no living tank answered within 15 s 2 → 16 (12 with a howl in the
+12 s before); window 63 none. The shared `TogglePetSpellAutoCastAction` reads only `GetPet()`, so
+`ThorimTickGuardianTaunts` turns off each bot guardian's taunt autocast (`SPELL_AURA_MOD_TAUNT` or
+`SPELL_EFFECT_ATTACK_ME`) on its owner's tick. A wolf howls p50 79 ms after Feral Spirit, before that
+tick, so each summon's first howl still goes out (9 of the 49 casts that took him). Every raid boss with
+a bot enhancement shaman is exposed the same way.
 
 **No gauntlet hunter revives a pet before phase 2** (`thorim revive pet hold`: gauntlet squad during the
 split). Revive Pet is a ~9 s cast standing still, and the leader's 30 yd step hold and the Colossus

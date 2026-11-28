@@ -31,8 +31,9 @@ melee haste and damage, the tanks' slows hold him at 1.2x 90-98% of the time, so
 Only a parried white swing hastens him (`Unit::DealMeleeDamage`), never a special attack: parry-cut gaps (under
 0.8 of the hasted swing) w64 3.6% with the waiting tank's swings held, 1.1-2.2% with no ring melee in his front half.
 Killing Spree puts a rogue 3.3 yd behind him for 2.5 s. **Guardian taunts:** since core `c3e629753` Spirit Wolves
-autocast Twin Howl 58857 (10 yd taunt, 6 s, every 15 s from ~80 ms after Feral Spirit); R41 turns that off after
-each summon's first howl.
+autocast Twin Howl 58857 (10 yd, 6 s, every 15 s from ~80 ms after Feral Spirit), which spends his **taunt DR**
+(0x80000): the fifth taunt in a row and all until 15 s after the last fades are immune; R41 turns the howl off
+after each summon's first.
 
 **Gate.** From `e976e0bd8` (w63) Thorim's nodes and tick run only while he is `IN_PROGRESS` (his `JustEngagedWith`
 to the reset or kill), but for the between-pulls rows (nature resistance, aspect hold, fall rescue, the follow-master
@@ -62,9 +63,8 @@ B all ten; C uld3, uld6, uld9, uld15, uld21, uld24, uld30.
 1. The race: tank attrition under the stack ramp and healer mana; B 0 of 10 hard kills. A's tanks fell earlier
    (+169 against +187) with its damage by +140 s unchanged; A and C healers' mana at +120 s 38% and 46% (w63 46,
    53), B 30 (30), not traced (the upstream module merge is in this build). Four healers stay.
-2. Guardian taunts (R41): Twin Howl took him 93 times in phase 2 (49 of 121 casts), 32 stretches off the tanks
-   before the first tank death (96 s), C uld6, uld9, uld24 17-23 s each; Unbalancing Strikes no living tank
-   answered within 15 s 2 → 16.
+2. Guardian taunts (R41): Twin Howl took him 93 times in phase 2, 32 stretches off the tanks before the first
+   tank death (96 s), C uld6, uld9, uld24 17-23 s (taunt DR); unanswered Unbalancing Strikes 2 → 16.
 3. Chain Lightning 25 before the first tank death: no cluster.
 4. Lightning Charge 22 before the first tank death (w63 13).
 5. Late gauntlet: 2 of 30 normal mode (w63 7); Touch of Dominion to phase 2 p50 142.7 s (142.8).
@@ -191,6 +191,14 @@ every autocastable charm spell and `PetAI` casts it (`PetAI.cpp:247-300`); the m
 `TogglePetSpellAutoCastAction` (`PetsAction.cpp:342-405`), which turns pet taunts off when the group has a tank,
 reads only `bot->GetPet()`, never a guardian. A bug: no strategy asks a pet to take him.
 
+**Review:** the seven failed taunts are his taunt DR (`flags_extra` 0x80000, `creature_template.sql`; boss doc §
+Somebody has to hold the boss). uld6: Hand of Reckoning +0.39 and +10.61, the +13.37 howl (aura to +15.9, 42%) and
+Righteous Defense +13.50 (27%, so the wolf again +14.44) spent all four levels; every taunt to +30.9 landed immune
+(Hand of Reckoning +16.67, +22.84, +28.96 without the 67485 rider the earlier ones drew); Growl +33.53 took him.
+uld9 (`603_258`, Righteous Defense +39.14) and uld24 (`603_282`, +36.11) fit the same. The fix still holds: fewer
+howls spend fewer levels; each summon's first howl and the tanks' own taunt-backs still spend them (uld6's Hand of
+Reckonings at +183.94 and +190.08, him on non-tanks, landed immune).
+
 **Fix** (Thorim files only): `ThorimTickGuardianTaunts` (`ThorimPets.cpp`), called from `TickThorim`: for each
 living non-pet, non-totem unit the bot controls, every enabled charm spell with `SPELL_AURA_MOD_TAUNT` or
 `SPELL_EFFECT_ATTACK_ME` goes off via `CharmInfo::ToggleCreatureAutocast`, noted as `thorim.guardiantaunt`. Both
@@ -212,4 +220,5 @@ Chain Lightning 25 (no cluster).
   `TogglePetSpellAutoCastAction` also cover guardians, so every boss is fixed and pulled again? Recommended: yes,
   once w65 shows the Thorim version works.
 
-**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc; the review added
+Thorim and guardian taunts to the taunt DR lesson in `docs/engine/raid-mechanics-lessons.md`).
