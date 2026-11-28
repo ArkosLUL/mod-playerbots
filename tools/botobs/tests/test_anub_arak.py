@@ -7058,6 +7058,14 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertEqual([(rec["guid"], rec["side"]) for rec in self.rows[0]["deaths"]],
                          [(W3_SIDE1, 1), (W3_MAIN, None)])
 
+    def test_the_empty_share_stops_at_the_first_tank_death(self):
+        row = self.rows[0]
+        self.assertEqual((row["held_pre"], row["empty_pre"]), ({0: 20, 1: 20}, {0: 16, 1: 8}))
+
+    def test_the_hold_runs_from_the_first_contact_to_the_first_pick(self):
+        row = self.rows[0]
+        self.assertEqual((row["contact"], row["pick"]), ({0: 33000, 1: 30000}, {0: 38000, 1: 34000}))
+
     def test_the_lines_print(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -7068,6 +7076,8 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertIn("DPS melee him 100% it 0%, ranged him 0% it 100%\n", text)
         self.assertIn("focus empty side 0 83% (left 17, walking 25, settling 33, unfrosted 0, due 8); side 1 40%"
                       " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
+        self.assertIn("to the first tank death (+10.0 s) focus empty side 0 80%, side 1 40%; first pick of it after"
+                      " its first contact side 0 5.0 s, side 1 4.0 s\n", text)
 
 
 if __name__ == "__main__":
