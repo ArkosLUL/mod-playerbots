@@ -889,15 +889,19 @@ family while `ThorimTankBoundForOffTankSpot`). The corridor bear Feral Charged h
 44 of 45 hard-mode pulls with a bear (+6.5-15 s), landed 6-8 yd south-east of him between slots 0 and 1 and
 stood there ~3.7 s on a [stalled walk](#phase-2): 5 opening chains ran through it, 8 dead past it.
 
-**A bot tank holds its white swings and weapon strikes while he hits another tank** (the user's call),
-until its own taunt takes him: `ThorimTankWaitingOnHolder` (`thorim.tankhold`) runs `thorim waiting tank
-stop swing action` (`AttackStop` on a swing at him, `ACTION_RAID + 1`), and
-`ThorimWaitingTankHoldMultiplier` zeroes `melee` and every melee-class (`DmgClass` MELEE) spell aimed at
-him. Spells, buffs, defensives and the slows (Judgement, Icy Touch, Thunder Clap) still go out;
-`AttackStop` keeps the bot's `current target`, and the swap's taunt goes through `DoSpecificAction`,
-which no multiplier sees. It needs no threat of its own: `Spell::EffectTaunt` matches the taunter to the
-highest threat. Only a parried white swing [hastens him](#only-the-covered-slot-moves), and the
-waiting tank's share of the parry-cut gaps is at most the 2.2-4.4% with no ring melee in his front half.
+**A bot tank holds its white swings while he hits another tank** (the user's call), until its own taunt
+takes him: `ThorimTankWaitingOnHolder` (`thorim.tankhold`) runs `thorim waiting tank stop swing action`
+(`AttackStop` on a swing at him, `ACTION_RAID + 1`), and `ThorimWaitingTankHoldMultiplier` zeroes `melee`
+and the on-next-swing strikes (Heroic Strike, Maul, Cleave, Rune Strike) aimed at him: they land only on
+a swing, and `SpellCastUsefulValue` reads a queued one useful again once the bot stops swinging. Weapon
+strikes, spells, buffs, defensives and the slows still go out; `AttackStop` keeps the bot's `current
+target`, and the swap's taunt goes through `DoSpecificAction`, which no multiplier sees. It needs no
+threat of its own: `Spell::EffectTaunt` matches the taunter to the highest threat. Only a parried white
+swing [hastens him](#only-the-covered-slot-moves): holding the swings cut parry-cut gaps with no ring melee
+in his front half from 4.4% to 2.5% (24 and 23 hard-mode pulls). **Holding the weapon strikes too bought
+nothing and, in its one window, fit a damage loss:** Thorim's health lost per second fell from 0.466 to
+0.433 %/s with warrior and bear tanks and from 0.460 to 0.441 with paladin and bear, while paladin and DK
+tanks, whose spells still went out, held 0.500-0.507.
 
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back

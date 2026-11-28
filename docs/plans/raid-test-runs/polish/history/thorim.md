@@ -3612,3 +3612,74 @@ hard median ~62, the Giant 32-41 s against ~27); the seed's-group chain deaths 1
   gaps under 1.2 s, slower damage on the holder, a later first tank death.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 39 (window 62: build 0241babb6 with R38; window 61: build 26ff1522a with R37)
+
+**Data:** `window62-thorim.md` and `window61-thorim.md` (session scratchpad `window62/window62/`,
+`window61/window61/`); w62's 30 traces (epochs 1795857473-1795857683) and w61's 30 with `--summary`, `--chains`,
+`--frostnova`, `--swings`, `--gauntlet`; scratch in the session scratchpad `thorim_r39/` (swing gaps by Lightning
+Charge stack, slowed pace, tank casts on him by holder and waiter, chains after Sif landings).
+
+**Pace:** unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 5, B 1, C 1 (the report's raw 6/4/3
+counts the six normal-mode kills). Not polished.
+
+**Per pull** (hard unless noted; deaths before the first tank death, then the first tank death):
+A: uld1 kill 6 (CL 3, Volley; +189), uld4 kill 1 (none; +190), uld7 kill 18 (CL 3, Blizzard 2, Volley, LC; +161),
+uld10 kill 4 (no tank death), uld13 kill 0 (none), uld16 kill 3 (Volley; +180), uld19 normal kill 0, uld22 wipe
+(LC; +166), uld25 kill 1 (none), uld28 wipe (CL 5, Volley 2, Frost Nova; +156).
+B: uld2 wipe (none; +121), uld5 normal kill 0, uld8 wipe (CL, Frostbolt, Volley; +145), uld11 wipe (none; +86),
+uld14 normal kill 1, uld17 kill 5 (none; +106), uld20 wipe (CL 4, Volley, melee; +136), uld23 wipe (none; +135),
+uld26 normal kill 0, uld29 wipe (CL 2, LC 2, Volley; +154).
+C: uld3 normal kill 0, uld6 kill 7 (none; +118), uld9 wipe (CL 2, LC 2, melee; +166), uld12 wipe (CL 4, Blizzard,
+LC; +123), uld15 normal kill 0, uld18 wipe (none; +117), uld21 kill 1 (none), uld24 kill 15 (none; +158), uld27
+wipe (CL 8, Blizzard; +134), uld30 wipe (none; +133).
+
+**R38 verdict** (hard pulls, w62 against w61). Ring composition: casts with two slots solved under 60° apart 2 of
+208 (67 of 201), slot-to-slot crossings 6 (14), slot-to-slot chain deaths before the first tank death 7 (18):
+held in every composition. Its cost: ring front arc 23.1% (16.3%; A 21.1/10.5, B 27.6/23.8, C 21.3/17.8), gaps with
+3+ front-half melee 48.5% (33.5%). Frost Nova step: camp within 16 yd 560, stepped 556, past 15 yd at the root 489,
+near-rooted 61 (70); camp hops through a stepper 7 (7), dead past them 11 (5): not held. Chain Lightning deaths
+before the first tank death 32 (38); in the seed's group 32 (21), mostly camp chains after a landing.
+
+**Failure picked: the race (rank 1), through the user's R38 Q1 answer, and the measure that judges it.**
+- **Parry haste comes only from white swings.** `Unit::DealMeleeDamage` (core `Unit.cpp:2044-2076`) is the only
+  attack-timer cut; `AttackerStateUpdate` (`Unit.cpp:2834-2858`) casts an on-next-swing strike instead of the white
+  swing; a parried spell strike changes no timer. So the waiting tank's weapon strikes never hastened him.
+- **The "under 1.2 s" share was Lightning Charge haste.** 62279's effect 2 is aura 138 at 15 a stack (DBC). Over
+  w62's hard pulls the modal gap per stack count ran 1.8 s (0), 1.4 (2), 1.1 (4), 0.9-1.0 (6), 0.7 (9+), i.e.
+  1.8 / (1 + 0.15 n); one-swing gaps at the 1.2x slowed pace 90-98% in every composition. Parry-cut gaps (under
+  0.8 of the hasted 1.5 s): w61 4.7% (0-front 2.2%, 3+ 9.1%), w62 7.2% (4.4%, 8.9%), against the 39-40% "under
+  1.2 s" read R35-R38 judged by. The waiting tank's share is at most the 0-front 2-4%.
+- uld7 (DK and paladin tanks), casts on him while waiting: Icy Touch 30, Death Coil 27, Judgement of Wisdom 12,
+  Heart Strike 12, Shield of Righteousness 10, Hammer of the Righteous 10, Death Strike 7.
+
+**Fix** (Thorim files only; the user's answer as given):
+- `ThorimTankWaitingOnHolder` (`ThorimTanks.cpp`, probe `thorim.tankhold`): a bot tank in phase 2 while Thorim's
+  victim is another tank, human or bot. `thorim waiting tank stop swing action` (`ACTION_RAID + 1`) runs
+  `AttackStop` on a swing at him; `ThorimWaitingTankHoldMultiplier` (`Melee | Spell`) zeroes `melee` and every
+  `DmgClass` MELEE spell aimed at him. Spells, slows, buffs and defensives stay; the swap's `DoSpecificAction`
+  taunt and the take-boss action are untouched, and the taunt matches the holder's threat.
+- Reader `--swings`: Lightning Charge stacks, parry-cut against the stacked swing, one-swing gaps at a slowed pace,
+  and the hold line (time, melee starts, swings stopped, taunts, other casts and procs on him); tests. Boss doc
+  § Only the covered slot moves, Somebody has to hold the boss, Known gaps, What a trace answers.
+
+**Next window should show** (hard pulls): the hold line with melee started ~0, only spells among the other
+casts and no melee procs (Seal of Vengeance, Infected Wounds); parry-cut gaps with no front-half melee below w62's
+4.4% (toward ~2%); one-swing gaps at a slowed pace still 90%+; time on a non-tank with a tank up not higher (w62
+mean 3.4 s, p50 1.5); strike to swap unchanged; health lost not slower than ~0.48 %/s; first tank death not earlier
+(A +180, B +135, C +133). Expected gain small: at most ~2-4% of gaps.
+
+**Seen, not picked:** the +117 s chain over the Frost Nova steppers (rank 2, 19 dead in 6 pulls; R38's step point
+test misses bodies mid-walk); the late gauntlet (6 normal, one A); the front-arc cost of R38.
+
+**Questions:**
+- **Q1. Should the waiting tank use its weapon strikes on Thorim again, holding only its auto-attack?** R39 built
+  your answer as given, but this core hastens him only on a parried white swing, so the held weapon strikes (Heart
+  Strike, Shield of Righteousness, Hammer of the Righteous, Devastate, Mangle …) only cost damage in a race decided
+  by kill speed. The measure behind the question was also wrong: parry-cut gaps are 4.7-7.2%, not ~40%, and the
+  waiting tank can account for at most 2-4%. Recommended: yes, keep the auto-attack stop for one window to measure
+  it, and let the strikes go out again.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).

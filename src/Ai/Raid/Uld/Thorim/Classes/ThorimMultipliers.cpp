@@ -157,7 +157,8 @@ float ThorimWaitingTankHoldMultiplier::GetValue(Action* action)
     {
         uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || info->DmgClass != SPELL_DAMAGE_CLASS_MELEE)
+        if (!info || (!info->HasAttribute(SPELL_ATTR0_ON_NEXT_SWING) &&
+                      !info->HasAttribute(SPELL_ATTR0_ON_NEXT_SWING_NO_DAMAGE)))
             return 1.0f;
     }
 
