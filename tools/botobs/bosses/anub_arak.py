@@ -8683,10 +8683,6 @@ def form_drop_text(row: dict) -> str:
 
 
 def emerge_forms(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    """Each tank alive at an emerge, the start of a phase 1 after a submerge, whose last TANK_FORMS record before
-    it was a removal: `back` when a form went on again, `act` the OK act row nearest that within FORM_ACT_MS,
-    `died` its death before that, and his landed hits on it and their damage from the emerge to the first of
-    those or the phase's end."""
     samples = samples or Samples(trace)
     boss = boss_guid(trace)
     forms = sorted((rec for rec in trace.of("aura")
