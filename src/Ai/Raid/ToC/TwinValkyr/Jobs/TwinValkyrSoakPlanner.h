@@ -23,6 +23,9 @@ inline constexpr float TWIN_SOAK_TRIGGER_REACH = 3.0f;
 inline constexpr float TWIN_SOAK_OVERSHOOT = 0.5f;
 inline constexpr float TWIN_SOAK_LEAD_S = 0.3f;
 inline constexpr float TWIN_SOAK_HELD_SLACK = 1.5f;
+inline constexpr float TWIN_SOAK_WALL_FIRST = 14.0f;
+inline constexpr float TWIN_SOAK_WALL_LAST = 24.0f;
+inline constexpr float TWIN_SOAK_WALL_STEP = 2.0f;
 
 struct Point
 {
@@ -55,6 +58,7 @@ struct Job
 struct Field
 {
     Point stack;
+    Point wall;
     std::vector<Orb> orbs;
     std::vector<Soaker> soakers;
     std::vector<Point> blockers;
@@ -133,6 +137,11 @@ inline bool ClearOfBlockers(Path const& path, float along, std::vector<Point> co
                         { return SegmentGap(blocker, first, last) < TWIN_SOAK_BLAST_CLEAR; });
 }
 
+inline bool WallSide(Field const& field, Point spot)
+{
+    return (spot.x - field.stack.x) * field.wall.x + (spot.y - field.stack.y) * field.wall.y > 0.0f;
+}
+
 inline std::vector<Catch> CatchesOf(Orb const& orb, Field const& field)
 {
     std::vector<Catch> catches;
@@ -140,15 +149,22 @@ inline std::vector<Catch> CatchesOf(Orb const& orb, Field const& field)
     if (!path || ClosestApproach(*path, field.stack) > TWIN_SOAK_THREAT)
         return catches;
 
-    for (float radius : {TWIN_SOAK_RING, TWIN_SOAK_LAST})
+    auto const consider = [&](float radius, bool wallOnly)
     {
         std::optional<float> const along = Entry(*path, field.stack, radius);
         if (!along)
-            continue;
+            return;
 
-        if (ClearOfBlockers(*path, *along, field.blockers))
-            catches.push_back({path->At(*along), *along / orb.speed});
-    }
+        Point const spot = path->At(*along);
+        if ((!wallOnly || WallSide(field, spot)) && ClearOfBlockers(*path, *along, field.blockers))
+            catches.push_back({spot, *along / orb.speed});
+    };
+
+    for (float radius : {TWIN_SOAK_RING, TWIN_SOAK_LAST})
+        consider(radius, false);
+
+    for (float radius = TWIN_SOAK_WALL_FIRST; radius <= TWIN_SOAK_WALL_LAST; radius += TWIN_SOAK_WALL_STEP)
+        consider(radius, true);
 
     return catches;
 }

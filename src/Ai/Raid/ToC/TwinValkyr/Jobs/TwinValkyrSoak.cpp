@@ -6,6 +6,7 @@
 
 #include "TwinValkyrSoak.h"
 
+#include <cmath>
 #include <unordered_map>
 #include <vector>
 
@@ -64,6 +65,12 @@ void PlanSoaks(TwinValkyrState& state, Player* bot)
 
     TwinValkyrSoakPlanner::Field field;
     field.stack = PointOf(stack);
+    float const wallX = stack.GetPositionX() - ARENA_CENTER.GetPositionX();
+    float const wallY = stack.GetPositionY() - ARENA_CENTER.GetPositionY();
+    float const wallSpan = std::hypot(wallX, wallY);
+    if (wallSpan > 0.0f)
+        field.wall = {wallX / wallSpan, wallY / wallSpan};
+
     for (TwinOrb const& orb : state.orbs)
         if (orb.colour == colour && orb.speed > 0.0f)
             field.orbs.push_back({orb.guid.GetRawValue(), PointOf(orb.position), PointOf(orb.destination), orb.speed});
