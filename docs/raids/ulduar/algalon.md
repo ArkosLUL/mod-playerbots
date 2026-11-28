@@ -197,8 +197,11 @@ ranged join the star team for it (below).
   the rest are paced. **A planned star stays planned**:
   re-planned each tick, all were dropped 6 s before the cast, and three died together after the strip and killed
   18. It is released for good (`algalon.underdrop`) only `early`, dying before hit − 5 s (the stretch's reach);
-  `late`, between cast −15 and −8 s once its bulk, behind every star the bulk takes first (latched, then most
-  left), has overrun the cast for 1 s, so pacing kills it first; or
+  `late`, between cast −15 and −8 s once the bulk's work, the finish star's first, then smallest first, has
+  overrun the cast for 1 s, so pacing kills it first: the stars with most left go, dying furthest past the hit.
+  In the bulk's own order (latched, then most left) the overrun took stars at 19-29% with almost no work left
+  before the big one causing it (window 62: 6 of 14 `late` releases); two drained into hit + 1.1 s on 16-21
+  under the line, 20 dead, both wipes; or
   `nosoak`, no disperser for
   2 s (a shorter gap is a phase or a re-election).
 - **Pair star** (`algalon.pairstar`), the swap tanks' own hole: with no hole outside the kite within 35 yd of
@@ -831,7 +834,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   member in Ice Block or Deterrence over 2 s.
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band
-  at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each bulk finish
+  at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each under-star
+  lists its death against that Big Bang's hit and the raid dead to it. Each bulk finish
   lists the finisher's own damage on its star by spell, and its seconds over 35 yd from it and on `nearhole`.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.

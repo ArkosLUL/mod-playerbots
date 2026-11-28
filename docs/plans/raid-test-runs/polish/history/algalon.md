@@ -1857,3 +1857,62 @@ splash release); Big Bang 2's pair star dying after the cast; uld16's Ascend.
 `its own`; `early` releases with a finisher instant in their share near 0 (w59 11 of 25); Big Bang 2's approach
 star dead well under 43 (aim ≤ 15), no C wipe there from an `early` under-star. Watch: under-stars `above` their
 band at the cast (w59 4), finishes still running at the cast.
+
+## Round 25 (2026-11-28, window 61 build 26ff1522a: round 24)
+
+**Data.** `window61-algalon.md` (30 pulls, uld1-uld30); every pull's `--verdict`, `--phases`, `--deaths`, `--stars`,
+`--pairhole`, `--bigbang`, `--collateral`, `--defensives`; uld5 and uld9 `--holes`, `--phasing`; the new `--stars`
+finish fields on every w61 and w59 pull. Scratch `alg25/`: P1 deaths per Big Bang segment, star deaths by plan and
+window, finisher pace and reach, positions round uld5's soaker.
+
+Deaths per pull: the compositions table in State. P1 deaths by segment (approach = the 30 s before a cast, cast =
+the cast + 11 s): Big Bang 1's approach 5, after it 5, Big Bang 2's approach 33 (star 23, w59 43; C 22), its cast
+58 (star 31, Smash 9), after it 146 (loose 66, on tank 27, star 26), Big Bang 3's approach 56, its cast 9, after 46.
+
+**Stop rules.** Not polished (A 7, B 5, C 3 of 10). Berserk not picked (a fourth pick calls stuck). The pick: under-
+stars going off after Big Bang 2's hit, second time (r13 took it through the team's Ice Block and Deterrence).
+
+**Verdict on round 24 (finisher instants): held on its mechanic.** No finisher instant cast after a hand-off; the
+ones left in `its own` (Explosive 28 finishes, Chimera 10, Aimed 9) were cast just before it (uld24 Aimed Shot at
+3:15.6, the finish 3:16.3). `early` releases with a finisher instant in their share 11 → 1 (Explosive Shot ticks).
+Per composition, at the cast below band A 12 → 5, B 5 → 3, C 7 → 4; `early` A 13 → 8, B 1 → 2, C 11 → 5. Cost:
+the finisher's own pace 1.16 → 0.82 %/s a finish second, above band A 2 → 2, B 1 → 2, C 1 → 5. Clean pulls 8 → 15.
+
+**Picked: under-stars above their band at Big Bang 2's cast** (9 at a cast, 7 at Big Bang 2; ~25 dead, 5 of 9 P1
+wipes). Each died 1-6 s after the hit on 12-23 unphased just out of the void: uld24 9 dead, uld18 5, uld30 5, uld3 4,
+uld4 2. Causes, from the new finish fields:
+
+- On `nearhole`, out of reach (bug): uld4 Ulduaj took `nearhole` at 3:11.7 (cast − 15) and stood 44 yd off its finish
+  star 14.3 s (45.3 → 10.8%, its own 5.9%); uld30 Ulefak 40-51 yd off 9.4 s, own 0.0% (`steady shot` FAILED, `far
+  hole killed reach spell`); uld1 5.1 s. `RawSlot` (`AlgalonPositions.cpp:276`) ran `FarHoleSpot` before
+  `StarTeamSpot` and placed the spot 22 yd round the hole nearest the bot's slot, toward the slot; uld4 had a hole
+  16 yd from the star, uld30 one 4.4 yd from it.
+- Finisher dead in the approach: uld3 (3:20.0, replacement Uldzau 38-40 yd out, walked in, one Steady Shot), uld18
+  (3:24.2). Lead.
+- In reach, too slow: uld24 Uldsak 25-28 yd off, 31.9 → 11.3% in 10.4 s, own 7.8% (one Steady Shot every ~6.7 s
+  between vetoed instants). Lead.
+- uld2's Big Bang 1 star at 26.2%: a team stall, no finish. Lead.
+
+**Second pick (independent, small): the soaker walked into a fresh hole** (uld5, 23 dead, the only Ascend). In Big
+Bang 2's cast Uldvao's slot was buried; `DisplaceFromHoles` (`AlgalonPositions.cpp:332`) put it 3.3 yd from a star
+at 0.03%, which died at 3:32.744; the walk went on into its field, phased 3:33.785, 0.84 s before the hit, nobody
+unphased within 120 yd: Ascend. It checks holes and markers, not dying stars, though the raw slot's check does.
+
+**Fix.**
+
+- `RawSlot` takes the team spot first; for a ranged star team member whose focus or finish star is an under-star,
+  `FarHoleSpot` measures from that spot and `UnderStarHoleSpot` picks the point 22 yd round any non-kite hole that
+  keeps the star 12-28 yd off, nearest the bot, else the one nearest that band. Everyone else unchanged.
+- `DisplaceFromHoles` skips points within 8 yd of a dying star.
+
+Bots only, 10 and 25 alike (a human is never moved). Shared code: none. Reader: `--stars` bulk finishes print the
+finisher's seconds over 35 yd from its star and on `nearhole` (`far_ms`, `nearhole_ms`, test `UnderFinish`). Doc:
+`docs/raids/ulduar/algalon.md` "Holes are a resource".
+
+**Not picked.** Berserk (stuck if picked); tank deaths with healers alive (Q2); `urgent` on a meteor (uld9); star
+kills on a drained raid (Q8 spent).
+
+**Next window should show.** `--stars` bulk finishes: finishes on `nearhole` with little or no time over 35 yd (w61
+uld4 14.3 s, uld30 9.4, uld1 5.1); under-stars above their band at the cast 9 → ≤ 4, at Big Bang 2 7 → ≤ 3, their
+after-hit dead ~25 → < 10; `--phasing`: no soaker phased before a hit. Watch: hiders late from the new spots (Big
+Bang cast star deaths on runners, Smash deaths there), `early` releases (w61 15) and below band (12).

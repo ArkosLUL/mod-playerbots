@@ -349,12 +349,12 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
 
     std::sort(kept.begin(), kept.end(), [&state](AlgalonScanUnit const* a, AlgalonScanUnit const* b)
               {
-                  bool const aTaken = a->guid == state.bulkStar || a->guid == state.finishLatch;
-                  bool const bTaken = b->guid == state.bulkStar || b->guid == state.finishLatch;
-                  if (aTaken != bTaken)
-                      return aTaken;
+                  bool const aFinish = a->guid == state.finishLatch;
+                  bool const bFinish = b->guid == state.finishLatch;
+                  if (aFinish != bFinish)
+                      return aFinish;
 
-                  return BulkLeftHp(*a) > BulkLeftHp(*b);
+                  return BulkLeftHp(*a) < BulkLeftHp(*b);
               });
 
     int32 work = 0;

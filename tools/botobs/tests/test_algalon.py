@@ -2099,6 +2099,16 @@ class StarsUnder(unittest.TestCase):
         self.assertEqual(rows[UN_STAR_B]["unphased"], [UN_BOW, UN_ROGUE])
         self.assertEqual((rows[UN_STAR_C]["unphased"], rows[UN_STAR_C]["bang_hit"]["rel"]), ([], 6500))
 
+    def test_each_under_star_reads_its_death_against_the_hit_and_the_dead(self):
+        (cycle,) = al.under_cycles(self.trace)
+        self.assertEqual(cycle["died"], {401: (34000, -4000, 1), 402: (28000, -10000, 1), 403: (44500, 6500, 0)})
+        text = render(self.trace, "stars")
+        self.assertIn("      star 2 (402): not released; went off 0:28.000, -10.0 s from the hit, 1 dead\n", text)
+        self.assertIn("      star 3 (403): not released; at the cast 70.0%, band 4.0..9.6%; went off 0:44.500,"
+                      " +6.5 s from the hit, 0 dead\n", text)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(al.under_cycles(load(folder, underdrop_pull()))[0]["died"], {})
+
     def test_the_stars_section_shows_what_each_was_planned_to_do(self):
         text = render(self.trace, "stars")
         self.assertIn("plan under window 0:32.000..0:40.000, forecast death +0.0 s off; died under; 4.0 s before"
