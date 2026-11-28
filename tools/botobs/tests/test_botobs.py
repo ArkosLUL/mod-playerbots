@@ -2700,6 +2700,18 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.ray_walk_in(walks[:1], 4600))
         self.assertIsNone(yogg_saron.ray_walk_in(walks[2:], 4000))
 
+    def test_ray_hit_channel_reads_only_a_still_bots_channel(self):
+        spells = {75: "Auto Shot", 47450: "Heroic Strike", 53023: "Mind Sear", 49050: "Aimed Shot"}
+
+        def rows(*samples):
+            return [[t, 1, 0.0, 0.0, 330.0, 0.0, 100, 100, 0, moving, 0, spell] for t, moving, spell in samples]
+
+        self.assertEqual(yogg_saron.ray_hit_channel(rows((0, 0, 75), (200, 0, 53023), (400, 0, 53023)), spells),
+                         "Mind Sear")
+        self.assertIsNone(yogg_saron.ray_hit_channel(rows((0, 0, 75), (200, 0, 75), (400, 0, 47450)), spells))
+        self.assertIsNone(yogg_saron.ray_hit_channel(rows((0, 0, 53023), (200, 1, 53023), (400, 0, 0)), spells))
+        self.assertIsNone(yogg_saron.ray_hit_channel([], spells))
+
     def test_ray_hit_cause_ranks_the_grip_and_the_casts_before_the_walk(self):
         self.assertEqual(yogg_saron.ray_hit_cause(True, "cast", None, "reach spell", True), "grabbed")
         self.assertEqual(yogg_saron.ray_hit_cause(False, "cast", None, "reach spell", True), "casting")

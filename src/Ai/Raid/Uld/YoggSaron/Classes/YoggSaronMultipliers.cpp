@@ -135,7 +135,15 @@ bool YoggSaronMovementGuardMultiplier::ReachMeetsDeathRay(Action* action)
 
     bool const rayHeld = YoggSaronWalkMeetsDeathRay(bot, x, y);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.rayreach", rayHeld ? "held" : "clear");
+    {
+        std::string const value = rayHeld ? "held" : "clear";
+        if (name == "reach melee")
+            RaidObs::NoteDerived(bot, "yogg.raymelee", value);
+        else if (name == "reach spell")
+            RaidObs::NoteDerived(bot, "yogg.rayspell", value);
+        else
+            RaidObs::NoteDerived(bot, "yogg.rayheal", value);
+    }
 
     return rayHeld;
 }

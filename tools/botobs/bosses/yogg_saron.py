@@ -531,7 +531,12 @@ DEATH_RAY_DODGERS = ("yogg-saron phase 2 spacing action", "avoid aoe")
 DEATH_RAY_CAST_LOOK_MS = 1500
 NPC_DEATH_RAY = 33881
 DEATH_RAY_WALK_IN_MS = 4000
-DEATH_RAY_WALK_PROBES = {"yogg.rayportal": "portal walk", "yogg.raydetour": "body detour", "yogg.rayreach": "reach"}
+DEATH_RAY_WALK_PROBES = {"yogg.rayportal": "portal walk", "yogg.raydetour": "body detour",
+                         "yogg.raymelee": "reach melee", "yogg.rayspell": "reach spell", "yogg.rayheal": "heal reach"}
+DEATH_RAY_CHANNELS = frozenset({
+    "Mind Flay", "Mind Sear", "Penance", "Divine Hymn", "Hymn of Hope", "Arcane Missiles", "Blizzard", "Evocation",
+    "Drain Life", "Drain Soul", "Drain Mana", "Health Funnel", "Rain of Fire", "Hellfire", "Hurricane",
+    "Tranquility", "Volley"})
 
 # The phase 3 tank swap: how far apart the Guardians on each tank are read after a swap starts, and how
 # long after a taunt its Guardian sitting on the other tank counts as bounced back.
@@ -3471,7 +3476,6 @@ def show_death_rays(trace: Trace) -> None:
                 walks[rec.get("g")].append((rec["t"], str(rec.get("by", "")), rec["x"], rec.get("y", 0.0)))
     rays = set(guids_of_entry(trace, NPC_DEATH_RAY))
     rows = snapshot_rows(trace, {victim for _, victim, _ in hits} | rays)
-    timed = {rec.get("sp") for rec in trace.of("cast") if rec.get("ct", 0) > 0}
     died: dict[int, list[int]] = collections.defaultdict(list)
     for rec in death_records(trace):
         died[rec.get("g", 0)].append(rec["t"])
@@ -3506,9 +3510,7 @@ def show_death_rays(trace: Trace) -> None:
         else:
             cast = ""
         recent = [row for row in rows.get(victim, []) if when - DEATH_RAY_CAST_LOOK_MS <= row[0] <= when]
-        held = [row[11] for row in recent if row[11] and row[11] not in timed]
-        channel = (trace.spells.get(held[-1], held[-1])
-                   if held and not pinned and not any(row[9] for row in recent[-3:]) else None)
+        channel = None if pinned else ray_hit_channel(recent, trace.spells)
         if channel and not grabbed:
             cast += f"; channelling {channel}"
         walk_in = ray_walk_in(walks[victim], when)
@@ -4060,6 +4062,13 @@ def ray_walk_in(walks: list[tuple[int, str, float, float]], when: int,
                 window_ms: int = DEATH_RAY_WALK_IN_MS) -> tuple[int, str, float, float] | None:
     inside = [walk for walk in walks if when - window_ms <= walk[0] <= when and walk[1] not in DEATH_RAY_DODGERS]
     return inside[-1] if inside else None
+
+
+def ray_hit_channel(recent: list[list], spells: dict[int, str]) -> str | None:
+    held = [spells.get(row[11]) for row in recent if row[11] and spells.get(row[11]) in DEATH_RAY_CHANNELS]
+    if not held or any(row[9] for row in recent[-3:]):
+        return None
+    return held[-1]
 
 
 def ray_hit_cause(grabbed: bool, cast: str | None, channel: str | None, walk_in: str | None,

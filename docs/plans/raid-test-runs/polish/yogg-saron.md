@@ -177,7 +177,7 @@ standing 1.
   the bot stands now if less, meets it. The portal walk and the body detour hold the tick standing while theirs
   does, stopping an in-flight walk that meets one (`YoggSaronHoldWalkForDeathRay`); the movement guard zeroes reach
   melee, reach spell and heal reach whose walk to range does. Notes `yogg.rayportal`, `yogg.raydetour`,
-  `yogg.rayreach` (`held` / `clear`).
+  `yogg.raymelee`, `yogg.rayspell`, `yogg.rayheal` (`held` / `clear`).
 - The cast cut also cuts a channel with over 0.5 s left.
 - Replayed on window 61, the guard refuses 28 of the 31 walks that took a bot in, and 26% of the portal walk's
   issued moves, 19% of the detour's, 2% of reach's (hold spells a median 0.8 s for the portal walk).
