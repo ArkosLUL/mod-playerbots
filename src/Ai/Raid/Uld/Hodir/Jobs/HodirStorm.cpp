@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <limits>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "Group.h"
@@ -91,13 +90,26 @@ static Player* GetHodirStormReceiverCarrier(HodirState const& state, Player* mem
     return cloud && cloud->GetApplyTime() == latch->second.applied ? carrier : nullptr;
 }
 
+struct HodirLandedCloud
+{
+    Player* carrier = nullptr;
+    Position rally;
+    int32 open = 0;
+};
+
+static void LatchHodirStormReceiver(HodirState& state, Player* member, HodirLandedCloud const& cloud)
+{
+    state.stormReceiver[member->GetGUID()] =
+        HodirStormReceiver{cloud.carrier->GetGUID(), HodirStormCloudOn(cloud.carrier)->GetApplyTime()};
+}
+
 void LatchHodirStormReceivers(HodirState& state, Player* bot)
 {
     Group* group = bot->GetGroup();
     if (!group)
         return;
 
-    std::vector<std::pair<Player*, Position>> landed;
+    std::vector<HodirLandedCloud> landed;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -115,12 +127,13 @@ void LatchHodirStormReceivers(HodirState& state, Player* bot)
         taken = cloud->GetApplyTime();
 
         if (Position const* rally = SeedHodirStormRally(state, bot, member))
-            landed.emplace_back(member, *rally);
+            landed.push_back(HodirLandedCloud{member, *rally, static_cast<int32>(cloud->GetStackAmount())});
     }
 
     if (landed.empty())
         return;
 
+    std::vector<Player*> unlatched;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -128,7 +141,8 @@ void LatchHodirStormReceivers(HodirState& state, Player* bot)
             !IsHodirStormDealer(member) || HodirStormCloudOn(member))
             continue;
 
-        if (!HoldsHodirStormPower(member))
+        bool const holds = HoldsHodirStormPower(member);
+        if (!holds)
         {
             if (GetHodirStormReceiverCarrier(state, member))
                 continue;
@@ -136,21 +150,44 @@ void LatchHodirStormReceivers(HodirState& state, Player* bot)
             state.stormReceiver.erase(member->GetGUID());
         }
 
-        Player* nearest = nullptr;
+        HodirLandedCloud* nearest = nullptr;
         float nearestDist = ULDUAR_HODIR_STORM_CLOUD_COLLECT_LEASH;
-        for (auto const& [carrier, rally] : landed)
+        for (HodirLandedCloud& cloud : landed)
         {
-            float const dist = member->GetExactDist2d(&rally);
+            float const dist = member->GetExactDist2d(&cloud.rally);
             if (dist <= nearestDist)
             {
-                nearest = carrier;
+                nearest = &cloud;
                 nearestDist = dist;
             }
         }
 
         if (nearest)
-            state.stormReceiver[member->GetGUID()] =
-                HodirStormReceiver{nearest->GetGUID(), HodirStormCloudOn(nearest)->GetApplyTime()};
+        {
+            LatchHodirStormReceiver(state, member, *nearest);
+            if (!holds)
+                --nearest->open;
+        }
+        else if (!holds)
+            unlatched.push_back(member);
+    }
+
+    for (HodirLandedCloud const& cloud : landed)
+    {
+        for (int32 open = cloud.open; open > 0 && !unlatched.empty(); --open)
+        {
+            auto const nearest = std::min_element(unlatched.begin(), unlatched.end(),
+                                                  [&cloud](Player* left, Player* right)
+                                                  {
+                                                      return left->GetExactDist2d(&cloud.rally) <
+                                                             right->GetExactDist2d(&cloud.rally);
+                                                  });
+            if ((*nearest)->GetExactDist2d(&cloud.rally) > ULDUAR_HODIR_STORM_CLOUD_COLLECT_FILL_LEASH)
+                break;
+
+            LatchHodirStormReceiver(state, *nearest, cloud);
+            unlatched.erase(nearest);
+        }
     }
 }
 

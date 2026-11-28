@@ -36,6 +36,8 @@ STORM_PULSE_YD = 3.0
 # Inside this of the rally a receiver stops walking (ULDUAR_HODIR_STORM_CLOUD_COLLECT_RELEASE).
 STORM_COLLECT_RELEASE_YD = 2.5
 STORM_COLLECT_LEASH_YD = 15.0
+STORM_COLLECT_FILL_YD = 30.0
+STORM_FILL_LATCH_MS = 2000
 STORM_GATHER_TICK = 4
 # Inside this a carrier stops walking back to its rally (ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK).
 STORM_PARK_YD = 2.0
@@ -372,6 +374,10 @@ def receiver_fate(start: int, got: int | None, other: bool) -> str:
         return "other cloud" if other else "none"
     pulse = round((got - start) / 1000)
     return "pulse 1-3" if pulse < STORM_GATHER_TICK else "pulse 4" if pulse == STORM_GATHER_TICK else "pulse 5+"
+
+
+def latched_on(spans: list[tuple[str, int, int]], carrier: int, start: int, within: int = STORM_FILL_LATCH_MS) -> bool:
+    return any(value == str(carrier) and low < start + within and high > start for value, low, high in spans)
 
 
 def dealt_between(rows: list[tuple[int, int]], low: int, high: int) -> int:
@@ -1468,43 +1474,60 @@ def show_storm(trace: Trace) -> None:
               f" {STORM_PULSE_YD:.0f} yd {inside / parked * 100:.0f}% of {parked} samples")
 
     dead = first_death(trace)
+    receiver_spans = holder_spans(trace, "hodir.receiver", end)
     print(f"  per cloud: landed, carrier, damage dealers lacking it within {STORM_COLLECT_LEASH_YD:.0f} yd of the"
-          f" carrier then, how many of them its cloud buffed, its pulses as s:receivers")
-    leash_total = leash_buffed = on_gather = 0
+          f" carrier then, how many of them its cloud buffed, those latched from {STORM_COLLECT_LEASH_YD:.0f}-"
+          f"{STORM_COLLECT_FILL_YD:.0f} yd (the fill) and buffed, its pulses as s:receivers")
+    leash_total = leash_buffed = on_gather = filled_clouds = 0
+    fill_total = fill_buffed = 0
     fates: collections.Counter = collections.Counter()
+    fill_fates: collections.Counter = collections.Counter()
     for carry in carries:
         start, carrier = carry["start"], carry["carrier"]
         stop = (carry["end"] or end) + 100
         mine = [rec for rec in powered if rec.get("s") == carrier and start <= rec["t"] <= stop]
         spot = at(trace, carrier, start)
         leash = set()
+        fill = set()
         for guid in dealers - {carrier}:
             if dead.get(guid, end + 1) <= start or covered(holding.get(guid, []), start, start + 1):
                 continue
             where = at(trace, guid, start)
-            if spot and where and inside_circle((where[0], where[1]), (spot[0], spot[1]), STORM_COLLECT_LEASH_YD):
+            if not spot or not where:
+                continue
+            if inside_circle((where[0], where[1]), (spot[0], spot[1]), STORM_COLLECT_LEASH_YD):
                 leash.add(guid)
-        buffed = {rec.get("d") for rec in mine} & leash
+            elif (inside_circle((where[0], where[1]), (spot[0], spot[1]), STORM_COLLECT_FILL_YD)
+                  and latched_on(receiver_spans.get(guid, []), carrier, start)):
+                fill.add(guid)
+        got_from = {rec.get("d") for rec in mine}
+        buffed = got_from & leash
         pulses = pulse_counts(start, [rec["t"] for rec in mine])
         leash_total += len(leash)
         leash_buffed += len(buffed)
+        fill_total += len(fill)
+        fill_buffed += len(got_from & fill)
+        filled_clouds += bool(fill)
         on_gather += sum(count for second, count in pulses if second == STORM_GATHER_TICK)
-        for guid in leash:
+        for guid in leash | fill:
             got = min((rec["t"] for rec in mine if rec.get("d") == guid), default=None)
             other = any(rec.get("d") == guid and rec.get("s") != carrier and start <= rec["t"] <= stop
                         for rec in powered)
-            fates[receiver_fate(start, got, other)] += 1
+            (fill_fates if guid in fill else fates)[receiver_fate(start, got, other)] += 1
         print(f"    {clock(start)} {trace.role(carrier)[:1]}  leash {len(leash):2d}  buffed {len(buffed):2d}  "
-              + " ".join(f"{second}:{count}" for second, count in pulses))
+              f"fill {len(fill)}/{len(got_from & fill)}  " + " ".join(f"{second}:{count}" for second, count in pulses))
     if leash_total:
         print(f"  damage dealers in the leash at landing buffed by that cloud: {leash_buffed} of {leash_total}"
               f" ({leash_buffed / leash_total * 100:.0f}%); Storm Power on pulse {STORM_GATHER_TICK}, the shared one:"
               f" {on_gather} of {len(powered)}")
         print("  what they got: " + ", ".join(f"{fate} {fates[fate]}" for fate in RECEIVER_FATES))
+    if fill_total:
+        print(f"  the fill: {fill_total} latched on {filled_clouds} clouds, {fill_buffed} buffed by that cloud;"
+              " what they got: " + ", ".join(f"{fate} {fill_fates[fate]}" for fate in RECEIVER_FATES))
 
     dealt = track(trace, dealers, ("t", "dealt"))
     by_role: dict[str, list[float]] = {role: [0, 0, 0, 0.0] for role, _ in ROLE_TAGS}
-    for guid, spans in holder_spans(trace, "hodir.receiver", end).items():
+    for guid, spans in receiver_spans.items():
         rows = dealt.get(guid, [])
         if guid not in dealers or not rows:
             continue
