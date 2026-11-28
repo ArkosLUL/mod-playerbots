@@ -237,8 +237,8 @@ plugs in by predicting its own hit and wiring the two nodes and the holds below.
 
 Direct, no icon or `rti` ([README.md](README.md#targeting-is-direct-no-raid-icons)).
 
-- **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open since his adds outlive the
-  kill: a player's skull on him or an add, else the kill-order add, else him once in combat.
+- **DPS** (`IsToCDpsBot`): `GetJaraxxusDpsTarget`, while the gate is open: a player's skull on him
+  or an add, else the kill-order add, else him once in combat.
   `jaraxxus dps target guard` zeroes `dps assist`.
 - **Tanks** `Attack()` their unit from their hold. `jaraxxus tank target guard` zeroes `tank assist`
   on the three holds' own trigger tests (`JaraxxusMainTankHolds`, `JaraxxusAssistTankHolds`), so a

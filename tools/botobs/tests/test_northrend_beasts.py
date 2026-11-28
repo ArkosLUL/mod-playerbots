@@ -1144,7 +1144,6 @@ class HeroicPull(unittest.TestCase):
         self.assertEqual([row["walked"] for row in rows], [25.0, 20.0])
 
     def test_only_a_dazes_first_breath_reads_its_time_since_the_daze(self):
-        # the daze runs 104-119 s
         rows = nb.breaths(self.trace)
         self.assertEqual([row["since_daze"] for row in rows], [500, None])
         out = io.StringIO()

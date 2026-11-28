@@ -159,8 +159,8 @@ adapts both to an `EncounterGate` (id `static_cast<uint32>(ToCEncounter::X)`).
 - **Open** (`ToCEncounterGateOpen`, gates triggers and Definition rules): the stage's encounter is
   this one, pulled or not, so pre-pull prep (an essence before the twins) runs. Beasts at stage 2
   and Jaraxxus at stage 4 also stay open until the next encounter is live: the kill moves the stage
-  while adds live on (snobolds riding players when Gormok dies last, the Mistress and Infernals
-  Jaraxxus's portals and volcanoes summoned), and each trigger tests its own units.
+  while adds can live on (snobolds riding players when Gormok dies last; Jaraxxus's Mistresses and
+  Infernals despawn with him), and each trigger tests its own units.
 - **Live** (`ToCEncounterIsLive`, `ToCLiveEncounter`, gates multipliers and burst rows): also
   `IsEncounterInProgress()` and one of its units alive and in combat, which keeps walk-ins, the
   Fizzlebang intro and the Lich King scene closed. Icehowl, Jaraxxus and the champions are found by

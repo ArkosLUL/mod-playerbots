@@ -103,7 +103,7 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   stacks never decay while tanking and drop all at once a full duration after the last hit. Bleed per
   stack per 2 s: 1.4-1.8k / 2.2-2.8k / 2.6-3.4k / 3.9-5.1k. **A taunter still carrying Impale resumes
   from its stacks**, so a swap resets nothing until the taunter's has expired — at that cadence the
-  holder is at ~3 stacks on 10-man and ~4 on 25-man by then.
+  holder is at 2 stacks on 10-man, 3 on 25N and 4 on 25H by then.
 - **Staggering Stomp**, first at 16 s then every 21 s: the script casts 67648, the 10H member of
   row 66330 / 67647 / 67648 / 67649, which remaps like any other. 0.5 s cast, 15 yd damage and a 20 yd
   8 s school lockout, both centre to centre. Melee eat it; casters stand past 20 yd.
