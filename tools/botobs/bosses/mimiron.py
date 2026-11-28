@@ -78,9 +78,12 @@ BOMB_RADIUS = radius("ULDUAR_MIMIRON_FROST_BOMB_RADIUS")
 BOMB_STAND = radius("ULDUAR_MIMIRON_FROST_BOMB_STAND_RADIUS")
 BOMB_CLEARANCE = radius("ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE")
 BOMB_WIDE_DEG = 90
-BOMB_FLEE = re.compile(r"frostbomb(?: fire)? (ok|fallback)(?: ([+-]\d+))?")
+BOMB_FLEE = re.compile(r"frostbomb(?: fire| far)? (ok|fallback)(?: ([+-]\d+))?")
 BOMB_FIRE_SWEEP = "frostbomb fire ok"
+BOMB_FAR_SWEEP = "frostbomb far ok"
 CLUMP_SCREEN_HALF = math.radians(45.0)
+CLUMP_BAND_INNER_DEG = 30.0
+CLUMP_BAND_OUTER_DEG = 90.0
 SPRAY_FLEE = re.compile(r"spray(?:\+(\d+))? (\w+)")
 SPRAY_LENGTH = radius("ULDUAR_MIMIRON_FIREBOT_SPRAY_LENGTH")
 SPRAY_HALF_WIDTH = radius("ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH")
@@ -804,12 +807,15 @@ def bomb_rows(trace: Trace) -> list[dict]:
     dodges = [rec for recs in moves.values() for rec in recs if rec.get("by") == BOMB_DODGE]
     escapes: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
     fire_sweeps = []
+    far_sweeps = []
     for rec in notes(trace, "mimiron.flee"):
         match = BOMB_FLEE.match(str(rec.get("txt", "")))
         if match:
             escapes[rec["g"]].append((rec["t"], bool(match.group(2)) and abs(int(match.group(2))) > BOMB_WIDE_DEG))
             if str(rec.get("txt", "")).startswith(BOMB_FIRE_SWEEP):
                 fire_sweeps.append(rec["t"])
+            if str(rec.get("txt", "")).startswith(BOMB_FAR_SWEEP):
+                far_sweeps.append(rec["t"])
     wedge = wedge_slots(trace)
     clumps: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
     for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
@@ -834,7 +840,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
         row = {"t": when, "seen": None, "spot": None, "inside": collections.Counter(), "moving": 0.0,
                "casting": 0.0, "out_of_reach": 0, "hits": 0, "escapes": 0, "short_stand": 0,
                "short_clearance": 0, "walk_ins": collections.Counter(), "vx_moved": 0.0, "wide": 0,
-               "wide_hits": 0, "sides": collections.Counter(), "fire_sweeps": 0,
+               "wide_hits": 0, "sides": collections.Counter(), "band": 0, "fire_sweeps": 0, "far_sweeps": 0,
                "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0}
         rows.append(row)
         first = min((found for found in sampled.values() if when <= found[0] <= when + LANDING_MS),
@@ -890,6 +896,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
             last = [wide for at, wide in escapes.get(rec.get("d"), []) if when <= at <= rec["t"]]
             row["wide_hits"] += bool(last) and last[-1]
         row["fire_sweeps"] = sum(1 for at in fire_sweeps if when <= at <= seen + FUSE_MS + 500)
+        row["far_sweeps"] = sum(1 for at in far_sweeps if when <= at <= seen + FUSE_MS + 500)
         for rec in dodges:
             if when <= rec["t"] <= seen + FUSE_MS + 500:
                 landed = dist2((rec["x"], rec["y"]), spot)
@@ -898,8 +905,9 @@ def bomb_rows(trace: Trace) -> list[dict]:
                 row["short_clearance"] += landed < BOMB_CLEARANCE
                 landed = escape_side(trace, samples, vx, wedge, clumps, spans, rec)
                 if landed:
-                    side, clump, off_back = landed
+                    side, clump, off_back, band = landed
                     row["sides"][side] += 1
+                    row["band"] += band
                     row["bearings"][clump].append(off_back)
         if phase_at(spans, when).startswith("P2"):
             storm = [burst for burst in melee_bursts if seen <= burst["t"] <= seen + BOMB_STORM_MS]
@@ -908,7 +916,12 @@ def bomb_rows(trace: Trace) -> list[dict]:
     return rows
 
 
-def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -> tuple[str, str, float] | None:
+def in_clump_band(off_back: float, own_off_back: float) -> bool:
+    return off_back * own_off_back > 0 and CLUMP_BAND_INNER_DEG <= abs(off_back) <= CLUMP_BAND_OUTER_DEG
+
+
+def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans,
+                rec) -> tuple[str, str, float, bool] | None:
     if trace.role(rec["g"]) not in ("melee", "tank") or not phase_at(spans, rec["t"]).startswith("P2"):
         return None
     units = samples.before(rec["t"])
@@ -922,12 +935,13 @@ def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -
     off_back = math.degrees((bearing - back + math.pi) % (2 * math.pi) - math.pi)
     clump = held[-1][3]
     if on_wedge_half((rec["x"], rec["y"]), boss, centre):
-        return "wedge", clump, off_back
+        return "wedge", clump, off_back, False
     own = math.atan2(held[-1][2] - boss[2], held[-1][1] - boss[1])
+    own_off_back = math.degrees((own - back + math.pi) % (2 * math.pi) - math.pi)
     other = 2.0 * back - own
     if abs((bearing - other + math.pi) % (2 * math.pi) - math.pi) < CLUMP_SCREEN_HALF:
-        return "other clump", clump, off_back
-    return "own side", clump, off_back
+        return "other clump", clump, off_back, False
+    return "own side", clump, off_back, in_clump_band(off_back, own_off_back)
 
 
 def clump_spread(bearings: dict[str, list[float]]) -> tuple[float, float, float] | None:
@@ -961,9 +975,10 @@ def show_bomb(trace: Trace) -> None:
         if row["escapes"]:
             print(f"            {row['escapes']} escapes, {row['short_stand']} under {BOMB_STAND:.0f} yd,"
                   f" {row['short_clearance']} under {BOMB_CLEARANCE:.0f}")
-        if row["sides"] or row["fire_sweeps"]:
+        if row["sides"] or row["fire_sweeps"] or row["far_sweeps"]:
             sides = ", ".join(f"{side} {row['sides'][side]}" for side in ("own side", "other clump", "wedge"))
-            print(f"            phase 2 melee and tank escape legs: {sides}; fire sweeps {row['fire_sweeps']}")
+            print(f"            phase 2 melee and tank escape legs: {sides}, own band {row['band']};"
+                  f" fire sweeps {row['fire_sweeps']}, far sweeps {row['far_sweeps']}")
         spread = clump_spread(row["bearings"])
         if spread or row["storm_casts"]:
             apart = (f"clump escapes a {spread[0]:+.0f}, b {spread[1]:+.0f} deg off VX-001's back,"
@@ -980,8 +995,11 @@ def show_bomb(trace: Trace) -> None:
           f" {BOMB_STAND:.0f} yd of the bomb than the bot stood; an escape past {BOMB_WIDE_DEG} deg is a"
           f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts; a phase 2"
           f" escape leg lands on the wedge's half of VX-001, within 45 deg of the other p2melee clump's bearing"
-          f" or on its own side, and a fire sweep is a 'frostbomb fire ok' note, an escape that kept its sector"
-          f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts; a clump's escapes are the"
+          f" or on its own side, its own band {CLUMP_BAND_INNER_DEG:.0f}-{CLUMP_BAND_OUTER_DEG:.0f} deg off VX-001's"
+          f" back on that side; a fire sweep is a 'frostbomb fire ok' note, an escape that kept its sector"
+          f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts, and a far sweep a"
+          f" 'frostbomb far ok' note, an escape with no spot in its band that took the one farthest in bearing"
+          f" from the other clump's slot; a clump's escapes are the"
           f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg")
 
 

@@ -87,7 +87,8 @@ bool MimironFleeAction::MoveTowardClearOfMines(Position const& dest, MovementPri
 bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float distance,
                                 MovementPriority priority, bool fallbackUnfiltered, bool interrupt,
                                 char const* what, float clearRadius, bool allowFire, bool sectorScreen,
-                                std::optional<float> toward, bool sirenScreen, bool clumpScreen, bool relaxed)
+                                std::optional<float> toward, bool sirenScreen, bool clumpScreen, bool relaxed,
+                                std::optional<float> farFrom)
 {
     if (distance <= 0.0f)
         return false;
@@ -127,11 +128,12 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
     MimironRapidBurstWindow const burst =
         vx001 ? GetMimironRapidBurstWindow(botAI, bot, vx001) : MimironRapidBurstWindow();
     MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
+    bool const bombFlee = fallbackFrom && fallbackFrom->GetEntry() == NPC_FROST_BOMB;
     MimironBurstSector const sector =
         sectorScreen && vx001 ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
-    MimironBurstSector const clump = sectorScreen && clumpScreen && vx001
-                                         ? GetMimironOtherClumpSector(botAI, bot, vx001)
-                                         : MimironBurstSector();
+    MimironBurstSector const clump = !sectorScreen || !clumpScreen || !vx001 ? MimironBurstSector()
+                                     : bombFlee ? GetMimironClumpBandSector(botAI, bot, vx001)
+                                                : GetMimironOtherClumpSector(botAI, bot, vx001);
 
     float centre = 0.0f;
     if (toward)
@@ -143,7 +145,15 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         centre = std::clamp(off, -ULDUAR_MIMIRON_FLEE_FAN_MAX, ULDUAR_MIMIRON_FLEE_FAN_MAX);
     }
     float const sweep = toward ? 2.0f * ULDUAR_MIMIRON_FLEE_FAN_MAX : ULDUAR_MIMIRON_FLEE_FAN_MAX;
-    bool const bombFlee = fallbackFrom && fallbackFrom->GetEntry() == NPC_FROST_BOMB;
+
+    struct FarSpot
+    {
+        Position dest;
+        bool exact;
+        float offAway;
+        float gap;
+    };
+    std::vector<FarSpot> farSpots;
 
     std::vector<Position> const mines = GetMimironMines(botAI);
     std::vector<Position> const rockets = GetMimironMarkers(botAI).rockets;
@@ -294,6 +304,16 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
+                if (farFrom && vx001)
+                {
+                    float const pi = static_cast<float>(M_PI);
+                    float gap = Position::NormalizeOrientation(vx001->GetAngle(dx, dy) - *farFrom);
+                    if (gap > pi)
+                        gap = 2.0f * pi - gap;
+                    farSpots.push_back({dest, exact, offAway, gap});
+                    continue;
+                }
+
                 if (TryMoveTo(bot->GetMapId(), dx, dy, dz, false, false, true, exact, priority) ==
                     MoveOutcome::Issued)
                 {
@@ -306,9 +326,26 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                 ++refusedMove;
             }
         }
+
+        std::stable_sort(farSpots.begin(), farSpots.end(),
+                         [](FarSpot const& a, FarSpot const& b) { return a.gap > b.gap; });
+        for (FarSpot const& spot : farSpots)
+        {
+            if (TryMoveTo(bot->GetMapId(), spot.dest.GetPositionX(), spot.dest.GetPositionY(),
+                          spot.dest.GetPositionZ(), false, false, true, spot.exact, priority) == MoveOutcome::Issued)
+            {
+                NoteFleeOutcome("frostbomb far", "ok", &spot.offAway, refusedBack, refusedMine, refusedCone,
+                                refusedFire, refusedBomb, refusedRocket, refusedBurst, refusedShock, refusedSpray,
+                                refusedMove, refusedHold, refusedBombBot);
+                return true;
+            }
+
+            ++refusedMove;
+        }
+        farSpots.clear();
     }
 
-    if (relaxed)
+    if (relaxed || farFrom)
         return false;
 
     if (bombFlee && (clump.valid || sector.valid) &&
@@ -316,7 +353,15 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                 sectorScreen, toward, sirenScreen, clumpScreen, true))
         return true;
 
-    if (clump.valid)
+    if (bombFlee && clump.valid)
+    {
+        float const otherClump = GetMimironOtherClumpSector(botAI, bot, vx001).centre;
+        for (bool const fire : {false, true})
+            if (FleeFan(from, fallbackFrom, distance, priority, false, interrupt, what, clearRadius, allowFire,
+                        true, toward, sirenScreen, false, fire, otherClump))
+                return true;
+    }
+    else if (clump.valid)
         return FleeFan(from, fallbackFrom, distance, priority, fallbackUnfiltered, interrupt, what,
                        clearRadius, allowFire, true, toward, sirenScreen, false);
 

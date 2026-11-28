@@ -54,7 +54,7 @@ private:
                  bool fallbackUnfiltered, bool interrupt, char const* what, float clearRadius = 0.0f,
                  bool allowFire = false, bool sectorScreen = false,
                  std::optional<float> toward = std::nullopt, bool sirenScreen = true, bool clumpScreen = true,
-                 bool relaxed = false);
+                 bool relaxed = false, std::optional<float> farFrom = std::nullopt);
 
     bool MoveAwayOnFloor(Unit* from, float distance);
 

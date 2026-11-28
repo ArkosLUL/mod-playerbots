@@ -25,6 +25,7 @@ float MimironPhase2ClumpOffset(uint32 index, uint32 count);
 
 MimironBurstSector GetMimironOtherGroupSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 MimironBurstSector GetMimironOtherClumpSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
+MimironBurstSector GetMimironClumpBandSector(PlayerbotAI* botAI, Player* bot, Unit* vx001);
 
 bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest);
 

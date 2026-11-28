@@ -390,6 +390,7 @@ def bomb_side_pull() -> list[dict]:
         move(4500, SHADOW, mm.BOMB_DODGE, -20.0, 25.0),
         {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb fire ok -45 {refused}"},
         move(4600, BULWARK, mm.BOMB_DODGE, -25.0, 15.0),
+        {"t": 4700, "e": "note", "g": AGONY, "k": "mimiron.flee", "txt": f"frostbomb far ok -60 {refused}"},
         move(5000, SHADOW, mm.BOMB_DODGE, 20.0, 10.0),
         move(5100, AGONY, mm.BOMB_DODGE, 30.0, 0.0),
         {"t": 6000, "e": "cast", "s": VX, "sp": mm.SPELL_RAPID_BURST, "tgt": SHADOW, "ct": 0},
@@ -424,7 +425,23 @@ class BombSidePull(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             mm.show_bomb(self.trace)
-        self.assertIn("escape legs: own side 1, other clump 1, wedge 1; fire sweeps 1", out.getvalue())
+        self.assertIn("escape legs: own side 1, other clump 1, wedge 1, own band 1; fire sweeps 1, far sweeps 1",
+                      out.getvalue())
+
+    def test_a_far_sweep_note_counts_apart_from_the_fire_sweeps(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual((row["far_sweeps"], row["fire_sweeps"]), (1, 1))
+        self.assertTrue(mm.BOMB_FLEE.match("frostbomb far ok -60 (back0)"))
+
+    def test_an_own_side_escape_is_in_its_band_only_30_to_90_deg_off_the_back(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(row["band"], 1)
+        self.assertTrue(mm.in_clump_band(-51.0, -45.0))
+        self.assertTrue(mm.in_clump_band(-90.0, -45.0))
+        self.assertTrue(mm.in_clump_band(30.0, 45.0))
+        self.assertFalse(mm.in_clump_band(-20.0, -45.0))
+        self.assertFalse(mm.in_clump_band(40.0, -45.0))
+        self.assertFalse(mm.in_clump_band(-95.0, -45.0))
 
     def test_each_clump_escape_bearing_is_its_legs_circular_mean_off_the_back(self):
         row = mm.bomb_rows(self.trace)[0]

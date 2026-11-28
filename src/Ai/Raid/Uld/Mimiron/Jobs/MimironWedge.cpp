@@ -637,6 +637,25 @@ MimironBurstSector GetMimironOtherClumpSector(PlayerbotAI* botAI, Player* bot, U
     return sector;
 }
 
+MimironBurstSector GetMimironClumpBandSector(PlayerbotAI* botAI, Player* bot, Unit* vx001)
+{
+    MimironBurstSector sector = GetMimironOtherClumpSector(botAI, bot, vx001);
+    if (!sector.valid)
+        return sector;
+
+    float const pi = static_cast<float>(M_PI);
+    float const back = Position::NormalizeOrientation(GetMimironWedgeCentreline(botAI, bot) + pi);
+    float off = Position::NormalizeOrientation(sector.centre - back);
+    if (off > pi)
+        off -= 2.0f * pi;
+
+    float const flank = pi - ULDUAR_MIMIRON_PHASE3_WEDGE_HALF_ANGLE - ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE;
+    float const inner = ULDUAR_MIMIRON_RAPID_BURST_HALF_ANGLE;
+    sector.centre = Position::NormalizeOrientation(back + (off >= 0.0f ? 1.0f : -1.0f) * (flank - inner) / 2.0f);
+    sector.halfWidth = (flank + inner) / 2.0f;
+    return sector;
+}
+
 bool IsMimironSpotInSector(Unit* vx001, MimironBurstSector const& sector, Position const& dest)
 {
     if (!vx001 || !sector.valid)
