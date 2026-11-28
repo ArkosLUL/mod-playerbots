@@ -35,7 +35,8 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, and the shared fixture shows every
+focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
+burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -7291,6 +7292,108 @@ class SpiderFrenzy(unittest.TestCase):
                       " gap(s), median 0.30 s\n", text)
         self.assertIn("other's: 8-10 8/8, 14-16 0/10\n", text)
         self.assertIn("    0:09.000 Bulwark        side 0 P1    most 3, load 9.3, 40.0k\n", text)
+
+
+SISIDE0, SISIDE1, SIMAIN, SIPAL = range(9991, 9995)
+SIBOSS = CREATURE | 2501
+SIB1, SIB2, SIB3, SIB4 = (CREATURE | n for n in range(2502, 2506))
+SPELL_HOJ = 10308
+
+
+def standin_snap(when: int) -> dict:
+    main_hp = 40.0 if 15000 <= when < 15500 else 100.0
+    units = [[SISIDE0, 720.0, 120.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SISIDE1, 760.0, 120.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SIMAIN, 740.0, 140.0, Z, 0.0, main_hp, 100.0, 0, 0, 0, 0, 0],
+             [SIPAL, 742.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SIBOSS, 740.0, 130.0, Z, 0.0, 80.0, 0.0, SIMAIN, 0, 0, 0, 0]]
+    if 26000 <= when < 28000:
+        targets = {SIB1: SISIDE0, SIB2: SISIDE0, SIB3: SISIDE0, SIB4: SISIDE0}
+    elif 12000 <= when < 20000:
+        targets = {SIB1: SIMAIN, SIB2: SIMAIN, SIB3: SISIDE0, SIB4: SISIDE0}
+    else:
+        targets = {SIB1: SISIDE1, SIB2: SISIDE1, SIB3: SISIDE0, SIB4: SISIDE0}
+    hp = {SIB1: 60.0, SIB2: 50.0, SIB3: 90.0, SIB4: 90.0}
+    units += [[guid, 741.0, 141.0, Z, 0.0, hp[guid], 0.0, victim, 0, 0, 0, 0] for guid, victim in targets.items()]
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def standin_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700200000, "map": ab.MAP_TOC, "inst": 19, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": SISIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": SISIDE1, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": SIMAIN, "n": "Ecoterrorist", "r": "tank", "c": 11, "h": 0},
+                    {"g": SIPAL, "n": "Mighty", "r": "melee", "c": 2, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": SIBOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (SIB1, SIB2, SIB3, SIB4)),
+        {"t": 0, "e": "spell", "sp": SPELL_HOJ, "n": "Hammer of Justice"},
+        note(0, SISIDE0, "anub.phase", 1),
+        note(10000, SISIDE0, "anub.phase", 2),
+        note(30000, SISIDE0, "anub.phase", 1),
+        note(0, SISIDE0, "anub.side0", SISIDE0),
+        note(0, SISIDE0, "anub.side1", SISIDE1),
+        note(0, SISIDE0, ab.STANDIN, -1),
+        note(12000, SISIDE0, ab.STANDIN, 1),
+        note(20000, SISIDE0, ab.STANDIN, -1),
+        note(25000, SISIDE0, ab.STANDIN, 0),
+        note(30000, SISIDE0, ab.STANDIN, -1),
+        note(16400, SIPAL, "anub.stunner", 1),
+        note(16800, SIPAL, "anub.stunner", 0),
+        {"t": 14000, "e": "cast", "s": SIB1, "sp": ab.SUBMERGE_CAST, "ct": 2000},
+        {"t": 16000, "e": "cast", "s": SIB1, "sp": ab.SUBMERGE_UNDER, "ct": 2000},
+        {"t": 16000, "e": "cast", "s": SIB2, "sp": ab.SUBMERGE_CAST, "ct": 2000},
+        {"t": 16490, "e": "act", "g": SIPAL, "a": ab.SUBMERGE_STUN_ACTION, "rel": 93.1, "vd": "OK"},
+        {"t": 16500, "e": "cast", "s": SIPAL, "sp": SPELL_HOJ, "tgt": SIB2},
+        {"t": 33000, "e": "death", "g": SIMAIN, "killer": SIBOSS, "x": 740.0, "y": 140.0, "z": Z,
+         "blow": [SIBOSS, 20000]},
+        {"t": 36000, "e": "end", "out": "wipe"},
+    ]
+    records += [standin_snap(when) for when in range(0, 36000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class StandInAndSubmergeCasts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_19_anub-arak_1789700200.ndjson", standin_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_submerge_cast_reads_under_or_stopped_and_the_stuns_at_it(self):
+        self.assertEqual(ab.submerge_casts(self.trace),
+                         [{"t": 14000, "guid": SIB1, "phase": "P2", "hp": 60.0, "under": True, "stuns": [],
+                           "acts": 0},
+                          {"t": 16000, "guid": SIB2, "phase": "P2", "hp": 50.0, "under": False,
+                           "stuns": [(SIPAL, "Hammer of Justice")], "acts": 1}])
+
+    def test_a_stand_in_reads_its_end_the_burrowers_on_each_tank_and_the_main_tank(self):
+        self.assertEqual([(row["side"], row["start"], row["stop"], row["phase"], row["ended"], row["main"],
+                           row["on_main"], row["on_other"], row["low"], row["died"])
+                          for row in ab.standin_spans(self.trace)],
+                         [(1, 12000, 20000, "P2", "released", SIMAIN, 2, 2, 40.0, None),
+                          (0, 25000, 30000, "P2", "emerge", SIMAIN, 0, 2, 100.0, 33000)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_subcasts(self.trace)
+            ab.show_standin(self.trace)
+        text = out.getvalue()
+        self.assertIn("\n    P2    2 cast, 1 under, 1 stopped, 1 stunned, 1 act(s), 0.4 back\n", text)
+        self.assertIn("  ever held Submerge stun duty: Mighty\n", text)
+        self.assertIn("    0:16.000 P2    #2503   50% stopped; stuns Mighty Hammer of Justice\n", text)
+        self.assertIn("    P2    0:12.000  side 1    8.0 s  released  Ecoterrorist most 2, other side most 2,"
+                      " low 40%, alive\n", text)
+        self.assertIn("    P2    0:25.000  side 0    5.0 s  emerge    Ecoterrorist most 0, other side most 2,"
+                      " low 100%, dead 0:33.000\n", text)
+        self.assertIn("  3 or more burrowers on one side tank while he was down: 0:26.000-0:27.500 Bulwark 4\n",
+                      text)
 
 
 if __name__ == "__main__":

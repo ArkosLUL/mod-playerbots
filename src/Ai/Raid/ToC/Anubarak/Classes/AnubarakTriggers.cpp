@@ -91,6 +91,11 @@ bool AnubarakBurrowerCastingShadowStrikeTrigger::IsActive()
     return AnubarakEngaged(botAI) && GetAnubarakShadowStrikeDuty(bot);
 }
 
+bool AnubarakBurrowerCastingSubmergeTrigger::IsActive()
+{
+    return AnubarakEngaged(botAI) && GetAnubarakSubmergeDuty(bot);
+}
+
 bool AnubarakLeechingSwarmOnTankTrigger::IsActive() { return AnubarakSwarmTankDefensiveDue(botAI, bot); }
 
 bool AnubarakRangedShouldSeedPermafrostTrigger::IsActive()

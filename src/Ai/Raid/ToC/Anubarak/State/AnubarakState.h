@@ -305,6 +305,7 @@ struct AnubarakState
     RaidObs::ObsValue<ObjectGuid> focus1{"anub.focus1"};
     RaidObs::ObsValue<ObjectGuid> side0{"anub.side0"};
     RaidObs::ObsValue<ObjectGuid> side1{"anub.side1"};
+    RaidObs::ObsValue<int> standIn{"anub.standin", -1};
     RaidObs::ObsValue<uint32> wave{"anub.wave"};
     RaidObs::ObsValue<uint32> grip{"anub.grip"};
     RaidObs::ObsGuidMap<uint32> burrowerSide{"anub.bside"};

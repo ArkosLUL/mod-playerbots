@@ -88,6 +88,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AnubarakStunSubmergeAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak stun burrower submerge";
+
+    AnubarakStunSubmergeAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
 class AnubarakTankDefensiveAction : public Action
 {
 public:

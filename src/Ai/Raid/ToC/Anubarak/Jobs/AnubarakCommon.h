@@ -36,6 +36,7 @@ inline constexpr uint32 SPELL_PERMAFROST = 66193;
 inline constexpr uint32 SPELL_PERMAFROST_MODEL = 66185;
 inline constexpr uint32 SPELL_PENETRATING_COLD = 66013;
 inline constexpr uint32 SPELL_SHADOW_STRIKE = 66134;
+inline constexpr uint32 SPELL_BURROWER_SUBMERGE = 67322;
 inline constexpr uint32 SPELL_EXPOSE_WEAKNESS = 67721;
 inline constexpr uint32 SPELL_DEATH_GRIP = 49576;
 
@@ -116,6 +117,7 @@ inline constexpr float ANUBARAK_SPIKE_LANE_HALF_WIDTH_FAST = 10.0f;
 inline constexpr float ANUBARAK_SPIKE_LANE_CLEARANCE_FAST = 12.0f;
 inline constexpr float ANUBARAK_SPIKE_DODGE_SEARCH = 30.0f;
 inline constexpr float ANUBARAK_INTERRUPT_RANGE = 30.0f;
+inline constexpr float ANUBARAK_SPELL_REACH_MARGIN = 2.0f;
 inline constexpr int32 ANUBARAK_SUBMERGE_PREP_LEFT_MS = 15000;
 
 inline constexpr float ANUBARAK_DRAG_START = 8.0f;
@@ -257,7 +259,10 @@ int32 SurfacedLeftMs(AnubarakState const& state, uint32 now);
 float SurfacedLeftS(AnubarakState const& state, uint32 now);
 ObjectGuid FirstBotSideTank(Player* bot, ObjectGuid const sides[2]);
 ObjectGuid PickupGuid(Player* bot, AnubarakState const& state);
+ObjectGuid SideHolderGuid(AnubarakState const& state, uint8 side);
+Player* UsableTank(Player* bot, AnubarakState const& state, ObjectGuid const& guid);
 Player* UsableSideTank(Player* bot, AnubarakState const& state, uint8 side);
+bool AnubarakSpellInReach(PlayerbotAI* botAI, Player* bot, Unit* target, char const* spell, float& stop);
 bool IsAnubarakSurfaced(AnubarakPhase phase);
 
 template <typename Fn>

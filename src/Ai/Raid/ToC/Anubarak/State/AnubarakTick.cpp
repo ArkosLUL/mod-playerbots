@@ -100,6 +100,7 @@ void ClearPullLatches(AnubarakState& state)
     state.mainTank.Clear();
     state.sideTanks[0].Clear();
     state.sideTanks[1].Clear();
+    state.standIn = -1;
     state.humanSwapValid = false;
     state.deadSideTanks.clear();
     state.patch0 = ObjectGuid::Empty;
@@ -610,6 +611,21 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
     }
 }
 
+void TrackStandIn(Player* bot, AnubarakState& state)
+{
+    int standIn = -1;
+    Player* main = UsableTank(bot, state, state.mainTank);
+    if (state.phaseValue == AnubarakPhase::Submerged && AnubarakHeroic(bot) && main && IsAnubarakTankPlayer(main))
+    {
+        bool const usable[2] = {UsableTank(bot, state, state.sideTanks[0]) != nullptr,
+                                UsableTank(bot, state, state.sideTanks[1]) != nullptr};
+        if (usable[0] != usable[1])
+            standIn = usable[0] ? 1 : 0;
+    }
+
+    state.standIn = standIn;
+}
+
 void TrackLateWave(Player* bot, AnubarakState& state)
 {
     bool const leave = state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) &&
@@ -931,6 +947,7 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     FollowHumanSideTank(bot, *state, spheres, placed, now);
     state->side0 = state->sideTanks[0];
     state->side1 = state->sideTanks[1];
+    TrackStandIn(bot, *state);
 
     ObjectGuid const held[2] = {state->patch0.Get(), state->patch1.Get()};
     Position const spots[2] = {SideSpot(*state, spheres, held, 0), SideSpot(*state, spheres, held, 1)};
