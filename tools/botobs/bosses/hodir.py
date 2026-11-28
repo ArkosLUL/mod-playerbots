@@ -161,6 +161,8 @@ RATE_MIN_MS = 5000
 AGGRO_SINCE_MS = 5000
 AGGRO_DEATH_MS = 12000
 AGGRO_BLOWS = ("Hodir melee", "Frozen Blows swing")
+STEP_OUT = "hodir threat step out"
+STEP_OUT_GAP_MS = 2000
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 
@@ -777,6 +779,20 @@ def placed_by(stand: str | None, sheltering: bool, carrying: bool, gather: str |
     if gather in ("walk", "in"):
         return "gather"
     return stand or "?"
+
+
+def step_out_runs(times: list[int], gap: int = STEP_OUT_GAP_MS) -> list[tuple[int, int]]:
+    runs: list[list[int]] = []
+    for when in sorted(times):
+        if runs and when - runs[-1][1] <= gap:
+            runs[-1][1] = when
+        else:
+            runs.append([when, when])
+    return [(start, stop) for start, stop in runs]
+
+
+def stepped_out_before(runs: list[tuple[int, int]], when: int, within: int = AGGRO_DEATH_MS) -> int | None:
+    return max((start for start, _ in runs if 0 <= when - start <= within), default=None)
 
 
 def stand_shares(samples: list[tuple[int, str]]) -> tuple[int, list[tuple[str, float]]]:
@@ -2062,6 +2078,19 @@ def show_aggro(trace: Trace) -> None:
                       if death["g"] == guid and 0 <= death["t"] - when <= AGGRO_DEATH_MS), None)
         return f"  died {clock(death['t'])}" if death else ""
 
+    acted: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("a") == STEP_OUT and 0 <= rec["t"] < end:
+            acted[rec["g"]].append(rec["t"])
+    step_outs = {guid: step_out_runs(times) for guid, times in acted.items()}
+    share_marks: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "hodir.stepout"):
+        share_marks[rec["g"]].append((rec["t"], str(rec.get("txt", ""))))
+
+    def stepped(guid: int, when: int) -> str:
+        start = stepped_out_before(step_outs.get(guid, []), when)
+        return f"  stepped out {clock(start)}" if start is not None else ""
+
     roles = collections.Counter(trace.role(target) for _, _, target in turns)
     lost = {target for start, _, target in turns if died_by(target, start)}
     print(f"  turned on a raider {len(turns)} times: {role_split(roles) or 'none'}; {len(lost)} raider(s) died within"
@@ -2071,7 +2100,23 @@ def show_aggro(trace: Trace) -> None:
         stand = placed(target, start)
         print(f"    {clock(start)}  {trace.name(target):10} {trace.role(target):6} {classes.get(target, '?'):12}"
               f" {'?' if yards is None else f'{yards:4.1f}'} yd  for {(stop - start) / 1000:4.1f}s"
-              + (f"  stand {stand}" if stand != "?" else "") + died_by(target, start))
+              + (f"  stand {stand}" if stand != "?" else "") + stepped(target, start) + died_by(target, start))
+
+    runs = [(start, guid) for guid, spans in step_outs.items() for start, _ in spans]
+    froms = collections.Counter(placed(guid, start - SNAPSHOT_MS) for start, guid in runs)
+    noted = [mark_at(sorted(share_marks.get(guid, [])), start) for start, guid in runs]
+    numbers = sorted(float(share.rstrip("%")) for share in noted if share and share.rstrip("%").isdigit())
+    kept = collections.Counter()
+    for rec in notes(trace, "hodir.gather"):
+        if rec.get("txt") == "threat":
+            kept["rally"] += 1
+    for rec in notes(trace, "hodir.starlight"):
+        if str(rec.get("txt", "")).endswith("threat"):
+            kept["starlight"] += 1
+    print(f"  stepped out {len(runs)} times by {len(step_outs)} bot(s)"
+          + (", from " + ", ".join(f"{stand} {count}" for stand, count in froms.most_common()) if runs else "")
+          + (f"; threat share median {statistics.median(numbers):.0f}%" if numbers else "")
+          + f"; kept off a Storm Cloud rally {kept['rally']}, a Starlight stand {kept['starlight']}")
 
     between = [death for death in deaths
                if death_mechanic(death) in AGGRO_BLOWS and trace.role(death["g"]) not in ("tank", "?")

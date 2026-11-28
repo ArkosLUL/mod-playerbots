@@ -94,6 +94,19 @@ public:
     bool Execute(Event event) override;
 };
 
+class HodirThreatStepOutAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "hodir threat step out";
+
+    HodirThreatStepOutAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+
+private:
+    Position _dest;
+    float _destDist = 0.0f;
+};
+
 class HodirRedirectThreatAction : public RaidRedirectThreatAction
 {
 public:

@@ -219,14 +219,13 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
                   return left->GetGUID() < right->GetGUID();
               });
 
-    bool const earlyIced = std::any_of(blocks.begin(), blocks.end(),
-                                       [](Creature* block)
-                                       {
-                                           HodirHelperKind const kind = GetHodirHelperKind(block);
-                                           return kind == HodirHelperKind::Mage || kind == HodirHelperKind::Shaman;
-                                       });
+    bool const mageIced = std::any_of(blocks.begin(), blocks.end(), [](Creature* block)
+                                      { return GetHodirHelperKind(block) == HodirHelperKind::Mage; });
+    bool const earlyIced = mageIced || std::any_of(blocks.begin(), blocks.end(), [](Creature* block)
+                                                   { return GetHodirHelperKind(block) == HodirHelperKind::Shaman; });
 
     std::vector<Creature*> seats;
+    size_t shamanSeats = 0;
     for (Creature* block : blocks)
     {
         HodirHelperKind const kind = GetHodirHelperKind(block);
@@ -236,14 +235,20 @@ Unit* GetHodirAssignedHelperBlock(PlayerbotAI* botAI, Player* bot)
                                                               : 1;
         for (uint32 i = 0; i < want; ++i)
             seats.push_back(block);
+
+        if (kind == HodirHelperKind::Shaman)
+            shamanSeats += want;
     }
 
     size_t const total = candidates.size();
+    size_t const floorBudget =
+        total > ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE ? total - ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE : 1;
     size_t budget = std::min<size_t>(
         earlyIced ? ULDUAR_HODIR_HELPER_BLOCK_BREAKERS : ULDUAR_HODIR_LATE_BLOCK_BREAKERS, seats.size());
     if (!earlyIced || !PlayerbotAI::IsRanged(bot))
-        budget = std::min<size_t>(
-            budget, total > ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE ? total - ULDUAR_HODIR_HELPER_BLOCK_MIN_FREE : 1);
+        budget = std::min(budget, floorBudget);
+    else if (!mageIced)
+        budget = std::min(budget, std::max(floorBudget, shamanSeats));
 
     std::vector<Position> spots(total);
     for (size_t i = 0; i < total; ++i)

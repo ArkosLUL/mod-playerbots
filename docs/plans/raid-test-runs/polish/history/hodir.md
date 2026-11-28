@@ -1306,3 +1306,86 @@ size; hard mode is only the timer. A player dealer is latched and counted like a
 before.
 
 **Shared code touched:** none (`tests/test_botobs.py` gains a Hodir test only).
+
+## Round 17 (2026-11-28, on Custom 1843b6881)
+
+**Data.** `window63-hodir-25n-job1.md` and `window63-hodir-10n-job2.md` (session scratchpad `window63/window63/`),
+both after `e976e0bd8`, 30 of 30 valid each, map update 214-218 ms. All 60 traces and window 61 / 61b's 60 read with
+`--summary --pace --storm --blocks --rates`; `--aggro` (new) on all 120; `--deaths --tanks --hold --walk` on the
+death pulls. Deaths per pull, 25n: uld6 1 (bear swing 1:13), uld9 1 (destro warlock, his melee 0:59.7), uld28 2
+(blood DK swings 1:18, 2:04), uld18 1 (fire mage swing 1:08.3), uld27 1 (bear swing 2:03), the rest 0. 10n: uld6 1
+(bear swing 1:15), uld9 2 (affliction warlock swing 1:04.9, hunter tick 2:59), uld27 3 (bear swing 2:57, healer
+tick 2:59, warlock melee 3:06 after it), uld13 1 (melee Biting Cold 3:01), the rest 0.
+
+**Stop rules.** Not polished: 25n C kept the cache 5 of 10, the 10n check A 5, B 4, C 4 (every pool valid, all 60
+clean kills). Not stuck: the 10-man cache had R15 and R16 and goes to the user (Q1), not a third pick.
+
+**Verdict on R16** (w63 against w61 / w61b, per composition):
+- 10n breakers (medians A/B/C): last mage free in cycle 1 14.5/15.8/15.9 → 9.5/9.4/8.6 s, cycles 2-3 9-13 → 5-7;
+  last shaman 23.9/22.1/25.0 → 14.6/14.4/14.2, then 16-24 → 9-13 (sized ~5 / ~9); clouds before 3:00 3.5-3.7 →
+  5.1-5.6. Held.
+- 10n fill: 4.1/6.0/4.5 latches a pull, 3.0/5.0/3.9 buffed; timed out with charges left 58 of 113 → 56 of 163;
+  dealers' Storm Power 2.2 → 2.75 a cloud, 20-22% → 36-46% of their time. Held. Pace mean +7k (sized +5-9k).
+- 25n fill: 12.7/11.6/13.4 latches a pull, 69/66/75% buffed (not `none`); timed out 60 of 314 → 31 of 301; Storm
+  Power share 46.3/47.3/42.3 → 51.0/48.4/45.1%. Held; A and B, where only the fill changed, paced +9.6k / +5.7k.
+- 25n C breakers (7 → 8 early): helper ice 125 → 142 bot-seconds a cycle (A 132 → 130, B 123 → 125), all of it
+  after both mages were free (56 → 70) while shaman blocks were up, i.e. on the second druid block; last shaman
+  free 19.0/14.3/15.8 → 18.2/15.0/16.2 s, unchanged. ~51 ranged bot-seconds a pull at ~15k on him: ~0.75 M, ~3-4k
+  over 0-3:00 less an earlier second Starlight.
+
+**What cost C its cache** (the user's question): not the fill; the eighth breaker ~3-4k, enough for uld24 (1.1k
+short) only. C's mean pace held (240.6 → 240.9k), its median fell 248.0 → 238.2k: w61's two misses were outliers
+(207.6k, 183.8k), w63's five sit 1.1-18.9k short. uld9 (18.9k) and uld18 (16.4k) each lost a ranged at ~1:00 to a
+threat pull (~10k each, plus his walk off the hold), uld27 its bear at 2:03. One build, so no regression called.
+
+**Failures ranked** (all 60 pulls): Frozen Blows swings on the off-tank 6, ranged threat pulls 3, the late 10-man
+tick 2, Biting Cold 1, melee after a tank death 1. The off-tank deaths came in clean kills, 3 of their 5 pulls kept
+the cache, and their remaining lever is option (b), which taunt DR caps (fight model): not re-proposed. Picked: the
+ranged threat pulls, every one in a cache miss.
+
+**Root cause: ranged stand inside his 10.33 yd melee range, where 110% pulls him** (`ThreatManager::ReselectVictim`,
+`ThreatManager.cpp:690-697`). `--aggro` over w61-w63: ranged in his reach 127-165 bot-seconds a pull at 25 (w61),
+156-181 (w63, C highest with its eighth breaker), 36-44 / 49-72 at 10; by stand at 25 block 36-38% (the position
+node stands down for breakers, R5), Starlight 21-23% (mostly 3-9 yd from him: he walked onto them), shelter 15%,
+cloud or gather walks 11-13%; at 10 shelter 24-33%, block 15-31%, Starlight 16-25%. 24 of the 27 times he turned on a
+ranged after 0:05 with both tanks up began inside 10.5 yd, 21 on warlocks; 8 of all 30 ranged turns began in the
+shelter during the cast. Deaths:
+- 25n uld9 (`603_9_hodir_1795863201`): destro warlock carrying a cloud walked its rally (`hodir spread storm cloud`
+  0:59.09) to 8.6 yd of him; one 27,354 melee hit at 0:59.726, between two snapshots on the paladin.
+- 25n uld18 (`603_18_hodir_1795863213`): fire mage breaking a block, still while he came 27.7 → 1.4 yd (0:58-1:01);
+  turned on at 1:08.07 at 3.4 yd, swing 1:08.28.
+- 10n uld9 (`603_82_hodir_1795863445`): affliction warlock in the shelter through the first cast (0:48.7-0:57.7,
+  `hodir move snowpacked icicle` 0:52.6), 10.2-10.4 yd off, turned on at 0:53.2 and 0:56.25 (Storm Power 0:56.26),
+  held 8.8 s; taunts at 1:01.4-1:02.9, after three at 0:53.3-0:53.9, never took him off; swing 1:04.91. Taunt
+  DR: his `flags_extra` 524289 carries 0x80000 (`data/sql/base/db_world/creature_template.sql:26403`; no update
+  clears it).
+
+**Classification: plan changes** (where ranged stand, a threat rule), so no strategy code. Reader: `--aggro`
+(`turned_on`, `mark_at`, `placed_by`, `stand_shares`, tested). Boss doc: breaker and fill paragraphs, § Pace 10-man,
+reader paragraph, Still open (threat pulls, taunt DR); `raid-mechanics-lessons.md` names Hodir among the taunt-DR
+bosses.
+
+**Questions (user).**
+1. *The 10-man cache (your R15 Q3).* R16 nearly doubled the 10-man's Storm Power, and kills now keep the cache
+   5 / 4 / 4 of 10, at the line you set. The 17 misses are a median 3.1k short, and what is left sits in the
+   roster, not in Hodir's code. (a) waive the cache for the 10-man check (it passes on clean kills, 30 of 30);
+   (b) change the 10-man DPS pick (outside Hodir: Replenishment, a mage that keeps mana). *Recommended: (a).*
+2. *C's eighth breaker.* At 25 R16 changed only C (9 ranged: 8 early breakers, not 7). The eighth breaks the second
+   druid block while shaman blocks are up and frees no shaman sooner, ~3-4k. (a) keep; (b) once both mages are free,
+   breakers past the two-on-him floor take only shaman seats: C goes back to 7 there, nothing changes at 10 or in A
+   and B. *Recommended: (b).*
+3. *Ranged inside his melee range.* 110% of the tank's threat pulls him there, and rescue taunts can meet his taunt
+   DR; three deaths in w63, all in cache misses. (a) keep; (b) a ranged bot inside his melee range + 2 yd holding
+   90%+ of the top tank's threat on him steps out to the nearest spot outside it that still reaches its target,
+   breakers and Starlight stands included; (c) the same for every ranged, whatever its threat. Neither reaches the
+   shelter, where a bot that steps out during the cast is frozen: 8 of the 30 ranged turns over w61-w63 began
+   there, w63's 10-man death among them. *Recommended: (b)*: only the dealers near the top pay the walk, and
+   warlocks were 21 of 27 turns.
+
+**Next window should show:** no Hodir strategy change; a window on this code re-reads C's 25n cache on a second
+build sample and tests nothing new.
+
+**10/25, modes, player.** Nothing built; Q2 and Q3 read who is present (seats, threat), and a player's own
+position and threat stay the player's.
+
+**Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests; `raid-mechanics-lessons.md` one name).

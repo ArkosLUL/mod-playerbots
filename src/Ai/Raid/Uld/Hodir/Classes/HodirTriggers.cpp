@@ -7,6 +7,7 @@
 #include "HodirStorm.h"
 #include "HodirTanks.h"
 #include "HodirTargets.h"
+#include "HodirThreat.h"
 
 using namespace UldHodir;
 
@@ -27,6 +28,8 @@ bool HodirFrozenBlowsSwapTrigger::IsActive() { return IsHodirFrozenBlowsSwapDue(
 bool HodirTankDefensiveTrigger::IsActive() { return GetHodirTankDefensive(botAI, bot, "hodir.defensive") != 0; }
 
 bool HodirRedirectThreatTrigger::IsActive() { return IsHodirRedirectDue(botAI, bot); }
+
+bool HodirThreatStepOutTrigger::IsActive() { return IsHodirThreatStepOutDue(botAI, bot); }
 
 bool HodirSpreadStormCloudTrigger::IsActive() { return IsHodirStormCloudSpreadDue(botAI, bot); }
 

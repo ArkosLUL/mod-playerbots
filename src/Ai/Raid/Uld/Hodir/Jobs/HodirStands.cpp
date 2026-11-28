@@ -28,6 +28,7 @@
 #include "HodirState.h"
 #include "HodirStorm.h"
 #include "HodirTanks.h"
+#include "HodirThreat.h"
 
 using namespace EncounterHelpers;
 
@@ -67,6 +68,9 @@ static bool FindHodirStarlightStand(PlayerbotAI* botAI, Player* bot, Position& o
             float const gap = stand.GetExactDist2d(hodir);
             if (gap < hodir->GetMeleeRange(bot) || gap > ULDUAR_HODIR_CASTER_MAX_BOSS_GAP)
                 return "noreach";
+
+            if (IsHodirThreatKeptOut(botAI, bot, stand))
+                return "threat";
         }
 
         return nullptr;

@@ -27,6 +27,7 @@ struct HodirStormGather
 };
 
 Position const* SeedHodirStormRally(HodirState& state, Player* bot, Player* carrier);
+void PushHodirStormRallyOutOfReach(HodirState& state, PlayerbotAI* botAI, Player* bot);
 void LatchHodirStormReceivers(HodirState& state, Player* bot);
 
 bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out);

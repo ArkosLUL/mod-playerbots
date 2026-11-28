@@ -84,6 +84,8 @@ void DefineHodir(EncounterBuilder& e)
 
     e.Node<HodirRedirectThreatTrigger, HodirRedirectThreatAction>(ACTION_RAID + 4);
 
+    e.Node<HodirThreatStepOutTrigger, HodirThreatStepOutAction>(ACTION_RAID + 4, EncounterRow::Mover);
+
     e.Node<HodirSetDpsPriorityTrigger, HodirSetDpsPriorityAction>(ACTION_RAID + 3);
     e.Node<HodirSpreadStormCloudTrigger, HodirSpreadStormCloudAction>(ACTION_RAID + 2, EncounterRow::Mover);
     e.Node<HodirCollectStormPowerTrigger, HodirCollectStormPowerAction>(ACTION_RAID + 2, EncounterRow::Mover);

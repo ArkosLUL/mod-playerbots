@@ -7,6 +7,7 @@
 #include "HodirStorm.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <string>
 #include <vector>
@@ -22,6 +23,7 @@
 #include "SpellMgr.h"
 #include "HodirCommon.h"
 #include "HodirState.h"
+#include "HodirThreat.h"
 
 using namespace EncounterHelpers;
 
@@ -59,6 +61,30 @@ Position const* SeedHodirStormRally(HodirState& state, Player* bot, Player* carr
     }
 
     return &entry.rally;
+}
+
+void PushHodirStormRallyOutOfReach(HodirState& state, PlayerbotAI* botAI, Player* bot)
+{
+    Aura* cloud = HodirStormCloudOn(bot);
+    Unit* hodir = cloud ? GetHodir(botAI) : nullptr;
+    if (!hodir)
+        return;
+
+    auto const entry = state.stormRally.find(bot->GetGUID());
+    if (entry == state.stormRally.end() || entry->second.applied != cloud->GetApplyTime() ||
+        !IsHodirThreatKeptOut(botAI, bot, entry->second.rally))
+        return;
+
+    Position const rally = entry->second.rally;
+    Position const from =
+        hodir->GetExactDist2d(&rally) < ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK ? bot->GetPosition() : rally;
+    float const bearing =
+        std::atan2(from.GetPositionY() - hodir->GetPositionY(), from.GetPositionX() - hodir->GetPositionX());
+
+    float const out = hodir->GetMeleeRange(bot) + ULDUAR_HODIR_THREAT_STEP_OUT_CLEAR;
+    entry->second.rally = ValidateStaticFloorPoint(
+        bot, Position(hodir->GetPositionX() + std::cos(bearing) * out, hodir->GetPositionY() + std::sin(bearing) * out,
+                      rally.GetPositionZ()));
 }
 
 bool GetHodirStormCloudRally(Player* bot, Player* carrier, Position& out)
@@ -236,7 +262,7 @@ int32 GetHodirStormGatherCastSlackMs(PlayerbotAI* botAI, Player* bot)
     HodirStormGather gather;
     if (!GetHodirStormGather(botAI, bot, gather) || gather.dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_RELEASE ||
         gather.msToPulse <= -ULDUAR_HODIR_STORM_GATHER_HOLD_MS || bot->HasUnitState(UNIT_STATE_ROOT) ||
-        IsHodirFlashFreezeIncoming(botAI))
+        IsHodirFlashFreezeIncoming(botAI) || IsHodirThreatKeptOut(botAI, bot, gather.rally))
         return std::numeric_limits<int32>::max();
 
     return std::max(gather.msToWalk, 0);
@@ -258,16 +284,18 @@ bool IsHodirStormCollectDue(PlayerbotAI* botAI, Player* bot)
     HodirStormGather gather;
     bool const receiver = GetHodirStormGather(botAI, bot, gather);
     bool const in = receiver && gather.dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_RELEASE;
+    bool const keptOut = receiver && !in && IsHodirThreatKeptOut(botAI, bot, gather.rally);
 
     if (RaidObs::Active())
     {
-        RaidObs::NoteDerived(bot, "hodir.gather",
-                             !receiver ? "none" : in ? "in" : gather.msToWalk > 0 ? "wait" : "walk");
+        RaidObs::NoteDerived(
+            bot, "hodir.gather",
+            !receiver ? "none" : in ? "in" : keptOut ? "threat" : gather.msToWalk > 0 ? "wait" : "walk");
         RaidObs::NoteDerived(bot, "hodir.receiver",
                              receiver ? RaidObs::DescribeAssignment(gather.carrier) : std::string("none"));
     }
 
-    if (!receiver || in || gather.msToWalk > 0)
+    if (!receiver || in || keptOut || gather.msToWalk > 0)
         return false;
 
     return !IsHodirWalkThroughLiveIcicle(bot, gather.rally,
