@@ -50,6 +50,7 @@ bool IsMimironSpotInFireBotSpray(MimironFirefighterHazards const& hazards, Posit
                                  float halfWidth);
 
 bool IsMimironSpotShockSafe(PlayerbotAI* botAI, Position const& dest);
+bool IsMimironLegShockSafe(Position const& from, Unit* leviathanMkII, Position const& dest);
 
 float GetMimironHolderRadius(PlayerbotAI* botAI, Player* bot);
 bool IsMimironSpotHolderSafe(float holderRadius, Position const& dest);

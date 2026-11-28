@@ -83,6 +83,8 @@ BOMB_FIRE_SWEEP = "frostbomb fire ok"
 BOMB_FAR_SWEEP = "frostbomb far ok"
 BOMB_LEAN = "frostbomb lean ok"
 P4_BOMB_DEATHS_MS = 20000
+SHOCK_REACH = radius("ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST")
+SHOCK_LEG_MS = 6000
 CLUMP_SCREEN_HALF = math.radians(45.0)
 CLUMP_BAND_INNER_DEG = 30.0
 CLUMP_BAND_OUTER_DEG = 90.0
@@ -822,6 +824,8 @@ def bomb_rows(trace: Trace) -> list[dict]:
             if str(rec.get("txt", "")).startswith(BOMB_LEAN):
                 lean_sweeps.append(rec["t"])
     heals = [guid for guid in roster if trace.role(guid) == "heal"]
+    mkii = guids_of_entry(trace, NPC_LEVIATHAN_MKII)
+    shock_hits = [rec for rec in trace.of("dmg") if rec.get("sp") == SPELL_SHOCK_BLAST and rec.get("d") in roster]
     pulse_hits = [rec for rec in trace.of("dmg") if rec.get("sp") in SPELL_HAND_PULSE and rec.get("d") in roster]
     pulse_deaths = [rec["t"] for rec in combat_deaths(trace) if any(
         hit["d"] == rec["g"] and 0 <= rec["t"] - hit["t"] <= PULSE_KILL_MS for hit in pulse_hits)]
@@ -852,8 +856,23 @@ def bomb_rows(trace: Trace) -> list[dict]:
                "wide_hits": 0, "sides": collections.Counter(), "band": 0, "fire_sweeps": 0, "far_sweeps": 0,
                "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0,
                "phase4": phase_at(spans, when).startswith("P4"), "leans": 0, "unreached": collections.Counter(),
-               "pulse_dead": 0, "fuse_pulses": 0, "fuse_victims": 0}
+               "pulse_dead": 0, "fuse_pulses": 0, "fuse_victims": 0, "shock_legs": 0, "shock_hits": 0}
         rows.append(row)
+        if row["phase4"]:
+            for rec in dodges:
+                if not when <= rec["t"] <= when + LANDING_MS + FUSE_MS:
+                    continue
+                units = samples.before(rec["t"])
+                unit = units.get(rec["g"])
+                chassis = next((units[guid] for guid in mkii if guid in units and living(units[guid])), None)
+                if not unit or not chassis:
+                    continue
+                start, centre = (unit[1], unit[2]), (chassis[1], chassis[2])
+                if (dist2(start, centre) >= SHOCK_REACH
+                        and off_segment(start, (rec["x"], rec["y"]), centre) < SHOCK_REACH):
+                    row["shock_legs"] += 1
+                    row["shock_hits"] += any(hit["d"] == rec["g"] and rec["t"] <= hit["t"] <= rec["t"] + SHOCK_LEG_MS
+                                             for hit in shock_hits)
         first = min((found for found in sampled.values() if when <= found[0] <= when + LANDING_MS),
                     default=None)
         if not first:
@@ -997,6 +1016,9 @@ def show_bomb(trace: Trace) -> None:
     for row in rows:
         if row["seen"] is None:
             print(f"  {clock(row['t'])}  cast, no bomb sampled after it")
+            if row["shock_legs"]:
+                print(f"            phase 4: escape legs into the MK II's Shock Blast reach {row['shock_legs']},"
+                      f" Shock Blast hits on them {row['shock_hits']}")
             continue
         inside = ", ".join(f"{role} {n}" for role, n in row["inside"].most_common())
         print(f"  {clock(row['t'])}  bomb {(row['seen'] - row['t']) / 1000:.1f} s after the cast; inside"
@@ -1029,7 +1051,8 @@ def show_bomb(trace: Trace) -> None:
             print(f"            phase 4: escapes leaning to the MK II's target {row['leans']}; out of every healer's"
                   f" reach at the blast: {unreached}; Hand Pulse over the fuse {row['fuse_pulses']} casts,"
                   f" {victims:.1f} hit a cast; Hand Pulse deaths in the {P4_BOMB_DEATHS_MS // 1000} s from"
-                  f" the cast {row['pulse_dead']}")
+                  f" the cast {row['pulse_dead']}; escape legs into the MK II's Shock Blast reach"
+                  f" {row['shock_legs']}, Shock Blast hits on them {row['shock_hits']}")
     print(f"\n  a walk-in is an accepted leg, any mover but the bomb's own escape, that ran deeper inside"
           f" {BOMB_STAND:.0f} yd of the bomb than the bot stood; an escape past {BOMB_WIDE_DEG} deg is a"
           f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts; a phase 2"
@@ -1042,7 +1065,9 @@ def show_bomb(trace: Trace) -> None:
           f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg;"
           f" a phase 4 leaning escape is a 'frostbomb lean ok' note, one whose fan centred on the bearing from the"
           f" bomb to the MK II's target (a lean fallback ran straight away), and a bot is out of reach with no other healer at {DRY_MANA_PCT:.0f}% mana"
-          f" within {HEAL_REACH} yd")
+          f" within {HEAL_REACH} yd; a leg into the MK II's Shock Blast reach is a phase 4 escape leg that starts"
+          f" {SHOCK_REACH:.0f} yd or more off the MK II and passes within {SHOCK_REACH:.0f} yd of it, and a hit on it"
+          f" a Shock Blast within {SHOCK_LEG_MS // 1000} s of the leg")
 
 
 # ---------------------------------------------------------------------------------------------- slots

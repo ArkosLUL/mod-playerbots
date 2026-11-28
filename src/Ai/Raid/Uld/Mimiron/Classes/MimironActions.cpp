@@ -130,6 +130,7 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
         vx001 ? GetMimironRapidBurstWindow(botAI, bot, vx001) : MimironRapidBurstWindow();
     MimironFirefighterHazards const hazards = GetMimironFirefighterHazards(botAI);
     bool const bombFlee = fallbackFrom && fallbackFrom->GetEntry() == NPC_FROST_BOMB;
+    Unit* const shockChassis = bombFlee ? GetMimironPhase4MkII(botAI, bot) : nullptr;
     MimironBurstSector const sector =
         sectorScreen && vx001 ? GetMimironOtherGroupSector(botAI, bot, vx001) : MimironBurstSector();
     MimironBurstSector const clump = !sectorScreen || !clumpScreen || !vx001 ? MimironBurstSector()
@@ -279,7 +280,8 @@ bool MimironFleeAction::FleeFan(Position const& from, Unit* fallbackFrom, float 
                     continue;
                 }
 
-                if (!IsMimironSpotShockSafe(botAI, dest))
+                if (!IsMimironSpotShockSafe(botAI, dest) ||
+                    !IsMimironLegShockSafe(bot->GetPosition(), shockChassis, dest))
                 {
                     ++refusedShock;
                     continue;

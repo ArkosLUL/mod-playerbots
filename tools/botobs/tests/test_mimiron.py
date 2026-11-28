@@ -464,10 +464,13 @@ class BombSidePull(unittest.TestCase):
 
 
 LATE_BOMB_HOME = {AGONY: (30.0, 0.0), TREE: (-40.0, 0.0), SHADOW: (60.0, 0.0), BULWARK: (-35.0, 0.0)}
+LATE_MKII = 4294970200
+LATE_MKII_SPOT = (-30.0, 20.0)
 
 
 def late_bomb_snap(when: int) -> dict:
-    rows = [[VX, 0.0, 0.0, 364.0, 0.0, 50.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
+    rows = [[VX, 0.0, 0.0, 364.0, 0.0, 50.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0],
+            [LATE_MKII, *LATE_MKII_SPOT, 364.0, 0.0, 50.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
     for guid, (x, y) in LATE_BOMB_HOME.items():
         dead = (guid == AGONY and when >= 15000) or (guid == BULWARK and when >= 23000)
         rows.append([guid, x, y, 364.0, 0.0, 0.0 if dead else 100.0, 80.0, VX, 0, 0, 0, 0, 0, 0.0])
@@ -484,8 +487,15 @@ def late_bomb_pull() -> list[dict]:
         {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
         {"t": 1, "e": "unit", "g": VX, "en": mm.NPC_VX001, "n": "VX-001", "b": 1},
         {"t": 1, "e": "unit", "g": BOMB, "en": mm.NPC_FROST_BOMB, "n": "Frost Bomb"},
+        {"t": 1, "e": "unit", "g": LATE_MKII, "en": mm.NPC_LEVIATHAN_MKII, "n": "Leviathan Mk II", "b": 1},
         {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "4"},
         {"t": 2000, "e": "cast", "s": VX, "sp": mm.SPELL_FROST_BOMB, "tgt": 0, "ct": 2000},
+        move(4800, TREE, mm.BOMB_DODGE, -40.0, 40.0),
+        {"t": 7500, "e": "dmg", "s": LATE_MKII, "d": TREE, "sp": mm.SPELL_SHOCK_BLAST, "a": 9000},
+        {"t": 7500, "e": "dmg", "s": LATE_MKII, "d": BULWARK, "sp": mm.SPELL_SHOCK_BLAST, "a": 9000},
+        {"t": 19000, "e": "cast", "s": VX, "sp": mm.SPELL_FROST_BOMB, "tgt": 0, "ct": 2000},
+        move(19500, SHADOW, mm.BOMB_DODGE, -20.0, 20.0),
+        {"t": 20000, "e": "dmg", "s": LATE_MKII, "d": SHADOW, "sp": mm.SPELL_SHOCK_BLAST, "a": 9000},
         {"t": 4500, "e": "note", "g": SHADOW, "k": "mimiron.flee", "txt": f"frostbomb lean ok +45 {refused}"},
         move(4500, SHADOW, mm.BOMB_DODGE, 60.0, 0.0),
         {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb ok +0 {refused}"},
@@ -540,7 +550,22 @@ class LateBombPull(unittest.TestCase):
             mm.show_bomb(self.trace)
         self.assertIn("phase 4: escapes leaning to the MK II's target 1; out of every healer's reach at the blast:"
                       " melee and tanks 1, the rest 1; Hand Pulse over the fuse 2 casts, 1.5 hit a cast; Hand Pulse"
-                      " deaths in the 20 s from the cast 1", out.getvalue())
+                      " deaths in the 20 s from the cast 1; escape legs into the MK II's Shock Blast reach 1, Shock"
+                      " Blast hits on them 1", out.getvalue())
+
+    def test_only_a_leg_from_outside_the_shock_reach_that_passes_inside_it_counts(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual((row["shock_legs"], row["shock_hits"]), (1, 1))
+
+    def test_a_bomb_the_snapshots_never_carried_still_counts_its_shock_legs(self):
+        row = mm.bomb_rows(self.trace)[1]
+        self.assertIsNone(row["seen"])
+        self.assertEqual((row["shock_legs"], row["shock_hits"]), (1, 1))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("0:19.000  cast, no bomb sampled after it\n            phase 4: escape legs into the MK II's"
+                      " Shock Blast reach 1, Shock Blast hits on them 1", out.getvalue())
 
 
 # A 1 to 2 handover from 11 s to 59 s: both bots hold 40 yd west, walk in from 46 s, and at phase 2

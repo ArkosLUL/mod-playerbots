@@ -3266,3 +3266,83 @@ that window's deaths and P2's per composition (63: 24 and 51). No rise in P2 Fro
 falls or stays. P1 13: one build.
 
 **Shared code:** none (Mimiron's flee fan and wedge sectors, reader and its test, findings doc, this log).
+
+## Round 33 (build after 75bd5a0f4, r32's code on core 36aa5ea3b)
+
+**Data:** window 64 (`window64-mimiron.md`, 30 valid pulls, one per pool; 64563, 64582 and opening
+Flames in all 30), windows 63 and 62 for the before side; traces `603_230`, `603_292`-`603_330` from its
+pulls table. Scratch `mim33/`: deaths by phase and mechanic, second-bomb escapes per composition, P4
+healers and Hand Pulse deaths, P4 mine kills by mover, each P4 bomb's split, a flee model of the lean
+variants. Reader `--bomb`, `--pulse`, `--mana`, `--p4pace`, `--mines`; postmortem `--bot`, `--track` on
+uld26 Ulebar, uld12 Uldgaa and Uldgaf.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld10 A | kill 6 | P2 burst; P3 2 sprays; P4 3 Hand Pulse 7:51-7:53, melee 45-52 yd off the chassis, no healer in reach |
+| uld16 A | kill 6 | P3 Flames; P4 mine, Shock Blast, 3 Hand Pulse 8:57 at 58-62 yd after the 8:43 bomb |
+| uld19 A | wipe 33 | P1 Shock Blast; P2 7 bursts 3:18-3:25; P4 180 s, mine; Berserk 24 |
+| uld14 B | wipe 31 | P2 3 (two healers Heat Wave 3:45); P3 4; P4 on 3 healers, two out 8:29, Hand Pulse 15 from 9:18 |
+| uld23 B | wipe 30 | P2 18 (a healer Flames 3:08, bursts 11, Heat Wave 4); P3 12 adds |
+| uld3 C | wipe 30 | P2 30 in 177 s: melee bursts and Flames 2:46-3:23, then healers and ranged 3:56-4:43 |
+| uld6 C | kill 10 | P2 healer burst; P3 3 Bomb Bots; P4 3 Hand Pulse melee, Shock Blast, Flames; P3b Flames |
+| uld12 C | kill 15 | P2 2; P4 13: a healer to a mine 8:03 (two out), the 8:43 bomb took the chassis 30 yd, 7 melee 9:00-9:04 with no healer in reach |
+| uld18 C | kill 6 | P1 Shock Blast; P4 bomb blast, 4 Hand Pulse melee 8:56-8:59 |
+| uld21 C | kill 9 | P1 Shock Blast; P2 2; P3 Junk Bot; P4 3 Hand Pulse melee 35-57 yd off the chassis, 2 Flames |
+
+The other 20 were clean (0-5). By phase before Berserk: P2 79 (A 19, B 22, C 38), P4 78 (A 10, B 34, C
+34), P3 34 (B 20), P1 5, H4 1.
+
+**Stop rules:** not polished (A 7, B 8, C 5). The P2 storm is stuck (r26, r28, r30, r32 under Q16, still
+first): left alone, no P2 code. Hand Pulse is not stuck (r21, here).
+
+**Verdict on r32: sorting held in B, partly in A, not in C; deaths did not fall.** Second bomb, melee
+and tank legs in their own band 63% (63: 41%; A 52 → 64%, B 27 → 70%, C 42 → 54%), `far` sweeps 98 of
+312. Clump gap under 60° in 11 of 26 bombs on the melee (13 of 20), median 70° (40°): A 4 of 8, B 1 of
+10, C 6 of 8 (median 24°: its far sweeps land inside the other clump's screen, 25 legs). Melee-carried
+bursts reaching both clumps 16 of 49 (29 of 48; B 0 of 14). Melee Rapid Burst deaths in the 16 s 11 (63:
+13, 62: 22; A 4, B 2, C 5), all deaths there 41 (25; A 15, B 12, C 14), the rise ranged and healers in
+uld3, uld19, uld23. P2 79 (51) with two P2 wipes: one build, no regression called.
+
+**Failure picked: a P4 Frost Bomb splits the raid from the walking chassis (bug).** P4 Hand Pulse 51
+before Berserk (63: 24); 29 came in the 20 s from a P4 bomb's cast (63: 14, 62: 26).
+
+- The MK II chases its target; VX-001 and the ACU ride it. A bomb within ~12 yd of the chassis catches
+  the tank, melee and front row; each flees straight away (`MimironFrostBombAction`,
+  `Classes/MimironActions.cpp:1332-1343`, no `toward`), so a bomb under the chassis sends them three
+  ways, and the chassis walks with the tank. The frost bomb guard and `none bomb` then hold the rest
+  where their escape left them until the blast (r13's design).
+- uld10 7:39 (bomb 9.3 yd off the chassis): tank north, chassis 47 yd north by 7:50; melee 40-56 yd off
+  it to the south-east; two healers with the chassis, two 46-49 yd off at −150°; 3 melee died 7:51-7:53
+  to Hand Pulse with no healer in reach. uld12 8:43: the tank's bomb leg (2774,2565) and Shock Blast leg
+  (2786,2571) took the chassis 30 yd east; healer Uldgaf's escape went west, then `frost bomb guard
+  killed reach spell` until 8:58; 7 melee died 9:00-9:04 with healers 41-49 yd away. uld26 7:56: Ulebar's
+  escape to (2727,2569) left him 46 yd off the chassis for 4 s, dead 8:02.
+- Per P4 bomb at the blast (`--bomb`, 67 bombs): 52 melee or tanks and 54 others out of every healer's
+  reach (63: 31 and 60; 62: 39 and 47); chassis over 20 yd in 17. Hand Pulse over the fuses 6.48 hit a
+  cast (63: 6.41).
+
+**Fix.** `GetMimironPhase4BombLean` (`Jobs/MimironDodges.cpp`): in P4, with the MK II alive, not
+repairing (`UNIT_FLAG_NON_ATTACKABLE`) and not rooted (the barrage), every bot but the MK II's target
+centres its bomb flee fan on the bearing from the bomb to that target; noted `frostbomb lean`. Same
+screens, the 90° cut and the fallbacks; P2 untouched. The MK II's target is whoever tanks it, a player
+included, so the code is the same with one; 10 and 25 alike; normal mode has no P4 bomb. Model (window
+64 positions, floor a 44 yd disc, no screens): out of reach at the blast 52 → 13 and 54 → 22, against
+6.4 → 8.3 bots inside a random Hand Pulse cone at the blast.
+
+**Reader:** `--bomb` adds a phase 4 line per P4 bomb: `frostbomb lean` escapes, out of every healer's
+reach at the blast (melee and tanks, the rest), Hand Pulse casts over the fuse and hits a cast, Hand
+Pulse deaths in the 20 s from the cast; four tests. Findings doc: "So a phase 4 bomb escape leans the
+way the chassis goes", the `flee` row and the `--bomb` paragraph.
+
+**Next window:** `frostbomb lean` notes on P4 bombs that catch the raid; at the blast melee and tanks out
+of reach well under 31-52 (model 13) and the rest under 47-60 (model 22); Hand Pulse deaths in the 20 s
+from a P4 bomb under 14-29, and P4 Hand Pulse before Berserk under 51 (63: 24), A's and C's kills with
+6-15 deaths clean. Costs to watch: hits a Hand Pulse cast over the fuse up from 6.4-6.5 (model ~8 at the
+blast), P4 mines (12) and Frost Bomb blasts (1) not up.
+
+**Questions for the user.** None.
+
+**Not picked.** P2: stuck. P4 mines 12 (Laser Barrage legs 6 of 12 kills): next if Hand Pulse falls.
+
+**Shared code:** none (Mimiron's dodges job, its frost bomb action and flee overload, reader and its
+test, findings doc, this log).
