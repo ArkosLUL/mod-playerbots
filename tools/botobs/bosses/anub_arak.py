@@ -128,7 +128,7 @@
                                      dealt with the humans' part, his loss, burrower health taken per wave
                                      with the wave that came up 35 s or less before its phase 1 ended marked,
                                      scarab health taken, and what is left of the raid's damage
-    anub_arak.py <file> --swarm     phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
+    anub_arak.py <file> --swarm      phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
                                      tank and non-tank health, the swarm on each and the healers' heals onto
                                      tanks, carriers and others; bot heals it cast onto a non-tank with no
                                      Penetrating Cold, a healer itself included; DPS bot samples on him, on burrowers up as it

@@ -204,7 +204,7 @@ health taken per phase and wave; burst auras per phase; the push's estimate
 against the real time to 30%.
 
 **Shared change.** `e976e0bd8` switched `BossStateGateOpen` to fight-only; ToC
-runs on `ToCGate` (`ToCEncounterGate.h:57`, no between-pulls member) and no ToC
+runs on `ToCGate` (`ToCEncounterGate.h:56`, no between-pulls member) and no ToC
 definition has a `BetweenPulls` item or `OnFightEnd`, so `ItemOpen` is
 `gate.open` and `NoteFightEnd` never runs for Anub'arak. Untouched; the drop is
 more three-submerge pulls (A 8, was 5).
