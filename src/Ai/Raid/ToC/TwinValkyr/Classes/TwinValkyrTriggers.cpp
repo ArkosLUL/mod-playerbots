@@ -26,7 +26,7 @@ constexpr uint32 SPELL_AUTO_SHOT = 75;
 bool WantsEssenceFor(PlayerbotAI* botAI, Player* bot, TwinEssenceReason reason)
 {
     TwinEssenceWant const want = GetWantedEssence(botAI);
-    return want.reason == reason && TwinEssenceGossipDue(bot, want);
+    return want.reason == reason && TwinEssenceClickDue(bot, want);
 }
 
 bool InAutoShotRange(Player* bot, Unit* target)

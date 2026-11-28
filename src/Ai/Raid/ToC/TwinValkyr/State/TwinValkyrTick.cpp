@@ -34,7 +34,6 @@ namespace ToCTwinValkyr
 {
 namespace
 {
-constexpr uint32 TWIN_ORB_SPENT_DISPLAY_ID = 11686;
 constexpr float TWIN_ARENA_SCAN_RADIUS = 100.0f;
 constexpr float TWIN_FETCH_CLOSING = 1.0f;
 constexpr uint8 TWIN_LUST_SPECIALS = 3;
@@ -79,9 +78,6 @@ void ScanArena(Creature* twin, TwinValkyrState& state)
             state.portals.push_back({creature->GetGUID(), colour, creature->GetPosition()});
             continue;
         }
-
-        if (creature->GetDisplayId() == TWIN_ORB_SPENT_DISPLAY_ID)
-            continue;
 
         TwinOrb orb;
         orb.guid = creature->GetGUID();

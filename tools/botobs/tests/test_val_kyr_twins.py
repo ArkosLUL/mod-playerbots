@@ -507,6 +507,104 @@ class Blasts(unittest.TestCase):
         self.assertIn("2 blast(s), median 1 bots hit, biggest 1 at 0:40.000", out.getvalue())
 
 
+LIGHT_ORB, DARK_ORB, SPAWNED_ORB = 7001, 7002, 7003
+
+
+def orb_row(guid: int, x: float, y: float) -> list:
+    return [guid, x, y, CZ, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0]
+
+
+def door_orb_pull() -> list[dict]:
+    records = door_pull() + [
+        {"t": 1, "e": "unit", "g": LIGHT_ORB, "en": vk.NPC_CONCENTRATED_LIGHT, "n": "Concentrated Light", "b": 0},
+        {"t": 1, "e": "unit", "g": DARK_ORB, "en": vk.NPC_CONCENTRATED_DARK, "n": "Concentrated Darkness", "b": 0},
+        {"t": 1, "e": "unit", "g": SPAWNED_ORB, "en": vk.NPC_CONCENTRATED_LIGHT, "n": "Concentrated Light", "b": 0},
+    ]
+    light = {2000: (563.2, 100.0), 3000: (563.2, 93.0), 4000: (563.2, 86.0)}
+    for rec in records:
+        if rec.get("e") != "snap":
+            continue
+        when = rec["t"]
+        if when in light:
+            rec["u"].append(orb_row(LIGHT_ORB, *light[when]))
+        if 2000 <= when <= 6000:
+            rec["u"].append(orb_row(DARK_ORB, 580.0, 120.0))
+        if when == 10000:
+            rec["u"].append(orb_row(SPAWNED_ORB, 563.6, 79.6))
+    return records
+
+
+class DoorOrbs(unittest.TestCase):
+    def test_each_orb_carries_its_closest_pass_and_its_first_sample(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, door_orb_pull())
+            visits = {visit["guid"]: visit for visit in vk.door_orbs(trace)}
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_orbs(trace)
+        self.assertEqual(set(visits), {LIGHT_ORB, DARK_ORB, SPAWNED_ORB})
+        self.assertAlmostEqual(visits[LIGHT_ORB]["closest"], 0.0, places=3)
+        self.assertAlmostEqual(visits[LIGHT_ORB]["first"], 13.0, places=3)
+        self.assertAlmostEqual(visits[SPAWNED_ORB]["closest"], 1.456, places=3)
+        self.assertAlmostEqual(visits[DARK_ORB]["closest"], 37.030, places=3)
+        self.assertEqual(visits[DARK_ORB]["colour"], vk.DARK)
+        self.assertIn("3 orb(s) sampled from the engage; came within 3 yd of a door stand: light 2, dark 0"
+                      " (4.0/min); within 6 yd: light 2, dark 0 (4.0/min); first sampled within 6 yd: light 1,"
+                      " dark 0 (2.0/min)", out.getvalue())
+
+    def test_no_stand_means_no_count(self):
+        records = [rec for rec in door_orb_pull() if rec.get("k") != "tv.door"]
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(vk.door_orbs(load(folder, records)), [])
+
+
+class EssenceClicks(unittest.TestCase):
+    def test_each_click_carries_its_reach_and_whether_it_landed(self):
+        extra = [cast(5000, FROST, 65684), cast(25000, FROST, 65686), cast(30000, TIDE, 65686),
+                 {**cast(8000, SHIV, 65686), "tr": 1}]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, twins_pull() + extra)
+            clicks = vk.essence_clicks(trace, vk.Samples(trace))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_essence(trace)
+        self.assertEqual([(click["t"], click["guid"], click["colour"], click["held"], click["landed"])
+                          for click in clicks],
+                         [(5000, FROST, vk.DARK, False, True), (25000, FROST, vk.LIGHT, False, True),
+                          (30000, TIDE, vk.LIGHT, False, False)])
+        self.assertAlmostEqual(clicks[0]["reach"], 25.282, places=3)
+        self.assertAlmostEqual(clicks[1]["reach"], 25.812, places=3)
+        self.assertIn("3 click(s) by 2 bot(s): 2 landed, 1 failed, 0 on a colour already held", out.getvalue())
+        self.assertIn("landed from 25.3 to 25.8 yd 3D off the portal's centre", out.getvalue())
+
+    def test_a_click_between_snapshots_reads_the_walk_between_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, door_pull() + [cast(9500, SHIV, 65686)])
+            click = vk.essence_clicks(trace, vk.Samples(trace))[0]
+        self.assertAlmostEqual(click["reach"], 18.918, places=3)
+
+
+class TouchReclick(unittest.TestCase):
+    def touch(self, removed: int) -> dict:
+        extra = [aura(30000, FROST, 67297, 0), cast(31000, FROST, 65686), aura(removed, FROST, 67297, 1)]
+        with tempfile.TemporaryDirectory() as folder:
+            rows = vk.touches(load(folder, twins_pull() + extra))
+        return next(row for row in rows if row["t"] == 30000)
+
+    def test_a_click_on_the_held_colour_that_leaves_the_touch_up(self):
+        touch = self.touch(50000)
+        self.assertEqual((touch["clicks"], touch["reclick"], touch["ended"]), (1, "kept", "expired"))
+
+    def test_a_click_on_the_held_colour_that_ends_the_touch(self):
+        touch = self.touch(31200)
+        self.assertEqual((touch["clicks"], touch["reclick"]), (1, "cleared"))
+
+    def test_a_swap_is_no_reclick(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first = vk.touches(load(folder, twins_pull() + [cast(25000, FROST, 65686)]))[0]
+        self.assertEqual((first["clicks"], first["reclick"], first["ended"]), (1, None, "swap"))
+
+
 class TwoBrokenPacts(unittest.TestCase):
     def test_a_dead_bots_duty_does_not_carry_into_the_next_pact(self):
         with tempfile.TemporaryDirectory() as folder:

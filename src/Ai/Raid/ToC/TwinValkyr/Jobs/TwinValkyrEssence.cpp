@@ -94,7 +94,7 @@ bool MustSwap(Player* bot, TwinEssenceWant const& want, bool urgentOnly)
     if (urgentOnly && want.reason != TwinEssenceReason::Touch && want.reason != TwinEssenceReason::Vortex)
         return false;
 
-    return TwinEssenceGossipDue(bot, want);
+    return TwinEssenceClickDue(bot, want);
 }
 
 Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position& spot, TwinEssenceReason& reason)
@@ -140,10 +140,9 @@ bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly)
     return botAI && MustSwap(botAI->GetBot(), GetWantedEssence(botAI), urgentOnly);
 }
 
-bool TwinEssenceGossipDue(Player* bot, TwinEssenceWant const& want)
+bool TwinEssenceClickDue(Player* bot, TwinEssenceWant const& want)
 {
-    return want.colour != TwinColour::None &&
-           (want.reason == TwinEssenceReason::Touch || want.colour != EssenceOf(bot));
+    return want.colour != TwinColour::None && want.colour != EssenceOf(bot);
 }
 
 Creature* GetEssencePortal(Player* bot, TwinColour colour)
