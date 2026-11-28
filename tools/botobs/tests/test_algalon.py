@@ -3290,6 +3290,84 @@ class PairHole(unittest.TestCase):
             self.assertIn("Big Bangs (tanks hit unphased): within 35 yd 1 (0), beyond 43 yd 1 (1)", text)
 
 
+CO_HOLD, CO_HANDLER, CO_CHASED, CO_RUNNER, CO_SOAK, CO_EDGE, CO_LATE = 8701, 8702, 8703, 8704, 8705, 8706, 8707
+CO_HOLE = CREATURE | 801
+CO_KITE = CREATURE | 802
+CO_LONE = CREATURE | 803
+CO_CONST = CREATURE | 811
+CO_END = 40000
+
+
+def co_snap(when: int) -> dict:
+    runner = (0, 30) if when < 24000 else (0, 15)
+    units = [row(CO_HOLD, (0, 0), 100.0, ALGALON), row(CO_HANDLER, (40, 0), 100.0 if when < 28000 else 0.0, 0),
+             row(CO_CHASED, (0, 5), 100.0, 0), row(CO_RUNNER, runner, 100.0 if when < 28000 else 0.0, 0),
+             row(CO_SOAK, (0, -30), 100.0, ALGALON), row(ALGALON, (0, 8), 90.0, CO_HOLD),
+             row(CO_KITE, (40, 60), 100.0, 0), row(CO_EDGE, (0, 1), 100.0, 0), row(CO_LATE, (-40, 12), 100.0, 0)]
+    if when <= 24500:
+        units.append(row(CO_HOLE, (0, 0), 100.0, 0))
+        units.append(row(CO_CONST, (0, 3), 100.0, CO_CHASED))
+    if when <= 25000:
+        units.append(row(CO_LONE, (-40, 0), 100.0, 0))
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def caught_out_pull() -> list[dict]:
+    roster = [{"g": CO_HOLD, "n": "Hold", "r": "tank", "c": "warrior", "h": 0},
+              {"g": CO_HANDLER, "n": "Handler", "r": "tank", "c": "paladin", "h": 0},
+              {"g": CO_CHASED, "n": "Chased", "r": "heal", "c": "priest", "h": 0},
+              {"g": CO_RUNNER, "n": "Runner", "r": "ranged", "c": "mage", "h": 0},
+              {"g": CO_SOAK, "n": "Soak", "r": "ranged", "c": "priest", "h": 0},
+              {"g": CO_EDGE, "n": "Edge", "r": "ranged", "c": "warlock", "h": 0},
+              {"g": CO_LATE, "n": "Late", "r": "ranged", "c": "hunter", "h": 0}]
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1, "boss": "algalon-the-observer",
+         "roster": roster},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        *({"t": 1, "e": "unit", "g": guid, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"}
+          for guid in (CO_HOLE, CO_KITE, CO_LONE)),
+        {"t": 1, "e": "unit", "g": CO_CONST, "en": al.NPC_LIVING_CONSTELLATION, "n": "Living Constellation"},
+        note(0, CO_SOAK, "algalon.phase", 2),
+        note(0, CO_HOLD, "algalon.swappair", 1), note(0, CO_SOAK, "algalon.handler", CO_HANDLER),
+        note(19000, CO_HANDLER, "algalon.kitehole", CO_KITE),
+        note(20100, CO_RUNNER, "algalon.shelter", CO_HOLE), note(20100, CO_CHASED, "algalon.shelter", CO_HOLE),
+        note(20100, CO_EDGE, "algalon.shelter", CO_HOLE), note(20100, CO_LATE, "algalon.shelter", CO_LONE),
+        note(20100, CO_HANDLER, "algalon.hide", "noshelter"),
+        note(23000, CO_RUNNER, "algalon.hide", "run"),
+        cast(20000, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000),
+        *phased(CO_CHASED, al.SPELL_BLACK_HOLE_PHASE, 23900, 33900),
+        *phased(CO_EDGE, al.SPELL_BLACK_HOLE_PHASE, 24800, 34800),
+        dmg(28000, ALGALON, CO_RUNNER, al.SPELL_BIG_BANG[1], 30000, 0.0, 4000),
+        dmg(28000, ALGALON, CO_HANDLER, al.SPELL_BIG_BANG[1], 30000, 0.0, 2000),
+        dmg(28000, ALGALON, CO_LATE, al.SPELL_BIG_BANG[1], 30000, 50.0),
+        *(co_snap(when) for when in range(0, CO_END, 500)),
+        {"t": CO_END, "e": "end", "out": "wipe"},
+    ]
+
+
+class CaughtOut(unittest.TestCase):
+    def test_a_hole_closed_on_a_runner_names_the_chased_closer_and_a_tank_out_names_its_far_kite_hole(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(caught_out_pull(), key=lambda rec: rec.get("t", -1)))
+            [row] = al.caught_out_rows(trace)
+            [hole, lone] = sorted(row["closed"], key=lambda closed: closed["t"])
+            self.assertEqual((hole["t"], hole["closer"], hole["closer_in"]), (24500, CO_CHASED, 23900))
+            self.assertEqual([(guid, state, round(yards), struck, died) for guid, state, yards, struck, died
+                              in hole["out"]], [(CO_RUNNER, "run", 15, True, True)])
+            self.assertEqual((lone["t"], lone["closer"]), (25000, 0))
+            self.assertEqual([(guid, round(yards), struck, died) for guid, _, yards, struck, died in lone["out"]],
+                             [(CO_LATE, 12, True, False)])
+            self.assertEqual([(guid, begin, round(near), round(kite), struck, died)
+                              for guid, begin, near, kite, struck, died in row["tanks"]],
+                             [(CO_HANDLER, 20100, 40, 60, True, True)])
+            text = render(trace, "caughtout")
+            self.assertIn("closed -3.5 s by Chased (heal, in -4.1 s): Runner run 15 yd hit DIED", text)
+            self.assertIn("noshelter Handler from -7.9 s, nearest hole 40 yd, kite hole 60 yd hit DIED", text)
+            self.assertIn("by a chased bot outside the tanks: 1, those bots hit 1, dead 1", text)
+            self.assertIn("with no constellation found beside them: 1, those bots hit 1, dead 0", text)
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

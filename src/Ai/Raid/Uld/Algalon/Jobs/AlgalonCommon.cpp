@@ -239,20 +239,44 @@ AlgalonScanUnit const* NearestShelter(AlgalonEncounterState const& state, Positi
     return nearest;
 }
 
+namespace
+{
+bool ShelterInReach(Player* bot, AlgalonEncounterState const& state, AlgalonScanUnit const& hole)
+{
+    if (!state.bigBangCasting)
+        return true;
+
+    int32 const remaining = AlgalonBigBangRemainingMs(GET_PLAYERBOT_AI(bot));
+    if (remaining < 0)
+        return true;
+
+    float const walk = std::max(0.0f, bot->GetExactDist2d(hole.position) - ULDUAR_ALGALON_SHELTER_IN_RADIUS);
+    float const speed = std::max(1.0f, bot->GetSpeed(MOVE_RUN));
+    return static_cast<int32>(walk / speed * IN_MILLISECONDS) + ULDUAR_ALGALON_LAST_IN_MARGIN_MS <= remaining;
+}
+}
+
 AlgalonScanUnit const* ShelterHole(Player* bot, AlgalonEncounterState const& state)
 {
+    AlgalonScanUnit const* farKite = nullptr;
     if (state.handler.Get() == bot->GetGUID() && AlgalonHoldsConstellation(bot))
     {
         auto const kite = state.kiteHoleAssignments.find(bot->GetGUID());
         if (kite != state.kiteHoleAssignments.end())
             if (AlgalonScanUnit const* hole = FindScanned(state.holes, kite->second))
-                return hole;
+            {
+                if (ShelterInReach(bot, state, *hole))
+                    return hole;
+
+                farKite = hole;
+            }
     }
 
     auto const latched = state.shelterAssignments.find(bot->GetGUID());
     if (latched != state.shelterAssignments.end())
         if (AlgalonScanUnit const* hole = FindScanned(state.holes, latched->second))
-            return hole;
+            if (hole != farKite)
+                return hole;
 
     return NearestShelter(state, bot->GetPosition());
 }

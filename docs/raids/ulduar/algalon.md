@@ -443,9 +443,14 @@ combat reaches (1.5 default, the hole's 1.0), so ones diving 6.4-7.2 yd up have 
 **hides last**,
 since they follow it in and close the hole (65509, 6 yd) while those already inside stay phased: 62168 is
 owned by each target, and a despawning caster strips only area and single-target auras. It takes its kite
-hole, nobody else's, else its shelter, and waits there (`hold`; with a star under only a tank above the explosion's
-top roll, since a handler going straight in closed the only hole on the other tank) until every hider bound for
-that hole is in (bots by shelter, humans by the nearest hole, kite hole included), or until its walk plus 2 s is left: a tank
+hole, nobody else's, while that is reachable 1.5 s before the hit, else its shelter (kite holes 58-60 yd off
+left two handlers out beside a hole 10-28 yd away, both dead, window 65), and waits there (`hold`) until every
+hider bound for that hole is in (bots by shelter, humans by the nearest hole, kite hole included), or until its
+walk plus 2 s is left before the hit; with a star under, any but a tank above the explosion's top roll waits
+only until its walk plus 2 s before the earliest under-star death (the hit, if later), and not at all when no
+death is known or that would send it in before the hiders. Going straight in instead, chased healers and melee
+closed 5 holes in window 65 on bots still bound for them (12 hit, 10 dead), and a handler closed the only hole
+on the other tank. A tank
 is caught out under its walk plus 1.5 s, and with the same threshold a 250 ms tick read that first. From 10 s
 before the cast it only taunts (`gather`), keeping its kite hole unless that became one of the raid's: a constellation
 keeps its victim 9.5 s from the cast start, and one chasing a healer closed a hole a ranged was walking to.
@@ -863,6 +868,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--pairhole`, per phase 1 cast: each pair star latched since the last cast, its death (window, lead, yards
   from the tank slot, bots under the line, dead), the nearest hole to the tank slot, each tank's nearest hole
   and hit; then casts and tank hits by that hole's band (35 yd, 43 yd, beyond).
+- `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
+  then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
+  each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
+  from when, its nearest and kite hole; then holes, hits and dead by closer: a tank, another bot, none found.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
