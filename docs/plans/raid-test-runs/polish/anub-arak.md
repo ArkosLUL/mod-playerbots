@@ -190,7 +190,8 @@ Window 62 (the same code): A 3/5 clean/kills, B 0/0, C 0/0, three submerges
   match the kills', DPS idle 1-4% and melee moving 18-23% (kills 18%); the
   pools' per-class damage sits 5-15% under the kills' bots in P1b.
 
-**User answers in force.** The boss doc's user calls (east tank pair in heroic,
+**User answers in force.** Done rule (2026-11-28): polished at 8 of 10 kills per
+composition on one build, whatever the deaths. The boss doc's user calls (east tank pair in heroic,
 DPS split by side, the push, keep killing phase 3 waves, battle res as is, focus
 once the side tank carries 6+ stacks, heroic tank jobs by class, Heroism waits
 for phase 3). r1's defensive keep from the pull (kept 2026-11-25). Q1: polish
