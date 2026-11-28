@@ -73,15 +73,14 @@ Window 57 (r9's build): 0 kills, medians A 9.6, B 15.7, C 16.0%.
    r9 Q6, r11 Q7 on a one-round waiver; still present: a side tank first of the
    tanks in 17 of 28 phase 3s). The second phase 3 wave outlives the pull, its
    focus empty 46-55% (`settling` 23-38, `walking` 13-19; the kill CU's 28-35%,
-   dead in 42 s), cause of the long `settling` unproven (r12). Q8. Also open: side tanks' 120 s+ defensives spent
-   under 50% in P1c and still cooling.
+   dead in 42 s), cause of the long `settling` unproven (r12). Q8. Also open:
+   side tanks' 120 s+ defensives spent under 50% in P1c and still cooling.
 2. Three submerges, 14 of 30 (7 in window 57): no P1c push from a 53-59% start;
    P1b medians 20.2-20.9% off him (21.6-21.9 in window 57), likely r11's earlier
    focus; one build (r12). Two of the three kills came after three submerges.
 3. Main tank first in phase 3: 11 of 28 (A 3, B 2, C 6; window 57 8 of 29). C's
    bear, one class `tank` healer, healed 11.7k/s and absorbed 1.2k/s over phase
-   3's first 40 s against CT, CU, CV's 13.4k and 2.2k (r12). A side tank taking
-   him walks its burrowers off their settle.
+   3's first 40 s against CT, CU, CV's 13.4k and 2.2k (r12).
 4. P1c collapses: toc22 (A) wiped in P1c (its DK side tank dead to the spike in
    P2b); window 55's side tank dead at the phase 3 edge with four alive (r8).
 5. Opener: a DPS dead to his melee at 0:12-0:16 in toc4, toc25, toc28 (window
@@ -218,9 +217,11 @@ two-submerge pulls).
 - Why `settling` lasts: unproven. Candidates: Expose Weakness (10 s) gone
   between waves, so the 6-stack call waits on fresh stacks; healer pulls and
   taunt swaps restarting the 4 s hold; a moving side tank.
-- toc19 (A): the warrior died at wave 7 +39.7 s, side 1's DK took him and its
-  burrowers walked after it (side 1 empty 78%: walking 35, settling 43), dead
-  +26.1 s into wave 8.
+- toc19 (A): the warrior died at wave 7 +39.7 s and rose on its Soulstone, on
+  him again 0.5 s later (side 0's paladin held him 0.2 s, twice); side 1's DK
+  never took him. In wave 8 its second burrower sat on a healer 7:07.5-7:21.0
+  before the DK took it; side 1 empty 78% (walking 35, settling 43), the DK
+  dead +26.1 s.
 - Main tank over phase 3's first 40 s, medians A, B, C: taken 11.0, 12.6,
   12.3k/s, healed 10.8, 12.0, 11.7k/s, absorbed 0.8, 1.2, 1.2k/s (CT, CU, CV
   13.9, 13.4, 2.2). C's bear died first of the tanks in 6 of 10.
@@ -229,19 +230,20 @@ two-submerge pulls).
 **Change.** None to the strategy. Reader: new `--p3waves` (in `--summary`):
 per heroic phase 3 wave its landing, his health then, its life and first
 `leave`; DPS bot samples on him and on it by role over its life; per side the
-empty focus share while its side tank held a burrower, by `walking`,
-`settling`, `unfrosted`, `due` (the core's melee range with the run leeway,
-the 4 s hold, 6 stacks, the 25 s free time); tank deaths to the next landing,
-main or side; tests. Boss doc: Known gaps (the second phase 3 wave, the phase
-3 main tank), What a trace answers. No shared code.
+empty focus share while its side tank held a burrower, by `left`, `walking`,
+`settling`, `unfrosted`, `due` (a `leave` verdict, the core's melee range with
+the run leeway, the 4 s hold, 6 stacks, the 25 s free time); tank deaths to
+the next landing, main or side; tests. Boss doc: Known gaps (the second phase
+3 wave, the phase 3 main tank), What a trace answers. No shared code.
 
 **Q8 (stuck waiver).** The stuck rule bars more changes on phase 3 side tank
 deaths. r11's waiver made the first phase 3 wave die like the kills' and
 brought 3 kills; the side tanks now die under the second wave, which outlives
 the pull in 12 of 15 two-submerge pulls while its side's focus sits empty half
 its life, mostly with burrowers held in the tank's reach but short of the 4 s
-hold (the kill CU's: under a third, dead in 42 s). Waive the stuck rule for r13 to find why the hold runs long there and fix
-it if it is a bug (every phase and difficulty, burrower files only, the same
+hold (the kill CU's: under a third, dead in 42 s). Waive the stuck rule for
+r13 to find why the hold runs long there and fix it if it is a bug (every
+phase and difficulty, burrower files only, the same
 with or without a real player)? Recommended yes: same mechanic as r11, one
 wave later, and `--p3waves` now reads it per pull. The alternative is to leave
 phase 3 and take failure 2 (three submerges, 14 of 30).

@@ -161,11 +161,12 @@
     anub_arak.py <file> --p3waves    heroic, per phase 3 burrower wave: its landing, his health then and its
                                      life; over that life the DPS bots' samples by role on him and on it; per
                                      side the samples its side tank held a burrower with the side's focus
-                                     empty, by the best reason a held one gave: walking (out of the core's
-                                     melee range of the tank, the run leeway counted), settling (in it under
-                                     the 4 s hold, the tank under 6 Expose Weakness stacks), unfrosted
-                                     (settled off Permafrost past its 25 s free time) or due; and the tank
-                                     deaths to the next landing, main or side
+                                     empty, by the best reason a held one gave: left (a phase 3 burrower
+                                     under a leave verdict), walking (out of the core's melee range of the
+                                     tank, the run leeway counted), settling (in it under the 4 s hold, the
+                                     tank under 6 Expose Weakness stacks), unfrosted (settled off Permafrost
+                                     past its 25 s free time) or due; and the tank deaths to the next
+                                     landing, main or side
     anub_arak.py <file> --healers   per healer and phase its median distance to the main tank and each side
                                      tank, the seconds over 35 yd from a side tank a burrower was on, follow
                                      acts in the pull, its engine passes, anub.hstand; per healer its first
@@ -7492,14 +7493,28 @@ def show_p3open(trace: Trace) -> None:
           + ("" if read["landed"] is None else f", {(first['t'] - read['landed']) / 1000:+.1f} s from the landing")))
 
 
-FOCUS_SETTLE_MS = 4000
-FOCUS_STACKS = 6
-BURROWER_FREE_MS = 25000
+ANUBARAK_COMMON = raid_source_or_missing("ToC", "AnubarakCommon.h")
+UINT_DECL = re.compile(r"\bconstexpr\s+uint(?:8|16|32)\s+([A-Z][A-Z0-9_]*)\s*=\s*(\d+)\s*;")
+
+
+def source_uint(name: str) -> int:
+    found = dict(UINT_DECL.findall(ANUBARAK_COMMON.read_text(encoding="utf-8", errors="replace")))
+    if name not in found:
+        raise LookupError(f"{ANUBARAK_COMMON.name} declares no integer {name}")
+    return int(found[name])
+
+
+FOCUS_SETTLE_MS = source_uint("ANUBARAK_FOCUS_SETTLE_MS")
+FOCUS_STACKS = source_uint("ANUBARAK_FOCUS_STACKS")
+BURROWER_FREE_MS = source_uint("ANUBARAK_BURROWER_FREE_MS")
 LEEWAY_BONUS_YD = 2.66
-P3_EMPTY_WHY = ("walking", "settling", "unfrosted", "due")
+P3_EMPTY_WHY = ("left", "walking", "settling", "unfrosted", "due")
 
 
-def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks: int, ups: list[int]) -> str:
+def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks: int, ups: list[int],
+                left: bool) -> str:
+    if left:
+        return "left"
     reach = MELEE_YD + (LEEWAY_BONUS_YD if len(row) > 8 and row[8] and len(tank_row) > 8 and tank_row[8] else 0.0)
     if row[5] < FOCUS_LOW_PCT:
         return "due"
@@ -7514,15 +7529,6 @@ def p3_held_why(samples: Samples, row, tank_row, when: int, since: dict, stacks:
 
 
 def p3_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    """Per heroic phase 3 burrower wave, from its landing to the next landing or the pull's end: his health at
-    the landing and when its last burrower died, None alive at the end. Over its life, to its death or the next
-    landing, the DPS bots' living samples by role on him, on the wave and on anything else. Per side the samples
-    its living side tank was some burrower's target, and of those the ones with that side's focus latch empty,
-    by the best reason a held burrower gave, in P3_EMPTY_WHY order: `walking` outside the core's melee range of
-    the tank (2D, the leeway while both move), `settling` inside it short of FOCUS_SETTLE_MS with the tank
-    under FOCUS_STACKS of Expose Weakness, `unfrosted` settled but off Permafrost past its free time, `due` one
-    qualified. The settle clock runs per burrower while any tank it targets stands in that range. And each tank
-    death in the window, `side` for one holding a side a second before."""
     samples = samples or Samples(trace)
     if not is_heroic(trace):
         return []
@@ -7537,8 +7543,13 @@ def p3_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     tracks = expose_tracks(trace)
     tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
     wave_of_burrower = {row["guid"]: row["wave"] for row in pickup_rows(trace, samples)}
-    ups = {row["guid"]: row["ups"] for row in burrower_rows(trace, samples)}
+    lives = burrower_rows(trace, samples)
+    ups = {row["guid"]: row["ups"] for row in lives}
     burrowers = sorted(ups)
+    swarm = next((start for start, _, phase, _ in phase_spans(trace) if phase == 3), None)
+    leftovers = {row["guid"] for row in lives if swarm is not None and row["first"] <= swarm <= row["last"]}
+    verdicts = p3wave_rows(trace)
+    verdict_stamps = [when for when, _ in verdicts]
     deaths = combat_deaths(trace)
     out = []
     for index, wave in enumerate(waves):
@@ -7596,7 +7607,10 @@ def p3_wave_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             if as_guid(held_at(focus.get(side, focus.get(None, [])), when)):
                 continue
             stacks = stack_at(tracks.get(tank, []), when)
-            whys = [p3_held_why(samples, brow, tank_row, when, since, stacks, ups.get(brow[0], []))
+            verdict = bisect.bisect_right(verdict_stamps, when) - 1
+            leaving = verdict >= 0 and verdicts[verdict][1].startswith("leave")
+            whys = [p3_held_why(samples, brow, tank_row, when, since, stacks, ups.get(brow[0], []),
+                                leaving and brow[0] not in leftovers)
                     for brow in held]
             row["empty"][side][max(whys, key=P3_EMPTY_WHY.index)] += 1
     return out

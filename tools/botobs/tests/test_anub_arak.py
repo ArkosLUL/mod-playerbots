@@ -7014,6 +7014,7 @@ def p3_waves_pull() -> list[dict]:
         note(34000, W3_SIDE1, "anub.focus1", W3_RUN),
         note(38000, W3_SIDE0, "anub.focus0", W3_NEAR),
         note(39000, W3_MAIN, "anub.p3wave", "leave:9"),
+        note(40000, W3_SIDE0, "anub.focus0", 0),
         {"t": 40000, "e": "death", "g": W3_SIDE1, "killer": W3_RUN, "x": X - 10.0, "y": Y, "z": Z},
         {"t": 44000, "e": "death", "g": W3_MAIN, "killer": BOSS, "x": X, "y": Y + 5.0, "z": Z},
         {"t": 45000, "e": "end", "out": "wipe"},
@@ -7043,10 +7044,10 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertEqual(dict(row["on"]["melee"]), {"him": 25})
         self.assertEqual(dict(row["on"]["ranged"]), {"wave": 25})
 
-    def test_an_empty_focus_reads_walking_then_settling_then_due(self):
+    def test_an_empty_focus_reads_walking_then_settling_then_due_then_left(self):
         row = self.rows[0]
         self.assertEqual(row["held"][0], 24)
-        self.assertEqual(dict(row["empty"][0]), {"walking": 6, "settling": 8, "due": 2})
+        self.assertEqual(dict(row["empty"][0]), {"walking": 6, "settling": 8, "due": 2, "left": 4})
 
     def test_the_run_leeway_counts_a_moving_pair_in_reach(self):
         row = self.rows[0]
@@ -7065,8 +7066,8 @@ class PhaseThreeWaves(unittest.TestCase):
         self.assertIn("    wave 2   0:30.000 at 30.0%, died +12.5 s, left +9.0 s; tank deaths Mighty (side 1) +10.0 s,"
                       " Ecoterrorist (main) +14.0 s\n", text)
         self.assertIn("DPS melee him 100% it 0%, ranged him 0% it 100%\n", text)
-        self.assertIn("focus empty side 0 67% (walking 25, settling 33, unfrosted 0, due 8); side 1 40% (walking 0,"
-                      " settling 40, unfrosted 0, due 0)\n", text)
+        self.assertIn("focus empty side 0 83% (left 17, walking 25, settling 33, unfrosted 0, due 8); side 1 40%"
+                      " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
 
 
 if __name__ == "__main__":

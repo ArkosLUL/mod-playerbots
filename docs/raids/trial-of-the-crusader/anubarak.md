@@ -1419,8 +1419,7 @@ personal burst is unrestricted.
   CU and CV (49-69 s before), its side's focus empty a median 29-38% of its held time (`--p3waves`; 57-60%
   before). The next outlives the pull in 12 of 15, the first side tank dead 10-31 s after its landing,
   its focus empty 46-55%, mostly `settling`: in melee range short of the 4 s hold (the kill CU's 28-35%,
-  dead in 42 s). A side tank taking him after the main tank died walks its burrowers after it (one
-  pull's side 78% empty).
+  dead in 42 s).
 - Heroic phase 3 main tank: C's bear, with one `tank` healer, died first of the tanks in 6 of C's 10
   phase 3s (A 3, B 2), Survival Instincts and Frenzied Regeneration gone in the first 25 s, then
   Barkskin alone. CT and CU's bear spent them the same way and lived 104-142 s, healed 13-15k/s plus
@@ -1920,9 +1919,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 - `--p3waves`: heroic, per phase 3 wave its landing, his health then, its life and its first `p3wave`
   `leave`; over that life the DPS bots' samples on him and on it by role; per side the share of the
   samples its side tank held a burrower with the side's focus empty, by the best reason a held one
-  gave: `walking` (out of the core's melee range of the tank, the leeway while both move), `settling`
-  (in it short of the 4 s hold under 6 Expose Weakness stacks), `unfrosted` (settled, off Permafrost
-  past its free time) or `due`; the tank deaths to the next landing, main or side.
+  gave: `left` (up after the swarm began, under a `leave` verdict), `walking` (out of the core's melee
+  range of the tank, the leeway while both move), `settling` (in it short of the 4 s hold under 6 Expose
+  Weakness stacks), `unfrosted` (settled, off Permafrost past its free time) or `due`; the tank deaths
+  to the next landing, main or side.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd
