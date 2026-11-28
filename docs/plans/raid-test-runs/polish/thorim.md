@@ -188,7 +188,9 @@ tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers"
 healer casts in the 3 s before aimed at the holder well above w67's 27% (656 of 2473), `strike heal on` 2-4 healers
 p50; the struck at the hit above w67's p50 92% and kills under w67's 15 of 121; Unbalancing Strike first tank deaths
 under 6 of 28 and the first tank death later than A +154, B +121, C +167. Watch Chain Lightning deaths before the
-first tank death (35): the windows open ~1.5 s after the +103, +123, +143 and +163 s chains.
+first tank death (35): w67's chains land at ~+87, 102, 117 … s, so the +88 and +148 s windows open as a chain lands
+and the +108 and +168 s ones ~2 s after one (w67, all 30 pulls' strikes from +85 s: 20 within 0.5 s after a
+landing, 30 ~5 s after one).
 
 **Seen, not picked:** B's tanks fall first (+121 s p50; warrior + bear); Volley 10 before the first tank death in C;
 uld24 wiped at 0.6%.
