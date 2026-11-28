@@ -371,6 +371,7 @@ void NoteLkValkyrControl(PlayerbotAI* botAI, Unit* valkyr, bool stun);
 
 void TickLkEncounter(PlayerbotAI* botAI);
 void TickLkLate(PlayerbotAI* botAI);
+void ResetLkEncounter(PlayerbotAI* botAI);
 }
 
 #endif

@@ -88,11 +88,7 @@ void LdwTick(PlayerbotAI* botAI)
 
     Creature* boss = LdwBoss(botAI);
     if (!boss)
-    {
-        if (sLdwState.Find(bot->GetInstanceId()))
-            sLdwState.Reset(bot->GetInstanceId());
         return;
-    }
 
     LdwBarrierUp(bot, boss);
     HeroicBuffs(botAI, boss);
@@ -103,4 +99,6 @@ void LdwTick(PlayerbotAI* botAI)
     UpdateBrake(bot, boss, state);
     CallHumanTanks(botAI, boss, state);
 }
+
+void LdwReset(PlayerbotAI* botAI) { sLdwState.Reset(botAI->GetBot()->GetInstanceId()); }
 }

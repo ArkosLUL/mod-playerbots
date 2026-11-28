@@ -35,6 +35,7 @@ struct LdwState
 
 LdwState const* LiveState(PlayerbotAI* botAI);
 void LdwTick(PlayerbotAI* botAI);
+void LdwReset(PlayerbotAI* botAI);
 }
 
 #endif

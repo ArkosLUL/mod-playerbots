@@ -29,10 +29,21 @@ bool LdwFightLive(PlayerbotAI* botAI) { return LdwBoss(botAI) != nullptr; }
 
 bool LdwDodging(PlayerbotAI* botAI) { return LdwDodgeKind(botAI) != LdwHazardKind::None; }
 
+bool InLdwRoom(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->GetMapId() == ICC_MAP_ID && bot->GetExactDist2d(ICC_LDW_HOME) <= LDW_ROOM_RADIUS;
+}
+
 void DefineDeathwhisper(EncounterBuilder& e)
 {
     e.Node<IccLadyDeathwhisperDodgeTrigger, IccLadyDeathwhisperDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
-    e.Node<IccDarkReckoningTrigger, IccDarkReckoningAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
+    e.BetweenPulls(&InLdwRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccDarkReckoningTrigger, IccDarkReckoningAction>(ACTION_EMERGENCY + 5,
+                                                                               EncounterRow::Mover);
+                   });
     e.Node<IccLadyDeathwhisperDefensiveTrigger, IccLadyDeathwhisperDefensiveAction>(ACTION_RAID + 7);
     e.Node<IccLadyDeathwhisperFrostboltTrigger, IccLadyDeathwhisperFrostboltAction>(ACTION_RAID + 5);
     e.Node<IccLadyDeathwhisperDominateMindTrigger, IccLadyDeathwhisperDominateMindAction>(ACTION_RAID + 4);
@@ -44,8 +55,12 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.LiveMultiplier<IccLadyDeathwhisperBrakeMultiplier>(Family::Spell | Family::Melee);
 
     e.Exclusive("lady deathwhisper dodge", Role::Any, &LdwDodging, 0, {IccLadyDeathwhisperDodgeAction::Name});
-    e.Exclusive("lady deathwhisper dark reckoning", Role::Any, &LdwDarkReckoningDodging, 0,
-                {IccDarkReckoningAction::Name});
+    e.BetweenPulls(&InLdwRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Exclusive("lady deathwhisper dark reckoning", Role::Any, &LdwDarkReckoningDodging, 0,
+                                   {IccDarkReckoningAction::Name});
+                   });
     e.Block("lady deathwhisper hazard band", Role::Any, &LdwNearHazard,
             Family::Reach | Family::ReachHeal | Family::Follow | Family::CombatFormationMove | Family::Charge);
     e.Block("lady deathwhisper avoid aoe", Role::Any, &LdwFightLive, Family::AvoidAoe);
@@ -54,6 +69,7 @@ void DefineDeathwhisper(EncounterBuilder& e)
     e.OwnTargeting("lady deathwhisper targeting", Role::Any, &IccResolverPicks<&LdwTarget>);
 
     e.Tick(&LdwTick);
+    e.OnFightEnd(&LdwReset);
 }
 }
 

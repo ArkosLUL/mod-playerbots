@@ -28,15 +28,10 @@ namespace UldThorim
 {
 namespace
 {
-void UpdateThorimEngagement(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+void UpdateThorimEngagement(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
-    Unit* boss = GetThorim(botAI);
-    if (!boss || !ThorimBotHasEncounterState(bot))
-        return;
-
-    TrackThorimEngagement(state, boss);
-    if (ThorimEncounterStateIsStale(botAI))
-        ResetThorimEncounterState(state, bot);
+    if (Unit* boss = GetThorim(botAI))
+        TrackThorimEngagement(state, boss);
 }
 
 void ScanThorimHazards(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
@@ -69,7 +64,7 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimEncounterState& state = thorimStates.For(bot->GetInstanceId());
     state.refreshMs = getMSTime();
 
-    UpdateThorimEngagement(state, botAI, bot);
+    UpdateThorimEngagement(state, botAI);
     RefreshThorimBoss(state, botAI);
     if (GetThorim(botAI))
         UpdateThorimSquads(state, bot);

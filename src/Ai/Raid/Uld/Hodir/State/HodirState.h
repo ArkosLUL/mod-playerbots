@@ -79,8 +79,6 @@ struct HodirMine
 
 struct HodirState
 {
-    bool engagedSeen = false;
-
     std::unordered_map<ObjectGuid, HodirStormRally> stormRally;
     std::unordered_map<ObjectGuid, time_t> stormLanding;
     std::unordered_map<ObjectGuid, HodirStormReceiver> stormReceiver;
@@ -99,6 +97,7 @@ void NoteHodirTankDefensive(PlayerbotAI* botAI, Player* bot);
 void NoteHodirShedHop(Player* bot, Position const& to);
 void ReleaseHodirShedHop(Player* bot);
 void TickHodirEncounter(PlayerbotAI* botAI);
+void ResetHodirEncounter(PlayerbotAI* botAI);
 }
 
 #endif

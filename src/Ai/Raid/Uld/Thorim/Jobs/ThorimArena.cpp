@@ -271,12 +271,6 @@ bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out)
     return ThorimPushOutOfOrbField(botAI, bot, here, out);
 }
 
-bool ThorimFollowMasterStripped(Player const* bot)
-{
-    ThorimEncounterState const* state = ThorimStateOf(bot);
-    return state && state->followMasterStripped.count(bot->GetGUID()) > 0;
-}
-
 bool IsThorimArenaWalkDue(PlayerbotAI* botAI, Player* bot)
 {
     Position anchor;

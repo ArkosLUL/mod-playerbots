@@ -8,11 +8,15 @@
 
 #include "BossAuraActions.h"
 #include "BossAuraTriggers.h"
+#include "Creature.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "Strategy.h"
 #include "UldEncounterGate.h"
 #include "VezaxActions.h"
 #include "VezaxAnimus.h"
 #include "VezaxCamp.h"
+#include "VezaxCommon.h"
 #include "VezaxCrash.h"
 #include "VezaxHolds.h"
 #include "VezaxMultipliers.h"
@@ -27,9 +31,27 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+constexpr float ULDUAR_VEZAX_NEAR_RADIUS = 110.0f;
+
+bool NearVezax(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_VEZAX_ANCHOR) <= ULDUAR_VEZAX_NEAR_RADIUS;
+}
+
+bool VezaxHushedPetOut(PlayerbotAI* botAI)
+{
+    for (Unit* controlled : botAI->GetBot()->m_Controlled)
+    {
+        Creature* pet = controlled ? controlled->ToCreature() : nullptr;
+        if (pet && !pet->IsTotem() && VezaxIsHushedPet(pet))
+            return true;
+    }
+
+    return false;
+}
+
 void DefineVezax(EncounterBuilder& e)
 {
-    e.Node<VezaxResetEncounterStateTrigger, VezaxResetEncounterStateAction>(ACTION_EMERGENCY + 10);
     e.Node<VezaxShadowCrashDodgeTrigger, VezaxShadowCrashDodgeAction>(ACTION_EMERGENCY + 9, EncounterRow::Mover);
     e.Node<VezaxSearingFlamesInterruptTrigger, VezaxSearingFlamesInterruptAction>(ACTION_EMERGENCY + 8);
     e.Node<VezaxMarkOfTheFacelessBreakTrigger, VezaxMarkOfTheFacelessBreakAction>(ACTION_EMERGENCY + 7,
@@ -37,19 +59,26 @@ void DefineVezax(EncounterBuilder& e)
     e.Node<VezaxMarkOfTheFacelessTrigger, VezaxMarkOfTheFacelessAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<VezaxSurgeOfDarknessTrigger, VezaxSurgeOfDarknessAction>(ACTION_EMERGENCY + 5);
     e.Node<VezaxLateSurgeExternalTrigger, VezaxLateSurgeExternalAction>(ACTION_EMERGENCY + 4);
-    e.Node<VezaxDamageHoldTrigger, VezaxDamageHoldAction>(ACTION_RAID + 8);
+    e.BetweenPulls(&VezaxHushedPetOut, [](EncounterBuilder& s)
+                   { s.Node<VezaxDamageHoldTrigger, VezaxDamageHoldAction>(ACTION_RAID + 8); });
     e.Node<VezaxAnimusRedirectTrigger, VezaxAnimusRedirectAction>(ACTION_RAID + 7);
     e.Node<VezaxSaroniteAnimusTrigger, VezaxSaroniteAnimusAction>(ACTION_RAID + 6);
     e.Node<VezaxHoldTargetTrigger, VezaxHoldTargetAction>(ACTION_RAID + 5);
     e.Node<VezaxAnimusBringBackTrigger, VezaxAnimusBringBackAction>(ACTION_RAID + 4, EncounterRow::Mover);
     e.Node<VezaxAnimusMeleeSpotTrigger, VezaxAnimusMeleeSpotAction>(ACTION_RAID + 3, EncounterRow::Mover);
     e.Node<VezaxShadowCrashSoakTrigger, VezaxShadowCrashSoakAction>(ACTION_RAID + 2, EncounterRow::Mover);
-    e.Node(
-        "vezax shadow resistance",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossShadowResistanceTrigger(botAI, "general vezax"); },
-        "vezax shadow resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossShadowResistanceAction(botAI, "general vezax"); },
-        ACTION_RAID + 1);
+    e.BetweenPulls(&NearVezax,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "vezax shadow resistance",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossShadowResistanceTrigger(botAI, "general vezax"); },
+                           "vezax shadow resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossShadowResistanceAction(botAI, "general vezax"); },
+                           ACTION_RAID + 1);
+                   });
     e.Node<VezaxRaidPositionTrigger, VezaxRaidPositionAction>(ACTION_RAID, EncounterRow::Mover);
     e.Node(
         "vezax tank beacon",
@@ -127,6 +156,7 @@ void DefineVezax(EncounterBuilder& e)
     e.Multiplier<VezaxThreatMultiplier>(Family::Melee | Family::Spell);
 
     e.Tick(TickVezax);
+    e.OnFightEnd(ResetVezaxEncounter);
 }
 }
 

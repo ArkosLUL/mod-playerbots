@@ -171,6 +171,7 @@ struct AlgalonPersonalPick;
 
 AlgalonEncounterState const* FindState(Player* bot);
 void AlgalonTickEncounterState(PlayerbotAI* botAI);
+void AlgalonResetEncounterState(PlayerbotAI* botAI);
 
 void ClaimAlgalonTankCut(Player* bot, AlgalonTankCut const& cut);
 void ClaimAlgalonExplosionCover(Player* bot, char const* cover);

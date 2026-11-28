@@ -171,6 +171,13 @@ bool FreyaMeleeReachIntoBomb(PlayerbotAI* botAI)
     return FreyaWalkCrossesNatureBomb(bot->GetPosition(), end, bombs, ULDUAR_FREYA_NATURE_BOMB_AVOID_RADIUS);
 }
 
+constexpr float ULDUAR_FREYA_CONSERVATORY_RADIUS = 256.0f;
+
+bool InConservatory(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_FREYA_TANK_ANCHOR) <= ULDUAR_FREYA_CONSERVATORY_RADIUS;
+}
+
 void DefineFreya(EncounterBuilder& e)
 {
     e.Node<FreyaNearNatureBombTrigger, FreyaMoveAwayNatureBombAction>(ACTION_RAID + 4);
@@ -202,20 +209,34 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Node<FreyaRedirectThreatTrigger, FreyaRedirectThreatAction>(ACTION_RAID + 1);
     e.Node<FreyaSetDpsPriorityTrigger, FreyaSetDpsPriorityAction>(ACTION_RAID);
-    e.Node(
-        "freya nature resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossNatureResistanceTrigger(botAI, "freya"); },
-        "freya nature resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossNatureResistanceAction(botAI, "freya"); }, ACTION_RAID);
-    e.Node(
-        "freya fire resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossFireResistanceTrigger(botAI, "freya"); },
-        "freya fire resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossFireResistanceAction(botAI, "freya"); }, ACTION_RAID);
+    e.BetweenPulls(&InConservatory,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "freya nature resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossNatureResistanceTrigger(botAI, "freya"); },
+                           "freya nature resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossNatureResistanceAction(botAI, "freya"); },
+                           ACTION_RAID);
+                       s.Node(
+                           "freya fire resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossFireResistanceTrigger(botAI, "freya"); },
+                           "freya fire resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossFireResistanceAction(botAI, "freya"); },
+                           ACTION_RAID);
+                   });
 
     e.Node<FreyaFreeRootedAllyTrigger, FreyaFreeRootedAllyAction>(ACTION_RAID + 5);
-    e.Node<FreyaBreakIronRootsTrigger, FreyaBreakIronRootsAction>(ACTION_RAID + 5);
-    e.Node<FreyaDodgeUnstableSunBeamTrigger, FreyaDodgeUnstableSunBeamAction>(ACTION_RAID + 4);
+    e.BetweenPulls(&InConservatory,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<FreyaBreakIronRootsTrigger, FreyaBreakIronRootsAction>(ACTION_RAID + 5);
+                       s.Node<FreyaDodgeUnstableSunBeamTrigger, FreyaDodgeUnstableSunBeamAction>(ACTION_RAID + 4);
+                   });
     e.Node<FreyaGroundTremorHoldCastTrigger, FreyaGroundTremorHoldCastAction>(ACTION_EMERGENCY + 2);
 
     e.OwnTargeting("freya disable automatic targeting", Role::Dps, FreyaOwnsTargets, Family::DpsAssist);
@@ -253,7 +274,8 @@ void DefineFreya(EncounterBuilder& e)
     e.Block("freya snaplasher kite behind guard", Role::Melee, FreyaMeleeBehindIntoKite, Family::SetBehind);
 
     e.Multiplier<FreyaGroundTremorCastGateMultiplier>(Family::Spell);
-    e.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "freya");
+    e.BetweenPulls(&InConservatory, [](EncounterBuilder& s)
+                   { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "freya"); });
 
     e.Tick(TickFreya);
 }

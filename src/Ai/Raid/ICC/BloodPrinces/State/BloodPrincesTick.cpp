@@ -111,14 +111,6 @@ void TickBpcEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    Creature* valanar = PrinceUnit(bot, BPC_PRINCE_VALANAR);
-    if (!valanar || !valanar->IsAlive() || !valanar->IsInCombat())
-    {
-        if (bpcStates.Find(bot->GetInstanceId()))
-            bpcStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
     Creature* boss = GetBpcValanar(botAI);
     if (!boss)
         return;
@@ -133,4 +125,6 @@ void TickBpcEncounter(PlayerbotAI* botAI)
     NoteDuties(st, bot);
     UpdateStand(st, bot);
 }
+
+void ResetBpcEncounter(PlayerbotAI* botAI) { bpcStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

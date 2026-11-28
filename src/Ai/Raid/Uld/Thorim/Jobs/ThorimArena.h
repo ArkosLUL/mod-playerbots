@@ -19,7 +19,6 @@ bool ThorimArenaLeashBreached(PlayerbotAI* botAI, Player* bot);
 bool GetThorimArenaAnchor(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimArenaAnchorNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
 bool ThorimArenaAnchorSettled(PlayerbotAI* botAI, Player* bot);
-bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool IsThorimArenaWalkDue(PlayerbotAI* botAI, Player* bot);

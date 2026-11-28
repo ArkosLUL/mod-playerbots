@@ -62,6 +62,7 @@ DbsState const* LiveState(PlayerbotAI* botAI);
 std::vector<Creature*> LiveBeasts(Player* bot, DbsState const& state);
 void NoteDbsTankDefensive(PlayerbotAI* botAI);
 void TickDbsEncounter(PlayerbotAI* botAI);
+void ResetDbsEncounter(PlayerbotAI* botAI);
 }
 
 #endif

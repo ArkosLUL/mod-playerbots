@@ -42,8 +42,6 @@ struct GsbSpent
 
 struct GsbState
 {
-    bool wasLive = false;
-
     uint32 unitsMs = 0;
     ObjectGuid homeShip;
     ObjectGuid enemyShip;
@@ -77,7 +75,9 @@ struct GsbState
 GsbState const* StateOf(Player* bot);
 GsbDuty DutyIn(GsbState const& state, Player* bot);
 void NoteGsbTankDefensive(PlayerbotAI* botAI);
+bool HasGsbLegacyRti(PlayerbotAI* botAI);
 void GsbTick(PlayerbotAI* botAI);
+void GsbReset(PlayerbotAI* botAI);
 }
 
 #endif

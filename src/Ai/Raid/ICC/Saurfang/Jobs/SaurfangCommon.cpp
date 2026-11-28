@@ -59,12 +59,13 @@ Creature* GetDbsBoss(PlayerbotAI* botAI)
     return boss && boss->IsAlive() && boss->IsInCombat() ? boss : nullptr;
 }
 
-bool IsDbsArmyHeld(PlayerbotAI* botAI)
+bool InDbsRoom(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    return IsDbsLive(botAI) ||
-           (bot->GetMapId() == ICC_MAP_ID && bot->GetExactDist2d(ICC_DBS_BOSS_SPOT) <= ROOM_RADIUS);
+    return bot->GetMapId() == ICC_MAP_ID && bot->GetExactDist2d(ICC_DBS_BOSS_SPOT) <= ROOM_RADIUS;
 }
+
+bool IsDbsArmyHeld(PlayerbotAI* botAI) { return IsDbsLive(botAI) || InDbsRoom(botAI); }
 
 RaidBurstWindow IccSaurfangBurstWindow(PlayerbotAI* botAI)
 {

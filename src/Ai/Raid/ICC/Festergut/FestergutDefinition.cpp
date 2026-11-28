@@ -58,11 +58,12 @@ void DefineFestergut(EncounterBuilder& e)
     e.Block("icc festergut pungent cover hold", Role::Any, &IsFgPungentCoverHeld, 0, RaidCoverClassNodes());
 
     e.Tick(&TickFgEncounter);
+    e.OnFightEnd(&ResetFgEncounter);
 }
 }
 
 EncounterDefinition const& IccFestergutDefinition()
 {
-    static EncounterDefinition const definition(ICC_BOSS_FESTERGUT, BossStateGate, "festergut", &DefineFestergut);
+    static EncounterDefinition const definition(ICC_BOSS_FESTERGUT, FgGate, "festergut", &DefineFestergut);
     return definition;
 }

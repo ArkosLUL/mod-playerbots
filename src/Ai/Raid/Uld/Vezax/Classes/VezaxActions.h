@@ -11,16 +11,6 @@
 #include "Vehicle.h"
 #include "VezaxState.h"
 
-class VezaxResetEncounterStateAction : public Action
-{
-public:
-    static constexpr char const* Name = "vezax reset encounter state action";
-
-    VezaxResetEncounterStateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-
-    bool Execute(Event event) override;
-};
-
 class VezaxMarkOfTheFacelessAction : public MovementAction
 {
 public:

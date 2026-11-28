@@ -202,11 +202,7 @@ void TickDbsEncounter(PlayerbotAI* botAI)
 
     Creature* boss = GetDbsBoss(botAI);
     if (!boss)
-    {
-        if (dbsStates.Find(bot->GetInstanceId()))
-            dbsStates.Reset(bot->GetInstanceId());
         return;
-    }
 
     NoteDerived(bot, "dbs.phase", boss->HasAura(SPELL_DBS_FRENZY) ? "2" : "1");
 
@@ -231,4 +227,6 @@ void TickDbsEncounter(PlayerbotAI* botAI)
     CallHumanTank(state, bot, boss, now);
     UpdateStand(state, bot);
 }
+
+void ResetDbsEncounter(PlayerbotAI* botAI) { dbsStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

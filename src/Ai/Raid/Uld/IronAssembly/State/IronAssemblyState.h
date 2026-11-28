@@ -42,6 +42,7 @@ struct IronAssemblyEncounterState
 
 IronAssemblyEncounterState const* IronAssemblyStateOf(Player const* bot);
 void TickIronAssembly(PlayerbotAI* botAI);
+void ResetIronAssemblyEncounter(PlayerbotAI* botAI);
 
 bool IronAssemblyOpenerBurstWindowOpen(PlayerbotAI* botAI);
 

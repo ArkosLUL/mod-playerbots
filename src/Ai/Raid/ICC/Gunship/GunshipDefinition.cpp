@@ -28,17 +28,31 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+bool GsbAboard(PlayerbotAI* botAI) { return botAI->GetBot()->GetTransport() != nullptr; }
+
+bool GsbTickBetweenPulls(PlayerbotAI* botAI) { return GsbAboard(botAI) || HasGsbLegacyRti(botAI); }
+
 void DefineGunship(EncounterBuilder& e)
 {
     e.Node<IccGunshipDodgeTrigger, IccGunshipDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IccGunshipTankDefensiveTrigger, IccGunshipTankDefensiveAction>(ACTION_RAID + 8);
     e.Node<IccGunshipRocketJumpTrigger, IccGunshipRocketJumpAction>(ACTION_RAID + 7, EncounterRow::Mover);
     e.Node<IccGunshipTauntTrigger, IccGunshipTauntAction>(ACTION_RAID + 6);
-    e.Node<IccGunshipCannonNearTrigger, IccGunshipEnterCannonAction>(ACTION_RAID + 5, EncounterRow::Mover);
+    e.BetweenPulls(&GsbAboard,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccGunshipCannonNearTrigger, IccGunshipEnterCannonAction>(ACTION_RAID + 5,
+                                                                                        EncounterRow::Mover);
+                   });
     e.Node<IccInCannonTrigger, IccCannonFireAction>(ACTION_RAID + 4);
     e.Node<IccGunshipTargetTrigger, IccGunshipTargetAction>(ACTION_RAID + 3);
     e.Node<IccGunshipStandTrigger, IccGunshipStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
-    e.Node<IccGunshipRocketPackSetupTrigger, IccGunshipRocketPackSetupAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.BetweenPulls(&GsbAboard,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccGunshipRocketPackSetupTrigger, IccGunshipRocketPackSetupAction>(ACTION_RAID + 1,
+                                                                                                 EncounterRow::Mover);
+                   });
 
     e.LiveMultiplier<IccGunshipDeckGuardMultiplier>(Family::Reach | Family::ReachHeal | Family::Charge);
 
@@ -54,7 +68,8 @@ void DefineGunship(EncounterBuilder& e)
     e.OwnTargeting("icc gunship targeting", Role::Any, &IccResolverPicks<&GsbTarget>);
     e.Block("icc gunship tank defensive hold", Role::Tank, &GsbTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
-    e.Tick(&GsbTick);
+    e.BetweenPulls(&GsbTickBetweenPulls, [](EncounterBuilder& s) { s.Tick(&GsbTick); });
+    e.OnFightEnd(&GsbReset);
 }
 }
 

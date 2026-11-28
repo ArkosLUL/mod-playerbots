@@ -71,11 +71,12 @@ void DefineRotface(EncounterBuilder& e)
     e.Block("icc rotface tank defensive hold", Role::Tank, &IsRfTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickRfEncounter);
+    e.OnFightEnd(&ResetRfEncounter);
 }
 }
 
 EncounterDefinition const& IccRotfaceDefinition()
 {
-    static EncounterDefinition const definition(ICC_BOSS_ROTFACE, BossStateGate, "rotface", &DefineRotface);
+    static EncounterDefinition const definition(ICC_BOSS_ROTFACE, RfGate, "rotface", &DefineRotface);
     return definition;
 }

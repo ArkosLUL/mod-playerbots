@@ -134,14 +134,6 @@ void TickBqlEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    Creature* unit = QueenUnit(bot);
-    if (!unit || !unit->IsAlive() || !unit->IsInCombat())
-    {
-        if (bqlStates.Find(bot->GetInstanceId()))
-            bqlStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
     Creature* queen = GetBqlQueen(botAI);
     if (!queen)
         return;
@@ -158,4 +150,6 @@ void TickBqlEncounter(PlayerbotAI* botAI)
     UpdateStand(st, bot, queen);
     NotePact(st, bot);
 }
+
+void ResetBqlEncounter(PlayerbotAI* botAI) { bqlStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

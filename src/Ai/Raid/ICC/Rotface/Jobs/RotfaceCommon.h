@@ -15,6 +15,7 @@
 #include "ICCSharedHelpers.h"
 #include "ObjectGuid.h"
 #include "Position.h"
+#include "RaidEncounter.h"
 
 class Creature;
 class Player;
@@ -110,11 +111,15 @@ Creature* Nearest(Position const& from, std::vector<Creature*> const& units);
 Player* LittleOozeVictim(Creature* ooze);
 bool Infected(Player* member, Creature* boss);
 Creature* RotfaceUnit(Player* bot);
+Creature* BossInCombat(Player* bot);
 bool IsKiterBot(Player* bot, RfState const& st);
 bool IsCarrierBot(Player* bot, RfState const& st);
 Player* KiterOf(Player* bot, RfState const& st);
 bool IsRfLive(PlayerbotAI* botAI);
 Creature* GetRfBoss(PlayerbotAI* botAI);
+
+bool RfGateLive(PlayerbotAI* botAI, uint32 encounterId);
+inline constexpr EncounterGate RfGate{&RfGateLive, &RfGateLive, &BossStateGateBetweenPulls};
 }
 
 #endif

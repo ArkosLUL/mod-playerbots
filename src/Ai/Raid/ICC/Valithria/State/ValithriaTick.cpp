@@ -128,6 +128,14 @@ void Scan(VdState& st, Creature* valithria, uint32 now)
 }
 }
 
+bool IsVdRtiUnchecked(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    std::unordered_set<ObjectGuid> const* checked =
+        bot->GetInstanceId() ? vdRtiChecked.Find(bot->GetInstanceId()) : nullptr;
+    return !checked || !checked->count(bot->GetGUID());
+}
+
 void TickVdEncounter(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -142,11 +150,7 @@ void TickVdEncounter(PlayerbotAI* botAI)
     }
 
     if (!InProgress(bot))
-    {
-        if (vdStates.Find(bot->GetInstanceId()))
-            vdStates.Reset(bot->GetInstanceId());
         return;
-    }
 
     Creature* valithria = GetVdValithria(botAI);
     if (!valithria)
@@ -180,4 +184,6 @@ void TickVdEncounter(PlayerbotAI* botAI)
     UpdateStand(st, bot);
     NoteWave(st, bot);
 }
+
+void ResetVdEncounter(PlayerbotAI* botAI) { vdStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

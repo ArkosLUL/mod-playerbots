@@ -150,6 +150,12 @@ Player* KiterOf(Player* bot, RfState const& st)
     return kiter && IccSameInstance(bot, kiter) ? kiter : nullptr;
 }
 
+Creature* BossInCombat(Player* bot)
+{
+    Creature* boss = RotfaceUnit(bot);
+    return boss && boss->IsAlive() && boss->IsInCombat() ? boss : nullptr;
+}
+
 bool IsRfLive(PlayerbotAI* botAI) { return GetRfBoss(botAI) != nullptr; }
 
 Creature* GetRfBoss(PlayerbotAI* botAI)
@@ -158,7 +164,12 @@ Creature* GetRfBoss(PlayerbotAI* botAI)
     if (!bot || !bot->IsInWorld() || bot->GetExactDist2d(ICC_RF_CENTER) > LIVE_RANGE)
         return nullptr;
 
-    Creature* boss = RotfaceUnit(bot);
-    return boss && boss->IsAlive() && boss->IsInCombat() ? boss : nullptr;
+    return BossInCombat(bot);
+}
+
+bool RfGateLive(PlayerbotAI* botAI, uint32 encounterId)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return BossStateGateLive(botAI, encounterId) || (bot && BossInCombat(bot));
 }
 }

@@ -68,4 +68,10 @@ Creature* GetFgBoss(PlayerbotAI* botAI)
 }
 
 bool IsFgFight(PlayerbotAI* botAI) { return GetFgBoss(botAI) != nullptr; }
+
+bool FgGateLive(PlayerbotAI* botAI, uint32 encounterId)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return BossStateGateLive(botAI, encounterId) || (bot && BossInCombat(bot));
+}
 }

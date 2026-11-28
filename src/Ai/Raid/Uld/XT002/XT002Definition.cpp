@@ -6,6 +6,7 @@
 
 #include "UldDefinitions.h"
 
+#include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "Strategy.h"
@@ -32,6 +33,13 @@ bool XT002TauntWasted(PlayerbotAI* botAI)
 }
 
 bool XT002OwnsTankBuffs(PlayerbotAI* botAI) { return GetXT002BuffTank(botAI->GetBot(), GetXT002(botAI)) != nullptr; }
+
+constexpr float ULDUAR_XT002_SCRAPYARD_RADIUS = 180.0f;
+
+bool InScrapyard(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_XT002_SPAWN) <= ULDUAR_XT002_SCRAPYARD_RADIUS;
+}
 
 void DefineXT002(EncounterBuilder& e)
 {
@@ -95,7 +103,8 @@ void DefineXT002(EncounterBuilder& e)
         { return new XT002HolderBuffAction(botAI, "xt002 holder renew action", "renew"); },
         ACTION_MEDIUM_HEAL + 4);
 
-    e.Multiplier<XT002BurstWindowMultiplier>(Family::AnyAction);
+    e.BetweenPulls(&InScrapyard, [](EncounterBuilder& s)
+                   { s.Multiplier<XT002BurstWindowMultiplier>(Family::AnyAction); });
     e.Multiplier<XT002TargetGuardMultiplier>(Family::AnyAction);
     e.LiveMultiplier<XT002ThreatBrakeMultiplier>(Family::Melee | Family::Spell);
 

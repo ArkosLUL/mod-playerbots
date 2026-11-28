@@ -37,6 +37,7 @@ void DefineSindragosaGauntlet(EncounterBuilder& e)
     e.Block("icc sindragosa gauntlet avoid aoe", Role::Any, &IsSgGauntletInBlade, Family::AvoidAoe);
 
     e.Tick(&TickSgGauntletEncounter);
+    e.OnFightEnd(&ResetSgGauntletEncounter);
 }
 }
 

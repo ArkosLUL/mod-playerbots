@@ -23,21 +23,31 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+bool NearSvalna(PlayerbotAI* botAI) { return GetSsSvalna(botAI) != nullptr; }
+
 void DefineSvalna(EncounterBuilder& e)
 {
     e.Node<IccSvalnaSpearTrigger, IccSvalnaSpearAction>(ACTION_EMERGENCY + 5, EncounterRow::Mover);
-    e.Node<IccSvalnaInterruptTrigger, IccSvalnaInterruptAction>(ACTION_RAID + 9);
-    e.Node<IccSvalnaTankDefensiveTrigger, IccSvalnaCastTankDefensiveAction>(ACTION_RAID + 8);
+    e.BetweenPulls(&NearSvalna,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccSvalnaInterruptTrigger, IccSvalnaInterruptAction>(ACTION_RAID + 9);
+                       s.Node<IccSvalnaTankDefensiveTrigger, IccSvalnaCastTankDefensiveAction>(ACTION_RAID + 8);
+                   });
     e.Node<IccSvalnaHurlTrigger, IccSvalnaHurlAction>(ACTION_RAID + 7, EncounterRow::Mover);
-    e.Node<IccSvalnaTauntTrigger, IccSvalnaTauntAction>(ACTION_RAID + 6);
-    e.Node<IccSvalnaTargetTrigger, IccSvalnaTargetAction>(ACTION_RAID + 5);
+    e.BetweenPulls(&NearSvalna,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccSvalnaTauntTrigger, IccSvalnaTauntAction>(ACTION_RAID + 6);
+                       s.Node<IccSvalnaTargetTrigger, IccSvalnaTargetAction>(ACTION_RAID + 5);
 
-    e.OwnTargeting("icc sister svalna targeting", Role::Any, &IccResolverPicks<&GetSsTarget>,
-                   Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
-    e.Block("icc sister svalna tank defensive hold", Role::Tank, &IsSsTankDefensiveHeld, 0,
-            HeldTankDefensiveNames());
+                       s.OwnTargeting("icc sister svalna targeting", Role::Any, &IccResolverPicks<&GetSsTarget>,
+                                      Family::DpsAssist | Family::TankAssist | Family::DpsAoe);
+                       s.Block("icc sister svalna tank defensive hold", Role::Tank, &IsSsTankDefensiveHeld, 0,
+                               HeldTankDefensiveNames());
 
-    e.Tick(&TickSsEncounter);
+                       s.Tick(&TickSsEncounter);
+                   });
 }
 }
 

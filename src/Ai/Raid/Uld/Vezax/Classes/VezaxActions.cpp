@@ -58,12 +58,6 @@ void ReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
 }
 }
 
-bool VezaxResetEncounterStateAction::Execute(Event /*event*/)
-{
-    ResetVezaxEncounterState(bot, IsMechanicTrackerBot(bot, ULDUAR_MAP_ID));
-    return true;
-}
-
 bool VezaxMarkOfTheFacelessAction::Execute(Event /*event*/)
 {
     Position spot;

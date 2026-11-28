@@ -13,6 +13,7 @@
 #include "ICCData.h"
 #include "ICCSharedHelpers.h"
 #include "Position.h"
+#include "RaidEncounter.h"
 
 class Creature;
 class Player;
@@ -109,6 +110,9 @@ uint32 BloatId(Creature* boss);
 uint32 BlightStacks(Creature* boss);
 Creature* GetFgBoss(PlayerbotAI* botAI);
 bool IsFgFight(PlayerbotAI* botAI);
+
+bool FgGateLive(PlayerbotAI* botAI, uint32 encounterId);
+inline constexpr EncounterGate FgGate{&FgGateLive, &FgGateLive, &BossStateGateBetweenPulls};
 }
 
 #endif

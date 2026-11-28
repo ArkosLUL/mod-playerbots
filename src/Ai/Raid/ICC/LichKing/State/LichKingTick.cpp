@@ -508,19 +508,11 @@ void TickLkLate(PlayerbotAI* botAI)
         return;
 
     Creature* boss = GetLkBoss(botAI);
-    if (!boss)
+    if (!boss || !IsLive(boss))
         return;
 
     uint32 const instanceId = bot->GetInstanceId();
     LateState* found = lateStates.Find(instanceId);
-    if (!IsLkLive(botAI))
-    {
-        if (found)
-            lateStates.Reset(instanceId);
-
-        return;
-    }
-
     IccLichKingPhaseId const phase = IccLichKingPhase(bot, boss);
     bool const inFm = InFrostmourne(bot);
     bool const mine = inFm || phase == IccLichKingPhaseId::Two || phase == IccLichKingPhaseId::Three ||
@@ -554,5 +546,12 @@ void TickLkLate(PlayerbotAI* botAI)
         return;
 
     UpdateBot(st, st.bots[bot->GetGUID()], botAI, boss, phase, inFm, now);
+}
+
+void ResetLkEncounter(PlayerbotAI* botAI)
+{
+    uint32 const instanceId = botAI->GetBot()->GetInstanceId();
+    lkStates.Reset(instanceId);
+    lateStates.Reset(instanceId);
 }
 }

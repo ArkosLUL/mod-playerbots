@@ -108,6 +108,7 @@ TankRole RoleOf(BqlState const& st, Player* bot);
 BqlState const* LiveState(PlayerbotAI* botAI, Creature** queen = nullptr);
 Player* MainTank(BqlState const& st, Player* bot);
 void TickBqlEncounter(PlayerbotAI* botAI);
+void ResetBqlEncounter(PlayerbotAI* botAI);
 }
 
 #endif

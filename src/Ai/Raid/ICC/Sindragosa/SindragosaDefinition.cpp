@@ -71,6 +71,12 @@ void TickSindragosa(PlayerbotAI* botAI)
     ApplyHeroicBuffs(botAI);
 }
 
+bool OnSgPlatform(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->GetMapId() == ICC_MAP_ID && bot->GetExactDist2d(ICC_SG_LAND) <= GATE_RANGE;
+}
+
 void DefineSindragosa(EncounterBuilder& e)
 {
     e.Node<IccSindragosaColdTrigger, IccSindragosaColdAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
@@ -86,7 +92,12 @@ void DefineSindragosa(EncounterBuilder& e)
     e.Node<IccSindragosaBeaconHealTrigger, IccSindragosaBeaconHealAction>(ACTION_RAID + 5);
     e.Node<IccSindragosaHoldTrigger, IccSindragosaHoldAction>(ACTION_RAID + 4);
     e.Node<IccSindragosaTargetTrigger, IccSindragosaTargetAction>(ACTION_RAID + 3);
-    e.Node<IccSindragosaStandTrigger, IccSindragosaStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+    e.BetweenPulls(&OnSgPlatform,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccSindragosaStandTrigger, IccSindragosaStandAction>(ACTION_RAID + 2,
+                                                                                   EncounterRow::Mover);
+                   });
 
     e.LiveMultiplier<IccSindragosaBrakeMultiplier>(Family::Spell | Family::Melee);
     e.LiveMultiplier<IccSindragosaTombMultiplier>(Family::Spell | Family::Melee);
@@ -99,15 +110,20 @@ void DefineSindragosa(EncounterBuilder& e)
                 Family::MoveRandom | Family::PetAttack);
     e.Block("icc sindragosa unchained hold", Role::Any, &IsSgUnchainedHeld, Family::Spell,
             {IccSindragosaFreedomAction::Name, IccSindragosaCoverAction::Name, IccSindragosaBeaconHealAction::Name});
-    e.OwnMovement("icc sindragosa movement", Role::Any, &IsSgMovementOwned, Family::Attack);
-    e.Block("icc sindragosa spell movers", Role::Any, &IsSgMovementOwned,
-            Family::Charge | Family::Blink | Family::Disengage);
+    e.BetweenPulls(&OnSgPlatform,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("icc sindragosa movement", Role::Any, &IsSgMovementOwned, Family::Attack);
+                       s.Block("icc sindragosa spell movers", Role::Any, &IsSgMovementOwned,
+                               Family::Charge | Family::Blink | Family::Disengage);
+                   });
     e.Block("icc sindragosa avoid aoe", Role::Any, &IsSgLive, Family::AvoidAoe);
     e.Block("icc sindragosa taunts", Role::Tank, &IsSgLive, Family::Taunt);
-    e.Block("icc sindragosa tank form", Role::Tank, &IsSgPresent, 0, {"caster form"});
+    e.BetweenPulls(&OnSgPlatform, [](EncounterBuilder& s)
+                   { s.Block("icc sindragosa tank form", Role::Tank, &IsSgPresent, 0, {"caster form"}); });
     e.Block("icc sindragosa tank defensive hold", Role::Tank, &IsSgTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
-    e.Tick(&TickSindragosa);
+    e.BetweenPulls(&OnSgPlatform, [](EncounterBuilder& s) { s.Tick(&TickSindragosa); });
 }
 }
 

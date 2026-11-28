@@ -73,6 +73,7 @@ void DefineBloodQueen(EncounterBuilder& e)
     e.Block("icc bql whirl cover hold", Role::Any, &IsBqlWhirlCoverHeld, 0, RaidCoverClassNodes());
 
     e.Tick(&TickBqlEncounter);
+    e.OnFightEnd(&ResetBqlEncounter);
 }
 }
 

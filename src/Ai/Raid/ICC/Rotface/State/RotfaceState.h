@@ -77,6 +77,7 @@ struct RfState
 RfState const* LiveState(PlayerbotAI* botAI, Creature** boss = nullptr);
 void CommitRfKiteLeg(PlayerbotAI* botAI, int8 dir, bool wade);
 void TickRfEncounter(PlayerbotAI* botAI);
+void ResetRfEncounter(PlayerbotAI* botAI);
 }
 
 #endif

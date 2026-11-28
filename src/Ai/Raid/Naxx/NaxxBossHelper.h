@@ -2480,7 +2480,7 @@ public:
 
     // Doubles as the slime bailout: a bot that falls off the platforms drops below ROOM_FLOOR_Z,
     // stops matching, and follow-master takes over and walks it back out.
-    bool IsInThaddiusRoom(WorldObject const* who) const
+    static bool IsInThaddiusRoom(WorldObject const* who)
     {
         return who && who->GetMapId() == NAXX_MAP_ID && who->GetPositionZ() > ROOM_FLOOR_Z &&
                who->GetExactDist2d(ROOM_ANCHOR_X, ROOM_ANCHOR_Y) <= ROOM_RADIUS;

@@ -264,6 +264,14 @@ void CallHumanTank(LmState& state, Player* sender, Creature* boss, uint32 now)
 }
 }
 
+bool IsLmRtiUnchecked(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    std::unordered_set<ObjectGuid> const* checked =
+        bot->GetInstanceId() ? lmRtiChecked.Find(bot->GetInstanceId()) : nullptr;
+    return !checked || !checked->count(bot->GetGUID());
+}
+
 void TickLmEncounter(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -278,11 +286,7 @@ void TickLmEncounter(PlayerbotAI* botAI)
     }
 
     if (!IsLmLive(botAI))
-    {
-        if (lmStates.Find(bot->GetInstanceId()))
-            lmStates.Reset(bot->GetInstanceId());
         return;
-    }
 
     LmState& state = lmStates.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
@@ -312,4 +316,6 @@ void TickLmEncounter(PlayerbotAI* botAI)
     CallHumanTank(state, bot, boss, now);
     UpdateStand(state, botAI, boss, phase, now);
 }
+
+void ResetLmEncounter(PlayerbotAI* botAI) { lmStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

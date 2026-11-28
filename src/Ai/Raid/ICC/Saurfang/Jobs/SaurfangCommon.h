@@ -74,6 +74,7 @@ Player* LooseVictim(Unit* beast);
 uint32 BloodPowerPeakFor(Player* tank);
 bool IsDbsLive(PlayerbotAI* botAI);
 Creature* GetDbsBoss(PlayerbotAI* botAI);
+bool InDbsRoom(PlayerbotAI* botAI);
 bool IsDbsArmyHeld(PlayerbotAI* botAI);
 }
 

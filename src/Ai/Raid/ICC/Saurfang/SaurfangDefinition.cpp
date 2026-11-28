@@ -54,11 +54,13 @@ void DefineSaurfang(EncounterBuilder& e)
                   {IccDbsStandAction::Name});
     e.Block("icc dbs spell movers", Role::Any, &IsDbsHoldingStand, Family::Charge | Family::Blink | Family::Disengage);
     e.Block("icc dbs taunts", Role::Tank, &IsDbsLive, Family::Taunt);
-    e.Block("icc dbs army", Role::Any, &IsDbsArmyHeld, 0, {"army of the dead"});
+    e.BetweenPulls(&InDbsRoom, [](EncounterBuilder& s)
+                   { s.Block("icc dbs army", Role::Any, &IsDbsArmyHeld, 0, {"army of the dead"}); });
     e.Block("icc dbs tank form", Role::Tank, &IsDbsLive, 0, {"caster form"});
     e.Block("icc dbs tank defensive hold", Role::Tank, &IsDbsTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickDbsEncounter);
+    e.OnFightEnd(&ResetDbsEncounter);
 }
 }
 

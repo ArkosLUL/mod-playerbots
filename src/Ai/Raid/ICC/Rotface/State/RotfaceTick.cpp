@@ -238,14 +238,6 @@ void TickRfEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    Creature* rotface = RotfaceUnit(bot);
-    if (!rotface || !rotface->IsAlive() || !rotface->IsInCombat())
-    {
-        if (rfStates.Find(bot->GetInstanceId()))
-            rfStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
     Creature* boss = GetRfBoss(botAI);
     if (!boss)
         return;
@@ -258,4 +250,6 @@ void TickRfEncounter(PlayerbotAI* botAI)
     NoteDuties(st, bot);
     UpdateStand(st, bot, boss);
 }
+
+void ResetRfEncounter(PlayerbotAI* botAI) { rfStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

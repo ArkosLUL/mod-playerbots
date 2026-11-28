@@ -210,13 +210,6 @@ void TickFgEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    if (!BossInCombat(bot))
-    {
-        if (fgStates.Find(bot->GetInstanceId()))
-            fgStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
     Creature* boss = GetFgBoss(botAI);
     if (!boss)
         return;
@@ -248,4 +241,6 @@ void TickFgEncounter(PlayerbotAI* botAI)
     if (GetFgGoo(botAI, impacts) && !IsFgInGoo(botAI))
         NoteDerived(bot, "fg.goo", "out");
 }
+
+void ResetFgEncounter(PlayerbotAI* botAI) { fgStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

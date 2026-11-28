@@ -7,15 +7,6 @@
 #include "Trigger.h"
 #include "VezaxState.h"
 
-class VezaxResetEncounterStateTrigger : public Trigger
-{
-public:
-    static constexpr char const* Name = "vezax reset encounter state";
-
-    VezaxResetEncounterStateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name, 5000) {}
-    bool IsActive() override;
-};
-
 class VezaxMarkOfTheFacelessTrigger : public Trigger
 {
 public:

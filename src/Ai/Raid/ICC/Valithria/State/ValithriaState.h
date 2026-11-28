@@ -64,7 +64,9 @@ struct VdState
 
 VdState const* LiveState(PlayerbotAI* botAI, Creature** valithria = nullptr);
 VdState const* VdStateOf(Player* bot);
+bool IsVdRtiUnchecked(PlayerbotAI* botAI);
 void TickVdEncounter(PlayerbotAI* botAI);
+void ResetVdEncounter(PlayerbotAI* botAI);
 }
 
 #endif

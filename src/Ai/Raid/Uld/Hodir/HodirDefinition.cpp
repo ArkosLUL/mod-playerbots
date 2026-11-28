@@ -123,6 +123,7 @@ void DefineHodir(EncounterBuilder& e)
     e.Block("hodir lust hold", Role::Any, IsHodirLustHeld, 0, {"heroism", "bloodlust"});
 
     e.Tick(&TickHodirEncounter);
+    e.OnFightEnd(&ResetHodirEncounter);
 }
 }
 

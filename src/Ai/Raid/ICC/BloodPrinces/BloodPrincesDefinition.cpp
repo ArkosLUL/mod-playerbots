@@ -75,6 +75,7 @@ void DefineBloodPrinces(EncounterBuilder& e)
     e.Block("icc bpc tank form", Role::Tank, &IsBpcLive, 0, {"caster form"});
 
     e.Tick(&TickBpcEncounter);
+    e.OnFightEnd(&ResetBpcEncounter);
 }
 }
 

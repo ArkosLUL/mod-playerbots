@@ -36,6 +36,12 @@ void TickLichKing(PlayerbotAI* botAI)
     TickLkLate(botAI);
 }
 
+bool OnFrozenThrone(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->GetMapId() == ICC_MAP_ID && InRoom(bot);
+}
+
 void DefineLichKing(EncounterBuilder& e)
 {
     e.Node<IccLichKingQuakeTrigger, IccLichKingQuakeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
@@ -56,7 +62,8 @@ void DefineLichKing(EncounterBuilder& e)
     e.Node<IccLichKingHarvestSoulTrigger, IccLichKingHarvestSoulAction>(ACTION_RAID + 5);
     e.Node<IccLichKingTargetTrigger, IccLichKingTargetAction>(ACTION_RAID + 4);
     e.Node<IccLichKingStackTrigger, IccLichKingStackAction>(ACTION_RAID + 3, EncounterRow::Mover);
-    e.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover);
+    e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
+                   { s.Node<IccLichKingStandTrigger, IccLichKingStandAction>(ACTION_RAID + 2, EncounterRow::Mover); });
     e.Node<IccLichKingBrakeTrigger, IccLichKingBrakeStopAction>(ACTION_RAID + 1);
 
     e.LiveMultiplier<IccLichKingBrakeMultiplier>(Family::Spell | Family::Melee);
@@ -69,17 +76,23 @@ void DefineLichKing(EncounterBuilder& e)
             Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |
                 Family::AttackAnything | Family::AttackLeastHp | Family::AttackRti | Family::Follow |
                 Family::MoveRandom | Family::PetAttack);
-    e.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack);
+    e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s)
+                   { s.OwnMovement("icc lich king movement", Role::Any, &IsLkMovementOwned, Family::Attack); });
     e.OwnMovement("icc lich king late movement", Role::Any, &IsLkLateMovementOwned);
     e.OwnMovement("icc lich king late reach hold", Role::Any, &IsLkLateReachHeld, Family::Attack);
-    e.Block("icc lich king spell movers", Role::Any, &IsLkAnyMovementOwned,
-            Family::Charge | Family::Blink | Family::Disengage);
+    e.BetweenPulls(&OnFrozenThrone,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Block("icc lich king spell movers", Role::Any, &IsLkAnyMovementOwned,
+                               Family::Charge | Family::Blink | Family::Disengage);
+                   });
     e.Block("icc lich king avoid aoe", Role::Any, &IsLkLive, Family::AvoidAoe);
     e.Block("icc lich king taunts", Role::Tank, &IsLkLive, Family::Taunt);
     e.Block("icc lich king tank form", Role::Tank, &IsLkLive, 0, {"caster form"});
     e.Block("icc lich king tank defensive hold", Role::Tank, &IsLkTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
-    e.Tick(&TickLichKing);
+    e.BetweenPulls(&OnFrozenThrone, [](EncounterBuilder& s) { s.Tick(&TickLichKing); });
+    e.OnFightEnd(&ResetLkEncounter);
 }
 }
 

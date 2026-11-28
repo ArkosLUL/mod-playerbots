@@ -62,11 +62,7 @@ void TickSgGauntletEncounter(PlayerbotAI* botAI)
         return;
 
     if (!GauntletInProgress(bot))
-    {
-        if (gauntletStates.Find(bot->GetInstanceId()))
-            gauntletStates.Reset(bot->GetInstanceId());
         return;
-    }
 
     Creature* controller = GauntletController(bot);
     if (!controller || bot->GetExactDist2d(controller) > GAUNTLET_RANGE)
@@ -74,4 +70,6 @@ void TickSgGauntletEncounter(PlayerbotAI* botAI)
 
     ScanGauntlet(gauntletStates.For(bot->GetInstanceId()), controller, getMSTime());
 }
+
+void ResetSgGauntletEncounter(PlayerbotAI* botAI) { gauntletStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

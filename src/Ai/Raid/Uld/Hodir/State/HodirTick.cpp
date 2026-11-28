@@ -23,20 +23,13 @@ void TickHodirEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !GetHodir(botAI))
         return;
 
-    bool const engaged = IsHodirEngaged(botAI);
-    HodirState const* last = engaged ? nullptr : hodirStates.Find(bot->GetInstanceId());
-    if (last && last->engagedSeen)
-        hodirStates.Reset(bot->GetInstanceId());
-
     HodirState& state = hodirStates.For(bot->GetInstanceId());
     LatchHodirStormReceivers(state, bot);
     if (!PlayerbotAI::IsTank(bot))
         SeedHodirStormRally(state, bot, bot);
 
-    if (!engaged)
+    if (!IsHodirEngaged(botAI))
         return;
-
-    state.engagedSeen = true;
 
     if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0, true))
         UpdateHodirHold(state, botAI, bot);
@@ -44,4 +37,6 @@ void TickHodirEncounter(PlayerbotAI* botAI)
     if (!PlayerbotAI::IsHeal(bot) && !PlayerbotAI::IsTank(bot))
         RankHodirBreakers(state, botAI, bot);
 }
+
+void ResetHodirEncounter(PlayerbotAI* botAI) { hodirStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

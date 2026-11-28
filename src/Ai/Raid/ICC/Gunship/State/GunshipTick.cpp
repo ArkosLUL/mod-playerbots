@@ -257,13 +257,11 @@ char const* DutyName(GsbDuty duty)
             return "none";
     }
 }
-
-void ResetLegacyRti(PlayerbotAI* botAI)
-{
-    Value<std::string>* rti = botAI->GetAiObjectContext()->GetValue<std::string>("rti");
-    if (rti->Get() == "star")
-        rti->Set("skull");
 }
+
+bool HasGsbLegacyRti(PlayerbotAI* botAI)
+{
+    return botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Get() == "star";
 }
 
 void GsbTick(PlayerbotAI* botAI)
@@ -272,25 +270,18 @@ void GsbTick(PlayerbotAI* botAI)
     if (bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    ResetLegacyRti(botAI);
+    if (HasGsbLegacyRti(botAI))
+        botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("skull");
+
     GsbSide const* side = GsbSideOf(bot);
     if (!side)
         return;
 
-    uint32 const instanceId = bot->GetInstanceId();
     bool const live = GsbLive(botAI);
-    if (!live)
-    {
-        GsbState* state = sGsbState.Find(instanceId);
-        if (state && state->wasLive)
-            sGsbState.Reset(instanceId);
+    if (!live && !bot->GetTransport())
+        return;
 
-        if (!bot->GetTransport())
-            return;
-    }
-
-    GsbState& state = sGsbState.For(instanceId);
-    state.wasLive = state.wasLive || live;
+    GsbState& state = sGsbState.For(bot->GetInstanceId());
     uint32 const now = getMSTime();
     RefreshUnits(state, bot, *side, now, live);
     RefreshRoster(state, bot, now);
@@ -307,4 +298,6 @@ void GsbTick(PlayerbotAI* botAI)
     if (RaidObs::Active())
         NoteArtilleryCasts(state, bot);
 }
+
+void GsbReset(PlayerbotAI* botAI) { sGsbState.Reset(botAI->GetBot()->GetInstanceId()); }
 }

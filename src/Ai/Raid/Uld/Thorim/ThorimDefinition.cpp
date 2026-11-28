@@ -118,13 +118,27 @@ bool ThorimCorridorFlee(PlayerbotAI* botAI) { return ThorimCorridorFleeHeld(botA
 
 bool ThorimGauntletOnClock(PlayerbotAI* botAI) { return ThorimGauntletSquadOnClock(botAI, botAI->GetBot()); }
 
+bool NearThorimArena(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_THORIM_NEAR_ARENA_CENTER) <= ULDUAR_THORIM_ENCOUNTER_PROXIMITY;
+}
+
+bool ThorimFollowMasterHeld(PlayerbotAI* botAI) { return ThorimFollowMasterStripped(botAI->GetBot()); }
+
 void DefineThorim(EncounterBuilder& e)
 {
-    e.Node(
-        "thorim nature resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossNatureResistanceTrigger(botAI, "thorim"); },
-        "thorim nature resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossNatureResistanceAction(botAI, "thorim"); }, ACTION_RAID);
+    e.BetweenPulls(&NearThorimArena,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "thorim nature resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossNatureResistanceTrigger(botAI, "thorim"); },
+                           "thorim nature resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossNatureResistanceAction(botAI, "thorim"); },
+                           ACTION_RAID);
+                   });
     e.Node<ThorimUnbalancingStrikeSwapTrigger, ThorimUnbalancingStrikeSwapAction>(ACTION_RAID + 2);
     e.Node<ThorimTankPickupTrigger, ThorimTankPickupAction>(ACTION_RAID + 2);
     e.Node<ThorimDpsPriorityTrigger, ThorimDpsPriorityAction>(ACTION_RAID);
@@ -140,7 +154,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimBalconyAdvanceTrigger, ThorimBalconyAdvanceAction>(ACTION_RAID + 2);
 
     e.Node<ThorimArenaPositioningTrigger, ThorimArenaPositioningAction>(ACTION_RAID);
-    e.Node<ThorimFallFromFloorTrigger, ThorimFallFromFloorAction>(ACTION_RAID + 1);
+    e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
+                   { s.Node<ThorimFallFromFloorTrigger, ThorimFallFromFloorAction>(ACTION_RAID + 1); });
     e.Node<ThorimPhase2PositioningTrigger, ThorimPhase2PositioningAction>(ACTION_RAID);
     e.Node<ThorimSifBlizzardTrigger, ThorimSifBlizzardAction>(ACTION_RAID + 3);
     e.Node<ThorimUnreachableTrigger, ThorimUnreachableStepAction>(ACTION_RAID + 3);
@@ -154,7 +169,8 @@ void DefineThorim(EncounterBuilder& e)
 
     e.Node<ThorimArenaLeashTrigger, ThorimArenaLeashAction>(ACTION_RAID + 5);
 
-    e.Node<ThorimResetEncounterStateTrigger, ThorimResetEncounterStateAction>(ACTION_RAID);
+    e.BetweenPulls(&ThorimFollowMasterHeld, [](EncounterBuilder& s)
+                   { s.Node<ThorimResetEncounterStateTrigger, ThorimResetEncounterStateAction>(ACTION_RAID); });
 
     e.Multiplier<ThorimRunicBarrierMultiplier>(Family::Melee | Family::Reach | Family::ReachHeal);
 
@@ -208,7 +224,8 @@ void DefineThorim(EncounterBuilder& e)
 
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);
 
-    e.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim");
+    e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
+                   { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim"); });
     e.Multiplier<ThorimChainWaitCastHoldMultiplier>(Family::Spell);
 
     e.Block("thorim frost aura hold", Role::Any, ThorimFrostAuraHeld, 0,
@@ -216,6 +233,7 @@ void DefineThorim(EncounterBuilder& e)
              "shadow resistance aura", "fire resistance aura"});
 
     e.Tick(TickThorim);
+    e.OnFightEnd(ResetThorimEncounterState);
 }
 }
 

@@ -53,17 +53,6 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     state->lastTickMs = now;
 
     Creature* boss = FindAlgalon(bot);
-
-    bool const wiped = !state->boss.IsEmpty() &&
-                       (!boss || boss->GetGUID() != state->boss || (state->engagedSeen && !boss->IsInCombat()));
-    if (wiped)
-    {
-        HoldPetSplash(bot->GetGroup(), *state, false);
-        algalonEncounterStates.Reset(instanceId);
-        state = &algalonEncounterStates.For(instanceId);
-        state->lastTickMs = now;
-    }
-
     if (!boss)
         return;
 
@@ -292,5 +281,15 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
 
         state->lastStarWindow = window;
     }
+}
+
+void AlgalonResetEncounterState(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    uint32 const instanceId = bot->GetInstanceId();
+    if (AlgalonEncounterState* state = algalonEncounterStates.Find(instanceId))
+        HoldPetSplash(bot->GetGroup(), *state, false);
+
+    algalonEncounterStates.Reset(instanceId);
 }
 }

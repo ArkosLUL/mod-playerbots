@@ -51,8 +51,7 @@ void VezaxNoteAnimusSummoned(Unit* vapor);
 void VezaxNoteVaporSummon(Unit* vezax);
 void VezaxNoteSurge(Unit* vezax);
 
-void ResetVezaxEncounterState(Player* bot, bool clearInstance);
-bool VezaxHasEncounterState(Player* bot);
+void ResetVezaxEncounter(PlayerbotAI* botAI);
 }
 
 #endif

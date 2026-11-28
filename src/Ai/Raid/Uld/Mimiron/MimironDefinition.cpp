@@ -20,6 +20,7 @@
 #include "MimironActions.h"
 #include "UldEncounterGate.h"
 #include "MimironBuffs.h"
+#include "MimironCommon.h"
 #include "MimironDodges.h"
 #include "MimironHandover.h"
 #include "MimironHazards.h"
@@ -217,15 +218,29 @@ bool MimironOwnsTargets(PlayerbotAI* botAI)
     return IsMimironEngaged(botAI) || IsMimironFireBotCullActive(botAI, botAI->GetBot());
 }
 
+bool NearMimironRoom(PlayerbotAI* botAI) { return IsNearMimironRoom(botAI->GetBot()); }
+
+bool MimironDisperseSet(PlayerbotAI* botAI)
+{
+    return botAI->GetAiObjectContext()->GetValue<float>("disperse distance")->Get() >= 0.0f;
+}
+
 void DefineMimiron(EncounterBuilder& e)
 {
     e.Node<MimironP3Wx2LaserBarrageTrigger, MimironP3Wx2LaserBarrageAction>(ACTION_RAID + 7);
     e.Node<MimironShockBlastTrigger, MimironShockBlastAction>(ACTION_RAID + 5.5f);
-    e.Node(
-        "mimiron fire resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossFireResistanceTrigger(botAI, "mimiron"); },
-        "mimiron fire resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossFireResistanceAction(botAI, "mimiron"); }, ACTION_RAID);
+    e.BetweenPulls(&NearMimironRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "mimiron fire resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossFireResistanceTrigger(botAI, "mimiron"); },
+                           "mimiron fire resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossFireResistanceAction(botAI, "mimiron"); },
+                           ACTION_RAID);
+                   });
     e.Node<MimironFrostResistanceTrigger, MimironFrostResistanceAction>(ACTION_RAID);
     e.Node<MimironPhase1PositioningTrigger, MimironPhase1PositioningAction>(ACTION_RAID);
     e.Node<MimironArcSpreadTrigger, MimironArcSpreadAction>(ACTION_RAID);
@@ -248,7 +263,8 @@ void DefineMimiron(EncounterBuilder& e)
     e.Node<MimironApproachTargetTrigger, MimironApproachTargetAction>(ACTION_RAID - 2);
     e.Node<MimironFrostBombTrigger, MimironFrostBombAction>(ACTION_RAID + 6);
     e.Node<MimironFireBotTrigger, MimironFireBotAction>(ACTION_RAID + 3);
-    e.Node<MimironResetEncounterStateTrigger, MimironResetEncounterStateAction>(ACTION_RAID);
+    e.BetweenPulls(&MimironDisperseSet, [](EncounterBuilder& s)
+                   { s.Node<MimironResetEncounterStateTrigger, MimironResetEncounterStateAction>(ACTION_RAID); });
 
     e.OwnTargeting("mimiron target guard", Role::NonTank, MimironOwnsTargets, Family::DpsAssist);
 

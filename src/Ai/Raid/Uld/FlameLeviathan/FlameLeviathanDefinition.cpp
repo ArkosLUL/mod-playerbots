@@ -6,6 +6,7 @@
 
 #include "UldDefinitions.h"
 
+#include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Strategy.h"
@@ -55,7 +56,18 @@ bool FlameLeviathanRidingSeat(PlayerbotAI* botAI)
     return bot->GetMapId() == ULDUAR_MAP_ID && FlameLeviathanSeatOf(bot) == FlameLeviathanSeat::LeviathanSeat;
 }
 
-void DefineFlameLeviathan(EncounterBuilder& e)
+bool FlameLeviathanGateLive(PlayerbotAI* botAI, uint32 encounterId)
+{
+    InstanceScript* instance = botAI ? botAI->GetBot()->GetInstanceScript() : nullptr;
+    return instance && encounterId < instance->GetEncounterCount() && instance->GetBossState(encounterId) == SPECIAL;
+}
+
+constexpr EncounterGate FlameLeviathanGate{&FlameLeviathanGateLive, &FlameLeviathanGateLive,
+                                           &BossStateGateBetweenPulls};
+
+bool InUlduar(PlayerbotAI* botAI) { return botAI->GetBot()->GetMapId() == ULDUAR_MAP_ID; }
+
+void DefineFlameLeviathanItems(EncounterBuilder& e)
 {
     e.Node<FlameLeviathanFlameVentsTrigger, FlameLeviathanInterruptVentsAction>(ACTION_RAID + 4);
 
@@ -75,11 +87,14 @@ void DefineFlameLeviathan(EncounterBuilder& e)
 
     e.Tick(FlameLeviathanTick);
 }
+
+// all of it between pulls too: he is attackable and fought from vehicles before his engage sets SPECIAL
+void DefineFlameLeviathan(EncounterBuilder& e) { e.BetweenPulls(&InUlduar, &DefineFlameLeviathanItems); }
 }
 
 EncounterDefinition const& UldFlameLeviathanDefinition()
 {
-    static EncounterDefinition const definition(ULD_BOSS_LEVIATHAN, BossStateGate, "flame leviathan",
+    static EncounterDefinition const definition(ULD_BOSS_LEVIATHAN, FlameLeviathanGate, "flame leviathan",
                                                 &DefineFlameLeviathan);
     return definition;
 }

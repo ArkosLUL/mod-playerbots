@@ -121,6 +121,7 @@ Creature* KiteCloud(PpState const& st, Player* bot);
 bool IsCarrier(PpState const& st, Player* bot);
 
 void TickPpEncounter(PlayerbotAI* botAI);
+void ResetPpEncounter(PlayerbotAI* botAI);
 }
 
 #endif

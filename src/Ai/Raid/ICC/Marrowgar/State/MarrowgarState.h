@@ -104,7 +104,9 @@ bool InSliceWindow(LmState const& state, uint32 now);
 bool SlicingNow(LmState const& state, uint32 now);
 Creature* GetLmBoss(PlayerbotAI* botAI);
 void NoteLmTankDefensive(PlayerbotAI* botAI);
+bool IsLmRtiUnchecked(PlayerbotAI* botAI);
 void TickLmEncounter(PlayerbotAI* botAI);
+void ResetLmEncounter(PlayerbotAI* botAI);
 }
 
 #endif

@@ -120,29 +120,7 @@ void VezaxNoteVaporSummon(Unit* vezax)
     state.vaporSummonMs = getMSTime();
 }
 
-void ResetVezaxEncounterState(Player* bot, bool clearInstance)
-{
-    if (!bot)
-        return;
-
-    if (clearInstance)
-    {
-        vezaxEncounterStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
-    VezaxEncounterState* state = vezaxEncounterStates.Find(bot->GetInstanceId());
-    if (!state)
-        return;
-
-    state->slotAssignments.erase(bot->GetGUID());
-    state->formationJoined.erase(bot->GetGUID());
-}
-
-bool VezaxHasEncounterState(Player* bot)
-{
-    return bot && vezaxEncounterStates.Find(bot->GetInstanceId());
-}
+void ResetVezaxEncounter(PlayerbotAI* botAI) { vezaxEncounterStates.Reset(botAI->GetBot()->GetInstanceId()); }
 
 void VezaxNoteSurge(Unit* vezax)
 {

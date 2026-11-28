@@ -15,18 +15,6 @@
 
 using namespace UldVezax;
 
-bool VezaxResetEncounterStateTrigger::IsActive()
-{
-    if (bot->GetMapId() != ULDUAR_MAP_ID)
-        return false;
-
-    Unit* vezax = GetVezax(botAI);
-    if (vezax && vezax->IsInCombat())
-        return false;
-
-    return VezaxHasEncounterState(bot);
-}
-
 bool VezaxTankBuffTrigger::IsActive() { return VezaxTankBuffTarget(botAI, spell) != nullptr; }
 
 bool VezaxMarkOfTheFacelessTrigger::IsActive()

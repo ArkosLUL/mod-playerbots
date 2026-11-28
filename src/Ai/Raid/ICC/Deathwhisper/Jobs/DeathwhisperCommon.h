@@ -44,6 +44,9 @@ constexpr float LDW_BLAST_IMMINENT = 10.0f;
 constexpr float LDW_DODGE_MARGIN = 2.5f;
 constexpr float LDW_DODGE_SWEEP = 30.0f;
 
+inline Position const ICC_LDW_HOME(-634.69f, 2211.39f, 51.98f);
+constexpr float LDW_ROOM_RADIUS = 70.0f;
+
 constexpr uint8 LDW_SWAP_STACKS = 3;
 constexpr float LDW_TAUNT_RANGE = 30.0f;
 

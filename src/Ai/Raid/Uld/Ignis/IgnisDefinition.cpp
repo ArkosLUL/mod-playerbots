@@ -8,6 +8,7 @@
 
 #include "BossAuraActions.h"
 #include "BossAuraTriggers.h"
+#include "Player.h"
 #include "PlayerbotAI.h"
 #include "Strategy.h"
 #include "IgnisActions.h"
@@ -52,14 +53,27 @@ bool IgnisTankHeld(PlayerbotAI* botAI) { return InUlduar(botAI) && IgnisPlacedTa
 
 bool IgnisOwnsTargets(PlayerbotAI* botAI) { return InUlduar(botAI) && IsIgnisEngaged(botAI); }
 
+constexpr float ULDUAR_IGNIS_NEAR_RADIUS = 211.0f;
+
+bool NearIgnis(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_IGNIS_BOSS_ANCHOR) <= ULDUAR_IGNIS_NEAR_RADIUS;
+}
+
 void DefineIgnis(EncounterBuilder& e)
 {
-    e.Node(
-        "ignis fire resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossFireResistanceTrigger(botAI, "ignis the furnace master"); },
-        "ignis fire resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossFireResistanceAction(botAI, "ignis the furnace master"); },
-        ACTION_RAID);
+    e.BetweenPulls(&NearIgnis,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "ignis fire resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossFireResistanceTrigger(botAI, "ignis the furnace master"); },
+                           "ignis fire resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossFireResistanceAction(botAI, "ignis the furnace master"); },
+                           ACTION_RAID);
+                   });
     e.Node<IgnisScorchedGroundTrigger, IgnisScorchedGroundAction>(ACTION_RAID + 2);
 
     e.Node<IgnisMainTankPositionTrigger, IgnisMainTankPositionAction>(ACTION_RAID + 4);

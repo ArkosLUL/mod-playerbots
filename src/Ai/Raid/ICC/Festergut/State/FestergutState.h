@@ -70,6 +70,7 @@ FgState const* LiveState(PlayerbotAI* botAI);
 Position const& ActiveFarAnchor(FgState const& state);
 void NoteFgTankDefensive(PlayerbotAI* botAI);
 void TickFgEncounter(PlayerbotAI* botAI);
+void ResetFgEncounter(PlayerbotAI* botAI);
 }
 
 #endif

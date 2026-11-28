@@ -37,6 +37,7 @@ GauntletState const* LiveGauntlet(PlayerbotAI* botAI);
 bool IsSgGauntletLive(PlayerbotAI* botAI);
 
 void TickSgGauntletEncounter(PlayerbotAI* botAI);
+void ResetSgGauntletEncounter(PlayerbotAI* botAI);
 }
 
 #endif

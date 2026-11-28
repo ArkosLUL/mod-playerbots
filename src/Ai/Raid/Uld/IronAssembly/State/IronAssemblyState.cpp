@@ -51,10 +51,10 @@ bool IronAssemblyEncounterStateIsStale(PlayerbotAI* botAI)
 
 bool IronAssemblyBotHasEncounterState(Player* bot)
 {
-    if (!bot)
+    if (!bot || !bot->GetInstanceId())
         return false;
 
-    IronAssemblyEncounterState const* state = IronAssemblyStateOf(bot);
+    IronAssemblyEncounterState const* state = ironAssemblyStates.Find(bot->GetInstanceId());
     return state && state->spreadSlots.count(bot->GetGUID()) > 0;
 }
 

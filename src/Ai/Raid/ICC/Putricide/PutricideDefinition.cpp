@@ -116,6 +116,7 @@ void DefinePutricide(EncounterBuilder& e)
     e.Block("icc putricide tank defensive hold", Role::Tank, &IsPpTankDefensiveHeld, 0, HeldTankDefensiveNames());
 
     e.Tick(&TickPutricide);
+    e.OnFightEnd(&ResetPpEncounter);
 }
 }
 

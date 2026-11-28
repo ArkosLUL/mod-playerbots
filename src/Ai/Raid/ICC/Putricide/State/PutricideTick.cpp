@@ -213,14 +213,6 @@ void TickPpEncounter(PlayerbotAI* botAI)
     if (!bot || bot->GetMapId() != ICC_MAP_ID || !bot->GetInstanceId())
         return;
 
-    Creature* putricide = PutricideUnit(bot);
-    if (!putricide || !putricide->IsAlive() || !putricide->IsInCombat())
-    {
-        if (ppStates.Find(bot->GetInstanceId()))
-            ppStates.Reset(bot->GetInstanceId());
-        return;
-    }
-
     Creature* boss = GetPpBoss(botAI);
     if (!boss)
         return;
@@ -235,4 +227,6 @@ void TickPpEncounter(PlayerbotAI* botAI)
     CallHumanTank(st, bot, boss, now);
     NoteDuties(st, botAI);
 }
+
+void ResetPpEncounter(PlayerbotAI* botAI) { ppStates.Reset(botAI->GetBot()->GetInstanceId()); }
 }

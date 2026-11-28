@@ -44,7 +44,8 @@ void DefineMarrowgar(EncounterBuilder& e)
     e.Block("icc lm tank defensive hold", Role::Tank, &IsLmTankDefensiveHeld, 0, HeldTankDefensiveNames());
     e.Block("icc lm storm cover hold", Role::Any, &IsLmStormCoverHeld, 0, RaidCoverClassNodes());
 
-    e.Tick(&TickLmEncounter);
+    e.BetweenPulls(&IsLmRtiUnchecked, [](EncounterBuilder& s) { s.Tick(&TickLmEncounter); });
+    e.OnFightEnd(&ResetLmEncounter);
 }
 }
 

@@ -27,6 +27,8 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+bool VdLandingPending(PlayerbotAI* botAI) { return LandingPending(botAI->GetBot()); }
+
 void DefineValithria(EncounterBuilder& e)
 {
     e.Node<IccValithriaDodgeTrigger, IccValithriaDodgeAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
@@ -37,7 +39,11 @@ void DefineValithria(EncounterBuilder& e)
     e.Node<IccValithriaLustTrigger, IccValithriaLustAction>(ACTION_RAID + 12);
     e.Node<IccValithriaGuardianSpiritTrigger, IccValithriaGuardianSpiritAction>(ACTION_RAID + 11);
     e.Node<IccValithriaBeaconTrigger, IccValithriaBeaconAction>(ACTION_RAID + 10);
-    e.Node<IccValithriaDreamTrigger, IccValithriaDreamAction>(ACTION_RAID + 9, EncounterRow::Mover);
+    e.BetweenPulls(&VdLandingPending,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IccValithriaDreamTrigger, IccValithriaDreamAction>(ACTION_RAID + 9, EncounterRow::Mover);
+                   });
     e.Node<IccValithriaPortalTrigger, IccValithriaPortalAction>(ACTION_RAID + 8, EncounterRow::Mover);
     e.Node<IccValithriaTauntTrigger, IccValithriaTauntAction>(ACTION_RAID + 7);
     e.Node<IccValithriaSnareTrigger, IccValithriaSnareAction>(ACTION_RAID + 6);
@@ -64,7 +70,8 @@ void DefineValithria(EncounterBuilder& e)
     e.Block("icc valithria beacon hold", Role::Heal, &IsVdBeaconOnHer, 0,
             {"beacon of light on main tank", "beacon of light on tank"});
 
-    e.Tick(&TickVdEncounter);
+    e.BetweenPulls(&IsVdRtiUnchecked, [](EncounterBuilder& s) { s.Tick(&TickVdEncounter); });
+    e.OnFightEnd(&ResetVdEncounter);
 }
 }
 

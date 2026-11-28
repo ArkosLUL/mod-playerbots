@@ -97,18 +97,7 @@ void TickIronAssemblyObs(IronAssemblyEncounterState& state, Player* bot, IronAss
 void UpdateIronAssemblyEngage(IronAssemblyEncounterState& state, IronAssemblyTargets const& targets)
 {
     if (!IronAssemblyTargetsEngaged(targets))
-    {
-        if (IronAssemblyCouncilAtFullHealth(targets))
-        {
-            state.engagedAtMs = 0;
-            state.meltdownRunners.clear();
-            state.rezDruid = ObjectGuid::Empty;
-            state.rezTank = ObjectGuid::Empty;
-            state.tankUpAtMs.clear();
-        }
-
         return;
-    }
 
     if (!state.engagedAtMs && targets.AliveCount() == 3)
         state.engagedAtMs = std::max<uint32>(getMSTime(), 1);
@@ -149,5 +138,18 @@ void TickIronAssembly(PlayerbotAI* botAI)
         ElectIronAssemblyRez(state, botAI, bot, targets);
 
     UpdateIronAssemblyTankRises(state, bot);
+}
+
+void ResetIronAssemblyEncounter(PlayerbotAI* botAI)
+{
+    IronAssemblyEncounterState* state = ironAssemblyStates.Find(botAI->GetBot()->GetInstanceId());
+    if (!state)
+        return;
+
+    state->engagedAtMs = 0;
+    state->meltdownRunners.clear();
+    state->rezDruid = ObjectGuid::Empty;
+    state->rezTank = ObjectGuid::Empty;
+    state->tankUpAtMs.clear();
 }
 }

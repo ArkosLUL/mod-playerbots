@@ -6,6 +6,8 @@
 
 #include "UldDefinitions.h"
 
+#include "Player.h"
+#include "PlayerbotAI.h"
 #include "Strategy.h"
 #include "AuriayaActions.h"
 #include "UldEncounterGate.h"
@@ -21,9 +23,17 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
+constexpr float ULDUAR_AURIAYA_NEAR_RADIUS = 263.0f;
+
+bool NearAuriaya(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(ULDUAR_AURIAYA_MAINTANK_SPOTS[0]) <= ULDUAR_AURIAYA_NEAR_RADIUS;
+}
+
 void DefineAuriaya(EncounterBuilder& e)
 {
-    e.Node<AuriayaFallFromFloorTrigger, AuriayaFallFromFloorAction>(ACTION_RAID + 4);
+    e.BetweenPulls(&NearAuriaya, [](EncounterBuilder& s)
+                   { s.Node<AuriayaFallFromFloorTrigger, AuriayaFallFromFloorAction>(ACTION_RAID + 4); });
 
     e.Node<AuriayaSentryTauntTrigger, AuriayaSentryTauntAction>(ACTION_RAID + 3, EncounterRow::Mover);
     e.Node<AuriayaMainTankSentryTrigger, AuriayaMainTankSentryAction>(ACTION_RAID + 3);

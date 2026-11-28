@@ -6,6 +6,9 @@
 
 #include "ThorimState.h"
 
+#include <utility>
+#include <vector>
+
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "ThorimStateWrite.h"
@@ -149,89 +152,75 @@ void ThorimNotePetOrder(Player* bot, Unit* pet)
         state->petRecallMs[pet->GetGUID()] = getMSTime();
 }
 
-bool ThorimEncounterStateIsStale(PlayerbotAI* botAI)
+bool ThorimFollowMasterStripped(Player const* bot)
 {
-    if (!NearThorimEncounter(botAI ? botAI->GetBot() : nullptr))
-        return false;
-
-    Unit* boss = GetThorim(botAI);
-    if (!boss)
-        return false;
-
-    ThorimEncounterState const* state = ThorimStateOf(botAI->GetBot());
-    if (!state)
-        return false;
-
-    if (boss->GetHealth() < boss->GetMaxHealth() || boss->IsInCombat())
-        return false;
-
-    if (!state->engagedSeen)
-        return false;
-
-    return state->resetDone.count(botAI->GetBot()->GetGUID()) == 0;
-}
-
-bool ThorimBotHasEncounterState(Player* bot)
-{
-    ThorimEncounterState const* state = ThorimStateOf(bot);
-    if (!state)
-        return false;
-
-    // Has to cover everything the reset below drops, or a bot holding only the missing latch keeps it next pull.
-    return state->meleeSlots.count(bot->GetGUID()) || state->ringArrived.count(bot->GetGUID()) ||
-           state->ringStepped.count(bot->GetGUID()) || state->barrierBailing.count(bot->GetGUID()) ||
-           state->squads.count(bot->GetGUID()) || state->followMasterStripped.count(bot->GetGUID()) ||
-           state->arenaAnchorArrived.count(bot->GetGUID()) || state->balconyStep.count(bot->GetGUID()) ||
-           state->orbEscapes.count(bot->GetGUID()) || state->dpsTargets.count(bot->GetGUID()) ||
-           state->petRecalls.count(bot->GetGUID()) || state->openingSlots.count(bot->GetGUID()) ||
-           state->balconyHoldSlots.count(bot->GetGUID()) || state->openingReleased.count(bot->GetGUID()) ||
-           state->runicSmashSide;
+    ThorimEncounterState const* state = bot && bot->GetInstanceId() ? thorimStates.Find(bot->GetInstanceId()) : nullptr;
+    return state && state->followMasterStripped.count(bot->GetGUID()) > 0;
 }
 
 bool ThorimFollowMasterRestoreDue(Player* bot)
 {
-    ThorimEncounterState const* state = ThorimStateOf(bot);
+    ThorimEncounterState const* state = bot && bot->GetInstanceId() ? thorimStates.Find(bot->GetInstanceId()) : nullptr;
     return state && state->followMasterStripped.count(bot->GetGUID()) && state->resetDone.count(bot->GetGUID());
 }
 
 void TrackThorimEngagement(ThorimEncounterState& state, Unit* boss)
 {
-    if (boss->GetHealth() < boss->GetMaxHealth() || boss->IsInCombat())
-    {
-        state.engagedSeen = true;
-
+    if (boss->IsInCombat())
         state.resetDone.clear();
 
-        if (boss->GetPositionZ() >= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
-            state.phase2StartMs = 0;
-    }
+    if ((boss->GetHealth() < boss->GetMaxHealth() || boss->IsInCombat()) &&
+        boss->GetPositionZ() >= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+        state.phase2StartMs = 0;
 }
 
-void ResetThorimEncounterState(ThorimEncounterState& state, Player* bot)
+namespace
 {
-    state.meleeSlots.erase(bot->GetGUID());
-    state.ringArrived.erase(bot->GetGUID());
-    state.ringStepped.erase(bot->GetGUID());
-    state.barrierBailing.erase(bot->GetGUID());
-    state.arenaAnchorArrived.erase(bot->GetGUID());
-    state.orbEscapes.erase(bot->GetGUID());
-    state.petRecalls.erase(bot->GetGUID());
-    state.balconyStep.erase(bot->GetGUID());
-    state.dpsTargets.erase(bot->GetGUID());
-    state.rangedSlots.erase(bot->GetGUID());
-    state.mine.erase(bot->GetGUID());
-    state.openingSlots.erase(bot->GetGUID());
-    state.balconyHoldSlots.erase(bot->GetGUID());
-    state.openingReleased.erase(bot->GetGUID());
+ObjectGuid GuidOf(ObjectGuid guid) { return guid; }
 
-    for (Unit* pet : bot->m_Controlled)
-        if (pet)
-            state.petRecallMs.erase(pet->GetGUID());
+template <class V>
+ObjectGuid GuidOf(std::pair<ObjectGuid const, V> const& entry)
+{
+    return entry.first;
+}
 
-    bool const firstThisCycle = state.resetDone.empty();
-    state.resetDone.insert(bot->GetGUID());
-    if (!firstThisCycle)
+template <class Assignments>
+void Unassign(Assignments& assignments)
+{
+    std::vector<ObjectGuid> guids;
+    for (auto const& entry : assignments)
+        guids.push_back(GuidOf(entry));
+
+    for (ObjectGuid guid : guids)
+        assignments.erase(guid);
+}
+}
+
+void ResetThorimEncounterState(PlayerbotAI* botAI)
+{
+    ThorimEncounterState* found = thorimStates.Find(botAI->GetBot()->GetInstanceId());
+    if (!found)
         return;
+
+    ThorimEncounterState& state = *found;
+    Unassign(state.meleeSlots);
+    Unassign(state.ringArrived);
+    Unassign(state.ringStepped);
+    Unassign(state.barrierBailing);
+    Unassign(state.arenaAnchorArrived);
+    Unassign(state.orbEscapes);
+    Unassign(state.petRecalls);
+    Unassign(state.balconyStep);
+    Unassign(state.dpsTargets);
+    Unassign(state.rangedSlots);
+    Unassign(state.openingSlots);
+    Unassign(state.balconyHoldSlots);
+    Unassign(state.openingReleased);
+    state.petRecallMs.clear();
+
+    state.resetDone.clear();
+    for (ObjectGuid guid : state.followMasterStripped)
+        state.resetDone.insert(guid);
 
     state.runicSmashSide = 0;
     state.runicSmashSeenMs = 0;
@@ -272,7 +261,6 @@ void ResetThorimEncounterState(ThorimEncounterState& state, Player* bot)
     state.humanSquadScanMs = 0;
     state.marksCleared = false;
     state.phase2StartMs = 0;
-    state.openingReleased.clear();
     state.unreachable = ObjectGuid::Empty;
     state.unreachableSinceMs = 0;
 }

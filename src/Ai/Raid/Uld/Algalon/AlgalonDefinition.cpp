@@ -6,6 +6,7 @@
 
 #include "UldDefinitions.h"
 
+#include "InstanceScript.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Strategy.h"
@@ -119,6 +120,24 @@ bool AlgalonSmashChargeHold(PlayerbotAI* botAI)
                                         ULDUAR_ALGALON_COSMIC_SMASH_CLEARANCE + target->GetCombatReach());
 }
 
+bool AlgalonGateLive(PlayerbotAI* botAI, uint32 encounterId)
+{
+    InstanceScript* instance = botAI ? botAI->GetBot()->GetInstanceScript() : nullptr;
+    if (!instance || encounterId >= instance->GetEncounterCount())
+        return false;
+
+    EncounterState const state = instance->GetBossState(encounterId);
+    if (state == IN_PROGRESS)
+        return true;
+
+    Unit* boss = state != DONE ? GetAlgalon(botAI) : nullptr;
+    return boss && boss->IsInCombat();
+}
+
+constexpr EncounterGate AlgalonGate{&AlgalonGateLive, &AlgalonGateLive, &BossStateGateBetweenPulls};
+
+bool AlgalonInHisRoom(PlayerbotAI* botAI) { return AlgalonInRoom(botAI->GetBot()); }
+
 void DefineAlgalon(EncounterBuilder& e)
 {
     e.Node<AlgalonBigBangSoakTrigger, AlgalonBigBangSoakAction>(ACTION_EMERGENCY + 9);
@@ -142,7 +161,12 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Node<AlgalonStarTeamTrigger, AlgalonStarTeamAction>(ACTION_RAID + 3);
     e.Node<AlgalonStarMarkTrigger, AlgalonStarMarkAction>(ACTION_RAID + 2);
     e.Node<AlgalonThreatRedirectTrigger, AlgalonThreatRedirectAction>(ACTION_RAID + 1);
-    e.Node<AlgalonRaidPositionTrigger, AlgalonRaidPositionAction>(ACTION_RAID, EncounterRow::Mover);
+    e.BetweenPulls(&AlgalonInHisRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<AlgalonRaidPositionTrigger, AlgalonRaidPositionAction>(ACTION_RAID,
+                                                                                     EncounterRow::Mover);
+                   });
     e.Node<AlgalonFireTotemTrigger, AlgalonFireTotemAction>(ACTION_RAID + 0.5f);
     e.Node<AlgalonShadowAuraTrigger, AlgalonShadowAuraAction>(ACTION_MEDIUM_HEAL + 2.0f);
     e.Node<AlgalonTankBeaconTrigger, AlgalonTankBeaconAction>(ACTION_MEDIUM_HEAL + 1.0f);
@@ -195,10 +219,14 @@ void DefineAlgalon(EncounterBuilder& e)
                    AlgalonLeaveBlackHoleAction::Name, AlgalonTankPickupAction::Name, AlgalonPhasePunchSwapAction::Name,
                    AlgalonConstellationTauntAction::Name, AlgalonDarkMatterTankAction::Name});
 
-    e.OwnMovement("algalon control movement", Role::Ranged | Role::Tank, AlgalonFormationHolds,
-                  Family::Attack | Family::Reach | Family::ReachHeal);
+    e.BetweenPulls(&AlgalonInHisRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.OwnMovement("algalon control movement", Role::Ranged | Role::Tank, AlgalonFormationHolds,
+                                     Family::Attack | Family::Reach | Family::ReachHeal);
 
-    e.OwnMovement("algalon melee staging", Role::Melee, AlgalonMeleeHeldBack, Family::Attack);
+                       s.OwnMovement("algalon melee staging", Role::Melee, AlgalonMeleeHeldBack, Family::Attack);
+                   });
     e.Block("algalon melee staging charges", Role::Melee, AlgalonMeleeHeldBack, Family::Charge);
 
     e.OwnMovement("algalon smash hold", Role::Any, AlgalonSmashHold, Family::Attack);
@@ -206,12 +234,13 @@ void DefineAlgalon(EncounterBuilder& e)
 
     e.OwnMovement("algalon far hole", Role::Any, AlgalonGoingToFarHole, Family::Attack);
 
-    e.Tick(AlgalonTickEncounterState);
+    e.BetweenPulls(&AlgalonInHisRoom, [](EncounterBuilder& s) { s.Tick(AlgalonTickEncounterState); });
+    e.OnFightEnd(AlgalonResetEncounterState);
 }
 }
 
 EncounterDefinition const& UldAlgalonDefinition()
 {
-    static EncounterDefinition const definition(ULD_BOSS_ALGALON, BossStateGate, "algalon", &DefineAlgalon);
+    static EncounterDefinition const definition(ULD_BOSS_ALGALON, AlgalonGate, "algalon", &DefineAlgalon);
     return definition;
 }

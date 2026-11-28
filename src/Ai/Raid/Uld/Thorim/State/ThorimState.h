@@ -173,8 +173,6 @@ struct ThorimEncounterState
 
     RaidObs::ObsValue<bool> marksCleared{"thorim.markscleared"};
 
-    bool engagedSeen = false;
-
     std::unordered_set<ObjectGuid> resetDone;
 };
 
@@ -198,11 +196,10 @@ void ThorimNoteMarksCleared(Player* bot);
 void ThorimNotePetRecall(Player* bot, Unit* pet);
 void ThorimNotePetOrder(Player* bot, Unit* pet);
 
-bool ThorimEncounterStateIsStale(PlayerbotAI* botAI);
-bool ThorimBotHasEncounterState(Player* bot);
+bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimFollowMasterRestoreDue(Player* bot);
 void TrackThorimEngagement(ThorimEncounterState& state, Unit* boss);
-void ResetThorimEncounterState(ThorimEncounterState& state, Player* bot);
+void ResetThorimEncounterState(PlayerbotAI* botAI);
 void TickThorim(PlayerbotAI* botAI);
 }
 

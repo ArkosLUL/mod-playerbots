@@ -66,6 +66,7 @@ bool InVortex(BpcState const& st, Position const& pos, float reach);
 BpcState const* LiveState(PlayerbotAI* botAI);
 uint8 OwnedBy(BpcState const& st, Player* bot);
 void TickBpcEncounter(PlayerbotAI* botAI);
+void ResetBpcEncounter(PlayerbotAI* botAI);
 }
 
 #endif

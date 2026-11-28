@@ -8,6 +8,7 @@
 
 #include "BossAuraActions.h"
 #include "BossAuraTriggers.h"
+#include "Player.h"
 #include "Playerbots.h"
 #include "Strategy.h"
 #include "Timer.h"
@@ -61,6 +62,16 @@ bool RazorscaleHoldMovers(PlayerbotAI* botAI)
     return cachedBlocked;
 }
 
+constexpr float ULDUAR_RAZORSCALE_NEAR_RADIUS = 117.0f;
+
+bool NearRazorscale(PlayerbotAI* botAI)
+{
+    return botAI->GetBot()->GetExactDist(RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_X,
+                                         RazorscaleBossHelper::RAZORSCALE_ARENA_CENTER_Y,
+                                         RazorscaleBossHelper::RAZORSCALE_FIRST_LANDING_Z) <=
+           ULDUAR_RAZORSCALE_NEAR_RADIUS;
+}
+
 void DefineRazorscale(EncounterBuilder& e)
 {
     e.Node<RazorscaleDevouringFlamesTrigger, RazorscaleAvoidDevouringFlameAction>(ACTION_RAID + 4);
@@ -75,11 +86,18 @@ void DefineRazorscale(EncounterBuilder& e)
     e.Node<RazorscaleFuseArmorTrigger, RazorscaleFuseArmorAction>(ACTION_RAID + 2);
     e.Node<RazorscaleKillTargetTrigger, RazorscaleKillTargetAction>(ACTION_RAID);
     e.Node<RazorscaleFlameBreathTrigger, RazorscaleFlameBreathAction>(ACTION_RAID + 1);
-    e.Node(
-        "razorscale fire resistance trigger",
-        [](PlayerbotAI* botAI) -> Trigger* { return new BossFireResistanceTrigger(botAI, "razorscale"); },
-        "razorscale fire resistance action",
-        [](PlayerbotAI* botAI) -> Action* { return new BossFireResistanceAction(botAI, "razorscale"); }, ACTION_RAID);
+    e.BetweenPulls(&NearRazorscale,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node(
+                           "razorscale fire resistance trigger",
+                           [](PlayerbotAI* botAI) -> Trigger*
+                           { return new BossFireResistanceTrigger(botAI, "razorscale"); },
+                           "razorscale fire resistance action",
+                           [](PlayerbotAI* botAI) -> Action*
+                           { return new BossFireResistanceAction(botAI, "razorscale"); },
+                           ACTION_RAID);
+                   });
 
     e.Block("razorscale", Role::Any, RazorscaleHoldMovers,
             Family::Reach | Family::ReachHeal | Family::Charge | Family::CombatFormationMove | Family::TankFace |

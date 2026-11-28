@@ -93,9 +93,16 @@ std::vector<std::string> IronAssemblyHeldTankDefensiveNames()
     return names;
 }
 
+bool IronAssemblyHoldsSpreadSlot(PlayerbotAI* botAI) { return IronAssemblyBotHasEncounterState(botAI->GetBot()); }
+
 void DefineIronAssembly(EncounterBuilder& e)
 {
-    e.Node<IronAssemblyResetEncounterStateTrigger, IronAssemblyResetEncounterStateAction>(ACTION_EMERGENCY + 10);
+    e.BetweenPulls(&IronAssemblyHoldsSpreadSlot,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<IronAssemblyResetEncounterStateTrigger, IronAssemblyResetEncounterStateAction>(
+                           ACTION_EMERGENCY + 10);
+                   });
     e.Node<IronAssemblyOverloadTrigger, IronAssemblyOverloadAction>(ACTION_EMERGENCY + 6, EncounterRow::Mover);
     e.Node<IronAssemblyLightningTendrilsTrigger, IronAssemblyLightningTendrilsAction>(ACTION_EMERGENCY + 6,
                                                                                      EncounterRow::Mover);
@@ -155,6 +162,7 @@ void DefineIronAssembly(EncounterBuilder& e)
     e.Multiplier<IronAssemblyTauntGuardMultiplier>(Family::Spell);
 
     e.Tick(TickIronAssembly);
+    e.OnFightEnd(ResetIronAssemblyEncounter);
 }
 }
 

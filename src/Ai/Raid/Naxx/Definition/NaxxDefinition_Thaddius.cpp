@@ -15,11 +15,14 @@ namespace Family = RaidEncounterRules::Family;
 
 namespace
 {
+bool InThaddiusRoom(PlayerbotAI* botAI) { return ThaddiusBossHelper::IsInThaddiusRoom(botAI->GetBot()); }
+
 void DefineThaddius(EncounterBuilder& e)
 {
     // Pre-pull only. Splits the raid onto the two adds on room entry so the pull does not start
     // with everyone stacked in one blob - phase 1 is on a 5 minute enrage.
-    e.Node<ThaddiusPrepullSplitTrigger, ThaddiusPrepullSplitAction>(ACTION_RAID);
+    e.BetweenPulls(InThaddiusRoom, [](EncounterBuilder& s)
+                   { s.Node<ThaddiusPrepullSplitTrigger, ThaddiusPrepullSplitAction>(ACTION_RAID); });
 
     e.Node<ThaddiusPhasePetTrigger, ThaddiusAttackNearestPetAction>(ACTION_RAID + 6);
     e.Node<ThaddiusPhasePetLoseAggroTrigger>("taunt spell", ACTION_RAID + 7);
@@ -30,7 +33,8 @@ void DefineThaddius(EncounterBuilder& e)
     // positioning nodes costs a GCD, not a Polarity Shift.
     e.Node<ThaddiusRedirectThreatTrigger, ThaddiusRedirectThreatAction>(ACTION_RAID + 3);
 
-    e.Multiplier<ThaddiusPrepullMultiplier>(Family::Follow);
+    e.BetweenPulls(InThaddiusRoom,
+                   [](EncounterBuilder& s) { s.Multiplier<ThaddiusPrepullMultiplier>(Family::Follow); });
     e.Multiplier<ThaddiusGenericMultiplier>(Family::AnyMovement | Family::Spell);
 }
 }  // namespace
