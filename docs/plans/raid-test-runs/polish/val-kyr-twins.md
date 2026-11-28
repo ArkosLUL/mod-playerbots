@@ -41,7 +41,7 @@ in 30 valid 10H pulls, 12 in toc8):
    ends lust-less brutes. Lust-backed brutes that held: 2 of 13, both Eydis's at 1:30 after Fjola's
    easy 0:45 Pact (649_44, 649_45); cause unread. 10H toc8 (649_200): Fjola's easy Pacts at 0:45 and
    4:30 held (+19%, +50%), berserk at 6:00; 649_201 (toc10, a 5:30 kill) held its 0:45 one too.
-2. Harmful orbs on the stack: 22 Unleashed deaths on 25H (toc1 lost 5 to one Dark orb from behind
+2. Harmful orbs on the stack: 22 Unleashed deaths on 25H (toc1 lost 4 to one Dark orb from behind
    the stack at 1:56). `--orbs` sides: of 65 soak-colour blasts on the stack, 47 came from behind the
    stack (25H), 13 of 20 on 10H. Q5 (r4).
 
