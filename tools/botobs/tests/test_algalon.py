@@ -815,6 +815,18 @@ class DeathCauses(unittest.TestCase):
         self.assertRegex(text, r"Algalon melee \(loose\) +- +- +- +1 +1")
         self.assertRegex(text, r"Algalon on tank +1 +- +- +- +1")
 
+    def test_segments_split_phase_one_at_each_big_bang(self):
+        self.assertEqual([al.death_segment(self.trace, when)
+                          for when in (500, 20000, 25000, 54999, 55000, 73999, 74000, 1000 + al.ENRAGE_MS)],
+                         ["before P1", "before Big Bang 1", "Big Bang 1 approach", "Big Bang 1 approach",
+                          "Big Bang 1 cast", "Big Bang 1 cast", "after Big Bang 1", "Berserk on"])
+        text = render(self.trace, "segments")
+        self.assertIn("Big Bang casts: 1 0:55.000\n", text)
+        self.assertRegex(text, r"before Big Bang 1 +2 dead  0:01\.200\.\.0:20\.000  ")
+        self.assertRegex(text, r"Big Bang 1 approach +4 dead  0:25\.000\.\.0:50\.000  .*Cosmic Smash 1")
+        self.assertRegex(text, r"Big Bang 1 cast +4 dead  1:01\.000\.\.1:11\.000  .*Big Bang 1")
+        self.assertNotIn("wipe command", text)
+
     def test_a_stray_phase_that_ended_in_a_death_is_a_failure(self):
         self.assertIn("stray phase ended in a death: Stray @ 48.0s (walked in)",
                       [line for _, line in al.failures(self.trace)])
@@ -2444,6 +2456,22 @@ class UnderBulk(unittest.TestCase):
         self.assertIn("    bulk by the team's size at the span's start: 1 member(s) median +2.0 %/s over 1,"
                       " 2 member(s) median +3.0 %/s over 3\n", text)
         self.assertIn("88.0% >  76.0% in  4.0 s, +2.0 %/s, team 1\n", text)
+
+    def test_each_big_bang_shows_the_bulk_speed_its_plan_carried(self):
+        records = underdrop_pull() + [note(1000, UD_TRACKER, "algalon.bulkspeed", "1 0 0 0"),
+                                      note(49300, UD_TRACKER, "algalon.bulkspeed", "2 342 3 9500"),
+                                      note(49400, UD_TRACKER, "algalon.bulkspeed", "bad"),
+                                      cast(49500, ALGALON, al.SPELL_BIG_BANG[0], cast_ms=8000)]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            self.assertEqual(al.bulk_speeds(trace), {1: {"t": 1000, "speed": 0.0, "team": 0, "ms": 0},
+                                                     2: {"t": 49300, "speed": 3.42, "team": 3, "ms": 9500}})
+            text = render(trace, "stars")
+        self.assertIn("    Big Bang 1: 3 under-star(s), the focus on 2 of them switched 3 time(s) between them; bulk speed"
+                      " none measured the cycle before, the paced kills' used\n", text)
+        self.assertIn("    Big Bang 2: no under-star planned; bulk speed 3.42 %/s for 3 from 9.5 s of bulk the cycle"
+                      " before\n", text)
+        self.assertNotIn("bulk speed", render(self.trace, "stars"))
 
     def test_a_release_inside_8_s_of_the_cast_is_a_failure(self):
         self.assertIn("under-star star 3 (503) released late 4.0 s before Big Bang 1's cast, at 64% @ 36.0s",

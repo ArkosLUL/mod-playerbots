@@ -134,12 +134,16 @@ struct AlgalonEncounterState
     std::unordered_set<ObjectGuid> starTeamExtras;
     float bulkPctPerSec = 0.0f;
     uint32 bulkTeam = 0;
-    uint32 bulkMeasuredCycle = 0;
+    uint32 bulkCycle = 0;
+    float bulkCycleLostPct = 0.0f;
+    uint32 bulkCycleMs = 0;
+    uint32 bulkCycleTeamMs = 0;
     uint32 focusSinceMs = 0;
     ObjectGuid bulkFrom;
     uint32 bulkFromMs = 0;
     float bulkFromPct = 0.0f;
     uint32 bulkFromTeam = 0;
+    uint32 bulkFromCycle = 0;
     uint32 lastSmashImpactMs = 0;
 
     std::vector<AlgalonScanUnit> stars;
