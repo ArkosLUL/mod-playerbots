@@ -374,7 +374,9 @@ nearest the hold spot (the raid's; a latched kite hole there is dropped): wave 3
 healers from 20 s before Big Bang 2 and close holes; with one kept from the kite they left the raid none
 at the cast (19 dead). `urgent` (no hole, a cast ≤ 30 s away or running) puts every ranged DPS on the
 star team. A slot buried under a hole is stepped aside from the slot itself, nearest ring first, up to
-12 yd; a bot standing in one outside a cast leaves it.
+12 yd and 8 yd off a dying star: in Big Bang 2's cast a soaker stepped aside 3 yd from one at 0.03%, its
+hole phased it 0.8 s before the hit, and with nobody left unphased he reset. A bot standing in one outside a
+cast leaves it.
 
 A bot phased outside a cast is alone in the void with the phase-16 Dark Matter, which kills a healer in
 about 3 s. So no walk may clip a field: dodges and exits reject ground whose straight path passes within
@@ -406,7 +408,11 @@ pulls losing over 220 s, against 301-309 s in the kills, and Berserk ended them.
 held: three ranged 45-64 yd from the only hole couldn't make it in 8 s. Melee go only once their walk there
 plus 3 s is all that is left before the cast: from 15 s out they walked 2-4 s, then idled off him ~11 s. With
 that spot in his reach (healers ring him), the nearest point 30 yd round the hole that isn't. Swap tanks and
-the handler are left out.
+the handler are left out. A ranged star team member on an under-star (its focus or finish star) measures from
+its team spot and waits at the point 22 yd round any shelter that keeps the star 12-28 yd off, nearest the
+bot, else nearest the star: approaching its slot's hole, a finisher stood over 35 yd from its star 5-14 s
+before the cast, and the star reached it above its band and went off 2-6 s after the hit (window 61: 3 of 9
+such stars, 7 dead).
 
 ## Constellations: the handler collects them
 
@@ -826,7 +832,7 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band
   at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each bulk finish
-  lists the finisher's own damage on its star by spell.
+  lists the finisher's own damage on its star by spell, and its seconds over 35 yd from it and on `nearhole`.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards

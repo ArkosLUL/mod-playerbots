@@ -212,6 +212,7 @@ STAR_DOT_NAMES = frozenset(("Corruption", "Unstable Affliction", "Curse of Agony
 DRAINED_SLACK = _radius_or("ULDUAR_ALGALON_STAR_DRAIN_SLACK_PCT", 3.0)
 WORST_WINDOW_MS = 10000
 TEAM_FAR_YD = 40.0
+FINISH_REACH_YD = 35.0
 # a nearest hole further than this at the cast start can't be reached before the impact
 HOLE_REACH_YD = 43.0
 PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
@@ -3357,12 +3358,20 @@ def bulk_finishes(trace: Trace) -> list[dict]:
         end = pull_end(trace)
         finisher = latch_spans(trace, "algalon.finisher", end)
         team = holder_spans(trace, "algalon.starteam", end)
+        spots = holder_spans(trace, "algalon.spot", end)
         out = []
         for value, start, stop in latch_spans(trace, "algalon.finishstar", end):
             star = as_guid(value)
             if not star:
                 continue
             owner = as_guid(value_at(finisher, start))
+            far = 0
+            for when, row, weight in samples.unit_steps(owner) if owner else ():
+                there = samples.row(star, when) if start <= when < stop else None
+                if there and alive(row) and dist2(row[1:3], there[1:3]) > FINISH_REACH_YD:
+                    far += min(weight, stop - when)
+            nearhole = sum(max(0, min(stop, off) - max(start, on)) for held, on, off in spots.get(owner, [])
+                           if held == "nearhole")
             first, last = samples.row(star, start), samples.row(star, stop)
             full = trace.maxhp.get(star)
             landed = sum(rec.get("a", 0) for rec in victim_hits(trace).get(star, [])
@@ -3380,6 +3389,7 @@ def bulk_finishes(trace: Trace) -> list[dict]:
                         "others": 100.0 * landed / full if full else None,
                         "own": [(spell, 100.0 * amount / full) for spell, amount in own.most_common()] if full else [],
                         "team": sum(value_at(spans, start) == "1" for spans in team.values()),
+                        "far_ms": far, "nearhole_ms": nearhole,
                         "at_cast": at_cast[5] if alive_then else None,
                         "band": ((cast["end"] - UNDER_LEAD_MS - cast["start"]) / 1000.0,
                                  (cast["end"] + UNDER_TAIL_MS - cast["start"]) / 1000.0 + 1.0) if cast else None})
@@ -3400,9 +3410,13 @@ def show_finishes(trace: Trace) -> None:
                 else f"; at the cast {row['at_cast']:.1f}%, band {row['band'][0]:.1f}..{row['band'][1]:.1f}%")
         own = ", ".join(f"{trace.spells.get(spell) or ('melee' if not spell else spell)} {pct:.1f}%"
                         for spell, pct in row["own"][:UNDER_SPLASH_TOP])
+        away = ", ".join(part for part in (
+            f"over {FINISH_REACH_YD:.0f} yd from it {row['far_ms'] / 1000.0:.1f} s" if row["far_ms"] else "",
+            f"on algalon.spot=nearhole {row['nearhole_ms'] / 1000.0:.1f} s" if row["nearhole_ms"] else "") if part)
+        away = f"; {away}" if away else ""
         print(f"    {clock(row['start']):>9} .. {clock(row['stop']):>9}  {counter_label(trace, row['star'] & 0xFFFFFFFF):16}"
               f" {trace.name(row['finisher']) if row['finisher'] else '-'}, team {row['team']}: {health}, the rest of"
-              f" the team {others}{cast}" + (f"; its own {own}" if own else ""))
+              f" the team {others}{cast}" + (f"; its own {own}" if own else "") + away)
 
 
 def show_focus_rates(trace: Trace) -> None:

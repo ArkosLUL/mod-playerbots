@@ -83,8 +83,42 @@ bool MeleeLeavesForFarHole(Player* bot, AlgalonEncounterState const& state, Posi
     return MsUntil(state.nextBigBangMs, getMSTime()) <= walk + ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS;
 }
 
+bool UnderStarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& star,
+                       float standoff, Position& spot)
+{
+    float best = std::numeric_limits<float>::max();
+    bool bestInReach = false;
+    for (AlgalonScanUnit const& hole : state.holes)
+    {
+        if (IsKiteHole(state, hole))
+            continue;
+
+        for (uint8 step = 0; step < ULDUAR_ALGALON_SWEEP_BEARINGS; ++step)
+        {
+            float const angle = static_cast<float>(step) * ULDUAR_ALGALON_SWEEP_ANGLE_STEP;
+            float const x = hole.position.GetPositionX() + std::cos(angle) * standoff;
+            float const y = hole.position.GetPositionY() + std::sin(angle) * standoff;
+            if (!AlgalonSpotInRoom(x, y) ||
+                (boss && boss->GetExactDist2d(x, y) < ULDUAR_ALGALON_FORMATION_CLEARANCE))
+                continue;
+
+            float const reach = star.GetExactDist2d(x, y);
+            bool const inReach = reach >= ULDUAR_ALGALON_STAR_TEAM_HOLD_MIN && reach <= ULDUAR_ALGALON_STAR_TEAM_REACH;
+            float const score = inReach ? bot->GetExactDist2d(x, y) : reach;
+            if ((inReach && !bestInReach) || (inReach == bestInReach && score < best))
+            {
+                best = score;
+                bestInReach = inReach;
+                spot = Position(x, y, ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
+            }
+        }
+    }
+
+    return best != std::numeric_limits<float>::max();
+}
+
 bool FarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor,
-                 Position& spot)
+                 Position const* star, Position& spot)
 {
     if (state.holes.empty() || state.swapPair.count(bot->GetGUID()) || state.handler.Get() == bot->GetGUID() ||
         state.disperser.Get() == bot->GetGUID())
@@ -105,6 +139,9 @@ bool FarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Po
     AlgalonScanUnit const* nearest = NearestShelter(state, anchor);
     if (!nearest || nearest->position.GetExactDist2d(anchor) <= farYards)
         return false;
+
+    if (star && UnderStarHoleSpot(bot, boss, state, *star, standoff, spot))
+        return MeleeLeavesForFarHole(bot, state, spot);
 
     if (SpotOffFrom(boss, nearest->position, anchor, standoff, spot))
         return MeleeLeavesForFarHole(bot, state, spot);
@@ -261,17 +298,25 @@ char const* RawSlot(Player* bot, Position& slot)
         return kind;
 
     Position const anchor = kind ? slot : boss->GetPosition();
+    bool const rangedTeam = kind && PlayerbotAI::IsRanged(bot) && IsAlgalonStarTeam(bot);
+    Position teamSpot;
+    char const* const team = rangedTeam ? StarTeamSpot(bot, boss, *state, anchor, teamSpot) : nullptr;
+    AlgalonScanUnit const* worked =
+        rangedTeam ? FindScanned(state->stars, StarFocusOf(*state, bot->GetGUID())) : nullptr;
+    if (worked && !worked->under)
+        worked = nullptr;
+
     Position spot;
-    if (FarHoleSpot(bot, boss, *state, anchor, spot))
+    if (FarHoleSpot(bot, boss, *state, team && worked ? teamSpot : anchor, worked ? &worked->position : nullptr,
+                    spot))
     {
         slot = spot;
         return "nearhole";
     }
 
-    if (char const* team =
-            (kind && PlayerbotAI::IsRanged(bot)) ? StarTeamSpot(bot, boss, *state, anchor, spot) : nullptr)
+    if (team)
     {
-        slot = spot;
+        slot = teamSpot;
         return team;
     }
 
@@ -294,7 +339,8 @@ bool DisplaceFromHoles(Player* bot, AlgalonEncounterState const& state, Position
             float const angle = static_cast<float>(step) * ULDUAR_ALGALON_SWEEP_ANGLE_STEP;
             float const x = slot.GetPositionX() + std::cos(angle) * radius;
             float const y = slot.GetPositionY() + std::sin(angle) * radius;
-            if (!ClearOfHoles(state, x, y) || !ClearOfMarkers(state, x, y) || !AlgalonSpotInRoom(x, y))
+            if (!ClearOfHoles(state, x, y) || !ClearOfMarkers(state, x, y) || !AlgalonSpotInRoom(x, y) ||
+                DyingStarNear(state, Position(x, y, slot.GetPositionZ()), ULDUAR_ALGALON_STAR_DYING_RADIUS))
                 continue;
 
             position = ValidateFloorPoint(bot, Position(x, y, slot.GetPositionZ()));
