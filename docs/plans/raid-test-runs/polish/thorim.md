@@ -181,15 +181,16 @@ off too); Thorim on a non-tank with a tank up, hard pulls, A 94 → 50 s, B 86 �
 **Failure picked: the race (rank 1), through its largest single loss this window, uld16's cannot-reach lockout.**
 `603_150` (A, wipe at 27.6%): his health 97.0% at +17 s, 100% from +24 to +56.8 s, nothing landed on him for 39 s
 (`--phase2`: held without losing health +17.2..+56.8 s; raid dealt 0.7 points by +60 s against 24.3-29.4 in A's
-other pulls). Trace: the DK waiting tank Uldkam's swap taunt (`thorim unbalancing strike swap action` OK 2:57.19)
-took him at 2:57.26 (Thorim moving, 3.9 yd); `thorim.unreach` = Uldkam at 2:57.49; by 2:58.20 he was back on the
-paladin holder Uldkaa (no taunt from it; its `thorim.tankhold` free at 2:58.07) and stood at (2115.6, −256.7), 6.3 yd
-off Uldkaa on the tank spot, unmoving to 3:37.2, while the flag still named Uldkam to 3:36.91, 130 ms after his
-next Chain Lightning cast (3:36.78, 500 ms cast; none since 2:51.6, two skipped). Uldkam made 26
-`thorim unreachable step action` moves, 0 by his victim. Cause: core `ChaseMovementGenerator::SetNewTarget`
-(`TargetedMovementGenerator.cpp:75-80`) retargets his chase without clearing the flag; `DoUpdate` clears it only on
-a lost target or a cast (`:230-237`), a chase move ending (`:283-309`) or a dispatched path (`:194`), and Uldkaa
-stood inside his 8.25 yd stop distance, so nothing re-pathed; `IsEvadingAttacks` (`Creature.h:138`) is any flag.
+other pulls). Trace: 0.1 s after the paladin holder Uldkaa's pickup taunt (Hand of Reckoning 2:57.09; its damage
+half 67485 fired, so he was off Uldkaa), the DK waiting tank Uldkam's swap taunt (`thorim unbalancing strike swap
+action` OK 2:57.19) took him at 2:57.26 (Thorim moving, 3.9 yd); `thorim.unreach` = Uldkam at 2:57.49; by 2:58.00,
+no taunt since, he was back on Uldkaa and stood at (2115.6, −256.7), 6.3 yd off Uldkaa on the tank spot, unmoving
+to 3:37.2, while the flag still named Uldkam to 3:36.91, 130 ms after his next Chain Lightning cast (3:36.78, 500 ms
+cast; none since 2:51.6, two skipped). Uldkam made 26 `thorim unreachable step action` moves, 0 by his victim.
+Cause: core `ChaseMovementGenerator::SetNewTarget` (`TargetedMovementGenerator.cpp:75-80`) retargets his chase
+without clearing the flag; `DoUpdate` clears it only on a root or stun, a lost target or a cast (`:230-237`), a
+chase move ending (`:283-309`) or a dispatched path (`:194`), and Uldkaa stood inside his 8.25 yd stop distance, so
+nothing re-pathed; `IsEvadingAttacks` (`Creature.h:138`) is any flag.
 `ThorimUnreachableBy` (`ThorimTanks.cpp:206-226`) stepped only the bot the flag named. A bug: R15 meant the flag's
 step to re-path his chase, which only his victim's move does.
 
@@ -207,7 +208,8 @@ within ~2 s of it; no step moves except by his victim.
 
 **Seen, not picked:** uld6's corridor guard on a felguard (rank 5; a pet's owner would have to move the pet);
 Hand of Sacrifice deaths 2 (uld14, uld20; Yogg has its own fix, `94c3ef996`); parry-cut 16-21% in uld23, uld25,
-uld30 with ring melee in his front arc 27-33% (rank 1, the cone-off slots); Volley 7 before the first tank death in C.
+uld30 with ring melee in his front arc 27-33% (rank 1, the cone-off slots); Volley 7 before the first tank death in C;
+uld16's pickup and swap taunts 0.1 s apart (2:57.09, 2:57.19), two of his taunt DR steps for one swap.
 
 **Questions:** none.
 

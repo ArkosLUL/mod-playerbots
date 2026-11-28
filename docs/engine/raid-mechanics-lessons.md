@@ -208,7 +208,7 @@ Every distance helper measures differently, and a large-model boss inflates all 
   taunt (`IsEvadingAttacks`) and, in a raid, regenerates instead of evading home.
   `ChaseMovementGenerator::SetNewTarget` keeps the flag, so it can name the old victim while the new
   one stands still in reach; only a dispatched chase move (that victim leaving the stop distance
-  above) or a cast with a cast time clears it. The unit the creature is on must step out, whoever
+  above), a root or stun, or a cast with a cast time clears it. Its victim must step out, whoever
   the flag names: on Thorim the waiting tank's swap taunt left it on that tank for 39 s.
 - **A range literal in a boss script is not the distance it says.** `GetDistance2d(WorldObject
   const*)` subtracts both reaches too: Mimiron's Napalm picks among players at
