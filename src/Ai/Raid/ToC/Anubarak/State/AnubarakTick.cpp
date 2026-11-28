@@ -57,6 +57,7 @@ constexpr float ANUBARAK_PUSH_DISCOUNT = 0.75f;
 constexpr float ANUBARAK_PUSH_SHARE_FLOOR = 0.25f;
 
 constexpr float ANUBARAK_SWARM_IGNORE_S = 10.0f;
+constexpr int32 ANUBARAK_LATE_WAVE_LEFT_MS = 35000;
 
 constexpr uint32 ANUBARAK_SWARM_TTD_MIN_MS = 2000;
 constexpr uint32 ANUBARAK_SWARM_HEALTH_SAMPLE_MS = 1000;
@@ -111,6 +112,7 @@ void ClearPullLatches(AnubarakState& state)
     state.dpsSide.clear();
     state.dpsSideValid = false;
     state.exits.clear();
+    state.lateLeft.clear();
     state.waveSeen = false;
     state.mine.clear();
     state.settles.clear();
@@ -596,7 +598,9 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
 
         bool const north = burrower->GetPositionY() >= ANUBARAK_ROOM_CENTER.GetPositionY();
         uint8 const side = north ? northSide : static_cast<uint8>(1 - northSide);
-        state.exits[guid] = BurrowerExit{side, now};
+        bool const late = state.phaseValue == AnubarakPhase::Surface &&
+                          SurfacedLeftMs(state, now) <= ANUBARAK_LATE_WAVE_LEFT_MS;
+        state.exits[guid] = BurrowerExit{side, now, late};
         if (!state.waveSeen || getMSTimeDiff(state.lastWaveMs, now) > ANUBARAK_WAVE_GAP_MS)
         {
             state.waveSeen = true;
@@ -604,6 +608,35 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
             state.wave = state.wave.Get() + 1;
         }
     }
+}
+
+void TrackLateWave(Player* bot, AnubarakState& state)
+{
+    bool const leave = state.phaseValue == AnubarakPhase::Surface && UsableSideTank(bot, state, 0) &&
+                       UsableSideTank(bot, state, 1);
+    std::unordered_set<ObjectGuid> left;
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        auto const exit = state.exits.find(burrower->GetGUID());
+        if (exit == state.exits.end() || !exit->second.late)
+            continue;
+
+        if (leave && static_cast<int32>(exit->second.seenMs - state.surfacedMs) >= 0)
+            left.insert(burrower->GetGUID());
+        else
+            exit->second.late = false;
+    }
+
+    std::vector<ObjectGuid> dropped;
+    for (ObjectGuid const& guid : state.lateLeft)
+        if (!left.count(guid))
+            dropped.push_back(guid);
+
+    for (ObjectGuid const& guid : dropped)
+        state.lateLeft.erase(guid);
+
+    for (ObjectGuid const& guid : left)
+        state.lateLeft.insert(guid);
 }
 
 float SwarmTimeToDieS(AnubarakState const& state)
@@ -909,6 +942,7 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
             StepGatherOff(bot, *state, patch);
 
     TrackWaves(bot, *state, now);
+    TrackLateWave(bot, *state);
     uint32 patchCount = 0;
     uint32 flyingCount = 0;
     for (Creature* sphere : spheres)

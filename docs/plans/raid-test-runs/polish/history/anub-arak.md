@@ -1075,3 +1075,81 @@ and go back to phase 3, which needs a stuck waiver.
 
 **Next window should show.** Same code. Three submerges stay at 14-19 of 30 and
 `--p1budget` keeps the late wave at about 1.6M while he is up.
+
+## Round 15 (build 75bd5a0f4, window 64, changed)
+
+**Data.** `window64-anub-arak.md` (27 rows) and the report regenerated with
+`--head 75bd5a0f4` (all 30: toc4-6 ran first, as `649_5_…1795877655`,
+`649_4_…1795877655`, `649_6_…1795877656`); window 63's traces for the old core.
+`--phases`, `--p1budget`, `--p3waves` on all 30; `--tanks`, `--dps`, `--pull`,
+`--threat` on samples. Scratch scans: each bear tank's form at each emerge and
+his hits until it came back, the bear's mana in the submerges, what each caster
+form shift ran for, DPS target shares in the submerges.
+
+**Deaths.** 906 in 30: burrower melee 584, his melee 148, Penetrating Cold 70,
+Leeching Swarm 34, Shadow Strike 25, Impale 16, Freezing Slash 15, Mandibles
+14. Kills toc1, toc4 (A), toc11 (B). Wipes in P1b toc14, toc26 (B), in P1c
+toc18 (C), the rest in phase 3; three submerges in 6.
+
+**Stop rules.** Not polished (kills A 2, B 1, C 0 of 10). Not stuck: the
+failure picked is new.
+
+**Previous fix.** r14 changed no strategy code. On the new core three submerges
+fell to 6 of 30 (19) and phase 1's loss rose (State); r11, first phase 3 wave
+dead inside 45 s: A 5 of 8, B 2 of 8, C 0 of 5.
+
+**Failure: the bear main tank comes up in caster form.**
+
+- toc26 (B) Tcrcab: `caster form` at 1:28.4, 8.5 s into the submerge (rel 13,
+  out of combat: `add all loot`, `clean quest log` rows), then about 20
+  `rejuvenation on party`; mana 69% at 1:40, 14% at 2:14, 6.7% at 2:26.0. He
+  emerged at 2:26.4; `anubarak main tank hold boss` walked it to him (pickup
+  `attack`, `drag`), `mana potion` at 2:26.9; one 49.2k melee hit at 2:30.55
+  killed it, the raid dead by 3:01. toc14 (B) Tocjab the same: caster 1:23.5,
+  mana 0.8% at 2:14, 47.0k at 2:29.8.
+- B and C's 20 pulls (`--tanks`' new emerge list): out of form at 32 of 42
+  emerges, back after a median 3.2 s (0.4-15.9) in 27, never in 5; his hits
+  landed at 16 (mostly one of 33-57k); dead to them toc6 P1c +4.4 s, toc14 P1b
+  +3.5, toc24 P1c +8.9, toc26 P1b +4.1, toc30 P1c +15.8 (5 hits, 125k; mana
+  0.9% at the emerge, its acts the hold walk, Nature's Grasp, Barkskin,
+  Healthstone). 56 caster form shifts: Rejuvenation on party 42, Mark of the
+  Wild 4, a revive 2. Window 63 (old core): 37 of 49, back after a median 3.2 s
+  (1.6-5.8), his hits at 8, 3 dead.
+- Root cause: `AnubarakMainTankKeepsBear` (`AnubarakKite.cpp:1092`) blocked
+  `caster form` only in a submerge's last 10 s, after the bear had gone caster
+  and spent its mana; nothing shifts it back: the non-combat engine has no form
+  node, and once he is up the hold walk (RAID+1) outranks the class `dire bear
+  form` (28). A bug: the hold meant it to meet the emerge in form.
+
+**Fix.** `AnubarakMainTankKeepsBear` holds from the pull to the end for the
+druid main tank bot, except while the Anub'arak battle res picks it (never the
+pickup while he is up); the block is renamed `anubarak main tank bear hold`.
+New node `anubarak main tank bear form` (RAID+6.8, under the battle res, over
+the hold walk): alive, unmarked, out of Bear and Dire Bear Form, it casts Dire
+Bear Form, else Bear Form. Every difficulty, the same with a human anywhere.
+Reader: `--tanks` lists each emerge with a living tank out of the form it held
+before, when and by which act row it came back, his hits meanwhile; test. Boss
+doc: node row, the bear bullet, Known gaps (new-core budget), What a trace
+answers. No shared code.
+
+**Next window should show.** `--tanks`' emerge list empty in B and C, or back
+within 1-2 s by `anubarak main tank bear form`; no bear death to his melee in
+a P1b or P1c's first 20 s; no P1b collapse in B.
+
+**Q10, re-asked.** In every phase 1 the wave landing 24-24.5 s before he
+submerges (waves 2, 4, 6) is killed while he is up. Should the DPS leave it to
+its side tanks until he submerges (still killed if its side loses its side
+tank) and kill it in the submerge? Window 64: it soaks a median 1.17M of the
+raid's damage in P1 and 1.04M in P1b (old core 1.6M); each million is 2.83% of
+him, so up to about 3.3% and 2.9% more off him by P1c. That would have taken 5
+of the 6 three-submerge pulls (P1c ended at 31.9-36.2%) into phase 3 in P1c,
+and starts phase 3 about 15-20 s earlier in the rest: the three kills started
+it at 5:40-5:46, the 18 two-submerge wipes at a median 5:51, so the second
+phase 3 wave (7:07) lands on him lower. The cost: the submerge already takes
+1.3-2.4M of that wave plus 1.1-3.6M of scarabs (the raid deals 2.9-5.7M there,
+melee without a target 28-30% of it), and some of the wave lives into the next
+phase 1 in 9 of 30 P1b. Leaving the whole wave (3.0M) adds about 1.0-1.2M to
+the submerge, so more of it may land beside the next phase 1's first wave, 5 s
+after the emerge, and the side tanks hold two untouched burrowers at 9 Expose
+Weakness stacks about 24 s longer. Recommended yes, built next round so window
+65 reads the bear fix alone.
