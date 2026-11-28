@@ -104,7 +104,9 @@ bool UnderStarHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& sta
 
             float const reach = star.GetExactDist2d(x, y);
             bool const inReach = reach >= ULDUAR_ALGALON_STAR_TEAM_HOLD_MIN && reach <= ULDUAR_ALGALON_STAR_TEAM_REACH;
-            float const score = inReach ? bot->GetExactDist2d(x, y) : reach;
+            float const score =
+                inReach ? bot->GetExactDist2d(x, y)
+                        : std::max(ULDUAR_ALGALON_STAR_TEAM_HOLD_MIN - reach, reach - ULDUAR_ALGALON_STAR_TEAM_REACH);
             if ((inReach && !bestInReach) || (inReach == bestInReach && score < best))
             {
                 best = score;

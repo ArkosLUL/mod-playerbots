@@ -410,7 +410,7 @@ plus 3 s is all that is left before the cast: from 15 s out they walked 2-4 s, t
 that spot in his reach (healers ring him), the nearest point 30 yd round the hole that isn't. Swap tanks and
 the handler are left out. A ranged star team member on an under-star (its focus or finish star) measures from
 its team spot and waits at the point 22 yd round any shelter that keeps the star 12-28 yd off, nearest the
-bot, else nearest the star: approaching its slot's hole, a finisher stood over 35 yd from its star 5-14 s
+bot, else nearest that band: approaching its slot's hole, a finisher stood over 35 yd from its star 5-14 s
 before the cast, and the star reached it above its band and went off 2-6 s after the hit (window 61: 3 of 9
 such stars, 7 dead).
 

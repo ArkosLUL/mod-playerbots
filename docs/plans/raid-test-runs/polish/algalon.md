@@ -198,7 +198,7 @@ unphased within 120 yd: Ascend. It checks holes and markers, not dying stars, th
 
 - `RawSlot` takes the team spot first; for a ranged star team member whose focus or finish star is an under-star,
   `FarHoleSpot` measures from that spot and `UnderStarHoleSpot` picks the point 22 yd round any non-kite hole that
-  keeps the star 12-28 yd off, nearest the bot, else the one nearest the star. Everyone else unchanged.
+  keeps the star 12-28 yd off, nearest the bot, else the one nearest that band. Everyone else unchanged.
 - `DisplaceFromHoles` skips points within 8 yd of a dying star.
 
 Bots only, 10 and 25 alike (a human is never moved). Shared code: none. Reader: `--stars` bulk finishes print the
