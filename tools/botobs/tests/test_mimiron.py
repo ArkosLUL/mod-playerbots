@@ -460,6 +460,87 @@ class BombSidePull(unittest.TestCase):
             mm.show_bomb(self.trace)
         self.assertIn("clump escapes a -102, b -31 deg off VX-001's back, 71 apart; melee-carried bursts in the"
                       " 16 s from the bomb 1, both clumps in 1", out.getvalue())
+        self.assertNotIn("phase 4:", out.getvalue())
+
+
+LATE_BOMB_HOME = {AGONY: (30.0, 0.0), TREE: (-40.0, 0.0), SHADOW: (60.0, 0.0), BULWARK: (-35.0, 0.0)}
+
+
+def late_bomb_snap(when: int) -> dict:
+    rows = [[VX, 0.0, 0.0, 364.0, 0.0, 50.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
+    for guid, (x, y) in LATE_BOMB_HOME.items():
+        dead = (guid == AGONY and when >= 15000) or (guid == BULWARK and when >= 23000)
+        rows.append([guid, x, y, 364.0, 0.0, 0.0 if dead else 100.0, 80.0, VX, 0, 0, 0, 0, 0, 0.0])
+    if 4000 <= when < 14500:
+        rows.append([BOMB, 5.0, 0.0, 364.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def late_bomb_pull() -> list[dict]:
+    refused = "(back0 mine0 cone0 fire0 bomb1 rocket0 burst0 shock0 spray0 move0 hold0 bombbot0)"
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 7, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": VX, "en": mm.NPC_VX001, "n": "VX-001", "b": 1},
+        {"t": 1, "e": "unit", "g": BOMB, "en": mm.NPC_FROST_BOMB, "n": "Frost Bomb"},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "4"},
+        {"t": 2000, "e": "cast", "s": VX, "sp": mm.SPELL_FROST_BOMB, "tgt": 0, "ct": 2000},
+        {"t": 4500, "e": "note", "g": SHADOW, "k": "mimiron.flee", "txt": f"frostbomb lean ok +45 {refused}"},
+        move(4500, SHADOW, mm.BOMB_DODGE, 60.0, 0.0),
+        {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb ok +0 {refused}"},
+        move(4600, BULWARK, mm.BOMB_DODGE, -35.0, 0.0),
+        {"t": 4700, "e": "note", "g": AGONY, "k": "mimiron.flee", "txt": f"frostbomb lean locked {refused}"},
+        {"t": 4800, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": f"frostbomb lean fallback {refused}"},
+        {"t": 8000, "e": "dmg", "s": VX, "d": SHADOW, "sp": 64536, "a": 6000},
+        {"t": 8100, "e": "dmg", "s": VX, "d": TREE, "sp": 64536, "a": 6000},
+        {"t": 10000, "e": "dmg", "s": VX, "d": SHADOW, "sp": 64537, "a": 6000},
+        {"t": 14990, "e": "dmg", "s": VX, "d": AGONY, "sp": 64536, "a": 7000},
+        {"t": 15000, "e": "death", "g": AGONY, "killer": VX, "blow": [VX, 7000], "x": 30.0, "y": 0.0},
+        {"t": 22990, "e": "dmg", "s": VX, "d": BULWARK, "sp": 64537, "a": 7000},
+        {"t": 23000, "e": "death", "g": BULWARK, "killer": VX, "blow": [VX, 7000], "x": -35.0, "y": 0.0},
+        {"t": 26000, "e": "end", "out": "wipe"},
+    ]
+    records += [late_bomb_snap(when) for when in range(0, 26000, 250)]
+    return records
+
+
+class LateBombPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_7_mimiron_1789700007.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in late_bomb_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_lean_counts_only_when_its_fan_moved_the_bot_and_still_reads_as_an_escape(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertTrue(row["phase4"])
+        self.assertEqual(row["leans"], 1)
+        self.assertTrue(mm.BOMB_FLEE.match("frostbomb lean ok +45 (back0)"))
+        self.assertFalse(mm.BOMB_FLEE.match("frostbomb lean locked (back0)"))
+
+    def test_a_bot_out_of_reach_counts_only_with_another_healer_alive_with_mana(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(dict(row["unreached"]), {"melee and tanks": 1, "the rest": 1})
+
+    def test_hand_pulse_casts_over_the_fuse_group_their_hits(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual((row["fuse_pulses"], row["fuse_victims"]), (2, 3))
+
+    def test_hand_pulse_deaths_count_inside_the_20_s_from_the_cast(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual(row["pulse_dead"], 1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("phase 4: escapes leaning to the MK II's target 1; out of every healer's reach at the blast:"
+                      " melee and tanks 1, the rest 1; Hand Pulse over the fuse 2 casts, 1.5 hit a cast; Hand Pulse"
+                      " deaths in the 20 s from the cast 1", out.getvalue())
 
 
 # A 1 to 2 handover from 11 s to 59 s: both bots hold 40 yd west, walk in from 46 s, and at phase 2

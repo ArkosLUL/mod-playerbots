@@ -1,6 +1,6 @@
 # Mimiron polish history
 
-Rounds 1-30 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
+Rounds 1-32 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
 
 ## Round 1 (build 02925e260, DC 5443dbc)
 
@@ -3193,3 +3193,76 @@ healer's burst, which (a) leaves alone. B's misses are Hand Pulse, so (b) stays 
 P3 adds 19, mines 9, Shock Blast 9: spread over many pulls.
 
 **Shared code:** none (Mimiron's reader and its test, findings doc, this log).
+
+## Round 32 (build after e976e0bd8, r30's code again)
+
+**Data:** window 63 (`window63-mimiron.md`, 30 valid pulls, one per pool; 64563 and 64582 cast in all
+30), window 62 (`window62-mimiron.md`) for the before side. Traces `603_182`-`603_211_mimiron_*` from its
+pulls table (62: `603_61`-`603_90`). Scratch `mim32/`: deaths by phase and killer for both windows, each
+second bomb's clump gap, legs and 16 s deaths, P1 mine hits, the first plasma defensives per pull.
+Reader `--phases`, `--bomb`, `--mines` on all 60; `--p3`, `--firebots` on uld5, uld2, uld11; postmortem
+`--bot`, `--notes` on uld2's tank.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 8 | P1 5 (4 melee on mines at 0:49, tank Plasma Blast 0:53); P3 2; P4 mine |
+| uld4 A | kill 7 | P2 3 (bursts 2 at 3:21-3:23, Heat Wave); P3 Bomb Bot; P4 3 (mine, Flames, Hand Pulse) |
+| uld10 A | kill 8 | P1 Shock Blast; P2 3 (bursts 2, Heat Wave); P3 Bomb Bot; P4 3 (Flames 2, Hand Pulse) |
+| uld25 A | wipe 31 | P4 119 s, then P3b, P1b, P2b, P4b: the parts never died in one Self Repair window |
+| uld2 B | wipe 29 | P1 3 (tank Plasma Blast 0:30, ranged 0:51, mine); P2 8 ranged (bursts 3, Flames 5); P3 301 s, 18 |
+| uld5 B | wipe 30 | P2 6 (4 melee to Flames 3:28-3:30, 2 bursts); P3 330 s, 24 (Junk and Assault Bots) |
+| uld3 C | kill 9 | P2 5 (a healer's burst 3:28, Flames, Heat Wave); P4 4 (Hand Pulse 3, Frost Bomb) |
+| uld6 C | kill 7 | P1 2 melee on mines 1:16; P2 3 Frost Bomb blast; P4 2 Laser Barrage |
+| uld12 C | wipe 31 | P2 7 melee 3:17-3:22 (clumps 2° apart); P4 186 s, Berserk |
+| uld15 C | kill 10 | P2 Laser Barrage; P4 9 (Hand Pulse 7 at 7:59-9:14, mine) |
+| uld18 C | kill 8 | P2 tank to the Frost Bomb 3:21; P3 2 sprays; P4 5 (mines 2, Hand Pulse 3) |
+
+The other 19 were clean (0-5). By phase before Berserk: P3 55 (B 47), P2 51 (A 12, B 19, C 20), P4 49
+(C 32), P1 13, other 3.
+
+**Stop rules:** not polished (A 6, B 8, C 5). Stuck: waived for this round (Q16 yes).
+
+**Shared gate (`e976e0bd8`).** `BossStateGateOpen` now calls `FightLive`: the default rows run only while
+the boss is in progress. The button's `AttackStart` sets that through `JustEngagedWith`
+(`boss_mimiron.cpp:396-397`, `2244-2251`), so the whole fight runs as before; the tick's `mimiron.phase`,
+`core`, `carrier` notes now appear at 0:00.005, and P1's slots (`p1tank` 15.4 s) and plasma defensives
+(23.0-23.4 s) match window 62 pull for pull. It did not touch Mimiron's fight.
+
+**Verdict on r30, second build: sorting held, deaths not, in A, B and C.** Second-bomb melee and tank legs
+on the wedge's half 26 of 241 (11%; 62: 5 of 316), other clump 57 (24%; 18%), own band 106 (44%; 43%);
+the bomb caught the melee in 20 of 30 pulls (62: 28). Clump gap under 60° in 13 of 20 (21 of 28), median
+40° (33°); melee-carried bursts reaching both clumps 24 of 41 (28 of 49). Deaths in the 16 s: 24, A 6, B
+4, C 14 (62: 42, 18, 13, 11). Melee Rapid Burst deaths there 11 in the 13 near-merged bombs, 2 in the
+other 7 (62: 19 in 21, 3 in 7); all deaths 21 in 13, 3 in 7 (62: 32 in 21, 10 in 7, barely apart).
+
+**Failure: both clumps' bomb escapes land on one bearing** (round 31's root cause, confirmed on a second
+build). The clump screen (`GetMimironOtherClumpSector`, `Jobs/MimironWedge.cpp:620-637`) covers only the
+other clump's slot ±45°, leaving each clump the quarter from its flank to the back centreline, which both
+reach from either side; an empty fan then dropped it (`Classes/MimironActions.cpp:319-321` before this
+round). uld12 3:08: clumps −24°, −26°, 4 melee-carried bursts all reaching both, 7 dead.
+
+**Fix (Q16).** `GetMimironClumpBandSector` (`Jobs/MimironWedge.cpp`) screens all of a P2 melee's back
+half but its band, 30-90° off VX-001's back on its own side (inner edge one cone half-width, outer the
+wedge screen's), for the Frost Bomb flee only; the fire resweep keeps it. When both find nothing,
+`FleeFan` runs a farthest pass, strict then fire-relaxed, wedge screen kept: it gathers every passing
+spot and takes the one farthest in bearing from the other clump's slot, noted `frostbomb far`, then the
+unscreened own-side sweep as before. Every phase 2 bomb takes it (the first rarely reaches the melee); the
+flames dodge keeps the slot screen. Same code at 10 and 25 and with a player (clumps need two melee; a
+player melee counts in the split).
+
+**Reader:** `--bomb` adds `own band` to the escape legs line and `far sweeps` (`frostbomb far ok`); two
+tests. Findings doc: § "Each clump escapes into its own band" replaces the open note; `flee` and `--bomb`
+rows updated.
+
+**Next window:** second bomb, melee and tank legs in their own band well above 44% (model ~70%), `far
+sweeps` a minority, clump gap under 60° in far fewer than 13 of 20, bursts reaching both clumps under a
+third; melee Rapid Burst deaths in the 16 s from the second bomb down (62: 22, 63: 13), and with them
+that window's deaths and P2's per composition (63: 24 and 51). No rise in P2 Frost Bomb blast deaths
+(62: 3, 63: 4) or wedge-half legs.
+
+**Questions for the user.** None.
+
+**Not picked.** B's long P3s (42, both B wipes) and C's P4 Hand Pulse: r33's candidates if the storm
+falls or stays. P1 13: one build.
+
+**Shared code:** none (Mimiron's flee fan and wedge sectors, reader and its test, findings doc, this log).

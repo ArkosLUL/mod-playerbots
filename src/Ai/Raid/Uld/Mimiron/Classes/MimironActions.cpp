@@ -51,13 +51,14 @@ using namespace UldMimiron;
 
 bool MimironFleeAction::MoveAwayClearOfMines(Unit* from, float distance, MovementPriority priority,
                                              bool fallbackUnfiltered, bool interrupt, char const* what,
-                                             float clearRadius, bool sectorScreen, bool allowFire)
+                                             float clearRadius, bool sectorScreen, bool allowFire,
+                                             std::optional<float> toward)
 {
     if (!from)
         return false;
 
     return FleeFan(from->GetPosition(), from, distance, priority, fallbackUnfiltered, interrupt, what,
-                   clearRadius, allowFire, sectorScreen);
+                   clearRadius, allowFire, sectorScreen, toward);
 }
 
 bool MimironFleeAction::MoveAwayClearOfMines(Position const& from, float distance,
@@ -1336,8 +1337,10 @@ bool MimironFrostBombAction::Execute(Event /*event*/)
         return false;
 
     float const gap = ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE - bot->GetExactDist2d(frostBomb);
+    std::optional<float> const lean = GetMimironPhase4BombLean(botAI, bot, frostBomb);
     return MoveAwayClearOfMines(frostBomb, gap, MovementPriority::MOVEMENT_FORCED, true, true,
-                                "frostbomb", ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE, true);
+                                lean ? "frostbomb lean" : "frostbomb", ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE, true,
+                                false, lean);
 }
 
 bool MimironSetDpsPriorityAction::Execute(Event /*event*/)

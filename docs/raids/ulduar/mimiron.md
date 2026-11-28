@@ -195,6 +195,18 @@ damage. `IsMimironLegBombSafe` refuses a leg running deeper inside `_STAND_RADIU
 (walking out passes) on every slot approach leg (`none bomb` when none is left) and on the main tank's
 anchor walk, so he holds where his escape left him, and the stack with him, until the blast.
 
+**So a phase 4 bomb escape leans the way the chassis goes.** The MK II walks with its target's escape,
+over 20 yd in a quarter of phase 4 bombs, while everyone else fled straight away: a bomb under the
+chassis sent tank, melee and wedge three ways. Over one window's 67 phase 4 bombs, 52 melee or tanks and
+54 others stood out of every healer's reach at the blast (two more windows: 39 and 47, 31 and 60), and
+29 of its 51 Hand Pulse deaths before Berserk came in the 20 s from a phase 4 bomb's cast (once the tank
+47 yd north, melee 40-56 yd off the chassis, three dead with no healer in reach). Every escape but the
+MK II target's own centres its fan on the bearing from the bomb to him
+(`GetMimironPhase4BombLean`, noted `frostbomb lean`), every screen and the 90° cut kept, so a bot across
+the bomb from him runs crosswise toward his side; none while the MK II repairs or is rooted (the
+barrage), when it holds still. Modelled on that window (floor a 44 yd disc, no screens), out of reach
+falls 52 → 13 and 54 → 22, against 6.4 → 8.3 bots inside a random Hand Pulse cone at the blast.
+
 **A bomb near VX-001 packs the raid because of the melee, not the room.** Ground at least 32 yd from a
 bomb 10.6-15.1 yd off VX-001 spans 97-178° of bearing at the ranged radii, so the far side has room; the
 pack is the melee clump carried by the straight-away flee through the boss onto the ranged line, where
@@ -1752,7 +1764,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
-| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only) and `frostbomb far` (no spot in the clump's band: the one farthest from the other clump's slot; `ok` only), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
+| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only) and `frostbomb far` (no spot in the clump's band: the one farthest from the other clump's slot; `ok` only), `frostbomb lean` (phase 4: the fan centred on the MK II's target), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
 | `castcut` | The spell id of a cast the encounter tick cut for the flames dodge; a cut can write two notes 250 ms apart |
 | `campturn` | The phase 1 camp's sight turn toward the room, degrees, on change. Per instance |
 | `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot, and `none rocket` the same for a Rocket Strike marker; a `stranded` leg can still follow |
@@ -1803,7 +1815,9 @@ slot bearing (its own mirrored about VX-001's back) or its own side, with those 
 `frostbomb fire` and `frostbomb far` sweeps,
 gives each clump's circular mean escape bearing off VX-001's back by each bot's last `p2melee` slot,
 and counts the melee-carried Rapid Bursts in the 16 s from a phase 2 bomb's first snapshot and those
-reaching both clumps;
+reaching both clumps, and per phase 4 bomb its `frostbomb lean ok` escapes, the bots with no other
+healer at 10% mana or more within 41.5 yd at the blast (melee and tanks apart), the Hand Pulse casts
+over the fuse and hits per cast, and the Hand Pulse deaths in the 20 s from the cast;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
 ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing net of overheal, and
 `--pulse` calls a healer out when dead or under 10% mana; `--floor` counts a move more than 3 yd off the

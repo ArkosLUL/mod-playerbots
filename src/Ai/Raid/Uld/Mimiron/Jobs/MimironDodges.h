@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_ULDMIMIRONDODGES_H
 #define PLAYERBOTS_ULDMIMIRONDODGES_H
 
+#include <optional>
+
 #include "MimironCommon.h"
 
 namespace UldMimiron
@@ -25,6 +27,7 @@ bool IsMimironMineDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFlamesDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFireBotDodgeDue(PlayerbotAI* botAI, Player* bot);
 bool IsMimironFrostBombDodgeDue(PlayerbotAI* botAI);
+std::optional<float> GetMimironPhase4BombLean(PlayerbotAI* botAI, Player* bot, Unit* frostBomb);
 }
 
 #endif
