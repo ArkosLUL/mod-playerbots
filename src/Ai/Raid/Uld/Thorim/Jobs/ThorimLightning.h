@@ -26,6 +26,7 @@ bool ThorimWalkBeatsCone(Player* bot, Position const& spot, uint32 setOffMs);
 bool ThorimNoteChainLightning(ThorimEncounterState& state, Unit* boss);
 bool ThorimChainWaitDue(ThorimEncounterState const& state, Unit* boss);
 uint32 ThorimChainWaitSetOff(ThorimEncounterState const& state, Unit* boss);
+bool ThorimChainLightningLandsWithin(ThorimEncounterState const& state, Unit* boss, uint32 withinMs);
 }
 
 #endif

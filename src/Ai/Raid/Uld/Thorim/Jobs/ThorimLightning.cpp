@@ -129,6 +129,26 @@ uint32 ThorimChainWaitSetOff(ThorimEncounterState const& state, Unit* boss)
     return ThorimChainLightningCasting(boss) ? state.chainLightningEndMs : ThorimChainWaitEndMs(state);
 }
 
+bool ThorimChainLightningLandsWithin(ThorimEncounterState const& state, Unit* boss, uint32 withinMs)
+{
+    if (ThorimChainLightningCasting(boss))
+        return true;
+
+    if (!state.chainLightningStartMs)
+        return false;
+
+    uint32 const now = getMSTime();
+    int32 const since = static_cast<int32>(now - state.chainLightningStartMs) -
+                        static_cast<int32>(ULDUAR_THORIM_CHAIN_WAIT_SLACK_MS);
+    uint32 const periods =
+        since <= 0 ? 1
+                   : std::max<uint32>(1, (static_cast<uint32>(since) + ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS - 1) /
+                                             ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS);
+    uint32 const castMs = state.chainLightningEndMs - state.chainLightningStartMs;
+    uint32 const landMs = state.chainLightningStartMs + periods * ULDUAR_THORIM_CHAIN_LIGHTNING_PERIOD_MS + castMs;
+    return static_cast<int32>(landMs - now) <= static_cast<int32>(withinMs);
+}
+
 bool GetThorimLightningChargeHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;

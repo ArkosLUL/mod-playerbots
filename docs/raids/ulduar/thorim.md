@@ -1153,6 +1153,15 @@ within 16 yd of each landing.
   bot within 16 yd that would end past the root (5 s after the stamp) less its walk at run speed less
   0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,
   and `ThorimReleaseRetargetedCampWalk` clears its booking as under a lit orb.
+- **The walk back** waits for Chain Lightning: Sif's +34 s landing frees the camp at ~+40.4 s, the chain
+  lands at ~+42 s, and in window 66 it hit 13 bots still walking back, 9 dead, before the first tank death
+  (window 65: 3, none).
+  Once the window ends, a bot that stepped for this landing and stands at its step (within 3 yd, still,
+  unrooted) stays there until the chain lands if it would land before the walk to its point ends (run
+  speed, plus 0.5 s, at most 3 s: `ULDUAR_THORIM_NOVA_CHAIN_HOLD_MS`), that walk passes within the jump of
+  a floor body outside its camp spot, and the step is in no such jump, zone or lit cone. One decision per
+  landing; note `thorim.novastep` = `wait`. `ThorimChainLightningLandsWithin` reads the landing off a cast
+  bar, else the last cast's start plus whole 15 s cycles (0.5 s slack) plus its cast time.
 
 **The generic 30 yd flee was producing the damage it dodged.** `MoveAwayFromCreatureAction` scores 8
 compass rays out to 30 yd and takes the **furthest**, so every accepted melee flee asked for the full
@@ -1635,10 +1644,10 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
 camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.castbreak` (a camp
-cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova), `thorim.novabreak`
-(a camp cast broken for it), `thorim.ringconehold` (a ring walk held for crossing the lit cone),
-`thorim.ringchainwait` (a ring walk or step held for Chain Lightning), `thorim.tankhold` (a tank waiting
-while he hits another), `raid.guardiantaunt` (a guardian's taunt autocast toggled) and
+cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova, or holding its walk
+back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
+held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
+`thorim.tankhold` (a tank waiting while he hits another), `raid.guardiantaunt` (a guardian's taunt autocast toggled) and
 `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or
 its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
@@ -1701,8 +1710,10 @@ its first damage row in a trace without one, so the per-orb sections count a con
   after it; the camp bots within 16 yd of her at the landing, those stepping, past 15 yd at the root and
   rooted; camp bots rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
   root's end; Chain Lightning hops between two camp spots onto or off a bot stepping for that landing,
-  up to 7 s after it, and the chain deaths from the first such hop on; then totals and those before the
-  first tank death. Normal mode reads that she never landed.
+  up to 7 s after it, and the chain deaths from the first such hop on; walks back once the window ends
+  (each bot's first, up to 12 s after the landing), those held for the chain (`wait`), and Chain Lightning
+  hits on them before they stop (at most 6 s) with the chain deaths from that hop on; then totals and
+  those before the first tank death. Normal mode reads that she never landed.
 - `--spree`: each Killing Spree (aura 51690) a ring bot started in phase 2: seconds after the last lit
   orb, the Chain Lightning that hit the rogue from 0.3 s before it to 5.1 s after (its hop, whether that
   hop crossed groups, deaths in other groups past it), a cone hit in that span; then totals, with those

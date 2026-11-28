@@ -3831,3 +3831,67 @@ Thorim and guardian taunts to the taunt DR lesson in `docs/engine/raid-mechanics
 howl is off too, and notes `raid.guardiantaunt` (`Twin Howl off`, `Spirit Wolf Leap off`); the group's
 main tank counts however far away, for pets too, so the corridor's wolves are covered. Next window: those
 notes in every pull instead of `thorim.guardiantaunt`, Twin Howl casts 0 in both phases.
+
+## Round 42 (window 65: build 3309198bf with R41; window 64: build 75bd5a0f4 with R40)
+
+**Data:** `window65-thorim.md` (session scratchpad `window65/window65/`); w65's 30 traces (epochs
+1795887063-1795887332), w64's and w63's 30 each with `--summary`, `--pettaunts`, `--swings`, `--gauntlet`; scratch
+in the session scratchpad `thorim_r42/` (per-composition aggregates, his health lost by +60/+100/+140 s from the
+snapshots, unhurt mobs under attack, Thorim and the tanks through uld16's lockout).
+
+**Pace:** unstarved (no pull flagged).
+
+**Stop rules:** waived for Thorim (user, 2026-11-24). Hard-mode clean kills A 4, B 0, C 2 (the report's 4/2/4
+counts uld2, uld17, uld6 and uld18, normal mode). Not polished.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
+A: uld1 wipe 33 (+157), uld4 kill 1 (none), uld7 kill 21 (+197), uld10 wipe 33 (+107), uld13 kill 1 (none), uld16
+wipe 32 (+173), uld19 wipe 32 (+196), uld22 kill 0 (none), uld25 wipe 32 (+172), uld28 kill 4 (+170).
+B: uld2 normal kill 1, uld5 wipe 30 (+114), uld8 wipe 30 (+155), uld11 wipe 29 (+141), uld14 wipe 31 (+159), uld17
+normal kill 0, uld20 wipe 31 (+146), uld23 wipe 30 (+159), uld26 wipe 30 (+154), uld29 wipe 30 (+135).
+C: uld3 wipe 32 (+121), uld6 normal kill 0, uld9 wipe 32 (+136), uld12 wipe 32 (+168), uld15 wipe 31 (+107), uld18
+normal kill 0, uld21 kill 5 (+168), uld24 wipe 32 (+115), uld27 kill 4 (+189), uld30 wipe 31 (+122).
+
+**R41 verdict** (Twin Howl on Thorim; all 30 pulls, same reader on w64): `thorim.guardiantaunt` notes in every pull
+(3-6); phase 2 Twin Howls 127 → 23 (0-3 a pull, one per summon), stretches on a pet or guardian 101 → 15, none over
+5 s before the first tank death (w64 3; longest 4.7 s, uld1 +14.8, a summon's first howl, which lane AT now turns
+off too); Thorim on a non-tank with a tank up, hard pulls, A 94 → 50 s, B 86 → 31, C 152 → 84; unanswered strikes
+23 → 16. A's first tank death +169 → +184 (none 1 → 3); health by +140 s B 67.8 → 67.6, C 66.5 → 66.7, A 68.8 →
+65.3 (67.9 without uld16). Held. C's earlier first tank death (+168 → +129) is one build.
+
+**Failure picked: the race (rank 1), through its largest single loss this window, uld16's cannot-reach lockout.**
+`603_150` (A, wipe at 27.6%): his health 97.0% at +17 s, 100% from +24 to +56.8 s, nothing landed on him for 39 s
+(`--phase2`: held without losing health +17.2..+56.8 s; raid dealt 0.7 points by +60 s against 24.3-29.4 in A's
+other pulls). Trace: 0.1 s after the paladin holder Uldkaa's pickup taunt (Hand of Reckoning 2:57.09; its damage
+half 67485 fired, so he was off Uldkaa), the DK waiting tank Uldkam's swap taunt (`thorim unbalancing strike swap
+action` OK 2:57.19) took him at 2:57.26 (Thorim moving, 3.9 yd); `thorim.unreach` = Uldkam at 2:57.49; by 2:58.00,
+no taunt since, he was back on Uldkaa and stood at (2115.6, −256.7), 6.3 yd off Uldkaa on the tank spot, unmoving
+to 3:37.2, while the flag still named Uldkam to 3:36.91, 130 ms after his next Chain Lightning cast (3:36.78, 500 ms
+cast; none since 2:51.6, two skipped). Uldkam made 26 `thorim unreachable step action` moves, 0 by his victim.
+Cause: core `ChaseMovementGenerator::SetNewTarget` (`TargetedMovementGenerator.cpp:75-80`) retargets his chase
+without clearing the flag; `DoUpdate` clears it only on a root or stun, a lost target or a cast (`:230-237`), a
+chase move ending (`:283-309`) or a dispatched path (`:194`), and Uldkaa stood inside his 8.25 yd stop distance, so
+nothing re-pathed; `IsEvadingAttacks` (`Creature.h:138`) is any flag.
+`ThorimUnreachableBy` (`ThorimTanks.cpp:206-226`) stepped only the bot the flag named. A bug: R15 meant the flag's
+step to re-path his chase, which only his victim's move does.
+
+**Fix** (Thorim files only): `ThorimUnreachableBy` returns him for the bot he is on, once any flag has stood
+`ULDUAR_THORIM_UNREACH_GRACE_MS`, whoever it names; a named bot he is not on no longer steps. A fresh flag names
+his victim anyway (`HasLostTarget` clears it otherwise), so R15's case is unchanged. The step (11.75 yd from his
+centre) takes the holder past 8.25, his chase dispatches, the flag clears, and the positioning row walks it back.
+10 and 25, normal and hard; a real player holding him steps himself. Reader: `untouchable` adds the seconds the
+flag named someone he was not on and the step moves by his victim, with a test; boss doc § A failed chase path,
+lesson in `docs/engine/raid-mechanics-lessons.md` § Range and reach.
+
+**Next window should show** (hard pulls): no held-without-losing-health stretch over 5 s in phase 2; any span with
+seconds naming someone he was not on followed within ~1.5 s by a step move by his victim and the flag back to 0
+within ~2 s of it; no step moves except by his victim.
+
+**Seen, not picked:** uld6's corridor guard on a felguard (rank 5; a pet's owner would have to move the pet);
+Hand of Sacrifice deaths 2 (uld14, uld20; Yogg has its own fix, `94c3ef996`); parry-cut 16-21% in uld23, uld25,
+uld30 with ring melee in his front arc 27-33% (rank 1, the cone-off slots); Volley 7 before the first tank death in C;
+uld16's pickup and swap taunts 0.1 s apart (2:57.09, 2:57.19), two of his taunt DR steps for one swap.
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc, the reach lesson).

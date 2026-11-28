@@ -513,6 +513,21 @@ class FrostNova(unittest.TestCase):
         text = printed(thorim.show_frostnova, load(sorted(same_spot, key=lambda rec: rec.get("t", -1))))
         self.assertIn("chain hops between camp spots through a stepper 0, dead 0", text)
 
+    def test_a_chain_on_a_walk_back_and_one_held_for_it(self):
+        chain = [
+            {"t": 9000, "e": "dmg", "s": THORIM, "d": RANGED, "sp": 64390, "a": 4000, "ok": 0, "hp": 100.0},
+            {"t": 9001, "e": "dmg", "s": THORIM, "d": CASTER, "sp": 64390, "a": 6000, "ok": 0, "hp": 10.0},
+            {"t": 9500, "e": "death", "g": CASTER, "killer": THORIM, "x": 2150.0, "y": -255.0, "z": 419.7,
+             "blow": [THORIM, 6000], "rewind": [[9001, THORIM, 64390, 6000]]},
+        ]
+        walked = nova_pull() + chain + [{"t": 8900, "e": "note", "g": CASTER, "k": "thorim.novastep", "txt": "none"}]
+        text = printed(thorim.show_frostnova, load(sorted(walked, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("walks back 1 (held for the chain 0), chain hits on them in flight 1, dead 1", text)
+        held = nova_pull() + chain + [{"t": 8900, "e": "note", "g": CASTER, "k": "thorim.novastep", "txt": "wait"},
+                                      {"t": 9600, "e": "note", "g": CASTER, "k": "thorim.novastep", "txt": "none"}]
+        text = printed(thorim.show_frostnova, load(sorted(held, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("walks back 1 (held for the chain 1), chain hits on them in flight 0, dead 0", text)
+
     def test_normal_mode(self):
         self.assertIn("Sif never landed on the floor in phase 2 (normal mode)",
                       printed(thorim.show_frostnova, load(shelter_pull())))
