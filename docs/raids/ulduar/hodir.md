@@ -142,9 +142,11 @@ itself too: Biting Cold's tick (`CastCustomSpell(target, SPELL_BITING_COLD_DAMAG
 block, one each for druid and priest, inside the 8-breaker budget. **While a mage or shaman block
 is up every ranged bot breaks** (up to the 8; user): keeping `_HELPER_BLOCK_MIN_FREE` 2 on him left a
 10-man's three ranged one breaker for four blocks, and its shaman came free a median 17-25 s into a
-cycle, too late for a second cloud (§ Pace). **Once no mage or shaman block is left the budget drops
-to `_LATE_BLOCK_BREAKERS` 2, one per druid block, and keeps those 2 on him** (melee breakers, in a
-raid with no ranged, keep the floor throughout), since nothing still on ice holds up the next fire
+cycle, too late for a second cloud (§ Pace). At 25 only a 9-ranged roster changes, to 8 early
+breakers: the eighth takes the second druid block once both mages are free, +17 ranged bot-seconds
+of ice a cycle with no shaman freed sooner (window 63), ~3-4k off 0-3:00. **Once no mage or shaman
+block is left the budget drops to `_LATE_BLOCK_BREAKERS` 2, one per druid block, and keeps those 2
+on him** (melee breakers, in a raid with no ranged, keep the floor throughout), since nothing still on ice holds up the next fire
 or cloud: with the drop keyed on mages alone, **170-176 bot-seconds a pull**, near a tenth of the
 ranged group's whole fight, went on ice after the last mage was already free. **Late priest blocks
 are left to Melt Ice** (user): their breaker spent ~34 ranged bot-seconds a pull (window 59),
@@ -534,8 +536,9 @@ for **22%**.
   dealers lacking it than the cloud's charges** (its stack amount at landing) **is filled** with the
   nearest unlatched ones lacking it within `_STORM_CLOUD_COLLECT_FILL_LEASH` 30 (user): a 10-man
   cloud's leash held a mean 2.2 against 4 charges, and 58 of 111 ran out of time with charges left
-  (window 61b). Replayed on windows 61b / 61, it latches ~3.7 dealers a pull at 10 and ~11 at 25,
-  where 150 of 285 clouds before 3:00 are short, not only the ~20% that time out. ~80% of those
+  (window 61b). Live (window 63) it latched 4-6 dealers a pull at 10 and 12-13 at 25, 66-87% of them
+  buffed by that cloud; clouds timing out with charges left fell to 56 of 163 at 10 and from 60 of
+  314 to 31 of 301 at 25, and 25-man pace rose 6-10k in the two rosters it alone changed. ~80% of its
   latches at 10 and ~2/3 at 25 cross groups (a ranged bot to a melee carrier, a melee one to a
   ranged or healer carrier), and ~1 a pull at 25 takes a dealer from the leash of a second cloud
   landing within 3 s: the first latch holds. A leash tested
@@ -755,6 +758,12 @@ reads `none`, `wait`, `walk` or `in` (inside release) per
 bot, `hodir.receiver` the carrier it is latched on or `none`;
 `--rates` gives the damage dealers' rate on Hodir per role by the buffs they held (Storm Power, fire,
 Starlight, alone or together) and their Storm Power bot-seconds over 0-3:00;
+`--aggro` lists each run of his snapshot target on a raider other than a tank from 0:05 (role,
+class, gap to him, length, its stand, a death within 12 s), the melee or swing deaths no run
+covers (he turned and hit between two snapshots), and ranged bot-seconds inside his melee range over
+0-3:00 by stand. A stand reads `shelter` through a Flash Freeze cast, `cloud` while carrying one,
+`gather` while `hodir.gather` reads `walk` or `in`, else `hodir.stand`, which only the position
+node writes, so it goes stale under all three;
 `--buffs` adds ranged in a legal fire over the first fire window and 0-3:00, and the fire latch's runs
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
@@ -839,7 +848,10 @@ part is one helper of each kind: damage dealers held Storm Power **21%** of thei
 to repeat, so a pull got 3.6 clouds before 3:00 of 6 possible; and the 15 yd leash rarely held the
 four dealers a 10-man cloud's charges need, so 58 of 111 clouds ran out of time with charges left
 (60 of 300 at 25) and dealers took 2.1 Storm Power a cloud. Hence every ranged on the early blocks
-and the fill (above), sized together at ~+5-9k against a 7.8k median gap.
+and the fill (above). With both (window 63) the mage came free a median 9 / 6 / 6.5 s and the shaman
+14 / 10 / 11 s into cycles 1-3, a pull got 5.4 clouds, dealers held Storm Power 36-46% of their
+time and took 2.75 a cloud, and 13 of 30 kills kept the cache (2 of 30 in window 61b), a median
+3:02; the 17 misses fell 1.1-7.7k short, median 3.1k.
 
 **Lust waits for the first Toasty Fire** (`hodir lust hold`, `IsHodirLustHeld`), or 30 s into the pull
 (`_LUST_FALLBACK_MS`; first fires come 17-26 s in, ~9 s after the first mage block breaks). Cast at
@@ -849,6 +861,18 @@ landed; from the first fire it covers that fire's window to the landing. The pul
 
 ## Still open
 
+- **Ranged pull him inside his melee range.** They stand within its 10.33 yd 127-181 bot-seconds a
+  pull at 25 and 36-72 at 10 (windows 61-63, `--aggro`). At 25, 36-38% of it is breaking a block
+  (the position node stands down for breakers), 21-23% at a Starlight stand he walked onto, mostly
+  3-9 yd from him, not at the stand's edge, and 15% in the Flash Freeze shelter; at 10 the shelter
+  holds 24-33%, blocks 15-31%, Starlight 16-25%. 24 of the 27 times he turned on a ranged after the
+  opening with both tanks up began inside 10.5 yd, 21 of them on warlocks; three of those died at
+  1:04-1:15, and a fourth ranged, walking its Storm Cloud rally, he turned on and killed between two
+  snapshots at 0:59. 8 of all 30 ranged turns began in the shelter during the cast, where a bot
+  stepping out is frozen. `neglect threat` keeps
+  dealers casting at any threat, and each Frozen Blows taunt only matches top threat
+  ([targeting](#traps)), so a dealer in his reach needs just 10% over the tank, and the rescue taunt
+  can meet his taunt DR (below).
 - **Who eats Frozen Blows is not stable between pulls.** In one kill the bot tank took **27 of the
   35 `63511` hits** for 506k against the human paladin's 8 and died three times; the pull before was 19
   against 10 the other way with no tank death, and `hodir frozen blows swap action` produced **7 `OK`
@@ -862,7 +886,10 @@ landed; from the first fire it covers that fire's window to the landing. The pul
   swings (3-5 a window across both tanks, against ~8 on a steady holder), and every tank death so
   far was the off-tank in a window, so fixing it alone may kill more off-tanks. User's call
   (2026-11-22): the window's tank button first (above); deliberate alternating taunts only if
-  off-tanks still die.
+  off-tanks still die. **Taunts on him diminish** (`flags_extra` 0x80000,
+  [taunt DR](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)), so the flips
+  spend it too, and a taunt after every swing would go immune by the fifth: in one 10-man pull three
+  taunts at 1:01-1:03, eight seconds after three at 0:53-0:54, never took him off a warlock he killed.
 - **The tank drags Hodir every 48s.** He moves **1.72 yd/s** during shelter runs against **1.27** the
   rest of the fight, because the tank walked 39-56 yd per window and Hodir follows whoever holds him;
   the hold and Starlight latches re-derive against that drift every tick. Taking the nearest shelter
