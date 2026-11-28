@@ -529,6 +529,14 @@ SPELL_DEATH_RAY_DAMAGE = (63884, 63883)
 DEATH_RAY_LOOK_MS = 3000
 DEATH_RAY_DODGERS = ("yogg-saron phase 2 spacing action", "avoid aoe")
 DEATH_RAY_CAST_LOOK_MS = 1500
+NPC_DEATH_RAY = 33881
+DEATH_RAY_WALK_IN_MS = 4000
+DEATH_RAY_WALK_PROBES = {"yogg.rayportal": "portal walk", "yogg.raydetour": "body detour",
+                         "yogg.raymelee": "reach melee", "yogg.rayspell": "reach spell", "yogg.rayheal": "heal reach"}
+DEATH_RAY_CHANNELS = frozenset({
+    "Mind Flay", "Mind Sear", "Penance", "Divine Hymn", "Hymn of Hope", "Arcane Missiles", "Blizzard", "Evocation",
+    "Drain Life", "Drain Soul", "Drain Mana", "Health Funnel", "Rain of Fire", "Hellfire", "Hurricane",
+    "Tranquility", "Volley"})
 
 # The phase 3 tank swap: how far apart the Guardians on each tank are read after a swap starts, and how
 # long after a taunt its Guardian sitting on the other tank counts as bounced back.
@@ -3455,14 +3463,19 @@ def show_death_rays(trace: Trace) -> None:
     """One line per Death Ray burst on a raider: the last walk that went out in the 3 s before, which is
     often the dodge itself, and whether the Yogg dodge or avoid aoe tried to move it."""
     roster = set(roster_guids(trace))
-    hits = sorted((rec["t"], rec.get("d")) for rec in trace.of("dmg")
+    hits = sorted((rec["t"], rec.get("d"), rec.get("s")) for rec in trace.of("dmg")
                   if rec.get("sp") in SPELL_DEATH_RAY_DAMAGE and rec.get("d") in roster)
     if not hits:
         return
     moves: dict[int, list[tuple[int, str, bool]]] = collections.defaultdict(list)
+    walks: dict[int, list[tuple[int, str, float, float]]] = collections.defaultdict(list)
     for rec in trace.of("move"):
         if rec.get("g") in roster:
             moves[rec.get("g")].append((rec["t"], str(rec.get("by", "")), bool(rec.get("ok"))))
+            if rec.get("ok") and rec.get("x") is not None:
+                walks[rec.get("g")].append((rec["t"], str(rec.get("by", "")), rec["x"], rec.get("y", 0.0)))
+    rays = set(guids_of_entry(trace, NPC_DEATH_RAY))
+    rows = snapshot_rows(trace, {victim for _, victim, _ in hits} | rays)
     died: dict[int, list[int]] = collections.defaultdict(list)
     for rec in death_records(trace):
         died[rec.get("g", 0)].append(rec["t"])
@@ -3478,7 +3491,9 @@ def show_death_rays(trace: Trace) -> None:
         grabs[guid].append((start, stop))
     print(f"\n  Death Ray hits     : {len(hits)}")
     last: dict[int, int] = {}
-    for when, victim in hits:
+    causes: collections.Counter = collections.Counter()
+    killed: collections.Counter = collections.Counter()
+    for when, victim, ray in hits:
         burst = when - last.get(victim, -DEATH_RAY_LOOK_MS - 1) <= DEATH_RAY_LOOK_MS
         last[victim] = when
         if burst:
@@ -3487,14 +3502,35 @@ def show_death_rays(trace: Trace) -> None:
         dodges = ", ".join(f"{action} {'walked' if ok else 'refused'}" for action, ok in tried.items()) or "no dodge"
         dead = any(when <= then <= when + DEATH_RAY_LOOK_MS for then in died[victim])
         pinned = cast_pinning(casts[victim], cuts[victim], when, DEATH_RAY_CAST_LOOK_MS)
-        if any(start <= when <= stop for start, stop in grabs[victim]):
+        grabbed = any(start <= when <= stop for start, stop in grabs[victim])
+        if grabbed:
             cast = "; grabbed"
         elif pinned:
             cast = f"; {'cut' if pinned[1] else 'casting'} {trace.spells.get(pinned[0], pinned[0])}"
         else:
             cast = ""
+        recent = [row for row in rows.get(victim, []) if when - DEATH_RAY_CAST_LOOK_MS <= row[0] <= when]
+        channel = None if pinned else ray_hit_channel(recent, trace.spells)
+        if channel and not grabbed:
+            cast += f"; channelling {channel}"
+        walk_in = ray_walk_in(walks[victim], when)
+        if walk_in:
+            there = row_before(rows.get(ray, []), walk_in[0])
+            gap = f", its end {math.dist(walk_in[2:4], there[2:4]):.0f} yd from the ray" if there else ""
+            cast += f"; walked in by {walk_in[1]}{gap}"
+        cause = ray_hit_cause(grabbed, "cast" if pinned else None, channel,
+                              walk_in[1] if walk_in else None, any(tried.values()))
+        causes[cause] += 1
+        killed[cause] += dead
         print(f"    {clock(when)}  {trace.name(victim):14} {trace.role(victim):6} last walk {mover}; {dodges}"
               f"{cast}{'; died' if dead else ''}")
+    print("  by cause         : " + ", ".join(f"{cause} {count} ({killed[cause]} died)"
+                                             for cause, count in causes.most_common()))
+    emitted = emitted_keys(trace)
+    if any(key in emitted for key in DEATH_RAY_WALK_PROBES):
+        holds = {name: sum(1 for rec in notes(trace, key) if rec.get("txt") == "held")
+                 for key, name in DEATH_RAY_WALK_PROBES.items()}
+        print("  walks held for a ray: " + ", ".join(f"{name} {count}" for name, count in holds.items()))
     cut = collections.Counter(trace.spells.get(int(rec.get("txt", 0) or 0), rec.get("txt"))
                               for rec in notes(trace, "yogg.castcut"))
     if cut:
@@ -4020,6 +4056,32 @@ def ray_hit_movers(moves: list[tuple[int, str, bool]], when: int,
         if action in DEATH_RAY_DODGERS:
             tried[action] = tried.get(action, False) or ok
     return (walked[-1] if walked else "-"), tried
+
+
+def ray_walk_in(walks: list[tuple[int, str, float, float]], when: int,
+                window_ms: int = DEATH_RAY_WALK_IN_MS) -> tuple[int, str, float, float] | None:
+    inside = [walk for walk in walks if when - window_ms <= walk[0] <= when and walk[1] not in DEATH_RAY_DODGERS]
+    return inside[-1] if inside else None
+
+
+def ray_hit_channel(recent: list[list], spells: dict[int, str]) -> str | None:
+    held = [spells.get(row[11]) for row in recent if row[11] and spells.get(row[11]) in DEATH_RAY_CHANNELS]
+    if not held or any(row[9] for row in recent[-3:]):
+        return None
+    return held[-1]
+
+
+def ray_hit_cause(grabbed: bool, cast: str | None, channel: str | None, walk_in: str | None,
+                  dodged: bool) -> str:
+    if grabbed:
+        return "grabbed"
+    if cast:
+        return "casting"
+    if channel:
+        return "channelling"
+    if walk_in:
+        return f"walked in by {walk_in}"
+    return "dodge too late" if dodged else "standing"
 
 
 def guardian_power_shares(health: list[float]) -> tuple[float, float]:
@@ -5235,6 +5297,9 @@ def show_phase3_arrival(trace: Trace, start: int, rows: dict[int, list[list]], r
     picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.nitro") if rec["t"] >= start)
     if picks:
         print(f"    yogg.nitro       : {dict(picks)}")
+    dropped = sum(1 for rec in notes(trace, "yogg.levelwalk") if start <= rec["t"] <= start + STATION_NITRO_WATCH_MS)
+    if dropped:
+        print(f"    yogg.levelwalk   : {dropped} walks booked on the other level dropped")
 
 
 def spot_bands(distances: list[float]) -> tuple[float, float, float]:

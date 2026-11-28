@@ -87,6 +87,26 @@ void YoggSaronTickRtiMark(PlayerbotAI* botAI)
     botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("skull");
 }
 
+void YoggSaronDropWalkBookedOnOtherLevel(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (!last.msTime || last.lastMoveToMapId != bot->GetMapId() || last.lastdelayTime + last.msTime <= getMSTime())
+        return;
+
+    float const axis = ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT;
+    if ((last.lastMoveToZ < axis) == (bot->GetPositionZ() < axis))
+        return;
+
+    uint32 const phase = YoggSaronPhase(botAI);
+    if (phase != 2 && phase != 3)
+        return;
+
+    last.clear();
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.levelwalk", "dropped");
+}
+
 std::string DescribeCloudReach(Player* bot)
 {
     float const fromMiddle =
@@ -336,7 +356,11 @@ void YoggSaronCutCastsInDeathRays(YoggSaronEncounterState& state, PlayerbotAI* b
             continue;
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-        if (!spell || spell->getState() != SPELL_STATE_PREPARING ||
+        if (!spell || spell->getState() != SPELL_STATE_PREPARING)
+            spell = member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+
+        if (!spell ||
+            (spell->getState() != SPELL_STATE_PREPARING && spell->getState() != SPELL_STATE_CASTING) ||
             spell->GetCastTimeRemaining() <= ULDUAR_YOGG_SARON_DEATH_RAY_CAST_FINISH_MS)
             continue;
 
@@ -365,6 +389,7 @@ void YoggSaronTick(PlayerbotAI* botAI)
     YoggSaronCutCastsInDeathRays(state, botAI);
     YoggSaronTickHandover(state, botAI);
     YoggSaronTickRtiMark(botAI);
+    YoggSaronDropWalkBookedOnOtherLevel(botAI);
     YoggSaronTickReprisal(state, botAI);
     YoggSaronTickIllusionShare(state, botAI);
     YoggSaronTickBrainHold(state, botAI);

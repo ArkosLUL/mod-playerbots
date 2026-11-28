@@ -17,6 +17,7 @@
 #include "MovementActions.h"
 #include "PaladinActions.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "PriestActions.h"
 #include "RaidSplash.h"
@@ -106,6 +107,47 @@ bool YoggSaronMovementGuardMultiplier::ReachIsWrong(Action* action)
     return target && !YoggSaronGuardianOnTheStack(target) && YoggSaronBotTankAlive(botAI);
 }
 
+bool YoggSaronMovementGuardMultiplier::ReachMeetsDeathRay(Action* action)
+{
+    std::string const name = action->getName();
+    float range = 0.0f;
+    if (name == "reach melee")
+        range = sPlayerbotAIConfig.MeleeDistance;
+    else if (name == "reach spell")
+        range = botAI->GetRange("spell");
+    else if (name == "reach party member to heal")
+        range = botAI->GetRange("heal");
+    else
+        return false;
+
+    Unit* target = action->GetTarget();
+    if (!target || target == bot || !target->IsInWorld() || target->GetMap() != bot->GetMap())
+        return false;
+
+    float const gap = bot->GetExactDist2d(target);
+    float const stop = range + bot->GetCombatReach() + target->GetCombatReach();
+    if (gap <= stop)
+        return false;
+
+    float const along = (gap - stop) / gap;
+    float const x = bot->GetPositionX() + (target->GetPositionX() - bot->GetPositionX()) * along;
+    float const y = bot->GetPositionY() + (target->GetPositionY() - bot->GetPositionY()) * along;
+
+    bool const rayHeld = YoggSaronWalkMeetsDeathRay(bot, x, y);
+    if (RaidObs::Active())
+    {
+        std::string const value = rayHeld ? "held" : "clear";
+        if (name == "reach melee")
+            RaidObs::NoteDerived(bot, "yogg.raymelee", value);
+        else if (name == "reach spell")
+            RaidObs::NoteDerived(bot, "yogg.rayspell", value);
+        else
+            RaidObs::NoteDerived(bot, "yogg.rayheal", value);
+    }
+
+    return rayHeld;
+}
+
 bool YoggSaronMovementGuardMultiplier::CrusherReachIsWrong()
 {
     if (!PlayerbotAI::IsMelee(bot))
@@ -162,10 +204,13 @@ float YoggSaronMovementGuardMultiplier::GetValue(Action* action)
     if (!dynamic_cast<ReachTargetAction*>(action))
         return 1.0f;
 
-    if (action->getName() == "reach party member to heal")
+    if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return 1.0f;
 
-    if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+    if (ReachMeetsDeathRay(action))
+        return 0.0f;
+
+    if (action->getName() == "reach party member to heal")
         return 1.0f;
 
     if (ReachIsWrong(action))

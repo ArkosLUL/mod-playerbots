@@ -373,6 +373,43 @@ bool YoggSaronRouteClearOfDeathRays(Player* bot, std::vector<Position> const& ra
     return true;
 }
 
+bool YoggSaronWalkMeetsDeathRay(Player* bot, float x, float y)
+{
+    if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
+        return false;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NPC_DEATH_RAY,
+                                        bot->GetExactDist2d(x, y) + ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS);
+
+    constexpr float slack = 0.05f;
+    for (Creature* ray : found)
+    {
+        if (!ray->IsAlive())
+            continue;
+
+        float const keep = std::min(ray->GetExactDist2d(bot), ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS);
+        if (ClosestApproach(bot->GetPositionX(), bot->GetPositionY(), x, y, ray->GetPosition()) < keep - slack)
+            return true;
+    }
+
+    return false;
+}
+
+bool YoggSaronHoldWalkForDeathRay(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (bot->isMoving() && last.msTime && last.lastMoveToMapId == bot->GetMapId() &&
+        YoggSaronWalkMeetsDeathRay(bot, last.lastMoveToX, last.lastMoveToY))
+    {
+        bot->StopMoving();
+        last.clear();
+    }
+
+    return true;
+}
+
 bool YoggSaronDeathRayNear(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
