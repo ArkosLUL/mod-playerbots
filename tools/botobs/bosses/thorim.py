@@ -57,9 +57,12 @@
                                  mover that last walked them) and past 9 yd from him; from phase 2's start, reach
                                  melee walks and how many ended past 20 deg off the slot
     thorim.py <file> --swings    from +15 s to the first tank death, Thorim's landed swings on the tanks: rate,
-                                 size, the gaps on one tank under 1.2 s (his swing is 1.5 s, so a parry cut
-                                 them short), and those gaps by the melee within 9.6 yd in his front half (0,
-                                 1-2, 3+) and whether the waiting tank stood there
+                                 size, Lightning Charge stacks, the gaps on one tank a parry cut under 0.8 of
+                                 his 1.5 s swing hasted 15% a stack, the one-swing gaps run at a slowed pace,
+                                 those gaps by the melee within 9.6 yd in his front half (0, 1-2, 3+) and
+                                 whether the waiting tank stood there; over the pull, the waiting tank's hold
+                                 (`thorim.tankhold`): its time, melee starts, swings stopped, taunts and other
+                                 casts on him
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
 """
@@ -187,7 +190,15 @@ CONE_WALK_SAMPLE = radius("ULDUAR_THORIM_RING_CONE_WALK_SAMPLE")
 HEALER_MARKS_S = (0, 60, 120, 180)
 REACH_MOVER = "reach melee"
 DRIFT_DEG = (20.0, 30.0)
-SWING_FAST_MS = 1200
+SWING_MS = 1500
+PARRY_CUT = 0.8
+ONE_SWING = (0.85, 1.35)
+SLOWED_PACE = 1.1
+LIGHTNING_CHARGE_BUFF = 62279
+CHARGE_HASTE = 0.15
+TANK_HOLD = "thorim.tankhold"
+STOP_SWING_ACTION = "thorim waiting tank stop swing action"
+TAUNT_SPELLS = {355, 694, 6795, 31789, 49576, 56222, 62124}
 SWING_REACH = 9.6
 FRONT_HALF_DEG = 90.0
 FRONT_BUCKETS = ((0.5, "0"), (2.5, "1-2"), (None, "3+"))
@@ -2271,6 +2282,49 @@ def mean_s(values: list[int]) -> str:
     return f"{sum(values) / len(values) / 1000.0:.2f}" if values else "-"
 
 
+def swing_ratio(gap: int, stacks: int) -> float:
+    return gap * (1.0 + CHARGE_HASTE * stacks) / SWING_MS
+
+
+def tank_hold_spans(trace: Trace) -> dict:
+    stamps = [rec["t"] for rec in trace.records if "t" in rec]
+    last = max(stamps) if stamps else 0
+    spans: dict = collections.defaultdict(list)
+    since: dict = {}
+    for note in notes(trace, TANK_HOLD):
+        guid = note.get("g")
+        if note.get("txt") == "hold":
+            since.setdefault(guid, note["t"])
+        elif guid in since:
+            spans[guid].append((since.pop(guid), note["t"]))
+    for guid, begin in since.items():
+        spans[guid].append((begin, last))
+    return spans
+
+
+def hold_line(trace: Trace, boss) -> str:
+    if not notes(trace, TANK_HOLD):
+        return "  waiting tank hold: no thorim.tankhold probe"
+    spans = tank_hold_spans(trace)
+
+    def held(guid, when: int) -> bool:
+        return any(begin <= when < end for begin, end in spans.get(guid, ()))
+
+    total = sum(end - begin for runs in spans.values() for begin, end in runs)
+    count = sum(len(runs) for runs in spans.values())
+    acts = collections.Counter(rec.get("a") for rec in trace.of("act")
+                               if rec.get("vd") == "OK" and held(rec.get("g"), rec["t"]))
+    casts = collections.Counter(trace.spells.get(rec.get("sp"), f"spell {rec.get('sp')}") for rec in trace.of("cast")
+                                if rec.get("tgt") == boss and rec.get("sp") not in TAUNT_SPELLS
+                                and held(rec.get("s"), rec["t"]))
+    taunts = sum(1 for rec in trace.of("cast") if rec.get("tgt") == boss and rec.get("sp") in TAUNT_SPELLS
+                 and held(rec.get("s"), rec["t"]))
+    top = ", ".join(f"{name} {n}" for name, n in casts.most_common(4)) or "none"
+    return (f"  waiting tank hold: {total / 1000.0:.1f} s over {count} holds; in them melee started "
+            f"{acts.get('melee', 0)}x, swings stopped {acts.get(STOP_SWING_ACTION, 0)}x, taunts {taunts}, other casts "
+            f"on him {sum(casts.values())} ({top})")
+
+
 def show_swings(trace: Trace) -> None:
     print("THORIM SWINGS")
     if not mine(trace):
@@ -2283,11 +2337,13 @@ def show_swings(trace: Trace) -> None:
     tanks = tanks_of(trace)
     end = first_tank_death(trace, start)
     begin = start + SETTLED_MS
+    charges = sorted(rec["t"] for rec in trace.of("cast")
+                     if rec.get("s") == boss and rec.get("sp") == LIGHTNING_CHARGE_BUFF and rec["t"] >= start)
     swings = [rec for rec in trace.of("dmg") if rec.get("s") == boss and not rec.get("sp") and rec["t"] >= begin
               and (end is None or rec["t"] < end)]
     on_tanks = [rec for rec in swings if rec.get("d") in tanks]
     times, counts, waiting = front_half_marks(trace, begin, end)
-    gaps: list[tuple[int, str, bool]] = []
+    gaps: list[tuple[int, str, bool, bool]] = []
     for first, second in zip(swings, swings[1:]):
         if first.get("d") != second.get("d") or first.get("d") not in tanks:
             continue
@@ -2297,27 +2353,33 @@ def show_swings(trace: Trace) -> None:
             continue
         front = sum(counts[low:high]) / (high - low)
         label = next(name for edge, name in FRONT_BUCKETS if edge is None or front < edge)
-        gaps.append((second["t"] - first["t"], label, any(waiting[low:high])))
+        gap = second["t"] - first["t"]
+        ratio = swing_ratio(gap, bisect.bisect_right(charges, first["t"]))
+        gaps.append((gap, label, any(waiting[low:high]), ratio < PARRY_CUT, ratio))
     stop = end if end is not None else (times[-1] if times else begin)
     span = max((stop - begin) / 1000.0, 1.0)
     raw = [rec.get("a", 0) + rec.get("ab", 0) for rec in on_tanks]
     each = f"{sum(raw) / len(raw) / 1000.0:.1f}" if raw else "-"
-    fast = SWING_FAST_MS / 1000.0
     until = f"the first tank death (+{(end - start) / 1000.0:.1f} s)" if end is not None else "the end"
+    stacks = bisect.bisect_right(charges, stop)
+    single = [gap for gap in gaps if ONE_SWING[0] <= gap[4] < ONE_SWING[1]]
     print(f"  +{SETTLED_MS // 1000} s to {until}: landed swings on the tanks {len(on_tanks)}, "
-          f"{len(on_tanks) / span:.2f}/s, {each}k each with absorbs; gaps on one tank {len(gaps)}, under {fast:.1f} s "
-          f"{share(sum(1 for gap, _, _ in gaps if gap < SWING_FAST_MS), len(gaps))} (his swing is 1.5 s, so only a "
-          f"parry gets one under it), mean {mean_s([gap for gap, _, _ in gaps])} s")
-    shares, means, fasts = [], [], []
+          f"{len(on_tanks) / span:.2f}/s, {each}k each with absorbs; Lightning Charge stacks {stacks}; gaps on one tank "
+          f"{len(gaps)}, parry-cut {share(sum(1 for gap in gaps if gap[3]), len(gaps))} (under {PARRY_CUT} of his "
+          f"{SWING_MS / 1000.0:.1f} s swing hasted {CHARGE_HASTE * 100:.0f}% a stack), mean "
+          f"{mean_s([gap[0] for gap in gaps])} s; one-swing gaps {len(single)}, at a slowed pace "
+          f"{share(sum(1 for gap in single if gap[4] >= SLOWED_PACE), len(single))}")
+    shares, means, cuts = [], [], []
     for _, label in FRONT_BUCKETS:
-        bucket = [gap for gap, name, _ in gaps if name == label]
+        bucket = [gap for gap in gaps if gap[1] == label]
         shares.append(share(len(bucket), len(gaps)))
-        means.append(mean_s(bucket))
-        fasts.append(share(sum(1 for gap in bucket if gap < SWING_FAST_MS), len(bucket)))
+        means.append(mean_s([gap[0] for gap in bucket]))
+        cuts.append(share(sum(1 for gap in bucket if gap[3]), len(bucket)))
     labels = " / ".join(label for _, label in FRONT_BUCKETS)
     print(f"  melee within {SWING_REACH:.1f} yd in his front half {labels}: gaps {' / '.join(shares)}, mean "
-          f"{' / '.join(means)} s, under {fast:.1f} s {' / '.join(fasts)}; the waiting tank there in "
-          f"{share(sum(1 for _, _, held in gaps if held), len(gaps))} of the gaps")
+          f"{' / '.join(means)} s, parry-cut {' / '.join(cuts)}; the waiting tank there in "
+          f"{share(sum(1 for gap in gaps if gap[2]), len(gaps))} of the gaps")
+    print(hold_line(trace, boss))
 
 
 def gauntlet_marks(trace: Trace) -> dict:
@@ -2455,8 +2517,9 @@ SECTIONS = (
      "nothing, how long, what the cone and the chain did to it, and charges off the off-tank spot", show_stalled),
     ("drift", "ring melee off their slot's solved bearing or past his reach while not stepped out, by the last "
      "mover, and where reach melee walked them", show_drift),
-    ("swings", "Thorim's landed swings on the tanks: how fast, the gaps a parry cut short, and the melee and "
-     "waiting tank in his front half over each gap", show_swings),
+    ("swings", "Thorim's landed swings on the tanks: how fast, the gaps a parry cut short of his Lightning "
+     "Charge pace, the melee and waiting tank in his front half over each gap, and the waiting tank's hold",
+     show_swings),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
 )

@@ -18,8 +18,9 @@ chain wait section; a ring walk held until that chain lands and a ring step rele
 section; that chain cast 0.4 s after its lit orb and a second 1.8 s late killing a camp bot pin the chain timing
 section; a camp walk refused for 3 s under the cone and a chain, a short ring stall and the waiting tank's charge
 pin the stalled section; a slot 0 bot walked 40 deg off its slot by reach melee and later stepped out pins the drift
-section; Thorim's swings on a tank 0.8 s apart with three melee in his front half and 2 s apart with none pin the
-swings section; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section,
+section; Thorim's swings on a tank 0.8 s apart with three melee in his front half and 2 s apart with none, then a
+Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, and both tanks' holds with a melee start,
+a stopped swing, a taunt and an Icy Touch its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section,
 a Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
 the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
 """
@@ -828,20 +829,42 @@ def swings_pull() -> list[dict]:
         for guid, off in ((MELEE_B, 60.0 if front else 150.0), (MELEE_C, -60.0 if front else -150.0)):
             spot = ring_point(off)
             rec["u"].append([guid, spot[0], spot[1], 419.6, 0, 100, 0, THORIM])
-    records += [swing(t, TANK_B) for t in (20000, 20800, 21600, 22400, 31000, 33000, 35000)]
+    records += [swing(t, TANK_B) for t in (20000, 20800, 21600, 22400, 31000, 33000, 35000, 36300, 37400)]
     records.append(swing(25000, MELEE))
+    records += [
+        {"t": 0, "e": "spell", "sp": 49909, "n": "Icy Touch"},
+        {"t": 34000, "e": "cast", "s": THORIM, "sp": 62279},
+        {"t": 1000, "e": "note", "g": TANK_B, "k": "thorim.tankhold", "txt": "hold"},
+        {"t": 10000, "e": "act", "g": TANK_B, "a": "melee", "vd": "OK"},
+        {"t": 15000, "e": "act", "g": TANK_A, "a": "melee", "vd": "OK"},
+        {"t": 19500, "e": "cast", "s": TANK_B, "sp": 56222, "tgt": THORIM},
+        {"t": 20000, "e": "note", "g": TANK_B, "k": "thorim.tankhold", "txt": "free"},
+        {"t": 20000, "e": "note", "g": TANK_A, "k": "thorim.tankhold", "txt": "hold"},
+        {"t": 20100, "e": "act", "g": TANK_A, "a": "thorim waiting tank stop swing action", "vd": "OK"},
+        {"t": 22000, "e": "cast", "s": TANK_A, "sp": 49909, "tgt": THORIM},
+        {"t": 23000, "e": "cast", "s": TANK_B, "sp": 49909, "tgt": THORIM},
+    ]
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
 
 class Swings(unittest.TestCase):
     def test_parry_cut_gaps_with_melee_in_his_front_half(self):
         text = printed(thorim.show_swings, load(swings_pull()))
-        self.assertIn("+15 s to the end: landed swings on the tanks 7, 0.29/s, 10.0k each with absorbs; gaps on one "
-                      "tank 5, under 1.2 s 60.0% (his swing is 1.5 s, so only a parry gets one under it), mean 1.28 s",
+        self.assertIn("+15 s to the end: landed swings on the tanks 9, 0.38/s, 10.0k each with absorbs; Lightning "
+                      "Charge stacks 1; gaps on one tank 7, parry-cut 42.9% (under 0.8 of his 1.5 s swing hasted 15% "
+                      "a stack), mean 1.26 s; one-swing gaps 3, at a slowed pace 66.7%", text)
+        self.assertIn("melee within 9.6 yd in his front half 0 / 1-2 / 3+: gaps 57.1% / 0.0% / 42.9%, mean "
+                      "1.60 / - / 0.80 s, parry-cut 0.0% / - / 100.0%; the waiting tank there in 100.0% of the gaps",
                       text)
-        self.assertIn("melee within 9.6 yd in his front half 0 / 1-2 / 3+: gaps 40.0% / 0.0% / 60.0%, mean "
-                      "2.00 / - / 0.80 s, under 1.2 s 0.0% / - / 100.0%; the waiting tank there in 100.0% of the gaps",
-                      text)
+
+    def test_the_waiting_tank_hold(self):
+        text = printed(thorim.show_swings, load(swings_pull()))
+        self.assertIn("waiting tank hold: 39.0 s over 2 holds; in them melee started 1x, swings stopped 1x, taunts 1, "
+                      "other casts on him 1 (Icy Touch 1)", text)
+
+    def test_without_the_hold_probe(self):
+        records = [rec for rec in swings_pull() if rec.get("k") != "thorim.tankhold"]
+        self.assertIn("waiting tank hold: no thorim.tankhold probe", printed(thorim.show_swings, load(records)))
 
     def test_without_phase_2(self):
         records = [rec for rec in swings_pull() if rec.get("k") != "thorim.p2start"]

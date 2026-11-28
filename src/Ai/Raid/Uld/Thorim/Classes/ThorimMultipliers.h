@@ -48,4 +48,21 @@ private:
     RaidActionCache<Facts> _facts;
 };
 
+class ThorimWaitingTankHoldMultiplier : public Multiplier
+{
+public:
+    ThorimWaitingTankHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "thorim waiting tank hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        bool swing = false;
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 #endif

@@ -42,6 +42,17 @@ public:
     bool isUseful() override;
 };
 
+class ThorimWaitingTankStopSwingAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim waiting tank stop swing action";
+
+    ThorimWaitingTankStopSwingAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
 class ThorimDpsPriorityAction : public AttackAction
 {
 public:

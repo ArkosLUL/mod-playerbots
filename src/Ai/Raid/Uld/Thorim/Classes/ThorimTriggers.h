@@ -23,6 +23,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimWaitingTankSwingTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim waiting tank swing trigger";
+
+    ThorimWaitingTankSwingTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimDpsPriorityTrigger : public Trigger
 {
 public:

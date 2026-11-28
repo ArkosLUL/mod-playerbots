@@ -31,6 +31,7 @@
 #include "ThorimColossus.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
+#include "ThorimTanks.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -133,4 +134,36 @@ float ThorimChainWaitCastHoldMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return info->IsChanneled() || info->CalcCastTime(bot) > 0 ? 0.0f : 1.0f;
+}
+
+float ThorimWaitingTankHoldMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.swing = dynamic_cast<MeleeAction*>(action) != nullptr;
+        facts.cast = facts.swing ? nullptr : dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!facts.swing && !facts.cast)
+        return 1.0f;
+
+    if (facts.cast)
+    {
+        uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
+        SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+        if (!info || info->DmgClass != SPELL_DAMAGE_CLASS_MELEE)
+            return 1.0f;
+    }
+
+    Unit* boss = GetThorim(botAI);
+    if (!boss || action->GetTarget() != boss)
+        return 1.0f;
+
+    return ThorimTankWaitingOnHolder(botAI, bot) ? 0.0f : 1.0f;
 }

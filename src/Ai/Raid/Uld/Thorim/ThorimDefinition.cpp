@@ -127,6 +127,7 @@ void DefineThorim(EncounterBuilder& e)
         [](PlayerbotAI* botAI) -> Action* { return new BossNatureResistanceAction(botAI, "thorim"); }, ACTION_RAID);
     e.Node<ThorimUnbalancingStrikeSwapTrigger, ThorimUnbalancingStrikeSwapAction>(ACTION_RAID + 2);
     e.Node<ThorimTankPickupTrigger, ThorimTankPickupAction>(ACTION_RAID + 2);
+    e.Node<ThorimWaitingTankSwingTrigger, ThorimWaitingTankStopSwingAction>(ACTION_RAID + 1);
     e.Node<ThorimDpsPriorityTrigger, ThorimDpsPriorityAction>(ACTION_RAID);
 
     e.Node<ThorimFrostAuraTrigger, ThorimFrostAuraAction>(ACTION_RAID);
@@ -177,6 +178,7 @@ void DefineThorim(EncounterBuilder& e)
                   {ThorimPhase2PositioningAction::Name, ThorimBalconyAdvanceAction::Name,
                    ThorimUnreachableStepAction::Name});
     e.Block("thorim waiting tank charge hold", Role::Tank, ThorimTankWaiting, Family::Charge);
+    e.Multiplier<ThorimWaitingTankHoldMultiplier>(Family::Melee | Family::Spell);
 
     e.Exclusive("thorim arena leash", Role::Any, ThorimLeashBreached, Family::AvoidAoe | PICKERS,
                 {ThorimArenaLeashAction::Name, ThorimArenaPositioningAction::Name, ThorimChargedOrbAction::Name,

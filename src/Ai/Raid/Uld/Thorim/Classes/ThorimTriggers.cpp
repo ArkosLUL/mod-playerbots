@@ -78,6 +78,15 @@ bool ThorimUnbalancingStrikeSwapTrigger::IsActive() { return IsThorimStrikeSwapD
 
 bool ThorimTankPickupTrigger::IsActive() { return IsThorimTankPickupDue(botAI, bot); }
 
+bool ThorimWaitingTankSwingTrigger::IsActive()
+{
+    if (!ThorimTankWaitingOnHolder(botAI, bot) || !bot->HasUnitState(UNIT_STATE_MELEE_ATTACKING))
+        return false;
+
+    Unit* victim = bot->GetVictim();
+    return victim && victim == GetThorim(botAI);
+}
+
 bool ThorimPersonalDefensiveTrigger::IsActive()
 {
     RaidPredictedHit hit;
