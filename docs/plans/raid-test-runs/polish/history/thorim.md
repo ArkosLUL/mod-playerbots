@@ -3895,3 +3895,72 @@ uld16's pickup and swap taunts 0.1 s apart (2:57.09, 2:57.19), two of his taunt 
 **Questions:** none.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc, the reach lesson).
+
+## Round 43 (window 66: build 8b01793b7 with R42 and lane AT; window 65: build 3309198bf with R41)
+
+**Data:** `window66-thorim.md` (session scratchpad `window66/window66/`); w66's 30 traces (epochs
+1795894621-1795895477) with `--summary`, `--pettaunts`, `--gauntlet`, `--chains`, `--frostnova` (w65's too), uld23's
+`--swings`; scratch in the session scratchpad `thorim_r43/` (w63-w66 per-composition aggregates, first tank deaths,
+holder health at each strike, healer casts a minute, per-bot DPS, chain hops through walk-backs).
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 4, B 0, C 0. Not polished.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
+A: uld1 wipe 33 (+119), uld4 wipe 31 (+107), uld7 wipe 33 (+127), uld10 wipe 33 (+177), uld13 kill 4 (+159), uld16
+wipe 32 (+107), uld19 kill 15 (+193), uld22 kill 22 (+147), uld25 kill 9 (+147), uld28 wipe 33 (+107).
+B: uld2 normal kill 2, uld5 normal kill 1, uld8 wipe 31 (+207), uld11 wipe 29 (+151), uld14 normal kill 1, uld17
+wipe 28 (+113), uld20 normal kill 1, uld23 wipe 30 (+115), uld26 wipe 31 (+127), uld29 wipe 30 (+139).
+C: uld3 normal kill 0, uld6 wipe 32 (+121), uld9 normal kill 0, uld12 wipe 32 (+179), uld15 wipe 32 (+165), uld18
+wipe 32 (+107), uld21 wipe 31 (+120), uld24 wipe 31 (+119), uld27 wipe 32 (+116), uld30 wipe 31 (+108).
+
+**R42 verdict:** no stretch held without losing health in any pull (w65 uld16 39 s); 0.0 s of any flag naming
+someone he was not on; 4 flags (uld1 7.1 s, uld20 6.2, uld19 2.4, uld6 2.0), all on his victim at the pickup; step
+moves 0. Held. **Lane AT:** `raid.guardiantaunt` toggles (Spirit Wolf Leap, Twin Howl off) 4-6 in all 30; Twin Howl
+casts 0 in both phases (w65 23); stretches on a pet 2 (uld18 3.5 s, uld22 1.6 s). Held.
+
+**The race** (hard pulls, w63 → w64 → w65 → w66): first tank death p50 A +185 → +168 → +172 → +137, B +139 → +155 →
++150 → +133, C +156 → +168 → +129 → +119; health by +140 s A 69.5 → 68.8 → 65.3 → 66.1, B 66.2 → 67.8 → 67.6 → 65.0,
+C 65.2 → 66.5 → 66.7 → 64.9; heal casts on tanks a minute A 45.6 → 40.3, B 44.5 → 38.8 (w65 → w66), dispels flat.
+Strike deaths: uld4 50%, uld16 55%, uld28 63% (A), uld18 36%, uld30 43% (C) at +107 s; uld7, uld22, uld25, uld26 at
++127-147 s; uld8 +207 s. uld16 (`603_132`): the DK at 77% took 17.9k at 4:52.50, his 7th charge 4:52.50, the strike
+27.4k at 4:53.44 on 42.6%. Not a bug; Q1.
+
+**Failure picked: Chain Lightning before the first tank death (24, the top mechanic there), through the Frost Nova
+walk back.** 12 of the 24 at the +42 s chain in 5 pulls. The step's window ends 6 s after the landing scan
+(`ThorimFrostNova.cpp:162-167`), so the +34 s landing's steppers set off home at ~+40.4 s; the chain's cast starts
+at +41.4-41.7 s in 26 of 54 hard pulls (w65-w66), landing ~0.5 s later; walks back p50 1.65 s, p90 5.4 s.
+`ThorimFrostNovaStep` (`:177-211`) returned `none` and nothing held the walk. uld16 +42.0 s: two R4 bots, then
+Uldkad and Uldkap walking from their steps back to R6 between R4 and R5 (`none` 3:47.63, 3:47.94; chain 3:48.60),
+then the two R5 bots, dead at hops 5-6 (26.8k, 26.9k); uld18 (`603_137`) 8 hops through bots walking back to R1 and
+R2, 4 dead; uld11, uld7 alike. New `--frostnova` counts before the first tank death: w66 480 walks back, 13 chain
+hits on bots still walking, 9 dead; w65 659, 3, 0 (the seed's luck; same exposure). A bug: R38 keeps the step out
+of other groups' jumps and R26 holds camp walks past another slot's body for the chain (user); the walk back did
+neither.
+
+**Fix** (Thorim files only): `ThorimFrostNovaWalkBackHeld` (`ThorimFrostNova.cpp`): once the window ends, a bot
+that stepped for this landing, within 3 yd of its step, still and unrooted, stays (`thorim.novastep` = `wait`) while
+the chain would land before its walk ends (run speed + 0.5 s, at most 3 s), the walk passes within the jump of a
+floor body outside its camp spot (`ThorimCampWalkBridgesChain`, now exported) and the step does not, and the step is
+in no zone or lit cone; one decision per landing. `ThorimChainLightningLandsWithin` (`ThorimLightning.cpp`): a cast
+bar, else the last cast start plus whole 15 s cycles (0.5 s slack) plus its cast time. 10 and 25, hard mode (no Sif
+in normal); a real player walks his own way and counts as a body. Reader `--frostnova` walk-back counts with a test;
+boss doc § Hard mode.
+
+**Next window should show** (hard pulls, `--frostnova` before the first tank death): `wait` walk-backs at the +34 s
+landing in most pulls; chain hits on bots still walking back down to the stacked-step cases (w66 13, 9 dead: a
+replay of the fix holds uld16's 2, uld18's 1 and uld7's 5, with 8 of the 9 deaths, not uld11's 4 and uld12's 1,
+whose steps stood in another camp spot's jump, uld11's slot 0 and 1 steps 1.8 yd apart); Chain Lightning deaths
+there under 24; no new cone or Blizzard hits on held bots (`--shelters`, `--blizzard`).
+
+**Seen, not picked:** B's late gauntlet (rank 4); late pickups (rank 5); uld1's +42 s chain through healers walking
+to `slot 5 orb 0 step` (orb 0, outside R26's orbs); bears cast no Survival Instincts or Frenzied Regeneration in the
+30 s before dying (class triggers, shared).
+
+**Questions:**
+- Q1 (plan, Thorim only): Unbalancing Strike lands every 20 s from +8 s, predictable to ~0.1 s, and 10 of 24 first
+  tank deaths this window were the holder struck at 36-63%: the swing before (15-18k) plus the strike (27-37k) kill a
+  52-66k tank below ~65%. Should healers put the holder first in the ~3 s before each predicted strike from the
+  +88 s one on, the struck tank second? It moves healing they already cast, no new cooldowns, but it is a healing
+  assignment. Recommended: yes.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).

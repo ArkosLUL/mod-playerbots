@@ -8,6 +8,7 @@
 #include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
+#include "ThorimHealing.h"
 #include "ThorimLightning.h"
 #include "ThorimPets.h"
 #include "ThorimState.h"
@@ -75,6 +76,12 @@ bool ThorimResetEncounterStateTrigger::IsActive()
 }
 
 bool ThorimUnbalancingStrikeSwapTrigger::IsActive() { return IsThorimStrikeSwapDue(botAI, bot); }
+
+bool ThorimStrikeHealTrigger::IsActive()
+{
+    uint32 untilMs = 0;
+    return ThorimStrikeHealTarget(botAI, bot, untilMs) != nullptr;
+}
 
 bool ThorimTankPickupTrigger::IsActive() { return IsThorimTankPickupDue(botAI, bot); }
 

@@ -24,8 +24,9 @@ a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an 
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
 Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
 the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
-before a tank takes him back pin the pet taunts section. The shared v14 fixture shows every section reads empty
-elsewhere.
+before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
+tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section. The shared v14
+fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -1021,6 +1022,62 @@ class PetTaunts(unittest.TestCase):
         text = printed(thorim.show_pettaunts, load(records))
         self.assertIn("Twin Howl casts phase 1 / phase 2: 2 / 0", text)
         self.assertIn("phase 2 never started", text)
+
+
+def strike_pull(probe: bool = True) -> list[dict]:
+    records = pull()
+    records.pop()
+    records += [
+        {"t": 9000, "e": "dmg", "s": THORIM, "d": TANK_A, "sp": 62130, "a": 15000, "ok": 0, "hp": 90.0},
+        {"t": 87500, "e": "cast", "s": HEALER, "sp": 48782, "tgt": TANK_B, "ct": 2000},
+        {"t": 88000, "e": "cast", "s": HEALER, "sp": 48785, "tgt": MELEE, "ct": 1500},
+        {"t": 89000, "e": "heal", "s": HEALER, "d": TANK_B, "sp": 48782, "a": 9000, "oh": 1000, "hp": 80.0},
+        {"t": 89500, "e": "cast", "s": HEALER, "sp": 48825, "tgt": TANK_B, "ct": 0},
+        {"t": 90000, "e": "dmg", "s": THORIM, "d": TANK_B, "sp": 62130, "a": 30000, "ok": 0, "hp": 60.0},
+        {"t": 110000, "e": "dmg", "s": THORIM, "d": TANK_A, "sp": 62130, "a": 30000, "ok": 5000, "hp": 40.0},
+        {"t": 120000, "e": "dmg", "s": THORIM, "d": MELEE, "sp": 62130, "a": 30000, "ok": 9000, "hp": 50.0},
+        {"t": 120000, "e": "end", "out": "wipe"},
+    ]
+    if probe:
+        records += [{"t": t, "e": "note", "g": HEALER, "k": "thorim.strikeheal", "txt": txt}
+                    for t, txt in ((87000, "holder"), (90100, "free"), (107500, "holder"), (110100, "free"))]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Strikes(unittest.TestCase):
+    def test_each_strike_and_the_casts_before_it(self):
+        text = printed(thorim.show_strikes, load(strike_pull()))
+        self.assertIn("+   8.0 Anvil (tank) at 90%: 15.0k, 0.0k absorbed, lived; healer casts in the 3 s before 0 of 0 "
+                      "aimed at him, 0.0k landed on him; strike heal on 0 healers", text)
+        self.assertIn("+  89.0 Bulwark (tank) at 60%: 30.0k, 0.0k absorbed, lived; healer casts in the 3 s before 2 of "
+                      "3 aimed at him, 8.0k landed on him; strike heal on 1 healers", text)
+        self.assertIn("+ 109.0 Anvil (tank) at 40%: 30.0k, 0.0k absorbed, killed;", text)
+        self.assertIn("+ 119.0 Cleaver (melee) at 50%: 30.0k, 0.0k absorbed, killed; healer casts in the 3 s before 0 "
+                      "of 0 aimed at him, 0.0k landed on him; strike heal on 0 healers", text)
+
+    def test_totals_before_and_from_85_s(self):
+        text = printed(thorim.show_strikes, load(strike_pull()))
+        self.assertIn("on tanks before +85 s: 1, the struck at the hit p50 90% min 90%, killed 0; healer casts in the "
+                      "3 s before aimed at him 0 of 0; strike heal on p50 0 healers", text)
+        self.assertIn("on tanks from +85 s: 2, the struck at the hit p50 40% min 40%, killed 1 (at 40%); healer casts "
+                      "in the 3 s before aimed at him 2 of 3; strike heal on p50 1 healers", text)
+        self.assertIn("on others: 1, killed 1", text)
+
+    def test_the_phase_2_line(self):
+        self.assertIn("strikes           on tanks from +85 s 2, the struck at the hit p50 40% min 40%, killed 1 (at "
+                      "40%); healer casts in the 3 s before aimed at him 2 of 3; strike heal on p50 1 healers",
+                      printed(thorim.show_phase2, load(strike_pull())))
+        self.assertIn("strikes           on tanks from +85 s none", printed(thorim.show_phase2, load(pull())))
+
+    def test_without_the_probe(self):
+        text = printed(thorim.show_strikes, load(strike_pull(probe=False)))
+        self.assertIn("+  89.0 Bulwark (tank) at 60%: 30.0k, 0.0k absorbed, lived; healer casts in the 3 s before 2 of "
+                      "3 aimed at him, 8.0k landed on him\n", text)
+        self.assertIn("aimed at him 2 of 3; no thorim.strikeheal probe", text)
+
+    def test_without_phase_2(self):
+        records = [rec for rec in strike_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_strikes, load(records)))
 
 
 class EveryView(unittest.TestCase):

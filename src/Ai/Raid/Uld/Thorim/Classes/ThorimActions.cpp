@@ -22,6 +22,7 @@
 #include "ThorimColossus.h"
 #include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
+#include "ThorimHealing.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimPets.h"
@@ -553,6 +554,13 @@ bool ThorimTakeBossAction::Execute(Event event)
         return botAI->DoSpecificAction("taunt spell", event, true);
 
     return false;
+}
+
+bool ThorimStrikeHealAction::Execute(Event /*event*/)
+{
+    uint32 untilMs = 0;
+    Player* holder = ThorimStrikeHealTarget(botAI, bot, untilMs);
+    return holder && CastThorimStrikeHeal(botAI, holder, untilMs);
 }
 
 bool ThorimTankPickupAction::isUseful()

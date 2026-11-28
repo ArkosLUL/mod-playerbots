@@ -903,6 +903,17 @@ nothing and, in its one window, fit a damage loss:** Thorim's health lost per se
 0.433 %/s with warrior and bear tanks and from 0.460 to 0.441 with paladin and bear, while paladin and DK
 tanks, whose spells still went out, held 0.500-0.507.
 
+**Healers put the holder first in the 3 s before each Unbalancing Strike from +85 s** (the user's call;
+`thorim strike heal action` at `ACTION_CRITICAL_HEAL + 12`, above every class heal). The strike lands every
+20 s on a fixed timer (`boss_thorim.cpp:523, 730-732`), ~0.6 s either way. Before +85 s it killed nobody
+(the struck at p50 90-100%); from the +88 s one it hits 20-47k on 45-61k tanks: in window 67, 15 of 121
+such strikes killed a holder struck at 14-80%, while 27% of healer casts in the 3 s before aimed at him. The
+tick (`ThorimTickUnbalancingStrike`) times the last strike off its 15 s debuff on any member and predicts
+whole 20 s periods on, so one that killed or missed, leaving no debuff, still predicts the next. A bot
+healer above critical health, the holder a tank under 95% in heal range and sight, casts Power Word:
+Shield, then the first `CastRaidThroughputHeal` heal landing before the strike, then any; during a chain
+wait (camp or ring) only instants.
+
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
 ([taunts](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): exactly 3 s after
@@ -1647,14 +1658,16 @@ camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thor
 cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova, or holding its walk
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
-`thorim.tankhold` (a tank waiting while he hits another), `raid.guardiantaunt` (a guardian's taunt
+`thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
+first before a strike), `raid.guardiantaunt` (a guardian's taunt
 autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its
 first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
-  slot, tank-to-ring hops and deaths; tank deaths; healer mana at +0/60/120/180 s and, to the first tank
-  death, the tanks' intake against their healing and absorbs; his cannot-reach spans, the time they named
+  slot, tank-to-ring hops and deaths; tank deaths; the `--strikes` totals on tanks from +85 s; healer mana
+  at +0/60/120/180 s and, to the first tank death, the tanks' intake against their healing and absorbs; his
+  cannot-reach spans, the time they named
   someone he was not on, and step moves, those by his victim apart; and
   stretches of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a
   tank first held him, his melee on non-tanks before it); the opening (first trade,
@@ -1732,6 +1745,10 @@ first damage row in a trace without one, so the per-orb sections count a cone th
   the gap's snapshots) and whether the waiting tank stood there; over the pull, the `thorim.tankhold`
   spans: their time, `melee` and stop-swing actions in them, and the taunts, other casts and procs on him
   apart (a melee proc means a landed melee hit).
+- `--strikes`: per Unbalancing Strike (its damage row) in phase 2, the struck's health at the hit, damage,
+  absorb, kill; healer casts in the 3 s before and those aimed at him, healing landed on him, healers on
+  `thorim.strikeheal` then; totals on tanks before and from +85 s (the struck p50 and min, kills, aimed
+  casts, healers on the probe p50), and on others.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

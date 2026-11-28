@@ -263,5 +263,7 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.phase2StartMs = 0;
     state.unreachable = ObjectGuid::Empty;
     state.unreachableSinceMs = 0;
+    state.unbalancingStrikeMs = 0;
+    state.strikeScanMs = 0;
 }
 }
