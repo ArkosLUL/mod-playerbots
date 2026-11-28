@@ -392,6 +392,9 @@ def bomb_side_pull() -> list[dict]:
         move(4600, BULWARK, mm.BOMB_DODGE, -25.0, 15.0),
         move(5000, SHADOW, mm.BOMB_DODGE, 20.0, 10.0),
         move(5100, AGONY, mm.BOMB_DODGE, 30.0, 0.0),
+        {"t": 6000, "e": "cast", "s": VX, "sp": mm.SPELL_RAPID_BURST, "tgt": SHADOW, "ct": 0},
+        {"t": 6500, "e": "dmg", "s": VX, "d": SHADOW, "sp": 64531, "a": 2200},
+        {"t": 6500, "e": "dmg", "s": VX, "d": BULWARK, "sp": 64531, "a": 2200},
         {"t": 16000, "e": "end", "out": "wipe"},
     ]
     records += [bomb_side_snap(when) for when in range(0, 16000, 250)]
@@ -422,6 +425,24 @@ class BombSidePull(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             mm.show_bomb(self.trace)
         self.assertIn("escape legs: own side 1, other clump 1, wedge 1; fire sweeps 1", out.getvalue())
+
+    def test_each_clump_escape_bearing_is_its_legs_circular_mean_off_the_back(self):
+        row = mm.bomb_rows(self.trace)[0]
+        a, b, gap = mm.clump_spread(row["bearings"])
+        self.assertAlmostEqual(a, -102.39, places=1)
+        self.assertAlmostEqual(b, -30.96, places=1)
+        self.assertAlmostEqual(gap, 71.43, places=1)
+        self.assertIsNone(mm.clump_spread({"a": [10.0]}))
+        self.assertAlmostEqual(mm.clump_spread({"a": [170.0], "b": [-170.0]})[2], 20.0, places=6)
+
+    def test_a_melee_burst_after_the_bomb_counts_and_reaching_both_clumps_too(self):
+        row = mm.bomb_rows(self.trace)[0]
+        self.assertEqual((row["storm_casts"], row["storm_both"]), (1, 1))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_bomb(self.trace)
+        self.assertIn("clump escapes a -102, b -31 deg off VX-001's back, 71 apart; melee-carried bursts in the"
+                      " 16 s from the bomb 1, both clumps in 1", out.getvalue())
 
 
 # A 1 to 2 handover from 11 s to 59 s: both bots hold 40 yd west, walk in from 46 s, and at phase 2

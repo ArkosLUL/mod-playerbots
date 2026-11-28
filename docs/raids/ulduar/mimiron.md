@@ -219,6 +219,14 @@ sector centre + 180°) instead of straight away, which ran through the boss onto
 Where a bomb sits between a clump and VX-001 the ±90° fan holds no own-side spot at 34 yd at all, so a
 merge is still forced there.
 
+**Open: both clumps' bomb escapes land on one bearing.** The resweep cut the second bomb's melee escapes
+on the wedge's half from 20% to 2%, but not its deaths (16 s: 36 → 43, one window each). The clump
+screen (`GetMimironOtherClumpSector`) is keyed on the other clump's slot, and both clumps flee at once,
+so both can clear it onto one bearing: their mean escapes sat inside one cone's 60° after 21 of 28
+second bombs (11 of 21 before), and 28 of 49 melee-carried bursts in those 16 s reached both. A screen
+holding each clump 30-90° off VX-001's back on its own side leaves such a spot 34 yd from the bomb for
+~70% of escapes (a model without fire, the floor as a 40-44 yd disc).
+
 ## The dodge ladder and the movement lock
 
 | node | `ACTION_RAID` + | move |
@@ -1777,7 +1785,10 @@ snapshot) with their kills and blast victims besides a tank; `--bomb` counts as 
 walk-in any accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
 escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was,
 and sorts each phase 2 melee and tank escape leg onto the wedge's half, within 45° of the other clump's
-slot bearing (its own mirrored about VX-001's back) or its own side, counting `frostbomb fire` sweeps;
+slot bearing (its own mirrored about VX-001's back) or its own side, counting `frostbomb fire` sweeps,
+gives each clump's circular mean escape bearing off VX-001's back by each bot's last `p2melee` slot,
+and counts the melee-carried Rapid Bursts in the 16 s from a phase 2 bomb's first snapshot and those
+reaching both clumps;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
 ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing net of overheal, and
 `--pulse` calls a healer out when dead or under 10% mana; `--floor` counts a move more than 3 yd off the

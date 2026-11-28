@@ -1,6 +1,6 @@
 # Mimiron polish history
 
-Rounds 1-28 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
+Rounds 1-30 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
 
 ## Round 1 (build 02925e260, DC 5443dbc)
 
@@ -3040,3 +3040,80 @@ Costs: more `approach none rocket` and detours in P4, Shock Blast melee walking 
 
 **Shared code:** none (Mimiron's dodges, flee fan and approach, reader and its test, findings doc, this
 log).
+
+## Round 30 (build 26ff1522a, r29 built)
+
+**Data:** window 61 (`window61-mimiron.md`, 30 valid pulls, one per pool; 64563 and 64582 cast in all
+30). Traces `603_91`-`603_120_mimiron_*` from its pulls table; windows 56, 57, 59 (builds 11-26 17:13,
+19:52, 23:19) for the bomb baseline. Scratch `mim30/` (deaths by phase and mechanic with Berserk split,
+P2 deaths with 8 s intake, burst timelines and positions, P2 bomb windows: deaths, cone population and
+Rapid Burst intake, an offline rebuild of the bomb flee fan per escape note); the reader's `--phases`,
+`--rockets`, `--spin`, `--burst`, `--wedge`, `--p3`, `--bomb`, `--pulse`, `--mana` on all 30.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld4 A | wipe 31 | P1 mine; P2 19 (10 in the 16 s after the 3:07 bomb); P3 Assault 6, Junk 5 |
+| uld5 B | wipe 31 | P1 Shock Blast; P2 5, H2 1; P3 7 over 339 s; Berserk 16 |
+| uld20 B | wipe 30 | P2 Heat Wave; P3 3 over 212 s; P4 Laser Barrage 2; Berserk 24 |
+| uld29 B | kill 14 | P2 4; P4 Hand Pulse 7, mines 3 (two healers out from 7:21) |
+| uld3 C | kill 9 | P2 4 melee (one 12-melee pile after the bomb); P3 2; P4 Shock Blast; Berserk 2 |
+| uld12 C | wipe 31 | P3 Bomb Bot; P4 Hand Pulse 14 (8:59-9:17), Plasma Ball 3, Rocket Strike; Berserk 12 |
+| uld27 C | wipe 31 | P2 4 melee (a pile); P3 2; P4 176 s: Hand Pulse 3, mines 3, Plasma Ball 2; Berserk 16 |
+
+The other 23 were clean (0-5).
+
+**Stop rules:** not polished (A 9, B 7, C 7). Not stuck: the P2 storm was picked in r26 and r28; this is
+its third pick (Stuck watch).
+
+**Verdict on r29 (Rocket Strike): held in A, B and C.** `--rockets`: Rocket Strike deaths 1 (59: 8, 57:
+3, 56: 7), uld12 P4 8:55 after `rocket fire fallback`, during its Hand Pulse collapse; none in H2, P3b or
+H4; no `rocket unsafe`; `rocket fire` sweeps where P2 ran out (`rocket fire fallback` 2-14 a pull). Cost:
+392 `approach none rocket` notes over 30 pulls.
+
+**Failure picked: melee bomb escapes merge the clumps or cross onto the wedge (bug against Q14).**
+Each of the 16 pulls with P2 deaths lost bots 52-72 s into P2, the fuse and blast of the bomb summoned
+~51 s in (spawn 3:07-3:22). That bomb lands on a burning node near VX-001 and catches 10-12 melee.
+uld4: bomb 13.6 yd off VX-001 on clump a (`frostbomb ok +0`, no refusal counted: the note is the last
+pass's), the melee fled through the boss to 23-36 yd at 0-15° off the wedge's centre (positions at
+3:16), and 10 died 3:20-3:23 with 15-31k of Rapid Burst each in 8 s. uld27 and uld3: both clumps'
+escapes ended in one 12-melee pile 26-29 yd out (uld3: clump a `-68`, clump b `-90`, destinations 5 yd
+apart; 11 melee in one burst at 3:19.3).
+
+- `FleeFan` (`Classes/MimironActions.cpp`) sweeps clump+wedge screened, then wedge only, then
+  unscreened; each pass keeps the 5 yd fire screen and the live Rapid Burst cone. The fuse outlives a
+  fire tick and the 3 s cone, yet those refusals dropped the sector screens first.
+- New reader sorting (`--bomb`): melee and tank escape legs after the second bomb on the wedge's half 53
+  of 261 (20%), in the other clump's 45° 39 (15%); window 59 29 of 265 and 49, 57 55 of 249 and 16, 56
+  (one arc) 19 of 315.
+- Offline rebuild of the fan per escape note (fire nodes, the live cone, floor at 44 yd): of 74 escapes
+  landing in the other clump or the wedge, 15 lost the own side only to the live cone, 11 only to fire,
+  40 had no own-side bearing at all; the unscreened pass took the bearing nearest straight away, the
+  wedge's centre, where a bearing 86-178° off it was open in most.
+- Effect: Rapid Burst intake in the 16 s after the second bomb a median 1.29× the rest of P2 (59 1.11, 57
+  1.27, 56 1.14); bombs at ≥1.6× killed 2.1 a bomb against 0.93.
+
+**Fix** (Mimiron only; hard-mode P2, where the sectors are valid, 10 and 25; P4 and normal mode keep
+every path; no player branch):
+
+- Before the bomb flee drops a sector screen it resweeps with the same screens, refusing only a burning
+  spot (3.5 yd) and skipping the live cone on a leg of 3 s or more (`ULDUAR_MIMIRON_RAPID_BURST_SECONDS`),
+  noted `frostbomb fire ok`.
+- The unscreened pass starts from the bot's own side (`toward` = the other group's sector centre + 180°).
+- Reader: `BOMB_FLEE` reads `frostbomb fire`; `--bomb` sorts P2 melee and tank escape legs (own side,
+  other clump, wedge) and counts fire sweeps; test. Findings doc: "A bomb escape gives up fire before a
+  sector", the `flee` row and the `--bomb` line.
+
+The model forecasts wedge landings 44 → 24 of 185 escape notes (59: 23 → 1, 57: 38 → 4).
+
+**Next window should show** (`--bomb`, second bomb on): melee escape legs on the wedge's half under 10%
+(61: 20%), other clump at most ~18% (61: 15%), `frostbomb fire` sweeps in most pulls; P2 deaths in the
+16 s after that bomb well under 38, P2 deaths under 45, melee P2 Rapid Burst deaths under 22. Costs: melee
+P2 Flames intake (59: 5.1M) and fire ticks right after an escape.
+
+**Not picked.** P4 Hand Pulse 28: Q15 holds; uld12's collapse came with healers in, the rest after long
+P3s drained B's priests. P3 adds 26: uld4's 11 followed 18 P2 deaths. Long P3s (uld5, uld20): one build.
+Mines 16: mixed movers.
+
+**Questions for the user.** None.
+
+**Shared code:** none (Mimiron's flee fan and a constant, reader and its test, findings doc, this log).
