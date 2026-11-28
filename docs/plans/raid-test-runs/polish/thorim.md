@@ -191,8 +191,10 @@ in normal); a real player walks his own way and counts as a body. Reader `--fros
 boss doc § Hard mode.
 
 **Next window should show** (hard pulls, `--frostnova` before the first tank death): `wait` walk-backs at the +34 s
-landing in most pulls; chain hits on bots still walking back near 0 (w66 13, 9 dead); Chain Lightning deaths there
-under 24; no new cone or Blizzard hits on held bots (`--shelters`, `--blizzard`).
+landing in most pulls; chain hits on bots still walking back down to the stacked-step cases (w66 13, 9 dead: a
+replay of the fix holds uld16's 2, uld18's 1 and uld7's 5, with 8 of the 9 deaths, not uld11's 4 and uld12's 1,
+whose steps stood in another camp spot's jump, uld11's slot 0 and 1 steps 1.8 yd apart); Chain Lightning deaths
+there under 24; no new cone or Blizzard hits on held bots (`--shelters`, `--blizzard`).
 
 **Seen, not picked:** B's late gauntlet (rank 4); late pickups (rank 5); uld1's +42 s chain through healers walking
 to `slot 5 orb 0 step` (orb 0, outside R26's orbs); bears cast no Survival Instincts or Frenzied Regeneration in the

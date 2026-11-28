@@ -1159,8 +1159,8 @@ within 16 yd of each landing.
   Once the window ends, a bot that stepped for this landing and stands at its step (within 3 yd, still,
   unrooted) stays there until the chain lands if it would land before the walk to its point ends (run
   speed, plus 0.5 s, at most 3 s: `ULDUAR_THORIM_NOVA_CHAIN_HOLD_MS`), that walk passes within the jump of
-  a floor body outside its camp spot, and the step is in no such jump, zone or lit cone. One decision per
-  landing; note `thorim.novastep` = `wait`. `ThorimChainLightningLandsWithin` reads the landing off a cast
+  a floor body outside its camp spot, and the step is in no such jump, zone or lit cone. Each tick
+  re-checks it; the first failure ends the hold for that landing. Note `thorim.novastep` = `wait`. `ThorimChainLightningLandsWithin` reads the landing off a cast
   bar, else the last cast's start plus whole 15 s cycles (0.5 s slack) plus its cast time.
 
 **The generic 30 yd flee was producing the damage it dodged.** `MoveAwayFromCreatureAction` scores 8
@@ -1647,9 +1647,9 @@ camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thor
 cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova, or holding its walk
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
-`thorim.tankhold` (a tank waiting while he hits another), `raid.guardiantaunt` (a guardian's taunt autocast toggled) and
-`thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or
-its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
+`thorim.tankhold` (a tank waiting while he hits another), `raid.guardiantaunt` (a guardian's taunt
+autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its
+first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
