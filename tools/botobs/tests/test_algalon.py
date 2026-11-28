@@ -2647,6 +2647,23 @@ class UnderHandoffs(unittest.TestCase):
                           "      star 2 (502): hand-off 10.0 s before the cast at 46.0%, Lock and Mage; at the cast"
                           " 36.0%, band 4.0..9.6%; alive\n", text)
 
+    def test_a_finish_taken_up_again_after_a_paced_kill_keys_on_its_restart_and_shows_the_first_hand_off(self):
+        records = underdrop_pull() + [
+            note(22000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(22000, UD_TRACKER, "algalon.finisher", UD_LOCK),
+            note(26000, UD_TRACKER, "algalon.finishstar", 0), note(26000, UD_TRACKER, "algalon.finisher", 0),
+            note(30000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(30000, UD_TRACKER, "algalon.finisher", UD_LOCK),
+            note(30000, UD_TRACKER, "algalon.cofinisher", UD_MAGE),
+            note(34000, UD_TRACKER, "algalon.finishstar", 0), note(34000, UD_TRACKER, "algalon.finisher", 0),
+            note(34000, UD_TRACKER, "algalon.cofinisher", 0),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            (row,) = al.under_handoffs(trace)
+            self.assertEqual((row["lead"], row["from_hp"], row["first"], row["finishers"]),
+                             (10000, 46.0, (18000, 66.0), (UD_LOCK, UD_MAGE)))
+            self.assertIn("      star 2 (502): hand-off 18.0 s before the cast at 66.0%, again 10.0 s before at 46.0%,"
+                          " Lock and Mage; at the cast 36.0%, band 4.0..9.6%; alive\n", render(trace, "handoffs"))
+
     def test_a_kept_star_with_no_hand_off_shows_only_when_above_its_band_and_none_reads_empty(self):
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, underdrop_pull())

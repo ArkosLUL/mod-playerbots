@@ -3475,9 +3475,6 @@ def show_finishes(trace: Trace) -> None:
 
 
 def under_handoffs(trace: Trace) -> list[dict]:
-    """Per Big Bang, per under-star kept (never released) to its cast: `lead`, ms from its last hand-off to the cast
-    (None without one), `from_hp` then, its finishers, `at_cast` against `band`, `off` ms from the hit it went off
-    (None alive) and `dead`, the raid deaths to it."""
     def build(trace: Trace) -> list[dict]:
         finishes = bulk_finishes(trace)
         out = []
@@ -3485,16 +3482,19 @@ def under_handoffs(trace: Trace) -> list[dict]:
             cast, band = cycle["cast"], cycle["band"]
             if cast is None or not band:
                 continue
+            since = max((row["end"] for row in big_bang_casts(trace) if row["end"] <= cast), default=0)
             for counter in cycle["stars"]:
                 if counter in cycle["releases"]:
                     continue
                 guid = star_by_counter(trace).get(counter)
-                handed = [row for row in finishes if row["star"] == guid and row["start"] <= cast]
+                handed = [row for row in finishes if row["star"] == guid and since <= row["start"] <= cast]
                 last = handed[-1] if handed else None
+                first = handed[0] if len(handed) > 1 else None
                 health = cycle["at_cast"].get(counter)
                 died = cycle["died"].get(counter)
                 out.append({"n": cycle["n"], "counter": counter, "lead": cast - last["start"] if last else None,
                             "from_hp": last["first"] if last else None,
+                            "first": (cast - first["start"], first["first"]) if first else None,
                             "finishers": tuple(guid for guid in (last["finisher"], last["cofinisher"]) if guid)
                             if last else (),
                             "at_cast": health, "band": band, "above": health is not None and health > band[1],
@@ -3509,8 +3509,12 @@ def show_handoffs(trace: Trace) -> None:
     if not rows:
         print("  no under-star kept to a Big Bang's cast")
         return
-    print(f"  under-stars kept to each Big Bang's cast by their last hand-off's lead on it (late: inside"
-          f" {LATE_HANDOFF_MS // 1000} s), above their band at the cast, deaths to those going off after the hit:")
+    print(f"  under-stars kept to each Big Bang's cast by the lead on it of their last finish's start, a hand-off or"
+          f" one taken up again after a paced kill (late: inside {LATE_HANDOFF_MS // 1000} s), above their band at the"
+          f" cast, deaths to those going off after the hit:")
+
+    def percent(value):
+        return "-" if value is None else f"{value:.1f}%"
 
     def after_hit(row):
         return row["dead"] if row["off"] is not None and row["off"] > UNDER_TAIL_MS else 0
@@ -3527,11 +3531,15 @@ def show_handoffs(trace: Trace) -> None:
             late = row["lead"] is not None and row["lead"] <= LATE_HANDOFF_MS
             if not (late or row["above"]):
                 continue
-            handed = ("no hand-off" if row["lead"] is None else
-                      f"hand-off {row['lead'] / 1000:.1f} s before the cast at "
-                      + ("-" if row["from_hp"] is None else f"{row['from_hp']:.1f}%") + ", "
-                      + " and ".join(trace.name(guid) for guid in row["finishers"]))
-            health = "-" if row["at_cast"] is None else f"{row['at_cast']:.1f}%"
+            if row["lead"] is None:
+                handed = "no hand-off"
+            else:
+                lead = f"{row['lead'] / 1000:.1f} s before"
+                start = (f"hand-off {row['first'][0] / 1000:.1f} s before the cast at {percent(row['first'][1])},"
+                         f" again {lead}" if row["first"] else f"hand-off {lead} the cast")
+                handed = (f"{start} at {percent(row['from_hp'])}, "
+                          + " and ".join(trace.name(guid) for guid in row["finishers"]))
+            health = percent(row["at_cast"])
             off = "alive" if row["off"] is None else f"went off {row['off'] / 1000:+.1f} s from the hit, {row['dead']} dead"
             print(f"      {counter_label(trace, row['counter'])}: {handed}; at the cast {health},"
                   f" band {row['band'][0]:.1f}..{row['band'][1]:.1f}%; {off}")
@@ -3803,7 +3811,6 @@ def finishing(trace: Trace, star: int, when: int, owner: int | None = None) -> b
 
 
 def finishers_at(trace: Trace, when: int) -> tuple[int, ...]:
-    """The finisher and the second finisher (`algalon.cofinisher`, Big Bang 2's late hand-offs) at `when`."""
     end = pull_end(trace)
     spans = cached(trace, "_algalon_finisher_spans",
                    lambda trace: [latch_spans(trace, key, end) for key in ("algalon.finisher", "algalon.cofinisher")])
@@ -6494,8 +6501,9 @@ SECTIONS = (
               " bulk's median overall and per team size, the bulk broken off 2 s or less and the cast on its star"
               " before, bulk finishes and the team then, the star team",
      show_stars),
-    ("handoffs", "each Big Bang's under-stars kept to its cast, by their last hand-off's lead on it: the late ones"
-                 " (inside 15 s) and those above their band, the finishers, health at the cast, deaths after the hit",
+    ("handoffs", "each Big Bang's under-stars kept to its cast, by the lead on it of their last finish's start (a"
+                 " hand-off or one taken up again after a paced kill): the late ones (inside 15 s) and those above"
+                 " their band, the finishers, health at the cast, deaths after the hit",
      show_handoffs),
     ("collateral", "star health lost beyond the drain while unfocused, every cast on a star", show_collateral),
     ("holes", "hole stock, empty seconds before each Big Bang, holes lost, urgent spans", show_holes),

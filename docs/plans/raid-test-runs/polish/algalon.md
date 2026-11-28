@@ -22,8 +22,8 @@ slots from the alive count up, and drain 1 %/s: 4, then 1 (always slot 3, 54 yd 
 the only one near the tank slot), then up to 4 (slots 0 and 2 near it). The planner puts most stars under Big Bang
 (the bulk takes each to the top tick of a 4-5 tick band that dies in hit − 4 .. hit + 0.6, while the raid is
 phased; a finisher takes each star's last 2.5 ticks per team member, 12.5 for Big Bang 2's five, and from r28 a
-second one on Big Bang 2's hand-offs inside its last 15 s) and paces the rest one at a time, 8 s apart, clear of
-meteors, casts and their aftermaths. Wave 3 joins Big Bang 2's plan at its spawn by the carried bulk speed (r27).
+second one on Big Bang 2's hand-offs and resumed finishes inside its last 15 s) and paces the rest one at a time,
+8 s apart, clear of meteors, casts and their aftermaths. Wave 3 joins Big Bang 2's plan at its spawn by the carried bulk speed (r27).
 Bulk finishes mostly end 15-50 s before the cast; one still running in the last 15 s meets the `nearhole` approach.
 Between cast − 15 and − 8 a bulk overrunning the cast releases the stars with most left `late` to pacing. An
 under-star above its band at the cast goes off after the hit on the raid just out of the void. Hiders reach their
@@ -119,7 +119,8 @@ Leads, not picked:
 - r26: `late` releases take the stars with most left, the finish star kept first — held (w64 5, all 61-71%).
 - r27: Big Bang n's plan starts on the mean of cycle n − 1's bulk spans (`algalon.bulkspeed`) — held: no Big Bang 2
   with a disperser plans under two (w63 4); overshoots (lead 1).
-- r28: Q9's second finisher on Big Bang 2's hand-offs inside its last 15 s (`algalon.cofinisher`) — pending.
+- r28: Q9's second finisher on Big Bang 2's hand-offs and resumed finishes inside its last 15 s
+  (`algalon.cofinisher`) — pending.
 
 **Tried and rejected:**
 
@@ -170,28 +171,34 @@ r26; the user's Q9 waives that once, so this round builds it.
 1.42 (quartiles 1.03-1.67), above the 0.6-1.0 predicted. `late` releases 5 (w63 6), 61-71%, off 31-39 s after the
 hit, 3 dead. Kept stars above band at Big Bang 2's cast 6 (w63 8). After Big Bang 2 121 → 55.
 
-**Picked: Big Bang 2's under-stars after the hit (Q9).** Under-stars kept to Big Bang 2's cast whose last hand-off
-came inside its last 15 s reached it above their band in w62 6 of 9 (26 dead after the hit), w63 7 of 10 (17),
-w64 4 of 10 (14), against 1 of 121 handed earlier; Big Bang 1 and 3 (three members, 7.5 ticks): 0 of 11 late ones
+**Picked: Big Bang 2's under-stars after the hit (Q9).** Under-stars kept to Big Bang 2's cast whose finish last
+started (a hand-off, or a resume after a paced kill) inside its last 15 s reached it above their band in w62 6 of
+9 (26 dead after the hit), w63 7 of 10 (17), w64 4 of 10 (14), against 1 of 121 started earlier; Big Bang 1 and 3 (three members, 7.5 ticks): 0 of 11 late ones
 above in w64. Root cause: the hand-off is 2.5 ticks per member (`FinishHandOverHp`, `AlgalonUnder.cpp:239` on the
 window's build), 12.5 with five, and one finisher (`ElectFinisher`, `:209`) takes it alone at 0.4-1.3 %/s beyond
 the drain:
 
 - uld11 1870: handed 8.6 s out at 32.8%, hunter Uldfaj at +1.3 %/s (5.2 s of it on `nearhole`), 13.1% at the
   cast, off +4.0 s, 3 dead; a Berserk wipe at P1 330 s.
-- uld10 1890: 11.9 s at 27.4%, +0.4 %/s, 10.9%, +2.1 s, 5 dead; Berserk wipe.
-- uld4 1849: 7.8 s at 21.5%, +0.4 %/s, 10.9%, +2.1 s, 3 dead; Berserk wipe.
+- uld10 1890: handed 18.8 s out at 38.1%, a `deadline` kill took the finisher at 3:10.7, resumed 11.9 s out at
+  27.4%, +0.4 %/s, 10.9%, +2.1 s, 5 dead; Berserk wipe.
+- uld4 1849: handed 32.6 s out at 55.2% (+0.4 %/s for 23 s), a `deadline` kill 3:17.1-3:18.7, resumed 7.8 s out
+  at 21.5%, 10.9%, +2.1 s, 3 dead; Berserk wipe.
 - uld3 1888: 4.8 s at 26.0% (after a `deadline` kill held the bulk), 15.0%, +4.2 s, 3 dead; a P1 wipe.
 
-**Fix.** A hand-off with Big Bang 2 next and its cast 15 s or less away also elects a second finisher, the next by
+**Fix.** A hand-off with Big Bang 2 next and its cast 15 s or less away, or a finish resuming then after a paced
+kill (`UnderBulkStar`, latched with no `algalon.finishstar` the tick before; added in review, as 3 of w64's 10 late
+ones and 2 of its 4 above band were resumes), also elects a second finisher, the next by
 `FinisherRank` from the rest of the team, while two others are able (one stays on the bulk; on 10-man the team is
 two, so none). Both take the finish star through `StarFocusOf` (target exclusions, hold spot, the line cut) and
 `IsAlgalonFinishing` (no instants); the second drops alone once off the team or unable to stay out. Only bots are
 elected, so a human changes nothing. Probe `algalon.cofinisher`; reader: `finishing()` counts it, `--stars`
-names both finishers and the second's damage, new `--handoffs`; tests `UnderFinish`, `UnderHandoffs`. Shared code:
-none. Doc: `docs/raids/ulduar/algalon.md` Stars (the finisher), The trace.
+names both finishers and the second's damage, new `--handoffs` (a resumed finish shows its hand-off); tests
+`UnderFinish`, `UnderHandoffs`. Shared code: none. Doc: `docs/raids/ulduar/algalon.md` Stars (the finisher), The
+trace.
 
-**Next window should show.** `--handoffs` Big Bang 2: late hand-offs with two finishers (`--stars` "X and Y"), at
+**Next window should show.** `--handoffs` Big Bang 2: late finishes, resumed ones too, with two finishers
+(`--stars` "X and Y"), at
 most 1 of them above its band (w64 4 of 10), under 5 dead after the hit from them (14); `--segments` Big Bang 2's
 cast and after under 67 and 55; fewer Berserk wipes (8) as P1 deaths fall. Watch: a late-handed star going under
 its band (`early` in Big Bang 2's last 15 s, two finishers' volleys) and Big Bang 3's carried speed (a second

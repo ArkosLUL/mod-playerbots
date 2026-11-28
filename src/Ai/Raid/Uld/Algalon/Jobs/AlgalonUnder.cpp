@@ -251,6 +251,14 @@ uint32 FinishHandOverHp(AlgalonEncounterState const& state, AlgalonScanUnit cons
     return star.tickHp * ULDUAR_ALGALON_UNDER_FINISH_TICKS * members / pair;
 }
 
+void ElectCofinisher(Group* group, AlgalonEncounterState& state, int32 toCast)
+{
+    bool const late =
+        state.bigBangCount + 1 == ULDUAR_ALGALON_UNDER_COFINISH_BIG_BANG && toCast <= ULDUAR_ALGALON_UNDER_COFINISH_MS;
+    Player* cofinisher = late ? ElectFinisher(group, state, state.finisherLatch) : nullptr;
+    state.cofinisherLatch = cofinisher ? cofinisher->GetGUID() : ObjectGuid::Empty;
+}
+
 bool HandOverFinish(Group* group, AlgalonEncounterState& state, AlgalonScanUnit const& star, int32 toCast)
 {
     uint32 const left = BulkLeftHp(star);
@@ -263,10 +271,7 @@ bool HandOverFinish(Group* group, AlgalonEncounterState& state, AlgalonScanUnit 
 
     state.finishLatch = star.guid;
     state.finisherLatch = finisher->GetGUID();
-    bool const late =
-        state.bigBangCount + 1 == ULDUAR_ALGALON_UNDER_COFINISH_BIG_BANG && toCast <= ULDUAR_ALGALON_UNDER_COFINISH_MS;
-    Player* cofinisher = late ? ElectFinisher(group, state, state.finisherLatch) : nullptr;
-    state.cofinisherLatch = cofinisher ? cofinisher->GetGUID() : ObjectGuid::Empty;
+    ElectCofinisher(group, state, toCast);
     if (state.bulkStar == star.guid)
         state.bulkStar = ObjectGuid::Empty;
 
@@ -437,6 +442,9 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
         return nullptr;
 
     int32 const toCast = MsUntil(state.nextBigBangMs, now);
+    if (!state.finishLatch.IsEmpty() && state.finishStar.Get().IsEmpty() && state.cofinisherLatch.IsEmpty())
+        ElectCofinisher(group, state, toCast);
+
     if (latched && !HandOverFinish(group, state, *latched, toCast))
         return latched;
 
