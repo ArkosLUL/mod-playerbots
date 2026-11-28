@@ -1771,6 +1771,20 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed, struck_at), (4, 3, 2, 2, 1, 0, 0))
         self.assertEqual(yogg_saron.dragger_deaths(taunts, heals, died_at, pressed, {7: [6000]}), (4, 3, 2, 2, 1, 0, 1))
 
+    def test_drag_cover_deaths_bin_claims_by_button_and_mark_health(self):
+        covers = [(1000, 5, "covered 88"), (1100, 6, "bare 65"), (1200, 7, "bare 12"), (50000, 5, "tank 40"),
+                  (90000, 8, "covered 70"), (1300, 9, "bare ?")]
+        heals = [11500, 61000]
+        died_at = {6: [7000], 7: [20000], 5: [61200]}
+        self.assertEqual(yogg_saron.drag_cover_deaths(covers, heals, died_at),
+                         {("covered", "70+"): (1, 0), ("bare", "40-70"): (1, 1), ("bare", "under 40"): (1, 0),
+                          ("tank", "40-70"): (1, 1)})
+        self.assertEqual(yogg_saron.drag_cover_deaths(covers, [], died_at), {})
+        self.assertEqual(yogg_saron.drag_cover_deaths([], heals, died_at), {})
+        self.assertEqual(yogg_saron.mark_band(39.9), "under 40")
+        self.assertEqual(yogg_saron.mark_band(69), "40-70")
+        self.assertEqual(yogg_saron.mark_band(70), "70+")
+
     def test_ghoul_hold_counts_live_guardians_on_the_ghouls_until_the_last(self):
         def row(t, hp, victim):
             return [t, 0, 0, 0, 0, 0, hp, 0, victim]

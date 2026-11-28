@@ -471,6 +471,11 @@ DETERRENCE_COOLDOWN_MS = 90000
 DRAG_WATCH_MS = 20000
 DRAG_DEATH_LOOK_MS = 11000
 DRAG_DEATH_SLACK_MS = 300
+DRAG_COVER_LOOK_MS = 12000
+DRAG_COVERS = ("tank", "covered", "bare")
+BEACON_DANGER_PCT = 40
+MARK_FULL_PCT = 70
+MARK_BANDS = ("under 40", "40-70", "70+")
 DRAG_CLAIM_GAP_MS = 6000
 DRAG_CLAIM_CAP_MS = 15000
 # Roster class ids. A paladin's, DK's or druid's taunt matches top threat for good, so only a tank's taunt
@@ -5134,6 +5139,26 @@ def dragger_deaths(taunts: list[tuple[int, int, str]], heals: list[int], died_at
     return total, dead, shots, shot_dead, covered, cooling, struck
 
 
+def mark_band(health: float) -> str:
+    if health < BEACON_DANGER_PCT:
+        return MARK_BANDS[0]
+    return MARK_BANDS[1] if health < MARK_FULL_PCT else MARK_BANDS[2]
+
+
+def drag_cover_deaths(covers: list[tuple[int, int, str]], heals: list[int], died_at: dict[int, list[int]],
+                      look_ms: int = DRAG_COVER_LOOK_MS) -> dict[tuple[str, str], tuple[int, int]]:
+    out: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
+    for when, dragger, text in covers:
+        heal = next((at for at in sorted(heals) if when <= at <= when + look_ms), None)
+        cover, _, health = text.partition(" ")
+        if heal is None or not health.isdigit():
+            continue
+        row = out[(cover, mark_band(int(health)))]
+        row[0] += 1
+        row[1] += any(when <= at <= heal + DRAG_DEATH_SLACK_MS for at in died_at.get(dragger, ()))
+    return {key: (drags, dead) for key, (drags, dead) in out.items()}
+
+
 def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int, last: int) -> tuple[float, int, int]:
     """One marked Guardian's Drain Life between its mark and the heal: (seconds channelled inside
     [first, last], channels, of those cut before DRAIN_FULL_MS). Channels are (start, caster, ms)."""
@@ -6192,6 +6217,16 @@ def show_phase3(trace: Trace) -> None:
         print(f"    draggers killed before the heal: {dead} of {total} drag taunts; hunters {shot_dead} of"
               f" {shots} shots, Deterrence pressed on {covered}, cooling at {cooling}, struck before the press"
               f" {struck}")
+        cover_rows = [(rec["t"], rec.get("g", 0), str(rec.get("txt", ""))) for rec in notes(trace, "yogg.dragcover")
+                      if start <= rec["t"] <= stop]
+        by_cover = drag_cover_deaths(cover_rows, heal_starts, died_at)
+        if by_cover:
+            parts = [f"{cover} {band} {dead}/{drags}" for (cover, band), (drags, dead)
+                     in sorted(by_cover.items(), key=lambda item: (DRAG_COVERS.index(item[0][0])
+                                                                    if item[0][0] in DRAG_COVERS else 9,
+                                                                    MARK_BANDS.index(item[0][1])))]
+            print(f"    yogg.dragcover   : killed before the heal / claims, by the dragger's button and the mark's"
+                  f" health: {'; '.join(parts)}")
     sides = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.beaconspot"))
     if sides:
         print(f"    yogg.beaconspot  : {dict(sides)}")
