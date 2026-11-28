@@ -500,43 +500,62 @@ void CloseHoldsTurnApart()
     using AnubarakPursuit::HoldDirs;
     using AnubarakPursuit::SideHoldDirs;
 
-    constexpr float INSET = 4.0f;
+    constexpr float RIM = 7.0f;
     constexpr float APART = 14.0f;
     auto const toward = [](Point from, Point to)
     {
         float const length = Dist(from, to);
         return Point{(to.x - from.x) / length, (to.y - from.y) / length};
     };
-    auto const burrowerGap = [&](Point a, Point b, HoldDirs const& dirs)
-    { return Dist({a.x + dirs.a.x * INSET, a.y + dirs.a.y * INSET}, {b.x + dirs.b.x * INSET, b.y + dirs.b.y * INSET}); };
+    auto const holdGap = [&](Point a, Point b, HoldDirs const& dirs)
+    { return Dist({a.x + dirs.a.x * RIM, a.y + dirs.a.y * RIM}, {b.x + dirs.b.x * RIM, b.y + dirs.b.y * RIM}); };
+    auto const turnedBy = [&](Point a, Point b, HoldDirs const& dirs, float degrees)
+    {
+        Point const along = toward(a, b);
+        return Near(dirs.a.x * along.x + dirs.a.y * along.y, std::cos(degrees * 0.0174532925f), 0.01f);
+    };
 
-    // The first pair's spots, 24 yd apart: the holds keep facing each other
-    Point const north = {745.0f, 147.0f};
-    Point const south = {745.0f, 123.0f};
-    HoldDirs const first =
-        SideHoldDirs(north, south, toward(north, south), toward(south, north), {735.0f, 135.0f}, INSET, APART);
-    CHECK(!first.turned);
-    CHECK(Near(first.a.y, -1.0f, 0.001f) && Near(first.b.y, 1.0f, 0.001f));
+    Point const north = {745.0f, 150.0f};
+    Point const south = {745.0f, 120.0f};
+    HoldDirs const heroic =
+        SideHoldDirs(north, south, toward(north, south), toward(south, north), {735.0f, 135.0f}, RIM, APART);
+    CHECK(!heroic.turned);
+    CHECK(Near(heroic.a.y, -1.0f, 0.001f) && Near(heroic.b.y, 1.0f, 0.001f));
+
+    Point const normalNorth = {745.0f, 147.0f};
+    Point const normalSouth = {745.0f, 123.0f};
+    HoldDirs const normal = SideHoldDirs(normalNorth, normalSouth, toward(normalNorth, normalSouth),
+                                         toward(normalSouth, normalNorth), {735.0f, 135.0f}, RIM, APART);
+    CHECK(normal.turned);
+    CHECK(holdGap(normalNorth, normalSouth, normal) >= APART - 0.01f);
+    CHECK(turnedBy(normalNorth, normalSouth, normal, 45.0f));
+
+    Point const latchedNorth = {779.8f, 139.3f};
+    Point const latchedSouth = {768.9f, 119.7f};
+    HoldDirs const latched = SideHoldDirs(latchedNorth, latchedSouth, toward(latchedNorth, latchedSouth),
+                                          toward(latchedSouth, latchedNorth), {760.0f, 135.0f}, RIM, APART);
+    CHECK(latched.turned);
+    CHECK(holdGap(latchedNorth, latchedSouth, latched) >= APART - 0.01f);
+    CHECK(turnedBy(latchedNorth, latchedSouth, latched, 60.0f));
 
     Point const a = {726.4f, 120.8f};
     Point const b = {744.0f, 118.9f};
     Point const boss = {738.2f, 112.0f};
-    HoldDirs const close = SideHoldDirs(a, b, toward(a, b), toward(b, a), boss, INSET, APART);
+    HoldDirs const close = SideHoldDirs(a, b, toward(a, b), toward(b, a), boss, RIM, APART);
     CHECK(close.turned);
-    CHECK(burrowerGap(a, b, close) >= APART - 0.01f);
-    // 60° still leaves them 13.7 yd apart, so 75°
+    CHECK(holdGap(a, b, close) >= APART - 0.01f);
+    CHECK(turnedBy(a, b, close, 75.0f));
     Point const along = toward(a, b);
-    CHECK(Near(close.a.x * along.x + close.a.y * along.y, std::cos(75.0f * 0.0174532925f), 0.01f));
     float const bossSide = Cross(a, b, boss);
     CHECK(Cross(a, b, {a.x + close.a.x, a.y + close.a.y}) * bossSide > 0.0f);
     CHECK(Cross(a, b, {b.x + close.b.x, b.y + close.b.y}) * bossSide > 0.0f);
 
     Point const tight = {a.x + along.x * 10.0f, a.y + along.y * 10.0f};
-    CHECK(burrowerGap(a, tight, SideHoldDirs(a, tight, along, toward(tight, a), boss, INSET, APART)) >= APART - 0.01f);
+    CHECK(holdGap(a, tight, SideHoldDirs(a, tight, along, toward(tight, a), boss, RIM, APART)) >= APART - 0.01f);
 
     // Nothing parts them: straight away from each other
     Point const touching = {a.x + along.x * 5.0f, a.y + along.y * 5.0f};
-    HoldDirs const apart = SideHoldDirs(a, touching, along, toward(touching, a), boss, INSET, APART);
+    HoldDirs const apart = SideHoldDirs(a, touching, along, toward(touching, a), boss, 4.0f, APART);
     CHECK(Near(apart.a.x, -along.x, 0.01f) && Near(apart.a.y, -along.y, 0.01f));
     CHECK(Near(apart.b.x, along.x, 0.01f) && Near(apart.b.y, along.y, 0.01f));
 }

@@ -7215,5 +7215,83 @@ class PhaseOneBudget(unittest.TestCase):
         self.assertEqual([row["left"] for row in ab.late_wave_rows(self.bare)], [None])
 
 
+FZSIDE0, FZSIDE1, FZMAIN = range(9981, 9984)
+FZBOSS = CREATURE | 2401
+FZB1, FZB2, FZB3, FZB4, FZB5 = (CREATURE | n for n in range(2402, 2407))
+
+
+def frenzy_snap(when: int) -> dict:
+    near = when >= 5000
+    dead = when >= 9000
+    units = [[FZSIDE0, 720.0, 120.0, Z, 0.0, 0.0 if dead else 100.0, 100.0, 0, 0, 0, 0, 0],
+             [FZSIDE1, 729.0 if near else 734.0, 120.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [FZMAIN, 700.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0]]
+    if dead:
+        own = [(FZB1, 727.0, 121.0, FZSIDE1), (FZB2, 727.0, 122.0, FZSIDE1)]
+    else:
+        own = [(FZB1, 717.0, 120.0, FZSIDE0), (FZB2, 717.0, 123.0, FZSIDE0)]
+    other = [(FZB3, 726.0 if near else 737.0, 120.0, FZSIDE1), (FZB4, 726.0 if near else 737.0, 123.0, FZSIDE1),
+             (FZB5, 760.0, 100.0, FZSIDE1)]
+    units += [[guid, x, y, Z, 0.0, 90.0, 0.0, victim, 0, 0, 0, 0] for guid, x, y, victim in own + other]
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def frenzy_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700100000, "map": ab.MAP_TOC, "inst": 18, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": FZSIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": FZSIDE1, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": FZMAIN, "n": "Ecoterrorist", "r": "tank", "c": 11, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": FZBOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (FZB1, FZB2, FZB3, FZB4, FZB5)),
+        note(0, FZSIDE0, "anub.phase", 1),
+        note(0, FZSIDE0, "anub.side0", FZSIDE0),
+        note(0, FZSIDE0, "anub.side1", FZSIDE1),
+        *(dmg(when, FZB1, FZSIDE0, 0, 10000) for when in (1000, 3400, 6100, 6400)),
+        *(dmg(when, FZB5, FZSIDE1, 0, 5000) for when in (1200, 3600)),
+        *(dmg(when, FZB3, FZSIDE1, 0, 8000) for when in (6000, 6300)),
+        dmg(8000, FZB2, FZSIDE0, ab.SPELL_SHADOW_STRIKE, 40000),
+        {"t": 9000, "e": "death", "g": FZSIDE0, "killer": FZB1, "x": 720.0, "y": 120.0, "z": Z,
+         "blow": [FZB1, 10000]},
+        {"t": 12000, "e": "end", "out": "wipe"},
+    ]
+    records += [frenzy_snap(when) for when in range(0, 12000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class SpiderFrenzy(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_18_anub-arak_1789700100.ndjson", frenzy_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_each_gap_counts_the_burrowers_near_the_hitter_at_its_first_hit(self):
+        self.assertEqual(ab.frenzy_swing_gaps(self.trace), {0: [2400], 1: [2400, 2700], 3: [300, 300]})
+
+    def test_the_side_tanks_spacing_reads_its_band_and_the_close_samples(self):
+        self.assertEqual(ab.side_hold_spacing(self.trace), [("8-10", 8, 8), ("14-16", 10, 0)])
+
+    def test_a_tank_death_reads_the_most_near_its_burrowers_and_their_swing_load(self):
+        self.assertEqual([(row["guid"], row["side"], row["phase"], row["most"], round(row["load"], 2), row["taken"])
+                          for row in ab.frenzy_tank_deaths(self.trace)],
+                         [(FZSIDE0, 0, "P1", 3, 9.33, 40000)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_frenzy(self.trace)
+        text = out.getvalue()
+        self.assertIn("at the first: 0 near 1 gap(s), median 2.40 s; 1 near 2 gap(s), median 2.55 s; 3+ near 2"
+                      " gap(s), median 0.30 s\n", text)
+        self.assertIn("other's: 8-10 8/8, 14-16 0/10\n", text)
+        self.assertIn("    0:09.000 Bulwark        side 0 P1    most 3, load 9.3, 40.0k\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -154,9 +154,12 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
   5.83, 2.66 more while both run. **From 1.6 s after spawn or emerge, checked every 1.6 s, one below
   80% health without Permafrost casts Submerge (67322, 2 s, interruptible, broken by moving), then,
   unselectable, Submerge Burrower (68394, 2 s), which full heals it; 31 s later it comes back where it
-  went down**, in every difficulty, not only heroic. Spider Frenzy hastes burrowers within 12 yd of
-  each other; Expose Weakness stacks +25% physical damage taken on its victim (9 stacks, 10 s). Immune
-  to silence, fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or
+  went down**, in every difficulty, not only heroic. **Spider Frenzy doubles a burrower's attack speed
+  once per other burrower within 12 yd**: one's landed hits on a tank came a median 2.42, 1.27, 0.65
+  and 0.32 s apart with 0, 1, 2 and 3 near (window 66, 30 25H pulls; window 65 alike), so three on one
+  tank swing 3 times as often as a held pair, four 8 times, and a pair within 12 yd of the other
+  side's 2 to 4 times. Expose Weakness stacks +25% physical damage taken on its victim (9 stacks,
+  10 s). Immune to silence, fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or
   stun. Heroic Shadow Strike: he forces it (66379) on one random selectable burrower not casting and
   past its first 8 s (Recently Awakened 66311), on his timer ([Timeline](#timeline)); it casts on one
   random unit (66135 has no target condition) and on hit teleports behind the target and attacks it.
@@ -292,11 +295,11 @@ teleports to the spike, so a taunt on every emerge only spends the cooldown, and
 to top threat after 3 s anyway ([thorim.md](../ulduar/thorim.md)).
 
 **Tank patches and the anchor.** Each side has a **spot**, 12 yd either side of the room centre,
-(745, 135 ± 12), 24 yd apart (navprobe-clean, bot filter, and so are 16 yd rings round both): burrowers
-held 4 yd inside each patch toward him ([below](#how-the-bots-play-it)) stay 16 yd apart, past Spider
-Frenzy's 12 (66129, radius index 32); home 4 hovers 8.6 yd off the north spot (17.7 3D) and home 1
-13.1 off the south one (20.2), inside Death Grip's 28 (the homes before core `587eaae63` put the
-nearest north sphere 26 yd 3D off at ± 12, 33-38 at ± 7, and the north patch came at 0:31 and 1:14
+(745, 135 ± 12), 24 yd apart (navprobe-clean, bot filter, and so are 16 yd rings round both): side
+tanks holding 7 yd inside each patch toward him turn 45° to stand 14 yd apart, their burrowers past
+Spider Frenzy's 12 (66129, radius index 32; [below](#how-the-bots-play-it)); home 4 hovers 8.6 yd off
+the north spot (17.7 3D) and home 1 13.1 off the south one (20.2), inside Death Grip's 28 (the homes
+before core `587eaae63` put the nearest north sphere 26 yd 3D off at ± 12, 33-38 at ± 7, and the north patch came at 0:31 and 1:14
 in the 2026-10-26 late wipes); and after a fail on one the spike's restart lane to the gather clears the other
 by about 22 yd (13.6 at ± 7). Once one side has a patch, the other's spot is that patch moved 24 yd
 toward its own side, so a patch off its spot drags the pair along. Each side latches the patch nearest
@@ -532,8 +535,8 @@ side tank never taunts those off the other, and a third goes to the other side w
 the rest go by exit, at most two a side while both side tanks
 are usable, and a dead or marked side tank's to the other (a marked one only exists in phase 2). A
 human side tank's still loose 5 s after it came out goes to the bot side tank, past two: three on one
-patch frenzy, but none eats a healer. `anubarak no ghouls` blocks `army of the dead` all fight: its
-ghouls taunted burrowers off the side tanks and the patches, where one submerged to full. `anubarak tank
+patch frenzy (3 times a pair's swings), but none eats a healer. `anubarak no ghouls` blocks `army of
+the dead` all fight: its ghouls taunted burrowers off the side tanks and the patches, where one submerged to full. `anubarak tank
 sacrifice hold` blocks a tank's `hand of sacrifice on party` all fight (BT 5:58 Bulwark, under two
 burrowers, took Mighty's hits), and `anubarak swarm sacrifice hold` everyone's in phase 3 (see EMERGENCY+4).
 `anubarak hand of protection reserve` blocks the class `hand of protection on party` all fight, keeping
@@ -581,11 +584,19 @@ trails in; no patch latched, the spot. Burrowers stop about 3 yd short of their 
 p95 3.49 over four 25H pulls), so from every exit they sit 3.5-5.7 yd in, on frost (6.39 yd reach),
 with melee room outside the 7.5 yd slow. Held at the centre they sat on the exit side, the far side
 from him, and melee crossed the patch: 216 and 462 s slowed in the 2026-10-26 late wipes. The rim
-is not floor-checked (read every tick; it lies between patch and anchor). Patches landed close turn
-both rims toward his side of the line between them, by the smallest 15° step that keeps the
-burrowers (4 yd in toward their rims) 14 yd apart, past Spider Frenzy's 12, at most straight apart
-(`SideHoldDirs`, pure, nativetest); a turned rim is floor-checked, else the centre. In 2026-10-28 S
-P1b a refill fell 17.7 yd from the other side's patch (the shot's 20 yd floor holds on the flying
+is not floor-checked (read every tick; it lies between patch and anchor). Patches under 28 yd apart
+turn both rims toward R's side of the line between them, his while R is unset, by the smallest 15°
+step that puts the two holds 14 yd apart, at most straight apart (`SideHoldDirs`, pure, nativetest).
+Not toward him: held on the anchor he stands on that line, and judged by him the holds swap sides
+each time he crosses it, 61 times in window 66's phase 1s with patches under 28 yd apart (toc18's
+side 0 walked between its two at 3:08 and 3:16), and in their phase 2s he sat on R's side. A turned
+rim is floor-checked, else the centre. A burrower stands up to 3.5 yd off its tank on any side, so the holds
+decide Spider Frenzy, not a burrower point on the rim line: window 66, with a burrower within 7 yd of
+each side tank, one of each side's sat within 12 yd of the other's in 11.4% of samples with the tanks
+8-10 yd apart, 2.5% at 10-12, 0.7% at 12-14 and 5 of 20,663 past 14 (`--frenzy`). The old test, those
+burrowers 4 yd in 14 apart, left patches 22-28 yd apart facing each other: toc24 P2's holds stood
+8.4 yd apart, the sides' burrowers within 12 yd in 106 of 116 samples, Toctaz dead at 1:36. In
+2026-10-28 S P1b a refill fell 17.7 yd from the other side's patch (the shot's 20 yd floor holds on the flying
 sphere, which drifts as it falls), the rims faced each other 3.7 yd apart, the two sides' burrowers
 were within 12 yd in 99 of 200 samples and the side tank died twice. **Heroic phase 2:** a side
 tank with no burrower of its side to hold or take gathers with the raid and walks back at the emerge,
@@ -1566,7 +1577,13 @@ personal burst is unrestricted.
 - The far-spot search's 36 yd reach finds no 25+ yd spot when the tank patches flank the anchor ~13 yd
   either side (CR r21); about half the submerges on disk sat at r17-r25.
 - A spike re-marking after a death keeps its speed: the next kiter gets ~2 s (CR Bulwark, Hellflame).
-- A side tank's spike dodge leaves its patch (CR Bulwark 18.8 yd at 1:25.5).
+- A side tank's spike dodge leaves its patch (CR Bulwark 18.8 yd at 1:25.5), and its burrowers, off
+  Permafrost under 80%, submerge back to full; with its rescue walks and the kites, window 66 had 81
+  such submerges in phase 3 giving back 26.3M, 27 in P2b (10.4M) and 24 in P1c (9.0M), most 9-26 yd
+  off their patch. Nothing interrupts the 2 s Submerge (67322), though it can be, and one interrupted
+  doesn't try again for 16 s (its `EVENT_SUBMERGE` repeats on a cast that started).
+- A marked or dead side tank's pair goes to the other side tank, four in one frenzy: window 66 P2b
+  toc7 and toc26 lost it 5.6 and 5.1 s after a mark, toc5 3.1 s after the first death.
 - In the fight the Demonic Circle goes down where the warlock stands, not at the centre.
 - Why CQ's 7:59.995 at-risk order put Shadow (21%) before Nightwarrior (13%) is not traced; a cold
   healer carrying Penetrating Cold itself reaches its assigned carrier late (CQ Angry 7:26.8).
@@ -1873,6 +1890,12 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   - per heroic phase 3 focus pick its depth from the nearest centre, the phase 3 ring's reach and its
     side's melee on it.
   - `anub.dps` `capped` rows per ranged bot.
+- `--frenzy`: the gaps between one burrower's landed melee hits on a tank by the other living burrowers
+  within 12 yd of it at the first (3 and up together); the two latched side tanks' yards apart, in
+  bands, while each has a burrower on it within 7 yd, against the samples with one of each side's
+  within 12 yd of the other's; per tank death the most burrowers within 12 yd of one on it and the mean
+  swing load (each on it 2 to the power of those near, a held pair 4) over the 10 s before, and its
+  burrower melee then.
 - `--threat`:
   - per surfaced window: his target by role, time from each emerge to a tank; his legs, runs of samples
     flagged moving of 2 yd or more start to stop, their yards and reversals past 120°; his median
