@@ -747,6 +747,8 @@ after the blocks spawned, and the receivers latched by carrier role: latches, bo
 damage a second then against their own over the pull (a tank's should read 0); `hodir.gather`
 reads `none`, `wait`, `walk` or `in` (inside release) per
 bot, `hodir.receiver` the carrier it is latched on or `none`;
+`--rates` gives the damage dealers' rate on Hodir per role by the buffs they held (Storm Power, fire,
+Starlight, alone or together) and their Storm Power bot-seconds over 0-3:00;
 `--buffs` adds ranged in a legal fire over the first fire window and 0-3:00, and the fire latch's runs
 held out of the band. `--shed` gives per role stacks shed a second, the share of Biting Cold ticks used
 (two a stack is all of them), samples moving, how far a shed took bots off their spot, hops, walked
@@ -820,6 +822,17 @@ update past 250 ms, so once the server falls behind, the snapshot gap is the map
 window 57, 12 of 30 pulls ran at a 360-666 ms median gap (~250-290 otherwise; the Freya, Flame
 Leviathan and Auriaya traces of those minutes too) and paced 195k, 1 cache kept, against 238k and 11
 of 18. Judge pace only on pulls near 250: `--pace` prints the gap, the banner flags one over 350.
+
+**A 10-man is short on Storm Power, not on time.** Its cache wants 58.6k over 0-3:00 (10.55 M);
+window 61b's kills paced 44.6-60.2k, median 50.8k. Its bots spend their time as at 25 (ranged casting ~55%,
+moving ~35%), and the same characters deal 55-70% of their 25-man rate (raid buffs; the arcane mage
+runs dry before 3:00 in 17 of 30 pulls, with no Replenishment in the 10-man pick). The strategy's
+part is one helper of each kind: damage dealers hold Storm Power **21%** of their time against
+**45%** at 25, worth ×1.8 there too (melee 7.1k a second unbuffed, 13.1k with it alone; ranged 5.2k
+/ 9.4k). One breaker at a time frees the shaman a median 17-25 s into a cycle, too late for its cloud
+to repeat, so a pull gets 3.6 clouds before 3:00 of 6 possible; and the 15 yd leash rarely holds the
+four dealers a 10-man cloud's charges need, so 58 of 111 clouds ran out of time with charges left
+(60 of 300 at 25) and dealers took 2.1 Storm Power a cloud.
 
 **Lust waits for the first Toasty Fire** (`hodir lust hold`, `IsHodirLustHeld`), or 30 s into the pull
 (`_LUST_FALLBACK_MS`; first fires come 17-26 s in, ~9 s after the first mage block breaks). Cast at

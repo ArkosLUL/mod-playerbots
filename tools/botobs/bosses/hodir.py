@@ -155,6 +155,7 @@ MELEE_RUN_MOVER_MS = 3000
 SNAPSHOT_MS = 250
 STARVED_GAP_MS = 350
 IDLE_STILL_YD = 1.0
+RATE_MIN_MS = 5000
 
 
 # Pure pieces, kept free of the trace so the tests can hand them numbers.
@@ -378,6 +379,18 @@ def dealt_between(rows: list[tuple[int, int]], low: int, high: int) -> int:
     first = bisect.bisect_left(times, low)
     last = bisect.bisect_right(times, high) - 1
     return rows[last][1] - rows[first][1] if last > first else 0
+
+
+def buff_state(when: int, spans: dict[str, list[tuple[int, int]]]) -> str:
+    return "+".join(name for name, rows in spans.items() if any(low <= when < high for low, high in rows)) or "none"
+
+
+def rate_table(steps: list[tuple[str, int, int]]) -> dict[str, tuple[float, int]]:
+    acc: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    for state, dealt, ms in steps:
+        acc[state][0] += dealt
+        acc[state][1] += ms
+    return {state: (dealt / ms, ms) for state, (dealt, ms) in acc.items() if ms > 0}
 
 
 def late_ice_by_kind(windows: dict[int, list[tuple[int, int, int]]], kinds: dict[int, str], blocks: set[int],
@@ -1532,6 +1545,42 @@ def show_storm(trace: Trace) -> None:
             for source, offsets in by_source.items()))
 
 
+def show_rates(trace: Trace) -> None:
+    boss = boss_guid(trace)
+    end = min(fight_end(trace), DEADLINE_MS)
+    print(f"RATES (damage dealers on Hodir by the buffs they held, 0-{clock(end)})")
+    spans = {
+        "storm": aura_spans(trace, SPELL_STORM_POWER),
+        "fire": aura_spans(trace, [SPELL_TOASTY_FIRE]),
+        "starlight": aura_spans(trace, [SPELL_STARLIGHT]),
+    }
+    dealers = {guid for guid in bots(trace) if trace.role(guid) in ("melee", "ranged")}
+    steps: dict[str, list[tuple[str, int, int]]] = collections.defaultdict(list)
+    alive: collections.Counter = collections.Counter()
+    last: dict[int, tuple[int, int, int]] = {}
+    for snap in frames(trace):
+        when = snap["t"]
+        for row in snap.get("u", []):
+            guid = row[0]
+            if guid not in dealers or len(row) <= 11:
+                continue
+            if 0 <= when <= end and guid in last and row[5] > 0:
+                alive[guid] += when - last[guid][0]
+                if last[guid][2] == boss:
+                    state = buff_state(when, {name: table.get(guid, []) for name, table in spans.items()})
+                    steps[trace.role(guid)].append((state, row[11] - last[guid][1], when - last[guid][0]))
+            last[guid] = (when, row[11], row[7])
+    for role in ("melee", "ranged"):
+        table = rate_table(steps.get(role, []))
+        if table:
+            print(f"  {role:6} " + ", ".join(f"{state} {rate:.1f}k over {ms / 1000:.0f}s"
+                                            for state, (rate, ms) in sorted(table.items(), key=lambda item: -item[1][1])
+                                            if ms >= RATE_MIN_MS))
+    held = sum(covered(spans["storm"].get(guid, []), 0, end) for guid in dealers)
+    print(f"  Storm Power on damage dealers {held / 1000:.0f} bot-seconds, {held / max(1, sum(alive.values())) * 100:.0f}%"
+          f" of their time alive")
+
+
 def show_shed(trace: Trace) -> None:
     print("SHED (per role: stacks shed a second, Biting Cold ticks used, how far the shed took bots off their spot)")
     end = fight_end(trace)
@@ -2062,6 +2111,7 @@ SECTIONS = (
     ("singed", "Singed on the boss by caster kind, modelled stacks", show_singed),
     ("buffs", "Starlight, fire, Storm Power, Biting Cold by role", show_buffs),
     ("storm", "Storm Cloud carries, Storm Power per cloud, collect walks against the carrier", show_storm),
+    ("rates", "damage dealers' rate on Hodir by the buffs they held, Storm Power bot-seconds", show_rates),
     ("shed", "Biting Cold sheds by role: stacks a second, ticks used, hops, distance off the spot", show_shed),
     ("churn", "walking undone, A-B-A flips, moves by action, dodge walk-backs", show_churn),
     ("blocks", "helper ice blocks per freeze and the next fire", show_blocks),
