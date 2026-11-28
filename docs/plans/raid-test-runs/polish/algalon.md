@@ -207,6 +207,8 @@ dodge drags him over 5 yd in 30% of waves, and the 19 yd hold then keeps melee o
 Soul under 25% zeroes its star's work left (`pendingHp`); phase 2 Unleashed Dark Matter loose 9-64 s each, the
 kite blocked 15-30 s with a hole spare.
 
-**Next window should show.** `--stars`: every phase 1 Big Bang 2 with a disperser plans at least two under-stars
-(w63 0 in three pulls), its `algalon.bulkspeed` line within ~0.6-1.0 of the bulk's own; `--segments` after Big
+**Next window should show.** `--stars`: fewer phase 1 Big Bang 2s with a disperser planning under two under-stars
+(w63 4: uld3, 8, 10 none, uld20 one); emulated, uld3 and uld10 reach two, but a cycle whose whole Big Bang 1 bulk ran
+slow still plans none (uld8's mean +0.5 is under its latest span's +0.9); its `algalon.bulkspeed` line within
+~0.6-1.0 of the bulk's own; `--segments` after Big
 Bang 2 under w63's 121. Watch: `late` releases at Big Bang 2 (w63 6, all ≥ 53%) and kept stars above band (8).

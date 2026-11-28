@@ -2923,8 +2923,6 @@ def parse_underdrop(text) -> tuple[str, int, float | None, int | None]:
 
 
 def bulk_speeds(trace: Trace) -> dict[int, dict]:
-    """Per Big Bang, the bulk speed `algalon.bulkspeed` carried into its plan when the cycle before it ended:
-    `<Big Bang> <%/s x100> <team> <ms of bulk measured>`, 0 ms for none, which plans on the paced kills."""
     out = {}
     for rec in sorted(notes(trace, "algalon.bulkspeed"), key=lambda rec: rec["t"]):
         try:
@@ -4687,9 +4685,7 @@ def show_deaths(trace: Trace) -> None:
 
 
 def bang_starts(trace: Trace) -> list[tuple[int, bool]]:
-    """`(cast start, cast)` per Big Bang: the casts, then those the clock still owed before the pull or phase 1
-    ended, 90 s after P1 began and every 90.5 s after the last cast."""
-    out = [(cast["start"], True) for cast in big_bang_casts(trace)]
+    out =[(cast["start"], True) for cast in big_bang_casts(trace)]
     p1 = phase_start(trace, "P1")
     if p1 is None:
         return out
@@ -4703,9 +4699,7 @@ def bang_starts(trace: Trace) -> list[tuple[int, bool]]:
 
 
 def death_segment(trace: Trace, when: int) -> str:
-    """Where a death fell: before P1, Berserk on, P2, or phase 1 split at each Big Bang into its approach (the
-    SEGMENT_APPROACH_MS before the cast), its cast (SEGMENT_CAST_MS from the cast's start) and the stretch after."""
-    p1 = phase_start(trace, "P1")
+    p1 =phase_start(trace, "P1")
     if p1 is None or when < p1:
         return "before P1"
     if when >= p1 + ENRAGE_MS:
