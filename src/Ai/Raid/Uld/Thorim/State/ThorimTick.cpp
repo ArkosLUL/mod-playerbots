@@ -17,6 +17,7 @@
 #include "ThorimGauntlet.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
+#include "ThorimPets.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimStateWrite.h"
@@ -86,5 +87,6 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimTickChainLightning(state, botAI);
     ThorimTickCampCastBreaks(state, botAI);
     ThorimTickFrostNovaCastBreaks(state, botAI);
+    ThorimTickGuardianTaunts(botAI);
 }
 }

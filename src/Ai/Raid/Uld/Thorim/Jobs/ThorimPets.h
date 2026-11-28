@@ -22,6 +22,8 @@ void ThorimRecallPet(Player* bot, Unit* pet);
 bool ThorimPetsOffRingSlot(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
 
 void ThorimSendPetToRingSlot(PlayerbotAI* botAI, Player* bot, Unit* pet);
+
+void ThorimTickGuardianTaunts(PlayerbotAI* botAI);
 }
 
 #endif

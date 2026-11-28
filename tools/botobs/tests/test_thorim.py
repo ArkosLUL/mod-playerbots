@@ -23,7 +23,9 @@ Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, an
 a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
 Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
-the deaths before it. The shared v14 fixture shows every section reads empty elsewhere.
+the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
+before a tank takes him back pin the pet taunts section. The shared v14 fixture shows every section reads empty
+elsewhere.
 """
 from __future__ import annotations
 
@@ -953,6 +955,44 @@ class Deaths(unittest.TestCase):
         self.assertAlmostEqual(thorim.starved_share([0, 250, 500, 1200, 1450]), 700 / 1450)
         self.assertEqual(thorim.starved_share([0, 250, 460, 750]), 0.0)
         self.assertEqual(thorim.starved_share([5]), 0.0)
+
+
+WOLF = (1 << 32) | 7
+
+
+def pet_taunt_pull() -> list[dict]:
+    records = pull()
+    for rec in records:
+        if rec.get("e") == "snap" and rec["t"] in (13000, 14000):
+            rec["u"][0][7] = WOLF if rec["t"] == 13000 else MELEE
+    records += [
+        {"t": 0, "e": "unit", "g": WOLF, "en": 29264, "n": "Spirit Wolf", "own": MELEE},
+        {"t": 500, "e": "cast", "s": WOLF, "sp": 58857, "tgt": 0, "ct": 0},
+        {"t": 12500, "e": "cast", "s": WOLF, "sp": 58857, "tgt": 0, "ct": 0},
+        {"t": 12600, "e": "note", "g": MELEE, "k": "thorim.guardiantaunt", "txt": "Twin Howl"},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class PetTaunts(unittest.TestCase):
+    def test_a_wolf_taunt_and_the_stretch_it_opens(self):
+        text = printed(thorim.show_pettaunts, load(pet_taunt_pull()))
+        self.assertIn("Twin Howl casts phase 1 / phase 2: 1 / 1; guardian taunt autocasts turned off 1 "
+                      "(thorim.guardiantaunt)", text)
+        self.assertIn("phase 2: Thorim on a pet or guardian 1x; off the tanks after them 2.0 s, longest 2.0 s", text)
+        self.assertIn("+  12.0 Spirit Wolf (Cleaver) 0.5 s after its Twin Howl, back on a tank after 2.0 s, on the "
+                      "way Cleaver", text)
+
+    def test_without_the_toggle_probe(self):
+        records = [rec for rec in pet_taunt_pull() if rec.get("k") != "thorim.guardiantaunt"]
+        self.assertIn("turned off none, or no thorim.guardiantaunt probe",
+                      printed(thorim.show_pettaunts, load(records)))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in pet_taunt_pull() if rec.get("k") != "thorim.p2start"]
+        text = printed(thorim.show_pettaunts, load(records))
+        self.assertIn("Twin Howl casts phase 1 / phase 2: 2 / 0", text)
+        self.assertIn("phase 2 never started", text)
 
 
 class EveryView(unittest.TestCase):
