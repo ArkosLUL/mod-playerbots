@@ -45,7 +45,7 @@ on its side tanks into phase 3; the next lands 45 s after it, so the later phase
 the 45 s: the kills' first one lived 39-42 s (r10). The user's raid took 27-31%
 and 25-26% off him in the first two phase 1s (bots 21-29% and 17-24%) and so
 reached phase 3 at 5:36-5:47 with 35-45 s on him before wave 7 (bots 5:50-6:01,
-20-31 s) (r12). The second phase 3 wave lands with him at a median 18% (13.0-22.4,
+20-31 s) (r12). The second phase 3 wave lands with him at a median 19% (13.0-22.4,
 two-submerge pulls; CT, CU, CV 9.4-15.4%) on side tanks whose long defensives
 all went in the 120 s before, as the kills' did (r13). Max health matches the
 kills' (r6).
@@ -56,6 +56,10 @@ cascade, the swarm on top. Since r11 the first phase 3 wave mostly dies like the
 kills' (34-42 s); the tanks die under the second, which outlives the pull: its
 first tank death a side tank's in 34 of 52 (main 11, none 7), a median 12-20 s
 after the landing (r13). Its empty focus is a consequence, not the cause (r13).
+His health there is not the cause either: side tanks alive at its landing die
+under it A 18 of 36, B 28 of 30, C 29 of 30, CT's and CU's none (CU's through
+its 41.6 s at 15.4%), and 35 of 41 in three-submerge pulls at a median 15-16%
+(r13 review).
 Avoidance and hit size match the user's tanks (r3); a burrower behind lands
 0.6-0.7 hits a second against 0.28 in front (r4).
 
@@ -228,9 +232,13 @@ of 52 (main 11, none 7), a median 12-20 s after the landing. Every side tank
 alive at the landing had cast each long defensive it used in the 120 s before
 (A 34 of 36, B 28 of 30, C 30 of 30; CT, CU, CV 6 of 6); one cast under it A
 14, B 2, C 5 (CT, CU, CV 3 of 6). His health at the landing, window 62
-two-submerge pulls: 13.0-22.4%, median 18.1 (CT, CU, CV 9.4-15.4%, and CT
-and CU killed him soon after). The kills met that wave with the same spent
-defensives and less of him left: the lever is his health when it lands.
+two-submerge pulls: 13.0-22.4%, median 19.0 (window 61 18.8; CT, CU, CV
+9.4-15.4%). Review: that does not keep the tanks alive. Side tanks alive at
+the landing died under it A 18 of 36, B 28 of 30, C 29 of 30 (both windows);
+CT's and CU's none, CU's through the wave's whole 41.6 s at 15.4% (him dead
+64 s after it landed), CV's both +23-26 s at 10.9%; three-submerge pulls met
+it at a median 15.0-16.4% and lost 35 of 41 (two-submerge 40 of 55). His
+health sets how long the tanks must last, not whether they die 12-20 s in.
 
 **Change.** Reader: `--p3waves` adds per wave the empty share up to its first
 tank death and per side the first contact to first pick (in `--summary`);
@@ -239,13 +247,17 @@ No strategy code, no shared code.
 
 **Q9 (stuck).** Q8 is answered: the hold isn't why the second phase 3 wave
 lives. Its side tanks die 12-20 s after it lands with their long defensives
-cooling, as the kills' were, but the kills had him at 9.4-15.4% there against
-our 18%, set by phase 1: the bots take 17-24% off him in P1b against the kills'
-25-26%, and a third submerge came in 15 of 30 (7 before r11). Leave phase 3
-and take failure 2 next round, the damage on him in phase 1? Recommended yes:
-it moves both his health at that landing and the third submerges, with no
-stuck waiver. The alternative, a phase 3 rule such as side tank defensives
-kept for the second wave, has no gap against the kills to aim at.
+cooling, as the kills' were. The kills had him at 9.4-15.4% there against our
+19%, set by phase 1: the bots take 17-24% off him in P1b against the kills'
+25-26%, and a third submerge came in 15 of 30 (7 before r11). That gap does
+not keep tanks alive, though: CU's side tanks lived through the whole wave at
+15.4%, ours die under it at lower health too. Leave phase 3 and take failure 2
+next round, the damage on him in phase 1? Recommended yes: it needs no stuck
+waiver, closes a measured gap against the kills, shortens how long the tanks
+must last under that wave and cuts the third submerges. The alternative,
+another waiver to find why our side tanks die under that wave where CU's
+lived, has a gap to aim at but no candidate cause yet: their long defensives
+were as spent as the kills'.
 
 **Next window should show.** Same code. `--p3waves`' new line in each summary:
 first contact to first pick near 4 s under both waves.

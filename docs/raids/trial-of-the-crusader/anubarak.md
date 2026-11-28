@@ -1418,14 +1418,17 @@ personal burst is unrestricted.
   pools; a 5 yd cut before) the first dies inside 45 s in 12 of 15 two-submerge pulls, 34-42 s like CT,
   CU and CV (49-69 s before), its side's focus empty a median 29-38% of its held time (`--p3waves`; 57-60%
   before). The next outlives the pull in 12 of 15, its first tank death a side tank's in 34 of 52 (the
-  main tank's 11), a median 12-20 s after its landing. It lands with him at a median 18% (CT, CU and
+  main tank's 11), a median 12-20 s after its landing. It lands with him at a median 19% (CT, CU and
   CV 9.4-15.4%) on side tanks that cast every long defensive they used in the 120 s before, as CT, CU
-  and CV's did (one cast under it: A 14 of 36, B 2 of 30, C 5 of 30). Its focus sits empty 46-55%
-  (the kill CU's 28-35%, dead in 42 s), though the 4 s hold runs no longer than under the first wave: a
-  side's first pick comes a median 4.0-4.2 s after its first burrower reaches the tank in A and B (CT,
-  CU and CV 8-10 s on the 5 yd cut). Each side holds only 8-25 s before the first tank death, so the
-  walk-in and that hold fill 34-82% of it, and after it the picks drop with each dead side tank and
-  settle again.
+  and CV's did (one cast under it: A 14 of 36, B 2 of 30, C 5 of 30; CT, CU and CV 3 of 6). Side tanks
+  alive at its landing die under it in A 18 of 36, B 28 of 30, C 29 of 30, CT and CU none (CU's through
+  its whole 41.6 s at 15.4%), CV both 23-26 s in; 35 of 41 in three-submerge pulls, him at a median
+  15-16%, against 40 of 55 in two-submerge ones. So his health there sets how long they must last, not
+  whether they die. Its focus sits empty 46-55% (the kill CU's 28-35%, dead in 42 s), though the 4 s
+  hold runs no longer than under the first wave: a side's first pick comes a median 4.0-4.2 s after its
+  first burrower reaches the tank in A and B (CT, CU and CV 8-10 s on the 5 yd cut). Each side holds
+  only 8-25 s before the first tank death, so the walk-in and that hold fill 34-82% of it, and after it
+  the picks drop with each dead side tank and settle again.
 - Heroic phase 3 main tank: C's bear, with one `tank` healer, died first of the tanks in 6 of C's 10
   phase 3s (A 3, B 2), Survival Instincts and Frenzied Regeneration gone in the first 25 s, then
   Barkskin alone. CT and CU's bear spent them the same way and lived 104-142 s, healed 13-15k/s plus
