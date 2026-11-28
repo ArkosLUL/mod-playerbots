@@ -24,6 +24,7 @@
 #include "ToCSharedHelpers.h"
 #include "TwinValkyrCamp.h"
 #include "TwinValkyrCover.h"
+#include "TwinValkyrLust.h"
 #include "TwinValkyrSoak.h"
 #include "TwinValkyrStateWrite.h"
 #include "TwinValkyrTanks.h"
@@ -148,7 +149,7 @@ uint8 VortexKindOf(TwinColour colour)
     return colour == TwinColour::Light ? TWIN_SPECIAL_LIGHT_VORTEX : TWIN_SPECIAL_DARK_VORTEX;
 }
 
-void StartSpecial(TwinPull& pull, uint8 kind)
+void StartSpecial(TwinPull& pull, uint8 kind, bool heroic, Player* bot)
 {
     if ((pull.cycle & kind) || pull.cycle == TWIN_SPECIAL_ALL)
         pull.cycle = 0;
@@ -167,7 +168,7 @@ void StartSpecial(TwinPull& pull, uint8 kind)
     if (shielded != pull.raid)
         return;
 
-    if (pull.cycle & VortexKindOf(pull.raid))
+    if ((pull.cycle & VortexKindOf(pull.raid)) || (heroic && !TwinValkyrLustAtHand(bot)))
         pull.raid = OtherColour(pull.raid);
     else
         pull.bruteShield = true;
@@ -182,7 +183,7 @@ bool LustWindowReached(TwinValkyrState const& state, Creature* fjola, Creature* 
            (AtSpot(state, fjola) && AtSpot(state, eydis));
 }
 
-void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, Map* map, uint32 now)
+void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, Player* bot, Map* map, uint32 now)
 {
     TwinPull& pull = state.pull;
     if (!(fjola && fjola->IsInCombat()) && !(eydis && eydis->IsInCombat()))
@@ -199,7 +200,7 @@ void UpdatePull(TwinValkyrState& state, Creature* fjola, Creature* eydis, Map* m
 
     uint8 const special = SpecialRunning(state);
     if (special && special != pull.special)
-        StartSpecial(pull, special);
+        StartSpecial(pull, special, map->IsHeroic(), bot);
 
     pull.special = special;
     if (!special)
@@ -271,7 +272,7 @@ void TickTwinValkyr(PlayerbotAI* botAI)
     state.tankGroup = group ? group->GetGUID() : ObjectGuid::Empty;
     state.tanks = group ? ResolveTwinTanks(group) : std::vector<ObjectGuid>();
 
-    UpdatePull(state, fjola, eydis, map, now);
+    UpdatePull(state, fjola, eydis, bot, map, now);
     state.raid = state.pull.raid;
     state.camp = state.pull.camp;
     if (fjola || eydis)

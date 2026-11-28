@@ -130,13 +130,15 @@ No point on the arena floor can be verified offline ([README.md](README.md#arena
 below is derived from the script's own points, a portal and `ARENA_CENTER`, and each was stood on
 (within 1.5 yd) by players in ToC arena traces (Jaraxxus, the champions, Gormok, the Twins): the
 camp spots in 34 to 60 of 74, floor z 394.4-394.8, the soak staging spots in 43 to 48 of 90, z
-394.3-394.6.
+394.3-394.6, the ring soak slots in 121 to 130 of 165, the wall soak slots in 98 (Light camp) and
+18 (Dark camp) of 660, z 395.2.
 
 ## Strategy
 
 The guides' non-door plan: Wowhead's "The Parse Strategy (advanced)" and Warcraft Tavern's 25-man
 "The Pull", "Positioning" and "The Fight" (their text stays out of git). The raid stacks on one point beside a portal of the colour it does not hold, so it swaps in
-place; soakers of the other colour ring it and catch the orbs that would hit it.
+place; soakers of the other colour ring it, tanks and twins included (Wowhead's goalies), and catch
+the orbs that would hit it.
 
 **Camps** (`Jobs/TwinValkyrCamp`), each on its portal P, with u the unit vector from P to
 `ARENA_CENTER` and w across it toward higher y:
@@ -151,7 +153,8 @@ place; soakers of the other colour ring it and catch the orbs that would hit it.
 | Fjola's tank / Eydis's | −9u ± 2.5w | (590.8, 170.3) / (594.3, 166.8) | (594.2, 113.0) / (590.7, 109.4) |
 | a lone tank | −9u | (592.6, 168.5) | (592.5, 111.2) |
 | lead point | tank spot + 5u | (587.3, 166.7) / (590.8, 163.2) | (590.7, 116.5) / (587.2, 112.9) |
-| 4 soak slots | 12 yd round the stack at ±30° and ±90° from u (2 at ±60°) | (591.9, 150.8), (580.3, 147.7), (571.8, 156.2), (574.9, 167.8) | (574.8, 111.8), (571.6, 123.3), (580.0, 131.9), (591.6, 128.9) |
+| ring soak slots | 12 yd round the stack at −80°, 0° and 80° from u (10-man: 0°) | (590.3, 149.5), (574.9, 150.8), (573.5, 166.2) | (573.4, 113.4), (574.7, 128.7), (590.0, 130.2) |
+| wall soak slot, the last soaker's | −14u, 10 yd toward the tank not holding the soak colour (Light camp +w, Dark −w) | (589.0, 179.1) | (589.0, 100.6) |
 
 The twins hover over their lead points, 8.4 yd 2D (10.3 3D) from the stack, inside melee reach
 (11.8), so melee, casters and healers all stand on the stack point: every orb that meets the stack
@@ -166,13 +169,15 @@ step and walks to the Light camp with the raid at the pull.
 
 **Jobs**, dealt by the tick each second and on a camp change, over the group's bots by guid: the tank
 list's tanks; soakers, the living ranged DPS bots ranked hunters, shadow priests, the rest, up to 4
-on 25-man and 2 on 10-man, so a dead soaker's place goes to the next; everyone else stacks. Humans
-get no job.
+on 25-man and 2 on 10-man, so a dead soaker's place goes to the next, the last on the wall slot once
+there are two; everyone else stacks. Humans get no job.
 
 **Raid colour and camp** (`State/TwinValkyrTick`, per pull). Dark at the pull. A Vortex of the other
 colour flips it, the stack swapping at the camp portal. A Pact shield on the twin of the raid's colour
 (it deals her −50%) flips it when the Vortex of the raid's colour already ran this cycle of four
-specials, since the next Vortex can only be the other one (Wowhead); otherwise the raid breaks the
+specials, since the next Vortex can only be the other one (Wowhead), and on heroic also without lust
+at hand (`TwinValkyrLustAtHand`): Bloodlust or Heroism with 10+ s left on most living members, or a
+living un-Sated shaman with it off cooldown and most members un-Sated. Otherwise the raid breaks the
 shield where it stands (`brute`: heroic opens the lust window, normal leaves the Pact alone). The
 cycle mirrors the core's `SpecialMask`: a kind already seen, or all four, starts a new one. The camp
 follows the colour once no special runs (the Vortex channel or the Pact over), so no tank walks off a
@@ -189,8 +194,8 @@ Vortex defensive.
 |---|---|---|
 | Light Vortex | stack swaps Light in place, the camp moves after; soakers immune | soakers walk to Light and back to Dark |
 | Dark Vortex | soakers walk to Dark and back to Light | stack swaps Dark in place, the camp moves after; soakers immune |
-| Fjola's Pact | on her at +50%, kick | swap to Dark if the Light Vortex ran this cycle, else brute |
-| Eydis's Pact | swap to Light if the Dark Vortex ran this cycle, else brute | on her at +50%, kick |
+| Fjola's Pact | on her at +50%, kick | swap to Dark if the Light Vortex ran this cycle or (heroic) no lust is at hand, else brute |
+| Eydis's Pact | swap to Light if the Dark Vortex ran this cycle or (heroic) no lust is at hand, else brute | on her at +50%, kick |
 
 After a swap the soakers keep their colour, the stack's now, until the move, and take the new soak
 colour at the new camp's portal.
@@ -204,8 +209,14 @@ colour at the new camp's portal.
 - **Soaker count.** Orbs walk chords between rim stalkers (§ Orbs), so once 16 of a colour roam,
   about 4.8 a minute pass within 4.5 yd of the stack and 8.6 within 8 yd, wherever it stands inside
   45 yd of the centre; a burst adds ~5% of its orbs. The nearest stalkers sit 25+ yd from either
-  stack, 2+ s of orb walk to the ring, and 4 soakers 60° apart on the inward side reach a catch there
-  in under 1 s. 10-man keeps the cap of 16 with a smaller raid: 2.
+  stack, 2+ s of orb walk to the ring, and 3 ring soakers 80° apart reach a catch there in about 1 s.
+  10-man keeps the cap of 16 with a smaller raid: 2.
+- **The wall slot.** Orbs from the rim behind the portal pass within 7 yd of the tank not holding
+  the soak colour, so no 10-12 yd catch clears them: 47 of 65 soak-colour blasts on the stack in a
+  30-pull 25H window came from behind the stack, the worst lane from the Light camp's stalker at
+  (592, 184) 3.5 yd past Fjola's tank. The slot stands 9 yd off that tank, across that lane: replaying
+  that window's orb legs, 56 of 64 stack blasts had a reachable catch with it, 43 with the old
+  four-slot ring.
 - **Soaker classes.** Ranged DPS, never a healer: a soaker spends its time walking, which costs a
   healer casts under 33k/s of Surges (25H) and a DPS bot little, at +50% on its own twin. Hunters
   first: they can't shoot from the stack.
@@ -220,13 +231,17 @@ colour at the new camp's portal.
   a stack bot Light 40 yd from the nearest Dark portal, at −50% on Fjola, under every Dark orb the
   stack takes.
 - **The Light raid's Pact rule** mirrors Wowhead's Dark one.
+- **No heroic brute without lust.** Over two 30-pull 25H windows 22 of 24 lust-backed brutes broke
+  the shield, in 8-14 s; of 12 lust-less ones 3 held, each followed by a wipe, and 3 ran into the
+  kill. Normal keeps its `brute`, which spends nothing on the shield.
 
 **Soak** (`Jobs/TwinValkyrSoak`, pure planner `TwinValkyrSoakPlanner.h`, native test
 `twin_valkyr_soak_test`). Each tick plans, for every soak-colour orb walking a path that passes
 within 8 yd of the stack point, a catch on the path where it enters the 12 yd ring, else the 10 yd
-one, which a soaker reaches 0.3 s before the orb and whose blast reach (from 3 yd before the spot to
-0.5 past, where the orb's pulse can find the soaker) stays 7 yd clear of every player not holding the
-soak colour (the splash radius). Held jobs first while they still make it or their soaker stands
+one, else, behind the stack (away from `ARENA_CENTER`), the 14 to 24 yd rings in 2 yd steps, the
+first a soaker reaches 0.3 s before the orb whose blast reach (from 3 yd before the spot to 0.5 past,
+where the orb's pulse can find the soaker) stays 7 yd clear of every player not holding the soak
+colour (the splash radius). Held jobs first while they still make it or their soaker stands
 within 1.5 yd of the spot, then each orb by how soon it reaches its catch, to the free soaker (alive,
 holding the soak colour, no Vortex of the other colour running) who gets there first.
 `twin valkyr soak orb` walks there forced and stands; a resting orb has no path yet.
@@ -361,9 +376,10 @@ lust ready.
 - Nobody catches in an orb cover window; Aura Mastery and Divine Guardian only soften a blast, and
   Aura Mastery on Dark orbs needs the Shadow Resistance Aura holder to know it, while the resist
   election (`RaidResistAura`) gives fire the Aura Mastery paladin first.
-- The soak slots sit on the stack's inward side only, and a catch on the tank side mostly falls
-  inside 7 yd of the tank not holding the soak colour, so an orb from the rim behind the portal goes
-  uncaught into the stack.
+- A soak-colour orb whose path runs within 7 yd of the tank not holding the soak colour from its
+  stalker on has no clear catch and reaches the stack unless it meets a holder of that colour.
+- The wall soaker's Vortex walk, 50 yd to the nearest other-colour portal (36 to click reach,
+  4.3 s), leaves about 1 s of a heroic cast; Nitro Boosts fire on it where equipped.
 - Humans hold no job and no interrupt duty: there is no `PlayerbotAI` to ask. A human tank keeps his
   twin where he likes, out of the camps.
 - A lone tank can't truly hold both: Light DPS deal half on Fjola, and a Pact still pulls the other
@@ -399,17 +415,19 @@ running, then counts by mechanic and job (`--deaths`); every Vortex and Pact wit
 and camp before and after, the Pact's answer (`easy`, `swap`, `brute`), the colour changes by job, the
 soakers' walk out from the cast and back from its end, and the camp move with the stack's median time
 to its new stand (`--specials`); each bot's settled time within 2.5 and 1 yd of its stand (camp moves
-and soak jobs left out), by job, and each `tv.soak` job `caught`, `missed` or `away`, and Nitro uses
-(`--stack`); per bot, time without an essence and swaps under the `tv.essence` reason, each essence
-click's reach and whether it landed, and per Vortex who held its colour, who ate ticks, and the swap
-back and the walk to the stand (`--essence`); each Touch (`--touch`); each Pact's shield, break,
-kicks, outcome, the raid's colour before and after, duty and lust (`--pact`); Unleashed per bot, each
-blast by its source orb with the jobs it hit and the jobs that absorbed it, read `soaked`, `on stack`
-or `elsewhere` for a soak-colour orb and `stack caught` for a raid-colour one, the soak-colour orbs
-that came within 8 yd of the stack point by outcome, and Empowered uptime by job (`--orbs`); each
-`tv.cover` window with the special or move it opened in, its Aura Mastery and Divine Sacrifice casts
-with the caster's `toc.aura`, and each harmful blast on the stack inside it, under Aura Mastery on
-the orbs' aura or not and its bots under Divine Guardian (`--cover`); each twin's time on her
+and soak jobs left out), by job, and each `tv.soak` job `caught`, `missed` or `away`, the wall
+slot's soaker's apart, and Nitro uses (`--stack`); per bot, time without an essence and swaps under
+the `tv.essence` reason, each essence click's reach and whether it landed, and per Vortex who held its
+colour, who ate ticks, and the swap back and the walk to the stand (`--essence`); each Touch
+(`--touch`); each Pact's shield, break, kicks, outcome, the raid's colour before and after, duty and
+lust (`--pact`); Unleashed per bot, each blast by its source orb with the jobs it hit and the jobs
+that absorbed it, read `soaked`, `on stack` or `elsewhere` for a soak-colour orb and `stack caught`
+for a raid-colour one, the soak-colour orbs that came within 8 yd of the stack point by outcome, all
+and by the side they came from (`wall`, behind the stack, or `inward`, where each last stood 14+ yd
+off it), and Empowered uptime by job (`--orbs`); each `tv.cover` window with the special or move it
+opened in, its Aura Mastery and Divine Sacrifice casts with the caster's `toc.aura`, and each harmful
+blast on the stack inside it, under Aura Mastery on the orbs' aura or not and its bots under Divine
+Guardian (`--cover`); each twin's time on her
 `tv.tank` tank, taunts and first victim, and each tank's first Defensive Stance or bear form
 (`--tanks`); each DPS bot's time on the twin the rule names (`--targets`). In a trace the summon
 opened, time shares count from the engage.

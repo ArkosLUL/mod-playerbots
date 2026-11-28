@@ -521,6 +521,7 @@ SOAKED_ORB, STACK_ORB, CAUGHT_ORB, AWAY_ORB, KILLER_ORB = 7101, 7102, 7103, 7104
 
 L_STACK, D_STACK = (583.4, 159.3), (583.2, 120.3)
 L_SOAK, D_SOAK = (580.3, 147.7), (571.6, 123.3)
+L_WALL = (589.0, 179.1)
 L_FTANK, D_FTANK = (590.8, 170.3), (594.2, 113.0)
 L_ETANK, D_ETANK = (594.3, 166.8), (590.7, 109.4)
 L_FJOLA, D_FJOLA = (587.3, 166.7), (590.7, 116.5)
@@ -678,9 +679,36 @@ class CampPull(unittest.TestCase):
         self.assertEqual((near[SOAKED_ORB]["outcome"], near[STACK_ORB]["outcome"]), ("soaked", "on stack"))
         self.assertAlmostEqual(near[SOAKED_ORB]["closest"], 6.7, places=3)
 
+    def test_a_soak_colour_orb_reads_the_side_it_came_from(self):
+        near = {orb["orb"]: orb["side"] for orb in vk.stack_orbs(self.trace)}
+        self.assertEqual(near, {SOAKED_ORB: "wall", STACK_ORB: "wall"})
+
+        def inward(rec):
+            if rec.get("e") != "snap":
+                return rec
+            rows = [[row[0], 2 * L_STACK[0] - row[1], 2 * L_STACK[1] - row[2], *row[3:]]
+                    if row[0] == SOAKED_ORB else row for row in rec["u"]]
+            return {**rec, "u": rows}
+
+        with tempfile.TemporaryDirectory() as folder:
+            near = {orb["orb"]: orb["side"] for orb in vk.stack_orbs(load(folder, [inward(rec) for rec in camp_pull()]))}
+        self.assertEqual(near, {SOAKED_ORB: "inward", STACK_ORB: "wall"})
+
     def test_a_soak_job_is_caught_or_lets_its_orb_away(self):
-        self.assertEqual([(job["orb"], job["outcome"]) for job in vk.soak_jobs(self.trace)],
-                         [(SOAKED_ORB, "caught"), (AWAY_ORB, "away")])
+        self.assertEqual([(job["orb"], job["outcome"], job["wall"]) for job in vk.soak_jobs(self.trace)],
+                         [(SOAKED_ORB, "caught", False), (AWAY_ORB, "away", False)])
+
+    def test_a_job_from_the_wall_slot_counts_apart(self):
+        records = [stand(0, FROST, "soak", L_WALL) if rec.get("k") == "tv.stand" and rec.get("g") == FROST
+                   and rec["t"] == 0 else rec for rec in camp_pull()]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            jobs = vk.soak_jobs(trace)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_stack(trace)
+        self.assertEqual([(job["orb"], job["wall"]) for job in jobs], [(SOAKED_ORB, True), (AWAY_ORB, False)])
+        self.assertIn("by the wall slot's soaker 1: caught 1", out.getvalue())
 
     def test_empowered_uptime_by_job(self):
         uptime = vk.empowered_uptime(self.trace)
@@ -733,6 +761,7 @@ class CampPull(unittest.TestCase):
         self.assertIn("by mechanic: Unleashed Dark 65808 1 (stack 1)", text)
         self.assertIn("camp move to dark at 0:21.500: 1 stack bot(s) on the new stand a median 5.5s later", text)
         self.assertIn("soak-colour orbs within 8 yd of the stack spot: 2 (soaked 1, on stack 1)", text)
+        self.assertIn("from the wall side 2: soaked 1, on stack 1", text)
         self.assertIn("soak jobs: 2 (caught 1, away 1)", text)
 
 

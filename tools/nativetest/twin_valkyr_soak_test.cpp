@@ -133,6 +133,30 @@ void AHeldSoakerOnItsSpotKeepsTheJob()
     CHECK(jobs[0].soaker == 10);
 }
 
+void AWallOrbPastTheTankIsCaughtFartherOut()
+{
+    Field field = StackAtOrigin();
+    field.orbs.push_back({1, {-40.0f, 0.0f}, {40.0f, 0.0f}, ORB_SPEED});
+    field.soakers.push_back({10, {-20.0f, -4.0f}, RUN_SPEED});
+    field.blockers.push_back({-13.0f, 2.5f});
+    CHECK(Plan(field).empty());
+
+    field.wall = {-1.0f, 0.0f};
+    std::vector<Job> const jobs = Plan(field);
+    CHECK(jobs.size() == 1);
+    CHECK(Near(jobs[0].spot, {-22.0f, 0.0f}));
+}
+
+void AnInwardOrbGetsNoOuterCatch()
+{
+    Field field = StackAtOrigin();
+    field.wall = {-1.0f, 0.0f};
+    field.orbs.push_back({1, {40.0f, 0.0f}, {-40.0f, 0.0f}, ORB_SPEED});
+    field.soakers.push_back({10, {22.0f, -4.0f}, RUN_SPEED});
+    field.blockers.push_back({13.0f, 2.5f});
+    CHECK(Plan(field).empty());
+}
+
 void TwoOrbsTwoSoakersTheUrgentOneFirst()
 {
     Field field = StackAtOrigin();
@@ -159,6 +183,8 @@ int main()
     TheStackItselfNeverBlocksItsOwnCatch();
     AHeldSoakerOnItsSpotKeepsTheJob();
     TwoOrbsTwoSoakersTheUrgentOneFirst();
+    AWallOrbPastTheTankIsCaughtFartherOut();
+    AnInwardOrbGetsNoOuterCatch();
     std::printf("twin_valkyr_soak_test: ok\n");
     return 0;
 }

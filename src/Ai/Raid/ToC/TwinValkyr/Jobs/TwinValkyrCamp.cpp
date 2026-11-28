@@ -43,6 +43,8 @@ constexpr float TWIN_TANK_OUT = 9.0f;
 constexpr float TWIN_TANK_SIDE = 2.5f;
 constexpr float TWIN_TANK_LEAD = 5.0f;
 constexpr float TWIN_SOAK_ARC_DEGREES = 240.0f;
+constexpr float TWIN_SOAK_WALL_OUT = 18.0f;
+constexpr float TWIN_SOAK_WALL_SIDE = 10.0f;
 constexpr size_t TWIN_SOAKERS_25 = 4;
 constexpr size_t TWIN_SOAKERS_10 = 2;
 constexpr uint32 TWIN_STAND_DEAL_MS = 1000;
@@ -91,10 +93,15 @@ float TankSide(TwinColour twin, size_t tankCount)
 
 Position SoakSlot(TwinCamp camp, size_t index, size_t count)
 {
+    if (count > 1 && index + 1 == count)
+        return CampPoint(camp, TWIN_STACK_IN - TWIN_SOAK_WALL_OUT,
+                         camp == TwinCamp::Light ? TWIN_SOAK_WALL_SIDE : -TWIN_SOAK_WALL_SIDE);
+
+    size_t const ring = count > 1 ? count - 1 : count;
     CampFrame const frame = FrameOf(camp);
     Position const stack = CampStackSpot(camp);
     float const degrees = -TWIN_SOAK_ARC_DEGREES / 2.0f +
-                          TWIN_SOAK_ARC_DEGREES * (static_cast<float>(index) + 0.5f) / static_cast<float>(count);
+                          TWIN_SOAK_ARC_DEGREES * (static_cast<float>(index) + 0.5f) / static_cast<float>(ring);
     float const angle = degrees * static_cast<float>(M_PI) / 180.0f;
     float const along = TwinValkyrSoakPlanner::TWIN_SOAK_RING * std::cos(angle);
     float const side = TwinValkyrSoakPlanner::TWIN_SOAK_RING * std::sin(angle);

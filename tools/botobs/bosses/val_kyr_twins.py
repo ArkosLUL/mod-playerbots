@@ -8,15 +8,16 @@ targets.
                                         mechanic and job
     val_kyr_twins.py <file> --specials  every Vortex and Pact: the raid's colour and camp before and after, who
                                         swapped, the soakers' walk out and back, the camp move
-    val_kyr_twins.py <file> --stack     how tight the stack held, each bot's time on its stand, the soak jobs
+    val_kyr_twins.py <file> --stack     how tight the stack held, each bot's time on its stand, the soak jobs, the
+                                        wall slot's apart
     val_kyr_twins.py <file> --essence   time without an essence, swaps by reason, each essence click's reach, who
                                         ate each Vortex, how fast the raid swapped back and got to its stand
     val_kyr_twins.py <file> --touch     every Touch: how long it stayed up, what it cost the raid, the touched
                                         bot's clicks
     val_kyr_twins.py <file> --pact      every Twin's Pact: shield, break, kicks, outcome, the raid's answer, duty, lust
     val_kyr_twins.py <file> --orbs      Unleashed hits taken or absorbed, each blast by job, soak-colour orbs on the
-                                        stack against those soaked, raid-colour orbs the stack caught, Powering Up
-                                        and Empowered
+                                        stack against those soaked, by the side they came from, raid-colour orbs the
+                                        stack caught, Powering Up and Empowered
     val_kyr_twins.py <file> --cover     each window the soakers left the stack uncovered (`tv.cover`), the Aura
                                         Mastery and Divine Sacrifice casts in it, the harmful blasts on the stack
     val_kyr_twins.py <file> --tanks     who each twin hit, taunts, where the twins stood, who she took first, when
@@ -139,6 +140,8 @@ PORTALS = {
 ORB_TRIGGER_YD = radius("TWIN_ORB_TRIGGER_RADIUS")
 ORB_BLAST_YD = radius("TWIN_ORB_BLAST_RADIUS")
 SOAK_THREAT_YD = radius("TWIN_SOAK_THREAT")
+WALL_ENTRY_YD = radius("TWIN_SOAK_WALL_FIRST")
+TANK_LINE_YD = radius("TWIN_STACK_IN") + radius("TWIN_TANK_OUT")
 # TWIN_STAND_UNPARK: a bot this close to its stand doesn't walk back
 STAND_YD = radius("TWIN_STAND_UNPARK")
 TIGHT_YD = radius("TWIN_STAND_PARK")
@@ -649,7 +652,10 @@ def soak_jobs(trace: Trace, jobs: Jobs | None = None) -> list[dict]:
                 outcome = "caught" if soaker in blast["absorbed"] and not blast["hit"] else "missed"
             else:
                 outcome = "away"
-            out.append({"soaker": soaker, "orb": orb, "t": low, "end": high, "outcome": outcome})
+            _, slot = jobs.stand(soaker, low)
+            stack = jobs.stack_spot(low)
+            wall = slot is not None and stack is not None and wall_side(slot, stack, TANK_LINE_YD)
+            out.append({"soaker": soaker, "orb": orb, "t": low, "end": high, "outcome": outcome, "wall": wall})
     return sorted(out, key=lambda job: job["t"])
 
 
@@ -682,6 +688,10 @@ def show_stack(trace: Trace) -> None:
     outcomes = collections.Counter(job["outcome"] for job in soaks)
     print(f"\n  soak jobs: {len(soaks)}" + (" (" + ", ".join(f"{outcome} {count}" for outcome, count
                                                          in outcomes.most_common()) + ")" if soaks else ""))
+    walls = collections.Counter(job["outcome"] for job in soaks if job["wall"])
+    if walls:
+        print(f"    by the wall slot's soaker {sum(walls.values())}: "
+              + ", ".join(f"{outcome} {count}" for outcome, count in walls.most_common()))
     print(f"  Nitro Boosts on Vortex walks: {len(notes(trace, 'tv.nitro'))}")
     print(f"  settled leaves out {MOVE_GRACE_MS // 1000} s after each camp change and a soaker's time on a job")
 
@@ -1164,6 +1174,12 @@ def blast_outcome(blast: dict) -> str:
     return "elsewhere"
 
 
+def wall_side(point, stack, beyond: float = 0.0) -> bool:
+    out = (stack[0] - ARENA_CENTER[0], stack[1] - ARENA_CENTER[1])
+    span = math.hypot(*out)
+    return span > 0 and ((point[0] - stack[0]) * out[0] + (point[1] - stack[1]) * out[1]) / span > beyond
+
+
 def stack_orbs(trace: Trace, samples: Samples | None = None, jobs: Jobs | None = None) -> list[dict]:
     samples = samples or Samples(trace)
     jobs = jobs or Jobs(trace)
@@ -1172,19 +1188,22 @@ def stack_orbs(trace: Trace, samples: Samples | None = None, jobs: Jobs | None =
     out = []
     for entry, colour in ORB_COLOUR.items():
         for guid in sorted(guids_of_entry(trace, entry)):
-            closest = None
+            near = []
             for when, row in samples.track(guid, engage, end):
                 if row[5] <= 0 or soak_colour(jobs.camp_at(when)) != colour:
                     continue
                 spot = jobs.stack_spot(when)
-                if spot is None:
-                    continue
-                gap = dist2(row[1:3], spot)
-                closest = gap if closest is None else min(closest, gap)
-            if closest is None or closest > SOAK_THREAT_YD:
+                if spot is not None:
+                    near.append((dist2(row[1:3], spot), tuple(row[1:3]), spot))
+            if not near:
                 continue
+            index = min(range(len(near)), key=lambda at: near[at][0])
+            if near[index][0] > SOAK_THREAT_YD:
+                continue
+            came = next((sample for sample in reversed(near[:index]) if sample[0] >= WALL_ENTRY_YD), near[0])
             blast = blasts.get(guid)
-            out.append({"orb": guid, "colour": colour, "closest": closest,
+            out.append({"orb": guid, "colour": colour, "closest": near[index][0],
+                        "side": "wall" if wall_side(came[1], came[2]) else "inward",
                         "outcome": blast_outcome(blast) if blast else "none"})
     return out
 
@@ -1253,6 +1272,11 @@ def show_orbs(trace: Trace) -> None:
     tally = collections.Counter(orb["outcome"] for orb in near)
     print(f"\n  soak-colour orbs within {SOAK_THREAT_YD:g} yd of the stack spot: {len(near)}"
           + (" (" + ", ".join(f"{outcome} {count}" for outcome, count in tally.most_common()) + ")" if near else ""))
+    for side in ("wall", "inward"):
+        mine = collections.Counter(orb["outcome"] for orb in near if orb["side"] == side)
+        if mine:
+            print(f"    from the {side} side {sum(mine.values())}: "
+                  + ", ".join(f"{outcome} {count}" for outcome, count in mine.most_common()))
 
     uptime = empowered_uptime(trace, jobs)
     if uptime:
@@ -1600,8 +1624,8 @@ SECTIONS = (
     ("touch", "every Touch, how long it stayed up, the raid damage meanwhile, the touched bot's clicks",
      show_touch),
     ("pact", "every Pact: shield, break, kicks, outcome, the raid's answer, interrupt duty, lust", show_pact),
-    ("orbs", "Unleashed taken or absorbed, each blast by job, soak-colour orbs at the stack, raid-colour orbs"
-     " the stack caught, Powering Up, Empowered", show_orbs),
+    ("orbs", "Unleashed taken or absorbed, each blast by job, soak-colour orbs at the stack by the side they"
+     " came from, raid-colour orbs the stack caught, Powering Up, Empowered", show_orbs),
     ("cover", "each window the soakers left the stack uncovered, its Aura Mastery and Divine Sacrifice casts,"
      " the harmful blasts on the stack inside it", show_cover),
     ("tanks", "each twin's victim against her tv.tank, taunts, distances, her first victim, the tanks' stance or"
