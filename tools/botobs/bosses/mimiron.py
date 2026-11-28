@@ -112,6 +112,7 @@ FLEE_NOTE_LAG_MS = 50
 # Unit::GetMeleeRange against VX-001: its combat reach of 8, a player's 1.5, plus 4/3.
 MELEE_RANGE = 10.83
 FUSE_MS = 10000
+BOMB_STORM_MS = FUSE_MS + 6000
 # 64623's 2 s cast plus the flight to the node it picked.
 LANDING_MS = 6000
 # In casting range of VX-001 centre to centre: AiPlayerbot.SpellDistance 28.5, its 8 yd reach, a
@@ -814,7 +815,9 @@ def bomb_rows(trace: Trace) -> list[dict]:
     for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
         found = SLOT.match(str(rec.get("txt", "")))
         if found and found.group(1) == P2_MELEE_SLOT and int(found.group(3)) > 1:
-            clumps[rec["g"]].append((rec["t"], float(found.group(4)), float(found.group(5))))
+            clumps[rec["g"]].append((rec["t"], float(found.group(4)), float(found.group(5)),
+                                     clump_of(int(found.group(2)), int(found.group(3)))))
+    melee_bursts = melee_burst_rows(trace, burst_rows(trace))
 
     sampled = {}
     for index, snap in enumerate(samples.snaps):
@@ -831,7 +834,8 @@ def bomb_rows(trace: Trace) -> list[dict]:
         row = {"t": when, "seen": None, "spot": None, "inside": collections.Counter(), "moving": 0.0,
                "casting": 0.0, "out_of_reach": 0, "hits": 0, "escapes": 0, "short_stand": 0,
                "short_clearance": 0, "walk_ins": collections.Counter(), "vx_moved": 0.0, "wide": 0,
-               "wide_hits": 0, "sides": collections.Counter(), "fire_sweeps": 0}
+               "wide_hits": 0, "sides": collections.Counter(), "fire_sweeps": 0,
+               "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0}
         rows.append(row)
         first = min((found for found in sampled.values() if when <= found[0] <= when + LANDING_MS),
                     default=None)
@@ -892,13 +896,19 @@ def bomb_rows(trace: Trace) -> list[dict]:
                 row["escapes"] += 1
                 row["short_stand"] += landed < BOMB_STAND
                 row["short_clearance"] += landed < BOMB_CLEARANCE
-                side = escape_side(trace, samples, vx, wedge, clumps, spans, rec)
-                if side:
+                landed = escape_side(trace, samples, vx, wedge, clumps, spans, rec)
+                if landed:
+                    side, clump, off_back = landed
                     row["sides"][side] += 1
+                    row["bearings"][clump].append(off_back)
+        if phase_at(spans, when).startswith("P2"):
+            storm = [burst for burst in melee_bursts if seen <= burst["t"] <= seen + BOMB_STORM_MS]
+            row["storm_casts"] = len(storm)
+            row["storm_both"] = sum(1 for burst in storm if len(burst["clumps"]) == 2)
     return rows
 
 
-def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -> str | None:
+def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -> tuple[str, str, float] | None:
     if trace.role(rec["g"]) not in ("melee", "tank") or not phase_at(spans, rec["t"]).startswith("P2"):
         return None
     units = samples.before(rec["t"])
@@ -907,15 +917,28 @@ def escape_side(trace: Trace, samples: Samples, vx, wedge, clumps, spans, rec) -
     centre = wedge_centre(wedge, units, boss, rec["t"]) if boss else None
     if centre is None or not held:
         return None
-    if on_wedge_half((rec["x"], rec["y"]), boss, centre):
-        return "wedge"
     back = centre + math.pi
+    bearing = math.atan2(rec["y"] - boss[2], rec["x"] - boss[1])
+    off_back = math.degrees((bearing - back + math.pi) % (2 * math.pi) - math.pi)
+    clump = held[-1][3]
+    if on_wedge_half((rec["x"], rec["y"]), boss, centre):
+        return "wedge", clump, off_back
     own = math.atan2(held[-1][2] - boss[2], held[-1][1] - boss[1])
     other = 2.0 * back - own
-    bearing = math.atan2(rec["y"] - boss[2], rec["x"] - boss[1])
     if abs((bearing - other + math.pi) % (2 * math.pi) - math.pi) < CLUMP_SCREEN_HALF:
-        return "other clump"
-    return "own side"
+        return "other clump", clump, off_back
+    return "own side", clump, off_back
+
+
+def clump_spread(bearings: dict[str, list[float]]) -> tuple[float, float, float] | None:
+    if not bearings.get("a") or not bearings.get("b"):
+        return None
+    means = []
+    for clump in ("a", "b"):
+        values = [math.radians(value) for value in bearings[clump]]
+        means.append(math.degrees(math.atan2(sum(math.sin(value) for value in values),
+                                             sum(math.cos(value) for value in values))))
+    return means[0], means[1], abs((means[0] - means[1] + 180.0) % 360.0 - 180.0)
 
 
 def show_bomb(trace: Trace) -> None:
@@ -941,6 +964,12 @@ def show_bomb(trace: Trace) -> None:
         if row["sides"] or row["fire_sweeps"]:
             sides = ", ".join(f"{side} {row['sides'][side]}" for side in ("own side", "other clump", "wedge"))
             print(f"            phase 2 melee and tank escape legs: {sides}; fire sweeps {row['fire_sweeps']}")
+        spread = clump_spread(row["bearings"])
+        if spread or row["storm_casts"]:
+            apart = (f"clump escapes a {spread[0]:+.0f}, b {spread[1]:+.0f} deg off VX-001's back,"
+                     f" {spread[2]:.0f} apart; " if spread else "")
+            print(f"            {apart}melee-carried bursts in the {BOMB_STORM_MS // 1000} s from the bomb"
+                  f" {row['storm_casts']}, both clumps in {row['storm_both']}")
         if row["wide"] or row["wide_hits"]:
             print(f"            escape legs past {BOMB_WIDE_DEG} deg off straight away {row['wide']},"
                   f" blast hits on a bot whose last escape was one {row['wide_hits']}")
@@ -952,7 +981,8 @@ def show_bomb(trace: Trace) -> None:
           f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts; a phase 2"
           f" escape leg lands on the wedge's half of VX-001, within 45 deg of the other p2melee clump's bearing"
           f" or on its own side, and a fire sweep is a 'frostbomb fire ok' note, an escape that kept its sector"
-          f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts")
+          f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts; a clump's escapes are the"
+          f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg")
 
 
 # ---------------------------------------------------------------------------------------------- slots
