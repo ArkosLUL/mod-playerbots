@@ -2932,8 +2932,10 @@ def bang_cycles(trace: Trace) -> list[dict]:
 
 def under_cycles(trace: Trace) -> list[dict]:
     """Per Big Bang with an under-star: the stars any plan marked `u` for it, their releases, focus switches between
-    them (other stars skipped), each one's health at the cast, and `band`, the health then that dies in the window."""
+    them (other stars skipped), each one's health at the cast, `band`, the health then that dies in the window, and
+    `died`, each dead one's `(t, ms from this Big Bang's hit, raid deaths to it)`."""
     def build(trace: Trace) -> list[dict]:
+        deaths = {row["star"]: row for row in star_rows(trace) if row["star"]}
         drops = []
         for rec in sorted(notes(trace, "algalon.underdrop"), key=lambda rec: rec["t"]):
             why, counter, health, to_cast = parse_underdrop(rec.get("txt"))
@@ -2958,15 +2960,19 @@ def under_cycles(trace: Trace) -> list[dict]:
             band = ((cast["end"] - UNDER_LEAD_MS - cast["start"]) / 1000.0,
                     (cast["end"] + UNDER_TAIL_MS - cast["start"]) / 1000.0 + 1.0) if cast else None
             at_cast = {}
+            died = {}
             for counter in stars:
                 guid = star_by_counter(trace).get(counter)
                 found = samples_of(trace).row(guid, cast["start"]) if cast and guid else None
                 if found and alive(found) and samples_of(trace).present(guid, cast["start"]):
                     at_cast[counter] = found[5]
+                death = deaths.get(guid) if guid else None
+                if death and cast:
+                    died[counter] = (death["t"], death["t"] - cast["end"], death["killed"])
             out.append({"n": cycle["n"], "stars": sorted(stars), "releases": releases,
                         "visited": len({counter for _, counter in held}), "switches": len(switches),
                         "first_switch": switches[0] if switches else None, "cast": cast["start"] if cast else None,
-                        "band": band, "at_cast": at_cast})
+                        "band": band, "at_cast": at_cast, "died": died})
         return out
     return cached(trace, "_algalon_under_cycles", build)
 
@@ -3331,6 +3337,9 @@ def show_under_cycles(trace: Trace) -> None:
             band = cycle["band"]
             where = (f"; at the cast {health:.1f}%, band {band[0]:.1f}..{band[1]:.1f}%"
                      if health is not None and band else "")
+            death = cycle["died"].get(counter)
+            if death:
+                where += f"; went off {clock(death[0])}, {death[1] / 1000:+.1f} s from the hit, {death[2]} dead"
             print(f"      {counter_label(trace, counter)}: {release_label(drop) if drop else 'not released'}{where}")
             for row in under_splash(trace):
                 if row["n"] == cycle["n"] and row["counter"] == counter:
