@@ -16,6 +16,7 @@
 
 #include "AnubarakCommon.h"
 #include "AnubarakHands.h"
+#include "AnubarakHealing.h"
 #include "AnubarakPhases.h"
 #include "AnubarakSideTanks.h"
 #include "BossAuraTriggers.h"
@@ -61,7 +62,6 @@ constexpr uint32 ANUBARAK_SPIKE_LIFE_MS = 64700;
 constexpr uint32 ANUBARAK_LAST_KITE_SUBMERGE = 3;
 constexpr uint32 ANUBARAK_HAND_KEEP_SUBMERGE = 2;
 constexpr uint32 ANUBARAK_HAND_SPARE_TAIL_MS = 10000;
-constexpr int32 ANUBARAK_EMERGE_BEAR_MS = 10000;
 
 constexpr float ANUBARAK_KITE_BOOST_HAND_S = 0.5f;
 constexpr float ANUBARAK_KITE_BOOST_HAND_MAX_S = 2.0f;
@@ -1094,11 +1094,21 @@ bool AnubarakMainTankKeepsBear(PlayerbotAI* botAI)
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     AnubarakState const* state =
         bot && bot->getClass() == CLASS_DRUID && AnubarakEngaged(botAI) ? StateOf(botAI) : nullptr;
-    if (!state || state->phaseValue != AnubarakPhase::Submerged || bot->GetGUID() != state->mainTank)
+    return state && state->phaseValue != AnubarakPhase::None && bot->GetGUID() == state->mainTank &&
+           !GetAnubarakBattleResTarget(botAI);
+}
+
+bool AnubarakMainTankBearDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->IsAlive() || bot->HasAura(SPELL_MARK) || !AnubarakMainTankKeepsBear(botAI))
         return false;
 
-    int32 const toEmerge = static_cast<int32>(state->submergedMs + ANUBARAK_SPIKE_LIFE_MS - getMSTime());
-    return toEmerge <= ANUBARAK_EMERGE_BEAR_MS;
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form == FORM_BEAR || form == FORM_DIREBEAR)
+        return false;
+
+    return botAI->CanCastSpell("dire bear form", bot) || botAI->CanCastSpell("bear form", bot);
 }
 
 bool AnubarakDemonicCircleDue(PlayerbotAI* botAI)

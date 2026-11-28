@@ -27,7 +27,8 @@ replay's starts, each kite's anub.kitepred and anub.kitepath and its first hazar
 pick per side, the side tanks' Expose Weakness and anub.p3wave, a twentieth each speed boost against the spike's
 speed and its pick's +boost@ second, the standby escort at the claim, the spike's next leg past a patch, the
 healers' phase 3 mana and mana cooldowns and the melee on a burrower no tank holds, a twenty-first the kiter
-closing on a spike no faster than itself and a tank's form or stance lost while he is up, a twenty-second the push
+closing on a spike no faster than itself and a tank's form or stance lost while he is up or missing at an emerge, a
+twenty-second the push
 per phase 1, a ranged bot's capped rows, the kite patches and Hands per submerge, the warlock and mage top ups, a
 scarab victim's stacks and kite seconds and phase 3's heals by kind, Light's uptime and water totems, the first
 one again phase 3's race against the swarm and the bot tanks at the engage, a twenty-third the move swings, the
@@ -5512,8 +5513,9 @@ def closing_pull() -> list[dict]:
     """A 25H pull, phase 2 from 10 s and P1b from 40 s. Fel's mark from 12 s closes on a base speed spike twice,
     ending 33.5 yd off and then 9 yd off, and on the top speed spike. Bulwark's Righteous Fury drops at 3 s with no
     act row and at his death at 50 s, Felesta's Frost Presence at 5 s for unholy presence with a PREREQ row too
-    early to count, a melee warrior's Defensive Stance at 6 s, and Ecoterrorist's Dire Bear Form while he is down
-    and at 45 s for caster form, run for anubarak innervate healer, 1.2 s before his death."""
+    early to count, a melee warrior's Defensive Stance at 6 s, and Ecoterrorist's Dire Bear Form while he is down,
+    back 1.5 s after the emerge with one 30k hit of his before it, and at 45 s for caster form, run for anubarak
+    innervate healer, 1.2 s before his death."""
     def form(when: int, guid: int, spell: int, removed: bool) -> dict:
         return aura(when, guid, spell, removed, guid)
 
@@ -5538,8 +5540,10 @@ def closing_pull() -> list[dict]:
         act(5003, CLDK, "unholy presence"),
         *(form(when, CLWAR, SPELL_DEFENSIVE_STANCE, removed) for when, removed in ((0, False), (6000, True))),
         *(form(when, CLBEAR, SPELL_DIRE_BEAR, removed) for when, removed in (
-            (0, False), (12000, True), (14000, False), (45000, True))),
+            (0, False), (12000, True), (41500, False), (45000, True))),
         act(12002, CLBEAR, "caster form"),
+        dmg(41000, CLBOSS, CLBEAR, 0, 30000),
+        act(41502, CLBEAR, "anubarak main tank bear form"),
         act(44700, CLBEAR, "frenzied regeneration"),
         act(44998, CLBEAR, "frenzied regeneration", "USELESS"),
         act(44999, CLBEAR, "anubarak innervate healer", "PREREQ"),
@@ -5588,6 +5592,17 @@ class ClosingPull(unittest.TestCase):
                           (5000, CLDK, SPELL_FROST_PRESENCE, "P1", "unholy presence", None, 8000, None),
                           (45000, CLBEAR, SPELL_DIRE_BEAR, "P1b", "caster form", "anubarak innervate healer", None,
                            46200)])
+
+    def test_a_tank_out_of_its_form_at_an_emerge_reads_when_it_came_back_and_his_hits_before(self):
+        self.assertEqual([(row["t"], row["guid"], row["spell"], row["phase"], row["back"],
+                           (row["act"] or {}).get("a"), row["died"], row["hits"], row["taken"])
+                          for row in ab.emerge_forms(self.trace)],
+                         [(40000, CLBEAR, SPELL_DIRE_BEAR, "P1b", 41500, "anubarak main tank bear form", None, 1,
+                           30000)])
+        self.assertIn("  each emerge with a living tank out of the form or stance it held before, when and by which"
+                      " act row it came back:\n"
+                      "     0:40.000 Ecoterrorist   P1b   Dire Bear Form   back after 1.5 s by anubarak main tank"
+                      " bear form; his hits on it meanwhile 1, 30,000\n", self.text(ab.show_tanks))
 
     def test_the_tank_section_prints_each_one(self):
         self.assertIn("\n  a tank's form or stance lost while he was up, deaths left out, with the act row within 0.5 s"

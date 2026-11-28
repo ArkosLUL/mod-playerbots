@@ -50,6 +50,8 @@ bool AnubarakBurrowerLeadTrigger::IsActive()
 
 bool AnubarakKiteCatDropTrigger::IsActive() { return AnubarakKiteCatDropDue(botAI); }
 
+bool AnubarakMainTankBearFormTrigger::IsActive() { return AnubarakMainTankBearDue(botAI); }
+
 bool AnubarakTankNeedsRescueTrigger::IsActive()
 {
     AnubarakTankRescue rescue;

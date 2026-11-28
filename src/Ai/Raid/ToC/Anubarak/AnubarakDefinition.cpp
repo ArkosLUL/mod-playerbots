@@ -157,6 +157,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Node<AnubarakChamberTriggerDueTrigger, AnubarakSendChamberTriggerAction>(ACTION_RAID + 8);
     e.Node<AnubarakKiteCatDropTrigger, AnubarakKiteCatDropAction>(ACTION_RAID + 7.5f);
     e.Node<AnubarakSideTankDeadTrigger, AnubarakBattleResSideTankAction>(ACTION_RAID + 7);
+    e.Node<AnubarakMainTankBearFormTrigger, AnubarakMainTankBearFormAction>(ACTION_RAID + 6.8f);
     e.Node(
         AnubarakSideTankNeedsDefensiveTrigger::Name,
         [](PlayerbotAI* botAI) -> Trigger* { return new AnubarakSideTankNeedsDefensiveTrigger(botAI); },
@@ -284,7 +285,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak kite sprint reserve", Role::Any, AnubarakKiteSprintKept, 0, {"sprint", "dash"});
     e.Block("anubarak kite cat hold", Role::Any, AnubarakKiteCatHeld, 0,
             {"caster form", "bear form", "dire bear form", "tree of life", "moonkin form"});
-    e.Block("anubarak emerge bear hold", Role::Any, AnubarakMainTankKeepsBear, 0, {"caster form"});
+    e.Block("anubarak main tank bear hold", Role::Any, AnubarakMainTankKeepsBear, 0, {"caster form"});
     e.Block("anubarak main tank shout guard", Role::Any, AnubarakMainTankEngaged, 0,
             {"challenging roar", "challenging shout"});
     e.Block("anubarak swarm group heal guard", Role::Any, AnubarakSwarmHealing, 0,

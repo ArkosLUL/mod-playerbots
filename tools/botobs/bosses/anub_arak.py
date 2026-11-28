@@ -204,7 +204,9 @@
                                      defensive cast with the stack then, from its cast row; each tank form or
                                      stance (bear forms, Defensive Stance, Righteous Fury, Frost Presence) lost
                                      while he was up, not to a death, with the act row that dropped it, the
-                                     action it ran for and when the form came back; each tank death with the
+                                     action it ran for and when the form came back; each emerge with a living
+                                     tank out of the form or stance it held before, when and by which act row it
+                                     came back and his landed hits on it meanwhile; each tank death with the
                                      damage taken and the heals landed in the 12 s before
     anub_arak.py <file> --scarabs    the scarabs alive 0, 10, 20 and 30 s after each emerge with their targets,
                                      the main tank's Mandibles stack at the emerge, scarab lives per phase, per
@@ -8680,6 +8682,62 @@ def form_drop_text(row: dict) -> str:
     return text + f"; back after {(row['back'] - row['t']) / 1000:.1f} s"
 
 
+def emerge_forms(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Each tank alive at an emerge, the start of a phase 1 after a submerge, whose last TANK_FORMS record before
+    it was a removal: `back` when a form went on again, `act` the OK act row nearest that within FORM_ACT_MS,
+    `died` its death before that, and his landed hits on it and their damage from the emerge to the first of
+    those or the phase's end."""
+    samples = samples or Samples(trace)
+    boss = boss_guid(trace)
+    forms = sorted((rec for rec in trace.of("aura")
+                    if rec.get("sp") in TANK_FORMS and trace.role(rec.get("d")) == "tank"), key=lambda rec: rec["t"])
+    deaths: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("death"):
+        deaths[rec.get("g")].append(rec["t"])
+    acts: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("vd") == "OK":
+            acts[rec.get("g")].append(rec)
+    hits: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if boss is not None and rec.get("s") == boss and rec.get("a", 0) > 0:
+            hits[rec.get("d")].append(rec)
+    out = []
+    for start, stop, phase, label in phase_spans(trace):
+        if phase != 1 or label == "P1":
+            continue
+        for guid in sorted({rec.get("d") for rec in forms}):
+            before = [rec for rec in forms if rec.get("d") == guid and rec["t"] < start]
+            row = samples.recent(guid, start)
+            if not before or not before[-1].get("r") or row is None or row[5] <= 0:
+                continue
+            back = next((rec["t"] for rec in forms if rec.get("d") == guid and not rec.get("r")
+                         and rec["t"] >= start), None)
+            died = min((dead for dead in deaths[guid] if dead >= start), default=None)
+            if died is not None and back is not None and back > died:
+                back = None
+            end = min(when for when in (back, died, stop) if when is not None)
+            near = [] if back is None else [act for act in acts[guid] if abs(act["t"] - back) <= FORM_ACT_MS]
+            landed = [rec for rec in hits[guid] if start <= rec["t"] <= end]
+            out.append({"t": start, "guid": guid, "spell": before[-1]["sp"], "phase": label, "back": back,
+                        "act": min(near, key=lambda act: abs(act["t"] - back), default=None),
+                        "died": died if died is not None and died <= end else None,
+                        "hits": len(landed), "taken": sum(rec.get("a", 0) for rec in landed)})
+    return out
+
+
+def emerge_form_text(row: dict) -> str:
+    if row["back"] is not None:
+        act = row["act"]
+        text = f"back after {(row['back'] - row['t']) / 1000:.1f} s" + (
+            f" by {act.get('a')}" if act else f", no OK act row within {FORM_ACT_MS / 1000:.1f} s")
+    elif row["died"] is not None:
+        text = f"dead {(row['died'] - row['t']) / 1000:.1f} s later, not back"
+    else:
+        text = f"not back by the end of {row['phase']}"
+    return text + f"; his hits on it meanwhile {row['hits']}, {row['taken']:,}"
+
+
 def magic_on_side_tank(row: dict) -> bool:
     """A magic-only defensive on a side tank before the swarm: burrowers hit physical."""
     return row["side"] is not None and row["spell"] in MAGIC_ONLY_DEFENSIVES and not row["phase"].startswith("P3")
@@ -8996,6 +9054,13 @@ def show_tanks(trace: Trace) -> None:
     for row in drops:
         print(f"    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['phase']:5}"
               f" {TANK_FORMS[row['spell']]:16} {form_drop_text(row)}")
+
+    emerges = emerge_forms(trace, samples)
+    print("  each emerge with a living tank out of the form or stance it held before, when and by which act row it"
+          " came back:" + ("" if emerges else " none"))
+    for row in emerges:
+        print(f"    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['phase']:5}"
+              f" {TANK_FORMS[row['spell']]:16} {emerge_form_text(row)}")
 
     deaths = tank_deaths(trace, samples)
     if not deaths:
@@ -10521,7 +10586,8 @@ SECTIONS = (
      " tank's and the main tank's long defensives outside phase 3 at half health or more, the main tank's phase 3"
      " defensives cast with another of its own still up and its health then, the vetoes of the main tank defensive keep, the swarm"
      " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
-     " while he was up with the act row that dropped it, each tank death with the damage and heals before it,"
+     " while he was up with the act row that dropped it, each emerge with a tank out of its form, when it came"
+     " back and his hits on it meanwhile, each tank death with the damage and heals before it,"
      " its last anub.defensive, its highest health in the 6 s before and a side tank's last long defensives",
      show_tanks),
     ("scarabs", "scarabs alive after each emerge and their targets, the main tank's Mandibles stack then, scarab"
