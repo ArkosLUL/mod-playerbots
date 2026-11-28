@@ -1727,7 +1727,9 @@ is up and it sits 65° or more off Yogg, the arc the gaze node angles for; with 
 **Under 12% of Yogg the ranged drop the Guardians for him, by the user's choice**
 (`ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT`, `YoggSaronPhase3Burn`, `yogg.burn`): with 79-86% of their damage on
 Guardians over 30% he fell ~0.12%/s, and four wipes ended at 3.6-9.7% with the tanks dead 11-93 s after he
-crossed 12%. Any Keepers; the gaze exception and the tentacle tiers above him stay.
+crossed 12%. Any Keepers; the gaze exception and the tentacle tiers above him stay. **The kill is decided by
+then**: Freya-only, every kill in 60 pulls crossed 12% by +150 s into phase 3, and none of the 36 crossing
+later or never killed; the 10 wipes that crossed in time lost their first tank at +132-195 s.
 **A beacon-healed one (64486 / 64468) is fair game, by the user's choice**, though most of the damage heals
 back: skipped, three full ones sat on the tanks for the 20 s heal and killed a tank. Pets on the Guardian
 left are stopped so they follow the owner.
@@ -2038,11 +2040,14 @@ switch onto a tank of a Guardian on no tank (a raider, a pet or none) by the lig
 then per tank its heavier takes and how many came with the lighter tank's taunt cooling (`PILE_SHARE_KITS`,
 the taunts `YoggSaronTankTauntReady` reads).
 
-**So the ranged even the piles by damage, by the user's choice** (`YoggSaronPile::HitsFirst`, native test):
+**The ranged hit the heavier pile first, by the user's choice** (`YoggSaronPile::HitsFirst`, native test):
 without Thorim a phase 3 ranged bot picks its next Guardian from the heaviest pile by `YoggSaronPileWeight`,
 lowest health within it, still held outright and only to the 30% floor, so Yogg loses nothing. With Thorim
-lowest-first stays: Titanic Storm kills each one reaching Weakened. Lowest-first already put 66% of ranged
-Guardian damage on the heavier pile (30 pulls, 50-82%), which holds more Guardians over the floor.
+lowest-first stays: Titanic Storm kills each one reaching Weakened. It raised the heavier pile's share of
+ranged Guardian damage from 66% (lowest-first) to 72.5% (30 pulls each) and **evened nothing**: weight ratio
+1.5× both times, the paladin or warrior heavier in 29 of 30. The gap is head count, 3.4 Guardians against 1.8
+to the first tank death, and without Thorim none dies: even at the floor (6.4 each) 3.4 weigh 21.8 against
+the lighter pile's mean 18.2. Nor does evenness decide the pull: kills had less even piles than wipes.
 `yogg.p3pile`: each new pick, `heavier` where the order moved it off the lowest one, else `lowest`.
 `--phase3` `ranged by pile`: ranged damage into Guardians to the first tank death by the side of the pile each
 step's target sat on (heavier, tied, lighter, alone, off a pile), and the picks.
