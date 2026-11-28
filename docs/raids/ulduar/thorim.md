@@ -34,8 +34,8 @@ more DPS instead. An empty roster (the raid still zoning in) latches nothing. As
 `GetMainTankGuid` reads empty: its fallback
 only sees tanks already alive in the instance, so a split latched then sends the only tank down the
 corridor. A late arrival with no entry counts as arena, the side that cannot wipe the raid by being
-short. The split is struck before the pull, when RaidObs has no session, so it is noted again once one
-opens (`squadsNoted`).
+short. The split is struck at the pull, possibly before RaidObs opens a session, so it is noted once
+one opens (`squadsNoted`).
 
 **The quota is a measurement.** About 3.87 M of gated corridor health stands between the pull and
 phase 2, and ten gauntlet bots measured **23,430 dps** (7 DPS-role bots at ~3,075 each, against 4,214
@@ -66,9 +66,10 @@ returns early unless `ThorimSplitActive`**, so the 30 yd leash never sees the ph
 `ThorimArenaLeashAction` walks a bot to its own anchor spot, or every fence trip collapses the
 formation; the centre is the fallback, never the nearest box edge, where a rounding error is a wipe. It
 also strips the bot's non-combat `follow master` (`thorim.followstripped`), since a master walking off
-down the corridor is the usual cause; the wipe reset keeps that record and the reset action hands
-`follow master` back before dropping it (a tick never changes strategies), or an arena bot never follows
-anyone after the kill.
+down the corridor is the usual cause. The fight-end reset keeps that record, and between pulls the
+reset row hands `follow master` back before dropping it (a tick never changes strategies), or an arena
+bot never follows anyone again. **Known-open:** once Thorim is `DONE` that row is shut, so a bot still
+stripped at the kill keeps no `follow master`.
 
 **A fence is not a formation.** Left with only the leash, the squad diffuses outward until parked
 against the east edge at x ≈ 2165, the gateway. East is the worst drift:
@@ -113,24 +114,22 @@ own threat list and matches the localized name, so a bot on an add goes blind to
 capped at `Playerbots.SightDistance` 100 (~110 effective with the boss's bounding radius): the balcony
 trigger was active at **102.2-106.8 yd** and useless at **110.9-113.1**, and the upper hallway is
 100-145 yd from Thorim's platform, so all 20 Thorim entry points went blind once the squad climbed the
-ramp. A range-free handle re-opens `ThorimEncounterStateIsStale`, which once recorded **178 spurious
-resets during a single Hodir pull**, hence its `NearThorimEncounter` gate. Distance alone cannot tell
-the wing from Hodir's room (136-176 yd from the arena centre, against a corridor out to 126): below
-`ULDUAR_THORIM_WING_MAX_Z` (425) height separates them (gauntlet z 412, arena 420, Hodir 433), and the
-ramp and hallway above it, reaching 177 yd out, are a box (x 2100-2205, y −455..−280, z < 450); Hodir
-is at x 1980.
+ramp. A range-free handle answers anywhere in the instance, so the tick and the jobs hold to
+`NearThorimEncounter`. Distance alone cannot tell the wing from Hodir's room (136-176 yd from the arena
+centre, against a corridor out to 126): below `ULDUAR_THORIM_WING_MAX_Z` (425) height separates them
+(gauntlet z 412, arena 420, Hodir 433), and the ramp and hallway above it, reaching 177 yd out, are a
+box (x 2100-2205, y −455..−280, z < 450); Hodir is at x 1980.
 
-**Every bot resets itself** (`resetDone`, cleared while Thorim is engaged), not the first one through
+**The fight-end reset (`OnFightEnd`, a wipe or a kill) clears every bot's entries at once**, with the
+instance-wide half (lane, split, scan caches)
 ([pitfalls](../../engine/pitfalls.md#state-does-not-cross-objects)): carried-over `ringArrived`,
 `balconyStep` and melee slots started **ten of thirteen** corridor bots on a hallway step from two
 attempts earlier, walking up the middle at x 2141 instead of the east wall at x 2151, which is also
-why `ThorimAdvanceBalconyStep` steps down before it steps up. The instance-wide half (lane, split, scan
-caches) runs once per cycle, from whichever bot resets first; per bot it would clear the split 25
-times. Stale means idle at full health after a pull: full health alone is a trap, since he watches the
-gauntlet untouched, so combat state separates the two. Before the first pull (`engagedSeen`) idle is
-no reset, or it clears the split the corridor just formed. The reset runs in the encounter tick, before
-the bot's triggers; the reset action only hands `follow master` back and returns false on purpose, so
-every node below it still runs that tick.
+why `ThorimAdvanceBalconyStep` steps down before it steps up. It writes the stripped bots into
+`resetDone` (cleared while Thorim is in combat) for the reset row, which returns false on purpose, so
+every node below it still runs that tick. Between pulls Thorim runs only the nature resistance node,
+its aspect hold and the fall rescue, within 200 yd of the arena centre (`NearThorimArena`), and the
+reset row for a bot still stripped (`ThorimFollowMasterHeld`).
 
 ## The corridor traps nothing can see
 
@@ -1196,14 +1195,13 @@ switched target twice a second all fight. Healers keep the generic pickers, sinc
 drives its wand and offensive dispels; the row only pulls a healer, or a phase 1 tank steered by `tank
 assist`, off a forbidden target.
 
-**`ThorimDpsPriorityTrigger` waits for Thorim's combat.** The `ulduar` strategy runs out of combat too
-and the gate is open between pulls, while the start pack (Behemoth, Captain, three Soldiers, Acolyte
-32886) fights itself until a player or pet damages one; then all six turn on that player and Thorim
-zone-combats the raid. Ungated, DPS bots `Attack()`ed the Acolyte, the first tier, from 2-3 s before
-the engage, opening the first three harness pulls of 2026-11-22 before DC's start step. Its spawn is
-50.6 yd from the drop at (2152, −232), inside the picker's 50 yd since `GetDistance` nets out both
-combat reaches. An in-combat filter on the pick would not do: the mock fight keeps the Behemoth,
-Captain and Soldiers in combat with each other.
+**`ThorimDpsPriorityTrigger` waits for Thorim's combat**, as the gate waits for his `IN_PROGRESS`: the
+start pack (Behemoth, Captain, three Soldiers, Acolyte 32886) fights itself until a player or pet damages
+one, then all six turn on that player and Thorim zone-combats the raid, which sets both. Ungated, DPS
+bots `Attack()`ed the Acolyte, the first tier, from 2-3 s before the engage, opening the first three
+harness pulls of 2026-11-22 before DC's start step. Its spawn is 50.6 yd from the drop at (2152, −232),
+inside the picker's 50 yd since `GetDistance` nets out both combat reaches. An in-combat filter on the
+pick would not do: the mock fight keeps the Behemoth, Captain and Soldiers in combat with each other.
 
 **Phase 1's elites outlive phase 1.** 7-9 are still standing when Thorim lands (5 Champions 0.61 M,
 7 Warbringers 0.53 M, 6 Evokers 0.41 M) and deal **113-214k** over the rest of the fight; the

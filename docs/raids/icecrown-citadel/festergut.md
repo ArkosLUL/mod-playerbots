@@ -30,10 +30,10 @@ His 2 s swing before armour and Inhaled Blight: 35.2-48.5k / 57.5-79.2k / 54.4-7
 2 s attack time).
 
 His boss state moves to `IN_PROGRESS` only once Putricide reaches his balcony point, about 7 s in, so
-the trace opens on the engage and every bot rule reads his combat, not the state, with the bot within 60
-yd of his spawn (his boundary lies 55-63 yd off it). He obeys taunt
-diminishing returns (`flags_extra` 0x80000 on all four entries). His boundary is x 4205-4325, y
-3082-3195.
+the trace opens on the engage, his gate (`FgGate`) is open and live from his combat, and every bot rule
+reads his combat, not the state, with the bot within 60 yd of his spawn (his boundary lies 55-63 yd off
+it). He obeys taunt diminishing returns (`flags_extra` 0x80000 on all four entries). His boundary is x
+4205-4325, y 3082-3195.
 
 ## Duties
 
@@ -134,7 +134,7 @@ None ever.
 - A cancelled bubble leaves the holder suppressed on his threat list until its next hit or Consecration
   tick, and his once-a-second threat check in between can hand him to the next player for a swing.
   `--tanks` shows his target runs round each bubble.
-- Humans hold no duty. Hooks, the resist aura included, answer only once he is live (about 7 s in).
+- Humans hold no duty.
 - Built clean at `623638b99` (2026-10-29); no 631 trace from a build with this stem yet.
 
 ## What a trace answers

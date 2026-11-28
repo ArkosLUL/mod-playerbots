@@ -1132,9 +1132,11 @@ arc spread walked it back, unseen in the verdict stream
 (`MimironResetEncounterStateTrigger` / `Action`;
 [state does not cross objects](../../engine/pitfalls.md#state-does-not-cross-objects)). It fires in
 Ulduar while the value is set (-1 is the default) and no mech is in `"possible targets"`, which
-SightDistance caps at 100 yd, so at any other boss it resets before the pull. It also clears a
-`disperse enable` a player typed inside Ulduar: it cannot tell who set the value. The same leak
-carried `mimiron.slot` and `ironassembly.*` notes into a Thorim trace, never followed up.
+SightDistance caps at 100 yd and which drops a beaten, unselectable mech. It runs in his fight and
+between pulls (`MimironDisperseSet`), so a wipe resets it before any other boss's pull and a kill in
+the 10 s from `EVENT_FINISH` to `DONE`, which shuts the row. It also clears a `disperse enable` a
+player typed inside Ulduar: it cannot tell who set the value. The same leak carried `mimiron.slot` and
+`ironassembly.*` notes into a Thorim trace, never followed up.
 
 ## Phase 3 is the DPS check
 

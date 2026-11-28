@@ -792,7 +792,9 @@ the 25-man half, so a check on 62283/62861 alone never ran once over 60 applicat
 other Freya id here already carries its pair. The root lasts until its creature dies; most break inside
 a second on incidental AoE, but 7 of one pull's held 2s or longer, two with the bot inside a hazard. In
 the reference kill, **27** traps in 9 volleys of 3, most released under 1s, worst **25.3s**; in a later
-kill nobody died under a latch while rooted.
+kill nobody died under a latch while rooted. The break and the Sun Beam dodge also run between pulls
+within 256 yd of `ULDUAR_FREYA_TANK_ANCHOR` (`InConservatory`), where the Elders cast both before her
+pull, as do the resistance nodes and the nature aspect hold.
 
 **Freeing beats breaking** (`freya free rooted ally`, `ACTION_RAID + 5` ahead of the break; not yet
 verified in a pull). A mage rooted 0.3s into a beam dodge, 3.3-4.0 yd from two Unstable Sun Beams,
@@ -842,8 +844,8 @@ it adds behind Freya's tree trunks drop out and the trio split disagrees between
 sides; `Stalkers()` that sweep plus a LOS ray, tested on the entry first so only Healthy Spores and the
 two Sun Beam stalkers pay it; `LasherCamp()` the camp spot. It is tick-scoped on purpose: a queued action can be
 `Playerbots.ExpireActionTime` old when popped. `GetFreyaBossByEntry` finds her without the target list,
-because the Ground Tremor nodes run wherever the gate is open, trash included, and a bot risen from a
-soulstone is off her threat list until he threatens her: the add tank holds fall back on it, while
+because a bot risen from a soulstone is off her threat list until he threatens her: the add tank holds
+fall back on it, while
 `FreyaAlive`'s rules (area taunt hold, owned targeting) stay off for him meanwhile. `FreyaWaveState` is one
 grid pass that the priority action, the tank action and both multipliers read, so they never disagree
 about what is up.

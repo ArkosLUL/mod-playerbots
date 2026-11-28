@@ -492,14 +492,13 @@ for **22%**.
   spots before anyone pulled, the targeting action's own `Attack()` pulled him, and a guard live on
   sight roots bots with no target. He never calls `SetInCombatWithZone`, so whoever pulls flips all
   of it for the whole raid at once.
-- **A wipe drops the whole `HodirState`**: the first tick to find him alive and out of combat after
-  an engaged one (`engagedSeen`) resets it, so a re-pull starts like the instance's first. All of it
+- **A wipe drops the whole `HodirState`**: the fight-end reset (`OnFightEnd`) clears it once his
+  `IN_PROGRESS` ends, at the evade on a wipe, so a re-pull starts like the instance's first. All of it
   is per pull: the hold, `blockRank`, the Storm Cloud latches, each bot's own. The jobs can't do it:
   `UpdateHodirHold` and `RankHodirBreakers` run only while he is engaged, so a kept hold re-pulls on
-  the last pull's bearing and a kept `blockRank` on the last wave's spots. Key it on his combat
-  state, never on `GetHodir` returning null, which a bot over 100 yd away gets mid-fight
-  ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)). He despawns for 20 s on evade
-  (`CREATURE_FLAG_EXTRA_HARD_RESET`), so the reset lands once he respawns.
+  the last pull's bearing and a kept `blockRank` on the last wave's spots. Never key it on `GetHodir`
+  returning null, which a bot over 100 yd away gets mid-fight
+  ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)).
 - **He is resolved by entry (`GetHodir`), never `"find target"`**
   ([threat list](../../engine/pitfalls.md#things-the-bot-cannot-see)): a bot parked on an ice block
   would lose him, and its Flash Freeze shelter with him.
@@ -720,13 +719,9 @@ the same 192 times at 780 ms, which
 was the 45° lap step and is gone with the lap. Both are advance-on-arrival, and the volume is a
 symptom of how much walking the fight demands rather than of a latch that flaps.
 
-Two things that look broken in a Hodir trace and are not: `hodir frozen blows swap action` logging
+One thing that looks broken in a Hodir trace and is not: `hodir frozen blows swap action` logging
 ~95% `FAILED` is the stateless trigger retrying every ~110 ms while the taunt is on cooldown — count
-the `OK` records instead, one per cooldown per Frozen Blows window is correct. And a
-`thorim.squadsassigned` note inside a Hodir pull is `ThorimResetEncounterStateTrigger` clearing stale
-state from an earlier attempt, which is cleanup working — Thorim nodes in a Hodir trace issue zero
-accepted moves and zero `OK` verdicts, and `NearThorimEncounter` excludes his floor by height
-(`z < ULDUAR_THORIM_WING_MAX_Z` 425 against 432.687).
+the `OK` records instead, one per cooldown per Frozen Blows window is correct.
 
 **Re-measure the movement economy after each change, never after several**: a pull carrying three
 latches at once cannot say which latch did what. `tools/botobs/bosses/hodir.py` scores every figure

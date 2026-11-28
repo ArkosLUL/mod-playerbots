@@ -218,6 +218,9 @@ despite the name**, and never ignites anything.
   because no instant leaves a `cast` row; the crew of his threat victim gets it too. The aura, not the
   cast's answer, says it landed (a refusal reads as success), so the speed buffs retry on
   `ULDUAR_FL_DEMOLISHER_RAM_COOLDOWN_MS` (4 s).
+- **His gate is live on `SPECIAL`** (`FlameLeviathanGate`), which his engage sets and a wipe keeps,
+  and the whole definition also runs between pulls anywhere in Ulduar (`InUlduar`): the raid boards
+  and fights from vehicles before he engages.
 - **Nothing else opens a RaidObs trace.** He never sets `IN_PROGRESS` (only `SPECIAL` /
   `NOT_STARTED` / `DONE`) and the unit he engages is a vehicle, not a roster player, so neither obs
   opener fires. The encounter's tick (`FlameLeviathanTick`, once per instance every 200 ms, often

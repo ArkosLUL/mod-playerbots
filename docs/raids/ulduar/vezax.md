@@ -400,9 +400,8 @@ pull.
 Each multiplier and rule writes a `veto` row naming the action it zeroed, so a trace says outright
 whether it fired. That caught the guard running raid-wide: `VezaxEncounterActive` asked only whether he
 was alive, `InstanceScript::GetCreature` answers from anywhere on the map, and all 116 `dps assist`
-ticks of a Razorscale pull were vetoed. The encounter gate closes them during other pulls and after the
-kill but is open between pulls, so `VezaxEncounterActive` requires him in combat, and everything else
-here keys on that too.
+ticks of a Razorscale pull were vetoed. The encounter gate opens them only while he is `IN_PROGRESS`, and
+`VezaxEncounterActive` requires him in combat besides, as everything else here does.
 
 **Positioning is gated on the room, not just on presence.** Vezax is visible from outside his hall, and a
 presence gate had bots prepositioning through walls while their generic movers were already zeroed.
@@ -412,8 +411,8 @@ while the gate contains reach spell's 42.6 yd stop and the widest strafed slot (
 him. Widening it puts a bot back on a path through a wall; navprobe reads hall floor at 45 yd all round
 both spots he has settled on. Measured from the anchor instead, the gate broke the camp when he settled
 12.5 yd north of it: 6 of 14 casters and healers never got inside, and 13 bots ended on one point, where a
-crash hit up to 14. Resistance stays presence-gated, the state reset fires once he is dead or out of
-combat, and everything else is combat-gated.
+crash hit up to 14. Resistance runs on presence, between pulls too within 110 yd of `ULDUAR_VEZAX_ANCHOR`
+(`NearVezax`), the state resets at fight end, and everything else is combat-gated.
 
 **Once inside, a bot keeps the gate for the fight** (`vezax.joined`, cleared by the reset; the height
 band still applies). Nothing contains the camp once he moves: at the Animus spawn he swings round the
@@ -450,7 +449,7 @@ at each return: a probe mid-helper plus one at the return would read as a flap e
 (`outside`/`noboss`/`idle`/`on`/`kept`, `kept` past 45 yd on the fight's latch) and `vezax.hardmode`
 (`off`/`pending`/`lost`/`animus`) are the exception: the encounter's tick writes them, since the
 formation gate is a rule predicate that runs only when the cheaper checks pass, and the hard-mode flags
-come from spell hooks nothing else traces. `outside` before the raid walks in is expected; `noboss` means
+come from spell hooks nothing else traces. `outside` on a bot still walking in is expected; `noboss` means
 the instance lookup came back empty and every formation gate is shut, which nothing else in the trace
 says. `vezax.burst` is an event, `<action> <call> <cooldown s, or fight>`, written by the burst
 multiplier when its call on that dps bot's cooldown changes: `use`/`hold` before the summon,
@@ -466,11 +465,9 @@ effects are both `TRIGGER_MISSILE` at `TARGET_DEST_TARGET_ENEMY`, so the spell c
 **no unit target at all**. Reading the unit list logged zero missile hazards across 21 crashes in one
 pull, and took the mid-cast interrupt down with it unnoticed.
 
-**The reset fires on a wipe, not only a kill.** Waiting for him to be gone carried slots across wipes (he
-is alive at full after one) and left `vezax.slot` silent on every following pull. Slots are only handed
-out in combat, so nothing live is cleared. Only the mechanic tracker bot drops the whole instance entry;
-every other bot lets go of its own slot alone, so one that wandered out of the room can't wipe a formation
-still fighting.
+**The reset fires on a wipe, not only a kill**: the fight-end reset (`OnFightEnd`) drops the whole
+instance entry. Waiting for him to be gone carried slots across wipes (he is alive at full after one) and
+left `vezax.slot` silent on every following pull.
 
 **`tools/botobs/bosses/general_vezax.py` reads all of it** and reproduces this doc's per-pull figures, the
 heal-back aside (it shows only as boss health rate); `--help` lists its views. Its banner names declared
@@ -625,7 +622,8 @@ keep him), until the summon, the Barrier or a vapor death:
 - the node stops what already runs: `AttackStop` (the current target stays, so the hold-target node
   doesn't swing again), harmful casts on him interrupted, pets set passive and told to stop, since a pet
   sent in by command keeps attacking on passive alone. Their stances sit in a per-instance store apart
-  from the encounter state, so any engine gives them back after the Animus, a wipe or a resummon.
+  from the encounter state, so any engine gives them back after the Animus, a wipe or a resummon; the
+  node stays open between pulls while the bot has a hushed pet out (`VezaxHushedPetOut`).
 
 It leaves personal cooldowns alone. `--vapors` prints `vezax.hold` with his health at each change and
 at the Animus spawn.

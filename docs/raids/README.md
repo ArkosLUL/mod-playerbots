@@ -53,27 +53,33 @@ EoE, OS, Onyxia and Naxx. One file per boss, `<Boss>Definition.cpp` in its boss 
   shared context registers (`Node<T>("rear flank", …)`) registers only its trigger;
 - its [encounter rules](#encounter-rules) and hand-written multipliers;
 - a **tick**, run by `Strategy::OnTick` once per engine tick, inside the `RaidObs::BotContext` and
-  before the triggers, while the gate is open. Housekeeping (trace notes, latch writes, wipe resets),
-  and in a [split boss folder](#boss-folder-shape) every shared-state write, goes there, never into a
-  predicate a cheaper check may skip, and tests cheap instance state before
-  any sweep: between pulls every encounter not yet killed is open. Not `neglect threat`:
-  `ThreatMultiplier` clears it on every read, once per action, so a multiplier seeing every action
-  (`AnyAction`) sets it;
+  before the triggers, while the gate is open. Housekeeping (trace notes, latch writes), and in a
+  [split boss folder](#boss-folder-shape) every shared-state write, goes there, never into a
+  predicate a cheaper check may skip, and tests cheap instance state before any sweep. Not `neglect
+  threat`: `ThreatMultiplier` clears it on every read, once per action, so a multiplier seeing every
+  action (`AnyAction`) sets it;
+- an **`OnFightEnd`** reset of per-instance state, run once per instance by the first bot tick that
+  sees the gate stop being live (wipe or kill);
 - its encounter id and the trace name `RaidObs::NamePull` files the pull under.
 
 The raid lists its definitions once (`<Raid>Definitions.h`); its contexts and strategy build from
-the list. All of it sits behind the boss's **encounter gate**: `BossStateGate` opens while the boss
-is `IN_PROGRESS`, closes once `DONE`, otherwise closes only while another encounter is
-`IN_PROGRESS`, and is open outside an instance — so between pulls everything is open and predicates
-still check the boss. "Live" means `IN_PROGRESS`. The gated trigger (`EncounterGatedTrigger`) copies
-the inner trigger's name and check interval, hands out `EncounterTriggerPassId`, and calls
-`RaidObs::NamePull` when it fires while live.
+the list. All of it sits behind the boss's **encounter gate**: `BossStateGate` is open only while the
+boss is `IN_PROGRESS` (and outside an instance), so trash and the time between pulls run none of it.
+"Live" means `IN_PROGRESS`. Items declared inside `e.BetweenPulls(where, define)` also run while the
+boss isn't `DONE` and no other encounter is `IN_PROGRESS`, if `where(bot)` holds: pre-pull staging, a
+resistance aura raised once the boss is in range, trash its code handles, undoing what a fight left
+on a bot. `where` runs on every check of those items, so it is a position against a constant, the
+bot's own state or a lookup by guid, never a search, and its radius covers every spot the items send
+bots to before the pull. The gated trigger (`EncounterGatedTrigger`) copies the inner trigger's name and check interval,
+hands out `EncounterTriggerPassId`, and calls `RaidObs::NamePull` when it fires while live.
 
-`e.Multiplier<M>` acts while the gate is open, `e.LiveMultiplier<M>` only while live. A boss state
-that moves after the pull needs `Multiplier` to cover the pull window: ICC's Festergut and Rotface
-go `IN_PROGRESS` about 7 s in, when Putricide reaches his balcony point. An encounter with no boss
-state takes `UnitGate<entries...>`: open while one is alive on the bot's map, live while it fights
-the bot or a member of its group.
+`e.Multiplier<M>` acts while the gate is open, `e.LiveMultiplier<M>` only while live. A boss whose
+state moves after its pull, or never reaches `IN_PROGRESS`, takes its own gate that also opens on its
+fight: Festergut and Rotface go `IN_PROGRESS` about 7 s in, when Putricide reaches his balcony point,
+and Algalon 14 s after his engage (1.5 s on a re-pull), so theirs also open on the boss in combat;
+Flame Leviathan only ever sets `SPECIAL`, so his opens on that. An encounter with no boss state takes
+`UnitGate<entries...>`: open while one is alive on the bot's map, live while it fights the bot or a
+member of its group.
 
 Gate on the fight, not the unit: a drake Sartharion calls in never starts its own encounter, so OS
 mechanics sit in his definition, while a drake pulled alone starts one and closes his gate. A node

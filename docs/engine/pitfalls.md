@@ -875,12 +875,12 @@ clears them and a migration resets `rti`, never icons. It also strips every othe
 target, so a CC icon placed on a skulled unit erases the skull. An encounter that writes one restores
 it, through an ungated node where the encounter gate can close before cleanup.
 
-**A shared staleness flag cleared by the first actor starves every other actor.** Thorim's
-`ThorimEncounterStateIsStale` returned one instance-wide `engagedSeen` and the reset set it false, so
-**the first bot to reset closed the gate for the other 24**, which carried their latched slots, ring
-state and waypoint steps into the next pull, accumulating over attempts. Split it: a per-bot
-`resetDone` guid set for the work, a raid-wide flag for the detection. How a traced container shows
-carried-in state is in [../systems/observability.md](../systems/observability.md#adding-a-probe).
+**A shared staleness flag cleared by the first actor starves every other actor.** When each bot
+resets itself on one instance-wide flag, **the first bot to reset closes it for the other 24**, who
+carry their latched state into the next pull, accumulating over attempts (Thorim's slots, ring
+state and waypoint steps once did). Reset per-instance state once, in `e.OnFightEnd`; per-bot work
+takes a guid set of who is done, never one flag. How a traced container shows carried-in state is in
+[../systems/observability.md](../systems/observability.md#adding-a-probe).
 
 **A latch cleared only in its action's closing branch never clears** when the trigger stops firing
 first: the action never sees the window close. Reset it on an idle gap, or where the close is

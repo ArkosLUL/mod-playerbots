@@ -152,8 +152,9 @@ remap of 62546 included (**`SPELL_IGNIS_SCORCH_25` = 63474**,
 [difficulty ids](../../engine/pitfalls.md#detection-that-never-fires)).
 
 Every node is gated on `IsIgnisEngaged` — alive **and** in combat, since the boss is visible from
-the whole 200 yd room. Lookups go through `GetIgnis`, not `"find target"`: a bot parked on a
-construct never has Ignis on its threat list, and a dormant construct carries
+the whole 200 yd room — but fire resistance, which runs on presence, between pulls too within 211 yd
+of `ULDUAR_IGNIS_BOSS_ANCHOR` (`NearIgnis`). Lookups go through `GetIgnis`, not `"find target"`: a
+bot parked on a construct never has Ignis on its threat list, and a dormant construct carries
 `UNIT_FLAG_NOT_SELECTABLE`, which drops it out of `"possible targets"` entirely, plus aura 38757
 (`SPELL_IGNIS_CONSTRUCT_INACTIVE`, stripped by Activate Construct); it counts as activated once both are
 gone. The room is wider

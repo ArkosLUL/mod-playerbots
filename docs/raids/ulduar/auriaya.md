@@ -135,11 +135,12 @@ whoever engages one. So when she alone is pulled (a ranged pull, the test harnes
 pack trails her in out of combat, and while an off-tank lives, targeting also waits while one within
 30 yd of her is (her formation keeps them 7-12 yd behind her; `AuriayaSentriesUnengaged`), leaving the
 off-tank's taunt to open on it. Ungated, a cat's Faerie Fire or a shaman's wolves put all four on one DPS.
-The pool dodge, anti-fear and fall from floor run on presence. Relevance ranks urgency: fall from floor
-`ACTION_RAID + 4`, sentry taunt +3 (a loose Sentry buffs her and pounces anything 8-25 yd off), pool
-dodge and anti-fear +2, targeting +1, position last. The fall-from-floor teleport goes to the tank's
-station or a soak spot raycast from her (the bot is under the floor), and to the master only without
-one, since the master may be out in the corridor.
+The pool dodge, anti-fear and fall from floor run on presence in her fight; fall from floor also runs
+between pulls within 263 yd of her first main-tank spot (`NearAuriaya`). Relevance ranks urgency: fall
+from floor `ACTION_RAID + 4`, sentry taunt +3 (a loose Sentry buffs her and pounces anything 8-25 yd
+off), pool dodge and anti-fear +2, targeting +1, position last. The fall-from-floor teleport goes to
+the tank's station or a soak spot raycast from her (the bot is under the floor), and to the master
+only without one, since the master may be out in the corridor.
 
 **No burst cooldown fired here, for a reason nothing in this room explains.** Sara (33134), the idle
 Yogg-Saron phase-1 NPC, is a static spawn 114 yd away, and `Map::OnCreateMap` loads every grid of an

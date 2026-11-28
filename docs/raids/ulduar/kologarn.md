@@ -89,7 +89,9 @@ gripped victims are already picked up. Do **not** reach for `"focus heal targets
 
 Nature resistance is wanted, since Shockwave and Petrifying Breath are both Nature. Only the first
 alive hunter raises it, and Aspect of the Wild 49071 is `APPLY_AREA_AURA_RAID` +
-`MOD_RESISTANCE_EXCLUSIVE`, so a second adds nothing. Limit: 30 yd radius.
+`MOD_RESISTANCE_EXCLUSIVE`, so a second adds nothing. Limit: 30 yd radius. The resistance node, its
+aspect hold and the fall-from-floor teleport also run between pulls within 159 yd of the walkway box's centre
+(`NearKologarn`).
 
 ## Not implemented, deliberately
 

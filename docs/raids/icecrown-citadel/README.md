@@ -54,10 +54,13 @@ Raid-wide parts:
   every stem; `RS/RSMultipliers.cpp` includes `ICCActions.h`.
 
 **Gates.** An encounter's definition carries its slug from the table below as trace name. A boss
-definition takes `BossStateGate` with its `IccEncounterId` (Svalna 9): open unless that boss is done
-or another is in progress, so pre-pull steps run; live while `IN_PROGRESS`. Valithria's `VdGate` also
-stays open past `DONE` for a bot still flagged in the air within 100 yd of her spawn, so it lands with
-fall damage. `Dogs`, `FrostGiant`, `SvalnaGauntlet` and `SindragosaDrakes` (`ICC_BOSS_NONE`, 255) take
+definition takes `BossStateGate` with its `IccEncounterId` (Svalna 9): open and live while that boss
+is `IN_PROGRESS`. Festergut's `FgGate` and Rotface's `RfGate` are also open and live while the boss,
+from instance guid data, is alive and in combat: their state moves only when Putricide reaches his
+balcony point, about 7 s into the pull (~102 and ~104 yd at 15 yd/s), so their whole fight, multipliers
+and hooks included, runs from the pull. Valithria's `VdGate` also stays open past `DONE` for a bot
+still flagged in the air within 100 yd of her spawn, so it lands with fall damage. `Dogs`,
+`FrostGiant`, `SvalnaGauntlet` and `SindragosaDrakes` (`ICC_BOSS_NONE`, 255) take
 `UnitGate<entries>` (`RaidEncounter.h`) on Stinky 37025 and Precious 37217, on the giant's 38490 (10)
 and 38494 (25), on the Ymirjar 37132, 38125, 37127, 37134, 37133, 38184 and 38154, and on Rimefang
 37533 and Spinestalker 37534 (trace `sindragosa`): open while one is alive on the bot's
@@ -72,22 +75,20 @@ its controller 37503's slot; one firing while its gate is live names the trace
 (`RaidObs::NamePull`). The strip, the heroic buffs and `IccMarkPull` run in definition ticks, which
 run while the gate is open.
 
-Rows, rules, `e.Multiplier` and ticks run while open, `e.LiveMultiplier` only while live. Every
-encounter multiplier is live. Festergut's and Rotface's state moves when Putricide reaches his balcony
-point, about 7 s into the pull (~102 and ~104 yd at 15 yd/s). What acts before live:
+Rows, rules, `e.Multiplier` and ticks run while open, `e.LiveMultiplier` only while live; every
+encounter multiplier is live. Between pulls (the boss not `DONE`, no other `IN_PROGRESS`), an item
+declared inside `e.BetweenPulls(where, …)` also runs while `where(bot)` holds:
 
-| Encounter | Before live |
+| Encounter | Between pulls |
 |---|---|
-| Festergut | every row, rule and the tick from his engage, keyed on his combat; only the multiplier `icc festergut brake` waits for live |
-| Rotface | every row and rule, keyed on him being in combat; the multipliers `icc rotface ooze splash` and `icc rotface self cure` wait for live |
-| Gunship | for bots aboard the raid's ship: the definition tick, `icc gunship rocket pack setup` (no pack equipped, Zafod within 150 yd), `icc gunship cannon near` (a cannoneer with its pack), `icc in cannon`; `icc gunship tank defensive` is asked now but returns false until live; `icc gunship rocket jump`, every rule and the multiplier wait for live |
-| Valithria | `icc valithria dream`'s landing (she is within 100 yd, and past `DONE` through `VdGate`) and the tick's once-per-instance `cross` to `skull` `rti` reset; every other node waits for `IN_PROGRESS`, which comes once the first archmage pulls the combat trigger |
-| Sindragosa | through her fly-in (unattackable, out of combat): the tick, with its once-per-instance `cross` or `star` to `skull` `rti` reset, `icc sindragosa stand` round her landing spot and the `icc sindragosa tank form` caster-form block; every other node and rule waits for her combat |
-| Lich King | the tick, with the same `rti` reset, and `icc lich king stand`'s opening stands while he walks the intro |
-
-Nothing else: Marrowgar's nodes key on his boss state, the giant's and the dogs' on their gate being
-live, any prince's engage pulls Valanar into the state in the same update, and the rest key on fight
-auras, units or `"find target"`.
+| Marrowgar | the tick, once per bot per instance, for its `cross` or `star` to `skull` `rti` reset |
+| Deathwhisper | `icc dark reckoning` and its rule, within 70 yd of her spawn, where both Deathspeaker High Priests stand |
+| Gunship | for a bot aboard a ship: `icc gunship rocket pack setup` (no pack, on the raid's ship, Zafod within 150 yd) and `icc gunship cannon near` (a cannoneer with its pack); the tick aboard, or while the bot's `rti` is `star` |
+| Saurfang | the `icc dbs army` block, within 80 yd of his spot |
+| Svalna | within 100 yd of her alive, for the captains charging before she lands: every node but the spear and the hurl, both rules and the tick |
+| Valithria | `icc valithria dream`'s landing, for a bot still flagged in the air within 100 yd of her spawn; the tick, once per bot per instance, for its `cross` to `skull` `rti` reset |
+| Sindragosa | on her platform (120 yd of her landing spot), the drakes' fight included: the tick, with its once-per-instance `cross` or `star` to `skull` `rti` reset, `icc sindragosa stand` through her fly-in (unattackable, out of combat), the movement rule, the spell movers block and the `icc sindragosa tank form` caster-form block |
+| Lich King | on the Frozen Throne (120 yd of its centre, or 50 yd of the Frostmourne room's): the tick, with the same `rti` reset, `icc lich king stand`'s opening stands while he walks the intro, the movement rule and the spell movers block |
 
 **Seams.** An encounter gains a trigger, action, multiplier, rule or tick in its stem files and
 definition alone:
@@ -95,9 +96,9 @@ definition alone:
 - trigger and action: classes carrying their name as `static constexpr char const* Name`, joined by
   an `e.Node<Trigger, Action>(priority)` row. Rows naming one trigger back to back share a node.
   pblint resolves a row through both `Name`s, so keep each on one line.
-- multiplier: `e.LiveMultiplier<M>(families)`, `e.Multiplier<M>` only for one that acts before live;
-  rules (`OwnMovement`, `OwnTargeting`, `Block`, `Exclusive`) and `Tick` likewise, rules after the
-  stem's multipliers.
+- multiplier: `e.LiveMultiplier<M>(families)`, `e.Multiplier<M>` only for one that acts between
+  pulls, inside `e.BetweenPulls`; rules (`OwnMovement`, `OwnTargeting`, `Block`, `Exclusive`) and
+  `Tick` likewise, rules after the stem's multipliers.
 - direct targeting: a resolver `Unit* (PlayerbotAI*)` in the stem's helpers, `GetRaidHumanSkull` its
   first branch, every branch an in-combat unit (`Attack()` has no pre-pull guard), its pick probed
   there. A trigger class on `IccDirectTargetTrigger` and an action on `IccDirectAttackAction` pass their
@@ -113,11 +114,12 @@ definition alone:
   use it, with no icon writes or `rti` use. `RaidRestoreLegacyRti` stays unwired
   until no ICC code writes `rti`, and it never resets `star`. The Marrowgar, Sindragosa and Lich King ticks reset
   a bot's `cross` or `star` `rti` to `skull` once per instance, the Valithria tick a `cross`, and the
-  Gunship tick a `star` while its gate is open; a bot that skips those rooms keeps what the old code set.
+  Gunship tick a `star`, between pulls too (table above); a bot none of them reaches keeps what the old
+  code set.
 - hooks: a row in `HookRows()` (`Shared/ICCSeams.cpp`), `{&Icc<Stem>Definition, burstWindow,
   openerBosses, resistSchools, fireWantsMastery}`, unused hooks null, the functions in the stem's
-  helpers. Only the first row whose definition is live is asked, so none answers before live (the
-  table above). `burstWindow` feeds `icc burst window` (`RaidBurstWindow.h`), which with no row lets
+  helpers. Only the first row whose definition is live is asked, so none answers between pulls.
+  `burstWindow` feeds `icc burst window` (`RaidBurstWindow.h`), which with no row lets
   every burst through. `openerBosses` feeds the opener (`RaidOpener.h`, `icc.opener`): a DPS bot holds
   its damage on a listed boss until a group tank has held it 2 s, or 5 s after it came into combat.
   `resistSchools` and `fireWantsMastery` feed the aura election (`RaidResistAura.h`, `icc.aura`): one
@@ -197,8 +199,8 @@ definition alone:
     Reaper, Anti-Magic Shell only on Soul Reaper; the free tank on an unanswered Enrage; any tank under
     40%; class buttons held to 25%; `lk.defensive`, `lk.humancall`), plus `icc lich king brake`
     (non-holders at 90% of the holder's threat, frees at 80%).
-- opening positions: a `Mover` row in the definition whose trigger holds the stand while the gate is
-  open and not live, its positions navprobed in the stem's helpers. No raid-wide staging. A stem's
+- opening positions: a `Mover` row inside `e.BetweenPulls` whose trigger holds the opening stand until
+  live, its positions navprobed in the stem's helpers. No raid-wide staging. A stem's
   target row sits above its stand row, so a bot takes a new pick before it walks back to its spot.
 - duties: humans hold none, and each stem's `IsDutyBot` counts a selfbot as a human.
 
@@ -366,7 +368,9 @@ bare.
 **Reset**: `IccBossStateResetScript` stamps the state while any boss is `IN_PROGRESS` and erases it 5 s
 (`ICC_RESET_GRACE_MS`) after the last one leaves it, kill or wipe, never mid-fight;
 `RaidInstanceStateMapScript` drops it with the map. It is keyed on boss state because Gunship, Valithria, Svalna, Keleseth and Taldaram are
-not dungeon bosses, so a reset on "a dungeon boss left combat" let their latches outlive a wipe.
+not dungeon bosses, so a reset on "a dungeon boss left combat" let their latches outlive a wipe. A
+stem's own store resets in its definition's `e.OnFightEnd`, run once per instance when the gate stops
+being live (wipe or kill); Sindragosa's, Svalna's and the unit-gated stems' ticks reset their own.
 
 ## Spell listeners
 
@@ -425,7 +429,7 @@ one unbuilt.
 
 - Every gap cheat above: a mechanic it makes survivable is open, and a server with the raid cheat off
   loses it.
-- The hooks answer only while a definition is live, so Festergut's and Valithria's aura hooks, and
-  any for Rotface, sit out the seconds before their state moves.
+- The hooks answer only while a definition is live, so Valithria's aura hook sits out the seconds
+  before her state moves.
 - The [boss folder shape](../README.md#boss-folder-shape) moved every ICC boss's writes into its
   tick, checked only by compiling: ICC has no test harness, so no ICC boss was pulled since.

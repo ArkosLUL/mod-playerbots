@@ -386,7 +386,7 @@ namespace
 
 bool BossStateGateOpen(PlayerbotAI* botAI, uint32 encounterId)
 {
-    return !botAI || Rules::BetweenPulls(PassBossStates(botAI), encounterId);
+    return !botAI || Rules::FightLive(PassBossStates(botAI), encounterId);
 }
 
 bool BossStateGateBetweenPulls(PlayerbotAI* botAI, uint32 encounterId)

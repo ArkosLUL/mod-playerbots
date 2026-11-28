@@ -558,11 +558,11 @@ Cheap per bot, ruinous per raid — and invisible in single-bot testing.
   the entry it would exclude (`ObjectGuid::GetEntry`). Don't re-read `"attackers"` for it: the 1 s
   refresh can hand back a different list than the caller holds.
 - **An open gate is not a live fight, and `z >= 300` is not Yogg's platform.** A raid strategy
-  registers every boss at once; the encounter gate (`EncounterGatedTrigger`, `EncounterGatedMultiplier`,
-  `RaidEncounterRules::GateOpen`) holds open every encounter not yet killed while none is in progress,
-  so triggers run for every bot in the instance between pulls, and a sweep ahead of the live-phase
-  test is paid raid-wide all evening. A raid not built on encounter definitions has no gate: every
-  boss's triggers run every tick, and its multipliers typically open on `"find target"`.
+  registers every boss at once. `BossStateGate` opens a definition only while its boss is
+  `IN_PROGRESS`, but a `BetweenPulls` item, `UnitGate` and `ToCGate` also open before the pull, so a
+  sweep ahead of the live-phase test is paid whenever they are open. A raid not built on encounter
+  definitions has no gate: every boss's triggers run every tick, and its multipliers typically open
+  on `"find target"`.
 - **"Am I the first able provider" costs askers × candidates a tick.** Each bot evaluates everyone
   ahead of it, so reject on what stays false for many ticks first — cooldown, a reserve — and only
   then pay range, sight and `CanCastSpell`, which tests the cooldown itself but after the caller's

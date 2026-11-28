@@ -35,7 +35,8 @@ target size. Guides: Warcraft Tavern (WT), Wowhead (WH), the gauntlet blog.
 `IccSindragosaPhase(bot, boss)` reads her script's state and publishes `sg.phase`: `air` while in
 combat and passive (takeoff to touchdown), `last` at 35% or under on the ground, else `ground`. She
 comes from guid slot 11, and every predicate is false unless she is alive and the bot within 120 yd
-of L: the gate stays open between pulls and through the drakes. A wipe or a kill resets the state.
+of L; for a bot within those 120 yd her stand row, movement rule, spell movers and caster-form blocks,
+and tick also run between pulls, the drakes' fight included. A wipe or a kill resets the state.
 
 ## Layout
 

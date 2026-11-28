@@ -190,13 +190,14 @@ raid](../../engine/raid-mechanics-lessons.md#coordinating-a-raid-with-no-shared-
 slots, the shift heading and the alive mask must agree across the raid, and per-thread copies handed
 one pull six independent states: two bots held slot 0 at once, 11 bots took 71 slot assignments in
 4.5s, 10 of 16 slots were ever used, and each ranged bot chased 4–6 destinations for 285–334 yd in a
-50s Steelbreaker phase. Only the reset node and the encounter tick of a bot in the hall write it, and
+50s Steelbreaker phase. Only the encounter tick of a bot in the hall and the two resets write it, and
 a state no tick stamped within 1 s reads as missing. Only pure memos (the floor samples, the carrier
-about to blow) are per-thread. It resets once all three are back at full health, never on leaving
-combat: Brundir spends 16 s of every Tendrils with no victim by design. The reset node never claims the
-tick (the pull still needs every node below it that tick) and fires only for a bot that holds
-encounter state, or it would swallow every tick before the pull, when all three are alive at full
-health by definition.
+about to blow) are per-thread. The fight-end reset (`OnFightEnd`) clears the engage stamp, meltdown
+runners, rez picks and tank rises. The reset node drops a bot's own spread slot once all three are
+back at full health, never on leaving combat (Brundir spends 16 s of every Tendrils with no victim by
+design). It runs only for a bot holding a slot, since all three are at full health before every pull,
+and between pulls too (`IronAssemblyHoldsSpreadSlot`), reading the store directly, since no tick
+stamps it there; it never claims the tick (the pull still needs every node below it that tick).
 
 Formation anchors on `(1587.18, 121.02, 427.27)`, the room centre, read off Brundir's out-of-combat
 wander in `boss_assembly_of_iron.cpp`. navprobe: 8/8 headings clean at 20 and 30 yd, but
@@ -205,13 +206,12 @@ the 45° and 135° diagonals settle to Z −27.7 and −438 at 40, and three of 
 centre earns its own probe. `ULDUAR_IRON_ASSEMBLY_ARENA_RADIUS` 78 stops short of both hall doors,
 (1671.31, 120.70) and (1501.49, 119.70), 84 and 86 yd out: sight is 100 yd with no LOS check, so
 without it the council drives bots from the corridor. Positioning and targeting wait on
-`IronAssemblyFormationActive`: the strategy runs out of combat, and a presence gate walks bots
-through the doors and opens the pull early. Brundir parks at 28 yd, 38 from the ranged stack: more
-than his Overload needs, so the stack never reacts to it and someone is always parked and free to
-kick. Once he is the last one up his isolation protects nothing, so the raid closes to a second
-stack point 3 yd past the anchor toward him, 25 from his spot: outside Overload, inside caster
-range. **Tanks stand rather than drag**, so a boss follows its tank to the spot instead of being
-towed through the raid — and **`tank face` is vetoed for a tank holding an assignment**, being a
+`IronAssemblyFormationActive`: the bot in the hall and a member in combat. Brundir parks at 28 yd, 38
+from the ranged stack: more than his Overload needs, so the stack never reacts to it and someone is
+always parked and free to kick. Once he is the last one up his isolation protects nothing, so the raid
+closes to a second stack point 3 yd past the anchor toward him, 25 from his spot: outside Overload,
+inside caster range. **Tanks stand rather than drag**, so a boss follows its tank to the spot instead
+of being towed through the raid — and **`tank face` is vetoed for a tank holding an assignment**, being a
 second mover at the same `MOVEMENT_COMBAT` priority as the spot: the two alternated every second
 between the designed spot and a point 6.8 yd nearer the raid, 45–57 destination flips and 385–515 yd
 of wandering destination in one phase, which also dragged the Meltdown centre in over the ranged.
@@ -435,9 +435,9 @@ and his lowest was 0.4%, 23% and 24%. Only a cat druid gives Innervate to a heal
 and resto cast it on themselves.
 
 **One round goes at the pull**, by the user's call, to speed the fight up: while all three are up
-and within 20 s of the engage stamp (`engagedAtMs`, cleared once the council is back at full health;
-kept by every bot's tick, not the reset node, which fires only for a bot holding a spread slot, so a
-wipe before Steelbreaker's phase would leave a stale stamp and shut the next window), trinkets,
+and within 20 s of the engage stamp (`engagedAtMs`, cleared by the fight-end reset, not the reset
+node, which fires only for a bot holding a spread slot: a wipe before Steelbreaker's phase would
+leave a stale stamp and shut the next window), trinkets,
 tinkers and any burst spell whose talented cooldown (`SpellCooldownMs`) is **≤ 3 min**. Every
 allowed cooldown is ≥ 60 s, so the window makes it once; a 3 min one spent at ~8 s is back ~18 s
 after Steelbreaker is alone (~170 s in). Potions, Heroism/Bloodlust (Sated) and longer cooldowns

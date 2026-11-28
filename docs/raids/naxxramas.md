@@ -345,9 +345,11 @@ corpse.
 
 Bots walk to their assigned side **before** the pull and wait there, so the 5-minute enrage race does
 not start with the raid scrambling out of one blob. Raid strategies run out of combat (map 533 is on
-both engines, and nothing filters raid triggers by bot state), so this needs no extra wiring. The
-out-of-combat lookup has to be `GetFirstAliveUnitByEntry`; `"find target"` walks the bot's own
-(empty) threat list. Ulduar's Thorim gauntlet positioning is the precedent for the shape.
+both engines, and nothing filters raid triggers by bot state), but the encounter gate is open only
+while Thaddius is `IN_PROGRESS`, so the split row and `ThaddiusPrepullMultiplier` sit in
+`e.BetweenPulls` with the room test `IsInThaddiusRoom` as `where`. The out-of-combat lookup has to be
+`GetFirstAliveUnitByEntry`; `"find target"` walks the bot's own (empty) threat list. Ulduar's Thorim
+gauntlet positioning is the precedent for the shape.
 
 **There is no on-platform staging solution.** The adds spawn at `(3450.45, -2931.42)` and
 `(3508.14, -2988.65)`, the platforms are only ~20 yd across (confirmed by the Frozen Rune GO spawns),
@@ -371,7 +373,7 @@ Four things have to hold, all found in live testing:
 - **`FollowAction` is zeroed while staging.** The action returns false once parked (so bots can
   still buff and drink), which hands the tick to `follow` at relevance 1.0 and starts an oscillation
   on the ramp. A dedicated `ThaddiusPrepullMultiplier` re-decides this every tick from the same
-  `IsPrepullStagingActive()` gate the trigger uses, so unlike a strategy removal it cannot leak.
+  `IsPrepullStagingUsable()` test the trigger uses, so unlike a strategy removal it cannot leak.
 - **`UpdateBossAI()` needs an entry lookup, accepted only when the resolved add is already in
   combat.** A bot parked 40 yd out has no threat and, unmarked, no RTI icon, so it never joined the
   fight. The in-combat condition is what keeps `IsPhasePet()` false for idle adds — otherwise

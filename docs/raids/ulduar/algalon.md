@@ -6,11 +6,12 @@ One AI for 10 and 25-man, no heroic. Difficulty-mapped: Big Bang `64443 → 6458
 apart from the Big Bang id pair and the star team size.
 
 Every timer is offset by an intro that runs **26 s on a first pull and 8.5 s afterwards**, with him
-unselectable throughout; `IN_PROGRESS` lands 14 s / 1.5 s after the engage. Nothing counts from combat
-start: the first Big Bang is predicted 90 s after `UNIT_FLAG_NOT_SELECTABLE` drops and re-latched on
-every cast. The room is a **47 yd disc** around `(1632.668, -302.7656)` with a floor at `z >= 410`;
-leaving it casts Ascend, so nothing may pull him or a tank past the edge. His despawn timer is
-**300 min** in this fork (`ulduar.h`), started by the first engage.
+unselectable throughout; `IN_PROGRESS` lands 14 s / 1.5 s after the engage, so his gate (`AlgalonGate`)
+is live while he is `IN_PROGRESS` or, short of `DONE`, in combat. Nothing counts from combat start: the
+first Big Bang is predicted 90 s after `UNIT_FLAG_NOT_SELECTABLE` drops and re-latched on every cast.
+The room is a **47 yd disc** around `(1632.668, -302.7656)` with a floor at `z >= 410`; leaving it
+casts Ascend, so nothing may pull him or a tank past the edge. His despawn timer is **300 min** in this
+fork (`ulduar.h`), started by the first engage.
 
 | Mechanic | Ids and cadence | Handling |
 |---|---|---|
@@ -45,8 +46,8 @@ gate stays open through loot), and stars, holes, constellations, markers and Dar
 per instance every 250 ms, 70 yd round home (constellations spawn up to 67 yd out), run with Algalon as the
 searcher so it sees the room's phase whoever ticks. Markers are dropped 5.5 s after they
 appear: the creatures live 10 s, the meteor lands at ~4.8. A star's death is found by guid: one dying in the
-scan that refills the wave leaves the count unchanged. The wipe reset keys on the instance too: boss gone,
-guid changed, or out of combat after being in it.
+scan that refills the wave leaves the count unchanged. The fight-end reset (`OnFightEnd`) keys on the
+instance too: it runs once that gate stops being live, a wipe or a kill.
 
 ## Big Bang: a shadow priest soaks
 
@@ -350,7 +351,7 @@ round its target. Revenge is single-target in the DBC, but Improved Revenge adds
 from him plus the star's size): two of them took 3% off an under-star in the 6 s before Big Bang 1, and it
 went off on the raid 1.5 s into the cast with a second star (11 dead). A bot's pet gets the same test round
 itself and its victim, its area and chain autocasts (the Felguard's Cleave, Thunderstomp) switched off
-meanwhile and back on once no star is near, outside phase 1, or before the wipe reset (`algalon.petsplash`):
+meanwhile and back on once no star is near, outside phase 1, or at the fight-end reset (`algalon.petsplash`):
 the Felguard's Cleave was the largest splash on idle under-stars. The star the bot is hitting doesn't count;
 friendly spells are never held. Wandering Plague (a disease crit on him) can't be held. Humans' Consecration,
 HotR and Death and Decay, and their pets, still chew them.
@@ -543,6 +544,8 @@ there):
   20 s pass. An `OwnMovement` rule and a Charge block keep reach and charges from taking them in early.
 
 The formation runs on presence, not combat: the intro is the only free window to put the raid on its spots.
+Its row, the `algalon control movement` and `algalon melee staging` rules and the tick also run between
+pulls for a bot in his room (`AlgalonInRoom`).
 A far hole before Big Bang beats a far star for a bot's spot. A slot walk reaches the slot (2 yd), then holds
 until drift passes 4 yd: re-issuing on every yard restarts the spline, and a moving bot can't start a cast. A
 waypoint round a hole is never a place to hold, so the next leg is handed out at once.

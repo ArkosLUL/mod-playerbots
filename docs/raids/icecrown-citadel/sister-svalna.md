@@ -22,8 +22,9 @@ Machine Gun 71788/71789 have spelldifficulty rows; nothing else here does.
 
 ## Duties
 
-- **Live** while Svalna is alive within 100 yd and in combat or a raised captain fights; the
-  captains charge before she lands, so this covers the seconds before her state moves.
+- **Live** while Svalna is alive within 100 yd and in combat or a raised captain fights. The captains
+  charge before she lands, before her state moves, so every node but the spear and the hurl, both
+  rules and the tick also run between pulls for a bot within 100 yd of her alive.
 - **Spear puller**: per spear, the nearest bot not impaled, charmed (25-man Dominate Mind) or in a
   vehicle, not locked to one ability (Bladestorm makes the click a no-op) and not a tank holding an
   add; damage dealers rank first, then healers, then free tanks: everyone running for it pulled tanks

@@ -25,8 +25,8 @@ centre.
 Sticky Ooze's and the flood's slows are shadow-nature, so Anti-Magic Shell keeps both off. He has 8 yd
 combat reach, so his melee reaches 10.8 yd and a hunter's minimum range against him 15.8 yd. He follows only a
 tank more than 10.8 yd away. No phase, no Berserk in this script. His boundary is x 4385..4505, y 3082..3195.
-His state reaches `IN_PROGRESS` only at Putricide's balcony point, seconds in: every node, rule and the tick key
-on him being in combat, the splash multiplier waits for live.
+His state reaches `IN_PROGRESS` only at Putricide's balcony point, seconds in, so his gate (`RfGate`) is
+open and live from his combat: every node, rule, multiplier and the tick start at the pull.
 
 ## Duties
 

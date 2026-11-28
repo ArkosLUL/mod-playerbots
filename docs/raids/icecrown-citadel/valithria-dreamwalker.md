@@ -38,9 +38,9 @@ yd out, 1 yd above her). Her spawn settles at 364.873.
 
 ## Duties
 
-- **Live** while her state is `IN_PROGRESS` and the bot is within 100 yd of her. The gate (`VdGate`)
-  also stays open past `DONE` for a bot still flagged in the air within 100 yd of her spawn, so the
-  dream node lands it with real fall damage after the win.
+- **Live** while her state is `IN_PROGRESS` and the bot is within 100 yd of her. For a bot still
+  flagged in the air within 100 yd of her spawn the dream node also runs between pulls, and the gate
+  (`VdGate`) stays open past `DONE`, so it lands with real fall damage after a wipe or the win.
 - **Healer split** (`vd.healer`): bot healers only, non-paladins first, by guid; one raid healer on
   10-man, two on 25-man, never the last bot healer. The rest take portals.
 - **Portal healers**: each claims the nearest unclaimed pre-effect, walks to it and parks within 1 yd

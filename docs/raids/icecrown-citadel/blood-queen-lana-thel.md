@@ -163,7 +163,7 @@ shares her taunt DR and drags her off the tank spot) and tank caster form blocke
   through the fear, so a feared tank costs nothing, and a warded priest can Mass Dispel the rest.
 - Three dais-edge nodes for the 25-man shortage rather than overflow onto the air nodes by the Pact spot,
   which every Pact walk-in reaches.
-- No opening positions: her aggro radius is 23 yd, and the gate is open everywhere between pulls.
+- No opening positions: her aggro radius is 23 yd.
 
 ## Cheats
 

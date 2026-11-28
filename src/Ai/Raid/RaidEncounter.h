@@ -250,8 +250,8 @@ public:
 
     void Tick(EncounterDefinition::TickFn tick);
 
-    // where runs on every check of these items between pulls: a position against a constant or the
-    // bot's own state, never a search.
+    // where runs on every check of these items between pulls: a position against a constant, the
+    // bot's own state or a lookup by guid, never a search.
     void BetweenPulls(Predicate where, EncounterDefinition::Define define);
 
     void OnFightEnd(EncounterDefinition::TickFn reset);

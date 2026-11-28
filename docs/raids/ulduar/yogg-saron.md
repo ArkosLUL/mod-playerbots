@@ -886,8 +886,9 @@ costs the bot nothing it was going to do with its own body.
   outside the reach, else the owner's target, else `YoggSaronPetFallbackTarget`'s nearest live phase 2 add
   that is not a Crusher within `…_PET_TARGET_RADIUS` (40 yd: an idle pet re-acquires the Crusher it was
   pulled from), else follow. The trigger also fires on any passive pet so the stance comes back
-  once safe, only for pets this node hushed; one still hushed when the gate closes stays passive until
-  re-summoned. A per-tick node, not a latch: an uncommandable guardian can walk back in at any point.
+  once safe, only for pets this node hushed; one still hushed when the fight ends, wipe or kill, stays
+  passive until re-summoned. A per-tick node, not a latch: an uncommandable guardian can walk back in
+  at any point.
 - `yogg-saron crusher pet spell hold` blocks `pet acid spit` (cast for the pet at the hunter's target) and
   `shadowfiend` (spawns 3 yd from its target) while the target is a swinging Crusher.
 
@@ -2181,9 +2182,8 @@ a non-tank under 30% health, and a squeezed bot is near full.
 
 Per-raid cost shapes, measurement method and the settled cross-raid negatives are in
 [raid-mechanics-lessons](../../engine/raid-mechanics-lessons.md#what-a-strategy-costs-per-raid), which also
-holds the open walk-latch growth in `YoggSaronBodyDetourAction`. The encounter gate is open whenever no
-other boss is engaged and Yogg is alive, so every Yogg trigger runs for every bot anywhere in Ulduar between
-pulls.
+holds the open walk-latch growth in `YoggSaronBodyDetourAction`. The encounter gate opens only while Yogg
+is `IN_PROGRESS`, so no Yogg trigger runs between pulls.
 
 **In:** the instance-script lookup for Sara, Yogg and the Brain, the target-exclusion gate, the phase-first
 reorders, and the entry-first Immortal Guardian list. Their DB premises hold in the core's base SQL: Sara
@@ -2236,8 +2236,10 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
 
 - A timed or per-tick phase cache outside triggers: an action can move the phase mid-tick, and the
   instance-script lookup makes it pointless anyway.
-- Gating the Dark Volley trigger, the exclusion sweep or the nova reads on boss state: Guardians spawn from
-  clouds before the pull (`boss_yoggsaron_cloud::UpdateAI`).
+- Gating the exclusion sweep on boss state: Guardians spawn from clouds before the pull
+  (`boss_yoggsaron_cloud::UpdateAI`). The Dark Volley trigger and the nova reads sit in the definition, so
+  the gate already holds them until `IN_PROGRESS`, and a Guardian spawned before it gets no answer from
+  them.
 - Merging the two Immortal Guardian sweeps in `YoggSaronInterruptCastersAround`: it reorders the casters,
   and the kick action takes the first it can reach.
 - `"find target" yogg-saron` in the sanity retreat, and the `"nearest npcs"` semantics beyond the Guardian
