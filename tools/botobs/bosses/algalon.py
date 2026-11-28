@@ -4168,9 +4168,9 @@ def show_pairhole(trace: Trace) -> None:
 def caught_out_rows(trace: Trace) -> list[dict]:
     """Per Big Bang cast: `closed`, each hole that vanished inside it with `closer` (the victim of a constellation
     gone with it, within 12 yd), `closer_in` (when that victim was phased) and `out` (`(guid, hide state, yd, hit,
-    died)` per bot whose `algalon.shelter` named the hole, unphased when it went); `tanks`, each swap tank or the
-    handler on `noshelter` in the cast before the impact: `(guid, from, yd to the nearest hole, yd to its kite hole,
-    hit, died)`."""
+    died)` per bot whose `algalon.shelter` named the hole, unphased when it went and at the impact); `tanks`, each
+    swap tank or the handler on `noshelter` in the cast before the impact: `(guid, from, yd to the nearest hole, yd
+    to its kite hole, hit, died)`."""
     samples = samples_of(trace)
     end = pull_end(trace)
     holes = hole_guids(trace)
@@ -4202,7 +4202,7 @@ def caught_out_rows(trace: Trace) -> list[dict]:
                             and as_guid(rec.get("txt")) == hole and rec.get("g") != closer}, key=trace.name)
             outside = []
             for guid in bound:
-                if phased_at(phased, guid, gone):
+                if phased_at(phased, guid, gone) or phased_at(phased, guid, impact):
                     continue
                 here = position_at(samples, guid, gone)
                 outside.append((guid, value_at(hide.get(guid, []), gone) or "-",
@@ -4234,14 +4234,14 @@ def show_caught_out(trace: Trace) -> None:
         return
     print("  holes closed inside each Big Bang cast and who was still bound for them, then the swap tanks and handler"
           " on noshelter (from when, nearest hole, kite hole); times against the hit")
-    tally = {False: [0, 0, 0], True: [0, 0, 0]}
+    tally = {"other": [0, 0, 0], "tank": [0, 0, 0], "none": [0, 0, 0]}
     for row in rows:
         lines = []
         for hole in row["closed"]:
             if not hole["out"]:
                 continue
             closer = hole["closer"]
-            count = tally[trace.role(closer) == "tank"]
+            count = tally["none" if not closer else "tank" if trace.role(closer) == "tank" else "other"]
             count[0] += 1
             count[1] += sum(struck for _, _, _, struck, _ in hole["out"])
             count[2] += sum(died for _, _, _, _, died in hole["out"])
@@ -4262,8 +4262,9 @@ def show_caught_out(trace: Trace) -> None:
             print(f"  Big Bang {row['n']} {clock(row['start'])}:")
             for line in lines:
                 print(line)
-    for tank, label in ((False, "by a chased bot outside the tanks"), (True, "by a chased tank")):
-        shut, hit, dead = tally[tank]
+    for key, label in (("other", "by a chased bot outside the tanks"), ("tank", "by a chased tank"),
+                       ("none", "with no constellation found beside them")):
+        shut, hit, dead = tally[key]
         print(f"  holes closed on bots still bound for them {label}: {shut}, those bots hit {hit}, dead {dead}")
 
 
