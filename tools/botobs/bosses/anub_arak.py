@@ -124,7 +124,11 @@
                                      it with its anub.push drag row, and whether phase 3 or a submerge ended it;
                                      anub.dps rows per role; each anub.dside group per wave, and melee walks
                                      across the midline between the side spots
-    anub_arak.py <file> --swarm      phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
+    anub_arak.py <file> --p1budget   per phase 1 and the submerge after it, in hit points: the raid's damage
+                                     dealt with the humans' part, his loss, burrower health taken per wave
+                                     with the wave that came up 35 s or less before its phase 1 ended marked,
+                                     scarab health taken, and what is left of the raid's damage
+    anub_arak.py <file> --swarm     phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
                                      tank and non-tank health, the swarm on each and the healers' heals onto
                                      tanks, carriers and others; bot heals it cast onto a non-tank with no
                                      Penetrating Cold, a healer itself included; DPS bot samples on him, on burrowers up as it
@@ -786,6 +790,7 @@ PASS_COLUMNS = ("checks", "shared", "throttled", "minimal", "dead")
 DPS_KINDS = ("boss", "burrower", "scarab", "other", "none")
 # a kill needs about this much of his health per phase 1, with Berserk at 10:00
 BOSS_PACE_PCT = 20.0
+BUDGET_LATE_MS = 35000
 # a snapshot step under this is jitter and over that a release or a teleport, so neither is a walk
 WALK_MIN_YD = 0.3
 WALK_MAX_YD = 30.0
@@ -5944,6 +5949,111 @@ def show_dps(trace: Trace) -> None:
     show_crossings(trace, samples)
 
 
+def health_falls(samples: Samples, guids) -> list[tuple[int, int, float]]:
+    last = samples.stamps[-1] if samples.stamps else 0
+    out = []
+    for guid in sorted(guids):
+        stamps, rows = samples.track(guid)
+        for index in range(1, len(rows)):
+            fall = rows[index - 1][5] - rows[index][5]
+            if fall > 0:
+                out.append((guid, stamps[index - 1], fall))
+        if stamps and stamps[-1] < last and rows[-1][5] > 0:
+            out.append((guid, stamps[-1], rows[-1][5]))
+    return out
+
+
+def budget_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    spans = [(start, stop, phase, label) for start, stop, phase, label in phase_spans(trace) if phase in (1, 2)]
+    if not spans:
+        return []
+    starts = [start for start, _, _, _ in spans]
+
+    def span_of(when: int) -> int | None:
+        index = bisect.bisect_right(starts, when) - 1
+        return index if index >= 0 and when < spans[index][1] else None
+
+    boss = boss_guid(trace)
+    waves = wave_starts(trace, samples)
+    rows = [{"label": label, "phase": phase, "start": start, "stop": stop,
+             "hp": (health(samples, boss, start), health(samples, boss, stop - 1)) if phase == 1 else (None, None),
+             "raid": 0, "humans": 0, "burrowers": collections.Counter(), "scarabs": 0, "unknown": 0,
+             "late": {wave for wave, spawn in waves if start <= spawn < stop and stop - spawn <= BUDGET_LATE_MS}
+             if phase == 1 else set()}
+            for start, stop, phase, label in spans]
+    for guid in roster_guids(trace):
+        stamps, track = samples.track(guid)
+        for index in range(len(track) - 1):
+            row, after = track[index], track[index + 1]
+            at = span_of(stamps[index])
+            if at is None or len(row) <= 11 or len(after) <= 11 or after[11] <= row[11]:
+                continue
+            rows[at]["raid"] += after[11] - row[11]
+            if guid in trace.humans:
+                rows[at]["humans"] += after[11] - row[11]
+    for entry, key in ((NPC_BURROWER, "burrowers"), (NPC_SCARAB, "scarabs")):
+        first = {guid: samples.track(guid)[0][0] for guid in guids_of_entry(trace, entry)
+                 if samples.track(guid)[0]}
+        for guid, when, fall in health_falls(samples, first):
+            at = span_of(when)
+            if at is None:
+                continue
+            mhp = trace.maxhp.get(guid)
+            if not mhp:
+                rows[at]["unknown"] += 1
+            elif key == "scarabs":
+                rows[at]["scarabs"] += fall * mhp / 100
+            else:
+                rows[at]["burrowers"][wave_of(waves, first[guid])] += fall * mhp / 100
+    late = set().union(*(row["late"] for row in rows))
+    for row in rows:
+        row["late"] = row["late"] if row["phase"] == 1 else late & set(row["burrowers"])
+    return rows
+
+
+def show_p1budget(trace: Trace) -> None:
+    print("PHASE 1 BUDGET")
+    if not is_toc_anubarak(trace):
+        print("  not an Anub'arak pull")
+        return
+    rows = budget_rows(trace)
+    if not rows:
+        print("  no anub.phase rows")
+        return
+    mhp = trace.maxhp.get(boss_guid(trace))
+    print("  per phase 1 and the submerge after it, in millions of hit points: the raid's damage dealt, the humans'"
+          "\n  part in brackets; his loss; burrower health taken per wave, * on one that came up"
+          f" {BUDGET_LATE_MS // 1000} s or less before"
+          "\n  its phase 1 ended; scarab health taken; and the rest of the raid's damage (spheres, overkill). A fall"
+          "\n  counts at the sample before it, a death at the last, so health a burrower's submerge gave back still"
+          " counts")
+
+    def mill(value: float) -> str:
+        return f"{value / 1e6:.2f}"
+
+    for row in rows:
+        seconds = max(row["stop"] - row["start"], 1) / 1000
+        line = (f"    {row['label']:5} {clock(row['start']):>9} {seconds:6.1f} s"
+                f"  raid {mill(row['raid'])} [{mill(row['humans'])}]")
+        him = 0.0
+        if row["phase"] == 1:
+            lost = boss_lost(row)
+            him = lost * mhp / 100 if lost is not None and mhp else None
+            line += "  him " + ("-" if lost is None else
+                                (f"{mill(him)} ({lost:.1f}%)" if him is not None else f"{lost:.1f}%"))
+        order = sorted(row["burrowers"].items(), key=lambda item: (item[0] is None, item[0] or 0))
+        waves = ", ".join(f"w{'?' if wave is None else wave}{'*' if wave in row['late'] else ''} {mill(hp)}"
+                          for wave, hp in order)
+        taken = sum(row["burrowers"].values())
+        line += f"  burrowers {mill(taken)}" + (f" ({waves})" if waves else "") + f"  scarabs {mill(row['scarabs'])}"
+        if row["unknown"]:
+            line += f"  {row['unknown']} fall(s) with no max health"
+        elif him is not None:
+            line += f"  rest {mill(row['raid'] - him - taken - row['scarabs'])}"
+        print(line)
+
+
 # ---------------------------------------------------------------------------------------------- frost
 
 def frost_groups(trace: Trace, samples: Samples) -> dict[int, str]:
@@ -10313,6 +10423,9 @@ SECTIONS = (
      " target kind; his health lost per phase 1, flagged under 20 percent; anub.push with the submerge drag after"
      " it; anub.dps rows per role; each anub.dside group per wave and melee walks across the midline between the"
      " side spots", show_dps),
+    ("p1budget", "per phase 1 and the submerge after it, in hit points: the raid's damage dealt with the humans'"
+     " part, his loss, burrower health taken per wave with the wave that came up 35 s or less before its phase 1"
+     " ended marked, scarab health taken, and what is left of the raid's damage", show_p1budget),
     ("frost", "seconds carrying Permafrost per group and bot, he up and he down, stints over 3 s with the"
      " bot's target", show_frost),
     ("threat", "per surfaced window: his target by role, time to a tank, drag legs, taunts, threat cap, main"

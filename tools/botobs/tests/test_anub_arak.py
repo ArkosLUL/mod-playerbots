@@ -34,7 +34,7 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus and tank deaths, and the shared fixture shows every
+focus and tank deaths, the seventh again with max health each phase 1's budget, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -5819,7 +5819,7 @@ class EveryView(unittest.TestCase):
         self.assertNotIn("locked out", out.getvalue())
         self.assertIn("HEALERS\n  not an Anub'arak pull\n", out.getvalue())
         self.assertIn("TANKS\n  not an Anub'arak pull\n", out.getvalue())
-        for title in ("SCARABS", "REDIRECTS", "PURSUIT", "DPS"):
+        for title in ("SCARABS", "REDIRECTS", "PURSUIT", "DPS", "PHASE 1 BUDGET"):
             self.assertIn(f"{title}\n  not an Anub'arak pull\n", out.getvalue())
 
     def test_the_help_builds(self):
@@ -7078,6 +7078,44 @@ class PhaseThreeWaves(unittest.TestCase):
                       " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
         self.assertIn("to the first tank death (+10.0 s) focus empty side 0 80%, side 1 40%; first pick of it after"
                       " its first contact side 0 5.0 s, side 1 4.0 s\n", text)
+
+
+class PhaseOneBudget(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        records = split_pull()
+        for rec in records:
+            if rec.get("e") == "unit":
+                rec["mhp"] = {BOSS: 1000000, BU0: 100000, BU1: 100000}.get(rec["g"])
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_13_anub-arak_1789500011.ndjson", records)
+        cls.rows = ab.budget_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_each_phase_1_and_submerge_reads_the_raid_and_its_humans(self):
+        self.assertEqual([(row["label"], row["raid"], row["humans"]) for row in self.rows],
+                         [("P1", 420000, 200000), ("P2", 0, 0), ("P1b", 199500, 95000)])
+
+    def test_a_fall_counts_at_the_sample_before_it_and_a_death_at_the_last(self):
+        self.assertEqual([{wave: round(hp) for wave, hp in row["burrowers"].items()} for row in self.rows],
+                         [{1: 195000}, {1: 5000}, {}])
+
+    def test_a_wave_close_to_the_end_of_its_phase_1_is_late_in_the_submerge_too(self):
+        self.assertEqual([row["late"] for row in self.rows], [{1}, {1}, {2}])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p1budget(self.trace)
+        text = out.getvalue()
+        self.assertIn("    P1     0:00.000   20.0 s  raid 0.42 [0.20]  him 0.15 (15.0%)  burrowers 0.20 (w1* 0.20)"
+                      "  scarabs 0.00  rest 0.07\n", text)
+        self.assertIn("    P2     0:20.000   20.0 s  raid 0.00 [0.00]  burrowers 0.01 (w1* 0.01)  scarabs 0.00", text)
+        self.assertIn("    P1b    0:40.000   10.0 s  raid 0.20 [0.10]  him 0.28 (28.5%)  burrowers 0.00"
+                      "  scarabs 0.00  rest -0.09\n", text)
 
 
 if __name__ == "__main__":
