@@ -851,9 +851,9 @@ encounters.
   cast by the linked player onto the boss's victim, so "not the Blood Mirror player" excluded the
   victim twice and left the off-tank biteable.
 - **A damage-share link copies each hit in that hit's own school.** `SPELL_AURA_SHARE_DAMAGE_PCT`
-  (`Unit::DealDamage`) passes the copy through `CalcAbsorbResist` only: armour and percent
-  damage-taken auras don't cut it, absorbs and school immunity do. A guide calling Blood Mirror's
-  share "shadow damage" is wrong for this core.
+  (`Unit::DealDamage`) deals the hit as the victim took it: only the recipient's school immunity
+  stops it, never its armour, percent damage-taken auras, absorbs or resists. A guide calling Blood
+  Mirror's share "shadow damage" is wrong for this core.
 - **An aura with duration -1 on a channelled spell lasts until the caster's channel ends**, often at
   its next non-triggered cast. Read the effect it applies (`UNIT_STATE_STUNNED` for `MOD_STUN`), not
   the aura's presence (heroic Harvest Souls 73654).

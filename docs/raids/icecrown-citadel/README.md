@@ -71,7 +71,7 @@ still tests its boss itself, mostly through `"find target"` (the bot's threat li
 entry through a per-instance guid cache, the giant's through its gate's live unit, the Gunship's
 through the instance's guid slots (2 raid ship, 40 enemy ship) and both ships' passenger sets,
 Sindragosa's through slot 11, the drakes' through slots 25 (Rimefang) and 24, the gauntlet's through
-its controller 37503's slot; one firing while its gate is live names the trace
+slot 47 (controller 37503); one firing while its gate is live names the trace
 (`RaidObs::NamePull`). The strip, the heroic buffs and `IccMarkPull` run in definition ticks, which
 run while the gate is open.
 

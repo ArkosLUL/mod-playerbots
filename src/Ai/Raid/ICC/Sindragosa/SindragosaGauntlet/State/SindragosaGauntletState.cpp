@@ -23,7 +23,7 @@ bool GauntletInProgress(Player* bot)
     return instance && instance->GetBossState(ICC_BOSS_SINDRAGOSA_GAUNTLET) == IN_PROGRESS;
 }
 
-Creature* GauntletController(Player* bot) { return SlotCreature(bot, NPC_SG_GAUNTLET_CONTROLLER); }
+Creature* GauntletController(Player* bot) { return SlotCreature(bot, SG_GAUNTLET_DATA_CONTROLLER); }
 
 GauntletState const* LiveGauntlet(PlayerbotAI* botAI)
 {

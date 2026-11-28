@@ -17,7 +17,7 @@ on players: centre to centre.
 | Blood-Queen 37955 | Instance guid slot 8. `IN_PROGRESS` at her engage, which evades unless the council is `DONE`; zone combat. Combat reach 7.2, so melee reach her from 10 yd. Taunt DR (`flags_extra` 0x80000), no parry haste (0x8), 0x200 leaves her gravity flag to her script. Evades past 64 yd from (4595.93, 2769.37). Berserk at 330 s | 2 tanks, 4-6 healers (10-man 1-3) | Tank roster (`bql.tank`); recovery taunt below DR level 3, generic taunts and Death Grip blocked |
 | Shroud of Sorrow 70986 → 70985 (row 2092) | Every 2 s, shadow within 40 yd: 4k on 10N, 4.5k otherwise | Healed through | Shadow resistance aura (hook) |
 | Presence of the Darkfallen, heroic | Each bite stacks 70995 on her: +5% shadow damage done a vampire | Raid cooldowns late | Counted in the Whirl's predicted hit |
-| Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes every hit on the victim again in its own school, armour skipped, only absorbs and immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank; with one tank player in the raid, a damage dealer does |
+| Blood Mirror 70821 | From 2.5 s, every 2.5 s: links her victim to the nearest other alive player within 39 yd, vampires included; the victim carries 70821, the linked player 70838 and takes each hit the victim took again in its school, only its own immunity counting (`SPELL_AURA_SHARE_DAMAGE_PCT`) | The off-tank stays next to the main tank, in stamina gear | Mirror tank stands on the main tank; with one tank player in the raid, a damage dealer does |
 | Delirious Slash 71623 (row 2091) | 10-12 s, then every 20-24 s: 50% weapon damage (heroic 75%) plus a 15 s bleed on the linked player within 10 yd plus both reaches, else her victim | Off-tank in stamina gear | Tank buttons under 40% |
 | Vampiric Bite 71726, hers | Once, at 15 s, on the highest-threat player who is no vampire and not her victim, the linked off-tank included: Essence of the Blood Queen 70867 (row 2082) | Bitten third on threat | Tanks but the main one, and a damage-dealer mirror, don't attack her until the first vampire exists |
 | Essence of the Blood Queen 70867, 70879 after a bite (rows 2082, 2087) | 75 s (25-man 60 s): +100% damage, heals 10% of damage done; 70871 sets threat ×0. It ends in Frenzied Bloodthirst 70877 (row 2083: 71474 on 25-man), 15 s (25-man 10 s), with pacify and silence | Bite another player inside the window, in a set order, never a healer | Each frenzied bot is handed a target (`bql.bite`) and bites by id |
@@ -185,10 +185,10 @@ not cheats.
   (2 min glyphed) wards only the first Incite Terror: at the second, 120 s (25-man 100 s) later, only a
   glyphed 10-man priest is warded, the rest waiting for Tremor Totem or the fear's end. Priests could
   split, half keeping the ward for the second. `--fear` freed early.
-- Percent cuts (Shield Wall, Divine Protection, Icebound Fortitude) miss the mirrored share, which only
-  absorbs, immunity and health count against (`Unit::DealDamage`): the mirror's buttons cut only
-  Delirious Slash and direct hits, and `--defensives` against its deaths says whether to pick health
-  buttons and absorbs.
+- Percent cuts (Shield Wall, Divine Protection, Icebound Fortitude) and absorbs miss the mirrored
+  share, which only immunity and health count against (`Unit::DealDamage`): the mirror's buttons cut
+  only Delirious Slash and direct hits, and `--defensives` against its deaths says whether to pick
+  health buttons.
 - Pact members walking in hurt bots within 10 yd of their path: a 7.5 yd spread has no 10 yd corridor,
   and the guides' walk to a picked spot pays the same.
 - Three live trails can fill both lanes; the carrier then takes the best partial run (`--shadows`).

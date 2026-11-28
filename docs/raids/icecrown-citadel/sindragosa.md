@@ -287,8 +287,8 @@ Broodlings come with every wave.
 | Frostwarden Warrior 37228 | Glacial Strike 71316/71317; Frostblade 71325 summons 38199 at a target, which casts 71323 (2 s) for 70305 every 1 s for 6 s within 12 yd, again every 9 s for its 14 s | avoid the sword's whirlwind | 14.5 yd blade dodge; taunted off a non-tank |
 | Frostwarden Sorceress 37229 | Frostbolt 71318 (2 s); Frost Nova 71320 (10 yd root, magic) every 15-22 s; Ice Tomb 71330/71331 (1.5 s cast, 5 s stun, interruptible) on her victim every 22-35 s; immune to fear and horror only | kill the Ymirjar | first in the kill order; Ice Tomb kicked; Frost Nova freed or dispelled inside a whirl |
 
-`BossStateGate` on boss 13, and every predicate needs the bot within 100 yd of controller 37503 (the
-entry is its guid slot). A 200 ms scan from the controller lists live adds and Frostblades; the state
+`BossStateGate` on boss 13, and every predicate needs the bot within 100 yd of controller 37503 (guid
+slot 47). A 200 ms scan from the controller lists live adds and Frostblades; the state
 resets once the boss state leaves `IN_PROGRESS`.
 
 - `GetSgGauntletTarget` (`sg.gauntlet.target`): a player's skull; a duty tank's `rescue` of a Champion
