@@ -7,8 +7,11 @@
 #include "AlgalonHide.h"
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <string>
+#include <unordered_set>
+#include <vector>
 
 #include "AlgalonBigBang.h"
 #include "AlgalonUnder.h"
@@ -209,17 +212,39 @@ bool CaughtOutside(AlgalonEncounterState const& state, Player* member, int32 dea
     return std::max(0, slack) + walkMs + ULDUAR_ALGALON_LAST_IN_MARGIN_MS > deathMs;
 }
 
+namespace
+{
+AlgalonScanUnit const* HumanHole(AlgalonEncounterState const& state, Player* human)
+{
+    AlgalonScanUnit const* best = nullptr;
+    for (AlgalonScanUnit const& hole : state.holes)
+        if (!best || human->GetExactDist2d(hole.position) < human->GetExactDist2d(best->position))
+            best = &hole;
+
+    return best;
+}
+
+bool WalkClipsOtherHole(AlgalonEncounterState const& state, Position const& from, AlgalonScanUnit const& to)
+{
+    for (AlgalonScanUnit const& hole : state.holes)
+    {
+        if (hole.guid == to.guid)
+            continue;
+
+        float const start = hole.position.GetExactDist2d(from);
+        float const limit =
+            std::min(ULDUAR_ALGALON_HOLE_PATH_CLEARANCE, std::max(start - 0.5f, ULDUAR_ALGALON_SHELTER_RADIUS));
+        if (SegmentDistance(from, to.position.GetPositionX(), to.position.GetPositionY(), hole.position) < limit)
+            return true;
+    }
+
+    return false;
+}
+}
+
 void CountHidersOut(Group* group, AlgalonEncounterState& state)
 {
-    auto const nearest = [&state](Player* human)
-    {
-        AlgalonScanUnit const* best = nullptr;
-        for (AlgalonScanUnit const& hole : state.holes)
-            if (!best || human->GetExactDist2d(hole.position) < human->GetExactDist2d(best->position))
-                best = &hole;
-
-        return best;
-    };
+    auto const nearest = [&state](Player* human) { return HumanHole(state, human); };
 
     state.hidersOut.clear();
     if (!state.bigBangCasting)
@@ -239,6 +264,89 @@ void CountHidersOut(Group* group, AlgalonEncounterState& state)
         AlgalonScanUnit const* hole = IsBot(member) ? ShelterHole(member, state) : nearest(member);
         if (hole)
             ++state.hidersOut[hole->guid];
+    }
+}
+
+void AssignOwnHoles(Group* group, AlgalonEncounterState& state)
+{
+    if (!state.bigBangCasting)
+    {
+        state.ownHoles.clear();
+        return;
+    }
+
+    for (auto own = state.ownHoles.begin(); own != state.ownHoles.end();)
+        own = InFight(FindGroupMember(group, own->first)) && FindScanned(state.holes, own->second)
+                  ? std::next(own)
+                  : state.ownHoles.erase(own);
+
+    std::unordered_set<ObjectGuid> taken;
+    for (auto const& own : state.ownHoles)
+        taken.insert(own.second);
+
+    std::vector<Player*> chased;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!CanStayOut(member))
+            continue;
+
+        ObjectGuid const guid = member->GetGUID();
+        if (guid == state.bigBangSoaker.Get() || guid == state.bigBangBackup.Get() || state.ownHoles.count(guid))
+            continue;
+
+        if (!IsBot(member))
+        {
+            if (AlgalonScanUnit const* hole = HumanHole(state, member))
+                taken.insert(hole->guid);
+
+            continue;
+        }
+
+        AlgalonScanUnit const* hole = ShelterHole(member, state);
+        if (!AlgalonHoldsConstellation(member))
+        {
+            if (hole)
+                taken.insert(hole->guid);
+
+            continue;
+        }
+
+        auto const kite = state.kiteHoleAssignments.find(guid);
+        if (hole && guid == state.handler.Get() && kite != state.kiteHoleAssignments.end() &&
+            kite->second == hole->guid)
+        {
+            taken.insert(hole->guid);
+            continue;
+        }
+
+        chased.push_back(member);
+    }
+
+    while (!chased.empty())
+    {
+        auto pick = chased.end();
+        AlgalonScanUnit const* pickHole = nullptr;
+        float best = std::numeric_limits<float>::max();
+        for (auto member = chased.begin(); member != chased.end(); ++member)
+            for (AlgalonScanUnit const& hole : state.holes)
+            {
+                float const distance = (*member)->GetExactDist2d(hole.position);
+                if (distance >= best || taken.count(hole.guid) || !ShelterInReach(*member, state, hole) ||
+                    WalkClipsOtherHole(state, (*member)->GetPosition(), hole))
+                    continue;
+
+                best = distance;
+                pick = member;
+                pickHole = &hole;
+            }
+
+        if (!pickHole)
+            return;
+
+        state.ownHoles[(*pick)->GetGUID()] = pickHole->guid;
+        taken.insert(pickHole->guid);
+        chased.erase(pick);
     }
 }
 

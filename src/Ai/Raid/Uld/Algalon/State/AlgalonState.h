@@ -75,6 +75,7 @@ struct AlgalonEncounterState
     RaidObs::ObsGuidMap<uint8> slotAssignments{"algalon.slot"};
     RaidObs::ObsGuidMap<ObjectGuid> shelterAssignments{"algalon.shelter"};
     RaidObs::ObsGuidMap<ObjectGuid> kiteHoleAssignments{"algalon.kitehole"};
+    RaidObs::ObsGuidMap<ObjectGuid> ownHoles{"algalon.ownhole"};
 
     RaidObs::ObsValue<AlgalonPhase> phase{"algalon.phase"};
     RaidObs::ObsValue<uint32> bigBang{"algalon.bigbang"};
