@@ -1,9 +1,10 @@
 #include "TwinValkyrActions.h"
 #include "ToCData.h"
 #include "RaidDefensive.h"
+#include "TwinValkyrCamp.h"
 #include "TwinValkyrEssence.h"
-#include "TwinValkyrDoor.h"
 #include "TwinValkyrInterrupts.h"
+#include "TwinValkyrSoak.h"
 #include "TwinValkyrTanks.h"
 #include "TwinValkyrTargets.h"
 #include "TwinValkyrVortex.h"
@@ -28,9 +29,9 @@ constexpr uint32 STALLED_WALK_MS = 500;
 constexpr float SAME_WALK_DESTINATION = 1.0f;
 constexpr uint32 DODGE_SPOT_LATCH_MS = 1000;
 constexpr float TWIN_FETCH_STOP = 25.0f;
-constexpr float DOOR_FLOOR_TOLERANCE = 3.0f;
-constexpr int32 BASE_WALK_CHANNEL_WAIT_MS = 1500;
-constexpr float TWIN_PARK_LEAD = 5.0f;
+constexpr float CAMP_FLOOR_TOLERANCE = 3.0f;
+constexpr int32 CAMP_WALK_CHANNEL_WAIT_MS = 1500;
+constexpr float TWIN_LEAD_TRIGGER = 7.5f;
 constexpr uint32 TWIN_PARK_SETTLE_MS = 3000;
 constexpr float ORB_CAST_CLIP_MARGIN = 0.5f;
 
@@ -38,36 +39,16 @@ bool LongChannel(Player* bot)
 {
     Spell* channel = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
     return channel && channel->getState() == SPELL_STATE_CASTING &&
-           channel->GetCastTimeRemaining() > BASE_WALK_CHANNEL_WAIT_MS;
+           channel->GetCastTimeRemaining() > CAMP_WALK_CHANNEL_WAIT_MS;
 }
 
-Position DoorFloor(Player* bot, Position const& spot)
+Position CampFloor(Player* bot, Position const& spot)
 {
     float const ground = bot->GetMapWaterOrGroundLevel(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
-    if (std::fabs(ground - spot.GetPositionZ()) > DOOR_FLOOR_TOLERANCE)
+    if (std::fabs(ground - spot.GetPositionZ()) > CAMP_FLOOR_TOLERANCE)
         return spot;
 
     return Position(spot.GetPositionX(), spot.GetPositionY(), ground);
-}
-
-float ArenaOffset(Position const& point, Position const& spot)
-{
-    float const toCentreX = ARENA_CENTER.GetPositionX() - spot.GetPositionX();
-    float const toCentreY = ARENA_CENTER.GetPositionY() - spot.GetPositionY();
-    float const span = std::hypot(toCentreX, toCentreY);
-    if (span <= 0.0f)
-        return 0.0f;
-
-    return ((point.GetPositionX() - spot.GetPositionX()) * toCentreX +
-            (point.GetPositionY() - spot.GetPositionY()) * toCentreY) /
-           span;
-}
-
-Position LeadPoint(Player* bot, Position const& spot)
-{
-    float const angle = spot.GetAngle(ARENA_CENTER.GetPositionX(), ARENA_CENTER.GetPositionY());
-    return DoorFloor(bot, Position(spot.GetPositionX() + TWIN_PARK_LEAD * std::cos(angle),
-                                   spot.GetPositionY() + TWIN_PARK_LEAD * std::sin(angle), spot.GetPositionZ()));
 }
 
 void ReleaseWalk(PlayerbotAI* botAI, Player* bot, Position const& destination, bool releaseElsewhere)
@@ -107,30 +88,29 @@ bool TwinValkyrInterruptPactAction::Execute(Event /*event*/)
 bool TwinValkyrEssenceActionBase::Execute(Event /*event*/)
 {
     TwinEssenceWant const want = GetWantedEssence(botAI);
-    if (want.reason != _reason || want.colour == TwinColour::None)
+    if ((want.reason == TwinEssenceReason::Vortex) != _vortex || want.colour == TwinColour::None)
         return false;
 
-    return AcquireEssence(want.colour);
+    return AcquireEssence(want.colour, want.reason);
 }
 
-bool TwinValkyrEssenceActionBase::AcquireEssence(TwinColour colour)
+bool TwinValkyrEssenceActionBase::AcquireEssence(TwinColour colour, TwinEssenceReason reason)
 {
-    Creature* portal = GetEssencePortal(bot, colour);
+    bool const urgent = reason == TwinEssenceReason::Vortex;
+    Creature* portal = GetEssencePortal(bot, colour, urgent);
     if (!portal)
         return false;
 
     if (bot->GetDistance(portal) > INTERACTION_DISTANCE)
     {
-        TwinWalkWait const wait = TwinValkyrWalkWait(botAI, portal->GetPosition(), _reason, TwinColour::None, _orbWait);
+        TwinWalkWait const wait = TwinValkyrWalkWait(botAI, portal->GetPosition(), reason, TwinColour::None, _orbWait);
         if (wait != TwinWalkWait::None)
             return StandForWait(botAI, bot, wait);
 
-        if (bot->IsMovementPreventedByCasting() && (_reason != TwinEssenceReason::Base || LongChannel(bot)))
+        if (bot->IsMovementPreventedByCasting() && (urgent || LongChannel(bot)))
             bot->InterruptNonMeleeSpells(true);
 
-        TwinValkyrBoostEssenceWalk(botAI, _reason, portal);
-
-        bool const urgent = _reason == TwinEssenceReason::Touch || _reason == TwinEssenceReason::Vortex;
+        TwinValkyrBoostEssenceWalk(botAI, reason, portal);
         ReleaseWalk(botAI, bot, portal->GetPosition(), urgent);
 
         if (MoveTo(TRIAL_OF_THE_CRUSADER_MAP_ID, portal->GetPositionX(), portal->GetPositionY(),
@@ -140,7 +120,7 @@ bool TwinValkyrEssenceActionBase::AcquireEssence(TwinColour colour)
         return bot->isMoving();
     }
 
-    TwinWalkWait const wait = TwinValkyrWalkWait(botAI, portal->GetPosition(), _reason, colour, _orbWait);
+    TwinWalkWait const wait = TwinValkyrWalkWait(botAI, portal->GetPosition(), reason, colour, _orbWait);
     if (wait != TwinWalkWait::None)
         return StandForWait(botAI, bot, wait);
 
@@ -172,14 +152,10 @@ bool TwinValkyrWalkToNextPortalAction::Execute(Event /*event*/)
     if (wait != TwinWalkWait::None)
         return StandForWait(botAI, bot, wait);
 
-    bool const touch = reason == TwinEssenceReason::Touch;
-    if (bot->IsMovementPreventedByCasting() && (touch || LongChannel(bot)))
+    if (bot->IsMovementPreventedByCasting() && LongChannel(bot))
         bot->InterruptNonMeleeSpells(true);
 
-    if (touch)
-        TwinValkyrBoostEssenceWalk(botAI, reason, portal);
-
-    ReleaseWalk(botAI, bot, spot, touch);
+    ReleaseWalk(botAI, bot, spot, false);
 
     if (MoveTo(TRIAL_OF_THE_CRUSADER_MAP_ID, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false,
                false, false, false, MovementPriority::MOVEMENT_FORCED, true, false))
@@ -216,25 +192,23 @@ bool TwinValkyrDodgeOrbAction::Execute(Event /*event*/)
     return bot->isMoving();
 }
 
-bool TwinValkyrCastVortexRaidCoverAction::Execute(Event /*event*/)
+bool TwinValkyrSoakOrbAction::Execute(Event /*event*/)
 {
-    RaidPredictedHit hit;
-    RaidCover const cover = GetRaidCover(botAI, TOC_DEFENSIVE_SCOPE, GetTwinVortexRaidHit(botAI, hit) ? &hit : nullptr);
-    uint32 const spellId = RaidCoverSpellId(botAI, cover);
-    if (!spellId)
+    Position target;
+    if (!TwinValkyrSoakWalkDue(botAI, target))
         return false;
 
-    if (bot->IsNonMeleeSpellCast(false))
-        bot->InterruptNonMeleeSpells(false);
+    Position const spot = CampFloor(bot, target);
+    if (bot->IsMovementPreventedByCasting())
+        bot->InterruptNonMeleeSpells(true);
 
-    if (IsRaidCoverChannel(cover) && bot->isMoving())
-        bot->StopMoving();
+    ReleaseWalk(botAI, bot, spot, true);
 
-    if (!botAI->CastSpell(spellId, bot))
-        return false;
+    if (MoveTo(TRIAL_OF_THE_CRUSADER_MAP_ID, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false,
+               false, false, true, MovementPriority::MOVEMENT_FORCED, true, false))
+        return true;
 
-    FinishRaidCover(botAI, cover);
-    return true;
+    return bot->isMoving();
 }
 
 bool TwinValkyrCastVortexDefensiveAction::Execute(Event /*event*/)
@@ -252,14 +226,14 @@ bool TwinValkyrCastVortexDefensiveAction::Execute(Event /*event*/)
                            : botAI->CastSpell(pick.spellId, bot);
 }
 
-bool TwinValkyrMoveToDoorStandAction::Execute(Event /*event*/)
+bool TwinValkyrMoveToCampStandAction::Execute(Event /*event*/)
 {
-    TwinDoorStand const stand = GetTwinDoorStand(bot);
-    if (stand.role == TwinDoorRole::None)
+    TwinStand const stand = GetTwinCampStand(bot);
+    if (stand.role == TwinStandRole::None)
         return false;
 
-    Position const spot = DoorFloor(bot, stand.spot);
-    if (bot->GetExactDist2d(spot) <= TWIN_DOOR_PARK)
+    Position const spot = CampFloor(bot, stand.spot);
+    if (bot->GetExactDist2d(spot) <= TWIN_STAND_PARK)
         return false;
 
     TwinWalkWait const wait = TwinValkyrWalkWait(botAI, spot, TwinEssenceReason::None, TwinColour::None, _orbWait);
@@ -279,7 +253,7 @@ bool TwinValkyrTankHoldAction::HoldTwin(Unit* twin)
 {
     bool const fetch = TwinValkyrFetchDue(botAI, twin);
     if (!twin->IsInCombat() && !fetch)
-        return WalkToDoor(twin);
+        return WalkToSpot(twin);
 
     if (AI_VALUE(Unit*, "current target") != twin && Attack(twin))
         return true;
@@ -289,22 +263,22 @@ bool TwinValkyrTankHoldAction::HoldTwin(Unit* twin)
             CastClassTaunt(botAI, assigned))
             return true;
 
-    return fetch ? FetchTwin(twin) : WalkToDoor(twin);
+    return fetch ? FetchTwin(twin) : WalkToSpot(twin);
 }
 
 bool TwinValkyrTankHoldAction::FetchTwin(Unit* twin)
 {
-    _doorWalk = false;
+    _spotWalk = false;
     if (bot->GetExactDist2d(twin) <= TWIN_FETCH_STOP)
         return false;
 
-    Position const door = GetTwinDoorSpot(bot, twin);
-    float const span = twin->GetExactDist2d(door);
+    Position const spot = GetTwinTankSpot(bot, twin);
+    float const span = twin->GetExactDist2d(spot);
     if (span <= 0.0f)
         return false;
 
-    float const x = twin->GetPositionX() + (door.GetPositionX() - twin->GetPositionX()) * TWIN_FETCH_STOP / span;
-    float const y = twin->GetPositionY() + (door.GetPositionY() - twin->GetPositionY()) * TWIN_FETCH_STOP / span;
+    float const x = twin->GetPositionX() + (spot.GetPositionX() - twin->GetPositionX()) * TWIN_FETCH_STOP / span;
+    float const y = twin->GetPositionY() + (spot.GetPositionY() - twin->GetPositionY()) * TWIN_FETCH_STOP / span;
     float const ground = bot->GetMapWaterOrGroundLevel(x, y, bot->GetPositionZ());
     float const z = ground > INVALID_HEIGHT ? ground : bot->GetPositionZ();
 
@@ -316,14 +290,15 @@ bool TwinValkyrTankHoldAction::FetchTwin(Unit* twin)
     return bot->isMoving();
 }
 
-bool TwinValkyrTankHoldAction::WalkToDoor(Unit* twin)
+bool TwinValkyrTankHoldAction::WalkToSpot(Unit* twin)
 {
-    Position const spot = DoorFloor(bot, GetTwinDoorStand(bot).spot);
+    Position const spot = CampFloor(bot, GetTwinTankSpot(bot, twin));
+    Position const lead = CampFloor(bot, GetTwinLeadPoint(bot, twin));
+    float const off = bot->GetExactDist2d(spot);
 
-    float const out = ArenaOffset(bot->GetPosition(), spot);
-    if (twin->GetVictim() != bot || (_leading && !_leadReachedMs && out < TWIN_PARK_LEAD - TWIN_DOOR_UNPARK))
+    if (twin->GetVictim() != bot)
         _leading = false;
-    else if (!_leading && out > TWIN_PARK_LEAD + TWIN_DOOR_UNPARK)
+    else if (!_leading && off > TWIN_LEAD_TRIGGER && bot->GetExactDist2d(lead) > TWIN_STAND_UNPARK)
     {
         _leading = true;
         _leadReachedMs = 0;
@@ -331,8 +306,7 @@ bool TwinValkyrTankHoldAction::WalkToDoor(Unit* twin)
 
     if (_leading)
     {
-        Position const lead = LeadPoint(bot, spot);
-        if (!_leadReachedMs && bot->GetExactDist2d(lead) > TWIN_DOOR_PARK)
+        if (!_leadReachedMs && bot->GetExactDist2d(lead) > TWIN_STAND_PARK)
             return WalkFacingTwin(lead, twin);
 
         if (!_leadReachedMs)
@@ -344,14 +318,13 @@ bool TwinValkyrTankHoldAction::WalkToDoor(Unit* twin)
         _leading = false;
     }
 
-    float const off = bot->GetExactDist2d(spot);
-    if (off <= TWIN_DOOR_PARK || (!_doorWalk && off <= TWIN_DOOR_UNPARK))
+    if (off <= TWIN_STAND_PARK || (!_spotWalk && off <= TWIN_STAND_UNPARK))
     {
-        _doorWalk = false;
+        _spotWalk = false;
         return false;
     }
 
-    _doorWalk = true;
+    _spotWalk = true;
     return WalkFacingTwin(spot, twin);
 }
 

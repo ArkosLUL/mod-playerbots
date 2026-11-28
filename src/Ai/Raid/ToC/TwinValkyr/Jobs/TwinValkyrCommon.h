@@ -29,12 +29,20 @@ enum class TwinColour : uint8
     Dark
 };
 
+enum class TwinCamp : uint8
+{
+    Staging,
+    Light,
+    Dark
+};
+
 enum class TwinEssenceReason : uint8
 {
     None,
-    Base,
+    Tank,
+    Stack,
+    Soak,
     Hold,
-    Touch,
     Vortex
 };
 
@@ -52,25 +60,24 @@ enum class TwinTankRole : uint8
     Both
 };
 
-enum class TwinDoorRole : uint8
+enum class TwinStandRole : uint8
 {
     None,
     Tank,
-    Melee,
-    Ranged,
-    Heal
+    Stack,
+    Soak
 };
 
-struct TwinDoorStand
+struct TwinStand
 {
-    TwinDoorRole role = TwinDoorRole::None;
+    TwinStandRole role = TwinStandRole::None;
     char const* label = "none";
     Position spot;
 };
 
-inline constexpr float TWIN_DOOR_PARK = 1.0f;
-inline constexpr float TWIN_DOOR_UNPARK = 2.5f;
-inline constexpr float TWIN_DOOR_MELEE_REACH = 12.0f;
+inline constexpr float TWIN_STAND_PARK = 1.0f;
+inline constexpr float TWIN_STAND_UNPARK = 2.5f;
+inline constexpr float TWIN_STACK_MELEE_REACH = 10.0f;
 
 Unit* GetFjola(PlayerbotAI* botAI);
 Unit* GetEydis(PlayerbotAI* botAI);
@@ -78,12 +85,10 @@ bool IsTwinAttackable(Unit* twin);
 
 TwinColour TwinColourOf(Unit* twin);
 TwinColour EssenceOf(Unit* unit);
+TwinColour OtherColour(TwinColour colour);
 
 bool HasLightEssence(Unit* unit);
 bool HasDarkEssence(Unit* unit);
-
-bool HasLightTouch(Unit* unit);
-bool HasDarkTouch(Unit* unit);
 
 Unit* GetTwinCastingPact(PlayerbotAI* botAI);
 Unit* GetShieldedTwin(PlayerbotAI* botAI);

@@ -18,8 +18,6 @@ struct TwinValkyrState;
 bool VortexWalkFits(PlayerbotAI* botAI, TwinValkyrState const& state, float walk);
 
 bool GetTwinVortexHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool GetTwinVortexRaidHit(PlayerbotAI* botAI, RaidPredictedHit& hit);
-bool TwinValkyrRaidCoverHeld(PlayerbotAI* botAI);
 }
 
 #endif

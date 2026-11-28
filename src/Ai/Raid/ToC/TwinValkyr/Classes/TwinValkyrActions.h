@@ -21,26 +21,16 @@ public:
 class TwinValkyrEssenceActionBase : public MovementAction
 {
 public:
-    TwinValkyrEssenceActionBase(PlayerbotAI* botAI, std::string const name,
-                                ToCTwinValkyr::TwinEssenceReason reason)
-        : MovementAction(botAI, name), _reason(reason) {}
+    TwinValkyrEssenceActionBase(PlayerbotAI* botAI, std::string const name, bool vortex)
+        : MovementAction(botAI, name), _vortex(vortex) {}
     bool Execute(Event event) override;
 
 protected:
-    bool AcquireEssence(ToCTwinValkyr::TwinColour colour);
+    bool AcquireEssence(ToCTwinValkyr::TwinColour colour, ToCTwinValkyr::TwinEssenceReason reason);
 
 private:
-    ToCTwinValkyr::TwinEssenceReason const _reason;
+    bool const _vortex;
     ToCTwinValkyr::TwinWaitBudget _orbWait;
-};
-
-class TwinValkyrSwapEssenceForTouchAction : public TwinValkyrEssenceActionBase
-{
-public:
-    static constexpr char const* Name = "twin valkyr swap essence for touch";
-
-    TwinValkyrSwapEssenceForTouchAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Touch) {}
 };
 
 class TwinValkyrSwapEssenceForVortexAction : public TwinValkyrEssenceActionBase
@@ -48,17 +38,15 @@ class TwinValkyrSwapEssenceForVortexAction : public TwinValkyrEssenceActionBase
 public:
     static constexpr char const* Name = "twin valkyr swap essence for vortex";
 
-    TwinValkyrSwapEssenceForVortexAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Vortex) {}
+    TwinValkyrSwapEssenceForVortexAction(PlayerbotAI* botAI) : TwinValkyrEssenceActionBase(botAI, Name, true) {}
 };
 
-class TwinValkyrTakeBaseEssenceAction : public TwinValkyrEssenceActionBase
+class TwinValkyrTakeCampEssenceAction : public TwinValkyrEssenceActionBase
 {
 public:
-    static constexpr char const* Name = "twin valkyr take base essence";
+    static constexpr char const* Name = "twin valkyr take camp essence";
 
-    TwinValkyrTakeBaseEssenceAction(PlayerbotAI* botAI)
-        : TwinValkyrEssenceActionBase(botAI, Name, ToCTwinValkyr::TwinEssenceReason::Base) {}
+    TwinValkyrTakeCampEssenceAction(PlayerbotAI* botAI) : TwinValkyrEssenceActionBase(botAI, Name, false) {}
 };
 
 class TwinValkyrWalkToNextPortalAction : public MovementAction
@@ -73,15 +61,6 @@ private:
     ToCTwinValkyr::TwinWaitBudget _orbWait;
 };
 
-class TwinValkyrCastVortexRaidCoverAction : public Action
-{
-public:
-    static constexpr char const* Name = "twin valkyr cast vortex raid cover";
-
-    TwinValkyrCastVortexRaidCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
-    bool Execute(Event event) override;
-};
-
 class TwinValkyrCastVortexDefensiveAction : public Action
 {
 public:
@@ -91,12 +70,12 @@ public:
     bool Execute(Event event) override;
 };
 
-class TwinValkyrMoveToDoorStandAction : public MovementAction
+class TwinValkyrMoveToCampStandAction : public MovementAction
 {
 public:
-    static constexpr char const* Name = "twin valkyr move to door stand";
+    static constexpr char const* Name = "twin valkyr move to camp stand";
 
-    TwinValkyrMoveToDoorStandAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    TwinValkyrMoveToCampStandAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
     bool Execute(Event event) override;
 
 private:
@@ -116,6 +95,15 @@ private:
     uint32 _dodgeSpotMs = 0;
 };
 
+class TwinValkyrSoakOrbAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "twin valkyr soak orb";
+
+    TwinValkyrSoakOrbAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class TwinValkyrTankHoldAction : public ToCMainTankHoldAction
 {
 public:
@@ -126,10 +114,10 @@ protected:
 
 private:
     bool FetchTwin(Unit* twin);
-    bool WalkToDoor(Unit* twin);
+    bool WalkToSpot(Unit* twin);
     bool WalkFacingTwin(Position const& to, Unit* twin);
 
-    bool _doorWalk = false;
+    bool _spotWalk = false;
     bool _leading = false;
     uint32 _leadReachedMs = 0;
 };

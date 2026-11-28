@@ -16,7 +16,6 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
-#include "TwinValkyrEssence.h"
 #include "TwinValkyrState.h"
 
 using namespace TrialOfTheCrusaderHelpers;
@@ -95,18 +94,7 @@ bool VortexWalkFits(PlayerbotAI* botAI, TwinValkyrState const& state, float walk
 bool GetTwinVortexHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
 {
     TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    return state && WantedEssence(botAI).reason == TwinEssenceReason::Hold && VortexHit(botAI, *state, hit);
-}
-
-bool GetTwinVortexRaidHit(PlayerbotAI* botAI, RaidPredictedHit& hit)
-{
-    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
-    return state && state->pull.raidHold && state->vortex == TwinColour::Light && VortexHit(botAI, *state, hit);
-}
-
-bool TwinValkyrRaidCoverHeld(PlayerbotAI* botAI)
-{
-    RaidPredictedHit hit;
-    return GetTwinVortexRaidHit(botAI, hit) && RaidHitLeadIn(hit);
+    return state && state->vortex != TwinColour::None && EssenceOf(botAI->GetBot()) != state->vortex &&
+           VortexHit(botAI, *state, hit);
 }
 }

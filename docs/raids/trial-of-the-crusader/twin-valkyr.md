@@ -100,6 +100,12 @@ despawns 1-2.6 s later; the bots' sweep skips it. An orb its own colour sets off
 other colour within 6 yd. Fjola schedules the bursts and runs no event while casting, so one due in
 her Light Vortex spawns as the channel ends.
 
+The stalkers (world update `2026_11_21_00`, merged with core `36aa5ea3b`) include 9 in the entrance
+tunnel, so orbs walk chords across the whole floor. Over that list, legs to uniform destinations at
+7 yd/s with 0.65 s mean rest, 16 roaming orbs of a colour pass within 3 / 4.5 / 8 / 12 yd of a point
+about 3.2 / 4.8 / 8.6 / 13.6 times a minute anywhere inside 45 yd of `ARENA_CENTER`, against 11.9
+within 6 yd at the tunnel.
+
 ## Tanks, health, berserk
 
 - Twin Spike every 21 s from 11-16 s: 100% weapon damage (125% heroic), physical, +20% damage taken
@@ -120,258 +126,222 @@ Barrett's gossip summons fresh twins, so each attempt restarts every timer. The 
 
 ## Floor
 
-No point on the arena floor can be verified offline ([README.md](README.md#arena-floor)); anchor
-only on the script's own points, `ARENA_CENTER` and the portals. The entrance tunnel's floor is the
-same GO (navprobe `point` reads no mesh there), so its stands sit on cells players stood on across 66
-ToC traces: x 561-565 for y 79-87, x 557-566 at y 88-89, z a flat 395.2. The portcullis GO 195648 at
-(563.5, 78.2) closes when the twins are summoned. The tunnel width is unmeasured: the prebuilt
-navprobe (2026-09-05) predates `los`.
+No point on the arena floor can be verified offline ([README.md](README.md#arena-floor)). Every spot
+below is derived from the script's own points, the two camp portals and `ARENA_CENTER`, and each was
+stood on (within 1.5 yd) by players in 34 to 60 of 74 ToC arena traces (Jaraxxus, the champions,
+Gormok, the Twins), floor z 394.4-394.8.
 
 ## Strategy
 
-The Wowhead heroic "door strategy", adapted: the raid stands in the entrance tunnel, 51+ yd from
-`ARENA_CENTER`, no goalie. Built when orbs never left a 47 yd circle; they now reach the stands
-(Known gaps). Everyone holds Dark and tunnels Fjola; Eydis's tank holds Light.
+The guides' non-door plan: Wowhead's "The Parse Strategy (advanced)" and Warcraft Tavern's 25-man
+"The Pull", "Positioning" and "The Fight" (their text stays out of git). The raid stacks on one point beside a portal of the colour it does not hold, so it swaps in
+place; soakers of the other colour ring it and catch the orbs that would hit it.
 
-**Door stands**, `GetTwinDoorStand`, dealt by guid over the group's bots (alive or dead, a tank spec
-off the tank list last), so staging and the fight agree. Fjola's tank (560.5, 88.2), Eydis's
-(565.5, 88.2), 5 yd apart for cleave; a lone tank (563.5, 88.2). Melee at y 87 and 85.5, healers
-84 and 82.5, ranged 81 and 79.8, each row at x 563.25 / 561.5 / 565; past six a role starts over,
-stacking costs nothing here. Hunters take the back row from x 565 in. The twins hover ~6 yd over
-their tank, so melee reach them from ~10 yd 2D (3D 11.8), and no shot casts inside that 11.8: the
-ranged rows sit only 12-14 yd from a twin parked on the arena side of her tank. A twin moves again
-only once her target moved past ~9.1 yd 3D (`CONTACT_DISTANCE` plus both reaches less her hover,
-~6.9 yd 2D): she parks that short of a standing target on the side she came from, overtakes a tank
-walking her in and stops right over it, and pulled into the tunnel stays there. They face the raid
-and melee eat parries: turning them round would put the tanks in the orb field.
+**Camps** (`Jobs/TwinValkyrCamp`), each on its portal P, with u the unit vector from P to
+`ARENA_CENTER` and w across it toward higher y:
 
-**Colours**, `GetWantedEssence`, first match:
+- **Light camp**, Light 2 (586.2, 162.1) on Fjola's side (she idles at `Locs[9]`, 7.9 yd off): the
+  raid holds Dark.
+- **Dark camp**, Dark 1 (586.1, 117.5), the Dark portal nearest the gate: the raid holds Light.
 
-1. **Vortex** running, bot not matching it: a tank **holds** its colour (walking would drag its twin
-   off the door), and on normal so does the raid through a Light Vortex if a bot paladin running its
-   own Fire Resistance Aura had Aura Mastery ready at the cast start (latched then). Otherwise the
-   Vortex's colour. Outranks a Touch: the Touch's other colour would eat the whole Vortex, up to
-   80k. A non-tank holding it walks on to wait 10 yd (click reach ~14 yd 3D, less slack for the
-   floor's slope) from the portal it swaps at next, its Touch's colour or else its base one, toward
-   its stand (`twin valkyr walk to next portal`), so that swap lands as the channel ends: a held
-   Touch ticks every 2 s from then. Heroic can't hold: 25H lands ~54k through the measured 20%
-   resist and 13% absorbs, ~35k even with Aura Mastery and Divine Guardian, against 25-33k health.
-2. **Touch** on the bot: its colour; one already held is kept without a click until the Touch drops,
-   since a click can't clear it (during a Vortex of that colour too).
-3. **Base**: Eydis's tank Light, everyone else Dark, even after a Touch or the Light Vortex left it
-   Light. Eydis's Touch only picks a Light holder no twin has as victim, so it finds nobody; the
-   2026-10-25 25H kill's rule "keep what it holds" bounced 3 Touch pairs.
+| Spot | From P | Light camp | Dark camp |
+|---|---|---|---|
+| stack, every stack bot | 4u | (583.4, 159.3) | (583.2, 120.3) |
+| Fjola's tank / Eydis's | −9u ± 2.5w | (590.8, 170.3) / (594.3, 166.8) | (594.2, 113.0) / (590.7, 109.4) |
+| a lone tank | −9u | (592.6, 168.5) | (592.5, 111.2) |
+| lead point | tank spot + 5u | (587.3, 166.7) / (590.8, 163.2) | (590.7, 116.5) / (587.2, 112.9) |
+| 4 soak slots | 12 yd round the stack at ±30° and ±90° from u (2 at ±60°) | (591.9, 150.8), (580.3, 147.7), (571.8, 156.2), (574.9, 167.8) | (574.8, 111.8), (571.6, 123.3), (580.0, 131.9), (591.6, 128.9) |
 
-No colour swap for a Pact.
+The twins hover over their lead points, 8.4 yd 2D (10.3 3D) from the stack, inside melee reach
+(11.8), so melee, casters and healers all stand on the stack point: every orb that meets the stack
+blasts all of it. Hunters can't shoot from there, so they soak first.
 
-| Special | Normal | Heroic |
+**Jobs**, dealt by the tick each second and on a camp change, over the group's bots by guid: the tank
+list's tanks; soakers, the living ranged DPS bots ranked hunters, shadow priests, the rest, up to 4
+on 25-man and 2 on 10-man, so a dead soaker's place goes to the next; everyone else stacks. Humans
+get no job.
+
+**Raid colour and camp** (`State/TwinValkyrTick`, per pull). Dark at the pull. A Vortex of the other
+colour flips it, the stack swapping at the camp portal. A Pact shield on the twin of the raid's colour
+(it deals her −50%) flips it when the Vortex of the raid's colour already ran this cycle of four
+specials, since the next Vortex can only be the other one (Wowhead); otherwise the raid breaks the
+shield where it stands (`brute`: heroic opens the lust window, normal leaves the Pact alone). The
+cycle mirrors the core's `SpecialMask`: a kind already seen, or all four, starts a new one. The camp
+follows the colour once no special runs (the Vortex channel or the Pact over), so no tank walks off a
+casting twin. Before the pull the camp is `staging`, the Dark camp's spots, 38+ yd from both idle
+twins (proximity 23); the engage moves everyone to the Light camp (Warcraft Tavern's pull).
+
+**Colours** (`GetWantedEssence`). In a Vortex a tank keeps its colour (`hold`), everyone else takes
+the Vortex's; otherwise Fjola's tank Dark, Eydis's Light, a stack bot the raid's colour, a soaker its
+camp portal's (staging: the other colour than the raid's). Tanks hold through every Vortex on the
+Vortex defensive.
+
+| Special | Raid Dark (Light camp) | Raid Light (Dark camp) |
 |---|---|---|
-| Light Vortex | nobody moves; raid covers and personal defensives | raid swaps Light and back; Fjola's tank holds Dark on a defensive |
-| Dark Vortex | raid immune; Eydis's tank holds Light on a defensive | same |
-| Fjola's Pact | DPS already on her at +50%, kick | same |
-| Eydis's Pact | ignored, DPS stay on Fjola | DPS switch to her at −50%, lust, kick |
+| Light Vortex | stack swaps Light in place, the camp moves after; soakers immune | soakers walk to Light and back to Dark |
+| Dark Vortex | soakers walk to Dark and back to Light | stack swaps Dark in place, the camp moves after; soakers immune |
+| Fjola's Pact | on her at +50%, kick | swap to Dark if the Light Vortex ran this cycle, else brute |
+| Eydis's Pact | swap to Light if the Dark Vortex ran this cycle, else brute | on her at +50%, kick |
 
-**Essence walks** go to the portal of the colour with the shortest walk there and on to the bot's
-door stand (from Light 1 the nearest Dark portal is Dark 2, 80 yd from the door), at
-`MOVEMENT_FORCED`, and click in reach. Heroic Light Vortex: Light 1 (~40 yd from the stack, inside
-the 6 s cast with little to spare), on to Dark 1 during the channel while no burst spawns, swap as
-it ends, back (from Dark 1's spot ranged reach both twins at 26-29 yd, healers the tanks). Touch and
-Vortex walks first clip a cast that pins the feet; base walks, the one to the next portal included,
-only a channel with over 1.5 s left (a warlock re-channels Drain Soul on low twins). A walk stopped
-500 ms short of range clears `last movement`, which otherwise refuses the repeat as a duplicate for
-5 s; one still walking holds the tick, or a lower node's charge leaps the bot back onto the twin.
-Touch and Vortex walks and the orb dodge also clear a booking headed elsewhere: forced doesn't
-outrank forced. Once the click lands the essence the bot stops rather than finish the walk under
-the lock.
+After a swap the soakers keep their colour, the stack's now, until the move, and take the new soak
+colour at the new camp's portal.
 
-**Orb waits** (`TwinValkyrWalkWait`, `tv.wait`). Out in the arena bots stand a yard or two apart, so
-any blast reaches the bot. Each essence walk, the next-portal walk and the door stand predict the
-closest pass of every harmful orb (straight to its destination at its spline speed) over 1.5 s; the
-bot stops when walking on passes inside 6.5 yd and closer than standing (`orb`), and in click reach
-skips a swap whose new colour would bring a harmful orb closer (`swap`). A Vortex walk waits only
-while it still ends 1.5 s before the cast (Nitro's test; never once it channels); every stretch of
-waiting caps at 3 s. A waiting healer, or a bot inside the dodge's trigger, hands the tick on to its
-heals or the dodge; the wait is tested before the cast clip, so the heal goes on. A healer on a base
-or door-stand walk also stops (`heal`) for a group member, itself included, under 35% within 40 yd
-while standing is orb-safe, swapping first when in click reach (the click is instant): the walks
-outrank every heal node.
-`TwinValkyrBoostEssenceWalk` spends Nitro Boosts (3 min, so about one per pull) on a walk over 15 yd,
-mid-pull only: a Vortex walk when it would end under 1.5 s before the cast does (heroic's 40 yd in
-6 s; normal's 35-38 yd in 8 s doesn't), a Touch or base walk only once the pull's Light Vortex has
-started, which on normal means the trip back to Dark and the stand; never the base walk to the next
-portal, which has the channel. No essence-swap multiplier: a blanket `MovementAction` veto also
-vetoes `AttackAction` ([pitfalls.md](../../engine/pitfalls.md)).
+**Choices past the guides**, from the core and the traces:
 
-**Door hold.** `twin valkyr door hold` blocks reach (heal reach too), set behind, rear flank,
-formation, follow, flee, run away, move random, charge, blink and disengage for every bot with a
-door stand once a twin is in combat, tanks included, except a tank fetching its twin, and a twin
-tank from the summon: reach melee on her would send it 40 yd out and back. Both it and the door
-stand wait for the pull: the gate opens at the Faction Champions kill, so bots would stand in the
-tunnel and stop following from then. Essence walks and the orb dodge are the
-encounter's own movers. `twin valkyr door stand` walks a non-tank back past 2.5 yd off and parks it
-within 1 yd (straight walk, the tunnel has no navmesh), yielding to any essence walk.
+- **Spots.** The stack 4 yd in from its portal, well inside click reach (14 yd 3D), so it swaps
+  without a step. The tanks 9 yd out past the portal, so the twins face them with their backs to the
+  stack. The soak ring at 12 yd: an orb the stack meets goes off within 4 yd of the stack point and
+  its blast reaches 10 yd, and a catch on the ring or at 10 yd keeps the blast 9.5+ yd off the point.
+- **Soaker count.** Orbs walk chords between rim stalkers (§ Orbs), so once 16 of a colour roam,
+  about 4.8 a minute pass within 4.5 yd of the stack and 8.6 within 8 yd, wherever it stands inside
+  45 yd of the centre; a burst adds ~5% of its orbs. The nearest stalkers sit 25+ yd from either
+  stack, 2+ s of orb walk to the ring, and 4 soakers 60° apart on the inward side reach a catch there
+  in under 1 s. 10-man keeps the cap of 16 with a smaller raid: 2.
+- **Soaker classes.** Ranged DPS, never a healer: a soaker spends its time walking, which costs a
+  healer casts under 33k/s of Surges (25H) and a DPS bot little, at +50% on its own twin. Hunters
+  first: they can't shoot from the stack.
+- **Soakers walk for every Vortex of the raid's colour**, normal too (Warcraft Tavern): 25H lands
+  ~54k after resists on 25-33k health, and the stack swaps in place, so the normal raid hold under
+  Aura Mastery and its raid cover went with the door.
+- **The stack never steps out for, nor dodges, an orb of its own colour.** One passing within ~4.5 yd
+  blasts all of it (14-15 Powering Up each on 25H, Empowered at 100); a catch farther out reaches only
+  part of it, and the catcher leaves the soakers' cover.
+- **No swap for a heroic Touch** (Wowhead). It picks a holder of the other colour who is neither
+  twin's victim and hurts only that player (25H 60k over 20 s), while a swap at the Light camp leaves
+  a stack bot Light 40 yd from the nearest Dark portal, at −50% on Fjola, under every Dark orb the
+  stack takes.
+- **The Light raid's Pact rule** mirrors Wowhead's Dark one.
 
-**Targets**, `GetTwinDpsTarget`: a player's skull on either twin, then the Pact twin (heroic either,
-normal Fjola's only: Eydis's heals 20%, not worth −50% damage), then the twin of the other colour
-than the bot's essence (Light → Eydis, Dark or none → Fjola). A melee bot skips a twin more than
-12 yd off her door spot, falling back to her sister (rule `door`). Under a lone tank all DPS stay on
-Fjola outside a Pact: Light DPS would pull Eydis, and diminishing taunts can't bring her back. A
-shared mark would halve every bot of one colour, so each DPS bot attacks its own pick
-directly ([README.md](README.md#targeting-is-direct-no-raid-icons)). `twin valkyr dps target guard`
-zeroes `dps assist` on the node's own test: `IsToCDpsBot`, fight live, a pick.
+**Soak** (`Jobs/TwinValkyrSoak`, pure planner `TwinValkyrSoakPlanner.h`, native test
+`twin_valkyr_soak_test`). Each tick plans, for every soak-colour orb walking a path that passes
+within 8 yd of the stack point, a catch on the path where it enters the 12 yd ring, else the 10 yd
+one, which a soaker reaches 0.3 s before the orb and whose blast reach (from 3 yd before the spot to
+0.5 past, where the orb's pulse can find the soaker) stays 7 yd clear of every player not holding the
+soak colour (the splash radius). Held jobs first while they still make it or their soaker stands
+within 1.5 yd of the spot, then each orb by how soon it reaches its catch, to the free soaker (alive,
+holding the soak colour, no Vortex of the other colour running) who gets there first.
+`twin valkyr soak orb` walks there forced and stands; a resting orb has no path yet.
+
+**Orbs.** A bot dodges an orb of another colour, and one of its own while an other-colour member
+stands within 7 yd (`splash`), except an orb a holder of its colour stands in the path of (within
+2.5 yd, met before the orb comes within 4 yd of the bot) whose blast reach stays 6.5 yd off the bot:
+the soaker on it, or for a soaker the stack. Points a yard apart along each orb's next 7 yd: trigger
+at 4 yd, search clear by 5 yd within 12 yd, clipping a pinning cast only with a point within 3.5 yd;
+a found spot is kept while it stays 4 yd clear and the dodge ran within 1 s. A wider band or longer
+horizon dodges permanently ([pitfalls.md](../../engine/pitfalls.md)). The dodge yields only to a
+Vortex swap with no time left to wait.
+
+**Walks.** Essence walks go to the portal with the shortest walk there and on to the bot's stand,
+a Vortex walk to the nearest; before the pull a portal within 42 yd of an idle twin (click reach 14
+yd plus proximity 23 and slack) is off limits, so soakers take Light at Light 1. All are forced and
+click in reach. A Vortex walk clips any cast that pins the feet, the others only a channel with over
+1.5 s left. A walk stopped 500 ms short of range clears `last movement`, which otherwise refuses the
+repeat as a duplicate for 5 s; Vortex walks and the dodge also clear a booking headed elsewhere.
+Once the click lands the bot stops. In a Vortex, a non-tank holding its colour whose colour after it
+differs walks to wait 10 yd from that portal toward its stand (`twin valkyr walk to next portal`), so
+the swap lands as the channel ends. `twin valkyr camp stand` walks a non-tank back past 2.5 yd off its
+stand and parks it within 1 yd, yielding to essence walks, the next-portal walk and a soak job.
+`TwinValkyrBoostEssenceWalk` spends Nitro Boosts on a Vortex walk over 15 yd that wouldn't otherwise
+end 1.5 s before the cast. No essence-swap multiplier: a blanket `MovementAction` veto also vetoes
+`AttackAction` ([pitfalls.md](../../engine/pitfalls.md)).
+
+**Walk waits** (`TwinValkyrWalkWait`, `tv.wait`). Each essence walk, the next-portal walk and the
+stand walk predict the closest pass of every orb the dodge counts (straight to its destination at its
+spline speed) over 1.5 s; the bot stops when walking on passes inside 6.5 yd and closer than standing
+(`orb`), and in click reach skips a swap whose new colour would bring a harmful orb closer (`swap`). A
+Vortex walk waits only while it still ends 1.5 s before the cast; every stretch caps at 3 s. A waiting
+healer, or a bot inside the dodge's trigger, hands the tick on to its heals or the dodge. A healer on
+any walk but a Vortex one also stops (`heal`) for a group member under 35% within 40 yd while standing
+is orb-safe, swapping first in click reach.
+
+**Camp hold.** `twin valkyr camp hold` blocks reach (heal reach too), set behind, rear flank,
+formation, follow, flee, run away, move random, charge, blink and disengage for every bot with a stand
+once a twin is in combat, tanks included except one fetching its twin, and a twin tank from the
+summon. Before the pull the ToC staging walk holds the stands ([README.md](README.md#pre-pull-staging)).
+
+**Targets**, `GetTwinDpsTarget`: a player's skull on either twin, then the Pact twin (heroic either;
+normal only the one not of the raid's colour: a 20% heal isn't worth −50%), then the twin of the other
+colour than the bot's essence (Light → Eydis, Dark or none → Fjola). A melee bot skips a twin more
+than 10 yd 2D off its stand, falling back to her sister (`reach`). Under a lone tank all DPS stay on
+Fjola outside a Pact: Light DPS would pull Eydis, and diminishing taunts can't bring her back. Each
+DPS bot attacks its own pick directly ([README.md](README.md#targeting-is-direct-no-raid-icons));
+`twin valkyr dps target guard` zeroes `dps assist` on the node's own test.
 
 **Tanks.** Alive tanks ranked main, then assists with assistants first, each passing `IsTank` or
-`IsTank(bySpec)` (the strategy read flickers): Fjola to the first, Eydis to the second, both to a
-lone one (a human on the list keeps his twin; the user tanks Eydis). The twins turn aggressive and
-attackable ~9.5 s after the summon (`EVENT_VALKYRIES_ATTACK`), idle ~85 yd from the door, and fly at
-10.5 yd/s (`speed_run` 1.5). A bot tank waits on its door spot, its hold neither attacking nor
-taunting before the pull: an attack already running would make the `attack` command a duplicate the
-bot refuses. The player pulls (proximity 23 yd; the engaged twin takes the puller, her sister her
-nearest player) and runs into the tunnel, or tells a bot tank to `attack` (or `tank attack`) either
-twin: that leaves her as its `pull target`, and every bot tank then fetches its own twin, so each
-sister takes her own tank. No bot pulls otherwise: without a player (the DC harness, its master off
-the map) the raid waits on its stands. The tank taunts its twin once she's in range and taunts back
-any assigned twin on someone else. Mid-pull only a twin on someone else, more than 30 yd off her
-door spot and no yard closer for 2 s sends her tank out. A fetch walks to 25 yd of her, inside the
-30 yd taunt with room for her drift, the door hold off so reach melee can finish. Then, coming in
-from farther out, it walks her back by a lead 5 yd out of its spot toward `ARENA_CENTER` (~46.4 yd
-from it), waits up to 3 s for her to stop, attacking meanwhile, and steps back to the
-spot (`DragBossToAnchor` stops 12 yd short), backing up while she's on the far side, since a tank
-takes no parry or block from behind: she stays 5 yd out, clear of the hunters. Both tanks hold
-their colour through every Vortex (above) on the Vortex defensive, or on heals with none ready. The
-first 15 s cost each tank 4-5k damage per second, too much for the drag the kill used.
-`twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable. Multipliers:
-`TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns (a self-cast
-taunt, or Righteous Defense on an ally, counts at the bot's current target),
-`TwinValkyrControlTankMovementMultiplier` zeroes formation moves for a tank holding its twin.
-Hunters and rogues redirect to their target twin's tank, casting outside the queue, so
-`TwinValkyrRedirectGuardMultiplier` zeroes the class Misdirection and Tricks actions and the
-opener's redirect. A hunter waits for its twin in Auto Shot range: Misdirection's 4 s transfer
-starts on the next attack, Kill Command included. Twin Spike gets no defensive node.
+`IsTank(bySpec)`: Fjola to the first, Eydis to the second, both to a lone one (a human on the list
+keeps his twin). The twins turn aggressive ~9.5 s after the summon. No bot pulls: the player pulls,
+or tells a bot tank to `attack` (or `tank attack`) either twin, which every bot tank reads as the call
+to fetch its own; without a player (DC) the raid waits on its stands and DC engages Fjola on the main
+tank. The engaged twin takes her puller, her sister her nearest player; each tank taunts its twin in
+range and taunts back an assigned twin on someone else. Mid-pull a twin on someone else, more than
+30 yd off her tank spot and no yard closer for 2 s, sends her tank to 25 yd of her. A tank more than
+7.5 yd off its spot with its twin on it walks first to its lead point, waits up to 3 s for her to
+settle, then backs to its spot: she stays over the lead point, between it and the stack.
+`twin valkyr tank target guard` zeroes `tank assist` while its twin is attackable;
+`TwinValkyrTauntGuardMultiplier` zeroes a taunt on a twin another living tank owns,
+`TwinValkyrControlTankMovementMultiplier` formation moves for a tank holding its twin. Hunters and
+rogues redirect to their target twin's tank, casting outside the queue, so
+`TwinValkyrRedirectGuardMultiplier` zeroes the class Misdirection and Tricks actions and the opener's
+redirect; a hunter waits for its twin in Auto Shot range. Twin Spike gets no defensive node.
 
-**Vortex defensives.** `GetTwinVortexHit`, for a bot whose want is a hold: the shared
-`RaidPredictedHit` from the channel's first tick (a period in), 4 s, the remapped tick's DBC average
-times the ticks left, the Vortex's school. `twin valkyr vortex defensive` casts
-`GetRaidPersonalDefensive`'s pick. On a normal Light Vortex hold, `twin valkyr vortex raid cover`
-casts `GetRaidCover`'s deal (Aura Mastery, Divine Sacrifice with Divine Guardian, Anti-Magic Zone,
-Divine Hymn, Tranquility) and `twin valkyr raid cover hold` blocks those class nodes during the
-lead-in. Fjola's tank on 25H faces ~64k after Fire Resistance Aura.
+**Vortex defensives.** `GetTwinVortexHit`, for any bot not holding the Vortex's colour: the shared
+`RaidPredictedHit` from the channel's first tick, the remapped tick's DBC average times the ticks left,
+the Vortex's school; `twin valkyr vortex defensive` casts `GetRaidPersonalDefensive`'s pick. Fjola's
+tank on 25H faces ~64k after Fire Resistance Aura.
 
-**Twin's Pact.** Every DPS goes to the Pact twin unless a player's skull is on her sister, normal's
-Eydis aside. `TwinValkyrInterruptHoldMultiplier` zeroes the seven working interrupts while any twin
-is shielded, and silencing shot, strangulate, silence, hammer of justice and bash on a twin always.
-Arcane torrent stays: only the racial nodes cast it, for its resource. Once the shield breaks, the
-duty falls to the lowest GUID among bots on the map with a ready, in-range working interrupt that
-are not swapping for a Touch or Vortex, as on Vezax.
-Ready also means off cooldown and affordable: `CanCastSpell` skips power, and a pet spell's
-cooldown; the warlock casts Spell Lock itself, so its cooldown and range are the warlock's.
+**Twin's Pact.** `TwinValkyrInterruptHoldMultiplier` zeroes the seven working interrupts while any
+twin is shielded, and silencing shot, strangulate, silence, hammer of justice and bash on a twin
+always. Arcane torrent stays: only the racial nodes cast it, for its resource. Once the shield breaks,
+the duty falls to the lowest GUID among bots on the map with a ready, in-range working interrupt that
+are not swapping for a Vortex, as on Vezax. Ready also means off cooldown and affordable: `CanCastSpell`
+skips power, and a pet spell's cooldown; the warlock casts Spell Lock itself.
 
-**Lust and burst cooldowns** (`TwinValkyrLustWindowOpen`, latched per pull, reset when neither twin
-is in combat). Heroic: Eydis's shield goes up, or the 3rd special starts with no Eydis Pact among
-them (a count of specials, a Vortex, shield or Pact appearing). Normal: both twins on a listed tank
-within 12 yd of their door spots, or 20 s into the pull. A DPS bot holds every gated burst cooldown
-until lust lands on it (Bloodlust or Heroism up, or Sated or Exhaustion gained this pull); one Sated
-from before the pull, or with no living shaman, human or bot, left with lust off cooldown, waits
-only for the window; otherwise the window plus 10 s at most, for a lust that never comes. Healers
-hold only Power Infusion (`twin valkyr power infusion hold`, both its nodes, since the burst row's
-flag covers every role), tanks nothing, Shadowfiend stays free. Heroic cooldowns can wait to ~2:15,
-so 2-3 min ones lose a use.
-
-**Orbs.** A bot dodges orbs of another colour (every orb without an essence) and of its own colour
-while a group member without it stands within 7 yd, testing points a yard apart along each orb's
-next 7 yd (a second) of walk: trigger at 4 yd, search clear by 5 yd within 12 yd, clipping a
-pinning cast only with a point within 3.5 yd. A found spot is kept while it stays 4 yd clear (so
-it can't re-fire the trigger) and the dodge ran within 1 s (so no later orb reuses it). A wider
-band or longer horizon dodges permanently: 6 yd over more path covers most of the 47 yd disk on a
-heroic wave ([pitfalls.md](../../engine/pitfalls.md)). Nothing exempts the door stands, tanks
-included. No goalies or orb collection:
-Empowered comes from matching Vortex ticks (the Dark Vortex gives the Dark raid ~80 stacks). The
-dodge yields only to a Vortex swap with no time left to wait.
+**Lust and burst cooldowns** (`TwinValkyrLustWindowOpen`, latched per pull). Heroic: a `brute`
+shield, or the 3rd special with none. Normal: both twins on a listed tank within 12 yd of their tank
+spots outside staging, or 20 s into the pull. A DPS bot holds every gated burst cooldown until lust
+lands on it (Bloodlust or Heroism up, or Sated or Exhaustion gained this pull); one Sated from before
+the pull, or with no living shaman with lust ready, waits only for the window; otherwise the window
+plus 10 s at most. Healers hold only Power Infusion (`twin valkyr power infusion hold`), tanks nothing.
 
 **Lookups.** The tick's scan, once per instance per ms (`RaidInstanceState`), resolves the twins
 through `GetGuidData`, reads the Vortex, the Pact, the shield, the tank list and the pull's state
-(specials, lust window, each twin's approach to her door), and takes every orb and portal in one
-100 yd sweep from a twin, which counts her 9 yd reach and so takes in the farthest stalker, 102 yd
-from a tank's door spot (one from a bot at the gate, 109 yd from it, would miss it);
-`GetFirstAliveUnitByEntry` is deprecated and sight-capped, and per-bot sweeps and group walks
-multiply. While a twin lives, the tick redeals the door stands once a second and clears them
-otherwise; a scan over 1 s old reads as none. Once per group per ms
-([`ToCGroupMemo`](README.md#code-layout), per thread): the living members' positions and essences
-for the orb splash test, the Pact interrupter and whether a shaman has lust ready.
+(colour, camp, special cycle, lust window, each twin's approach to her tank spot), takes every orb and
+portal in one 100 yd sweep from a twin, deals the jobs and plans the soaks; a scan over 1 s old reads
+as none. Once per group per ms ([`ToCGroupMemo`](README.md#code-layout)): the living members'
+positions and essences for the splash and cover tests, the Pact interrupter and whether a shaman has
+lust ready.
 
 | Trigger | Action | Relevance |
 |---|---|---|
 | `twin valkyr pact interrupt duty` | `twin valkyr interrupt pact` | `ACTION_EMERGENCY + 8` |
 | `twin valkyr vortex requires essence` | `twin valkyr swap essence for vortex` | `ACTION_EMERGENCY + 7` |
-| `twin valkyr touched requires essence` | `twin valkyr swap essence for touch` | `ACTION_EMERGENCY + 6` |
-| `twin valkyr vortex raid cover` | `twin valkyr cast vortex raid cover` | `ACTION_EMERGENCY + 5` |
 | `twin valkyr vortex defensive` | `twin valkyr cast vortex defensive` | `ACTION_EMERGENCY + 4` |
 | `twin valkyr orb incoming` | `twin valkyr dodge orb` | `ACTION_EMERGENCY + 3` |
-| `twin valkyr next portal due` | `twin valkyr walk to next portal` | `ACTION_EMERGENCY + 2` |
-| `twin valkyr needs base essence` | `twin valkyr take base essence` | `ACTION_RAID + 5` |
+| `twin valkyr soak orb due` | `twin valkyr soak orb` | `ACTION_EMERGENCY + 2` |
+| `twin valkyr next portal due` | `twin valkyr walk to next portal` | `ACTION_EMERGENCY + 1` |
+| `twin valkyr needs camp essence` | `twin valkyr take camp essence` | `ACTION_RAID + 5` |
 | `twin valkyr engaged by main tank` | `twin valkyr main tank hold light twin` | `ACTION_RAID + 4` |
 | `twin valkyr darkbane needs assist tank` | `twin valkyr assist tank hold dark twin` | `ACTION_RAID + 3` |
 | `twin valkyr redirect threat` | `twin valkyr redirect threat` | `ACTION_RAID + 2` |
-| `twin valkyr door stand` | `twin valkyr move to door stand` | `ACTION_RAID + 1` |
+| `twin valkyr camp stand` | `twin valkyr move to camp stand` | `ACTION_RAID + 1` |
 | `twin valkyr dps target` | `twin valkyr focus twin` | `ACTION_RAID` |
 
 ### Known gaps
 
-- 25N 2026-10-28 (trace `649_3_fjola-lightbane_1793222782`): 2:22, 0 deaths, the raid in the tunnel
-  87% of living time, 2 Unleashed hits there. Its Light Vortex swap took Light 2.3-5.1 s into the 8 s
-  cast and kept bots off their stands 17.8-23.5 s from the cast (77-108 yd); nobody used Nitro then.
-- 25H 2026-10-29 (trace `649_2_val-kyr-twins_1793302950`, 4 bot healers): 3:21, 11 deaths. Against
-  the old centre stack (2026-10-25, 2:43, 56 Unleashed hits, 3 Eydis Touches per Light Vortex): 0
-  Unleashed in the tunnel, one Eydis Touch, tanks alive through each Vortex, no bot Vortex tick (13
-  Nitro uses), lust inside Eydis's Pact; the kill missed the 3:00-3:15 target and DPS cooldowns
-  against the lust window went unchecked. 8 died at 3:14, after the Light Vortex: that Touch's 3
-  ticks, then the ~55 yd walk Light 1, Dark 1, stand with healers moving at the raid's low point
-  (32% average), and one Light orb going off where bots still walking out on Light crossed bots
-  walking home on Dark, its blast killing 4. The raid still takes Light 1 and Dark 1 around the
-  channel, by the user's choice.
-- 25H 2026-11-02 (traces `649_54_val-kyr-twins_1793657909` and `_1793658373`): a wipe with the twins
-  at 3%, then a 3:21 kill with 1 death. The wipe: Eydis's Touch, picked on Assasin while Light after a
-  Fjola Touch, landed after his swap back to Dark and was never re-taken (16 s, 1.09M) before the
-  Light Vortex walk. Hunters did 5-8k against 10-16k: Fjola, fetched and walked in, stopped over her
-  tank, 10-11 yd 3D from every hunter stand.
-- 25H 2026-11-04/08/10 (traces `649_3_fjola-lightbane_1793819637`, `649_1_val-kyr-twins_1794146392`,
-  `649_2_val-kyr-twins_1794263217`): kills at 2:59.9, 3:16.8 and 3:11.1 with 0, 3 and 2 deaths, every
-  one on the Light Vortex walk (11-04 had none). 11-10: the column ran out through a 36-orb wave
-  spawned 1 s before the cast, the dodge off, and two Light blasts (8, 6 hit) killed two healers.
-  11-08: 14 bots swapped to Dark at one spot by Dark 1 beside a Light orb (14 hit); no direct heal on
-  the 6 s walk home; Tree and Assasin flipped between dodge and door stand into an 8-hit blast.
-- 25H 2026-11-16 (trace `649_1_val-kyr-twins_1794829396`, orb waits live): 2:45.8, 0 deaths, no
-  unabsorbed blast. Bots stood a median 8.1 s at Light 1 through the channel with 1-3 orbs up, then
-  walked to Dark 1 through the 36-orb wave spawned at its end: Dark 4.6 s and the tunnel 7.0 s after
-  it (11-10, no wave: 2.7 and 5.6 s). Both twins first took Deathsong's ghoul, in 11-10 too.
-- The door no longer keeps orbs off. 9 of the 88 stalkers sit among the stands: Light (560.1, 79.6),
-  (563.6, 79.6), (567.0, 79.6), (555.7, 86.0), (570.8, 86.3); Dark (556.1, 84.7), (560.9, 80.2),
-  (566.2, 80.1), (571.0, 84.9). The ranged rows stand 0.4-1.5 yd from one, the healer rows
-  2.4-4.4 yd, so an orb spawned there pops on them at its first pulse; a hop ends there one time in
-  ten, every orb leaving the back five (y 79.6-80.2) walks out through the stack, and a 25-man burst
-  puts a Light orb within 6 yd of a stand 79-90% of the time, against a raid holding Dark. None of
-  40 traces from before the change (to 2026-11-26) had an orb within 3 yd of a stand. Open: leave
-  the tunnel, or hold Light on 25-man, where every burst is Light.
-- A Touch on a holder of its colour can't be cleared: the bot keeps that colour until it drops
-  (20 s), and a Vortex of the other colour meanwhile makes it eat the ticks.
-- A tank's pull from ~85 yd backs up facing her the whole way in, ~13 s at backpedal speed with her
-  in melee, the first ~4.5 s past healer range.
-- The dodge clears 5 yd against a 6 yd blast, and stacked bots all pick the same nearest clear spot.
-- A twin a heal-threat pull parks deep in the tunnel stays there: re-parking her needs ~10 yd into
-  the arena.
-- Each Fjola Touch ticks once: the 25-27 yd walk to Light 1's reach takes 3.2-4.0 s, the first
-  tick lands at 2 s.
-- 25H Surges dealt 33k/s after resists (6.66M over 3:21); 4 healers held the raid at 76-81% between
-  specials, so any Touch tick eats into it.
-- A human paladin on Fire Resistance Aura leaves no bot fire holder (`ResistAura` skips his school),
-  so the normal raid hold through a Light Vortex never latches and the raid swaps (25N 2026-10-28).
-- Humans hold no stand and no interrupt duty: there is no `PlayerbotAI` to ask. A human Eydis tank
-  who keeps her in the arena leaves melee on Fjola only.
-- A tank with no defensive ready holds through a Vortex anyway, on heals.
-- The heroic Light Vortex walk to Light 1 barely fits the 6 s cast; a late bot without Nitro Boosts
-  eats a tick or two.
-- A lone tank can't truly hold both (**Targets**): Light bots deal half on Fjola, and an Eydis
-  Pact still pulls her off.
+- A twin reaching her tank from the side, not chasing it to the lead point, parks beside it, out of
+  the stack's melee reach until the tank's next lead.
+- Nobody catches while the soakers are away: the Vortex walk out and back (~12 s), the walk to a new
+  camp, and a shield swap's Pact, while soakers and stack hold one colour; the stack dodges.
+- The soak slots sit on the stack's inward side only: an orb from the tank side meets the tanks
+  first, and a soaker reaches a catch there late.
+- A soaker's catch where the 10 yd ring meets an orb passing the twins can fall inside a tank's 7 yd,
+  so it goes uncaught.
+- Before the pull a soaker walks ~80 yd for Light at Light 1 and back; under DC the pull comes ~9.5 s
+  after the portals appear.
+- Humans hold no job and no interrupt duty: there is no `PlayerbotAI` to ask. A human tank keeps his
+  twin where he likes, out of the camps.
+- A lone tank can't truly hold both: Light DPS deal half on Fjola, and a Pact still pulls the other
+  twin off.
 - Deferred cleanup: each essence and orb trigger re-derives `GetWantedEssence` every tick. A
   per-bot, per-ms `thread_local` memo must match its `tv.essence` probe and the peer loop in
   `IsTwinPactInterrupter`, which reads other bots' wants.
@@ -383,48 +353,48 @@ Position, verdicts and movement come from the raid-agnostic streams. The Twins r
 
 | Key | Says |
 |---|---|
-| `essence` | `<reason>:<colour>` wanted: `vortex`, `hold` (keeps its colour through a Vortex), `touch`, `base`, or `none` with neither twin alive |
-| `target` | `<fjola\|eydis>:<rule>`, the twin the DPS rule names and why: `skull` (a player's), `pact`, `lone` (a lone tank), `door` (a melee bot's sister fallback), or the essence held (`light`, `dark`, `none`); `none` with no twin in reach |
-| `door` | `<role>:<x>,<y>`, the door stand: role `tank`, `melee`, `ranged`, `heal`; `none` without one |
-| `nitro` | `vortex`, `touch` or `base`, the walk a Nitro Boosts use went on; per use |
+| `essence` | `<reason>:<colour>` wanted: `vortex`, `hold` (a tank keeping its colour through a Vortex), `tank`, `stack`, `soak`, or `none` with neither twin alive |
+| `target` | `<fjola\|eydis>:<rule>`, the twin the DPS rule names and why: `skull` (a player's), `pact`, `lone` (a lone tank), `reach` (a melee bot's sister fallback), or the essence held (`light`, `dark`, `none`); `none` with no twin in reach |
+| `stand` | `<job>:<x>,<y>`, the bot's job and spot: `tank`, `stack`, `soak`; `none` without one |
+| `raid` | The raid's colour, `1` Light, `2` Dark. Per instance |
+| `camp` | `0` staging, `1` the Light camp, `2` the Dark camp. Per instance |
+| `soak` | Per soaker, the orb its job catches, `0` none |
+| `nitro` | `vortex`, a Nitro Boosts use; per use |
 | `tank` | `fjola`, `eydis`, `both` or `none`, tanks only |
 | `shield` | The shielded twin, `0` none, `1` Fjola, `2` Eydis. Per instance |
 | `interrupt` | `duty`, `standby` or `none` (no ready interrupt), written by every living bot while a twin casts an unshielded Pact; a dead bot's goes stale, so the reader cuts it at the death |
 | `orb` | The rule of the hazard point nearest the bot when it found a dodge spot, `wrong` or `splash`, or `none` when no spot was found |
 | `wait` | Why a walk stands still: `orb`, `swap`, `heal`, or `none` |
 
-`tools/botobs/bosses/val_kyr_twins.py` reads the rest: per bot, time without an essence and swaps
-under the `tv.essence` reason held when the essence landed, each essence click with its reach 3D
-off the portal's centre and whether the essence landed, and per Vortex, how many held its colour
-and who took unabsorbed ticks, by role, split into bots holding on purpose and missed swaps, and for
-the bots that swapped onto its colour the median time from the channel's end to their next swap
-(negative: early) and to the tunnel (`--essence`); each Touch's hold, what ended it, the touched
-bot's clicks on its colour, whether one on a colour it already held ended it (`reclick`), and the
-raid damage meanwhile (`--touch`); each Pact's shield up and down off `tv.shield`, cast length,
-outcome, kicks wasted on the shield and after the break, duty and lust (`--pact`); Unleashed hits
-taken or absorbed, peak Powering Up and Empowered per bot, each blast with unabsorbed damage (hits
-of one spell within 50 ms, its bots hit and absorbed, tunnel or arena), which bots dodged under
-each `tv.orb` rule, and per colour the orbs that came within 3 yd (a pop) or 6 yd (a blast) of a
-`tv.door` stand or were first sampled within 6 yd of one (`--orbs`); each twin's time on her
-`tv.tank` tank, taunts, distance from `ARENA_CENTER` and between the twins, her first victim from
-the engage and when her own tank took her (`--tanks`); each DPS bot's time on the twin the rule
-names: its `tv.target` twin while that reads `skull` or `door`, Fjola while a `tv.tank` reads
-`both`, no Eydis Pact on normal (`--targets`); per bot, living time within 2.5 yd of its `tv.door`
-stand and 51+ yd out, time out of the tunnel by `tv.essence` reason, Unleashed hits taken in the
-tunnel and out, and `tv.nitro` uses by walk (`--door`). In a trace the summon opened, time shares
-count from the engage (`pull` row `src: rename`).
+`tools/botobs/bosses/val_kyr_twins.py` reads the rest, its `--summary` being `--deaths` and
+`--specials`: every death with the bot's job, its distance off its stand and the special or camp move
+running, then counts by mechanic and job (`--deaths`); every Vortex and Pact with the raid's colour
+and camp before and after, the Pact's answer (`easy`, `swap`, `brute`), the colour changes by job, the
+soakers' walk out from the cast and back from its end, and the camp move with the stack's median time
+to its new stand (`--specials`); each bot's settled time within 2.5 and 1 yd of its stand (camp moves
+and soak jobs left out), by job, and each `tv.soak` job `caught`, `missed` or `away`, and Nitro uses
+(`--stack`); per bot, time without an essence and swaps under the `tv.essence` reason, each essence
+click's reach and whether it landed, and per Vortex who held its colour, who ate ticks, and the swap
+back and the walk to the stand (`--essence`); each Touch (`--touch`); each Pact's shield, break,
+kicks, outcome, the raid's colour before and after, duty and lust (`--pact`); Unleashed per bot, each
+blast by its source orb with the jobs it hit and the jobs that absorbed it, read `soaked`, `on stack`
+or `elsewhere` for a soak-colour orb and `stack caught` for a raid-colour one, the soak-colour orbs
+that came within 8 yd of the stack point by outcome, and Empowered uptime by job (`--orbs`); each
+twin's time on her `tv.tank` tank, taunts and first victim (`--tanks`); each DPS bot's time on the
+twin the rule names (`--targets`). In a trace the summon opened, time shares count from the engage.
 
 Still invisible, and what stands in:
 
 - **An essence taken before the trace opens** has no apply row. A bot's first removal names the
-  colour it held; a bot that never swapped is placed by the Surges it took, since each skips holders
-  of its colour's essence; one neither Surge touched reads `?`.
+  colour it held; a bot that never swapped is placed by the Surges, since each skips holders of its
+  colour's essence; one neither Surge touched reads `?`.
 - **The shields and the Pact heal**: creature auras and heals are never recorded, so `tv.shield` is
   the shield and a jump in shared health the heal. A Pact the casting column drops more than 1 s
   early with no jump reads `kicked`.
 - **Touch rows** carry the full amount; their `ab` is shield spent, not damage prevented.
 - **Orbs** come from the snapshot's hostile sweep, the 40 units nearest its anchor, so a crowded
-  arena can drop the farthest; a pass between two samples is taken as straight.
+  arena can drop the farthest; a blast that reached nobody leaves no row, so an orb the stack let
+  pass reads `none`.
 - **Vortexes and Pacts** come from cast rows, so a twin RaidObs never watched drops out of both; the
   banner names her.
 - **A lone human tank** writes no `tv.tank`, so `--targets` scores its DPS by colour.

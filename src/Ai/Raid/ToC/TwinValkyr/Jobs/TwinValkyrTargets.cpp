@@ -13,7 +13,8 @@
 #include "PlayerbotAI.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
-#include "TwinValkyrDoor.h"
+#include "TwinValkyrCamp.h"
+#include "TwinValkyrState.h"
 #include "TwinValkyrTanks.h"
 
 using namespace TrialOfTheCrusaderHelpers;
@@ -22,17 +23,17 @@ namespace ToCTwinValkyr
 {
 Unit* GetTwinDpsTarget(PlayerbotAI* botAI)
 {
-    if (!botAI)
+    TwinValkyrState const* state = botAI ? StateOf(botAI) : nullptr;
+    if (!state)
         return nullptr;
 
     Player* bot = botAI->GetBot();
     size_t const tankCount = TwinTankGuids(bot).size();
     bool const melee = !PlayerbotAI::IsRanged(bot);
+    TwinStand const stand = GetTwinCampStand(bot);
+    Position const anchor = stand.role != TwinStandRole::None ? stand.spot : bot->GetPosition();
     auto const reachable = [&](Unit* twin)
-    {
-        return twin && (!melee || twin->GetExactDist2d(DoorOf(TwinColourOf(twin), tankCount)) <=
-                                      TWIN_DOOR_MELEE_REACH);
-    };
+    { return twin && (!melee || twin->GetExactDist2d(anchor) <= TWIN_STACK_MELEE_REACH); };
 
     Unit* target = nullptr;
     char const* rule = "none";
@@ -45,7 +46,7 @@ Unit* GetTwinDpsTarget(PlayerbotAI* botAI)
 
     Unit* pact = target ? nullptr : GetTwinCastingPact(botAI);
     Map* map = bot->GetMap();
-    if (pact && TwinColourOf(pact) == TwinColour::Dark && !(map && map->IsHeroic()))
+    if (pact && TwinColourOf(pact) == state->pull.raid && !(map && map->IsHeroic()))
         pact = nullptr;
 
     if (reachable(pact))
@@ -85,7 +86,7 @@ Unit* GetTwinDpsTarget(PlayerbotAI* botAI)
         else if (reachable(sister))
         {
             target = sister;
-            rule = "door";
+            rule = "reach";
         }
     }
 

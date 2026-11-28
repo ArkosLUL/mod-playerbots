@@ -606,8 +606,8 @@ void LayoutTwins(PlayerbotAI* botAI, std::vector<Player*> const& bots, std::vect
 
     for (Player* member : bots)
     {
-        TwinDoorStand const stand = GetTwinDoorStand(member);
-        if (stand.role != TwinDoorRole::None)
+        TwinStand const stand = GetTwinCampStand(member);
+        if (stand.role != TwinStandRole::None)
             duties.push_back({member->GetGUID(), stand.label, stand.spot, false, Position(), 0.0f});
     }
 }

@@ -17,6 +17,7 @@ namespace ToCTwinValkyr
 struct TwinValkyrState;
 
 TwinColour BaseColourOf(Player* bot);
+TwinEssenceWant BaseWant(PlayerbotAI* botAI, TwinValkyrState const& state);
 TwinEssenceWant WantedEssence(PlayerbotAI* botAI);
 bool MustSwap(Player* bot, TwinEssenceWant const& want, bool urgentOnly);
 Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position& spot, TwinEssenceReason& reason);
@@ -24,7 +25,7 @@ Creature* NextPortal(PlayerbotAI* botAI, TwinValkyrState const& state, Position&
 TwinEssenceWant GetWantedEssence(PlayerbotAI* botAI);
 bool TwinValkyrMustSwapEssence(PlayerbotAI* botAI, bool urgentOnly);
 bool TwinEssenceClickDue(Player* bot, TwinEssenceWant const& want);
-Creature* GetEssencePortal(Player* bot, TwinColour colour);
+Creature* GetEssencePortal(Player* bot, TwinColour colour, bool fastest = false);
 bool TwinValkyrArrived(PlayerbotAI* botAI);
 bool TwinValkyrBoostEssenceWalk(PlayerbotAI* botAI, TwinEssenceReason reason, Creature* portal);
 bool TwinValkyrNextPortalDue(PlayerbotAI* botAI, Position& spot, Creature*& portal, TwinEssenceReason& reason);
