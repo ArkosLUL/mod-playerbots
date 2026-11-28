@@ -48,6 +48,8 @@ bool YoggSaronBattleRezHeld(PlayerbotAI* botAI);
 
 Player* YoggSaronNovaVictim(PlayerbotAI* botAI);
 
+bool YoggSaronSacrificeAffordable(Player* caster, Player* victim);
+
 ObjectGuid NovaGuardian(Player* bot);
 
 void AppendYoggSaronTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, GuidVector const& candidates);

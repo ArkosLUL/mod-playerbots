@@ -166,6 +166,8 @@ inline constexpr uint32 ULDUAR_YOGG_SARON_NOVA_OVERDUE_NEED_MS = 1;
 
 inline constexpr uint32 ULDUAR_YOGG_SARON_NOVA_MAX_CHAIN = 2;
 
+inline constexpr uint32 ULDUAR_YOGG_SARON_SACRIFICE_TRANSFER_PCT = 30;
+
 inline constexpr uint32 ULDUAR_YOGG_SARON_NOVA_RAID_COUNT = 3;
 
 inline constexpr uint32 ULDUAR_YOGG_SARON_NOVA_WINDOW_MS = 10000;

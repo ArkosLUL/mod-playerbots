@@ -10,6 +10,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -1980,6 +1981,9 @@ char const* YoggSaronNovaExternalAction::PickExternal(PlayerbotAI* botAI, Player
             continue;
 
         if (!bot->IsWithinDistInMap(victim, sPlayerbotAIConfig.SpellDistance))
+            continue;
+
+        if (std::string_view(external) == "hand of sacrifice" && !YoggSaronSacrificeAffordable(bot, victim))
             continue;
 
         return external;
