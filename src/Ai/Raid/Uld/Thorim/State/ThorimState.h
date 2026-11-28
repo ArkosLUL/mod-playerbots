@@ -137,6 +137,9 @@ struct ThorimEncounterState
     RaidObs::ObsValue<ObjectGuid> unreachable{"thorim.unreach"};
     uint32 unreachableSinceMs = 0;
 
+    uint32 unbalancingStrikeMs = 0;
+    uint32 strikeScanMs = 0;
+
     RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
 
     Position sifSpot;

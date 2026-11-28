@@ -3,7 +3,9 @@
 
     thorim.py <file>           every section
     thorim.py <file> --deaths  deaths by mechanic, phase 1 and phase 2 apart
-    thorim.py <file> --phase2  Chain Lightning, tank deaths, healer mana and the tanks' intake against healing
+    thorim.py <file> --phase2  Chain Lightning, tank deaths, Unbalancing Strikes on tanks from +85 s (the struck's
+                               health at the hit, kills, healer casts aimed at him in the 3 s before), healer mana
+                               and the tanks' intake against healing
                                up to the first tank death, his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
@@ -66,6 +68,10 @@
                                  whether the waiting tank stood there; over the pull, the waiting tank's hold
                                  (`thorim.tankhold`): its time, melee starts, swings stopped, taunts, and the
                                  other casts and the procs on him
+    thorim.py <file> --strikes   each Unbalancing Strike in phase 2: the struck's health at the hit, the damage and
+                                 absorb, whether it killed, the healer casts in the 3 s before and those aimed at
+                                 him, the healing landed on him then, and the healers holding him first
+                                 (`thorim.strikeheal`); then totals on tanks before and from +85 s
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
@@ -237,6 +243,9 @@ WALK_BACK_MAX_MS = 6000
 SLOT_SEPARATION_DEG = math.degrees(radius("ULDUAR_THORIM_RING_SLOT_SEPARATION"))
 ROOT_MS = 6000
 CONE_WARNING_MS = 4800
+STRIKE_HEAL = "thorim.strikeheal"
+STRIKE_LEAD_MS = 3000
+STRIKE_HEAL_FROM_MS = 85000
 
 
 def mine(trace: Trace) -> bool:
@@ -733,6 +742,71 @@ def tank_death_line(phase: Phase2) -> str:
     return f"{len(deaths)}, first at +{first:.1f} s: " + ", ".join(f"{name} {n}" for name, n in kinds.most_common())
 
 
+def strike_heal_spans(trace: Trace) -> dict | None:
+    marks = notes(trace, STRIKE_HEAL)
+    if not marks:
+        return None
+    spans = collections.defaultdict(list)
+    opened: dict = {}
+    for note in marks:
+        guid = note.get("g")
+        if str(note.get("txt")) == "holder":
+            opened.setdefault(guid, note["t"])
+        elif guid in opened:
+            spans[guid].append((opened.pop(guid), note["t"]))
+    for guid, begin in opened.items():
+        spans[guid].append((begin, None))
+    return spans
+
+
+def strike_reads(trace: Trace, start: int) -> list[dict]:
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    tanks = tanks_of(trace)
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in healers]
+    heals = [rec for rec in trace.of("heal") if rec.get("s") in healers]
+    spans = strike_heal_spans(trace)
+    reads = []
+    for hit in trace.of("dmg"):
+        if hit.get("sp") != UNBALANCING_STRIKE or hit["t"] < start:
+            continue
+        struck, begin = hit.get("d"), hit["t"] - STRIKE_LEAD_MS
+        window = [rec for rec in casts if begin <= rec["t"] <= hit["t"]]
+        holding = None if spans is None else sum(
+            1 for marks in spans.values()
+            if any(on <= hit["t"] and (off is None or off >= begin) for on, off in marks))
+        reads.append({"t": hit["t"], "struck": struck, "tank": struck in tanks, "hp": hit.get("hp"),
+                      "a": hit.get("a", 0), "ab": hit.get("ab", 0), "dead": hit.get("ok", 0) > 0,
+                      "casts": len(window), "aimed": sum(1 for rec in window if rec.get("tgt") == struck),
+                      "landed": sum(rec.get("a", 0) - rec.get("oh", 0) for rec in heals
+                                    if begin <= rec["t"] <= hit["t"] and rec.get("d") == struck),
+                      "holding": holding})
+    return reads
+
+
+def percent(value) -> str:
+    return "-" if value is None else f"{value:.0f}%"
+
+
+def strike_totals(reads: list[dict]) -> str:
+    if not reads:
+        return "none"
+    hp = [read["hp"] for read in reads if read["hp"] is not None]
+    killed = [read for read in reads if read["dead"]]
+    at = ", ".join(percent(read["hp"]) for read in killed)
+    holding = [read["holding"] for read in reads if read["holding"] is not None]
+    held = f"strike heal on p50 {quantile(holding, .5)} healers" if holding else f"no {STRIKE_HEAL} probe"
+    return (f"{len(reads)}, the struck at the hit p50 {percent(quantile(hp, .5))} min {percent(min(hp, default=None))}"
+            f", killed {len(killed)}{f' (at {at})' if killed else ''}; healer casts in the {STRIKE_LEAD_MS // 1000} s "
+            f"before aimed at him {sum(read['aimed'] for read in reads)} of {sum(read['casts'] for read in reads)}; "
+            f"{held}")
+
+
+def strike_line(phase: Phase2) -> str:
+    late = [read for read in strike_reads(phase.trace, phase.start)
+            if read["tank"] and read["t"] - phase.start >= STRIKE_HEAL_FROM_MS]
+    return f"on tanks from +{STRIKE_HEAL_FROM_MS // 1000} s {strike_totals(late)}"
+
+
 def untouchable_line(phase: Phase2) -> str:
     stalls = phase.stalls()
     stall_text = (f"held without losing health {len(stalls)}x, "
@@ -813,6 +887,7 @@ def show_phase2(trace: Trace) -> None:
           f"{(phase.end - start) / 1000.0:.1f} s on the floor; settled snapshots with a tank holding him {c['held']}")
     print(f"  chain lightning   {chain_line(phase)}")
     print(f"  tank deaths       {tank_death_line(phase)}")
+    print(f"  strikes           {strike_line(phase)}")
     print(f"  healers           {healer_line(phase)}")
     print(f"  untouchable       {untouchable_line(phase)}")
     print(f"  pickup            {pickup_line(phase)}")
@@ -2516,6 +2591,29 @@ def show_pettaunts(trace: Trace) -> None:
         print(f"    +{(take['t'] - start) / 1000.0:6.1f} {trace.name(take['pet'])} {cast}, {back}{via}")
 
 
+def show_strikes(trace: Trace) -> None:
+    print("UNBALANCING STRIKES")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    reads = strike_reads(trace, start)
+    for read in reads:
+        held = "" if read["holding"] is None else f"; strike heal on {read['holding']} healers"
+        print(f"  +{(read['t'] - start) / 1000.0:6.1f} {trace.name(read['struck'])} ({trace.role(read['struck'])}) at "
+              f"{percent(read['hp'])}: {read['a'] / 1000.0:.1f}k, {read['ab'] / 1000.0:.1f}k absorbed, "
+              f"{'killed' if read['dead'] else 'lived'}; healer casts in the {STRIKE_LEAD_MS // 1000} s before "
+              f"{read['aimed']} of {read['casts']} aimed at him, {read['landed'] / 1000.0:.1f}k landed on him{held}")
+    on_tanks = [read for read in reads if read["tank"]]
+    late = [read for read in on_tanks if read["t"] - start >= STRIKE_HEAL_FROM_MS]
+    early = [read for read in on_tanks if read["t"] - start < STRIKE_HEAL_FROM_MS]
+    print(f"  on tanks before +{STRIKE_HEAL_FROM_MS // 1000} s: {strike_totals(early)}")
+    print(f"  on tanks from +{STRIKE_HEAL_FROM_MS // 1000} s: {strike_totals(late)}")
+    print(f"  on others: {len(reads) - len(on_tanks)}, killed {sum(read['dead'] for read in reads if not read['tank'])}")
+
+
 def gauntlet_marks(trace: Trace) -> dict:
     marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
              "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
@@ -2655,6 +2753,8 @@ SECTIONS = (
     ("swings", "Thorim's landed swings on the tanks: how fast, the gaps a parry cut short of his Lightning "
      "Charge pace, the melee and waiting tank in his front half over each gap, and the waiting tank's hold",
      show_swings),
+    ("strikes", "each Unbalancing Strike: the struck's health at the hit, the damage, whether it killed, and the "
+     "healer casts aimed at him in the 3 s before", show_strikes),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

@@ -32,6 +32,16 @@ public:
     bool isUseful() override;
 };
 
+class ThorimStrikeHealAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim strike heal action";
+
+    ThorimStrikeHealAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class ThorimTankPickupAction : public ThorimTakeBossAction
 {
 public:
