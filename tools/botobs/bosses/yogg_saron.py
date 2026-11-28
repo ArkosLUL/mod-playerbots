@@ -5198,6 +5198,19 @@ def beacon_heal_rises(series: list[tuple[int, float]], heals: list[int], look_ms
     return count
 
 
+def weighted_counts(stamps: list[int], counts: list[int], split: int, cap_ms: int = 1000) -> tuple[float, float]:
+    """Unit-seconds before and from `split`: each snapshot's count held to the next snapshot, a gap over
+    `cap_ms` (a stalled recorder) counted as `cap_ms`, the last snapshot as nothing."""
+    before = after = 0.0
+    for index in range(len(stamps) - 1):
+        seconds = min(stamps[index + 1] - stamps[index], cap_ms) / 1000 * counts[index]
+        if stamps[index] < split:
+            before += seconds
+        else:
+            after += seconds
+    return before, after
+
+
 def drag_exposure(hits: list[tuple[int, int, int]], heal_at: int, window_ms: int) -> dict[int, tuple[int, int, int]]:
     """Per victim, (total, biggest, count) of one Guardian's hits from its beacon heal to `window_ms`
     after. Hits are (t, victim, amount)."""
@@ -6323,11 +6336,20 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
         pets = {guid for guid, owner in trace.owners.items() if owner in roster}
         leftover_guids = {guid for guid, _, _ in left}
         on: dict[int, set] = collections.defaultdict(set)
+        stamps: list[int] = []
+        counts: dict[int, list[int]] = {guid: [] for guid in leftover_guids}
         for snap in trace.of("snap"):
             if start <= snap["t"] <= stop:
+                stamps.append(snap["t"])
+                here: collections.Counter = collections.Counter()
                 for row in snap.get("u", []):
                     if row[0] in pets and len(row) > 7 and row[7] in leftover_guids:
                         on[row[7]].add(row[0])
+                        here[row[7]] += 1
+                for guid in leftover_guids:
+                    counts[guid].append(here[guid])
+        first_mark = next((rec["t"] for rec in trace.of("cast")
+                           if rec.get("sp") == SPELL_SHADOW_BEACON and start <= rec["t"] <= stop), stop)
 
         # A beacon heal reaching a leftover undoes whatever went into it, so it has to die between two.
         heal_casts = [rec["t"] for rec in trace.of("cast")
@@ -6341,9 +6363,16 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
             fate = f"killed at +{(last[0] - start) / 1000:.1f} s" if last[6] <= LEFTOVER_DEAD_PCT else "still up"
             names = ", ".join(sorted(trace.name(pet) for pet in on[guid])) or "none"
             healed = beacon_heal_rises([(row[0], row[6]) for row in rows[guid]], heal_times)
+            before, after = weighted_counts(stamps, counts[guid], first_mark)
             print(f"    {TENTACLE_NAMES[tentacles[guid]]:11} {at_start:5.1f}% at phase 3,"
                   f" last seen {clock(last[0])} at {last[6]:.1f}%, {fate}; healed by {healed} beacon(s);"
                   f" pets on it: {names}")
+            if before or after:
+                print(f"      pet-s on it    : {before:.0f} before the first mark, {after:.0f} from it")
+        spent = sum(1 for rec in notes(trace, "yogg.petguard")
+                    if rec.get("txt") == "spent" and start <= rec["t"] <= stop)
+        if spent:
+            print(f"    yogg.petguard    : {spent} spent rows (pets sent off a leftover a beacon heal resets)")
 
     applied = [(rec["t"], rec.get("d", 0), bool(rec.get("r"))) for rec in trace.of("aura")
                if rec.get("sp") == SPELL_DIMINISH_POWER and rec.get("d") in roster]

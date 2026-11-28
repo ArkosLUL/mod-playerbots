@@ -479,6 +479,7 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
     bool pulled = false;
     bool held = false;
     bool sent = false;
+    bool spent = false;
     for (Creature* pet : owned)
     {
         Unit* const petLeftover = pet->IsPet() ? leftover : nullptr;
@@ -511,6 +512,22 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
                 pet->AI()->AttackStart(petLeftover);
                 sent = true;
             }
+            else if (!petLeftover && pet->IsPet() && pet->AI() && YoggSaronPetLeftoverSpent(botAI, victim))
+            {
+                Unit* const next = target && !YoggSaronPetLeftoverSpent(botAI, target) ? target : nullptr;
+                if (CharmInfo* charm = pet->GetCharmInfo())
+                    charm->SetIsCommandAttack(next != nullptr);
+
+                if (next)
+                    pet->AI()->AttackStart(next);
+                else
+                {
+                    pet->AttackStop();
+                    pet->GetMotionMaster()->MoveFollow(bot, PET_FOLLOW_DIST, pet->GetFollowAngle());
+                }
+
+                spent = true;
+            }
 
             continue;
         }
@@ -520,7 +537,8 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
         Unit* elsewhere = nullptr;
         if (petLeftover)
             elsewhere = petLeftover;
-        else if (!touching && victim && victim->IsAlive() && victim->GetEntry() != NPC_CRUSHER_TENTACLE)
+        else if (!touching && victim && victim->IsAlive() && victim->GetEntry() != NPC_CRUSHER_TENTACLE &&
+                 !(pet->IsPet() && YoggSaronPetLeftoverSpent(botAI, victim)))
             elsewhere = victim;
         else
             elsewhere = target ? target : YoggSaronPetFallbackTarget(pet);
@@ -547,7 +565,7 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "yogg.petguard",
-                             pulled ? "pulled" : (sent ? "leftover" : (held ? "held" : "clear")));
+                             pulled ? "pulled" : (sent ? "leftover" : (held ? "held" : (spent ? "spent" : "clear"))));
 
     return false;
 }

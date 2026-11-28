@@ -900,6 +900,14 @@ pet straight back. Only proper pets are commanded (`IsPet`: hunter, warlock, unh
 Treant or Spirit Wolf would spend its life walking; the leftover is also the `elsewhere` target, ahead of
 the owner's, when a pet is pulled off a Crusher.
 
+**Without Thorim the pets skip a leftover a heal resets** (`YoggSaronPetLeftoverSpent`): a mark's heal
+reaches it, the ranged spot's station doesn't, it holds nobody, and it is over 40%
+(`…_PET_LEFTOVER_SPENT_PCT`). Pets alone strip ~0.9% of a 745k Corruptor a second, ~45% before the first
+heal at ~+55 s, and each heal puts it back to full: by the north and south lanes such Corruptors took
+40-80% of the proper pets' phase 3 time in 7-9 of 30 pulls a window and never died. PetAI never leaves a
+live victim by itself, so a pet still on one is sent to its owner's target, else stopped to follow
+(`yogg.petguard` `spent`). `--phase3` `phase 2 leftovers`: `pet-s on it` before the first mark and from it.
+
 **For ranged and healers the reach itself is the hazard.** The tentacle's melee range on a player is
 `CombatReach` 8 + 1.5 + 4/3 = **10.83 yd**, no leeway since it never moves. Inside it a ranged bot hits it
 in melee — a caster's weapon swing (visible only as its imbue proc, Flametongue Attack), or a hunter's
@@ -1885,7 +1893,7 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
 Corruptor over three beacons). `YoggSaronBeaconHealReaches`: within 20 yd + 5 yd slack + its size of a drag
 or hunter spot. Without Thorim, phase 3 ranged rank such a Corruptor or Constrictor tier 0 (`beaconHealFirst`;
 ~7 s for a 745k Corruptor, inside the first 45 s) where their station reaches it, and the pets take it
-first.
+first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
 
 ### Phase 3 cooldowns and casts
 
@@ -2262,7 +2270,7 @@ hand.
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `humancall` |
-| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
+| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |

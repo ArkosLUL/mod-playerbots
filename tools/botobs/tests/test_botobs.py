@@ -1782,6 +1782,15 @@ class YoggPhases(unittest.TestCase):
         # Falling the whole time is not a heal, and a heal before the first sample has nothing to compare.
         self.assertEqual(yogg_saron.beacon_heal_rises([(0, 80.0), (10000, 60.0)], [500, -5000]), 0)
 
+    def test_weighted_counts_split_pet_seconds_at_the_first_mark(self):
+        stamps = [0, 250, 500, 3500, 3750]
+        counts = [2, 2, 1, 3, 9]
+        before, after = yogg_saron.weighted_counts(stamps, counts, 500)
+        self.assertAlmostEqual(before, 1.0)
+        # The 3 s gap counts as 1 s, and the last snapshot holds nothing.
+        self.assertAlmostEqual(after, 1.0 + 0.75)
+        self.assertEqual(yogg_saron.weighted_counts([], [], 0), (0.0, 0.0))
+
     def test_drag_wave_runs_to_the_last_release_and_counts_raiders_dead_in_it(self):
         tanks = {1, 2}
         claims = [(1000, 3), (1100, 1), (1200, 2), (60000, 3)]

@@ -3290,3 +3290,63 @@ brain team reaches the station a median 13-21 s into phase 3.
 
 **Next window.** No change: a window on this build adds samples to the r38 verdict and the 12% gate; the next round
 starts from Q9's answer.
+
+## Round 40 (2026-11-28, no new window: window 61 on build 26ff1522a is still the newest)
+
+**Data.** Report `window61-yogg-saron.md` (30 pulls, all valid). On all 30: `--novas`, `--crush` (with this round's
+Death Ray causes); `--phase3` and `--brain` on uld7 and uld19. Scratch over all 30: the melee alive at phase 3
+against the 12% crossing, who was dead at phase 3 and why, each nova death's own button, each Death Ray hit's walk
+in, the walk guard replayed on every phase 2 walk, the brain team melee's return split.
+
+Deaths per pull as in round 39 (history). By mechanic: Guardian melee 732, Shadow Nova 30, Death Ray 14, Lunatic
+Gaze 15 (64164 10, the skulls' 64168 5), Drain Life 12, Crush 5.
+
+**Verdict on round 39.** No change was made; r38's verdict stands on the same build.
+
+**Stop rules.** Not polished: clean A 2, B 0, C 1. Nothing picked three times: the pile work is closed (Q9 (a)).
+
+**Melee at phase 3 decide the pace.** Full melee: 20 pulls, 12 crossed 12% by +150 s, all 5 kills among them. One
+melee short: 6 pulls (crossings 152.7, 157.3, 168.3 s, three never). Two or more: uld5, 11, 19, 26, never. The 17
+melee dead at phase 3 (B 11): Shadow Nova 7 (uld5 2, 11 2, 26 2, 30), the brain room 6 (skull gaze after Grim
+Reprisal 5: uld11, 14, 16, 19 2; Grim Reprisal uld20), Death Ray uld18, Crush uld27, Squeeze and Draining Poison
+uld26.
+
+**Nova deaths are supply, not timing.** Of 30, the victim's own button was cooling in 18 (used 7-88 s before), cast
+under 1 s before in 3, ready and unused in 4 (shamans 3, a rogue), never cast all pull in 5 (dps warriors 2, which
+have no row, a ret paladin, a rogue, a ranged). The 10% gate gave 0.3-0.8 s on most lethal ones. No bug to fix
+here this round.
+
+**Picked: Death Rays on phase 2 walks (Q9 (a) item 3), the top killer that is a plain bug.** 38 bursts, 12
+deaths. Causes (this round's `--crush`): walked in by the portal walk 18 (3 died), the body detour 5 (1), reach
+spell 4 (2), reach melee 1; grabbed by a Constrictor 5 (4); channelling 1 (1); dodge too late 2 (1); casting 1;
+standing 1.
+
+- **Walking in.** uld19 Uldnax, 3:16-3:21: the dodge took it off at 3:18.7, then `move to enter portal` re-walked
+  to its spot (1998.1, −37.2) with ray12 0.5 yd from it; 19,400 at 3:21.3, dead. uld8 Uldcap 7:51.1: `reach
+  spell`, a ray 13.6 yd off, walked it to an end two rays converged on; both hit at 7:53.58, dead. No walk tests a
+  ray (`YoggSaronMoveToEnterPortalAction::Execute`, `YoggSaronBodyDetourAction::Execute`, the generic reach), and
+  the dodge fires only inside 9 yd (`YoggSaronPhase2SpacingTrigger`).
+- **Channels.** uld18 Uldmap channelled Mind Sear 3:39.7-3:42.3 while the dodge issued a walk every 0.25 s from
+  3:40.45; `YoggSaronCutCastsInDeathRays` read only `CURRENT_GENERIC_SPELL` while preparing.
+
+**Fix.**
+
+- `YoggSaronWalkMeetsDeathRay` (`YoggSaronCommon.cpp`): a straight walk passing a live ray closer than 9 yd, or than
+  the bot stands now if less, meets it. The portal walk and the body detour hold the tick standing while theirs
+  does, stopping an in-flight walk that meets one (`YoggSaronHoldWalkForDeathRay`); the movement guard zeroes reach
+  melee, reach spell and heal reach whose walk to range does. Notes `yogg.rayportal`, `yogg.raydetour`,
+  `yogg.raymelee`, `yogg.rayspell`, `yogg.rayheal` (`held` / `clear`).
+- The cast cut also cuts a channel with over 0.5 s left.
+- Replayed on window 61, the guard refuses 28 of the 31 walks that took a bot in, and 26% of the portal walk's
+  issued moves, 19% of the detour's, 2% of reach's (hold spells a median 0.8 s for the portal walk).
+
+**Second, small: the brain team's first step.** Melee surface at +3.2 s and first move 0.8 s later: uld7 Uldbax's
+station walk read `wait` (432 → 106 ms left) on the exit walk's forced booking from below. The tick now drops a
+running booking on the other level in phases 2 and 3 (`YoggSaronDropWalkBookedOnOtherLevel`, `yogg.levelwalk`).
+
+**Shared code touched.** None: Yogg files and the reader only.
+
+**Next window.** `--crush`'s `by cause`: walked in by portal walk, detour and reach from 28 of 38 hits to a few;
+channelling 0; Death Ray deaths from 14 toward the grabbed 4; `walks held for a ray` nonzero. Brain team melee's
+first step after surfacing under 0.3 s, `yogg.levelwalk` in phase 3's first 30 s. Guards: portal entries late
+after the open (`--portals`) not up, the brain team's door-to-Brain time not up, melee alive at phase 3 not down.
