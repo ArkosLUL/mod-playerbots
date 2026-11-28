@@ -128,7 +128,7 @@ cast. Older leads: history, rounds 17-20, 37.
 - The heavier tank waiting out the lighter one's taunt cooldown until the 15 yd ring (r37 draft): at ~12 yd/s it
   would have moved 9 of 214 takes off a raider; dropped.
 
-**User answers in force.** Keepers: Freya only. Phase 3: no leave-alone for healed Guardians; ranged take Guardians
+**User answers in force.** Done rule (2026-11-28): polished at 8 of 10 kills per composition on one build, whatever the deaths (window 63: kills A 3, B 0, C 2). Keepers: Freya only. Phase 3: no leave-alone for healed Guardians; ranged take Guardians
 to 30% and keep DoTs (Flame Shock included) on Yogg; a bot tank taunts a fresh Guardian on a non-tank before a swap
 while the holder is over 35%; two piles 15 yd apart at the melee spot, fresh Guardians to the lighter pile, the swap
 kept for a tank under 50% (Q7); the ranged take the heavier pile's Guardians first, to 30%, lowest health first (Q8

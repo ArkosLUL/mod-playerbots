@@ -135,7 +135,7 @@ Leads, not picked:
 
 **User answers in force:**
 
-- 2026-11-24: the normal done rule, each of A, B, C clean on one build, and the stop rules apply.
+- 2026-11-28, replacing 2026-11-24's normal done rule: polished at 8 of 10 kills per composition on one build, whatever the deaths (window 63: kills A 9, B 5, C 5); the stuck rule still applies.
 - Q2 (r1): no 5th healer at 25.
 - Q4 (a) (r4): two holes out of the kite from 60 s before each Big Bang.
 - Q4 (b) (2026-11-24): in the 30 s before each Big Bang the swap tank not holding him taunts constellations off
