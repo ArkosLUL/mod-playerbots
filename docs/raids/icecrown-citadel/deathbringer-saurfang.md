@@ -77,7 +77,8 @@ returns (`flags_extra` 0x80000) and is immune to nearly all control and knockbac
 - **Hand of Protection** (`dbs.protect`, paladin → player): a bot with a Mark, 7 s or more of Boiling
   Blood and no Forbearance that fights with spells (no melee, hunter or tank) gets the nearest bot
   paladin with the hand ready within 30 yd and in sight. Ticks and splash are physical: the hand takes
-  both and the Blood Power they feed.
+  both and the Blood Power they feed. `icc dbs hand of protection reserve` blocks the class
+  `hand of protection on party` all fight, keeping the hand for this duty.
 - A damage dealer's area damage is held, since he stands alone and Resistant Skin leaves it only pulling
   the beasts (tanks keep theirs for threat), and so is Army of the Dead, whose ghouls taunt the beasts,
   which then feed him Blood Power. The opener holds damage until a tank has him 2 s.

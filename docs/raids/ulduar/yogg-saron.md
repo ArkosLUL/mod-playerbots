@@ -2182,10 +2182,10 @@ paladins do not spend three cooldowns on one tentacle. Squeeze costs no Sanity â
 threat wipe costs less than the grip; Forbearance locking out his own Divine Shield and Lay on Hands for two
 minutes is the accepted price.
 
-`CastBlessingOfProtectionProtectAction` never casts, its spell renamed Hand of Protection in 3.0
-([classes/paladin.md](../../classes/paladin.md)), and is left alone: reviving it changes paladin
-behaviour in every instance, and it could not serve this anyway, since `PartyMemberToProtect` only returns
-a non-tank under 30% health, and a squeezed bot is near full.
+The class `hand of protection on party` could not serve this, since `PartyMemberToProtect` only returns a
+non-tank under 30% health and a squeezed bot is near full, and it would spend the cooldown the rescue
+needs: `yogg-saron hand of protection reserve` blocks it while the encounter is active
+([classes/paladin.md](../../classes/paladin.md#traps)).
 
 ## What it costs
 

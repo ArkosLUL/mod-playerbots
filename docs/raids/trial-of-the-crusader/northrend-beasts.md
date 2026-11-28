@@ -154,6 +154,8 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   hand of protection`, `ACTION_EMERGENCY + 1`), since it pacifies. The swap keeps its 3 stacks and
   `wait mine`, cleared within a GCD instead of Impale's 45 s (25H 2026-10-28: the human held to 6
   stacks while the bot waited). The user declined one-tanking with HoP and a fixate taunt.
+  `northrend gormok hand of protection reserve` blocks the class `hand of protection on party` while
+  Gormok is engaged, keeping the hand for this deal.
   Forbearance costs a paladin tank its Divine Protection for 2 min. `nb.hop`.
 - **Snobolds**, the DPS resolver's second branch (`GetGormokSnoboldPick`): one pick per DPS, ranked
   by rider healer > ranged > melee > tank, then snobold guid. Healer and ranged riders' snobolds are

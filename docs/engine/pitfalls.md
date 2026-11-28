@@ -41,9 +41,8 @@ Everything is wired by string. Nothing here is a compile error.
 - Spell names resolve through the `"spell id"` value (`SpellIdValue`), a case-insensitive match of
   the whole 3.3.5 DBC name, hyphens included. A wrong name resolves to 0 and the action never casts,
   unreported — and so does every `PlayerbotAI::CanCastSpell(name)` / `CastSpell(name)` test, so a
-  guard asking by name is dead too. DK `anti magic shell` and `anti magic zone` ("Anti-Magic …") and
-  paladin `blessing of protection on party` (spell `blessing of protection`; 3.3.5 has Hand of
-  Protection) are dead this way: no bot cast
+  guard asking by name is dead too. DK `anti magic shell` and `anti magic zone` ("Anti-Magic …") are
+  dead this way, as is any pre-3.0 name (`blessing of protection` is Hand of Protection): no bot cast
   Anti-Magic Shell in twelve Yogg-Saron pulls until the tank-defensive ladder tested its id
   (`RaidTankDefensive.cpp`). Resolve a hyphenated or renamed spell by id.
 - A spell granted by `SPELL_AURA_OVERRIDE_SPELLS` (293) never enters the spellbook, so `"spell id"`
@@ -933,12 +932,15 @@ block in `PlayerbotAI::DoNextAction` clears it.
   alternative. A main tank that picked up an add during a phase where the boss was untargetable never
   goes back to the boss on its own.
 - `PartyMemberToProtect` keys on `attacker->GetVictim()`, so anyone dying to raid-wide AoE, a DoT or a
-  ground effect is nobody's current victim and **can never be selected**. Pain Suppression, Blessing
-  of Protection and Intervene cannot answer that damage pattern.
+  ground effect is nobody's current victim and **can never be selected**. Pain Suppression, Hand
+  of Sacrifice, Hand of Protection and Intervene cannot answer that damage pattern.
 - `PartyMemberToDispel::Calculate` returns **one** target per tick, the first member holding any
   aura of the type, DoTs included, so N decursers all chase the same member and nothing prefers CC
   unless duty is split by index. `HasAuraToDispel` also skips auras with less than
-  `DispelAuraDuration` (default 700 ms) remaining.
+  `DispelAuraDuration` (default 700 ms) remaining. A cure action asks `"<type> <spell>"`, which also
+  skips members outside that spell's range; a cure trigger or raid multiplier asking `"<type>"` alone
+  ignores range, so it can name another member than the action casts on: a multiplier vetting a cure
+  reads `action->GetTarget()`.
 - **A dispel takes a random aura.** `Spell::EffectDispel` draws weighted by stacks, so a dispel aimed
   at CC may take a DoT. Class dispel nodes ignore dispel backlash (Unstable Affliction's silence and
   damage).

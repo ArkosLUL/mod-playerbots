@@ -71,12 +71,18 @@ its contents: both shapes shipped once. **Death Knights are the case that matter
 four 12-slot Deathweave Bags from `CharStartOutfit`, so every slot is occupied at creation (53,489
 characters were still on them against 120 on Portable Holes). Every other class starts bagless.
 
-**Quivers, ammo pouches and profession bags are never touched**, by `InitBags` or by the loot path:
+**A plain bag never replaces a quiver, ammo pouch or profession bag**, in `InitBags` or on the loot path:
 `SmallestBagSlot` (`ItemUsageValue.cpp`, used by `EvaluateGear` for both the decision and the swap)
 skips any slot whose item is not `ITEM_CLASS_CONTAINER` + `ITEM_SUBCLASS_CONTAINER`, over every bag
 slot (a hunter's quiver in slot 19 would otherwise report as the smallest bag and get swapped out).
 An empty bag slot comes first; with every slot occupied and none replaceable there is no slot, so
 the bag's usage is `ITEM_USAGE_NONE`.
+
+A hunter wears a quiver for a bow or crossbow and an ammo pouch for a gun, through `EvaluateGear`'s
+quiver branch: into a free bag slot when it wears none, else into the worn one's slot when the new one
+is bigger or the worn one is the wrong type and empty (the core won't swap in a bag the old contents
+can't move into). `InitBags` fills every free slot, so a hunter from the factory only gets one after
+freeing a slot.
 
 ## `maintenance` keeps glyphs
 

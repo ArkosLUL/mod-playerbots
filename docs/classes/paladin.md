@@ -24,7 +24,7 @@ Engine and healer semantics (health bands, `HealerAutoSaveManaMultiplier`) are i
 | 12 | paladin divine plea | divine plea |
 
 Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
-`blessing of protection on party` 92.8 (never casts, see [Traps](#traps)), `lay on hands on party` 92,
+`hand of protection on party` 92.8, `lay on hands on party` 92,
 `lay on hands` 91, `divine shield` 90, `flash of light` 89 / `holy light` 88 (inside the bubble),
 `hand of freedom on party` 24, three Hammer of Justice interrupts at 40.
 
@@ -92,7 +92,7 @@ Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
 | Cooldown | State |
 |---|---|
 | **Aura Mastery** | `medium group heal setting` @30 |
-| **Hand of Sacrifice** | `protect party member` @93, on the tank list since it redirects damage onto the paladin; ahead of BoP, which wipes threat and applies Forbearance. Refused below 50% own health |
+| **Hand of Sacrifice** | `protect party member` @93, on the tank list since it redirects damage onto the paladin; ahead of Hand of Protection, which wipes threat and applies Forbearance. Refused below 50% own health |
 | **Hand of Salvation** (1038) | **Open**: exists only as an exclusion constant in `PaladinHelper.h` |
 | **Divine Sacrifice** | `medium group heal setting` (Holy 35, Protection 25); refused below 50% own health, since it redirects raid damage onto the paladin |
 | **Lay on Hands** | Forbearance guards on both variants |
@@ -102,14 +102,12 @@ Inherited from `GenericPaladinStrategy`: `hand of sacrifice on party` 93,
 
 ## Traps
 
-- **`blessing of protection` never casts.** The spell was renamed Hand of Protection in 3.0 (player
-  ranks 1022 / 5599 / 10278; the only "Blessing of Protection" row is 41450, not in a player's
-  spellbook), and `SpellIdValue` matches the bot's spellbook by full name, so
-  `CastBlessingOfProtectionProtectAction` (`blessing of protection on party` @92.8) resolves spell id 0
-  ([why](../engine/pitfalls.md#names-fail-silently-at-runtime)). It aims at `party member to protect
-  no tank`, since BoP wipes a tank's melee threat and applies Forbearance. Left alone: reviving it changes
-  paladin behaviour in every instance. Raid code that needs the spell casts `hand of protection`
-  directly (Yogg-Saron, Anub'arak).
+- **`hand of protection on party` shares its cooldown with raid jobs.** It aims at `party member to
+  protect no tank`, since the hand wipes a tank's melee threat, and skips a target with Forbearance.
+  Fights that cast `hand of protection` themselves block it while engaged, so their job finds the hand
+  ready: Anub'arak, Northrend Beasts (Gormok), Faction Champions, Yogg-Saron, Deathbringer Saurfang.
+  The spell is Hand of Protection (1022 / 5599 / 10278); the pre-3.0 name `blessing of protection`
+  resolves to id 0 ([why](../engine/pitfalls.md#names-fail-silently-at-runtime)).
 - Hand of Protection's target, `PartyMemberToProtect`, only sees a current melee victim
   ([pitfalls](../engine/pitfalls.md#role-and-index-traps)).
 - **Read the main tank by its registration key `"main tank"`**: `"main tank member"` is the value's

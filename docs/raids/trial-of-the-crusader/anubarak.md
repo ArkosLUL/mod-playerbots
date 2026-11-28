@@ -510,7 +510,9 @@ human side tank's still loose 5 s after it came out goes to the bot side tank, p
 patch frenzy, but none eats a healer. `anubarak no ghouls` blocks `army of the dead` all fight: its
 ghouls taunted burrowers off the side tanks and the patches, where one submerged to full. `anubarak tank
 sacrifice hold` blocks a tank's `hand of sacrifice on party` all fight (BT 5:58 Bulwark, under two
-burrowers, took Mighty's hits), and `anubarak swarm sacrifice hold` everyone's in phase 3 (see EMERGENCY+4). A side tank attacks the burrower on it, else its side's loose one, one hitting a healer first, then the
+burrowers, took Mighty's hits), and `anubarak swarm sacrifice hold` everyone's in phase 3 (see EMERGENCY+4).
+`anubarak hand of protection reserve` blocks the class `hand of protection on party` all fight, keeping
+the hand for the kiter. A side tank attacks the burrower on it, else its side's loose one, one hitting a healer first, then the
 nearest its patch, and picks a loose one up even while holding one: Righteous Defense on whoever most
 of them hit, unless he is on them, they are a side tank, or it would leave the tank past two, the other side's on
 them counted (it taunts all three attackers: in 2026-10-28 R and S it put three on the tank four times,
