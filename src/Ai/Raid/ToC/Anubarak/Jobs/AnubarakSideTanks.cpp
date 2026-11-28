@@ -41,7 +41,6 @@ namespace
 {
 constexpr float ANUBARAK_SIDE_SHOUT_RADIUS = 10.0f;
 
-constexpr float ANUBARAK_SIDE_HOLD_INSET = 4.0f;
 constexpr float ANUBARAK_FRENZY_APART = 14.0f;
 
 static bool TauntedBy(Unit* unit, Player* tank)
@@ -355,7 +354,7 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
     Creature* boss = GetAnubarak(bot);
     AnubarakPursuit::HoldDirs const dirs =
         AnubarakPursuit::SideHoldDirs(ToPoint(centre), ToPoint(otherCentre), {dir.x, dir.y}, {otherDir.x, otherDir.y},
-                                      ToPoint(boss ? boss->GetPosition() : anchor), ANUBARAK_SIDE_HOLD_INSET,
+                                      ToPoint(boss ? boss->GetPosition() : anchor), ANUBARAK_SIDE_TANK_RIM,
                                       ANUBARAK_FRENZY_APART);
     if (!dirs.turned)
         return Offset(centre, dir, ANUBARAK_SIDE_TANK_RIM);

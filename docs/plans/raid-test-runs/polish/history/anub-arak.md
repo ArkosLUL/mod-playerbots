@@ -1153,3 +1153,69 @@ the submerge, so more of it may land beside the next phase 1's first wave, 5 s
 after the emerge, and the side tanks hold two untouched burrowers at 9 Expose
 Weakness stacks about 24 s longer. Recommended yes, built next round so window
 65 reads the bear fix alone.
+
+## Round 16 (build 3309198bf, window 65, changed)
+
+**Data.** `window65-anub-arak.md` (30 valid pulls, r15's code). `--phases`,
+`--tanks`, `--p1budget` (with its new late wave lines) and `--p3waves` on all
+30. No scratch scans.
+
+**Deaths.** 876 in 30: burrower melee 586, his melee 136, Penetrating Cold 79,
+Leeching Swarm 29, Freezing Slash 14, Shadow Strike 13, Impale 11, Mandibles 7,
+scarab 1. Kills toc7, toc25, toc19 (A, 2, 3 and 6 deaths). Wipes before phase
+3: toc2, toc8 (B, in P1c after both side tanks died in P2b, toc2's first to the
+spike), toc6 (C, in P2b, the DK side tank dead at 1:20). Three submerges toc16,
+toc17, toc24; the rest wiped in phase 3.
+
+**Stop rules.** Not polished (kills A 3, B 0, C 0 of 10, the rule wants 8).
+Not stuck: phase 1 damage was picked in r14 (question only) and now.
+
+**Previous fix (r15, the bear keeps bear form).** Works: `--tanks`' emerge list
+is empty in all 30 (window 64: B and C out of form at 32 of 42 emerges, 5
+bears dead to his hits), no tank form or stance lost while he was up, no B wipe
+in P1b (window 64 2). B and C main tanks died before phase 3 only inside
+collapses (toc6 1:26, toc2 5:21, toc8 5:34).
+
+**Failure: phase 1 damage, the late wave (Q10, answered yes 2026-11-28).**
+
+- `--p1budget`: the late wave (w2, w4, w6, landing 0:56, 3:16.5, 5:37.5, 24 s
+  before each submerge) took a median 0.97M while he was up in P1 (0.49-1.68)
+  and 0.98M in P1b (0.58-1.47). The new lines: the focus held it 7-17 s a
+  phase 1, its last burrower died a median 30 s into the submerge (wave 2
+  18.5-65.2 s), and some lived into the next phase 1 in 3 of 30 P1b and 11 of
+  29 P1c. In P1c the push already leaves wave 6 (its focus 0-3.5 s in 19 of 25).
+- His loss: P1 27.2-27.6%, P1b 22.1-23.2%, medians per design; at 2.83% per M
+  the wave costs him about 2.7% in each. The three-submerge P1c ended at 32.6%
+  (toc17), 34.6% (toc24) and 35.1% (toc16).
+- Code: `GetAnubarakDpsTarget` (`AnubarakTargets.cpp:240`) takes its side's
+  focus (`SideFocus`, `AnubarakBurrowers.cpp:321`) as soon as a settled
+  burrower on Permafrost qualifies, he up or down; nothing reads the wave.
+
+**Fix.** `TrackWaves` (`AnubarakTick.cpp:590`) marks a burrower late when first
+seen while he is up, not in `Swarm`, with `SurfacedLeftMs` 35 s or less
+(`BurrowerExit::late`). New `TrackLateWave` (`:613`), once per instance per ms
+after the side tanks and waves refresh: while he is up and both side tanks are
+usable (`UsableSideTank`: alive, unmarked, not holding him), the living late
+burrowers first seen in this phase 1 sit in `lateLeft` (`ObsGuidSet`
+`anub.lateleft`), else it empties. `LeftToSideTank` reads it beside the phase 3
+leave, so neither side's focus takes one and no DPS bot picks it while he is
+up; the burrower guard already zeroes any DPS action on a burrower other than
+its pick. The submerge, a side tank lost, marked or holding him, or the next
+phase 1 ends the leave, and the focus takes it as before; a burrower once out
+stays out (review: a battle res or a new side tank brings none back, since
+`SideFocus` keeps a latch it already holds). Every difficulty and
+size; a human side tank counts as usable like a bot, and a player's skull still
+wins. Reader: `--p1budget` prints per late wave the longest `anub.lateleft`
+hold and the focus time while its phase 1 lasted, then each burrower's death by
+phase (`late_wave_rows`); tests. Boss doc: DPS row 4, the late wave paragraph,
+Known gaps, the key table, `--p1budget`. No shared code.
+
+**Next window should show.** Per late wave `left` about 23-24 s and `focus`
+0.0 s (more only where a side tank died); w2* and w4* taken while he is up down
+from about 1.0M to the side tanks' own damage; his P1 loss near 30% and P1b
+near 25-26%; three submerges 0-1; phase 3 starting about 15-20 s earlier
+(two-submerge median 5:48). Costs to watch: the late wave's last death (now a
+median +30 s into the submerge), burrowers living into the next phase 1 (3 of
+30 P1b, 11 of 29 P1c), and side tanks first dead under a late wave before
+phase 3 (4 pulls: toc6, toc8, toc15, toc18). If those rise, the next lever is
+ending the leave when a side tank holding it drops low (a plan change: ask).

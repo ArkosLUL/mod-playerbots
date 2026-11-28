@@ -111,6 +111,13 @@
                                      tank Righteous Defense that took the other side's burrowers, with the
                                      member it went on and its health; side changes after a burrower's first
                                      owner with both side tanks alive, per phase
+    anub_arak.py <file> --frenzy     Spider Frenzy: the gaps between one burrower's landed melee hits on a tank
+                                     by the other living burrowers within 12 yd of it at the first hit, 3 and
+                                     up together; the two latched side tanks' yards apart while each holds a
+                                     burrower, in bands, against the samples with one of each side's within
+                                     12 yd of the other's; per tank death the most burrowers near one on it and
+                                     the mean swing load (2 to the power of those near, summed over the ones on
+                                     it) over the 10 s before, and its burrower melee then
     anub_arak.py <file> --frost      seconds carrying Permafrost per group and bot, he up and he down, and every
                                      stint over 3 s with the bot's target at its start
     anub_arak.py <file> --threat     per surfaced window: his target, his drag legs, taunts, threat cap, the
@@ -611,6 +618,11 @@ DEFENSE_TAKE_MS = 200
 ESCORT_DUTY = ("walk", "hold", "post", "patch", "standby")
 # Spider Frenzy (66129) hastes burrowers within this of each other
 SPIDER_FRENZY_YD = 12.0
+FRENZY_GAP_MS = 6000
+FRENZY_NEAR_CAP = 3
+FRENZY_DEATH_MS = 10000
+FRENZY_HELD_YD = 7.0
+FRENZY_SPACING_BANDS = (8.0, 10.0, 12.0, 14.0, 16.0, 20.0)
 # a kiter's move targets jumping FLIP_YD or more and back FLIP_COUNT times inside FLIP_MS: two walks
 # cancelling each other out
 FLIP_YD = 5.0
@@ -5341,6 +5353,115 @@ def frenzy_samples(trace: Trace, samples: Samples | None = None) -> list[tuple[s
         if min(dist2(a, b) for a in groups[0] for b in groups[1]) < SPIDER_FRENZY_YD:
             tally[1] += 1
     return [(label, both, close) for label, (both, close) in counts.items()]
+
+
+def burrower_neighbours(rows: list[list], row: list) -> int:
+    return sum(1 for other in rows if other[0] != row[0] and dist2(other[1:3], row[1:3]) < SPIDER_FRENZY_YD)
+
+
+def frenzy_swing_gaps(trace: Trace, samples: Samples | None = None) -> dict[int, list[int]]:
+    samples = samples or Samples(trace)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    frenzy_frames = burrower_frames(trace, samples)
+    stamps = [when for when, _ in frenzy_frames]
+    hits: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in burrowers and rec.get("d") in tanks and not rec.get("sp"):
+            hits[rec["s"]].append((rec["t"], rec["d"]))
+    out: dict[int, list[int]] = collections.defaultdict(list)
+    for guid, rows in hits.items():
+        for (when, victim), (after, following) in zip(rows, rows[1:]):
+            index = bisect.bisect_right(stamps, when) - 1
+            if victim != following or after - when > FRENZY_GAP_MS or index < 0:
+                continue
+            frame = frenzy_frames[index][1]
+            own = next((row for row in frame if row[0] == guid), None)
+            if own is not None:
+                out[min(burrower_neighbours(frame, own), FRENZY_NEAR_CAP)].append(after - when)
+    return dict(out)
+
+
+def frenzy_tank_deaths(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    sides = side_spans(trace)
+    spans = phase_spans(trace)
+    frenzy_frames = burrower_frames(trace, samples)
+    melee = [rec for rec in trace.of("dmg") if rec.get("s") in burrowers and rec.get("d") in tanks]
+    out = []
+    for death in combat_deaths(trace):
+        guid, when = death.get("g"), death["t"]
+        if guid not in tanks:
+            continue
+        most, loads = 0, []
+        for stamp, rows in frenzy_frames:
+            if not when - FRENZY_DEATH_MS <= stamp < when:
+                continue
+            near = [burrower_neighbours(rows, row) for row in rows if row[7] == guid]
+            if near:
+                most = max([most] + near)
+                loads.append(sum(2 ** count for count in near))
+        side = next((side for side in (0, 1) if as_guid(held_at(sides[side], when - 1)) == guid), None)
+        out.append({"t": when, "guid": guid, "side": side, "phase": phase_at(spans, when), "most": most,
+                    "load": sum(loads) / len(loads) if loads else 0.0,
+                    "taken": sum(rec.get("a", 0) for rec in melee
+                                 if rec["d"] == guid and when - FRENZY_DEATH_MS <= rec["t"] <= when)})
+    return out
+
+
+def side_hold_spacing(trace: Trace, samples: Samples | None = None) -> list[tuple[str, int, int]]:
+    samples = samples or Samples(trace)
+    sides = side_spans(trace)
+    counts: collections.Counter = collections.Counter()
+    close: collections.Counter = collections.Counter()
+    for when, rows in burrower_frames(trace, samples):
+        tanks = [as_guid(held_at(sides[side], when)) for side in (0, 1)]
+        if not all(tanks):
+            continue
+        stands = [samples.recent(tank, when) for tank in tanks]
+        if not all(stands):
+            continue
+        groups = [[row[1:3] for row in rows if row[7] == tank and dist2(row[1:3], stand[1:3]) <= FRENZY_HELD_YD]
+                  for tank, stand in zip(tanks, stands)]
+        if not all(groups):
+            continue
+        band = bisect.bisect_right(FRENZY_SPACING_BANDS, dist2(stands[0][1:3], stands[1][1:3]))
+        counts[band] += 1
+        if min(dist2(a, b) for a in groups[0] for b in groups[1]) < SPIDER_FRENZY_YD:
+            close[band] += 1
+
+    def label(band: int) -> str:
+        if band == 0:
+            return f"under {FRENZY_SPACING_BANDS[0]:.0f}"
+        if band == len(FRENZY_SPACING_BANDS):
+            return f"{FRENZY_SPACING_BANDS[-1]:.0f}+"
+        return f"{FRENZY_SPACING_BANDS[band - 1]:.0f}-{FRENZY_SPACING_BANDS[band]:.0f}"
+
+    return [(label(band), counts[band], close[band]) for band in sorted(counts)]
+
+
+def show_frenzy(trace: Trace, samples: Samples | None = None) -> None:
+    samples = samples or Samples(trace)
+    print("\nSPIDER FRENZY")
+    gaps = frenzy_swing_gaps(trace, samples)
+    print(f"  a burrower's landed melee hits on a tank, the gap to its next on the same tank ({FRENZY_GAP_MS / 1000:.0f} s"
+          f" at most), by the\n  other living burrowers within {SPIDER_FRENZY_YD:.0f} yd of it at the first: "
+          + ("; ".join(f"{count}{'+' if count == FRENZY_NEAR_CAP else ''} near {len(gaps[count])} gap(s),"
+                       f" median {statistics.median(gaps[count]) / 1000:.2f} s" for count in sorted(gaps)) or "none"))
+    spacing = side_hold_spacing(trace, samples)
+    print(f"  both side tanks with a burrower on it within {FRENZY_HELD_YD:.0f} yd, by their yards apart: the samples,"
+          f" and those with one of\n  each side's within {SPIDER_FRENZY_YD:.0f} yd of the other's: "
+          + (", ".join(f"{label} {close}/{both}" for label, both, close in spacing) or "none"))
+    deaths = frenzy_tank_deaths(trace, samples)
+    print(f"  each tank death: the most burrowers within {SPIDER_FRENZY_YD:.0f} yd of one on it over the"
+          f" {FRENZY_DEATH_MS / 1000:.0f} s before, the mean\n  swing load then (each burrower on it 2 to the power"
+          " of those near it, a held pair 4) and the burrower melee it took:" + ("" if deaths else " none"))
+    for row in deaths:
+        job = "main" if row["side"] is None else f"side {row['side']}"
+        print(f"    {clock(row['t'])} {trace.name(row['guid']):14} {job:6} {row['phase']:5} most {row['most']},"
+              f" load {row['load']:.1f}, {row['taken'] / 1000:.1f}k")
 
 
 def burrower_side(samples: Samples, owned, guid: int, when: int) -> int | None:
@@ -10591,6 +10712,9 @@ SECTIONS = (
      " the side's melee on them, a side tank's Righteous Defense that took the other side's burrowers with the"
      " member's health, side changes after the first owner with both side tanks alive",
      show_burrowers),
+    ("frenzy", "Spider Frenzy: the gaps between a burrower's landed melee hits on a tank by the burrowers within"
+     " 12 yd of it, the side tanks' yards apart against their burrowers within 12 yd of each other, and per tank"
+     " death the most burrowers near one on it and its swing load over the 10 s before", show_frenzy),
     ("dps", "per phase and DPS role: target kind share, moving share, yards walked by move order, damage by"
      " target kind; his health lost per phase 1, flagged under 20 percent; anub.push with the submerge drag after"
      " it; anub.dps rows per role; each anub.dside group per wave and melee walks across the midline between the"
