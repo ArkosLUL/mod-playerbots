@@ -3336,6 +3336,7 @@ def caught_out_pull() -> list[dict]:
         note(20100, CO_HANDLER, "algalon.hide", "noshelter"),
         note(20200, CO_CHASED, "algalon.hide", "hold"), note(20200, CO_EDGE, "algalon.hide", "hold"),
         note(20300, CO_LATE, "algalon.ownhole", CO_LONE),
+        note(21000, CO_EDGE, "algalon.ownhole", CO_HOLE), note(21000, CO_HOLD, "algalon.hide", "noshelter"),
         note(23000, CO_RUNNER, "algalon.hide", "run"),
         cast(20000, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000),
         *phased(CO_CHASED, al.SPELL_BLACK_HOLE_PHASE, 23900, 33900),
@@ -3360,16 +3361,19 @@ class CaughtOut(unittest.TestCase):
             self.assertEqual((lone["t"], lone["closer"]), (25000, 0))
             self.assertEqual([(guid, round(yards), struck, died) for guid, _, yards, struck, died in lone["out"]],
                              [(CO_LATE, 12, True, False)])
-            self.assertEqual([(guid, begin, round(near), round(kite), struck, died)
-                              for guid, begin, near, kite, struck, died in row["tanks"]],
-                             [(CO_HANDLER, 20100, 40, 60, True, True)])
-            self.assertEqual(row["own"], [(CO_LATE, CO_LONE, 20300, None)])
+            self.assertEqual([(guid, begin, round(near), kite and round(kite), struck, died, owner)
+                              for guid, begin, near, kite, struck, died, owner in row["tanks"]],
+                             [(CO_HANDLER, 20100, 40, 60, True, True, 0),
+                              (CO_HOLD, 21000, 0, None, False, False, CO_EDGE)])
+            self.assertEqual(row["own"], [(CO_LATE, CO_LONE, 20300, None), (CO_EDGE, CO_HOLE, 21000, 24800)])
             self.assertEqual(row["shared"], [[(CO_CHASED, 23900), (CO_EDGE, 24800)]])
             text = render(trace, "caughtout")
             self.assertIn("own hole Late from -7.7 s, out", text)
             self.assertIn("shared by chased bots: Chased in -4.1 s, Edge in -3.2 s", text)
-            self.assertIn("chased bots given a hole of their own: 1, in by the hit 0; holes shared by chased bots: 1,"
+            self.assertIn("chased bots given a hole of their own: 2, in by the hit 1; holes shared by chased bots: 1,"
                           " those bots left out 0", text)
+            self.assertIn("noshelter Hold from -7.0 s, nearest hole 0 yd (Edge's own)", text)
+            self.assertIn("on noshelter beside another bot's own hole: 1, hit 0, dead 0", text)
             self.assertIn("closed -3.5 s by Chased (heal, in -4.1 s): Runner run 15 yd hit DIED", text)
             self.assertIn("noshelter Handler from -7.9 s, nearest hole 40 yd, kite hole 60 yd hit DIED", text)
             self.assertIn("by a chased bot outside the tanks: 1, those bots hit 1, dead 1", text)

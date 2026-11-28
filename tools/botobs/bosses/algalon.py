@@ -169,6 +169,7 @@ HOLE_MATCH_YD = 10.0
 CLOSER_SLACK_MS = 1500
 CLOSER_YD = 12.0
 NOSHELTER_TAIL_MS = 2000
+OWN_TIE_MS = 300
 SMASH_MATCH_MS = 2000
 SMASH_BANDS = ((6.0, "<6"), (10.0, "6-10"), (15.0, "10-15"), (math.inf, "15+"))
 WAVE_MS = 1000
@@ -4174,9 +4175,9 @@ def caught_out_rows(trace: Trace) -> list[dict]:
     gone with it, within 12 yd), `closer_in` (when that victim was phased) and `out` (`(guid, hide state, yd, hit,
     died)` per bot whose `algalon.shelter` named the hole, unphased when it went and at the impact); `tanks`, each
     swap tank or the handler on `noshelter` in the cast before the impact: `(guid, from, yd to the nearest hole, yd
-    to its kite hole, hit, died)`; `own`, each `algalon.ownhole` given in the cast: `(guid, hole, t, phased in or
-    None)`; `shared`, each hole the last shelter of two or more bots on `hold` in the cast: `[(guid, phased in or
-    None)]`."""
+    to its kite hole, hit, died, the bot given that nearest hole as its own by then or 0)`; `own`, each
+    `algalon.ownhole` given in the cast: `(guid, hole, t, phased in or None)`; `shared`, each hole the last
+    shelter of two or more bots on `hold` in the cast: `[(guid, phased in or None)]`."""
     samples = samples_of(trace)
     end = pull_end(trace)
     holes = hole_guids(trace)
@@ -4239,9 +4240,12 @@ def caught_out_rows(trace: Trace) -> list[dict]:
             here = position_at(samples, guid, begin)
             spots = {hole: found[1:3] for hole in holes_at(samples, holes, begin) if (found := samples.row(hole, begin))}
             kite = as_guid(value_at(kiteholes.get(guid, []), begin) or 0)
-            nearest = min((dist2(here, spot) for spot in spots.values()), default=None) if here else None
+            near_hole = min(spots, key=lambda hole: dist2(here, spots[hole]), default=None) if here else None
+            nearest = dist2(here, spots[near_hole]) if near_hole else None
             kite_yd = dist2(here, spots[kite]) if here and kite in spots else None
-            tanks.append((guid, begin, nearest, kite_yd, guid in row["victims"], guid in row["killed"]))
+            owner = next((rec["g"] for rec in reversed(owned) if start <= rec["t"] <= begin + OWN_TIE_MS
+                          and rec["g"] != guid and as_guid(rec.get("txt")) == near_hole), 0) if near_hole else 0
+            tanks.append((guid, begin, nearest, kite_yd, guid in row["victims"], guid in row["killed"], owner))
         out.append({"n": row["n"], "start": start, "impact": impact, "closed": closed, "tanks": tanks, "own": own,
                     "shared": shared})
     return out
@@ -4259,6 +4263,7 @@ def show_caught_out(trace: Trace) -> None:
     tally = {"other": [0, 0, 0], "tank": [0, 0, 0], "none": [0, 0, 0]}
     owns = [0, 0]
     shares = [0, 0]
+    beside = [0, 0, 0]
 
     def when_in(phased_in, impact: int) -> str:
         return f"in {(phased_in - impact) / 1000:+.1f} s" if phased_in is not None else "out"
@@ -4281,8 +4286,13 @@ def show_caught_out(trace: Trace) -> None:
                 where = f" {yards:.0f} yd" if yards is not None else ""
                 parts.append(f"{trace.name(guid)} {state}{where}" + (" hit" if struck else "") + (" DIED" if died else ""))
             lines.append(f"    closed {(hole['t'] - row['impact']) / 1000:+.1f} s by {by}: {', '.join(parts)}")
-        for guid, begin, nearest, kite, struck, died in row["tanks"]:
+        for guid, begin, nearest, kite, struck, died, owner in row["tanks"]:
             near = f"nearest hole {nearest:.0f} yd" if nearest is not None else "no hole"
+            if owner:
+                near += f" ({trace.name(owner)}'s own)"
+                beside[0] += 1
+                beside[1] += struck
+                beside[2] += died
             kited = f", kite hole {kite:.0f} yd" if kite is not None else ""
             lines.append(f"    noshelter {trace.name(guid)} from {(begin - row['impact']) / 1000:+.1f} s, {near}{kited}"
                          + (" hit" if struck else "") + (" DIED" if died else ""))
@@ -4306,6 +4316,8 @@ def show_caught_out(trace: Trace) -> None:
         print(f"  holes closed on bots still bound for them {label}: {shut}, those bots hit {hit}, dead {dead}")
     print(f"  chased bots given a hole of their own: {owns[0]}, in by the hit {owns[1]}; holes shared by chased bots:"
           f" {shares[0]}, those bots left out {shares[1]}")
+    print(f"  swap tanks and handler on noshelter beside another bot's own hole: {beside[0]}, hit {beside[1]},"
+          f" dead {beside[2]}")
 
 
 # ------------------------------------------------------------------------------------- constellations
@@ -6657,7 +6669,7 @@ SECTIONS = (
                  " tank slot at the cast, each tank's nearest hole and the hit", show_pairhole),
     ("caughtout", "every hole closed inside a Big Bang cast: the chased bot whose constellation closed it and the"
                   " bots still bound for it, hit or dead; the swap tanks and handler on noshelter, their nearest and"
-                  " kite hole", show_caught_out),
+                  " kite hole, and whose own hole that nearest one was", show_caught_out),
     ("constellations", "activations, victims, one stuck in the air, the handler's kite stages, what each kite ate,"
                        " healer time and the swap tank's taunts before each Big Bang, seconds the kite was blocked,"
                        " parked stretches, removals", show_constellations),

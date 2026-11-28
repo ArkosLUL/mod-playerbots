@@ -459,11 +459,14 @@ Any bot a constellation chases does the same, kite hole aside, and the count lea
 chasing a healer took the nearest hole of 12 bots in the cast, and 8 died running to the last.
 
 **A hole of its own** (`algalon.ownhole`): in the cast the tick gives each chased bot, nearest pair first, a
-hole no other unphased hider is bound for (counted as `hold` counts, the handler and its reachable kite hole
-included) that it reaches 1.5 s before the hit on a straight walk clearing every other hole as a dodge must,
-and keeps it through the cast while the hole lasts. Everyone else's nearest-shelter pick skips it like a kite
-hole, and so does their latched shelter, so its owner goes in at the hiders' margin: two chased bots on one
-hole can't both go last, and the first in closes it on the other (window 66: 19 such holes, 2 bots left out).
+hole no other unphased hider is bound for (counted as `hold` counts, plus the handler with its reachable kite
+hole and each chased bot still without one) that it reaches 1.5 s before the hit on a straight walk clearing
+every other hole as a dodge must, and keeps it through the cast while the hole lasts. Everyone else's
+nearest-shelter pick skips it like a kite hole, and so does their latched shelter, so its owner goes in at the
+hiders' margin: two chased bots on one hole can't both go last, and the first in closes it on the other
+(window 66: 19 such holes, 2 bots left out). Two chased bots bound for one hole both wait last there unless one
+takes another, which leaves the first to the other: with chased bots' picks set aside, the nearest bot took the
+swap tanks' only hole in reach and they went `noshelter` beside it (window 67: 9 times, 5 hit, 2 dead).
 
 **A spare hole eats one, only if it comes across the hole at the handler.** It chases at 7 yd/s (run speed),
 rests 3-3.5 yd off its victim, and is eaten within about 6.5 yd of the centre, never at 7.4-9.8 yd even after
@@ -879,9 +882,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
-  from when, its nearest and kite hole; each own hole given and whether its owner phased; each hole the last
-  `algalon.shelter` of two or more `hold` bots and which phased; then holes, hits and dead by closer (a tank,
-  another bot, none found), own holes and those in, shared holes and their bots left out.
+  from when, its nearest hole (and the bot given it as its own by then) and kite hole; each own hole given and
+  whether its owner phased; each hole the last `algalon.shelter` of two or more `hold` bots and which phased;
+  then holes, hits and dead by closer (a tank, another bot, none found), own holes and those in, shared holes
+  and their bots left out, and those `noshelter` beside another bot's own hole, hit and dead.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
