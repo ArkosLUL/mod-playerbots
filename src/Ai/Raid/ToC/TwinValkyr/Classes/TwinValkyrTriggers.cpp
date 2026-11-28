@@ -2,6 +2,7 @@
 #include "ToCData.h"
 #include "ToCEncounterGate.h"
 #include "TwinValkyrCamp.h"
+#include "TwinValkyrCover.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrInterrupts.h"
 #include "TwinValkyrOrbs.h"
@@ -60,6 +61,8 @@ bool TwinValkyrSoakOrbDueTrigger::IsActive()
     Position spot;
     return TwinValkyrSoakWalkDue(botAI, spot);
 }
+
+bool TwinValkyrOrbCoverDueTrigger::IsActive() { return TwinOrbCoverSpell(botAI) != nullptr; }
 
 bool TwinValkyrVortexDefensiveTrigger::IsActive()
 {

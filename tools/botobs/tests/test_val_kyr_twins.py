@@ -455,6 +455,18 @@ class FirstVictim(unittest.TestCase):
         self.assertIn("first victim from the engage: Fjola Lightbane Shiv, her tank from 0:02.000;"
                       " Eydis Darkbane Aegis, her tank from 0:00.000", out.getvalue())
 
+    def test_a_tank_stance_counts_its_first_application_only(self):
+        extra = [aura(7500, BULWARK, 71, 0), aura(9000, BULWARK, 71, 1), aura(9100, BULWARK, 71, 0),
+                 aura(3000, TIDE, 71, 0)]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, twins_pull() + extra)
+            forms = vk.tank_forms(trace)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_tanks(trace)
+        self.assertEqual(forms, {BULWARK: (71, 7500)})
+        self.assertIn("stance or form taken from the engage: Bulwark Defensive Stance 0:07.500", out.getvalue())
+
 
 class StandTime(unittest.TestCase):
     @classmethod
@@ -722,6 +734,42 @@ class CampPull(unittest.TestCase):
         self.assertIn("camp move to dark at 0:21.500: 1 stack bot(s) on the new stand a median 5.5s later", text)
         self.assertIn("soak-colour orbs within 8 yd of the stack spot: 2 (soaked 1, on stack 1)", text)
         self.assertIn("soak jobs: 2 (caught 1, away 1)", text)
+
+
+class OrbCover(unittest.TestCase):
+    @staticmethod
+    def records(mastery_duty: str) -> list[dict]:
+        extra = [note(0, AEGIS, "toc.aura", mastery_duty),
+                 note(10200, BULWARK, "tv.cover", "2"), note(27000, BULWARK, "tv.cover", "0"),
+                 cast(23500, AEGIS, vk.AURA_MASTERY), cast(24000, AEGIS, vk.DIVINE_SACRIFICE),
+                 aura(24000, TIDE, vk.DIVINE_GUARDIAN, 0), aura(30000, TIDE, vk.DIVINE_GUARDIAN, 1),
+                 cast(60000, AEGIS, vk.DIVINE_SACRIFICE)]
+        return camp_pull() + extra
+
+    def test_a_window_carries_its_casts_and_the_harmful_blast_under_both(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = vk.cover_windows(load(folder, self.records("shadow")))
+        self.assertEqual(len(rows), 1)
+        window = rows[0]
+        self.assertEqual((window["t"], window["end"], window["colour"], window["during"]),
+                         (10200, 27000, vk.DARK, "light vortex"))
+        self.assertEqual([(cast["t"], cast["spell"], cast["school"]) for cast in window["casts"]],
+                         [(23500, vk.AURA_MASTERY, "shadow"), (24000, vk.DIVINE_SACRIFICE, "shadow")])
+        self.assertEqual(window["blasts"], [{"t": 24990, "hit": 1, "mastery": True, "guardian": 1}])
+
+    def test_aura_mastery_on_another_aura_does_not_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = vk.cover_windows(load(folder, self.records("fire")))
+        self.assertFalse(rows[0]["blasts"][0]["mastery"])
+
+    def test_the_section_prints_casts_outside_a_window_too(self):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(out):
+            vk.show_cover(load(folder, self.records("shadow")))
+        text = out.getvalue()
+        self.assertIn("+14.8 on 1 (AM, DG 1)", text)
+        self.assertIn("inside 1 (AM up 1, DG on a bot 1), outside 1", text)
+        self.assertIn("casts: AM 1 (1 in a window), DS 2 (1 in a window)", text)
 
 
 class EssenceClicks(unittest.TestCase):

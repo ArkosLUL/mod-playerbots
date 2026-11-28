@@ -61,6 +61,15 @@ private:
     ToCTwinValkyr::TwinWaitBudget _orbWait;
 };
 
+class TwinValkyrCastOrbCoverAction : public Action
+{
+public:
+    static constexpr char const* Name = "twin valkyr cast orb cover";
+
+    TwinValkyrCastOrbCoverAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class TwinValkyrCastVortexDefensiveAction : public Action
 {
 public:

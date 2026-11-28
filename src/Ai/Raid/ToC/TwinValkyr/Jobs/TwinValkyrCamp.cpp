@@ -33,7 +33,11 @@ namespace
 {
 Position const TWIN_LIGHT_CAMP_PORTAL{586.2006f, 162.1455f, 394.6261f};
 Position const TWIN_DARK_CAMP_PORTAL{586.0602f, 117.5148f, 394.3140f};
+Position const TWIN_STAGING_SOAK_PORTAL{541.0211f, 117.2629f, 395.3148f};
 constexpr float TWIN_CAMP_Z = 394.6f;
+constexpr float TWIN_STAGING_SOAK_IN = 7.0f;
+constexpr float TWIN_STAGING_SOAK_SIDE = -3.0f;
+constexpr float TWIN_STAGING_SOAK_SPACING = 3.0f;
 constexpr float TWIN_STACK_IN = 4.0f;
 constexpr float TWIN_TANK_OUT = 9.0f;
 constexpr float TWIN_TANK_SIDE = 2.5f;
@@ -53,9 +57,8 @@ struct CampFrame
     float wy;
 };
 
-CampFrame FrameOf(TwinCamp camp)
+CampFrame FrameAt(Position const& portal)
 {
-    Position const& portal = camp == TwinCamp::Light ? TWIN_LIGHT_CAMP_PORTAL : TWIN_DARK_CAMP_PORTAL;
     float const dx = ARENA_CENTER.GetPositionX() - portal.GetPositionX();
     float const dy = ARENA_CENTER.GetPositionY() - portal.GetPositionY();
     float const span = std::max(std::hypot(dx, dy), 1.0f);
@@ -64,6 +67,11 @@ CampFrame FrameOf(TwinCamp camp)
     float const wx = ux >= 0.0f ? -uy : uy;
     float const wy = ux >= 0.0f ? ux : -ux;
     return {portal.GetPositionX(), portal.GetPositionY(), ux, uy, wx, wy};
+}
+
+CampFrame FrameOf(TwinCamp camp)
+{
+    return FrameAt(camp == TwinCamp::Light ? TWIN_LIGHT_CAMP_PORTAL : TWIN_DARK_CAMP_PORTAL);
 }
 
 Position CampPoint(TwinCamp camp, float along, float side)
@@ -92,6 +100,15 @@ Position SoakSlot(TwinCamp camp, size_t index, size_t count)
     float const side = TwinValkyrSoakPlanner::TWIN_SOAK_RING * std::sin(angle);
     return Position(stack.GetPositionX() + frame.ux * along + frame.wx * side,
                     stack.GetPositionY() + frame.uy * along + frame.wy * side, TWIN_CAMP_Z);
+}
+
+Position StagingSoakSpot(size_t index, size_t count)
+{
+    CampFrame const frame = FrameAt(TWIN_STAGING_SOAK_PORTAL);
+    float const side = TWIN_STAGING_SOAK_SIDE +
+                       TWIN_STAGING_SOAK_SPACING * (static_cast<float>(index) - (static_cast<float>(count) - 1.0f) / 2.0f);
+    return Position(frame.px + frame.ux * TWIN_STAGING_SOAK_IN + frame.wx * side,
+                    frame.py + frame.uy * TWIN_STAGING_SOAK_IN + frame.wy * side, TWIN_CAMP_Z);
 }
 
 std::vector<Player*> CampBots(Player* bot, Group* group)
@@ -231,9 +248,11 @@ void DealStands(TwinValkyrState& state, Player* bot, uint32 now)
         }
         else if (soaker != state.soakers.end())
         {
+            size_t const index = static_cast<size_t>(soaker - state.soakers.begin());
             stand.role = TwinStandRole::Soak;
             stand.label = "soak";
-            stand.spot = SoakSlot(camp, static_cast<size_t>(soaker - state.soakers.begin()), state.soakers.size());
+            stand.spot = camp == TwinCamp::Staging ? StagingSoakSpot(index, state.soakers.size())
+                                                   : SoakSlot(camp, index, state.soakers.size());
         }
         else
         {

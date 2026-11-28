@@ -39,6 +39,15 @@ public:
     bool IsActive() override;
 };
 
+class TwinValkyrOrbCoverDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "twin valkyr orb cover due";
+
+    TwinValkyrOrbCoverDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class TwinValkyrVortexDefensiveTrigger : public Trigger
 {
 public:

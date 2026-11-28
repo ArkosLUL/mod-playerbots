@@ -353,8 +353,9 @@ within 3 yd, else the raw stand; park within 1 yd, walk back past 2.5.
     ([faction-champions.md](faction-champions.md), Escapes). 25H 2026-10-23 evening, farthest-first:
     healers 40-53 yd behind the tanks walked 25-31 yd at the pull, and the gripped healer landed
     among them.
-  - Twins: every bot on its job's stand at the Dark camp, `GetTwinCampStand`
-    ([twin-valkyr.md](twin-valkyr.md#strategy)), 38+ yd from both twins. None until the twins and
+  - Twins: every bot on its job's stand, `GetTwinCampStand`
+    ([twin-valkyr.md](twin-valkyr.md#strategy)): the Dark camp's, 38+ yd from both twins, and the
+    soakers' by Light 1, 46.7+. None until the twins and
     their portals appear (16 s after the gossip), so bots follow the player through the speech; a
     bot due an essence walk gets no stand until it has it.
   - Anub'arak, from `GetAnubarakPrepullTanks` (bots before humans, a human on the side point he

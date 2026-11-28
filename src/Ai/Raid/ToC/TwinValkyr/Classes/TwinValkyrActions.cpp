@@ -2,6 +2,7 @@
 #include "ToCData.h"
 #include "RaidDefensive.h"
 #include "TwinValkyrCamp.h"
+#include "TwinValkyrCover.h"
 #include "TwinValkyrEssence.h"
 #include "TwinValkyrInterrupts.h"
 #include "TwinValkyrSoak.h"
@@ -18,6 +19,7 @@
 #include "Unit.h"
 
 #include <cmath>
+#include <cstring>
 
 using namespace TrialOfTheCrusaderHelpers;
 using namespace ToCTwinValkyr;
@@ -211,6 +213,24 @@ bool TwinValkyrSoakOrbAction::Execute(Event /*event*/)
     return bot->isMoving();
 }
 
+bool TwinValkyrCastOrbCoverAction::Execute(Event /*event*/)
+{
+    char const* spell = TwinOrbCoverSpell(botAI);
+    if (!spell)
+        return false;
+
+    if (bot->IsNonMeleeSpellCast(false))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (!botAI->CastSpell(spell, bot))
+        return false;
+
+    if (std::strcmp(spell, "divine sacrifice") == 0)
+        FinishRaidCover(botAI, RaidCover::DivineSacrifice);
+
+    return true;
+}
+
 bool TwinValkyrCastVortexDefensiveAction::Execute(Event /*event*/)
 {
     RaidPredictedHit hit;
@@ -256,6 +276,10 @@ bool TwinValkyrTankHoldAction::HoldTwin(Unit* twin)
         return WalkToSpot(twin);
 
     if (AI_VALUE(Unit*, "current target") != twin && Attack(twin))
+        return true;
+
+    char const* form = TwinTankFormSpell(botAI);
+    if (form && botAI->CastSpell(form, bot))
         return true;
 
     for (Unit* assigned : {GetFjola(botAI), GetEydis(botAI)})

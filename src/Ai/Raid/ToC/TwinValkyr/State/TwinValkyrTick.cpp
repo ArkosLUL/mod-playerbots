@@ -23,6 +23,7 @@
 #include "ToCEncounterGate.h"
 #include "ToCSharedHelpers.h"
 #include "TwinValkyrCamp.h"
+#include "TwinValkyrCover.h"
 #include "TwinValkyrSoak.h"
 #include "TwinValkyrStateWrite.h"
 #include "TwinValkyrTanks.h"
@@ -285,5 +286,6 @@ void TickTwinValkyr(PlayerbotAI* botAI)
     }
 
     PlanSoaks(state, bot);
+    UpdateOrbCover(state, bot);
 }
 }

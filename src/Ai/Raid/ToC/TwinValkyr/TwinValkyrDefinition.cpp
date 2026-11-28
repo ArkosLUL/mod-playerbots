@@ -6,6 +6,7 @@
 #include "TwinValkyrActions.h"
 #include "ToCEncounterGate.h"
 #include "TwinValkyrCamp.h"
+#include "TwinValkyrCover.h"
 #include "TwinValkyrLust.h"
 #include "TwinValkyrMultipliers.h"
 #include "TwinValkyrState.h"
@@ -42,6 +43,7 @@ void DefineTwinValkyr(EncounterBuilder& e)
 {
     e.Node<TwinValkyrPactInterruptDutyTrigger, TwinValkyrInterruptPactAction>(ACTION_EMERGENCY + 8);
     e.Node<TwinValkyrVortexRequiresEssenceTrigger, TwinValkyrSwapEssenceForVortexAction>(ACTION_EMERGENCY + 7);
+    e.Node<TwinValkyrOrbCoverDueTrigger, TwinValkyrCastOrbCoverAction>(ACTION_EMERGENCY + 5);
     e.Node<TwinValkyrVortexDefensiveTrigger, TwinValkyrCastVortexDefensiveAction>(ACTION_EMERGENCY + 4);
     e.Node<TwinValkyrOrbIncomingTrigger, TwinValkyrDodgeOrbAction>(ACTION_EMERGENCY + 3);
     e.Node<TwinValkyrSoakOrbDueTrigger, TwinValkyrSoakOrbAction>(ACTION_EMERGENCY + 2);
@@ -68,6 +70,8 @@ void DefineTwinValkyr(EncounterBuilder& e)
 
     e.Block("twin valkyr power infusion hold", Role::Heal, TwinValkyrBurstHeld, 0,
             {"power infusion", "power infusion on party"});
+
+    e.Block("twin valkyr orb cover hold", Role::Any, TwinValkyrOrbCoverHeld, 0, {"aura mastery", "divine sacrifice"});
 
     e.Tick(&TickTwinValkyr);
 }
