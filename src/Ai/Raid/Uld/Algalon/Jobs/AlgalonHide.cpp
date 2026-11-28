@@ -296,16 +296,25 @@ int32 AlgalonHideSlackMs(Player* bot)
         return std::numeric_limits<int32>::max();
 
     int32 const underExtra = UnderHideExtraMs(*state, remaining, now);
+    int32 const starDeath = CastStarDeathMs(*state, remaining, now);
     int32 margin = ULDUAR_ALGALON_HIDE_MARGIN_MS + underExtra;
     uint32 const explosion =
         bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_STAR_EXPLOSION_MAX_25 : ULDUAR_ALGALON_STAR_EXPLOSION_MAX_10;
     bool last = false;
-    if (AlgalonHoldsConstellation(bot) && (!underExtra || (tank && bot->GetHealth() > explosion)))
+    bool starBound = false;
+    if (AlgalonHoldsConstellation(bot))
     {
+        int32 lastMargin = ULDUAR_ALGALON_LAST_IN_MARGIN_MS + ULDUAR_ALGALON_HOLD_LEAVE_LEAD_MS;
+        starBound = underExtra && !(tank && bot->GetHealth() > explosion);
+        if (starBound)
+            lastMargin = starDeath == std::numeric_limits<int32>::max()
+                             ? margin
+                             : lastMargin + std::max(0, remaining - starDeath);
+
         auto const out = state->hidersOut.find(shelter->guid);
-        last = out != state->hidersOut.end() && out->second;
+        last = out != state->hidersOut.end() && out->second && lastMargin < margin;
         if (last)
-            margin = ULDUAR_ALGALON_LAST_IN_MARGIN_MS + ULDUAR_ALGALON_HOLD_LEAVE_LEAD_MS;
+            margin = lastMargin;
     }
 
     int32 const slack = remaining - straightMs - margin;
@@ -347,11 +356,11 @@ int32 AlgalonHideSlackMs(Player* bot)
 
         int32 const waitIn = late + straightMs;
         int32 const go = std::max(0, routeSlack);
-        int32 const starDeath = last ? std::numeric_limits<int32>::max() : CastStarDeathMs(*state, remaining, now);
-        bool const outUnderStar = waitIn + ULDUAR_ALGALON_LAST_IN_MARGIN_MS > starDeath;
+        int32 const deathLimit = last && !starBound ? std::numeric_limits<int32>::max() : starDeath;
+        bool const outUnderStar = waitIn + ULDUAR_ALGALON_LAST_IN_MARGIN_MS > deathLimit;
         bool const inFirst =
             round ? go + walkMs < waitIn
-                  : go + walkMs + ULDUAR_ALGALON_FIELD_PULSE_MS <= starDeath &&
+                  : go + walkMs + ULDUAR_ALGALON_FIELD_PULSE_MS <= deathLimit &&
                         !SmashAcrossPath(*state, bot->GetPosition(), to, straight, go, walkMs, 0, now);
         if (waitIn + ULDUAR_ALGALON_LAST_IN_MARGIN_MS <= remaining && !(outUnderStar && inFirst))
             return late;
