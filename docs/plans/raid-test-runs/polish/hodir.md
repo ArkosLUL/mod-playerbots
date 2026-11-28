@@ -48,8 +48,8 @@ Windows 61 and 61b ran quiet (215-234 ms).
 
 **Open failures, ranked:**
 1. The 10-man cache (R15). Not time use (bots spend it as at 25), not deaths: Storm Power. Damage dealers hold it
-   21% of their time against 45% at 25: one breaker frees the shaman a median 23 / 16 / 20 s into cycles 1-3, too
-   late for a second cloud, so 3.7 clouds a pull; and a 10-man cloud's 15 yd leash holds a mean 2.2 dealers
+   21% of their time against 45% at 25: one breaker frees the shaman a median 25 / 17 / 21 s into cycles 1-3, too
+   late for a second cloud, so 3.6 clouds a pull; and a 10-man cloud's 15 yd leash holds a mean 2.2 dealers
    against 4 charges, so 58 of 111 clouds timed out with charges left. Levers are plan changes: R15 Q1, Q2. The
    rest is roster: the same characters deal 55-70% of their 25-man rate, the arcane mage runs dry before 3:00 in
    17 of 30 pulls.
@@ -141,9 +141,9 @@ uld19 58.5k kept. Root cause, with what was ruled out:
   Storm Power alone; ranged 5.2k / 9.4k (Starlight 7.8k, fire 6.9k). Dealers hold it 228 bot-seconds a pull, 21% of
   their time, against 45% at 25 (1,452); across the 30 pulls it tracks pace at r = +0.68 (fire time +0.33).
 - *Why so little:* (1) one breaker (`HodirTargets.cpp` `GetHodirAssignedHelperBlock`, three ranged less
-  `_HELPER_BLOCK_MIN_FREE` 2) frees the mage a median 15 / 10 / 12 s and the shaman 23 / 16 / 20 s into cycles 1-3;
+  `_HELPER_BLOCK_MIN_FREE` 2) frees the mage a median 16 / 11 / 12 s and the shaman 25 / 17 / 21 s into cycles 1-3;
   a cloud lands ~3.5 s after its shaman and repeats 30 s later only if the shaman was free by ~12 s, so 71 of
-  the first 90 cycles had one cloud, 18 two: 3.7 clouds a pull before 3:00 against 6 possible.
+  the first 90 cycles had one cloud, 18 two: 3.6 clouds a pull before 3:00 against 6 possible.
   (2) `LatchHodirStormReceivers` latches dealers within 15 yd of the rally: a mean 2.2 at landing against a
   10-man cloud's 4 charges (under 4 in 91 of 113), so 58 of 111 clouds ran out their 30 s with charges left (w61:
   60 of 300) and dealers took 2.1 Storm Power a cloud (healers and tanks 0.9). 27 clouds (24%) went to tanks,
