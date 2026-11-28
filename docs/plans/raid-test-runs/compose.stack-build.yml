@@ -1,0 +1,10 @@
+services:
+  ac-authserver:
+    build:
+      dockerfile: .agents/plans/worldserver-build/Dockerfile
+  ac-db-import:
+    build:
+      dockerfile: .agents/plans/worldserver-build/Dockerfile
+  ac-client-data-init:
+    build:
+      dockerfile: .agents/plans/worldserver-build/Dockerfile
