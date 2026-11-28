@@ -3445,3 +3445,57 @@ Corruptor under a ranged owner, and so did the older leftover send (window 63: 6
 Guardian while its `yogg.petguard` read `leftover` and a Corruptor lived). Both sends
 now go through `CommandPetAttack`, which stops the pet first; `leftover` and `yogg` note only a pet that
 took the target.
+
+## Round 43 (2026-11-28, window 64 on build 75bd5a0f4: round 42 on core 36aa5ea3b, DC keeper key 815, no freeze)
+
+**Data.** Report `window64-yogg-saron.md` (29 pulls in its table; uld1 is `603_13_yogg-saron_1795877569`, a phase
+1 wipe, also counted). All 30 traces read with `--phase3`, `--burn`, `--tentacles`, `--novas`, `--fervor`;
+`--brain` on uld3, 14, 17, 19, 24. Scratch over all 30: the roster dead at phase 3 with each death's rewind,
+phase 1 nova deaths by kind, Hand of Sacrifice casts by caster role with the transfer and the caster's death
+(now `--novas`), Curse of Doom applications, Yogg's health at fixed phase 3 offsets.
+
+**Deaths.** Guardian melee 622 (the wipes), phase 1 Shadow Nova 41 in 19 pulls, Lunatic Gaze 7, Drain Life 5, Curse
+of Doom 3, Hand of Sacrifice 3, Roar 2, skull gaze 2, Sara's Blessing 2, Squeeze 2, Death Ray 1, Brain Link 1. Per
+pull: the report.
+
+**Verdicts.** r42 fixed: proper pets to 12% on Guardians 17.5% → 0-2%; on Yogg 89-99% in 9 pulls, 16-86%
+elsewhere, the rest on a Corruptor no lane resets (uld2 83%, uld27 68%, uld9 67%, uld18 64%, uld4 61%, uld30
+52%). r41 fixed: Corruptors in a lane at 98-100% all phase drew 0-1% (uld7, 11, 16). 12% in time 15 of 29 (window
+63: 12 of 30), kills 9 (5).
+
+**Stop rules.** Not polished: kills A 3, B 3, C 3. Not stuck: rounds 40-42 picked Death Rays and the pets;
+melee lost before phase 3 is a first pick.
+
+**Picked: melee lost before phase 3** (13 in 10 pulls; 0 of those 10 killed, 1 crossed in time). Of the 13, phase 1
+novas took 7, 5 of them retribution paladins (2 of ~9 melee per roster). Five of the nine retribution paladin
+deaths in phase 1 (uld1's wipe aside) took their own Hand of Sacrifice's transfer: uld2 Uldyan 1:39.9 (nova
+22.3k + 8.3k transfer, cast 0.7 s before on Uldyaw, who took 27.7k and lived), uld5 Uldvan 2:14.5 (12.6k moved
+over two novas, stayed dead), uld7 Uldban 1:10.2 (the transfer was the killing blow), uld3 Uldzaw, uld25 Uldtan.
+Over the window retribution paladins cast it 40 times in phase 1 and 6 died inside the hand (uld17 Uldlan too, a
+Fervor holder, nothing moved); protection 15 and holy 15 casts, no caster lost.
+
+**Root cause.** `YoggSaronNovaExternalTrigger` (`YoggSaronTriggers.cpp:932`) lets any paladin cast the nova
+external, and `PickExternal` (`YoggSaronActions.cpp:1974`) never weighed the caster's own hit. A retribution
+paladin stands in the same stack and eats the same nova: 25.7-28.6k planned against its 30.8k bar, plus 30% of the
+victim's 25.7-28.6k. A holy paladin at the 21.5 yd station takes only the transfer.
+
+**Fix.** `YoggSaronSacrificeAffordable` (`YoggSaronNova.cpp:406`): Hand of Sacrifice only while the caster's health
+beats its own planned nova (`YoggSaronNovaDamageFrom` over the Guardians under 10% in the room, Fervor doubled,
+two at most) plus `ULDUAR_YOGG_SARON_SACRIFICE_TRANSFER_PCT` (30) of the victim's; held, it notes `yogg.sachold`
+with the victim and the claim stays free for another healer. No Guardian under 10% (phase 3's beacon external)
+plans 0 and nothing changes. Same at 10 and 25, normal and hard mode, with or without a player. Reader: `--novas`
+`Hand of Sacrifice in phase 1` (casts by caster role, transfer, casters dead inside their hand) and the
+`yogg.sachold` count; test `sacrifice_outcomes`.
+
+**Next window.** `--novas`: Hand of Sacrifice by `melee` casters near 0, `yogg.sachold` rows on the retribution
+paladins, casters dead inside their hand 0; retribution paladins dead at phase 3 down from 5; holy and protection
+casts no fewer than 15 / 15 unless held. Guard: phase 1 nova deaths other than the enhancement shaman's not up
+from 24.
+
+**Q11. Pets and a full Corruptor in phase 3.** r42 moved the pets off Guardians, but a Corruptor that spawns
+7:40-8:00 and opens phase 3 at 90-100% off the lanes is a killable leftover, so the pets put 40-83% of their time
+to 12% on it in 7 pulls: about six pets at ~1k/s each take 90-155 s to kill its 807k, nearly the whole run to 12%
+(uld2: 154 s, 985 pet-s). Should phase 3 pets skip a Corruptor over 50% and hit Yogg? (a) Yes (recommended): about
+6k/s more on Yogg, a tenth of his pace in those pulls (uld2 188 → ~171 s, uld27 156 → ~147, uld4 149 → ~142); its
+curses are dispelled (990 applications, 9 landed all window) and uld7 and uld16 killed with one at 100% all phase.
+(b) Keep killing it, as now.

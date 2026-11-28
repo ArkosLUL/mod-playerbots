@@ -1818,9 +1818,10 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   round Yogg), east (2028.3, −25.6) sat 11.5 yd from the ranged spot, south-east (2010.2, −50.7) 20.2 from
   south; closer 27 yd spots let three stacked heals reach the tank's own Guardians.
   - **Claims** (`beaconDrags`): bot tanks while another living tank isn't dragging, then non-heal
-    paladins and Death Knights, then hunters, then feral druids, by GUID, taunt off cooldown, **never a
-    bot an unmarked Guardian is hitting, or whose pet or summon one is** — those would follow it out. Army
-    of the Dead's ghouls (a human's; [bots hold it](#phase-3-cooldowns-and-casts)) took up to 9-14 Guardians
+    paladins and Death Knights, covered ones first (below), then hunters, then feral druids, by GUID,
+    taunt off cooldown, **never a bot an unmarked Guardian is hitting, or whose pet or summon one is** —
+    those would follow it out. Army of the Dead's ghouls (a human's;
+    [bots hold it](#phase-3-cooldowns-and-casts)) took up to 9-14 Guardians
     off the tanks; at the next mark they reached their dragging Death Knight's lane, took the mark back within
     4-7 s, and its heal spread to a median 6 (0-12) Guardians over 11 such drags. A tank holding only marked
     Guardians is free, so counting living tanks alone let both drag: the pile and each fresh Guardian
@@ -1829,6 +1830,17 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
     attacks only once standing, since `Attack`'s facing turn ends a walk; it releases on the heal aura or
     3 s after the mark ends. A claimed Guardian isn't holdable, so guardian control leaves it, and the
     gaze node leaves a dragger's tick free.
+  - **The fullest mark goes to the best-covered dragger** (`YoggSaronDraggerCover`): marks, highest
+    health first, go to the claiming draggers ranked tank, covered, bare, stable on the order. Covered is
+    a physical button ready or running (`ReadyTankDefensive`, which counts Avenging Wrath's lock on Divine
+    Protection) or a hunter's Deterrence ready or up. A full mark swings for 30-75k: by the mark's health
+    at the taunt, paladin and DK draggers died before the heal in 16 of 52 drags at 70%+, 13 of 99 at
+    40-70%, 3 of 364 under 40% (windows 64-65), and by GUID a bare dragger took a 64-73% mark while a
+    covered DK took one at 0-35%. `yogg.dragcover` (`<cover> <mark health>`) at each claim.
+  - **A paladin that may drag keeps Avenging Wrath** in phase 3 without Thorim while Divine Protection is
+    ready within 30 s (`yogg-saron dragger wrath hold`): on a 40%+ mark a paladin with it free died 5 of
+    66 times, cooling or locked 17 of 44 (windows 63-65), the 30 s marker locking 13 of those, some
+    pressed at the taunt.
 - **A taunt that didn't take hands the mark on** (`tauntMs`, `missed`): the victim is not the dragger 1.5 s
   after its taunt (`…_BEACON_TAUNT_CHECK_MS`; Distracting Shot flies 40 yd/s, all land by 1 s) and the
   claim goes to the next bot with a taunt ready, rather than sitting out an 8 s cooldown after a `MISS`.
@@ -1850,7 +1862,9 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   (`…_BEACON_DANGER_HEALTH_PCT`, ~17k a hit) on a dragger or a non-tank: the victim presses
   `NextPhysicalDefensive` (`ACTION_EMERGENCY + 6`, `yogg.dragdef`); a healer or paladin gives Pain
   Suppression, Guardian Spirit or Hand of Sacrifice to one without a button of its own, draggers first,
-  humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`). Divine Shield and Ice
+  humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`), never a paladin
+  dragging, returning or under a healed Guardian itself: two dragging paladins gave each other Hand of
+  Sacrifice and died together, both marks back to the pile. Divine Shield and Ice
   Block are blocked on such a victim (`yogg-saron beacon immunity hold`): an immune victim sheds aggro onto
   somebody else at full power
   ([RML](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)). After the release the
@@ -2293,7 +2307,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `lust`, `lustready`, `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2365,6 +2379,8 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   each `taunt` / `shot` note against the first heal within 11 s: its dragger dead by 0.3 s past it, the
   hunters' shots, those whose hunter cast Deterrence before it, those made with it cooling (cast in the
   90 s before the shot), and those whose hunter a Guardian's melee struck between the shot and the press.
+  `yogg.dragcover` bins each claim by cover and mark band (under 40, 40-70, 70+) against the first heal
+  within 12 s: draggers dead by 0.3 s past it, of claims.
 - `--phase3`'s `pile split` takes each tank's spot from `yogg.pilespot` (else the nearer), and a first take
   is a Guardian's first row on a tank before the first tank death, against the Guardians on each living tank
   just before it.

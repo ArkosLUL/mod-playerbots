@@ -17,6 +17,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
@@ -103,6 +104,41 @@ uint32 YoggSaronTauntSpellId(Player* player)
 
 namespace
 {
+enum class YoggSaronDragCover : uint8
+{
+    Tank,
+    Covered,
+    Bare
+};
+
+char const* YoggSaronDragCoverName(YoggSaronDragCover cover)
+{
+    switch (cover)
+    {
+        case YoggSaronDragCover::Tank:
+            return "tank";
+        case YoggSaronDragCover::Covered:
+            return "covered";
+        default:
+            return "bare";
+    }
+}
+
+YoggSaronDragCover YoggSaronDraggerCover(Player* member, uint32 withinMs)
+{
+    if (PlayerbotAI::IsTank(member))
+        return YoggSaronDragCover::Tank;
+
+    if (member->getClass() == CLASS_HUNTER)
+        return member->HasAura(SPELL_DETERRENCE) || member->GetSpellCooldownDelay(SPELL_DETERRENCE) <= withinMs
+                   ? YoggSaronDragCover::Covered
+                   : YoggSaronDragCover::Bare;
+
+    return RunningTankDefensive(member, true, 0) || ReadyTankDefensive(member, true, withinMs)
+               ? YoggSaronDragCover::Covered
+               : YoggSaronDragCover::Bare;
+}
+
 std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature*> const& unmarked,
                                                  uint32 tauntWithinMs)
 {
@@ -131,6 +167,7 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
         }
 
     std::vector<Player*> backups;
+    std::vector<Player*> bareBackups;
     std::vector<Player*> hunters;
     std::vector<Player*> coolingHunters;
     std::vector<Player*> bears;
@@ -150,7 +187,8 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
             tanks.push_back(member);
         else if (!PlayerbotAI::IsHeal(member) &&
                  (member->getClass() == CLASS_PALADIN || member->getClass() == CLASS_DEATH_KNIGHT))
-            backups.push_back(member);
+            (YoggSaronDraggerCover(member, tauntWithinMs) == YoggSaronDragCover::Covered ? backups : bareBackups)
+                .push_back(member);
         else if (member->getClass() == CLASS_HUNTER && member->GetSpellCooldownDelay(SPELL_DETERRENCE) > tauntWithinMs)
             coolingHunters.push_back(member);
         else if (member->getClass() == CLASS_HUNTER)
@@ -166,10 +204,12 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
     if (tanks.size() > tankSlots)
         tanks.resize(tankSlots);
     std::sort(backups.begin(), backups.end(), byGuid);
+    std::sort(bareBackups.begin(), bareBackups.end(), byGuid);
     std::sort(hunters.begin(), hunters.end(), byGuid);
     std::sort(coolingHunters.begin(), coolingHunters.end(), byGuid);
     std::sort(bears.begin(), bears.end(), byGuid);
     tanks.insert(tanks.end(), backups.begin(), backups.end());
+    tanks.insert(tanks.end(), bareBackups.begin(), bareBackups.end());
     tanks.insert(tanks.end(), hunters.begin(), hunters.end());
     tanks.insert(tanks.end(), coolingHunters.begin(), coolingHunters.end());
     tanks.insert(tanks.end(), bears.begin(), bears.end());
@@ -218,6 +258,15 @@ bool YoggSaronMayDrag(Player* bot)
            (!PlayerbotAI::IsHeal(bot) &&
             (bot->getClass() == CLASS_PALADIN || bot->getClass() == CLASS_DEATH_KNIGHT ||
              (bot->getClass() == CLASS_DRUID && !PlayerbotAI::IsRanged(bot))));
+}
+
+bool YoggSaronDraggerWrathHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+
+    return bot->getClass() == CLASS_PALADIN && !PlayerbotAI::IsTank(bot) && YoggSaronMayDrag(bot) &&
+           YoggSaronInPhase3(botAI) && !YoggThorimKeeperActive(botAI) &&
+           ReadyTankDefensive(bot, true, ULDUAR_YOGG_SARON_TANK_WRATH_LOCK_MS);
 }
 
 void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* botAI)
@@ -314,13 +363,25 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
     std::list<Creature*> unmarked;
     yogg->GetCreatureListWithEntryInGrid(unmarked, NPC_IMMORTAL_GUARDIAN, ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
 
-    std::vector<Player*> const tanks = YoggSaronBeaconDraggerOrder(bot, unmarked, 0);
-    std::sort(marked.begin(), marked.end(),
-              [](Creature* left, Creature* right) { return left->GetGUID() < right->GetGUID(); });
+    std::vector<Player*> const order = YoggSaronBeaconDraggerOrder(bot, unmarked, 0);
+    std::vector<std::pair<YoggSaronDragCover, Player*>> draggers;
+    for (size_t i = 0; i < order.size() && i < marked.size(); ++i)
+        draggers.emplace_back(YoggSaronDraggerCover(order[i], 0), order[i]);
 
-    for (size_t i = 0; i < marked.size() && i < tanks.size(); ++i)
+    std::stable_sort(draggers.begin(), draggers.end(),
+                     [](auto const& left, auto const& right) { return left.first < right.first; });
+    std::sort(marked.begin(), marked.end(),
+              [](Creature* left, Creature* right)
+              {
+                  if (left->GetHealth() != right->GetHealth())
+                      return left->GetHealth() > right->GetHealth();
+
+                  return left->GetGUID() < right->GetGUID();
+              });
+
+    for (size_t i = 0; i < draggers.size(); ++i)
     {
-        if (tanks[i] != bot)
+        if (draggers[i].second != bot)
             continue;
 
         if (claim)
@@ -365,6 +426,9 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
             {
                 RaidObs::NoteDerived(bot, "yogg.beaconspot", YOGG_SARON_BEACON_LANES[lane].name);
                 RaidObs::NoteDerived(bot, "yogg.beacondrag", "claim");
+                RaidObs::Note(bot, "yogg.dragcover",
+                              std::string(YoggSaronDragCoverName(draggers[i].first)) + " " +
+                                  std::to_string(static_cast<int>(marked[i]->GetHealthPct())));
             }
         }
 
