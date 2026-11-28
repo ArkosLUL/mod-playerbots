@@ -454,6 +454,7 @@ GUARDIAN_WEAKENED_PCT = 10.0
 BURN_PCT = 12.0
 BURN_LOOK_MS = 60000
 NPC_MARKED_IMMORTAL_GUARDIAN = 36064
+PROPER_PET_TAG = 2
 FACING_REACH = 12.0
 # Deafening Roar: 2.3 s cast, then 4 s of silence within 50 yd. Aura Mastery with the caster's own
 # Concentration Aura up puts 64364, silence immunity, on the raiders carrying that aura.
@@ -6314,6 +6315,53 @@ def show_phase3(trace: Trace) -> None:
     show_phase3_healers(trace, start, alive_end, rows, roster)
 
     show_phase3_leftovers(trace, start, alive_end)
+    show_phase3_pets(trace, start, alive_end, rows.get(yogg, []) if yogg else [])
+
+
+def pet_target_kind(entry: int | None) -> str:
+    if not entry:
+        return "none"
+    if entry == NPC_YOGG_SARON:
+        return "Yogg"
+    if entry in (NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN):
+        return "Guardian"
+    return TENTACLE_NAMES.get(entry, "other")
+
+
+def pet_seconds(samples: list[tuple[int, list[str]]], end: int, cap_ms: int = 1000) -> collections.Counter:
+    out: collections.Counter = collections.Counter()
+    for index, (when, kinds) in enumerate(samples):
+        upto = samples[index + 1][0] if index + 1 < len(samples) else end
+        seconds = max(0, min(upto - when, cap_ms)) / 1000
+        for kind in kinds:
+            out[kind] += seconds
+    return out
+
+
+def show_phase3_pets(trace: Trace, start: int, stop: int, yogg_rows: list[list]) -> None:
+    roster = roster_guids(trace)
+    pets = {guid for guid, owner in trace.owners.items() if owner in roster and guid >> 32 == PROPER_PET_TAG}
+    if not pets:
+        return
+    crossed = burn_crossing([(row[0], row[6]) for row in yogg_rows if start <= row[0] <= stop])
+    end = crossed if crossed is not None else stop
+    samples = []
+    for snap in trace.of("snap"):
+        if start <= snap["t"] <= end:
+            samples.append((snap["t"], [pet_target_kind(trace.entries.get(row[7]) if row[7] else None)
+                                        for row in snap.get("u", [])
+                                        if row[0] in pets and len(row) > 7 and row[5] > 0]))
+    split = pet_seconds(samples, end)
+    total = sum(split.values())
+    if not total:
+        return
+    shares = ", ".join(f"{kind} {seconds * 100 / total:.0f}%" for kind, seconds in split.most_common())
+    label = f"to {BURN_PCT:.0f}% (+{(end - start) / 1000:.0f} s)" if crossed is not None else "to the end"
+    print(f"\n  proper pets {label}: {total:.0f} pet-s, {shares}")
+    guard = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.petguard")
+                                if start <= rec["t"] <= stop)
+    if guard:
+        print(f"    yogg.petguard    : {dict(guard)}")
 
 
 def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
@@ -6961,7 +7009,8 @@ SECTIONS = (
      " the tanks, their power and Drain Life, the tank split and swaps, swings on the raid during a gaze,"
      " beacon heals, stacked heals, who else they reached, the tanks under them, drags and what the healed"
      " Guardian did to its holder, Deafening Roar and Aura Mastery, Lunatic Gaze, the damage split, area"
-     " casts, healer mana, phase 2 leftovers and the pets on them, Army of the Dead's ghouls", show_phase3),
+     " casts, healer mana, phase 2 leftovers and the pets on them, the proper pets' targets to 12 percent,"
+     " Army of the Dead's ghouls", show_phase3),
     ("burn", "phase 3's end against the burn under 12 percent: the crossing, Yogg's fall before and after, tank deaths"
      " and the raid's last life from there, the ranged bots' targets and the Guardians' power after", show_burn),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"

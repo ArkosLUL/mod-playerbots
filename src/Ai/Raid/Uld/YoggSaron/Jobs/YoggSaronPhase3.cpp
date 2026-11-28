@@ -444,6 +444,38 @@ Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet)
     return nearest;
 }
 
+Unit* YoggSaronPhase3PetYogg(PlayerbotAI* botAI, Creature* pet)
+{
+    Player* bot = botAI->GetBot();
+    if (!pet || !pet->IsPet() || !pet->IsAlive() || YoggSaronOnBrainLevel(bot) || !YoggSaronInPhase3(botAI) ||
+        YoggThorimKeeperActive(botAI))
+        return nullptr;
+
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!yogg || !yogg->IsAlive() || yogg->HasAura(SPELL_SHADOW_BARRIER) || !bot->IsValidAttackTarget(yogg))
+        return nullptr;
+
+    float const back = Position::NormalizeOrientation(yogg->GetOrientation() + float(M_PI));
+    float const reach = yogg->GetCombatReach() + pet->GetCombatReach();
+    Position const behind(yogg->GetPositionX() + reach * std::cos(back), yogg->GetPositionY() + reach * std::sin(back),
+                          yogg->GetPositionZ());
+    bool const inReach = pet->IsWithinMeleeRange(yogg);
+
+    std::list<Creature*> crushers;
+    yogg->GetCreatureListWithEntryInGrid(crushers, NPC_CRUSHER_TENTACLE, ULDUAR_YOGG_SARON_PET_LEFTOVER_SEARCH_RADIUS);
+    for (Creature* crusher : crushers)
+    {
+        if (!crusher->IsAlive() || YoggSaronCrusherStunHolds(botAI, crusher))
+            continue;
+
+        if (crusher->GetExactDist2d(behind) <= ULDUAR_YOGG_SARON_CRUSH_RANGE ||
+            (inReach && crusher->GetExactDist2d(pet) <= ULDUAR_YOGG_SARON_CRUSH_RANGE))
+            return nullptr;
+    }
+
+    return yogg;
+}
+
 Unit* YoggSaronPhase3PetLeftover(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
