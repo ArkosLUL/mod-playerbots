@@ -11,6 +11,7 @@
 #include <limits>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "AlgalonBigBang.h"
@@ -284,7 +285,7 @@ void AssignOwnHoles(Group* group, AlgalonEncounterState& state)
     for (auto const& own : state.ownHoles)
         taken.insert(own.second);
 
-    std::vector<Player*> chased;
+    std::vector<std::pair<Player*, ObjectGuid>> chased;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -320,7 +321,7 @@ void AssignOwnHoles(Group* group, AlgalonEncounterState& state)
             continue;
         }
 
-        chased.push_back(member);
+        chased.emplace_back(member, hole ? hole->guid : ObjectGuid::Empty);
     }
 
     while (!chased.empty())
@@ -328,23 +329,28 @@ void AssignOwnHoles(Group* group, AlgalonEncounterState& state)
         auto pick = chased.end();
         AlgalonScanUnit const* pickHole = nullptr;
         float best = std::numeric_limits<float>::max();
-        for (auto member = chased.begin(); member != chased.end(); ++member)
+        for (auto entry = chased.begin(); entry != chased.end(); ++entry)
+        {
+            Player* const bot = entry->first;
             for (AlgalonScanUnit const& hole : state.holes)
             {
-                float const distance = (*member)->GetExactDist2d(hole.position);
-                if (distance >= best || taken.count(hole.guid) || !ShelterInReach(*member, state, hole) ||
-                    WalkClipsOtherHole(state, (*member)->GetPosition(), hole))
+                float const distance = bot->GetExactDist2d(hole.position);
+                if (distance >= best || taken.count(hole.guid) ||
+                    std::any_of(chased.begin(), chased.end(), [&](auto const& other)
+                                { return other.first != bot && other.second == hole.guid; }) ||
+                    !ShelterInReach(bot, state, hole) || WalkClipsOtherHole(state, bot->GetPosition(), hole))
                     continue;
 
                 best = distance;
-                pick = member;
+                pick = entry;
                 pickHole = &hole;
             }
+        }
 
         if (!pickHole)
             return;
 
-        state.ownHoles[(*pick)->GetGUID()] = pickHole->guid;
+        state.ownHoles[pick->first->GetGUID()] = pickHole->guid;
         taken.insert(pickHole->guid);
         chased.erase(pick);
     }

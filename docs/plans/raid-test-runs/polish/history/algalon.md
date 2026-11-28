@@ -2139,3 +2139,54 @@ the cast (`--bigbang` "star went off ... bots hit: X (hold)"), Big Bang 2's cast
 
 **Not picked.** Berserk (stuck); Big Bang 2's pair star dying after the cast (lead, plan change); P2 loose cascades
 (52; Q2); the second finisher's idling and volleys (lead).
+
+## Round 30 (2026-11-28, window 66 build 8b01793b7: round 29)
+
+**Data.** `window66-algalon.md`; every w66 pull's `--caughtout`, `--deaths`, `--segments`, `--phases`; `--bigbang`
+on uld2, 9, 12, 20, 21, 24, 29; `--caughtout` again with this round's own-hole and shared lines.
+
+Deaths per pull: State's compositions table; totals in State's open failures.
+
+**Stop rules.** Not polished: kills A 9, B 6, C 7 of 10 (the 8-of-10-kills rule), so A alone meets it on this
+build. Berserk stuck (r17, r21, r22); Big Bang 2's after-hit under-stars stuck (r13, r25, r26; Q9 spent on r28).
+
+**Verdict on round 29: held, in every composition.** `--caughtout`, holes closed on bots still bound for them
+(holes/hit/dead): by chased bots outside the tanks 2/1/0 (w65 5/12/10): B uld2 Big Bang 1 (healer Uldyae in at
+− 3.9 s, tank Uldyaa 18 yd off, hit), B uld20 Big Bang 3 (melee closer, Uldoaq at the rim, not hit); A and C none.
+By chased tanks 6/0/0 (w65 4/2/1): B uld20, uld29; C uld9, uld12, uld21, uld24. No handler on `noshelter` with a
+far kite hole (w65 2, both dead). Big Bang 2's cast segment fell 74 → 23 and star explosions 90 → 43 in the same
+window; r29 can't claim all of that.
+
+**Picked: Q10**, the user's yes of 2026-11-28. The new `--caughtout` lines on w66: 19 holes were the last shelter
+of two or more chased bots on `hold` (16 of 30 pulls), 2 bots left out: uld2 Big Bang 1 (Uldyaa, Uldyab and
+Uldyae on one of 2 holes; the healer in at − 3.9 s, Uldyaa out and hit, then `noshelter` 45 yd from the other) and
+uld21 Big Bang 3 (Uldpaz, Uldpad and Uldpab on the pair hole, one of 3; Uldpab out, `noshelter` 45 yd from the
+next). The other 17 all got in, 11 within 0.1 s of each other (both last at walk + 2 s); nearly all hold a tank.
+Root cause: `ShelterHole` (`AlgalonCommon.cpp:259` on the window's build) gives a chased bot its latched or nearest
+hole like any hider and `CountHidersOut` leaves chased bots out of the count, so nothing keeps two of them off one
+hole, and r29's hold-last only times a lone one.
+
+**Fix.**
+
+- `AssignOwnHoles` (`AlgalonHide.cpp`, in the tick after `CountHidersOut`): in the cast each chased bot without one
+  gets a hole (`algalon.ownhole`), nearest bot-hole pair first, that no other unphased hider is bound for (bots by
+  `ShelterHole`, the handler too, humans by the nearest hole; chased bots' current picks aside, a chased handler's
+  reachable kite hole counted as its own), in reach (`ShelterInReach`: walk + 1.5 s) by a straight walk clearing
+  every other hole like a dodge (`WalkClipsOtherHole`). Kept for the cast; dropped for a dead owner or a gone hole.
+- `ShelterHole`: the kite hole in reach, then the own hole, then the latched hole unless it is another bot's own,
+  then `NearestShelter`, which now weighs own holes like kite holes (+1000 yd).
+- The owner's `hidersOut` is 0, so it goes in at the hiders' margin; a chased bot with none keeps r29's hold-last
+  at its shelter, and so does an owner whose hole a human is nearest to.
+
+Bots only (a human counts as a hider at its nearest hole), 10 and 25 alike. Shared code: none. Reader:
+`--caughtout` lists own holes (`in by the hit`) and holes shared by chased bots (`left out`); test `CaughtOut`
+extended. Doc: `docs/raids/ulduar/algalon.md` Constellations (a hole of its own), The trace.
+
+**Next window should show.** `--caughtout`: own holes given in most pulls, nearly all in by the hit; holes shared
+by chased bots well under 19 (aim ≤ 8) with at most 2 bots left out; holes closed on bound bots no worse than 2/1/0
+outside the tanks and 6/0/0 by tanks. Watch: a swap tank sent to a far own hole slowing the pickup after the cast
+(`--loose`, `--swaps`), Big Bang 2 and 3 cast segments (23, 31), tanks on `noshelter`.
+
+**Not picked.** Tank deaths and the loose cascade (179 of 308; Q2 stands): uld20 lost a tank at 3:08 and four
+more before Big Bang 3, uld25 and uld26 theirs after Big Bang 3, uld12 from 5:40. Berserk (stuck): uld17 and uld23
+ran P1 318-324 s with 4-5 dead. Swap tanks on `noshelter` with no near hole (lead).
