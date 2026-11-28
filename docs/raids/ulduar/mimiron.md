@@ -200,11 +200,12 @@ bomb 10.6-15.1 yd off VX-001 spans 97-178° of bearing at the ranged radii, so t
 pack is the melee clump carried by the straight-away flee through the boss onto the ranged line, where
 Rapid Burst hits 13-17 bots a cast for 125-164k (seven dead in 3.6 s once). In hard-mode phase 2 this
 flee and the [flames dodge](#two-dodges-fought-over-the-fire) screen `IsMimironSpotInSector`: melee
-refuse the wedge ±90° (60 plus the 30° cone) and the other melee clump ±45° (15 plus 30), ranged
-VX-001's back ±90° (45 + 15 + 30), counted as `burst`. A fan that empties sweeps again without the
-clump screen, then unscreened, then falls back: the other clump's line costs one clump a burst, the
-wedge's every ranged bot, the blast kills. With the clumps and only the unscreened sweep, 26% of melee
-escapes ended on the wedge's half of VX-001 (6% with one arc).
+refuse the wedge ±90° (60 plus the 30° cone) and the other melee clump ±45° (15 plus 30; the bomb
+flee all but [its own band](#each-clump-escapes-into-its-own-band)), ranged VX-001's back ±90° (45 +
+15 + 30), counted as `burst`. A fan that empties sweeps again without the clump screen (the bomb
+flee: its band's fallback), then unscreened, then falls back: the other clump's line costs one clump a
+burst, the wedge's every ranged bot, the blast kills. With the clumps and only the unscreened sweep,
+26% of melee escapes ended on the wedge's half of VX-001 (6% with one arc).
 
 **A bomb escape gives up fire before a sector.** The second phase 2 bomb, ~51 s in, catches every melee
 within its 30 yd, and the 16 s after it held 38 of one window's 57 phase 2 deaths. Its fuse outlives any
@@ -219,14 +220,24 @@ sector centre + 180°) instead of straight away, which ran through the boss onto
 Where a bomb sits between a clump and VX-001 the ±90° fan holds no own-side spot at 34 yd at all, so a
 merge is still forced there.
 
-**Open: both clumps' bomb escapes land on one bearing.** The resweep cut the second bomb's melee escapes
-on the wedge's half from 20% to 2%, but not its deaths (16 s: 36 → 43, one window each). The clump
-screen (`GetMimironOtherClumpSector`) is keyed on the other clump's slot, and both clumps flee at once,
-so both can clear it onto one bearing: their mean escapes sat inside one cone's 60° after 21 of 28
-second bombs (11 of 21 before), and 28 of 49 melee-carried bursts in those 16 s reached both, hitting a
-median 8 melee against one clump's 5. A screen holding each clump 30-90° off VX-001's back on its own
-side leaves such a spot 34 yd from the bomb for ~70% of escapes (a model without fire, the floor as a
-40-44 yd disc).
+### Each clump escapes into its own band
+
+The resweep cut the second bomb's melee escapes on the wedge's half from 20% to 2%, but not its deaths
+(16 s: 36 → 43). A screen keyed on the other clump's slot (`GetMimironOtherClumpSector`) lets both
+clumps, fleeing at once, clear it onto one bearing: on two builds of that code their mean second-bomb
+escapes sat inside one cone's 60° after 21 of 28 and 13 of 20 bombs. In the 16 s after those, melee
+Rapid Burst deaths ran about twice as high a pull (19 in 21 and 11 in 13, against 3 in 7 and 2 in 7);
+all deaths separate on the second build only (21 in 13 against 3 in 7; first 32 in 21, 10 in 7). Over
+half the melee-carried bursts in those 16 s reached both clumps, hitting a median 8 melee against one
+clump's 5. Dropping that screen when a fan emptied let a clump cross onto the other (−79° and −80° once).
+
+So a phase 2 bomb escape by a melee or tank refuses all but its clump's band, 30-90° off VX-001's back
+on its own side (`GetMimironClumpBandSector`): the outer edge is the wedge screen's, the inner one cone
+half-width short of the back, so the two bands sit a full cone apart. The fire resweep keeps it. A
+model without fire, the floor as a 40-44 yd disc, leaves a band spot 34 yd from the bomb for ~70% of
+escapes. With none, the fan keeps the wedge screen and takes the passing spot farthest in bearing from
+the other clump's slot, strict and then fire-relaxed, noted `frostbomb far`, before the unscreened
+own-side sweep. Only the bomb flee holds the band; the flames dodge keeps the slot screen.
 
 ## The dodge ladder and the movement lock
 
@@ -1741,7 +1752,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
-| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb` and `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
+| `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock`, `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only) and `frostbomb far` (no spot in the clump's band: the one farthest from the other clump's slot; `ok` only), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
 | `castcut` | The spell id of a cast the encounter tick cut for the flames dodge; a cut can write two notes 250 ms apart |
 | `campturn` | The phase 1 camp's sight turn toward the room, degrees, on change. Per instance |
 | `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot, and `none rocket` the same for a Rocket Strike marker; a `stranded` leg can still follow |
@@ -1788,7 +1799,8 @@ snapshot) with their kills and blast victims besides a tank; `--bomb` counts as 
 walk-in any accepted leg but the bomb escape that ran deeper inside 32 yd of the bomb than the bot stood, and an
 escape past 90° by its `frostbomb ok` bearing, with the blast hits whose victim's last escape it was,
 and sorts each phase 2 melee and tank escape leg onto the wedge's half, within 45° of the other clump's
-slot bearing (its own mirrored about VX-001's back) or its own side, counting `frostbomb fire` sweeps,
+slot bearing (its own mirrored about VX-001's back) or its own side, with those in its band, counting
+`frostbomb fire` and `frostbomb far` sweeps,
 gives each clump's circular mean escape bearing off VX-001's back by each bot's last `p2melee` slot,
 and counts the melee-carried Rapid Bursts in the 16 s from a phase 2 bomb's first snapshot and those
 reaching both clumps;

@@ -3117,3 +3117,79 @@ Mines 16: mixed movers.
 **Questions for the user.** None.
 
 **Shared code:** none (Mimiron's flee fan and a constant, reader and its test, findings doc, this log).
+
+## Round 31 (build after 0241babb6, r30 built)
+
+**Data:** window 62 (`window62-mimiron.md`, 30 valid pulls, one per pool; 64563 and 64582 cast in all
+30), window 61 (`window61-mimiron.md`) for the before side. Traces `603_61`-`603_90_mimiron_*` from its
+pulls table (61: `603_91`-`603_120`). Scratch `mim31/`: deaths by phase and spell with Berserk split, the
+16 s from the second bomb by role and spell, each Rapid Burst there with carrier and victims' range off
+VX-001, the clumps' escape bearings, an own-quarter escape model. Reader `--bomb` (this round's lines)
+and `--burst` on all 60; `--pulse`, `--mana` on uld2, uld20, uld12, uld23.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld1 A | kill 6 | P2 2 (healer burst 3:39, Heat Wave); H2 burst; H3 spray; P4 mine, Hand Pulse |
+| uld10 A | kill 11 | P2 4 (3:21-3:47); P3 Bomb Bot, fire bot; P4 3 + P3b 2 Hand Pulse |
+| uld13 A | kill 7 | P2 5 at 3:21-3:25 (Heat Wave 3, bursts 2); P4 Shock Blast 2 |
+| uld28 A | kill 9 | P2 7 at 3:18-3:20 (6 melee under one burst); P3 Plasma Ball; P4 Hand Pulse |
+| uld2 B | wipe 29 | P2 6 (3 melee after the bomb, 3 ranged Flames 3:52); H2 2; P3 1; P4 16; Berserk 4 |
+| uld20 B | kill 12 | P1 Flames; P4 9 Hand Pulse, two healers out from 6:43; P3b 2 |
+| uld23 B | wipe 30 | P2 7 (5 melee 3:17-3:21); P3 169 s; Berserk 23 |
+| uld12 C | wipe 31 | P2 2 ranged; P4 9 Hand Pulse 8:00-8:05, healers in; Berserk 20 |
+| uld24 C | kill 6 | P2 3 (first bomb's blast 2 melee at 2:31, Heat Wave); H2 Rocket Strike; P3 2 |
+| uld30 C | kill 7 | P2 2 Heat Wave; P3 Bomb Bot; P4 3; P3b Rocket Strike |
+
+The other 20 were clean (1-5).
+
+**Stop rules:** not polished (A 6, B 7, C 7). **Stuck:** the P2 storm was picked in r26, r28 and r30 and
+is still first (55 before Berserk, Hand Pulse 48 next). No strategy change; Q16 below.
+
+**Verdict on r30 (bomb flee resweep): sorting held, deaths not, in A, B and C.** `--bomb`, second bomb:
+melee and tank escape legs on the wedge's half 5 of 316 (61: 53 of 261, 20%), other clump 56 (18%; 61
+15%), `frostbomb fire` sweeps 27 in 8 pulls. Deaths in the 16 s from it 43 (61: 36): A 18 (15), B 14
+(11), C 11 (10); P2 deaths 55 (57): A 23 (26), B 17 (19), C 15 (12); melee and tank P2 Rapid Burst deaths
+24 (A 10, B 11, C 3), target was under 22.
+
+**Failure (stuck): both clumps' bomb escapes land on one bearing.** The new `--bomb` line gives each
+clump's circular mean escape bearing off VX-001's back. After the second bomb the two sat under 60° apart
+(inside one Rapid Burst cone) in 21 of 28 pulls (61: 11 of 21), median gap 33° (61: 47°; A 66 → 29, B
+56 → 33, C 33 → 59). A melee-carried burst in the 16 s reached both clumps in 28 of 49 casts (61: 20 of
+41) and then hit a median 8 melee, one clump's 5 (61: 9, 5). Melee Rapid Burst deaths in the 16 s ran 20
+in those 21 pulls, 3 in the other 7 (61: 15 in 11, 5 in 10); all deaths there barely separate (33 in 21,
+10 in 7; 61: 24 in 11, 12 in 10). Of the 25 killed by a burst there, 22 died to one a melee carried,
+none on the 9 yd ring (all 14-40 yd off VX-001, at or walking to their escape spot): uld28 3:17.1 a
+carrier 25 yd out and 34 yd off the bomb hit 9 melee, 6 died at 23-25 yd (clumps −8°, +18°); uld23 3:16.3
+8 hit, 4 dead (−10°, +16°); uld8 3:21.9 9 hit, 4 dead at 29-32 yd (+8°, +22°).
+
+- `GetMimironOtherClumpSector` (`Jobs/MimironWedge.cpp:620-637`) screens the other clump's slot bearing
+  ±45° (15 + 30), and with the wedge's ±90° that leaves each clump the quarter between its flank and the
+  back centreline. Both clumps flee at once, so both can land at the centreline from either side (uld23).
+- When that screened pass and the fire resweep find nothing, `FleeFan` (`Classes/MimironActions.cpp:319-
+  330`) drops the clump screen, so a clump can cross onto the other (uld9: a −79°, b −80°, b's slot +45°).
+- Model (no fire, floor as a 40-44 yd disc): an escape spot 34 yd off the bomb 30-90° off VX-001's back
+  on the clump's own side exists for 225 of 316 second-bomb melee escapes (71%; window 61 66%).
+
+**Reader:** `--bomb` prints per phase 2 bomb the clumps' mean escape bearings and gap, and the
+melee-carried bursts in the 16 s from it with those reaching both clumps (`clump_spread`, `BOMB_STORM_MS`);
+two tests. Findings doc: "Open: both clumps' bomb escapes land on one bearing" and the `--bomb` line.
+
+**Next window:** r30's strategy code again (this round changed the reader and docs only): a second
+build for the P2 trend and B's Hand Pulse.
+
+**Questions for the user.** Q16: the P2 storm is stuck after three rounds (r26 Q14's clumps; r28 the
+dodge and flee sector screens; r30 the fire resweep). Its remaining cause is new and measurable: the two
+clumps' bomb escapes meet on one bearing, where one Rapid Burst on a melee hits 8-10. Choice: (a) waive
+the stuck rule for one round: r32 holds each clump's bomb escape 30-90° off VX-001's back on its own side
+(a 60° gap, one cone), keeps that through the fire resweep, and where no such spot exists takes the
+spot farthest in bearing from the other clump instead of dropping the screen; (b) leave P2 and pick P4
+Hand Pulse next (48 deaths, B 27, after B's priests open P4 at 3-18% mana). Recommended (a): the merged
+clumps' bursts cost A two clean pulls (uld28 6 melee, uld13 2; both clean without them), which would take
+A to 8 of 10, Q14 asks to fix the clumps rather than drop them, and the reader now measures the gap
+directly. A's uld1 and C's uld24 and uld30 lost theirs to Heat Wave, the first bomb's blast and a
+healer's burst, which (a) leaves alone. B's misses are Hand Pulse, so (b) stays the next pick either way.
+
+**Not picked.** P4 Hand Pulse 48: stuck rule, and Q15's priest drain is a plan question once P2 settles.
+P3 adds 19, mines 9, Shock Blast 9: spread over many pulls.
+
+**Shared code:** none (Mimiron's reader and its test, findings doc, this log).
