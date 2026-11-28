@@ -994,3 +994,84 @@ were as spent as the kills'.
 
 **Next window should show.** Same code. `--p3waves`' new line in each summary:
 first contact to first pick near 4 s under both waves.
+
+## Round 14 (build e976e0bd8, window 63, question only)
+
+**Data.** `window63-anub-arak.md` (30 valid pulls, r11's code a third time),
+`window62-anub-arak.md` and `window61` (the same code), `window57` (r9's
+build) and CT, CU, CV: 123 traces. The new `--p1budget` on all; `--dps`,
+`--phases`, `--burrowers` on samples, `--p3waves` on windows 62 and 63.
+Scratch scans: damage dealt per role, class and phase; burrower and scarab
+health taken per phase and wave; burst auras per phase; the push's estimate
+against the real time to 30%.
+
+**Shared change.** `e976e0bd8` switched `BossStateGateOpen` to fight-only; ToC
+runs on `ToCGate` (`ToCEncounterGate.h:56`, no between-pulls member) and no ToC
+definition has a `BetweenPulls` item or `OnFightEnd`, so `ItemOpen` is
+`gate.open` and `NoteFightEnd` never runs for Anub'arak. Untouched; the drop is
+more three-submerge pulls (A 8, was 5).
+
+**Deaths.** 969 in 30 (818): burrower melee 660, his melee 112, Leeching
+Swarm 74 (toc10 20 at the Berserk), Penetrating Cold 56, Mandibles 33, Impale
+17, Freezing Slash 13, Shadow Strike 3, scarab 1. No kills; toc18 C wiped in
+P1 at 2:18; three submerges in 19, five of A's dead to the Berserk at 0.9-3.0%.
+
+**Stop rules.** Not polished (0 clean). Failure 1 is new (Q9), so not stuck.
+
+**Previous fix.** r13 changed no strategy code. `--p3waves`' first contact to
+first pick, two-submerge pulls, wave 1 and 2 of phase 3: A 0.1 / 3.0 s (n 4
+each), B 5.8 / 7.8, C 4.0 / 4.3; near 4 s where samples allow. r11 on its
+third build: first phase 3 wave dead inside 45 s A 1 of 2, B 1 of 2, C 4 of 6.
+
+**Failure: phase 1 damage (Q9).**
+
+- His loss, medians per design, P1 / P1b: window 63 A 24.2 / 19.1, B 24.9 /
+  19.4, C 27.4 / 22.5; window 62 25.6-26.7 / 20.0-20.1; window 57 (r9) 24.8-27.1
+  / 21.6-21.9; CT, CU, CV 27.3-31.4 / 25.0-26.1.
+- `--p1budget`, P1b medians, windows 57, 61, 62, 63: raid 13.03, 12.91, 12.75,
+  12.87M; burrowers 4.44, 4.74, 4.83, 4.73M; scarabs 0.80-0.86M; him 7.69,
+  7.28, 7.10, 6.99M; rest -0.02 to 0.09M (median 0.03). CT, CU, CV: raid
+  14.76, 14.98, 14.91M (Deathsong 1.25, 1.23, 1.14M, 95-96% on him), burrowers
+  4.46-5.04M, scarabs 0.82-1.22M.
+- Same throughput, more late wave (scratch scan, deaths' last health left
+  out): wave 4 taken in P1b 1.39M (r9) against 1.65-1.73M on r11; P1b's loss
+  falls 2.76% per M of it (119 pulls, r -0.50;
+  wave 2 in P1 3.22%, r -0.52). Per M taken while he is up the submerge takes
+  1.02 (wave 2) and 0.92 (wave 4) M less of it (r -0.81, -0.82), scarabs in the
+  submerge +0.08 / -0.04 and in the next phase 1 -0.06 / +0.03 M, nothing of
+  the wave carried on, the next phase 1's loss rate unchanged. Seen range while
+  up 0.5-2.5M, in the submerge up to 3.0M.
+- Raw damage: P1 per DPS slot (median of 20 pulls per design) totals 163-167k/s
+  for 18 bots, the kills' 17 bots 164k/s; P1b 150-157 against 160, the pools'
+  rogues, enhancement, hunters and casters 5-15% under. Melee moving P1b 18-23%
+  (kills 18%), ranged 3-6% (4%), idle 1-4%. No Blood Fury or Berserking in
+  the pools (kills 10-11 and 3 a phase 1).
+- The three-submerge pulls end P1c at 31.5-44.1% (median 36-37): 6-7% short,
+  Deathsong's two phase 1s' worth.
+- Classification: not a bug. The strategy plays phase 1's adds like the kills;
+  the gap is the pools' raw damage. The one lever is when the late wave dies, a
+  kill-order change: Q10.
+
+**Change.** Reader: `--p1budget` (not in `--summary`), tests. Boss doc: DPS
+row 4's reason, Known gaps (third submerges), What a trace answers. No
+strategy code, no shared code.
+
+**Q10.** In every phase 1 the wave landing 30 s before he submerges (waves 2,
+4, 6) is killed while he is up as soon as it settles. Its burrowers soak a
+median 1.6M of the raid's damage then, which would have gone on him: 2.8-3.2%
+of his health per million. Whatever is left of that wave when he goes down dies
+in the submerge, which already takes 0.5-3.0M of it with no scarabs left over
+and nothing carried into the next phase 1. Should the DPS leave that wave to its
+side tanks while he is up (no focus, `left` or other-side pick; still killed if
+its side loses its side tank) and kill it once he submerges? Every difficulty;
+in P1c it only changes pulls where the push doesn't latch, since the push
+already leaves that wave. Recommended yes: up to about 4.5% more off him in each
+of P1 and P1b, against the 6-7% the three-submerge pulls miss by, and A lost
+five to the Berserk at 0.9-3.0%. The cost: each side tank holds two untouched
+burrowers about 30 s longer and into the submerge, with 9 Expose Weakness stacks
+and Shadow Strikes from 30 s on; and the submerge may not absorb a whole wave
+plus scarabs every time. The alternative is to accept the pools' raw damage gap
+and go back to phase 3, which needs a stuck waiver.
+
+**Next window should show.** Same code. Three submerges stay at 14-19 of 30 and
+`--p1budget` keeps the late wave at about 1.6M while he is up.

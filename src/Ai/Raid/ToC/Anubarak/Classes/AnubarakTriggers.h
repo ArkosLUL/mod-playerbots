@@ -237,6 +237,15 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakMainTankBearFormTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak main tank bear form";
+
+    AnubarakMainTankBearFormTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakTankNeedsRescueTrigger : public Trigger
 {
 public:

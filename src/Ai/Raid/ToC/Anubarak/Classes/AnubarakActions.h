@@ -251,6 +251,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AnubarakMainTankBearFormAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak main tank bear form";
+
+    AnubarakMainTankBearFormAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
 class AnubarakTankRescueAction : public Action
 {
 public:

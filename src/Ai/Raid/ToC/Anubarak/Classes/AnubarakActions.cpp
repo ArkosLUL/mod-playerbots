@@ -723,6 +723,20 @@ bool AnubarakKiteCatDropAction::Execute(Event /*event*/)
     return true;
 }
 
+bool AnubarakMainTankBearFormAction::Execute(Event /*event*/)
+{
+    if (!AnubarakMainTankBearDue(botAI))
+        return false;
+
+    for (char const* form : {"dire bear form", "bear form"})
+    {
+        if (botAI->CanCastSpell(form, bot) && botAI->CastSpell(form, bot))
+            return true;
+    }
+
+    return false;
+}
+
 bool AnubarakTankRescueAction::Execute(Event /*event*/)
 {
     AnubarakTankRescue rescue;

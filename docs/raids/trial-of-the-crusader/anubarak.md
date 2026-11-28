@@ -237,6 +237,7 @@ No ties, since a tie falls to insertion order:
 | RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
 | RAID+7.5 | `anubarak kite cat drop` → `anubarak kite cat drop` | a tank (by strategy: a cat DPS with Thick Hide reads as a tank by spec), healer or ranged DPS druid bot in Cat Form, not [held there](#the-kite-planner) | drops the form, past caster form's mana gate; off the GCD, so ahead of the battle res and every heal that won't cast from Cat Form |
 | RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
+| RAID+6.8 | `anubarak main tank bear form` → `anubarak main tank bear form` | the druid main tank bot, alive and unmarked, out of Bear and Dire Bear Form, no battle res of its own due ([bear form](#how-the-bots-play-it)) | `dire bear form`, else `bear form`, over the hold walk, which outranks the class form node (28) |
 | RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, until `Swarm`, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling |
 | RAID+6 | `anubarak leeching swarm on tank` → `anubarak tank defensive` | his victim in `Swarm`, a defensive ready | `NextTankDefensive` on self, one at a time: `anubarak swarm tank defensive chain` blocks the pickup tank's class nodes of the [kept](#how-the-bots-play-it) 120 s+ buttons at 50%+ health while one of its own runs (window 52: Shield Wall on Last Stand 5 s into phase 3, both gone by +20 s, dead at +36 s) |
 | RAID+5.5 | `anubarak grip frost sphere` → `anubarak grip frost sphere` | a DK with a grip duty | `walk` to its stand, stops and `cast`s Death Grip on the duty sphere, `kill`s it once landed |
@@ -1348,9 +1349,13 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   for a tank, a marked bot, the escort, sphere or battle res duty, or while the raid gathers (a bot
   off the gather is a kite bystander). While one is on it, its healer or ranged stand waits
   (`hstand`/`rstand` `lead`). BR 1:01 Trueshot stood under one 12 s, Felesta 51-58 yd off.
-- **The druid main tank keeps bear form for the emerge**: `anubarak emerge bear hold` blocks its
-  `caster form` from 10 s before it, so its Rejuvenation waits: in BR and BS it came up in caster
-  form at all 4 emerges, bear back 1.8-3.5 s later, one 25.5k hit landing meanwhile.
+- **The druid main tank stays in bear form all fight**, but for a battle res of its own:
+  `anubarak main tank bear hold` blocks its `caster form`, `anubarak main tank bear form` shifts it
+  back. Out of combat in a submerge it went caster 1-8 s in for Rejuvenation and Mark of the Wild,
+  came up with 0.8-6.7% mana, too little to shift, and blocking only a submerge's last 10 s left it
+  there: window 64's B and C bears came up in caster form at 32 of 42 emerges, his hits landed at
+  16 (mostly one of 33-57k) and killed it at 5, two of them wiping the raid in P1b (window 63, the
+  old core: 37 of 49, 3 dead).
 - **A bear side tank leaves form between waves, by design**: once its burrowers die it casts Rejuvenation or
   Mark of the Wild from caster form and shifts back 0.2-1.5 s after the next wave spawns, its rage refilling
   from the first hit (2026-11-25, 8 test pulls: 100 Rejuvenations, one burrower hit out of form).
@@ -1505,16 +1510,19 @@ personal burst is unrestricted.
 - A third submerge's kites have only the patches the first two kept back (one each at best), and the
   boss stood at 31-47% at the third submerge of the 2026-10-29, -30 and 11-03 wipes; the push only
   fires within reach.
-- Bot-only rosters come to a third submerge in about half their pulls (2026-11-28 pools 14-19 of 30, 7
-  on the 5 yd settle cut), ending P1c at a median 36-37%. A phase 1 gives him the raid's damage less the
-  burrowers and scarabs taken while he is up (`--p1budget`, the rest a median 0.03M a P1b). Per P1b the
-  pools' burrowers (4.4-4.8M) and scarabs (0.8-0.9M) match CT, CU and CV's (4.5-5.0M, 0.8-1.2M); the
-  raid's damage does not: 12.8-13.0M against 14.8-15.0M, of which their human DK dealt 1.1-1.3M,
-  nearly all on him, beside Horde racials. Each million of the late wave (landing 30 s before the
-  submerge on the old core, 24-24.5 s since) taken while he is up costs him 2.8-3.2%; the submerge kills what is left of it (0.5-3.0M)
-  with no fewer scarabs taken and nothing carried into the next phase 1. The settle read in melee
-  range took 0.3M more of wave 4 before the submerge (1.39 to 1.65-1.73M), and P1b fell from 21.7 to
-  19.8-20.6%.
+- Bot-only rosters came to a third submerge in about half their pulls on the old core (2026-11-28
+  pools 14-19 of 30, 7 on the 5 yd settle cut, P1c ending at a median 36-37%), in 6 of 30 on core
+  `36aa5ea3b` (31.9-36.2%). A phase 1 gives him the raid's damage less the burrowers and scarabs taken
+  while he is up (`--p1budget`, the rest a median 0.03M a P1b). On the old core per P1b the pools'
+  burrowers (4.4-4.8M) and scarabs (0.8-0.9M) matched CT, CU and CV's (4.5-5.0M, 0.8-1.2M); the raid's
+  damage did not: 12.8-13.0M against 14.8-15.0M, of which their human DK dealt 1.1-1.3M, nearly all on
+  him, beside Horde racials. On the new core a phase 1 takes no scarabs (1.1-3.6M come in the
+  submerge) and he loses a median 25.6-26.4% in P1, 21.6-23.2% in P1b. Each million of the late wave
+  taken while he is up costs him 2.8-3.2%: 1.6M a phase 1 on the old core (landing 30 s before the
+  submerge), a median 1.17M in P1 and 1.04M in P1b on the new (24-24.5 s). The submerge kills the
+  rest (0.5-3.0M) on the old core, most of it (1.3-2.4M) on the new, where some lives into the next
+  phase 1 in 9 of 30 P1b (up to 1.4M) and 3 of 28 P1c. The settle read in melee range took 0.3M more of wave 4 before the submerge
+  (1.39 to 1.65-1.73M), and P1b fell from 21.7 to 19.8-20.6%.
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
 - With 4 healers (Z) a side tank holding a burrower goes uncovered while two follow the main tank.
 - A bear tank kiting in Cat Form has cat armour against scarabs, and a Feral Charge can land among bugs
@@ -1907,6 +1915,8 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   - a tank form or stance (Dire Bear, Bear, Defensive Stance, Righteous Fury, Frost Presence) lost while
     he is up and not at a death, with the `act` row and prerequisite that dropped it and when it came
     back.
+  - each emerge with a living tank out of the form or stance it held before: when and by which `act`
+    row it came back, else its death, and his landed hits on it meanwhile.
   - side tank area casts per surfaced phase by spell (triggered ones left out) and `saoe` rows, and per
     side tank ground area the burrowers on it at the cast inside each second (Death and Decay on their
     midpoint within 15 yd), empty half its duration flagged.

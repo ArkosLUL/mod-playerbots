@@ -46,6 +46,7 @@ bool AnubarakDashRunningOrReady(Player* bot);
 bool AnubarakKiteCatHeld(PlayerbotAI* botAI);
 bool AnubarakKiteCatDropDue(PlayerbotAI* botAI);
 bool AnubarakMainTankKeepsBear(PlayerbotAI* botAI);
+bool AnubarakMainTankBearDue(PlayerbotAI* botAI);
 bool AnubarakDemonicCircleDue(PlayerbotAI* botAI);
 bool GetAnubarakCircleSpot(PlayerbotAI* botAI, Position& spot);
 
