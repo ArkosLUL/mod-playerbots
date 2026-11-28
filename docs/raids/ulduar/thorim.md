@@ -473,7 +473,8 @@ anchor and then dodged the cone and the Blizzard alone, blind to the other slots
 `thorim.ringspot` notes carried an offset, spread inside one slot ran 3-33°, and one slot's composed
 bearings spanned **166°** and reached its neighbour's median. `SolveRingBearings` answers all three at
 once for the instance — everyone in a slot reads the same point, and no candidate is taken within
-`ULDUAR_THORIM_RING_SLOT_SEPARATION` (60°, **8.8 yd at r 8.8**) of another slot or of the tank anchor.
+`ULDUAR_THORIM_RING_SLOT_SEPARATION` (60°, **8.8 yd at r 8.8**) of another slot a living floor bot holds
+(10-man leaves one or two empty) or of the tank anchor.
 Nor can it be wider: a lit cone forbids 105°, and three slots plus the anchor need 240 of the 255 left.
 A slot tries the side it answered on last time first, so one new cone cannot flip it across the ring.
 The note reads `slot N bearing B solved S`, and the gap between two slots' `solved` is what Chain
@@ -510,9 +511,11 @@ polys.
 **The cone never gives way** (~20k in one instant), **and separation needn't**: one lit cone leaves
 135° of the 240° the anchor allows, and any split of that holds three slots 60° apart. Slot by slot,
 though, the solver can't push a neighbour aside: at +105/+180/+255 it dropped separation in 152 of 301
-hard-mode lit orbs and left two slot points inside the jump in 95 (at ±90°, 42 of 304), and slot-to-slot
-chain crossings before the first tank death went 2 → 13, their deaths 4 → 16. So when a per-slot answer
-breaks separation, `ComposeRingSeparated` solves the three together on the solver's 2° grid: out of the
+hard-mode lit orbs and left two slot points inside the jump in 95 (at ±90°, 42 of 304). Slot-to-slot
+chain crossings before the first tank death went 2 → 13, their deaths 4 → 16, but only 5 of the 13 (7
+deaths) ran between slots solved under 60° apart; the other 8 linked slots solved 61-113° apart (8.9+ yd
+of points) through bodies 0.7-7.6 yd apart. So when a held slot's per-slot answer breaks separation,
+`ComposeRingSeparated` solves the held slots together on the solver's 2° grid: out of the
 cone, 60° off the anchor and each other, in latched order, the largest turn off the latched bearing
 smallest, then the total, then the move from the last composition. Simulated on those orbs it leaves no
 pair inside the jump and no slot within 60° of the anchor, at the same largest turn (~38°), total turn

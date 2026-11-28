@@ -203,14 +203,35 @@ bool RingSpotBeatsTheDeadband(PlayerbotAI* botAI, Player* bot, Position const& s
     return standingInOne || (!spotInCone && boss && RingBodyBridgesChain(bot, boss, spot));
 }
 
-bool RingBearingSeparated(float candidate, uint8 slot,
-                          std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const& taken, float anchor)
+std::array<bool, ULDUAR_THORIM_MELEE_SLOTS> RingSlotsHeld(Player* bot)
+{
+    std::array<bool, ULDUAR_THORIM_MELEE_SLOTS> held{};
+    Group* group = bot->GetGroup();
+    if (!group)
+        return held;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        uint8 slot = 0;
+        if (MemberCounts(member, bot->GetInstanceId()) && member->IsInWorld() &&
+            member->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD && MeleeSlotOf(member, slot) &&
+            slot < ULDUAR_THORIM_MELEE_SLOTS)
+            held[slot] = true;
+    }
+
+    return held;
+}
+
+bool RingBearingSeparated(float candidate, uint8 slot, std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const& taken,
+                          std::array<bool, ULDUAR_THORIM_MELEE_SLOTS> const& held, float anchor)
 {
     if (AbsAngleDelta(candidate, anchor) < ULDUAR_THORIM_RING_SLOT_SEPARATION)
         return false;
 
     for (uint8 other = 0; other < ULDUAR_THORIM_MELEE_SLOTS; ++other)
-        if (other != slot && AbsAngleDelta(candidate, taken[other]) < ULDUAR_THORIM_RING_SLOT_SEPARATION)
+        if (other != slot && held[other] &&
+            AbsAngleDelta(candidate, taken[other]) < ULDUAR_THORIM_RING_SLOT_SEPARATION)
             return false;
 
     return true;
@@ -283,10 +304,9 @@ void RelatchRingAnchor(ThorimEncounterState& state, Unit* boss)
 }
 
 void ComposeRingSeparated(ThorimEncounterState& state, Unit* orb, float coneBearing, float step,
-                          std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const& previous)
+                          std::array<float, ULDUAR_THORIM_MELEE_SLOTS> const& previous,
+                          std::array<bool, ULDUAR_THORIM_MELEE_SLOTS> const& held)
 {
-    static_assert(ULDUAR_THORIM_MELEE_SLOTS == 3);
-
     float const anchor = state.ringAnchor;
     float const span = 2.0f * static_cast<float>(M_PI) - 2.0f * ULDUAR_THORIM_RING_SLOT_SEPARATION;
     std::vector<float> offsets;
@@ -297,7 +317,14 @@ void ComposeRingSeparated(ThorimEncounterState& state, Unit* orb, float coneBear
             offsets.push_back(offset);
     }
 
-    std::array<uint8, ULDUAR_THORIM_MELEE_SLOTS> order = {0, 1, 2};
+    std::vector<uint8> order;
+    for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
+        if (held[slot])
+            order.push_back(slot);
+
+    if (order.empty())
+        return;
+
     std::sort(order.begin(), order.end(),
               [&state, anchor](uint8 first, uint8 second)
               {
@@ -320,50 +347,46 @@ void ComposeRingSeparated(ThorimEncounterState& state, Unit* orb, float coneBear
     float bestWorst = std::numeric_limits<float>::max();
     float bestTotal = std::numeric_limits<float>::max();
     float bestDrift = std::numeric_limits<float>::max();
-    std::array<float, ULDUAR_THORIM_MELEE_SLOTS> best{};
+    std::array<size_t, ULDUAR_THORIM_MELEE_SLOTS> picks{};
+    std::array<size_t, ULDUAR_THORIM_MELEE_SLOTS> best{};
     bool found = false;
-    for (size_t first = 0; first < offsets.size(); ++first)
+    auto const search = [&](auto const& self, size_t depth, size_t from, float worst, float total, float moved) -> void
     {
-        float const firstTurn = turn(order[0], offsets[first]);
-        if (firstTurn > bestWorst + tie)
-            continue;
-
-        for (size_t second = after(first); second < offsets.size(); ++second)
+        if (depth == order.size())
         {
-            float const secondTurn = turn(order[1], offsets[second]);
-            if (std::max(firstTurn, secondTurn) > bestWorst + tie)
+            bool const better =
+                worst < bestWorst - tie ||
+                (worst <= bestWorst + tie &&
+                 (total < bestTotal - tie || (total <= bestTotal + tie && moved < bestDrift)));
+            if (!better)
+                return;
+
+            bestWorst = worst;
+            bestTotal = total;
+            bestDrift = moved;
+            best = picks;
+            found = true;
+            return;
+        }
+
+        for (size_t index = from; index < offsets.size(); ++index)
+        {
+            float const turned = turn(order[depth], offsets[index]);
+            float const deeper = std::max(worst, turned);
+            if (deeper > bestWorst + tie)
                 continue;
 
-            for (size_t third = after(second); third < offsets.size(); ++third)
-            {
-                float const thirdTurn = turn(order[2], offsets[third]);
-                float const worst = std::max({firstTurn, secondTurn, thirdTurn});
-                float const total = firstTurn + secondTurn + thirdTurn;
-                float const moved = drift(order[0], offsets[first]) + drift(order[1], offsets[second]) +
-                                    drift(order[2], offsets[third]);
-                bool const better =
-                    worst < bestWorst - tie ||
-                    (worst <= bestWorst + tie &&
-                     (total < bestTotal - tie || (total <= bestTotal + tie && moved < bestDrift)));
-                if (!better)
-                    continue;
-
-                bestWorst = worst;
-                bestTotal = total;
-                bestDrift = moved;
-                best[order[0]] = offsets[first];
-                best[order[1]] = offsets[second];
-                best[order[2]] = offsets[third];
-                found = true;
-            }
+            picks[depth] = index;
+            self(self, depth + 1, after(index), deeper, total + turned, moved + drift(order[depth], offsets[index]));
         }
-    }
+    };
+    search(search, 0, 0, 0.0f, 0.0f, 0.0f);
 
     if (!found)
         return;
 
-    for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
-        state.ringSlots[slot].composed = Position::NormalizeOrientation(anchor + best[slot]);
+    for (size_t depth = 0; depth < order.size(); ++depth)
+        state.ringSlots[order[depth]].composed = Position::NormalizeOrientation(anchor + offsets[best[depth]]);
 }
 
 void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* boss)
@@ -393,6 +416,7 @@ void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* bo
     RelatchRingAnchor(state, boss);
 
     float const coneBearing = orb ? BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY()) : 0.0f;
+    std::array<bool, ULDUAR_THORIM_MELEE_SLOTS> const held = RingSlotsHeld(botAI->GetBot());
 
     std::array<float, ULDUAR_THORIM_MELEE_SLOTS> taken{};
     std::array<float, ULDUAR_THORIM_MELEE_SLOTS> previous{};
@@ -423,7 +447,7 @@ void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* bo
 
                     bool ok = !orb || !InLightningChargeCone(candidate, coneBearing);
                     if (ok && relax < 1)
-                        ok = RingBearingSeparated(candidate, slot, taken, state.ringAnchor);
+                        ok = RingBearingSeparated(candidate, slot, taken, held, state.ringAnchor);
 
                     if (ok)
                     {
@@ -444,9 +468,9 @@ void SolveRingBearings(ThorimEncounterState& state, PlayerbotAI* botAI, Unit* bo
 
     for (uint8 slot = 0; slot < ULDUAR_THORIM_MELEE_SLOTS; ++slot)
     {
-        if (!RingBearingSeparated(taken[slot], slot, taken, state.ringAnchor))
+        if (held[slot] && !RingBearingSeparated(taken[slot], slot, taken, held, state.ringAnchor))
         {
-            ComposeRingSeparated(state, orb, coneBearing, step, previous);
+            ComposeRingSeparated(state, orb, coneBearing, step, previous, held);
             return;
         }
     }

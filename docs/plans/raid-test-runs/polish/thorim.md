@@ -51,8 +51,9 @@ uld12, uld18, uld27.
 **Open failures, ranked** (w61):
 1. The race: tank attrition (Thorim melee, parry-hastened; the 0-front gaps still 39.4% under 1.2 s, so the tanks'
    own attacks are the parry source left: Q1) and healer mana; B's tanks fall first (+129 s). Four healers stay.
-2. Chain Lightning 38 before the first tank death: slot to slot 16 (w60 4) through cone compositions under 60°
-   (R38), camp spots stacked by the Frost Nova step (R38), the seed's group 15 (w60 5).
+2. Chain Lightning 38 before the first tank death: slot to slot 16 (w60 4), 7 through cone compositions under
+   60° (R38), 9 through bodies off slot points 61-113° apart; camp spots stacked by the Frost Nova step (R38);
+   the seed's group 15 (w60 5).
 3. Late gauntlet: 6 of 30 normal mode (w60 6), Touch of Dominion to phase 2 152.8-169.0 s, all B and C (bear
    corridor tank): lever to Colossus 71.5-80.0 s, the Giant 32-41 s.
 4. Lightning Charge 13 (w60 12).
@@ -108,8 +109,8 @@ uld12, uld18, uld27.
 - R37: ring side slots at anchor ±105° (user) — front-half melee fell (gaps with 3+ there 52.7% → 33.5%), gaps
   under 1.2 s only 42.0% → 39.9%, first tank death not later, slot-to-slot chain crossings 2 → 13 (R38); camp Frost
   Nova step with cast breaks (user) — held (near-rooted camp 456 → 70); reader `--frostnova` — held.
-- R38: `ComposeRingSeparated` solves the three slots together when the per-slot pass breaks 60°; the Frost Nova step
-  first keeps out of other groups' chain jump; reader close-slot casts in `--chains`, camp hops through a stepper in
+- R38: `ComposeRingSeparated` solves the held slots (a living floor bot in them) together when the per-slot pass
+  breaks 60°; the Frost Nova step first keeps out of other groups' chain jump; reader close-slot casts in `--chains`, camp hops through a stepper in
   `--frostnova` — pending.
 
 **Tried and rejected:**
@@ -192,6 +193,8 @@ A 29 of 304, B 9 of 135, C 32 of 213; rooted camp cone hits 4 (12), 3 dead; Fros
   Replayed on every hard-mode lit orb: the greedy breaks 60° in 152 of 301 (w60 149 of
   304) and leaves two slot points inside 8.5 yd in 95 (w60 42), a slot within 60° of the anchor in 16 (w60 67).
   Any single cone leaves 135° of the 240° the anchor allows, so three slots 60° apart always fit.
+  Review: only 5 of the 13 (7 of 16 dead; w60 1 of 2) crossed slots solved under 60° apart; 8 (9 dead) crossed
+  slots solved 61-113° apart through bodies 0.7-7.6 yd apart, off their points, 4 with a stepped slot.
 - **Frost Nova steps stacked camp spots.** `ThorimFrostNovaClearSpot` took the nearest point 16 yd off Sif for each
   bot, blind to other bodies: camp-only chains of 4+ hits 11 (w60 2), 9 camp dead; uld6 +87.4 s slot 4's pair
   stepped from 3.4 to 13 yd off her onto (2142, −262), 8.1 yd from slot 2's pair, the chain ran 4 → 2 → 3, 2 dead;
@@ -203,7 +206,9 @@ A 29 of 304, B 9 of 135, C 32 of 213; rooted camp cone hits 4 (12), 3 dead; Fros
   together on the 2° grid round the anchor, out of the cone, 60° off the anchor and each other, in latched order;
   the largest turn off the latched bearing smallest, then the total, then the move from the last composition.
   Replayed: 0 of 301 orbs with a pair inside 8.5 yd or a slot within 60° of the anchor, the largest turn the same
-  (~38° on the orbs it re-solves), total turn 28° → 41° an orb.
+  (~38° on the orbs it re-solves), total turn 28° → 41° an orb. Review: both passes count only slots a living
+  floor bot holds (10-man runs one or two ring melee; an empty slot pushed a held one aside); with three held the
+  answers are unchanged (replica, 300 cones).
 - `ThorimFrostNovaClearSpot`: passes 18 yd and 12 yd from Thorim first keep the step out of the chain jump (5.5 yd
   plus both reaches) of every floor body outside the bot's camp spot, a bot stepping for this landing counted at
   its step point, then the old two passes; a still bot keeps its place in the first passes only when clear of them.
@@ -212,7 +217,8 @@ A 29 of 304, B 9 of 135, C 32 of 213; rooted camp cone hits 4 (12), 3 dead; Fros
   a stepper and the deaths past them (tests). Boss doc § Only the covered slot moves, Hard mode, What a trace answers.
 
 **Next window should show** (hard pulls, before the first tank death): `--chains` casts with two slots solved under
-60° near 0 and slot-to-slot crossings near w60's 2 (w61 13), Chain Lightning deaths back under 19; tank-to-slot
+60° near 0 and slot-to-slot crossings between slots solved under 60° near 0 (w61 5 of 13, 7 dead; not the 8
+through bodies off their points), Chain Lightning deaths down about that much; tank-to-slot
 crossings still near 0; `--frostnova` camp hops through a stepper near 0 (w61 7, 5 dead) with stepping and past
 15 yd at the root not worse (649 and 574 of 652); ring front arc (summary, w61 hard mean 16.3%) and moves per ring
 bot a minute not much higher; `--swings` 3+ front gaps near 33%.
