@@ -11,6 +11,7 @@
 #include <string>
 
 class PlayerbotAI;
+class Unit;
 
 class PetsAction : public Action
 {
@@ -28,6 +29,8 @@ class TogglePetSpellAutoCastAction : public Action
 public:
     TogglePetSpellAutoCastAction(PlayerbotAI* botAI) : Action(botAI, "toggle pet spell") {}
     virtual bool Execute(Event event) override;
+
+    static bool ToggleGuardianTaunts(PlayerbotAI* botAI, Unit* guardian);
 };
 
 class PetAttackAction : public Action

@@ -357,6 +357,27 @@ What lands on a raid add is not what PvP experience predicts.
   threat (Faction Champions' 10M × modifier) it does nothing but burn 15 focus. A multiplier can't
   veto pet autocast: turn it off with `Pet::ToggleAutocast`; the non-combat `toggle pet spell` turns
   it back on.
+- **A bot's pet and guardian taunts stay off while its group has a main tank other than the bot**,
+  and come back on without one; a real player's stay as set. The tank is
+  `PlayerbotAI::GetMainTankGuid` (flagged, else the first living tank), not the `main tank` value,
+  which drops one past 2 × `SpellDistance` (57 yd) or out of sight, so a guardian summoned there would
+  taunt all its life. A taunt is any autocastable spell with `SPELL_AURA_MOD_TAUNT`,
+  `SPELL_EFFECT_ATTACK_ME` or `SPELL_EFFECT_THREAT` (Growl, Torment, Suffering, Twin Howl).
+
+  Core `c3e629753` (#28480, `CharmInfo::InitCharmCreateSpells`) enables every autocastable spell of a
+  controllable guardian (summon properties category or type PET), not only those needing a unit
+  target, and a Spirit Wolf howls p50 79 ms after Feral Spirit ([Thorim](../raids/ulduar/thorim.md#pets)).
+  The `toggle pet spell` action is too late: `has pet` fires only for a real `Pet`, every 5 s, out of
+  combat for hunters, shamans and warlocks. So `PlayerbotsAllCreatureScript::OnCreatureAddWorld` runs
+  `ToggleGuardianTaunts` on each bot guardian as it spawns, before its first autocast; the action also
+  covers its bot's guardians. Each toggle is a `raid.guardiantaunt` note (`Twin Howl off`).
+
+  Of the bot guardians only the Spirit Wolf autocasts one: Twin Howl 58857 and, by its 1-threat
+  effect, Spirit Wolf Leap 58867. Water Elemental, Shadowfiend, Treants, Infernal and Doomguard
+  autocast no taunt; the guardian Risen Ghoul, Army of the Dead, Gargoyle, Rune Weapon, Mirror Image,
+  Bloodworms and the totem elementals have no `CharmInfo`, so nothing autocasts. The Greater Earth
+  Elemental's script casts Angered Earth 36213 (attack-me) every 5-20 s, out of the toggle's reach; no
+  bot strategy drops Earth Elemental Totem.
 - **Pulling a pet off a target never sticks.** PetAI re-targets it through `OwnerAttacked` (every
   harmful spell the owner casts), `KilledUnit` → `SelectNextTarget` and `AttackedBy`. All three skip a
   passive pet, which still attacks while `IsCommandAttack` is set (`PetAI::CanAttack`)

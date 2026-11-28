@@ -607,7 +607,8 @@ in one pass, while the one the bot goes for is already in `hodir.dpstarget`.
 
 Prefix every note key with the encounter that owns it — that is what `--notes KEY` filters on, and Iron
 Assembly legitimately spans three bosses under one slug. A prefix the slug does not derive needs a row
-in `NOTE_PREFIXES`, or `--probes` never ties the key to its boss.
+in `NOTE_PREFIXES`, or `--probes` never ties the key to its boss. Code that serves every encounter
+prefixes `raid.` (`raid.healerengine`, `raid.guardiantaunt`).
 
 `probes.py`'s `declared_keys()` finds only literal keys at `ObsGuidMap`, `ObsGuidSet`, `ObsValue` and
 `NoteDerived` sites, so a raid-wide helper taking its key from a caller's config
@@ -629,7 +630,7 @@ circle. `NoteHazard` has no change-latch, so pace these per instance; 25 bots re
 writes 25 rows a tick.
 
 Anything else: `RaidObs::Note(bot, kind, text)`, which emits every call rather than on change. Reserve
-it for something that happens once and is in no other stream; nothing uses it today.
+it for something that happens once and is in no other stream.
 
 Everything above this section is raid-agnostic and already covers every instance map — only the `note`
 stream needs per-raid wiring, because only the encounter code knows what an assignment is. Converted:

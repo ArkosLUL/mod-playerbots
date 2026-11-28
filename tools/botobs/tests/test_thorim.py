@@ -969,7 +969,8 @@ def pet_taunt_pull() -> list[dict]:
         {"t": 0, "e": "unit", "g": WOLF, "en": 29264, "n": "Spirit Wolf", "own": MELEE},
         {"t": 500, "e": "cast", "s": WOLF, "sp": 58857, "tgt": 0, "ct": 0},
         {"t": 12500, "e": "cast", "s": WOLF, "sp": 58857, "tgt": 0, "ct": 0},
-        {"t": 12600, "e": "note", "g": MELEE, "k": "thorim.guardiantaunt", "txt": "Twin Howl"},
+        {"t": 12600, "e": "note", "g": MELEE, "k": "raid.guardiantaunt", "txt": "Twin Howl off"},
+        {"t": 12600, "e": "note", "g": MELEE, "k": "raid.guardiantaunt", "txt": "Spirit Wolf Leap off"},
     ]
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
@@ -977,15 +978,15 @@ def pet_taunt_pull() -> list[dict]:
 class PetTaunts(unittest.TestCase):
     def test_a_wolf_taunt_and_the_stretch_it_opens(self):
         text = printed(thorim.show_pettaunts, load(pet_taunt_pull()))
-        self.assertIn("Twin Howl casts phase 1 / phase 2: 1 / 1; guardian taunt autocasts turned off 1 "
-                      "(thorim.guardiantaunt)", text)
+        self.assertIn("Twin Howl casts phase 1 / phase 2: 1 / 1; guardian taunt autocasts toggled Spirit Wolf Leap "
+                      "off 1, Twin Howl off 1 (raid.guardiantaunt)", text)
         self.assertIn("phase 2: Thorim on a pet or guardian 1x; off the tanks after them 2.0 s, longest 2.0 s", text)
         self.assertIn("+  12.0 Spirit Wolf (Cleaver) 0.5 s after its Twin Howl, back on a tank after 2.0 s, on the "
                       "way Cleaver", text)
 
     def test_without_the_toggle_probe(self):
-        records = [rec for rec in pet_taunt_pull() if rec.get("k") != "thorim.guardiantaunt"]
-        self.assertIn("turned off none, or no thorim.guardiantaunt probe",
+        records = [rec for rec in pet_taunt_pull() if rec.get("k") != "raid.guardiantaunt"]
+        self.assertIn("toggled none, or no raid.guardiantaunt probe",
                       printed(thorim.show_pettaunts, load(records)))
 
     def test_without_phase_2(self):
