@@ -648,17 +648,31 @@ bool YoggSaronMarkKicker(Player* bot)
            std::find(state->markKickers.begin(), state->markKickers.end(), bot->GetGUID()) != state->markKickers.end();
 }
 
-bool YoggSaronBeaconHealReaches(Unit* unit)
+namespace
+{
+bool YoggSaronBeaconLanesHealReach(Unit* unit, size_t lanes)
 {
     float const reach =
         ULDUAR_YOGG_SARON_BEACON_HEAL_RADIUS + ULDUAR_YOGG_SARON_BEACON_HEAL_SLACK + unit->GetObjectSize();
 
-    for (YoggSaronBeaconLane const& lane : YOGG_SARON_BEACON_LANES)
-        for (Position const* spot : {lane.drag, lane.hunter})
+    for (size_t index = 0; index < lanes && index < YOGG_SARON_BEACON_LANES.size(); ++index)
+        for (Position const* spot : {YOGG_SARON_BEACON_LANES[index].drag, YOGG_SARON_BEACON_LANES[index].hunter})
             if (unit->GetExactDist2d(spot->GetPositionX(), spot->GetPositionY()) <= reach)
                 return true;
 
     return false;
+}
+}
+
+bool YoggSaronBeaconHealReaches(Unit* unit)
+{
+    return YoggSaronBeaconLanesHealReach(unit, YOGG_SARON_BEACON_LANES.size());
+}
+
+bool YoggSaronStagedBeaconHealReaches(Unit* unit)
+{
+    return YoggSaronBeaconLanesHealReach(unit, unit->GetMap()->Is25ManRaid() ? ULDUAR_YOGG_SARON_BEACON_STAGERS_25
+                                                                             : ULDUAR_YOGG_SARON_BEACON_STAGERS_10);
 }
 
 namespace

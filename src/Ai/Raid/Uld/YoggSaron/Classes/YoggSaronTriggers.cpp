@@ -688,6 +688,9 @@ bool YoggSaronPetGuardTrigger::IsActive()
         if (victim && victim->GetEntry() == NPC_CRUSHER_TENTACLE)
             return true;
 
+        if (controlled->IsPet() && YoggSaronPetLeftoverSpent(botAI, victim))
+            return true;
+
         if (Creature* creature = controlled->ToCreature(); creature && creature->HasReactState(REACT_PASSIVE))
             return true;
 

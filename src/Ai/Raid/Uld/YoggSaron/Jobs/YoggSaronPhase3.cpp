@@ -393,9 +393,30 @@ struct PetTargetInRangeCheck
                inRange(unit);
     }
 };
+
+bool PetLeftoverSpent(Unit* tentacle)
+{
+    return !YoggSaronConstrictorHolding(tentacle) && YoggSaronStagedBeaconHealReaches(tentacle) &&
+           tentacle->GetHealthPct() > ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT &&
+           ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT.GetExactDist2d(tentacle->GetPositionX(), tentacle->GetPositionY()) -
+                   ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS >
+               sPlayerbotAIConfig.SpellDistance;
+}
 }
 
-Unit* YoggSaronPetFallbackTarget(Creature* pet)
+bool YoggSaronPetLeftoverSpent(PlayerbotAI* botAI, Unit* tentacle)
+{
+    if (!tentacle || !tentacle->IsAlive() ||
+        (tentacle->GetEntry() != NPC_CORRUPTOR_TENTACLE && tentacle->GetEntry() != NPC_CONSTRICTOR_TENTACLE))
+        return false;
+
+    if (YoggSaronOnBrainLevel(botAI->GetBot()) || !YoggSaronInPhase3(botAI) || YoggThorimKeeperActive(botAI))
+        return false;
+
+    return PetLeftoverSpent(tentacle);
+}
+
+Unit* YoggSaronPetFallbackTarget(PlayerbotAI* botAI, Creature* pet)
 {
     if (!pet)
         return nullptr;
@@ -409,6 +430,9 @@ Unit* YoggSaronPetFallbackTarget(Creature* pet)
     float best = 0.0f;
     for (Unit* candidate : found)
     {
+        if (pet->IsPet() && YoggSaronPetLeftoverSpent(botAI, candidate))
+            continue;
+
         float const distance = pet->GetExactDist2d(candidate);
         if (!nearest || distance < best)
         {
@@ -450,7 +474,7 @@ Unit* YoggSaronPhase3PetLeftover(PlayerbotAI* botAI)
     Creature* best = nullptr;
     for (Creature* leftover : leftovers)
     {
-        if (!leftover->IsAlive())
+        if (!leftover->IsAlive() || (!thorim && PetLeftoverSpent(leftover)))
             continue;
 
         bool const nearCrusher = std::any_of(crushers.begin(), crushers.end(), [botAI, leftover](Creature* crusher)

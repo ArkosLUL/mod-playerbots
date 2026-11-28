@@ -20,6 +20,7 @@ class Unit;
 namespace UldYoggSaron
 {
 bool YoggSaronBeaconHealReaches(Unit* unit);
+bool YoggSaronStagedBeaconHealReaches(Unit* unit);
 
 bool YoggSaronMarkCaster(Unit* caster);
 
