@@ -6,7 +6,7 @@ Tavern 25 and 10, Wowhead, instant-carry.
 
 ## The battle (core)
 
-The raid fights from its own ship, a transport, the instance's guid slot 2 (`GunshipGUID`): the
+The raid fights from its own ship, a transport, the instance's guid slot 2 (`_gunshipGUID`): the
 Skybreaker (Alliance, cannons 36838) against Orgrim's Hammer, or Orgrim's Hammer (Horde, cannons 36839)
 against the Skybreaker; the enemy ship is slot 40. The faction is `GetData(27)`. `IN_PROGRESS` comes as
 the enemy ship arrives; the battle ends when one ship's creature dies, the enemy's by cannon siege damage
