@@ -480,10 +480,11 @@ def show_clicks(trace: Trace, clicks: list[dict]) -> None:
     if not clicks:
         print("  no essence click")
         return
-    landed = [click for click in clicks if click["landed"]]
-    failed = [click for click in clicks if not click["landed"]]
+    swaps = [click for click in clicks if not click["held"]]
+    landed = [click for click in swaps if click["landed"]]
+    failed = [click for click in swaps if not click["landed"]]
     print(f"  {len(clicks)} click(s) by {len({click['guid'] for click in clicks})} bot(s): {len(landed)} landed,"
-          f" {len(failed)} failed, {sum(click['held'] for click in clicks)} on a colour already held")
+          f" {len(failed)} failed, {len(clicks) - len(swaps)} on a colour already held")
     reach = sorted(click["reach"] for click in landed if click["reach"] is not None)
     if reach:
         print(f"  landed from {reach[0]:.1f} to {reach[-1]:.1f} yd 3D off the portal's centre,"

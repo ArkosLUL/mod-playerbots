@@ -577,6 +577,15 @@ class EssenceClicks(unittest.TestCase):
         self.assertIn("3 click(s) by 2 bot(s): 2 landed, 1 failed, 0 on a colour already held", out.getvalue())
         self.assertIn("landed from 25.3 to 25.8 yd 3D off the portal's centre", out.getvalue())
 
+    def test_a_click_on_the_held_colour_neither_lands_nor_gives_a_reach(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, twins_pull() + [cast(15000, FROST, 65684)])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                vk.show_clicks(trace, vk.essence_clicks(trace, vk.Samples(trace)))
+        self.assertIn("1 click(s) by 1 bot(s): 0 landed, 0 failed, 1 on a colour already held", out.getvalue())
+        self.assertNotIn("landed from", out.getvalue())
+
     def test_a_click_between_snapshots_reads_the_walk_between_them(self):
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, door_pull() + [cast(9500, SHIV, 65686)])

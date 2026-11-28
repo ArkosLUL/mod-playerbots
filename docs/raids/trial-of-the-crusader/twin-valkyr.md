@@ -423,8 +423,6 @@ Still invisible, and what stands in:
   the shield and a jump in shared health the heal. A Pact the casting column drops more than 1 s
   early with no jump reads `kicked`.
 - **Touch rows** carry the full amount; their `ab` is shield spent, not damage prevented.
-- **A click on the colour already held** writes no aura row (an unchanged positive aura isn't logged
-  again); its cast row stands in.
 - **Orbs** come from the snapshot's hostile sweep, the 40 units nearest its anchor, so a crowded
   arena can drop the farthest; a pass between two samples is taken as straight.
 - **Vortexes and Pacts** come from cast rows, so a twin RaidObs never watched drops out of both; the
