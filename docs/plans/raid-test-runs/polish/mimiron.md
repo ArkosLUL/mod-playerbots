@@ -141,9 +141,10 @@ Command.
 - Q13 (2026-11-25): fire bots still alive when P4 starts are culled early in P4 (r24), extending Q4.
 - Q14 (2026-11-26 yes): in P2 the melee and tanks stand in two clumps 90° apart behind VX-001 (r27); if
   they underperform, fix how they are done rather than drop them.
-- Q16 (2026-11-28 yes): the stuck rule is waived for r32 only, to hold each melee clump's second Frost
-  Bomb escape 30-90° off VX-001's back on its own side, at least 60° from the other clump's, instead of
-  dropping the clump screen.
+- Q16 (2026-11-28 yes): the stuck rule is waived for r32 only, to hold each melee clump's phase 2 Frost
+  Bomb escape 30-90° off VX-001's back on its own side, at least 60° from the other clump's, through the
+  fire resweep, else on the spot farthest in bearing from the other clump, instead of dropping the clump
+  screen.
 
 **Open questions.** None.
 
@@ -212,7 +213,7 @@ other 7 (62: 19 in 21, 3 in 7); all deaths 21 in 13, 3 in 7 (62: 32 in 21, 10 in
 **Failure: both clumps' bomb escapes land on one bearing** (round 31's root cause, confirmed on a second
 build). The clump screen (`GetMimironOtherClumpSector`, `Jobs/MimironWedge.cpp:620-637`) covers only the
 other clump's slot ±45°, leaving each clump the quarter from its flank to the back centreline, which both
-reach from either side; an empty fan then dropped it (`Classes/MimironActions.cpp:329-331` before this
+reach from either side; an empty fan then dropped it (`Classes/MimironActions.cpp:319-321` before this
 round). uld12 3:08: clumps −24°, −26°, 4 melee-carried bursts all reaching both, 7 dead.
 
 **Fix (Q16).** `GetMimironClumpBandSector` (`Jobs/MimironWedge.cpp`) screens all of a P2 melee's back
