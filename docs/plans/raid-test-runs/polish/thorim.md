@@ -148,6 +148,8 @@ C uld3, uld9, uld12, uld15, uld24, uld30 (1.0-25.6%).
 - 2026-11-28: the waiting tank holds only its auto-attack on Thorim until its taunt lands, keeping weapon strikes,
   spells, buffs and defensives (R38 Q1, revised by R39 Q1; built in R39-R40).
 - 2026-11-28: the guardian taunt toggle lives in shared code for every raid (R41 Q1; built by lane AT).
+- 2026-11-28, ending "no end condition": polished at 8 of 10 hard-mode kills per composition on one build,
+  whatever the deaths (`thorim.py --summary` decides hard mode).
 
 **Open questions:** none.
 

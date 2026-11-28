@@ -125,6 +125,9 @@ auras count it) silences Growl and Dark Command.
 
 **User answers in force.**
 
+- 2026-11-28, replacing the clean-kill done rule: polished at 8 of 10 hard-mode kills per composition on
+  one build, whatever the deaths (window 64 on r32 met it, 9/8/9; window 65 on r33 missed by one in B, 8/7/8).
+- Q17 (r34): the stuck rule is waived for one round on phase 2's melee deaths after the second bomb.
 - One code path: a strategy runs the same with or without a real player; a player only changes who does
   a job he does himself.
 - Q1: every Firefighter raid holds a band ~40 yd out through the 1→2 handover and walks in over its last
