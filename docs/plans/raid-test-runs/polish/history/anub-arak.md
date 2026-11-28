@@ -1219,3 +1219,108 @@ median +30 s into the submerge), burrowers living into the next phase 1 (3 of
 30 P1b, 11 of 29 P1c), and side tanks first dead under a late wave before
 phase 3 (4 pulls: toc6, toc8, toc15, toc18). If those rise, the next lever is
 ending the leave when a side tank holding it drops low (a plan change: ask).
+
+## Round 17 (build 8b01793b7, window 66, changed)
+
+**Data.** `window66-anub-arak.md` (30 valid pulls, r16's code). `--phases`,
+`--p1budget`, `--tanks`, `--burrowers`, `--spike`, `--spheres`, `--threat`,
+`--dps`, `--p3waves`, `--p3open` and the new `--frenzy` on all 30;
+`--burrowers`, `--tanks`, `--phases`, `--spike` on window 65's 30;
+`postmortem.py` on all 30.
+Scratch scans, folded into `--frenzy`: hit gaps by burrowers near, side tank
+spacing against cross-side frenzy, frenzy per tank death.
+
+**Deaths.** 875 in 30: burrower melee 574, his melee 131, Penetrating Cold 75,
+Leeching Swarm 36, Shadow Strike 25, Mandibles 14, Impale 10, Freezing Slash
+10. Kills toc19, toc22 (A, 4 and 5), toc11 (B, 22), toc15 (C, 7). Wipes before
+phase 3: toc5, toc26, toc23 (B), toc10 (A, three submerges); 22 in phase 3.
+
+**Stop rules.** Not polished (kills A 2, B 1, C 1). Not stuck: side tanks lost
+before phase 3 is a new pick.
+
+**Previous fix (r16, Q10).** The leave held: `left` 23.9-24.9 s and focus 0.0 s
+in 59 of 60 late waves (toc23 w4 14.8 s, its side tank dead). Taken while he
+was up: w2 0.10-0.61M (0.49-1.68), w4 0.06-0.72 (0.58-1.47). His loss, medians A
+/ B / C: P1 30.4 / 29.4 / 31.6% (27.2-27.6), P1b 25.1 / 22.0 / 25.7
+(22.1-23.2); B's P1b sits low in its pulls with a dead side tank or a w2
+leftover (toc14 18.4, toc23 19.3). Three submerges 1 (toc10; 3). Phase 3 at a
+two-submerge median 5:39.2 / 5:36.2 / 5:38.5 (5:48), 9 s, not the predicted
+15-20. Costs: Expose Weakness 5+ seconds per late wave on a side tank w2 51.7 s
+(40.3), w4 46.5 (35.8); late burrowers into the next phase 1, w2 7 of 30 (3),
+w4 13 (11); late wave self-submerges w2 15 (9), w4 39 (26); side tanks first
+dead in a submerge 7 (3), pulls losing one before phase 3 11 (10). Verdict:
+works, kept; B paid for it in P2b.
+
+**Failure: side tanks lost in the submerge under the late wave.**
+
+- First deaths: P2b toc5 3:53.6, toc26 3:53.1, toc7 3:53.2, toc19 3:55.3, toc18
+  3:53.0; P2 toc27 1:51.3, toc24 1:36.5. The second submerge's first mark lands
+  at +6.6 s (3:47.6).
+- `--frenzy` per death, the most burrowers near one on it over the 10 s before:
+  3 in toc5, toc26, toc7, toc24, toc23 (one side tank left), 2 in toc27, 1 in
+  toc18, toc19 (a 9-stack pair, 129-154k in 10 s, on `anubarak avoid spike` or
+  `reach melee`). All submerge tank deaths: 15 of 20 with 2+ near.
+- Four-in-one: a side tank marked at 3:47.6 (toc7 Tocbaa, toc26 Tcrcaz) hands
+  its pair to the other (`anub.bside`, a marked side tank's go to the other),
+  which taunts one at once (toc7 Dark Command, toc26 Taunt, `--burrowers` 3+ on
+  one side tank) and dies 5.6 and 5.1 s after the mark; toc5 Tocvaz took four
+  by two Righteous Defense when Tocvaa died and lasted 3.1 s. In window 65,
+  the late wave partly down, the other side tank outlived 4 of 5 such marks.
+- Holds: `GetAnubarakSideTankHold` (`AnubarakSideTanks.cpp:321`) faces both
+  rims at the anchor, the spots' midpoint, and `SideHoldDirs`
+  (`AnubarakPursuit.h:598`) turned them only while the burrowers 4 yd in on the
+  rim line stood under 14 yd apart, patches under 22 yd. Burrowers stand 3 yd
+  off their tank on any side (own offset toward the other tank median -2.9 yd,
+  p90 -0.1). `--frenzy` over window 66, a burrower within 7 yd of each side
+  tank: one of each side's within 12 yd of the other's 72 of 88 samples under
+  8 yd apart, 154 of 1,353 at 8-10, 36 of 1,452 at 10-12, 8 of 1,164 at 12-14,
+  5 of 20,663 past 14 (window 65 8%, 4%, 0.2%). toc24 (patches 22.4 yd apart):
+  holds 8.4 yd apart all of P2, 106 of 116 samples, Toctaz dead at 1:36.
+- Classification: the holds are a bug (the rule exists to keep the sides past
+  Spider Frenzy's 12 and its model lets them in); the hand-off is a plan
+  (Q11); the self-submerges a new tactic (Q12).
+
+**Fix.** `GetAnubarakSideTankHold` passes the rim (7 yd) as `SideHoldDirs`'
+inset, so the two holds themselves stand 14 yd apart: patches under 28 yd
+apart turn (24 yd 45°, 22.4 yd 60°), 28+ unchanged. Window 66 pulls that change:
+toc2, toc3, toc4, toc5, toc8, toc12, toc15, toc23, toc24 (22-28 yd, unturned
+before) and toc10, toc18, toc29 (under 22, turned less before). Normal's ±12
+spots (24 yd) now turn 45° every pull. Every difficulty and size; a human side
+tank's hold is never walked by a bot. Native test `CloseHoldsTurnApart` checks
+the rim: 30 yd unturned, 24 yd 45°, toc24's pair 60°. Reader `--frenzy` (not in
+`--summary`), tests. Boss doc: Spider Frenzy's stacking, the hold rule, Known
+gaps (self-submerges, four-in-one), `--frenzy`. No shared code. Review: the
+turn takes R's side; held on the patch line, his side swapped the holds 61
+times in window 66's phase 1s under 28 yd (toc18's side 0 walked between its
+two at 3:08 and 3:16); every phase 2 he sat on R's side. Phase 3 turns alike.
+
+**Next window should show.** In pulls whose patches latch under 28 yd apart,
+`--frenzy` samples at 8-14 yd near zero and cross-side close samples under 1%
+(window 66 at 8-12 yd 190 of 2,805); side tank deaths with 2+ near outside a
+hand-off down; no side tank walking across its patch between mirrored holds
+while he is up; no change where patches sit 28+ apart. Q10's numbers hold (P1
+near 30%, three submerges 0-1).
+
+**Q11.** While he is down, a side tank marked by the spike or dead hands its
+two burrowers to the other side tank, which then holds four in one Spider
+Frenzy cluster, 8 times a held pair's swings at 9 Expose Weakness stacks: in
+window 66 toc7 and toc26 lost that tank 5.6 and 5.1 s after the second
+submerge's first mark, toc5 3.1 s after its first side tank died, and B's
+three pre-phase 3 wipes came out of it. Should the main tank, which only holds
+its own scarabs while he is down, take that pair instead, held on the empty
+side's patch 14+ yd from the other pair, and hand it back once its side tank is
+usable or at the emerge? Recommended yes, every difficulty: it costs the main
+tank Expose Weakness stacks that fall off 10 s after the pair leaves it, and
+it must be back for the emerge. Phase 3 has no free tank, so its four-in-one
+cascade (66 of 135 phase 3 tank deaths with 2+ near) stays.
+
+**Q12.** A burrower off Permafrost under 80% casts Submerge (67322, 2 s,
+interruptible; interrupted, it waits 16 s) and comes back at full health 31 s
+later. Window 66 had 81 such in phase 3 giving back 26.3M, 27 in P2b (10.4M)
+and 24 in P1c (9.0M), most 9-26 yd off their patch after a side tank's spike
+dodge, rescue walk or a kite, and the late wave's rose (w4 39, was 26).
+Should the Shadow Strike interrupter rota (one interrupter per casting
+burrower) also take a burrower's Submerge, the side tank holding it first?
+Recommended yes, every difficulty: each one caught keeps 0.2-0.6M of the raid's
+damage. It acts in phase 3 too, which Q9 left: say if it should stay out of the
+swarm.

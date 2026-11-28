@@ -152,7 +152,8 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
   comes up stunned 1 s (Emerge 65982), attacks its nearest player and zones in. Combat reach 3
   (display 29325's `creature_model_info`): it chases to 5.0 yd of a player and swings from up to
   5.83, 2.66 more while both run. **From 1.6 s after spawn or emerge, checked every 1.6 s, one below
-  80% health without Permafrost casts Submerge (67322, 2 s, interruptible, broken by moving), then,
+  80% health without Permafrost casts Submerge (67322, 2 s), broken by moving or a stun, never a kick
+  (**Submerge duty**, [How the bots play it](#how-the-bots-play-it)), then,
   unselectable, Submerge Burrower (68394, 2 s), which full heals it; 31 s later it comes back where it
   went down**, in every difficulty, not only heroic. **Spider Frenzy doubles a burrower's attack speed
   once per other burrower within 12 yd**: one's landed hits on a tank came a median 2.42, 1.27, 0.65
@@ -234,12 +235,13 @@ No ties, since a tie falls to insertion order:
 | EMERGENCY+6 | `anubarak spike nearby` → `anubarak avoid spike` | unmarked, within 10 yd of the spike or 7 yd of its predicted path (16 and 10 while it outruns the bot), or not yet at its held dodge spot | walks to its held dodge spot, `MOVEMENT_FORCED` |
 | EMERGENCY+5 | `anubarak on permafrost` → `anubarak leave permafrost` | no tank, unmarked, no dodge held, no grip duty but `kill`, within 7.5 yd of a patch | walks out ([non-tanks](#how-the-bots-play-it)) |
 | EMERGENCY+4 | `anubarak tank needs rescue` → `anubarak tank rescue` | heroic phase 3, a paladin or priest bot; the lowest tank in sight under 35% with no Pain Suppression or Guardian Spirit on it | the first it can cast of `lay on hands` (a full heal; the others only cut what lands), `pain suppression`, `guardian spirit`, over the class ones (`protect party member` waits for a tank at 10%: BT 5:54.5-5:55.7 Felesta under 35% with three ready). No Hand of Sacrifice: the swarm holds the paladin at 5-20%, and BW and BY's four killed their casters 2.5-7.6 s later, Holylight both times |
+| EMERGENCY+3.1 | `anubarak burrower casting submerge` → `anubarak stun burrower submerge` | a Submerge caster's stunner | a stun already in reach |
 | EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | interrupt or stun; out of range, walks in first |
 | EMERGENCY+2 | `anubarak penetrating cold self save` → `anubarak penetrating cold self save` | `Swarm`, a non-healer bot carrying Penetrating Cold with a tick due and none of these up; or a bubble up | the first of Cloak of Shadows, Ice Block, Divine Shield, Anti-Magic Shell, Dispersion, Divine Protection, Shamanistic Rage, Barkskin (a tank: Anti-Magic Shell, Divine Protection; Forbearance and Hypothermia checked, which `CanCastSpell`'s probe misses), `anub.coldself`; a bubble it cast cancelled within 3 s |
 | EMERGENCY+1 | `anubarak lust due` → `anubarak lust` | phase 3, `AnubarakLustOpen`, a living unmarked shaman bot, not Sated or Exhausted | `heroism` or `bloodlust` on itself, whatever it has selected, over the stand walks and swarm heals since it is instant and castable on the move: the class trigger wants the boss selected (BY +33 s, 18 s after the burst opened, the DPS shamans on burrowers and Elemena with nothing) |
 | RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
 | RAID+7.5 | `anubarak kite cat drop` → `anubarak kite cat drop` | a tank (by strategy: a cat DPS with Thick Hide reads as a tank by spec), healer or ranged DPS druid bot in Cat Form, not [held there](#the-kite-planner) | drops the form, past caster form's mana gate; off the GCD, so ahead of the battle res and every heal that won't cast from Cat Form |
-| RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
+| RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up or a burrower is on it; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
 | RAID+6.8 | `anubarak main tank bear form` → `anubarak main tank bear form` | the druid main tank bot, alive and unmarked, out of Bear and Dire Bear Form, no battle res of its own due ([bear form](#how-the-bots-play-it)) | `dire bear form`, else `bear form`, over the hold walk, which outranks the class form node (28) |
 | RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, until `Swarm`, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling |
 | RAID+6 | `anubarak leeching swarm on tank` → `anubarak tank defensive` | his victim in `Swarm`, a defensive ready | `NextTankDefensive` on self, one at a time: `anubarak swarm tank defensive chain` blocks the pickup tank's class nodes of the [kept](#how-the-bots-play-it) 120 s+ buttons at 50%+ health while one of its own runs (window 52: Shield Wall on Last Stand 5 s into phase 3, both gone by +20 s, dead at +36 s) |
@@ -279,7 +281,8 @@ landed. `DpsAssist` is zeroed for a sphere shooter and a gripping DK not just wa
 (`anubarak sphere shooter target guard`): a flying sphere is out of combat, never the dps target, so
 assist would swap the shooter off it every tick. Heroic phase 2 zeroes `TankAssist` and blocks
 `Taunt` for the pickup tank (`anubarak main tank scarab guard`, `... scarab taunt guard`), so it hits
-only scarabs on itself. A side tank with nothing to take falls through to
+only scarabs on itself; a **stand-in**'s burrower taunts go out inside the side tank pickup action, which
+neither covers. A side tank with nothing to take falls through to
 the scarab node, else the ready node. `anubarak control tank movement multiplier` zeroes formation
 moves for a tank on him or a burrower.
 
@@ -533,7 +536,8 @@ heroic-gated (guide: "bring burrowers to your designated frost patch"). **Each b
 (`anub.bside`), once per instance per ms: up to two on a living unmarked side tank stay with it, so a
 side tank never taunts those off the other, and a third goes to the other side while it has fewer;
 the rest go by exit, at most two a side while both side tanks
-are usable, and a dead or marked side tank's to the other (a marked one only exists in phase 2). A
+are usable, and a dead or marked side tank's to the other (a marked one only exists in phase 2) or to
+the heroic phase 2 **stand-in** (below). A
 human side tank's still loose 5 s after it came out goes to the bot side tank, past two: three on one
 patch frenzy (3 times a pair's swings), but none eats a healer. `anubarak no ghouls` blocks `army of
 the dead` all fight: its ghouls taunted burrowers off the side tanks and the patches, where one submerged to full. `anubarak tank
@@ -601,6 +605,17 @@ sphere, which drifts as it falls), the rims faced each other 3.7 yd apart, the t
 were within 12 yd in 99 of 200 samples and the side tank died twice. **Heroic phase 2:** a side
 tank with no burrower of its side to hold or take gathers with the raid and walks back at the emerge,
 since one standing on its patch walks a spike that marks it into the patch.
+
+**Heroic phase 2's stand-in** (`anub.standin`, user call 2026-11-29): while he is down and exactly one
+side tank is dead or marked, the main tank, alive and unmarked, holds that side. `UsableSideTank` and
+`GetAnubarakBurrowerTankSide` read it as that side's tank, so the side's burrowers go to it, held on that
+side's hold, not to the other side tank: four in one frenzy swing 8 times a held pair, and in window 66
+the other side tank died 5.1 and 5.6 s after the second submerge's first mark (toc7, toc26) and 3.1 s
+after the first side tank death (toc5). It ends at the emerge, once that side tank is usable again, or
+with the main tank dead or marked; its burrowers are then loose, for their side's tank or else the
+other. While any is on it the main tank neither gathers, walking them into the raid, nor battle-reses,
+a bear leaving its form under them. Normal keeps the old hand-off: its main tank picks up the raid's
+scarabs while he is down, and a wave has one burrower a side.
 
 **It backs up to its hold** (`AnubarakSideTankBacksUp`, `anub.backup`) while every burrower on it
 carries Permafrost and more of those within 8 yd lie behind the walk than ahead (`BackUpKeepsFront`,
@@ -1038,8 +1053,9 @@ so gated on that the stand walk undid every trip and in CN-CQ each warlock went 
 summoned at 0.2 s 4.7-21 yd off. From the centre the teleport reaches every point
 of a 38 yd ring. In the fight the 100 s refresh casts where the warlock stands, for a third submerge.
 
-`anubarak hand reserve` blocks the Spell family (off-GCD too), `anubarak heal penetrating cold` and
-`anubarak interrupt shadow strike` for the planned or claimed paladin from 2.5 s before the catch, since a
+`anubarak hand reserve` blocks the Spell family (off-GCD too), `anubarak heal penetrating cold`,
+`anubarak interrupt shadow strike` and `anubarak stun burrower submerge` for the planned or claimed
+paladin from 2.5 s before the catch, since a
 GCD or cast under way when the Hand comes due delays it past the catch: P 1:22 Power's, claimed +24.1, went
 out at +25.2. The Hand goes through `anubarak protect kiter`, which no Spell family block covers.
 
@@ -1223,6 +1239,14 @@ concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupt
 Silencing Shot or Spell Lock. The guide uses AoE stuns (Shockwave, Holy Wrath), warriors and
 paladins. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
 for a melee or self-range one (War Stomp, Shockwave, Holy Wrath).
+
+**Submerge duty** (user call, 2026-11-29): a burrower casting Submerge (67322) takes a duty on the same
+list, through `anubarak stun burrower submerge` (`anub.stunner`), but only a stun from that list already
+in reach, with no walk, since the cast is 2 s. A kick can't stop it: `Spell::EffectInterruptCast` needs
+PreventionType silence and 67322 has 0, with no `SpellInfoCorrections` entry; a stun does
+(`Unit::SetStunned` calls `CastStop`, and -207 has no stun). A stopped one tries again 16 s after its
+cast began (`EVENT_SUBMERGE` repeats on a cast that started). Window 67 had 147 Submerge casts, 137 of
+them under, giving back 57.5 burrower lives, 38.3 in phase 3 (`--subcasts`).
 
 **Phase 3.** The main tank chains `NextTankDefensive`. It needs its 120 s+ buttons there (Last Stand,
 Shield Wall, Divine Protection, Frenzied Regeneration, Survival Instincts, Icebound Fortitude), so in
@@ -1580,10 +1604,12 @@ personal burst is unrestricted.
 - A side tank's spike dodge leaves its patch (CR Bulwark 18.8 yd at 1:25.5), and its burrowers, off
   Permafrost under 80%, submerge back to full; with its rescue walks and the kites, window 66 had 81
   such submerges in phase 3 giving back 26.3M, 27 in P2b (10.4M) and 24 in P1c (9.0M), most 9-26 yd
-  off their patch. Nothing interrupts the 2 s Submerge (67322), though it can be, and one interrupted
-  doesn't try again for 16 s (its `EVENT_SUBMERGE` repeats on a cast that started).
-- A marked or dead side tank's pair goes to the other side tank, four in one frenzy: window 66 P2b
-  toc7 and toc26 lost it 5.6 and 5.1 s after a mark, toc5 3.1 s after the first death.
+  off their patch. Only a stun in reach stops one (**Submerge duty**), and a DK side tank carries none.
+- Outside the **stand-in** a dead side tank's pair goes to the other side tank, four in one frenzy,
+  which in phase 3 has no free tank to take it.
+- A late wave's burrower that went under in the submerge comes back at full as the next phase 1's first
+  wave lands: five for four slots, one side tank holds three (window 67 P1c: toc7, toc24, toc25 and
+  toc27, a DK side tank gripping the third, dead 4-15 s later).
 - In the fight the Demonic Circle goes down where the warlock stands, not at the centre.
 - Why CQ's 7:59.995 at-risk order put Shadow (21%) before Nightwarrior (13%) is not traced; a cold
   healer carrying Penetrating Cold itself reaches its assigned carrier late (CQ Angry 7:26.8).
@@ -1710,6 +1736,8 @@ personal burst is unrestricted.
 | `escort` | Heroic escort paladin: `walk`, `hold` (shadowing), `post` (at or to its post by the catch), `patch` (waiting by a boosted kiter's patch), `standby` (shadowing a kite with no other paladin's Hand), `none` |
 | `freedom` | `cast` while this paladin owes the kiter Hand of Freedom, `none` |
 | `interrupter` | `1` while the bot holds Shadow Strike duty, `0` once the cast ends |
+| `stunner` | `1` while the bot holds a burrower's Submerge duty, `0` once the cast ends |
+| `standin` | Heroic phase 2: the side the main tank holds for a dead or marked side tank, `-1` none. Per instance |
 | `pickup` | The pickup tank's step: `taunt` (off a non-tank or a bot side tank), `attack`, `stepout` (out of Permafrost), `hold` (no leg), `drag` (a leg to the anchor), `submerge` (a leg to the submerge spot), `prestep` (the step round him before a leg), `subhold` (submerge window, no leg to the spot or round a patch) |
 | `subspot` | The pickup tank at each submerge-spot search: `x,y,z rN` (N the patch clearance found with) or `none` |
 | `defensive` | What a side tank or the Swarm tank cast, `covered` (one running), `none`, or `kept` (a 120 s+ one held at 50%+ health) |
@@ -1896,6 +1924,12 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   within 12 yd of the other's; per tank death the most burrowers within 12 yd of one on it and the mean
   swing load (each on it 2 to the power of those near, a held pair 4) over the 10 s before, and its
   burrower melee then.
+- `--subcasts`: each burrower Submerge cast (67322) by phase, under (its 68394 inside 2.5 s) or stopped,
+  the duty's stuns cast at it inside its 2 s and the stun action's OK acts, the burrower lives the ones
+  under took back, and who held `stunner`.
+- `--standin`: each `standin` span with how it ended (`emerge`, `released`, `main dead`), the most
+  burrowers on the main tank and on the other side's tank, the main tank's lowest health and death inside
+  or 10 s after; runs of 3+ burrowers on one side tank while he was down.
 - `--threat`:
   - per surfaced window: his target by role, time from each emerge to a tank; his legs, runs of samples
     flagged moving of 2 yd or more start to stop, their yards and reversals past 120°; his median

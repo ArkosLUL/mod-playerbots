@@ -187,6 +187,9 @@ static AnubarakState const* GatherState(Player* bot)
         IsAnubarakEscort(botAI))
         return nullptr;
 
+    if (bot->GetGUID() == state->mainTank && BurrowerOn(bot, *state, state->mainTank))
+        return nullptr;
+
     return state;
 }
 

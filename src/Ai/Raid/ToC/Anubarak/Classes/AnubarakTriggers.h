@@ -75,6 +75,15 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakBurrowerCastingSubmergeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak burrower casting submerge";
+
+    AnubarakBurrowerCastingSubmergeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakLeechingSwarmOnTankTrigger : public Trigger
 {
 public:

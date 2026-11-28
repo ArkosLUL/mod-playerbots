@@ -148,6 +148,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Node<AnubarakOnPermafrostTrigger, AnubarakLeavePermafrostAction>(ACTION_EMERGENCY + 5);
 
     e.Node<AnubarakTankNeedsRescueTrigger, AnubarakTankRescueAction>(ACTION_EMERGENCY + 4);
+    e.Node<AnubarakBurrowerCastingSubmergeTrigger, AnubarakStunSubmergeAction>(ACTION_EMERGENCY + 3.1f);
     e.Node<AnubarakBurrowerCastingShadowStrikeTrigger, AnubarakInterruptShadowStrikeAction>(ACTION_EMERGENCY + 3);
 
     e.Node<AnubarakColdSelfSaveTrigger, AnubarakColdSelfSaveAction>(ACTION_EMERGENCY + 2);
@@ -245,7 +246,7 @@ void DefineAnubarak(EncounterBuilder& e)
             Family::SetBehind | Family::RearFlank | Family::CombatFormationMove | Family::Follow | Family::Charge,
             {"reach melee", "reach spell", "reach party member to heal", "anubarak melee burrower stand"});
     e.Block("anubarak hand reserve", Role::Any, AnubarakHandReserved, Family::Spell,
-            {"anubarak heal penetrating cold", "anubarak interrupt shadow strike"});
+            {"anubarak heal penetrating cold", "anubarak interrupt shadow strike", "anubarak stun burrower submerge"});
     e.Block("anubarak main tank scarab taunt guard", Role::Any, AnubarakMainTankLeavesScarabs, Family::Taunt);
     e.Block("anubarak redirect guard", Role::Any, AnubarakEngaged, 0,
             {"misdirection on main tank", "tricks of the trade", "tricks of the trade on main tank"});

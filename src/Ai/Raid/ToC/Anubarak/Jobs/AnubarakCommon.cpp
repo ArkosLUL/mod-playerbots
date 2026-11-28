@@ -18,6 +18,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Playerbots.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ToCData.h"
@@ -124,6 +125,19 @@ Creature* FindSphere(std::vector<Creature*> const& spheres, ObjectGuid guid)
 }
 
 bool AnyBurrower(Player* bot, AnubarakState const& state) { return !ResolveAlive(bot, state.burrowers).empty(); }
+
+bool BurrowerOn(Player* bot, AnubarakState const& state, ObjectGuid const& tank)
+{
+    if (tank.IsEmpty())
+        return false;
+
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+        if (Unit* victim = burrower->GetVictim();
+            victim && victim->GetGUID() == tank && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            return true;
+
+    return false;
+}
 
 bool OnFloor(Player* bot, Position const& raw, Position& valid)
 {
@@ -302,14 +316,40 @@ ObjectGuid PickupGuid(Player* bot, AnubarakState const& state)
     return FirstBotSideTank(bot, state.sideTanks);
 }
 
-Player* UsableSideTank(Player* bot, AnubarakState const& state, uint8 side)
+ObjectGuid SideHolderGuid(AnubarakState const& state, uint8 side)
 {
-    Player* tank = state.sideTanks[side].IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, state.sideTanks[side]);
+    return state.standIn.Get() == static_cast<int>(side) ? state.mainTank : state.sideTanks[side];
+}
+
+Player* UsableTank(Player* bot, AnubarakState const& state, ObjectGuid const& guid)
+{
+    Player* tank = guid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*bot, guid);
     if (!tank || !tank->IsAlive() || tank->HasAura(SPELL_MARK))
         return nullptr;
 
     bool const holdsHim = state.phaseValue != AnubarakPhase::Submerged && tank->GetGUID() == PickupGuid(bot, state);
     return holdsHim ? nullptr : tank;
+}
+
+Player* UsableSideTank(Player* bot, AnubarakState const& state, uint8 side)
+{
+    return UsableTank(bot, state, SideHolderGuid(state, side));
+}
+
+bool AnubarakSpellInReach(PlayerbotAI* botAI, Player* bot, Unit* target, char const* spell, float& stop)
+{
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+
+    if (!info || !info->RangeEntry || info->RangeEntry->ID == 1 || (info->RangeEntry->Flags & SPELL_RANGE_MELEE))
+    {
+        stop = CONTACT_DISTANCE;
+        return bot->IsWithinMeleeRange(target);
+    }
+
+    float const range = bot->GetSpellMaxRangeForTarget(target, info);
+    stop = std::max(range - ANUBARAK_SPELL_REACH_MARGIN, CONTACT_DISTANCE);
+    return bot->IsWithinCombatRange(target, range) && bot->IsWithinLOSInMap(target);
 }
 
 Creature* GetAnubarak(Player* bot)
@@ -401,7 +441,8 @@ int8 GetAnubarakBurrowerTankSide(Player* player)
         if (state->sideTanks[side] == player->GetGUID())
             return side;
 
-    return -1;
+    int const standIn = state->standIn.Get();
+    return standIn >= 0 && state->mainTank == player->GetGUID() ? static_cast<int8>(standIn) : -1;
 }
 
 bool IsAnubarakPickupTank(Player* bot)

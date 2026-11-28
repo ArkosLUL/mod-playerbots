@@ -15,6 +15,7 @@ bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool wai
 bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius, float seconds);
 
 Creature* GetAnubarakShadowStrikeDuty(Player* bot);
+Creature* GetAnubarakSubmergeDuty(Player* bot);
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target);
 
 std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state);

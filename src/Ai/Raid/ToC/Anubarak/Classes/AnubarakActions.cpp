@@ -40,7 +40,6 @@ namespace
 
 constexpr uint32 ANUBARAK_STALL_MS = 500;
 constexpr uint32 SPELL_CAT_FORM = 768;
-constexpr float ANUBARAK_RANGED_REACH_MARGIN = 2.0f;
 constexpr float ANUBARAK_BOOKED_TOLERANCE = 0.5f;
 constexpr float ANUBARAK_ESCORT_REAIM = 3.0f;
 constexpr float ANUBARAK_SIDE_SHOUT_REACH = 10.0f;
@@ -84,28 +83,12 @@ void BreakChannelPinningTheFeet(Player* bot)
         bot->InterruptNonMeleeSpells(true);
 }
 
-bool InSpellReach(PlayerbotAI* botAI, Player* bot, Unit* target, char const* spell, float& stop)
-{
-    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
-    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-
-    if (!info || !info->RangeEntry || info->RangeEntry->ID == 1 || (info->RangeEntry->Flags & SPELL_RANGE_MELEE))
-    {
-        stop = CONTACT_DISTANCE;
-        return bot->IsWithinMeleeRange(target);
-    }
-
-    float const range = bot->GetSpellMaxRangeForTarget(target, info);
-    stop = std::max(range - ANUBARAK_RANGED_REACH_MARGIN, CONTACT_DISTANCE);
-    return bot->IsWithinCombatRange(target, range) && bot->IsWithinLOSInMap(target);
-}
-
 bool TryClassTaunt(PlayerbotAI* botAI, Player* bot, Unit* target)
 {
     for (char const* taunt : CLASS_TAUNTS)
     {
         float stop = 0.0f;
-        if (botAI->CanCastSpell(taunt, target) && InSpellReach(botAI, bot, target, taunt, stop))
+        if (botAI->CanCastSpell(taunt, target) && AnubarakSpellInReach(botAI, bot, target, taunt, stop))
             return CastClassTaunt(botAI, target);
     }
 
@@ -126,7 +109,7 @@ bool TryBurrowerPickup(PlayerbotAI* botAI, Player* bot, AnubarakBurrowerPick con
     Creature* boss = GetAnubarak(bot);
     bool const bossOnRescue = boss && pick.rescue && boss->GetVictim() == pick.rescue;
     if (pick.rescue && pick.rescue != bot && !bossOnRescue && botAI->CanCastSpell("righteous defense", pick.rescue) &&
-        InSpellReach(botAI, bot, pick.rescue, "righteous defense", stop))
+        AnubarakSpellInReach(botAI, bot, pick.rescue, "righteous defense", stop))
     {
         if (TauntLands(pick.rescue, pick.rescueFar, swarm))
             return botAI->CastSpell("righteous defense", pick.rescue);
@@ -156,7 +139,7 @@ bool TryBurrowerPickup(PlayerbotAI* botAI, Player* bot, AnubarakBurrowerPick con
         if (gripOwed && std::strcmp(closer, "death grip") == 0)
             continue;
 
-        if (botAI->CanCastSpell(closer, pick.loose) && InSpellReach(botAI, bot, pick.loose, closer, stop))
+        if (botAI->CanCastSpell(closer, pick.loose) && AnubarakSpellInReach(botAI, bot, pick.loose, closer, stop))
             return botAI->CastSpell(closer, pick.loose);
     }
 
@@ -360,10 +343,17 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
         return false;
 
     float stop = 0.0f;
-    if (!InSpellReach(botAI, bot, caster, interrupt, stop))
+    if (!AnubarakSpellInReach(botAI, bot, caster, interrupt, stop))
         return MoveTo(caster, stop, MovementPriority::MOVEMENT_COMBAT);
 
     return botAI->CastSpell(interrupt, caster);
+}
+
+bool AnubarakStunSubmergeAction::Execute(Event /*event*/)
+{
+    Creature* caster = GetAnubarakSubmergeDuty(bot);
+    char const* stun = caster ? AnubarakReadyInterrupt(bot, caster) : nullptr;
+    return stun && botAI->CastSpell(stun, caster);
 }
 
 bool AnubarakTankDefensiveAction::Execute(Event /*event*/)
@@ -543,7 +533,7 @@ bool AnubarakBattleResSideTankAction::Execute(Event /*event*/)
         return false;
 
     if (bot->GetExactDist(dead) > ANUBARAK_BATTLE_RES_REACH || !bot->IsWithinLOSInMap(dead))
-        return !IsAnubarakDodgeHeld(botAI) && MoveTo(dead, ANUBARAK_BATTLE_RES_REACH - ANUBARAK_RANGED_REACH_MARGIN,
+        return !IsAnubarakDodgeHeld(botAI) && MoveTo(dead, ANUBARAK_BATTLE_RES_REACH - ANUBARAK_SPELL_REACH_MARGIN,
                                                      MovementPriority::MOVEMENT_COMBAT);
 
     return botAI->CastSpell("rebirth", dead);

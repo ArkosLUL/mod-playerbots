@@ -30,6 +30,39 @@ namespace
 {
 constexpr uint32 ANUBARAK_HUMAN_PICKUP_GRACE_MS = 5000;
 
+char const* const ANUBARAK_KICKS[] = {"kick", "pummel", "shield bash", "counterspell", "wind shear", "mind freeze"};
+char const* const ANUBARAK_STUNS[] = {"hammer of justice", "holy wrath", "shockwave", "concussion blow",
+                                      "bash",              "war stomp",  "shadowfury"};
+
+bool CastsStoppable(Creature* burrower)
+{
+    return burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE) ||
+           burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
+}
+
+Creature* DutyCaster(Player* bot, uint32 spellId, char const* key)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state)
+        return nullptr;
+
+    for (StrikeDuty const& duty : state->strikes)
+    {
+        if (duty.interrupter != bot->GetGUID())
+            continue;
+
+        Creature* caster = ResolveCreature(bot, duty.caster);
+        if (caster && caster->IsAlive() && caster->FindCurrentSpellBySpellId(spellId))
+        {
+            RaidObs::NoteDerived(bot, key, "1");
+            return caster;
+        }
+    }
+
+    RaidObs::NoteDerived(bot, key, "0");
+    return nullptr;
+}
+
 struct OwnerMemo
 {
     bool valid = false;
@@ -44,7 +77,7 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     std::vector<Creature*> casters;
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
-        if (burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE))
+        if (CastsStoppable(burrower))
             casters.push_back(burrower);
 
     if (casters.empty())
@@ -161,6 +194,7 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
     std::unordered_map<ObjectGuid, uint8>& owners = memo.owners;
     owners.clear();
 
+    ObjectGuid const holders[2] = {SideHolderGuid(state, 0), SideHolderGuid(state, 1)};
     bool usable[2];
     bool human[2];
     for (uint8 side = 0; side < 2; ++side)
@@ -180,10 +214,10 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
     {
         Unit* victim = burrower->GetVictim();
         ObjectGuid const victimGuid = victim ? victim->GetGUID() : ObjectGuid::Empty;
-        int8 const onSide = victimGuid.IsEmpty()            ? -1
-                            : victimGuid == state.sideTanks[0] ? 0
-                            : victimGuid == state.sideTanks[1] ? 1
-                                                               : -1;
+        int8 const onSide = victimGuid.IsEmpty()     ? -1
+                            : victimGuid == holders[0] ? 0
+                            : victimGuid == holders[1] ? 1
+                                                       : -1;
         if (onSide >= 0 && usable[onSide])
             onTank[onSide].push_back(burrower);
         else
@@ -414,28 +448,9 @@ void RefreshStrikeDuties(Player* bot, AnubarakState* state)
     }
 }
 
-Creature* GetAnubarakShadowStrikeDuty(Player* bot)
-{
-    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    if (!state)
-        return nullptr;
+Creature* GetAnubarakShadowStrikeDuty(Player* bot) { return DutyCaster(bot, SPELL_SHADOW_STRIKE, "anub.interrupter"); }
 
-    for (StrikeDuty const& duty : state->strikes)
-    {
-        if (duty.interrupter != bot->GetGUID())
-            continue;
-
-        Creature* caster = ResolveCreature(bot, duty.caster);
-        if (caster && caster->IsAlive() && caster->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE))
-        {
-            RaidObs::NoteDerived(bot, "anub.interrupter", "1");
-            return caster;
-        }
-    }
-
-    RaidObs::NoteDerived(bot, "anub.interrupter", "0");
-    return nullptr;
-}
+Creature* GetAnubarakSubmergeDuty(Player* bot) { return DutyCaster(bot, SPELL_BURROWER_SUBMERGE, "anub.stunner"); }
 
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target)
 {
@@ -446,14 +461,18 @@ char const* AnubarakReadyInterrupt(Player* bot, Unit* target)
     if (!botAI)
         return nullptr;
 
-    static char const* const interrupts[] = {"kick",       "pummel",          "shield bash", "counterspell",
-                                             "wind shear", "mind freeze",     "hammer of justice", "holy wrath",
-                                             "shockwave",  "concussion blow", "bash",        "war stomp",
-                                             "shadowfury"};
+    bool const submerge = target->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE) != nullptr;
+    if (!submerge)
+        for (char const* kick : ANUBARAK_KICKS)
+            if (botAI->CanCastSpell(kick, target))
+                return kick;
 
-    for (char const* interrupt : interrupts)
-        if (botAI->CanCastSpell(interrupt, target))
-            return interrupt;
+    for (char const* stun : ANUBARAK_STUNS)
+    {
+        float stop = 0.0f;
+        if (botAI->CanCastSpell(stun, target) && (!submerge || AnubarakSpellInReach(botAI, bot, target, stun, stop)))
+            return stun;
+    }
 
     return nullptr;
 }

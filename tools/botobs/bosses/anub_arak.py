@@ -491,7 +491,7 @@ READ_KEYS = ("toc.progress", "anub.phase", "anub.patch0", "anub.patch1", "anub.s
              "anub.gather", "anub.spot0", "anub.spot1", "anub.hstand", "anub.kitemove", "anub.kitepath",
              "anub.kitepred", "anub.relay", "anub.subspot", "anub.saoe", "anub.hbehind", "anub.swarmheal",
              "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura",
-             "anub.lateleft")
+             "anub.lateleft", "anub.standin", "anub.stunner")
 SPOT_KEYS = ("anub.spot0", "anub.spot1")
 
 # Read from the source so a retune shows up here without a second edit.
@@ -623,6 +623,15 @@ FRENZY_NEAR_CAP = 3
 FRENZY_DEATH_MS = 10000
 FRENZY_HELD_YD = 7.0
 FRENZY_SPACING_BANDS = (8.0, 10.0, 12.0, 14.0, 16.0, 20.0)
+SUBMERGE_CAST = 67322
+SUBMERGE_UNDER = 68394
+SUBMERGE_CAST_MS = 2000
+SUBMERGE_UNDER_MS = 2500
+SUBMERGE_STUNS = frozenset({"Hammer of Justice", "Holy Wrath", "Shockwave", "Concussion Blow", "Bash", "War Stomp",
+                            "Shadowfury"})
+SUBMERGE_STUN_ACTION = "anubarak stun burrower submerge"
+STANDIN = "anub.standin"
+STANDIN_AFTER_MS = 10000
 # a kiter's move targets jumping FLIP_YD or more and back FLIP_COUNT times inside FLIP_MS: two walks
 # cancelling each other out
 FLIP_YD = 5.0
@@ -5463,6 +5472,124 @@ def show_frenzy(trace: Trace, samples: Samples | None = None) -> None:
         job = "main" if row["side"] is None else f"side {row['side']}"
         print(f"    {clock(row['t'])} {trace.name(row['guid']):14} {job:6} {row['phase']:5} most {row['most']},"
               f" load {row['load']:.1f}, {row['taken'] / 1000:.1f}k")
+
+
+def submerge_casts(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Each burrower's Submerge cast: its phase, its health then, `under` when the same burrower cast
+    SUBMERGE_UNDER inside SUBMERGE_UNDER_MS, the roster's SUBMERGE_STUNS cast at it inside SUBMERGE_CAST_MS
+    as `(caster, spell)`, and the OK SUBMERGE_STUN_ACTION acts inside that window."""
+    samples = samples or Samples(trace)
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    spans = phase_spans(trace)
+    casts = trace.of("cast")
+    unders: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in casts:
+        if rec.get("sp") == SUBMERGE_UNDER and rec.get("s") in burrowers:
+            unders[rec["s"]].append(rec["t"])
+    stuns = [rec for rec in casts
+             if rec.get("s") in trace.roles and trace.spells.get(rec.get("sp")) in SUBMERGE_STUNS]
+    acts = [rec["t"] for rec in trace.of("act") if rec.get("a") == SUBMERGE_STUN_ACTION and rec.get("vd") == "OK"]
+    out = []
+    for rec in casts:
+        guid, when = rec.get("s"), rec["t"]
+        if rec.get("sp") != SUBMERGE_CAST or guid not in burrowers:
+            continue
+        out.append({"t": when, "guid": guid, "phase": phase_at(spans, when), "hp": health(samples, guid, when),
+                    "under": any(when <= at <= when + SUBMERGE_UNDER_MS for at in unders[guid]),
+                    "stuns": [(stun["s"], trace.spells[stun["sp"]]) for stun in stuns
+                              if stun.get("tgt") == guid and when <= stun["t"] <= when + SUBMERGE_CAST_MS],
+                    "acts": sum(1 for at in acts if when <= at <= when + SUBMERGE_CAST_MS)})
+    return out
+
+
+def show_subcasts(trace: Trace, samples: Samples | None = None) -> None:
+    samples = samples or Samples(trace)
+    print("\nBURROWER SUBMERGE CASTS")
+    rows = submerge_casts(trace, samples)
+    phases: dict[str, list[dict]] = {}
+    for row in rows:
+        phases.setdefault(row["phase"], []).append(row)
+    print(f"  per phase the Submerge casts ({SUBMERGE_CAST}), those that went under ({SUBMERGE_UNDER} inside"
+          f" {SUBMERGE_UNDER_MS / 1000:.1f} s), those stopped,\n  those with a stun cast at it inside its"
+          f" {SUBMERGE_CAST_MS / 1000:.0f} s, the `{SUBMERGE_STUN_ACTION}` acts then and the burrower lives\n"
+          "  the ones under took back:" + ("".join(
+              f"\n    {label:5} {len(group)} cast, {sum(row['under'] for row in group)} under,"
+              f" {sum(not row['under'] for row in group)} stopped, {sum(bool(row['stuns']) for row in group)} stunned,"
+              f" {sum(row['acts'] for row in group)} act(s),"
+              f" {sum((100.0 - (row['hp'] or 100.0)) / 100.0 for row in group if row['under']):.1f} back"
+              for label, group in phases.items()) or " none"))
+    held = sorted({trace.name(guid) for guid, counts in value_counts(trace, "anub.stunner").items()
+                   if counts.get("1")})
+    print(f"  ever held Submerge stun duty: {', '.join(held) if held else 'nobody'}")
+    print("  each cast: when, phase, burrower, its health, under or stopped, the stuns cast at it:"
+          + ("" if rows else " none"))
+    for row in rows:
+        hp = f"{row['hp']:.0f}%" if row["hp"] is not None else "-"
+        stuns = ", ".join(f"{trace.name(caster)} {spell}" for caster, spell in row["stuns"]) or "none"
+        print(f"    {clock(row['t'])} {row['phase']:5} {short(trace, row['guid']):6} {hp:>4}"
+              f" {'under' if row['under'] else 'stopped'}; stuns {stuns}")
+
+
+def standin_spans(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Each STANDIN span holding a side: the side, how it ended (`emerge` with the phase changed, `main dead`,
+    `pull end`, else `released`), the most burrowers on the main tank and on the other side's holder, the main
+    tank's lowest health and its death inside the span or STANDIN_AFTER_MS after."""
+    samples = samples or Samples(trace)
+    end = pull_end(trace)
+    main = main_tank(trace, samples)
+    spans = phase_spans(trace)
+    sides = side_spans(trace)
+    frames = burrower_frames(trace, samples)
+    deaths = [death["t"] for death in combat_deaths(trace) if death.get("g") == main]
+    out = []
+    for value, start, stop in latch_spans(trace, STANDIN, end):
+        if value not in ("0", "1"):
+            continue
+        side = int(value)
+        on_main = on_other = 0
+        for when, rows in frames:
+            if not start <= when < stop:
+                continue
+            other = as_guid(held_at(sides[1 - side], when))
+            on_main = max(on_main, sum(1 for row in rows if main and row[7] == main))
+            on_other = max(on_other, sum(1 for row in rows if other and row[7] == other))
+        lows = [row[5] for row in samples.between(main, start, stop) if len(row) > 5] if main else []
+        died = next((at for at in deaths if start <= at <= stop + STANDIN_AFTER_MS), None)
+        if stop >= end:
+            ended = "pull end"
+        elif phase_at(spans, stop) != phase_at(spans, start):
+            ended = "emerge"
+        elif died is not None and died <= stop:
+            ended = "main dead"
+        else:
+            ended = "released"
+        out.append({"side": side, "start": start, "stop": stop, "phase": phase_at(spans, start),
+                    "ended": ended, "main": main, "on_main": on_main, "on_other": on_other,
+                    "low": min(lows) if lows else None, "died": died})
+    return out
+
+
+def show_standin(trace: Trace, samples: Samples | None = None) -> None:
+    samples = samples or Samples(trace)
+    print("\nSTAND-IN")
+    rows = standin_spans(trace, samples)
+    print(f"  each {STANDIN} span, the main tank holding a marked or dead side tank's side while he was down: its"
+          " phase, start,\n  side and length, how it ended, the most burrowers on the main tank and on the other"
+          " side's tank, the main tank's\n  lowest health and its death inside or within"
+          f" {STANDIN_AFTER_MS / 1000:.0f} s after:" + ("" if rows else " none"))
+    for row in rows:
+        low = f"{row['low']:.0f}%" if row["low"] is not None else "-"
+        fate = f"dead {clock(row['died'])}" if row["died"] is not None else "alive"
+        length = (row["stop"] - row["start"]) / 1000
+        main = trace.name(row["main"]) if row["main"] else "-"
+        print(f"    {row['phase']:5} {clock(row['start'])}  side {row['side']}  {length:5.1f} s  {row['ended']:9}"
+              f" {main} most {row['on_main']}, other side most {row['on_other']}, low {low}, {fate}")
+    spans = phase_spans(trace)
+    down = [run for run in side_tank_crowds(trace, samples)
+            if phase_at(spans, run["start"]).startswith("P2")]
+    print(f"  {TANK_CROWD} or more burrowers on one side tank while he was down: "
+          + (", ".join(f"{clock(run['start'])}-{clock(run['stop'])} {trace.name(run['tank'])} {run['peak']}"
+                       for run in down) or "none"))
 
 
 def burrower_side(samples: Samples, owned, guid: int, when: int) -> int | None:
@@ -10716,6 +10843,12 @@ SECTIONS = (
     ("frenzy", "Spider Frenzy: the gaps between a burrower's landed melee hits on a tank by the burrowers within"
      " 12 yd of it, the side tanks' yards apart against their burrowers within 12 yd of each other, and per tank"
      " death the most burrowers near one on it and its swing load over the 10 s before", show_frenzy),
+    ("subcasts", "each burrower Submerge cast: per phase the casts, those that went under, those stopped and"
+     " stunned, the stun action's acts and the burrower lives taken back; anub.stunner holders; per cast its"
+     " health, outcome and the stuns cast at it", show_subcasts),
+    ("standin", "each anub.standin span, the main tank holding a marked or dead side tank's side while he was"
+     " down: how it ended, the burrowers on the main tank and the other side's tank, the main tank's lowest health"
+     " and death; 3 or more burrowers on one side tank while he was down", show_standin),
     ("dps", "per phase and DPS role: target kind share, moving share, yards walked by move order, damage by"
      " target kind; his health lost per phase 1, flagged under 20 percent; anub.push with the submerge drag after"
      " it; anub.dps rows per role; each anub.dside group per wave and melee walks across the midline between the"
