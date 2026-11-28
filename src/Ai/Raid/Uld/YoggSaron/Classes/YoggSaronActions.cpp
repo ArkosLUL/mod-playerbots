@@ -506,21 +506,15 @@ bool YoggSaronPetGuardAction::Execute(Event /*event*/)
         {
             Unhush(pet);
 
-            if (petLeftover && victim != petLeftover && pet->AI())
+            if (petLeftover && victim != petLeftover)
             {
-                if (CharmInfo* charm = pet->GetCharmInfo())
-                    charm->SetIsCommandAttack(true);
-
-                pet->AI()->AttackStart(petLeftover);
-                sent = true;
+                CommandPetAttack(pet, petLeftover);
+                sent = sent || pet->GetVictim() == petLeftover;
             }
-            else if (petYogg && victim != petYogg && pet->AI())
+            else if (petYogg && victim != petYogg)
             {
-                if (CharmInfo* charm = pet->GetCharmInfo())
-                    charm->SetIsCommandAttack(true);
-
-                pet->AI()->AttackStart(petYogg);
-                onYogg = true;
+                CommandPetAttack(pet, petYogg);
+                onYogg = onYogg || pet->GetVictim() == petYogg;
             }
             else if (!petLeftover && pet->IsPet() && pet->AI() && YoggSaronPetLeftoverSpent(botAI, victim))
             {

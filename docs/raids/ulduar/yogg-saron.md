@@ -917,9 +917,11 @@ the pull. Before it, pets kept whatever victim they latched onto: window 63's sp
 combat reach), ~4 yd from the melee spot; an imp or Water Elemental casts from where it stands. So the
 send waits while a swinging Crusher stands within 25 yd of that back point or, for a pet already in his
 melee range, of the pet (window 63: 2 of 26 leftover Crushers, dead by +19 s). By a Crusher, Yogg is the
-`elsewhere` after a leftover, ahead of the owner's target (`yogg.petguard` `yogg`). With Thorim the pets
-keep their owner's Guardian, which can die. `--phase3` `proper pets to 12%`: pet-seconds by target (Yogg,
-Guardian, a leftover by name, none).
+`elsewhere` after a leftover, ahead of the owner's target (`yogg.petguard` `yogg`). This send and the
+leftover's stop the pet first (`CommandPetAttack`): `PetAI::CanAttack` moves a pet off a live victim
+only to its owner's selection, for a ranged owner a Guardian. With Thorim the pets keep their owner's
+Guardian, which can die. `--phase3` `proper pets to 12%`: pet-seconds by target (Yogg, Guardian, a
+leftover by name, none).
 
 **For ranged and healers the reach itself is the hazard.** The tentacle's melee range on a player is
 `CombatReach` 8 + 1.5 + 4/3 = **10.83 yd**, no leeway since it never moves. Inside it a ranged bot hits it

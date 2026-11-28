@@ -180,3 +180,10 @@ leftovers under 40% before the first heal (r41); `yogg.petguard` `yogg` rows in 
 12% crossed earlier than window 63's full-melee median (~146 s without a lane leftover, ~160 s with). Guards:
 Crush cones aimed at pets (`--crush`) not up, beacon draggers' pets hit (`--phase3` `on their pets at the
 mark`) not up, lane leftovers under 40% still killed before the first heal.
+
+**Review fix.** `AttackStart` with `IsCommandAttack` set never moves a non-passive pet off a live victim to a
+unit its owner hasn't selected (`PetAI::CanAttack`), so the Yogg send failed for every pet on a Guardian or
+Corruptor under a ranged owner, and so did the older leftover send (window 63: 62 pet-s on the owner's
+Guardian while its `yogg.petguard` read `leftover` and a Corruptor lived). Both sends
+now go through `CommandPetAttack`, which stops the pet first; `leftover` and `yogg` note only a pet that
+took the target.
