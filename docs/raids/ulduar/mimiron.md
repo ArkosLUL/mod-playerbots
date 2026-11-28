@@ -260,11 +260,11 @@ reach at the blast; a model of the fan (band and floor only, healers where they 
 straight-away sweeps 39% and the best band spot ~29%. `GetMimironPhase2BombLean` starts a melee or
 tank's band sweep from the bearing to the living healers' centre, snapped to the fan's 22.5° steps so
 it tries the same bearings in a new order and finds a band spot exactly when the plain sweep does
-(modelled 39% → 31%; measured 47% → 42% of melee and tanks at the second blast, capped by the
-healers' seats, hence [their spread](#rapid-burst-and-hand-pulse-are-60-cones)); noted `frostbomb
-lean`. The fire resweep keeps it, the far pass ignores it, and the unscreened sweep keeps its own-side
-start, noted plain `frostbomb`. Far escapes (a third of them) were 60% out of reach and held 28 of 64
-deaths.
+(modelled 39% → 31%; measured, a window's melee and tanks out of every healer's reach at the second
+blast 99 → 102 while those inside 30 yd of it went 211 → 244, capped by the healers' seats, hence
+[their spread](#rapid-burst-and-hand-pulse-are-60-cones)); noted `frostbomb lean`. The fire resweep
+keeps it, the far pass ignores it, and the unscreened sweep keeps its own-side start, noted plain
+`frostbomb`. Far escapes (a third of them) were 60% out of reach and held 28 of 64 deaths.
 
 ## The dodge ladder and the movement lock
 

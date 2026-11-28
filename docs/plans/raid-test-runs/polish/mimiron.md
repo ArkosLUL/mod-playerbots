@@ -89,7 +89,7 @@ carries into the wedge; P3 Water Spray where fire bots crowd the melee; P4 mines
 - r34: a P4 bomb escape from 18 yd or more off the MK II refuses a leg passing within it (`shock`); held
   (legs into the reach 158 → 27, Shock Blast hits on them 7 → 0).
 - r35: a P2 melee or tank's band sweep starts from the bearing to the healers' centre (`frostbomb lean`,
-  Q17); ran (139 lean escapes), no effect (out of reach 47% → 42%, storm melee deaths 17 → 20); kept
+  Q17); ran (139 lean escapes), no effect (out of reach 99 → 102, storm melee deaths 17 → 20); kept
   under Q18.
 - r36: P2 healers spread across the 18 yd front row like P4's (Q18, `MimironHardModeWedgeIndex` for every
   `hmwedge`); pending.
@@ -189,8 +189,8 @@ The other 21 were 0-7. Before Berserk: P4 92 (A 25, B 51, C 16), P2 51 (A 10, B 
 **Stop rules:** not polished (hard-mode kills A 9, B 6, C 10). P2 stuck, waived for this round (Q18).
 
 **Verdict on r35: ran, no effect; kept under Q18.** 139 `frostbomb lean ok` escapes over 25 second bombs.
-Melee and tanks out of every healer's reach at the blast 102 of 244 inside 30 yd (A 40/77, B 29/77, C
-33/90), against 99 of 211 in 66 (A 25, B 29, C 45): 47% → 42%, short of the ~85 modelled. Melee and tank
+Melee and tanks out of every healer's reach at the blast 102 (A 40, B 29, C 33), against 99 in 66 (A
+25, B 29, C 45), short of the ~85 modelled; inside 30 yd 244 (A 77, B 77, C 90) against 211. Melee and tank
 deaths in the 16 s from it 17 → 20 (A 11 → 6, B 4 → 4, C 2 → 10; Rapid Burst 15, Heat Wave 3, Frost Bomb
 2); P2 melee Rapid Burst 19 → 19. Costs: `frostbomb far` sweeps 75 → 83, other-clump legs 31 → 33, clump
 gap under 60° 6/19 → 10/22, blast hits 2 (uld27, see Watch).
@@ -216,7 +216,7 @@ wedge spreads its healers the same way); normal mode keeps its `ring`.
 doc: § "Healers take the wedge's front row, spread across it", the lean's measured result, `--bomb`.
 
 **Next window:** second-bomb healer seats near −60, −20, +20, +60 at 18-19 yd; melee and tanks out of
-every healer's reach at the blast under 102 of ~244 (model 31 with healers on their slots; expect
+every healer's reach at the blast under 102 of ~280 (model 31 with healers on their slots; expect
 40-60); melee and tank deaths in the 16 s from it under 20; P2 melee Rapid Burst under 19; P2 healer
 deaths under 12 (Rapid Burst 7). Costs to watch: Frost Bomb blast hits on healers (now 6 yd nearer
 VX-001), P2 healer Flames deaths (3), ranged out of VX-001's reach at the blast.

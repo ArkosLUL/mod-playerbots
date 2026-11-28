@@ -1081,8 +1081,8 @@ def show_bomb(trace: Trace) -> None:
           f" whose band sweep started from the bearing to the healers' centre, and a bot is out of reach with no"
           f" other healer at {DRY_MANA_PCT:.0f}% mana"
           f" within {HEAL_REACH} yd; a healer's seat is its bearing in deg off the hmwedge slots' mean bearing"
-          f" round VX-001 @ its yards off VX-001; a leg into the MK II's Shock Blast reach is a phase 4 escape leg that starts"
-          f" {SHOCK_REACH:.0f} yd or more off the MK II and passes within {SHOCK_REACH:.0f} yd of it, and a hit on it"
+          f" round VX-001 @ its yards off VX-001; a leg into the MK II's Shock Blast reach is a phase 4 escape leg"
+          f" that starts {SHOCK_REACH:.0f} yd or more off the MK II and passes within {SHOCK_REACH:.0f} yd of it, and a hit on it"
           f" a Shock Blast within {SHOCK_LEG_MS // 1000} s of the leg")
 
 
