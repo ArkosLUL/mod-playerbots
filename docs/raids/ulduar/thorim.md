@@ -898,10 +898,10 @@ strikes, spells, buffs, defensives and the slows still go out; `AttackStop` keep
 target`, and the swap's taunt goes through `DoSpecificAction`, which no multiplier sees. It needs no
 threat of its own: `Spell::EffectTaunt` matches the taunter to the highest threat. Only a parried white
 swing [hastens him](#only-the-covered-slot-moves): holding the swings cut parry-cut gaps with no ring melee
-in his front half from 4.4% to 2.5% (24 and 23 hard-mode pulls). **Holding the weapon strikes too only
-cost damage:** Thorim's health lost per second fell from 0.466 to 0.433 %/s with warrior and bear tanks
-and from 0.460 to 0.441 with paladin and bear, while paladin and DK tanks, whose spells still went out,
-held 0.500-0.507.
+in his front half from 4.4% to 2.5% (24 and 23 hard-mode pulls). **Holding the weapon strikes too bought
+nothing and, in its one window, fit a damage loss:** Thorim's health lost per second fell from 0.466 to
+0.433 %/s with warrior and bear tanks and from 0.460 to 0.441 with paladin and bear, while paladin and DK
+tanks, whose spells still went out, held 0.500-0.507.
 
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
