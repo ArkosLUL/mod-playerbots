@@ -104,10 +104,8 @@ void ClockWorm(Unit* worm, WormRead& read, WormSlotClock& clock, uint32 now)
         clock.spewDelayMs = delayMs;
     };
 
-    if (fresh)
+    if (fresh || (clock.submerged && !read.submerged))
         markSpew(WORM_SPEW_FIRST_MS);
-    else if (clock.submerged && !read.submerged)
-        markSpew(0);
     if (read.spewing && !clock.spewing)
         markSpew(WORM_SPEW_REPEAT_MS);
 

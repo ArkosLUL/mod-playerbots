@@ -257,9 +257,9 @@ Where each boss turns hostile (`trial_of_the_crusader.h` `Locs[]`, `FactionChamp
 
 | Arrival | Release point | Engage |
 |---|---|---|
-| Gormok | `Locs[1]` (563.9, 178.4), the gate front | forced: `AttackStart(SelectNearestTarget(200))` 10 s after his summon, 46 s from the first gossip, 11 s on a retry |
-| Dreadscale (mobile), Acidmaw (stationary) | `Locs[2]` (575.7, 171.5), `Locs[3]` (549.9, 171.5) | forced, 17.5 s after Gormok dies; heroic on the 150 s timer |
-| Icehowl | `Locs[1]` | forced, 15.5 s after the second worm dies |
+| Gormok | `Locs[1]` (563.9, 178.4), the gate front | forced: `AttackStart(SelectNearestTarget(200))` 11.35 s after his summon, 49.65 s from the first gossip, 24.15 s on a retry |
+| Dreadscale (mobile), Acidmaw (stationary) | `Locs[2]` (575.7, 171.5), `Locs[3]` (549.9, 171.5) | forced, 14.8 s after Gormok dies; heroic on the 150 s timer |
+| Icehowl | `Locs[1]` | forced, 11.3 s after the second worm dies |
 | Jaraxxus | (563.7, 129.6), 10 yd south of `Locs[4]` | forced, 71.8 s from the gossip. A wipe respawns him on `Locs[4]` chained and unattackable; the retry gossip frees him with a forced attack at once |
 | Faction Champions | `FactionChampionLoc[10..19]`, x 520-536 for an Alliance raid, mirrored about `Locs[4]` x for Horde | proximity, from 4 s after the jump; the first engaged pulls all (`TYPE_FACTION_CHAMPIONS_START`) |
 | Twins | Fjola `Locs[9]` (585.5, 170), Eydis `Locs[10]` (545.5, 170), 6 yd up | proximity, from 25.5 s after the gossip |
@@ -271,10 +271,10 @@ Where each boss turns hostile (`trial_of_the_crusader.h` `Locs[]`, `FactionChamp
   traces each boss turned hostile within 1-3 yd of its point, the raid waited 37-70 yd off, and
   Gormok, Dreadscale and Icehowl opened on non-tanks, Icehowl twice on a Stoneskin Totem.
 - **Proximity** is `Creature::GetAggroRange`: `detection_range` 20 plus the level gap, so 23 yd from
-  83 against 80, 3D centre to centre.
+  83 against 80 and 20 from the level-80 champions, 3D centre to centre.
 - **Barrett** is summoned per stage (core #28136) at (559.2, 90.6): 34816 Beasts, 35909 heroic
   Beasts, 35035 Jaraxxus, 35766 champions, 35770 twins, 35771 Anub'arak. "We are ready!" drops
-  `UNIT_NPC_FLAG_GOSSIP`, walks him out and despawns him. The next comes at the done scene (7.7 s
+  `UNIT_NPC_FLAG_GOSSIP`, walks him out and despawns him. The next comes at the done scene (9 s
   after the Beasts, 50.5 s after Jaraxxus, 2.5 s after the champions and twins) and on a wipe's
   `InstanceCleanup`. So no Barrett gossip spans the encounter, walk-ins included, and the gap after
   a kill.
@@ -282,7 +282,7 @@ Where each boss turns hostile (`trial_of_the_crusader.h` `Locs[]`, `FactionChamp
   every other bearing. Anub'arak's room is navprobe-clean with `--nav 0x09` at 22 and 30 yd round
   `ANUBARAK_ROOM_CENTER` and at its tank side points.
 - Players drop combat 1-3 s after a beast dies (a drink lands 1.6 s after the worms in a 2026-10-17
-  25N trace), so the worms leave about 15 s to stage and Icehowl about 13. A live Slime Pool keeps
+  25N trace), so the worms leave about 13 s to stage and Icehowl about 9. A live Slime Pool keeps
   `IsInCombat` up far longer ([pitfalls.md](../../engine/pitfalls.md)).
 
 **Window** (`RaidWide/ToCStagingHelpers`, read once per instance per ms), with nothing live:
@@ -339,7 +339,8 @@ within 3 yd, else the raw stand; park within 1 yd, walk back past 2.5.
     healers and ranged on a 3 yd lattice 21 yd north (edge 15), the no-spread stack. A human main
     tank gets no stand, and no bot takes it.
 - **Proximity arrivals**: nobody inside 28 yd (23 + 5) of a boss or landing slot, so the pull stays
-  with the player.
+  with the player. One `PROXIMITY_AGGRO` serves all, so the level-80 champions' stands keep 3 yd
+  more than their 20 yd needs.
   - Champions: bot tanks (`tank`, forced) on the line from the landing centroid to `ARENA_CENTER`,
     at the first 0.5 yd step 25.5+ yd (23 + the 2.5 yd unpark) from every slot, extras 3 yd to
     alternate sides; non-tank DK bots knowing Death Grip (`grip`) 54 yd out on it, the grip chain's
@@ -387,7 +388,7 @@ reads it, never inside `IsActive`. Rules (`ToCStagingDefinition.cpp`):
 Wild rank 4 (49071, nature) are `APPLY_AREA_AURA_RAID` + `MOD_RESISTANCE_EXCLUSIVE` 130: one holder
 per school covers the raid. A spell of several schools resists by the lowest
 (`Unit::GetResistance(SpellSchoolMask)`), so Fel Lightning (fire + nature) needs both. 130 against
-a level 83 caster averages 20%.
+a level 83 caster averages 20%, against the level-80 champions 25% (`GetEffectiveResistChance`).
 
 | Encounter | Magic damage by school |
 |---|---|

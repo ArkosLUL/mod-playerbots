@@ -26,6 +26,7 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 
@@ -353,8 +354,9 @@ BreathSpread ReadBreathSpread(PlayerbotAI* botAI, Unit* icehowl, IcehowlBreathSt
     if (IcehowlChargeLatched(botAI, start, end))
         return BreathSpread::Off;
 
-    if (IsIcehowlStaggered(icehowl))
-        return BreathSpread::Daze;
+    if (Aura const* daze = icehowl->GetAura(SPELL_STAGGERED_DAZE))
+        if (daze->GetDuration() > ICEHOWL_SPREAD_DAZE_LEAD_MS)
+            return BreathSpread::Daze;
 
     victim = icehowl->GetVictim();
     if (!victim || !victim->ToPlayer())

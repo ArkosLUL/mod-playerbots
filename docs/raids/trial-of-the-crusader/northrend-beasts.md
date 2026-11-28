@@ -6,14 +6,14 @@ Mechanics from `boss_northrend_beasts.cpp`, `instance_trial_of_the_crusader.cpp`
 
 ## Stages
 
-- **Normal is kill-driven.** 2.5 s after Gormok dies the worms' scene starts, and they attack 15 s
-  into it; 2.5 s after the second worm dies Icehowl's does, and he attacks 13 s into it. Nothing is in
+- **Normal is kill-driven.** Gormok's death starts the worms' scene at once, and they attack 14.8 s
+  into it; the second worm's death starts Icehowl's, and he attacks 11.3 s into it. Nothing is in
   combat during a walk-in, so `ToCEncounterIsLive` drops between beasts.
-- **Heroic runs on timers**, counted from the intro's end (stage 1): Gormok attacks at 11 s, the worms
-  at 165 s (scene at 150), Icehowl at 353 s (scene at 340), and Berserk 26662 lands on every live
-  beast at 520 s. A kill before its timer reschedules that scene 2.5 s out; a timer that fires first
-  stops the kill from summoning. So a slow stage overlaps the next beast, and the tank model has to
-  hold Gormok with the worms, or the worms with Icehowl.
+- **Heroic runs on timers**, counted from Gormok's attack, 24.15 s after the intro's end (stage 1):
+  the worms at 164.8 s (scene at 150), Icehowl at 351.3 s (scene at 340), and Berserk 26662 lands on
+  every live beast at 520 s. A kill before its timer starts that scene at once; a timer that fires
+  first stops the kill from summoning. So a slow stage overlaps the next beast, and the tank model
+  has to hold Gormok with the worms, or the worms with Icehowl.
 - Stage 2 is set only once all three are dead.
 - All four beasts carry `CREATURE_FLAG_EXTRA_OBEYS_TAUNT_DIMINISHING_RETURNS` (0x80000): repeated
   taunts on one beast diminish.
@@ -28,7 +28,7 @@ map 649.
 
 - **Beasts.** Gormok, Dreadscale and Acidmaw by `GetGuidData` 5, 6, 7; Icehowl by entry within 200 yd
   of the reading bot (his script slot, 8, only the gate and staging read), his guid cached while it resolves and re-searched at most once a second
-  (he walks in for 10 s first). Engaged = alive and in combat. The mask of engaged beasts,
+  (he walks in for 11.3 s first). Engaged = alive and in combat. The mask of engaged beasts,
   1 Gormok, 2 a worm, 4 Icehowl, is `nb.stage`.
 - **Worm form** by native display id (`IsWormMobile`; Submerge's transform shows an invisible
   model). Under ground (`IsWormSubmerged`, `NOT_SELECTABLE`) a worm reads the form it comes up in:
@@ -98,19 +98,19 @@ reaches past 46 yd everywhere.
 Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so melee stand within
 13.3 yd of his centre, at about 11.3 on 2026-11-09.
 
-- **Impale** (66331 / 67477 / 67478 / 67479) on his victim every 9-10 s (2.5 s retries while
-  disarmed). Stacks to 10; duration 30 / 40 / 30 / 45 s, refreshed by every application, so stacks
-  never decay while tanking and drop all at once a full duration after the last hit. Bleed per stack
-  per 2 s: 1.4-1.8k / 2.2-2.8k / 2.6-3.4k / 3.9-5.1k. **A taunter still carrying Impale resumes from
-  its stacks**, so a swap resets nothing until the taunter's has expired — at that cadence the holder
-  is at ~3 stacks on 10-man and 4-5 on 25-man by then.
-- **Staggering Stomp**, first at 15 s then every 20-25 s: the script casts 67648, the 10H member of
+- **Impale** (66331 / 67477 / 67478 / 67479) on his victim at 11 s, then every 11 s (2.5 s retries
+  while disarmed). Stacks to 10; duration 30 / 40 / 30 / 45 s, refreshed by every application, so
+  stacks never decay while tanking and drop all at once a full duration after the last hit. Bleed per
+  stack per 2 s: 1.4-1.8k / 2.2-2.8k / 2.6-3.4k / 3.9-5.1k. **A taunter still carrying Impale resumes
+  from its stacks**, so a swap resets nothing until the taunter's has expired — at that cadence the
+  holder is at ~3 stacks on 10-man and ~4 on 25-man by then.
+- **Staggering Stomp**, first at 16 s then every 21 s: the script casts 67648, the 10H member of
   row 66330 / 67647 / 67648 / 67649, which remaps like any other. 0.5 s cast, 15 yd damage and a 20 yd
   8 s school lockout, both centre to centre. Melee eat it; casters stand past 20 yd.
 - **Snobold Vassals** (34800): four on his seats on every difficulty (`vehicle_template_accessory`).
-  Every 16-24 s he takes one in hand and 2.5 s later seats it on a random alive player, any role, not
-  mounted, on a vehicle or carrying one already, stacking Rising Anger 66636 on himself (+15% damage
-  each). The rider carries Snobolled! 66406 from 1.5 s after (removed when the snobold dies) and takes
+  At 21 s, then every 21 s, he takes one in hand and 2.5 s later seats it on a random alive player,
+  any role, not mounted, on a vehicle or carrying one already, stacking Rising Anger 66636 on himself
+  (+15% damage each). The rider carries Snobolled! 66406 from 1.5 s after (removed when the snobold dies) and takes
   Batter 66408 every 6-8 s (5 s lockout) and Head Crack 66407 every 30-35 s (2 s stun). A rider's
   death sends the snobold back to a free seat at full health, to be thrown again. When Gormok dies
   the seated snobolds despawn and the riding ones live on.
@@ -210,7 +210,7 @@ gate. Timers restart at every emerge (AC #28181, solo-sniffed; group and heroic 
 
 - **Mobile**: chases its victim, melee every 2 s.
   - Bite on the victim at 6 s, then every 16 s.
-  - Spew at 11 s after the engage, at once on a mobile emerge, then 22 s after each cast's start: a 1 s
+  - Spew 11 s after the engage or a mobile emerge, then 22 s after each cast's start: a 1 s
     cast (66818 / 66821, no row), then a 2.5 s aura ticking every 250 ms in a 55 yd cone along his
     facing, which follows his victim: **60° on 10N** (`spell_cone`), 24° on the other three
     (`TARGET_UNIT_CONE_ENEMY_24`). Ten ticks. A player counts in out to 56.5, the range plus its
@@ -218,7 +218,7 @@ gate. Timers restart at every emerge (AC #28181, solo-sniffed; group and heroic 
     out, on bots parked just past 55. He stands rooted through it, so his victim walking or a taunt
     sweeps the cone: on 25H a drag and a taunt swung it 52° and 41° across the casters and killed 7.
     During the 3 s Emerge cast the threat wipe swings his facing between whoever threatens him.
-  - Slime Pool at 14.5 s, then every 12 s: summon 66883 (row 613) puts NPC 35176 at his feet for
+  - Slime Pool at 15-16 s, then every 13 s: summon 66883 (row 613) puts NPC 35176 at his feet for
     the summon's duration, 30 s on normal, 45 s on 10H, 60 s on 25H, so up to 4 live at once. Its
     aura 66882 (60 s) ticks every second and `SpellAuraEffects.cpp` casts each tick with a radius
     mod, so the pool **grows** `2 + 0.3 × tick` yd centre to centre till it despawns: 11 yd on
@@ -230,13 +230,14 @@ gate. Timers restart at every emerge (AC #28181, solo-sniffed; group and heroic 
     `data/sql/custom/db_world/2026_10_25_00_slime_pool_visual.sql` casts it on a one-shot 1 s
     `UPDATE` (applied by recreating `ac-db-import`).
 - **Stationary**: rooted, Spit on its victim every 1.5 s swing (1.1 s cast).
-  - Spray (Paralytic 66901, row 604; Burning 66902, row 608), first at 10 s (Acidmaw) or 15 s
-    (Dreadscale) after the engage or emerge, then every 20 s, slipping when another cast delays the
-    event (20.1-21.1 s observed): a 1.1 s cast at a random player within 100 yd, any role.
+  - Spray (Paralytic 66901, row 604; Burning 66902, row 608), first at 8-10 s (Acidmaw) or 19-21 s
+    (Dreadscale) after the engage or emerge, then every 17-18 s (Acidmaw) or 22-23 s (Dreadscale),
+    slipping when another cast delays the event: a 1.1 s cast at a random player within 100 yd, any
+    role.
     `Spell::_cast` fixes the spot on the target (`TARGET_DEST_TARGET_ENEMY`) and picks everyone within
     10 yd of it (centre to centre) as the cast ends, so the cast bar is the whole reaction window; the
     30 yd/s missile only delays the hit.
-  - Sweep, first at 15-30 s then every 15-30 s: 1.5 s cast, a **15 yd circle round the worm**
+  - Sweep, first at 16-18 s then every 17-18 s: 1.5 s cast, a **15 yd circle round the worm**
     (`TARGET_UNIT_SRC_AREA_ENEMY`, centre to centre) with a knockback, not the guide's "behind the
     stationary worm": everyone in melee range eats it.
 
@@ -277,7 +278,8 @@ stationary one sprays its debuff on a random player and everyone within 10 yd.
   six 25H casters given Bile by one Spray took three or four 6.2-6.6k pulses each at the first tick,
   on top of the Spray's ~10k, and three died.
 
-**First death.** The survivor gets Enrage 68335 (+50% damage done, permanent) at once; the 10 s in
+**First death.** The survivor gets Enrage 68335 (+50% damage done, permanent) 2.2 s later, on the
+script's scheduler, so its submerge and emerge don't drop it; the 10 s in
 `instance_trial_of_the_crusader.cpp` only times the achievement. It keeps its 45-50 s submerge and
 flips form at every emerge, so a stationary survivor stays up 45-50 s and Sprays 2-3 times. Toxin
 from a lone Acidmaw has no Bile left to cure it: on 25H (2026-10-24) its Spray 4 s after Dreadscale
@@ -330,7 +332,7 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
       8 yd of it (`nb.wormmove` `drag wait`). A pool at the worm's feet reaches its 8.3 yd melee after
       ~21 s. On 25H (2026-11-16) a 26 yd drag the moment five carriers walked to the holder left one
       paralysed on the way.
-  - **Edge** (heroic, whose pools outlive the 12 s between them): the drag looks 36-42 yd from
+  - **Edge** (heroic, whose pools outlive the 13 s between them): the drag looks 36-42 yd from
     `ARENA_CENTER` first, so the pools line the wall (guide), and also fires on a worm under 24 yd
     out. Order: edge clear of everything, floor clear of everything, edge clear of pools, floor
     clear of pools; off the stationary worm beats the edge, since its melee would stand in Sweep.
@@ -412,7 +414,7 @@ alive or not, and Berserk lands at 520 s. Health each before `mod-dungeon-scale`
     | Bile | a bot without Toxin, of every other carrier; a carrier holding no beast and not sent as a runner, of everyone but Toxin carriers | 10.5 / 12 | the pulse's 10 yd exact; guide: spread from everyone, melee too. Fresh carriers sharing a pulse are dealt spots (below) |
     | Sweep | all but the holder, of a stationary worm that is up; a melee whose target isn't a worm (Gormok in a heroic overlap) or is a stationary worm only during the cast, since `reach melee` would walk it back | 16 / 18 | its 15 yd circle |
     | Clump | ranged and healers carrying neither debuff, not on a cure walk, of the up mobile worm; kept in every tier, `nospread` and the Spray dodge included | 9.3 / 11.3 | pools drop at its feet: on 25H a caster's `nospread` spots ended 3.7 yd from it, and paralysed there it died in the growing pool |
-    | Spew | everyone, of the up mobile worm's cone while armed: spewing, or within 4 s of its next Spew (11 s past its engage, its emerge, 22 s past its last cast start) | cone + 5° / + 12°, out to 57.5 yd | a 1 s cast leaves no time to clear 55 yd; guide: never stand in front of the mobile worm. A cone kept up all the time turns with the Emerge cast's 40-80° facing swings, which beat any hysteresis |
+    | Spew | everyone, of the up mobile worm's cone while armed: spewing, or within 4 s of its next Spew (11 s past its engage or emerge, 22 s past its last cast start) | cone + 5° / + 12°, out to 57.5 yd | a 1 s cast leaves no time to clear 55 yd; guide: never stand in front of the mobile worm. A cone kept up all the time turns with the Emerge cast's 40-80° facing swings, which beat any hysteresis |
     | Spread | ranged and healers carrying neither debuff, of each other carrying neither (below), and of the up mobile worm's melee as one 19.3 / 22.3 circle on it; while a stationary worm is up, a lone survivor too | 10 / 13 | the Spray's 10 yd splash, centre to centre, cast only by the stationary worm; guide `/range 10`. Spacing off all 24, melee and tanks included, fed the 25N oscillation. Carriers keep their Bile and cure rules |
     | Melee | a melee bot (not a tank) with neither debuff whose target is the up mobile worm, held to its stand | 2.5 off it / — | worms parry from the front |
     | Reach | a bot holding no beast whose `reach melee` or `reach spell` walk to its stop point, 30 yd at most, would cross a pool or end in one, or (neither debuff) in a Bile pulse | — | the reposition goes round it |
@@ -591,8 +593,8 @@ dead zone 21.8. He runs 16 yd/s (`speed_run` 2.29), so he closes a Whirl throw i
 - **Ferocious Butt** (66770 / 67654 / 67655 / 67656) on his victim at 8.5-9 s, then every 14-17 s:
   2.5-3 s stun and 42k / 69k / 55k / 83k.
 - **Arctic Breath** (66689 / 67650 / 67651 / 67652, started by 66688's script effect), first at
-  17-20 s then every 20-30 s, and 5-8 s after a charge ends in rage or the daze ends (20-23 s after
-  that charge), at a random player within 90 yd off his threat list, tank included. An instant 5 s
+  17-20 s then every 20-30 s, and after a charge (below) at 5-8 s or 15-16 s, at a random player
+  within 90 yd off his threat list, tank included. An instant 5 s
   channel, cast triggered: 66688's `Spell::_cast` faces him to the target, then the channel picks the
   cone's victims once, so nothing telegraphs it and only standing apart beforehand helps. The cone
   reaches 100 yd from his centre and is **60° wide on 10N only** (`spell_cone` row 66689; the other
@@ -600,9 +602,8 @@ dead zone 21.8. He runs 16 yd/s (`speed_run` 2.29), so he closes a Whirl throw i
   bearing, so another player is hit only within half the width of it, 30° or 12°, at any distance.
   5 s stun and 3k / 4k / 4k / 6k a second, 15k / 20k / 20k / 30k in all.
 
-**The charge**, 35 s after the pull, then 30-50 s after a rage or 45-65 s after a daze, whose
-`DelayEvents(15s)` also holds the next jump. He is `REACT_PASSIVE` while in combat only during this
-cycle, which makes that an exact read.
+**The charge**, 35 s after the pull, then 30-50 s after a rage or 44-47 s after a daze. He is
+`REACT_PASSIVE` while in combat only during this cycle, which makes that an exact read.
 
 1. He jumps to `ARENA_CENTER`, drops his victim and clears his target.
 2. 0.9 s after landing, Massive Crash (66683 / 67660 / 67661 / 67662), 1 s cast: 150 yd, knockback
@@ -622,10 +623,11 @@ once — `EventMap::ExecuteEvent` erases it, the "no PopEvent" comment is stale 
 update (`AC_MAP_UPDATE_INTERVAL`) it lands 100-200 ms in, 6.5-13 yd past his start. A hit casts
 Trample 66734 (50k, 12 yd, no difficulty row) and Frothing Rage (66759 / 67657 / 67658 / 67659: +50 /
 50 / 75 / 100% damage and haste, 15 s, enrage) and he fights from there. A clean charge ends in
-Staggered Daze 66758 (15 s stun, +100% damage taken, no difficulty row) with his events held 15 s:
-the burn window. The charge's end schedules Whirl at 2-5 s and the breath at 5-8 s, so after a daze
-the breath usually lands as he finishes following the Whirl-thrown tank: both post-daze breaths on
-25H came 2.4-2.8 s after the Whirl.
+Staggered Daze 66758 (15 s stun, +100% damage taken, no difficulty row): the burn window. A rage
+schedules Whirl at 2-5 s, the breath at 5-8 s and Ferocious Butt at 5-15 s; a daze schedules Whirl
+and the breath both at 15-16 s, as it fades, in either order, and Ferocious Butt at 21-23 s. So the
+post-daze breath lands 0-1 s after the stun, from where he stood in it unless the Whirl beat it and
+he is following the thrown tank.
 
 On heroic he is immune to `SPELL_EFFECT_DISPEL`, so Tranquilizing Shot cannot remove Frothing Rage;
 the hunters' generic `tranquilizing shot enrage` node covers normal only.
@@ -657,8 +659,8 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
 - **Arctic Breath spread** (`icehowl breath spread` → `icehowl move to breath stand`,
   `ACTION_RAID + 2`), by bearing round him, since the cone ignores distance (guide: a half circle
   behind him, healers apart). Per instance, read once per ms by a living bot's tick:
-  - **On** while he is the only beast engaged, not passive, no charge is latched, no Staggered Daze,
-    and his victim is a player in his melee range; a heroic overlap is the worm rules'. A victim that
+  - **On** while he is the only beast engaged, not passive, no charge is latched, no Staggered Daze
+    but its last 5 s (below), and his victim is a player in his melee range; a heroic overlap is the worm rules'. A victim that
     isn't a player turns it off at once. Off keeps the deal; Icehowl disengaged clears it.
     - **Grace**: standing with his victim out of reach, a latched layout holds without re-latching
       for 1 s from the first such read until it is back: a tank at the edge of his reach flipped
@@ -669,11 +671,12 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
       so a reach test misses the walk: in one 4 s chase on 25H `nb.arc` moved three times and 24
       stand walks went out. The stamp is taken on every read, so the first latch after a rage also
       waits for him to stand.
-    - **Daze**: off, latch dropped, until it falls; ranged and healers cast where the dodge left them,
-      and generic `reach spell` and heal reach close only what they must. The breath comes after
-      Whirl (above), which walks him off the layout anyway. On 25H the stand walk
-      kept ranged and healers moving 34-51% of the stun, and a bot did 30-50% more damage in the daze
-      it moved less.
+    - **Daze**: off, latch dropped, until 5 s are left (`ICEHOWL_SPREAD_DAZE_LEAD_MS`); ranged and
+      healers cast where the dodge left them, and generic `reach spell` and heal reach close only
+      what they must. Then it runs as above, his spot fixed by the stun, so bots reach their bearings
+      before the breath 0-1 s after the stun (above); 5 s is a 35 yd walk. Kept up the whole stun on
+      25H, the stand walk kept ranged and healers moving 34-51% of it, and a bot did 30-50% more
+      damage in the daze it moved less.
   - **Bearings** step by half the cone plus 6° (18°, 36° on 10N; the cone from the remapped id's
     `spell_cone`, else 24°), the 6° covering 3° of stand error either side. They run outward from
     straight behind him, `k` = 0, 1, -1, 2, …, never within a step plus the 30° re-latch turn of his
@@ -713,7 +716,7 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
     flank ranged), ranged 23-26.5; the healer and ranged floors clear Whirl and a hunter's 21.8 dead
     zone by more than that 1 yd (park tolerance, same doc). All `static_assert`ed.
     `MOVEMENT_COMBAT` and no interrupt: 15-30k over 5 s is healable, and the first breath after a
-    charge is 5-8 s out, from a rage or from the daze's end, when the stands return.
+    charge comes 5-8 s after the stands return, from a rage, or 5-6 s, in a daze.
   - **Healer yield**: a healer holds off while its `party member to heal` is out of heal reach of
     its stand, by `PartyMemberToHealOutOfSpellRangeTrigger`'s test. Heal picks go out to 38.5 yd and
     `reach party member to heal` walks past heal range + 1, so a stand fighting it stops the
@@ -791,16 +794,17 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
   keeps 3-4 bearings. Melee with every bearing within 57° of his back walled under 14 yd hold none,
   and `set behind` stacks them behind him, so a breath on one freezes them all.
 - With no wall tanking, Whirl moves him every 16 s and the whole spread walks after him once he
-  stands; the post-daze breath (above) catches the raid compressed behind him (17 frozen on 25H).
-  Only a tank with its back to a wall, so no throw, avoids it.
+  stands; a post-daze breath that comes after the Whirl catches the raid compressed behind him (17
+  frozen on 25H). Only a tank with its back to a wall, so no throw, avoids it.
+- The 5 s daze lead is a walk estimate: `--breath`'s line on a daze's first breath and `--charge`'s
+  daze table measure whether it gets the bots onto their bearings and what it costs in the stun.
 - The stomp and carrier walks (`MOVEMENT_COMBAT`) can't re-aim while their own walk is in flight
   until the booking runs out or the stall clear fires; a dodge spot `MoveTo` refuses (no path) while
   an earlier dodge walk is in flight notes `locked` until that booking expires.
-- Staging ([README.md](README.md#pre-pull-staging)): a retry gives 11 s from the gossip to Gormok's
-  release against a walk of up to about 85 yd from Barrett to his tank's stand; Gormok's closest
-  caster stands are 7.1 yd apart, under Fire Bomb's 8; a worm healer stand rarely reaches both tank
-  stands within 30 yd. Every non-tank stand waits past its beast's release clearance, so melee walk
-  7-14 yd in after the release.
+- Staging ([README.md](README.md#pre-pull-staging)): Gormok's closest caster stands are 7.1 yd
+  apart, under Fire Bomb's 8; a worm healer stand rarely reaches both tank stands within 30 yd.
+  Every non-tank stand waits past its beast's release clearance, so melee walk 7-14 yd in after the
+  release.
 
 ## What a trace answers
 
@@ -827,9 +831,9 @@ Position, verdicts and movement come from the raid-agnostic streams. The Beasts 
 | `brake` | The worms a DPS bot's threat brake holds it off, a bit each: 1 Acidmaw, 2 Dreadscale; `0` none |
 | `wormmove` | The reposition branch, as `dodge` with a reason (`cure`, `run`, `pool`, `spray`, `bile`, `sweep`, `spew`, `spread`, `melee`, `reach`) and the search tier that found the spot (`stand`, `full`, `pair`, `nospread`, `partner`, `direct`, `detour`, `partial`, `escape`, `loose`, `cross`): `move <yd> <reason> <tier>`, `hold <reason>` its walk to the held spot in flight, `clear` already there, `none <reason>` (not urgent: a 1 s backoff), `locked` (also a cast pinning a non-urgent move), `stunned`. Holders: `approach <yd>` under ground, `drag <yd>` |
 | `wormhold` | A bot's held spot: `set <reason> <tier>` latched by a walk or an arrival (a walk back to it writes none), `park` within 1 yd, `unpark` pushed off it, walking back, `release <cause>`. Cause: a rule (`pool`, `spray`, `bile`, `sweep`, `spew`, `spread`), `melee` the rear arc, `reach` the role reach at a parked spot, `path` off the floor or across a pool or Sweep, `target` the target or a cure or run partner changed, left or drifted out of 8 yd, `cure` a cure walk owed, `phase` `worm` changed, 0 included, `drift` the anchor worm moved or turned, `heal` the heal target out of reach, `arrived` an escape, loose, detour, partial, cross or Spray walk ended, `gone` the bot died or left |
-| `spread` | A non-tank bot's bearing `k` from straight behind Icehowl (`0`, `1`, `-1`, …), kept while the layout holds through his walk, or `none` while it is off (the daze included) or the bot holds none. Written when a trigger asks |
+| `spread` | A non-tank bot's bearing `k` from straight behind Icehowl (`0`, `1`, `-1`, …), kept while the layout holds through his walk, or `none` while it is off (the daze before its last 5 s included) or the bot holds none. Written when a trigger asks |
 | `arc` | Bearings the layout kept, melee-only ones included, 0 while it is off. Per instance |
-| `breath` | The breath spread: 0 off, 1 up, 2 grace, 3 moving, 4 daze. Per instance; `arc` can't tell a held layout from a live one, nor the daze from off |
+| `breath` | The breath spread: 0 off, 1 up, 2 grace, 3 moving, 4 daze (its last 5 s read as the rest). Per instance; `arc` can't tell a held layout from a live one, nor the daze from off |
 | `bomb` | The Fire Bomb dodge's branch: `move <yd>` walk issued, its length; `tight` walk issued to a 9.5 yd spot; `hold` its own walk in flight; `pinned` a cast pins its feet; `stunned` can't move; `none` no spot within 20 yd; `locked` `MoveTo` refused the walk (a walk at `MOVEMENT_FORCED` or higher holds movement, or no path to the spot); `clear` outside every young bomb's trigger, or a beast is hitting it |
 
 The lane is a `haz` row, 66734, shape `lane`: origin 35 yd behind the centre, `ex`/`ey` its end,
@@ -844,9 +848,9 @@ bot to see it young; `ttl` is the modelled time left to the impact, not a measur
 `snap.hz` either.
 
 `tools/botobs/bosses/northrend_beasts.py <file>` reads the rest. On heroic its banner gives Berserk
-26662 from its triggered `cast` row on a beast, else due 520 s after the intro's end: 520 s into a
-trace whose first `pull` is `bossstate` (it opens there), 509 s into one opened at Gormok's engage,
-11 s later. Or `not reached`, with each beast's health from its last living snapshot row within
+26662 from its triggered `cast` row on a beast, else due 520 s after Gormok's attack: 520 s into a
+trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`, the intro's end
+24.15 s before it. Or `not reached`, with each beast's health from its last living snapshot row within
 1.5 s, else `dead`: a dead creature leaves the snapshot without a 0% row.
 
 - `--stage`: stage spans with the deaths in each, and when each beast first targeted someone.
@@ -863,8 +867,10 @@ trace whose first `pull` is `bossstate` (it opens there), 509 s into one opened 
   and its `nitro daze` uses.
 - `--breath`: per Arctic Breath its target, who froze (applies within 1 s) with their `nb.spread`,
   who the cone held in the snapshot nearest the cast (30° or 12° off the target's bearing),
-  `nb.arc`, `nb.breath`, seconds since his last Whirl `cast` row and his walk over the 4 s before,
-  and times frozen per bot; with no `cast` row (25N) his `aura` applies grouped into breaths, target
+  `nb.arc`, `nb.breath`, the bots holding a bearing, seconds since his last Whirl `cast` row and
+  his walk over the 4 s before, on a daze's first breath within 10 s of its end the seconds since
+  that end, and times frozen per bot, those first breaths' freezes set beside the rest's; with no
+  `cast` row (25N) his `aura` applies grouped into breaths, target
   `?` and no cone.
 - `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, and each DPS's picks
   by rider role.

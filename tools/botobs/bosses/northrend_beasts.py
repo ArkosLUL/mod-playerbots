@@ -7,7 +7,8 @@ Breath, snobolds, Fire Bomb, the worms and the Toxin cure.
     northrend_beasts.py <file> --tanks     tank duties, Gormok's victims with Impale stacks, swaps, defensives
     northrend_beasts.py <file> --targets   each DPS bot's time on its nb.dps pick, another beast or neither
     northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze
-    northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk
+    northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk,
+                                           the time since a daze
     northrend_beasts.py <file> --snobold   who carried a snobold and for how long, and what the DPS picked
     northrend_beasts.py <file> --bomb      every Fire Bomb: target, impact hits, who stood inside, dodges
     northrend_beasts.py <file> --worms     worm forms, emerges, Spew, pools, Sweep, the worm-tank gap, worm
@@ -24,9 +25,10 @@ What the generic views get wrong here, and what this reads instead:
   row. `nb.charge` 4 and 5 are the only record of how a charge ended, and `--charge` reads the daze
   as the 15 s from the 4.
 - **Heroic Berserk 26662 shows only as a triggered `cast` row** on a beast. With none the banner
-  takes its due time: the script casts it 520 s after the intro's end, where a `bossstate` pull
-  opens, so 520 s into such a trace and 509 s into one opened at Gormok's engage, 11 s later. A dead
-  creature drops out of the snapshot, so a beast with no row in the 1.5 s before it reads dead.
+  takes its due time: the script casts it 520 s after Gormok's forced attack, so 520 s into a trace
+  opened at his engage and 544.15 s into one whose first `pull` is `bossstate`, the intro's end,
+  24.15 s before it. A dead creature drops out of the snapshot, so a beast with no row in the 1.5 s
+  before it reads dead.
 - **The charge has no world object.** Its path is a `haz` `lane` row, which never reaches `snap.hz`,
   so no death block says STOOD IN for Trample. `--charge` measures the lane's end against the nearest
   snapshot instead: the script tests contact on arrival, 12 yd round his end point.
@@ -114,10 +116,8 @@ SPELL_BERSERK = 26662
 WHIRL = (67345, 67663, 67664, 67665)
 
 HEROIC = (2, 3)
-# The script casts Berserk 520 s after the intro's end, where the boss state's `bossstate` pull opens;
-# an `engage` pull opens at Gormok's forced attack, 11 s on
-BERSERK_AFTER_INTRO_MS = 520000
-GORMOK_AFTER_INTRO_MS = 11000
+BERSERK_AFTER_GORMOK_MS = 520000
+GORMOK_AFTER_INTRO_MS = 24150
 WORMS_STAGE_BIT = 2
 
 STAGE_BITS = ((1, "gormok"), (2, "worms"), (4, "icehowl"))
@@ -146,6 +146,7 @@ BREATH_HALF_WIDTH = 12.0
 BREATH_VICTIM_MS = 1000
 # His walk before a breath is read over this long: a Whirl throw and his follow after the tank fit.
 BREATH_WALK_MS = 4000
+POST_DAZE_BREATH_MS = 10000
 BREATH_STATES = {"0": "off", "1": "up", "2": "grace", "3": "moving", "4": "daze"}
 # A bomb's `ttl` is a model of the impact, so its hits are read this far past it.
 BOMB_HIT_SLACK_MS = 1500
@@ -215,7 +216,7 @@ def berserk_due_ms(trace: Trace) -> int:
     """When Berserk is due on the trace's clock, from how its first `pull` row opened it."""
     pulls = trace.of("pull")
     opened_on_state = bool(pulls) and pulls[0].get("src") == "bossstate"
-    return BERSERK_AFTER_INTRO_MS - (0 if opened_on_state else GORMOK_AFTER_INTRO_MS)
+    return BERSERK_AFTER_GORMOK_MS + (GORMOK_AFTER_INTRO_MS if opened_on_state else 0)
 
 
 def berserk(trace: Trace) -> dict | None:
@@ -728,8 +729,10 @@ def walked(trace: Trace, guid: int, start: int, stop: int) -> float | None:
 
 def breaths(trace: Trace) -> list[dict]:
     """One row per Arctic Breath cast by Icehowl: its target, who froze, who the cone predicts, each
-    victim's `nb.spread`, the raid's `nb.arc` and `nb.breath` at the cast, ms since his last Whirl
-    cast row (None with none) and his displacement over the `BREATH_WALK_MS` before it.
+    victim's `nb.spread`, how many bots held a bearing, the raid's `nb.arc` and `nb.breath` at the
+    cast, ms since his last Whirl cast row (None with none), his displacement over the
+    `BREATH_WALK_MS` before it, and for a daze's first breath within `POST_DAZE_BREATH_MS` of its end
+    the ms since that end (None otherwise).
 
     A trace with no cast row for it, as on 25N, gets one row per burst of his aura applies instead,
     with target 0 and no prediction."""
@@ -750,6 +753,15 @@ def breaths(trace: Trace) -> list[dict]:
              if rec.get("sp") in ARCTIC_BREATH and rec.get("s") in icehowls]
     if not casts:
         casts = [(when, caster, 0) for when, caster in aura_breaths(applies, icehowls)]
+    casts.sort()
+
+    after_daze: dict[int, int] = {}
+    for value, start, _ in latch_spans(trace, "nb.charge", pull_end(trace)):
+        if value != "4":
+            continue
+        first = next((when for when, _, _ in casts if when >= start), None)
+        if first is not None and first <= start + DAZE_MS + POST_DAZE_BREATH_MS:
+            after_daze[first] = first - start - DAZE_MS
 
     out = []
     for when, caster, target in casts:
@@ -764,10 +776,12 @@ def breaths(trace: Trace) -> list[dict]:
             "victims": victims,
             "predicted": breath_cone(trace, caster, target, when, half) if target else None,
             "spread": {guid: value_at(spread.get(guid), when) for guid in victims},
+            "bearings": sum(1 for spans in spread.values() if value_at(spans, when) not in (None, "none")),
             "arc": value_at(arc, when),
             "state": value_at(state, when),
             "since_whirl": None if whirl is None else when - whirl,
             "walked": walked(trace, caster, when - BREATH_WALK_MS, when),
+            "since_daze": after_daze.get(when),
         })
     return out
 
@@ -791,8 +805,10 @@ def show_breath(trace: Trace) -> None:
         target = f"{trace.name(row['target'])} ({trace.role(row['target'])})" if row["target"] else "?"
         state = "-" if row["state"] is None else BREATH_STATES.get(row["state"], row["state"])
         print(f"  {clock(row['t'])}  on {target}  nb.arc {row['arc'] if row['arc'] is not None else '-'}"
-              f"  nb.breath {state}")
+              f"  nb.breath {state}  bearings held {row['bearings']}")
         whirl = "no Whirl before" if row["since_whirl"] is None else f"{row['since_whirl'] / 1000:.1f} s after a Whirl"
+        if row["since_daze"] is not None:
+            whirl = f"{row['since_daze'] / 1000:.1f} s after the daze ended, {whirl}"
         moved = "?" if row["walked"] is None else f"{row['walked']:.1f} yd"
         print(f"    {whirl}, he moved {moved} in the {BREATH_WALK_MS // 1000} s before")
         frozen = ", ".join(f"{trace.name(guid)} [{row['spread'][guid] or '-'}]" for guid in row["victims"])
@@ -805,6 +821,12 @@ def show_breath(trace: Trace) -> None:
 
     counts = [len(row["victims"]) for row in rows]
     print(f"\n  {len(rows)} breath(s), {sum(counts) / len(counts):.1f} frozen a breath, max {max(counts)}")
+    post = [len(row["victims"]) for row in rows if row["since_daze"] is not None]
+    rest = [len(row["victims"]) for row in rows if row["since_daze"] is None]
+    if post:
+        others = f"{sum(rest) / len(rest):.1f} on the rest" if rest else "no other breath"
+        print(f"  first after a daze: {len(post)}, {sum(post) / len(post):.1f} frozen a breath, max {max(post)};"
+              f" {others}")
     tally = sorted(times_frozen(rows).items(), key=lambda item: (-item[1], trace.name(item[0])))
     if tally:
         print("  times frozen: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in tally))
@@ -1744,8 +1766,8 @@ SECTIONS = (
     ("tanks", "tank duties, Gormok's victims with Impale stacks, swaps, defensives", show_tanks),
     ("targets", "each DPS bot's time on its nb.dps pick, another beast or neither, by branch", show_targets),
     ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, each bot's daze", show_charge),
-    ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk",
-     show_breath),
+    ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk,"
+     " the time since a daze", show_breath),
     ("snobold", "snobold riders and the DPS picks", show_snobold),
     ("bomb", "every Fire Bomb: target, impact hits, who stood inside, dodges", show_bomb),
     ("worms", "worm form spans, emerge pickups, Spew wedges, slime pools, Sweep, the mobile worm's gap to its"

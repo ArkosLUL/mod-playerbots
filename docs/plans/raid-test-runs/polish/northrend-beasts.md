@@ -191,6 +191,10 @@ threat lead, or while snared) trades pools under the melee for the hold; for rou
 15-68° across non-tanks: 649_20 4:19 killed a healer); a stuck Toxin melee with no runner died in a
 pool (649_17, `runner 0.0 s`); the warrior class `charge` by a fresh holder mid Spew.
 
+> 2026-11-28, core sync (`598dfd263`): a mobile emerge now Spews 11 s after, as the engage does, so
+> the emerge race no longer meets a Spew at once; `ClockWorm` arms the cone 7 s in. Traces from
+> before the rebuild keep the old timing.
+
 **Review fix.** 649_20's runner was not behind the worm by choice: its Spray dodge (`move 28 spray
 escape` 3:33.9, walk-only) ran on after `nb.cure run` at 3:36.4 and released `arrived` at 3:37.8,
 carrying it from (585.0, 123.1), 14 yd from a `direct` spot, to the blocked one. Same carry-over on

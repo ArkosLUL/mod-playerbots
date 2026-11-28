@@ -604,6 +604,37 @@ class RepeatTankWindow(unittest.TestCase):
         self.assertEqual([row["branches"] for row in rows], [{}, {"tank": 1}, {"carrier": 1}, {}])
 
 
+def stacked_steal_pull() -> list[dict]:
+    copy = aura(1000, MAGE, MAGE, NETHER_POWER, False, 30000)
+    stacked = {**aura(3000, MAGE, MAGE, NETHER_POWER, False, 27000), "st": 2}
+    return [
+        {"e": "hdr", "v": 12, "ts": 1789600000000, "map": 649, "inst": 11, "diff": 3,
+         "boss": "lord-jaraxxus", "roster": [
+             {"g": MAGE, "n": "Frost", "r": "ranged", "c": "mage", "h": 0},
+             {"g": PRIEST, "n": "Mend", "r": "heal", "c": "priest", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "lord-jaraxxus", "src": "engage"},
+        {"t": 1, "e": "unit", "g": BOSS, "en": lj.NPC_JARAXXUS, "n": "Lord Jaraxxus", "b": 1},
+        copy,
+        stacked,
+        aura(20000, MAGE, MAGE, NETHER_POWER, True, 0),
+        aura(25000, MAGE, MAGE, NETHER_POWER, False, 30000),
+        {"t": 30000, "e": "end", "out": "kill"},
+    ]
+
+
+class StackedSteal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder, cls.trace = write_trace(stacked_steal_pull(), "649_11_lord-jaraxxus_1789600000.ndjson")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_steal_onto_the_held_copy_counts_its_stack(self):
+        self.assertEqual(lj.nether_steals(self.trace), {MAGE: 3})
+
+
 class HeroicCover(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
