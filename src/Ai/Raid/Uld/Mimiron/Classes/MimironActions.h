@@ -35,7 +35,8 @@ protected:
                               MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,
                               bool fallbackUnfiltered = true, bool interrupt = false,
                               char const* what = "flee", float clearRadius = 0.0f,
-                              bool sectorScreen = false, bool allowFire = false);
+                              bool sectorScreen = false, bool allowFire = false,
+                              std::optional<float> toward = std::nullopt);
 
     bool MoveAwayClearOfMines(Position const& from, float distance,
                               MovementPriority priority = MovementPriority::MOVEMENT_COMBAT,

@@ -78,9 +78,11 @@ BOMB_RADIUS = radius("ULDUAR_MIMIRON_FROST_BOMB_RADIUS")
 BOMB_STAND = radius("ULDUAR_MIMIRON_FROST_BOMB_STAND_RADIUS")
 BOMB_CLEARANCE = radius("ULDUAR_MIMIRON_FROST_BOMB_CLEARANCE")
 BOMB_WIDE_DEG = 90
-BOMB_FLEE = re.compile(r"frostbomb(?: fire| far)? (ok|fallback)(?: ([+-]\d+))?")
+BOMB_FLEE = re.compile(r"frostbomb(?: fire| far| lean)? (ok|fallback)(?: ([+-]\d+))?")
 BOMB_FIRE_SWEEP = "frostbomb fire ok"
 BOMB_FAR_SWEEP = "frostbomb far ok"
+BOMB_LEAN = "frostbomb lean"
+P4_BOMB_DEATHS_MS = 20000
 CLUMP_SCREEN_HALF = math.radians(45.0)
 CLUMP_BAND_INNER_DEG = 30.0
 CLUMP_BAND_OUTER_DEG = 90.0
@@ -808,6 +810,7 @@ def bomb_rows(trace: Trace) -> list[dict]:
     escapes: dict[int, list[tuple[int, bool]]] = collections.defaultdict(list)
     fire_sweeps = []
     far_sweeps = []
+    lean_sweeps = []
     for rec in notes(trace, "mimiron.flee"):
         match = BOMB_FLEE.match(str(rec.get("txt", "")))
         if match:
@@ -816,6 +819,12 @@ def bomb_rows(trace: Trace) -> list[dict]:
                 fire_sweeps.append(rec["t"])
             if str(rec.get("txt", "")).startswith(BOMB_FAR_SWEEP):
                 far_sweeps.append(rec["t"])
+            if str(rec.get("txt", "")).startswith(BOMB_LEAN):
+                lean_sweeps.append(rec["t"])
+    heals = [guid for guid in roster if trace.role(guid) == "heal"]
+    pulse_hits = [rec for rec in trace.of("dmg") if rec.get("sp") in SPELL_HAND_PULSE and rec.get("d") in roster]
+    pulse_deaths = [rec["t"] for rec in combat_deaths(trace) if any(
+        hit["d"] == rec["g"] and 0 <= rec["t"] - hit["t"] <= PULSE_KILL_MS for hit in pulse_hits)]
     wedge = wedge_slots(trace)
     clumps: dict[int, list[tuple[int, float, float]]] = collections.defaultdict(list)
     for rec in sorted(notes(trace, "mimiron.slot"), key=lambda rec: rec["t"]):
@@ -841,7 +850,9 @@ def bomb_rows(trace: Trace) -> list[dict]:
                "casting": 0.0, "out_of_reach": 0, "hits": 0, "escapes": 0, "short_stand": 0,
                "short_clearance": 0, "walk_ins": collections.Counter(), "vx_moved": 0.0, "wide": 0,
                "wide_hits": 0, "sides": collections.Counter(), "band": 0, "fire_sweeps": 0, "far_sweeps": 0,
-               "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0}
+               "bearings": collections.defaultdict(list), "storm_casts": 0, "storm_both": 0,
+               "phase4": phase_at(spans, when).startswith("P4"), "leans": 0, "unreached": collections.Counter(),
+               "pulse_dead": 0, "fuse_pulses": 0, "fuse_victims": 0}
         rows.append(row)
         first = min((found for found in sampled.values() if when <= found[0] <= when + LANDING_MS),
                     default=None)
@@ -913,6 +924,27 @@ def bomb_rows(trace: Trace) -> list[dict]:
             storm = [burst for burst in melee_bursts if seen <= burst["t"] <= seen + BOMB_STORM_MS]
             row["storm_casts"] = len(storm)
             row["storm_both"] = sum(1 for burst in storm if len(burst["clumps"]) == 2)
+        if row["phase4"]:
+            row["leans"] = sum(1 for at in lean_sweeps if when <= at <= seen + FUSE_MS + 500)
+            row["pulse_dead"] = sum(1 for at in pulse_deaths if when <= at < when + P4_BOMB_DEATHS_MS)
+            casts: list[set] = []
+            last = None
+            fused_pulses = sorted((hit for hit in pulse_hits if seen <= hit["t"] < seen + FUSE_MS),
+                                  key=lambda hit: hit["t"])
+            for hit in fused_pulses:
+                if last is None or hit["t"] - last >= PULSE_GROUP_MS:
+                    casts.append(set())
+                    last = hit["t"]
+                casts[-1].add(hit["d"])
+            row["fuse_pulses"] = len(casts)
+            row["fuse_victims"] = sum(len(victims) for victims in casts)
+            for guid, unit in end_units.items():
+                if guid not in roster or not living(unit):
+                    continue
+                wet = [end_units[heal] for heal in heals if heal != guid and heal in end_units
+                       and living(end_units[heal]) and end_units[heal][6] >= DRY_MANA_PCT]
+                if wet and min(dist2((heal[1], heal[2]), (unit[1], unit[2])) for heal in wet) > HEAL_REACH:
+                    row["unreached"]["melee and tanks" if trace.role(guid) in ("melee", "tank") else "the rest"] += 1
     return rows
 
 
@@ -991,6 +1023,13 @@ def show_bomb(trace: Trace) -> None:
         walk_ins = ", ".join(f"{by} {n}" for by, n in row["walk_ins"].most_common())
         print(f"            walks into the live bomb {sum(row['walk_ins'].values())}"
               f"{f' ({walk_ins})' if walk_ins else ''}; VX-001 moved {row['vx_moved']:.0f} yd over the fuse")
+        if row["phase4"]:
+            unreached = ", ".join(f"{who} {row['unreached'][who]}" for who in ("melee and tanks", "the rest"))
+            victims = row["fuse_victims"] / row["fuse_pulses"] if row["fuse_pulses"] else 0.0
+            print(f"            phase 4: escapes leaning to the MK II's target {row['leans']}; out of every healer's"
+                  f" reach at the blast: {unreached}; Hand Pulse over the fuse {row['fuse_pulses']} casts,"
+                  f" {victims:.1f} hit a cast; Hand Pulse deaths in the {P4_BOMB_DEATHS_MS // 1000} s from"
+                  f" the cast {row['pulse_dead']}")
     print(f"\n  a walk-in is an accepted leg, any mover but the bomb's own escape, that ran deeper inside"
           f" {BOMB_STAND:.0f} yd of the bomb than the bot stood; an escape past {BOMB_WIDE_DEG} deg is a"
           f" 'frostbomb ok' note with that bearing, a leg that passes closer to the bomb than it starts; a phase 2"
@@ -1000,7 +1039,10 @@ def show_bomb(trace: Trace) -> None:
           f" screens by landing nearer fire or in a Rapid Burst cone its leg outlasts, and a far sweep a"
           f" 'frostbomb far ok' note, an escape with no spot in its band that took the one farthest in bearing"
           f" from the other clump's slot; a clump's escapes are the"
-          f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg")
+          f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg;"
+          f" a phase 4 leaning escape is a 'frostbomb lean' note, one whose fan centres on the bearing from the bomb"
+          f" to the MK II's target, and a bot is out of reach with no other healer at {DRY_MANA_PCT:.0f}% mana"
+          f" within {HEAL_REACH} yd")
 
 
 # ---------------------------------------------------------------------------------------------- slots

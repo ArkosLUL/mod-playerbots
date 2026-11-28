@@ -209,4 +209,21 @@ bool IsMimironFrostBombDodgeDue(PlayerbotAI* botAI)
     TooCloseToCreatureTrigger tooCloseToFrostBomb(botAI);
     return tooCloseToFrostBomb.TooCloseToCreature(NPC_FROST_BOMB, ULDUAR_MIMIRON_FROST_BOMB_RADIUS);
 }
+
+std::optional<float> GetMimironPhase4BombLean(PlayerbotAI* botAI, Player* bot, Unit* frostBomb)
+{
+    if (!botAI || !bot || !frostBomb || !IsMimironPhase4(bot))
+        return std::nullopt;
+
+    Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
+    if (!leviathanMkII || !leviathanMkII->IsAlive() || leviathanMkII->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) ||
+        leviathanMkII->HasUnitState(UNIT_STATE_ROOT))
+        return std::nullopt;
+
+    Unit* lead = leviathanMkII->GetVictim();
+    if (!lead || lead == bot)
+        return std::nullopt;
+
+    return frostBomb->GetAngle(lead);
+}
 }
