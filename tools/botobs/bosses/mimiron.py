@@ -81,7 +81,7 @@ BOMB_WIDE_DEG = 90
 BOMB_FLEE = re.compile(r"frostbomb(?: fire| far| lean)? (ok|fallback)(?: ([+-]\d+))?")
 BOMB_FIRE_SWEEP = "frostbomb fire ok"
 BOMB_FAR_SWEEP = "frostbomb far ok"
-BOMB_LEAN = "frostbomb lean"
+BOMB_LEAN = "frostbomb lean ok"
 P4_BOMB_DEATHS_MS = 20000
 CLUMP_SCREEN_HALF = math.radians(45.0)
 CLUMP_BAND_INNER_DEG = 30.0
@@ -1040,8 +1040,8 @@ def show_bomb(trace: Trace) -> None:
           f" 'frostbomb far ok' note, an escape with no spot in its band that took the one farthest in bearing"
           f" from the other clump's slot; a clump's escapes are the"
           f" circular mean bearing of its legs by each bot's last p2melee slot, and a Rapid Burst cone spans 60 deg;"
-          f" a phase 4 leaning escape is a 'frostbomb lean' note, one whose fan centres on the bearing from the bomb"
-          f" to the MK II's target, and a bot is out of reach with no other healer at {DRY_MANA_PCT:.0f}% mana"
+          f" a phase 4 leaning escape is a 'frostbomb lean ok' note, one whose fan centred on the bearing from the"
+          f" bomb to the MK II's target (a lean fallback ran straight away), and a bot is out of reach with no other healer at {DRY_MANA_PCT:.0f}% mana"
           f" within {HEAL_REACH} yd")
 
 

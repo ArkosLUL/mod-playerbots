@@ -491,6 +491,7 @@ def late_bomb_pull() -> list[dict]:
         {"t": 4600, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": f"frostbomb ok +0 {refused}"},
         move(4600, BULWARK, mm.BOMB_DODGE, -35.0, 0.0),
         {"t": 4700, "e": "note", "g": AGONY, "k": "mimiron.flee", "txt": f"frostbomb lean locked {refused}"},
+        {"t": 4800, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": f"frostbomb lean fallback {refused}"},
         {"t": 8000, "e": "dmg", "s": VX, "d": SHADOW, "sp": 64536, "a": 6000},
         {"t": 8100, "e": "dmg", "s": VX, "d": TREE, "sp": 64536, "a": 6000},
         {"t": 10000, "e": "dmg", "s": VX, "d": SHADOW, "sp": 64537, "a": 6000},
@@ -516,7 +517,7 @@ class LateBombPull(unittest.TestCase):
     def tearDownClass(cls):
         cls.folder.cleanup()
 
-    def test_a_lean_note_counts_once_it_moved_and_still_reads_as_an_escape(self):
+    def test_a_lean_counts_only_when_its_fan_moved_the_bot_and_still_reads_as_an_escape(self):
         row = mm.bomb_rows(self.trace)[0]
         self.assertTrue(row["phase4"])
         self.assertEqual(row["leans"], 1)

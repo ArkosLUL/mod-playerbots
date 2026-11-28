@@ -1815,9 +1815,9 @@ slot bearing (its own mirrored about VX-001's back) or its own side, with those 
 `frostbomb fire` and `frostbomb far` sweeps,
 gives each clump's circular mean escape bearing off VX-001's back by each bot's last `p2melee` slot,
 and counts the melee-carried Rapid Bursts in the 16 s from a phase 2 bomb's first snapshot and those
-reaching both clumps, and per phase 4 bomb its `frostbomb lean` escapes, the bots with no other healer
-at 10% mana or more within 41.5 yd at the blast (melee and tanks apart) and the Hand Pulse deaths in
-the 20 s from the cast;
+reaching both clumps, and per phase 4 bomb its `frostbomb lean ok` escapes, the bots with no other
+healer at 10% mana or more within 41.5 yd at the blast (melee and tanks apart), the Hand Pulse casts
+over the fuse and hits per cast, and the Hand Pulse deaths in the 20 s from the cast;
 `--wedge` counts every living Flames (Spread) under a footprint, where the `wedge` note counts burning
 ones, and anchors it on VX-001 unclamped; `--pulse` and `--wedge` count healing net of overheal, and
 `--pulse` calls a healer out when dead or under 10% mana; `--floor` counts a move more than 3 yd off the
