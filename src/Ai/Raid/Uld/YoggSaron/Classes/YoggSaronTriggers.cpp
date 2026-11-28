@@ -978,8 +978,7 @@ bool YoggSaronBeaconExternalTrigger::IsActive()
     if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return false;
 
-    if (bot->getClass() == CLASS_PALADIN &&
-        (YoggSaronBeaconDragging(bot) || YoggSaronBeaconReturning(bot) || YoggSaronHealedGuardianOn(botAI, bot)))
+    if (YoggSaronPaladinSacrificeHeld(botAI))
         return false;
 
     Player* victim = YoggSaronBeaconExternalVictim(botAI);

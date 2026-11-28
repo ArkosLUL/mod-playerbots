@@ -209,8 +209,8 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
     std::sort(coolingHunters.begin(), coolingHunters.end(), byGuid);
     std::sort(bears.begin(), bears.end(), byGuid);
     tanks.insert(tanks.end(), backups.begin(), backups.end());
-    tanks.insert(tanks.end(), bareBackups.begin(), bareBackups.end());
     tanks.insert(tanks.end(), hunters.begin(), hunters.end());
+    tanks.insert(tanks.end(), bareBackups.begin(), bareBackups.end());
     tanks.insert(tanks.end(), coolingHunters.begin(), coolingHunters.end());
     tanks.insert(tanks.end(), bears.begin(), bears.end());
 
@@ -606,6 +606,14 @@ bool YoggSaronBeaconImmunityHeld(PlayerbotAI* botAI)
         return false;
 
     return YoggSaronHealedGuardianOn(botAI, bot) != nullptr;
+}
+
+bool YoggSaronPaladinSacrificeHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+
+    return bot->getClass() == CLASS_PALADIN && (YoggSaronBeaconDragging(bot) || YoggSaronBeaconReturning(bot) ||
+                                                YoggSaronHealedGuardianOn(botAI, bot));
 }
 
 bool YoggSaronBeaconHunterHold(PlayerbotAI* botAI)
