@@ -966,8 +966,8 @@ def show_bomb(trace: Trace) -> None:
             print(f"            phase 2 melee and tank escape legs: {sides}; fire sweeps {row['fire_sweeps']}")
         spread = clump_spread(row["bearings"])
         if spread or row["storm_casts"]:
-            apart = (f"clump escapes a {spread[0]:+.0f}, b {spread[1]:+.0f} deg off VX-001's back, {spread[2]:.0f} apart; "
-                     if spread else "")
+            apart = (f"clump escapes a {spread[0]:+.0f}, b {spread[1]:+.0f} deg off VX-001's back,"
+                     f" {spread[2]:.0f} apart; " if spread else "")
             print(f"            {apart}melee-carried bursts in the {BOMB_STORM_MS // 1000} s from the bomb"
                   f" {row['storm_casts']}, both clumps in {row['storm_both']}")
         if row["wide"] or row["wide_hits"]:

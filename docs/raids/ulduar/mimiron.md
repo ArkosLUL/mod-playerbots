@@ -223,9 +223,10 @@ merge is still forced there.
 on the wedge's half from 20% to 2%, but not its deaths (16 s: 36 → 43, one window each). The clump
 screen (`GetMimironOtherClumpSector`) is keyed on the other clump's slot, and both clumps flee at once,
 so both can clear it onto one bearing: their mean escapes sat inside one cone's 60° after 21 of 28
-second bombs (11 of 21 before), and 28 of 49 melee-carried bursts in those 16 s reached both. A screen
-holding each clump 30-90° off VX-001's back on its own side leaves such a spot 34 yd from the bomb for
-~70% of escapes (a model without fire, the floor as a 40-44 yd disc).
+second bombs (11 of 21 before), and 28 of 49 melee-carried bursts in those 16 s reached both, hitting a
+median 8 melee against one clump's 5. A screen holding each clump 30-90° off VX-001's back on its own
+side leaves such a spot 34 yd from the bomb for ~70% of escapes (a model without fire, the floor as a
+40-44 yd disc).
 
 ## The dodge ladder and the movement lock
 

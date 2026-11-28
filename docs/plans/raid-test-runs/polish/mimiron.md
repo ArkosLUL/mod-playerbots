@@ -195,8 +195,10 @@ melee and tank escape legs on the wedge's half 5 of 316 (61: 53 of 261, 20%), ot
 **Failure (stuck): both clumps' bomb escapes land on one bearing.** The new `--bomb` line gives each
 clump's circular mean escape bearing off VX-001's back. After the second bomb the two sat under 60° apart
 (inside one Rapid Burst cone) in 21 of 28 pulls (61: 11 of 21), median gap 33° (61: 47°; A 66 → 29, B
-56 → 33, C 33 → 59), and those 21 held 33 of the 43 deaths. Melee-carried bursts in the 16 s reaching
-both clumps 28 of 49 (61: 20 of 41). Of the 25 killed by a burst there, 22 died to one a melee carried,
+56 → 33, C 33 → 59). A melee-carried burst in the 16 s reached both clumps in 28 of 49 casts (61: 20 of
+41) and then hit a median 8 melee, one clump's 5 (61: 9, 5). Melee Rapid Burst deaths in the 16 s ran 20
+in those 21 pulls, 3 in the other 7 (61: 15 in 11, 5 in 10); all deaths there barely separate (33 in 21,
+10 in 7; 61: 24 in 11, 12 in 10). Of the 25 killed by a burst there, 22 died to one a melee carried,
 none on the 9 yd ring (all 14-40 yd off VX-001, at or walking to their escape spot): uld28 3:17.1 a
 carrier 25 yd out and 34 yd off the bomb hit 9 melee, 6 died at 23-25 yd (clumps −8°, +18°); uld23 3:16.3
 8 hit, 4 dead (−10°, +16°); uld8 3:21.9 9 hit, 4 dead at 29-32 yd (+8°, +22°).
@@ -222,10 +224,11 @@ clumps' bomb escapes meet on one bearing, where one Rapid Burst on a melee hits 
 the stuck rule for one round: r32 holds each clump's bomb escape 30-90° off VX-001's back on its own side
 (a 60° gap, one cone), keeps that through the fire resweep, and where no such spot exists takes the
 spot farthest in bearing from the other clump instead of dropping the screen; (b) leave P2 and pick P4
-Hand Pulse next (48 deaths, B 27, after B's priests open P4 at 3-18% mana). Recommended (a): P2 deaths
-cost A three clean pulls and C two this window (uld13, uld28, uld1; uld24, uld30 clean without them),
-Q14 asks to fix the clumps rather than drop them, and the reader now measures the gap directly. B's
-misses are Hand Pulse, so (b) stays the next pick either way.
+Hand Pulse next (48 deaths, B 27, after B's priests open P4 at 3-18% mana). Recommended (a): the merged
+clumps' bursts cost A two clean pulls (uld28 6 melee, uld13 2; both clean without them), which would take
+A to 8 of 10, Q14 asks to fix the clumps rather than drop them, and the reader now measures the gap
+directly. A's uld1 and C's uld24 and uld30 lost theirs to Heat Wave, the first bomb's blast and a
+healer's burst, which (a) leaves alone. B's misses are Hand Pulse, so (b) stays the next pick either way.
 
 **Not picked.** P4 Hand Pulse 48: stuck rule, and Q15's priest drain is a plan question once P2 settles.
 P3 adds 19, mines 9, Shock Blast 9: spread over many pulls.
