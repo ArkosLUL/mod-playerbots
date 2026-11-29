@@ -106,6 +106,31 @@ Creature* NearestDpsScarab(Player* bot, AnubarakState const& state, float reach 
     return nearest;
 }
 
+Creature* GatheredMeleeScarab(Player* bot, AnubarakState const& state)
+{
+    Position gather;
+    bool const centre = GatherCentre(bot, state, gather);
+    Creature* nearest = nullptr;
+    float nearestDist = 0.0f;
+    for (Creature* scarab : ResolveAlive(bot, state.scarabs))
+    {
+        if (scarab->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || scarab->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE) ||
+            !scarab->IsInCombat() ||
+            (!bot->IsWithinMeleeRange(scarab) &&
+             (!centre || Dist2d(scarab->GetPosition(), gather) > ANUBARAK_GATHER_SCARAB_REACH)))
+            continue;
+
+        float const dist = bot->GetExactDist2d(scarab);
+        if (!nearest || dist < nearestDist)
+        {
+            nearest = scarab;
+            nearestDist = dist;
+        }
+    }
+
+    return nearest;
+}
+
 Unit* NoteDpsPick(Player* bot, Unit* pick, char const* branch)
 {
     RaidObs::NoteDerived(bot, "anub.dps", branch);
@@ -275,7 +300,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
 
     bool const gathered = melee && AnubarakGathers(botAI);
     if (gathered)
-        if (Creature* scarab = NearestDpsScarab(bot, *state, ANUBARAK_GATHER_MELEE_SCARAB))
+        if (Creature* scarab = GatheredMeleeScarab(bot, *state))
             return NoteDpsPick(bot, scarab, "scarab");
 
     if (melee)

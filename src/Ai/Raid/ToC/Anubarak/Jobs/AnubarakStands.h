@@ -26,8 +26,17 @@ Position GetAnubarakPatchSafeLeg(Player* bot, Position const& to);
 
 bool GetAnubarakScarabKite(PlayerbotAI* botAI, Position& out);
 
+struct AnubarakGatherScarab
+{
+    Creature* scarab = nullptr;
+    bool walk = false;
+    Position to;
+};
+
 bool GetAnubarakGatherSpot(Player* bot, Position& out);
 bool AnubarakGathers(PlayerbotAI* botAI);
+bool GetAnubarakGatherScarab(PlayerbotAI* botAI, AnubarakGatherScarab& out);
+bool AnubarakScarabVictimStands(PlayerbotAI* botAI);
 bool GetAnubarakHealerStand(Player* bot, Position& out);
 bool AnubarakHealerStandApplies(PlayerbotAI* botAI);
 bool AnubarakHealerStandWaits(Player* bot);

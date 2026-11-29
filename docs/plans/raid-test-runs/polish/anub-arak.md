@@ -85,11 +85,11 @@ window 65 A 2/3, B 0/0, C 0/0.
 
 1. Phase 3 tank deaths: stuck and left by Q9 (picked r7, r8, r9, r11, r13).
    Its cascade is the four-in-one frenzy (r17).
-2. Mandibles in the heroic submerge (picked r19, Q13 open): deaths windows 64-68
-   14, 7, 14, 22, 29 (window 68 A 7, B 8, C 14), raid Mandibles 0.69 → 1.42M a
-   pull, rising in every composition since r16 put the ranged on the late wave
-   there. Scarabs off the gather live on (`--scarabs`); toc29's bear main tank
-   died in P1c to 21 stacks carried out.
+2. Mandibles in the heroic submerge (picked r19, r20; Q13 (a) built r20):
+   deaths windows 64-68 14, 7, 14, 22, 29 (window 68 A 7, B 8, C 14), raid
+   Mandibles 0.69 → 1.42M a pull, rising in every composition since r16 put
+   the ranged on the late wave there; toc29's bear main tank died in P1c to 21
+   stacks.
 3. Side tanks lost before phase 3 (picked r17, r18): window 68 9 of 30 (15), 6
    a DK, C's in 4 of 10; side tank deaths in the submerge A 1, B 2, C 6.
 4. Burrowers submerging back to full: window 68 69 of 152 casts went under
@@ -145,6 +145,10 @@ window 65 A 2/3, B 0/0, C 0/0.
   works: under 137 of 147 to 69 of 152 (A 45/47 to 18/39, B 41/44 to 21/56, C
   51/56 to 30/57), lives back 57.5 to 30.2, stuns in every phase but the first
   phase 1 (one cast).
+- r20 (Q13 a): heroic, while he is down a gathered scarab victim never kites
+  (stands within 10 yd of R, else walks to its slot; `anub.scarabkite`
+  `stand`/`gather`), gathered melee DPS take a scarab in reach or within 10 yd
+  of R and walk into its reach (`anub.gather` `reach`/`scarab`). Verdict due.
 
 **Ideas rejected.**
 
@@ -185,87 +189,70 @@ flag's job. Q3: no re-issued hold walk. Q4, Q5: dropped. Q6: built r9. Q7:
 built r11. Q8: answered r13, its waiver ended. Q9 (2026-11-28): leave phase 3
 and work phase 1's damage on him; a new failure needs no stuck waiver. Q10
 (2026-11-28): built r16. Q11 (2026-11-29): built r18. Q12 (2026-11-29): built
-r18 as stuns, since kicks can't stop Submerge. Q13 (a) (2026-11-29, yes): while
-he is down in heroic, a scarab's victim within 10 yd of the gather stands, one
-outside walks to it, and gathered melee may step into reach of a scarab within
-10 yd of the gather; this sets aside "the victim walks away" for the heroic
-submerge only, phase 1 and normal keep the kite.
+r18 as stuns, since kicks can't stop Submerge. Q13 (a) (2026-11-29, built r20):
+while he is down in heroic, a scarab's victim within 10 yd of the gather stands,
+one outside walks to it, and gathered melee may step into reach of a scarab
+within 10 yd of the gather; this sets aside "the victim walks away" for the
+heroic submerge only, phase 1 and normal keep the kite.
 
 **Open questions.** None.
 
-## Round 19 (build 1c6935688, window 68, question only)
+## Round 20 (build 1c6935688, window 68, changed)
 
-**Data.** `window68-anub-arak.md` (30 valid pulls, r18's code). `--phases`,
-`--frenzy`, `--subcasts`, `--standin`, `--tanks`, `--p3waves`, `--p1budget`,
-`--scarabs` and postmortem on all 30; `--subcasts`, `--standin`, `--phases`,
-`--tanks` on window 67's 30; `--scarabs` on windows 64-67 and CT, CU, CV.
-Scratch scans, folded into `--scarabs`: stacks by the victim's yards from the
-gather and how it moved, gathered melee on scarabs out of reach, scarab lives
-by their time near the gather; scratch only: stun duty holders per Submerge
-cast, a victim's kite track (toc30 Tcrgai).
+**Data.** `window68-anub-arak.md` (30 valid pulls, r18's code); window 69 pulls
+r18's second build and its report is not ready. Round 19's reads stand
+(history); `--scarabs` rerun on toc30 `649_57_anub-arak_1795937063` only to
+check the reader.
 
-**Deaths.** 875 in 30: burrower melee 537, his melee 154, Penetrating Cold 80,
-Leeching Swarm 36, Mandibles 29, Freezing Slash 16, Shadow Strike 14, Impale 9.
-Kills toc28, toc7, toc1 (A, 1, 4, 7). Wipes: toc8 (B, P1c, 5:49), 26 in phase
-3. Before the raid's first phase 3 tank death (toc8's 31 left out): Mandibles
-26, burrower melee 21 (11 side tanks), Penetrating Cold 19, Impale 9.
+**Deaths.** As r19: 875 in 30, burrower melee 537, his melee 154, Penetrating
+Cold 80, Leeching Swarm 36, Mandibles 29 (15 pulls, first a median 4:42; 22
+before phase 3), Freezing Slash 16, Shadow Strike 14, Impale 9.
 
-**Stop rules.** Not polished (kills A 3, B 0, C 0 of 10). Not stuck: Mandibles is a
-new pick; side tanks before phase 3 (r17, r18) not picked again.
+**Stop rules.** Not polished (kills A 3, B 0, C 0 of 10). Not stuck: Mandibles
+picked r19 (question) and now; a third pick with it still present stops it.
 
-**Previous fix (r18).** Both parts did what they target, in every composition
-(State, fixes): stand-ins in 10 pulls with the main tank alive; 3+ on one side
-tank while down 8 runs to 1; Submerge under 137/147 to 69/152, lives back 57.5
-to 30.2. Pulls losing a side tank before phase 3 15 to 9 (A 2, B 3, C 4), P1c
-first side tank deaths 6 to 4. Kills 1 to 3 (trend 3, 4, 1, 3). Verdict:
-works, kept. The 54 casts under with no stun holder had no member with a stun
-ready in reach.
+**Previous fix.** r19 changed no code; r18's verdict (works) stands.
 
-**Picked: Mandibles in the submerge.** Rising over four builds in every
-composition (`--scarabs`, a pull's raid Mandibles A 0.48 → 1.23M, B 0.64 →
-1.51, C 0.94 → 1.52 from window 64 to 68), now the top killer of non-tanks
-before phase 3; CT, CU, CV took 11-37 stacks a pull, the pools 62.
+**Picked: Mandibles in the submerge, built as Q13 (a).** Root cause (r19): the
+kite (`ScarabKiteStep`, `AnubarakStands.cpp:139`) steps its victim away from
+the scarab, so one arriving from the rim walks it off the gather; gathered
+melee took only a scarab within 10 yd of themselves (DPS branch 2) and never
+stepped to one (`anubarak gather hold` blocks `reach melee`,
+`AnubarakDefinition.cpp:233`). Window 68: 1,831 submerge stacks, 932 on kite
+walks, 1,040 10+ yd off the gather; gathered melee 6,818 of 16,608
+scarab-target seconds out of reach.
 
-- Since r16 the ranged spend the submerge on the late wave (80% of their P2
-  samples, toc30 `--dps`), so `GetAnubarakDpsTarget`'s branch 8 (scarabs within
-  30 yd, `AnubarakTargets.cpp:320`) rarely runs and scarabs die to gathered
-  melee, branch 2 (within 10 yd, `:278`).
-- Gathered melee hit only scarabs in their 7.7 yd reach: `anubarak gather hold`
-  blocks `reach melee` (`AnubarakDefinition.cpp:233`); 6,818 of 16,608 scarab
-  target seconds out of it (window 64 8,465 of 16,257: not what rose).
-- `ScarabKiteStep` (`AnubarakStands.cpp:138`) takes only steps ending farther
-  from the scarab, nearest the gather among those, so a scarab arriving from
-  the rim walks its victim off the gather. toc30 Tcrgai: kite east from 1:46.7
-  to the rim, `none` at 1:50.715, `anubarak gather` at 1:50.818 walked it back
-  through the scarab (8.4 → 1.4 yd by 1:51.5), then the kite took it past the
-  gather to the far rim, a stack every 2.0 s at 4.2-6.8 yd from 1:53.0 (+0.4
-  yd/s on the scarab), 28 stacks by its death at 2:25.9.
-- Windows 64 → 68, submerge stacks 10+ yd off the gather 330, 520, 773, 823,
-  1,040 (within 10 yd 482 → 765); scarabs spending under a quarter of their life
-  within 10 yd of it lived a median 16.2, 17.5, 21.2, 21.5, 24.4 s, those
-  spending a quarter to three quarters 15.0-17.6. Window 68's 1,831 submerge stacks: on a kite walk 932, standing
-  546, other walks 353.
-- Classification: plan change (where the victim walks, who kills scarabs).
+**Change.**
 
-**Change.** Reader `--scarabs`: the three reads above (`submerge_scarab_reads`),
-tests. Boss doc: Known gaps (submerge scarabs off the gather), What a trace
-answers. No strategy code, no shared code.
+- `GetAnubarakScarabKite` (`AnubarakStands.cpp:681`): a gathered victim
+  (`AnubarakGathers` plus `GatherCentre`: heroic, he is down) never kites,
+  `anub.scarabkite` `stand` within 10 yd of R, else `gather`, leaving it to the
+  RAID+0.5 gather node. Determination `hold` and the `none` cases come first, as
+  before.
+- `AnubarakScarabVictimStands` (`:775`): a non-tank gathered bot within 10 yd of
+  R with a scarab on it takes no gather walk off its slot (`anub.gather`
+  `stand`); farther out the gather walk takes it to its slot.
+- `GetAnubarakGatherScarab` (`:736`): a gathered melee DPS bot whose target is a
+  scarab within 10 yd of R stays in its reach (`scarab` when over 6 yd off its
+  slot), else steps to 1.5 yd inside `GetMeleeRange`, refused on the spike's
+  danger or path or within 8.5 yd of a patch (then the plain gather).
+  `AnubarakGatherAction` walks it (`reach`), re-aimed past 3 yd.
+- DPS branch 2 (`GatheredMeleeScarab`, `AnubarakTargets.cpp:109`): the nearest
+  scarab in melee reach or within 10 yd of R.
+- `ANUBARAK_GATHER_SCARAB_REACH` 10 (`AnubarakCommon.h`).
+- Reader `--scarabs`: `reach` and `scarab` count as gathered melee, the
+  walking-in seconds print; `GATHER_SCARAB_YD` reads the new constant; test
+  `GatheredMeleeSteppingToAScarab`.
+- Boss doc: node rows, gather, branch 2, Scarabs (user call), Known gaps, trace
+  table.
 
-**Q13: heroic submerge scarabs.** Mandibles deaths 14 → 29 and its damage 0.69
-→ 1.42M a pull over five builds, as the ranged moved to the late wave (r16) and
-the victim kite keeps dragging scarabs off the gathered melee (above). Choice:
-(a) while he is down in heroic, a scarab's victim within 10 yd of the gather
-stands there instead of kiting, one outside walks to it, and gathered melee
-may step into reach of a scarab within 10 yd of the gather; (b) ranged take a
-scarab on a raid member 10+ yd off the gather before their side's burrower
-focus while he is down; (c) keep. Recommended (a): it keeps r16's late wave on
-the ranged and puts each scarab in the melee's reach within seconds, where now
-one off the gather lives 24 s; cost: a victim at the gather takes the hits
-until the melee kill it, about 3-5 stacks. (b) aims at window 64's far scarab
-lives (16 s) but takes ranged off the late wave, whose leftovers seeded the P1c
-side tank deaths (r18). (a) sets aside the user's call that the victim walks
-away (2026-11-04, every difficulty) for the heroic submerge only; phase 1 and
-normal keep the kite either way.
+No shared code. Normal, phase 1 and phase 3 run as before (`GatherCentre`
+needs heroic with him down); a real player only changes who stands.
 
-**Next window should show.** Same code: a second build of r18, its marks as
-above; `--scarabs` near the same split.
+**Next window should show (r20's build).** `--scarabs`: submerge stacks on a
+kite walk near 0 (932 of 1,831), stacks 10+ yd off the gather well under 1,040,
+gathered melee out-of-reach time under 41% with `reach` seconds present, more
+scarab lives mostly near the gather and shorter; Mandibles deaths (29, 22
+before phase 3) and raid Mandibles (1.42M a pull) down in every composition.
+Costs to watch: standing stacks within 10 yd (3-5 a victim expected), healer
+Mandibles deaths, melee Impale deaths in the submerge.

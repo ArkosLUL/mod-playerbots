@@ -548,9 +548,37 @@ bool AnubarakGatherAction::Execute(Event /*event*/)
     if (GetAnubarakBurrowerTankSide(bot) >= 0)
         RaidObs::NoteDerived(bot, "anub.sidetank", "gather");
 
-    if (bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= ANUBARAK_GATHER_ARRIVE)
+    bool const home = bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= ANUBARAK_GATHER_ARRIVE;
+    AnubarakGatherScarab scarab;
+    if (GetAnubarakGatherScarab(botAI, scarab) && scarab.walk)
+    {
+        RaidObs::NoteDerived(bot, "anub.gather", "reach");
+        Position const walk = GetAnubarakPatchSafeLeg(bot, scarab.to);
+        ReleaseStalledWalk(botAI, bot);
+        LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+        if (bot->isMoving() && last.msTime &&
+            walk.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= ANUBARAK_LEAD_REAIM)
+            return true;
+
+        return MoveTo(bot->GetMapId(), walk.GetPositionX(), walk.GetPositionY(), walk.GetPositionZ(), false, false,
+                      false, false, MovementPriority::MOVEMENT_COMBAT, true);
+    }
+
+    if (scarab.scarab && !home)
+    {
+        RaidObs::NoteDerived(bot, "anub.gather", "scarab");
+        return false;
+    }
+
+    if (home)
     {
         RaidObs::NoteDerived(bot, "anub.gather", "hold");
+        return false;
+    }
+
+    if (AnubarakScarabVictimStands(botAI))
+    {
+        RaidObs::NoteDerived(bot, "anub.gather", "stand");
         return false;
     }
 

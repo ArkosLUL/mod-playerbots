@@ -293,11 +293,11 @@ What the generic views get wrong here, and what this reads instead:
   whose read latched it, `on:<seconds needed>:<seconds left>`, then `drag:<seconds needed>:<seconds left>` by
   the bot whose read let heroic's submerge drag leave though the push held, `-` needed when he lost
   nothing since the latch; older traces never write `drag`. `anub.kitespent` is written by the bot whose read
-  saw a kite patch go, the count this submerge. `anub.scarabkite` is per bot, `walk`, `hold` or `none`, and
-  written only while a scarab is on it, so it reads per snapshot a scarab chases the bot. `anub.topup` is
-  per warlock and mage bot, `tap`, `evocation` or `none`, and `anub.judge` is written at each Judgement of
-  Light hand-over in phase 3, `<name>:<mana%>`. A Judgement of Light on him is a creature aura, so its
-  uptime is read off the casts.
+  saw a kite patch go, the count this submerge. `anub.scarabkite` is per bot, `walk`, `hold`, `stand`,
+  `gather` or `none`, and written only while a scarab is on it, so it reads per snapshot a scarab chases
+  the bot. `anub.topup` is per warlock and mage bot, `tap`, `evocation` or `none`, and `anub.judge` is
+  written at each Judgement of Light hand-over in phase 3, `<name>:<mana%>`. A Judgement of Light on him
+  is a creature aura, so its uptime is read off the casts.
 - **Health in points is read off the pool at first sight.** Snapshots and combat rows carry a percentage,
   so a carrier under a health buff reads short. A first tick it lived through still reads a margin of 0
   or more.
@@ -815,8 +815,9 @@ WATER_TOTEMS = ("Healing Stream Totem", "Mana Spring Totem", "Mana Tide Totem", 
 WATER_TOTEM_LATER_MS = 10000
 # a scarab this close on its victim counts as chasing it
 SCARAB_KITE_YD = radius("ANUBARAK_SCARAB_KITE_REACH")
-GATHER_SCARAB_YD = radius("ANUBARAK_GATHER_MELEE_SCARAB")
+GATHER_SCARAB_YD = radius("ANUBARAK_GATHER_SCARAB_REACH")
 SCARAB_REACH_YD = radius("ANUBARAK_SCARAB_MELEE_REACH")
+GATHER_MELEE_VALUES = ("hold", "reach", "scarab")
 GATHER_FAR_YD = 20.0
 GATHER_SHARES = (0.25, 0.75)
 # ANUBARAK_LAST_KITE_SUBMERGE: the first two submerges keep a kite patch for the third
@@ -1562,8 +1563,8 @@ def submerged_spans(trace: Trace) -> list[tuple[int, int]]:
     return [(start, stop) for start, stop, phase, _ in phase_spans(trace) if phase == 2]
 
 
-def gather_held_since(holds, guid: int, when: int) -> int | None:
-    return next((start for value, start, stop in holds.get(guid, []) if value == "hold" and start <= when < stop),
+def gather_held_since(holds, guid: int, when: int, values=("hold",)) -> int | None:
+    return next((start for value, start, stop in holds.get(guid, []) if value in values and start <= when < stop),
                 None)
 
 
@@ -9545,11 +9546,13 @@ def submerge_scarab_reads(trace: Trace, samples: Samples | None = None) -> dict:
             row = samples.recent(guid, when)
             if row is None or row[5] <= 0 or len(row) <= 7 or row[7] not in scarabs:
                 continue
-            began = gather_held_since(holds, guid, when)
+            began = gather_held_since(holds, guid, when, GATHER_MELEE_VALUES)
             target = sampled_at(samples, row[7], index)
             if began is None or began < start or target is None or target[5] <= 0:
                 continue
             melee["in" if math.dist(row[1:3], target[1:3]) <= SCARAB_REACH_YD else "out"] += step
+            if gather_held_since(holds, guid, when, ("reach",)) is not None:
+                melee["reach"] += step
 
     lives = []
     for life in scarab_lives(trace, samples):
@@ -9584,7 +9587,8 @@ def submerge_scarab_text(reads: dict) -> list[str]:
              + ("; ".join(parts) or "none")]
     melee = reads["melee"]
     lines.append(f"  gathered melee bots' seconds on a scarab target while he was down: in its {SCARAB_REACH_YD:.1f}"
-                 f" yd reach {melee['in'] / 1000:.0f}, out of it {melee['out'] / 1000:.0f}")
+                 f" yd reach {melee['in'] / 1000:.0f}, out of it {melee['out'] / 1000:.0f}"
+                 + (f", walking into it (anub.gather reach) {melee['reach'] / 1000:.0f}" if melee["reach"] else ""))
     groups = (("under 25%", lambda share: share < GATHER_SHARES[0]),
               ("25-75%", lambda share: GATHER_SHARES[0] <= share < GATHER_SHARES[1]),
               ("75%+", lambda share: share >= GATHER_SHARES[1]))
