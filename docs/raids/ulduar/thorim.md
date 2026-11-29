@@ -914,6 +914,15 @@ healer above critical health, the holder a tank under 95% in heal range and sigh
 Shield, then the first `CastRaidThroughputHeal` heal landing before the strike, then any; during a chain
 wait (camp or ring) only instants.
 
+**Bot healers hold their magic dispels through phase 2** (`thorim healer dispel hold`: `cleanse`, `cleanse
+magic on party`, `dispel magic`, `dispel magic on party` for the Heal role). Those nodes outrank every heal
+and the strike heal (Cleanse 51-52, Dispel Magic 40-41), and Sif feeds them: in window 68's 22 hard-mode
+pulls, from phase 2 to the first tank death, 943 healer dispels took her Frostbolt Volley (695) or
+Frostbolt (46), 4 s slows, or Frost Nova's 6 s root (159); with the holder under 50% they were 19% of healer
+casts, the holy paladins' 44%, against 48% on him. None hurts a bot standing still, and rooted ring melee
+took no Blizzard tick in 293 roots. Damage dealers and tanks still dispel, so a walker can be freed; normal
+mode leaves nothing to dispel.
+
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
 ([taunts](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): exactly 3 s after
@@ -1666,7 +1675,8 @@ first damage row in a trace without one, so the per-orb sections count a cone th
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
   slot, tank-to-ring hops and deaths; tank deaths; the `--strikes` totals on tanks from +85 s; healer mana
-  at +0/60/120/180 s and, to the first tank death, the tanks' intake against their healing and absorbs; his
+  at +0/60/120/180 s and, to the first tank death, the tanks' intake against their healing and absorbs; the
+  `--holderheals` counts with the holder under 50%; his
   cannot-reach spans, the time they named
   someone he was not on, and step moves, those by his victim apart; and
   stretches of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a
@@ -1749,6 +1759,10 @@ first damage row in a trace without one, so the per-orb sections count a cone th
   absorb, kill; healer casts in the 3 s before and those aimed at him, healing landed on him, healers on
   `thorim.strikeheal` then; totals on tanks before and from +85 s (the struck p50 and min, kills, aimed
   casts, healers on the probe p50), and on others.
+- `--holderheals`: from +15 s to the first tank death, each healer cast while he hits a tank (his victim in
+  the snapshot before it), by that tank's health (under 50%, 50-95%, 95%+): on him, dispels (Cleanse,
+  Dispel Magic), wand, on others with their health p50, untargeted, then per healer; and the `thorim
+  healer dispel hold` veto rows in phase 2.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

@@ -226,6 +226,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim revive pet hold", Role::Any, ThorimGauntletOnClock, 0, {"revive pet"});
 
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);
+    e.Block("thorim healer dispel hold", Role::Heal, ThorimPhase2Active, 0,
+            {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
 
     e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
                    { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim"); });
