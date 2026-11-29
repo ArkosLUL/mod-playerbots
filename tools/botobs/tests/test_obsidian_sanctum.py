@@ -26,11 +26,13 @@ from raidobs.trace import Trace  # noqa: E402
 FULL = BOTOBS / "fixtures" / "full-v13.ndjson"
 
 BOSS = 4294968600
+DRAKE = 4294968601
 TANK = 8001
 OFFTANK = 8002
 ROGUE = 8003
 MAGE = 8004
 PRIEST = 8005
+WARLOCK = 8006
 
 
 def header(boss: str) -> dict:
@@ -40,7 +42,8 @@ def header(boss: str) -> dict:
                 {"g": OFFTANK, "n": "Aegis", "r": "tank", "c": "paladin", "h": 0},
                 {"g": ROGUE, "n": "Shiv", "r": "melee", "c": "rogue", "h": 0},
                 {"g": MAGE, "n": "Frost", "r": "ranged", "c": "mage", "h": 0},
-                {"g": PRIEST, "n": "Mend", "r": "heal", "c": "priest", "h": 0}]}
+                {"g": PRIEST, "n": "Mend", "r": "heal", "c": "priest", "h": 0},
+                {"g": WARLOCK, "n": "Shade", "r": "ranged", "c": "warlock", "h": 0}]}
 
 
 def note(when: int, guid: int, key: str, text: str) -> dict:
@@ -58,6 +61,10 @@ def aura(when: int, guid: int, spell: int, removed: bool = False) -> dict:
 
 def snap(when: int, victim: int) -> dict:
     return {"t": when, "e": "snap", "u": [[BOSS, 3228.5, 504.7, 58.6, 1.5, 90.0, 0.0, victim]]}
+
+
+def breath(when: int, victim: int) -> dict:
+    return {"t": when, "e": "dmg", "s": DRAKE, "d": victim, "sp": 59126, "a": 17000, "hp": 100.0}
 
 
 def pull(boss: str, entry: int, name: str, extra: list[dict], out: str = "kill") -> list[dict]:
@@ -92,9 +99,18 @@ def sartharion_pull() -> list[dict]:
         note(20000, MAGE, sartharion.CORRIDOR_KEY, "raid 551.0"),
         {"t": 20000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "left", "y": 524,
          "half": 8.5, "x": 3211.0, "z": 58.0, "ttl": 11000},
-        {"t": 45000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "right", "y": 548,
+        {"t": 50000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "right", "y": 548,
          "half": 8.5, "x": 3286.0, "z": 58.0, "ttl": 11000},
         note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
+        {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
+        note(48000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron corridor"),
+        breath(50500, OFFTANK),
+        breath(50500, MAGE),
+        breath(50510, WARLOCK),
+        {"t": 50550, "e": "death", "g": WARLOCK, "killer": DRAKE, "x": 0.0, "y": 0.0, "z": 0.0},
+        breath(68000, OFFTANK),
+        {"t": 59000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 30.0, 0.0, BOSS],
+                                        [PRIEST, 3248.6, 551.0, 58.0, 0.0, 100.0, 80.0, 0]]},
         note(65000, MAGE, sartharion.REALM_KEY, "enter"),
         move(64000, MAGE, sartharion.ENTER_ACTION),
         aura(66000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
@@ -115,6 +131,9 @@ def sartharion_pull() -> list[dict]:
         snap(60500, MAGE),
         snap(61000, ROGUE),
         snap(62500, MAGE),
+        snap(63000, TANK),
+        snap(70000, OFFTANK),
+        snap(71500, TANK),
         note(70000, 0, sartharion.BURST_KEY, "1"),
         note(72000, 0, sartharion.TANK_WINDOW_KEY, "1"),
         note(72100, TANK, sartharion.DEFENSIVE_KEY, "shield wall"),
@@ -179,9 +198,23 @@ class SartharionPull(unittest.TestCase):
     def test_an_entry_walk_ends_at_the_shift_or_when_the_realm_call_turns(self):
         self.assertEqual(sartharion.entry_walks(self.trace), [(MAGE, 64000, 66000), (ROGUE, 64500, None)])
 
-    def test_sartharion_is_loose_only_for_a_second_or_more_off_a_tank(self):
+    def test_sartharion_is_loose_only_for_a_second_or_more_off_the_main_tank(self):
         self.assertEqual(sartharion.loose_spans(self.trace),
-                         [(2000, 3500, [PRIEST]), (60500, 62500, [MAGE, ROGUE])])
+                         [(2000, 3500, [PRIEST]), (60500, 63000, [MAGE, ROGUE]), (70000, 71500, [OFFTANK])])
+
+    def test_the_tanks_come_from_their_corridor_and_anchor_notes(self):
+        self.assertEqual(sartharion.main_tank(self.trace), TANK)
+        self.assertEqual(sartharion.off_tank(self.trace), OFFTANK)
+
+    def test_a_main_tank_death_reads_the_live_wave_and_the_nearest_healer(self):
+        [(when, wave, healer, distance)] = sartharion.tank_deaths(self.trace)
+        self.assertEqual((when, wave, healer), (60000, "right", PRIEST))
+        self.assertAlmostEqual(distance, 46.73, places=2)
+
+    def test_a_drake_breath_counts_only_the_hits_besides_the_off_tank(self):
+        [cast] = sartharion.drake_breaths(self.trace)
+        self.assertEqual((cast["t"], cast["raid"], cast["killed"], cast["anchor"], cast["on_tank"]),
+                         (50500, [MAGE, WARLOCK], 1, "Tenebron corridor", True))
 
     def test_every_section_prints_on_the_pull(self):
         text = printed(sartharion, self.trace)
@@ -194,8 +227,13 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("realm: 1 visit(s) by 1 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
         self.assertIn("Frost (ranged) in 1:06.000 out 1:22.000, 12.0 s at the exit", text)
         self.assertIn("Shiv (melee) from 1:04.500, never in", text)
-        self.assertIn("Sartharion off a tank: 2 stretch(es) of 1 s or more, 4 s in all", text)
-        self.assertIn("1:00.500-1:02.500 after Bulwark died at 1:00.000: Frost, Shiv", text)
+        self.assertIn("Sartharion off the main tank: 3 stretch(es) of 1 s or more, 6 s in all", text)
+        self.assertIn("1:00.500-1:03.000 after Bulwark died at 1:00.000: Frost, Shiv", text)
+        self.assertIn("1:10.000-1:11.500: Aegis", text)
+        self.assertIn("main tank Bulwark: 1 death(s), 1 inside a wave", text)
+        self.assertIn("1:00.000 right wave, nearest healer Mend 47 yd (out of range)", text)
+        self.assertIn("Shadow Breath on the raid: 1 cast(s), 2 hit(s), 1 killed", text)
+        self.assertIn("0:50.500 Tenebron, off-tank on 'Tenebron corridor' (hit too): 2 hit, 1 killed", text)
 
     def test_the_probes_written_drop_out_of_the_missing_line(self):
         missing = os_common.missing_probes(self.trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)

@@ -11,9 +11,11 @@
     sartharion.py <file> --windows     burst and tank cooldown latches, the opener's holds
     sartharion.py <file> --defensives  the tanks' buttons and calls to a human tank
     sartharion.py <file> --portal      realm visits, bots left shifted at the exit, walks that never got in
-    sartharion.py <file> --loose       every stretch Sartharion spent off a tank, and the tank death before it
+    sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
+    sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
+    sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
-    sartharion.py <file> --summary     the banner, windows, loose stretches and deaths
+    sartharion.py <file> --summary     the banner, windows, tank deaths, drake breaths, loose stretches and deaths
 
 What the generic views miss here, and what this reads instead:
 
@@ -25,12 +27,18 @@ What the generic views miss here, and what this reads instead:
   `1` is when it opened.
 - **A realm visit is the bot's own Twilight Shift 57620 span**, not its `sartharion.realm` note: the
   note is the decision to go, and a bot that walks to a portal it cannot use keeps deciding.
-- **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off a
-  tank is when his breath and cleave turn on the raid.
+- **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off the
+  main tank is when his breath and cleave turn on the raid. The off-tank counts as off: he is held off
+  the boss, so an area taunt that catches him swings the breath through the raid line too.
+- **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
+  `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
+- **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
+  live at it and the nearest healer on the platform, a shifted one not counting.
 """
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import sys
 
@@ -45,6 +53,10 @@ SARTHARION_ENTRY = 28860
 SPELL_TSUNAMI_AURA = 57492
 SPELL_TWILIGHT_SHIFT = 57620
 SPELL_TWILIGHT_SHIFT_DOT = 57874
+SPELL_SHADOW_BREATH = (57570, 59126)
+HEAL_RANGE = 40.0
+BREATH_GROUP_MS = 300
+BREATH_KILL_MS = 500
 ENTER_ACTION = "sartharion enter twilight portal"
 EXIT_ACTION = "sartharion exit twilight portal"
 PORTAL_WAIT_MS = 3000
@@ -142,10 +154,104 @@ def sartharion_guid(trace: Trace) -> int | None:
     return next((guid for guid, entry in trace.entries.items() if entry == SARTHARION_ENTRY), None)
 
 
+def main_tank(trace: Trace) -> int | None:
+    return next((rec.get("g") for rec in trace.of("note")
+                 if rec.get("k") == CORRIDOR_KEY and str(rec.get("txt", "")).startswith("tank")), None)
+
+
+def off_tank(trace: Trace) -> int | None:
+    return next((rec.get("g") for rec in trace.of("note") if rec.get("k") == OFFTANK_KEY), None)
+
+
+def wave_at(trace: Trace, when: int) -> str | None:
+    side = None
+    for rec in trace.of("haz"):
+        if (rec.get("sp") == SPELL_TSUNAMI_AURA and rec.get("shape") == "wave"
+                and rec["t"] <= when <= rec["t"] + rec.get("ttl", 0)):
+            side = rec.get("side")
+    return side
+
+
+def rows_at(trace: Trace, times: list[int]) -> dict[int, dict[int, list]]:
+    pending = sorted(set(times))
+    found: dict[int, dict[int, list]] = {}
+    rows: dict[int, list] = {}
+    for snap in trace.of("snap"):
+        while pending and snap["t"] > pending[0]:
+            found[pending.pop(0)] = dict(rows)
+        if not pending:
+            break
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+    for when in pending:
+        found[when] = dict(rows)
+    return found
+
+
+def shifted_at(visits: dict[int, list[dict]], guid: int, when: int) -> bool:
+    return any(visit["in"] <= when <= visit["out"] for visit in visits.get(guid, []))
+
+
+def tank_deaths(trace: Trace) -> list[tuple[int, str | None, int | None, float | None]]:
+    tank = main_tank(trace)
+    deaths = [death["t"] for death in combat_deaths(trace) if tank is not None and death.get("g") == tank]
+    if not deaths:
+        return []
+    healers = [guid for guid, role in trace.roles.items() if role == "heal"]
+    visits = realm_visits(trace)
+    rows = rows_at(trace, deaths)
+    found = []
+    for when in deaths:
+        at = rows[when]
+        nearest, best = None, None
+        tank_row = at.get(tank)
+        for healer in healers:
+            row = at.get(healer)
+            if tank_row is None or row is None or row[5] <= 0 or shifted_at(visits, healer, when):
+                continue
+            distance = math.hypot(row[1] - tank_row[1], row[2] - tank_row[2])
+            if best is None or distance < best:
+                nearest, best = healer, distance
+        found.append((when, wave_at(trace, when), nearest, best))
+    return found
+
+
+def drake_breaths(trace: Trace) -> list[dict]:
+    tank = off_tank(trace)
+    anchors = sorted((rec["t"], rec.get("txt")) for rec in trace.of("note")
+                     if rec.get("k") == OFFTANK_KEY and rec.get("g") == tank)
+    casts: list[dict] = []
+    open_casts: dict[int, dict] = {}
+    for rec in trace.of("dmg"):
+        if rec.get("sp") not in SPELL_SHADOW_BREATH:
+            continue
+        drake = rec.get("s")
+        cast = open_casts.get(drake)
+        if cast is None or rec["t"] - cast["t"] > BREATH_GROUP_MS:
+            cast = {"t": rec["t"], "drake": drake, "victims": []}
+            open_casts[drake] = cast
+            casts.append(cast)
+        cast["victims"].append(rec.get("d"))
+    deaths = combat_deaths(trace)
+    found = []
+    for cast in casts:
+        raid = sorted({victim for victim in cast["victims"] if victim != tank})
+        if not raid:
+            continue
+        killed = {death["g"] for death in deaths
+                  if death.get("g") in raid and 0 <= death["t"] - cast["t"] <= BREATH_KILL_MS}
+        anchor = next((text for when, text in reversed(anchors) if when <= cast["t"]), None)
+        found.append({**cast, "raid": raid, "killed": len(killed), "anchor": anchor,
+                      "on_tank": tank in cast["victims"]})
+    return found
+
+
 def loose_spans(trace: Trace) -> list[tuple[int, int, list[int]]]:
     boss = sartharion_guid(trace)
     if boss is None:
         return []
+    tank = main_tank(trace)
     spans: list[tuple[int, int, list[int]]] = []
     start = None
     last = None
@@ -157,7 +263,8 @@ def loose_spans(trace: Trace) -> list[tuple[int, int, list[int]]]:
             continue
         last = when
         victim = row[SNAP_TARGET]
-        if trace.role(victim) == "tank":
+        held = victim == tank if tank is not None else trace.role(victim) == "tank"
+        if held:
             if start is not None and when - start >= LOOSE_MIN_MS:
                 spans.append((start, when, victims))
             start = None
@@ -258,14 +365,50 @@ def show_portal(trace: Trace) -> None:
               + (f"in at {clock(got)}" if got is not None else "never in"))
 
 
+def show_tankheal(trace: Trace) -> None:
+    if not live(trace):
+        return
+    tank = main_tank(trace)
+    if tank is None:
+        print(f"main tank: no {CORRIDOR_KEY} note reading tank")
+        return
+    deaths = tank_deaths(trace)
+    split = sum(1 for _, wave, _, _ in deaths if wave)
+    print(f"main tank {trace.name(tank)}: {len(deaths)} death(s), {split} inside a wave")
+    for when, wave, healer, distance in deaths:
+        if healer is None:
+            reach = "no healer on the platform"
+        else:
+            reach = f"nearest healer {trace.name(healer)} {distance:.0f} yd"
+            if distance > HEAL_RANGE:
+                reach += " (out of range)"
+        print(f"  {clock(when)} {wave + ' wave' if wave else 'no wave'}, {reach}")
+
+
+def show_drakebreath(trace: Trace) -> None:
+    if not live(trace):
+        return
+    casts = drake_breaths(trace)
+    if not casts:
+        print("Shadow Breath on the raid: never")
+        return
+    print(f"Shadow Breath on the raid: {len(casts)} cast(s), {sum(len(cast['raid']) for cast in casts)} hit(s), "
+          f"{sum(cast['killed'] for cast in casts)} killed")
+    for cast in casts:
+        tank = f"off-tank on '{cast['anchor']}'" if cast["anchor"] else "no off-tank anchor"
+        print(f"  {clock(cast['t'])} {trace.name(cast['drake'])}, {tank}{' (hit too)' if cast['on_tank'] else ''}: "
+              f"{len(cast['raid'])} hit, {cast['killed']} killed")
+
+
 def show_loose(trace: Trace) -> None:
     if not live(trace):
         return
     spans = loose_spans(trace)
+    label = "Sartharion off the main tank"
     if not spans:
-        print("Sartharion off a tank: never" if sartharion_guid(trace) else "Sartharion off a tank: no unit row for him")
+        print(f"{label}: never" if sartharion_guid(trace) else f"{label}: no unit row for him")
         return
-    print(f"Sartharion off a tank: {len(spans)} stretch(es) of {LOOSE_MIN_MS // 1000} s or more, "
+    print(f"{label}: {len(spans)} stretch(es) of {LOOSE_MIN_MS // 1000} s or more, "
           f"{sum(end - start for start, end, _ in spans) / 1000:.0f} s in all")
     tank_deaths = [death for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
     for start, end, victims in spans:
@@ -291,13 +434,15 @@ SECTIONS = (
     ("windows", "burst and tank cooldown latches, the opener's holds", show_windows),
     ("defensives", "the tanks' buttons and calls to a human tank", show_defensives),
     ("portal", "realm visits, bots left shifted at the exit, walks that never got in", show_portal),
-    ("loose", "every stretch Sartharion spent off a tank, and the tank death before it", show_loose),
+    ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
+    ("drakebreath", "every Shadow Breath that hit someone besides the off-tank", show_drakebreath),
+    ("loose", "every stretch Sartharion spent off the main tank, and the tank death before it", show_loose),
     ("deaths", "every death with its killer", show_deaths),
 )
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner, ("windows", "loose", "deaths"))
+    return run_sections(__doc__, SECTIONS, show_banner, ("windows", "tankheal", "drakebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,57 @@
+# Sartharion polish history (25N, three drakes)
+
+Rounds moved out of `../sartharion.md`, oldest first.
+
+## Round 1 (window 80, build after 314ce38e2)
+
+Read `window80-sartharion.md`; traces `615_5_sartharion_1795973119` (B),
+`615_1_sartharion_1795973118` (C), `615_2_sartharion_1795973119` (A) with `postmortem.py --probes`,
+`--bot`, `--track`, `--death`, `--threat 28860` and the reader.
+
+**Deaths per pull.**
+
+- B, wipe 2:14, 29: main tank 1:19 in a right wave (55% to 34%, no heal for 5.6 s, Flame Breath),
+  soulstoned, dead again 1:47; Sartharion loose 1:47-2:05; Flame Breath x13 at 1:50 on the raid
+  line, his melee x6.
+- C, wipe 3:22, 32: Void Blast and Shadow Breath on a ranged at 1:00; main tank one-shot at 2:50
+  (24k breath, Twilight Torment up, Shadron at 10-20%); loose 2:51-3:17; Flame Breath x11, his
+  melee x5, Shadron x4.
+- A, wipe 3:52, 30: druid healer 0:02 (pull swap); off-tank 2:10 to Shadron with Vesperon landing;
+  main tank 3:18, loose 3:18-3:48; his melee x8, Cleave x5.
+
+**Picked: the realm portal walks.** Every pull lost its ranged to the realm. `--portal`, shifted
+over 3 s after walking to the exit: A 18 visits / 829 s (10 ranged 64 s each, a healer 39 s), B 11
+/ 184 s (ranged 16 s, the second off-tank 32 s), C 19 / 956 s (8 ranged 83 s, both realm healers
+37 s); Twilight Shift damage 1108k, 331k, 1289k. Never got in at the first visit: 4 melee in A, 8
+in C. Shadron took 60 s for his last 10-20% in C while the ranged sat shifted; B never got him
+under 70%.
+
+Root cause, `SartharionActions.cpp:442-458` (before): `MoveTo(portal, GetInteractionDistance() -
+1)`. `MoveTo(WorldObject*)` measures `GetDistance`, edge to edge (bot 1.5 + GO 0.78, 0.389 times
+template size 2), so the walk stopped 6.78 yd from the centre; `IsAtInteractDistance` tests display
+1327's rotated box plus 5.5 yd. Every stuck `r:"there"` move (544 exit, 38 entry) sat at 6.8 or 7.2
+yd, bearing 40-110 for the exit and 130-160 for the entry, while most successful uses ran 5.4-6.8
+yd (snapshot lag spreads the rest). Obsbag (A) entered from 5.85 yd at 1:31, walked 0.55 yd outward
+at 1:43 for the exit, then stood at (3248.9, 536.9) shifted to 2:45.9, 100% to 22%.
+
+**Fix:** both portal actions walk onto the portal: `MoveTo(portal, 0.0f, MOVEMENT_COMBAT)` ends 2.3
+yd from its centre, inside the box on any bearing. The wave check on the portal's Y is unchanged.
+
+**Second, independent: `os.opener` churn** (467 flips in A, 795 in C, 85 in B). `RaidOpener.cpp`
+`ReadOpener` rebuilds the instance's boss list from the reading bot's grid sweep; a shifted bot sees
+no Sartharion and empties it, and the next platform read re-engages him (`engagedMs = now`), holding
+DPS 2 s more. Free-to-hold flips run exactly inside the shifted spans: A 90.8-166.9 s against shifts
+90.5-165.9, B 95.2-119.2 against 94.4-118.9, C 94.5-191.2 against 94.5-189.7. Fix in OS
+`RaidWide`, which the three solo drake fights run too, core `RaidOpener` untouched:
+`OsOpenerHoldMultiplier` returns 1 for a shifted bot, and both opener triggers refuse one.
+
+**Reader:** `--portal` (realm visits from 57620 spans, exit waits, entry walks that never got in)
+and `--loose` (stretches Sartharion's snapshot target was not a tank, with the tank death before),
+the latter in `SUMMARY`; tests in `test_obsidian_sanctum.py`.
+
+**Next window should show:** `--portal` with no exit wait over 3 s and no "never in" but a walk the
+realm call ended; `os.opener` flips only at the pull; Shadron dead well before Vesperon lands
+(~2:15); then judge the main tank's wave deaths on their own.
+
+**Same pattern elsewhere:** `Drakes/Classes/DrakesActions.cpp:67-68` walks to the same ring (drake
+lanes own it).

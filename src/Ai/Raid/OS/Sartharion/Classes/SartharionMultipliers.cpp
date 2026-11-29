@@ -12,7 +12,20 @@
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
 
+#include <string>
+
 using namespace OsSartharion;
+
+namespace
+{
+constexpr float AREA_TAUNT_RADIUS = 10.0f;
+constexpr float AREA_TAUNT_MARGIN = 2.0f;
+
+bool AreaTauntReaches(Player* bot, Unit* boss)
+{
+    return bot->GetExactDist(boss) <= AREA_TAUNT_RADIUS + boss->GetCombatReach() + AREA_TAUNT_MARGIN;
+}
+}
 
 float SartharionMainTankTargetMultiplier::GetValue(Action* action)
 {
@@ -31,7 +44,20 @@ float SartharionOffTankBossMultiplier::GetValue(Action* action)
         return 1.0f;
 
     Unit* target = action->GetTarget();
-    return target && target == state.boss ? 0.0f : 1.0f;
+    if (target && target == state.boss)
+        return 0.0f;
+
+    if (!state.boss)
+        return 1.0f;
+
+    std::string const name = action->getName();
+    if (name == "challenging shout" || name == "challenging roar")
+        return AreaTauntReaches(bot, state.boss) ? 0.0f : 1.0f;
+
+    if (name == "righteous defense")
+        return target && state.boss->GetVictim() == target ? 0.0f : 1.0f;
+
+    return 1.0f;
 }
 
 float SartharionRearFlankMultiplier::GetValue(Action* action)
