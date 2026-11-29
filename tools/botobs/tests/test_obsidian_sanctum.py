@@ -185,6 +185,24 @@ class DrakePulls(unittest.TestCase):
             {"t": 29000, "e": "aura", "d": MAGE, "s": MAGE, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 1, "dur": -1, "p": 0},
             note(29000, MAGE, shadron.REALM_KEY, "notworth"),
         ]))
+        cls.shadron_cycles = load(cls.folder.name, "615_9_shadron_1792000005.ndjson", drake_pull("shadron", 30451, "Shadron", [
+            note(100, ROGUE, shadron.SQUAD_KEY, "1"),
+            note(100, PRIEST, shadron.SQUAD_KEY, "1"),
+            {"t": 17000, "e": "cast", "s": BOSS, "sp": shadron.SPELL_GIFT_OF_TWILIGHT, "tgt": BOSS},
+            note(17000, ROGUE, shadron.REALM_KEY, "enter"),
+            note(17000, PRIEST, shadron.REALM_KEY, "enter"),
+            {"t": 17200, "e": "move", "g": ROGUE, "k": "point", "x": portal_x + 6.6, "y": portal_y,
+             "z": portal_z - 0.3, "ok": 1, "r": "", "by": shadron.ENTER_ACTION, "pr": "combat"},
+            {"t": 17500, "e": "aura", "d": PRIEST, "s": PRIEST, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 0, "dur": -1, "p": 0},
+            {"t": 29000, "e": "aura", "d": PRIEST, "s": PRIEST, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 1, "dur": -1, "p": 0},
+            note(29000, PRIEST, shadron.REALM_KEY, "notworth"),
+            note(29000, ROGUE, shadron.REALM_KEY, "notworth"),
+            {"t": 61000, "e": "cast", "s": BOSS, "sp": shadron.SPELL_GIFT_OF_TWILIGHT, "tgt": BOSS},
+            note(61000, ROGUE, shadron.REALM_KEY, "enter"),
+            {"t": 61100, "e": "move", "g": ROGUE, "k": "point", "x": portal_x + 2.0, "y": portal_y + 7.0,
+             "z": portal_z - 0.7, "ok": 1, "r": "", "by": shadron.ENTER_ACTION, "pr": "combat"},
+            {"t": 62000, "e": "aura", "d": ROGUE, "s": ROGUE, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 0, "dur": -1, "p": 0},
+        ]))
         cls.tenebron = load(cls.folder.name, "615_9_tenebron_1792000003.ndjson", drake_pull("tenebron", 30452, "Tenebron", [
             note(42000, MAGE, tenebron.TARGET_KEY, f"whelp {BOSS + 2}"),
             note(1000, MAGE, tenebron.TARGET_KEY, f"drake {BOSS}"),
@@ -226,6 +244,13 @@ class DrakePulls(unittest.TestCase):
         self.assertIn("walks to the portal over 10 s or never in: 1", text)
         self.assertIn("Shiv (melee) from 0:17.200, never in; closest 6.6 yd at +6.6 east +0.0 north, outside the use box",
                       text)
+
+    def test_shadron_counts_a_shift_with_no_walk_and_ends_a_walk_when_the_gift_drops(self):
+        self.assertEqual(shadron.first_shifts(self.shadron_cycles), {PRIEST: 17500, ROGUE: 62000})
+        walks = shadron.entry_walks(self.shadron_cycles)
+        self.assertEqual([(walk["guid"], walk["from"], walk["in"]) for walk in walks],
+                         [(ROGUE, 17200, None), (ROGUE, 61100, 62000)])
+        self.assertIn("squad shifted: 2 of 2, first 0:17.500, last 1:02.000", printed(shadron, self.shadron_cycles))
 
     def test_tenebron_reads_his_branches(self):
         text = printed(tenebron, self.tenebron)

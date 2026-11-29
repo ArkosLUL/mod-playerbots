@@ -53,6 +53,10 @@ stalled pull: DC lane AR.
 **Watch next.** A fissure within 8 yd of the portal walk makes squad bots alternate dodge and walk
 every tick for its 10 s life, and they keep clear of it after its one blast at 5.1 s. It cost A's
 walk about 10 s but stopped nothing; act only if entry times spread past 0:30.
+A's Obshak stood still at the drop from 0:17.3 to 0:47.6, casting nothing: its first `shadron enter
+twilight portal` move went out `ok`, every resend after it read `dup`, well past
+`MaxWaitForMove`'s 5 s. r1 leaves that first 28 yd leg as it was, so a `--portal` walk over 10 s
+whose bot never left the drop is this, not the use box.
 
 ## Round 1 (window 80, build 314ce38e2)
 

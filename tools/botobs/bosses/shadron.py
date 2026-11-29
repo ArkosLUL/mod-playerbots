@@ -93,6 +93,10 @@ def entry_walks(trace: Trace) -> list[dict]:
                 walks.append(walk)
         elif event == "move" and rec.get("by") == ENTER_ACTION and guid in squad and guid not in shifted:
             open_walks.setdefault(guid, {"guid": guid, "from": rec["t"], "in": None, "closest": None})
+        elif event == "note" and rec.get("k") == REALM_KEY and rec.get("txt") == "notworth":
+            walk = open_walks.pop(guid, None)
+            if walk is not None:
+                walks.append(walk)
         elif event == "snap":
             for row in rec.get("u", []):
                 walk = open_walks.get(row[0]) if len(row) > 3 else None
@@ -103,6 +107,16 @@ def entry_walks(trace: Trace) -> list[dict]:
                     walk["closest"] = (gap, row[1] - PORTAL[0], row[2] - PORTAL[1], in_use_box(*row[1:4]))
     walks.extend(open_walks.values())
     return sorted(walks, key=lambda walk: walk["from"])
+
+
+def first_shifts(trace: Trace) -> dict[int, int]:
+    squad = set(os_common.members_of(trace, SQUAD_KEY))
+    first: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        guid = rec.get("d")
+        if rec.get("sp") == SPELL_TWILIGHT_SHIFT and not rec.get("r") and guid in squad:
+            first[guid] = min(first.get(guid, rec["t"]), rec["t"])
+    return first
 
 
 def show_banner(trace: Trace) -> None:
@@ -119,10 +133,7 @@ def show_realm(trace: Trace) -> None:
     for up, down in gift_spans(trace):
         until = f"down {clock(down)}" if down is not None else "still up at the end"
         print(f"Gift of Twilight: up {clock(up)}, {until} ({((down if down is not None else end) - up) / 1000:.1f} s)")
-    first_in: dict[int, int] = {}
-    for walk in entry_walks(trace):
-        if walk["in"] is not None:
-            first_in.setdefault(walk["guid"], walk["in"])
+    first_in = first_shifts(trace)
     if squad:
         times = sorted(first_in.values())
         print(f"squad shifted: {len(first_in)} of {len(squad)}"
