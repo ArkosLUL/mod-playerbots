@@ -99,8 +99,10 @@ without R20): A 10, B 7, C 8.
   kills its chaser first with a trio or Conservator up too, the chaser ahead of the Gift (Q18).
 - 2026-11-26: the DK whose turn it is walks to within 8 yd of the ranged camp anchor in the 5 s submerge and casts
   Army there (Q19; a one-window trial, held, kept since Freya was marked done on it).
+- 2026-11-29: while a tank holds lashers with no bot healer in heal range, the nearest bot healer leaves the camp
+  to heal range of him, 18 yd from every lasher, and goes back to the camp after (Q20 (a)).
 
-**Open questions:** Q20 (round 21).
+**Open questions:** None.
 
 ## Round 21 (build 1c6935688: core 36aa5ea3b, lane AT, R20; window 68)
 
