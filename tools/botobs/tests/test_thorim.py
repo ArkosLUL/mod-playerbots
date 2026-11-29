@@ -412,7 +412,19 @@ class Shelters(unittest.TestCase):
                       "cone 1 (stepped 0, hit 1); Darter row 18.0 yd short 18.0 slowed Volley dead", text)
         self.assertIn("all: walks 2 (steps 1), there 1, hit 1 (1 slowed), dead 1; camp hit off a walk 0, dead 0; "
                       "rows in the live cone 1 (stepped 0, hit 1, dead 1); before the first tank death walks 2 "
-                      "(steps 1), hit 1, dead 1", text)
+                      "(steps 1), hit 1, dead 1; cone exits 0 (hit 0, dead 0; before the first tank death 0, hit 0, "
+                      "dead 0)", text)
+
+    def test_a_cone_exit_past_the_reach(self):
+        records = shelter_pull()
+        for rec in records:
+            if rec.get("g") == RANGED and rec.get("k") == "thorim.shelter":
+                rec["txt"] = "slot 5 orb 0 exit"
+        text = printed(thorim.show_shelters, load(records))
+        self.assertIn("+4.0 s: walks 2 (steps 2), there 1, hit 1, dead 1; camp hit off a walk 0; rows in the live "
+                      "cone 1 (stepped 1, hit 1); cone exits 1 (hit 1); Darter exit 18.0 yd short 18.0 slowed Volley "
+                      "dead", text)
+        self.assertIn("cone exits 1 (hit 1, dead 1; before the first tank death 1, hit 1, dead 1)", text)
 
     def test_a_step_taken_at_once_from_a_row_in_the_live_cone(self):
         text = printed(thorim.show_shelters, load(shelter_pull(orb=(2165.5, -256.5))))

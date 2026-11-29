@@ -736,6 +736,13 @@ dying ones (deaths within 1.5 s); a rooted or late bot it cannot save.
 past 20 yd, and the walk then carried the bot to the row with no time left. Retried, a walk nearing the
 cone's edge finds a point a few yards off.
 
+**Nothing in reach, the bot takes the nearest exit, not its row.** With no step in reach either,
+`ThorimCampConeStepOrExit` runs the same search out to 20 yd, short of the row (32 yd when the row lies
+in the live cone); the note reads `slot N orb M exit`. The row walked anyway was the longest way out
+(slot 5's for orb 0 crosses the cone's axis): in one 26-pull hard-mode window 81 of 1073 shelter walks
+were these, the cone hit 24 (30%; rows and steps 3%) and killed 13; replayed, the nearest exit took 6 of
+the 24 out. The chain wait's affordability still counts only points in reach.
+
 **A walk that passes another slot's body waits for the chain.** Measured from the lit stamp, Chain
 Lightning's cast starts at p50 0.5-0.85 s, p90 1.0-2.0, max 1.5-3.1 and lands at p50 1.05-1.4 s (395
 hard-mode casts to window 53, 182 in window 55): each starts p50 0.05-0.07 s, p90 0.13-0.22 s past a whole
@@ -1679,8 +1686,8 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.ringspot` (each ring bot's slot), `thorim.ringstep` (a ring bot stepped out of Blizzard),
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
-camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.campchainwait` (the
-walk a camp chain wait holds, row or cone step), `thorim.castbreak` (a camp
+camp), `thorim.shelter` (a camp bot's home, row, cone step, cone exit or chain wait),
+`thorim.campchainwait` (the walk a camp chain wait holds, row or cone step), `thorim.castbreak` (a camp
 cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova, or holding its walk
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
@@ -1720,10 +1727,11 @@ nobody:
   those before the first tank death, and crossings by kind, each kind also counted where it entered or
   left a stepped slot; and casts with two slots' latest `solved` bearings under 60° apart, with the
   slot-to-slot crossings in them.
-- `--shelters`: per lit orb with a cone 3-7 s later, the camp bots that walked to a row or a cone step,
-  how many got within 2 yd of their last move's point, and each one the cone hit: walk, yards short,
-  Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walkers whose row lay within
-  40° of the live axis at the lit, stepped and hit; then totals and those before the first tank death.
+- `--shelters`: per lit orb with a cone 3-7 s later, the camp bots that walked to a row, a cone step or a
+  cone exit, how many got within 2 yd of their last move's point, and each one the cone hit: walk, yards
+  short, Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walkers whose row lay
+  within 40° of the live axis at the lit, stepped and hit; cone exits and their hits; then totals and
+  those before the first tank death.
 - `--ringcone`: per lit orb with a cone 3-7 s later, each ring bot the cone hit and what it was doing:
   unable to move (a `blocked` move), walking (an accepted move since the lit, naming the last mover),
   held or standing; past 12 yd of him; death; the walks held; Blizzard step orders whose walk entered the

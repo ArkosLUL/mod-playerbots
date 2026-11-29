@@ -32,6 +32,7 @@ struct ThorimRangedShelter
     bool sheltered = false;
     uint32 stepSoughtMs = 0;
     bool stepped = false;
+    bool exited = false;
     bool chainChecked = false;
     bool chainWait = false;
     Position step;
