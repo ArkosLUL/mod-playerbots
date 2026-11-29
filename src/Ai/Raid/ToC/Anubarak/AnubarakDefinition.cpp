@@ -8,6 +8,7 @@
 #include "RaidTankDefensive.h"
 #include "Strategy.h"
 #include "AnubarakActions.h"
+#include "AnubarakBurrowers.h"
 #include "AnubarakDodge.h"
 #include "AnubarakHands.h"
 #include "AnubarakHealing.h"
@@ -264,6 +265,8 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Block("anubarak side tank grip reserve", Role::Any, AnubarakSideTankHolds, 0, {"death grip"});
     e.Block("anubarak side tank righteous defense reserve", Role::Any, AnubarakSideTankHolds, 0,
             {"righteous defense"});
+    e.Block("anubarak side tank area stun reserve", Role::Any, AnubarakSideTankKeepsAreaStun, 0,
+            {"holy wrath", "shockwave", "shockwave on snare target"});
     e.Block("anubarak no ghouls", Role::Any, AnubarakEngaged, 0, {"army of the dead"});
     e.Block("anubarak tank sacrifice hold", Role::Tank, AnubarakEngaged, 0, {"hand of sacrifice on party"});
     e.Block("anubarak swarm sacrifice hold", Role::Any, AnubarakLeechingSwarmActive, 0,

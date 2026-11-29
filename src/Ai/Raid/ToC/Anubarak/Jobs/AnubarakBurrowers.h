@@ -14,9 +14,11 @@ namespace ToCAnubarak
 bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool waiting);
 bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius, float seconds);
 
-Creature* GetAnubarakShadowStrikeDuty(Player* bot);
-Creature* GetAnubarakSubmergeDuty(Player* bot);
+Creature* GetAnubarakShadowStrikeDuty(Player* bot, char const** areaStun = nullptr);
+Creature* GetAnubarakSubmergeDuty(Player* bot, char const** areaStun = nullptr);
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target);
+bool IsAnubarakAreaStun(char const* spell);
+bool AnubarakSideTankKeepsAreaStun(PlayerbotAI* botAI);
 
 std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, AnubarakState const& state);
 int8 DpsSide(Player* bot, AnubarakState& state);

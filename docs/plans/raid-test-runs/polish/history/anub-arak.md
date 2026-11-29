@@ -2146,3 +2146,77 @@ user's healer set and a warrior on him, kills only a third, so 8 of 10 per
 composition needs more healing than four healers give; (c) trades one weak
 job for another. (a) runs the same code with or without a real player; it is
 a DC scenario change outside this module.
+
+## Round 28 (build 67df0b13c, window 81, question only)
+
+**Data.** `window81-anub-arak.md` (30 valid pulls, r27's code, five healers
+at 25 by DC `e97abe2`). `--phases`, `--swarm`, `--tanks`, `--healers`,
+`--summary` on all 30 and on window 80's 30 (scratch sums: `--swarm`'s first
+ten 5 s rows, the first phase 3 tank death by slot from `--phases`, `--tanks`'
+phase 3 long cast lines, the summaries' wave landings).
+
+**Deaths (30).** Burrower melee 559, his melee 110 (3.7 a pull, window 80
+6.0), Penetrating Cold 73, Leeching Swarm 27, Shadow Strike 21, Impale 10,
+Freezing Slash 7, Mandibles 5, Divine Sacrifice 1. Clean/kills A 1/2, B 0/1,
+C 1/3. Every wipe ended in phase 3: toc25 (A) after a third submerge (P1c
+74.7 s, phase 3 at 7:22), toc28 (A) 15.6 s in after a 73.7 s P1c with its DK
+side tank dead twice and 7 burrowers up.
+
+**Stop rules.** Not polished: kills 2 / 1 / 3 of 10 against 8. Failure 1
+stuck under Q9; Q18's one build spent.
+
+**Previous change (r27, Q17 a backed out): as meant.** No `kept swarm` rows
+(window 80 94); phase 3 side tank long casts before the second landing after
+`Swarm` 52 of 78, 46 of those at 35-50% (window 78 73 of 99), at 50%+ 3 of 78.
+First phase 3 side tank deaths before / first / second / later 2 / 11 / 21 /
+20 (window 80 4 / 9 / 34 / 8): the second's share 39% (62%), the rest later.
+
+**Q18 (a) verdict: phase 3 tank survival moved in B and C, kills a little.**
+Window 80 (four healers) → window 81 (five), per composition:
+
+| | A (+ holy priest) | B (+ resto druid) | C (+ holy paladin) |
+|---|---|---|---|
+| bot heals per 5 s, phase 3's first 50 s, all / tanks | 222k / 135k → 234k / 139k | 211k / 145k → 234k / 159k | 177k / 109k → 234k / 144k |
+| swarm on the raid per 5 s, same span | 284k → 284k | 273k → 300k | 275k → 299k |
+| tank on him, median death into phase 3 | 119 → 99 s | 78 → 112 s | 65 → 138 s |
+| first phase 3 tank death by slot | `az` 5, `am` 3 → `am` 5, `aa` 3, `az` 2 | `aa` 6 → 8 (warrior), `ab` 2 → 2, `az` 2 → 0 | `ab` 7 → 3, `az` 2 → 7 (DK), `aa` 1 → 0 |
+| first phase 3 side tank death, median | 7:30 → 7:32 | 6:48 → 7:13 | 6:40 → 7:52 |
+| all three tanks alive past the second phase 3 wave | 2 of 9 → 3 of 9 | 1 of 8 → 1 of 9 | 0 of 9 → 4 of 10 |
+| P1c median; phase 3 start | 55 → 66 s; 5:41 → 5:54 | 50 → 62 s; 5:38 → 5:49 | 43 → 57 s; 5:31 → 5:44 |
+| his loss in phase 3's first 50 s | 9.5 → 5.7% | 9.6 → 6.6% | 11.6 → 5.9% |
+| his health at the 7:07.5 wave | 13.0 → 21.0% | 10.9 → 19.5% | 9.1 → 19.9% |
+| clean / kills of 10 | 1 / 1 → 1 / 2 | 0 / 0 → 0 / 1 | 0 / 0 → 1 / 3 |
+
+C, which lacked a holy paladin, gained most: its bear on him lives over a
+minute longer and in 4 of 10 all three tanks pass the second wave (0 before).
+B's bear gained 34 s, A's warrior nothing (119 → 99 s). The first tank
+to die is now a side tank. The cost is damage: one DPS of 19 and more raid
+health for the swarm to drain put him near 20% at the 7:07.5 wave (CT 9.4, CU
+15.4, CV 10.9), a wave longer for the tanks; P1c at 70 s+ 2 → 4 pulls, third
+submerges 1 → 1; kills 8:07-9:29 against Berserk at 10:00. Kills 1 → 6 of
+30: C's 3 tops its four-healer 0-2, A's 2 and B's 1 sit in their ranges.
+
+**Failure.** Failure 1 again (stuck): no strategy bug found; no code change.
+
+**Q19 (plan change; the boss is stuck).** Two calls:
+
+- Keep the fifth healer at 25H (DC `totc-anubarak` at 5) or go back to four.
+  Recommended keep: it moved phase 3 survival (C's tank on him 65 → 138 s,
+  all three tanks past the second wave 4 of 10 against 0) and kills (1 → 6
+  of 30), with no more wipes before phase 3. It costs about 8-11 points of
+  his health at the 7:07.5 wave.
+- Kills sit at 1-3 of 10 against the done rule's 8, so (b), accept the
+  plateau, is next: (b1) take Anub'arak 25H off the loop with the code as it
+  stands (about A 2, B 1, C 3 kills per 10), or (b2) set this boss a lower
+  done rule (2 of 10 kills per composition held on none of the last four
+  builds). Recommended (b1): the last strategy fixes (Q15-Q17) moved when
+  cooldowns are pressed, not how long the tanks last, and the fifth healer
+  bought survival with damage; a lower rule would wait for a lucky build,
+  not measure a fix.
+  (c), B's warrior on him and the bear on burrowers, stays not recommended:
+  B's warrior side tank now dies first in 8 of 10, but bear side tanks died
+  first in 17 of 20 before Q2.
+
+**Next window should show.** No code change. If Anub'arak stays in the loop
+with five healers, window 81 again: kills near A 2, B 1, C 3 of 10, the tank
+on him dying 100-140 s into phase 3, P1c 57-66 s.

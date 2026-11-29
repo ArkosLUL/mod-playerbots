@@ -73,6 +73,7 @@ struct StrikeDuty
 {
     ObjectGuid caster;
     ObjectGuid interrupter;
+    char const* areaStun = nullptr;
 };
 
 struct DragLegLatch

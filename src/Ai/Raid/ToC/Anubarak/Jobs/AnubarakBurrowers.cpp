@@ -7,12 +7,14 @@
 #include "AnubarakBurrowers.h"
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "AnubarakCommon.h"
+#include "AnubarakPhases.h"
 #include "Creature.h"
 #include "Group.h"
 #include "Player.h"
@@ -36,14 +38,40 @@ char const* const ANUBARAK_KICKS[] = {"kick", "pummel", "shield bash", "counters
 char const* const ANUBARAK_STUNS[] = {"hammer of justice", "holy wrath", "shockwave", "concussion blow",
                                       "bash",              "war stomp",  "shadowfury"};
 
+enum class AreaStunShape : uint8
+{
+    Caster,
+    Cone,
+    Target,
+};
+
+struct AreaStun
+{
+    char const* name;
+    AreaStunShape shape;
+    float radius;
+};
+
+constexpr AreaStun ANUBARAK_AREA_STUNS[] = {
+    {"holy wrath", AreaStunShape::Caster, 10.0f},
+    {"shockwave", AreaStunShape::Cone, 10.0f},
+    {"shadowfury", AreaStunShape::Target, 8.0f},
+};
+
+constexpr float ANUBARAK_AREA_STUN_MARGIN = 0.5f;
+constexpr float ANUBARAK_AREA_STUN_CONE = 50.0f * static_cast<float>(M_PI) / 180.0f;
+
 bool CastsStoppable(Creature* burrower)
 {
     return burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE) ||
            burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
 }
 
-Creature* DutyCaster(Player* bot, uint32 spellId, char const* key)
+Creature* DutyCaster(Player* bot, uint32 spellId, char const* key, char const* areaKey, char const** areaStun)
 {
+    if (areaStun)
+        *areaStun = nullptr;
+
     AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
     if (!state)
         return nullptr;
@@ -56,12 +84,78 @@ Creature* DutyCaster(Player* bot, uint32 spellId, char const* key)
         Creature* caster = ResolveCreature(bot, duty.caster);
         if (caster && caster->IsAlive() && caster->FindCurrentSpellBySpellId(spellId))
         {
+            if (areaStun)
+                *areaStun = duty.areaStun;
+
             RaidObs::NoteDerived(bot, key, "1");
+            if (areaKey)
+                RaidObs::NoteDerived(bot, areaKey, duty.areaStun ? duty.areaStun : "0");
+
             return caster;
         }
     }
 
     RaidObs::NoteDerived(bot, key, "0");
+    if (areaKey)
+        RaidObs::NoteDerived(bot, areaKey, "0");
+
+    return nullptr;
+}
+
+bool InsideAreaStun(Player* member, AreaStun const& stun, Creature* centre, Creature* unit, float margin)
+{
+    float const reach = stun.radius + unit->GetCombatReach() + margin;
+    switch (stun.shape)
+    {
+        case AreaStunShape::Caster:
+            return member->GetExactDist2d(unit) <= reach;
+        case AreaStunShape::Cone:
+            return member->GetExactDist2d(unit) <= reach && member->HasInArc(ANUBARAK_AREA_STUN_CONE, unit);
+        default:
+            return Dist2d(centre->GetPosition(), unit->GetPosition()) <= reach;
+    }
+}
+
+bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> const& casters,
+                  AliveCreatures const& burrowers)
+{
+    Creature* centre = casters.front();
+    for (Creature* caster : casters)
+        if (!InsideAreaStun(member, stun, centre, caster, -ANUBARAK_AREA_STUN_MARGIN))
+            return false;
+
+    Unit* holder = centre->GetVictim();
+    for (Creature* burrower : burrowers)
+    {
+        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+            std::find(casters.begin(), casters.end(), burrower) != casters.end() ||
+            (holder && burrower->GetVictim() == holder))
+            continue;
+
+        if (InsideAreaStun(member, stun, centre, burrower, ANUBARAK_AREA_STUN_MARGIN))
+            return false;
+    }
+
+    return true;
+}
+
+char const* ReadyAreaStun(Player* member, std::vector<Creature*> const& casters, AliveCreatures const& burrowers)
+{
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
+    if (!botAI || casters.empty())
+        return nullptr;
+
+    Creature* centre = casters.front();
+    for (AreaStun const& stun : ANUBARAK_AREA_STUNS)
+    {
+        if (!AreaStunFits(member, stun, casters, burrowers) || !botAI->CanCastSpell(stun.name, centre))
+            continue;
+
+        float stop = 0.0f;
+        if (stun.shape != AreaStunShape::Target || AnubarakSpellInReach(botAI, member, centre, stun.name, stop))
+            return stun.name;
+    }
+
     return nullptr;
 }
 
@@ -77,8 +171,9 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 {
     state.strikes.clear();
 
+    AliveCreatures const burrowers = ResolveAlive(bot, state.burrowers);
     std::vector<Creature*> casters;
-    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    for (Creature* burrower : burrowers)
         if (CastsStoppable(burrower))
             casters.push_back(burrower);
 
@@ -94,20 +189,44 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
                            [guid](StrikeDuty const& duty) { return duty.interrupter == guid; });
     };
 
-    std::vector<Creature*> open;
+    auto const assignAreaStun = [&state, &burrowers](Player* member, std::vector<Creature*> const& group)
+    {
+        char const* stun = ReadyAreaStun(member, group, burrowers);
+        if (!stun)
+            return false;
+
+        for (Creature* caster : group)
+            state.strikes.push_back({caster->GetGUID(), member->GetGUID(), stun});
+
+        return true;
+    };
+
+    std::vector<std::pair<Player*, std::vector<Creature*>>> held;
+    std::vector<std::pair<ObjectGuid, std::vector<Creature*>>> loose;
     for (Creature* caster : casters)
     {
         Unit* victim = caster->GetVictim();
         Player* victimPlayer = victim ? victim->ToPlayer() : nullptr;
-        if (victimPlayer && victimPlayer->IsAlive() && !victimPlayer->HasAura(SPELL_MARK) &&
-            !picked(victimPlayer->GetGUID()) && AnubarakReadyInterrupt(victimPlayer, caster))
-            state.strikes.push_back({caster->GetGUID(), victimPlayer->GetGUID()});
-        else
-            open.push_back(caster);
-    }
+        if (!victimPlayer || !victimPlayer->IsAlive() || victimPlayer->HasAura(SPELL_MARK))
+        {
+            ObjectGuid const victimGuid = victim ? victim->GetGUID() : ObjectGuid::Empty;
+            auto const group = std::find_if(loose.begin(), loose.end(),
+                                            [&victimGuid](auto const& entry) { return entry.first == victimGuid; });
+            if (group == loose.end())
+                loose.push_back({victimGuid, {caster}});
+            else
+                group->second.push_back(caster);
 
-    if (open.empty())
-        return;
+            continue;
+        }
+
+        auto const group = std::find_if(held.begin(), held.end(),
+                                        [victimPlayer](auto const& entry) { return entry.first == victimPlayer; });
+        if (group == held.end())
+            held.push_back({victimPlayer, {caster}});
+        else
+            group->second.push_back(caster);
+    }
 
     std::vector<Player*> members;
     ForEachGroupMember(bot, [&](Player* member)
@@ -125,6 +244,41 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
     {
         return guid == pickup || guid == state.sideTanks[0] || guid == state.sideTanks[1];
     };
+
+    auto const memberAreaStun = [&](std::vector<Creature*> const& group)
+    {
+        for (Player* member : members)
+            if (!picked(member->GetGUID()) && !holdsJob(member->GetGUID()) &&
+                member->IsWithinDistInMap(group.front(), ANUBARAK_INTERRUPT_RANGE) && assignAreaStun(member, group))
+                return true;
+
+        return false;
+    };
+
+    for (auto const& [victim, group] : held)
+    {
+        if (assignAreaStun(victim, group) || memberAreaStun(group))
+            continue;
+
+        std::vector<Creature*> rest;
+        for (Creature* caster : group)
+        {
+            if (!picked(victim->GetGUID()) && AnubarakReadyInterrupt(victim, caster))
+                state.strikes.push_back({caster->GetGUID(), victim->GetGUID()});
+            else
+                rest.push_back(caster);
+        }
+
+        if (!rest.empty())
+            loose.push_back({victim->GetGUID(), rest});
+    }
+
+    std::vector<Creature*> open;
+    for (auto const& entry : loose)
+        if (!memberAreaStun(entry.second))
+            open.insert(open.end(), entry.second.begin(), entry.second.end());
+
+    std::sort(open.begin(), open.end(), [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
 
     for (Creature* caster : open)
     {
@@ -514,9 +668,32 @@ void RefreshStrikeDuties(Player* bot, AnubarakState* state)
     }
 }
 
-Creature* GetAnubarakShadowStrikeDuty(Player* bot) { return DutyCaster(bot, SPELL_SHADOW_STRIKE, "anub.interrupter"); }
+Creature* GetAnubarakShadowStrikeDuty(Player* bot, char const** areaStun)
+{
+    return DutyCaster(bot, SPELL_SHADOW_STRIKE, "anub.interrupter", "anub.areastun", areaStun);
+}
 
-Creature* GetAnubarakSubmergeDuty(Player* bot) { return DutyCaster(bot, SPELL_BURROWER_SUBMERGE, "anub.stunner"); }
+Creature* GetAnubarakSubmergeDuty(Player* bot, char const** areaStun)
+{
+    return DutyCaster(bot, SPELL_BURROWER_SUBMERGE, "anub.stunner", nullptr, areaStun);
+}
+
+bool IsAnubarakAreaStun(char const* spell)
+{
+    return spell && std::any_of(std::begin(ANUBARAK_AREA_STUNS), std::end(ANUBARAK_AREA_STUNS),
+                                [spell](AreaStun const& stun) { return std::strcmp(stun.name, spell) == 0; });
+}
+
+bool AnubarakSideTankKeepsAreaStun(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !AnubarakEngaged(botAI) || !AnubarakHeroic(bot) || GetAnubarakBurrowerTankSide(bot) < 0 ||
+        IsAnubarakPickupTank(bot))
+        return false;
+
+    AnubarakPhase const phase = GetAnubarakPhase(botAI);
+    return phase == AnubarakPhase::Surface || phase == AnubarakPhase::Swarm;
+}
 
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target)
 {

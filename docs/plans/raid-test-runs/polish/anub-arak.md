@@ -13,17 +13,17 @@ pool, map them through the report's pulls table. Names end in a role slot:
 tanks `aa` (DC's main tank flag and its aggro start target: paladin A and C,
 warrior B), `ab` (bear, B and C; A's holy paladin) or `am` (blood DK, A), `az`
 (prot warrior A, prot paladin B, blood DK C). Heroic jobs by class (r5): on
-him A `az` (warrior), B and C `ab` (bear); side tanks A `aa` + `am`, B `aa` +
-`az`, C `aa` + `az`; side 1 is A `am`, B `aa`, C `az`. Healers by guid: A `ab`
-holy paladin, disc, resto shaman, resto druid; B `ac` holy paladin, disc,
-resto shaman, holy priest; C `ac` disc, `ad` resto shaman, holy priest, resto
-druid; the fifth `ba` in each: A holy priest, B resto druid, C holy paladin.
-All Alliance. The user's raid (all bots but Deathsong, a human DK DPS; Horde;
-bear Ecoterrorist on him, side tanks Bulwark (paladin) and Felesta (DK);
-healers Holylight (holy paladin), Prayer, Tree, Elemena: C's tanks with A's
-healer set) killed 25H on the old core: CT `649_1_anub-arak_1794829976`, CU
-`649_2_anub-arak_1794938939`, CV `649_1_anub-arak_1795027085` (the reader
-calls CV a kill, 25 dead).
+him A `az` (warrior), B and C `ab` (bear); side 0 A `aa` (paladin), B `az`
+(paladin), C `aa` (paladin); side 1 A `am` (DK), B `aa` (warrior), C `az`
+(DK). Healers by guid: A `ab` holy paladin, disc, resto shaman, resto druid;
+B `ac` holy paladin, disc, resto shaman, holy priest; C `ac` disc, `ad` resto
+shaman, holy priest, resto druid; the fifth `ba` in each: A holy priest, B
+resto druid, C holy paladin. All Alliance. The user's raid (all bots but
+Deathsong, a human DK DPS; Horde; bear Ecoterrorist on him, side tanks
+Bulwark (paladin) and Felesta (DK); healers Holylight (holy paladin), Prayer,
+Tree, Elemena: C's tanks with A's healer set) killed 25H on the old core: CT
+`649_1_anub-arak_1794829976`, CU `649_2_anub-arak_1794938939`, CV
+`649_1_anub-arak_1795027085` (the reader calls CV a kill, 25 dead).
 
 **Fight model (core `36aa5ea3b` since window 64).** He submerges 80 s after the
 engage and 74.5 s after each emerge, for 66.3 s; phase 3 at 30%, Berserk at 10
@@ -37,7 +37,8 @@ player, a hit every 2 s inside 7.7 yd, each adding a minute of Mandibles at
 (67322, 2 s), heals to full 2 s later, back 31 s on; a stun stops it, a kick
 can't (r18); a stopped one retries 16 s after its cast began. Shadow Strike
 (40k) is every burrower at once, 30 s after the pull and every 30.5 s, its 8
-s cast halved per other burrower within 12 yd. A burrower chases to 5.0 yd and
+s cast halved per other burrower within 12 yd; a kick lets its burrower swing
+again at once, a stun 3-5 s later (r29). A burrower chases to 5.0 yd and
 swings from up to 5.83 (r11); a side tank holding two reaches 9 Expose
 Weakness, a landed hit then 15-19k on a bear, 13-15k a DK, 11-14k a warrior,
 9-13k a paladin (r3). **Spider Frenzy doubles a burrower's attack speed per
@@ -58,14 +59,11 @@ median 43-55 s with four healers (window 80), 57-66 s with five (window 81,
 
 **What kills raids.** Phase 3 tank collapse under the waves after `Swarm`:
 three tanks with one set of long defensives each must outlast Leeching Swarm
-until he dies. With four healers his health at the 7:07.5 wave matched the
-kills' (pools 2-19%, CT 9.4, CU 15.4, CV 10.9) and the tanks died under the
-second wave after `Swarm`, C's bear on him first (7 of 10, window 80). Five
-healers (window 81, r28) put heals in phase 3's first 50 s at 234k per 5 s in
-all three (C 177k before), the tank on him lives a median 99 / 112 / 138 s
-into phase 3 in A / B / C (119 / 78 / 65), and the side tank now dies first
-(B's warrior 8 of 10, C's DK 7); but he stands near 20% at the 7:07.5 wave
-(9-13% before), so the tanks must last a wave longer.
+until he dies. Five healers (window 81, r28) put heals in phase 3's first 50 s
+at 234k per 5 s in all three (C 177k with four), the tank on him lives a
+median 99 / 112 / 138 s into phase 3 in A / B / C, and the side tank dies
+first (B's warrior 8 of 10, C's DK 7, A's DK 5); he stands near 20% at the
+7:07.5 wave (9-13% with four), so the tanks must last a wave longer.
 
 **Compositions on 67df0b13c (window 81, r27's code, five healers, 30 valid
 pulls).**
@@ -84,7 +82,7 @@ builds before: A 1-4, B 0-2, C 0-2 kills per 10.
 
 1. Phase 3 tank deaths: stuck, left by Q9 (picked r7-r13); Q15 and Q17 moved
    casts, not deaths; Q18 (a) moved survival in B and C, kills A 2, B 1, C 3.
-   Q19 asks keep five and accept the plateau.
+   r29 (Q19's guide pass) cuts burrower swings after Shadow Strike stops.
 2. Side tanks under the late wave or in the submerge (picked r17, r18, r22;
    stuck r23; Q16 (a) built r24, kept): side tank deaths before phase 3
    window 80 12, window 81 6 (A 3, B 1, C 2).
@@ -95,9 +93,12 @@ builds before: A 1-4, B 0-2, C 0-2 kills per 10.
    toc11 #323 (P1b's late wave) submerged once and lived to the wipe. Window
    70 had 73 of 162 Submerge casts go under (r19: no stun in reach).
 5. Penetrating Cold and the swarm on non-tanks in phase 3 (Cold 73 deaths in
-   30, 2.4 a pull; windows 75-80 2.3-3.1).
-6. Mandibles (r20 works): 13 / 11 / 8 / 11 / 8 / 5 deaths (windows 70-81).
-7. Shadow Strike 21 (window 80 13, earlier 13-25), Impale 10. Watch.
+   30, 2.4 a pull; windows 75-80 2.3-3.1); before the first phase 3 tank
+   death Cold 24 (8 healers), swarm 7 (window 81).
+6. Shadow Strike 21 deaths (window 81; 26 of 695 casts landed, 13 of the 21
+   at 2 s casts or shorter); r29's target with the swings after a stop.
+7. Mandibles (r20 works): 13 / 11 / 8 / 11 / 8 / 5 deaths (windows 70-81).
+   Impale 10. Watch.
 8. Older: r11's DPS pulls off side tanks (r12); a running defensive blocks a
    ready long one (shared `RaidTankDefensive.cpp`); Q14's stand within 3.5 yd
    of a patch centre; reader `BURROWER_PERMAFROST_REACH` assumes reach 0.389.
@@ -130,9 +131,11 @@ builds before: A 1-4, B 0-2, C 0-2 kills per 10.
 - r26 (review): `GetAnubarakColdSelfSave` skips a long one a side tank keep
   holds. Verdict r27: works, phase 3 side tank long casts at 50%+ 19 of 124
   (window 78) to 0 of 57.
-- r27: Q17 (a) backed out. Verdict r28: as meant, no `kept swarm` rows,
-  phase 3 side tank long casts before the second landing 46 of 52 at 35-50%
-  (window 78 73 of 99), 3 of 78 at 50%+.
+- r27: Q17 (a) backed out. Verdict r28: as meant.
+- r29 (guide): a victim's Shadow Strike casters go to one area stun (Holy
+  Wrath, Shockwave, Shadowfury) reaching them all, the victim's first;
+  heroic side tanks keep Holy Wrath and Shockwave for it while he is up
+  (`anub.areastun`, `--strikes`). Judge next window.
 
 **Ideas rejected.**
 
@@ -150,11 +153,16 @@ builds before: A 1-4, B 0-2, C 0-2 kills per 10.
 - r17: ending the late wave's leave when its side tank drops low. r18:
   backing r17 out; the stand-in in normal or with both side tanks unusable.
 - r19: more Submerge stuns (Kidney Shot and Maim need combo points); the
-  gathered melee's scarab time. r21: Shadow Strike (7 of 370 landed).
+  gathered melee's scarab time. r21: Shadow Strike as a death source alone.
 - r25: Q16 as the early wave deaths' cause: none had a long one ready, none
   `kept early` in its last 12 s.
 - r27: Q17 (a), the 35% `Swarm` keep until its second wave (backed out): the
   tanks cast under 35% moments later, still before that wave.
+- r29 (guides): the guide's add tanks (paladin and warrior, the DK on him in
+  A): reverses Q2, and a warrior takes 5.1k a burrower contact second to a
+  DK's 4.5k, more than the stuns save; mages, moonkins and healers in a
+  shaman's or shadow priest's party: DC's layout, 7 swarm deaths before the
+  first phase 3 tank death in 30 pulls; ignoring waves once he is low: r10.
 
 **User answers in force.** Done rule (2026-11-28): polished at 8 of 10 kills
 per composition on one build, whatever the deaths. The boss doc's user calls
@@ -162,103 +170,84 @@ per composition on one build, whatever the deaths. The boss doc's user calls
 waves, battle res as is, focus once the side tank carries 6+ stacks, heroic tank
 jobs by class, Heroism waits for phase 3, scarabs: spread the stacks, the victim
 walks away, the raid stays low in phase 3 with no stamina-buff cancel). r1's
-keep from the pull. Q1: polish with 4 healers (reversed by Q18 for one
-build). Q2: one code path with or without a real player, a human tank keeps
-the flag's job. Q3: no re-issued hold walk. Q4, Q5: dropped. Q6, Q7, Q10,
-Q11 built. Q8: answered r13. Q9 (2026-11-28): leave phase 3 and work phase
-1's damage on him; a new failure needs no stuck waiver. Q12 (2026-11-29):
-Submerge stuns, kicks can't stop it. Q13 (a) (2026-11-29, built r20): in the
-heroic submerge a scarab's victim within 10 yd of the gather stands, one
-outside walks to it, and gathered melee may step into reach of a scarab
-within 10 yd of it; phase 1 and normal keep "the victim walks away". Q14
-(2026-11-29, built r22): in the heroic submerge the first two melee of each
-side's `anub.dside` group take their side's focus while their side has a
-burrower held, then walk back. Q15 (2026-11-29, built r22, a stuck waiver
-inside Q9's span): heroic side tanks keep 120 s+ defensives at 50%+ through
-phase 3 too. Q16 (a) (2026-11-29, built r24, one build, keep only if it
-helps): heroic side tanks keep them through each phase 1's early wave unless
-under 35%; kept r25. Q17 (a) (2026-11-29, one build): built r26, did not
-help, backed out r27. Q18 (a) (2026-11-29, one build): five healers at 25H
-(DC `e97abe2`), pulled in window 81, judged r28; if kills do not move, (b)
-accept the plateau comes next.
-
-Q19 (2026-11-29): five healers stay at 25; Anub'arak stays in the loop under
-its done rule, and the strategy is checked against the web guides (`tools/guides/
-sources/toc.json` slug `anub-arak`, text in `build-toc-wt/_guides/text/`) for
-what can be improved.
+keep from the pull. Q1: polish with 4 healers (reversed by Q18). Q2: one code
+path with or without a real player, a human tank keeps the flag's job. Q3: no
+re-issued hold walk. Q4, Q5: dropped. Q6, Q7, Q10, Q11 built. Q8: answered
+r13. Q9 (2026-11-28): leave phase 3 and work phase 1's damage on him; a new
+failure needs no stuck waiver. Q12 (2026-11-29): Submerge stuns, kicks can't
+stop it. Q13 (a) (2026-11-29, built r20): in the heroic submerge a scarab's
+victim within 10 yd of the gather stands, one outside walks to it, and
+gathered melee may step into reach of a scarab within 10 yd of it; phase 1
+and normal keep "the victim walks away". Q14 (2026-11-29, built r22): in the
+heroic submerge the first two melee of each side's `anub.dside` group take
+their side's focus while their side has a burrower held, then walk back. Q15
+(2026-11-29, built r22, a stuck waiver inside Q9's span): heroic side tanks
+keep 120 s+ defensives at 50%+ through phase 3 too. Q16 (a) (2026-11-29,
+built r24, kept r25): through each phase 1's early wave unless under 35%.
+Q17 (a) (2026-11-29): built r26, backed out r27. Q18 (a) (2026-11-29): five
+healers at 25H (DC `e97abe2`), judged r28. Q19 (2026-11-29): five healers
+stay at 25; Anub'arak stays in the loop under its done rule, and the strategy
+is checked against the web guides (`tools/guides/sources/toc.json` slug
+`anub-arak`, text in `build-toc-wt/_guides/text/`) for what can be improved;
+built r29.
 
 **Open questions.** None.
 
-## Round 28 (build 67df0b13c, window 81, question only)
+## Round 29 (build 67df0b13c, window 81, changed)
 
-**Data.** `window81-anub-arak.md` (30 valid pulls, r27's code, five healers
-at 25 by DC `e97abe2`). `--phases`, `--swarm`, `--tanks`, `--healers`,
-`--summary` on all 30 and on window 80's 30 (scratch sums: `--swarm`'s first
-ten 5 s rows, the first phase 3 tank death by slot from `--phases`, `--tanks`'
-phase 3 long cast lines, the summaries' wave landings).
+**Data.** `window81-anub-arak.md` (30 valid pulls, r27's code, five healers;
+judged in r28, no build since). Guides: `anub-arak.wt25.md` (Warcraft Tavern
+25 with its Heroic Mode section), `anub-arak.tth.md`, `anub-arak.rcheck.md`;
+no Wowhead page needed. Scratch scans over all 30, folded into the new
+`--strikes`: Shadow Strike casts, landings and kills by cast time, each
+cast's first stop by caster role and kind, the burrower's landed melee on a
+tank in the 4 s after it, tank Holy Wrath and Shockwave on a strike or not;
+phase 3 Cold and swarm deaths before the first tank death by class.
 
-**Deaths (30).** Burrower melee 559, his melee 110 (3.7 a pull, window 80
-6.0), Penetrating Cold 73, Leeching Swarm 27, Shadow Strike 21, Impale 10,
-Freezing Slash 7, Mandibles 5, Divine Sacrifice 1. Clean/kills A 1/2, B 0/1,
-C 1/3. Every wipe ended in phase 3: toc25 (A) after a third submerge (P1c
-74.7 s, phase 3 at 7:22), toc28 (A) 15.6 s in after a 73.7 s P1c with its DK
-side tank dead twice and 7 burrowers up.
+**Deaths (30).** Burrower melee 559, his melee 110, Penetrating Cold 73,
+Leeching Swarm 27, Shadow Strike 21, Impale 10, Freezing Slash 7, Mandibles
+5, Divine Sacrifice 1. Clean/kills A 1/2, B 0/1, C 1/3.
 
-**Stop rules.** Not polished: kills 2 / 1 / 3 of 10 against 8. Failure 1
-stuck under Q9; Q18's one build spent.
+**Stop rules.** Not polished (2 / 1 / 3 kills against 8). Failure 1 stuck
+under Q9; Q19 keeps the boss in the loop for guide-backed changes.
 
-**Previous change (r27, Q17 a backed out): as meant.** No `kept swarm` rows
-(window 80 94); phase 3 side tank long casts before the second landing after
-`Swarm` 52 of 78, 46 of those at 35-50% (window 78 73 of 99), at 50%+ 3 of 78.
-First phase 3 side tank deaths before / first / second / later 2 / 11 / 21 /
-20 (window 80 4 / 9 / 34 / 8): the second's share 39% (62%), the rest later.
+**Previous change (r28): none** (question only); window 81 stands as r28
+judged it.
 
-**Q18 (a) verdict: phase 3 tank survival moved in B and C, kills a little.**
-Window 80 (four healers) → window 81 (five), per composition:
+**Guides against ours, heroic 25, cost from window 81.**
 
-| | A (+ holy priest) | B (+ resto druid) | C (+ holy paladin) |
-|---|---|---|---|
-| bot heals per 5 s, phase 3's first 50 s, all / tanks | 222k / 135k → 234k / 139k | 211k / 145k → 234k / 159k | 177k / 109k → 234k / 144k |
-| swarm on the raid per 5 s, same span | 284k → 284k | 273k → 300k | 275k → 299k |
-| tank on him, median death into phase 3 | 119 → 99 s | 78 → 112 s | 65 → 138 s |
-| first phase 3 tank death by slot | `az` 5, `am` 3 → `am` 5, `aa` 3, `az` 2 | `aa` 6 → 8 (warrior), `ab` 2 → 2, `az` 2 → 0 | `ab` 7 → 3, `az` 2 → 7 (DK), `aa` 1 → 0 |
-| first phase 3 side tank death, median | 7:30 → 7:32 | 6:48 → 7:13 | 6:40 → 7:52 |
-| all three tanks alive past the second phase 3 wave | 2 of 9 → 3 of 9 | 1 of 8 → 1 of 9 | 0 of 9 → 4 of 10 |
-| P1c median; phase 3 start | 55 → 66 s; 5:41 → 5:54 | 50 → 62 s; 5:38 → 5:49 | 43 → 57 s; 5:31 → 5:44 |
-| his loss in phase 3's first 50 s | 9.5 → 5.7% | 9.6 → 6.6% | 11.6 → 5.9% |
-| his health at the 7:07.5 wave | 13.0 → 21.0% | 10.9 → 19.5% | 9.1 → 19.9% |
-| clean / kills of 10 | 1 / 1 → 1 / 2 | 0 / 0 → 0 / 1 | 0 / 0 → 1 / 3 |
+| Guide | Ours | Cost |
+|---|---|---|
+| Side tanks AoE-stun their adds' Shadow Strike (Shockwave, Holy Wrath); others call external stuns | one kick per caster, the victim's first; tanks spend Holy Wrath and Shockwave as threat | 26 of 695 casts landed, 21 dead (13 at casts of 2 s or less); a burrower lands 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun; 493 kicks, 88 stuns, 57 area stuns; tanks cast 262 Holy Wraths and 61 Shockwaves, 45 on a strike; healers stopped 138 casts. **Built** |
+| 6 spheres never respawn: two at the pull left and right of him, the rest for kites | east pair, four for kites, refills follow the spheres left | none seen |
+| Adds safely inside the frost patch | held on the rim, burrowers 3.5-5.7 yd in | none seen |
+| AoE paced so a wave dies just before the next; ignore adds once he is low | per-side focus; phase 3 waves die +38-48 s of 45; left only within his last 10 s (r10) | none to recover |
+| Defensive or Healthstone on Penetrating Cold; Aura Mastery per round; 1-3 healers on Cold | carriers' own saves and items, one Frost Aura paladin's Aura Mastery, priests and druids `cold` | Cold 24 deaths before the first phase 3 tank death (8 healers) |
+| Mages, moonkins, healers with a shaman or shadow priest | DC's party layout | swarm 7 before the first tank death; rejected |
+| Raid low in phase 3, cancel stamina buffs | low, no cancel (user call) | stays |
+| Main tank: a defensive per Freezing Slash, all for phase 3 | 120 s+ kept until `Swarm` (r6) | Freezing Slash 7, phase 3 only |
+| Add tanks paladin or warrior, any class on him | Q2's class rank, A's DK on adds | A's DK first phase 3 tank death 5 of 10; rejected |
+| Healers stand on the main tank against healing aggro, move with side tanks | R, phase 3 behind the patches (user call), the burrower lead | stays |
+| Back-right kite, Hand of Protection | the kite planner and Hands (user calls) | Impale 10 |
 
-C, which lacked a holy paladin, gained most: its bear on him lives over a
-minute longer and in 4 of 10 all three tanks pass the second wave (0 before).
-B's bear gained 34 s, A's warrior nothing (119 → 99 s). The first tank
-to die is now a side tank. The cost is damage: one DPS of 19 and more raid
-health for the swarm to drain put him near 20% at the 7:07.5 wave (CT 9.4, CU
-15.4, CV 10.9), a wave longer for the tanks; P1c at 70 s+ 2 → 4 pulls, third
-submerges 1 → 1; kills 8:07-9:29 against Berserk at 10:00. Kills 1 → 6 of
-30: C's 3 tops its four-healer 0-2, A's 2 and B's 1 sit in their ranges.
+**Change (guide: "Use AoE stuns such as Shockwave or Holy Wrath to interrupt
+Shadow Strike").** `ComputeStrikeDuties` (`AnubarakBurrowers.cpp`) groups the
+casters by victim; each group goes to one ready Holy Wrath (10 yd round the
+caster), Shockwave (10 yd, front 50°) or Shadowfury (8 yd round the first
+caster, in range) reaching all of them in place and no other burrower but
+the victim's: the victim's first, else the lowest-guid member within 30 yd but
+a side or pickup tank. The duty carries the spell (`StrikeDuty::areaStun`),
+cast by the Shadow Strike and Submerge actions; `anub.areastun` probes it.
+`anubarak side tank area stun reserve` blocks a heroic side tank's class
+`holy wrath`, `shockwave` and `shockwave on snare target` while he is up,
+and its area threat skips holy wrath, so Holy Wrath (30 s) is ready each
+30.5 s round. Every side 0 holds a paladin, B's side 1 a warrior; A's and
+C's DK side gets a ret's Holy Wrath or a destro's Shadowfury when one
+reaches. Every difficulty; normal has no Shadow Strike, and the reserve is
+heroic. No shared code.
 
-**Failure.** Failure 1 again (stuck): no strategy bug found; no code change.
-
-**Q19 (plan change; the boss is stuck).** Two calls:
-
-- Keep the fifth healer at 25H (DC `totc-anubarak` at 5) or go back to four.
-  Recommended keep: it moved phase 3 survival (C's tank on him 65 → 138 s,
-  all three tanks past the second wave 4 of 10 against 0) and kills (1 → 6
-  of 30), with no more wipes before phase 3. It costs about 8-11 points of
-  his health at the 7:07.5 wave.
-- Kills sit at 1-3 of 10 against the done rule's 8, so (b), accept the
-  plateau, is next: (b1) take Anub'arak 25H off the loop with the code as it
-  stands (about A 2, B 1, C 3 kills per 10), or (b2) set this boss a lower
-  done rule (2 of 10 kills per composition held on none of the last four
-  builds). Recommended (b1): the last strategy fixes (Q15-Q17) moved when
-  cooldowns are pressed, not how long the tanks last, and the fifth healer
-  bought survival with damage; a lower rule would wait for a lucky build,
-  not measure a fix.
-  (c), B's warrior on him and the bear on burrowers, stays not recommended:
-  B's warrior side tank now dies first in 8 of 10, but bear side tanks died
-  first in 17 of 20 before Q2.
-
-**Next window should show.** No code change. If Anub'arak stays in the loop
-with five healers, window 81 again: kills near A 2, B 1, C 3 of 10, the tank
-on him dying 100-140 s into phase 3, P1c 57-66 s.
+**Next window should show.** `--strikes`: side tanks' Holy Wrath and
+Shockwave while he is up nearly all on a strike (45 of 323); area stops well
+over window 81's 57, kicks under 493; the burrower's landed melee after a stop
+falling toward 0.4 a stop; Shadow Strike landed under 26 and deaths under 21;
+side 0 paladins and B's warrior lasting longer into phase 3.
