@@ -16,7 +16,7 @@ namespace OsDrakes
 RaidBurstWindow ShadronBurstWindow(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    Creature* shadron = GetSoloDrake(bot, SoloDrake::Shadron);
+    Creature* shadron = SoloDrakeAnyPhase(bot, SoloDrake::Shadron);
     bool const immune = shadron && shadron->HasAura(SPELL_GIFT_OF_TWILIGHT_SHADOW);
 
     if (RaidObs::Active())

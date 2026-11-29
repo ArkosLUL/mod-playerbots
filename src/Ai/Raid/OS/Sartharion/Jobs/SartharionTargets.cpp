@@ -16,8 +16,10 @@
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
+#include "ObjectAccessor.h"
 #include "SartharionDrakes.h"
 #include "SharedDefines.h"
+#include "Timer.h"
 
 #include <algorithm>
 #include <list>
@@ -59,11 +61,23 @@ bool IsSartharionFightUnit(Unit* unit)
     if (!unit || !InsideRoom(unit))
         return false;
 
+    if (unit->GetEntry() == NpcId::TwilightWhelp)
+        return true;
+
     for (std::vector<uint32> const& tier : PRIORITY)
         if (std::find(tier.begin(), tier.end(), unit->GetEntry()) != tier.end())
             return true;
 
     return false;
+}
+
+Unit* SearchPriorityTarget(Player* bot)
+{
+    for (std::vector<uint32> const& tier : PRIORITY)
+        if (Unit* target = FindUnitByEntries(bot, tier, ROOM_SEARCH_RADIUS))
+            return target;
+
+    return nullptr;
 }
 }
 
@@ -88,12 +102,20 @@ bool SartharionTargetPicks(PlayerbotAI* botAI) { return GetSartharionTarget(botA
 
 Unit* PriorityTarget(Player* bot)
 {
+    thread_local ObjectGuid cachedFor;
+    thread_local uint32 cachedAtMs = 0;
+    thread_local ObjectGuid cachedPick;
+
+    uint32 const now = getMSTime();
     Unit* target = nullptr;
-    for (std::vector<uint32> const& tier : PRIORITY)
+    if (cachedAtMs == now && cachedAtMs && cachedFor == bot->GetGUID())
+        target = cachedPick ? ObjectAccessor::GetUnit(*bot, cachedPick) : nullptr;
+    else
     {
-        target = FindUnitByEntries(bot, tier, ROOM_SEARCH_RADIUS);
-        if (target)
-            break;
+        target = SearchPriorityTarget(bot);
+        cachedFor = bot->GetGUID();
+        cachedAtMs = now;
+        cachedPick = target ? target->GetGUID() : ObjectGuid::Empty;
     }
 
     if (RaidObs::Active())

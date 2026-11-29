@@ -10,6 +10,7 @@
 #include "DrakesRealm.h"
 #include "DrakesStateWrite.h"
 #include "EncounterHelpers.h"
+#include "Log.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Timer.h"
@@ -30,8 +31,17 @@ void TickDrake(PlayerbotAI* botAI, SoloDrake drake)
         state.fightStartMs = now;
     state.refreshedMs = now;
 
-    if (!state.squadElected && DiscipleEntry(drake))
+    bool const elected = drake == SoloDrake::Shadron    ? state.shadronSquadElected
+                         : drake == SoloDrake::Vesperon ? state.vesperonSquadElected
+                                                        : true;
+    if (!elected)
         ElectDrakeSquad(state, bot, drake);
+
+    if (!state.offTankWarned && !EncounterHelpers::GetGroupAssistTank(bot, 0))
+    {
+        state.offTankWarned = true;
+        LOG_WARN("playerbots", "Obsidian Sanctum: raid has no assist tank for a solo drake, its whelps go untanked");
+    }
 
     if (EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID))
         CallHumanDrakeTanks(bot, drake);

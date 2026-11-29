@@ -71,7 +71,8 @@ std::vector<ObjectGuid> OsPortalSquadOf(Player* bot)
     std::sort(healers.begin(), healers.end(), byGuid);
     std::sort(dps.begin(), dps.end(), byGuid);
 
-    for (std::size_t i = 0; i < healers.size() && i < PORTAL_SQUAD_HEALERS; ++i)
+    std::size_t const healersIn = std::min(PORTAL_SQUAD_HEALERS, healers.empty() ? 0 : healers.size() - 1);
+    for (std::size_t i = 0; i < healersIn; ++i)
         squad.push_back(healers[i]->GetGUID());
 
     for (Player const* member : dps)

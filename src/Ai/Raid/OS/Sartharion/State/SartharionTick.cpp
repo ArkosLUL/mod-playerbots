@@ -33,7 +33,13 @@ void TickSartharion(PlayerbotAI* botAI)
         state.fightStartMs = now;
     state.refreshedMs = now;
 
-    UpdateSartharionWindows(state, bot);
+    if (OnThePlatform(bot))
+        UpdateSartharionWindows(state, bot);
+    else
+    {
+        state.burstWindowOpen = bool(state.burstWindowOpen);
+        state.tankCooldownWindowOpen = bool(state.tankCooldownWindowOpen);
+    }
     state.mainTankDragged = bool(state.mainTankDragged);
 
     if (!state.portalSquadElected)
@@ -46,7 +52,7 @@ void TickSartharion(PlayerbotAI* botAI)
 
     CallHumanTanks(bot);
 
-    if (RaidObs::Active() && SartharionEncounterActive(bot))
+    if (RaidObs::Active())
         NoteTsunamiHazards(bot, state.tsunamiTraced);
 }
 }

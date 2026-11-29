@@ -37,7 +37,11 @@ bool SartharionPositioningAction::MoveToClamped(float x, float y, float toleranc
     if (bot->GetExactDist2d(x, y) <= tolerance)
         return false;
 
-    return IssueMove(x, y, priority, priority == MovementPriority::MOVEMENT_FORCED);
+    bool const forced = priority == MovementPriority::MOVEMENT_FORCED;
+    if (forced && bot->IsMovementPreventedByCasting())
+        bot->InterruptNonMeleeSpells(true);
+
+    return IssueMove(x, y, priority, forced);
 }
 
 bool SartharionPositioningAction::IssueMove(float x, float y, MovementPriority priority, bool rejectOnCollision)
@@ -255,10 +259,7 @@ bool SartharionAttackTargetAction::Execute(Event /*event*/)
     if (!target)
         return false;
 
-    if (!HasTwilightShift(bot))
-        return AttackDirect(target);
-
-    return AI_VALUE(Unit*, "current target") != target && Attack(target);
+    return AttackDirect(target);
 }
 
 bool SartharionOffTankCooldownAction::Execute(Event /*event*/)

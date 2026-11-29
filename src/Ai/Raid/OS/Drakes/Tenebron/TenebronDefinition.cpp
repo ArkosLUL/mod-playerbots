@@ -60,7 +60,7 @@ void DefineTenebron(EncounterBuilder& e)
     e.LiveMultiplier<DrakeTankLockMultiplier>(Family::TankAssist | Family::Taunt | Family::AggressiveTarget |
                                                   Family::AttackAnything,
                                               "tenebron tank lock", SoloDrake::Tenebron);
-    e.Block("tenebron tank defensives hold", Role::Tank, &TenebronLive, 0, HeldTankDefensiveNames());
+    e.Block("tenebron main tank defensives hold", Role::MainTank, &TenebronLive, 0, HeldTankDefensiveNames());
     e.Block("tenebron mount hold", Role::Any, &TenebronLive, 0, {"check mount state"});
 
     e.Tick(TickTenebron);

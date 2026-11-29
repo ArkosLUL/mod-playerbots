@@ -64,6 +64,9 @@ void ElectDrakeSquad(DrakesEncounterState& state, Player* bot, SoloDrake drake)
             state.vesperonSquad.insert(member);
     }
 
-    state.squadElected = true;
+    if (drake == SoloDrake::Shadron)
+        state.shadronSquadElected = true;
+    else if (drake == SoloDrake::Vesperon)
+        state.vesperonSquadElected = true;
 }
 }

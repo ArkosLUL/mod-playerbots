@@ -21,7 +21,7 @@ public:
 class SartharionOffTankCooldownTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "sartharion off-tank cooldown";
+    static constexpr char const* Name = "sartharion offtank cooldown";
 
     SartharionOffTankCooldownTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;

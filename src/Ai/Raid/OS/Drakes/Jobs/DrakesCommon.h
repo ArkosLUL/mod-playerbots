@@ -44,6 +44,7 @@ uint32 DiscipleEntry(SoloDrake drake);
 
 bool SoloDrakeFightLive(Player* bot, SoloDrake drake);
 Creature* GetSoloDrake(Player* bot, SoloDrake drake);
+Creature* SoloDrakeAnyPhase(Player* bot, SoloDrake drake);
 
 Unit* FindNearDrakeUnit(Player* bot, std::vector<uint32> const& entries, float radius, bool requireSelectable = true);
 

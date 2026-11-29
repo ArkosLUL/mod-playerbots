@@ -26,8 +26,7 @@ bool HoldsTheDrake(Player* tank, SoloDrake drake)
 
 bool DrakeTankCooldownWindowOpen(Player* bot, SoloDrake drake)
 {
-    return bot && PlayerbotAI::IsTank(bot) && !HasTwilightShift(bot) &&
-           bot->GetHealthPct() < DRAKE_TANK_COOLDOWN_PCT && HoldsTheDrake(bot, drake);
+    return bot && !HasTwilightShift(bot) && bot->GetHealthPct() < DRAKE_TANK_COOLDOWN_PCT && HoldsTheDrake(bot, drake);
 }
 
 void CallHumanDrakeTanks(Player* sender, SoloDrake drake)

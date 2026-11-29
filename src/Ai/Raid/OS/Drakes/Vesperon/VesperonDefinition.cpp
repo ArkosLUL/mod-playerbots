@@ -77,7 +77,7 @@ void DefineVesperon(EncounterBuilder& e)
     e.LiveMultiplier<DrakeTankLockMultiplier>(Family::TankAssist | Family::Taunt | Family::AggressiveTarget |
                                                   Family::AttackAnything,
                                               "vesperon tank lock", SoloDrake::Vesperon);
-    e.Block("vesperon tank defensives hold", Role::Tank, &VesperonLive, 0, HeldTankDefensiveNames());
+    e.Block("vesperon main tank defensives hold", Role::MainTank, &VesperonLive, 0, HeldTankDefensiveNames());
     e.Block("vesperon mount hold", Role::Any, &VesperonLive, 0, {"check mount state"});
 
     e.Tick(TickVesperon);

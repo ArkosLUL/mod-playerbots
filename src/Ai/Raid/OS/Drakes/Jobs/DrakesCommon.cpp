@@ -74,6 +74,16 @@ Creature* GetSoloDrake(Player* bot, SoloDrake drake)
     return unit;
 }
 
+Creature* SoloDrakeAnyPhase(Player* bot, SoloDrake drake)
+{
+    InstanceScript* instance = bot && bot->GetMapId() == OS_MAP_ID ? bot->GetInstanceScript() : nullptr;
+    if (!instance)
+        return nullptr;
+
+    Creature* unit = bot->GetMap()->GetCreature(instance->GetGuidData(DrakeDataId(drake)));
+    return unit && unit->IsAlive() ? unit : nullptr;
+}
+
 Unit* FindNearDrakeUnit(Player* bot, std::vector<uint32> const& entries, float radius, bool requireSelectable)
 {
     if (!bot)

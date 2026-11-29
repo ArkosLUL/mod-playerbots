@@ -31,7 +31,7 @@ bool SartharionTargetTrigger::IsActive()
     if (!pick)
         return false;
 
-    return AI_VALUE(Unit*, "current target") != pick || (!HasTwilightShift(bot) && RaidPetOffPick(botAI, pick));
+    return AI_VALUE(Unit*, "current target") != pick || RaidPetOffPick(botAI, pick);
 }
 
 bool SartharionOffTankCooldownTrigger::IsActive()

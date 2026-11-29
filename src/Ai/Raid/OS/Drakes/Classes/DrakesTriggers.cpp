@@ -37,7 +37,7 @@ bool DrakeTargetTrigger::IsActive()
     if (!pick)
         return false;
 
-    return AI_VALUE(Unit*, "current target") != pick || (!HasTwilightShift(bot) && RaidPetOffPick(botAI, pick));
+    return AI_VALUE(Unit*, "current target") != pick || RaidPetOffPick(botAI, pick);
 }
 
 bool DrakePortalEnterTrigger::IsActive()
@@ -60,7 +60,8 @@ bool DrakeRealmExitTrigger::IsActive() { return HasTwilightShift(bot) && !Discip
 
 bool DrakeTankCooldownTrigger::IsActive()
 {
-    return DrakeTankCooldownWindowOpen(bot, _drake) && NextTankDefensive(botAI, bot, nullptr) != 0;
+    return PlayerbotAI::IsTank(bot) && DrakeTankCooldownWindowOpen(bot, _drake) &&
+           NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
 bool DrakeMeleeBreathTrigger::IsActive()

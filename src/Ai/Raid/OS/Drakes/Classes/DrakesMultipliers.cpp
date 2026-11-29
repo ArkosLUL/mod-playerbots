@@ -10,8 +10,11 @@
 #include "Creature.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidEncounter.h"
 
 using namespace OsDrakes;
+
+namespace Family = RaidEncounterRules::Family;
 
 float DrakeTankLockMultiplier::GetValue(Action* action)
 {
@@ -23,8 +26,8 @@ float DrakeTankLockMultiplier::GetValue(Action* action)
     if (PlayerbotAI::IsMainTank(bot))
         return onDrake ? 1.0f : 0.0f;
 
-    if (PlayerbotAI::IsAssistTank(bot))
-        return onDrake ? 0.0f : 1.0f;
+    if (PlayerbotAI::IsAssistTank(bot) && onDrake && (ClassifyAction(action) & Family::Taunt))
+        return 0.0f;
 
     return 1.0f;
 }

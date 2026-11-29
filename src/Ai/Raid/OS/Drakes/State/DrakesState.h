@@ -20,9 +20,12 @@ struct DrakesEncounterState
     uint32 fightStartMs = 0;
     uint32 refreshedMs = 0;
 
-    bool squadElected = false;
+    bool shadronSquadElected = false;
+    bool vesperonSquadElected = false;
     RaidObs::ObsGuidSet shadronSquad{"shadron.squad"};
     RaidObs::ObsGuidSet vesperonSquad{"vesperon.squad"};
+
+    bool offTankWarned = false;
 };
 
 DrakesEncounterState const* DrakesStateOf(Player* bot, SoloDrake drake);

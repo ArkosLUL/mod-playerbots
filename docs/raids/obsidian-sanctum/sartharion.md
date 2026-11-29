@@ -198,8 +198,13 @@ had to learn about off-tanks — see
 [../../systems/consumables-and-burst.md](../../systems/consumables-and-burst.md).
 
 Kill order is landing order. Drakes are `UNIT_FLAG_NOT_SELECTABLE` while airborne, so
-`"possible targets"` never sees them and the 100 yd sight cap is too short anyway — use
-`GetCreatureListWithEntryInGrid` at 200 yd.
+`"possible targets"` never sees them and the 100 yd sight cap is too short anyway: each drake is read
+from the instance's object data (`GetGuidData`), within 200 yd and in the bot's phase.
+
+**Shadron is "gone" when his own slot holds no living creature**, read without a phase test. A bot in
+the realm sees neither him nor Power of Shadron 58105 (its area aura picks targets with a
+phase-filtered search), so a test on either made a shifted bot read him as dead and latch the main
+tank's cooldown window minutes early. The windows are also only updated from bots on the platform.
 
 **A perched drake is selectable.** `Reset()` clears the flag; only `EVENT_DRAGON_START_PATROL` sets
 it, 500 ms after Sartharion's `JustEngagedWith` fires `ACTION_START_PATROL`. For that half second all
@@ -359,7 +364,7 @@ and the node casts `NextTankDefensive` once a landed Shadron is at 50%
 (`MAIN_TANK_COOLDOWN_PANIC_PCT`). The 25% release isn't latched: one dip buys one cooldown. The node
 tops the RAID band, so a hold that keeps returning true can't starve it, and sits under every dodge.
 
-**`sartharion off-tank cooldown`** does the same for the off-tank, with his class nodes held the same
+**`sartharion offtank cooldown`** does the same for the off-tank, with his class nodes held the same
 way: `NextTankDefensive` once he is under 40% (`OFF_TANK_COOLDOWN_PCT`) while a landed drake is on
 him. Shadow Breath is instant, so no cast bar announces the hit. A human in either seat gets the
 button called instead, through `CallHumanTankDefensive` from the tracker bot's tick, on the same
@@ -450,9 +455,10 @@ the entire raid**. Consequences:
 **The squad skips Tenebron's realm** — it holds nothing worth the trip.
 
 Squad is fixed at the pull by stable GUID sort and never reshuffled: **every DPS, melee included, plus
-the first two healers and the second off-tank**, since the acolyte dies to whatever the raid brings
-and damage left on the platform only lengthens the immunity. The main tank and the first off-tank
-always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
+the first two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
+and damage left on the platform only lengthens the immunity. At least one bot healer always stays
+out, so a raid with two bot healers sends one (a 10-man would otherwise leave both tanks unhealed for
+every visit). The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
 landing drake.
 
 ### In-realm kill order is flat
@@ -536,7 +542,7 @@ keep attacking. It runs during the south drag and leaves the drag's dwell alone.
 | `sartharion off platform` | `sartharion return to platform` | `ACTION_EMERGENCY + 2` |
 | `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
 | `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
-| `sartharion main tank cooldown`, `sartharion off-tank cooldown` | same names | `ACTION_RAID + 7` |
+| `sartharion main tank cooldown`, `sartharion offtank cooldown` | same names | `ACTION_RAID + 7` |
 | `sartharion tank shapeshift` | `sartharion tank shapeshift` | `ACTION_RAID + 6` |
 | `sartharion drake landing` | `sartharion drake landing position` | `ACTION_RAID + 5` |
 | `sartharion offtank hold` | `sartharion offtank hold` | `ACTION_RAID + 4` |
@@ -589,6 +595,10 @@ the other reaches stay open):
 - `RearFlankAction` whenever its target is Sartharion **or a drake** — see the layout section.
 - **`CastBlinkBackAction` and `CastDisengageAction`, for everyone**: unclamped 20 yd displacements
   with no idea the platform ends.
+- **Charge for a tank held in place** (`sartharion tank charge hold`): `OwnMovement` stops only
+  movement actions, and a bear's Feral Charge or a warrior's Charge is a spell. Left open, the
+  off-tank charged Vesperon onto his rim landing and the main tank charged back at the boss
+  mid-drag.
 - `AvoidAoeAction`, `MoveOutOfCollisionAction` and `MoveOutOfEnemyContactAction`, which clamp nothing.
   `avoid aoe` outranks every hold and flees what this strategy already dodges with clamped,
   corridor-aware destinations; the collision step takes a random bearing whenever a parked bot is
@@ -602,13 +612,16 @@ the other reaches stay open):
 
 **Pets follow the resolver**: `sartharion attack target` sends the pet through
 `RaidDirectAttackAction::AttackDirect` **before** its already-on-target early return, or a pet whose
-owner is already correct never gets the order. Skipped entirely while the owner is shifted: he
-resolves phase-16 adds his phase-1 pet cannot touch, and leaving the last order standing keeps the pet
-on the drake it is hitting.
+owner is already correct never gets the order. In the realm too: `Unit::SetPhaseMask` takes the
+owner's controlled creatures into phase 16 with him.
 
-**Humans hold no duties.** The portal squad, the Tranquilizing Shot slots and the platform eyes for a
-shifted bot are drawn from bots only (`IsOsDutyBot`; a selfbot counts as human), so a player changes
-who does a job only by doing it.
+**The resolver may return a unit out of combat**: the acolytes and disciples spawn with no AI that
+puts them in combat, so an in-combat test would leave them alive forever. Every unit it can return is
+an encounter unit inside the room box or the realm, so `Attack()` pulls nothing else.
+
+**Humans hold no duties.** The portal squad and the Tranquilizing Shot slots are drawn from bots only
+(`IsOsDutyBot`; a selfbot counts as human), so a player changes who does a job only by doing it. The
+platform eyes may be a human: reading the waves from where he stands is no duty.
 
 Two tanks are a hard requirement ([README.md](README.md)). With no assist tank the tick logs once
 per pull and every off-tank behaviour stays inert — no pseudo-promotion, no MT-takes-everything
@@ -628,6 +641,9 @@ lock silently refused the tsunami dodge here, is in
   portal perpetually preempted.
 - All four `MoveToClamped` sites pass `lessDelay = true`, subtracting the react delay from the
   stamped lock.
+- A `FORCED` move interrupts the bot's cast first (`InterruptNonMeleeSpells(true)` when
+  `IsMovementPreventedByCasting`): a bot mid-cast cannot move at all
+  ([../../engine/pitfalls.md](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all)).
 - The three `FORCED` dodges cannot preempt each other, so the `sartharion … first` rules rank them
   **off-platform > tsunami > fissure** — off the platform is unrecoverable, a tsunami is lethal, a
   Void Blast is survivable. Each is an `Exclusive` passing its own action while its mechanic is live
@@ -649,6 +665,9 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
   1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
   axis, so a wide release is free).
+- **Unit searches stay per bot**, memoised per bot and millisecond, not one tick-time scan: grid
+  searches carry the searcher's phase, so one bot's scan cannot serve both the platform and the
+  realm. Sartharion and the drakes are read by guid instead.
 - **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
   17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
 - **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —

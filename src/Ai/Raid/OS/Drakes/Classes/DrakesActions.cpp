@@ -26,6 +26,9 @@ bool DrakeFissureDodgeAction::Execute(Event /*event*/)
     if (escape.GetPositionX() == 0.0f && escape.GetPositionY() == 0.0f)
         return false;
 
+    if (bot->IsMovementPreventedByCasting())
+        bot->InterruptNonMeleeSpells(true);
+
     return MoveTo(OS_MAP_ID, escape.GetPositionX(), escape.GetPositionY(), escape.GetPositionZ(), false, false, false,
                   false, MovementPriority::MOVEMENT_FORCED, true);
 }
@@ -52,10 +55,7 @@ bool DrakeAttackTargetAction::Execute(Event /*event*/)
     if (!target)
         return false;
 
-    if (!HasTwilightShift(bot))
-        return AttackDirect(target);
-
-    return AI_VALUE(Unit*, "current target") != target && Attack(target);
+    return AttackDirect(target);
 }
 
 bool DrakePortalAction::Execute(Event /*event*/)

@@ -9,7 +9,6 @@
 #include "Creature.h"
 #include "Group.h"
 #include "GroupReference.h"
-#include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
@@ -96,7 +95,7 @@ Player* PlatformEyes(Player* bot)
     {
         Player* member = ref->GetSource();
         if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || HasTwilightShift(member) ||
-            !InsideRoom(member) || !IsOsDutyBot(member))
+            !InsideRoom(member))
         {
             continue;
         }

@@ -134,10 +134,12 @@ Unit* LandedShadron(Player* bot)
 
 bool ShadronGone(Player* bot)
 {
-    if (!bot || LandedShadron(bot))
+    InstanceScript* instance = bot && bot->GetMapId() == OS_MAP_ID ? bot->GetInstanceScript() : nullptr;
+    if (!instance)
         return false;
 
-    return EncounterElapsedMs(bot) > PULL_WINDOW_MS && !bot->HasAura(SpellId::PowerOfShadron);
+    Creature* shadron = bot->GetMap()->GetCreature(instance->GetGuidData(OS_DATA_SHADRON));
+    return !shadron || !shadron->IsAlive();
 }
 
 Unit* OffTankChargeFor(Player* bot)

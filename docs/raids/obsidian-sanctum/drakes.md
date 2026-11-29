@@ -48,7 +48,10 @@ When the eggs hatch the drake deletes its portal and strips everyone's Twilight 
 | Disciple of Shadron, npc 30688 | spawns with the Gift, phase 16 | the realm squad kills it |
 
 The disciple's death strips 57835, deletes the portal and everyone's shift, and re-arms the portal.
-A raid that never enters cannot kill Shadron, so burst waits for the Gift to drop.
+It also runs his `ClearInstance`, whose `events.Reset()` cancels Shadow Breath and Shadow Fissure for
+the rest of the pull: only the portal comes back. A raid that never enters cannot kill Shadron, so
+burst waits for the Gift to drop, read off his own slot with no phase test because the bots that
+burst are the squad, shifted into phase 16.
 
 ## Vesperon
 
@@ -58,27 +61,29 @@ A raid that never enters cannot kill Shadron, so burst waits for the Gift to dro
 | Twilight Torment 57935 | 2 s after the portal, cast by him on every enemy on the map (radius 50000) | +75% **shadow** taken, and every damaging hit the player deals triggers 57988, 1712 shadow to that player |
 | Disciple of Vesperon, npc 30858 | spawns with the Torment, phase 16 | the realm squad kills it |
 
-The disciple's death strips the Torment, the portal and the shift. Sartharion's version, 58835, adds
-fire to the damage taken (school mask 36); this one is shadow only.
+The disciple's death strips the Torment, the portal and the shift, and, as on Shadron, cancels his
+Shadow Breath and Shadow Fissure for the rest of the pull. Sartharion's version, 58835, adds fire to
+the damage taken (school mask 36); this one is shadow only.
 
 ## Decisions
 
 - The main tank holds the drake where he picks it up, taunting it back (class taunt, under taunt
-  diminishing level 3) and keeping his tank assist and taunts on it alone; the off-tank never takes
-  it and picks up the whelps through his ordinary tank assist. No stand is fixed: the breath is 15 yd
+  diminishing level 3) and keeping his tank assist and taunts on it alone; the off-tank never taunts
+  it, hits it through his ordinary tank assist and picks up the whelps that way. No stand is fixed: the breath is 15 yd
   deep, so ranged and healers at their usual 28-38 yd are outside it on any bearing, and a melee
   damage dealer in front of it within 17 yd goes to its flank through the shared `rear flank`.
 - Targets come from one resolver per drake, damage-dealer bots only: a player's skull first; in the
   realm the disciple; on the walkway Tenebron's whelps within 40 yd, then the drake.
 - The realm squad is the one Sartharion's fight uses ([sartharion.md](sartharion.md#twilight-realm)):
-  every damage dealer, the first two healers and the second off-tank, from bots only, elected by the
-  first tick. It enters for Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is
+  every damage dealer, up to two healers with at least one bot healer left outside, and the second
+  off-tank, from bots only, elected by the first tick. It enters for Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is
   worth the trip), on the portal at the perch while the drake carries 57835 or the bot carries
   57935, and leaves through the phase-16 Normal Portal there once no disciple is left, if the drake
   has not stripped the shift first.
 - Shadron's burst window is shut while 57835 is up; the others use the raid's default.
-- Tanks hold their class defensives and spend `NextTankDefensive` under 40% while the drake is on
-  them; a human tank gets the button called instead.
+- The main tank holds his class defensives; a tank bot the drake is on spends `NextTankDefensive`
+  under 40%. A human the drake is on gets the button called instead, whatever his spec: the call keys
+  on who is being hit.
 - A fissure is dodged to the nearest point clear of every fissure by 8 yd
   (`FindNearestPositionClearOfHazards`): the walkway has no platform bands to respect.
 
@@ -100,15 +105,18 @@ by the drake's tick while its boss state is `IN_PROGRESS` and erased at fight en
 | `<drake> melee breath` | `rear flank` | `ACTION_MOVE + 4` |
 
 Rules per drake: `<drake> targeting` holds `dps assist` while the resolver picks, `<drake> tank lock`
-keeps the main tank on the drake and the off-tank off it, and the fight holds the tanks' class
-defensives and mounting.
+keeps the main tank's picks on the drake and the off-tank's taunts off it, and the fight holds the
+main tank's class defensives and mounting. A fissure dodge interrupts the bot's cast before it moves.
 
 ## Known gaps
 
 - No solo pull has been traced: every figure here comes from the script and navprobe.
 - The bot path filter may not reach Shadron's perch (above); the raid then fights him wherever its
   tank can stand.
-- Tenebron's whelps come to the off-tank only through his generic tank assist.
+- Tenebron's whelps come to the off-tank only through his generic tank assist, and on Shadron and
+  Vesperon he has no job of his own.
+- Each drake's state erases at its fight's end, so two drakes pulled together share one state and
+  the first kill drops the other's clock and squad.
 - On Vesperon the tanks keep hitting him under Twilight Torment and take 57988 on each hit until
   the squad kills the disciple.
 

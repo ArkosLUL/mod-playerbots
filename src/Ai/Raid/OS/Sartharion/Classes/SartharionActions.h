@@ -166,7 +166,7 @@ public:
 class SartharionOffTankCooldownAction : public Action
 {
 public:
-    static constexpr char const* Name = "sartharion off-tank cooldown";
+    static constexpr char const* Name = "sartharion offtank cooldown";
 
     SartharionOffTankCooldownAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;

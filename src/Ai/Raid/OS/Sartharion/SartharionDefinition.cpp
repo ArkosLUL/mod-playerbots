@@ -47,6 +47,8 @@ bool MainTankOnBoss(PlayerbotAI* botAI)
            (botAI->GetBot()->IsWithinMeleeRange(state.boss) || !MainTankDragDone(botAI->GetBot()));
 }
 
+bool TankHeldInPlace(PlayerbotAI* botAI) { return OffTankInFight(botAI) || MainTankOnBoss(botAI); }
+
 bool OffPlatformLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionMechanic::OffPlatform; }
 bool TsunamiLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionMechanic::Tsunami; }
 bool FissureLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionMechanic::Fissure; }
@@ -95,6 +97,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankInFight, Family::Attack);
 
     e.OwnMovement("sartharion main tank movement", Role::MainTank, MainTankOnBoss, Family::Attack);
+
+    e.Block("sartharion tank charge hold", Role::Tank, TankHeldInPlace, Family::Charge);
 
     e.Block("sartharion raid formation hold", Role::Ranged | Role::Heal, EncounterActive, FORMATION_MOVERS);
 

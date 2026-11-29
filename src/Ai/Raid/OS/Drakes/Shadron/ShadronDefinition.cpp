@@ -75,7 +75,7 @@ void DefineShadron(EncounterBuilder& e)
     e.LiveMultiplier<DrakeTankLockMultiplier>(Family::TankAssist | Family::Taunt | Family::AggressiveTarget |
                                                   Family::AttackAnything,
                                               "shadron tank lock", SoloDrake::Shadron);
-    e.Block("shadron tank defensives hold", Role::Tank, &ShadronLive, 0, HeldTankDefensiveNames());
+    e.Block("shadron main tank defensives hold", Role::MainTank, &ShadronLive, 0, HeldTankDefensiveNames());
     e.Block("shadron mount hold", Role::Any, &ShadronLive, 0, {"check mount state"});
 
     e.Tick(TickShadron);
