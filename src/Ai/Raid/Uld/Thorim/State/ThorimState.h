@@ -61,6 +61,7 @@ struct ThorimMine
     ThorimNovaStep novaStep;
     uint32 castBreakLitMs = 0;
     uint32 novaBreakLandedMs = 0;
+    uint32 slowDispelLitMs = 0;
 };
 
 struct ThorimEncounterState
@@ -200,6 +201,7 @@ void ThorimNoteDpsTarget(Player* bot, ObjectGuid target);
 void ThorimNoteMarksCleared(Player* bot);
 void ThorimNotePetRecall(Player* bot, Unit* pet);
 void ThorimNotePetOrder(Player* bot, Unit* pet);
+void ThorimNoteSlowDispel(Player* healer, Player* walker);
 
 bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimFollowMasterRestoreDue(Player* bot);

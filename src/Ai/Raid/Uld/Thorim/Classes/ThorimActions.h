@@ -42,6 +42,16 @@ public:
     bool Execute(Event event) override;
 };
 
+class ThorimSlowDispelAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim slow dispel action";
+
+    ThorimSlowDispelAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class ThorimTankPickupAction : public ThorimTakeBossAction
 {
 public:

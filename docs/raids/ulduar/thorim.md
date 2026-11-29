@@ -956,6 +956,14 @@ holder under 50% they were 19% of healer casts, the holy paladins' 44%, against 
 standing still, and rooted ring melee took no Blizzard tick in 293 roots. Damage dealers and tanks still
 dispel, so a walker can be freed; normal mode leaves nothing to dispel.
 
+**But a slowed walker in the lit cone gets one dispel** (the user's call; `thorim slow dispel action` at
+`ACTION_CRITICAL_HEAL + 11`, under the strike heal). In the 4.8 s warning a bot priest or paladin healer
+casts Dispel Magic or Cleanse on the nearest camp member in its range and sight (`TakesRangedSpot`, on the
+floor, a real player too) standing in the lit cone under Sif's Volley or Frostbolt and not rooted, once
+per walker per orb (`ThorimMine::slowDispelLitMs`), whichever Magic aura it takes. The cone hit 57
+shelter walkers in window 73, 36 of them slowed; window 76's 27 hard-mode pulls held 342 such walkers in
+340 lit orbs (23 hit, 14 dead): about 13 dispels a pull, against ~43 before the hold.
+
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
 ([taunts](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): exactly 3 s after
@@ -1702,7 +1710,8 @@ cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost 
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
-first before a strike), `thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
+first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
+`thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
 (a guardian's taunt autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
 cast row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit
 nobody:
@@ -1742,6 +1751,11 @@ nobody:
   short, Sif's slows on it from 4 s before the lit, death; camp bots hit off a walk; walkers whose row lay
   within 40° of the live axis at the lit, stepped and hit; cone exits and their hits; then totals and
   those before the first tank death.
+- `--slowdispel`: per lit orb with a cone 3-7 s later, the camp bots in the cone under Sif's Volley or
+  Frostbolt, not rooted, in a snapshot up to 4.8 s after the lit; the `thorim.slowdispel` dispels then
+  (walker, healer, seconds after the lit, `slow kept` when no slow fell within 0.5 s, `off the slowed` on a
+  bot not so counted); cone hits and deaths on those bots, the dispelled apart; then totals with the
+  dispel p50, and those before the first tank death.
 - `--ringcone`: per lit orb with a cone 3-7 s later, each ring bot the cone hit and what it was doing:
   unable to move (a `blocked` move), walking (an accepted move since the lit, naming the last mover),
   held or standing; past 12 yd of him; death; the walks held; Blizzard step orders whose walk entered the

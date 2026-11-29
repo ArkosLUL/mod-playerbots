@@ -152,6 +152,16 @@ void ThorimNotePetOrder(Player* bot, Unit* pet)
         state->petRecallMs[pet->GetGUID()] = getMSTime();
 }
 
+void ThorimNoteSlowDispel(Player* healer, Player* walker)
+{
+    ThorimEncounterState* state = healer && walker ? thorimStates.Find(healer->GetInstanceId()) : nullptr;
+    if (!state)
+        return;
+
+    state->mine[walker->GetGUID()].slowDispelLitMs = state->lightningOrbLitMs;
+    RaidObs::Note(healer, "thorim.slowdispel", RaidObs::DescribeAssignment(walker->GetGUID()));
+}
+
 bool ThorimFollowMasterStripped(Player const* bot)
 {
     ThorimEncounterState const* state = bot && bot->GetInstanceId() ? thorimStates.Find(bot->GetInstanceId()) : nullptr;

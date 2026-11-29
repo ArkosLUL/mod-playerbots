@@ -22,6 +22,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ThorimCamp.h"
+#include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimRing.h"
 #include "ThorimState.h"
@@ -52,6 +53,41 @@ bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
 bool ThorimHealHeldForChain(PlayerbotAI* botAI, Player* bot)
 {
     return ThorimCampWaitingOnChain(botAI, bot) || ThorimRingWaitingOnChain(botAI, bot);
+}
+
+char const* ThorimMagicDispel(Player* bot)
+{
+    switch (bot->getClass())
+    {
+        case CLASS_PRIEST:
+            return "dispel magic";
+        case CLASS_PALADIN:
+            return "cleanse";
+        default:
+            return nullptr;
+    }
+}
+
+bool ThorimSifSlowed(Player* member)
+{
+    for (uint32 spell : {SPELL_SIF_FROSTBOLT_VOLLEY_10, SPELL_SIF_FROSTBOLT_VOLLEY_25, SPELL_SIF_FROSTBOLT_10,
+                         SPELL_SIF_FROSTBOLT_25})
+        if (member->HasAura(spell))
+            return true;
+
+    return false;
+}
+
+bool ThorimSlowDispelDue(ThorimEncounterState const& state, Unit* boss, Unit* orb, Player* member)
+{
+    if (!member->IsInWorld() || member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD ||
+        !TakesRangedSpot(member) || member->HasUnitState(UNIT_STATE_ROOT) || !ThorimSifSlowed(member) ||
+        !InLightningChargeConeRanged(BearingFromBoss(boss, member->GetPositionX(), member->GetPositionY()),
+                                     BearingFromBoss(boss, orb->GetPositionX(), orb->GetPositionY())))
+        return false;
+
+    auto const mine = state.mine.find(member->GetGUID());
+    return mine == state.mine.end() || mine->second.slowDispelLitMs != state.lightningOrbLitMs;
 }
 }
 
@@ -143,5 +179,46 @@ bool CastThorimStrikeHeal(PlayerbotAI* botAI, Player* holder, uint32 untilMs)
 
     return CastRaidThroughputHeal(botAI, holder, [&skipped](std::string const& heal)
                                   { return skipped(heal, std::numeric_limits<uint32>::max()); });
+}
+
+Player* ThorimSlowDispelTarget(PlayerbotAI* botAI, Player* bot, char const*& spell)
+{
+    spell = bot && bot->IsAlive() && PlayerbotAI::IsHeal(bot) ? ThorimMagicDispel(bot) : nullptr;
+    ThorimEncounterState const* state = spell ? ThorimStateOf(bot) : nullptr;
+    Unit* boss = state && state->lightningOrbLitMs && ThorimPhase2Active(botAI) ? GetThorim(botAI) : nullptr;
+    Unit* orb = boss ? ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) : nullptr;
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!orb || !group ||
+        GetMSTimeDiffToNow(state->lightningOrbLitMs) >= ULDUAR_THORIM_LIGHTNING_CHARGE_WARNING_MS)
+        return nullptr;
+
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info)
+        return nullptr;
+
+    float const range = info->GetMaxRange(true, bot);
+    Player* walker = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!MemberCounts(member, bot->GetInstanceId()) || !ThorimSlowDispelDue(*state, boss, orb, member) ||
+            (member != bot && (bot->GetExactDist(member) > range || !bot->IsWithinLOSInMap(member))))
+            continue;
+
+        if (!walker || bot->GetExactDist(member) < bot->GetExactDist(walker))
+            walker = member;
+    }
+
+    return walker && botAI->CanCastSpell(spell, walker) ? walker : nullptr;
+}
+
+bool CastThorimSlowDispel(PlayerbotAI* botAI, Player* walker, char const* spell)
+{
+    if (!botAI->CastSpell(spell, walker))
+        return false;
+
+    ThorimNoteSlowDispel(botAI->GetBot(), walker);
+    return true;
 }
 }
