@@ -32,24 +32,23 @@ after the hit on the raid just out of the void. Hiders reach their hole by hit �
 `nearhole` spots and are phased a field pulse (up to 1.2 s) later; Nitro Boosts (3 min) used at Big Bang 1 are back
 only at Big Bang 3, so Big Bang 2's hiders run unboosted. The handler (the third tank) kites constellations
 into spare holes. A constellation flies straight at its victim and eats the first hole it crosses, a chased bot's
-within about a second of it going in (r29-r32 handle both). The swap pair needs a hole within ~43 yd of the tank
+within about a second of it going in. The swap pair needs a hole within ~43 yd of the tank
 slot (the pair star, Q7). Big Bang 2's approach is the crowded one: wave 3 at cast − 44, the meteor at − 22, wave 2's
 star drained at − 4 (or a `deadline` kill 5-38 s earlier), the pair star and two or three under-stars. He resets
 (Ascend) the moment nobody unphased is left. A paced explosion lands 14-17 k on everyone unphased (16% less
-covered), leaving full bots at 25-40%. A pull potion bars every other potion for the fight (r36).
+covered), leaving full bots at 25-40%. A pull potion bars every other one for the fight.
 
 **What kills a raid in phase 1.** Healers dying, mostly in Big Bang 2's cast (star explosions, Black Hole DoT),
 then after Big Bang 2 and in Big Bang 3's approach the swap tanks, Barrage and paced explosions on a raid healed by
 fewer (w75: 184 of 551 deaths; 8 P1 wipes). A pull losing a healer in P1 kills 39% of the time (r34 build 12/31),
-88% without (28/32); with 10 s or more at 3 healers alive, r34 build 5 of 19, r35's 1 of 10.
+88% without (28/32); 10 s or more at 3 alive: r34 build 5 of 19, r35's 1 of 10.
 
 **The Berserk margin.** Kills run P1 283-308 s (w75), P2 51-59 s (w72); Berserk wipes P1 304-327 s (5-11 dead),
 P2 75-102 s. P2's pace follows the living damage dealers (uld21 0.27 %/s four ranged down, uld3 0.33), so a damage
 dealer dying in P1 costs ~10 s, about the whole margin.
 
-**Compositions on c05038f7a (window 75, round 35 on round 34; one pull in each of 30 pools).** Kills A 3, B 6, C 6
-(r34 build `e611c0825`, w74, 63 pulls: 16/21, 14/21, 10/21; clean 14, 10, 7), clean 3, 5, 3. One build: no
-regression call.
+**Compositions on c05038f7a (w75, r35 on r34; one pull per pool).** Kills A 3, B 6, C 6 (r34 build `e611c0825`,
+w74, 63 pulls: 16/21, 14/21, 10/21; clean 14, 10, 7), clean 3, 5, 3. One build: no regression call.
 
 | Design | Kills (dead) | Wipes |
 |---|---|---|
@@ -59,16 +58,16 @@ regression call.
 
 **C**: prot paladin + blood DK pair, no holy paladin. **A**'s tank healers: holy paladin and disc priest.
 
-**Open failures, ranked (window 75, `--segments`: 551 dead; loose 199, star explosions 123, on tank 97, Barrage
+**Open failures, ranked (w75, `--segments`: 551 dead; loose 199, star explosions 123, on tank 97, Barrage
 59, Smash 32, Black Hole DoT 24; Berserk 158, after Big Bang 2 94, Big Bang 3 approach 90, Big Bang 2 cast 83).**
 
 1. Berserk: 7 wipes, fed by P1 deaths. Picked r17, r21, r22: stuck.
 2. The P1 cascade after healers die in Big Bang 2's cast (above). r35 (Q11) on test; healer deaths in the cast
    are failure 3's.
-3. Under-stars going off in a Big Bang cast on bots outside a field (Big Bang 2 cast explosions w75 39, w74 52 in
+3. Under-stars going off in a Big Bang cast on unphased bots (Big Bang 2's: w75 39, w74 52 in
    63): stuck since r20. Big Bang 2's after the hit: stuck after r13, r25, r26; Q9 spent.
 4. Star kills on a drained raid (`deadline`, `drainwait`, splashed stars): Q8's waiver spent. w75 uld27: a
-   `deadline` switch left a 35% star to the team's Ignite and Fireball; it went off 1.3 s after the kill, 12 dead.
+   `deadline` switch left a 35% star to Ignite and Fireball; it went off 1.3 s after the kill, 12 dead.
 5. Explosion deaths around a personal pick: r34 (casts), r36 (potion lockout).
 6. Swap tanks hit by Big Bang and raid holes eaten by a constellation with Big Bang due (r23, r32 aims hold).
 
@@ -82,7 +81,7 @@ Leads, not picked:
 - Splash the hold misses: Fire Nova (61657 read as positive), Magma Totem, live Consecrations, Ignite.
 - A chased swap tank leaving its hold at walk + 2 s past a meteor or hole goes `noshelter` 0.1-1 s short.
 - P1 with one healer left (0 tank healers): w72 uld1, uld16, uld24 lost 14 swap tanks on it.
-- Shared `UsePotionAction::isPossible` misses the potion lockout (pitfalls): every boss's potion chain runs FAILED.
+- Shared `UsePotionAction::isPossible` misses the potion lockout (pitfalls), for every boss.
 - Older leads: history, rounds 27-33 first.
 
 **Fixes in place** (round: fix — verdict):
@@ -119,10 +118,10 @@ Leads, not picked:
 - r32: a held constellation crossing a raid hole to the handler goes to a `line` spot first — held (7 → 2).
 - r33: a hider's meteor dodge drops a stale hide walk reaching an impact — held (BB2 cast Smash deaths 15 → 0).
 - r34: the personal node presses through a channel; the tick breaks a cast for a due pick — partly held (casting
-  through 16 in 90 pulls → 9 in 93; 114 of 237 breaks pressed nothing, 49 for a locked potion).
-- r35: Q11, 25-man P1 with 3 healers alive keeps 2 tank healers — no gain on one build (swap tank deaths after
-  the first P1 healer death 2.3 a pull → 2.8); re-judge on w76, ask to drop it if none again.
-- r36: the personal pick skips a healing potion once the bot drank any potion this fight — pending.
+  through 16 in 90 pulls → 9 in 93; 49 of 114 breaks with no press met the potion lockout).
+- r35: Q11's 2 tank healers at 3 alive (25-man P1) — no gain on one build (swap tank deaths after the first P1
+  healer death 2.3 a pull → 2.8); re-judge on w76, ask to drop it if none.
+- r36: no healing potion pick once the bot drank any potion this fight — pending.
 
 **Tried and rejected:**
 
