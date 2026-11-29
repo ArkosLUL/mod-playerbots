@@ -51,6 +51,26 @@ bool IsRaidShelterHole(AlgalonEncounterState const& state, ObjectGuid const& gui
     return nearer < reserved;
 }
 
+std::vector<Position> RaidShelterPoints(AlgalonEncounterState const& state, uint32 now)
+{
+    std::vector<Position> points;
+    for (AlgalonScanUnit const& hole : state.holes)
+        if (IsRaidShelterHole(state, hole.guid, now))
+            points.push_back(hole.position);
+
+    if (state.urgent.Get() && state.holes.empty())
+        if (AlgalonScanUnit const* star = UrgentStar(state))
+            points.push_back(star->position);
+
+    return points;
+}
+
+bool LineNearPoints(std::vector<Position> const& points, Position const& from, float x, float y, float clearance)
+{
+    return std::any_of(points.begin(), points.end(), [&](Position const& point)
+                       { return SegmentDistance(from, x, y, point) < clearance; });
+}
+
 bool KiteSpotNear(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, float angle, float offset,
                   Position& spot)
 {
@@ -87,13 +107,23 @@ bool KiteableHole(AlgalonEncounterState const& state, AlgalonScanUnit const& hol
            !OnlyHoleWithin(state, hole, ULDUAR_ALGALON_TANK_SLOT, ULDUAR_ALGALON_TANK_SHELTER_REACH);
 }
 
-bool KiteHoleFits(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from, bool loose)
+bool KiteHoleFits(AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& from, bool loose,
+                  std::vector<Position> const& points)
 {
-    Position spot;
+    Position cross;
     float const toward = hole.position.GetAngle(&from);
     float const away = Position::NormalizeOrientation(toward + static_cast<float>(M_PI));
-    return KiteSpotNear(state, hole, away, ULDUAR_ALGALON_BLACK_HOLE_KITE_OFFSET, spot) &&
-           (loose || KiteSpotNear(state, hole, toward, ULDUAR_ALGALON_KITE_STAGE_OFFSET, spot));
+    if (!KiteSpotNear(state, hole, away, ULDUAR_ALGALON_BLACK_HOLE_KITE_OFFSET, cross))
+        return false;
+
+    float const clearance = ULDUAR_ALGALON_HOLE_PATH_CLEARANCE;
+    if (loose)
+        return !LineNearPoints(points, from, cross.GetPositionX(), cross.GetPositionY(), clearance);
+
+    Position stage;
+    return KiteSpotNear(state, hole, toward, ULDUAR_ALGALON_KITE_STAGE_OFFSET, stage) &&
+           !LineNearPoints(points, from, stage.GetPositionX(), stage.GetPositionY(), clearance) &&
+           !LineNearPoints(points, stage, cross.GetPositionX(), cross.GetPositionY(), clearance);
 }
 
 bool HeldKitePossible(AlgalonEncounterState const& state, Player* bot, uint32 now)
@@ -122,8 +152,9 @@ bool HeldKitePossible(AlgalonEncounterState const& state, Player* bot, uint32 no
                 return true;
 
     Position const from(qx / count, qy / count, bot->GetPositionZ());
+    std::vector<Position> const points = RaidShelterPoints(state, now);
     return std::any_of(state.holes.begin(), state.holes.end(), [&](AlgalonScanUnit const& hole)
-                       { return KiteableHole(state, hole, now) && KiteHoleFits(state, hole, from, false); });
+                       { return KiteableHole(state, hole, now) && KiteHoleFits(state, hole, from, false, points); });
 }
 
 bool BehindAllowed(AlgalonEncounterState const& state, uint32 now)
@@ -132,24 +163,36 @@ bool BehindAllowed(AlgalonEncounterState const& state, uint32 now)
            state.holes.size() > ReservedHoles(state, now);
 }
 
-std::vector<Position> RaidShelterPoints(AlgalonEncounterState const& state, uint32 now)
+std::vector<Position> HeldPositions(AlgalonEncounterState const& state, Player* bot)
 {
-    std::vector<Position> points;
-    for (AlgalonScanUnit const& hole : state.holes)
-        if (IsRaidShelterHole(state, hole.guid, now))
-            points.push_back(hole.position);
+    std::vector<Position> held;
+    for (AlgalonScanUnit const& scanned : state.constellations)
+    {
+        Creature* unit = scanned.active ? Resolve(bot, scanned.guid) : nullptr;
+        if (unit && unit->GetVictim() == bot && ConstellationLow(unit))
+            held.push_back(unit->GetPosition());
+    }
 
-    if (state.urgent.Get() && state.holes.empty())
-        if (AlgalonScanUnit const* star = UrgentStar(state))
-            points.push_back(star->position);
-
-    return points;
+    return held;
 }
 
-bool LineNearPoints(std::vector<Position> const& points, Position const& from, float x, float y, float clearance)
+bool HeldLineNear(Position const& from, std::vector<Position> const& points, float x, float y, float clearance)
 {
-    return std::any_of(points.begin(), points.end(), [&](Position const& point)
-                       { return SegmentDistance(from, x, y, point) < clearance; });
+    return std::any_of(points.begin(), points.end(),
+                       [&](Position const& point)
+                       {
+                           float const toward =
+                               (point.GetPositionX() - from.GetPositionX()) * (x - from.GetPositionX()) +
+                               (point.GetPositionY() - from.GetPositionY()) * (y - from.GetPositionY());
+                           return toward > 0.0f && SegmentDistance(from, x, y, point) < clearance;
+                       });
+}
+
+bool HeldLinesClear(std::vector<Position> const& held, std::vector<Position> const& points, float x, float y,
+                    float clearance)
+{
+    return std::none_of(held.begin(), held.end(), [&](Position const& from)
+                        { return HeldLineNear(from, points, x, y, clearance); });
 }
 
 bool HandlerSpotClear(AlgalonEncounterState const& state, std::vector<Position> const& points, Unit const* boss,
@@ -163,7 +206,7 @@ bool HandlerSpotClear(AlgalonEncounterState const& state, std::vector<Position> 
                         [x, y, keep](Position const& point) { return point.GetExactDist2d(x, y) < keep; });
 }
 
-bool KeepSpot(AlgalonEncounterState const& state, Player* bot, uint32 now, Position& spot)
+bool KeepSpot(AlgalonEncounterState const& state, Player* bot, uint32 now, Position& spot, bool* lined = nullptr)
 {
     std::vector<Position> const points = RaidShelterPoints(state, now);
     Position const from = bot->GetPosition();
@@ -172,11 +215,18 @@ bool KeepSpot(AlgalonEncounterState const& state, Player* bot, uint32 now, Posit
         if (point.GetExactDist2d(from) < ULDUAR_ALGALON_HANDLER_HOLE_CLEARANCE)
             crowding.push_back(point);
 
-    if (crowding.empty())
+    std::vector<Position> const held = points.empty() ? std::vector<Position>() : HeldPositions(state, bot);
+    bool const crossed =
+        !HeldLinesClear(held, points, from.GetPositionX(), from.GetPositionY(), ULDUAR_ALGALON_HOLE_PATH_CLEARANCE);
+    if (crowding.empty() && !crossed)
         return false;
+
+    if (lined)
+        *lined = crossed;
 
     Unit* boss = Resolve(bot, state.boss);
     float const keep = ULDUAR_ALGALON_HANDLER_HOLE_CLEARANCE + ULDUAR_ALGALON_HANDLER_KEEP_MARGIN;
+    float const lineKeep = ULDUAR_ALGALON_HOLE_PATH_CLEARANCE + ULDUAR_ALGALON_HANDLER_KEEP_MARGIN;
     for (float radius = ULDUAR_ALGALON_SWEEP_STEP; radius <= keep * 2.0f; radius += ULDUAR_ALGALON_SWEEP_STEP)
     {
         float widest = -1.0f;
@@ -195,7 +245,8 @@ bool KeepSpot(AlgalonEncounterState const& state, Player* bot, uint32 now, Posit
                                    0.0f;
             }
 
-            if (!away || gap <= widest || !HandlerSpotClear(state, points, boss, x, y, keep))
+            if (!away || gap <= widest || !HandlerSpotClear(state, points, boss, x, y, keep) ||
+                !HeldLinesClear(held, points, x, y, lineKeep))
                 continue;
 
             widest = gap;
@@ -253,6 +304,7 @@ AlgalonTauntLine TauntLine(AlgalonEncounterState const& state, Player* bot, Unit
                                       ULDUAR_ALGALON_HOLE_PATH_CLEARANCE + ULDUAR_ALGALON_TAUNT_LINE_SLACK,
                                       ULDUAR_ALGALON_HOLE_DETOUR_RADIUS);
     Unit* boss = Resolve(bot, state.boss);
+    std::vector<Position> const held = HeldPositions(state, bot);
     float best = std::numeric_limits<float>::max();
     for (float const reach : {ULDUAR_ALGALON_TAUNT_SPOT_NEAR, ULDUAR_ALGALON_TAUNT_SPOT_FAR})
     {
@@ -264,7 +316,8 @@ AlgalonTauntLine TauntLine(AlgalonEncounterState const& state, Player* bot, Unit
             float const distance = bot->GetExactDist2d(x, y);
             if (distance >= best ||
                 !HandlerSpotClear(state, points, boss, x, y, ULDUAR_ALGALON_HANDLER_HOLE_CLEARANCE) ||
-                LineNearPoints(points, from, x, y, lineKeep))
+                LineNearPoints(points, from, x, y, lineKeep) ||
+                !HeldLinesClear(held, points, x, y, ULDUAR_ALGALON_HOLE_PATH_CLEARANCE))
                 continue;
 
             best = distance;
@@ -347,11 +400,19 @@ Unit* HandlerConstellation(AlgalonEncounterState const* state, Player* bot, uint
     }
 
     bool const spare = state->holes.size() > ReservedHoles(*state, now);
-    bool const kiteFirst = loose && heldLow && !gathering && spare && HeldKitePossible(*state, bot, now);
+    bool const kiting = !gathering && heldLow && spare;
+    bool const kiteFirst = loose && kiting && HeldKitePossible(*state, bot, now);
     Unit* chosen = nullptr;
     bool keeping = false;
     Position spot;
-    if (loose && !kiteFirst)
+    bool lined = false;
+    bool const keepable = held && KeepSpot(*state, bot, now, spot, &lined);
+    if (keepable && lined)
+    {
+        chosen = held;
+        keeping = true;
+    }
+    else if (loose && !kiteFirst)
     {
         chosen = loose;
         if (AlgalonKitingBehind(bot, loose))
@@ -370,7 +431,7 @@ Unit* HandlerConstellation(AlgalonEncounterState const* state, Player* bot, uint
                     break;
             }
     }
-    else if (held && (gathering || !heldLow || !spare) && KeepSpot(*state, bot, now, spot))
+    else if (keepable && !kiting)
     {
         chosen = held;
         keeping = true;
@@ -513,9 +574,10 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
         std::sort(candidates.begin(), candidates.end(), [&from](AlgalonScanUnit const* a, AlgalonScanUnit const* b)
                   { return from.GetExactDist2d(a->position) < from.GetExactDist2d(b->position); });
 
+        std::vector<Position> const points = RaidShelterPoints(*state, now);
         for (AlgalonScanUnit const* candidate : candidates)
         {
-            if (KiteHoleFits(*state, *candidate, from, loose))
+            if (KiteHoleFits(*state, *candidate, from, loose, points))
             {
                 hole = candidate;
                 break;
@@ -661,7 +723,7 @@ bool AlgalonKitingBehind(Player* bot, Unit* constellation)
            kite->second.looseTarget == constellation->GetGUID();
 }
 
-bool GetAlgalonKeepSpot(Player* bot, Position& spot)
+bool GetAlgalonKeepSpot(Player* bot, Position& spot, char const*& stage)
 {
     AlgalonEncounterState const* state = FindState(bot);
     if (!state || state->handler.Get() != bot->GetGUID())
@@ -683,7 +745,12 @@ bool GetAlgalonKeepSpot(Player* bot, Position& spot)
         heldLow = heldLow || ConstellationLow(unit);
     }
 
-    return held && (gathering || !heldLow || !spare) && KeepSpot(*state, bot, now, spot);
+    bool lined = false;
+    if (!held || !KeepSpot(*state, bot, now, spot, &lined) || (!lined && !gathering && heldLow && spare))
+        return false;
+
+    stage = lined ? "line" : "clear";
+    return true;
 }
 
 AlgalonTauntLine GetAlgalonTauntLine(Player* bot, Unit* constellation, Position& spot)

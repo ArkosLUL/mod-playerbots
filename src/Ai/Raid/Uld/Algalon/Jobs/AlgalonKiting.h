@@ -41,7 +41,7 @@ bool GetAlgalonKiteSpot(Player* bot, Unit* constellation, Position& spot, char c
 bool AlgalonKiteBehind(Player* bot, Unit* constellation, Position& spot);
 bool AlgalonKitingBehind(Player* bot, Unit* constellation);
 AlgalonTauntLine GetAlgalonTauntLine(Player* bot, Unit* constellation, Position& spot);
-bool GetAlgalonKeepSpot(Player* bot, Position& spot);
+bool GetAlgalonKeepSpot(Player* bot, Position& spot, char const*& stage);
 Unit* GetAlgalonLooseDarkMatter(Player* bot);
 }
 
