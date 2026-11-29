@@ -4762,3 +4762,85 @@ Hand of Sacrifice killing its paladin (shared); B's healer mana at +180 s 1-18%.
 
 **Shared code touched:** none (Thorim pets job and state, the pet leash trigger and action, the Thorim reader and its
 test, the boss doc).
+
+## Round 56 (window 86 jobs 1 and 2: build 02dde2f88 with R55)
+
+**Data:** `window86-thorim-25n-job1.md` and `-job2.md` (session scratchpad `window86/window86/`): all 64 traces
+through `--summary`, `--gauntlet`, `--evade` and the new `--runicsmash`, w82 and w84 (133) through `--runicsmash`.
+Scratch in the session scratchpad `thorim_r56/` (victim tracks, Giant and tank positions, no-dodge lane classes).
+
+**Stop rules:** hard-mode kills (`thorim.py` latch) A 8, B 2, C 6 in job 1, A 17 of 21, B 3 of 22, C 11 of 21 over
+both: A meets the done rule, B and C do not; not polished. Not stuck: the late gauntlet is picked for the second
+round (R55 the pet evade), the race (R53-R54) waits on Q1.
+
+**Deaths** (64 pulls): Thorim melee 617, Chain Lightning 105, Lightning Charge 101, Strike 46, Volley 38, Blizzard 26,
+Frostbolt 21, Runic Smash 9, Frost Nova 8; before the first tank death (the 47 hard pulls of job 1 and job 2's
+first pull per pool, 56): Chain Lightning 43, Lightning Charge 20, Volley 18, Blizzard 6, his melee on non-tanks 6.
+First tank death p50 A +187, B +162, C +173 s (w84 +178, +166, +145).
+
+**R55 verdict** (`--evade`, C's Touch to phase 2): no gauntlet mob at full on a pet in 64 pulls (w84 2, 49 s; the one
+pet stretch was an arena Evoker, 3.8 s); C made hard mode in 17 of 21 (w84 6 of 10), none of its 4 misses with an
+evade; lever to the Colossus p50 (56 pulls) A 63.5, B 65.2, C 68.0 s (w84 hard 63.8, 63.1, 66.6). Held.
+
+**The late gauntlet, B and C** (`--gauntlet`; Touch to phase 2, then the slow segment against p50 Colossus kill
+21-26 s, Giant 26-28 s):
+- B uld2 170.1 s: Colossus 37.6 s, Giant 32.7; Uldyas (Hurricane, then stunned) and Uldyax (Charge into the lane)
+  dead to the smash at 1:16, a healer to the Colossus Smash at 2:11. B uld8 156.4: Colossus 32.8; Uldcax charged an
+  Acolyte in the left lane 3.5 s before it fired. C uld6 167.0: the mage dead to it twice (a Blizzard channel, then a
+  Fireball and a refused re-target); job 2's uld6 152.6: the same mage on Blizzard again.
+- B uld11 (job 2) 195.6: the Giant's cannot-reach flag on the bear at the hold, 5.2 yd off, 23 s (3:08.9-3:31.9,
+  after a Stomp at 3:07.2), he went 20.5 → 100%, 71.8 s on him. B uld20 151.8: the same 6.7 s, 0.3 s late.
+- B uld17 188.1: the Giant stayed up the ramp (2160, −437, 438) on a healer then melee while the bear fought an Honor
+  Guard at the hold, went to caster form and healed; five ranged 44 yd off and 20 yd below him without a target
+  55 s (`--giantsight`), Giant 62.4 s. Not picked.
+- C uld9 156.0, uld30 160.1: no death, Colossus 28.5 / 31.2 s, Giant 34.3 / 31.0. Not picked.
+
+**Failure picked: the corridor Runic Smash dodge leaks** (`--runicsmash`, new; 4 of the 9 late pulls lost a damage
+dealer to it, 7 pulls had a smash death and 4 of them went normal, against 5 of 57 without). Per window (w82 / w84 /
+w86, 70 / 63 / 64 pulls): players hit 624 / 566 / 554, dead 4 / 6 / 8. First hold of the w86 victims: re-target
+refused 182, no dodge 153, charge or leap 76, still walking 60, cast 31, repeat refused 28, stunned 16; deaths:
+casts 4, charges 3, a refused re-target 1 (w82-86: casts 8, charges 6 of 18). Root causes (all against the doc's
+"bots keep off the centre line the whole approach"):
+- **Re-target refused:** uld2 0:39.1, the latch flipped while the squad walked in to the right lane's first
+  waypoint; the left-lane dodge came back `wait ... hms 3555` (`IsWaitingForLastMove`, `MovementActions.cpp:1059`,
+  the dodge's own earlier combat booking) and 8 bots walked on into the blast at 0:43.8.
+- **Casts:** a channel blocks the issued walk (`Unit::IsMovementPreventedByCasting`, `Unit.cpp:4132`;
+  `PointMovementGenerator` waits): uld2 Uldyas channelled Hurricane (snapshot cast 48467) through 2.3 s of his
+  4.5 s, then a Whirling Trip stun, uld6 Uldwaq Blizzard; a preparing cast stops the bot's AI
+  (`PlayerbotAI.cpp:340`), uld6's Fireball.
+- **Charges:** uld8 Uldcax's Charge at 1:04.0 put him back by the left-lane Acolyte 1.3 s after his dodge; the
+  repeat came back `blocked` during it, then `dup` (`IsDuplicateMove`, 5 s) until the hit at 1:07.5; uld23
+  Uldrau's Disengage, uld8 Uldcau's too.
+- **No dodge:** uld6 0:51.9, six melee and the bear at x 2225-2227 between the lanes: no lane index for bot or
+  leader, so `ThorimResolveGauntletIndex` gives none and the trigger stays off. Not built (State § Tried).
+
+Second, independent and small: **the Giant's cannot-reach flag on the gauntlet leader** (above; R42's step exists
+for Thorim only, phase 2).
+
+**Classification:** bugs (the strategy means the corridor squad to dodge every smash and the leader to hold the
+Giant hitting him).
+
+**Fix** (Thorim files only): `ThorimRunicSmashAction` breaks the bot's channel, then `ThorimReleaseStalledWalk` and
+`ThorimReleaseRetargetedWalk` (the camp release's booking test, split out) before its walk; while the latch is armed
+`thorim runic smash charge hold` blocks Charge, Blink, Disengage and Intercept's other actions for a corridor squad
+bot past the portcullis below the floor (`ThorimRunicSmashArmed`); while its dodge is due `thorim runic smash cast
+hold` zeroes cast-time and channelled spells and `ThorimTickRunicSmashCastBreaks` interrupts its cast with over
+0.5 s left, at most every 3 s (`thorim.smashbreak`). The Giant: the leader's tick tracks his flag
+(`thorim.giantunreach`); `ThorimUnreachableBy` returns him in phase 1 to the leader he is on once it has stood 1 s,
+whoever it names, the step stays in the ramp box, `thorim giant hold` passes it. Reader `--runicsmash` and
+`--evade`'s step count, with tests; boss doc § Runic Colossus, § Pets, the hold paragraph, § What a trace answers.
+10 and 25, both modes; a real player's casts and moves are never touched.
+
+**Next window should show** (`--runicsmash`): re-target refused, charge or leap, casting and repeat refused near zero
+(w86 182, 76, 31, 28); smash deaths under w86's 8 in 64; `thorim.smashbreak` notes only in the approach; `--evade`:
+no Giant stretch on the leader past ~3 s, `thorim unreachable step action` moves where one began; normal-mode pulls
+fewer than 9 in 64; the corridor clock not worse (lever to Colossus p50 63-68 s).
+
+**Seen, not picked:** the Giant left on a healer up the ramp (B uld17); C's slower Colossus; an arena Warbringer
+85.5 s at full on the arena tank (C uld9 job 2); B's first tank death by +123 s in 5 of 13 hard pulls (p50 +162,
+R45 Q1's condition unmet).
+
+**Questions:** R54 Q1 stands (State § Open questions).
+
+**Shared code touched:** none (Thorim jobs, actions, multipliers, definition and state, the Thorim reader and its
+test, the boss doc).
