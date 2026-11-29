@@ -80,4 +80,12 @@ void NoteMimironFireDodge(Player* bot)
 
     Mine(bot).fireDodgeMs = getMSTime();
 }
+
+void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs)
+{
+    if (!bot)
+        return;
+
+    Mine(bot).flamesBookingMs = bookedMs;
+}
 }

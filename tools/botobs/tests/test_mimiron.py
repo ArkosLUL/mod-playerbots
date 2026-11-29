@@ -1212,6 +1212,42 @@ class FireBotPull(unittest.TestCase):
         self.assertIn("spray escapes refused on every rung 2; Water Spray hits after one 1, 1 dead; ladder legs +8 1",
                       out.getvalue())
 
+    def test_a_spray_cut_a_hit_mid_cast_and_an_escape_locked_behind_a_flames_leg(self):
+        records = []
+        for rec in firebot_pull():
+            if rec.get("e") == "snap" and 17000 <= rec["t"] < 18000:
+                rec = {**rec, "u": [[*row[:10], 686, *row[11:]] if row[0] == AGONY else row for row in rec["u"]]}
+            records.append(rec)
+        records += [
+            {"t": 15000, "e": "note", "g": TREE, "k": "mimiron.castcut", "txt": "982 spray"},
+            {"t": 15250, "e": "note", "g": TREE, "k": "mimiron.castcut", "txt": "982 spray"},
+            {"t": 15500, "e": "note", "g": TREE, "k": "mimiron.castcut", "txt": "982"},
+            {"t": 18000, "e": "dmg", "s": KEPT_A, "d": AGONY, "sp": mm.SPELL_WATER_SPRAY, "a": 15000},
+            move(16000, BULWARK, mm.FLAMES_DODGE, -6.0, 0.0),
+            {"t": 16500, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": "spray locked (move1)"},
+            {"t": 16500, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": "spray+8 locked (move1)"},
+            {"t": 16750, "e": "note", "g": BULWARK, "k": "mimiron.flee", "txt": "spray locked (move1)"},
+            {"t": 17200, "e": "dmg", "s": KEPT_A, "d": BULWARK, "sp": mm.SPELL_WATER_SPRAY, "a": 21000},
+            {"t": 17200, "e": "death", "g": BULWARK, "killer": KEPT_A, "blow": [KEPT_A, 21000], "x": -6.0, "y": 0.0},
+            {"t": 17800, "e": "note", "g": TREE, "k": "mimiron.flee", "txt": "spray locked (move1)"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "603_7_mimiron_1789700011.ndjson"
+            path.write_text("\n".join(json.dumps(rec) for rec in records) + "\n", encoding="utf-8")
+            trace = Trace(path)
+            rows = {row["label"]: row for row in mm.firebot_rows(trace)}
+            fire = mm.fire_rows(trace)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                mm.show_firebots(trace)
+        p4 = rows["P4"]
+        self.assertEqual(p4["spray_cuts"], 1)
+        self.assertEqual((p4["cast_spray_hits"], p4["cast_spray_deaths"]), (1, 0))
+        self.assertEqual((p4["flames_locks"], p4["locked_spray_hits"], p4["locked_spray_deaths"]), (1, 1, 1))
+        self.assertEqual(sum(fire["P4"]["cuts"].values()), 1)
+        self.assertIn("casts cut for a spray lane 1; Water Spray hits mid-cast 1, 0 dead; spray escapes locked"
+                      " behind a flames leg 1, hits after one 1, 1 dead", out.getvalue())
+
     def test_the_view_prints_each_phase(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

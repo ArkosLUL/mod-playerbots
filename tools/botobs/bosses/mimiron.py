@@ -112,6 +112,11 @@ AIM_LOOKAHEAD_MS = 500
 SPIN_WINDOW_MS = 14500
 SPIN_AFTER_MS = 15000
 SPRAY_NOTE_MS = 3000
+SPRAY_CAST_LEAD_MS = 500
+FLAMES_LOCK_MS = 2000
+SPRAY_LOCK_EPISODE_MS = 1500
+SPRAY_LOCK_HIT_MS = 2000
+DEATH_HIT_MS = 300
 WALK_BACK_MS = 2500
 WALK_BACK_MOVERS = ("reach melee", "set behind", "mimiron approach target action", "reach spell",
                     "reach party member to heal", "follow")
@@ -1286,6 +1291,21 @@ def slot_point(slot_notes: list[dict], guid: int, when: int):
     return point
 
 
+def cast_cuts(trace: Trace) -> list[tuple[int, int, bool, int]]:
+    cuts = []
+    last: dict[tuple[int, bool], int] = {}
+    for rec in sorted(notes(trace, "mimiron.castcut"), key=lambda rec: rec["t"]):
+        words = str(rec.get("txt", "")).split()
+        spray = "spray" in words[1:]
+        key = (rec.get("g"), spray)
+        previous = last.get(key)
+        last[key] = rec["t"]
+        if previous is not None and rec["t"] - previous < CAST_CUT_REPEAT_MS:
+            continue
+        cuts.append((rec["t"], int(words[0]) if words and words[0].isdigit() else 0, spray, rec.get("g")))
+    return cuts
+
+
 def fire_rows(trace: Trace) -> dict[str, dict]:
     """Per phase: fire dodges against the Flames ticks behind them, where the dodges went relative to the
     bot's target, the ladder's fallbacks, the casts cut for the dodge, the formation legs
@@ -1365,13 +1385,9 @@ def fire_rows(trace: Trace) -> dict[str, dict]:
         row["fallback_burning"] += int(any(dist2((leg["x"], leg["y"]), (unit[1], unit[2])) < FLAMES_BURN_RADIUS
                                            for guid, unit in units.items() if guid in flames and living(unit)))
 
-    last_cut: dict[int, int] = {}
-    for rec in sorted(notes(trace, "mimiron.castcut"), key=lambda rec: rec["t"]):
-        previous = last_cut.get(rec.get("g"))
-        last_cut[rec.get("g")] = rec["t"]
-        if previous is not None and rec["t"] - previous < CAST_CUT_REPEAT_MS:
-            continue
-        rows[phase_at(spans, rec["t"])]["cuts"][trace.spell(int(rec.get("txt") or 0))] += 1
+    for when, spell, spray, _ in cast_cuts(trace):
+        if not spray:
+            rows[phase_at(spans, when)]["cuts"][trace.spell(spell)] += 1
 
     slot_notes = notes(trace, "mimiron.slot")
     for rec in notes(trace, "mimiron.approach"):
@@ -1937,6 +1953,7 @@ def firebot_rows(trace: Trace) -> list[dict]:
         windows.append((rec["t"], swept[-1] + 1 if swept else stop))
     spray_notes: dict[int, list[int]] = collections.defaultdict(list)
     stuck_notes: dict[int, list[int]] = collections.defaultdict(list)
+    locked_notes: dict[int, list[int]] = collections.defaultdict(list)
     flee_times: dict[int, list[int]] = collections.defaultdict(list)
     flee_texts: dict[int, list[str]] = collections.defaultdict(list)
     for rec in notes(trace, "mimiron.flee"):
@@ -1948,6 +1965,38 @@ def firebot_rows(trace: Trace) -> list[dict]:
             spray_notes[rec["g"]].append(rec["t"])
             if match.group(2) == "unsafe":
                 stuck_notes[rec["g"]].append(rec["t"])
+            elif match.group(2) == "locked" and not match.group(1):
+                locked_notes[rec["g"]].append(rec["t"])
+
+    forced = {guid: [rec for rec in recs if rec.get("pr") == "forced"] for guid, recs in moves.items()}
+    forced_times = {guid: [rec["t"] for rec in recs] for guid, recs in forced.items()}
+
+    def behind_flames(guid: int, when: int) -> bool:
+        index = bisect.bisect_right(forced_times.get(guid, []), when) - 1
+        if index < 0:
+            return False
+        leg = forced[guid][index]
+        return leg.get("by") == FLAMES_DODGE and when - leg["t"] < FLAMES_LOCK_MS
+
+    flames_locked_notes: dict[int, list[int]] = collections.defaultdict(list)
+    flames_locks: dict[int, list[int]] = collections.defaultdict(list)
+    for guid, times in locked_notes.items():
+        for when in times:
+            if not behind_flames(guid, when):
+                continue
+            previous = flames_locked_notes[guid]
+            if not previous or when - previous[-1] >= SPRAY_LOCK_EPISODE_MS:
+                flames_locks[guid].append(when)
+            previous.append(when)
+
+    spray_cuts = [(when, guid) for when, _, spray, guid in cast_cuts(trace) if spray]
+
+    def mid_cast(hit: dict) -> bool:
+        row = samples.before(hit["t"] - SPRAY_CAST_LEAD_MS).get(hit["d"])
+        return bool(row) and len(row) > 10 and bool(row[10])
+
+    def flames_locked(guid: int, at: int) -> bool:
+        return any(0 <= at - when <= SPRAY_LOCK_HIT_MS for when in flames_locked_notes[guid])
 
     def spray_step(guid: int, when: int) -> str | None:
         index = bisect.bisect_right(flee_times[guid], when + FLEE_NOTE_LAG_MS) - 1
@@ -2003,6 +2052,14 @@ def firebot_rows(trace: Trace) -> list[dict]:
         barrage_hits = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and in_barrage(rec["t"])]
         walked = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and walked_back(rec["d"], rec["t"])]
         stranded = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and stuck(rec["d"], rec["t"])]
+        casting = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and mid_cast(rec)]
+        locked = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and flames_locked(rec["d"], rec["t"])]
+        killed = {(guid, when) for guid, when in spray_killed if low <= when < high}
+
+        def deadly(recs: list[dict]) -> int:
+            return sum(1 for rec in recs if any(guid == rec["d"] and abs(when - rec["t"]) <= DEATH_HIT_MS
+                                                for guid, when in killed))
+
         rows.append({
             "label": label, "span": (low, high),
             "open": counts[0] if counts else 0, "close": counts[-1] if counts else 0,
@@ -2029,6 +2086,10 @@ def firebot_rows(trace: Trace) -> list[dict]:
             "stuck_spray_hits": len(stranded),
             "stuck_spray_deaths": sum(1 for guid, when in spray_killed if low <= when < high and stuck(guid, when)),
             "ladder": collections.Counter(rung for when, rung in ladder_legs if low <= when < high),
+            "spray_cuts": sum(1 for when, _ in spray_cuts if low <= when < high),
+            "cast_spray_hits": len(casting), "cast_spray_deaths": deadly(casting),
+            "flames_locks": sum(1 for times in flames_locks.values() for when in times if low <= when < high),
+            "locked_spray_hits": len(locked), "locked_spray_deaths": deadly(locked),
         })
     return rows
 
@@ -2057,6 +2118,10 @@ def show_firebots(trace: Trace) -> None:
                            for rung, count in sorted(row["ladder"].items(), key=lambda kv: int(kv[0])))
         print(f"       spray escapes refused on every rung {row['stuck']}; Water Spray hits after one"
               f" {row['stuck_spray_hits']}, {row['stuck_spray_deaths']} dead; ladder legs {ladder or 'none'}")
+        print(f"       casts cut for a spray lane {row['spray_cuts']}; Water Spray hits mid-cast"
+              f" {row['cast_spray_hits']}, {row['cast_spray_deaths']} dead; spray escapes locked behind a flames"
+              f" leg {row['flames_locks']}, hits after one {row['locked_spray_hits']},"
+              f" {row['locked_spray_deaths']} dead")
         if row["barrage_s"]:
             print(f"       in barrage windows ({row['barrage_s']:.0f} s): Water Spray {row['barrage_spray_hits']} hits,"
                   f" {row['barrage_spray_deaths']} dead, {row['barrage_spray_silent']} with no spray note before;"
@@ -2070,7 +2135,11 @@ def show_firebots(trace: Trace) -> None:
           f" last flee note reads 'spray ok' or 'spray fallback', or 'spray+N' for a ladder rung N yd out),"
           f" and a hit after one lands within {SPRAY_NOTE_MS / 1000:.0f} s of it; an escape refused on every"
           " rung is the last rung's 'unsafe' note ('spray+N unsafe', 'spray unsafe' before the ladder),"
-          " written about once a tick while the bot stands in the lane")
+          " written about once a tick while the bot stands in the lane; a hit mid-cast is one whose victim"
+          f" was casting in the snapshot {SPRAY_CAST_LEAD_MS} ms before it; an escape locked behind a flames"
+          f" leg is a 'spray locked' note ({SPRAY_LOCK_EPISODE_MS / 1000:.1f} s apart count once) whose bot's"
+          f" last accepted forced leg was the flames dodge's under {FLAMES_LOCK_MS / 1000:.0f} s before, and a"
+          f" hit after one lands within {SPRAY_LOCK_HIT_MS / 1000:.0f} s of it")
 
 
 def unreach_rows(trace: Trace) -> dict:

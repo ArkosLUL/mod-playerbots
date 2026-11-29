@@ -81,6 +81,7 @@ struct MimironHandoverState
 struct MimironMine
 {
     uint32 fireDodgeMs = 0;
+    uint32 flamesBookingMs = 0;
 };
 
 struct MimironState
@@ -98,6 +99,7 @@ bool ClaimMimironPlasmaWindow(Player* bot);
 void NoteMimironCoreCorpse(Player* bot, ObjectGuid corpse);
 void NoteMimironCoreSpent(Player* bot);
 void NoteMimironFireDodge(Player* bot);
+void NoteMimironFlamesBooking(Player* bot, uint32 bookedMs);
 
 bool MimironTick(PlayerbotAI* botAI);
 }
