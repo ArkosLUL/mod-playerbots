@@ -1093,6 +1093,16 @@ bool MimironBombBotTauntAction::Execute(Event /*event*/)
     return true;
 }
 
+bool MimironJunkBotTauntAction::Execute(Event /*event*/)
+{
+    return CastClassTaunt(botAI, GetMimironJunkBotTaunt(botAI, bot));
+}
+
+bool MimironJunkBotHoldAction::Execute(Event /*event*/)
+{
+    return AttackDirect(GetMimironJunkBotHoldTarget(botAI, bot));
+}
+
 bool MimironBombTankHoldAction::Execute(Event /*event*/)
 {
     context->GetValue<Unit*>("current target")->Set(nullptr);
