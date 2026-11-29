@@ -8,6 +8,7 @@
 #define _PLAYERBOT_SARTHARIONCOMMON_H
 
 #include "OSData.h"
+#include "OSShared.h"
 #include "Position.h"
 
 #include <vector>
@@ -115,13 +116,10 @@ inline constexpr float MAIN_TANK_COOLDOWN_PANIC_PCT = 25.0f;
 inline constexpr float LAVA_BLAZE_TAUNT_RANGE = 30.0f;
 inline constexpr float TRANQUILIZING_SHOT_RANGE = 35.0f;
 
-inline constexpr std::size_t PORTAL_SQUAD_HEALERS = 2;
-
 Unit* GetSartharion(Player* bot);
 bool SartharionEncounterActive(Player* bot);
 uint32 EncounterElapsedMs(Player* bot);
 
-bool HasTwilightShift(Unit const* unit);
 bool OnThePlatform(Player* bot);
 
 bool InsideRoom(WorldObject const* object);

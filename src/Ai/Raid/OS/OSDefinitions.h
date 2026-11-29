@@ -12,13 +12,16 @@
 #include <vector>
 
 EncounterDefinition const& OsSartharionDefinition();
+EncounterDefinition const& OsTenebronDefinition();
+EncounterDefinition const& OsShadronDefinition();
+EncounterDefinition const& OsVesperonDefinition();
 EncounterDefinition const& OsRaidWideDefinition();
 
 inline std::vector<EncounterDefinition const*> const& OsEncounterDefinitions()
 {
     static std::vector<EncounterDefinition const*> const definitions = {
-        &OsSartharionDefinition(),
-        &OsRaidWideDefinition(),
+        &OsSartharionDefinition(), &OsTenebronDefinition(), &OsShadronDefinition(),
+        &OsVesperonDefinition(),   &OsRaidWideDefinition(),
     };
     return definitions;
 }

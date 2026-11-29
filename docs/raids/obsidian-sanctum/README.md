@@ -77,10 +77,12 @@ purely geometric checker. Coordinates are shared across phases.
 ## Code layout
 
 The [boss folder shape](../README.md#boss-folder-shape): `Sartharion/` holds his definition, classes,
-jobs and state. `Shared/` holds the raid-wide ids (`OSData.h`), the duty-bot test and the seams
-(`OSSeams.h`): one hooks row per encounter with its burst window and opener bosses, read for the
-live encounter. `RaidWide/` is an always-open definition with the opener (`os opener …`). Namespaces
-are `OsSartharion` for the boss folder and `ObsidianSanctum` for `Shared/`. The root strategy and
+jobs and state; `Drakes/` the three solo drake fights ([drakes.md](drakes.md#code)). `Shared/` holds
+the raid-wide ids (`OSData.h`), what both folders run (duty-bot test, shift test, portal use, the
+portal squad pick) and the seams (`OSSeams.h`): one hooks row per encounter with its burst window
+and opener bosses, read for the live encounter. `RaidWide/` is an always-open definition with the
+opener (`os opener …`). Namespaces are `OsSartharion`, `OsDrakes` and `ObsidianSanctum` for
+`Shared/`. The root strategy and
 contexts walk `OsEncounterDefinitions()`; the last multiplier is `os burst window`. No node runs
 outside a definition.
 

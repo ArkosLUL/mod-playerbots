@@ -22,8 +22,6 @@
 #include "SartharionTargets.h"
 #include "SartharionTsunami.h"
 #include "Timer.h"
-#include "WorldPacket.h"
-#include "WorldSession.h"
 
 #include <algorithm>
 #include <array>
@@ -31,17 +29,6 @@
 #include <utility>
 
 using namespace OsSartharion;
-
-namespace
-{
-bool UsePortal(Player* bot, GameObject* portal)
-{
-    WorldPacket data(CMSG_GAMEOBJ_USE);
-    data << portal->GetGUID();
-    bot->GetSession()->HandleGameObjectUseOpcode(data);
-    return true;
-}
-}
 
 bool SartharionPositioningAction::MoveToClamped(float x, float y, float tolerance, MovementPriority priority)
 {
@@ -454,7 +441,7 @@ bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)
     if (!portal->IsAtInteractDistance(bot))
         return MoveTo(portal, fmaxf(portal->GetInteractionDistance() - 1.0f, 0.0f), MovementPriority::MOVEMENT_COMBAT);
 
-    return UsePortal(bot, portal);
+    return UseOsPortal(bot, portal);
 }
 
 bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
@@ -469,5 +456,5 @@ bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
     if (!portal->IsAtInteractDistance(bot))
         return MoveTo(portal, fmaxf(portal->GetInteractionDistance() - 1.0f, 0.0f), MovementPriority::MOVEMENT_COMBAT);
 
-    return UsePortal(bot, portal);
+    return UseOsPortal(bot, portal);
 }

@@ -5,8 +5,6 @@ its own encounter with its own boss state and trace ([README.md](README.md)); th
 abilities, Shadow Breath and Shadow Fissure, are in [README.md](README.md#drake-mechanics). A drake
 that is still alive at Sartharion's pull joins his fight instead ([sartharion.md](sartharion.md#drakes)).
 
-Not yet seen in a trace.
-
 ## Where the fight happens
 
 Each drake hovers on its perch until Sartharion's engage sends it on patrol; until then it is
@@ -65,11 +63,54 @@ fire to the damage taken (school mask 36); this one is shadow only.
 
 ## Decisions
 
-- The main tank holds the drake facing away from the raid; the off-tank takes the whelps and anything
-  else that spawns. Healers and ranged stand beside or behind the drake (guide).
+- The main tank holds the drake where he picks it up, taunting it back (class taunt, under taunt
+  diminishing level 3) and keeping his tank assist and taunts on it alone; the off-tank never takes
+  it and picks up the whelps through his ordinary tank assist. No stand is fixed: the breath is 15 yd
+  deep, so ranged and healers at their usual 28-38 yd are outside it on any bearing, and a melee
+  damage dealer in front of it within 17 yd goes to its flank through the shared `rear flank`.
+- Targets come from one resolver per drake, damage-dealer bots only: a player's skull first; in the
+  realm the disciple; on the walkway Tenebron's whelps within 40 yd, then the drake.
 - The realm squad is the one Sartharion's fight uses ([sartharion.md](sartharion.md#twilight-realm)):
-  every damage dealer, the first two healers and the second off-tank, from bots only. It enters for
-  Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is worth the trip).
+  every damage dealer, the first two healers and the second off-tank, from bots only, elected by the
+  first tick. It enters for Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is
+  worth the trip), on the portal at the perch while the drake carries 57835 or the bot carries
+  57935, and leaves through the phase-16 Normal Portal there once no disciple is left, if the drake
+  has not stripped the shift first.
+- Shadron's burst window is shut while 57835 is up; the others use the raid's default.
+- Tanks hold their class defensives and spend `NextTankDefensive` under 40% while the drake is on
+  them; a human tank gets the button called instead.
+- A fissure is dodged to the nearest point clear of every fissure by 8 yd
+  (`FindNearestPositionClearOfHazards`): the walkway has no platform bands to respect.
+
+## Code
+
+`src/Ai/Raid/OS/Drakes/`, namespace `OsDrakes`: one definition per drake in its own subfolder
+(`Tenebron/`, `Shadron/`, `Vesperon/`), each on `BossStateGate` with its boss id and slug, sharing
+the `Drakes` classes, jobs and state. Its classes are built under each drake's own node names from
+explicit rows. The state is one `RaidInstanceState` per instance (fight clock, both squads), written
+by the drake's tick while its boss state is `IN_PROGRESS` and erased at fight end.
+
+| Trigger | Action | Priority |
+|---|---|---|
+| `<drake> fissure` | `<drake> avoid fissure` | `ACTION_EMERGENCY + 1`, mover |
+| `<drake> tank cooldown` | same | `ACTION_RAID + 7` |
+| `<drake> main tank` | same | `ACTION_RAID + 4` |
+| `shadron`/`vesperon portal enter`, `… realm exit` | `… enter twilight portal`, `… exit twilight portal` | `ACTION_RAID + 1`, mover |
+| `<drake> target` | `<drake> attack target` | `ACTION_RAID` |
+| `<drake> melee breath` | `rear flank` | `ACTION_MOVE + 4` |
+
+Rules per drake: `<drake> targeting` holds `dps assist` while the resolver picks, `<drake> tank lock`
+keeps the main tank on the drake and the off-tank off it, and the fight holds the tanks' class
+defensives and mounting.
+
+## Known gaps
+
+- No solo pull has been traced: every figure here comes from the script and navprobe.
+- The bot path filter may not reach Shadron's perch (above); the raid then fights him wherever its
+  tank can stand.
+- Tenebron's whelps come to the off-tank only through his generic tank assist.
+- On Vesperon the tanks keep hitting him under Twilight Torment and take 57988 on each hit until
+  the squad kills the disciple.
 
 ## Targets for the next pull
 

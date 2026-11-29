@@ -61,11 +61,6 @@ uint32 EncounterElapsedMs(Player* bot)
     return state && state->fightStartMs ? getMSTimeDiff(state->fightStartMs, getMSTime()) : 0;
 }
 
-bool HasTwilightShift(Unit const* unit)
-{
-    return unit && (unit->HasAura(SpellId::TwilightShift) || unit->HasAura(SpellId::TwilightShiftAlt));
-}
-
 bool OnThePlatform(Player* bot) { return bot->GetMapId() == OS_MAP_ID && !HasTwilightShift(bot); }
 
 bool InsideRoom(WorldObject const* object)

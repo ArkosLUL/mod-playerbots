@@ -7,11 +7,23 @@
 #ifndef _PLAYERBOT_OSSHARED_H
 #define _PLAYERBOT_OSSHARED_H
 
+#include "ObjectGuid.h"
+
+#include <cstddef>
+#include <vector>
+
+class GameObject;
 class Player;
+class Unit;
 
 namespace ObsidianSanctum
 {
+inline constexpr std::size_t PORTAL_SQUAD_HEALERS = 2;
+
 bool IsOsDutyBot(Player* player);
+bool HasTwilightShift(Unit const* unit);
+bool UseOsPortal(Player* bot, GameObject* portal);
+std::vector<ObjectGuid> OsPortalSquadOf(Player* bot);
 }
 
 #endif

@@ -6,17 +6,11 @@
 
 #include "SartharionRealm.h"
 
-#include "Group.h"
-#include "GroupReference.h"
 #include "OSShared.h"
 #include "Player.h"
-#include "PlayerbotAI.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
-
-#include <algorithm>
-#include <vector>
 
 namespace OsSartharion
 {
@@ -47,47 +41,11 @@ bool TwilightRealmWaveWait(Player* bot)
 
 void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
 {
-    Group* group = bot->GetGroup();
-    if (!group)
+    if (!bot->GetGroup())
         return;
 
-    std::vector<Player*> healers;
-    std::vector<Player*> dps;
-    Player* secondOffTank = nullptr;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || !IsOsDutyBot(member))
-            continue;
-
-        if (PlayerbotAI::IsAssistTankOfIndex(member, 1, true))
-        {
-            secondOffTank = member;
-            continue;
-        }
-
-        if (PlayerbotAI::IsTank(member))
-            continue;
-
-        if (PlayerbotAI::IsHeal(member))
-            healers.push_back(member);
-        else
-            dps.push_back(member);
-    }
-
-    auto byGuid = [](Player const* lhs, Player const* rhs) { return lhs->GetGUID() < rhs->GetGUID(); };
-    std::sort(healers.begin(), healers.end(), byGuid);
-    std::sort(dps.begin(), dps.end(), byGuid);
-
-    for (size_t i = 0; i < healers.size() && i < PORTAL_SQUAD_HEALERS; ++i)
-        state.portalSquad.insert(healers[i]->GetGUID());
-
-    for (Player const* member : dps)
-        state.portalSquad.insert(member->GetGUID());
-
-    if (secondOffTank)
-        state.portalSquad.insert(secondOffTank->GetGUID());
+    for (ObjectGuid const& member : OsPortalSquadOf(bot))
+        state.portalSquad.insert(member);
 
     state.portalSquadElected = true;
 }

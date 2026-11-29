@@ -6,6 +6,7 @@
 
 #include "OSSeams.h"
 
+#include "Drakes.h"
 #include "OSDefinitions.h"
 #include "Sartharion.h"
 
@@ -17,6 +18,9 @@ std::vector<OsEncounterHooks> const& HookRows()
 {
     static std::vector<OsEncounterHooks> const rows = {
         {&OsSartharionDefinition, &SartharionBurstWindow, &SartharionOpenerBosses},
+        {&OsTenebronDefinition, nullptr, &TenebronOpenerBosses},
+        {&OsShadronDefinition, &ShadronBurstWindow, &ShadronOpenerBosses},
+        {&OsVesperonDefinition, nullptr, &VesperonOpenerBosses},
     };
     return rows;
 }
