@@ -100,7 +100,7 @@ Player* HealerUnderLine(Player* bot, AlgalonEncounterState const& state, Group* 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!CanStayOut(member) || !PlayerbotAI::IsHeal(member) ||
+        if (!CanStayOut(member) || !PlayerbotAI::IsHeal(member) || member->HasSpiritOfRedemptionAura() ||
             member->GetHealth() >= std::min(blast, member->GetMaxHealth()) || !TankHealReachable(bot, member))
             continue;
 

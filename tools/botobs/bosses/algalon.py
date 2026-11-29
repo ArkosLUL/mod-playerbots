@@ -5510,19 +5510,16 @@ def healer_blast_deaths(trace: Trace) -> list[dict]:
 
 
 def healer_first_windows(trace: Trace) -> list[tuple[int, int]]:
-    """The stretches `algalon.healerfirst` named a star: healers heal healers under the line first."""
     return [(start, stop) for value, start, stop in latch_spans(trace, "algalon.healerfirst", pull_end(trace))
             if as_guid(value)]
 
 
 def healer_first_lead(windows: list[tuple[int, int]], when: int) -> int | None:
-    """How long the window had been open at an explosion; the tick shuts it once the star is gone."""
     return next((when - start for start, stop in windows if start <= when <= stop + HEALER_FIRST_SHUT_MS), None)
 
 
 def healer_first_split(trace: Trace) -> dict[str, collections.Counter]:
-    """Phase 1 healing plus shields from healers, inside the windows and outside, by healers or everyone else."""
-    p1 = phase_one_span(trace)
+    p1 =phase_one_span(trace)
     healers = set(roster_healers(trace))
     windows = healer_first_windows(trace)
     out = {"inside": collections.Counter(), "outside": collections.Counter()}

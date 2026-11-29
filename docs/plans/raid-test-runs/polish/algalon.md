@@ -198,6 +198,8 @@ of them to drains and focus kills; a P1 healer death in 40 pulls (9 kills) again
 - Reader: `--healerblast` gives each explosion's window lead (`healer_first_lead`, 0.5 s shut slack), the windows
   and their time, and healing on healers inside and outside them (`healer_first_split`); tests `HealerBlasts`.
   Docs: `docs/raids/ulduar/algalon.md` (Healers, Constellations, The trace). No shared code.
+- Review: `HealerUnderLine` skips a healer in Spirit of Redemption (1 HP for 15 s, else always the pick; B and
+  C carry a holy priest, 27827 in 16 of the 30 newest traces).
 
 **Next window should show** (against r37's 66): `algalon.healerfirst` windows in every phase 1, about 6 s each;
 healers' healing on healers far higher inside them than outside; healers under the line at P1 explosions well

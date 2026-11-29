@@ -681,9 +681,10 @@ filter and heals nobody afterwards, and it overwrites a human's setting.
 **Healers first before a star dies** (phase 1): while a star is forecast to die within 6 s and before the next
 cast (`algalon.healerfirst`; an under-star by its drain, others by their slope, the focus star also by its
 kill's fastest finish), each bot healer heals the lowest healer in reach under the explosion line (the top
-roll, or its maximum when lower) before anyone but a swap tank under 50%, with the tank healer's critical
-spells. A tank healer takes it after the holder and partner under 50%, its own under-50% pick folded in; any
-other from `ACTION_RAID + 9`, the lowest swap tank under 50% first. The paced hold waits for the raid, but
+roll, or its maximum when lower; never one in Spirit of Redemption, at 1 HP until it dies anyway) before
+anyone but a swap tank under 50%, with the tank healer's critical spells. A tank healer takes it after the
+holder and partner under 50%, its own under-50% pick folded in; any other from `ACTION_RAID + 9`, the lowest
+swap tank under 50% first. The paced hold waits for the raid, but
 `deadline` kills and drains can't: a star explosion was the first healer death in 49 of 72 pulls that had one
 (windows 77 and 79).
 
