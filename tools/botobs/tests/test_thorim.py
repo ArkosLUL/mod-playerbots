@@ -662,6 +662,22 @@ class ChainWait(unittest.TestCase):
                       "by the chain standing 1 / walking 0, dead 0; by the cone 1, dead 0 (0 before the first tank "
                       "death); steps after a wait 1", text)
 
+    def test_without_the_walk_probe(self):
+        text = printed(thorim.show_chainwait, load(chain_wait_pull()))
+        self.assertIn("waits guarding a cone step - (no thorim.campchainwait probe, a build before it)", text)
+        self.assertNotIn("guarding a cone step 0", text)
+
+    def test_a_wait_guarding_a_cone_step(self):
+        records = chain_wait_pull() + [
+            {"t": 5100, "e": "note", "g": RANGED, "k": "thorim.campchainwait", "txt": "wait step"},
+            {"t": 5100, "e": "note", "g": CASTER, "k": "thorim.campchainwait", "txt": "wait row"},
+            {"t": 6200, "e": "note", "g": RANGED, "k": "thorim.campchainwait", "txt": "none"},
+            {"t": 6200, "e": "note", "g": CASTER, "k": "thorim.campchainwait", "txt": "none"},
+        ]
+        text = printed(thorim.show_chainwait, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("by the cone 1, dead 0; steps 1, guarding a cone step 1", text)
+        self.assertIn("steps after a wait 1; waits guarding a cone step 1", text)
+
     def test_an_orb_that_holds_no_walk_is_left_out(self):
         records = chain_wait_pull()
         for rec in records:
