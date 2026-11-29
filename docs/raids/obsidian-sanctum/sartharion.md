@@ -458,7 +458,10 @@ bot's own X.
 
 **Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
 use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
-shifted at the exit for up to 83 s, or never got in. A shifted bot takes Twilight Shift 57874's 1018
+shifted at the exit for up to 83 s, or never got in. **The use waits for the server's range**
+(`InOsPortalUseRange`, a 7.78 yd sphere), not the box, which reaches 9.97 yd north and south of
+the entry and, turned 83°, roughly east and west of the exit: melee that killed the acolyte 10 yd
+west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
 
 ### Realm identity cannot be read off the portal
@@ -713,7 +716,10 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 - Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
   creatures are phase 1, so they should not interact, but verify before relying on it.
 - **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd): only his
-  own button covers it, and a left wave too when no healer can take his gap (`--wavecover`).
+  own button covers it, and a left wave too when no healer can take his gap (`--wavecover`). Splits
+  from 0:20 on spend those 2-5 min buttons, so none is left under Gift of Twilight (~1:30, +50%
+  fire) or Twilight Torment (~2:45), where his deaths cluster: a paladin lives on Ardent Defender,
+  a warrior dies.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -722,8 +728,10 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
-`--realm`, `--targets`, `--windows`, `--defensives`, `--portal` (realm visits as each bot's own
-57620 span, time shifted at the exit, walks that never got in), `--tankheal` (each main tank
+`--realm`, `--targets`, `--windows`, `--defensives` (button tallies, each main-tank button aura with
+the wave live), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
+`OK` exit call with each bot that never walked and its distance off the portal, walks that never
+got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his

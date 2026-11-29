@@ -129,3 +129,69 @@ keep the spot and send only the wave fallback to X 3266; (c) keep it. Recommende
 navprobe check of (3266, 561) (inside the swept 520-566 floor band).
 
 **Shared code touched:** none (Sartharion multiplier, reader, test, docs).
+
+## Round 3 (window 81 again, build after f84354390)
+
+r2 is merged but no window has pulled it, so window 81 (r1's build) stays the newest data: no
+verdict on r2. This round builds the two answered plan changes. Read `window81-sartharion.md` and
+scanned all 29 traces with scratch scripts (left-wave band exits, his position and facing under
+left waves, the off-tank's right-wave escapes, healer cover per wave), then the new `--wavecover`.
+
+**Deaths by mechanic (w81, unchanged):** Flame Breath 220, his melee 211, Cleave 85, Shadow Breath
+39, Twilight Shift 36. The chain per pull: main tank dead (median ~2:30) while every healer is out
+of range, then the raid within 20-60 s.
+
+**Q1 built: two healers take the gap under a left wave.** Evidence for the shape:
+
+- Out of range: 128 of 135 left and all 149 right waves had a moment from 3.6 to 11 s with no
+  healer within 40 yd of him; `--wavecover`: a healer in range throughout 0 of 130 left, 0 of 139
+  right.
+- Walk: healers leaving the home hold north (13 yd to clear the band) exit at median 2.0 s, p90
+  2.8 s (655 exits); south to the gap is 20 yd, about 2.9 s plus the same reaction, against the
+  wave reaching X 3240-3250 at about 5.5-6.4 s (moves from 3.6 s at 10.5 yd/s).
+- Cones: with him on the main tank under a left wave, a fixed (3245, 508) fell inside a widened cone
+  in 314 of 3260 boss rows; os16 had him at (3231.6, 515.1) facing 192°, his Tail Lash cone over the
+  gap's east half. So the spot is the first of X 3245/3240/3250 by Y 508/512/504 outside both
+  cones, re-picked only when the healer's own spot turns unsafe.
+- Cleave is not victim-only: 56909 has 10 chain targets, DefenseType melee, so `Spell.cpp:2204`
+  takes the nearest within 10 yd of his victim in his front 180°. The gap is 19-29 yd from the main
+  tank, clear of it.
+
+Code: `SartharionTsunami.cpp` `TankGapHealers` (bot healers on the platform, non-squad first, then
+guid, `min(2, n - 1)`), `TankGapSpot`, `TankGapFor` (cached per bot and ms), `SafeCorridorY`
+returns the gap Y and notes `gap`, `CorridorHoldX` carries its X into `sartharion tsunami
+corridor` and `sartharion raid hold`. Only a healer still on the home hold (Y ≤ 537.5) turns south.
+Review fix: one past the band's middle line (Y < 532) keeps going even when a death or realm entry
+unassigns it or every spot is in a cone (it used to turn back north through the band), and `n`
+counts a player's healers, one standing in the gap filling a slot.
+
+**Q1 built: a button at each split.** `MainTankCooldownWindowOpen` also opens on `MainTankSplit`
+(his own wave reading right, or left with no assigned healer taking the gap) while Shadron or
+Vesperon is alive (`VesperonGone` added beside `ShadronGone`). The trigger fires at the split's
+start and `NextTankDefensive` answers `covered` while one runs. A human main tank gets the call with
+"the wave keeps the healers out of range".
+
+**Q2 built: Tenebron's spot (3266, 561).** It clears every left line (11 yd off 572), so left waves
+leave him there; a right wave walks him to (3266, 535.5). Timing check: from the old spot's Y 563.4
+the off-tank cleared the right band in 127 of 127 waves, median 3.27 s, max 3.88 s; the new spot is
+21.5 yd inside it and the wave reaches X 3266 at 4.7 s. The idle spot with no drake down stays at
+the old (3249.85, 563.38) (`OFFTANK_IDLE_SPOT`), where a Lava Blaze on the home hold is inside his
+30 yd taunt; the landing node walks him the 16 yd 3 s before Tenebron touches down 17 yd west of
+him.
+
+**Reader:** `--wavecover` (per wave side: a healer in range of the main tank from 3.6 to 11 s, a
+button aura on him, the uncovered waves, his death in one), in `SUMMARY`, capped at five listed
+waves plus every fatal one; os10's summary 2.7 KB. Test in `test_obsidian_sanctum.py`.
+
+**Next window should show:**
+
+- `--corridor`: `gap 508.0` (or 512/504) holders, two per 25-man pull, two at 10 outside the realm.
+- `--wavecover`: a healer in range throughout on nearly every left wave (was 0 of 130), a button
+  up on most right waves before Shadron's latch (was 25 of 139); main-tank deaths no longer inside
+  left waves.
+- `--drakebreath`: no Tenebron breath on the raid at ~0:45-0:51 (was 27 of 29), anchor `Tenebron
+  spot` through left waves.
+- No Flame Tsunami hit on a `gap` healer or on the off-tank leaving (3266, 561).
+- r2: no `--loose` stretch on a non-main tank before the main tank dies.
+
+**Shared code touched:** none (Sartharion jobs and actions, reader, test, docs).

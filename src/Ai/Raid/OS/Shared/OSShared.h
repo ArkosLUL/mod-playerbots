@@ -22,6 +22,7 @@ inline constexpr std::size_t PORTAL_SQUAD_HEALERS = 2;
 
 bool IsOsDutyBot(Player* player);
 bool HasTwilightShift(Unit const* unit);
+bool InOsPortalUseRange(Player* bot, GameObject* portal);
 bool UseOsPortal(Player* bot, GameObject* portal);
 std::vector<ObjectGuid> OsPortalSquadOf(Player* bot);
 }

@@ -111,6 +111,7 @@ def sartharion_pull() -> list[dict]:
         breath(68000, OFFTANK),
         {"t": 25000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 80.0, 0.0, BOSS],
                                         [PRIEST, 3245.0, 508.0, 58.0, 0.0, 100.0, 80.0, 0]]},
+        {"t": 1, "e": "spell", "sp": 871, "n": "Shield Wall"},
         aura(21000, TANK, 871),
         aura(33000, TANK, 871, removed=True),
         {"t": 59000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 30.0, 0.0, BOSS],
@@ -122,6 +123,11 @@ def sartharion_pull() -> list[dict]:
         move(70000, MAGE, sartharion.EXIT_ACTION),
         move(71000, MAGE, sartharion.EXIT_ACTION),
         aura(82000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+        aura(66100, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+        {"t": 68000, "e": "act", "g": WARLOCK, "a": sartharion.EXIT_ACTION, "rel": 61.0, "vd": "OK"},
+        {"t": 67900, "e": "snap", "u": [[WARLOCK, 3238.95, 534.98, 59.0, 0.0, 60.0, 80.0, 0]]},
+        {"t": 68300, "e": "act", "g": WARLOCK, "a": sartharion.EXIT_ACTION, "rel": 61.0, "vd": "OK"},
+        aura(78000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
         note(64000, ROGUE, sartharion.REALM_KEY, "enter"),
         move(64500, ROGUE, sartharion.ENTER_ACTION),
         note(69000, ROGUE, sartharion.REALM_KEY, "notworth"),
@@ -195,9 +201,17 @@ class SartharionPull(unittest.TestCase):
 
     def test_a_realm_visit_is_the_shift_span_and_its_exit_wait(self):
         visits = sartharion.realm_visits(self.trace)
-        self.assertEqual(list(visits), [MAGE])
-        self.assertEqual(visits[MAGE], [{"in": 66000, "out": 82000, "exit": 70000}])
+        self.assertEqual(sorted(visits), [MAGE, WARLOCK])
+        self.assertEqual(visits[MAGE], [{"in": 66000, "out": 82000, "exit": 70000, "walked": True}])
         self.assertEqual(sartharion.exit_wait(visits[MAGE][0]), 12000)
+
+    def test_an_exit_call_with_no_walk_starts_the_wait(self):
+        visit = sartharion.realm_visits(self.trace)[WARLOCK]
+        self.assertEqual(visit, [{"in": 66100, "out": 78000, "exit": 68000, "walked": False}])
+        self.assertEqual(sartharion.exit_wait(visit[0]), 10000)
+
+    def test_the_main_tank_buttons_read_off_his_auras_with_the_wave(self):
+        self.assertEqual(sartharion.main_tank_buttons(self.trace), [(21000, 871, "left")])
 
     def test_an_entry_walk_ends_at_the_shift_or_when_the_realm_call_turns(self):
         self.assertEqual(sartharion.entry_walks(self.trace), [(MAGE, 64000, 66000), (ROGUE, 64500, None)])
@@ -233,8 +247,11 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("burst window: open at 1:10", text)
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
-        self.assertIn("realm: 1 visit(s) by 1 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
+        self.assertIn("realm: 2 visit(s) by 2 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
+        self.assertIn("shifted over 3 s after the exit call: 2 visit(s), 22 s in all, 1 with no walk", text)
         self.assertIn("Frost (ranged) in 1:06.000 out 1:22.000, 12.0 s at the exit", text)
+        self.assertIn("Shade (ranged) in 1:06.100 out 1:18.000, 10.0 s at the exit, no walk, 9.8 yd off the portal", text)
+        self.assertIn("up on him: Shield Wall 871 0:21.000 (left wave)", text)
         self.assertIn("Shiv (melee) from 1:04.500, never in", text)
         self.assertIn("Sartharion off the main tank: 3 stretch(es) of 1 s or more, 6 s in all", text)
         self.assertIn("1:00.500-1:03.000 after Bulwark died at 1:00.000: Frost, Shiv", text)
