@@ -170,7 +170,10 @@ keep 120 s+ defensives at 50%+ through phase 3 too. Q16 (a) (2026-11-29, built
 r24, one build, keep only if it helps): heroic side tanks keep them through
 each phase 1's early wave unless under 35%; kept r25.
 
-**Open questions.** Q17 (round 25).
+Q17 (a) (2026-11-29, yes, a stuck waiver inside Q9's span, one build): in phase 3 heroic side tanks keep
+their 120 s+ defensives at 35%+ health from Leeching Swarm until its second burrower wave lands.
+
+**Open questions.** None.
 
 ## Round 25 (build 1bab554cb, window 78, question only)
 
