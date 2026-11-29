@@ -1,5 +1,16 @@
 # Obsidian Sanctum rebuild to the Ulduar/ToC/ICC conventions, with RaidObs
 
+## Status
+
+Phases 0-6 done on `os/rebuild` (worktree `build-toc-wt/os-rebuild`) and merged into `Custom` as
+`44f2ef65b`; the fresh review's fixes are `0b36b330e`. Not built or pulled yet: the next worldserver
+build needs a CMake re-run (new folders `OS/Sartharion`, `OS/Drakes`, `OS/Shared`, `OS/RaidWide`).
+Phase 7 waits for the user's go: DC commits on `local/wrath-raid-tests`, then test windows.
+Built differently from the plan: no off-tank `BetweenPulls` parking (his gate is closed before the
+pull, and Tenebron's tank spot is 12 yd from Sartharion); the fissure dodge keeps its axis-ordered
+candidates; unit searches stay per bot, memoised (phase-filtered grid searches); `ValidateFloorPoint`
+not used (it cannot reject a point, the dodges must).
+
 ## Context
 
 `src/Ai/Raid/OS/` (Sartharion, map 615, ~3,000 lines, strategy key `wotlk-os`) was last reworked
