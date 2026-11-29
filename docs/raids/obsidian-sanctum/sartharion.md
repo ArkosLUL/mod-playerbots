@@ -26,11 +26,11 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 | Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range |
 | Berserk | 61632 | 30% health, once | +500% damage | the guide says 35% with a drake alive; the script casts it at 30% always | burst backstop |
 | Will of Sartharion | 61254 | engage, a drake alive | +25% health, boss and drakes | — | — |
-| Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns |
-| Power of Tenebron / Shadron / Vesperon | 61248 / 58105 / 61251 | engage, until that drake dies | +100% shadow taken / +100% fire taken / −25% health | kill order | main tank cooldowns on Shadron |
+| Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns under 25% only |
+| Power of Tenebron / Shadron / Vesperon | 61248 / 58105 / 61251 | engage, until that drake dies | +100% shadow taken / +100% fire taken / −25% health | kill order | kill order |
 | Drake calls | Tenebron, Shadron, Vesperon | 20 s, 60 s, 120 s | land on the platform | off-tank, faced away | [Drakes](#drakes) |
-| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm) |
-| Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | realm squad |
+| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm), main tank cooldown at each wave |
+| Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | realm squad, main tank cooldown at each wave |
 | Twilight Eggs | npc 30882, whelps 30890 (Fade Armor 60708) | 15 s after Tenebron lands, then 60 s; hatch 25 s later | whelps come out in phase 1 | ignore the portal, kill the whelps | eggs skipped, off-tank takes the whelps |
 
 The 15-minute berserk never fires ([Pyrobuffet](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker)).
@@ -208,8 +208,8 @@ from the instance's object data (`GetGuidData`), within 200 yd and in the bot's 
 
 **Shadron is "gone" when his own slot holds no living creature**, read without a phase test. A bot in
 the realm sees neither him nor Power of Shadron 58105 (its area aura picks targets with a
-phase-filtered search), so a test on either made a shifted bot read him as dead and latch the main
-tank's cooldown window minutes early. The windows are also only updated from bots on the platform.
+phase-filtered search), so a test on either made a shifted bot read him as dead and latch a window
+minutes early. The burst latch is also only updated from bots on the platform.
 
 **A perched drake is selectable.** `Reset()` clears the flag; only `EVENT_DRAGON_START_PATROL` sets
 it, 500 ms after Sartharion's `JustEngagedWith` fires `ACTION_START_PATROL`. For that half second all
@@ -276,7 +276,8 @@ it; one already standing in that box stays. From the home hold that is 20 yd out
 about 6 s before the wave reaches X 3240-3250. Nobody walks back through the band: only a healer
 still on the home hold (Y ≤ 537.5) turns south, and one past its middle line (Y < 532) keeps going
 even unassigned or with every spot in a cone. Nothing safe reaches his right hold, so **right waves
-stay split**, and he spends a button at each split ([below](#only-the-main-tank-ever-touches-sartharion)).
+stay split**; he spends a button only on a wave under Gift of Twilight or Twilight Torment
+([below](#only-the-main-tank-ever-touches-sartharion)).
 
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), so **only melee and the tanks ever damage him**.
@@ -375,12 +376,14 @@ way to tell "the boss never followed" from "`MoveTo` silently refused the off-me
 the pull until that drake dies: Power of Shadron 58105 +100% fire taken, Vesperon's 61251 −25% health,
 Tenebron's 61248 double shadow. The first two are what kill the main tank. The class nodes' bare
 health trigger spends a 5-minute Shield Wall on the first Flame Breath, so a rule blocks them for him
-and the node casts `NextTankDefensive` once a landed Shadron is at 50%
-(`MAIN_TANK_COOLDOWN_SHADRON_PCT`), Shadron is gone, the tank is below 25%
-(`MAIN_TANK_COOLDOWN_PANIC_PCT`), or a wave splits him from the healers while Shadron or Vesperon
-live (`MainTankSplit`: any right wave, or a left one no healer took his gap for). Neither of the last
-two latches: each dip or split buys a cooldown, spent as it starts. The node
-tops the RAID band, so a hold that keeps returning true can't starve it, and sits under every dodge.
+and the node casts `NextTankDefensive` only inside `MainTankCooldownWindow`: a wave that can still
+reach him (`ClassifyTsunamiWave`, either side) while Gift of Twilight is on Sartharion (+50% fire,
+the ~1:35 wave) or Twilight Torment on him (+75% fire and shadow taken, the ~2:50 wave), or him
+below 25% (`MAIN_TANK_COOLDOWN_PANIC_PCT`). Nothing latches: each window buys a button as it opens,
+the next only once that one runs out. Buttons spent on every split from 0:20 left none for those two
+waves, where his deaths cluster; a wave with neither aura, after the last drake included, gets none.
+The node tops the RAID band, so a hold that keeps returning true can't starve it, and sits under
+every dodge.
 
 **`sartharion offtank cooldown`** does the same for the off-tank, with his class nodes held the same
 way: `NextTankDefensive` once he is under 40% (`OFF_TANK_COOLDOWN_PCT`) while a landed drake is on
@@ -715,11 +718,10 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   if it bites: a second assist tank.
 - Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
   creatures are phase 1, so they should not interact, but verify before relying on it.
-- **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd): only his
-  own button covers it, and a left wave too when no healer can take his gap (`--wavecover`). Splits
-  from 0:20 on spend those 2-5 min buttons, so none is left under Gift of Twilight (~1:30, +50%
-  fire) or Twilight Torment (~2:45), where his deaths cluster: a paladin lives on Ardent Defender,
-  a warrior dies.
+- **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd), and a
+  left wave too when no healer can take his gap (`--wavecover`). His buttons cover only the Gift and
+  Torment waves; any other split, after the last drake included, rides on his health and the 25%
+  button.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -728,8 +730,9 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
-`--realm`, `--targets`, `--windows`, `--defensives` (button tallies, each main-tank button aura with
-the wave live), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
+`--realm`, `--targets`, `--windows` (the burst latch, each main tank window with the button that
+went up in it or was already running), `--defensives` (button tallies, each main-tank button aura
+with the wave live), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -751,7 +754,8 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
 | `sartharion.realm` | `enter` / `notworth` / `noportal` |
-| `.dragdone`, `.burstwindow`, `.tankcdwindow` | the three one-way latches, restated every tick so each trace opens on its value |
+| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none` |
+| `.dragdone`, `.burstwindow` | the two one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
 | `os.opener` | each damage dealer's opener hold or release |
 

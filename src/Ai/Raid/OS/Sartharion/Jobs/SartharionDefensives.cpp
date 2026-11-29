@@ -12,7 +12,6 @@
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
-#include "SartharionTsunami.h"
 #include "SartharionWindows.h"
 
 namespace OsSartharion
@@ -39,15 +38,18 @@ bool OffTankCooldownWindowOpen(Player* bot)
 void CallHumanTanks(Player* sender)
 {
     Player* mainTank = EncounterHelpers::GetGroupMainTank(sender);
-    if (IsHumanTank(mainTank) && OnThePlatform(mainTank) && MainTankCooldownWindowOpen(mainTank))
+    if (IsHumanTank(mainTank) && OnThePlatform(mainTank))
     {
-        if (uint32 const spellId = ReadyTankDefensiveSpell(mainTank, false, 0, 0))
+        TankCooldownWindow const window = MainTankCooldownWindow(mainTank);
+        uint32 const spellId =
+            window != TankCooldownWindow::Closed ? ReadyTankDefensiveSpell(mainTank, false, 0, 0) : 0;
+        if (spellId)
         {
-            char const* why = "Sartharion's damage is ramping";
-            if (mainTank->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
-                why = "you are low";
-            else if (MainTankSplit(mainTank))
-                why = "the wave keeps the healers out of range";
+            char const* why = "you are low";
+            if (window == TankCooldownWindow::GiftWave)
+                why = "a wave under Gift of Twilight";
+            else if (window == TankCooldownWindow::TormentWave)
+                why = "a wave under Twilight Torment";
             CallHumanTankDefensive(sender, mainTank, spellId, 0, why, "sartharion.humancall");
         }
     }

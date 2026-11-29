@@ -93,7 +93,7 @@ bool SartharionMainTankCooldownTrigger::IsActive()
     if (!PlayerbotAI::IsMainTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    return MainTankCooldownWindowOpen(bot) && NextTankDefensive(botAI, bot, nullptr) != 0;
+    return MainTankCooldownWindow(bot) != TankCooldownWindow::Closed && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
 bool SartharionTranquilizeTrigger::IsActive()

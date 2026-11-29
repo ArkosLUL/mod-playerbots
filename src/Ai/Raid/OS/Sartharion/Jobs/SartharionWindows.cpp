@@ -8,6 +8,7 @@
 
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidObs.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
@@ -15,10 +16,48 @@
 
 namespace OsSartharion
 {
+namespace
+{
+char const* TankCooldownWindowName(TankCooldownWindow window)
+{
+    switch (window)
+    {
+        case TankCooldownWindow::Low:
+            return "low";
+        case TankCooldownWindow::GiftWave:
+            return "gift";
+        case TankCooldownWindow::TormentWave:
+            return "torment";
+        default:
+            return "none";
+    }
+}
+
+TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
+{
+    if (bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
+        return TankCooldownWindow::Low;
+
+    if (ClassifyTsunamiWave(bot) == TsunamiWave::None)
+        return TankCooldownWindow::Closed;
+
+    if (SartharionDamageImmune(bot))
+        return TankCooldownWindow::GiftWave;
+
+    return UnderTwilightTorment(bot) ? TankCooldownWindow::TormentWave : TankCooldownWindow::Closed;
+}
+}
+
 bool SartharionDamageImmune(Player* bot)
 {
     Unit* boss = GetSartharion(bot);
     return boss && boss->HasAura(SpellId::GiftOfTwilightFire);
+}
+
+bool UnderTwilightTorment(Player* bot)
+{
+    return bot &&
+           (bot->HasAura(SpellId::TwilightTormentSartharion) || bot->HasAura(SpellId::TwilightTormentVesperon));
 }
 
 bool SartharionBurstWindowOpen(Player* bot)
@@ -27,13 +66,13 @@ bool SartharionBurstWindowOpen(Player* bot)
     return state && state->burstWindowOpen;
 }
 
-bool MainTankCooldownWindowOpen(Player* bot)
+TankCooldownWindow MainTankCooldownWindow(Player* bot)
 {
-    SartharionEncounterState const* state = SartharionStateOf(bot);
-    if ((state && state->tankCooldownWindowOpen) || bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
-        return true;
+    TankCooldownWindow const window = ComputeMainTankCooldownWindow(bot);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "sartharion.mtwindow", TankCooldownWindowName(window));
 
-    return (!ShadronGone(bot) || !VesperonGone(bot)) && MainTankSplit(bot);
+    return window;
 }
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)
@@ -61,17 +100,6 @@ std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* /*botAI*/)
 
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot)
 {
-    bool const burst = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot);
-    state.burstWindowOpen = burst;
-
-    bool tankCooldown = state.tankCooldownWindowOpen;
-    if (!tankCooldown)
-    {
-        if (Unit* shadron = LandedShadron(bot))
-            tankCooldown = shadron->GetHealthPct() <= MAIN_TANK_COOLDOWN_SHADRON_PCT;
-        else
-            tankCooldown = ShadronGone(bot);
-    }
-    state.tankCooldownWindowOpen = tankCooldown;
+    state.burstWindowOpen = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot);
 }
 }

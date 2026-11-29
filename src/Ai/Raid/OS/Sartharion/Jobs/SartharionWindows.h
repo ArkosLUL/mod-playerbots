@@ -16,9 +16,18 @@ namespace OsSartharion
 {
 struct SartharionEncounterState;
 
+enum class TankCooldownWindow : uint8
+{
+    Closed,
+    Low,
+    GiftWave,
+    TormentWave
+};
+
 bool SartharionDamageImmune(Player* bot);
+bool UnderTwilightTorment(Player* bot);
 bool SartharionBurstWindowOpen(Player* bot);
-bool MainTankCooldownWindowOpen(Player* bot);
+TankCooldownWindow MainTankCooldownWindow(Player* bot);
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI);
 std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* botAI);
