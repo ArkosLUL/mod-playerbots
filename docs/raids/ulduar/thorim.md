@@ -1574,10 +1574,11 @@ player was on the instance left the corridor standing while he stayed in the are
   line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
   idles in the non-combat engine until a Stomp or his death moves it, ~16 damage-dealer seconds a pull (25
   in normal mode, up to 100); `set behind` walked it in in 245 of 264 stretches. `thorim giant sight hold`
-  zeroes `set behind` while either of its spots is blind to him, and `thorim giant sight step action` walks
-  a blind gauntlet damage dealer picked onto him (not his victim, not moving, within 30 yd) to the first
-  point on a ring around him the same test passes (melee at reach, ranged at their distance, 15° steps out
-  from its bearing); ranged chasing a guard onto his platform (z 438) go blind there too. Followers, behind
+  zeroes `set behind` while the nearer of its spots, the one it walks to, is blind to him, and
+  `thorim giant sight step action` walks a blind gauntlet damage dealer picked onto him (not his victim,
+  not moving, within 30 yd) to the first point on a ring around him the same test passes (melee at reach,
+  ranged at their distance, 15° steps out from its bearing); ranged chasing a guard onto his platform
+  (z 438) go blind there too. Followers, behind
   a bot or a real player alike, take the leader's waypoint, also from an earlier waypoint of the lane
   unless fighting: placing only bots off the lane left a squad on waypoints 0-1 31-43 yd behind a leader
   on 3, whose 30 yd hold stood 7.5 s until a Runic Smash dodge moved everyone. Between waypoints they walk

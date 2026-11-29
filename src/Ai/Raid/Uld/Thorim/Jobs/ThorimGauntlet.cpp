@@ -546,6 +546,8 @@ bool ThorimGiantBehindBlind(PlayerbotAI* botAI, Player* bot)
 
     float const distance = std::max(bot->GetExactDist(giant), bot->GetMeleeRange(giant) / 2.0f) -
                            bot->GetCombatReach() - giant->GetCombatReach();
+    bool found = false;
+    Position spot;
     for (float const side : {1.0f, -1.0f})
     {
         float x = 0.0f;
@@ -554,13 +556,18 @@ bool ThorimGiantBehindBlind(PlayerbotAI* botAI, Player* bot)
         giant->GetNearPoint(bot, x, y, z, 0.0f, distance,
                             Position::NormalizeOrientation(giant->GetOrientation() +
                                                            side * 3.0f * static_cast<float>(M_PI) / 5.0f));
-        if (bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
-                                                           bot->GetPositionZ(), x, y, z) &&
-            !ThorimGiantSightFrom(bot, giant, x, y, z))
-            return true;
+        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                            bot->GetPositionZ(), x, y, z))
+            continue;
+
+        if (!found || bot->GetExactDist(x, y, z) < bot->GetExactDist(spot))
+        {
+            spot = Position(x, y, z);
+            found = true;
+        }
     }
 
-    return false;
+    return found && !ThorimGiantSightFrom(bot, giant, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
 }
 
 bool ThorimGiantSightStep(PlayerbotAI* botAI, Player* bot, Position& out)

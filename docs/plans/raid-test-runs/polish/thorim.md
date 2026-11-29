@@ -164,11 +164,13 @@ sight. Also ranged that chased a guard onto his platform (2160-2165, −436, 438
 **Classification:** bug (the squad is meant to kill him; nothing intends idling).
 
 **Fix** (Thorim files only): `ThorimGiantBehindBlind` (`ThorimGauntlet.cpp`): a gauntlet non-healer bot, not the
-Giant's victim or the bot leader, phase 1, the Giant in combat within 30 yd and its current target, with either
-`set behind` spot (`GetNearPoint` at his facing ±108°, `CheckCollisionAndGetValidCoords`) failing the bot's own LOS
-test (`isInLineOfSight` from the spot's eye to his hit-sphere point); `thorim giant sight hold` blocks `SetBehind`
-then. `ThorimGiantSightStep`: the same bot, not moving, victimless or on him, its noted pick the Giant and no LOS
-to him, walks (`thorim giant sight step action`, `ACTION_RAID + 1`) to the first point on a ring round him (melee
+Giant's victim or the bot leader, phase 1, the Giant in combat within 30 yd and its current target, with the
+`set behind` spot it would walk to (the nearer of `GetNearPoint` at his facing ±108° that passes
+`CheckCollisionAndGetValidCoords`) failing the bot's own LOS test (`isInLineOfSight` from the spot's eye to his
+hit-sphere point); `thorim giant sight hold` blocks `SetBehind` then (review: it first vetoed on either spot, also
+for a bot whose nearer spot was in sight; w78's accepted set-behind spots sat 893 of 1255 at bearings 75-135° off
+him, 62 at 225-315°). `ThorimGiantSightStep`: the same bot, not moving, victimless or on him, its noted pick the
+Giant and no LOS to him, walks (`thorim giant sight step action`, `ACTION_RAID + 1`) to the first point on a ring round him (melee
 his melee range − 1, ranged its own distance clamped to 30 yd; 15° steps out from its own bearing) on the ground,
 reachable and in sight. Reader `--giantsight` with a test; boss doc § Giant hold and § What a trace answers. 10 and
 25, both modes; a real player is never moved, a real leader changes nothing.
