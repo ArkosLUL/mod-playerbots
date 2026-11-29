@@ -166,6 +166,7 @@ struct AlgalonEncounterState
     std::string lastStarWindow;
     bool focusByDeadline = false;
     bool focusByPair = false;
+    bool focusByLeftover = false;
     std::unordered_map<ObjectGuid, AlgalonKite> kites;
     std::unordered_set<ObjectGuid> kiteRefusedHoles;
     std::unordered_map<ObjectGuid, std::vector<uint32>> petSplashHeld;

@@ -183,7 +183,7 @@ it. It can't open sooner: the tanks hold him until the cast starts or he resets,
 | Wave (T0 = intro end) | Spawn | Untouched death | Plan |
 |---|---|---|---|
 | 1 | 16.5 s, 4 | 116.5 | one shelter kill, 3 under Big Bang 1 (hit 98), ~18.5% extra each |
-| 2 | 76.5 s, 1 | 176.5, before Big Bang 2's hit (188.5) | under Big Bang 1 (~78% in ~20 s), else paced |
+| 2 | 76.5 s, 1 | 176.5, before Big Bang 2's hit (188.5) | under Big Bang 1 (~78% in ~20 s), else paced, from wave 3's rise as `leftover` |
 | 3 | 136.5 s, 3 while wave 2's lives (tops up to 4) | 236.5 | under Big Bang 2, ~48% each |
 | 4 | 196.5 s, up to 4 | 296.5 | under Big Bang 3, ~17.5% each |
 
@@ -228,7 +228,10 @@ ranged join the star team for it (below).
   blackout (cast − 25); after it, `smashrecovery` and wave 2's star, held in `drainwait` to drain at cast − 3
   (8 s each side), shut the rest. 25 of 39 missed the cast (67 pulls; 6.8 s each in
   `drainwait`, 0.8 s for the 14 killed), and 11 of 66 casts left no hole within 43 yd (17 tank hits, 3 dead;
-  3.3 dead a pull after the hit against 1.2).
+  3.3 dead a pull after the hit against 1.2). So from wave 3's rise (a star first seen after Big Bang 1 ends) to
+  Big Bang 2, any star seen before that end and not under (`leftover`: wave 2's, ~40%; `pair` if latched) is
+  due like the pair star, or as `deadline` if also due serially, never in `drainwait`: dying well before the
+  meteor at cast − 22, it leaves the pair kill cast − 11 .. − 3.
 - **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before
   the cast; `urgent` takes it.
 - Pacing and `urgent` ignore under-stars (`urgent` takes one only when nothing else is left).
@@ -341,8 +344,8 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   it isn't made due for that. **`drainwait`**: one whose own death is clear (blackouts, the last explosion,
   every other forecast death ± 8 s) waits while anyone is under the explosion's line, so it drains at the
   latest moment with up to 9 s more healing: wave 2's star, due serially, went as a kill at P1 + 167-175, 8-10 s
-  after a meteor, with 5-11 under (23 dead in 10 pulls, window 56). A pair-only due star never waits on health,
-  and with no other star due the open kills below still run;
+  after a meteor, with 5-11 under (23 dead in 10 pulls, window 56). A `leftover`, or a star due only as the pair
+  star, never waits on health, and with no other star due the open kills below still run;
 - not while any living raid member, phased ones too (back long before a kill lands; left out, the gate opened
   1.6 s after a hit with the raid drained, 7 dead), is below the explosion's top roll (16.9 k / 21.5 k), or
   below full health if their maximum is lower. A percentage gate can't work: 80 % of a 26 k clothie is
@@ -849,9 +852,9 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Computed in the tick:** `algalon.tankrole` (`hold`/`yield`/`take`/`call`/`out`/`none`) per pair bot,
   and `algalon.starwindow`
   (`urgent`/`under`/`bigbang`/`smash`/`prebang`/`recovery`/`smashrecovery`/`drainwait`/`spacing`/`gap`/
-  `deadline`/`pair`/`raidhp`/`near`/`open`/`none`; `smash`, `prebang`, `recovery`, `smashrecovery` and `spacing`
-  name what a kill's finish would land on: an impact, the Big Bang window, its aftermath, a meteor's, another
-  star's death),
+  `deadline`/`pair`/`leftover`/`raidhp`/`near`/`open`/`none`; `smash`, `prebang`, `recovery`, `smashrecovery`
+  and `spacing` name what a kill's finish would land on: an impact, the Big Bang window, its aftermath, a
+  meteor's, another star's death),
   written on the tracker bot since the tick runs on whichever bot comes
   first, with `algalon.starplan` on each change: every star's guid counter, health and forecast death,
   soonest first, then the merged blackouts, in seconds from now
@@ -925,6 +928,7 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   from the tank slot, bots under the line, dead) and, alive at the cast, its `algalon.starwindow` time since
   the latch; the nearest hole to the tank slot, each tank's nearest hole and hit; then casts and tank hits by
   that hole's band (35 yd, 43 yd, beyond), and pair stars dead before their cast with the rest's windows summed.
+  At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, window time).
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,

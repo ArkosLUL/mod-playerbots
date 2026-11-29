@@ -37,14 +37,28 @@ bool IsDamageDealer(Player* member) { return !PlayerbotAI::IsHeal(member) && !Pl
 
 bool IsRangedDps(Player* member) { return PlayerbotAI::IsRanged(member) && IsDamageDealer(member); }
 
+bool SeenSinceBigBang(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
+{
+    return static_cast<int32>(star.firstSeenMs - state.lastBigBangEndMs) > 0;
+}
+
+bool NextWaveUp(AlgalonEncounterState const& state)
+{
+    return state.lastBigBangEndMs && std::any_of(state.stars.begin(), state.stars.end(),
+                                                 [&state](AlgalonScanUnit const& star)
+                                                 { return SeenSinceBigBang(state, star); });
+}
+
 bool StarTeamReinforced(Player* bot, AlgalonEncounterState const& state)
 {
-    if (!bot->GetMap()->Is25ManRaid() || state.bigBangCasting || !state.lastBigBangEndMs ||
-        state.bigBangCount + 1 != ULDUAR_ALGALON_STAR_TEAM_EXTRA_BIG_BANG)
-        return false;
+    return bot->GetMap()->Is25ManRaid() && !state.bigBangCasting &&
+           state.bigBangCount + 1 == ULDUAR_ALGALON_STAR_TEAM_EXTRA_BIG_BANG && NextWaveUp(state);
+}
 
-    return std::any_of(state.stars.begin(), state.stars.end(), [&state](AlgalonScanUnit const& star)
-                       { return static_cast<int32>(star.firstSeenMs - state.lastBigBangEndMs) > 0; });
+bool WaveLeftover(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
+{
+    return !state.bigBangCasting && !star.under && state.bigBangCount + 1 == ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG &&
+           NextWaveUp(state) && !SeenSinceBigBang(state, star);
 }
 
 bool StarClearOfTanks(AlgalonEncounterState const& state, Group* group, Unit* boss, AlgalonScanUnit const& star,
@@ -505,7 +519,7 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         bool const placed =
             state.focusByDeadline
                 ? StarClearOfTanks(state, group, boss, *focus, false)
-                : (state.focusByPair ||
+                : (state.focusByPair || state.focusByLeftover ||
                    NearestRaidMember(group, focus->position) >= ULDUAR_ALGALON_STAR_CLEAR_RADIUS - 2.0f) &&
                       StarClearOfTanks(state, group, boss, *focus, true);
         if (placed)
@@ -523,7 +537,10 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
                              (StarCollision(plan, {fast, slow}, focus, keep, meteors) && finish.to <= slow)))
             {
                 star = focus;
-                return state.focusByDeadline ? "deadline" : state.focusByPair ? "pair" : "open";
+                if (state.focusByDeadline)
+                    return "deadline";
+
+                return state.focusByPair ? "pair" : state.focusByLeftover ? "leftover" : "open";
             }
         }
     }
@@ -548,7 +565,7 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         if (collides || death <= serialLine)
             drainDue.push_back(candidate);
 
-        if (collides || death <= serialLine || candidate == pair)
+        if (collides || death <= serialLine || candidate == pair || WaveLeftover(state, *candidate))
             due.push_back(candidate);
     }
 
@@ -564,29 +581,31 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
         {
             for (AlgalonScanUnit const* candidate : due)
             {
-                bool const pairOnly = std::find(drainDue.begin(), drainDue.end(), candidate) == drainDue.end();
-                if ((pairOnly && filter == StarFilter::Tanks) ||
+                bool const ahead = std::find(drainDue.begin(), drainDue.end(), candidate) == drainDue.end();
+                if ((ahead && filter == StarFilter::Tanks) ||
                     !StarPassesFilter(state, group, boss, *candidate, filter))
                     continue;
 
+                bool const leftover = WaveLeftover(state, *candidate);
                 StarSpan const finish = FinishBand(state, group, *candidate);
                 int32 const death = ForecastDeath(plan, candidate);
                 char const* held = drained && finish.from < recovery ? "recovery"
                                    : InSmashRecovery(plan, state, now, raidLow, finish.from) ? "smashrecovery"
-                                   : !pairOnly && raidLow && !StarCollision(plan, {death, death}, candidate, gap)
+                                   : !ahead && !leftover && raidLow &&
+                                           !StarCollision(plan, {death, death}, candidate, gap)
                                        ? "drainwait"
                                        : nullptr;
                 char const* collision = held ? held : StarCollision(plan, finish, candidate, gap);
                 if (!collision)
                 {
                     star = candidate;
-                    return pairOnly ? "pair" : "deadline";
+                    return !ahead ? "deadline" : candidate == pair ? "pair" : "leftover";
                 }
 
                 if (!std::strcmp(blocked, "near"))
                     blocked = collision;
 
-                if (held || pairOnly)
+                if (held || ahead)
                     continue;
 
                 int32 const separation = StarSeparation(plan, finish, candidate);
