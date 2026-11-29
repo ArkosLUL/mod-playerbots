@@ -4022,3 +4022,71 @@ uld24 wiped at 0.6%.
 **Questions:** none.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 45 (window 68: build 1c6935688 with R44; window 67: build e2c25d67a with R43)
+
+**Data:** `window68-thorim.md` (session scratchpad `window68/window68/`); its 30 counted traces (epochs
+1795936890-1795938109; the 18 voided by the 07:21:14 UTC freeze ignored) with `--summary`, `--strikes`,
+`--shelters`, `--gauntlet` and the new `--holderheals`; scratch in the session scratchpad `thorim_r45/` (tank
+intake by class, healer casts by spell and target, auras the dispels removed, roots against Blizzard ticks,
+corridor packs).
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 6, B 0, C 2 of 10. Not polished. Stuck: no failure
+picked three rounds running (R43 walk-back chains, R44 strikes, R45 healer dispels); R44 and R45 both work the race,
+so a third race round with tank attrition unchanged reads as stuck.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
+A: uld1 kill 2 (none), uld4 kill 0 (none), uld7 kill 0 (none), uld10 normal kill 0, uld13 kill 3 (+167), uld16 kill
+2 (+170), uld19 kill 18 (+191), uld22 wipe 32 (+179), uld25 wipe 31 (+165), uld28 wipe 33 (+121).
+B: uld2 wipe 30 (+154), uld5 wipe 30 (+67), uld8 wipe 30 (+138), uld11 normal kill 0, uld14 wipe 31 (+118), uld17
+wipe 29 (+119), uld20 wipe 31 (+82), uld23 wipe 31 (+138), uld26 normal kill 1, uld29 wipe 29 (+118).
+C: uld3 normal kill 0, uld6 wipe 32 (+116, 0.5% left), uld9 kill 3 (+196), uld12 wipe 32 (+122), uld15 normal kill
+0, uld18 normal kill 3, uld21 wipe 31 (+120), uld24 normal kill 1, uld27 normal kill 1, uld30 kill 7 (+115).
+Deaths: before the first tank death as in State; then the tanks (his melee 14 of 19 first deaths), then his melee on
+the raid.
+
+**R44 verdict** (`--strikes`, hard pulls, strikes on tanks from +85 s): 92, killed 5 (A 1 of 44, B 2 of 26, C 2 of
+22; w67 6 of 52, 6 of 26, 3 of 43); the struck at the hit p50 100% (w67 92%); healer casts in the 3 s before aimed
+at him 846 of 1933, 44% (w67 27%); strike heal on p50 4 healers; strike first tank deaths 2 of 19 (w67 6 of 28).
+Held.
+
+**Failure picked: the race, tanks dying to his melee (14 of 19 first tank deaths).** In the 6 s before each first
+tank death healers cast 343 times: 71 dispels (the holy paladins 35 of their 70), 12 wand shots. From +15 s to the
+first tank death with the holder under 50%, 854 healer casts: 407 on him (48%), 160 dispels (19%; B 26%), 12 wand;
+the holy paladins 81 Cleanses of 185 casts against 58 on him. Root cause: the class dispel nodes outrank every heal
+(`GenericPaladinStrategy.cpp:53-56` Cleanse at `ACTION_DISPEL` + 1/2, `GenericPriestStrategy.cpp:44-46` Dispel
+Magic 40-41; critical heals 30, R44's strike heal 42), and Sif's Volley keeps a Magic debuff on someone: the 943
+healer dispels (22 hard pulls, phase 2 to the first tank death) removed Volley 695, Frost Nova 159, Frostbolt 46
+(aura removals within 0.7 s). Volley and Frostbolt are 4 s slows, Frost Nova a 6 s root; rooted ring melee took no
+Blizzard tick in 293 roots, and the camp steps out of Nova (R37). uld29 (`603_30`, +117.7 s): bear Uleeab 88% →
+38% → 22% → 4% over 6 s; holy paladin Uleeac cast Cleanse 5 times, holy priest Uleeaf a potion, two Dispel Magics,
+Prayer of Healing and a shield on healers, disc Uleead 2 casts on him and a wand shot. A bug: the strategy puts the
+healers on the holder (R44, the user's), and Cleanse beats even its strike heal.
+
+**Fix** (Thorim files only): `thorim healer dispel hold`, a `Block` in `ThorimDefinition.cpp` on `cleanse`,
+`cleanse magic on party`, `dispel magic` and `dispel magic on party` for the Heal role while `ThorimPhase2Active`.
+Damage dealers and tanks still dispel (shadow priests 394, rets 317, prot paladins 83 casts in the 22 pulls), so a
+walker can be freed. 10 and 25, both modes (normal mode has nothing to dispel in phase 2); a real player healer is
+untouched, a real player holder healed the same. Reader `--holderheals` and a `holder casts` line in `--phase2`
+(the summary), with tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers".
+
+**Next window should show** (hard pulls; `--holderheals`, the summary's `holder casts` line): healer dispels in
+phase 2 near 0, `thorim healer dispel hold` veto rows in every hard pull; with the holder under 50%, casts on him
+above w68's 48% (407 of 854); casts aimed at him before strikes above 44%; the first tank death later than A +179,
+B +119, C +120. Watch Lightning Charge before the first tank death (11) and slowed shelter hits (15 of 22): healers
+no longer clear walkers' slows.
+
+**Seen, not picked:** the late gauntlet (8 normal, C 5; Touch of Dominion to phase 2 152-184 s; corridor pack 2
+engaged to the Colossus engaged 30-50 s in C's normal pulls, 19-26 s in its hard ones, lever to pack 2 alike); the
+bear's intake (Q1); priest wand shots while he is on a tank (262, 12 with the holder under 50%).
+
+**Questions:**
+- **Q1. Should Thorim take B's and C's third tank instead of the bear?** In B and C the bear is the first tank to die
+  in 11 of 13 hard-mode pulls, at +115-122 s, while A's paladin and DK last to +165-191 s: with no parry or block it
+  takes ~6k/s of his melee against the warrior's 3.9k and the paladin's 4.1-4.9k, and B has had no hard-mode kill
+  in three builds. Taking the roster's third tank for this boss (B: prot paladin beside the warrior; C: blood DK
+  beside the paladin) would likely bring B and C near A, but Thorim would stop being tested with a bear tank.
+  Recommended: not yet. Keep the bear through window 69 to see what R45's healing does, and swap only if the bear
+  still falls first by ~+120 s.
+
+**Shared code touched:** none (Thorim definition, the Thorim reader and its test, the boss doc).

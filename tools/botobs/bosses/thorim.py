@@ -4,8 +4,9 @@
     thorim.py <file>           every section
     thorim.py <file> --deaths  deaths by mechanic, phase 1 and phase 2 apart
     thorim.py <file> --phase2  Chain Lightning, tank deaths, Unbalancing Strikes on tanks from +85 s (the struck's
-                               health at the hit, kills, healer casts aimed at him in the 3 s before), healer mana
-                               and the tanks' intake against healing
+                               health at the hit, kills, healer casts aimed at him in the 3 s before), strike swaps
+                               and pickups by a taker under 50% and the takers dead within 3 s, swaps held for the
+                               taker's health (`thorim.swaphold`), healer mana and the tanks' intake against healing
                                up to the first tank death, healer casts with the holder under 50% (on him,
                                dispels, wand, on others, on enemies), his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
@@ -78,6 +79,12 @@
                                  Dispel Magic), wand, on others and their health, on enemies, untargeted, per healer;
                                  then the
                                  `thorim healer dispel hold` veto rows in phase 2
+    thorim.py <file> --takes     each bot tank taunt in phase 2 (Righteous Defense included): the strike swap, the
+                                 pickup or a class taunt behind it, the taker's health, how long after its own death,
+                                 the holder and how long ago his Unbalancing Strike landed, how long the taker lived;
+                                 then swaps, pickups and class taunts under 50% and those takers dead within 3 s, the
+                                 takes within 10 s of the taker's death, and the swaps held for its health
+                                 (`thorim.swaphold`)
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
@@ -255,6 +262,16 @@ STRIKE_HEAL_FROM_MS = 85000
 HEALER_DISPELS = (527, 988, 4987)
 WAND_SHOOT = 5019
 DISPEL_HOLD = "thorim healer dispel hold"
+SWAP_ACTION = "thorim unbalancing strike swap action"
+PICKUP_ACTION = "thorim tank pickup action"
+SWAP_HOLD = "thorim.swaphold"
+SWAP_TAKER_MIN = radius("ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT")
+TAKE_ACT_MS = 1000
+TAKE_DIED_MS = 3000
+TAKE_AFTER_DEATH_MS = 10000
+TAKE_KINDS = {SWAP_ACTION: "swap", PICKUP_ACTION: "pickup"}
+TAKE_LABELS = {"swap": "swaps", "pickup": "pickups", "class": "class taunts"}
+TAKE_TAUNTS = frozenset({355, 694, 6795, 31789, 31790, 49576, 56222, 62124})
 HOLDER_BANDS = ((50.0, "under 50%"), (95.0, "50-95%"), (None, "95% and up"))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
@@ -956,6 +973,7 @@ def show_phase2(trace: Trace) -> None:
     print(f"  chain lightning   {chain_line(phase)}")
     print(f"  tank deaths       {tank_death_line(phase)}")
     print(f"  strikes           {strike_line(phase)}")
+    print(f"  tank takes        {takes_line(phase)}")
     print(f"  healers           {healer_line(phase)}")
     print(f"  holder casts      {holder_line(phase)}")
     print(f"  untouchable       {untouchable_line(phase)}")
@@ -2683,6 +2701,112 @@ def show_strikes(trace: Trace) -> None:
     print(f"  on others: {len(reads) - len(on_tanks)}, killed {sum(read['dead'] for read in reads if not read['tank'])}")
 
 
+def strike_debuffs(trace: Trace) -> dict:
+    spans = collections.defaultdict(list)
+    opened: dict = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") != UNBALANCING_STRIKE:
+            continue
+        guid = rec.get("d")
+        if not rec.get("r"):
+            opened.setdefault(guid, rec["t"])
+        elif guid in opened:
+            spans[guid].append((opened.pop(guid), rec["t"]))
+    for guid, begin in opened.items():
+        spans[guid].append((begin, None))
+    return spans
+
+
+def tank_takes(trace: Trace, start: int) -> list[dict]:
+    tanks = tanks_of(trace)
+    boss = thorim_guid(trace)
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+    acts = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("g") in tanks and rec.get("vd") == "OK" and rec.get("a") in (SWAP_ACTION, PICKUP_ACTION):
+            acts[rec["g"]].append(rec)
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        if death["g"] in tanks:
+            deaths[death["g"]].append(death["t"])
+    debuffs = strike_debuffs(trace)
+    reads = []
+    for rec in trace.of("cast"):
+        taker = rec.get("s")
+        if taker not in tanks or rec.get("sp") not in TAKE_TAUNTS or rec["t"] < start or rec.get("tr"):
+            continue
+        index = bisect.bisect_right(stamps, rec["t"]) - 1
+        rows = {row[0]: row for row in snaps[index].get("u", [])} if index >= 0 else {}
+        spot = rows.get(boss)
+        holder = spot[7] if spot and len(spot) > 7 else None
+        act = next((a["a"] for a in reversed(acts[taker]) if rec["t"] - TAKE_ACT_MS <= a["t"] <= rec["t"]), None)
+        died = [t for t in deaths[taker] if t < rec["t"]]
+        later = next((t for t in deaths[taker] if t > rec["t"]), None)
+        struck = next((begin for begin, end in debuffs.get(holder, [])
+                       if begin <= rec["t"] and (end is None or end >= rec["t"])), None)
+        reads.append({"t": rec["t"], "taker": taker, "by": TAKE_KINDS.get(act, "class"),
+                      "hp": rows[taker][5] if taker in rows else None, "holder": holder,
+                      "struck": None if struck is None else rec["t"] - struck,
+                      "after death": rec["t"] - died[-1] if died else None,
+                      "lived": None if later is None else later - rec["t"]})
+    return reads
+
+
+def take_low(read: dict) -> bool:
+    return read["hp"] is not None and read["hp"] < SWAP_TAKER_MIN
+
+
+def take_dead_soon(read: dict) -> bool:
+    return read["lived"] is not None and read["lived"] < TAKE_DIED_MS
+
+
+def swap_holds(trace: Trace, start: int) -> int | None:
+    marks = notes(trace, SWAP_HOLD)
+    if not marks:
+        return None
+    return sum(1 for note in marks if note["t"] >= start and str(note.get("txt")) == "low")
+
+
+def take_counts(reads: list[dict], by: str) -> str:
+    mine_reads = [read for read in reads if read["by"] == by]
+    low = [read for read in mine_reads if take_low(read)]
+    return (f"{TAKE_LABELS[by]} {len(mine_reads)}, under {SWAP_TAKER_MIN:.0f}% {len(low)} "
+            f"(dead within {TAKE_DIED_MS // 1000} s {sum(1 for read in low if take_dead_soon(read))})")
+
+
+def takes_line(phase: Phase2) -> str:
+    reads = tank_takes(phase.trace, phase.start)
+    holds = swap_holds(phase.trace, phase.start)
+    held = f"no {SWAP_HOLD} probe" if holds is None else f"swaps held for the taker's health {holds}"
+    return f"{take_counts(reads, 'swap')}; {take_counts(reads, 'pickup')}; {held}"
+
+
+def show_takes(trace: Trace) -> None:
+    print("TANK TAKES")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    classes = {member.get("g"): CLASS_NAMES.get(member.get("c"), "?") for member in trace.header.get("roster", [])}
+    reads = tank_takes(trace, start)
+    for read in reads:
+        after = "" if read["after death"] is None else f", {read['after death'] / 1000.0:.1f} s after its death"
+        struck = "" if read["struck"] is None else f" struck {read['struck'] / 1000.0:.1f} s before"
+        lived = "lived" if read["lived"] is None else f"dead {read['lived'] / 1000.0:.1f} s later"
+        print(f"  +{(read['t'] - start) / 1000.0:6.1f} {trace.name(read['taker'])} ({classes.get(read['taker'], '?')}) "
+              f"{read['by']} at {percent(read['hp'])}{after}; from {trace.name(read['holder'])} "
+              f"({trace.role(read['holder'])}){struck}; {lived}")
+    revived = [read for read in reads if read["after death"] is not None and read["after death"] <= TAKE_AFTER_DEATH_MS]
+    holds = swap_holds(trace, start)
+    held = f"no {SWAP_HOLD} probe" if holds is None else f"swaps held for the taker's health {holds}"
+    print(f"  all: takes {len(reads)}; {take_counts(reads, 'swap')}; {take_counts(reads, 'pickup')}; "
+          f"{take_counts(reads, 'class')}; within {TAKE_AFTER_DEATH_MS // 1000} s of the taker's death {len(revived)} "
+          f"(dead within {TAKE_DIED_MS // 1000} s {sum(1 for read in revived if take_dead_soon(read))}); {held}")
+
+
 def holder_cast_text(reads: list[dict]) -> str:
     counts = holder_cast_counts(reads)
     hp = [read["other hp"] for read in reads if read["other hp"] is not None]
@@ -2862,6 +2986,8 @@ SECTIONS = (
      "healer casts aimed at him in the 3 s before", show_strikes),
     ("holderheals", "healer casts from +15 s to the first tank death by the holder's health: on him, dispels, wand, "
      "on others, on enemies, per healer, and the healer dispel hold's vetoes", show_holderheals),
+    ("takes", "each tank taunt on him in phase 2: strike swap, pickup or class taunt, the taker's health and time "
+     "since its death, the holder's strike, how long the taker lived, and the swaps held for health", show_takes),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

@@ -27,8 +27,9 @@ the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pull
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
 heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal
-with him at 90%, and a dispel hold veto, pin the holder heals section. The shared v14 fixture shows every section
-reads empty elsewhere.
+with him at 90%, and a dispel hold veto, pin the holder heals section; a swap at 95%, then a tank death, that tank's
+swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe, pin the
+takes section. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -1120,6 +1121,58 @@ class HolderHeals(unittest.TestCase):
     def test_without_phase_2(self):
         records = [rec for rec in holder_heal_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_holderheals, load(records)))
+
+
+def take_pull(probe: bool = True) -> list[dict]:
+    records = pull()
+    for rec in records:
+        if rec.get("e") == "snap" and rec["t"] >= 25000:
+            rec["u"][2][5] = 15 if 26000 <= rec["t"] < 28000 else 0
+    records += [
+        {"t": 19500, "e": "act", "g": TANK_B, "a": "thorim unbalancing strike swap action", "rel": 62.0, "vd": "OK"},
+        {"t": 19500, "e": "cast", "s": TANK_B, "sp": 62124, "tgt": THORIM},
+        {"t": 22000, "e": "aura", "d": TANK_B, "s": THORIM, "sp": 62130, "r": 0, "st": 1, "dur": 15000, "p": 0},
+        {"t": 25000, "e": "death", "g": TANK_A, "killer": THORIM, "x": 2107.25, "y": -252.65, "z": 419.37,
+         "blow": [THORIM, 30000], "rewind": [[25000, THORIM, 0, 30000]]},
+        {"t": 26500, "e": "act", "g": TANK_A, "a": "thorim unbalancing strike swap action", "rel": 62.0, "vd": "OK"},
+        {"t": 26800, "e": "cast", "s": TANK_A, "sp": 355, "tgt": THORIM},
+        {"t": 27500, "e": "act", "g": TANK_A, "a": "thorim tank pickup action", "rel": 62.0, "vd": "OK"},
+        {"t": 27500, "e": "cast", "s": TANK_A, "sp": 355, "tgt": THORIM},
+        {"t": 28000, "e": "death", "g": TANK_A, "killer": THORIM, "x": 2107.25, "y": -252.65, "z": 419.37,
+         "blow": [THORIM, 30000], "rewind": [[28000, THORIM, 0, 30000]]},
+    ]
+    if probe:
+        records += [{"t": t, "e": "note", "g": TANK_A, "k": "thorim.swaphold", "txt": txt}
+                    for t, txt in ((19400, "due"), (26200, "low"), (26600, "due"))]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Takes(unittest.TestCase):
+    def test_each_take(self):
+        text = printed(thorim.show_takes, load(take_pull()))
+        self.assertIn("+  18.5 Bulwark (paladin) swap at 95%; from Anvil (tank) struck 0.5 s before; lived", text)
+        self.assertIn("+  25.8 Anvil (warrior) swap at 15%, 1.8 s after its death; from Bulwark (tank) struck 4.8 s "
+                      "before; dead 1.2 s later", text)
+        self.assertIn("+  26.5 Anvil (warrior) pickup at 15%, 2.5 s after its death; from Bulwark (tank) struck 5.5 s "
+                      "before; dead 0.5 s later", text)
+
+    def test_totals(self):
+        self.assertIn("all: takes 3; swaps 2, under 50% 1 (dead within 3 s 1); pickups 1, under 50% 1 (dead within "
+                      "3 s 1); class taunts 0, under 50% 0 (dead within 3 s 0); within 10 s of the taker's death 2 "
+                      "(dead within 3 s 2); swaps held for the taker's health 1",
+                      printed(thorim.show_takes, load(take_pull())))
+
+    def test_the_phase_2_line(self):
+        self.assertIn("tank takes        swaps 2, under 50% 1 (dead within 3 s 1); pickups 1, under 50% 1 (dead within "
+                      "3 s 1); swaps held for the taker's health 1", printed(thorim.show_phase2, load(take_pull())))
+
+    def test_without_the_probe(self):
+        self.assertIn("(dead within 3 s 2); no thorim.swaphold probe",
+                      printed(thorim.show_takes, load(take_pull(probe=False))))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in take_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_takes, load(records)))
 
 
 class EveryView(unittest.TestCase):

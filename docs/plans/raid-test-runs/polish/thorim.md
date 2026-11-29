@@ -2,8 +2,9 @@
 
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
 `--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--reaction`, `--frostnova`, `--spree`,
-`--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--gauntlet`, `--pettaunts`; the banner flags a
-starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-44: `history/thorim.md`.
+`--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--takes`, `--gauntlet`, `--pettaunts`; the
+banner flags a starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-45:
+`history/thorim.md`.
 
 ## State
 
@@ -16,65 +17,63 @@ healers) pulls the lever, clears the corridor's two trash packs under the Runic 
 Acolyte and the Rune Giant (held at (2187.79, −432.78)), walks the balcony and hits him from `BALCONY_5`. No phase 2
 by phase 1 + 5 min wipes the raid to the Lightning Orb. Phase 2 (Thorim 27.19 M): tanks hold him on the tank spot
 (2110.75, −252.65), the waiting tank on the off-tank spot (2107.25, −252.65), a swap on every Unbalancing Strike
-(instant, a 15 s debuff; +8 s, then every 20 s ±0.6 s: `boss_thorim.cpp:523, 730-732`); he stands 4.5-4.8 yd off
-the tank spot; melee on a 3-slot ring (r 8.8, slots at anchor +105/+180/+255°, his melee range 9.08), composed off a
-lit cone ≥60° apart and off the anchor (R38 solves them together); ranged on 6 camp spots ≥11.6 yd apart with
-shelter rows from the Lightning Charge cone (lit orb 4.5-5.3 s ahead); a camp bot mid-cast runs no AI until the cast
-ends (R36 breaks such casts). Chain Lightning from +13 s every 15 s (cast to cast 12-170 ms past whole cycles; a seed
-on a pet casts nothing), 8 targets at ×1.5 a hop, hop 8 yd (8.9 under Heroism), **players only**. Hard mode adds
-Sif: Volley (−50% speed, 4 s), Frostbolt (−65%, 4 s), Blizzard (−65% in a zone; its bunny walks a fixed path at ~7
-yd/s dropping a 10 s zone every 2 s) and Frost Nova: she lands at ~+8.5, 34.5, 60.5, 86, 112, 137 … s, casts 2.5 s
-later, roots everyone within 15 yd for 6 s 4.8-5.2 s after the landing snapshot (all four Magic); the camp steps out
-of 16 yd for 6 s (R37), and a walk back that would cross another group's jump as the chain lands waits (R43).
-**His swing:** 1.5 s, each Lightning Charge stack (one a cone, every 15 s from ~+16 s) +15% melee haste and damage,
-the tanks' slows hold him at 1.2x 90-98% of the time; only a parried white swing hastens him
-(`Unit::DealMeleeDamage`). Killing Spree puts a rogue 3.3 yd behind him for 2.5 s. **Guardian taunts:** Spirit
-Wolves' Twin Howl 58857 spends his **taunt DR** (0x80000); shared code (`b6ba65b80`) turns bot guardians' taunt
-autocasts off at the summon (`raid.guardiantaunt`). **Cannot-reach:** a failed chase path flags his chase target
+(instant, a 15 s debuff; +8 s, then every 20 s ±0.6 s: `boss_thorim.cpp:523, 730-732`); a dead tank loses its
+debuff, so a revived one meets a holder still carrying his (R46). He stands 4.5-4.8 yd off the tank spot; melee on a
+3-slot ring (r 8.8, slots at anchor +105/+180/+255°, his melee range 9.08), composed off a lit cone ≥60° apart and off
+the anchor (R38); ranged on 6 camp spots ≥11.6 yd apart with shelter rows from the Lightning Charge cone (lit orb
+4.5-5.3 s ahead); a camp bot mid-cast runs no AI until the cast ends (R36 breaks such casts). Chain Lightning from
++13 s every 15 s (cast to cast 12-170 ms past whole cycles; a seed on a pet casts nothing), 8 targets at ×1.5 a hop,
+hop 8 yd (8.9 under Heroism), **players only**. Hard mode adds Sif: Volley (−50% speed, 4 s), Frostbolt (−65%, 4 s),
+Blizzard (−65% in a zone; its bunny walks a fixed path at ~7 yd/s dropping a 10 s zone every 2 s) and Frost Nova:
+she lands at ~+8.5, 34.5, 60.5, 86, 112, 137 … s, casts 2.5 s later, roots everyone within 15 yd for 6 s 4.8-5.2 s
+after the landing snapshot (all four Magic); the camp steps out of 16 yd for 6 s (R37), and a walk back that would
+cross another group's jump as the chain lands waits (R43). **His swing:** 1.5 s, each Lightning Charge stack (one a
+cone, every 15 s from ~+16 s) +15% melee haste and damage, the tanks' slows hold him at 1.2x 90-98% of the time; only
+a parried white swing hastens him (`Unit::DealMeleeDamage`). Killing Spree puts a rogue 3.3 yd behind him for 2.5 s.
+**Guardian taunts:** Spirit Wolves' Twin Howl 58857 spends his **taunt DR** (0x80000); shared code (`b6ba65b80`)
+turns bot guardians' taunt autocasts off at the summon. **Cannot-reach:** a failed chase path flags his chase target
 and he evades every hit and taunt; a victim change keeps the flag until a chase move dispatches or he casts Chain
 Lightning (boss doc). **Healer priorities:** class dispels outrank every non-emergency heal (Cleanse 51-52, Dispel
-Magic 40-41, critical heals 30-37), Cleanse also R44's strike heal 42.
+Magic 40-41, critical heals 30-37, R44's strike heal 42); R45 blocks bot healers' magic dispels in phase 2.
 
 **Gate.** From `e976e0bd8` Thorim's nodes and tick run only while he is `IN_PROGRESS`, but for the between-pulls rows
-(nature resistance, aspect hold, fall rescue, follow-master reset); the per-bot stale reset is a fight-end reset.
+(nature resistance, aspect hold, fall rescue, follow-master reset); the per-bot stale reset runs at fight end.
 
-**Rosters.** From window 34 every pool carries all eleven professions at 450 with their perks and enchants: compare
-only windows from 35 on. Tanks: A paladin + DK, B warrior + bear, C paladin + bear. Healers: A holy paladin, disc,
+**Rosters.** Every pool carries all eleven professions at 450 with their perks from window 34: compare windows from
+35 on. Tanks: A paladin + DK, B warrior + bear, C paladin + bear. Healers: A holy paladin, disc,
 resto shaman, resto druid; B holy paladin, disc, resto shaman, holy priest; C disc, resto shaman, holy priest, resto
 druid (four at 25, user). Every design has an enhancement shaman (Feral Spirit).
 
-**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w68 none counted).
+**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w69 none counted).
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second on a
-tank grows (1 + 0.15 n)², n +1 every 15 s): the raid takes ~65-69 points of his health by +140 s (w68 A 68.7, B
-64.6, C 68.3; w67 70.8, 65.0, 66.0), so a kill needs ~+190-200 s, and the tanks fall first: first tank death p50 A
-+179, B +119, C +120 (w67 +154, +121, +167). In B and C the bear falls first in 11 of 13 hard pulls (+115-122 s):
-held, it takes 5.8-6.1k/s of his melee (0.48 landed swings/s, no parry or block) against warrior 3.9k, paladin
-4.1-4.9k, DK 6.2k (with Death Strike). w68's 19 first tank deaths: his melee 14, Unbalancing Strike 2, one each
-Frostbolt, Blizzard, Lightning Charge. With the holder under 50% (+15 s to the first tank death) healers cast 48% on
-him and 19% dispels (B 26%, holy paladins 44%): R45 targets this. After the tanks his melee kills the raid. Deaths
-before the first tank death, w68's 22 hard pulls (w67's 28): Chain Lightning 16 (35), Lightning Charge 11 (12),
-Blizzard 6 (5), Volley 4 (12), Thorim melee 3 (4), Frostbolt 3 (3), Unbalancing Strike 1, Whirlwind 1. Normal mode:
-kills with 0-3 deaths.
+tank grows (1 + 0.15 n)², n +1 every 15 s): the raid takes ~65-69 points of his health by +140 s (w69 A 68.0, B
+68.0, C 64.9; w68 68.7, 64.6, 68.3), so a kill needs ~+190-200 s, and the tanks fall first: first tank death p50 A
++138 (3 pulls none), B +154, C +142 (w68 +179, +119, +120). The bear falls first in 14 of 17 B/C hard pulls, now at
++110-191 s, p50 +153 (w68 11 of 13 at +115-122), taking ~6k/s of his melee held (no parry or block; warrior 3.9k,
+paladin 4.1-4.9k). Revived tanks (soulstone 0.3-0.5 s after death, or Rebirth) swapped back in
+under 50% 17 times in w69's 27 hard pulls, 13 dead within 3 s (R46). After the tanks his melee kills the raid.
+Deaths before the first tank death, w69's 27 hard pulls (w68's 22): Chain Lightning 30 (16), Lightning Charge 12
+(11), Volley 9 (4), Blizzard 7 (6), Thorim melee 4 (3), Dark Rune Champion 3, Unbalancing Strike 1, Frostbolt 1 (3).
+Normal mode: kills with 0-6 deaths.
 
-**Compositions** (w68, build 1c6935688 with R44; one pull per pool; unstarved). Hard mode in 22, normal in 8 (A
-uld10; B uld11, uld26; C uld3, uld15, uld18, uld24, uld27), all kills. Hard-mode kills: A 6 (uld1 2, uld4 0, uld7 0,
-uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3). Wipes: A uld22, uld25, uld28
-(7.2-25.8% left); B all eight (6.0-37.8%); C uld6, uld12, uld21 (0.5-21.9%).
+**Compositions** (w69 job 1, build e682fdec3 with R45; one pull per pool; unstarved; job 2 on the same build
+pending). Hard mode in 27, normal in 3 (B uld26; C uld12, uld18), all kills. Hard-mode kills A 8 (the done rule
+met), B 3, C 3 (w68 6, 0, 2; per pool in Round 46). Wipes: A uld19, uld25 (3.2%, 28.8% left); B uld5, uld8, uld11,
+uld20, uld23, uld29 (6.2-25.5%); C uld3, uld6, uld15, uld24, uld27 (1.2-40.0%).
 
-**Open failures, ranked** (w68):
-1. The race: tank attrition under the stack ramp; the bear falls first in B and C (B 0 hard kills three builds
-   running). Healer dispels with the holder low (R45); the bear's intake is Q1.
-2. Late gauntlet: 8 of 30 normal (C 5; w67 2). Corridor pack 2 engaged to the Colossus engaged 30-50 s in C's normal
-   pulls against 19-26 s in its hard ones.
-3. Chain Lightning 16 before the first tank death.
-4. Lightning Charge 11 before the first tank death; 15 of 22 camp shelter hits were slowed.
-5. Late pickups after a phase 2 flag on a non-tank (w66: uld1 +13.8 s, uld20 +9.4, uld19 +8.3, uld6 +7.5).
-6. Blizzard 6, Volley 4, Frostbolt 3 before the first tank death.
-7. Phase 1 (w68, all pulls): Runic Smash 4, Smash 3, Cleave 2, Mortal Strike 2.
-8. Blizzard on the tanks (4.9 M before the first tank death in 22 pulls; the user keeps the waiting tank there);
-   priest wand shots while he is on a tank (262 in 22 pulls); self-res into hazards (shared res code); a healthstone
-   use stops a walking bot (`UseItemAction` StopMoving, shared).
+**Open failures, ranked** (w69):
+1. The race: tank attrition under the stack ramp, the bear first in B and C; revived tanks swapped back in (R46).
+2. Chain Lightning 30 before the first tank death (w68 16), 70 in all, 38 of them inside the seed's own group; camp
+   chains of 4-8 camp hops.
+3. Lightning Charge 12 before the first tank death; camp shelter walkers hit 36, 26 slowed (w68 22, 15): no healer
+   cleanses the slows since R45.
+4. Pickups off a non-tank by a revived tank under 50% (22 in 27 hard pulls, 9 dead within 3 s; no floor).
+5. Late gauntlet: 3 of 30 normal (w68 8).
+6. Volley 9, Blizzard 7, Frostbolt 1 before the first tank death.
+7. Phase 1 (w69, all pulls): Cleave 4, Smash 2.
+8. Blizzard on the tanks (the user keeps the waiting tank there); priest wand shots while he is on a tank; shared
+   code: self-res into hazards, a healthstone use stopping a walk (`UseItemAction`).
 
 **Fixes in place** (round: fix — verdict):
 - R1-R14: no DPS pick before Thorim is in combat; arena anchors once he is (user); lever from touching distance,
@@ -101,9 +100,10 @@ uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3)
 - R42: the bot he is on steps for a stale cannot-reach flag — held.
 - R43: a camp bot's Frost Nova walk back waits for the chain when it would land mid-walk across another group's
   jump — held.
-- R44: healers put the holder first in the 3 s before each strike from +85 s (user) — held (w68 strike kills 5 of 92
-  against 15 of 121, casts aimed at him 44% against 27%).
-- R45: bot healers hold their magic dispels through phase 2 (`thorim healer dispel hold`) — pending.
+- R44: healers put the holder first in the 3 s before each strike from +85 s (user) — held.
+- R45: bot healers hold magic dispels in phase 2 (`thorim healer dispel hold`) — held (healer dispels 943 → 0, casts
+  on a holder under 50% 48 → 59%, first tank death B +119 → +154, C +120 → +142).
+- R46: a strike swap needs a taker at 50%+ (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`, `thorim.swaphold`) — pending.
 
 **Tried and rejected:**
 - Balcony runner: the user ruled it out (phase 2 with the squad deep in the corridor).
@@ -114,9 +114,9 @@ uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3)
 - Moving the tank anchor east: breaks 11 of 18 camp points (boss doc).
 - A 10-20 yd lookahead of the bunny's walk instead of all of it (R22).
 - A body-clearance first pass for the camp cone step: saved 4 of 16 dying walkers against 6 (R23).
-- The chain wait without a reach guard or with a fixed 1.5 s cap (R26 replay).
-- The ring step kept on its own side of the bunny's path; a 10 yd ring lookahead (R27 replays).
-- The ring chain wait also from a spot already in another group's jump (R29 replay).
+- Replayed: the chain wait without a reach guard or with a fixed 1.5 s cap (R26); the ring step kept on its own
+  side of the bunny's path, a 10 yd ring lookahead (R27); the ring chain wait from a spot already in another group's
+  jump (R29).
 - Kicking Sif's Frostbolt: she is `UNIT_FLAG_NOT_SELECTABLE` (R34).
 - A Blizzard step inside his melee reach: no such point clears the zones and the other slots (R34 geometry).
 - Holding `reach melee` for the ring (R34): drift and slot-to-slot chain deaths unchanged (R35).
@@ -125,16 +125,14 @@ uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3)
 **User answers in force:**
 - 2026-11-22: hold the arena group at the drop until Thorim is in combat; off-tank spot (2107.25, −252.65), only the
   waiting tank stands there.
-- 2026-11-23: no balcony runner, make the gauntlet clear faster; the gauntlet tank waits at the lever and pulls the
-  Colossus from his 30 yd stop; the Giant is walked down to ~15 yd of the add fight; one more lane waypoint near
-  y −360.
+- 2026-11-23: no balcony runner, a faster gauntlet clear: the gauntlet tank waits at the lever and pulls the Colossus
+  from his 30 yd stop, the Giant walked down to ~15 yd of the add fight, one more lane waypoint near y −360.
 - 2026-11-24: covered ring melee step out of Blizzard and walk back, `avoid aoe` off ring melee; the waiting tank
   does not step out of Blizzard.
 - Bot tanks spend defensives from their class triggers only.
 - 2026-11-25: camp walks for orb 1 or 2 past another slot's body wait for the chain (R26); ring walks and steps under
   the lit orb ending in another group's jump wait for the cast (R29; R33 moves the cap to the predicted cast).
-- 2026-11-26 (answered twice): no fifth healer; keep 4 healers. Don't ask about a fifth healer again unless something
-  new changes the picture.
+- 2026-11-26 (answered twice): keep 4 healers, no fifth; don't ask again unless something new changes the picture.
 - 2026-11-27: the ring's side slots at anchor ±105°; camp and healers within 16 yd of Sif's landing walk to 16+ yd
   before her Frost Nova, ring melee and tanks stay.
 - 2026-11-28: the waiting tank holds only its auto-attack on Thorim until its taunt lands (R39-R40).
@@ -142,77 +140,76 @@ uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3)
 - 2026-11-28 (replaces 2026-11-24's "no end condition"): polished at 8 of 10 hard-mode kills per composition on one
   build, whatever the deaths (`thorim.py --summary` decides hard mode).
 - 2026-11-29 (R43 Q1, yes): healers put the tank holding Thorim first for ~3 s before each Unbalancing Strike, from
-  the +88 s strike on as asked (R44).
-
-- 2026-11-29 (R45 Q1, yes): keep the bear on Thorim through window 69; swap B's and C's Thorim tank to the
-  third tank (B prot paladin, C blood DK) only if the bear still dies first by ~+120 s.
+  the +88 s strike on (R44).
+- 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank (B prot paladin, C
+  blood DK) only if the bear still dies first by ~+120 s. Judged on w69 job 1 (R46): not met, the bear stays.
 
 **Open questions:** None.
 
-## Round 45 (window 68: build 1c6935688 with R44; window 67: build e2c25d67a with R43)
+## Round 46 (window 69 job 1: build e682fdec3 with R45; window 68: build 1c6935688 with R44)
 
-**Data:** `window68-thorim.md` (session scratchpad `window68/window68/`); its 30 counted traces (epochs
-1795936890-1795938109; the 18 voided by the 07:21:14 UTC freeze ignored) with `--summary`, `--strikes`,
-`--shelters`, `--gauntlet` and the new `--holderheals`; scratch in the session scratchpad `thorim_r45/` (tank
-intake by class, healer casts by spell and target, auras the dispels removed, roots against Blizzard ticks,
-corridor packs).
+**Data:** `window69-thorim-25n-job1.md` (session scratchpad `window69/window69/`); its 30 counted traces (epochs
+1795942521-1795942564) with `--summary`, `--chains`, `--frostnova`, `--holderheals`, `--shelters` and the new
+`--takes`; scratch in the session scratchpad `thorim_r46/` (first tank death by class, tank casts, revivals and
+re-takes, health at +140 s). Job 2 (extra pulls on this build) was not in.
 
-**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 6, B 0, C 2 of 10. Not polished. Stuck: no failure
-picked three rounds running (R43 walk-back chains, R44 strikes, R45 healer dispels); R44 and R45 both work the race,
-so a third race round with tank attrition unchanged reads as stuck.
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 8, B 3, C 3 of 10: A meets it, not polished. Stuck:
+the race is picked a third round running (R44 strikes, R45 dispels, R46 swaps), each a different defect and tank
+attrition moved (B first tank death +119 → +154); R47 reads stuck if it picks the race with tank deaths unchanged.
 
-**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
-A: uld1 kill 2 (none), uld4 kill 0 (none), uld7 kill 0 (none), uld10 normal kill 0, uld13 kill 3 (+167), uld16 kill
-2 (+170), uld19 kill 18 (+191), uld22 wipe 32 (+179), uld25 wipe 31 (+165), uld28 wipe 33 (+121).
-B: uld2 wipe 30 (+154), uld5 wipe 30 (+67), uld8 wipe 30 (+138), uld11 normal kill 0, uld14 wipe 31 (+118), uld17
-wipe 29 (+119), uld20 wipe 31 (+82), uld23 wipe 31 (+138), uld26 normal kill 1, uld29 wipe 29 (+118).
-C: uld3 normal kill 0, uld6 wipe 32 (+116, 0.5% left), uld9 kill 3 (+196), uld12 wipe 32 (+122), uld15 normal kill
-0, uld18 normal kill 3, uld21 wipe 31 (+120), uld24 normal kill 1, uld27 normal kill 1, uld30 kill 7 (+115).
-Deaths: before the first tank death as in State; then the tanks (his melee 14 of 19 first deaths), then his melee on
-the raid.
+**R45 Q1 judged:** the bear is the first tank to die in B 6 of 9 hard pulls (+136.1-190.8; the warrior in 3,
++121.7-192.7) and C 8 of 8 (+110.0-188.9, 3 by +120): 14 of 17, p50 +153 s, against w68's 11 of 13 at +115-122.
+Not "by ~+120 s", so the bear stays. If job 2's pulls show it back near +120 s, the answer's swap applies.
 
-**R44 verdict** (`--strikes`, hard pulls, strikes on tanks from +85 s): 92, killed 5 (A 1 of 44, B 2 of 26, C 2 of
-22; w67 6 of 52, 6 of 26, 3 of 43); the struck at the hit p50 100% (w67 92%); healer casts in the 3 s before aimed
-at him 846 of 1933, 44% (w67 27%); strike heal on p50 4 healers; strike first tank deaths 2 of 19 (w67 6 of 28).
-Held.
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death, health left on a wipe):
+A: uld1 kill 3 (none), uld4 kill 21 (+164), uld7 kill 3 (none), uld10 kill 3 (+187), uld13 kill 9 (none), uld16 kill
+3 (+138), uld19 wipe 32 (+199, 3.2%), uld22 kill 2 (+119), uld25 wipe 33 (+136, 28.8%), uld28 kill 3 (+68, strike).
+B: uld2 kill 9 (+191), uld5 wipe 30 (+154, 25.5%), uld8 wipe 31 (+152, 6.2%), uld11 wipe 30 (+157, 7.3%), uld14 kill
+6 (+183), uld17 kill 3 (+136), uld20 wipe 30 (+138, 15.7%), uld23 wipe 31 (+193, 9.8%), uld26 normal kill 0, uld29
+wipe 31 (+122, 10.2%).
+C: uld3 wipe 32 (+179, 3.9%), uld6 wipe 32 (+118, 1.2%), uld9 kill 9 (+189), uld12 normal kill 1, uld15 wipe 32
+(+146, 35.8%), uld18 normal kill 6, uld21 kill 23 (+154), uld24 wipe 32 (+110, 40.0%), uld27 wipe 31 (+137, 21.9%),
+uld30 kill 5 (+117).
+Deaths: before the first tank death as in State; then the tanks, then his melee on the raid (338 Thorim melee deaths
+in all 30).
 
-**Failure picked: the race, tanks dying to his melee (14 of 19 first tank deaths).** In the 6 s before each first
-tank death healers cast 343 times: 71 dispels (the holy paladins 35 of their 70), 12 wand shots. From +15 s to the
-first tank death with the holder under 50%, 854 healer casts: 407 on him (48%), 160 dispels (19%; B 26%), 12 wand;
-the holy paladins 81 Cleanses of 185 casts against 58 on him. Root cause: the class dispel nodes outrank every heal
-(`GenericPaladinStrategy.cpp:53-56` Cleanse at `ACTION_DISPEL` + 1/2, `GenericPriestStrategy.cpp:44-46` Dispel
-Magic 40-41; critical heals 30, R44's strike heal 42), and Sif's Volley keeps a Magic debuff on someone: the 943
-healer dispels (22 hard pulls, phase 2 to the first tank death) removed Volley 695, Frost Nova 159, Frostbolt 46
-(aura removals within 0.7 s). Volley and Frostbolt are 4 s slows, Frost Nova a 6 s root; rooted ring melee took no
-Blizzard tick in 293 roots, and the camp steps out of Nova (R37). uld29 (`603_30`, +117.7 s): bear Uleeab 88% →
-38% → 22% → 4% over 6 s; holy paladin Uleeac cast Cleanse 5 times, holy priest Uleeaf a potion, two Dispel Magics,
-Prayer of Healing and a shield on healers, disc Uleead 2 casts on him and a wand shot. A bug: the strategy puts the
-healers on the holder (R44, the user's), and Cleanse beats even its strike heal.
+**R45 verdict** (hard pulls): healer Cleanse and Dispel Magic in phase 2 0 in all 27 (w68 943 in 22), `thorim healer
+dispel hold` vetoes 16-72 a pull; damage dealers and tanks still dispel (31-78 a pull). From +15 s to the first tank
+death with the holder under 50%, healer casts on him 565 of 961, 59% (w68 48%); aimed at him in the 3 s before
+strikes from +85 s 1089 of 2310, 47% (44%). First tank death p50 A +138 (3 pulls none), B +154, C +142 (w68 +179,
++119, +120); hard kills A 6 → 8, B 0 → 3, C 2 → 3. Lightning Charge before the first tank death 12 (11); camp shelter
+walkers hit 36, 26 slowed (22, 15), the cost of no slow cleanses. Held.
 
-**Fix** (Thorim files only): `thorim healer dispel hold`, a `Block` in `ThorimDefinition.cpp` on `cleanse`,
-`cleanse magic on party`, `dispel magic` and `dispel magic on party` for the Heal role while `ThorimPhase2Active`.
-Damage dealers and tanks still dispel (shadow priests 394, rets 317, prot paladins 83 casts in the 22 pulls), so a
-walker can be freed. 10 and 25, both modes (normal mode has nothing to dispel in phase 2); a real player healer is
-untouched, a real player holder healed the same. Reader `--holderheals` and a `holder casts` line in `--phase2`
-(the summary), with tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers".
+**Failure picked: the race, revived tanks swapped back in under 50%.** When a tank dies the other picks him up still
+carrying its last Unbalancing Strike; the dead one loses its own, so once a soulstone (its own, 0.3-0.5 s after the
+death) or Rebirth brings it back on the tank spot at 12-35%, `IsThorimStrikeSwapDue` (`ThorimTanks.cpp:292-329`: the
+holder carries 62130, the bot doesn't, within 8 yd of the tank spot) is due at once and it taunts. `--takes` over
+the 27 hard pulls: 246 strike swaps, 17 by a taker under 50% (A 3, B 8, C 6), 16 of them within 10 s of the taker's
+own death and 14 on a strike 2+ s old; 13 of those takers died within 3 s (229 swaps at 50%+: 5). uld11 (`603_10`):
+bear Uldfab dies +157.4, warrior Uldfaa (100%, struck 12.1 s before) picks him up +157.5, the bear soulstones +157.7
+at 14%, `thorim unbalancing strike swap action` +158.2, Growl +159.0 at 19%, dead +159.3; the warrior then held alone
+to +181.0 and the raid wiped at 7.3%. uld20 (`603_19`): the warrior soulstoned at 12% and swapped 0.6 s later off a
+bear at 100%, dead +139.1. A bug: the swap exists to take him off a struck tank, not to hand him to one his next swing
+kills; each case spends the res and a taunt and puts him back on the struck tank or the raid. Pickups off a non-tank
+under 50% (22, 9 dead within 3 s) are left alone: the other choice is his swing on a non-tank.
 
-**Next window should show** (hard pulls; `--holderheals`, the summary's `holder casts` line): healer dispels in
-phase 2 near 0, `thorim healer dispel hold` veto rows in every hard pull; with the holder under 50%, casts on him
-above w68's 48% (407 of 854); casts aimed at him before strikes above 44%; the first tank death later than A +179,
-B +119, C +120. Watch Lightning Charge before the first tank death (11) and slowed shelter hits (15 of 22): healers
-no longer clear walkers' slows.
+**Fix** (Thorim files only): `ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT` 50 (`ThorimTanks.h`); `IsThorimStrikeSwapDue`
+is false while the taker is under it, so the struck holder keeps him until the taker is healed past 50%, and the
+swap goes out then if the holder still carries the strike. Probe `thorim.swaphold` (`low` / `due`, derived in that
+helper). 10 and 25, both modes (normal mode strikes too); the trigger runs for bot tanks only, so a real player tank
+is never held and a bot taker behind a real player holder waits the same. Reader `--takes` and a `tank takes` line in
+`--phase2` (the summary), with tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers".
 
-**Seen, not picked:** the late gauntlet (8 normal, C 5; Touch of Dominion to phase 2 152-184 s; corridor pack 2
-engaged to the Colossus engaged 30-50 s in C's normal pulls, 19-26 s in its hard ones, lever to pack 2 alike); the
-bear's intake (Q1); priest wand shots while he is on a tank (262, 12 with the holder under 50%).
+**Next window should show** (hard pulls; `--takes`, the summary's `tank takes` line): swaps by a taker under 50% near
+0 (w69 17, 13 dead within 3 s) and `swaps held for the taker's health` in pulls with a revived tank; a revived tank's
+next take at 50%+ and living past 3 s; tank deaths per pull lower and the wipes' health left lower (w69 B 6.2-25.5%,
+C 1.2-40.0%); B and C hard kills above 3. Watch strikes on a holder kept through a held swap (`--strikes`): no more
+strike kills than w69's 0 of 109 from +85 s.
 
-**Questions:**
-- **Q1. Should Thorim take B's and C's third tank instead of the bear?** In B and C the bear is the first tank to die
-  in 11 of 13 hard-mode pulls, at +115-122 s, while A's paladin and DK last to +165-191 s: with no parry or block it
-  takes ~6k/s of his melee against the warrior's 3.9k and the paladin's 4.1-4.9k, and B has had no hard-mode kill
-  in three builds. Taking the roster's third tank for this boss (B: prot paladin beside the warrior; C: blood DK
-  beside the paladin) would likely bring B and C near A, but Thorim would stop being tested with a bear tank.
-  Recommended: not yet. Keep the bear through window 69 to see what R45's healing does, and swap only if the bear
-  still falls first by ~+120 s.
+**Seen, not picked:** Chain Lightning 30 before the first tank death (w68 16) and 38 of its 70 deaths inside the
+seed's own group, camp chains of 4-8 hops (uld19 +192.6 s camp ×8, 4 dead; uld13 +132.5 s camp ×5, 3 dead); pickups
+off a non-tank by a revived tank under 50%; slowed shelter hits up (above).
 
-**Shared code touched:** none (Thorim definition, the Thorim reader and its test, the boss doc).
+**Questions:** none.
+
+**Shared code touched:** none (Thorim tanks job, the Thorim reader and its test, the boss doc).
