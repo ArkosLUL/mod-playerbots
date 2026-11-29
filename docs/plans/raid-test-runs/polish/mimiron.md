@@ -133,7 +133,10 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - Q15: under Firefighter healer priests hold Hymn of Hope and their second Shadowfiend for P4.
 - Q16: each clump's second-bomb escape kept 30-90° off VX-001's back on its own side, 60° apart (r32).
 
-**Open questions.** Q19 (r37): who holds the 10-man P3 Junk Bots.
+- Q19 (b) (2026-11-29): at 10-man the main tank taunts each P3 Junk Bot not on him and holds the pile at the
+  room centre, where melee cleave it and the ranged keep the Assault Bots.
+
+**Open questions.** None.
 
 **Stuck watch.** The P2 storm is stuck at both sizes (r26-r36): no P2 code without a user waiver. P4
 Hand Pulse: one more pick with it still first calls stuck. Water Spray was picked r5, r10, r25 and r37,

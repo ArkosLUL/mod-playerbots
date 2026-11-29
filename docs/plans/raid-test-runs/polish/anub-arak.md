@@ -190,10 +190,15 @@ r18 as stuns, since kicks can't stop Submerge. Q13 (a) (2026-11-29, built r20):
 while he is down in heroic, a scarab's victim within 10 yd of the gather stands,
 one outside walks to it, and gathered melee may step into reach of a scarab
 within 10 yd of the gather; this sets aside "the victim walks away" for the
-heroic submerge only, phase 1 and normal keep the kite.
+heroic submerge only, phase 1 and normal keep the kite. Q14 (2026-11-29,
+yes): in the heroic submerge the first two melee of each side's `anub.dside`
+group walk to their side's focus while a burrower of their side is held, stay
+until their side has none, then walk back; the rest keep the scarabs. Q15
+(2026-11-29, yes, a stuck waiver inside Q9's span): heroic side tanks keep
+their 120 s+ defensives at 50%+ health through phase 3 too, as the main tank's
+r6 rule does.
 
-**Open questions.** Q14 (melee on the late wave in the submerge) and Q15 (the
-side tank keep through phase 3, a stuck waiver), round 21.
+**Open questions.** None.
 
 ## Round 21 (build f3e80e652, window 70, question only)
 
