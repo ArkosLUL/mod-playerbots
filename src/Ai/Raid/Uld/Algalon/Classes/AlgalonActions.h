@@ -131,6 +131,9 @@ public:
 
     AlgalonCosmicSmashAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
     bool Execute(Event event) override;
+
+private:
+    Position _walk;
 };
 
 class AlgalonLeaveBlackHoleAction : public MovementAction

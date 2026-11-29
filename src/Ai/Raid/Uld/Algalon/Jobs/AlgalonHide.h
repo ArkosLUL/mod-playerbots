@@ -39,6 +39,7 @@ void AlgalonBoostHideRun(Player* bot, float walk);
 bool GetAlgalonShelter(Player* bot, Position& shelter);
 bool AlgalonHideRoute(Player* bot, Position const& shelter, Position& next);
 bool AlgalonHiderInCast(Player* bot);
+bool AlgalonWalkMeetsSmash(Player* bot, Position const& to);
 }
 
 #endif

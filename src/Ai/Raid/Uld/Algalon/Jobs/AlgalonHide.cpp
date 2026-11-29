@@ -592,4 +592,18 @@ bool AlgalonHiderInCast(Player* bot)
 {
     return AlgalonBigBangLatched(bot) && !IsAlgalonPhased(bot) && !AlgalonStaysOut(bot);
 }
+
+bool AlgalonWalkMeetsSmash(Player* bot, Position const& to)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    if (!state || state->markers.empty())
+        return false;
+
+    bool const hole = std::any_of(state->holes.begin(), state->holes.end(), [&to](AlgalonScanUnit const& candidate)
+                                  { return candidate.position.GetExactDist2d(to) <= 0.5f; });
+    float const length = bot->GetExactDist2d(to);
+    float const walk = hole ? std::max(0.0f, length - ULDUAR_ALGALON_SHELTER_IN_RADIUS) : length;
+    return SmashAcrossPath(*state, bot->GetPosition(), to, walk, 0, HideWalkMs(*state, bot, walk),
+                           hole ? ULDUAR_ALGALON_FIELD_PULSE_MS : 0, getMSTime()) != nullptr;
+}
 }

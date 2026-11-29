@@ -2245,3 +2245,62 @@ worse than 3/2/1 outside the tanks and 6/0/0 by tanks.
 
 **Not picked.** Tank deaths and the loose cascade (342 of 536; Q2 stands). Berserk (stuck): 5 wipes. Cast star
 explosions (stuck). The handler's constellation eating the raid's only hole before Big Bang 1 (uld17, lead).
+
+## Round 32 (2026-11-29, window 68 build 1c6935688: round 31)
+
+**Data.** `window68-algalon.md`; every w68 pull's `--deaths`, `--segments`, `--phases`, `--caughtout`,
+`--pairhole`, `--holes`, `--verdict`, `--bigbang`, `--stars`, `--collateral`, `--constellations`; w67's `--holes`;
+`--tankheal` on uld19, `--darkmatter` on uld9; per-tick timelines of each raid hole's eater, its line to the
+handler and the handler's `algalon.kite` on uld26, uld7, uld8, uld13, uld28 and uld30; splash casts against star
+positions on uld12.
+
+Deaths per pull: State's compositions table; totals in State's open failures.
+
+**Stop rules.** Not polished: kills B 4, C 6 of 10 (A 8 meets the 8-of-10-kills rule). Berserk stuck (r17, r21,
+r22); the under-star cast and after-hit failures stuck (r13, r20, r25, r26; Q9 spent on r28). r32's pick is new.
+
+**Verdict on round 31: held** in A, B and C. `--caughtout`: swap tanks or the handler on `noshelter` beside another
+bot's own hole 0 (w67 9, 5 hit, 2 dead); on `noshelter` with a hole within 30 yd 12 (17; A 5, B 0, C 7); own holes
+90 given, 83 in by the hit (84, 82); holes shared by chased bots 11 (10), 2 left out (uld7 Big Bang 2, uld13 Big
+Bang 1); closed on bound bots by chased bots outside the tanks 3/1/1 (3/2/1), by tanks 3/1/0 (6/0/0). uld13's
+left-out tank is a new shape: Uldhad (chased healer) was in hole X at hit − 3.5 s, Uldham was given X as its own
+at − 3.4, and Uldhad's constellation closed it at − 2.5 with Uldham 6 yd off (dead): a chased bot already inside
+no longer binds its hole (lead).
+
+**Picked: raid holes eaten by the handler's own constellations** (failure 4), w68 uld26's wipe and w67 uld17's.
+`--holes`: 28 raid holes lost with Big Bang due (w67 38), 7 (21) with the eater's last victim the handler, on
+`taunt` 2 (8), `side` 0 (4), `kept` 1, `gather` 1 (2), `nohole` 1 (1), kite stages 2 (6). uld26 Big Bang 1 (cast
+1:56.068): the raid's only hole (1638.5, −312.3) up since 1:08. At 1:39.757 the handler Ulebab taunted the second
+constellation from a `side` spot whose line cleared the hole by 8.7 yd; at 1:40.257 it left for its slot (1652.8,
+−329.1) on `kept` with both held: their lines to it passed 4.9 and 3.5 yd from the hole, unchanged for 3 s, and
+they flew straight over it (eaten 1:43.757, the second, by then on swap tank Ulebaa, 1:48.071). `urgent` killed
+the next star at 1:54.702 on 20 under the line (3 dead); Big Bang 1's only hole lay 47-73 yd from 15 bots, all
+three tanks hit, 5 dead to the void's DoT, the tanks dead by 3:08, a wipe. Same line, 3.0-5.8 yd for 3-5 s
+before each eat, in uld7 (`taunt`, `stage`), uld8 (`gather`), uld13 (`wait`), uld30 (`taunt`); uld28's (`kept`)
+hole spawned on the lines 1 s before the eat, beyond any fix.
+Root cause (window build): the handler's guards look only at the moment of a taunt (`TauntLine`,
+`AlgalonKiting.cpp:240`, the loose one's line) and at its own distance from a raid hole (`KeepSpot`, :166, 12 yd);
+`HandlerConstellation` (:316) otherwise returns no constellation on `kept`, so `IsAlgalonRaidPositionDue` walks it
+to its slot, and a kite hole's stage and cross legs (`KiteHoleFits`, :90) ignore the raid's holes. The doc's own rule, "nothing it pulls
+crosses the raid's holes", covers the held ones.
+
+**Fix** (`AlgalonKiting.cpp`, `AlgalonActions.cpp`; Algalon only). `KeepSpot` also fires when a low held
+constellation's straight line to the handler passes within 7.5 yd of a raid shelter point (the 60 s reserve's two
+holes, `urgent`'s star), and every keep spot must clear every held line by 9.5 yd; that case (`line`) runs ahead
+of taunting a loose one or kiting. `TauntLine`'s `side` spots must clear every held line, and `KiteHoleFits`
+refuses a kite hole whose stage leg (from the held ones' centre) or cross leg, or for `behind` the loose one's
+line, passes within 7.5 yd of one. A held line leading away from a point never counts (review): uld26's
+eater sat 9.1 yd off the hole at 1:40.5, so no spot could clear it by 9.5 and `line` gave up for both. 10 and
+25 alike (the 10-man handler is the swap tank not holding him); the handler is always a bot, so a human changes
+nothing. Reader: `--holes` counts the eats on the handler's own;
+`line` joins the kite stages; test extended. Doc: `docs/raids/ulduar/algalon.md` "Nothing it pulls crosses the
+raid's holes", the probe list, `--holes`.
+
+**Next window should show.** `--holes` "by the handler's own" near 0 (w68 7, w67 21) and no Big Bang 1 with its
+only hole eaten on the handler; `line` spans in `--constellations`; total raid holes lost under 28. Watch the
+cost: kite runs ending with one eaten (w68 0-7 a pull), Barrage deaths (30), `nohole` time, and the handler
+oscillating between `line` and its slot.
+
+**Not picked.** Tank deaths and the loose cascade (279 of 432; Q2 stands): uld19 lost six tanks from 3:53 with
+both tank healers up (101 k taken in 6 s, 40 k healed). Berserk (stuck): 6 wipes. Cast star explosions (stuck);
+its splash cause, Fire Nova never held, is State's first lead. uld5's pair star after the hit (lead).

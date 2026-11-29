@@ -79,6 +79,8 @@ RESERVED_NAMES = frozenset(RESERVED_IDS.values())
 SOAK_NODES = ("algalon soaker prep action", "algalon soaker rescue action")
 PRIEST_CLASS = (5, "priest")
 SMASH_MOVER = "algalon cosmic smash action"
+HIDE_MOVER = "algalon big bang hide action"
+STALE_HIDE_ROLES = ("wait", "hold", "noshelter")
 # A charge writes a cast row, never a move row. Feral Charge (cat) lands behind its target.
 SPELL_CHARGES = {11578: "charge", 20252: "intercept", 49376: "feral charge - cat", 16979: "feral charge - bear"}
 # What carries a hider off in a Big Bang cast; the names only cover a trace that names no spells.
@@ -4748,6 +4750,22 @@ def wave_rows(trace: Trace, wave: dict) -> list[dict]:
     return sorted(rows, key=lambda row: math.inf if row["at_impact"] is None else row["at_impact"])
 
 
+def stale_hide_holds(trace: Trace, wave: dict) -> dict[int, tuple[int, str]]:
+    roles = holder_spans(trace, "algalon.hide", pull_end(trace))
+    accepted = moves_of(trace)
+    out: dict[int, tuple[int, str]] = {}
+    for rec in trace.of("move"):
+        guid = rec.get("g", 0)
+        if (rec.get("by") != SMASH_MOVER or rec.get("ok") or rec.get("r") != "wait" or guid in out
+                or not wave["seen"] <= rec["t"] <= wave["impact"]):
+            continue
+        role = value_at(roles.get(guid, []), rec["t"])
+        last = next((move for move in reversed(accepted.get(guid, [])) if move["t"] <= rec["t"]), None)
+        if role in STALE_HIDE_ROLES and last and last.get("by") == HIDE_MOVER:
+            out[guid] = (rec["t"], role)
+    return out
+
+
 def charged_in(samples: Samples, wave: dict, guid: int, when: int) -> bool:
     before = to_meteor(wave, position_at(samples, guid, when))
     after = to_meteor(wave, position_at(samples, guid, min(when + CHARGE_LAND_MS, wave["impact"])))
@@ -4771,6 +4789,7 @@ def show_smash(trace: Trace) -> None:
     show_absent(trace, "algalon.dodge")
 
     by_band: dict[str, list[int]] = collections.defaultdict(list)
+    stale_total = stale_inside = 0
     for wave in waves:
         print(f"  wave {clock(wave['seen'])}: {len(wave['meteors'])} meteor(s), impact {clock(wave['impact'])}"
               f" (+{(wave['impact'] - wave['seen']) / 1000:.1f} s)")
@@ -4786,6 +4805,17 @@ def show_smash(trace: Trace) -> None:
                   f" {impact:>9} {row['damage']:8,}  {row['back'] or '-'}")
             if row["damage"] and row["at_impact"] is not None:
                 by_band[band(row["at_impact"])].append(row["damage"])
+        held = stale_hide_holds(trace, wave)
+        if held:
+            at = {row["guid"]: row["at_impact"] for row in rows}
+            print("      dodge refused behind a hide walk no longer run: " + ", ".join(
+                f"{trace.name(guid)} {clock(when)} ({role}, "
+                + ("-" if at.get(guid) is None else f"{at[guid]:.1f} yd at the impact") + ")"
+                for guid, (when, role) in sorted(held.items(), key=lambda item: item[1][0])))
+            stale_total += len(held)
+            stale_inside += sum(1 for guid in held if at.get(guid) is not None and at[guid] < SMASH_INSIDE_YD)
+    print(f"  dodges refused behind a hide walk no longer run: {stale_total}, {stale_inside} of them inside"
+          f" {SMASH_INSIDE_YD:.0f} yd at the impact")
     if by_band:
         print("  damage by distance at the impact: " + ", ".join(
             f"{name} {len(by_band[name])} x {sum(by_band[name]):,}" for _, name in SMASH_BANDS if by_band[name]))
