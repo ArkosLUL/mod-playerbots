@@ -10,6 +10,7 @@
 #include "PlayerbotAI.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
+#include "SartharionTsunami.h"
 #include "Unit.h"
 
 namespace OsSartharion
@@ -29,7 +30,10 @@ bool SartharionBurstWindowOpen(Player* bot)
 bool MainTankCooldownWindowOpen(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
-    return (state && state->tankCooldownWindowOpen) || bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT;
+    if ((state && state->tankCooldownWindowOpen) || bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
+        return true;
+
+    return (!ShadronGone(bot) || !VesperonGone(bot)) && MainTankSplit(bot);
 }
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)

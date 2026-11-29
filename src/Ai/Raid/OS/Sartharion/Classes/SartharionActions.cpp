@@ -64,8 +64,8 @@ bool SartharionHoldAction::IssueMove(float x, float y, MovementPriority priority
 
 bool SartharionTsunamiCorridorAction::Execute(Event /*event*/)
 {
-    float const x = PlayerbotAI::IsMainTank(bot) ? TankHoldX(bot) : bot->GetPositionX();
-    return MoveToClamped(x, SafeCorridorY(bot), CORRIDOR_ARRIVAL_TOLERANCE, MovementPriority::MOVEMENT_FORCED);
+    return MoveToClamped(CorridorHoldX(bot), SafeCorridorY(bot), CORRIDOR_ARRIVAL_TOLERANCE,
+                         MovementPriority::MOVEMENT_FORCED);
 }
 
 bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
@@ -228,7 +228,7 @@ bool SartharionRaidHoldAction::Execute(Event /*event*/)
     float const corridorY = SafeCorridorY(bot);
 
     if (std::abs(bot->GetPositionY() - corridorY) > CORRIDOR_ARRIVAL_TOLERANCE)
-        return MoveToClamped(bot->GetPositionX(), corridorY);
+        return MoveToClamped(CorridorHoldX(bot), corridorY);
 
     if (ClassifyTsunamiWave(bot) != TsunamiWave::None)
         return false;

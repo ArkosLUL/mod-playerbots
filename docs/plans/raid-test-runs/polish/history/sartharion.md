@@ -55,3 +55,77 @@ realm call ended; `os.opener` flips only at the pull; Shadron dead well before V
 
 **Same pattern elsewhere:** `Drakes/Classes/DrakesActions.cpp:67-68` walks to the same ring (drake
 lanes own it).
+
+## Round 2 (window 81, build after 67df0b13c)
+
+Read `window81-sartharion.md` (session scratchpad `window81/window81/`) and all 29 traces with the
+reader (`--windows --offtank --portal --loose`, then the new sections), `postmortem.py --death`,
+`--probes`, `--threat 28860` and scratch scans of snapshots, `dmg`, `heal` and `cast` rows.
+
+**Deaths by mechanic:** Flame Breath 220, his melee 211, Cleave 85, Shadow Breath 39, Twilight
+Shift 36, Vesperon 18, Shadron 14, Tenebron 10, Lava Blaze 10. Per pull: the main tank dies (first
+death median ~2:30, 0:59 to 9:36), the rest of the raid within 20-60 s of it; early 2-4 dead to
+Tenebron at ~0:50 in 12 pulls; a healer at 0:02 in 6.
+
+**r1 verdict:** both fixes confirmed (State). Entry walks over 3 s remain (3-15 s, waves and fissure
+steps on the way); the "never in" ones are walks a realm call or the wipe ended.
+
+**Picked: the wipe chain.** `--tankheal` on every pull: 21 of 23 first main-tank deaths with every
+healer on the platform out of range (os11 0:58.9 nearest 47 yd; os28 1:45.4 45 yd; os5 1:39.5
+47 yd), 17 inside a wave. In the 10 s before each death he took 29-78k and got 4-47k effective
+healing. Between waves he is 35 yd from the line, but the line drifts:
+in os22 three fissures stepped every healer east to X 3256-3266 (`sartharion avoid twilight fissure`
+moves at 60.5, 83.2, 93.7 s), 41-65 yd from him, and `SartharionRaidHoldAction` keeps X while a
+wave is up and while the spent fissure still stands. Root cause is the layout: plan change, Q1.
+
+**Fixed: area taunts.** `--loose` now counts any target but the main tank. os28 1:26.613 the
+off-tank (warrior, on Shadron) cast Challenging Shout; Sartharion switched to him at
+1:28.65, faced 90°, and his Flame Breath (cast 1:27.37) killed 13 on the raid line at 1:29.37. The
+same in os16 (1:53), os22 (1:21, 1:25) and os3 (bear, Challenging Roar 1:20, 1:22). Cause:
+`SartharionOffTankBossMultiplier` zeroes a Taunt-family action only when its target is the boss,
+and an area taunt targets the bot's own target; Challenging Shout 1161 and Roar 5209 hit within
+10 yd plus the caster's leeway (`Spell.cpp:1401`, `GetLeewayBonusRadius` 2.66 yd for any player
+at run speed, moving or not) plus the enemy's combat reach (`effectiveRange += GetCombatReach()`),
+30.66 yd for him. Shouts from Shadron's spot landed at 30.47 (os22) and 30.51 yd (os28) and missed
+at 30.77 (os1) and 30.79 (os4). Fix (`SartharionMultipliers.cpp`): for an assist tank on the
+platform the two shouts are zeroed within 10 + leeway + his reach + 2 yd of him (the lane's first
+cut left the leeway out, 30 yd, which missed both 30.5 yd shouts; caught in review), Righteous
+Defense when its ally (`current target`'s victim) is his victim.
+
+**Not picked, independent:** Tenebron's breath (Q2). `--drakebreath`: 67 casts hit someone besides
+the off-tank, 586 hits, 36 killed; Tenebron's first, 0:45-0:51, in 27 of 29 pulls. os3: right
+wave at 45.3 s, the off-tank walks to (3249.85, 535.5), Tenebron lands at ~49 s and follows, breath
+at 50.4 s; at 64.8 s the off-tank leaves for Shadron's spot with Tenebron trailing, and the 1:08
+breath hits the line's west end. `OffTankAnchor` (`SartharionDrakes.cpp:178-196`) keeps the spot's
+X and takes `SafeCorridorY`, the raid's, by design.
+
+**Reader:** `--tankheal` (each main tank death, the `haz` wave live at it, the nearest unshifted
+healer), `--drakebreath` (Shadow Breaths besides the off-tank, his anchor, kills within 500 ms),
+`--loose` off the main tank; all three in `SUMMARY` (os28's summary 2.2 KB). Tests in
+`test_obsidian_sanctum.py`.
+
+**Next window should show:** no stretch in `--loose` on a non-main tank before the main tank dies,
+no Challenging Shout or Roar from an assist tank on the platform within 32.66 yd of him, Shadron's
+spot included (`--vetoes` shows `sartharion
+off-tank boss lock` on them), no raid breath while the main tank holds him. Kill rate will not move
+on this alone: Q1 and Q2 carry the wipes.
+
+**Q1 (plan): keep the main tank healable through waves?** Each wave (~11 s of every 25) puts him on
+his own gap (Y 513 left, 490 right) and the healers on the raid's (551 / 535.5), 47-54 yd apart
+against 40 yd of heal range; 21 of 23 first main-tank deaths had every healer out of range, and
+the raid dies once he does. Options: (a) under a left wave the healers take his gap, Y ~508 at
+X 3240-3250, 20-28 yd from him and outside both of Sartharion's cones; nothing safe reaches his
+right hold, so right waves stay split; (b) he spends a defensive at each split while Shadron or
+Vesperon live, rather than waiting for Shadron at 50%; (c) keep it. (a) leaves the off-tank's drakes
+unhealed for the left waves, so two healers could follow him and the rest stay. Recommended: (a)
+with two healers, plus (b).
+
+**Q2 (plan): move Tenebron's tank spot east?** His spot (3249.85, 563.4) clears neither wave
+pattern, so every wave parks the off-tank at that X on the raid's corridor Y, inside the
+ranged/healer line, and Tenebron's first breath hit the raid in 27 of 29 pulls (394 hits, 29
+killed). Options: (a) move the spot to (3266, 561): it clears the left wave, and the right-wave
+fallback (3266, 535.5) is 9 yd east of the line with the drake breathing south, away from it; (b)
+keep the spot and send only the wave fallback to X 3266; (c) keep it. Recommended: (a), after a
+navprobe check of (3266, 561) (inside the swept 520-566 floor band).
+
+**Shared code touched:** none (Sartharion multiplier, reader, test, docs).

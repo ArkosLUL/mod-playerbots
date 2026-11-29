@@ -28,9 +28,10 @@ Position const TENEBRON_LANDING = {3249.750f, 566.952f, 59.4240f, 0.0f};
 Position const SHADRON_LANDING = {3230.496f, 533.000f, 59.5600f, 0.0f};
 Position const VESPERON_LANDING = {3269.713f, 532.791f, 59.5130f, 0.0f};
 
-Position const TENEBRON_TANK_SPOT = {3249.8467f, 563.38010f, 59.4240f, 0.0f};
+Position const TENEBRON_TANK_SPOT = {3266.0000f, 561.00000f, 58.4800f, 0.0f};
 Position const SHADRON_TANK_SPOT = {3228.9385f, 534.65955f, 59.5600f, 0.0f};
 Position const VESPERON_TANK_SPOT = {3266.0000f, 556.00000f, 59.5130f, 0.0f};
+Position const OFFTANK_IDLE_SPOT = {3249.8467f, 563.38010f, 59.4240f, 0.0f};
 
 Unit* GetSartharion(Player* bot)
 {

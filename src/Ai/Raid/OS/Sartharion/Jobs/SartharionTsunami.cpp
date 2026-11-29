@@ -7,11 +7,13 @@
 #include "SartharionTsunami.h"
 
 #include "Creature.h"
+#include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
+#include "SartharionRealm.h"
 #include "Timer.h"
 
 #include <algorithm>
@@ -19,6 +21,8 @@
 #include <cmath>
 #include <cstdio>
 #include <list>
+#include <utility>
+#include <vector>
 
 namespace OsSartharion
 {
@@ -30,6 +34,23 @@ std::array<int32, 6> const RIGHT_WAVE_Y = {500, 508, 516, 548, 556, 564};
 constexpr float TSUNAMI_LETHAL_HALF_WIDTH = 8.5f;
 constexpr float TSUNAMI_SPENT_SCALE = 0.5f;
 constexpr uint32 TSUNAMI_HAZARD_TTL_MS = 11000;
+
+constexpr std::size_t TANK_GAP_HEALERS = 2;
+constexpr std::array<float, 3> TANK_GAP_YS = {508.0f, 512.0f, 504.0f};
+constexpr std::array<float, 3> TANK_GAP_XS = {3245.0f, 3240.0f, 3250.0f};
+constexpr float TANK_GAP_MIN_X = 3240.0f;
+constexpr float TANK_GAP_MAX_X = 3250.0f;
+constexpr float TANK_GAP_MIN_Y = 504.0f;
+constexpr float TANK_GAP_MAX_Y = 512.0f;
+constexpr float TANK_GAP_TURN_MAX_Y = RAID_CORRIDOR_RIGHT_Y + CORRIDOR_ARRIVAL_TOLERANCE;
+constexpr float TANK_GAP_COMMIT_MAX_Y = 532.0f;
+
+struct TankGap
+{
+    bool taken = false;
+    float x = 0.0f;
+    float y = 0.0f;
+};
 
 template <size_t N>
 float NearestWaveLine(float y, std::array<int32, N> const& lines)
@@ -142,6 +163,147 @@ TsunamiWave ComputeTsunamiWave(Player* bot)
 
     return TsunamiWave::None;
 }
+
+bool PlatformHealer(Player* member)
+{
+    return member && member->IsAlive() && OnThePlatform(member) && InsideRoom(member) && PlayerbotAI::IsHeal(member);
+}
+
+bool InTankGapBand(Player* player)
+{
+    float const y = player->GetPositionY();
+    return y <= TANK_GAP_TURN_MAX_Y && WaveClearsY(y, TsunamiWave::Left);
+}
+
+std::vector<Player*> TankGapHealers(Player* bot)
+{
+    std::vector<Player*> gap;
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    Player* tank = bot ? EncounterHelpers::GetGroupMainTank(bot) : nullptr;
+    if (!group || !tank || !OnThePlatform(tank))
+        return gap;
+
+    std::vector<std::pair<bool, Player*>> bots;
+    std::size_t healers = 0;
+    std::size_t playersInGap = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!PlatformHealer(member))
+            continue;
+
+        ++healers;
+        if (IsOsDutyBot(member))
+            bots.emplace_back(PortalSquadMember(member), member);
+        else if (InTankGapBand(member))
+            ++playersInGap;
+    }
+
+    std::sort(bots.begin(), bots.end(),
+              [](std::pair<bool, Player*> const& lhs, std::pair<bool, Player*> const& rhs)
+              {
+                  return std::make_pair(lhs.first, lhs.second->GetGUID()) <
+                         std::make_pair(rhs.first, rhs.second->GetGUID());
+              });
+
+    std::size_t const slots = std::min(TANK_GAP_HEALERS, healers ? healers - 1 : 0);
+    std::size_t const count = std::min(bots.size(), slots - std::min(slots, playersInGap));
+    for (std::size_t i = 0; i < count; ++i)
+        gap.push_back(bots[i].second);
+
+    return gap;
+}
+
+bool TankGapSpot(Player* bot, Unit* boss, float& x, float& y)
+{
+    float const ownX = bot->GetPositionX();
+    float const ownY = bot->GetPositionY();
+    if (ownX >= TANK_GAP_MIN_X && ownX <= TANK_GAP_MAX_X && ownY >= TANK_GAP_MIN_Y && ownY <= TANK_GAP_MAX_Y &&
+        !InSartharionCone(boss, *bot))
+    {
+        x = ownX;
+        y = ownY;
+        return true;
+    }
+
+    for (float const gapY : TANK_GAP_YS)
+    {
+        for (float const gapX : TANK_GAP_XS)
+        {
+            if (InSartharionCone(boss, Position(gapX, gapY, bot->GetPositionZ(), 0.0f)))
+                continue;
+
+            x = gapX;
+            y = gapY;
+            return true;
+        }
+    }
+    return false;
+}
+
+TankGap ComputeTankGap(Player* bot)
+{
+    TankGap gap;
+    if (!PlayerbotAI::IsHeal(bot) || HasTwilightShift(bot) || ClassifyTsunamiWave(bot) != TsunamiWave::Left)
+        return gap;
+
+    Unit* boss = GetSartharion(bot);
+    float const ownY = bot->GetPositionY();
+    if (!boss || ownY > TANK_GAP_TURN_MAX_Y)
+        return gap;
+
+    bool const committed = ownY < TANK_GAP_COMMIT_MAX_Y;
+    if (!committed)
+    {
+        std::vector<Player*> const healers = TankGapHealers(bot);
+        if (std::find(healers.begin(), healers.end(), bot) == healers.end())
+            return gap;
+    }
+
+    gap.taken = TankGapSpot(bot, boss, gap.x, gap.y);
+    if (!gap.taken && committed)
+    {
+        bool const inGap = WaveClearsY(ownY, TsunamiWave::Left);
+        gap.taken = true;
+        gap.x = inGap ? bot->GetPositionX() : std::clamp(bot->GetPositionX(), TANK_GAP_MIN_X, TANK_GAP_MAX_X);
+        gap.y = inGap ? ownY : TANK_GAP_YS[0];
+    }
+    return gap;
+}
+
+TankGap TankGapFor(Player* bot)
+{
+    thread_local ObjectGuid cachedFor;
+    thread_local uint32 cachedAtMs = 0;
+    thread_local TankGap cached;
+
+    uint32 const now = getMSTime();
+    if (cachedAtMs != now || !cachedAtMs || cachedFor != bot->GetGUID())
+    {
+        cachedFor = bot->GetGUID();
+        cachedAtMs = now;
+        cached = ComputeTankGap(bot);
+    }
+    return cached;
+}
+
+bool TankGapCovered(Player* bot)
+{
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!PlatformHealer(member))
+            continue;
+
+        if (InTankGapBand(member) || (IsOsDutyBot(member) && TankGapFor(member).taken))
+            return true;
+    }
+    return false;
+}
 }
 
 TsunamiWave ClassifyTsunamiWave(Player* bot)
@@ -229,22 +391,47 @@ float SafeCorridorY(Player* bot)
     TsunamiWave const wave = ClassifyTsunamiWave(bot);
 
     float y;
+    TankGap const gap = TankGapFor(bot);
 
     if (group == CorridorGroup::Melee)
         y = wave == TsunamiWave::Right ? RAID_CORRIDOR_RIGHT_Y : TANK_CORRIDOR_LEFT_Y;
     else if (group == CorridorGroup::Tank)
         y = wave == TsunamiWave::Right ? TANK_CORRIDOR_RIGHT_Y : TANK_CORRIDOR_LEFT_Y;
+    else if (gap.taken)
+        y = gap.y;
     else
         y = wave == TsunamiWave::Left ? RAID_CORRIDOR_LEFT_Y : RAID_CORRIDOR_RIGHT_Y;
 
     if (RaidObs::Active())
     {
         char note[32];
-        snprintf(note, sizeof(note), "%s %.1f", CorridorGroupName(group), y);
+        snprintf(note, sizeof(note), "%s %.1f", gap.taken ? "gap" : CorridorGroupName(group), y);
         RaidObs::NoteDerived(bot, "sartharion.corridor", note);
     }
 
     return y;
+}
+
+float CorridorHoldX(Player* bot)
+{
+    if (PlayerbotAI::IsMainTank(bot))
+        return TankHoldX(bot);
+
+    TankGap const gap = TankGapFor(bot);
+    return gap.taken ? gap.x : bot->GetPositionX();
+}
+
+bool MainTankSplit(Player* bot)
+{
+    switch (ClassifyTsunamiWave(bot))
+    {
+        case TsunamiWave::Right:
+            return true;
+        case TsunamiWave::Left:
+            return !TankGapCovered(bot);
+        default:
+            return false;
+    }
 }
 
 float TankHoldX(Player* bot)
