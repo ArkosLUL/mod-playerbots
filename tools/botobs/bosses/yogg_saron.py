@@ -630,6 +630,19 @@ def back_to_back(deaths: list[tuple[int, float]],
     return [(a, b) for a, b in zip(ordered, ordered[1:]) if b[0] - a[0] <= window_ms]
 
 
+def handover_nova_pair(deaths: list[int], down: int, lead_ms: int = 1500) -> tuple[int, int] | None:
+    ordered = sorted(deaths)
+    first = next((when for when in reversed(ordered) if down - lead_ms <= when <= down), None)
+    if first is None:
+        return None
+    following = next((when for when in ordered if when > first), None)
+    return (first, following) if following is not None else None
+
+
+def stepped_to(moves: list[tuple[int, float, float]], spot: tuple[float, float], radius: float) -> set[int]:
+    return {guid for guid, x, y in moves if math.dist((x, y), spot) <= radius}
+
+
 def nova_gaps(times) -> list[int]:
     """Time between consecutive Guardian deaths, in ms."""
     ordered = sorted(times)
@@ -1161,6 +1174,32 @@ def show_handover(trace: Trace) -> None:
     killed = sum(1 for rec in trace.of("cast")
                  if rec.get("sp") == SPELL_SHADOW_NOVA_SARA and down <= rec["t"] < ring)
     print(f"    Guardian deaths in the window: {killed};  yogg.p1focus in it: {dict(focus) or 'none'}")
+
+    front = {guid for guid in roster if trace.role(guid) in ("tank", "melee")}
+    healers = {guid for guid in roster if trace.role(guid) == "heal"}
+    steps = [(rec.get("g"), rec.get("x", 0.0), rec.get("y", 0.0)) for rec in trace.of("move")
+             if rec.get("by") == P1_SPACING and rec.get("ok") and down <= rec["t"] <= ring and rec.get("g") in front]
+    back = stepped_to(steps, BODY, P1_LEASH)
+    dodged = collections.Counter(str(rec.get("txt")) for rec in notes(trace, "yogg.p1dodge")
+                                 if down <= rec["t"] <= ring and rec.get("g") in healers)
+    print(f"    front line stepped back to the middle: tanks {sum(1 for g in back if trace.role(g) == 'tank')}, "
+          f"melee {sum(1 for g in back if trace.role(g) == 'melee')};  healer yogg.p1dodge in it: "
+          f"{dict(dodged) or 'none'}")
+
+    pair = handover_nova_pair([rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_SHADOW_NOVA_SARA], down)
+    if pair:
+        first, following = pair
+        melee = {guid for guid in roster if trace.role(guid) == "melee"}
+        bars = sorted(round(rec.get("hp", 0.0)) for rec in trace.of("dmg")
+                      if rec.get("sp") in SPELL_SHADOW_NOVAS and rec.get("d") in melee
+                      and abs(rec["t"] - following) <= 300)
+        healed = sum(rec.get("a", 0) - rec.get("oh", 0) for rec in trace.of("heal")
+                     if first < rec["t"] < following and rec.get("s") in healers and rec.get("d") in melee)
+        died = sum(1 for rec in death_records(trace)
+                   if rec.get("g") in melee and abs(rec["t"] - following) <= 300)
+        span = (following - first) / 1000.0
+        print(f"    the nova after Sara's: +{span:.1f} s, melee bars before it {bars}, {died} died;  "
+              f"healing on melee between {healed / max(span, 0.1) / 1000:.1f}k/s")
 
     # With no Guardian left the raid drops combat before the ring lights, and the non-combat engine
     # takes over: food and drink sit a bot down with no AI for up to 18 s.

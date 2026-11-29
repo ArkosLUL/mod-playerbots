@@ -3724,3 +3724,61 @@ target like any, and a human druid is never driven. Probe `yogg.rebirthform` (th
 (window 68: 12 druids, 1-76 fails each); `yogg.rebirthform` rows from the handover on, none before; B's Rebirths
 before phase 3 up from 4 in 10 pulls and its melee alive at phase 3 up from 77 of 90; B's Yogg fall from +10 to
 +120 s up from 60.6k/s. Guards: no bot tank leaving its form; fresh Guardian kills no worse than 22.
+
+## Round 48 (2026-11-29, window 69 on build e682fdec3: round 47, 30 valid pulls, no freeze)
+
+**Data.** Report `window69-yogg-saron-25n-job3.md` (a second job on this build was not in). All 30 traces read with
+`--rez`, `--burn`, `--phase3`, `--tentacles`, `--brain`, `--portals`, `--novas`, `--phases`; `--room` over windows
+67-69 (90 pulls). Scratch: Yogg's fall off the `--phase3` Yogg hp line; waves per pull in windows 67-69; each
+Rebirth target's next death; the dead at phase 3 with their last death; illusion room deaths against the healer's
+`yogg.room` entry (now `--brain` `before the healer`).
+
+**Deaths (counted pulls).** Guardian melee 612 (the wipes), Shadow Nova 39 in 18 pulls, Dark Volley 14 (uld29's
+phase 1 wipe 12), Lunatic Gaze 64164 8, Death Ray 7, Lunatic Gaze 64168 6, Sara's Blessing 4, Guardian of
+Yogg-Saron melee 3, Deafening Roar 2, Grim Reprisal 2, Draining Poison 2, 4 more.
+
+**Verdict on r47: fixed, kept.** `--rez`: no non-tank druid's Rebirth failed before phase 3 (window 68: 12 druids,
+1-76 fails each); `yogg.rebirthform` 1-2 rows per druid, all from the handover on. B's Rebirths before phase 3 4 in
+10 pulls → 8 in 9, but B's dead at phase 3 12 in 9 pulls (window 68 13 in 10): one Rebirth against 2-5 deaths. B's
+Yogg fall 60.6 → 64.9k/s (another method). Cost to A: none found; A's kills 8 → 5 come with A's 12% by +150.3 s
+10 → 7 (two misses five-wave pulls, uld16, 19) and two burn wipes after crossing (uld1, 25); no A druid died in or
+after a form exit. Over four builds A's kills read 3, 8, 8, 5: no trend yet. Two moonkins still failed late in
+phase 3 (uld10 9 fails, uld28 39), outside what r47 covers (a lead).
+
+**Stop rules.** Not polished: kills A 5, B 0, C 4. Not stuck: r43 and r47 took melee lost before phase 3 through the
+nova external and Rebirth; the brain room's deaths are a first pick.
+
+**What lost the 21 wipes.** Crossed 12% by +150.3 s and lost the burn 9 (A uld1, 25; B uld11, 17, 2; C uld12, 24, 3,
+6); five-wave phase 2 5 (A uld16, 19; B uld20, 26; C uld27); slow without a fifth wave 6 (A uld7; B uld5, 8, 14, 23;
+C uld15); phase 1 1 (B uld29: both tanks and all 9 melee stayed out of combat at (1877, −24) outside the room).
+Every pull with nobody dead at phase 3 but uld15 crossed in time, one of the 11 with a corpse did.
+
+**Picked: damage dealers dying below before their healer comes in, a bug.** 9 of the 21 dead at phase 3 died in an
+illusion room, 7 of them having fallen under 40% with no healer in that room yet (A uld16 Uldkax, Uldkar, Uldkat,
+uld19 Uldnaf; B uld8 Uldcay, uld23 Uldrar, uld26 Ulebar); window 69's reprisal deaths 8 (windows 67, 68: 4, 6).
+`--brain` `before the healer` over the 30: 118 visits, 32 with the healer in over 5 s after the first bot (or
+never), 38 damage dealers under 40% before it, 7 died. uld16 wave 2 (Icecrown, open 4:43.5): the healer Uldkac
+had stopped for a Death Ray on its walk (`yogg.rayportal` held 4:34.3) and the open's replan gave it slot 7 on the
+far side, 90 yd off; it came in at 4:59.9. Uldkax fought on from 39% at 4:52.9 (Execute, Mortal Strike) under a
+skull gaze tick every second and Grim Reprisal 1.6-4.3k a hit, with no `yogg.reprisal` row, and died at 4:57.6;
+Uldkar 4:58.6, Uldkat 5:00.5. uld23 Uldrar: no heal from 4:39.8, under 40% at 4:47.7, held only at 4:50.2 as its
+healer came in, died at 4:53.9 on the 48 yd regroup walk.
+
+**Root cause.** `YoggSaronTickReprisal` (`YoggSaronIllusions.cpp:480-500`) holds a damage dealer under 40% only
+while `YoggSaronRoomHealer` finds a living healer in its own room. Before the healer is in, the melee keep hitting:
+Grim Reprisal returns 60% of each hit and a skull in arc gazes for 1.0-1.5k a second, 40% to dead in 4-8 s.
+
+**Fix.** The hold also stands while a healer is on its way down: `YoggSaronHealerOnTheWayDown`
+(`YoggSaronPortals.cpp`), a living healer of the group with this wave's portal slot, or the bot's master (who takes
+a portal of its own), still on the platform with an open portal within 100 yd. The held bot stops hitting, so the
+reflect stops; standing without a target, the skull turn faces it off the skulls; the regroup still waits for a
+healer in the room. When the portals despawn (25 s) without one, the hold drops as before. Probe
+`yogg.reprisalwait` (`coming` / `none`, in an illusion room); reader `--brain` `before the healer` (visits with
+the healer over 5 s late, damage dealers under 40% before it, died, bots held for a coming healer), test
+`test_before_the_healer_counts_damage_dealers_low_before_any_healer_came`. Yogg-only, same at 10 and 25 and normal
+or hard mode; a human master healer counts as on its way like a bot healer with a slot.
+
+**Next window.** `--brain` `before the healer`: of the damage dealers under 40% before their healer (38 here),
+deaths down from 7, and `yogg.reprisalwait` `coming` on bots in the late visits; reprisal deaths down from 8; dead
+at phase 3 down from 21 (brain room 9). Guards: Brain per wave 1-3 not under ~19.8%, room clears not longer
+(medians Chamber 26.1, Icecrown 22.8, Stormwind 25.1 s).

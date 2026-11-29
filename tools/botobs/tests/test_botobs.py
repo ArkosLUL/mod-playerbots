@@ -1572,6 +1572,19 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.before_the_healer(rooms, hp, roles, deaths), (2, 1, 2, 1))
         self.assertEqual(yogg_saron.before_the_healer({}, hp, roles, deaths), (0, 0, 0, 0))
 
+    def test_handover_nova_pair_takes_the_kill_that_ended_sara_and_the_next(self):
+        deaths = [100000, 125500, 120000, 131000, 140000]
+        self.assertEqual(yogg_saron.handover_nova_pair(deaths, 126000), (125500, 131000))
+        self.assertEqual(yogg_saron.handover_nova_pair([124800, 125900, 131000], 126000), (125900, 131000))
+        self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 129000))
+        self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 139000))
+        self.assertIsNone(yogg_saron.handover_nova_pair([], 126000))
+
+    def test_stepped_to_keeps_bots_whose_move_ends_near_the_spot(self):
+        moves = [(1, 1980.0, -25.0), (2, 1973.3, -5.2), (1, 1975.0, -10.0), (3, 1984.0, -21.0)]
+        self.assertEqual(yogg_saron.stepped_to(moves, (1980.28, -25.59), 6.5), {1, 3})
+        self.assertEqual(yogg_saron.stepped_to([], (1980.28, -25.59), 6.5), set())
+
     def test_burn_crossing_is_the_first_sample_under_the_line(self):
         series = [(0, 30.0), (10000, 12.0), (20000, 11.9), (30000, 8.0)]
         self.assertEqual(yogg_saron.burn_crossing(series), 20000)
