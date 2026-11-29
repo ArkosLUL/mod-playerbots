@@ -605,10 +605,8 @@ walk to the ball crosses its blast): then a bot outside them stays put. The camp
 shared state and a live bot is always on the mesh; anchored on each bot itself, the camp sat
 23.8-35.7 yd from Freya and moved 27.5 yd between waves. It re-picks from the living, so it jumps as
 bots die. `ULDUAR_FREYA_RANGED_CAMP_TOLERANCE` (10 yd) has to fit inside one AoE;
-`_HEALER_CAMP_TOLERANCE` (15 yd) lets healers also cover the melee and the tanks, but not
-(**known-open**) a lasher pile the add tank holds far from the camp: his pickup tanks lashers where
-they stand, and in one window a bear add tank spent 25% of his lasher time with no healer within
-38.5 yd (8-13% in the two before), and 5 of his 8 lasher-wave deaths had none in range (`--reach`).
+`_HEALER_CAMP_TOLERANCE` (15 yd) lets healers also cover the melee and the tanks, but not a lasher pile
+the add tank holds far from the camp (next paragraph).
 Tanks and melee are excluded: they are stacked on what they hit, and a tank that left would take Freya or the
 Conservator with it. Bots stop `ULDUAR_FREYA_RANGED_CAMP_SPACING` (6 yd) short of the spot on their
 arrival bearing, so the back line lands as a ring (aimed at the point itself they stood a median
@@ -616,6 +614,26 @@ arrival bearing, so the back line lands as a ring (aimed at the point itself the
 `Playerbots.SpellDistance` and wide enough to spread the pack the camp gathers. It stops the pile; the
 sunbeam step-out answers the beam. The gather has no arrival latch: the trigger's tolerance stops the
 churn, and a latch would swallow the re-aim when the anchor moves.
+
+**A tank under lashers with no healer in reach gets the nearest bot healer** (user's choice; not yet
+verified in a pull). The add tank's pickup tanks lashers where they stand: in one window a bear add tank
+spent 25% of his lasher time with no healer within `Playerbots.HealDistance` (38.5 yd; 8-13% in the two
+before), and 5 of his 8 lasher-wave deaths had none in range (`--reach`). `TickFreya` elects on every bot
+healer (`UpdateFreyaTankHeal`, per-ms memo). A tank holds lashers while one targets him and
+`ULDUAR_FREYA_TANK_HEAL_GRACE_MS` (5 s) after, since his taunts win the pile back a few seconds after each
+Flame Lash reset (gaps p95 3.8 s). Per held tank in GUID order, the nearest bot healer free to walk and not
+sent elsewhere is sent, unless another healer, a real player included, is within `HealDistance` of him.
+That test leaves out the sent healer, so he keeps the job once there; it ends when another healer reaches
+the tank, the grace runs out or the lashers die, and the camp takes him back. While farther than
+`HealDistance`, he runs `freya reach lasher tank` (`ACTION_RAID + 1`) to `GetFreyaTankHealSpot`: rings round
+the tank at `HealDistance` minus `_TANK_HEAL_REACH_MARGIN` (3 yd), then `_RING_STEP` (6 yd) closer down to
+18, turned in sweep steps from his bearing; the first spot `_LASHER_CAMP_STANDOFF` (18 yd) from every lasher
+not chasing him, clear of bombs and beams, reached by a straight walk entering none of those circles (from
+inside one, only outward), floor-validated and in the tank's line of sight. The reach test allows
+`CONTACT_DISTANCE` over the ring, which float rounding overshoots on 47% of its spots. Latched
+`_TANK_HEAL_LATCH_MS` (3 s), a failed pick retried after 1 s, `MOVEMENT_COMBAT`, never cutting a cast. The
+walk yields inside a low lasher's blast, as it outranks the gather's bail (`ACTION_RAID`); otherwise the
+gather stands down for him.
 
 **A pack the ghouls hold gets walked to** (user's choice 2026-11-22; not yet verified in a pull). With
 the camp drifting 30-43 yd off a pack held on Freya, 55% of ranged DPS samples had no lasher inside
@@ -860,7 +878,8 @@ about what is up.
 
 `tools/botobs/bosses/freya.py <trace>`; probes are the notes `freya.kite` (the chased bot's "<Snaplasher> vs
 <own> run speed" in hundredths, on change: 25-man first drops under 7.0 at 6.96), `freya.adddef`,
-`freya.addext` and `freya.giftcut` (a cut walk, "<bot> of <walk's end> yd" from the Gift). A pull files
+`freya.addext`, `freya.giftcut` (a cut walk, "<bot> of <walk's end> yd" from the Gift) and the assignment
+`freya.healreach` (a healer's sent tank, `0` on release). A pull files
 under the first Elder alive at her engage, `elder-stonebark` with all three (aliased to `freya`): the
 engage pulls each living Elder into combat before Freya's own hook runs, and the recorder never renames a
 named trace.
@@ -906,6 +925,7 @@ live 6s from its first snapshot); `--crossings` per escape and role (tanks out),
 low lasher up that ended in its blast and the lasher bails given with a beam up that ended inside its 8 yd,
 and the melee dodge/bail flips inside 3s with the deaths within 6s of one; `--reach` per lasher wave, each
 tank but Freya's under its lashers with no healer, and with one, within 38.5 yd (ground distance, no LOS),
-the nearest healer's median gap, and his deaths with the healers in range then; `--deaths` by killer and
+the nearest healer's median gap, the healers sent to him and their `freya reach lasher tank` orders, and his
+deaths with the healers in range then; `--deaths` by killer and
 spell. Ghoul Taunt (43263) casts are on the untargeted-proc skip list, so no trace carries them: ghoul holds
 come off targets.

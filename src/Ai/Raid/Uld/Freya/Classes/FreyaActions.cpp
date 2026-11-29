@@ -28,6 +28,7 @@
 #include "FreyaCommon.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
+#include "FreyaHealing.h"
 #include "FreyaKite.h"
 #include "FreyaLashers.h"
 #include "FreyaRoots.h"
@@ -1369,6 +1370,59 @@ bool FreyaReachGiftAction::Execute(Event /*event*/)
         FindNearestPositionClearOfHazards(bot, hazards, giftDistance, ULDUAR_FREYA_SWEEP_STEP,
                                           ULDUAR_FREYA_SWEEP_ANGLE_STEP, &giftAt, inReachWalkClear, &sweep);
 
+    if (spot == Position())
+    {
+        retryMs = now;
+        return false;
+    }
+
+    if (!MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                true, MovementPriority::MOVEMENT_COMBAT))
+        return false;
+
+    walkSpot = spot;
+    walkSpotMs = now;
+
+    return true;
+}
+
+bool FreyaReachLasherTankAction::isUseful()
+{
+    FreyaReachLasherTankTrigger trigger(botAI);
+    return trigger.IsActive();
+}
+
+bool FreyaReachLasherTankAction::Execute(Event /*event*/)
+{
+    if (bot->IsMovementPreventedByCasting())
+    {
+        walkSpotMs = 0;
+        return false;
+    }
+
+    Player* tank = GetFreyaTankToHeal(botAI, bot);
+    if (!tank)
+    {
+        walkSpotMs = 0;
+        return false;
+    }
+
+    std::vector<HazardCircle> const hazards = GetFreyaTankHealHazards(botAI, tank);
+
+    uint32 const now = getMSTime();
+    LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
+    if (walkSpotMs && getMSTimeDiff(walkSpotMs, now) < ULDUAR_FREYA_TANK_HEAL_LATCH_MS &&
+        IsFreyaTankHealSpotUsable(bot, tank, walkSpot, hazards) &&
+        walkSpot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= CONTACT_DISTANCE &&
+        bot->GetExactDist2d(walkSpot.GetPositionX(), walkSpot.GetPositionY()) > CONTACT_DISTANCE)
+        return true;
+
+    walkSpotMs = 0;
+
+    if (retryMs && getMSTimeDiff(retryMs, now) < ULDUAR_FREYA_TANK_HEAL_RETRY_MS)
+        return false;
+
+    Position const spot = GetFreyaTankHealSpot(botAI, tank, hazards);
     if (spot == Position())
     {
         retryMs = now;

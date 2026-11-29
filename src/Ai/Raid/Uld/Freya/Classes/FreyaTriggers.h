@@ -140,6 +140,15 @@ public:
     bool IsActive() override;
 };
 
+class FreyaReachLasherTankTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "freya reach lasher tank";
+
+    FreyaReachLasherTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class FreyaFrostNovaLashersTrigger : public Trigger
 {
 public:

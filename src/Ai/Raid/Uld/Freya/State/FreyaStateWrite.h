@@ -13,6 +13,7 @@
 namespace UldFreya
 {
 extern RaidInstanceState<FreyaArmyState> freyaArmyStates;
+extern RaidInstanceState<FreyaTankHealState> freyaTankHealStates;
 }
 
 #endif

@@ -200,6 +200,7 @@ void DefineFreya(EncounterBuilder& e)
 
     e.Node<FreyaReachHeldPackTrigger, FreyaReachHeldPackAction>(ACTION_RAID + 1);
     e.Node<FreyaReachGiftTrigger, FreyaReachGiftAction>(ACTION_RAID + 1);
+    e.Node<FreyaReachLasherTankTrigger, FreyaReachLasherTankAction>(ACTION_RAID + 1);
 
     e.Node<FreyaMoveToHealingSporeTrigger, FreyaMoveToHealingSporeAction>(ACTION_RAID + 2);
 

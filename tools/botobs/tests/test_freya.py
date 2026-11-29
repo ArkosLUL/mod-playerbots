@@ -24,7 +24,8 @@ melee bot that bails from it twice, once with the Snaplasher up, while a melee b
 twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. A thirteenth
 pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
 bot's walk back to the camp into the beam counts as no bail. A fourteenth pins the add tank under lashers with
-one healer in range, then none, and his death there. The shared
+one healer in range, then none, and his death there, while the election sends a healer to him, who walks once
+before and once after his release, and an unsent healer walks once. The shared
 v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -582,7 +583,17 @@ def reach_pull(on_add: int = 3) -> list[dict]:
                                                  {"g": HEALER_TWO, "n": "Soother", "r": "heal", "c": 7, "h": 0}]}
     spots = [(60000, 1, 90, True), (60500, 2, 60, True), (61000, 3, 40, False), (61500, 3, 30, False),
              (65000, 1, 100, False), (65500, 0, 100, False)]
-    return [head, *rest, *(reach_snap(t, min(on, on_add), hp, alive) for t, on, hp, alive in spots)]
+
+    def job(t: int, healer: int, tank: int) -> dict:
+        return {"t": t, "e": "note", "g": healer, "k": fr.HEAL_REACH_NOTE, "txt": str(tank)}
+
+    def walk(t: int, healer: int) -> dict:
+        return {"t": t, "e": "move", "g": healer, "k": "point", "x": 2370.0, "y": -45.0, "z": 425.3, "ok": 1,
+                "by": fr.HEAL_WALK_ACTION, "pr": "combat"}
+
+    jobs = [job(61000, HEALER, ADD), walk(61100, HEALER), walk(61200, HEALER_TWO), job(65200, HEALER, 0),
+            walk(65300, HEALER)]
+    return [head, *rest, *(reach_snap(t, min(on, on_add), hp, alive) for t, on, hp, alive in spots), *jobs]
 
 
 def load(records: list[dict]) -> Trace:
@@ -875,7 +886,8 @@ class Reach(unittest.TestCase):
         self.assertEqual(printed(fr.show_reach, load(reach_pull())), (
             "REACH\n"
             "  1:00.000 lashers: Bruin/tank under them 3.0s, no healer within 38.5 yd of him 2.0s, one 1.0s, the "
-            "nearest a median 53 yd off then; died 1:01.800 with 0 healer(s) in range\n"))
+            "nearest a median 53 yd off then; 1 healer(s) sent, 1 'freya reach lasher tank' order(s); died 1:01.800 "
+            "with 0 healer(s) in range\n"))
 
     def test_lashers_only_on_the_main_tank(self):
         records = [rec for rec in reach_pull(on_add=0) if rec.get("e") != "death"]

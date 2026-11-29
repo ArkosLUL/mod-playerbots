@@ -201,6 +201,21 @@ private:
     uint32 retryMs = 0;
 };
 
+class FreyaReachLasherTankAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "freya reach lasher tank";
+
+    FreyaReachLasherTankAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+
+private:
+    Position walkSpot;
+    uint32 walkSpotMs = 0;
+    uint32 retryMs = 0;
+};
+
 class FreyaFrostNovaLashersAction : public Action
 {
 public:

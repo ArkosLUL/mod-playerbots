@@ -2359,3 +2359,73 @@ farther, the same split as Q19's 70% and 56%.
 **Questions:** none new. The trial ends after one window: report the `--submerge` figures above.
 
 **Shared code:** none changed; `TryMoveTo`, `CanCastSpell`, `GetFreyaLasherCampSpot` are read.
+
+## Round 21 (build 1c6935688: core 36aa5ea3b, lane AT, R20; window 68)
+
+**Data:** `window68-freya.md` (30 valid), against windows 57 (19:52 binary, no `freya army walk` order: R20 not in it)
+and 58 (22:34, R20), 30 pulls each, all on disk. Traces read: uld5 `603_237_elder-stonebark_1795939687`, uld24
+`603_219_…_1795939526`, uld20 `603_216_…_1795939477`, uld17 `603_261_…_1795940035`, uld15
+`603_245_…_1795939866`; the rest through scratch aggregates (`scratchpad/freya-r21/`).
+
+**Stop rules:** not polished (B 7, C 7). Not stuck: a new failure.
+
+**Deaths** (142; 112 and 130 before): Flame Lash 35, lasher melee 27, Snaplasher 24, Ground Tremor 21 (19 at Berserk in
+uld24), Nature Bomb 7, Unstable Energy 5, Lightning Lash 5, Freya melee 4 (14-19 before). B uld5: bear 1:04, 1:07,
+4:34, 3 more; uld17: bear to the Snaplasher 2:18 under the Grip, then it ran loose, 11 dead to it; uld20: bear 0:30, again
+4:07, second lasher wave 24 dead. C uld6: bear 3:34, 4:54; uld21: 8 melee and ranged to lashers 1:53-3:05; uld24: bear
+3:14, 5:41, then Freya alone 5:49-10:07 with 18 alive, Gifts at 8:03 and 9:33 healed her from 24% and 38%.
+
+**What the new core and lane AT moved: nothing the traces show.** Per hit, lasher melee, Flame Lash and the Snaplasher
+are flat on every tank class (bear Snaplasher swing median 25.8k against 24.1k and 23.5k; Flame Lash 11.8k); piles on
+the add tank (4+ lashers in 8 of 39 waves, 15 and 9 before), healing on him under them (4.2k/s, 3.9 and 4.8) and his
+Snaplasher cover (own 68%, external 34%, bare 27%; 70/37/22, 71/40/19) the same. Twin Howl: 0 casts on both cores, 148
+`raid.guardiantaunt` off notes. The core's Freya script change (`19084e6f5`) is a rename. Ghoul Taunt 43263 casts are
+gone from traces since `17607cb8b` put them on the untargeted-proc skip list; holds read off targets are up. B and C at
+7 sit in the earlier builds' range (window 57 B 7): not a regression on one build.
+
+**What did move: the B/C add tank's lasher piles out of heal range.** `--reach` over B/C: under lashers 936 s, 235 s of
+it with no healer within 38.5 yd (25%; 96 of 759 and 89 of 1124 before), 7 waves bare 10 s+ (4, 3), 5 of his 8
+lasher-wave deaths with no healer in range (2 of 4, 0 of 6); his mean gap to Freya in lasher waves 17 yd (10, 14). A's
+DK: 11% bare, no death. Why the piles land farther now is not root-caused: the first wave spawned with Freya a median
+15 yd off her anchor (18 in window 57, 7 in 58), and no Freya or core-script change explains it.
+
+**Root cause** (plan, not bug):
+
+- uld5: at 0:10 the bear walked to the first pack at (2316, -60), 43 yd from Freya, and held two lashers there 48 s
+  with every healer 41-58 yd off (the main tank had all four in range); 8% at 1:03, dead 1:04, risen at 14%, dead 1:07.
+- uld24: second wave, 2:54-3:14, the bear 14 yd from Freya, the healers 46-60 yd off on the camp, 34 s bare; the four
+  put 130k on the main tank meanwhile; dead at 3:14, five melee after him by 3:28.
+- uld20: first wave, 15 s of 31 bare, dead at 51% to two Flame Lashes 1 ms apart (30k) plus a swing.
+- Code: `IsFreyaRangedCampDue` (`FreyaLashers.cpp:136-176`) holds every healer within `_HEALER_CAMP_TOLERANCE` (15 yd) of
+  the camp anchor while a lasher lives, with no case for a tank out of range; `TryFreyaLasherPickup` tanks lashers
+  where they are and the boss doc's pickup adds no movement. Closing the gap is a new position: Q20.
+
+**Reader:** `--reach` (per lasher wave, each tank but Freya's: time under the wave's lashers with no healer and with one
+in 38.5 yd, the nearest healer's median gap, his deaths with the healers in range then; tested). Boss doc: R20
+verified, the heal-reach gap as known-open, `--reach` and the Ghoul Taunt trace gap in "What a trace answers".
+
+**R20 verdict: held.** Windows 58/68 against 57: walk ordered in 47/52 of 59 waves (0), cast within 8 yd of the anchor
+in 51/51 (2), a median +3.1/+3.6 s after the spawn (+1.7), the back line within 22 yd of the caster in 58/57 (35),
+ghouls on 161 of 183 and 196 of 225 lashers that woke onto it (89 of 159), waves with 100k+ back-line lasher damage 1/3
+(8), back-line deaths to the wave's lashers within 30 s of the wake 4/8 (19). The cost: casts up to +13-16 s, past the
+wake.
+
+**Next window:** nothing built; it re-reads the variance. With Q20 answered, R22 builds it and `--reach` judges it
+(bare time near A's 5-11%, no add tank death with no healer in range).
+
+**Q20 (plan change).** In a lasher wave the add tank tanks loose lashers where they stand, and the camp gather keeps
+every healer within 15 yd of the lowest-GUID ranged DPS, so a pile 40+ yd from the camp goes unhealed; in window 68 that
+killed the B/C bear in 5 of his 8 lasher-wave deaths, and his death came ahead of the collapse in 5 of 6 unclean pulls. (a) While a lasher hits a tank and
+no healer is in range of him, the bot healer nearest him leaves the camp to within heal range, at least 18 yd from every
+lasher, and goes back once another healer reaches him or no lasher hits him; (b) the add tank walks his pile toward the
+camp until a healer is in range, pulling lashers nearer the back line; (c) keep as is. Recommended: (a), one healer
+and no lasher moved toward the back line; a real player healer in range counts as cover.
+
+**Shared code:** none changed; `TryFreyaLasherPickup`, `IsFreyaRangedCampDue`, `GetFreyaRangedCampAnchor` read.
+
+**Review:** reader and docs only, Freya files only; Q20 is a new position, rightly asked. Reproduced: `--reach` on
+uld5 47.6 of 47.6 s bare, both deaths with 0 in range; uld24 34.2 of 44.5 s; uld20 15.2 of 31.1 s; B/C bare 96/759,
+89/1124, 235/936 s and 2/0/5 deaths with 0 in range over windows 57/58/68. All 8 window-68 lasher-wave deaths were to a
+lasher, in no overlapping lasher wave, so `--reach` listing every death in the wave miscounts none here. The boss doc's
+R20 "before" is builds 11-26 17:13 and 19:52 (Army at the anchor 5 of 103 and 2 of 59). Fixed: reflowed three ragged
+boss doc paragraphs (one 158-column line) and spelled out the 5 of 8.
