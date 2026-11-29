@@ -1258,10 +1258,9 @@ whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 90°) or Sh
 the first caster, in range) reaches all of them from where it stands and no other burrower but the
 victim's. A stun also stops the burrower's swings, which resume after a kick: in window 81 a burrower
 landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun.
-Otherwise each caster goes to its victim if
-unmarked with an interrupt ready, else to such a member's area stun over what is left, else to the
-lowest-guid such member with one ready, side tanks and the pickup tank interrupting only as the
-victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
+Otherwise each caster goes to its victim if unmarked with an interrupt ready, else to such a member's
+area stun over what is left, else to the lowest-guid such member with one ready, side tanks and the
+pickup tank interrupting only as the victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
 they took most open casts: in window 54 they walked
 up to 28 yd to 78, 49 with burrowers in tow; 25 of those burrowers submerged to full off Permafrost
 within 20 s, some at 9-38%, and in the 11 phase 3s with one the walker died 18-35 s later under two
@@ -1271,8 +1270,8 @@ concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupt
 Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
 for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). A casting burrower never swings
 (its `UpdateAI` returns while `UNIT_STATE_CASTING`), so a stop at the cast's start gives that time
-back: window 85's first stops came a median 0.13 s into 4 s casts (p95 1.15 s, p99 2.5 s), leaving
-88 s of cast a pull.
+back: window 85's first stops came a median 0.12 s into 4 s casts (p95 1.15 s, p99 2.4 s), leaving
+95 s of cast a pull.
 
 **Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
 blocks the class `shockwave` and `shockwave on snare target`); B's warrior cast 39 of its 41 on a

@@ -247,13 +247,13 @@ contact second before phase 3 back to 0.34-0.37; area stops down from 305
 
 **Q20: stop Shadow Strike late in its cast?** A burrower doesn't swing while
 casting (`npc_nerubian_burrower::UpdateAI` returns on `UNIT_STATE_CASTING`),
-and the duty stops it at once: a median 0.13 s into a 4 s cast, 0.08 s into an
-8 s one, 88 s of cast a pull given back to swings (window 85). (a) The holder
+and the duty stops it at once: a median 0.12 s into a 4 s cast, 0.09 s into an
+8 s one, 95 s of cast a pull given back to swings (window 85). (a) The holder
 keeps its duty from the cast's start but fires only once about 2 s of the
 cast is left (at once for casts of 2 s or less): about 49 s a pull less
 burrower swinging, near 18 landed hits (200k) off the side tanks, 9 of them
 in phase 3. The risk is a late stop: from the assignment today's reaction is
-p95 1.15 s, p99 2.5 s on 4 s casts, so a 2 s lead might let through about 1%
-more casts (7 more landings in 30 pulls, each a 40k hit on a random player).
+p95 1.15 s, p99 2.4 s on 4 s casts, so a 2 s lead might let through about 1.4%
+more casts (8 of 564 4 s stops came over 2 s in, each a 40k hit on a random player).
 (b) Keep stopping at once. Recommended (a) with a 2 s lead, judged on
 `--strikes` landings and `--tanks` hits a contact second.
