@@ -220,10 +220,11 @@ bool ItemCoolingDown(Player* bot, Item* item)
 char const* ReadyConsumable(PlayerbotAI* botAI)
 {
     AiObjectContext* context = botAI->GetAiObjectContext();
-    bool const moving = botAI->GetBot()->isMoving();
+    Player* bot = botAI->GetBot();
     for (char const* name : {"healthstone", "healing potion"})
     {
-        if (moving && !std::strcmp(name, "healthstone"))
+        bool const blocked = !std::strcmp(name, "healthstone") ? bot->isMoving() : bot->GetLastPotionId() != 0;
+        if (blocked)
             continue;
 
         Action* action = context->GetAction(name);
@@ -231,7 +232,7 @@ char const* ReadyConsumable(PlayerbotAI* botAI)
             continue;
 
         std::vector<Item*> const items = context->GetValue<std::vector<Item*>>("inventory items", name)->Get();
-        if (!items.empty() && !ItemCoolingDown(botAI->GetBot(), items.front()))
+        if (!items.empty() && !ItemCoolingDown(bot, items.front()))
             return name;
     }
 

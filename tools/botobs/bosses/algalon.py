@@ -328,6 +328,10 @@ CONSUMABLE = re.compile(r"healthstone|healing (?:potion|injector)|rejuvenation p
 CONSUMABLE_IDS = {47875: "Master Healthstone", 47876: "Master Healthstone", 47877: "Master Healthstone",
                   43185: "Healing Potion", 67489: "Runic Healing Injector", 53761: "Rejuvenation Potion"}
 COVER_NODE = "algalon explosion cover action"
+PERSONAL_NODE = "algalon explosion personal action"
+POTION_IDS = {53908: "Potion of Speed", 53909: "Potion of Wild Magic", 53762: "Indestructible Potion",
+              43185: "Healing Potion", 43186: "Runic Mana Potion", 67489: "Runic Healing Injector",
+              67490: "Runic Mana Injector", 53761: "Rejuvenation Potion"}
 # a press is for the star the scan says dies next, on a forecast that can run late, or for one already
 # exploded that the scan still lists
 PRESS_AHEAD_MS = 5000
@@ -5795,6 +5799,28 @@ def failed_covers(trace: Trace) -> list[dict]:
     return cached(trace, "_algalon_failed_covers", build)
 
 
+def failed_personals(trace: Trace) -> list[dict]:
+    def build(trace: Trace) -> list[dict]:
+        potions: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+        for rec in trace.of("cast"):
+            if rec.get("sp") in POTION_IDS and not rec.get("tr"):
+                potions[rec.get("s")].append((rec["t"], POTION_IDS[rec["sp"]]))
+        out, last = [], {}
+        for rec in sorted(trace.of("act"), key=lambda rec: rec["t"]):
+            if rec.get("a") != PERSONAL_NODE or rec.get("vd") != "FAILED":
+                continue
+            guid, when = rec.get("g", 0), rec["t"]
+            if guid in last and when - last[guid]["last"] <= PRESS_AHEAD_MS:
+                last[guid]["runs"] += 1
+                last[guid]["last"] = when
+                continue
+            drunk = [potion for potion in potions.get(guid, []) if potion[0] <= when]
+            last[guid] = {"t": when, "guid": guid, "runs": 1, "potion": drunk[-1] if drunk else None, "last": when}
+            out.append(last[guid])
+        return [{key: value for key, value in row.items() if key != "last"} for row in out]
+    return cached(trace, "_algalon_failed_personals", build)
+
+
 def landed_pct(trace: Trace, hits, heals, guid: int, at: int, pct: float) -> float:
     """`pct` lowered to what the last hit within a second before `at` left, unless a heal landed after it: a snapshot
     can predate an explosion that landed 0.1 s before a press."""
@@ -5992,6 +6018,12 @@ def show_defensives(trace: Trace) -> None:
     for row in failed:
         print(f"    {clock(row['t']):>9} {trace.name(row['guid'])}; other covers ready:"
               f" {cover_label(trace, row['ready']) or 'none'}")
+    lost_presses = failed_personals(trace)
+    print(f"  personal node runs that FAILED: {sum(row['runs'] for row in lost_presses)} in {len(lost_presses)}"
+          f" stretch(es), {sum(row['potion'] is not None for row in lost_presses)} after a potion this pull")
+    for row in lost_presses:
+        drunk = f"{row['potion'][1]} {clock(row['potion'][0])}" if row["potion"] else "no potion"
+        print(f"    {clock(row['t']):>9} {trace.name(row['guid'])}: {row['runs']} run(s); {drunk}")
     thin = thin_covers(trace)
     print(f"  covers cast with fewer than {COVER_MIN_UNDER} under the explosion's line: {len(thin)}")
     for row in thin:
@@ -6079,6 +6111,10 @@ def defensive_faults(trace: Trace) -> list[tuple[int, str]]:
         if row["ready"]:
             out.append((row["t"], f"{trace.name(row['guid'])}'s cover failed @ {secs(row['t'])} with"
                                   f" {cover_label(trace, row['ready'])} ready"))
+    for row in failed_personals(trace):
+        if row["potion"]:
+            out.append((row["t"], f"{trace.name(row['guid'])}'s personal press failed @ {secs(row['t'])},"
+                                  f" {row['potion'][1]} drunk @ {secs(row['potion'][0])}"))
     return out
 
 
