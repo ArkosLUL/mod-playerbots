@@ -6,7 +6,8 @@
     thorim.py <file> --phase2  Chain Lightning, tank deaths, Unbalancing Strikes on tanks from +85 s (the struck's
                                health at the hit, kills, healer casts aimed at him in the 3 s before), healer mana
                                and the tanks' intake against healing
-                               up to the first tank death, his cannot-reach flag (how long it named someone
+                               up to the first tank death, healer casts with the holder under 50% (on him,
+                               dispels, wand, on others, on enemies), his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
                                opening trade and how far it dragged him, Thorim's
@@ -72,6 +73,11 @@
                                  absorb, whether it killed, the healer casts in the 3 s before and those aimed at
                                  him, the healing landed on him then, and the healers holding him first
                                  (`thorim.strikeheal`); then totals on tanks before and from +85 s
+    thorim.py <file> --holderheals from +15 s to the first tank death, each healer cast while Thorim hits a tank,
+                                 by that holder's health (under 50%, 50-95%, 95% and up): on him, dispels (Cleanse,
+                                 Dispel Magic), wand, on others and their health, on enemies, untargeted, per healer;
+                                 then the
+                                 `thorim healer dispel hold` veto rows in phase 2
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
@@ -95,7 +101,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
 from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
 
@@ -246,6 +252,12 @@ CONE_WARNING_MS = 4800
 STRIKE_HEAL = "thorim.strikeheal"
 STRIKE_LEAD_MS = 3000
 STRIKE_HEAL_FROM_MS = 85000
+HEALER_DISPELS = (527, 988, 4987)
+WAND_SHOOT = 5019
+DISPEL_HOLD = "thorim healer dispel hold"
+HOLDER_BANDS = ((50.0, "under 50%"), (95.0, "50-95%"), (None, "95% and up"))
+CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
+               8: "mage", 9: "warlock", 11: "druid"}
 
 
 def mine(trace: Trace) -> bool:
@@ -807,6 +819,62 @@ def strike_line(phase: Phase2) -> str:
     return f"on tanks from +{STRIKE_HEAL_FROM_MS // 1000} s {strike_totals(late)}"
 
 
+def holder_band(hp: float) -> str:
+    return next(label for edge, label in HOLDER_BANDS if edge is None or hp < edge)
+
+
+def holder_cast_reads(trace: Trace, start: int) -> list[dict]:
+    boss = thorim_guid(trace)
+    tanks = tanks_of(trace)
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    until = first_tank_death(trace, start)
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+    reads = []
+    for rec in trace.of("cast"):
+        if rec.get("s") not in healers or rec.get("tr") or rec["t"] < start + SETTLED_MS:
+            continue
+        if until is not None and rec["t"] >= until:
+            break
+        index = bisect.bisect_right(stamps, rec["t"]) - 1
+        if index < 0:
+            continue
+        rows = {row[0]: row for row in snaps[index].get("u", [])}
+        spot = rows.get(boss)
+        holder = spot[7] if spot and len(spot) > 7 else None
+        if holder not in tanks or holder not in rows or rows[holder][5] <= 0:
+            continue
+        target, spell = rec.get("tgt"), rec.get("sp")
+        if spell in HEALER_DISPELS:
+            kind = "dispel"
+        elif spell == WAND_SHOOT:
+            kind = "wand"
+        elif target == holder:
+            kind = "holder"
+        elif not target:
+            kind = "untargeted"
+        elif not is_player(target) and not is_player(trace.owners.get(target, 0)):
+            kind = "enemy"
+        else:
+            kind = "other"
+        other = rows.get(target)
+        reads.append({"t": rec["t"], "healer": rec["s"], "band": holder_band(rows[holder][5]), "kind": kind,
+                      "other hp": other[5] if kind == "other" and other else None})
+    return reads
+
+
+def holder_cast_counts(reads: list[dict]) -> collections.Counter:
+    return collections.Counter(read["kind"] for read in reads)
+
+
+def holder_line(phase: Phase2) -> str:
+    low = [read for read in holder_cast_reads(phase.trace, phase.start) if read["band"] == HOLDER_BANDS[0][1]]
+    counts = holder_cast_counts(low)
+    return (f"healer casts with the holder {HOLDER_BANDS[0][1]} from +{SETTLED_MS // 1000} s to the first tank death "
+            f"{len(low)}: on him {counts['holder']}, dispels {counts['dispel']}, wand {counts['wand']}, others "
+            f"{counts['other']}, enemies {counts['enemy']}")
+
+
 def untouchable_line(phase: Phase2) -> str:
     stalls = phase.stalls()
     stall_text = (f"held without losing health {len(stalls)}x, "
@@ -889,6 +957,7 @@ def show_phase2(trace: Trace) -> None:
     print(f"  tank deaths       {tank_death_line(phase)}")
     print(f"  strikes           {strike_line(phase)}")
     print(f"  healers           {healer_line(phase)}")
+    print(f"  holder casts      {holder_line(phase)}")
     print(f"  untouchable       {untouchable_line(phase)}")
     print(f"  pickup            {pickup_line(phase)}")
     print(f"  opening           {opening_line(phase)}")
@@ -2614,6 +2683,42 @@ def show_strikes(trace: Trace) -> None:
     print(f"  on others: {len(reads) - len(on_tanks)}, killed {sum(read['dead'] for read in reads if not read['tank'])}")
 
 
+def holder_cast_text(reads: list[dict]) -> str:
+    counts = holder_cast_counts(reads)
+    hp = [read["other hp"] for read in reads if read["other hp"] is not None]
+    on_him = f" ({counts['holder'] / len(reads):.0%})" if reads else ""
+    return (f"casts {len(reads)}, on him {counts['holder']}{on_him}, dispels {counts['dispel']}, "
+            f"wand {counts['wand']}, on others {counts['other']} (their health p50 {percent(quantile(hp, .5))}), "
+            f"on enemies {counts['enemy']}, untargeted {counts['untargeted']}")
+
+
+def show_holderheals(trace: Trace) -> None:
+    print("HEALER CASTS BY THE HOLDER'S HEALTH")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    until = first_tank_death(trace, start)
+    reads = holder_cast_reads(trace, start)
+    end = f"the first tank death (+{(until - start) / 1000.0:.1f} s)" if until is not None else "the end"
+    print(f"  +{SETTLED_MS // 1000} s to {end}, Thorim on a tank:")
+    classes = {member.get("g"): CLASS_NAMES.get(member.get("c"), "?") for member in trace.header.get("roster", [])}
+    for _, label in HOLDER_BANDS:
+        band = [read for read in reads if read["band"] == label]
+        print(f"  holder {label}: {holder_cast_text(band)}")
+        by_healer = collections.defaultdict(list)
+        for read in band:
+            by_healer[read["healer"]].append(read)
+        for guid, mine_reads in sorted(by_healer.items(), key=lambda item: trace.name(item[0])):
+            counts = holder_cast_counts(mine_reads)
+            print(f"    {trace.name(guid)} ({classes.get(guid, '?')}) {len(mine_reads)}: on him {counts['holder']}, "
+                  f"dispels {counts['dispel']}, wand {counts['wand']}")
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == DISPEL_HOLD and rec["t"] >= start)
+    print(f"  `{DISPEL_HOLD}` veto rows in phase 2: {holds}")
+
+
 def gauntlet_marks(trace: Trace) -> dict:
     marks = {"lever": next((note["t"] for note in notes(trace, "thorim.leverpulled")), None),
              "dominion": next((rec["t"] for rec in trace.of("cast") if rec.get("sp") == TOUCH_OF_DOMINION), None)}
@@ -2755,6 +2860,8 @@ SECTIONS = (
      show_swings),
     ("strikes", "each Unbalancing Strike: the struck's health at the hit, the damage, whether it killed, and the "
      "healer casts aimed at him in the 3 s before", show_strikes),
+    ("holderheals", "healer casts from +15 s to the first tank death by the holder's health: on him, dispels, wand, "
+     "on others, on enemies, per healer, and the healer dispel hold's vetoes", show_holderheals),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

@@ -25,8 +25,10 @@ its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of 
 Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
 the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
-tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section. The shared v14
-fixture shows every section reads empty elsewhere.
+tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
+heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal
+with him at 90%, and a dispel hold veto, pin the holder heals section. The shared v14 fixture shows every section
+reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -1078,6 +1080,46 @@ class Strikes(unittest.TestCase):
     def test_without_phase_2(self):
         records = [rec for rec in strike_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_strikes, load(records)))
+
+
+def holder_heal_pull() -> list[dict]:
+    records = pull()
+    for rec in records:
+        if rec.get("e") == "snap" and 16000 <= rec["t"] <= 18000:
+            rec["u"][1][5] = 40
+    records += [
+        {"t": 12000, "e": "cast", "s": HEALER, "sp": 48782, "tgt": TANK_A, "ct": 2000},
+        {"t": 16500, "e": "cast", "s": HEALER, "sp": 48782, "tgt": TANK_A, "ct": 2000},
+        {"t": 17000, "e": "cast", "s": HEALER, "sp": 4987, "tgt": RANGED, "ct": 0},
+        {"t": 17000, "e": "veto", "g": HEALER, "m": "thorim healer dispel hold", "a": "cleanse magic on party"},
+        {"t": 17200, "e": "cast", "s": HEALER, "sp": 48123, "tgt": THORIM, "ct": 2500},
+        {"t": 17500, "e": "cast", "s": HEALER, "sp": 5019, "tgt": THORIM, "ct": 0},
+        {"t": 17800, "e": "cast", "s": HEALER, "sp": 48785, "tgt": RANGED, "ct": 1500},
+        {"t": 21000, "e": "cast", "s": HEALER, "sp": 48782, "tgt": TANK_B, "ct": 2000},
+        {"t": 22000, "e": "cast", "s": HEALER, "sp": 20267, "tgt": TANK_B, "tr": 1},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class HolderHeals(unittest.TestCase):
+    def test_casts_by_the_holders_health(self):
+        text = printed(thorim.show_holderheals, load(holder_heal_pull()))
+        self.assertIn("+15 s to the end, Thorim on a tank:", text)
+        self.assertIn("holder under 50%: casts 5, on him 1 (20%), dispels 1, wand 1, on others 1 (their health p50 "
+                      "100%), on enemies 1, untargeted 0\n    Mender (priest) 5: on him 1, dispels 1, wand 1", text)
+        self.assertIn("holder 50-95%: casts 1, on him 1 (100%), dispels 0, wand 0, on others 0 (their health p50 -), "
+                      "on enemies 0, untargeted 0", text)
+        self.assertIn("holder 95% and up: casts 0, on him 0, dispels 0, wand 0", text)
+        self.assertIn("`thorim healer dispel hold` veto rows in phase 2: 1", text)
+
+    def test_the_phase_2_line(self):
+        self.assertIn("holder casts      healer casts with the holder under 50% from +15 s to the first tank death 5: "
+                      "on him 1, dispels 1, wand 1, others 1, enemies 1",
+                      printed(thorim.show_phase2, load(holder_heal_pull())))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in holder_heal_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_holderheals, load(records)))
 
 
 class EveryView(unittest.TestCase):

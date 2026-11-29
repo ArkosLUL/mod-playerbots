@@ -3964,3 +3964,61 @@ to `slot 5 orb 0 step` (orb 0, outside R26's orbs); bears cast no Survival Insti
   assignment. Recommended: yes.
 
 **Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
+
+## Round 44 (window 67: build e2c25d67a with R43; window 66: build 8b01793b7 with R42 and lane AT)
+
+**Data:** `window67-thorim.md` (session scratchpad `window67/window67/`); w67's 30 traces (epochs
+1795904674-1795904896) with `--summary`, `--frostnova`, `--deaths`, `--gauntlet` and the new `--strikes`; scratch in
+the session scratchpad `thorim_r44/` (strike rows with holder health 3 s before, heal casts by target in the window,
+per-composition strike totals, R43 walk-back totals, per-pull race figures).
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 7, B 0, C 3 of 10. Not polished. Stuck: no failure
+picked three rounds running (R42 cannot-reach, R43 walk-back chains, R44 strikes).
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death):
+A: uld1 kill 2 (+155), uld4 kill 3 (+181), uld7 kill 17 (+135), uld10 kill 25 (+155), uld13 wipe 32 (+137), uld16
+kill 6 (+127), uld19 wipe 32 (+181), uld22 wipe 32 (+152), uld25 kill 3 (+154), uld28 kill 2 (+169).
+B: uld2 wipe 31 (+127), uld5 wipe 31 (+116), uld8 wipe 31 (+122), uld11 wipe 31 (+127), uld14 wipe 31 (+121),
+uld17 wipe 30 (+87), uld20 wipe 31 (+103), uld23 wipe 31 (+120), uld26 normal kill 1, uld29 wipe 30 (+167).
+C: uld3 wipe 30 (+167), uld6 normal kill 0, uld9 kill 17 (+187), uld12 wipe 32 (+122), uld15 kill 11 (+191), uld18
+wipe 32 (+167), uld21 kill 5 (+177), uld24 wipe 32 (+155, 0.6% left), uld27 wipe 32 (+151), uld30 wipe 32 (+110).
+
+**R43 verdict** (`--frostnova`, hard pulls, before the first tank death): walks back 666, held for the chain 15 (4 at
+the +34 s landing, C only), chain hits on bots still walking 4, dead 0 (w66 480, 13, 9; w65 659, 3, 0). Held: the
+deaths it targeted stopped, though few walks needed the hold. Chain Lightning before the first tank death rose to 35
+in 28 pulls (w66 24 in 24), none through a walk back.
+
+**Failure picked: tank attrition at Unbalancing Strike (rank 1), the user's Q1.** 15 of w67's 121 strikes on tanks
+from +85 s killed the holder (A 6 of 52, B 6 of 26, C 3 of 43), struck at 14-80% of 45-61k for 20-47k; 6 of the 28
+first tank deaths. Healers were on others: of 2473 healer casts started in the 3 s before those strikes, 656 (27%)
+aimed at the holder (scratch per strike: 603_181 +147.5 s Uldcab 82.6% three seconds out, 49.6% at the hit, 11 of 22
+casts on him; 603_172 +187.5 s Uldmaa 72.9% to 35.9%, 0 of 20; 603_160 +107.2 s Uldoaa 100% to 50.0%, 7 of 21).
+Before +85 s no strike killed (the struck at p50 90-100%). Plan change answered yes by the user (Q1, 2026-11-29).
+
+**Fix** (Thorim files only): `ThorimTickUnbalancingStrike` (new `ThorimHealing.cpp`, from the tick) times the last
+strike off its 15 s debuff on any group member (max duration less the remaining), a new strike once 5 s past the
+last; the next is whole 20 s periods on, the window open from 3 s before to 1 s past, so a killing or missed strike
+still predicts. `ThorimStrikeHealTarget`: a bot healer above critical health, the window open, the predicted strike
+at +85 s or later on the phase 2 clock, Thorim's victim a tank under 95% within heal range and sight
+(`thorim.strikeheal` holder/free). `thorim strike heal action` at `ACTION_CRITICAL_HEAL + 12` (above every class heal,
+below `ACTION_RAID` movement): Power Word: Shield when he has none and no Weakened Soul, then the first
+`CastRaidThroughputHeal` heal whose cast lands before the strike, then any; in a camp or ring chain wait only
+instants, as `ThorimChainWaitCastHoldMultiplier` holds for cast actions. 10 and 25, normal and hard; a real player
+holder is healed the same, a real player healer heals as he likes. The waiting tank ("struck tank second" in Q1)
+keeps the generic lowest-health pick. Reader `--strikes` and a `strikes` line in `--phase2` (the summary), with
+tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers".
+
+**Next window should show** (hard pulls, `--strikes` / the summary's `strikes` line, strikes on tanks from +85 s):
+healer casts in the 3 s before aimed at the holder well above w67's 27% (656 of 2473), `strike heal on` 2-4 healers
+p50; the struck at the hit above w67's p50 92% and kills under w67's 15 of 121; Unbalancing Strike first tank deaths
+under 6 of 28 and the first tank death later than A +154, B +121, C +167. Watch Chain Lightning deaths before the
+first tank death (35): w67's chains land at ~+87, 102, 117 … s, so the +88 and +148 s windows open as a chain lands
+and the +108 and +168 s ones ~2 s after one (w67, all 30 pulls' strikes from +85 s: 20 within 0.5 s after a
+landing, 30 ~5 s after one).
+
+**Seen, not picked:** B's tanks fall first (+121 s p50; warrior + bear); Volley 10 before the first tank death in C;
+uld24 wiped at 0.6%.
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim files, the Thorim reader and its test, the boss doc).
