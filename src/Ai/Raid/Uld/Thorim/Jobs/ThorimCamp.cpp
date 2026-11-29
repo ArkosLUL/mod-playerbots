@@ -505,6 +505,7 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
     };
 
     Position clear;
+    HazardSweepCache cache;
     ThorimEncounterState const* state = ThorimStateOf(bot);
     if (state && ThorimFrostNovaPending(bot) && !bot->HasUnitState(UNIT_STATE_ROOT))
     {
@@ -512,13 +513,13 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
         clearOfNova.emplace_back(state->sifSpot, ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
         clear = FindNearestPositionClearOfHazards(bot, clearOfNova, ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS,
                                                   ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP, &spot,
-                                                  accept);
+                                                  accept, &cache);
     }
 
     if (clear == Position())
         clear = FindNearestPositionClearOfHazards(bot, circles, ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS,
                                                   ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP, &spot,
-                                                  accept);
+                                                  accept, &cache);
     if (clear == Position())
         return false;
 
