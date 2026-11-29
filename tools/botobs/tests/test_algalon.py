@@ -1710,12 +1710,15 @@ def healer_blast_pull() -> list[dict]:
         {**blast(TH_BLAST, TH_STAR, TH_SHAMAN, 16000, 4000), "ok": 1000},
         blast(TH_BLAST, TH_STAR, TH_DISC, 16000, 4000), blast(TH_BLAST, TH_STAR, TH_DPS, 16000, 4000),
         death(TH_BLAST, TH_SHAMAN, TH_STAR, 16000, (-8, 12)),
+        note(4000, TH_DPS, "algalon.focusstar", TH_STAR), note(4000, TH_DPS, "algalon.starwindow", "deadline"),
     ]
     for rec in records:
         if rec.get("e") == "snap":
             for unit in rec["u"]:
                 if unit[0] == TH_SHAMAN:
                     unit[5] = 50.0 if rec["t"] < TH_BLAST else 0.0
+            if rec["t"] < TH_BLAST:
+                rec["u"].append(row(TH_STAR, (20, 20), 60.0 - rec["t"] / 200, ALGALON))
     return records
 
 
@@ -1727,13 +1730,14 @@ class HealerBlasts(unittest.TestCase):
             self.assertEqual([(row["t"], row["hit"]) for row in rows], [(TH_BLAST, [TH_DISC, TH_SHAMAN])])
             self.assertEqual([(entry["guid"], entry["hp"], entry["line"], entry["died"]) for entry in rows[0]["under"]],
                              [(TH_SHAMAN, 15000, 21526, True)])
-            self.assertEqual([(row["guid"], row["under"]) for row in al.healer_blast_deaths(trace)],
-                             [(TH_SHAMAN, True)])
+            self.assertEqual([(row["guid"], row["under"], row["kind"]) for row in al.healer_blast_deaths(trace)],
+                             [(TH_SHAMAN, True, "deadline")])
             text = render(trace, "healerblast")
             self.assertIn("phase 1 explosions that hit a healer: 1, 1 with one at or under its line", text)
             self.assertIn("Shaman (heal) 15,000/21,526 DIED", text)
             self.assertIn("healers star explosions killed in phase 1: 1, 1 of them at or under the line at the hit",
                           text)
+            self.assertIn("by star: deadline 1", text)
             self.assertIn("first healer death in phase 1: Shaman (heal) @ 0:10.000, star explosion", text)
 
     def test_a_full_healer_hit_with_the_raid_lists_no_one_under_the_line(self):

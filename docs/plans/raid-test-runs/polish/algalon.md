@@ -3,11 +3,12 @@
 Reader `tools/botobs/bosses/algalon.py` (`--verdict` first, then `--deaths`, `--segments`, `--stars`, `--handoffs`,
 `--caughtout`, `--melee`, `--collateral`, `--bigbang`, `--holes`, `--pairhole`, `--constellations`, `--tankheal`,
 `--healerblast`, `--smash`, `--defensives`, `--phasing`), tests in `tools/botobs/tests/test_algalon.py`. `--verdict`
-takes ~90 s a pull, `--bigbang`, `--stars`, `--smash`, `--collateral` and `--healerblast` ~15 s, the rest ~2 s: run
-them per pull in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the
-swap tank deaths after it, and phase 1 split by healers alive; `--healerblast` the phase 1 explosions on healers
-under the line and the first healer death's cause; `--defensives` the FAILED personal node stretches with the potion
-drunk before; `--phasing` the hiders Big Bang's 64445 strip missed. Rounds 1-37: `history/algalon.md`.
+takes ~90 s a pull, `--bigbang`, `--stars`, `--smash` and `--collateral` ~15 s, the rest ~2 s: run them per pull
+in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the swap tank
+deaths after it, and phase 1 split by healers alive; `--healerblast` the phase 1 explosions on healers under the
+line, their deaths by what sent the star off and the first healer death's cause; `--defensives` the FAILED
+personal node stretches with the potion drunk before; `--phasing` the hiders Big Bang's 64445 strip missed. Rounds
+1-37: `history/algalon.md`.
 
 ## State
 
@@ -153,9 +154,10 @@ Leads, not picked:
   death outside a Big Bang hide (paced, pair or `deadline` kill, or drain), healers heal a healer under the
   explosion line (21.5 k at 25, 16.9 k at 10) before anyone but a swap tank under the critical line, and the off swap
   tank taunts constellations off healers then too (Q4 (b) outside its 30 s). Why: a phase 1 healer death decides the
-  pull (above); 43 of the 57 healers a first such explosion killed sat under 70% at it, many for 3-8 s, the other 13
-  full under 6-16 k of Barrage. Cost: damage dealers wait for heals then; each one dying costs ~10 s against
-  Berserk. Recommendation: yes, at 10 and 25.
+  pull (above); 43 of the 57 healers a first such explosion killed sat under 70% at it, many for 3-8 s, 13 of the
+  other 14 full under 6-16 k of Barrage. Reach: drains and focus kills, 37 of w79's 74 healer explosion deaths;
+  not chewed stars (16), Big Bang 2's cast (14) or after-hit under-stars (7). Cost: damage dealers wait for heals
+  then; each one dying costs ~10 s against Berserk. Recommendation: yes, at 10 and 25.
 
 ## Round 38 (2026-11-29, window 79: build 3276e215c (r37 on r36))
 
@@ -198,16 +200,19 @@ the encounter's own pick serves only tank healers (`GetAlgalonTankHealPick`, `Al
 under 50%, then itself under 50%, then the partner). The planner holds paced kills while anyone is under the line
 (`RaidAffordsExplosion`, `AlgalonStars.cpp:314`), but `deadline` and drain deaths can't wait
 (`AlgalonStars.cpp:569-578`), so they land on whoever is low, healers included. Q13 asks for the priority.
+Review, `--healerblast` by star on the 66: drained 17, chewed 16, Big Bang 2 cast 14, `deadline` 13, after-hit
+under-stars 7, `urgent` 4, pair 2, paced 1. The paced hold works; Q13 reaches the 37 drains and focus kills, the
+rest are failure 3 and splashed stars (failure 4).
 
 Checked and dropped: an explosion in Big Bang 2's last 16 s split w79 job 1 (56% kills against 91% without) but
 not w77's 70 (60% against 69%).
 
-**Change.** No strategy change. Reader: `--healerblast` (`healer_blast_rows`, `healer_blast_deaths`; tests
-`HealerBlasts`). Docs: `docs/raids/ulduar/algalon.md` reader list. No shared code.
+**Change.** No strategy change. Reader: `--healerblast` (`healer_blast_rows`, `healer_blast_deaths`, `blast_kind`;
+tests `HealerBlasts`). Docs: `docs/raids/ulduar/algalon.md` reader list. No shared code.
 
 **Next window should show.** On this build, nothing new to judge; once Q13 is built, `--healerblast`'s healers under
-the line at phase 1 explosions well under 111 in 66 pulls and healer explosion deaths under 74, P1 healer deaths in
-well under 40 of 66 pulls, and kills up with them.
+the line at phase 1 explosions well under 111 in 66 pulls and healer deaths to drains and focus kills well under 37
+(74 overall), P1 healer deaths in well under 40 of 66 pulls, and kills up with them.
 
 **Not picked.** Berserk (stuck). Big Bang 2 cast and after-hit star explosions (stuck). The dead-disperser drains
 and uld20's eaten Big Bang 1 hole (leads, State). The extra job's low kills (no cause found). Leads moved out of

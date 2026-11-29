@@ -5477,14 +5477,33 @@ def healer_blast_rows(trace: Trace) -> list[dict]:
     return out
 
 
+def blast_kind(star: dict | None) -> str:
+    if star is None:
+        return "unmatched"
+    if star["bang"]:
+        return f"Big Bang {star['bang']} cast"
+    if star["cause"]:
+        return f"under-star {star['cause']}"
+    if star["class"] == "killed":
+        return star["window"] or "killed"
+    return star["class"] or "unsampled"
+
+
 def healer_blast_deaths(trace: Trace) -> list[dict]:
     p1 = phase_one_span(trace)
     if p1 is None:
         return []
     healers = set(roster_healers(trace))
     low = [(row["t"], entry["guid"]) for row in healer_blast_rows(trace) for entry in row["under"]]
+    stars = [star for star in star_rows(trace) if star["how"] == "explosion"]
+
+    def killer(death: dict) -> dict | None:
+        return max((star for star in stars
+                    if any(rec.get("d") == death["guid"] and death["t"] - SHARE_MS < rec["t"] <= death["t"]
+                           for rec in star["rows"])), key=lambda star: star["t"], default=None)
+
     return [{**row, "under": any(guid == row["guid"] and row["t"] - SHARE_MS <= when <= row["t"]
-                                 for when, guid in low)}
+                                 for when, guid in low), "kind": blast_kind(killer(row))}
             for row in death_rows(trace)
             if row["guid"] in healers and p1[0] <= row["t"] < p1[1] and row["cause"] == "star explosion"]
 
@@ -5504,6 +5523,9 @@ def show_healerblast(trace: Trace) -> None:
     deaths = healer_blast_deaths(trace)
     print(f"  healers star explosions killed in phase 1: {len(deaths)},"
           f" {sum(row['under'] for row in deaths)} of them at or under the line at the hit")
+    if deaths:
+        kinds = collections.Counter(row["kind"] for row in deaths)
+        print("    by star: " + ", ".join(f"{kind} {count}" for kind, count in kinds.most_common()))
     first = first_healer_death(trace)
     if first:
         row = next(row for row in death_rows(trace) if row["t"] == first["t"] and row["guid"] == first["guid"])
