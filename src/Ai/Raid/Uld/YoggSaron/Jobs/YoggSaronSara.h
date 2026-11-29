@@ -54,6 +54,8 @@ Unit* YoggSaronPhase1TauntTarget(PlayerbotAI* botAI);
 
 Unit* YoggSaronPhase1StackTarget(PlayerbotAI* botAI);
 
+Unit* YoggSaronPhase1TankHeldTarget(PlayerbotAI* botAI);
+
 bool YoggSaronBotTankAlive(PlayerbotAI* botAI);
 
 Position YoggSaronCloudLead(Creature* cloud, uint32 leadMs = ULDUAR_YOGG_SARON_CLOUD_LEAD_MS);

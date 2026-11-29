@@ -933,6 +933,33 @@ def gap_leak(samples: list[tuple[int, int, int, float, bool]],
     return windows, rate, seconds, share
 
 
+def held_rows(rows: list[tuple[int, float, float, float]], gap_running: bool) -> set[int]:
+    held = set()
+    for guid, x, y, hp in rows:
+        if not 0 < hp < NOVA_GAP_HEALTH_PCT or math.dist((x, y), BODY) > P1_AOE_HOLD_RADIUS:
+            continue
+        if gap_running or lower_neighbour((guid, x, y, hp), [row for row in rows if row[3] < hp]):
+            held.add(guid)
+    return held
+
+
+def held_leak(samples: list[tuple[int, int, float, bool]],
+              step_ms: int = GAP_SAMPLE_MAX_MS) -> dict[bool, tuple[float, float]]:
+    by: dict[int, list[tuple[int, float, bool]]] = collections.defaultdict(list)
+    for guid, when, hp, tank_on in samples:
+        by[guid].append((when, hp, tank_on))
+    lost = {True: 0.0, False: 0.0}
+    seconds = {True: 0.0, False: 0.0}
+    for points in by.values():
+        points.sort()
+        for (t_a, hp_a, on), (t_b, hp_b, _) in zip(points, points[1:]):
+            if t_b - t_a > step_ms or hp_b > hp_a:
+                continue
+            lost[on] += hp_a - hp_b
+            seconds[on] += (t_b - t_a) / 1000
+    return {on: (lost[on] / seconds[on] if seconds[on] else 0.0, seconds[on]) for on in (True, False)}
+
+
 def actions_in_windows(acts: list[tuple[int, str]], windows: list[tuple[int, int]]) -> collections.Counter:
     return collections.Counter(name for when, name in acts if any(start < when <= stop for start, stop in windows))
 
@@ -4814,6 +4841,7 @@ def show_threat(trace: Trace) -> None:
               f"   (of the time any of them was on one)")
 
     show_stack_turns(trace, guardians, roster, tanks, p1_end)
+    show_held_on_tanks(trace, guardians, tanks, p1_end)
 
     show_tank_engagement(trace, p1_end, tanks)
     show_taunt_attempts(trace, p1_end, tanks)
@@ -4882,6 +4910,28 @@ def show_stack_turns(trace: Trace, guardians: set, roster: set, tanks: set, p1_e
     minutes = p1_end / 60000 or 1
     print(f"  Guardians within {P1_AOE_HOLD_RADIUS:.0f} yd of the middle turning off a tank: {len(turns)}"
           f" ({len(turns) / minutes:.1f}/min)" + (f"  {dict(by.most_common(5))}" if by else ""))
+
+
+def show_held_on_tanks(trace: Trace, guardians: set, tanks: set, p1_end: int) -> None:
+    died = sorted(rec["t"] for rec in trace.of("cast")
+                  if rec.get("sp") == SPELL_SHADOW_NOVA_SARA and rec["t"] <= p1_end)
+    bots = {guid for guid in tanks if guid not in trace.humans}
+    samples = []
+    for snap in trace.of("snap"):
+        if not 0 <= snap["t"] <= p1_end:
+            continue
+        index = bisect.bisect_left(died, snap["t"])
+        gap_running = index > 0 and snap["t"] - died[index - 1] < NOVA_GAP_MS
+        rows = snap.get("u", [])
+        here = [(row[0], row[1], row[2], row[5]) for row in rows if row[0] in guardians and row[5] > 0]
+        on = {row[7] for row in rows if row[0] in bots and row[5] > 0 and len(row) > 7}
+        held = held_rows(here, gap_running)
+        samples.extend((guid, snap["t"], hp, guid in on) for guid, _, _, hp in here if guid in held)
+    leak = held_leak(samples)
+    left = [rec for rec in notes(trace, "yogg.p1leave") if rec["t"] <= p1_end]
+    print(f"  held low Guardians (gap or lower neighbour) as a bot tank's target: {leak[True][1]:.1f} s at"
+          f" {leak[True][0]:.1f}%/s, as nobody's {leak[False][1]:.1f} s at {leak[False][0]:.1f}%/s;"
+          f"  yogg.p1leave {len(left)}")
 
 
 def stalled_damage(samples: list[tuple[int, int, int]]) -> tuple[int, int]:

@@ -1580,6 +1580,24 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 139000))
         self.assertIsNone(yogg_saron.handover_nova_pair([], 126000))
 
+    def test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack(self):
+        x, y = yogg_saron.BODY
+        rows = [(1, x + 2.0, y, 12.0), (2, x + 4.0, y, 25.0), (3, x + 3.0, y, 60.0), (4, x + 15.0, y, 20.0)]
+        self.assertEqual(yogg_saron.held_rows(rows, False), {2})
+        self.assertEqual(yogg_saron.held_rows(rows, True), {1, 2})
+        self.assertEqual(yogg_saron.held_rows([(1, x, y, 12.0)], False), set())
+        self.assertEqual(yogg_saron.held_rows([], True), set())
+
+    def test_held_leak_splits_the_loss_by_a_tank_on_it(self):
+        samples = [(1, 0, 20.0, True), (1, 500, 18.0, True), (1, 1000, 17.0, False), (1, 1500, 16.5, False),
+                   (1, 3000, 10.0, False), (2, 0, 25.0, False), (2, 500, 26.0, False)]
+        leak = yogg_saron.held_leak(samples)
+        self.assertAlmostEqual(leak[True][0], 3.0 / 1.0)
+        self.assertAlmostEqual(leak[True][1], 1.0)
+        self.assertAlmostEqual(leak[False][0], 0.5 / 0.5)
+        self.assertAlmostEqual(leak[False][1], 0.5)
+        self.assertEqual(yogg_saron.held_leak([]), {True: (0.0, 0.0), False: (0.0, 0.0)})
+
     def test_stepped_to_keeps_bots_whose_move_ends_near_the_spot(self):
         moves = [(1, 1980.0, -25.0), (2, 1973.3, -5.2), (1, 1975.0, -10.0), (3, 1984.0, -21.0)]
         self.assertEqual(yogg_saron.stepped_to(moves, (1980.28, -25.59), 6.5), {1, 3})

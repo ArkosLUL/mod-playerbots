@@ -6,80 +6,82 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; also `--room`, `--pets`, `--rez`,
-`--brain` `before the healer`, `--phases` `front line stepped back to the middle` and `the nova after Sara's`), tests
-`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-48 in
-`history/yogg-saron.md`. A report's deaths by mechanic count voided pulls too. Traces are RaidObs schema v17; pet
-guids carry tag 2 (`guid >> 32`), guardians and totems 1; a pet's `cast` rows are the only sign it attacks. Since core
-36aa5ea3b a phase 1 Guardian novas on the killing hit.
+`--brain` `before the healer`, `--phases` `front line stepped back to the middle` and `the nova after Sara's`,
+`--threat` `held low Guardians ... as a bot tank's target`), tests `tools/botobs/tests/test_botobs.py` (`YoggPhases`),
+native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-49 in `history/yogg-saron.md`. A report's deaths by
+mechanic count voided pulls too. Traces are RaidObs schema v17; pet guids carry tag 2 (`guid >> 32`), guardians and
+totems 1; a pet's `cast` rows are the only sign it attacks; `dmg` rows are damage on the roster only, so who hit a
+creature reads off the bots' snapshot targets (column 7). Since core 36aa5ea3b a phase 1 Guardian novas on the
+killing hit.
 
 **Fight model.**
 
 - **Phase 1** (113-156 s). Clouds orbit at 15.3 / 20.9 / 27.4 / 41.4 / 48.4 / 54.1 yd at 2.0 yd/s (the reader since
   r22; the code and `yogg.cloudreach` still hold the old 11.6-60.8 at 3.0, Q1 step 2). Bot tanks pull Guardians onto
-  the stack (6.5 yd), one focus per instance, melee stand in it and eat every nova, the back line holds the 21.5 yd
-  station. Sara needs ~11 deaths inside 15 yd. A nova gap (6 s after any death), a chain rule, a non-tank AoE hold
-  and a free low Guardian taking the focus back (r23) space the novas. A nova takes 75-95% of a melee bar; mid-phase
-  the melee are back at 100% by the next one 6-9 s later.
+  the stack (6.5 yd) and sit inside 2.8 yd of the middle 87-100% of the time, one focus per instance, melee stand in
+  it and eat every nova, the back line holds the 21.5 yd station. Sara needs ~11 deaths inside 15 yd. A nova gap (6 s
+  after any death), a chain rule, a non-tank AoE hold and a free low Guardian taking the focus back (r23) space the
+  novas. A nova takes 75-95% of a melee bar; mid-phase the melee are back at 100% by the next one 6-9 s later. A
+  second Guardian at 9-13% when the first dies dies inside the gap (4-6 melee each), one at 17%+ outlives it. A held
+  Guardian (gap or lower neighbour) lost 3.9%/s as a bot tank's target, 2.7 as nobody's (C 3.3: Swipe and
+  Consecration); r50 moves the tank off it.
 - **Handover** (Sara's death to the ring, 18 s). Tanks and melee walk to the anchor (21.5 yd, bearing 109°, on orbit
   2, 25 yd from the station) dragging the Guardians. Clouds lose their auras at +4 s and despawn at +9 s, a summon
-  needs 10 s, so no touch can wake one (r49). The kill after Sara's 4.4-11.9 s later finds melee still at 34-75%
-  when the healers walked in between: window 71, 20 melee dead at it (A 2, B 10, C 8). HoTs keep landing while
-  healers walk: healing on melee in that window, medians A 15.4 (a resto druid), B 11.7 (none), C 13.9k/s.
+  needs 10 s, so no touch can wake one (r49). Since r49 the nova after Sara's killed 5 (A 0, B 3, C 2; window 71: 20),
+  healing on melee between medians A 14.5, B 15.8, C 15.1k/s.
 - **Phase 2** (275-440 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
   illusion room, then the Brain until Induce Madness, holding at 32% while a tentacle lives. Brain room melee die
   to a Laughing Skull's gaze, Grim Reprisal, Brain Link, or a Corruptor's Curse of Doom carried in (12 s fuse). Brain
-  per wave 1-3 ~20%, so four waves end it; a fifth loses the pull (window 71: B uld2, 17). Melee lost in phase 1
-  shrink the brain team and the platform's stunned damage (B uld2, 11, 20: 39-50 against mostly 64-75k/s), so
-  tentacles pile up: phase 3 opened with 4-12 alive (2.5-15.1M) in B uld2, 5, 8, 11, 17, 20 and C uld15, 1-3
-  (≤2.8M) elsewhere; with 3-7 the ranged spend 28-98% on tentacles and the tanks die early.
-- **Phase 3** (Brain at 30%). With no Thorim no Immortal Guardian (571.5k) dies; one spawns every 10 s 38-48 yd from
-  Yogg and leaves stasis at +4 s onto the roster's first melee, then heal threat sends it to a healer at the melee
-  spot, one swing at 100% killing one unless a tank taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack
-  (health / 10, cap 9): a full one hits a non-tank for 30-75k. Ranged take Guardians to 30% (the user's floor),
-  heaviest pile first, lowest health within it (r38), and burn Yogg under 12% (r25); melee put ~60% on Yogg before
-  it. Shadow Beacon every 45 s (+45, ~90, ~137, ~183) marks 3 Guardians, dragged to lanes (claims: tanks, covered
-  paladins and DKs, ready hunters, bare paladins and DKs); a dragger dead before the heal returns its mark to the
-  pile, which the heal resets. Two piles 15 yd apart, a loose Guardian to the lighter by weight. Tanks die in a 2-3 s
-  burst, mostly 0.5-17 s after a beacon heal. Yogg has 57.2M.
-- **The clock decides the pull** (r39, r41): every kill since window 59 crossed 12% by +159.2 s, nearly all by
-  +150.3 s; the burn from 12% takes 54-75 s and the tanks die 120-220 s into phase 3, mostly on the third or fourth
-  beacon. Tank time is bought by holding Guardians down: ~67k/s of new and healed Guardian health to keep at 30%.
-- **Melee at phase 3 set the clock** (r40): window 71, dead at phase 3 A 1, B 19 (6 pulls), C 5; every pull that
-  never crossed 12% had 2-6 dead at phase 3 or a fifth wave.
+  per wave 1-3 ~20%, so four waves end it; a fifth loses the pull (window 73: A uld1). Melee lost in phase 1 shrink
+  the brain team and the platform's stunned damage, so tentacles pile up: B uld8, 11 and C uld30 lost 5-6 in phase
+  1 and opened phase 3 with 5-8 tentacles (4.9-5.4M), the rest 1-4 (≤2.4M).
+- **Phase 3** (Brain at 30%, Yogg set to 30% of 57.2M). With no Thorim no Immortal Guardian (571.5k) dies; one
+  spawns every 10 s 38-48 yd from Yogg and leaves stasis at +4 s onto the roster's first melee, then heal threat sends
+  it to a healer at the melee spot, one swing at 100% killing one unless a tank taunts it first. A Guardian swings at
+  1 + 1.8 per Empowered stack (health / 10, cap 9): a full one hits a non-tank for 30-75k. Ranged take Guardians to
+  30% (the user's floor), heaviest pile first, lowest health within it (r38), and burn Yogg under 12% (r25); melee
+  put 55-73% on Yogg. Heroism +4-30 s in; one covers the raid (Exhaustion), a second shaman's late cast reaches 3-4
+  bots. Shadow Beacon every 45 s (+45, ~91, ~137, ~183) marks 3 Guardians, dragged to lanes; a dragger dead
+  before the heal returns its mark to the pile, which the heal resets. Two piles 15 yd apart, a loose Guardian to
+  the lighter by weight. Tanks die in a 2-3 s burst in the 20 s after a beacon heal.
+- **The clock decides the pull** (r39, r41, r50): every kill crosses 12% by +150.3 s (window 73: +124.4-145.8), but
+  crossing is not enough: 10 of 17 in-time crossings wiped (tanks dead after the third or fourth beacon), 8 of 15
+  crossing wipes ended at 1.8-3.4%, and five of seven kills had Yogg dead before the fourth beacon's heal. Yogg falls
+  ~0.13%/s before 12%, 0.14-0.19 after (kills 0.17-0.19); ranged put 83% into Guardians over 30% before it.
+- **Melee at phase 3 set the clock** (r40): window 73, dead at phase 3 A 3, B 10, C 9; five of the eight pulls that
+  never crossed 12% lost 5-6 before phase 3.
 
-**Compositions on 4011bd6f2 (window 71, ten counted pulls each, r48).** None meets the done rule (kills A 6, B 0,
-C 3).
+**Compositions on 253ef11e8 (window 73, ten counted pulls each, r49).** None meets the done rule (kills A 5, B 1,
+C 1).
 
-| Design | Kills (clean) | 12% by +150.3 s | Never under 12% | Five waves |
+| Design | Kills (clean) | 12% by +150.3 s | Crossed late | Never under 12% |
 |---|---|---|---|---|
-| A | 6 (uld7, 16, 22, 19, 25; uld28 21 deaths) | 9 of 10, 6 killed; uld10 161.5 | none | none |
-| B | none | 3 of 10 (141.5-144.3), all wiped; uld14 167.3 | uld2, 5, 8, 11, 17, 20 | uld2, 17 |
-| C | 3 (uld12, 18; uld9 11 deaths) | 5 of 10, 2 killed; uld3 153.7, uld9 154.9 | uld15, 24; uld21 phase 1 | none |
+| A | 5 (uld7, 10, 19, 22; uld28 17 deaths) | 8, 5 killed; uld4 1.78%, 13, 25 3.43% wiped | uld16 | uld1 (five waves) |
+| B | 1 (uld14) | 3, 1 killed; uld5 1.93%, 29 wiped | uld2, 17, 23, 26 | uld8, 11, 20 |
+| C | 1 (uld15) | 6, 1 killed; uld6, 12, 18 1.8-2.9%, 24, 27 wiped | none | uld3, 9, 21, 30 |
 
-Kills over the last four builds (30-33 pulls each): 10, 12, 10, 9; clean 4, 7, 7, 7.
+Kills over the last four builds (30-60 pulls each): 12 of 30, 10 of 33, 20 of 60, 7 of 30; clean 7, 7, 13, 6. A has
+held 5-8 kills, B 0-1, C 1-4 for six builds.
 
-**What B loses** (window 71). Upstream of phase 3: novas killed B 23 in phase 1 (A 7, C 18), 10 of them at the kill
-after Sara's, with the least healing there (no resto druid, Handover above); four of B's six non-crossings follow
-from it. In the burn: B's four crossings all wiped, first tank death +19-30 s after 12% (the warrior first in three;
-A +17-56 or alive, C +21-62), Yogg's fall after 12% 0.13-0.17%/s against 0.15-0.20 in kills.
+**Open failures, ranked (253ef11e8, 30 valid pulls).**
 
-**Open failures, ranked (4011bd6f2, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
-
-1. Melee lost before phase 3 (25 dead at phase 3): phase 1 novas 48, 20 of them at the nova after Sara's (r49 on
-   the front line's cloud steps), Death Ray 7, Curse of Doom 3.
-2. The burn after 12%: 12 of 21 crossings wiped (pile work closed by Q9 (a): a question if picked).
-3. Tentacle build-up after a phase 1 loss; five-wave phase 2 (B uld2, 17).
+1. The burn: 15 crossing wipes, 10 in time, 8 within 3.4% (Q13).
+2. Phase 1 multi-kill novas: 19 of the 31 nova deaths `--novas` lists, in four novas, all in B or C pulls that
+   never crossed (r50 on the three pairs; pairs under the gap B 7, C 3, A 2 both off the stack: the bear's Swipe).
+3. Pulls that never cross from phase 2: A uld1 five waves; C uld3 none dead before phase 3, ranged 100% on
+   Guardians, Yogg 13.0% at the wipe.
 4. Healers late below (r48 holds the melee meanwhile). 5. B's tanks in the burn.
 
-Leads (questions if picked): healers' nova dodges of the dragged handover pile (Round 49); a health-gated nova gap
-for the kill after Sara's; the battle rez hold ending at the clearing; tanks never entering the room in phase 1 (C
-uld21, window 69 B uld29: Dark Volley wipe); phase 3 moonkin Rebirth fails past r47; B's bear never battle rezzes
-(shared druid strategy); a pile weight counting the tank; ranged on a Corruptor in station reach (Q11 (b)); Fervor
-holders at the handover anchor; a blood DK's Death Grip.
+Leads (questions if picked): uld8's nova 7.5 s after the last on unrefilled bars (a health-gated gap); a chain
+floor keeping the next Guardian above ~45% while a lower one waits (touches the user's "next Guardian" choice);
+healers' nova dodges of the dragged handover pile; the battle rez hold ending at the clearing; tanks never entering
+the room in phase 1 (Dark Volley wipes); phase 3 moonkin Rebirth fails; B's bear never battle rezzes (shared druid
+code); a pile weight counting the tank; ranged on a Corruptor in station reach (Q11 (b)); Fervor holders at the
+anchor; a blood DK's Death Grip.
 
 **Fixes in place.**
 
-- Fixed, working or kept (details in history): r1 bot-led walk in; r2 Brain melee spot; r3, r15, r20 Crusher area
+- Fixed, working or kept: r1 bot-led walk in; r2 Brain melee spot; r3, r15, r20 Crusher area
   hold; r4 phase 3 class taunt hold; r5, r8 ranged DoTs on Yogg, Flame Shock; r6 nova ladder; r7 Guardians by
   centre onto the stack; r8 spent portal clicks; r9 exit cast hold; r10 one healer per brain team; r11 portal-spot
   detour hold; r12 stage wait, 40 yd join, reprisal heal first; r13 sight regroup, Death Ray cast cut; r14 exit
@@ -91,18 +93,16 @@ holders at the handover anchor; a blood DK's Death Grip.
   pile; r30 `missed` waits past a hidden Drain Life; r31 Army held in phase 3; r32 a 70%+ shedding holder taunts a
   Guardian off a raider; r33-r34 hunter Deterrence at reach + 10 yd, cooling hunters last; r37 tanks keep tank form.
 - r35 piles 15 yd apart (Q7), r36 weighed by Empowered stacks, r38 ranged on the heavier pile (Q8 (a)): kept (Q9).
-- r40 no walk toward a Death Ray, ray cast cut covers channels, other-level walks dropped: fixed (14 → 1-8).
-- r41 pets skip a leftover a lane heal resets (`yogg.petguard` `spent`); r42 pets with no killable leftover hit Yogg
-  (Q10 (a)): fixed.
-- r43 nova Hand of Sacrifice only while the caster survives it (`yogg.sachold`): fixed (casters dead 6 → 1).
-- r44 marks fullest first to the best-covered draggers, Wrath held while Divine Protection is ready
-  (`yogg.dragcover`); r45 ready hunters claim before bare paladins and DKs (Q12 (a)): working, kept.
-- r46 a pet summoned in combat gets its autocast (`yogg.petautocast`, `--pets`): fixed (idle 44 of 93 → 2 of 96).
-- r47 a moonkin or cat leaves its form for Rebirth in one action (`yogg.rebirthform`, `--rez`): fixed, kept.
-- r48 the reprisal hold also stands while a healer is on its way down (`YoggSaronHealerOnTheWayDown`,
-  `yogg.reprisalwait`): fixed (damage dealers under 40% before their healer died 7 → 3, Grim Reprisal and skull gaze
-  deaths 8 → 4).
-- r49 no cloud is a hazard in the handover (`YoggSaronCloudsCanWake`): unread.
+- Fixed: r40 no walk toward a Death Ray, channels cut, other-level walks dropped; r41-r42 pets skip a leftover a
+  lane heal resets, else hit Yogg (Q10 (a)); r43 nova Hand of Sacrifice only while the caster survives it
+  (`yogg.sachold`); r46 in-combat pet autocast (`yogg.petautocast`); r47 a moonkin or cat leaves its form for
+  Rebirth (`yogg.rebirthform`); r48 the reprisal hold while a healer is on its way down (`yogg.reprisalwait`).
+- r44-r45 marks fullest first to the best-covered draggers, Wrath held while Divine Protection is ready, ready
+  hunters before bare paladins and DKs (Q12 (a)): kept.
+- r49 no cloud is a hazard in the handover (`YoggSaronCloudsCanWake`): fixed (front line stepped back 14 of 29 → 0
+  of 30, nova-after-Sara deaths 20 → 5).
+- r50 a bot tank leaves a Guardian the gap or chain holds for another in reach (`YoggSaronPhase1TankHeldTarget`,
+  `yogg.p1leave`): unread.
 
 **Tried and rejected.**
 
@@ -137,64 +137,74 @@ known cost. A feral druid drags last. Draggers are pre-staged. Left alone by cho
 the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
 gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.** None.
+**Open questions.** Q13 (Round 50): Heroism held for the burn, the burn line raised, or both.
 
-## Round 49 (2026-11-29, window 71 on build 4011bd6f2: round 48, 30 valid pulls, no freeze)
+## Round 50 (2026-11-29, window 73 on build 253ef11e8: round 49, 30 valid pulls, no freeze)
 
-**Data.** Report `window71-yogg-saron-25n-job2.md` (a second job on this build was not in). All 30 traces read with
-`--brain`, `--rez`, `--burn`, `--phase3`, `--tentacles`, `--phases`, `--novas`; scratch: deaths before phase 3 by
-phase, class and mechanic; melee bars at each late phase 1 nova; the nova after Sara's against healing on melee by
-healer class, healer casts, moves and `yogg.p1dodge` between; front-line spacing moves into the middle; each cloud's
-last sample; uld5 and uld24 second by second (now `--phases` `front line stepped back to the middle`, `the nova after
-Sara's`).
+**Data.** Report `window73-yogg-saron.md`. All 30 traces read with `--phases`, `--rez`, `--burn`, `--tentacles`,
+`--novas`, `--brain`, `--phase3`, `--threat`; scratch: a per-pull table, nova deaths by class, Guardian health and
+bot targets per snapshot across each multi-kill pair, tank distance from the middle, burst and Heroism casts in phase
+3, Heroism auras per cast (the held-Guardian split is now `--threat`).
 
-**Deaths (counted pulls).** Guardian melee 591 (the wipes), Shadow Nova 48 in 19 pulls (phase 1: A 7, B 23, C 18),
-Dark Volley 19 (uld21's phase 1 wipe), Lunatic Gaze 64164 10, Death Ray 7, Draining Poison 4, Sara's Blessing 3,
-Curse of Doom 3, Drain Life 3, Guardian of Yogg-Saron melee 2, Lunatic Gaze 64168 2, Grim Reprisal 2.
+**Deaths (counted pulls).** Guardian melee 678 (the wipes), Shadow Nova 39 in 16 pulls (`--novas` lists 31 in phase
+1: A 10, B 10, C 11), Drain Life 14, Death Ray 8, Deafening Roar 6, Lunatic Gaze 64164 5, 64168 2, Sara's Blessing
+2, Brain Link 2, Squeeze 2, Draining Poison 1, Crush 1.
 
-**Verdict on r48: fixed.** `--brain` `before the healer`: damage dealers under 40% before their healer 27 (window
-69: 38), 3 died (7: A uld10, B uld2 two); `yogg.reprisalwait` `coming` on 18 bots in 6 pulls; Grim Reprisal 2 (2),
-skull gaze 64168 2 (6). Guards (Brain per wave, room clears) not re-read.
+**Verdict on r49: fixed.** `front line stepped back to the middle` tanks 0, melee 0 in all 30 (window 71: 14 of
+29), no `cloud` among the healers' handover dodges; deaths at the nova after Sara's 5 (B uld11, 20, 26 one each, C
+uld9 2; was A 2, B 10, C 8); healing on melee between, medians A 14.5, B 15.8, C 15.1k/s (15.4, 11.7, 13.9); dead at
+phase 3 A 3, B 10, C 9 (1, 19, 5). Guard: `Guardians from a cloud marked inside the window` 0 in all 30.
 
-**Stop rules.** Not polished: kills A 6, B 0, C 3. Not stuck: the handover's nova is a first pick (seen, not picked
-in r30).
+**Stop rules.** Not polished: kills A 5, B 1, C 1. Not stuck: the pick is new; the burn goes to Q13.
 
-**What differs in B.** B's six non-crossings (A none, C two) carried 4-12 leftovers into phase 3; uld2, 11 and 20
-had lost 2-5 melee to phase 1 novas, and B's dead at phase 3 were 19 in 6 pulls (A 1, C 5). B's phase 1 nova deaths
-23 (A 7, C 18), 10 at the nova after Sara's. Its melee met that nova at 34-72% (uld20, uld5): healing on melee
-between the two, median B 11.7k/s, A 15.4 (its resto druid alone 7.1), C 13.9; B is the one roster with no HoT
-healer, and the healers walk in that window.
+**Where the 30 went.** Kills 7, crossed 12% at +124.4-145.8 s. Crossed in time and wiped 10: tanks dead in the 20 s
+after the third beacon (A uld13, B uld29, C uld24, 27) or the fourth (A uld4 +5.9 / +7.2 s, B uld5 +4.9 / +6.7, C
+uld12 +2.0). Crossed late 5 (A uld16 +183.4, B uld2 +166.0, uld17 +159.4, uld23 +154.6, uld26 +180.3). Never 8: A
+uld1 (five waves), B uld8, 11, 20, C uld3, 9, 21, 30; B uld8, 11 and C uld9, 21, 30 lost 5-6 before phase 3.
 
-**Picked: the front line stepping back to the middle in the handover, a bug.** uld5: Sara's nova 2:07.48 left the
-melee at 32-77%; the tanks reached the anchor 2:10.6. The healer Uldvad dodged the dragged 19% Guardian at 2:10.159,
-walked 19 yd north to (1955.8, −6.9) and back by 2:16.1 between two clouds closing on the station from the south (16
-→ 9 yd), casting nothing but Guardian Spirit. An orbit 2 cloud reached the anchor (13 → 5 yd); the tank Uldvaa's
-`yogg.p1dodge` `cloud` at 2:12.883 sent it to (1979.6, −23.6), `yogg.knockback` `inside` 2:14.56, the melee along,
-back at the anchor by 2:18.6. The 3% Guardian died at 2:15.84 on melee at 60-72%: three dead. Over 29 pulls the front
-line stepped back in 14 (both tanks in 10); those held 18 of the 20 deaths at the nova after Sara's, the other 15
-pulls 2; healer `yogg.p1dodge` rows in the handover median 7.5 against 4.
+**Picked: a bot tank grinds a Guardian the gap or chain holds, a bug.** Four novas killed 19 melee (B uld8 1:54.7
+five, uld11 1:53.2 four, C uld21 2:08.6 four, uld30 2:06.7 six), all in pulls that never crossed. Three were the
+second of a pair, at 9.0-13.3% when the first died. Bot targets per snapshot: uld11 G1665 had only the tank Uldfaa
+on it from 1:47.7 (15.4%) to its death at 1:53.2 while G1663 waited out the gap; uld21 G1686 only Uldpaa from 2:02.7
+(18.9%) to 2:08.6; uld30 G1679 only Ulefaa from 2:03.0 (17.3%) to 2:05.5, the raid's focus gone. Each is its
+roster's first tank. `--threat` over the 30: held Guardians as a bot tank's target 351 s at 3.9%/s (A 81 s, B 119,
+C 132; 4.2, 4.2, 3.5%/s), as nobody's 211 s at 2.7%/s (B 141 s 2.5, C 64 s 3.3).
 
-**Root cause.** `boss_yoggsaron.cpp:855-866`: 4 s after Sara's death `ACTION_UNSUMMON_CLOUDS` strips the clouds'
-auras, at 9 s they despawn (last cloud sample 8.8-9.1 s in, all pulls), and 63031 summons 10 s after the touch, so
-no cloud touched in the handover can wake a Guardian. The phase still reads 1, so `YoggSaronPhase1SpacingTrigger`
-(`YoggSaronTriggers.cpp:221`) still cites a cloud within 9.5 yd, the spacing action steers every dodge around clouds
-and sends a melee or tank's step to the middle core (`YoggSaronActions.cpp:244-289`), and the walk guard holds walks
-that cross one.
+**Root cause.** `YoggSaronGuardianControlTrigger::IsActive` (`YoggSaronTriggers.cpp:862`) runs the phase 1 control
+node only while `YoggSaronPhase1TauntTarget` has a Guardian to fetch, so `ControlPhaseOne`'s stack attack (lowest
+killable in reach, else the healthiest; `YoggSaronActions.cpp:1860`) never moves a tank off a Guardian that turns
+held while all stand on the stack, and `tank assist` keeps an explicit main tank on its current target
+(`FindTankTargetSmartStrategy::IsBetter`, `TankTargetValue.cpp`; `TankAssistTrigger`, `GenericTriggers.cpp:566`).
 
-**Fix.** `YoggSaronCloudsCanWake` (`YoggSaronSara.cpp`), false while `YoggSaronHandoverState(botAI).active`: the
-spacing trigger cites no cloud, its action collects none (hazard, lead or route), the walk guard's cloud-crossing hold
-is off. Nova and Fervor dodges are unchanged. Yogg-only, the same at 10 and 25 and normal or hard mode; a player's
-own moves are his. Reader: `--phases` `front line stepped back to the middle` (tanks and melee with a spacing move
-into 6.5 yd of the middle, beside the healers' `yogg.p1dodge` reasons) and `the nova after Sara's` (melee bars, dead,
-healing on melee between), tests `test_handover_nova_pair_takes_the_kill_that_ended_sara_and_the_next`,
-`test_stepped_to_keeps_bots_whose_move_ends_near_the_spot`.
+**Fix.** `YoggSaronPhase1TankHeldTarget` (`YoggSaronSara.cpp`): the bot tank's target is a Guardian waiting out
+the gap or on a lower neighbour and `YoggSaronPhase1StackTarget` offers another in reach; only inside the 2.8 yd
+circle or in the handover, so `ControlPhaseOne` adds no walk. The trigger fires on it too and the action notes
+`yogg.p1leave` (the left one's health). Area attacks unchanged (r21). Yogg-only, the same at 10 and 25 and normal or
+hard mode; a human tank's target is his own (`IsDesignatedBotTank`). Reader: `--threat` `held low Guardians (gap or
+lower neighbour) as a bot tank's target`, tests `test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack`,
+`test_held_leak_splits_the_loss_by_a_tank_on_it`.
 
-**Next window.** `front line stepped back to the middle` tanks 0, melee 0 in every pull (14 of 29 here) and no
-`cloud` among the healers' handover dodges; at `the nova after Sara's`, deaths down from 20 (A 2, B 10, C 8) and
-healing on melee up from medians A 15.4, B 11.7, C 13.9k/s; dead at phase 3 down from B 19 (A 1, C 5), B's
-leftovers at phase 3 under 4. Guard: `Guardians from a cloud marked inside the window` stays 0.
+**Next window.** Held as a bot tank's target down from A 81, B 119, C 132 s, `yogg.p1leave` rows in every pull;
+pairs under the gap fewer than B 7, C 3, A 2, pair nova deaths under 15 (uld11 4, uld21 4, uld30 6, uld20 1), phase
+1 nova deaths under A 10, B 10, C 11. Guards: `turning off a tank` no higher than here (A 0.4-1.7, B 1.2-3.9, C
+0.4-4.5 a minute), phase 1 still 130-145 s. Back out if Guardians walk off the stack to the back line.
 
-**Seen, not picked.** C uld21 wiped in phase 1 to Dark Volley with both tanks and Uldpaj never inside the room
-(`--room`), as B uld29 did in window 69. Healers still dodge the dragged pile's low Guardians by nova, most with it
-within 15 yd of where they stood: the anchor's 25 yd is from the station spot, not the healers' near edge, and a
-Guardian trails 2-6 yd short of its tank.
+**Q13. Phase 3: what should change so Yogg dies before the fourth Shadow Beacon?** Crossing 12% by +150 s no longer
+decides the pull: 10 of 17 in-time crossings wiped, the tanks dying in the 20 s after the third or fourth beacon heal
+(~+137 / ~+183 s), and 8 of 15 crossing wipes ended with Yogg at 1.8-3.4%, about 10-20 s short; five of seven kills
+had him dead before the fourth beacon's heal. r50 can turn some phase 1 losses into crossings, not these near misses.
+
+- (a) Hold Heroism for the burn: cast it when Yogg crosses 12% instead of +4-30 s into phase 3. Its 40 s then land
+  with every ranged on Yogg (before 12% they put 83% into Guardians, 96% into tentacles in the first 20 s) and the
+  healers hasted through the fourth beacon. Rough gain ~1.3% of Yogg (~8 s) plus the tank heals; cost: slower
+  tentacle and Guardian work in the opening 40 s. Yogg-only (`YoggSaronPhase3LustTrigger`).
+- (b) Start the burn earlier: raise the 12% line (e.g. to 18%), the ranged on Yogg ~45 s sooner. More damage on
+  him, but Guardians at 90%+ already rise from ~16% to 19-43% of samples after the switch, so the tanks risk the
+  third beacon instead.
+- (c) Both.
+
+Recommended: (a): it moves the haste to where the damage and the tank deaths are without leaving the Guardians.
+
+**Seen, not picked.** uld8's five-melee nova came 7.5 s after the previous one on bars not yet refilled (B, no HoT
+healer). Fervor-doubled novas killed 5 (A uld13, 16, 22, C uld9). Burst cooldowns: ~25 of ~105 a pull in phase 3's
+first 30 s, 21-33 after 12%. A second Heroism near the end reached 3-4 bots.
