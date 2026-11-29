@@ -135,8 +135,10 @@ known cost. A feral druid drags last. Draggers are pre-staged. Left alone by cho
 the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
 gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.** Q14 (r53), the Freya-only wall: (a) free Thorim too, (b) keep Freya only and lower Yogg's done
-rule, (c) keep Freya only and keep the melee on Yogg through beacon heals. Recommended (a). Full text in round 53.
+Q14 (2026-11-29, no to (a)): Thorim stays caged, Freya stays the only keeper: more than one keeper is not a
+hard-mode kill (the user). The done rule is unchanged; the Guardian wall is to be solved inside Freya only.
+
+**Open questions.** None.
 
 ## Round 53 (2026-11-29, windows 80 and 81 on builds 314ce38e2 and 67df0b13c: round 52, 60 valid pulls)
 

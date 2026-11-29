@@ -183,7 +183,10 @@ is checked against the web guides (`tools/guides/sources/toc.json` slug
 `anub-arak`, text in `build-toc-wt/_guides/text/`) for what can be improved;
 built r29.
 
-**Open questions.** Q20 (r30): stop Shadow Strike late in its cast (round 30).
+Q20 (a) (2026-11-29, yes): a burrower's Shadow Strike is stopped when about 2 s of its 4 s cast are left,
+not as soon as it starts, since a casting burrower does not swing.
+
+**Open questions.** None.
 
 ## Round 30 (build 9d1285d56, window 85, changed)
 
