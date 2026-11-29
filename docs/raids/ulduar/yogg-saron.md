@@ -1714,6 +1714,11 @@ quarter of one phase 3, cast starts falling from ~34 per 4 s to under 2. `yogg.g
   Command, Hand of Reckoning and Righteous Defense all have `FacingCasterFlags` 0). Claiming the tick
   let a fresh Guardian peeled by heal threat one-shot healers and ranged with Hand of Reckoning ready.
 - **`drag`**: a beacon dragger, whose tick is left free (below).
+- **`stage`**: a [stager](#shadow-beacon) short of its spot, left free too, since `away`'s turn ends a walk:
+  over 60 pulls a gaze in the staging lead delayed the walk a median 1.6-2.1 s (0.1 s without) and left 41% of
+  stagers over 5 yd off at the mark (15% without), taunting from the pile, and a beacon with one off reset 5+
+  other Guardians twice as often (12% against 6%). A north or south walk faces Yogg, up to three 64164 ticks.
+  `--phase3` splits stagers off their spot at the mark by a gaze in their staging.
 
 ## Phase 3: a positive phase test, and a station that is not a leash
 
@@ -1901,8 +1906,9 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
 - **Draggers are pre-staged, by the user's choice** (`YoggSaronTickBeacon`, `yogg-saron beacon stage`,
   `ACTION_RAID + 3.5`). 5 s before the next beacon is due (off the last first mark) the claim's rules and
   order pick `RAID_MODE(1, 3)` stagers, lanes north / south / north-east in order; the claim gives a stager
-  its lane while free. Stagers walk round the body and hold, no swing (`reach melee` would walk them back to
-  Yogg), until the first mark, or drop 8 s past due. Spots 20 yd along each lane's `PATHFIND_NORMAL`
+  its lane while free. Stagers walk round the body, through a gaze
+  ([`stage`](#64163-lunatic-gaze-is-an-aura-not-a-channel)), and hold, no swing (`reach melee` would walk them
+  back to Yogg), until the first mark, or drop 8 s past due. Spots 20 yd along each lane's `PATHFIND_NORMAL`
   straight line from the melee spot, floor by navprobe with Z unchanged: north (1990.94, −4.40, 325.104),
   south (1996.06, −42.75, 324.889), north-east (2009.52, −6.19, 326.989); hunters wait at their hunter spot.
   A 30 yd taunt still reaches the pile, and the walk after it drops from ~39 to ~19 yd.
