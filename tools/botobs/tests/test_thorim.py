@@ -25,7 +25,9 @@ a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an 
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
 Giant last seen at 6% and one still in the last snapshot its death mark; a gauntlet melee left 3 s without a target
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
-hold veto, pins the giant sight section; a tank death after the chain death pins
+hold veto, pins the giant sight section; an Iron Ring Guard back at full health on a Felguard while two bots near it
+stand without a target, with and without a pet recall naming it, pins the evade section; a tank death after the chain
+death pins
 the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -1106,6 +1108,49 @@ class GiantSight(unittest.TestCase):
 
     def test_no_giant_fight(self):
         self.assertIn("no Rune Giant fight", printed(thorim.show_giantsight, load(pull())))
+
+
+FELGUARD = (2 << 32) | 7
+
+
+def evade_pull(recall: bool = False) -> list[dict]:
+    guard_at, pet_at = (2231.9, -282.9, 412.2), (2232.6, -280.5, 412.2)
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": GUARD, "en": 32874, "n": "Iron Ring Guard"},
+               {"t": 0, "e": "unit", "g": FELGUARD, "en": 17252, "n": "Thooroon", "own": RANGED}]
+    if recall:
+        records.append({"t": 4500, "e": "note", "g": RANGED, "k": "thorim.petunreach", "txt": str(GUARD)})
+    for t in range(1000, 16001, 1000):
+        hp = 100 if t <= 1000 else (96 if t <= 3000 else (100 if t <= 11000 else 80))
+        units = [[THORIM, BOSS[0], BOSS[1], 430.0, FACING, 100, 0, 0],
+                 [GUARD, *guard_at, 0, hp, 0, FELGUARD if t <= 11000 else MELEE],
+                 [FELGUARD, *pet_at, 0, 80, 0, GUARD],
+                 [MELEE, guard_at[0] + 3.0, guard_at[1], guard_at[2], 0, 100, 0, 0 if 4000 <= t <= 11000 else GUARD],
+                 [RANGED, guard_at[0] + 20.0, guard_at[1], guard_at[2], 0, 100, 80, 0 if 4000 <= t <= 11000 else GUARD],
+                 [HEALER, guard_at[0] + 60.0, guard_at[1], guard_at[2], 0, 100, 80, 0]]
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 16000, "e": "end", "out": "wipe"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Evade(unittest.TestCase):
+    def test_a_corridor_guard_regenerating_on_a_pet(self):
+        text = printed(thorim.show_evade, load(evade_pull()))
+        self.assertIn("0:02.000-0:11.000 Iron Ring Guard 9.0 s, full from 0:04.000, on Thooroon (Darter) (pet) 2.5 yd "
+                      "off; bots within 40 yd without a target p50 2; `thorim.petunreach` recalls 0", text)
+        self.assertIn("all: stretches 1, 9.0 s (on pets 1, 9.0 s); `thorim.petunreach` recalls 0", text)
+
+    def test_the_recall_for_it(self):
+        text = printed(thorim.show_evade, load(evade_pull(recall=True)))
+        self.assertIn("`thorim.petunreach` recalls 1\n  all: stretches 1, 9.0 s (on pets 1, 9.0 s); "
+                      "`thorim.petunreach` recalls 1", text)
+
+    def test_a_guard_never_hurt_is_no_evade(self):
+        records = [rec for rec in evade_pull() if rec.get("e") != "snap"]
+        records += [{"t": t, "e": "snap", "u": [[GUARD, 2231.9, -282.9, 412.2, 0, 100, 0, FELGUARD]]}
+                    for t in range(1000, 8001, 1000)]
+        self.assertIn("all: stretches 0, 0.0 s", printed(thorim.show_evade, load(records)))
 
 
 class Deaths(unittest.TestCase):

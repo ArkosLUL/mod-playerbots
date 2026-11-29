@@ -19,6 +19,12 @@ bool ThorimStrayPets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
 
 void ThorimRecallPet(Player* bot, Unit* pet);
 
+Unit* ThorimPetUnreachableBy(Unit* pet);
+
+bool ThorimUnreachablePets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
+
+void ThorimRecallUnreachablePet(Player* bot, Unit* pet);
+
 bool ThorimPetsOffRingSlot(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out);
 
 void ThorimSendPetToRingSlot(PlayerbotAI* botAI, Player* bot, Unit* pet);

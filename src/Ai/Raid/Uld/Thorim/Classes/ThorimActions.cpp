@@ -142,6 +142,10 @@ bool ThorimPetLeashAction::Execute(Event /*event*/)
 {
     std::vector<Unit*> pets;
 
+    if (ThorimUnreachablePets(botAI, bot, pets))
+        for (Unit* pet : pets)
+            ThorimRecallUnreachablePet(bot, pet);
+
     if (ThorimStrayPets(botAI, bot, pets))
         for (Unit* pet : pets)
             ThorimRecallPet(bot, pet);
