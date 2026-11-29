@@ -39,6 +39,11 @@ bool AlgalonCooldownsHeld(PlayerbotAI* botAI)
             IsAlgalonPhased(botAI->GetBot()));
 }
 
+bool AlgalonPhaseStripGuarded(PlayerbotAI* botAI)
+{
+    return AlgalonCooldownsHeld(botAI) || AlgalonPhaseStripPending(botAI);
+}
+
 bool AlgalonExplosionButtonsHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -178,6 +183,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Multiplier<AlgalonHideCastMultiplier>(Family::Spell);
     e.Block("algalon phase immunity hold", Role::Any, AlgalonCooldownsHeld, 0,
             {"ice block", "divine shield", "cloak of shadows", "anti magic shell"});
+    e.Block("algalon phase strip hold", Role::Any, AlgalonPhaseStripGuarded, 0, {"hand of protection on party"});
     e.Block("algalon explosion button hold", Role::Any, AlgalonExplosionButtonsHeld, 0,
             {"barkskin", "shadow ward", "icebound fortitude", "shamanistic rage", "divine protection"});
     e.Block("algalon explosion cover hold", Role::Any, AlgalonInPhaseOne, 0, {"divine sacrifice"});

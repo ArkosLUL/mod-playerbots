@@ -1682,6 +1682,24 @@ class TankSlots(unittest.TestCase):
                       " phase 1 after it: 1", text)
 
 
+class HealerCounts(unittest.TestCase):
+    def test_phase_one_splits_by_healers_alive_with_the_deaths_and_tank_deaths_at_each_count(self):
+        records = tankheal_pull() + [death(12000, TH_SHAMAN, ALGALON, 15000, (-8, 12))]
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 12000:
+                for unit in rec["u"]:
+                    if unit[0] == TH_SHAMAN:
+                        unit[5] = 0.0
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            self.assertEqual(al.healer_count_rows(trace), [
+                {"up": 4, "ms": 12000, "deaths": 1, "tank_deaths": 0},
+                {"up": 3, "ms": 17500, "deaths": 1, "tank_deaths": 1},
+            ])
+            self.assertIn("phase 1 by healers alive (time, deaths, swap tanks his melee killed): 4 12.0 s (1, 0),"
+                          " 3 17.5 s (1, 1)", render(trace, "tankheal"))
+
+
 DF_TANK, DF_PARTNER, DF_HOLY, DF_RET, DF_DISC, DF_SHADE, DF_MAGE = range(8101, 8108)
 DF_STAR_A, DF_STAR_B, DF_HOLE_A, DF_HOLE_B = (CREATURE | n for n in (301, 302, 321, 322))
 DF_DEATH = 30000
@@ -3509,6 +3527,75 @@ class CaughtOut(unittest.TestCase):
             self.assertIn("noshelter Handler from -7.9 s, nearest hole 40 yd, kite hole 60 yd hit DIED", text)
             self.assertIn("by a chased bot outside the tanks: 1, those bots hit 1, dead 1", text)
             self.assertIn("with no constellation found beside them: 1, those bots hit 1, dead 0", text)
+
+
+MS_PAL, MS_KEPT, MS_EARLY, MS_BARE, MS_FINE, MS_SOAK = range(8801, 8807)
+MS_HOLE = CREATURE | 901
+MS_END = 30000
+
+
+def missed_strip_pull() -> list[dict]:
+    roster = [{"g": MS_PAL, "n": "Pal", "r": "melee", "c": "paladin", "h": 0},
+              {"g": MS_KEPT, "n": "Kept", "r": "ranged", "c": "mage", "h": 0},
+              {"g": MS_EARLY, "n": "Early", "r": "heal", "c": "shaman", "h": 0},
+              {"g": MS_BARE, "n": "Bare", "r": "ranged", "c": "mage", "h": 0},
+              {"g": MS_FINE, "n": "Fine", "r": "melee", "c": "rogue", "h": 0},
+              {"g": MS_SOAK, "n": "Soak", "r": "ranged", "c": "priest", "h": 0}]
+    hop = 10278
+    return [
+        {"e": "hdr", "v": 14, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1, "boss": "algalon-the-observer",
+         "roster": roster},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "unit", "g": MS_HOLE, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"},
+        cast(10000, ALGALON, al.SPELL_BIG_BANG[1], 0, 8000),
+        *phased(MS_BARE, al.SPELL_BLACK_HOLE_PHASE, 12500, 22500),
+        *phased(MS_FINE, al.SPELL_BLACK_HOLE_PHASE, 13000, 19000),
+        *phased(MS_KEPT, al.SPELL_BLACK_HOLE_PHASE, 13500, 23500),
+        *phased(MS_EARLY, al.SPELL_BLACK_HOLE_PHASE, 14000, 21000),
+        *worn(MS_KEPT, hop, MS_PAL, 15000, 25000),
+        *(aura(18000, guid, al.SPELL_BIG_BANG_UNPHASE) for guid in (MS_EARLY, MS_FINE, MS_PAL, MS_SOAK)),
+        *(aura(18990, guid, al.SPELL_BIG_BANG_UNPHASE, True) for guid in (MS_FINE, MS_PAL, MS_SOAK)),
+        *worn(MS_EARLY, hop, MS_PAL, 18200, 28200),
+        aura(18200, MS_EARLY, al.SPELL_BIG_BANG_UNPHASE, True),
+        dmg(18500, MS_HOLE, MS_KEPT, al.SPELL_BLACK_HOLE_DOT, 1500),
+        *(dmg(when, MS_HOLE, MS_KEPT, al.SPELL_BLACK_HOLE_DOT, 1500) for when in (20000, 21000, 22000)),
+        *(dmg(when, MS_HOLE, MS_EARLY, al.SPELL_BLACK_HOLE_DOT, 1600) for when in (19500, 20500)),
+        dmg(20000, MS_HOLE, MS_BARE, al.SPELL_BLACK_HOLE_DOT, 1400),
+        death(21000, MS_EARLY, MS_HOLE, 1600, (0, 20)),
+        {"t": MS_END, "e": "end", "out": "wipe"},
+    ]
+
+
+class MissedStrips(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, sorted(missed_strip_pull(), key=lambda rec: rec.get("t", -1)))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_hider_the_strip_never_reached_or_left_early_reads_its_cover_its_dot_and_its_death(self):
+        self.assertEqual([(row["guid"], row["why"], row["cover"], row["caster"], row["dot"], row["died"])
+                          for row in al.missed_strips(self.trace)], [
+            (MS_BARE, "never landed", "", 0, 1400, False),
+            (MS_EARLY, "came off early", "Hand of Protection", MS_PAL, 3200, True),
+            (MS_KEPT, "never landed", "Hand of Protection", MS_PAL, 4500, False),
+        ])
+
+    def test_phasing_and_the_verdict_name_them(self):
+        text = render(self.trace, "phasing")
+        self.assertIn("hiders Big Bang's strip (64445) missed: 3 (Hand of Protection 2, no cover seen 1), Black Hole"
+                      " DoT after the strip 9,100, dead 1", text)
+        self.assertIn("Big Bang 1 0:18.000  Kept (ranged)                never landed, under Hand of Protection from"
+                      " Pal; phased to +5.5 s, DoT 4,500", text)
+        lines = [line for _, line in al.failures(self.trace)]
+        self.assertIn("Big Bang 1 @ 18.0s: Early stayed phased 2.0 s past the strip (came off early, under Hand of"
+                      " Protection from Pal), 3,200 Black Hole DoT after it, died", lines)
+        self.assertIn("Big Bang 1 @ 18.0s: Bare stayed phased 3.5 s past the strip (never landed, no cover seen),"
+                      " 1,400 Black Hole DoT after it", lines)
 
 
 class EveryView(unittest.TestCase):

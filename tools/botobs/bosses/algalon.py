@@ -251,6 +251,13 @@ EXPLOSION_SHARE = 0.5
 MATTER_BANG_MS = 3000
 BANG_LEAD_MS = 1000
 REPHASE_MS = 2000
+STRIP_TICK_MS = 1000
+STRIP_CATCH_MS = 500
+STRIP_SLACK_MS = 600
+STRIP_EARLY_MS = 100
+STRIP_COVER_MS = 100
+STRIP_COVERS = {1022: "Hand of Protection", 5599: "Hand of Protection", 10278: "Hand of Protection",
+                642: "Divine Shield", SPELL_ICE_BLOCK: "Ice Block"}
 # A charge lands within a second; the field's pulse phases it on the next one.
 STRAY_CLOSER_MS = 1500
 NEW_HOLE_MS = 1500
@@ -2639,6 +2646,63 @@ def phasing_rows(trace: Trace) -> list[dict]:
     return sorted(out, key=lambda row: (row["start"], trace.name(row["guid"])))
 
 
+def missed_strips(trace: Trace) -> list[dict]:
+    def build(trace: Trace) -> list[dict]:
+        roster = roster_guids(trace)
+        phased = hole_phases(trace)
+        covers = aura_spans(trace, tuple(STRIP_COVERS))
+        strips = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_BIG_BANG_UNPHASE]
+        dots = [rec for rec in trace.of("dmg") if rec.get("sp") == SPELL_BLACK_HOLE_DOT]
+        out = []
+        for cast in big_bang_casts(trace):
+            landed = [rec for rec in strips if not rec.get("r") and abs(rec["t"] - cast["end"]) <= STRIP_CATCH_MS]
+            if not landed:
+                continue
+            hit = min(rec["t"] for rec in landed)
+            tick = hit + STRIP_TICK_MS
+            for guid in roster:
+                span = next(((start, stop) for start, stop, _ in phased.get(guid, ()) if start <= hit < stop), None)
+                if span is None or span[1] <= tick + STRIP_SLACK_MS:
+                    continue
+                got = next((rec for rec in landed if rec.get("d") == guid), None)
+                early = next((rec for rec in strips if got and rec.get("r") and rec.get("d") == guid
+                              and got["t"] <= rec["t"] < tick - STRIP_EARLY_MS), None)
+                if got and not early:
+                    continue
+                at = early["t"] if early else hit
+                cover = next(((spell, caster) for start, stop, spell, caster in covers.get(guid, ())
+                              if start <= at + STRIP_COVER_MS and stop + STRIP_COVER_MS >= at), (0, 0))
+                out.append({
+                    "n": cast["n"], "hit": hit, "guid": guid, "start": span[0], "stop": span[1],
+                    "why": "came off early" if early else "never landed",
+                    "cover": STRIP_COVERS.get(cover[0], ""), "caster": cover[1],
+                    "dot": sum(rec.get("a", 0) for rec in dots if rec.get("d") == guid and tick < rec["t"] <= span[1]),
+                    "died": died_during(trace, guid, tick, span[1] + SAMPLE_LAG_MS),
+                })
+        return sorted(out, key=lambda row: (row["hit"], trace.name(row["guid"])))
+    return cached(trace, "_algalon_missed_strips", build)
+
+
+def strip_cover(trace: Trace, row: dict) -> str:
+    if not row["cover"]:
+        return "no cover seen"
+    caster = f" from {trace.name(row['caster'])}" if row["caster"] and row["caster"] != row["guid"] else ""
+    return f"under {row['cover']}{caster}"
+
+
+def show_missed_strips(trace: Trace) -> None:
+    rows = missed_strips(trace)
+    covers = collections.Counter(row["cover"] or "no cover seen" for row in rows)
+    print(f"  hiders Big Bang's strip (64445) missed: {len(rows)}"
+          + (" (" + ", ".join(f"{cover} {n}" for cover, n in covers.most_common()) + ")" if rows else "")
+          + (f", Black Hole DoT after the strip {sum(row['dot'] for row in rows):,},"
+             f" dead {sum(row['died'] for row in rows)}" if rows else ""))
+    for row in rows:
+        print(f"    Big Bang {row['n']} {clock(row['hit'])}  {who(trace, row['guid']):28} {row['why']},"
+              f" {strip_cover(trace, row)}; phased to {(row['stop'] - row['hit']) / 1000:+.1f} s,"
+              f" DoT {row['dot']:,}{' DIED' if row['died'] else ''}")
+
+
 def show_phasing(trace: Trace) -> None:
     print("PHASING")
     rows = phasing_rows(trace)
@@ -2656,6 +2720,8 @@ def show_phasing(trace: Trace) -> None:
                   f"  {'yes' if row['died'] else '-':4}  {row['cause'] or '-'}")
     if boss_guid(trace) is None:
         return
+    show_missed_strips(trace)
+    show_vetoes(trace, "algalon phase strip hold")
     guarded = vetoes(trace, "algalon walk guard")
     if not guarded:
         print("  no algalon walk guard veto row in this trace")
@@ -5238,6 +5304,25 @@ def first_healer_death(trace: Trace) -> dict | None:
             "tank_deaths": sum(first["t"] <= row["t"] < p1[1] for row in tank_death_rows(trace))}
 
 
+def healer_count_rows(trace: Trace) -> list[dict]:
+    p1 = phase_one_span(trace)
+    healers = roster_healers(trace)
+    if p1 is None or not healers:
+        return []
+    samples = samples_of(trace)
+
+    def up_at(when: int) -> int:
+        return sum(alive(samples.row(guid, when)) for guid in healers)
+
+    spans: collections.Counter = collections.Counter()
+    for _, when, weight in samples.steps(p1[0], p1[1]):
+        spans[up_at(when)] += weight
+    deaths = collections.Counter(up_at(row["t"] - 1) for row in death_rows(trace) if p1[0] <= row["t"] < p1[1])
+    tanks = collections.Counter(up_at(row["t"] - 1) for row in tank_death_rows(trace) if p1[0] <= row["t"] < p1[1])
+    return [{"up": up, "ms": spans[up], "deaths": deaths[up], "tank_deaths": tanks[up]}
+            for up in sorted(set(spans) | set(deaths) | set(tanks), reverse=True)]
+
+
 def beacon_seconds(trace: Trace) -> tuple[int, int]:
     """Milliseconds Beacon of Light sat on the tank he was hitting and on any other swap tank."""
     pair, _ = swap_pair(trace)
@@ -5306,6 +5391,10 @@ def show_tankheal(trace: Trace) -> None:
     if first:
         print(f"  first healer death in phase 1: {who(trace, first['guid'])} @ {clock(first['t'])}; swap tanks his"
               f" melee killed in phase 1 after it: {first['tank_deaths']}")
+    counts = healer_count_rows(trace)
+    if counts:
+        print("  phase 1 by healers alive (time, deaths, swap tanks his melee killed): " + ", ".join(
+            f"{row['up']} {row['ms'] / 1000:.1f} s ({row['deaths']}, {row['tank_deaths']})" for row in counts))
 
     print("  effective healing plus shields, on the swap pair / itself / everyone else:")
     for row in healer_shares(trace):
@@ -6693,6 +6782,11 @@ def failures(trace: Trace) -> list[tuple[int | None, str]]:
     out += [(row["start"], f"stray phase ended in a death: {trace.name(row['guid'])} @ {secs(row['start'])}"
                            f" ({row['cause']})")
             for row in phasing_rows(trace) if row["label"] == "stray" and row["died"]]
+    out += [(row["hit"], f"Big Bang {row['n']} @ {secs(row['hit'])}: {trace.name(row['guid'])} stayed phased"
+                         f" {(row['stop'] - row['hit'] - STRIP_TICK_MS) / 1000:.1f} s past the strip ({row['why']},"
+                         f" {strip_cover(trace, row)}), {row['dot']:,} Black Hole DoT after it"
+                         + (", died" if row["died"] else ""))
+            for row in missed_strips(trace)]
 
     out += star_faults(trace)
     out += collateral_faults(trace)

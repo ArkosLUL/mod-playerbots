@@ -557,6 +557,17 @@ bool AlgalonBigBangLatched(Player* bot)
     return state && state->engaged && state->bigBangCasting;
 }
 
+bool AlgalonPhaseStripPending(PlayerbotAI* botAI)
+{
+    AlgalonEncounterState const* state = FindState(botAI ? botAI->GetBot() : nullptr);
+    if (!state || !state->engaged)
+        return false;
+
+    return state->bigBangCasting ||
+           (state->lastBigBangEndMs &&
+            getMSTimeDiff(state->lastBigBangEndMs, getMSTime()) < ULDUAR_ALGALON_BIG_BANG_STILL_MS);
+}
+
 int32 AlgalonMsToBigBangHit(PlayerbotAI* botAI)
 {
     AlgalonEncounterState const* state = FindState(botAI ? botAI->GetBot() : nullptr);
