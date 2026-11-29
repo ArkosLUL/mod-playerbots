@@ -14,6 +14,8 @@ import soap  # noqa: E402
 
 CONTAINER = "ac-worldserver"
 LOCK_OWNER = pathlib.Path("G:/DevStuff/GitHub/.wave-loop/locks/server/owner")
+STACKS = pathlib.Path(__file__).resolve().with_name("freezestacks.sh")
+STARTUP_S = 90
 IDLE_WCHANS = ("futex_wait_queue", "ep_poll", "do_epoll_wait", "hrtimer_nanosleep", "do_nanosleep",
                "do_sys_poll", "do_select", "pipe_read", "0")
 SAMPLER = r'''
@@ -55,6 +57,15 @@ def restarting() -> bool:
     return "rebuild for" in owner or "restart for" in owner
 
 
+def stacks() -> str:
+    try:
+        done = subprocess.run(["docker", "exec", "-i", "-u", "root", CONTAINER, "bash", "-s"],
+                              input=STACKS.read_text(encoding="utf-8"), capture_output=True, text=True, timeout=60)
+        return done.stdout + (("\n[stderr]\n" + done.stderr) if done.stderr.strip() else "")
+    except subprocess.TimeoutExpired:
+        return "[timed out after 60 s]"
+
+
 def run(cmd: list[str], timeout: float) -> str:
     try:
         done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -64,13 +75,14 @@ def run(cmd: list[str], timeout: float) -> str:
 
 
 class Watch:
-    def __init__(self, out: pathlib.Path, trigger_ms: int, max_gdb: int):
+    def __init__(self, out: pathlib.Path, trigger_ms: int, max_stacks: int):
         self.out = out
         self.trigger_ms = trigger_ms
-        self.max_gdb = max_gdb
-        self.gdb_runs = 0
+        self.max_stacks = max_stacks
+        self.stack_runs = 0
         self.pid: str | None = None
         self.sent: float | None = None
+        self.up_since: float | None = None
         self.captured = False
         self.lock = threading.Lock()
         self.client = soap.Client(timeout=300.0)
@@ -108,7 +120,11 @@ class Watch:
             sent, self.sent = self.sent, None
             ms = int((back - sent) * 1000)
             self.log("pings.log", f"{utc(sent)} {ms if ok else 'down'}")
-            if ok and ms >= self.trigger_ms:
+            if not ok:
+                self.up_since = None
+            elif self.up_since is None:
+                self.up_since = back
+            elif ms >= self.trigger_ms:
                 self.log("freezes.log", f"{utc(sent)} freeze {ms / 1000:.1f} s, captured: {self.captured}")
             time.sleep(max(0.0, 1.0 - (time.time() - sent)))
 
@@ -117,6 +133,8 @@ class Watch:
             time.sleep(0.25)
             sent = self.sent
             if sent is None or self.captured or self.pid is None:
+                continue
+            if self.up_since is None or sent - self.up_since < STARTUP_S:
                 continue
             if (time.time() - sent) * 1000 >= self.trigger_ms:
                 self.captured = True
@@ -140,12 +158,13 @@ class Watch:
                    for k, c in jobs.items()]
         for w in workers:
             w.start()
-        if self.gdb_runs < self.max_gdb and pid:
-            self.gdb_runs += 1
-            # gdb stops every thread while it walks the stacks, so it runs only once a ping is already late
-            results["gdb"] = f"{utc()} attach\n" + run(
-                ["docker", "exec", "-u", "root", CONTAINER, "gdb", "-p", pid, "-q", "-batch",
-                 "-ex", "set pagination off", "-ex", "thread apply all bt 40"], 120)
+        if self.stack_runs < self.max_stacks and pid:
+            self.stack_runs += 1
+            samples = []
+            for _ in range(2):
+                samples.append(f"===== sample {utc()}\n" + stacks())
+                time.sleep(3)
+            results["stacks"] = "\n".join(samples)
         for w in workers:
             w.join()
         results["log"] = run(["docker", "logs", "-t", "--tail", "120", CONTAINER], 30)
@@ -158,11 +177,11 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--trigger-ms", type=int, default=2500)
-    ap.add_argument("--max-gdb", type=int, default=4)
+    ap.add_argument("--max-stacks", type=int, default=40)
     ap.add_argument("--hours", type=float, default=24.0)
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    watch = Watch(args.out, args.trigger_ms, args.max_gdb)
+    watch = Watch(args.out, args.trigger_ms, args.max_stacks)
     for target in (watch.sampler, watch.pinger, watch.watchdog):
         threading.Thread(target=target, daemon=True).start()
     time.sleep(args.hours * 3600)

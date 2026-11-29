@@ -206,3 +206,7 @@ Window 66's lanes and answers (2026-11-28/29): merged Yogg-Saron r45 (`756a39d4d
 Window 67 (2026-11-29, `window.sh` rebuild of `e2c25d67a`, 7 jobs, p95 321 ms, no freeze): Twin Val'kyr r4 done (25H clean 10/9/10, 10H 9/10/10); Yogg-Saron r45 kills 8/1/1; Thorim r43 hard-mode kills 7/0/3; Mimiron r35 hard-mode kills 9/6/10; Algalon r30 kills 7/6/4; Anub'arak r17 kills 1/0/0. Filler 67b on the same build, stopped for the night: Razorscale 10/10/10, XT-002 10/10/10, Northrend Beasts 10/9/10, Faction Champions 10/10/10 clean stay done.
 
 Window 67's lanes and answers (2026-11-29): merged Algalon r31 (`92fa87ecc`), Mimiron r36 (`2819604e0`, Q18), Thorim r44 (`5d41a98d0`, Q1), Yogg-Saron r46 (`ce672cc67`, pets summoned in the fight get their autocasts back), Anub'arak r18 (`5cc779304`, Q11 on heroic, Q12 by stun); the user kept r46's pet autocast fix Yogg-only.
+
+Window 68 (2026-11-29, `window.sh` rebuild of `1c6935688`, 14 jobs, p95 325 ms, one 15.6 s freeze that voided 18 Thorim pulls, re-pulled): Mimiron r36 hard-mode kills 8/10/10 (25n done, 10n check next); Algalon r31 kills 8/4/6; Yogg-Saron r46 kills 8/0/4; Thorim r44 hard-mode kills 6/0/2; Anub'arak r18 kills 3/0/0; Jaraxxus, Flame Leviathan, Iron Assembly, Vezax, Auriaya, Hodir, Ignis, Kologarn stay done; Freya 10/7/7 rejoins the loop.
+
+Window 68's lanes (2026-11-29): merged Anub'arak r19 (`feaec5281`, reader only), Thorim r45 (`06106dc72`), Yogg-Saron r47 (`e682fdec3`); questions sent: Anub'arak Q13, Thorim R45 Q1, the shared druid Rebirth form check.
