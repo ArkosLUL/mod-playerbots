@@ -143,8 +143,10 @@ Wipes: B uld2, uld8, uld11, uld14, uld17, uld26 (0.5-27.3% left); C uld3, uld6, 
 - 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank (B prot paladin, C
   blood DK) only if the bear still dies first by ~+120 s. Not met on w69 or w71: the bear stays.
 
-**Open questions:**
-- R47 Q1 (plan): should the camp chain wait also cover orb 0? See Round 47.
+- 2026-11-29 (R47 Q1, yes): the camp chain wait covers orb 0 too: slot 5 stands at home ~1 s until the chain
+  lands, then takes its cone step only if the step is still in reach.
+
+**Open questions:** None.
 
 ## Round 47 (window 71 job 1: build 4011bd6f2 with R46; window 69: build e682fdec3 with R45)
 

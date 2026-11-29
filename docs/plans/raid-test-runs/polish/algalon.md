@@ -152,8 +152,10 @@ Leads, not picked:
   hand-offs in its last 15 s; spent on r28.
 - Q10 (2026-11-28, yes): in the cast a chased bot takes the nearest hole no other hider is bound for when it can be
   in it 1.5 s before the hit, else waits last at the raid's hole. Built r30, r31.
+- Q11 (2026-11-29, yes): on 25-man, in phase 1, with 3 healers alive, 2 of them stay tank healers (1 on the
+  raid); with 2 alive it stays 1; 10-man unchanged.
 
-**Open questions:** Q11 (r33, below).
+**Open questions:** None.
 
 ## Round 33 (2026-11-29, window 70 build f3e80e652: round 32)
 
