@@ -429,6 +429,11 @@ while a wave can still reach its Y. A shifted bot can't see the tsunamis (phase 
 bots never in the realm, else anyone still outside. The reach test still runs against the shifted
 bot's own X.
 
+**Both portal walks end on the portal itself.** A walk to its use range stopped on the edge of its
+use box ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)): squad bots stood
+shifted at the exit for up to 83 s, or never got in. A shifted bot takes Twilight Shift 57874's 1018
+shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
+
 ### Realm identity cannot be read off the portal
 
 One refcounted GO serves all three drakes, and grid searches are phase-filtered —
@@ -533,7 +538,8 @@ once", which never opened first on a good run (Tenebron lands at 30 s, the secon
 
 **The opener** is the raid's `RaidOpener` (`os opener …`, note `os.opener`): damage-dealer bots hold
 their damage on Sartharion until a tank has held him for 2 s, at most 5 s from the pull, while pets
-keep attacking. It runs during the south drag and leaves the drag's dwell alone.
+keep attacking. It runs during the south drag and leaves the drag's dwell alone. A shifted bot skips
+it ([README.md](README.md#code-layout)).
 
 ## Nodes
 
@@ -684,9 +690,11 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
-`--realm`, `--targets`, `--windows`, `--defensives`, `--deaths`, or `--summary` (banner, windows,
-deaths); `postmortem.py <file> --notes sartharion.` replays every note. Schema and probe rules:
-[../../systems/observability.md](../../systems/observability.md).
+`--realm`, `--targets`, `--windows`, `--defensives`, `--portal` (realm visits as each bot's own
+57620 span, time shifted at the exit, walks that never got in), `--loose` (stretches Sartharion's
+snapshot target was not a tank, with the tank death before each), `--deaths`, or `--summary`
+(banner, windows, loose stretches, deaths); `postmortem.py <file> --notes sartharion.` replays
+every note. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
 |---|---|

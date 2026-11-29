@@ -6,7 +6,16 @@
 
 #include "OSRaidWideTriggers.h"
 
+#include "OSShared.h"
+#include "Player.h"
+
 bool OsOpenerSwingTrigger::IsActive()
 {
-    return !ObsidianSanctum::OsOpenerBosses(botAI).empty() && RaidOpenerSwingTrigger::IsActive();
+    return !ObsidianSanctum::HasTwilightShift(bot) && !ObsidianSanctum::OsOpenerBosses(botAI).empty() &&
+           RaidOpenerSwingTrigger::IsActive();
+}
+
+bool OsOpenerRedirectTrigger::IsActive()
+{
+    return !ObsidianSanctum::HasTwilightShift(bot) && RaidOpenerRedirectTrigger::IsActive();
 }

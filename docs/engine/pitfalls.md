@@ -297,6 +297,12 @@ portal this way.
 - **`MoveAway(target, distance)` steps `distance` from the bot**, not out to `distance` from the
   target: a bot on a hazard's centre needs the whole radius (Razorscale's Devouring Flame).
 
+- **`MoveTo(object, distance)` stops `distance` past both objects' sizes** (`GetDistance`, edge to
+  edge: 1.5 for a player, 0.39 for a gameobject), while `GameObject::IsAtInteractDistance` tests the
+  display's rotated box grown by `GetInteractionDistance()`. A walk to that distance minus 1 lands
+  on the box's edge on some bearings, where `MoveTo` answers "there" and the use test fails for
+  good: Sartharion's portal squad stood 83 s at the exit. Walk onto the object (`distance` 0).
+
 - **A movement lock refuses anything not *strictly* above it.** `MovementAction::IsWaitingForLastMove`
   compares priorities with `>`, so a move in flight refuses the next move of the *same* priority until
   its lock expires — `distance / speed`, capped at `Playerbots.MaxWaitForMove` (5000 ms). `ACTION_*`
@@ -487,6 +493,10 @@ portal this way.
 - **A phased bot still resolves a creature by guid**: `Map::GetCreature` skips the phase test. A grid
   search for objects in another phase runs from any creature sharing that phase (Valithria's combat
   trigger shares Dream State's phase 16 and sees the clouds).
+- **A phased bot's grid search empties a memo shared across bots.** `RaidOpener` rebuilds its boss
+  list from whichever bot reads it: a Twilight-shifted bot found no Sartharion, dropped him, and the
+  next platform read took him for a fresh pull and held the raid's damage 2 s more, 467 flips in one
+  pull. Keep a bot that cannot see the boss out of such a read (`OsOpenerHoldMultiplier`).
 - **`"find target"` walks only the bot's own threat list** (`FindTargetValue`, via
   `GetThreatenedByMeList()`) and requires an **exact-length, case-insensitive match** against
   `creature_template.name`. A melee bot parked on Thane never resolves Zeliek, and every Auriaya

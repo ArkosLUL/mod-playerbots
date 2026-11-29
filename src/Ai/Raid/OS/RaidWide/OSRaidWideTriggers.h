@@ -25,6 +25,7 @@ public:
     static constexpr char const* Name = "os opener redirect";
 
     OsOpenerRedirectTrigger(PlayerbotAI* botAI) : RaidOpenerRedirectTrigger(botAI, Name, ObsidianSanctum::OS_OPENER) {}
+    bool IsActive() override;
 };
 
 #endif

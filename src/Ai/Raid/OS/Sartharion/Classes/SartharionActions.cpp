@@ -440,7 +440,7 @@ bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)
         return false;
 
     if (!portal->IsAtInteractDistance(bot))
-        return MoveTo(portal, fmaxf(portal->GetInteractionDistance() - 1.0f, 0.0f), MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);
 }
@@ -455,7 +455,7 @@ bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
         return false;
 
     if (!portal->IsAtInteractDistance(bot))
-        return MoveTo(portal, fmaxf(portal->GetInteractionDistance() - 1.0f, 0.0f), MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);
 }
