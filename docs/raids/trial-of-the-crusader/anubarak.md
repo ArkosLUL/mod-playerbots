@@ -654,8 +654,7 @@ times a pull. While he is up an unmarked side tank with both its own burrowers (
 him only under the cap (ground areas first, the most threat):
 
 - round a point: death and decay at the pair's midpoint shifted 0-6 yd away from him, within 30 yd;
-- round the caster: consecration, blood boil, thunder clap, swipe (bear), holy wrath (normal only:
-  heroic keeps it for [Shadow Strike](#how-the-bots-play-it));
+- round the caster: consecration, blood boil, thunder clap, swipe (bear), holy wrath;
 - round its diseased target: pestilence;
 - bouncing chains, 3 targets, each jump to the closest to the last hit within the jump plus both
   reaches: hammer of the righteous (10 yd), avenger's shield (7.5; `SPELL_ATTR4_BOUNCY_CHAIN_MISSILES`);
@@ -1259,13 +1258,9 @@ whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 90°) or Sh
 the first caster, in range) reaches all of them from where it stands and no other burrower but the
 victim's. A stun also stops the burrower's swings, which resume after a kick: in window 81 a burrower
 landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun.
-**Heroic side tanks keep Holy Wrath and Shockwave for it while he is up** (`anubarak side tank area
-stun reserve` blocks the class `holy wrath`, `shockwave` and `shockwave on snare target`; their area
-threat skips holy wrath): window 81's tanks cast 262 Holy Wraths and 61 Shockwaves, 45 on a strike,
-and Holy Wrath's 30 s cooldown fits the 30.5 s cycle. Otherwise each caster goes to its victim if
-unmarked with an interrupt ready, else to such a member's area stun over what is left, else to the
-lowest-guid such member with one ready, side tanks and the pickup tank interrupting only as the
-victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
+Otherwise each caster goes to its victim if unmarked with an interrupt ready, else to such a member's
+area stun over what is left, else to the lowest-guid such member with one ready, side tanks and the
+pickup tank interrupting only as the victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
 they took most open casts: in window 54 they walked
 up to 28 yd to 78, 49 with burrowers in tow; 25 of those burrowers submerged to full off Permafrost
 within 20 s, some at 9-38%, and in the 11 phase 3s with one the walker died 18-35 s later under two
@@ -1273,7 +1268,20 @@ to four burrowers. First castable of kick, pummel, shield bash, counterspell, wi
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
 concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
 Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
-for a melee or self-range one (War Stomp, Shockwave, Holy Wrath).
+for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). A casting burrower never swings
+(its `UpdateAI` returns while `UNIT_STATE_CASTING`), so a stop at the cast's start gives that time
+back: window 85's first stops came a median 0.12 s into 4 s casts (p95 1.15 s, p99 2.4 s), leaving
+95 s of cast a pull.
+
+**Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
+blocks the class `shockwave` and `shockwave on snare target`); B's warrior cast 39 of its 41 on a
+strike in window 85. Holy Wrath they spend on cooldown, as area threat too, and on a strike only when
+it is ready: kept for strikes (r29) it went out 2.8 times a pull against 8.7 on cooldown, and its 3 s
+stun of both burrowers between strikes is worth more: window 81's off-strike
+Holy Wraths cut the burrowers' landed melee on the paladin in the next 3 s from 268 to 129 over 240
+casts, and with it kept window 85's paladin side burrowers landed 0.374-0.392 hits a contact second
+before phase 3 against window 81's 0.335-0.371. Neither keep cost threat: before the first tank
+death burrowers were loose on the raid 345 s in 30 pulls (window 81) and 364 s (window 85, `--loose`).
 
 **Submerge duty** (user call, 2026-11-29): a burrower casting Submerge (67322) takes a duty on the same
 list, through `anubarak stun burrower submerge` (`anub.stunner`), but only a stun from that list already
@@ -2002,8 +2010,13 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   under took back, and who held `stunner`.
 - `--strikes`: each burrower Shadow Strike by phase, landed and killed by cast time; the first stop per
   cast by its caster's role and kind (kick, stun, an area stun reaching it) with the burrower's landed
-  melee on a tank in the 4 s after; the tanks' Holy Wrath and Shockwave while he was up, on a strike or
-  not; who held `areastun`.
+  melee on a tank in the 4 s after, and its seconds into the cast by cast time with the cast left (a
+  Shadowfury logs no target, so one reaches burrowers within its 30 yd range plus its radius); the tanks'
+  Holy Wrath and Shockwave while he was up, on a strike or not, with the burrowers' landed melee on the
+  tank 3 s either side of those off a strike; who held `areastun`.
+- `--loose`: per side (`bside`) and phase, burrowers come up, those pulled off the side tank by a
+  non-tank within 15 s, and once on a tank, up to the pull's first tank death, the seconds on a non-tank,
+  its landed melee on non-tanks and the non-tanks it killed.
 - `--standin`: each `standin` span with how it ended (`emerge`, `released`, `main dead`), the most
   burrowers on the main tank and on the other side's tank, the main tank's lowest health and death inside
   or 10 s after; runs of 3+ burrowers on one side tank while he was down.
