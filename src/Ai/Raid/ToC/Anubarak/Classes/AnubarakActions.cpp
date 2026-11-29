@@ -339,8 +339,9 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
     if (!caster)
         return false;
 
+    bool const due = !AnubarakStrikeStopInMs(caster);
     if (areaStun)
-        return botAI->CastSpell(areaStun, caster);
+        return due && botAI->CastSpell(areaStun, caster);
 
     char const* interrupt = AnubarakReadyInterrupt(bot, caster);
     if (!interrupt)
@@ -350,7 +351,7 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
     if (!AnubarakSpellInReach(botAI, bot, caster, interrupt, stop))
         return MoveTo(caster, stop, MovementPriority::MOVEMENT_COMBAT);
 
-    return botAI->CastSpell(interrupt, caster);
+    return due && botAI->CastSpell(interrupt, caster);
 }
 
 bool AnubarakStunSubmergeAction::Execute(Event /*event*/)

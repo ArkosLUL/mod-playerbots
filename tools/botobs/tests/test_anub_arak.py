@@ -7698,13 +7698,16 @@ def strike_pull() -> list[dict]:
         note(10600, STPAL, ab.AREA_STUN_KEY, 0),
         *({"t": 10000, "e": "cast", "s": guid, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 4000}
           for guid in (STB1, STB2, STB3)),
+        {"t": 10500, "e": "act", "g": STPAL, "a": "holy wrath", "vd": "OK"},
         {"t": 10500, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
+        {"t": 10600, "e": "act", "g": STDK, "a": ab.STRIKE_DUTY_ACTION, "vd": "OK"},
         cast(10600, STDK, SPELL_MIND_FREEZE, STB3),
         dmg(11000, STB3, STDK, 0, 3000),
         dmg(12000, STB3, STDK, 0, 3200),
         dmg(12000, STB2, STPAL, 0, 0),
         dmg(14600, STB1, STPAL, 0, 2500),
         {"t": 20000, "e": "cast", "s": STB3, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 4000},
+        {"t": 20250, "e": "act", "g": STLOCK, "a": ab.STRIKE_DUTY_ACTION, "vd": "FAILED"},
         {"t": 20300, "e": "cast", "s": STLOCK, "sp": SPELL_SHADOWFURY},
         dmg(28500, STB1, STPAL, 0, 2000),
         dmg(29500, STB2, STPAL, 0, 2100),
@@ -7741,6 +7744,10 @@ class ShadowStrikeStops(unittest.TestCase):
                           (STB3, "P1", 4000, False, False, (STLOCK, "Shadowfury", "area"), 20300, 0, 0),
                           (STB3, "P3", 1000, True, True, None, None, 0, 0)])
 
+    def test_a_stop_names_the_stopper_s_ok_act_before_it(self):
+        self.assertEqual([row["by"] for row in ab.strike_stops(self.trace)],
+                         ["holy wrath", "holy wrath", ab.STRIKE_DUTY_ACTION, None, None])
+
     def test_a_tank_area_stun_reads_on_a_strike_or_not_and_the_melee_either_side(self):
         self.assertEqual([(row["t"], row["phase"], row["strike"], row["before"], row["after"])
                           for row in ab.tank_area_stuns(self.trace)],
@@ -7757,7 +7764,8 @@ class ShadowStrikeStops(unittest.TestCase):
         self.assertIn("    tank   kick   1 stop(s), 2.00 hits, 6.2k a stop\n", text)
         self.assertIn("    ranged area   1 stop(s), 0.00 hits, 0.0k a stop\n", text)
         self.assertIn("    unstopped 1\n", text)
-        self.assertIn("    4 s    4 stop(s), into it 0.50 (longest 0.60), 14.1 s left\n", text)
+        self.assertIn("    4 s    4 stop(s), into it 0.50 (longest 0.60), 14.1 s left; duty 1 into 0.60,"
+                      " other 3 into 0.50, early 4, close 0\n", text)
         self.assertIn("    Bulwark        Holy Wrath 1 on a strike, 1 other; melee 2 before, 1 after\n", text)
         self.assertIn("  anub.areastun duties held: Bulwark holy wrath\n", text)
 

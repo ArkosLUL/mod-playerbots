@@ -2279,3 +2279,76 @@ Shockwave while he is up nearly all on a strike (45 of 323); area stops well
 over window 81's 57, kicks under 493; the burrower's landed melee after a stop
 falling toward 0.4 a stop; Shadow Strike landed under 26 and deaths under 21;
 side 0 paladins and B's warrior lasting longer into phase 3.
+
+## Round 30 (build 9d1285d56, window 85, changed)
+
+**Data.** `window85-anub-arak-25h-job2.md` (30 valid pulls, r29's code) and
+`window81-anub-arak.md` (r27's code) as the baseline; an extra job's traces
+from `649_84_anub-arak_1795983671` on were still being written, left out.
+Reader runs over all 60: `--strikes`, `--burrowers`, `--tanks`, `--summary
+--phases` and the new `--loose`.
+
+**Deaths (window 85).** Burrower melee 636, his melee 98, Penetrating Cold
+87, Leeching Swarm 34, Shadow Strike 16, Freezing Slash 16, Mandibles 14,
+Impale 13. Clean/kills A 0/0, B 0/1, C 1/1. First tank death in phase 3's
+first wave (by 7:07) in 7 pulls (window 81 10); two wipes before phase 3 (toc29, toc18).
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q19 keeps the loop.
+
+**Verdict on r29, `--strikes` (window 81 > 85, the reader's Shadowfury fix
+applied to both).** Area stops 44 > 305, kicks 500 > 376, stuns 89 > 24;
+the burrower's landed melee on a tank in the 4 s after a stop 0.90 > 0.70
+(area 0.43, kick 0.95, stun 0.21); landed 26 > 21, killed 21 > 17,
+unstopped 62 > 47. Side tanks' Holy Wrath and Shockwave while he is up: 42 of
+283 on a strike > 114 of 125 (A's warrior on him is not a side tank). The area
+stun duty works on its mechanic.
+
+**Did the keep cost threat?** No. `--loose`, before the first tank death:
+burrowers on a non-tank 345 s > 364 s over 30 pulls, landed hits on
+non-tanks 27 > 44, non-tanks killed 9 > 6. By side: the kept sides (paladins,
+B's warrior) 279 s > 197 s; B's warrior 64 s > 31 s with 3 > 0 hits although
+its pickups lost to healers within 15 s rose 17 > 39 (back in a median 0.7
+s); the DK sides, which keep nothing, 65 s > 167 s, 22 hits mostly in toc9,
+toc4 and toc18.
+
+**What hurt: the Holy Wrath keep.** Paladin side tanks cast Holy Wrath while
+he is up 262 > 84 times (8.7 > 2.8 a pull): it needs a strike it fits (every
+caster in 10 yd, no other burrower), and it went out on a strike only 75
+times. An off-strike Holy Wrath stuns both burrowers 3 s: window 81's 240
+cut the burrowers' landed melee on the paladin in the next 3 s 268 > 129
+(`--strikes`). The paladins' burrowers landed more per contact second
+before phase 3 (`--tanks`): A 0.356 > 0.382, B 0.335 > 0.392 (every B pull
+0.35-0.47 against 0.31-0.37), C 0.371 > 0.374, while the warrior (0.384 >
+0.382) and the DKs (0.331 > 0.345, 0.344 > 0.338) held. Holy Wrath's 30 s
+cooldown against the 30.5 s strike cycle allows one either way, so spending
+it off the strike only loses the strike's stop to a kick or Hammer of
+Justice (both available).
+
+**Change.** `anubarak side tank shockwave reserve` (renamed from `... area
+stun reserve`) blocks only `shockwave` and `shockwave on snare target`; the
+side tank area threat (`GetAnubarakSideTankAoe`) casts Holy Wrath again in
+heroic; `IsAnubarakAreaStun` removed. The area stun duty stays and still
+takes a paladin's Holy Wrath when it is ready at a strike. No shared code.
+Reader: `--loose` (new), `--strikes` adds each stop's time into its cast,
+the melee 3 s either side of a tank's off-strike Holy Wrath or Shockwave, and
+counts a Shadowfury logged with no target (window 85's area stops 244 >
+305 and unstopped 94 > 47 with it).
+
+**Next window should show.** Paladin side tanks' Holy Wrath while he is up
+back near 8.7 a pull, most off a strike; their burrowers' landed hits a
+contact second before phase 3 back to 0.34-0.37; area stops down from 305
+(rets, destros and B's warrior stay), stuns (Hammer of Justice) back up from
+24; landed strikes near 21, not over 26; `--loose` unchanged.
+
+**Q20: stop Shadow Strike late in its cast?** A burrower doesn't swing while
+casting (`npc_nerubian_burrower::UpdateAI` returns on `UNIT_STATE_CASTING`),
+and the duty stops it at once: a median 0.12 s into a 4 s cast, 0.09 s into an
+8 s one, 95 s of cast a pull given back to swings (window 85). (a) The holder
+keeps its duty from the cast's start but fires only once about 2 s of the
+cast is left (at once for casts of 2 s or less): about 49 s a pull less
+burrower swinging, near 18 landed hits (200k) off the side tanks, 9 of them
+in phase 3. The risk is a late stop: from the assignment today's reaction is
+p95 1.15 s, p99 2.4 s on 4 s casts, so a 2 s lead might let through about 1.4%
+more casts (8 of 564 4 s stops came over 2 s in, each a 40k hit on a random player).
+(b) Keep stopping at once. Recommended (a) with a 2 s lead, judged on
+`--strikes` landings and `--tanks` hits a contact second.
