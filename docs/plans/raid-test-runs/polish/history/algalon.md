@@ -2368,3 +2368,62 @@ late after the impact (Big Bang 2 cast star explosion deaths, w70 20), and tanks
 **Not picked.** Berserk (stuck): 6 wipes. Cast star explosions (stuck). uld8's `nosoak` release after the disperser
 died and uld2's splashed stars (leads). Tank Big Bang hits (failure 6): beyond-43-yd casts are at r23's ≤ 5 aim, the
 rest leads.
+
+## Round 34 (2026-11-29, window 72 build 6b408e72a: round 33)
+
+**Data.** `window72-algalon-25n-job1.md` (30 of 30 valid); every w72 pull's `--phases`, `--deaths`, `--segments`,
+`--smash`, `--bigbang`, `--defensives`; `--verdict` on the 23 pulls with deaths; `--stars` on uld25; `--segments`,
+`--phases`, `--defensives` on w70's 60 pulls (`window70-algalon-25n-job1.md` and `-job4.md`, round 32's build,
+job 4 unread in r33); per-tick casts, health and acts of the 42 explosion deaths with a button ready, and the hide
+roles, walks and holes of the Big Bang 2 victims in uld14, uld30. Another Algalon job on this build may still run.
+
+Deaths per pull: State's compositions table; totals in State's open failures.
+
+**Stop rules.** Not polished: kills A 6, B 7, C 4 of 10. Berserk stuck (r17, r21, r22); the under-star cast and
+after-hit failures stuck (r13, r20, r25, r26; Q9 spent); drained-raid kills stuck (Q8 spent). r34's pick is new.
+
+**Verdict on round 33: held**, on its mechanic in A, B and C. `--smash`: dodges refused behind a hide walk no
+longer run 79 (w70 98), none inside 10 yd at the impact (w70 10, 6 hit, 3 dead); Big Bang 2 cast Cosmic Smash deaths
+0 (w70 15 in 60 pulls). Its watch item rose: Big Bang 2 cast star explosion deaths 36 in 11 pulls (w70 31 in 14 of
+60), but not through its mechanism: 3 of the ~68 bots those stars hit had a refused dodge; the rest ran `run` from
+34-38 yd (uld30) or with every hole beyond 43 yd (uld16 12 bots, uld24 16), or caught an under-star after the hit
+(uld1, uld25). One build: no regression call.
+
+**Picked: explosion deaths with a personal button ready** (failure 5; bug, not stuck: never picked, r7 left it
+untraced). The node presses when a star dies within 1.5 s and the bot is under the stacked hit, but a bot mid-cast
+never asks. Two blocks:
+
+- A cast in progress: `PlayerbotAI::UpdateAI` returns early while the generic spell is `SPELL_STATE_PREPARING`
+  (`PlayerbotAI.cpp:343-418`), so no trigger runs until it ends. uld30 Ulefaq: Fireball 2:48.750 (2.0 s), Barrage
+  to 62% at 2:49.729, no `act` row until it died at 2:50.696 to the explosion (16,823) with Ice Block ready. uld24
+  Uldsaq the same on a Fireball.
+- A channel: the engine runs, but `CanCastSpell` refuses while one is up (`PlayerbotAI.cpp:3510`), so
+  `GetAlgalonExplosionPersonal` (`AlgalonExplosions.cpp`) finds no button and the trigger stays off. uld13 Uldhak:
+  Drain Soul from 3:18.889, Barrage to 52% at 3:19.288, healed to 68%, killed by the explosion at 3:20.812 (12,861)
+  with Shadow Ward ready; acts at 3:19.0-3:19.8 show the engine running, none for the node.
+
+`--defensives` (now naming the cast): 42 explosion deaths with a button ready in 90 pulls (w72 12 of 78 explosion
+deaths, w70 30 of 162), 16 casting through the last 1.5 s: Fireball 5, Drain Soul 4, Incinerate 4, Holy Light,
+Arcane Blast, Maul. Most are ranged damage dealers, the deaths that push P2 into Berserk. 8 of the 16 had been hit 1 s
+or more before the explosion; the rest dropped within 0.5 s (a Barrage or a first explosion), too late to press.
+The ready-but-free deaths are mostly Barrage kills after an explosion (lead) or immunities held in a cast by design.
+
+**Fix** (`AlgalonExplosions.cpp`, `AlgalonTick.cpp`, `AlgalonState.h`; Algalon only). Through a channel a button
+counts as castable by its cooldown, the global cooldown and its excluded caster aura (Hypothermia, Forbearance)
+instead of `CanCastSpell`; the action already breaks the channel before pressing. Each tick (250 ms) breaks a bot's
+cast in progress (`RequestSpellInterrupt`) when its pick is due (`BreakPersonalCasts`), noting `algalon.personalbreak`
+(the spell id, once per star). Review: breaking a cast in progress cancels the global cooldown it started
+(`Spell::cancel`), so while that runs the pick skips it rather than waiting it out (`CastHoldsGlobalCooldown`).
+10 and 25 alike; bots only, so a real player changes nothing. Reader: `--defensives` names
+the cast an explosion death was in and lists the breaks with what followed; `--verdict` flags a break with nothing
+pressed (tests `test_an_explosion_death_names_the_cast_it_was_locked_in`,
+`test_a_cast_broken_for_a_personal_button_reads_what_followed`). Doc: `docs/raids/ulduar/algalon.md` (personal
+buttons, the probe list, `--defensives`).
+
+**Next window should show.** `--defensives` explosion deaths with a button ready and casting through the last
+1.5 s near 0 (w72 6, w70 10 in 60), `algalon.personalbreak` rows mostly followed by a press, and fewer P1 deaths of
+ranged damage dealers in the pulls reaching P2 (w72 96 P1 deaths, star explosions 46). Watch: breaks with nothing
+pressed (wasted casts, also on the star team) and the star team's bulk speed.
+
+**Not picked.** Berserk (stuck): 8 wipes. Big Bang 2 cast star explosions (stuck): far holes and unboosted runners.
+Q11's cascade (with the user). Barrage after a paced explosion and second deaths after a battle rez (leads).

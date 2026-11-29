@@ -5203,6 +5203,40 @@ def tank_death_rows(trace: Trace) -> list[dict]:
     return cached(trace, "_algalon_tank_deaths", build)
 
 
+def phase_one_span(trace: Trace) -> tuple[int, int] | None:
+    return next(((start, stop) for start, stop, label in phases(trace)[0] if label == "P1"), None)
+
+
+def tank_slot_rows(trace: Trace) -> list[dict]:
+    """Per stretch `algalon.tankhealslots` held in phase 1: the slots, and the swap tanks his melee killed in
+    it."""
+    p1 = phase_one_span(trace)
+    if p1 is None:
+        return []
+    deaths = [row["t"] for row in tank_death_rows(trace)]
+    out = []
+    for value, start, stop in latch_spans(trace, "algalon.tankhealslots", pull_end(trace)):
+        start, stop = max(start, p1[0]), min(stop, p1[1])
+        if start < stop:
+            out.append({"slots": value, "start": start, "stop": stop,
+                        "tank_deaths": sum(start <= when < stop for when in deaths)})
+    return out
+
+
+def first_healer_death(trace: Trace) -> dict | None:
+    """The first healer death in phase 1, and the swap tanks his melee killed in phase 1 after it."""
+    p1 = phase_one_span(trace)
+    if p1 is None:
+        return None
+    healers = set(roster_healers(trace))
+    first = min((row for row in death_rows(trace) if row["guid"] in healers and p1[0] <= row["t"] < p1[1]),
+                key=lambda row: row["t"], default=None)
+    if first is None:
+        return None
+    return {"t": first["t"], "guid": first["guid"],
+            "tank_deaths": sum(first["t"] <= row["t"] < p1[1] for row in tank_death_rows(trace))}
+
+
 def beacon_seconds(trace: Trace) -> tuple[int, int]:
     """Milliseconds Beacon of Light sat on the tank he was hitting and on any other swap tank."""
     pair, _ = swap_pair(trace)
@@ -5263,6 +5297,14 @@ def show_tankheal(trace: Trace) -> None:
     for guid, held in sorted(spans.items(), key=lambda item: trace.name(item[0])):
         stretches = ", ".join(f"{clock(start)}-{clock(stop)}" for start, stop in held)
         print(f"  tank healer: {label_of(trace, guid)} {stretches}")
+    slots = tank_slot_rows(trace)
+    if slots:
+        print("  tank healer slots in phase 1 (swap tanks his melee killed): " + ", ".join(
+            f"{row['slots']} {clock(row['start'])}-{clock(row['stop'])} ({row['tank_deaths']})" for row in slots))
+    first = first_healer_death(trace)
+    if first:
+        print(f"  first healer death in phase 1: {who(trace, first['guid'])} @ {clock(first['t'])}; swap tanks his"
+              f" melee killed in phase 1 after it: {first['tank_deaths']}")
 
     print("  effective healing plus shields, on the swap pair / itself / everyone else:")
     for row in healer_shares(trace):
@@ -6475,7 +6517,6 @@ def tank_probes(trace: Trace) -> dict[str, str]:
         out["algalon.tankrole"] = "a bot tank was in the swap pair"
     if intro_end(trace) is not None:
         out["algalon.pull"] = "the intro ended"
-    # The pair gets at most half the healers, and only bots.
     healers = roster_healers(trace)
     if len(healers) >= 2 and any(guid not in trace.humans for guid in healers):
         out["algalon.tankhealer"] = "two healers or more, a bot among them"
