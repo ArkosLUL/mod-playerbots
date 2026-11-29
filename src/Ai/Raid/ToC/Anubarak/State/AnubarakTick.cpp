@@ -112,6 +112,10 @@ void ClearPullLatches(AnubarakState& state)
     state.burrowerSide.clear();
     state.dpsSide.clear();
     state.dpsSideValid = false;
+    state.sideMelee.clear();
+    state.sideMeleeOn[0] = false;
+    state.sideMeleeOn[1] = false;
+    state.sideMeleeMemoValid = false;
     state.exits.clear();
     state.lateLeft.clear();
     state.waveSeen = false;

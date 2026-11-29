@@ -40,7 +40,10 @@ bool AnubarakOnPermafrostTrigger::IsActive()
     return AnubarakEngaged(botAI) && !IsAnubarakDodgeHeld(botAI) && AnubarakNonTankOnPermafrost(bot);
 }
 
-bool AnubarakMeleeBurrowerStandTrigger::IsActive() { return AnubarakMeleeNeedsBurrowerStand(botAI); }
+bool AnubarakMeleeBurrowerStandTrigger::IsActive()
+{
+    return AnubarakMeleeNeedsBurrowerStand(botAI) && !IsAnubarakDodgeHeld(botAI);
+}
 
 bool AnubarakBurrowerLeadTrigger::IsActive()
 {

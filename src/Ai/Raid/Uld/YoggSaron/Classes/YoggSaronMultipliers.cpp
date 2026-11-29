@@ -424,7 +424,7 @@ float YoggSaronPhase1WalkGuardMultiplier::GetValue(Action* action)
     if (!fervor && !positioning && !station && !reachMelee)
         return 1.0f;
 
-    if (!fervor && !WalkCrossesCloud(station, reachMelee))
+    if (!fervor && (!YoggSaronCloudsCanWake(botAI) || !WalkCrossesCloud(station, reachMelee)))
         return 1.0f;
 
     return positioning && YoggSaronHandoverState(botAI).clearing ? 1.0f : 0.0f;

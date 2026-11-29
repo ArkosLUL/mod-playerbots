@@ -128,6 +128,26 @@ static bool ThorimCampConeStep(Player* bot, Unit* boss, Unit* orb, Position cons
     return true;
 }
 
+bool ThorimCampWalkTarget(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb, Position const& shelter,
+                          Position& out)
+{
+    out = shelter;
+    if (bot->HasUnitState(UNIT_STATE_ROOT) || !ThorimCampSpotInLitCone(botAI, *bot))
+        return false;
+
+    bool const shelterInCone = ThorimCampSpotInLitCone(botAI, shelter);
+    if (!shelterInCone && (bot->GetExactDist2d(&shelter) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
+                           ThorimWalkBeatsCone(bot, shelter, getMSTime())))
+        return false;
+
+    Position step;
+    if (!ThorimCampConeStep(bot, boss, orb, shelter, step, getMSTime(), shelterInCone))
+        return false;
+
+    out = step;
+    return true;
+}
+
 bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb, uint8 slot, Position const& shelter,
                          ThorimRangedShelter& held)
 {
@@ -136,6 +156,9 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
 
     if (held.chainChecked)
     {
+        if (held.chainWait && !due)
+            RaidObs::NoteDerived(bot, "thorim.campchainwait", "none");
+
         held.chainWait = held.chainWait && due;
         return held.chainWait;
     }
@@ -143,9 +166,13 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
     held.chainChecked = true;
     if (!due ||
         std::find(ULDUAR_THORIM_CHAIN_WAIT_ORBS.begin(), ULDUAR_THORIM_CHAIN_WAIT_ORBS.end(), held.orbIndex) ==
-            ULDUAR_THORIM_CHAIN_WAIT_ORBS.end() ||
-        bot->GetExactDist2d(&shelter) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
-        !ThorimCampWalkBridgesChain(bot, slot, shelter))
+            ULDUAR_THORIM_CHAIN_WAIT_ORBS.end())
+        return false;
+
+    Position walk;
+    bool const toStep = ThorimCampWalkTarget(botAI, bot, boss, orb, shelter, walk);
+    if (bot->GetExactDist2d(&walk) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE ||
+        !ThorimCampWalkBridgesChain(bot, slot, walk))
         return false;
 
     uint32 const setOffMs = ThorimChainWaitSetOff(*state, boss);
@@ -153,6 +180,7 @@ bool ThorimCampChainWait(PlayerbotAI* botAI, Player* bot, Unit* boss, Unit* orb,
     held.chainWait = !ThorimCampSpotInLitCone(botAI, *bot) ||
                      (!ThorimCampSpotInLitCone(botAI, shelter) && ThorimWalkBeatsCone(bot, shelter, setOffMs)) ||
                      ThorimCampConeStep(bot, boss, orb, shelter, step, setOffMs);
+    RaidObs::NoteDerived(bot, "thorim.campchainwait", held.chainWait ? (toStep ? "wait step" : "wait row") : "none");
     return held.chainWait;
 }
 

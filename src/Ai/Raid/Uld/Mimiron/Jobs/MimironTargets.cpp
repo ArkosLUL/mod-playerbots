@@ -15,6 +15,7 @@
 #include "AiObjectContext.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "Map.h"
 #include "MimironState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -138,9 +139,18 @@ std::vector<std::pair<uint32, Unit*>> MimironDpsPicker::BuildPriorityList()
         IsMimironAcuGrounded(botAI))
         priority.emplace_back(NPC_AERIAL_COMMAND_UNIT, aerialCommandUnit);
 
-    if (PlayerbotAI::IsMelee(bot) && (junkBots.size() >= ULDUAR_MIMIRON_JUNK_BOT_PILE ||
-                                (currentTarget && currentTarget->GetEntry() == NPC_JUNK_BOT)))
-        priority.emplace_back(NPC_JUNK_BOT, SelectByEntry(currentTarget, NPC_JUNK_BOT, junkBots));
+    std::vector<Unit*> heldJunkBots;
+    if (!bot->GetMap()->Is25ManRaid() && IsMimironPhase3(botAI))
+        if (Player* mainTank = GetGroupMainTank(bot))
+            for (Unit* junkBot : junkBots)
+                if (junkBot->GetVictim() == mainTank)
+                    heldJunkBots.push_back(junkBot);
+
+    if (PlayerbotAI::IsMelee(bot) &&
+        (junkBots.size() >= ULDUAR_MIMIRON_JUNK_BOT_PILE || !heldJunkBots.empty() ||
+         (currentTarget && currentTarget->GetEntry() == NPC_JUNK_BOT)))
+        priority.emplace_back(NPC_JUNK_BOT, SelectByEntry(currentTarget, NPC_JUNK_BOT,
+                                                          heldJunkBots.empty() ? junkBots : heldJunkBots));
 
     priority.emplace_back(NPC_ASSAULT_BOT, SelectByEntry(currentTarget, NPC_ASSAULT_BOT, assaultBots));
 

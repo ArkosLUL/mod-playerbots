@@ -12,6 +12,7 @@
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
+#include "Map.h"
 #include "MimironState.h"
 #include "MimironTargets.h"
 #include "Player.h"
@@ -48,7 +49,7 @@ Unit* GetMimironBombBotToTaunt(PlayerbotAI* botAI, Player* bot)
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive() || unit->GetEntry() != NPC_BOMB_BOT ||
             ServerFacade::instance().GetChaseTarget(unit) == bot ||
-            !bot->IsWithinDistInMap(unit, ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE))
+            !bot->IsWithinDistInMap(unit, ULDUAR_MIMIRON_TAUNT_RANGE))
             continue;
 
         float const approach = GetMimironBombBotApproach(bot, unit);
@@ -60,6 +61,91 @@ Unit* GetMimironBombBotToTaunt(PlayerbotAI* botAI, Player* bot)
     }
 
     return pick;
+}
+
+bool IsMimironJunkBotHolder(PlayerbotAI* botAI, Player* bot)
+{
+    return botAI && bot && !bot->GetMap()->Is25ManRaid() && PlayerbotAI::IsMainTank(bot) &&
+           IsMimironPhase3(botAI) && !IsMimironPhase4(bot);
+}
+
+Unit* GetMimironJunkBotHoldTarget(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IsMimironJunkBotHolder(botAI, bot))
+        return nullptr;
+
+    AiObjectContext* context = botAI->GetAiObjectContext();
+    Unit* const current = AI_VALUE(Unit*, "current target");
+    Unit* pick = nullptr;
+    for (ObjectGuid const& guid : AI_VALUE(GuidVector, "possible targets no los"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || !unit->IsAlive() || unit->GetEntry() != NPC_JUNK_BOT || unit->GetVictim() != bot)
+            continue;
+
+        if (unit == current)
+            return unit;
+
+        if (!pick || bot->GetExactDist2d(unit) < bot->GetExactDist2d(pick))
+            pick = unit;
+    }
+
+    return pick ? pick : GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
+}
+
+Unit* GetMimironJunkBotTaunt(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IsMimironJunkBotHolder(botAI, bot))
+        return nullptr;
+
+    auto const tauntable = [bot](Unit* unit)
+    {
+        return unit && unit->IsAlive() && unit->GetVictim() != bot && !unit->HasAuraType(SPELL_AURA_MOD_TAUNT) &&
+               bot->IsWithinDistInMap(unit, ULDUAR_MIMIRON_TAUNT_RANGE);
+    };
+
+    Unit* onHealer = nullptr;
+    Unit* other = nullptr;
+    float onHealerReach = 0.0f;
+    float otherReach = 0.0f;
+    for (ObjectGuid const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get())
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || unit->GetEntry() != NPC_JUNK_BOT || !tauntable(unit))
+            continue;
+
+        Unit* victim = unit->GetVictim();
+        Player* victimPlayer = victim ? victim->ToPlayer() : nullptr;
+        float const reach = unit->GetExactDist2d(victim ? victim : bot);
+        if (victimPlayer && PlayerbotAI::IsHeal(victimPlayer))
+        {
+            if (!onHealer || reach < onHealerReach)
+            {
+                onHealer = unit;
+                onHealerReach = reach;
+            }
+        }
+        else if (!other || reach < otherReach)
+        {
+            other = unit;
+            otherReach = reach;
+        }
+    }
+
+    if (onHealer)
+        return onHealer;
+
+    Unit* aerialCommandUnit = GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT);
+    if (tauntable(aerialCommandUnit) && aerialCommandUnit->GetVictim() && !IsMimironAcuGrounded(botAI))
+        return aerialCommandUnit;
+
+    return other;
+}
+
+bool IsMimironJunkBotHoldDue(PlayerbotAI* botAI, Player* bot)
+{
+    Unit* const target = GetMimironJunkBotHoldTarget(botAI, bot);
+    return target && botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() != target;
 }
 
 Unit* GetMimironPhase4TankFocus(PlayerbotAI* botAI, Player* bot)

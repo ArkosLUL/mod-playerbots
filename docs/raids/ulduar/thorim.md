@@ -722,8 +722,11 @@ bound for a row in the live cone, unrooted and in the lit cone, `ThorimCampConeS
 nearest point in the uncut reach **45°** off the cone (7.5° past its edge: hits decode to 43.8°), 12-32 yd
 from Thorim, 11 yd clear of every zone, its walk clear of zones unless the bot already stands in one,
 ties to the row; the note reads `slot N orb M step`. The reach stops at 20 yd unless the row itself lies
-in the live cone. It needs no body clearance: Chain Lightning lands at p50 1.0-1.4 s after the orb
-lights, mostly before a walker arrives. The positioning action breaks a channel while the camp bot stands
+in the live cone. It takes no body clearance, though Chain Lightning lands at p50 1.0-1.4 s after the
+lit, on the walk or the step: slot 5's steps for orbs 0 and 1 end 12.5-17 yd from Thorim, inside the jump
+of slot 3's home and the ring's east slot (window 71: 16 dead in 6 chains before the first tank death),
+yet a first pass clear of other bodies' jump found a point in reach for 12 of 46 orb 0 steps. The chain
+wait below guards the walk instead. The positioning action breaks a channel while the camp bot stands
 in the lit cone. Replayed on those walks, the step took 11 of 25 hit walkers out of the cone and 6 of 16
 dying ones (deaths within 1.5 s); a rooted or late bot it cannot save.
 
@@ -740,9 +743,12 @@ hard-mode casts to window 53, 182 in window 55): each starts p50 0.05-0.07 s, p9
 mid-walk, and crossing walks bridge it: on the 53 hard-mode pulls on disk, 16 of the 20 camp chain
 deaths before the first tank death came under orbs 1 and 2, whose walks cross (slots 3 and 4 under orb 1,
 slots 0-4 under orb 2). There (`ULDUAR_THORIM_CHAIN_WAIT_ORBS`, the user's call) `ThorimCampChainWait`
-decides once per orb: a camp bot whose straight walk to its row passes within the jump (5 yd plus both
-reaches) of any floor member outside its own ranged slot stands until Thorim's Chain Lightning cast bar
-ends; the note reads `slot N orb M wait`.
+decides once per orb: a camp bot whose straight walk passes within the jump (5 yd plus both reaches) of
+any floor member outside its own ranged slot stands until Thorim's Chain Lightning cast bar ends; the
+note reads `slot N orb M wait`, and `thorim.campchainwait` names the walk (`wait row`, `wait step`,
+`none` once it ends). The walk is the one the bot will take (`ThorimCampWalkTarget`): its row, or the
+cone step when it stands unrooted in the lit cone and the row lies in it or is out of reach in time.
+Testing the row alone let 37 of window 71's orb 1-2 steps pass another slot's body unheld (5 chain hits).
 
 - **No cast, no wait.** 191 of 586 lit orbs had no Chain Lightning: the core drops a cast that fails its
   checks and still repeats the event in 15 s. With no cast bar by the cap the bot walks: 1 s after the lit
@@ -1673,7 +1679,8 @@ navprobes, not a nudge, and each new point needs the hazard check navprobe does 
 `thorim.ringspot` (each ring bot's slot), `thorim.ringstep` (a ring bot stepped out of Blizzard),
 `thorim.unreach` (whom his cannot-reach flag names), `thorim.lightningorb` (the lit orb, counted where it
 turns from 0: any instance's trace opening or closing re-emits it unchanged), `thorim.rangedslot` (the
-camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.castbreak` (a camp
+camp), `thorim.shelter` (a camp bot's home, row, cone step or chain wait), `thorim.campchainwait` (the
+walk a camp chain wait holds, row or cone step), `thorim.castbreak` (a camp
 cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost Nova, or holding its walk
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
@@ -1727,8 +1734,8 @@ nobody:
   within 6 yd of his target.
 - `--chainwait`: per lit orb 1 or 2 (indexed by the orb's position), the chain's camp hops and deaths and
   the walks that waited for it: released by the landing or the cap, waiters the chain hit standing or
-  walking, cone hits and deaths on them, steps after; then totals, with chains of 4+ camp hits and camp
-  chain deaths, which traces from before the wait read too.
+  walking, cone hits and deaths on them, steps after, waits holding a cone step's walk; then totals, with
+  chains of 4+ camp hits and camp chain deaths, which traces from before the wait read too.
 - `--ringwait`: per lit orb, the ring walks and steps that waited for Chain Lightning: released by the
   landing or the cap, waiters the chain hit standing or walking, cone hits and deaths on them; then
   totals with wait p50 and max, deaths also before the first tank death. Traces without

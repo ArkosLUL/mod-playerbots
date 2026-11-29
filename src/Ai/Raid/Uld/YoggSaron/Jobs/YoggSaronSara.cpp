@@ -120,6 +120,8 @@ YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI)
     return answer;
 }
 
+bool YoggSaronCloudsCanWake(PlayerbotAI* botAI) { return !YoggSaronHandoverState(botAI).active; }
+
 bool YoggSaronPhase1TankPullSpot(PlayerbotAI* botAI, Position& spot)
 {
     Player* bot = botAI->GetBot();

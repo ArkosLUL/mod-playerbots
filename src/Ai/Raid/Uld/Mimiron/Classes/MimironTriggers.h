@@ -150,6 +150,24 @@ public:
     bool IsActive() override;
 };
 
+class MimironJunkBotTauntTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "mimiron junk bot taunt trigger";
+
+    MimironJunkBotTauntTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class MimironJunkBotHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "mimiron junk bot hold trigger";
+
+    MimironJunkBotHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class MimironBombTankHoldTrigger : public Trigger
 {
 public:

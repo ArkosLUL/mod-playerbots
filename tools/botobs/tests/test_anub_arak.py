@@ -1918,6 +1918,9 @@ class RefillPull(unittest.TestCase):
         self.assertEqual([(row["t"], row["spell"]) for row in ab.long_defensive_rows(rows)],
                          [(9500, "divine protection"), (13000, "divine protection")])
         self.assertEqual(ab.long_defensive_rows([dict(rows[0], phase="P3"), dict(rows[2], side=None)]), [])
+        self.assertEqual([(row["t"], row["phase"]) for row in ab.swarm_long_defensive_rows(
+            [dict(rows[0], phase="P3"), dict(rows[1], phase="P3"), dict(rows[2], side=None, phase="P3"), rows[2]])],
+            [(9500, "P3")])
         self.assertEqual(ab.long_defensives_before(rows, SIDE0, 13000), [("divine protection", 9500)])
         self.assertEqual(ab.long_defensives_before(rows, SIDE0, 20000), [("divine protection", 13000)])
         self.assertEqual(ab.long_defensives_before(rows, SIDE1, 20000), [])
@@ -1993,6 +1996,7 @@ class RefillPull(unittest.TestCase):
         self.assertIn(" a side tank cast outside phase 3 at 50%+ health: 2 of 2\n"
                       "     0:09.500 Bulwark        divine protection 100%\n"
                       "     0:13.000 Bulwark        divine protection 100%\n", text)
+        self.assertIn("  long defensives a side tank cast in phase 3 at 50%+ health: 0 of 0\n", text)
         self.assertRegex(text, r"0:15\.000 Felesta +side 1 P1 +taken 75,000 \(burrower 60,000, Anub'arak 10,000,"
                                r" scarab 5,000\); healed 13,000 by 3 heal\(s\), 5,000 over; absorbed 3,000;"
                                r" Expose peak 3; anub.defensive covered; top 100%; long defensives: none\n")
@@ -7495,6 +7499,102 @@ class GatheredMeleeSteppingToAScarab(unittest.TestCase):
     def test_the_walk_into_reach_prints(self):
         self.assertIn(", out of it 6, walking into it (anub.gather reach) 3\n",
                       "\n".join(ab.submerge_scarab_text(ab.submerge_scarab_reads(self.trace))) + "\n")
+
+
+SMSIDE0, SMSIDE1, SMHEAL, SMM1, SMM2, SMM3 = range(9991, 9997)
+SMBOSS = CREATURE | 2601
+SMB1, SMB2, SMB3 = (CREATURE | n for n in range(2602, 2605))
+
+
+def side_melee_snap(when: int) -> dict:
+    submerged = 10000 <= when < 40000
+    m1 = (723.0, 122.0) if when >= 12000 else (740.0, 141.0)
+    units = [[SMSIDE0, 720.0, 120.0, Z, 0.0, 0.0 if when >= 25000 else 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SMSIDE1, 760.0, 120.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SMHEAL, 740.0, 142.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SMM1, *m1, Z, 0.0, 100.0, 100.0, (SMB1 if when < 20000 else SMB2) if when >= 12000 else 0, 0, 0, 0,
+              max(0, (when - 12000) // 500) * 1000],
+             [SMM2, 760.0, 139.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [SMM3, 740.0, 139.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, when // 500 * 500],
+             [SMBOSS, 740.0, 120.0, Z, 0.0, 60.0, 0.0, 0, 0, 0, 0, 0]]
+    hp = {SMB1: 50.0 if when < 20000 else 0.0, SMB2: 50.0 if when < 30000 else 0.0, SMB3: 90.0}
+    targets = {SMB1: SMSIDE0 if submerged else 0, SMB2: SMSIDE0 if submerged else 0, SMB3: SMHEAL}
+    units += [[guid, 721.0, 121.0, Z, 0.0, hp[guid], 0.0, targets[guid], 0, 0, 0, 0] for guid in (SMB1, SMB2, SMB3)]
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def side_melee_pull(duty: bool) -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700500000, "map": ab.MAP_TOC, "inst": 23, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": SMSIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": SMSIDE1, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": SMHEAL, "n": "Holylight", "r": "heal", "c": 2, "h": 0},
+                    {"g": SMM1, "n": "Mighty", "r": "melee", "c": 2, "h": 0},
+                    {"g": SMM2, "n": "Stabby", "r": "melee", "c": 4, "h": 0},
+                    {"g": SMM3, "n": "Axeman", "r": "melee", "c": 1, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": SMBOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (SMB1, SMB2, SMB3)),
+        note(0, SMSIDE0, "anub.phase", 1),
+        note(10000, SMSIDE0, "anub.phase", 2),
+        note(40000, SMSIDE0, "anub.phase", 1),
+        note(0, SMSIDE0, "anub.side0", SMSIDE0),
+        note(0, SMSIDE0, "anub.side1", SMSIDE1),
+        note(0, SMSIDE0, ab.STANDIN, -1),
+        note(0, SMB1, "anub.bside", 0),
+        note(0, SMB2, "anub.bside", 0),
+        note(0, SMB3, "anub.bside", 1),
+        note(0, SMM1, "anub.dside", 0),
+        note(0, SMM2, "anub.dside", 1),
+        note(0, SMM3, "anub.dside", 0),
+        note(10500, SMHEAL, "anub.gather", "hold"),
+        note(10500, SMM3, "anub.gather", "hold"),
+        {"t": 25000, "e": "death", "g": SMSIDE0, "killer": SMB2, "x": 720.0, "y": 120.0, "z": Z,
+         "blow": [SMB2, 20000]},
+        {"t": 45000, "e": "end", "out": "wipe"},
+    ]
+    if duty:
+        records += [note(10000, SMM1, ab.SIDE_MELEE, 1), note(10000, SMM2, ab.SIDE_MELEE, 1),
+                    note(30000, SMM1, ab.SIDE_MELEE, 0), note(30000, SMM2, ab.SIDE_MELEE, 0)]
+    records += [side_melee_snap(when) for when in range(0, 45000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class SideMeleeInTheSubmerge(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_23_anub-arak_1789700500.ndjson", side_melee_pull(False))
+        cls.duty = write_trace(cls.folder.name, "649_24_anub-arak_1789700500.ndjson", side_melee_pull(True))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_older_traces_read_the_first_two_melee_of_the_side_group(self):
+        rows = ab.side_melee_rows(self.trace)
+        self.assertEqual([(row["side"], row["held"], row["last"], row["carried"], row["bots"]) for row in rows],
+                         [(0, 10000, 29500, 0, [SMM1, SMM3]), (1, None, 39500, 1, [])])
+        row = rows[0]
+        self.assertEqual(dict(row["ms"]), {"away": 1000, "gather": 20500, "on": 17500})
+        self.assertEqual(row["walks"], 1)
+        self.assertEqual(dict(row["dealt"]), {"burrower": 35000, "none": 19500})
+        self.assertEqual(row["deaths"], [(25000, SMSIDE0)])
+
+    def test_the_duty_key_names_the_melee(self):
+        self.assertEqual([row["bots"] for row in ab.side_melee_rows(self.duty)], [[SMM1], []])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_side_melee(self.trace)
+        text = out.getvalue()
+        self.assertIn("duty melee (the first 2 melee bots of anub.dside)", text)
+        self.assertIn("    P2    0:10.000  side 0  held +0.0 s, last dead +19.5 s; Mighty, Axeman: on 45%, gather 53%,"
+                      " away 3%, 1 walk(s), dealt 0.05M (burrower 64%, none 36%); side tank dead Bulwark 0:25.000\n",
+                      text)
+        self.assertIn("    P2    0:10.000  side 1  never held by its tank\n", text)
 
 
 if __name__ == "__main__":

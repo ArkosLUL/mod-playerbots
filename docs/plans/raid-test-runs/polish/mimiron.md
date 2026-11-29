@@ -1,6 +1,6 @@
 # Mimiron polish log (hard mode, Firefighter, 25 and 10)
 
-Rounds 1-36: [history/mimiron.md](history/mimiron.md).
+Rounds 1-37: [history/mimiron.md](history/mimiron.md).
 
 ## State
 
@@ -36,11 +36,13 @@ spread across the 18 yd front row (r36, Q18). Other body losses: a burst a melee
 P3 Water Spray where fire bots crowd the melee; P4 mines. Deafening Siren (25-man fire bots, 13 yd as
 area auras count it) silences Growl and Dark Command.
 
-**10n model** (window 69). P3 is where the raid dies: nobody holds Junk Bots (90.6k hp, 8-9.5k a swing),
-which go to the holy paladin unless the warlock's DoTs hold them; one body lost before or early in P3
+**10n model** (window 69). P3 is where the raid dies: until r38 nobody held Junk Bots (90.6k hp, 8-9.5k a
+swing), which went to a healer unless the warlock's DoTs held them; one body lost before or early in P3
 (P2 storm, a spray, the warlock) and P3 runs 200-220 s on 2 cores while the pile reaches 5-10 and the
-disc priest sits at 0-6% mana holding Hymn (Q15). Water Spray hits 15-21k on 22-28k pools: 17 of 39 hits
-killed. P4 is the DPS check: the MK II reaches Self Repair first in every kill with the ACU 1.3-7.5
+disc priest sits at 0-6% mana holding Hymn (Q15). The main tank cannot melee the airborne ACU: he holds
+it by taunts, 5-7 a P3, most in its first 40 s, a paladin also by up to 20 judgements, and melees it
+grounded (42-185 casts a P3). Water Spray hits 15-21k on 22-28k pools: 17 of 39
+hits killed. P4 is the DPS check: the MK II reaches Self Repair first in every kill with the ACU 1.3-7.5
 points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 
 **Compositions.**
@@ -53,7 +55,7 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 **Open failures, ranked** (10n window 69, 30 pulls):
 
 1. 10n P3 75 (A 51, B 9, C 15): Junk Bot 34, Assault Bot 15, Water Spray 11, ACU 8, Bomb Bot 7; the
-   pile is downstream of a first loss (Q19 for the pile itself).
+   pile follows a first loss. r38 builds Q19 (b) on it.
 2. 10n Water Spray 15 in 9 pulls, a key P3 loss in 7 of 12 wipes: r37's pick (casts and flames locks).
 3. 10n P2 23 (A 14, B 3, C 6): 6 of 12 wipes began in the second bomb's storm (3:05-3:29). Stuck.
 4. P4 Self Repair desync: 10n uld30; 25n uld2, uld22 (67). `GetMimironPhase4Focus`'s floor stops at 10%
@@ -89,6 +91,8 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - r36: P2 healers across the 18 yd front row (Q18, `MimironHardModeWedgeIndex`); held on reach (second
   bomb's melee out of reach 102 → 71), P2 deaths B 21 → 13, C 20 → 8, A 10 → 36 (uld13, uld1).
 - r37: a cast cut for a spray lane, and the spray escape lowers a flames leg's booking; pending.
+- r38: 10n P3 main tank on Junk Bots on him, else the ACU; taunts a Junk Bot on a healer, the ACU off
+  him, then any Junk Bot; melee take his Junk Bots first (Q19 b, `--junk`); pending.
 
 **Tried and rejected.**
 
@@ -99,8 +103,7 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - `MoveAwayFromCreature` Bomb Bot step (30 yd legs along the chase); a victim-centred blast disc (left the
   bomb's side open); the siren screen on spray escapes (blocked them).
 - A main-tank `Kill()` on adds under cheats: removed.
-- A room-radius bound on detour waypoints: the floor is no circle round the room centre, so it needs
-  navprobe.
+- A room-radius bound on detour waypoints: the floor is no circle; it needs navprobe.
 - The first barrage's settle turn as the P2 cascade's cause: window 61 has the same deaths a pull either
   side of 70°.
 - A melee-only or 45°-gated P4 bomb lean (window 64 model): out of reach 52 → 32 or 28, against 13 for
@@ -132,9 +135,8 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - Q14: in P2 the melee and tanks stand in two clumps 90° apart behind VX-001 (r27); fix how, not whether.
 - Q15: under Firefighter healer priests hold Hymn of Hope and their second Shadowfiend for P4.
 - Q16: each clump's second-bomb escape kept 30-90° off VX-001's back on its own side, 60° apart (r32).
-
-- Q19 (b) (2026-11-29): at 10-man the main tank taunts each P3 Junk Bot not on him and holds the pile at the
-  room centre, where melee cleave it and the ranged keep the Assault Bots.
+- Q19 (b) (2026-11-29, built r38): at 10-man the main tank taunts each P3 Junk Bot not on him and holds
+  the pile at the room centre, where melee cleave it and the ranged keep the Assault Bots.
 
 **Open questions.** None.
 
@@ -154,85 +156,68 @@ leftover Junk and Assault Bots, and its melee stand in their fire bot's spray (u
 barrage dodge walks onto a live P4 bomb when no ring step is clean. A bot off the navmesh has no flee
 leg. `mimiron.phase` flickers (H3, P2b, P3b). `--burst` drops casts whose Burst Target has no sample. A
 P4 Shock Blast escape boxed in (`shock none`). r37's spray cuts cost casts: 11 casting-in-lane episodes
-a 10n P3, 24 at 25n. Shared, not raised: Reincarnation into the killing lane, Ice Block ending inside a
-fuse. DC side: auras carried over a logout, Boomer XP-500 trash west of the room.
+a 10n P3, 24 at 25n. r38's 10n pile stands on the Bomb Bot spawn; one 8 s taunt serves the ACU and every
+Junk Bot; ranged alone on Assault Bots delay cores. Shared, not raised: Reincarnation into the killing
+lane, Ice Block ending inside a fuse. DC side: auras carried over a logout, Boomer XP-500 trash west of
+the room.
 
-## Round 37 (10n, build after e682fdec3, r36's code)
+## Round 38 (10n, Q19 (b) on r37's code)
 
-**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls, 64563 and 64582 in all 30) and window 68
-(`window68-mimiron.md`, 30 valid 25n pulls on r36's `1c6935688`); traces from their pulls tables, the 12
-10n pulls of 11-25 for the trend. Scratch `mim37/`: deaths by phase and composition, P3 timelines (adds,
-targets, healer mana), every Water Spray hit's warning, cast and lock, Self Repair order. Reader `--p3`,
-`--bomb`, `--mana`, `--firebots`, `--p4pace`, `--bombbots`.
+**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls on `e682fdec3`, hard mode real in all 30);
+no newer Mimiron report, r37 merged but not pulled. Traces from its pulls table. Scratch `mim38/`: Junk
+Bot victims, damage and kills by role, the main tank's aim and taunts, ACU victims and Plasma Ball, and
+whether a taunt held. Reader `--p3`, `--junk` (new).
 
-| Pool | Out | Deaths before Berserk |
-|---|---|---|
-| uld7, uld10, uld13 A | wipe 5:28-6:37 | P2 storm 3-4 (Heat Wave, Flames, a healer twice), P3 6-8 (adds, 2 sprays) |
-| uld22 A | wipe 7:48 | P2 2 melee (Flames); P3 219 s on 2 cores, Junk Bots 6 |
-| uld1 A | wipe 7:26 | P3 199 s: warlock 4:48 (Junk Bots, ACU), disc dry from 5:27, Bomb Bot and Junk Bots from 6:42 |
-| uld28 A | wipe 7:43 | P1 warlock (Flames); P3 204 s: disc to Water Spray 4:50, Junk Bots 6 |
-| uld16 A | Berserk | P2 1; P3 mage to spray 5:36; H3 2 melee to spray; P4 179 s on 1 ranged |
-| uld11 B | wipe 7:43 | P2 2 melee (Rapid Burst); P3 221 s: holy paladin to spray 4:55, Junk Bots 5 |
-| uld27 C | wipe 6:06 | P2 3; P3 8 (Assault Bots 5) |
-| uld6 C | Berserk | P1 mine; P3 shaman to spray twice 5:45-5:51, mage 6:09; P4 148 s on 1 ranged |
-| uld30 C | Berserk | H3 mage to spray 5:45; P4 on 2 ranged: MK II repaired 8:48 with ACU at 7.0%, ACU 15.7 s later |
-| uld3 C | Berserk | P3 melee to spray 4:31, 200 s; P4 167 s on 2 ranged |
+Deaths are r37's table (history): Junk Bot 34 in 10 pulls, Assault Bot 15, Water Spray 15, Plasma Ball
+P4 15, Hand Pulse 10; 8 of 12 wipes end in P3.
 
-The 18 kills had 0-3 deaths. Before Berserk: A P2 14, P3 51, H3 2; B P2 3, P3 9; C P2 6, P3 15, P4 12.
-11-25's 12 10n pulls (uld1-6) had P2 3 and P3 4: one build here, so no regression called.
+**Stop rules:** 25n met the done rule on r36 (window 68) and is rechecked next window; 10n not (A 3, B
+9, C 6). The pile is a first pick, so no stuck call.
 
-**Stop rules:** 25n met the done rule on window 68 (8/10/10); 10n not (3/9/6). P2 stuck, not picked.
+**Verdict on r37:** pending (not pulled).
 
-**Verdict on r36 (25n, window 68): held on reach.** Second bomb (26 sampled): melee and tanks out of every
-healer's reach at the blast 71 (A 19, B 28, C 24) against 102; seats spread (-60..+60) but 18-46 yd off
-VX-001, the bomb flee moving them. P2 deaths A 10 → 36, B 21 → 13, C 20 → 8 (A's are uld13 and uld1,
-each losing a healer to Rapid Burst at 3:19-3:24 and then phase 2); P2 healer deaths 12 → 11; melee and
-tanks dead in the 22 s from the second cast 20 → 16 (A 11, B 3, C 2). Kept.
+**Failure picked: nobody holds the 10n P3 Junk Bots (plan change, Q19 (b) answered).**
 
-**Failure picked: the spray escape runs late (bug).** 39 Water Spray hits in P3 and H3 at 10n, 17 dead;
-37 victims stood in a predicted lane of the spraying bot first, a median 0.41 s before the hit.
+- Junk Bot time by victim: in the 18 kills the main tank 0-30% (median 3%), the ranged (the warlock's
+  DoTs) 44-81%; healers 32-51% in four of A's seven wipes (uld1 51, uld16 45, uld22 37, uld28 32).
+  Healers took 0-49k from Junk Bots in the kills, 149-297k in uld1, uld22, uld28, uld16 and uld3.
+- The main tank aimed at the ACU 93-100% of P3 in 28 of 30 pulls: no Mimiron rule picks his P3 target
+  (only P4's guards, `MimironDefinition.cpp`), and the generic tank picker left him on it. He cannot
+  melee the airborne ACU (reach melee zeroed, `MimironMultipliers.cpp`), so it is held by taunts: 2-11
+  a P3 (HoR, Taunt, Righteous Defense's 31790), Junk Bot taunts in 7 of 30 pulls only. The ACU was on
+  him 47-98% of P3, on another player 1-28% (median 9%).
+- Melee take a Junk Bot only at 4 alive (`ULDUAR_MIMIRON_JUNK_BOT_PILE`): 14-43% of their P3 (median
+  22%) where melee lived into it.
+- A taunt sticks: 7 of 9 Junk Bot taunts still had the add on him 4 s later. Junk Bot 33855 has no
+  script, `flags_extra` 0; one spawns every 10 s (`boss_mimiron.cpp:1745`). Plasma Ball P3 (63689) hits
+  9.5k median, 12.9k at most.
 
-- Casters: 10 of 37 were casting while warned (4 dead), 9 of them 0.8-2.5 s ahead, and wrote their first
-  spray note 0.75-1.97 s later or none (uld10 disc, uld6 mage dead; uld30's mage hit and killed 0.7 s
-  later). `PlayerbotAI` yields while a cast prepares (`PlayerbotAI.cpp:337-410`), so the fire bot action's `interrupt` never
-  runs, and `CutMimironCastsInFire` (`MimironDefinition.cpp:175`) asked only the flames trigger, which
-  stands down in a lane. 25n: 12 of 72.
-- Locks: 26 of 39 hits followed a rung 0 `spray locked` in the 2 s before. 18 were behind the bot's own
-  step, aimed outside the real line every time, the bot still walking 3.4-7.9 yd short 0.05-1.06 s in;
-  7 behind a flames leg under 2 s old (uld28's disc, uld18's mage dead), which `FleeFan`'s gate
-  (`MimironActions.cpp:114`) refuses at equal `FORCED`.
+**Fix (10-man only, both modes; 25-man unchanged).** `IsMimironJunkBotHolder`: the main tank in P3.
+`mimiron junk bot hold` (`ACTION_RAID`) aims him at the Junk Bot on him he is on, else the nearest on
+him, else the ACU, under `mimiron junk bot holder target guard` (`DpsAssist`, `TankAssist`); he stays on
+`p3tank`. `mimiron junk bot taunt` (`ACTION_RAID` + 5, taunt ready) taunts within 30 yd a Junk Bot on a
+healer, else the ACU off him and not grounded, else any Junk Bot off him, nearest its victim first,
+skipping a mob under a taunt aura. In P3 melee take Junk Bots on the main tank, a real one included,
+ahead of the Assault Bot (review: P4's leftovers keep the old order); ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
+reads the victim, so it runs the same. `ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE` became `_TAUNT_RANGE`.
 
-**Fix.** `CutMimironCastsInFire` also cuts a bot standing in a spray lane with more than
-`ULDUAR_MIMIRON_FIREBOT_SPRAY_CAST_FINISH_MS` (250 ms) left, noting `castcut` `<id> spray`. The flames
-dodge stamps its booking's `msTime` (`MimironMine::flamesBookingMs`); the spray escape, with the bot in a
-lane, lowers that booking to `COMBAT` while it is still the bot's last. 10 and 25, both modes; real players
-are never cut, so the code runs the same with one.
+**Reader:** `--junk` prints per P3 the Junk Bots seen and alive, their time by victim (main tank,
+off-tank, role), damage and kills by victim, the main tank's aim by target, his taunts by target and
+whom it was on, and the melee share on a Junk Bot; a test. Not in `SUMMARY`. Findings doc: § "Phase 3
+is the DPS check", the 10-man paragraph; `--junk`.
 
-**Reader:** `--firebots` prints per phase the spray cuts, the hits mid-cast (a cast in the snapshot 500
-ms before) and the escapes locked behind a flames leg with the hits after one; `--fire` counts only
-the flames cuts. A test. Window baseline: 10n mid-cast hits 7 (2 dead), flames locks 165, hits after
-one 7 (2 dead); 25n 15 (3 dead), 303, 15 (1 dead). Findings doc: § "A dodge cannot cut a cast", § "A
-flames leg must not hold the spray escape", the 10-man spray figures, `castcut`.
+**Next window (10n):** Junk Bot time on the main tank from a median 3% to over 60%; healers' Junk Bot
+damage under 50k a pull; Junk Bot deaths 34 → under 10; his Junk Bot taunts 6-12 a P3; melee on a Junk
+Bot over half their P3 (median 22%); A kills above 3. Costs: the ACU on another player above its median
+9% of P3, mostly after a landing (a holder with a Junk Bot on him no longer melees the grounded ACU), or
+more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
+kills); Bomb Bot blasts on the centre pile; the main tank's deaths.
 
-**Next window (10n):** spray cuts above 0; hits mid-cast 7 → 0-2; flames-locked escapes 165 → near 0,
-hits after one 7 → 0; Water Spray deaths 15 → under 10, fewer P3 openers lost to it (7 of 12 wipes).
-Costs to watch: cuts per pull (~11 casting-in-lane episodes a 10n P3), P3 healer output, fire dodges.
+**Questions for the user.** None.
 
-**Questions for the user.**
+**Not picked.** The P2 storm (stuck). Water Spray (r37 pending). P4 Self Repair at 10n. The disc
+priest dry through P3 under Q15. Righteous Defense as a second paladin taunt for the pile: only if
+taunts run short.
 
-- **Q19: who holds the 10-man P3 Junk Bots.** At 10-man nobody tanks them: the main tank stands at the
-  room centre under the airborne ACU and the off-tank on the Bomb Bot spot (Q10). A Junk Bot (90.6k hp)
-  swings 8-9.5k at whoever has threat, so they gather on the holy paladin unless the warlock's DoTs hold
-  them, and melee switch to them only at 4 alive. In kills 1-2 live at a time; once one body is lost the
-  pile reaches 5-10, healers take 160-300k from it and the raid dies in P3 (8 of 12 wipes, 34 Junk Bot
-  deaths). (a) At 10-man, melee take Junk Bots from 2 alive instead of 4 (they still hit healers until
-  dead); (b) at 10-man, the main tank taunts each Junk Bot not on him and holds the pile at the centre,
-  where melee cleave it and the ranged keep the Assault Bots; (c) leave it. Recommendation: (b).
-
-**Not picked.** The 10n P3 pile (Q19). The P2 storm (stuck; 6 of 12 wipes, A 14 of 23 P2 deaths). P4
-Self Repair at 10n: the MK II repairs first in all 18 kills with the ACU 1.3-7.5 behind, and the 10%
-floor lets the pair go once all three are under it (uld30). The disc priest dry through P3 under Q15
-(uld1, uld11, uld22).
-
-**Shared code:** none (Mimiron's definition tick, flames and fire bot actions, state, constants, reader
-and its test, findings doc, this log).
+**Shared code:** none (Mimiron's tank, target and definition files, constants, reader and its test,
+findings doc, this log).

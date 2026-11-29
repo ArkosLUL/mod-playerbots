@@ -2114,6 +2114,88 @@ class WedgePull(unittest.TestCase):
         self.assertIn("healers moving 50%, healed 4k, raid dead 2 (heal 1, melee 1)", out.getvalue())
 
 
+JUNK_ACU = 4294972000
+JUNK_ONE = 4294972001
+JUNK_TWO = 4294972002
+JUNK_OFF = 5005
+
+
+def junk_snap(when: int) -> dict:
+    rows = [[JUNK_ACU, 0.0, 0.0, 379.0, 0.0, 80.0, 0.0, AGONY, 0, 0, 0, 0, 0, 0.0]]
+    if 2000 <= when < 12000:
+        rows.append([JUNK_ONE, 3.0, 0.0, 364.0, 0.0, 100.0, 0.0, TREE if when < 6000 else BULWARK, 0, 0, 0, 0, 0, 0.0])
+    if 8000 <= when < 20000:
+        rows.append([JUNK_TWO, -3.0, 0.0, 364.0, 0.0, 100.0, 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0])
+    aims = {BULWARK: JUNK_ACU if when < 6000 else JUNK_ONE if when < 12000 else JUNK_TWO,
+            SHADOW: JUNK_ACU if when < 6000 else JUNK_ONE if when < 12000 else JUNK_TWO,
+            JUNK_OFF: 0, AGONY: JUNK_ACU, TREE: 0}
+    for guid, target in aims.items():
+        dead = guid == TREE and when >= 5000
+        rows.append([guid, 0.0, 0.0, 364.0, 0.0, 0.0 if dead else 100.0, 80.0, target, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def junk_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 9, "diff": 0, "boss": "mimiron",
+         "roster": ROSTER + [{"g": JUNK_OFF, "n": "Brace", "r": "tank", "c": "druid", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": JUNK_ACU, "en": mm.NPC_AERIAL_COMMAND_UNIT, "n": "Aerial Command Unit", "b": 1},
+        {"t": 1, "e": "unit", "g": JUNK_ONE, "en": mm.NPC_JUNK_BOT, "n": "Junk Bot"},
+        {"t": 1, "e": "unit", "g": JUNK_TWO, "en": mm.NPC_JUNK_BOT, "n": "Junk Bot"},
+        {"t": 0, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "5"},
+        {"t": 500, "e": "note", "g": BULWARK, "k": "mimiron.slot", "txt": "p3tank 0/0 0,0,364"},
+        {"t": 1000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "3"},
+        {"t": 1500, "e": "note", "g": JUNK_OFF, "k": "mimiron.slot", "txt": "p3bomb 0/0 12,0,364"},
+        {"t": 3000, "e": "dmg", "s": JUNK_ONE, "d": TREE, "sp": 0, "a": 9000},
+        {"t": 5000, "e": "death", "g": TREE, "killer": JUNK_ONE, "blow": [JUNK_ONE, 9000], "x": 0.0, "y": 0.0},
+        {"t": 5900, "e": "cast", "s": BULWARK, "sp": 355, "tgt": JUNK_ONE},
+        {"t": 9000, "e": "dmg", "s": JUNK_TWO, "d": BULWARK, "sp": 0, "a": 8000},
+        {"t": 15000, "e": "cast", "s": BULWARK, "sp": 355, "tgt": JUNK_ACU},
+        {"t": 20000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "5"},
+        {"t": 21000, "e": "end", "out": "wipe"},
+    ]
+    records += [junk_snap(when) for when in range(0, 21000, 250)]
+    return records
+
+
+class JunkPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_9_mimiron_1789700014.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in junk_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.rows = mm.junk_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_junk_bot_time_by_whom_it_was_on_with_the_tanks_off_their_slot_notes(self):
+        self.assertEqual(dict(self.rows["victims"]), {"main tank": 18000, "heal": 4000})
+        self.assertEqual((self.rows["seen"], self.rows["alive_max"]), (2, 2))
+
+    def test_damage_and_deaths_by_whom_they_hit(self):
+        self.assertEqual(dict(self.rows["taken"]), {"heal": 9000, "main tank": 8000})
+        self.assertEqual(dict(self.rows["dead"]), {"heal": 1})
+
+    def test_the_main_tank_aim_and_his_taunts_by_target_and_whom_it_was_on(self):
+        self.assertEqual(dict(self.rows["aim"]), {"ACU": 5000, "Junk Bot": 14000})
+        self.assertEqual(dict(self.rows["taunts"]), {("Junk Bot", "heal"): 1, ("ACU", "ranged"): 1})
+        self.assertAlmostEqual(self.rows["melee_junk"], 14000 / 19000)
+
+    def test_the_view_prints_shares_and_taunts(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_junk(self.trace)
+        self.assertIn("on: main tank 82%, heal 18%", out.getvalue())
+        self.assertIn("dealt: heal 9k, main tank 8k; dead to one: heal 1", out.getvalue())
+        self.assertIn("main tank Bulwark aimed at: Junk Bot 74%, ACU 26%", out.getvalue())
+        self.assertIn("his taunts: Junk Bot off heal 1, ACU off ranged 1", out.getvalue())
+        self.assertIn("melee aimed at a Junk Bot 74% of their living phase 3", out.getvalue())
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

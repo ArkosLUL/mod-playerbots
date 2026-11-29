@@ -45,6 +45,13 @@ bool MimironBombBotTauntTrigger::IsActive()
     return ClassTauntReady(botAI) && GetMimironBombBotToTaunt(botAI, bot) != nullptr;
 }
 
+bool MimironJunkBotTauntTrigger::IsActive()
+{
+    return ClassTauntReady(botAI) && GetMimironJunkBotTaunt(botAI, bot) != nullptr;
+}
+
+bool MimironJunkBotHoldTrigger::IsActive() { return IsMimironJunkBotHoldDue(botAI, bot); }
+
 bool MimironBombTankHoldTrigger::IsActive() { return IsMimironBombTankHoldDue(botAI, bot); }
 
 bool MimironBombTankFormTrigger::IsActive() { return IsMimironBombTankFormDue(botAI, bot); }
