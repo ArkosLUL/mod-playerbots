@@ -178,6 +178,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     }
 
     BreakSpentIceBlocks(group, *state);
+    BreakPersonalCasts(group, *state);
 
     state->urgent = phase == AlgalonPhase::One && state->holes.empty() &&
                     (casting || BigBangDueWithin(*state, ULDUAR_ALGALON_SHELTER_WINDOW_SECONDS, now));
