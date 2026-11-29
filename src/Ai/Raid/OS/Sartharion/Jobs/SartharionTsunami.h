@@ -21,7 +21,6 @@ bool WaveClearsY(float y, TsunamiWave wave);
 CorridorGroup CorridorGroupFor(Player* bot);
 float SafeCorridorY(Player* bot);
 float CorridorHoldX(Player* bot);
-bool MainTankSplit(Player* bot);
 float TankHoldX(Player* bot);
 float CorridorToleranceFor(Player* bot);
 float RaidLineX(Player* bot);

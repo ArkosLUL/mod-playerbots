@@ -195,3 +195,63 @@ waves plus every fatal one; os10's summary 2.7 KB. Test in `test_obsidian_sanctu
 - r2: no `--loose` stretch on a non-main tank before the main tank dies.
 
 **Shared code touched:** none (Sartharion jobs and actions, reader, test, docs).
+
+## Round 4 (window 85, build after 9d1285d56)
+
+Read `window85-sartharion-25n-job1.md` (30 pulls), then `raidtest.py report --pulls 3` over all
+58 valid pulls on the build (a second job was still running). Reader `--summary --offtank
+--corridor --defensives` on all 58, `postmortem.py --death/--bot`, and scratch scans of button
+auras per wave, the main tank's damage per wave, Ardent Defender heals, realm visits and exit calls.
+
+**Deaths by mechanic (58 pulls):** Sartharion melee 345, Flame Breath 220, Cleave 164, Twilight
+Shift 71, Vesperon 28, Lava Blaze 27, Shadron 23, Shadow Breath 19, Tenebron 15, Lava Strike 15.
+The 28 wipes follow a main tank death; B's os2, os5, os23 and os29 wiped on all 12 of their pulls.
+
+**r3 verdict.** Gap healers: confirmed (State). Split buttons: the main tank's damage in the 25 s
+after waves 0-2 is 49-61k median, after the 1:35 wave 87-89k (max 139k); no tank died in waves 0
+and 2, one in wave 1, ten in wave 3. Yet the buttons went first: os23 615_62_1795983196 Last Stand
+0:20.593, Shield Wall 1:10.509, dead 1:41.110 in the right wave at 1:35. Left waves kill at the
+Gift too: os23 615_62_1795983377 melee 15.7k at 1:35.3 and 15.2k at 1:37.3, Flame Breath 24.6k at
+1:39.7 on a 31k tank; no direct heal 1:31.7-1:39.7 (two healers in the realm, both gap healers
+walking and dodging a fissure at (3256, 512), the fifth on Y 551). Tenebron: mostly confirmed.
+r2: confirmed. Three drake landings in all 30 counted kills.
+
+**Picked: the main tank in the acolyte windows (plan, Q3).** Not a bug: the split rule does what
+Q1 (b) asked, "at each split ... rather than waiting for Shadron at 50%".
+
+**Fixed: the realm exit.** `--portal` (now from the first `OK` exit call): 58 visits shifted
+over 3 s with no walk, 1290 s in all, 56 of them 8.3-12.4 yd off the portal. os15
+615_70_1795983348: Obspas at (3238.95, 534.98), 9.8 yd from the Normal Portal (3247.29, 529.804),
+`sartharion exit twilight portal` `OK` every ~0.23 s from 1:42.03, no move row, Twilight Shift
+1090 a second from 1:42, dead 2:00.068; seven more melee the same, then the main tank at 2:10.
+Cause: the actions gated the use on `GameObject::IsAtInteractDistance`, display 1327's box (x 0,
+y ±2.2327, size 2, grown by 5.5: ±5.5 by ±9.97 yd), turned 1.4558 rad on this spawn, so his
+local offset (4.18, 8.88) is inside it; the server's `HandleGameObjectUseOpcode`
+(`SpellHandler.cpp:342`) tests `IsWithinDistInMap(player, GetInteractionDistance())`, 5.5 + 0.78
++ 1.5 = 7.78 yd, and drops the use; `UseOsPortal` returns true regardless (`OSShared.cpp`), so
+the action never walked. Fix: `InOsPortalUseRange` (OS shared) is the handler's own test; both
+Sartharion portal actions (`SartharionActions.cpp:442, 457`) use it, else walk onto the portal.
+The solo drakes' `DrakePortalAction` (`DrakesActions.cpp:65`) keeps the box gate, so a bot 8-10
+yd north or south of their portal can stall the same way: theirs to judge.
+
+**Reader:** `--portal` times a visit's exit from its first `OK` exit call and lists each that
+never walked with its distance off the portal; `--defensives` lists each main-tank button aura
+with the wave live. Tests in `test_obsidian_sanctum.py`.
+
+**Next window should show:** `--portal` with no "no walk" visit (was 58); Twilight Shift deaths
+near none (was 71 in 17 pulls); no melee left shifted after ~1:46. Q3's deaths stay until it is
+answered.
+
+**Q3 (plan): hold the main tank's buttons for the acolyte windows?** His buttons (warrior Last
+Stand 3 min, Shield Wall 5 min; paladin Divine Protection 2 min) go on the 0:20-1:10 splits, when he
+takes the least, and none is left for the 1:35 wave under Gift of Twilight (+50% fire) or the 2:50
+wave under Twilight Torment, where his deaths cluster. A paladin lives through the Gift wave on
+Ardent Defender (14 saves at 1:37-1:45); B's warrior has no such save and dies there in 10 of 24
+pulls. Options: (a) he spends a button at the start of any wave, left or right, while Gift of
+Twilight is on Sartharion or Twilight Torment is on him, and at 25% health; no split button before
+the first Gift and no Shadron-at-50% latch; (b) keep r3's split rule but start it at the first
+Gift; (c) keep r3. Recommended: (a). It covers the Gift wave and the Torment wave with one button
+each for the warrior, the Gift wave for the paladin, and runs the same for a human tank.
+
+**Shared code touched:** none outside OS (Sartharion actions, `OSShared`, reader, test, docs,
+`docs/engine/pitfalls.md`).

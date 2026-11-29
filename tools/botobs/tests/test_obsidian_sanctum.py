@@ -81,7 +81,16 @@ def sartharion_pull() -> list[dict]:
     return pull("sartharion", 28860, "Sartharion", [
         note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
         note(0, 0, sartharion.BURST_KEY, "0"),
-        note(0, 0, sartharion.TANK_WINDOW_KEY, "0"),
+        note(0, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(20500, TANK, sartharion.TANK_WINDOW_KEY, "gift"),
+        note(23000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(24000, TANK, sartharion.TANK_WINDOW_KEY, "gift"),
+        note(26000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(30000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
+        note(34000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(50000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
+        note(58000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(59000, TANK, sartharion.TANK_WINDOW_KEY, "low"),
         note(100, ROGUE, sartharion.SQUAD_KEY, "1"),
         note(100, MAGE, sartharion.SQUAD_KEY, "1"),
         note(100, PRIEST, sartharion.SQUAD_KEY, "1"),
@@ -145,7 +154,6 @@ def sartharion_pull() -> list[dict]:
         snap(70000, OFFTANK),
         snap(71500, TANK),
         note(70000, 0, sartharion.BURST_KEY, "1"),
-        note(72000, 0, sartharion.TANK_WINDOW_KEY, "1"),
         note(72100, TANK, sartharion.DEFENSIVE_KEY, "shield wall"),
         {"t": 80000, "e": "death", "g": ROGUE, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
     ])
@@ -189,7 +197,12 @@ class SartharionPull(unittest.TestCase):
 
     def test_a_latch_opens_on_its_first_one(self):
         self.assertEqual(os_common.latch_first(self.trace, sartharion.BURST_KEY), 70000)
-        self.assertEqual(os_common.latch_first(self.trace, sartharion.TANK_WINDOW_KEY), 72000)
+
+    def test_a_main_tank_window_merges_its_flicker_and_reads_its_button(self):
+        self.assertEqual([(window["t"], window["end"], window["kind"], window["button"], window["running"])
+                          for window in sartharion.tank_windows(self.trace)],
+                         [(20500, 26000, "gift", 871, None), (30000, 34000, "torment", None, 871),
+                          (50000, 58000, "torment", None, None), (59000, 90000, "low", None, None)])
 
     def test_the_squad_is_its_members(self):
         self.assertEqual(sorted(os_common.members_of(self.trace, sartharion.SQUAD_KEY)), [ROGUE, MAGE, PRIEST])
@@ -245,6 +258,8 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("drag latched: 0:08", text)
         self.assertIn("portal squad: 3", text)
         self.assertIn("burst window: open at 1:10", text)
+        self.assertIn("main tank windows: gift 0:20.500 Shield Wall 871, torment 0:30.000 Shield Wall 871 running, "
+                      "torment 0:50.000 no button, low 0:59.000 no button", text)
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
         self.assertIn("realm: 2 visit(s) by 2 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)

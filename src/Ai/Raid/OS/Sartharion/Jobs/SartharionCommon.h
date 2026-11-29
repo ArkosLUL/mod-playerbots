@@ -111,7 +111,6 @@ inline constexpr float ROOM_SEARCH_RADIUS = 200.0f;
 
 inline constexpr uint32 PULL_WINDOW_MS = 10000;
 
-inline constexpr float MAIN_TANK_COOLDOWN_SHADRON_PCT = 50.0f;
 inline constexpr float MAIN_TANK_COOLDOWN_PANIC_PCT = 25.0f;
 
 inline constexpr float LAVA_BLAZE_TAUNT_RANGE = 30.0f;
