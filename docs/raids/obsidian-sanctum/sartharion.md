@@ -378,6 +378,14 @@ the boss. Never the `Attack` family — the shared `AttackAction` base also catc
 off-tank on the boss with nothing left able to switch it away. `SartharionMainTankTargetMultiplier`
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
+**An area taunt never names him, so the same multiplier tests its reach.** Challenging Shout 1161
+and Challenging Roar 5209 hit every enemy within 10 yd plus the caster's 2.66 yd leeway
+(`GetLeewayBonusRadius` tests run speed, not motion, so a standing bot gets it too) plus that
+enemy's combat reach: 30.66 yd for Sartharion, and Shadron's spot is 30.5 yd off him. An assist
+tank on the platform (the realm's phase hides him) within that (+2 yd) of him has them zeroed;
+Righteous Defense is zeroed when its ally is his victim. One shout from the off-tank on Shadron
+turned him north mid-breath and killed 13 on the raid line.
+
 Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
 enough: [../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). That
@@ -685,16 +693,28 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   if it bites: a second assist tank.
 - Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
   creatures are phase 1, so they should not interact, but verify before relying on it.
+- **Tenebron's wave fallback is the raid line.** His spot's X 3249.85 is the line's, and its Y
+  clears neither pattern, so every wave parks the off-tank, and Tenebron after him, among the
+  ranged and healers. He lands ~0:40 and the second wave comes at 45 s, so his first breath lands in
+  the raid nearly every pull (`--drakebreath`).
+- **A wave split leaves the main tank out of every healer's range** for its ~11 s (47 yd left,
+  54 yd right), and his deaths cluster there (`--tankheal`).
+- **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
+  `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
+  each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
 
 ## What a trace answers
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
 `--realm`, `--targets`, `--windows`, `--defensives`, `--portal` (realm visits as each bot's own
-57620 span, time shifted at the exit, walks that never got in), `--loose` (stretches Sartharion's
-snapshot target was not a tank, with the tank death before each), `--deaths`, or `--summary`
-(banner, windows, loose stretches, deaths); `postmortem.py <file> --notes sartharion.` replays
-every note. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
+57620 span, time shifted at the exit, walks that never got in), `--tankheal` (each main tank
+death, the wave live at it, the nearest unshifted healer), `--drakebreath` (Shadow Breaths that hit
+anyone but the off-tank, with his anchor), `--loose` (stretches Sartharion's snapshot target was not
+the main tank, the off-tank included, with the tank death before each), `--deaths`, or `--summary`
+(banner, windows, tank deaths, drake breaths, loose stretches, deaths); `postmortem.py <file>
+--notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
+off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
 |---|---|
