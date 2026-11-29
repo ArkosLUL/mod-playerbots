@@ -42,6 +42,7 @@ AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 
                                      bool underToo = false);
 bool RaidHitWindow(AlgalonEncounterState const& state, uint32 now);
 void BreakSpentIceBlocks(Group* group, AlgalonEncounterState& state);
+void BreakPersonalCasts(Group* group, AlgalonEncounterState& state);
 Player* ExplosionCoverProvider(PlayerbotAI* botAI, char const*& cover);
 
 char const* GetAlgalonExplosionCover(PlayerbotAI* botAI);

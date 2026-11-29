@@ -333,6 +333,7 @@ COVER_NODE = "algalon explosion cover action"
 PRESS_AHEAD_MS = 5000
 PRESS_STALE_MS = 1000
 PERSONAL_LOOK_MS = 5000
+PERSONAL_LEAD_MS = int(_radius_or("ULDUAR_ALGALON_EXPLOSION_PERSONAL_LEAD_MS", 1500.0))
 IMMUNITY_HOLD_MS = 20000
 WINDOW_CUT_PCT = 80.0
 STAR_PLAN_SLACK_MS = 1000
@@ -5691,9 +5692,30 @@ def explosion_deaths(trace: Trace) -> list[dict]:
             ready = []
             if guid not in trace.humans and guid not in pair and not used:
                 ready = [label for label, state, _ in button_states(trace, guid, when) if state == "ready"]
-            out.append({"t": when, "guid": guid, "used": used, "ready": ready})
+            out.append({"t": when, "guid": guid, "used": used, "ready": ready,
+                        "casting": casting_through(trace, guid, when - PERSONAL_LEAD_MS, when - 1)})
         return out
     return cached(trace, "_algalon_explosion_deaths", build)
+
+
+def casting_through(trace: Trace, guid: int, low: int, high: int) -> str:
+    spells = [row[10] if len(row) > 10 else 0 for row in samples_of(trace).between(guid, low, high)]
+    if not spells or not all(spells):
+        return ""
+    return trace.spells.get(spells[-1]) or f"spell {spells[-1]}"
+
+
+def personal_breaks(trace: Trace) -> list[dict]:
+    def build(trace: Trace) -> list[dict]:
+        out = []
+        for rec in notes(trace, "algalon.personalbreak"):
+            guid, when, spell = rec.get("g", 0), rec["t"], as_guid(rec.get("txt"))
+            died = next((row["t"] for row in death_rows(trace)
+                         if row["guid"] == guid and when <= row["t"] <= when + PRESS_AHEAD_MS), None)
+            out.append({"t": when, "guid": guid, "spell": trace.spells.get(spell) or f"spell {spell}",
+                        "pressed": presses(trace, guid, when, when + PERSONAL_LEAD_MS + ECHO_MS), "died": died})
+        return out
+    return cached(trace, "_algalon_personal_breaks", build)
 
 
 def press_star(trace: Trace, when: int) -> dict | None:
@@ -5952,7 +5974,18 @@ def show_defensives(trace: Trace) -> None:
     for row in lost:
         used = ", ".join(f"{text} {clock(when)}" for when, text in row["used"]) or "none"
         ready = f"; ready and unpressed: {', '.join(row['ready'])}" if row["ready"] else ""
+        if row["ready"] and row["casting"]:
+            ready += f"; casting {row['casting']} through the last {PERSONAL_LEAD_MS / 1000:.1f} s"
         print(f"    {clock(row['t']):>9} {label_of(trace, row['guid'])}: personal buttons pressed {used}{ready}")
+    breaks = personal_breaks(trace)
+    after = sum(bool(row["pressed"]) for row in breaks)
+    dead = sum(row["died"] is not None for row in breaks)
+    print(f"  casts broken for a personal button (algalon.personalbreak): {len(breaks)}, {after} pressed one after,"
+          f" {dead} died within {PRESS_AHEAD_MS // 1000} s")
+    for row in breaks:
+        pressed = ", ".join(f"{text} {clock(when)}" for when, text in row["pressed"]) or "nothing"
+        died = f"; died {clock(row['died'])}" if row["died"] is not None else ""
+        print(f"    {clock(row['t']):>9} {trace.name(row['guid'])} {row['spell']}: pressed {pressed}{died}")
     cuts = window_cuts(trace)
     print(f"  `window` cutters on a holder at {WINDOW_CUT_PCT:.0f}% or more: {len(cuts)}")
     for note in cuts:
@@ -5975,8 +6008,13 @@ def defensive_faults(trace: Trace) -> list[tuple[int, str]]:
                               f" @ {secs(row['t'])} on {', '.join(sorted(trace.name(guid) for guid in row['bots']))}"))
     for row in explosion_deaths(trace):
         if row["ready"]:
+            casting = f", casting {row['casting']}" if row["casting"] else ""
             out.append((row["t"], f"{trace.name(row['guid'])} died to a star explosion @ {secs(row['t'])} with"
-                                  f" {', '.join(row['ready'])} ready and no personal button pressed"))
+                                  f" {', '.join(row['ready'])} ready and no personal button pressed{casting}"))
+    for row in personal_breaks(trace):
+        if not row["pressed"]:
+            out.append((row["t"], f"{trace.name(row['guid'])}'s {row['spell']} broken for a personal button"
+                                  f" @ {secs(row['t'])} and nothing pressed"))
     for row in explosion_rows(trace):
         # The cover node stands down through a Big Bang cast, with the raid in the holes.
         if row["ready"] and not row["bang"]:
