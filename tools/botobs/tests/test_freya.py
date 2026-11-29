@@ -23,7 +23,8 @@ camp anchor, an eleventh a low lasher chasing a
 melee bot that bails from it twice, once with the Snaplasher up, while a melee bot beside it bails once, and a
 twelfth three lashers piling onto the add tank, his cooldowns held then one pressed before he dies. A thirteenth
 pins a melee bot dodging a beam into a low lasher's blast, bailing back into the beam and dying, while a ranged
-bot's walk back to the camp into the beam counts as no bail. The shared
+bot's walk back to the camp into the beam counts as no bail. A fourteenth pins the add tank under lashers with
+one healer in range, then none, and his death there. The shared
 v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -568,6 +569,22 @@ def crossing_pull() -> list[dict]:
     ]
 
 
+def reach_snap(t: int, on_add: int, add_hp: float, near_alive: bool) -> dict:
+    record = pile_snap(t, on_add, add_hp)
+    record["u"] += [[HEALER, 2392.0, -40.0, 425.3, 0, 100, 100, 0],
+                    [HEALER_TWO, 2360.0, -60.0, 425.3, 0, 100 if near_alive else 0, 100, 0]]
+    return record
+
+
+def reach_pull(on_add: int = 3) -> list[dict]:
+    head, *rest = [rec for rec in pile_pull() if rec.get("e") != "snap"]
+    head = {**head, "roster": head["roster"] + [{"g": HEALER, "n": "Mender", "r": "heal", "c": 5, "h": 0},
+                                                 {"g": HEALER_TWO, "n": "Soother", "r": "heal", "c": 7, "h": 0}]}
+    spots = [(60000, 1, 90, True), (60500, 2, 60, True), (61000, 3, 40, False), (61500, 3, 30, False),
+             (65000, 1, 100, False), (65500, 0, 100, False)]
+    return [head, *rest, *(reach_snap(t, min(on, on_add), hp, alive) for t, on, hp, alive in spots)]
+
+
 def load(records: list[dict]) -> Trace:
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder) / "603_38_elder-stonebark_1795343672.ndjson"
@@ -851,6 +868,22 @@ class Crossings(unittest.TestCase):
     def test_a_pull_with_no_escape_order(self):
         records = [rec for rec in crossing_pull() if rec.get("e") != "move"]
         self.assertEqual(printed(fr.show_crossings, load(records)), "CROSSINGS\n  no beam dodge or lasher bail\n")
+
+
+class Reach(unittest.TestCase):
+    def test_the_add_tank_under_lashers_out_of_every_healers_range_and_his_death_there(self):
+        self.assertEqual(printed(fr.show_reach, load(reach_pull())), (
+            "REACH\n"
+            "  1:00.000 lashers: Bruin/tank under them 3.0s, no healer within 38.5 yd of him 2.0s, one 1.0s, the "
+            "nearest a median 53 yd off then; died 1:01.800 with 0 healer(s) in range\n"))
+
+    def test_lashers_only_on_the_main_tank(self):
+        records = [rec for rec in reach_pull(on_add=0) if rec.get("e") != "death"]
+        self.assertEqual(printed(fr.show_reach, load(records)),
+                         "REACH\n  1:00.000 lashers: none on a tank but Freya's\n")
+
+    def test_trio_pull_has_no_lasher_wave(self):
+        self.assertEqual(printed(fr.show_reach, load(pull())), "REACH\n  no lasher wave\n")
 
 
 class Deaths(unittest.TestCase):

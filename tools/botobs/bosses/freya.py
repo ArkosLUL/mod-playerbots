@@ -22,6 +22,8 @@
                              on ordered its escape, and how each bot a bomb killed got there
     freya.py <file> --crossings  beam dodges ending in a low lasher's blast, lasher bails ending in a beam's
                              reach, and the melee bots handed back and forth between the two
+    freya.py <file> --reach  per lasher wave, how long lashers hit the add tank with no healer or one in heal
+                             range of him, and his deaths in it with the healers in range then
 
 What the generic views miss here:
 
@@ -93,6 +95,10 @@ What the generic views miss here:
   lies inside the blast of a lasher under the bail line, a bail when its point lies inside a live beam's dodge
   trigger. The camp's bail is its `forced` order; its walk back to the camp is `combat` and no escape, so it is
   left out. A flip is a melee bot's dodge followed by a bail, or the reverse, within `FLIP_MS`.
+- **Heal reach is ground distance in the snapshot.** `--reach` takes every tank but the one who held Freya
+  longest, and counts a snapshot in which one of the wave's lashers targets him for the time to the next one
+  (at most `HOLD_MIN_MS`), with the living healers within `HEAL_RANGE_YD` of him then. Line of sight is not
+  checked, so a count can read high. A death reads the last snapshot that still shows him alive.
 """
 from __future__ import annotations
 
@@ -1188,6 +1194,65 @@ def show_crossings(trace: Trace) -> None:
           f"{c['died']} death(s) within {FLIP_DEATH_MS / 1000:g}s of one")
 
 
+def heal_reach_counts(trace: Trace, wave: dict) -> list[dict]:
+    main = main_tank(trace)
+    tanks = [guid for guid, role in trace.roles.items() if role == "tank" and guid != main]
+    healers = [guid for guid, role in trace.roles.items() if role == "heal"]
+    members = {member["g"] for member in wave["members"]}
+    snaps = [snap for snap in frames(trace) if wave["t"] <= snap["t"] <= wave["end"]]
+    deaths = combat_deaths(trace)
+    out: list[dict] = []
+    for tank in tanks:
+        under = bare = one = 0
+        nearest: list[float] = []
+        reach_at: list[tuple[int, int]] = []
+        for snap, after in zip(snaps, snaps[1:] + [None]):
+            rows = {row[0]: row for row in snap.get("u", [])}
+            me = rows.get(tank)
+            if not me or me[5] <= 0:
+                continue
+            gaps = [dist2(rows[guid][1:3], me[1:3]) for guid in healers if guid in rows and rows[guid][5] > 0]
+            reach = sum(1 for gap in gaps if gap <= HEAL_RANGE_YD)
+            reach_at.append((snap["t"], reach))
+            if not any(row[0] in members and row[5] > 0 and row[7] == tank for row in rows.values()):
+                continue
+            step = min(after["t"] - snap["t"], HOLD_MIN_MS) if after else 0
+            under += step
+            bare += step if not reach else 0
+            one += step if reach == 1 else 0
+            if gaps:
+                nearest.append(min(gaps))
+        died = [(d["t"], next((reach for when, reach in reversed(reach_at) if when <= d["t"]), None))
+                for d in deaths if d.get("g") == tank and wave["t"] <= d["t"] <= wave["end"] + BLAST_TAIL_MS]
+        if under or died:
+            out.append({"g": tank, "under": under, "bare": bare, "one": one,
+                        "nearest": statistics.median(nearest) if nearest else None, "deaths": died})
+    return out
+
+
+def show_reach(trace: Trace) -> None:
+    print("REACH")
+    if not mine(trace):
+        return
+    found = False
+    for wave in waves(trace):
+        if wave["kind"] != "lashers":
+            continue
+        found = True
+        rows = heal_reach_counts(trace, wave)
+        if not rows:
+            print(f"  {clock(wave['t'])} lashers: none on a tank but Freya's")
+        for c in rows:
+            near = "-" if c["nearest"] is None else f"{c['nearest']:.0f}"
+            died = "".join(f"; died {clock(when)} with {'?' if reach is None else reach} healer(s) in range"
+                           for when, reach in c["deaths"])
+            print(f"  {clock(wave['t'])} lashers: {holder_label(trace, c['g'])} under them {c['under'] / 1000:.1f}s, "
+                  f"no healer within {HEAL_RANGE_YD:g} yd of him {c['bare'] / 1000:.1f}s, one {c['one'] / 1000:.1f}s, "
+                  f"the nearest a median {near} yd off then{died}")
+    if not found:
+        print("  no lasher wave")
+
+
 def mechanic(trace: Trace, death: dict) -> str:
     own = own_blow_spell(death)
     if own:
@@ -1225,6 +1290,8 @@ SECTIONS = (
      show_bombs),
     ("crossings", "beam dodges ending in a low lasher's blast, lasher bails ending in a beam's reach, and the melee "
      "flips between the two", show_crossings),
+    ("reach", "per lasher wave, how long lashers hit the add tank with no healer or one in heal range of him, and his "
+     "deaths in it with the healers in range then", show_reach),
     ("deaths", "deaths by killer and spell", show_deaths),
 )
 
