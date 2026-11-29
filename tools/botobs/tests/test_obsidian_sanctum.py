@@ -47,6 +47,19 @@ def note(when: int, guid: int, key: str, text: str) -> dict:
     return {"t": when, "e": "note", "g": guid, "k": key, "txt": text}
 
 
+def move(when: int, guid: int, action: str) -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": 3247.0, "y": 536.0, "z": 58.9, "ok": 1,
+            "r": "", "by": action, "pr": "combat"}
+
+
+def aura(when: int, guid: int, spell: int, removed: bool = False) -> dict:
+    return {"t": when, "e": "aura", "d": guid, "s": guid, "sp": spell, "r": 1 if removed else 0, "dur": -1, "p": 0}
+
+
+def snap(when: int, victim: int) -> dict:
+    return {"t": when, "e": "snap", "u": [[BOSS, 3228.5, 504.7, 58.6, 1.5, 90.0, 0.0, victim]]}
+
+
 def pull(boss: str, entry: int, name: str, extra: list[dict], out: str = "kill") -> list[dict]:
     return [
         header(boss),
@@ -83,6 +96,25 @@ def sartharion_pull() -> list[dict]:
          "half": 8.5, "x": 3286.0, "z": 58.0, "ttl": 11000},
         note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
         note(65000, MAGE, sartharion.REALM_KEY, "enter"),
+        move(64000, MAGE, sartharion.ENTER_ACTION),
+        aura(66000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
+        {"t": 67000, "e": "dmg", "s": MAGE, "d": MAGE, "sp": sartharion.SPELL_TWILIGHT_SHIFT_DOT, "a": 2000, "hp": 90.0},
+        move(70000, MAGE, sartharion.EXIT_ACTION),
+        move(71000, MAGE, sartharion.EXIT_ACTION),
+        aura(82000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+        note(64000, ROGUE, sartharion.REALM_KEY, "enter"),
+        move(64500, ROGUE, sartharion.ENTER_ACTION),
+        note(69000, ROGUE, sartharion.REALM_KEY, "notworth"),
+        snap(1000, TANK),
+        snap(2000, PRIEST),
+        snap(2500, PRIEST),
+        snap(3500, TANK),
+        snap(40000, 0),
+        snap(40200, TANK),
+        {"t": 60000, "e": "death", "g": TANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+        snap(60500, MAGE),
+        snap(61000, ROGUE),
+        snap(62500, MAGE),
         note(70000, 0, sartharion.BURST_KEY, "1"),
         note(72000, 0, sartharion.TANK_WINDOW_KEY, "1"),
         note(72100, TANK, sartharion.DEFENSIVE_KEY, "shield wall"),
@@ -138,6 +170,19 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual(os_common.value_kind(str(BOSS)), "guid")
         self.assertEqual(os_common.value_kind("whelp 12"), "whelp")
 
+    def test_a_realm_visit_is_the_shift_span_and_its_exit_wait(self):
+        visits = sartharion.realm_visits(self.trace)
+        self.assertEqual(list(visits), [MAGE])
+        self.assertEqual(visits[MAGE], [{"in": 66000, "out": 82000, "exit": 70000}])
+        self.assertEqual(sartharion.exit_wait(visits[MAGE][0]), 12000)
+
+    def test_an_entry_walk_ends_at_the_shift_or_when_the_realm_call_turns(self):
+        self.assertEqual(sartharion.entry_walks(self.trace), [(MAGE, 64000, 66000), (ROGUE, 64500, None)])
+
+    def test_sartharion_is_loose_only_for_a_second_or_more_off_a_tank(self):
+        self.assertEqual(sartharion.loose_spans(self.trace),
+                         [(2000, 3500, [PRIEST]), (60500, 62500, [MAGE, ROGUE])])
+
     def test_every_section_prints_on_the_pull(self):
         text = printed(sartharion, self.trace)
         self.assertIn("waves: left 1, right 1", text)
@@ -146,6 +191,11 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("burst window: open at 1:10", text)
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
+        self.assertIn("realm: 1 visit(s) by 1 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
+        self.assertIn("Frost (ranged) in 1:06.000 out 1:22.000, 12.0 s at the exit", text)
+        self.assertIn("Shiv (melee) from 1:04.500, never in", text)
+        self.assertIn("Sartharion off a tank: 2 stretch(es) of 1 s or more, 4 s in all", text)
+        self.assertIn("1:00.500-1:02.500 after Bulwark died at 1:00.000: Frost, Shiv", text)
 
     def test_the_probes_written_drop_out_of_the_missing_line(self):
         missing = os_common.missing_probes(self.trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)
