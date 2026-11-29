@@ -172,8 +172,12 @@ r24, one build, keep only if it helps): heroic side tanks keep them through
 each phase 1's early wave unless under 35%; kept r25. Q17 (a) (2026-11-29, one
 build): built r26, did not help, backed out r27.
 
-**Open questions.** Q18 (r27, below): the boss is stuck; which larger plan
-change, recommended (a) a fifth healer for one build.
+Q18 (a) (2026-11-29, yes, one build; reverses the 2026-11-25 four-healer Q1):
+the heroic 25 roster takes a fifth healer in place of a damage dealer for this
+boss (DC row `totc-anubarak`, DC `e97abe2`); if kills do not move, (b) accept
+the plateau comes next.
+
+**Open questions.** None.
 
 ## Round 27 (build 314ce38e2, window 80, changed)
 
