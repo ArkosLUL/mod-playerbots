@@ -631,15 +631,15 @@ def back_to_back(deaths: list[tuple[int, float]],
 
 
 def handover_nova_pair(deaths: list[int], down: int, lead_ms: int = 1500) -> tuple[int, int] | None:
-    """The Guardian death that ended Sara, at most `lead_ms` before Yogg is first seen, and the next one."""
     ordered = sorted(deaths)
-    first = next((when for when in ordered if when >= down - lead_ms), None)
-    following = next((when for when in ordered if first is not None and when > first), None)
+    first = next((when for when in reversed(ordered) if down - lead_ms <= when <= down), None)
+    if first is None:
+        return None
+    following = next((when for when in ordered if when > first), None)
     return (first, following) if following is not None else None
 
 
 def stepped_to(moves: list[tuple[int, float, float]], spot: tuple[float, float], radius: float) -> set[int]:
-    """Bots with a move order ending within `radius` of `spot`."""
     return {guid for guid, x, y in moves if math.dist((x, y), spot) <= radius}
 
 

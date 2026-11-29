@@ -1575,7 +1575,8 @@ class YoggPhases(unittest.TestCase):
     def test_handover_nova_pair_takes_the_kill_that_ended_sara_and_the_next(self):
         deaths = [100000, 125500, 120000, 131000, 140000]
         self.assertEqual(yogg_saron.handover_nova_pair(deaths, 126000), (125500, 131000))
-        self.assertEqual(yogg_saron.handover_nova_pair(deaths, 129000), (131000, 140000))
+        self.assertEqual(yogg_saron.handover_nova_pair([124800, 125900, 131000], 126000), (125900, 131000))
+        self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 129000))
         self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 139000))
         self.assertIsNone(yogg_saron.handover_nova_pair([], 126000))
 
