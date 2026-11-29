@@ -1993,7 +1993,7 @@ def firebot_rows(trace: Trace) -> list[dict]:
 
     def mid_cast(hit: dict) -> bool:
         row = samples.before(hit["t"] - SPRAY_CAST_LEAD_MS).get(hit["d"])
-        return bool(row) and len(row) > 10 and bool(row[10])
+        return bool(row) and casting(row)
 
     def flames_locked(guid: int, at: int) -> bool:
         return any(0 <= at - when <= SPRAY_LOCK_HIT_MS for when in flames_locked_notes[guid])
@@ -2052,7 +2052,7 @@ def firebot_rows(trace: Trace) -> list[dict]:
         barrage_hits = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and in_barrage(rec["t"])]
         walked = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and walked_back(rec["d"], rec["t"])]
         stranded = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and stuck(rec["d"], rec["t"])]
-        casting = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and mid_cast(rec)]
+        cast_hits = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and mid_cast(rec)]
         locked = [rec for rec in inside if rec["sp"] == SPELL_WATER_SPRAY and flames_locked(rec["d"], rec["t"])]
         killed = {(guid, when) for guid, when in spray_killed if low <= when < high}
 
@@ -2087,7 +2087,7 @@ def firebot_rows(trace: Trace) -> list[dict]:
             "stuck_spray_deaths": sum(1 for guid, when in spray_killed if low <= when < high and stuck(guid, when)),
             "ladder": collections.Counter(rung for when, rung in ladder_legs if low <= when < high),
             "spray_cuts": sum(1 for when, _ in spray_cuts if low <= when < high),
-            "cast_spray_hits": len(casting), "cast_spray_deaths": deadly(casting),
+            "cast_spray_hits": len(cast_hits), "cast_spray_deaths": deadly(cast_hits),
             "flames_locks": sum(1 for times in flames_locks.values() for when in times if low <= when < high),
             "locked_spray_hits": len(locked), "locked_spray_deaths": deadly(locked),
         })
