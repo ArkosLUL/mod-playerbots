@@ -206,7 +206,7 @@ Kills toc28, toc7, toc1 (A, 1, 4, 7). Wipes: toc8 (B, P1c, 5:49), 26 in phase
 3. Before the raid's first phase 3 tank death (toc8's 31 left out): Mandibles
 26, burrower melee 21 (11 side tanks), Penetrating Cold 19, Impale 9.
 
-**Stop rules.** Not polished (clean A 2, B 0, C 0). Not stuck: Mandibles is a
+**Stop rules.** Not polished (kills A 3, B 0, C 0 of 10). Not stuck: Mandibles is a
 new pick; side tanks before phase 3 (r17, r18) not picked again.
 
 **Previous fix (r18).** Both parts did what they target, in every composition
@@ -259,7 +259,9 @@ the ranged and puts each scarab in the melee's reach within seconds, where now
 one off the gather lives 24 s; cost: a victim at the gather takes the hits
 until the melee kill it, about 3-5 stacks. (b) aims at window 64's far scarab
 lives (16 s) but takes ranged off the late wave, whose leftovers seeded the P1c
-side tank deaths (r18). Phase 1 and normal keep the kite either way.
+side tank deaths (r18). (a) sets aside the user's call that the victim walks
+away (2026-11-04, every difficulty) for the heroic submerge only; phase 1 and
+normal keep the kite either way.
 
 **Next window should show.** Same code: a second build of r18, its marks as
 above; `--scarabs` near the same split.

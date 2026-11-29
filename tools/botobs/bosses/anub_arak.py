@@ -1562,6 +1562,11 @@ def submerged_spans(trace: Trace) -> list[tuple[int, int]]:
     return [(start, stop) for start, stop, phase, _ in phase_spans(trace) if phase == 2]
 
 
+def gather_held_since(holds, guid: int, when: int) -> int | None:
+    return next((start for value, start, stop in holds.get(guid, []) if value == "hold" and start <= when < stop),
+                None)
+
+
 def gather_centre(holds, samples: Samples, submerged, when: int, skip=frozenset()) -> tuple[float, float] | None:
     """The mean spot of the living bots whose `anub.gather` read `hold` at `when` while he was under, `skip`
     left out, None with nobody holding. The note never clears, so a hold that began before this submerge
@@ -1570,8 +1575,8 @@ def gather_centre(holds, samples: Samples, submerged, when: int, skip=frozenset(
     if under is None:
         return None
     points = []
-    for guid, spans in holds.items():
-        began = next((start for value, start, stop in spans if value == "hold" and start <= when < stop), None)
+    for guid in holds:
+        began = gather_held_since(holds, guid, when)
         if guid in skip or began is None or began < under:
             continue
         row = samples.recent(guid, when)
@@ -9499,11 +9504,6 @@ def scarab_chases(trace: Trace, samples: Samples | None = None) -> dict[int, dic
             value = next((value for at, value in reversed(kites.get(victim, [])) if at <= when), "-")
             out[victim]["chased"][value] += step
     return dict(out)
-
-
-def gather_held_since(holds, guid: int, when: int) -> int | None:
-    return next((start for value, start, stop in holds.get(guid, []) if value == "hold" and start <= when < stop),
-                None)
 
 
 def submerge_scarab_reads(trace: Trace, samples: Samples | None = None) -> dict:
