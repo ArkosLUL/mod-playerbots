@@ -144,7 +144,10 @@ uld13 3, uld16 2, uld19 18), B 0 of 8, C 2 (uld9 3, uld30 7) (w67 A 7, B 0, C 3)
 - 2026-11-29 (R43 Q1, yes): healers put the tank holding Thorim first for ~3 s before each Unbalancing Strike, from
   the +88 s strike on as asked (R44).
 
-**Open questions:** Q1 (R45): Thorim's B and C take the third tank instead of the bear?
+- 2026-11-29 (R45 Q1, yes): keep the bear on Thorim through window 69; swap B's and C's Thorim tank to the
+  third tank (B prot paladin, C blood DK) only if the bear still dies first by ~+120 s.
+
+**Open questions:** None.
 
 ## Round 45 (window 68: build 1c6935688 with R44; window 67: build e2c25d67a with R43)
 

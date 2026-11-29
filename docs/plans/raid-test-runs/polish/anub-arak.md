@@ -185,9 +185,13 @@ flag's job. Q3: no re-issued hold walk. Q4, Q5: dropped. Q6: built r9. Q7:
 built r11. Q8: answered r13, its waiver ended. Q9 (2026-11-28): leave phase 3
 and work phase 1's damage on him; a new failure needs no stuck waiver. Q10
 (2026-11-28): built r16. Q11 (2026-11-29): built r18. Q12 (2026-11-29): built
-r18 as stuns, since kicks can't stop Submerge.
+r18 as stuns, since kicks can't stop Submerge. Q13 (a) (2026-11-29, yes): while
+he is down in heroic, a scarab's victim within 10 yd of the gather stands, one
+outside walks to it, and gathered melee may step into reach of a scarab within
+10 yd of the gather; this sets aside "the victim walks away" for the heroic
+submerge only, phase 1 and normal keep the kite.
 
-**Open questions.** Q13 (round 19): heroic submerge scarabs.
+**Open questions.** None.
 
 ## Round 19 (build 1c6935688, window 68, question only)
 
