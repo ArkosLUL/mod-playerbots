@@ -3,78 +3,81 @@
 Reader `tools/botobs/bosses/algalon.py` (`--verdict` first, then `--deaths`, `--segments`, `--stars`, `--handoffs`,
 `--caughtout`, `--melee`, `--collateral`, `--bigbang`, `--holes`, `--pairhole`, `--constellations`, `--tankheal`,
 `--healerblast`, `--smash`, `--defensives`, `--phasing`), tests in `tools/botobs/tests/test_algalon.py`. `--verdict`
-takes ~90 s a pull, `--bigbang`, `--stars`, `--smash` and `--collateral` ~15 s, the rest ~2 s: run them per pull
-in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the swap tank
+takes ~90 s a pull, `--stars` ~30 s, `--bigbang`, `--smash` and `--collateral` ~15 s, the rest ~2 s: run them per
+pull in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the swap tank
 deaths after it, and phase 1 split by healers alive; `--healerblast` the phase 1 explosions on healers under the
 line with the healer-first window's lead, the windows and healing on healers inside and outside them, healer
-explosion deaths by what sent the star off and the first healer death's cause; `--defensives` the FAILED
-personal node stretches with the potion drunk before; `--phasing` the hiders Big Bang's 64445 strip missed. Rounds
-1-38: `history/algalon.md`.
+explosion deaths by what sent the star off and the first healer death's cause; `--pairhole` each cast's pair stars,
+one alive at its cast with the star windows it waited through; `--defensives` the FAILED personal node stretches
+with the potion drunk before; `--phasing` the hiders Big Bang's 64445 strip missed. Swap tank deaths a minute by
+healers alive mix fight time (late P1 is deadlier): compare them per P1 stretch. Rounds 1-39: `history/algalon.md`.
 
 ## State
 
 **Setup.** Trace slug `algalon` (pulls file under `algalon-the-observer`), raid `uld`, DC scenario `uld-algalon`
 (Celestial Planetarium console with a lent key; he is passive until attacked). No hard mode. His health is the
 snapshot `hp` of entry 32871. Rosters (designs per the brief, w53b) carry all professions at 450 (w34) and four
-healers. He runs on his own gate (`AlgalonGate`: `IN_PROGRESS`, or in combat short of `DONE`) with a fight-end reset
-(w63). Core `36aa5ea3b`'s (w64) shared Spell and Unit changes are unchecked.
+healers. He runs on his own gate (`AlgalonGate`: `IN_PROGRESS`, or in combat short of `DONE`) with a fight-end
+reset (w63). Core `36aa5ea3b`'s (w64) shared Spell and Unit changes are unchecked.
 
 **Fight model.** A 26 s intro, then phase 1 to 20%; Berserk (47008) 360 s after phase 1 starts, Ascend at 480 s.
 Big Bang every 90.5 s (casts at P1 + 90, 180.5, 271, 361.5; 8 s), soaked by a Dispersion priest while the raid hides
 in holes; its physical 64445 unphases them 1 s after the hit, DoT included, else a hider stays phased 10 s under
-the ~15 k DoT. Meteors every 25.5 s from P1 + 30.9: Big Bang 1 and 3 have one 8-10 s
-before the cast, Big Bang 2 one inside it (hit − 4.6) and one at cast − 22. Star waves every 60 s from P1 + 16.5 top
-up to four alive, filling spawn slots from the alive count up, and drain 1 %/s: 4, then 1 (always slot 3, 54 yd from
-the tank slot), then 3 (slot 2 the only one near the tank slot), then up to 4 (slots 0 and 2 near it). The planner
-puts most stars under Big Bang (the bulk takes each to the top tick of a 4-5 tick band that dies in hit − 4 .. hit +
-0.6, while the raid is phased; a finisher takes each star's last 2.5 ticks per team member, 12.5 for Big Bang 2's
-five, and a second one on Big Bang 2's hand-offs and resumed finishes inside its last 15 s) and paces the rest one at
-a time, 8 s apart, clear of meteors, casts and their aftermaths. Wave 3 joins Big Bang 2's plan at its spawn by the
-carried bulk speed. Between cast − 15 and − 8 a bulk overrunning the cast releases the stars with most left `late`
-to pacing; with no disperser latched for 2 s all under-stars are released `nosoak`. An under-star above its band at
-the cast goes off after the hit on the raid just out of the void. Hiders reach their hole by hit − 5.5 at best from
-the 22 yd `nearhole` spots and are phased a field pulse (up to 1.2 s) later; Nitro Boosts (3 min) used at Big Bang 1
-miss Big Bang 2. The handler (the third tank) kites constellations
-into spare holes. A constellation flies straight at its victim and eats the first hole it crosses, a chased bot's
-within about a second of it going in. The swap pair needs a hole within ~43 yd of the tank slot (the pair star, Q7).
-Big Bang 2's approach is the crowded one: wave 3 at cast − 44, the meteor at − 22, wave 2's star drained at − 4 (or a
-`deadline` kill 5-38 s earlier), the pair star and two or three under-stars. He resets (Ascend) the moment nobody
+the ~15 k DoT. Meteors every 25.5 s from P1 + 30.9: Big Bang 1 and 3 have one 8-10 s before the cast, Big Bang 2 one
+inside it (hit − 4.6) and one at cast − 22. Star waves every 60 s from P1 + 16.5 top up to four alive, filling spawn
+slots from the alive count up, and drain 1 %/s: 4, then 1 (always slot 3, 54 yd from the tank slot), then 3 (slot 2
+the only one near the tank slot), then up to 4 (slots 0 and 2 near it). The planner puts most stars under Big Bang
+(the bulk takes each to the top tick of a 4-5 tick band that dies in hit − 4 .. hit + 0.6, while the raid is
+phased; a finisher takes each star's last 2.5 ticks per team member, 12.5 for Big Bang 2's five, and a second one on
+Big Bang 2's hand-offs and resumed finishes inside its last 15 s) and paces the rest one at a time, 8 s apart, clear
+of meteors, casts and their aftermaths. Between cast − 15 and − 8 a bulk overrunning the cast releases the stars
+with most left `late` to pacing; with no disperser latched for 2 s all under-stars are released `nosoak`. An
+under-star above its band at the cast goes off after the hit on the raid just out of the void. Hiders reach their
+hole by hit − 5.5 at best from the 22 yd `nearhole` spots and are phased a field pulse (up to 1.2 s) later; Nitro
+Boosts (3 min) used at Big Bang 1 miss Big Bang 2. The handler (the third tank) kites constellations into spare
+holes. A constellation flies straight at its victim and eats the first hole it crosses; each awake one Barrages a
+random raid member every 5 s (6-9 k). The swap pair needs a hole within ~43 yd of the tank slot (the pair star, Q7).
+Big Bang 2's approach is the crowded one: wave 3 at cast − 44, the meteor at − 22, wave 2's star drained at − 3 (or
+a `deadline` kill 5-38 s earlier), the pair star and two or three under-stars. He resets (Ascend) the moment nobody
 unphased is left. A paced explosion (65108: shadow, 20.5-21.5 k before resists) lands 10-18 k on everyone unphased
 (16% less covered), leaving full bots at 25-40%. A pull potion bars every other one for the fight.
 
-**What kills a raid in phase 1: a healer dying.** No phase 1 healer death: 32 of 38 kills (r36 build), 25 of 26
-(r37); any: 11 of 32, 9 of 40. The first is a star explosion in 49 of those 72, mostly in Big Bang 2's approach and
-cast, on a healer under the line. Then swap tanks (deaths a minute by healers
-alive, r37 job 1: 4 0.08, 3 0.61, 2 1.6, 1 6.4), Barrage and paced explosions finish the raid.
+**What kills a raid in phase 1.** A healer dying: no phase 1 healer death 33 of 38 kills (r39 build), 25 of 26
+(r37); any 7 of 29, 9 of 40. Then swap tanks, Barrage and paced explosions finish the raid. Swap tanks dying with
+four healers up (41 in 67 pulls, 39 with every tank healer within 40 yd) come of melee bursts: 54-95 k in 2 s,
+~16 k a swing, his melee 71% of their last 6 s, Quantum Strike 12%.
 
 **The Berserk margin.** Kills run P1 283-308 s (w75), P2 51-59 s (w72); Berserk wipes P1 304-374 s, P2 73-101 s.
-P2's pace follows the living damage dealers, so each one dying in P1 costs ~10 s, about the whole margin.
+P2's pace follows the living damage dealers, so each one dying in P1 costs ~10 s, about the whole margin: with all
+18 alive P1 runs 291-299 s (w83).
 
-**Compositions on 3276e215c (w79, r37 on r36; 66 of 90 pulls).** Kills A 14/21, B 9/22, C 11/23 (job 1: 6, 6, 8 of
-10; the extra job's 36: 8/11, 3/12, 3/13, cause unknown: load normal, no shared code changed). r36's `ee7053a3a`
-(w77, 70): 15/23, 15/22, 13/25.
+**Compositions on 4504795d5 (w83, r39 on r37; 67 pulls).** Kills A 14/22, B 14/20, C 12/25 (job 1: 6, 8, 6 of 10);
+clean 13, 14, 10; median deaths 4. r37's `3276e215c` (w79, 66): 14/21, 9/22, 11/23, median 22.
 
-**Open failures, ranked (r37 build, 66 pulls, `--segments`: 1179 dead; loose 392, star explosions 271, on tank 198,
-Barrage 154, Big Bang 50, Smash 47, DoT 35; Berserk 282, after Big Bang 2 224, its cast 158, Big Bang 3 approach
-152).**
+**Open failures, ranked (r39 build, 67 pulls, `--segments`: 964 dead; loose 373, star explosions 215, on tank 154,
+Barrage 118, Big Bang 38, DoT 24, Smash 20; Berserk 317, Big Bang 2 cast 105, after it 102, Big Bang 3 approach
+98).** 15 of 27 wipes reached Berserk.
 
 1. Berserk: fed by P1 deaths. Picked r17, r21, r22: stuck.
-2. Phase 1 healer deaths, mostly to star explosions on healers under the line, then the cascade (Q11, Q12).
-   Picked r35 (cascade), r38 (Q13 asked), r39 (Q13 built): stuck unless r39's window shows them falling.
-3. Under-stars going off in a Big Bang cast on unphased bots: stuck since r20. Big Bang 2's after the hit: stuck
-   after r13, r25, r26; Q9 spent.
-4. Star kills on a drained raid (`deadline`, `drainwait`, splashed stars): Q8's waiver spent.
-5. Explosion deaths around a personal pick: r34 (casts), r36 (potion lockout).
-6. Swap tanks hit by Big Bang and raid holes eaten by a constellation with Big Bang due (r23, r32 aims hold).
-7. Black Hole DoT in Big Bang 2's cast (24 in 66): hiders entering the void at 5-50% after an explosion 3-11 s before
-   the cast, Barrage and the meteors (failure 4's family).
+2. Under-stars going off in a Big Bang cast on unphased bots (w83: uld16 10 dead, uld18 18, uld30's disperser at
+   Big Bang 1): stuck since r20. Big Bang 2's after the hit: stuck after r13,
+   r25, r26; Q9 spent.
+3. Star kills on a drained raid (`deadline`, `drainwait`, chewed drain stars, two of them `early` releases killing
+   5 each in Big Bang 2's approach): Q8's waiver spent.
+4. Big Bang 2's pair hole (Q14, r40): 25 of 39 pair stars missed the cast; 11 of 66 casts had no hole within
+   43 yd, 7 of them wipes.
+5. Phase 1 healer deaths: Q13 held (r39); 29 of 67 pulls still lose one (first: explosion 15, Barrage 8, loose
+   5). Picked r35, r38, r39.
+6. Explosion deaths around a personal pick: r34 (casts), r36 (potion lockout).
+7. Raid holes eaten by a constellation with Big Bang due (61 in 67, 39 by a healer's chaser; r23, r32 aims hold);
+   w83 uld2's two forced an `urgent` kill 3.8 s after another explosion, 12 dead.
+8. Black Hole DoT in Big Bang 2's cast (17 in 67): hiders entering the void low.
 
 Leads, not picked:
 
-- No disperser, no under plan: wave 4's leftovers drained together 17 s after Big Bang 3's hit (w79 uld9 22 dead,
-  uld19 14); all four job-1 tank-soak pulls wiped.
-- A chased healer's constellation ate Big Bang 1's only raid hole at hit − 6.8 s (w79 uld20): 24 hit, a wipe.
-- Barrage right after a paced explosion kills bots left at 25-40% (w72: 75 of 115 uncovered ones had cover ready).
+- No disperser, no under plan: wave 4's leftovers drained together 17 s after Big Bang 3's hit (w79 uld9, uld19).
+- Barrage kills bots an explosion left at 25-40% (w72: 75 of 115 uncovered ones had cover ready; w83 job 1: 31
+  of 58 within 10 s of one, many to 2-3 Barrages in 6 s).
 - Battle-rezzed bots lack raid buffs: ~19 of w72's 96 P1 deaths in pulls reaching P2 were second deaths.
 - Shared `UsePotionAction::isPossible` misses the potion lockout (pitfalls), for every boss.
 - Older leads: history, rounds 27-33 and 38 first.
@@ -116,7 +119,8 @@ Leads, not picked:
 - r35: Q11's 2 tank healers at 3 alive — held at 3 alive, not after the first healer death: Q12.
 - r36: no healing potion pick once the bot drank any potion this fight — held (failed presses 118 → 27).
 - r37: class Hand of Protection held around Big Bang — held (missed strips 46 in 70 → 0 in 66).
-- r39: Q13 (`algalon.healerfirst`, `algalon healer first`; off swap tank taunts in the window) — to judge.
+- r39: Q13 (`algalon.healerfirst`, `algalon healer first`; off swap tank taunts in the window) — held (healer
+  explosion deaths 74 → 24, every composition).
 
 **Tried and rejected:**
 
@@ -148,65 +152,76 @@ Leads, not picked:
   1.5 s before the hit, else waits last at the raid's hole (r30, r31).
 - Q11 (2026-11-29): 25-man P1 with 3 healers alive keeps 2 tank healers (1 on the raid), with 2 alive 1; 10-man
   unchanged (r35).
-
 - Q12 (2026-11-29, unanswered): Q11 kept, as the lane recommended.
 - Q13 (2026-11-29, yes; built r39): in phase 1, from 6 s before a forecast star death outside a Big Bang hide,
   healers heal a healer under the explosion line (21.5 k at 25, 16.9 k at 10) before anyone but a swap tank
   under the critical line, and the off swap tank taunts constellations off healers then too; 10 and 25.
 
-**Open questions:** None.
+**Open questions:** Q14 (r40): Big Bang 2's pair star; recommended (b), wave 2's star killed when wave 3 rises.
 
-## Round 39 (2026-11-29, window 79: build 3276e215c (r37 on r36); builds Q13)
+## Round 40 (2026-11-29, window 83: build 4504795d5 (r39 on r37); judges Q13, asks Q14)
 
-**Data.** No new pulls: `window79-algalon-25n-job1.md` (30 of 30 valid) and the extra job's 36 stay the newest, r38
-changed only the reader. r38's counts on the 66; `--healerblast` on w79 uld22 (`603_23_…1795968568`) for the
-line (21,526) against healer health at the hit (21,510 and 14,955 under it).
+**Data.** `window83-algalon-25n-job1.md` (30 of 30) and the extra job's 37 (`raidtest.py report --pulls 3`: 67
+valid); r37 build's 66 (w79) for like counts. On both: `--healerblast`, `--tankheal`, `--holes`, `--pairhole`,
+`--caughtout`; on the 67 also `--segments`, `--deaths`, `--stars`; `--collateral`, `--bigbang`, `--constellations`,
+`--loose`, `--swaps` on w83 uld1 (`603_2_…1795979638`), uld30 (`603_52_…1795980169`), uld2 (`603_35_…1795980140`).
 
-**Deaths.** Job 1: 389 in 30. By mechanic: his melee 151 (17 pulls), Black Hole Explosion 100 (22), Arcane
-Barrage 67 (20), Big Bang 31 (9), Quantum Strike 25 (13), Cosmic Smash 23 (9). The 66 by `--segments`: loose
-392, star explosions 271, on tank 198, Barrage 154.
+**Deaths.** 67 pulls, 964 (State). Wipes 27: 15 reached Berserk (uld23 with 10 damage dealers by P1 + 240 s, its
+P1 402 s); the rest broke in P1: under-stars in Big Bang 2's cast or just after (uld16 10, uld18 9 + 9), two
+`early` releases 23.8 and 28.1 s before Big Bang 2's cast chewed into cast − 6 on a raid hit 5 s before (uld1,
+uld3, 5 dead each), uld30's disperser killed at Big Bang 1 by two `early` releases (Ascend, 23), uld2's `urgent`
+kill 3.8 s after another explosion with both raid holes eaten by healers' chasers (12), `late` and `nosoak`
+releases after the hit (uld23 5, uld5 7).
 
-**Stop rules.** Not polished: kills A 6, B 6, C 8 of 10 (job 1). Berserk, the under-star cast and after-hit
-explosions and drained-raid kills stuck (State). Failure 2 is on its third pick (r35 cascade, r38 question, r39
-Q13 on the user's answer): judged next window, stuck if its target deaths hold.
+**Stop rules.** Not polished: clean A 13/22, B 14/20, C 10/25 (job 1 kills 6, 8, 6; B 8 of 10). Berserk, under-star
+cast and after-hit explosions and drained-raid kills stuck (State). Failure 5 (healer deaths) held its target.
 
-**Verdict on round 38:** reader only, nothing to judge; r37's verdict (held) stands.
+**Verdict on round 39 (Q13): held** in every composition (67 against r37's 66):
 
-**Picked: phase 1 healer deaths (failure 2), building Q13.** Root cause (r38): nothing heals healers first.
-Raid healers run the generic heal strategy, the tank healers' pick (`GetAlgalonTankHealPick`,
-`AlgalonHealing.cpp:184`) serves only the pair and itself, and the paced hold (`RaidAffordsExplosion`,
-`AlgalonStars.cpp:314`) can't hold `deadline` kills and drains (`AlgalonStars.cpp:574`). r37 build, 66 pulls: 111
-phase 1 explosions on a healer under the line, 74 healer explosion deaths (59 under the line at the hit), 37
-of them to drains and focus kills; a P1 healer death in 40 pulls (9 kills) against 26 without (25 kills).
+| | explosions with a healer under the line | healer explosion deaths | pulls with a P1 healer death | kills |
+|---|---|---|---|---|
+| A | 33 → 17 | 23 → 9 | 11/21 → 10/22 | 14/21 → 14/22 |
+| B | 47 → 22 | 16 → 7 | 14/22 → 7/20 | 9/22 → 14/20 |
+| C | 31 → 12 | 35 → 8 | 15/23 → 12/25 | 11/23 → 12/25 |
 
-**Change.**
+Explosions hitting a healer 299 → 315, so the exposure held; drained, chewed and `urgent` healer deaths 37 → 11,
+`deadline` 13 → 2. Windows open at 46 of 51 explosions with a healer under the line; healers' healing on healers
+24% inside them, 11% outside. Swap tank deaths in P1 before Berserk 113 → 73; a minute at 4 healers alive 0.08 →
+0.13, but by P1 stretch 90-180 s 0.05 → 0.09, 180-270 s 0.24 → 0.28, 270-360 s 1 → 6 deaths over 19.5 → 28.8 min:
+more pulls now spend late P1 with four healers. Not the windows: 20 of 73 within a window or 6 s after (19% of P1),
+and deaths at 4 alive more than 6 s from any explosion rose (11 → 27), not those near one (12 → 14).
 
-- Tick: `HealerFirstStar` (`AlgalonExplosions.cpp:244`) names the soonest star forecast to die within 6 s and
-  before the next cast starts, none in a cast: an under-star by its drain (`DrainDeathMs`), others by
-  `ExplosionDueMs`, the focus star also by its finish band's fast end (`FinishFromMs`, `AlgalonStars.cpp:422`).
-  Kept as `algalon.healerfirst`, cleared outside phase 1.
-- `HealerUnderLine` (`AlgalonHealing.cpp:92`): while it names one, the lowest-health healer (humans included)
-  unphased, in heal reach and sight, under min(top roll, its maximum).
-- Tank healers: holder under 50%, self under 50% only with no such healer, partner under 50%, then that healer
-  (`algalon.tankheal` `healer`, critical spells), then the old order.
-- Other bot healers: node `algalon healer first` at `ACTION_RAID + 9` (`GetAlgalonHealerFirstPick`,
-  `AlgalonHealing.cpp:283`): the lowest swap tank under 50% in reach, else that healer, with the same critical
-  lists (`GetAlgalonHealSpell`, renamed from `GetAlgalonTankHealSpell`; struct `AlgalonHealPick`); probe
-  `algalon.healerheal`.
-- Off swap tank: `OffTankTauntSafe` (`AlgalonKiting.cpp:263`) also opens while `algalon.healerfirst` names a star;
-  Q4 (b)'s other guards kept (holder at 70%+ and 2 stacks or fewer, no swap within 23 s without a disperser).
-- Reader: `--healerblast` gives each explosion's window lead (`healer_first_lead`, 0.5 s shut slack), the windows
-  and their time, and healing on healers inside and outside them (`healer_first_split`); tests `HealerBlasts`.
-  Docs: `docs/raids/ulduar/algalon.md` (Healers, Constellations, The trace). No shared code.
-- Review: `HealerUnderLine` skips a healer in Spirit of Redemption (1 HP for 15 s, else always the pick; B and
-  C carry a holy priest, 27827 in 16 of the 30 newest traces).
+**Picked: Big Bang 2's pair hole** (failure 4, last picked r23; the worst failure not stuck). With no hole within
+43 yd the swap tanks take Big Bang 2: 11 of 66 casts (r37 6 of 65), 17 tank hits, 3 dead; those pulls lost 2.4 a
+pull in its cast and 3.3 in `--segments`' stretch after it against 1.4 and 1.2, 7 of 11 wiped (19 of 55 otherwise). 25 of 39 pair stars latched for
+Big Bang 2 missed the cast (r37 23 of 37). `--pairhole`'s new waits: a missed one waited under 14.8 s, `drainwait`
+6.8, gap 4.6, `smashrecovery` 2.9 (killed ones: under 14.0, raidhp 5.3, deadline 4.5, pair 3.9, `drainwait` 0.8).
 
-**Next window should show** (against r37's 66): `algalon.healerfirst` windows in every phase 1, about 6 s each;
-healers' healing on healers far higher inside them than outside; healers under the line at P1 explosions well
-under 111, healer explosion deaths to drains and focus kills well under 37 (74 overall), a P1 healer death in
-well under 40 of 66 pulls, kills up with them; `algalon.offtaunt` notes outside the 30 s before each Big Bang.
-Watch swap tank deaths a minute at 4 healers alive (`--tankheal`, r37 job 1 0.08): tank healers now put a
-healer ahead of a holder at 50-70%.
+**Root cause: a plan gap.** The pair star rises with wave 3 at cast − 44 at full; its kill band at 9-5.5 %/s
+(`FinishBand`, `AlgalonStars.cpp:282`; paced kills ran 4-6 %/s with five members as with three) reaches the
+meteor's blackout at cast − 25.4, so the bulk takes the team. Once wave 2's star is due with anyone under the line
+it holds in `drainwait` (`AlgalonStars.cpp:574-577`) to drain at cast − 3; the pair sorts behind it (`:555`) and
+its kill collides with that drain ± 8 s (`:579`), and `smashrecovery` holds cast − 16.4 .. − 11.4. Example w83 uld8
+(`603_38_…1795980141`): 2:42.63 `under`, pair 1895 100%, smash blackout +17..26; 3:01.24 `drainwait` (1793 22%),
+3:04.09 `smashrecovery`, 3:09.34 `drainwait`; 1793 drained 3:23.60; cast 3:26.52 with 1895 at 57%, nearest hole
+65 yd, Uldcaz hit and dead. uld6 (`603_34_…1795980122`) and uld15 (`603_42_…1795980622`) run the same.
 
-**Not picked.** Berserk, under-star cast and after-hit explosions (stuck); the dead-disperser drains and uld20's
-eaten Big Bang 1 hole (leads, State).
+**Q14 (plan change).** Big Bang 2's swap tank hole. When no hole lies within 35 yd of the tank slot after Big Bang
+1, the pair star comes from wave 3 and in 2 of 3 casts never dies in time, because the approach leaves it no slot:
+a kill from full lands on the meteor (cast − 22), and after the meteor wave 2's star, held to drain at cast − 3,
+blocks the rest. Options: (a) the pair star first at wave 3's rise, before the under-stars: a 17-20 s kill only
+sometimes beats the meteor's blackout; (b) wave 2's star (about 40% then) killed as soon as wave 3 rises, like a
+pair kill, held only by the aftermath, `smashrecovery` and the 8 s gap, so it no longer drains at cast − 3 and the
+pair kill fits in cast − 11 .. − 3, where 23 of the 28 made ones in both builds died; (c) leave it. Recommended (b): the raid is ~38 s past
+Big Bang 1's hit then, and Q8's `drainwait` deaths came of that star going 8-10 s after the meteor, not before it.
+
+**Change.** No strategy change. Reader: `--pairhole` gives a pair star alive at its cast the `algalon.starwindow`
+time from its latch, and a closing line counts pair stars dead before their cast (`window_time`, `waits` in
+`pair_hole_rows`; test `PairHole`). Docs: `docs/raids/ulduar/algalon.md` (Pair star, reader). No shared code.
+
+**Next window should show.** Nothing new to judge on this build; once Q14 is answered and built, `--pairhole`'s Big
+Bang 2 pair stars dead before the cast well over 14 of 39, `drainwait` time on missed ones near 0, casts with no
+hole within 43 yd well under 11 of 66.
+
+**Not picked.** Barrage (118): a random target per constellation every 5 s, no bug found. Swap tank melee bursts at
+four healers (every tank healer within 40 yd in 39 of 41). Berserk and the stuck star families (State).
