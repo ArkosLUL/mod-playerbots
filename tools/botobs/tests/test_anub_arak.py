@@ -36,7 +36,8 @@ opening walk, the submerge drag after the push and phase 3's melee ring reach, a
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
 focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
-burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, and the shared fixture shows every
+burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
+Mandibles stacks, gathered melee and scarab lives against the gather, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -7394,6 +7395,84 @@ class StandInAndSubmergeCasts(unittest.TestCase):
                       " low 100%, dead 0:33.000\n", text)
         self.assertIn("  3 or more burrowers on one side tank while he was down: 0:26.000-0:27.500 Bulwark 4\n",
                       text)
+
+
+GSMELEE, GSHEAL, GSVICTIM = range(9981, 9984)
+GSBOSS = CREATURE | 2401
+GSSCARAB = CREATURE | 2402
+
+
+def gather_scarab_victim_x(when: int) -> float:
+    if when < 18000:
+        return 742.0
+    return min(742.0 + 7.0 * (when - 18000) / 1000, 770.0)
+
+
+def gather_scarab_snap(when: int) -> dict:
+    victim = gather_scarab_victim_x(when)
+    units = [[GSMELEE, 740.0, 140.0, Z, 0.0, 100.0, 100.0, GSSCARAB if 12000 <= when < 25000 else 0, 0, 0, 0, 0],
+             [GSHEAL, 740.0, 142.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [GSVICTIM, victim, 141.0, Z, 0.0, 100.0, 100.0, 0, 1 if when >= 18000 else 0, 0, 0, 0],
+             [GSBOSS, 740.0, 120.0, Z, 0.0, 60.0, 0.0, 0, 0, 0, 0, 0]]
+    if 12000 <= when:
+        units.append([GSSCARAB, max(745.0, victim - 3.0), 141.0, Z, 0.0, 100.0 if when < 25000 else 0.0, 0.0,
+                      GSVICTIM, 1, 0, 0, 0])
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def gather_scarab_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700400000, "map": ab.MAP_TOC, "inst": 21, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": GSMELEE, "n": "Mighty", "r": "melee", "c": 2, "h": 0},
+                    {"g": GSHEAL, "n": "Holylight", "r": "heal", "c": 2, "h": 0},
+                    {"g": GSVICTIM, "n": "Trueshot", "r": "ranged", "c": 3, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": GSBOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        {"t": 12000, "e": "unit", "g": GSSCARAB, "en": ab.NPC_SCARAB, "n": "Swarm Scarab"},
+        note(0, GSMELEE, "anub.phase", 1),
+        note(10000, GSMELEE, "anub.phase", 2),
+        note(30000, GSMELEE, "anub.phase", 1),
+        note(10500, GSMELEE, "anub.gather", "hold"),
+        note(10500, GSHEAL, "anub.gather", "hold"),
+        note(10500, GSVICTIM, "anub.gather", "walk"),
+        note(18000, GSVICTIM, "anub.scarabkite", "walk"),
+        note(21500, GSVICTIM, "anub.scarabkite", "none"),
+        {**aura(14000, GSVICTIM, 67863, False, GSSCARAB), "st": 1},
+        {**aura(20000, GSVICTIM, 67863, False, GSSCARAB), "st": 2},
+        {**aura(23000, GSVICTIM, 67863, False, GSSCARAB), "st": 3},
+        {"t": 40000, "e": "end", "out": "wipe"},
+    ]
+    records += [gather_scarab_snap(when) for when in range(0, 40000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class SubmergeScarabsAndTheGather(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_21_anub-arak_1789700400.ndjson", gather_scarab_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_stacks_by_yards_from_the_gather_melee_reach_and_lives_near_it(self):
+        reads = ab.submerge_scarab_reads(self.trace)
+        self.assertEqual(dict(reads["stacks"]), {("near", "stand"): 1, ("mid", "kite"): 1, ("far", "walk"): 1})
+        self.assertEqual(dict(reads["melee"]), {"in": 7500, "out": 5500})
+        self.assertEqual([(span, round(share, 3)) for span, share in reads["lives"]], [(12500, 0.615)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_scarabs(self.trace)
+        text = out.getvalue()
+        self.assertIn("    within 10 yd 1 (kite 0, walk 0, stand 1); 10-20 yd 1 (kite 1, walk 0, stand 0); past 20 yd 1"
+                      " (kite 0, walk 1, stand 0)\n", text)
+        self.assertIn("  gathered melee bots' seconds on a scarab target while he was down: in its 7.7 yd reach 8,"
+                      " out of it 6\n", text)
+        self.assertIn("  scarabs up and dead in a submerge, by the share of their life within 10 yd of the gather:"
+                      " 25-75% 1 (median 12.5 s)\n", text)
 
 
 if __name__ == "__main__":

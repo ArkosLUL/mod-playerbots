@@ -815,6 +815,10 @@ WATER_TOTEMS = ("Healing Stream Totem", "Mana Spring Totem", "Mana Tide Totem", 
 WATER_TOTEM_LATER_MS = 10000
 # a scarab this close on its victim counts as chasing it
 SCARAB_KITE_YD = radius("ANUBARAK_SCARAB_KITE_REACH")
+GATHER_SCARAB_YD = radius("ANUBARAK_GATHER_MELEE_SCARAB")
+SCARAB_REACH_YD = radius("ANUBARAK_SCARAB_MELEE_REACH")
+GATHER_FAR_YD = 20.0
+GATHER_SHARES = (0.25, 0.75)
 # ANUBARAK_LAST_KITE_SUBMERGE: the first two submerges keep a kite patch for the third
 LAST_KITE_SUBMERGE = 3
 ENGINE_NAMES = {"c": "combat", "n": "non-combat", "d": "dead"}
@@ -1558,6 +1562,11 @@ def submerged_spans(trace: Trace) -> list[tuple[int, int]]:
     return [(start, stop) for start, stop, phase, _ in phase_spans(trace) if phase == 2]
 
 
+def gather_held_since(holds, guid: int, when: int) -> int | None:
+    return next((start for value, start, stop in holds.get(guid, []) if value == "hold" and start <= when < stop),
+                None)
+
+
 def gather_centre(holds, samples: Samples, submerged, when: int, skip=frozenset()) -> tuple[float, float] | None:
     """The mean spot of the living bots whose `anub.gather` read `hold` at `when` while he was under, `skip`
     left out, None with nobody holding. The note never clears, so a hold that began before this submerge
@@ -1566,8 +1575,8 @@ def gather_centre(holds, samples: Samples, submerged, when: int, skip=frozenset(
     if under is None:
         return None
     points = []
-    for guid, spans in holds.items():
-        began = next((start for value, start, stop in spans if value == "hold" and start <= when < stop), None)
+    for guid in holds:
+        began = gather_held_since(holds, guid, when)
         if guid in skip or began is None or began < under:
             continue
         row = samples.recent(guid, when)
@@ -9497,6 +9506,98 @@ def scarab_chases(trace: Trace, samples: Samples | None = None) -> dict[int, dic
     return dict(out)
 
 
+def submerge_scarab_reads(trace: Trace, samples: Samples | None = None) -> dict:
+    samples = samples or Samples(trace)
+    submerged = submerged_spans(trace)
+    holds = holder_spans(trace, "anub.gather", pull_end(trace))
+    kites = per_bot(trace, "anub.scarabkite")
+    scarabs = set(guids_of_entry(trace, NPC_SCARAB))
+    roster = set(trace.roles)
+
+    def under(when: int) -> int | None:
+        return next((start for start, stop in submerged if start <= when < stop), None)
+
+    def band(dist: float | None) -> str:
+        if dist is None:
+            return "-"
+        return "near" if dist <= GATHER_SCARAB_YD else "mid" if dist <= GATHER_FAR_YD else "far"
+
+    stacks: collections.Counter = collections.Counter()
+    for guid, row in scarab_chases(trace, samples).items():
+        for when, moving, _ in row["stacks"]:
+            if under(when) is None:
+                continue
+            centre = gather_centre(holds, samples, submerged, when)
+            victim = samples.recent(guid, when)
+            dist = math.dist(centre, victim[1:3]) if centre and victim else None
+            kite = next((value for at, value in reversed(kites.get(guid, [])) if at <= when), "-")
+            how = ("kite" if kite == "walk" else "walk") if moving else "stand"
+            stacks[(band(dist), how)] += 1
+
+    melee: collections.Counter = collections.Counter()
+    fighters = [guid for guid in roster if trace.role(guid) == "melee"]
+    for index, when in enumerate(samples.stamps[:-1]):
+        start = under(when)
+        if start is None:
+            continue
+        step = min(samples.stamps[index + 1] - when, MAX_STEP_MS)
+        for guid in fighters:
+            row = samples.recent(guid, when)
+            if row is None or row[5] <= 0 or len(row) <= 7 or row[7] not in scarabs:
+                continue
+            began = gather_held_since(holds, guid, when)
+            target = sampled_at(samples, row[7], index)
+            if began is None or began < start or target is None or target[5] <= 0:
+                continue
+            melee["in" if math.dist(row[1:3], target[1:3]) <= SCARAB_REACH_YD else "out"] += step
+
+    lives = []
+    for life in scarab_lives(trace, samples):
+        if not life["label"].startswith("P2") or life["past"] is not None:
+            continue
+        stamps, rows = samples.track(life["guid"])
+        near = []
+        for when, row in zip(stamps, rows):
+            if not life["first"] <= when <= life["last"]:
+                continue
+            centre = gather_centre(holds, samples, submerged, when)
+            if centre is not None:
+                near.append(math.dist(centre, row[1:3]) <= GATHER_SCARAB_YD)
+        if near:
+            lives.append((life["last"] - life["first"], sum(near) / len(near)))
+    return {"stacks": stacks, "melee": melee, "lives": lives}
+
+
+def submerge_scarab_text(reads: dict) -> list[str]:
+    stacks = reads["stacks"]
+    bands = (("near", f"within {GATHER_SCARAB_YD:.0f} yd"),
+             ("mid", f"{GATHER_SCARAB_YD:.0f}-{GATHER_FAR_YD:.0f} yd"),
+             ("far", f"past {GATHER_FAR_YD:.0f} yd"), ("-", "no gather"))
+    parts = []
+    for key, label in bands:
+        total = sum(count for (where, _), count in stacks.items() if where == key)
+        if total:
+            parts.append(f"{label} {total} (" + ", ".join(f"{how} {stacks[(key, how)]}"
+                                                         for how in ("kite", "walk", "stand")) + ")")
+    lines = ["  while he was down, Mandibles stacks gained by the victim's yards from the gather (the anub.gather"
+             " holders'\n  mean spot) and how it moved, kite on an anub.scarabkite walk:\n    "
+             + ("; ".join(parts) or "none")]
+    melee = reads["melee"]
+    lines.append(f"  gathered melee bots' seconds on a scarab target while he was down: in its {SCARAB_REACH_YD:.1f}"
+                 f" yd reach {melee['in'] / 1000:.0f}, out of it {melee['out'] / 1000:.0f}")
+    groups = (("under 25%", lambda share: share < GATHER_SHARES[0]),
+              ("25-75%", lambda share: GATHER_SHARES[0] <= share < GATHER_SHARES[1]),
+              ("75%+", lambda share: share >= GATHER_SHARES[1]))
+    parts = []
+    for label, test in groups:
+        spans = [span / 1000 for span, share in reads["lives"] if test(share)]
+        if spans:
+            parts.append(f"{label} {len(spans)} (median {statistics.median(spans):.1f} s)")
+    lines.append(f"  scarabs up and dead in a submerge, by the share of their life within {GATHER_SCARAB_YD:.0f} yd"
+                 " of the gather: " + ("; ".join(parts) or "none"))
+    return lines
+
+
 def chase_text(row: dict) -> str:
     moving = sum(1 for _, walking, _ in row["stacks"] if walking)
     gaps = [gap for _, _, gap in row["stacks"] if gap is not None]
@@ -9548,6 +9649,9 @@ def show_scarabs(trace: Trace) -> None:
               f" on it, and\n  the seconds a scarab within {SCARAB_KITE_YD:.0f} yd was on it by anub.scarabkite then:")
         for guid, row in sorted(chases.items(), key=lambda item: (-len(item[1]["stacks"]), trace.name(item[0]))):
             print(f"    {trace.name(guid)[:14]:14} {chase_text(row)}")
+
+    if submerged_spans(trace):
+        print("\n" + "\n".join(submerge_scarab_text(submerge_scarab_reads(trace, samples))))
 
     windows = [row for row in mandible_windows(trace) if row["players"]]
     if not windows:
@@ -10905,7 +11009,10 @@ SECTIONS = (
      " its last anub.defensive, its highest health in the 6 s before and a side tank's last long defensives",
      show_tanks),
     ("scarabs", "scarabs alive after each emerge and their targets, the main tank's Mandibles stack then, scarab"
-     " lives per phase, Mandibles peak stack and damage per player per phase", show_scarabs),
+     " lives per phase, per victim its stacks gained moving or standing and its anub.scarabkite seconds, while he"
+     " was down the stacks by the victim's yards from the gather and how it moved, gathered melee on a scarab in"
+     " and out of reach and scarab lives by their share near the gather, Mandibles peak stack and damage per"
+     " player per phase", show_scarabs),
     ("redirects", "each Misdirection and Tricks of the Trade with its caster's target and a burrower's target"
      " after, totals per recipient", show_redirects),
     ("pursuit", "pure pursuit replayed against the real spike per kite, end and patch-pass errors at 3 and 6 s",
