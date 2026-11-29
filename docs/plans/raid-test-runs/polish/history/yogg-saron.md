@@ -3916,3 +3916,63 @@ Recommended: (a): it moves the haste to where the damage and the tank deaths are
 **Seen, not picked.** uld8's five-melee nova came 7.5 s after the previous one on bars not yet refilled (B, no HoT
 healer). Fervor-doubled novas killed 5 (A uld13, 16, 22, C uld9). Burst cooldowns: ~25 of ~105 a pull in phase 3's
 first 30 s, 21-33 after 12%. A second Heroism near the end reached 3-4 bots.
+
+## Round 51 (2026-11-29, window 75 on build c05038f7a: round 50, 60 valid pulls)
+
+**Data.** Reports `window75-yogg-saron-25n-job3.md` (30 pulls) and `window75-yogg-saron-25n-job5.md` (30 more on
+the same build, on disk though the prompt named job3 only). All 60 traces read with `--phases`, `--threat`,
+`--novas`, `--burn`, `--phase3`, `--rez`; scratch: a per-pull table of those lines, burn medians by outcome.
+
+**Deaths (counted pulls, job3 + job5).** Guardian melee 656 + 616, Shadow Nova 45 + 35, Drain Life 7 + 7,
+Draining Poison 10 + 0, Squeeze 7 + 3, Death Ray 5 + 3, Lunatic Gaze 64164 3 + 5, Sara's Blessing 2 + 3, Curse of
+Doom 4 + 0, Brain Link 3 + 0 (C uld3's phase 2 wipe holds the poison, curse and link deaths), script kills 2 + 2.
+
+**Verdict on r50: fixed in B and C, working in A.** Held low Guardians as a bot tank's target per ten pulls (job3 /
+job5): A 81 → 73 / 51 s, B 119 → 49 / 38, C 132 → 52 / 48; as nobody's target up (A 151 / 113, B 196 / 210, C 165 /
+168 s, ~3%/s from area damage), as the leave intends. `yogg.p1leave` in 59 of 60 (not A uld16 job5). Pairs under
+the gap A 2 → 4 / 4, B 7 → 0 / 2, C 3 → 2 / 3. Multi-kill phase 1 novas: window 73's four killed 19 (B 9, C 10);
+here seven in 60 pulls killed 16, max 3 (A 2, B 1, C 4). Dead at phase 3 A 3 → 1 / 2, B 10 → 8 / 4, C 9 → 0 / 4.
+Guards: `turning off a tank` A 0.0-2.3, B 0.8-5.5, C 0.4-4.3 a minute (was 0.4-1.7, 1.2-3.9, 0.4-4.5); phase 1
+medians 143.8, 143.2, 145.6 s (C uld3 161-166); back-line Guardian deaths 6 in 60 (B 3, C 3). Nova deaths overall
+flat (39 → 45, 35): the multi-kill share fell, single deaths did not.
+
+**Stop rules.** Not polished: kills A 8, B 4, C 7 of 20 (clean 4, 1, 5). Not stuck: the pick is the user's Q13 (a).
+
+**Where the 60 went.** Kills 19, crossing 12% at +117.6-149.4 s (median 131.9). Crossed in time and wiped 20: 11
+ended within 3.4% (A uld7, 22 ×2, 25 ×2; B uld11, 20, 26; C uld9, 18, 27); first tank death after 12% median +31.3
+s (kills +58.5 where one died). Crossed late 11 (A 1, B 7, C 3). Never 10: five-wave phase 2s A uld1, B uld5; C
+uld3 a phase 2 wipe; A uld7, 16, C uld3 stalled at 12.1-12.9%; B uld2, 14 ×2, C uld6 wiped at 15-21%. Yogg's fall
+after 12%: kills median 0.17%/s (0.14-0.20), crossing wipes 0.15 (0.01-0.18); before it 0.12-0.13.
+
+**Picked: Q13 (a), the user's answer.** Every phase 3 (59) had Heroism at +4.5-31.0 s (median 16.9; A 16.9, B
+17.3, C 16.8), on the whole raid (uld30: 25), gone by ~+57 s, ~80 s before the median crossing (+138 s): no burn
+had it. `YoggSaronPhase3LustReady` (`YoggSaronPhase3.cpp:366`) opened on 80% of the living raid placed at its
+station or in reach, or 30 s into phase 3.
+
+**Change.** `YoggSaronPhase3LustReady` opens only with Yogg alive under `ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT`,
+read by the new `YoggSaronPhase3UnderBurnLine`, which `YoggSaronPhase3Burn` uses too (`yogg.lustready` `burn`);
+the position gate, its 30 s fallback and both constants are gone. `YoggSaronPhase3LustWanted` is unchanged (a
+shaman, not Sated or Exhausted, nobody under Heroism or Bloodlust), so `phase3StartMs` (the Roar clock) is still
+stamped at phase 3's start, and the burst multiplier still holds stock lust all fight. Yogg-only, the same at 10
+and 25, normal or hard mode; a human shaman's own Heroism blocks the bots' as before. A pull that never crosses
+now gets none. Reader: `--burn` `lust` (the burn's cast from 2 s before the first sample under 12%, its offset and
+reach against the living), `--phase3` `lust` (every cast, its reach, the crossing); the 80% position helper and
+its test dropped; tests `test_burn_lust_is_the_first_cast_from_just_before_the_crossing`,
+`test_lust_reach_counts_roster_auras_from_the_cast_within_a_second`. Docs: boss doc's lust bullet, the Ulduar
+README burst row.
+
+**Next window.** `--burn` `lust` at about +0 s from 12% on nearly all living in every crossing pull, none before it
+(`--phase3`). Yogg's fall after 12% above the kills' 0.17%/s median; in-time crossing wipes within 3.4% fewer than
+11 in 60 pulls; first tank death after 12% later than +31 s median; kills up from A 8, B 4, C 7 of 20. Guards:
+crossings by +150.3 s no rarer than 39 of 60 (median crossing +138 s), no more phase 3 deaths before 12%. If the
+crossings fall by more than the near misses gain, report it with the numbers rather than tuning the line (the
+user kept 12%).
+
+**Seen, not picked.** Four never-crossed pulls stalled at 12.1-12.9% (A uld1, 7, 16, C uld3); with Heroism held
+they now get none, the cost the user accepted. Held Guardians the tank left lose ~3%/s as nobody's target, so A's
+pairs under the gap held at 4 a window, none killing two.
+
+**Review.** Borne out in all 59 phase 3s: the first Heroism at +4.5-31.0 s on 16-25 bots (`yogg.lustready`
+`position` / `timeout`), any later one on 1-9. The boss doc's bullet had the healers hasted through the fourth
+beacon (~+183 s), past 40 s from a +118-150 s crossing; it now names the crossing wipes' median first tank death
+(+31 s). The reader's new docstring and `YoggSaronPhase3.cpp`'s unused `Timer.h` went.

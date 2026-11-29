@@ -2635,6 +2635,17 @@ class YoggPhases(unittest.TestCase):
                          [("taunt dragger", 3, 5.0, 1), ("hunter", 2, 2.0, 0), ("tank", 1, 0.0, 0),
                           ("other", 1, None, 1)])
 
+    def test_tank_on_drag_counts_fresh_living_tank_targets_while_a_dragger_holds_and_the_pull_back(self):
+        def row(t, guid, victim, hp=50.0):
+            return [t, guid, 0.0, 0.0, 0.0, 0.0, hp, 0.0, victim]
+
+        mark = [row(1000, 7, 2), row(2000, 7, 3), row(3000, 7, 3), row(4000, 7, 1), row(9000, 7, 1)]
+        tanks = {1: [row(1900, 1, 7), row(2950, 1, 7)], 5: [row(2000, 5, 7, hp=0.0), row(3000, 5, 0)]}
+        self.assertEqual(yogg_saron.tank_on_drag(mark, tanks, {2, 3}, 1500, 8000), ({1}, True))
+        self.assertEqual(yogg_saron.tank_on_drag(mark, tanks, {2, 3}, 1500, 3500), ({1}, False))
+        stale = {1: [row(1000, 1, 7)]}
+        self.assertEqual(yogg_saron.tank_on_drag(mark, stale, {2, 3}, 1500, 8000), (set(), False))
+
     def test_burst_by_level_splits_on_the_platform_from_below_and_skips_unsampled(self):
         casts = [(1, 12292, 1000, 330.0), (2, 12472, 2000, 240.0), (3, 1719, 3000, None), (4, 3045, 4000, 241.0)]
         self.assertEqual(yogg_saron.burst_by_level(casts), (2, [(1, 12292, 1000)]))

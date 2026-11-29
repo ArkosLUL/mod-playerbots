@@ -79,6 +79,19 @@ bool IsYoggSaronHoldableGuardian(Unit* unit)
     return !state || !state->beaconDrags.count(unit->GetGUID());
 }
 
+bool YoggSaronTankLeavesDraggedMark(Player* bot, Unit* target)
+{
+    if (!target || !target->IsAlive() || !PlayerbotAI::IsTank(bot) || YoggSaronBeaconDragging(bot))
+        return false;
+
+    uint32 const entry = target->GetEntry();
+    if (entry != NPC_IMMORTAL_GUARDIAN && entry != NPC_MARKED_IMMORTAL_GUARDIAN)
+        return false;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    return state && state->beaconDrags.count(target->GetGUID());
+}
+
 bool YoggSaronHoldableGuardianWithin(Player* bot, float radius)
 {
     for (uint32 const entry : {NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN})

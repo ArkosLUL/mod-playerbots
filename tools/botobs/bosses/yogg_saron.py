@@ -4006,6 +4006,27 @@ def handback_summary(handbacks: list[tuple[str, float | None]]) -> list[tuple[st
     return summary
 
 
+def tank_on_drag(mark_rows: list[list], tank_rows: dict[int, list[list]], draggers: set[int], start: int, end: int,
+                 fresh_ms: int = 600) -> tuple[set[int], bool]:
+    """From `start` to `end`: the tanks whose fresh, living snapshot target was this mark while a dragger (`draggers`)
+    held it, and whether one of those tanks became its victim afterwards."""
+    on: set[int] = set()
+    back = False
+    for row in mark_rows:
+        if not start <= row[0] <= end:
+            continue
+        victim = row[8]
+        if victim in on:
+            back = True
+        if victim not in draggers:
+            continue
+        for tank, own in tank_rows.items():
+            aimed = row_before(own, row[0])
+            if aimed and row[0] - aimed[0] <= fresh_ms and aimed[8] == row[1] and aimed[6] > 0:
+                on.add(tank)
+    return on, back
+
+
 def idle_kicker(casts: list[int], cooldown: int, reach: float, began: int, end: int,
                 gaps: list[float | None], slack: float = KICK_RANGE_SLACK) -> bool:
     """Whether one bot's kick sat unused through a whole channel from `began` to `end`: none cast inside it or close
@@ -6181,6 +6202,10 @@ def show_phase3(trace: Trace) -> None:
     print(f"\n  Shadow Beacons     : {len(beacons)}")
     classes = {row["g"]: row.get("c") for row in trace.header.get("roster", [])}
     handbacks: list[tuple[str, float | None]] = []
+    bot_tank_rows = {guid: rows.get(guid, []) for guid in tanks - set(trace.humans)}
+    marks_seen = 0
+    tank_marks = 0
+    tank_pulls = 0
     yogg_spot = at(trace, yogg, start) if yogg else None
     for group in group_runs([rec["t"] for rec in heals], 1000, 0):
         casters = [rec for rec in heals if group[0] <= rec["t"] <= group[1]]
@@ -6267,6 +6292,10 @@ def show_phase3(trace: Trace) -> None:
             guardian = rec.get("s")
             own = rows.get(guardian, [])
             holder = row_before(own, group[0])
+            aimed, pulled = tank_on_drag(own, bot_tank_rows, roster - tanks, mark_at + 1500, group[0])
+            marks_seen += 1
+            tank_marks += bool(aimed)
+            tank_pulls += pulled
             hits = [(hit["t"], hit.get("d", 0), hit.get("a", 0)) for hit in melee_hits if hit.get("s") == guardian]
             exposure = drag_exposure(hits, group[0], DRAG_WATCH_MS)
             parts = []
@@ -6306,6 +6335,8 @@ def show_phase3(trace: Trace) -> None:
                     + (f", {never} never" if never else ""))
     if back:
         print(f"    back on a tank   : {'; '.join(back)}")
+    if marks_seen:
+        print(f"    a bot tank on a dragged mark: {tank_marks} of {marks_seen} marks, pulled back by it {tank_pulls}")
     if claimed_marks:
         print(f"    every tank dragging: {len(every_tank)} of {claimed_marks} marks, raiders dead inside those"
               f" {sum(every_tank)}")
