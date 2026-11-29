@@ -884,6 +884,16 @@ until walked back, against 0.46-0.92 over the next 30 s, and melee chasing him d
 Chain Lightning. The struck holder now keeps him until the corridor tank comes in, inside the strike's 15 s.
 8 yd still covers the waiting tank's reach step and a tank taking him back toward the spots from 6-7 yd.
 
+**A swap needs a taker at 50% or more, or above the holder** (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`;
+`thorim.swaphold` reads `low` while it holds, `due` once it goes out, `none` with no strike to answer). A dead
+tank loses its Unbalancing Strike, so a soulstone or Rebirth brings it back clean at 12-35% while the tank
+that picked him up still carries one, often 6-13 s old, and the swap is due at once. In window 69's 27
+hard-mode pulls 17 swaps went to a taker under 50%, 16 within 10 s of its own death, and 13 of those takers
+died inside 3 s, the res spent and Thorim back on the struck tank or the raid; 229 swaps at 50% or more
+lost 5. Held, the struck holder keeps him while the taker is healed, and the swap goes out once it passes
+50% or the holder. A holder lower than the taker still swaps: struck, it is 200 defense down on less health
+(2 of the 17, holders at 2% and 30%). The pickup off a non-tank has no floor.
+
 **A tank bound for the off-tank spot holds its charges** (`thorim waiting tank charge hold`, the `Charge`
 family while `ThorimTankBoundForOffTankSpot`). The corridor bear Feral Charged him off the jump landing in
 44 of 45 hard-mode pulls with a bear (+6.5-15 s), landed 6-8 yd south-east of him between slots 0 and 1 and
@@ -1668,13 +1678,15 @@ cast broken for a lit orb), `thorim.novastep` (a camp bot stepping out of Frost 
 back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.ringconehold` (a ring walk
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
-first before a strike), `raid.guardiantaunt` (a guardian's taunt
-autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its
-first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
+first before a strike), `thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
+(a guardian's taunt autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
+cast row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit
+nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
-  slot, tank-to-ring hops and deaths; tank deaths; the `--strikes` totals on tanks from +85 s; healer mana
+  slot, tank-to-ring hops and deaths; tank deaths; the `--strikes` totals on tanks from +85 s; the `--takes`
+  swap and pickup counts under 50% with the swaps held; healer mana
   at +0/60/120/180 s and, to the first tank death, the tanks' intake against their healing and absorbs; the
   `--holderheals` counts with the holder under 50%; his
   cannot-reach spans, the time they named
@@ -1763,6 +1775,10 @@ first damage row in a trace without one, so the per-orb sections count a cone th
   the snapshot before it), by that tank's health (under 50%, 50-95%, 95%+): on him, dispels (Cleanse,
   Dispel Magic), wand, on others with their health p50, on enemies, untargeted, then per healer; and the
   `thorim healer dispel hold` veto rows in phase 2.
+- `--takes`: each bot tank taunt in phase 2, Righteous Defense included: strike swap, pickup (that action's
+  row up to 1 s before) or class taunt, the taker's health and time since its own death, the holder and his
+  Unbalancing Strike's age, how long the taker lived; then swaps, pickups and class taunts under 50% with
+  those takers dead within 3 s, takes within 10 s of the taker's death, and the `thorim.swaphold` holds.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

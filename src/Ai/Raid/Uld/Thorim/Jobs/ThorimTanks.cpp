@@ -322,10 +322,16 @@ bool IsThorimStrikeSwapDue(PlayerbotAI* botAI, Player* bot)
     if (!ThorimAtTankSpots(bot))
         return false;
 
-    if (bot->HasAura(SPELL_UNBALANCING_STRIKE))
+    if (bot->HasAura(SPELL_UNBALANCING_STRIKE) || !activeTank->HasAura(SPELL_UNBALANCING_STRIKE))
+    {
+        RaidObs::NoteDerived(bot, "thorim.swaphold", "none");
         return false;
+    }
 
-    return activeTank->HasAura(SPELL_UNBALANCING_STRIKE);
+    float const takerPct = bot->GetHealthPct();
+    bool const tooLow = takerPct < ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT && takerPct < activeTank->GetHealthPct();
+    RaidObs::NoteDerived(bot, "thorim.swaphold", tooLow ? "low" : "due");
+    return !tooLow;
 }
 
 bool IsThorimTankPickupDue(PlayerbotAI* botAI, Player* bot)

@@ -18,6 +18,7 @@ namespace UldThorim
 {
 inline constexpr uint32 ULDUAR_THORIM_HUMAN_CALL_STACKS = 6;
 inline constexpr float ULDUAR_THORIM_HUMAN_CALL_LOW_PCT = 50.0f;
+inline constexpr float ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT = 50.0f;
 
 struct ThorimEncounterState;
 
