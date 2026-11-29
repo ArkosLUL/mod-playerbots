@@ -4,36 +4,36 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_OSMULTIPLIERS_H
-#define PLAYERBOTS_OSMULTIPLIERS_H
+#ifndef _PLAYERBOT_SARTHARIONMULTIPLIERS_H
+#define _PLAYERBOT_SARTHARIONMULTIPLIERS_H
 
 #include "Multiplier.h"
 
 class SartharionMainTankTargetMultiplier : public Multiplier
 {
 public:
-    SartharionMainTankTargetMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion") {}
+    SartharionMainTankTargetMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion main tank target") {}
     float GetValue(Action* action) override;
 };
 
 class SartharionOffTankBossMultiplier : public Multiplier
 {
 public:
-    SartharionOffTankBossMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion") {}
+    SartharionOffTankBossMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion off-tank boss lock") {}
     float GetValue(Action* action) override;
 };
 
 class SartharionRearFlankMultiplier : public Multiplier
 {
 public:
-    SartharionRearFlankMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion") {}
+    SartharionRearFlankMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion rear flank veto") {}
     float GetValue(Action* action) override;
 };
 
 class SartharionBossReachMultiplier : public Multiplier
 {
 public:
-    SartharionBossReachMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion") {}
+    SartharionBossReachMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion boss reach veto") {}
     float GetValue(Action* action) override;
 };
 
@@ -45,8 +45,6 @@ public:
 
 private:
     float EvaluateWindow();
-
-    static constexpr float SARTHARION_ENRAGE_PCT = 30.0f;
 
     uint32 cachedAtMs = 0;
     float cachedValue = 1.0f;

@@ -9,6 +9,16 @@
 
 #include "RaidEncounter.h"
 
+#include <vector>
+
 EncounterDefinition const& OsSartharionDefinition();
+
+inline std::vector<EncounterDefinition const*> const& OsEncounterDefinitions()
+{
+    static std::vector<EncounterDefinition const*> const definitions = {
+        &OsSartharionDefinition(),
+    };
+    return definitions;
+}
 
 #endif

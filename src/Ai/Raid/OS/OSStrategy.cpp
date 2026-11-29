@@ -5,22 +5,27 @@
  */
 
 #include "OSStrategy.h"
+
 #include "OSDefinitions.h"
 #include "Strategy.h"
 
-void RaidOsStrategy::OnTick() { OsSartharionDefinition().OnTick(botAI); }
+void RaidOsStrategy::OnTick()
+{
+    for (EncounterDefinition const* encounter : OsEncounterDefinitions())
+        encounter->OnTick(botAI);
+}
 
 void RaidOsStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
-    OsSartharionDefinition().AddTriggerNodes(triggers);
+    for (EncounterDefinition const* encounter : OsEncounterDefinitions())
+        encounter->AddTriggerNodes(triggers);
 
-    triggers.push_back(new TriggerNode("twilight portal exit",
-                                       { NextAction("exit twilight portal", ACTION_RAID + 1) }));
-    triggers.push_back(new TriggerNode("sartharion dps",
-                                       { NextAction("sartharion attack priority", ACTION_RAID) }));
+    triggers.push_back(new TriggerNode("os realm exit", {NextAction("os exit twilight portal", ACTION_RAID + 1)}));
+    triggers.push_back(new TriggerNode("sartharion dps", {NextAction("sartharion attack priority", ACTION_RAID)}));
 }
 
 void RaidOsStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
-    OsSartharionDefinition().AddMultipliers(botAI, multipliers);
+    for (EncounterDefinition const* encounter : OsEncounterDefinitions())
+        encounter->AddMultipliers(botAI, multipliers);
 }

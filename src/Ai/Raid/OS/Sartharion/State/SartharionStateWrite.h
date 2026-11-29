@@ -4,11 +4,15 @@
  * or (at your option) any later version.
  */
 
-#ifndef PLAYERBOTS_OSHELPERS_H
-#define PLAYERBOTS_OSHELPERS_H
+#ifndef _PLAYERBOT_SARTHARIONSTATEWRITE_H
+#define _PLAYERBOT_SARTHARIONSTATEWRITE_H
 
-#include "OSData.h"
-#include "OSEncounter.h"
-#include "OSGeometry.h"
+#include "RaidInstanceState.h"
+#include "SartharionState.h"
+
+namespace OsSartharion
+{
+extern RaidInstanceState<SartharionEncounterState> sartharionEncounterStates;
+}
 
 #endif

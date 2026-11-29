@@ -4,13 +4,18 @@
  * or (at your option) any later version.
  */
 
-#include "OSMultipliers.h"
+#include "SartharionMultipliers.h"
+
 #include "Action.h"
 #include "BurstCooldowns.h"
-#include "OSHelpers.h"
-#include "Playerbots.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "SartharionCommon.h"
+#include "SartharionDodges.h"
+#include "SartharionWindows.h"
+#include "Timer.h"
 
-using namespace OsHelpers;
+using namespace OsSartharion;
 
 float SartharionMainTankTargetMultiplier::GetValue(Action* action)
 {

@@ -27,7 +27,9 @@ fire taken by the raid) and Twilight Revenge stacks kills a DPS-geared bot.
 ## Instance script
 
 - Boss states are `DATA_SARTHARION` 0, `DATA_TENEBRON` 1, `DATA_VESPERON` 2, `DATA_SHADRON` 3
-  (`obsidian_sanctum.h`), mirrored as `OS_BOSS_*` because the header sits under `scripts/`.
+  (`obsidian_sanctum.h`), mirrored as `OS_DATA_*` because the header sits under `scripts/`. Its
+  object data registers the same four ids, so `GetGuidData` resolves Sartharion and each drake
+  without a grid search.
 - A drake Sartharion calls (`isCalledBySartharion`) sets no boss state while he is `IN_PROGRESS`, so
   his pull is one trace. A drake pulled alone sets its own state, despawns its summons on death and
   permanently binds the raid.
@@ -71,6 +73,18 @@ where its helpers stand (eggs, acolytes, disciples). Twilight Shift has two ids,
 the instance script strips only 57620: both count as shifted. A shifted bot sees only phase 16 and a
 phase-1 bot never sees the realm, since grid searches carry the searcher's phase mask even with a
 purely geometric checker. Coordinates are shared across phases.
+
+## Code layout
+
+The [boss folder shape](../README.md#boss-folder-shape): `Sartharion/` holds his definition, classes,
+jobs and state; `Shared/OSData.h` the raid-wide ids. Namespaces are `OsSartharion` for the boss
+folder and `ObsidianSanctum` for `Shared/`. The root strategy and contexts walk
+`OsEncounterDefinitions()`, then add the two ungated nodes, `os realm exit` and `sartharion dps`.
+
+Sartharion's state is one `RaidInstanceState` per instance, written only by `TickSartharion` while his
+boss state is `IN_PROGRESS` and erased by the fight-end reset; the main tank's drag is written through
+named setters. `SartharionStateOf` returns it only while the fight is live and a tick has refreshed it
+in the last second.
 
 ## Cheats
 

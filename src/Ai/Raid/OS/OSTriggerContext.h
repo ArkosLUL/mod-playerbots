@@ -9,7 +9,7 @@
 
 #include "NamedObjectContext.h"
 #include "OSDefinitions.h"
-#include "OSTriggers.h"
+#include "SartharionTriggers.h"
 
 class RaidOsTriggerContext : public NamedObjectContext<Trigger>
 {
@@ -17,14 +17,15 @@ public:
     RaidOsTriggerContext()
     {
         creators["sartharion dps"] = &RaidOsTriggerContext::sartharion_dps;
-        creators["twilight portal exit"] = &RaidOsTriggerContext::twilight_portal_exit;
+        creators["os realm exit"] = &RaidOsTriggerContext::realm_exit;
 
-        OsSartharionDefinition().RegisterTriggers(creators);
+        for (EncounterDefinition const* encounter : OsEncounterDefinitions())
+            encounter->RegisterTriggers(creators);
     }
 
 private:
     static Trigger* sartharion_dps(PlayerbotAI* botAI) { return new SartharionDpsTrigger(botAI); }
-    static Trigger* twilight_portal_exit(PlayerbotAI* botAI) { return new TwilightPortalExitTrigger(botAI); }
+    static Trigger* realm_exit(PlayerbotAI* botAI) { return new OsRealmExitTrigger(botAI); }
 };
 
 #endif

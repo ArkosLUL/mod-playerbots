@@ -26,7 +26,7 @@ vehicles, movement stability, reach and per-raid cost are in
 A raid is a folder under `src/Ai/Raid/<Raid>/` mirroring `src/Ai/Raid/Gruul/`, the reference
 implementation: `<X>Strategy`, `<X>Triggers` + `<X>TriggerContext.h`, `<X>Actions` +
 `<X>ActionContext.h`, `<X>Multipliers`, `<X>Helpers`, and `<X>ValueContext.h` for cached lookups.
-Ulduar, ToC and ICC give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
+Ulduar, ToC, ICC and OS give each boss a folder ([shape](#boss-folder-shape)), put what no encounter
 owns in `Shared/` and the raid-wide stems in `RaidWide/`, and keep thin umbrella headers
 (`UldActions.h`) at the raid root that include the parts, so contexts and registration maps need no
 edits. There is
@@ -194,7 +194,7 @@ state. A job keeps the code that writes its slice as a function taking `State&` 
 pblint enforces the shape: `boss-namespace` (also a function defined twice in a folder's namespace:
 pb-check never links), `boss-shape` (no `mutable`, no `const_cast`) and `boss-layout` (each file
 where the layout puts it, no include with a path) in a boss folder,
-`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in the three
+`state-write` everywhere, `include-guard` and `file-name` uniqueness, and `file-size` in those four
 raids: over 1,500 lines warns, a file over 3,000 that grew against `--base` (default `HEAD`;
 `merge-lane.sh` passes the merge-base) fails. Setter call sites are reviewed by hand.
 
@@ -515,7 +515,7 @@ working behaviour.
 ## Recording new work
 
 Durable encounter knowledge goes into the matching `<raid>.md` here, or into `<raid>/<boss>.md`
-where the raid has outgrown one file — Ulduar, ToC and ICC have, one doc per boss folder
+where the raid has outgrown one file — Ulduar, ToC, ICC and OS have, one doc per boss folder
 `src/Ai/Raid/<Raid>/<Folder>/`. An in-flight plan lives in
 [../plans/](../plans/) only while the work is unfinished; when it ships, fold its durable content
 into the raid file and delete the plan.

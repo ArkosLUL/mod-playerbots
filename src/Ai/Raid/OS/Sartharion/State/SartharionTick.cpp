@@ -1,0 +1,47 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#include "SartharionState.h"
+
+#include "EncounterHelpers.h"
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidObs.h"
+#include "SartharionCommon.h"
+#include "SartharionRealm.h"
+#include "SartharionStateWrite.h"
+#include "SartharionTanks.h"
+#include "SartharionTsunami.h"
+#include "SartharionWindows.h"
+#include "Timer.h"
+
+namespace OsSartharion
+{
+void TickSartharion(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!bot || !bot->IsAlive() || bot->GetMapId() != OS_MAP_ID)
+        return;
+
+    SartharionEncounterState& state = sartharionEncounterStates.For(bot->GetInstanceId());
+    uint32 const now = getMSTime();
+    if (!state.fightStartMs)
+        state.fightStartMs = now;
+    state.refreshedMs = now;
+
+    UpdateSartharionWindows(state, bot);
+    state.mainTankDragged = bool(state.mainTankDragged);
+
+    if (!state.portalSquadElected)
+        ElectPortalSquad(state, bot);
+
+    WarnWithoutOffTank(state, bot);
+
+    if (RaidObs::Active() && EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID) &&
+        SartharionEncounterActive(bot))
+        NoteTsunamiHazards(bot, state.tsunamiTraced);
+}
+}

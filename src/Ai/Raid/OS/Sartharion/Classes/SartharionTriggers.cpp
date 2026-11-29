@@ -4,14 +4,24 @@
  * or (at your option) any later version.
  */
 
-#include "OSTriggers.h"
-#include "EncounterHelpers.h"
+#include "SartharionTriggers.h"
+
+#include "Player.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
+#include "RaidTankDefensive.h"
+#include "SartharionDodges.h"
+#include "SartharionDrakes.h"
+#include "SartharionRealm.h"
+#include "SartharionTargets.h"
+#include "SartharionTsunami.h"
+#include "SartharionWindows.h"
 #include "SharedDefines.h"
 
 #include <cmath>
 
-using namespace OsHelpers;
+using namespace OsSartharion;
 
 bool SartharionDpsTrigger::IsActive()
 {
@@ -29,22 +39,16 @@ bool SartharionMeleePositioningTrigger::IsActive()
     return SartharionEncounterActive(bot) && bot->IsInCombat();
 }
 
-bool OsTsunamiCorridorTrigger::IsActive()
-{
-    return NeedsTsunamiDodge(bot);
-}
+bool SartharionTsunamiCorridorTrigger::IsActive() { return NeedsTsunamiDodge(bot); }
 
-bool OsTwilightFissureTrigger::IsActive()
-{
-    return NeedsFissureDodge(bot);
-}
+bool SartharionTwilightFissureTrigger::IsActive() { return NeedsFissureDodge(bot); }
 
-bool OsMainTankHoldTrigger::IsActive()
+bool SartharionMainTankHoldTrigger::IsActive()
 {
     return PlayerbotAI::IsMainTank(bot) && OnThePlatform(bot) && SartharionEncounterActive(bot);
 }
 
-bool OsDrakeLandingTrigger::IsActive()
+bool SartharionDrakeLandingTrigger::IsActive()
 {
     if (!OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
@@ -56,18 +60,12 @@ bool OsDrakeLandingTrigger::IsActive()
     return drake && SecondsUntilLanding(drake) <= 3.0f;
 }
 
-bool OsOffTankHoldTrigger::IsActive()
+bool SartharionOffTankHoldTrigger::IsActive()
 {
-    if (!IsOffTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
-        return false;
-
-    if (!RequireOffTank(botAI, bot))
-        return false;
-
-    return true;
+    return IsOffTank(bot) && OnThePlatform(bot) && SartharionEncounterActive(bot) && GetOffTank(bot);
 }
 
-bool OsRedirectThreatTrigger::IsActive()
+bool SartharionRedirectThreatTrigger::IsActive()
 {
     if (bot->getClass() != CLASS_HUNTER && bot->getClass() != CLASS_ROGUE)
         return false;
@@ -75,11 +73,11 @@ bool OsRedirectThreatTrigger::IsActive()
     if (!OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    Player* tank = RedirectTankFor(botAI, bot);
+    Player* tank = RedirectTankFor(bot);
     return tank && tank != bot;
 }
 
-bool OsMainTankCooldownTrigger::IsActive()
+bool SartharionMainTankCooldownTrigger::IsActive()
 {
     if (!PlayerbotAI::IsMainTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
@@ -87,7 +85,7 @@ bool OsMainTankCooldownTrigger::IsActive()
     return MainTankCooldownWindowOpen(bot) && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
-bool OsTranquilizeTrigger::IsActive()
+bool SartharionTranquilizeTrigger::IsActive()
 {
     if (bot->getClass() != CLASS_HUNTER || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
@@ -95,7 +93,7 @@ bool OsTranquilizeTrigger::IsActive()
     return TranquilizeTargetFor(bot) != nullptr;
 }
 
-bool OsRaidHoldTrigger::IsActive()
+bool SartharionRaidHoldTrigger::IsActive()
 {
     if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
         return false;
@@ -109,7 +107,7 @@ bool OsRaidHoldTrigger::IsActive()
     return std::abs(bot->GetPositionX() - RaidLineX(bot)) > RAID_LINE_TOLERANCE_X;
 }
 
-bool OsSartharionFlankTrigger::IsActive()
+bool SartharionFlankTrigger::IsActive()
 {
     if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsMainTank(bot) || IsOffTank(bot))
         return false;
@@ -124,7 +122,7 @@ bool OsSartharionFlankTrigger::IsActive()
     return InSartharionCone(boss, *bot) || bot->GetPositionY() < boss->GetPositionY();
 }
 
-bool OsDrakeRearTrigger::IsActive()
+bool SartharionDrakeRearTrigger::IsActive()
 {
     if (!PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsMainTank(bot) || IsOffTank(bot))
         return false;
@@ -139,7 +137,7 @@ bool OsDrakeRearTrigger::IsActive()
     return !BehindDrake(drake, *bot);
 }
 
-bool OsTankShapeshiftTrigger::IsActive()
+bool SartharionTankShapeshiftTrigger::IsActive()
 {
     if (bot->getClass() != CLASS_DRUID || !PlayerbotAI::IsTank(bot))
         return false;
@@ -153,12 +151,9 @@ bool OsTankShapeshiftTrigger::IsActive()
     return !botAI->HasAnyAuraOf(bot, "dire bear form", "bear form", nullptr);
 }
 
-bool OsOffPlatformTrigger::IsActive()
-{
-    return NeedsPlatformReturn(botAI, bot);
-}
+bool SartharionOffPlatformTrigger::IsActive() { return NeedsPlatformReturn(bot); }
 
-bool TwilightPortalEnterTrigger::IsActive()
+bool SartharionPortalEnterTrigger::IsActive()
 {
     if (!SartharionEncounterActive(bot) || HasTwilightShift(bot) || !PortalSquadMember(bot))
         return false;
@@ -179,7 +174,4 @@ bool TwilightPortalEnterTrigger::IsActive()
     return portal;
 }
 
-bool TwilightPortalExitTrigger::IsActive()
-{
-    return HasTwilightShift(bot) && !TwilightAddsAlive(bot);
-}
+bool OsRealmExitTrigger::IsActive() { return HasTwilightShift(bot) && !TwilightAddsAlive(bot); }

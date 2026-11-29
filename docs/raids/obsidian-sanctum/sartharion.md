@@ -10,11 +10,9 @@ The strategy targets the 3-drake kill and degrades to 0/1/2-drake without specia
 instance strategy it runs on both engines, so the holds run out of combat too, which is why the
 off-tank is parked before the pull.
 
-Everything sits in `Definition/OSDefinition_Sartharion.cpp`, behind his encounter gate, except the
-realm kill order (`sartharion dps`) and `twilight portal exit`: a drake pulled alone starts its own
-encounter, which closes his gate, and still opens a Twilight portal. `OS_BOSS_SARTHARION` copies
-`DATA_SARTHARION` from the core's `obsidian_sanctum.h`, which sits under `scripts/` and can't be
-included.
+Everything sits in `Sartharion/SartharionDefinition.cpp`, behind his encounter gate, except the
+realm kill order (`sartharion dps`) and `os realm exit`: a drake pulled alone starts its own
+encounter, which closes his gate, and still opens a Twilight portal.
 
 ## Mechanics
 
@@ -219,15 +217,15 @@ every target search.
 is then distance / 21 yd/s. Distance alone reports a 3 s ETA minutes early, every time a patrol
 waypoint passes near a landing spot.
 
-## The encounter clock rebuilds on the combat edge
+## The encounter clock starts with his boss state
 
-`GetSartharion` searches 200 yd and the entrance sits 166 yd from his spawn, so he resolves from
-zone-in ([../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). Stamped
-on first sight, every clock started then: the staleness branch could not fire, the drag always timed
-out, the redirect pull window was already expired, and the portal squad was picked over whoever was
-on the map. `StateFor` rebuilds on every read while he is **out of combat** instead, which
-re-derives the corridor and portal squad at a wipe, and also once nothing has asked for it in 15 s
-(`STALE_STATE_MS`).
+`GetSartharion` resolves him from zone-in, since the entrance sits 166 yd from his spawn, inside its
+200 yd reach ([../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)).
+A clock stamped on first sight started then: the drag always timed out, the redirect pull window was
+already expired, and the portal squad was picked over whoever was on the map. So the state is written
+only by the tick, which runs while his boss state is `IN_PROGRESS`: the first tick stamps the clock and
+elects the portal squad, and the fight-end reset clears it at a wipe or kill. A reader gets no state
+outside that window or once no tick has refreshed it for 1 s.
 
 ## The raid splits across two corridors
 
@@ -355,7 +353,7 @@ tank is pushed off, so a tsunami mid-wait restarts the dwell. The drag takes ~10
 under a left wave. The give-up path logs one `LOG_WARN` per pull with the tank's position, the only
 way to tell "the boss never followed" from "`MoveTo` silently refused the off-mesh corner".
 
-**`os main tank cooldown` owns the main tank's defensives.** Each drake's aura covers the raid from
+**`sartharion main tank cooldown` owns the main tank's defensives.** Each drake's aura covers the raid from
 the pull until that drake dies: Power of Shadron 58105 +100% fire taken, Vesperon's 61251 −25% health,
 Tenebron's 61248 double shadow. The first two are what kill the main tank. The class nodes' bare
 health trigger spends a 5-minute Shield Wall on the first Flame Breath, so a rule blocks them for him
@@ -372,7 +370,7 @@ the boss. Never the `Attack` family — the shared `AttackAction` base also catc
 off-tank on the boss with nothing left able to switch it away. `SartharionMainTankTargetMultiplier`
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
-Blocking re-acquisition cannot drop a target already picked up, so `os offtank hold` clears the target
+Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
 enough: [../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). That
 trigger is active for the **whole encounter**, not only while adds are up.
@@ -397,7 +395,7 @@ target never costs the tick, the hold falls through to its move: when the off-ta
 there, he chased a drake to wherever it stood, its perch included, instead of taunting it from his
 spot.
 
-`os redirect threat` owns Tricks and Misdirection end to end: main tank inside the 10 s pull window,
+`sartharion redirect threat` owns Tricks and Misdirection end to end: main tank inside the 10 s pull window,
 off-tank while any drake, Lava Blaze or whelp lives, main tank again after. The generic class nodes
 only ever know the main tank, so `tricks of the trade on main tank` and `misdirection on main tank`
 are zeroed all fight, by name. A rogue redirects off his own target instead: Tricks moves everything
@@ -523,28 +521,28 @@ once", which never opened first on a good run (Tenebron lands at 30 s, the secon
 
 | Trigger | Action | Priority |
 |---|---|---|
-| `os off platform` | `os return to platform` | `ACTION_EMERGENCY + 2` |
-| `os twilight fissure` | `os avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
-| `os tsunami corridor` | `os tsunami corridor` | `ACTION_EMERGENCY` |
-| `os main tank cooldown` | `os main tank cooldown` | `ACTION_RAID + 7` |
-| `os tank shapeshift` | `os tank shapeshift` | `ACTION_RAID + 6` |
-| `os drake landing` | `os drake landing position` | `ACTION_RAID + 5` |
-| `os offtank hold` | `os offtank hold` | `ACTION_RAID + 4` |
-| `os tranquilize` | `os tranquilize enrage` | `ACTION_RAID + 3` |
-| `os redirect threat` | `os redirect threat` | `ACTION_RAID + 2` |
-| `os main tank hold` / `os raid hold` / portal enter+exit | matching action | `ACTION_RAID + 1` |
+| `sartharion off platform` | `sartharion return to platform` | `ACTION_EMERGENCY + 2` |
+| `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
+| `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
+| `sartharion main tank cooldown` | `sartharion main tank cooldown` | `ACTION_RAID + 7` |
+| `sartharion tank shapeshift` | `sartharion tank shapeshift` | `ACTION_RAID + 6` |
+| `sartharion drake landing` | `sartharion drake landing position` | `ACTION_RAID + 5` |
+| `sartharion offtank hold` | `sartharion offtank hold` | `ACTION_RAID + 4` |
+| `sartharion tranquilize` | `sartharion tranquilize enrage` | `ACTION_RAID + 3` |
+| `sartharion redirect threat` | `sartharion redirect threat` | `ACTION_RAID + 2` |
+| `sartharion main tank hold` / `sartharion raid hold` / portal enter+exit | matching action | `ACTION_RAID + 1` |
 | `sartharion dps` | `sartharion attack priority` | `ACTION_RAID` |
-| `os drake rear` | `os drake rear` | `ACTION_MOVE + 6` |
-| `os sartharion flank` | `os sartharion flank` | `ACTION_MOVE + 5` |
+| `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
+| `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
 | `sartharion melee positioning` | `rear flank` | `ACTION_MOVE + 4` |
 
-`os off platform` outranks both dodges: off the arena nothing can hit the bot and the bot can do
+`sartharion off platform` outranks both dodges: off the arena nothing can hit the bot and the bot can do
 nothing, so no mechanic is left worth reacting to. It moves to this bot's own hold at zero tolerance;
 the off-tank takes both of his anchor's axes, since his hold is a drake spot and the corridor Y only
 bought a second walk. Bounded by the 200 yd Sartharion search: enough, because it catches the first
 step off, not a bot already halfway across the zone.
 
-`os tank shapeshift` puts a druid tank back in bear form: the class strategy does that only from the
+`sartharion tank shapeshift` puts a druid tank back in bear form: the class strategy does that only from the
 combat engine, and the off-tank is out of combat between drakes. Only a druid who knows a bear form
 counts: one with neither spell is a healer or moonkin standing in.
 
@@ -556,7 +554,7 @@ tsunami and re-path once the wave passes.
 
 **A hold action that returns `false` on arrival hands the tick to the next action**, and
 `ReachTargetAction` / `CombatFormationMoveAction` then nudge the bot out of its tolerance so the hold
-drags it back — the tank oscillation. So the `sartharion` rules also zero:
+drags it back — the tank oscillation. So the definition's rules also zero:
 
 - every generic mover, for everyone, **only while a dodge is live**: held permanently it is the freeze
   bug, a silently failing `MoveTo` with nothing left to move the bot.
@@ -564,7 +562,7 @@ drags it back — the tank oscillation. So the `sartharion` rules also zero:
   drag rather than the encounter, so the pull still closes the gap.
 - the formation movers (`CombatFormationMove`, `TankFace`, `SetBehind`, `Follow`) for ranged and
   healers, plus every generic mover whose target is **Sartharion**. Reach stays live otherwise:
-  `os raid hold` owns the line, but a drake parked at the east end still has to be closed on.
+  `sartharion raid hold` owns the line, but a drake parked at the east end still has to be closed on.
 - **every generic mover for the off-tank, against every target.** He taunts drakes, blazes and whelps
   from wherever he stands, and his two clamped holds give every position he needs; left open against
   a drake, `ReachTargetAction` walks him onto Vesperon's landing coord past the east edge.
@@ -590,8 +588,9 @@ is already correct never gets the order. Skipped entirely while the owner is shi
 phase-16 adds his phase-1 pet cannot touch, and leaving the last order standing keeps the pet on the
 drake it is hitting.
 
-Two tanks are a hard requirement. With no assist tank, `RequireOffTank` logs once per pull and every
-off-tank behaviour stays inert — no pseudo-promotion, no MT-takes-everything fallback.
+Two tanks are a hard requirement ([README.md](README.md)). With no assist tank the tick logs once
+per pull and every off-tank behaviour stays inert — no pseudo-promotion, no MT-takes-everything
+fallback.
 
 ## Movement priority
 
@@ -599,15 +598,15 @@ Why `MovementPriority` is a second ladder beside `ACTION_*` relevance, and why a
 lock silently refused the tsunami dodge here, is in
 [../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops). OS's assignment:
 
-- The three emergency-band actions — `os return to platform`, `os avoid twilight fissure`,
-  `os tsunami corridor` — issue at **`MOVEMENT_FORCED`**. Holds, drake landing, flank and drake rear
+- The three emergency-band actions — `sartharion return to platform`, `sartharion avoid twilight fissure`,
+  `sartharion tsunami corridor` — issue at **`MOVEMENT_FORCED`**. Holds, drake landing, flank and drake rear
   stay at `MOVEMENT_COMBAT`.
 - Both portal actions pass `MOVEMENT_COMBAT` explicitly: the `MoveTo(WorldObject*, distance,
   priority)` overload defaults to `MOVEMENT_NORMAL`, below every hold, which left the walk to the
   portal perpetually preempted.
 - All four `MoveToClamped` sites pass `lessDelay = true`, subtracting the react delay from the
   stamped lock.
-- The three `FORCED` dodges cannot preempt each other, so the `os mechanic priority` rules rank them
+- The three `FORCED` dodges cannot preempt each other, so the `sartharion … first` rules rank them
   **off-platform > tsunami > fissure** — off the platform is unrecoverable, a tsunami is lethal, a
   Void Blast is survivable. Each is an `Exclusive` passing its own action while its mechanic is live
   and nothing above it is. The rules read the same three predicates as the triggers (`LiveMechanic`,
