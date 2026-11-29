@@ -8,6 +8,7 @@
 
 #include "AiObjectContext.h"
 #include "Creature.h"
+#include "FreyaHealing.h"
 #include "FreyaTargets.h"
 #include "Group.h"
 #include "PetDefines.h"
@@ -156,6 +157,9 @@ bool IsFreyaRangedCampDue(PlayerbotAI* botAI, Player* bot)
             return true;
 
     if (!blasts.empty())
+        return false;
+
+    if (GetFreyaTankToHeal(botAI, bot))
         return false;
 
     if (PlayerbotAI::IsRangedDps(bot) && IsFreyaLasherHeldByGhoul(botAI, GetFreyaRangedLasherAim(state)))

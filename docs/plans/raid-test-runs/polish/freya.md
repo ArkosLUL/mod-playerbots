@@ -1,7 +1,7 @@
 # Freya polish log (25-man hard mode: all three Elders alive)
 
 Reader: `tools/botobs/bosses/freya.py` (`--waves`, `--tanks`, `--beams`, `--ghouls`, `--blasts`, `--lows`, `--submerge`,
-`--bombs`, `--crossings`, `--reach`, `--deaths`; `--summary` is the banner only). Rounds 1-20: `history/freya.md`.
+`--bombs`, `--crossings`, `--reach`, `--deaths`; `--summary` is the banner only). Rounds 1-21: `history/freya.md`.
 
 ## State
 
@@ -33,13 +33,14 @@ wave or pacified by the Conservator's Grip (Q8, accepted).
 **Compositions.** Window 68 (build `1c6935688`: core `36aa5ea3b`, lane AT's guardian taunts, R20): clean A 10, B 7,
 C 7; unclean B uld5 kill 7, uld17 wipe 31, uld20 wipe 31; C uld6 kill 6, uld21 kill 10, uld24 wipe 29 (Berserk: two
 Gifts healed Freya alone from 24% and 38%). Window 58 (R20, old core): A 10, B 8, C 8, done. Window 57 (binary
-without R20): A 10, B 7, C 8.
+without R20): A 10, B 7, C 8. Window 70 pulls R21's build (reader and docs only, no bot change) as a variance re-read;
+R22 is first pulled in the window after.
 
 **Open failures, ranked** (window 68, 142 deaths):
 
 1. B/C add tank: 18 deaths in 10 of 20 pulls (7-8 in 4 of 20 on each build before), ahead of the collapse in 5 of
    the 6 unclean pulls; under lashers with no healer within 38.5 yd 25% of the time (8-13%), 5 of his 8 lasher-wave
-   deaths so (`--reach`). Q20.
+   deaths so (`--reach`). R22 builds Q20 (a).
 2. Lasher waves: Flame Lash 35, lasher melee 27; uld20's second wave killed 24 with no add tank left, uld21 8, uld24
    7.
 3. Snaplasher 24: 10 on the add tank (7 after a soulstone rise, 2 within 5 s of it), 11 in uld17 after the bear died
@@ -73,6 +74,9 @@ without R20): A 10, B 7, C 8.
   both latches need their own last `MoveTo` — held (window 56).
 - R20: the Army's DK walks to within 8 yd of the camp anchor in the submerge and casts there (Q19) — held (windows 58,
   68: cast at the camp in 102 of 118 waves, ghouls on 87-88% of the lashers that woke onto the back line).
+- R22: a tank under lashers with no healer within `HealDistance` gets the nearest bot healer, walked to heal range 18 yd
+  off every lasher, back to the camp 5 s after his last lasher (Q20 (a); `freya reach lasher tank`, `freya.healreach`)
+  — not yet pulled.
 
 **Tried and rejected:**
 
@@ -104,72 +108,58 @@ without R20): A 10, B 7, C 8.
 
 **Open questions:** None.
 
-## Round 21 (build 1c6935688: core 36aa5ea3b, lane AT, R20; window 68)
+## Round 22 (on Custom f0337e8dd; window 68 judged, window 70 not in)
 
-**Data:** `window68-freya.md` (30 valid), against windows 57 (19:52 binary, no `freya army walk` order: R20 not in it)
-and 58 (22:34, R20), 30 pulls each, all on disk. Traces read: uld5 `603_237_elder-stonebark_1795939687`, uld24
-`603_219_…_1795939526`, uld20 `603_216_…_1795939477`, uld17 `603_261_…_1795940035`, uld15
-`603_245_…_1795939866`; the rest through scratch aggregates (`scratchpad/freya-r21/`).
+**Data:** `window68-freya.md` (30 valid, build `1c6935688`), as in R21; window 70 pulls R21's build, which changed no
+bot code, and its report is not in. Traces: `--reach` on uld5 `603_237_…_1795939687`, uld24 `603_219_…_1795939526`,
+uld20 `603_216_…_1795939477`; one scratch pass over all 30 for the gaps in the add tank's lasher holds
+(`scratchpad/freya-r22/gaps.py`).
 
-**Stop rules:** not polished (B 7, C 7). Not stuck: a new failure.
+**Stop rules:** not polished (B 7, C 7). Not stuck: the add tank's heal reach is picked for the second round, the first
+with a fix.
 
-**Deaths** (142; 112 and 130 before): Flame Lash 35, lasher melee 27, Snaplasher 24, Ground Tremor 21 (19 at Berserk in
-uld24), Nature Bomb 7, Unstable Energy 5, Lightning Lash 5, Freya melee 4 (14-19 before). B uld5: bear 1:04, 1:07,
-4:34, 3 more; uld17: bear to the Snaplasher 2:18 under the Grip, then it ran loose, 11 dead to it; uld20: bear 0:30, again
-4:07, second lasher wave 24 dead. C uld6: bear 3:34, 4:54; uld21: 8 melee and ranged to lashers 1:53-3:05; uld24: bear
-3:14, 5:41, then Freya alone 5:49-10:07 with 18 alive, Gifts at 8:03 and 9:33 healed her from 24% and 38%.
+**Deaths** (142, as R21): Flame Lash 35, lasher melee 27, Snaplasher 24, Ground Tremor 21 (19 at Berserk in uld24),
+Nature Bomb 7, Unstable Energy 5, Lightning Lash 5, Freya melee 4. The B/C bear's 8 lasher-wave deaths: uld5 1:04 and
+1:07, uld20 0:30, uld24 3:14, uld6 3:34, uld9 3:41, uld8 1:10, uld26 4:35.
 
-**What the new core and lane AT moved: nothing the traces show.** Per hit, lasher melee, Flame Lash and the Snaplasher
-are flat on every tank class (bear Snaplasher swing median 25.8k against 24.1k and 23.5k; Flame Lash 11.8k); piles on
-the add tank (4+ lashers in 8 of 39 waves, 15 and 9 before), healing on him under them (4.2k/s, 3.9 and 4.8) and his
-Snaplasher cover (own 68%, external 34%, bare 27%; 70/37/22, 71/40/19) the same. Twin Howl: 0 casts on both cores, 148
-`raid.guardiantaunt` off notes. The core's Freya script change (`19084e6f5`) is a rename. Ghoul Taunt 43263 casts are
-gone from traces since `17607cb8b` put them on the untargeted-proc skip list; holds read off targets are up. B and C at
-7 sit in the earlier builds' range (window 57 B 7): not a regression on one build.
+**Failure picked:** R21's first, the B/C add tank under lashers with no healer within 38.5 yd (25% of his lasher time,
+5 of his 8 lasher-wave deaths with 0 in range). `--reach` reproduces it: uld5 47.6 of 47.6 s bare, the nearest healer a
+median 46 yd off, both deaths with 0 in range; uld24 34.2 of 44.5 s, 43 yd, death at 3:14 with 0; uld20 15.2 of 31.1 s,
+38 yd, death at 0:30 with 0. Cause (R21): `IsFreyaRangedCampDue` (`FreyaLashers.cpp`) holds every healer within 15 yd
+of the camp anchor while a lasher lives, with no case for a tank out of range, and `PartyMemberToHeal` scores a member
+past `HealDistance` 30 points healthier (`PartyMemberToHeal.cpp:64-67`, `:88-95`), so the camp's healers stay on the
+main tank (uld24: 130k on him in the bear's 34 s bare). The user answered Q20 (a), so this round builds it.
 
-**What did move: the B/C add tank's lasher piles out of heal range.** `--reach` over B/C: under lashers 936 s, 235 s of
-it with no healer within 38.5 yd (25%; 96 of 759 and 89 of 1124 before), 7 waves bare 10 s+ (4, 3), 5 of his 8
-lasher-wave deaths with no healer in range (2 of 4, 0 of 6); his mean gap to Freya in lasher waves 17 yd (10, 14). A's
-DK: 11% bare, no death. Why the piles land farther now is not root-caused: the first wave spawned with Freya a median
-15 yd off her anchor (18 in window 57, 7 in 58), and no Freya or core-script change explains it.
+**Fix:**
 
-**Root cause** (plan, not bug):
+- Election (`UpdateFreyaTankHeal`, new `Jobs/FreyaHealing.cpp`): `TickFreya` runs it on every bot healer, per-ms memo,
+  into `FreyaTankHealState` (`freya.healreach`, healer → tank). A tank holds lashers while one targets him and
+  `_TANK_HEAL_GRACE_MS` (5 s) after: over window 68's 60 lasher waves the gaps between samples with a lasher on the add
+  tank ran p90 0.7 s, p95 3.8 s, 110 of 1722 past 3 s (re-taunts after each Flame Lash reset), so without it the sent
+  healer walks out and back every reset. Per held tank in GUID order the nearest bot healer free to walk and not sent
+  elsewhere is sent, unless another healer is within `HealDistance` of the tank. A real player healer in range counts
+  as that cover and is never sent: Q20's recommendation, and the answer's "no bot healer" read under the rule that a
+  player only takes over a job he is doing. The cover test leaves out the sent healer, so he keeps the job once there.
+- `freya reach lasher tank` (`ACTION_RAID + 1`) while he is farther than `HealDistance`: the first spot on rings round
+  the tank at `HealDistance` - 3, then 6 yd closer down to 18, turned in sweep steps from his bearing, 18 yd from every
+  lasher not chasing him, clear of bombs and beams, `ValidateFloorPoint`ed, in the tank's line of sight; latch 3 s,
+  retry 1 s, `MOVEMENT_COMBAT`, never cutting a cast.
+- `IsFreyaRangedCampDue` stands down for a sent healer after its blast bail, so he stays out and still bails; once he
+  is released the gather walks him back.
+- 10 and 25, normal and hard: the election counts whoever is up; nothing reads difficulty.
 
-- uld5: at 0:10 the bear walked to the first pack at (2316, -60), 43 yd from Freya, and held two lashers there 48 s
-  with every healer 41-58 yd off (the main tank had all four in range); 8% at 1:03, dead 1:04, risen at 14%, dead 1:07.
-- uld24: second wave, 2:54-3:14, the bear 14 yd from Freya, the healers 46-60 yd off on the camp, 34 s bare; the four
-  put 130k on the main tank meanwhile; dead at 3:14, five melee after him by 3:28.
-- uld20: first wave, 15 s of 31 bare, dead at 51% to two Flame Lashes 1 ms apart (30k) plus a swing.
-- Code: `IsFreyaRangedCampDue` (`FreyaLashers.cpp:136-176`) holds every healer within `_HEALER_CAMP_TOLERANCE` (15 yd) of
-  the camp anchor while a lasher lives, with no case for a tank out of range; `TryFreyaLasherPickup` tanks lashers
-  where they are and the boss doc's pickup adds no movement. Closing the gap is a new position: Q20.
+**Reader:** `--reach` adds per tank row the healers sent to him in the wave and their `freya reach lasher tank` orders
+(an order counts for the tank its healer's latest `freya.healreach` note named); test extended. Boss doc: the
+known-open gap is now the job; "What a trace answers" has the note and the new `--reach` fields.
 
-**Reader:** `--reach` (per lasher wave, each tank but Freya's: time under the wave's lashers with no healer and with one
-in 38.5 yd, the nearest healer's median gap, his deaths with the healers in range then; tested). Boss doc: R20
-verified, the heal-reach gap as known-open, `--reach` and the Ghoul Taunt trace gap in "What a trace answers".
+**Next window should show** (B/C, `--reach`): a healer sent in the waves where the bear's pile sits 40+ yd from the
+camp, with orders; bare time near A's 5-11% (25%; 8-13% the two builds before); no add tank lasher-wave death with 0
+healers in range (5 of 8); fewer add tank deaths (18 in 10 of 20 pulls) and fewer collapses after one. Watch the cost:
+back-line and main tank deaths in lasher waves with one healer away, the sent healer's own deaths (Flame Lash charges
+off the ghoul cover), and churn (many sends or orders per healer per wave).
 
-**R20 verdict: held.** Windows 58/68 against 57: walk ordered in 47/52 of 59 waves (0), cast within 8 yd of the anchor
-in 51/51 (2), a median +3.1/+3.6 s after the spawn (+1.7), the back line within 22 yd of the caster in 58/57 (35),
-ghouls on 161 of 183 and 196 of 225 lashers that woke onto it (89 of 159), waves with 100k+ back-line lasher damage 1/3
-(8), back-line deaths to the wave's lashers within 30 s of the wake 4/8 (19). The cost: casts up to +13-16 s, past the
-wake.
+**R21 verdict:** reader and docs only, nothing to judge. Window 70 re-reads the variance on R21's build.
 
-**Next window:** nothing built; it re-reads the variance. With Q20 answered, R22 builds it and `--reach` judges it
-(bare time near A's 5-11%, no add tank death with no healer in range).
+**Shared code:** none changed; `PartyMemberToHeal`, `ValidateFloorPoint`, `RaidObs::ObsGuidMap`, `RaidInstanceState`
+read.
 
-**Q20 (plan change).** In a lasher wave the add tank tanks loose lashers where they stand, and the camp gather keeps
-every healer within 15 yd of the lowest-GUID ranged DPS, so a pile 40+ yd from the camp goes unhealed; in window 68 that
-killed the B/C bear in 5 of his 8 lasher-wave deaths, and his death came ahead of the collapse in 5 of 6 unclean pulls. (a) While a lasher hits a tank and
-no healer is in range of him, the bot healer nearest him leaves the camp to within heal range, at least 18 yd from every
-lasher, and goes back once another healer reaches him or no lasher hits him; (b) the add tank walks his pile toward the
-camp until a healer is in range, pulling lashers nearer the back line; (c) keep as is. Recommended: (a), one healer
-and no lasher moved toward the back line; a real player healer in range counts as cover.
-
-**Shared code:** none changed; `TryFreyaLasherPickup`, `IsFreyaRangedCampDue`, `GetFreyaRangedCampAnchor` read.
-
-**Review:** reader and docs only, Freya files only; Q20 is a new position, rightly asked. Reproduced: `--reach` on
-uld5 47.6 of 47.6 s bare, both deaths with 0 in range; uld24 34.2 of 44.5 s; uld20 15.2 of 31.1 s; B/C bare 96/759,
-89/1124, 235/936 s and 2/0/5 deaths with 0 in range over windows 57/58/68. All 8 window-68 lasher-wave deaths were to a
-lasher, in no overlapping lasher wave, so `--reach` listing every death in the wave miscounts none here. The boss doc's
-R20 "before" is builds 11-26 17:13 and 19:52 (Army at the anchor 5 of 103 and 2 of 59). Fixed: reflowed three ragged
-boss doc paragraphs (one 158-column line) and spelled out the 5 of 8.

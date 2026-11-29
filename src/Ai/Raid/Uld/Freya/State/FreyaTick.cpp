@@ -7,6 +7,7 @@
 #include "FreyaState.h"
 
 #include "FreyaCommon.h"
+#include "FreyaHealing.h"
 #include "FreyaStateWrite.h"
 #include "Group.h"
 #include "PetDefines.h"
@@ -50,7 +51,12 @@ void TickFreyaArmy(FreyaArmyState& army, Player* bot)
 void TickFreya(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!bot || bot->getClass() != CLASS_DEATH_KNIGHT || !bot->GetInstanceId())
+    if (!bot || !bot->GetInstanceId())
+        return;
+
+    bool const armyScan = bot->getClass() == CLASS_DEATH_KNIGHT;
+    bool const healScan = IsFreyaTankHealer(bot);
+    if (!armyScan && !healScan)
         return;
 
     Unit* boss = GetFreyaScan(botAI).Boss();
@@ -59,9 +65,11 @@ void TickFreya(PlayerbotAI* botAI)
 
     FreyaWaveState state;
     GatherFreyaWaveState(botAI, state);
-    if (state.detonatingLashers.empty())
-        return;
 
-    TickFreyaArmy(freyaArmyStates.For(bot->GetInstanceId()), bot);
+    if (healScan)
+        UpdateFreyaTankHeal(freyaTankHealStates.For(bot->GetInstanceId()), bot, state);
+
+    if (armyScan && !state.detonatingLashers.empty())
+        TickFreyaArmy(freyaArmyStates.For(bot->GetInstanceId()), bot);
 }
 }

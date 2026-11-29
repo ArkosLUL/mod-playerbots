@@ -8,6 +8,10 @@
 #define PLAYERBOTS_ULDFREYASTATE_H
 
 #include "Define.h"
+#include "ObjectGuid.h"
+#include "RaidObs.h"
+
+#include <unordered_map>
 
 class PlayerbotAI;
 
@@ -19,7 +23,16 @@ struct FreyaArmyState
     uint32 scanMs = 0;
 };
 
+struct FreyaTankHealState
+{
+    std::unordered_map<ObjectGuid, uint32> lasherMs;
+    RaidObs::ObsGuidMap<ObjectGuid> healers{"freya.healreach"};
+    uint32 scanMs = 0;
+};
+
 FreyaArmyState const* FreyaArmyStateOf(PlayerbotAI* botAI);
+
+FreyaTankHealState const* FreyaTankHealStateOf(PlayerbotAI* botAI);
 
 void TickFreya(PlayerbotAI* botAI);
 }

@@ -10,6 +10,7 @@
 #include "FreyaArmy.h"
 #include "FreyaDefensives.h"
 #include "FreyaHazards.h"
+#include "FreyaHealing.h"
 #include "FreyaKite.h"
 #include "FreyaLashers.h"
 #include "FreyaRoots.h"
@@ -107,6 +108,11 @@ bool FreyaReachHeldPackTrigger::IsActive()
 bool FreyaReachGiftTrigger::IsActive()
 {
     return IsFreyaGiftReachDue(botAI, bot);
+}
+
+bool FreyaReachLasherTankTrigger::IsActive()
+{
+    return IsFreyaTankHealWalkDue(botAI, bot);
 }
 
 bool FreyaFrostNovaLashersTrigger::IsActive()

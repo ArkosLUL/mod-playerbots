@@ -23,7 +23,8 @@
     freya.py <file> --crossings  beam dodges ending in a low lasher's blast, lasher bails ending in a beam's
                              reach, and the melee bots handed back and forth between the two
     freya.py <file> --reach  per lasher wave, how long lashers hit the add tank with no healer or one in heal
-                             range of him, and his deaths in it with the healers in range then
+                             range of him, the healers sent to him and their walks, and his deaths in it with the
+                             healers in range then
 
 What the generic views miss here:
 
@@ -98,7 +99,9 @@ What the generic views miss here:
 - **Heal reach is ground distance in the snapshot.** `--reach` takes every tank but the one who held Freya
   longest, and counts a snapshot in which one of the wave's lashers targets him for the time to the next one
   (at most `HOLD_MIN_MS`), with the living healers within `HEAL_RANGE_YD` of him then. Line of sight is not
-  checked, so a count can read high. A death reads the last snapshot that still shows him alive.
+  checked, so a count can read high. A death reads the last snapshot that still shows him alive. A healer was
+  sent when a `freya.healreach` note named him in the wave, and a `freya reach lasher tank` order counts for the
+  tank its healer's latest such note named.
 """
 from __future__ import annotations
 
@@ -185,6 +188,8 @@ LINGER_MS = 8000
 CHASE_MS = 5000
 CAMP_ACTION = "freya ranged camp"
 GIFT_WALK_ACTION = "freya reach gift"
+HEAL_WALK_ACTION = "freya reach lasher tank"
+HEAL_REACH_NOTE = "freya.healreach"
 DOT_SPREAD_SUFFIX = " on attacker"
 SPREAD_CAST_SLACK_MS = 50
 BOMB_ESCAPE_ACTION = "freya move away nature bomb"
@@ -1194,6 +1199,21 @@ def show_crossings(trace: Trace) -> None:
           f"{c['died']} death(s) within {FLIP_DEATH_MS / 1000:g}s of one")
 
 
+def heal_jobs(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per healer, the tanks the `freya.healreach` election sent it to, as (time, tank guid; 0 released)."""
+    jobs: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("note"):
+        if rec.get("k") == HEAL_REACH_NOTE:
+            jobs[rec.get("g")].append((rec["t"], int(rec.get("txt") or 0)))
+    for rows in jobs.values():
+        rows.sort()
+    return jobs
+
+
+def job_at(rows: list[tuple[int, int]], when: int) -> int:
+    return next((tank for t, tank in reversed(rows) if t <= when), 0)
+
+
 def heal_reach_counts(trace: Trace, wave: dict) -> list[dict]:
     main = main_tank(trace)
     tanks = [guid for guid, role in trace.roles.items() if role == "tank" and guid != main]
@@ -1201,6 +1221,9 @@ def heal_reach_counts(trace: Trace, wave: dict) -> list[dict]:
     members = {member["g"] for member in wave["members"]}
     snaps = [snap for snap in frames(trace) if wave["t"] <= snap["t"] <= wave["end"]]
     deaths = combat_deaths(trace)
+    jobs = heal_jobs(trace)
+    walks = [rec for rec in trace.of("move")
+             if rec.get("by") == HEAL_WALK_ACTION and rec.get("ok") and wave["t"] <= rec["t"] <= wave["end"]]
     out: list[dict] = []
     for tank in tanks:
         under = bare = one = 0
@@ -1224,9 +1247,13 @@ def heal_reach_counts(trace: Trace, wave: dict) -> list[dict]:
                 nearest.append(min(gaps))
         died = [(d["t"], next((reach for when, reach in reversed(reach_at) if when <= d["t"]), None))
                 for d in deaths if d.get("g") == tank and wave["t"] <= d["t"] <= wave["end"] + BLAST_TAIL_MS]
+        sent = {healer for healer, rows in jobs.items()
+                for when, whom in rows if whom == tank and wave["t"] <= when <= wave["end"]}
+        orders = sum(1 for rec in walks if job_at(jobs.get(rec.get("g"), []), rec["t"]) == tank)
         if under or died:
             out.append({"g": tank, "under": under, "bare": bare, "one": one,
-                        "nearest": statistics.median(nearest) if nearest else None, "deaths": died})
+                        "nearest": statistics.median(nearest) if nearest else None, "deaths": died,
+                        "sent": len(sent), "orders": orders})
     return out
 
 
@@ -1248,7 +1275,8 @@ def show_reach(trace: Trace) -> None:
                            for when, reach in c["deaths"])
             print(f"  {clock(wave['t'])} lashers: {holder_label(trace, c['g'])} under them {c['under'] / 1000:.1f}s, "
                   f"no healer within {HEAL_RANGE_YD:g} yd of him {c['bare'] / 1000:.1f}s, one {c['one'] / 1000:.1f}s, "
-                  f"the nearest a median {near} yd off then{died}")
+                  f"the nearest a median {near} yd off then; {c['sent']} healer(s) sent, {c['orders']} "
+                  f"'{HEAL_WALK_ACTION}' order(s){died}")
     if not found:
         print("  no lasher wave")
 
@@ -1290,8 +1318,8 @@ SECTIONS = (
      show_bombs),
     ("crossings", "beam dodges ending in a low lasher's blast, lasher bails ending in a beam's reach, and the melee "
      "flips between the two", show_crossings),
-    ("reach", "per lasher wave, how long lashers hit the add tank with no healer or one in heal range of him, and his "
-     "deaths in it with the healers in range then", show_reach),
+    ("reach", "per lasher wave, how long lashers hit the add tank with no healer or one in heal range of him, the "
+     "healers sent to him, and his deaths in it with the healers in range then", show_reach),
     ("deaths", "deaths by killer and spell", show_deaths),
 )
 
