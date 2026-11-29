@@ -61,7 +61,7 @@ std::array<ThorimShelterSpot, 13> const ULDUAR_THORIM_SHELTER_SPOTS = {{
     {6, 5, Position(2133.50f, -246.85f, 419.652f)},
 }};
 
-std::array<uint8, 2> const ULDUAR_THORIM_CHAIN_WAIT_ORBS = {1, 2};
+std::array<uint8, 3> const ULDUAR_THORIM_CHAIN_WAIT_ORBS = {0, 1, 2};
 
 bool ThorimThunderOrbIndex(Unit* orb, uint8& index)
 {

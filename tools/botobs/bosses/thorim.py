@@ -33,10 +33,10 @@
                                  steps ordered across it
     thorim.py <file> --colossus  each Runic Colossus Smash against the gauntlet healers: how far off his facing
                                  and his target each stood, the move that put it there, who it hit or killed
-    thorim.py <file> --chainwait each orb 1 or 2 against the camp: shelter walks held until Chain Lightning
+    thorim.py <file> --chainwait each orb 0, 1 or 2 against the camp: shelter walks held until Chain Lightning
                                  landed, released by the landing or the cap, the chain's camp hops, what the
                                  chain and the cone did to the waiters, and the waits guarding a cone step's walk
-                                 (`thorim.campchainwait`)
+                                 (`thorim.campchainwait`); then totals, and per orb
     thorim.py <file> --ringwait  each lit orb against the melee ring: walks and steps held until Chain Lightning
                                  landed, released by the landing or the cap, how long, and what the chain and the
                                  cone did to the waiters
@@ -182,7 +182,7 @@ NPC_THUNDER_ORB = 33378
 THUNDER_ORB_SPOTS = ((2145.50, -222.62), (2164.20, -233.47), (2164.55, -293.00), (2105.04, -292.56), (2092.95, -263.00),
                      (2104.94, -233.44), (2124.30, -222.60))
 ORB_MATCH = 4.0
-CHAIN_WAIT_ORBS = (1, 2)
+CHAIN_WAIT_ORBS = (0, 1, 2)
 SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step| exit)?$")
 SHELTER_STEPS = (" step", " exit")
 SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
@@ -1760,6 +1760,7 @@ def show_chainwait(trace: Trace) -> None:
     waits = ChainWaits(trace, start)
     first_tank = first_tank_death(trace, start)
     total = collections.Counter()
+    by_orb: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
     lengths: list[int] = []
     for lit in lits:
         orb = waits.orb_of(lit)
@@ -1776,8 +1777,10 @@ def show_chainwait(trace: Trace) -> None:
                            ("cone dead", read["cone_dead"]), ("steps", read["steps"]),
                            ("step walks", read["step_walks"])):
             total[key] += value
+            by_orb[orb][key] += value
             if early:
                 total["early " + key] += value
+                by_orb[orb]["early " + key] += value
         if not n and not read["camp_hops"]:
             continue
         hops = ", ".join(str(hop) for hop in read["camp_hops"]) or "-"
@@ -1788,7 +1791,7 @@ def show_chainwait(trace: Trace) -> None:
         print(f"  +{(lit - start) / 1000.0:.1f} s orb {orb}: chain camp hops {hops}, {read['camp_dead']} dead; "
               f"waits {n}{waited}")
     step_walks = str(total["step walks"]) if waits.walks else f"- (no {CAMP_CHAIN_WAIT} probe, a build before it)"
-    print(f"  all: orbs 1-2 lit {total['lit']}, chains with {CAMP_CHAIN_BRIDGE}+ camp hits {total['bridged']}, camp "
+    print(f"  all: orbs 0-2 lit {total['lit']}, chains with {CAMP_CHAIN_BRIDGE}+ camp hits {total['bridged']}, camp "
           f"chain deaths {total['camp dead']} ({total['early camp dead']} before the first tank death); waits "
           f"{total['waits']} (released by the landing {total['landed']}, by the cap "
           f"{total['waits'] - total['landed']}), wait p50 {yd(quantile([v / 1000.0 for v in lengths], .5))} max "
@@ -1796,6 +1799,11 @@ def show_chainwait(trace: Trace) -> None:
           f"walking {total['walking']}, dead {total['chain dead']}; by the cone {total['cone hit']}, dead "
           f"{total['cone dead']} ({total['early cone dead']} before the first tank death); steps after a wait "
           f"{total['steps']}; waits guarding a cone step {step_walks}")
+    for orb, counts in sorted(by_orb.items()):
+        print(f"  orb {orb}: lit {counts['lit']}, camp chain deaths {counts['camp dead']} ({counts['early camp dead']} "
+              f"before the first tank death); waits {counts['waits']} ({counts['early waits']} before it); waiters hit "
+              f"by the chain standing {counts['standing']} / walking {counts['walking']}, dead {counts['chain dead']}; "
+              f"by the cone {counts['cone hit']}, dead {counts['cone dead']} ({counts['early cone dead']} before it)")
 
 
 class RingChainWaits:
@@ -2979,8 +2987,8 @@ SECTIONS = (
      "walks held for crossing the lit cone", show_ringcone),
     ("colossus", "each Runic Colossus Smash against the gauntlet healers: how far off his facing and his target "
      "each stood, the move that put it there, who it hit", show_colossus),
-    ("chainwait", "each orb 1 or 2 against the camp: shelter walks held for Chain Lightning, how they were released, "
-     "the chain's camp hops, and what the chain and the cone did to the waiters", show_chainwait),
+    ("chainwait", "each orb 0, 1 or 2 against the camp: shelter walks held for Chain Lightning, how they were "
+     "released, the chain's camp hops, and what the chain and the cone did to the waiters", show_chainwait),
     ("ringwait", "each lit orb against the melee ring: walks and steps held for Chain Lightning, how they were "
      "released, how long, and what the chain and the cone did to the waiters", show_ringwait),
     ("chaintiming", "each lit orb's Chain Lightning: how long after the lit it started and landed, the deaths in "
