@@ -196,7 +196,11 @@ held, until it has none, then walk back; the rest keep the scarabs. Q15
 (2026-11-29, built r22, a stuck waiver inside Q9's span): heroic side tanks
 keep their 120 s+ defensives at 50%+ through phase 3 too.
 
-**Open questions.** Q16 (r23, below).
+Q16 (a) (2026-11-29, yes, a stuck waiver for one build): heroic side tanks keep their 120 s+ defensives
+through each phase 1's early wave unless under an emergency line (start at 35%), so they are ready for
+the late wave.
+
+**Open questions.** None.
 
 ## Round 23 (build 253ef11e8, window 73, stuck)
 

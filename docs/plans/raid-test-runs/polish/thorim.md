@@ -141,8 +141,11 @@ normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch
 - 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank (B prot paladin, C
   blood DK) only if the bear still dies first by ~+120 s. Not met on w69-w73 (B +160, C +154): the bear stays.
 
-**Open questions:**
-- R48 Q1 (plan): may healers dispel Sif's slow off a camp walker in a lit cone? See history, Round 48.
+- 2026-11-29 (R48 Q1, yes): bot healers who remove Magic (holy and disc priests, holy paladins) dispel Sif's
+  slow off a camp bot standing in a lit cone during the 5 s warning, one dispel per walker per orb, after R44's
+  strike heal.
+
+**Open questions:** None.
 
 ## Round 49 (window 73 jobs 1 and 6: build 253ef11e8 with R47; R48 merged, not pulled)
 

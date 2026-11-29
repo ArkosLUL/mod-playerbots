@@ -127,6 +127,8 @@ since its curses cost dispel GCDs; never move them off it, kill it faster instea
 (2026-11-28): a hunter with Deterrence ready claims a beacon mark before a paladin or DK with no defensive ready.
 Pet autocasts (2026-11-29): r46's toggle for pets summoned in the fight stays Yogg-only (kept as is).
 Rebirth form (2026-11-29): r47's form exit for Rebirth stays Yogg-only; the shared caster form mana line is kept.
+Q13 (a) (2026-11-29): Heroism is held for the burn, cast when Yogg crosses 12% instead of early in phase 3; the
+12% line stays.
 Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a finished bot
 waits at the stage unless a live tentacle stands within 40 yd of it; the room healer heals a reprisal-held bot
 first; exit lead 1.2×; the swap deferral covers any Guardian on a raider. Diminish Power: a bot tank breaks a
@@ -137,7 +139,7 @@ known cost. A feral druid drags last. Draggers are pre-staged. Left alone by cho
 the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
 gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
 
-**Open questions.** Q13 (Round 50): Heroism held for the burn, the burn line raised, or both.
+**Open questions.** None.
 
 ## Round 50 (2026-11-29, window 73 on build 253ef11e8: round 49, 30 valid pulls, no freeze)
 
