@@ -13,10 +13,9 @@ stretches with the potion drunk before; `--phasing` the hiders Big Bang's 64445 
 
 **Setup.** Trace slug `algalon` (pulls file under `algalon-the-observer`), raid `uld`, DC scenario `uld-algalon`
 (Celestial Planetarium console with a lent key; he is passive until attacked). No hard mode. His health is the
-snapshot `hp` of entry 32871. Rosters carry all professions at 450 (w34); `uld1`-`uld30` run ten copies of each
-design (A, B, C by (n-1) mod 3, w53b), four healers each. He runs on his own gate (`AlgalonGate`: `IN_PROGRESS`, or
-in combat short of `DONE`) with a fight-end reset (w63). Core `36aa5ea3b`'s (w64) shared Spell and Unit changes are
-unchecked.
+snapshot `hp` of entry 32871. Rosters (designs per the brief, w53b) carry all professions at 450 (w34) and four
+healers. He runs on his own gate (`AlgalonGate`: `IN_PROGRESS`, or in combat short of `DONE`) with a fight-end reset
+(w63). Core `36aa5ea3b`'s (w64) shared Spell and Unit changes are unchecked.
 
 **Fight model.** A 26 s intro, then phase 1 to 20%; Berserk (47008) 360 s after phase 1 starts, Ascend at 480 s.
 Big Bang every 90.5 s (casts at P1 + 90, 180.5, 271, 361.5; 8 s), soaked by a Dispersion priest while the raid hides
@@ -47,11 +46,11 @@ fewer. Swap tank deaths per minute of phase 1 by healers alive (r36 build): 4 0.
 losing a healer in P1 kills 39% of the time, 88% without (r34 build).
 
 **The Berserk margin.** Kills run P1 283-308 s (w75), P2 51-59 s (w72); Berserk wipes P1 304-327 s (5-11 dead),
-P2 75-102 s. P2's pace follows the living damage dealers (uld21 0.27 %/s four ranged down, uld3 0.33), so a damage
-dealer dying in P1 costs ~10 s, about the whole margin.
+P2 75-102 s. P2's pace follows the living damage dealers (uld21 0.27 %/s four ranged down, uld3 0.33), so each one
+dying in P1 costs ~10 s, about the whole margin.
 
-**Compositions on ee7053a3a (w77, r36 on r35; 70 of 90 pulls, job 2 still running).** Kills A 15/23, B 15/22,
-C 13/25 (job 1 alone 7, 8, 5 of 10; r35 build `c05038f7a`, w75, 60 pulls: 10/20, 12/20, 12/20), median deaths 5
+**Compositions on ee7053a3a (w77, r36 on r35; 70 of 90 pulls, job 2 running).** Kills A 15/23, B 15/22,
+C 13/25 (job 1: 7, 8, 5 of 10; r35's `c05038f7a`, w75: 10/20, 12/20, 12/20), median deaths 5
 (10.5). Wipes: A 8 (Berserk 5, P1 3: uld10, uld19 ×2), B 7 (Berserk 2, P1 5: uld5 ×2, uld17, uld20, uld26), C 12
 (Berserk 8, P1 4: uld3, uld12 ×2, uld30). B met 8 of 10 on job 1 only.
 
@@ -89,7 +88,7 @@ Leads, not picked:
 - r2: no due kill lands 16 s after a hit while anyone is under the line (`recovery`) — held.
 - r3: a kill carried across the hit drops while the raid is drained — held, rarely exercised.
 - r4: constellations up to 7.5 yd count as low; a floor-moved kite spot refuses its hole — held.
-- r5: two holes kept out of the kite from 60 s before each Big Bang (user Q4 (a)) — held.
+- r5: Q4 (a)'s two holes kept out of the kite — held.
 - r6: no meteor wait when a star dies in the cast; a released star draining into it stretches the hide — held.
 - r7: no kill 5-10 s after an impact with anyone under the line (`smashrecovery`); tank druids in bear — held.
 - r8: the ranged team holds 12-28 yd from its star (`starhold`) — held.
