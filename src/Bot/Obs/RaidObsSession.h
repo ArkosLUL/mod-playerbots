@@ -28,9 +28,8 @@ class Unit;
 // Shared between the RaidObs*.cpp parts and nothing else. The contract the rest of the module builds
 // against is RaidObs.h; every name here is an implementation detail that may move without notice.
 //
-// Threading: a session body belongs to the map thread that owns its map, so it carries no lock of its
-// own. The registry is the one shared structure and g_registryMutex guards it. Status() and Shutdown()
-// are the two documented world-thread callers - see docs/systems/observability.md.
+// Threading: no lock on a session body, so touch it only from its map's own thread or from the world
+// thread, which never runs beside a map update. g_registryMutex guards the registry.
 namespace RaidObs
 {
 constexpr uint32 OBS_ROSTER_REFRESH_MS = 3000;

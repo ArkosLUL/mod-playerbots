@@ -727,9 +727,9 @@ figure once a thousand random bots are logged in. **Read ratios between buckets,
 
 **Never beside a map update.** Per-session state is unlocked, safe solely because every probe runs
 either on the map thread owning that instance (the damage, aura, death and `OnMapUpdate` hooks) or
-on the world thread, which `World::Update` only runs scripts on after `MapMgr::Update` has waited
-out every map thread: dungeon-clear's teardown in `WorldScript::OnUpdate` drains the bots it sends
-home that way. Any other thread breaks it.
+on the world thread, which `MapMgr::Update` blocks until every map thread is done: dungeon-clear's
+teardown in `WorldScript::OnUpdate` drains the bots it sends home that way. Any other thread breaks
+it.
 
 Two callers are not, and each earns it: `Status()` reads only `path` — fixed before the session is
 published — and the two atomics that exist for it; `Shutdown()` runs from `Main.cpp` after
