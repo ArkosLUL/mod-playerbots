@@ -334,6 +334,7 @@ bool AlgalonBigBangCasting(PlayerbotAI* botAI);
 int32 AlgalonBigBangRemainingMs(PlayerbotAI* botAI);
 bool AlgalonBigBangWithin(PlayerbotAI* botAI, uint32 seconds);
 bool AlgalonBigBangLatched(Player* bot);
+bool AlgalonPhaseStripPending(PlayerbotAI* botAI);
 int32 AlgalonMsToBigBangHit(PlayerbotAI* botAI);
 bool AlgalonHoldsConstellation(Player* bot);
 bool AlgalonHoleNear(Player* bot, float radius, Position* hole = nullptr);

@@ -73,9 +73,12 @@ handler that can't be in its hole 1.5 s before the hit (one field pulse and slac
 casts its physical button at ≤ 3 s.
 
 Big Bang's second effect applies **64445, which strips every phase a second after the hit**, Phase
-Punch's included; it ignores phase, so it reaches everyone. The soaker is alone for about a second, and the
-hit leaves it at ~20%. Back out of the field, a healer's first cast for 4 s after the hit goes on the soaker
-while under 60%, instants first, Lay on Hands under 30% (Forbearance only blocks a self-cast).
+Punch's included; it ignores phase, so it reaches everyone. It is physical: Hand of Protection up at the hit keeps
+it off, and one landing before its tick removes it, so the hider stays phased its full 10 s under the 62169 DoT
+(~15 k; window 77: 46 hiders in 70 pulls, 7 dead). The class `hand of protection on party` is held while the
+immunity hold below runs and until 3 s after the cast ("algalon phase strip hold"). The soaker is alone for about
+a second, and the hit leaves it at ~20%. Back out of the field, a healer's first cast for 4 s after the hit goes on
+the soaker while under 60%, instants first, Lay on Hands under 30% (Forbearance only blocks a self-cast).
 
 **Without a disperser a tank soaks**: his victim at cast start (the pickup tank if that is no swap tank). It
 casts `NextTankDefensive(..., physicalOnly)` at ≤ 3 s remaining, skipping Anti-Magic Shell: the hit plus his
@@ -916,14 +919,16 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
-  Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`.
+  Blink, Disengage, Shadowstep and Killing Spree; a hole spawning on the bot still reads `new hole`. Hiders
+  64445 never reached or left before its tick, with the cover on them, their DoT after it and deaths (also verdicts).
 - `--melee`: per melee bot, per phase outside each Big Bang's cast and 4 s after it, seconds on him in his
   reach, held off by a hole (the walk guard's test, re-run on the rows) or out otherwise, and on the melee spot;
   out otherwise by cause: `smash` from a Cosmic Smash wave's markers to 3 s past its impact, else the
   `algalon.spot` held; per Big Bang, how long before the cast melee first took `nearhole` (median, latest,
   earliest). Verdict: 10 s or more held off in a phase.
 - `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
-  healer death and the swap tank deaths after it.
+  healer death and the swap tank deaths after it; phase 1 time, deaths and swap tank deaths per count of healers
+  alive.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys

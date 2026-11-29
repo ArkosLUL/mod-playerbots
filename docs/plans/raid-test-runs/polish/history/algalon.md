@@ -2470,3 +2470,61 @@ healer: P1 explosion and Barrage deaths after a healer death, the `raidhp` hold 
 
 **Not picked.** Berserk (stuck): 8 wipes. Big Bang 2 cast star explosions (stuck). Barrage after a paced explosion,
 second deaths after a battle rez and phase 1 on one healer (leads).
+
+## Round 36 (2026-11-29, windows 74 and 75: builds e611c0825 (r34) and c05038f7a (r35 on r34))
+
+**Data.** `window75-algalon-25n-job1.md` (30 of 30 valid, r35), `window74-algalon-25n-job1.md` and `-job2.md` (63
+pulls on r34's build; the trend's 14:33 row). On all 93 traces: `--deaths`, `--segments`, `--defensives`,
+`--tankheal`; healers alive per 0.5 s of P1 from the snapshots, with deaths, swap tank deaths and the
+`algalon.starwindow` value by that count; every `algalon.personalbreak` with its bot's next star death and notes;
+every `algalon explosion personal action` row against the bot's potion casts. `--stars` and `--collateral` on uld27.
+
+Deaths per pull: State's compositions table; totals in State's open failures.
+
+**Stop rules.** Not polished: kills A 3, B 6, C 6 of 10. Berserk stuck (r17, r21, r22); the under-star cast and
+after-hit failures stuck (r13, r20, r25, r26; Q9 spent); drained-raid kills stuck (Q8 spent). Failure 5 picked
+the second time (r34, r36).
+
+**Did r35 cause A's drop?** Mostly not. r35 changes the tank healer count only with exactly 3 healers alive on
+25-man P1 (4 → 2 and 2 → 1 as before). A's drop came before it acts: A lost a healer in P1 in 8 of 10 pulls (r34
+build 7 of 21), 6 of the 8 to star explosions (4 at 3:18-3:40, around Big Bang 2's cast), at 4 alive; B went the other
+way (10/21 → 4/10), all pools 31/63 → 18/30. Two of A's seven wipes barely ran r35: uld22 lost two healers inside a
+second, uld10 had 3 alive under 12 s.
+
+**Verdict on round 35: no gain on its mechanic on one build**, in A, B and C. Swap tank deaths after the first P1
+healer death 71 in 31 pulls (2.3) → 50 in 18 (2.8); per minute at 3 alive 1.05 → 0.83 (27 in 1537 s → 11 in
+792 s). Cost: explosion and Barrage deaths per minute at 3 alive 1.41 → 2.35, all deaths 4.8 → 5.5; the `raidhp`
+hold at 3 alive 35% → 30% of the time and P1 length (318 → 311 s for those reaching P2) show none. Pulls with
+10 s or more at 3 alive killed 5 of 19 → 1 of 10. Only 10 such pulls: no regression call. Kept; re-judged on w76,
+and if the swap tank deaths after the first healer death stay at 2.3 a pull or more, ask the user to drop Q11.
+
+**Verdict on round 34: partly held.** `--defensives`: explosion deaths with a button ready and casting through
+the last 1.5 s 9 in 93 pulls (w70+w72 16 in 90); with a button ready 54 (0.58 a pull, was 0.47). 237 breaks, 123
+followed by a press (Ice Block 42, Shadow Ward 37, healthstones 35, Barkskin 11), 114 by none: 49 of those had a
+FAILED personal action within 3 s; the two others traced had a pick that dropped (health back over the line, the
+star's forecast moving past 1.5 s: w74 uld26 Ulebal healed 65 → 79% 0.5 s after its Haunt broke).
+
+**Picked: personal presses that fail** (failure 5). `algalon explosion personal action` ran FAILED in 264 stretches
+(r34 build 141 in 63 pulls, r35 123 in 30), 251 after the bot's own potion that pull; 35 of those bots died within
+5 s, 33 to the explosion. Root cause: `ReadyConsumable` (`AlgalonExplosions.cpp:220`) offers "healing potion" whenever
+the action is possible, useful and its item has no spell cooldown, but a drunk potion sets only
+`Player::GetLastPotionId()` and `Spell::CheckCast` (core `Spell.cpp:5944`) refuses every other one until combat
+ends. DPS bots drink Potion of Speed at the pull. w74 uld26 Ulebaj (hunter): Speed 0:32.783, Master Healthstone
+2:07.392 (cooling), personal action FAILED 3:20.761, Steady Shot broken 3:22.032 and recast twice, "healing potion"
+FAILED 3:23.929. A picked potion also blocks `strongest`, the button that only softens the hit.
+
+**Fix** (`AlgalonExplosions.cpp` `ReadyConsumable`; Algalon only). The potion is skipped while
+`GetLastPotionId()` is set (Vezax's burst does the same), so the pick falls back to the strongest button, or to
+nothing, leaving the cast unbroken. 10 and 25 alike; bots only, so a real player changes nothing. Reader:
+`failed_personals` and `--defensives`' "personal node runs that FAILED" line, `--verdict` per stretch after a
+potion (`test_failed_personal_runs_name_the_potion_that_bars_the_next`). Docs: `docs/raids/ulduar/algalon.md`
+(personal buttons, `--defensives`), `docs/engine/pitfalls.md` (the lockout). Shared `UsePotionAction::isPossible`
+has the same gap: named, not changed.
+
+**Next window should show.** "personal node runs that FAILED" near 0 after a potion (w75 118 in 30 pulls),
+breaks with nothing pressed well under w75's 48, and presses of Shadow Ward, Barkskin and Divine Protection
+where a potion was picked before. Deaths: of the 35 deaths within 5 s of a failed press only 1 had a class button
+ready, so explosion deaths drop little; the gain is in casts kept. r35's re-judgment as above.
+
+**Not picked.** Berserk (stuck): 7 wipes. Big Bang 2 cast star explosions (stuck). The `deadline` switch leaving
+a star to the team's Ignite (stuck family, uld27). Black Hole DoT in Big Bang 2's cast (lead).
