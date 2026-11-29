@@ -16,8 +16,6 @@
 #include "Playerbots.h"
 #include "RaidTankDefensive.h"
 
-#include <cmath>
-
 using namespace OsDrakes;
 
 bool DrakeFissureDodgeAction::Execute(Event /*event*/)
@@ -65,8 +63,7 @@ bool DrakePortalAction::Execute(Event /*event*/)
         return false;
 
     if (!portal->IsAtInteractDistance(bot))
-        return MoveTo(portal, std::fmax(portal->GetInteractionDistance() - 1.0f, 0.0f),
-                      MovementPriority::MOVEMENT_COMBAT);
+        return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);
 }
