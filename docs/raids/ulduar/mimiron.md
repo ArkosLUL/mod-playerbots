@@ -1205,11 +1205,23 @@ The core section is the fix for the unit; the pile is the fix for the adds.
 
 **Melee clear the Junk Bot pile; the rest keep the core source.** Seventeen Junk Bots arrived in one phase
 (one per 10 s, 251k each), lived 63 s median, and did 627k into the raid, more than the fire or the unit.
-Above `ULDUAR_MIMIRON_JUNK_BOT_PILE` (4) alive, melee take a Junk Bot ahead of the Assault Bot, and finish
+From `ULDUAR_MIMIRON_JUNK_BOT_PILE` (4) alive, melee take a Junk Bot ahead of the Assault Bot, and finish
 the one they are on when the count falls back. It costs them nothing: the nearest is ~3.4 yd away with 4
 inside a cleave, while the Assault Bot stands ~7.7 yd off the pile, out of melee AoE. Ranged and healers
 keep the Assault Bot, the only Magnetic Core source; a grounded unit outranks both for melee and ranged
 DPS.
+
+**At 10-man the main tank holds the pile** (the user's choice). Untanked, Junk Bots (90.6k hp, 8-9.5k a
+swing) went to whoever led their threat, the warlock or a healer, and once a body fell the pile reached
+5-10 and the raid died in phase 3: 8 of one window's 12 wipes. So the 10-man phase 3 main tank
+(`IsMimironJunkBotHolder`) aims at the Junk Bot on him he is on, else the nearest on him, else the unit,
+under his own target guard, and stays on `p3tank`, where they walk to him. Leaving the airborne unit
+costs its threat nothing: no melee swing reaches it, so he held it by taunts alone, 2-11 a phase.
+`mimiron junk bot taunt` (`ACTION_RAID` + 5) spends his ready class taunt within 30 yd on a Junk Bot on a
+healer, else the unit when off him and not grounded, else any other Junk Bot off him, nearest its victim
+first, skipping a mob under a taunt aura; a taunted Junk Bot stayed on him (7 of 9 still 4 s later).
+Melee take any Junk Bot on the main tank, a real player included, ahead of the Assault Bot; ranged keep
+the Assault Bots. 25-man keeps the 4-alive rule.
 
 Open: **the MK II's opening swing** goes to a random raid member with the tank 24-34 yd off, and once
 one-shot a healer.
@@ -1822,7 +1834,9 @@ reads healer mana at each phase's first snapshot; `--rockets` takes a death whos
 63041 and gives the bot's last rocket `flee` note and accepted leg in the 6 s before it; `--walk`
 charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
-leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch; `--fire` calls a
+leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch;
+`--junk` takes the first `p3tank` and `p3bomb` slot holders as main and off-tank, and names whom each of
+his taunts took its target off by the snapshot before; `--fire` calls a
 dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback leg burning when it ends
 within 3.5 yd of a live Flames (Spread), and counts the flames dodge's `castcut` notes 1 s apart as one
 cut; `--acutank`

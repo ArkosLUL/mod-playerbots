@@ -226,7 +226,7 @@ inline constexpr float ULDUAR_MIMIRON_BOMB_BOT_SNARE_MIN_APPROACH = 15.0f;
 
 inline constexpr float ULDUAR_MIMIRON_BOMB_TANK_DISTANCE = 12.0f;
 inline constexpr float ULDUAR_MIMIRON_BOMB_TANK_BEARING = 120.0f * static_cast<float>(M_PI) / 180.0f;
-inline constexpr float ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE = 30.0f;
+inline constexpr float ULDUAR_MIMIRON_TAUNT_RANGE = 30.0f;
 
 inline constexpr float ULDUAR_MIMIRON_ROOM_SEARCH_RANGE = 100.0f;
 

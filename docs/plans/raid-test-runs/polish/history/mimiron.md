@@ -1,6 +1,6 @@
 # Mimiron polish history
 
-Rounds 1-32 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
+Rounds 1-37 of the Mimiron polish loop, oldest first; [the log](../mimiron.md) holds State and the newest round.
 
 ## Round 1 (build 02925e260, DC 5443dbc)
 
@@ -3586,3 +3586,83 @@ VX-001), P2 healer Flames deaths (3), ranged out of VX-001's reach at the blast.
 28 (13 in 66) is one build's rise. Self Repair desync (uld2, uld22): next. uld23's 353 s P3: one pull.
 
 **Shared code:** none (Mimiron's wedge and spread jobs, reader and its test, findings doc, this log).
+
+## Round 37 (10n, build after e682fdec3, r36's code)
+
+**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls, 64563 and 64582 in all 30) and window 68
+(`window68-mimiron.md`, 30 valid 25n pulls on r36's `1c6935688`); traces from their pulls tables, the 12
+10n pulls of 11-25 for the trend. Scratch `mim37/`: deaths by phase and composition, P3 timelines (adds,
+targets, healer mana), every Water Spray hit's warning, cast and lock, Self Repair order. Reader `--p3`,
+`--bomb`, `--mana`, `--firebots`, `--p4pace`, `--bombbots`.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld7, uld10, uld13 A | wipe 5:28-6:37 | P2 storm 3-4 (Heat Wave, Flames, a healer twice), P3 6-8 (adds, 2 sprays) |
+| uld22 A | wipe 7:48 | P2 2 melee (Flames); P3 219 s on 2 cores, Junk Bots 6 |
+| uld1 A | wipe 7:26 | P3 199 s: warlock 4:48 (Junk Bots, ACU), disc dry from 5:27, Bomb Bot and Junk Bots from 6:42 |
+| uld28 A | wipe 7:43 | P1 warlock (Flames); P3 204 s: disc to Water Spray 4:50, Junk Bots 6 |
+| uld16 A | Berserk | P2 1; P3 mage to spray 5:36; H3 2 melee to spray; P4 179 s on 1 ranged |
+| uld11 B | wipe 7:43 | P2 2 melee (Rapid Burst); P3 221 s: holy paladin to spray 4:55, Junk Bots 5 |
+| uld27 C | wipe 6:06 | P2 3; P3 8 (Assault Bots 5) |
+| uld6 C | Berserk | P1 mine; P3 shaman to spray twice 5:45-5:51, mage 6:09; P4 148 s on 1 ranged |
+| uld30 C | Berserk | H3 mage to spray 5:45; P4 on 2 ranged: MK II repaired 8:48 with ACU at 7.0%, ACU 15.7 s later |
+| uld3 C | Berserk | P3 melee to spray 4:31, 200 s; P4 167 s on 2 ranged |
+
+The 18 kills had 0-3 deaths. Before Berserk: A P2 14, P3 51, H3 2; B P2 3, P3 9; C P2 6, P3 15, P4 12.
+11-25's 12 10n pulls (uld1-6) had P2 3 and P3 4: one build here, so no regression called.
+
+**Stop rules:** 25n met the done rule on window 68 (8/10/10); 10n not (3/9/6). P2 stuck, not picked.
+
+**Verdict on r36 (25n, window 68): held on reach.** Second bomb (26 sampled): melee and tanks out of every
+healer's reach at the blast 71 (A 19, B 28, C 24) against 102; seats spread (-60..+60) but 18-46 yd off
+VX-001, the bomb flee moving them. P2 deaths A 10 → 36, B 21 → 13, C 20 → 8 (A's are uld13 and uld1,
+each losing a healer to Rapid Burst at 3:19-3:24 and then phase 2); P2 healer deaths 12 → 11; melee and
+tanks dead in the 22 s from the second cast 20 → 16 (A 11, B 3, C 2). Kept.
+
+**Failure picked: the spray escape runs late (bug).** 39 Water Spray hits in P3 and H3 at 10n, 17 dead;
+37 victims stood in a predicted lane of the spraying bot first, a median 0.41 s before the hit.
+
+- Casters: 10 of 37 were casting while warned (4 dead), 9 of them 0.8-2.5 s ahead, and wrote their first
+  spray note 0.75-1.97 s later or none (uld10 disc, uld6 mage dead; uld30's mage hit and killed 0.7 s
+  later). `PlayerbotAI` yields while a cast prepares (`PlayerbotAI.cpp:337-410`), so the fire bot action's `interrupt` never
+  runs, and `CutMimironCastsInFire` (`MimironDefinition.cpp:175`) asked only the flames trigger, which
+  stands down in a lane. 25n: 12 of 72.
+- Locks: 26 of 39 hits followed a rung 0 `spray locked` in the 2 s before. 18 were behind the bot's own
+  step, aimed outside the real line every time, the bot still walking 3.4-7.9 yd short 0.05-1.06 s in;
+  7 behind a flames leg under 2 s old (uld28's disc, uld18's mage dead), which `FleeFan`'s gate
+  (`MimironActions.cpp:114`) refuses at equal `FORCED`.
+
+**Fix.** `CutMimironCastsInFire` also cuts a bot standing in a spray lane with more than
+`ULDUAR_MIMIRON_FIREBOT_SPRAY_CAST_FINISH_MS` (250 ms) left, noting `castcut` `<id> spray`. The flames
+dodge stamps its booking's `msTime` (`MimironMine::flamesBookingMs`); the spray escape, with the bot in a
+lane, lowers that booking to `COMBAT` while it is still the bot's last. 10 and 25, both modes; real players
+are never cut, so the code runs the same with one.
+
+**Reader:** `--firebots` prints per phase the spray cuts, the hits mid-cast (a cast in the snapshot 500
+ms before) and the escapes locked behind a flames leg with the hits after one; `--fire` counts only
+the flames cuts. A test. Window baseline: 10n mid-cast hits 7 (2 dead), flames locks 165, hits after
+one 7 (2 dead); 25n 15 (3 dead), 303, 15 (1 dead). Findings doc: § "A dodge cannot cut a cast", § "A
+flames leg must not hold the spray escape", the 10-man spray figures, `castcut`.
+
+**Next window (10n):** spray cuts above 0; hits mid-cast 7 → 0-2; flames-locked escapes 165 → near 0,
+hits after one 7 → 0; Water Spray deaths 15 → under 10, fewer P3 openers lost to it (7 of 12 wipes).
+Costs to watch: cuts per pull (~11 casting-in-lane episodes a 10n P3), P3 healer output, fire dodges.
+
+**Questions for the user.**
+
+- **Q19: who holds the 10-man P3 Junk Bots.** At 10-man nobody tanks them: the main tank stands at the
+  room centre under the airborne ACU and the off-tank on the Bomb Bot spot (Q10). A Junk Bot (90.6k hp)
+  swings 8-9.5k at whoever has threat, so they gather on the holy paladin unless the warlock's DoTs hold
+  them, and melee switch to them only at 4 alive. In kills 1-2 live at a time; once one body is lost the
+  pile reaches 5-10, healers take 160-300k from it and the raid dies in P3 (8 of 12 wipes, 34 Junk Bot
+  deaths). (a) At 10-man, melee take Junk Bots from 2 alive instead of 4 (they still hit healers until
+  dead); (b) at 10-man, the main tank taunts each Junk Bot not on him and holds the pile at the centre,
+  where melee cleave it and the ranged keep the Assault Bots; (c) leave it. Recommendation: (b).
+
+**Not picked.** The 10n P3 pile (Q19). The P2 storm (stuck; 6 of 12 wipes, A 14 of 23 P2 deaths). P4
+Self Repair at 10n: the MK II repairs first in all 18 kills with the ACU 1.3-7.5 behind, and the 10%
+floor lets the pair go once all three are under it (uld30). The disc priest dry through P3 under Q15
+(uld1, uld11, uld22).
+
+**Shared code:** none (Mimiron's definition tick, flames and fire bot actions, state, constants, reader
+and its test, findings doc, this log).

@@ -172,6 +172,8 @@ bool MimironPhase4AcuTank(PlayerbotAI* botAI) { return IsMimironPhase4AcuTank(bo
 
 bool MimironBombTank(PlayerbotAI* botAI) { return IsMimironBombTank(botAI, botAI->GetBot()); }
 
+bool MimironJunkBotHolder(PlayerbotAI* botAI) { return IsMimironJunkBotHolder(botAI, botAI->GetBot()); }
+
 void CutMimironCastsInFire(PlayerbotAI* botAI)
 {
     if (!IsMimironHardModeActive(botAI))
@@ -267,6 +269,8 @@ void DefineMimiron(EncounterBuilder& e)
     e.Node<MimironBombTankFormTrigger, MimironBombTankFormAction>(ACTION_RAID + 5.5f);
     e.Node<MimironBombBotTauntTrigger, MimironBombBotTauntAction>(ACTION_RAID + 5);
     e.Node<MimironBombTankHoldTrigger, MimironBombTankHoldAction>(ACTION_RAID);
+    e.Node<MimironJunkBotTauntTrigger, MimironJunkBotTauntAction>(ACTION_RAID + 5);
+    e.Node<MimironJunkBotHoldTrigger, MimironJunkBotHoldAction>(ACTION_RAID);
     e.Node<MimironSlowBombBotTrigger, MimironSlowBombBotAction>(ACTION_RAID + 2);
     e.Node<MimironPetControlTrigger, MimironPetControlAction>(ACTION_RAID);
     e.Node<MimironDodgeFlamesTrigger, MimironDodgeFlamesAction>(ACTION_RAID + 4);
@@ -281,6 +285,8 @@ void DefineMimiron(EncounterBuilder& e)
     e.OwnTargeting("mimiron phase 4 tank target guard", Role::MainTank, MimironPhase4MainTank);
 
     e.OwnTargeting("mimiron phase 4 acu tank target guard", Role::Tank, MimironPhase4AcuTank);
+
+    e.OwnTargeting("mimiron junk bot holder target guard", Role::MainTank, MimironJunkBotHolder);
 
     e.OwnTargeting("mimiron bomb tank target guard", Role::Tank, MimironBombTank,
                    Family::DpsAssist | Family::TankAssist | Family::DpsAoe | Family::AggressiveTarget |

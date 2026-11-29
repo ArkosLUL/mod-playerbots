@@ -23,6 +23,11 @@ void UpdateMimironTankDrag(MimironFightState& state, PlayerbotAI* botAI, Player*
 bool IsMimironBombTank(PlayerbotAI* botAI, Player* bot);
 Unit* GetMimironBombBotToTaunt(PlayerbotAI* botAI, Player* bot);
 
+bool IsMimironJunkBotHolder(PlayerbotAI* botAI, Player* bot);
+Unit* GetMimironJunkBotHoldTarget(PlayerbotAI* botAI, Player* bot);
+Unit* GetMimironJunkBotTaunt(PlayerbotAI* botAI, Player* bot);
+bool IsMimironJunkBotHoldDue(PlayerbotAI* botAI, Player* bot);
+
 Unit* GetMimironPhase4TankFocus(PlayerbotAI* botAI, Player* bot);
 
 bool IsMimironPhase4AcuTank(Player* bot);

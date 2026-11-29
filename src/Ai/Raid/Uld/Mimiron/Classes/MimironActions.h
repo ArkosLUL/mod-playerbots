@@ -259,6 +259,26 @@ public:
     bool Execute(Event event) override;
 };
 
+class MimironJunkBotTauntAction : public Action
+{
+public:
+    static constexpr char const* Name = "mimiron junk bot taunt action";
+
+    MimironJunkBotTauntAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
+class MimironJunkBotHoldAction : public RaidDirectAttackAction
+{
+public:
+    static constexpr char const* Name = "mimiron junk bot hold action";
+
+    MimironJunkBotHoldAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class MimironBombTankHoldAction : public Action
 {
 public:

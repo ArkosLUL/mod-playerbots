@@ -1909,6 +1909,109 @@ def show_p3(trace: Trace) -> None:
               f" ({rate:.2f} %/s){tail}")
 
 
+def junk_rows(trace: Trace) -> dict:
+    """Phase 3's Junk Bots: whom they hit, the main tank's aim and taunts, and the melee aim at them."""
+    span = span_of(phases(trace), "P3")
+    junk = set(guids_of_entry(trace, NPC_JUNK_BOT))
+    if not span or not junk:
+        return {}
+
+    low, high = span
+    roster = roster_guids(trace)
+    tanks = {}
+    for rec in notes(trace, "mimiron.slot"):
+        slot = str(rec.get("txt", "")).split(" ", 1)[0]
+        if slot in ("p3tank", BOMB_TANK_SLOT) and rec["t"] < high:
+            tanks.setdefault(slot, rec["g"])
+    main, off = tanks.get("p3tank"), tanks.get(BOMB_TANK_SLOT)
+
+    def who(guid) -> str:
+        if not guid:
+            return "none"
+        if guid == main:
+            return "main tank"
+        if guid == off:
+            return "off-tank"
+        return trace.role(guid) if guid in roster else "other"
+
+    acu = set(guids_of_entry(trace, NPC_AERIAL_COMMAND_UNIT))
+    assaults = set(guids_of_entry(trace, NPC_ASSAULT_BOT))
+
+    def kind(guid) -> str:
+        if guid in junk:
+            return "Junk Bot"
+        if guid in acu:
+            return "ACU"
+        if guid in assaults:
+            return "Assault Bot"
+        return "other" if guid else "none"
+
+    samples = Samples(trace)
+    victims: collections.Counter = collections.Counter()
+    aim: collections.Counter = collections.Counter()
+    melee_ms = melee_junk_ms = 0
+    alive: list[int] = []
+    for snap, ms in weights(samples.snaps):
+        if not low <= snap["t"] < high:
+            continue
+        units = {row[0]: row for row in snap.get("u", [])}
+        living_junk = [units[guid] for guid in junk if guid in units and living(units[guid])]
+        alive.append(len(living_junk))
+        for row in living_junk:
+            victims[who(row[7] if len(row) > 7 else 0)] += ms
+        tank = units.get(main)
+        if tank and living(tank):
+            aim[kind(tank[7] if len(tank) > 7 else 0)] += ms
+        for guid, row in units.items():
+            if guid in roster and guid not in (main, off) and trace.role(guid) == "melee" and living(row):
+                melee_ms += ms
+                melee_junk_ms += ms * (len(row) > 7 and row[7] in junk)
+
+    taken: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if low <= rec["t"] < high and rec.get("s") in junk and rec.get("d") in roster:
+            taken[who(rec["d"])] += rec.get("a", 0)
+    dead = collections.Counter(who(rec["g"]) for rec in combat_deaths(trace)
+                               if low <= rec["t"] < high and rec.get("killer") in junk)
+
+    taunts: collections.Counter = collections.Counter()
+    for rec in trace.of("cast"):
+        if rec.get("s") == main and rec.get("sp") in TAUNT_SPELLS and low <= rec["t"] < high:
+            row = samples.before(rec["t"]).get(rec.get("tgt"))
+            taunts[(kind(rec.get("tgt")), who(row[7] if row and len(row) > 7 else 0))] += 1
+
+    return {"span": span, "main": main, "seen": len(junk), "alive_mean": statistics.mean(alive) if alive else 0.0,
+            "alive_max": max(alive, default=0), "victims": victims, "taken": taken, "dead": dead, "aim": aim,
+            "taunts": taunts, "melee_junk": melee_junk_ms / melee_ms if melee_ms else None}
+
+
+def show_junk(trace: Trace) -> None:
+    print("JUNK BOTS")
+    rows = junk_rows(trace)
+    if not rows:
+        print("  no phase 3 Junk Bot in this pull")
+        return
+
+    low, high = rows["span"]
+
+    def shares(counter: collections.Counter) -> str:
+        total = sum(counter.values()) or 1
+        return ", ".join(f"{key} {value * 100 / total:.0f}%" for key, value in counter.most_common())
+
+    print(f"  P3 {clock(low)} .. {clock(high)}: {rows['seen']} seen, {rows['alive_mean']:.1f} alive on average,"
+          f" {rows['alive_max']} at most")
+    print(f"  on: {shares(rows['victims'])}")
+    taken = ", ".join(f"{key} {value // 1000}k" for key, value in rows["taken"].most_common())
+    dead = ", ".join(f"{key} {count}" for key, count in rows["dead"].most_common())
+    print(f"  dealt: {taken or 'nothing'}; dead to one: {dead or 'none'}")
+    if rows["main"]:
+        print(f"  main tank {trace.name(rows['main'])} aimed at: {shares(rows['aim']) or 'nothing'}")
+        taunts = ", ".join(f"{target} off {victim} {count}" for (target, victim), count in rows["taunts"].most_common())
+        print(f"  his taunts: {taunts or 'none'}")
+    if rows["melee_junk"] is not None:
+        print(f"  melee aimed at a Junk Bot {rows['melee_junk'] * 100:.0f}% of their living phase 3")
+
+
 def siren_silences(trace: Trace, roster) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     since: dict[int, int] = {}
@@ -3054,6 +3157,8 @@ SECTIONS = (
      show_mines),
     ("p3", "phase 3 fire bots, Water Spray, the Junk Bot pile and what each core landing was worth",
      show_p3),
+    ("junk", "phase 3 Junk Bots: whom they were on and hit, the main tank's aim and taunts, and the melee aim"
+     " at them", show_junk),
     ("unreach", "the MK II's cannot-reach flag: whom it named, for how long, and its health rising under it",
      show_unreach),
     ("firebots", "phase 3 on, per phase: fire bots alive, Flames, Water Spray and Deafening Siren on the raid,"
