@@ -2646,6 +2646,13 @@ class YoggPhases(unittest.TestCase):
         stale = {1: [row(1000, 1, 7)]}
         self.assertEqual(yogg_saron.tank_on_drag(mark, stale, {2, 3}, 1500, 8000), (set(), False))
 
+    def test_feint_hits_counts_hits_and_deaths_inside_a_feint_span_only(self):
+        spans = [(1000, 7000, "feint"), (20000, 25000, "cloak of shadows")]
+        hits = [(1500, False), (7000, True), (9000, True), (21000, False)]
+        self.assertEqual(yogg_saron.feint_hits(hits, spans), (4, 2, 2, 1))
+        self.assertEqual(yogg_saron.feint_hits([], spans), (0, 0, 0, 0))
+        self.assertEqual(yogg_saron.feint_hits(hits, []), (4, 0, 2, 0))
+
     def test_burst_by_level_splits_on_the_platform_from_below_and_skips_unsampled(self):
         casts = [(1, 12292, 1000, 330.0), (2, 12472, 2000, 240.0), (3, 1719, 3000, None), (4, 3045, 4000, 241.0)]
         self.assertEqual(yogg_saron.burst_by_level(casts), (2, [(1, 12292, 1000)]))

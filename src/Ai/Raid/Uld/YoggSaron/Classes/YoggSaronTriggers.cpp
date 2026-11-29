@@ -945,8 +945,14 @@ bool YoggSaronNovaDefensiveTrigger::IsActive()
         return false;
 
     uint32 const needMs = YoggSaronNovaNeedMs(bot, true);
+    if (!needMs)
+        return false;
 
-    return needMs && NextMagicDefensive(botAI, bot, nullptr, needMs);
+    YoggSaronNovaFeint const feint = YoggSaronNovaFeintFor(botAI, needMs);
+    if (feint.running && feint.enough)
+        return false;
+
+    return feint.target || NextMagicDefensive(botAI, bot, nullptr, needMs);
 }
 
 bool YoggSaronNovaExternalTrigger::IsActive()

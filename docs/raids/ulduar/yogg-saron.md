@@ -244,6 +244,14 @@ Three tiers, in relevance order, since one cast covering 25 raiders beats any si
   `NextMagicDefensive` return the id and `PickDefensive` tests it, safe because all eleven rows are
   single-rank, while `castName` stays the action name `IsHeldTankDefensive` and the class contexts match
   on.
+
+  **A rogue Feints first** (`YoggSaronNovaFeintFor`, `yogg.novadef` `feint`). Feint 48659 (10 s cooldown,
+  20 energy, at an enemy in melee range) is aura 229, −50% on every school for 6 s, which
+  `Spell.cpp`'s `CalculateAOEDamageReduction` applies to the nova's area effect. It stays out of the
+  shared table, whose callers also plan single-target hits. Without it no rogue ever Feinted, and 20
+  rogue phase 1 deaths over 60 pulls were each one nova on a 19.5-24.7k bar that half the hit leaves
+  standing. It goes while half the hit leaves the bot standing, else Cloak of Shadows, else Feint anyway;
+  never over a running Cloak or a Feint that covers. The external gate counts it as the rogue's own 50%.
 - **`yogg-saron nova external`** (`+ 5`): a healer's (Hand of Sacrifice any paladin's), in worth order
   `pain suppression`, `guardian spirit`, `hand of sacrifice`, chained novas only, **claimed per Guardian**
   (`ClaimYoggSaronNovaExternal`): claimed per victim, `YoggSaronNovaVictim`'s pick flipped between ticks
@@ -1814,8 +1822,9 @@ for 12%, [below](#phase-3-cooldowns-and-casts)), and none of the 36 crossing lat
 wipes that crossed in time lost their first tank at +132-195 s. Crossing in time is needed, not enough: on a
 later build 10 of 17 such crossings wiped, the tanks dying in the 20 s after the third or fourth Shadow Beacon
 (~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended with Yogg at 1.8-3.4%; five of seven kills
-had him dead before the fourth beacon's heal. One Heroism covers the raid (Exhaustion, 10 min): a second
-shaman's cast near the end reached 3-4 bots.
+had him dead before the fourth beacon's heal. The burn barely moves that wall: over 24 later crossing wipes
+the first tank died +154-212 s into phase 3 whether he crossed at +137 or +188 s. One Heroism covers the
+raid (Exhaustion, 10 min): a second shaman's cast near the end reached 3-4 bots.
 **A beacon-healed one (64486 / 64468) is fair game, by the user's choice**, though most of the damage heals
 back: skipped, three full ones sat on the tanks for the 20 s heal and killed a tank. Pets on the Guardian
 left are stopped so they follow the owner.
@@ -2459,6 +2468,8 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
 - `yogg.p1dodge` is derived, so `--novas` reads back-line dodges off the moves instead: `dodges landing
   inside the band` counts accepted phase 1 spacing moves by ranged and healers ending inside 20.5 yd, and the
   nova hits on one standing inside it whose last accepted move was such a dodge.
+- `--novas`' `rogues in phase 1`: each rogue's phase 1 nova hits and deaths within 1.5 s, those landing
+  inside its Feint aura, and its `yogg.novadef` picks.
 - `--portals` telling a bot that walked for a portal and lost the race from one whose node never ran is
   the only way the room-tag leak shows.
 - The damage split is by each bot's target, so a melee bot on Yogg cleaving the pile reads as all Yogg (38%

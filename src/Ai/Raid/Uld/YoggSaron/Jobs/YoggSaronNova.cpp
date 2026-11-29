@@ -163,7 +163,11 @@ uint32 YoggSaronNovaAfterOwnButton(std::vector<Creature*> const& low, Player* me
     if (!memberAI)
         return expected;
 
-    uint8 const cut = BestMagicDefensiveCut(memberAI, member, YoggSaronNovaNeedFrom(low, member));
+    uint32 const needMs = YoggSaronNovaNeedFrom(low, member);
+    uint8 cut = BestMagicDefensiveCut(memberAI, member, needMs);
+    YoggSaronNovaFeint const feint = YoggSaronNovaFeintFor(memberAI, needMs);
+    if (feint.running || feint.target)
+        cut = std::max(cut, ULDUAR_YOGG_SARON_NOVA_FEINT_CUT_PCT);
 
     return expected - expected * cut / 100;
 }
@@ -266,6 +270,52 @@ uint32 YoggSaronNovaNeedMs(Unit* target, bool now)
         return 0;
 
     return YoggSaronNovaNeedFrom(low, target);
+}
+
+YoggSaronNovaFeint YoggSaronNovaFeintFor(PlayerbotAI* botAI, uint32 needMs)
+{
+    YoggSaronNovaFeint feint;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !needMs || bot->getClass() != CLASS_ROGUE || !bot->IsAlive())
+        return feint;
+
+    feint.spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "feint")->Get();
+    SpellInfo const* info = feint.spellId ? sSpellMgr->GetSpellInfo(feint.spellId) : nullptr;
+    if (!info)
+        return feint;
+
+    std::vector<Creature*> const low = YoggSaronLowGuardians(bot, ULDUAR_YOGG_SARON_NOVA_NOW_HEALTH_PCT,
+                                                             ULDUAR_YOGG_SARON_SHADOW_NOVA_TRIGGER_RADIUS);
+    uint32 const expected = YoggSaronNovaDamageFrom(low, bot);
+    feint.enough = bot->GetHealth() > expected - expected * ULDUAR_YOGG_SARON_NOVA_FEINT_CUT_PCT / 100;
+
+    if (Aura const* aura = bot->GetAura(feint.spellId))
+    {
+        feint.running = aura->GetDuration() < 0 || static_cast<uint32>(aura->GetDuration()) >= needMs;
+        return feint;
+    }
+
+    if (bot->HasAura(SPELL_CLOAK_OF_SHADOWS) || info->GetMaxDuration() < static_cast<int32>(needMs) ||
+        info->CalcPowerCost(bot, info->GetSchoolMask()) > static_cast<int32>(bot->GetPower(POWER_ENERGY)))
+        return feint;
+
+    Unit* victim = bot->GetVictim();
+    if (victim && botAI->CanCastSpell(feint.spellId, victim))
+    {
+        feint.target = victim;
+        return feint;
+    }
+
+    for (Creature* guardian : low)
+    {
+        if (botAI->CanCastSpell(feint.spellId, guardian))
+        {
+            feint.target = guardian;
+            break;
+        }
+    }
+
+    return feint;
 }
 
 bool YoggSaronNovaNearby(PlayerbotAI* botAI)

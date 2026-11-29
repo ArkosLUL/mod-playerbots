@@ -2023,9 +2023,22 @@ bool YoggSaronNovaDefensiveAction::Execute(Event /*event*/)
     if (!needMs)
         return false;
 
-    uint32 const defensive = NextMagicDefensive(botAI, bot, "yogg.novadef", needMs);
+    YoggSaronNovaFeint const feint = YoggSaronNovaFeintFor(botAI, needMs);
+    if (feint.running && feint.enough)
+        return false;
 
-    return defensive && botAI->CastSpell(defensive, bot);
+    uint32 const defensive =
+        feint.target && feint.enough ? 0 : NextMagicDefensive(botAI, bot, "yogg.novadef", needMs);
+    if (defensive)
+        return botAI->CastSpell(defensive, bot);
+
+    if (!feint.target)
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.novadef", "feint");
+
+    return botAI->CastSpell(feint.spellId, feint.target);
 }
 
 char const* YoggSaronNovaExternalAction::PickExternal(PlayerbotAI* botAI, Player* victim)
