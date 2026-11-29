@@ -22,7 +22,6 @@ std::vector<Unit*> LandedDrakes(Player* bot);
 Unit* NewestLandedDrake(Player* bot);
 Unit* LandedShadron(Player* bot);
 bool ShadronGone(Player* bot);
-bool VesperonGone(Player* bot);
 
 Unit* OffTankChargeFor(Player* bot);
 Unit* OffTankTauntTarget(Player* bot);

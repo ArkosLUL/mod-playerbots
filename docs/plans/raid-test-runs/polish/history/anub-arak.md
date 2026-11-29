@@ -2220,3 +2220,62 @@ submerges 1 → 1; kills 8:07-9:29 against Berserk at 10:00. Kills 1 → 6 of
 **Next window should show.** No code change. If Anub'arak stays in the loop
 with five healers, window 81 again: kills near A 2, B 1, C 3 of 10, the tank
 on him dying 100-140 s into phase 3, P1c 57-66 s.
+
+## Round 29 (build 67df0b13c, window 81, changed)
+
+**Data.** `window81-anub-arak.md` (30 valid pulls, r27's code, five healers;
+judged in r28, no build since). Guides: `anub-arak.wt25.md` (Warcraft Tavern
+25 with its Heroic Mode section), `anub-arak.tth.md`, `anub-arak.rcheck.md`;
+no Wowhead page needed. Scratch scans over all 30, folded into the new
+`--strikes`: Shadow Strike casts, landings and kills by cast time, each
+cast's first stop by caster role and kind, the burrower's landed melee on a
+tank in the 4 s after it, tank Holy Wrath and Shockwave on a strike or not;
+phase 3 Cold and swarm deaths before the first tank death by class.
+
+**Deaths (30).** Burrower melee 559, his melee 110, Penetrating Cold 73,
+Leeching Swarm 27, Shadow Strike 21, Impale 10, Freezing Slash 7, Mandibles
+5, Divine Sacrifice 1. Clean/kills A 1/2, B 0/1, C 1/3.
+
+**Stop rules.** Not polished (2 / 1 / 3 kills against 8). Failure 1 stuck
+under Q9; Q19 keeps the boss in the loop for guide-backed changes.
+
+**Previous change (r28): none** (question only); window 81 stands as r28
+judged it.
+
+**Guides against ours, heroic 25, cost from window 81.**
+
+| Guide | Ours | Cost |
+|---|---|---|
+| Side tanks AoE-stun their adds' Shadow Strike (Shockwave, Holy Wrath); others call external stuns | one kick per caster, the victim's first; tanks spend Holy Wrath and Shockwave as threat | 26 of 695 casts landed, 21 dead (13 at casts of 2 s or less); a burrower lands 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun; 493 kicks, 88 stuns, 57 area stuns; tanks cast 262 Holy Wraths and 61 Shockwaves, 45 on a strike; healers stopped 138 casts. **Built** |
+| 6 spheres never respawn: two at the pull left and right of him, the rest for kites | east pair, four for kites, refills follow the spheres left | none seen |
+| Adds safely inside the frost patch | held on the rim, burrowers 3.5-5.7 yd in | none seen |
+| AoE paced so a wave dies just before the next; ignore adds once he is low | per-side focus; phase 3 waves die +38-48 s of 45; left only within his last 10 s (r10) | none to recover |
+| Defensive or Healthstone on Penetrating Cold; Aura Mastery per round; 1-3 healers on Cold | carriers' own saves and items, one Frost Aura paladin's Aura Mastery, priests and druids `cold` | Cold 24 deaths before the first phase 3 tank death (8 healers) |
+| Mages, moonkins, healers with a shaman or shadow priest | DC's party layout | swarm 7 before the first tank death; rejected |
+| Raid low in phase 3, cancel stamina buffs | low, no cancel (user call) | stays |
+| Main tank: a defensive per Freezing Slash, all for phase 3 | 120 s+ kept until `Swarm` (r6) | Freezing Slash 7, phase 3 only |
+| Add tanks paladin or warrior, any class on him | Q2's class rank, A's DK on adds | A's DK first phase 3 tank death 5 of 10; rejected |
+| Healers stand on the main tank against healing aggro, move with side tanks | R, phase 3 behind the patches (user call), the burrower lead | stays |
+| Back-right kite, Hand of Protection | the kite planner and Hands (user calls) | Impale 10 |
+
+**Change (guide: "Use AoE stuns such as Shockwave or Holy Wrath to interrupt
+Shadow Strike").** `ComputeStrikeDuties` (`AnubarakBurrowers.cpp`) groups the
+casters by victim; each group goes to one ready Holy Wrath (10 yd round the
+caster), Shockwave (10 yd, front 90°) or Shadowfury (8 yd round the first
+caster, in range) reaching all of them in place and no other burrower but
+the victim's: the victim's first, else the lowest-guid member within 30 yd but
+a side or pickup tank. The duty carries the spell (`StrikeDuty::areaStun`),
+cast by the Shadow Strike and Submerge actions; `anub.areastun` probes it.
+`anubarak side tank area stun reserve` blocks a heroic side tank's class
+`holy wrath`, `shockwave` and `shockwave on snare target` while he is up,
+and its area threat skips holy wrath, so Holy Wrath (30 s) is ready each
+30.5 s round. Every side 0 holds a paladin, B's side 1 a warrior; A's and
+C's DK side gets a ret's Holy Wrath or a destro's Shadowfury when one
+reaches. Every difficulty; normal has no Shadow Strike, and the reserve is
+heroic. No shared code.
+
+**Next window should show.** `--strikes`: side tanks' Holy Wrath and
+Shockwave while he is up nearly all on a strike (45 of 323); area stops well
+over window 81's 57, kicks under 493; the burrower's landed melee after a stop
+falling toward 0.4 a stop; Shadow Strike landed under 26 and deaths under 21;
+side 0 paladins and B's warrior lasting longer into phase 3.

@@ -3543,6 +3543,34 @@ class PairHole(unittest.TestCase):
             self.assertIn("pair stars dead before their cast: 1 of 2; the rest waited under 6.0 s, drainwait 4.0 s",
                           text)
 
+    def test_big_bang_2_shows_the_stars_from_before_big_bang_1_still_up_when_the_next_wave_rose(self):
+        leftover, wave, hole = CREATURE | 705, CREATURE | 706, CREATURE | 707
+        records = [rec for rec in pair_hole_pull() if rec.get("e") != "snap"]
+        records += [{"t": 1, "e": "unit", "g": leftover, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+                    {"t": 1, "e": "unit", "g": wave, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+                    {"t": 1, "e": "unit", "g": hole, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"},
+                    note(31000, PH_SOAK, "algalon.starwindow", "leftover")]
+        for when in range(0, PH_END, 500):
+            snap = ph_snap(when)
+            if 10000 <= when <= 32500:
+                snap["u"].append(row(leftover, (40, 30), 50.0, 0))
+            if when >= 30000:
+                snap["u"].append(row(wave, (-30, 30), 100.0, 0))
+            if when >= 33000:
+                snap["u"].append(row(hole, (40, 30), 100.0, 0))
+            records.append(snap)
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(records, key=lambda rec: rec.get("t", -1)))
+            rows = al.pair_hole_rows(trace)
+            self.assertEqual((rows[0]["rise"], rows[0]["leftovers"]), (None, []))
+            self.assertEqual(rows[1]["rise"], 30000)
+            self.assertEqual([(star["star"], star["hp"], star["death"]["window"]) for star in rows[1]["leftovers"]],
+                             [(leftover, 50.0, "leftover")])
+            text = render(trace, "pairhole")
+            self.assertIn("    the next wave rose 10.0 s before the cast; up from before the last cast: 705 at 50%,"
+                          " died 0:32.500 (leftover, 7.5 s before the cast), 0 under the line, 0 dead, waited leftover"
+                          " 1.5 s, pair 1.0 s", text)
+
 
 CO_HOLD, CO_HANDLER, CO_CHASED, CO_RUNNER, CO_SOAK, CO_EDGE, CO_LATE = 8701, 8702, 8703, 8704, 8705, 8706, 8707
 CO_HOLE = CREATURE | 801

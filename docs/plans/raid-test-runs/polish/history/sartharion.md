@@ -129,3 +129,129 @@ keep the spot and send only the wave fallback to X 3266; (c) keep it. Recommende
 navprobe check of (3266, 561) (inside the swept 520-566 floor band).
 
 **Shared code touched:** none (Sartharion multiplier, reader, test, docs).
+
+## Round 3 (window 81 again, build after f84354390)
+
+r2 is merged but no window has pulled it, so window 81 (r1's build) stays the newest data: no
+verdict on r2. This round builds the two answered plan changes. Read `window81-sartharion.md` and
+scanned all 29 traces with scratch scripts (left-wave band exits, his position and facing under
+left waves, the off-tank's right-wave escapes, healer cover per wave), then the new `--wavecover`.
+
+**Deaths by mechanic (w81, unchanged):** Flame Breath 220, his melee 211, Cleave 85, Shadow Breath
+39, Twilight Shift 36. The chain per pull: main tank dead (median ~2:30) while every healer is out
+of range, then the raid within 20-60 s.
+
+**Q1 built: two healers take the gap under a left wave.** Evidence for the shape:
+
+- Out of range: 128 of 135 left and all 149 right waves had a moment from 3.6 to 11 s with no
+  healer within 40 yd of him; `--wavecover`: a healer in range throughout 0 of 130 left, 0 of 139
+  right.
+- Walk: healers leaving the home hold north (13 yd to clear the band) exit at median 2.0 s, p90
+  2.8 s (655 exits); south to the gap is 20 yd, about 2.9 s plus the same reaction, against the
+  wave reaching X 3240-3250 at about 5.5-6.4 s (moves from 3.6 s at 10.5 yd/s).
+- Cones: with him on the main tank under a left wave, a fixed (3245, 508) fell inside a widened cone
+  in 314 of 3260 boss rows; os16 had him at (3231.6, 515.1) facing 192°, his Tail Lash cone over the
+  gap's east half. So the spot is the first of X 3245/3240/3250 by Y 508/512/504 outside both
+  cones, re-picked only when the healer's own spot turns unsafe.
+- Cleave is not victim-only: 56909 has 10 chain targets, DefenseType melee, so `Spell.cpp:2204`
+  takes the nearest within 10 yd of his victim in his front 180°. The gap is 19-29 yd from the main
+  tank, clear of it.
+
+Code: `SartharionTsunami.cpp` `TankGapHealers` (bot healers on the platform, non-squad first, then
+guid, `min(2, n - 1)`), `TankGapSpot`, `TankGapFor` (cached per bot and ms), `SafeCorridorY`
+returns the gap Y and notes `gap`, `CorridorHoldX` carries its X into `sartharion tsunami
+corridor` and `sartharion raid hold`. Only a healer still on the home hold (Y ≤ 537.5) turns south.
+Review fix: one past the band's middle line (Y < 532) keeps going even when a death or realm entry
+unassigns it or every spot is in a cone (it used to turn back north through the band), and `n`
+counts a player's healers, one standing in the gap filling a slot.
+
+**Q1 built: a button at each split.** `MainTankCooldownWindowOpen` also opens on `MainTankSplit`
+(his own wave reading right, or left with no assigned healer taking the gap) while Shadron or
+Vesperon is alive (`VesperonGone` added beside `ShadronGone`). The trigger fires at the split's
+start and `NextTankDefensive` answers `covered` while one runs. A human main tank gets the call with
+"the wave keeps the healers out of range".
+
+**Q2 built: Tenebron's spot (3266, 561).** It clears every left line (11 yd off 572), so left waves
+leave him there; a right wave walks him to (3266, 535.5). Timing check: from the old spot's Y 563.4
+the off-tank cleared the right band in 127 of 127 waves, median 3.27 s, max 3.88 s; the new spot is
+21.5 yd inside it and the wave reaches X 3266 at 4.7 s. The idle spot with no drake down stays at
+the old (3249.85, 563.38) (`OFFTANK_IDLE_SPOT`), where a Lava Blaze on the home hold is inside his
+30 yd taunt; the landing node walks him the 16 yd 3 s before Tenebron touches down 17 yd west of
+him.
+
+**Reader:** `--wavecover` (per wave side: a healer in range of the main tank from 3.6 to 11 s, a
+button aura on him, the uncovered waves, his death in one), in `SUMMARY`, capped at five listed
+waves plus every fatal one; os10's summary 2.7 KB. Test in `test_obsidian_sanctum.py`.
+
+**Next window should show:**
+
+- `--corridor`: `gap 508.0` (or 512/504) holders, two per 25-man pull, two at 10 outside the realm.
+- `--wavecover`: a healer in range throughout on nearly every left wave (was 0 of 130), a button
+  up on most right waves before Shadron's latch (was 25 of 139); main-tank deaths no longer inside
+  left waves.
+- `--drakebreath`: no Tenebron breath on the raid at ~0:45-0:51 (was 27 of 29), anchor `Tenebron
+  spot` through left waves.
+- No Flame Tsunami hit on a `gap` healer or on the off-tank leaving (3266, 561).
+- r2: no `--loose` stretch on a non-main tank before the main tank dies.
+
+**Shared code touched:** none (Sartharion jobs and actions, reader, test, docs).
+
+## Round 4 (window 85, build after 9d1285d56)
+
+Read `window85-sartharion-25n-job1.md` (30 pulls), then `raidtest.py report --pulls 3` over all
+58 valid pulls on the build (a second job was still running). Reader `--summary --offtank
+--corridor --defensives` on all 58, `postmortem.py --death/--bot`, and scratch scans of button
+auras per wave, the main tank's damage per wave, Ardent Defender heals, realm visits and exit calls.
+
+**Deaths by mechanic (58 pulls):** Sartharion melee 345, Flame Breath 220, Cleave 164, Twilight
+Shift 71, Vesperon 28, Lava Blaze 27, Shadron 23, Shadow Breath 19, Tenebron 15, Lava Strike 15.
+The 28 wipes follow a main tank death; B's os2, os5, os23 and os29 wiped on all 12 of their pulls.
+
+**r3 verdict.** Gap healers: confirmed (State). Split buttons: the main tank's damage in the 25 s
+after waves 0-2 is 49-61k median, after the 1:35 wave 87-89k (max 139k); no tank died in waves 0
+and 2, one in wave 1, ten in wave 3. Yet the buttons went first: os23 615_62_1795983196 Last Stand
+0:20.593, Shield Wall 1:10.509, dead 1:41.110 in the right wave at 1:35. Left waves kill at the
+Gift too: os23 615_62_1795983377 melee 15.7k at 1:35.3 and 15.2k at 1:37.3, Flame Breath 24.6k at
+1:39.7 on a 31k tank; no direct heal 1:31.7-1:39.7 (two healers in the realm, both gap healers
+walking and dodging a fissure at (3256, 512), the fifth on Y 551). Tenebron: mostly confirmed.
+r2: confirmed. Three drake landings in all 30 counted kills.
+
+**Picked: the main tank in the acolyte windows (plan, Q3).** Not a bug: the split rule does what
+Q1 (b) asked, "at each split ... rather than waiting for Shadron at 50%".
+
+**Fixed: the realm exit.** `--portal` (now from the first `OK` exit call): 58 visits shifted
+over 3 s with no walk, 1290 s in all, 56 of them 8.3-12.4 yd off the portal. os15
+615_70_1795983348: Obspas at (3238.95, 534.98), 9.8 yd from the Normal Portal (3247.29, 529.804),
+`sartharion exit twilight portal` `OK` every ~0.23 s from 1:42.03, no move row, Twilight Shift
+1090 a second from 1:42, dead 2:00.068; seven more melee the same, then the main tank at 2:10.
+Cause: the actions gated the use on `GameObject::IsAtInteractDistance`, display 1327's box (x 0,
+y ±2.2327, size 2, grown by 5.5: ±5.5 by ±9.97 yd), turned 1.4558 rad on this spawn, so his
+local offset (4.18, 8.88) is inside it; the server's `HandleGameObjectUseOpcode`
+(`SpellHandler.cpp:342`) tests `IsWithinDistInMap(player, GetInteractionDistance())`, 5.5 + 0.78
++ 1.5 = 7.78 yd, and drops the use; `UseOsPortal` returns true regardless (`OSShared.cpp`), so
+the action never walked. Fix: `InOsPortalUseRange` (OS shared) is the handler's own test; both
+Sartharion portal actions (`SartharionActions.cpp:442, 457`) use it, else walk onto the portal.
+The solo drakes' `DrakePortalAction` (`DrakesActions.cpp:65`) keeps the box gate, so a bot 8-10
+yd north or south of their portal can stall the same way: theirs to judge.
+
+**Reader:** `--portal` times a visit's exit from its first `OK` exit call and lists each that
+never walked with its distance off the portal; `--defensives` lists each main-tank button aura
+with the wave live. Tests in `test_obsidian_sanctum.py`.
+
+**Next window should show:** `--portal` with no "no walk" visit (was 58); Twilight Shift deaths
+near none (was 71 in 17 pulls); no melee left shifted after ~1:46. Q3's deaths stay until it is
+answered.
+
+**Q3 (plan): hold the main tank's buttons for the acolyte windows?** His buttons (warrior Last
+Stand 3 min, Shield Wall 5 min; paladin Divine Protection 2 min) go on the 0:20-1:10 splits, when he
+takes the least, and none is left for the 1:35 wave under Gift of Twilight (+50% fire) or the 2:50
+wave under Twilight Torment, where his deaths cluster. A paladin lives through the Gift wave on
+Ardent Defender (14 saves at 1:37-1:45); B's warrior has no such save and dies there in 10 of 24
+pulls. Options: (a) he spends a button at the start of any wave, left or right, while Gift of
+Twilight is on Sartharion or Twilight Torment is on him, and at 25% health; no split button before
+the first Gift and no Shadron-at-50% latch; (b) keep r3's split rule but start it at the first
+Gift; (c) keep r3. Recommended: (a). It covers the Gift wave and the Torment wave with one button
+each for the warrior, the Gift wave for the paladin, and runs the same for a human tank.
+
+**Shared code touched:** none outside OS (Sartharion actions, `OSShared`, reader, test, docs,
+`docs/engine/pitfalls.md`).

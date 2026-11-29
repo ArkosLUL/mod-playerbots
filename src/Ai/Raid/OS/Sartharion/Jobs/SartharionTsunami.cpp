@@ -286,24 +286,6 @@ TankGap TankGapFor(Player* bot)
     }
     return cached;
 }
-
-bool TankGapCovered(Player* bot)
-{
-    Group* group = bot ? bot->GetGroup() : nullptr;
-    if (!group)
-        return false;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!PlatformHealer(member))
-            continue;
-
-        if (InTankGapBand(member) || (IsOsDutyBot(member) && TankGapFor(member).taken))
-            return true;
-    }
-    return false;
-}
 }
 
 TsunamiWave ClassifyTsunamiWave(Player* bot)
@@ -419,19 +401,6 @@ float CorridorHoldX(Player* bot)
 
     TankGap const gap = TankGapFor(bot);
     return gap.taken ? gap.x : bot->GetPositionX();
-}
-
-bool MainTankSplit(Player* bot)
-{
-    switch (ClassifyTsunamiWave(bot))
-    {
-        case TsunamiWave::Right:
-            return true;
-        case TsunamiWave::Left:
-            return !TankGapCovered(bot);
-        default:
-            return false;
-    }
 }
 
 float TankHoldX(Player* bot)

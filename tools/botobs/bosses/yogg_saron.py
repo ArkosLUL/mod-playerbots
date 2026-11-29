@@ -198,6 +198,10 @@ NOVA_DEFENSIVES = {
     31224: "cloak of shadows",
 }
 NOVA_DEFENSIVE_AURAS = {12976 if spell == 12975 else spell: name for spell, name in NOVA_DEFENSIVES.items()}
+SPELL_FEINT = 48659
+NOVA_OWN_BUTTONS = {**NOVA_DEFENSIVES, SPELL_FEINT: "feint"}
+NOVA_OWN_AURAS = {**NOVA_DEFENSIVE_AURAS, SPELL_FEINT: "feint"}
+CLASS_ROGUE = 4
 NOVA_EXTERNALS = {33206: "pain suppression", 47788: "guardian spirit", 6940: "hand of sacrifice"}
 SPELL_HAND_OF_SACRIFICE = 6940
 HAND_OF_SACRIFICE_MS = 12000
@@ -7006,6 +7010,13 @@ def ladder_stacks(spans: dict[int, list[tuple[int, int, str]]], until: int) -> l
     return sorted(found)
 
 
+def feint_hits(hits: list[tuple[int, bool]], spans: list[tuple[int, int, str]]) -> tuple[int, int, int, int]:
+    feints = [(start, end) for start, end, name in spans if name == "feint"]
+    under = [any(start <= when <= end for start, end in feints) for when, _ in hits]
+    return (len(hits), sum(under), sum(died for _, died in hits),
+            sum(died and covered for (_, died), covered in zip(hits, under)))
+
+
 def show_novas(trace: Trace) -> None:
     print("SHADOW NOVA")
     p1_end = phase1_end(phase_spans(trace))
@@ -7035,7 +7046,7 @@ def show_novas(trace: Trace) -> None:
         print("  no nova hit a raider")
         return
 
-    own = defensive_spans(trace, end, NOVA_DEFENSIVE_AURAS)
+    own = defensive_spans(trace, end, NOVA_OWN_AURAS)
     ext = defensive_spans(trace, end, NOVA_EXTERNALS)
     raid = defensive_spans(trace, end, NOVA_RAID_AURAS)
 
@@ -7106,6 +7117,20 @@ def show_novas(trace: Trace) -> None:
 
     print(f"  novas that would have killed somebody: {at_risk}, with a button up on at least one: {covered}")
     print(f"  deaths to a nova: {len(lethal)}, of which had any button up: {len(lethal_covered)}")
+
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    rogues = [guid for guid in roster if classes.get(guid) == CLASS_ROGUE]
+    if rogues:
+        sums = [0, 0, 0, 0]
+        for guid in rogues:
+            own_hits = sorted((rec["t"], any(0 <= t - rec["t"] <= 1500 for t in died[guid]))
+                              for rows in hits.values() for rec in rows
+                              if rec.get("d") == guid and rec["t"] <= p1_end)
+            sums = [a + b for a, b in zip(sums, feint_hits(own_hits, own.get(guid, [])))]
+        picks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.novadef")
+                                    if rec.get("g") in rogues and rec["t"] <= p1_end)
+        print(f"  rogues in phase 1: {sums[0]} nova hits, {sums[1]} under Feint; deaths {sums[2]},"
+              f" {sums[3]} under Feint; yogg.novadef {dict(picks) or 'none'}")
 
     # Which novas nothing raid-wide was up for, against which ones killed.
     bare = [when for when, had in covers if not had]
@@ -7280,17 +7305,19 @@ def show_novas(trace: Trace) -> None:
     # A ladder row nothing picks leaves no verdict anywhere, so the only way to see one is to notice a
     # human of that class pressing what no bot does.
     bots = collections.Counter(rec.get("sp") for rec in trace.of("cast")
-                               if rec.get("sp") in NOVA_DEFENSIVES and rec.get("s") in roster
+                               if rec.get("sp") in NOVA_OWN_BUTTONS and rec.get("s") in roster
                                and rec.get("s") not in trace.humans)
     humans = {rec.get("sp") for rec in trace.of("cast")
-              if rec.get("sp") in NOVA_DEFENSIVES and rec.get("s") in trace.humans}
-    pressed = ", ".join(f"{NOVA_DEFENSIVES[spell]} {count}" for spell, count in bots.most_common())
+              if rec.get("sp") in NOVA_OWN_BUTTONS and rec.get("s") in trace.humans}
+    pressed = ", ".join(f"{NOVA_OWN_BUTTONS[spell]} {count}" for spell, count in bots.most_common())
     print(f"  ladder rows a bot cast: {pressed or 'none'}")
-    quiet = sorted(NOVA_DEFENSIVES[spell] for spell in humans if spell not in bots)
+    quiet = sorted(NOVA_OWN_BUTTONS[spell] for spell in humans if spell not in bots)
     if quiet:
         print(f"    a human pressed these and no bot did: {', '.join(quiet)}")
 
-    stacked = ladder_stacks({guid: rows for guid, rows in own.items() if guid not in trace.humans}, p1_end)
+    table_rows = set(NOVA_DEFENSIVE_AURAS.values())
+    stacked = ladder_stacks({guid: [row for row in rows if row[2] in table_rows]
+                             for guid, rows in own.items() if guid not in trace.humans}, p1_end)
     print(f"  ladder row put up over another still running on the same bot, in phase 1: {len(stacked)}")
     for when, guid, running, added in stacked[:8]:
         print(f"    {clock(when):>9}  {trace.name(guid):14} {added} over {running}")

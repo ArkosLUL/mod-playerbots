@@ -137,14 +137,13 @@ C 1-6 a 10-pull job for ten builds.
 - 2026-11-29 (R52 Q1, no): the gauntlet squad keeps its burst cooldowns held for phase 2; keep improving the
   gauntlet team's performance without DPS cooldowns.
 
-**Open questions:**
-- **R54 Q1 (plan): survival cooldowns on a schedule at the late holds?** From the ~+126 s strike (8 stacks) each
-  strike swap's taker opens its hold with its longest ready cooldown (Survival Instincts, Shield Wall or Last Stand,
-  Divine Protection, Icebound Fortitude or Vampiric Blood), held back before then, and healers put one external on
-  each new holder in turn (Pain Suppression, Guardian Spirit, Hand of Sacrifice, then Lay on Hands); reverses "class
-  triggers only". Today one was up at 2 of 73 first tank deaths: bears spend Survival Instincts at p50 +73 s, Pain
-  Suppression lands on a tank only at 10% or less (shared). B's wipes at 2-55% need ~10-40 s more tank life; my
-  unmeasured estimate for the pair 15-30 s. Recommended: yes.
+- 2026-11-29 (R54 Q1, yes): from the ~+126 s strike (8 stacks) each strike swap's taker opens its hold with its
+  longest ready survival cooldown (Survival Instincts, Shield Wall or Last Stand, Divine Protection, Icebound
+  Fortitude or Vampiric Blood), held back before then, and healers put one external on each new holder in turn
+  (Pain Suppression, Guardian Spirit, Hand of Sacrifice, then Lay on Hands); this replaces "class triggers only"
+  for those late holds.
+
+**Open questions:** None.
 
 ## Round 56 (window 86 jobs 1 and 2: build 02dde2f88 with R55)
 

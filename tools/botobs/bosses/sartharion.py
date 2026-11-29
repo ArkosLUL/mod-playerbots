@@ -8,9 +8,9 @@
     sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot or corridor
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
-    sartharion.py <file> --windows     burst and tank cooldown latches, the opener's holds
-    sartharion.py <file> --defensives  the tanks' buttons and calls to a human tank
-    sartharion.py <file> --portal      realm visits, bots left shifted at the exit, walks that never got in
+    sartharion.py <file> --windows     the burst latch, the main tank's windows and their buttons, the opener's holds
+    sartharion.py <file> --defensives  the tanks' buttons, each main tank button and its wave, calls to a human tank
+    sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
@@ -24,10 +24,15 @@ What the generic views miss here, and what this reads instead:
   enters combat, so the watch list skips it.
 - **`sartharion.wave` and `.corridor` are per bot against its own X**, so bots disagree legitimately;
   two of one group on different holds at once is the split that wipes the raid.
-- **The three latches restate on every tick**, so each trace opens on their value: a latch's first
+- **The two latches restate on every tick**, so each trace opens on their value: a latch's first
   `1` is when it opened.
+- **The main tank's cooldown window is his own `sartharion.mtwindow` note**, `gift` or `torment`
+  for a wave under Gift of Twilight or Twilight Torment, `low` under 25%, `none` otherwise; a window
+  is matched to the first button aura that went up on him inside it, or to one already running.
 - **A realm visit is the bot's own Twilight Shift 57620 span**, not its `sartharion.realm` note: the
   note is the decision to go, and a bot that walks to a portal it cannot use keeps deciding.
+- **A visit's exit wait starts at its first `OK` exit call**, not its first walk: a bot that judges
+  itself in use range calls the use without walking, and the server can still refuse it.
 - **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off the
   main tank is when his breath and cleave turn on the raid. The off-tank counts as off: he is held off
   the boss, so an area taunt that catches him swings the breath through the raid line too.
@@ -36,8 +41,8 @@ What the generic views miss here, and what this reads instead:
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
-  end (3.6-11 s) or one of his buttons is up on him**: left waves send two healers to his gap, right
-  waves spend a button, and an uncovered wave is listed.
+  end (3.6-11 s) or one of his buttons is up on him**: left waves send two healers to his gap, a
+  wave under Gift of Twilight or Twilight Torment spends a button, and an uncovered wave is listed.
 """
 from __future__ import annotations
 
@@ -64,6 +69,7 @@ BREATH_KILL_MS = 500
 ENTER_ACTION = "sartharion enter twilight portal"
 EXIT_ACTION = "sartharion exit twilight portal"
 PORTAL_WAIT_MS = 3000
+PORTAL_XY = (3247.29, 529.804)
 LOOSE_MIN_MS = 1000
 TANK_DEATH_LEAD_MS = 5000
 SNAP_TARGET = 7
@@ -73,6 +79,9 @@ WAVE_LIVE_FROM_MS = 3600
 WAVE_LIVE_TO_MS = 11000
 TANK_DEATH_AFTER_WAVE_MS = 2000
 UNCOVERED_LISTED = 5
+WINDOW_MERGE_MS = 2000
+WINDOW_CAST_SLACK_MS = 500
+WINDOWS_LISTED = 6
 TANK_BUTTON_AURAS = (12976, 871, 498, 22812, 22842, 61336, 48707, 55233, 48792)
 
 WAVE_KEY = "sartharion.wave"
@@ -86,7 +95,7 @@ DRAG_KEY = "sartharion.drag"
 REALM_KEY = "sartharion.realm"
 DRAG_DONE_KEY = "sartharion.dragdone"
 BURST_KEY = "sartharion.burstwindow"
-TANK_WINDOW_KEY = "sartharion.tankcdwindow"
+TANK_WINDOW_KEY = "sartharion.mtwindow"
 SQUAD_KEY = "sartharion.portalsquad"
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
@@ -122,8 +131,14 @@ def realm_visits(trace: Trace) -> dict[int, list[dict]]:
                     visit["out"] = rec["t"]
                     visits[guid].append(visit)
             elif guid not in open_visits:
-                open_visits[guid] = {"in": rec["t"], "out": None, "exit": None}
+                open_visits[guid] = {"in": rec["t"], "out": None, "exit": None, "walked": False}
         elif event == "move" and rec.get("by") == EXIT_ACTION:
+            visit = open_visits.get(rec.get("g"))
+            if visit is not None:
+                visit["walked"] = True
+                if visit["exit"] is None:
+                    visit["exit"] = rec["t"]
+        elif event == "act" and rec.get("a") == EXIT_ACTION and rec.get("vd") == "OK":
             visit = open_visits.get(rec.get("g"))
             if visit is not None and visit["exit"] is None:
                 visit["exit"] = rec["t"]
@@ -239,8 +254,8 @@ def wave_starts(trace: Trace) -> list[tuple[int, str | None]]:
     return starts
 
 
-def aura_spans(trace: Trace, guid: int, spells) -> list[tuple[int, int]]:
-    spans: list[tuple[int, int]] = []
+def aura_spans(trace: Trace, guid: int, spells) -> list[tuple[int, int, int]]:
+    spans: list[tuple[int, int, int]] = []
     opened: dict[int, int] = {}
     for rec in trace.of("aura"):
         if rec.get("d") != guid or rec.get("sp") not in spells:
@@ -248,12 +263,32 @@ def aura_spans(trace: Trace, guid: int, spells) -> list[tuple[int, int]]:
         if rec.get("r"):
             start = opened.pop(rec["sp"], None)
             if start is not None:
-                spans.append((start, rec["t"]))
+                spans.append((start, rec["t"], rec["sp"]))
         elif rec["sp"] not in opened:
             opened[rec["sp"]] = rec["t"]
     end = os_common.pull_end(trace)
-    spans.extend((start, end) for start in opened.values())
-    return spans
+    spans.extend((start, end, spell) for spell, start in opened.items())
+    return sorted(spans)
+
+
+def tank_windows(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    windows: list[dict] = []
+    for value, start, end in os_common.values_by_bot(trace, TANK_WINDOW_KEY).get(tank, []):
+        if value == "none":
+            continue
+        if windows and windows[-1]["kind"] == value and start - windows[-1]["end"] <= WINDOW_MERGE_MS:
+            windows[-1]["end"] = end
+        else:
+            windows.append({"t": start, "end": end, "kind": value})
+    buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
+    for window in windows:
+        window["running"] = next((spell for on, off, spell in buttons if on < window["t"] < off), None)
+        window["button"] = next((spell for on, _, spell in buttons
+                                 if window["t"] <= on <= window["end"] + WINDOW_CAST_SLACK_MS), None)
+    return windows
 
 
 def wave_cover(trace: Trace) -> list[dict]:
@@ -289,7 +324,7 @@ def wave_cover(trace: Trace) -> list[dict]:
         end = start + WAVE_LIVE_TO_MS
         died = next((death for death in deaths if start <= death <= end + TANK_DEATH_AFTER_WAVE_MS), None)
         found.append({"t": start, "side": side, "healers": near, "died": died,
-                      "button": any(on < end and off > start for on, off in buttons)})
+                      "button": any(on < end and off > start for on, off, _ in buttons)})
     return found
 
 
@@ -402,16 +437,39 @@ def show_targets(trace: Trace) -> None:
 def show_windows(trace: Trace) -> None:
     if not live(trace):
         return
-    for key, label in ((BURST_KEY, "burst window"), (TANK_WINDOW_KEY, "main tank cooldown window")):
-        opened = os_common.latch_first(trace, key)
-        print(f"{label}: " + (f"open at {clock(opened)}" if opened is not None else "never opened"))
+    opened = os_common.latch_first(trace, BURST_KEY)
+    print("burst window: " + (f"open at {clock(opened)}" if opened is not None else "never opened"))
+    windows = tank_windows(trace)
+    shown = []
+    for window in windows[:WINDOWS_LISTED]:
+        if window["button"] is not None:
+            what = trace.spell(window["button"])
+        elif window["running"] is not None:
+            what = f"{trace.spell(window['running'])} running"
+        else:
+            what = "no button"
+        shown.append(f"{window['kind']} {clock(window['t'])} {what}")
+    more = f", +{len(windows) - WINDOWS_LISTED} more" if len(windows) > WINDOWS_LISTED else ""
+    print("main tank windows: " + (", ".join(shown) + more if shown else "never opened"))
     os_common.show_opener(trace)
+
+
+def main_tank_buttons(trace: Trace) -> list[tuple[int, int, str | None]]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    return [(rec["t"], rec["sp"], wave_at(trace, rec["t"])) for rec in sorted(trace.of("aura"), key=lambda rec: rec["t"])
+            if rec.get("d") == tank and rec.get("sp") in TANK_BUTTON_AURAS and not rec.get("r")]
 
 
 def show_defensives(trace: Trace) -> None:
     if not live(trace):
         return
     os_common.show_tally(trace, DEFENSIVE_KEY, "main tank buttons")
+    picks = main_tank_buttons(trace)
+    if picks:
+        print("  up on him: " + ", ".join(f"{trace.spell(spell)} {clock(when)} ({side + ' wave' if side else 'no wave'})"
+                                          for when, spell, side in picks))
     os_common.show_tally(trace, OT_DEFENSIVE_KEY, "off-tank buttons")
     os_common.show_tally(trace, HUMAN_CALL_KEY, "calls to a human tank")
 
@@ -429,11 +487,18 @@ def show_portal(trace: Trace) -> None:
           f"{clock(max(v['out'] for v in every))}, Twilight Shift damage {damage // 1000}k")
     stuck = sorted(((exit_wait(visit), guid, visit) for guid, spans in visits.items() for visit in spans
                     if exit_wait(visit) > PORTAL_WAIT_MS), key=lambda row: (-row[0], trace.name(row[1])))
-    print(f"shifted over {PORTAL_WAIT_MS // 1000} s after walking to the exit: {len(stuck)} visit(s), "
-          f"{sum(wait for wait, _, _ in stuck) / 1000:.0f} s in all")
+    unwalked = [(guid, visit) for _, guid, visit in stuck if not visit["walked"]]
+    rows = rows_at(trace, [visit["exit"] for _, visit in unwalked])
+    print(f"shifted over {PORTAL_WAIT_MS // 1000} s after the exit call: {len(stuck)} visit(s), "
+          f"{sum(wait for wait, _, _ in stuck) / 1000:.0f} s in all, {len(unwalked)} with no walk")
     for wait, guid, visit in stuck:
+        where = ""
+        if not visit["walked"]:
+            row = rows[visit["exit"]].get(guid)
+            off = f", {math.hypot(row[1] - PORTAL_XY[0], row[2] - PORTAL_XY[1]):.1f} yd off the portal" if row else ""
+            where = f", no walk{off}"
         print(f"  {trace.name(guid)} ({trace.role(guid)}) in {clock(visit['in'])} out {clock(visit['out'])}, "
-              f"{wait / 1000:.1f} s at the exit")
+              f"{wait / 1000:.1f} s at the exit{where}")
     slow = [walk for walk in entry_walks(trace) if walk[2] is None or walk[2] - walk[1] > PORTAL_WAIT_MS]
     print(f"walks to the entry over {PORTAL_WAIT_MS // 1000} s or never in: {len(slow)}")
     for guid, start, got in slow:
@@ -536,9 +601,10 @@ SECTIONS = (
     ("offtank", "which drake set the off-tank's anchor, spot or corridor", show_offtank),
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
-    ("windows", "burst and tank cooldown latches, the opener's holds", show_windows),
-    ("defensives", "the tanks' buttons and calls to a human tank", show_defensives),
-    ("portal", "realm visits, bots left shifted at the exit, walks that never got in", show_portal),
+    ("windows", "the burst latch, the main tank's windows and their buttons, the opener's holds", show_windows),
+    ("defensives", "the tanks' buttons, each main tank button and its wave, calls to a human tank",
+     show_defensives),
+    ("portal", "realm visits, bots left shifted after the exit call, walks that never got in", show_portal),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),

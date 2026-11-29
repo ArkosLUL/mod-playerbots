@@ -144,8 +144,6 @@ Unit* LandedShadron(Player* bot)
 
 bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }
 
-bool VesperonGone(Player* bot) { return DrakeGone(bot, OS_DATA_VESPERON); }
-
 Unit* OffTankChargeFor(Player* bot)
 {
     if (Unit* drake = NewestLandedDrake(bot))

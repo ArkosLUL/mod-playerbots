@@ -16,8 +16,7 @@ namespace OsSartharion
 {
 bool TwilightRealmWorthEntering(Player* bot)
 {
-    return bot && (SartharionDamageImmune(bot) || bot->HasAura(SpellId::TwilightTormentSartharion) ||
-                   bot->HasAura(SpellId::TwilightTormentVesperon));
+    return bot && (SartharionDamageImmune(bot) || UnderTwilightTorment(bot));
 }
 
 bool PortalSquadMember(Player* bot)

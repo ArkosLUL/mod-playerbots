@@ -81,7 +81,16 @@ def sartharion_pull() -> list[dict]:
     return pull("sartharion", 28860, "Sartharion", [
         note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
         note(0, 0, sartharion.BURST_KEY, "0"),
-        note(0, 0, sartharion.TANK_WINDOW_KEY, "0"),
+        note(0, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(20500, TANK, sartharion.TANK_WINDOW_KEY, "gift"),
+        note(23000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(24000, TANK, sartharion.TANK_WINDOW_KEY, "gift"),
+        note(26000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(30000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
+        note(34000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(50000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
+        note(58000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(59000, TANK, sartharion.TANK_WINDOW_KEY, "low"),
         note(100, ROGUE, sartharion.SQUAD_KEY, "1"),
         note(100, MAGE, sartharion.SQUAD_KEY, "1"),
         note(100, PRIEST, sartharion.SQUAD_KEY, "1"),
@@ -111,6 +120,7 @@ def sartharion_pull() -> list[dict]:
         breath(68000, OFFTANK),
         {"t": 25000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 80.0, 0.0, BOSS],
                                         [PRIEST, 3245.0, 508.0, 58.0, 0.0, 100.0, 80.0, 0]]},
+        {"t": 1, "e": "spell", "sp": 871, "n": "Shield Wall"},
         aura(21000, TANK, 871),
         aura(33000, TANK, 871, removed=True),
         {"t": 59000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 30.0, 0.0, BOSS],
@@ -122,6 +132,11 @@ def sartharion_pull() -> list[dict]:
         move(70000, MAGE, sartharion.EXIT_ACTION),
         move(71000, MAGE, sartharion.EXIT_ACTION),
         aura(82000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+        aura(66100, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+        {"t": 68000, "e": "act", "g": WARLOCK, "a": sartharion.EXIT_ACTION, "rel": 61.0, "vd": "OK"},
+        {"t": 67900, "e": "snap", "u": [[WARLOCK, 3238.95, 534.98, 59.0, 0.0, 60.0, 80.0, 0]]},
+        {"t": 68300, "e": "act", "g": WARLOCK, "a": sartharion.EXIT_ACTION, "rel": 61.0, "vd": "OK"},
+        aura(78000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
         note(64000, ROGUE, sartharion.REALM_KEY, "enter"),
         move(64500, ROGUE, sartharion.ENTER_ACTION),
         note(69000, ROGUE, sartharion.REALM_KEY, "notworth"),
@@ -139,7 +154,6 @@ def sartharion_pull() -> list[dict]:
         snap(70000, OFFTANK),
         snap(71500, TANK),
         note(70000, 0, sartharion.BURST_KEY, "1"),
-        note(72000, 0, sartharion.TANK_WINDOW_KEY, "1"),
         note(72100, TANK, sartharion.DEFENSIVE_KEY, "shield wall"),
         {"t": 80000, "e": "death", "g": ROGUE, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
     ])
@@ -183,7 +197,12 @@ class SartharionPull(unittest.TestCase):
 
     def test_a_latch_opens_on_its_first_one(self):
         self.assertEqual(os_common.latch_first(self.trace, sartharion.BURST_KEY), 70000)
-        self.assertEqual(os_common.latch_first(self.trace, sartharion.TANK_WINDOW_KEY), 72000)
+
+    def test_a_main_tank_window_merges_its_flicker_and_reads_its_button(self):
+        self.assertEqual([(window["t"], window["end"], window["kind"], window["button"], window["running"])
+                          for window in sartharion.tank_windows(self.trace)],
+                         [(20500, 26000, "gift", 871, None), (30000, 34000, "torment", None, 871),
+                          (50000, 58000, "torment", None, None), (59000, 90000, "low", None, None)])
 
     def test_the_squad_is_its_members(self):
         self.assertEqual(sorted(os_common.members_of(self.trace, sartharion.SQUAD_KEY)), [ROGUE, MAGE, PRIEST])
@@ -195,9 +214,17 @@ class SartharionPull(unittest.TestCase):
 
     def test_a_realm_visit_is_the_shift_span_and_its_exit_wait(self):
         visits = sartharion.realm_visits(self.trace)
-        self.assertEqual(list(visits), [MAGE])
-        self.assertEqual(visits[MAGE], [{"in": 66000, "out": 82000, "exit": 70000}])
+        self.assertEqual(sorted(visits), [MAGE, WARLOCK])
+        self.assertEqual(visits[MAGE], [{"in": 66000, "out": 82000, "exit": 70000, "walked": True}])
         self.assertEqual(sartharion.exit_wait(visits[MAGE][0]), 12000)
+
+    def test_an_exit_call_with_no_walk_starts_the_wait(self):
+        visit = sartharion.realm_visits(self.trace)[WARLOCK]
+        self.assertEqual(visit, [{"in": 66100, "out": 78000, "exit": 68000, "walked": False}])
+        self.assertEqual(sartharion.exit_wait(visit[0]), 10000)
+
+    def test_the_main_tank_buttons_read_off_his_auras_with_the_wave(self):
+        self.assertEqual(sartharion.main_tank_buttons(self.trace), [(21000, 871, "left")])
 
     def test_an_entry_walk_ends_at_the_shift_or_when_the_realm_call_turns(self):
         self.assertEqual(sartharion.entry_walks(self.trace), [(MAGE, 64000, 66000), (ROGUE, 64500, None)])
@@ -231,10 +258,15 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("drag latched: 0:08", text)
         self.assertIn("portal squad: 3", text)
         self.assertIn("burst window: open at 1:10", text)
+        self.assertIn("main tank windows: gift 0:20.500 Shield Wall 871, torment 0:30.000 Shield Wall 871 running, "
+                      "torment 0:50.000 no button, low 0:59.000 no button", text)
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
-        self.assertIn("realm: 1 visit(s) by 1 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
+        self.assertIn("realm: 2 visit(s) by 2 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
+        self.assertIn("shifted over 3 s after the exit call: 2 visit(s), 22 s in all, 1 with no walk", text)
         self.assertIn("Frost (ranged) in 1:06.000 out 1:22.000, 12.0 s at the exit", text)
+        self.assertIn("Shade (ranged) in 1:06.100 out 1:18.000, 10.0 s at the exit, no walk, 9.8 yd off the portal", text)
+        self.assertIn("up on him: Shield Wall 871 0:21.000 (left wave)", text)
         self.assertIn("Shiv (melee) from 1:04.500, never in", text)
         self.assertIn("Sartharion off the main tank: 3 stretch(es) of 1 s or more, 6 s in all", text)
         self.assertIn("1:00.500-1:03.000 after Bulwark died at 1:00.000: Frost, Shiv", text)
