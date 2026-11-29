@@ -72,7 +72,8 @@ uint8 TankHealerSlots(Player* bot, Group* group, bool stars)
 
     uint8 const wanted =
         bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_TANK_HEALERS_25 : ULDUAR_ALGALON_TANK_HEALERS_10;
-    return std::min<uint8>(wanted, stars ? healers / 2 : std::max(1, healers - 1));
+    uint8 const allButOne = healers > 1 ? healers - 1 : 0;
+    return std::min<uint8>(wanted, stars ? allButOne : std::max<uint8>(1, allButOne));
 }
 
 bool TankHealReachable(Player* bot, Player* target)

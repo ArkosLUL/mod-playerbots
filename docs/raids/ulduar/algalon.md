@@ -645,10 +645,12 @@ taken, while the same healers put 67 k into others. Main hand, off hand and Quan
 
 The tick latches **tank healers**, bots only, ranked holy paladin, discipline priest, resto druid, resto
 shaman, holy priest (Beacon and Sacred Shield cover both tanks from one healer, then shields, then HoTs):
-2 on 25-man, 1 on 10-man, never more than half the living healers (humans counted), since the star `raidhp`
-window waits on the rest topping up the raid; in phase 2, with no stars, all but one, a lone
-one included (one tank healer left both tanks dead within 20 s of it). Re-derived until the pull; in it the
-dead or departed are replaced and the list trimmed. A phased one stays: Big Bang phases them all.
+2 on 25-man, 1 on 10-man, never more than all but one of the living healers (humans counted; a holy priest
+in Spirit of Redemption counts for its 15 s), since the star `raidhp` window waits on the rest topping up the
+raid; in phase 2, with no stars, a lone one too (one tank healer left both tanks dead within 20 s of it). So
+3 living keep 2 on 25-man: at half (1), 26 of 28 pulls (windows 68-72) with 20 s or more of phase 1 on one tank
+healer wiped, the swap tanks dying 40-110 s after the drop. Re-derived until the pull; in it the dead or departed
+are replaced and the list trimmed. A phased one stays: Big Bang phases them all.
 
 A tank healer heals the holder (else the lower pair tank), itself under 50 %, then the partner:
 
@@ -916,6 +918,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   out otherwise by cause: `smash` from a Cosmic Smash wave's markers to 3 s past its impact, else the
   `algalon.spot` held; per Big Bang, how long before the cast melee first took `nearhole` (median, latest,
   earliest). Verdict: 10 s or more held off in a phase.
+- `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
+  healer death and the swap tank deaths after it.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys

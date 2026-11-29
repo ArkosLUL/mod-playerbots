@@ -1655,6 +1655,33 @@ class TankHeal(unittest.TestCase):
         self.assertIn("algalon.tankheal", expected)
 
 
+class TankSlots(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        records = tankheal_pull() + [death(12000, TH_SHAMAN, ALGALON, 15000, (-8, 12)),
+                                     note(12250, TH_HOLY, "algalon.tankhealslots", 1)]
+        cls.trace = load(cls.folder.name, records)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_slot_drop_in_phase_one_counts_the_tank_deaths_after_it(self):
+        self.assertEqual(al.tank_slot_rows(self.trace), [
+            {"slots": "2", "start": 1000, "stop": 12250, "tank_deaths": 0},
+            {"slots": "1", "start": 12250, "stop": TH_END, "tank_deaths": 1},
+        ])
+        self.assertEqual(al.first_healer_death(self.trace), {"t": 12000, "guid": TH_SHAMAN, "tank_deaths": 1})
+
+    def test_the_section_shows_the_slots_and_the_first_healer_death(self):
+        text = render(self.trace, "tankheal")
+        self.assertIn("tank healer slots in phase 1 (swap tanks his melee killed): 2 0:01.000-0:12.250 (0),"
+                      " 1 0:12.250-0:30.000 (1)", text)
+        self.assertIn("first healer death in phase 1: Shaman (heal) @ 0:12.000; swap tanks his melee killed in"
+                      " phase 1 after it: 1", text)
+
+
 DF_TANK, DF_PARTNER, DF_HOLY, DF_RET, DF_DISC, DF_SHADE, DF_MAGE = range(8101, 8108)
 DF_STAR_A, DF_STAR_B, DF_HOLE_A, DF_HOLE_B = (CREATURE | n for n in (301, 302, 321, 322))
 DF_DEATH = 30000
