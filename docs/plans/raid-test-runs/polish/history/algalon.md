@@ -2580,3 +2580,63 @@ difficulty-mapped); bots only, so a real player changes nothing. Reader: `missed
 
 **Not picked.** Berserk (stuck): 15 wipes. Big Bang 2 cast star explosions (stuck). Hiders entering the void low
 after wave 2's drain, pair and `deadline` kills (Q8 family). Tank healers out of range on `nearhole` (2 of 88 casts).
+
+## Round 38 (2026-11-29, window 79: build 3276e215c (r37 on r36))
+
+**Data.** `window79-algalon-25n-job1.md` (30 of 30 valid) and the extra job's 36 on disk at writing (`raidtest.py
+report --pulls 3`: 66 valid); w77's 70 pulls (r36's build) for like counts. On the 66 `--phasing`, `--segments`,
+`--deaths`, `--summary`, `--healerblast`; on job 1 `--stars`, `--holes`, `--bigbang`, `--tankheal`,
+`--constellations`; on w77's 70 `--stars`, `--deaths`, `--segments`, `--summary`; trace rows of uld9, uld19, uld20,
+uld22.
+
+**Deaths.** Job 1: 389 in 30 (median 6); 66 pulls: 1179 (State). Job 1's wipes: A uld10 (two explosions at Big Bang
+1's approach, 3 + 5, a tank soak at Big Bang 2), uld16 (an after-hit under-star in Big Bang 2, 11 incl. three
+healers), uld19 (wave 2's drain and a chewed star 1.7 s apart at cast − 3, 5 + 5; no disperser after), uld22 (the
+holy paladin to an explosion and Barrage at 3:19); B uld20 (Big Bang 1's only hole eaten, 24 hit), uld11 and
+uld5 (P1 cascades from healers dead in Big Bang 2's cast), uld14 (Berserk); C uld21 (the pair star and an under-star
+together in Big Bang 2's cast, 6), uld9 (wave 4's pair drained 17 s after Big Bang 3's hit, 11 + 11).
+
+**Stop rules.** Not polished: kills A 14/21, B 9/22, C 11/23 (job 1: 6, 6, 8). Berserk stuck (r17, r21, r22); the
+under-star cast and after-hit failures stuck (r13, r20, r25, r26; Q9 spent); drained-raid kills stuck (Q8 spent).
+
+**Verdict on round 37: held** (66 pulls against w77's 70). `--phasing` missed strips 46 → 0; `algalon phase strip
+hold` vetoed `hand of protection on party` 147 times in 44 pulls; Black Hole DoT deaths after the strip 7 → 0, DoT
+overall 46 → 35 (Big Bang 2 cast 37 → 24). Kills fell on the extra job only (14/36 against job 1's 20/30, r36's
+like); the change holds one spell in the ~31 s around each Big Bang, and one build calls no regression.
+
+**Q12.** `--tankheal`, job 1: swap tank deaths a minute at 3 alive 0.61 (r36 0.56); after the first P1 healer death
+2.53 a pull. Keep Q11.
+
+**Picked: phase 1 healer deaths** (failure 2; Q11 in r35 addressed only the tank side). The pull's outcome follows
+them: no P1 healer death 32/38 kills (r36 build), 25/26 (r37); any 11/32, 9/40. The first healer death's cause in
+those 72: star explosion 49 (Big Bang 2 approach 12, cast 14), Barrage 7, Cosmic Smash 5, his melee 4, Black Hole
+DoT 3. Healer health just before the explosion that killed them (first such death per pull, 136 pulls, 57 cases):
+under 50% 26, 50-70% 17, 70-85% 1, 85%+ 13, the last all with 6-16 k of Barrage on them in the 8 s around it.
+Examples: w79 uld11 Uldfae (resto shaman) at 17% 8 s and 21% 3 s before the 3:38.68 explosion (16.3 k landed);
+uld22 Uldqab (holy paladin) full, 16.5 k at 3:18.61 and two 7.8 k Barrages at 3:19.10 with six constellations within
+12 yd. r37's `--healerblast` baseline: 299 phase 1 explosions hit a healer, 111 with one under the line; 74 healer
+explosion deaths, 59 under the line at the hit.
+
+**Root cause: a plan gap, not a bug.** Nothing heals healers first: raid healers run the generic heal strategy, and
+the encounter's own pick serves only tank healers (`GetAlgalonTankHealPick`, `AlgalonHealing.cpp:162-252`: holder
+under 50%, then itself under 50%, then the partner). The planner holds paced kills while anyone is under the line
+(`RaidAffordsExplosion`, `AlgalonStars.cpp:314`), but `deadline` and drain deaths can't wait
+(`AlgalonStars.cpp:569-578`), so they land on whoever is low, healers included. Q13 asks for the priority.
+Review, `--healerblast` by star on the 66: drained 17, chewed 16, Big Bang 2 cast 14, `deadline` 13, after-hit
+under-stars 7, `urgent` 4, pair 2, paced 1. The paced hold works; Q13 reaches the 37 drains and focus kills, the
+rest are failure 3 and splashed stars (failure 4).
+
+Checked and dropped: an explosion in Big Bang 2's last 16 s split w79 job 1 (56% kills against 91% without) but
+not w77's 70 (60% against 69%).
+
+**Change.** No strategy change. Reader: `--healerblast` (`healer_blast_rows`, `healer_blast_deaths`, `blast_kind`;
+tests `HealerBlasts`). Docs: `docs/raids/ulduar/algalon.md` reader list. No shared code.
+
+**Next window should show.** On this build, nothing new to judge; once Q13 is built, `--healerblast`'s healers under
+the line at phase 1 explosions well under 111 in 66 pulls and healer deaths to drains and focus kills well under 37
+(74 overall), P1 healer deaths in well under 40 of 66 pulls, and kills up with them.
+
+**Not picked.** Berserk (stuck). Big Bang 2 cast and after-hit star explosions (stuck). The dead-disperser drains
+and uld20's eaten Big Bang 1 hole (leads, State). The extra job's low kills (no cause found). Leads moved out of
+State: splash the hold misses (Fire Nova, 61657 read as positive; Magma Totem, live Consecrations, Ignite); a chased
+swap tank leaving its hold at walk + 2 s past a meteor or hole goes `noshelter` 0.1-1 s short.
