@@ -62,7 +62,7 @@ it gets a victim: at the pull alone, on landing when called.
 | Ability | Id 10 / 25 | Timer | Reach | Answer |
 |---|---|---|---|---|
 | Shadow Breath | 57570 / 59126 | 10 s, then 17.5 s | frontal cone 60° wide, 15 yd (`spell_cone`; radius index 18) | the tank faces the drake away from the raid; nobody else in front |
-| Shadow Fissure | 57579 / 59127, npc 30641 | 20 s, then 22.5 s, on a random target | Void Blast 57581 / 59128 fires once 5.1 s after the spawn (`smart_scripts` update at 5100 ms), 4.0 yd plus 1.5 reach, so 5.5 yd | step out |
+| Shadow Fissure | 57579 / 59127, npc 30641 | 20 s, then 22.5 s, on a random target | Void Blast 57581 / 59128 fires once 5.1 s after the spawn (`smart_scripts` update at 5100 ms), 4.0 yd plus 1.5 reach, so 5.5 yd; the fissure stays 10 s, its summon's duration | step out |
 
 The fissure is `UNIT_FLAG_NOT_SELECTABLE` all its life (`unit_flags` 33554432), so the default
 target search drops it and only a search with `requireSelectable = false` finds it. A drake loses

@@ -165,13 +165,25 @@ class DrakePulls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
+        portal_x, portal_y, portal_z = shadron.PORTAL
         cls.shadron = load(cls.folder.name, "615_9_shadron_1792000002.ndjson", drake_pull("shadron", 30451, "Shadron", [
             note(100, ROGUE, shadron.SQUAD_KEY, "1"),
             note(100, MAGE, shadron.SQUAD_KEY, "1"),
+            {"t": 17000, "e": "cast", "s": BOSS, "sp": shadron.SPELL_GIFT_OF_TWILIGHT, "tgt": BOSS},
             note(17000, MAGE, shadron.REALM_KEY, "enter"),
+            note(17000, ROGUE, shadron.REALM_KEY, "enter"),
             note(17000, MAGE, shadron.BURST_KEY, "held"),
             note(25000, MAGE, shadron.BURST_KEY, "open"),
+            {"t": 17100, "e": "move", "g": MAGE, "k": "point", "x": portal_x + 2.0, "y": portal_y + 7.0,
+             "z": portal_z - 0.7, "ok": 1, "r": "", "by": shadron.ENTER_ACTION, "pr": "combat"},
+            {"t": 17200, "e": "move", "g": ROGUE, "k": "point", "x": portal_x + 6.6, "y": portal_y,
+             "z": portal_z - 0.3, "ok": 1, "r": "", "by": shadron.ENTER_ACTION, "pr": "combat"},
+            {"t": 17500, "e": "snap", "u": [[MAGE, portal_x + 2.0, portal_y + 7.0, portal_z - 0.7, 0.0, 100.0, 90.0, 0],
+                                            [ROGUE, portal_x + 6.6, portal_y, portal_z - 0.3, 0.0, 100.0, 0.0, 0]]},
+            {"t": 18000, "e": "aura", "d": MAGE, "s": MAGE, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 0, "dur": -1, "p": 0},
             note(18000, MAGE, shadron.TARGET_KEY, f"disciple {BOSS + 1}"),
+            {"t": 29000, "e": "aura", "d": MAGE, "s": MAGE, "sp": shadron.SPELL_TWILIGHT_SHIFT, "r": 1, "dur": -1, "p": 0},
+            note(29000, MAGE, shadron.REALM_KEY, "notworth"),
         ]))
         cls.tenebron = load(cls.folder.name, "615_9_tenebron_1792000003.ndjson", drake_pull("tenebron", 30452, "Tenebron", [
             note(42000, MAGE, tenebron.TARGET_KEY, f"whelp {BOSS + 2}"),
@@ -189,9 +201,31 @@ class DrakePulls(unittest.TestCase):
     def test_shadron_reads_his_squad_and_burst_hold(self):
         text = printed(shadron, self.shadron)
         self.assertIn("portal squad: 2", text)
-        self.assertIn("realm calls: enter 1", text)
+        self.assertIn("realm calls: enter 2, notworth 1", text)
         self.assertIn("held 1", text)
         self.assertIn("disciple 1", text)
+
+    def test_shadron_gift_runs_from_his_cast_to_the_first_notworth(self):
+        self.assertEqual(shadron.gift_spans(self.shadron), [(17000, 29000)])
+
+    def test_shadron_use_box_is_narrow_east_and_west(self):
+        portal_x, portal_y, portal_z = shadron.PORTAL
+        self.assertFalse(shadron.in_use_box(portal_x + 6.6, portal_y, portal_z))
+        self.assertTrue(shadron.in_use_box(portal_x + 2.0, portal_y + 7.0, portal_z - 0.7))
+
+    def test_shadron_entry_walk_ends_at_the_shift_with_its_closest_stand(self):
+        walks = shadron.entry_walks(self.shadron)
+        self.assertEqual([(walk["guid"], walk["from"], walk["in"]) for walk in walks],
+                         [(MAGE, 17100, 18000), (ROGUE, 17200, None)])
+        self.assertFalse(walks[1]["closest"][3])
+
+    def test_shadron_prints_the_gift_and_the_walk_that_never_got_in(self):
+        text = printed(shadron, self.shadron)
+        self.assertIn("Gift of Twilight: up 0:17.000, down 0:29.000 (12.0 s)", text)
+        self.assertIn("squad shifted: 1 of 2, first 0:18.000, last 0:18.000", text)
+        self.assertIn("walks to the portal over 10 s or never in: 1", text)
+        self.assertIn("Shiv (melee) from 0:17.200, never in; closest 6.6 yd at +6.6 east +0.0 north, outside the use box",
+                      text)
 
     def test_tenebron_reads_his_branches(self):
         text = printed(tenebron, self.tenebron)

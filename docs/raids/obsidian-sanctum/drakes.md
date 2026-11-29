@@ -24,6 +24,7 @@ filter): no perch paths from the platform; the walkway links all three perches; 
 perch. On the bot filter (`--nav 0x09`) the path to Shadron's perch stops at
 `(3370.67, 462.40, 90.71)`, so a bot may not reach it on its own: settle it live with `.mmap path`
 with the bot selected ([pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)).
+From the walkway north of the perch, traced bots reach his portal.
 
 A solo drake's portal is its own gameobject, summoned at its perch and deleted by the drake itself,
 not the refcounted shared portal of Sartharion's fight. Its helpers spawn in phase 16 at the drake's
@@ -79,7 +80,9 @@ the damage taken (school mask 36); this one is shadow only.
   off-tank, from bots only, elected by the first tick. It enters for Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is
   worth the trip), on the portal at the perch while the drake carries 57835 or the bot carries
   57935, and leaves through the phase-16 Normal Portal there once no disciple is left, if the drake
-  has not stripped the shift first.
+  has not stripped the shift first. Both walks end on the portal itself: its use box spans 5.5 yd
+  east and west but 10 yd north and south, so a walk to its use range parked a squad 6.6 yd east of
+  it for good ([pitfall](../../engine/pitfalls.md#movement-that-silently-no-ops)).
 - Shadron's burst window is shut while 57835 is up; the others use the raid's default.
 - The main tank holds his class defensives; a tank bot the drake is on spends `NextTankDefensive`
   under 40%. A human the drake is on gets the button called instead, whatever his spec: the call keys
@@ -110,9 +113,6 @@ main tank's class defensives and mounting. A fissure dodge interrupts the bot's 
 
 ## Known gaps
 
-- No solo pull has been traced: every figure here comes from the script and navprobe.
-- The bot path filter may not reach Shadron's perch (above); the raid then fights him wherever its
-  tank can stand.
 - Tenebron's whelps come to the off-tank only through his generic tank assist, and on Shadron and
   Vesperon he has no job of his own.
 - Each drake's state erases at its fight's end, so two drakes pulled together share one state and
@@ -130,7 +130,8 @@ Shadron while 57835 is up.
 
 A solo pull writes `615_<inst>_<drake>_<epoch>.ndjson`. Readers: `tools/botobs/bosses/tenebron.py`,
 `shadron.py`, `vesperon.py <trace>`, each refusing the others' traces, with `--targets`, `--opener`,
-`--defensives`, `--deaths`, `--realm` (Shadron, Vesperon), `--burst` (Shadron) and `--summary`.
+`--defensives`, `--deaths`, `--realm` (Shadron, Vesperon), `--portal` and `--burst` (Shadron), and
+`--summary`.
 
 | key | answers |
 |---|---|
