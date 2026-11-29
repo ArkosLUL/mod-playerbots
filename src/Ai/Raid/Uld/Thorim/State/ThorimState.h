@@ -164,6 +164,7 @@ struct ThorimEncounterState
     RaidObs::ObsGuidMap<ObjectGuid> petRecalls{"thorim.petrecall"};
 
     std::unordered_map<ObjectGuid, uint32> petRecallMs;
+    std::unordered_map<ObjectGuid, uint32> petUnreachSinceMs;
 
     RaidObs::ObsGuidSet arenaAnchorArrived{"thorim.arenaarrived"};
 
@@ -201,6 +202,8 @@ void ThorimNoteDpsTarget(Player* bot, ObjectGuid target);
 void ThorimNoteMarksCleared(Player* bot);
 void ThorimNotePetRecall(Player* bot, Unit* pet);
 void ThorimNotePetOrder(Player* bot, Unit* pet);
+uint32 ThorimTrackPetUnreachable(Player* bot, Unit* pet, bool flagged);
+void ThorimNotePetUnreachRecall(Player* bot, Unit* mob);
 void ThorimNoteSlowDispel(Player* healer, Player* walker);
 
 bool ThorimFollowMasterStripped(Player const* bot);

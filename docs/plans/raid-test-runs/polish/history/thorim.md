@@ -4626,3 +4626,70 @@ body (pass 2 of the step drops the camp; 16 deaths before the first tank death);
 **Questions:** none new; R52 Q1 stands.
 
 **Shared code touched:** none (Thorim Frost Nova and stands jobs, the Thorim reader and its test, the boss doc).
+
+## Round 54 (window 82 job 2: build cf8f4be34 with R53; window 81 job 3: build 67df0b13c, R52 code)
+
+**Data:** `window82-thorim-25n-job2.md` (session scratchpad `window82/window82/`) and `window81-thorim.md`
+(`window81/window81/`), with w80's 30 as a second R52 baseline: all 90 traces through every reader section. Scratch
+in the session scratchpad `thorim_r54/`: the race by composition, tank cooldowns and externals, tank intake by 20 s,
+first tank deaths' last 3 s, camp roots by cause, Frost Nova deaths. Between w81 and w82 only R53 changed Thorim.
+
+**Stop rules:** hard-mode kills (`thorim.py` latch) w82 A 6, B 0, C 2, w81 A 8, B 2, C 4; not polished. Not stuck:
+R53 and this round pick the race, a plan change, asked as Q1.
+
+**Per pull** (w82, hard unless noted; outcome, deaths, first tank death, a wipe's end health): A uld1 kill 4 (none),
+uld4 wipe 32 (+136, 1.1%), uld7 kill 2 (+155), uld10 kill 5 (none), uld13 wipe 33 (+168, under 0.1%), uld16 kill 3
+(+167), uld19 wipe 33 (+167, 4.4%), uld22 wipe 32 (+182, 10.2%), uld25 kill 3 (+136), uld28 kill 0 (none). B uld2
+wipe 30 (+119, 21.4%), uld5 wipe 30 (+122, 23.7%), uld8 wipe 27 (+169, 3.4%), uld11 wipe 31 (+178, 1.5%), uld14 wipe
+31 (+136, 3.0%), uld17 wipe 30 (+173, 1.2%), uld20 wipe 30 (+156, 2.3%), uld23 wipe 30 (+175, 2.1%), uld26 wipe 30
+(+180, 3.2%), uld29 wipe 30 (+151, 15.0%). C uld3 and uld6 normal kills 2 and 1, uld9 wipe 31 (+115, 25.2%), uld12
+wipe 32 (+154, 28.2%), uld15 wipe 32 (+118, 28.1%), uld18 wipe 31 (+113, 4.5%), uld21 wipe 30 (+118, 26.8%), uld24
+wipe 32 (+183, 4.5%), uld27 kill 8 (+198), uld30 kill 6 (+167). Deaths: Thorim melee 448, Chain Lightning 54,
+Lightning Charge 49, Strike 29, Volley 20, Frostbolt 14, Frost Nova 10, Blizzard 10; phase 1 Runic Smash 3, Honor
+Guard 3, Smash 2, Cleave 2. Before the first tank death: Chain Lightning 21, Lightning Charge 11, Frost Nova 7, his
+melee on non-tanks 6, Frostbolt 6, Volley 5 (a pull: A 2.6, B 0.7, C 3.0; w80 and w81 1.1-1.7, 1.1-1.8, 2.5-2.8).
+
+**R53 verdict** (`--frostnova`, before the first tank death, w80 / w81 → w82 over 28 / 27 → 28 hard pulls): steppers
+still 2.5 s on 93 / 97 → 4, rooted 45 / 46 → 4; camp roots 86 / 84 → 41; cone hits on rooted camp bots 10 / 2 → 3;
+nova cast breaks 85 / 92 → 10. Held. **No cost to B seen:** its raid damage over +0-60 / 60-120 / 120-150 s 138.8 /
+132.4 / 150.7k/s against 132.9 / 129.0 / 144.5k (w80 + w81), his health at +180 s 10.1% against 16.3%, deaths before
+the first tank death 0.7 a pull against 1.1 / 1.8, first tank death p50 +163 against +156 s, healer mana at +120 s
+31% against 19%; its 0 kills are 7 wipes at 1.2-3.4%. Frost Nova deaths rose (3, 1 → 10: ring melee 4 and a tank,
+whom the user's rule keeps in place, and 5 camp), none from a short step (below).
+
+**Failure picked: the race (rank 1), a plan change (Q1).** Raid damage over the first 120 s is A 133, B 133-139, C
+127k/s; his health at +180 s p50 A 9.5, B 10.1, C 14.6%; kills land at +185-216 s. Both tanks' intake and their
+healing plus absorbs stay level up to the first tank death (+140-160 s: 11-12k/s each way); the 73 first tank deaths
+(w80-82) took p50 59-63k in their last 3 s against 46-47k health, his melee 72-77%, the strike 9-12%, and had a long
+cooldown up twice (Survival Instincts 1, Pain Suppression 1; Hand of Sacrifice or Divine Guardian 16). In 83 hard
+pulls: Survival Instincts 52, p50 +73 s, 2 from +126 s; Shield Wall 34, p50 +102 s; Last Stand 29, p50 +135 s; Pain
+Suppression on a tank 27, from `PartyMemberToProtect` (`PartyMemberToHeal.cpp:203`, a tank at 10% or less);
+Guardian Spirit 11. B's healers reach +180 s at 7% mana (A 26, C 35). No bug: the class triggers spend them as
+written, by the user's choice.
+
+**Second, independent and small: the camp's Blizzard escape walks into Sif's Frost Nova**, after R53 the largest
+cause of camp roots before the first tank death: 18 of w82's 41 (w80 18 of 86, w81 4 of 84). uld2 (`603_30`): Sif
+lands +112.3 at (2133, −242); Uldyae, 3.4 yd off her, steps at +112.7 toward (2124.6, −228.4), 16.0 yd off; at
++113.9 a zone takes over (`thorim sif blizzard action`, forced) and walks her to points 8.2, 9.5, 10.2 and 3.9 yd off
+Sif; the nova roots and kills her at +117.4, 7.9 yd off. uld9 (`603_38`) Ulddau the same from +113.7. Cause:
+`ThorimCampBlizzardEscape` (`ThorimCamp.cpp:473`) searches only the zones (11 yd), the 32 yd cap and the lit cone.
+The other camp nova deaths: uld16 Uldkap's step re-search found nothing when the +16 s orb lit (`none` at +11.5) and
+she walked back in; uld9 Ulddac crossed her radius arriving from the balcony; uld27 Ulecad stepped from 4.3 yd under
+a Frostbolt slow.
+
+**Classification:** bug (the user's 2026-11-27 rule puts the camp 16+ yd off her before her Frost Nova).
+
+**Fix** (Thorim files only): while her nova is pending and the bot is unrooted, `ThorimCampBlizzardEscape` searches
+first with her 16 yd circle added, else the zones only. Reader `--frostnova` counts camp roots after an accepted
+Blizzard step ending inside 16 yd of her between the landing and the root, with a test; boss doc § Hard mode,
+§ Known gaps and § What a trace answers. 10 and 25, hard mode only (no Sif in normal); a real player is never moved.
+
+**Next window should show** (`--frostnova`, before the first tank death): roots after a Blizzard step inside 16 yd
+near 0 (18 in 28); camp roots near 1.0 a pull (1.5); camp Frost Nova deaths down (5); Blizzard deaths not up (10).
+
+**Seen, not picked:** ring melee killed by the +8.4 s landing's nova at 29-54% health (uld4 two, uld19); the nova
+step's re-search failing under a fresh lit cone (uld16); B's healer mana.
+
+**Questions:** Q1 (State § Open questions): survival cooldowns on a schedule from the ~+126 s strike; recommended yes.
+
+**Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).

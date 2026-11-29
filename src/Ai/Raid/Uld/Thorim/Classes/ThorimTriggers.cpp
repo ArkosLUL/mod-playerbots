@@ -65,7 +65,8 @@ bool ThorimFrostAuraTrigger::IsActive()
 bool ThorimPetLeashTrigger::IsActive()
 {
     std::vector<Unit*> pets;
-    return ThorimStrayPets(botAI, bot, pets) || ThorimPetsOffRingSlot(botAI, bot, pets);
+    return ThorimUnreachablePets(botAI, bot, pets) || ThorimStrayPets(botAI, bot, pets) ||
+           ThorimPetsOffRingSlot(botAI, bot, pets);
 }
 
 bool ThorimChargedOrbTrigger::IsActive()

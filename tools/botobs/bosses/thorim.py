@@ -100,6 +100,11 @@
                                  a target for 3 s or more: how long, how far from him, at what compass bearing and
                                  height off him, after which accepted move; then the bot-seconds by role, the
                                  `thorim giant sight step action` moves and the `thorim giant sight hold` vetoes
+    thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
+                                 taking damage, its cannot-reach evade: from its last loss to the end, when it was
+                                 full, whom it was on (a pet or the role) and how far off, the living bots within
+                                 40 yd without a target (p50), the `thorim.petunreach` recalls naming it; then the
+                                 totals, those on pets, and every such recall
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
                                  autocasts the bots turned on or off (`raid.guardiantaunt`); each phase 2 stretch
                                  Thorim's victim was a pet or guardian: how long after its own Twin Howl (its 6 s
@@ -256,6 +261,12 @@ GAUNTLET_SQUAD = "2"
 GIANT_IDLE_MS = 3000
 GIANT_SIGHT_STEP = "thorim giant sight step action"
 GIANT_SIGHT_HOLD = "thorim giant sight hold"
+EVADE_FULL_HP = 99.95
+EVADE_HURT_HP = 99.5
+EVADE_MIN_MS = 2000
+EVADE_NEAR = 40.0
+EVADE_RECALL_SLACK_MS = 1000
+PET_UNREACH = "thorim.petunreach"
 CAST_BREAK = "thorim.castbreak"
 REACT_LATE_MS = 800
 SNAPSHOT_MS = 250
@@ -3155,6 +3166,74 @@ def show_giantsight(trace: Trace) -> None:
           f"`{GIANT_SIGHT_STEP}` moves {steps}, `{GIANT_SIGHT_HOLD}` vetoes {holds}")
 
 
+def evade_stretches(trace: Trace, end: int) -> list[dict]:
+    seen: dict = {}
+    stretches = []
+
+    def close(mob):
+        stretch = mob.pop("open", None)
+        if stretch and stretch["to"] - stretch["from"] >= EVADE_MIN_MS:
+            stretches.append(stretch)
+
+    for snap in frames(trace):
+        if snap["t"] > end:
+            break
+        rows = {row[0]: row for row in snap.get("u", [])}
+        for guid, row in rows.items():
+            if is_player(guid) or guid in trace.owners or len(row) < 8:
+                continue
+            mob = seen.setdefault(guid, {"low": row[5], "hp": row[5], "drop": snap["t"]})
+            if row[5] < mob["hp"]:
+                mob["drop"] = snap["t"]
+            mob["low"], mob["hp"] = min(mob["low"], row[5]), row[5]
+            victim = row[7]
+            if row[5] < EVADE_FULL_HP or not victim or mob["low"] >= EVADE_HURT_HP:
+                close(mob)
+                continue
+            stretch = mob.setdefault("open", {"g": guid, "from": mob["drop"], "full": snap["t"],
+                                              "victims": collections.Counter(), "gaps": [], "idle": []})
+            stretch["to"] = snap["t"]
+            stretch["victims"][victim] += 1
+            if victim in rows:
+                stretch["gaps"].append(dist2(row[1:3], rows[victim][1:3]))
+            stretch["idle"].append(sum(1 for bot in trace.roles if bot in rows and len(rows[bot]) > 7
+                                       and rows[bot][5] > 0 and not rows[bot][7]
+                                       and dist2(row[1:3], rows[bot][1:3]) <= EVADE_NEAR))
+    for mob in seen.values():
+        close(mob)
+    return sorted(stretches, key=lambda stretch: stretch["from"])
+
+
+def show_evade(trace: Trace) -> None:
+    print("EVADES")
+    if not mine(trace):
+        return
+    snaps = frames(trace)
+    if not snaps:
+        print("  no snapshots")
+        return
+    start = phase2_start(trace)
+    stretches = evade_stretches(trace, start if start is not None else snaps[-1]["t"])
+    recalls = notes(trace, PET_UNREACH)
+    on_pets = []
+    for stretch in stretches:
+        victim = stretch["victims"].most_common(1)[0][0]
+        if victim in trace.owners:
+            on_pets.append(stretch)
+        kind = "pet" if victim in trace.owners else trace.role(victim)
+        sent = sum(1 for note in recalls if str(note.get("txt")) == str(stretch["g"])
+                   and stretch["from"] <= note["t"] <= stretch["to"] + EVADE_RECALL_SLACK_MS)
+        print(f"  {clock(stretch['from'])}-{clock(stretch['to'])} {trace.name(stretch['g'])} "
+              f"{(stretch['to'] - stretch['from']) / 1000.0:.1f} s, full from {clock(stretch['full'])}, on "
+              f"{trace.name(victim)} ({kind}) {yd(quantile(stretch['gaps'], .5))} yd off; bots within "
+              f"{EVADE_NEAR:.0f} yd without a target p50 {quantile(stretch['idle'], .5)}; `{PET_UNREACH}` recalls "
+              f"{sent}")
+    seconds = sum(stretch["to"] - stretch["from"] for stretch in stretches) / 1000.0
+    pet_seconds = sum(stretch["to"] - stretch["from"] for stretch in on_pets) / 1000.0
+    print(f"  all: stretches {len(stretches)}, {seconds:.1f} s (on pets {len(on_pets)}, {pet_seconds:.1f} s); "
+          f"`{PET_UNREACH}` recalls {len(recalls)}")
+
+
 def rows_before(trace: Trace, when: int) -> dict:
     last = None
     for snap in frames(trace):
@@ -3263,6 +3342,8 @@ SECTIONS = (
      "Dominion's 150 s", show_gauntlet),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "
      "stood off him and the move that put them there, and the sight steps and set-behind holds", show_giantsight),
+    ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
+     "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
      "Thorim spent on a pet or guardian: how long after its Twin Howl, how long until a tank held him again, and "
      "the players he hit on the way", show_pettaunts),

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "CharmInfo.h"
+#include "Creature.h"
 #include "MotionMaster.h"
 #include "PetDefines.h"
 #include "Player.h"
@@ -104,6 +105,61 @@ void ThorimRecallPet(Player* bot, Unit* pet)
     charmInfo->SetIsCommandFollow(true);
     charmInfo->SetIsFollowing(false);
     charmInfo->RemoveStayPosition();
+}
+
+Unit* ThorimPetUnreachableBy(Unit* pet)
+{
+    if (!pet || !pet->IsAlive())
+        return nullptr;
+
+    for (Unit* attacker : pet->getAttackers())
+    {
+        Creature* mob = attacker ? attacker->ToCreature() : nullptr;
+        if (mob && mob->IsAlive() && mob->IsInCombat() && mob->GetVictim() == pet && mob->GetCannotReachTarget())
+            return mob;
+    }
+
+    return nullptr;
+}
+
+bool ThorimUnreachablePets(PlayerbotAI* botAI, Player* bot, std::vector<Unit*>& out)
+{
+    out.clear();
+
+    if (!botAI || !bot || !ThorimSplitActive(botAI))
+        return false;
+
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state)
+        return false;
+
+    for (Unit* pet : bot->m_Controlled)
+    {
+        if (!pet || pet->IsTotem() || (!pet->IsPet() && !pet->IsGuardian()))
+            continue;
+
+        if (!pet->IsInWorld() || pet->GetMapId() != bot->GetMapId())
+            continue;
+
+        bool const flagged = ThorimPetUnreachableBy(pet) != nullptr;
+        if (ThorimTrackPetUnreachable(bot, pet, flagged) < ULDUAR_THORIM_UNREACH_GRACE_MS)
+            continue;
+
+        auto const sent = state->petRecallMs.find(pet->GetGUID());
+        if (sent != state->petRecallMs.end() &&
+            GetMSTimeDiffToNow(sent->second) < ULDUAR_THORIM_PET_RECALL_INTERVAL_MS)
+            continue;
+
+        out.push_back(pet);
+    }
+
+    return !out.empty();
+}
+
+void ThorimRecallUnreachablePet(Player* bot, Unit* pet)
+{
+    ThorimNotePetUnreachRecall(bot, ThorimPetUnreachableBy(pet));
+    ThorimRecallPet(bot, pet);
 }
 
 namespace

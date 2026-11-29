@@ -152,6 +152,28 @@ void ThorimNotePetOrder(Player* bot, Unit* pet)
         state->petRecallMs[pet->GetGUID()] = getMSTime();
 }
 
+uint32 ThorimTrackPetUnreachable(Player* bot, Unit* pet, bool flagged)
+{
+    ThorimEncounterState* state = bot && pet ? thorimStates.Find(bot->GetInstanceId()) : nullptr;
+    if (!state)
+        return 0;
+
+    if (!flagged)
+    {
+        state->petUnreachSinceMs.erase(pet->GetGUID());
+        return 0;
+    }
+
+    auto const [since, fresh] = state->petUnreachSinceMs.try_emplace(pet->GetGUID(), getMSTime());
+    return fresh ? 0 : GetMSTimeDiffToNow(since->second);
+}
+
+void ThorimNotePetUnreachRecall(Player* bot, Unit* mob)
+{
+    if (bot && mob)
+        RaidObs::Note(bot, "thorim.petunreach", RaidObs::DescribeAssignment(mob->GetGUID()));
+}
+
 void ThorimNoteSlowDispel(Player* healer, Player* walker)
 {
     ThorimEncounterState* state = healer && walker ? thorimStates.Find(healer->GetInstanceId()) : nullptr;
@@ -227,6 +249,7 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     Unassign(state.balconyHoldSlots);
     Unassign(state.openingReleased);
     state.petRecallMs.clear();
+    state.petUnreachSinceMs.clear();
 
     state.resetDone.clear();
     for (ObjectGuid guid : state.followMasterStripped)

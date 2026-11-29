@@ -1338,6 +1338,16 @@ so the recall holds it only for the walk home; with no `CharmInfo` the stop and 
 recall. `ThorimPetLeashAction` is no `MovementAction`, since it moves the pet: the movement guards and
 leash exemption lists have no business with it.
 
+**A pet that a mob's [cannot-reach flag](../../engine/raid-mechanics-lessons.md#range-and-reach) holds
+makes the mob untouchable**: standing still in its reach, the pet never makes it re-path, so every hit
+and taunt evades and it regenerates to full. In window 84 an Iron Ring Guard sat 2.5 yd off a demo
+warlock's Felguard for 21 and 28 s with 10-11 corridor bots targetless, and both pulls lost hard mode. So
+during the split, once a creature on a bot's pet has held any such flag for
+`ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
+recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
+chase dispatches and the flag clears. Nothing answers a phase 1 flag on a bot (an Iron Honor Guard 14 s
+on a melee, the Giant 10 s, once each in 130 pulls).
+
 **Pets are fine here, do not re-audit.** 87-93% in range of their own target, 2-6% orphan targets, no
 deaths, no geometry clipping ("through textures" does not reproduce: the largest steps are 8-13 yd of
 snapshot jitter and one Shadowfiend Shadowcrawl). Pet Growl is a non-issue: 102 casts, hostiles aimed at
@@ -1735,7 +1745,8 @@ held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step hel
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
 first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
 `thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
-(a guardian's taunt autocast toggled) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
+(a guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off) and
+`thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
 cast row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit
 nobody:
 
@@ -1849,6 +1860,10 @@ nobody:
 - `--giantsight`: from the Giant's engage to his death, each gauntlet damage dealer alive without a target
   3 s or more: how long, yards, compass bearing and height off him, the accepted move before; then the
   bot-seconds by role, the sight step's moves and the sight hold's vetoes.
+- `--evade`: before phase 2, each mob back at full health on a victim for 2 s or more after taking damage:
+  from its last loss, when full, its victim (a pet or the role) and distance, the living bots within 40 yd
+  without a target (p50), the `thorim.petunreach` recalls naming it; then the totals, those on pets, and all
+  recalls. Acolytes and Evokers heal, so with one alive nearby a stretch proves no evade.
 - `--pettaunts`: Twin Howl casts before and after phase 2's start and the `raid.guardiantaunt` toggles;
   each phase 2 stretch his victim was a pet or guardian: seconds after its own Twin Howl within 6 s, until
   a tank held him again, the players he hit in between.
