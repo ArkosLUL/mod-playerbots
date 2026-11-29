@@ -1523,10 +1523,11 @@ The cleanest, all 19 DPS alive to +120 s and every strike swapped in 0.1-0.3 s, 
 when the first tank fell at +134.9 s: a kill by then needs ~0.74 %/s, about 1.5x.
 
 **A human tank holding him in phase 2 is called**
-([calls to human tanks](../README.md#calls-to-human-tanks)): once per hold turn in a
-[late hold](#late-holds)'s first 5 s, for the cooldown a bot taker would open on, and under 50% at any
-stack count for his weakest ready one, never while he carries Unbalancing Strike (a bot takes him next). A
-bot's hold counts as a turn too, so a human taking him back after a bot starts a new one.
+([calls to human tanks](../README.md#calls-to-human-tanks)): in the first 5 s of a turn begun at 8+
+stacks, once, for the cooldown a bot taker would open on ([late holds](#late-holds)), and under 50% at
+any stack count for his weakest ready one, never while he carries Unbalancing Strike (a bot takes him
+next). A turn starts whenever he becomes Thorim's victim, whatever `IsTank` reads, so taking him back
+after a bot starts a new one.
 
 **So the tanks die to a spike, not a drain.** Over 83 ilvl 226 hard-mode pulls, the 73 first tank deaths
 took p50 59-63k in their last 3 s against 46-47k health (his melee 72-77%, the strike 9-12%), while intake
@@ -1914,8 +1915,8 @@ nobody:
   taker's health, its first of the six cooldowns from 0.5 s before to 5 s after, the first of the four
   externals on it before the next take (else the `thorim.external` healer elected then), its death in the
   hold; then totals, the `thorim.holdcd` openings with `none` ready, and the six by tanks and the four by
-  healers (with the target's role) spent in phase 2 outside the late holds. Old traces read all but the
-  probes.
+  healers (with the target's role) spent in phase 2 outside the late holds, with two tanks up and with
+  fewer. Old traces read all but the probes.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

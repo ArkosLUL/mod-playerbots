@@ -105,7 +105,8 @@
                                  Fortitude or Vampiric Blood in the first 5 s, the Pain Suppression, Guardian Spirit,
                                  Hand of Sacrifice or Lay on Hands put on it before the next take (else the healer
                                  `thorim.external` elected for it), and whether it died holding; then the totals, the openings `thorim.holdcd` found nothing ready for, and
-                                 those cooldowns and the healers' externals spent in phase 2 outside the late holds
+                                 those cooldowns and the healers' externals spent in phase 2 outside the late holds,
+                                 with two tanks up and with fewer
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --giantsight from the Rune Giant's engage to his death, each gauntlet damage dealer alive without
@@ -3130,16 +3131,21 @@ def show_lateholds(trace: Trace) -> None:
     given = {id(hold["external"]) for hold in holds if hold["late"] and hold["external"]}
     tanks = tanks_of(trace)
     healers = {guid for guid, role in trace.roles.items() if role == "heal"}
-    spent = collections.Counter()
+    paired = [(snap["t"], sum(1 for row in snap.get("u", []) if row[0] in tanks and (row[5] or 0) > 0) >= 2)
+              for snap in frames(trace) if snap["t"] >= start]
+    stamps = [t for t, _ in paired]
+    spent = {True: collections.Counter(), False: collections.Counter()}
     for rec in trace.of("cast"):
         if rec["t"] < start or rec.get("tr"):
             continue
+        pair = bool(paired) and paired[max(bisect.bisect_right(stamps, rec["t"]) - 1, 0)][1]
         if rec.get("s") in tanks and rec.get("sp") in HOLD_COOLDOWNS and id(rec) not in used:
-            spent[f"{HOLD_COOLDOWNS[rec['sp']]} by a tank"] += 1
+            spent[pair][f"{HOLD_COOLDOWNS[rec['sp']]} by a tank"] += 1
         elif rec.get("s") in healers and rec.get("sp") in HOLD_EXTERNALS and id(rec) not in given:
-            spent[f"{HOLD_EXTERNALS[rec['sp']]} on a {trace.role(rec.get('tgt'))}"] += 1
-    listed = ", ".join(f"{name} {n}" for name, n in spent.most_common()) or "none"
-    print(f"  phase 2 outside the late holds: {listed}")
+            spent[pair][f"{HOLD_EXTERNALS[rec['sp']]} on a {trace.role(rec.get('tgt'))}"] += 1
+    listed = {pair: ", ".join(f"{name} {n}" for name, n in counts.most_common()) or "none"
+              for pair, counts in spent.items()}
+    print(f"  phase 2 outside the late holds with two tanks up: {listed[True]}; with fewer: {listed[False]}")
 
 
 def holder_cast_text(reads: list[dict]) -> str:
@@ -3557,8 +3563,8 @@ SECTIONS = (
     ("takes", "each tank taunt on him in phase 2: strike swap, pickup or class taunt, the taker's health and time "
      "since its death, the holder's strike, how long the taker lived, and the swaps held for health", show_takes),
     ("lateholds", "each tank-to-tank take from 8 Lightning Charge stacks: the taker's opening cooldown, the healer "
-     "external on it during the hold, whether it died holding, and the cooldowns and externals spent outside them",
-     show_lateholds),
+     "external on it during the hold, whether it died holding, and the cooldowns and externals spent outside them, "
+     "with two tanks up and with fewer", show_lateholds),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "

@@ -1463,7 +1463,18 @@ class LateHolds(unittest.TestCase):
         text = printed(thorim.show_lateholds, load(late_hold_pull()))
         self.assertIn("late holds 1 from 8 stacks, opened with a cooldown 1, an external 1, holder dead in its hold 0; "
                       "no thorim.holdcd probe", text)
-        self.assertIn("phase 2 outside the late holds: Shield Wall by a tank 1, Guardian Spirit on a ranged 1", text)
+        self.assertIn("phase 2 outside the late holds with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a "
+                      "ranged 1; with fewer: none", text)
+
+    def test_what_went_outside_them_with_a_tank_down(self):
+        records = late_hold_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 37000:
+                rec["u"] = [row[:5] + [0] + row[6:] if row[0] == TANK_A else row for row in rec["u"]]
+        records.append({"t": 38000, "e": "cast", "s": TANK_B, "sp": 48792, "tgt": TANK_B})
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a ranged 1; with fewer: "
+                      "Icebound Fortitude by a tank 1", text)
 
     def test_the_holder_dying_and_the_probe(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull(probe=True, holder_dies=True)))

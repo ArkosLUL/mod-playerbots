@@ -184,8 +184,9 @@ past 20 s (a missed strike leaves one 40 s hold: uld22 `603_23`, the paladin +12
 - `thorim late hold cooldown hold` (Tank) and `thorim late hold external hold` (Heal) block the class nodes for the
   six and the four (`pain suppression`, `… on party`, `guardian spirit on party`, `hand of sacrifice on party`,
   `lay on hands`, `… on party`) while `holdPair`.
-- A human holder gets the external; his turn call moves from 6 stacks to the late hold's first 5 s and names the
-  same pick (`ThorimLateHoldOpenerFor`), `ULDUAR_THORIM_HUMAN_CALL_STACKS` gone.
+- A human holder gets the external; his turn call moves from 6 stacks to the first 5 s of a turn of his begun at
+  8+ stacks (keyed on the victim, never `IsTank`: review fix) and names the same pick (`ThorimLateHoldOpenerFor`),
+  `ULDUAR_THORIM_HUMAN_CALL_STACKS` gone.
 - Reader `--lateholds` (per late hold: taker, health, stacks, opener, external or electee, death; totals; the six and
   four spent outside them) with tests, its totals in `--phase2`/`--summary`; boss doc § Late holds (new), § Known
   gaps, § What a trace answers; `docs/raids/README.md` § Calls to human tanks.

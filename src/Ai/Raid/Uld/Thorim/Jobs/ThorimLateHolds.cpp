@@ -304,9 +304,9 @@ bool CastThorimLateHoldCooldown(PlayerbotAI* botAI, std::vector<uint32> const& s
     return false;
 }
 
-uint32 ThorimLateHoldOpenerFor(ThorimEncounterState const& state, Player* tank)
+uint32 ThorimLateHoldOpenerFor(Player* tank)
 {
-    if (!tank || !OpeningHold(state, tank))
+    if (!tank)
         return 0;
 
     for (ThorimHoldCooldown const& row : HOLD_COOLDOWNS)

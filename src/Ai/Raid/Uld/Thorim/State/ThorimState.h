@@ -83,6 +83,8 @@ struct ThorimEncounterState
 
     ObjectGuid humanCallHolder;
     bool humanCallTurnDone = false;
+    uint32 humanCallTurnMs = 0;
+    bool humanCallTurnLate = false;
     uint32 humanCallScanMs = 0;
 
     struct RingSlot

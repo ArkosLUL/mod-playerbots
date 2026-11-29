@@ -34,7 +34,7 @@ std::vector<std::string> ThorimLateHoldExternalNames();
 
 std::vector<uint32> ThorimLateHoldCooldowns(PlayerbotAI* botAI, Player* bot);
 bool CastThorimLateHoldCooldown(PlayerbotAI* botAI, std::vector<uint32> const& spellIds);
-uint32 ThorimLateHoldOpenerFor(ThorimEncounterState const& state, Player* tank);
+uint32 ThorimLateHoldOpenerFor(Player* tank);
 
 Player* ThorimLateHoldExternalTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);
 bool CastThorimLateHoldExternal(PlayerbotAI* botAI, Player* holder, char const* spell);
