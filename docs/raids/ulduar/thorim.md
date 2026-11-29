@@ -1215,9 +1215,9 @@ within 16 yd of each landing.
   0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,
   and `ThorimReleaseRetargetedCampWalk` clears its booking as under a lit orb. A bot still inside 16 yd
   walks until within 0.5 yd of its step (`ThorimFrostNovaStepShort`): the camp's arrival test,
-  `GetDistance` ≤ 1.0, nets the bot's 1.5 yd reach, so a step under 2.5 yd never walked, and over 54
-  hard-mode pulls half the camp roots before the first tank death (81 of 162) fell on bots it held
-  14-15.7 yd off her.
+  `GetDistance` ≤ 1.0, nets the bot's 1.5 yd reach, so a step under 2.5 yd never walked: before the
+  first tank death in 54 hard-mode pulls, such bots 13.5-15.7 yd off her took 81 of the 162 roots on
+  camp bots within 16 yd of her.
 - **The walk back** waits for Chain Lightning: Sif's +34 s landing frees the camp at ~+40.4 s, the chain
   lands at ~+42 s, and in window 66 it hit 13 bots still walking back, 9 dead, before the first tank death
   (window 65: 3, none).

@@ -164,7 +164,8 @@ count down; R52 is worth at most a pull or two.
 the corridor squad's walk, the deaths before the first tank death, and the stack ramp itself (R45 Q1's bear swap
 waits on a first death by ~+120 s; p50 ~+155). **Second, independent and small: camp Frost Nova steps that never
 walk.** `--frostnova` (new count), 54 hard pulls before the first tank death: 1326 steppers, 172 still 2.5 s after
-their step note, 81 of them rooted, half of the 162 camp roots; 20 cone hits on rooted camp bots, 10 dead.
+their step note, 81 of them rooted, half of the 162 roots on camp bots within 16 yd of her (171 camp roots in
+all); 20 cone hits on rooted camp bots, 10 dead.
 
 **Root cause.** w79b uld2 (`603_61`), Sif lands at +111.9 at (2123, −264): Uldyah stands 15.3 yd off her, `thorim.novastep`
 `step` at +112.2, then casts Arcane Power and Arcane Blast (+112.5, +115.0; the +114.4 one broken by `thorim.novabreak`),
@@ -172,9 +173,10 @@ walks only for the +116 orb's shelter at +116.5, is rooted at +116.8 14.9 yd off
 `ThorimFrostNovaClearSpot` returns the nearest point 16 yd off her, 0.7 yd away; `IsThorimPhase2WalkDue`
 (`ThorimStands.cpp:199`) takes `GetDistance(spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE` (1.0) as arrived, and
 `WorldObject::GetDistance(Position)` subtracts the bot's 1.5 yd reach, so a step under 2.5 yd never walks. The root is
-`WorldObjectSpellAreaTargetCheck`'s exact 3D 15 yd. Rooted non-walkers stood 14.0-15.2 yd off her at the landing
-(p50 14.6), the unrooted ones 15-16. The +116 orb is the one Frost Nova overlaps: 10 of the 22 Lightning Charge deaths
-before the first tank death came at its +121 cone.
+`WorldObjectSpellAreaTargetCheck`'s exact 3D 15 yd. Rooted non-walkers stood 13.5-15.7 yd off her at the landing
+(p50 14.6, one at 11.5), the unrooted ones mostly 15-16 (69 of 91). Steppers 13.5+ yd off her stood still in 170
+of 320, those under 13.5 in 2 of 1006. The +116 orb is the one Frost Nova overlaps: 10 of the 22 Lightning
+Charge deaths before the first tank death came at its +121 cone.
 
 **Classification:** bug (the user's 2026-11-27 rule walks the camp to 16+ yd before her Frost Nova).
 
