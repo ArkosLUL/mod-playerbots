@@ -85,6 +85,7 @@ inline constexpr uint32 ANUBARAK_FOCUS_STACKS = 6;
 inline constexpr uint32 ANUBARAK_SIDE_DEFENSIVE_STACKS = 5;
 inline constexpr float ANUBARAK_SIDE_DEFENSIVE_PCT = 50.0f;
 inline constexpr float ANUBARAK_SIDE_EARLY_WAVE_KEEP_PCT = 35.0f;
+inline constexpr uint32 ANUBARAK_SIDE_SWARM_KEEP_WAVES = 2;
 inline constexpr uint32 ANUBARAK_SIDE_DEFENSIVE_KEEP_COOLDOWN_MS = 120000;
 inline constexpr float ANUBARAK_BATTLE_RES_REACH = 28.0f;
 inline constexpr float ANUBARAK_LEAD_REACH = 25.0f;

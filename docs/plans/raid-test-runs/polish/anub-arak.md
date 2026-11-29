@@ -58,7 +58,8 @@ His health at the 7:07.5 wave matched the kills' (pools 2-19%, CT 9.4, CU
 first phase 3 side tank death came 107-139 s in or never, 20 of 23 wipes'
 under 95 s, and the cascade follows. First phase 3 side tank
 deaths by wave after `Swarm` (before / first / second / later): window 78 1 /
-7 / 32 / 10, window 75 7 / 17 / 21 / 7. By wave count, not clock: window
+7 / 32 / 10 (all 69 pulls on its build 8 / 26 / 63 / 17), window 75 7 / 17 /
+21 / 7. By wave count, not clock: window
 78's second is 6:22.5 in the 17 pulls in phase 3 before 5:37.5 (20 of 31),
 7:07.5 in the 10 after (12 of 19). The main tank died first in 9 of 26.
 
@@ -70,8 +71,9 @@ deaths by wave after `Swarm` (before / first / second / later): window 78 1 /
 | B | 0 / 0 | 8 phase 3 wipes; toc2, toc14 before it (side merge) |
 | C | 0 / 1 (toc21 10) | 8 phase 3 wipes; toc6 before it (carried wave) |
 
-Window 75 (r22's second build) A 3/4, B 0/1, C 1/2 clean/kills; kills A 2-4,
-B 0-1, C 0-2 for eight builds.
+All 69 pulls on 1bab554cb (job2 + job4 reports): clean/kills/pulls A 5/9/21,
+B 0/0/23, C 0/1/25. Window 75 (r22's second build) A 3/4, B 0/1, C 1/2
+clean/kills; kills A 2-4, B 0-1, C 0-2 for eight builds.
 
 **Open failures, ranked.**
 
@@ -79,11 +81,14 @@ B 0-1, C 0-2 for eight builds.
    second wave after `Swarm`, the long defensives spent on its first (32 of 50
    first deaths; 36 of 47 long casts before the second landing at 35-50%,
    `--tanks`). CT and CU, in phase 3 after 5:37.5, spent Bulwark's Divine
-   Protection under their first (6:22.5) at 51% and 72%. Q17.
+   Protection under their first (6:22.5) at 51% and 72%. Q17 (a) built r26.
 2. Side tanks under the late wave or in the submerge (picked r17, r18, r22;
    stuck r23; Q16 (a) built r24, kept): 10 (window 75 13), none with the last
    spent on the early wave (9). Cost: a 120 s button spent on the late wave
-   is cooling at the next early wave (toc9 C's DK).
+   is cooling at the next early wave (toc9 C's DK). Watch C (69 pulls): 37
+   side tank deaths before phase 3 in 25 pulls (A 4 in 21, B 11 in 23), 19
+   under an early wave, 21 with the last long one spent on a late wave; 5 of
+   7 pre-phase 3 wipes. One build: no regression called.
 3. Side merge (new): toc14, toc15 wiped with both sides' burrowers within 12
    yd (P1b 101 of 241, P1c 71 of 109 samples). toc15: side 0's tank took its
    pair off a healer 30 yd from its spot, beside side 1's, and its walk back
@@ -127,6 +132,8 @@ B 0-1, C 0-2 for eight builds.
 - r24 (Q16 a): heroic side tanks keep 120 s+ defensives at 35%+ in a phase 1
   until its late wave lands (`kept early`), class nodes blocked alike.
   Verdict r25: works; early casts 92 to 27, none at 35%+; kept.
+- r26 (Q17 a, one build): the same 35% line in `Swarm` until its second wave
+  lands (`swarmWave`, `kept swarm`). Verdict due.
 
 **Ideas rejected.**
 
@@ -170,112 +177,68 @@ keep 120 s+ defensives at 50%+ through phase 3 too. Q16 (a) (2026-11-29, built
 r24, one build, keep only if it helps): heroic side tanks keep them through
 each phase 1's early wave unless under 35%; kept r25.
 
-Q17 (a) (2026-11-29, yes, a stuck waiver inside Q9's span, one build): in phase 3 heroic side tanks keep
-their 120 s+ defensives at 35%+ health from Leeching Swarm until its second burrower wave lands.
+Q17 (a) (2026-11-29, built r26, a stuck waiver inside Q9's span, one build):
+in phase 3 heroic side tanks keep their 120 s+ defensives at 35%+ health from
+Leeching Swarm until its second burrower wave lands.
 
 **Open questions.** None.
 
-## Round 25 (build 1bab554cb, window 78, question only)
+## Round 26 (build 1bab554cb, window 78, changed)
 
-**Data.** `window78-anub-arak-25h-job2.md` (30 valid pulls, r24's build),
-`window75-anub-arak.md` (30, baseline). `--tanks`, `--burrowers`, `--frenzy`,
-`--p3open`, `--p3waves`, `--swarm` on all 30; `--tanks` on window 75's; CT,
-CU, CV. Scratch: keep rows and vetoes before each tank death, his phase 3
-target, toc15 P1c positions.
+**Data.** `window78-anub-arak-25h-job2.md` (30 pulls, r24's build) and
+`window78-anub-arak-25h-job4.md` (39 more on it): 69 pulls, same strategy
+code. `--tanks` on all 69 (scratch sum of its phase 1 and phase 3 slot
+lines), `--summary` on all 69 for phase 3 reached, `--tanks` death rows on
+toc9 (C, `649_74`).
 
-**Deaths.** 859 in 30: burrower melee 572, his melee 133, Penetrating Cold 75,
-Leeching Swarm 31, Shadow Strike 21, Mandibles 11, Freezing Slash 8, Impale 7,
-scarab 1. Kills toc7, toc13, toc16 (A, 0, 2, 15), toc21 (C, 10). Wipes: 23 in
-phase 3 (his health at the end 1.6-17.5%: toc30 1.6, toc20 1.9, toc28 2.0,
-toc1 2.1, toc8 2.6, toc3 4.2, five at 5.9-6.3); toc2 (B) P2b 4:20, toc6 (C)
-P1c 5:29, toc14 (B) P2c 6:20. Early deaths: toc22 two melee to his melee at
-0:14-0:17, toc9 a melee to Shadow Strike at 0:33.
+**Deaths (69).** Burrower melee 1309, his melee 285, Penetrating Cold 178,
+Leeching Swarm 75, Shadow Strike 52, Freezing Slash 36, Mandibles 30, Impale
+17, scarab 4. Clean/kills A 5/9 of 21, B 0/0 of 23, C 0/1 of 25. Wipes
+before phase 3: B toc2, toc14; C toc6, toc15, toc3, toc18, toc27 (job4's
+two-pull pools). The rest wiped in phase 3.
 
-**Stop rules.** Not polished (clean A 2, B 0, C 0). Failure 1 stays stuck
-under Q9; failure 2 under Q16's waiver, now judged.
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q17's waiver lets
+this round build (a).
 
-**Previous fix (Q16 a, r24), window 75 in brackets.**
+**Previous fix.** r25 changed the reader only. Q16 (a) (r24) over all 69:
+side tank long casts on a phase 1's early wave 75 (A 11 / B 35 / C 29), none
+at 35%+; late wave 122, submerge 72. Side tank deaths before phase 3 by where
+they fell: early 23, late 9, submerge 20; by where the last long one fell:
+early 10, late 30, submerge 9, none 3. Verdict unchanged: works on its
+mechanic. C carries 37 of the 52 (19 under an early wave, 21 with the last
+spent on a late wave) and 5 of the 7 pre-phase 3 wipes, against window 75's
+4 in 10 pulls: Q16's cost (a late wave cast still cooling at the next early
+wave) or collapse pulls; one build, so watched, not called.
 
-- Side tank long defensives on a phase 1's early wave A / B / C 4 / 14 / 9
-  (36 / 29 / 27), at 35%+ 0 / 0 / 0 (26 / 22 / 25); late wave 61 (28),
-  submerge 30 (24). `anubarak side tank defensive keep` vetoed Icebound
-  Fortitude and Shield Wall in every pull.
-- Side tank deaths before phase 3 A 2 / B 9 / C 9 (8 / 4 / 4); under the late
-  wave or in the submerge 2 / 7 / 1 (7 / 3 / 3), none with the last spent on
-  the early wave (6 / 2 / 3).
-- Early wave side tank deaths 10 (3): toc6 5, toc15 2, toc14 2, toc9 1. None
-  had a long one ready or `kept early` in its last 12 s (scratch over keep
-  notes, vetoes and act verdicts: Divine Protection, Icebound Fortitude and
-  Shield Wall IMPOSSIBLE, cooling). toc6, toc14, toc15 had 5+ burrowers on
-  the tank; toc9 Tocdaz (C's DK) died at 2:42 with Icebound Fortitude spent at
-  P2's start 83 s before: a late wave cast leaves the next early wave without
-  one, the cost of the 120 s cycle.
-- Phase 3: first side tank deaths by wave after `Swarm` (before / first /
-  second / later) 1 / 7 / 32 / 10 (7 / 17 / 21 / 7); first one a median 79 /
-  82 / 78 s in where one died (46 / 66 / 70).
-- Kills A 3, B 0, C 1 (4 / 1 / 2), inside the eight-build band.
-- Verdict: works on its mechanic in all three, and moved phase 3's first side
-  tank deaths a wave later; B's and C's pre-phase 3 rise sits in collapse
-  pulls with 5+ burrowers on a tank. Kept.
+**Failure: side tanks die under phase 3's second wave (failure 1, Q17 a).**
+Over 69 pulls, side tank long casts in phase 3 by wave after `Swarm`
+(before / first / second / later) 54 / 45 / 18 / 7, at 35-50% 34 / 39 / 10 /
+4; first phase 3 side tank deaths 8 / 26 / 63 / 17. job4's 39 alone 7 / 19 /
+31 / 7: the first wave's share (30%) above job2's (14%), near window 75's
+(33%). Cause (r25): Q15 keeps them only at 50%+, so 73 of the 99 cast before
+the second landing went at 35-50% and are cooling under it (r25: 34 of 50
+first deaths had theirs cast 50-100 s before; job4's toc9 Tocdaz cast
+Icebound Fortitude at 41% at 5:49.0, before the first landing at 6:23.1, and
+died under it at 6:47.2 with it cooling). Plan change, answered (a).
 
-**Failure: phase 3 tank deaths (stuck, Q9).**
+**Change.**
 
-- Kills against wipes: the first phase 3 side tank death 107-139 s in or none
-  (toc7) against 7-95 s in 20 of 23 wipes (toc29, toc25, toc5 107-138 s, him
-  6-14% at the end).
-- Damage is not the gap: his health at the 7:07.5 wave pools 2.3-19.4%, CT
-  9.4, CU 15.4, CV 10.9; the swarm 5.5-7.8M in the kills, 3.9-6.9M in the
-  pools' phase 3s over 100 s; per 5 s heals onto tanks about 60-270k in both
-  (`--swarm`).
-- Side tank long defensives in phase 3 by wave after `Swarm` (new `--tanks`
-  line), all / at 35-50%: before 25 / 16, first 22 / 20, second 7 / 2, later
-  3 / 2. Most first phase 3 side tank deaths had their long ones cooling,
-  cast 50-100 s before (34 of 50; toc28 Tcream Icebound Fortitude 5:47 at
-  41%, dead 6:44; toc30 Tcrgaa Divine Protection 5:52 at 41%, dead 6:50.7).
-  The second wave goes by count, not clock: 20 of 31 under 6:22.5 in the 17
-  pulls in phase 3 before 5:37.5, 12 of 19 under 7:07.5 in the 10 after.
-- CT and CU, in phase 3 from 5:43.3 and 5:47.7: Bulwark's Divine Protection
-  6:51.2 at 51% and 6:39.8 at 72%, under their first wave (6:22.5), with 90 s
-  between casts (the pools' paladins about 120 s); CT's side tanks lived,
-  CU's DK died 6:43 and the raid held.
-- The main tank died first in 9 of 26 phase 3s; Anub'arak then took a side
-  tank holding burrowers (toc8 Toccaz +78 s, toc12 Tocgaa +79 s).
-- Classification: plan change (defensive timing, r1's and Q15's user calls)
-  inside a stuck failure: Q17.
+- `AnubarakSideTanks.cpp` `SideTankKeepsToLowLine`: in `Swarm` the 35% line
+  holds while `anub.wave` is under `swarmWave` +
+  `ANUBARAK_SIDE_SWARM_KEEP_WAVES` (2), then Q15's 50%. `swarmWave` is
+  `anub.wave` at the swarm flip (`AnubarakTick.cpp`), read before that tick's
+  `TrackWaves`, so a wave landing in that tick counts after `Swarm`, as the
+  reader's `swarm_slot` does.
+- `AnubarakSideTankDefensiveKept` notes `kept swarm` for a hold under 50% in
+  `Swarm`. `anubarak side tank defensive keep` blocks the class nodes on the
+  same line.
+- Heroic only, 10 and 25; it blocks bot actions, so a human side tank's
+  buttons stay its own. No shared code, no reader change.
+- Boss doc: RAID+6.5, its Known gap, the `defensive` key.
 
-**Side merge and carried waves (read, not fixed).** toc15 P1c: spots (792.0,
-143.6) and (764.5, 130.0), 30.7 yd apart; the early wave went to healers,
-Tockaa (side 0) walked 30 yd and held its pair at (762, 127-134) beside side
-1's spot, its `anubarak assist tank hold burrower` moves home waiting (`r`
-`wait`, 1.3-4.4 s) behind `reach melee` moves 299.0-303.9 s; both side tanks
-dead at 305.7 and 306.7. toc14 merged from P2 (50 of 85). toc6: P1b's late
-wave, 3 of 4 back to full in P2b, met P1c's early wave. One build: no bug or
-regression called.
-
-**Change.** Reader only: `--tanks` prints a side tank's phase 3 long
-defensives by the wave after `Swarm` they fell under, all and at 35-50%, and
-each side tank's first phase 3 death by that wave (`swarm_slot`,
-`swarm_defensive_slots`; test). Boss doc: RAID+6.5's Q16 result, Known gaps
-(phase 3's second wave), `--tanks`. No strategy code, no shared code.
-
-**Q17 (stuck waiver inside Q9's span, failure 1).** Kills stay at A 2-4, B
-0-1, C 0-2 and no bug fix moves them: phase 3 damage matches the kills, and a
-raid lives or dies on its side tanks lasting the second phase 3 wave. 32 of 50
-first phase 3 side tank deaths fall there, most with the long defensives
-spent on the first wave at 35-50% (36 of 47 casts before the second landing),
-since Q15 keeps them only at 50%+. Options: (a) heroic side tanks keep their
-120 s+ defensives at 35%+ in `Swarm` until its second wave lands, Q16 (a)'s
-line one wave on, so they're ready there; (b) leave phase 3 as Q9 says and
-accept the plateau. The kills don't back (a): in phase 3 after 5:37.5, their
-Bulwark spent his under their first wave at 51% and 72%, which Q15 already
-keeps. Recommended (a) for one build: it costs him nothing, and Q16 (a) did
-the same in phase 1 and moved these deaths a wave later. Risk: first-wave
-deaths (7, window 75 17) back up. Heroic only, 10 and 25; a human side
-tank's buttons stay its own.
-
-**Next window should show.** Same strategy code (an extra job on 1bab554cb
-may run): `--tanks`' new line near 1 / 7 / 32 / 10 first deaths. With Q17 (a)
-built: phase 3 long casts at 35-50% before the second landing (36) near the
-emergencies, first phase 3 side tank deaths under the second wave (32) down,
-under the first (7) not above window 75's 17, the first one later than 79 /
-82 / 78 s.
+**Next window should show.** `kept swarm` rows in phase 3; `--tanks`' phase
+3 casts at 35-50% before the second landing (before + first: 73 of 99) near
+0, casts under the second (18) up; first phase 3 side tank deaths under the
+second wave (63 of 114) down, under the first (26 of 114) not above window
+75's share (17 of 52), and none with `kept swarm` as the last verdict while
+a long one was ready. Kills don't judge it.
