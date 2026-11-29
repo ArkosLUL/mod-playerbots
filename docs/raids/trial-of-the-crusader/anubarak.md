@@ -1533,10 +1533,10 @@ personal burst is unrestricted.
 - A side tank under 50% in the last phase 1 still spends its long defensive there; no Rune Tap in
   `NextTankDefensive`.
 - Heroic side tanks die under phase 1's late wave, held from its landing into the submerge, whatever
-  the side melee do: windows 72-73 24 to burrowers, 8 while he was up, 16 in the submerge, 15 of them
-  C's blood DK (A's 2). 23 had their long defensives cooling, the last spent on that phase 1's early
-  wave in 14, the late wave in 6, a submerge in 3 (`--tanks`); one fell from 100% in under 6 s with
-  Icebound Fortitude kept.
+  the side melee do: windows 72-73 16 to burrowers, 8 while he was up, 8 in the submerge, 9 of them
+  C's blood DK (A's 2), and 8 again in the submerge after a soulstone or battle res. 15 had their long
+  defensives cooling, the last spent on that phase 1's early wave in 9, the late wave in 4, a submerge
+  in 2 (`--tanks`); one fell from 100% in under 6 s with Icebound Fortitude kept.
 - The paladin class node's Divine Shield at critical health still fires on a side tank (CJ 7:28.4 Bulwark
   at 23%; his taunts kept both burrowers on him through most of it).
 - Battle res (user call, 2026-11-02: left): a walk to the corpse that a cast interrupts is refused as

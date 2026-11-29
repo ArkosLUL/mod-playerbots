@@ -81,8 +81,9 @@ B 1/1, C 0/1; window 69 A 1/3, B 0/1, C 0/1.
    four-in-one frenzy cascade (r17). Q15's waiver built r22 (verdict r23 below).
 2. Side tanks under the late wave (picked r17, r18, r22): stuck since r23, Q16
    asks a waiver. Holder deaths in submerges 9 / 11 / 10 (windows 70 / 72 /
-   73); windows 72-73 24 to burrowers, 15 of them C's DK `az`, 14 with their
-   last long defensive spent on the early wave (r23).
+   73); windows 72-73 16 side tanks to burrowers (8 more deaths after a
+   soulstone or battle res), 9 of them C's DK `az`, 9 with their last long
+   defensive spent on the early wave (r23).
 3. Penetrating Cold and the swarm on non-tanks in phase 3 before its first tank
    death: window 73 41, window 72 29; unread, inside Q9.
 4. Mandibles (picked r19, r20; r20 works): deaths 13 / 9 / 11 (windows 70-73).
@@ -252,6 +253,9 @@ picked r17, r18, r22 and is still present (holder deaths in submerges 9 / 11 /
   37), most under 50%. 23 of the 24 had theirs cooling, the last spent on
   that phase 1's early wave in 14, the late wave in 6, a submerge in 3; window
   72 toc10 Toceam fell from 100% in under 6 s with Icebound Fortitude kept.
+- 8 of the 24 are a tank dying again in the same submerge after a soulstone
+  or battle res (review): per tank, 16 died, 9 C's DK, 15 cooling, the last
+  spent on the early wave in 9, the late wave in 4, a submerge in 2.
 - So r1's keep at 50%+ lets the early wave, which the focus kills while he is
   up, spend them, and the late pair each side tank holds 40-60 s meets them
   cooling. Plan (defensive timing, r1's user call) under a stuck failure: Q16.
@@ -267,20 +271,21 @@ wave deaths), `--tanks`. No shared code.
 **Q16 (stuck waiver, failure 2).** Heroic side tanks hold phase 1's late wave
 from its landing into the submerge (Q10), a 9-stack pair for 40-60 s. r17
 (holds apart), r18 (stand-in, Submerge stuns) and r22 (side melee) left their
-deaths there at 9-11 a window. In windows 72-73, 24 side tanks died to
-burrowers under it, 15 of them C's blood DK; 23 had their 120 s+ defensives
-cooling, the last spent on that phase 1's early wave in 14, since r1 keeps
-them only at 50%+ and the early wave takes the tank under that. Options:
+deaths there at 9-11 a window. In windows 72-73, 16 side tanks died to
+burrowers under it (8 more deaths after a soulstone or battle res), 9 of them
+C's blood DK; 15 had their 120 s+ defensives cooling, the last spent on that
+phase 1's early wave in 9, since r1 keeps them only at 50%+ and the early wave
+takes the tank under that. Options:
 (a) heroic side tanks keep their 120 s+ defensives through each phase 1's early
 wave unless under an emergency line (start at 35%), so they are ready for the
 late wave; (b) end Q10's leave once the late wave's side tank drops under 50%
-(r17 set it aside while the deaths sat in the submerge; 8 of the 24 now come
+(r17 set it aside while the deaths sat in the submerge; 8 of the 16 now come
 while he is up), which costs part of Q10's phase 1 damage on him; (c) accept
 failure 2 as Q10's price; (d) leave failure 2 and work failure 3 (non-tanks
 dying in phase 3 before its first tank death, 29-41 a window), which needs a go
 since Q9 left phase 3. Recommended (a) for one build: it costs him nothing and
-targets the gap in 14 of 24 deaths. Risk: a side tank dying under an early wave
-(13 in two windows). Heroic only, 10 and 25; a human side tank's buttons stay
+targets the gap in 9 of 16 side tanks. Risk: a side tank dying under an early
+wave (13 in two windows). Heroic only, 10 and 25; a human side tank's buttons stay
 its own.
 
 **Next window should show.** Same strategy (stuck): a second build of r22, its

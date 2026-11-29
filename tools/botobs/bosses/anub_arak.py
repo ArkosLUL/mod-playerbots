@@ -9112,8 +9112,6 @@ DEFENSIVE_SLOTS = ("early", "late", "submerge", "none")
 
 
 def defensive_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None:
-    """Where a moment before phase 3 fell: `submerge` while he was down, `late` in a phase 1 from its second
-    wave's landing on, `early` before that; None in phase 3 or outside every phase."""
     for start, stop, phase, _ in spans:
         if start <= when < stop:
             if phase == 2:
@@ -9126,8 +9124,6 @@ def defensive_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None
 
 def side_defensive_slots(rows: list[dict], deaths: list[dict], spans, waves) -> tuple[collections.Counter,
                                                                                     collections.Counter]:
-    """The side tanks' long defensives before phase 3 by `defensive_slot`, and each side tank death before
-    phase 3 by where that tank's last long defensive fell, `none` for none."""
     casts = collections.Counter(defensive_slot(spans, waves, row["t"]) for row in long_defensive_rows(rows))
     lost: collections.Counter = collections.Counter()
     for death in deaths:
