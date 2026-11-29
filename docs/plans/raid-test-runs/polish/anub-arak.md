@@ -55,10 +55,12 @@ pools' Divine Protection about 120 s (Bulwark's 90 s), against a 140.8 s phase
 under 6.5% (5 under 3%); 3 wipes before it (toc2 P2b, toc6 P1c, toc14 P2c).
 His health at the 7:07.5 wave matched the kills' (pools 2-19%, CT 9.4, CU
 15.4, CV 10.9): phase 3 damage is not the gap, tank survival is. The kills'
-first phase 3 side tank death came 107-139 s in or never, 19 of 23 wipes'
+first phase 3 side tank death came 107-139 s in or never, 20 of 23 wipes'
 under 95 s, and the cascade follows. First phase 3 side tank
 deaths by wave after `Swarm` (before / first / second / later): window 78 1 /
-7 / 32 / 10, window 75 7 / 17 / 21 / 7. The main tank died first in 9 of 26.
+7 / 32 / 10, window 75 7 / 17 / 21 / 7. By wave count, not clock: window
+78's second is 6:22.5 in the 17 pulls in phase 3 before 5:37.5 (20 of 31),
+7:07.5 in the 10 after (12 of 19). The main tank died first in 9 of 26.
 
 **Compositions on 1bab554cb (window 78, r24's code, 30 valid pulls).**
 
@@ -76,7 +78,8 @@ B 0-1, C 0-2 for eight builds.
 1. Phase 3 tank deaths: stuck, left by Q9 (picked r7-r13). Now under its
    second wave after `Swarm`, the long defensives spent on its first (32 of 50
    first deaths; 36 of 47 long casts before the second landing at 35-50%,
-   `--tanks`); CT and CU had Bulwark's Divine Protection there. Q17.
+   `--tanks`). CT and CU, in phase 3 after 5:37.5, spent Bulwark's Divine
+   Protection under their first (6:22.5) at 51% and 72%. Q17.
 2. Side tanks under the late wave or in the submerge (picked r17, r18, r22;
    stuck r23; Q16 (a) built r24, kept): 10 (window 75 13), none with the last
    spent on the early wave (9). Cost: a 120 s button spent on the late wave
@@ -205,8 +208,8 @@ under Q9; failure 2 under Q16's waiver, now judged.
   P2's start 83 s before: a late wave cast leaves the next early wave without
   one, the cost of the 120 s cycle.
 - Phase 3: first side tank deaths by wave after `Swarm` (before / first /
-  second / later) 1 / 7 / 32 / 10 (7 / 17 / 21 / 7); first one a median 87 /
-  83 / 78 s in (46 / 66 / 71).
+  second / later) 1 / 7 / 32 / 10 (7 / 17 / 21 / 7); first one a median 79 /
+  82 / 78 s in where one died (46 / 66 / 70).
 - Kills A 3, B 0, C 1 (4 / 1 / 2), inside the eight-build band.
 - Verdict: works on its mechanic in all three, and moved phase 3's first side
   tank deaths a wave later; B's and C's pre-phase 3 rise sits in collapse
@@ -215,7 +218,7 @@ under Q9; failure 2 under Q16's waiver, now judged.
 **Failure: phase 3 tank deaths (stuck, Q9).**
 
 - Kills against wipes: the first phase 3 side tank death 107-139 s in or none
-  (toc7) against 7-95 s in 19 of 23 wipes (toc29, toc25, toc5 107-138 s, him
+  (toc7) against 7-95 s in 20 of 23 wipes (toc29, toc25, toc5 107-138 s, him
   6-14% at the end).
 - Damage is not the gap: his health at the 7:07.5 wave pools 2.3-19.4%, CT
   9.4, CU 15.4, CV 10.9; the swarm 5.5-7.8M in the kills, 3.9-6.9M in the
@@ -224,11 +227,14 @@ under Q9; failure 2 under Q16's waiver, now judged.
 - Side tank long defensives in phase 3 by wave after `Swarm` (new `--tanks`
   line), all / at 35-50%: before 25 / 16, first 22 / 20, second 7 / 2, later
   3 / 2. Most first phase 3 side tank deaths had their long ones cooling,
-  cast 50-100 s before (toc28 Tcream Icebound Fortitude 5:47 at 41%, dead
-  6:44; toc30 Tcrgaa Divine Protection 5:52 at 41%, dead 6:50.7).
-- CT and CU: Bulwark's Divine Protection 6:51.2 at 51% and 6:39.8 at 72%,
-  under the 6:22.5 wave, with 90 s between casts (the pools' paladins about
-  120 s); CT's side tanks lived, CU's DK died 6:43 and the raid held.
+  cast 50-100 s before (34 of 50; toc28 Tcream Icebound Fortitude 5:47 at
+  41%, dead 6:44; toc30 Tcrgaa Divine Protection 5:52 at 41%, dead 6:50.7).
+  The second wave goes by count, not clock: 20 of 31 under 6:22.5 in the 17
+  pulls in phase 3 before 5:37.5, 12 of 19 under 7:07.5 in the 10 after.
+- CT and CU, in phase 3 from 5:43.3 and 5:47.7: Bulwark's Divine Protection
+  6:51.2 at 51% and 6:39.8 at 72%, under their first wave (6:22.5), with 90 s
+  between casts (the pools' paladins about 120 s); CT's side tanks lived,
+  CU's DK died 6:43 and the raid held.
 - The main tank died first in 9 of 26 phase 3s; Anub'arak then took a side
   tank holding burrowers (toc8 Toccaz +78 s, toc12 Tocgaa +79 s).
 - Classification: plan change (defensive timing, r1's and Q15's user calls)
@@ -256,15 +262,17 @@ first phase 3 side tank deaths fall there, most with the long defensives
 spent on the first wave at 35-50% (36 of 47 casts before the second landing),
 since Q15 keeps them only at 50%+. Options: (a) heroic side tanks keep their
 120 s+ defensives at 35%+ in `Swarm` until its second wave lands, Q16 (a)'s
-line one wave on, so they're ready there (the kills' Bulwark had his for it);
-(b) leave phase 3 as Q9 says and accept the plateau. Recommended (a) for one
-build: it costs him nothing, and Q16 (a) did the same in phase 1 and moved
-these deaths a wave later. Risk: first-wave deaths (7, window 75 17) back up.
-Heroic only, 10 and 25; a human side tank's buttons stay its own.
+line one wave on, so they're ready there; (b) leave phase 3 as Q9 says and
+accept the plateau. The kills don't back (a): in phase 3 after 5:37.5, their
+Bulwark spent his under their first wave at 51% and 72%, which Q15 already
+keeps. Recommended (a) for one build: it costs him nothing, and Q16 (a) did
+the same in phase 1 and moved these deaths a wave later. Risk: first-wave
+deaths (7, window 75 17) back up. Heroic only, 10 and 25; a human side
+tank's buttons stay its own.
 
 **Next window should show.** Same strategy code (an extra job on 1bab554cb
 may run): `--tanks`' new line near 1 / 7 / 32 / 10 first deaths. With Q17 (a)
 built: phase 3 long casts at 35-50% before the second landing (36) near the
 emergencies, first phase 3 side tank deaths under the second wave (32) down,
-under the first (7) not above window 75's 17, the first one later than 87 /
-83 / 78 s.
+under the first (7) not above window 75's 17, the first one later than 79 /
+82 / 78 s.

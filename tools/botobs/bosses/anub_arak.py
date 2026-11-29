@@ -9154,8 +9154,6 @@ SWARM_SLOTS = ("before", "first", "second", "later")
 
 
 def swarm_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None:
-    """The phase 3 wave `when` fell under: `before` the first landing after Swarm, then `first`, `second` and
-    `later`; None outside phase 3."""
     for start, stop, phase, _ in spans:
         if start <= when < stop:
             if phase != 3:
@@ -9168,8 +9166,6 @@ def swarm_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None:
 def swarm_defensive_slots(rows: list[dict], deaths: list[dict], spans, waves) -> tuple[collections.Counter,
                                                                                      collections.Counter,
                                                                                      collections.Counter]:
-    """Side tank long defensives in phase 3 by `swarm_slot`, all and those between the early wave keep line and
-    half health; each side tank's first phase 3 death by `swarm_slot`."""
     casts: collections.Counter = collections.Counter()
     band: collections.Counter = collections.Counter()
     for row in swarm_long_defensive_rows(rows):
