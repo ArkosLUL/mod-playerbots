@@ -59,7 +59,7 @@ constexpr AreaStun ANUBARAK_AREA_STUNS[] = {
 };
 
 constexpr float ANUBARAK_AREA_STUN_MARGIN = 0.5f;
-constexpr float ANUBARAK_AREA_STUN_CONE = 50.0f * static_cast<float>(M_PI) / 180.0f;
+constexpr float ANUBARAK_AREA_STUN_CONE = 90.0f * static_cast<float>(M_PI) / 180.0f;
 
 bool CastsStoppable(Creature* burrower)
 {

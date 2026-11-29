@@ -233,7 +233,7 @@ judged it.
 **Change (guide: "Use AoE stuns such as Shockwave or Holy Wrath to interrupt
 Shadow Strike").** `ComputeStrikeDuties` (`AnubarakBurrowers.cpp`) groups the
 casters by victim; each group goes to one ready Holy Wrath (10 yd round the
-caster), Shockwave (10 yd, front 50°) or Shadowfury (8 yd round the first
+caster), Shockwave (10 yd, front 90°) or Shadowfury (8 yd round the first
 caster, in range) reaching all of them in place and no other burrower but
 the victim's: the victim's first, else the lowest-guid member within 30 yd but
 a side or pickup tank. The duty carries the spell (`StrikeDuty::areaStun`),

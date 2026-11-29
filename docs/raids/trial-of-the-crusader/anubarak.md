@@ -1255,7 +1255,7 @@ within 20 yd, since Tricks moves only the threat of what the rogue hits.
 burrower casts at once (25H's four a wave). **An area stun goes first** (guide: "use AoE stuns such
 as Shockwave or Holy Wrath"; `anub.areastun`): the casters on one victim go together to the victim,
 else to the lowest-guid alive unmarked group member within 30 yd but a side tank or the pickup tank,
-whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 50°) or Shadowfury (8 yd round
+whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 90°) or Shadowfury (8 yd round
 the first caster, in range) reaches all of them from where it stands and no other burrower but the
 victim's. A stun also stops the burrower's swings, which resume after a kick: in window 81 a burrower
 landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun.
