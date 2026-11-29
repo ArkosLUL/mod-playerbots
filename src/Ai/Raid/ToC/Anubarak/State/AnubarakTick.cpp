@@ -859,7 +859,6 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
         {
             state->swarm = true;
             state->swarmMs = now;
-            state->swarmWave = state->wave.Get();
             state->swarmHpPct = boss->GetHealthPct();
             for (auto const& seen : state->exits)
                 if (Creature* burrower = ResolveCreature(bot, seen.first); burrower && burrower->IsAlive())
