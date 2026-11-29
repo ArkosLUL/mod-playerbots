@@ -870,7 +870,8 @@ bool YoggSaronGuardianControlTrigger::IsActive()
         return true;
 
     Unit* current = AI_VALUE(Unit*, "current target");
-    if (IsYoggSaronHoldableGuardian(current) && !YoggSaronPileHolds(bot, current))
+    if (YoggSaronTankLeavesDraggedMark(bot, current) ||
+        (IsYoggSaronHoldableGuardian(current) && !YoggSaronPileHolds(bot, current)))
         return true;
 
     Position const& spot = YoggSaronPileSpot(bot);

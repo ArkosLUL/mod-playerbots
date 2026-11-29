@@ -24,6 +24,7 @@ class Unit;
 namespace UldYoggSaron
 {
 bool IsYoggSaronHoldableGuardian(Unit* unit);
+bool YoggSaronTankLeavesDraggedMark(Player* bot, Unit* target);
 
 bool YoggSaronHoldableGuardianWithin(Player* bot, float radius);
 

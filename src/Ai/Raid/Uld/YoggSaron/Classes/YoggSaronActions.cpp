@@ -1660,6 +1660,10 @@ bool YoggSaronGuardianControlAction::Execute(Event /*event*/)
 
 bool YoggSaronGuardianControlAction::ControlPhaseThree()
 {
+    Unit* const aimed = AI_VALUE(Unit*, "current target");
+    if (YoggSaronTankLeavesDraggedMark(bot, aimed))
+        return LeaveDraggedMark(aimed);
+
     Position const& spot = YoggSaronPileSpot(bot);
 
     GuidVector const targets = GetYoggSaronGuardiansInSight(botAI);
@@ -1871,6 +1875,36 @@ bool YoggSaronGuardianControlAction::ControlPhaseOne()
     }
 
     return Attack(hold);
+}
+
+bool YoggSaronGuardianControlAction::LeaveDraggedMark(Unit* mark)
+{
+    Unit* next = nullptr;
+    for (Unit* attacker : bot->getAttackers())
+        if (attacker != mark && attacker->GetVictim() == bot && IsYoggSaronHoldableGuardian(attacker) &&
+            (!next || bot->GetExactDist2d(attacker) < bot->GetExactDist2d(next)))
+            next = attacker;
+
+    if (!next)
+    {
+        Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+        if (yogg && yogg->IsAlive() && bot->IsWithinMeleeRange(yogg))
+            next = yogg;
+    }
+
+    bool const attacked = next && Attack(next);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.tankhold", attacked ? "leave mark" : "leave mark idle");
+
+    if (attacked)
+        return true;
+
+    bot->AttackStop();
+    bot->SetTarget(ObjectGuid::Empty);
+    bot->SetSelection(ObjectGuid());
+    context->GetValue<Unit*>("current target")->Set(nullptr);
+
+    return true;
 }
 
 bool YoggSaronGuardianControlAction::Taunt(Unit* guardian) { return CastYoggSaronTaunt(botAI, guardian); }

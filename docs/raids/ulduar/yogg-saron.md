@@ -1809,12 +1809,13 @@ is up and it sits 65° or more off Yogg, the arc the gaze node angles for; with 
 (`ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT`, `YoggSaronPhase3Burn`, `yogg.burn`): with 79-86% of their damage on
 Guardians over 30% he fell ~0.12%/s, and four wipes ended at 3.6-9.7% with the tanks dead 11-93 s after he
 crossed 12%. Any Keepers; the gaze exception and the tentacle tiers above him stay. **The kill is decided by
-then**: Freya-only, every kill in 60 pulls crossed 12% by +150 s into phase 3, and none of the 36 crossing
-later or never killed; the 10 wipes that crossed in time lost their first tank at +132-195 s. Crossing in
-time is needed, not enough: on a later build 10 of 17 such crossings wiped, the tanks dying in the 20 s
-after the third or fourth Shadow Beacon (~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended
-with Yogg at 1.8-3.4%; five of seven kills had him dead before the fourth beacon's heal. One Heroism covers
-the raid (Exhaustion, 10 min): a second shaman's cast near the end reached 3-4 bots.
+then**: Freya-only, every kill in 60 pulls crossed 12% by +150 s into phase 3 (+168 s since Heroism waits
+for 12%, [below](#phase-3-cooldowns-and-casts)), and none of the 36 crossing later or never killed; the 10
+wipes that crossed in time lost their first tank at +132-195 s. Crossing in time is needed, not enough: on a
+later build 10 of 17 such crossings wiped, the tanks dying in the 20 s after the third or fourth Shadow Beacon
+(~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended with Yogg at 1.8-3.4%; five of seven kills
+had him dead before the fourth beacon's heal. One Heroism covers the raid (Exhaustion, 10 min): a second
+shaman's cast near the end reached 3-4 bots.
 **A beacon-healed one (64486 / 64468) is fair game, by the user's choice**, though most of the damage heals
 back: skipped, three full ones sat on the tanks for the 20 s heal and killed a tank. Pets on the Guardian
 left are stopped so they follow the owner.
@@ -1864,7 +1865,11 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
     of the release, against 38 of 120 drags by one tank or none with no death in the 20 s before. It
     attacks only once standing, since `Attack`'s facing turn ends a walk; it releases on the heal aura or
     3 s after the mark ends. A claimed Guardian isn't holdable, so guardian control leaves it, and the
-    gaze node leaves a dragger's tick free.
+    gaze node leaves a dragger's tick free. **A bot tank not dragging drops a claimed one it still
+    targets** for its nearest own Guardian, else Yogg in reach, else no target
+    (`YoggSaronTankLeavesDraggedMark`, `yogg.tankhold` `leave mark`): the mark stays the target of the
+    tank whose pile it was marked on, and three bears kept Maul, Mangle and Faerie Fire on dragged
+    marks and pulled each back before the heal (window 78).
   - **The fullest mark goes to the best-covered dragger** (`YoggSaronDraggerCover`): marks, highest
     health first, go to the claiming draggers ranked tank, covered, bare, stable on the order. Covered is
     a physical button ready or running (`ReadyTankDefensive`, which counts Avenging Wrath's lock on Divine
@@ -2054,9 +2059,12 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   choice** (`YoggSaronPhase3UnderBurnLine`, the ranged burn's line), so its 40 s land with every ranged on
   Yogg and the healers hasted past the crossing wipes' median first tank death (+31 s); a pull that never
   crosses gets none. Cast at +4-31 s, once 80% of the raid stood at its station, it ran out ~80 s before
-  the crossing, with the ranged on tentacles and Guardians. Not while Sated or Exhausted, nor with Heroism
-  or Bloodlust already up (`yogg.lust`, `yogg.lustready` `burn`). The stock path (`ShamanBoostTrigger`,
-  the burst hold) wants a boss target: Yogg alone at phase 3's start, then 40-54 s in or never once shamans
+  the crossing, with the ranged on tentacles and Guardians. Against that early cast (60 pulls each, windows
+  75 and 78) it lands −0.2 to +1.6 s from the crossing on every living bot and Yogg falls 0.20%/s after 12%
+  in kills (0.17), so 9 of 26 pulls crossing after +150 s killed (0 of 11) and kills rose 19 → 25, though
+  the median crossing slipped from +138 to +151 s. Not while Sated or Exhausted, nor with Heroism or
+  Bloodlust already up (`yogg.lust`, `yogg.lustready` `burn`). The stock path (`ShamanBoostTrigger`, the
+  burst hold) wants a boss target: Yogg alone at phase 3's start, then 40-54 s in or never once shamans
   turn to the adds, so `UlduarBurstWindowMultiplier`'s Yogg branch holds lust the whole fight and the node
   owns it, casting by `CastSpell` under its own name.
   The same branch lets phase 2 burst go only while the bot's `current target` is the Brain: one spent on a
