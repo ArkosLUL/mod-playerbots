@@ -1981,3 +1981,71 @@ built: phase 3 long casts at 35-50% before the second landing (36) near the
 emergencies, first phase 3 side tank deaths under the second wave (32) down,
 under the first (7) not above window 75's 17, the first one later than 79 /
 82 / 78 s.
+
+## Round 26 (build 1bab554cb, window 78, changed)
+
+**Data.** `window78-anub-arak-25h-job2.md` (30 pulls, r24's build) and
+`window78-anub-arak-25h-job4.md` (39 more on it): 69 pulls, same strategy
+code. `--tanks` on all 69 (scratch sum of its phase 1 and phase 3 slot
+lines), `--summary` on all 69 for phase 3 reached, `--tanks` death rows on
+toc9 (C, `649_74`).
+
+**Deaths (69).** Burrower melee 1309, his melee 285, Penetrating Cold 178,
+Leeching Swarm 75, Shadow Strike 52, Freezing Slash 36, Mandibles 30, Impale
+17, scarab 4. Clean/kills A 5/9 of 21, B 0/0 of 23, C 0/1 of 25. Wipes
+before phase 3: B toc2, toc14; C toc6, toc15, toc3, toc18, toc27 (job4's
+two-pull pools). The rest wiped in phase 3.
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q17's waiver lets
+this round build (a).
+
+**Previous fix.** r25 changed the reader only. Q16 (a) (r24) over all 69:
+side tank long casts on a phase 1's early wave 75 (A 11 / B 35 / C 29), none
+at 35%+; late wave 122, submerge 72. Side tank deaths before phase 3 by where
+they fell: early 23, late 9, submerge 20; by where the last long one fell:
+early 10, late 30, submerge 9, none 3. Verdict unchanged: works on its
+mechanic. C carries 37 of the 52 (19 under an early wave, 21 with the last
+spent on a late wave) and 5 of the 7 pre-phase 3 wipes, against window 75's
+4 in 10 pulls: Q16's cost (a late wave cast still cooling at the next early
+wave) or collapse pulls; one build, so watched, not called.
+
+**Failure: side tanks die under phase 3's second wave (failure 1, Q17 a).**
+Over 69 pulls, side tank long casts in phase 3 by wave after `Swarm`
+(before / first / second / later) 54 / 45 / 18 / 7, at 35-50% 34 / 39 / 10 /
+4; first phase 3 side tank deaths 8 / 26 / 63 / 17. job4's 39 alone 7 / 19 /
+31 / 7: the first wave's share (30%) above job2's (14%), near window 75's
+(33%). Cause (r25): Q15 keeps them only at 50%+, so 73 of the 99 cast before
+the second landing went at 35-50% and are cooling under it (r25: 34 of 50
+first deaths had theirs cast 50-100 s before; job4's toc9 Tocdaz cast
+Icebound Fortitude at 41% at 5:49.0, before the first landing at 6:23.1, and
+died under it at 6:47.2 with it cooling). Plan change, answered (a).
+
+**Change.**
+
+- `AnubarakSideTanks.cpp` `SideTankKeepsToLowLine`: in `Swarm` the 35% line
+  holds while `anub.wave` is under `swarmWave` +
+  `ANUBARAK_SIDE_SWARM_KEEP_WAVES` (2), then Q15's 50%. `swarmWave` is
+  `anub.wave` at the swarm flip (`AnubarakTick.cpp`), read before that tick's
+  `TrackWaves`, so a wave landing in that tick counts after `Swarm`, as the
+  reader's `swarm_slot` does.
+- `AnubarakSideTankDefensiveKept` notes `kept swarm` for a hold under 50% in
+  `Swarm`. `anubarak side tank defensive keep` blocks the class nodes on the
+  same line.
+- Review: `GetAnubarakColdSelfSave` (`AnubarakHealing.cpp`) skips a save
+  the keep holds (`AnubarakSideTankKeepsDefensive`). The EMERGENCY+2 Cold
+  save cast 16 of window 78's 19 phase 3 side tank long casts at 50%+, all
+  Divine Protection (13 of the 99 before the second landing), past Q15's
+  keep too; toc9 Tocdaa's at 100% at 5:41.5 was cooling at its 6:54.8
+  death. Of the 99, RAID+6.5 cast 66 and class nodes 12 (both gated by
+  the keep), 8 have no act row within 300 ms.
+- Heroic only, 10 and 25; it blocks bot actions, so a human side tank's
+  buttons stay its own. No shared code, no reader change.
+- Boss doc: RAID+6.5, its Known gap, the `defensive` key, EMERGENCY+2.
+
+**Next window should show.** `kept swarm` rows in phase 3; `--tanks`' phase
+3 casts at 35-50% before the second landing (before + first: 73 of 99) near
+0, casts under the second (18) up, none from `anubarak penetrating cold self
+save` while kept; first phase 3 side tank deaths under the
+second wave (63 of 114) down, under the first (26 of 114) not above window
+75's share (17 of 52), and none with `kept swarm` as the last verdict while
+a long one was ready. Kills don't judge it.
