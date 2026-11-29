@@ -21,6 +21,7 @@
 #include "RaidTankDefensive.h"
 #include "ThorimBlizzard.h"
 #include "ThorimGauntlet.h"
+#include "ThorimLateHolds.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
 #include "Timer.h"
@@ -47,29 +48,31 @@ void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI)
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     ObjectGuid const holderGuid = holder ? holder->GetGUID() : ObjectGuid::Empty;
+    uint32 const stacks = boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF);
     if (holderGuid != state.humanCallHolder)
     {
         state.humanCallHolder = holderGuid;
         state.humanCallTurnDone = false;
+        state.humanCallTurnMs = now;
+        state.humanCallTurnLate = stacks >= ULDUAR_THORIM_LATE_HOLD_STACKS;
     }
 
     if (!holder || IsBotPlayer(holder) || holder->HasAura(SPELL_UNBALANCING_STRIKE))
         return;
 
     uint32 const spellId = ReadyTankDefensiveSpell(holder, true, 0, 0);
-    if (!spellId)
-        return;
-
-    if (holder->GetHealthPct() < ULDUAR_THORIM_HUMAN_CALL_LOW_PCT)
+    if (spellId && holder->GetHealthPct() < ULDUAR_THORIM_HUMAN_CALL_LOW_PCT)
     {
         CallHumanTankDefensive(bot, holder, spellId, 0, "you are low", "thorim.humancall");
         return;
     }
 
-    uint32 const stacks = boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF);
-    if (!state.humanCallTurnDone && stacks >= ULDUAR_THORIM_HUMAN_CALL_STACKS)
+    bool const opening =
+        state.humanCallTurnLate && getMSTimeDiff(state.humanCallTurnMs, now) <= ULDUAR_THORIM_LATE_HOLD_OPEN_MS;
+    uint32 const opener = opening ? ThorimLateHoldOpenerFor(holder) : 0;
+    if (!state.humanCallTurnDone && opener)
         state.humanCallTurnDone = CallHumanTankDefensive(
-            bot, holder, spellId, 0, "Thorim hits hard (" + std::to_string(stacks) + " stacks)", "thorim.humancall");
+            bot, holder, opener, 0, "Thorim hits hard (" + std::to_string(stacks) + " stacks)", "thorim.humancall");
 }
 
 namespace

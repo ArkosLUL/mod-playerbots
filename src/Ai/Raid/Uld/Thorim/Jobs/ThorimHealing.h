@@ -25,6 +25,7 @@ inline constexpr float ULDUAR_THORIM_STRIKE_HEAL_TOP_PCT = 95.0f;
 struct ThorimEncounterState;
 
 void ThorimTickUnbalancingStrike(ThorimEncounterState& state, PlayerbotAI* botAI);
+bool ThorimNextStrikeAheadMs(ThorimEncounterState const& state, int32& aheadMs);
 Player* ThorimStrikeHealTarget(PlayerbotAI* botAI, Player* bot, uint32& untilMs);
 bool CastThorimStrikeHeal(PlayerbotAI* botAI, Player* holder, uint32 untilMs);
 Player* ThorimSlowDispelTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);

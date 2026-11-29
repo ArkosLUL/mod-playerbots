@@ -212,6 +212,24 @@ public:
     bool IsActive() override;
 };
 
+class ThorimLateHoldCooldownTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim late hold cooldown trigger";
+
+    ThorimLateHoldCooldownTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class ThorimLateHoldExternalTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim late hold external trigger";
+
+    ThorimLateHoldExternalTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimSifBlizzardTrigger : public Trigger
 {
 public:

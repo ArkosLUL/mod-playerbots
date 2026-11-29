@@ -184,6 +184,18 @@ void ThorimNoteSlowDispel(Player* healer, Player* walker)
     RaidObs::Note(healer, "thorim.slowdispel", RaidObs::DescribeAssignment(walker->GetGUID()));
 }
 
+void ThorimNoteLateHoldOpened(Player* tank)
+{
+    if (ThorimEncounterState* state = tank ? thorimStates.Find(tank->GetInstanceId()) : nullptr)
+        state->mine[tank->GetGUID()].lateHoldOpened = state->holdSerial;
+}
+
+void ThorimNoteLateHoldExternal(Player* healer)
+{
+    if (ThorimEncounterState* state = healer ? thorimStates.Find(healer->GetInstanceId()) : nullptr)
+        state->holdExternalDone = state->holdSerial;
+}
+
 bool ThorimFollowMasterStripped(Player const* bot)
 {
     ThorimEncounterState const* state = bot && bot->GetInstanceId() ? thorimStates.Find(bot->GetInstanceId()) : nullptr;
@@ -300,5 +312,14 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.giantUnreachableSinceMs = 0;
     state.unbalancingStrikeMs = 0;
     state.strikeScanMs = 0;
+    state.holdTank.Clear();
+    state.holdSerial = 0;
+    state.holdSinceMs = 0;
+    state.holdLate = false;
+    state.holdPair = false;
+    state.holdScanMs = 0;
+    state.holdExternalCaster = ObjectGuid::Empty;
+    state.holdExternal = 0;
+    state.holdExternalDone = 0;
 }
 }

@@ -20,6 +20,7 @@
 #include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
+#include "ThorimLateHolds.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimState.h"
@@ -172,6 +173,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimChargedOrbTrigger, ThorimChargedOrbAction>(ACTION_RAID + 4);
 
     e.Node<ThorimPersonalDefensiveTrigger, ThorimCastPersonalDefensiveAction>(ACTION_RAID + 4);
+    e.Node<ThorimLateHoldCooldownTrigger, ThorimLateHoldCooldownAction>(ACTION_RAID + 4);
+    e.Node<ThorimLateHoldExternalTrigger, ThorimLateHoldExternalAction>(ACTION_RAID + 4);
 
     e.Node<ThorimRunicSmashTrigger, ThorimRunicSmashAction>(ACTION_RAID + 3);
     e.Node<ThorimRunicBarrierBailTrigger, ThorimRunicBarrierBailAction>(ACTION_RAID + 2);
@@ -240,6 +243,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);
     e.Block("thorim healer dispel hold", Role::Heal, ThorimPhase2Active, 0,
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
+    e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
+    e.Block("thorim late hold external hold", Role::Heal, ThorimLateHoldsAhead, 0, ThorimLateHoldExternalNames());
 
     e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
                    { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim"); });

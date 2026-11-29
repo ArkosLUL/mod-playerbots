@@ -42,6 +42,26 @@ public:
     bool Execute(Event event) override;
 };
 
+class ThorimLateHoldCooldownAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim late hold cooldown action";
+
+    ThorimLateHoldCooldownAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
+class ThorimLateHoldExternalAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim late hold external action";
+
+    ThorimLateHoldExternalAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class ThorimSlowDispelAction : public Action
 {
 public:

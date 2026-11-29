@@ -30,9 +30,7 @@
 
 namespace UldThorim
 {
-namespace
-{
-bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
+bool ThorimNextStrikeAheadMs(ThorimEncounterState const& state, int32& aheadMs)
 {
     if (!state.unbalancingStrikeMs)
         return false;
@@ -42,8 +40,16 @@ bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
     uint32 const late = since > ULDUAR_THORIM_STRIKE_HEAL_SLACK_MS ? since - ULDUAR_THORIM_STRIKE_HEAL_SLACK_MS : 0;
     uint32 const period = ULDUAR_THORIM_UNBALANCING_STRIKE_PERIOD_MS;
     uint32 const periods = std::max<uint32>(1, (late + period - 1) / period);
-    int32 const ahead = static_cast<int32>(state.unbalancingStrikeMs + periods * period - now);
-    if (ahead > static_cast<int32>(ULDUAR_THORIM_STRIKE_HEAL_LEAD_MS))
+    aheadMs = static_cast<int32>(state.unbalancingStrikeMs + periods * period - now);
+    return true;
+}
+
+namespace
+{
+bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
+{
+    int32 ahead = 0;
+    if (!ThorimNextStrikeAheadMs(state, ahead) || ahead > static_cast<int32>(ULDUAR_THORIM_STRIKE_HEAL_LEAD_MS))
         return false;
 
     untilMs = ahead > 0 ? static_cast<uint32>(ahead) : 0;

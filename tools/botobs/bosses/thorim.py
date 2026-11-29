@@ -6,7 +6,7 @@
     thorim.py <file> --phase2  Chain Lightning, tank deaths, Unbalancing Strikes on tanks from +85 s (the struck's
                                health at the hit, kills, healer casts aimed at him in the 3 s before), strike swaps
                                and pickups by a taker under 50% and the takers dead within 3 s, swaps held for the
-                               taker's health (`thorim.swaphold`), healer mana and the tanks' intake against healing
+                               taker's health (`thorim.swaphold`), the late holds' totals (`--lateholds`), healer mana and the tanks' intake against healing
                                up to the first tank death, healer casts with the holder under 50% (on him,
                                dispels, wand, on others, on enemies), his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
@@ -100,6 +100,13 @@
                                  then swaps, pickups and class taunts under 50% and those takers dead within 3 s, the
                                  takes within 10 s of the taker's death, and the swaps held for its health
                                  (`thorim.swaphold`)
+    thorim.py <file> --lateholds each tank-to-tank take from 8 Lightning Charge stacks: the taker's health and the
+                                 stacks, its Survival Instincts, Shield Wall, Last Stand, Divine Protection, Icebound
+                                 Fortitude or Vampiric Blood in the first 5 s, the Pain Suppression, Guardian Spirit,
+                                 Hand of Sacrifice or Lay on Hands put on it before the next take (else the healer
+                                 `thorim.external` elected for it), and whether it died holding; then the totals, the openings `thorim.holdcd` found nothing ready for, and
+                                 those cooldowns and the healers' externals spent in phase 2 outside the late holds,
+                                 with two tanks up and with fewer
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
     thorim.py <file> --giantsight from the Rune Giant's engage to his death, each gauntlet damage dealer alive without
@@ -326,6 +333,15 @@ TAKE_TAUNTS = frozenset({355, 694, 6795, 31789, 31790, 49576, 56222, 62124})
 HOLDER_BANDS = ((50.0, "under 50%"), (95.0, "50-95%"), (None, "95% and up"))
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
+LATE_HOLD_STACKS = 8
+LATE_HOLD_OPEN_MS = 5000
+LATE_HOLD_LEAD_MS = 500
+HOLD_PICK = "thorim.holdcd"
+HOLD_EXTERNAL = "thorim.external"
+HOLD_COOLDOWNS = {61336: "Survival Instincts", 871: "Shield Wall", 12975: "Last Stand", 498: "Divine Protection",
+                  48792: "Icebound Fortitude", 55233: "Vampiric Blood"}
+HOLD_EXTERNALS = {33206: "Pain Suppression", 47788: "Guardian Spirit", 6940: "Hand of Sacrifice",
+                  **{rank: "Lay on Hands" for rank in (633, 2800, 10310, 27154, 48788)}}
 
 
 def mine(trace: Trace) -> bool:
@@ -1025,6 +1041,7 @@ def show_phase2(trace: Trace) -> None:
     print(f"  tank deaths       {tank_death_line(phase)}")
     print(f"  strikes           {strike_line(phase)}")
     print(f"  tank takes        {takes_line(phase)}")
+    print(f"  late holds        {late_hold_line(phase)}")
     print(f"  healers           {healer_line(phase)}")
     print(f"  holder casts      {holder_line(phase)}")
     print(f"  untouchable       {untouchable_line(phase)}")
@@ -3027,6 +3044,110 @@ def show_takes(trace: Trace) -> None:
           f"(dead within {TAKE_DIED_MS // 1000} s {sum(1 for read in revived if take_dead_soon(read))}); {held}")
 
 
+def tank_holds(trace: Trace, start: int) -> list[dict]:
+    boss = thorim_guid(trace)
+    tanks = tanks_of(trace)
+    charges = sorted(rec["t"] for rec in trace.of("cast")
+                     if rec.get("s") == boss and rec.get("sp") == LIGHTNING_CHARGE_BUFF and rec["t"] >= start)
+    holds: list[dict] = []
+    holder = None
+    last = start
+    for snap in frames(trace):
+        if snap["t"] < start:
+            continue
+        rows = {row[0]: row for row in snap.get("u", [])}
+        spot = rows.get(boss)
+        if not spot or spot[5] <= 0 or spot[3] > FLOOR_Z:
+            continue
+        last = snap["t"]
+        victim = spot[7] if len(spot) > 7 else 0
+        if victim in tanks and victim != holder:
+            holder = victim
+            holds.append({"t": snap["t"], "tank": victim, "hp": rows[victim][5] if victim in rows else None,
+                          "stacks": bisect.bisect_right(charges, snap["t"])})
+    for hold, after in zip(holds, holds[1:] + [None]):
+        hold["end"] = after["t"] if after else last
+    deaths = collections.defaultdict(list)
+    for death in combat_deaths(trace):
+        deaths[death["g"]].append(death["t"])
+    casts = [rec for rec in trace.of("cast") if not rec.get("tr") and rec["t"] >= start - LATE_HOLD_LEAD_MS]
+    for hold in holds:
+        begin, end, tank = hold["t"] - LATE_HOLD_LEAD_MS, hold["end"], hold["tank"]
+        hold["late"] = hold["stacks"] >= LATE_HOLD_STACKS
+        hold["opener"] = next((rec for rec in casts if rec.get("s") == tank and rec.get("sp") in HOLD_COOLDOWNS
+                               and begin <= rec["t"] <= hold["t"] + LATE_HOLD_OPEN_MS), None)
+        hold["external"] = next((rec for rec in casts if rec.get("tgt") == tank and rec.get("sp") in HOLD_EXTERNALS
+                                 and begin <= rec["t"] < end), None)
+        hold["died"] = next((t for t in deaths[tank] if hold["t"] <= t <= end), None)
+    return holds
+
+
+def late_counts(holds: list[dict]) -> str:
+    late = [hold for hold in holds if hold["late"]]
+    return (f"{len(late)} from {LATE_HOLD_STACKS} stacks, opened with a cooldown "
+            f"{sum(1 for hold in late if hold['opener'])}, an external {sum(1 for hold in late if hold['external'])}, "
+            f"holder dead in its hold {sum(1 for hold in late if hold['died'] is not None)}")
+
+
+def late_hold_line(phase: Phase2) -> str:
+    return late_counts(tank_holds(phase.trace, phase.start))
+
+
+def show_lateholds(trace: Trace) -> None:
+    print("LATE HOLDS")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    classes = {member.get("g"): CLASS_NAMES.get(member.get("c"), "?") for member in trace.header.get("roster", [])}
+    holds = tank_holds(trace, start)
+    elected = [(note["t"], int(note["txt"])) for note in notes(trace, HOLD_EXTERNAL)
+               if str(note.get("txt")).isdigit()]
+    for hold in holds:
+        if not hold["late"]:
+            continue
+        opener = hold["opener"]
+        opened = (f"opened {HOLD_COOLDOWNS[opener['sp']]} {(opener['t'] - hold['t']) / 1000.0:+.1f} s" if opener
+                  else "no cooldown in the opening")
+        external = hold["external"]
+        given = (f"{HOLD_EXTERNALS[external['sp']]} from {trace.name(external.get('s'))} "
+                 f"{(external['t'] - hold['t']) / 1000.0:+.1f} s" if external else "no external")
+        if not external and elected:
+            before = [guid for t, guid in elected if t <= hold["t"]][-1:]
+            named = sorted({trace.name(guid) for guid in before + [guid for t, guid in elected
+                                                                   if hold["t"] < t < hold["end"]] if guid})
+            given += f" ({', '.join(named)} elected)" if named else " (nobody elected)"
+        ended = (f"dead {(hold['died'] - hold['t']) / 1000.0:+.1f} s" if hold["died"] is not None
+                 else f"held {(hold['end'] - hold['t']) / 1000.0:.1f} s")
+        print(f"  +{(hold['t'] - start) / 1000.0:6.1f} {trace.name(hold['tank'])} ({classes.get(hold['tank'], '?')}) "
+              f"at {percent(hold['hp'])}, {hold['stacks']} stacks: {opened}; {given}; {ended}")
+    picks = [note for note in notes(trace, HOLD_PICK) if note["t"] >= start]
+    probe = (f"; the opening's pick none {sum(1 for note in picks if str(note.get('txt')) == 'none')} ({HOLD_PICK})"
+             if picks else f"; no {HOLD_PICK} probe")
+    print(f"  late holds {late_counts(holds)}{probe}")
+    used = {id(hold["opener"]) for hold in holds if hold["late"] and hold["opener"]}
+    given = {id(hold["external"]) for hold in holds if hold["late"] and hold["external"]}
+    tanks = tanks_of(trace)
+    healers = {guid for guid, role in trace.roles.items() if role == "heal"}
+    paired = [(snap["t"], sum(1 for row in snap.get("u", []) if row[0] in tanks and (row[5] or 0) > 0) >= 2)
+              for snap in frames(trace) if snap["t"] >= start]
+    stamps = [t for t, _ in paired]
+    spent = {True: collections.Counter(), False: collections.Counter()}
+    for rec in trace.of("cast"):
+        if rec["t"] < start or rec.get("tr"):
+            continue
+        pair = bool(paired) and paired[max(bisect.bisect_right(stamps, rec["t"]) - 1, 0)][1]
+        if rec.get("s") in tanks and rec.get("sp") in HOLD_COOLDOWNS and id(rec) not in used:
+            spent[pair][f"{HOLD_COOLDOWNS[rec['sp']]} by a tank"] += 1
+        elif rec.get("s") in healers and rec.get("sp") in HOLD_EXTERNALS and id(rec) not in given:
+            spent[pair][f"{HOLD_EXTERNALS[rec['sp']]} on a {trace.role(rec.get('tgt'))}"] += 1
+    listed = {pair: ", ".join(f"{name} {n}" for name, n in counts.most_common()) or "none"
+              for pair, counts in spent.items()}
+    print(f"  phase 2 outside the late holds with two tanks up: {listed[True]}; with fewer: {listed[False]}")
+
+
 def holder_cast_text(reads: list[dict]) -> str:
     counts = holder_cast_counts(reads)
     hp = [read["other hp"] for read in reads if read["other hp"] is not None]
@@ -3441,6 +3562,9 @@ SECTIONS = (
      "on others, on enemies, per healer, and the healer dispel hold's vetoes", show_holderheals),
     ("takes", "each tank taunt on him in phase 2: strike swap, pickup or class taunt, the taker's health and time "
      "since its death, the holder's strike, how long the taker lived, and the swaps held for health", show_takes),
+    ("lateholds", "each tank-to-tank take from 8 Lightning Charge stacks: the taker's opening cooldown, the healer "
+     "external on it during the hold, whether it died holding, and the cooldowns and externals spent outside them, "
+     "with two tanks up and with fewer", show_lateholds),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "

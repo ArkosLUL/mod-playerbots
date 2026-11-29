@@ -23,6 +23,7 @@
 #include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
+#include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimPets.h"
@@ -586,6 +587,19 @@ bool ThorimStrikeHealAction::Execute(Event /*event*/)
     uint32 untilMs = 0;
     Player* holder = ThorimStrikeHealTarget(botAI, bot, untilMs);
     return holder && CastThorimStrikeHeal(botAI, holder, untilMs);
+}
+
+bool ThorimLateHoldCooldownAction::Execute(Event /*event*/)
+{
+    std::vector<uint32> const ready = ThorimLateHoldCooldowns(botAI, bot);
+    return !ready.empty() && CastThorimLateHoldCooldown(botAI, ready);
+}
+
+bool ThorimLateHoldExternalAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* holder = ThorimLateHoldExternalTarget(botAI, bot, spell);
+    return holder && CastThorimLateHoldExternal(botAI, holder, spell);
 }
 
 bool ThorimSlowDispelAction::Execute(Event /*event*/)

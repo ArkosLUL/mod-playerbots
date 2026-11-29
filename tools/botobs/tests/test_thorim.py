@@ -35,7 +35,9 @@ tank and one a melee, with healer casts and the strike heal probe before them, p
 heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal
 with him at 90%, and a dispel hold veto, pin the holder heals section; a swap at 95%, then a tank death, that tank's
 swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe holding
-two strikes, pin the takes section. The shared v14 fixture shows every section reads empty elsewhere.
+two strikes, pin the takes section; eight Lightning Charge stacks before the trade, the taker's Divine Protection and
+a Pain Suppression on it, with a Shield Wall and a Guardian Spirit on a ranged bot before, pin the late holds section.
+The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -1430,6 +1432,72 @@ class Takes(unittest.TestCase):
     def test_without_phase_2(self):
         records = [rec for rec in take_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_takes, load(records)))
+
+
+def late_hold_pull(probe: bool = False, holder_dies: bool = False) -> list[dict]:
+    records = pull()
+    records += [{"t": t, "e": "cast", "s": THORIM, "sp": 62279, "tgt": THORIM} for t in range(2000, 10000, 1000)]
+    records += [
+        {"t": 5000, "e": "cast", "s": TANK_A, "sp": 871, "tgt": TANK_A},
+        {"t": 6000, "e": "cast", "s": HEALER, "sp": 47788, "tgt": RANGED},
+        {"t": 20200, "e": "cast", "s": TANK_B, "sp": 498, "tgt": TANK_B},
+        {"t": 32000, "e": "cast", "s": HEALER, "sp": 33206, "tgt": TANK_B},
+    ]
+    if probe:
+        records.append({"t": 20100, "e": "note", "g": TANK_B, "k": "thorim.holdcd", "txt": "none"})
+    if holder_dies:
+        records.append({"t": 36000, "e": "death", "g": TANK_B, "killer": THORIM, "x": 2110.75, "y": -252.65,
+                        "z": 419.44, "blow": [THORIM, 30000], "rewind": [[36000, THORIM, 0, 30000]]})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class LateHolds(unittest.TestCase):
+    def test_each_late_hold(self):
+        self.assertIn("+  19.0 Bulwark (paladin) at 90%, 8 stacks: opened Divine Protection +0.2 s; Pain Suppression "
+                      "from Mender +12.0 s; held 20.0 s", printed(thorim.show_lateholds, load(late_hold_pull())))
+
+    def test_the_first_hold_before_8_stacks_is_not_late(self):
+        self.assertNotIn("Anvil (warrior) at", printed(thorim.show_lateholds, load(late_hold_pull())))
+
+    def test_totals_and_what_went_outside_them(self):
+        text = printed(thorim.show_lateholds, load(late_hold_pull()))
+        self.assertIn("late holds 1 from 8 stacks, opened with a cooldown 1, an external 1, holder dead in its hold 0; "
+                      "no thorim.holdcd probe", text)
+        self.assertIn("phase 2 outside the late holds with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a "
+                      "ranged 1; with fewer: none", text)
+
+    def test_what_went_outside_them_with_a_tank_down(self):
+        records = late_hold_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 37000:
+                rec["u"] = [row[:5] + [0] + row[6:] if row[0] == TANK_A else row for row in rec["u"]]
+        records.append({"t": 38000, "e": "cast", "s": TANK_B, "sp": 48792, "tgt": TANK_B})
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a ranged 1; with fewer: "
+                      "Icebound Fortitude by a tank 1", text)
+
+    def test_the_holder_dying_and_the_probe(self):
+        text = printed(thorim.show_lateholds, load(late_hold_pull(probe=True, holder_dies=True)))
+        self.assertIn("from Mender +12.0 s; dead +16.0 s", text)
+        self.assertIn("holder dead in its hold 1; the opening's pick none 1 (thorim.holdcd)", text)
+
+    def test_the_elected_healer_when_no_external_went_out(self):
+        records = [rec for rec in late_hold_pull() if rec.get("sp") != 33206]
+        named = records + [{"t": 19000, "e": "note", "g": TANK_A, "k": "thorim.external", "txt": "0"},
+                           {"t": 21000, "e": "note", "g": TANK_A, "k": "thorim.external", "txt": str(HEALER)}]
+        nobody = records + [{"t": 19000, "e": "note", "g": TANK_A, "k": "thorim.external", "txt": "0"}]
+        self.assertIn("no external (Mender elected); held 20.0 s",
+                      printed(thorim.show_lateholds, load(sorted(named, key=lambda rec: rec.get("t", -1)))))
+        self.assertIn("no external (nobody elected); held 20.0 s",
+                      printed(thorim.show_lateholds, load(sorted(nobody, key=lambda rec: rec.get("t", -1)))))
+
+    def test_the_phase_2_line(self):
+        self.assertIn("late holds        1 from 8 stacks, opened with a cooldown 1, an external 1, holder dead in its "
+                      "hold 0", printed(thorim.show_phase2, load(late_hold_pull())))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in late_hold_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_lateholds, load(records)))
 
 
 class EveryView(unittest.TestCase):
