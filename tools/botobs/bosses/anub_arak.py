@@ -120,7 +120,8 @@
                                      it) over the 10 s before, and its burrower melee then
     anub_arak.py <file> --strikes    each burrower Shadow Strike: casts, landed and killed per phase by cast
                                      time; the first stop per cast by role and kind (kick, stun, area stun) and
-                                     the burrower's landed melee on a tank in the 4 s after it; the tanks' Holy
+                                     the burrower's landed melee on a tank in the 4 s after it; its time into the
+                                     cast, the duty's stops and the others', early and close; the tanks' Holy
                                      Wrath and Shockwave while he was up, on a strike or not; anub.areastun
     anub_arak.py <file> --frost      seconds carrying Permafrost per group and bot, he up and he down, and every
                                      stint over 3 s with the bot's target at its start
@@ -5660,6 +5661,10 @@ STRIKE_KILL_MS = 100
 AREA_STUN_KEY = "anub.areastun"
 AREA_STUN_MS = 3000
 AREA_STUN_RANGE_YD = 30.0
+STRIKE_DUTY_ACTION = "anubarak interrupt shadow strike"
+STRIKE_STOP_LEAD_MS = 2000
+STRIKE_ACT_MS = 400
+STRIKE_CLOSE_MS = 500
 
 
 def strike_kind(spell: str) -> str:
@@ -5682,9 +5687,16 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Each burrower Shadow Strike cast: its phase and cast time, `landed` when its hit came inside the cast plus
     LAND_SLACK_MS, `killed` when that hit's target died within STRIKE_KILL_MS, `stop` the first of the roster's
     kicks and SUBMERGE_STUNS cast inside it, at that burrower or an area stun reaching it, as `(caster, spell,
-    kind)`, and the burrower's landed melee hits and damage on a tank in the STRIKE_AFTER_MS after the stop."""
+    kind)`, `by` the stopper's last OK act within STRIKE_ACT_MS before it, and the burrower's landed melee hits
+    and damage on a tank in the STRIKE_AFTER_MS after the stop."""
     samples = samples or Samples(trace)
     spans = phase_spans(trace)
+    acts: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in trace.of("act"):
+        if rec.get("vd") == "OK":
+            acts[rec.get("g")].append((rec["t"], rec.get("a") or ""))
+    for mine in acts.values():
+        mine.sort()
     casts = trace.of("cast")
     strikes = [rec for rec in casts if rec.get("sp") == SPELL_SHADOW_STRIKE]
     hits = [rec for rec in trace.of("dmg") if rec.get("sp") == SPELL_SHADOW_STRIKE]
@@ -5708,10 +5720,16 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
                                                    and area_stun_reaches(samples, s, trace.spells[s["sp"]], guid)))),
                     None)
         after = [s for s in swings[guid] if stop and stop["t"] < s["t"] <= stop["t"] + STRIKE_AFTER_MS]
+        by = None
+        if stop:
+            mine = acts[stop["s"]]
+            index = bisect.bisect_right(mine, (stop["t"], "￿"))
+            if index and mine[index - 1][0] >= stop["t"] - STRIKE_ACT_MS:
+                by = mine[index - 1][1]
         out.append({"t": when, "guid": guid, "phase": phase_at(spans, when), "ct": end - when,
                     "landed": hit is not None, "killed": killed,
                     "stop": (stop["s"], trace.spells[stop["sp"]], strike_kind(trace.spells[stop["sp"]]))
-                    if stop else None, "stop_t": stop["t"] if stop else None,
+                    if stop else None, "stop_t": stop["t"] if stop else None, "by": by,
                     "after": len(after), "after_dmg": sum(s.get("a") or 0 for s in after)})
     return out
 
@@ -5768,10 +5786,20 @@ def show_strikes(trace: Trace, samples: Samples | None = None) -> None:
               f" hits, {sum(row['after_dmg'] for row in group) / len(group) / 1000:.1f}k a stop")
     print(f"    unstopped {sum(row['stop'] is None for row in rows)}")
     stopped = [row for row in rows if row["stop_t"] is not None]
+
+    def into_text(group: list[dict]) -> str:
+        into = [row["stop_t"] - row["t"] for row in group]
+        return f"{len(into)} into {statistics.median(into) / 1000:.2f}" if into else "0"
+
     print("  the first stop's seconds into its cast by cast time, median and longest, and the cast seconds"
-          " it left:" + ("".join(
+          f" it left;\n  the duty's and the others' with their median, those over {STRIKE_STOP_LEAD_MS / 1000:g} s"
+          f" before the end (early) and under {STRIKE_CLOSE_MS / 1000:g} s (close):" + ("".join(
               f"\n    {ct / 1000:g} s  {len(group):3} stop(s), into it {statistics.median(into) / 1000:.2f}"
-              f" (longest {max(into) / 1000:.2f}), {sum(ct - ms for ms in into) / 1000:.1f} s left"
+              f" (longest {max(into) / 1000:.2f}), {sum(ct - ms for ms in into) / 1000:.1f} s left;"
+              f" duty {into_text([row for row in group if row['by'] == STRIKE_DUTY_ACTION])},"
+              f" other {into_text([row for row in group if row['by'] != STRIKE_DUTY_ACTION])},"
+              f" early {sum(ct - ms > STRIKE_STOP_LEAD_MS for ms in into)},"
+              f" close {sum(ct - ms < STRIKE_CLOSE_MS for ms in into)}"
               for ct in sorted({row['ct'] for row in stopped}, reverse=True)
               for group in [[row for row in stopped if row['ct'] == ct]]
               for into in [[row['stop_t'] - row['t'] for row in group]]) or " none"))
@@ -11450,7 +11478,8 @@ SECTIONS = (
      " health, outcome and the stuns cast at it", show_subcasts),
     ("strikes", "each burrower Shadow Strike: per phase the casts, landed and killed by cast time; the first stop"
      " per cast by its caster's role and kind (kick, stun, area stun) with the burrower's landed melee on a tank in"
-     " the 4 s after, and its seconds into the cast by cast time with the cast seconds left; the tanks' Holy Wrath"
+     " the 4 s after, and its seconds into the cast by cast time with the cast seconds left, the duty's and the"
+     " others', those over 2 s before the end and under 0.5 s; the tanks' Holy Wrath"
      " and Shockwave while he was up, on a Shadow Strike or not, with the burrowers' melee on the tank 3 s either"
      " side of those not on one; anub.areastun duties", show_strikes),
     ("loose", "burrowers loose on the raid per side and phase: its burrowers come up, those pulled off the side"
