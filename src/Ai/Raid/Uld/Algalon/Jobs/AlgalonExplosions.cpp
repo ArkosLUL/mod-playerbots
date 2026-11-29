@@ -173,13 +173,22 @@ uint32 PersonalButtonId(Player* bot, PersonalButton const& button)
     return botAI ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", button.spell)->Get() : 0;
 }
 
+bool CastHoldsGlobalCooldown(Player* bot, SpellInfo const* info)
+{
+    Spell const* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    SpellInfo const* casting = cast && cast->getState() == SPELL_STATE_PREPARING ? cast->GetSpellInfo() : nullptr;
+    return casting && casting->StartRecoveryTime && casting->StartRecoveryCategory == info->StartRecoveryCategory &&
+           bot->GetGlobalCooldownMgr().HasGlobalCooldown(info);
+}
+
 bool ButtonCastable(PlayerbotAI* botAI, Player* bot, uint32 spellId, SpellInfo const* info)
 {
-    if (!bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+    bool const castGcd = CastHoldsGlobalCooldown(bot, info);
+    if (!castGcd && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         return botAI->CanCastSpell(spellId, bot);
 
     return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->HasSpellCooldown(spellId) &&
-           !bot->GetGlobalCooldownMgr().HasGlobalCooldown(info) &&
+           (castGcd || !bot->GetGlobalCooldownMgr().HasGlobalCooldown(info)) &&
            !(info->ExcludeCasterAuraSpell && bot->HasAura(info->ExcludeCasterAuraSpell));
 }
 

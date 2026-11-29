@@ -201,8 +201,9 @@ The ready-but-free deaths are mostly Barrage kills after an explosion (lead) or 
 counts as castable by its cooldown, the global cooldown and its excluded caster aura (Hypothermia, Forbearance)
 instead of `CanCastSpell`; the action already breaks the channel before pressing. Each tick (250 ms) breaks a bot's
 cast in progress (`RequestSpellInterrupt`) when its pick is due (`BreakPersonalCasts`), noting `algalon.personalbreak`
-(the spell id, once per star); the pick's own `CanCastSpell` waits out the global cooldown, so a break only comes
-once the button can go. 10 and 25 alike; bots only, so a real player changes nothing. Reader: `--defensives` names
+(the spell id, once per star). Review: breaking a cast in progress cancels the global cooldown it started
+(`Spell::cancel`), so while that runs the pick skips it rather than waiting it out (`CastHoldsGlobalCooldown`).
+10 and 25 alike; bots only, so a real player changes nothing. Reader: `--defensives` names
 the cast an explosion death was in and lists the breaks with what followed; `--verdict` flags a break with nothing
 pressed (tests `test_an_explosion_death_names_the_cast_it_was_locked_in`,
 `test_a_cast_broken_for_a_personal_button_reads_what_followed`). Doc: `docs/raids/ulduar/algalon.md` (personal

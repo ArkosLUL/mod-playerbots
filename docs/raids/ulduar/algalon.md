@@ -776,10 +776,11 @@ at a cast, and two druids died to stars with it cooling. Shamanistic Rage is hel
 shaman its mana.
 
 A bot mid-cast thinks again only when the cast ends, and `CanCastSpell` refuses every button during a channel:
-16 of 42 explosion deaths with a button ready (windows 70-72, 90 pulls) were casting through the last 1.5 s
+16 of 42 explosion deaths with a button ready (windows 70 and 72, 90 pulls) were casting through the last 1.5 s
 (Fireball, Drain Soul, Incinerate). So through a channel a button is castable by its cooldown, the global cooldown
 and its excluded caster aura (Hypothermia, Forbearance), and the node breaks the channel to press it; a cast in
-progress the tick breaks once the bot's pick is due (`algalon.personalbreak`), which waits out the global cooldown.
+progress the tick breaks once the bot's pick is due (`algalon.personalbreak`), judged the same way except for the
+global cooldown the cast started, which breaking it cancels.
 
 An Ice Block the node pressed is broken once its star is dead and none explodes on the bot within 4.5 s,
 unphased and outside the cast (`algalon.unblock`): no heal lands through it, and held its 10 s it took the
