@@ -58,6 +58,7 @@
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronBrain.h"
+#include "YoggSaronPortals.h"
 
 namespace UldYoggSaron
 {
@@ -490,8 +491,15 @@ void YoggSaronTickReprisal(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     float const line = held ? ULDUAR_YOGG_SARON_REPRISAL_RESUME_PCT : ULDUAR_YOGG_SARON_REPRISAL_STOP_PCT;
     bool hold = inIllusion && bot->IsAlive() && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot) &&
                 bot->GetHealthPct() < line;
-    hold = hold && YoggSaronRoomHealer(botAI) && !YoggSaronInfluenceTentaclesCleared(botAI) &&
+    hold = hold && !YoggSaronInfluenceTentaclesCleared(botAI) &&
            !YoggSaronInduceMadnessWithin(botAI, ULDUAR_YOGG_SARON_REPRISAL_ALL_IN_MS);
+
+    bool const roomHealer = hold && YoggSaronRoomHealer(botAI);
+    bool const healerComing = hold && !roomHealer && YoggSaronHealerOnTheWayDown(botAI);
+    hold = roomHealer || healerComing;
+
+    if (inIllusion && RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.reprisalwait", healerComing ? "coming" : "none");
 
     if (hold)
         state.reprisalHold.insert(guid);

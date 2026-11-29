@@ -1556,6 +1556,22 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.fails_under_floor([], mana), (0, 0))
         self.assertEqual(yogg_saron.fails_under_floor([3000], []), (1, 0))
 
+    def test_before_the_healer_counts_damage_dealers_low_before_any_healer_came(self):
+        rooms = {
+            1: [("arena", 0, 100000), ("icecrown", 100000, 160000)],
+            2: [("arena", 0, 101000), ("icecrown", 101000, 160000)],
+            3: [("arena", 0, 112000), ("icecrown", 112000, 160000)],
+            4: [("arena", 0, 102000), ("icecrown", 102000, 160000)],
+            5: [("arena", 0, 200000), ("chamber", 200000, 260000)],
+            6: [("arena", 0, 200500), ("chamber", 200500, 260000)],
+        }
+        roles = {1: "melee", 2: "melee", 3: "heal", 4: "ranged", 5: "melee", 6: "heal"}
+        hp = {1: [(105000, 60.0), (110000, 35.0)], 2: [(105000, 80.0), (115000, 30.0)],
+              4: [(108000, 39.0)], 5: [(205000, 20.0)]}
+        deaths = [{"g": 1, "t": 111500}, {"g": 5, "t": 206000}]
+        self.assertEqual(yogg_saron.before_the_healer(rooms, hp, roles, deaths), (2, 1, 2, 1))
+        self.assertEqual(yogg_saron.before_the_healer({}, hp, roles, deaths), (0, 0, 0, 0))
+
     def test_burn_crossing_is_the_first_sample_under_the_line(self):
         series = [(0, 30.0), (10000, 12.0), (20000, 11.9), (30000, 8.0)]
         self.assertEqual(yogg_saron.burn_crossing(series), 20000)
