@@ -220,3 +220,5 @@ Window 71 (2026-11-29, `window.sh` rebuild of `4011bd6f2`, 4 jobs, p95 322 ms, n
 Window 72 (2026-11-29, `window.sh` rebuild of `6b408e72a`, 6 jobs, p95 326 ms, no freeze): Freya r22 clean 10/9/10 (done again); Mimiron r37 25n 9/10/9 (holds), 10n 6/9/7; Algalon r33 kills 6/7/4; Anub'arak r20 4/0/1.
 
 Window 73 (2026-11-29, `window.sh` rebuild of `253ef11e8`, 6 jobs, p95 325 ms, no freeze): Mimiron r38 10n 9/8/8 (Mimiron done); Thorim r47 hard-mode kills 8/3/4; Anub'arak r22 kills 3/1/0; Yogg-Saron r49 kills 5/1/1. Merged since window 71: Thorim r47, Yogg-Saron r49, Mimiron r38, Anub'arak r22, Algalon r34, Algalon r35; the user answered Algalon Q11 and Thorim R47 Q1 yes.
+
+**EoE and OS pools** (the user, 2026-11-29): `eoe1`-`eoe30` and `os1`-`os30`, the members of `uld1`-`uld3` (pool n is A, B or C by (n-1) mod 3) in Naxxramas gear, set up 16:53-17:26 under the server lock after window 77 (create, death knight respec, professions): all 60 with 27/27 geared at average ilvl 212.5-213.7 (target 213, members 209.9-216.4, tier 13), death knights 71/71, 27/27 professions at 450. The runner and DC have no EoE or OS test runs yet, a separate effort.
