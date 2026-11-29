@@ -2050,13 +2050,15 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   damaging autocastable spell off, never a taunt, retrying a pet every 10 s (`yogg.petautocast`: the spell
   off, `on`, or `none` with no live pet). `--pets`: each pet's own casts on enemies, and on Yogg, to 12% by
   summon time.
-- **`yogg-saron phase 3 lust`** (`ACTION_RAID + 2`). `ShamanBoostTrigger` and the burst hold both want a
-  boss target, and phase 3 shamans are on Guardians and tentacles, so lust came 40-54 s in or never. It
-  casts once 80% of the living group stands at its phase 3 station (15 yd) or still in reach of a live
-  target — nobody below z 300, Heroism reaches 100 yd — or 30 s in; not while Sated or Exhausted, nor with
-  Heroism or Bloodlust already up (`yogg.lust`, `yogg.lustready` `position` / `timeout`). The stock path
-  cast too early, Yogg being the only target until a Guardian spawns, so `UlduarBurstWindowMultiplier`'s
-  Yogg branch holds lust the whole fight and the node owns it, casting by `CastSpell` under its own name.
+- **`yogg-saron phase 3 lust`** (`ACTION_RAID + 2`) **casts once Yogg is under 12%, by the user's
+  choice** (`YoggSaronPhase3UnderBurnLine`, the ranged burn's line), so its 40 s land with every ranged on
+  Yogg and the healers hasted past the crossing wipes' median first tank death (+31 s); a pull that never
+  crosses gets none. Cast at +4-31 s, once 80% of the raid stood at its station, it ran out ~80 s before
+  the crossing, with the ranged on tentacles and Guardians. Not while Sated or Exhausted, nor with Heroism
+  or Bloodlust already up (`yogg.lust`, `yogg.lustready` `burn`). The stock path (`ShamanBoostTrigger`,
+  the burst hold) wants a boss target: Yogg alone at phase 3's start, then 40-54 s in or never once shamans
+  turn to the adds, so `UlduarBurstWindowMultiplier`'s Yogg branch holds lust the whole fight and the node
+  owns it, casting by `CastSpell` under its own name.
   The same branch lets phase 2 burst go only while the bot's `current target` is the Brain: one spent on a
   tentacle or illusion add is down for the next portal. `--brain`'s `phase 2 burst` counts casts below and
   on the platform.
@@ -2354,7 +2356,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready`, `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
