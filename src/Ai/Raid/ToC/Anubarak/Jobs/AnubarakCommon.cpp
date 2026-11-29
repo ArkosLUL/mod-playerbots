@@ -292,6 +292,12 @@ float SurfacedLeftS(AnubarakState const& state, uint32 now)
     return static_cast<float>(SurfacedLeftMs(state, now)) / IN_MILLISECONDS;
 }
 
+bool AnubarakLateWaveLanded(AnubarakState const& state)
+{
+    return state.waveSeen && static_cast<int32>(state.lastWaveMs - state.surfacedMs) >= 0 &&
+           SurfacedLeftMs(state, state.lastWaveMs) <= ANUBARAK_LATE_WAVE_LEFT_MS;
+}
+
 ObjectGuid FirstBotSideTank(Player* bot, ObjectGuid const sides[2])
 {
     for (uint8 side = 0; side < 2; ++side)

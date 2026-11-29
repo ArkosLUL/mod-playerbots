@@ -42,6 +42,7 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out);
 bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spell, Unit* target, bool area);
 
 bool AnubarakSideTankNeedsDefensive(Player* bot);
+bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI);
 bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId);
 bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI);
 

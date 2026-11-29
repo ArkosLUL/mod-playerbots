@@ -212,8 +212,9 @@
                                      against its casts and the area casts FAILED under a pick; each tank
                                      defensive cast with the stack then, from its cast row; the side tanks'
                                      long defensives before phase 3 by where they fell (a phase 1 before or from
-                                     its second wave, or a submerge) and each side tank death before phase 3 by
-                                     where its last one fell; each tank form or
+                                     its second wave, or a submerge), the early ones at 35%+, and each side tank
+                                     death before phase 3 by where its last one fell and where it fell; each
+                                     tank form or
                                      stance (bear forms, Defensive Stance, Righteous Fury, Frost Presence) lost
                                      while he was up, not to a death, with the act row that dropped it, the
                                      action it ran for and when the form came back; each emerge with a living
@@ -435,14 +436,15 @@ EXPOSE_WEAKNESS = (67721, 67847)
 # ANUBARAK_SIDE_DEFENSIVE_STACKS, a uint32 radius() doesn't read
 DEFENSIVE_STACKS = 5
 DEFENSIVE_PCT = radius("ANUBARAK_SIDE_DEFENSIVE_PCT")
+EARLY_KEEP_PCT = radius("ANUBARAK_SIDE_EARLY_WAVE_KEEP_PCT")
 MAGIC_ONLY_DEFENSIVES = ("anti magic shell", "cloak of shadows")
 LONG_DEFENSIVES = ("last stand", "shield wall", "divine protection", "frenzied regeneration", "survival instincts",
                    "icebound fortitude")
 DEFENSIVE_WINDOW_MS = {"last stand": 20000, "shield wall": 12000, "divine protection": 12000, "barkskin": 12000,
                        "frenzied regeneration": 10000, "survival instincts": 20000, "anti magic shell": 5000,
                        "vampiric blood": 10000, "icebound fortitude": 12000}
-TANK_RULES = ("anubarak main tank defensive keep", "anubarak swarm tank defensive chain",
-              "anubarak tank snare taunt guard")
+TANK_RULES = ("anubarak main tank defensive keep", "anubarak side tank defensive keep",
+              "anubarak swarm tank defensive chain", "anubarak tank snare taunt guard")
 TANK_FORMS = {9634: "Dire Bear Form", 5487: "Bear Form", 71: "Defensive Stance", 25780: "Righteous Fury",
               48263: "Frost Presence"}
 # Dying strips every aura in the same tick
@@ -9134,6 +9136,16 @@ def side_defensive_slots(rows: list[dict], deaths: list[dict], spans, waves) -> 
     return casts, lost
 
 
+def early_kept_rows(rows: list[dict], spans, waves: list[tuple[int, int]]) -> list[dict]:
+    return [row for row in long_defensive_rows(rows) if defensive_slot(spans, waves, row["t"]) == "early"
+            and row["hp"] is not None and row["hp"] >= EARLY_KEEP_PCT]
+
+
+def side_death_slots(deaths: list[dict], spans, waves: list[tuple[int, int]]) -> collections.Counter:
+    slots = (defensive_slot(spans, waves, death["t"]) for death in deaths if death["side"] is not None)
+    return collections.Counter(slot for slot in slots if slot is not None)
+
+
 def slot_text(counts: collections.Counter) -> str:
     return ", ".join(f"{slot} {counts[slot]}" for slot in DEFENSIVE_SLOTS if slot != "none" or counts[slot])
 
@@ -9518,10 +9530,13 @@ def show_tanks(trace: Trace) -> None:
               f" {DEFENSIVE_PCT:.0f}%+ health: {len(high)} of {len(long_rows)}"
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in high))
-        slots, lost = side_defensive_slots(rows, deaths, phase_spans(trace), wave_starts(trace, samples))
+        spans, starts = phase_spans(trace), wave_starts(trace, samples)
+        slots, lost = side_defensive_slots(rows, deaths, spans, starts)
         print("  those by where they fell, a phase 1 before its second wave (early) or from it (late), or a submerge: "
-              + slot_text(slots) + ";\n  each side tank death before phase 3 by where its last long defensive fell: "
-              + slot_text(lost))
+              + slot_text(slots) + f"; the early ones at {EARLY_KEEP_PCT:.0f}%+ health:"
+              f" {len(early_kept_rows(rows, spans, starts))};\n  each side tank death before phase 3 by where its last"
+              " long defensive fell: " + slot_text(lost) + "; by where it fell: "
+              + slot_text(side_death_slots(deaths, spans, starts)))
         swarm_rows = swarm_long_defensive_rows(rows)
         swarm_high = [row for row in swarm_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
         print(f"  long defensives a side tank cast in phase 3 at {DEFENSIVE_PCT:.0f}%+ health:"
@@ -11200,10 +11215,11 @@ SECTIONS = (
      " main tank's Expose Weakness with the burrowers and his area casts before it, side tank area casts per surfaced phase and anub.saoe rows, its picks against its casts and"
      " the FAILED ones, each tank defensive cast with its stack and health after the last logged hit, a side"
      " tank's and the main tank's long defensives outside phase 3 at half health or more, a side tank's before"
-     " phase 3 by the early or late wave or the submerge and each side tank death then by its last, a side tank's"
+     " phase 3 by the early or late wave or the submerge, the early ones at the early wave keep line or more, and"
+     " each side tank death then by its last and by where it fell, a side tank's"
      " in phase 3 at half health or more, the main tank's phase 3"
-     " defensives cast with another of its own still up and its health then, the vetoes of the main tank defensive keep, the swarm"
-     " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
+     " defensives cast with another of its own still up and its health then, the vetoes of the main and side tank"
+     " defensive keeps, the swarm tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each emerge with a tank out of its form, when it came"
      " back and his hits on it meanwhile, each tank death with the damage and heals before it,"
      " its last anub.defensive, its highest health in the 6 s before and a side tank's last long defensives",

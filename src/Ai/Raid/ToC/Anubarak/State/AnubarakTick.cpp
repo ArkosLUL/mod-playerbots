@@ -57,7 +57,6 @@ constexpr float ANUBARAK_PUSH_DISCOUNT = 0.75f;
 constexpr float ANUBARAK_PUSH_SHARE_FLOOR = 0.25f;
 
 constexpr float ANUBARAK_SWARM_IGNORE_S = 10.0f;
-constexpr int32 ANUBARAK_LATE_WAVE_LEFT_MS = 35000;
 
 constexpr uint32 ANUBARAK_SWARM_TTD_MIN_MS = 2000;
 constexpr uint32 ANUBARAK_SWARM_HEALTH_SAMPLE_MS = 1000;
