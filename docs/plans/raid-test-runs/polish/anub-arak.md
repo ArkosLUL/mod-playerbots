@@ -60,9 +60,9 @@ Window 70: he loses P1 30.7 / 29.2 / 30.5% (A / B / C medians) and P1b 25.4 /
 death came a median 46 / 66 / 71 s into phase 3 (A / B / C; window 73 108 / 79
 / 62, window 72 85 / 66 / 71) and the cascade follows; 13 non-tanks died in
 phase 3 before its first tank death (window 73 41). Before phase 3 window 75
-lost 16 side tanks (window 73 19): 11 in a submerge, 2 under a late wave, 3
-under an early one (failure 2). Phase 3 started at a median 5:32.8 / 5:38.2 /
-5:30.5.
+had 16 side tank deaths (window 73 19): 11 in a submerge, 2 under a late wave,
+3 under an early one (failure 2). Phase 3 started at a median 5:32.8 / 5:38.2
+/ 5:30.5.
 
 **Compositions on c05038f7a (window 75, r22's code second build, 30 valid
 pulls, kills A 4, B 1, C 2).**
@@ -83,8 +83,8 @@ B 0/0, C 0/1.
 2. Side tanks under the late wave (picked r17, r18, r22; stuck r23): Q16 (a)'s
    one-build waiver built r24. Window 75: 13 side tank deaths under the late
    wave or in the submerge, 9 with the last long defensive spent on the early
-   wave (window 73 8 of 12); early wave long casts 92, 73 at 35%+ (window 73
-   93, 71).
+   wave (window 73 8 of 12; a tank's first death only, 5 of 8 in each); early
+   wave long casts 92, 73 at 35%+ (window 73 93, 71).
 3. Penetrating Cold and the swarm on non-tanks in phase 3 before its first tank
    death: windows 72 / 73 / 75 29 / 41 / 13; unread, inside Q9.
 4. Mandibles (picked r19, r20; r20 works): deaths 13 / 11 / 8 (windows 70 / 73
@@ -249,7 +249,9 @@ Failure 1 stays under Q9.
 - Side tank deaths before phase 3: 16 (window 73 19); by where: submerge 11,
   late 2, early 3 (9 / 3 / 7); by where the last long one fell: early 11, late
   3, submerge 2 (13 / 6 / 0). Of the 13 under the late wave or in the submerge,
-  9 had spent the last on the early wave (window 73 8 of 12). C's DK `az` 3 of
+  9 had spent the last on the early wave (window 73 8 of 12). Counting each
+  tank's first death only (the rest follow a soulstone or battle res, toc20
+  Tocpaa's 0.3 s after): 5 of 8 in both windows (review). C's DK `az` 3 of
   the 16 (toc18, toc30 twice), A's DK `am` 4 (toc19, toc25 twice each).
 
 **Change (Q16 a).** Heroic, a side tank's 120 s+ defensive is kept at 35%+ in
@@ -272,5 +274,6 @@ shared code.
 long casts (92) down to the emergencies (about 20), `anubarak side tank
 defensive keep` vetoes on Icebound Fortitude and Shield Wall, `kept early`
 rows; side tank deaths under the late wave or in the submerge (13) down, those
-with the last spent on the early wave (9) near 0; early wave side tank deaths
-(3, window 73 7) not up, none with `kept early` as the last verdict.
+with the last spent on the early wave (9; 5 of 8 tanks) near 0; early wave
+side tank deaths (3, window 73 7) not up, none with `kept early` as the last
+verdict.
