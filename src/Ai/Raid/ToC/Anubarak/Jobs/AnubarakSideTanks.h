@@ -43,6 +43,7 @@ bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spell, U
 
 bool AnubarakSideTankNeedsDefensive(Player* bot);
 bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI);
+bool AnubarakSideTankKeepsDefensive(PlayerbotAI* botAI, uint32 spellId);
 bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId);
 bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI);
 

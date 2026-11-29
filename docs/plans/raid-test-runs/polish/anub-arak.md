@@ -133,7 +133,8 @@ clean/kills; kills A 2-4, B 0-1, C 0-2 for eight builds.
   until its late wave lands (`kept early`), class nodes blocked alike.
   Verdict r25: works; early casts 92 to 27, none at 35%+; kept.
 - r26 (Q17 a, one build): the same 35% line in `Swarm` until its second wave
-  lands (`swarmWave`, `kept swarm`). Verdict due.
+  lands (`swarmWave`, `kept swarm`); the Cold self save skips kept ones
+  too (review). Verdict due.
 
 **Ideas rejected.**
 
@@ -232,13 +233,21 @@ died under it at 6:47.2 with it cooling). Plan change, answered (a).
 - `AnubarakSideTankDefensiveKept` notes `kept swarm` for a hold under 50% in
   `Swarm`. `anubarak side tank defensive keep` blocks the class nodes on the
   same line.
+- Review: `GetAnubarakColdSelfSave` (`AnubarakHealing.cpp`) skips a save
+  the keep holds (`AnubarakSideTankKeepsDefensive`). The EMERGENCY+2 Cold
+  save cast 16 of window 78's 19 phase 3 side tank long casts at 50%+, all
+  Divine Protection (13 of the 99 before the second landing), past Q15's
+  keep too; toc9 Tocdaa's at 100% at 5:41.5 was cooling at its 6:54.8
+  death. Of the 99, RAID+6.5 cast 66 and class nodes 12 (both gated by
+  the keep), 8 have no act row within 300 ms.
 - Heroic only, 10 and 25; it blocks bot actions, so a human side tank's
   buttons stay its own. No shared code, no reader change.
-- Boss doc: RAID+6.5, its Known gap, the `defensive` key.
+- Boss doc: RAID+6.5, its Known gap, the `defensive` key, EMERGENCY+2.
 
 **Next window should show.** `kept swarm` rows in phase 3; `--tanks`' phase
 3 casts at 35-50% before the second landing (before + first: 73 of 99) near
-0, casts under the second (18) up; first phase 3 side tank deaths under the
+0, casts under the second (18) up, none from `anubarak penetrating cold self
+save` while kept; first phase 3 side tank deaths under the
 second wave (63 of 114) down, under the first (26 of 114) not above window
 75's share (17 of 52), and none with `kept swarm` as the last verdict while
 a long one was ready. Kills don't judge it.
