@@ -2762,3 +2762,46 @@ hole within 43 yd well under 11 of 66.
 
 **Not picked.** Barrage (118): a random target per constellation every 5 s, no bug found. Swap tank melee bursts at
 four healers (every tank healer within 40 yd in 39 of 41). Berserk and the stuck star families (State).
+
+## Round 41 (2026-11-29, window 83: build 4504795d5 (r39 on r37); builds Q14 (b))
+
+**Data.** No new build since r40 (reader only): `window83-algalon-25n-job1.md` (30) and job 2's first 37, the
+same 67 as r40. A scratch pass over all 67 (now `--pairhole`'s Big Bang 2 line): wave 3's rise against Big Bang 2's
+cast and each star seen before Big Bang 1's end still up then, its health, death and windows.
+
+**Deaths.** As r40 (State: 964 in 67 pulls, 27 wipes, 15 at Berserk).
+
+**Stop rules.** Not polished: job 1 kills A 6, B 8, C 6 of 10. Berserk, under-star cast and after-hit explosions
+and drained-raid kills stuck (State).
+
+**Verdict on round 40:** no strategy change; nothing to judge.
+
+**Picked: Q14 (b), answered yes** (failure 4, Big Bang 2's pair hole). Wave 3 rose 43.7-44.1 s before Big Bang 2's
+cast in all 66 pulls reaching it, 3.6 s after a meteor (cast − 47.6). 62 had stars left from before Big Bang 1
+(54 one, 8 two; 70 stars, all 33-40% but one at 9%); 4 had none. Of the 70, 27 died 29-39 s before the cast
+(`open` 14 on a full raid, `deadline` 7, `under` 3 chewed, `pair` 2, `urgent` 1): 8 dead, 0.3 a star. 43 died
+inside the last 14 s (`drainwait` 19 at cast − 2.9 .. − 11, `deadline` 13, `prebang` 5, `gap` 2, `spacing` 2,
+`near` 1, `under` 1): 31 dead, 0.7 a star, all within 8 s of the pair kill's cast − 11 .. − 3 (r40's root
+cause). uld8 (w83 `603_38_…1795980141`): 1793 at 40% at the rise, `under` 18.5 s, `drainwait` 17.1,
+`smashrecovery` 5.3, drained 2.9 s before the cast; pair 1895 never died, Uldcaz hit and dead.
+
+**Change** (`AlgalonStars.cpp`, `AlgalonTick.cpp`, `AlgalonState.h`, `AlgalonCommon.h`). `WaveLeftover`
+(`AlgalonStars.cpp:58`): Big Bang 2 next (`ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG`), not casting, a star first seen
+after the last Big Bang's end up (`NextWaveUp`, also behind `StarTeamReinforced` now), and the star not under and
+first seen before that end. Such a star joins the due list (`:568`) like the pair star: tried behind sooner deaths,
+only clear of his ring, never a fallback, held by the aftermath, `smashrecovery`, blackouts, the gap and spacing,
+never `drainwait` even when due serially (`:589-596`); opened alone it reports `leftover` (`:602`; `pair` if it is
+the pair star), and `focusByLeftover` keeps the pair star's position test while it runs (`:522`,
+`AlgalonTick.cpp:265`). 10 and 25 alike, no player branch. Reader: `--pairhole` prints, at Big Bang 2, wave 3's
+rise and each leftover (`leftover_rows`, `leftover_label`; test `PairHole`), `window_opens` counts `leftover`.
+Docs: `docs/raids/ulduar/algalon.md` (wave table, Pair star, `drainwait`, starwindow labels, `--pairhole`). No
+shared code. Review: the reader's new docstring went (comments rule).
+
+**Next window should show** (`--pairhole` over every pull): leftovers dying 29-40 s before Big Bang 2's cast in
+most pulls (27 of 70), those inside its last 14 s (43, 31 dead) near none bar a second leftover; pair stars dead
+before the cast well over 14 of 39; casts with no hole within 43 yd well under 11 of 66. Watch the leftover's own
+explosion (raid 8-15 s past the cast − 47.6 meteor; the early ones killed 8 in 27) and Big Bang 2's `late`
+releases (the team's leftover time comes off the bulk).
+
+**Not picked.** A second leftover (8 of 66) still lands after the meteor beside the pair kill; Barrage, swap tank
+melee bursts, Berserk and the stuck star families (State).

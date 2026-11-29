@@ -327,6 +327,12 @@ bool SerialDue(StarPlan const& plan, AlgalonEncounterState const& state, Group* 
 
 bool RaidAffordsExplosion(Player* bot, Group* group) { return !RaidUnderExplosionLine(bot, group, InFight); }
 
+bool LeftoverCanWait(StarPlan const& plan, StarSpan finish, AlgalonScanUnit const* star, int32 gap)
+{
+    int32 const hold = static_cast<int32>(ULDUAR_ALGALON_STAR_LEFTOVER_HOLD_MS);
+    return !StarCollision(plan, {finish.from + hold, finish.to + hold}, star, gap);
+}
+
 bool PetSpellSplashes(SpellInfo const* info)
 {
     if (!info || info->IsPositive())
@@ -589,12 +595,14 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
                 bool const leftover = WaveLeftover(state, *candidate);
                 StarSpan const finish = FinishBand(state, group, *candidate);
                 int32 const death = ForecastDeath(plan, candidate);
+                bool const healthWait = leftover && raidLow && LeftoverCanWait(plan, finish, candidate, gap);
                 char const* held = drained && finish.from < recovery ? "recovery"
                                    : InSmashRecovery(plan, state, now, raidLow, finish.from) ? "smashrecovery"
                                    : !ahead && !leftover && raidLow &&
                                            !StarCollision(plan, {death, death}, candidate, gap)
                                        ? "drainwait"
-                                       : nullptr;
+                                   : healthWait ? "raidhp"
+                                                : nullptr;
                 char const* collision = held ? held : StarCollision(plan, finish, candidate, gap);
                 if (!collision)
                 {
