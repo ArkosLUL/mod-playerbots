@@ -140,6 +140,17 @@ public:
     bool isUseful() override;
 };
 
+class ThorimGiantSightStepAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "thorim giant sight step action";
+
+    ThorimGiantSightStepAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
 class ThorimBalconyAdvanceAction : public MovementAction
 {
 public:

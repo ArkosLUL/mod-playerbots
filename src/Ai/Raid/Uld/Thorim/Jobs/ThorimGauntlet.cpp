@@ -14,6 +14,7 @@
 #include "GameObject.h"
 #include "Group.h"
 #include "LastMovementValue.h"
+#include "Map.h"
 #include "PathGenerator.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -508,6 +509,110 @@ bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out)
 
     out = ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT;
     return true;
+}
+
+namespace
+{
+bool ThorimGiantSightFrom(Player* bot, Unit* giant, float x, float y, float z)
+{
+    float const eyeZ = z + bot->GetCollisionHeight();
+    Position const contact = giant->GetHitSpherePointFor(Position(x, y, eyeZ));
+    return bot->GetMap()->isInLineOfSight(x, y, eyeZ, contact.GetPositionX(), contact.GetPositionY(),
+                                          contact.GetPositionZ(), bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
+                                          VMAP::ModelIgnoreFlags::Nothing);
+}
+
+Unit* ThorimGiantFoughtBy(PlayerbotAI* botAI, Player* bot)
+{
+    if (!botAI || !bot || !bot->IsAlive() || ThorimPhase2Active(botAI) || PlayerbotAI::IsHeal(bot) ||
+        GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet || !PastThorimPortcullis(bot) ||
+        ThorimIsBotGauntletLeader(botAI, bot))
+        return nullptr;
+
+    Unit* giant = GetThorimAncientRuneGiant(botAI);
+    if (!giant || !giant->IsAlive() || !giant->IsInCombat() || giant->GetVictim() == bot ||
+        bot->GetExactDist2d(giant) > ULDUAR_THORIM_RUNE_GIANT_SIGHT_RANGE)
+        return nullptr;
+
+    return giant;
+}
+}
+
+bool ThorimGiantBehindBlind(PlayerbotAI* botAI, Player* bot)
+{
+    Unit* giant = ThorimGiantFoughtBy(botAI, bot);
+    if (!giant || botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() != giant)
+        return false;
+
+    float const distance = std::max(bot->GetExactDist(giant), bot->GetMeleeRange(giant) / 2.0f) -
+                           bot->GetCombatReach() - giant->GetCombatReach();
+    bool found = false;
+    Position spot;
+    for (float const side : {1.0f, -1.0f})
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        giant->GetNearPoint(bot, x, y, z, 0.0f, distance,
+                            Position::NormalizeOrientation(giant->GetOrientation() +
+                                                           side * 3.0f * static_cast<float>(M_PI) / 5.0f));
+        if (!bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                            bot->GetPositionZ(), x, y, z))
+            continue;
+
+        if (!found || bot->GetExactDist(x, y, z) < bot->GetExactDist(spot))
+        {
+            spot = Position(x, y, z);
+            found = true;
+        }
+    }
+
+    return found && !ThorimGiantSightFrom(bot, giant, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
+}
+
+bool ThorimGiantSightStep(PlayerbotAI* botAI, Player* bot, Position& out)
+{
+    Unit* giant = ThorimGiantFoughtBy(botAI, bot);
+    if (!giant || bot->isMoving() || (bot->GetVictim() && bot->GetVictim() != giant))
+        return false;
+
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state)
+        return false;
+
+    auto const pick = state->dpsTargets.find(bot->GetGUID());
+    if (pick == state->dpsTargets.end() || pick->second != giant->GetGUID() || bot->IsWithinLOSInMap(giant))
+        return false;
+
+    float const reach = bot->GetMeleeRange(giant) - ULDUAR_THORIM_RUNE_GIANT_SIGHT_MELEE_MARGIN;
+    float const radius = PlayerbotAI::IsMelee(bot)
+                             ? reach
+                             : std::clamp(bot->GetExactDist2d(giant), reach, ULDUAR_THORIM_RUNE_GIANT_SIGHT_RANGE);
+    float const own = giant->GetAngle(bot);
+    float const lift = std::max(bot->GetPositionZ(), giant->GetPositionZ()) + ULDUAR_THORIM_RUNE_GIANT_SIGHT_LIFT;
+    for (int turn = 0; turn <= ULDUAR_THORIM_RUNE_GIANT_SIGHT_TURNS; ++turn)
+    {
+        for (int const side : {1, -1})
+        {
+            if (turn == 0 && side < 0)
+                continue;
+
+            float const bearing = own + static_cast<float>(side * turn) * ULDUAR_THORIM_RUNE_GIANT_SIGHT_TURN;
+            float x = giant->GetPositionX() + radius * std::cos(bearing);
+            float y = giant->GetPositionY() + radius * std::sin(bearing);
+            float z = bot->GetMapWaterOrGroundLevel(x, y, lift);
+            if (z <= INVALID_HEIGHT ||
+                !bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
+                                                                bot->GetPositionZ(), x, y, z) ||
+                !ThorimGiantSightFrom(bot, giant, x, y, z))
+                continue;
+
+            out = Position(x, y, z);
+            return true;
+        }
+    }
+
+    return false;
 }
 
 bool ThorimGiantWalkBooked(LastMovement const& booking)

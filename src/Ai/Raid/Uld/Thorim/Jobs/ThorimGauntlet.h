@@ -65,6 +65,15 @@ bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool ThorimGiantWalkBooked(LastMovement const& booking);
 
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_RANGE = 30.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_MELEE_MARGIN = 1.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_LIFT = 3.0f;
+inline constexpr float ULDUAR_THORIM_RUNE_GIANT_SIGHT_TURN = static_cast<float>(M_PI) / 12.0f;
+inline constexpr int ULDUAR_THORIM_RUNE_GIANT_SIGHT_TURNS = 12;
+
+bool ThorimGiantBehindBlind(PlayerbotAI* botAI, Player* bot);
+bool ThorimGiantSightStep(PlayerbotAI* botAI, Player* bot, Position& out);
+
 bool ThorimResolveGauntletIndex(PlayerbotAI* botAI, Player* bot, uint8& index);
 
 bool IsThorimGauntletFollowDue(PlayerbotAI* botAI, Player* bot);

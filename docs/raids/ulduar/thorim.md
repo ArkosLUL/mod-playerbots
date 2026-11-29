@@ -1569,7 +1569,16 @@ player was on the instance left the corridor standing while he stayed in the are
   through the encounter picker), and `thorim giant hold` keeps every mover but the lead walk, `tank assist`,
   the DPS pickers and charges off him: `tank face`, `reach melee` or a Feral Charge would drag the Giant into
   the adds. Taunts stay. Costs: Stomp and Rune Detonation (15 yd around a random player) land nearer the
-  squad, and the balcony walk starts ~30 yd lower, +4 s from his death to the balcony hit. Followers, behind
+  squad, and the balcony walk starts ~30 yd lower, +4 s from his death to the balcony hit. **Beside the held
+  Giant lies a blind pocket**, 2-6 yd off him at compass bearings ~90-180° (uphill, north-west): the bot's
+  line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
+  idles in the non-combat engine until a Stomp or his death moves it, ~16 damage-dealer seconds a pull (25
+  in normal mode, up to 100); `set behind` walked it in in 245 of 264 stretches. `thorim giant sight hold`
+  zeroes `set behind` while the nearer of its spots, the one it walks to, is blind to him, and
+  `thorim giant sight step action` walks a blind gauntlet damage dealer picked onto him (not his victim,
+  not moving, within 30 yd) to the first point on a ring around him the same test passes (melee at reach,
+  ranged at their distance, 15° steps out from its bearing); ranged chasing a guard onto his platform
+  (z 438) go blind there too. Followers, behind
   a bot or a real player alike, take the leader's waypoint, also from an earlier waypoint of the lane
   unless fighting: placing only bots off the lane left a squad on waypoints 0-1 31-43 yd behind a leader
   on 3, whose 30 yd hold stood 7.5 s until a Runic Smash dodge moved everyone. Between waypoints they walk
@@ -1821,6 +1830,9 @@ nobody:
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
+- `--giantsight`: from the Giant's engage to his death, each gauntlet damage dealer alive without a target
+  3 s or more: how long, yards, compass bearing and height off him, the accepted move before; then the
+  bot-seconds by role, the sight step's moves and the sight hold's vetoes.
 - `--pettaunts`: Twin Howl casts before and after phase 2's start and the `raid.guardiantaunt` toggles;
   each phase 2 stretch his victim was a pet or guardian: seconds after its own Twin Howl within 6 s, until
   a tank held him again, the players he hit in between.

@@ -22,7 +22,9 @@ section; Thorim's swings on a tank 0.8 s apart with three melee in his front hal
 Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, and both tanks' holds with a melee start,
 a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
-Giant last seen at 6% and one still in the last snapshot its death mark; a tank death after the chain death pins
+Giant last seen at 6% and one still in the last snapshot its death mark; a gauntlet melee left 3 s without a target
+where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
+hold veto, pins the giant sight section; a tank death after the chain death pins
 the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -1038,6 +1040,49 @@ class Gauntlet(unittest.TestCase):
         records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("Touch of Dominion to phase 2 - s of its 150 s, never started",
                       printed(thorim.show_gauntlet, load(records)))
+
+
+def giant_sight_pull() -> list[dict]:
+    giant_at = (2188.8, -432.6, 425.8)
+    pocket = (giant_at[0] - 2.5, giant_at[1] + 2.5, 427.8)
+    records = [rec for rec in gauntlet_pull() if rec.get("e") != "snap"]
+    records += [{"t": 1, "e": "note", "g": guid, "k": "thorim.squad", "txt": squad}
+                for guid, squad in ((MELEE, "2"), (RANGED, "2"), (TANK_A, "2"), (TANK_B, "1"), (HEALER, "2"))]
+    records += [
+        {"t": 24000, "e": "move", "g": MELEE, "k": "point", "ok": 1, "x": pocket[0], "y": pocket[1],
+         "by": "set behind"},
+        {"t": 24500, "e": "veto", "g": RANGED, "m": "thorim giant sight hold", "a": "set behind"},
+        {"t": 26500, "e": "move", "g": MELEE, "k": "point", "ok": 1, "x": giant_at[0] + 4.0, "y": giant_at[1],
+         "by": "thorim giant sight step action"},
+    ]
+    for t in range(1000, 40001, 1000):
+        units = [[THORIM, BOSS[0], BOSS[1], 419.5, FACING, 100, 0, 0]]
+        if t <= 18000:
+            units.append([COLOSSUS, 2227.5, -396.2, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, 0])
+        if t <= 28000:
+            hp = 100 if t <= 22000 else (1 if t == 28000 else 50)
+            units.append([GIANT, giant_at[0], giant_at[1], giant_at[2], 0, hp, 0, TANK_A])
+            idle = 24000 <= t <= 27000
+            units += [[MELEE, *(pocket if idle else (giant_at[0] + 4.0, giant_at[1], 425.0)), 0, 100, 0,
+                       0 if idle else GIANT],
+                      [RANGED, giant_at[0] + 20.0, giant_at[1], 418.0, 0, 100, 80, 0 if t == 25000 else GIANT],
+                      [TANK_B, 2130.0, -260.0, 419.5, 0, 100, 0, 0]]
+        records.append({"t": t, "e": "snap", "u": units})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class GiantSight(unittest.TestCase):
+    def test_a_melee_set_behind_into_a_blind_spot(self):
+        text = printed(thorim.show_giantsight, load(giant_sight_pull()))
+        self.assertIn("Giant engaged 0:23.000, dead 0:28.000 (5.0 s); gauntlet damage dealers 2", text)
+        self.assertIn("0:24.000-0:27.000 Cleaver (melee) 3.0 s, 3.5 yd from him at 135 deg, +2.0 yd up, after set "
+                      "behind", text)
+        self.assertNotIn("Darter", text)
+        self.assertIn("all: stretches without a target over 3 s 1, 3.0 bot-seconds (melee 3.0, ranged 0.0); "
+                      "`thorim giant sight step action` moves 1, `thorim giant sight hold` vetoes 1", text)
+
+    def test_no_giant_fight(self):
+        self.assertIn("no Rune Giant fight", printed(thorim.show_giantsight, load(pull())))
 
 
 class Deaths(unittest.TestCase):

@@ -285,6 +285,22 @@ bool ThorimGauntletLeverAction::Execute(Event /*event*/)
     return true;
 }
 
+bool ThorimGiantSightStepAction::isUseful()
+{
+    ThorimGiantSightTrigger thorimGiantSightTrigger(botAI);
+    return thorimGiantSightTrigger.IsActive();
+}
+
+bool ThorimGiantSightStepAction::Execute(Event /*event*/)
+{
+    Position step;
+    if (!ThorimGiantSightStep(botAI, bot, step))
+        return false;
+
+    return MoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false, false,
+                  true, MovementPriority::MOVEMENT_COMBAT, true);
+}
+
 bool ThorimGauntletLeadAction::isUseful()
 {
     ThorimGauntletLeadTrigger thorimGauntletLeadTrigger(botAI);
