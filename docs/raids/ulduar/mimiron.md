@@ -297,7 +297,8 @@ fire fires ~2,500 times a pull against Shock Blast's five, so the frequent one h
 (pitfalls has the seven Shock Blast deaths it cost). `MimironDodgeFlamesTrigger` therefore stands down
 while Shock Blast, a Rocket Strike, the Frost Bomb or a live Water Spray line has the bot, and while the
 bot's own spot is inside the barrage's swept band. `ULDUAR_MIMIRON_FLAMES_MAX_HOP` (**12 yd**, about
-1.7 s of lock) caps a fire leg for the same reason.
+1.7 s of lock) caps a fire leg for the same reason, and a spray escape lowers a fire leg already booked
+([flames leg](#emergency-fire-bots-are-kept-and-dodged)).
 
 **Two `FORCED` dodges deadlock, so the lower one is made aware of the higher rather than outranking it.**
 The barrage dodge returns `false` for a bot already clear, Rocket Strike or Shock Blast takes the tick,
@@ -322,7 +323,10 @@ seconds before it arrives.
 so no trigger of its own fires: hunters casting Revive Pet (8.8 s) on the drop burned to death without a
 flee note in four windows. The encounter tick, on its 250 ms scan, runs `MimironDodgeFlamesTrigger` for
 every bot casting with more than `ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS` (1 s) left and requests the
-interrupt where it fires (`mimiron.castcut`), so the dodge runs on the bot's next update.
+interrupt where it fires (`mimiron.castcut`), so the dodge runs on the bot's next update. A bot standing in
+a spray lane is cut at more than `ULDUAR_MIMIRON_FIREBOT_SPRAY_CAST_FINISH_MS` (250 ms) left, one tick:
+the spray escape interrupts anyway, but casters warned 0.8-2.5 s ahead moved only once the cast ended: 9
+of 37 predicted 10-man hits (3 dead), and 12 of 72 at 25 landed on casters.
 
 ### The bearing fan
 
@@ -1358,10 +1362,12 @@ around a dozen bots, the phase a Junk Bot arrives every 10 s. It tests `SpellSpl
 plus the totem and trap summoners by name, and leaves heals alone.
 
 **Water Spray one-shots, so it outranks the fire.** Cast time index 1, 0 ms: no cast to see, only the hit,
-**23-26k against a 22-24k pool**, a single tick on a standing victim. Three fixes keep bots out of the
-line: `MimironDodgeFlamesTrigger` stands down while the bot is inside a live spray line (the flames node at
-`+ 4` outranks the fire bot node at `+ 3`, so the ladder cannot); the spray escape fans out to the near
-side, then across the lane to the far side, both without the ground-fire screen (a node is 3.1k a second
+**23-26k against a 22-24k pool**, a single tick on a standing victim. At 10 it is 15-21k against
+22-28k, so a spray and anything else kill: 17 of 39 hits in one window, against 9 of 76 at 25. Three
+fixes keep bots out of the line: `MimironDodgeFlamesTrigger` stands down while the bot is inside a live
+spray line (the flames node at `+ 4` outranks the fire bot node at `+ 3`, so the ladder cannot); the
+spray escape fans out to the near side, then across the lane to the far side, both without the
+ground-fire screen (a node is 3.1k a second
 against the whole pool, and a fan refusing all eleven bearings for fire fell back unscreened) or the
 siren's (a silence costs a cast), since where lanes cross every near-side spot lies in another lane or
 the siren's 17 yd and the bot stood in the line (`spray unsafe`: 6 of 11 spray deaths in one window); and
@@ -1377,6 +1383,14 @@ the bot stood 3-4 s in its line until the spray came: 10 of 30 spray deaths in 4
 (`ULDUAR_MIMIRON_FIREBOT_SPRAY_ESCAPE_LADDER`, notes `spray+8`, `spray+12`), and only the last rung's
 far side takes the unscreened fallback. A replay of 145 such moments, lanes rebuilt from the snapshot,
 found a lane-free spot within 12 yd every time, out of every lane within 1.6 s.
+
+**A flames leg must not hold the spray escape.** Both move at `FORCED`, and equal `FORCED` blocks: a lane
+covering a flames leg (up to 1.7 s of lock) left the escape `locked` until it landed, before 7 of 39
+10-man hits (2 dead) and 15 of 76 at 25. The flames dodge stamps its booking (`flamesBookingMs`, the
+booking's `msTime`), and the spray escape, with the bot in a lane, lowers that booking to `COMBAT` while it
+is still the bot's last, so only a flames leg yields, never a higher dodge's. Most other hits land 0.05-1 s
+into an escape aimed right, the bot still walking off a line it was warned of a median 0.4 s ahead;
+nothing shorter than the 5 yd step answers those.
 
 **The spray has to be predicted.** The script faces the nearest `NPC_FLAMES_SPREAD` every 15 s, or 5 s
 after a spray, and sprays at once if it is within 5 yd, else walks to 5 yd short and sprays on arrival
@@ -1790,7 +1804,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `barrage` | Which dodge rule fired — `clear`, `hold`, `stepin` (melee back onto the ring), `boundary` (out from under VX-001), or `ahead`/`inside`/`trailing`/`refuge` (off fire inside the safe sector) plus a direction — with the bearing clockwise of the centreline, bucketed to 15°, since at whole degrees it changes every tick and one kill wrote 2,300 rows. Not the radius: `snap.u` samples the position four times a second beside the hazard row's apex |
 | `wedge` | `reaim N`, the Firefighter wedge's new centreline in degrees, when a barrage moved it; once its beams stop, `fire N a>b` (moved off fire to N) or `keep N a>b` (stayed at N), `a` and `b` the burning nodes in the footprint at the old centreline and at the best bearing. Per instance |
 | `flee` | The bearing fan's outcome, `ok`/`fallback`/`unsafe`/`none`/`locked`, and how many bearings each filter refused (`back`, `mine`, `cone`, `fire`, `bomb`, `rocket`: the spot or the leg, `burst`, `shock` (and a phase 4 bomb leg into the MK II's 18 yd), `spray`, `move`, `hold`: past the holder radius, `bombbot`: a Bomb Bot blast). `what` names the hazard: `shock`, `shock fire` and `rocket fire` (the second sweep, fire allowed), `shock anchor` (the escape aiming at a slot once every bearing failed), `rocket`, `frostbomb`, `frostbomb fire` (the sector-screened resweep refusing only a burning spot, and the live Rapid Burst cone on a leg under 3 s; `ok` only) and `frostbomb far` (no spot in the clump's band: the one farthest from the other clump's slot; `ok` only), `frostbomb lean` (phase 4: the fan centred on the MK II's target; phase 2: a melee or tank's band sweep started toward the healers' centre), `spray`, `siren`, `bombbot` and `bombbot kite`, `unreach` and `unreach fire`, and `flames+N` and `spray+N` per ladder rung, so which rung won is readable. `locked` means the movement lock refused before a single bearing was tried; `unsafe`, that the fallback would have landed in a Shock Blast, a Frost Bomb, a rocket, the barrage cone or a spray lane. A least-burn `fallback` carries its bearing like `ok`, and one with none issued no leg. A `spray` or `spray+N` `none` is one side failing; only the last rung's far side ends `fallback` or `unsafe` |
-| `castcut` | The spell id of a cast the encounter tick cut for the flames dodge; a cut can write two notes 250 ms apart |
+| `castcut` | The spell id of a cast the encounter tick cut, then `spray` when a spray lane held the bot, else it was for the flames dodge; a cut can write two notes 250 ms apart |
 | `campturn` | The phase 1 camp's sight turn toward the room, degrees, on change. Per instance |
 | `approach` | A formation leg that is not the plain walk to the slot: `substitute rN` (yd off the slot), `detour ±N` (degrees off the direct bearing), `cross N` or `stranded N` (yd of burn walked through); `none mines` when only a walk past mines was left, `none bomb` when the direct leg ran into a live Frost Bomb and no detour passed, fire refusals included, so not proof the bomb held the bot, and `none rocket` the same for a Rocket Strike marker; a `stranded` leg can still follow |
 | `close` | A melee approach steered round the fire instead of straight at the target |
@@ -1810,7 +1824,8 @@ charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
 leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch; `--fire` calls a
 dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback leg burning when it ends
-within 3.5 yd of a live Flames (Spread), and counts `castcut` notes 1 s apart as one cut; `--acutank`
+within 3.5 yd of a live Flames (Spread), and counts the flames dodge's `castcut` notes 1 s apart as one
+cut; `--acutank`
 takes whoever got a `p4tank` slot as the main tank and every other roster tank as the off-tank;
 `--p4pace` runs from the first snapshot with all three parts above 25% to the first Self Repair, and
 charges a bot's `dealt`, splash included, to what it aimed at;
@@ -1825,7 +1840,10 @@ before, and the hits within 3 s of a walk-back (a fire hold mover's accepted leg
 bot's own spray step: an accepted fire bot leg whose last `mimiron.flee` note reads `spray ok` or
 `spray fallback`, or `spray+N` for a ladder rung, since `NoteDerived` skips a note equal to the last),
 the `unsafe` notes (`spray+12 unsafe` on the ladder, `spray unsafe` before it; about one a tick while a
-bot stands in its lane) with the hits within 3 s of one, and the ladder legs by rung; `--bombbots` calls a
+bot stands in its lane) with the hits within 3 s of one, the ladder legs by rung, the spray cuts, the
+hits on a bot casting in the snapshot 500 ms before, and the rung 0 `spray locked` notes (1.5 s apart
+count once) whose last accepted `FORCED` leg was the flames dodge's under 2 s before, with the hits
+within 2 s of one; `--bombbots` calls a
 blast victim chased when the bomb targeted it in the snapshot 300 ms before, times each bomb's first
 roster taunt from its first snapshot, and takes whoever held a `p3bomb` slot as the bomb tank, measured
 off the unit through phase 3 and, at each blast on him, off the bomb's first snapshot, with his taunt

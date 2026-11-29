@@ -1246,6 +1246,7 @@ bool MimironDodgeFlamesAction::Execute(Event /*event*/)
                                  toward, true))
         {
             NoteMimironFireDodge(bot);
+            NoteMimironFlamesBooking(bot, AI_VALUE(LastMovement&, "last movement").msTime);
             return true;
         }
     }
@@ -1273,6 +1274,12 @@ bool MimironFireBotAction::Execute(Event /*event*/)
         if (ahead < 0.0f || ahead >= ULDUAR_MIMIRON_FIREBOT_SPRAY_LENGTH ||
             std::fabs(side) >= ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH)
             continue;
+
+        LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
+        MimironMine const* mine = MineOf(bot);
+        if (mine && mine->flamesBookingMs && booking.msTime == mine->flamesBookingMs &&
+            booking.priority == MovementPriority::MOVEMENT_FORCED)
+            booking.priority = MovementPriority::MOVEMENT_COMBAT;
 
         float const out = side >= 0.0f ? 1.0f : -1.0f;
         size_t const rungs = std::size(ULDUAR_MIMIRON_FIREBOT_SPRAY_ESCAPE_LADDER);

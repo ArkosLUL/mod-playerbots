@@ -190,20 +190,30 @@ void CutMimironCastsInFire(PlayerbotAI* botAI)
 
         Spell* spell = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
         if (!spell || spell->getState() != SPELL_STATE_PREPARING ||
-            spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS)
+            spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FIREBOT_SPRAY_CAST_FINISH_MS)
             continue;
 
         PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
         if (!memberAI)
             continue;
 
-        MimironDodgeFlamesTrigger dodge(memberAI);
-        if (!dodge.IsActive())
-            continue;
+        bool const spray = IsMimironSpotInFireBotSpray(GetMimironFirefighterHazards(memberAI),
+                                                       member->GetPosition(),
+                                                       ULDUAR_MIMIRON_FIREBOT_SPRAY_HALF_WIDTH);
+        if (!spray)
+        {
+            if (spell->GetCastTimeRemaining() <= ULDUAR_MIMIRON_FLAMES_CAST_FINISH_MS)
+                continue;
+
+            MimironDodgeFlamesTrigger dodge(memberAI);
+            if (!dodge.IsActive())
+                continue;
+        }
 
         memberAI->RequestSpellInterrupt();
         if (RaidObs::Active())
-            RaidObs::Note(member, "mimiron.castcut", std::to_string(spell->GetSpellInfo()->Id));
+            RaidObs::Note(member, "mimiron.castcut",
+                          std::to_string(spell->GetSpellInfo()->Id) + (spray ? " spray" : ""));
     }
 }
 

@@ -3521,3 +3521,68 @@ clump gap under 60° (6 of 19) or Frost Bomb blast hits.
 
 **Shared code:** none (Mimiron's wedge job and frost bomb action, its flee fan, reader and its test,
 findings doc, this log).
+
+## Round 36 (build after e2c25d67a, r35's code)
+
+**Data:** window 67 (`window67-mimiron.md`, 30 valid pulls; 64563 and 64582 in all 30); traces from its
+pulls table. Scratch `mim36/`: deaths by phase, mechanic and role before Berserk; per pull the second
+bomb's (cast 48 s into P2, sampled in 25 pulls) melee and tanks inside 30 yd, out of reach at the blast,
+lean escapes, healer seats off the wedge centre, and the same melee against healers on front-row slots.
+Reader `--bomb`, `--phases`, `--pulse`.
+
+| Pool | Out | Deaths before Berserk |
+|---|---|---|
+| uld20 B | wipe 30 | P2 4 (two healers, Rapid Burst 3:34-3:42); P4 from its start on two healers, 26 |
+| uld5 B | wipe 31 | P2 1 healer; P3 163 s, 1; P4 170 s, 11 (Hand Pulse, mines) |
+| uld23 B | wipe 28 | P2 9 (melee bursts 3:14-3:19); P3 353 s, 7 (adds, spray, Bomb Bots) |
+| uld2 B | wipe 31 | P1 1 (tank Plasma Blast); P3 2; P4 3; Self Repair rounds 8:21 on, 5 more |
+| uld22 A | wipe 32 | P3 2; P4 3; Self Repair rounds 8:55 on, P4b 1 |
+| uld25 A | kill 10 | P2 1; P4 9 (Hand Pulse 7) |
+| uld30 C | kill 10 | P2 2 (Flames); P3 1; P4 5 (one mine, three ranged at 8:34) |
+| uld1 A | kill 8 | P2 5 (melee bursts 3:25-3:27); P4 2 |
+| uld8 B | kill 8 | P2 4 (melee bursts 3:18-3:19); P4 4 |
+
+The other 21 were 0-7. Before Berserk: P4 92 (A 25, B 51, C 16), P2 51 (A 10, B 21, C 20), P3 32, P3b/P4b
+10, H3 4, P1 1.
+
+**Stop rules:** not polished (hard-mode kills A 9, B 6, C 10). P2 stuck, waived for this round (Q18).
+
+**Verdict on r35: ran, no effect; kept under Q18.** 139 `frostbomb lean ok` escapes over 25 second bombs.
+Melee and tanks out of every healer's reach at the blast 102 (A 40, B 29, C 33), against 99 in 66 (A
+25, B 29, C 45), short of the ~85 modelled; inside 30 yd 244 (A 77, B 77, C 90) against 211. Melee and tank
+deaths in the 16 s from it 17 → 20 (A 11 → 6, B 4 → 4, C 2 → 10; Rapid Burst 15, Heat Wave 3, Frost Bomb
+2); P2 melee Rapid Burst 19 → 19. Costs: `frostbomb far` sweeps 75 → 83, other-clump legs 31 → 33, clump
+gap under 60° 6/19 → 10/22, blast hits 2 (uld27, see Watch).
+
+**Failure picked: the healers' P2 seats cap heal reach over the second bomb (plan change, Q18 yes).**
+At its blast the healers stood a summed 70 of 100 healer-samples right of the wedge centre (+10° or
+more), 9 left; typical seats 0, +20, +40, +60° at 24 yd (uld17, uld4, uld14). Cause:
+`DeriveMimironSpreadSlot`'s `hmwedge` (`Jobs/MimironSpread.cpp:347-367`) took group order outside phase
+4, and every roster lists its healers last (indices 10-13 of 14, back row slots 3-6 of 7). On the same
+280 melee and tanks within 50 yd of VX-001 at the blast, healers on front-row slots at −60, −20, +20,
++60° leave 31 out of reach against the 102 that were. The same seats put four healers within one 60°
+Rapid Burst cone; 40° apart a cone holds two at most (P2 healer deaths 12, Rapid Burst 7; uld20 lost
+two, then P4 on two).
+
+**Fix.** `hmwedge` takes `MimironHardModeWedgeIndex` (renamed from `MimironPhase4WedgeIndex`,
+`Jobs/MimironWedge.cpp`) in P2 and its walk-in as in P4: the first k living healers in group order on
+front-row slots ⌊(i + ½)·n / k⌋, ranged DPS filling the rest in group order. Slots, rows, the settle and
+every screen are unchanged. A real healer gets a seat like a bot; 10 and 25 alike (10-man's one-row
+wedge spreads its healers the same way); normal mode keeps its `ring`.
+
+**Reader:** `--bomb`'s phase 2 line prints each living healer's seat at the blast, bearing off the
+`hmwedge` slots' mean bearing @ yards off VX-001 (uld1: −81@15, −3@29, +23@42, +60@51); a test. Findings
+doc: § "Healers take the wedge's front row, spread across it", the lean's measured result, `--bomb`.
+
+**Next window:** second-bomb healer seats near −60, −20, +20, +60 at 18-19 yd; melee and tanks out of
+every healer's reach at the blast under 102 of ~280 (model 31 with healers on their slots; expect
+40-60); melee and tank deaths in the 16 s from it under 20; P2 melee Rapid Burst under 19; P2 healer
+deaths under 12 (Rapid Burst 7). Costs to watch: Frost Bomb blast hits on healers (now 6 yd nearer
+VX-001), P2 healer Flames deaths (3), ranged out of VX-001's reach at the blast.
+
+**Questions for the user.** None.
+
+**Not picked.** P4 92 (first by deaths): Hand Pulse 48 follows healers lost earlier (uld20), and mines
+28 (13 in 66) is one build's rise. Self Repair desync (uld2, uld22): next. uld23's 353 s P3: one pull.
+
+**Shared code:** none (Mimiron's wedge and spread jobs, reader and its test, findings doc, this log).
