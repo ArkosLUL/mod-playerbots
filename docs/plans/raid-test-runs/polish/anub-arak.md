@@ -211,7 +211,7 @@ job on this build was still writing; left out.
 Leeching Swarm 63, Shadow Strike 25, Freezing Slash 15, Mandibles 13, Impale 5.
 Kills toc4, toc7 (A, 5, 5), toc11 (B, 4), toc27 (C, 29).
 
-**Stop rules.** Not polished (clean A 2, B 1, C 0 of 10). Not stuck: Mandibles
+**Stop rules.** Not polished (kills A 2, B 1, C 1 of 10). Not stuck: Mandibles
 not picked again; side tanks in the submerge asked a third time (Q14); phase 3
 stuck, so Q15 asks a waiver.
 
@@ -249,7 +249,7 @@ in phase 3 22 of 230, 20 deaths, 12 of them at 2 s or less. Boss doc corrected
 - Classification: plan (melee assignment and position in the submerge).
 
 **Failure 2: phase 3 side tank long defensives (Q15).**
-`AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:406`) keeps a 120 s+
+`AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:407`) keeps a 120 s+
 pick at 50%+ only in phases 1 and 2, so in phase 3 the 5-stack trigger spends
 it at any health. Window 70: 55 such casts in phase 3, 25 at 50%+; under wave 6
 28 (17 at 50%+), under wave 7 6, where the side tanks die. 20 of 53 first
