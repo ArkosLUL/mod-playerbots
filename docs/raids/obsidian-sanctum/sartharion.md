@@ -1,8 +1,10 @@
-# Obsidian Sanctum — Sartharion (map 615)
+# Sartharion (Obsidian Sanctum, map 615)
 
-Strategy key `wotlk-os`, files in `src/Ai/Raid/OS/`. Cross-raid conventions are in
-[README.md](README.md). Verified against `src/server/scripts/Northrend/ChamberOfAspects/ObsidianSanctum/`,
-`acore_world` and the DBC reference CSVs in `modules/mod-spell-tweaks/data/dbc-reference/`.
+The raid's one boss, with every drake still alive at his pull joining as an add. Raid index, naming
+contract, spell ids by size and the drake abilities: [README.md](README.md); drakes killed alone
+first: [drakes.md](drakes.md). Verified against
+`src/server/scripts/Northrend/ChamberOfAspects/ObsidianSanctum/`, `acore_world` and the DBC reference
+CSVs in `modules/mod-spell-tweaks/data/dbc-reference/`.
 
 The strategy targets the 3-drake kill and degrades to 0/1/2-drake without special-casing. Like every
 instance strategy it runs on both engines, so the holds run out of combat too, which is why the
@@ -13,6 +15,36 @@ realm kill order (`sartharion dps`) and `twilight portal exit`: a drake pulled a
 encounter, which closes his gate, and still opens a Twilight portal. `OS_BOSS_SARTHARION` copies
 `DATA_SARTHARION` from the core's `obsidian_sanctum.h`, which sits under `scripts/` and can't be
 included.
+
+## Mechanics
+
+The same at 10 and 25 but for damage and the remapped ids. A timer is first cast, then repeat.
+
+| Ability | Id | Timer | Reach | Guide | Bot |
+|---|---|---|---|---|---|
+| Flame Breath | 56908 / 58956 | 6 s, 10 s | front 82°, 60 yd | only the main tank in front | [south drag](#only-the-main-tank-ever-touches-sartharion), raid line east of him |
+| Tail Lash | 56910 / 58957 | 11 s, 18 s | rear 82°, 30 yd, stun | never behind | melee on his north flank |
+| Cleave | 56909 | 7 s, 10 s | his victim | stand beside him | only the main tank in front |
+| Pyrobuffet | 56916, pulsing 57557 | engage, 8 s | map-wide outside a Range Marker | stay on the platform | [every destination inside a marker](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker) |
+| Flame Tsunami | 57491, aura 57492, npc 30616 | 20 s, 25 s | 8.5 yd band, −50% speed 10 s | stand between waves | [two corridors, Y-only dodge](#flame-tsunami--the-two-patterns-are-anti-phased) |
+| Molten Fury | 60430 | each tsunami tick | Lava Blazes in 6 yd | keep blazes out, Tranquilizing Shot | [hunters dispel, spread](#molten-fury--why-hunters-matter-here) |
+| Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range |
+| Berserk | 61632 | 30% health, once | +500% damage | the guide says 35% with a drake alive; the script casts it at 30% always | burst backstop |
+| Will of Sartharion | 61254 | engage, a drake alive | +25% health, boss and drakes | — | — |
+| Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns |
+| Power of Tenebron / Shadron / Vesperon | 61248 / 58105 / 61251 | engage, until that drake dies | +100% shadow taken / +100% fire taken / −25% health | kill order | main tank cooldowns on Shadron |
+| Drake calls | Tenebron, Shadron, Vesperon | 20 s, 60 s, 120 s | land on the platform | off-tank, faced away | [Drakes](#drakes) |
+| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm) |
+| Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | realm squad |
+| Twilight Eggs | npc 30882, whelps 30890 (Fade Armor 60708) | 15 s after Tenebron lands, then 60 s; hatch 25 s later | whelps come out in phase 1 | ignore the portal, kill the whelps | eggs skipped, off-tank takes the whelps |
+
+The 15-minute berserk never fires ([Pyrobuffet](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker)).
+
+## Targets for the next pull
+
+25 first, then 10, with three drakes up: a kill with no death to Flame Tsunami, Flame Breath or Tail
+Lash; no raid damage on Sartharion while 58766 is up; no Lava Blaze enraged by a second tsunami; the
+off-tank alive until the last drake dies.
 
 ## Geometry
 
@@ -31,7 +63,7 @@ one may camp one while a wave is airborne.
 Detour navmesh (`dtPoly.areaAndtype & 0x3f` is 1 ground, 2 magma; recast `(x,y,z)` is wow `(y,z,x)`):
 floor **X 3219.5–3274.5, Y 486–574**, z 58.0–59.6 over a magma surface at 57.08. East edge by Y:
 3267.5 at 511.5, 3274.5 at 528.5, 3273 at 535.5, 3272 at 552.5. Re-probe with navprobe
-([../engine/pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)).
+([../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)).
 
 Two boxes, different jobs. **Destinations** clamp to the floor first, then inside a Range Marker
 (`ClampDestination`). The floor clamp is **banded**, because one rectangle either admits lava or
@@ -168,7 +200,7 @@ The drakes are **boss-flagged**: `instance_encounters` credit rows for 30452/304
 `ObjectMgr` OR in `CREATURE_FLAG_EXTRA_DUNGEON_BOSS`, and the heroic entries carry `type_flags 108`
 (`CREATURE_TYPE_FLAG_BOSS_MOB`) instead. So the shared burst gate applies to them, which is why it
 had to learn about off-tanks — see
-[../systems/consumables-and-burst.md](../systems/consumables-and-burst.md).
+[../../systems/consumables-and-burst.md](../../systems/consumables-and-burst.md).
 
 Kill order is landing order. Drakes are `UNIT_FLAG_NOT_SELECTABLE` while airborne, so
 `"possible targets"` never sees them and the 100 yd sight cap is too short anyway — use
@@ -190,7 +222,7 @@ waypoint passes near a landing spot.
 ## The encounter clock rebuilds on the combat edge
 
 `GetSartharion` searches 200 yd and the entrance sits 166 yd from his spawn, so he resolves from
-zone-in ([../engine/pitfalls.md](../engine/pitfalls.md#before-the-pull-and-out-of-combat)). Stamped
+zone-in ([../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). Stamped
 on first sight, every clock started then: the staleness branch could not fire, the drag always timed
 out, the redirect pull window was already expired, and the portal squad was picked over whoever was
 on the map. `StateFor` rebuilds on every read while he is **out of combat** instead, which
@@ -205,7 +237,7 @@ override).
 `CorridorGroupFor` returns **three** groups:
 
 - healers and ranged → `Raid`, always. Walking to Sartharion is a 41 yd trip that ends in his Flame
-  Breath, cast every 6 s — so they never do it, and `SartharionBossReachMultiplier` zeroes every
+  Breath, cast every 10 s — so they never do it, and `SartharionBossReachMultiplier` zeroes every
   generic mover whose target is the boss for them and the off-tank (the pull leaves the boss as his
   current target before the strategy is live).
 - everyone shifted → `Raid`: the other splits are about his cones, and none exist in phase 16.
@@ -242,11 +274,8 @@ Accepted degradation: a Lava Blaze spawning on a player in the far corridor is o
 
 ## Shadow Breath is what fixes the layout
 
-57570 / H 59126 is `TARGET_UNIT_CONE_ENEMY_24` — a **frontal cone, 60° wide and 15 yd deep**
-(`spell_cone`; `EffectRadiusIndex 18` → `spellradius.reference.csv` id 18 = 15). `DoCastVictim` on a
-**measured 17.5 s** cadence per landed drake.
-
-A corridor is 15 yd wide with 4 yd margins, so each group is effectively collinear along X and
+Every landed drake breathes a 60°, 15 yd frontal cone at its victim every 17.5 s
+([README.md](README.md#drake-mechanics)). A corridor is 15 yd wide with 4 yd margins, so each group is effectively collinear along X and
 ordering is the only tool. **West to east, offsets from `RAID_ENTRY_ANCHOR_X` 3228.58: Sartharion +
 main tank (+0, the boss +7) → ranged/healers (+20)**, with the off-tank on each drake's own spot
 ([Drakes](#drakes)). The boss faces the main tank, so his cones point west into the empty strip.
@@ -294,8 +323,8 @@ anchor never gets him there.
 
 | Spell | Direction | Arc | Radius | Cadence |
 |---|---|---|---|---|
-| Flame Breath 56908 | front | 82° | **60 yd** | 6 s |
-| **Tail Lash 56910** | **rear** | 82° | 30 yd | 11 s |
+| Flame Breath 56908 | front | 82° | **60 yd** | 10 s |
+| **Tail Lash 56910** | **rear** | 82° | 30 yd | 18 s |
 | Cleave 56909 | victim only, no chain | — | 5 yd | 7 s |
 
 Arcs come from `spell_cone` and are **full** angles, matching `HasInArc`. 56910 is rear-facing
@@ -312,7 +341,7 @@ dwell. Latched one-way.
 The drag destination **deliberately bypasses `ClampDestination`**: it is a hand-measured point south
 of the platform minimum and already inside a Range Marker, so both clamps could only damage it. The
 corner is `NAV_MAGMA`, which bots path onto
-([../engine/pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops)). If the tank takes
+([../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops)). If the tank takes
 damage there or never arrives, `Y 487.0` is the fallback; it costs under 1.5 yd of boss placement. The corner is 35.8 yd from the southern Safe Area
 trigger, inside its 40 yd Range Marker, and 1.3 yd off the left-wave line at 484, which never matters:
 the first wave is summoned at 20 s and the whole drag is done inside 10.
@@ -345,7 +374,7 @@ keeps the main tank's taunts and tank assist on Sartharion alone.
 
 Blocking re-acquisition cannot drop a target already picked up, so `os offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
-enough: [../engine/pitfalls.md](../engine/pitfalls.md#before-the-pull-and-out-of-combat)). That
+enough: [../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). That
 trigger is active for the **whole encounter**, not only while adds are up.
 
 **The off-tank idles on Tenebron's tank spot**, 60 yd from Sartharion. Tenebron touches down 3.6 yd
@@ -379,21 +408,17 @@ whelp off a healer is worth one.
 
 ## Twilight Realm
 
-Portal `GO_TWILIGHT_PORTAL 193988`. During the Sartharion fight **all three drakes route to the same
-shared portal** at `(3247.29, 529.80)` — `instance->DoAction(ACTION_ADD_PORTAL)`, hardcoded in
-`instance_obsidian_sanctum.cpp`. Acolytes, disciples and eggs are `SetPhaseMask(16)`, so only shifted
-bots see them and unshifted bots never accidentally target them. Symmetrically, a **shifted bot cannot
-resolve Sartharion or the drakes** — in-realm logic must not depend on the boss.
+Phases and the two shift ids: [README.md](README.md#drake-mechanics). During the Sartharion fight
+**all three drakes route to the same shared portal** at `(3247.29, 529.80)` —
+`instance->DoAction(ACTION_ADD_PORTAL)`, hardcoded in `instance_obsidian_sanctum.cpp`. A **shifted bot
+cannot resolve Sartharion or the drakes**, so in-realm logic must not depend on the boss.
 
 The walk to the portal is not clamped: it sits 17 yd from the southern Safe Area trigger, well inside
 its Range Marker. It also sits 2.2 yd off the left wave line at 532, so entering and leaving both wait
 while a wave can still reach its Y. A shifted bot can't see the tsunamis (phase 1), so
 `ClassifyTsunamiWave` reads them through `PlatformEyes`: the main tank or the first off-tank, the two
 bots never in the realm, else anyone still outside. The reach test still runs against the shifted
-bot's own X, since coordinates are shared across phases.
-
-Twilight Shift has **two ids, 57620 and 57874**, and the instance script removes only 57620. Both
-count as shifted.
+bot's own X.
 
 ### Realm identity cannot be read off the portal
 
@@ -445,7 +470,7 @@ The two clocks overlap constantly in 3-drake: Tenebron's `EVENT_MINIBOSS_OPEN_PO
 60 s** all fight, while Shadron's and Vesperon's acolytes stand until killed and re-arm 30 s after they
 die.
 
-**Vesperon's portal is a blocker, not a nicety.** Its acolyte applies Twilight Torment (57935/58835):
+**Vesperon's portal is a blocker, not a nicety.** Its acolyte applies Twilight Torment (58835; a solo Vesperon's 57935 is shadow only):
 map-wide, infinite, `AuraInterruptFlags = 0`, +75% shadow *and* fire taken, plus a 100%-chance proc
 dealing 1712 to any player who deals damage (2 s internal cooldown). **Positioning cannot avoid it** —
 no movement logic should try. Never entering that portal leaves it on the raid for the rest of the
@@ -454,13 +479,9 @@ Acolyte of *Shadron* never went in.
 
 ## Other mechanics
 
-- **Twilight Fissure** 30641 / H 31521, summoned by 57579 on a random target at 20 s then every
-  22.5 s by each drake. Void Blast 57581 (H 59128) is 4.0 yd + 1.5 reach = **5.5 yd lethal**, fired
-  **5.1 s after spawn**, once (`smart_scripts` `SMART_EVENT_UPDATE` at 5100 ms). The fissure is
-  **`UNIT_FLAG_NOT_SELECTABLE` for its whole life** (`creature_template.unit_flags` 33554432), so the
-  default target search drops it and a dodge built on it never fires. Hence
-  `FindUnitByEntries(..., requireSelectable = false)` here and nowhere else — that flag is also what
-  tells a perched drake from a landed one.
+- **Twilight Fissure**: 5.5 yd, 5.1 s fuse, never selectable
+  ([README.md](README.md#drake-mechanics)), hence `FindUnitByEntries(..., requireSelectable = false)`
+  here and nowhere else.
 - **The main tank dodges a fissure differently from everyone else**: along **Y** between waves, and
   **not at all** while a wave is up. A 10 yd step on X swings his 60 yd frontal cone from 138° to 66° —
   straight down the raid line at 57° — and his safe band (15 yd left, 5 yd right) has no room for it.
@@ -478,7 +499,7 @@ Acolyte of *Shadron* never went in.
 - **Hold actions refuse a fissure-covered destination** (`FissureBlocks`): the dodge steps
   `FISSURE_CLEAR_RADIUS` 8 + `FISSURE_STEP_MARGIN` 2 = 10 yd (the margin keeps it off the trigger
   boundary, where the dodge would fire again), past `RAID_LINE_TOLERANCE_X` 8
-  ([../engine/raid-mechanics-lessons.md](../engine/raid-mechanics-lessons.md#movement-that-oscillates)).
+  ([../../engine/raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md#movement-that-oscillates)).
   Deliberately **unguarded**: the tsunami dodge (a wave beats a fissure), the fissure dodge itself,
   and the drake landing.
 - **Lava Blaze** 30643 / H 31317, summoned by 57572 at a random player's position, 240 s, no AI.
@@ -558,7 +579,7 @@ drags it back — the tank oscillation. So the `sartharion` rules also zero:
   stacked, which here is the whole raid by design, and walked the off-tank off his anchor between
   drakes.
 - `CastCasterFormAction` **for tanks only** (a cat-spec druid needs caster form for Rebirth) and `CheckMountStateAction` for everyone
-  ([../engine/pitfalls.md](../engine/pitfalls.md#before-the-pull-and-out-of-combat)).
+  ([../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)).
 - In the Twilight Realm, where the boss cannot be resolved and every other rule is off, a bot waiting
   out a wave keeps the generic, wander, collision and enemy-contact movers off, or they walk it back
   into a lane before the shift is stripped.
@@ -576,7 +597,7 @@ off-tank behaviour stays inert — no pseudo-promotion, no MT-takes-everything f
 
 Why `MovementPriority` is a second ladder beside `ACTION_*` relevance, and why a same-priority hold
 lock silently refused the tsunami dodge here, is in
-[../engine/pitfalls.md](../engine/pitfalls.md#movement-that-silently-no-ops). OS's assignment:
+[../../engine/pitfalls.md](../../engine/pitfalls.md#movement-that-silently-no-ops). OS's assignment:
 
 - The three emergency-band actions — `os return to platform`, `os avoid twilight fissure`,
   `os tsunami corridor` — issue at **`MOVEMENT_FORCED`**. Holds, drake landing, flank and drake rear
@@ -603,7 +624,7 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`; `postmortem.py <file>
 --notes sartharion.` replays what the raid decided. Schema and probe rules:
-[../systems/observability.md](../systems/observability.md).
+[../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
 |---|---|
@@ -638,7 +659,7 @@ Twilight Eggs before it reaches one.
 - **Melee DPS have no post-pull hold.** A 5 s hold from `fightStartMs`, holding only the player's own
   attacks and casts while pets keep going, was specified and never built.
 - **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
-  roughly 7 s of every right wave, one cast at its 11 s cooldown. Moving the raid south makes it
+  roughly 7 s of every right wave, at most one cast at its 18 s cadence. Moving the raid south makes it
   worse. The mitigation, if it bites: `RAID_CORRIDOR_RIGHT_Y` 535.5 → 537.
 - **Newest-drake-wins leaves the older drake trailing the off-tank.** He stays top of its threat
   table, so it follows him onto the newer drake's spot. Not unsafe — both stay off the raid line with

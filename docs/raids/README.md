@@ -12,7 +12,7 @@ vehicles, movement stability, reach and per-raid cost are in
 |---|---|
 | [eye-of-eternity.md](eye-of-eternity.md) | Eye of Eternity — Malygos |
 | [naxxramas.md](naxxramas.md) | Naxxramas |
-| [obsidian-sanctum.md](obsidian-sanctum.md) | Obsidian Sanctum — Sartharion |
+| [obsidian-sanctum/](obsidian-sanctum/README.md) | Obsidian Sanctum, Sartharion and the drakes alone |
 | [onyxias-lair.md](onyxias-lair.md) | Onyxia's Lair |
 | [sunwell.md](sunwell.md) | Sunwell Plateau |
 | [tempest-keep.md](tempest-keep.md) | Tempest Keep — The Eye |

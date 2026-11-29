@@ -1,0 +1,78 @@
+# Obsidian Sanctum (map 615)
+
+Strategy key `wotlk-os`, one strategy for every encounter, code in `src/Ai/Raid/OS/`. Cross-raid
+conventions are in [../README.md](../README.md). Mechanics come from
+`src/server/scripts/Northrend/ChamberOfAspects/ObsidianSanctum/`, tactics from the guides listed in
+`tools/guides/sources/os.json` ([guide-sources.md](../../systems/guide-sources.md)); on a conflict the
+script wins.
+
+| Encounter | Doc | Boss state | Trace slug | Trigger prefix | Note-key prefix |
+|---|---|---|---|---|---|
+| Sartharion, with every drake still alive as an add | [sartharion.md](sartharion.md) | 0 | `sartharion` | `sartharion ` | `sartharion.` |
+| Tenebron alone | [drakes.md](drakes.md#tenebron) | 1 | `tenebron` | `tenebron ` | `tenebron.` |
+| Vesperon alone | [drakes.md](drakes.md#vesperon) | 2 | `vesperon` | `vesperon ` | `vesperon.` |
+| Shadron alone | [drakes.md](drakes.md#shadron) | 3 | `shadron` | `shadron ` | `shadron.` |
+
+Raid-wide nodes use `os `, raid-wide notes `os.`. A node several encounters run is registered once
+per encounter under that encounter's prefix, so coverage credits the fight it ran in.
+
+Hard mode is the number of drakes left alive at Sartharion's pull (0 to 3), the raid's choice made by
+killing drakes alone first. Map 615 has no heroic difficulty: 10 and 25 are the two sizes, and every
+encounter runs one code path for both.
+
+**Two tanks are required** in every encounter. With one, the off-tank duties stay off and one log line
+per pull says why. No damage dealer takes them: a landed drake under Power of Shadron 58105 (+100%
+fire taken by the raid) and Twilight Revenge stacks kills a DPS-geared bot.
+
+## Instance script
+
+- Boss states are `DATA_SARTHARION` 0, `DATA_TENEBRON` 1, `DATA_VESPERON` 2, `DATA_SHADRON` 3
+  (`obsidian_sanctum.h`), mirrored as `OS_BOSS_*` because the header sits under `scripts/`.
+- A drake Sartharion calls (`isCalledBySartharion`) sets no boss state while he is `IN_PROGRESS`, so
+  his pull is one trace. A drake pulled alone sets its own state, despawns its summons on death and
+  permanently binds the raid.
+- At Sartharion's engage each drake alive and not `DONE` joins: it adds a loot mode, casts its Power
+  aura, and Sartharion casts Will of Sartharion 61254 if any joined.
+- `OnPlayerLeave` strips Twilight Shift, both Twilight Torments, Pyrobuffet and Fade Armor.
+- `Creature::GetEntry()` keeps the 10-man entry on a 25-man spawn (`Creature.cpp`, "normal entry
+  always"), so the 25-man creature entries never match a live unit; look units up by the 10-man entry.
+
+## Spell ids by difficulty
+
+OS's remaps live only in `acore_world.spelldifficulty_dbc`, not in the client DBC CSV:
+
+| Spell | 10 | 25 |
+|---|---|---|
+| Flame Breath | 56908 | 58956 |
+| Tail Lash | 56910 | 58957 |
+| Shadow Breath | 57570 | 59126 |
+| Shadow Fissure | 57579 | 59127 |
+| Void Blast | 57581 | 59128 |
+
+Every other OS id is the same at both sizes. Code that reads one of these remaps it at the call
+site.
+
+## Drake mechanics
+
+Each drake brings the same two abilities to its solo fight and to Sartharion's. Its timers start when
+it gets a victim: at the pull alone, on landing when called.
+
+| Ability | Id 10 / 25 | Timer | Reach | Answer |
+|---|---|---|---|---|
+| Shadow Breath | 57570 / 59126 | 10 s, then 17.5 s | frontal cone 60° wide, 15 yd (`spell_cone`; radius index 18) | the tank faces the drake away from the raid; nobody else in front |
+| Shadow Fissure | 57579 / 59127, npc 30641 | 20 s, then 22.5 s, on a random target | Void Blast 57581 / 59128 fires once 5.1 s after the spawn (`smart_scripts` update at 5100 ms), 4.0 yd plus 1.5 reach, so 5.5 yd | step out |
+
+The fissure is `UNIT_FLAG_NOT_SELECTABLE` all its life (`unit_flags` 33554432), so the default
+target search drops it and only a search with `requireSelectable = false` finds it. A drake loses
+that flag on landing, which is how a landed drake is told from a patrolling one.
+
+**Twilight Realm.** A drake's portal (`GO_TWILIGHT_PORTAL` 193988) shifts whoever uses it into phase 16,
+where its helpers stand (eggs, acolytes, disciples). Twilight Shift has two ids, 57620 and 57874, and
+the instance script strips only 57620: both count as shifted. A shifted bot sees only phase 16 and a
+phase-1 bot never sees the realm, since grid searches carry the searcher's phase mask even with a
+purely geometric checker. Coordinates are shared across phases.
+
+## Cheats
+
+None. Bots move through `MoveTo`, cast through `CastSpell`, and use a portal through
+`CMSG_GAMEOBJ_USE` after an interaction-range check, as a player's click does.

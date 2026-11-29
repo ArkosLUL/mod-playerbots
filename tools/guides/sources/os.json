@@ -1,0 +1,39 @@
+{
+  "raid": "os",
+  "name": "The Obsidian Sanctum",
+  "slugs": {
+    "obsidian-sanctum": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-10/"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/obsidian-sanctum/overview",
+      "wowhead_title": "obsidian sanctum"
+    },
+    "sartharion": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/sartharion-25/"},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/sartharion-10/"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/obsidian-sanctum/sartharion-strategy"
+    },
+    "tenebron": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-25/", "sections": ["Tenebron"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-10/", "sections": ["Tenebron"]}
+      ]
+    },
+    "shadron": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-25/", "sections": ["Shadron"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-10/", "sections": ["Shadron"]}
+      ]
+    },
+    "vesperon": {
+      "sources": [
+        {"tag": "wt25", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-25/", "sections": ["Vesperon"]},
+        {"tag": "wt10", "url": "https://www.warcrafttavern.com/wotlk/guides/obsidian-sanctum-10/", "sections": ["Vesperon"]}
+      ]
+    }
+  }
+}
