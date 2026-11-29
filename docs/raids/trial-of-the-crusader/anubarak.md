@@ -64,7 +64,7 @@ just past 12 yd moves him 0-3.6 yd. In the 2026-10-16 kill he started at 11.6-12
 | Leeching Swarm | 66118/67630/68646/68647 | enemy area aura: 10/10/20/30% of current health a second, minimum 250, heals him by what lands |
 | Permafrost | 66193/67855/67856/67857 | 6 yd, 15 min, slows 30/30/80/80% |
 | Impale (spike) | 65919/67858/67859/67860 | 6 yd cone off the spike, physical, 14.1-15.9k normal, 17.7-19.8k heroic |
-| Shadow Strike | 66134 | heroic burrower, 8 s cast, interruptible (`SpellInfoCorrections`), 40000 shadow |
+| Shadow Strike | 66134 | heroic burrower, 8 s cast halved per other burrower within 12 yd, interruptible (`SpellInfoCorrections`), 40000 shadow |
 | Submerge | 65981 | no row; stun, transform, untrackable |
 | Pursued by Anub'arak | 67574 | no row; on the spike's target |
 | Frost Sphere | 67539 | no row; on a flying sphere |
@@ -161,9 +161,11 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
   tank swing 3 times as often as a held pair, four 8 times, and a pair within 12 yd of the other
   side's 2 to 4 times. Expose Weakness stacks +25% physical damage taken on its victim (9 stacks,
   10 s). Immune to silence, fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or
-  stun. Heroic Shadow Strike: he forces it (66379) on one random selectable burrower not casting and
-  past its first 8 s (Recently Awakened 66311), on his timer ([Timeline](#timeline)); it casts on one
-  random unit (66135 has no target condition) and on hit teleports behind the target and attacks it.
+  stun. Heroic Shadow Strike: he forces it (66379) on every selectable burrower past its first 8 s
+  (Recently Awakened 66311), on his timer ([Timeline](#timeline)); each one not casting casts it on
+  one random unit (66135 has no target condition) and on hit teleports behind the target and attacks
+  it. Spider Frenzy halves the 8 s cast per other burrower within 12 yd, so a held pair casts in 4 s:
+  316 of window 70's 370 casts before phase 3 took 4 s, 42 took 8 s, phase 3's clusters down to 0.25 s.
 - **Swarm Scarab** (34605): adds 20000 threat on a random player, so neither threat nor redirect
   holds one. Acid-Drenched Mandibles (25H 67863) stacks a nature DoT, 1,800 a stack every 3 s, 60 s,
   refreshed by each hit, up to 40, no dispel; the scarab's melee itself does nothing; his death or a
@@ -1236,7 +1238,7 @@ to that tank and Steady Shots into it; a rogue Tricks that tank only while hitti
 within 20 yd, since Tricks moves only the threat of what the rogue hits.
 
 **Shadow Strike** gets one interrupter per casting burrower, derived by the tick once per group per
-ms, since 25H's four a wave overlap their 8 s casts. Each goes to its victim if unmarked with an interrupt
+ms, since every burrower casts at once (25H's four a wave). Each goes to its victim if unmarked with an interrupt
 ready, else to the lowest-guid alive unmarked group member with one ready within 30 yd but a side
 tank or the pickup tank, which interrupt only as the victim; nobody holds two casts. The test pools'
 lowest guids are tanks, so before that exclusion they took most open casts: in window 54 they walked
