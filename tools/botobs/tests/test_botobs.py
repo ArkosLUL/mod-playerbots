@@ -1550,6 +1550,12 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(split["during"], (3, 1.9, 2))
         self.assertEqual(yogg_saron.summon_split([])["during"], (0, 0.0, 0))
 
+    def test_fails_under_floor_reads_the_last_mana_before_each_fail(self):
+        mana = [(1000, 90.0), (5000, 65.0), (9000, 40.0), (20000, 80.0)]
+        self.assertEqual(yogg_saron.fails_under_floor([500, 4000, 5000, 9500, 21000], mana), (5, 2))
+        self.assertEqual(yogg_saron.fails_under_floor([], mana), (0, 0))
+        self.assertEqual(yogg_saron.fails_under_floor([3000], []), (1, 0))
+
     def test_burn_crossing_is_the_first_sample_under_the_line(self):
         series = [(0, 30.0), (10000, 12.0), (20000, 11.9), (30000, 8.0)]
         self.assertEqual(yogg_saron.burn_crossing(series), 20000)

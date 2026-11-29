@@ -6,12 +6,12 @@
 (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written as
 instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the room gate is `--room`; pets by
-summon time `--pets`), tests in `tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test
-`tools/nativetest/yogg_pile_test.cpp`; rounds 1-45 in `history/yogg-saron.md`. A report's deaths by mechanic count
-every pull, voided ones too: read verdicts off the valid pulls. Traces are RaidObs schema v17; pet guids carry tag 2
-(`guid >> 32`), temporary guardians and totems 1. Snapshot rows carry no damage column for pets: a pet's own casts
-(`cast` rows) are the only sign it attacks. Since core 36aa5ea3b (window 64) a phase 1 Guardian casts its Shadow Nova
-on the killing hit and dies 100 ms later.
+summon time `--pets`; battle rezzes and the dead at phase 3 `--rez`), tests in `tools/botobs/tests/test_botobs.py`
+(`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-46 in `history/yogg-saron.md`. A
+report's deaths by mechanic count every pull, voided ones too: read verdicts off the valid pulls. Traces are RaidObs
+schema v17; pet guids carry tag 2 (`guid >> 32`), temporary guardians and totems 1. Snapshot rows carry no damage
+column for pets: a pet's own casts (`cast` rows) are the only sign it attacks. Since core 36aa5ea3b (window 64) a
+phase 1 Guardian casts its Shadow Nova on the killing hit and dies 100 ms later.
 
 **Fight model.**
 
@@ -19,16 +19,16 @@ on the killing hit and dies 100 ms later.
   r22; the code and `yogg.cloudreach` still hold the old 11.6-60.8 at 3.0, Q1 step 2). Bot tanks pull Guardians onto
   the stack (6.5 yd), one focus per instance, melee stand in it and eat every nova, the back line holds the 21.5 yd
   station. Sara needs ~11 deaths inside 15 yd. A nova gap (6 s after any death), a chain rule, a non-tank AoE hold
-  and a free low Guardian taking the focus back (r23) space the novas. What kills (window 67: 52 nova deaths in 22
-  of 30 pulls): the enhancement shaman's 23.5k bar against a 23.4-23.9k unresisted nova (Reincarnation brings him
-  back, so he dies twice), Fervor holders, a second nova inside 6.5-8 s (window 67 uld27: both warriors at 12 s of
-  warning, nothing pressed).
+  and a free low Guardian taking the focus back (r23) space the novas. What kills (window 68: 47 nova deaths in 22
+  of 30 pulls): 17 rogues and 18 enhancement shamans; 28 of the 47 from full, mostly to a 23.0-24.1k nova (its 10%
+  minimum resist) on a smaller bar, three to a Fervor-doubled 28-38k (Reincarnation brings the shaman back, so he
+  dies twice); the rest at 35-98%, most 6-10 s after the nova before.
 - **Phase 2** (275-440 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
   illusion room, then the Brain until Induce Madness, holding at 32% while a tentacle lives. Brain room melee die
   to a Laughing Skull's gaze, Grim Reprisal, Brain Link, or a Corruptor's Curse of Doom carried in (12 s fuse, no
-  decurser below). Phase 3 opens mid-stun with 0-3 leftovers: a Crusher at 5-73% and a Corruptor that spawned
-  7:40-8:00 at 90-100% in most. A fifth wave or a short platform loses the pull (window 67 uld20: phase 3 at 9:39
-  with 15 leftovers). Warlock and hunter pets lost in phase 2 come back in combat (below).
+  decurser below). Phase 3 opens mid-stun with 0-7 leftovers: a Crusher at 5-96% and Corruptors at 8-100%. With 3-7
+  leftovers the ranged spend 28-98% of their damage on tentacles and the tanks die by +73 s (window 68 B uld2, uld5,
+  uld26, C uld24); a fifth wave (uld26, phase 3 at 9:39) loses the pull.
 - **Phase 3** (Brain at 30%). With no Thorim no Immortal Guardian (571.5k) dies; one spawns every 10 s 38-48 yd from
   Yogg and leaves stasis at +4 s onto the roster's first melee, then heal threat sends it to a healer at the melee
   spot, one swing at 100% killing one unless a tank taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack
@@ -38,48 +38,46 @@ on the killing hit and dies 100 ms later.
   paladins and DKs, ready hunters (r45), bare paladins and DKs; a dragger dead before the heal returns its mark to
   the pile, which the heal resets. Each tank holds its own pile 15 yd apart (r35), a loose Guardian going to the
   lighter pile by weight (r36). Tanks die in a 2-3 s burst, mostly 0.5-17 s after a beacon heal. Yogg has 57.2M.
-- **The clock decides the pull** (r39, r41): every kill of windows 59-67 crossed 12% by +159.2 s, all but two by
+- **The clock decides the pull** (r39, r41): every kill of windows 59-68 crossed 12% by +159.2 s, all but two by
   +150.3 s; the burn from 12% takes 54-75 s and the tanks die 120-220 s into phase 3, mostly on the third or fourth
   beacon. Tank time is bought by holding Guardians down: ~67k/s of new and healed Guardian health to keep at 30%.
 
-**Compositions on e2c25d67a (window 67, ten counted pulls each, r45).** A meets the done rule (kills A 8, B 1, C 1).
+**Compositions on 1c6935688 (window 68, ten counted pulls each, r46).** A meets the done rule (kills A 8, B 0, C 4).
 
 | Design | Kills (deaths) | 12% by +150.3 s | Never under 12% | Tanks dead by +80 s |
 |---|---|---|---|---|
-| A | 8 (2-31; clean uld16, 28, 25) | 8 of 10 (120-147), all killed | uld4 | none |
-| B | uld11 19 | 4 of 10 (144-146), 1 killed | uld2, uld20 | uld20 |
-| C | uld30 3 | 5 of 10 (125-148), 1 killed | uld9, uld21, uld27 | none |
+| A | 8 (2-10; clean uld1, 7, 19, 22) | 10 of 10 (129-150), 8 killed | none | none |
+| B | none | 1 of 10 (uld29 139, wiped); 5 at 160-181 | uld2, 5, 23, 26 | uld2, 5, 26 |
+| C | 4 (1-7; clean uld6, 15, 30) | 6 of 10 (131-138), 4 killed | uld24 | uld24 |
 
-Kills over the last four builds (30 pulls each): 9, 5, 8, 10; clean 5, 3, 5, 4.
+Kills over the last four builds (30 pulls each): 5, 8, 10, 12; clean 3, 5, 4, 7.
 
-**What B and C lose that A doesn't (window 67).**
+**What B loses that A and C don't (window 68).**
 
-1. **The burn after an in-time 12%**: A 8 of 8 killed, B 1 of 4 (three wiped at 2.3-2.5%, Yogg 0.13-0.17%/s after
-   12%), C 1 of 5 (tanks dead +24-46 s after 12%). First tank death: A ~+185 s (none in 3 pulls), B and C ~+165.
-2. **Who falls first**: C's bear in 7 of 9 wipes, holding the lighter pile by weight; B's warrior in 9 of 10, on the
-   heavier pile; A's paladin and DK within 2 s of each other at +168-199 s.
-3. **Fuller Guardians**: samples at 90%+ A median 19%, B 30%, C 31% (after 12% A 11-19%, B and C 33-46%); damage
-   into Guardians over 30% ~98 / 90 / 85k/s. C has 9 ranged (no balance druid), A and B 10.
-4. **Yogg's pace** (first 110 s of phase 3): fall 79.6 / 63.6 / 70.9k/s; bot melee on Yogg 54 / 54 / 53, the rest
-   (pets, DoT ticks) 21.7 / 9.0 / 16.3.
-5. **Idle pets** (r46): a pet summoned in combat casts nothing. Felhunter resummoned B 10 of 10, A 5, C 5; imp B 7,
-   A 1, C 0; revived hunter pets 0-4 attacks a minute.
-6. **No tank taunt ready** at swings on non-tanks: A 0-1 a pull (the DK always has one), B and C median 5-6.
-7. **Pets on a Corruptor a beacon heal resets, beside the ranged station**: B uld2, uld8, C uld15, uld21 (73-94% of
-   pet time to 12%; A at most 36%).
-8. **Deaths before phase 3**: A 3 in 2 pulls, B 5 in 5 (uld20 aside), C 7 in 6. Phase 1 novas follow no design.
+1. **Yogg's pace**: Yogg's fall from +10 to +120 s A 77.9, B 60.6, C 79.4k/s (window 67's first 110 s: 79.6 / 63.6
+   / 70.9). Bot melee to the first tank death A 89.3, B 66.5, C 95.3k/s.
+2. **Fewer melee at phase 3**: alive when it opened A 90 of 90, B 77 of 90, C 94 of 100. Before phase 3 B lost 24
+   bots against 9 rez casts (Rebirth 4, Reincarnation 5); A 17 against 19, C 24 against 17. B's only non-tank
+   druid is its balance one, which failed every Rebirth at or under 65% mana in 8 of 10 pulls (r47).
+3. **Per bot, ~10% less melee damage** in the first 110 s, on pulls with both tanks alive at +110 s (rogues 6.4 /
+   7.0 against A 8.3 / 9.4, C 7.1 / 8.0k/s; the first ret 7.4 against 10.7 and 9.6). Unexplained.
+4. **Leftovers**: three of B's ten pulls lost both tanks by +73 s under 3-7 phase 2 leftovers (A none, C one).
+5. **Fuller Guardians**: samples at 90%+ median A 19.5%, B 28%, C 23%.
 
-**Open failures, ranked (e2c25d67a, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
+**Open failures, ranked (1c6935688, 30 valid pulls; Q9 (a) aims them at Yogg's pace).**
 
-1. B and C's burn and tank clock (items 1-3): a tactic; leads below.
-2. Yogg's pace in B: idle pets (r46).
-3. Phase 3 raiders dead before the first tank death: fresh Guardians 11, draggers 21 of 322 taunts.
-4. Melee lost before phase 3: phase 1 novas 52 in 22 pulls, brain room gaze 4, Squeeze 4, Death Rays 5.
-5. Phase 2 tentacle build-up (B uld20); phase 3 leftovers (item 7); the brain team's return (~4 s in the gaze).
+1. B's pace and tank clock (items 1-5): 12% by +150.3 s in 1 of 10.
+2. Phase 1 novas 47 in 22 pulls, 35 on rogues and enhancement shamans, 28 from full.
+3. B melee lost before phase 3: 13 of 90 dead at phase 3, no Rebirth landed in 6 of 10 (r47).
+4. Phase 2 leftovers losing both tanks by +73 s: B uld2, uld5, uld26, C uld24.
+5. Phase 3 raiders dead before the first tank death: fresh Guardians 22 (window 67: 11; A 5, B 8, C 9), draggers
+   before the heal 11 of 298 taunts.
+6. Brain room and platform: Grim Reprisal 5, Death Ray 3, Squeeze 3, Brain Link 2, Lunatic Gaze 64168 in the room.
 
-Leads (questions if picked): a pile weight that counts the tank (item 2; the second tank lives 3-12 s longer in C)
-reopens the pile work Q9 (a) closed; ranged killing a Corruptor in their station's reach (Q11 (b)'s "faster").
-Others: Fervor holders parked at the handover anchor (window 64); a blood DK's Death Grip; history rounds 17-20, 37.
+Leads (questions if picked): B's bear tank never battle rezzes (the shared druid strategy gives bear specs no
+`rebirth`, and r37's tank form hold); a pile weight that counts the tank reopens the pile work Q9 (a) closed; ranged
+killing a Corruptor in their station's reach (Q11 (b)'s "faster"); Fervor holders parked at the handover anchor
+(window 64); a blood DK's Death Grip; history rounds 17-20, 37.
 
 **Fixes in place.**
 
@@ -103,10 +101,11 @@ Others: Fervor holders parked at the handover anchor (window 64); a blood DK's D
 - r44 marks fullest first to the best-covered draggers, dragger Wrath held while Divine Protection is ready, no
   beacon Hand of Sacrifice from a busy paladin (`yogg.dragcover`): working.
 - r45 ready hunters claim before bare paladins and DKs (Q12 (a)); a busy paladin's class `hand of sacrifice on
-  party` held: working as built (a free ready hunter at bare claims 68 of 78 → 0 of 44; hunter claims 27 → 62, 5
-  dead), bare 40%+ deaths 6 → 12 with no hunter free at any; kept.
+  party` held: working as built, kept.
 - r46 a pet summoned in combat gets its autocast (`yogg-saron pet autocast`, shared `toggle pet spell`,
-  `yogg.petautocast`, `--pets`): unread.
+  `yogg.petautocast`, `--pets`): fixed (pets summoned in the fight idle 44 of 93 → 2 of 96).
+- r47 a moonkin or cat leaves its form and casts Rebirth in one action (`yogg-saron rebirth form`,
+  `yogg.rebirthform`, `--rez`): unread.
 
 **Tried and rejected.**
 
@@ -142,59 +141,50 @@ gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window 
 
 **Open questions.** None.
 
-## Round 46 (2026-11-29, window 67 on build e2c25d67a: round 45, 30 valid pulls, no freeze)
+## Round 47 (2026-11-29, window 68 on build 1c6935688: round 46, 30 valid pulls, no freeze)
 
-**Data.** Report `window67-yogg-saron.md`. All 30 traces read with `--phase3`, `--burn`, `--novas`, `--brain`, and
-`--facing` on six; postmortems on uld6's bear. Scratch over the 30: the burn table per composition; damage by role
-and target band; per-class bot damage; Yogg's fall in the first 110 s against bot damage aimed at him; bots dead
-at phase 3; tank defensive casts; pet targets, distances and cast rates, then each pet's first snapshot against its
-casts and its owner's `toggle pet spell` act rows; a Corruptor's health beside the ranged station (uld2).
+**Data.** Report `window68-yogg-saron.md`. All 30 traces read with `--pets`, `--burn`, `--phase3`, `--novas`.
+Scratch over the 30: Yogg's fall and damage split per composition; per-spec bot damage in phase 3's first 110 s;
+phase 1 nova deaths off each death record's `hplast` and `rewind`; bots dead at phase 3 and their causes; every
+`rebirth` act verdict with the caster's mana and Moonkin Form aura rows. The last became `--rez`.
 
-**Deaths (counted pulls).** Guardian melee 677 (the wipes), phase 1 Shadow Nova 52 in 22 pulls, Drain Life 9, Death
-Ray 5, Lunatic Gaze 64164 5 and 64168 4, Squeeze 4, Draining Poison 3, Sara's Blessing 3, Deafening Roar 2, Grim
-Reprisal 1, Brain Link 1, 3 more. Per pull: the report. Phase 3 before the first tank death: fresh Guardians 11,
-draggers before the heal 21 of 322 taunts.
+**Deaths (counted pulls).** Guardian melee 527 (the wipes), phase 1 Shadow Nova 47 in 22 pulls, Drain Life 9,
+Lunatic Gaze 64164 7, Grim Reprisal 5, Squeeze 3, Death Ray 3, Deafening Roar 3, Hand of Sacrifice 2, Brain Link 2,
+Sara's Blessing 1, Crush 1, 5 more. Per pull: the report. Phase 3 before the first tank death: fresh Guardians 22,
+draggers before the heal 11 of 298 taunts.
 
-**Verdict on r45: working as built, A, B and C alike; the bare deaths it targeted did not drop.** At bare paladin and
-DK claims a free hunter with Deterrence ready stood 0 times (68 of 78); bare claims 78 → 44 (A 12, B 17, C 15);
-hunter claims 27 → 62, 5 dead before the heal. Bare claims on 40%+ marks 15 → 19, dead 6 → 12 (A 5 of 8, B 5 of 6,
-C 2 of 5), none with a hunter free. Covered 40%+ 59 claims, 10 dead (4 of 58). Draggers killed before the heal 17 of
-317 → 21 of 322 (guard broken by 4). 12% by +150.3 s 13 → 17; kills 8 → 10 (A 3 → 8). Kept.
+**Verdict on r46: fixed, A, B and C alike.** `--pets`: pets summoned in the fight idle 2 of 96 (window 67: 44 of
+93), medians 12.8-27.1 a minute; `yogg.petautocast` flipped to `on` 0.1-2 s after each summon. The two idle ones
+were summoned at uld23 8:29 and uld26 9:39. B's Yogg fall from +10 to +120 s did not rise (60.6k/s against window
+67's 63.6 over the first 110 s), and its 12% by +150.3 s fell 4 → 1, three of the misses being leftover wipes;
+draggers killed before the heal 21 of 322 → 11 of 298. Kept.
 
-**Stop rules.** Not polished: kills A 8, B 1, C 1 (A alone meets the done rule). Not stuck: r44-r45 drags, r46 pets.
+**Stop rules.** Not polished: kills A 8, B 0, C 4. Not stuck: r44-r45 drags, r46 pets, r47 battle rez.
 
-**What B and C lose that A doesn't.** State, items 1-8. In short: with equal bot melee on Yogg (54k/s in all three)
-B's Yogg falls 16k/s slower in the first 110 s, nearly all of it in non-bot damage (A 21.7, B 9.0, C 16.3k/s); in B
-and C a third of the Guardian samples sit at 90%+ (A a fifth), the first tank falls ~20 s sooner (C's bear on the
-lighter pile, B's warrior on the heavier), and in-time crossings convert 1 of 4 and 1 of 5 against A's 8 of 8.
+**Picked: B's melee lost before phase 3, a bug.** B started phase 3 with 77 of 90 melee (A 90 of 90, C 94 of 100);
+before it B rezzed 4 times by Rebirth in 10 pulls, A 15, C 11. B's druids are its bear tank, which the shared
+strategy never gives `rebirth`, and its balance druid. That druid's `rebirth` went `PREREQ` then `FAILED` 2-76
+times a pull in 8 of 10 B pulls (A's balance druid in 4 of 10), and every fail but 3 of 320 came at or under 65%
+mana, every moonkin success over it. uld2 Uldyas: in Moonkin Form from 1:30.5 to 10:22, `rebirth` held by the
+battle rez hold at 2:16.1, then `PREREQ` / `FAILED` 42 times from 2:25.2 with `caster form` `USELESS`, casting
+Moonfire and Starfire meanwhile, while Uldyak and Uldyay (2:15.5 novas) stayed dead through phase 3. uld23
+Uldras, over 65%: `caster form` `OK` 2:23.0, back into Moonkin 2:27.0, out again and Rebirth 2:28.7.
 
-**Picked: idle pets, a bug behind B's pace.** A warlock or hunter pet summoned during the fight casts no attack of
-its own until its owner drops out of combat: of 24 imps and felhunters summoned in phase 3 none cast Firebolt or
-Shadow Bite to 12% (pre-pull ones 24-38 a minute, 32 of 32 casting), nor 4 felhunters summoned in phase 2 at
-6:57-7:03; B uld8's, summoned 5:41, cast only after its owner's out-of-combat toggle at 7:18. Revived hunter pets
-made 0-4 attacks a minute (pre-pull 12-37). A uld19 Uldnak's felhunter (guid 8589934609): summoned 8:23.17, chasing Yogg at 11.6 yd to
-10:04 with its only cast Exhaustion; the imp beside it followed its owner 40.9 yd out with Yogg as target. B uld14:
-both summoned at 8:05.99 and 8:06.72, the felhunter chasing Yogg at 20.6 yd for 2 minutes, 0 casts. By design B
-loses most: felhunter resummoned 10 of 10, imp 7 of 10 (A 5 and 1, C 5 and 0).
+**Root cause.** `CastRebirthAction::getPrerequisites` is `caster form` (`DruidActions.cpp:205`), whose `isUseful`
+wants mana over `Playerbots.MediumHealth`, 65 with no override (`DruidShapeshiftActions.cpp:40-45`); Rebirth then
+fails in Moonkin Form (`CanCastSpell` passes `SPELL_FAILED_NOT_SHAPESHIFT`, `PlayerbotAI.cpp:3617`). A moonkin is
+under 65% by the handover in most pulls. Resto druids, out of form, rezzed at any mana; cats stay over 65.
 
-**Root cause.** A pet summoned in combat comes without autocast, and `toggle pet spell`
-(`TogglePetSpellAutoCastAction`, `PetsAction.cpp:359`) runs for warlocks and hunters only from their non-combat
-strategies (`GenericWarlockNonCombatStrategy.cpp:82`, `GenericHunterNonCombatStrategy.cpp:30`); frost mages and unholy
-DKs run it in combat (`FrostMageStrategy.cpp:45`, `UnholyDKStrategy.cpp:94`), and ghouls raised mid-fight cast
-12-15 a minute (B uld14 6:47, C uld6 7:01). Owners' act rows: uld19 Uldnak's last `toggle pet spell` OK at 7:29,
-right after its 7:28.7 summon, none after the 8:23 one; uld14 Ulegal and Ulegap the same at 7:12, none after 8:06.
+**Fix.** `yogg-saron rebirth form` (`YoggSaronRebirthFormTrigger`, `ACTION_MOVE − 0.5`, over `rebirth`'s 29) for a
+non-tank druid in Moonkin or Cat Form with a `party member to battle resurrect` in spell reach, Rebirth castable
+and its mana in hand, not under `yogg-saron battle rez hold` nor a staged or dragging bear
+(`YoggSaronFormBlockedRebirth`, `YoggSaronNova.cpp`): it leaves the form and casts Rebirth in one action, as the
+beacon bear node does, so no re-shift slips in between. Yogg-only; the shared prerequisite keeps its floor for every
+other boss. Same at 10 and 25, normal and hard mode; a human's corpse is a target like any, and a human druid is
+never driven. Probe `yogg.rebirthform` (the form left); reader `--rez` (`fails_under_floor`, test
+`test_fails_under_floor_reads_the_last_mana_before_each_fail`).
 
-**Fix.** `yogg-saron pet autocast` (`YoggSaronPetAutocastTrigger`, `ACTION_RAID + 2`) runs the shared `toggle pet
-spell` while the encounter is live and the bot's pet has an autocastable spell that deals damage and is no taunt
-off (`YoggSaronPetAutocastOff`, `YoggSaronPhase3.cpp:201`), retrying a pet every 10 s; every such spell is one the
-shared action turns on, so the node goes quiet once it ran. Shared code untouched; the root cause stays in the
-warlock and hunter non-combat strategies for every other boss. Same at 10 and 25, normal and hard mode; a human's
-pet is never touched. Probe `yogg.petautocast` (the spell off, `on`, or `none` with no live pet); reader `--pets`
-(each pet's casts on enemies, and on Yogg, to 12% by summon time, `summon_split`, test
-`test_summon_split_counts_idle_pets_by_summon_time`).
-
-**Next window.** `--pets`: pets summoned in the fight idle 0 (window 67 by `--pets`: warlock pets 33 of 34, hunter
-pets 11 of 25, ghouls and water elementals 0 of 34, pre-pull 0 of 97), at 20+ a minute for imps and felhunters;
-`yogg.petautocast` back to `on` within ~1 s of each summon.
-B's Yogg fall in the first 110 s up from 63.6k/s, 12% by +150.3 s up from 4 of 10. Guards: draggers killed before the
-heal at most 21 of ~322; no pet on a swinging Crusher's reach more often than window 67 (`yogg.petguard` `pulled`).
+**Next window.** `--rez`: no non-tank druid's Rebirth `FAILED` at or under 65% mana while a corpse is in reach
+(window 68: 12 druids, 1-76 fails each); `yogg.rebirthform` rows from the handover on, none before; B's Rebirths
+before phase 3 up from 4 in 10 pulls and its melee alive at phase 3 up from 77 of 90; B's Yogg fall from +10 to
++120 s up from 60.6k/s. Guards: no bot tank leaving its form; fresh Guardian kills no worse than 22.

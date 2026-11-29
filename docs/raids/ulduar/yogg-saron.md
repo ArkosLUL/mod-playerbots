@@ -310,6 +310,15 @@ pool, under one nova's 25,740, made 4 of 9 deaths over ten pulls. Left alone by 
 Read those deaths off the killing blow, not `trace.maxhp`
 ([observability](../../systems/observability.md#what-a-trace-cannot-tell-you)).
 
+**A moonkin or cat at or under 65% mana never Rebirths through the shared node:** Rebirth fails in either
+form, and its `caster form` prerequisite stays put at or under `Playerbots.MediumHealth` mana
+(`CastCasterFormAction::isUseful`). A moonkin is there by the handover, so B, whose only non-tank druid is
+the balance one, rezzed before phase 3 in 4 of window 68's 10 pulls, its `rebirth` `FAILED` 2-76 times in 8.
+`yogg-saron rebirth form` (`ACTION_MOVE − 0.5`, over `rebirth`'s 29) leaves the form and casts Rebirth in
+one action on the shared `party member to battle resurrect`, never under the battle rez hold, for a tank,
+or for a staged or dragging bear (`yogg.rebirthform`: the form left). `--rez`: deaths and battle rezzes
+before phase 3, each non-tank druid's failed Rebirths against the floor, the dead when phase 3 opened.
+
 **The station band is the Fervor holder's destination**, which is who `HazardSet::preferred` is for. It
 is the only-orbit-2 band, so it costs no summon of its own (orbit 2 runs through the station and wakes
 anyway; runners woke 1 Guardian in 85); without it a run ends ~19 yd out, where orbits 1 and 2 both reach.
@@ -2314,7 +2323,7 @@ hand.
 
 | Topic | Keys (values) |
 |---|---|
-| Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`) |
+| Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`), `rebirthform` (form left) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |

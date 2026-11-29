@@ -3618,3 +3618,60 @@ never drag. Reader: `--phase3` `hunters passed`, `hunter claims` (`hunters_passe
 claims well under 78, bare 40%+ deaths under 6; `hunter claims` up from 27 with at most 2 dead; no `hand of
 sacrifice on party` by a dragging or returning paladin (3). Guards: draggers killed before the heal at most 17 of
 ~317; 12% by +150.3 s at least 13.
+
+## Round 46 (2026-11-29, window 67 on build e2c25d67a: round 45, 30 valid pulls, no freeze)
+
+**Data.** Report `window67-yogg-saron.md`. All 30 traces read with `--phase3`, `--burn`, `--novas`, `--brain`, and
+`--facing` on six; postmortems on uld6's bear. Scratch over the 30: the burn table per composition; damage by role
+and target band; per-class bot damage; Yogg's fall in the first 110 s against bot damage aimed at him; bots dead
+at phase 3; tank defensive casts; pet targets, distances and cast rates, then each pet's first snapshot against its
+casts and its owner's `toggle pet spell` act rows; a Corruptor's health beside the ranged station (uld2).
+
+**Deaths (counted pulls).** Guardian melee 677 (the wipes), phase 1 Shadow Nova 52 in 22 pulls, Drain Life 9, Death
+Ray 5, Lunatic Gaze 64164 5 and 64168 4, Squeeze 4, Draining Poison 3, Sara's Blessing 3, Deafening Roar 2, Grim
+Reprisal 1, Brain Link 1, 3 more. Per pull: the report. Phase 3 before the first tank death: fresh Guardians 11,
+draggers before the heal 21 of 322 taunts.
+
+**Verdict on r45: working as built, A, B and C alike; the bare deaths it targeted did not drop.** At bare paladin and
+DK claims a free hunter with Deterrence ready stood 0 times (68 of 78); bare claims 78 → 44 (A 12, B 17, C 15);
+hunter claims 27 → 62, 5 dead before the heal. Bare claims on 40%+ marks 15 → 19, dead 6 → 12 (A 5 of 8, B 5 of 6,
+C 2 of 5), none with a hunter free. Covered 40%+ 59 claims, 10 dead (4 of 58). Draggers killed before the heal 17 of
+317 → 21 of 322 (guard broken by 4). 12% by +150.3 s 13 → 17; kills 8 → 10 (A 3 → 8). Kept.
+
+**Stop rules.** Not polished: kills A 8, B 1, C 1 (A alone meets the done rule). Not stuck: r44-r45 drags, r46 pets.
+
+**What B and C lose that A doesn't.** State, items 1-8. In short: with equal bot melee on Yogg (54k/s in all three)
+B's Yogg falls 16k/s slower in the first 110 s, nearly all of it in non-bot damage (A 21.7, B 9.0, C 16.3k/s); in B
+and C a third of the Guardian samples sit at 90%+ (A a fifth), the first tank falls ~20 s sooner (C's bear on the
+lighter pile, B's warrior on the heavier), and in-time crossings convert 1 of 4 and 1 of 5 against A's 8 of 8.
+
+**Picked: idle pets, a bug behind B's pace.** A warlock or hunter pet summoned during the fight casts no attack of
+its own until its owner drops out of combat: of 24 imps and felhunters summoned in phase 3 none cast Firebolt or
+Shadow Bite to 12% (pre-pull ones 24-38 a minute, 32 of 32 casting), nor 4 felhunters summoned in phase 2 at
+6:57-7:03; B uld8's, summoned 5:41, cast only after its owner's out-of-combat toggle at 7:18. Revived hunter pets
+made 0-4 attacks a minute (pre-pull 12-37). A uld19 Uldnak's felhunter (guid 8589934609): summoned 8:23.17, chasing Yogg at 11.6 yd to
+10:04 with its only cast Exhaustion; the imp beside it followed its owner 40.9 yd out with Yogg as target. B uld14:
+both summoned at 8:05.99 and 8:06.72, the felhunter chasing Yogg at 20.6 yd for 2 minutes, 0 casts. By design B
+loses most: felhunter resummoned 10 of 10, imp 7 of 10 (A 5 and 1, C 5 and 0).
+
+**Root cause.** A pet summoned in combat comes without autocast, and `toggle pet spell`
+(`TogglePetSpellAutoCastAction`, `PetsAction.cpp:359`) runs for warlocks and hunters only from their non-combat
+strategies (`GenericWarlockNonCombatStrategy.cpp:82`, `GenericHunterNonCombatStrategy.cpp:30`); frost mages and unholy
+DKs run it in combat (`FrostMageStrategy.cpp:45`, `UnholyDKStrategy.cpp:94`), and ghouls raised mid-fight cast
+12-15 a minute (B uld14 6:47, C uld6 7:01). Owners' act rows: uld19 Uldnak's last `toggle pet spell` OK at 7:29,
+right after its 7:28.7 summon, none after the 8:23 one; uld14 Ulegal and Ulegap the same at 7:12, none after 8:06.
+
+**Fix.** `yogg-saron pet autocast` (`YoggSaronPetAutocastTrigger`, `ACTION_RAID + 2`) runs the shared `toggle pet
+spell` while the encounter is live and the bot's pet has an autocastable spell that deals damage and is no taunt
+off (`YoggSaronPetAutocastOff`, `YoggSaronPhase3.cpp:201`), retrying a pet every 10 s; every such spell is one the
+shared action turns on, so the node goes quiet once it ran. Shared code untouched; the root cause stays in the
+warlock and hunter non-combat strategies for every other boss. Same at 10 and 25, normal and hard mode; a human's
+pet is never touched. Probe `yogg.petautocast` (the spell off, `on`, or `none` with no live pet); reader `--pets`
+(each pet's casts on enemies, and on Yogg, to 12% by summon time, `summon_split`, test
+`test_summon_split_counts_idle_pets_by_summon_time`).
+
+**Next window.** `--pets`: pets summoned in the fight idle 0 (window 67 by `--pets`: warlock pets 33 of 34, hunter
+pets 11 of 25, ghouls and water elementals 0 of 34, pre-pull 0 of 97), at 20+ a minute for imps and felhunters;
+`yogg.petautocast` back to `on` within ~1 s of each summon.
+B's Yogg fall in the first 110 s up from 63.6k/s, 12% by +150.3 s up from 4 of 10. Guards: draggers killed before the
+heal at most 21 of ~322; no pet on a swinging Crusher's reach more often than window 67 (`yogg.petguard` `pulled`).

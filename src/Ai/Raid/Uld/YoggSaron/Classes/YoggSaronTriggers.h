@@ -109,6 +109,15 @@ private:
     uint32 firedAt = 0;
 };
 
+class YoggSaronRebirthFormTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron rebirth form trigger";
+
+    YoggSaronRebirthFormTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronGuardianPositioningTrigger : public YoggSaronTrigger
 {
 public:
