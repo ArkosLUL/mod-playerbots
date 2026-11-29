@@ -335,7 +335,8 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   6.6 s killed 6);
 - not within 8 s of the last explosion. A "finish stars under 15 %" bypass put two explosions 3.2 s apart
   and killed 12;
-- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath, `smashrecovery` and `drainwait`, soonest death first: its own death isn't clear and is
+- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath, `smashrecovery`, `drainwait`
+  and a `leftover`'s `raidhp`, soonest death first: its own death isn't clear and is
   ≤ 30 s off (a fresh wave forecasts four deaths together; the next rule paces those), or it dies no later
   than an i-th soonest within i × 16 s (a gap plus a kill each) plus the walk and any blackout before it. Never one within 9 yd
   of a swap tank or the handler (a hole under the holder sets him loose; it did twice), given a choice not
@@ -932,7 +933,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   from the tank slot, bots under the line, dead) and, alive at the cast, its `algalon.starwindow` time since
   the latch; the nearest hole to the tank slot, each tank's nearest hole and hit; then casts and tank hits by
   that hole's band (35 yd, 43 yd, beyond), and pair stars dead before their cast with the rest's windows summed.
-  At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, window time).
+  At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, other
+  causes' deaths in the next 5 s, window time).
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
