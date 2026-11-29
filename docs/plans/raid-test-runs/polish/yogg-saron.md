@@ -129,6 +129,7 @@ when one needs a new tactic. Q10 (a) (2026-11-28): in phase 3 proper pets with n
 not their owner's Guardian. Q11 (b) (2026-11-28, kept): phase 3 pets keep killing a Corruptor however healthy,
 since its curses cost dispel GCDs; never move them off it, kill it faster instead if it matters. Q12 (a)
 (2026-11-28): a hunter with Deterrence ready claims a beacon mark before a paladin or DK with no defensive ready.
+Pet autocasts (2026-11-29): r46's toggle for pets summoned in the fight stays Yogg-only (kept as is).
 Phase 2 goal: start phase 3 with at most one Crusher. Brain team melee first, exactly one healer; a finished bot
 waits at the stage unless a live tentacle stands within 40 yd of it; the room healer heals a reprisal-held bot
 first; exit lead 1.2×; the swap deferral covers any Guardian on a raider. Diminish Power: a bot tank breaks a
