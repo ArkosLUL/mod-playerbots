@@ -10,6 +10,7 @@
 #include "SpellAuraDefines.h"
 #include "Map.h"
 #include "ObjectMgr.h"
+#include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -220,6 +221,26 @@ public:
     }
 };
 
+class RaidObsPlayerScript : public PlayerScript
+{
+public:
+    RaidObsPlayerScript()
+        : PlayerScript("RaidObsPlayerScript", {PLAYERHOOK_ON_BEFORE_LOGOUT, PLAYERHOOK_ON_BEFORE_TELEPORT})
+    {
+    }
+
+    void OnPlayerBeforeLogout(Player* player) override { RaidObs::OnPlayerLeavingMap(player); }
+
+    bool OnPlayerBeforeTeleport(Player* player, uint32 mapid, float /*x*/, float /*y*/, float /*z*/,
+                                float /*orientation*/, uint32 /*options*/, Unit* /*target*/) override
+    {
+        if (player && player->GetMapId() != mapid)
+            RaidObs::OnPlayerLeavingMap(player);
+
+        return true;
+    }
+};
+
 class RaidObsWorldScript : public WorldScript
 {
 public:
@@ -241,5 +262,6 @@ void AddSC_playerbots_raid_obs()
     new RaidObsUnitScript();
     new RaidObsGlobalScript();
     new RaidObsSpellScript();
+    new RaidObsPlayerScript();
     new RaidObsWorldScript();
 }

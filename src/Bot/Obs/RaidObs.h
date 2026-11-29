@@ -28,8 +28,8 @@ class Unit;
 // without video. Records position, action verdicts, movement commands, damage, heals, auras, hazards
 // and deaths. Schema and probe guide: docs/systems/observability.md
 //
-// Threading: every probe must be called from the map thread that owns the unit or map it names. All
-// of the hooks that feed this run there; anything driven from the world thread would not.
+// Threading: every probe must be called from the map thread that owns the unit or map it names, or
+// from the world thread, which never runs beside a map update.
 namespace RaidObs
 {
 // Bumped whenever a record's field layout changes, so the analyzer can still read older traces.
@@ -65,6 +65,7 @@ void OnBossState(uint32 bossId, Map* map);
 // once the encounter is down.
 void OnEncounterCredit(Map* map);
 void OnCreatureEngage(Unit* creature, Unit* victim);
+void OnPlayerLeavingMap(Player* player);
 
 // Opens a trace for a pull no instance script reports: gauntlets, trash, a mid-phase re-engage.
 // `name` names the file outright when given; otherwise `source` does, and with neither the map's own

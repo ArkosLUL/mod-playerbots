@@ -545,11 +545,15 @@ into a queue entry), `shared` (pushed on a `Trigger*` a sibling node fired this 
   at drain. Strategy attribution is the index span each strategy's `InitTriggers` appended at
   `Engine::Init`, so all of a raid's nodes read as that raid's one strategy; per-encounter separation
   is the trigger-name prefix (above).
-- **Accumulated in the engine, flushed once**: streaming would be tens of thousands of records a
-  second for a 25-man. One drain runs at the top of `Engine::Init`, before `Reset`, catching the
-  rebuild when a bot enters combat or dies (so a bot that died mid-pull has `d` engine rows); the other
-  in `CloseSession` through `PlayerbotAI::ObsDrainCoverage`, about 230 KB a pull. `shutdown` and
-  `mapgone` write no coverage: they close with the thread pool gone.
+- **Accumulated in the engine, drained rather than streamed**: streaming would be tens of thousands
+  of records a second for a 25-man. One drain runs at the top of `Engine::Init`, before `Reset`,
+  catching the rebuild when a bot enters combat or dies (so a bot that died mid-pull has `d` engine
+  rows); one when a recorded bot logs out or teleports off the map, while its probes still find the
+  session; one in `CloseSession` through `PlayerbotAI::ObsDrainCoverage`, about 230 KB a pull.
+  Without the leave drain, a raid sent home before the close took its combat-engine counts along
+  and the kill read as no combat: dungeon-clear's test teardown acts on `DONE` a map update before
+  the close reads it. `shutdown` and `mapgone` write no coverage: they close with the thread pool
+  gone.
 - **Rows are per bot, not raid-summed.** A reader can sum per-bot rows and cannot un-sum an
   aggregate, and the failures this exists to catch are role-shaped. The view sums with an `n/25 bots`
   column; `--by-bot` splits it.
@@ -721,9 +725,11 @@ figure once a thousand random bots are logged in. **Read ratios between buckets,
 
 ## Constraints
 
-**Map thread only.** Per-session state is unlocked, safe solely because every probe runs on the map
-thread owning that instance — which the damage, aura, death and `OnMapUpdate` hooks all do. A probe
-driven from the world thread (`WorldScript::OnUpdate`) breaks it.
+**Never beside a map update.** Per-session state is unlocked, safe solely because every probe runs
+either on the map thread owning that instance (the damage, aura, death and `OnMapUpdate` hooks) or
+on the world thread, which `World::Update` only runs scripts on after `MapMgr::Update` has waited
+out every map thread: dungeon-clear's teardown in `WorldScript::OnUpdate` drains the bots it sends
+home that way. Any other thread breaks it.
 
 Two callers are not, and each earns it: `Status()` reads only `path` — fixed before the session is
 published — and the two atomics that exist for it; `Shutdown()` runs from `Main.cpp` after
