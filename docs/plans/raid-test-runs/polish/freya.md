@@ -164,3 +164,10 @@ camp until a healer is in range, pulling lashers nearer the back line; (c) keep 
 and no lasher moved toward the back line; a real player healer in range counts as cover.
 
 **Shared code:** none changed; `TryFreyaLasherPickup`, `IsFreyaRangedCampDue`, `GetFreyaRangedCampAnchor` read.
+
+**Review:** reader and docs only, Freya files only; Q20 is a new position, rightly asked. Reproduced: `--reach` on
+uld5 47.6 of 47.6 s bare, both deaths with 0 in range; uld24 34.2 of 44.5 s; uld20 15.2 of 31.1 s; B/C bare 96/759,
+89/1124, 235/936 s and 2/0/5 deaths with 0 in range over windows 57/58/68. All 8 window-68 lasher-wave deaths were to a
+lasher, in no overlapping lasher wave, so `--reach` listing every death in the wave miscounts none here. The boss doc's
+R20 "before" is builds 11-26 17:13 and 19:52 (Army at the anchor 5 of 103 and 2 of 59). Fixed: reflowed three ragged
+boss doc paragraphs (one 158-column line) and spelled out the 5 of 8.
