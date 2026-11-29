@@ -239,6 +239,12 @@ r22), so it is stuck at r23 if still present; failure 1 runs under Q15's waiver.
 - Reader: `--sidemelee` (`side_melee_rows`, test `SideMeleeInTheSubmerge`),
   reading `anub.sidemelee` or, on older traces, the first two melee of the
   group. Boss doc: Side melee paragraph, gather, Known gaps, trace table.
+- Review: no heroic submerge DPS used `anubarak melee burrower stand` before,
+  and unlike the gather walk it had no spike guard (the dodge hold doesn't
+  block it). Its trigger now skips a dodge-held bot and the walk waits
+  (`anub.mstand` `wait`) while its way crosses the spike's track. Window 70's
+  9 holder deaths in submerges came +2.7 to +37.9 s in (median +17.6), so
+  the early ones (+2.7, +12-15 s) likely stay.
 
 **Failure 1: phase 3 side tank long defensives (Q15).** r21's read: 25 of 55
 went at 50%+ in phase 3, 20 of 53 first phase 3 side tank deaths after one.

@@ -672,8 +672,20 @@ bool AnubarakMeleeBurrowerStandAction::Execute(Event /*event*/)
         return false;
     }
 
-    RaidObs::NoteDerived(bot, "anub.mstand", "walk");
     Position const walk = GetAnubarakPatchSafeLeg(bot, stand);
+    if (!AnubarakWalkClearOfSpike(bot, stand))
+    {
+        RaidObs::NoteDerived(bot, "anub.mstand", "wait");
+        if (WalkInFlight(botAI, bot, walk) || WalkInFlight(botAI, bot, stand))
+        {
+            bot->StopMoving();
+            AI_VALUE(LastMovement&, "last movement").clear();
+        }
+
+        return false;
+    }
+
+    RaidObs::NoteDerived(bot, "anub.mstand", "walk");
     if (WalkInFlight(botAI, bot, walk))
         return true;
 

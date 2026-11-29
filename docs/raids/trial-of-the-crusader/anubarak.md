@@ -254,7 +254,7 @@ No ties, since a tie falls to insertion order:
 | RAID+4.3 | `anubarak scarab kite` → `anubarak kite scarab` | every difficulty, a non-tank bot a selectable scarab within 15 yd is on, unmarked, not the escort, off sphere and grip duty, no dodge held, the scarab without Determination, not gathered ([scarabs](#how-the-bots-play-it)) | walks a 10 yd step away from it (`anub.scarabkite` `walk`), over the target pick: every hit adds a minute of Acid-Drenched Mandibles |
 | RAID+4.2 | `anubarak cleave buff near burrower` → `anubarak drop cleave buff` | a melee DPS bot with Blade Flurry or Sweeping Strikes on and a burrower in melee reach at its area share ([burrower guard](#how-the-bots-play-it)) | cancels the buff, off the GCD, before the next swing carries it onto the burrower |
 | RAID+4 | `anubarak dps target` → `anubarak dps target` | DPS whose `GetAnubarakDpsTarget` pick isn't its current target or its pet's | attacks the pick, pet too |
-| RAID+3.8 | `anubarak melee burrower stand` → `anubarak melee burrower stand` | a melee DPS bot on a burrower near a patch, out of reach, within 8 yd of a patch (heroic phase 3 7.9) or 1.5 off its held stand | walks to its stand; under the target pick, so a new focus is taken before the walk to the old one's stand |
+| RAID+3.8 | `anubarak melee burrower stand` → `anubarak melee burrower stand` | a melee DPS bot on a burrower near a patch, out of reach, within 8 yd of a patch (heroic phase 3 7.9) or 1.5 off its held stand, not dodge-held | walks to its stand, waiting (a walk in flight stopped) while the way crosses the spike's track; under the target pick, so a new focus is taken before the walk to the old one's stand |
 | RAID+3 | `anubarak burrower needs assist tank` → `anubarak assist tank hold burrower` | a side tank with a burrower to take, not the pickup tank while he is up | picks up, holds it from its rim |
 | RAID+2.5 | `anubarak side tank area threat` → `anubarak side tank area threat` | an unmarked side tank while he is up, a spell passing the [area hit test](#how-the-bots-play-it) | casts it |
 | RAID+2 | `anubarak scarab on raid` → `anubarak tank pick up scarab` | the pickup tank while he is down; an unmarked side tank, not the escort, with no burrower to take and no wave due within 8 s, while he is up (heroic also down); a scarab within 30 yd on a non-tank: heroic side tanks only one on a healer, heroic phase 2's pickup tank only one on itself | taunt (not one on itself), attack |
@@ -1743,7 +1743,7 @@ personal burst is unrestricted.
 | `backup` | A side tank's hold walk: `back` (backing up), `fore`, `none` (no burrower on it within 8 yd), `frost` (one on it off Permafrost) |
 | `saoe` | A side tank's area threat: the spell, else `cap` (it would hit him over the cap), `other` (the other side's burrowers), `none` |
 | `leave` | `walk` while a non-tank steps out of Permafrost, `none` |
-| `mstand` | `walk` while a melee bot walks to its burrower stand, `none` |
+| `mstand` | `walk` while a melee bot walks to its burrower stand, `wait` (the way crosses the spike's track), `none` |
 | `kitestage` | Heroic kiter: `run`, `boost:<spell>` (Nitro Boosts as 55004), `immune`, `patch`, `none` |
 | `kiteplan` | Bot kiter's planned ending: `patch`, `patch+hand`, `hand`, `own`, `none`; can change within a mark |
 | `kitemove` | Bot kiter's patch move: `in`, `edge0` (patch on its left), `edge1`, `none` |
