@@ -1378,10 +1378,11 @@ bool YoggSaronLunaticGazeAction::Execute(Event /*event*/)
         }
     }
 
-    if (YoggSaronBeaconDragging(bot))
+    bool const dragging = YoggSaronBeaconDragging(bot);
+    if (dragging || YoggSaronBeaconStageWalking(bot))
     {
         if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "yogg.gaze", "drag");
+            RaidObs::NoteDerived(bot, "yogg.gaze", dragging ? "drag" : "stage");
 
         if (!bot->isMoving() && YoggSaronHeadingGap(bot->GetOrientation(), away) > ULDUAR_YOGG_SARON_FACING_TOLERANCE)
             bot->SetFacingTo(away);

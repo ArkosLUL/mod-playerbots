@@ -36,6 +36,7 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);
 bool YoggSaronBeaconDragging(Player* bot);
 
 Position const* YoggSaronBeaconStageSpot(Player* bot);
+bool YoggSaronBeaconStageWalking(Player* bot);
 
 Position const& YoggSaronBeaconDragSpot(Player* bot);
 Position const& YoggSaronBeaconHunterSpot(Player* bot);

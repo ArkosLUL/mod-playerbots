@@ -506,6 +506,7 @@ TAUNT_ROW_SLACK_MS = 1000
 BEACON_STAGE_SPOTS = ((1990.94, -4.40), (1996.06, -42.75), (2009.52, -6.19))
 BEACON_HUNTER_SPOTS = ((1986.0, 7.63), (1994.44, -55.65), (2017.05, 5.26))
 BEACON_LANES = ("north", "south", "northeast")
+STAGE_OFF_YD = 5.0
 # How long into phase 3 a Nitro Boosts use counts as the walk to the station.
 STATION_NITRO_WATCH_MS = 30000
 
@@ -5334,6 +5335,10 @@ def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int,
     return seconds, count, cut
 
 
+def stage_gap(lane: int, spot: tuple[float, float]) -> float:
+    return min(math.dist(spot, BEACON_STAGE_SPOTS[lane]), math.dist(spot, BEACON_HUNTER_SPOTS[lane]))
+
+
 def stage_gaps(picked: list[tuple[str, tuple[float, float] | None]]) -> list[str]:
     """Each stager, in lane order, and how far it stood from its lane's staging or hunter spot, whichever
     is nearer, at the mark. `picked` is (name, where it stood or None)."""
@@ -5342,9 +5347,21 @@ def stage_gaps(picked: list[tuple[str, tuple[float, float] | None]]) -> list[str
         if spot is None:
             out.append(f"{name} {BEACON_LANES[lane]} -")
             continue
-        gap = min(math.dist(spot, BEACON_STAGE_SPOTS[lane]), math.dist(spot, BEACON_HUNTER_SPOTS[lane]))
-        out.append(f"{name} {BEACON_LANES[lane]} {gap:.1f} yd")
+        out.append(f"{name} {BEACON_LANES[lane]} {stage_gap(lane, spot):.1f} yd")
     return out
+
+
+def stage_gaze_split(stagers: list[tuple[int, int, float]], gazes: list[int], off_yd: float = STAGE_OFF_YD,
+                     gaze_ms: int = LUNATIC_GAZE_MS) -> tuple[int, int, int, int]:
+    off_gaze = gazed = off_clear = clear = 0
+    for picked, marked, gap in stagers:
+        if any(start < marked and start + gaze_ms > picked for start in gazes):
+            gazed += 1
+            off_gaze += gap > off_yd
+        else:
+            clear += 1
+            off_clear += gap > off_yd
+    return off_gaze, gazed, off_clear, clear
 
 
 def heal_cut_seconds(samples: list[tuple[int, str]], first: int, last: int) -> tuple[float, float, float, float]:
@@ -6208,6 +6225,7 @@ def show_phase3(trace: Trace) -> None:
     marks_seen = 0
     tank_marks = 0
     tank_pulls = 0
+    stager_gaps: list[tuple[int, int, float]] = []
     yogg_spot = at(trace, yogg, start) if yogg else None
     for group in group_runs([rec["t"] for rec in heals], 1000, 0):
         casters = [rec for rec in heals if group[0] <= rec["t"] <= group[1]]
@@ -6254,13 +6272,16 @@ def show_phase3(trace: Trace) -> None:
                   f" over {BEACON_SPLASH_LOOK_MS // 1000} s)")
         show_beacon_tanks(trace, group[0], marked | set(healed), rows, roster, tanks, flows, covers, died_at)
         mark_at = max((when for when in beacons if when <= group[0]), default=group[0] - 10000)
-        pick = next((names for when, names in reversed(stage_picks) if mark_at - 20000 <= when <= mark_at), None)
+        picked_at, pick = next(((when, names) for when, names in reversed(stage_picks)
+                                if mark_at - 20000 <= when <= mark_at), (0, None))
         if pick is not None:
             stood = []
             for name in pick:
                 spot = at(trace, by_name[name], mark_at) if name in by_name else None
                 stood.append((name, spot[:2] if spot else None))
             print(f"      staged at the mark: {', '.join(stage_gaps(stood)) or 'nobody'}")
+            stager_gaps += [(picked_at, mark_at, stage_gap(lane, spot))
+                            for lane, (_, spot) in enumerate(stood[:len(BEACON_LANES)]) if spot]
         run = next(((first, last) for first, last in claim_runs if mark_at - 1000 <= first <= group[0]), None)
         if run:
             claimed_marks += 1
@@ -6337,6 +6358,10 @@ def show_phase3(trace: Trace) -> None:
                     + (f", {never} never" if never else ""))
     if back:
         print(f"    back on a tank   : {'; '.join(back)}")
+    if stager_gaps:
+        off_gaze, gazed, off_clear, clear = stage_gaze_split(stager_gaps, [began for began, _ in gazes])
+        print(f"    stagers over {STAGE_OFF_YD:.0f} yd off their spot at the mark: with a gaze in the staging"
+              f" {off_gaze} of {gazed}, without {off_clear} of {clear}")
     if marks_seen:
         print(f"    a bot tank on a dragged mark: {tank_marks} of {marks_seen} marks, pulled back by it {tank_pulls}")
     if claimed_marks:

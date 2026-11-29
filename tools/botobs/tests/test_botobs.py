@@ -1897,6 +1897,13 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(gaps, ["Justice north 3.0 yd", "Trueshot south 0.0 yd", "Gone northeast -"])
         self.assertEqual(yogg_saron.stage_gaps([]), [])
 
+    def test_stage_gaze_split_counts_a_gaze_overlapping_the_staging_window_only(self):
+        stagers = [(10000, 15000, 12.0), (10000, 15000, 1.0), (30000, 35000, 8.0), (50000, 55000, 0.5)]
+        gazes = [7000, 54000, 80000]
+        self.assertEqual(yogg_saron.stage_gaze_split(stagers, gazes), (1, 3, 1, 1))
+        self.assertEqual(yogg_saron.stage_gaze_split(stagers, []), (0, 0, 2, 4))
+        self.assertEqual(yogg_saron.stage_gaze_split([], gazes), (0, 0, 0, 0))
+
     def test_heal_cut_seconds_holds_each_sample_until_the_next(self):
         samples = [(0, "hot 0/3 drain 0/1"), (2000, "hot 1/3 drain 1/2"), (5000, "hot 0/0 drain 0/0")]
         # 1-2 s of the first, 3 s of the second, the last one adds nothing.

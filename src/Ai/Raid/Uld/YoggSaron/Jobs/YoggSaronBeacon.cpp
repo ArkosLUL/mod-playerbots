@@ -466,6 +466,13 @@ Position const* YoggSaronBeaconStageSpot(Player* bot)
     return bot->getClass() == CLASS_HUNTER ? lane.hunter : lane.stage;
 }
 
+bool YoggSaronBeaconStageWalking(Player* bot)
+{
+    Position const* spot = YoggSaronBeaconStageSpot(bot);
+
+    return spot && bot->GetExactDist2d(*spot) > ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS;
+}
+
 namespace
 {
 YoggSaronBeaconLane const& YoggSaronBeaconLaneOf(Player* bot)
