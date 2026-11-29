@@ -23,7 +23,7 @@ void UpdateThorimCamp(ThorimEncounterState& state, PlayerbotAI* botAI, Player* b
 bool RangedSlotOf(Player* bot, uint8& slot);
 Position const& RangedSpot(uint8 slot);
 bool ThorimRangedSpot(PlayerbotAI* botAI, Player* bot, Unit* boss, uint8 slot, Position& out, uint8& orbIndex,
-                      bool& stepped, bool& waiting);
+                      bool& stepped, bool& exited, bool& waiting);
 
 bool ThorimCampWalkBridgesChain(Player* bot, uint8 slot, Position const& shelter);
 bool ThorimCampSpotInLitCone(PlayerbotAI* botAI, Position const& spot);

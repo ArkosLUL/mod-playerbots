@@ -25,7 +25,8 @@
                                  and how far, who died after which crossing
     thorim.py <file> --shelters  each Lightning Charge against the camp: who walked to a shelter row or a
                                  cone step, how far, who got there, who the cone hit (walking or not) and
-                                 which of Sif's slows were on them, and the rows that lay in the live cone
+                                 which of Sif's slows were on them, the rows that lay in the live cone, and
+                                 the cone exits (a step past the bot's reach, taken when nothing was in it)
     thorim.py <file> --ringcone  each Lightning Charge against the melee ring: who it hit and what they were
                                  doing (unable to move, walking, held out of it, standing, past melee reach),
                                  how many ring walks were held for crossing the lit cone, and the Blizzard
@@ -182,7 +183,8 @@ THUNDER_ORB_SPOTS = ((2145.50, -222.62), (2164.20, -233.47), (2164.55, -293.00),
                      (2104.94, -233.44), (2124.30, -222.60))
 ORB_MATCH = 4.0
 CHAIN_WAIT_ORBS = (1, 2)
-SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step)?$")
+SHELTER_ORB = re.compile(r"slot \d+ orb (\d+)( wait| step| exit)?$")
+SHELTER_STEPS = (" step", " exit")
 SHELTER_NOTE = re.compile(r"slot (\d+) orb (\d+)")
 THORIM_SOURCE = raid_source_defining_or_missing("Uld", r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=")
 SHELTER_TABLE = re.compile(r"\bULDUAR_THORIM_SHELTER_SPOTS\s*=\s*\{\{(.*?)\}\};", re.S)
@@ -1474,8 +1476,9 @@ class ShelterWalks:
         for note in self.shelters:
             if lit - SHELTER_LEAD_MS <= note["t"] <= cast:
                 text = str(note.get("txt"))
-                walker = walkers.setdefault(note.get("g"), {"step": False, "row": None})
-                walker["step"] |= text.endswith(" step")
+                walker = walkers.setdefault(note.get("g"), {"step": False, "exit": False, "row": None})
+                walker["step"] |= text.endswith(SHELTER_STEPS)
+                walker["exit"] |= text.endswith(" exit")
                 if walker["row"] is None and (found := SHELTER_NOTE.match(text)):
                     walker["row"] = shelter_rows().get((int(found.group(2)), int(found.group(1))))
         hit = {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS}
@@ -1503,7 +1506,8 @@ class ShelterWalks:
 def shelter_walk_text(trace: Trace, guid, walker: dict) -> str:
     there = walker["left"] is not None and walker["left"] <= SHELTER_ARRIVED
     where = "there" if there else f"short {yd(walker['left'])}"
-    return (f"{trace.name(guid)} {'step' if walker['step'] else 'row'} {yd(walker['walk'])} yd {where}"
+    kind = "exit" if walker["exit"] else "step" if walker["step"] else "row"
+    return (f"{trace.name(guid)} {kind} {yd(walker['walk'])} yd {where}"
             + (f" slowed {', '.join(walker['slowed'])}" if walker["slowed"] else "")
             + (" dead" if walker["dead"] else ""))
 
@@ -1551,13 +1555,17 @@ def show_shelters(trace: Trace) -> None:
                   "off a walk": len(read["off_walk"]), "dead off a walk": read["dead_off_walk"],
                   "rows in cone": len(in_cone), "rows in cone stepped": sum(walker["step"] for walker in in_cone),
                   "rows in cone hit": sum(walker["hit"] for walker in in_cone),
-                  "rows in cone dead": sum(walker["dead"] for walker in in_cone)}
+                  "rows in cone dead": sum(walker["dead"] for walker in in_cone),
+                  "exits": sum(walker["exit"] for walker in walkers.values()),
+                  "exits hit": sum(walker["exit"] and walker["hit"] for walker in walkers.values()),
+                  "exits dead": sum(walker["exit"] and walker["dead"] for walker in walkers.values())}
         for key, n in counts.items():
             total[key] += n
             if early:
                 total["early " + key] += n
         cone_text = (f"; rows in the live cone {len(in_cone)} (stepped {counts['rows in cone stepped']}, hit "
                      f"{counts['rows in cone hit']})" if in_cone else "")
+        cone_text += (f"; cone exits {counts['exits']} (hit {counts['exits hit']})" if counts["exits"] else "")
         print(f"  +{(when - start) / 1000.0:.1f} s: walks {counts['walks']} (steps {counts['steps']}), there "
               f"{there}, hit {counts['hit']}, dead {counts['dead']}; camp hit off a walk {counts['off a walk']}"
               + cone_text + "".join(f"; {shelter_walk_text(trace, guid, walkers[guid])}" for guid in hit))
@@ -1566,7 +1574,9 @@ def show_shelters(trace: Trace) -> None:
           f"{total['dead off a walk']}; rows in the live cone {total['rows in cone']} (stepped "
           f"{total['rows in cone stepped']}, hit {total['rows in cone hit']}, dead {total['rows in cone dead']}); "
           f"before the first tank death walks {total['early walks']} (steps {total['early steps']}), hit "
-          f"{total['early hit']}, dead {total['early dead']}")
+          f"{total['early hit']}, dead {total['early dead']}; cone exits {total['exits']} (hit {total['exits hit']}, "
+          f"dead {total['exits dead']}; before the first tank death {total['early exits']}, hit "
+          f"{total['early exits hit']}, dead {total['early exits dead']})")
 
 
 class RingCone:
@@ -1705,7 +1715,7 @@ class ChainWaits:
             if text.endswith(" wait"):
                 waits.setdefault(note["g"], {"from": note["t"], "until": None, "step": False})
             elif note["g"] in waits and waits[note["g"]]["until"] is None:
-                waits[note["g"]].update(until=note["t"], step=text.endswith(" step"))
+                waits[note["g"]].update(until=note["t"], step=text.endswith(SHELTER_STEPS))
         chain = next((cast for cast in self.chains if CHAIN_LOOK_MS[0] <= cast[0]["t"] - lit <= CHAIN_LOOK_MS[1]),
                      [])
         land = chain[0]["t"] if chain else None
@@ -2963,8 +2973,8 @@ SECTIONS = (
      show_blizzard),
     ("chains", "each Chain Lightning hop by hop: the groups it crossed, how far, who died after which crossing",
      show_chains),
-    ("shelters", "each Lightning Charge against the camp: who walked to a shelter row or a cone step, who got "
-     "there, who the cone hit and what slowed them", show_shelters),
+    ("shelters", "each Lightning Charge against the camp: who walked to a shelter row, a cone step or a cone "
+     "exit, who got there, who the cone hit and what slowed them", show_shelters),
     ("ringcone", "each Lightning Charge against the melee ring: who it hit and what they were doing, and the ring "
      "walks held for crossing the lit cone", show_ringcone),
     ("colossus", "each Runic Colossus Smash against the gauntlet healers: how far off his facing and his target "

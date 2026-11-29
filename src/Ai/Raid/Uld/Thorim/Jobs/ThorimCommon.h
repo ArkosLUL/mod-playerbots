@@ -86,6 +86,7 @@ inline constexpr float ULDUAR_THORIM_SIF_LANDING_MOVE = 1.0f;
 
 inline constexpr float ULDUAR_THORIM_BLIZZARD_SPEED_FACTOR = 0.35f;
 inline constexpr float ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS = 20.0f;
+inline constexpr float ULDUAR_THORIM_CAMP_CONE_EXIT_RADIUS = 32.0f;
 inline constexpr float ULDUAR_THORIM_CONE_STEP_MARGIN = 0.1309f;
 inline constexpr float ULDUAR_THORIM_CAMP_CONE_STEP_MIN_BOSS_RANGE = 12.0f;
 

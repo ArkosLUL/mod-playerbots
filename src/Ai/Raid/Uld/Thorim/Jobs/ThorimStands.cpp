@@ -100,13 +100,15 @@ bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role ro
 
         uint8 orbIndex = 0;
         bool stepped = false;
+        bool exited = false;
         bool waiting = false;
-        bool const sheltered = ThorimRangedSpot(botAI, bot, boss, slot, position, orbIndex, stepped, waiting);
+        bool const sheltered =
+            ThorimRangedSpot(botAI, bot, boss, slot, position, orbIndex, stepped, exited, waiting);
 
         RaidObs::NoteDerived(bot, "thorim.shelter",
                              "slot " + std::to_string(uint32(slot)) +
                                  (sheltered ? " orb " + std::to_string(uint32(orbIndex)) +
-                                                  (waiting ? " wait" : (stepped ? " step" : ""))
+                                                  (waiting ? " wait" : (exited ? " exit" : (stepped ? " step" : "")))
                                             : " home"));
         ThorimFrostNovaStep(botAI, bot, boss, position);
         return true;

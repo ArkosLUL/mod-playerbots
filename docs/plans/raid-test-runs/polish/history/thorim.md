@@ -4160,3 +4160,80 @@ off a non-tank by a revived tank under 50%; slowed shelter hits up (above).
 **Questions:** none.
 
 **Shared code touched:** none (Thorim tanks job, the Thorim reader and its test, the boss doc).
+
+## Round 47 (window 71 job 1: build 4011bd6f2 with R46; window 69: build e682fdec3 with R45)
+
+**Data:** `window71-thorim-25n-job1.md` (session scratchpad `window71/window71/`); its 30 counted traces (epochs
+1795947764-1795947807) with `--summary`, `--takes`, `--deaths`, `--chains`, `--frostnova`, `--shelters`,
+`--chainwait`; scratch in the session scratchpad `thorim_r47/` (tank deaths by class, his health at +140 s, damage
+by role, chain hops with each bot's notes, a bridge classifier, a cone-step replay, unheld orb 1-2 steps). Job 2
+was not in.
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 10, B 3, C 4 of 10: A meets it, not polished. Stuck:
+the race was picked R44-R46, each a different defect, and tank attrition moved again (first tank death p50 B +154 →
++165, C +142 → +182); this round picks Chain Lightning, so not stuck.
+
+**R45 Q1 judged:** the bear dies first in B 6 of 8 hard pulls with a tank death (+117-187; the warrior in 2, +72 by
+Chain Lightning, +174) and C 9 of 9 (+156-200); by ~+120 s only uld8 (+117, Blizzard). Not met: the bear stays.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death, health left on a wipe):
+A: uld1 kill 8 (none), uld4 kill 6 (none), uld7 kill 1 (+187, strike), uld10 kill 5 (none), uld13 kill 6 (+151),
+uld16 kill 5 (none), uld19 kill 1 (none), uld22 kill 2 (+119), uld25 kill 3 (+188), uld28 kill 5 (+67, strike).
+B: uld2 wipe 30 (+174, 14.3%), uld5 kill 13 (+165), uld8 wipe 30 (+117, 27.3%), uld11 wipe 31 (+187, 3.5%), uld14
+wipe 31 (+171, 0.5%), uld17 wipe 31 (+72, 26.3%), uld20 kill 15 (+135), uld23 kill 0 (none), uld26 wipe 31 (+160,
+4.1%), uld29 normal kill 1.
+C: uld3 wipe 32 (+160, 2.2%), uld6 wipe 32 (+188, 7.5%), uld9 wipe 32 (+177, 22.4%), uld12 kill 7 (+187), uld15 kill
+5 (+200), uld18 wipe 30 (+167, 16.2%), uld21 wipe 31 (+184, 1.8%), uld24 kill 2 (none), uld27 wipe 32 (+156, 5.7%),
+uld30 kill 7 (+180).
+Deaths (all 30): Thorim melee 290, Chain Lightning 75, Lightning Charge 31, Unbalancing Strike 20, Blizzard 14,
+Volley 11, Frostbolt 8, Smash 5, Frost Nova 4; before the first tank death as in State. His health at +140 s: kills
+23.7-37.1%, B wipes 27.5-40.6%, C wipes 32.6-44.9%.
+
+**R46 verdict** (hard pulls, `--takes`): strike swaps by a taker under 50% 6 (A 1, B 1, C 4; w69 17), dead within
+3 s 3 (13), each a taker above its holder, which the rule allows; 10 swaps held for the taker's health. Tank deaths
+later (above), hard kills A 8 → 10, B 3 → 3, C 3 → 4. Held. Revived-tank pickups under 50% 12, 11 dead within 3 s.
+
+**Failure picked: Chain Lightning, a camp walk to a cone step the chain wait never tests.** The largest pattern of
+the 48 deaths in deadly casts before the first tank death is slot 5 (home (2131.5, −245.0), ~19 yd from him): its
+rows for orbs 0 and 1 lie 25.6 and 21.8 yd off, so it steps 9-10 yd clockwise to 12.5-17 yd from Thorim, between
+slot 3's home (2132.5, −257.5, 2 bodies) and the ring's east slot. 6 chains through it, 16 dead: uld14 (`603_13`)
++102.2 s orb 0, Ulegah at (2131.5, −248.9) on `slot 5 orb 0 step`, 7.0 yd to slot 3: 2 dead (Ulegaf 24.9k at hop
+4); uld18 (`603_18`) +117.4 s orb 1, Uldmaf at (2129.3, −250.2) on `slot 5 orb 1 step`, 7.9 yd from slot 3's
+waiting warlocks, 5.4 yd to ring slot 2 out of Blizzard: 4 dead (32-102k, hops 5-8); uld30 (`603_27`) +162.4 s:
+4 dead. Code (before the fix): `ThorimCampChainWait` (`ThorimCamp.cpp:131-157`) tested the bridge on the row walk
+only; the bot then walks to the cone step `ThorimRangedSpot` picks (`:329-341`), untested. Over w71's hard pulls
+before the first tank death 98 of 253 orb 1-2 cone steps walked unheld, 67 past another slot's body at the lit
+(review: slots as at the lit; 77 by each bot's last slot), 7 of those hit by the chain. In 30 of the 67 the row
+walk passed one too, so the row test ran and the reach or due check let them go: the row-only test let 37 through,
+5 hit. A bug: the user's 2026-11-25 rule holds orb 1-2 camp walks past another slot's body, and a cone-step walk
+is one. Orb 0 (12 of the 16) is outside the rule: Q1.
+
+**Fix** (Thorim files only): `ThorimCampWalkTarget` returns the walk the bot will take, its row, or the cone step
+when it stands unrooted in the lit cone and the row lies in it or is out of reach in time (the same search the
+positioning uses); `ThorimCampChainWait` tests that walk for the tolerance and the bridge, then the unchanged
+affordability (row or step still in reach after the wait). Probe `thorim.campchainwait` (`wait row`, `wait step`,
+`none` at the end); reader `--chainwait` counts waits guarding a cone step, with tests; boss doc § Lightning Charge
+camp (the step's premise, the wait's walk, the probe). 10 and 25, both modes (orbs light without Sif); a real player
+is a body the walk is tested against, its own walk untouched.
+
+**Next window should show** (hard pulls, `--chainwait`, before the first tank death): waits guarding a cone step at
+orbs 1-2 in most pulls (w71 replay: 37 unheld step walks the row test missed); chain hits on orb 1-2 steppers
+walking unheld 12 → about 7 (the wait covers 5; 5 on walks past no other slot's body and 2 the reach or due check
+let go stay), chain deaths through orb 1-2 steps 0 (w71 5: slot 5 orb 1 4, slot 1 orb 2 1);
+waiters hit by the cone no higher than w71's 7 (3 dead) in 417 waits; Chain Lightning before the first tank death
+under 47 by about those 5 (orb 0's 12 stay until Q1).
+
+**Seen, not picked:** ring Blizzard steps crossing slots or camp homes (12 chain deaths); C's 4-melee ring slot (5
+at hop 4); revived-tank pickups under 50%; Heroism spent +3.5-6.5 s into phase 2 while the tanks fall at +150-200 s
+(a plan change, no estimate); his health at +140 s higher in wipes even with 2 early deaths (uld2 40.6%, uld6
+37.1%), not traced to a cause.
+
+**Questions:**
+- Q1 (plan, Thorim only): the camp waits for Chain Lightning only under orbs 1 and 2 (your 2026-11-25 call). Under
+  orb 0 slot 5's home lies deep in the cone and its row is 25.6 yd off, so it takes a cone step that ends 12.5-17 yd
+  from Thorim between slot 3's two bodies and the ring's east slot; the chain, landing ~1.0-1.4 s after the orb
+  lights, ran through those steppers in 5 casts in w71 and killed 12 before the first tank death. Should orb 0 join
+  the wait, so slot 5 stands at home ~1 s until the chain lands and then steps (only when the step is still in reach
+  after the wait)? It costs slot 5 that second and its cast on orb 0's cones. Recommended: yes.
+
+**Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).
