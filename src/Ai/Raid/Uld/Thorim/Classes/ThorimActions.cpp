@@ -563,6 +563,13 @@ bool ThorimStrikeHealAction::Execute(Event /*event*/)
     return holder && CastThorimStrikeHeal(botAI, holder, untilMs);
 }
 
+bool ThorimSlowDispelAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* walker = ThorimSlowDispelTarget(botAI, bot, spell);
+    return walker && CastThorimSlowDispel(botAI, walker, spell);
+}
+
 bool ThorimTankPickupAction::isUseful()
 {
     ThorimTankPickupTrigger thorimTankPickupTrigger(botAI);

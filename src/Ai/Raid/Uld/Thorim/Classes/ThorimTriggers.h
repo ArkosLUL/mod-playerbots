@@ -23,6 +23,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimSlowDispelTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim slow dispel trigger";
+
+    ThorimSlowDispelTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimTankPickupTrigger : public Trigger
 {
 public:

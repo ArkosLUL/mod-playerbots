@@ -27,6 +27,8 @@ struct ThorimEncounterState;
 void ThorimTickUnbalancingStrike(ThorimEncounterState& state, PlayerbotAI* botAI);
 Player* ThorimStrikeHealTarget(PlayerbotAI* botAI, Player* bot, uint32& untilMs);
 bool CastThorimStrikeHeal(PlayerbotAI* botAI, Player* holder, uint32 untilMs);
+Player* ThorimSlowDispelTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);
+bool CastThorimSlowDispel(PlayerbotAI* botAI, Player* walker, char const* spell);
 }
 
 #endif

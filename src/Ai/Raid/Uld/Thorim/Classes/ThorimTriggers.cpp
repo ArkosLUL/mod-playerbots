@@ -83,6 +83,12 @@ bool ThorimStrikeHealTrigger::IsActive()
     return ThorimStrikeHealTarget(botAI, bot, untilMs) != nullptr;
 }
 
+bool ThorimSlowDispelTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return ThorimSlowDispelTarget(botAI, bot, spell) != nullptr;
+}
+
 bool ThorimTankPickupTrigger::IsActive() { return IsThorimTankPickupDue(botAI, bot); }
 
 bool ThorimWaitingTankSwingTrigger::IsActive()

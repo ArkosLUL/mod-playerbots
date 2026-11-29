@@ -27,6 +27,10 @@
                                  cone step, how far, who got there, who the cone hit (walking or not) and
                                  which of Sif's slows were on them, the rows that lay in the live cone, and
                                  the cone exits (a step past the bot's reach, taken when nothing was in it)
+    thorim.py <file> --slowdispel each lit orb against the camp: who stood in the cone during the warning under
+                                 Sif's Volley or Frostbolt (not rooted), the healer dispels on them
+                                 (`thorim.slowdispel`), whether each took the slow off, and who the cone hit and
+                                 killed, dispelled or not; then totals, and before the first tank death
     thorim.py <file> --ringcone  each Lightning Charge against the melee ring: who it hit and what they were
                                  doing (unable to move, walking, held out of it, standing, past melee reach),
                                  how many ring walks were held for crossing the lit cone, and the Blizzard
@@ -171,6 +175,9 @@ CONE_LEAD_MS = (3000, 7000)
 SHELTER_LEAD_MS = 200
 SHELTER_ARRIVED = 2.0
 SLOW_LOOK_MS = 4000
+SIF_SLOWS = {spell: name for spell, name in SLOWS.items() if name in ("Volley", "Frostbolt")}
+SLOW_DISPEL = "thorim.slowdispel"
+DISPEL_TOOK_MS = 500
 RING_CONE_HOLD = "thorim.ringconehold"
 RING_HIT_KINDS = ("blocked", "walking", "held", "standing")
 NPC_RUNIC_COLOSSUS = 32872
@@ -1579,6 +1586,126 @@ def show_shelters(trace: Trace) -> None:
           f"{total['early exits hit']}, dead {total['early exits dead']})")
 
 
+def aura_spans(trace: Trace, spells, guids) -> dict:
+    spans: dict = collections.defaultdict(list)
+    opened: dict = {}
+    for rec in trace.of("aura"):
+        if rec.get("sp") not in spells or rec.get("d") not in guids:
+            continue
+        key = (rec["d"], rec["sp"])
+        if rec.get("r"):
+            begun = opened.pop(key, None)
+            if begun is not None:
+                spans[rec["d"]].append((begun[0], rec["t"]))
+        elif key not in opened:
+            opened[key] = (rec["t"], rec.get("dur") or 0)
+    for (guid, _), (begin, duration) in opened.items():
+        spans[guid].append((begin, begin + duration if duration > 0 else None))
+    return spans
+
+
+def covered(spans, when: int) -> bool:
+    return any(begin <= when and (end is None or when < end) for begin, end in spans)
+
+
+class SlowDispels:
+    def __init__(self, trace: Trace):
+        self.trace = trace
+        self.boss = thorim_guid(trace)
+        self.camp = {note.get("g") for note in notes(trace, "thorim.rangedslot")}
+        self.slows = aura_spans(trace, SIF_SLOWS, self.camp)
+        self.roots = aura_spans(trace, FROST_NOVA, self.camp)
+        self.lifted = [rec for rec in trace.of("aura") if rec.get("sp") in SIF_SLOWS and rec.get("r")]
+        self.dispels = [{"t": note["t"], "healer": note.get("g"), "walker": int(note["txt"])}
+                        for note in notes(trace, SLOW_DISPEL) if str(note.get("txt")).isdigit()]
+        self.samples = track(trace, self.camp, ("t", "x", "y", "hp"))
+        self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
+        self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
+
+    def slowed_in_cone(self, lit: int, cast: int) -> dict:
+        orb = lit_orb_spot(self.trace, lit)
+        if not orb:
+            return {}
+        until = min(cast, lit + CONE_WARNING_MS)
+        found: dict = {}
+        for guid, rows in self.samples.items():
+            for when, x, y, hp in rows:
+                if when < lit or when > until or hp <= 0:
+                    continue
+                boss = at(self.trace, self.boss, when, NEAREST, CHAIN_POSITION_MS)
+                if (boss and angle_off(bearing(boss, (x, y)), bearing(boss, orb)) <= CAMP_CONE_HALF
+                        and covered(self.slows.get(guid, ()), when) and not covered(self.roots.get(guid, ()), when)):
+                    found[guid] = when
+                    break
+        return found
+
+    def read(self, lit: int, cast: int) -> dict:
+        slowed = self.slowed_in_cone(lit, cast)
+        hit = {rec["d"] for rec in self.hits if abs(rec["t"] - cast) <= CAST_GAP_MS}
+        dead = {death["g"] for death in self.deaths if abs(death["t"] - cast) <= CHAIN_DEATH_MS}
+        dispels = []
+        for dispel in self.dispels:
+            if not lit <= dispel["t"] <= cast:
+                continue
+            took = any(rec.get("d") == dispel["walker"] and 0 <= rec["t"] - dispel["t"] <= DISPEL_TOOK_MS
+                       for rec in self.lifted)
+            dispels.append(dict(dispel, took=took, after=dispel["t"] - lit, slowed=dispel["walker"] in slowed,
+                                hit=dispel["walker"] in hit, dead=dispel["walker"] in dead))
+        freed = {dispel["walker"] for dispel in dispels}
+        return {"slowed": slowed, "dispels": dispels,
+                "hit": {guid for guid in slowed if guid in hit}, "dead": {guid for guid in slowed if guid in dead},
+                "freed hit": {guid for guid in freed if guid in hit}, "freed dead": {guid for guid in freed if guid in dead}}
+
+
+def slow_dispel_text(trace: Trace, dispel: dict) -> str:
+    return (f"{trace.name(dispel['walker'])} by {trace.name(dispel['healer'])} +{dispel['after'] / 1000.0:.1f} s"
+            + ("" if dispel["took"] else " slow kept") + ("" if dispel["slowed"] else " off the slowed")
+            + (" dead" if dispel["dead"] else " hit" if dispel["hit"] else ""))
+
+
+def show_slowdispel(trace: Trace) -> None:
+    print("SIF SLOW DISPELS")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    if not lit_orbs(trace, start):
+        print("  no thorim.lightningorb probe or no lit orb in phase 2")
+        return
+    reader = SlowDispels(trace)
+    first_tank = first_tank_death(trace, start)
+    total = collections.Counter()
+    delays: list[int] = []
+    for when, cast in cone_windows(trace, start):
+        read = reader.read(when, cast)
+        dispels = read["dispels"]
+        counts = {"orbs": 1, "slowed": len(read["slowed"]), "dispels": len(dispels),
+                  "took": sum(dispel["took"] for dispel in dispels),
+                  "off": sum(not dispel["slowed"] for dispel in dispels),
+                  "hit": len(read["hit"]), "dead": len(read["dead"]),
+                  "freed hit": len(read["freed hit"]), "freed dead": len(read["freed dead"])}
+        delays += [dispel["after"] for dispel in dispels]
+        early = first_tank is None or cast < first_tank
+        for key, n in counts.items():
+            total[key] += n
+            if early:
+                total["early " + key] += n
+        if counts["slowed"] or dispels:
+            print(f"  +{(when - start) / 1000.0:.1f} s: slowed in the cone {counts['slowed']}, dispelled "
+                  f"{counts['dispels']} (took the slow {counts['took']}), hit {counts['hit']} (dispelled "
+                  f"{counts['freed hit']}), dead {counts['dead']} (dispelled {counts['freed dead']})"
+                  + "".join(f"; {slow_dispel_text(trace, dispel)}" for dispel in dispels))
+    probe = "" if reader.dispels else f"; no {SLOW_DISPEL} probe"
+    print(f"  all: orbs {total['orbs']}, slowed in the cone {total['slowed']}, dispelled {total['dispels']} (took the "
+          f"slow {total['took']}, off the slowed {total['off']}, p50 +{quantile(delays, 0.5) / 1000.0 if delays else 0:.1f}"
+          f" s after the lit), hit {total['hit']} (dispelled {total['freed hit']}), dead {total['dead']} (dispelled "
+          f"{total['freed dead']}); before the first tank death orbs {total['early orbs']}, slowed "
+          f"{total['early slowed']}, dispelled {total['early dispels']}, hit {total['early hit']} (dispelled "
+          f"{total['early freed hit']}), dead {total['early dead']} (dispelled {total['early freed dead']})" + probe)
+
+
 class RingCone:
     def __init__(self, trace: Trace):
         self.trace = trace
@@ -2983,6 +3110,8 @@ SECTIONS = (
      show_chains),
     ("shelters", "each Lightning Charge against the camp: who walked to a shelter row, a cone step or a cone "
      "exit, who got there, who the cone hit and what slowed them", show_shelters),
+    ("slowdispel", "each lit orb against the camp: who stood in the cone under Sif's Volley or Frostbolt, the "
+     "dispels healers spent on them, and who the cone hit", show_slowdispel),
     ("ringcone", "each Lightning Charge against the melee ring: who it hit and what they were doing, and the ring "
      "walks held for crossing the lit cone", show_ringcone),
     ("colossus", "each Runic Colossus Smash against the gauntlet healers: how far off his facing and his target "

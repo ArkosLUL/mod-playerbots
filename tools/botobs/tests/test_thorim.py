@@ -447,6 +447,46 @@ class Shelters(unittest.TestCase):
                       printed(thorim.show_shelters, load(pull())))
 
 
+def slow_dispel_pull(dispel: bool = True, lifted: bool = True, rooted: bool = False) -> list[dict]:
+    records = shelter_pull(orb=(2165.5, -256.5))
+    if dispel:
+        records.append({"t": 6500, "e": "note", "g": HEALER, "k": "thorim.slowdispel", "txt": str(RANGED)})
+    if lifted:
+        records.append({"t": 6600, "e": "aura", "d": RANGED, "s": THORIM, "sp": 62604, "r": 1})
+    if rooted:
+        records.append({"t": 5500, "e": "aura", "d": RANGED, "s": THORIM, "sp": 62605, "r": 0, "st": 1, "dur": 6000,
+                        "p": 0})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class SlowDispel(unittest.TestCase):
+    def test_a_slowed_bot_in_the_cone_dispelled(self):
+        text = printed(thorim.show_slowdispel, load(slow_dispel_pull()))
+        self.assertIn("+4.0 s: slowed in the cone 1, dispelled 1 (took the slow 1), hit 1 (dispelled 1), dead 1 "
+                      "(dispelled 1); Darter by Mender +1.5 s dead", text)
+        self.assertIn("all: orbs 1, slowed in the cone 1, dispelled 1 (took the slow 1, off the slowed 0, p50 +1.5 s "
+                      "after the lit), hit 1 (dispelled 1), dead 1 (dispelled 1); before the first tank death orbs 1, "
+                      "slowed 1, dispelled 1, hit 1 (dispelled 1), dead 1 (dispelled 1)\n", text)
+
+    def test_a_dispel_that_left_the_slow(self):
+        self.assertIn("Darter by Mender +1.5 s slow kept dead",
+                      printed(thorim.show_slowdispel, load(slow_dispel_pull(lifted=False))))
+
+    def test_a_rooted_bot_is_not_counted(self):
+        text = printed(thorim.show_slowdispel, load(slow_dispel_pull(rooted=True)))
+        self.assertIn("slowed in the cone 0, dispelled 1 (took the slow 1), hit 0 (dispelled 1), dead 0 (dispelled 1); "
+                      "Darter by Mender +1.5 s off the slowed dead", text)
+
+    def test_without_the_probe(self):
+        text = printed(thorim.show_slowdispel, load(slow_dispel_pull(dispel=False, lifted=False)))
+        self.assertIn("+4.0 s: slowed in the cone 1, dispelled 0 (took the slow 0), hit 1 (dispelled 0), dead 1", text)
+        self.assertIn("; no thorim.slowdispel probe", text)
+
+    def test_without_a_lit_orb(self):
+        self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
+                      printed(thorim.show_slowdispel, load(pull())))
+
+
 def reaction_pull() -> list[dict]:
     records = shelter_pull()
     for rec in records:
