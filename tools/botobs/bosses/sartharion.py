@@ -28,8 +28,8 @@ What the generic views miss here, and what this reads instead:
   `1` is when it opened.
 - **A realm visit is the bot's own Twilight Shift 57620 span**, not its `sartharion.realm` note: the
   note is the decision to go, and a bot that walks to a portal it cannot use keeps deciding.
-- **A visit's exit wait starts at its first `OK` exit call**, not its first walk: a bot the use box
-  calls close enough never walks, while the server's use test, a sphere, refuses it.
+- **A visit's exit wait starts at its first `OK` exit call**, not its first walk: a bot that judges
+  itself in use range calls the use without walking, and the server can still refuse it.
 - **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off the
   main tank is when his breath and cleave turn on the raid. The off-tank counts as off: he is held off
   the boss, so an area taunt that catches him swings the breath through the raid line too.
