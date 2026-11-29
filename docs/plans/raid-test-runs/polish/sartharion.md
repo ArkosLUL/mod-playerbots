@@ -74,7 +74,11 @@ yet of r4.
 - Q2 (2026-11-29, yes): Tenebron's tank spot moves to (3266, 561) (navprobe: on mesh 0.26 yd,
   settled Z 58.48), its right-wave fallback (3266, 535.5) (0.10 yd, Z 58.62). Built r3.
 
-**Open questions:** Q3 (round 4): hold the main tank's buttons for the Gift and Torment waves.
+- Q3 (2026-11-29, yes): the main tank spends its defensives at any wave while Gift of Twilight (~1:35 wave) or
+  Twilight Torment (~2:50 wave) is up, and at 25% health; this replaces Q1's split buttons and the
+  Shadron-50% window.
+
+**Open questions:** None.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A. The main tank drops his

@@ -157,7 +157,10 @@ Leads, not picked:
   healers heal a healer under the explosion line (21.5 k at 25, 16.9 k at 10) before anyone but a swap tank
   under the critical line, and the off swap tank taunts constellations off healers then too; 10 and 25.
 
-**Open questions:** Q14 (r40): Big Bang 2's pair star; recommended (b), wave 2's star killed when wave 3 rises.
+- Q14 (b) (2026-11-29, yes): before Big Bang 2, the star team kills wave 2's star when wave 3 rises, so the
+  swap tanks' pair star kill fits at cast -11..-3.
+
+**Open questions:** None.
 
 ## Round 40 (2026-11-29, window 83: build 4504795d5 (r39 on r37); judges Q13, asks Q14)
 
