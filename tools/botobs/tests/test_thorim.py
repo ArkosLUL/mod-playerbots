@@ -26,9 +26,10 @@ its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of 
 Giant last seen at 6% and one still in the last snapshot its death mark; a gauntlet melee left 3 s without a target
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
 hold veto, pins the giant sight section; an Iron Ring Guard back at full health on a Felguard while two bots near it
-stand without a target, with and without a pet recall naming it, pins the evade section; a tank death after the chain
-death pins
-the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
+stand without a target, with and without a pet recall naming it and a tank's unreachable step, pins the evade section;
+a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
+Fireball and a healer whose re-target was refused pins the runic smash section; a tank death after the chain death
+pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
 heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal
@@ -1121,6 +1122,8 @@ def evade_pull(recall: bool = False) -> list[dict]:
                {"t": 0, "e": "unit", "g": FELGUARD, "en": 17252, "n": "Thooroon", "own": RANGED}]
     if recall:
         records.append({"t": 4500, "e": "note", "g": RANGED, "k": "thorim.petunreach", "txt": str(GUARD)})
+        records.append({"t": 5000, "e": "move", "g": TANK_A, "k": "point", "ok": 1, "r": "",
+                        "by": "thorim unreachable step action"})
     for t in range(1000, 16001, 1000):
         hp = 100 if t <= 1000 else (96 if t <= 3000 else (100 if t <= 11000 else 80))
         units = [[THORIM, BOSS[0], BOSS[1], 430.0, FACING, 100, 0, 0],
@@ -1144,13 +1147,72 @@ class Evade(unittest.TestCase):
     def test_the_recall_for_it(self):
         text = printed(thorim.show_evade, load(evade_pull(recall=True)))
         self.assertIn("`thorim.petunreach` recalls 1\n  all: stretches 1, 9.0 s (on pets 1, 9.0 s); "
-                      "`thorim.petunreach` recalls 1", text)
+                      "`thorim.petunreach` recalls 1; `thorim unreachable step action` moves 1", text)
 
     def test_a_guard_never_hurt_is_no_evade(self):
         records = [rec for rec in evade_pull() if rec.get("e") != "snap"]
         records += [{"t": t, "e": "snap", "u": [[GUARD, 2231.9, -282.9, 412.2, 0, 100, 0, FELGUARD]]}
                     for t in range(1000, 8001, 1000)]
         self.assertIn("all: stretches 0, 0.0 s", printed(thorim.show_evade, load(records)))
+
+
+LEFT_HAND_BUNNY = (1 << 32) | 8
+RIGHT_HAND_BUNNY = (1 << 32) | 9
+FIREBALL = 42833
+CHARGE = 11578
+HEROIC_STRIKE = 47450
+
+
+def runic_smash_pull() -> list[dict]:
+    dodge = "thorim runic smash action"
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": LEFT_HAND_BUNNY, "en": 33141, "n": "Thorim Golem Left Hand Bunny"},
+               {"t": 0, "e": "unit", "g": RIGHT_HAND_BUNNY, "en": 33140, "n": "Thorim Golem Right Hand Bunny"},
+               {"t": 0, "e": "spell", "sp": FIREBALL, "n": "Fireball"},
+               {"t": 0, "e": "spell", "sp": CHARGE, "n": "Charge"},
+               {"t": 0, "e": "spell", "sp": HEROIC_STRIKE, "n": "Heroic Strike"},
+               {"t": 5500, "e": "move", "g": RANGED, "k": "point", "ok": 1, "r": "", "by": dodge},
+               {"t": 6000, "e": "move", "g": MELEE, "k": "point", "ok": 1, "r": "", "by": dodge},
+               {"t": 7000, "e": "cast", "s": MELEE, "sp": CHARGE, "tgt": GUARD},
+               {"t": 7100, "e": "move", "g": MELEE, "k": "point", "ok": 0, "r": "blocked", "by": dodge},
+               {"t": 10000, "e": "dmg", "s": LEFT_HAND_BUNNY, "d": RANGED, "sp": 62465, "a": 9000, "ok": 0, "hp": 40.0},
+               {"t": 10001, "e": "dmg", "s": LEFT_HAND_BUNNY, "d": RANGED, "sp": 62465, "a": 9000, "ok": 1, "hp": 0.0},
+               {"t": 10001, "e": "dmg", "s": LEFT_HAND_BUNNY, "d": MELEE, "sp": 62465, "a": 9000, "ok": 0, "hp": 70.0},
+               {"t": 10002, "e": "dmg", "s": LEFT_HAND_BUNNY, "d": TANK_A, "sp": 62465, "a": 9000, "ok": 0, "hp": 80.0},
+               {"t": 10005, "e": "death", "g": RANGED, "killer": LEFT_HAND_BUNNY, "x": 2214.0, "y": -307.0, "z": 412.1,
+                "blow": [LEFT_HAND_BUNNY, 9000], "rewind": [[10001, LEFT_HAND_BUNNY, 62465, 9000]]},
+               {"t": 13000, "e": "move", "g": HEALER, "k": "point", "ok": 1, "r": "", "by": dodge},
+               {"t": 14000, "e": "move", "g": HEALER, "k": "point", "ok": 0, "r": "wait", "by": dodge},
+               {"t": 18000, "e": "dmg", "s": RIGHT_HAND_BUNNY, "d": HEALER, "sp": 62465, "a": 10000, "ok": 0,
+                "hp": 75.0},
+               {"t": 18000, "e": "dmg", "s": RIGHT_HAND_BUNNY, "d": FELGUARD, "sp": 62465, "a": 10000, "ok": 0,
+                "hp": 75.0}]
+    for t in range(1000, 20001, 500):
+        ranged_hp = 100 if t <= 10000 else 0
+        units = [[THORIM, BOSS[0], BOSS[1], 430.0, FACING, 100, 0, 0, 0, 0, 0],
+                 [RANGED, 2214.0, -307.0, 412.1, 0, ranged_hp, 80, GUARD, 0, 8, FIREBALL if 6000 <= t <= 9500 else 0],
+                 [MELEE, 2216.0, -309.0, 412.1, 0, 100, 0, GUARD, 0, 8, HEROIC_STRIKE],
+                 [TANK_A, 2220.0, -310.0, 412.1, 0, 100, 0, GUARD, 0, 0, 0],
+                 [HEALER, 2238.0 - (t - 13000) / 1000.0, -300.0, 412.1, 0, 100, 80, 0, 1, 8, 0]]
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 20000, "e": "end", "out": "wipe"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class RunicSmash(unittest.TestCase):
+    def test_what_held_each_victim_in_the_lane(self):
+        text = printed(thorim.show_runicsmash, load(runic_smash_pull()))
+        self.assertIn("  0:10.000 right lane: Anvil (tank) 1 hit 9k: no dodge; Cleaver (melee) 1 hit 9k: dodge 4.0 s "
+                      "before, Charge, stunned or rooted; Darter (ranged) 2 hit 18k, dead: dodge 4.5 s before, casting "
+                      "Fireball\n", text)
+        self.assertIn("  0:18.000 left lane: Mender (heal) 1 hit 10k: dodge 5.0 s before, re-target refused\n", text)
+        self.assertIn("  all: landings with a hit 2, hits on players 5, players hit 4, dead 1; first hold in the lane: "
+                      "no dodge 1, charge or leap 1, casting 1, re-target refused 1", text)
+
+    def test_no_hit(self):
+        records = [rec for rec in runic_smash_pull() if rec.get("sp") != 62465]
+        self.assertIn("no Runic Smash hit on a player", printed(thorim.show_runicsmash, load(records)))
 
 
 class Deaths(unittest.TestCase):

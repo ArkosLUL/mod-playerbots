@@ -161,15 +161,20 @@ void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
         last.clear();
 }
 
+void ThorimReleaseRetargetedWalk(PlayerbotAI* botAI, Position const& target)
+{
+    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (last.msTime && last.priority <= MovementPriority::MOVEMENT_COMBAT &&
+        target.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
+        last.clear();
+}
+
 void ThorimReleaseRetargetedCampWalk(PlayerbotAI* botAI, Position const& target)
 {
     if (!ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL) && !ThorimFrostNovaPending(botAI->GetBot()))
         return;
 
-    LastMovement& last = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
-    if (last.msTime && last.priority <= MovementPriority::MOVEMENT_COMBAT &&
-        target.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) > ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
-        last.clear();
+    ThorimReleaseRetargetedWalk(botAI, target);
 }
 
 bool IsThorimPhase2WalkDue(PlayerbotAI* botAI, Player* bot)

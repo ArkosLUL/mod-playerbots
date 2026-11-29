@@ -112,6 +112,16 @@ float ThorimBalconyGuardMultiplier::GetValue(Action* action)
     return target->GetEntry() == NPC_SIF ? 0.0f : 1.0f;
 }
 
+static bool ThorimSpellPinsFeet(PlayerbotAI* botAI, Player* bot, CastSpellAction* cast, RaidSpellIdRef& spellIdRef)
+{
+    if (!cast)
+        return false;
+
+    uint32 const spellId = spellIdRef.Get(botAI, cast);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && (info->IsChanneled() || info->CalcCastTime(bot) > 0);
+}
+
 float ThorimChainWaitCastHoldMultiplier::GetValue(Action* action)
 {
     if (!action || (!ThorimCampWaitingOnChain(botAI, bot) && !ThorimRingWaitingOnChain(botAI, bot)))
@@ -125,15 +135,26 @@ float ThorimChainWaitCastHoldMultiplier::GetValue(Action* action)
     };
 
     Facts& facts = _facts.Get(action, classify);
-    if (!facts.cast)
+    return ThorimSpellPinsFeet(botAI, bot, facts.cast, facts.spellId) ? 0.0f : 1.0f;
+}
+
+float ThorimRunicSmashCastHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !ThorimRunicSmashArmed(botAI, bot))
         return 1.0f;
 
-    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
-    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info)
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.cast = dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!ThorimSpellPinsFeet(botAI, bot, facts.cast, facts.spellId))
         return 1.0f;
 
-    return info->IsChanneled() || info->CalcCastTime(bot) > 0 ? 0.0f : 1.0f;
+    return IsThorimRunicSmashDodgeDue(botAI, bot) ? 0.0f : 1.0f;
 }
 
 float ThorimWaitingTankHoldMultiplier::GetValue(Action* action)

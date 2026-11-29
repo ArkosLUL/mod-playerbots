@@ -102,10 +102,7 @@ bool ThorimOnBalconySide(Player const* bot)
     if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
         return true;
 
-    float const x = bot->GetPositionX();
-    float const y = bot->GetPositionY();
-    return x >= ULDUAR_THORIM_RAMP_BOX_MIN_X && x <= ULDUAR_THORIM_RAMP_BOX_MAX_X &&
-           y >= ULDUAR_THORIM_RAMP_BOX_MIN_Y && y <= ULDUAR_THORIM_RAMP_BOX_MAX_Y;
+    return ThorimInRampBox(bot->GetPositionX(), bot->GetPositionY());
 }
 
 bool ThorimBalconyOpen(PlayerbotAI* botAI, Player* bot)

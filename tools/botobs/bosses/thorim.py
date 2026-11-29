@@ -37,6 +37,12 @@
                                  steps ordered across it
     thorim.py <file> --colossus  each Runic Colossus Smash against the gauntlet healers: how far off his facing
                                  and his target each stood, the move that put it there, who it hit or killed
+    thorim.py <file> --runicsmash each corridor Runic Smash landing on players: the lane, each player hit, how
+                                 long before it their `thorim runic smash action` dodge was first ordered, and what
+                                 held them in the lane: no dodge order, a charge or leap after it, a cast pinning
+                                 their feet, stunned or rooted (`blocked`), the re-target refused by their own walk
+                                 (`wait`), the repeat refused while standing (`dup`), still walking; then totals by
+                                 the first hold
     thorim.py <file> --chainwait each orb 0, 1 or 2 against the camp: shelter walks held until Chain Lightning
                                  landed, released by the landing or the cap, the chain's camp hops, what the
                                  chain and the cone did to the waiters, and the waits guarding a cone step's walk
@@ -193,6 +199,16 @@ DISPEL_TOOK_MS = 500
 RING_CONE_HOLD = "thorim.ringconehold"
 RING_HIT_KINDS = ("blocked", "walking", "held", "standing")
 NPC_RUNIC_COLOSSUS = 32872
+RUNIC_SMASH = 62465
+SMASH_LANES = {"Thorim Golem Left Hand Bunny": "right", "Thorim Golem Right Hand Bunny": "left"}
+SMASH_DODGE = "thorim runic smash action"
+SMASH_CAST_MS = 5500
+SMASH_GROUP_MS = 300
+SMASH_DISPLACERS = ("Charge", "Intercept", "Feral Charge - Bear", "Feral Charge - Cat", "Disengage", "Blink",
+                    "Shadowstep")
+SMASH_SWING_SPELLS = ("Heroic Strike", "Cleave", "Maul", "Raptor Strike", "Rune Strike", "Auto Shot", "Shoot")
+SMASH_PIN_KINDS = ("no dodge", "charge or leap", "casting", "stunned or rooted", "re-target refused",
+                   "repeat refused", "walking", "standing")
 COLOSSUS_SMASH = 62339
 SMASH_LAND_MS = 3500
 SMASH_LOOK = 20.0
@@ -3230,8 +3246,93 @@ def show_evade(trace: Trace) -> None:
               f"{sent}")
     seconds = sum(stretch["to"] - stretch["from"] for stretch in stretches) / 1000.0
     pet_seconds = sum(stretch["to"] - stretch["from"] for stretch in on_pets) / 1000.0
+    end = start if start is not None else snaps[-1]["t"]
+    steps = sum(1 for rec in trace.of("move") if rec.get("ok") and rec.get("by") == UNREACH_MOVER and rec["t"] <= end)
     print(f"  all: stretches {len(stretches)}, {seconds:.1f} s (on pets {len(on_pets)}, {pet_seconds:.1f} s); "
-          f"`{PET_UNREACH}` recalls {len(recalls)}")
+          f"`{PET_UNREACH}` recalls {len(recalls)}; `{UNREACH_MOVER}` moves {steps}")
+
+
+def smash_landings(trace: Trace) -> list[dict]:
+    landings: list[dict] = []
+    for rec in sorted(trace.of("dmg"), key=lambda rec: rec["t"]):
+        if rec.get("sp") != RUNIC_SMASH or not is_player(rec.get("d")):
+            continue
+        if not landings or rec["t"] - landings[-1]["t"] > SMASH_GROUP_MS:
+            landings.append({"t": rec["t"], "lane": SMASH_LANES.get(trace.names.get(rec.get("s"), ""), "?"),
+                             "victims": {}})
+        victim = landings[-1]["victims"].setdefault(rec["d"], {"hits": 0, "damage": 0})
+        victim["hits"] += 1
+        victim["damage"] += rec.get("a", 0)
+    return landings
+
+
+def smash_pins(trace: Trace, guid, land: int, snaps: list[dict]) -> list[str]:
+    begin = land - SMASH_CAST_MS
+    dodges = [rec for rec in trace.of("move")
+              if rec.get("g") == guid and rec.get("by") == SMASH_DODGE and begin <= rec["t"] <= land]
+    if not dodges:
+        return ["no dodge"]
+    ordered = dodges[0]["t"]
+    rows = [(snap["t"], row) for snap in snaps if ordered <= snap["t"] <= land
+            for row in snap.get("u", []) if row[0] == guid and len(row) > 10]
+    pins = []
+    moved = [trace.spells.get(rec.get("sp"), "") for rec in trace.of("cast")
+             if rec.get("s") == guid and not rec.get("tr") and ordered <= rec["t"] <= land
+             and trace.spells.get(rec.get("sp"), "") in SMASH_DISPLACERS]
+    if moved:
+        pins.append(moved[0])
+    casts = [row[10] for _, row in rows
+             if row[10] and not row[8] and trace.spells.get(row[10]) not in SMASH_SWING_SPELLS]
+    if casts:
+        pins.append(f"casting {trace.spells.get(casts[0]) or casts[0]}")
+    if any(rec.get("r") == "blocked" for rec in dodges):
+        pins.append("stunned or rooted")
+    if any(rec.get("r") == "wait" for rec in dodges):
+        pins.append("re-target refused")
+    if not pins and any(rec.get("r") == "dup" for rec in dodges) and any(not row[8] for _, row in rows):
+        pins.append("repeat refused")
+    if not pins:
+        pins.append("walking" if rows and rows[-1][1][8] else "standing")
+    return [f"dodge {(land - ordered) / 1000.0:.1f} s before"] + pins
+
+
+def smash_pin_kind(pins: list[str]) -> str:
+    first = pins[1] if len(pins) > 1 else pins[0]
+    if first.startswith("casting"):
+        return "casting"
+    if first in SMASH_DISPLACERS:
+        return "charge or leap"
+    return first
+
+
+def show_runicsmash(trace: Trace) -> None:
+    print("RUNIC SMASH")
+    if not mine(trace):
+        return
+    landings = smash_landings(trace)
+    if not landings:
+        print("  no Runic Smash hit on a player")
+        return
+    snaps = frames(trace)
+    dead = [(death["g"], death["t"]) for death in combat_deaths(trace)
+            if trace.names.get((death.get("blow") or [death.get("killer")])[0], "") in SMASH_LANES]
+    kinds = collections.Counter()
+    hits = 0
+    for landing in landings:
+        texts = []
+        for guid, victim in sorted(landing["victims"].items(), key=lambda item: trace.name(item[0])):
+            pins = smash_pins(trace, guid, landing["t"], snaps)
+            kinds[smash_pin_kind(pins)] += 1
+            hits += victim["hits"]
+            died = ", dead" if any(who == guid and 0 <= when - landing["t"] <= SMASH_GROUP_MS
+                                   for who, when in dead) else ""
+            texts.append(f"{trace.name(guid)} ({trace.role(guid)}) {victim['hits']} hit "
+                         f"{victim['damage'] / 1000:.0f}k{died}: {', '.join(pins)}")
+        print(f"  {clock(landing['t'])} {landing['lane']} lane: " + "; ".join(texts))
+    victims = sum(len(landing["victims"]) for landing in landings)
+    named = ", ".join(f"{kind} {kinds[kind]}" for kind in SMASH_PIN_KINDS if kinds[kind])
+    print(f"  all: landings with a hit {len(landings)}, hits on players {hits}, players hit {victims}, dead "
+          f"{len(dead)}; first hold in the lane: {named}")
 
 
 def rows_before(trace: Trace, when: int) -> dict:
@@ -3311,6 +3412,8 @@ SECTIONS = (
      "walks held for crossing the lit cone", show_ringcone),
     ("colossus", "each Runic Colossus Smash against the gauntlet healers: how far off his facing and his target "
      "each stood, the move that put it there, who it hit", show_colossus),
+    ("runicsmash", "each corridor Runic Smash landing on players: who it hit in which lane, how long before it "
+     "their dodge was ordered, and what held them in the lane", show_runicsmash),
     ("chainwait", "each orb 0, 1 or 2 against the camp: shelter walks held for Chain Lightning, how they were "
      "released, the chain's camp hops, and what the chain and the cone did to the waiters", show_chainwait),
     ("ringwait", "each lit orb against the melee ring: walks and steps held for Chain Lightning, how they were "

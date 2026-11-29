@@ -405,6 +405,11 @@ bool ThorimRunicSmashAction::Execute(Event /*event*/)
     if (!ThorimResolveGauntletIndex(botAI, bot, index))
         return false;
 
+    if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
+
+    ThorimReleaseStalledWalk(botAI, bot);
+    ThorimReleaseRetargetedWalk(botAI, GetThorimGauntletWaypoint(safeLane, index));
     return MoveToGauntletWaypoint(safeLane, index, true);
 }
 

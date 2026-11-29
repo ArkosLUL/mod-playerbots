@@ -6,9 +6,13 @@
 
 #include "ThorimColossus.h"
 
+#include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
+#include "Spell.h"
+#include "SpellInfo.h"
 #include "ThorimGauntlet.h"
 #include "ThorimSquads.h"
 #include "ThorimState.h"
@@ -111,6 +115,47 @@ bool ThorimRunicSmashImminent(PlayerbotAI* botAI)
         return false;
 
     return GetMSTimeDiffToNow(state->runicSmashSeenMs) < ULDUAR_THORIM_RUNIC_SMASH_LATCH_MS;
+}
+
+bool ThorimRunicSmashArmed(PlayerbotAI* botAI, Player* bot)
+{
+    return bot && ThorimRunicSmashImminent(botAI) && bot->GetPositionZ() <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD &&
+           PastThorimPortcullis(bot) && GetThorimSquad(botAI, bot) == ThorimSquad::Gauntlet;
+}
+
+void ThorimTickRunicSmashCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI)
+{
+    if (!state.runicSmashSeenMs || GetMSTimeDiffToNow(state.runicSmashSeenMs) >= ULDUAR_THORIM_RUNIC_SMASH_LATCH_MS)
+        return;
+
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!group)
+        return;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = member ? GET_PLAYERBOT_AI(member) : nullptr;
+        if (!memberAI || !MemberCounts(member, bot->GetInstanceId()) || member->HasUnitState(UNIT_STATE_ROOT))
+            continue;
+
+        Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING || !member->IsMovementPreventedByCasting() ||
+            cast->GetCastTimeRemaining() <= static_cast<int32>(ULDUAR_THORIM_CAMP_CAST_BREAK_MIN_MS))
+            continue;
+
+        ThorimMine& mine = state.mine[member->GetGUID()];
+        if (mine.smashBreakMs && GetMSTimeDiffToNow(mine.smashBreakMs) < ULDUAR_THORIM_RUNIC_SMASH_BREAK_GAP_MS)
+            continue;
+
+        if (!ThorimRunicSmashArmed(memberAI, member) || !IsThorimRunicSmashDodgeDue(memberAI, member))
+            continue;
+
+        mine.smashBreakMs = getMSTime();
+        memberAI->RequestSpellInterrupt();
+        RaidObs::Note(member, "thorim.smashbreak", cast->GetSpellInfo()->SpellName[0]);
+    }
 }
 
 void ThorimTickBarrierBail(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
