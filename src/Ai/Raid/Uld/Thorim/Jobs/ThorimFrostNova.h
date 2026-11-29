@@ -22,6 +22,7 @@ void ThorimTickFrostNovaCastBreaks(ThorimEncounterState& state, PlayerbotAI* bot
 
 bool ThorimFrostNovaPending(Player* bot);
 bool ThorimFrostNovaStepping(Player* bot);
+bool ThorimFrostNovaStepShort(Player* bot, Position const& spot);
 bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& spot);
 }
 

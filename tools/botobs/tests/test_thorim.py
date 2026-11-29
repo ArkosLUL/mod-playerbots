@@ -534,7 +534,7 @@ def nova_pull() -> list[dict]:
             continue
         rec["u"].append([SIF, 2148.3, -297.85, 438.33, 0, 100, 0, 0] if rec["t"] < 3000
                         else [SIF, 2132.0, -262.0, 420.02, 0, 100, 0, 0])
-        if rec["t"] >= 7000:
+        if rec["t"] >= 4000:
             for row in rec["u"]:
                 if row[0] == CASTER:
                     row[1] = 2150.0
@@ -551,11 +551,22 @@ def nova_pull() -> list[dict]:
 class FrostNova(unittest.TestCase):
     def test_a_stepping_caster_clears_and_a_rooted_bot_dies_to_the_cone(self):
         text = printed(thorim.show_frostnova, load(nova_pull()))
-        self.assertIn("+2.0 s at (2132, -262): nova +2.5 s, root +5.0 s; camp within 16 yd 2 (stepped 1, past 15 yd "
-                      "at the root 1, rooted 1), camp rooted 1; casts broken 1; rooted camp hit by the cone 1, dead 1",
-                      text)
-        self.assertIn("before the first tank death: landings 1, camp within 16 yd 2 (stepped 1, past 15 yd at the root "
-                      "1, rooted 1), camp rooted 1; casts broken 1; rooted camp hit by the cone 1, dead 1", text)
+        self.assertIn("+2.0 s at (2132, -262): nova +2.5 s, root +5.0 s; camp within 16 yd 2 (stepped 1, of them "
+                      "still 2.5 s on 0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1; casts broken "
+                      "1; rooted camp hit by the cone 1, dead 1", text)
+        self.assertIn("before the first tank death: landings 1, camp within 16 yd 2 (stepped 1, of them still 2.5 s on "
+                      "0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1; casts broken 1; rooted camp "
+                      "hit by the cone 1, dead 1", text)
+
+    def test_a_stepper_that_never_moves_is_rooted(self):
+        records = nova_pull() + [{"t": 8000, "e": "aura", "d": CASTER, "s": SIF, "sp": 62605, "dur": 5983, "p": 0}]
+        for rec in records:
+            for row in rec.get("u", []) if rec.get("e") == "snap" else []:
+                if row[0] == CASTER:
+                    row[1] = 2140.0
+        text = printed(thorim.show_frostnova, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("camp within 16 yd 2 (stepped 1, of them still 2.5 s on 1 (rooted 1), past 15 yd at the root 0, "
+                      "rooted 2), camp rooted 2", text)
 
     def test_a_chain_from_another_camp_spot_onto_the_stepper(self):
         records = nova_pull() + [

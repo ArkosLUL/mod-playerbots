@@ -1213,7 +1213,11 @@ within 16 yd of each landing.
 - **Getting there:** `ThorimTickFrostNovaCastBreaks` breaks once per landing the pinning cast of such a
   bot within 16 yd that would end past the root (5 s after the stamp) less its walk at run speed less
   0.5 s; note `thorim.novabreak` = the spell. The positioning action breaks a channel while the bot steps,
-  and `ThorimReleaseRetargetedCampWalk` clears its booking as under a lit orb.
+  and `ThorimReleaseRetargetedCampWalk` clears its booking as under a lit orb. A bot still inside 16 yd
+  walks until within 0.5 yd of its step (`ThorimFrostNovaStepShort`): the camp's arrival test,
+  `GetDistance` ≤ 1.0, nets the bot's 1.5 yd reach, so a step under 2.5 yd never walked, and over 54
+  hard-mode pulls half the camp roots before the first tank death (81 of 162) fell on bots it held
+  14-15.7 yd off her.
 - **The walk back** waits for Chain Lightning: Sif's +34 s landing frees the camp at ~+40.4 s, the chain
   lands at ~+42 s, and in window 66 it hit 13 bots still walking back, 9 dead, before the first tank death
   (window 65: 3, none).
@@ -1790,8 +1794,9 @@ nobody:
   `wait` on a point 2+ yd off its last accepted move), cone hits and deaths on late and prompt bots; then
   totals with the broken spells, and those before the first tank death.
 - `--frostnova`: per Sif landing on the floor (a snapshot move over 1 yd), her Frost Nova cast and root
-  after it; the camp bots within 16 yd of her at the landing, those stepping, past 15 yd at the root and
-  rooted; camp bots rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
+  after it; the camp bots within 16 yd of her at the landing, those stepping (and of them those moving
+  under 0.5 yd in the 2.5 s after the step note, and rooted), past 15 yd at the root and rooted; camp bots
+  rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
   root's end; Chain Lightning hops between two camp spots onto or off a bot stepping for that landing,
   up to 7 s after it, and the chain deaths from the first such hop on; walks back once the window ends
   (each bot's first, up to 12 s after the landing), those held for the chain (`wait`), and Chain Lightning
