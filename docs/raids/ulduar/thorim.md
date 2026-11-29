@@ -748,7 +748,7 @@ any floor member outside its own ranged slot stands until Thorim's Chain Lightni
 note reads `slot N orb M wait`, and `thorim.campchainwait` names the walk (`wait row`, `wait step`,
 `none` once it ends). The walk is the one the bot will take (`ThorimCampWalkTarget`): its row, or the
 cone step when it stands unrooted in the lit cone and the row lies in it or is out of reach in time.
-Testing the row alone let 98 of window 71's orb 1-2 steps walk unheld, 77 past another slot's body.
+Testing the row alone let 37 of window 71's orb 1-2 steps pass another slot's body unheld (5 chain hits).
 
 - **No cast, no wait.** 191 of 586 lit orbs had no Chain Lightning: the core drops a cast that fails its
   checks and still repeats the event in 15 s. With no cast bar by the cap the bot walks: 1 s after the lit

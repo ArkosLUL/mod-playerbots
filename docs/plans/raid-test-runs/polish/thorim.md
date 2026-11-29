@@ -187,9 +187,11 @@ slot 3's home (2132.5, −257.5, 2 bodies) and the ring's east slot. 6 chains th
 waiting warlocks, 5.4 yd to ring slot 2 out of Blizzard: 4 dead (32-102k, hops 5-8); uld30 (`603_27`) +162.4 s:
 4 dead. Code (before the fix): `ThorimCampChainWait` (`ThorimCamp.cpp:131-157`) tested the bridge on the row walk
 only; the bot then walks to the cone step `ThorimRangedSpot` picks (`:329-341`), untested. Over w71's hard pulls
-before the first tank death 98 of 253 orb 1-2 cone steps walked unheld, 77 past another slot's body at the lit, 7
-of those hit by the chain. A bug: the user's 2026-11-25 rule holds orb 1-2 camp walks past another slot's body,
-and a cone-step walk is one. Orb 0 (12 of the 16) is outside the rule: Q1.
+before the first tank death 98 of 253 orb 1-2 cone steps walked unheld, 67 past another slot's body at the lit
+(review: slots as at the lit; 77 by each bot's last slot), 7 of those hit by the chain. In 30 of the 67 the row
+walk passed one too, so the row test ran and the reach or due check let them go: the row-only test let 37 through,
+5 hit. A bug: the user's 2026-11-25 rule holds orb 1-2 camp walks past another slot's body, and a cone-step walk
+is one. Orb 0 (12 of the 16) is outside the rule: Q1.
 
 **Fix** (Thorim files only): `ThorimCampWalkTarget` returns the walk the bot will take, its row, or the cone step
 when it stands unrooted in the lit cone and the row lies in it or is out of reach in time (the same search the
@@ -200,8 +202,9 @@ camp (the step's premise, the wait's walk, the probe). 10 and 25, both modes (or
 is a body the walk is tested against, its own walk untouched.
 
 **Next window should show** (hard pulls, `--chainwait`, before the first tank death): waits guarding a cone step at
-orbs 1-2 in most pulls (w71 replay: 77 unheld step walks past another slot's body); chain hits on orb 1-2 steppers
-walking unheld near 0 (w71 12), chain deaths through orb 1-2 steps 0 (w71 5: slot 5 orb 1 4, slot 1 orb 2 1);
+orbs 1-2 in most pulls (w71 replay: 37 unheld step walks the row test missed); chain hits on orb 1-2 steppers
+walking unheld 12 → about 7 (the wait covers 5; 5 on walks past no other slot's body and 2 the reach or due check
+let go stay), chain deaths through orb 1-2 steps 0 (w71 5: slot 5 orb 1 4, slot 1 orb 2 1);
 waiters hit by the cone no higher than w71's 7 (3 dead) in 417 waits; Chain Lightning before the first tank death
 under 47 by about those 5 (orb 0's 12 stay until Q1).
 
