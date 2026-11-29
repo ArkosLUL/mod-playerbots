@@ -645,10 +645,12 @@ taken, while the same healers put 67 k into others. Main hand, off hand and Quan
 
 The tick latches **tank healers**, bots only, ranked holy paladin, discipline priest, resto druid, resto
 shaman, holy priest (Beacon and Sacred Shield cover both tanks from one healer, then shields, then HoTs):
-2 on 25-man, 1 on 10-man, never more than half the living healers (humans counted), since the star `raidhp`
-window waits on the rest topping up the raid; in phase 2, with no stars, all but one, a lone
-one included (one tank healer left both tanks dead within 20 s of it). Re-derived until the pull; in it the
-dead or departed are replaced and the list trimmed. A phased one stays: Big Bang phases them all.
+2 on 25-man, 1 on 10-man, never more than all but one of the living healers (humans counted; a holy priest
+in Spirit of Redemption counts for its 15 s), since the star `raidhp` window waits on the rest topping up the
+raid; in phase 2, with no stars, a lone one too (one tank healer left both tanks dead within 20 s of it). So
+3 living keep 2 on 25-man: at half (1), 26 of 28 pulls (windows 68-72) with 20 s or more of phase 1 on one tank
+healer wiped, the swap tanks dying 40-110 s after the drop. Re-derived until the pull; in it the dead or departed
+are replaced and the list trimmed. A phased one stays: Big Bang phases them all.
 
 A tank healer heals the holder (else the lower pair tank), itself under 50 %, then the partner:
 
@@ -761,7 +763,7 @@ top roll (× 0.8 with Divine Guardian on it or within 40 yd of the Aura Mastery 
 under Aura Mastery was 79% of it), times the stars dying within 3 s of it up to 3 (three inside a second killed
 18 who were each above one hit; in the cast only those still catching it outside a field, or 8 pressed at full
 health for a second star that went off once most were phased), each covered only if it dies before the cover
-ends, casts the cheapest that leaves it alive (a channel is broken first: it fails every cast check), once per
+ends, casts the cheapest that leaves it alive, once per
 star and none while one runs: Shadow Ward, Anti-Magic Shell (by id 48707: [the name misses](../../engine/pitfalls.md#names-fail-silently-at-runtime)), Barkskin,
 Shamanistic Rage, Cloak of Shadows (a 90% resist, not a cut), Icebound Fortitude, Dispersion (never the
 disperser's, nor one not back for the next soak), Divine Protection, Ice Block, Divine Shield. The immunities
@@ -774,6 +776,13 @@ Icebound Fortitude, Shamanistic Rage and Divine Protection to this node ("algalo
 phased, where no explosion reaches, and through phase 1 outside the swap pair. They spent Barkskin on a meteor and
 at a cast, and two druids died to stars with it cooling. Shamanistic Rage is held too, costing an Enhancement
 shaman its mana.
+
+A bot mid-cast thinks again only when the cast ends, and `CanCastSpell` refuses every button during a channel:
+16 of 42 explosion deaths with a button ready (windows 70 and 72, 90 pulls) were casting through the last 1.5 s
+(Fireball, Drain Soul, Incinerate). So through a channel a button is castable by its cooldown, the global cooldown
+and its excluded caster aura (Hypothermia, Forbearance), and the node breaks the channel to press it; a cast in
+progress the tick breaks once the bot's pick is due (`algalon.personalbreak`), judged the same way except for the
+global cooldown the cast started, which breaking it cancels.
 
 An Ice Block the node pressed is broken once its star is dead and none explodes on the bot within 4.5 s,
 unphased and outside the cast (`algalon.unblock`): no heal lands through it, and held its 10 s it took the
@@ -844,7 +853,8 @@ swap tank taunting a constellation off it, per Big Bang in `--constellations`); 
 spell name, or `healthstone`/`healing potion`); `algalon.unblock` (`Ice Block`, on the bot whose node Ice
 Block the tick broke); `algalon.nitro` (`hide` on a bot using its boots on the
 run); `algalon.speed` (the class speed spell on a late run); `algalon.hidebreak` (the spell id, on a hider
-whose cast the tick broke, once per cast); `algalon.handover` (`nodef` on a holder
+whose cast the tick broke, once per cast); `algalon.personalbreak` (the spell id, on a bot whose cast the tick
+broke for a personal button, once per star); `algalon.handover` (`nodef` on a holder
 handing him over for want of a defensive); `algalon.pull` (`inreach=N victim=GUID`) at the tick the
 intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`) per raid warning, sent only when a human
 is in the raid. Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
@@ -867,11 +877,13 @@ eating or drinking while he is engaged, per star going off in the cast the bots 
 with a swap tank out on `noshelter` aside, per cast the hiders that used a gap closer):
 
 - `--defensives` lists fire resistance holders, their reach and the Cosmic Smash share resisted, and each Ice
-  Block and Deterrence a bot raised on itself unphased in phase 1, with the star team's share. Verdicts: a press or
+  Block and Deterrence a bot raised on itself unphased in phase 1, with the star team's share, and each cast the
+  tick broke for a personal button with what followed. Verdicts: a press or
   cover after its star's death; a held button a class node spent (phased,
   or in phase 1; judged on health after the last hit, not the snapshot); a cover cast with fewer than
   2 under the line; a failed cover with another ready; `window` cutters on a holder at 80% or more; a star team
-  member in Ice Block or Deterrence over 2 s.
+  member in Ice Block or Deterrence over 2 s; a break with nothing pressed after it. An explosion death with a
+  button ready names the cast it was in through the last 1.5 s (the snapshot's casting column).
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band
   at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each under-star
@@ -906,6 +918,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   out otherwise by cause: `smash` from a Cosmic Smash wave's markers to 3 s past its impact, else the
   `algalon.spot` held; per Big Bang, how long before the cast melee first took `nearhole` (median, latest,
   earliest). Verdict: 10 s or more held off in a phase.
+- `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
+  healer death and the swap tank deaths after it.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys

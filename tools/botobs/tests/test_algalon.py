@@ -1655,6 +1655,33 @@ class TankHeal(unittest.TestCase):
         self.assertIn("algalon.tankheal", expected)
 
 
+class TankSlots(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        records = tankheal_pull() + [death(12000, TH_SHAMAN, ALGALON, 15000, (-8, 12)),
+                                     note(12250, TH_HOLY, "algalon.tankhealslots", 1)]
+        cls.trace = load(cls.folder.name, records)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_slot_drop_in_phase_one_counts_the_tank_deaths_after_it(self):
+        self.assertEqual(al.tank_slot_rows(self.trace), [
+            {"slots": "2", "start": 1000, "stop": 12250, "tank_deaths": 0},
+            {"slots": "1", "start": 12250, "stop": TH_END, "tank_deaths": 1},
+        ])
+        self.assertEqual(al.first_healer_death(self.trace), {"t": 12000, "guid": TH_SHAMAN, "tank_deaths": 1})
+
+    def test_the_section_shows_the_slots_and_the_first_healer_death(self):
+        text = render(self.trace, "tankheal")
+        self.assertIn("tank healer slots in phase 1 (swap tanks his melee killed): 2 0:01.000-0:12.250 (0),"
+                      " 1 0:12.250-0:30.000 (1)", text)
+        self.assertIn("first healer death in phase 1: Shaman (heal) @ 0:12.000; swap tanks his melee killed in"
+                      " phase 1 after it: 1", text)
+
+
 DF_TANK, DF_PARTNER, DF_HOLY, DF_RET, DF_DISC, DF_SHADE, DF_MAGE = range(8101, 8108)
 DF_STAR_A, DF_STAR_B, DF_HOLE_A, DF_HOLE_B = (CREATURE | n for n in (301, 302, 321, 322))
 DF_DEATH = 30000
@@ -2208,6 +2235,42 @@ class StarsUnder(unittest.TestCase):
             trace = load(folder, under_pull() + [cast(32500, UN_WARL, 47891, UN_WARL)])
             warlock = al.explosion_deaths(trace)[1]
             self.assertEqual((warlock["used"], warlock["ready"]), ([(32500, "Shadow Ward")], []))
+
+    def test_an_explosion_death_names_the_cast_it_was_locked_in(self):
+        def channel(rec: dict) -> dict:
+            if rec.get("e") != "snap" or not 32500 <= rec["t"] < 34000:
+                return rec
+            return {**rec, "u": [unit[:10] + [47855] + unit[11:] if unit[0] == UN_WARL else unit
+                                 for unit in rec["u"]]}
+
+        name = {"t": 1, "e": "spell", "sp": 47855, "n": "Drain Soul"}
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, [channel(rec) for rec in under_pull()] + [name])
+            rogue, warlock = al.explosion_deaths(trace)
+            self.assertEqual((rogue["casting"], warlock["casting"]), ("", "Drain Soul"))
+            self.assertIn("Warl died to a star explosion @ 34.0s with Shadow Ward ready and no personal button"
+                          " pressed, casting Drain Soul", [line for _, line in al.failures(trace)])
+            self.assertIn("ready and unpressed: Shadow Ward; casting Drain Soul through the last 1.5 s",
+                          render(trace, "defensives"))
+        self.assertEqual(al.explosion_deaths(self.trace)[1]["casting"], "")
+
+    def test_a_cast_broken_for_a_personal_button_reads_what_followed(self):
+        extra = [note(26500, UN_ROGUE, "algalon.personalbreak", 1752),
+                 note(33000, UN_WARL, "algalon.personalbreak", 47855),
+                 {"t": 1, "e": "spell", "sp": 47855, "n": "Drain Soul"}]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, under_pull() + extra)
+            rogue, warlock = al.personal_breaks(trace)
+            lines = [line for _, line in al.failures(trace)]
+            text = render(trace, "defensives")
+        self.assertEqual((rogue["pressed"], rogue["died"]), ([(27000, "Cloak of Shadows")], 28000))
+        self.assertEqual((warlock["spell"], warlock["pressed"], warlock["died"]), ("Drain Soul", [], 34000))
+        self.assertIn("Warl's Drain Soul broken for a personal button @ 33.0s and nothing pressed", lines)
+        self.assertEqual(sum("broken for a personal button" in line for line in lines), 1)
+        self.assertIn("casts broken for a personal button (algalon.personalbreak): 2, 1 pressed one after,"
+                      " 2 died within 5 s", text)
+        self.assertIn("0:33.000 Warl Drain Soul: pressed nothing; died 0:34.000", text)
+        self.assertEqual(al.personal_breaks(self.trace), [])
 
     def test_an_immunity_is_held_back_when_a_big_bang_is_due(self):
         extra = [cast(2000, UN_WARL, 31224, UN_WARL)]

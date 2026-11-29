@@ -716,10 +716,15 @@ intermittent: judge it over pulls.
 **So the control node ends on an attack**, as phase 3's does: when the taunt fails, the tank hits the
 lowest killable Guardian already inside `IsWithinMeleeRange`, else the healthiest there
 (`YoggSaronPhase1StackTarget`), holding where none is — in reach only, so holding the pile is never a walk
-off the middle (`yogg.tankhold` `attack`). The node runs only while a Guardian waits to be fetched: of the
-gap samples with a tank on a gap-held Guardian (64-100%), it put him there in 13% over 30 pulls; the rest
-is the generic picker (`tank assist`: aggro, melee reach, lowest threat) or a target kept from before the
-gap.
+off the middle (`yogg.tankhold` `attack`). **It also runs while the tank's target is a Guardian the gap or
+chain holds**, moving him only to a killable or healthier pick (`YoggSaronPhase1TankHeldTarget`, only inside
+the 2.8 yd circle or in the handover, so it adds no walk; `yogg.p1leave`: the left one's health), since
+nothing else moves him off it: `tank assist` keeps an explicit main tank on its current target. Over 30 pulls
+a held Guardian lost 3.9%/s as a bot tank's target against 2.7 as nobody's, the roster's first tank on it 95%
+of those seconds, and the main tank alone was on the second Guardian of every pair that killed four or more
+melee. **Area damage cast around the focus outlives its drop into the hold**: one such Guardian lost its last
+9% in 1.5 s, after the tank had left it, to a Death and Decay and a Bladestorm cast while it was the focus at
+39%.
 
 **A taunt only pays if the raid waits for the walk**, which per-bot kill orders cannot: per-bot locks
 preferring a Guardian inside the leash **split** the raid (melee busy in the spacing node kept a Guardian
@@ -795,7 +800,8 @@ on it a second before, and lists pairs under the gap and deaths with another Gua
 and the area actions that ran; `focus past a free low one on the stack` the seconds before the handover
 with half the bot non-tanks on a healthier Guardian, and how many such runs a pair under the gap
 followed. `--threat` counts Guardians within 10 yd of the middle turning off a tank, by the new target's
-class (a pet under its owner's).
+class (a pet under its owner's), and gives held low Guardians' loss rate as a bot tank's target and as
+nobody's, with the `yogg.p1leave` count.
 
 **A bot tank keeps its tank form all fight** (`yogg-saron tank form hold`: `caster form` blocked for tanks
 while the encounter runs). The druid class nodes shifted a bear tank out 127 times in 20 pulls, 22-80 s a
@@ -1804,7 +1810,11 @@ is up and it sits 65° or more off Yogg, the arc the gaze node angles for; with 
 Guardians over 30% he fell ~0.12%/s, and four wipes ended at 3.6-9.7% with the tanks dead 11-93 s after he
 crossed 12%. Any Keepers; the gaze exception and the tentacle tiers above him stay. **The kill is decided by
 then**: Freya-only, every kill in 60 pulls crossed 12% by +150 s into phase 3, and none of the 36 crossing
-later or never killed; the 10 wipes that crossed in time lost their first tank at +132-195 s.
+later or never killed; the 10 wipes that crossed in time lost their first tank at +132-195 s. Crossing in
+time is needed, not enough: on a later build 10 of 17 such crossings wiped, the tanks dying in the 20 s
+after the third or fourth Shadow Beacon (~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended
+with Yogg at 1.8-3.4%; five of seven kills had him dead before the fourth beacon's heal. One Heroism covers
+the raid (Exhaustion, 10 min): a second shaman's cast near the end reached 3-4 bots.
 **A beacon-healed one (64486 / 64468) is fair game, by the user's choice**, though most of the damage heals
 back: skipped, three full ones sat on the tanks for the 20 s heal and killed a tank. Pets on the Guardian
 left are stopped so they follow the owner.
@@ -2340,7 +2350,7 @@ hand.
 | Topic | Keys (values) |
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`), `rebirthform` (form left) |
-| Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
+| Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `p1leave` (the left Guardian's health), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |

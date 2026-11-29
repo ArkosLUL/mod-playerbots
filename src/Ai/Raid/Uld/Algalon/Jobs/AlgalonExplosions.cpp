@@ -24,6 +24,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SharedDefines.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -172,6 +173,25 @@ uint32 PersonalButtonId(Player* bot, PersonalButton const& button)
     return botAI ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", button.spell)->Get() : 0;
 }
 
+bool CastHoldsGlobalCooldown(Player* bot, SpellInfo const* info)
+{
+    Spell const* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    SpellInfo const* casting = cast && cast->getState() == SPELL_STATE_PREPARING ? cast->GetSpellInfo() : nullptr;
+    return casting && casting->StartRecoveryTime && casting->StartRecoveryCategory == info->StartRecoveryCategory &&
+           bot->GetGlobalCooldownMgr().HasGlobalCooldown(info);
+}
+
+bool ButtonCastable(PlayerbotAI* botAI, Player* bot, uint32 spellId, SpellInfo const* info)
+{
+    bool const castGcd = CastHoldsGlobalCooldown(bot, info);
+    if (!castGcd && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+        return botAI->CanCastSpell(spellId, bot);
+
+    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->HasSpellCooldown(spellId) &&
+           (castGcd || !bot->GetGlobalCooldownMgr().HasGlobalCooldown(info)) &&
+           !(info->ExcludeCasterAuraSpell && bot->HasAura(info->ExcludeCasterAuraSpell));
+}
+
 int32 ExplosionCoverMs(Player* bot, Group* group, AlgalonEncounterState const& state)
 {
     int32 left = 0;
@@ -262,6 +282,38 @@ void BreakSpentIceBlocks(Group* group, AlgalonEncounterState& state)
             RaidObs::Note(member, "algalon.unblock", "Ice Block");
 
         pressed = state.personalBlocks.erase(pressed);
+    }
+}
+
+void BreakPersonalCasts(Group* group, AlgalonEncounterState& state)
+{
+    if (state.phase.Get() != AlgalonPhase::One || state.stars.empty())
+        return;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IsBot(member) || !InFight(member))
+            continue;
+
+        Spell const* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (!cast || cast->getState() != SPELL_STATE_PREPARING || !memberAI || !GetAlgalonExplosionPersonal(memberAI))
+            continue;
+
+        memberAI->RequestSpellInterrupt();
+        AlgalonScanUnit const* star = ExplodingStar(state, ULDUAR_ALGALON_EXPLOSION_PERSONAL_LEAD_MS,
+                                                    ULDUAR_ALGALON_EXPLOSION_LOW_PCT, member, state.bigBangCasting);
+        if (!star)
+            continue;
+
+        auto const noted = state.personalBreaks.find(member->GetGUID());
+        if (noted != state.personalBreaks.end() && noted->second == star->guid)
+            continue;
+
+        state.personalBreaks[member->GetGUID()] = star->guid;
+        if (RaidObs::Active())
+            RaidObs::Note(member, "algalon.personalbreak", std::to_string(cast->GetSpellInfo()->Id));
     }
 }
 
@@ -377,7 +429,7 @@ AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI)
 
         uint32 const spellId = spellIds[i];
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || !CanPay(bot, info) || !botAI->CanCastSpell(spellId, bot))
+        if (!info || !CanPay(bot, info) || !ButtonCastable(botAI, bot, spellId, info))
             continue;
 
         if (!std::strcmp(button.spell, "dispersion") &&

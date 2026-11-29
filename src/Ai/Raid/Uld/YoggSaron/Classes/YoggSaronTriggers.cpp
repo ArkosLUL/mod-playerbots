@@ -859,7 +859,7 @@ bool YoggSaronGuardianControlTrigger::IsActive()
         if (!IsDesignatedBotTank() || !YoggSaronInPhase1Room(bot))
             return false;
 
-        return YoggSaronPhase1TauntTarget(botAI) != nullptr;
+        return YoggSaronPhase1TauntTarget(botAI) != nullptr || YoggSaronPhase1TankHeldTarget(botAI) != nullptr;
     }
 
     if (phase != 3)

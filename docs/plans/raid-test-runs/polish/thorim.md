@@ -138,8 +138,10 @@ met), B 3, C 4 (w71 10, 3, 4). Wipes: A uld13, uld19 (27.8%, 18.5% left); B uld5
 - 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank (B prot paladin, C
   blood DK) only if the bear still dies first by ~+120 s. Not met on w69-w73 (B +160, C +154): the bear stays.
 
+- 2026-11-29 (R47 Q1, yes): the camp chain wait covers orb 0 too: slot 5 stands at home ~1 s until the chain
+  lands, then takes its cone step only if the step is still in reach.
+
 **Open questions:**
-- R47 Q1 (plan): should the camp chain wait also cover orb 0? See history, Round 47.
 - R48 Q1 (plan): may healers dispel Sif's slow off a camp walker in a lit cone? See Round 48.
 
 ## Round 48 (window 73 job 1: build 253ef11e8 with R47; window 71: build 4011bd6f2 with R46)

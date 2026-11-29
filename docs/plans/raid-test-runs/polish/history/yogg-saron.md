@@ -3782,3 +3782,63 @@ or hard mode; a human master healer counts as on its way like a bot healer with 
 deaths down from 7, and `yogg.reprisalwait` `coming` on bots in the late visits; reprisal deaths down from 8; dead
 at phase 3 down from 21 (brain room 9). Guards: Brain per wave 1-3 not under ~19.8%, room clears not longer
 (medians Chamber 26.1, Icecrown 22.8, Stormwind 25.1 s).
+
+## Round 49 (2026-11-29, window 71 on build 4011bd6f2: round 48, 30 valid pulls, no freeze)
+
+**Data.** Report `window71-yogg-saron-25n-job2.md` (a second job on this build was not in). All 30 traces read with
+`--brain`, `--rez`, `--burn`, `--phase3`, `--tentacles`, `--phases`, `--novas`; scratch: deaths before phase 3 by
+phase, class and mechanic; melee bars at each late phase 1 nova; the nova after Sara's against healing on melee by
+healer class, healer casts, moves and `yogg.p1dodge` between; front-line spacing moves into the middle; each cloud's
+last sample; uld5 and uld24 second by second (now `--phases` `front line stepped back to the middle`, `the nova after
+Sara's`).
+
+**Deaths (counted pulls).** Guardian melee 591 (the wipes), Shadow Nova 48 in 19 pulls (phase 1: A 7, B 23, C 18),
+Dark Volley 19 (uld21's phase 1 wipe), Lunatic Gaze 64164 10, Death Ray 7, Draining Poison 4, Sara's Blessing 3,
+Curse of Doom 3, Drain Life 3, Guardian of Yogg-Saron melee 2, Lunatic Gaze 64168 2, Grim Reprisal 2.
+
+**Verdict on r48: fixed.** `--brain` `before the healer`: damage dealers under 40% before their healer 27 (window
+69: 38), 3 died (7: A uld10, B uld2 two); `yogg.reprisalwait` `coming` on 18 bots in 6 pulls; Grim Reprisal 2 (2),
+skull gaze 64168 2 (6). Guards (Brain per wave, room clears) not re-read.
+
+**Stop rules.** Not polished: kills A 6, B 0, C 3. Not stuck: the handover's nova is a first pick (seen, not picked
+in r30).
+
+**What differs in B.** B's six non-crossings (A none, C two) carried 4-12 leftovers into phase 3; uld2, 11 and 20
+had lost 2-5 melee to phase 1 novas, and B's dead at phase 3 were 19 in 6 pulls (A 1, C 5). B's phase 1 nova deaths
+23 (A 7, C 18), 10 at the nova after Sara's. Its melee met that nova at 34-72% (uld20, uld5): healing on melee
+between the two, median B 11.7k/s, A 15.4 (its resto druid alone 7.1), C 13.9; B is the one roster with no HoT
+healer, and the healers walk in that window.
+
+**Picked: the front line stepping back to the middle in the handover, a bug.** uld5: Sara's nova 2:07.48 left the
+melee at 32-77%; the tanks reached the anchor 2:10.6. The healer Uldvad dodged the dragged 19% Guardian at 2:10.159,
+walked 19 yd north to (1955.8, −6.9) and back by 2:16.1 between two clouds closing on the station from the south (16
+→ 9 yd), casting nothing but Guardian Spirit. An orbit 2 cloud reached the anchor (13 → 5 yd); the tank Uldvaa's
+`yogg.p1dodge` `cloud` at 2:12.883 sent it to (1979.6, −23.6), `yogg.knockback` `inside` 2:14.56, the melee along,
+back at the anchor by 2:18.6. The 3% Guardian died at 2:15.84 on melee at 60-72%: three dead. Over 29 pulls the front
+line stepped back in 14 (both tanks in 10); those held 18 of the 20 deaths at the nova after Sara's, the other 15
+pulls 2; healer `yogg.p1dodge` rows in the handover median 7.5 against 4.
+
+**Root cause.** `boss_yoggsaron.cpp:855-866`: 4 s after Sara's death `ACTION_UNSUMMON_CLOUDS` strips the clouds'
+auras, at 9 s they despawn (last cloud sample 8.8-9.1 s in, all pulls), and 63031 summons 10 s after the touch, so
+no cloud touched in the handover can wake a Guardian. The phase still reads 1, so `YoggSaronPhase1SpacingTrigger`
+(`YoggSaronTriggers.cpp:221`) still cites a cloud within 9.5 yd, the spacing action steers every dodge around clouds
+and sends a melee or tank's step to the middle core (`YoggSaronActions.cpp:244-289`), and the walk guard holds walks
+that cross one.
+
+**Fix.** `YoggSaronCloudsCanWake` (`YoggSaronSara.cpp`), false while `YoggSaronHandoverState(botAI).active`: the
+spacing trigger cites no cloud, its action collects none (hazard, lead or route), the walk guard's cloud-crossing hold
+is off. Nova and Fervor dodges are unchanged. Yogg-only, the same at 10 and 25 and normal or hard mode; a player's
+own moves are his. Reader: `--phases` `front line stepped back to the middle` (tanks and melee with a spacing move
+into 6.5 yd of the middle, beside the healers' `yogg.p1dodge` reasons) and `the nova after Sara's` (melee bars, dead,
+healing on melee between), tests `test_handover_nova_pair_takes_the_kill_that_ended_sara_and_the_next`,
+`test_stepped_to_keeps_bots_whose_move_ends_near_the_spot`.
+
+**Next window.** `front line stepped back to the middle` tanks 0, melee 0 in every pull (14 of 29 here) and no
+`cloud` among the healers' handover dodges; at `the nova after Sara's`, deaths down from 20 (A 2, B 10, C 8) and
+healing on melee up from medians A 15.4, B 11.7, C 13.9k/s; dead at phase 3 down from B 19 (A 1, C 5), B's
+leftovers at phase 3 under 4. Guard: `Guardians from a cloud marked inside the window` stays 0.
+
+**Seen, not picked.** C uld21 wiped in phase 1 to Dark Volley with both tanks and Uldpaj never inside the room
+(`--room`), as B uld29 did in window 69. Healers still dodge the dragged pile's low Guardians by nova, most with it
+within 15 yd of where they stood: the anchor's 25 yd is from the station spot, not the healers' near edge, and a
+Guardian trails 2-6 yd short of its tank.

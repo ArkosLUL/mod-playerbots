@@ -1933,6 +1933,26 @@ class RefillPull(unittest.TestCase):
         self.assertEqual([row["t"] for row in ab.main_long_defensive_rows(rows, MAIN)], [1000])
         self.assertEqual(ab.main_long_defensive_rows(rows, None), [])
 
+    def test_side_tank_long_defensives_by_the_wave_or_submerge_they_fell_in(self):
+        spans = [(0, 80000, 1, "P1"), (80000, 146000, 2, "P2"), (146000, 221000, 1, "P1b"), (221000, 300000, 3, "P3")]
+        waves = [(1, 11000), (2, 56000), (3, 151000), (4, 196000)]
+        self.assertEqual([ab.defensive_slot(spans, waves, when) for when in (5000, 30000, 60000, 90000, 160000,
+                                                                              200000, 250000, 400000)],
+                         ["early", "early", "late", "submerge", "early", "late", None, None])
+        rows = [{"t": 30000, "guid": SIDE0, "spell": "divine protection", "phase": "P1", "side": 0},
+                {"t": 60000, "guid": SIDE1, "spell": "icebound fortitude", "phase": "P1", "side": 1},
+                {"t": 62000, "guid": SIDE1, "spell": "vampiric blood", "phase": "P1", "side": 1},
+                {"t": 90000, "guid": SIDE0, "spell": "shield wall", "phase": "P2", "side": 0},
+                {"t": 250000, "guid": SIDE0, "spell": "last stand", "phase": "P3", "side": 0}]
+        deaths = [{"t": 95000, "guid": SIDE1, "side": 1}, {"t": 100000, "guid": SIDE0, "side": 0},
+                  {"t": 120000, "guid": MAIN, "side": None}, {"t": 160000, "guid": HEAL, "side": 0},
+                  {"t": 260000, "guid": SIDE0, "side": 0}]
+        casts, lost = ab.side_defensive_slots(rows, deaths, spans, waves)
+        self.assertEqual(dict(casts), {"early": 1, "late": 1, "submerge": 1})
+        self.assertEqual(dict(lost), {"late": 1, "submerge": 1, "none": 1})
+        self.assertEqual(ab.slot_text(casts), "early 1, late 1, submerge 1")
+        self.assertEqual(ab.slot_text(lost), "early 0, late 1, submerge 1, none 1")
+
     def test_a_phase_3_defensive_cast_on_top_of_a_running_one(self):
         rows = [{"t": 1000, "guid": MAIN, "spell": "last stand", "phase": "P3"},
                 {"t": 6000, "guid": MAIN, "spell": "shield wall", "phase": "P3"},

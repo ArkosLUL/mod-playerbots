@@ -216,3 +216,7 @@ Window 69 (2026-11-29, `window.sh` rebuild of `e682fdec3`, 6 jobs, p95 322 ms, n
 Window 70 (2026-11-29, `window.sh` rebuild of `f3e80e652`, 6 jobs, p95 329 ms, no freeze): Algalon r32 kills 8/3/5; Anub'arak r20 kills 2/1/1; Freya r21 clean 10/8/10 (done rule met again).
 
 Window 71 (2026-11-29, `window.sh` rebuild of `4011bd6f2`, 4 jobs, p95 322 ms, no freeze): Thorim r46 hard-mode kills 10/3/4; Yogg-Saron r48 kills 6/0/3. Merged since: Mimiron r37 (`b2712b18b`), Anub'arak r21 (`db3f8e7ac`), Freya r22 (`6b8eebf93`), Algalon r33 (`6b408e72a`); the user answered Freya Q20 yes, Mimiron Q19 yes, Anub'arak Q14 and Q15 yes.
+
+Window 72 (2026-11-29, `window.sh` rebuild of `6b408e72a`, 6 jobs, p95 326 ms, no freeze): Freya r22 clean 10/9/10 (done again); Mimiron r37 25n 9/10/9 (holds), 10n 6/9/7; Algalon r33 kills 6/7/4; Anub'arak r20 4/0/1.
+
+Window 73 (2026-11-29, `window.sh` rebuild of `253ef11e8`, 6 jobs, p95 325 ms, no freeze): Mimiron r38 10n 9/8/8 (Mimiron done); Thorim r47 hard-mode kills 8/3/4; Anub'arak r22 kills 3/1/0; Yogg-Saron r49 kills 5/1/1. Merged since window 71: Thorim r47, Yogg-Saron r49, Mimiron r38, Anub'arak r22, Algalon r34, Algalon r35; the user answered Algalon Q11 and Thorim R47 Q1 yes.

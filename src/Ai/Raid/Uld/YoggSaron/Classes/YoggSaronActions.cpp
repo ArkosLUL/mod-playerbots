@@ -1863,7 +1863,12 @@ bool YoggSaronGuardianControlAction::ControlPhaseOne()
         return false;
 
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.tankhold", "attack");
+    {
+        if (Unit* left = YoggSaronPhase1TankHeldTarget(botAI))
+            RaidObs::Note(bot, "yogg.p1leave", std::to_string(static_cast<uint32>(left->GetHealthPct())));
+        else
+            RaidObs::NoteDerived(bot, "yogg.tankhold", "attack");
+    }
 
     return Attack(hold);
 }
