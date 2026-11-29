@@ -19,15 +19,17 @@ void EnsureTankHealers(Player* bot, Creature* boss, AlgalonEncounterState& state
 bool IsAlgalonTankHealCriticalDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonTankHealDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonTankBeaconDue(PlayerbotAI* botAI, Player* bot);
+bool IsAlgalonHealerFirstDue(PlayerbotAI* botAI, Player* bot);
 
 bool IsAlgalonTankHealer(Player* bot);
-struct AlgalonTankHealPick
+struct AlgalonHealPick
 {
     Player* target = nullptr;
     bool critical = false;
 };
-AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI);
-char const* GetAlgalonTankHealSpell(PlayerbotAI* botAI, AlgalonTankHealPick const& pick);
+AlgalonHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI);
+AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI);
+char const* GetAlgalonHealSpell(PlayerbotAI* botAI, AlgalonHealPick const& pick);
 Player* GetAlgalonBeaconTarget(PlayerbotAI* botAI);
 }
 

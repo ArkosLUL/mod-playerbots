@@ -88,6 +88,28 @@ uint32 CastTimeMs(PlayerbotAI* botAI, char const* spell)
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     return info ? info->CalcCastTime(botAI->GetBot()) : 0;
 }
+
+Player* HealerUnderLine(Player* bot, AlgalonEncounterState const& state, Group* group)
+{
+    if (state.phase.Get() != AlgalonPhase::One || state.healerFirst.Get().IsEmpty() || IsAlgalonPhased(bot))
+        return nullptr;
+
+    uint32 const blast =
+        bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_STAR_EXPLOSION_MAX_25 : ULDUAR_ALGALON_STAR_EXPLOSION_MAX_10;
+    Player* lowest = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!CanStayOut(member) || !PlayerbotAI::IsHeal(member) ||
+            member->GetHealth() >= std::min(blast, member->GetMaxHealth()) || !TankHealReachable(bot, member))
+            continue;
+
+        if (!lowest || member->GetHealth() < lowest->GetHealth())
+            lowest = member;
+    }
+
+    return lowest;
+}
 }
 
 void EnsureTankHealers(Player* bot, Creature* boss, AlgalonEncounterState& state)
@@ -159,9 +181,9 @@ bool IsAlgalonTankHealer(Player* bot)
     return state && state->engaged && state->tankHealers.count(bot->GetGUID());
 }
 
-AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
+AlgalonHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
 {
-    AlgalonTankHealPick pick;
+    AlgalonHealPick pick;
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     AlgalonEncounterState const* state = FindState(bot);
     Group* group = bot ? bot->GetGroup() : nullptr;
@@ -202,13 +224,14 @@ AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
     };
     auto const below = [](Player* unit, float pct) { return unit && unit->GetHealthPct() < pct; };
 
+    Player* const healer = HealerUnderLine(bot, *state, group);
     char const* branch = "full";
     if (below(holder, ULDUAR_ALGALON_TANK_CRITICAL_PCT) && reachable(holder))
     {
         pick = {holder, true};
         branch = "holder";
     }
-    else if (below(bot, ULDUAR_ALGALON_TANK_HEALER_SELF_PCT))
+    else if (!healer && below(bot, ULDUAR_ALGALON_TANK_HEALER_SELF_PCT))
     {
         pick = {bot, true};
         branch = "self";
@@ -217,6 +240,11 @@ AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
     {
         pick = {partner, true};
         branch = "offtank";
+    }
+    else if (healer)
+    {
+        pick = {healer, true};
+        branch = "healer";
     }
     else if (below(holder, ULDUAR_ALGALON_HOLDER_URGENT_PCT) && reachable(holder))
     {
@@ -252,7 +280,40 @@ AlgalonTankHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI)
     return pick;
 }
 
-char const* GetAlgalonTankHealSpell(PlayerbotAI* botAI, AlgalonTankHealPick const& pick)
+AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI)
+{
+    AlgalonHealPick pick;
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AlgalonEncounterState const* state = FindState(bot);
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!state || !group || !state->engaged || state->tankHealers.count(bot->GetGUID()) || !PlayerbotAI::IsHeal(bot))
+        return pick;
+
+    char const* branch = "none";
+    if (Player* healer = HealerUnderLine(bot, *state, group))
+    {
+        Player* tank = nullptr;
+        for (ObjectGuid const& guid : state->swapPair)
+        {
+            Player* member = FindGroupMember(group, guid);
+            if (member && member->GetHealthPct() < ULDUAR_ALGALON_TANK_CRITICAL_PCT && TankHealReachable(bot, member) &&
+                (!tank || member->GetHealthPct() < tank->GetHealthPct()))
+                tank = member;
+        }
+
+        pick = {tank ? tank : healer, true};
+        branch = tank ? "tank" : "healer";
+    }
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "algalon.healerheal",
+                             pick.target ? std::string(branch) + " " + RaidObs::DescribeAssignment(pick.target->GetGUID())
+                                         : std::string(branch));
+
+    return pick;
+}
+
+char const* GetAlgalonHealSpell(PlayerbotAI* botAI, AlgalonHealPick const& pick)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     Player* target = pick.target;
@@ -359,8 +420,8 @@ bool IsAlgalonTankHealCriticalDue(PlayerbotAI* botAI, Player* bot)
     if (!IsAlgalonTankHealer(bot))
         return false;
 
-    AlgalonTankHealPick const pick = GetAlgalonTankHealPick(botAI);
-    return pick.critical && GetAlgalonTankHealSpell(botAI, pick);
+    AlgalonHealPick const pick = GetAlgalonTankHealPick(botAI);
+    return pick.critical && GetAlgalonHealSpell(botAI, pick);
 }
 
 bool IsAlgalonTankHealDue(PlayerbotAI* botAI, Player* bot)
@@ -368,8 +429,17 @@ bool IsAlgalonTankHealDue(PlayerbotAI* botAI, Player* bot)
     if (!IsAlgalonTankHealer(bot))
         return false;
 
-    AlgalonTankHealPick const pick = GetAlgalonTankHealPick(botAI);
-    return pick.target && !pick.critical && GetAlgalonTankHealSpell(botAI, pick);
+    AlgalonHealPick const pick = GetAlgalonTankHealPick(botAI);
+    return pick.target && !pick.critical && GetAlgalonHealSpell(botAI, pick);
+}
+
+bool IsAlgalonHealerFirstDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!AlgalonInPhaseOne(botAI) || IsAlgalonTankHealer(bot))
+        return false;
+
+    AlgalonHealPick const pick = GetAlgalonHealerFirstPick(botAI);
+    return pick.target && GetAlgalonHealSpell(botAI, pick);
 }
 
 bool IsAlgalonTankBeaconDue(PlayerbotAI* botAI, Player* bot)

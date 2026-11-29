@@ -91,6 +91,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> finisher{"algalon.finisher"};
     RaidObs::ObsValue<ObjectGuid> cofinisher{"algalon.cofinisher"};
     RaidObs::ObsValue<ObjectGuid> pairStar{"algalon.pairstar"};
+    RaidObs::ObsValue<ObjectGuid> healerFirst{"algalon.healerfirst"};
     RaidObs::ObsGuidSet starTeam{"algalon.starteam"};
     RaidObs::ObsValue<ObjectGuid> handler{"algalon.handler"};
     RaidObs::ObsGuidSet swapPair{"algalon.swappair"};

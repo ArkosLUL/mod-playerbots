@@ -26,6 +26,8 @@ bool AlgalonTankHealCriticalTrigger::IsActive() { return IsAlgalonTankHealCritic
 
 bool AlgalonTankHealTrigger::IsActive() { return IsAlgalonTankHealDue(botAI, bot); }
 
+bool AlgalonHealerFirstTrigger::IsActive() { return IsAlgalonHealerFirstDue(botAI, bot); }
+
 bool AlgalonTankBeaconTrigger::IsActive() { return IsAlgalonTankBeaconDue(botAI, bot); }
 
 bool AlgalonTankDefensiveTrigger::IsActive() { return GetAlgalonTankCut(botAI).spellId != 0; }

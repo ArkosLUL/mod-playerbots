@@ -525,7 +525,8 @@ must clear them too, and so must a kite hole's stage and cross legs (for `behind
 the far spot).
 
 **The swap tank not holding him is a second taunter** while the handler is a third tank: one diving on a
-healer ate the raid's last near hole before a cast (20 dead). In the 30 s before each Big Bang it taunts
+healer ate the raid's last near hole before a cast (20 dead). In the 30 s before each Big Bang, and while
+[healers come first](#healers-tank-healers-on-the-swap-pair), it taunts
 the nearest constellation on a healer within 28 yd (`algalon.offtaunt`), not the handler's target, and
 only when its straight path in clears every hole by 7.5 yd. Its taunt must be back (8 s) before any
 swap: the holder at 2 stacks or fewer and 70% or more, and with no disperser latched, nothing within 23 s
@@ -677,6 +678,15 @@ pair, and the class nodes would move them to the main tank.
 Not `"focus heal targets"`: it is a combat strategy saved to the DB, so a bot leaving mid-fight keeps a stale
 filter and heals nobody afterwards, and it overwrites a human's setting.
 
+**Healers first before a star dies** (phase 1): while a star is forecast to die within 6 s and before the next
+cast (`algalon.healerfirst`; an under-star by its drain, others by their slope, the focus star also by its
+kill's fastest finish), each bot healer heals the lowest healer in reach under the explosion line (the top
+roll, or its maximum when lower) before anyone but a swap tank under 50%, with the tank healer's critical
+spells. A tank healer takes it after the holder and partner under 50%, its own under-50% pick folded in; any
+other from `ACTION_RAID + 9`, the lowest swap tank under 50% first. The paced hold waits for the raid, but
+`deadline` kills and drains can't: a star explosion was the first healer death in 49 of 72 pulls that had one
+(windows 77 and 79).
+
 ## Cooldowns: the tanks first
 
 Each swing is 8-23 k and Quantum Strike ~10 k on a ~44 k tank, so from 60% one burst kills it in 1.3 s, and
@@ -814,13 +824,14 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
   `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.urgent`, `algalon.holes`,
   `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and `algalon.cofinisher` (0 while none),
-  `algalon.pairstar`
+  `algalon.pairstar` and `algalon.healerfirst` (the star opening the healer-first window)
   (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
 - **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.ownhole`, `algalon.starteam` (urgent
   recruits aren't recorded), `algalon.swappair`, `algalon.tankhealer`.
 - **Derived per bot, each inside the helper that derives it:** `algalon.tankheal`
-  (`holder`/`offtank`/`self`/`range`/`full`, tank healers only), `algalon.hide`
+  (`holder`/`offtank`/`self`/`healer`/`range`/`full`, tank healers only), `algalon.healerheal`
+  (`healer <guid>`/`tank <guid>`/`none`, other bot healers in phase 1), `algalon.hide`
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
@@ -929,8 +940,10 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
   healer death and the swap tank deaths after it; phase 1 time, deaths and swap tank deaths per count of healers
   alive.
-- `--healerblast`: phase 1 star explosions that hit a healer, each healer at or under the line and whether it
-  died, the healers explosions killed, how many were under the line and what sent each star off (`Big Bang <n>
+- `--healerblast`: phase 1 star explosions that hit a healer, each healer at or under the line, whether it
+  died and how long the healer-first window had been open; the windows, their time and how many such
+  explosions they led, and the healers' healing and shields on healers inside and outside them; the healers
+  explosions killed, how many were under the line and what sent each star off (`Big Bang <n>
   cast`, `under-star <cause>`, a focus kill's window, else `drained` or `chewed`), the first phase 1 healer
   death's cause. A pull with no phase 1 healer death kills 84-96% of the time, one with any 22-34% (136 pulls,
   windows 77 and 79).

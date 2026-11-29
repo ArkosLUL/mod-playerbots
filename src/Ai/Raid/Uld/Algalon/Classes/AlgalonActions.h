@@ -58,6 +58,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AlgalonHealerFirstAction : public Action
+{
+public:
+    static constexpr char const* Name = "algalon healer first action";
+
+    AlgalonHealerFirstAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AlgalonTankBeaconAction : public Action
 {
 public:

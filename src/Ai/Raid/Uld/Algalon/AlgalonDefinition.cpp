@@ -156,6 +156,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Node<AlgalonExplosionCoverTrigger, AlgalonExplosionCoverAction>(ACTION_EMERGENCY + 1);
     e.Node<AlgalonExplosionPersonalTrigger, AlgalonExplosionPersonalAction>(ACTION_EMERGENCY);
     e.Node<AlgalonTankHealCriticalTrigger, AlgalonTankHealAction>(ACTION_RAID + 9);
+    e.Node<AlgalonHealerFirstTrigger, AlgalonHealerFirstAction>(ACTION_RAID + 9);
     e.Node<AlgalonTankPickupTrigger, AlgalonTankPickupAction>(ACTION_RAID + 8);
     e.Node<AlgalonPhasePunchSwapTrigger, AlgalonPhasePunchSwapAction>(ACTION_RAID + 7);
     e.Node<AlgalonYieldBossTrigger, AlgalonYieldBossAction>(ACTION_RAID + 7);

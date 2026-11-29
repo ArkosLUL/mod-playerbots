@@ -40,6 +40,7 @@ uint32 RaidUnderExplosionLine(Player* bot, Group* group, Hit hit)
 AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 leadMs,
                                      float lowPct = ULDUAR_ALGALON_EXPLOSION_LOW_PCT, Player* bot = nullptr,
                                      bool underToo = false);
+AlgalonScanUnit const* HealerFirstStar(AlgalonEncounterState const& state, Group* group, uint32 now);
 bool RaidHitWindow(AlgalonEncounterState const& state, uint32 now);
 void BreakSpentIceBlocks(Group* group, AlgalonEncounterState& state);
 void BreakPersonalCasts(Group* group, AlgalonEncounterState& state);

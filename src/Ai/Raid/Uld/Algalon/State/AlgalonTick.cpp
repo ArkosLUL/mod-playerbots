@@ -208,6 +208,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->finisherLatch = ObjectGuid::Empty;
         state->cofinisherLatch = ObjectGuid::Empty;
         state->pairStar = ObjectGuid::Empty;
+        state->healerFirst = ObjectGuid::Empty;
         state->shadowAuraPaladin = ObjectGuid::Empty;
         return;
     }
@@ -265,6 +266,8 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     state->finishStar = finish ? finish->guid : ObjectGuid::Empty;
     state->finisher = finish ? state->finisherLatch : ObjectGuid::Empty;
     state->cofinisher = finish ? state->cofinisherLatch : ObjectGuid::Empty;
+    AlgalonScanUnit const* healerFirst = HealerFirstStar(*state, group, now);
+    state->healerFirst = healerFirst ? healerFirst->guid : ObjectGuid::Empty;
     StopCastsAtLine(bot, group, *state, window);
 
     if (star && !std::strcmp(window, "under") && state->bulkFrom.IsEmpty() &&

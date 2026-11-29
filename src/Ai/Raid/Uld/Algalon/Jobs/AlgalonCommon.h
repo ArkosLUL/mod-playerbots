@@ -150,6 +150,7 @@ inline constexpr uint32 ULDUAR_ALGALON_EXPLOSION_STACK_MS = 3000;
 inline constexpr uint32 ULDUAR_ALGALON_EXPLOSION_STACK_MAX = 3;
 inline constexpr uint32 ULDUAR_ALGALON_EXPLOSION_CONSUMABLE_HEAL = 3500;
 inline constexpr float ULDUAR_ALGALON_BUTTON_HOLD_PCT = 35.0f;
+inline constexpr uint32 ULDUAR_ALGALON_HEALER_FIRST_LEAD_MS = 6000;
 inline constexpr float ULDUAR_ALGALON_AURA_RANGE = 40.0f;
 inline constexpr uint8 ULDUAR_ALGALON_TANK_HEALERS_10 = 1;
 inline constexpr uint8 ULDUAR_ALGALON_TANK_HEALERS_25 = 2;
