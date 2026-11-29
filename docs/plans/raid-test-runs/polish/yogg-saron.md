@@ -8,11 +8,12 @@ as instance data by the user's decision, so every kill counts as the hard mode c
 `tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; also `--room`, `--pets`, `--rez`,
 `--brain` `before the healer`, `--phases` `front line stepped back to the middle` and `the nova after Sara's`,
 `--threat` `held low Guardians ... as a bot tank's target`, `--burn` `lust`, `--phase3` beacons `a bot tank on a
-dragged mark`, `--novas` `rogues in phase 1`), tests `tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test
-`tools/nativetest/yogg_pile_test.cpp`; rounds 1-52 in `history/yogg-saron.md`. A report's deaths by mechanic count
-voided pulls too. Traces are RaidObs schema v17; pet guids carry tag 2 (`guid >> 32`), guardians and totems 1; a
-pet's `cast` rows are the only sign it attacks; `dmg` rows are damage on the roster only, so who hit a creature reads
-off the bots' snapshot targets (column 7); creature auras are not recorded (a beacon heal reads off its `cast`).
+dragged mark` and `stagers over 5 yd off their spot`, `--novas` `rogues in phase 1`), tests
+`tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test `tools/nativetest/yogg_pile_test.cpp`; rounds 1-53 in
+`history/yogg-saron.md`. A report's deaths by mechanic count voided pulls too. Traces are RaidObs schema v17; pet
+guids carry tag 2 (`guid >> 32`), guardians and totems 1; a pet's `cast` rows are the only sign it attacks; `dmg` rows
+are damage on the roster only, so who hit a creature reads off the bots' snapshot targets (column 7); creature auras
+are not recorded (a beacon heal reads off its `cast`).
 
 **Fight model.**
 
@@ -22,55 +23,52 @@ off the bots' snapshot targets (column 7); creature auras are not recorded (a be
   station. Sara needs ~11 deaths inside 15 yd. A nova gap (6 s after any death), a chain rule, a non-tank AoE hold
   and a free low Guardian taking the focus back (r23) space the novas; since r50 a bot tank leaves a held Guardian.
   A nova takes 75-95% of a melee bar (median landed ~15.6k, tail 22.7-25k); pools under one nova die from full:
-  rogues (19.5-24.7k bars, hits 23.1-23.8k: 22 deaths in windows 80-81, r53), the enhancement shaman 21.4-23.7k
-  (and its Reincarnation onto the stack).
+  rogues (Feint since r53), the enhancement shaman 21.4-23.7k (and its Reincarnation onto the stack).
 - **Handover** (Sara's death to the ring, 18 s). Tanks and melee take the Guardians to the anchor (21.5 yd, bearing
   109°); clouds lose their auras at +4 s (r49).
 - **Phase 2** (275-440 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
   illusion room, then the Brain until Induce Madness. Brain per wave 1-3 ~20%, so four waves end it; a fifth loses
-  the pull. Melee lost in phase 1 shrink the brain team and the platform's stunned damage, so tentacles pile up:
-  windows 80-81's 16 never-crossing pulls lost a median 3 bots before phase 3 (kills 0-1) and opened it on 0.64
-  Crusher and 1.51 Corruptor of health (kills 0.24, 0.77); their roster was gone +103-200 s into phase 3.
+  the pull. Melee lost in phase 1 shrink the brain team and the platform's stunned damage, so tentacles pile up and
+  never-crossing pulls open phase 3 on leftovers.
 - **Phase 3** (Brain at 30%, Yogg set to 30% of 57.2M). With no Thorim no Immortal Guardian (571.5k) dies; one
   spawns every 10 s and goes to the roster's first melee, then on heal threat to a healer at the melee spot unless a
   tank taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack (health / 10, cap 9). Ranged take Guardians
   to 30% (the user's floor), heaviest pile first, lowest health within it, and burn Yogg under 12%; melee put ~58%
   on Yogg, 25-30% on beacon-healed Guardians (the user's choice), 6-8% in gazes. Heroism at the 12% crossing (r51).
-  Shadow Beacon every 45 s (+45, ~91, ~137, ~183) marks 3 Guardians, dragged to lanes; a mark left within 20 yd of
-  the pile at the heal resets it. Most healers are at 1-50% mana by +180 s, B's lowest (no resto druid).
-- **The clock decides the pull** (r39-r53). The fourth beacon is a wall: over windows 80-81's 24 crossing wipes the
-  first tank died +154-212 s into phase 3 whether Yogg crossed 12% at +137 or +188 s. After 12% he falls ~0.20%/s, so
-  kills crossed by +131-174 s, and before it the fall decides: A 0.126%/s, B 0.103, C 0.122 (+10 to +130 s). Before
-  12% melee (72-83k/s) put 64-65% on Yogg and 33-34% on Guardians under a heal; ranged (88-101k/s) ~1% on Yogg,
-  51-56% on Guardians, 32-35% on healed ones, 11-16% on tentacles; healed Guardians the melee hit went from a median
-  5-16% to 41-46% over the heal.
+  Shadow Beacon every 45 s (+45, ~91, ~137, ~183) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark
+  left within 20 yd of the pile at the heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s.
+- **The clock decides the pull** (r39-r54). Kills crossed 12% by +134-180 s, most by +157; after 12% Yogg falls
+  ~0.20%/s, before it 0.11-0.14%/s. Crossing wipes lose the first tank at +157-214 s, mostly in the 20 s after the
+  third or fourth beacon heal; in window 88 11 of 31 wipes had a heal reach 5+ other Guardians first.
 
-**Compositions on r52 (window 80, 314ce38e2, and window 81, 67df0b13c; 60 pulls).** None meets the done rule (kills
-A 12, B 2, C 6 of 20; clean A 8, B 0, C 5).
+**Compositions on r53 (window 88, d4ef8aa94; 60 pulls, two per pool).** None meets the done rule (kills A 14, B 7,
+C 8 of 20; clean A 12, B 6, C 7).
 
 | Design | Kills | 12% by +150.3 s | Crossed late | Never under 12% |
 |---|---|---|---|---|
-| A | 12 | 10, 8 killed | 8, 4 killed | 2 (uld16, 19) |
-| B | 2 | 2, 1 killed | 9, 1 killed | 9 (uld5 ×2, 11 ×2, 23 ×2, 17, 20, 26) |
-| C | 6 | 8, 5 killed | 7, 1 killed | 5 (uld3, 6, 9, 18, 27) |
+| A | 14 | 13, 12 killed | 5, 2 killed | 2 (uld4, uld10) |
+| B | 7 | 5, 5 killed | 10, 2 killed | 5 (uld2 ×2, uld5, uld17, uld23) |
+| C | 8 | 8, 6 killed | 8, 2 killed | 3 (uld6, 9, 12), uld30 a phase 1 wipe |
 
-Kills per 10 pulls over ten builds: A 4-8, B 0-2, C 1-4.5.
+Kills per 10 pulls over eleven builds: A 4-8, B 0-3.5, C 1-4.5.
 
-**Open failures, ranked (windows 80-81).**
+**Open failures, ranked (window 88).**
 
-1. Phase 3's end, the fourth-beacon wall (above): 24 crossing wipes, B and C too slow on Yogg before 12% (Q14).
-2. Early collapse after phase 1 losses: 16 never-crossing pulls (B 9, C 5, A 2); Shadow Nova 67 deaths
-   (`--novas` lists 73: enhancement shamans 31 with Reincarnation repeats, rogues 22, paladins and warriors 6 each).
-3. Never-crossing pulls stuck at 12.5-17.4% (B uld5, 11, 20; C uld3, 6). 4. B's ranged 82k/s over phase 3, A's 100k/s.
+1. Phase 3's end: 20 crossing wipes, Guardian melee 958. Failed drags in it: 19 of 200 beacon heals reached 5+
+   other Guardians, 9 after a gaze in the staging left a stager off its spot (r54). Left: marks on their spots that
+   still failed (6), hunter marks held in the pile by an uncut Drain Life (uld5 10:49, uld19 10:45), stagers late
+   with no gaze (42 of 277), the pile tank retaking a mark after a 3 s taunt from near the pile (uld12 10:28).
+2. Shadow Nova 68 (enhancement shamans 29 with Reincarnation repeats, rogues 12, paladins 11, warriors 10, DKs 9).
+3. Never-crossing pulls 10 (A 2, B 5, C 3): phase 2 leftovers or a fifth portal wave.
 
 Leads (questions if picked): a health-gated nova gap (novas 7 s apart killing a melee each late in phase 1, uld18
 w80 2:04-2:25); hunter shots from inside the pile on a late claim; mark kicks too slow for the hunter's run; a
 chain floor keeping the next Guardian above ~45%; B's bear never battle rezzes (shared druid code); a pile weight
-counting the tank; ranged on a Corruptor in station reach (Q11 (b)).
+counting the tank; ranged on a Corruptor in station reach (Q11 (b)); a dragger keeping threat on its walk to the
+lane.
 
 **Shared code, not Yogg's.** Kings missing on rogues, warriors or DKs in some pulls (first deaths: A rogues 4 of 8,
-B 6 of 16; A warriors with no blessing 4 of 10), paladins still blessing in combat at +25 s. The class rogue `low
-health` Feint never fired in 60 pulls (an instant nova outruns it).
+B 6 of 16; A warriors with no blessing 4 of 10), paladins still blessing in combat at +25 s.
 
 **Fixes in place.**
 
@@ -97,7 +95,10 @@ health` Feint never fired in 60 pulls (an instant nova outruns it).
 - r51 Heroism at the 12% crossing (Q13 (a)): working; kept by the user.
 - r52 a bot tank drops a dragged mark it still targets (`YoggSaronTankLeavesDraggedMark`, `yogg.tankhold` `leave
   mark`): fixed (pulled back by a bot tank 5 → 1 in ~600 marks, `leave mark` in 49 of 60 pulls).
-- r53 a rogue Feints the phase 1 nova (`YoggSaronNovaFeintFor`, `yogg.novadef` `feint`): unread.
+- r53 a rogue Feints the phase 1 nova (`YoggSaronNovaFeintFor`, `yogg.novadef` `feint`): fixed in C (rogue nova
+  deaths 1 in 60 pulls, were 8), working in B (6, was 9), not in A (5, was 5); 59% of the hits under Feint.
+- r54 a stager short of its spot keeps walking through a gaze (`YoggSaronBeaconStageWalking`, `yogg.gaze`
+  `stage`): unread.
 
 **Tried and rejected.**
 
@@ -140,67 +141,63 @@ hard-mode kill (the user). The done rule is unchanged; the Guardian wall is to b
 
 **Open questions.** None.
 
-## Round 53 (2026-11-29, windows 80 and 81 on builds 314ce38e2 and 67df0b13c: round 52, 60 valid pulls)
+## Round 54 (2026-11-30, window 88 on build d4ef8aa94: round 53, 60 valid pulls)
 
-**Data.** Reports `window80-yogg-saron.md` and `window81-yogg-saron.md` (30 pulls each, one per pool). All 60 read
-with `--phase3`, `--burn`, `--rez` and `--novas`. Scratch: phase 3 damage before 12% by target kind (Guardians under
-a heal or not) and the healed Guardians' health over each heal; leftovers against outcome; rogue nova hits against a
-10 s Feint; DBC rows for Feint 48659, Cloak 31224 and Shadow Nova 62714 / 65209.
+**Data.** Reports `window88-yogg-saron-25n-job2.md` and `window88-yogg-saron-25n-job6.md` (30 pulls each, one per
+pool). All 60 read with `--novas`, `--burn` and `--phase3`, job2's with `--phases`, uld4 with `--rez`. Scratch:
+healer mana through phase 3 (job2); beacon drag sequences (taunts, the mark's victim and position) on uld12 and
+uld28; each stager's walk start against the gazes and its gap at the mark, joined per beacon with how many other
+Guardians its heals reached; nova deaths by class.
 
-**Deaths (60 pulls).** Guardian melee 1272, Shadow Nova 67, Lunatic Gaze 64164 15, Death Ray 10, Drain Life 8, Sara's
-Blessing 7, Deafening Roar 6, Squeeze 5, Lunatic Gaze 64168 4, Draining Poison 2, Brain Link 2, Curse of Doom,
-Crush, a script kill and Consecration 1 each.
+**Deaths (60 pulls).** Guardian melee 958, Shadow Nova 68 (State), Dark Volley 14 (job6 uld30, a phase 1 wipe at
+3:14), Lunatic Gaze 64164 11, Drain Life 9, Sara's Blessing 9, Death Ray 7, Crush 5, Guardian of Yogg-Saron melee 5,
+Squeeze 3, Lunatic Gaze 64168 2, Brain Link 2, Curse of Doom, Hand of Sacrifice, Deafening Roar, Draining Poison,
+Consecration and a script kill 1 each.
 
-**Verdict on r52: fixed.** `a bot tank on a dragged mark` 16 of 604 marks (w80 7 of 283, w81 9 of 321; was 23 of
-609), pulled back by it 1 (w80 uld23; was 5). `yogg.tankhold` `leave mark` 93 rows and `leave mark idle` 2, in 49
-of 60 pulls. Guards: the crossing wipes' first tank death after 12% median +25.7 s (was +28); handbacks to a tank
-+0.1 s, a hunter's +1.6-2.3 s. Kills 20 of 60 (A 12, B 2, C 6) against window 78's 25 (13, 3, 9): inside the
-ten-build band, so no regression call.
+**Verdict on r53: fixed in C, working in B, not in A.** `--novas` `rogues in phase 1`: 798 of 1343 rogue nova hits
+under Feint, 12 deaths (A 5, B 6, C 1), 3 of them under Feint; windows 80-81 had 22 in 60 (A 5, B 9, C 8).
+`yogg.novadef` `feint` 3-7 a pull, Cloak 1-4. Guards: all nova deaths 68 against 67 in 60; never-crossing pulls B 5,
+C 3 of 20 (were 9 and 5); kills 29 of 60 (A 14, B 7, C 8) against 20 (12, 2, 6), no regression call either way.
 
-**Stop rules.** Not polished (table in State). Not stuck: the wall is a question, and the rogue nova is a new pick.
+**Stop rules.** Not polished (kills A 14, B 7, C 8 of 20). Not stuck: phase 3's end was picked in r52 (a bug, fixed)
+and r53 (Q14, answered); this round picks a different bug inside it, which the Q14 answer leaves to solve.
 
-**Picked: phase 3's end, a plan change (Q14).** Crossing wipes lose their first tank at +154-212 s into phase 3
-whatever the crossing (+137 to +188 s), so Yogg must cross by ~+150 s, which needs ≥0.13%/s before 12%. B falls
-0.103, C 0.122, A 0.126. The damage goes where the user's rules send it (State: ranged to the 30% floor and the
-heaviest pile, melee on healed Guardians); no bot is off its intent there, so no bug fix closes B's 25%.
+**Picked: failed beacon drags, a bug.** 19 of 200 beacon heals reached 5+ other Guardians, taking the pile from
+0-20% to 30-50% in 6 s; 11 of 31 wipes had one first (job2 uld5's, 8 Guardians, killed a tank +10.3 s; uld28's, 11,
+one +18.7 s, wipe at Yogg 11.5%). 9 of the 19 followed a Lunatic Gaze in the 5 s staging lead that left a stager
+over 5 yd off its spot (job2 uld5 10:39, uld12 10:28, uld23 11:15, uld28 10:40, uld27 9:50 and 11:21, uld25 11:12;
+job6 uld13 10:37, uld24 10:40), 6 had every stager on its spot, 4 a stager off with no gaze.
 
-**Q14 for the user.** Freya-only Yogg has stayed at A 4-8, B 0-2, C 1-4.5 kills per 10 for ten builds, and the
-phase 3 wall above is why: nothing kills an Immortal Guardian without Thorim, so the pile grows until the fourth
-Shadow Beacon kills the tanks around +154-212 s, and only A makes Yogg fast enough. Which plan?
+Root cause: `YoggSaronLunaticGazeAction`'s `away` branch (`YoggSaronActions.cpp:1404-1409`) turns every bot not
+dragging, moving or not, and claims the tick; `Unit::SetFacingTo` lays its own spline, which ends a walk
+([pitfalls](../../../engine/pitfalls.md#arc-and-geometry-defaults)). Only draggers were exempt (`:1381`). uld26
+(603_55) Uleban: stage walk south at 10:36.93 (~8 yd/s), gaze `away` 10:37.99, stood at (1995.7, −31.9) from
+10:38.18 to 10:42.0, 10.8 yd short when the mark landed at 10:42.2. With a gaze up the walk began a median 2.1 s
+(job2) and 1.6 s (job6) after the pick, 75 of 129 over 1.5 s, against 0.1 s without (0 of 417). `--phase3`: stagers
+over 5 yd off at the mark 132 of 320 with a gaze in the staging, 42 of 277 without. Beacons with a stager off: 105,
+13 of them reaching 5+ others (12%); with none off: 95, 6 (6%). A late stager loses the mark two ways:
 
-- (a) **Free Thorim as well** (DC `uld-yogg` keeper mask Freya + Thorim). Titanic Storm kills each Guardian that
-  reaches Weakened every 2 s against one spawn per 10 s, so the pile stops growing and the wall goes; Thorim also
-  adds 20% health and 10% damage. The strategy's Thorim paths key on his own bit (`YoggThorimKeeperActive`: the
-  10% rule, no drags), so they run as written. Cost: a lighter hard mode (two Keepers instead of one) and a
-  mod-dungeon-clear change.
-- (b) **Keep Freya only and lower Yogg's done rule**, e.g. 5 of 10 per composition, or close Yogg at this plateau.
-- (c) **Keep Freya only and keep the melee on Yogg through beacon heals** (the r3 leave-alone, declined then). About
-  25k/s more on Yogg, B's fall to ~0.14%/s; the healed Guardians would end each heal ~30 points higher on the tanks.
-- Recommended: (a). It is the only one that removes the wall rather than racing it; (c) trades tank deaths for
-  Yogg damage with no evidence which wins, and (b) stops polishing B and C.
+- It taunts from inside the pile and a 70-80% mark one-shots it: uld28 (603_56) Uledal 10:41.10, 32.8k from full,
+  20.4 yd off north; Uledan 10:45.94, 34.9k at the melee spot; the two bot tanks then took the loose mark, six
+  taunts in all, and its heal landed 4.0 yd from the melee spot.
+- Its walk from near the pile outlasts the 3 s taunt and the pile tank's threat takes the mark back: uld12
+  (603_39) Uldgai 22.7 yd off, mark 2432 back on the bear at 10:31.39 and 10:34.44, the heal 15.5 yd from the melee
+  spot on 6 others.
 
-**Picked second, independent and small: rogues never Feint the nova.** 22 rogue phase 1 nova deaths (A 5, B 9,
-C 8) in 1214 rogue nova hits, none under Feint; no rogue cast Feint in 60 pulls (`yogg.novadef` picked Cloak 119
-times). Each death was one nova on a 19.5-24.7k bar (hits 23.1-23.8k, 30.9-47.9k under Fervor or a chain), and half
-the hit leaves all 20 overkill-counted ones standing; a Feint every 10 s at the first ready nova covers 792 of 1214
-hits and 17 of 20 lethal ones. Cause: `NextMagicDefensive`'s table (`RaidTankDefensive.cpp:59-74`) gives a rogue
-only Cloak (90 s), and the class `low health` Feint comes after an instant nova. Feint 48659 is aura 229, −50% on
-every school for 6 s, 10 s cooldown, 20 energy, at an enemy in melee range; `Spell.cpp:8761` applies
-`CalculateAOEDamageReduction` to the nova's area effect.
+**Fix.** `YoggSaronBeaconStageWalking` (`YoggSaronBeacon.cpp`): a bot with a stage spot, over the 3 yd arrival radius
+from it. The gaze action leaves its tick free like a dragger's (`yogg.gaze` `stage`, turned away only while
+standing). Cost: a north or south stage walk faces Yogg, up to three 64164 ticks (5.7k and 4 Sanity each).
+Yogg-only; stagers exist only without Thorim (`RAID_MODE(1, 3)`, so 10 and 25 alike), and only bots are picked, so
+a player in the raid changes nothing. Reader: `--phase3` `stagers over 5 yd off their spot at the mark`
+(`stage_gaze_split`, test `test_stage_gaze_split_counts_a_gaze_overlapping_the_staging_window_only`). Boss doc:
+the gaze branch list (`stage`) and the staging bullet.
 
-**Fix.** `YoggSaronNovaFeintFor` (`YoggSaronNova.cpp`): a rogue bot with a nova due, Feint known, ready, paid for and
-lasting the need, at its victim or a low Guardian in melee range, never over a running Cloak. `yogg-saron nova
-defensive` casts it while half the hit leaves the bot standing, else the table's button (Cloak), else Feint anyway,
-and stands down while a Feint already covers that case; the external gate counts a ready or running Feint as the
-rogue's own 50%. Yogg-only; phase 1 Guardians only, so the same at 10 and 25 and any Keeper count; a human rogue
-is untouched. Reader: `--novas` `rogues in phase 1` and Feint in `ladder rows a bot cast` (`feint_hits`, test
-`test_feint_hits_counts_hits_and_deaths_inside_a_feint_span_only`). Docs: the boss doc's ladder (Feint) and burn
-(the wall) paragraphs, and its trace notes.
+**Next window.** `stagers over 5 yd off ... with a gaze` near the without share (was 132 of 320 against 42 of 277);
+`yogg.gaze` `stage` rows; heals reaching 5+ other Guardians under 19 per ~200 beacons, the 9 gaze cases gone. The
+6 on-spot failures stay (another cause). Guards: Lunatic Gaze 64164 deaths no higher than 11 per 60, no stager
+Insane, `draggers killed before the heal` no higher.
 
-**Next window.** `--novas` `rogues in phase 1`: deaths near 0 (was 22 in 60 pulls), most hits under Feint,
-`yogg.novadef` `feint` rows. Guards: Cloak picks no higher than 119, nova deaths under 67, deaths before phase 3
-down; never-crossing pulls fewer than B 9, C 5 of 20 if the rogues were what started those collapses.
-
-**Seen, not picked.** Enhancement shamans 31 of the 73 listed nova deaths, Reincarnation repeats included (left
-alone by choice). B's ranged deal 82k/s over phase 3 against A's 100k/s. Melee damage before 12% on Guardians not
-under a heal: 2%.
+**Seen, not picked.** Hunter marks held in the pile by an uncut Drain Life (job2 uld5 10:49, Uldvaj's mark at 13.2
+yd, 8 others; uld19 10:45, 3.1 s uncut, 7). Stagers late with no gaze (42 of 277, some 20-54 yd off). Drain Life
+full channels with a ready kicker: 14 in job2 uld26, 0-3 elsewhere. Healer mana at +180 s a mean 5-52% per pull
+(job2), no clean split between kills and wipes. Rogue deaths under Feint: 3 (a 50% cut still short).

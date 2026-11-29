@@ -4040,3 +4040,68 @@ death after 12% (+28 s) no worse.
 shamans were 19 of the 48 nova deaths. Hunter shots from inside the pile on a late claim (uld24 7:51.2, from 10 yd,
 Deterrence then held the mark 4.6 yd off the hunter at the pile). Melee damage outside gazes on Guardians that were
 not beacon-healed: 1-2%.
+
+## Round 53 (2026-11-29, windows 80 and 81 on builds 314ce38e2 and 67df0b13c: round 52, 60 valid pulls)
+
+**Data.** Reports `window80-yogg-saron.md` and `window81-yogg-saron.md` (30 pulls each, one per pool). All 60 read
+with `--phase3`, `--burn`, `--rez` and `--novas`. Scratch: phase 3 damage before 12% by target kind (Guardians under
+a heal or not) and the healed Guardians' health over each heal; leftovers against outcome; rogue nova hits against a
+10 s Feint; DBC rows for Feint 48659, Cloak 31224 and Shadow Nova 62714 / 65209.
+
+**Deaths (60 pulls).** Guardian melee 1272, Shadow Nova 67, Lunatic Gaze 64164 15, Death Ray 10, Drain Life 8, Sara's
+Blessing 7, Deafening Roar 6, Squeeze 5, Lunatic Gaze 64168 4, Draining Poison 2, Brain Link 2, Curse of Doom,
+Crush, a script kill and Consecration 1 each.
+
+**Verdict on r52: fixed.** `a bot tank on a dragged mark` 16 of 604 marks (w80 7 of 283, w81 9 of 321; was 23 of
+609), pulled back by it 1 (w80 uld23; was 5). `yogg.tankhold` `leave mark` 93 rows and `leave mark idle` 2, in 49
+of 60 pulls. Guards: the crossing wipes' first tank death after 12% median +25.7 s (was +28); handbacks to a tank
++0.1 s, a hunter's +1.6-2.3 s. Kills 20 of 60 (A 12, B 2, C 6) against window 78's 25 (13, 3, 9): inside the
+ten-build band, so no regression call.
+
+**Stop rules.** Not polished (table in State). Not stuck: the wall is a question, and the rogue nova is a new pick.
+
+**Picked: phase 3's end, a plan change (Q14).** Crossing wipes lose their first tank at +154-212 s into phase 3
+whatever the crossing (+137 to +188 s), so Yogg must cross by ~+150 s, which needs ≥0.13%/s before 12%. B falls
+0.103, C 0.122, A 0.126. The damage goes where the user's rules send it (State: ranged to the 30% floor and the
+heaviest pile, melee on healed Guardians); no bot is off its intent there, so no bug fix closes B's 25%.
+
+**Q14 for the user.** Freya-only Yogg has stayed at A 4-8, B 0-2, C 1-4.5 kills per 10 for ten builds, and the
+phase 3 wall above is why: nothing kills an Immortal Guardian without Thorim, so the pile grows until the fourth
+Shadow Beacon kills the tanks around +154-212 s, and only A makes Yogg fast enough. Which plan?
+
+- (a) **Free Thorim as well** (DC `uld-yogg` keeper mask Freya + Thorim). Titanic Storm kills each Guardian that
+  reaches Weakened every 2 s against one spawn per 10 s, so the pile stops growing and the wall goes; Thorim also
+  adds 20% health and 10% damage. The strategy's Thorim paths key on his own bit (`YoggThorimKeeperActive`: the
+  10% rule, no drags), so they run as written. Cost: a lighter hard mode (two Keepers instead of one) and a
+  mod-dungeon-clear change.
+- (b) **Keep Freya only and lower Yogg's done rule**, e.g. 5 of 10 per composition, or close Yogg at this plateau.
+- (c) **Keep Freya only and keep the melee on Yogg through beacon heals** (the r3 leave-alone, declined then). About
+  25k/s more on Yogg, B's fall to ~0.14%/s; the healed Guardians would end each heal ~30 points higher on the tanks.
+- Recommended: (a). It is the only one that removes the wall rather than racing it; (c) trades tank deaths for
+  Yogg damage with no evidence which wins, and (b) stops polishing B and C.
+
+**Picked second, independent and small: rogues never Feint the nova.** 22 rogue phase 1 nova deaths (A 5, B 9,
+C 8) in 1214 rogue nova hits, none under Feint; no rogue cast Feint in 60 pulls (`yogg.novadef` picked Cloak 119
+times). Each death was one nova on a 19.5-24.7k bar (hits 23.1-23.8k, 30.9-47.9k under Fervor or a chain), and half
+the hit leaves all 20 overkill-counted ones standing; a Feint every 10 s at the first ready nova covers 792 of 1214
+hits and 17 of 20 lethal ones. Cause: `NextMagicDefensive`'s table (`RaidTankDefensive.cpp:59-74`) gives a rogue
+only Cloak (90 s), and the class `low health` Feint comes after an instant nova. Feint 48659 is aura 229, −50% on
+every school for 6 s, 10 s cooldown, 20 energy, at an enemy in melee range; `Spell.cpp:8761` applies
+`CalculateAOEDamageReduction` to the nova's area effect.
+
+**Fix.** `YoggSaronNovaFeintFor` (`YoggSaronNova.cpp`): a rogue bot with a nova due, Feint known, ready, paid for and
+lasting the need, at its victim or a low Guardian in melee range, never over a running Cloak. `yogg-saron nova
+defensive` casts it while half the hit leaves the bot standing, else the table's button (Cloak), else Feint anyway,
+and stands down while a Feint already covers that case; the external gate counts a ready or running Feint as the
+rogue's own 50%. Yogg-only; phase 1 Guardians only, so the same at 10 and 25 and any Keeper count; a human rogue
+is untouched. Reader: `--novas` `rogues in phase 1` and Feint in `ladder rows a bot cast` (`feint_hits`, test
+`test_feint_hits_counts_hits_and_deaths_inside_a_feint_span_only`). Docs: the boss doc's ladder (Feint) and burn
+(the wall) paragraphs, and its trace notes.
+
+**Next window.** `--novas` `rogues in phase 1`: deaths near 0 (was 22 in 60 pulls), most hits under Feint,
+`yogg.novadef` `feint` rows. Guards: Cloak picks no higher than 119, nova deaths under 67, deaths before phase 3
+down; never-crossing pulls fewer than B 9, C 5 of 20 if the rogues were what started those collapses.
+
+**Seen, not picked.** Enhancement shamans 31 of the 73 listed nova deaths, Reincarnation repeats included (left
+alone by choice). B's ranged deal 82k/s over phase 3 against A's 100k/s. Melee damage before 12% on Guardians not
+under a heal: 2%.
