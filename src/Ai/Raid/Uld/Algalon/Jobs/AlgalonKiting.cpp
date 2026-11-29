@@ -176,11 +176,23 @@ std::vector<Position> HeldPositions(AlgalonEncounterState const& state, Player* 
     return held;
 }
 
+bool HeldLineNear(Position const& from, std::vector<Position> const& points, float x, float y, float clearance)
+{
+    return std::any_of(points.begin(), points.end(),
+                       [&](Position const& point)
+                       {
+                           float const toward =
+                               (point.GetPositionX() - from.GetPositionX()) * (x - from.GetPositionX()) +
+                               (point.GetPositionY() - from.GetPositionY()) * (y - from.GetPositionY());
+                           return toward > 0.0f && SegmentDistance(from, x, y, point) < clearance;
+                       });
+}
+
 bool HeldLinesClear(std::vector<Position> const& held, std::vector<Position> const& points, float x, float y,
                     float clearance)
 {
     return std::none_of(held.begin(), held.end(), [&](Position const& from)
-                        { return LineNearPoints(points, from, x, y, clearance); });
+                        { return HeldLineNear(from, points, x, y, clearance); });
 }
 
 bool HandlerSpotClear(AlgalonEncounterState const& state, std::vector<Position> const& points, Unit const* boss,

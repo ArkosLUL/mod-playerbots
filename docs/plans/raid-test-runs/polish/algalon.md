@@ -181,7 +181,8 @@ constellation from a `side` spot whose line cleared the hole by 8.7 yd; at 1:40.
 they flew straight over it (eaten 1:43.757, the second, by then on swap tank Ulebaa, 1:48.071). `urgent` killed
 the next star at 1:54.702 on 20 under the line (3 dead); Big Bang 1's only hole lay 47-73 yd from 15 bots, all
 three tanks hit, 5 dead to the void's DoT, the tanks dead by 3:08, a wipe. Same line, 3.0-5.8 yd for 3-5 s
-before each eat, in uld7 (`taunt`, `stage`), uld8 (`gather`), uld13 (`wait`), uld28 (`kept`), uld30 (`taunt`).
+before each eat, in uld7 (`taunt`, `stage`), uld8 (`gather`), uld13 (`wait`), uld30 (`taunt`); uld28's (`kept`)
+hole spawned on the lines 1 s before the eat, beyond any fix.
 Root cause (window build): the handler's guards look only at the moment of a taunt (`TauntLine`,
 `AlgalonKiting.cpp:240`, the loose one's line) and at its own distance from a raid hole (`KeepSpot`, :166, 12 yd);
 `HandlerConstellation` (:316) otherwise returns no constellation on `kept`, so `IsAlgalonRaidPositionDue` walks it
@@ -193,8 +194,10 @@ constellation's straight line to the handler passes within 7.5 yd of a raid shel
 holes, `urgent`'s star), and every keep spot must clear every held line by 9.5 yd; that case (`line`) runs ahead
 of taunting a loose one or kiting. `TauntLine`'s `side` spots must clear every held line, and `KiteHoleFits`
 refuses a kite hole whose stage leg (from the held ones' centre) or cross leg, or for `behind` the loose one's
-line, passes within 7.5 yd of one. 10 and 25 alike (the 10-man handler is the swap tank not holding him); the
-handler is always a bot, so a human changes nothing. Reader: `--holes` counts the eats on the handler's own;
+line, passes within 7.5 yd of one. A held line leading away from a point never counts (review): uld26's
+eater sat 9.1 yd off the hole at 1:40.5, so no spot could clear it by 9.5 and `line` gave up for both. 10 and
+25 alike (the 10-man handler is the swap tank not holding him); the handler is always a bot, so a human changes
+nothing. Reader: `--holes` counts the eats on the handler's own;
 `line` joins the kite stages; test extended. Doc: `docs/raids/ulduar/algalon.md` "Nothing it pulls crosses the
 raid's holes", the probe list, `--holes`.
 

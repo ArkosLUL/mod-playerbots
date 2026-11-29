@@ -514,8 +514,10 @@ alone. Holding any with no spare hole to kite into, or gathering, it walks 14 yd
 hole, 21 of 38 lost in window 67 and 7 of 28 in window 68 (Big Bang 1's only one in uld26, a wipe), with the
 handler on `taunt`, `side`, `kept`, `gather` or a kite stage. So a low held one's line to it passing within
 7.5 yd of them first sends it, ahead of any taunt or kite, to the nearest spot 14 yd off them clearing every
-such line by 9.5 yd (`line`). Every such line to a `side` spot must clear them too, and so must a kite
-hole's stage and cross legs (for `behind`, the loose one's line to the far spot).
+such line by 9.5 yd (`line`). A line leading one away from them never counts, so one already within 9.5 yd
+(uld26's eater, at 9.1) is led straight off instead of leaving no spot. Every such line to a `side` spot
+must clear them too, and so must a kite hole's stage and cross legs (for `behind`, the loose one's line to
+the far spot).
 
 **The swap tank not holding him is a second taunter** while the handler is a third tank: one diving on a
 healer ate the raid's last near hole before a cast (20 dead). In the 30 s before each Big Bang it taunts
