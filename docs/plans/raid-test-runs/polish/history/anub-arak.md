@@ -1479,3 +1479,63 @@ normal keep the kite either way.
 
 **Next window should show.** Same code: a second build of r18, its marks as
 above; `--scarabs` near the same split.
+
+## Round 20 (build 1c6935688, window 68, changed)
+
+**Data.** `window68-anub-arak.md` (30 valid pulls, r18's code); window 69 pulls
+r18's second build and its report is not ready. Round 19's reads stand
+(history); `--scarabs` rerun on toc30 `649_57_anub-arak_1795937063` only to
+check the reader.
+
+**Deaths.** As r19: 875 in 30, burrower melee 537, his melee 154, Penetrating
+Cold 80, Leeching Swarm 36, Mandibles 29 (15 pulls, first a median 4:42; 22
+before phase 3), Freezing Slash 16, Shadow Strike 14, Impale 9.
+
+**Stop rules.** Not polished (kills A 3, B 0, C 0 of 10). Not stuck: Mandibles
+picked r19 (question) and now; a third pick with it still present stops it.
+
+**Previous fix.** r19 changed no code; r18's verdict (works) stands.
+
+**Picked: Mandibles in the submerge, built as Q13 (a).** Root cause (r19): the
+kite (`ScarabKiteStep`, `AnubarakStands.cpp:139`) steps its victim away from
+the scarab, so one arriving from the rim walks it off the gather; gathered
+melee took only a scarab within 10 yd of themselves (DPS branch 2) and never
+stepped to one (`anubarak gather hold` blocks `reach melee`,
+`AnubarakDefinition.cpp:233`). Window 68: 1,831 submerge stacks, 932 on kite
+walks, 1,040 10+ yd off the gather; gathered melee 6,818 of 16,608
+scarab-target seconds out of reach.
+
+**Change.**
+
+- `GetAnubarakScarabKite` (`AnubarakStands.cpp:681`): a gathered victim
+  (`AnubarakGathers` plus `GatherCentre`: heroic, he is down) never kites,
+  `anub.scarabkite` `stand` within 10 yd of R, else `gather`, leaving it to the
+  RAID+0.5 gather node. Determination `hold` and the `none` cases come first, as
+  before.
+- `AnubarakScarabVictimStands` (`:775`): a non-tank gathered bot within 10 yd of
+  R with a scarab on it takes no gather walk off its slot (`anub.gather`
+  `stand`); farther out the gather walk takes it to its slot.
+- `GetAnubarakGatherScarab` (`:736`): a gathered melee DPS bot whose target is a
+  scarab within 10 yd of R stays in its reach (`scarab` when over 6 yd off its
+  slot), else steps to 1.5 yd inside `GetMeleeRange`, refused on the spike's
+  danger or path or within 8.5 yd of a patch (then the plain gather).
+  `AnubarakGatherAction` walks it (`reach`), re-aimed past 3 yd.
+- DPS branch 2 (`GatheredMeleeScarab`, `AnubarakTargets.cpp:109`): the nearest
+  scarab in melee reach or within 10 yd of R.
+- `ANUBARAK_GATHER_SCARAB_REACH` 10 (`AnubarakCommon.h`).
+- Reader `--scarabs`: `reach` and `scarab` count as gathered melee, the
+  walking-in seconds print; `GATHER_SCARAB_YD` reads the new constant; test
+  `GatheredMeleeSteppingToAScarab`.
+- Boss doc: node rows, gather, branch 2, Scarabs (user call), Known gaps, trace
+  table.
+
+No shared code. Normal, phase 1 and phase 3 run as before (`GatherCentre`
+needs heroic with him down); a real player only changes who stands.
+
+**Next window should show (r20's build).** `--scarabs`: submerge stacks on a
+kite walk near 0 (932 of 1,831), stacks 10+ yd off the gather well under 1,040,
+gathered melee out-of-reach time under 41% with `reach` seconds present, more
+scarab lives mostly near the gather and shorter; Mandibles deaths (29, 22
+before phase 3) and raid Mandibles (1.42M a pull) down in every composition.
+Costs to watch: standing stacks within 10 yd (3-5 a victim expected), healer
+Mandibles deaths, melee Impale deaths in the submerge.
