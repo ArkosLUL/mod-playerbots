@@ -63,6 +63,7 @@ struct ThorimMine
     uint32 novaBreakLandedMs = 0;
     uint32 slowDispelLitMs = 0;
     uint32 smashBreakMs = 0;
+    uint32 lateHoldOpened = 0;
 };
 
 struct ThorimEncounterState
@@ -146,6 +147,16 @@ struct ThorimEncounterState
     uint32 unbalancingStrikeMs = 0;
     uint32 strikeScanMs = 0;
 
+    ObjectGuid holdTank;
+    uint32 holdSerial = 0;
+    uint32 holdSinceMs = 0;
+    bool holdLate = false;
+    bool holdPair = false;
+    uint32 holdScanMs = 0;
+    RaidObs::ObsValue<ObjectGuid> holdExternalCaster{"thorim.external"};
+    uint8 holdExternal = 0;
+    uint32 holdExternalDone = 0;
+
     RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
 
     Position sifSpot;
@@ -209,6 +220,8 @@ void ThorimNotePetOrder(Player* bot, Unit* pet);
 uint32 ThorimTrackPetUnreachable(Player* bot, Unit* pet, bool flagged);
 void ThorimNotePetUnreachRecall(Player* bot, Unit* mob);
 void ThorimNoteSlowDispel(Player* healer, Player* walker);
+void ThorimNoteLateHoldOpened(Player* tank);
+void ThorimNoteLateHoldExternal(Player* healer);
 
 bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimFollowMasterRestoreDue(Player* bot);

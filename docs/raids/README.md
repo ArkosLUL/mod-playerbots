@@ -421,7 +421,8 @@ A human tank has no trigger to fire, so where a boss times a bot tank's defensiv
 human instead: `CallHumanTankDefensive` (`RaidHumanTankCall.h`), on Thorim phase 2, Yogg-Saron phases 1
 and 3 and Algalon. Calls key on who the boss or Guardians are hitting, never on role: `IsTank` reads a
 human Death Knight as a tank only in Blood. The button comes from `ReadyTankDefensiveSpell`, the same
-table bots use. No call while one of his buttons runs, or within 6 s of the last.
+table bots use; Thorim's late-hold call names what a bot taker would open on. No call while one of his
+buttons runs, or within 6 s of the last.
 
 Each call is two whispers from a group bot, to him only:
 

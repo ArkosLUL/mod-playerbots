@@ -9,6 +9,7 @@
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
+#include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimPets.h"
 #include "ThorimState.h"
@@ -112,6 +113,14 @@ bool ThorimPersonalDefensiveTrigger::IsActive()
     RaidPredictedHit hit;
     return static_cast<bool>(GetRaidPersonalDefensive(
         botAI, ULDUAR_THORIM_DEFENSIVE_SCOPE, GetThorimLightningChargeHit(botAI, hit) ? &hit : nullptr));
+}
+
+bool ThorimLateHoldCooldownTrigger::IsActive() { return !ThorimLateHoldCooldowns(botAI, bot).empty(); }
+
+bool ThorimLateHoldExternalTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return ThorimLateHoldExternalTarget(botAI, bot, spell) != nullptr;
 }
 
 bool ThorimSifBlizzardTrigger::IsActive() { return IsThorimSifBlizzardDue(botAI, bot); }

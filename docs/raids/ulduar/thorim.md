@@ -1079,6 +1079,39 @@ tank took its destinations from 1 distinct point to 10 and towed the ring into i
 slot gap p10 60° → 10°), and Chain Lightning's worst cast from 6 victims for 119,057 to 8 for
 **190,060**, whose 69,788 top hit killed two melee.
 
+### Late holds
+
+**From 8 Lightning Charge stacks each new holder opens on its longest survival cooldown and takes one
+healer external** (the user's call). On class triggers alone a long cooldown was up at 2 of the 73 first
+tank deaths in [Known gaps](#known-gaps): bears spent Survival Instincts at p50 +73 s, warriors Shield
+Wall at +102 s, and Pain Suppression reached a tank only at 10% or less (`PartyMemberToProtect`, shared).
+
+A hold starts when his victim turns to a different tank (`ThorimTickLateHolds`; a flick onto a pet or a
+non-tank starts none) and is late with 8+ stacks of 62279 on him at the take: the 8th lands ~+121 s, so
+the +126 s strike's swap is the first and the +106 s one (6-7 stacks) is not. A strike that misses leaves
+one 40 s hold.
+
+- **The taker** casts, in the hold's first 5 s, the first ready of Survival Instincts, Shield Wall, Last
+  Stand, Divine Protection, Icebound Fortitude, Vampiric Blood (`thorim late hold cooldown action`),
+  trying the next when a cast fails (runes, runic power); `thorim.holdcd` reads the pick, `none` or `idle`.
+- **The external**: the tick elects the first of Pain Suppression, Guardian Spirit, Hand of Sacrifice, Lay
+  on Hands a bot healer can put on the holder (known, off cooldown, paid, in range and sight), lowest guid,
+  kept while it still can (`thorim.external`); one per hold (`thorim late hold external action`). It goes
+  2 s or more into the hold, once the holder's own cooldown has under 1 s left or the predicted next
+  strike is within the external's duration, so the pair covers the hold end to end instead of stacking on
+  its first 12 s: window 86's late first tank deaths fell 5, 9, 8, 6 and 5 over its five 4 s steps. Under
+  40% it goes at once, and Lay on Hands, a heal the size of the paladin's health, only then; Forbearance
+  blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own cooldown is
+  [called](#known-gaps).
+- **The hold-back**: while two tanks live in phase 2, `thorim late hold cooldown hold` (Tank, those six)
+  and `thorim late hold external hold` (Heal: `pain suppression`, `pain suppression on party`, `guardian
+  spirit on party`, `hand of sacrifice on party`, `lay on hands`, `lay on hands on party`) keep the class
+  nodes off them, so all are in hand at +126 s; phase 1 spent the six 3 times in 64 pulls. It costs
+  non-tank saves: window 86 spent 67 of the four on non-tanks before +120 s in 64 pulls. With one tank left
+  no swap is ahead, and the class triggers spend them again. Other roles' Hands and Lay on Hands stay free.
+
+Both rows sit at `ACTION_RAID + 4`, over the dodges, which instant casts don't stop.
+
 ## The Charge Orb field is a 32.3 yd circle, not a 35 yd sphere
 
 `EVENT_THORIM_CHARGE_ORB` fires 14 s into phase 1 and repeats every 16 s, casting **Charge Orb 62016**
@@ -1490,18 +1523,15 @@ The cleanest, all 19 DPS alive to +120 s and every strike swapped in 0.1-0.3 s, 
 when the first tank fell at +134.9 s: a kill by then needs ~0.74 %/s, about 1.5x.
 
 **A human tank holding him in phase 2 is called**
-([calls to human tanks](../README.md#calls-to-human-tanks)): once per hold turn from 6 Lightning Charge
-stacks (62279 on Thorim, ~95 s in, swings about doubled), and under 50% at any stack count, never while
-he carries Unbalancing Strike (a bot takes him next). A bot's hold counts as a turn too, so a human
-taking him back after a bot starts a new one. Bot tanks have no timed rule here, only their class
-triggers, by the user's choice.
+([calls to human tanks](../README.md#calls-to-human-tanks)): once per hold turn in a
+[late hold](#late-holds)'s first 5 s, for the cooldown a bot taker would open on, and under 50% at any
+stack count for his weakest ready one, never while he carries Unbalancing Strike (a bot takes him next). A
+bot's hold counts as a turn too, so a human taking him back after a bot starts a new one.
 
-**So the tanks die to a spike with no long cooldown up.** Over 83 ilvl 226 hard-mode pulls, the 73 first
-tank deaths took p50 59-63k in their last 3 s against 46-47k health (his melee 72-77%, the strike 9-12%),
-while intake and healing ran level until then; Survival Instincts, Shield Wall, Pain Suppression or
-Guardian Spirit was up at 2. Bears spend Survival Instincts at p50 +73 s, warriors Shield Wall at +102 s,
-and Pain Suppression reaches a tank only at 10% health or less (`PartyMemberToProtect`, shared). The
-bear dies first in 41 of 51 bear pulls, the DK in 20 of 22 paladin-and-DK pulls.
+**So the tanks die to a spike, not a drain.** Over 83 ilvl 226 hard-mode pulls, the 73 first tank deaths
+took p50 59-63k in their last 3 s against 46-47k health (his melee 72-77%, the strike 9-12%), while intake
+and healing ran level until then; the [late holds](#late-holds) answer it. The bear dies first in 41 of 51
+bear pulls, the DK in 20 of 22 paladin-and-DK pulls.
 
 **Chain Lightning is a hop-count problem.** 64390 carries `EffectChainAmplitude` **1.5**, so the
 multipliers are 1, 1.5, 2.25, 3.4, 5.1, 7.6, 11.4, 17.1 on a 4625-5375 base: hops 1-4 are noise, hop 5
@@ -1763,7 +1793,8 @@ back for the chain), `thorim.novabreak` (a camp cast broken for it), `thorim.rin
 held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step held for Chain Lightning),
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
 first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
-`thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
+`thorim.swaphold` (a strike swap held for the taker's health), `thorim.holdcd` (a late taker's opening
+pick), `thorim.external` (the healer elected for a late hold's external), `raid.guardiantaunt`
 (a guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
 `thorim.giantunreach` (whom the Rune Giant's cannot-reach flag names), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
@@ -1773,7 +1804,7 @@ nobody:
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
 - `--phase2`: what the tank spots are judged on. Chain Lightning casts, hits on the tanks and each ring
   slot, tank-to-ring hops and deaths; tank deaths; the `--strikes` totals on tanks from +85 s; the `--takes`
-  swap and pickup counts under 50% with the swaps held; healer mana
+  swap and pickup counts under 50% with the swaps held; the `--lateholds` totals; healer mana
   at +0/60/120/180 s and, to the first tank death, the tanks' intake against their healing and absorbs; the
   `--holderheals` counts with the holder under 50%; his
   cannot-reach spans, the time they named
@@ -1879,6 +1910,12 @@ nobody:
   row up to 1 s before) or class taunt, the taker's health and time since its own death, the holder and his
   Unbalancing Strike's age, how long the taker lived; then swaps, pickups and class taunts under 50% with
   those takers dead within 3 s, takes within 10 s of the taker's death, and the `thorim.swaphold` holds.
+- `--lateholds`: each change of his victim to another tank (snapshots) at 8+ of his 62279 casts: the
+  taker's health, its first of the six cooldowns from 0.5 s before to 5 s after, the first of the four
+  externals on it before the next take (else the `thorim.external` healer elected then), its death in the
+  hold; then totals, the `thorim.holdcd` openings with `none` ready, and the six by tanks and the four by
+  healers (with the target's role) spent in phase 2 outside the late holds. Old traces read all but the
+  probes.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
