@@ -26,6 +26,12 @@ bool ThorimGauntletLeverTrigger::IsActive() { return IsThorimLeverDue(botAI, bot
 
 bool ThorimGauntletLeadTrigger::IsActive() { return IsThorimGauntletLeadDue(botAI, bot); }
 
+bool ThorimGiantSightTrigger::IsActive()
+{
+    Position step;
+    return ThorimGiantSightStep(botAI, bot, step);
+}
+
 bool ThorimBalconyAdvanceTrigger::IsActive() { return IsThorimBalconyAdvanceDue(botAI, bot); }
 
 bool ThorimArenaPositioningTrigger::IsActive() { return IsThorimArenaWalkDue(botAI, bot); }

@@ -4433,3 +4433,50 @@ first tank to it at +136 s); R48's exit bridge (uld10, once); Volley 9 before th
 **Questions:** none new; R48 Q1 is still with the user.
 
 **Shared code touched:** none (Thorim ring job and the boss doc).
+
+## Round 51 (no new window: the user's R48 Q1 built on window 76's data; R50 merged, not pulled)
+
+**Data:** `window76-thorim-25n-job1.md` (session scratchpad `window76/window76/`; build `dae5037c9` with R48 and
+R49), already read in R50; its 27 hard-mode traces through the new `--slowdispel` for a baseline; scratch in the
+session scratchpad `thorim_r51/` (each trace's `--slowdispel` totals and their sum).
+
+**Stop rules:** hard-mode kills A 5, B 1, C 5 of 10 on `dae5037c9`, none at 80%. Stuck: R48 picked the camp cone, R49
+the user's orb 0, R50 the ring chain; this round builds the user's R48 Q1; not stuck.
+
+**R50 verdict:** none, not pulled (window 76 ran R48 and R49, judged held in R50).
+
+**Change: the user's R48 Q1 (yes, 2026-11-29).** Since R45 (`thorim healer dispel hold`) no bot healer dispels in
+phase 2, so Sif's Volley (−50%, 4 s, every 13 s) and Frostbolt (−65%) stay on camp bots that must walk out of a lit
+cone: in w73, 36 of the 57 shelter walkers the cone hit were slowed (R48). Baseline (w76, 27 hard pulls,
+`--slowdispel`): 340 lit orbs with a cone; 342 camp members stood in the cone under Volley or Frostbolt, not rooted,
+within the 4.8 s warning; the cone hit 23 and killed 14 (before the first tank death 258, 11 hit, 4 dead). Before
+R45, healer dispels ran ~43 a pull (w68, 943 in 22 pulls).
+
+**Fix** (Thorim files only): `ThorimSlowDispelTarget` (`ThorimHealing.cpp`): a Heal-role priest or paladin (holy and
+disc priests, holy paladins), alive, in phase 2 and the 4.8 s after the lit (`state.lightningOrbLitMs`,
+`ULDUAR_THORIM_LIGHTNING_CHARGE_WARNING_MS`), picks the nearest member within its spell's max range and in sight
+that counts (`MemberCounts`), stands on the floor, `TakesRangedSpot`, is not rooted, carries Volley or Frostbolt
+(62580/62604, 62583/62601), stands in the lit cone (`InLightningChargeConeRanged`) and has taken no dispel this orb
+(`ThorimMine::slowDispelLitMs`); `CanCastSpell` gates it. `thorim slow dispel action` (`ACTION_CRITICAL_HEAL + 11`:
+the strike heal at 42 first, class heals 30-37 after) casts Dispel Magic or Cleanse; `ThorimNoteSlowDispel` stamps
+the walker's orb and writes `thorim.slowdispel` (healer, the walker as text). R45's block still vetoes the class
+dispel actions; the new action is not on its list and is a plain `Action` (no `Spell` family), so the chain wait's
+cast hold leaves it alone; the dispel is instant. 10 and 25 (both spell ids), both modes (normal mode has no Sif in
+phase 2: nothing fires); a real player in the camp is dispelled like a bot, a real healer dispels as he likes.
+Reader `--slowdispel` (per orb: the slowed in the cone, dispels with healer and delay, whether a slow fell within
+0.5 s, cone hits and deaths dispelled apart) with tests; boss doc, the dispel hold paragraph and § What a trace
+answers.
+
+**Next window should show** (hard pulls, `--slowdispel`): dispels on most slowed camp members in the cone (w76
+baseline 342 in 27 pulls, ~13 a pull), nearly all taking the slow, few `off the slowed`; cone hits and deaths on
+those walkers under w76's 23 and 14 (11 and 4 before the first tank death); camp Lightning Charge deaths before the
+first tank death at or under 6; healer mana at +180 s no lower than w76's (B 2-29%). R50's checks stand
+(`--ringwait`, ring-crossing chain deaths under 13).
+
+**Seen, not picked:** rooted walkers in the cone are left out (the answer names the slow; Frost Nova has its own
+step); Volley 9 and Frostbolt 2 deaths before the first tank death (w76) are damage, not the slow.
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim healing job, state, triggers, actions and definition, the Thorim reader and its
+test, the boss doc).

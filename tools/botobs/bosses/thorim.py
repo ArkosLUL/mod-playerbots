@@ -93,6 +93,10 @@
                                  (`thorim.swaphold`)
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
+    thorim.py <file> --giantsight from the Rune Giant's engage to his death, each gauntlet damage dealer alive without
+                                 a target for 3 s or more: how long, how far from him, at what compass bearing and
+                                 height off him, after which accepted move; then the bot-seconds by role, the
+                                 `thorim giant sight step action` moves and the `thorim giant sight hold` vetoes
     thorim.py <file> --pettaunts Spirit Wolf Twin Howl casts before and after phase 2 and the guardian taunt
                                  autocasts the bots turned on or off (`raid.guardiantaunt`); each phase 2 stretch
                                  Thorim's victim was a pet or guardian: how long after its own Twin Howl (its 6 s
@@ -245,6 +249,10 @@ TOUCH_OF_DOMINION = 62507
 DOMINION_MS = 150000
 ENGAGED_HP = 99.9
 DEAD_HP = 15.0
+GAUNTLET_SQUAD = "2"
+GIANT_IDLE_MS = 3000
+GIANT_SIGHT_STEP = "thorim giant sight step action"
+GIANT_SIGHT_HOLD = "thorim giant sight hold"
 CAST_BREAK = "thorim.castbreak"
 REACT_LATE_MS = 800
 SNAPSHOT_MS = 250
@@ -3039,6 +3047,82 @@ def show_gauntlet(trace: Trace) -> None:
     print(f"  Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s of its {DOMINION_MS // 1000} s, {mode}")
 
 
+def gauntlet_dps(trace: Trace) -> set:
+    squads = {note["g"]: str(note.get("txt")) for note in notes(trace, "thorim.squad")}
+    return {guid for guid, squad in squads.items()
+            if squad == GAUNTLET_SQUAD and trace.role(guid) in ("melee", "ranged")}
+
+
+def giant_idle_stretches(trace: Trace, giant, start: int, end: int, dps: set) -> list[dict]:
+    moves = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("g") in dps and rec.get("ok"):
+            moves[rec["g"]].append(rec)
+    began: dict = {}
+    stretches = []
+    last = None
+
+    def close(guid):
+        first, row, giant_row = began.pop(guid)
+        if last - first < GIANT_IDLE_MS:
+            return
+        before = [rec for rec in moves[guid] if rec["t"] <= first]
+        stretches.append({"g": guid, "from": first, "to": last,
+                          "away": dist2(row[1:3], giant_row[1:3]) if giant_row else None,
+                          "bearing": math.degrees(bearing(giant_row[1:3], row[1:3])) % 360 if giant_row else None,
+                          "up": row[3] - giant_row[3] if giant_row else None,
+                          "mover": (before[-1].get("by") or "-") if before else "-"})
+
+    for snap in frames(trace):
+        if snap["t"] < start:
+            continue
+        if snap["t"] > end:
+            break
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > 7}
+        for guid in dps:
+            row = rows.get(guid)
+            idle = row is not None and row[5] > 0 and not row[7]
+            if idle and guid not in began:
+                began[guid] = (snap["t"], row, rows.get(giant))
+            elif not idle and guid in began:
+                close(guid)
+        last = snap["t"]
+    for guid in list(began):
+        close(guid)
+    return sorted(stretches, key=lambda stretch: stretch["from"])
+
+
+def show_giantsight(trace: Trace) -> None:
+    print("GIANT SIGHT")
+    if not mine(trace):
+        return
+    marks = gauntlet_marks(trace)
+    start, end = marks["giant"], marks["giant dead"]
+    giant = next((guid for guid, entry in trace.entries.items() if entry == NPC_RUNE_GIANT), None)
+    if giant is None or start is None or end is None:
+        print("  no Rune Giant fight")
+        return
+    dps = gauntlet_dps(trace)
+    stretches = giant_idle_stretches(trace, giant, start, end, dps)
+    print(f"  Giant engaged {clock(start)}, dead {clock(end)} ({(end - start) / 1000.0:.1f} s); gauntlet damage dealers "
+          f"{len(dps)}")
+    for stretch in stretches:
+        place = (f"{yd(stretch['away'])} yd from him at {stretch['bearing']:.0f} deg, {stretch['up']:+.1f} yd up"
+                 if stretch["away"] is not None else "the Giant unseen")
+        print(f"  {clock(stretch['from'])}-{clock(stretch['to'])} {trace.name(stretch['g'])} "
+              f"({trace.role(stretch['g'])}) {(stretch['to'] - stretch['from']) / 1000.0:.1f} s, {place}, after "
+              f"{stretch['mover']}")
+    seconds = collections.Counter()
+    for stretch in stretches:
+        seconds[trace.role(stretch["g"])] += (stretch["to"] - stretch["from"]) / 1000.0
+    steps = sum(1 for rec in trace.of("move") if rec.get("ok") and rec.get("by") == GIANT_SIGHT_STEP
+                and start <= rec["t"] <= end)
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == GIANT_SIGHT_HOLD and start <= rec["t"] <= end)
+    print(f"  all: stretches without a target over {GIANT_IDLE_MS // 1000} s {len(stretches)}, "
+          f"{sum(seconds.values()):.1f} bot-seconds (melee {seconds['melee']:.1f}, ranged {seconds['ranged']:.1f}); "
+          f"`{GIANT_SIGHT_STEP}` moves {steps}, `{GIANT_SIGHT_HOLD}` vetoes {holds}")
+
+
 def rows_before(trace: Trace, when: int) -> dict:
     last = None
     for snap in frames(trace):
@@ -3145,6 +3229,8 @@ SECTIONS = (
      "since its death, the holder's strike, how long the taker lived, and the swaps held for health", show_takes),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
+    ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "
+     "stood off him and the move that put them there, and the sight steps and set-behind holds", show_giantsight),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
      "Thorim spent on a pet or guardian: how long after its Twin Howl, how long until a tank held him again, and "
      "the players he hit on the way", show_pettaunts),

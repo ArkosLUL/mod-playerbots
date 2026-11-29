@@ -86,6 +86,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimGiantSightTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim giant sight trigger";
+
+    ThorimGiantSightTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimBalconyAdvanceTrigger : public Trigger
 {
 public:
