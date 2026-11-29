@@ -5323,6 +5323,105 @@ def show_pulls(trace: Trace, samples: Samples) -> None:
         print("  pulls per puller: " + ", ".join(f"{trace.name(guid)} {n}" for guid, n in pullers.most_common()))
 
 
+def loose_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Per side and phase (P1 he up, P2 he down, P3), by each burrower's `anub.bside` side, else its exit's:
+    `ups` its burrowers coming up, `pulled` the burrower_pulls rows, and once a burrower had been on a tank
+    since it came up, before the pull's first tank death: `loose_ms` its time on a non-tank (a snapshot stands
+    for the time since the one before, capped at MAX_STEP_MS), `hits` and `dmg` its landed melee on non-tanks,
+    `dead` the non-tanks it killed; `tanks` the side's holders over those spans."""
+    samples = samples or Samples(trace)
+    spans = phase_spans(trace)
+    sides = side_spans(trace)
+    owned = per_bot(trace, "anub.bside")
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    deaths = combat_deaths(trace)
+    cut = min((rec["t"] for rec in deaths if rec.get("g") in tanks), default=None)
+    out: dict[tuple[int, str], dict] = {}
+
+    def row_for(side: int | None, when: int, before_cut: bool = True) -> dict | None:
+        if side is None or (before_cut and cut is not None and when >= cut):
+            return None
+        phase = phase_at(spans, when)[:2]
+        if phase not in ("P1", "P2", "P3"):
+            return None
+        holder = as_guid(held_at(sides[side], when))
+        row = out.setdefault((side, phase), {"side": side, "phase": phase, "ups": 0, "pulled": 0, "loose_ms": 0,
+                                             "hits": 0, "dmg": 0, "dead": 0, "tanks": []})
+        if holder and holder not in row["tanks"]:
+            row["tanks"].append(holder)
+        return row
+
+    def non_tank(guid) -> bool:
+        member = member_of(trace, guid)
+        return member in trace.roles and trace.role(member) != "tank"
+
+    tanked_at: dict[int, list[tuple[int, int | None]]] = {}
+    for burrower in burrower_rows(trace, samples):
+        guid = burrower["guid"]
+        ups = burrower["ups"]
+        for up in ups:
+            row = row_for(burrower_side(samples, owned, guid, up), up, False)
+            if row:
+                row["ups"] += 1
+        stamps, rows = samples.track(guid)
+        firsts: dict[int, int] = {}
+        for index, (when, unit) in enumerate(zip(stamps, rows)):
+            up = ups[bisect.bisect_right(ups, when) - 1]
+            target = unit[7] if len(unit) > 7 else 0
+            if unit[5] <= 0 or not target:
+                continue
+            if target in tanks or held_side(sides, target, when) is not None:
+                firsts.setdefault(up, when)
+                continue
+            if up in firsts and index and non_tank(target):
+                row = row_for(burrower_side(samples, owned, guid, when), when)
+                if row:
+                    row["loose_ms"] += min(when - stamps[index - 1], MAX_STEP_MS)
+        tanked_at[guid] = [(up, firsts.get(up)) for up in ups]
+    for pull in burrower_pulls(trace, samples):
+        row = row_for(pull["side"], pull["t"], False)
+        if row:
+            row["pulled"] += 1
+
+    def after_tank(guid, when: int) -> bool:
+        lives = tanked_at.get(guid)
+        if not lives:
+            return False
+        at = bisect.bisect_right([up for up, _ in lives], when) - 1
+        return at >= 0 and lives[at][1] is not None and lives[at][1] <= when
+
+    for rec in trace.of("dmg"):
+        guid = rec.get("s")
+        if rec.get("sp") != 0 or guid not in tanked_at or not (rec.get("a") or 0) > 0 or not non_tank(rec.get("d")):
+            continue
+        if not after_tank(guid, rec["t"]):
+            continue
+        row = row_for(burrower_side(samples, owned, guid, rec["t"]), rec["t"])
+        if row:
+            row["hits"] += 1
+            row["dmg"] += rec["a"]
+    for rec in deaths:
+        guid = rec.get("killer")
+        if guid in tanked_at and after_tank(guid, rec["t"]) and non_tank(rec.get("g")):
+            row = row_for(burrower_side(samples, owned, guid, rec["t"]), rec["t"])
+            if row:
+                row["dead"] += 1
+    return [out[key] for key in sorted(out)]
+
+
+def show_loose(trace: Trace, samples: Samples | None = None) -> None:
+    print("\nBURROWERS LOOSE ON THE RAID")
+    rows = loose_side_rows(trace, samples)
+    print(f"  per side and phase: its burrowers come up, pulled off the side tank by a non-tank within"
+          f" {PULL_WINDOW_MS / 1000:.0f} s of it,\n  and once on a tank, before the first tank death: seconds on a"
+          " non-tank, landed melee on non-tanks and the non-tanks killed;\n  the side's holders:"
+          + ("" if rows else " none"))
+    for row in rows:
+        print(f"    side {row['side']} {row['phase']}  {row['ups']:3} up, {row['pulled']:2} pulled,"
+              f" {row['loose_ms'] / 1000:5.1f} s loose, {row['hits']:3} hits {row['dmg'] / 1000:6.1f}k,"
+              f" {row['dead']} dead; {', '.join(trace.name(guid) for guid in row['tanks']) or 'none'}")
+
+
 def burrower_frames(trace: Trace, samples: Samples) -> list[tuple[int, list[list]]]:
     """Each snapshot's living burrower rows, in time order."""
     by_stamp: dict[int, list[list]] = collections.defaultdict(list)
@@ -5559,6 +5658,8 @@ STRIKE_AREA_STUNS = {"Holy Wrath": (False, 14.0), "Shockwave": (False, 14.0), "W
 STRIKE_AFTER_MS = 4000
 STRIKE_KILL_MS = 100
 AREA_STUN_KEY = "anub.areastun"
+AREA_STUN_MS = 3000
+AREA_STUN_RANGE_YD = 30.0
 
 
 def strike_kind(spell: str) -> str:
@@ -5567,8 +5668,11 @@ def strike_kind(spell: str) -> str:
 
 def area_stun_reaches(samples: Samples, stop: dict, spell: str, burrower: int) -> bool:
     """An area stun's reach (its radius, the burrower's 3 yd and 1 yd of sampling slack) round its caster, or
-    round its target for one aimed at a point."""
+    round its target for one aimed at a point. Traces log a Shadowfury cast with no target, so one with none
+    reaches a burrower within AREA_STUN_RANGE_YD of its caster plus that reach."""
     at_target, reach = STRIKE_AREA_STUNS[spell]
+    if at_target and not stop.get("tgt"):
+        at_target, reach = False, reach + AREA_STUN_RANGE_YD
     centre = samples.row(stop.get("tgt") if at_target else stop.get("s"), stop["t"])
     row = samples.row(burrower, stop["t"])
     return centre is not None and row is not None and dist2(centre[1:3], row[1:3]) <= reach
@@ -5607,17 +5711,23 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
         out.append({"t": when, "guid": guid, "phase": phase_at(spans, when), "ct": end - when,
                     "landed": hit is not None, "killed": killed,
                     "stop": (stop["s"], trace.spells[stop["sp"]], strike_kind(trace.spells[stop["sp"]]))
-                    if stop else None,
+                    if stop else None, "stop_t": stop["t"] if stop else None,
                     "after": len(after), "after_dmg": sum(s.get("a") or 0 for s in after)})
     return out
 
 
 def tank_area_stuns(trace: Trace) -> list[dict]:
     """Each Holy Wrath and Shockwave a tank cast while he was up (P1 or P3), `strike` when a burrower's Shadow
-    Strike was being cast then."""
+    Strike was being cast then, and `before` and `after` the burrowers' landed melee on that tank in the
+    AREA_STUN_MS either side of it."""
     spans = phase_spans(trace)
     windows = [(rec["t"], rec["t"] + (rec.get("ct") or SHADOW_STRIKE_CAST_MS))
                for rec in trace.of("cast") if rec.get("sp") == SPELL_SHADOW_STRIKE]
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    swings: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in burrowers and rec.get("sp") == 0 and (rec.get("a") or 0) > 0:
+            swings[rec.get("d")].append(rec["t"])
     out = []
     for rec in trace.of("cast"):
         spell = trace.spells.get(rec.get("sp"))
@@ -5626,8 +5736,11 @@ def tank_area_stuns(trace: Trace) -> list[dict]:
         phase = phase_at(spans, rec["t"])
         if not phase.startswith(("P1", "P3")):
             continue
-        out.append({"t": rec["t"], "tank": rec["s"], "spell": spell, "phase": phase,
-                    "strike": any(start <= rec["t"] <= stop for start, stop in windows)})
+        when, tank = rec["t"], rec["s"]
+        out.append({"t": when, "tank": tank, "spell": spell, "phase": phase,
+                    "strike": any(start <= when <= stop for start, stop in windows),
+                    "before": sum(when - AREA_STUN_MS <= at < when for at in swings[tank]),
+                    "after": sum(when < at <= when + AREA_STUN_MS for at in swings[tank])})
     return out
 
 
@@ -5654,15 +5767,27 @@ def show_strikes(trace: Trace, samples: Samples | None = None) -> None:
         print(f"    {role:6} {kind:4} {len(group):3} stop(s), {sum(row['after'] for row in group) / len(group):.2f}"
               f" hits, {sum(row['after_dmg'] for row in group) / len(group) / 1000:.1f}k a stop")
     print(f"    unstopped {sum(row['stop'] is None for row in rows)}")
+    stopped = [row for row in rows if row["stop_t"] is not None]
+    print("  the first stop's seconds into its cast by cast time, median and longest, and the cast seconds"
+          " it left:" + ("".join(
+              f"\n    {ct / 1000:g} s  {len(group):3} stop(s), into it {statistics.median(into) / 1000:.2f}"
+              f" (longest {max(into) / 1000:.2f}), {sum(ct - ms for ms in into) / 1000:.1f} s left"
+              for ct in sorted({row['ct'] for row in stopped}, reverse=True)
+              for group in [[row for row in stopped if row['ct'] == ct]]
+              for into in [[row['stop_t'] - row['t'] for row in group]]) or " none"))
     area = tank_area_stuns(trace)
     per_tank: dict[tuple[int, str], list[dict]] = {}
     for row in area:
         per_tank.setdefault((row["tank"], row["spell"]), []).append(row)
-    print("  tank Holy Wrath and Shockwave while he was up, on a Shadow Strike or not:" + ("".join(
-        f"\n    {trace.name(tank):14} {spell:10} {sum(row['strike'] for row in group)} on a strike,"
-        f" {sum(not row['strike'] for row in group)} other"
-        for (tank, spell), group in sorted(per_tank.items(), key=lambda item: (trace.name(item[0][0]), item[0][1])))
-        or " none"))
+    print(f"  tank Holy Wrath and Shockwave while he was up, on a Shadow Strike or not, and the burrowers' landed"
+          f" melee\n  on the tank in the {AREA_STUN_MS // 1000} s before and after those not on a strike:" + ("".join(
+              f"\n    {trace.name(tank):14} {spell:10} {sum(row['strike'] for row in group)} on a strike,"
+              f" {sum(not row['strike'] for row in group)} other; melee"
+              f" {sum(row['before'] for row in group if not row['strike'])} before,"
+              f" {sum(row['after'] for row in group if not row['strike'])} after"
+              for (tank, spell), group in sorted(per_tank.items(),
+                                                 key=lambda item: (trace.name(item[0][0]), item[0][1])))
+              or " none"))
     held = sorted({f"{trace.name(guid)} {value}" for guid, counts in value_counts(trace, AREA_STUN_KEY).items()
                    for value in counts if value != "0"})
     print(f"  {AREA_STUN_KEY} duties held: {', '.join(held) if held else 'none'}")
@@ -11325,8 +11450,12 @@ SECTIONS = (
      " health, outcome and the stuns cast at it", show_subcasts),
     ("strikes", "each burrower Shadow Strike: per phase the casts, landed and killed by cast time; the first stop"
      " per cast by its caster's role and kind (kick, stun, area stun) with the burrower's landed melee on a tank in"
-     " the 4 s after; the tanks' Holy Wrath and Shockwave while he was up, on a Shadow Strike or not; anub.areastun"
-     " duties", show_strikes),
+     " the 4 s after, and its seconds into the cast by cast time with the cast seconds left; the tanks' Holy Wrath"
+     " and Shockwave while he was up, on a Shadow Strike or not, with the burrowers' melee on the tank 3 s either"
+     " side of those not on one; anub.areastun duties", show_strikes),
+    ("loose", "burrowers loose on the raid per side and phase: its burrowers come up, those pulled off the side"
+     " tank by a non-tank, and once on a tank, before the first tank death, the seconds on a non-tank, landed"
+     " melee on non-tanks and the non-tanks killed", show_loose),
     ("standin", "each anub.standin span, the main tank holding a marked or dead side tank's side while he was"
      " down: how it ended, the burrowers on the main tank and the other side's tank, the main tank's lowest health"
      " and death; 3 or more burrowers on one side tank while he was down", show_standin),

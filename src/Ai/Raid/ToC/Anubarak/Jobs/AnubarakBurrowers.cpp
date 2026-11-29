@@ -7,7 +7,6 @@
 #include "AnubarakBurrowers.h"
 
 #include <algorithm>
-#include <cstring>
 #include <iterator>
 #include <unordered_map>
 #include <unordered_set>
@@ -678,13 +677,7 @@ Creature* GetAnubarakSubmergeDuty(Player* bot, char const** areaStun)
     return DutyCaster(bot, SPELL_BURROWER_SUBMERGE, "anub.stunner", nullptr, areaStun);
 }
 
-bool IsAnubarakAreaStun(char const* spell)
-{
-    return spell && std::any_of(std::begin(ANUBARAK_AREA_STUNS), std::end(ANUBARAK_AREA_STUNS),
-                                [spell](AreaStun const& stun) { return std::strcmp(stun.name, spell) == 0; });
-}
-
-bool AnubarakSideTankKeepsAreaStun(PlayerbotAI* botAI)
+bool AnubarakSideTankKeepsShockwave(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     if (!bot || !AnubarakEngaged(botAI) || !AnubarakHeroic(bot) || GetAnubarakBurrowerTankSide(bot) < 0 ||

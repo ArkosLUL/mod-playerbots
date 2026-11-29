@@ -587,12 +587,8 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
         away = length > 0.01f ? Vec2{away.x / length, away.y / length} : Vec2{0.0f, 0.0f};
 
         bool const atHold = AtSideTankHold(bot, static_cast<uint8>(side));
-        bool const stunKept = AnubarakSideTankKeepsAreaStun(botAI);
         for (SideAoeSpell const& spell : SIDE_AOE_SPELLS)
         {
-            if (stunKept && IsAnubarakAreaStun(spell.name))
-                continue;
-
             uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
             if (!spellId || !bot->HasSpell(spellId))
                 continue;

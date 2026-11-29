@@ -38,7 +38,9 @@ ground area emptying and the paladins' resistance auras, a twenty-fifth each pha
 focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
 burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
-by kind with an area stun and the tanks' Holy Wrath on a strike or not, and the shared fixture shows every
+by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
+Holy Wrath on a strike or not with the melee either side, a twenty-ninth the burrowers loose on the raid per
+side and phase up to the first tank death, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -7657,16 +7659,18 @@ class SideMeleeInTheSubmerge(unittest.TestCase):
         self.assertIn("    P2    0:10.000  side 1  never held by its tank\n", text)
 
 
-STPAL, STDK, STSHAM = range(9601, 9604)
+STPAL, STDK, STSHAM, STLOCK = range(9601, 9605)
 STB1, STB2, STB3 = CREATURE | 2501, CREATURE | 2502, CREATURE | 2503
 SPELL_HOLY_WRATH = 48817
 SPELL_MIND_FREEZE = 47528
+SPELL_SHADOWFURY = 47847
 
 
 def strike_snap(when: int) -> dict:
     units = [[STPAL, 720.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
              [STDK, 770.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
              [STSHAM, 745.0, 110.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [STLOCK, 760.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
              [STB1, 723.0, 140.0, Z, 0.0, 90.0, 0.0, STPAL, 0, 0, 0, 0],
              [STB2, 720.0, 143.0, Z, 0.0, 90.0, 0.0, STPAL, 0, 0, 0, 0],
              [STB3, 773.0, 140.0, Z, 0.0, 90.0, 0.0, STDK, 0, 0, 0, 0]]
@@ -7678,12 +7682,14 @@ def strike_pull() -> list[dict]:
         {"e": "hdr", "v": 14, "ts": 1789700300000, "map": ab.MAP_TOC, "inst": 21, "diff": 3, "boss": "anub-arak",
          "roster": [{"g": STPAL, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
                     {"g": STDK, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
-                    {"g": STSHAM, "n": "Elemena", "r": "heal", "c": 7, "h": 0}]},
+                    {"g": STSHAM, "n": "Elemena", "r": "heal", "c": 7, "h": 0},
+                    {"g": STLOCK, "n": "Ashfall", "r": "ranged", "c": 9, "h": 0}]},
         {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
         *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
           for guid in (STB1, STB2, STB3)),
         {"t": 0, "e": "spell", "sp": SPELL_HOLY_WRATH, "n": "Holy Wrath"},
         {"t": 0, "e": "spell", "sp": SPELL_MIND_FREEZE, "n": "Mind Freeze"},
+        {"t": 0, "e": "spell", "sp": SPELL_SHADOWFURY, "n": "Shadowfury"},
         {"t": 0, "e": "spell", "sp": ab.SPELL_SHADOW_STRIKE, "n": "Shadow Strike"},
         note(0, STPAL, "anub.phase", 1),
         note(40000, STPAL, "anub.phase", 2),
@@ -7698,6 +7704,11 @@ def strike_pull() -> list[dict]:
         dmg(12000, STB3, STDK, 0, 3200),
         dmg(12000, STB2, STPAL, 0, 0),
         dmg(14600, STB1, STPAL, 0, 2500),
+        {"t": 20000, "e": "cast", "s": STB3, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 4000},
+        {"t": 20300, "e": "cast", "s": STLOCK, "sp": SPELL_SHADOWFURY},
+        dmg(28500, STB1, STPAL, 0, 2000),
+        dmg(29500, STB2, STPAL, 0, 2100),
+        dmg(32500, STB1, STPAL, 0, 2200),
         {"t": 30000, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
         {"t": 50000, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
         {"t": 70000, "e": "cast", "s": STB3, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 1000},
@@ -7723,28 +7734,107 @@ class ShadowStrikeStops(unittest.TestCase):
     def test_an_area_stun_stops_the_casts_it_reaches_and_a_kick_the_rest(self):
         rows = ab.strike_stops(self.trace)
         self.assertEqual([(row["guid"], row["phase"], row["ct"], row["landed"], row["killed"], row["stop"],
-                           row["after"], row["after_dmg"]) for row in rows],
-                         [(STB1, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 0, 0),
-                          (STB2, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 0, 0),
-                          (STB3, "P1", 4000, False, False, (STDK, "Mind Freeze", "kick"), 2, 6200),
-                          (STB3, "P3", 1000, True, True, None, 0, 0)])
+                           row["stop_t"], row["after"], row["after_dmg"]) for row in rows],
+                         [(STB1, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 10500, 0, 0),
+                          (STB2, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 10500, 0, 0),
+                          (STB3, "P1", 4000, False, False, (STDK, "Mind Freeze", "kick"), 10600, 2, 6200),
+                          (STB3, "P1", 4000, False, False, (STLOCK, "Shadowfury", "area"), 20300, 0, 0),
+                          (STB3, "P3", 1000, True, True, None, None, 0, 0)])
 
-    def test_a_tank_area_stun_reads_on_a_strike_or_not_while_he_is_up(self):
-        self.assertEqual([(row["t"], row["phase"], row["strike"]) for row in ab.tank_area_stuns(self.trace)],
-                         [(10500, "P1", True), (30000, "P1", False)])
+    def test_a_tank_area_stun_reads_on_a_strike_or_not_and_the_melee_either_side(self):
+        self.assertEqual([(row["t"], row["phase"], row["strike"], row["before"], row["after"])
+                          for row in ab.tank_area_stuns(self.trace)],
+                         [(10500, "P1", True, 0, 0), (30000, "P1", False, 2, 1)])
 
     def test_the_lines_print(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             ab.show_strikes(self.trace)
         text = out.getvalue()
-        self.assertIn("    P1    3 cast, 0 landed, 0 killed; 4 s 3/0\n", text)
+        self.assertIn("    P1    4 cast, 0 landed, 0 killed; 4 s 4/0\n", text)
         self.assertIn("    P3    1 cast, 1 landed, 1 killed; 1 s 1/1\n", text)
         self.assertIn("    tank   area   2 stop(s), 0.00 hits, 0.0k a stop\n", text)
         self.assertIn("    tank   kick   1 stop(s), 2.00 hits, 6.2k a stop\n", text)
+        self.assertIn("    ranged area   1 stop(s), 0.00 hits, 0.0k a stop\n", text)
         self.assertIn("    unstopped 1\n", text)
-        self.assertIn("    Bulwark        Holy Wrath 1 on a strike, 1 other\n", text)
+        self.assertIn("    4 s    4 stop(s), into it 0.50 (longest 0.60), 14.1 s left\n", text)
+        self.assertIn("    Bulwark        Holy Wrath 1 on a strike, 1 other; melee 2 before, 1 after\n", text)
         self.assertIn("  anub.areastun duties held: Bulwark holy wrath\n", text)
+
+
+LSIDE0, LSIDE1, LHEAL, LMELEE = range(9701, 9705)
+LB1 = CREATURE | 2601
+
+
+def loose_target(when: int) -> int:
+    if when < 2000:
+        return LHEAL
+    if 6000 <= when < 8000:
+        return LHEAL
+    if when >= 35000:
+        return LMELEE
+    return LSIDE0
+
+
+def loose_snap(when: int) -> dict:
+    units = [[LSIDE0, 720.0, 140.0, Z, 0.0, 0.0 if when >= 38000 else 100.0, 100.0, 0, 0, 0, 0, 0],
+             [LSIDE1, 770.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [LHEAL, 745.0, 110.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [LMELEE, 722.0, 142.0, Z, 0.0, 0.0 if when >= 36500 else 100.0, 100.0, 0, 0, 0, 0, 0],
+             [LB1, 723.0, 140.0, Z, 0.0, 90.0, 0.0, loose_target(when), 0, 0, 0, 0]]
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def loose_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700400000, "map": ab.MAP_TOC, "inst": 22, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": LSIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": LSIDE1, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": LHEAL, "n": "Elemena", "r": "heal", "c": 7, "h": 0},
+                    {"g": LMELEE, "n": "Mighty", "r": "melee", "c": 1, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": 0, "e": "unit", "g": LB1, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"},
+        note(0, LSIDE0, "anub.phase", 1),
+        note(30000, LSIDE0, "anub.phase", 3),
+        note(0, LSIDE0, "anub.side0", LSIDE0),
+        note(0, LSIDE0, "anub.side1", LSIDE1),
+        note(0, LB1, "anub.bside", 0),
+        dmg(1000, LB1, LHEAL, 0, 5000),
+        dmg(3000, LB1, LSIDE0, 0, 9000),
+        dmg(7000, LB1, LHEAL, 0, 6000),
+        dmg(36000, LB1, LMELEE, 0, 8000),
+        dmg(39000, LB1, LMELEE, 0, 7000),
+        {"t": 36500, "e": "death", "g": LMELEE, "killer": LB1, "x": 722.0, "y": 142.0, "z": Z, "blow": [LB1, 8000]},
+        {"t": 38000, "e": "death", "g": LSIDE0, "killer": LB1, "x": 720.0, "y": 140.0, "z": Z, "blow": [LB1, 9000]},
+        {"t": 45000, "e": "end", "out": "wipe"},
+    ]
+    records += [loose_snap(when) for when in range(0, 45000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class BurrowersLooseOnTheRaid(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_22_anub-arak_1789700400.ndjson", loose_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_time_and_hits_on_non_tanks_count_once_on_a_tank_and_stop_at_the_first_tank_death(self):
+        self.assertEqual([(row["side"], row["phase"], row["ups"], row["pulled"], row["loose_ms"], row["hits"],
+                           row["dmg"], row["dead"], row["tanks"]) for row in ab.loose_side_rows(self.trace)],
+                         [(0, "P1", 1, 1, 2000, 1, 6000, 0, [LSIDE0]),
+                          (0, "P3", 0, 0, 3000, 1, 8000, 1, [LSIDE0])])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_loose(self.trace)
+        text = out.getvalue()
+        self.assertIn("    side 0 P1    1 up,  1 pulled,   2.0 s loose,   1 hits    6.0k, 0 dead; Bulwark\n", text)
+        self.assertIn("    side 0 P3    0 up,  0 pulled,   3.0 s loose,   1 hits    8.0k, 1 dead; Bulwark\n", text)
 
 
 if __name__ == "__main__":
