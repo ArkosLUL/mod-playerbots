@@ -2528,3 +2528,55 @@ ready, so explosion deaths drop little; the gain is in casts kept. r35's re-judg
 
 **Not picked.** Berserk (stuck): 7 wipes. Big Bang 2 cast star explosions (stuck). The `deadline` switch leaving
 a star to the team's Ignite (stuck family, uld27). Black Hole DoT in Big Bang 2's cast (lead).
+
+## Round 37 (2026-11-29, window 77: build ee7053a3a (r36 on r35))
+
+**Data.** `window77-algalon-25n-job1.md` (30 of 30 valid) and the extra job's 40 pulls on disk at writing
+(`raidtest.py report --pulls 3`: 70 valid); `window75-algalon-25n-job1.md` and `-job4.md` (60 on r35's build) for
+like counts. On all 130 traces `--tankheal` and `--phasing`; on the 70 `--deaths`, `--segments`, `--phases`; on
+job 1 `--defensives`, `--stars`, `--handoffs`, `--collateral`; trace rows of uld24, uld12, uld10.
+
+**Deaths.** Job 1: 389 in 30 (median 4.5); 70 pulls: 992 (State). Job 1's P1 starters: Big Bang 2 cast under-star
+explosions (uld20 7 + 2, uld10 7 + 7, uld14 3), after-hit drain star (uld1 7), the `urgent` shelter kill at 1:47
+(uld21 5), wave 2's drain at cast − 4 on a low raid (uld27 4), a tank dead at 3:24 with both tank healers 42-44 yd
+off on `nearhole` (uld12).
+
+**Stop rules.** Not polished: kills A 15/23, B 15/22, C 13/25. Berserk stuck (r17, r21, r22); the under-star cast
+and after-hit failures stuck (r13, r20, r25, r26; Q9 spent); drained-raid kills stuck (Q8 spent).
+
+**Verdict on round 36: held** (job 1 against w75 job 1, 30 pulls each). Personal node runs FAILED after a potion
+118 → 27, each a single run (the one traced: Barkskin USELESS mid hide, uld13); casts broken for a pick 63, 46
+followed by a press, 17 by none (w75 48). Explosion deaths 123 → 75; with a button ready 18 (0.6 a pull, flat),
+casting through the last 1.5 s with one ready 3.
+
+**Re-judging round 35 (Q11): held at 3 alive, not after the first healer death.** `--tankheal`'s new split, r34 →
+r35 build (60) → r36 build (70): swap tank deaths a minute at 3 alive 1.05 → 0.73 → 0.56; deaths a minute there
+4.8 → 5.6 → 4.8; swap tank deaths after the first P1 healer death 2.3 → 2.64 → 2.44 a pull (48 of the 78 at 2 or
+fewer alive). The 2.3 trigger r36 set is met: Q12.
+
+**Picked: hiders Big Bang's strip misses** (failure 7, never picked). Bug: the strategy hides the raid for the hit
+only, counting on 64445 to unphase every hider a second later. 64445 is physical (Spell.dbc SchoolMask 1) and its
+1 s periodic tick strips the phase and 62169 (`spell_algalon_remove_phase_aura`, core
+`boss_algalon_the_observer.cpp:1382`). Hand of Protection up at the hit keeps it off; one landing before the tick
+removes it. w77 uld24: Uldsau phased 3:29.712, Hand of Protection from Uldsao 3:31.690, no 64445 at the hit
+3:34.538, 62169 ticking to its death 3:39.710; Uldsan got 64445 at 3:34.539, Uldsaa's Hand of Protection landed
+3:34.711 and 64445 came off the same ms with 819 ms left, dead 3:39.713. `--phasing`: r36 build 46 hiders missed in
+70 pulls (45 under Hand of Protection; Big Bang 1 13, 2 29), 7 dead, 238 k DoT after the strip; r35 build 31 in 60
+(all Hand of Protection), 7 dead. The caster is the class `protect party member` node's `hand of protection on
+party` (`GenericPaladinStrategy.cpp:33`) on hiders the explosion left low: job 1 had 40 Hand of Protection auras, 18
+within 10 s before to 1.5 s after a hit, 17 of them a missed strip.
+
+**Fix** (`AlgalonDefinition.cpp`, `AlgalonCommon.cpp/.h`; Algalon only). `e.Block("algalon phase strip hold")` holds
+`hand of protection on party` while the immunity hold runs (the cast within 20 s, casting, or the caster phased) and
+while the cast is latched or ended under 3 s ago (`AlgalonPhaseStripPending`). Hand of Protection does nothing for a
+non-tank here otherwise but against his melee when loose and Dark Matter. 10 and 25 alike (64445 is not
+difficulty-mapped); bots only, so a real player changes nothing. Reader: `missed_strips` in `--phasing` and
+`--verdict` (test `MissedStrips`), `healer_count_rows` in `--tankheal` (test `HealerCounts`). Docs:
+`docs/raids/ulduar/algalon.md` (Big Bang, reader). No shared code.
+
+**Next window should show.** `--phasing` missed strips near 0 (46 in 70), `algalon phase strip hold` vetoes on
+`hand of protection on party`; Black Hole DoT deaths after the strip 0 (7 in 70), Black Hole DoT overall under 48 in
+70. The rest of that DoT is hiders entering low, not touched.
+
+**Not picked.** Berserk (stuck): 15 wipes. Big Bang 2 cast star explosions (stuck). Hiders entering the void low
+after wave 2's drain, pair and `deadline` kills (Q8 family). Tank healers out of range on `nearhole` (2 of 88 casts).
