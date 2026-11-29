@@ -17,6 +17,7 @@
 #include "AnubarakCommon.h"
 #include "AnubarakHands.h"
 #include "AnubarakPhases.h"
+#include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakThreat.h"
 #include "BossAuraTriggers.h"
@@ -695,7 +696,8 @@ uint32 GetAnubarakColdSelfSave(PlayerbotAI* botAI)
     bool const tank = PlayerbotAI::IsTank(bot);
     for (uint32 const save : COLD_SELF_SAVES)
     {
-        if (tank && save != SPELL_ANTI_MAGIC_SHELL && save != SPELL_DIVINE_PROTECTION)
+        if ((tank && save != SPELL_ANTI_MAGIC_SHELL && save != SPELL_DIVINE_PROTECTION) ||
+            AnubarakSideTankKeepsDefensive(botAI, save))
             continue;
 
         if ((save == SPELL_DIVINE_SHIELD || save == SPELL_DIVINE_PROTECTION) && bot->HasAura(SPELL_FORBEARANCE))

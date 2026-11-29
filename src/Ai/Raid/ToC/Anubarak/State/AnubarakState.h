@@ -324,6 +324,7 @@ struct AnubarakState
     uint32 chamberTriggerMs = 0;
     bool swarm = false;
     uint32 swarmMs = 0;
+    uint32 swarmWave = 0;
     float swarmHpPct = 30.0f;
     std::unordered_set<ObjectGuid> swarmBurrowers;
     std::deque<std::pair<uint32, uint32>> swarmHealth;
