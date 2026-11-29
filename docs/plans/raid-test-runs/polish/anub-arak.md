@@ -224,12 +224,12 @@ unstopped 47 > 36. `--loose`: 365 > 358 s, hits on non-tanks 44 > 33, killed
 
 **Failure: Q20, stops at the cast's start.** `npc_nerubian_burrower::UpdateAI`
 returns while `UNIT_STATE_CASTING` (`boss_anubarak_trial.cpp:597`). In window
-87 the 488 stopped 4 s casts were stopped a median 0.11 s in, every one over 2
-s before the end, the 99 stopped 8 s casts 0.14 s in. Of the 4 s stops 402
-came from `anubarak interrupt shadow strike`, which casts in the tick it is
-assigned
+87 the 488 stopped 4 s casts were stopped a median 0.11 s in, 480 of them over
+2 s before the end, the 99 stopped 8 s casts 0.14 s in. Of the 4 s stops 400
+(reader `--strikes` duty) came from `anubarak interrupt shadow strike`, which
+casts in the tick it is assigned
 (median 0 ms after its `interrupter` note, that note 0.12 s into the cast),
-and 86 from class actions (Mind Freeze, Wind Shear, Kick, Shadowfury over all
+and 88 from class actions (Mind Freeze, Wind Shear, Kick, Shadowfury over all
 cast times 56, 38, 19, 7) that `anubarak burrower guard` lets through on a
 casting burrower (`AnubarakMultipliers.cpp`, and a tank returns before that
 check). Holding each stop to the cast's last 2 s gives back about 46 s of
@@ -253,8 +253,9 @@ code. Reader `--strikes`: per cast time the duty's stops and the others' (the
 stopper's last OK act within 0.4 s) with medians, early (over 2 s before the
 end) and close (under 0.5 s).
 
-**Next window should show.** 4 s stops a median 2.0-2.4 s in, early 0 (488
-now), duty and others alike; 8 s ones near 6 s; close few; landed strikes not
+**Next window should show.** 4 s stops a median 2.0-2.4 s in, early near 0
+(480 now; an area stun aimed at another unit is not held), duty and others
+alike; 8 s ones near 6 s; close few; landed strikes not
 over about 28 (21), killed near 17; the side tanks' burrower hits a contact
 second before phase 3 below 0.345-0.395; burrower melee under 20.8 a pull;
 `--subcasts` Submerge stops unchanged.
