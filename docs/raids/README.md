@@ -83,8 +83,9 @@ member of its group.
 
 Gate on the fight, not the unit: a drake Sartharion calls in never starts its own encounter, so OS
 mechanics sit in his definition, while a drake pulled alone starts one and closes his gate. A node
-that also serves another encounter stays in the strategy, outside every gate, after the
-definition's nodes (OS's realm kill order serves a solo drake too); check equal-priority order.
+that also serves another encounter is built once per encounter under that encounter's prefix (OS's
+realm kill order and portal exit), or stays in the strategy, outside every gate, after the
+definition's nodes; check equal-priority order.
 Multipliers not tied to one encounter (`UldThreatRedirectMultiplier`, `UlduarBurstWindowMultiplier`,
 Naxx's redirect and burst multipliers) stay raid-wide and ungated.
 

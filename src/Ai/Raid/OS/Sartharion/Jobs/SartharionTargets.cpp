@@ -10,7 +10,11 @@
 #include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
+#include "OSShared.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
+#include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "SartharionDrakes.h"
 #include "SharedDefines.h"
@@ -23,6 +27,12 @@ namespace OsSartharion
 {
 namespace
 {
+std::vector<std::vector<uint32>> const PRIORITY = {
+    {NpcId::AcolyteOfShadron}, {NpcId::AcolyteOfVesperon}, {NpcId::DiscipleOfShadron},
+    {NpcId::DiscipleOfVesperon}, {NpcId::Tenebron}, {NpcId::Shadron},
+    {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
+};
+
 int32 HunterIndex(Player* bot)
 {
     Group* group = bot->GetGroup();
@@ -33,7 +43,7 @@ int32 HunterIndex(Player* bot)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->getClass() != CLASS_HUNTER)
+        if (!member || !member->IsAlive() || member->getClass() != CLASS_HUNTER || !IsOsDutyBot(member))
             continue;
 
         if (member == bot)
@@ -43,18 +53,43 @@ int32 HunterIndex(Player* bot)
     }
     return -1;
 }
+
+bool IsSartharionFightUnit(Unit* unit)
+{
+    if (!unit || !InsideRoom(unit))
+        return false;
+
+    for (std::vector<uint32> const& tier : PRIORITY)
+        if (std::find(tier.begin(), tier.end(), unit->GetEntry()) != tier.end())
+            return true;
+
+    return false;
 }
+}
+
+Unit* GetSartharionTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !IsRaidDpsBot(bot) || (!SartharionEncounterActive(bot) && !HasTwilightShift(bot)))
+        return nullptr;
+
+    if (Unit* skull = GetRaidHumanSkull(botAI, &IsSartharionFightUnit))
+    {
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "sartharion.target", "skull " + RaidObs::DescribeAssignment(skull->GetGUID()));
+
+        return skull;
+    }
+
+    return PriorityTarget(bot);
+}
+
+bool SartharionTargetPicks(PlayerbotAI* botAI) { return GetSartharionTarget(botAI) != nullptr; }
 
 Unit* PriorityTarget(Player* bot)
 {
-    static std::vector<std::vector<uint32>> const priority = {
-        {NpcId::AcolyteOfShadron}, {NpcId::AcolyteOfVesperon}, {NpcId::DiscipleOfShadron},
-        {NpcId::DiscipleOfVesperon}, {NpcId::Tenebron}, {NpcId::Shadron},
-        {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
-    };
-
     Unit* target = nullptr;
-    for (std::vector<uint32> const& tier : priority)
+    for (std::vector<uint32> const& tier : PRIORITY)
     {
         target = FindUnitByEntries(bot, tier, ROOM_SEARCH_RADIUS);
         if (target)

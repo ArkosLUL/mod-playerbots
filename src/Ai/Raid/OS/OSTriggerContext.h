@@ -9,23 +9,16 @@
 
 #include "NamedObjectContext.h"
 #include "OSDefinitions.h"
-#include "SartharionTriggers.h"
+#include "Trigger.h"
 
 class RaidOsTriggerContext : public NamedObjectContext<Trigger>
 {
 public:
     RaidOsTriggerContext()
     {
-        creators["sartharion dps"] = &RaidOsTriggerContext::sartharion_dps;
-        creators["os realm exit"] = &RaidOsTriggerContext::realm_exit;
-
         for (EncounterDefinition const* encounter : OsEncounterDefinitions())
             encounter->RegisterTriggers(creators);
     }
-
-private:
-    static Trigger* sartharion_dps(PlayerbotAI* botAI) { return new SartharionDpsTrigger(botAI); }
-    static Trigger* realm_exit(PlayerbotAI* botAI) { return new OsRealmExitTrigger(botAI); }
 };
 
 #endif

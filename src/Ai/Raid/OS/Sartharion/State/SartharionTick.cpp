@@ -11,6 +11,7 @@
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "SartharionCommon.h"
+#include "SartharionDefensives.h"
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
@@ -40,8 +41,12 @@ void TickSartharion(PlayerbotAI* botAI)
 
     WarnWithoutOffTank(state, bot);
 
-    if (RaidObs::Active() && EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID) &&
-        SartharionEncounterActive(bot))
+    if (!EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID))
+        return;
+
+    CallHumanTanks(bot);
+
+    if (RaidObs::Active() && SartharionEncounterActive(bot))
         NoteTsunamiHazards(bot, state.tsunamiTraced);
 }
 }

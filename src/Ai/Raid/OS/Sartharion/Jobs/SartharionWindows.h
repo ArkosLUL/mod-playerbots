@@ -7,7 +7,10 @@
 #ifndef _PLAYERBOT_SARTHARIONWINDOWS_H
 #define _PLAYERBOT_SARTHARIONWINDOWS_H
 
+#include "RaidBurstWindow.h"
 #include "SartharionCommon.h"
+
+#include <vector>
 
 namespace OsSartharion
 {
@@ -16,6 +19,9 @@ struct SartharionEncounterState;
 bool SartharionDamageImmune(Player* bot);
 bool SartharionBurstWindowOpen(Player* bot);
 bool MainTankCooldownWindowOpen(Player* bot);
+
+RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI);
+std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* botAI);
 
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot);
 }

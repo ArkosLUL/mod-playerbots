@@ -6,13 +6,10 @@ first: [drakes.md](drakes.md). Verified against
 `src/server/scripts/Northrend/ChamberOfAspects/ObsidianSanctum/`, `acore_world` and the DBC reference
 CSVs in `modules/mod-spell-tweaks/data/dbc-reference/`.
 
-The strategy targets the 3-drake kill and degrades to 0/1/2-drake without special-casing. Like every
-instance strategy it runs on both engines, so the holds run out of combat too, which is why the
-off-tank is parked before the pull.
-
-Everything sits in `Sartharion/SartharionDefinition.cpp`, behind his encounter gate, except the
-realm kill order (`sartharion dps`) and `os realm exit`: a drake pulled alone starts its own
-encounter, which closes his gate, and still opens a Twilight portal.
+The strategy targets the 3-drake kill and degrades to 0/1/2-drake without special-casing. Every node
+sits in `Sartharion/SartharionDefinition.cpp`, behind his encounter gate, which is open only while
+his boss state is `IN_PROGRESS`: nothing of his runs before the pull. The opener and the burst window
+are raid-wide ([README.md](README.md#code-layout)).
 
 ## Mechanics
 
@@ -362,11 +359,17 @@ and the node casts `NextTankDefensive` once a landed Shadron is at 50%
 (`MAIN_TANK_COOLDOWN_PANIC_PCT`). The 25% release isn't latched: one dip buys one cooldown. The node
 tops the RAID band, so a hold that keeps returning true can't starve it, and sits under every dodge.
 
+**`sartharion off-tank cooldown`** does the same for the off-tank, with his class nodes held the same
+way: `NextTankDefensive` once he is under 40% (`OFF_TANK_COOLDOWN_PCT`) while a landed drake is on
+him. Shadow Breath is instant, so no cast bar announces the hit. A human in either seat gets the
+button called instead, through `CallHumanTankDefensive` from the tracker bot's tick, on the same
+windows.
+
 Two tanks trading aggro spin the boss through the raid, so the off-tank is locked off him for the
 **whole** encounter, not merely off the taunts: `SartharionOffTankBossMultiplier` zeroes the
 TankAssist, AggressiveTarget, AttackAnything and Taunt families whenever an assist tank's target is
 the boss. Never the `Attack` family — the shared `AttackAction` base also catches
-`OsOffTankHoldAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
+`SartharionOffTankHoldAction`, whose `GetTarget()` reports the bot's *current* target, and would strand the
 off-tank on the boss with nothing left able to switch it away. `SartharionMainTankTargetMultiplier`
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
@@ -380,11 +383,14 @@ north of him, so he needs no repositioning to pick it up.
 
 **`OffTankTauntTarget` runs first in his hold**: a landed drake not on him, inside taunt range. He
 attacks only the newest drake, so the tick one is in range is the tick he sets off: a handover walks
-him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt.
+him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
+taunt, skipped once the drake's taunt diminishing return reaches level 3.
 
-**No raid icons.** Bots resolve `PriorityTarget` per bot and attack it directly — no skull, no cross,
-no marker bot. Accepted consequence: two bots can pick different units inside one priority tier,
-since `FindUnitByEntries` is nearest-first per bot.
+**Targeting is direct.** `GetSartharionTarget` is the resolver: a player's skull on a unit of his fight
+first, else `PriorityTarget`, for damage-dealer bots only. `sartharion target` fires while the bot or
+its pet is off the pick, and `sartharion targeting` holds `dps assist` while the resolver picks.
+No bot writes a raid icon. Accepted consequence: two bots can pick different units inside one
+priority tier, since `FindUnitByEntries` is nearest-first per bot.
 
 **Attack gates read `bot->GetVictim()`, never the `current target` AI value.** That value can never
 hold a friendly — `AttackAction::Attack` bails on `IsFriendlyTo` long before it writes it — but every
@@ -500,7 +506,9 @@ Acolyte of *Shadron* never went in.
   ([../../engine/raid-mechanics-lessons.md](../../engine/raid-mechanics-lessons.md#movement-that-oscillates)).
   Deliberately **unguarded**: the tsunami dodge (a wave beats a fissure), the fissure dodge itself,
   and the drake landing.
-- **Lava Blaze** 30643 / H 31317, summoned by 57572 at a random player's position, 240 s, no AI.
+- **The dodge keeps its four candidate steps** rather than `FindNearestPositionClearOfHazards`, which
+  takes the nearest clear point on any bearing: the axis order above is the point of the dodge.
+- **Lava Blaze** 30643, summoned by 57572 at a random player's position, 240 s, no AI.
   Taunted at range, never chased.
 - **Sartharion enrage**: 61632 at 30% HP (+500% damage), applied from the `DamageTaken` hook rather
   than a timer — check the aura with a health-percent fallback. At 10% every Fire Cyclone gains Lava
@@ -508,14 +516,18 @@ Acolyte of *Shadron* never went in.
 
 ## Burst gating
 
-Default is suppressed. `SartharionBurstWindowMultiplier` reuses `IsBurstCooldownAction`
-(`Base/Combat/BurstCooldowns.h`, mana-return cooldowns exempt) on top of `BurstWindowStrategy`'s own
-hold. The window is a **one-way latch** opening once Shadron is on the ground or gone (past the 10 s
+Default is suppressed. The raid's `os burst window` (`RaidBurstWindowMultiplier`, the last
+multiplier) asks `SartharionBurstWindow` while his fight is live, on top of `BurstWindowStrategy`'s own
+hold; Bloodlust follows the same window. The window is a **one-way latch** opening once Shadron is on the ground or gone (past the 10 s
 pull window with no Power of Shadron 58105), with his enrage (61632, or ≤ 30%) as a backstop — and
 **only while Sartharion lacks 58766**, since a Bloodlust fired into a full immunity is thrown away.
 The interlock holds it while Shadron's acolyte lives, so it lands the first moment the raid can hit
 the boss with a second drake up. Superseded: a latch on Tenebron at 70%, and "two drakes landed at
 once", which never opened first on a good run (Tenebron lands at 30 s, the second at 75 s).
+
+**The opener** is the raid's `RaidOpener` (`os opener …`, note `os.opener`): damage-dealer bots hold
+their damage on Sartharion until a tank has held him for 2 s, at most 5 s from the pull, while pets
+keep attacking. It runs during the south drag and leaves the drag's dwell alone.
 
 ## Nodes
 
@@ -524,14 +536,16 @@ once", which never opened first on a good run (Tenebron lands at 30 s, the secon
 | `sartharion off platform` | `sartharion return to platform` | `ACTION_EMERGENCY + 2` |
 | `sartharion twilight fissure` | `sartharion avoid twilight fissure` | `ACTION_EMERGENCY + 1` |
 | `sartharion tsunami corridor` | `sartharion tsunami corridor` | `ACTION_EMERGENCY` |
-| `sartharion main tank cooldown` | `sartharion main tank cooldown` | `ACTION_RAID + 7` |
+| `sartharion main tank cooldown`, `sartharion off-tank cooldown` | same names | `ACTION_RAID + 7` |
 | `sartharion tank shapeshift` | `sartharion tank shapeshift` | `ACTION_RAID + 6` |
 | `sartharion drake landing` | `sartharion drake landing position` | `ACTION_RAID + 5` |
 | `sartharion offtank hold` | `sartharion offtank hold` | `ACTION_RAID + 4` |
 | `sartharion tranquilize` | `sartharion tranquilize enrage` | `ACTION_RAID + 3` |
+| `os opener swing` (raid-wide) | `os opener stop swing` | `ACTION_RAID + 2.5` |
 | `sartharion redirect threat` | `sartharion redirect threat` | `ACTION_RAID + 2` |
-| `sartharion main tank hold` / `sartharion raid hold` / portal enter+exit | matching action | `ACTION_RAID + 1` |
-| `sartharion dps` | `sartharion attack priority` | `ACTION_RAID` |
+| `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
+| `os opener redirect` (raid-wide) | `os opener redirect` | `ACTION_RAID + 0.5` |
+| `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
 | `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
 | `sartharion melee positioning` | `rear flank` | `ACTION_MOVE + 4` |
@@ -554,16 +568,20 @@ tsunami and re-path once the wave passes.
 
 **A hold action that returns `false` on arrival hands the tick to the next action**, and
 `ReachTargetAction` / `CombatFormationMoveAction` then nudge the bot out of its tolerance so the hold
-drags it back — the tank oscillation. So the definition's rules also zero:
+drags it back — the tank oscillation. So the definition's rules also zero (a generic mover is a
+formation mover, heal reach, charge or rear flank, plus `reach melee` and `reach spell` by name, so
+the other reaches stay open):
 
 - every generic mover, for everyone, **only while a dodge is live**: held permanently it is the freeze
   bug, a silently failing `MoveTo` with nothing left to move the bot.
-- every generic mover for the main tank **while he is on the boss**, gated on melee range and the
-  drag rather than the encounter, so the pull still closes the gap.
+- every movement but the definition's movers and attacks for the main tank **while he is on the
+  boss** (`OwnMovement`), gated on melee range and the drag rather than the encounter, so the pull
+  still closes the gap.
 - the formation movers (`CombatFormationMove`, `TankFace`, `SetBehind`, `Follow`) for ranged and
   healers, plus every generic mover whose target is **Sartharion**. Reach stays live otherwise:
   `sartharion raid hold` owns the line, but a drake parked at the east end still has to be closed on.
-- **every generic mover for the off-tank, against every target.** He taunts drakes, blazes and whelps
+- **every movement but the definition's movers and attacks for the off-tank** (`OwnMovement`), against
+  every target. He taunts drakes, blazes and whelps
   from wherever he stands, and his two clamped holds give every position he needs; left open against
   a drake, `ReachTargetAction` walks him onto Vesperon's landing coord past the east edge.
 - `MoveRandomAction`, `RunAwayAction` and `FleeAction` for everyone: `move random` carries a bot that
@@ -582,11 +600,15 @@ drags it back — the tank oscillation. So the definition's rules also zero:
   out a wave keeps the generic, wander, collision and enemy-contact movers off, or they walk it back
   into a lane before the shift is stripped.
 
-**Pets follow `PriorityTarget`**, through `CommandPetAttack` / `StopPet` (`EncounterHelpers`) issued
-from `sartharion attack priority` **before** its already-on-target early return, or a pet whose owner
-is already correct never gets the order. Skipped entirely while the owner is shifted: he resolves
-phase-16 adds his phase-1 pet cannot touch, and leaving the last order standing keeps the pet on the
-drake it is hitting.
+**Pets follow the resolver**: `sartharion attack target` sends the pet through
+`RaidDirectAttackAction::AttackDirect` **before** its already-on-target early return, or a pet whose
+owner is already correct never gets the order. Skipped entirely while the owner is shifted: he
+resolves phase-16 adds his phase-1 pet cannot touch, and leaving the last order standing keeps the pet
+on the drake it is hitting.
+
+**Humans hold no duties.** The portal squad, the Tranquilizing Shot slots and the platform eyes for a
+shifted bot are drawn from bots only (`IsOsDutyBot`; a selfbot counts as human), so a player changes
+who does a job only by doing it.
 
 Two tanks are a hard requirement ([README.md](README.md)). With no assist tank the tick logs once
 per pull and every off-tank behaviour stays inert — no pseudo-promotion, no MT-takes-everything
@@ -630,12 +652,14 @@ Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`; `postm
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0` |
 | `sartharion.offtank` | which drake set his anchor, and whether a wave took the spot's own Y |
-| `sartharion.target` | where a bot was *sent*; `GetVictim()` only says where it ended up |
-| `sartharion.defensive` | which of the nine buttons the cooldown node picked, or `covered`/`none` |
+| `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
+| `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
+| `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
 | `sartharion.realm` | `enter` / `notworth` / `noportal` |
-| `.dragdone`, `.burstwindow`, `.tankcdwindow` | the three one-way latches, written on the flip |
+| `.dragdone`, `.burstwindow`, `.tankcdwindow` | the three one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
+| `os.opener` | each damage dealer's opener hold or release |
 
 `wave` and `corridor` are derived per bot against that bot's own X, so bots legitimately disagree -
 two of one group on different holds at the same `t` is the half-and-half split that wipes the raid.
@@ -655,8 +679,8 @@ Twilight Eggs before it reaches one.
   never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
   1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
   axis, so a wide release is free).
-- **Melee DPS have no post-pull hold.** A 5 s hold from `fightStartMs`, holding only the player's own
-  attacks and casts while pets keep going, was specified and never built.
+- **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
+  17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
 - **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
   roughly 7 s of every right wave, at most one cast at its 18 s cadence. Moving the raid south makes it
   worse. The mitigation, if it bites: `RAID_CORRIDOR_RIGHT_Y` 535.5 → 537.

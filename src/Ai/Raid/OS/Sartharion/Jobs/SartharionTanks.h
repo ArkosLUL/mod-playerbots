@@ -17,8 +17,6 @@ bool MainTankDragDone(Player* bot);
 uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
 
-char const* TauntSpellFor(Player* bot);
-
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot);
 }
 

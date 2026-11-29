@@ -9,6 +9,7 @@
 
 #include "AttackAction.h"
 #include "MovementActions.h"
+#include "RaidDirectTargeting.h"
 #include "RaidRedirectThreat.h"
 #include "SartharionCommon.h"
 
@@ -153,12 +154,21 @@ public:
     bool Execute(Event event) override;
 };
 
-class SartharionAttackPriorityAction : public AttackAction
+class SartharionAttackTargetAction : public RaidDirectAttackAction
 {
 public:
-    static constexpr char const* Name = "sartharion attack priority";
+    static constexpr char const* Name = "sartharion attack target";
 
-    SartharionAttackPriorityAction(PlayerbotAI* botAI) : AttackAction(botAI, Name) {}
+    SartharionAttackTargetAction(PlayerbotAI* botAI) : RaidDirectAttackAction(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
+class SartharionOffTankCooldownAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion off-tank cooldown";
+
+    SartharionOffTankCooldownAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
     bool Execute(Event event) override;
 };
 
@@ -171,12 +181,12 @@ public:
     bool Execute(Event event) override;
 };
 
-class OsExitTwilightPortalAction : public MovementAction
+class SartharionExitTwilightPortalAction : public MovementAction
 {
 public:
-    static constexpr char const* Name = "os exit twilight portal";
+    static constexpr char const* Name = "sartharion exit twilight portal";
 
-    OsExitTwilightPortalAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    SartharionExitTwilightPortalAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
     bool Execute(Event event) override;
 };
 

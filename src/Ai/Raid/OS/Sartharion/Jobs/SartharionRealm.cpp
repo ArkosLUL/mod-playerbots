@@ -8,6 +8,7 @@
 
 #include "Group.h"
 #include "GroupReference.h"
+#include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SartharionState.h"
@@ -57,7 +58,7 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID)
+        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || !IsOsDutyBot(member))
             continue;
 
         if (PlayerbotAI::IsAssistTankOfIndex(member, 1, true))

@@ -9,12 +9,21 @@
 
 #include "Trigger.h"
 
-class SartharionDpsTrigger : public Trigger
+class SartharionTargetTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "sartharion dps";
+    static constexpr char const* Name = "sartharion target";
 
-    SartharionDpsTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    SartharionTargetTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class SartharionOffTankCooldownTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion off-tank cooldown";
+
+    SartharionOffTankCooldownTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 
@@ -153,12 +162,12 @@ public:
     bool IsActive() override;
 };
 
-class OsRealmExitTrigger : public Trigger
+class SartharionRealmExitTrigger : public Trigger
 {
 public:
-    static constexpr char const* Name = "os realm exit";
+    static constexpr char const* Name = "sartharion realm exit";
 
-    OsRealmExitTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    SartharionRealmExitTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
     bool IsActive() override;
 };
 

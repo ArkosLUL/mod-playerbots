@@ -7,13 +7,10 @@
 #include "SartharionMultipliers.h"
 
 #include "Action.h"
-#include "BurstCooldowns.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
-#include "SartharionWindows.h"
-#include "Timer.h"
 
 using namespace OsSartharion;
 
@@ -57,37 +54,4 @@ float SartharionBossReachMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return action->GetTarget() == state.boss ? 0.0f : 1.0f;
-}
-
-float SartharionBurstWindowMultiplier::GetValue(Action* action)
-{
-    if (!action)
-        return 1.0f;
-
-    std::string const name = action->getName();
-    if (!IsBurstCooldownAction(name) || IsManaReturnCooldown(bot, name))
-        return 1.0f;
-
-    uint32 const now = getMSTime();
-    if (now != cachedAtMs || !cachedAtMs)
-    {
-        cachedAtMs = now;
-        cachedValue = EvaluateWindow();
-    }
-    return cachedValue;
-}
-
-float SartharionBurstWindowMultiplier::EvaluateWindow()
-{
-    Unit* boss = GetSartharion(bot);
-    if (!boss || !boss->IsInCombat())
-        return 1.0f;
-
-    if (SartharionDamageImmune(bot))
-        return 0.0f;
-
-    if (boss->HasAura(SpellId::SartharionBerserk) || boss->GetHealthPct() <= SARTHARION_ENRAGE_PCT)
-        return 1.0f;
-
-    return SartharionBurstWindowOpen(bot) ? 1.0f : 0.0f;
 }

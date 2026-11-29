@@ -262,22 +262,22 @@ bool SartharionTranquilizeEnrageAction::Execute(Event /*event*/)
     return botAI->CanCastSpell("tranquilizing shot", target) && botAI->CastSpell("tranquilizing shot", target);
 }
 
-bool SartharionAttackPriorityAction::Execute(Event /*event*/)
+bool SartharionAttackTargetAction::Execute(Event /*event*/)
 {
-    Unit* target = PriorityTarget(bot);
+    Unit* target = GetSartharionTarget(botAI);
+    if (!target)
+        return false;
 
-    if (bot->GetGuardianPet() && !HasTwilightShift(bot))
-    {
-        if (target)
-            EncounterHelpers::CommandPetAttack(botAI, target);
-        else
-            EncounterHelpers::StopPet(botAI);
-    }
+    if (!HasTwilightShift(bot))
+        return AttackDirect(target);
 
-    if (target && bot->GetVictim() != target)
-        return Attack(target);
+    return AI_VALUE(Unit*, "current target") != target && Attack(target);
+}
 
-    return false;
+bool SartharionOffTankCooldownAction::Execute(Event /*event*/)
+{
+    uint32 const spell = NextTankDefensive(botAI, bot, "sartharion.otdefensive");
+    return spell && botAI->CastSpell(spell, bot);
 }
 
 bool SartharionMainTankHoldAction::Execute(Event /*event*/)
@@ -388,8 +388,8 @@ bool SartharionOffTankHoldAction::Execute(Event /*event*/)
 {
     if (Unit* stray = OffTankTauntTarget(bot))
     {
-        char const* taunt = TauntSpellFor(bot);
-        if (taunt && botAI->CanCastSpell(taunt, stray) && botAI->CastSpell(taunt, stray))
+        if (stray->GetDiminishing(DIMINISHING_TAUNT) < DIMINISHING_LEVEL_3 && EncounterHelpers::ClassTauntReady(botAI) &&
+            EncounterHelpers::CastClassTaunt(botAI, stray))
             return true;
     }
 
@@ -457,7 +457,7 @@ bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)
     return UsePortal(bot, portal);
 }
 
-bool OsExitTwilightPortalAction::Execute(Event /*event*/)
+bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
 {
     GameObject* portal = bot->FindNearestGameObject(GoId::NormalPortal, 100.0f);
     if (!portal)

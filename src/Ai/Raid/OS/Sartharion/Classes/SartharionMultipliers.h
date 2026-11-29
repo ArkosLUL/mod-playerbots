@@ -37,17 +37,4 @@ public:
     float GetValue(Action* action) override;
 };
 
-class SartharionBurstWindowMultiplier : public Multiplier
-{
-public:
-    SartharionBurstWindowMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion burst window") {}
-    float GetValue(Action* action) override;
-
-private:
-    float EvaluateWindow();
-
-    uint32 cachedAtMs = 0;
-    float cachedValue = 1.0f;
-};
-
 #endif

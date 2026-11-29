@@ -9,8 +9,10 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "RaidDirectTargeting.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
+#include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionRealm.h"
@@ -23,12 +25,21 @@
 
 using namespace OsSartharion;
 
-bool SartharionDpsTrigger::IsActive()
+bool SartharionTargetTrigger::IsActive()
 {
-    if (!PlayerbotAI::IsDps(bot))
+    Unit* pick = GetSartharionTarget(botAI);
+    if (!pick)
         return false;
 
-    return SartharionEncounterActive(bot) || HasTwilightShift(bot);
+    return AI_VALUE(Unit*, "current target") != pick || (!HasTwilightShift(bot) && RaidPetOffPick(botAI, pick));
+}
+
+bool SartharionOffTankCooldownTrigger::IsActive()
+{
+    if (!IsOffTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
+        return false;
+
+    return OffTankCooldownWindowOpen(bot) && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
 bool SartharionMeleePositioningTrigger::IsActive()
@@ -174,4 +185,4 @@ bool SartharionPortalEnterTrigger::IsActive()
     return portal;
 }
 
-bool OsRealmExitTrigger::IsActive() { return HasTwilightShift(bot) && !TwilightAddsAlive(bot); }
+bool SartharionRealmExitTrigger::IsActive() { return HasTwilightShift(bot) && !TwilightAddsAlive(bot); }

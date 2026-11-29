@@ -9,7 +9,6 @@
 #include "Log.h"
 #include "Player.h"
 #include "SartharionState.h"
-#include "SharedDefines.h"
 
 namespace OsSartharion
 {
@@ -29,26 +28,6 @@ uint32 MainTankDragStartedMs(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
     return state ? state->mainTankDragStartedMs : 0;
-}
-
-char const* TauntSpellFor(Player* bot)
-{
-    if (!bot)
-        return nullptr;
-
-    switch (bot->getClass())
-    {
-        case CLASS_WARRIOR:
-            return "taunt";
-        case CLASS_DRUID:
-            return "growl";
-        case CLASS_PALADIN:
-            return "hand of reckoning";
-        case CLASS_DEATH_KNIGHT:
-            return "dark command";
-        default:
-            return nullptr;
-    }
 }
 
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot)

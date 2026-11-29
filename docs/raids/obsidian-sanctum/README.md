@@ -77,9 +77,12 @@ purely geometric checker. Coordinates are shared across phases.
 ## Code layout
 
 The [boss folder shape](../README.md#boss-folder-shape): `Sartharion/` holds his definition, classes,
-jobs and state; `Shared/OSData.h` the raid-wide ids. Namespaces are `OsSartharion` for the boss
-folder and `ObsidianSanctum` for `Shared/`. The root strategy and contexts walk
-`OsEncounterDefinitions()`, then add the two ungated nodes, `os realm exit` and `sartharion dps`.
+jobs and state. `Shared/` holds the raid-wide ids (`OSData.h`), the duty-bot test and the seams
+(`OSSeams.h`): one hooks row per encounter with its burst window and opener bosses, read for the
+live encounter. `RaidWide/` is an always-open definition with the opener (`os opener …`). Namespaces
+are `OsSartharion` for the boss folder and `ObsidianSanctum` for `Shared/`. The root strategy and
+contexts walk `OsEncounterDefinitions()`; the last multiplier is `os burst window`. No node runs
+outside a definition.
 
 Sartharion's state is one `RaidInstanceState` per instance, written only by `TickSartharion` while his
 boss state is `IN_PROGRESS` and erased by the fight-end reset; the main tank's drag is written through

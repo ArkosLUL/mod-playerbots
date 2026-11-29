@@ -7,6 +7,8 @@
 #include "OSStrategy.h"
 
 #include "OSDefinitions.h"
+#include "OSSeams.h"
+#include "RaidBurstWindow.h"
 #include "Strategy.h"
 
 void RaidOsStrategy::OnTick()
@@ -19,13 +21,14 @@ void RaidOsStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
     for (EncounterDefinition const* encounter : OsEncounterDefinitions())
         encounter->AddTriggerNodes(triggers);
-
-    triggers.push_back(new TriggerNode("os realm exit", {NextAction("os exit twilight portal", ACTION_RAID + 1)}));
-    triggers.push_back(new TriggerNode("sartharion dps", {NextAction("sartharion attack priority", ACTION_RAID)}));
 }
 
+// don't reorder: the engine stops at the first multiplier that zeroes an action
 void RaidOsStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     for (EncounterDefinition const* encounter : OsEncounterDefinitions())
         encounter->AddMultipliers(botAI, multipliers);
+
+    multipliers.push_back(
+        new RaidBurstWindowMultiplier(botAI, "os burst window", &ObsidianSanctum::OsLiveBurstWindow));
 }

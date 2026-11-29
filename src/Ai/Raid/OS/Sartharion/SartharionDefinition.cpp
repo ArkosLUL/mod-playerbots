@@ -15,6 +15,7 @@
 #include "SartharionRealm.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
+#include "SartharionTargets.h"
 #include "SartharionTriggers.h"
 #include "Strategy.h"
 
@@ -27,9 +28,12 @@ namespace
 {
 constexpr RaidEncounterRules::FamilyMask FORMATION_MOVERS =
     Family::CombatFormationMove | Family::TankFace | Family::SetBehind | Family::Follow;
-constexpr RaidEncounterRules::FamilyMask GENERIC_MOVERS =
-    FORMATION_MOVERS | Family::Reach | Family::ReachHeal | Family::Charge | Family::RearFlank;
+constexpr RaidEncounterRules::FamilyMask CHASE_MOVERS =
+    FORMATION_MOVERS | Family::ReachHeal | Family::Charge | Family::RearFlank;
+constexpr RaidEncounterRules::FamilyMask GENERIC_MOVERS = CHASE_MOVERS | Family::Reach;
 constexpr RaidEncounterRules::FamilyMask WANDER_MOVERS = Family::MoveRandom | Family::RunAway | Family::Flee;
+
+std::vector<std::string> const CHASE_NAMES = {"reach melee", "reach spell"};
 
 bool EncounterActive(PlayerbotAI* botAI) { return SartharionSnapshotFor(botAI).encounterActive; }
 bool DodgeLive(PlayerbotAI* botAI) { return SartharionSnapshotFor(botAI).dodgeLive; }
@@ -49,29 +53,33 @@ bool FissureLive(PlayerbotAI* botAI) { return LiveMechanic(botAI) == SartharionM
 
 void DefineSartharion(EncounterBuilder& e)
 {
-    e.Node<SartharionOffPlatformTrigger, SartharionReturnToPlatformAction>(ACTION_EMERGENCY + 2);
-    e.Node<SartharionTwilightFissureTrigger, SartharionAvoidTwilightFissureAction>(ACTION_EMERGENCY + 1);
-    e.Node<SartharionTsunamiCorridorTrigger, SartharionTsunamiCorridorAction>(ACTION_EMERGENCY);
+    e.Node<SartharionOffPlatformTrigger, SartharionReturnToPlatformAction>(ACTION_EMERGENCY + 2, EncounterRow::Mover);
+    e.Node<SartharionTwilightFissureTrigger, SartharionAvoidTwilightFissureAction>(ACTION_EMERGENCY + 1,
+                                                                                   EncounterRow::Mover);
+    e.Node<SartharionTsunamiCorridorTrigger, SartharionTsunamiCorridorAction>(ACTION_EMERGENCY, EncounterRow::Mover);
 
     e.Node<SartharionMainTankCooldownTrigger, SartharionMainTankCooldownAction>(ACTION_RAID + 7);
+    e.Node<SartharionOffTankCooldownTrigger, SartharionOffTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionTankShapeshiftTrigger, SartharionTankShapeshiftAction>(ACTION_RAID + 6);
-    e.Node<SartharionDrakeLandingTrigger, SartharionDrakeLandingPositionAction>(ACTION_RAID + 5);
-    e.Node<SartharionOffTankHoldTrigger, SartharionOffTankHoldAction>(ACTION_RAID + 4);
+    e.Node<SartharionDrakeLandingTrigger, SartharionDrakeLandingPositionAction>(ACTION_RAID + 5, EncounterRow::Mover);
+    e.Node<SartharionOffTankHoldTrigger, SartharionOffTankHoldAction>(ACTION_RAID + 4, EncounterRow::Mover);
     e.Node<SartharionTranquilizeTrigger, SartharionTranquilizeEnrageAction>(ACTION_RAID + 3);
     e.Node<SartharionRedirectThreatTrigger, SartharionRedirectThreatAction>(ACTION_RAID + 2);
-    e.Node<SartharionMainTankHoldTrigger, SartharionMainTankHoldAction>(ACTION_RAID + 1);
-    e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1);
-    e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1);
-    e.Node<SartharionDrakeRearTrigger, SartharionDrakeRearAction>(ACTION_MOVE + 6);
-    e.Node<SartharionFlankTrigger, SartharionFlankAction>(ACTION_MOVE + 5);
+    e.Node<SartharionMainTankHoldTrigger, SartharionMainTankHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<SartharionRealmExitTrigger, SartharionExitTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
+    e.Node<SartharionTargetTrigger, SartharionAttackTargetAction>(ACTION_RAID);
+    e.Node<SartharionDrakeRearTrigger, SartharionDrakeRearAction>(ACTION_MOVE + 6, EncounterRow::Mover);
+    e.Node<SartharionFlankTrigger, SartharionFlankAction>(ACTION_MOVE + 5, EncounterRow::Mover);
     e.Node<SartharionMeleePositioningTrigger>("rear flank", ACTION_MOVE + 4);
 
     e.Block("sartharion realm wave wait", Role::Any, InRealmWaitingOutWave,
-            GENERIC_MOVERS | WANDER_MOVERS | Family::MoveOutOfCollision | Family::MoveOutOfEnemyContact);
+            CHASE_MOVERS | WANDER_MOVERS | Family::MoveOutOfCollision | Family::MoveOutOfEnemyContact, CHASE_NAMES);
 
     e.Block("sartharion wander hold", Role::Any, EncounterActive, WANDER_MOVERS);
 
-    e.OwnTargeting("sartharion targeting", Role::Dps, EncounterActive, Family::DpsAssist);
+    e.OwnTargeting("sartharion targeting", Role::Dps, &SartharionTargetPicks, Family::DpsAssist);
     e.LiveMultiplier<SartharionMainTankTargetMultiplier>(Family::TankAssist | Family::Taunt);
     e.LiveMultiplier<SartharionOffTankBossMultiplier>(Family::Taunt | Family::TankAssist |
                                                       Family::AggressiveTarget | Family::AttackAnything);
@@ -80,12 +88,13 @@ void DefineSartharion(EncounterBuilder& e)
             {"tricks of the trade on main tank", "misdirection on main tank"});
 
     e.Block("sartharion main tank defensives hold", Role::MainTank, EncounterActive, 0, HeldTankDefensiveNames());
+    e.Block("sartharion off-tank defensives hold", Role::Tank, OffTankInFight, 0, HeldTankDefensiveNames());
 
-    e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, GENERIC_MOVERS);
+    e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
 
-    e.Block("sartharion off-tank movers hold", Role::Any, OffTankInFight, GENERIC_MOVERS);
+    e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankInFight, Family::Attack);
 
-    e.Block("sartharion main tank movers hold", Role::MainTank, MainTankOnBoss, GENERIC_MOVERS);
+    e.OwnMovement("sartharion main tank movement", Role::MainTank, MainTankOnBoss, Family::Attack);
 
     e.Block("sartharion raid formation hold", Role::Ranged | Role::Heal, EncounterActive, FORMATION_MOVERS);
 
@@ -106,8 +115,6 @@ void DefineSartharion(EncounterBuilder& e)
                 {SartharionReturnToPlatformAction::Name});
     e.Exclusive("sartharion tsunami first", Role::Any, TsunamiLive, 0, {SartharionTsunamiCorridorAction::Name});
     e.Exclusive("sartharion fissure first", Role::Any, FissureLive, 0, {SartharionAvoidTwilightFissureAction::Name});
-
-    e.LiveMultiplier<SartharionBurstWindowMultiplier>(Family::AnyAction);
 
     e.Tick(TickSartharion);
     e.OnFightEnd(ResetSartharionEncounter);

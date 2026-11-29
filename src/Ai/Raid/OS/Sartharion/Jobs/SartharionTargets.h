@@ -11,6 +11,9 @@
 
 namespace OsSartharion
 {
+Unit* GetSartharionTarget(PlayerbotAI* botAI);
+bool SartharionTargetPicks(PlayerbotAI* botAI);
+
 Unit* PriorityTarget(Player* bot);
 Unit* TranquilizeTargetFor(Player* bot);
 
