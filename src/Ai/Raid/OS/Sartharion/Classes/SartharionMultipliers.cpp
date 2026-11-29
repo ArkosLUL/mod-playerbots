@@ -23,7 +23,11 @@ constexpr float AREA_TAUNT_MARGIN = 2.0f;
 
 bool AreaTauntReaches(Player* bot, Unit* boss)
 {
-    return bot->GetExactDist(boss) <= AREA_TAUNT_RADIUS + boss->GetCombatReach() + AREA_TAUNT_MARGIN;
+    if (!OnThePlatform(bot))
+        return false;
+
+    float const reach = AREA_TAUNT_RADIUS + bot->GetLeewayBonusRadius() + boss->GetCombatReach() + AREA_TAUNT_MARGIN;
+    return bot->GetExactDist(boss) <= reach;
 }
 }
 

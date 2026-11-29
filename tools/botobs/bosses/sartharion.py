@@ -410,9 +410,9 @@ def show_loose(trace: Trace) -> None:
         return
     print(f"{label}: {len(spans)} stretch(es) of {LOOSE_MIN_MS // 1000} s or more, "
           f"{sum(end - start for start, end, _ in spans) / 1000:.0f} s in all")
-    tank_deaths = [death for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
+    fallen = [death for death in combat_deaths(trace) if trace.role(death.get("g")) == "tank"]
     for start, end, victims in spans:
-        before = [death for death in tank_deaths if 0 <= start - death["t"] <= TANK_DEATH_LEAD_MS]
+        before = [death for death in fallen if 0 <= start - death["t"] <= TANK_DEATH_LEAD_MS]
         cause = f" after {trace.name(before[-1]['g'])} died at {clock(before[-1]['t'])}" if before else ""
         named = ", ".join(trace.name(victim) for victim in victims[:NAMED_VICTIMS])
         more = f" +{len(victims) - NAMED_VICTIMS}" if len(victims) > NAMED_VICTIMS else ""

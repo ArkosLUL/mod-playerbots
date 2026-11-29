@@ -52,8 +52,9 @@ recorded as healer with dps talents). Median deaths 31. Every kill had all three
 - r1 portal walks go onto the portal. Confirmed: exit waits over 3 s A 30 visits / 111 s, B 1 / 3 s,
   C 40 / 234 s over 10/10/9 pulls, against 829 / 184 / 956 s in one pull each in w80.
 - r1 shifted bots skip the opener. Confirmed: one hold and one free per damage dealer in all 29.
-- r2 area taunts (Challenging Shout, Challenging Roar) zeroed for assist tanks within 10 yd plus
-  his reach (+2) of him, Righteous Defense when its ally is his victim. Verdict pending.
+- r2 area taunts (Challenging Shout, Challenging Roar) zeroed for assist tanks on the platform
+  within 10 yd plus the 2.66 yd leeway plus his reach (+2, 32.66 yd) of him, Righteous Defense when
+  its ally is his victim. Verdict pending.
 
 **Tried and rejected:** none yet.
 
@@ -92,10 +93,13 @@ off-tank (warrior, on Shadron) cast Challenging Shout; Sartharion switched to hi
 same in os16 (1:53), os22 (1:21, 1:25) and os3 (bear, Challenging Roar 1:20, 1:22). Cause:
 `SartharionOffTankBossMultiplier` zeroes a Taunt-family action only when its target is the boss,
 and an area taunt targets the bot's own target; Challenging Shout 1161 and Roar 5209 hit within
-10 yd plus the enemy's combat reach (`Spell.cpp` area check, `effectiveRange += GetCombatReach()`),
-28 yd for him, and Shadron's spot is 30 yd off. Fix (`SartharionMultipliers.cpp`): for an assist
-tank the two shouts are zeroed within 10 + his reach + 2 yd of him, Righteous Defense when its
-ally (`current target`'s victim) is his victim.
+10 yd plus the caster's leeway (`Spell.cpp:1401`, `GetLeewayBonusRadius` 2.66 yd for any player
+at run speed, moving or not) plus the enemy's combat reach (`effectiveRange += GetCombatReach()`),
+30.66 yd for him. Shouts from Shadron's spot landed at 30.47 (os22) and 30.51 yd (os28) and missed
+at 30.77 (os1) and 30.79 (os4). Fix (`SartharionMultipliers.cpp`): for an assist tank on the
+platform the two shouts are zeroed within 10 + leeway + his reach + 2 yd of him (the lane's first
+cut left the leeway out, 30 yd, which missed both 30.5 yd shouts; caught in review), Righteous
+Defense when its ally (`current target`'s victim) is his victim.
 
 **Not picked, independent:** Tenebron's breath (Q2). `--drakebreath`: 67 casts hit someone besides
 the off-tank, 586 hits, 36 killed; Tenebron's first, 0:45-0:51, in 27 of 29 pulls. os3: right
@@ -110,7 +114,8 @@ healer), `--drakebreath` (Shadow Breaths besides the off-tank, his anchor, kills
 `test_obsidian_sanctum.py`.
 
 **Next window should show:** no stretch in `--loose` on a non-main tank before the main tank dies,
-no Challenging Shout or Roar from an assist tank within 30 yd of him (`--vetoes` shows `sartharion
+no Challenging Shout or Roar from an assist tank on the platform within 32.66 yd of him, Shadron's
+spot included (`--vetoes` shows `sartharion
 off-tank boss lock` on them), no raid breath while the main tank holds him. Kill rate will not move
 on this alone: Q1 and Q2 carry the wipes.
 

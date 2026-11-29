@@ -379,10 +379,12 @@ off-tank on the boss with nothing left able to switch it away. `SartharionMainTa
 keeps the main tank's taunts and tank assist on Sartharion alone.
 
 **An area taunt never names him, so the same multiplier tests its reach.** Challenging Shout 1161
-and Challenging Roar 5209 hit every enemy within 10 yd plus that enemy's combat reach, 28 yd for
-Sartharion, so an assist tank within that (+2 yd) of him has them zeroed; Righteous Defense is zeroed
-when its ally is his victim. One shout from the off-tank on Shadron turned him north mid-breath and
-killed 13 on the raid line.
+and Challenging Roar 5209 hit every enemy within 10 yd plus the caster's 2.66 yd leeway
+(`GetLeewayBonusRadius` tests run speed, not motion, so a standing bot gets it too) plus that
+enemy's combat reach: 30.66 yd for Sartharion, and Shadron's spot is 30.5 yd off him. An assist
+tank on the platform (the realm's phase hides him) within that (+2 yd) of him has them zeroed;
+Righteous Defense is zeroed when its ally is his victim. One shout from the off-tank on Shadron
+turned him north mid-breath and killed 13 on the raid line.
 
 Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
