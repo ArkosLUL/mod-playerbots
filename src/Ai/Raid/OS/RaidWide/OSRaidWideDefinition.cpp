@@ -7,12 +7,11 @@
 #include "OSDefinitions.h"
 
 #include "OSRaidWideActions.h"
+#include "OSRaidWideMultipliers.h"
 #include "OSRaidWideTriggers.h"
 #include "OSSeams.h"
 #include "PlayerbotAI.h"
 #include "Strategy.h"
-
-#include <functional>
 
 namespace Family = RaidEncounterRules::Family;
 
@@ -23,8 +22,7 @@ void DefineRaidWide(EncounterBuilder& e)
     e.Node<OsOpenerSwingTrigger, OsOpenerStopSwingAction>(ACTION_RAID + 2.5f);
     e.Node<OsOpenerRedirectTrigger, OsOpenerRedirectAction>(ACTION_RAID + 0.5f);
 
-    e.Multiplier<RaidOpenerHoldMultiplier>(Family::Spell | Family::Attack, "os opener hold",
-                                           std::cref(ObsidianSanctum::OS_OPENER));
+    e.Multiplier<OsOpenerHoldMultiplier>(Family::Spell | Family::Attack);
 }
 }
 

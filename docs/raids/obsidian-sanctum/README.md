@@ -81,10 +81,12 @@ jobs and state; `Drakes/` the three solo drake fights ([drakes.md](drakes.md#cod
 the raid-wide ids (`OSData.h`), what both folders run (duty-bot test, shift test, portal use, the
 portal squad pick) and the seams (`OSSeams.h`): one hooks row per encounter with its burst window
 and opener bosses, read for the live encounter. `RaidWide/` is an always-open definition with the
-opener (`os opener …`). Namespaces are `OsSartharion`, `OsDrakes` and `ObsidianSanctum` for
-`Shared/`. The root strategy and
-contexts walk `OsEncounterDefinitions()`; the last multiplier is `os burst window`. No node runs
-outside a definition.
+opener (`os opener …`), which a shifted bot never reads: its phase-filtered sweep finds no boss
+and empties the opener's shared list, re-arming the boss for every platform DPS
+([pitfall](../../engine/pitfalls.md#things-the-bot-cannot-see)). Namespaces are `OsSartharion`,
+`OsDrakes` and `ObsidianSanctum` for `Shared/`. The root strategy and contexts walk
+`OsEncounterDefinitions()`; the last multiplier is `os burst window`. No node runs outside a
+definition.
 
 Sartharion's state is one `RaidInstanceState` per instance, written only by `TickSartharion` while his
 boss state is `IN_PROGRESS` and erased by the fight-end reset; the main tank's drag is written through
