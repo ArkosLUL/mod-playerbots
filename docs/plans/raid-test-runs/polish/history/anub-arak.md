@@ -1632,3 +1632,73 @@ second wave as well, so it may not turn wipes into kills.
 
 **Next window should show.** Same code (question only): a second build of r20,
 its `--scarabs` near window 70's.
+
+## Round 22 (build f3e80e652, window 70, changed)
+
+**Data.** No new window: `window70-anub-arak-25h-job2.md` (30 valid pulls,
+r20's code) as in r21. New `--sidemelee` on all 30; `--tanks` on toc29; a
+scratch scan of each side's focus and melee stand over its held span.
+
+**Deaths.** As r21: 875 in 30, burrower melee 521, his melee 135, Penetrating
+Cold 98, Leeching Swarm 63, Shadow Strike 25, Freezing Slash 15, Mandibles 13,
+Impale 5. Kills toc4, toc7 (A), toc11 (B), toc27 (C).
+
+**Stop rules.** Not polished (kills A 2, B 1, C 1). Not stuck: this round
+builds the user's Q14 and Q15. Failure 2 is now picked a third time (r17, r18,
+r22), so it is stuck at r23 if still present; failure 1 runs under Q15's waiver.
+
+**Previous fix.** r21 changed nothing; r20's verdict (works) stands.
+
+**Failure 2: side tanks in the submerge under the late wave (Q14).**
+
+- `--sidemelee` baseline, window 70, per submerge and side whose tank held a
+  burrower (A 40, B 42, C 40 rows): the first two melee of the side's
+  `anub.dside` group stood within 6 yd of a side burrower 1 / 3 / 2% of the
+  held span, at the gather 89 / 87 / 88%; 91 / 85 / 89% of their 0.26-0.32M a
+  row went on scarabs. The side's last burrower died a median 39.0 / 41.8 /
+  42.6 s into the submerge; 5 / 3 / 2 burrowers were carried into phase 1; 2 /
+  3 / 4 side holder deaths came in submerges.
+- Scratch: over those spans a side focus was latched in 17,696 of 21,029
+  samples (84%), a melee stand (4.5 yd off it, 8 off every patch) existed in
+  14,096 of them (80%), flipping a median twice a span.
+- Built (`AnubarakBurrowers.cpp:389` `TrackSideMelee`, from `RefreshDpsFocus`):
+  heroic, while he is down, a side latches (`sideMeleeOn`) once a burrower it
+  owns (`BurrowerOwners`) is held by its `SideHolderGuid` (stand-in included),
+  until it owns none; its first two living melee bots by guid of `anub.dside`
+  go into `anub.sidemelee` (an ObsGuidSet). `AnubarakSideMeleeFocus`
+  (`AnubarakTargets.cpp:265`): an unmarked holder gets its side's focus if it
+  is alive, selectable, has a stand (`MeleeReachesBurrower`) and the bot is not
+  threat capped on it. `GatherState` (`AnubarakStands.cpp:212`) leaves such a
+  bot out of the gather unless a scarab is on it within 15 yd (Q13 a: a victim
+  outside R walks to it); `GetAnubarakDpsTarget` picks it after `loose`
+  (`anub.dps` `side`) and notes `anub.gather` `side`, so the reader's gather
+  centre drops it. No focus with a stand, or capped: it gathers until one
+  returns. A dead one of the two is replaced by the next melee bot; a marked
+  one keeps its slot and kites.
+- Reader: `--sidemelee` (`side_melee_rows`, test `SideMeleeInTheSubmerge`),
+  reading `anub.sidemelee` or, on older traces, the first two melee of the
+  group. Boss doc: Side melee paragraph, gather, Known gaps, trace table.
+- Review: no heroic submerge DPS used `anubarak melee burrower stand` before,
+  and unlike the gather walk it had no spike guard (the dodge hold doesn't
+  block it). Its trigger now skips a dodge-held bot and the walk waits
+  (`anub.mstand` `wait`) while its way crosses the spike's track. Window 70's
+  9 holder deaths in submerges came +2.7 to +37.9 s in (median +17.6), so
+  the early ones (+2.7, +12-15 s) likely stay.
+
+**Failure 1: phase 3 side tank long defensives (Q15).** r21's read: 25 of 55
+went at 50%+ in phase 3, 20 of 53 first phase 3 side tank deaths after one.
+Built: `AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:398`) drops its
+phase gate, so heroic keeps a 120 s+ pick at 50%+ in `Swarm` too. `--tanks`
+prints the phase 3 count (`swarm_long_defensive_rows`; toc29 1 of 2).
+
+Both heroic only, at 10 and 25. A real player changes only who holds: a human
+side tank holds by guid, a human melee is outside `anub.dside`. No shared code.
+
+**Next window should show.** `--sidemelee`: the duty melee within 6 yd of a
+side burrower well over half the held span (1-3% before), most of their damage
+on burrowers, the last side burrower dead before a median 30 s into the
+submerge (39-43 s), fewer carried (10) and fewer holder deaths in submerges
+(9); walks per row low (flipping stands would show there). `--tanks`: phase 3
+side tank long defensives at 50%+ near 0 (25 of 55), phase 3 side tank deaths
+with one kept absent. Costs: Mandibles deaths and scarab lives near the gather
+(`--scarabs`, 13 deaths), melee Impale or Shadow Strike deaths in the submerge.
