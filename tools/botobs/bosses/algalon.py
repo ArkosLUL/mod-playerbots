@@ -5208,8 +5208,6 @@ def phase_one_span(trace: Trace) -> tuple[int, int] | None:
 
 
 def tank_slot_rows(trace: Trace) -> list[dict]:
-    """Per stretch `algalon.tankhealslots` held in phase 1: the slots, and the swap tanks his melee killed in
-    it."""
     p1 = phase_one_span(trace)
     if p1 is None:
         return []
@@ -5224,7 +5222,6 @@ def tank_slot_rows(trace: Trace) -> list[dict]:
 
 
 def first_healer_death(trace: Trace) -> dict | None:
-    """The first healer death in phase 1, and the swap tanks his melee killed in phase 1 after it."""
     p1 = phase_one_span(trace)
     if p1 is None:
         return None

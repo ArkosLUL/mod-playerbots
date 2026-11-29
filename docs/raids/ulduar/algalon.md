@@ -648,9 +648,9 @@ shaman, holy priest (Beacon and Sacred Shield cover both tanks from one healer, 
 2 on 25-man, 1 on 10-man, never more than all but one of the living healers (humans counted; a holy priest
 in Spirit of Redemption counts for its 15 s), since the star `raidhp` window waits on the rest topping up the
 raid; in phase 2, with no stars, a lone one too (one tank healer left both tanks dead within 20 s of it). So
-3 living keep 2 on 25-man: at half (1), all 19 pulls with 20 s or more of phase 1 on one tank healer wiped,
-the swap tanks dying 40-110 s after the drop. Re-derived until the pull; in it the dead or departed are
-replaced and the list trimmed. A phased one stays: Big Bang phases them all.
+3 living keep 2 on 25-man: at half (1), 26 of 28 pulls (windows 68-72) with 20 s or more of phase 1 on one tank
+healer wiped, the swap tanks dying 40-110 s after the drop. Re-derived until the pull; in it the dead or departed
+are replaced and the list trimmed. A phased one stays: Big Bang phases them all.
 
 A tank healer heals the holder (else the lower pair tank), itself under 50 %, then the partner:
 
