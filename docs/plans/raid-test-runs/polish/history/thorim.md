@@ -4480,3 +4480,82 @@ step); Volley 9 and Frostbolt 2 deaths before the first tank death (w76) are dam
 
 **Shared code touched:** none (Thorim healing job, state, triggers, actions and definition, the Thorim reader and its
 test, the boss doc).
+
+## Round 52 (window 78 job 3: build 1bab554cb with R50 and R51)
+
+**Data:** `window78-thorim.md` (session scratchpad `window78/window78/`), its 30 traces; against them w76 jobs 1 and 3
+(60, `dae5037c9`) and w73 jobs 1 and 6 (60, `253ef11e8`). Read through `--gauntlet`, `--slowdispel`, `--ringwait`,
+`--chains` (`ChainBridges` split by ring crossing), `--deaths`, `--phase2`, the new `--giantsight`; scratch in the
+session scratchpad `thorim_r52/` (corridor segments per pull, snapshot pace, mob regen, idle bots by bearing).
+
+**Stop rules:** hard-mode kills A 7, B 0, C 2 of 10; not polished. Stuck: R49 orb 0, R50 ring chain, R51 slow
+dispel, this round the gauntlet; not stuck.
+
+**Per pull:** A every hard pull killed (deaths 1-9), normal uld1, uld13, uld25 (0-1); B hard pulls all wiped (30-31),
+normal kills uld5, uld8, uld17, uld26 (0-1); C kills uld9 3, uld30 17, wipes uld6, uld15, uld21, uld24, normal uld3,
+uld12, uld18, uld27 (0-3). Deaths: Thorim melee 222, Chain Lightning 43, Lightning Charge 33, Strike 16, Volley 15.
+
+**Why hard mode is lost** (Touch → phase 2; hard up to 150.5 s, normal from 151.9): w78 p50 146.4 s (p75 156.8), w76
+139.8 (149.3), w73 139.1 (147.6). Neither R50 nor R51 runs before phase 2: `RingJumpGroups` needs `ringLatched`,
+`ThorimSlowDispelTarget` a lit orb and `ThorimPhase2Active`; no other shared or Ulduar code changed between
+`dae5037c9` and `1bab554cb` (Anub'arak, Yogg-Saron, Algalon only). W78's server ran slower (snapshot gap mean 265 ms
+in 28 of 30 pulls, 250 in w73 and w76), and every corridor segment with it (pack 1 16.0 → 17.6 s, pack 2 16.7 → 18.9,
+Colossus 21.6 → 23.2). Normal against hard pulls (w78 p50): Colossus 26.6 / 21.3 s (Barrier in 11 of 11 / 13 of 19,
+p50 +12.9 / +15.5 s), Giant 33.0 / 26.8, packs and gaps 1-2 s each.
+
+**Failure picked: damage dealers idle beside the held Rune Giant.** `--giantsight` (w76 + w78, 90 pulls): 1473
+bot-seconds without a target during the Giant fight (16 a pull; 25 in the 23 normal pulls, up to 100), in 56 pulls.
+Melee idle by place: compass bearing 120° off him 2-4 yd 91% of their snapshots, 4-6 yd 100%, 150° 4-6 yd 53%, every
+other bearing under 13%. 245 of 264 idle stretches began after an accepted `set behind`. uld26 `603_119` (normal,
+Touch → phase 2 153.5 s): Ulebay, Ulebar, Ulebaw `set behind` to (2184.8, −430.5, 427.9), 4.3 yd from him at 150°,
+then `thorim dps priority action` FAILED every 10 s and loot and chat actions ran: 25-26 s each, 80 bot-seconds.
+Cause: there the bot's line of sight to him fails, so `AttackersValue::IsValidTarget` (LOS) fires `invalid target`
+→ `drop target` (logged before 39 of 77 w78 stretches) and `Attack` refuses him (`AttackAction.cpp:149`); nothing
+moves a bot out but a Stomp or his death. `SetBehindTargetAction` (`MovementActions.cpp:2927-2963`) never tests
+sight. Also ranged that chased a guard onto his platform (2160-2165, −436, 438), up to 45 bot-seconds.
+
+**Classification:** bug (the squad is meant to kill him; nothing intends idling).
+
+**Fix** (Thorim files only): `ThorimGiantBehindBlind` (`ThorimGauntlet.cpp`): a gauntlet non-healer bot, not the
+Giant's victim or the bot leader, phase 1, the Giant in combat within 30 yd and its current target, with the
+`set behind` spot it would walk to (the nearer of `GetNearPoint` at his facing ±108° that passes
+`CheckCollisionAndGetValidCoords`) failing the bot's own LOS test (`isInLineOfSight` from the spot's eye to his
+hit-sphere point); `thorim giant sight hold` blocks `SetBehind` then (review: it first vetoed on either spot, also
+for a bot whose nearer spot was in sight; w78's accepted set-behind spots sat 893 of 1255 at bearings 75-135° off
+him, 62 at 225-315°). `ThorimGiantSightStep`: the same bot, not moving, victimless or on him, its noted pick the
+Giant and no LOS to him, walks (`thorim giant sight step action`, `ACTION_RAID + 1`) to the first point on a ring round him (melee
+his melee range − 1, ranged its own distance clamped to 30 yd; 15° steps out from its own bearing) on the ground,
+reachable and in sight. Reader `--giantsight` with a test; boss doc § Giant hold and § What a trace answers. 10 and
+25, both modes; a real player is never moved, a real leader changes nothing.
+
+**Estimated gain** (an idle bot-second ~1/9 s): ~5 of the 23 normal pulls turn hard (w78 uld18, uld26; w76 uld1,
+uld19, uld6).
+
+**Next window should show** (`--giantsight`): idle bot-seconds in the Giant fight near 0 (w76 + w78: 16 a pull),
+none starting after `set behind`, sight steps and holds where they would have; the Giant fight p50 under 29 s;
+fewer normal-mode pulls than 11 of 30 on a server pace near w76's (check the snapshot gap); no new Stomp or Rune
+Detonation deaths among stepped bots.
+
+**R50 verdict** (19 hard pulls against w76's 27): ring waits 27.2 a pull (26.4), waiters hit by the cone 0.68 (0.63);
+ring-crossing chain deaths before the first tank death 9 (0.47 a pull; 0.48); tanks killed through a slot chain 0
+(3). Partly held: the tank kills stopped, the crossing deaths did not drop. A 2, B 0, C 0 waiter chain deaths before
+the first tank death.
+
+**R51 verdict:** slowed camp bots in the lit cone 195 (10.3 a pull; w76 12.7), dispelled 139, 138 taking the slow
+(A 45 of 64, B 53 of 56, C 41 of 75); cone hits on them 11 (0.58 a pull; 0.85), deaths 3 (0.16; 0.52), before the
+first tank death 9 and 1 (11 and 4 in 27). Held. Healer mana at +180 s: A p50 23% (w76 35), B 1-26% (2-27), C 18-40%.
+
+**Seen, not picked:** the Giant's cannot-reach evade after a Stomp knocks his tank uphill (w76 and w78 uld8, both
+normal; 2 of 150 pulls); corridor Acolyte heals on Iron Ring Guards (1-10 s a pull); B's race.
+
+**Questions:**
+- **Q1. Should the gauntlet squad spend its burst cooldowns on the Runic Colossus and the Rune Giant?** Today
+  `HoldBurstUntilTankEngagedMultiplier` and `UlduarBurstWindowMultiplier` hold every burst until Thorim is on the
+  floor, so the corridor runs at base damage while 15-37% of pulls lose hard mode by 1-20 s, and A's three misses
+  this window were all that. Bursting the two big fights (trinkets, Icy Veins, Rapid Fire, Bestial Wrath and the
+  like, not Heroism) would cut several seconds; the cost is those cooldowns are down for the phase 2 opening, back by
+  ~+45 s (2 min) or ~+105 s (3 min), and the arena squad's are untouched. Recommended: yes, personal burst only, on
+  those two units.
+
+**Shared code touched:** none (Thorim gauntlet job, triggers, actions, definition, the Thorim reader and its test,
+the boss doc).

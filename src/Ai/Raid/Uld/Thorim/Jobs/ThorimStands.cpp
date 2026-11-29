@@ -196,7 +196,7 @@ bool IsThorimPhase2WalkDue(PlayerbotAI* botAI, Player* bot)
 
     if (role == ThorimPhase2Role::Ranged)
     {
-        if (bot->GetDistance(spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE)
+        if (bot->GetDistance(spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE && !ThorimFrostNovaStepShort(bot, spot))
             return false;
 
         return !ThorimWalkUnderBlizzard(bot, *bot, spot) || ThorimCampSpotInLitCone(botAI, *bot);

@@ -4,7 +4,7 @@ Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `
 `--slowdispel`, `--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--reaction`, `--frostnova`,
 `--spree`, `--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--takes`, `--gauntlet`, `--giantsight`,
 `--pettaunts`; the banner flags a starved server; `raidtest.py report` runs `--summary` on every counted pull).
-Rounds 1-51: `history/thorim.md`.
+Rounds 1-52: `history/thorim.md`.
 
 ## State
 
@@ -26,7 +26,8 @@ Charge cone (lit orb 4.5-5.3 s ahead; ±37.5°), a cone step, or the nearest con
 no AI until the cast ends. Chain Lightning from +13 s every 15 s, landing p50 1.0-1.4 s after the lit, 8 targets at
 ×1.5 a hop (the 5th+ 30-100k), hop 8 yd (8.9 under Heroism), **players only**. Hard mode adds Sif: Volley (−50%, 4 s,
 every 13 s), Frostbolt (−65%, 4 s), Blizzard (−65% zones along a bunny walking ~7 yd/s) and Frost Nova (she lands at
-~+8.5, 34.5, 60.5, 86 … s, roots within 15 yd for 6 s 4.8-5.2 s later; all four Magic). **His swing:** 1.5 s, each
+~+8.5, 34.5, 60.5, 86, 112 … s, roots within 15 yd (exact 3D) for 6 s 4.8-5.2 s later, so the +112 root lands 1 s
+into the +116 orb's warning; all four Magic). **His swing:** 1.5 s, each
 Lightning Charge stack (every 15 s from ~+16 s) +15% melee haste and damage, strikes included; only a parried white
 swing hastens him further. **Taunt DR** (0x80000): 3 s, 65%, 42%, 27%, the fifth immune until 15 s after the last
 aura fades; Twin Howl counts (R41). **Cannot-reach:** a failed chase path flags his chase target and he evades every
@@ -40,28 +41,30 @@ dispel 41, critical heals 30-37.
 resto druid; B holy paladin, disc, resto shaman, holy priest; C disc, resto shaman, holy priest, resto druid (four, all
 in the camp; Magic dispellers A 2, B 3, C 2). Every design has an enhancement shaman.
 
-**Pace.** No pull flagged starved through w78, but w78's snapshot gaps ran 265 ms against w73's and w76's 250: every
-corridor fight ran ~5-10% longer (Touch → phase 2 p50 146 s).
+**Pace.** Snapshot gaps 250 ms in w73, w76, w79b and w80; w78 ran 265 and every corridor fight ~5-10% longer
+(Touch → phase 2 p50 146 s against 139-141), which is most of w78's 11 normal pulls (w79b on the same code: 4).
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second grows
-(1 + 0.15 n)²): a kill needs ~+180-210 s at 0.46-0.54 %/s, wipes run 0.33-0.48, and the tanks fall first, mostly to
-his melee (51 of 69 first tank deaths over w73-w76). B's healers are at 1-26% mana by +180 s. Before the first tank
-death (w78, 19 hard pulls): Chain Lightning 15 (after a ring crossing 9), Thorim melee 5, Volley 4, Lightning Charge 4,
-Frost Nova 3, Frostbolt 2. Normal mode: 0-3 deaths. **And the gauntlet loses hard mode:** normal pulls lose time over
-several fights, the Colossus most (Runic Barrier in 11 of 11 normal fights at p50 +12.9 s, 13 of 19 hard at +15.5),
-the Giant (+6 s) and the packs; R52 targets the Giant fight's idle damage dealers.
+(1 + 0.15 n)²): a kill needs ~+180-210 s at 0.46-0.54 %/s, and the tanks fall first, mostly to his melee (34 of 47
+first tank deaths, w79b + w80), the bear first in 27 of 34 B and C pulls at p50 ~+155 s, then his melee on the raid.
+Wipes end with him at A 6-10%, C 3-30%, B 8-36% (w80). Damage dealers' phase 2 losses (w79b + w80, 54 hard pulls):
+the ring's Blizzard steps out of reach p50 277 bot-s a pull (59 a Blizzard), deaths before the first tank death 1.9 a
+pull (Chain Lightning 60, Lightning Charge 22, Volley 14), the gauntlet squad's arrival (first damage ranged p50 +18.1
+s, melee +11.2; ranged 67 yd from the jump edge at phase 2, held on the balcony to +12.7 s), shelter walks ~18 bot-s.
+B's healers are at 7-9% mana by +180 s. Normal mode: 0-3 deaths. The gauntlet still loses hard mode now and then
+(Colossus and Giant fights 29-38 s in w80's two normal pulls).
 
-**Compositions** (build `1bab554cb` with R50 and R51: w78 job 3, one pull per pool). Hard mode in 19 of 30 (normal A
-uld1, uld13, uld25; B uld5, uld8, uld17, uld26; C uld3, uld12, uld18, uld27). Hard-mode kills A 7 (all its hard pulls),
-B 0, C 2 (w76: 5, 1, 5): 80% met by none.
+**Compositions** (build `314ce38e2` with R52: w80 job 5, one pull per pool). Hard mode in 28 of 30 (normal C uld12,
+uld24). Hard-mode kills A 7, B 3, C 2 (w79b on R51, `3276e215c`: 6, 2, 3): 80% met by none.
 
-**Open failures, ranked** (w78):
-1. Late gauntlet: 11 of 30 normal (w76 12 of 60, w73 9 of 60); every one of A's misses.
-2. The race: tank attrition under the stack ramp, B 0 of 6 and C 2 of 6 hard pulls killed.
-3. Chain Lightning before the first tank death: 15 in 19 pulls, 9 after a ring crossing (w76 13 in 27).
-4. The opening's taunt DR; pickups off a non-tank by a revived tank under 50%.
-5. Volley, Blizzard, Frostbolt before the first tank death; the cone on the tanks; shared code: self-res into
-   hazards, a healthstone stopping a walk.
+**Open failures, ranked** (w79b + w80):
+1. The race: tank attrition under the stack ramp; B 3 of 10, C 2 of 8 hard pulls killed (w80).
+2. Chain Lightning before the first tank death: 60 in 54 hard pulls (in the seed's group 26, slot to slot 17, ring
+   and camp 16, 10 of the 14 ring-camp crossings through a Blizzard-stepped melee).
+3. Lightning Charge before the first tank death: 22, 10 of them at the +121 cone under the +112 Frost Nova root (R53).
+4. Late gauntlet: 2 of 30 normal (w79b 4, w78 11 on a slower server).
+5. The opening's taunt DR; Volley and Frostbolt before the first tank death; shared code: self-res into hazards, a
+   healthstone stopping a walk.
 
 **Fixes in place** (round: fix — verdict):
 - R1-R16: phase 1 and gauntlet logistics (DPS hold until combat, arena anchors, lever, Giant walk, Colossus pull,
@@ -88,7 +91,8 @@ B 0, C 2 (w76: 5, 1, 5): 80% met by none.
 - R51: the slow dispel in the lit cone (user R48 Q1) — held: cone deaths on slowed camp walkers 0.52 → 0.16 a pull
   (hits 0.85 → 0.58), 138 of 139 dispels took the slow; A's healer mana at +180 s p50 35% → 23%.
 - R52: gauntlet damage dealers keep sight of the held Rune Giant (`thorim giant sight hold`, `thorim giant sight step
-  action`) — pending.
+  action`) — held: Giant-fight idle 14.5 (w78) / 6.4 (w79b) → 0.7 bot-s a pull; the fight's p50 unchanged at one pace.
+- R53: a camp Frost Nova step under 2.5 yd walks (`ThorimFrostNovaStepShort`) — pending.
 
 **Tried and rejected:**
 - Balcony runner (user); the waiting tank stepping out of Blizzard (user, R18).
@@ -131,81 +135,69 @@ B 0, C 2 (w76: 5, 1, 5): 80% met by none.
 
 **Open questions:** None.
 
-## Round 52 (window 78 job 3: build 1bab554cb with R50 and R51)
+## Round 53 (window 80 job 5: build 314ce38e2 with R52; window 79b job 1: build 3276e215c, R51)
 
-**Data:** `window78-thorim.md` (session scratchpad `window78/window78/`), its 30 traces; against them w76 jobs 1 and 3
-(60, `dae5037c9`) and w73 jobs 1 and 6 (60, `253ef11e8`). Read through `--gauntlet`, `--slowdispel`, `--ringwait`,
-`--chains` (`ChainBridges` split by ring crossing), `--deaths`, `--phase2`, the new `--giantsight`; scratch in the
-session scratchpad `thorim_r52/` (corridor segments per pull, snapshot pace, mob regen, idle bots by bearing).
+**Data:** `window80-thorim.md` (session scratchpad `window80/window80/`) and `window79b-thorim.md`
+(`window79b/window79b/`), their 60 traces, against w78's 30. Read through `--gauntlet`, `--giantsight`, `--blizzard`,
+`--chains`, `--shelters`, `--ringcone`, `--frostnova`, `--swings`; scratch in the session scratchpad `thorim_r53/`
+(corridor clock per pull, the race per hard pull, phase 2 damage-dealer idle by cause, chain and cone deaths before
+the first tank death, nova steppers). Phase 2 code is the same on both builds (only Obsidian Sanctum, Anub'arak and
+Yogg-Saron changed between them besides R52), and both ran at 250 ms, so the 54 hard pulls pool for phase 2.
 
-**Stop rules:** hard-mode kills A 7, B 0, C 2 of 10; not polished. Stuck: R49 orb 0, R50 ring chain, R51 slow
-dispel, this round the gauntlet; not stuck.
+**Stop rules:** hard-mode kills A 7, B 3, C 2 of 10 (`thorim.py` hard-mode latch); not polished. Stuck: R50 ring
+chain, R51 slow dispel, R52 gauntlet, this round the Frost Nova step; not stuck.
 
-**Per pull:** A every hard pull killed (deaths 1-9), normal uld1, uld13, uld25 (0-1); B hard pulls all wiped (30-31),
-normal kills uld5, uld8, uld17, uld26 (0-1); C kills uld9 3, uld30 17, wipes uld6, uld15, uld21, uld24, normal uld3,
-uld12, uld18, uld27 (0-3). Deaths: Thorim melee 222, Chain Lightning 43, Lightning Charge 33, Strike 16, Volley 15.
+**Per pull** (w80, hard unless noted; outcome, deaths, first tank death): A uld1 wipe 31 (+154), uld4 kill 3 (none),
+uld7 wipe 32 (+176), uld10 kill 2 (+173), uld13 wipe 32 (+27, Chain Lightning on the DK), uld16 kill 20 (+193), uld19
+kill 3 (+117), uld22 kill 1 (none), uld25 kill 12 (+179), uld28 kill 3 (+154). B uld2 kill 5 (+188), uld5 wipe 30
+(+153), uld8 wipe 30 (+114), uld11 kill 10 (+189), uld14 wipe 30 (+183), uld17 kill 1 (none), uld20 wipe 30 (+138),
+uld23 wipe 30 (+135), uld26 wipe 30 (+136), uld29 wipe 31 (+156). C uld3 wipe 30 (+134), uld6 wipe 32 (+119), uld9
+wipe 32 (+158), uld12 normal kill 1, uld15 wipe 32 (+153), uld18 wipe 32 (+171), uld21 kill 13 (+170), uld24 normal
+kill 1, uld27 wipe 32 (+137), uld30 kill 8 (+167). Deaths: Thorim melee 369, Lightning Charge 72, Chain Lightning 53,
+Strike 28, Volley 22, Frostbolt 12, Blizzard 7; phase 1 Smash 3, Stomp 2 (a healer and a ranged, neither stepped),
+Cleave 2, Runic Smash 2.
 
-**Why hard mode is lost** (Touch → phase 2; hard up to 150.5 s, normal from 151.9): w78 p50 146.4 s (p75 156.8), w76
-139.8 (149.3), w73 139.1 (147.6). Neither R50 nor R51 runs before phase 2: `RingJumpGroups` needs `ringLatched`,
-`ThorimSlowDispelTarget` a lit orb and `ThorimPhase2Active`; no other shared or Ulduar code changed between
-`dae5037c9` and `1bab554cb` (Anub'arak, Yogg-Saron, Algalon only). W78's server ran slower (snapshot gap mean 265 ms
-in 28 of 30 pulls, 250 in w73 and w76), and every corridor segment with it (pack 1 16.0 → 17.6 s, pack 2 16.7 → 18.9,
-Colossus 21.6 → 23.2). Normal against hard pulls (w78 p50): Colossus 26.6 / 21.3 s (Barrier in 11 of 11 / 13 of 19,
-p50 +12.9 / +15.5 s), Giant 33.0 / 26.8, packs and gaps 1-2 s each.
+**R52 verdict** (gauntlet damage dealers without a target in the Giant fight, bot-seconds a pull): w78 14.5, w79b 6.4,
+w80 0.7 (A 13.4 / 7.4 / 0, B 21.2 / 2.7 / 0, C 9.0 / 9.1 / 2.1); 34 sight steps and 55 holds. Held on its mechanic.
+The Giant fight p50 w78 29.2, w79b 27.6, w80 28.3 s, and Touch → phase 2 p50 146.4, 138.9, 141.1: no gain past the
+noise at one pace. Normal pulls 11 → 4 → 2: w79b's 4 on R51 code at 250 ms says the server pace, not R52, took w78's
+count down; R52 is worth at most a pull or two.
 
-**Failure picked: damage dealers idle beside the held Rune Giant.** `--giantsight` (w76 + w78, 90 pulls): 1473
-bot-seconds without a target during the Giant fight (16 a pull; 25 in the 23 normal pulls, up to 100), in 56 pulls.
-Melee idle by place: compass bearing 120° off him 2-4 yd 91% of their snapshots, 4-6 yd 100%, 150° 4-6 yd 53%, every
-other bearing under 13%. 245 of 264 idle stretches began after an accepted `set behind`. uld26 `603_119` (normal,
-Touch → phase 2 153.5 s): Ulebay, Ulebar, Ulebaw `set behind` to (2184.8, −430.5, 427.9), 4.3 yd from him at 150°,
-then `thorim dps priority action` FAILED every 10 s and loot and chat actions ran: 25-26 s each, 80 bot-seconds.
-Cause: there the bot's line of sight to him fails, so `AttackersValue::IsValidTarget` (LOS) fires `invalid target`
-→ `drop target` (logged before 39 of 77 w78 stretches) and `Attack` refuses him (`AttackAction.cpp:149`); nothing
-moves a bot out but a Stomp or his death. `SetBehindTargetAction` (`MovementActions.cpp:2927-2963`) never tests
-sight. Also ranged that chased a guard onto his platform (2160-2165, −436, 438), up to 45 bot-seconds.
+**Failure picked: the race (rank 1).** No bug found in it this round: the losses above are the user's Blizzard step,
+the corridor squad's walk, the deaths before the first tank death, and the stack ramp itself (R45 Q1's bear swap
+waits on a first death by ~+120 s; p50 ~+155). **Second, independent and small: camp Frost Nova steps that never
+walk.** `--frostnova` (new count), 54 hard pulls before the first tank death: 1326 steppers, 172 still 2.5 s after
+their step note, 81 of them rooted, half of the 162 roots on camp bots within 16 yd of her (171 camp roots in
+all); 20 cone hits on rooted camp bots, 10 dead.
 
-**Classification:** bug (the squad is meant to kill him; nothing intends idling).
+**Root cause.** w79b uld2 (`603_61`), Sif lands at +111.9 at (2123, −264): Uldyah stands 15.3 yd off her, `thorim.novastep`
+`step` at +112.2, then casts Arcane Power and Arcane Blast (+112.5, +115.0; the +114.4 one broken by `thorim.novabreak`),
+walks only for the +116 orb's shelter at +116.5, is rooted at +116.8 14.9 yd off her and dies to the +121 cone.
+`ThorimFrostNovaClearSpot` returns the nearest point 16 yd off her, 0.7 yd away; `IsThorimPhase2WalkDue`
+(`ThorimStands.cpp:199`) takes `GetDistance(spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE` (1.0) as arrived, and
+`WorldObject::GetDistance(Position)` subtracts the bot's 1.5 yd reach, so a step under 2.5 yd never walks. The root is
+`WorldObjectSpellAreaTargetCheck`'s exact 3D 15 yd. Rooted non-walkers stood 13.5-15.7 yd off her at the landing
+(p50 14.6, one at 11.5), the unrooted ones mostly 15-16 (69 of 91). Steppers 13.5+ yd off her stood still in 170
+of 320, those under 13.5 in 2 of 1006. The +116 orb is the one Frost Nova overlaps: 10 of the 22 Lightning
+Charge deaths before the first tank death came at its +121 cone.
 
-**Fix** (Thorim files only): `ThorimGiantBehindBlind` (`ThorimGauntlet.cpp`): a gauntlet non-healer bot, not the
-Giant's victim or the bot leader, phase 1, the Giant in combat within 30 yd and its current target, with the
-`set behind` spot it would walk to (the nearer of `GetNearPoint` at his facing ±108° that passes
-`CheckCollisionAndGetValidCoords`) failing the bot's own LOS test (`isInLineOfSight` from the spot's eye to his
-hit-sphere point); `thorim giant sight hold` blocks `SetBehind` then (review: it first vetoed on either spot, also
-for a bot whose nearer spot was in sight; w78's accepted set-behind spots sat 893 of 1255 at bearings 75-135° off
-him, 62 at 225-315°). `ThorimGiantSightStep`: the same bot, not moving, victimless or on him, its noted pick the
-Giant and no LOS to him, walks (`thorim giant sight step action`, `ACTION_RAID + 1`) to the first point on a ring round him (melee
-his melee range − 1, ranged its own distance clamped to 30 yd; 15° steps out from its own bearing) on the ground,
-reachable and in sight. Reader `--giantsight` with a test; boss doc § Giant hold and § What a trace answers. 10 and
-25, both modes; a real player is never moved, a real leader changes nothing.
+**Classification:** bug (the user's 2026-11-27 rule walks the camp to 16+ yd before her Frost Nova).
 
-**Estimated gain** (an idle bot-second ~1/9 s): ~5 of the 23 normal pulls turn hard (w78 uld18, uld26; w76 uld1,
-uld19, uld6).
+**Fix** (Thorim files only): `ThorimFrostNovaStepShort` (`ThorimFrostNova.cpp`): an unrooted bot stepping for this
+landing whose phase 2 point is its step, still inside 16 yd of her and more than 0.5 yd
+(`ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE`) from the step; `IsThorimPhase2WalkDue` keeps its walk due then. Reader
+`--frostnova` counts steppers still 2.5 s after their step note and those rooted, with a test; boss doc § Hard mode
+and § What a trace answers. 10 and 25, hard mode only (no Sif in normal mode); a real player is never moved.
 
-**Next window should show** (`--giantsight`): idle bot-seconds in the Giant fight near 0 (w76 + w78: 16 a pull),
-none starting after `set behind`, sight steps and holds where they would have; the Giant fight p50 under 29 s;
-fewer normal-mode pulls than 11 of 30 on a server pace near w76's (check the snapshot gap); no new Stomp or Rune
-Detonation deaths among stepped bots.
+**Next window should show** (`--frostnova`, before the first tank death): steppers still 2.5 s on near 0 (172 in 54)
+and their roots near 0 (81); camp roots under 1.6 a pull (3.2); cone hits on rooted camp bots under 0.2 a pull (0.37);
+Lightning Charge deaths at the +121 cone and before the first tank death down (10 and 22 in 54).
 
-**R50 verdict** (19 hard pulls against w76's 27): ring waits 27.2 a pull (26.4), waiters hit by the cone 0.68 (0.63);
-ring-crossing chain deaths before the first tank death 9 (0.47 a pull; 0.48); tanks killed through a slot chain 0
-(3). Partly held: the tank kills stopped, the crossing deaths did not drop. A 2, B 0, C 0 waiter chain deaths before
-the first tank death.
+**Seen, not picked:** the Blizzard step's uptime (above; the user's tactic, ring points ~12 s covered a Blizzard); the
+corridor ranged's balcony hold (~5 s each past the walk) and Heroism at +5.7 s p50 before the corridor squad lands
+(~0.7% of his health if it waited), both too small to ask; chains from a Blizzard-stepped melee into a still camp
+body (pass 2 of the step drops the camp; 16 deaths before the first tank death); arcane mages' Evocation at +45-55 s.
 
-**R51 verdict:** slowed camp bots in the lit cone 195 (10.3 a pull; w76 12.7), dispelled 139, 138 taking the slow
-(A 45 of 64, B 53 of 56, C 41 of 75); cone hits on them 11 (0.58 a pull; 0.85), deaths 3 (0.16; 0.52), before the
-first tank death 9 and 1 (11 and 4 in 27). Held. Healer mana at +180 s: A p50 23% (w76 35), B 1-26% (2-27), C 18-40%.
+**Questions:** none new; R52 Q1 stands.
 
-**Seen, not picked:** the Giant's cannot-reach evade after a Stomp knocks his tank uphill (w76 and w78 uld8, both
-normal; 2 of 150 pulls); corridor Acolyte heals on Iron Ring Guards (1-10 s a pull); B's race.
-
-**Questions:**
-- **Q1. Should the gauntlet squad spend its burst cooldowns on the Runic Colossus and the Rune Giant?** Today
-  `HoldBurstUntilTankEngagedMultiplier` and `UlduarBurstWindowMultiplier` hold every burst until Thorim is on the
-  floor, so the corridor runs at base damage while 15-37% of pulls lose hard mode by 1-20 s, and A's three misses
-  this window were all that. Bursting the two big fights (trinkets, Icy Veins, Rapid Fire, Bestial Wrath and the
-  like, not Heroism) would cut several seconds; the cost is those cooldowns are down for the phase 2 opening, back by
-  ~+45 s (2 min) or ~+105 s (3 min), and the arena squad's are untouched. Recommended: yes, personal burst only, on
-  those two units.
-
-**Shared code touched:** none (Thorim gauntlet job, triggers, actions, definition, the Thorim reader and its test,
-the boss doc).
+**Shared code touched:** none (Thorim Frost Nova and stands jobs, the Thorim reader and its test, the boss doc).

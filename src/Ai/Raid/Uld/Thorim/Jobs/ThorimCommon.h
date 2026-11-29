@@ -83,6 +83,7 @@ inline constexpr float ULDUAR_THORIM_CAMP_MAX_BOSS_RANGE = 32.0f;
 inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS = 16.0f;
 inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_SEARCH = 20.0f;
 inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_BOSS_CLEARANCE = 18.0f;
+inline constexpr float ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE = 0.5f;
 inline constexpr uint32 ULDUAR_THORIM_FROST_NOVA_ROOT_MS = 5000;
 inline constexpr uint32 ULDUAR_THORIM_FROST_NOVA_WINDOW_MS = 6000;
 inline constexpr uint32 ULDUAR_THORIM_SIF_SCAN_INTERVAL_MS = 250;

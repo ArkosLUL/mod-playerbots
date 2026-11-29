@@ -199,6 +199,18 @@ bool ThorimFrostNovaStepping(Player* bot)
            mine->novaStep.landedMs == state->sifLandedMs;
 }
 
+bool ThorimFrostNovaStepShort(Player* bot, Position const& spot)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    ThorimMine const* mine = MineOf(bot);
+    if (!state || !mine || !ThorimFrostNovaStepping(bot) || bot->HasUnitState(UNIT_STATE_ROOT))
+        return false;
+
+    return mine->novaStep.step.GetExactDist2d(&spot) <= ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE &&
+           state->sifSpot.GetExactDist2d(bot) < ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS &&
+           bot->GetExactDist2d(&spot) > ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE;
+}
+
 bool ThorimFrostNovaStep(PlayerbotAI* botAI, Player* bot, Unit* boss, Position& spot)
 {
     ThorimEncounterState const* state = ThorimStateOf(bot);
