@@ -8,6 +8,16 @@
       ],
       "wowhead": "https://www.wowhead.com/wotlk/guide/raids/trial-of-the-crusader/twin-valkyr-strategy",
       "wowhead_title": "twin valkyr"
+    },
+    "anub-arak": {
+      "sources": [
+        {"tag": "wt25", "url": "https://warcrafttavern.com/wotlk/guides/anubarak-master-strategy-guide-toc-25"},
+        {"tag": "gwhc", "url": "https://www.guiaswow.com/en/proof-of-the-great-crusader/anubarak-guide-heroic-mode.html"},
+        {"tag": "rcheck", "url": "https://www.engadget.com/2009-10-23-ready-check-anubarak.html"},
+        {"tag": "tth", "url": "https://www.tentonhammer.com/guides/trial-of-the-crusader-anub-ark"}
+      ],
+      "wowhead": "https://www.wowhead.com/wotlk/guide/raids/trial-of-the-crusader/anubarak-strategy",
+      "wowhead_title": "anubarak"
     }
   }
 }

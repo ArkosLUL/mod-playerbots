@@ -182,8 +182,12 @@ help, backed out r27. Q18 (a) (2026-11-29, one build): five healers at 25H
 (DC `e97abe2`), pulled in window 81, judged r28; if kills do not move, (b)
 accept the plateau comes next.
 
-**Open questions.** Q19 (round 28): keep five healers, and (b1) off the loop
-or (b2) a lower done rule.
+Q19 (2026-11-29): five healers stay at 25; Anub'arak stays in the loop under
+its done rule, and the strategy is checked against the web guides (`tools/guides/
+sources/toc.json` slug `anub-arak`, text in `build-toc-wt/_guides/text/`) for
+what can be improved.
+
+**Open questions.** None.
 
 ## Round 28 (build 67df0b13c, window 81, question only)
 

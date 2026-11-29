@@ -58,9 +58,15 @@ recorded as healer with dps talents). Median deaths 31. Every kill had all three
 
 **Tried and rejected:** none yet.
 
-**User answers in force:** none.
+**User answers in force:**
 
-**Open questions:** Q1, Q2 (round 2).
+- Q1 (2026-11-29, yes): under a left wave two healers take the main tank's gap (Y ~508, X 3240-3250; navprobe:
+  on mesh, settled Z 58.73-58.74), the rest stay; right waves stay split; and the main tank spends a
+  defensive at each split while Shadron or Vesperon live.
+- Q2 (2026-11-29, yes): Tenebron's tank spot moves to (3266, 561) (navprobe: on mesh 0.26 yd, settled Z 58.48),
+  its right-wave fallback (3266, 535.5) (0.10 yd, Z 58.62).
+
+**Open questions:** None.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A.
