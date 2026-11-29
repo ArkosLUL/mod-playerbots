@@ -1798,3 +1798,81 @@ its own.
 long defensives (93) down to emergencies, late wave deaths with the last spent
 on the early wave (14 in two windows) near 0, late wave deaths (24) down;
 early wave side tank deaths (13 in 6 pulls) not up.
+
+## Round 24 (build c05038f7a, window 75, changed)
+
+**Data.** `window75-anub-arak.md` (30 valid pulls, r22's second build; r23
+changed reads only), `window73-anub-arak-25h-job2.md` (30, r22's first build)
+as the baseline. On all 60 the side melee rows (`side_melee_rows`), `--tanks`'
+defensive rows, slots and tank deaths, `p3_opener`, the wipe phase. Scratch
+scans only; no single pull dug further.
+
+**Deaths.** 827 in 30: burrower melee 507, his melee 159, Penetrating Cold 70,
+Leeching Swarm 39, Shadow Strike 21, Freezing Slash 12, Impale 11, Mandibles 8.
+Kills toc28, toc1, toc4, toc19 (A, 0, 1, 2, 28), toc11 (B, 31), toc12, toc27
+(C, 5, 20). Wipes: 22 in phase 3, toc25 (A) in P2d (side tanks dead in P2, P2c,
+P1d, P2d; 26 deaths in P1d-P2d). Early deaths: toc8 a healer to Shadow Strike
+at 0:33 and its side tank at 1:16, toc22 a melee to his melee at 0:35.
+
+**Stop rules.** Not polished (clean A 3, B 0, C 1 of 10). Failure 2 is stuck
+(r17, r18, r22), its waiver Q16 (a) answered yes for one build: built here.
+Failure 1 stays under Q9.
+
+**Previous fixes (r22, second build; window 73 in brackets).**
+
+- Q14, side melee A / B / C (43 / 40 / 40 held rows): on a side burrower a
+  median 58 / 42 / 57% of the held span (42 / 51 / 39), at the gather 14 / 30 /
+  22% (44 / 35 / 40), burrowers 88 / 77 / 95% of their damage (69 / 93 / 65);
+  the last side burrower dead a median 32.2 / 34.3 / 31.5 s into the submerge
+  (33.0 / 33.9 / 36.2); sides carrying burrowers into phase 1 5 / 2 / 1 (2 / 0
+  / 3); holder deaths in submerges 9 / 2 / 2 (2 / 2 / 6). Verdict: holds on its
+  mechanic, holder deaths 13 (10) not down; kept.
+- Q15, phase 3 side tank long defensives at 50%+: 9 of 56 (7 of 52). First
+  phase 3 side tank death a median 46 / 66 / 71 s in (108 / 79 / 62; window 72
+  85 / 66 / 71): A earlier on one build, B and C within the trend; non-tanks
+  dead in phase 3 before its first tank death 13 (41). Verdict: works on its
+  mechanic, no regression called; kept.
+
+**Failure 2 (Q16 a).**
+
+- Side tank long defensives before phase 3 by where they fell: early 92, late
+  28, submerge 24 (window 73 93 / 27 / 28). The early ones by health at the
+  cast: 72 at 35-50%, 1 at 50%+, 19 under 35% (window 73 70 / 1 / 22).
+- Who cast the early ones (the OK act row at the cast): the encounter's
+  `anubarak side tank defensive` 78 (64 at 35-50%: under r1's 50% line it is
+  not kept), the class nodes 11 (Icebound Fortitude 9, `GenericDKStrategy.cpp:68`
+  "low health"; Last Stand, Divine Protection 1 each), 3 unattributed. So the
+  keep needs both the encounter's line (`AnubarakSideTankDefensiveKept`,
+  `AnubarakSideTanks.cpp`) and a block on the class nodes, which fire under 45%
+  (`TankWarriorStrategy.cpp:235` Shield Wall too), inside the new 35-50% band.
+- Side tank deaths before phase 3: 16 (window 73 19); by where: submerge 11,
+  late 2, early 3 (9 / 3 / 7); by where the last long one fell: early 11, late
+  3, submerge 2 (13 / 6 / 0). Of the 13 under the late wave or in the submerge,
+  9 had spent the last on the early wave (window 73 8 of 12). Counting each
+  tank's first death only (the rest follow a soulstone or battle res, toc20
+  Tocpaa's 0.3 s after): 5 of 8 in both windows (review). C's DK `az` 3 of
+  the 16 (toc18, toc30 twice), A's DK `am` 4 (toc19, toc25 twice each).
+
+**Change (Q16 a).** Heroic, a side tank's 120 s+ defensive is kept at 35%+ in
+`Surface` until that phase 1's late wave lands, 50%+ elsewhere as before:
+`AnubarakSideTankKeepsLongDefensives` (`AnubarakSideTanks.cpp`) feeds
+`AnubarakSideTankDefensiveKept` (note `kept early` at 35-50%) and the new block
+`anubarak side tank defensive keep` on the six long buttons' class nodes
+(`AnubarakDefinition.cpp`). The late wave is the phase's last wave first seen
+with 35 s or less left (`AnubarakLateWaveLanded`, `AnubarakCommon.cpp`;
+`ANUBARAK_LATE_WAVE_LEFT_MS` moved from `AnubarakTick.cpp` to
+`AnubarakCommon.h`). A bear side tank's Frenzied Regeneration class node (under
+65%) is now blocked at 50%+ too, as the main tank's is; no test roster has one.
+Normal and a human side tank unchanged. Reader: `--tanks` prints the early ones
+at 35%+ and side tank deaths before phase 3 by where they fell, and the new
+block's vetoes (`early_kept_rows`, `side_death_slots`; test). Boss doc:
+RAID+6.5's keep, the `defensive` key, the last-phase-1 gap, `--tanks`. No
+shared code.
+
+**Next window should show.** `--tanks`: early ones at 35%+ (73) near 0, early
+long casts (92) down to the emergencies (about 20), `anubarak side tank
+defensive keep` vetoes on Icebound Fortitude and Shield Wall, `kept early`
+rows; side tank deaths under the late wave or in the submerge (13) down, those
+with the last spent on the early wave (9; 5 of 8 tanks) near 0; early wave
+side tank deaths (3, window 73 7) not up, none with `kept early` as the last
+verdict.

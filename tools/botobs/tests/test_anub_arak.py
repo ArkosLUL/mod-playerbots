@@ -1968,6 +1968,30 @@ class RefillPull(unittest.TestCase):
                   {"t": 100000, "guid": MAIN, "side": None}, {"t": 250000, "guid": SIDE0, "side": 0}]
         self.assertEqual(dict(ab.side_death_slots(deaths, spans, waves)), {"early": 1, "submerge": 1})
 
+    def test_side_tank_phase_3_long_defensives_and_first_deaths_by_the_phase_3_wave(self):
+        spans = [(0, 80000, 1, "P1"), (80000, 146000, 2, "P2"), (146000, 330000, 1, "P1b"),
+                 (330000, 480000, 3, "P3")]
+        waves = [(1, 11000), (2, 56000), (3, 151000), (4, 196000), (6, 337500), (7, 382500), (8, 427500)]
+        self.assertEqual([ab.swarm_slot(spans, waves, when) for when in (200000, 332000, 340000, 390000, 430000,
+                                                                          470000, 500000)],
+                         [None, "before", "first", "second", "later", "later", None])
+        low, half = ab.EARLY_KEEP_PCT, ab.DEFENSIVE_PCT
+        rows = [{"t": 200000, "guid": SIDE0, "spell": "divine protection", "phase": "P1b", "side": 0, "hp": low + 1},
+                {"t": 332000, "guid": SIDE1, "spell": "icebound fortitude", "phase": "P3", "side": 1, "hp": half + 1},
+                {"t": 345000, "guid": SIDE0, "spell": "divine protection", "phase": "P3", "side": 0, "hp": low + 1},
+                {"t": 350000, "guid": SIDE1, "spell": "icebound fortitude", "phase": "P3", "side": 1, "hp": low - 1},
+                {"t": 352000, "guid": SIDE1, "spell": "vampiric blood", "phase": "P3", "side": 1, "hp": low + 1},
+                {"t": 395000, "guid": SIDE0, "spell": "shield wall", "phase": "P3", "side": 0, "hp": None},
+                {"t": 400000, "guid": MAIN, "spell": "survival instincts", "phase": "P3", "side": None, "hp": low + 1}]
+        deaths = [{"t": 200000, "guid": SIDE0, "side": 0}, {"t": 400000, "guid": SIDE1, "side": 1},
+                  {"t": 410000, "guid": SIDE1, "side": 1}, {"t": 440000, "guid": SIDE0, "side": 0},
+                  {"t": 450000, "guid": MAIN, "side": None}]
+        casts, band, first = ab.swarm_defensive_slots(rows, deaths, spans, waves)
+        self.assertEqual(dict(casts), {"before": 1, "first": 2, "second": 1})
+        self.assertEqual(dict(band), {"first": 1})
+        self.assertEqual(dict(first), {"second": 1, "later": 1})
+        self.assertEqual(ab.swarm_slot_text(first), "before 0, first 0, second 1, later 1")
+
     def test_a_phase_3_defensive_cast_on_top_of_a_running_one(self):
         rows = [{"t": 1000, "guid": MAIN, "spell": "last stand", "phase": "P3"},
                 {"t": 6000, "guid": MAIN, "spell": "shield wall", "phase": "P3"},
