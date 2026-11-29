@@ -1200,7 +1200,6 @@ def show_crossings(trace: Trace) -> None:
 
 
 def heal_jobs(trace: Trace) -> dict[int, list[tuple[int, int]]]:
-    """Per healer, the tanks the `freya.healreach` election sent it to, as (time, tank guid; 0 released)."""
     jobs: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     for rec in trace.of("note"):
         if rec.get("k") == HEAL_REACH_NOTE:

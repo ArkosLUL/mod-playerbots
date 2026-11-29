@@ -628,9 +628,12 @@ the tank, the grace runs out or the lashers die, and the camp takes him back. Wh
 `HealDistance`, he runs `freya reach lasher tank` (`ACTION_RAID + 1`) to `GetFreyaTankHealSpot`: rings round
 the tank at `HealDistance` minus `_TANK_HEAL_REACH_MARGIN` (3 yd), then `_RING_STEP` (6 yd) closer down to
 18, turned in sweep steps from his bearing; the first spot `_LASHER_CAMP_STANDOFF` (18 yd) from every lasher
-not chasing him, clear of bombs and beams, floor-validated and in the tank's line of sight. Latched
+not chasing him, clear of bombs and beams, reached by a straight walk entering none of those circles (from
+inside one, only outward), floor-validated and in the tank's line of sight. The reach test allows
+`CONTACT_DISTANCE` over the ring, which float rounding overshoots on 47% of its spots. Latched
 `_TANK_HEAL_LATCH_MS` (3 s), a failed pick retried after 1 s, `MOVEMENT_COMBAT`, never cutting a cast. The
-gather stands down for him; its blast bail still runs.
+walk yields inside a low lasher's blast, as it outranks the gather's bail (`ACTION_RAID`); otherwise the
+gather stands down for him.
 
 **A pack the ghouls hold gets walked to** (user's choice 2026-11-22; not yet verified in a pull). With
 the camp drifting 30-43 yd off a pack held on Freya, 55% of ranged DPS samples had no lasher inside

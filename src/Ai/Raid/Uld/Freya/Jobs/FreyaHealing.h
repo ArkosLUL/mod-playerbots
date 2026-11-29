@@ -31,7 +31,7 @@ Player* GetFreyaTankToHeal(PlayerbotAI* botAI, Player* bot);
 
 std::vector<EncounterHelpers::HazardCircle> GetFreyaTankHealHazards(PlayerbotAI* botAI, Player* tank);
 
-bool IsFreyaTankHealSpotUsable(Player* tank, Position const& spot,
+bool IsFreyaTankHealSpotUsable(Player* bot, Player* tank, Position const& spot,
                                std::vector<EncounterHelpers::HazardCircle> const& hazards);
 
 Position GetFreyaTankHealSpot(PlayerbotAI* botAI, Player* tank,

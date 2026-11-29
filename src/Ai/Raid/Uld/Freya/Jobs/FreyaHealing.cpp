@@ -7,6 +7,7 @@
 #include "FreyaHealing.h"
 
 #include "FreyaHazards.h"
+#include "FreyaLashers.h"
 #include "Group.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -35,6 +36,19 @@ bool ClearOfFreyaTankHealHazards(Position const& spot, std::vector<HazardCircle>
     for (HazardCircle const& hazard : hazards)
         if (hazard.first.GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) < hazard.second)
             return false;
+
+    return true;
+}
+
+bool FreyaTankHealWalkClear(Position const& from, Position const& spot, std::vector<HazardCircle> const& hazards)
+{
+    for (HazardCircle const& hazard : hazards)
+    {
+        float const start = hazard.first.GetExactDist2d(from.GetPositionX(), from.GetPositionY());
+        float const keep = start < hazard.second ? std::max(0.0f, start - CONTACT_DISTANCE) : hazard.second;
+        if (SegmentCrossesCircle(from, spot, HazardCircle(hazard.first, keep)))
+            return false;
+    }
 
     return true;
 }
@@ -168,10 +182,11 @@ std::vector<HazardCircle> GetFreyaTankHealHazards(PlayerbotAI* botAI, Player* ta
     return hazards;
 }
 
-bool IsFreyaTankHealSpotUsable(Player* tank, Position const& spot, std::vector<HazardCircle> const& hazards)
+bool IsFreyaTankHealSpotUsable(Player* bot, Player* tank, Position const& spot,
+                               std::vector<HazardCircle> const& hazards)
 {
-    return tank->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= FreyaTankHealReach() &&
-           ClearOfFreyaTankHealHazards(spot, hazards);
+    return tank->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= FreyaTankHealReach() + CONTACT_DISTANCE &&
+           ClearOfFreyaTankHealHazards(spot, hazards) && FreyaTankHealWalkClear(bot->GetPosition(), spot, hazards);
 }
 
 Position GetFreyaTankHealSpot(PlayerbotAI* botAI, Player* tank, std::vector<HazardCircle> const& hazards)
@@ -197,7 +212,7 @@ Position GetFreyaTankHealSpot(PlayerbotAI* botAI, Player* tank, std::vector<Haza
                     continue;
 
                 Position const spot = ValidateFloorPoint(bot, raw);
-                if (!IsFreyaTankHealSpotUsable(tank, spot, hazards) ||
+                if (!IsFreyaTankHealSpotUsable(bot, tank, spot, hazards) ||
                     !tank->IsWithinLOS(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ()))
                     continue;
 
@@ -215,6 +230,12 @@ bool IsFreyaTankHealWalkDue(PlayerbotAI* botAI, Player* bot)
         return false;
 
     Player* tank = GetFreyaTankToHeal(botAI, bot);
-    return tank && bot->GetExactDist2d(tank) > sPlayerbotAIConfig.HealDistance;
+    if (!tank || bot->GetExactDist2d(tank) <= sPlayerbotAIConfig.HealDistance)
+        return false;
+
+    FreyaWaveState state;
+    GatherFreyaWaveState(botAI, state);
+
+    return GetFreyaLowLasherPositions(botAI, state, ULDUAR_FREYA_LASHER_BAIL_PCT, ULDUAR_FREYA_DETONATE_RADIUS).empty();
 }
 }

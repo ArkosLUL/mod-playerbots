@@ -1412,7 +1412,7 @@ bool FreyaReachLasherTankAction::Execute(Event /*event*/)
     uint32 const now = getMSTime();
     LastMovement const& last = AI_VALUE(LastMovement&, "last movement");
     if (walkSpotMs && getMSTimeDiff(walkSpotMs, now) < ULDUAR_FREYA_TANK_HEAL_LATCH_MS &&
-        IsFreyaTankHealSpotUsable(tank, walkSpot, hazards) &&
+        IsFreyaTankHealSpotUsable(bot, tank, walkSpot, hazards) &&
         walkSpot.GetExactDist2d(last.lastMoveToX, last.lastMoveToY) <= CONTACT_DISTANCE &&
         bot->GetExactDist2d(walkSpot.GetPositionX(), walkSpot.GetPositionY()) > CONTACT_DISTANCE)
         return true;

@@ -163,3 +163,11 @@ off the ghoul cover), and churn (many sends or orders per healer per wave).
 **Shared code:** none changed; `PartyMemberToHeal`, `ValidateFloorPoint`, `RaidObs::ObsGuidMap`, `RaidInstanceState`
 read.
 
+**Review:** Freya files only, one path for 10/25 and normal/hard, a real player healer only as cover (Q20's
+recommendation). Reproduced: `--reach` on uld5, uld24, uld20 as cited; window 68's gaps p90 729 ms, p95 3780 ms
+over 1722. Fixed: the walk (`ACTION_RAID + 1`) outranked the gather's blast bail (`ACTION_RAID`), so a sent healer
+still out of reach walked on inside a low lasher's blast; it now yields there. A spot needs a straight walk entering
+no hazard circle: one far round the tank was walked to through the pile. The reach test took the exact ring radius,
+which float rounding overshoots on 47% of outer-ring spots (the bearing-first one 46%); it allows `CONTACT_DISTANCE`
+now. The reader's new docstring went (comments rule).
+
