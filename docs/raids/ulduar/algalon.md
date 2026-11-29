@@ -224,9 +224,9 @@ ranged join the star team for it (below).
   slot in the 60 s before, mostly gone under, its hole too late. The core fills spawn slots from the alive count up
   (`CollapsingStarPos[i]`), so wave 2's lone star always rises at slot 3, 54 yd from the tank slot; only slots
   0 and 2 (24-25 yd) feed the pair, before Big Bang 2 wave 3's slot-2 star, 44 s before the cast. That one finds
-  no slot while wave 2's star waits in `drainwait`: from full it takes 17-20 s (paced kills ran 4-6 %/s, five
-  members as three) and lands on the meteor's blackout (cast − 25); after it, `smashrecovery` and that star's
-  drain at cast − 3 (8 s each side) shut the rest. 25 of 39 missed the cast (67 pulls; 6.8 s each in
+  no slot: from full it takes 17-20 s (paced kills ran 4-6 %/s, five members as three) and lands on the meteor's
+  blackout (cast − 25); after it, `smashrecovery` and wave 2's star, held in `drainwait` to drain at cast − 3
+  (8 s each side), shut the rest. 25 of 39 missed the cast (67 pulls; 6.8 s each in
   `drainwait`, 0.8 s for the 14 killed), and 11 of 66 casts left no hole within 43 yd (17 tank hits, 3 dead;
   3.3 dead a pull after the hit against 1.2).
 - **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before

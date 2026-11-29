@@ -4182,8 +4182,6 @@ def window_time(windows: list[tuple[str, int, int]], low: int, high: int) -> col
 
 
 def pair_hole_rows(trace: Trace) -> list[dict]:
-    """Per phase 1 cast: `stars`, each pair star latched since the last cast with its death and `waits`, the
-    `algalon.starwindow` time from its latch to its death or the cast, whichever came first."""
     samples = samples_of(trace)
     spans = latch_spans(trace, "algalon.pairstar", pull_end(trace))
     windows = window_spans(trace)
