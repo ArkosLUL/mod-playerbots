@@ -295,9 +295,9 @@ What the generic views get wrong here, and what this reads instead:
   nothing since the latch; older traces never write `drag`. `anub.kitespent` is written by the bot whose read
   saw a kite patch go, the count this submerge. `anub.scarabkite` is per bot, `walk`, `hold`, `stand`,
   `gather` or `none`, and written only while a scarab is on it, so it reads per snapshot a scarab chases
-  the bot. `anub.topup` is per warlock and mage bot, `tap`, `evocation` or `none`, and `anub.judge` is written at each Judgement of
-  Light hand-over in phase 3, `<name>:<mana%>`. A Judgement of Light on him is a creature aura, so its
-  uptime is read off the casts.
+  the bot. `anub.topup` is per warlock and mage bot, `tap`, `evocation` or `none`, and `anub.judge` is
+  written at each Judgement of Light hand-over in phase 3, `<name>:<mana%>`. A Judgement of Light on him
+  is a creature aura, so its uptime is read off the casts.
 - **Health in points is read off the pool at first sight.** Snapshots and combat rows carry a percentage,
   so a carrier under a health buff reads short. A first tick it lived through still reads a margin of 0
   or more.
