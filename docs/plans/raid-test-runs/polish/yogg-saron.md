@@ -35,34 +35,34 @@ off the bots' snapshot targets (column 7); creature auras are not recorded (a be
   to 30% (the user's floor), heaviest pile first, lowest health within it, and burn Yogg under 12%; melee put ~58%
   on Yogg, 25-30% on beacon-healed Guardians (the user's choice), 6-8% in gazes. Heroism at the 12% crossing (r51).
   Shadow Beacon every 45 s (+45, ~91, ~137, ~183) marks 3 Guardians, dragged to lanes; a mark left within 20 yd of
-  the pile at the heal resets it (both tanks up, window 78: 22 of 255 marks, 103 Guardians: dragger died 5 marks,
-  Drain Life pinned it in the hunter's ≤5 s run 6, a bot tank pulled it back 3, other 8). Most healers are at 1-50%
-  mana by +180 s, B's lowest (no resto druid; its second priest starts phase 3 at 4-64% in 6 of 10).
-- **The clock decides the pull** (r39-r51). Window 78 (lust at 12%): crossings median +147.6 s, kills cross by
-  +161.4 s, in-time crossings (+150.3 s) killed 9 of 13; after 12% Yogg falls 0.20%/s in kills (0.18-0.22), crossing
-  wipes ~0.165; tanks die in a 2-3 s pair a median +31.6 s after the crossing, as the burn lets Guardians drain back.
-  Window 75 (early lust): median +138 s, every kill by +150.3 s, in time 39 of 60 killed 19, after 12% 0.17.
+  the pile at the heal resets it (both tanks up, window 78 job 1: 22 of 255 marks, 103 Guardians: dragger died 5
+  marks, Drain Life pinned it in the hunter's ≤5 s run 6, a bot tank pulled it back 3, other 8). Most healers are at
+  1-50% mana by +180 s, B's lowest (no resto druid; its second priest starts phase 3 at 4-64% in 6 of 10).
+- **The clock decides the pull** (r39-r51). Window 78 (lust at 12%, 60 pulls): crossings median +151.4 s; by +150.3
+  s 24, 16 killed; later 26, 9 killed (to +167.8 s); after 12% Yogg falls 0.20%/s in kills; tanks die in a 2-3 s
+  pair a median +28 s after the crossing, as the burn lets Guardians drain back. Window 75 (early lust): median
+  +138 s, every kill by +150.3 s, in time 39 of 60 killed 19, after 12% 0.17.
 
-**Compositions on 1bab554cb (window 78, 30 counted pulls, r51).** None meets the done rule (kills A 6, B 2, C 3 of
-10; clean A 5, B 2, C 3).
+**Compositions on 1bab554cb (window 78, 60 counted pulls, r51).** None meets the done rule (kills A 13, B 3, C 9 of
+20; clean A 10, B 2, C 8).
 
 | Design | Kills | 12% by +150.3 s | Crossed late | Never under 12% |
 |---|---|---|---|---|
-| A | 6 | 5, all killed | 2 (uld25 kill; uld22 wipe 11.1%) | 3 (uld19 phase 2 wipe; uld10 28%; uld1 13.8%) |
-| B | 2 | 2 (uld2 kill; uld17 wipe 3.8%) | 6 (uld8 kill; 5 wipes at 2.8-6.4%) | 2 (uld5 28%; uld20 27%, five waves) |
-| C | 3 | 6 (3 kills; uld21, 24, 6 wipes at 2.6-4.8%) | 2 (uld15 10.1%, uld27 2.5%) | 2 (uld18 15.4%, uld12 13.4%) |
+| A | 13 | 8, 7 killed | 9, 6 killed | 3 (uld19 phase 2 wipe; uld10 28%; uld1 13.8%) |
+| B | 3 | 2, 1 killed | 13, 2 killed (wipes at 2.3-11.9%) | 5 (uld5 ×2 28-30%, two five-wave; uld20 27%; uld8, 11 14-19%) |
+| C | 9 | 14, 8 killed (wipes at 2.6-7.2%) | 4, 1 killed | 2 (uld18 15.4%, uld12 13.4%) |
 
-Kills over the last four builds: 11 of 30, 9 of 30, 19 of 60, 7 of 30; clean 10, 7, 10, 6. Per 10
-pulls over eight builds: A 4-8 kills, B 0-2, C 1-4.
+Kills over the last four builds: 25 of 60, 9 of 30, 19 of 60, 7 of 30; clean 20, 7, 10, 6. Per 10 pulls over
+eight builds: A 4-8 kills, B 0-2, C 1-4.5.
 
-**Open failures, ranked (1bab554cb, 30 valid pulls).**
+**Open failures, ranked (1bab554cb, 60 valid pulls; detail from job 1).**
 
-1. Phase 3's end: 12 crossing wipes (8 late, B 6 of them), tanks dead a median +31.6 s after 12%; pile-reaching
+1. Phase 3's end: 25 crossing wipes (B 11 of them, late), tanks dead a median +28 s after 12%; pile-reaching
    beacon heals (above), healer mana by +180 s.
-2. Phase 1 nova deaths, 48 in 16 pulls; multi-kill novas 7 (21 deaths, max 5: uld19's at the back line); 4-9 losses
-   end the pull (uld5, 10, 19, 20).
-3. Stalls at 13-15% after a pile heal (uld1, 12, 18). 4. B's slow first minute (median 6.2% of Yogg in 60 s, A
-   and C 7.4), a bot down at phase 3 in 5 of 8.
+2. Phase 1 nova deaths, 88 in 36 pulls; job 1's multi-kill novas 7 (21 deaths, max 5: uld19's at the back line);
+   4-9 losses end the pull (uld5, 10, 19, 20).
+3. Stalls at 13-19% after a pile heal (uld1, 12, 18; uld8, 11). 4. B's slow first minute (median 6.2% of Yogg in
+   60 s, A and C 7.4), a bot down at phase 3 in 5 of 8.
 
 Leads (questions if picked): a health-gated nova gap (uld10's four-kill nova 8.4 s after the last on unrefilled
 bars); hunter shots from inside the pile on a late claim, then Deterrence pins the mark there (uld24 7:51); mark
@@ -95,8 +95,9 @@ B 6 of 16; A warriors with no blessing 4 of 10), paladins still blessing in comb
   hunters before bare paladins and DKs (Q12 (a)): kept.
 - r49 no cloud is a hazard in the handover (`YoggSaronCloudsCanWake`): fixed.
 - r50 a bot tank leaves a phase 1 Guardian the gap or chain holds (`yogg.p1leave`): fixed in B and C, working in A.
-- r51 Heroism at the 12% crossing (Q13 (a)): works as built (−0.2 to +1.3 s, every living bot), no clear kill gain:
-  the burn quickened (0.17 → 0.20%/s), the crossing slowed (+138 → +147.6 s median), kills 32% → 37%. Kept.
+- r51 Heroism at the 12% crossing (Q13 (a)): working (−0.2 to +1.6 s, every living bot): the burn quickened (0.17
+  → 0.20%/s), late crossings now kill (9 of 26), kills 19 → 25 of 60 (A, C up, B flat), the crossing slipped (+138
+  → +151 s median).
 - r52 a bot tank drops a dragged mark it still targets (`YoggSaronTankLeavesDraggedMark`, `yogg.tankhold` `leave
   mark`): unread.
 
@@ -137,31 +138,30 @@ gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window 
 
 **Open questions.** None.
 
-## Round 52 (2026-11-29, window 78 on build 1bab554cb: round 51, 30 valid pulls)
+## Round 52 (2026-11-29, window 78 on build 1bab554cb: round 51, 60 valid pulls)
 
-**Data.** Report `window78-yogg-saron-25n-job1.md` (30 pulls; no extra job on disk). All 30 traces read with
-`--burn`, `--phase3`, `--phases`, `--novas`, `--threat`, `--rez`, `--tentacles`; `--fervor` (uld10), `--portals`
-(uld11). Scratch: a burn and lust table; nova deaths with pools and blessings at death; each mark's holder, Drain
-Life and tank targets from the mark to its heal; hunter shots against the lane spots; melee damage by Guardian state.
+**Data.** Report `window78-yogg-saron-25n-job1.md` (30 pulls) and a second job on the same build (30 more, on disk,
+report regenerated with `--pulls 2`). All 60 read with `--burn` and `--phase3`; job 1 also with `--phases`,
+`--novas`, `--threat`, `--rez`, `--tentacles`, `--fervor` (uld10), `--portals` (uld11). Scratch: a burn and lust
+table; nova deaths with pools and blessings at death; each mark's holder, Drain Life and tank targets from the mark
+to its heal; hunter shots against the lane spots; melee damage by Guardian state.
 
-**Deaths (counted pulls).** Guardian melee 529, Shadow Nova 48, Lunatic Gaze 64164 10, Draining Poison 7, script
-kills 7, Deafening Roar 6, Death Ray 5, Curse of Doom 4, Drain Life 4, Sara's Blessing 3, Lunatic Gaze 64168 3, Grim
-Reprisal 2 (uld19's phase 2 wipe holds the poison, curse and reprisal deaths).
+**Deaths (60 counted pulls).** Guardian melee 1030, Shadow Nova 88, Lunatic Gaze 64164 15, Death Ray 13, Draining
+Poison 10, Deafening Roar 9, Drain Life 8, Curse of Doom 7, script kills 7, Sara's Blessing 6, Squeeze 6, Lunatic
+Gaze 64168 5 (job 1's uld19 phase 2 wipe holds most poison, curse and reprisal deaths).
 
-**Verdict on r51 (Q13): works as built, no clear kill gain.** `--burn` `lust` in all 23 crossings: Heroism −0.2 to
-+1.3 s from 12%, on every living bot (21-25); `--phase3` shows none before it, one late second cast (uld21, 4 bots).
-After 12% Yogg fell 0.18-0.22%/s in kills (median 0.20, was 0.17), crossing wipes ~0.165 (was 0.15); the 60 s before
-are unchanged (0.09-0.14). Near-miss wipes (within 3.4%) 4 in 30 (uld21, 24, 14, 27; was 12 in 60), in-time ones 2
-(was 11 in 60); first tank death after 12% median +31.6 s (was +31.3). The guard failed: crossings by +150.3 s 13 of
-30 (was 39 of 60), median +147.6 s (was +138), since the early cast's 40 s no longer speed the first minute. Kills now
-cross as late as +161.4 s (uld8, uld25 at 158.6), in-time crossings killed 9 of 13 (was 19 of 39). Kills 11 of 30
-(A 6, B 2, C 3) against 19 of 60 (A 8, B 4, C 7 of 20), inside the eight-build range. Three phase 3s with no Heroism
-at all died at 27-28% (uld5, 10, 20) after 4-9 phase 1 deaths; window 75 had none so low, one build only. Per r51's
-plan, reported rather than tuned.
+**Verdict on r51 (Q13): working.** `--burn` `lust` in all 50 crossings: Heroism −0.2 to +1.6 s from 12%, on every
+living bot; `--phase3` shows none before it (one late second cast, uld21 job 1, 4 bots). After 12% Yogg fell
+0.16-0.22%/s in kills (median 0.20, was 0.17). Late crossings now kill: 9 of 26 after +150.3 s (to +167.8 s; was 0
+of 11), in-time ones 16 of 24 (was 19 of 39). Near-miss wipes (within 3.4%) 8 of 60 (was 12), first tank death after
+12% in crossing wipes median +28 s (was +31). Kills 25 of 60 (A 13, B 3, C 9 of 20) against 19 (A 8, B 4, C 7), A
+and C up, B flat. The guard missed: crossings by +150.3 s 24 of 60 (was 39), median +151.4 s (was +138), since the
+early cast's 40 s no longer speed the first minute; 50 of 60 still crossed (50). Job 1's three phase 3s at 27-28%
+(uld5, 10, 20) followed 4-9 phase 1 deaths, not the missing Heroism.
 
-**Stop rules.** Not polished: kills A 6, B 2, C 3 of 10 (clean 5, 2, 3). Not stuck: this round's pick is new.
+**Stop rules.** Not polished: kills A 13, B 3, C 9 of 20 (clean 10, 2, 8). Not stuck: this round's pick is new.
 
-**Where the 30 went.** Kills 11. Crossing wipes 12: in time C uld21, 24, 6 and B uld17; late A uld22, B uld11, 14,
+**Where job 1's 30 went.** Kills 11. Crossing wipes 12: in time C uld21, 24, 6 and B uld17; late A uld22, B uld11, 14,
 29, 23, 26, C uld15, 27. Never 7: uld19 phase 2 wipe (9 nova deaths, the 1:00.5 one at the back line killing 5 after
 an 11% Guardian left Uldnam for a hunter and the ranged killed it 14 yd out); uld5, 10, 20 at 27-28%; uld1, 12, 18
 stalled at 13-15% after heals reaching 9, 8 and 6 pile Guardians.
@@ -169,14 +169,14 @@ stalled at 13-15% after heals reaching 9, 8 and 6 pile Guardians.
 **Picked: phase 3's end, the bug inside it: bot tanks pull dragged marks back.** With both tanks up 22 of 255 marks
 healed 2+ other Guardians (103 in all). By cause: dragger died 5 marks (23), Drain Life during the hunter's run 6
 (22), a bot tank pulled it back 3 (8), other 8 (21). The pull-back is the one where bots do against the strategy's
-intent; a bot tank targeted 16 of 288 dragged marks, pulling 4 back, 3 of them bears.
+intent; a bot tank targeted 16 of 288 dragged marks, pulling 4 back, 3 of them bears (job 2: 7 of 321, 1).
 
 uld17 (B) beacon 3 (mark 10:42.6, heal 10:53.0): mark …614 sat on the bear Uldlab when marked; Uldlam's Dark Command
 took it at +0.1 s and dragged it 34-36 yd out, but Uldlab kept it as target: Faerie Fire (Feral) +0.6, Maul +1.6,
 Feral Charge +4.6, Maul +6.5 and +8.1; back on the bear at +7.3 (`missed`), Uldlaj's shot at +9.5 too late; the heal
-reached 3 others, both tanks dead +46 s after the crossing, wipe at 3.77%. uld12 (C)
-beacon 2: Uldgab on …669 after Uldgam's Dark Command (Faerie Fire +1.2, Maul +2.0, Mangle +4.0, Maul +4.3, +6.0),
-`missed` +4.0, shot +5.2, 4 others reached. uld6 9:50 (Uldwab, Maul) 3 others; uld7 9:10 (a prot paladin's Holy
+reached 3 others, both tanks dead +46 s after the crossing, wipe at 3.77%. uld12 (C) beacon 2: Uldgab on …669
+after Uldgam's Dark Command (Faerie Fire +1.2, Maul +2.0, Mangle +4.0, Maul +4.3, +6.0), `missed` +4.0, shot +5.2,
+4 others reached. uld6 9:50 (Uldwab, Maul) 3 others; uld7 9:10 (a prot paladin's Holy
 Vengeance) 1.
 
 Cause: in phase 3 the target resolver skips tanks (`YoggSaronSetDpsPriorityTrigger`, `YoggSaronTriggers.cpp:309`),
@@ -193,9 +193,9 @@ claims. Reader: `--phase3` beacons `a bot tank on a dragged mark: N of M marks, 
 (`tank_on_drag`, test `test_tank_on_drag_counts_fresh_living_tank_targets_while_a_dragger_holds_and_the_pull_back`).
 Docs: the boss doc's claims bullet, and its lust bullet with Q13's numbers.
 
-**Next window.** `a bot tank on a dragged mark` near 0 of ~290 marks, pulled back 0 (was 16, 4), with `leave mark`
-rows where it fired. Guards: `back on a tank` handback times, `fresh on a raider` and the median first tank death
-after 12% (+31.6 s) no worse.
+**Next window.** `a bot tank on a dragged mark` near 0 per ~300 marks, pulled back 0 (was 23 of 609, 5), with `leave
+mark` rows where it fired. Guards: `back on a tank` handback times, `fresh on a raider` and the median first tank
+death after 12% (+28 s) no worse.
 
 **Seen, not picked.** Kings missing on rogues, warriors and DKs in some pulls (State, shared code). Enhancement
 shamans were 19 of the 48 nova deaths. Hunter shots from inside the pile on a late claim (uld24 7:51.2, from 10 yd,
