@@ -1215,8 +1215,9 @@ DPS.
 swing) went to whoever led their threat, the warlock or a healer, and once a body fell the pile reached
 5-10 and the raid died in phase 3: 8 of one window's 12 wipes. So the 10-man phase 3 main tank
 (`IsMimironJunkBotHolder`) aims at the Junk Bot on him he is on, else the nearest on him, else the unit,
-under his own target guard, and stays on `p3tank`, where they walk to him. Leaving the airborne unit
-costs its threat nothing: no melee swing reaches it, so he held it by taunts alone, 2-11 a phase.
+under his own target guard, and stays on `p3tank`, where they walk to him. Leaving the unit costs
+threat: airborne he held it by taunts, 2-11 a phase, a paladin also by up to 20 judgements; grounded he
+meleed it, which the hold gives up while a Junk Bot is on him.
 `mimiron junk bot taunt` (`ACTION_RAID` + 5) spends his ready class taunt within 30 yd on a Junk Bot on a
 healer, else the unit when off him and not grounded, else any other Junk Bot off him, nearest its victim
 first, skipping a mob under a taunt aura; a taunted Junk Bot stayed on him (7 of 9 still 4 s later).

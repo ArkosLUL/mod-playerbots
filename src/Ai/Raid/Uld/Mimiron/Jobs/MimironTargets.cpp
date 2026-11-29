@@ -140,7 +140,7 @@ std::vector<std::pair<uint32, Unit*>> MimironDpsPicker::BuildPriorityList()
         priority.emplace_back(NPC_AERIAL_COMMAND_UNIT, aerialCommandUnit);
 
     std::vector<Unit*> heldJunkBots;
-    if (!bot->GetMap()->Is25ManRaid())
+    if (!bot->GetMap()->Is25ManRaid() && IsMimironPhase3(botAI))
         if (Player* mainTank = GetGroupMainTank(bot))
             for (Unit* junkBot : junkBots)
                 if (junkBot->GetVictim() == mainTank)

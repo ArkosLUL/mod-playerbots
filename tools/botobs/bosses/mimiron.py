@@ -1910,7 +1910,6 @@ def show_p3(trace: Trace) -> None:
 
 
 def junk_rows(trace: Trace) -> dict:
-    """Phase 3's Junk Bots: whom they hit, the main tank's aim and taunts, and the melee aim at them."""
     span = span_of(phases(trace), "P3")
     junk = set(guids_of_entry(trace, NPC_JUNK_BOT))
     if not span or not junk:

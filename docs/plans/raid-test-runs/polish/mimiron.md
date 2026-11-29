@@ -40,7 +40,8 @@ area auras count it) silences Growl and Dark Command.
 swing), which went to a healer unless the warlock's DoTs held them; one body lost before or early in P3
 (P2 storm, a spray, the warlock) and P3 runs 200-220 s on 2 cores while the pile reaches 5-10 and the
 disc priest sits at 0-6% mana holding Hymn (Q15). The main tank cannot melee the airborne ACU: he holds
-it by taunts alone, 5-7 a P3, most in its first 40 s. Water Spray hits 15-21k on 22-28k pools: 17 of 39
+it by taunts, 5-7 a P3, most in its first 40 s, a paladin also by up to 20 judgements, and melees it
+grounded (42-185 casts a P3). Water Spray hits 15-21k on 22-28k pools: 17 of 39
 hits killed. P4 is the DPS check: the MK II reaches Self Repair first in every kill with the ACU 1.3-7.5
 points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 
@@ -196,8 +197,8 @@ P4 15, Hand Pulse 10; 8 of 12 wipes end in P3.
 him, else the ACU, under `mimiron junk bot holder target guard` (`DpsAssist`, `TankAssist`); he stays on
 `p3tank`. `mimiron junk bot taunt` (`ACTION_RAID` + 5, taunt ready) taunts within 30 yd a Junk Bot on a
 healer, else the ACU off him and not grounded, else any Junk Bot off him, nearest its victim first,
-skipping a mob under a taunt aura. Melee take Junk Bots on the main tank, a real one included, ahead of
-the Assault Bot; ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
+skipping a mob under a taunt aura. In P3 melee take Junk Bots on the main tank, a real one included,
+ahead of the Assault Bot (review: P4's leftovers keep the old order); ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
 reads the victim, so it runs the same. `ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE` became `_TAUNT_RANGE`.
 
 **Reader:** `--junk` prints per P3 the Junk Bots seen and alive, their time by victim (main tank,
@@ -208,7 +209,8 @@ is the DPS check", the 10-man paragraph; `--junk`.
 **Next window (10n):** Junk Bot time on the main tank from a median 3% to over 60%; healers' Junk Bot
 damage under 50k a pull; Junk Bot deaths 34 → under 10; his Junk Bot taunts 6-12 a P3; melee on a Junk
 Bot over half their P3 (median 22%); A kills above 3. Costs: the ACU on another player above its median
-9% of P3, or more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
+9% of P3, mostly after a landing (a holder with a Junk Bot on him no longer melees the grounded ACU), or
+more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
 kills); Bomb Bot blasts on the centre pile; the main tank's deaths.
 
 **Questions for the user.** None.
