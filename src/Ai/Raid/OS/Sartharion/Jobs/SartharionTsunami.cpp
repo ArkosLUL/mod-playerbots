@@ -43,6 +43,7 @@ constexpr float TANK_GAP_MAX_X = 3250.0f;
 constexpr float TANK_GAP_MIN_Y = 504.0f;
 constexpr float TANK_GAP_MAX_Y = 512.0f;
 constexpr float TANK_GAP_TURN_MAX_Y = RAID_CORRIDOR_RIGHT_Y + CORRIDOR_ARRIVAL_TOLERANCE;
+constexpr float TANK_GAP_COMMIT_MAX_Y = 532.0f;
 
 struct TankGap
 {
@@ -163,6 +164,17 @@ TsunamiWave ComputeTsunamiWave(Player* bot)
     return TsunamiWave::None;
 }
 
+bool PlatformHealer(Player* member)
+{
+    return member && member->IsAlive() && OnThePlatform(member) && InsideRoom(member) && PlayerbotAI::IsHeal(member);
+}
+
+bool InTankGapBand(Player* player)
+{
+    float const y = player->GetPositionY();
+    return y <= TANK_GAP_TURN_MAX_Y && WaveClearsY(y, TsunamiWave::Left);
+}
+
 std::vector<Player*> TankGapHealers(Player* bot)
 {
     std::vector<Player*> gap;
@@ -171,29 +183,33 @@ std::vector<Player*> TankGapHealers(Player* bot)
     if (!group || !tank || !OnThePlatform(tank))
         return gap;
 
-    std::vector<std::pair<bool, Player*>> healers;
+    std::vector<std::pair<bool, Player*>> bots;
+    std::size_t healers = 0;
+    std::size_t playersInGap = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || !OnThePlatform(member) || !InsideRoom(member) || !IsOsDutyBot(member) ||
-            !PlayerbotAI::IsHeal(member))
-        {
+        if (!PlatformHealer(member))
             continue;
-        }
 
-        healers.emplace_back(PortalSquadMember(member), member);
+        ++healers;
+        if (IsOsDutyBot(member))
+            bots.emplace_back(PortalSquadMember(member), member);
+        else if (InTankGapBand(member))
+            ++playersInGap;
     }
 
-    std::sort(healers.begin(), healers.end(),
+    std::sort(bots.begin(), bots.end(),
               [](std::pair<bool, Player*> const& lhs, std::pair<bool, Player*> const& rhs)
               {
                   return std::make_pair(lhs.first, lhs.second->GetGUID()) <
                          std::make_pair(rhs.first, rhs.second->GetGUID());
               });
 
-    std::size_t const count = std::min(TANK_GAP_HEALERS, healers.empty() ? 0 : healers.size() - 1);
+    std::size_t const slots = std::min(TANK_GAP_HEALERS, healers ? healers - 1 : 0);
+    std::size_t const count = std::min(bots.size(), slots - std::min(slots, playersInGap));
     for (std::size_t i = 0; i < count; ++i)
-        gap.push_back(healers[i].second);
+        gap.push_back(bots[i].second);
 
     return gap;
 }
@@ -236,8 +252,8 @@ TankGap ComputeTankGap(Player* bot)
     if (!boss || ownY > TANK_GAP_TURN_MAX_Y)
         return gap;
 
-    bool const inGap = WaveClearsY(ownY, TsunamiWave::Left);
-    if (!inGap)
+    bool const committed = ownY < TANK_GAP_COMMIT_MAX_Y;
+    if (!committed)
     {
         std::vector<Player*> const healers = TankGapHealers(bot);
         if (std::find(healers.begin(), healers.end(), bot) == healers.end())
@@ -245,11 +261,12 @@ TankGap ComputeTankGap(Player* bot)
     }
 
     gap.taken = TankGapSpot(bot, boss, gap.x, gap.y);
-    if (!gap.taken && inGap)
+    if (!gap.taken && committed)
     {
+        bool const inGap = WaveClearsY(ownY, TsunamiWave::Left);
         gap.taken = true;
-        gap.x = bot->GetPositionX();
-        gap.y = ownY;
+        gap.x = inGap ? bot->GetPositionX() : std::clamp(bot->GetPositionX(), TANK_GAP_MIN_X, TANK_GAP_MAX_X);
+        gap.y = inGap ? ownY : TANK_GAP_YS[0];
     }
     return gap;
 }
@@ -268,6 +285,24 @@ TankGap TankGapFor(Player* bot)
         cached = ComputeTankGap(bot);
     }
     return cached;
+}
+
+bool TankGapCovered(Player* bot)
+{
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!PlatformHealer(member))
+            continue;
+
+        if (InTankGapBand(member) || (IsOsDutyBot(member) && TankGapFor(member).taken))
+            return true;
+    }
+    return false;
 }
 }
 
@@ -393,11 +428,7 @@ bool MainTankSplit(Player* bot)
         case TsunamiWave::Right:
             return true;
         case TsunamiWave::Left:
-        {
-            std::vector<Player*> const healers = TankGapHealers(bot);
-            return std::none_of(healers.begin(), healers.end(),
-                                [](Player* healer) { return TankGapFor(healer).taken; });
-        }
+            return !TankGapCovered(bot);
         default:
             return false;
     }

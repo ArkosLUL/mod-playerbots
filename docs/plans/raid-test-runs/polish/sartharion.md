@@ -55,7 +55,8 @@ pull yet of r2 or r3.
   within 32.66 yd of him, Righteous Defense when its ally is his victim. Not pulled yet.
 - r3 Q1: under a left wave two bot healers take the main tank's gap (corridor note `gap`); the main
   tank spends a button at each split (right wave, or a left one nobody took the gap for) while
-  Shadron or Vesperon live. Not pulled yet.
+  Shadron or Vesperon live. Review: a player's healer counts toward the split, a healer past Y 532
+  keeps going south. Not pulled yet.
 - r3 Q2: Tenebron's tank spot (3266, 561), right-wave fallback (3266, 535.5); the off-tank's idle
   spot stays at (3249.85, 563.38). Not pulled yet.
 
@@ -104,8 +105,10 @@ of range, then the raid within 20-60 s.
 Code: `SartharionTsunami.cpp` `TankGapHealers` (bot healers on the platform, non-squad first, then
 guid, `min(2, n - 1)`), `TankGapSpot`, `TankGapFor` (cached per bot and ms), `SafeCorridorY`
 returns the gap Y and notes `gap`, `CorridorHoldX` carries its X into `sartharion tsunami
-corridor` and `sartharion raid hold`. Only a healer still on the home hold (Y ≤ 537.5) turns south
-and one already in the gap keeps it, so a reassignment mid-wave never crosses the band.
+corridor` and `sartharion raid hold`. Only a healer still on the home hold (Y ≤ 537.5) turns south.
+Review fix: one past the band's middle line (Y < 532) keeps going even when a death or realm entry
+unassigns it or every spot is in a cone (it used to turn back north through the band), and `n`
+counts a player's healers, one standing in the gap filling a slot.
 
 **Q1 built: a button at each split.** `MainTankCooldownWindowOpen` also opens on `MainTankSplit`
 (his own wave reading right, or left with no assigned healer taking the gap) while Shadron or

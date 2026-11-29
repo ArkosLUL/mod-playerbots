@@ -268,14 +268,15 @@ splits him from the raid (46.7 yd left, 53.7 yd right); his deaths cluster there
 once he does.
 
 **Under a left wave two healers take his gap instead** (`TankGapFor`, corridor note `gap`): bot
-healers on the platform, those outside the portal squad first, then by guid, always leaving one with
-the raid and the off-tank. Each takes the first of X 3245 / 3240 / 3250 by Y 508 / 512 / 504 outside
+healers on the platform, those outside the portal squad first, then by guid, always leaving one
+healer with the raid and the off-tank. A player's healer counts as that one, or fills a slot while
+standing in the gap. Each takes the first of X 3245 / 3240 / 3250 by Y 508 / 512 / 504 outside
 both his cones (`InSartharionCone`; he does not always settle facing his left hold), 19-29 yd from
 it; one already standing in that box stays. From the home hold that is 20 yd out of the band, against
-about 6 s before the wave reaches X 3240-3250. A mid-wave reassignment never walks anyone through
-the band: only a healer still on the home hold (Y ≤ 537.5) turns south, and one already in the gap
-stays there. Nothing safe reaches his right hold, so **right waves stay split**, and he spends a
-button at each split ([below](#only-the-main-tank-ever-touches-sartharion)).
+about 6 s before the wave reaches X 3240-3250. Nobody walks back through the band: only a healer
+still on the home hold (Y ≤ 537.5) turns south, and one past its middle line (Y < 532) keeps going
+even unassigned or with every spot in a cone. Nothing safe reaches his right hold, so **right waves
+stay split**, and he spends a button at each split ([below](#only-the-main-tank-ever-touches-sartharion)).
 
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), so **only melee and the tanks ever damage him**.
