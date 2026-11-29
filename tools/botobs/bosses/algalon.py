@@ -223,6 +223,7 @@ FINISH_REACH_YD = 35.0
 # a nearest hole further than this at the cast start can't be reached before the impact
 HOLE_REACH_YD = 43.0
 PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
+PAIR_WAITS_SHOWN = 5
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
 PINNED_PHASE_LEAD_MS = 4000
@@ -4171,9 +4172,19 @@ def pair_band(yards: float | None) -> str:
     return f"{PAIR_REACH_YD:.0f}-{HOLE_REACH_YD:.0f} yd" if yards <= HOLE_REACH_YD else f"beyond {HOLE_REACH_YD:.0f} yd"
 
 
+def window_time(windows: list[tuple[str, int, int]], low: int, high: int) -> collections.Counter:
+    out: collections.Counter = collections.Counter()
+    for value, start, stop in windows:
+        overlap = min(stop, high) - max(start, low)
+        if overlap > 0:
+            out[value] += overlap
+    return out
+
+
 def pair_hole_rows(trace: Trace) -> list[dict]:
     samples = samples_of(trace)
     spans = latch_spans(trace, "algalon.pairstar", pull_end(trace))
+    windows = window_spans(trace)
     deaths = {row["star"]: row for row in star_rows(trace) if row["star"]}
     tanks = [guid for guid in roster_guids(trace) if trace.role(guid) == "tank"]
     phase_spans = phases(trace)[0]
@@ -4189,8 +4200,11 @@ def pair_hole_rows(trace: Trace) -> list[dict]:
             if star and since <= begin < start and star not in stars:
                 last = samples.seen(star)
                 spot = samples.row(star, last[1])[1:3] if last else None
-                stars[star] = {"star": star, "from": begin, "death": deaths.get(star),
-                               "yd": dist2(spot, TANK_SLOT[:2]) if spot else None}
+                death = deaths.get(star)
+                stop = min(death["t"], start) if death else start
+                stars[star] = {"star": star, "from": begin, "death": death,
+                               "yd": dist2(spot, TANK_SLOT[:2]) if spot else None,
+                               "waits": window_time(windows, begin, stop)}
         spots = [found[1:3] for hole in row["holes"] if (found := samples.row(hole, start))]
         hit = {guid for guid in row["victims"] if guid != row["soaker"]}
         out.append({"n": row["n"], "start": start, "stars": list(stars.values()),
@@ -4212,11 +4226,15 @@ def show_pairhole(trace: Trace) -> None:
           " algalon.pairstar names the star killed for it")
     bangs: collections.Counter = collections.Counter()
     hits: collections.Counter = collections.Counter()
+    missed: collections.Counter = collections.Counter()
+    made = 0
+    latched = 0
     for row in rows:
         parts = []
         for star in row["stars"]:
             text = f"pair star {star['star'] & 0xFFFFFFFF} from {clock(star['from'])}"
             death = star["death"]
+            latched += 1
             if death:
                 lead = (row["start"] - death["t"]) / 1000
                 when = f"{lead:.1f} s before the cast" if lead >= 0 else f"{-lead:.1f} s after the cast start"
@@ -4225,6 +4243,12 @@ def show_pairhole(trace: Trace) -> None:
                          f" {len(death['below'])} under the line, {death['killed']} dead")
             else:
                 text += ", never died"
+            if death and death["t"] < row["start"]:
+                made += 1
+            else:
+                missed.update(star["waits"])
+                text += ", waited " + (", ".join(f"{window} {ms / 1000:.1f} s" for window, ms
+                                                 in star["waits"].most_common(PAIR_WAITS_SHOWN)) or "-")
             parts.append(text)
         band = pair_band(row["nearest"])
         bangs[band] += 1
@@ -4239,6 +4263,10 @@ def show_pairhole(trace: Trace) -> None:
     order = [pair_band(0.0), pair_band(HOLE_REACH_YD), pair_band(math.inf), pair_band(None)]
     print("  by the nearest hole to the tank slot at the cast, Big Bangs (tanks hit unphased): "
           + ", ".join(f"{band} {bangs[band]} ({hits[band]})" for band in order if bangs[band]))
+    if latched:
+        print(f"  pair stars dead before their cast: {made} of {latched}"
+              + ("; the rest waited " + ", ".join(f"{window} {ms / 1000:.1f} s" for window, ms
+                                                  in missed.most_common(PAIR_WAITS_SHOWN)) if missed else ""))
 
 
 def phase_in(phased, guid: int, start: int, impact: int) -> int | None:

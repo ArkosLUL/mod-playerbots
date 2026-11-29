@@ -2640,3 +2640,58 @@ the line at phase 1 explosions well under 111 in 66 pulls and healer deaths to d
 and uld20's eaten Big Bang 1 hole (leads, State). The extra job's low kills (no cause found). Leads moved out of
 State: splash the hold misses (Fire Nova, 61657 read as positive; Magma Totem, live Consecrations, Ignite); a chased
 swap tank leaving its hold at walk + 2 s past a meteor or hole goes `noshelter` 0.1-1 s short.
+
+## Round 39 (2026-11-29, window 79: build 3276e215c (r37 on r36); builds Q13)
+
+**Data.** No new pulls: `window79-algalon-25n-job1.md` (30 of 30 valid) and the extra job's 36 stay the newest, r38
+changed only the reader. r38's counts on the 66; `--healerblast` on w79 uld22 (`603_23_…1795968568`) for the
+line (21,526) against healer health at the hit (21,510 and 14,955 under it).
+
+**Deaths.** Job 1: 389 in 30. By mechanic: his melee 151 (17 pulls), Black Hole Explosion 100 (22), Arcane
+Barrage 67 (20), Big Bang 31 (9), Quantum Strike 25 (13), Cosmic Smash 23 (9). The 66 by `--segments`: loose
+392, star explosions 271, on tank 198, Barrage 154.
+
+**Stop rules.** Not polished: kills A 6, B 6, C 8 of 10 (job 1). Berserk, the under-star cast and after-hit
+explosions and drained-raid kills stuck (State). Failure 2 is on its third pick (r35 cascade, r38 question, r39
+Q13 on the user's answer): judged next window, stuck if its target deaths hold.
+
+**Verdict on round 38:** reader only, nothing to judge; r37's verdict (held) stands.
+
+**Picked: phase 1 healer deaths (failure 2), building Q13.** Root cause (r38): nothing heals healers first.
+Raid healers run the generic heal strategy, the tank healers' pick (`GetAlgalonTankHealPick`,
+`AlgalonHealing.cpp:184`) serves only the pair and itself, and the paced hold (`RaidAffordsExplosion`,
+`AlgalonStars.cpp:314`) can't hold `deadline` kills and drains (`AlgalonStars.cpp:574`). r37 build, 66 pulls: 111
+phase 1 explosions on a healer under the line, 74 healer explosion deaths (59 under the line at the hit), 37
+of them to drains and focus kills; a P1 healer death in 40 pulls (9 kills) against 26 without (25 kills).
+
+**Change.**
+
+- Tick: `HealerFirstStar` (`AlgalonExplosions.cpp:244`) names the soonest star forecast to die within 6 s and
+  before the next cast starts, none in a cast: an under-star by its drain (`DrainDeathMs`), others by
+  `ExplosionDueMs`, the focus star also by its finish band's fast end (`FinishFromMs`, `AlgalonStars.cpp:422`).
+  Kept as `algalon.healerfirst`, cleared outside phase 1.
+- `HealerUnderLine` (`AlgalonHealing.cpp:92`): while it names one, the lowest-health healer (humans included)
+  unphased, in heal reach and sight, under min(top roll, its maximum).
+- Tank healers: holder under 50%, self under 50% only with no such healer, partner under 50%, then that healer
+  (`algalon.tankheal` `healer`, critical spells), then the old order.
+- Other bot healers: node `algalon healer first` at `ACTION_RAID + 9` (`GetAlgalonHealerFirstPick`,
+  `AlgalonHealing.cpp:283`): the lowest swap tank under 50% in reach, else that healer, with the same critical
+  lists (`GetAlgalonHealSpell`, renamed from `GetAlgalonTankHealSpell`; struct `AlgalonHealPick`); probe
+  `algalon.healerheal`.
+- Off swap tank: `OffTankTauntSafe` (`AlgalonKiting.cpp:263`) also opens while `algalon.healerfirst` names a star;
+  Q4 (b)'s other guards kept (holder at 70%+ and 2 stacks or fewer, no swap within 23 s without a disperser).
+- Reader: `--healerblast` gives each explosion's window lead (`healer_first_lead`, 0.5 s shut slack), the windows
+  and their time, and healing on healers inside and outside them (`healer_first_split`); tests `HealerBlasts`.
+  Docs: `docs/raids/ulduar/algalon.md` (Healers, Constellations, The trace). No shared code.
+- Review: `HealerUnderLine` skips a healer in Spirit of Redemption (1 HP for 15 s, else always the pick; B and
+  C carry a holy priest, 27827 in 16 of the 30 newest traces).
+
+**Next window should show** (against r37's 66): `algalon.healerfirst` windows in every phase 1, about 6 s each;
+healers' healing on healers far higher inside them than outside; healers under the line at P1 explosions well
+under 111, healer explosion deaths to drains and focus kills well under 37 (74 overall), a P1 healer death in
+well under 40 of 66 pulls, kills up with them; `algalon.offtaunt` notes outside the 30 s before each Big Bang.
+Watch swap tank deaths a minute at 4 healers alive (`--tankheal`, r37 job 1 0.08): tank healers now put a
+healer ahead of a holder at 50-70%.
+
+**Not picked.** Berserk, under-star cast and after-hit explosions (stuck); the dead-disperser drains and uld20's
+eaten Big Bang 1 hole (leads, State).
