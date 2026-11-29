@@ -3675,3 +3675,52 @@ pets 11 of 25, ghouls and water elementals 0 of 34, pre-pull 0 of 97), at 20+ a 
 `yogg.petautocast` back to `on` within ~1 s of each summon.
 B's Yogg fall in the first 110 s up from 63.6k/s, 12% by +150.3 s up from 4 of 10. Guards: draggers killed before the
 heal at most 21 of ~322; no pet on a swinging Crusher's reach more often than window 67 (`yogg.petguard` `pulled`).
+
+## Round 47 (2026-11-29, window 68 on build 1c6935688: round 46, 30 valid pulls, no freeze)
+
+**Data.** Report `window68-yogg-saron.md`. All 30 traces read with `--pets`, `--burn`, `--phase3`, `--novas`.
+Scratch over the 30: Yogg's fall and damage split per composition; per-spec bot damage in phase 3's first 110 s;
+phase 1 nova deaths off each death record's `hplast` and `rewind`; bots dead at phase 3 and their causes; every
+`rebirth` act verdict with the caster's mana and Moonkin Form aura rows. The last became `--rez`.
+
+**Deaths (counted pulls).** Guardian melee 527 (the wipes), phase 1 Shadow Nova 47 in 22 pulls, Drain Life 9,
+Lunatic Gaze 64164 7, Grim Reprisal 5, Squeeze 3, Death Ray 3, Deafening Roar 3, Hand of Sacrifice 2, Brain Link 2,
+Sara's Blessing 1, Crush 1, 5 more. Per pull: the report. Phase 3 before the first tank death: fresh Guardians 22,
+draggers before the heal 11 of 298 taunts.
+
+**Verdict on r46: fixed, A, B and C alike.** `--pets`: pets summoned in the fight idle 2 of 96 (window 67: 44 of
+93), medians 12.8-27.1 a minute; `yogg.petautocast` flipped to `on` 0.1-2 s after each summon. The two idle ones
+were summoned at uld23 8:29 and uld26 9:39. B's Yogg fall from +10 to +120 s did not rise (60.6k/s against window
+67's 63.6 over the first 110 s), and its 12% by +150.3 s fell 4 → 1, three of the misses being leftover wipes;
+draggers killed before the heal 21 of 322 → 11 of 298. Kept.
+
+**Stop rules.** Not polished: kills A 8, B 0, C 4. Not stuck: r44-r45 drags, r46 pets, r47 battle rez.
+
+**Picked: B's melee lost before phase 3, a bug.** B started phase 3 with 77 of 90 melee (A 90 of 90, C 94 of 100);
+before it B rezzed 4 times by Rebirth in 10 pulls, A 15, C 11. B's druids are its bear tank, which the shared
+strategy never gives `rebirth`, and its balance druid. That druid's `rebirth` went `PREREQ` then `FAILED` 2-76
+times a pull in 8 of 10 B pulls (A's balance druid in 4 of 10), and every fail but 3 of 320 came at or under 65%
+mana, every moonkin success over it. uld2 Uldyas: in Moonkin Form from 1:30.5 to 10:22, `rebirth` held by the
+battle rez hold at 2:16.1, then `PREREQ` / `FAILED` 42 times from 2:25.2 with `caster form` `USELESS`, casting
+Moonfire and Starfire meanwhile, while Uldyak and Uldyay (2:15.5 novas) stayed dead through phase 3. uld23
+Uldras, over 65%: `caster form` `OK` 2:23.0, back into Moonkin 2:27.0, out again and Rebirth 2:28.7.
+
+**Root cause.** `CastRebirthAction::getPrerequisites` is `caster form` (`DruidActions.cpp:205`), whose `isUseful`
+wants mana over `Playerbots.MediumHealth`, 65 with no override (`DruidShapeshiftActions.cpp:40-45`); Rebirth then
+fails in Moonkin Form (`CanCastSpell` passes `SPELL_FAILED_NOT_SHAPESHIFT`, `PlayerbotAI.cpp:3617`). A moonkin is
+under 65% by the handover in most pulls. Resto druids, out of form, rezzed at any mana; cats stay over 65.
+
+**Fix.** `yogg-saron rebirth form` (`YoggSaronRebirthFormTrigger`, `ACTION_MOVE − 0.5`, over `rebirth`'s 29) for a
+non-tank druid in Moonkin or Cat Form with a `party member to battle resurrect` in spell reach, Rebirth castable
+and its mana in hand, not under `yogg-saron battle rez hold` nor a staged or dragging bear
+(`YoggSaronFormBlockedRebirth`, `YoggSaronNova.cpp`): it leaves the form and casts Rebirth in one action, as the
+beacon bear node does, so no re-shift slips in between. Review: as a plain `Action` it applies the exit cast hold
+itself (`YoggSaronExitHoldsCast`, shared with the multiplier) and wants line of sight. Yogg-only; the shared
+prerequisite keeps its floor for every other boss. Same at 10 and 25, normal and hard mode; a human's corpse is a
+target like any, and a human druid is never driven. Probe `yogg.rebirthform` (the form left); reader `--rez`
+(`fails_under_floor`, test `test_fails_under_floor_reads_the_last_mana_before_each_fail`).
+
+**Next window.** `--rez`: no non-tank druid's Rebirth `FAILED` at or under 65% mana while a corpse is in reach
+(window 68: 12 druids, 1-76 fails each); `yogg.rebirthform` rows from the handover on, none before; B's Rebirths
+before phase 3 up from 4 in 10 pulls and its melee alive at phase 3 up from 77 of 90; B's Yogg fall from +10 to
++120 s up from 60.6k/s. Guards: no bot tank leaving its form; fresh Guardian kills no worse than 22.

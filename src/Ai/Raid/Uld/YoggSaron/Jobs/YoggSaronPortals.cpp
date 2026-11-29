@@ -477,6 +477,33 @@ bool YoggSaronPortalWalkPending(PlayerbotAI* botAI)
            intent == YOGG_SARON_PORTAL_LATE;
 }
 
+Player* YoggSaronHealerOnTheWayDown(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!group || !state)
+        return nullptr;
+
+    Player* const master = botAI->GetMaster();
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive() || !PlayerbotAI::IsHeal(member) ||
+            YoggSaronRoomOf(member) != YOGG_SARON_ROOM_ARENA ||
+            (member != master && !state->portalSlot.count(member->GetGUID())))
+            continue;
+
+        std::list<Creature*> portals;
+        member->GetCreatureListWithEntryInGrid(portals, NPC_DESCEND_INTO_MADNESS,
+                                               ULDUAR_YOGG_SARON_PORTAL_SEARCH_RADIUS);
+        if (std::any_of(portals.begin(), portals.end(), [](Creature* portal) { return YoggSaronPortalOpen(portal); }))
+            return member;
+    }
+
+    return nullptr;
+}
+
 bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();

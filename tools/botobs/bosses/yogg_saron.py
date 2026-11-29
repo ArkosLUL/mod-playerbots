@@ -306,6 +306,12 @@ REPRISAL_DEATH_WINDOW_MS = 5000
 
 # same as ULDUAR_YOGG_SARON_REPRISAL_RESUME_PCT in the module, change both together
 REPRISAL_RESUME_PCT = 70.0
+# same as ULDUAR_YOGG_SARON_REPRISAL_STOP_PCT in the module, change both together
+REPRISAL_STOP_PCT = 40.0
+
+ILLUSION_ROOMS = ("stormwind", "icecrown", "chamber")
+ILLUSION_VISIT_MS = 45000
+HEALER_LATE_MS = 5000
 
 # The brain level's floor runs 236 to 244. Anything well above it is in the air, where the Brain's own
 # model hangs at 265 and a gap-closer aimed at it leaves the bot with nothing to walk on.
@@ -2549,6 +2555,33 @@ def heals_passing_over_held(trace: Trace, holds: dict[int, list[tuple[int, int]]
     return casts, passed
 
 
+def before_the_healer(rooms: dict[int, list[tuple[str, int, int]]], hp: dict[int, list[tuple[int, float]]],
+                      roles: dict[int, str], deaths: list[dict], late_ms: int = HEALER_LATE_MS,
+                      visit_ms: int = ILLUSION_VISIT_MS) -> tuple[int, int, int, int]:
+    entries = sorted((start, guid, room) for guid, spans in rooms.items() for room, start, _ in spans
+                     if room in ILLUSION_ROOMS)
+    visits: list[dict] = []
+    for start, guid, room in entries:
+        visit = next((v for v in visits if v["room"] == room and start - v["first"] <= visit_ms), None)
+        if visit is None:
+            visit = {"room": room, "first": start, "in": []}
+            visits.append(visit)
+        visit["in"].append((start, guid))
+
+    late, under, died = 0, 0, 0
+    for visit in visits:
+        healer = min((start for start, guid in visit["in"] if roles.get(guid) == "heal"), default=None)
+        late += healer is None or healer - visit["first"] > late_ms
+        for start, guid in visit["in"]:
+            if roles.get(guid) in ("heal", "tank"):
+                continue
+            stop = start + visit_ms if healer is None else healer
+            if any(start <= when < stop and 0 < pct < REPRISAL_STOP_PCT for when, pct in hp.get(guid, [])):
+                under += 1
+                died += any(death.get("g") == guid and start <= death["t"] <= start + visit_ms for death in deaths)
+    return len(visits), late, under, died
+
+
 def show_reprisal(trace: Trace) -> None:
     deaths = combat_deaths(trace)
     dead = {death.get("g") for death in deaths}
@@ -2584,6 +2617,17 @@ def show_reprisal(trace: Trace) -> None:
         if regroup:
             print(f"  regroup walks    : bots per reason {({reason: len(bots) for reason, bots in regroup.items()})}"
                   f"  (sight = out of the healer's sight, walked to 4 yd of it)")
+
+    rooms = holder_spans(trace, "yogg.room", end)
+    if any(room in ILLUSION_ROOMS for spans in rooms.values() for room, _, _ in spans):
+        roster = roster_guids(trace)
+        hp = {guid: [(row[0], row[6]) for row in own] for guid, own in snapshot_rows(trace, roster).items()}
+        visits, late, under, died = before_the_healer(rooms, hp, trace.roles, deaths)
+        waiting = {guid for guid, rows in holder_spans(trace, "yogg.reprisalwait", end).items()
+                   if any(value == "coming" for value, _, _ in rows)}
+        print(f"  before the healer: {late} of {visits} room visits had no healer in by"
+              f" +{HEALER_LATE_MS / 1000:.0f} s; damage dealers under {REPRISAL_STOP_PCT:.0f}% before one came {under},"
+              f" {died} died; held for a healer on its way (yogg.reprisalwait coming) {len(waiting)} bots")
 
 
 def drag_wave(claims: list[tuple[int, int]], releases: list[tuple[int, int]], deaths: list[tuple[int, int]],

@@ -1399,8 +1399,11 @@ plain spread, where nobody waits.
 63305's `ProcTypeMask` 0x222A8 has no `TAKEN_PERIODIC` bit and no `spell_proc` or linked override, so DoTs
 never reflect and a bot that stops hitting stops taking it. Melee died below still swinging at 21-39%, the
 worst burst 35% of max health in 0.2 s. So a damage dealer in an illusion room holds under **40%** and
-fights again at **70%**, latched in the tick as `yogg.reprisal`: only while a healer lives in its room, and
-never with Induce Madness under 15 s, since an uncleared room charms everyone. The resolver drops the
+fights again at **70%**, latched in the tick as `yogg.reprisal`: only while a healer lives in its room or is
+on its way down (`YoggSaronHealerOnTheWayDown`: a healer with a portal slot, or the master, still on the
+platform beside an open portal; `yogg.reprisalwait` `coming`), since melee reach a room up to 24 s before
+their healer and fought on there; never with Induce Madness under 15 s, since an uncleared room charms
+everyone. The resolver drops the
 target, cutting only a cast aimed at the tentacle so a self-heal still lands, `yogg-saron reprisal hold`
 blocks the other pickers, melee and charges, the room state reads `reprisal` so the walk-in leaves it alone,
 and `yogg-saron reprisal regroup` walks it to 15 yd of the healer past 25, since most of those deaths had
@@ -2330,7 +2333,7 @@ hand.
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
-| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
+| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready`, `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
@@ -2353,6 +2356,8 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   `yogg.room` spans and counts only heals on a room mate. Nor does sight show: its `passed over` counts heal
   casts in a hold that went past a lower held mate within heal distance, mostly one out of sight.
   `yogg.regroup` is derived, written only when its value changes, so `regroup walks` counts bots per reason.
+  `before the healer` groups `yogg.room` entries into one room within 45 s as a visit and counts visits
+  whose first healer came in over 5 s after its first bot, and damage dealers under 40% there before it.
 - `--crush`'s Death Ray hits name the cast-time spell running in the 1.5 s before (`cut` once
   `yogg.castcut` cut it, since a cut cast still logs its full cast time), or `grabbed`: a bot in a
   Constrictor's grab rides its seat, `CanMove` is false, and neither the cut nor the dodge acts on it. A

@@ -49,6 +49,8 @@ Creature* YoggSaronPlannedPortal(PlayerbotAI* botAI);
 
 bool YoggSaronPortalWalkPending(PlayerbotAI* botAI);
 
+Player* YoggSaronHealerOnTheWayDown(PlayerbotAI* botAI);
+
 bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI);
 }
 
