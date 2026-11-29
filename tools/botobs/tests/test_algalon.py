@@ -3549,7 +3549,8 @@ class PairHole(unittest.TestCase):
         records += [{"t": 1, "e": "unit", "g": leftover, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
                     {"t": 1, "e": "unit", "g": wave, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
                     {"t": 1, "e": "unit", "g": hole, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"},
-                    note(31000, PH_SOAK, "algalon.starwindow", "leftover")]
+                    note(31000, PH_SOAK, "algalon.starwindow", "leftover"),
+                    death(35000, PH_HOLD, ALGALON, 9000, (0, 0)), death(38000, PH_SWAP, ALGALON, 9000, (0, 0))]
         for when in range(0, PH_END, 500):
             snap = ph_snap(when)
             if 10000 <= when <= 32500:
@@ -3564,12 +3565,12 @@ class PairHole(unittest.TestCase):
             rows = al.pair_hole_rows(trace)
             self.assertEqual((rows[0]["rise"], rows[0]["leftovers"]), (None, []))
             self.assertEqual(rows[1]["rise"], 30000)
-            self.assertEqual([(star["star"], star["hp"], star["death"]["window"]) for star in rows[1]["leftovers"]],
-                             [(leftover, 50.0, "leftover")])
+            self.assertEqual([(star["star"], star["hp"], star["death"]["window"], star["after"])
+                              for star in rows[1]["leftovers"]], [(leftover, 50.0, "leftover", 1)])
             text = render(trace, "pairhole")
             self.assertIn("    the next wave rose 10.0 s before the cast; up from before the last cast: 705 at 50%,"
-                          " died 0:32.500 (leftover, 7.5 s before the cast), 0 under the line, 0 dead, waited leftover"
-                          " 1.5 s, pair 1.0 s", text)
+                          " died 0:32.500 (leftover, 7.5 s before the cast), 0 under the line, 0 dead, 1 more within"
+                          " 5 s, waited leftover 1.5 s, pair 1.0 s", text)
 
 
 CO_HOLD, CO_HANDLER, CO_CHASED, CO_RUNNER, CO_SOAK, CO_EDGE, CO_LATE = 8701, 8702, 8703, 8704, 8705, 8706, 8707

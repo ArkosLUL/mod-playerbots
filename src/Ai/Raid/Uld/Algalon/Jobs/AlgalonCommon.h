@@ -205,6 +205,7 @@ inline constexpr uint8 ULDUAR_ALGALON_STAR_TEAM_25 = 3;
 inline constexpr uint8 ULDUAR_ALGALON_STAR_TEAM_EXTRA_25 = 2;
 inline constexpr uint32 ULDUAR_ALGALON_STAR_TEAM_EXTRA_BIG_BANG = 2;
 inline constexpr uint32 ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG = 2;
+inline constexpr uint32 ULDUAR_ALGALON_STAR_LEFTOVER_HOLD_MS = 2000;
 inline constexpr float ULDUAR_ALGALON_SPLASH_RADIUS = 15.0f;
 inline constexpr float ULDUAR_ALGALON_SPLASH_PAST_REACH = 11.0f;
 inline constexpr float ULDUAR_ALGALON_GROUND_SPLASH_RADIUS = 25.0f;

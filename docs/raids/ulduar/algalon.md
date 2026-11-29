@@ -231,7 +231,10 @@ ranged join the star team for it (below).
   3.3 dead a pull after the hit against 1.2). So from wave 3's rise (a star first seen after Big Bang 1 ends) to
   Big Bang 2, any star seen before that end and not under (`leftover`: wave 2's, ~40%; `pair` if latched) is
   due like the pair star, or as `deadline` if also due serially, never in `drainwait`: dying well before the
-  meteor at cast − 22, it leaves the pair kill cast − 11 .. − 3.
+  meteor at cast − 22, it leaves the pair kill cast − 11 .. − 3. With anyone under the explosion's line it waits
+  (`raidhp`) while a start 2 s later still finishes clear: opened at the rise, 3.6 s after the cast − 47.6 meteor
+  put 12-19 under, it went off at cast − 32.6 .. − 38.1 with 1-9 still under (falling ~1 a second), 12 dead
+  within 5 s in 9 of 30 pulls (window 88).
 - **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before
   the cast; `urgent` takes it.
 - Pacing and `urgent` ignore under-stars (`urgent` takes one only when nothing else is left).
@@ -332,7 +335,8 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   6.6 s killed 6);
 - not within 8 s of the last explosion. A "finish stars under 15 %" bypass put two explosions 3.2 s apart
   and killed 12;
-- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath, `smashrecovery` and `drainwait`, soonest death first: its own death isn't clear and is
+- a **due** star is opened whatever the raid's health, bar Big Bang's aftermath, `smashrecovery`, `drainwait`
+  and a `leftover`'s `raidhp`, soonest death first: its own death isn't clear and is
   ≤ 30 s off (a fresh wave forecasts four deaths together; the next rule paces those), or it dies no later
   than an i-th soonest within i × 16 s (a gap plus a kill each) plus the walk and any blackout before it. Never one within 9 yd
   of a swap tank or the handler (a hole under the holder sets him loose; it did twice), given a choice not
@@ -344,8 +348,9 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   it isn't made due for that. **`drainwait`**: one whose own death is clear (blackouts, the last explosion,
   every other forecast death ± 8 s) waits while anyone is under the explosion's line, so it drains at the
   latest moment with up to 9 s more healing: wave 2's star, due serially, went as a kill at P1 + 167-175, 8-10 s
-  after a meteor, with 5-11 under (23 dead in 10 pulls, window 56). A `leftover`, or a star due only as the pair
-  star, never waits on health, and with no other star due the open kills below still run;
+  after a meteor, with 5-11 under (23 dead in 10 pulls, window 56). A star due only as the pair star never
+  waits on health, a `leftover` only while a start 2 s later still finishes clear (Pair star), and with no other
+  star due the open kills below still run;
 - not while any living raid member, phased ones too (back long before a kill lands; left out, the gate opened
   1.6 s after a hit with the raid drained, 7 dead), is below the explosion's top roll (16.9 k / 21.5 k), or
   below full health if their maximum is lower. A percentage gate can't work: 80 % of a 26 k clothie is
@@ -928,7 +933,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   from the tank slot, bots under the line, dead) and, alive at the cast, its `algalon.starwindow` time since
   the latch; the nearest hole to the tank slot, each tank's nearest hole and hit; then casts and tank hits by
   that hole's band (35 yd, 43 yd, beyond), and pair stars dead before their cast with the rest's windows summed.
-  At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, window time).
+  At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, other
+  causes' deaths in the next 5 s, window time).
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,

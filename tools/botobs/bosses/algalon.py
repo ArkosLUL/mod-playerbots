@@ -225,6 +225,7 @@ HOLE_REACH_YD = 43.0
 PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
 PAIR_WAITS_SHOWN = 5
 LEFTOVER_BIG_BANG = int(_radius_or("ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG", 2.0))
+LEFTOVER_AFTER_MS = 5000
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
 PINNED_PHASE_LEAD_MS = 4000
@@ -4189,13 +4190,15 @@ def leftover_rows(trace: Trace, since: int, start: int, windows, deaths: dict) -
     rise = min((first for first, _ in seen.values() if since < first < start), default=None)
     if rise is None:
         return None, []
+    others = [row["t"] for row in death_rows(trace) if row["cause"] != "star explosion"]
     out = []
     for star, (first, _) in sorted(seen.items()):
         if first >= since or not samples.present(star, rise):
             continue
         death = deaths.get(star)
         stop = min(death["t"], start) if death else start
-        out.append({"star": star, "hp": samples.row(star, rise)[5], "death": death,
+        after = sum(1 for at in others if death and death["t"] < at <= death["t"] + LEFTOVER_AFTER_MS)
+        out.append({"star": star, "hp": samples.row(star, rise)[5], "death": death, "after": after,
                     "waits": window_time(windows, rise, stop)})
     return rise, out
 
@@ -4247,7 +4250,8 @@ def leftover_label(start: int, star: dict) -> str:
     death = star["death"]
     if death:
         text += (f", died {clock(death['t'])} ({death['window'] or '-'}, {cast_lead(start, death['t'])}),"
-                 f" {len(death['below'])} under the line, {death['killed']} dead")
+                 f" {len(death['below'])} under the line, {death['killed']} dead,"
+                 f" {star['after']} more within {LEFTOVER_AFTER_MS // 1000} s")
     else:
         text += ", never died"
     if star["waits"]:
