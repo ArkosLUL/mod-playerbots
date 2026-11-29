@@ -18,6 +18,7 @@
 #include "RaidObs.h"
 #include "ObjectAccessor.h"
 #include "SartharionDrakes.h"
+#include "SartharionState.h"
 #include "SharedDefines.h"
 #include "Timer.h"
 
@@ -189,5 +190,34 @@ Player* RedirectTankFor(Player* bot)
 
     Unit* boss = GetSartharion(bot);
     return boss && victim == boss ? EncounterHelpers::GetGroupMainTank(bot) : nullptr;
+}
+
+void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot)
+{
+    bool const held = state.threatBrake.count(bot->GetGUID()) != 0;
+    bool braked = false;
+    if (IsRaidDpsBot(bot) && OnThePlatform(bot))
+    {
+        Unit* boss = GetSartharion(bot);
+        Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+        if (boss && boss->IsAlive() && tank && tank != bot && tank->IsAlive())
+        {
+            float const top = boss->GetThreatMgr().GetThreat(tank);
+            float const own = boss->GetThreatMgr().GetThreat(bot);
+            float const share = held ? SARTHARION_THREAT_RELEASE : SARTHARION_THREAT_CAP;
+            braked = top > 0.0f && own > 0.0f && own >= share * top;
+        }
+    }
+
+    if (braked && !held)
+        state.threatBrake.insert(bot->GetGUID());
+    else if (!braked && held)
+        state.threatBrake.erase(bot->GetGUID());
+}
+
+bool SartharionThreatBraked(Player* bot)
+{
+    SartharionEncounterState const* state = bot ? SartharionStateOf(bot) : nullptr;
+    return state && state->threatBrake.count(bot->GetGUID()) != 0;
 }
 }

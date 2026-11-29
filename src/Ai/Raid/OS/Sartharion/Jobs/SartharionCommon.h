@@ -116,6 +116,10 @@ inline constexpr float MAIN_TANK_COOLDOWN_PANIC_PCT = 25.0f;
 inline constexpr float LAVA_BLAZE_TAUNT_RANGE = 30.0f;
 inline constexpr float TRANQUILIZING_SHOT_RANGE = 35.0f;
 
+inline constexpr float SARTHARION_THREAT_CAP = 0.9f;
+inline constexpr float SARTHARION_THREAT_RELEASE = 0.8f;
+inline constexpr float SARTHARION_AREA_THREAT_REACH = 30.0f;
+
 Unit* GetSartharion(Player* bot);
 bool SartharionEncounterActive(Player* bot);
 uint32 EncounterElapsedMs(Player* bot);

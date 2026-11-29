@@ -8,6 +8,7 @@
 #define _PLAYERBOT_SARTHARIONMULTIPLIERS_H
 
 #include "Multiplier.h"
+#include "RaidSplash.h"
 
 class SartharionMainTankTargetMultiplier : public Multiplier
 {
@@ -35,6 +36,16 @@ class SartharionBossReachMultiplier : public Multiplier
 public:
     SartharionBossReachMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion boss reach veto") {}
     float GetValue(Action* action) override;
+};
+
+class SartharionThreatBrakeMultiplier : public Multiplier
+{
+public:
+    SartharionThreatBrakeMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion threat brake") {}
+    float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
 };
 
 #endif

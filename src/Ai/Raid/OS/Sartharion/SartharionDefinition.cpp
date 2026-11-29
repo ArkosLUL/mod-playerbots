@@ -104,6 +104,8 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.LiveMultiplier<SartharionRearFlankMultiplier>(Family::RearFlank);
 
+    e.LiveMultiplier<SartharionThreatBrakeMultiplier>(Family::Spell | Family::Melee);
+
     e.Block("sartharion tank caster form hold", Role::Tank, EncounterActive, 0, {"caster form"});
 
     e.Block("sartharion mount hold", Role::Any, EncounterActive, 0, {"check mount state"});

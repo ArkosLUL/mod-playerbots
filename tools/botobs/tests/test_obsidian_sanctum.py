@@ -67,6 +67,10 @@ def breath(when: int, victim: int) -> dict:
     return {"t": when, "e": "dmg", "s": DRAKE, "d": victim, "sp": 59126, "a": 17000, "hp": 100.0}
 
 
+def flame(when: int, victim: int) -> dict:
+    return {"t": when, "e": "dmg", "s": BOSS, "d": victim, "sp": 58956, "a": 20000, "hp": 100.0}
+
+
 def pull(boss: str, entry: int, name: str, extra: list[dict], out: str = "kill") -> list[dict]:
     return [
         header(boss),
@@ -144,6 +148,17 @@ def sartharion_pull() -> list[dict]:
         snap(2000, PRIEST),
         snap(2500, PRIEST),
         snap(3500, TANK),
+        flame(8200, TANK),
+        flame(8210, PRIEST),
+        note(12000, MAGE, sartharion.BRAKE_KEY, "1"),
+        note(15000, MAGE, sartharion.BRAKE_KEY, "0"),
+        note(16000, WARLOCK, sartharion.BRAKE_KEY, "1"),
+        snap(18000, MAGE),
+        flame(18300, MAGE),
+        flame(18310, WARLOCK),
+        {"t": 18400, "e": "death", "g": WARLOCK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+        snap(18500, TANK),
+        flame(65000, ROGUE),
         snap(40000, 0),
         snap(40200, TANK),
         {"t": 60000, "e": "death", "g": TANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
@@ -252,6 +267,14 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual((cast["t"], cast["raid"], cast["killed"], cast["anchor"], cast["on_tank"]),
                          (50500, [MAGE, WARLOCK], 1, "Tenebron corridor", True))
 
+    def test_a_flame_breath_reads_who_he_was_on_and_stops_at_the_main_tank_death(self):
+        self.assertEqual([(cast["t"], cast["raid"], cast["killed"], cast["on"])
+                          for cast in sartharion.flame_breaths(self.trace)],
+                         [(8200, [PRIEST], 0, TANK), (18300, [MAGE, WARLOCK], 1, MAGE)])
+
+    def test_the_threat_brake_reads_each_hold(self):
+        self.assertEqual(sartharion.brake_holds(self.trace), [(12000, MAGE), (16000, WARLOCK)])
+
     def test_every_section_prints_on_the_pull(self):
         text = printed(sartharion, self.trace)
         self.assertIn("waves: left 1, right 1", text)
@@ -278,6 +301,10 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("0:50.000 right: no healer in range, no button up, he died 1:00.000", text)
         self.assertIn("Shadow Breath on the raid: 1 cast(s), 2 hit(s), 1 killed", text)
         self.assertIn("0:50.500 Tenebron, off-tank on 'Tenebron corridor' (hit too): 2 hit, 1 killed", text)
+        self.assertIn("Flame Breath off the main tank: 2 cast(s), 3 hit(s), 1 killed; "
+                      "threat brake held 2 bot(s), first 0:12.000 Frost", text)
+        self.assertIn("0:18.300 on Frost (ranged): 2 hit, 1 killed", text)
+        self.assertNotIn("0:08.200 on", text)
 
     def test_the_probes_written_drop_out_of_the_missing_line(self):
         missing = os_common.missing_probes(self.trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)
