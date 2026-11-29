@@ -2363,8 +2363,6 @@ def refused_dodge(when: int, guid: int) -> dict:
 
 
 def stale_hide_pull() -> list[dict]:
-    """Big Bang's meteor lands at 24.8 s. The runner's hide walk goes on after its role turns to wait and its
-    dodge is refused; the dodger's refusal sits behind its own dodge walk; the hider is still on run."""
     x, y = spot(*METEOR_SPOT)
     offsets = {STALE_RUNNER: (4, 30), STALE_DODGER: (16, 30), STALE_HIDER: (8, 30)}
     return [
@@ -2392,8 +2390,6 @@ def stale_hide_pull() -> list[dict]:
 
 
 class StaleHideWalk(unittest.TestCase):
-    """A dodge refused behind the hide run's walk, once the role has left run, is named; its own walk is not."""
-
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()

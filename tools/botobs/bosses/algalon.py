@@ -4751,8 +4751,6 @@ def wave_rows(trace: Trace, wave: dict) -> list[dict]:
 
 
 def stale_hide_holds(trace: Trace, wave: dict) -> dict[int, tuple[int, str]]:
-    """`{guid: (when, role)}`: the first meteor dodge of this wave refused while the bot's last accepted
-    walk was the Big Bang hide run and its `algalon.hide` role had left `run` for `role`."""
     roles = holder_spans(trace, "algalon.hide", pull_end(trace))
     accepted = moves_of(trace)
     out: dict[int, tuple[int, str]] = {}
