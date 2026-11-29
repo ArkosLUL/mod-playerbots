@@ -126,7 +126,10 @@ B 0, C 2 (w76: 5, 1, 5): 80% met by none.
 - 2026-11-29 (R48 Q1, built R51): healers who remove Magic dispel Sif's slow off a camp bot in a lit cone during the
   5 s warning, one dispel per walker per orb, after the strike heal; R45's hold stays for everything else.
 
-**Open questions:** R52 Q1 (gauntlet burst on the Colossus and the Giant).
+- 2026-11-29 (R52 Q1, no): the gauntlet squad keeps its burst cooldowns held for phase 2; keep improving the
+  gauntlet team's performance without DPS cooldowns.
+
+**Open questions:** None.
 
 ## Round 52 (window 78 job 3: build 1bab554cb with R50 and R51)
 

@@ -146,18 +146,13 @@ Leads, not picked:
 - Q11 (2026-11-29): 25-man P1 with 3 healers alive keeps 2 tank healers (1 on the raid), with 2 alive 1; 10-man
   unchanged (r35).
 
-**Open questions:**
+- Q12 (2026-11-29, unanswered): Q11 kept, as the lane recommended.
+- Q13 (2026-11-29, yes): in phase 1, from 6 s before a forecast star death outside a Big Bang hide (paced, pair
+  or `deadline` kill, or drain), healers heal a healer under the explosion line (21.5 k at 25, 16.9 k at 10)
+  before anyone but a swap tank under the critical line, and the off swap tank taunts constellations off
+  healers then too (Q4 (b) outside its 30 s); 10 and 25.
 
-- **Q12 (r37).** Drop Q11? Swap tank deaths a minute at 3 alive 1.05 → 0.73 → 0.56 → 0.61 (r34-r37 builds), deaths
-  and kills there flat. Recommendation: keep it (kept until answered).
-- **Q13 (r38).** Healers first before each star explosion on the raid? In phase 1, from 6 s before a forecast star
-  death outside a Big Bang hide (paced, pair or `deadline` kill, or drain), healers heal a healer under the
-  explosion line (21.5 k at 25, 16.9 k at 10) before anyone but a swap tank under the critical line, and the off swap
-  tank taunts constellations off healers then too (Q4 (b) outside its 30 s). Why: a phase 1 healer death decides the
-  pull (above); 43 of the 57 healers a first such explosion killed sat under 70% at it, many for 3-8 s, 13 of the
-  other 14 full under 6-16 k of Barrage. Reach: drains and focus kills, 37 of w79's 74 healer explosion deaths;
-  not chewed stars (16), Big Bang 2's cast (14) or after-hit under-stars (7). Cost: damage dealers wait for heals
-  then; each one dying costs ~10 s against Berserk. Recommendation: yes, at 10 and 25.
+**Open questions:** None.
 
 ## Round 38 (2026-11-29, window 79: build 3276e215c (r37 on r36))
 
