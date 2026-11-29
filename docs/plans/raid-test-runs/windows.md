@@ -212,3 +212,7 @@ Window 68 (2026-11-29, `window.sh` rebuild of `1c6935688`, 14 jobs, p95 325 ms, 
 Window 68's lanes (2026-11-29): merged Anub'arak r19 (`feaec5281`, reader only), Thorim r45 (`06106dc72`), Yogg-Saron r47 (`e682fdec3`); questions sent: Anub'arak Q13, Thorim R45 Q1, the shared druid Rebirth form check.
 
 Window 69 (2026-11-29, `window.sh` rebuild of `e682fdec3`, 6 jobs, p95 322 ms, no freeze): Thorim r45 hard-mode kills 8/3/3; Yogg-Saron r47 kills 5/0/4; Anub'arak r18 kills 3/1/1; Mimiron r36 10n hard-mode kills 3/9/6 (short, back in the loop for 10n). Merged since: Algalon r32 (`46efc2d46`), Freya r21 (`762dda5ee`, Q20), Anub'arak r20 (`f3e80e652`), Thorim r46 (`b0df0c0af`). The user answered window 68's batch: Q13 yes, Thorim R45 Q1 yes, the shared Rebirth form check kept as is.
+
+Window 70 (2026-11-29, `window.sh` rebuild of `f3e80e652`, 6 jobs, p95 329 ms, no freeze): Algalon r32 kills 8/3/5; Anub'arak r20 kills 2/1/1; Freya r21 clean 10/8/10 (done rule met again).
+
+Window 71 (2026-11-29, `window.sh` rebuild of `4011bd6f2`, 4 jobs, p95 322 ms, no freeze): Thorim r46 hard-mode kills 10/3/4; Yogg-Saron r48 kills 6/0/3. Merged since: Mimiron r37 (`b2712b18b`), Anub'arak r21 (`db3f8e7ac`), Freya r22 (`6b8eebf93`), Algalon r33 (`6b408e72a`); the user answered Freya Q20 yes, Mimiron Q19 yes, Anub'arak Q14 and Q15 yes.
