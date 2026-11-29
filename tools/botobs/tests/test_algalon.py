@@ -1700,6 +1700,58 @@ class HealerCounts(unittest.TestCase):
                           " 3 17.5 s (1, 1)", render(trace, "tankheal"))
 
 
+TH_STAR = CREATURE | 351
+TH_BLAST = 10000
+
+
+def healer_blast_pull() -> list[dict]:
+    records = tankheal_pull() + [
+        {"t": 1, "e": "unit", "g": TH_STAR, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+        {**blast(TH_BLAST, TH_STAR, TH_SHAMAN, 16000, 4000), "ok": 1000},
+        blast(TH_BLAST, TH_STAR, TH_DISC, 16000, 4000), blast(TH_BLAST, TH_STAR, TH_DPS, 16000, 4000),
+        death(TH_BLAST, TH_SHAMAN, TH_STAR, 16000, (-8, 12)),
+    ]
+    for rec in records:
+        if rec.get("e") == "snap":
+            for unit in rec["u"]:
+                if unit[0] == TH_SHAMAN:
+                    unit[5] = 50.0 if rec["t"] < TH_BLAST else 0.0
+    return records
+
+
+class HealerBlasts(unittest.TestCase):
+    def test_a_healer_under_the_line_at_a_phase_one_explosion_is_listed_and_counted_when_it_dies(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, healer_blast_pull())
+            rows = al.healer_blast_rows(trace)
+            self.assertEqual([(row["t"], row["hit"]) for row in rows], [(TH_BLAST, [TH_DISC, TH_SHAMAN])])
+            self.assertEqual([(entry["guid"], entry["hp"], entry["line"], entry["died"]) for entry in rows[0]["under"]],
+                             [(TH_SHAMAN, 15000, 21526, True)])
+            self.assertEqual([(row["guid"], row["under"]) for row in al.healer_blast_deaths(trace)],
+                             [(TH_SHAMAN, True)])
+            text = render(trace, "healerblast")
+            self.assertIn("phase 1 explosions that hit a healer: 1, 1 with one at or under its line", text)
+            self.assertIn("Shaman (heal) 15,000/21,526 DIED", text)
+            self.assertIn("healers star explosions killed in phase 1: 1, 1 of them at or under the line at the hit",
+                          text)
+            self.assertIn("first healer death in phase 1: Shaman (heal) @ 0:10.000, star explosion", text)
+
+    def test_a_full_healer_hit_with_the_raid_lists_no_one_under_the_line(self):
+        records = [rec for rec in healer_blast_pull() if not (rec.get("e") == "death" and rec.get("g") == TH_SHAMAN)]
+        for rec in records:
+            if rec.get("e") == "snap":
+                for unit in rec["u"]:
+                    if unit[0] == TH_SHAMAN:
+                        unit[5] = 100.0
+            if rec.get("e") == "dmg" and rec.get("d") == TH_SHAMAN:
+                rec.pop("ok", None)
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            self.assertEqual([row["under"] for row in al.healer_blast_rows(trace)], [[]])
+            self.assertEqual(al.healer_blast_deaths(trace), [])
+            self.assertIn("healers star explosions killed in phase 1: 0, 0 of them", render(trace, "healerblast"))
+
+
 DF_TANK, DF_PARTNER, DF_HOLY, DF_RET, DF_DISC, DF_SHADE, DF_MAGE = range(8101, 8108)
 DF_STAR_A, DF_STAR_B, DF_HOLE_A, DF_HOLE_B = (CREATURE | n for n in (301, 302, 321, 322))
 DF_DEATH = 30000

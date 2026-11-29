@@ -929,6 +929,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--tankheal`: per phase 1 `algalon.tankhealslots` stretch, the swap tanks his melee killed; the first phase 1
   healer death and the swap tank deaths after it; phase 1 time, deaths and swap tank deaths per count of healers
   alive.
+- `--healerblast`: phase 1 star explosions that hit a healer, each healer at or under the line and whether it
+  died, the healers explosions killed and how many were under the line, the first phase 1 healer death's cause.
+  A pull with no phase 1 healer death kills 84-96% of the time, one with any 22-34% (136 pulls, windows 77 and 79).
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys
