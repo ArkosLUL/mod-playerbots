@@ -1739,6 +1739,33 @@ class HealerBlasts(unittest.TestCase):
                           text)
             self.assertIn("by star: deadline 1", text)
             self.assertIn("first healer death in phase 1: Shaman (heal) @ 0:10.000, star explosion", text)
+            self.assertIn("  absent from this trace: algalon.healerfirst", text)
+            self.assertIn("DIED  no healer-first window", text)
+            self.assertNotIn("healer-first windows:", text)
+
+    def test_a_healer_first_window_is_timed_at_the_explosion_and_splits_the_healers_healing(self):
+        records = healer_blast_pull() + [
+            note(1000, TH_DPS, "algalon.healerfirst", 0),
+            note(5000, TH_DPS, "algalon.healerfirst", TH_STAR),
+            note(TH_BLAST + 250, TH_DPS, "algalon.healerfirst", 0),
+            heal(6000, TH_DISC, TH_SHAMAN, 5000), heal(7000, TH_HOLY, TH_DPS, 1000),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            windows = al.healer_first_windows(trace)
+            self.assertEqual(windows, [(5000, TH_BLAST + 250)])
+            self.assertEqual(al.healer_first_lead(windows, TH_BLAST), 5000)
+            self.assertIsNone(al.healer_first_lead(windows, 4000))
+            self.assertEqual(al.healer_first_lead(windows, TH_BLAST + 700), 5700)
+            self.assertIsNone(al.healer_first_lead(windows, TH_BLAST + 800))
+            split = al.healer_first_split(trace)
+            self.assertEqual(split["inside"], {"healers": 5000, "others": 1000})
+            self.assertEqual(split["outside"]["healers"], 2000)
+            text = render(trace, "healerblast")
+            self.assertIn("DIED  healer-first window 5.0 s", text)
+            self.assertIn("healer-first windows: 1, 5.2 s; open at 1 of 1 explosions with a healer under the line"
+                          " (median 5.0 s)", text)
+            self.assertIn("on healers in phase 1: inside the windows 83% of 6,000, outside the windows", text)
 
     def test_a_full_healer_hit_with_the_raid_lists_no_one_under_the_line(self):
         records = [rec for rec in healer_blast_pull() if not (rec.get("e") == "death" and rec.get("g") == TH_SHAMAN)]

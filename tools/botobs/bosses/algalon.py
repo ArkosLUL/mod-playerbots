@@ -275,6 +275,7 @@ TANKHEAL_OTHERS_SHARE = 0.30
 TANKHEAL_RANGE_YD = 40.0
 TANKHEAL_VETO = "algalon tank healer focus"
 SPELL_BEACON_OF_LIGHT = 53563
+HEALER_FIRST_SHUT_MS = 500
 
 SPELL_HAND_OF_SACRIFICE = 6940
 SPELL_AURA_MASTERY = 31821
@@ -5508,18 +5509,57 @@ def healer_blast_deaths(trace: Trace) -> list[dict]:
             if row["guid"] in healers and p1[0] <= row["t"] < p1[1] and row["cause"] == "star explosion"]
 
 
+def healer_first_windows(trace: Trace) -> list[tuple[int, int]]:
+    return [(start, stop) for value, start, stop in latch_spans(trace, "algalon.healerfirst", pull_end(trace))
+            if as_guid(value)]
+
+
+def healer_first_lead(windows: list[tuple[int, int]], when: int) -> int | None:
+    return next((when - start for start, stop in windows if start <= when <= stop + HEALER_FIRST_SHUT_MS), None)
+
+
+def healer_first_split(trace: Trace) -> dict[str, collections.Counter]:
+    p1 =phase_one_span(trace)
+    healers = set(roster_healers(trace))
+    windows = healer_first_windows(trace)
+    out = {"inside": collections.Counter(), "outside": collections.Counter()}
+    if p1 is None:
+        return out
+    rows = [(rec["t"], rec.get("s", 0), rec.get("d", 0), effective(rec)) for rec in trace.of("heal")]
+    rows += [(rec["t"], rec.get("s", 0), rec.get("d", 0), rec.get("a", 0)) for rec in trace.of("abs")]
+    for when, source, target, amount in rows:
+        if source not in healers or amount <= 0 or not p1[0] <= when < p1[1]:
+            continue
+        side = "inside" if any(start <= when < stop for start, stop in windows) else "outside"
+        out[side]["healers" if target in healers else "others"] += amount
+    return out
+
+
 def show_healerblast(trace: Trace) -> None:
     print("HEALERS AT STAR EXPLOSIONS")
     if boss_guid(trace) is None:
         print("  Algalon was never sampled")
         return
+    show_absent(trace, "algalon.healerfirst")
     rows = healer_blast_rows(trace)
     low = [row for row in rows if row["under"]]
+    windows = healer_first_windows(trace)
     print(f"  phase 1 explosions that hit a healer: {len(rows)}, {len(low)} with one at or under its line")
     for row in low:
+        lead = healer_first_lead(windows, row["t"])
         print(f"    {clock(row['t']):>9}  " + ", ".join(
             f"{label_of(trace, entry['guid'])} {entry['hp']:,}/{entry['line']:,}" + (" DIED" if entry["died"] else "")
-            for entry in row["under"]))
+            for entry in row["under"]) + ("  no healer-first window" if lead is None
+                                          else f"  healer-first window {lead / 1000:.1f} s"))
+    if windows:
+        leads = [lead for row in low if (lead := healer_first_lead(windows, row["t"])) is not None]
+        print(f"  healer-first windows: {len(windows)}, {sum(stop - start for start, stop in windows) / 1000:.1f} s;"
+              f" open at {len(leads)} of {len(low)} explosions with a healer under the line"
+              + (f" (median {statistics.median(leads) / 1000:.1f} s)" if leads else ""))
+        split = healer_first_split(trace)
+        print("  healers' healing and shields on healers in phase 1: " + ", ".join(
+            f"{side} the windows {share_of(split[side], 'healers'):.0%} of {sum(split[side].values()):,}"
+            for side in ("inside", "outside") if sum(split[side].values())))
     deaths = healer_blast_deaths(trace)
     print(f"  healers star explosions killed in phase 1: {len(deaths)},"
           f" {sum(row['under'] for row in deaths)} of them at or under the line at the hit")
@@ -6986,8 +7026,10 @@ SECTIONS = (
     ("tanks", "Phase Punch stacks, swaps, non-tank pickups, Quantum Strike", show_tanks),
     ("tankheal", "tank healers, each healer's share on the pair, Beacon, healing against damage before every tank"
                  " death", show_tankheal),
-    ("healerblast", "phase 1 star explosions that hit a healer, the healers at or under the line at each and whether"
-                    " it killed them, the healers explosions killed, the first healer death and its cause",
+    ("healerblast", "phase 1 star explosions that hit a healer, the healers at or under the line at each, whether"
+                    " it killed them and how long the healer-first window had been open, the windows and the"
+                    " healers' healing on healers inside and outside them, the healers explosions killed, the first"
+                    " healer death and its cause",
      show_healerblast),
     ("defensives", "damage cutters and Lay on Hands on the swap tanks, every swap tank death, cover at every star"
                    " explosion and the bots under its line, every personal press and cover against its star's death,"

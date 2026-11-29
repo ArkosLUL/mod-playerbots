@@ -262,8 +262,8 @@ bool KeepSpot(AlgalonEncounterState const& state, Player* bot, uint32 now, Posit
 
 bool OffTankTauntSafe(AlgalonEncounterState const& state, PlayerbotAI* botAI, Player* bot, uint32 now)
 {
-    if (!BigBangDueWithin(state, ULDUAR_ALGALON_OFFTANK_TAUNT_SECONDS, now) || !ClassTauntReady(botAI) ||
-        AlgalonStaysOut(bot) || AlgalonTakesBossNow(bot))
+    if ((!BigBangDueWithin(state, ULDUAR_ALGALON_OFFTANK_TAUNT_SECONDS, now) && state.healerFirst.Get().IsEmpty()) ||
+        !ClassTauntReady(botAI) || AlgalonStaysOut(bot) || AlgalonTakesBossNow(bot))
         return false;
 
     Player* holder = GetAlgalonBossTank(botAI);

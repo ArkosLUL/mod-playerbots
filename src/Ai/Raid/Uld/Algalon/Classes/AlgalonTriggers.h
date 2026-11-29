@@ -59,6 +59,15 @@ public:
     bool IsActive() override;
 };
 
+class AlgalonHealerFirstTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon healer first";
+
+    AlgalonHealerFirstTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AlgalonTankBeaconTrigger : public Trigger
 {
 public:

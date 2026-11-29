@@ -20,6 +20,7 @@ namespace UldAlgalon
 {
 void ElectStarTeam(Player* bot, AlgalonEncounterState& state);
 float TeamSpeed(AlgalonEncounterState const& state, float measured, uint32 measuredTeam);
+int32 FinishFromMs(AlgalonEncounterState const& state, Group* group, AlgalonScanUnit const& star);
 std::string DescribeStarPlan(AlgalonEncounterState const& state, uint32 now);
 char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& state, uint32 now,
                        AlgalonScanUnit const*& star);

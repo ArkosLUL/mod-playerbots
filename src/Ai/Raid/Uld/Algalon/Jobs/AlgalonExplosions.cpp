@@ -17,6 +17,7 @@
 #include "Action.h"
 #include "AiObjectContext.h"
 #include "AlgalonHide.h"
+#include "AlgalonStars.h"
 #include "Group.h"
 #include "Item.h"
 #include "Player.h"
@@ -238,6 +239,31 @@ char const* ReadyConsumable(PlayerbotAI* botAI)
 
     return nullptr;
 }
+}
+
+AlgalonScanUnit const* HealerFirstStar(AlgalonEncounterState const& state, Group* group, uint32 now)
+{
+    if (state.phase.Get() != AlgalonPhase::One || state.bigBangCasting)
+        return nullptr;
+
+    int32 const untilCast =
+        state.nextBigBangMs ? MsUntil(state.nextBigBangMs, now) : std::numeric_limits<int32>::max();
+    AlgalonScanUnit const* soonest = nullptr;
+    int32 best = static_cast<int32>(ULDUAR_ALGALON_HEALER_FIRST_LEAD_MS);
+    for (AlgalonScanUnit const& star : state.stars)
+    {
+        int32 death = StarDeathMs(state, star);
+        if (!star.under && star.guid == state.focusStar.Get())
+            death = std::min(death, FinishFromMs(state, group, star));
+
+        if (death <= best && death < untilCast)
+        {
+            soonest = &star;
+            best = death;
+        }
+    }
+
+    return soonest;
 }
 
 bool RaidHitWindow(AlgalonEncounterState const& state, uint32 now)

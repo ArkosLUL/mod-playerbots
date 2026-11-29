@@ -419,6 +419,11 @@ float TeamSpeed(AlgalonEncounterState const& state, float measured, uint32 measu
                                                        static_cast<float>(measuredTeam);
 }
 
+int32 FinishFromMs(AlgalonEncounterState const& state, Group* group, AlgalonScanUnit const& star)
+{
+    return FinishBand(state, group, star).from;
+}
+
 std::string DescribeStarPlan(AlgalonEncounterState const& state, uint32 now)
 {
     StarPlan const plan = PlanStars(state, now);

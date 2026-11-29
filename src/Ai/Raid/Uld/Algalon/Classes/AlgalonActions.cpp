@@ -141,8 +141,15 @@ bool AlgalonSoakerRescueAction::Execute(Event /*event*/)
 
 bool AlgalonTankHealAction::Execute(Event /*event*/)
 {
-    AlgalonTankHealPick const pick = GetAlgalonTankHealPick(botAI);
-    char const* heal = GetAlgalonTankHealSpell(botAI, pick);
+    AlgalonHealPick const pick = GetAlgalonTankHealPick(botAI);
+    char const* heal = GetAlgalonHealSpell(botAI, pick);
+    return heal && botAI->CastSpell(heal, pick.target);
+}
+
+bool AlgalonHealerFirstAction::Execute(Event /*event*/)
+{
+    AlgalonHealPick const pick = GetAlgalonHealerFirstPick(botAI);
+    char const* heal = GetAlgalonHealSpell(botAI, pick);
     return heal && botAI->CastSpell(heal, pick.target);
 }
 
