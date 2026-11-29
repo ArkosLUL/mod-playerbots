@@ -21,10 +21,10 @@ The jobs file is a JSON list of objects:
 
     boss      RaidObs trace slug (required)
     scenario  DC scenario token (required)
-    raid      uld or toc (required)
+    raid      uld, toc or os (required)
     pools     list of roster pools, each pulled; default POOLS_PER_DESIGN pools of each design out of
               <raid>1 to <raid>N, N being POOLS_PER_RAID
-    diff      10n, 10h, 25n or 25h, default 25n for uld and 25h for toc
+    diff      10n, 10h, 25n or 25h, default 25n for uld and os, 25h for toc
     pulls     valid pulls wanted per pool, default 1
     cap       most pulls per pool, default 2
     head      commit-ish whose later builds count, default the window's --head

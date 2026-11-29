@@ -19,10 +19,10 @@ from dataclasses import dataclass
 import dc
 from pulls import DIFF_IDS, Corpus, TraceFacts, match_traces
 
-POOLS_PER_RAID = {"uld": 30, "toc": 30}
+POOLS_PER_RAID = {"uld": 30, "toc": 30, "os": 30}
 POOLS_PER_DESIGN = 10
 # Ulduar's hard modes come from the server's toggles, so its default is 25n
-DEFAULT_DIFF = {"uld": "25n", "toc": "25h"}
+DEFAULT_DIFF = {"uld": "25n", "toc": "25h", "os": "25n"}
 SLACK_MS = 60_000
 COMPOSITIONS = "ABC"
 

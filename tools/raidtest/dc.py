@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 DIFFS = ("10n", "10h", "25n", "25h")
-RAIDS = ("uld", "toc")
+RAIDS = ("uld", "toc", "os")
 # DcRosterPool::ValidatePoolName: six characters keep dcroster<pool><n> inside an account name
 POOL_NAME = re.compile(r"[a-z][a-z0-9]{0,5}")
 

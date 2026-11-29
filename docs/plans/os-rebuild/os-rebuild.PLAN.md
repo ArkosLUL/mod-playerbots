@@ -5,7 +5,13 @@
 Phases 0-6 done on `os/rebuild` (worktree `build-toc-wt/os-rebuild`) and merged into `Custom` as
 `44f2ef65b`; the fresh review's fixes are `0b36b330e`. Not built or pulled yet: the next worldserver
 build needs a CMake re-run (new folders `OS/Sartharion`, `OS/Drakes`, `OS/Shared`, `OS/RaidWide`).
-Phase 7 waits for the user's go: DC commits on `local/wrath-raid-tests`, then test windows.
+Phase 7 started 2026-11-29: the runner knows raid `os`, and each fight has a polish log and a row in
+`raid-test-runs.PLAN.md` § Bosses. DC's rows (parent `os`, scenarios `os-sartharion`, `os-tenebron`,
+`os-shadron`, `os-vesperon`, map 615 in the gear tiers' WotLK set, gtests) are drafted, not committed:
+the DC commit and every test window wait for the user's go. Drops are navprobed on the bot filter: the
+Sartharion drop reaches the drag corner, each drake drop reaches its perch's portal, and each drake
+reaches its drop on the creature filter. Plan for the first OS window: one pool per design (`os1`-`os3`)
+per fight at 25n, traces read with `postmortem.py --verify --probes --coverage`, before 30-pool windows.
 Built differently from the plan: no off-tank `BetweenPulls` parking (his gate is closed before the
 pull, and Tenebron's tank spot is 12 yd from Sartharion); the fissure dodge keeps its axis-ordered
 candidates; unit searches stay per bot, memoised (phase-filtered grid searches); `ValidateFloorPoint`

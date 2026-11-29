@@ -13,12 +13,12 @@ every pool has --pulls valid pulls built after HEAD or ran --cap pulls. Each rou
 pool still short, all at once, and waits for all of them. A pool's pulls are only counted for, and
 compared with, that pool, and only from runs of the scenario (a report's from every scenario's runs
 unless it names one). --pools defaults to every pool of the raid (pools.POOLS_PER_RAID) and --diff to
-25h for toc and 25n for uld, whose hard modes come from the server's toggles. A report without --pools
-counts, like a window job without pools, only POOLS_PER_DESIGN pools of each roster design once the raid
-has more, those with the most (up to --pulls), then the newest, valid pulls; --per-design sets that
-number. The markdown report goes to stdout, progress to stderr. Reports are digests (pulls, the done rule
-per composition, deaths by mechanic, the trend over recent builds, each boss reader's --summary); --full
-prints every pool's sections and readers in full.
+25h for toc, 25n for os, which has no heroic, and for uld, whose hard modes come from the server's
+toggles. A report without --pools counts, like a window job without pools, only POOLS_PER_DESIGN pools
+of each roster design once the raid has more, those with the most (up to --pulls), then the newest,
+valid pulls; --per-design sets that number. The markdown report goes to stdout, progress to stderr.
+Reports are digests (pulls, the done rule per composition, deaths by mechanic, the trend over recent
+builds, each boss reader's --summary); --full prints every pool's sections and readers in full.
 
 A window runs a list of jobs (window.py has the file format) on one build under one lock: the same
 dirty-tree check, rebuild and restart once at the start, no baseline phase, then every pool pulls the
@@ -627,7 +627,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         sub.add_argument("--boss", required=True, help="RaidObs trace slug, e.g. xt-002 or northrend-beasts")
         sub.add_argument("--raid", required=True, choices=dc.RAIDS, help="the raid whose roster pools to use")
         sub.add_argument("--pools", type=pool_list, help="roster pools (default every pool of the raid)")
-        sub.add_argument("--diff", choices=sorted(DIFF_IDS), help="default 25h for toc, 25n for uld")
+        sub.add_argument("--diff", choices=sorted(DIFF_IDS), help="default 25h for toc, 25n for uld and os")
         sub.add_argument("--pulls", type=int, default=1, help="valid pulls wanted per pool (default 1)")
         sources(sub, "commit-ish the build must be newer than")
 

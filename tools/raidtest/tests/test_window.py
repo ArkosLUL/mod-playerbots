@@ -866,6 +866,8 @@ class JobsTest(unittest.TestCase):
         self.assertEqual((uld.number, uld.pools, uld.diff, uld.pulls, uld.cap, uld.head, uld.label),
                          (1, [f"uld{n}" for n in range(1, 31)], "25n", 1, 2, "HEAD", ""))
         self.assertEqual((toc.number, toc.pools, toc.diff), (2, [f"toc{n}" for n in range(1, 31)], "25h"))
+        (os_job,) = self.parse({"boss": "sartharion", "scenario": "os-sartharion", "raid": "os"})
+        self.assertEqual((os_job.pools, os_job.diff), ([f"os{n}" for n in range(1, 31)], "25n"))
 
     def test_overrides(self):
         (parsed,) = self.parse(job(BEASTS, pools=["toc2"], diff="10h", pulls=2, cap=4, head="abc", label="check-10"))
@@ -880,7 +882,7 @@ class JobsTest(unittest.TestCase):
         self.refused([job(XT), job(XT, pull=2)], "job 2: unknown field pull")
         self.refused([{"scenario": XT, "raid": "uld"}], "boss must be")
         self.refused([{**job(XT), "scenario": "uld xt"}], "one DC token")
-        self.refused([job(XT, raid="naxx")], "raid must be one of uld, toc")
+        self.refused([job(XT, raid="naxx")], "raid must be one of uld, toc, os")
         self.refused([job(XT, pools="uld1")], "pools must be")
         self.refused([job(XT, pools=["Uld1"])], "pools must be")
         self.refused([job(XT, pools=["uld1", "uld1"])], "a pool is named twice")
