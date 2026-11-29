@@ -1539,3 +1539,96 @@ scarab lives mostly near the gather and shorter; Mandibles deaths (29, 22
 before phase 3) and raid Mandibles (1.42M a pull) down in every composition.
 Costs to watch: standing stacks within 10 yd (3-5 a victim expected), healer
 Mandibles deaths, melee Impale deaths in the submerge.
+
+## Round 21 (build f3e80e652, window 70, question only)
+
+**Data.** `window70-anub-arak-25h-job2.md` (30 valid pulls, r20's code),
+`window69-anub-arak.md` (30, r18's second build), `window68`'s for the scarab
+baseline. `--scarabs`, `--phases` on all 90; `--p1budget`, `--subcasts`,
+`--tanks`, `--frenzy`, `--standin` on window 70's 30; `--dps`, `--burrowers`,
+`--healers`, `--swarm` on toc4, toc5, toc29. Scratch scans: Shadow Strike casts
+by cast time and burrowers near, deaths before the first phase 3 tank death
+(windows 69-70), held burrowers' yards from the gather and melee targets in the
+submerge, phase 3 side tank long defensives against their deaths. The extra
+job on this build was still writing; left out.
+
+**Deaths.** 875 in 30: burrower melee 521, his melee 135, Penetrating Cold 98,
+Leeching Swarm 63, Shadow Strike 25, Freezing Slash 15, Mandibles 13, Impale 5.
+Kills toc4, toc7 (A, 5, 5), toc11 (B, 4), toc27 (C, 29).
+
+**Stop rules.** Not polished (kills A 2, B 1, C 1 of 10). Not stuck: Mandibles
+not picked again; side tanks in the submerge asked a third time (Q14); phase 3
+stuck, so Q15 asks a waiver.
+
+**Previous fix (r20).** `--scarabs`, window 68 → 70: submerge stacks on a kite
+walk 918 → 0 (A 272, B 291, C 355 → 0), 10+ yd off the gather 1,040 → 232
+(A 318 → 75, B 340 → 87, C 382 → 70), all 1,805 → 1,177; gathered melee out of
+reach 41 → 32% with 1,362 s walking in; raid Mandibles a pull A 1.23 → 0.92M, B
+1.51 → 1.01, C 1.52 → 1.18 (window 69 1.04, 1.18, 1.32); Mandibles deaths 29 →
+13 (A 7 → 4, B 8 → 6, C 14 → 3). Costs: stacks within 10 yd 765 → 945 (the
+victims standing); one healer Mandibles death (toc13, phase 3); no melee
+Impale death in a submerge. Verdict: works in every composition; kept.
+
+**Shadow Strike (a fact, no failure).** 66379 makes every eligible burrower
+cast at once (toc1 212.1 s: four casts, 323.6 s: five); cast times 8 / 4 / 2 /
+1 / 0.5 / 0.25 s, on 5 pulls 12 of 15 8 s casts with no burrower within 12 yd
+and 65 of 69 4 s casts with one. Before phase 3 7 of 370 landed (316 took 4 s);
+in phase 3 22 of 230, 20 deaths, 12 of them at 2 s or less. Boss doc corrected
+(Adds, Spells, Shadow Strike duty).
+
+**Failure 1: side tanks in the submerge under the late wave (Q14).**
+
+- Window 70: 8 tank deaths to burrowers in 5 pulls while the late wave was up
+  in a submerge (toc5 Tocvaa 3:53 +12 s with a held pair, then Tocvaz holding
+  three to 4:04 with the main tank marked 3:47.7-4:10.6; toc18 Tocnaz 1:33 and
+  3:43; toc13 Tociam 3:59; toc15 Tockaz 3:55; toc9's stand-in bear 4:01); 7
+  pulls carried 9 late burrowers into the next phase 1 (P1b toc25, toc28 2,
+  toc9; P1c toc14, toc5 2, toc1, toc18).
+- The late wave dies a median 19-21 s (first) and 43-44 s (last) into its
+  submerge, so each side tank holds its 9-stack pair about 44 s from the
+  landing. Only the ranged hit it: a gathered melee bot takes a scarab or a
+  loose burrower within 10 yd, else nothing (`AnubarakTargets.cpp:310`). With
+  a burrower held, gathered melee had no target in 36,284 of 86,619 samples
+  (42%); the held burrowers stood a median 21.7 yd from the gather (p10 16.4,
+  p90 28.4). toc4 `--dps`: melee 19.5k/s in P2b against 77.6k/s in P1b.
+- Classification: plan (melee assignment and position in the submerge).
+
+**Failure 2: phase 3 side tank long defensives (Q15).**
+`AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:407`) keeps a 120 s+
+pick at 50%+ only in phases 1 and 2, so in phase 3 the 5-stack trigger spends
+it at any health. Window 70: 55 such casts in phase 3, 25 at 50%+; under wave 6
+28 (17 at 50%+), under wave 7 6, where the side tanks die. 20 of 53 first
+phase 3 side tank deaths came after the tank cast one at 50%+ earlier in phase
+3 (toc29 Tcrfaz Divine Protection 5:40.4 at 90%, dead 6:47.7; toc17 Tocmaz
+5:40.7 at 100%, dead 6:49.9), 17 with none cast in phase 3. toc29's median
+tank health sat 56-92% to 6:31. Classification: bug class of r1, inside
+the stuck failure and the 2026-11-04 call's span, so a question.
+
+**Q14.** In heroic the late wave is left to its side tanks for the 24.5 s
+before he submerges and dies in the submerge, where only the ranged hit it:
+the gathered melee take scarabs near the gather or nothing, idle 42% of the
+time a burrower is held. Each side tank holds its 9-stack pair about 44 s; in
+window 70 8 tank deaths in 5 pulls came there and 7 pulls carried late
+burrowers into the next phase 1. Should two melee a side (the first two of its
+`anub.dside` group) walk to their side's focus at the hold (a median 22 yd
+off) while a burrower of their side is held, staying on it until their side
+has none, then walk back, the rest keeping the scarabs? Recommended yes,
+heroic submerge only: about twice the damage on the late wave, its pair off the
+side tank 10-20 s sooner. Costs: fewer melee on scarabs (r20's gain), melee
+near the tank patches when the spike is kited to one, two walks a submerge.
+Alternatives: all melee, or leave it.
+
+**Q15 (stuck waiver).** r1 keeps a heroic side tank's 120 s+ defensives
+(Shield Wall, Last Stand, Divine Protection, Icebound Fortitude, Survival
+Instincts, Frenzied Regeneration) while it is at 50%+ health, but only until
+phase 3, so there it spends them at 5 Expose Weakness stacks whatever its
+health. Window 70: 25 of 55 went at 50%+, 17 under the first wave (5:37.5),
+leaving them cooling under the second (6:22.5), where the side tanks die; 20 of
+53 first phase 3 side tank deaths followed one. Waive the stuck rule to keep
+them at 50%+ through phase 3 too, as the main tank's r6 rule does? Recommended
+yes: r1's keep worked outside phase 3 (4 of 79 at 50%+, no death with one
+kept). The doubt: r13 found the kills' side tanks had theirs cooling at the
+second wave as well, so it may not turn wipes into kills.
+
+**Next window should show.** Same code (question only): a second build of r20,
+its `--scarabs` near window 70's.

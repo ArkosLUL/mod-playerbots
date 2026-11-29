@@ -403,10 +403,6 @@ bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId)
         std::max(info->RecoveryTime, info->CategoryRecoveryTime) < ANUBARAK_SIDE_DEFENSIVE_KEEP_COOLDOWN_MS)
         return false;
 
-    AnubarakPhase const phase = GetAnubarakPhase(botAI);
-    if (phase != AnubarakPhase::Surface && phase != AnubarakPhase::Submerged)
-        return false;
-
     RaidObs::NoteDerived(bot, "anub.defensive", "kept");
     return true;
 }

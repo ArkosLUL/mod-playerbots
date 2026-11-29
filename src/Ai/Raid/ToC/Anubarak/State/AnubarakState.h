@@ -312,6 +312,10 @@ struct AnubarakState
     RaidObs::ObsGuidMap<uint32> dpsSide{"anub.dside"};
     bool dpsSideValid = false;
     uint32 dpsSideWave = 0;
+    RaidObs::ObsGuidSet sideMelee{"anub.sidemelee"};
+    bool sideMeleeOn[2] = {false, false};
+    bool sideMeleeMemoValid = false;
+    uint32 sideMeleeMemoMs = 0;
 
     bool engagedSeen = false;
     uint32 lastEngagedMs = 0;

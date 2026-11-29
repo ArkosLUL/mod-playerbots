@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <iterator>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "AnubarakCommon.h"
@@ -29,6 +30,7 @@ namespace ToCAnubarak
 namespace
 {
 constexpr uint32 ANUBARAK_HUMAN_PICKUP_GRACE_MS = 5000;
+constexpr size_t ANUBARAK_SIDE_MELEE_PER_SIDE = 2;
 
 char const* const ANUBARAK_KICKS[] = {"kick", "pummel", "shield bash", "counterspell", "wind shear", "mind freeze"};
 char const* const ANUBARAK_STUNS[] = {"hammer of justice", "holy wrath", "shockwave", "concussion blow",
@@ -382,11 +384,75 @@ Creature* SideFocus(Player* bot, AnubarakState& state, uint8 side)
     return best;
 }
 
+namespace
+{
+void TrackSideMelee(Player* bot, AnubarakState& state)
+{
+    uint32 const now = getMSTime();
+    if (state.sideMeleeMemoValid && state.sideMeleeMemoMs == now)
+        return;
+
+    state.sideMeleeMemoValid = true;
+    state.sideMeleeMemoMs = now;
+
+    bool any[2] = {false, false};
+    bool held[2] = {false, false};
+    if (state.phaseValue == AnubarakPhase::Submerged && AnubarakHeroic(bot))
+    {
+        std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
+        for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+        {
+            auto const owner = owners.find(burrower->GetGUID());
+            if (owner == owners.end())
+                continue;
+
+            uint8 const side = owner->second;
+            Unit* victim = burrower->GetVictim();
+            any[side] = true;
+            held[side] = held[side] || (victim && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+                                        victim->GetGUID() == SideHolderGuid(state, side));
+        }
+    }
+
+    std::unordered_set<ObjectGuid> duty;
+    for (uint8 side = 0; side < 2; ++side)
+    {
+        state.sideMeleeOn[side] = any[side] && (state.sideMeleeOn[side] || held[side]);
+        if (!state.sideMeleeOn[side])
+            continue;
+
+        std::vector<Player*> melee;
+        for (auto const& [guid, served] : state.dpsSide)
+        {
+            Player* member = served == static_cast<uint32>(side) ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+            if (member && member->IsAlive() && PlayerbotAI::IsMelee(member))
+                melee.push_back(member);
+        }
+
+        std::sort(melee.begin(), melee.end(), [](Player* a, Player* b) { return a->GetGUID() < b->GetGUID(); });
+        for (size_t i = 0; i < melee.size() && i < ANUBARAK_SIDE_MELEE_PER_SIDE; ++i)
+            duty.insert(melee[i]->GetGUID());
+    }
+
+    std::vector<ObjectGuid> gone;
+    for (ObjectGuid const& guid : state.sideMelee)
+        if (!duty.count(guid))
+            gone.push_back(guid);
+
+    for (ObjectGuid const& guid : gone)
+        state.sideMelee.erase(guid);
+
+    for (ObjectGuid const& guid : duty)
+        state.sideMelee.insert(guid);
+}
+}
+
 void RefreshDpsFocus(Player* bot, AnubarakState& state)
 {
     SideFocus(bot, state, 0);
     SideFocus(bot, state, 1);
     DpsSide(bot, state);
+    TrackSideMelee(bot, state);
 }
 
 Creature* FocusOf(Player* bot, AnubarakState const& state, uint8 side)

@@ -1,11 +1,8 @@
 # Polish log: Anub'arak (25-man heroic)
 
-Reader `tools/botobs/bosses/anub_arak.py` (`--tanks`, `--burrowers`,
-`--frenzy`, `--subcasts`, `--standin`, `--scarabs`, `--healers`, `--dps`,
-`--p1budget`, `--phases`, `--swarm`, `--p3open`, `--p3waves`, `--threat`,
-`--spike`, `--pull`; its `--summary` is the banner, `--p3open` and
-`--p3waves`), tests in `tools/botobs/tests/test_anub_arak.py`. Older rounds:
-`history/anub-arak.md`.
+Reader `tools/botobs/bosses/anub_arak.py` (`--help` lists its sections;
+`--summary` is the banner, `--p3open` and `--p3waves`), tests in
+`tools/botobs/tests/test_anub_arak.py`. Older rounds: `history/anub-arak.md`.
 
 ## State
 
@@ -49,9 +46,8 @@ burrower within 12 yd (r17)**: landed-hit gaps on a tank 2.42 / 1.27 / 0.65 /
 0.32 s with 0 / 1 / 2 / 3 near, so three on one tank take 3 times a held pair's
 swings, four 8 times. Phase 3: Leeching Swarm takes 30% of current health about
 once a second, tanks live on heals plus a chained defensive; each phase 3 wave
-must die inside its 45 s (r10). In the submerge melee deal ~20k/s, nearly all
-on scarabs, ranged ~50k/s, 80% of it on burrowers since r16 (toc30). Old core
-figures below are marked so.
+must die inside its 45 s (r10). In the submerge melee dealt ~20k/s, nearly all
+on scarabs, ranged ~50k/s, 80% on burrowers (r16-r21).
 
 **Phase 1 budget (r14-r19).** A phase 1 gives him the raid's damage less the
 burrowers and scarabs taken while he is up (`--p1budget`); 1M is 2.83% of him.
@@ -82,36 +78,33 @@ Window 69 (r18's second build) A 1/3, B 0/1, C 0/1 clean/kills; window 68 A
 
 **Open failures, ranked.**
 
-1. Phase 3 tank deaths: stuck and left by Q9 (picked r7, r8, r9, r11, r13).
-   Its cascade is the four-in-one frenzy (r17). Window 70: phase 3 side tanks
-   cast 25 of 55 long defensives at 50%+ health, 17 under wave 6, and 20 of
-   53 first phase 3 side tank deaths came after one (Q15).
-2. Side tanks lost in the submerge under the late wave (picked r17, r18; Q14
-   would be the third): window 70 8 tank deaths in 5 pulls; 7 pulls carried 9
-   late burrowers into the next phase 1.
+1. Phase 3 tank deaths: stuck, left by Q9 (picked r7, r8, r9, r11, r13); the
+   four-in-one frenzy cascade (r17). r22 builds Q15 (window 70: phase 3 side
+   tanks spent 25 of 55 long defensives at 50%+, 20 of 53 first phase 3 side
+   tank deaths came after one).
+2. Side tanks lost in the submerge under the late wave (picked r17, r18, r22 as
+   Q14's build; stuck at r23 if still present): window 70 9 holder deaths in
+   submerges, 10 burrowers carried into the next phase 1 (`--sidemelee`).
 3. Mandibles (picked r19, r20; r20 works): deaths 29 → 13 (window 68 → 70).
 4. Penetrating Cold and the swarm on non-tanks before phase 3's first tank
    death (68 in windows 69-70); unread.
 5. Burrowers submerging back to full: window 70 73 of 162 casts went under,
-   30.5 lives, 22.8 in phase 3 (window 68 69 of 152, 30.2); r19: the rest had
-   no member with a stun ready in reach.
+   30.5 lives, 22.8 in phase 3; r19: the rest had no stun ready in reach.
 6. Main tank first in phase 3 (window 68 12 of 28), its chain spent in the
    swarm's first seconds, as CT's bear's.
-7. Opener: DPS dead in the first 35 s (window 70 toc2's to his melee, toc6's
-   healer to a burrower).
+7. Opener: DPS dead in the first 35 s (window 70 toc2, toc6).
 8. r11's costs: DPS pulls off a side tank within 15 s 64 to 120, never back on
    a tank 18 to 35, `before its tank` picks 186 to 432 (r12).
-9. Main tank 120 s+ defensives outside phase 3 at 50%+ per `--tanks` (window 68
-   A's warrior 5 of 10), likely a dip under 50% between rows, unproven.
-10. A running defensive blocks a ready long one (shared `RaidTankDefensive.cpp`,
-    every boss using it pulled again).
+9. Main tank 120 s+ defensives outside phase 3 at 50%+ (window 68 A's warrior
+   5 of 10), likely a dip under 50% between rows, unproven.
+10. A running defensive blocks a ready long one (shared `RaidTankDefensive.cpp`).
 11. Reader: `BURROWER_PERMAFROST_REACH` 6.389 assumes a burrower reach of 0.389,
-    not 3 (`--p3waves` `unfrosted` likely undercounts). Unfixed (r11).
+    not 3 (`--p3waves` `unfrosted` likely undercounts).
 
 **Fixes in place.**
 
 - r1: heroic side tank 120 s+ defensives kept at 50%+ from the pull until
-  `Swarm`. Verdict r2: works.
+  `Swarm`. Verdict r2: works. r22 (Q15): through `Swarm` too; verdict due.
 - r3: the hold walk backs up facing its burrowers while all are on Permafrost
   (`anub.backup`). Verdict r4: half works.
 - r5: heroic tank jobs by class (Q2), the main tank taunts him off a bot side
@@ -143,6 +136,9 @@ Window 69 (r18's second build) A 1/3, B 0/1, C 0/1 clean/kills; window 68 A
   (`anub.scarabkite` `stand`/`gather`), gathered melee DPS step into reach of a
   scarab within 10 yd of R (`anub.gather` `reach`/`scarab`). Verdict r21:
   works in every composition: Mandibles deaths A 7 → 4, B 8 → 6, C 14 → 3.
+- r22 (Q14): heroic submerge side melee (`anub.sidemelee`, `anub.dps` `side`):
+  the first two living melee bots of a side's group take its focus from its
+  tank's first hold until it has no burrower. Verdict due.
 
 **Ideas rejected.**
 
@@ -165,13 +161,12 @@ Window 69 (r18's second build) A 1/3, B 0/1, C 0/1 clean/kills; window 68 A
   the side tanks die in the submerge, not while he is up.
 - r18: backing r17 out: its mechanic improved in all three compositions, and
   the new P1c deaths come from a third burrower and Mandibles, not spacing.
-- r18: the stand-in in normal (its main tank picks up the raid's scarabs while
-  he is down, one burrower a side a wave) and with both side tanks unusable
-  (it would take all four); r21: the main tank marked is that case (toc5).
+- r18: the stand-in in normal (its main tank takes the submerge's scarabs) or
+  with both side tanks unusable (all four; r21: the main tank marked, toc5).
 - r19: more Submerge stuns: Kidney Shot and Maim need combo points on the
   burrower; the main tank's phase 3 chain as a bug (CT's bear opened it alike).
-- r19: the gathered melee's out-of-reach scarab time alone: it was 49-52% before
-  r16 (41% now), so not what rose.
+- r19: the gathered melee's out-of-reach scarab time alone (49-52% before r16,
+  so not what rose).
 - r21: Shadow Strike before phase 3: 7 of 370 casts landed; phase 3's come
   from the cascade's clusters casting in 0.25-2 s.
 
@@ -191,104 +186,74 @@ while he is down in heroic, a scarab's victim within 10 yd of the gather stands,
 one outside walks to it, and gathered melee may step into reach of a scarab
 within 10 yd of the gather; this sets aside "the victim walks away" for the
 heroic submerge only, phase 1 and normal keep the kite. Q14 (2026-11-29,
-yes): in the heroic submerge the first two melee of each side's `anub.dside`
-group walk to their side's focus while a burrower of their side is held, stay
-until their side has none, then walk back; the rest keep the scarabs. Q15
-(2026-11-29, yes, a stuck waiver inside Q9's span): heroic side tanks keep
-their 120 s+ defensives at 50%+ health through phase 3 too, as the main tank's
-r6 rule does.
+built r22): in the heroic submerge the first two melee of each side's
+`anub.dside` group walk to their side's focus while a burrower of their side is
+held, stay until their side has none, then walk back; the rest keep the
+scarabs. Q15 (2026-11-29, built r22, a stuck waiver inside Q9's span): heroic
+side tanks keep their 120 s+ defensives at 50%+ through phase 3 too.
 
 **Open questions.** None.
 
-## Round 21 (build f3e80e652, window 70, question only)
+## Round 22 (build f3e80e652, window 70, changed)
 
-**Data.** `window70-anub-arak-25h-job2.md` (30 valid pulls, r20's code),
-`window69-anub-arak.md` (30, r18's second build), `window68`'s for the scarab
-baseline. `--scarabs`, `--phases` on all 90; `--p1budget`, `--subcasts`,
-`--tanks`, `--frenzy`, `--standin` on window 70's 30; `--dps`, `--burrowers`,
-`--healers`, `--swarm` on toc4, toc5, toc29. Scratch scans: Shadow Strike casts
-by cast time and burrowers near, deaths before the first phase 3 tank death
-(windows 69-70), held burrowers' yards from the gather and melee targets in the
-submerge, phase 3 side tank long defensives against their deaths. The extra
-job on this build was still writing; left out.
+**Data.** No new window: `window70-anub-arak-25h-job2.md` (30 valid pulls,
+r20's code) as in r21. New `--sidemelee` on all 30; `--tanks` on toc29; a
+scratch scan of each side's focus and melee stand over its held span.
 
-**Deaths.** 875 in 30: burrower melee 521, his melee 135, Penetrating Cold 98,
-Leeching Swarm 63, Shadow Strike 25, Freezing Slash 15, Mandibles 13, Impale 5.
-Kills toc4, toc7 (A, 5, 5), toc11 (B, 4), toc27 (C, 29).
+**Deaths.** As r21: 875 in 30, burrower melee 521, his melee 135, Penetrating
+Cold 98, Leeching Swarm 63, Shadow Strike 25, Freezing Slash 15, Mandibles 13,
+Impale 5. Kills toc4, toc7 (A), toc11 (B), toc27 (C).
 
-**Stop rules.** Not polished (kills A 2, B 1, C 1 of 10). Not stuck: Mandibles
-not picked again; side tanks in the submerge asked a third time (Q14); phase 3
-stuck, so Q15 asks a waiver.
+**Stop rules.** Not polished (kills A 2, B 1, C 1). Not stuck: this round
+builds the user's Q14 and Q15. Failure 2 is now picked a third time (r17, r18,
+r22), so it is stuck at r23 if still present; failure 1 runs under Q15's waiver.
 
-**Previous fix (r20).** `--scarabs`, window 68 → 70: submerge stacks on a kite
-walk 918 → 0 (A 272, B 291, C 355 → 0), 10+ yd off the gather 1,040 → 232
-(A 318 → 75, B 340 → 87, C 382 → 70), all 1,805 → 1,177; gathered melee out of
-reach 41 → 32% with 1,362 s walking in; raid Mandibles a pull A 1.23 → 0.92M, B
-1.51 → 1.01, C 1.52 → 1.18 (window 69 1.04, 1.18, 1.32); Mandibles deaths 29 →
-13 (A 7 → 4, B 8 → 6, C 14 → 3). Costs: stacks within 10 yd 765 → 945 (the
-victims standing); one healer Mandibles death (toc13, phase 3); no melee
-Impale death in a submerge. Verdict: works in every composition; kept.
+**Previous fix.** r21 changed nothing; r20's verdict (works) stands.
 
-**Shadow Strike (a fact, no failure).** 66379 makes every eligible burrower
-cast at once (toc1 212.1 s: four casts, 323.6 s: five); cast times 8 / 4 / 2 /
-1 / 0.5 / 0.25 s, on 5 pulls 12 of 15 8 s casts with no burrower within 12 yd
-and 65 of 69 4 s casts with one. Before phase 3 7 of 370 landed (316 took 4 s);
-in phase 3 22 of 230, 20 deaths, 12 of them at 2 s or less. Boss doc corrected
-(Adds, Spells, Shadow Strike duty).
+**Failure 2: side tanks in the submerge under the late wave (Q14).**
 
-**Failure 1: side tanks in the submerge under the late wave (Q14).**
+- `--sidemelee` baseline, window 70, per submerge and side whose tank held a
+  burrower (A 40, B 42, C 40 rows): the first two melee of the side's
+  `anub.dside` group stood within 6 yd of a side burrower 1 / 3 / 2% of the
+  held span, at the gather 89 / 87 / 88%; 91 / 85 / 89% of their 0.26-0.32M a
+  row went on scarabs. The side's last burrower died a median 39.0 / 41.8 /
+  42.6 s into the submerge; 5 / 3 / 2 burrowers were carried into phase 1; 2 /
+  3 / 4 side holder deaths came in submerges.
+- Scratch: over those spans a side focus was latched in 17,696 of 21,029
+  samples (84%), a melee stand (4.5 yd off it, 8 off every patch) existed in
+  14,096 of them (80%), flipping a median twice a span.
+- Built (`AnubarakBurrowers.cpp:389` `TrackSideMelee`, from `RefreshDpsFocus`):
+  heroic, while he is down, a side latches (`sideMeleeOn`) once a burrower it
+  owns (`BurrowerOwners`) is held by its `SideHolderGuid` (stand-in included),
+  until it owns none; its first two living melee bots by guid of `anub.dside`
+  go into `anub.sidemelee` (an ObsGuidSet). `AnubarakSideMeleeFocus`
+  (`AnubarakTargets.cpp:265`): an unmarked holder gets its side's focus if it
+  is alive, selectable, has a stand (`MeleeReachesBurrower`) and the bot is not
+  threat capped on it. `GatherState` (`AnubarakStands.cpp:212`) leaves such a
+  bot out of the gather unless a scarab is on it within 15 yd (Q13 a: a victim
+  outside R walks to it); `GetAnubarakDpsTarget` picks it after `loose`
+  (`anub.dps` `side`) and notes `anub.gather` `side`, so the reader's gather
+  centre drops it. No focus with a stand, or capped: it gathers until one
+  returns. A dead one of the two is replaced by the next melee bot; a marked
+  one keeps its slot and kites.
+- Reader: `--sidemelee` (`side_melee_rows`, test `SideMeleeInTheSubmerge`),
+  reading `anub.sidemelee` or, on older traces, the first two melee of the
+  group. Boss doc: Side melee paragraph, gather, Known gaps, trace table.
 
-- Window 70: 8 tank deaths to burrowers in 5 pulls while the late wave was up
-  in a submerge (toc5 Tocvaa 3:53 +12 s with a held pair, then Tocvaz holding
-  three to 4:04 with the main tank marked 3:47.7-4:10.6; toc18 Tocnaz 1:33 and
-  3:43; toc13 Tociam 3:59; toc15 Tockaz 3:55; toc9's stand-in bear 4:01); 7
-  pulls carried 9 late burrowers into the next phase 1 (P1b toc25, toc28 2,
-  toc9; P1c toc14, toc5 2, toc1, toc18).
-- The late wave dies a median 19-21 s (first) and 43-44 s (last) into its
-  submerge, so each side tank holds its 9-stack pair about 44 s from the
-  landing. Only the ranged hit it: a gathered melee bot takes a scarab or a
-  loose burrower within 10 yd, else nothing (`AnubarakTargets.cpp:310`). With
-  a burrower held, gathered melee had no target in 36,284 of 86,619 samples
-  (42%); the held burrowers stood a median 21.7 yd from the gather (p10 16.4,
-  p90 28.4). toc4 `--dps`: melee 19.5k/s in P2b against 77.6k/s in P1b.
-- Classification: plan (melee assignment and position in the submerge).
+**Failure 1: phase 3 side tank long defensives (Q15).** r21's read: 25 of 55
+went at 50%+ in phase 3, 20 of 53 first phase 3 side tank deaths after one.
+Built: `AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:398`) drops its
+phase gate, so heroic keeps a 120 s+ pick at 50%+ in `Swarm` too. `--tanks`
+prints the phase 3 count (`swarm_long_defensive_rows`; toc29 1 of 2).
 
-**Failure 2: phase 3 side tank long defensives (Q15).**
-`AnubarakSideTankDefensiveKept` (`AnubarakSideTanks.cpp:407`) keeps a 120 s+
-pick at 50%+ only in phases 1 and 2, so in phase 3 the 5-stack trigger spends
-it at any health. Window 70: 55 such casts in phase 3, 25 at 50%+; under wave 6
-28 (17 at 50%+), under wave 7 6, where the side tanks die. 20 of 53 first
-phase 3 side tank deaths came after the tank cast one at 50%+ earlier in phase
-3 (toc29 Tcrfaz Divine Protection 5:40.4 at 90%, dead 6:47.7; toc17 Tocmaz
-5:40.7 at 100%, dead 6:49.9), 17 with none cast in phase 3. toc29's median
-tank health sat 56-92% to 6:31. Classification: bug class of r1, inside
-the stuck failure and the 2026-11-04 call's span, so a question.
+Both heroic only, at 10 and 25. A real player changes only who holds: a human
+side tank holds by guid, a human melee is outside `anub.dside`. No shared code.
 
-**Q14.** In heroic the late wave is left to its side tanks for the 24.5 s
-before he submerges and dies in the submerge, where only the ranged hit it:
-the gathered melee take scarabs near the gather or nothing, idle 42% of the
-time a burrower is held. Each side tank holds its 9-stack pair about 44 s; in
-window 70 8 tank deaths in 5 pulls came there and 7 pulls carried late
-burrowers into the next phase 1. Should two melee a side (the first two of its
-`anub.dside` group) walk to their side's focus at the hold (a median 22 yd
-off) while a burrower of their side is held, staying on it until their side
-has none, then walk back, the rest keeping the scarabs? Recommended yes,
-heroic submerge only: about twice the damage on the late wave, its pair off the
-side tank 10-20 s sooner. Costs: fewer melee on scarabs (r20's gain), melee
-near the tank patches when the spike is kited to one, two walks a submerge.
-Alternatives: all melee, or leave it.
-
-**Q15 (stuck waiver).** r1 keeps a heroic side tank's 120 s+ defensives
-(Shield Wall, Last Stand, Divine Protection, Icebound Fortitude, Survival
-Instincts, Frenzied Regeneration) while it is at 50%+ health, but only until
-phase 3, so there it spends them at 5 Expose Weakness stacks whatever its
-health. Window 70: 25 of 55 went at 50%+, 17 under the first wave (5:37.5),
-leaving them cooling under the second (6:22.5), where the side tanks die; 20 of
-53 first phase 3 side tank deaths followed one. Waive the stuck rule to keep
-them at 50%+ through phase 3 too, as the main tank's r6 rule does? Recommended
-yes: r1's keep worked outside phase 3 (4 of 79 at 50%+, no death with one
-kept). The doubt: r13 found the kills' side tanks had theirs cooling at the
-second wave as well, so it may not turn wipes into kills.
-
-**Next window should show.** Same code (question only): a second build of r20,
-its `--scarabs` near window 70's.
+**Next window should show.** `--sidemelee`: the duty melee within 6 yd of a
+side burrower well over half the held span (1-3% before), most of their damage
+on burrowers, the last side burrower dead before a median 30 s into the
+submerge (39-43 s), fewer carried (10) and fewer holder deaths in submerges
+(9); walks per row low (flipping stands would show there). `--tanks`: phase 3
+side tank long defensives at 50%+ near 0 (25 of 55), phase 3 side tank deaths
+with one kept absent. Costs: Mandibles deaths and scarab lives near the gather
+(`--scarabs`, 13 deaths), melee Impale or Shadow Strike deaths in the submerge.
