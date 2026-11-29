@@ -210,7 +210,10 @@
                                      Challenging Roar, ...) from 5 s before the first stack to the peak; per side
                                      tank and surfaced phase its area casts by spell, anub.saoe rows, its picks
                                      against its casts and the area casts FAILED under a pick; each tank
-                                     defensive cast with the stack then, from its cast row; each tank form or
+                                     defensive cast with the stack then, from its cast row; the side tanks'
+                                     long defensives before phase 3 by where they fell (a phase 1 before or from
+                                     its second wave, or a submerge) and each side tank death before phase 3 by
+                                     where its last one fell; each tank form or
                                      stance (bear forms, Defensive Stance, Righteous Fury, Frost Presence) lost
                                      while he was up, not to a death, with the act row that dropped it, the
                                      action it ran for and when the form came back; each emerge with a living
@@ -9105,6 +9108,40 @@ def long_defensives_before(rows: list[dict], guid: int, when: int) -> list[tuple
     return sorted(last.items(), key=lambda item: -item[1])
 
 
+DEFENSIVE_SLOTS = ("early", "late", "submerge", "none")
+
+
+def defensive_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None:
+    """Where a moment before phase 3 fell: `submerge` while he was down, `late` in a phase 1 from its second
+    wave's landing on, `early` before that; None in phase 3 or outside every phase."""
+    for start, stop, phase, _ in spans:
+        if start <= when < stop:
+            if phase == 2:
+                return "submerge"
+            if phase != 1:
+                return None
+            return "late" if sum(1 for _, spawn in waves if start <= spawn <= when) >= 2 else "early"
+    return None
+
+
+def side_defensive_slots(rows: list[dict], deaths: list[dict], spans, waves) -> tuple[collections.Counter,
+                                                                                    collections.Counter]:
+    """The side tanks' long defensives before phase 3 by `defensive_slot`, and each side tank death before
+    phase 3 by where that tank's last long defensive fell, `none` for none."""
+    casts = collections.Counter(defensive_slot(spans, waves, row["t"]) for row in long_defensive_rows(rows))
+    lost: collections.Counter = collections.Counter()
+    for death in deaths:
+        if death["side"] is None or defensive_slot(spans, waves, death["t"]) is None:
+            continue
+        before = long_defensives_before(rows, death["guid"], death["t"])
+        lost[defensive_slot(spans, waves, before[0][1]) if before else "none"] += 1
+    return casts, lost
+
+
+def slot_text(counts: collections.Counter) -> str:
+    return ", ".join(f"{slot} {counts[slot]}" for slot in DEFENSIVE_SLOTS if slot != "none" or counts[slot])
+
+
 def form_drops(trace: Trace) -> list[dict]:
     """Each TANK_FORMS aura a tank lost while he was up, phase 1 or 3, not to a death: the tank's OK act row
     nearest the removal, `parent` the other action a PREREQ row just before it ran it for, `back` when the form
@@ -9463,6 +9500,7 @@ def show_tanks(trace: Trace) -> None:
     show_side_tank_aoe(trace, samples)
 
     rows = defensive_rows(trace, samples)
+    deaths = tank_deaths(trace, samples)
     if not rows:
         print("  no tank defensive cast")
     else:
@@ -9484,6 +9522,10 @@ def show_tanks(trace: Trace) -> None:
               f" {DEFENSIVE_PCT:.0f}%+ health: {len(high)} of {len(long_rows)}"
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in high))
+        slots, lost = side_defensive_slots(rows, deaths, phase_spans(trace), wave_starts(trace, samples))
+        print("  those by where they fell, a phase 1 before its second wave (early) or from it (late), or a submerge: "
+              + slot_text(slots) + ";\n  each side tank death before phase 3 by where its last long defensive fell: "
+              + slot_text(lost))
         swarm_rows = swarm_long_defensive_rows(rows)
         swarm_high = [row for row in swarm_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
         print(f"  long defensives a side tank cast in phase 3 at {DEFENSIVE_PCT:.0f}%+ health:"
@@ -9529,7 +9571,6 @@ def show_tanks(trace: Trace) -> None:
         print(f"    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['phase']:5}"
               f" {TANK_FORMS[row['spell']]:16} {emerge_form_text(row)}")
 
-    deaths = tank_deaths(trace, samples)
     if not deaths:
         print("  no tank died")
         return
@@ -11162,8 +11203,9 @@ SECTIONS = (
      " the hits landed outside that contact, the standing front hits landed a swing and anub.backup rows, the"
      " main tank's Expose Weakness with the burrowers and his area casts before it, side tank area casts per surfaced phase and anub.saoe rows, its picks against its casts and"
      " the FAILED ones, each tank defensive cast with its stack and health after the last logged hit, a side"
-     " tank's and the main tank's long defensives outside phase 3 at half health or more, a side tank's in phase 3"
-     " too, the main tank's phase 3"
+     " tank's and the main tank's long defensives outside phase 3 at half health or more, a side tank's before"
+     " phase 3 by the early or late wave or the submerge and each side tank death then by its last, a side tank's"
+     " in phase 3 at half health or more, the main tank's phase 3"
      " defensives cast with another of its own still up and its health then, the vetoes of the main tank defensive keep, the swarm"
      " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each emerge with a tank out of its form, when it came"
