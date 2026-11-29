@@ -400,14 +400,10 @@ PILE_SIDES = ("heavier", "tied", "lighter", "alone", "off a pile")
 PHASE_3_RANGED_STANDBY_SPOTS = (("-15", (2019.18, -29.08, 327.154)), ("+15", (2015.72, -9.16, 327.155)),
                                 ("-30", (2016.95, -39.03, 327.678)), ("+30", (2010.26, -0.55, 327.291)))
 PHASE_3_RANGED_CRUSHER_CLEARANCE = 18.0
-# Phase 3 Heroism gate: this share of the living raid at its station, or standing still in reach of a
-# live target. Reach is spell distance past both combat reaches (player 1.5 plus the target's), or melee range.
-LUST_POSITION_SHARE = 0.8
-SPELL_DISTANCE = 28.5
-PLAYER_COMBAT_REACH = 1.5
-MELEE_REACH = 5.0
 COMBAT_REACH = {NPC_YOGG_SARON: 20.0, NPC_CRUSHER_TENTACLE: 8.0}
 SPELL_LUSTS = {32182: "Heroism", 2825: "Bloodlust"}
+LUST_AURA_LAG_MS = 1000
+LUST_BURN_LEAD_MS = 2000
 # An Immortal Guardian's 5 s channel, 10 and 25. A kick that lands inside the first 1.5 s keeps most of
 # its 166,650 heal off.
 SPELL_GUARDIAN_DRAIN_LIFE = (64159, 64160)
@@ -4230,21 +4226,16 @@ def ranged_station(crushers: list[tuple[float, float]]) -> tuple[str, tuple[floa
     return best
 
 
-def in_phase3_position(role: str, where: tuple[float, float, float], moving: bool,
-                       target: tuple[float, float, float, float] | None,
-                       ranged_spot: tuple[float, float, float] = PHASE_3_RANGED_SPOT) -> bool:
-    """The module's Heroism test for one raider: on the platform and inside its phase 3 station, or
-    standing still in reach of a live target given as (x, y, z, combat reach)."""
-    if where[2] < BRAIN_LEVEL_Z:
-        return False
-    spot = ranged_spot if role == "ranged" else PHASE_3_MELEE_SPOT
-    if math.dist(where[:2], spot[:2]) <= PHASE_3_STATION_RADIUS:
-        return True
-    if moving or not target:
-        return False
-    if role in ("ranged", "heal"):
-        return math.dist(where, target[:3]) - target[3] - PLAYER_COMBAT_REACH <= SPELL_DISTANCE
-    return math.dist(where, target[:3]) - target[3] <= MELEE_REACH
+def lust_reach(auras: list[dict], when: int, spell: int, roster: set) -> int:
+    """Roster members a lust cast at `when` reached: its aura applied on them up to a second later."""
+    return len({rec.get("d") for rec in auras
+                if rec.get("sp") == spell and not rec.get("r") and rec.get("d") in roster
+                and 0 <= rec["t"] - when <= LUST_AURA_LAG_MS})
+
+
+def phase3_lusts(trace: Trace, roster: set, start: int, stop: int) -> list[tuple[int, int, int]]:
+    return sorted((rec["t"], rec.get("s"), rec.get("sp")) for rec in trace.of("cast")
+                  if rec.get("sp") in SPELL_LUSTS and rec.get("s") in roster and start <= rec["t"] <= stop)
 
 
 def skull_tick_states(ticks: list[tuple[int, int]], rows: dict[int, list[list]]) -> collections.Counter:
@@ -5935,41 +5926,22 @@ def show_phase3(trace: Trace) -> None:
     print(f"  {clock(start)} -> {clock(stop)}, roster alive until {clock(alive_end)}, {len(deaths)} deaths,"
           f" first {first_death}")
 
-    # Heroism against the module's own gate for it, so a late one reads as either the gate or the cast.
-    placed_at = None
     first_station = None
-    for snap in snaps:
-        units = {row[0]: row for row in snap.get("u", [])}
-        crushers = [(row[1], row[2]) for guid, row in units.items()
-                    if trace.entries.get(guid) == NPC_CRUSHER_TENTACLE and row[5] > 0]
-        station, ranged_spot = ranged_station(crushers)
-        if first_station is None:
-            near = min((math.dist(PHASE_3_RANGED_SPOT[:2], crusher) for crusher in crushers), default=None)
-            first_station = station + (f" (a Crusher {near:.1f} yd from the ranged spot)" if near is not None
-                                       and station != "ranged spot" else "")
-        living = placed = 0
-        for guid, row in units.items():
-            if guid not in roster or row[5] <= 0 or len(row) <= 8:
-                continue
-            living += 1
-            aim = units.get(row[7])
-            target = ((aim[1], aim[2], aim[3], COMBAT_REACH.get(trace.entries.get(row[7]), 0.0))
-                      if aim and aim[5] > 0 else None)
-            placed += in_phase3_position(trace.role(guid), (row[1], row[2], row[3]), bool(row[8]), target,
-                                         ranged_spot)
-        if living and placed >= LUST_POSITION_SHARE * living:
-            placed_at = snap["t"]
-            break
-    ready = (f"{LUST_POSITION_SHARE:.0%} in position at +{(placed_at - start) / 1000:.1f} s" if placed_at
-             else f"never {LUST_POSITION_SHARE:.0%} in position")
-    lusts = sorted((rec["t"], rec.get("s"), rec.get("sp")) for rec in trace.of("cast")
-                   if rec.get("sp") in SPELL_LUSTS and rec.get("s") in roster and start <= rec["t"] <= stop)
-    if lusts:
-        when, caster, spell = lusts[0]
+    if snaps:
+        crushers = [(row[1], row[2]) for row in snaps[0].get("u", [])
+                    if trace.entries.get(row[0]) == NPC_CRUSHER_TENTACLE and row[5] > 0]
+        station, _ = ranged_station(crushers)
+        near = min((math.dist(PHASE_3_RANGED_SPOT[:2], crusher) for crusher in crushers), default=None)
+        first_station = station + (f" (a Crusher {near:.1f} yd from the ranged spot)" if near is not None
+                                   and station != "ranged spot" else "")
+    crossed = burn_crossing([(row[0], row[6]) for row in rows.get(yogg, []) if start <= row[0] <= stop])
+    line = f"{BURN_PCT:.0f}% at +{(crossed - start) / 1000:.1f} s" if crossed else f"never under {BURN_PCT:.0f}%"
+    lusts = phase3_lusts(trace, roster, start, stop)
+    for when, caster, spell in lusts:
         print(f"  lust               : {SPELL_LUSTS[spell]} by {trace.name(caster)} at +{(when - start) / 1000:.1f} s,"
-              f" {ready}")
-    else:
-        print(f"  lust               : none in phase 3, {ready}")
+              f" on {lust_reach(trace.of('aura'), when, spell, roster)}, Yogg {line}")
+    if not lusts:
+        print(f"  lust               : none in phase 3, Yogg {line}")
     lust_gate = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.lustready"))
     if lust_gate:
         print(f"    yogg.lustready   : {dict(lust_gate)}")
@@ -6759,6 +6731,10 @@ def burn_crossing(series: list[tuple[int, float]], pct: float = BURN_PCT) -> int
     return next((when for when, hp in series if hp < pct), None)
 
 
+def burn_lust(lusts: list[tuple[int, int, int]], crossed: int) -> tuple[int, int, int] | None:
+    return next((cast for cast in lusts if cast[0] >= crossed - LUST_BURN_LEAD_MS), None)
+
+
 def fall_rate(series: list[tuple[int, float]], start: int, stop: int) -> float | None:
     stamps = [when for when, _ in series]
     first = bisect.bisect_right(stamps, start)
@@ -6909,6 +6885,16 @@ def show_burn(trace: Trace) -> None:
           f" {rates[1]} after until the first tank death")
     print(f"  from {BURN_PCT:.0f}%           : tank deaths {', '.join(fell) or 'no tanks'};"
           f" roster alive until {(alive_end - crossed) / 1000:+.1f} s")
+    lusts = phase3_lusts(trace, roster, start, stop)
+    lust = burn_lust(lusts, crossed)
+    if lust:
+        when, caster, spell = lust
+        living = sum(1 for guid in roster if (row := row_before(rows.get(guid, []), when)) and row[6] > 0)
+        print(f"  lust               : {SPELL_LUSTS[spell]} by {trace.name(caster)} at {(when - crossed) / 1000:+.1f} s,"
+              f" on {lust_reach(trace.of('aura'), when, spell, roster)} of {living} living")
+    else:
+        last = f", the last at {(lusts[-1][0] - crossed) / 1000:+.1f} s" if lusts else " in phase 3"
+        print(f"  lust               : none from {BURN_PCT:.0f}%{last}")
 
     aims: collections.Counter = collections.Counter()
     for guid in roster:

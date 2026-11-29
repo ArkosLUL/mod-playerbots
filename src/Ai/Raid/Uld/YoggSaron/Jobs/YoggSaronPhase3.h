@@ -36,6 +36,7 @@ char const* YoggSaronPetAutocastOff(PlayerbotAI* botAI, Pet* pet);
 
 char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg);
 
+bool YoggSaronPhase3UnderBurnLine(PlayerbotAI* botAI);
 bool YoggSaronPhase3Burn(PlayerbotAI* botAI);
 
 bool YoggSaronGazeActive(PlayerbotAI* botAI);

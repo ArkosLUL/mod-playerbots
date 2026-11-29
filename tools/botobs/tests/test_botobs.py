@@ -1609,6 +1609,20 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.burn_crossing([(0, 30.0), (10000, 12.31)]))
         self.assertIsNone(yogg_saron.burn_crossing([]))
 
+    def test_burn_lust_is_the_first_cast_from_just_before_the_crossing(self):
+        lusts = [(20000, 7, 32182), (148500, 8, 2825), (151000, 7, 32182)]
+        self.assertEqual(yogg_saron.burn_lust(lusts, 150000), (148500, 8, 2825))
+        self.assertIsNone(yogg_saron.burn_lust(lusts[:1], 150000))
+        self.assertIsNone(yogg_saron.burn_lust([], 150000))
+
+    def test_lust_reach_counts_roster_auras_from_the_cast_within_a_second(self):
+        auras = [{"t": 1000, "d": 1, "sp": 32182}, {"t": 1000, "d": 1, "sp": 32182},
+                 {"t": 1900, "d": 2, "sp": 32182}, {"t": 2500, "d": 3, "sp": 32182},
+                 {"t": 1000, "d": 4, "sp": 2825}, {"t": 1000, "d": 5, "sp": 32182},
+                 {"t": 1200, "d": 6, "sp": 32182, "r": 1}, {"t": 900, "d": 6, "sp": 32182}]
+        self.assertEqual(yogg_saron.lust_reach(auras, 1000, 32182, {1, 2, 3, 4, 6}), 2)
+        self.assertEqual(yogg_saron.lust_reach([], 1000, 32182, {1}), 0)
+
     def test_fall_rate_reads_the_samples_at_or_before_each_end(self):
         series = [(0, 20.0), (10000, 18.0), (20000, 15.0), (40000, 11.0)]
         self.assertAlmostEqual(yogg_saron.fall_rate(series, 10000, 40000), 7.0 / 30.0)
@@ -2884,24 +2898,6 @@ class YoggPhases(unittest.TestCase):
     def test_guardian_power_splits_full_and_weakened(self):
         self.assertEqual(yogg_saron.guardian_power_shares([100.0, 95.0, 50.0, 9.9]), (0.5, 0.25))
         self.assertEqual(yogg_saron.guardian_power_shares([]), (0.0, 0.0))
-
-    def test_in_phase3_position_takes_the_station_or_a_target_in_reach(self):
-        melee_spot = yogg_saron.PHASE_3_MELEE_SPOT
-        ranged_spot = yogg_saron.PHASE_3_RANGED_SPOT
-        self.assertTrue(yogg_saron.in_phase3_position("melee", melee_spot, True, None))
-        self.assertTrue(yogg_saron.in_phase3_position("ranged", ranged_spot, False, None))
-        # below the platform never counts, even on the station's x and y
-        self.assertFalse(yogg_saron.in_phase3_position("melee", (melee_spot[0], melee_spot[1], 240.0), False, None))
-        # 60 yd off the station: in reach of a Crusher 30 yd away for ranged, not while walking, not for melee
-        away = (ranged_spot[0] + 60.0, ranged_spot[1], ranged_spot[2])
-        crusher = (away[0] + 30.0, away[1], away[2], 8.0)
-        self.assertTrue(yogg_saron.in_phase3_position("ranged", away, False, crusher))
-        self.assertFalse(yogg_saron.in_phase3_position("ranged", away, True, crusher))
-        self.assertFalse(yogg_saron.in_phase3_position("melee", away, False, crusher))
-        # a shifted ranged station counts, and the ranged spot then doesn't
-        standby = yogg_saron.PHASE_3_RANGED_STANDBY_SPOTS[2][1]
-        self.assertTrue(yogg_saron.in_phase3_position("ranged", standby, False, None, standby))
-        self.assertFalse(yogg_saron.in_phase3_position("ranged", ranged_spot, False, None, standby))
 
     def test_ranged_station_steps_off_a_live_crusher(self):
         self.assertEqual(yogg_saron.ranged_station([]), ("ranged spot", yogg_saron.PHASE_3_RANGED_SPOT))

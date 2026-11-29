@@ -32,7 +32,6 @@
 #include "Item.h"
 #include "LastMovementValue.h"
 #include "Map.h"
-#include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Pet.h"
 #include "Player.h"
@@ -303,6 +302,16 @@ char const* YoggSaronPhase3YoggDot(PlayerbotAI* botAI, Unit*& yogg)
     return nullptr;
 }
 
+bool YoggSaronPhase3UnderBurnLine(PlayerbotAI* botAI)
+{
+    if (!YoggSaronInPhase3(botAI))
+        return false;
+
+    Creature* boss = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+
+    return boss && boss->IsAlive() && boss->GetHealthPct() < ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT;
+}
+
 bool YoggSaronPhase3Burn(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -310,8 +319,7 @@ bool YoggSaronPhase3Burn(PlayerbotAI* botAI)
         YoggSaronOnBrainLevel(bot) || !YoggSaronInPhase3(botAI))
         return false;
 
-    Creature* boss = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
-    bool const burn = boss && boss->IsAlive() && boss->GetHealthPct() < ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT;
+    bool const burn = YoggSaronPhase3UnderBurnLine(botAI);
 
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "yogg.burn", burn ? "burn" : "guardians");
@@ -365,60 +373,13 @@ bool YoggSaronPhase3LustWanted(PlayerbotAI* botAI)
 
 bool YoggSaronPhase3LustReady(PlayerbotAI* botAI)
 {
-    if (!YoggSaronInPhase3(botAI))
+    if (!YoggSaronPhase3UnderBurnLine(botAI))
         return false;
 
-    Player* bot = botAI->GetBot();
-    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
-    uint32 const now = getMSTime();
-    uint32 const startMs = state && state->phase3StartMs ? state->phase3StartMs : now;
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(botAI->GetBot(), "yogg.lustready", "burn");
 
-    if (getMSTimeDiff(startMs, now) >= ULDUAR_YOGG_SARON_LUST_FALLBACK_MS)
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "yogg.lustready", "timeout");
-
-        return true;
-    }
-
-    Group* group = bot->GetGroup();
-    if (!group)
-        return true;
-
-    uint32 living = 0;
-    uint32 placed = 0;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!member || !member->IsAlive() || member->GetMap() != bot->GetMap())
-            continue;
-
-        ++living;
-        if (member->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
-            continue;
-
-        if (member->GetExactDist2d(YoggSaronPhaseThreeSpot(member)) <= ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS)
-        {
-            ++placed;
-            continue;
-        }
-
-        Unit* target = member->isMoving() ? nullptr : ObjectAccessor::GetUnit(*member, member->GetTarget());
-        if (!target || !target->IsAlive())
-            continue;
-
-        bool const inReach = PlayerbotAI::IsRanged(member)
-                                 ? member->GetDistance(target) <= sPlayerbotAIConfig.SpellDistance
-                                 : member->IsWithinMeleeRange(target);
-        if (inReach)
-            ++placed;
-    }
-
-    bool const ready = living && placed >= ULDUAR_YOGG_SARON_LUST_POSITION_SHARE * living;
-    if (ready && RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.lustready", "position");
-
-    return ready;
+    return true;
 }
 
 namespace
