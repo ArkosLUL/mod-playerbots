@@ -238,7 +238,7 @@ No ties, since a tie falls to insertion order:
 | EMERGENCY+5 | `anubarak on permafrost` → `anubarak leave permafrost` | no tank, unmarked, no dodge held, no grip duty but `kill`, within 7.5 yd of a patch | walks out ([non-tanks](#how-the-bots-play-it)) |
 | EMERGENCY+4 | `anubarak tank needs rescue` → `anubarak tank rescue` | heroic phase 3, a paladin or priest bot; the lowest tank in sight under 35% with no Pain Suppression or Guardian Spirit on it | the first it can cast of `lay on hands` (a full heal; the others only cut what lands), `pain suppression`, `guardian spirit`, over the class ones (`protect party member` waits for a tank at 10%: BT 5:54.5-5:55.7 Felesta under 35% with three ready). No Hand of Sacrifice: the swarm holds the paladin at 5-20%, and BW and BY's four killed their casters 2.5-7.6 s later, Holylight both times |
 | EMERGENCY+3.1 | `anubarak burrower casting submerge` → `anubarak stun burrower submerge` | a Submerge caster's stunner | a stun already in reach |
-| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | interrupt or stun; out of range, walks in first |
+| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | its area stun, else interrupt or stun; out of range, walks in first |
 | EMERGENCY+2 | `anubarak penetrating cold self save` → `anubarak penetrating cold self save` | `Swarm`, a non-healer bot carrying Penetrating Cold with a tick due and none of these up; or a bubble up | the first of Cloak of Shadows, Ice Block, Divine Shield, Anti-Magic Shell, Dispersion, Divine Protection, Shamanistic Rage, Barkskin (a tank: Anti-Magic Shell, Divine Protection, a side tank none RAID+6.5 keeps; Forbearance and Hypothermia checked, which `CanCastSpell`'s probe misses), `anub.coldself`; a bubble it cast cancelled within 3 s |
 | EMERGENCY+1 | `anubarak lust due` → `anubarak lust` | phase 3, `AnubarakLustOpen`, a living unmarked shaman bot, not Sated or Exhausted | `heroism` or `bloodlust` on itself, whatever it has selected, over the stand walks and swarm heals since it is instant and castable on the move: the class trigger wants the boss selected (BY +33 s, 18 s after the burst opened, the DPS shamans on burrowers and Elemena with nothing) |
 | RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
@@ -654,7 +654,8 @@ times a pull. While he is up an unmarked side tank with both its own burrowers (
 him only under the cap (ground areas first, the most threat):
 
 - round a point: death and decay at the pair's midpoint shifted 0-6 yd away from him, within 30 yd;
-- round the caster: consecration, blood boil, thunder clap, swipe (bear), holy wrath;
+- round the caster: consecration, blood boil, thunder clap, swipe (bear), holy wrath (normal only:
+  heroic keeps it for [Shadow Strike](#how-the-bots-play-it));
 - round its diseased target: pestilence;
 - bouncing chains, 3 targets, each jump to the closest to the last hit within the jump plus both
   reaches: hammer of the righteous (10 yd), avenger's shield (7.5; `SPELL_ATTR4_BOUNCY_CHAIN_MISSILES`);
@@ -1250,18 +1251,28 @@ keep theirs for wave 1. Otherwise each selectable burrower not on the usable bot
 to that tank and Steady Shots into it; a rogue Tricks that tank only while hitting that burrower and
 within 20 yd, since Tricks moves only the threat of what the rogue hits.
 
-**Shadow Strike** gets one interrupter per casting burrower, derived by the tick once per group per
-ms, since every burrower casts at once (25H's four a wave). Each goes to its victim if unmarked with an interrupt
-ready, else to the lowest-guid alive unmarked group member with one ready within 30 yd but a side
-tank or the pickup tank, which interrupt only as the victim; nobody holds two casts. The test pools'
-lowest guids are tanks, so before that exclusion they took most open casts: in window 54 they walked
+**Shadow Strike** gets its interrupters derived by the tick once per group per ms, since every
+burrower casts at once (25H's four a wave). **An area stun goes first** (guide: "use AoE stuns such
+as Shockwave or Holy Wrath"; `anub.areastun`): the casters on one victim go together to the victim,
+else to the lowest-guid alive unmarked group member within 30 yd but a side tank or the pickup tank,
+whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 90°) or Shadowfury (8 yd round
+the first caster, in range) reaches all of them from where it stands and no other burrower but the
+victim's. A stun also stops the burrower's swings, which resume after a kick: in window 81 a burrower
+landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun.
+**Heroic side tanks keep Holy Wrath and Shockwave for it while he is up** (`anubarak side tank area
+stun reserve` blocks the class `holy wrath`, `shockwave` and `shockwave on snare target`; their area
+threat skips holy wrath): window 81's tanks cast 262 Holy Wraths and 61 Shockwaves, 45 on a strike,
+and Holy Wrath's 30 s cooldown fits the 30.5 s cycle. Otherwise each caster goes to its victim if
+unmarked with an interrupt ready, else to such a member's area stun over what is left, else to the
+lowest-guid such member with one ready, side tanks and the pickup tank interrupting only as the
+victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
+they took most open casts: in window 54 they walked
 up to 28 yd to 78, 49 with burrowers in tow; 25 of those burrowers submerged to full off Permafrost
 within 20 s, some at 9-38%, and in the 11 phase 3s with one the walker died 18-35 s later under two
 to four burrowers. First castable of kick, pummel, shield bash, counterspell, wind shear, mind
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
 concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
-Silencing Shot or Spell Lock. The guide uses AoE stuns (Shockwave, Holy Wrath), warriors and
-paladins. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
+Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
 for a melee or self-range one (War Stomp, Shockwave, Holy Wrath).
 
 **Submerge duty** (user call, 2026-11-29): a burrower casting Submerge (67322) takes a duty on the same
@@ -1796,6 +1807,7 @@ personal burst is unrestricted.
 | `escort` | Heroic escort paladin: `walk`, `hold` (shadowing), `post` (at or to its post by the catch), `patch` (waiting by a boosted kiter's patch), `standby` (shadowing a kite with no other paladin's Hand), `none` |
 | `freedom` | `cast` while this paladin owes the kiter Hand of Freedom, `none` |
 | `interrupter` | `1` while the bot holds Shadow Strike duty, `0` once the cast ends |
+| `areastun` | That duty's area stun, `holy wrath`, `shockwave` or `shadowfury`; `0` for a kick or no duty |
 | `stunner` | `1` while the bot holds a burrower's Submerge duty, `0` once the cast ends |
 | `standin` | Heroic phase 2: the side the main tank holds for a dead or marked side tank, `-1` none. Per instance |
 | `sidemelee` | Heroic phase 2: `1` while the bot is one of its side's [side melee](#how-the-bots-play-it), `0` once it isn't |
@@ -1988,6 +2000,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 - `--subcasts`: each burrower Submerge cast (67322) by phase, under (its 68394 inside 2.5 s) or stopped,
   the duty's stuns cast at it inside its 2 s and the stun action's OK acts, the burrower lives the ones
   under took back, and who held `stunner`.
+- `--strikes`: each burrower Shadow Strike by phase, landed and killed by cast time; the first stop per
+  cast by its caster's role and kind (kick, stun, an area stun reaching it) with the burrower's landed
+  melee on a tank in the 4 s after; the tanks' Holy Wrath and Shockwave while he was up, on a strike or
+  not; who held `areastun`.
 - `--standin`: each `standin` span with how it ended (`emerge`, `released`, `main dead`), the most
   burrowers on the main tank and on the other side's tank, the main tank's lowest health and death inside
   or 10 s after; runs of 3+ burrowers on one side tank while he was down.

@@ -37,7 +37,8 @@ against the other side's patch, the spike's walk after a patch, the turn's Hands
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
 focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
 burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
-Mandibles stacks, gathered melee and scarab lives against the gather, and the shared fixture shows every
+Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
+by kind with an area stun and the tanks' Holy Wrath on a strike or not, and the shared fixture shows every
 section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
 test's cases that need no Hand.
 """
@@ -7654,6 +7655,96 @@ class SideMeleeInTheSubmerge(unittest.TestCase):
                       " away 3%, 1 walk(s), dealt 0.05M (burrower 64%, none 36%); side tank dead Bulwark 0:25.000\n",
                       text)
         self.assertIn("    P2    0:10.000  side 1  never held by its tank\n", text)
+
+
+STPAL, STDK, STSHAM = range(9601, 9604)
+STB1, STB2, STB3 = CREATURE | 2501, CREATURE | 2502, CREATURE | 2503
+SPELL_HOLY_WRATH = 48817
+SPELL_MIND_FREEZE = 47528
+
+
+def strike_snap(when: int) -> dict:
+    units = [[STPAL, 720.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [STDK, 770.0, 140.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [STSHAM, 745.0, 110.0, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+             [STB1, 723.0, 140.0, Z, 0.0, 90.0, 0.0, STPAL, 0, 0, 0, 0],
+             [STB2, 720.0, 143.0, Z, 0.0, 90.0, 0.0, STPAL, 0, 0, 0, 0],
+             [STB3, 773.0, 140.0, Z, 0.0, 90.0, 0.0, STDK, 0, 0, 0, 0]]
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def strike_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700300000, "map": ab.MAP_TOC, "inst": 21, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": STPAL, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": STDK, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": STSHAM, "n": "Elemena", "r": "heal", "c": 7, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"}
+          for guid in (STB1, STB2, STB3)),
+        {"t": 0, "e": "spell", "sp": SPELL_HOLY_WRATH, "n": "Holy Wrath"},
+        {"t": 0, "e": "spell", "sp": SPELL_MIND_FREEZE, "n": "Mind Freeze"},
+        {"t": 0, "e": "spell", "sp": ab.SPELL_SHADOW_STRIKE, "n": "Shadow Strike"},
+        note(0, STPAL, "anub.phase", 1),
+        note(40000, STPAL, "anub.phase", 2),
+        note(60000, STPAL, "anub.phase", 3),
+        note(10000, STPAL, ab.AREA_STUN_KEY, "holy wrath"),
+        note(10600, STPAL, ab.AREA_STUN_KEY, 0),
+        *({"t": 10000, "e": "cast", "s": guid, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 4000}
+          for guid in (STB1, STB2, STB3)),
+        {"t": 10500, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
+        cast(10600, STDK, SPELL_MIND_FREEZE, STB3),
+        dmg(11000, STB3, STDK, 0, 3000),
+        dmg(12000, STB3, STDK, 0, 3200),
+        dmg(12000, STB2, STPAL, 0, 0),
+        dmg(14600, STB1, STPAL, 0, 2500),
+        {"t": 30000, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
+        {"t": 50000, "e": "cast", "s": STPAL, "sp": SPELL_HOLY_WRATH},
+        {"t": 70000, "e": "cast", "s": STB3, "sp": ab.SPELL_SHADOW_STRIKE, "tgt": STSHAM, "ct": 1000},
+        dmg(71000, STB3, STSHAM, ab.SPELL_SHADOW_STRIKE, 40000),
+        {"t": 71050, "e": "death", "g": STSHAM, "killer": STB3, "x": 745.0, "y": 110.0, "z": Z,
+         "blow": [STB3, 40000]},
+        {"t": 75000, "e": "end", "out": "wipe"},
+    ]
+    records += [strike_snap(when) for when in range(0, 75000, 500)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class ShadowStrikeStops(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_21_anub-arak_1789700300.ndjson", strike_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_an_area_stun_stops_the_casts_it_reaches_and_a_kick_the_rest(self):
+        rows = ab.strike_stops(self.trace)
+        self.assertEqual([(row["guid"], row["phase"], row["ct"], row["landed"], row["killed"], row["stop"],
+                           row["after"], row["after_dmg"]) for row in rows],
+                         [(STB1, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 0, 0),
+                          (STB2, "P1", 4000, False, False, (STPAL, "Holy Wrath", "area"), 0, 0),
+                          (STB3, "P1", 4000, False, False, (STDK, "Mind Freeze", "kick"), 2, 6200),
+                          (STB3, "P3", 1000, True, True, None, 0, 0)])
+
+    def test_a_tank_area_stun_reads_on_a_strike_or_not_while_he_is_up(self):
+        self.assertEqual([(row["t"], row["phase"], row["strike"]) for row in ab.tank_area_stuns(self.trace)],
+                         [(10500, "P1", True), (30000, "P1", False)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_strikes(self.trace)
+        text = out.getvalue()
+        self.assertIn("    P1    3 cast, 0 landed, 0 killed; 4 s 3/0\n", text)
+        self.assertIn("    P3    1 cast, 1 landed, 1 killed; 1 s 1/1\n", text)
+        self.assertIn("    tank   area   2 stop(s), 0.00 hits, 0.0k a stop\n", text)
+        self.assertIn("    tank   kick   1 stop(s), 2.00 hits, 6.2k a stop\n", text)
+        self.assertIn("    unstopped 1\n", text)
+        self.assertIn("    Bulwark        Holy Wrath 1 on a strike, 1 other\n", text)
+        self.assertIn("  anub.areastun duties held: Bulwark holy wrath\n", text)
 
 
 if __name__ == "__main__":

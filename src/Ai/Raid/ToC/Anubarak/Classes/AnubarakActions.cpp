@@ -334,9 +334,13 @@ bool AnubarakAvoidSpikeAction::WalkToDodge(Position const& spot)
 
 bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
 {
-    Creature* caster = GetAnubarakShadowStrikeDuty(bot);
+    char const* areaStun = nullptr;
+    Creature* caster = GetAnubarakShadowStrikeDuty(bot, &areaStun);
     if (!caster)
         return false;
+
+    if (areaStun)
+        return botAI->CastSpell(areaStun, caster);
 
     char const* interrupt = AnubarakReadyInterrupt(bot, caster);
     if (!interrupt)
@@ -351,8 +355,9 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
 
 bool AnubarakStunSubmergeAction::Execute(Event /*event*/)
 {
-    Creature* caster = GetAnubarakSubmergeDuty(bot);
-    char const* stun = caster ? AnubarakReadyInterrupt(bot, caster) : nullptr;
+    char const* areaStun = nullptr;
+    Creature* caster = GetAnubarakSubmergeDuty(bot, &areaStun);
+    char const* stun = areaStun ? areaStun : caster ? AnubarakReadyInterrupt(bot, caster) : nullptr;
     return stun && botAI->CastSpell(stun, caster);
 }
 
