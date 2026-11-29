@@ -510,7 +510,12 @@ while it runs, are off the handler's lines: it taunts or damages a loose one onl
 by 7.5 yd, else first walks to a spot 12-20 yd from it whose line clears them by 8-9.5 yd (`side`), 12 yd off
 them, 8 yd off every hole, clear of meteors and out of his reach; with none (`blocked`) it leaves that one
 alone. Holding any with no spare hole to kite into, or gathering, it walks 14 yd off them once within 12
-(`clear`).
+(`clear`). Held ones fly straight at it too: one whose line to it passed 3-6 yd from a raid hole ate that
+hole, 21 of 38 lost in window 67 and 7 of 28 in window 68 (Big Bang 1's only one in uld26, a wipe), with the
+handler on `taunt`, `side`, `kept`, `gather` or a kite stage. So a low held one's line to it passing within
+7.5 yd of them first sends it, ahead of any taunt or kite, to the nearest spot 14 yd off them clearing every
+such line by 9.5 yd (`line`). Every such line to a `side` spot must clear them too, and so must a kite
+hole's stage and cross legs (for `behind`, the loose one's line to the far spot).
 
 **The swap tank not holding him is a second taunter** while the handler is a third tank: one diving on a
 healer ate the raid's last near hole before a cast (20 dead). In the 30 s before each Big Bang it taunts
@@ -799,7 +804,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Derived per bot, each inside the helper that derives it:** `algalon.tankheal`
   (`holder`/`offtank`/`self`/`range`/`full`, tank healers only), `algalon.hide`
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
-  to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`stage`/`wait`/`cross`/`parked`/`kept`/
+  to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
   (`pickup`/`tank`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`melee`/`buried`/`blocked`/`smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
@@ -875,7 +880,7 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
-  off, the eater's height, the handler's yards and `algalon.kite`.
+  off, the eater's height, the handler's yards and `algalon.kite`, and how many ate on the handler's own.
 - `--pairhole`, per phase 1 cast: each pair star latched since the last cast, its death (window, lead, yards
   from the tank slot, bots under the line, dead), the nearest hole to the tank slot, each tank's nearest hole
   and hit; then casts and tank hits by that hole's band (35 yd, 43 yd, beyond).

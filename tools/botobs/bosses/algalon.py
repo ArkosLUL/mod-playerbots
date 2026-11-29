@@ -348,7 +348,7 @@ STAR_BANG_MS = 60000
 PARKED_MS = 3000
 PARKED_HOLE_YD = 10.0
 EATEN_SLACK_MS = HOLE_MATCH_MS
-KITE_STAGES = frozenset(("taunt", "behind", "side", "clear", "stage", "wait", "cross", "parked", "hole"))
+KITE_STAGES = frozenset(("taunt", "behind", "side", "clear", "line", "stage", "wait", "cross", "parked", "hole"))
 SEGMENT_APPROACH_MS = 30000
 SEGMENT_CAST_MS = 19000
 BIG_BANG_FIRST_MS = 90000
@@ -4076,7 +4076,8 @@ def show_holes(trace: Trace) -> None:
               + ", ".join(f"{clock(a)}..{clock(b)}" for a, b in urgent))
     lost_raid = raid_holes_lost(trace)
     if lost_raid:
-        print(f"  raid holes a constellation closed, Big Bang due: {len(lost_raid)}")
+        own = sum(1 for row in lost_raid if row["handler"] and row["victim"] == row["handler"])
+        print(f"  raid holes a constellation closed, Big Bang due: {len(lost_raid)}, {own} by the handler's own")
     for row in lost_raid:
         victim = (f"on {who(trace, row['victim'])}" + (f" {row['victim_yd']:.1f} yd off" if row["victim_yd"] is not None
                                                         else "")) if row["victim"] else "on nobody"

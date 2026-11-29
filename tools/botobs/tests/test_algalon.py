@@ -478,8 +478,10 @@ class SyntheticPull(unittest.TestCase):
         self.assertAlmostEqual(row["victim_yd"], aegis, places=1)
         self.assertAlmostEqual(row["handler_yd"], aegis, places=1)
         self.assertAlmostEqual(row["height"], 417.3 - al.ROOM_CENTER[2], places=2)
+        shown = render(self.trace, "holes")
+        self.assertIn("raid holes a constellation closed, Big Bang due: 1, 1 by the handler's own", shown)
         self.assertIn(f"1:10.000 hole {row['hold']:.1f} yd from the hold spot, 2 up: eater on Aegis (tank)"
-                      f" {aegis:.1f} yd off", render(self.trace, "holes"))
+                      f" {aegis:.1f} yd off", shown)
 
     def test_one_that_drops_out_with_the_hole_and_comes_back_was_not_removed_through_it(self):
         row = {row["guid"]: row for row in al.constellation_rows(self.trace)}[DORMANT]

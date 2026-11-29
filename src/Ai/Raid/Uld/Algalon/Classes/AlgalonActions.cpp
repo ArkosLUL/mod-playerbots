@@ -393,9 +393,7 @@ bool AlgalonConstellationKiteAction::Execute(Event /*event*/)
     if (!constellation)
         return false;
 
-    if (GetAlgalonKeepSpot(bot, spot))
-        stage = "clear";
-    else if (!GetAlgalonKiteSpot(bot, constellation, spot, stage))
+    if (!GetAlgalonKeepSpot(bot, spot, stage) && !GetAlgalonKiteSpot(bot, constellation, spot, stage))
     {
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "algalon.kite", "nohole");

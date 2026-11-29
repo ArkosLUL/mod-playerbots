@@ -2190,3 +2190,58 @@ outside the tanks and 6/0/0 by tanks. Watch: a swap tank sent to a far own hole 
 **Not picked.** Tank deaths and the loose cascade (179 of 308; Q2 stands): uld20 lost a tank at 3:08 and four
 more before Big Bang 3, uld25 and uld26 theirs after Big Bang 3, uld12 from 5:40. Berserk (stuck): uld17 and uld23
 ran P1 318-324 s with 4-5 dead. Swap tanks on `noshelter` with no near hole (lead).
+
+## Round 31 (2026-11-29, window 67 build e2c25d67a: round 30)
+
+**Data.** `window67-algalon.md`; every w67 and w66 pull's `--caughtout`, `--deaths`, `--segments`, `--phases`,
+`--pairhole`; `--bigbang` on uld14-17, 26-28; `--stars` and `--holes` on uld17; per-cast timelines of the tanks'
+hide states, `algalon.shelter`, `algalon.ownhole` and hole positions on uld13 (Big Bang 2, 3), uld25 and uld9
+(Big Bang 3); `--caughtout` again with this round's own-hole marker.
+
+Deaths per pull: State's compositions table; totals in State's open failures.
+
+**Stop rules.** Not polished: kills A 7, B 6, C 4 of 10 (8-of-10-kills rule). Berserk stuck (r17, r21, r22); the
+under-star cast and after-hit failures stuck (r13, r20, r25, r26; Q9 spent on r28).
+
+**Did r30 cause the drop? In part.** Only Algalon's r30 touched his files between w66 and w67 (`git diff
+8b01793b7 e2c25d67a -- src`: the rest is ToC, Mimiron, Thorim, Yogg-Saron). Most of the 5 extra wipes involve no
+own hole: uld17 (the only hole eaten at cast − 5.5 s by the handler's constellation, 0 holes in Big Bang 1),
+uld16 (6 under-star explosions in Big Bang 2's cast, no own hole in it), uld27 (Big Bang 2, tanks 42-51 yd out, no
+own hole), uld15 (soaker killed by an under-star at cast + 2.6 s in Big Bang 3, Ascend), uld26 and uld14 (tank
+deaths before Big Bang 3's cast), and the Berserk wipes (uld11, 6, 24: P1 326-344 s). Those are the stuck failures
+(Berserk, cast star explosions 5/7 → 17/9 for Big Bang 2/3) swinging back after w66's good build. r30's own share:
+uld13 (a tank dead in Big Bang 3, then Berserk) and uld9 (a handler hit in Big Bang 3, tanks dead 18-30 s later).
+
+**Verdict on round 30: held on sharing, not on deaths, and it stranded tanks.** `--caughtout`: own holes 84 given,
+82 in by the hit; holes shared by chased bots 19 → 10, bots left out 2 → 2 (uld7 Big Bang 2: both tanks on one
+hole with a melee, no free hole); closed on bound bots by chased bots outside the tanks 2/1/0 → 3/2/1, by tanks
+6/0/0 → 6/0/0. Swap tanks or the handler on `noshelter` with a hole within 30 yd 6 → 17 (dead 1 → 4); 9 of them
+started in the tick another chased bot was given that very hole (5 hit, 2 dead: uld13 Uldhaz, uld25 Uldtam).
+
+**Picked: r30's bug** (failure 4, a tank-death source feeding failure 1). Evidence, uld13 Big Bang 3 (cast 4:57.073,
+hit 5:05.099): the pair hole 1980 (22 yd from the tank slot) was the only hole in reach of swap tank Uldhaz (24 yd,
+`hold`), Uldhaa (22 yd, `hold`) and the chased healer Uldhad (17 yd, latched 1980 at − 5.8 s). At − 5.1 s
+`algalon.ownhole` gave 1980 to Uldhad; in that tick Uldhaz went `noshelter`, Uldhaa at − 4.9 s (the next hole,
+1922, 37-39 yd); Uldhad's constellation closed 1980 at − 2.1 s; both tanks hit, Uldhaz dead. Same shape: uld25 Big
+Bang 3 (handler Uldtaz given hole 1986 at − 4.3 s, tank Uldtam 21 yd `noshelter`, dead), uld9 Big Bang 3 (healer
+Ulddac given 1602 at − 4.1 s, handler Ulddab 18 yd `noshelter`, hit). Root cause: `AssignOwnHoles`
+(`AlgalonHide.cpp:270`) counts non-chased hiders' picks as taken but sets chased bots' picks aside, then hands out
+the nearest bot-hole pair; a chased tank bound for the same hole loses it, and `ShelterHole` → `NearestShelter`
+(`AlgalonCommon.cpp:230`) adds 1000 yd to another bot's own hole, so the tank's pick becomes an out-of-reach hole and
+`AlgalonHideSlackMs` (`AlgalonHide.cpp:403`) returns `noshelter`. Q10's own wording ("no other hider is bound
+for") counts them.
+
+**Fix.** `AssignOwnHoles` keeps each chased candidate's pick (`ShelterHole` before any own hole) and refuses a hole
+any other chased candidate still without one is bound for. Two chased bots on one hole both wait last there (r29's
+path) unless one can take another free hole, after which the other may own the first. Bots only (a human counts as
+a hider at its nearest hole), 10 and 25 alike. Shared code: none. Reader: `--caughtout` marks a `noshelter` tank
+whose nearest hole was another bot's own hole by then (`(Uldhad's own)`) and totals them; test `CaughtOut`
+extended. Doc: `docs/raids/ulduar/algalon.md` "A hole of its own", `--caughtout`.
+
+**Next window should show.** `--caughtout`: "on noshelter beside another bot's own hole" 0 (w67 9, 5 hit, 2 dead);
+swap tanks or handler on `noshelter` with a hole within 30 yd back near 6 (w67 17); own holes still given where
+one is free (w67 84); holes shared by chased bots under 19 with at most 2 left out; holes closed on bound bots no
+worse than 3/2/1 outside the tanks and 6/0/0 by tanks.
+
+**Not picked.** Tank deaths and the loose cascade (342 of 536; Q2 stands). Berserk (stuck): 5 wipes. Cast star
+explosions (stuck). The handler's constellation eating the raid's only hole before Big Bang 1 (uld17, lead).
