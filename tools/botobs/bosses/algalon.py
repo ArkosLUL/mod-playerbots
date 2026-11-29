@@ -4184,9 +4184,6 @@ def window_time(windows: list[tuple[str, int, int]], low: int, high: int) -> col
 
 
 def leftover_rows(trace: Trace, since: int, start: int, windows, deaths: dict) -> tuple[int | None, list[dict]]:
-    """The next wave's rise between the last cast's end and this cast, and each star seen before that end
-    still up at the rise: its health then, its death row, and its `algalon.starwindow` time to its death or
-    the cast."""
     samples = samples_of(trace)
     seen = {star: found for star in guids_of_entry(trace, NPC_COLLAPSING_STAR) if (found := samples.seen(star))}
     rise = min((first for first, _ in seen.values() if since < first < start), default=None)
