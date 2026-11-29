@@ -300,7 +300,7 @@ YoggSaronNovaFeint YoggSaronNovaFeintFor(PlayerbotAI* botAI, uint32 needMs)
         return feint;
 
     Unit* victim = bot->GetVictim();
-    if (victim && botAI->CanCastSpell(feint.spellId, victim))
+    if (victim && bot->IsWithinMeleeRange(victim) && botAI->CanCastSpell(feint.spellId, victim))
     {
         feint.target = victim;
         return feint;
@@ -308,7 +308,7 @@ YoggSaronNovaFeint YoggSaronNovaFeintFor(PlayerbotAI* botAI, uint32 needMs)
 
     for (Creature* guardian : low)
     {
-        if (botAI->CanCastSpell(feint.spellId, guardian))
+        if (bot->IsWithinMeleeRange(guardian) && botAI->CanCastSpell(feint.spellId, guardian))
         {
             feint.target = guardian;
             break;

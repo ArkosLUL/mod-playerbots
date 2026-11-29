@@ -7315,7 +7315,9 @@ def show_novas(trace: Trace) -> None:
     if quiet:
         print(f"    a human pressed these and no bot did: {', '.join(quiet)}")
 
-    stacked = ladder_stacks({guid: rows for guid, rows in own.items() if guid not in trace.humans}, p1_end)
+    table_rows = set(NOVA_DEFENSIVE_AURAS.values())
+    stacked = ladder_stacks({guid: [row for row in rows if row[2] in table_rows]
+                             for guid, rows in own.items() if guid not in trace.humans}, p1_end)
     print(f"  ladder row put up over another still running on the same bot, in phase 1: {len(stacked)}")
     for when, guid, running, added in stacked[:8]:
         print(f"    {clock(when):>9}  {trace.name(guid):14} {added} over {running}")
