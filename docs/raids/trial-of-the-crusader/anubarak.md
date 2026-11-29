@@ -249,7 +249,7 @@ No ties, since a tie falls to insertion order:
 | RAID+5 | `anubarak ranged should seed permafrost` → `anubarak destroy frost sphere` | a sphere duty | attacks the sphere, out of reach walks in first |
 | RAID+4.5 | `anubarak hop escort` → `anubarak hop escort` | heroic, the escort paladin over 4 yd off its spot (`anub.escort` `walk`/`hold`) | walks there |
 | RAID+4.4 | `anubarak burrower lead` → `anubarak burrower lead` | a ranged DPS or healer bot a burrower is on, its side tank over 25 yd off ([lead](#how-the-bots-play-it)) | walks to 20 yd off the side tank, over the target pick: the side tank taunts only within 30 yd |
-| RAID+4.3 | `anubarak scarab kite` → `anubarak kite scarab` | every difficulty, a non-tank bot a selectable scarab within 15 yd is on, unmarked, not the escort, off sphere and grip duty, no dodge held, the scarab without Determination ([scarabs](#how-the-bots-play-it)) | walks a 10 yd step away from it (`anub.scarabkite` `walk`), over the target pick: every hit adds a minute of Acid-Drenched Mandibles |
+| RAID+4.3 | `anubarak scarab kite` → `anubarak kite scarab` | every difficulty, a non-tank bot a selectable scarab within 15 yd is on, unmarked, not the escort, off sphere and grip duty, no dodge held, the scarab without Determination, not gathered ([scarabs](#how-the-bots-play-it)) | walks a 10 yd step away from it (`anub.scarabkite` `walk`), over the target pick: every hit adds a minute of Acid-Drenched Mandibles |
 | RAID+4.2 | `anubarak cleave buff near burrower` → `anubarak drop cleave buff` | a melee DPS bot with Blade Flurry or Sweeping Strikes on and a burrower in melee reach at its area share ([burrower guard](#how-the-bots-play-it)) | cancels the buff, off the GCD, before the next swing carries it onto the burrower |
 | RAID+4 | `anubarak dps target` → `anubarak dps target` | DPS whose `GetAnubarakDpsTarget` pick isn't its current target or its pet's | attacks the pick, pet too |
 | RAID+3.8 | `anubarak melee burrower stand` → `anubarak melee burrower stand` | a melee DPS bot on a burrower near a patch, out of reach, within 8 yd of a patch (heroic phase 3 7.9) or 1.5 off its held stand | walks to its stand; under the target pick, so a new focus is taken before the walk to the old one's stand |
@@ -259,7 +259,7 @@ No ties, since a tie falls to insertion order:
 | RAID+1.5 | `anubarak side tank ready` → `anubarak side tank ready` | an unmarked side tank with nothing to take, not the pickup tank while he is up, not gathered, not the escort | attacks a scarab on itself, walks to its rim (else spot); `anubarak side tank follow hold` blocks follow for a side tank the whole pull (it traded 3 yd steps with follow every 1-2 s) |
 | RAID+1.2 | `anubarak redirect threat` → `anubarak redirect threat` | a hunter or rogue bot with a [redirect duty](#how-the-bots-play-it), its redirect ready or Misdirection's charges left | Misdirection or Tricks on the tank, then Steady Shot into the dump target |
 | RAID+1 | `anubarak engaged by main tank` → `anubarak main tank hold boss` | the pickup tank while he is up | steps out of Permafrost, else leads him in latched legs onto the anchor (round a patch in the way), or from 65 s onto the submerge spot |
-| RAID+0.5 | `anubarak raid gathers` → `anubarak gather` | heroic phase 2, not the kiter or a side tank with a burrower to hold or take, no dodge held | walks to its gather slot, round any patch; while the way there crosses the spike's path waits, stopping a walk (`wait`) |
+| RAID+0.5 | `anubarak raid gathers` → `anubarak gather` | heroic phase 2, not the kiter or a side tank with a burrower to hold or take, no dodge held | walks to its gather slot, round any patch; while the way there crosses the spike's path waits, stopping a walk (`wait`); a melee DPS bot on a scarab within 10 yd of R walks into its reach instead (`reach`) and stays there (`scarab`); a scarab's victim within 10 yd of R takes no walk (`stand`) |
 | RAID+0.45 | `anubarak healer stand` → `anubarak healer stand` | a healer bot while he is up, unmarked, no dodge held, off Permafrost, over 6 yd off its stand, no burrower on it (`lead`) | walks there, round any patch |
 | RAID+0.4 | `anubarak demonic circle due` → `anubarak demonic circle` | heroic, a warlock bot: before the pull, parked on its stand or not, circle missing, 2+ yd off the room centre or under 290 s, walked there first; while he is up, still, circle missing or under 100 s | Demonic Circle: Summon |
 | RAID-0.5 | `anubarak healing stream due` → `healing stream totem` | every difficulty, phase 3, a living unmarked shaman bot with neither its Healing Stream nor its Mana Tide Totem out | the class totem |
@@ -688,7 +688,7 @@ wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, a
 
 1. a player's skull on him, a burrower or a scarab, alive, in combat, selectable and attackable;
    never a sphere, which heroic has six of for the pull;
-2. heroic phase 2, a gathered melee bot: the nearest scarab within 10 yd;
+2. heroic phase 2, a gathered melee bot: the nearest scarab in its reach or within 10 yd of R;
 3. a melee bot: a burrower within 10 yd on a non-tank, any side, whose side has no usable side tank
    to taunt it back (`loose`; with one, BK and BN melee spent 14-35 s each on burrowers no tank held,
    the whole group after one on a healer, the side tank's taunt back in 0.4-0.9 s);
@@ -1064,11 +1064,14 @@ R, each on its slot 3 yd round it (`anub.gather`), walking once 6 yd off; the ma
 off R away from where he went down, the spike's summon 3.2 s in, and it picks up scarabs from there.
 The melee hit him to the submerge (user: the damage is vital) and walk once he is down. `anubarak gather hold` blocks `reach melee`, `reach
 spell`, `reach party member to heal`, `anubarak melee burrower stand`, set behind, flank, formation,
-follow, flee and charges meanwhile; the dodge, the scarab kite and the burrower lead still outrank it. A bot holding a dodge still
+follow, flee and charges meanwhile; the dodge and the burrower lead still outrank it. A bot holding a dodge still
 counts as gathered for that block, so no other walk takes it; only the gather walk waits. A
-gathered melee bot's pick is only a scarab or a loose burrower within 10 yd, else none (`anub.dps`
-`none`), so the ranged take the burrowers on the patches: its side's focus walked CC's melee 20 yd out and
-back every ~6 s (P2 1,322 yd), and the class flee stepped gathered casters off every scarab (CC 268 yd).
+gathered melee bot's pick is only a scarab (in its reach or within 10 yd of R) or a loose burrower
+within 10 yd, else none (`anub.dps` `none`), so the ranged take the burrowers on the patches: its
+side's focus walked CC's melee 20 yd out and back every ~6 s (P2 1,322 yd), and the class flee stepped
+gathered casters off every scarab (CC 268 yd). A gathered melee bot on a scarab within 10 yd of R walks
+to 1.5 yd inside its melee reach (`anub.gather` `reach`; never onto the spike's path or within 8.5 yd
+of a patch) and stays there off its slot (`scarab`); the scarab dead or off, it walks back.
 
 Kite and dodge break a channel that pins the feet (a pinned move is a no-op, and Impale does
 14-20k), and clear the last-move booking after 500 ms standing still: `MoveTo` refuses a repeat
@@ -1213,6 +1216,12 @@ else his tank, so the melee kill it on the way. With Determination (66092: +100%
 it outruns everyone, so the victim stands (`hold`). CA: Trueshot walking from 6:34 opened the gap 5.5
 → 9.3 yd and the hits stopped, stood from 6:41.5 and took stacks 4-6 by 6:47.3; dead 14.7 s into
 phase 3 to them (phase 3 Mandibles 110k; BY lost three to them +15-21 s).
+
+**Heroic phase 2 brings the scarab to the melee instead** (user call 2026-11-29; phase 1, phase 3 and
+normal kite): a gathered victim never kites; within 10 yd of R it stands (`stand`, and no gather
+walk), else the gather walk takes it to its slot (`gather`). The kite had dragged each scarab off the
+gathered melee, who hit only those in reach: windows 64-68 submerge stacks 10+ yd off R 330 → 1,040 a
+window, Mandibles 0.69 → 1.42M a pull, deaths 14 → 29.
 
 **Redirects go to the tanks that need the threat** (`GetAnubarakRedirect`). In the 2026-10-26 late
 wipes every Misdirection went to the main tank (most cast with the hunter on a burrower) and 12-19 of
@@ -1565,17 +1574,16 @@ personal burst is unrestricted.
   phase 1 in 9 of 30 P1b (up to 1.4M) and 3 of 28 P1c. The settle read in melee range took 0.3M more of wave 4 before the submerge
   (1.39 to 1.65-1.73M), and P1b fell from 21.7 to 19.8-20.6%. Left for the submerge (user call
   2026-11-28), the whole wave (3.0M) falls there to the ranged, gathered heroic melee taking only
-  scarabs within 10 yd; before that the wave's last burrower died a median 30 s into its submerge,
+  scarabs near R; before that the wave's last burrower died a median 30 s into its submerge,
   and some lived into the next phase 1 in 3 of 30 P1b and 11 of 29 P1c (2026-11-28 pools).
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
-- Heroic submerge scarabs off the gather live on: with the late wave there the ranged stay on burrowers,
-  and gathered melee hit only scarabs in their reach (`anubarak gather hold` blocks `reach melee`; 41%
-  of their scarab-target time out of it). The scarab kite steps away from its scarab, so one arriving
-  from the rim takes its victim off the gather; at the rim, with no step left, the gather walk takes it
-  back through the scarab (toc30 Tcrgai 8.4 → 1.4 yd in 0.8 s); a kite begun in reach gains 0.4 yd/s, a
-  hit every 2 s. 2026-11-28 to 29 windows 64-68 (`--scarabs`): submerge stacks 10+ yd off the gather
-  330 → 1,040, scarabs under a quarter of their life near it a median 16.2 → 24.4 s (a quarter to
-  three quarters 15.0-17.6), Mandibles 0.69 → 1.42M a pull, deaths 14 → 29.
+- Heroic submerge scarabs: with the late wave there the ranged stay on burrowers, so the gathered
+  melee kill them (`--scarabs`), and a victim standing at R takes the hits until they do. Before it
+  stood (windows 64-68): 41% of the melee's scarab-target time out of reach; the kite stepped away from
+  its scarab, so one arriving from the rim took its victim off the gather, and at the rim the gather
+  walk took it back through the scarab (toc30 Tcrgai 8.4 → 1.4 yd in 0.8 s); scarabs under a quarter of
+  their life near R lived a median 16.2 → 24.4 s (a quarter to three quarters 15.0-17.6). A kite begun
+  in reach gains 0.4 yd/s, a hit every 2 s.
 - With 4 healers (Z) a side tank holding a burrower goes uncovered while two follow the main tank.
 - A bear tank kiting in Cat Form has cat armour against scarabs, and a Feral Charge can land among bugs
   that turn on it.
@@ -1733,7 +1741,7 @@ personal burst is unrestricted.
 | `hands` | Bot kiter at the mark and each change of planned ending: every paladin bot as `guid:Hand cooldown s:yd to the kiter`, `none` |
 | `second` | Traces before 2026-10-29: heroic kiter `grant` (a second tank patch), `none` once the mark moves |
 | `lane`, `bridge` | Older traces: the heroic lane step (`flags:degrees`, `ring:<way>`/`ring:<exit>`) and a `patch+hand` kite's Hand (`hand`, `turn`, `ask`) |
-| `gather` | Heroic phase 2: `walk`, `hold`, `wait` (the way to the slot crosses the spike's path) |
+| `gather` | Heroic phase 2: `walk`, `hold`, `wait` (the way to the slot crosses the spike's path), `reach` (a melee bot walking into a scarab's reach), `scarab` (in it, off its slot), `stand` (a scarab's victim within 10 yd of R, off its slot) |
 | `hstand` | A healer bot's stand while he is up: `walk`, `hold`, `lead` (a burrower on it, its side tank's), `heal` (a tank under 50%), `none` |
 | `lead` | A ranged DPS or healer bot a burrower is on: `walk` (its side tank over 25 yd off), `wait`, `none` |
 | `hbehind` | Heroic healer bot from his 35% in a phase 1: `go` (to its stand behind the tank patches), `wait` (an earlier healer still walking, or a tank under 50%), `none` (no stand) |
@@ -1759,7 +1767,7 @@ personal burst is unrestricted.
 | `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
 | `push` | Written once per phase 1 by the bot whose read latched it: `on:<s needed>:<s left>`; then `drag:<s needed>:<s left>` once heroic's submerge drag leaves though it holds |
 | `kitespent` | Heroic: kite patches the spike took this submerge, written by the bot whose read saw one go |
-| `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `none` |
+| `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `stand` (gathered, within 10 yd of R), `gather` (gathered, farther), `none` |
 | `topup` | A warlock or mage bot from his 40% to `Swarm`: `tap`, `evocation`, `none` |
 | `judge` | Phase 3, at each Judgement of Light hand-over: `<name>:<mana%>` |
 
@@ -2067,8 +2075,9 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd
   was on it by `scarabkite` (CA Trueshot 5 moving, 4 standing, median 5.8 yd); while he is down the
   stacks by the victim's yards from the gather (the `anub.gather` holders' mean spot) and how it moved,
-  gathered melee seconds on a scarab target in and out of its 7.7 yd reach, and submerge scarabs' lives
-  by their share within 10 yd of the gather.
+  gathered melee seconds on a scarab target in and out of its 7.7 yd reach (`anub.gather` `hold`,
+  `reach` or `scarab`) and walking into it (`reach`), and submerge scarabs' lives by their share within
+  10 yd of the gather.
 - `--redirects`: each Misdirection and Tricks with caster, recipient, the caster's target and a
   burrower's target 1-8 s on.
 

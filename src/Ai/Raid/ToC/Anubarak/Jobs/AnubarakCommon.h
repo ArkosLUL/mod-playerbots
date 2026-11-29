@@ -107,6 +107,7 @@ inline constexpr float ANUBARAK_GATHER_ARRIVE = 6.0f;
 inline constexpr float ANUBARAK_GATHER_SPREAD = 3.0f;
 inline constexpr float ANUBARAK_HEALER_STAND_LEAVE = 6.0f;
 inline constexpr float ANUBARAK_GATHER_MELEE_SCARAB = 10.0f;
+inline constexpr float ANUBARAK_GATHER_SCARAB_REACH = 10.0f;
 inline constexpr float ANUBARAK_SPIKE_DANGER_RADIUS = 10.0f;
 inline constexpr float ANUBARAK_SPIKE_CLEARANCE = 13.0f;
 inline constexpr float ANUBARAK_SPIKE_LANE_HALF_WIDTH = 7.0f;

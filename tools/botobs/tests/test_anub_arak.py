@@ -7475,5 +7475,27 @@ class SubmergeScarabsAndTheGather(unittest.TestCase):
                       " 25-75% 1 (median 12.5 s)\n", text)
 
 
+class GatheredMeleeSteppingToAScarab(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        records = gather_scarab_pull() + [note(12000, GSMELEE, "anub.gather", "reach"),
+                                          note(15000, GSMELEE, "anub.gather", "scarab")]
+        cls.trace = write_trace(cls.folder.name, "649_22_anub-arak_1789700400.ndjson",
+                                sorted(records, key=lambda rec: rec.get("t", -10 ** 9)))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_reach_and_scarab_still_count_as_gathered(self):
+        reads = ab.submerge_scarab_reads(self.trace)
+        self.assertEqual(dict(reads["melee"]), {"in": 7500, "out": 5500, "reach": 3000})
+
+    def test_the_walk_into_reach_prints(self):
+        self.assertIn(", out of it 6, walking into it (anub.gather reach) 3\n",
+                      "\n".join(ab.submerge_scarab_text(ab.submerge_scarab_reads(self.trace))) + "\n")
+
+
 if __name__ == "__main__":
     unittest.main()

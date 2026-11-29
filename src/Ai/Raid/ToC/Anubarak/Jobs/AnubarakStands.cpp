@@ -45,6 +45,7 @@ constexpr float ANUBARAK_SCARAB_KITE_STEP = 10.0f;
 constexpr float ANUBARAK_SCARAB_MELEE_REACH = 7.7f;
 constexpr float ANUBARAK_SCARAB_KITE_SLACK = 0.5f;
 constexpr float ANUBARAK_SCARAB_KITE_BURROWER_CLEARANCE = 8.0f;
+constexpr float ANUBARAK_GATHER_SCARAB_STEP_MARGIN = 1.5f;
 constexpr int ANUBARAK_SCARAB_KITE_HEADINGS = 16;
 constexpr uint32 SPELL_SCARAB_DETERMINATION = 66092;
 
@@ -176,6 +177,23 @@ static bool ScarabKiteStep(Player* bot, AnubarakState const& state, Creature* sc
     }
 
     return found;
+}
+
+static Creature* ScarabOnBot(Player* bot, AnubarakState const& state)
+{
+    Creature* scarab = nullptr;
+    float gap = ANUBARAK_SCARAB_KITE_REACH;
+    for (Creature* candidate : ResolveAlive(bot, state.scarabs))
+    {
+        float const dist = bot->GetExactDist2d(candidate);
+        if (candidate->GetVictim() == bot && !candidate->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && dist <= gap)
+        {
+            scarab = candidate;
+            gap = dist;
+        }
+    }
+
+    return scarab;
 }
 
 static AnubarakState const* GatherState(Player* bot)
@@ -667,25 +685,12 @@ bool GetAnubarakScarabKite(PlayerbotAI* botAI, Position& out)
         return false;
 
     AnubarakState const* state = StateOf(botAI);
-    if (!state)
-        return false;
-
-    Creature* scarab = nullptr;
-    float gap = ANUBARAK_SCARAB_KITE_REACH;
-    for (Creature* candidate : ResolveAlive(bot, state->scarabs))
-    {
-        float const dist = bot->GetExactDist2d(candidate);
-        if (candidate->GetVictim() == bot && !candidate->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && dist <= gap)
-        {
-            scarab = candidate;
-            gap = dist;
-        }
-    }
-
+    Creature* scarab = state ? ScarabOnBot(bot, *state) : nullptr;
     if (!scarab)
         return false;
 
     AnubarakGripDuty grip;
+    Position gather;
     char const* verdict = "none";
     bool walk = false;
     if (bot->HasAura(SPELL_MARK) || IsAnubarakEscort(botAI) || GetAnubarakDutySphere(bot) ||
@@ -693,6 +698,8 @@ bool GetAnubarakScarabKite(PlayerbotAI* botAI, Position& out)
         verdict = "none";
     else if (scarab->HasAura(SPELL_SCARAB_DETERMINATION))
         verdict = "hold";
+    else if (AnubarakGathers(botAI) && GatherCentre(bot, *state, gather))
+        verdict = Dist2d(bot->GetPosition(), gather) <= ANUBARAK_GATHER_SCARAB_REACH ? "stand" : "gather";
     else
     {
         walk = ScarabKiteStep(bot, *state, scarab, out);
@@ -725,6 +732,54 @@ bool GetAnubarakGatherSpot(Player* bot, Position& out)
 }
 
 bool AnubarakGathers(PlayerbotAI* botAI) { return botAI && GatherState(botAI->GetBot()); }
+
+bool GetAnubarakGatherScarab(PlayerbotAI* botAI, AnubarakGatherScarab& out)
+{
+    out = AnubarakGatherScarab();
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AnubarakState const* state = bot && IsToCDpsBot(bot) && PlayerbotAI::IsMelee(bot) ? GatherState(bot) : nullptr;
+    Position gather;
+    if (!state || !GatherCentre(bot, *state, gather))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    Creature* scarab = target ? target->ToCreature() : nullptr;
+    if (!scarab || !scarab->IsAlive() || scarab->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_SWARM_SCARAB) ||
+        scarab->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+        Dist2d(scarab->GetPosition(), gather) > ANUBARAK_GATHER_SCARAB_REACH)
+        return false;
+
+    out.scarab = scarab;
+    if (bot->IsWithinMeleeRange(scarab))
+        return true;
+
+    Vec2 toward = Delta(scarab->GetPosition(), bot->GetPosition());
+    float const length = Length(toward);
+    toward = length > 0.1f ? Vec2{toward.x / length, toward.y / length} : Vec2{1.0f, 0.0f};
+    float const reach = std::max(bot->GetMeleeRange(scarab) - ANUBARAK_GATHER_SCARAB_STEP_MARGIN, 0.0f);
+    Position const to = ValidateFloorPoint(bot, Offset(scarab->GetPosition(), toward, std::min(reach, length)));
+    std::vector<Position> const patches = PatchPositions(bot, *state);
+    if (AnubarakSpikeDangerAt(bot, to) || !AnubarakWalkClearOfSpike(bot, to) ||
+        std::any_of(patches.begin(), patches.end(),
+                    [&to](Position const& patch) { return Dist2d(to, patch) < ANUBARAK_TANK_KEEPOUT; }))
+    {
+        out.scarab = nullptr;
+        return false;
+    }
+
+    out.walk = true;
+    out.to = to;
+    return true;
+}
+
+bool AnubarakScarabVictimStands(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    AnubarakState const* state = bot && !IsAnubarakTankPlayer(bot) ? GatherState(bot) : nullptr;
+    Position gather;
+    return state && GatherCentre(bot, *state, gather) &&
+           Dist2d(bot->GetPosition(), gather) <= ANUBARAK_GATHER_SCARAB_REACH && ScarabOnBot(bot, *state);
+}
 
 bool AnubarakHealerStandApplies(PlayerbotAI* botAI) { return botAI && HealerStandState(botAI->GetBot()); }
 
