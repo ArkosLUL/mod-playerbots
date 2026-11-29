@@ -1568,6 +1568,14 @@ personal burst is unrestricted.
   scarabs within 10 yd; before that the wave's last burrower died a median 30 s into its submerge,
   and some lived into the next phase 1 in 3 of 30 P1b and 11 of 29 P1c (2026-11-28 pools).
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
+- Heroic submerge scarabs off the gather live on: with the late wave there the ranged stay on burrowers,
+  and gathered melee hit only scarabs in their reach (`anubarak gather hold` blocks `reach melee`; 41%
+  of their scarab-target time out of it). The scarab kite steps away from its scarab, so one arriving
+  from the rim takes its victim off the gather; at the rim, with no step left, the gather walk takes it
+  back through the scarab (toc30 Tcrgai 8.4 → 1.4 yd in 0.8 s); a kite begun in reach gains 0.4 yd/s, a
+  hit every 2 s. 2026-11-28 to 29 windows 64-68 (`--scarabs`): submerge stacks 10+ yd off the gather
+  330 → 1,040, scarabs under a quarter of their life near it a median 16.2 → 24.4 s (a quarter to
+  three quarters 15.0-17.6), Mandibles 0.69 → 1.42M a pull, deaths 14 → 29.
 - With 4 healers (Z) a side tank holding a burrower goes uncovered while two follow the main tank.
 - A bear tank kiting in Cat Form has cat armour against scarabs, and a Feral Charge can land among bugs
   that turn on it.
@@ -2057,7 +2065,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd
-  was on it by `scarabkite` (CA Trueshot 5 moving, 4 standing, median 5.8 yd).
+  was on it by `scarabkite` (CA Trueshot 5 moving, 4 standing, median 5.8 yd); while he is down the
+  stacks by the victim's yards from the gather (the `anub.gather` holders' mean spot) and how it moved,
+  gathered melee seconds on a scarab target in and out of its 7.7 yd reach, and submerge scarabs' lives
+  by their share within 10 yd of the gather.
 - `--redirects`: each Misdirection and Tricks with caster, recipient, the caster's target and a
   burrower's target 1-8 s on.
 

@@ -1324,3 +1324,81 @@ burrower) also take a burrower's Submerge, the side tank holding it first?
 Recommended yes, every difficulty: each one caught keeps 0.2-0.6M of the raid's
 damage. It acts in phase 3 too, which Q9 left: say if it should stay out of the
 swarm.
+
+## Round 18 (build e2c25d67a, window 67, changed)
+
+**Data.** `window67-anub-arak.md` (30 valid pulls, r17's code). `--phases`,
+`--frenzy`, `--p1budget`, `--burrowers`, `--tanks` and the new `--subcasts`
+and `--standin` on all 30 and window 66's 30; `--scarabs` and `--healers` on
+toc28 and toc7. Scratch scans, folded into `--subcasts` and `--standin`: the
+Submerge casts and their outcome, 3+ burrowers on one side tank while he was
+down.
+
+**Deaths.** 937 in 30: burrower melee 637, his melee 111, Penetrating Cold 96,
+Leeching Swarm 36, Mandibles 22, Shadow Strike 15, Freezing Slash 11, Impale 9.
+Kill toc13 (A, 3). Wipes before phase 3: toc18 (C, 4:08, P2b), toc21 (C, 5:45,
+P1c); 27 in phase 3.
+
+**Stop rules.** Not polished (kills A 1, B 0, C 0). Not stuck: this round
+builds Q11 and Q12; side tanks lost before phase 3 is picked a second time.
+
+**Previous fix (r17).** Its target held in every composition: samples with a
+burrower on each side tank and the holds under 14 yd apart A 977 to 47, B 1,095
+to 8, C 1,897 to 89; one of each side's within 12 yd of the other's in them A 16
+to 8, B 39 to 1, C 143 to 38; past 14 yd 10 of 25,167 (5 of 20,663). Side tank
+deaths outside phase 3 A 9 to 5, B 17 to 7, C 11 to 17; tank deaths in the
+submerge with 2+ near one on it 9 of 12 (15 of 20). Kills fell 4 to 1 (trend 3, 3, 4, 1), one
+build. P1 and P1b flat, phase 3 at the same time. The new loss is P1c (first
+side tank deaths 6, was 1): with a w4 leftover in P1c and both side tanks alive
+5 of 8 pulls lost one there (window 66 0 of 6). The leftover is a w4 burrower
+that went under in P2b (toc24 #333 at 13% on its DK side tank 9 yd off, back
+4:53.5 as w5 landed 4:52.5); with five up one side holds three, its DK gripping
+the third (toc7 4:58.2, toc25 4:59.7, toc27 4:58.2), dead 4-16 s later (toc24
+444k taken, 390k healed in 12 s). In window 66 three such 3-on-one runs in P1c
+lived 12-22 s (toc13, toc22, toc9); why these died isn't traced (toc25, toc27
+took 8-9 heals in their last 12 s). toc28 and toc11's P1c side tanks died to
+Mandibles (214k and 112k scarab in 12 s; Tcream 37 stacks in P2b). None of it
+follows from the holds' spacing. Verdict: works, kept.
+
+**Picked: Q11 and Q12, the user's answers of 2026-11-29.** Side tanks lost in
+the submerge (2 picks) and the burrowers' self-submerges that seed the P1c
+third.
+
+- Four-in-one: `BurrowerOwners` (`AnubarakBurrowers.cpp`) gave a marked or dead
+  side tank's pair to the other side; window 66 toc7, toc26, toc5 lost it 3-6 s
+  later. 3+ on one side tank while he was down: window 67 8 runs in 7 pulls,
+  45.5 s (window 66 14 in 10, 159 s).
+- Self-submerge: the Shadow Strike rota never looked at 67322; kicks can't stop
+  it (`Spell::EffectInterruptCast` needs PreventionType silence, 67322 has 0, no
+  `SpellInfoCorrections` entry), stuns can (`Unit::SetStunned` calls `CastStop`;
+  -207 has no stun). Window 67: 147 casts, 137 under, 57.5 lives back.
+
+**Fix.** Q11: the tick latches `anub.standin` (heroic, `Submerged`, exactly
+one side tank dead or marked, the main tank alive, unmarked, a tank);
+`SideHolderGuid` makes the main tank that side's holder for `UsableSideTank`,
+`BurrowerOwners` and `GetAnubarakBurrowerTankSide`, so it runs the side tank
+pickup and hold on that side's hold. It ends at the emerge, the side tank
+usable again or the main tank lost; the main tank skips the gather while a
+selectable burrower is on it, so a hand-back happens at the hold. Q12:
+`ComputeStrikeDuties` takes Submerge casters too; `AnubarakReadyInterrupt`
+offers a Submerge caster only stuns in reach (`AnubarakSpellInReach`, moved
+from the actions' `InSpellReach`), and the new `anubarak burrower casting
+submerge` → `anubarak stun burrower submerge` at EMERGENCY+3.1 casts it, no
+walk; the Hand reserve blocks it like the Shadow Strike interrupt. A human
+main tank gets the side's job, and if it leaves the burrowers loose the
+5 s human grace hands them to the bot side tank. Both run at 10 and 25, the
+stand-in in heroic only, the stun in every difficulty. Reader `--subcasts`,
+`--standin`, tests. Boss doc: the Submerge claim corrected, stand-in, Submerge
+duty, known gaps, keys. No shared code. Review: the battle res pick
+(`GetAnubarakBattleResTarget`) skips the main tank while a burrower is on it,
+so B and C's bear stand-in doesn't shift out under its pair once no other
+druid has Rebirth.
+
+**Next window should show.** `--standin` spans in pulls with a side tank
+marked or dead while he is down, the other side tank's peak at 2 in them, the
+main tank alive through them and no main tank death within 10 s of an `emerge`
+end; 3+ burrowers on one side tank while he was down well under 8 runs; side
+tank deaths in the submerge under 12. `--subcasts` stunned casts in every
+phase, under-share below 137 of 147 and lives back below 57.5; fewer w4
+leftovers into P1c and P1c first side tank deaths under 6. P1 near 30%, P1b
+near 25%.
