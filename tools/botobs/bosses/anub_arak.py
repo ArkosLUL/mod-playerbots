@@ -491,7 +491,7 @@ READ_KEYS = ("toc.progress", "anub.phase", "anub.patch0", "anub.patch1", "anub.s
              "anub.gather", "anub.spot0", "anub.spot1", "anub.hstand", "anub.kitemove", "anub.kitepath",
              "anub.kitepred", "anub.relay", "anub.subspot", "anub.saoe", "anub.hbehind", "anub.swarmheal",
              "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura",
-             "anub.lateleft", "anub.standin", "anub.stunner")
+             "anub.lateleft", "anub.standin", "anub.stunner", "anub.sidemelee")
 SPOT_KEYS = ("anub.spot0", "anub.spot1")
 
 # Read from the source so a retune shows up here without a second edit.
@@ -632,6 +632,10 @@ SUBMERGE_STUNS = frozenset({"Hammer of Justice", "Holy Wrath", "Shockwave", "Con
 SUBMERGE_STUN_ACTION = "anubarak stun burrower submerge"
 STANDIN = "anub.standin"
 STANDIN_AFTER_MS = 10000
+SIDE_MELEE = "anub.sidemelee"
+SIDE_MELEE_PER_SIDE = 2
+SIDE_MELEE_ON_YD = 6.0
+SIDE_MELEE_GATHER_YD = 10.0
 # a kiter's move targets jumping FLIP_YD or more and back FLIP_COUNT times inside FLIP_MS: two walks
 # cancelling each other out
 FLIP_YD = 5.0
@@ -5602,6 +5606,144 @@ def show_standin(trace: Trace, samples: Samples | None = None) -> None:
                        for run in down) or "none"))
 
 
+def side_melee_bots(trace: Trace, duty, groups, side: int, start: int, stop: int, held: int) -> list[int]:
+    if duty:
+        return sorted(guid for guid, spans in duty.items()
+                      if any(value == "1" and begin < stop and end > start for value, begin, end in spans)
+                      and dside_at(groups, guid, held) == side)
+    melee = sorted(guid for guid in roster_guids(trace) if trace.role(guid) == "melee" and guid not in trace.humans)
+    return [guid for guid in melee if dside_at(groups, guid, held) == side][:SIDE_MELEE_PER_SIDE]
+
+
+def side_holder(sides, standin, main: int | None, side: int, when: int) -> int:
+    if main and held_at(standin, when) == str(side):
+        return main
+    return as_guid(held_at(sides[side], when))
+
+
+def side_burrowers_alive(samples: Samples, owners, burrowers: list[int], side: int, when: int) -> list[list]:
+    rows = (samples.recent(guid, when) for guid in burrowers if held_at(owners.get(guid, []), when) == str(side))
+    return [row for row in rows if row and row[5] > 0]
+
+
+def side_melee_reads(trace: Trace, samples: Samples, guid: int, window: list[int], side_alive, centre_at) -> dict:
+    out = {"ms": collections.Counter(), "walks": 0, "dealt": collections.Counter()}
+    state = None
+    for index, when in enumerate(window):
+        mine = samples.recent(guid, when)
+        if not mine or mine[5] <= 0:
+            continue
+        step = min(window[index + 1] - when, MAX_STEP_MS) if index + 1 < len(window) else 0
+        near = [dist2(mine[1:3], its[1:3]) for its in side_alive[when]]
+        centre = centre_at(when)
+        if near and min(near) <= SIDE_MELEE_ON_YD:
+            place = "on"
+        elif centre and dist2(mine[1:3], centre) <= SIDE_MELEE_GATHER_YD:
+            place = "gather"
+        else:
+            place = "away"
+        out["ms"][place] += step
+        if place != "away":
+            out["walks"] += state is not None and place != state
+            state = place
+        after = samples.recent(guid, window[index + 1]) if index + 1 < len(window) else None
+        if after and len(mine) > 11 and len(after) > 11 and after[11] > mine[11]:
+            out["dealt"][target_kind(trace, mine[7])] += after[11] - mine[11]
+    return out
+
+
+def side_melee_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    if not is_heroic(trace):
+        return []
+    samples = samples or Samples(trace)
+    end = pull_end(trace)
+    owners = holder_spans(trace, "anub.bside", end)
+    sides = side_spans(trace)
+    standin = latch_spans(trace, STANDIN, end)
+    main = main_tank(trace, samples)
+    groups = per_bot(trace, "anub.dside")
+    duty = holder_spans(trace, SIDE_MELEE, end)
+    holds = holder_spans(trace, "anub.gather", end)
+    submerged = submerged_spans(trace)
+    burrowers = sorted(guids_of_entry(trace, NPC_BURROWER))
+    deaths = combat_deaths(trace)
+    centres: dict[int, tuple[float, float] | None] = {}
+
+    def centre_at(when: int):
+        if when not in centres:
+            centres[when] = gather_centre(holds, samples, submerged, when)
+        return centres[when]
+
+    out = []
+    for start, stop, phase, label in phase_spans(trace):
+        if phase != 2:
+            continue
+        stamps = samples.stamps[bisect.bisect_left(samples.stamps, start):bisect.bisect_left(samples.stamps, stop)]
+        for side in (0, 1):
+            side_alive = {when: side_burrowers_alive(samples, owners, burrowers, side, when) for when in stamps}
+            held = last = None
+            for when in stamps:
+                if not side_alive[when]:
+                    continue
+                last = when
+                holder = side_holder(sides, standin, main, side, when)
+                if held is None and any(len(row) > 7 and row[7] == holder for row in side_alive[when]):
+                    held = when
+            if last is None:
+                continue
+            tanks = {as_guid(value) for value, begin, finish in sides[side] if begin < stop and finish > start}
+            if main and any(value == str(side) and begin < stop and finish > start for value, begin, finish in standin):
+                tanks.add(main)
+            row = {"label": label, "start": start, "side": side, "held": held, "last": last,
+                   "carried": len(side_alive[last]) if last == stamps[-1] else 0, "bots": [],
+                   "ms": collections.Counter(), "walks": 0, "dealt": collections.Counter(),
+                   "deaths": [(death["t"], death.get("g")) for death in deaths
+                              if start <= death["t"] < stop and death.get("g") in tanks]}
+            out.append(row)
+            if held is None:
+                continue
+            row["bots"] = side_melee_bots(trace, duty, groups, side, start, stop, held)
+            window = [when for when in stamps if held <= when <= last]
+            for guid in row["bots"]:
+                reads = side_melee_reads(trace, samples, guid, window, side_alive, centre_at)
+                row["ms"].update(reads["ms"])
+                row["walks"] += reads["walks"]
+                row["dealt"].update(reads["dealt"])
+    return out
+
+
+def side_melee_text(trace: Trace, row: dict) -> str:
+    head = f"    {row['label']:5} {clock(row['start'])}  side {row['side']}"
+    if row["held"] is None:
+        return head + "  never held by its tank"
+    fate = (f"{row['carried']} carried" if row["carried"]
+            else f"last dead +{(row['last'] - row['start']) / 1000:.1f} s")
+    total = sum(row["ms"].values())
+    places = ", ".join(f"{place} {row['ms'][place] * 100 / total:.0f}%" for place in ("on", "gather", "away")) \
+        if total else "no samples"
+    dealt = sum(row["dealt"].values())
+    kinds = ", ".join(f"{kind} {amount * 100 / dealt:.0f}%" for kind, amount in row["dealt"].most_common()) \
+        if dealt else ""
+    lost = "; side tank dead " + ", ".join(f"{trace.name(guid)} {clock(when)}" for when, guid in row["deaths"]) \
+        if row["deaths"] else ""
+    return (f"{head}  held +{(row['held'] - row['start']) / 1000:.1f} s, {fate};"
+            f" {', '.join(trace.name(guid) for guid in row['bots']) or 'no melee'}: {places}, {row['walks']} walk(s),"
+            f" dealt {dealt / 1e6:.2f}M" + (f" ({kinds})" if kinds else "") + lost)
+
+
+def show_side_melee(trace: Trace, samples: Samples | None = None) -> None:
+    print("\nSIDE MELEE")
+    rows = side_melee_rows(trace, samples)
+    source = SIDE_MELEE if any(notes(trace, SIDE_MELEE)) else f"the first {SIDE_MELEE_PER_SIDE} melee bots of anub.dside"
+    print("  heroic, per submerge and side with burrowers: its tank's first hold, the last one's death or those"
+          f" carried into\n  phase 1, and over the held span the duty melee ({source}): share within"
+          f" {SIDE_MELEE_ON_YD:.0f} yd of a side burrower,\n  at the gather ({SIDE_MELEE_GATHER_YD:.0f} yd) or"
+          " away, walks between the two, damage by target kind, and the side tank's deaths in the submerge:"
+          + ("" if rows else " none"))
+    for row in rows:
+        print(side_melee_text(trace, row))
+
+
 def burrower_side(samples: Samples, owned, guid: int, when: int) -> int | None:
     """A burrower's `anub.bside` owner at `when`, its first before that, else its exit's side."""
     changes = [(at, int(value)) for at, value in owned.get(guid, []) if value in ("0", "1")]
@@ -8922,6 +9064,11 @@ def long_defensive_rows(rows: list[dict]) -> list[dict]:
             if row["side"] is not None and row["spell"] in LONG_DEFENSIVES and row["phase"] != "P3"]
 
 
+def swarm_long_defensive_rows(rows: list[dict]) -> list[dict]:
+    return [row for row in rows
+            if row["side"] is not None and row["spell"] in LONG_DEFENSIVES and row["phase"] == "P3"]
+
+
 def main_long_defensive_rows(rows: list[dict], main: int | None) -> list[dict]:
     return [row for row in rows if main is not None and row["guid"] == main and row["side"] is None
             and row["spell"] in LONG_DEFENSIVES and row["phase"] != "P3"]
@@ -9337,6 +9484,12 @@ def show_tanks(trace: Trace) -> None:
               f" {DEFENSIVE_PCT:.0f}%+ health: {len(high)} of {len(long_rows)}"
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in high))
+        swarm_rows = swarm_long_defensive_rows(rows)
+        swarm_high = [row for row in swarm_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
+        print(f"  long defensives a side tank cast in phase 3 at {DEFENSIVE_PCT:.0f}%+ health:"
+              f" {len(swarm_high)} of {len(swarm_rows)}"
+              + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
+                        for row in swarm_high))
         main = main_tank(trace, samples)
         main_rows = main_long_defensive_rows(rows, main)
         main_high = [row for row in main_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
@@ -10957,6 +11110,10 @@ SECTIONS = (
     ("standin", "each anub.standin span, the main tank holding a marked or dead side tank's side while he was"
      " down: how it ended, the burrowers on the main tank and the other side's tank, the main tank's lowest health"
      " and death; 3 or more burrowers on one side tank while he was down", show_standin),
+    ("sidemelee", "heroic, per submerge and side: its tank's first hold, the last burrower's death or those"
+     " carried, the anub.sidemelee bots (older traces: the first two melee of the anub.dside group) on a side"
+     " burrower, at the gather or away, their walks between the two and damage by target kind, and the side"
+     " tank's deaths there", show_side_melee),
     ("dps", "per phase and DPS role: target kind share, moving share, yards walked by move order, damage by"
      " target kind; his health lost per phase 1, flagged under 20 percent; anub.push with the submerge drag after"
      " it; anub.dps rows per role; each anub.dside group per wave and melee walks across the midline between the"
@@ -11005,7 +11162,8 @@ SECTIONS = (
      " the hits landed outside that contact, the standing front hits landed a swing and anub.backup rows, the"
      " main tank's Expose Weakness with the burrowers and his area casts before it, side tank area casts per surfaced phase and anub.saoe rows, its picks against its casts and"
      " the FAILED ones, each tank defensive cast with its stack and health after the last logged hit, a side"
-     " tank's and the main tank's long defensives outside phase 3 at half health or more, the main tank's phase 3"
+     " tank's and the main tank's long defensives outside phase 3 at half health or more, a side tank's in phase 3"
+     " too, the main tank's phase 3"
      " defensives cast with another of its own still up and its health then, the vetoes of the main tank defensive keep, the swarm"
      " tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each emerge with a tank out of its form, when it came"

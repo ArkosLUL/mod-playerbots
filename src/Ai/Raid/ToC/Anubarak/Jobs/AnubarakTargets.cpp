@@ -262,6 +262,22 @@ Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
 }
 }
 
+Creature* AnubarakSideMeleeFocus(Player* bot)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state || state->phaseValue != AnubarakPhase::Submerged || !state->sideMelee.count(bot->GetGUID()) ||
+        bot->HasAura(SPELL_MARK))
+        return nullptr;
+
+    int8 const side = DpsSideOf(bot, *state);
+    Creature* focus = side >= 0 ? FocusOf(bot, *state, static_cast<uint8>(side)) : nullptr;
+    if (!focus || !focus->IsAlive() || focus->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+        !MeleeReachesBurrower(bot, *state, focus) || AnubarakBurrowerThreatCapped(bot, focus))
+        return nullptr;
+
+    return focus;
+}
+
 Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
@@ -306,6 +322,13 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     if (melee)
         if (Creature* loose = LooseBurrowerNear(bot, *state))
             return NoteDpsPick(bot, loose, "loose");
+
+    if (melee && !gathered)
+        if (Creature* sideFocus = AnubarakSideMeleeFocus(bot))
+        {
+            RaidObs::NoteDerived(bot, "anub.gather", "side");
+            return NoteDpsPick(bot, sideFocus, "side");
+        }
 
     if (gathered)
         return NoteDpsPick(bot, nullptr, "none");

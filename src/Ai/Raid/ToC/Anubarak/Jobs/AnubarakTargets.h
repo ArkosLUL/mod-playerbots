@@ -12,6 +12,7 @@
 namespace ToCAnubarak
 {
 Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI);
+Creature* AnubarakSideMeleeFocus(Player* bot);
 
 bool GetAnubarakMeleeBurrowerStand(Player* bot, Creature* burrower, Position& out);
 bool AnubarakMeleeBurrowerStandApplies(PlayerbotAI* botAI);

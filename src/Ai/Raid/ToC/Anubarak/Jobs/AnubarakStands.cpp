@@ -21,6 +21,7 @@
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakTanks.h"
+#include "AnubarakTargets.h"
 #include "Creature.h"
 #include "EncounterHelpers.h"
 #include "ObjectAccessor.h"
@@ -206,6 +207,9 @@ static AnubarakState const* GatherState(Player* bot)
         return nullptr;
 
     if (bot->GetGUID() == state->mainTank && BurrowerOn(bot, *state, state->mainTank))
+        return nullptr;
+
+    if (AnubarakSideMeleeFocus(bot) && !ScarabOnBot(bot, *state))
         return nullptr;
 
     return state;

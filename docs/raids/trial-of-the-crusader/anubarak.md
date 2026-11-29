@@ -245,7 +245,7 @@ No ties, since a tie falls to insertion order:
 | RAID+7.5 | `anubarak kite cat drop` → `anubarak kite cat drop` | a tank (by strategy: a cat DPS with Thick Hide reads as a tank by spec), healer or ranged DPS druid bot in Cat Form, not [held there](#the-kite-planner) | drops the form, past caster form's mana gate; off the GCD, so ahead of the battle res and every heal that won't cast from Cat Form |
 | RAID+7 | `anubarak side tank dead` → `anubarak battle res side tank` | the lowest-guid bot druid with Rebirth known and off cooldown (`CanCastSpell` says no in cat or bear form, which the action leaves first), a tank only when no other can, never the pickup tank while he is up or a burrower is on it; a dead side tank's corpse with no self-res pending, else the lowest-guid dead healer bot's (BS: Tree died at 2:14 and stayed dead), so one spent on a healer isn't there for a later side tank | caster form, walks to 26 yd, Rebirth |
 | RAID+6.8 | `anubarak main tank bear form` → `anubarak main tank bear form` | the druid main tank bot, alive and unmarked, out of Bear and Dire Bear Form, no battle res of its own due ([bear form](#how-the-bots-play-it)) | `dire bear form`, else `bear form`, over the hold walk, which outranks the class form node (28) |
-| RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, until `Swarm`, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling |
+| RAID+6.5 | `anubarak side tank needs defensive` → `anubarak side tank defensive` | a side tank at Expose Weakness 5+ (67721 remapped: 25-man carries 67847) or under 50%, a physical defensive ready (any in `Swarm`), not one kept | `NextTankDefensive` on self, physical only outside `Swarm`: burrowers melee, so no Anti-Magic Shell (Felesta cast it 5× against them, 2026-10-26), but the swarm was 99k of Felesta's last 117k (CK). **Kept** (`anub.defensive` `kept`): heroic, a pick with a 120 s+ cooldown while the tank is at 50%+ (Icebound Fortitude, Divine Protection, Survival Instincts, Frenzied Regeneration, Last Stand, Shield Wall; not Vampiric Blood, Barkskin). From his 50% (user call, 2026-11-04): CJ and CK Felesta spent Icebound Fortitude at his 42.9% and 36.0% at 86-100% and died in phase 3 with it down. From the pull (2026-11-25 test pools): 67 of 85 went at 50%+, mostly on a phase 1's first wave, and all 12 first side tank deaths came with every one still cooling, 11 on a phase 1's second wave. With the keep 4 of 79 went at 50%+, no side tank died with one kept, and the first deaths moved to the first wave after a submerge, the ones spent under 50% on the wave before still cooling. Through `Swarm` too (user call, 2026-11-29): kept only to it, window 70's side tanks spent 25 of 55 there at 50%+, 17 under the first wave, and 20 of 53 first phase 3 side tank deaths came after one |
 | RAID+6 | `anubarak leeching swarm on tank` → `anubarak tank defensive` | his victim in `Swarm`, a defensive ready | `NextTankDefensive` on self, one at a time: `anubarak swarm tank defensive chain` blocks the pickup tank's class nodes of the [kept](#how-the-bots-play-it) 120 s+ buttons at 50%+ health while one of its own runs (window 52: Shield Wall on Last Stand 5 s into phase 3, both gone by +20 s, dead at +36 s) |
 | RAID+5.5 | `anubarak grip frost sphere` → `anubarak grip frost sphere` | a DK with a grip duty | `walk` to its stand, stops and `cast`s Death Grip on the duty sphere, `kill`s it once landed |
 | RAID+5 | `anubarak ranged should seed permafrost` → `anubarak destroy frost sphere` | a sphere duty | attacks the sphere, out of reach walks in first |
@@ -254,7 +254,7 @@ No ties, since a tie falls to insertion order:
 | RAID+4.3 | `anubarak scarab kite` → `anubarak kite scarab` | every difficulty, a non-tank bot a selectable scarab within 15 yd is on, unmarked, not the escort, off sphere and grip duty, no dodge held, the scarab without Determination, not gathered ([scarabs](#how-the-bots-play-it)) | walks a 10 yd step away from it (`anub.scarabkite` `walk`), over the target pick: every hit adds a minute of Acid-Drenched Mandibles |
 | RAID+4.2 | `anubarak cleave buff near burrower` → `anubarak drop cleave buff` | a melee DPS bot with Blade Flurry or Sweeping Strikes on and a burrower in melee reach at its area share ([burrower guard](#how-the-bots-play-it)) | cancels the buff, off the GCD, before the next swing carries it onto the burrower |
 | RAID+4 | `anubarak dps target` → `anubarak dps target` | DPS whose `GetAnubarakDpsTarget` pick isn't its current target or its pet's | attacks the pick, pet too |
-| RAID+3.8 | `anubarak melee burrower stand` → `anubarak melee burrower stand` | a melee DPS bot on a burrower near a patch, out of reach, within 8 yd of a patch (heroic phase 3 7.9) or 1.5 off its held stand | walks to its stand; under the target pick, so a new focus is taken before the walk to the old one's stand |
+| RAID+3.8 | `anubarak melee burrower stand` → `anubarak melee burrower stand` | a melee DPS bot on a burrower near a patch, out of reach, within 8 yd of a patch (heroic phase 3 7.9) or 1.5 off its held stand, not dodge-held | walks to its stand, waiting (a walk in flight stopped) while the way crosses the spike's track; under the target pick, so a new focus is taken before the walk to the old one's stand |
 | RAID+3 | `anubarak burrower needs assist tank` → `anubarak assist tank hold burrower` | a side tank with a burrower to take, not the pickup tank while he is up | picks up, holds it from its rim |
 | RAID+2.5 | `anubarak side tank area threat` → `anubarak side tank area threat` | an unmarked side tank while he is up, a spell passing the [area hit test](#how-the-bots-play-it) | casts it |
 | RAID+2 | `anubarak scarab on raid` → `anubarak tank pick up scarab` | the pickup tank while he is down; an unmarked side tank, not the escort, with no burrower to take and no wave due within 8 s, while he is up (heroic also down); a scarab within 30 yd on a non-tank: heroic side tanks only one on a healer, heroic phase 2's pickup tank only one on itself | taunt (not one on itself), attack |
@@ -1061,8 +1061,8 @@ paladin from 2.5 s before the catch, since a
 GCD or cast under way when the Hand comes due delays it past the catch: P 1:22 Power's, claimed +24.1, went
 out at +25.2. The Hand goes through `anubarak protect kiter`, which no Spell family block covers.
 
-**Heroic phase 2 gathers** everyone but the kiter and a side tank with a burrower to hold or take at
-R, each on its slot 3 yd round it (`anub.gather`), walking once 6 yd off; the main tank's slot is 6 yd
+**Heroic phase 2 gathers** everyone but the kiter, a side tank with a burrower to hold or take and a
+side melee bot (below) at R, each on its slot 3 yd round it (`anub.gather`), walking once 6 yd off; the main tank's slot is 6 yd
 off R away from where he went down, the spike's summon 3.2 s in, and it picks up scarabs from there.
 The melee hit him to the submerge (user: the damage is vital) and walk once he is down. `anubarak gather hold` blocks `reach melee`, `reach
 spell`, `reach party member to heal`, `anubarak melee burrower stand`, set behind, flank, formation,
@@ -1074,6 +1074,16 @@ side's focus walked CC's melee 20 yd out and back every ~6 s (P2 1,322 yd), and 
 gathered casters off every scarab (CC 268 yd). A gathered melee bot on a scarab within 10 yd of R walks
 to 1.5 yd inside its melee reach (`anub.gather` `reach`; never onto the spike's path or within 8.5 yd
 of a patch) and stays there off its slot (`scarab`); the scarab dead or off, it walks back.
+
+**Side melee** (heroic phase 2, user call 2026-11-29; `anub.sidemelee`): a side latches once its holder
+(its side tank, or the main tank standing in) holds one of its burrowers, until it has none, mostly
+phase 1's late wave. The first two living melee bots by guid of its `anub.dside` group, unmarked, then
+leave R for its focus, given a [stand](#how-the-bots-play-it) and no [cap](#how-the-bots-play-it) on it
+(`anub.dps` `side`, `anub.gather` `side`); without one, or with a scarab on the bot within 15 yd, the bot
+gathers, so a victim still walks to R. The rest keep the scarabs. Before it (window 70) those melee spent
+1-3% of the held span within 6 yd of a side burrower and 85-91% of their damage on scarabs, the late
+wave's last burrower died a median 39-43 s into its submerge, 10 lived into the next phase 1 and 9 side
+tank deaths came in submerges (`--sidemelee`).
 
 Kite and dodge break a channel that pins the feet (a pinned move is a no-op, and Impale does
 14-20k), and clear the last-move booking after 500 ms standing still: `MoveTo` refuses a repeat
@@ -1262,7 +1272,7 @@ them under, giving back 57.5 burrower lives, 38.3 in phase 3 (`--subcasts`).
 **Phase 3.** The main tank chains `NextTankDefensive`. It needs its 120 s+ buttons there (Last Stand,
 Shield Wall, Divine Protection, Frenzied Regeneration, Survival Instincts, Icebound Fortitude), so in
 heroic `anubarak main tank defensive keep` blocks the pickup tank's class nodes of those from the pull
-to `Swarm` at 50%+ health, as side tanks keep theirs. In window 52 the class nodes spent them in phase 1
+to `Swarm` at 50%+ health, as side tanks keep theirs (theirs through `Swarm` too). In window 52 the class nodes spent them in phase 1
 (bears' Frenzied Regeneration at 96-100% just before a submerge, A's warrior Shield Wall at 71-100%),
 and the main tank died first in 5 of 9 phase 3s, 31-72 s in, once its chain ran dry; CT and CU's bear
 spent only Barkskin before phase 3. Leeching Swarm heals him by what lands, after
@@ -1575,8 +1585,8 @@ personal burst is unrestricted.
   rest (0.5-3.0M) on the old core, most of it (1.3-2.4M) on the new, where some lives into the next
   phase 1 in 9 of 30 P1b (up to 1.4M) and 3 of 28 P1c. The settle read in melee range took 0.3M more of wave 4 before the submerge
   (1.39 to 1.65-1.73M), and P1b fell from 21.7 to 19.8-20.6%. Left for the submerge (user call
-  2026-11-28), the whole wave (3.0M) falls there to the ranged, gathered heroic melee taking only
-  scarabs near R; before that the wave's last burrower died a median 30 s into its submerge,
+  2026-11-28), the whole wave (3.0M) falls there to the ranged and the side melee, the other gathered
+  heroic melee taking only scarabs near R; before that the wave's last burrower died a median 30 s into its submerge,
   and some lived into the next phase 1 in 3 of 30 P1b and 11 of 29 P1c (2026-11-28 pools).
 - Scarabs on a lone kiter, and a hunter opening on a kite sphere with Hunter's Mark, are unhandled.
 - Heroic submerge scarabs: with the late wave there the ranged stay on burrowers, so the gathered
@@ -1733,7 +1743,7 @@ personal burst is unrestricted.
 | `backup` | A side tank's hold walk: `back` (backing up), `fore`, `none` (no burrower on it within 8 yd), `frost` (one on it off Permafrost) |
 | `saoe` | A side tank's area threat: the spell, else `cap` (it would hit him over the cap), `other` (the other side's burrowers), `none` |
 | `leave` | `walk` while a non-tank steps out of Permafrost, `none` |
-| `mstand` | `walk` while a melee bot walks to its burrower stand, `none` |
+| `mstand` | `walk` while a melee bot walks to its burrower stand, `wait` (the way crosses the spike's track), `none` |
 | `kitestage` | Heroic kiter: `run`, `boost:<spell>` (Nitro Boosts as 55004), `immune`, `patch`, `none` |
 | `kiteplan` | Bot kiter's planned ending: `patch`, `patch+hand`, `hand`, `own`, `none`; can change within a mark |
 | `kitemove` | Bot kiter's patch move: `in`, `edge0` (patch on its left), `edge1`, `none` |
@@ -1743,7 +1753,7 @@ personal burst is unrestricted.
 | `hands` | Bot kiter at the mark and each change of planned ending: every paladin bot as `guid:Hand cooldown s:yd to the kiter`, `none` |
 | `second` | Traces before 2026-10-29: heroic kiter `grant` (a second tank patch), `none` once the mark moves |
 | `lane`, `bridge` | Older traces: the heroic lane step (`flags:degrees`, `ring:<way>`/`ring:<exit>`) and a `patch+hand` kite's Hand (`hand`, `turn`, `ask`) |
-| `gather` | Heroic phase 2: `walk`, `hold`, `wait` (the way to the slot crosses the spike's path), `reach` (a melee bot walking into a scarab's reach), `scarab` (in it, off its slot), `stand` (a scarab's victim within 10 yd of R, off its slot) |
+| `gather` | Heroic phase 2: `walk`, `hold`, `wait` (the way to the slot crosses the spike's path), `reach` (a melee bot walking into a scarab's reach), `scarab` (in it, off its slot), `stand` (a scarab's victim within 10 yd of R, off its slot), `side` (a side melee bot off to its focus) |
 | `hstand` | A healer bot's stand while he is up: `walk`, `hold`, `lead` (a burrower on it, its side tank's), `heal` (a tank under 50%), `none` |
 | `lead` | A ranged DPS or healer bot a burrower is on: `walk` (its side tank over 25 yd off), `wait`, `none` |
 | `hbehind` | Heroic healer bot from his 35% in a phase 1: `go` (to its stand behind the tank patches), `wait` (an earlier healer still walking, or a tank under 50%), `none` (no stand) |
@@ -1756,6 +1766,7 @@ personal burst is unrestricted.
 | `interrupter` | `1` while the bot holds Shadow Strike duty, `0` once the cast ends |
 | `stunner` | `1` while the bot holds a burrower's Submerge duty, `0` once the cast ends |
 | `standin` | Heroic phase 2: the side the main tank holds for a dead or marked side tank, `-1` none. Per instance |
+| `sidemelee` | Heroic phase 2: `1` while the bot is one of its side's [side melee](#how-the-bots-play-it), `0` once it isn't |
 | `pickup` | The pickup tank's step: `taunt` (off a non-tank or a bot side tank), `attack`, `stepout` (out of Permafrost), `hold` (no leg), `drag` (a leg to the anchor), `submerge` (a leg to the submerge spot), `prestep` (the step round him before a leg), `subhold` (submerge window, no leg to the spot or round a patch) |
 | `subspot` | The pickup tank at each submerge-spot search: `x,y,z rN` (N the patch clearance found with) or `none` |
 | `defensive` | What a side tank or the Swarm tank cast, `covered` (one running), `none`, or `kept` (a 120 s+ one held at 50%+ health) |
@@ -1766,7 +1777,7 @@ personal burst is unrestricted.
 | `coldheal` | Heroic phase 3 healer bot's carrier at risk, its own guid when itself, 0 when none |
 | `mastery` | Heroic phase 3 paladin bot: `cast`, `hold N` (a fresh round, N carriers under the tick), `none` |
 | `focus0`, `focus1` | Each side's focus burrower, 0 when none; kept current under a skull. Per instance. Traces before 2026-10-27 carry one raid-wide `focus` and `focusdue` |
-| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
+| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
 | `push` | Written once per phase 1 by the bot whose read latched it: `on:<s needed>:<s left>`; then `drag:<s needed>:<s left>` once heroic's submerge drag leaves though it holds |
 | `kitespent` | Heroic: kite patches the spike took this submerge, written by the bot whose read saw one go |
 | `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `stand` (gathered, within 10 yd of R), `gather` (gathered, farther), `none` |
@@ -1948,6 +1959,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 - `--standin`: each `standin` span with how it ended (`emerge`, `released`, `main dead`), the most
   burrowers on the main tank and on the other side's tank, the main tank's lowest health and death inside
   or 10 s after; runs of 3+ burrowers on one side tank while he was down.
+- `--sidemelee`: heroic, per submerge and side: its holder's first hold of a side burrower, the last one's
+  death or those carried into phase 1, and over that span the `sidemelee` bots (older traces: the first
+  two melee of the `dside` group) within 6 yd of a side burrower, at the gather (10 yd) or away, their
+  walks between the two and damage by target kind; the side's tank deaths in the submerge.
 - `--threat`:
   - per surfaced window: his target by role, time from each emerge to a tank; his legs, runs of samples
     flagged moving of 2 yd or more start to stop, their yards and reversals past 120°; his median
@@ -1985,7 +2000,8 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
     and health (a magic-only one on a side tank flagged), each tank death with damage by source, heals
     and absorbs in the 12 s before, its last `defensive` and highest health in the 6 s before, each
     tank's defensives from its cast rows (`anub.defensive` writes only on a change); the long ones
-    (120 s+) a side tank or the main tank cast outside phase 3 at 50%+ health, per side tank death its
+    (120 s+) a side tank or the main tank cast outside phase 3 at 50%+ health and a side tank's in phase
+    3, per side tank death its
     last cast of each, the main tank's phase 3 casts made with another of its own still up (each
     button's buff read from its cast), and the vetoes of the main tank keep, swarm chain and snare
     taunt guard by action. A cast's health is after the last `dmg` or `heal` row on it when that is
