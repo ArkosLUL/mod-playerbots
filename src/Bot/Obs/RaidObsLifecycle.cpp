@@ -582,6 +582,15 @@ void OnEncounterCredit(Map* map)
     g_pendingCredit.insert(map->GetInstanceId());
 }
 
+void OnPlayerLeavingMap(Player* player)
+{
+    if (!CoversBot(player))
+        return;
+
+    if (PlayerbotAI* botAI = GET_PLAYERBOT_AI(player))
+        botAI->ObsDrainCoverage();
+}
+
 // The first boss to actually swing at the raid, for a trace that opened before it could see one.
 void ObsSession::UpgradeBossName(Creature* boss)
 {

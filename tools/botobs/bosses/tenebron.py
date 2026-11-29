@@ -62,7 +62,7 @@ def show_deaths(trace: Trace) -> None:
 SECTIONS = (
     ("targets", "where the resolver sent the damage dealers: skull, whelp or drake", show_targets),
     ("opener", "each damage dealer's opener hold or release", show_opener),
-    ("defensives", "the tanks' buttons under 40% and calls to a human tank", show_defensives),
+    ("defensives", "the tanks' buttons under 40%% and calls to a human tank", show_defensives),
     ("deaths", "every death with its killer", show_deaths),
 )
 
