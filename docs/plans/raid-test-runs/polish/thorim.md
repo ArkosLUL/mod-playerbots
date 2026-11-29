@@ -191,7 +191,8 @@ uld27 / uld24, against 123.7-149.4 in the 26 hard pulls; lever to the Colossus' 
   cat, ret, rogue, two warriors, hunter, two warlocks, mage) deals 42.8k/s on the Colossus against A 50.2, B 46.0.
 
 **Failure picked: the late gauntlet** (rank 2; the race, rank 1, waits on Q1). It cost C four of ten pulls, which no
-phase 2 change gets back; the evade on a pet is two of the four.
+phase 2 change gets back; the evade on a pet hit two of the four, but alone
+lost only uld12 (uld9 ~156 s without it).
 
 **Classification:** bug (the corridor squad is meant to clear the packs, and Thorim's own cannot-reach flag already
 has an answer, R15 and R42).

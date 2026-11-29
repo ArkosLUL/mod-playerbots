@@ -1341,7 +1341,7 @@ leash exemption lists have no business with it.
 **A pet that a mob's [cannot-reach flag](../../engine/raid-mechanics-lessons.md#range-and-reach) holds
 makes the mob untouchable**: standing still in its reach, the pet never makes it re-path, so every hit
 and taunt evades and it regenerates to full. In window 84 an Iron Ring Guard sat 2.5 yd off a demo
-warlock's Felguard for 21 and 28 s with 7-11 corridor bots targetless, and both pulls lost hard mode. So
+warlock's Felguard for 21 and 28 s with 10-11 corridor bots targetless, and both pulls lost hard mode. So
 during the split, once a creature on a bot's pet has held any such flag for
 `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
 recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
