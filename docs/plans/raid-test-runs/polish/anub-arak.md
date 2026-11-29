@@ -7,20 +7,21 @@ Reader `tools/botobs/bosses/anub_arak.py` (`--help` lists its sections;
 ## State
 
 **Setup.** Trace slug `anub-arak`, raid `toc`, DC scenario `totc-anubarak` (3
-tanks at 25 and 10, 4 healers at 25, 2 at 10). A window pulls each pool
-`toc1`-`toc30` once; a trace's instance id is not its pool, map them through
-the report's pulls table. Names end in a role slot: tanks `aa` (DC's main tank
-flag and its aggro start target: paladin A and C, warrior B), `ab` (bear, B
-and C; A's holy paladin) or `am` (blood DK, A), `az` (prot warrior A, prot
-paladin B, blood DK C). Heroic jobs by class (r5): on him A `az` (warrior), B
-and C `ab` (bear); side tanks A `aa` + `am`, B `aa` + `az`, C `aa` + `az`; side
-1 is A `am`, B `aa`, C `az`. Healers by guid: A `ab` holy paladin, disc, resto
-shaman, resto druid; B `ac` holy paladin, disc, resto shaman, holy priest; C
-`ac` disc, `ad` resto shaman, holy priest, resto druid. All Alliance. The
-user's raid (all bots but Deathsong, a human DK DPS; Horde; bear Ecoterrorist
-on him, side tanks Bulwark (paladin) and Felesta (DK); healers Holylight
-(holy paladin), Prayer, Tree, Elemena: C's tanks with A's healer set) killed
-25H on the old core: CT `649_1_anub-arak_1794829976`, CU
+tanks at 25 and 10, 5 healers at 25 since DC `e97abe2` (Q18), 2 at 10). A
+window pulls each pool `toc1`-`toc30` once; a trace's instance id is not its
+pool, map them through the report's pulls table. Names end in a role slot:
+tanks `aa` (DC's main tank flag and its aggro start target: paladin A and C,
+warrior B), `ab` (bear, B and C; A's holy paladin) or `am` (blood DK, A), `az`
+(prot warrior A, prot paladin B, blood DK C). Heroic jobs by class (r5): on
+him A `az` (warrior), B and C `ab` (bear); side tanks A `aa` + `am`, B `aa` +
+`az`, C `aa` + `az`; side 1 is A `am`, B `aa`, C `az`. Healers by guid: A `ab`
+holy paladin, disc, resto shaman, resto druid; B `ac` holy paladin, disc,
+resto shaman, holy priest; C `ac` disc, `ad` resto shaman, holy priest, resto
+druid; the fifth `ba` in each: A holy priest, B resto druid, C holy paladin.
+All Alliance. The user's raid (all bots but Deathsong, a human DK DPS; Horde;
+bear Ecoterrorist on him, side tanks Bulwark (paladin) and Felesta (DK);
+healers Holylight (holy paladin), Prayer, Tree, Elemena: C's tanks with A's
+healer set) killed 25H on the old core: CT `649_1_anub-arak_1794829976`, CU
 `649_2_anub-arak_1794938939`, CV `649_1_anub-arak_1795027085` (the reader
 calls CV a kill, 25 dead).
 
@@ -51,49 +52,52 @@ pools' Divine Protection about 120 s (Bulwark's 90 s), against a 140.8 s phase
 1 + submerge.
 
 **Phase 1 budget (r14-r19).** He loses P1 30.7 / 29.2 / 30.5% and P1b 25.4 /
-25.9 / 27.1 (window 70 medians), the kills' 27.3-31.4 / 25.0-26.1. Window 80's
-P1c ran 28.6-70.4 s of its 74.5 (toc28 75.1, into the third submerge).
+25.9 / 27.1 (window 70 medians), the kills' 27.3-31.4 / 25.0-26.1. P1c ran a
+median 43-55 s with four healers (window 80), 57-66 s with five (window 81,
+4 pulls at 70-75 s, toc25 into a third submerge).
 
-**What kills raids.** Phase 3 tank collapse under its second wave after
-`Swarm`: three tanks with one set of long defensives each must outlast about
-two minutes of Leeching Swarm. His health at the 7:07.5 wave matches the
-kills' (pools 2-19%, CT 9.4, CU 15.4, CV 10.9): damage is not the gap. First
-phase 3 side tank deaths by wave after `Swarm` (before / first / second /
-later): window 80 4 / 9 / 34 / 8, window 78's 69 pulls 8 / 26 / 63 / 17. It
-splits by roster (window 80, r27): healer bot heals in phase 3's first 50 s
-a median 177k per 5 s in C (no holy paladin), 222k A, 211k B (tanks 109k /
-135k / 145k); the tank on him spends its long defensives 5:20-6:00 and dies a
-median 6:33 C, 6:52 B (bear), 7:29 A (warrior), first of the tanks in 7 of
-C's 10; B's warrior side tank first in 6 of 10.
+**What kills raids.** Phase 3 tank collapse under the waves after `Swarm`:
+three tanks with one set of long defensives each must outlast Leeching Swarm
+until he dies. With four healers his health at the 7:07.5 wave matched the
+kills' (pools 2-19%, CT 9.4, CU 15.4, CV 10.9) and the tanks died under the
+second wave after `Swarm`, C's bear on him first (7 of 10, window 80). Five
+healers (window 81, r28) put heals in phase 3's first 50 s at 234k per 5 s in
+all three (C 177k before), the tank on him lives a median 99 / 112 / 138 s
+into phase 3 in A / B / C (119 / 78 / 65), and the side tank now dies first
+(B's warrior 8 of 10, C's DK 7); but he stands near 20% at the 7:07.5 wave
+(9-13% before), so the tanks must last a wave longer.
 
-**Compositions on 314ce38e2 (window 80, r26's code, 30 valid pulls).**
+**Compositions on 67df0b13c (window 81, r27's code, five healers, 30 valid
+pulls).**
 
 | Design | Clean / kills | Outcome |
 |---|---|---|
-| A | 1 / 1 of 10 (toc13 0) | 8 phase 3 wipes, 5 with him under 2.5% (toc7 0.1); toc28 third submerge |
-| B | 0 / 0 | 10 phase 3 wipes, him at 0.9-16.9% |
-| C | 0 / 0 | 10 phase 3 wipes, him at 4.8-25.1% |
+| A | 1 / 2 of 10 (toc13 5, toc1 9) | 8 phase 3 wipes: toc25 after a third submerge, toc28 15.6 s in after a 73.7 s P1c |
+| B | 0 / 1 (toc23 6) | 9 phase 3 wipes |
+| C | 1 / 3 (toc21 3; toc24 6, toc6 11) | 7 phase 3 wipes |
 
-Last four builds (clean/kills/pulls): A 1/1/10, 2/3/10, 5/9/21, 3/4/10; B
-0/0/10, 1/2/10, 0/0/23, 0/1/10; C 0/0/10, 0/0/10, 0/1/25, 1/2/10. Kills A
-17 of 51, B 3 of 53, C 3 of 55; A 1-4, B 0-1, C 0-2 per 10 for ten builds.
+Last four builds (clean/kills/pulls): A 1/2/10, 1/1/10, 2/3/10, 5/9/21; B
+0/1/10, 0/0/10, 1/2/10, 0/0/23; C 1/3/10, 0/0/10, 0/0/10, 0/1/25. Four-healer
+builds before: A 1-4, B 0-2, C 0-2 kills per 10.
 
 **Open failures, ranked.**
 
 1. Phase 3 tank deaths: stuck, left by Q9 (picked r7-r13); Q15 and Q17 moved
-   casts, not deaths. Q18 asks the larger plan change.
+   casts, not deaths; Q18 (a) moved survival in B and C, kills A 2, B 1, C 3.
+   Q19 asks keep five and accept the plateau.
 2. Side tanks under the late wave or in the submerge (picked r17, r18, r22;
-   stuck r23; Q16 (a) built r24, kept): window 80 12 side tank deaths before
-   phase 3 (A 6, B 1, C 5): early wave 4, late 3, submerge 5.
+   stuck r23; Q16 (a) built r24, kept): side tank deaths before phase 3
+   window 80 12, window 81 6 (A 3, B 1, C 2).
 3. Side merge: window 78 toc14, toc15 wiped with both sides' burrowers within
    12 yd; toc15's side 0 tank took its pair off a healer 30 yd from its spot
    and its walk back waited behind `reach melee` moves. Unproven past that.
-4. Waves outliving into the next: window 78 toc2 P1b, toc6 P1b. Window 70 had
-   73 of 162 Submerge casts go under (r19: no stun in reach).
-5. Penetrating Cold and the swarm on non-tanks in phase 3 (Cold 93 deaths in
-   30, 3.1 a pull, windows 75-78 2.3-2.6).
-6. Mandibles (r20 works): 13 / 11 / 8 / 11 / 8 deaths (windows 70-80).
-7. Impale 9, opener deaths (toc1 Shadow Strike 0:33). Watch.
+4. Waves outliving into the next: window 78 toc2 P1b, toc6 P1b; window 81
+   toc11 #323 (P1b's late wave) submerged once and lived to the wipe. Window
+   70 had 73 of 162 Submerge casts go under (r19: no stun in reach).
+5. Penetrating Cold and the swarm on non-tanks in phase 3 (Cold 73 deaths in
+   30, 2.4 a pull; windows 75-80 2.3-3.1).
+6. Mandibles (r20 works): 13 / 11 / 8 / 11 / 8 / 5 deaths (windows 70-81).
+7. Shadow Strike 21 (window 80 13, earlier 13-25), Impale 10. Watch.
 8. Older: r11's DPS pulls off side tanks (r12); a running defensive blocks a
    ready long one (shared `RaidTankDefensive.cpp`); Q14's stand within 3.5 yd
    of a patch centre; reader `BURROWER_PERMAFROST_REACH` assumes reach 0.389.
@@ -126,6 +130,9 @@ Last four builds (clean/kills/pulls): A 1/1/10, 2/3/10, 5/9/21, 3/4/10; B
 - r26 (review): `GetAnubarakColdSelfSave` skips a long one a side tank keep
   holds. Verdict r27: works, phase 3 side tank long casts at 50%+ 19 of 124
   (window 78) to 0 of 57.
+- r27: Q17 (a) backed out. Verdict r28: as meant, no `kept swarm` rows,
+  phase 3 side tank long casts before the second landing 46 of 52 at 35-50%
+  (window 78 73 of 99), 3 of 78 at 50%+.
 
 **Ideas rejected.**
 
@@ -155,123 +162,99 @@ per composition on one build, whatever the deaths. The boss doc's user calls
 waves, battle res as is, focus once the side tank carries 6+ stacks, heroic tank
 jobs by class, Heroism waits for phase 3, scarabs: spread the stacks, the victim
 walks away, the raid stays low in phase 3 with no stamina-buff cancel). r1's
-keep from the pull. Q1: polish with 4 healers. Q2: one code path with or
-without a real player, a human tank keeps the flag's job. Q3: no re-issued hold
-walk. Q4, Q5: dropped. Q6, Q7, Q10, Q11 built. Q8: answered r13. Q9
-(2026-11-28): leave phase 3 and work phase 1's damage on him; a new failure
-needs no stuck waiver. Q12 (2026-11-29): Submerge stuns, kicks can't stop it.
-Q13 (a) (2026-11-29, built r20): in the heroic submerge a scarab's victim
-within 10 yd of the gather stands, one outside walks to it, and gathered
-melee may step into reach of a scarab within 10 yd of it; phase 1 and normal
-keep "the victim walks away". Q14 (2026-11-29, built r22): in the heroic
-submerge the first two melee of each side's `anub.dside` group take their
-side's focus while their side has a burrower held, then walk back. Q15
-(2026-11-29, built r22, a stuck waiver inside Q9's span): heroic side tanks
-keep 120 s+ defensives at 50%+ through phase 3 too. Q16 (a) (2026-11-29, built
-r24, one build, keep only if it helps): heroic side tanks keep them through
-each phase 1's early wave unless under 35%; kept r25. Q17 (a) (2026-11-29, one
-build): built r26, did not help, backed out r27.
+keep from the pull. Q1: polish with 4 healers (reversed by Q18 for one
+build). Q2: one code path with or without a real player, a human tank keeps
+the flag's job. Q3: no re-issued hold walk. Q4, Q5: dropped. Q6, Q7, Q10,
+Q11 built. Q8: answered r13. Q9 (2026-11-28): leave phase 3 and work phase
+1's damage on him; a new failure needs no stuck waiver. Q12 (2026-11-29):
+Submerge stuns, kicks can't stop it. Q13 (a) (2026-11-29, built r20): in the
+heroic submerge a scarab's victim within 10 yd of the gather stands, one
+outside walks to it, and gathered melee may step into reach of a scarab
+within 10 yd of it; phase 1 and normal keep "the victim walks away". Q14
+(2026-11-29, built r22): in the heroic submerge the first two melee of each
+side's `anub.dside` group take their side's focus while their side has a
+burrower held, then walk back. Q15 (2026-11-29, built r22, a stuck waiver
+inside Q9's span): heroic side tanks keep 120 s+ defensives at 50%+ through
+phase 3 too. Q16 (a) (2026-11-29, built r24, one build, keep only if it
+helps): heroic side tanks keep them through each phase 1's early wave unless
+under 35%; kept r25. Q17 (a) (2026-11-29, one build): built r26, did not
+help, backed out r27. Q18 (a) (2026-11-29, one build): five healers at 25H
+(DC `e97abe2`), pulled in window 81, judged r28; if kills do not move, (b)
+accept the plateau comes next.
 
-Q18 (a) (2026-11-29, yes, one build; reverses the 2026-11-25 four-healer Q1):
-the heroic 25 roster takes a fifth healer in place of a damage dealer for this
-boss (DC row `totc-anubarak`, DC `e97abe2`); if kills do not move, (b) accept
-the plateau comes next.
+**Open questions.** Q19 (round 28): keep five healers, and (b1) off the loop
+or (b2) a lower done rule.
 
-**Open questions.** None.
+## Round 28 (build 67df0b13c, window 81, question only)
 
-## Round 27 (build 314ce38e2, window 80, changed)
+**Data.** `window81-anub-arak.md` (30 valid pulls, r27's code, five healers
+at 25 by DC `e97abe2`). `--phases`, `--swarm`, `--tanks`, `--healers`,
+`--summary` on all 30 and on window 80's 30 (scratch sums: `--swarm`'s first
+ten 5 s rows, the first phase 3 tank death by slot from `--phases`, `--tanks`'
+phase 3 long cast lines, the summaries' wave landings).
 
-**Data.** `window80-anub-arak.md` (30 valid pulls, r26's build). `--tanks`,
-`--summary`, `--phases`, `--swarm`, `--healers` on all 30 (scratch sums of
-`--tanks`' phase 3 slot lines, of `--swarm`'s first ten 5 s rows, of the
-summaries' wave tank deaths; `kept swarm` rows counted in the traces).
+**Deaths (30).** Burrower melee 559, his melee 110 (3.7 a pull, window 80
+6.0), Penetrating Cold 73, Leeching Swarm 27, Shadow Strike 21, Impale 10,
+Freezing Slash 7, Mandibles 5, Divine Sacrifice 1. Clean/kills A 1/2, B 0/1,
+C 1/3. Every wipe ended in phase 3: toc25 (A) after a third submerge (P1c
+74.7 s, phase 3 at 7:22), toc28 (A) 15.6 s in after a 73.7 s P1c with its DK
+side tank dead twice and 7 burrowers up.
 
-**Deaths (30).** Burrower melee 551, his melee 180 (6.0 a pull, windows 75-78
-3.8-5.3), Penetrating Cold 93, Leeching Swarm 48, Freezing Slash 20, Shadow
-Strike 13, Impale 9, Mandibles 8. Clean/kills A 1/1, B 0/0, C 0/0. Wipes
-before phase 3: toc28 (A, third submerge, 30 burrower deaths 5:09-6:04). The
-rest wiped in phase 3, the first tank death 6:04-8:13, but in toc5, toc8,
-toc9, toc18 a side tank's within 10 s of phase 3.
+**Stop rules.** Not polished: kills 2 / 1 / 3 of 10 against 8. Failure 1
+stuck under Q9; Q18's one build spent.
 
-**Stop rules.** Not polished. Failure 1 stuck under Q9; Q17's grant was one
-build. Kills unmoved for ten builds: stuck, Q18.
+**Previous change (r27, Q17 a backed out): as meant.** No `kept swarm` rows
+(window 80 94); phase 3 side tank long casts before the second landing after
+`Swarm` 52 of 78, 46 of those at 35-50% (window 78 73 of 99), at 50%+ 3 of 78.
+First phase 3 side tank deaths before / first / second / later 2 / 11 / 21 /
+20 (window 80 4 / 9 / 34 / 8): the second's share 39% (62%), the rest later.
 
-**Previous fix (Q17 a): did not help, backed out.** It held what it targeted:
-94 `kept swarm` rows; phase 3 side tank long casts at 35-50% before the second
-landing 1 of 45 (window 78 73 of 99), at 50%+ 0 of 57 (19 of 124). But the
-tanks cast moments later under 35%, still before that landing: 45 of 57 (79%,
-window 78 99 of 124, 80%), under the second wave 8 (18 in 69 pulls). First
-phase 3 side tank deaths before / first / second / later: A 0 / 2 / 8 / 6, B
-2 / 6 / 10 / 2, C 2 / 1 / 16 / 0; all 4 / 9 / 34 / 8, the second's share
-62% (window 78 55%), the first's 16% (23%). No death had a `kept` verdict
-last. The first phase 3 side tank death a median 105 / 69 / 70 s in for A /
-B / C (window 78's first 30: 79 / 82 / 78). The grant's one build is spent,
-so backed out.
+**Q18 (a) verdict: phase 3 tank survival moved in B and C, kills a little.**
+Window 80 (four healers) → window 81 (five), per composition:
 
-**Failure: phase 3 tank collapse (failure 1, stuck).** Same as r25-r26 by
-wave. New, by roster (window 80, the first 50 s of phase 3 from `--swarm`):
-
-| | A | B | C |
+| | A (+ holy priest) | B (+ resto druid) | C (+ holy paladin) |
 |---|---|---|---|
-| healer bot heals per 5 s, all / tanks | 222k / 135k | 211k / 145k | 177k / 109k |
-| swarm on tanks per 5 s | 109k | 109k | 101k |
-| his loss in those 50 s | 9.5% | 9.6% | 11.6% |
-| tank on him, median first death | 7:29 (warrior, toc13 lived) | 6:52 (bear) | 6:33 (bear) |
-| on him first of the tanks | 5 of 9 | 2 of 10 | 7 of 10 |
+| bot heals per 5 s, phase 3's first 50 s, all / tanks | 222k / 135k → 234k / 139k | 211k / 145k → 234k / 159k | 177k / 109k → 234k / 144k |
+| swarm on the raid per 5 s, same span | 284k → 284k | 273k → 300k | 275k → 299k |
+| tank on him, median death into phase 3 | 119 → 99 s | 78 → 112 s | 65 → 138 s |
+| first phase 3 tank death by slot | `az` 5, `am` 3 → `am` 5, `aa` 3, `az` 2 | `aa` 6 → 8 (warrior), `ab` 2 → 2, `az` 2 → 0 | `ab` 7 → 3, `az` 2 → 7 (DK), `aa` 1 → 0 |
+| first phase 3 side tank death, median | 7:30 → 7:32 | 6:48 → 7:13 | 6:40 → 7:52 |
+| all three tanks alive past the second phase 3 wave | 2 of 9 → 3 of 9 | 1 of 8 → 1 of 9 | 0 of 9 → 4 of 10 |
+| P1c median; phase 3 start | 55 → 66 s; 5:41 → 5:54 | 50 → 62 s; 5:38 → 5:49 | 43 → 57 s; 5:31 → 5:44 |
+| his loss in phase 3's first 50 s | 9.5 → 5.7% | 9.6 → 6.6% | 11.6 → 5.9% |
+| his health at the 7:07.5 wave | 13.0 → 21.0% | 10.9 → 19.5% | 9.1 → 19.9% |
+| clean / kills of 10 | 1 / 1 → 1 / 2 | 0 / 0 → 0 / 1 | 0 / 0 → 1 / 3 |
 
-The tank on him spends Survival Instincts, Frenzied Regeneration and
-Barkskin (bear) or Last Stand and Shield Wall (warrior) 5:20-6:00 in every
-pull (`--tanks` defensive rows); its deaths take 70-188k in 12 s against
-39-153k healed (toc3 Toczab 163k / 99k, toc12 Tocgab 119k / 92k). B's
-warrior side tank (`aa`) died first of the tanks in 6 of 10 (toc2, toc5,
-toc8, toc20, toc23, toc29), B's bear on him 2. A, with the user's healer set
-and a plate tank on him, kills 17 of 51 over four builds; B and C 3 each.
+C, which lacked a holy paladin, gained most: its bear on him lives over a
+minute longer and in 4 of 10 all three tanks pass the second wave (0 before).
+B's bear gained 34 s, A's warrior nothing (119 → 99 s). The first tank
+to die is now a side tank. The cost is damage: one DPS of 19 and more raid
+health for the swarm to drain put him near 20% at the 7:07.5 wave (CT 9.4, CU
+15.4, CV 10.9), a wave longer for the tanks; P1c at 70 s+ 2 → 4 pulls, third
+submerges 1 → 1; kills 8:07-9:29 against Berserk at 10:00. Kills 1 → 6 of
+30: C's 3 tops its four-healer 0-2, A's 2 and B's 1 sit in their ranges.
 
-**Change.** Back out Q17 (a), keep r26's Cold save skip:
+**Failure.** Failure 1 again (stuck): no strategy bug found; no code change.
 
-- `AnubarakSideTanks.cpp`: `SideTankEarlyWave` again (Surface before the late
-  wave), the `Swarm` branch gone; `AnubarakSideTankDefensiveKept` notes `kept
-  early` under 50%, else `kept`.
-- `swarmWave` (`AnubarakState.h`, `AnubarakTick.cpp`) and
-  `ANUBARAK_SIDE_SWARM_KEEP_WAVES` (`AnubarakCommon.h`) removed.
-- `AnubarakSideTankKeepsDefensive` and its use in `GetAnubarakColdSelfSave`
-  stay: they enforce Q15's 50% line, which the Cold save broke.
-- Boss doc: RAID+6.5 (the tried line with window 80's result, the Cold
-  skip's), the `defensive` key, Known gaps (the roster split). Heroic only, no
-  shared code, no reader change.
+**Q19 (plan change; the boss is stuck).** Two calls:
 
-**Next window should show.** r24's strategy plus the Cold skip: no `kept
-swarm` rows; phase 3 side tank long casts at 35-50% before the second landing
-back near window 78's share (73 of 99), at 50%+ still near 0; first phase 3
-side tank deaths near window 78's 8 / 26 / 63 / 17 split; kills about r24's
-(A 2-4, B 0-1, C 0-2 per 10).
+- Keep the fifth healer at 25H (DC `totc-anubarak` at 5) or go back to four.
+  Recommended keep: it moved phase 3 survival (C's tank on him 65 → 138 s,
+  all three tanks past the second wave 4 of 10 against 0) and kills (1 → 6
+  of 30), with no more wipes before phase 3. It costs about 8-11 points of
+  his health at the 7:07.5 wave.
+- Kills sit at 1-3 of 10 against the done rule's 8, so (b), accept the
+  plateau, is next: (b1) take Anub'arak 25H off the loop with the code as it
+  stands (about A 2, B 1, C 3 kills per 10), or (b2) set this boss a lower
+  done rule (2 of 10 kills per composition held on none of the last four
+  builds). Recommended (b1): the last strategy fixes (Q15-Q17) moved when
+  cooldowns are pressed, not how long the tanks last, and the fifth healer
+  bought survival with damage; a lower rule would wait for a lucky build,
+  not measure a fix.
+  (c), B's warrior on him and the bear on burrowers, stays not recommended:
+  B's warrior side tank now dies first in 8 of 10, but bear side tanks died
+  first in 17 of 20 before Q2.
 
-**Q18 (plan change; the boss is stuck).** For ten builds kills sat at A 1-4,
-B 0-1, C 0-2 of 10, and no strategy fix moves them: phase 3 damage matches
-the kills, and each raid dies when its three tanks run out of long
-defensives about a minute into Leeching Swarm. The fixes left in the
-strategy only move when a cooldown is pressed (Q15, Q16, Q17), not how much
-the tanks can survive. What moves it is the healing and tank budget, a roster
-call:
-
-- (a) A fifth healer at 25H for this boss: DC's `totc-anubarak` scenario takes
-  each roster's fifth healer in for a DPS (C gets the holy paladin it lacks,
-  A a holy priest, B a resto druid). C heals 20% less than A and B and its
-  bear on him dies first; the user's own kills had C's tanks with A's healer
-  set. Cost: one DPS of 19. Scaling window 80's phases by 18/19 puts P1c
-  12-19 s longer and phase 3 that much later: toc18 (70.4 s) would join toc28
-  in a third submerge, toc10, toc17, toc19, toc22, toc5 come within 2.5 s of
-  it. Judge by the tank on him and the side tanks living past the second
-  phase 3 wave, and third submerges.
-- (b) Accept the plateau: take Anub'arak 25H off the loop with the code as it
-  stands (A about a third of its pulls, B and C about one in twenty), or set
-  this boss a lower done rule.
-- (c) B's tank jobs: the warrior on him (A's best case), bear and paladin on
-  the burrowers. Undoes Q2 for B, where before Q2 bear side tanks died first
-  in 17 of 20; it does nothing for C.
-
-Recommended (a) for one build, (b) if it doesn't move kills. Even A, with the
-user's healer set and a warrior on him, kills only a third, so 8 of 10 per
-composition needs more healing than four healers give; (c) trades one weak
-job for another. (a) runs the same code with or without a real player; it is
-a DC scenario change outside this module.
+**Next window should show.** No code change. If Anub'arak stays in the loop
+with five healers, window 81 again: kills near A 2, B 1, C 3 of 10, the tank
+on him dying 100-140 s into phase 3, P1c 57-66 s.

@@ -1545,11 +1545,22 @@ personal burst is unrestricted.
   6:39.8 at 72%), and he lived; his health at the 7:07.5 wave matched theirs (pools 2-19%, CT 9.4, CU
   15.4, CV 10.9), so the gap is tank survival under that second wave, not damage. Keeping them to
   35% until it lands only moved the casts under 35% (RAID+6.5).
-- Phase 3 tank survival splits by roster (window 80): the first 50 s of healer bot heals ran 177k
-  per 5 s in C (no holy paladin) against A's 222k and B's 211k, tanks 109k against 135k and 145k.
-  The tank on him spent its long defensives 5:20-6:00 and died a median 6:33 in C and 6:52 in B
-  (bear), 7:29 in A (warrior), first of the raid's tanks in 7 of C's 10; B's warrior side tank died
-  first in 6 of its 10.
+- Phase 3 tank survival splits by roster. With four healers (window 80) the
+  first 50 s of healer bot heals ran 177k per 5 s in C (no holy paladin)
+  against A's 222k and B's 211k, tanks 109k against 135k and 145k; the tank
+  on him spent its long defensives 5:20-6:00 and died a median 6:33 in C and
+  6:52 in B (bear), 7:29 in A (warrior), first of the raid's tanks in 7 of
+  C's 10; B's warrior side tank died first in 6 of its 10. A fifth healer for
+  a DPS (window 81: A holy priest, B resto druid, C holy paladin) put all
+  three at 234k (tanks 139k, 159k, 144k): the tank on him died a median 99 /
+  112 / 138 s into phase 3 in A / B / C (119 / 78 / 65 s), first of the
+  tanks in 2 / 2 / 3 of 10, and all three tanks outlived the second phase 3
+  wave in 3 / 1 / 4 pulls (2 / 1 / 0). A side tank now dies first: B's
+  warrior in 8 of 10, C's blood DK in 7. It costs damage: P1c ran a median
+  11-14 s longer, he lost 5.7-6.6% in phase 3's first 50 s (9.5-11.6%) and
+  stood at 19.5-21% at the 7:07.5 wave (9-13%), above CT, CU and CV, so the
+  tanks must last a wave longer. Kills per 10 went A 1 to 2, B 0 to 1, C 0
+  to 3.
 - The paladin class node's Divine Shield at critical health still fires on a side tank (CJ 7:28.4 Bulwark
   at 23%; his taunts kept both burrowers on him through most of it).
 - Battle res (user call, 2026-11-02: left): a walk to the corpse that a cast interrupts is refused as
