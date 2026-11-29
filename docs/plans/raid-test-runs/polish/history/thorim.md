@@ -4237,3 +4237,70 @@ at hop 4); revived-tank pickups under 50%; Heroism spent +3.5-6.5 s into phase 2
   after the wait)? It costs slot 5 that second and its cast on orb 0's cones. Recommended: yes.
 
 **Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).
+
+## Round 48 (window 73 job 1: build 253ef11e8 with R47; window 71: build 4011bd6f2 with R46)
+
+**Data:** `window73-thorim-25n-job1.md` (session scratchpad `window73/window73/`); its 30 counted traces (epochs
+1795953145-1795953185) with `--summary`, `--deaths`, `--chainwait`, `--shelters`, `--chains`, `--gauntlet`,
+`--takes`, `--pettaunts`; w71's 30 traces re-read for the per-composition verdict; scratch in the session scratchpad
+`thorim_r48/` (Lightning Charge deaths by boss movement and victim, camp death timelines with slows and notes, chain
+wait margins, a row/step/exit replay, taunt DR replay, loose spans). Job 2 was not in.
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 8, B 3, C 4 of 10: A meets it, B and C do not.
+Stuck: R47 picked Chain Lightning, this round Lightning Charge on the camp; not stuck.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death, health left on a wipe):
+A: uld1 kill 4 (+191), uld4 kill 0 (none), uld7 kill 2 (+187), uld10 kill 5 (none), uld13 wipe 33 (+188, 27.8%),
+uld16 kill 1 (+171), uld19 wipe 31 (+161, 18.5%), uld22 kill 25 (+139), uld25 kill 4 (none), uld28 kill 15 (+193).
+B: uld2 normal kill 0, uld5 wipe 31 (+113, 27.8%), uld8 wipe 30 (+184, 5.5%), uld11 wipe 30 (+154, 25.1%), uld14 wipe
+31 (+122, 10.2%), uld17 wipe 30 (+156, 7.0%), uld20 kill 16 (+173), uld23 kill 19 (+182), uld26 normal kill 0, uld29
+kill 22 (+165).
+C: uld3 normal kill 1, uld6 wipe 32 (+111, 12.2%), uld9 kill 6 (+152), uld12 normal kill 0, uld15 kill 7 (+151),
+uld18 wipe 32 (+175, 14.1%), uld21 kill 5 (+177), uld24 wipe 31 (+156, 7.8%), uld27 wipe 31 (+169, 2.9%), uld30 kill
+13 (+136).
+Deaths (all 30): Thorim melee 306, Lightning Charge 65, Chain Lightning 54, Unbalancing Strike 18, Blizzard 14,
+Frostbolt 9, Volley 9; before the first tank death as in State.
+
+**R47 verdict** (hard pulls, before the first tank death, w71 → w73): Chain Lightning A 7 → 9, B 9 → 3, C 31 → 11;
+camp chain deaths at orbs 1-2 1; waits guarding a cone step 120 (A 47, B 25, C 48). Held for the chain. Waiters hit
+by the cone 23, 20 dead (w71 7, 3): 4 in uld13's moving-boss cast; off a standing boss 12 of 331 waits (w71 7 of
+376), all on walks taking over 55% of the time left at full speed, 10 slowed during or after the wait. Lightning
+Charge A 13 → 14, B 0 → 10, C 5 → 5. One build, so watch, not a regression.
+
+**Failure picked: Lightning Charge on the camp** (29 before the first tank death, the top mechanic, 12 → 18 → 29
+over w69-w73). Classified against his movement from the lit to the cast: 21 camp deaths with him standing, 5 with
+him walking 20 yd into the camp (uld13 `603_14` +45.9 s, State failure 4), 3 melee. Sif slowed or rooted 20 of the
+21 before or during the walk (uld11 `603_10` +146.3 s, Uldfae, slot 5 orb 1, no wait: Frostbolt at −0.24 s, row 21.8
+yd, 35.4° off the axis at the cast, 2° short of the edge), 10 after a chain wait. Healers have not dispelled since R45: Q1. The bug: when
+the slowed bot's row is out of reach and no cone step lies in its reach, `ThorimRangedSpot`
+(`ThorimCamp.cpp:357-374` before the fix) walks it to the row anyway, the longest way out, for slot 5 orb 0 across
+the cone's axis. Replayed over w73's hard pulls (first shelter decision, zones ignored): 81 of 1073 shelter walks
+took that fallback, the cone hit 24 (30%; row walks 27 of 819, steps 6 of 173) and killed 13 (8 before the first
+tank death); walking the nearest point out of the cone within 20 yd and short of the row took 6 of the 24 out (4
+dead), losing none.
+
+**Fix** (Thorim files only): `ThorimCampConeStepOrExit` runs the cone step search in reach, else the same search out
+to `min(20 yd, the row's distance)`, or 32 yd (`ULDUAR_THORIM_CAMP_CONE_EXIT_RADIUS`) when the row lies in the live
+cone; `ThorimRangedSpot` and `ThorimCampWalkTarget` use it, the chain wait's affordability keeps the in-reach search;
+the shelter note reads `slot N orb M exit`. Reader `--shelters` counts cone exits and their hits, with a test; boss
+doc § Shelters and Chain Lightning. 10 and 25, both modes (normal mode rarely slows a walker); a real player's
+own walk is untouched.
+
+**Next window should show** (hard pulls, `--shelters`): cone exits in most pulls (w73 replay: 71 of the 81
+fallbacks), exits hit well under 30%; camp Lightning Charge deaths with him standing before the first tank death
+under 21 by a few; no rise in `--chainwait`'s camp chain deaths (exits end off the rows).
+
+**Seen, not picked:** the opening's taunt DR (State failure 4: uld10 `603_11` +26.9 s strike, swaps at +27.3, 33.4
+and 39.4 s immune, the DK held him to +48.2 s through the +46.9 s strike; double taunts 27, removing them cuts
+modelled immune taunts 21 → 14); 4 normal pulls (late corridor); ring Blizzard steps in 9 of 13 lethal chains.
+
+**Questions:**
+- Q1 (plan, Thorim only): since R45 no bot healer dispels in phase 2, so Sif's Volley (−50%, every 13 s) and
+  Frostbolt (−65%, her filler) stay on camp bots walking out of a lit cone: 36 of the 57 the cone hit on a shelter
+  walk were slowed, most of the 21 camp deaths to it before the first tank death. Should bot healers who remove
+  Magic (holy and disc priests, holy paladins) dispel Sif's slow off a camp bot standing in the lit cone during the
+  5 s warning, one dispel per walker per orb, still after R44's strike heal? It costs a GCD or two per orb.
+  Recommended: yes.
+
+**Shared code touched:** none (Thorim camp and stands jobs, the Thorim state and constants, the Thorim reader and
+its test, the boss doc).

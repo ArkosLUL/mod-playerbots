@@ -669,10 +669,13 @@ class ChainWait(unittest.TestCase):
         text = printed(thorim.show_chainwait, load(chain_wait_pull()))
         self.assertIn("+4.0 s orb 1: chain camp hops 2, 0 dead; waits 2 (released by the landing 2, by the cap 0); "
                       "waiters hit by the chain standing 1 / walking 0, dead 0; by the cone 1, dead 0; steps 1", text)
-        self.assertIn("all: orbs 1-2 lit 1, chains with 4+ camp hits 0, camp chain deaths 0 (0 before the first tank "
+        self.assertIn("all: orbs 0-2 lit 1, chains with 4+ camp hits 0, camp chain deaths 0 (0 before the first tank "
                       "death); waits 2 (released by the landing 2, by the cap 0), wait p50 1.1 max 1.1 s; waiters hit "
                       "by the chain standing 1 / walking 0, dead 0; by the cone 1, dead 0 (0 before the first tank "
                       "death); steps after a wait 1", text)
+        self.assertIn("orb 1: lit 1, camp chain deaths 0 (0 before the first tank death); waits 2 (2 before it); "
+                      "waiters hit by the chain standing 1 / walking 0, dead 0; by the cone 1, dead 0 (0 before it)",
+                      text)
 
     def test_without_the_walk_probe(self):
         text = printed(thorim.show_chainwait, load(chain_wait_pull()))
@@ -690,13 +693,24 @@ class ChainWait(unittest.TestCase):
         self.assertIn("by the cone 1, dead 0; steps 1, guarding a cone step 1", text)
         self.assertIn("steps after a wait 1; waits guarding a cone step 1", text)
 
-    def test_an_orb_that_holds_no_walk_is_left_out(self):
+    def test_orb_0_holds_the_walk_too(self):
         records = chain_wait_pull()
         for rec in records:
             if rec.get("e") == "snap":
                 rec["u"][-1][1:3] = [2145.5, -222.62]
         text = printed(thorim.show_chainwait, load(records))
-        self.assertIn("all: orbs 1-2 lit 0", text)
+        self.assertIn("+4.0 s orb 0: chain camp hops 2, 0 dead; waits 2", text)
+        self.assertIn("all: orbs 0-2 lit 1", text)
+        self.assertIn("orb 0: lit 1, camp chain deaths 0", text)
+
+    def test_an_orb_that_holds_no_walk_is_left_out(self):
+        records = chain_wait_pull()
+        for rec in records:
+            if rec.get("e") == "snap":
+                rec["u"][-1][1:3] = [2092.95, -263.0]
+        text = printed(thorim.show_chainwait, load(records))
+        self.assertIn("all: orbs 0-2 lit 0", text)
+        self.assertNotIn("orb 4", text)
 
     def test_without_the_probe(self):
         self.assertIn("no thorim.lightningorb probe or no lit orb in phase 2",
