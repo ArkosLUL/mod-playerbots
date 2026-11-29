@@ -439,7 +439,7 @@ bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)
     if (!WaveClearsY(portal->GetPositionY(), ClassifyTsunamiWave(bot)))
         return false;
 
-    if (!portal->IsAtInteractDistance(bot))
+    if (!InOsPortalUseRange(bot, portal))
         return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);
@@ -454,7 +454,7 @@ bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
     if (!WaveClearsY(portal->GetPositionY(), ClassifyTsunamiWave(bot)))
         return false;
 
-    if (!portal->IsAtInteractDistance(bot))
+    if (!InOsPortalUseRange(bot, portal))
         return MoveTo(portal, 0.0f, MovementPriority::MOVEMENT_COMBAT);
 
     return UseOsPortal(bot, portal);

@@ -304,6 +304,12 @@ portal this way.
   bearings, where `MoveTo` answers "there" and the use test fails for good: Sartharion's portal
   squad stood 83 s at the exit. Walk onto the object (`distance` 0).
 
+- **The server's use test is a sphere, not that box**: `HandleGameObjectUseOpcode`
+  (`SpellHandler.cpp:342`) checks `IsWithinDistInMap(player, GetInteractionDistance())`, both sizes
+  added, 7.78 yd for OS's portals, whose box (display 1327) reaches 9.97 yd along one axis. A bot
+  gating its use on the box stands between the two, sends a use the server drops and never walks:
+  Sartharion's realm melee died shifted 10 yd off the exit. Gate the use on the server's test.
+
 - **A movement lock refuses anything not *strictly* above it.** `MovementAction::IsWaitingForLastMove`
   compares priorities with `>`, so a move in flight refuses the next move of the *same* priority until
   its lock expires — `distance / speed`, capped at `Playerbots.MaxWaitForMove` (5000 ms). `ACTION_*`

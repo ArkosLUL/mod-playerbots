@@ -27,6 +27,11 @@ bool HasTwilightShift(Unit const* unit)
     return unit && (unit->HasAura(SpellId::TwilightShift) || unit->HasAura(SpellId::TwilightShiftAlt));
 }
 
+bool InOsPortalUseRange(Player* bot, GameObject* portal)
+{
+    return portal->IsWithinDistInMap(bot, portal->GetInteractionDistance());
+}
+
 bool UseOsPortal(Player* bot, GameObject* portal)
 {
     WorldPacket data(CMSG_GAMEOBJ_USE);
