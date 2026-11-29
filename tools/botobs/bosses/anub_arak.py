@@ -9150,6 +9150,46 @@ def slot_text(counts: collections.Counter) -> str:
     return ", ".join(f"{slot} {counts[slot]}" for slot in DEFENSIVE_SLOTS if slot != "none" or counts[slot])
 
 
+SWARM_SLOTS = ("before", "first", "second", "later")
+
+
+def swarm_slot(spans, waves: list[tuple[int, int]], when: int) -> str | None:
+    for start, stop, phase, _ in spans:
+        if start <= when < stop:
+            if phase != 3:
+                return None
+            landed = sum(1 for _, spawn in waves if start <= spawn <= when)
+            return SWARM_SLOTS[min(landed, len(SWARM_SLOTS) - 1)]
+    return None
+
+
+def swarm_defensive_slots(rows: list[dict], deaths: list[dict], spans, waves) -> tuple[collections.Counter,
+                                                                                     collections.Counter,
+                                                                                     collections.Counter]:
+    casts: collections.Counter = collections.Counter()
+    band: collections.Counter = collections.Counter()
+    for row in swarm_long_defensive_rows(rows):
+        slot = swarm_slot(spans, waves, row["t"])
+        if slot is None:
+            continue
+        casts[slot] += 1
+        if row["hp"] is not None and EARLY_KEEP_PCT <= row["hp"] < DEFENSIVE_PCT:
+            band[slot] += 1
+    first: collections.Counter = collections.Counter()
+    seen: set[int] = set()
+    for death in sorted(deaths, key=lambda death: death["t"]):
+        slot = swarm_slot(spans, waves, death["t"])
+        if death["side"] is None or slot is None or death["guid"] in seen:
+            continue
+        seen.add(death["guid"])
+        first[slot] += 1
+    return casts, band, first
+
+
+def swarm_slot_text(counts: collections.Counter) -> str:
+    return ", ".join(f"{slot} {counts[slot]}" for slot in SWARM_SLOTS)
+
+
 def form_drops(trace: Trace) -> list[dict]:
     """Each TANK_FORMS aura a tank lost while he was up, phase 1 or 3, not to a death: the tank's OK act row
     nearest the removal, `parent` the other action a PREREQ row just before it ran it for, `back` when the form
@@ -9543,6 +9583,11 @@ def show_tanks(trace: Trace) -> None:
               f" {len(swarm_high)} of {len(swarm_rows)}"
               + "".join(f"\n    {clock(row['t']):>9} {trace.name(row['guid'])[:14]:14} {row['spell']} {row['hp']:.0f}%"
                         for row in swarm_high))
+        swarm_casts, swarm_band, swarm_first = swarm_defensive_slots(rows, deaths, spans, starts)
+        print("  those by the phase 3 wave they fell under (before the first landing after Swarm, the first, the"
+              f" second, later): {swarm_slot_text(swarm_casts)};\n  at {EARLY_KEEP_PCT:.0f}-{DEFENSIVE_PCT:.0f}%"
+              f" health: {swarm_slot_text(swarm_band)}; each side tank's first phase 3 death by that wave:"
+              f" {swarm_slot_text(swarm_first)}")
         main = main_tank(trace, samples)
         main_rows = main_long_defensive_rows(rows, main)
         main_high = [row for row in main_rows if row["hp"] is not None and row["hp"] >= DEFENSIVE_PCT]
@@ -11217,7 +11262,8 @@ SECTIONS = (
      " tank's and the main tank's long defensives outside phase 3 at half health or more, a side tank's before"
      " phase 3 by the early or late wave or the submerge, the early ones at the early wave keep line or more, and"
      " each side tank death then by its last and by where it fell, a side tank's"
-     " in phase 3 at half health or more, the main tank's phase 3"
+     " in phase 3 at half health or more, those by the phase 3 wave they fell under, all and from the early wave"
+     " keep line to half health, and each side tank's first phase 3 death by that wave, the main tank's phase 3"
      " defensives cast with another of its own still up and its health then, the vetoes of the main and side tank"
      " defensive keeps, the swarm tank defensive chain and the tank snare taunt guard, a tank form or stance lost"
      " while he was up with the act row that dropped it, each emerge with a tank out of its form, when it came"
