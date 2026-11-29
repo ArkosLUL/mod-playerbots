@@ -30,6 +30,16 @@ bool YoggSaronNovaWouldHurt(Unit* target);
 
 uint32 YoggSaronNovaNeedMs(Unit* target, bool now);
 
+struct YoggSaronNovaFeint
+{
+    uint32 spellId = 0;
+    Unit* target = nullptr;
+    bool running = false;
+    bool enough = false;
+};
+
+YoggSaronNovaFeint YoggSaronNovaFeintFor(PlayerbotAI* botAI, uint32 needMs);
+
 bool YoggSaronNovaNearby(PlayerbotAI* botAI);
 
 bool YoggSaronNovaHold(PlayerbotAI* botAI);

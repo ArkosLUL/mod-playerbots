@@ -3976,3 +3976,67 @@ pairs under the gap held at 4 a window, none killing two.
 `position` / `timeout`), any later one on 1-9. The boss doc's bullet had the healers hasted through the fourth
 beacon (~+183 s), past 40 s from a +118-150 s crossing; it now names the crossing wipes' median first tank death
 (+31 s). The reader's new docstring and `YoggSaronPhase3.cpp`'s unused `Timer.h` went.
+
+## Round 52 (2026-11-29, window 78 on build 1bab554cb: round 51, 60 valid pulls)
+
+**Data.** Report `window78-yogg-saron-25n-job1.md` (30 pulls) and a second job on the same build (30 more, on disk,
+report regenerated with `--pulls 2`). All 60 read with `--burn` and `--phase3`; job 1 also with `--phases`,
+`--novas`, `--threat`, `--rez`, `--tentacles`, `--fervor` (uld10), `--portals` (uld11). Scratch: a burn and lust
+table; nova deaths with pools and blessings at death; each mark's holder, Drain Life and tank targets from the mark
+to its heal; hunter shots against the lane spots; melee damage by Guardian state.
+
+**Deaths (60 counted pulls).** Guardian melee 1030, Shadow Nova 88, Lunatic Gaze 64164 15, Death Ray 13, Draining
+Poison 10, Deafening Roar 9, Drain Life 8, Curse of Doom 7, script kills 7, Sara's Blessing 6, Squeeze 6, Lunatic
+Gaze 64168 5 (job 1's uld19 phase 2 wipe holds most poison, curse and reprisal deaths).
+
+**Verdict on r51 (Q13): working.** `--burn` `lust` in all 50 crossings: Heroism −0.2 to +1.6 s from 12%, on every
+living bot; `--phase3` shows none before it (one late second cast, uld21 job 1, 4 bots). After 12% Yogg fell
+0.16-0.22%/s in kills (median 0.20, was 0.17). Late crossings now kill: 9 of 26 after +150.3 s (to +167.8 s; was 0
+of 11), in-time ones 16 of 24 (was 19 of 39). Near-miss wipes (within 3.4%) 8 of 60 (was 12), first tank death after
+12% in crossing wipes median +28 s (was +31). Kills 25 of 60 (A 13, B 3, C 9 of 20) against 19 (A 8, B 4, C 7), A
+and C up, B flat. The guard missed: crossings by +150.3 s 24 of 60 (was 39), median +151.4 s (was +138), since the
+early cast's 40 s no longer speed the first minute; 50 of 60 still crossed (50). Job 1's three phase 3s at 27-28%
+(uld5, 10, 20) followed 4-9 phase 1 deaths, not the missing Heroism.
+
+**Stop rules.** Not polished: kills A 13, B 3, C 9 of 20 (clean 10, 2, 8). Not stuck: this round's pick is new.
+
+**Where job 1's 30 went.** Kills 11. Crossing wipes 12: in time C uld21, 24, 6 and B uld17; late A uld22, B uld11, 14,
+29, 23, 26, C uld15, 27. Never 7: uld19 phase 2 wipe (9 nova deaths, the 1:00.5 one at the back line killing 5 after
+an 11% Guardian left Uldnam for a hunter and the ranged killed it 14 yd out); uld5, 10, 20 at 27-28%; uld1, 12, 18
+stalled at 13-15% after heals reaching 9, 8 and 6 pile Guardians.
+
+**Picked: phase 3's end, the bug inside it: bot tanks pull dragged marks back.** With both tanks up 22 of 255 marks
+healed 2+ other Guardians (103 in all). By cause: dragger died 5 marks (23), Drain Life during the hunter's run 6
+(22), a bot tank pulled it back 3 (8), other 8 (21). The pull-back is the one where bots do against the strategy's
+intent; a bot tank targeted 16 of 288 dragged marks, pulling 4 back, 3 of them bears (job 2: 7 of 321, 1).
+
+uld17 (B) beacon 3 (mark 10:42.6, heal 10:53.0): mark …614 sat on the bear Uldlab when marked; Uldlam's Dark Command
+took it at +0.1 s and dragged it 34-36 yd out, but Uldlab kept it as target: Faerie Fire (Feral) +0.6, Maul +1.6,
+Feral Charge +4.6, Maul +6.5 and +8.1; back on the bear at +7.3 (`missed`), Uldlaj's shot at +9.5 too late; the heal
+reached 3 others, both tanks dead +46 s after the crossing, wipe at 3.77%. uld12 (C) beacon 2: Uldgab on …669
+after Uldgam's Dark Command (Faerie Fire +1.2, Maul +2.0, Mangle +4.0, Maul +4.3, +6.0), `missed` +4.0, shot +5.2,
+4 others reached. uld6 9:50 (Uldwab, Maul) 3 others; uld7 9:10 (a prot paladin's Holy
+Vengeance) 1.
+
+Cause: in phase 3 the target resolver skips tanks (`YoggSaronSetDpsPriorityTrigger`, `YoggSaronTriggers.cpp:309`),
+so a bot tank's target is guardian control's alone. `ControlPhaseThree` never picks a claimed mark
+(`IsYoggSaronHoldableGuardian` excludes `beaconDrags`), but it retargets only at its last step, after taunts and the
+leash, and its no-pile branch returns false; the trigger never fires on the mark. So the Guardian the tank held when
+it was marked stays its target, and the class rotation (Maul, Mangle, Faerie Fire, Feral Charge) keeps hitting it.
+
+**Fix.** `YoggSaronTankLeavesDraggedMark` (`YoggSaronTanks.cpp`): a tank not dragging whose target is a claimed
+Guardian. Guardian control's trigger fires on it, and `ControlPhaseThree` first runs `LeaveDraggedMark`: its nearest
+own holdable Guardian, else Yogg in melee reach, else no target (`yogg.tankhold` `leave mark` / `leave mark idle`).
+Claims exist only without Thorim; the same at 10 and 25, normal or hard mode; a human tank is untouched and never
+claims. Reader: `--phase3` beacons `a bot tank on a dragged mark: N of M marks, pulled back by it K`
+(`tank_on_drag`, test `test_tank_on_drag_counts_fresh_living_tank_targets_while_a_dragger_holds_and_the_pull_back`).
+Docs: the boss doc's claims bullet, and its lust bullet with Q13's numbers.
+
+**Next window.** `a bot tank on a dragged mark` near 0 per ~300 marks, pulled back 0 (was 23 of 609, 5), with `leave
+mark` rows where it fired. Guards: `back on a tank` handback times, `fresh on a raider` and the median first tank
+death after 12% (+28 s) no worse.
+
+**Seen, not picked.** Kings missing on rogues, warriors and DKs in some pulls (State, shared code). Enhancement
+shamans were 19 of the 48 nova deaths. Hunter shots from inside the pile on a late claim (uld24 7:51.2, from 10 yd,
+Deterrence then held the mark 4.6 yd off the hunter at the pile). Melee damage outside gazes on Guardians that were
+not beacon-healed: 1-2%.
