@@ -884,13 +884,15 @@ until walked back, against 0.46-0.92 over the next 30 s, and melee chasing him d
 Chain Lightning. The struck holder now keeps him until the corridor tank comes in, inside the strike's 15 s.
 8 yd still covers the waiting tank's reach step and a tank taking him back toward the spots from 6-7 yd.
 
-**A swap needs a taker at 50% or more** (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`; `thorim.swaphold` reads
-`low` while it holds). A dead tank loses its Unbalancing Strike, so a soulstone or Rebirth brings it back
-clean at 12-35% while the tank that picked him up still carries one, often 6-13 s old, and the swap is due
-at once. In window 69's 27 hard-mode pulls 17 swaps went to a taker under 50%, 16 within 10 s of its own
-death, and 13 of those takers died inside 3 s, the res spent and Thorim back on the struck tank or the raid;
-229 swaps at 50% or more lost 5. Held, the struck holder keeps him while the taker is healed, and the swap
-goes out once it passes 50%. The pickup off a non-tank has no floor.
+**A swap needs a taker at 50% or more, or above the holder** (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`;
+`thorim.swaphold` reads `low` while it holds, `due` once it goes out, `none` with no strike to answer). A dead
+tank loses its Unbalancing Strike, so a soulstone or Rebirth brings it back clean at 12-35% while the tank
+that picked him up still carries one, often 6-13 s old, and the swap is due at once. In window 69's 27
+hard-mode pulls 17 swaps went to a taker under 50%, 16 within 10 s of its own death, and 13 of those takers
+died inside 3 s, the res spent and Thorim back on the struck tank or the raid; 229 swaps at 50% or more
+lost 5. Held, the struck holder keeps him while the taker is healed, and the swap goes out once it passes
+50% or the holder. A holder lower than the taker still swaps: struck, it is 200 defense down on less health
+(2 of the 17, holders at 2% and 30%). The pickup off a non-tank has no floor.
 
 **A tank bound for the off-tank spot holds its charges** (`thorim waiting tank charge hold`, the `Charge`
 family while `ThorimTankBoundForOffTankSpot`). The corridor bear Feral Charged him off the jump landing in

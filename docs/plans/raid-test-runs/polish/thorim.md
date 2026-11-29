@@ -103,7 +103,8 @@ uld20, uld23, uld29 (6.2-25.5%); C uld3, uld6, uld15, uld24, uld27 (1.2-40.0%).
 - R44: healers put the holder first in the 3 s before each strike from +85 s (user) — held.
 - R45: bot healers hold magic dispels in phase 2 (`thorim healer dispel hold`) — held (healer dispels 943 → 0, casts
   on a holder under 50% 48 → 59%, first tank death B +119 → +154, C +120 → +142).
-- R46: a strike swap needs a taker at 50%+ (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`, `thorim.swaphold`) — pending.
+- R46: a strike swap needs a taker at 50%+ or above the holder (`ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT`,
+  `thorim.swaphold`) — pending.
 
 **Tried and rejected:**
 - Balcony runner: the user ruled it out (phase 2 with the squad deep in the corridor).
@@ -194,11 +195,13 @@ kills; each case spends the res and a taunt and puts him back on the struck tank
 under 50% (22, 9 dead within 3 s) are left alone: the other choice is his swing on a non-tank.
 
 **Fix** (Thorim files only): `ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT` 50 (`ThorimTanks.h`); `IsThorimStrikeSwapDue`
-is false while the taker is under it, so the struck holder keeps him until the taker is healed past 50%, and the
-swap goes out then if the holder still carries the strike. Probe `thorim.swaphold` (`low` / `due`, derived in that
-helper). 10 and 25, both modes (normal mode strikes too); the trigger runs for bot tanks only, so a real player tank
-is never held and a bot taker behind a real player holder waits the same. Reader `--takes` and a `tank takes` line in
-`--phase2` (the summary), with tests; boss doc § "Somebody has to hold the boss" and § "What a trace answers".
+is false while the taker is under it and under the holder, so the struck holder keeps him until the taker is healed
+past 50% or the holder, and the swap goes out then if the holder still carries the strike (review: a holder lower
+than the taker, 2 of the 17, still swaps). Probe `thorim.swaphold` (`low` / `due`, `none` with no strike to answer,
+so each held strike counts once; derived in that helper). 10 and 25, both modes (normal mode strikes too); the
+trigger runs for bot tanks only, so a real player tank is never held and a bot taker behind a real player holder
+waits the same. Reader `--takes` and a `tank takes` line in `--phase2` (the summary), with tests; boss doc
+§ "Somebody has to hold the boss" and § "What a trace answers".
 
 **Next window should show** (hard pulls; `--takes`, the summary's `tank takes` line): swaps by a taker under 50% near
 0 (w69 17, 13 dead within 3 s) and `swaps held for the taker's health` in pulls with a revived tank; a revived tank's

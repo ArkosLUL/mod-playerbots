@@ -28,8 +28,8 @@ before a tank takes him back pin the pet taunts section; Unbalancing Strikes bef
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
 heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal
 with him at 90%, and a dispel hold veto, pin the holder heals section; a swap at 95%, then a tank death, that tank's
-swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe, pin the
-takes section. The shared v14 fixture shows every section reads empty elsewhere.
+swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe holding
+two strikes, pin the takes section. The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
 
@@ -1143,7 +1143,7 @@ def take_pull(probe: bool = True) -> list[dict]:
     ]
     if probe:
         records += [{"t": t, "e": "note", "g": TANK_A, "k": "thorim.swaphold", "txt": txt}
-                    for t, txt in ((19400, "due"), (26200, "low"), (26600, "due"))]
+                    for t, txt in ((19400, "due"), (23000, "low"), (23500, "none"), (26200, "low"), (26600, "due"))]
     return sorted(records, key=lambda rec: rec.get("t", -1))
 
 
@@ -1159,12 +1159,12 @@ class Takes(unittest.TestCase):
     def test_totals(self):
         self.assertIn("all: takes 3; swaps 2, under 50% 1 (dead within 3 s 1); pickups 1, under 50% 1 (dead within "
                       "3 s 1); class taunts 0, under 50% 0 (dead within 3 s 0); within 10 s of the taker's death 2 "
-                      "(dead within 3 s 2); swaps held for the taker's health 1",
+                      "(dead within 3 s 2); swaps held for the taker's health 2",
                       printed(thorim.show_takes, load(take_pull())))
 
     def test_the_phase_2_line(self):
         self.assertIn("tank takes        swaps 2, under 50% 1 (dead within 3 s 1); pickups 1, under 50% 1 (dead within "
-                      "3 s 1); swaps held for the taker's health 1", printed(thorim.show_phase2, load(take_pull())))
+                      "3 s 1); swaps held for the taker's health 2", printed(thorim.show_phase2, load(take_pull())))
 
     def test_without_the_probe(self):
         self.assertIn("(dead within 3 s 2); no thorim.swaphold probe",
