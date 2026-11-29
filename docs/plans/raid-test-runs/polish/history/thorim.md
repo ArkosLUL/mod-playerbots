@@ -4693,3 +4693,72 @@ step's re-search failing under a fresh lit cone (uld16); B's healer mana.
 **Questions:** Q1 (State § Open questions): survival cooldowns on a schedule from the ~+126 s strike; recommended yes.
 
 **Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).
+
+## Round 55 (window 84 job 2: build 75012ce89 with R54)
+
+**Data:** `window84-thorim-25n-job2.md` (session scratchpad `window84/window84/`): all 30 traces through `--summary`,
+`--frostnova`, `--gauntlet`, `--giantsight` and the new `--evade`; w80-82 (130 pulls) through `--evade` and the
+gauntlet clock. Scratch in the session scratchpad `thorim_r55/`: corridor packs per pull, squad damage per segment,
+the Giant's adds, mob and pet timelines.
+
+**Stop rules:** hard-mode kills (`thorim.py` latch) A 8, B 2, C 1, plus four normal C kills: A meets the done rule on
+this build, B and C do not; not polished. Not stuck: R53 and R54 picked the race, a plan change waiting on Q1; this
+round picks the late gauntlet.
+
+**Per pull** (hard unless noted; outcome, deaths, first tank death, a wipe's end health): A uld1 kill 4 (+157), uld4
+kill 6 (+189), uld7 kill 14 (+196), uld10 kill 7 (+195), uld13 wipe 32 (+120, 26.1%), uld16 kill 1 (none), uld19
+kill 2 (none), uld22 wipe 32 (+178, 0.6%), uld25 kill 7 (+168), uld28 kill 3 (none). B uld2 wipe 29 (+166, 10.0%),
+uld5 wipe 31 (+137, 11.2%), uld8 wipe 29 (+121, 10.5%), uld11 wipe 30 (+181, 2.1%), uld14 wipe 31 (+161, 8.9%),
+uld17 wipe 29 (+172, 5.1%), uld20 wipe 30 (+153, 20.3%), uld23 kill 5 (+188), uld26 wipe 31 (+187, 4.7%), uld29 kill
+7 (+180). C uld3 wipe 32 (+172, 0.7%), uld6 wipe 32 (+135, 15.6%), uld9 normal kill 0, uld12 normal kill 0, uld15
+wipe 31 (+188, 2.4%), uld18 wipe 33 (+154, 2.6%), uld21 wipe 31 (+125, under 0.1%), uld24 normal kill 1, uld27 normal
+kill 3, uld30 kill 5 (+134). Deaths: Thorim melee 347, Chain Lightning 59, Lightning Charge 37, Strike 29, Volley 18,
+Frostbolt 15, Blizzard 10, Frost Nova 3, Hand of Sacrifice 3; phase 1 Smash 2, Whirlwind 2, Runic Smash 1. Before the
+first tank death (26 hard pulls): Chain Lightning 17, Volley 7, Lightning Charge 7, his melee on non-tanks 6,
+Blizzard 2, Frost Nova 2, Champion Whirlwind 2, Strike 1, Frostbolt 1 (a pull: A 1.6, B 1.9, C 1.7; w82 2.6, 0.7,
+3.0).
+
+**R54 verdict** (`--frostnova`, before the first tank death, w82 → w84 over 28 → 26 hard pulls): camp roots after a
+Blizzard step inside 16 yd of Sif 18 → 5 (A 0, B 5 in uld20 and uld23, C 0); camp roots 41 → 27 (1.5 → 1.0 a pull);
+steppers still 2.5 s on 4 → 2; Frost Nova deaths 10 → 3, Blizzard deaths 10 → 10. Held.
+
+**Why C went normal** (`--gauntlet`): Touch of Dominion to phase 2 176.5 / 169.2 / 152.5 / 164.4 s in uld9 / uld12 /
+uld27 / uld24, against 123.7-149.4 in the 26 hard pulls; lever to the Colossus' engage 88.0 / 89.2 / 72.8 / 78.0 s
+(hard p50 A 63.8, B 63.1, C 66.6), the Giant engaged to dead 37.0 / 21.1 / 37.3 / 36.2 s (hard p50 28).
+- uld9 and uld12: an Iron Ring Guard back at full health on the demo warlock's Felguard (`--evade`) for 20.8 s
+  (0:47.2-1:08.0, `603_37`) and 28.2 s (1:19.8-1:48.0, `603_38`), 2.5 yd off it, 11 and 10 bots within 40 yd
+  targetless. In uld9 from 0:54 to 1:08 the bear spammed Maul and Growl, the warlock recast Immolate and Corruption
+  every 1.1-1.3 s, and the guard stayed at 100% on the Felguard, which stood still losing health: the cannot-reach
+  evade (`TargetedMovementGenerator.cpp:177`, `:335` set the flag on a failed path; `Creature::IsEvadingAttacks`;
+  only a dispatched chase move clears it, which a victim standing in reach never gives). Without it uld12 lands
+  ~141 s, uld9 ~156 s. No gauntlet mob held a pet 2 s in w80-82's 130 pulls; the last was R18's uld3 (21 s).
+- uld27 (1 s late) and uld24 (13 s): no evade; pack 2 dead at +59 / +64 s (hard p50 54), and the Honor Guards
+  outlived the Giant's engage by 16.6 / 17.4 s (hard A p50 10, B 12). C's squad (bear, resto druid, holy priest,
+  cat, ret, rogue, two warriors, hunter, two warlocks, mage) deals 42.8k/s on the Colossus against A 50.2, B 46.0.
+
+**Failure picked: the late gauntlet** (rank 2; the race, rank 1, waits on Q1). It cost C four of ten pulls, which no
+phase 2 change gets back; the evade on a pet hit two of the four, but alone
+lost only uld12 (uld9 ~156 s without it).
+
+**Classification:** bug (the corridor squad is meant to clear the packs, and Thorim's own cannot-reach flag already
+has an answer, R15 and R42).
+
+**Fix** (Thorim files only): during the split, a bot whose pet a creature in combat is on with any cannot-reach flag
+for `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s) recalls it (`ThorimUnreachablePets`, `ThorimRecallUnreachablePet` in
+`ThorimPets.cpp`, on the pet leash row at the 2 s recall interval; `thorim.petunreach` notes the mob). The walk home
+leaves the stop distance, so the chase dispatches and the flag clears. Reader `--evade` (any phase 1 mob back at
+full health on a victim 2 s or more after damage) with tests; boss doc § Pets, § What a trace answers. 10 and 25,
+both modes; only bots' own pets, so a real player's pet is never moved.
+
+**Next window should show** (`--evade`): no gauntlet mob at full on a pet for long (w84 2, 49 s); `thorim.petunreach`
+recalls only where a flag stood; Touch to phase 2 under 150 s for C in more pulls (w84 6 of 10); the corridor clock
+(lever to the Colossus p50 63-67 s) and pet deaths not worse.
+
+**Seen, not picked:** the Giant's Honor Guards outliving his engage (hard 0.6-20 s, normal C 17-28 s) and C's weaker
+squad damage; a phase 1 flag on a bot (w82 an Honor Guard 13.8 s on a melee, the Giant 10.2 s, both hard kills);
+Hand of Sacrifice killing its paladin (shared); B's healer mana at +180 s 1-18%.
+
+**Questions:** R54 Q1 stands (State § Open questions).
+
+**Shared code touched:** none (Thorim pets job and state, the pet leash trigger and action, the Thorim reader and its
+test, the boss doc).
