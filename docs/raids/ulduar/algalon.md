@@ -768,7 +768,9 @@ star and none while one runs: Shadow Ward, Anti-Magic Shell (by id 48707: [the n
 Shamanistic Rage, Cloak of Shadows (a 90% resist, not a cut), Icebound Fortitude, Dispersion (never the
 disperser's, nor one not back for the next soak), Divine Protection, Ice Block, Divine Shield. The immunities
 held 20 s before the cast left four dying 0.4-0.9 s before it with one ready. With none that saves it, a healthstone (not on the move: it stops the bot),
-else a healing potion, when 3.5 k lands whole and lifts it over the line: warriors, hunters, elemental and
+else a healing potion unless it drank any potion this fight, the pull's Potion of Speed included (a
+[lockout no cooldown shows](../../engine/pitfalls.md#things-the-bot-cannot-see): picked, it broke casts for
+nothing), when 3.5 k lands whole and lifts it over the line: warriors, hunters, elemental and
 restoration shamans and holy and discipline priests have no button (14 of 37 explosion deaths). Failing both,
 the strongest button: the top roll is the worst case, and a druid at 11.4 k died with Barkskin ready (13.8 k
 left of the top roll, 9.6 k of the 12.0 k that landed). Above 35%, the class nodes leave Barkskin, Shadow Ward,
@@ -878,11 +880,13 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 
 - `--defensives` lists fire resistance holders, their reach and the Cosmic Smash share resisted, and each Ice
   Block and Deterrence a bot raised on itself unphased in phase 1, with the star team's share, and each cast the
-  tick broke for a personal button with what followed. Verdicts: a press or
+  tick broke for a personal button with what followed, and each stretch of FAILED personal node runs with the
+  potion the bot drank before. Verdicts: a press or
   cover after its star's death; a held button a class node spent (phased,
   or in phase 1; judged on health after the last hit, not the snapshot); a cover cast with fewer than
   2 under the line; a failed cover with another ready; `window` cutters on a holder at 80% or more; a star team
-  member in Ice Block or Deterrence over 2 s; a break with nothing pressed after it. An explosion death with a
+  member in Ice Block or Deterrence over 2 s; a break with nothing pressed after it; a personal press failed
+  after a potion. An explosion death with a
   button ready names the cast it was in through the last 1.5 s (the snapshot's casting column).
 - `--stars`: a release within 8 s of the cast; 1% or more of splash, off the focus, on an
   under-star released early within 20 s of its cast, in the 20 s before; an under-star above its band

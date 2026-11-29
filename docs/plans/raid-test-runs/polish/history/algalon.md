@@ -2427,3 +2427,46 @@ pressed (wasted casts, also on the star team) and the star team's bulk speed.
 
 **Not picked.** Berserk (stuck): 8 wipes. Big Bang 2 cast star explosions (stuck): far holes and unboosted runners.
 Q11's cascade (with the user). Barrage after a paced explosion and second deaths after a battle rez (leads).
+
+## Round 35 (2026-11-29, window 72 build 6b408e72a: round 33; builds Q11)
+
+**Data.** No new window: r34 (`e611c0825`) is merged but unpulled, so `window72-algalon-25n-job1.md` (30 of 30
+valid) is still the newest. `--tankheal` with its new slot lines on all 30 w72 traces; the Spirit of Redemption
+rows of uld15's Uldjae.
+
+Deaths per pull: as round 34 (State's compositions table).
+
+**Stop rules.** Not polished: kills A 6, B 7, C 4 of 10. Berserk stuck (r17, r21, r22); the under-star cast and
+after-hit failures stuck (r13, r20, r25, r26; Q9 spent); drained-raid kills stuck (Q8 spent). Failure 2 was asked
+as Q11 in r33, not fixed; the user's yes (2026-11-29) is built here.
+
+**Verdict on round 34: none.** Not pulled yet; due on the next window with this round's.
+
+**Picked: one tank healer after one healer death in phase 1** (failure 2, Q11). `TankHealerSlots`
+(`AlgalonHealing.cpp:63`) returned `min(wanted, healers / 2)` in phase 1, so a 25-man raid down to 3 living healers
+kept one tank healer. w72, from the new `--tankheal` lines: 14 pulls lost a healer in P1, and 30 swap tanks died to
+his melee in P1 after it (uld2 6, uld24 6, uld1 5, uld16 4, uld9 4, uld13 2, uld26 2, uld25 1). 9 pulls ran 20 s or
+more of P1 on one slot (uld25 126 s, uld17 106, uld13 102, uld24 83, uld2 78, uld15 75, uld16 71, uld9 62, uld26
+39); 7 wiped, with 13 swap tank deaths inside those stretches (uld2 6, uld9 3, uld13 2, uld25 1, uld26 1). uld1,
+uld16 and uld24 then fell to one healer (0 slots) and lost 14 more; Q11 doesn't reach that (lead). A holy priest's
+death drops the slot 15 s late: Spirit of Redemption (27827, 15 s) keeps it alive for `InFight` (uld15 Uldjae
+4:04.8 → slot 1 at 4:20.0, uld17 Uldlaf 3:33.7 → 3:48.8); a 0.25 s flicker to 1 is one dying into it (uld14,
+uld19, uld30, uld9).
+
+**Fix** (`AlgalonHealing.cpp` `TankHealerSlots`; Algalon only). Phase 1 takes all but one of the living healers,
+capped at 2 (25) / 1 (10) as before: 25-man 4 → 2, 3 → 2 (was 1), 2 → 1, 1 → 0. 10-man and phase 2 (all but one,
+a lone one too) give what they gave for every count. A human healer still counts as living and is never latched, so
+with a human among 3 alive the two bots tank-heal and the human has the raid: the same code with or without one.
+Reader: `--tankheal` lists each P1 `algalon.tankhealslots` stretch with the swap tanks his melee killed in it, and the
+first P1 healer death with the swap tank deaths after it (`tank_slot_rows`, `first_healer_death`; tests
+`TankSlots`); `tank_probes` lost its stale "half the healers" comment. Doc: `docs/raids/ulduar/algalon.md` (tank
+healers, `--tankheal`).
+
+**Next window should show.** On 25-man no P1 slot-1 stretch until two healers are down (w72: 9 pulls with 20 s or
+more on one slot, 7 wiped); P1 swap tank deaths after the first healer death well under w72's 30 in 14 pulls, and
+fewer P1 wipes opened by a healer death (w72 uld2, uld9, uld13, uld16, uld24, uld25). Watch the cost of one raid
+healer: P1 explosion and Barrage deaths after a healer death, the `raidhp` hold on star kills (`drainwait`,
+`deadline`), and P1 length against Berserk. r34's `--defensives` verdict is due on the same window.
+
+**Not picked.** Berserk (stuck): 8 wipes. Big Bang 2 cast star explosions (stuck). Barrage after a paced explosion,
+second deaths after a battle rez and phase 1 on one healer (leads).

@@ -2922,6 +2922,9 @@ def presses_pull(drop: tuple[str, ...] = ()) -> list[dict]:
         *worn(PX_LOCK, al.SPELL_DIVINE_GUARDIAN, PX_HOLY, 15000, 20000),
         note(18000, PX_MAGE, "algalon.personal", "healthstone"), cast(18000, PX_MAGE, 47877),
         {"t": 19500, "e": "act", "g": PX_RET, "a": al.COVER_NODE, "rel": 91.0, "vd": "FAILED"},
+        cast(2000, PX_LOCK, 53908),
+        *({"t": when, "e": "act", "g": guid, "a": al.PERSONAL_NODE, "rel": 90.0, "vd": "FAILED"}
+          for when, guid in ((19600, PX_LOCK), (19700, PX_TREE), (19850, PX_LOCK))),
 
         blast(20000, PX_HOLE_A, PX_LOCK, 15000, 3000), blast(20000, PX_HOLE_A, PX_MAGE, 12000, 3000),
         blast(20000, PX_HOLE_A, PX_HOLY, 10000, 3000), blast(20000, PX_HOLE_A, PX_TREE, 11000, 3000),
@@ -3016,6 +3019,12 @@ class ExplosionPresses(unittest.TestCase):
         self.assertIn("Ret's cover failed @ 19.5s with Holy's Divine Sacrifice ready", self.lines)
         self.assertEqual(sum("cover failed" in line for line in self.lines), 1)
 
+    def test_failed_personal_runs_name_the_potion_that_bars_the_next(self):
+        self.assertEqual([(row["t"], row["guid"], row["runs"], row["potion"]) for row in al.failed_personals(self.trace)],
+                         [(19600, PX_LOCK, 2, (2000, "Potion of Speed")), (19700, PX_TREE, 1, None)])
+        self.assertIn("Lock's personal press failed @ 19.6s, Potion of Speed drunk @ 2.0s", self.lines)
+        self.assertEqual(sum("personal press failed" in line for line in self.lines), 1)
+
     def test_an_explosion_death_counts_its_class_buttons_as_ready(self):
         (lock,) = al.explosion_deaths(self.trace)
         self.assertEqual((lock["guid"], lock["used"], lock["ready"]), (PX_LOCK, [], ["Shadow Ward"]))
@@ -3038,6 +3047,8 @@ class ExplosionPresses(unittest.TestCase):
                      " (-0.04 s), already dead",
                      "cover node runs that FAILED: 2\n     0:19.500 Ret; other covers ready: Holy's Divine Sacrifice\n"
                      "     0:30.000 Holy; other covers ready: none",
+                     "personal node runs that FAILED: 3 in 2 stretch(es), 1 after a potion this pull\n"
+                     "     0:19.600 Lock: 2 run(s); Potion of Speed 0:02.000\n     0:19.700 Tree: 1 run(s); no potion\n",
                      "covers cast with fewer than 2 under the explosion's line: 0",
                      "explosion buttons a class node spent above 35%, phased or in P1: 2\n     0:05.000 Holy Divine"
                      " Protection at 80%, P1\n     0:12.000 Tree Barkskin at 90%, phased"):

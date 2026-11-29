@@ -562,6 +562,11 @@ portal this way.
   still takes a direct `MotionMaster` order ([Thorim](../raids/ulduar/thorim.md#known-gaps)). The
   `CommandPetAttack(Creature*, …)` overload and `CallBackPets` take one controlled unit or all of
   them.
+- **A drunk potion bars every other potion until combat ends, with no cooldown to see.** The core only
+  sets `Player::GetLastPotionId()` and `Spell::CheckCast` refuses the next with `SPELL_FAILED_NOT_READY`;
+  `HasSpellCooldown` stays false, so `UsePotionAction::isPossible` (`PotionSpellsReady`) passes and the
+  node runs FAILED, not IMPOSSIBLE. DPS bots drink an offensive potion at the pull, so test
+  `GetLastPotionId()` before picking any potion in a fight.
 
 ## Detection that never fires
 
