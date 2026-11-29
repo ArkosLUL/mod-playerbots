@@ -12,10 +12,11 @@
     sartharion.py <file> --defensives  the tanks' buttons and calls to a human tank
     sartharion.py <file> --portal      realm visits, bots left shifted at the exit, walks that never got in
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
+    sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
     sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
-    sartharion.py <file> --summary     the banner, windows, tank deaths, drake breaths, loose stretches and deaths
+    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, drake breaths, loose stretches and deaths
 
 What the generic views miss here, and what this reads instead:
 
@@ -34,6 +35,9 @@ What the generic views miss here, and what this reads instead:
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
+- **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
+  end (3.6-11 s) or one of his buttons is up on him**: left waves send two healers to his gap, right
+  waves spend a button, and an uncovered wave is listed.
 """
 from __future__ import annotations
 
@@ -64,6 +68,12 @@ LOOSE_MIN_MS = 1000
 TANK_DEATH_LEAD_MS = 5000
 SNAP_TARGET = 7
 NAMED_VICTIMS = 4
+WAVE_GROUP_MS = 3000
+WAVE_LIVE_FROM_MS = 3600
+WAVE_LIVE_TO_MS = 11000
+TANK_DEATH_AFTER_WAVE_MS = 2000
+UNCOVERED_LISTED = 5
+TANK_BUTTON_AURAS = (12976, 871, 498, 22812, 22842, 61336, 48707, 55233, 48792)
 
 WAVE_KEY = "sartharion.wave"
 CORRIDOR_KEY = "sartharion.corridor"
@@ -214,6 +224,72 @@ def tank_deaths(trace: Trace) -> list[tuple[int, str | None, int | None, float |
             if best is None or distance < best:
                 nearest, best = healer, distance
         found.append((when, wave_at(trace, when), nearest, best))
+    return found
+
+
+def wave_starts(trace: Trace) -> list[tuple[int, str | None]]:
+    starts: list[tuple[int, str | None]] = []
+    last = None
+    for rec in sorted(trace.of("haz"), key=lambda rec: rec["t"]):
+        if rec.get("sp") != SPELL_TSUNAMI_AURA or rec.get("shape") != "wave":
+            continue
+        if last is None or rec["t"] - last > WAVE_GROUP_MS:
+            starts.append((rec["t"], rec.get("side")))
+        last = rec["t"]
+    return starts
+
+
+def aura_spans(trace: Trace, guid: int, spells) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    opened: dict[int, int] = {}
+    for rec in trace.of("aura"):
+        if rec.get("d") != guid or rec.get("sp") not in spells:
+            continue
+        if rec.get("r"):
+            start = opened.pop(rec["sp"], None)
+            if start is not None:
+                spans.append((start, rec["t"]))
+        elif rec["sp"] not in opened:
+            opened[rec["sp"]] = rec["t"]
+    end = os_common.pull_end(trace)
+    spans.extend((start, end) for start in opened.values())
+    return spans
+
+
+def wave_cover(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    healers = [guid for guid, role in trace.roles.items() if role == "heal"]
+    visits = realm_visits(trace)
+    buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
+    deaths = [death["t"] for death in combat_deaths(trace) if death.get("g") == tank]
+    waves = wave_starts(trace)
+    cover: list[int | None] = [None] * len(waves)
+    rows: dict[int, list] = {}
+    for snap in sorted(trace.of("snap"), key=lambda snap: snap["t"]):
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        tank_row = rows.get(tank)
+        if tank_row is None or tank_row[5] <= 0:
+            continue
+        for index, (start, _) in enumerate(waves):
+            if not start + WAVE_LIVE_FROM_MS <= snap["t"] <= start + WAVE_LIVE_TO_MS:
+                continue
+            near = sum(1 for healer in healers
+                       if (row := rows.get(healer)) is not None and row[5] > 0
+                       and not shifted_at(visits, healer, snap["t"])
+                       and math.hypot(row[1] - tank_row[1], row[2] - tank_row[2]) <= HEAL_RANGE)
+            cover[index] = near if cover[index] is None else min(cover[index], near)
+    found = []
+    for (start, side), near in zip(waves, cover):
+        if near is None or any(death < start for death in deaths):
+            continue
+        end = start + WAVE_LIVE_TO_MS
+        died = next((death for death in deaths if start <= death <= end + TANK_DEATH_AFTER_WAVE_MS), None)
+        found.append({"t": start, "side": side, "healers": near, "died": died,
+                      "button": any(on < end and off > start for on, off in buttons)})
     return found
 
 
@@ -385,6 +461,35 @@ def show_tankheal(trace: Trace) -> None:
         print(f"  {clock(when)} {wave + ' wave' if wave else 'no wave'}, {reach}")
 
 
+def show_wavecover(trace: Trace) -> None:
+    if not live(trace):
+        return
+    tank = main_tank(trace)
+    if tank is None:
+        print(f"wave cover: no {CORRIDOR_KEY} note reading tank")
+        return
+    waves = wave_cover(trace)
+    if not waves:
+        print("wave cover: no wave with the main tank alive")
+        return
+    sides = []
+    for side in ("left", "right"):
+        mine = [wave for wave in waves if wave["side"] == side]
+        if mine:
+            healed = sum(1 for wave in mine if wave["healers"] > 0)
+            buttons = sum(1 for wave in mine if wave["button"])
+            sides.append(f"{side} {len(mine)}, a healer in range throughout {healed}, a button up {buttons}")
+    print(f"wave cover, main tank {trace.name(tank)}: " + "; ".join(sides))
+    bare = [wave for wave in waves if not wave["healers"] and not wave["button"]]
+    fatal = [wave for wave in bare if wave["died"] is not None]
+    others = [wave for wave in bare if wave["died"] is None][:max(UNCOVERED_LISTED - len(fatal), 0)]
+    for wave in sorted(fatal + others, key=lambda wave: wave["t"]):
+        died = f", he died {clock(wave['died'])}" if wave["died"] is not None else ""
+        print(f"  {clock(wave['t'])} {wave['side']}: no healer in range, no button up{died}")
+    if len(bare) > len(fatal) + len(others):
+        print(f"  +{len(bare) - len(fatal) - len(others)} more uncovered")
+
+
 def show_drakebreath(trace: Trace) -> None:
     if not live(trace):
         return
@@ -435,6 +540,8 @@ SECTIONS = (
     ("defensives", "the tanks' buttons and calls to a human tank", show_defensives),
     ("portal", "realm visits, bots left shifted at the exit, walks that never got in", show_portal),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
+    ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
+     show_wavecover),
     ("drakebreath", "every Shadow Breath that hit someone besides the off-tank", show_drakebreath),
     ("loose", "every stretch Sartharion spent off the main tank, and the tank death before it", show_loose),
     ("deaths", "every death with its killer", show_deaths),
@@ -442,7 +549,8 @@ SECTIONS = (
 
 
 def main() -> int:
-    return run_sections(__doc__, SECTIONS, show_banner, ("windows", "tankheal", "drakebreath", "loose", "deaths"))
+    return run_sections(__doc__, SECTIONS, show_banner,
+                        ("windows", "tankheal", "wavecover", "drakebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

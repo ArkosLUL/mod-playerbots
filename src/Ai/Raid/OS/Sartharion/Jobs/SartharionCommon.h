@@ -47,6 +47,7 @@ extern Position const VESPERON_LANDING;
 extern Position const TENEBRON_TANK_SPOT;
 extern Position const SHADRON_TANK_SPOT;
 extern Position const VESPERON_TANK_SPOT;
+extern Position const OFFTANK_IDLE_SPOT;
 
 inline constexpr float TANK_HOLD_LEFT_X = 3221.3743f;
 inline constexpr float TANK_CORRIDOR_LEFT_Y = 513.0f;

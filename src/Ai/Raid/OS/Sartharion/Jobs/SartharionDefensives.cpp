@@ -12,6 +12,7 @@
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
+#include "SartharionTsunami.h"
 #include "SartharionWindows.h"
 
 namespace OsSartharion
@@ -42,8 +43,11 @@ void CallHumanTanks(Player* sender)
     {
         if (uint32 const spellId = ReadyTankDefensiveSpell(mainTank, false, 0, 0))
         {
-            char const* why = mainTank->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT ? "you are low"
-                                                                                    : "Sartharion's damage is ramping";
+            char const* why = "Sartharion's damage is ramping";
+            if (mainTank->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
+                why = "you are low";
+            else if (MainTankSplit(mainTank))
+                why = "the wave keeps the healers out of range";
             CallHumanTankDefensive(sender, mainTank, spellId, 0, why, "sartharion.humancall");
         }
     }

@@ -109,6 +109,10 @@ def sartharion_pull() -> list[dict]:
         breath(50510, WARLOCK),
         {"t": 50550, "e": "death", "g": WARLOCK, "killer": DRAKE, "x": 0.0, "y": 0.0, "z": 0.0},
         breath(68000, OFFTANK),
+        {"t": 25000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 80.0, 0.0, BOSS],
+                                        [PRIEST, 3245.0, 508.0, 58.0, 0.0, 100.0, 80.0, 0]]},
+        aura(21000, TANK, 871),
+        aura(33000, TANK, 871, removed=True),
         {"t": 59000, "e": "snap", "u": [[TANK, 3221.4, 513.0, 58.0, 0.0, 30.0, 0.0, BOSS],
                                         [PRIEST, 3248.6, 551.0, 58.0, 0.0, 100.0, 80.0, 0]]},
         note(65000, MAGE, sartharion.REALM_KEY, "enter"),
@@ -211,6 +215,11 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual((when, wave, healer), (60000, "right", PRIEST))
         self.assertAlmostEqual(distance, 46.73, places=2)
 
+    def test_a_wave_is_covered_by_a_healer_in_range_or_a_button_up(self):
+        self.assertEqual([(wave["t"], wave["side"], wave["healers"], wave["button"], wave["died"])
+                          for wave in sartharion.wave_cover(self.trace)],
+                         [(20000, "left", 1, True, None), (50000, "right", 0, False, 60000)])
+
     def test_a_drake_breath_counts_only_the_hits_besides_the_off_tank(self):
         [cast] = sartharion.drake_breaths(self.trace)
         self.assertEqual((cast["t"], cast["raid"], cast["killed"], cast["anchor"], cast["on_tank"]),
@@ -232,6 +241,9 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("1:10.000-1:11.500: Aegis", text)
         self.assertIn("main tank Bulwark: 1 death(s), 1 inside a wave", text)
         self.assertIn("1:00.000 right wave, nearest healer Mend 47 yd (out of range)", text)
+        self.assertIn("wave cover, main tank Bulwark: left 1, a healer in range throughout 1, a button up 1; "
+                      "right 1, a healer in range throughout 0, a button up 0", text)
+        self.assertIn("0:50.000 right: no healer in range, no button up, he died 1:00.000", text)
         self.assertIn("Shadow Breath on the raid: 1 cast(s), 2 hit(s), 1 killed", text)
         self.assertIn("0:50.500 Tenebron, off-tank on 'Tenebron corridor' (hit too): 2 hit, 1 killed", text)
 

@@ -40,6 +40,16 @@ Creature* DrakeOf(Player* bot, uint32 dataId)
 }
 
 bool Landed(Creature const* drake) { return !drake->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) && InsideRoom(drake); }
+
+bool DrakeGone(Player* bot, uint32 dataId)
+{
+    InstanceScript* instance = bot && bot->GetMapId() == OS_MAP_ID ? bot->GetInstanceScript() : nullptr;
+    if (!instance)
+        return false;
+
+    Creature* drake = bot->GetMap()->GetCreature(instance->GetGuidData(dataId));
+    return !drake || !drake->IsAlive();
+}
 }
 
 Position const* LandingPositionFor(uint32 entry)
@@ -132,15 +142,9 @@ Unit* LandedShadron(Player* bot)
     return shadron && Landed(shadron) ? shadron : nullptr;
 }
 
-bool ShadronGone(Player* bot)
-{
-    InstanceScript* instance = bot && bot->GetMapId() == OS_MAP_ID ? bot->GetInstanceScript() : nullptr;
-    if (!instance)
-        return false;
+bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }
 
-    Creature* shadron = bot->GetMap()->GetCreature(instance->GetGuidData(OS_DATA_SHADRON));
-    return !shadron || !shadron->IsAlive();
-}
+bool VesperonGone(Player* bot) { return DrakeGone(bot, OS_DATA_VESPERON); }
 
 Unit* OffTankChargeFor(Player* bot)
 {
@@ -181,7 +185,7 @@ Position OffTankAnchor(Player* bot)
         return Position();
 
     Unit* drake = NewestLandedDrake(bot);
-    Position const* spot = drake ? DrakeTankSpotFor(drake->GetEntry()) : &TENEBRON_TANK_SPOT;
+    Position const* spot = drake ? DrakeTankSpotFor(drake->GetEntry()) : &OFFTANK_IDLE_SPOT;
 
     bool const onSpot = WaveClearsY(spot->GetPositionY(), ClassifyTsunamiWave(bot));
     float const y = onSpot ? spot->GetPositionY() : SafeCorridorY(bot);

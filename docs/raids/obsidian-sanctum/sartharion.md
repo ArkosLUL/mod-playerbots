@@ -19,7 +19,7 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 |---|---|---|---|---|---|
 | Flame Breath | 56908 / 58956 | 6 s, 10 s | front 82°, 60 yd | only the main tank in front | [south drag](#only-the-main-tank-ever-touches-sartharion), raid line east of him |
 | Tail Lash | 56910 / 58957 | 11 s, 18 s | rear 82°, 30 yd, stun | never behind | melee on his north flank |
-| Cleave | 56909 | 7 s, 10 s | his victim | stand beside him | only the main tank in front |
+| Cleave | 56909 | 7 s, 10 s | his victim and the 9 nearest within 10 yd of it, his front half | stand beside him | only the main tank in front |
 | Pyrobuffet | 56916, pulsing 57557 | engage, 8 s | map-wide outside a Range Marker | stay on the platform | [every destination inside a marker](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker) |
 | Flame Tsunami | 57491, aura 57492, npc 30616 | 20 s, 25 s | 8.5 yd band, −50% speed 10 s | stand between waves | [two corridors, Y-only dodge](#flame-tsunami--the-two-patterns-are-anti-phased) |
 | Molten Fury | 60430 | each tsunami tick | Lava Blazes in 6 yd | keep blazes out, Tranquilizing Shot | [hunters dispel, spread](#molten-fury--why-hunters-matter-here) |
@@ -173,23 +173,28 @@ on map 615, trash and pre-pull included.
 
 | Drake | Entry N/H | Called at | Held at |
 |---|---|---|---|
-| Tenebron | 30452 / 31534 | 20 s | `(3249.8467, 563.3801)` |
+| Tenebron | 30452 / 31534 | 20 s | `(3266.0, 561.0)` |
 | Shadron | 30451 / 31520 | 60 s | `(3228.9385, 534.65955)` |
 | Vesperon | 30449 / 31535 | 120 s | `(3266.0, 556.0)` |
 
-**Each drake is held where it lands**, on its own measured spot — no shared pile. Assignment walks
+**Each drake is held on its own measured spot** — no shared pile. Assignment walks
 the drakes **newest first**, because reverse call order is landing recency and the drake that just
 touched down is the one with nobody on it. Vesperon is held **north of his landing**, so his breath
 stops pointing down the raid line: level with his touchdown is only west of it, straight down the
-line, whose east end is 9.5 yd away. Each spot's Y against the lines (8.5 yd kill half-width plus the
-2 yd off-tank tolerance), to the left line / the right one: Tenebron 563.380 is 8.62 / 0.62 off 572 /
-564, Shadron 534.660 is 2.66 / 13.34 off 532 / 548, Vesperon 556.000 is 16.00 / 8.00 off 572 / 564, so
-each is inside one pattern or the other. From the north he settles around (3267, 549) facing up the empty
+line, whose east end is 9.5 yd away. From the north he settles around (3267, 549) facing up the empty
 rim, 17 yd from the raid's home hold (outside the 15 yd breath), its left-wave hold 71° off his
-facing. No spot is safe under **both** wave patterns, so a live wave takes the raid corridor Y and
-keeps X. Shadron's spot clears every right line and Vesperon's every left one. Under a right wave
-Tenebron's is the long walk, 27.9 yd to the raid corridor, and the wave needs 6.2 s from its summon
-to reach that X.
+facing. **Tenebron is held 17 yd east of his landing**, 9 yd past the raid line's east end: a spot on
+the line's X (the old `(3249.85, 563.38)`) cleared neither pattern, so every wave parked the
+off-tank and Tenebron among the ranged and healers, and his first breath hit the raid nearly every
+pull.
+
+Each spot's Y against the lines (8.5 yd kill half-width plus the 2 yd off-tank tolerance), to the
+left line / the right one: Tenebron 561.000 is 11.00 / 3.00 off 572 / 564, Shadron 534.660 is
+2.66 / 13.34 off 532 / 548, Vesperon 556.000 is 16.00 / 8.00 off 572 / 564. No spot is safe under
+**both** wave patterns, so a live wave takes the raid corridor Y and keeps X: Shadron's spot clears
+every right line, Tenebron's and Vesperon's every left one. Under a right wave both east spots walk
+to `(3266, 535.5)`, Tenebron's 21.5 yd out of the band, and the wave reaches X 3266 4.7 s after its
+summon; with Tenebron following from the north, his breath points south, away from the line.
 
 The drakes are **boss-flagged**: `instance_encounters` credit rows for 30452/30451/30449 make
 `ObjectMgr` OR in `CREATURE_FLAG_EXTRA_DUNGEON_BOSS`, and the heroic entries carry `type_flags 108`
@@ -258,9 +263,19 @@ With no wave in the air the tank idles left and the raid idles right.
 the raid line would turn him and put that line inside his 60 yd frontal cone, which costs more than
 the range it buys.
 
-**The main tank is healable between waves** — 35.3 yd against `HealDistance` 38.5 — and out of range
-only while a wave has the groups split (46.7 yd left, 53.7 yd right). The earlier "unhealable tank"
-cost and its "raid left corridor → 510" mitigation are **retired; do not re-audit.**
+**The main tank is healable between waves** — 35.3 yd against `HealDistance` 38.5 — and a wave
+splits him from the raid (46.7 yd left, 53.7 yd right); his deaths cluster there, and the raid dies
+once he does.
+
+**Under a left wave two healers take his gap instead** (`TankGapFor`, corridor note `gap`): bot
+healers on the platform, those outside the portal squad first, then by guid, always leaving one with
+the raid and the off-tank. Each takes the first of X 3245 / 3240 / 3250 by Y 508 / 512 / 504 outside
+both his cones (`InSartharionCone`; he does not always settle facing his left hold), 19-29 yd from
+it; one already standing in that box stays. From the home hold that is 20 yd out of the band, against
+about 6 s before the wave reaches X 3240-3250. A mid-wave reassignment never walks anyone through
+the band: only a healer still on the home hold (Y ≤ 537.5) turns south, and one already in the gap
+stays there. Nothing safe reaches his right hold, so **right waves stay split**, and he spends a
+button at each split ([below](#only-the-main-tank-ever-touches-sartharion)).
 
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), so **only melee and the tanks ever damage him**.
@@ -312,8 +327,8 @@ Under a live wave the flank and drake-rear points keep X and take the wave-clear
 lands around Y 518.7, 5.3 yd off the left line at 524; without this the corridor dodge and these
 actions alternated for the whole ~11 s a wave was up.
 
-The off-tank's anchor (`OffTankAnchor`) is the newest landed drake's spot, Tenebron's while none is
-down, never a Lava Blaze or a whelp: he picks those up from where he stands.
+The off-tank's anchor (`OffTankAnchor`) is the newest landed drake's spot, the idle spot while none
+is down, never a Lava Blaze or a whelp: he picks those up from where he stands.
 
 ## Only the main tank ever touches Sartharion
 
@@ -325,7 +340,7 @@ anchor never gets him there.
 |---|---|---|---|---|
 | Flame Breath 56908 | front | 82° | **60 yd** | 10 s |
 | **Tail Lash 56910** | **rear** | 82° | 30 yd | 18 s |
-| Cleave 56909 | victim only, no chain | — | 5 yd | 7 s |
+| Cleave 56909 | his victim, then the 9 nearest to it | front 180° | 10 yd of the victim | 7 s |
 
 Arcs come from `spell_cone` and are **full** angles, matching `HasInArc`. 56910 is rear-facing
 because its `SpellVisual` is 3879, which `SpellMgr` turns into `SPELL_ATTR0_CU_CONE_BACK`. That
@@ -360,8 +375,10 @@ the pull until that drake dies: Power of Shadron 58105 +100% fire taken, Vespero
 Tenebron's 61248 double shadow. The first two are what kill the main tank. The class nodes' bare
 health trigger spends a 5-minute Shield Wall on the first Flame Breath, so a rule blocks them for him
 and the node casts `NextTankDefensive` once a landed Shadron is at 50%
-(`MAIN_TANK_COOLDOWN_SHADRON_PCT`), Shadron is gone, or the tank is below 25%
-(`MAIN_TANK_COOLDOWN_PANIC_PCT`). The 25% release isn't latched: one dip buys one cooldown. The node
+(`MAIN_TANK_COOLDOWN_SHADRON_PCT`), Shadron is gone, the tank is below 25%
+(`MAIN_TANK_COOLDOWN_PANIC_PCT`), or a wave splits him from the healers while Shadron or Vesperon
+live (`MainTankSplit`: any right wave, or a left one no healer took his gap for). Neither of the last
+two latches: each dip or split buys a cooldown, spent as it starts. The node
 tops the RAID band, so a hold that keeps returning true can't starve it, and sits under every dodge.
 
 **`sartharion offtank cooldown`** does the same for the off-tank, with his class nodes held the same
@@ -391,8 +408,9 @@ outright when it has nothing to hold and is still swinging at the boss (`AttackS
 enough: [../../engine/pitfalls.md](../../engine/pitfalls.md#before-the-pull-and-out-of-combat)). That
 trigger is active for the **whole encounter**, not only while adds are up.
 
-**The off-tank idles on Tenebron's tank spot**, 60 yd from Sartharion. Tenebron touches down 3.6 yd
-north of him, so he needs no repositioning to pick it up.
+**The off-tank idles at `(3249.85, 563.38)` while no drake is down**, 60 yd from Sartharion, where a
+Lava Blaze anywhere on the raid's home hold is inside his 30 yd taunt. The landing node walks him the
+16 yd to Tenebron's spot, and Tenebron touches down 17 yd west of him, inside taunt range.
 
 **`OffTankTauntTarget` runs first in his hold**: a landed drake not on him, inside taunt range. He
 attacks only the newest drake, so the tick one is in range is the tick he sets off: a handover walks
@@ -693,12 +711,8 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   if it bites: a second assist tank.
 - Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
   creatures are phase 1, so they should not interact, but verify before relying on it.
-- **Tenebron's wave fallback is the raid line.** His spot's X 3249.85 is the line's, and its Y
-  clears neither pattern, so every wave parks the off-tank, and Tenebron after him, among the
-  ranged and healers. He lands ~0:40 and the second wave comes at 45 s, so his first breath lands in
-  the raid nearly every pull (`--drakebreath`).
-- **A wave split leaves the main tank out of every healer's range** for its ~11 s (47 yd left,
-  54 yd right), and his deaths cluster there (`--tankheal`).
+- **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd): only his
+  own button covers it, and a left wave too when no healer can take his gap (`--wavecover`).
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -709,17 +723,19 @@ Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
 `--realm`, `--targets`, `--windows`, `--defensives`, `--portal` (realm visits as each bot's own
 57620 span, time shifted at the exit, walks that never got in), `--tankheal` (each main tank
-death, the wave live at it, the nearest unshifted healer), `--drakebreath` (Shadow Breaths that hit
-anyone but the off-tank, with his anchor), `--loose` (stretches Sartharion's snapshot target was not
-the main tank, the off-tank included, with the tank death before each), `--deaths`, or `--summary`
-(banner, windows, tank deaths, drake breaths, loose stretches, deaths); `postmortem.py <file>
+death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
+unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
+the waves with neither), `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his
+anchor), `--loose` (stretches Sartharion's snapshot target was not the main tank, the off-tank
+included, with the tank death before each), `--deaths`, or `--summary` (banner, windows, tank
+deaths, wave cover, drake breaths, loose stretches, deaths); `postmortem.py <file>
 --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
-| `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0` |
+| `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
 | `sartharion.offtank` | which drake set his anchor, and whether a wave took the spot's own Y |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
