@@ -282,6 +282,27 @@ bool YoggSaronPhase1GuardianKillable(PlayerbotAI* botAI, Unit* guardian)
            YoggSaronHandoverState(botAI).active || !YoggSaronBotTankAlive(botAI);
 }
 
+Unit* YoggSaronPhase1TankHeldTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!YoggSaronHandoverState(botAI).clearing &&
+        bot->GetDistance2d(ULDUAR_YOGG_SARON_MIDDLE.GetPositionX(), ULDUAR_YOGG_SARON_MIDDLE.GetPositionY()) >
+            ULDUAR_YOGG_SARON_P1_CLOUD_FREE_RADIUS)
+        return nullptr;
+
+    Unit* current = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!current || !current->IsAlive() || current->GetEntry() != NPC_GUARDIAN_OF_YS ||
+        (!YoggSaronGuardianWaitsOutNovaGap(bot, current) && !YoggSaronGuardianWaitsOnLowerNeighbour(current)))
+        return nullptr;
+
+    Unit* hold = YoggSaronPhase1StackTarget(botAI);
+    if (!hold || hold == current)
+        return nullptr;
+
+    bool const better = YoggSaronPhase1GuardianKillable(botAI, hold) || hold->GetHealth() > current->GetHealth();
+    return better ? current : nullptr;
+}
+
 Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
