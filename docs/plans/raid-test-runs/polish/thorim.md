@@ -32,8 +32,8 @@ the tanks' slows hold him at 1.2x 90-98% of the time; only a parried white swing
 Wolves' Twin Howl 58857 spends his **taunt DR** (0x80000); shared code (`b6ba65b80`) turns bot guardians' taunt
 autocasts off at the summon (`raid.guardiantaunt`). **Cannot-reach:** a failed chase path flags his chase target
 and he evades every hit and taunt; a victim change keeps the flag until a chase move dispatches or he casts Chain
-Lightning (boss doc). **Healer priorities:** class dispels outrank every heal (Cleanse 51-52, Dispel Magic 40-41,
-critical heals 30, R44's strike heal 42).
+Lightning (boss doc). **Healer priorities:** class dispels outrank every non-emergency heal (Cleanse 51-52, Dispel
+Magic 40-41, critical heals 30-37), Cleanse also R44's strike heal 42.
 
 **Gate.** From `e976e0bd8` Thorim's nodes and tick run only while he is `IN_PROGRESS`, but for the between-pulls rows
 (nature resistance, aspect hold, fall rescue, follow-master reset); the per-bot stale reset is a fight-end reset.

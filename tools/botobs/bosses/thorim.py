@@ -7,7 +7,7 @@
                                health at the hit, kills, healer casts aimed at him in the 3 s before), healer mana
                                and the tanks' intake against healing
                                up to the first tank death, healer casts with the holder under 50% (on him,
-                               dispels, wand, on others), his cannot-reach flag (how long it named someone
+                               dispels, wand, on others, on enemies), his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
                                opening trade and how far it dragged him, Thorim's
@@ -75,7 +75,8 @@
                                  (`thorim.strikeheal`); then totals on tanks before and from +85 s
     thorim.py <file> --holderheals from +15 s to the first tank death, each healer cast while Thorim hits a tank,
                                  by that holder's health (under 50%, 50-95%, 95% and up): on him, dispels (Cleanse,
-                                 Dispel Magic), wand, on others and their health, untargeted, per healer; then the
+                                 Dispel Magic), wand, on others and their health, on enemies, untargeted, per healer;
+                                 then the
                                  `thorim healer dispel hold` veto rows in phase 2
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
@@ -100,7 +101,7 @@ from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import NEAREST, NUMBER, anchor, at, dist2, frames, radius, track  # noqa: E402
 from raidobs.paths import raid_source_defining_or_missing  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, is_player, notes  # noqa: E402
 
 ENCOUNTER = "thorim"
 
@@ -255,7 +256,6 @@ HEALER_DISPELS = (527, 988, 4987)
 WAND_SHOOT = 5019
 DISPEL_HOLD = "thorim healer dispel hold"
 HOLDER_BANDS = ((50.0, "under 50%"), (95.0, "50-95%"), (None, "95% and up"))
-HOLDER_CAST_KINDS = ("holder", "dispel", "wand", "other", "untargeted")
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 
@@ -853,6 +853,8 @@ def holder_cast_reads(trace: Trace, start: int) -> list[dict]:
             kind = "holder"
         elif not target:
             kind = "untargeted"
+        elif not is_player(target) and not is_player(trace.owners.get(target, 0)):
+            kind = "enemy"
         else:
             kind = "other"
         other = rows.get(target)
@@ -870,7 +872,7 @@ def holder_line(phase: Phase2) -> str:
     counts = holder_cast_counts(low)
     return (f"healer casts with the holder {HOLDER_BANDS[0][1]} from +{SETTLED_MS // 1000} s to the first tank death "
             f"{len(low)}: on him {counts['holder']}, dispels {counts['dispel']}, wand {counts['wand']}, others "
-            f"{counts['other']}")
+            f"{counts['other']}, enemies {counts['enemy']}")
 
 
 def untouchable_line(phase: Phase2) -> str:
@@ -2685,9 +2687,9 @@ def holder_cast_text(reads: list[dict]) -> str:
     counts = holder_cast_counts(reads)
     hp = [read["other hp"] for read in reads if read["other hp"] is not None]
     on_him = f" ({counts['holder'] / len(reads):.0%})" if reads else ""
-    return (f"casts {len(reads)}, on him {counts['holder']}{on_him}, dispels {counts['dispel']}, wand {counts['wand']}, "
-            f"on others {counts['other']} (their health p50 {percent(quantile(hp, .5))}), untargeted "
-            f"{counts['untargeted']}")
+    return (f"casts {len(reads)}, on him {counts['holder']}{on_him}, dispels {counts['dispel']}, "
+            f"wand {counts['wand']}, on others {counts['other']} (their health p50 {percent(quantile(hp, .5))}), "
+            f"on enemies {counts['enemy']}, untargeted {counts['untargeted']}")
 
 
 def show_holderheals(trace: Trace) -> None:
@@ -2859,7 +2861,7 @@ SECTIONS = (
     ("strikes", "each Unbalancing Strike: the struck's health at the hit, the damage, whether it killed, and the "
      "healer casts aimed at him in the 3 s before", show_strikes),
     ("holderheals", "healer casts from +15 s to the first tank death by the holder's health: on him, dispels, wand, "
-     "on others, per healer, and the healer dispel hold's vetoes", show_holderheals),
+     "on others, on enemies, per healer, and the healer dispel hold's vetoes", show_holderheals),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "

@@ -915,13 +915,13 @@ Shield, then the first `CastRaidThroughputHeal` heal landing before the strike, 
 wait (camp or ring) only instants.
 
 **Bot healers hold their magic dispels through phase 2** (`thorim healer dispel hold`: `cleanse`, `cleanse
-magic on party`, `dispel magic`, `dispel magic on party` for the Heal role). Those nodes outrank every heal
-and the strike heal (Cleanse 51-52, Dispel Magic 40-41), and Sif feeds them: in window 68's 22 hard-mode
-pulls, from phase 2 to the first tank death, 943 healer dispels took her Frostbolt Volley (695) or
-Frostbolt (46), 4 s slows, or Frost Nova's 6 s root (159); with the holder under 50% they were 19% of healer
-casts, the holy paladins' 44%, against 48% on him. None hurts a bot standing still, and rooted ring melee
-took no Blizzard tick in 293 roots. Damage dealers and tanks still dispel, so a walker can be freed; normal
-mode leaves nothing to dispel.
+magic on party`, `dispel magic`, `dispel magic on party` for the Heal role). Those nodes (Cleanse 51-52,
+Dispel Magic 40-41) outrank every non-emergency class heal, Cleanse the strike heal (42) too, and Sif feeds
+them: in window 68's 22 hard-mode pulls, from phase 2 to the first tank death, 943 healer dispels
+took her Frostbolt Volley (695) or Frostbolt (46), 4 s slows, or Frost Nova's 6 s root (159); with the
+holder under 50% they were 19% of healer casts, the holy paladins' 44%, against 48% on him. None hurts a bot
+standing still, and rooted ring melee took no Blizzard tick in 293 roots. Damage dealers and tanks still
+dispel, so a walker can be freed; normal mode leaves nothing to dispel.
 
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
@@ -1761,8 +1761,8 @@ first damage row in a trace without one, so the per-orb sections count a cone th
   casts, healers on the probe p50), and on others.
 - `--holderheals`: from +15 s to the first tank death, each healer cast while he hits a tank (his victim in
   the snapshot before it), by that tank's health (under 50%, 50-95%, 95%+): on him, dispels (Cleanse,
-  Dispel Magic), wand, on others with their health p50, untargeted, then per healer; and the `thorim
-  healer dispel hold` veto rows in phase 2.
+  Dispel Magic), wand, on others with their health p50, on enemies, untargeted, then per healer; and the
+  `thorim healer dispel hold` veto rows in phase 2.
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
