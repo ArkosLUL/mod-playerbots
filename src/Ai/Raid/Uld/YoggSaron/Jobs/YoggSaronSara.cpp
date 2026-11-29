@@ -296,7 +296,11 @@ Unit* YoggSaronPhase1TankHeldTarget(PlayerbotAI* botAI)
         return nullptr;
 
     Unit* hold = YoggSaronPhase1StackTarget(botAI);
-    return hold && hold != current ? current : nullptr;
+    if (!hold || hold == current)
+        return nullptr;
+
+    bool const better = YoggSaronPhase1GuardianKillable(botAI, hold) || hold->GetHealth() > current->GetHealth();
+    return better ? current : nullptr;
 }
 
 Unit* YoggSaronPhase1Focus(PlayerbotAI* botAI)

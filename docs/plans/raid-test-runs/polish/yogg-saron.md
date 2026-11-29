@@ -101,8 +101,8 @@ anchor; a blood DK's Death Grip.
   hunters before bare paladins and DKs (Q12 (a)): kept.
 - r49 no cloud is a hazard in the handover (`YoggSaronCloudsCanWake`): fixed (front line stepped back 14 of 29 → 0
   of 30, nova-after-Sara deaths 20 → 5).
-- r50 a bot tank leaves a Guardian the gap or chain holds for another in reach (`YoggSaronPhase1TankHeldTarget`,
-  `yogg.p1leave`): unread.
+- r50 a bot tank leaves a Guardian the gap or chain holds for a killable or healthier one in reach
+  (`YoggSaronPhase1TankHeldTarget`, `yogg.p1leave`): unread.
 
 **Tried and rejected.**
 
@@ -165,10 +165,10 @@ uld1 (five waves), B uld8, 11, 20, C uld3, 9, 21, 30; B uld8, 11 and C uld9, 21,
 **Picked: a bot tank grinds a Guardian the gap or chain holds, a bug.** Four novas killed 19 melee (B uld8 1:54.7
 five, uld11 1:53.2 four, C uld21 2:08.6 four, uld30 2:06.7 six), all in pulls that never crossed. Three were the
 second of a pair, at 9.0-13.3% when the first died. Bot targets per snapshot: uld11 G1665 had only the tank Uldfaa
-on it from 1:47.7 (15.4%) to its death at 1:53.2 while G1663 waited out the gap; uld21 G1686 only Uldpaa from 2:02.7
-(18.9%) to 2:08.6; uld30 G1679 only Ulefaa from 2:03.0 (17.3%) to 2:05.5, the raid's focus gone. Each is its
-roster's first tank. `--threat` over the 30: held Guardians as a bot tank's target 351 s at 3.9%/s (A 81 s, B 119,
-C 132; 4.2, 4.2, 3.5%/s), as nobody's 211 s at 2.7%/s (B 141 s 2.5, C 64 s 3.3).
+on it from 1:47.7 (15.4%, chained to G1663 at 12.8%, dead at 1:49.2) to its death at 1:53.2; uld21 G1686 only
+Uldpaa from 2:02.7 (18.9%) to 2:08.6; uld30 G1679 only Ulefaa from 2:03.0 (17.3%) to 2:05.5, the raid's focus
+gone. Each is its roster's first tank. `--threat` over the 30: held Guardians as a bot tank's target 351 s at
+3.9%/s (A 81 s, B 119, C 132; 4.2, 4.2, 3.5%/s), as nobody's 211 s at 2.7%/s (B 141 s 2.5, C 64 s 3.3).
 
 **Root cause.** `YoggSaronGuardianControlTrigger::IsActive` (`YoggSaronTriggers.cpp:862`) runs the phase 1 control
 node only while `YoggSaronPhase1TauntTarget` has a Guardian to fetch, so `ControlPhaseOne`'s stack attack (lowest
@@ -177,17 +177,21 @@ held while all stand on the stack, and `tank assist` keeps an explicit main tank
 (`FindTankTargetSmartStrategy::IsBetter`, `TankTargetValue.cpp`; `TankAssistTrigger`, `GenericTriggers.cpp:566`).
 
 **Fix.** `YoggSaronPhase1TankHeldTarget` (`YoggSaronSara.cpp`): the bot tank's target is a Guardian waiting out
-the gap or on a lower neighbour and `YoggSaronPhase1StackTarget` offers another in reach; only inside the 2.8 yd
-circle or in the handover, so `ControlPhaseOne` adds no walk. The trigger fires on it too and the action notes
-`yogg.p1leave` (the left one's health). Area attacks unchanged (r21). Yogg-only, the same at 10 and 25 and normal or
-hard mode; a human tank's target is his own (`IsDesignatedBotTank`). Reader: `--threat` `held low Guardians (gap or
-lower neighbour) as a bot tank's target`, tests `test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack`,
-`test_held_leak_splits_the_loss_by_a_tank_on_it`.
+the gap or on a lower neighbour and `YoggSaronPhase1StackTarget` offers a killable or healthier one in reach
+(review: never a lower held one); only inside the 2.8 yd circle or in the handover, so `ControlPhaseOne` adds no
+walk. The trigger fires on it too and the action notes `yogg.p1leave` (the left one's health). Area attacks
+unchanged (r21). Yogg-only, the same at 10 and 25 and normal or hard mode; a human tank's target is his own
+(`IsDesignatedBotTank`). Reader: `--threat` `held low Guardians (gap or lower neighbour) as a bot tank's target`,
+tests `test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack`, `test_held_leak_splits_the_loss_by_a_tank_on_it`.
 
 **Next window.** Held as a bot tank's target down from A 81, B 119, C 132 s, `yogg.p1leave` rows in every pull;
 pairs under the gap fewer than B 7, C 3, A 2, pair nova deaths under 15 (uld11 4, uld21 4, uld30 6, uld20 1), phase
 1 nova deaths under A 10, B 10, C 11. Guards: `turning off a tank` no higher than here (A 0.4-1.7, B 1.2-3.9, C
 0.4-4.5 a minute), phase 1 still 130-145 s. Back out if Guardians walk off the stack to the back line.
+
+**Review.** Borne out in uld11 and uld21 (the tank's own hits); in uld30 Ulefaa left G1679 at 2:05.7 and its
+last 9% fell in 1.5 s to a Death and Decay and a Bladestorm cast at 2:00 on the 39% focus, so that pair may recur.
+Only the designated tank runs the node: the first tank was on 312 of the 328 s a bot tank held.
 
 **Q13. Phase 3: what should change so Yogg dies before the fourth Shadow Beacon?** Crossing 12% by +150 s no longer
 decides the pull: 10 of 17 in-time crossings wiped, the tanks dying in the 20 s after the third or fourth beacon heal

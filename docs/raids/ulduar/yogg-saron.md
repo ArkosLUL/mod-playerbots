@@ -716,12 +716,15 @@ intermittent: judge it over pulls.
 **So the control node ends on an attack**, as phase 3's does: when the taunt fails, the tank hits the
 lowest killable Guardian already inside `IsWithinMeleeRange`, else the healthiest there
 (`YoggSaronPhase1StackTarget`), holding where none is — in reach only, so holding the pile is never a walk
-off the middle (`yogg.tankhold` `attack`). **It also runs while a bot tank's target is a Guardian the gap or
-chain holds** (`YoggSaronPhase1TankHeldTarget`, only inside the 2.8 yd circle or in the handover, so it adds
-no walk; `yogg.p1leave`: the left one's health), since nothing else moves him off it: `tank assist` keeps an
-explicit main tank on its current target. Over 30 pulls a held Guardian lost 3.9%/s as a bot tank's target
-against 2.7 as nobody's, and the main tank alone was on the second Guardian of every pair that killed four
-or more melee.
+off the middle (`yogg.tankhold` `attack`). **It also runs while the tank's target is a Guardian the gap or
+chain holds**, moving him only to a killable or healthier pick (`YoggSaronPhase1TankHeldTarget`, only inside
+the 2.8 yd circle or in the handover, so it adds no walk; `yogg.p1leave`: the left one's health), since
+nothing else moves him off it: `tank assist` keeps an explicit main tank on its current target. Over 30 pulls
+a held Guardian lost 3.9%/s as a bot tank's target against 2.7 as nobody's, the roster's first tank on it 95%
+of those seconds, and the main tank alone was on the second Guardian of every pair that killed four or more
+melee. **Area damage cast around the focus outlives its drop into the hold**: one such Guardian lost its last
+9% in 1.5 s, after the tank had left it, to a Death and Decay and a Bladestorm cast while it was the focus at
+39%.
 
 **A taunt only pays if the raid waits for the walk**, which per-bot kill orders cannot: per-bot locks
 preferring a Guardian inside the leash **split** the raid (melee busy in the spacing node kept a Guardian
