@@ -1,0 +1,33 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef _PLAYERBOT_SARTHARIONDRAKES_H
+#define _PLAYERBOT_SARTHARIONDRAKES_H
+
+#include "SartharionCommon.h"
+
+#include <vector>
+
+namespace OsSartharion
+{
+Position const* LandingPositionFor(uint32 entry);
+Position const* DrakeTankSpotFor(uint32 entry);
+
+Unit* FindInboundDrake(Player* bot);
+float SecondsUntilLanding(Unit* drake);
+std::vector<Unit*> LandedDrakes(Player* bot);
+Unit* NewestLandedDrake(Player* bot);
+Unit* LandedShadron(Player* bot);
+bool ShadronGone(Player* bot);
+
+Unit* OffTankChargeFor(Player* bot);
+Unit* OffTankTauntTarget(Player* bot);
+Position OffTankAnchor(Player* bot);
+
+bool BehindDrake(Unit* drake, Position const& point);
+}
+
+#endif

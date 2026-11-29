@@ -1,0 +1,50 @@
+/*
+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
+ * or (at your option) any later version.
+ */
+
+#ifndef _PLAYERBOT_SARTHARIONSTATE_H
+#define _PLAYERBOT_SARTHARIONSTATE_H
+
+#include "ObjectGuid.h"
+#include "RaidObs.h"
+
+#include <unordered_set>
+
+class Player;
+class PlayerbotAI;
+
+namespace OsSartharion
+{
+struct SartharionEncounterState
+{
+    uint32 fightStartMs = 0;
+    uint32 refreshedMs = 0;
+
+    RaidObs::ObsValue<bool> mainTankDragged{"sartharion.dragdone"};
+    uint32 mainTankDragArrivedMs = 0;
+    uint32 mainTankDragStartedMs = 0;
+
+    RaidObs::ObsValue<bool> burstWindowOpen{"sartharion.burstwindow"};
+    RaidObs::ObsValue<bool> tankCooldownWindowOpen{"sartharion.tankcdwindow"};
+
+    bool portalSquadElected = false;
+    RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
+
+    bool offTankWarned = false;
+    std::unordered_set<ObjectGuid> tsunamiTraced;
+};
+
+SartharionEncounterState const* SartharionStateOf(Player* bot);
+
+void TickSartharion(PlayerbotAI* botAI);
+
+void SartharionNoteDragStarted(Player* bot, uint32 startedMs);
+void SartharionNoteDragArrived(Player* bot, uint32 arrivedMs);
+void SartharionNoteDragDone(Player* bot);
+
+void ResetSartharionEncounter(PlayerbotAI* botAI);
+}
+
+#endif

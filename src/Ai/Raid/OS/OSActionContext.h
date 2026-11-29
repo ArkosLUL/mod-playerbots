@@ -9,7 +9,6 @@
 
 #include "Action.h"
 #include "NamedObjectContext.h"
-#include "OSActions.h"
 #include "OSDefinitions.h"
 
 class RaidOsActionContext : public NamedObjectContext<Action>
@@ -17,15 +16,9 @@ class RaidOsActionContext : public NamedObjectContext<Action>
 public:
     RaidOsActionContext()
     {
-        creators["sartharion attack priority"] = &RaidOsActionContext::attack_priority;
-        creators["exit twilight portal"] = &RaidOsActionContext::exit_twilight_portal;
-
-        OsSartharionDefinition().RegisterActions(creators);
+        for (EncounterDefinition const* encounter : OsEncounterDefinitions())
+            encounter->RegisterActions(creators);
     }
-
-private:
-    static Action* attack_priority(PlayerbotAI* botAI) { return new SartharionAttackPriorityAction(botAI); }
-    static Action* exit_twilight_portal(PlayerbotAI* botAI) { return new ExitTwilightPortalAction(botAI); }
 };
 
 #endif

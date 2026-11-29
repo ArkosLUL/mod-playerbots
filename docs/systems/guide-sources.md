@@ -34,8 +34,8 @@ The tool enforces these; no agent fetches a guide page by any other route.
 
 ## Commands and cache
 
-From the module root, `<raid>` `icc` or `toc`, each with its cache
-`G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-<raid>-wt/_guides`:
+From the module root, `<raid>` `icc`, `toc` or `os`, with its cache
+`G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-<raid>-wt/_guides` (`os`: `build-toc-wt/_guides-os`):
 
 ```
 python -I tools/guides/guide_text.py convert --manifest tools/guides/sources/<raid>.json --cache <cache>
