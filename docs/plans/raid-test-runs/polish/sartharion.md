@@ -3,13 +3,13 @@
 Trace slug `sartharion`, raid `os`, DC scenario `os-sartharion`: dropped on the platform's south floor
 at (3236, 500), 52 yd from him; DC engages him on the main tank; every trash entry despawned (his engage
 calls in every creature within 500 yd); all three drakes up, the hard mode. A wipe despawns the drakes
-still alive or killed in the pull and respawns them 20 s later. Comps: 25 3 tanks, 5 healers, a hunter;
-10 2 tanks, 3 healers, a hunter. Main tank: A and C a prot paladin, B a prot warrior. Reader
-`tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`, `--corridor`, `--drag`, `--offtank`,
-`--realm`, `--targets`, `--windows`, `--defensives`, `--portal`, `--tankheal`, `--wavecover`,
-`--drakebreath`, `--loose`, `--deaths`), tests in `tools/botobs/tests/test_obsidian_sanctum.py`.
-Mechanics and decisions: `docs/raids/obsidian-sanctum/sartharion.md`. Older rounds:
-`history/sartharion.md`.
+still alive or killed in the pull and respawns them 20 s later. Comps: 25 3 tanks, 5 healers (one holy
+paladin), a hunter or two; 10 2 tanks, 3 healers, a hunter. Main tank: A and C a prot paladin, B a prot
+warrior. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`, `--corridor`, `--drag`,
+`--offtank`, `--realm`, `--targets`, `--windows`, `--defensives`, `--portal`, `--tankheal`,
+`--wavecover`, `--drakebreath`, `--flamebreath`, `--loose`, `--deaths`), tests in
+`tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics and decisions:
+`docs/raids/obsidian-sanctum/sartharion.md`. Older rounds: `history/sartharion.md`.
 
 ## State
 
@@ -17,56 +17,55 @@ Done rule: 8 of 10 clean kills per roster design at 25n, then the 10n check. The
 kill whatever the drake count: confirm three drake landings in `--offtank` (a `Tenebron`, `Shadron`
 and `Vesperon spot` anchor each) for each counted kill.
 
-**Fight model (windows 80-85).** Drag settles by 0:10. Waves at 20 s, then every 25 s (0:20, 0:45,
-1:10, 1:35, 2:00 ...). Tenebron lands ~0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Gift of
-Twilight (Sartharion immune, +50% fire) cast at 1:30-1:35, again at 2:09-2:20 while Shadron lives;
-the squad (17 DPS, 2 healers, the second off-tank) is in the realm ~1:30-1:46. Twilight Torment
-(+75% fire and shadow taken) on every player 2:43-2:47 for ~10 s, again ~3:28 while Vesperon
-lives. The main tank has ~31k health under Power of Vesperon; his Flame Breath is 15-16k median, up
-to 33k in 1:15-1:40, his melee 9-11k, rising with each drake death. What kills the raid: the main
-tank dies, then Sartharion turns on the raid (`--loose`): his melee, Flame Breath and Cleave are 926
-of 1,193 deaths in w85.
+**Fight model (windows 80-88).** Drag settles by 0:10. Flame Breath every 10 s: the first lands at
+0:08 mid-drag (1-3 hit every pull), the second at ~0:18. Waves at 20 s, then every 25 s (0:20, 0:45,
+1:10, 1:35, 2:00 ...). Tenebron lands ~0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Gift of Twilight
+(Sartharion immune, +50% fire) at 1:30-1:35, again at 2:09-2:26 while Shadron lives; the squad (17
+DPS, 2 healers, the second off-tank) is in the realm ~1:30-1:46, melee back onto a drake. Twilight
+Torment (+75% fire and shadow taken) 2:43-2:47 for ~10 s, again ~3:28 while Vesperon lives. The main
+tank has ~31k health under Power of Vesperon; his Flame Breath 15-16k median, up to 33k in 1:15-1:40,
+his melee 9-11k. What kills the raid: the main tank dies, then Sartharion turns on the raid
+(`--loose`): his melee, Cleave and Flame Breath are 856 of 1,031 deaths in w88. A damage dealer
+topping the main tank's threat mid Flame Breath turns that breath onto the raid line.
 
-**Composition status, build after 9d1285d56 (r3, window 85, 71 pulls over three jobs):** A 12 of 22
-clean (17 kills), B 6 of 24 (7 kills), C 9 of 25 (12 kills). Clean kills per 10: w81 (r1) 3/1/3,
-w84 (r2) 5/2/3, w85 (r3) 5.5/2.5/3.6. Every counted kill had all three drakes land. No pull yet of
-r4 or r5.
+**Composition status, build d4ef8aa94 (r4 + r5, window 88, 66 pulls over two jobs):** A 11 of 22
+clean (15 kills), B 6 of 22 (9), C 11 of 22 (13). Clean per 10: w81 (r1) 3/1/3, w84 (r2) 5/2/3, w85
+(r3) 5.5/2.5/3.6, w88 (r5) 5/2.7/5. No pull yet of r6.
 
-**Open failures, ranked:**
+**Open failures, ranked (w88):**
 
-1. Main tank dies, then the raid: he died in 45 of 71 pulls. First deaths in a Gift wave 12 (B 8),
-   a Torment wave 7 (B 3, C 3), another wave 22 (14 after 4:00), no wave 4. r5
-   builds Q3 for the first two; the rest is the watch item below.
-2. Realm exit stuck: 72 Twilight Shift deaths in 18 pulls, squad melee calling the exit 8-12 yd off
-   the portal and never walking. r4 fixes it.
-3. Tenebron's first breath still sweeps the raid in 5 of 58 pulls (14-20 hit, 2 killed), and his
-   ~1:08 breath hits 1-8 beside the off-tank in about 29.
-4. Pull swap: Sartharion takes a healer or hunter pet at 0:01-0:03 in about 24 of 58 pulls; A's
-   healer dies at 0:02 in 4 of 17.
-5. Tenebron's melee kills a melee DPS at 0:36-0:57 (18 deaths, 15 of 71 pulls).
-6. Fissure drift (a fissure counts for 10 s though it blasts at 5.1 s); a fissure in the main
-   tank's gap moves both gap healers at the Gift wave (os23, 615_62_1795983377). Not counted.
+1. Main tank dies in 44 of 66 pulls, then the raid (~800 deaths from his death on). First deaths:
+   31 in or within 6 s of a right wave (B 14 of 19), 8 at a left wave, 5 between; 3 in the Gift
+   window (was 12 of 71), 9 in the Torment window (was 7), 15 after 4:00 (was 14 of 71). Q4 and Q5.
+2. Flame Breath on the raid with him alive: 111 deaths in 22 pulls. A player over his threat at
+   0:10-0:23 in 9 pulls (a pet in 1 more), the breath on the raid in 3 (C, 39 dead, all wiped): r6.
+   At 1:25-2:05 with him on the main tank: 30 dead in 11 pulls, mostly melee back from the realm on
+   a drake-rear spot inside his cone (next pick: `SartharionDrakeRearAction` tests no Sartharion
+   cone). The 0:08 drag breath: 7 deaths. os28 `615_78_1795990730`: the drag left him at (3222,
+   498) facing north, 15 hit at 0:18 (once).
+3. Drake melee on melee DPS before he died: Vesperon 32 (20 pulls, ~2:15), Tenebron 28 (16 pulls,
+   0:36-0:57), Shadron 13.
+4. Tenebron's Shadow Breath on the raid: 13 deaths in 10 pulls.
+5. Pull swap: Sartharion on a pet or healer at 0:01-0:03 in ~20 pulls, rarely lethal.
+6. Fissure drift: healer fissure steps go east 443 times, west 2 (46 pulls); a line healer is past
+   38.5 yd of him 8-12% of the between-wave time, and right after a right wave he dies with every
+   healer 47-66 yd off (os9 `615_8`, os16 `615_14`).
 7. Realm churn (w81 os6) and the off-tank under two drakes (w80 A): not re-checked.
-
-**Watch (r5):** under r3 the Shadron latch spent his buttons on cooldown once Shadron died; Q3 drops
-it, so after the last drake only the 25% button is left, and at 25% one melee kills him. If main
-tank first deaths after 4:00 (14 in w85) rise over two builds, ask Q4: a button at each wave after
-the last drake.
 
 **Fixes in place:**
 
 - r1 portal walks go onto the portal. Confirmed w81.
 - r1 shifted bots skip the opener. Confirmed w81.
-- r2 area taunts zeroed for assist tanks near him. Confirmed w85: no `--loose` stretch on a
-  non-main tank in 58 pulls (was 6 in 4).
-- r3 Q1 gap healers (two bot healers on the main tank's gap under a left wave). Confirmed w85:
-  healer in range throughout 311 of 318 left waves (was 0 of 130).
-- r3 Q2 Tenebron's spot (3266, 561). Mostly confirmed w85: first breath on the raid in 16 of 58
-  (was 27 of 29), 2 killed (was 29).
-- r4 Sartharion's portal use waits for the server's 7.78 yd sphere (`InOsPortalUseRange`), not
-  the use box. Not pulled yet.
-- r5 Q3 main tank buttons only at a wave under Gift of Twilight or Twilight Torment, or under 25%
-  (`MainTankCooldownWindow`); replaces r3's split buttons and the Shadron-50% latch. Not pulled yet.
+- r2 area taunts zeroed for assist tanks near him. Confirmed w85.
+- r3 Q1 gap healers (two bot healers on the main tank's gap under a left wave). Confirmed w85.
+- r3 Q2 Tenebron's spot (3266, 561). Mostly confirmed w85.
+- r4 portal use waits for the server's 7.78 yd sphere (`InOsPortalUseRange`). Confirmed w88: 1
+  no-walk visit in 45 pulls (was 58), no Twilight Shift death (was 72).
+- r5 Q3 main tank buttons only at a Gift or Torment wave or under 25% (`MainTankCooldownWindow`).
+  Gift confirmed for B (Gift-window deaths 2 of 22, was 8 of 24); Torment not (B 5, C 3, A 1 of 22,
+  each with its last button spent 2:08-2:34); a paladin never presses at the Gift (Q5).
+- r6 threat brake: damage dealers hold damage on him from 90% of the main tank's threat until under
+  80% (`sartharion threat brake`, `sartharion.brake`). Not pulled yet.
 
 **Tried and rejected:**
 
@@ -76,69 +75,103 @@ the last drake.
 **User answers in force:**
 
 - Q1 (2026-11-29, yes): under a left wave two healers take the main tank's gap (Y ~508, X 3240-3250;
-  navprobe: on mesh, settled Z 58.73-58.74), the rest stay; right waves stay split. Built r3; its
-  split buttons are replaced by Q3.
+  navprobe: on mesh, settled Z 58.73-58.74), the rest stay; right waves stay split. Built r3.
 - Q2 (2026-11-29, yes): Tenebron's tank spot moves to (3266, 561) (navprobe: on mesh 0.26 yd,
   settled Z 58.48), its right-wave fallback (3266, 535.5) (0.10 yd, Z 58.62). Built r3.
 - Q3 (2026-11-29, yes): the main tank spends its defensives at any wave while Gift of Twilight (~1:35
   wave) or Twilight Torment (~2:50 wave) is up, and at 25% health; this replaces Q1's split buttons
   and the Shadron-50% window. Built r5.
 
-**Open questions:** None.
+**Open questions:** Q4 (Beacon of Light on the main tank), Q5 (his last button for the Torment
+wave), both in round 6. The main tank's death is picked for the third time (r2, r4, r6): a fourth
+pick with Q4 and Q5 unanswered and it still on top is `stuck`.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A. The main tank drops his
-target while Gift of Twilight is up (Sartharion immune); he keeps the aggro.
+target while Gift of Twilight is up (Sartharion immune); he keeps the aggro. The banner lists
+`sartharion.brake` as absent on a pull where no damage dealer neared his threat.
 
-## Round 5 (window 85 again, build after 9d1285d56)
+## Round 6 (window 88, build d4ef8aa94)
 
-r4 is merged but no window has pulled it, so window 85 (r3's build) stays the newest data: no
-verdict on r4. This round builds Q3. Read `window85-sartharion-25n-job1.md`, then `raidtest.py
-report --head 9d1285d56 --pulls 3` (71 valid pulls now, three jobs), and a scratch scan of all 71:
-the main tank's `sartharion.wave` spans, Torment aura rows on him, Gift casts, his buttons and his
-first death.
+Read `window88-sartharion-25n-job1.md` (30 pulls) and `-job5.md` (36), `raidtest.py report --head
+d4ef8aa94 --pulls 3 --scenario os-sartharion` (66 valid pulls, 1,031 deaths), the reader on all,
+`postmortem.py --death/--bot`, and scratch scans: each main tank death (wave, window, buttons, the
+10 s before), his snapshot target under each Flame Breath, Avenging Wrath, Beacon holders.
 
-**Deaths by mechanic (71 pulls):** Sartharion melee 457, Flame Breath 236, Cleave 233, Twilight
-Shift 72, Lava Blaze 40, Vesperon 37, Shadow Breath 29, Lava Strike 29, Shadron 24, Tenebron 18,
-Twilight Torment 57988 4. The 13 pulls added since r4 change no picture: A 12/17/22, B 6/7/24,
-C 9/12/25 clean/kills/pulls.
+**Stop rules.** Not polished (A 11, B 6, C 11 clean of 22). Not stuck: the main tank's death was
+picked in r2 and r4; this third pick is two plan questions.
 
-**Built: Q3.** Evidence for the shape, from the scan:
+**Deaths by mechanic (66 pulls):** Sartharion melee 426, Flame Breath 245, Cleave 185, Vesperon 39,
+Tenebron 30, Lava Blaze 29, Shadow Breath 21, Lava Strike 19, Shadron 14. Before the main tank's
+first death: Flame Breath 111 (22 pulls), Vesperon 32, Tenebron 28, Shadow Breath 13, Shadron 13.
 
-- Gift wave: B's warrior with no button up at 1:35 died at 1:39.5-1:41.1 in 7 pulls (os2 x2,
-  os5 615_63_1795983379, os23 x3, os29 615_28; six had spent both on the splits, os5 kept Shield
-  Wall but the gap healers closed his window); with Shield Wall at 1:35.5-1:35.9 he lived through
-  the wave in all 4 (os8 x2, os17 615_101; os5 615_63_1795983196 died at 1:51, 3 s after it ran
-  out).
-- The window is readable from the platform: Torment shows as 58835 aura rows on the main tank
-  (from 2:43.5-2:47.1), the Gift on Sartharion is what the squad already enters on. Of 71 pulls,
-  143 waves before his first death met one: 86 Gift (1:35.0-1:36.6, a few 2:00-2:26), 57 Torment
-  (2:50, one 3:40).
-- His own wave lasts long enough to cast in: a left wave stays `left` for him 5.4 s median (p10
-  5.3 s, 468 waves), a right one until it reaches him.
+**r5 verdict (Q3), by composition:**
 
-Change: `MainTankCooldownWindow` (`SartharionWindows.cpp`) is `low` under 25%, else `gift` or
-`torment` while `ClassifyTsunamiWave` is not `none` and Gift of Twilight is on Sartharion or
-Twilight Torment on him, else closed. `SartharionMainTankCooldownTrigger` and `CallHumanTanks`
-read it, so a human tank gets the same call ("a wave under Gift of Twilight"). Gone:
-`tankCooldownWindowOpen` and its `sartharion.tankcdwindow` latch, `MAIN_TANK_COOLDOWN_SHADRON_PCT`,
-`MainTankSplit`, `TankGapCovered`, `VesperonGone`. `UnderTwilightTorment` now serves the realm
-entry too.
+- B (warrior): Gift-window first deaths 2 of 22 (was 8 of 24), confirmed. Torment-window 5 of 22
+  (was 3 of 24): os2 `615_66`, os5 `615_70`, os11 `615_68`, os17 `615_18`, os23 `615_88` each spent
+  Shield Wall 2:09-2:33 on a 25% window or the second Gift wave (os17 `gift 2:26.351 Shield Wall`).
+- A, C (paladin): no button at the Gift window in any pull. 42 of 42 paladin Gift windows fall in
+  the 30 s Avenging Wrath marker 61987, which `RaidTankDefensive` treats as a Divine Protection lock:
+  os3 `615_2` Avenging Wrath 1:17.498 as the burst window opened (1:17.455), `gift 1:35.379 no
+  button`, marker gone 1:47.518. Divine Protection first goes at 1:45-2:48 on a 25% window in 16
+  of 44 paladin pulls, leaving the Torment wave none (C 3, A 1 Torment-window deaths), at the
+  Torment wave in 22. Only 1 paladin first death in the Gift window (os30 `615_27` 1:50); Ardent
+  Defender carries him there.
+- r4: confirmed (State).
 
-**Reader:** the window is probed as `sartharion.mtwindow` (`gift`/`torment`/`low`/`none`, the main
-tank's own note); `--windows` (in `--summary`) lists each window with the button that went up in it
-or the one already running. Test in `test_obsidian_sanctum.py`.
+**Picked: the main tank's death (plan, Q4 and Q5).** 31 of 44 first deaths come in or within 6 s
+of a right wave, the split Q1 keeps: os16 `615_14` right wave 2:51-3:01, every line healer stepped
+east off a fissure to (3263, 536), 47-63 yd off, he died at 3:04 on 14k of heals over the last
+10 s; os9 `615_8` the same at (3268, 536), dead 3:28. The holy paladin's beacon sits on the
+off-tank 76% of his life, on him 2% (`PaladinTankToBeaconValue.cpp:24`: lowest tank inside
+`HealDistance` 38.5 of the paladin, 75% swap margin); beacon copies onto him 104k across 66 pulls,
+onto the off-tank 2.4M.
+
+**Fixed: a damage dealer over the main tank's threat (failure 2, independent).** os6
+`615_5_1795990223`: Flame Breath cast at 0:16.139 facing 135° on the main tank; the hunter Obsgak's
+Chimera Shot 0:16.820 and its Serpent tick 0:17.794 carry him past 130%; snapshot 0:18.008 has
+Sartharion on Obsgak facing 60°; the breath lands 0:18.28 on 21, 15 dead; back on the tank 0:18.299.
+Same in os6 `615_62_1795990856` (hunter from 0:14.5, 11 dead) and os27 `615_82_1795990785` (warlock
+0:17.76, 13 dead); all three wiped. Swaps to a player at 0:10-0:23 with no breath in them in 6 more
+pulls (hunters 4, druids 2), to a pet in 1. Cause: nothing caps a damage dealer's threat on him;
+ranged shoot him from the home hold (his 18 yd combat reach), and Misdirection went at 0:00 (30 s
+cooldown).
+
+Change: `UpdateSartharionThreatBrake` (`SartharionTargets.cpp`, each bot's tick) puts a damage
+dealer on the platform in `sartharion.brake` at 90% of the main tank's threat on Sartharion and out
+under 80%; `SartharionThreatBrakeMultiplier` (Spell and Melee families) zeroes its actions aimed at
+him and its area damage within 30 yd of him while it is in. Drakes and adds stay open. Same code
+with a player: his own threat is his.
+
+**Reader:** `--flamebreath` (in `--summary`) lists each Flame Breath that hit someone besides the
+main tank while he lived, with Sartharion's snapshot target just before it landed, plus the brake's
+holds. Test in `test_obsidian_sanctum.py`.
 
 **Next window should show:**
 
-- `--windows`: a `gift` window at ~1:35 with a button (warrior Last Stand, paladin Divine
-  Protection) and a `torment` one at ~2:50 (warrior Shield Wall; paladin none, his Divine
-  Protection is on cooldown till ~3:35, Ardent Defender only).
-- `--defensives`: no main tank button before the first Gift unless he fell under 25%.
-- Main tank first deaths in a Gift wave well under 12 (B 8) and in a Torment wave under 7 (B 3);
-  B's warrior through the 1:35 wave. If he still dies there with Last Stand up, the weakest-first
-  order (shared `RaidTankDefensive`) spends Last Stand before Shield Wall: ask before changing it.
-- r4: `--portal` with no "no walk" visit (was 58); Twilight Shift deaths near none (was 72).
-- The watch item in State.
+- `--flamebreath`: no cast `on <damage dealer>` (was 3 lethal, 39 dead) and the brake held in most
+  pulls around 0:08-0:30; no snapshot swap to a player at 0:10-0:23 (was 9 pulls).
+- Kill times within ~20 s of w88's median 6:48: the brake costs boss damage only near his threat.
+- The main tank's deaths unchanged until Q4 and Q5 are answered.
 
-**Shared code touched:** none (Sartharion jobs, state and trigger, reader, test, boss doc).
+**Q4 (plan): Beacon of Light on the main tank all fight?** A right wave puts him 54 yd from every
+healer for ~11 s (Q1 kept that split), and 31 of 44 of his first deaths come in or right after one.
+The holy paladin's beacon sits on the off-tank (76% of the time), because the generic choice takes
+the lowest tank within 38.5 yd of the paladin and the main tank stands 35-54 yd off. Beacon copies
+every heal the paladin lands on anyone within 60 yd of its holder, and the raid line is 54 yd from his
+right hold, so his ~1.5k healing per second would reach the main tank through every right wave
+(he gets ~3.4k from all healers now). Options: (a) the holy paladin bot keeps Beacon on the main tank
+all fight; (b) only from the first right wave; (c) keep. Recommended: (a). The off-tank loses
+~36k of beacon heals a pull and keeps his own buttons.
+
+**Q5 (plan): keep the main tank's last button for the first Torment wave?** 9 of 44 first deaths
+fall in the Torment window, each after his last button went at 2:08-2:34 on a 25% window or the
+second Gift wave; it goes before the Torment wave in 16 of 44 paladin and 9 of 22 warrior pulls.
+A paladin also never presses at the Gift: his Avenging Wrath at the burst opening
+locks Divine Protection for 30 s (42 of 42 windows), though Ardent Defender carries him there (1
+death). Options: (a) no Avenging Wrath for the main tank, and while Vesperon lives his last button
+waits for the first Torment wave (a 25% or second-Gift window before it gets none); a paladin skips
+the Gift; (b) only block Avenging Wrath, so Q3 runs as written (Divine Protection at the Gift, none
+at Torment); (c) keep. Recommended: (a). Risk: a 25% moment at 2:08-2:34 goes unbuttoned.
+
+**Shared code touched:** none (Sartharion state, job, multiplier, definition, reader, test, boss doc).

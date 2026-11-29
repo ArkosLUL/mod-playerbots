@@ -11,6 +11,8 @@
 
 namespace OsSartharion
 {
+struct SartharionEncounterState;
+
 Unit* GetSartharionTarget(PlayerbotAI* botAI);
 bool SartharionTargetPicks(PlayerbotAI* botAI);
 
@@ -19,6 +21,9 @@ Unit* TranquilizeTargetFor(Player* bot);
 
 Player* RedirectTarget(Player* bot);
 Player* RedirectTankFor(Player* bot);
+
+void UpdateSartharionThreatBrake(SartharionEncounterState& state, Player* bot);
+bool SartharionThreatBraked(Player* bot);
 }
 
 #endif

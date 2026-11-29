@@ -15,6 +15,7 @@
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
+#include "SartharionTargets.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
 #include "Timer.h"
@@ -41,6 +42,8 @@ void TickSartharion(PlayerbotAI* botAI)
 
     if (!state.portalSquadElected)
         ElectPortalSquad(state, bot);
+
+    UpdateSartharionThreatBrake(state, bot);
 
     WarnWithoutOffTank(state, bot);
 

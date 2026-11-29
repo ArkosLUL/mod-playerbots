@@ -14,9 +14,10 @@
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
+    sartharion.py <file> --flamebreath every Flame Breath on the raid while the main tank lived, who he was on, the threat brake
     sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
-    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, drake breaths, loose stretches and deaths
+    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, drake and flame breaths, loose stretches and deaths
 
 What the generic views miss here, and what this reads instead:
 
@@ -36,6 +37,9 @@ What the generic views miss here, and what this reads instead:
 - **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off the
   main tank is when his breath and cleave turn on the raid. The off-tank counts as off: he is held off
   the boss, so an area taunt that catches him swings the breath through the raid line too.
+- **A Flame Breath's holder is his snapshot target just before its first hit**: the cone faces whoever
+  he is on when the 2 s cast lands, so a damage dealer topping the main tank's threat for 0.3 s turns
+  it onto the raid line, far too short for `--loose`. `sartharion.brake` is who held damage near that.
 - **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
@@ -97,6 +101,9 @@ DRAG_DONE_KEY = "sartharion.dragdone"
 BURST_KEY = "sartharion.burstwindow"
 TANK_WINDOW_KEY = "sartharion.mtwindow"
 SQUAD_KEY = "sartharion.portalsquad"
+BRAKE_KEY = "sartharion.brake"
+SPELL_FLAME_BREATH = (56908, 58956)
+FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, SQUAD_KEY, os_common.OPENER_KEY)
@@ -358,6 +365,41 @@ def drake_breaths(trace: Trace) -> list[dict]:
     return found
 
 
+def flame_breaths(trace: Trace) -> list[dict]:
+    boss = sartharion_guid(trace)
+    tank = main_tank(trace)
+    if boss is None or tank is None:
+        return []
+    fallen = [death["t"] for death in combat_deaths(trace) if death.get("g") == tank]
+    alive_until = fallen[0] if fallen else 1 << 62
+    casts: list[dict] = []
+    for rec in sorted(trace.of("dmg"), key=lambda rec: rec["t"]):
+        if rec.get("s") != boss or rec.get("sp") not in SPELL_FLAME_BREATH or rec["t"] > alive_until:
+            continue
+        if not casts or rec["t"] - casts[-1]["t"] > BREATH_GROUP_MS:
+            casts.append({"t": rec["t"], "victims": []})
+        casts[-1]["victims"].append(rec.get("d"))
+    deaths = combat_deaths(trace)
+    on_at = rows_at(trace, [cast["t"] for cast in casts])
+    found = []
+    for cast in casts:
+        raid = sorted({victim for victim in cast["victims"] if victim != tank})
+        if not raid:
+            continue
+        killed = {death["g"] for death in deaths
+                  if death.get("g") in raid and 0 <= death["t"] - cast["t"] <= BREATH_KILL_MS}
+        row = on_at[cast["t"]].get(boss)
+        found.append({"t": cast["t"], "raid": raid, "killed": len(killed),
+                      "on": row[SNAP_TARGET] if row is not None and len(row) > SNAP_TARGET else None})
+    return found
+
+
+def brake_holds(trace: Trace) -> list[tuple[int, int]]:
+    holds = [(start, guid) for guid, spans in os_common.values_by_bot(trace, BRAKE_KEY).items()
+             for value, start, _ in spans if value == "1"]
+    return sorted(holds)
+
+
 def loose_spans(trace: Trace) -> list[tuple[int, int, list[int]]]:
     boss = sartharion_guid(trace)
     if boss is None:
@@ -570,6 +612,29 @@ def show_drakebreath(trace: Trace) -> None:
               f"{len(cast['raid'])} hit, {cast['killed']} killed")
 
 
+def show_flamebreath(trace: Trace) -> None:
+    if not live(trace):
+        return
+    tank = main_tank(trace)
+    holds = brake_holds(trace)
+    braked = len({guid for _, guid in holds})
+    brake = (f"; threat brake held {braked} bot(s), first {clock(holds[0][0])} {trace.name(holds[0][1])}"
+             if holds else "; threat brake never held")
+    casts = flame_breaths(trace)
+    if not casts:
+        print("Flame Breath off the main tank: never" + brake)
+        return
+    print(f"Flame Breath off the main tank: {len(casts)} cast(s), {sum(len(cast['raid']) for cast in casts)} hit(s), "
+          f"{sum(cast['killed'] for cast in casts)} killed" + brake)
+    shown = [cast for cast in casts if cast["killed"] or cast["on"] != tank]
+    for cast in shown[:FLAME_BREATHS_LISTED]:
+        on = "on the main tank" if cast["on"] == tank else (
+            f"on {trace.name(cast['on'])} ({trace.role(cast['on'])})" if cast["on"] else "on nobody")
+        print(f"  {clock(cast['t'])} {on}: {len(cast['raid'])} hit, {cast['killed']} killed")
+    if len(shown) > FLAME_BREATHS_LISTED:
+        print(f"  +{len(shown) - FLAME_BREATHS_LISTED} more")
+
+
 def show_loose(trace: Trace) -> None:
     if not live(trace):
         return
@@ -609,6 +674,8 @@ SECTIONS = (
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
     ("drakebreath", "every Shadow Breath that hit someone besides the off-tank", show_drakebreath),
+    ("flamebreath", "every Flame Breath on the raid while the main tank lived, who he was on, the threat brake",
+     show_flamebreath),
     ("loose", "every stretch Sartharion spent off the main tank, and the tank death before it", show_loose),
     ("deaths", "every death with its killer", show_deaths),
 )
@@ -616,7 +683,7 @@ SECTIONS = (
 
 def main() -> int:
     return run_sections(__doc__, SECTIONS, show_banner,
-                        ("windows", "tankheal", "wavecover", "drakebreath", "loose", "deaths"))
+                        ("windows", "tankheal", "wavecover", "drakebreath", "flamebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

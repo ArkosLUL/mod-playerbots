@@ -7,10 +7,14 @@
 #include "SartharionMultipliers.h"
 
 #include "Action.h"
+#include "GenericSpellActions.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
+#include "RaidCombatHelpers.h"
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
+#include "SartharionTargets.h"
 
 #include <string>
 
@@ -84,4 +88,26 @@ float SartharionBossReachMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return action->GetTarget() == state.boss ? 0.0f : 1.0f;
+}
+
+float SartharionThreatBrakeMultiplier::GetValue(Action* action)
+{
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !SartharionThreatBraked(bot))
+        return 1.0f;
+
+    SartharionSnapshot const& state = SartharionSnapshotFor(botAI);
+    if (!state.encounterActive || !state.boss)
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
+    if (aimed == state.boss)
+        return 0.0f;
+
+    if (!IsRaidAreaDamage(botAI, action, _splash))
+        return 1.0f;
+
+    bool const nearBoss = bot->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH ||
+                          (aimed && aimed->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH);
+    return nearBoss ? 0.0f : 1.0f;
 }

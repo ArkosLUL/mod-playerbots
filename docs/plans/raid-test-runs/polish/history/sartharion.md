@@ -255,3 +255,56 @@ each for the warrior, the Gift wave for the paladin, and runs the same for a hum
 
 **Shared code touched:** none outside OS (Sartharion actions, `OSShared`, reader, test, docs,
 `docs/engine/pitfalls.md`).
+
+## Round 5 (window 85 again, build after 9d1285d56)
+
+r4 is merged but no window has pulled it, so window 85 (r3's build) stays the newest data: no
+verdict on r4. This round builds Q3. Read `window85-sartharion-25n-job1.md`, then `raidtest.py
+report --head 9d1285d56 --pulls 3` (71 valid pulls now, three jobs), and a scratch scan of all 71:
+the main tank's `sartharion.wave` spans, Torment aura rows on him, Gift casts, his buttons and his
+first death.
+
+**Deaths by mechanic (71 pulls):** Sartharion melee 457, Flame Breath 236, Cleave 233, Twilight
+Shift 72, Lava Blaze 40, Vesperon 37, Shadow Breath 29, Lava Strike 29, Shadron 24, Tenebron 18,
+Twilight Torment 57988 4. The 13 pulls added since r4 change no picture: A 12/17/22, B 6/7/24,
+C 9/12/25 clean/kills/pulls.
+
+**Built: Q3.** Evidence for the shape, from the scan:
+
+- Gift wave: B's warrior with no button up at 1:35 died at 1:39.5-1:41.1 in 7 pulls (os2 x2,
+  os5 615_63_1795983379, os23 x3, os29 615_28; six had spent both on the splits, os5 kept Shield
+  Wall but the gap healers closed his window); with Shield Wall at 1:35.5-1:35.9 he lived through
+  the wave in all 4 (os8 x2, os17 615_101; os5 615_63_1795983196 died at 1:51, 3 s after it ran
+  out).
+- The window is readable from the platform: Torment shows as 58835 aura rows on the main tank
+  (from 2:43.5-2:47.1), the Gift on Sartharion is what the squad already enters on. Of 71 pulls,
+  143 waves before his first death met one: 86 Gift (1:35.0-1:36.6, a few 2:00-2:26), 57 Torment
+  (2:50, one 3:40).
+- His own wave lasts long enough to cast in: a left wave stays `left` for him 5.4 s median (p10
+  5.3 s, 468 waves), a right one until it reaches him.
+
+Change: `MainTankCooldownWindow` (`SartharionWindows.cpp`) is `low` under 25%, else `gift` or
+`torment` while `ClassifyTsunamiWave` is not `none` and Gift of Twilight is on Sartharion or
+Twilight Torment on him, else closed. `SartharionMainTankCooldownTrigger` and `CallHumanTanks`
+read it, so a human tank gets the same call ("a wave under Gift of Twilight"). Gone:
+`tankCooldownWindowOpen` and its `sartharion.tankcdwindow` latch, `MAIN_TANK_COOLDOWN_SHADRON_PCT`,
+`MainTankSplit`, `TankGapCovered`, `VesperonGone`. `UnderTwilightTorment` now serves the realm
+entry too.
+
+**Reader:** the window is probed as `sartharion.mtwindow` (`gift`/`torment`/`low`/`none`, the main
+tank's own note); `--windows` (in `--summary`) lists each window with the button that went up in it
+or the one already running. Test in `test_obsidian_sanctum.py`.
+
+**Next window should show:**
+
+- `--windows`: a `gift` window at ~1:35 with a button (warrior Last Stand, paladin Divine
+  Protection) and a `torment` one at ~2:50 (warrior Shield Wall; paladin none, his Divine
+  Protection is on cooldown till ~3:35, Ardent Defender only).
+- `--defensives`: no main tank button before the first Gift unless he fell under 25%.
+- Main tank first deaths in a Gift wave well under 12 (B 8) and in a Torment wave under 7 (B 3);
+  B's warrior through the 1:35 wave. If he still dies there with Last Stand up, the weakest-first
+  order (shared `RaidTankDefensive`) spends Last Stand before Shield Wall: ask before changing it.
+- r4: `--portal` with no "no walk" visit (was 58); Twilight Shift deaths near none (was 72).
+- The watch item in State.
+
+**Shared code touched:** none (Sartharion jobs, state and trigger, reader, test, boss doc).

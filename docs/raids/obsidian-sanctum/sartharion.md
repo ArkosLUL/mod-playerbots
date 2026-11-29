@@ -280,7 +280,8 @@ stay split**; he spends a button only on a wave under Gift of Twilight or Twilig
 ([below](#only-the-main-tank-ever-touches-sartharion)).
 
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
-raid holds), so **only melee and the tanks ever damage him**.
+raid holds), yet his 18 yd combat reach keeps him inside their spell range from the home hold, so
+**they damage him too** and need the [threat brake](#only-the-main-tank-ever-touches-sartharion).
 
 The raid pair brackets the drake touchdowns at Y 533 and 567. Separation does **not** protect it:
 Flame Breath reaches 60 yd, further than any distance on the platform. Only the angle does, which is
@@ -406,6 +407,14 @@ enemy's combat reach: 30.66 yd for Sartharion, and Shadron's spot is 30.5 yd off
 tank on the platform (the realm's phase hides him) within that (+2 yd) of him has them zeroed;
 Righteous Defense is zeroed when its ally is his victim. One shout from the off-tank on Shadron
 turned him north mid-breath and killed 13 on the raid line.
+
+**A threat brake keeps every damage dealer under the main tank.** A ranged bot takes Sartharion
+at 130% of the tank's threat, a melee one at 110%, and Flame Breath faces whoever he holds when its
+2 s cast lands: a hunter's Chimera Shot crossing 130% at 0:17.8 turned the 0:16.1 breath onto the
+raid line for 15 deaths, though he swung back 0.3 s later. Each bot's tick holds it
+(`sartharion.brake`) from 90% of the main tank's threat on him (`SARTHARION_THREAT_CAP`) until under
+80% (`SARTHARION_THREAT_RELEASE`); held, `sartharion threat brake` zeroes its spells and melee aimed
+at him and its area damage within 30 yd of him. Auto-attack, Auto Shot and pets run on.
 
 Blocking re-acquisition cannot drop a target already picked up, so `sartharion offtank hold` clears the target
 outright when it has nothing to hold and is still swinging at the boss (`AttackStop()` alone is not
@@ -725,6 +734,15 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
+- **Beacon of Light sits on the off-tank.** `PaladinTankToBeaconValue` takes the lowest tank inside
+  `HealDistance` of the paladin, the main tank is 35-54 yd off, and its 75% swap margin keeps the
+  beacon put. Its 60 yd radius would carry the raid's heals to him across a right wave.
+- **Avenging Wrath locks a paladin main tank's Divine Protection through the Gift wave.** His class
+  burst casts it as the burst window opens (1:13-1:19), and its 30 s marker 61987 blocks Divine
+  Protection, so the ~1:35 Gift window and any 25% window before ~1:47 find no button.
+- **`sartharion drake rear` never tests his cones**, only the drake's breath (`sartharion flank`
+  does), so a rear spot can sit in Flame Breath: melee back from the realm at ~1:45 took the 1:50 and
+  2:00 breaths behind a drake at (3227, 545).
 
 ## What a trace answers
 
@@ -738,9 +756,11 @@ got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his
-anchor), `--loose` (stretches Sartharion's snapshot target was not the main tank, the off-tank
-included, with the tank death before each), `--deaths`, or `--summary` (banner, windows, tank
-deaths, wave cover, drake breaths, loose stretches, deaths); `postmortem.py <file>
+anchor), `--flamebreath` (Flame Breaths that hit anyone but the main tank while he lived, with
+Sartharion's snapshot target just before each landed, and the threat brake's holds), `--loose`
+(stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
+death before each), `--deaths`, or `--summary` (banner, windows, tank
+deaths, wave cover, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
 --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
@@ -757,6 +777,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none` |
 | `.dragdone`, `.burstwindow` | the two one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
+| `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
 | `os.opener` | each damage dealer's opener hold or release |
 
 `wave` and `corridor` are derived per bot against that bot's own X, so bots legitimately disagree -

@@ -31,6 +31,8 @@ struct SartharionEncounterState
     bool portalSquadElected = false;
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
 
+    RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
+
     bool offTankWarned = false;
     std::unordered_set<ObjectGuid> tsunamiTraced;
 };
