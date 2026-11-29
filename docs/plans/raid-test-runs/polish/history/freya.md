@@ -2296,3 +2296,66 @@ spawn on him and taunt 15 yd). Recommendation: (b) as a one-window trial judged 
 correlation, and his walk costs a few seconds of melee.
 
 **Shared code:** none changed; `FindNearestPositionClearOfHazards` and the `last movement` value are read.
+
+## Round 20 (build 6d49b57ea: R19; window 56)
+
+**Data:** `window56-freya.md`: 12 valid of 59 pulls, all from 18:38-18:59 local, inside the stretch from 18:15 where
+lane compile checks held most of the CPU (bot update gaps 1-4 s). Traces `603_<inst>_elder-stonebark_<epoch>`: uld6
+294/1795711111, uld1 305/1795711398, uld2 310/1795711492, uld18 309/1795711519, uld29 318/1795711660, uld22
+315/1795711617, uld21 332/1795711859, uld19 340/1795712152, uld17 339/1795712106, uld30 342/1795712174, uld24
+345/1795712227, uld27 350/1795712343. Scripts: `scratchpad/freya-r20/` (`verdict.py`, `blasts.py`).
+
+**Stop rules:** not polished (12 of 30 pools valid; A 2 of 3, B 3 of 3, C 4 of 6 clean; uld21 is a chest kill the old
+runner read as `reset`, unclean at 6 deaths). Not stuck: R19's flips killed nobody; this round builds Q19's answer.
+
+**Deaths** (86, 65 of them in the two wipes): lasher melee 21, Flame Lash 17, Snaplasher 17, Freya melee 6, Nature
+Bomb 5, Ground Tremor 4, Unstable Energy 4, Lightning Lash 4, own Iron Roots 3, other 5. A: uld1 0, uld22 1 (Flame
+Lash, 3:00), uld19 wipe 33. B: uld2 1 (bomb), uld29 1 and uld17 1 (Snaplasher on a melee bot at 0:15 and 0:14). C:
+uld18 1 (Freya melee 0:30), uld30 1 (lasher melee 5:18), uld24 5, uld27 4, uld21 6 (Freya melee 0:07, the bear to the
+Snaplasher 3:31, two bombs, Flame Lash, Unstable Energy), uld6 wipe 32.
+
+**The wipes carry the load's signature.** Each opened on a lasher wave that never ended: uld19's (0:09) lived 3:17,
+9 lashers under the bail line, 5 of them 8 s+; uld6's (0:54) 3:40, 3 lingering. Every Eonar's Gift lived to heal
+(uld19 4 of 4, uld6 5 of 6) against 0 of 10 and 0 of 9 in clean uld1 and uld27. uld6's second lasher wave got no
+Army (307k on the back line); uld19's Army came at +2.6 s, the back line 33 yd from its DK, ghouls on 0 of 2. Not
+root-caused: nothing here separates the strategy from 1-4 s update gaps.
+
+**R19 verdict, only as far as 12 loaded pulls allow; it waits for the next window.** Per composition A/B/C:
+
+- Melee beam dodges with a low lasher up ending in its blast 0 of 15/18/20 (55d 181 of 223); melee bails with a beam
+  up ending in its reach 0 of 61/71/151 (149 of 444); camp bails 0 of 53/27/41 (25 of 171).
+- Flips 21/33/54, 9.0 a pull (12.8); deaths within 6 s of one 0 (20).
+- Cost: melee Detonate 2.3 hits a lasher wave (5.6); melee deaths in lasher waves 31, 28 of them in the wipes.
+- R16-R18 not re-measured; no death points at them.
+
+**Q19 baseline** (window 56: 23 lasher waves, 22 Armies, all by a melee DK): cast a median +1.6 s after the spawn
+(0.1-6.0); the DK 9-40 yd from the camp anchor at the spawn (median 23), never within 8 at the cast. Ghouls held 35 of
+the 54 lashers that woke onto the back line: 29 of 38 with the back line within 22 yd of the DK at the wake, 6 of 16
+farther, the same split as Q19's 70% and 56%.
+
+**Fix** (Q19, user 2026-11-26; Freya files only, any size or mode, no player branch):
+
+- `freya army walk` (`ACTION_RAID + 2`; `IsFreyaArmyWalkDue`, `GetFreyaArmyWalkSpot` in `FreyaArmy.cpp`): while a
+  lasher above the ghoul mark is submerged, the turn DK, not a tank, Army ready and free to walk, farther than
+  `ULDUAR_FREYA_ARMY_CAMP_REACH` (8 yd) from the camp anchor, walks to `_ARMY_CAMP_STOP` (5 yd) from it on his
+  bearing, turned in sweep steps off beams and bombs; `MOVEMENT_COMBAT`; latched 5 s while it is his last `MoveTo`;
+  a `NoPath` casts in place.
+- `IsFreyaSummonArmyDue` waits while that walk is due; at the wake, with no anchor, rooted or as a tank he casts where
+  he stands, as before. `HasUncoveredFreyaLasher` takes `submergedOnly`.
+- Reader: `--submerge` gives the walk orders and the cast's distance from the camp anchor (tested). Boss doc: "The
+  Army is cast at the back line".
+
+**Next window should show** (`--submerge` per lasher wave, against window 56):
+
+- Walk orders in most waves whose DK started over 8 yd off; the cast within 8 yd of the anchor in most (0 of 22).
+- Cast time a median under +4 s (+1.6), none walked past the wake.
+- The back line within 22 yd of the caster at the wake in most waves; ghouls on more of the lashers that woke onto
+  it (35 of 54); fewer waves with 100k+ back-line lasher damage; fewer back-line lasher deaths.
+- The cost: melee Detonate (2.3 a wave) and melee lasher deaths no higher; lasher waves no longer.
+- If the cast lands at the camp yet ghouls hold fewer: the DK walks back to melee after the 4 s channel and idle
+  ghouls follow him.
+- R19 on a full unloaded window: crossings near 0, no flip deaths.
+
+**Questions:** none new. The trial ends after one window: report the `--submerge` figures above.
+
+**Shared code:** none changed; `TryMoveTo`, `CanCastSpell`, `GetFreyaLasherCampSpot` are read.

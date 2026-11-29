@@ -605,7 +605,10 @@ walk to the ball crosses its blast): then a bot outside them stays put. The camp
 shared state and a live bot is always on the mesh; anchored on each bot itself, the camp sat
 23.8-35.7 yd from Freya and moved 27.5 yd between waves. It re-picks from the living, so it jumps as
 bots die. `ULDUAR_FREYA_RANGED_CAMP_TOLERANCE` (10 yd) has to fit inside one AoE;
-`_HEALER_CAMP_TOLERANCE` (15 yd) lets healers also cover the melee and the tanks. Tanks and
+`_HEALER_CAMP_TOLERANCE` (15 yd) lets healers also cover the melee and the tanks, but not
+(**known-open**) a lasher pile the add tank holds far from the camp: his pickup tanks lashers where they stand, and in
+one window a bear add tank spent 25% of his lasher time with no healer within 38.5 yd (8-13% in the two before) and
+died so 5 times in 8 (`--reach`). Tanks and
 melee are excluded: they are stacked on what they hit, and a tank that left would take Freya or the
 Conservator with it. Bots stop `ULDUAR_FREYA_RANGED_CAMP_SPACING` (6 yd) short of the spot on their
 arrival bearing, so the back line lands as a ring (aimed at the point itself they stood a median
@@ -656,15 +659,17 @@ stay above it.
   matches on the name, and the Ulduar burst gate holds that list until Attuned to Nature drops, the whole
   add phase. Without it a wave runs the raid: ghouls on **4%** of lasher time against 50-61% with a working Army,
   **920k** and 7 deaths, and Eonar's Gift healed the unfinished pack from ~18% to ~66% each.
-- **The Army is cast at the back line** (user's choice 2026-11-26, a one-window trial; not yet verified in a
-  pull). While a lasher of the uncovered wave is still submerged (`HasUncoveredFreyaLasher(…, true)`), the
-  non-tank bot DK whose turn it is, Army ready and free to walk, runs `freya army walk` (`ACTION_RAID + 2`) to
-  `GetFreyaArmyWalkSpot`: `ULDUAR_FREYA_ARMY_CAMP_STOP` (5 yd) from the camp anchor on his side, turned in
+- **The Army is cast at the back line** (user's choice). While a lasher of the uncovered wave is still
+  submerged (`HasUncoveredFreyaLasher(…, true)`), the non-tank bot DK whose turn it is, Army ready and free to
+  walk, runs `freya army walk` (`ACTION_RAID + 2`) to `GetFreyaArmyWalkSpot`: `ULDUAR_FREYA_ARMY_CAMP_STOP` (5 yd) from the camp anchor on his side, turned in
   sweep steps off live beams and bombs. The cast waits until he is within `_ARMY_CAMP_REACH` (8 yd) of the
   anchor and stands still (`CanCastSpell` refuses a moving caster). `MOVEMENT_COMBAT`, so escapes win and
   `reach melee` waits; latched up to `_ARMY_WALK_LATCH_MS` (5 s, the submerge) while the spot stays within 8 yd
   of the anchor. At the wake, with no anchor, rooted, or as a tank he casts where he stands; a walk with no path
-  casts at once. In window 56 the turn DK stood 9-40 yd from the anchor at the spawn, a median of about 23.
+  casts at once. Before it the turn DK stood 9-40 yd off the anchor at the spawn (median 23) and cast within 8 yd
+  of it in 7 of 162 waves; since, in 102 of 118, a median 3.1-3.6s after the spawn (1.6-1.7), with ghouls on
+  87-88% of the lashers that woke onto the back line (49-56%) and 4-8 back-line deaths a window to the wave's
+  lashers in the 30s after the wake (19 in the window before).
 - **One Army per lasher wave** (`IsFreyaArmyTurn`, `HasUncoveredFreyaLasher`). There are two lasher waves,
   one per random set of three, 1-5 min apart, and 42650's 10 min cooldown (6 with Night of the Dead)
   outlasts the gap, so one DK never covers both. The lowest-GUID in-combat bot DK with it ready casts.
@@ -898,4 +903,7 @@ and the charges landing inside one, those then hit by it, how soon each non-tank
 ordered its escape (from 4.5s on: the plant's collision outlasted), and how each bomb death got in (a bomb is
 live 6s from its first snapshot); `--crossings` per escape and role (tanks out), the beam dodges given with a
 low lasher up that ended in its blast and the lasher bails given with a beam up that ended inside its 8 yd,
-and the melee dodge/bail flips inside 3s with the deaths within 6s of one; `--deaths` by killer and spell.
+and the melee dodge/bail flips inside 3s with the deaths within 6s of one; `--reach` per lasher wave, each tank but
+Freya's under its lashers with no healer, and with one, within 38.5 yd (ground distance, no LOS), the nearest
+healer's median gap, and his deaths with the healers in range then; `--deaths` by killer and spell. Ghoul Taunt
+(43263) casts are on the untargeted-proc skip list, so no trace carries them: ghoul holds come off targets.
