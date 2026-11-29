@@ -33,8 +33,9 @@
     thorim.py <file> --colossus  each Runic Colossus Smash against the gauntlet healers: how far off his facing
                                  and his target each stood, the move that put it there, who it hit or killed
     thorim.py <file> --chainwait each orb 1 or 2 against the camp: shelter walks held until Chain Lightning
-                                 landed, released by the landing or the cap, the chain's camp hops, and what the
-                                 chain and the cone did to the waiters
+                                 landed, released by the landing or the cap, the chain's camp hops, what the
+                                 chain and the cone did to the waiters, and the waits guarding a cone step's walk
+                                 (`thorim.campchainwait`)
     thorim.py <file> --ringwait  each lit orb against the melee ring: walks and steps held until Chain Lightning
                                  landed, released by the landing or the cap, how long, and what the chain and the
                                  cone did to the waiters
@@ -191,6 +192,7 @@ CHAIN_LOOK_MS = (-1000, 3000)
 CAMP_CHAIN_BRIDGE = 4
 RELEASE_SLACK_MS = 500
 RING_CHAIN_WAIT = "thorim.ringchainwait"
+CAMP_CHAIN_WAIT = "thorim.campchainwait"
 CHAIN_WAIT_CAP_MS = 1000
 CHAIN_PERIOD_MS = 15000
 CHAIN_CAST_LOOK_MS = (-500, 4000)
@@ -1676,6 +1678,7 @@ class ChainWaits:
         self.orbs = {note["t"]: int(note["txt"]) for note in notes(trace, "thorim.lightningorb")
                      if str(note.get("txt")).isdigit() and str(note.get("txt")) != "0"}
         self.shelters = notes(trace, "thorim.shelter")
+        self.walks = notes(trace, CAMP_CHAIN_WAIT)
         self.chains = chain_casts(trace, start, set(trace.roles))
         self.cones = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
         self.deaths = [(death["g"], death["t"], blow_spell(death)) for death in combat_deaths(trace)]
@@ -1707,10 +1710,12 @@ class ChainWaits:
                      [])
         land = chain[0]["t"] if chain else None
         hops = [index + 1 for index, rec in enumerate(chain) if rec["d"] in self.camp]
+        step_walks = {note["g"] for note in self.walks
+                      if lit - SHELTER_LEAD_MS <= note["t"] <= lit + WAIT_LOOK_MS and note.get("txt") == "wait step"}
         out = {"waits": waits, "camp_hops": hops,
                "camp_dead": sum(self.died(rec["d"], rec["t"], CHAIN_LIGHTNING) for rec in chain if rec["d"] in self.camp),
                "landed": 0, "standing": 0, "walking": 0, "chain_dead": 0, "cone_hit": 0, "cone_dead": 0, "steps": 0,
-               "lengths": []}
+               "step_walks": sum(1 for guid in waits if guid in step_walks), "lengths": []}
         hit_at = {rec["d"]: rec["t"] for rec in chain}
         for guid, wait in waits.items():
             until = wait["until"]
@@ -1758,18 +1763,21 @@ def show_chainwait(trace: Trace) -> None:
                            ("camp dead", read["camp_dead"]), ("waits", n), ("landed", read["landed"]),
                            ("standing", read["standing"]), ("walking", read["walking"]),
                            ("chain dead", read["chain_dead"]), ("cone hit", read["cone_hit"]),
-                           ("cone dead", read["cone_dead"]), ("steps", read["steps"])):
+                           ("cone dead", read["cone_dead"]), ("steps", read["steps"]),
+                           ("step walks", read["step_walks"])):
             total[key] += value
             if early:
                 total["early " + key] += value
         if not n and not read["camp_hops"]:
             continue
         hops = ", ".join(str(hop) for hop in read["camp_hops"]) or "-"
+        guarded = f", guarding a cone step {read['step_walks']}" if waits.walks else ""
         waited = (f" (released by the landing {read['landed']}, by the cap {n - read['landed']}); waiters hit by the "
                   f"chain standing {read['standing']} / walking {read['walking']}, dead {read['chain_dead']}; by the "
-                  f"cone {read['cone_hit']}, dead {read['cone_dead']}; steps {read['steps']}") if n else ""
+                  f"cone {read['cone_hit']}, dead {read['cone_dead']}; steps {read['steps']}{guarded}") if n else ""
         print(f"  +{(lit - start) / 1000.0:.1f} s orb {orb}: chain camp hops {hops}, {read['camp_dead']} dead; "
               f"waits {n}{waited}")
+    step_walks = str(total["step walks"]) if waits.walks else f"- (no {CAMP_CHAIN_WAIT} probe, a build before it)"
     print(f"  all: orbs 1-2 lit {total['lit']}, chains with {CAMP_CHAIN_BRIDGE}+ camp hits {total['bridged']}, camp "
           f"chain deaths {total['camp dead']} ({total['early camp dead']} before the first tank death); waits "
           f"{total['waits']} (released by the landing {total['landed']}, by the cap "
@@ -1777,7 +1785,7 @@ def show_chainwait(trace: Trace) -> None:
           f"{yd(max(lengths) / 1000.0 if lengths else None)} s; waiters hit by the chain standing {total['standing']} / "
           f"walking {total['walking']}, dead {total['chain dead']}; by the cone {total['cone hit']}, dead "
           f"{total['cone dead']} ({total['early cone dead']} before the first tank death); steps after a wait "
-          f"{total['steps']}")
+          f"{total['steps']}; waits guarding a cone step {step_walks}")
 
 
 class RingChainWaits:

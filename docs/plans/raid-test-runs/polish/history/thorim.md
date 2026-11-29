@@ -4090,3 +4090,73 @@ bear's intake (Q1); priest wand shots while he is on a tank (262, 12 with the ho
   still falls first by ~+120 s.
 
 **Shared code touched:** none (Thorim definition, the Thorim reader and its test, the boss doc).
+
+## Round 46 (window 69 job 1: build e682fdec3 with R45; window 68: build 1c6935688 with R44)
+
+**Data:** `window69-thorim-25n-job1.md` (session scratchpad `window69/window69/`); its 30 counted traces (epochs
+1795942521-1795942564) with `--summary`, `--chains`, `--frostnova`, `--holderheals`, `--shelters` and the new
+`--takes`; scratch in the session scratchpad `thorim_r46/` (first tank death by class, tank casts, revivals and
+re-takes, health at +140 s). Job 2 (extra pulls on this build) was not in.
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 8, B 3, C 3 of 10: A meets it, not polished. Stuck:
+the race is picked a third round running (R44 strikes, R45 dispels, R46 swaps), each a different defect and tank
+attrition moved (B first tank death +119 → +154); R47 reads stuck if it picks the race with tank deaths unchanged.
+
+**R45 Q1 judged:** the bear is the first tank to die in B 6 of 9 hard pulls (+136.1-190.8; the warrior in 3,
++121.7-192.7) and C 8 of 8 (+110.0-188.9, 3 by +120): 14 of 17, p50 +153 s, against w68's 11 of 13 at +115-122.
+Not "by ~+120 s", so the bear stays. If job 2's pulls show it back near +120 s, the answer's swap applies.
+
+**Per pull** (hard unless noted; kill or wipe, deaths, first tank death, health left on a wipe):
+A: uld1 kill 3 (none), uld4 kill 21 (+164), uld7 kill 3 (none), uld10 kill 3 (+187), uld13 kill 9 (none), uld16 kill
+3 (+138), uld19 wipe 32 (+199, 3.2%), uld22 kill 2 (+119), uld25 wipe 33 (+136, 28.8%), uld28 kill 3 (+68, strike).
+B: uld2 kill 9 (+191), uld5 wipe 30 (+154, 25.5%), uld8 wipe 31 (+152, 6.2%), uld11 wipe 30 (+157, 7.3%), uld14 kill
+6 (+183), uld17 kill 3 (+136), uld20 wipe 30 (+138, 15.7%), uld23 wipe 31 (+193, 9.8%), uld26 normal kill 0, uld29
+wipe 31 (+122, 10.2%).
+C: uld3 wipe 32 (+179, 3.9%), uld6 wipe 32 (+118, 1.2%), uld9 kill 9 (+189), uld12 normal kill 1, uld15 wipe 32
+(+146, 35.8%), uld18 normal kill 6, uld21 kill 23 (+154), uld24 wipe 32 (+110, 40.0%), uld27 wipe 31 (+137, 21.9%),
+uld30 kill 5 (+117).
+Deaths: before the first tank death as in State; then the tanks, then his melee on the raid (338 Thorim melee deaths
+in all 30).
+
+**R45 verdict** (hard pulls): healer Cleanse and Dispel Magic in phase 2 0 in all 27 (w68 943 in 22), `thorim healer
+dispel hold` vetoes 16-72 a pull; damage dealers and tanks still dispel (31-78 a pull). From +15 s to the first tank
+death with the holder under 50%, healer casts on him 565 of 961, 59% (w68 48%); aimed at him in the 3 s before
+strikes from +85 s 1089 of 2310, 47% (44%). First tank death p50 A +138 (3 pulls none), B +154, C +142 (w68 +179,
++119, +120); hard kills A 6 → 8, B 0 → 3, C 2 → 3. Lightning Charge before the first tank death 12 (11); camp shelter
+walkers hit 36, 26 slowed (22, 15), the cost of no slow cleanses. Held.
+
+**Failure picked: the race, revived tanks swapped back in under 50%.** When a tank dies the other picks him up still
+carrying its last Unbalancing Strike; the dead one loses its own, so once a soulstone (its own, 0.3-0.5 s after the
+death) or Rebirth brings it back on the tank spot at 12-35%, `IsThorimStrikeSwapDue` (`ThorimTanks.cpp:292-329`: the
+holder carries 62130, the bot doesn't, within 8 yd of the tank spot) is due at once and it taunts. `--takes` over
+the 27 hard pulls: 246 strike swaps, 17 by a taker under 50% (A 3, B 8, C 6), 16 of them within 10 s of the taker's
+own death and 14 on a strike 2+ s old; 13 of those takers died within 3 s (229 swaps at 50%+: 5). uld11 (`603_10`):
+bear Uldfab dies +157.4, warrior Uldfaa (100%, struck 12.1 s before) picks him up +157.5, the bear soulstones +157.7
+at 14%, `thorim unbalancing strike swap action` +158.2, Growl +159.0 at 19%, dead +159.3; the warrior then held alone
+to +181.0 and the raid wiped at 7.3%. uld20 (`603_19`): the warrior soulstoned at 12% and swapped 0.6 s later off a
+bear at 100%, dead +139.1. A bug: the swap exists to take him off a struck tank, not to hand him to one his next swing
+kills; each case spends the res and a taunt and puts him back on the struck tank or the raid. Pickups off a non-tank
+under 50% (22, 9 dead within 3 s) are left alone: the other choice is his swing on a non-tank.
+
+**Fix** (Thorim files only): `ULDUAR_THORIM_STRIKE_SWAP_TAKER_MIN_PCT` 50 (`ThorimTanks.h`); `IsThorimStrikeSwapDue`
+is false while the taker is under it and under the holder, so the struck holder keeps him until the taker is healed
+past 50% or the holder, and the swap goes out then if the holder still carries the strike (review: a holder lower
+than the taker, 2 of the 17, still swaps). Probe `thorim.swaphold` (`low` / `due`, `none` with no strike to answer,
+so each held strike counts once; derived in that helper). 10 and 25, both modes (normal mode strikes too); the
+trigger runs for bot tanks only, so a real player tank is never held and a bot taker behind a real player holder
+waits the same. Reader `--takes` and a `tank takes` line in `--phase2` (the summary), with tests; boss doc
+§ "Somebody has to hold the boss" and § "What a trace answers".
+
+**Next window should show** (hard pulls; `--takes`, the summary's `tank takes` line): swaps by a taker under 50% near
+0 (w69 17, 13 dead within 3 s) and `swaps held for the taker's health` in pulls with a revived tank; a revived tank's
+next take at 50%+ and living past 3 s; tank deaths per pull lower and the wipes' health left lower (w69 B 6.2-25.5%,
+C 1.2-40.0%); B and C hard kills above 3. Watch strikes on a holder kept through a held swap (`--strikes`): no more
+strike kills than w69's 0 of 109 from +85 s.
+
+**Seen, not picked:** Chain Lightning 30 before the first tank death (w68 16) and 38 of its 70 deaths inside the
+seed's own group, camp chains of 4-8 hops (uld19 +192.6 s camp ×8, 4 dead; uld13 +132.5 s camp ×5, 3 dead); pickups
+off a non-tank by a revived tank under 50%; slowed shelter hits up (above).
+
+**Questions:** none.
+
+**Shared code touched:** none (Thorim tanks job, the Thorim reader and its test, the boss doc).
