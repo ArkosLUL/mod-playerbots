@@ -15,7 +15,7 @@
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
     sartharion.py <file> --flamebreath every Flame Breath on the raid while the main tank lived, who he was on, the threat brake
-    sartharion.py <file> --loose      every stretch Sartharion spent off the main tank, and the tank death before it
+    sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
     sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, drake and flame breaths, loose stretches and deaths
 
