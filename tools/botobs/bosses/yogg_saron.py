@@ -6500,6 +6500,65 @@ def show_pets(trace: Trace) -> None:
             print(f"  {text:25}: {count}, median {median:.1f}/min, idle {idle}")
 
 
+CASTER_FORM_MANA_FLOOR = 65.0
+BATTLE_REZ_NAMES = ("Rebirth", "Reincarnation", "Soulstone Resurrection")
+
+
+def fails_under_floor(fails: list[int], mana: list[tuple[int, float]],
+                      floor: float = CASTER_FORM_MANA_FLOOR) -> tuple[int, int]:
+    stamps = [when for when, _ in mana]
+    under = 0
+    for when in fails:
+        index = bisect.bisect_right(stamps, when) - 1
+        under += index >= 0 and mana[index][1] <= floor
+    return len(fails), under
+
+
+def show_rez(trace: Trace) -> None:
+    print("REZ (battle rezzes and the dead before phase 3)")
+    span = next(((start, stop) for phase, start, stop in phase_spans(trace) if phase == 3), None)
+    roster = roster_guids(trace)
+    cut = span[0] if span else max((rec["t"] for rec in trace.of("snap")), default=0)
+    deaths = [rec for rec in death_records(trace) if rec.get("g") in roster and rec["t"] < cut]
+    roles = collections.Counter(trace.role(rec["g"]) for rec in deaths)
+    print(f"  deaths before {'phase 3' if span else 'the end'}: {len(deaths)} {dict(roles)}")
+
+    rezzes = {spell for spell, name in trace.spells.items() if name in BATTLE_REZ_NAMES}
+    for rec in sorted(trace.of("cast"), key=lambda rec: rec["t"]):
+        if rec.get("sp") in rezzes and rec.get("s") in roster:
+            target = rec.get("tgt")
+            onto = f" -> {trace.name(target)} ({trace.role(target)})" if target and target != rec["s"] else ""
+            phase = "phase 3" if span and rec["t"] >= span[0] else "before phase 3"
+            print(f"    {clock(rec['t'])} {trace.spells[rec['sp']]:23} {trace.name(rec['s'])} ({trace.role(rec['s'])})"
+                  f"{onto}, {phase}")
+
+    tries: dict[int, list[int]] = {}
+    for rec in trace.of("act"):
+        if rec.get("a") == "rebirth" and rec.get("g") in roster and trace.role(rec["g"]) != "tank":
+            fails = tries.setdefault(rec["g"], [])
+            if rec.get("vd") == "FAILED":
+                fails.append(rec["t"])
+    rows = snapshot_rows(trace, set(tries))
+    for guid in sorted(tries, key=trace.name):
+        fails = tries[guid]
+        mana = [(row[0], row[7]) for row in rows.get(guid, []) if len(row) > 7]
+        total, under = fails_under_floor(fails, mana)
+        shifts = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.rebirthform")
+                                     if rec.get("g") == guid)
+        first = f", first {clock(fails[0])}" if fails else ""
+        print(f"  {trace.name(guid):14} ({trace.role(guid)}): Rebirth failed {total}{first}, {under} at or under"
+              f" {CASTER_FORM_MANA_FLOOR:.0f}% mana" + (f"; yogg.rebirthform {dict(shifts)}" if shifts else ""))
+
+    if span:
+        start = span[0]
+        own = snapshot_rows(trace, roster)
+        dead = [guid for guid in roster if (before := [row for row in own.get(guid, []) if row[0] <= start])
+                and before[-1][6] <= 0]
+        by_role = collections.Counter(trace.role(guid) for guid in dead)
+        names = ", ".join(sorted(trace.name(guid) for guid in dead))
+        print(f"  dead when phase 3 opened: {len(dead)} {dict(by_role)}" + (f"  {names}" if names else ""))
+
+
 def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
     """The tentacles phase 2 left standing: where each one ended, and how long Diminish Power, the
     Crusher's 20% off the raid's damage, sat on the average raider while it lived."""
@@ -7181,6 +7240,8 @@ SECTIONS = (
      " they landed from each side, pile turns and gaze branches", show_facing),
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
      " and on Yogg, yogg.petautocast", show_pets),
+    ("rez", "deaths and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the caster"
+     " form mana floor and yogg.rebirthform, the dead when phase 3 opened", show_rez),
     ("crush", "Crush and who took it, knockback, Death Rays and the last walk before each", show_crush),
     ("sanity", "Sanity minima, trips below, the bench, Rebirths into Insane", show_sanity),
 )

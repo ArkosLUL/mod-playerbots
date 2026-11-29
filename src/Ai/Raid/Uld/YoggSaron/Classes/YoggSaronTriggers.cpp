@@ -399,6 +399,8 @@ bool YoggSaronPetAutocastTrigger::IsActive()
     return true;
 }
 
+bool YoggSaronRebirthFormTrigger::IsActive() { return IsYoggSaronFight() && YoggSaronFormBlockedRebirth(botAI); }
+
 bool YoggSaronMaladyOfTheMindTrigger::IsActive()
 {
     if (!IsPhase2())

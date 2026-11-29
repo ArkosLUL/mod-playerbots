@@ -263,6 +263,35 @@ bool YoggSaronInduceMadnessWithin(PlayerbotAI* botAI, uint32 ms)
     return left && left <= ms;
 }
 
+bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->GetMapId() != ULDUAR_MAP_ID || !YoggSaronOnBrainLevel(bot))
+        return false;
+
+    bool const leaving = YoggSaronLeavingBrainLevel(bot);
+    if (!leaving && YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_BRAIN)
+        return false;
+
+    SpellInfo const* spellInfo =
+        sSpellMgr->GetSpellInfo(botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get());
+    if (!spellInfo)
+        return false;
+
+    int32 busyMs = spellInfo->CalcCastTime();
+    if (spellInfo->IsChanneled() || spellInfo->HasAura(SPELL_AURA_ALLOW_ONLY_ABILITY))
+        busyMs = std::max({busyMs, spellInfo->GetMaxDuration(), 1});
+
+    if (busyMs <= 0)
+        return false;
+
+    if (leaving)
+        return true;
+
+    uint32 const left = YoggSaronInduceMadnessLeftMs(botAI);
+    return left && static_cast<uint32>(busyMs) + YoggSaronExitLeadMs(bot) > left;
+}
+
 namespace
 {
 bool YoggSaronPlatformTentacleAlive(PlayerbotAI* botAI)
