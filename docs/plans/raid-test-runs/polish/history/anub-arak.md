@@ -2049,3 +2049,100 @@ save` while kept; first phase 3 side tank deaths under the
 second wave (63 of 114) down, under the first (26 of 114) not above window
 75's share (17 of 52), and none with `kept swarm` as the last verdict while
 a long one was ready. Kills don't judge it.
+
+## Round 27 (build 314ce38e2, window 80, changed)
+
+**Data.** `window80-anub-arak.md` (30 valid pulls, r26's build). `--tanks`,
+`--summary`, `--phases`, `--swarm`, `--healers` on all 30 (scratch sums of
+`--tanks`' phase 3 slot lines, of `--swarm`'s first ten 5 s rows, of the
+summaries' wave tank deaths; `kept swarm` rows counted in the traces).
+
+**Deaths (30).** Burrower melee 551, his melee 180 (6.0 a pull, windows 75-78
+3.8-5.3), Penetrating Cold 93, Leeching Swarm 48, Freezing Slash 20, Shadow
+Strike 13, Impale 9, Mandibles 8. Clean/kills A 1/1, B 0/0, C 0/0. Wipes
+before phase 3: toc28 (A, third submerge, 30 burrower deaths 5:09-6:04). The
+rest wiped in phase 3, the first tank death 6:04-8:13, but in toc5, toc8,
+toc9, toc18 a side tank's within 10 s of phase 3.
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q17's grant was one
+build. Kills unmoved for ten builds: stuck, Q18.
+
+**Previous fix (Q17 a): did not help, backed out.** It held what it targeted:
+94 `kept swarm` rows; phase 3 side tank long casts at 35-50% before the second
+landing 1 of 45 (window 78 73 of 99), at 50%+ 0 of 57 (19 of 124). But the
+tanks cast moments later under 35%, still before that landing: 45 of 57 (79%,
+window 78 99 of 124, 80%), under the second wave 8 (18 in 69 pulls). First
+phase 3 side tank deaths before / first / second / later: A 0 / 2 / 8 / 6, B
+2 / 6 / 10 / 2, C 2 / 1 / 16 / 0; all 4 / 9 / 34 / 8, the second's share
+62% (window 78 55%), the first's 16% (23%). No death had a `kept` verdict
+last. The first phase 3 side tank death a median 105 / 69 / 70 s in for A /
+B / C (window 78's first 30: 79 / 82 / 78). The grant's one build is spent,
+so backed out.
+
+**Failure: phase 3 tank collapse (failure 1, stuck).** Same as r25-r26 by
+wave. New, by roster (window 80, the first 50 s of phase 3 from `--swarm`):
+
+| | A | B | C |
+|---|---|---|---|
+| healer bot heals per 5 s, all / tanks | 222k / 135k | 211k / 145k | 177k / 109k |
+| swarm on tanks per 5 s | 109k | 109k | 101k |
+| his loss in those 50 s | 9.5% | 9.6% | 11.6% |
+| tank on him, median first death | 7:29 (warrior, toc13 lived) | 6:52 (bear) | 6:33 (bear) |
+| on him first of the tanks | 5 of 9 | 2 of 10 | 7 of 10 |
+
+The tank on him spends Survival Instincts, Frenzied Regeneration and
+Barkskin (bear) or Last Stand and Shield Wall (warrior) 5:20-6:00 in every
+pull (`--tanks` defensive rows); its deaths take 70-188k in 12 s against
+39-153k healed (toc3 Toczab 163k / 99k, toc12 Tocgab 119k / 92k). B's
+warrior side tank (`aa`) died first of the tanks in 6 of 10 (toc2, toc5,
+toc8, toc20, toc23, toc29), B's bear on him 2. A, with the user's healer set
+and a plate tank on him, kills 17 of 51 over four builds; B and C 3 each.
+
+**Change.** Back out Q17 (a), keep r26's Cold save skip:
+
+- `AnubarakSideTanks.cpp`: `SideTankEarlyWave` again (Surface before the late
+  wave), the `Swarm` branch gone; `AnubarakSideTankDefensiveKept` notes `kept
+  early` under 50%, else `kept`.
+- `swarmWave` (`AnubarakState.h`, `AnubarakTick.cpp`) and
+  `ANUBARAK_SIDE_SWARM_KEEP_WAVES` (`AnubarakCommon.h`) removed.
+- `AnubarakSideTankKeepsDefensive` and its use in `GetAnubarakColdSelfSave`
+  stay: they enforce Q15's 50% line, which the Cold save broke.
+- Boss doc: RAID+6.5 (the tried line with window 80's result, the Cold
+  skip's), the `defensive` key, Known gaps (the roster split). Heroic only, no
+  shared code, no reader change.
+
+**Next window should show.** r24's strategy plus the Cold skip: no `kept
+swarm` rows; phase 3 side tank long casts at 35-50% before the second landing
+back near window 78's share (73 of 99), at 50%+ still near 0; first phase 3
+side tank deaths near window 78's 8 / 26 / 63 / 17 split; kills about r24's
+(A 2-4, B 0-1, C 0-2 per 10).
+
+**Q18 (plan change; the boss is stuck).** For ten builds kills sat at A 1-4,
+B 0-1, C 0-2 of 10, and no strategy fix moves them: phase 3 damage matches
+the kills, and each raid dies when its three tanks run out of long
+defensives about a minute into Leeching Swarm. The fixes left in the
+strategy only move when a cooldown is pressed (Q15, Q16, Q17), not how much
+the tanks can survive. What moves it is the healing and tank budget, a roster
+call:
+
+- (a) A fifth healer at 25H for this boss: DC's `totc-anubarak` scenario takes
+  each roster's fifth healer in for a DPS (C gets the holy paladin it lacks,
+  A a holy priest, B a resto druid). C heals 20% less than A and B and its
+  bear on him dies first; the user's own kills had C's tanks with A's healer
+  set. Cost: one DPS of 19. Scaling window 80's phases by 18/19 puts P1c
+  12-19 s longer and phase 3 that much later: toc18 (70.4 s) would join toc28
+  in a third submerge, toc10, toc17, toc19, toc22, toc5 come within 2.5 s of
+  it. Judge by the tank on him and the side tanks living past the second
+  phase 3 wave, and third submerges.
+- (b) Accept the plateau: take Anub'arak 25H off the loop with the code as it
+  stands (A about a third of its pulls, B and C about one in twenty), or set
+  this boss a lower done rule.
+- (c) B's tank jobs: the warrior on him (A's best case), bear and paladin on
+  the burrowers. Undoes Q2 for B, where before Q2 bear side tanks died first
+  in 17 of 20; it does nothing for C.
+
+Recommended (a) for one build, (b) if it doesn't move kills. Even A, with the
+user's healer set and a warrior on him, kills only a third, so 8 of 10 per
+composition needs more healing than four healers give; (c) trades one weak
+job for another. (a) runs the same code with or without a real player; it is
+a DC scenario change outside this module.
