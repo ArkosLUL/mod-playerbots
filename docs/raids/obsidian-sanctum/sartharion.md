@@ -641,10 +641,32 @@ ground level with an `INVALID_HEIGHT` fallback to the bot's Z, then validates wi
 try elsewhere, and accepting the clamped coordinates for routine holds, which just walk. The floor
 runs 58.6→59.6, so a surveyed constant would not survive the slope.
 
-## Diagnosing a pull
+## Known-open gaps
 
-Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`; `postmortem.py <file>
---notes sartharion.` replays what the raid decided. Schema and probe rules:
+- **Trigger release and action arrival share one constant in three of the four pairs**, so a bot
+  sitting at the edge of its tolerance can oscillate between "arrived" and "go again". The drake-rear
+  pair is the only one built with a deliberate gap — a 140° gate against a 30° draw. Designed bands,
+  never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
+  1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
+  axis, so a wide release is free).
+- **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
+  17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
+- **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
+  roughly 7 s of every right wave, at most one cast at its 18 s cadence. Moving the raid south makes it
+  worse. The mitigation, if it bites: `RAID_CORRIDOR_RIGHT_Y` 535.5 → 537.
+- **Newest-drake-wins leaves the older drake trailing the off-tank.** He stays top of its threat
+  table, so it follows him onto the newer drake's spot. Not unsafe — both stay off the raid line with
+  their cones pointed away — but the measured spots only ever described a drake held alone. The fix,
+  if it bites: a second assist tank.
+- Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
+  creatures are phase 1, so they should not interact, but verify before relying on it.
+
+## What a trace answers
+
+Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
+`tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
+`--realm`, `--targets`, `--windows`, `--defensives`, `--deaths`, or `--summary` (banner, windows,
+deaths); `postmortem.py <file> --notes sartharion.` replays every note. Schema and probe rules:
 [../../systems/observability.md](../../systems/observability.md).
 
 | key | answers |
@@ -666,27 +688,7 @@ two of one group on different holds at the same `t` is the half-and-half split t
 
 **Waves reach the trace only as `haz` rows**, written once each by `NoteTsunamiHazards` from the
 definition's tick, on one mechanic-tracker bot per instance, since `ClassifyTsunamiWave` already
-costs ten grid searches per bot per tick. Nothing else records them: a wave never enters combat so
+costs a grid search per bot per tick (memoised per bot and millisecond). Nothing else records them: a wave never enters combat so
 the watch list skips it, its damage is an aura on the creature rather than a dynamic object so there
 is no swept-hazard row, and the 40-slot snapshot sweep is spent on Onyx Sanctum trash and 52 cosmetic
 Twilight Eggs before it reaches one.
-
-## Known-open gaps
-
-- **Trigger release and action arrival share one constant in three of the four pairs**, so a bot
-  sitting at the edge of its tolerance can oscillate between "arrived" and "go again". The drake-rear
-  pair is the only one built with a deliberate gap — a 140° gate against a 30° draw. Designed bands,
-  never built: corridor Y 2.0/3.5 (stays well inside the 8.5 yd tsunami kill half-width), tank hold
-  1.0/2.0 (the spots are tight and both are measured points), raid line X 8.0/12.0 (X is not a lethal
-  axis, so a wide release is free).
-- **The off-tank's cooldowns key on his health only.** Shadow Breath is instant and the drake's
-  17.5 s cadence is not modelled, so nothing spends a button ahead of a breath.
-- **The raid's south-west corner clears Tail Lash by 1.24 yd** while the tank is on his right hold —
-  roughly 7 s of every right wave, at most one cast at its 18 s cadence. Moving the raid south makes it
-  worse. The mitigation, if it bites: `RAID_CORRIDOR_RIGHT_Y` 535.5 → 537.
-- **Newest-drake-wins leaves the older drake trailing the off-tank.** He stays top of its threat
-  table, so it follows him onto the newer drake's spot. Not unsafe — both stay off the raid line with
-  their cones pointed away — but the measured spots only ever described a drake held alone. The fix,
-  if it bites: a second assist tank.
-- Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
-  creatures are phase 1, so they should not interact, but verify before relying on it.

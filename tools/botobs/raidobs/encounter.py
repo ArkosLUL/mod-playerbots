@@ -271,8 +271,14 @@ ICC_KEY_PREFIXES = {
 }
 
 
+# a new OS trigger prefix needs a row here, or its nodes read NEVER on every other OS pull
+OS_PREFIXES = {
+    "sartharion": "sartharion", "tenebron": "tenebron", "shadron": "shadron", "vesperon": "vesperon",
+}
+
+
 def node_encounter(node: str) -> str | None:
-    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES):
+    for table in (ULD_PREFIXES, TOC_PREFIXES, ICC_PREFIXES, OS_PREFIXES):
         for prefix, boss in table.items():
             if node.startswith(prefix):
                 return boss
@@ -292,6 +298,7 @@ NOTE_PREFIXES = {
     **{prefix: frozenset(slug for slug, own in ICC_KEY_PREFIXES.items() if own == prefix)
        for prefix in set(ICC_KEY_PREFIXES.values()) - {"icc"}},
     "icc": frozenset(ICC_KEY_PREFIXES),
+    "os": frozenset(OS_PREFIXES.values()),
 }
 
 

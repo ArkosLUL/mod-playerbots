@@ -117,3 +117,18 @@ defensives and mounting.
 25 first, then 10, each drake alone: a kill with no death to Shadow Breath or Void Blast; Shadron's
 and Vesperon's disciples dead before the drake's next breath after they spawn; no damage dealt to
 Shadron while 57835 is up.
+
+## What a trace answers
+
+A solo pull writes `615_<inst>_<drake>_<epoch>.ndjson`. Readers: `tools/botobs/bosses/tenebron.py`,
+`shadron.py`, `vesperon.py <trace>`, each refusing the others' traces, with `--targets`, `--opener`,
+`--defensives`, `--deaths`, `--realm` (Shadron, Vesperon), `--burst` (Shadron) and `--summary`.
+
+| key | answers |
+|---|---|
+| `<drake>.target` | where a bot was sent, by branch: `skull`, `disciple`, `whelp` or `drake`, then the guid |
+| `shadron.realm`, `vesperon.realm` | a squad member's portal call: `enter` / `notworth` / `noportal` |
+| `shadron.squad`, `vesperon.squad` | the squad, elected once at the pull |
+| `shadron.burst` | `held` while Gift of Twilight is up, `open` otherwise, per bot asking |
+| `<drake>.defensive` | a tank button pressed, or called to a human tank |
+| `os.opener` | each damage dealer's opener hold or release |

@@ -1,0 +1,220 @@
+"""Tests for the Obsidian Sanctum readers: Sartharion and the three drakes pulled alone.
+
+    python -m unittest discover -s tools/botobs/tests
+
+A synthetic probed pull per encounter pins what each section reads off the probes, one with no probe
+pins the missing-probes line, and the shared fixture shows every reader refuses another boss's trace
+rather than raising.
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+BOTOBS = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BOTOBS))
+
+from bosses import obsidian_sanctum as os_common  # noqa: E402
+from bosses import sartharion, shadron, tenebron, vesperon  # noqa: E402
+from raidobs.trace import Trace  # noqa: E402
+
+FULL = BOTOBS / "fixtures" / "full-v13.ndjson"
+
+BOSS = 4294968600
+TANK = 8001
+OFFTANK = 8002
+ROGUE = 8003
+MAGE = 8004
+PRIEST = 8005
+
+
+def header(boss: str) -> dict:
+    return {"e": "hdr", "v": 13, "ts": 1792000000000, "map": 615, "inst": 9, "diff": 1, "boss": boss,
+            "roster": [
+                {"g": TANK, "n": "Bulwark", "r": "tank", "c": "warrior", "h": 0},
+                {"g": OFFTANK, "n": "Aegis", "r": "tank", "c": "paladin", "h": 0},
+                {"g": ROGUE, "n": "Shiv", "r": "melee", "c": "rogue", "h": 0},
+                {"g": MAGE, "n": "Frost", "r": "ranged", "c": "mage", "h": 0},
+                {"g": PRIEST, "n": "Mend", "r": "heal", "c": "priest", "h": 0}]}
+
+
+def note(when: int, guid: int, key: str, text: str) -> dict:
+    return {"t": when, "e": "note", "g": guid, "k": key, "txt": text}
+
+
+def pull(boss: str, entry: int, name: str, extra: list[dict], out: str = "kill") -> list[dict]:
+    return [
+        header(boss),
+        {"t": 0, "e": "pull", "boss": boss, "src": "engage"},
+        {"t": 1, "e": "unit", "g": BOSS, "en": entry, "n": name, "b": 1},
+        *extra,
+        {"t": 90000, "e": "end", "out": out},
+    ]
+
+
+def sartharion_pull() -> list[dict]:
+    return pull("sartharion", 28860, "Sartharion", [
+        note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
+        note(0, 0, sartharion.BURST_KEY, "0"),
+        note(0, 0, sartharion.TANK_WINDOW_KEY, "0"),
+        note(100, ROGUE, sartharion.SQUAD_KEY, "1"),
+        note(100, MAGE, sartharion.SQUAD_KEY, "1"),
+        note(100, PRIEST, sartharion.SQUAD_KEY, "1"),
+        note(200, TANK, sartharion.DRAG_KEY, "walking"),
+        note(3000, TANK, sartharion.DRAG_KEY, "onpoint"),
+        note(8000, TANK, sartharion.DRAG_KEY, "settled"),
+        note(8000, 0, sartharion.DRAG_DONE_KEY, "1"),
+        note(500, ROGUE, os_common.OPENER_KEY, "hold"),
+        note(2500, ROGUE, os_common.OPENER_KEY, "free"),
+        note(600, MAGE, sartharion.TARGET_KEY, f"skull {BOSS}"),
+        note(5000, MAGE, sartharion.TARGET_KEY, str(BOSS)),
+        note(600, ROGUE, sartharion.TARGET_KEY, str(BOSS)),
+        note(20000, MAGE, sartharion.WAVE_KEY, "left"),
+        note(20000, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+        note(20000, MAGE, sartharion.CORRIDOR_KEY, "raid 551.0"),
+        {"t": 20000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "left", "y": 524,
+         "half": 8.5, "x": 3211.0, "z": 58.0, "ttl": 11000},
+        {"t": 45000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "right", "y": 548,
+         "half": 8.5, "x": 3286.0, "z": 58.0, "ttl": 11000},
+        note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
+        note(65000, MAGE, sartharion.REALM_KEY, "enter"),
+        note(70000, 0, sartharion.BURST_KEY, "1"),
+        note(72000, 0, sartharion.TANK_WINDOW_KEY, "1"),
+        note(72100, TANK, sartharion.DEFENSIVE_KEY, "shield wall"),
+        {"t": 80000, "e": "death", "g": ROGUE, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+    ])
+
+
+def drake_pull(slug: str, entry: int, name: str, extra: list[dict]) -> list[dict]:
+    return pull(slug, entry, name, [note(500, ROGUE, os_common.OPENER_KEY, "hold"), *extra])
+
+
+def load(folder: str, name: str, records: list[dict]) -> Trace:
+    path = pathlib.Path(folder) / name
+    path.write_text("\n".join(json.dumps(rec) for rec in records) + "\n", encoding="utf-8")
+    return Trace(path)
+
+
+def printed(reader, trace: Trace) -> str:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        reader.show_banner(trace)
+        for _, _, section in reader.SECTIONS:
+            section(trace)
+    return out.getvalue()
+
+
+class SartharionPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, "615_9_sartharion_1792000000.ndjson", sartharion_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_waves_come_from_the_haz_rows(self):
+        self.assertEqual(dict(sartharion.wave_rows(self.trace)), {"left": 1, "right": 1})
+
+    def test_the_drag_reads_in_order(self):
+        self.assertEqual([value for _, value in sartharion.drag_steps(self.trace)], ["walking", "onpoint", "settled"])
+        self.assertEqual(os_common.latch_first(self.trace, sartharion.DRAG_DONE_KEY), 8000)
+
+    def test_a_latch_opens_on_its_first_one(self):
+        self.assertEqual(os_common.latch_first(self.trace, sartharion.BURST_KEY), 70000)
+        self.assertEqual(os_common.latch_first(self.trace, sartharion.TANK_WINDOW_KEY), 72000)
+
+    def test_the_squad_is_its_members(self):
+        self.assertEqual(sorted(os_common.members_of(self.trace, sartharion.SQUAD_KEY)), [ROGUE, MAGE, PRIEST])
+
+    def test_a_target_note_reads_its_branch(self):
+        self.assertEqual(os_common.value_kind(f"skull {BOSS}"), "skull")
+        self.assertEqual(os_common.value_kind(str(BOSS)), "guid")
+        self.assertEqual(os_common.value_kind("whelp 12"), "whelp")
+
+    def test_every_section_prints_on_the_pull(self):
+        text = printed(sartharion, self.trace)
+        self.assertIn("waves: left 1, right 1", text)
+        self.assertIn("drag latched: 0:08", text)
+        self.assertIn("portal squad: 3", text)
+        self.assertIn("burst window: open at 1:10", text)
+        self.assertIn("main tank buttons: shield wall 1", text)
+        self.assertIn("Shiv (melee) by Sartharion", text)
+
+    def test_the_probes_written_drop_out_of_the_missing_line(self):
+        missing = os_common.missing_probes(self.trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)
+        for key in (sartharion.DRAG_KEY, sartharion.BURST_KEY, sartharion.SQUAD_KEY, os_common.OPENER_KEY):
+            self.assertNotIn(key, missing)
+
+
+class UnprobedPull(unittest.TestCase):
+    def test_every_probe_the_reader_reads_shows_as_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000001.ndjson", pull("sartharion", 28860, "Sartharion", []))
+            missing = os_common.missing_probes(trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)
+            self.assertTrue(set(sartharion.PROBE_KEYS) <= set(missing))
+
+
+class DrakePulls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.shadron = load(cls.folder.name, "615_9_shadron_1792000002.ndjson", drake_pull("shadron", 30451, "Shadron", [
+            note(100, ROGUE, shadron.SQUAD_KEY, "1"),
+            note(100, MAGE, shadron.SQUAD_KEY, "1"),
+            note(17000, MAGE, shadron.REALM_KEY, "enter"),
+            note(17000, MAGE, shadron.BURST_KEY, "held"),
+            note(25000, MAGE, shadron.BURST_KEY, "open"),
+            note(18000, MAGE, shadron.TARGET_KEY, f"disciple {BOSS + 1}"),
+        ]))
+        cls.tenebron = load(cls.folder.name, "615_9_tenebron_1792000003.ndjson", drake_pull("tenebron", 30452, "Tenebron", [
+            note(42000, MAGE, tenebron.TARGET_KEY, f"whelp {BOSS + 2}"),
+            note(1000, MAGE, tenebron.TARGET_KEY, f"drake {BOSS}"),
+        ]))
+        cls.vesperon = load(cls.folder.name, "615_9_vesperon_1792000004.ndjson", drake_pull("vesperon", 30449, "Vesperon", [
+            note(100, MAGE, vesperon.SQUAD_KEY, "1"),
+            note(32000, MAGE, vesperon.REALM_KEY, "enter"),
+        ]))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_shadron_reads_his_squad_and_burst_hold(self):
+        text = printed(shadron, self.shadron)
+        self.assertIn("portal squad: 2", text)
+        self.assertIn("realm calls: enter 1", text)
+        self.assertIn("held 1", text)
+        self.assertIn("disciple 1", text)
+
+    def test_tenebron_reads_his_branches(self):
+        text = printed(tenebron, self.tenebron)
+        self.assertIn("whelp 1", text)
+        self.assertIn("drake 1", text)
+
+    def test_vesperon_reads_his_squad(self):
+        self.assertIn("portal squad: 1", printed(vesperon, self.vesperon))
+
+    def test_each_drake_reader_refuses_the_others(self):
+        self.assertIn("not a solo Tenebron pull", printed(tenebron, self.shadron))
+        self.assertIn("not a solo Shadron pull", printed(shadron, self.vesperon))
+        self.assertIn("not a solo Vesperon pull", printed(vesperon, self.tenebron))
+        self.assertIn("not a Sartharion pull", printed(sartharion, self.shadron))
+
+
+class EveryView(unittest.TestCase):
+    def test_every_reader_reads_empty_on_another_boss(self):
+        trace = Trace(FULL)
+        for reader, title in ((sartharion, "Sartharion"), (tenebron, "solo Tenebron"), (shadron, "solo Shadron"),
+                              (vesperon, "solo Vesperon")):
+            self.assertIn(f"not a {title} pull", printed(reader, trace))
+
+
+if __name__ == "__main__":
+    unittest.main()
