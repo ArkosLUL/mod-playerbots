@@ -88,5 +88,6 @@ void TickThorim(PlayerbotAI* botAI)
     ThorimTickChainLightning(state, botAI);
     ThorimTickCampCastBreaks(state, botAI);
     ThorimTickFrostNovaCastBreaks(state, botAI);
+    ThorimTickRunicSmashCastBreaks(state, botAI);
 }
 }

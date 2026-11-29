@@ -276,6 +276,20 @@ so an arena bot would walk 110 yd down the corridor and never come back. The sec
 at combat priority without the shortened delay in both lanes, as it's where the squad rounds into the
 Colossus's line of sight.
 
+**The dodge must beat everything else that keeps a bot in the lane.** Window 86's 64 pulls had ~9
+players hit a pull (554, 8 dead), first held by: their own earlier combat walk refusing the re-target to
+the new safe lane (`wait`, 182); no dodge at all (153: bot and leader both outside every lane radius,
+fighting a pack mid-corridor, still open); a Charge, Intercept, Feral Charge or Disengage back into the
+lane (76); a cast pinning the feet (31: Hurricane, Blizzard and Volley channels, Fireball); the repeat
+refused while standing (`dup`, 28); stuns (16). Casts, charges and a refused re-target made all 8
+deaths. So the dodge breaks its own channel and clears a booking that stalled
+(`ThorimReleaseStalledWalk`) or points elsewhere at combat priority or lower
+(`ThorimReleaseRetargetedWalk`); while the latch is armed `thorim runic smash charge hold` blocks
+charges, Blink and Disengage for the corridor squad past the portcullis below the floor line; while a
+bot's dodge is due `thorim runic smash cast hold` zeroes cast-time and channelled spells, and since a
+bot mid-cast runs no AI, any bot's tick interrupts its cast with over 0.5 s left
+(`ThorimTickRunicSmashCastBreaks`, at most every 3 s a bot, `thorim.smashbreak`).
+
 **Runic Barrier goes up once per pull.** The Colossus died 27-31s after the engage in all three
 2026-10-11 pulls, so the 45s recast never comes and a barrier usually lasts until he dies; "stop
 attacking while it is up" would idle melee for the rest of the fight. The shield cost 273-347k per
@@ -1345,8 +1359,13 @@ warlock's Felguard for 21 and 28 s with 10-11 corridor bots targetless, and both
 during the split, once a creature on a bot's pet has held any such flag for
 `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
 recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
-chase dispatches and the flag clears. Nothing answers a phase 1 flag on a bot (an Iron Honor Guard 14 s
-on a melee, the Giant 10 s, once each in 130 pulls).
+chase dispatches and the flag clears. On a bot only the Rune Giant's flag on the gauntlet leader is
+answered: window 86 had it on the bear holding him twice in 64 pulls, 6.7 s and 23 s (he went 20 →
+100%, 72 s on him), both lost hard mode. Held 1 s whoever it names (`thorim.giantunreach`, the
+leader's tick), the leader he is on takes
+[Thorim's step](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) out of his reach, its point
+inside the ramp box instead of the arena disc, and the hold walk brings him back. An Iron Honor
+Guard's flag on a melee (14 s, once in 130 pulls) is unanswered.
 
 **Pets are fine here, do not re-audit.** 87-93% in range of their own target, 2-6% orphan targets, no
 deaths, no geometry clipping ("through textures" does not reproduce: the largest steps are 8-13 yd of
@@ -1590,10 +1609,10 @@ player was on the instance left the corridor standing while he stayed in the are
   Giant and players have stood on it. Stomp (62413: 10 yd around the Giant, a ~3 yd knockback every 8 s)
   pushes the tank down the ramp, so he walks back past 3 yd (`ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE`) and
   the Giant settles just above the spot. While he holds the Giant he targets him (`ThorimGauntletGiantHeld`,
-  through the encounter picker), and `thorim giant hold` keeps every mover but the lead walk, `tank assist`,
-  the DPS pickers and charges off him: `tank face`, `reach melee` or a Feral Charge would drag the Giant into
-  the adds. Taunts stay. Costs: Stomp and Rune Detonation (15 yd around a random player) land nearer the
-  squad, and the balcony walk starts ~30 yd lower, +4 s from his death to the balcony hit. **Beside the held
+  through the encounter picker), and `thorim giant hold` keeps every mover but the lead walk and the
+  [unreachable step](#pets), `tank assist`, the DPS pickers and charges off him: `tank face`, `reach melee`
+  or a Feral Charge would drag the Giant into the adds. Taunts stay. Costs: Stomp and Rune Detonation
+  (15 yd around a random player) land nearer the squad, and the balcony walk starts ~30 yd lower, +4 s from his death to the balcony hit. **Beside the held
   Giant lies a blind pocket**, 2-6 yd off him at compass bearings ~90-180° (uphill, north-west): the bot's
   line-of-sight test (`AttackersValue::IsValidTarget`, `Attack`) drops and refuses him there, and the bot
   idles in the non-combat engine until a Stomp or his death moves it, ~16 damage-dealer seconds a pull (25
@@ -1745,8 +1764,9 @@ held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step hel
 `thorim.tankhold` (a tank waiting while he hits another), `thorim.strikeheal` (a healer putting the holder
 first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
 `thorim.swaphold` (a strike swap held for the taker's health), `raid.guardiantaunt`
-(a guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off) and
-`thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
+(a guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
+`thorim.giantunreach` (whom the Rune Giant's cannot-reach flag names), `thorim.smashbreak` (a corridor cast
+broken for a Runic Smash dodge) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466
 cast row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit
 nobody:
 
@@ -1798,6 +1818,11 @@ nobody:
 - `--colossus`: per Runic Colossus Smash, each healer within 20 yd of him: yards from him and off his
   facing, yards from his target, its last accepted move's mover, hit or death; then totals, with those
   within 6 yd of his target.
+- `--runicsmash`: per corridor Runic Smash landing on players (hits within 0.3 s), the lane, each player's
+  hits, damage and death, how long before it their `thorim runic smash action` dodge was first ordered,
+  and what held them in the lane: no order, a charge or leap after it, a cast pinning the feet (next-swing
+  and auto-repeat spells aside), `blocked` (stunned or rooted), `wait` (the re-target refused by their own
+  walk), `dup` while standing, still walking; then totals by the first hold.
 - `--chainwait`: per lit orb 0, 1 or 2 (indexed by the orb's position), the chain's camp hops and deaths
   and the walks that waited for it: released by the landing or the cap, waiters the chain hit standing or
   walking, cone hits and deaths on them, steps after, waits holding a cone step's walk; then totals, with
@@ -1862,8 +1887,9 @@ nobody:
   bot-seconds by role, the sight step's moves and the sight hold's vetoes.
 - `--evade`: before phase 2, each mob back at full health on a victim for 2 s or more after taking damage:
   from its last loss, when full, its victim (a pet or the role) and distance, the living bots within 40 yd
-  without a target (p50), the `thorim.petunreach` recalls naming it; then the totals, those on pets, and all
-  recalls. Acolytes and Evokers heal, so with one alive nearby a stretch proves no evade.
+  without a target (p50), the `thorim.petunreach` recalls naming it; then the totals, those on pets, all
+  recalls and the `thorim unreachable step action` moves. Acolytes and Evokers heal, so with one alive
+  nearby a stretch proves no evade.
 - `--pettaunts`: Twin Howl casts before and after phase 2's start and the `raid.guardiantaunt` toggles;
   each phase 2 stretch his victim was a pet or guardian: seconds after its own Twin Howl within 6 s, until
   a tank held him again, the players he hit in between.

@@ -19,6 +19,7 @@ ThorimPhase2Role ResolveThorimPhase2Role(PlayerbotAI* botAI, Player* bot);
 ThorimPhase2Role GetThorimPhase2Role(PlayerbotAI* botAI, Player* bot);
 bool TryGetThorimPhase2Spot(PlayerbotAI* botAI, Player* bot, ThorimPhase2Role role, Position& position);
 void ThorimReleaseStalledWalk(PlayerbotAI* botAI, Player* bot);
+void ThorimReleaseRetargetedWalk(PlayerbotAI* botAI, Position const& target);
 void ThorimReleaseRetargetedCampWalk(PlayerbotAI* botAI, Position const& target);
 
 bool IsThorimPhase2WalkDue(PlayerbotAI* botAI, Player* bot);

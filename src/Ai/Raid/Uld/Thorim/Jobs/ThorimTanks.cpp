@@ -20,6 +20,7 @@
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "ThorimBlizzard.h"
+#include "ThorimGauntlet.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
 #include "Timer.h"
@@ -203,10 +204,52 @@ bool ThorimTankWaitingOnHolder(PlayerbotAI* botAI, Player* bot)
     return waiting;
 }
 
+namespace
+{
+Unit* ThorimGiantUnreachableBy(PlayerbotAI* botAI, Player* bot)
+{
+    Unit* held = ThorimGauntletGiantHeld(botAI, bot);
+    Creature* giant = held ? held->ToCreature() : nullptr;
+    ObjectGuid const flagged = giant ? giant->GetCannotReachTarget() : ObjectGuid::Empty;
+    if (!flagged)
+        return nullptr;
+
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || state->giantUnreachable.Get() != flagged ||
+        GetMSTimeDiffToNow(state->giantUnreachableSinceMs) < ULDUAR_THORIM_UNREACH_GRACE_MS)
+        return nullptr;
+
+    return giant;
+}
+
+void TrackThorimGiantUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!ThorimIsBotGauntletLeader(botAI, bot))
+        return;
+
+    Unit* held = ThorimGauntletGiantHeld(botAI, bot);
+    Creature* giant = held ? held->ToCreature() : nullptr;
+    ObjectGuid const flagged = giant ? giant->GetCannotReachTarget() : ObjectGuid::Empty;
+    if (flagged != state.giantUnreachable.Get())
+        state.giantUnreachableSinceMs = getMSTime();
+    state.giantUnreachable = flagged;
+}
+
+bool ThorimInRampBox(float x, float y)
+{
+    return x >= ULDUAR_THORIM_RAMP_BOX_MIN_X && x <= ULDUAR_THORIM_RAMP_BOX_MAX_X &&
+           y >= ULDUAR_THORIM_RAMP_BOX_MIN_Y && y <= ULDUAR_THORIM_RAMP_BOX_MAX_Y;
+}
+}
+
 Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
 {
-    if (!bot || !ThorimPhase2Active(botAI))
+    if (!bot)
         return nullptr;
+
+    if (!ThorimPhase2Active(botAI))
+        return ThorimGiantUnreachableBy(botAI, bot);
 
     Unit* boss = GetThorim(botAI);
     Creature* thorim = boss && boss->IsAlive() && boss->IsInCombat() ? boss->ToCreature() : nullptr;
@@ -228,7 +271,10 @@ Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)
 void TrackThorimUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     if (!ThorimPhase2Active(botAI))
+    {
+        TrackThorimGiantUnreachable(state, botAI);
         return;
+    }
 
     Unit* boss = GetThorim(botAI);
     Creature* thorim = boss && boss->IsAlive() && boss->IsInCombat() ? boss->ToCreature() : nullptr;
@@ -254,13 +300,14 @@ bool ThorimUnreachableStep(Player* bot, Unit* boss, Position& out)
     float const away = boss->GetAngle(bot);
     float const turn = static_cast<float>(M_PI) / 6.0f;
     Position const& centre = ULDUAR_THORIM_NEAR_ARENA_CENTER;
+    bool const giant = boss->GetEntry() == NPC_ANCIENT_RUNE_GIANT;
     bool found = false;
     for (int const k : {0, 1, -1, 2, -2, 3, -3, 4, -4})
     {
         float const bearing = away + turn * static_cast<float>(k);
         float x = boss->GetPositionX() + step * std::cos(bearing);
         float y = boss->GetPositionY() + step * std::sin(bearing);
-        if (centre.GetExactDist2d(x, y) > ULDUAR_THORIM_UNREACH_ARENA_RADIUS)
+        if (giant ? !ThorimInRampBox(x, y) : centre.GetExactDist2d(x, y) > ULDUAR_THORIM_UNREACH_ARENA_RADIUS)
             continue;
 
         float z = bot->GetMapWaterOrGroundLevel(x, y, bot->GetPositionZ());

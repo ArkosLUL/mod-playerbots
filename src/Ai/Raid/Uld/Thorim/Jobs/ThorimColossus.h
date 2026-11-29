@@ -20,6 +20,8 @@ void TickRunicSmash(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot
 bool ThorimPreferredGauntletLane(PlayerbotAI* botAI, bool& useLeftLane);
 
 bool ThorimRunicSmashImminent(PlayerbotAI* botAI);
+bool ThorimRunicSmashArmed(PlayerbotAI* botAI, Player* bot);
+void ThorimTickRunicSmashCastBreaks(ThorimEncounterState& state, PlayerbotAI* botAI);
 
 void ThorimTickBarrierBail(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot);
 bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot);

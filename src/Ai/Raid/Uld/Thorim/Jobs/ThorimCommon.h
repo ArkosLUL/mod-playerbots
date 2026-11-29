@@ -124,6 +124,7 @@ inline constexpr float ULDUAR_THORIM_RAMP_BOX_MAX_Y = -385.0f;
 inline constexpr float ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE = 150.0f;
 
 inline constexpr uint32 ULDUAR_THORIM_RUNIC_SMASH_LATCH_MS = 10000;
+inline constexpr uint32 ULDUAR_THORIM_RUNIC_SMASH_BREAK_GAP_MS = 3000;
 
 inline constexpr uint32 ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS = 500;
 

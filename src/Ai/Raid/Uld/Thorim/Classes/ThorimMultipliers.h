@@ -48,6 +48,22 @@ private:
     RaidActionCache<Facts> _facts;
 };
 
+class ThorimRunicSmashCastHoldMultiplier : public Multiplier
+{
+public:
+    ThorimRunicSmashCastHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "thorim runic smash cast hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 class ThorimWaitingTankHoldMultiplier : public Multiplier
 {
 public:

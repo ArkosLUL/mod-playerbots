@@ -17,6 +17,7 @@
 #include "UldEncounterGate.h"
 #include "ThorimArena.h"
 #include "ThorimBalcony.h"
+#include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
 #include "ThorimRing.h"
@@ -117,6 +118,8 @@ bool ThorimGiantHeld(PlayerbotAI* botAI) { return ThorimGauntletGiantHeld(botAI,
 bool ThorimGiantBehindBlinds(PlayerbotAI* botAI) { return ThorimGiantBehindBlind(botAI, botAI->GetBot()); }
 
 bool ThorimCorridorFlee(PlayerbotAI* botAI) { return ThorimCorridorFleeHeld(botAI, botAI->GetBot()); }
+
+bool ThorimRunicSmashLatched(PlayerbotAI* botAI) { return ThorimRunicSmashArmed(botAI, botAI->GetBot()); }
 
 bool ThorimGauntletOnClock(PlayerbotAI* botAI) { return ThorimGauntletSquadOnClock(botAI, botAI->GetBot()); }
 
@@ -223,11 +226,15 @@ void DefineThorim(EncounterBuilder& e)
             Family::TankAssist | Family::Taunt | Family::Charge | DPS_PICKERS);
 
     e.OwnMovement("thorim giant hold", Role::Any, ThorimGiantHeld, Family::Attack | Family::AvoidAoe,
-                  {ThorimGauntletLeadAction::Name});
+                  {ThorimGauntletLeadAction::Name, ThorimUnreachableStepAction::Name});
     e.Block("thorim giant hold", Role::Any, ThorimGiantHeld, Family::TankAssist | Family::Charge | DPS_PICKERS);
     e.Block("thorim giant sight hold", Role::Any, ThorimGiantBehindBlinds, Family::SetBehind);
 
     e.Block("thorim corridor flee hold", Role::Any, ThorimCorridorFlee, Family::Flee);
+    e.Block("thorim runic smash charge hold", Role::Any, ThorimRunicSmashLatched,
+            Family::Charge | Family::Blink | Family::Disengage,
+            {"intercept on enemy healer", "intercept on snare target"});
+    e.Multiplier<ThorimRunicSmashCastHoldMultiplier>(Family::Spell);
     e.Block("thorim revive pet hold", Role::Any, ThorimGauntletOnClock, 0, {"revive pet"});
 
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);

@@ -62,6 +62,7 @@ struct ThorimMine
     uint32 castBreakLitMs = 0;
     uint32 novaBreakLandedMs = 0;
     uint32 slowDispelLitMs = 0;
+    uint32 smashBreakMs = 0;
 };
 
 struct ThorimEncounterState
@@ -138,6 +139,9 @@ struct ThorimEncounterState
 
     RaidObs::ObsValue<ObjectGuid> unreachable{"thorim.unreach"};
     uint32 unreachableSinceMs = 0;
+
+    RaidObs::ObsValue<ObjectGuid> giantUnreachable{"thorim.giantunreach"};
+    uint32 giantUnreachableSinceMs = 0;
 
     uint32 unbalancingStrikeMs = 0;
     uint32 strikeScanMs = 0;
