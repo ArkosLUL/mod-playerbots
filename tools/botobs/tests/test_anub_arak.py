@@ -1953,6 +1953,21 @@ class RefillPull(unittest.TestCase):
         self.assertEqual(ab.slot_text(casts), "early 1, late 1, submerge 1")
         self.assertEqual(ab.slot_text(lost), "early 0, late 1, submerge 1, none 1")
 
+    def test_early_wave_long_defensives_at_the_keep_line_and_side_tank_deaths_by_where(self):
+        spans = [(0, 80000, 1, "P1"), (80000, 146000, 2, "P2"), (146000, 221000, 1, "P1b"), (221000, 300000, 3, "P3")]
+        waves = [(1, 11000), (2, 56000), (3, 151000), (4, 196000)]
+        line = ab.EARLY_KEEP_PCT
+        rows = [{"t": 20000, "guid": SIDE0, "spell": "divine protection", "phase": "P1", "side": 0, "hp": line + 5},
+                {"t": 25000, "guid": SIDE1, "spell": "icebound fortitude", "phase": "P1", "side": 1, "hp": line - 5},
+                {"t": 30000, "guid": SIDE1, "spell": "vampiric blood", "phase": "P1", "side": 1, "hp": 90.0},
+                {"t": 60000, "guid": SIDE0, "spell": "shield wall", "phase": "P1", "side": 0, "hp": 90.0},
+                {"t": 160000, "guid": SIDE0, "spell": "last stand", "phase": "P1b", "side": 0, "hp": None},
+                {"t": 170000, "guid": MAIN, "spell": "survival instincts", "phase": "P1b", "side": None, "hp": 90.0}]
+        self.assertEqual([row["t"] for row in ab.early_kept_rows(rows, spans, waves)], [20000])
+        deaths = [{"t": 30000, "guid": SIDE1, "side": 1}, {"t": 95000, "guid": SIDE0, "side": 0},
+                  {"t": 100000, "guid": MAIN, "side": None}, {"t": 250000, "guid": SIDE0, "side": 0}]
+        self.assertEqual(dict(ab.side_death_slots(deaths, spans, waves)), {"early": 1, "submerge": 1})
+
     def test_a_phase_3_defensive_cast_on_top_of_a_running_one(self):
         rows = [{"t": 1000, "guid": MAIN, "spell": "last stand", "phase": "P3"},
                 {"t": 6000, "guid": MAIN, "spell": "shield wall", "phase": "P3"},

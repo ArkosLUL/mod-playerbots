@@ -257,6 +257,7 @@ void DefineAnubarak(EncounterBuilder& e)
                                                      "frenzied regeneration", "survival instincts",
                                                      "icebound fortitude"};
     e.Block("anubarak main tank defensive keep", Role::Any, AnubarakMainTankKeepsLongDefensives, 0, longDefensives);
+    e.Block("anubarak side tank defensive keep", Role::Any, AnubarakSideTankKeepsLongDefensives, 0, longDefensives);
     e.Block("anubarak swarm tank defensive chain", Role::Any, AnubarakSwarmTankDefensiveRunning, 0, longDefensives);
     e.Block("anubarak sphere shooter drop guard", Role::Any, AnubarakShooterOnDutySphere, Family::DropTarget);
     e.Block("anubarak grip reserve", Role::Any, AnubarakGripOwed, 0, {"death grip"});

@@ -395,15 +395,33 @@ bool AnubarakSideTankNeedsDefensive(Player* bot)
             bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT);
 }
 
+static bool SideTankEarlyWave(PlayerbotAI* botAI)
+{
+    AnubarakState const* state = StateOf(botAI);
+    return state && state->phaseValue == AnubarakPhase::Surface && !AnubarakLateWaveLanded(*state);
+}
+
+bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !bot->IsAlive() || !AnubarakEngaged(botAI) || !AnubarakHeroic(bot) ||
+        GetAnubarakBurrowerTankSide(bot) < 0)
+        return false;
+
+    float const line = SideTankEarlyWave(botAI) ? ANUBARAK_SIDE_EARLY_WAVE_KEEP_PCT : ANUBARAK_SIDE_DEFENSIVE_PCT;
+    return bot->GetHealthPct() >= line;
+}
+
 bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
-    if (!bot || !info || !AnubarakHeroic(bot) || bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT ||
+    if (!bot || !info || !AnubarakSideTankKeepsLongDefensives(botAI) ||
         std::max(info->RecoveryTime, info->CategoryRecoveryTime) < ANUBARAK_SIDE_DEFENSIVE_KEEP_COOLDOWN_MS)
         return false;
 
-    RaidObs::NoteDerived(bot, "anub.defensive", "kept");
+    bool const early = SideTankEarlyWave(botAI) && bot->GetHealthPct() < ANUBARAK_SIDE_DEFENSIVE_PCT;
+    RaidObs::NoteDerived(bot, "anub.defensive", early ? "kept early" : "kept");
     return true;
 }
 
