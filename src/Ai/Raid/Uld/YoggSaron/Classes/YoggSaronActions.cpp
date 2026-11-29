@@ -1892,10 +1892,11 @@ bool YoggSaronGuardianControlAction::LeaveDraggedMark(Unit* mark)
             next = yogg;
     }
 
+    bool const attacked = next && Attack(next);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.tankhold", next ? "leave mark" : "leave mark idle");
+        RaidObs::NoteDerived(bot, "yogg.tankhold", attacked ? "leave mark" : "leave mark idle");
 
-    if (next && Attack(next))
+    if (attacked)
         return true;
 
     bot->AttackStop();

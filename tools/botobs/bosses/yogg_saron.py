@@ -4008,8 +4008,6 @@ def handback_summary(handbacks: list[tuple[str, float | None]]) -> list[tuple[st
 
 def tank_on_drag(mark_rows: list[list], tank_rows: dict[int, list[list]], draggers: set[int], start: int, end: int,
                  fresh_ms: int = 600) -> tuple[set[int], bool]:
-    """From `start` to `end`: the tanks whose fresh, living snapshot target was this mark while a dragger (`draggers`)
-    held it, and whether one of those tanks became its victim afterwards."""
     on: set[int] = set()
     back = False
     for row in mark_rows:

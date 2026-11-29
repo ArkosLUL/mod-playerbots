@@ -1811,10 +1811,11 @@ Guardians over 30% he fell ~0.12%/s, and four wipes ended at 3.6-9.7% with the t
 crossed 12%. Any Keepers; the gaze exception and the tentacle tiers above him stay. **The kill is decided by
 then**: Freya-only, every kill in 60 pulls crossed 12% by +150 s into phase 3 (+168 s since Heroism waits
 for 12%, [below](#phase-3-cooldowns-and-casts)), and none of the 36 crossing later or never killed; the 10
-wipes that crossed in time lost their first tank at +132-195 s. Crossing in time is needed, not enough: on a later build 10 of 17 such crossings wiped, the tanks dying in the 20 s
-after the third or fourth Shadow Beacon (~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended
-with Yogg at 1.8-3.4%; five of seven kills had him dead before the fourth beacon's heal. One Heroism covers
-the raid (Exhaustion, 10 min): a second shaman's cast near the end reached 3-4 bots.
+wipes that crossed in time lost their first tank at +132-195 s. Crossing in time is needed, not enough: on a
+later build 10 of 17 such crossings wiped, the tanks dying in the 20 s after the third or fourth Shadow Beacon
+(~+137 / ~+183 s), and 8 of the 15 wipes that crossed at all ended with Yogg at 1.8-3.4%; five of seven kills
+had him dead before the fourth beacon's heal. One Heroism covers the raid (Exhaustion, 10 min): a second
+shaman's cast near the end reached 3-4 bots.
 **A beacon-healed one (64486 / 64468) is fair game, by the user's choice**, though most of the damage heals
 back: skipped, three full ones sat on the tanks for the 20 s heal and killed a tank. Pets on the Guardian
 left are stopped so they follow the owner.
