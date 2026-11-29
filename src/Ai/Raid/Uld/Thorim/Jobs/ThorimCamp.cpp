@@ -93,7 +93,7 @@ bool ThorimShelterFor(uint8 orbIndex, uint8 slot, Position& out)
 }
 
 static bool ThorimCampConeSearch(Player* bot, Unit* boss, Unit* orb, Position const& shelter, float reach,
-                                 Position& out)
+                                 Position& out, HazardSweepCache* cache = nullptr)
 {
     if (reach < ULDUAR_THORIM_SWEEP_STEP)
         return false;
@@ -118,7 +118,7 @@ static bool ThorimCampConeSearch(Player* bot, Unit* boss, Unit* orb, Position co
     };
 
     Position const spot = FindNearestPositionClearOfHazards(bot, circles, reach, ULDUAR_THORIM_SWEEP_STEP,
-                                                            ULDUAR_THORIM_SWEEP_ANGLE_STEP, &shelter, accept);
+                                                            ULDUAR_THORIM_SWEEP_ANGLE_STEP, &shelter, accept, cache);
     if (spot == Position())
         return false;
 
@@ -127,23 +127,24 @@ static bool ThorimCampConeSearch(Player* bot, Unit* boss, Unit* orb, Position co
 }
 
 static bool ThorimCampConeStep(Player* bot, Unit* boss, Unit* orb, Position const& shelter, Position& out,
-                               uint32 setOffMs, bool shelterInCone = false)
+                               uint32 setOffMs, bool shelterInCone = false, HazardSweepCache* cache = nullptr)
 {
     float const coneReach = ThorimConeReach(bot, setOffMs);
     float const reach = shelterInCone ? coneReach : std::min(ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS, coneReach);
-    return ThorimCampConeSearch(bot, boss, orb, shelter, reach, out);
+    return ThorimCampConeSearch(bot, boss, orb, shelter, reach, out, cache);
 }
 
 static bool ThorimCampConeStepOrExit(Player* bot, Unit* boss, Unit* orb, Position const& shelter, bool shelterInCone,
                                      Position& out, bool& exited)
 {
     exited = false;
-    if (ThorimCampConeStep(bot, boss, orb, shelter, out, getMSTime(), shelterInCone))
+    HazardSweepCache sweep;
+    if (ThorimCampConeStep(bot, boss, orb, shelter, out, getMSTime(), shelterInCone, &sweep))
         return true;
 
     float const reach = shelterInCone ? ULDUAR_THORIM_CAMP_CONE_EXIT_RADIUS
                                       : std::min(ULDUAR_THORIM_CAMP_CONE_STEP_RADIUS, bot->GetExactDist2d(&shelter));
-    exited = ThorimCampConeSearch(bot, boss, orb, shelter, reach, out);
+    exited = ThorimCampConeSearch(bot, boss, orb, shelter, reach, out, &sweep);
     return exited;
 }
 

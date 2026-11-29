@@ -174,8 +174,8 @@ Charge A 13 → 14, B 0 → 10, C 5 → 5. One build, so watch, not a regression
 **Failure picked: Lightning Charge on the camp** (29 before the first tank death, the top mechanic, 12 → 18 → 29
 over w69-w73). Classified against his movement from the lit to the cast: 21 camp deaths with him standing, 5 with
 him walking 20 yd into the camp (uld13 `603_14` +45.9 s, State failure 4), 3 melee. Sif slowed or rooted 20 of the
-21 before or during the walk, 10 after a chain wait (uld11 `603_10` +146.3 s, Uldfae: Frostbolt at −0.24 s, row 21.8
-yd, 35.4° off the axis at the cast, 2° short of the edge). Healers have not dispelled since R45: Q1. The bug: when
+21 before or during the walk (uld11 `603_10` +146.3 s, Uldfae, slot 5 orb 1, no wait: Frostbolt at −0.24 s, row 21.8
+yd, 35.4° off the axis at the cast, 2° short of the edge), 10 after a chain wait. Healers have not dispelled since R45: Q1. The bug: when
 the slowed bot's row is out of reach and no cone step lies in its reach, `ThorimRangedSpot`
 (`ThorimCamp.cpp:357-374` before the fix) walks it to the row anyway, the longest way out, for slot 5 orb 0 across
 the cone's axis. Replayed over w73's hard pulls (first shelter decision, zones ignored): 81 of 1073 shelter walks
