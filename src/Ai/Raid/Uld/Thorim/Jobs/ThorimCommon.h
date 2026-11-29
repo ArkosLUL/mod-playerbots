@@ -286,6 +286,7 @@ Unit* GetThorim(PlayerbotAI* botAI);
 Unit* GetThorimRunicColossus(PlayerbotAI* botAI);
 Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI);
 bool ThorimInArenaBox(WorldObject const* who);
+bool ThorimInRampBox(float x, float y);
 bool ThorimSplitActive(PlayerbotAI* botAI);
 bool ThorimPhase2Active(PlayerbotAI* botAI);
 bool PastThorimPortcullis(Player const* who);

@@ -27,11 +27,9 @@ Giant last seen at 6% and one still in the last snapshot its death mark; a gaunt
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
 hold veto, pins the giant sight section; an Iron Ring Guard back at full health on a Felguard while two bots near it
 stand without a target, with and without a pet recall naming it and a tank's unreachable step, pins the evade section;
-a Runic Smash over a tank with
-no dodge, a melee who charged and was stunned after his dodge, a caster dying on a Fireball and a healer whose re-target
-was refused pins the runic smash section; a tank death after the chain
-death pins
-the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
+a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
+Fireball and a healer whose re-target was refused pins the runic smash section; a tank death after the chain death
+pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
 heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the holder sits under 50%, then a heal

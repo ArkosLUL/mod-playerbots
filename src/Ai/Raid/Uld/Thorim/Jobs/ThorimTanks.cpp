@@ -235,12 +235,6 @@ void TrackThorimGiantUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI
         state.giantUnreachableSinceMs = getMSTime();
     state.giantUnreachable = flagged;
 }
-
-bool ThorimInRampBox(float x, float y)
-{
-    return x >= ULDUAR_THORIM_RAMP_BOX_MIN_X && x <= ULDUAR_THORIM_RAMP_BOX_MAX_X &&
-           y >= ULDUAR_THORIM_RAMP_BOX_MIN_Y && y <= ULDUAR_THORIM_RAMP_BOX_MAX_Y;
-}
 }
 
 Unit* ThorimUnreachableBy(PlayerbotAI* botAI, Player* bot)

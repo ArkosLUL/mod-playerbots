@@ -149,7 +149,7 @@ void ThorimTickRunicSmashCastBreaks(ThorimEncounterState& state, PlayerbotAI* bo
         if (mine.smashBreakMs && GetMSTimeDiffToNow(mine.smashBreakMs) < ULDUAR_THORIM_RUNIC_SMASH_BREAK_GAP_MS)
             continue;
 
-        if (!IsThorimRunicSmashDodgeDue(memberAI, member))
+        if (!ThorimRunicSmashArmed(memberAI, member) || !IsThorimRunicSmashDodgeDue(memberAI, member))
             continue;
 
         mine.smashBreakMs = getMSTime();

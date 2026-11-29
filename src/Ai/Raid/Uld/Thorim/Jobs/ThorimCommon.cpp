@@ -294,6 +294,12 @@ bool ThorimInArenaBox(WorldObject const* who)
            who->GetPositionZ() < ULDUAR_THORIM_ARENA_BOX_MAX_Z;
 }
 
+bool ThorimInRampBox(float x, float y)
+{
+    return x >= ULDUAR_THORIM_RAMP_BOX_MIN_X && x <= ULDUAR_THORIM_RAMP_BOX_MAX_X &&
+           y >= ULDUAR_THORIM_RAMP_BOX_MIN_Y && y <= ULDUAR_THORIM_RAMP_BOX_MAX_Y;
+}
+
 bool ThorimPhase2Active(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
