@@ -56,6 +56,7 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronBeacon.h"
+#include "YoggSaronBrain.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronSara.h"
@@ -353,7 +354,7 @@ Unit* YoggSaronFormBlockedRebirth(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     ShapeshiftForm const form = bot->GetShapeshiftForm();
     if (bot->getClass() != CLASS_DRUID || PlayerbotAI::IsTank(bot) || (form != FORM_MOONKIN && form != FORM_CAT) ||
-        YoggSaronBattleRezHeld(botAI) || YoggSaronBeaconBearHeld(botAI))
+        YoggSaronBattleRezHeld(botAI) || YoggSaronBeaconBearHeld(botAI) || YoggSaronExitHoldsCast(botAI, "rebirth"))
         return nullptr;
 
     AiObjectContext* context = botAI->GetAiObjectContext();
@@ -364,7 +365,8 @@ Unit* YoggSaronFormBlockedRebirth(PlayerbotAI* botAI)
     uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
     SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     if (!spellInfo || !botAI->CanCastSpell(spellId, corpse) ||
-        int32(bot->GetPower(POWER_MANA)) < spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask()))
+        int32(bot->GetPower(POWER_MANA)) < spellInfo->CalcPowerCost(bot, spellInfo->GetSchoolMask()) ||
+        !bot->IsWithinLOSInMap(corpse))
         return nullptr;
 
     return corpse;

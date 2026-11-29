@@ -316,8 +316,11 @@ form, and its `caster form` prerequisite stays put at or under `Playerbots.Mediu
 the balance one, rezzed before phase 3 in 4 of window 68's 10 pulls, its `rebirth` `FAILED` 2-76 times in 8.
 `yogg-saron rebirth form` (`ACTION_MOVE − 0.5`, over `rebirth`'s 29) leaves the form and casts Rebirth in
 one action on the shared `party member to battle resurrect`, never under the battle rez hold, for a tank,
-or for a staged or dragging bear (`yogg.rebirthform`: the form left). `--rez`: deaths and battle rezzes
-before phase 3, each non-tank druid's failed Rebirths against the floor, the dead when phase 3 opened.
+or for a staged or dragging bear (`yogg.rebirthform`: the form left). A plain `Action` escapes the
+`Spell`-family exit cast hold, so it calls `YoggSaronExitHoldsCast` itself, and wants line of sight, which an
+in-form `CanCastSpell` never reaches: a corpse out of sight would flip the form every GCD. `--rez`: deaths
+and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the floor, the dead when
+phase 3 opened.
 
 **The station band is the Fervor holder's destination**, which is who `HazardSet::preferred` is for. It
 is the only-orbit-2 band, so it costs no summon of its own (orbit 2 runs through the station and wakes

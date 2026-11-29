@@ -7,6 +7,8 @@
 #ifndef PLAYERBOTS_YOGGSARONBRAIN_H
 #define PLAYERBOTS_YOGGSARONBRAIN_H
 
+#include <string>
+
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 
@@ -26,6 +28,8 @@ bool YoggSaronLeavingBrainLevel(Player* bot);
 uint32 YoggSaronInduceMadnessLeftMs(PlayerbotAI* botAI);
 
 uint32 YoggSaronExitLeadMs(Player* bot);
+
+bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell);
 
 Position YoggSaronBrainSpot(Player* bot);
 void ScanYoggSaronBrainSpotSight(YoggSaronEncounterState& state, Player* bot);

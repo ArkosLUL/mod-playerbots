@@ -179,10 +179,11 @@ under 65% by the handover in most pulls. Resto druids, out of form, rezzed at an
 non-tank druid in Moonkin or Cat Form with a `party member to battle resurrect` in spell reach, Rebirth castable
 and its mana in hand, not under `yogg-saron battle rez hold` nor a staged or dragging bear
 (`YoggSaronFormBlockedRebirth`, `YoggSaronNova.cpp`): it leaves the form and casts Rebirth in one action, as the
-beacon bear node does, so no re-shift slips in between. Yogg-only; the shared prerequisite keeps its floor for every
-other boss. Same at 10 and 25, normal and hard mode; a human's corpse is a target like any, and a human druid is
-never driven. Probe `yogg.rebirthform` (the form left); reader `--rez` (`fails_under_floor`, test
-`test_fails_under_floor_reads_the_last_mana_before_each_fail`).
+beacon bear node does, so no re-shift slips in between. Review: as a plain `Action` it applies the exit cast hold
+itself (`YoggSaronExitHoldsCast`, shared with the multiplier) and wants line of sight. Yogg-only; the shared
+prerequisite keeps its floor for every other boss. Same at 10 and 25, normal and hard mode; a human's corpse is a
+target like any, and a human druid is never driven. Probe `yogg.rebirthform` (the form left); reader `--rez`
+(`fails_under_floor`, test `test_fails_under_floor_reads_the_last_mana_before_each_fail`).
 
 **Next window.** `--rez`: no non-tank druid's Rebirth `FAILED` at or under 65% mana while a corpse is in reach
 (window 68: 12 druids, 1-76 fails each); `yogg.rebirthform` rows from the handover on, none before; B's Rebirths

@@ -6506,7 +6506,6 @@ BATTLE_REZ_NAMES = ("Rebirth", "Reincarnation", "Soulstone Resurrection")
 
 def fails_under_floor(fails: list[int], mana: list[tuple[int, float]],
                       floor: float = CASTER_FORM_MANA_FLOOR) -> tuple[int, int]:
-    """(failed casts, of them with the caster's last known mana at or under `floor`)."""
     stamps = [when for when, _ in mana]
     under = 0
     for when in fails:
