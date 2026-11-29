@@ -3521,6 +3521,28 @@ class PairHole(unittest.TestCase):
                           " Swap 46 yd hit DIED", text)
             self.assertIn("Big Bangs (tanks hit unphased): within 35 yd 1 (0), beyond 43 yd 1 (1)", text)
 
+    def test_a_pair_star_alive_at_its_cast_shows_the_star_windows_it_waited_through(self):
+        late = CREATURE | 704
+        records = [rec for rec in pair_hole_pull() if rec.get("e") != "snap"]
+        records += [{"t": 1, "e": "unit", "g": late, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+                    note(30000, PH_SOAK, "algalon.pairstar", late), note(30000, PH_SOAK, "algalon.starwindow", "under"),
+                    note(36000, PH_SOAK, "algalon.starwindow", "drainwait")]
+        for when in range(0, PH_END, 500):
+            snap = ph_snap(when)
+            if when >= 30000:
+                snap["u"].append(row(late, (10, 25), 80.0, 0))
+            records.append(snap)
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(records, key=lambda rec: rec.get("t", -1)))
+            rows = al.pair_hole_rows(trace)
+            self.assertEqual(dict(rows[0]["stars"][0]["waits"]), {"pair": 500})
+            self.assertEqual(dict(rows[1]["stars"][0]["waits"]), {"under": 6000, "drainwait": 4000})
+            text = render(trace, "pairhole")
+            self.assertIn("Big Bang 2 0:40.000: pair star 704 from 0:30.000, never died, waited under 6.0 s,"
+                          " drainwait 4.0 s; nearest hole 50 yd", text)
+            self.assertIn("pair stars dead before their cast: 1 of 2; the rest waited under 6.0 s, drainwait 4.0 s",
+                          text)
+
 
 CO_HOLD, CO_HANDLER, CO_CHASED, CO_RUNNER, CO_SOAK, CO_EDGE, CO_LATE = 8701, 8702, 8703, 8704, 8705, 8706, 8707
 CO_HOLE = CREATURE | 801

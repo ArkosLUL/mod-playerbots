@@ -223,7 +223,12 @@ ranged join the star team for it (below).
   43 yd from the slot in 16 of 90 casts (24 tank hits, 10 dead, window 57), each with a star within 35 yd of the
   slot in the 60 s before, mostly gone under, its hole too late. The core fills spawn slots from the alive count up
   (`CollapsingStarPos[i]`), so wave 2's lone star always rises at slot 3, 54 yd from the tank slot; only slots
-  0 and 2 (24-25 yd) feed the pair, before Big Bang 2 wave 3's slot-2 star, 44 s before the cast.
+  0 and 2 (24-25 yd) feed the pair, before Big Bang 2 wave 3's slot-2 star, 44 s before the cast. That one finds
+  no slot while wave 2's star waits in `drainwait`: from full it takes 17-20 s (paced kills ran 4-6 %/s, five
+  members as three) and lands on the meteor's blackout (cast − 25); after it, `smashrecovery` and that star's
+  drain at cast − 3 (8 s each side) shut the rest. 25 of 39 missed the cast (67 pulls; 6.8 s each in
+  `drainwait`, 0.8 s for the 14 killed), and 11 of 66 casts left no hole within 43 yd (17 tank hits, 3 dead;
+  3.3 dead a pull after the hit against 1.2).
 - **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before
   the cast; `urgent` takes it.
 - Pacing and `urgent` ignore under-stars (`urgent` takes one only when nothing else is left).
@@ -917,8 +922,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
   off, the eater's height, the handler's yards and `algalon.kite`, and how many ate on the handler's own.
 - `--pairhole`, per phase 1 cast: each pair star latched since the last cast, its death (window, lead, yards
-  from the tank slot, bots under the line, dead), the nearest hole to the tank slot, each tank's nearest hole
-  and hit; then casts and tank hits by that hole's band (35 yd, 43 yd, beyond).
+  from the tank slot, bots under the line, dead) and, alive at the cast, its `algalon.starwindow` time since
+  the latch; the nearest hole to the tank slot, each tank's nearest hole and hit; then casts and tank hits by
+  that hole's band (35 yd, 43 yd, beyond), and pair stars dead before their cast with the rest's windows summed.
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
