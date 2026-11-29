@@ -56,7 +56,8 @@
                                  within 16 yd of her at the landing, who stepped (`thorim.novastep`) and of them
                                  who moved under 0.5 yd in the 2.5 s after the step note (or to the root) and who
                                  of those it rooted, who stood
-                                 past 15 yd when the root landed, who it rooted, casts broken for it
+                                 past 15 yd when the root landed, who it rooted (and of them who a Blizzard
+                                 step sent inside 16 yd of her before it), casts broken for it
                                  (`thorim.novabreak`), the cone's hits and deaths on rooted camp bots, and the
                                  walks back from a step: held for Chain Lightning (`wait`), and the chain's hits on
                                  those still walking and the deaths from that hop on
@@ -2212,6 +2213,8 @@ class FrostNovas:
         self.moving = track(trace, set(self.marks), cols=("t", "moving"))
         self.places = track(trace, set(self.marks), cols=("t", "x", "y"))
         self.breaks = notes(trace, NOVA_BREAK)
+        self.blizzard_steps = [rec for rec in trace.of("move")
+                               if rec.get("by") == BLIZZARD_MOVER and rec.get("ok") and rec.get("g") in self.camp]
         self.hits = [rec for rec in trace.of("dmg") if rec.get("sp") == LIGHTNING_CHARGE]
         self.deaths = [death for death in combat_deaths(trace) if blow_spell(death) == LIGHTNING_CHARGE]
         self.spots = collections.defaultdict(list)
@@ -2319,6 +2322,9 @@ class FrostNovas:
             hit |= {rec["d"] for rec in self.hits if rec.get("d") == guid and root <= rec["t"] <= reach}
             dead |= {death["g"] for death in self.deaths if death["g"] == guid and root <= death["t"] <= reach}
         steppers = {note.get("g") for note in self.steps if landed - SHELTER_LEAD_MS <= note["t"] <= root}
+        blizzard_in = {rec["g"] for rec in self.blizzard_steps
+                       if rec["g"] in rooted and landed - SHELTER_LEAD_MS <= rec["t"] <= root and "x" in rec
+                       and dist2((rec["x"], rec["y"]), spot) < NOVA_STEP_REACH}
         hops, hop_dead = self.chain_hops(landed, steppers)
         backs, held = self.walk_backs(landed)
         back_hits, back_dead = self.walk_back_chains(backs)
@@ -2334,7 +2340,8 @@ class FrostNovas:
                 "hops": hops, "hop dead": hop_dead, "backs": len(backs), "held": len(held),
                 "back hits": back_hits, "back dead": back_dead,
                 "clear": {guid for guid in near if (gap := away(after, guid)) is not None and gap >= NOVA_ROOT_REACH},
-                "rooted": rooted, "breaks": [note for note in self.breaks if landed <= note["t"] <= root],
+                "rooted": rooted, "blizzard rooted": blizzard_in,
+                "breaks": [note for note in self.breaks if landed <= note["t"] <= root],
                 "hit": hit, "dead": dead}
 
 
@@ -2360,7 +2367,8 @@ def show_frostnova(trace: Trace) -> None:
         near, rooted = read["near"], read["rooted"]
         counts = {"landings": 1, "near": len(near), "stepped": len(read["stepped"]), "stood": len(read["stood"]),
                   "stood rooted": len(read["stood"] & rooted), "clear": len(read["clear"]),
-                  "near rooted": len(near & rooted), "rooted": len(rooted), "breaks": len(read["breaks"]),
+                  "near rooted": len(near & rooted), "rooted": len(rooted),
+                  "blizzard rooted": len(read["blizzard rooted"]), "breaks": len(read["breaks"]),
                   "hit": len(read["hit"]), "dead": len(read["dead"]), "hops": read["hops"],
                   "hop dead": read["hop dead"], "backs": read["backs"], "held": read["held"],
                   "back hits": read["back hits"], "back dead": read["back dead"]}
@@ -2372,7 +2380,8 @@ def show_frostnova(trace: Trace) -> None:
               f"s, root +{read['root'] / 1000.0:.1f} s; camp within {NOVA_STEP_REACH:.0f} yd {counts['near']} (stepped "
               f"{counts['stepped']}, of them still {NOVA_STOOD_MS / 1000.0:.1f} s on {counts['stood']} (rooted "
               f"{counts['stood rooted']}), past {NOVA_ROOT_REACH:.0f} yd at the root {counts['clear']}, rooted "
-              f"{counts['near rooted']}), camp rooted {counts['rooted']}; casts broken {counts['breaks']}; rooted camp "
+              f"{counts['near rooted']}), camp rooted {counts['rooted']} (after a Blizzard step inside "
+              f"{NOVA_STEP_REACH:.0f} yd {counts['blizzard rooted']}); casts broken {counts['breaks']}; rooted camp "
               f"hit by the cone {counts['hit']}, dead {counts['dead']}; chain hops between camp spots through a "
               f"stepper {counts['hops']}, dead {counts['hop dead']}; walks back {counts['backs']} (held for the chain "
               f"{counts['held']}), chain hits on them in flight {counts['back hits']}, dead {counts['back dead']}")
@@ -2383,9 +2392,10 @@ def show_frostnova(trace: Trace) -> None:
                 f"{total[prefix + 'stood']} (rooted {total[prefix + 'stood rooted']}), past {NOVA_ROOT_REACH:.0f} yd "
                 f"at the root "
                 f"{total[prefix + 'clear']}, rooted {total[prefix + 'near rooted']}), camp rooted "
-                f"{total[prefix + 'rooted']}; casts broken {total[prefix + 'breaks']}; rooted camp hit by the cone "
-                f"{total[prefix + 'hit']}, dead {total[prefix + 'dead']}; chain hops between camp spots through a "
-                f"stepper {total[prefix + 'hops']}, dead {total[prefix + 'hop dead']}; walks back "
+                f"{total[prefix + 'rooted']} (after a Blizzard step inside {NOVA_STEP_REACH:.0f} yd "
+                f"{total[prefix + 'blizzard rooted']}); casts broken {total[prefix + 'breaks']}; rooted camp hit by "
+                f"the cone {total[prefix + 'hit']}, dead {total[prefix + 'dead']}; chain hops between camp spots "
+                f"through a stepper {total[prefix + 'hops']}, dead {total[prefix + 'hop dead']}; walks back "
                 f"{total[prefix + 'backs']} (held for the chain {total[prefix + 'held']}), chain hits on them in "
                 f"flight {total[prefix + 'back hits']}, dead {total[prefix + 'back dead']}")
 

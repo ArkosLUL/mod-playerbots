@@ -1217,7 +1217,10 @@ within 16 yd of each landing.
   walks until within 0.5 yd of its step (`ThorimFrostNovaStepShort`): the camp's arrival test,
   `GetDistance` ≤ 1.0, nets the bot's 1.5 yd reach, so a step under 2.5 yd never walked: before the
   first tank death in 54 hard-mode pulls, such bots 13.5-15.7 yd off her took 81 of the 162 roots on
-  camp bots within 16 yd of her.
+  camp bots within 16 yd of her. The camp's Blizzard escape (`ThorimCampBlizzardEscape`) runs forced over
+  the step, so while the nova is pending it takes the nearest point clear of the zones and 16 yd off her,
+  else of the zones alone; on the zones alone it caused 40 camp roots before the first tank death in 83
+  hard-mode pulls.
 - **The walk back** waits for Chain Lightning: Sif's +34 s landing frees the camp at ~+40.4 s, the chain
   lands at ~+42 s, and in window 66 it hit 13 bots still walking back, 9 dead, before the first tank death
   (window 65: 3, none).
@@ -1463,6 +1466,13 @@ stacks (62279 on Thorim, ~95 s in, swings about doubled), and under 50% at any s
 he carries Unbalancing Strike (a bot takes him next). A bot's hold counts as a turn too, so a human
 taking him back after a bot starts a new one. Bot tanks have no timed rule here, only their class
 triggers, by the user's choice.
+
+**So the tanks die to a spike with no long cooldown up.** Over 83 ilvl 226 hard-mode pulls, the 73 first
+tank deaths took p50 59-63k in their last 3 s against 46-47k health (his melee 72-77%, the strike 9-12%),
+while intake and healing ran level until then; Survival Instincts, Shield Wall, Pain Suppression or
+Guardian Spirit was up at 2. Bears spend Survival Instincts at p50 +73 s, warriors Shield Wall at +102 s,
+and Pain Suppression reaches a tank only at 10% health or less (`PartyMemberToProtect`, shared). The
+bear dies first in 41 of 51 bear pulls, the DK in 20 of 22 paladin-and-DK pulls.
 
 **Chain Lightning is a hop-count problem.** 64390 carries `EffectChainAmplitude` **1.5**, so the
 multipliers are 1, 1.5, 2.25, 3.4, 5.1, 7.6, 11.4, 17.1 on a 4625-5375 base: hops 1-4 are noise, hop 5
@@ -1796,7 +1806,8 @@ nobody:
 - `--frostnova`: per Sif landing on the floor (a snapshot move over 1 yd), her Frost Nova cast and root
   after it; the camp bots within 16 yd of her at the landing, those stepping (and of them those moving
   under 0.5 yd in the 2.5 s after the step note, and rooted), past 15 yd at the root and rooted; camp bots
-  rooted; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
+  rooted, and of them those an accepted `thorim sif blizzard action` move sent inside 16 yd of her between
+  the landing and the root; casts broken; cone hits and deaths on rooted camp bots up to 4.8 s past the
   root's end; Chain Lightning hops between two camp spots onto or off a bot stepping for that landing,
   up to 7 s after it, and the chain deaths from the first such hop on; walks back once the window ends
   (each bot's first, up to 12 s after the landing), those held for the chain (`wait`), and Chain Lightning
