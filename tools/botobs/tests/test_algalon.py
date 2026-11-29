@@ -2355,6 +2355,65 @@ class SmashCharge(unittest.TestCase):
                       al.smash_faults(self.trace))
 
 
+STALE_RUNNER, STALE_DODGER, STALE_HIDER = 7311, 7312, 7313
+
+
+def refused_dodge(when: int, guid: int) -> dict:
+    return {**move(when, guid, al.SMASH_MOVER, ok=0), "r": "wait"}
+
+
+def stale_hide_pull() -> list[dict]:
+    """Big Bang's meteor lands at 24.8 s. The runner's hide walk goes on after its role turns to wait and its
+    dodge is refused; the dodger's refusal sits behind its own dodge walk; the hider is still on run."""
+    x, y = spot(*METEOR_SPOT)
+    offsets = {STALE_RUNNER: (4, 30), STALE_DODGER: (16, 30), STALE_HIDER: (8, 30)}
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 0, "boss": "algalon-the-observer",
+         "roster": [{"g": STALE_RUNNER, "n": "Runner", "r": "melee", "c": "rogue", "h": 0},
+                    {"g": STALE_DODGER, "n": "Dodger", "r": "ranged", "c": "mage", "h": 0},
+                    {"g": STALE_HIDER, "n": "Hider", "r": "heal", "c": "priest", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 20000, "e": "haz", "sp": al.SPELL_COSMIC_SMASH[0], "shape": "circle", "x": x, "y": y, "z": 417.3,
+         "ttl": 5500, "rad": 6.0},
+        note(20500, STALE_RUNNER, "algalon.hide", "run"), move(20500, STALE_RUNNER, al.HIDE_MOVER),
+        note(21500, STALE_RUNNER, "algalon.hide", "wait"), refused_dodge(21500, STALE_RUNNER),
+        refused_dodge(22000, STALE_RUNNER),
+        note(20500, STALE_DODGER, "algalon.hide", "wait"), move(20600, STALE_DODGER, al.SMASH_MOVER),
+        refused_dodge(21000, STALE_DODGER),
+        note(20500, STALE_HIDER, "algalon.hide", "run"), move(20500, STALE_HIDER, al.HIDE_MOVER),
+        refused_dodge(21000, STALE_HIDER),
+        dmg(24800, ALGALON, STALE_RUNNER, al.SPELL_COSMIC_SMASH[0], 40000),
+        *({"t": when, "e": "snap", "u": [row(guid, offset, 100.0, ALGALON) for guid, offset in offsets.items()]
+           + [row(ALGALON, (0, 26), 90.0, 0)], "hz": []}
+          for when in range(0, 26000, 200)),
+        {"t": 26000, "e": "end", "out": "wipe"},
+    ]
+
+
+class StaleHideWalk(unittest.TestCase):
+    """A dodge refused behind the hide run's walk, once the role has left run, is named; its own walk is not."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = load(cls.folder.name, stale_hide_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_only_the_walk_the_bot_no_longer_runs_counts(self):
+        (wave,) = al.smash_waves(self.trace)
+        self.assertEqual(al.stale_hide_holds(self.trace, wave), {STALE_RUNNER: (21500, "wait")})
+
+    def test_the_section_lists_it_and_counts_those_inside_ten_yards(self):
+        text = render(self.trace, "smash")
+        self.assertIn("dodge refused behind a hide walk no longer run: Runner 0:21.500 (wait, 4.0 yd at the impact)",
+                      text)
+        self.assertIn("dodges refused behind a hide walk no longer run: 1, 1 of them inside 10 yd at the impact", text)
+
+
 UD_TRACKER, UD_LOCK, UD_MAGE = 8301, 8302, 8303
 UD_STAR_A, UD_STAR_B, UD_STAR_C = (CREATURE | n for n in (501, 502, 503))
 UD_END = 50000

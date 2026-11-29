@@ -227,8 +227,17 @@ bool AlgalonCosmicSmashAction::Execute(Event /*event*/)
 
     BreakCastPinningTheFeet(botAI, bot);
     ReleaseStalledWalk(botAI, bot);
-    return MoveTo(bot->GetMapId(), clear.GetPositionX(), clear.GetPositionY(), clear.GetPositionZ(), false, false,
-                  false, false, MovementPriority::MOVEMENT_FORCED, true);
+    LastMovement const& last = Booking(botAI);
+    if (last.msTime && AlgalonHiderInCast(bot) && !AlgalonShouldRunForShelter(bot) &&
+        AlgalonWalkMeetsSmash(bot, Position(last.lastMoveToX, last.lastMoveToY, last.lastMoveToZ)))
+        DropForeignBooking(botAI, _walk, MovementPriority::MOVEMENT_FORCED);
+
+    if (!MoveTo(bot->GetMapId(), clear.GetPositionX(), clear.GetPositionY(), clear.GetPositionZ(), false, false,
+                false, false, MovementPriority::MOVEMENT_FORCED, true))
+        return false;
+
+    _walk = clear;
+    return true;
 }
 
 bool AlgalonLeaveBlackHoleAction::Execute(Event /*event*/)

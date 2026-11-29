@@ -137,7 +137,9 @@ hole, the impact up to 0.3 s late), not by its whole line. When one would land w
 - else walks straight. Straight through Big Bang 2's three, 9 died.
 
 The exit, the hide run (over a meteor dodge under way only when none lands within 10 yd of it) and a taunt drop a
-movement booking another action made, since an equal priority waits it out.
+movement booking another action made, since an equal priority waits it out. So does the dodge of a hider off `run`
+(`wait`, `hold`, `noshelter`) whose run walk would take it within 10 yd of an impact: nothing else stops that walk
+(window 70: 6 bots carried into Big Bang 2's meteors, 3 dead). One phasing it first goes on.
 
 A bot only thinks again when its cast ends, so during the cast a cast or channel longer than its slack is held
 (`AlgalonHideCastMultiplier`): a 1.9 s Shadow Bolt started just before the slack ran out made a warlock late.
@@ -893,6 +895,8 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   whether its owner phased; each hole the last `algalon.shelter` of two or more `hold` bots and which phased;
   then holes, hits and dead by closer (a tank, another bot, none found), own holes and those in, shared holes
   and their bots left out, and those `noshelter` beside another bot's own hole, hit and dead.
+- `--smash`, per meteor wave: each dodge refused behind a hide walk its bot no longer runs, with its role and
+  yards at the impact; then their count and those inside 10 yd.
 - `--bigbang`, per cast: hiders mid-cast at its start with each spell's time left, `run` start, break and phase
   time, and how many of them and of the rest, tanks aside, phased under 4 s before the impact or never.
 - `--phasing`: a stray phase within 1.5 s of a gap closer reads `charged in (<spell>)`, `jumped in` for
