@@ -224,6 +224,7 @@ FINISH_REACH_YD = 35.0
 HOLE_REACH_YD = 43.0
 PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
 PAIR_WAITS_SHOWN = 5
+LEFTOVER_BIG_BANG = int(_radius_or("ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG", 2.0))
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
 PINNED_PHASE_LEAD_MS = 4000
@@ -3257,16 +3258,17 @@ def focus_near(spans, when: int) -> int:
 
 
 def window_opens(trace: Trace) -> list[dict]:
-    """Each kill window opening (`open`/`deadline`/`pair` on the merged `algalon.starwindow`, or `algalon.urgent`
-    turning 1): the focus star, the team, its mean distance to the star and the star's distance from the team's
-    centre."""
+    """Each kill window opening (`open`/`deadline`/`pair`/`leftover` on the merged `algalon.starwindow`, or
+    `algalon.urgent` turning 1): the focus star, the team, its mean distance to the star and the star's distance
+    from the team's centre."""
     def build(trace: Trace) -> list[dict]:
         samples = samples_of(trace)
         end = pull_end(trace)
         focus = latch_spans(trace, "algalon.focusstar", end)
         team = holder_spans(trace, "algalon.starteam", end)
         urgent = latch_spans(trace, "algalon.urgent", end)
-        opens = [(start, value) for value, start, _ in window_spans(trace) if value in ("open", "deadline", "pair")]
+        opens = [(start, value) for value, start, _ in window_spans(trace)
+                 if value in ("open", "deadline", "pair", "leftover")]
         opens += [(start, "urgent") for value, start, _ in urgent if value == "1"]
         out = []
         for when, kind in sorted(opens):
@@ -4181,6 +4183,26 @@ def window_time(windows: list[tuple[str, int, int]], low: int, high: int) -> col
     return out
 
 
+def leftover_rows(trace: Trace, since: int, start: int, windows, deaths: dict) -> tuple[int | None, list[dict]]:
+    """The next wave's rise between the last cast's end and this cast, and each star seen before that end
+    still up at the rise: its health then, its death row, and its `algalon.starwindow` time to its death or
+    the cast."""
+    samples = samples_of(trace)
+    seen = {star: found for star in guids_of_entry(trace, NPC_COLLAPSING_STAR) if (found := samples.seen(star))}
+    rise = min((first for first, _ in seen.values() if since < first < start), default=None)
+    if rise is None:
+        return None, []
+    out = []
+    for star, (first, _) in sorted(seen.items()):
+        if first >= since or not samples.present(star, rise):
+            continue
+        death = deaths.get(star)
+        stop = min(death["t"], start) if death else start
+        out.append({"star": star, "hp": samples.row(star, rise)[5], "death": death,
+                    "waits": window_time(windows, rise, stop)})
+    return rise, out
+
+
 def pair_hole_rows(trace: Trace) -> list[dict]:
     samples = samples_of(trace)
     spans = latch_spans(trace, "algalon.pairstar", pull_end(trace))
@@ -4207,12 +4229,34 @@ def pair_hole_rows(trace: Trace) -> list[dict]:
                                "waits": window_time(windows, begin, stop)}
         spots = [found[1:3] for hole in row["holes"] if (found := samples.row(hole, start))]
         hit = {guid for guid in row["victims"] if guid != row["soaker"]}
-        out.append({"n": row["n"], "start": start, "stars": list(stars.values()),
+        rise, leftovers = (leftover_rows(trace, since, start, windows, deaths) if row["n"] == LEFTOVER_BIG_BANG
+                           else (None, []))
+        out.append({"n": row["n"], "start": start, "stars": list(stars.values()), "rise": rise,
+                    "leftovers": leftovers,
                     "nearest": min((dist2(spot, TANK_SLOT[:2]) for spot in spots), default=None),
                     "tanks": [(guid, row["hole_gaps"].get(guid), guid in hit, guid in row["killed"])
                               for guid in tanks if guid in row["hole_gaps"] or guid in hit]})
         since = row["end"]
     return out
+
+
+def cast_lead(start: int, when: int) -> str:
+    lead = (start - when) / 1000
+    return f"{lead:.1f} s before the cast" if lead >= 0 else f"{-lead:.1f} s after the cast start"
+
+
+def leftover_label(start: int, star: dict) -> str:
+    text = f"{star['star'] & 0xFFFFFFFF} at {star['hp']:.0f}%"
+    death = star["death"]
+    if death:
+        text += (f", died {clock(death['t'])} ({death['window'] or '-'}, {cast_lead(start, death['t'])}),"
+                 f" {len(death['below'])} under the line, {death['killed']} dead")
+    else:
+        text += ", never died"
+    if star["waits"]:
+        text += ", waited " + ", ".join(f"{window} {ms / 1000:.1f} s" for window, ms
+                                        in star["waits"].most_common(PAIR_WAITS_SHOWN))
+    return text
 
 
 def show_pairhole(trace: Trace) -> None:
@@ -4236,11 +4280,9 @@ def show_pairhole(trace: Trace) -> None:
             death = star["death"]
             latched += 1
             if death:
-                lead = (row["start"] - death["t"]) / 1000
-                when = f"{lead:.1f} s before the cast" if lead >= 0 else f"{-lead:.1f} s after the cast start"
                 yards = f" {star['yd']:.0f} yd from the tank slot," if star["yd"] is not None else ""
-                text += (f", died {clock(death['t'])} ({death['window'] or '-'}, {when}){yards}"
-                         f" {len(death['below'])} under the line, {death['killed']} dead")
+                text += (f", died {clock(death['t'])} ({death['window'] or '-'}, {cast_lead(row['start'], death['t'])})"
+                         f"{yards} {len(death['below'])} under the line, {death['killed']} dead")
             else:
                 text += ", never died"
             if death and death["t"] < row["start"]:
@@ -4260,6 +4302,9 @@ def show_pairhole(trace: Trace) -> None:
                          + (" hit" if struck else "") + (" DIED" if died else ""))
         print(f"  Big Bang {row['n']} {clock(row['start'])}: {'; '.join(parts) or 'no pair star'}; {nearest};"
               f" tanks: {', '.join(tanks) or '-'}")
+        if row["leftovers"]:
+            print(f"    the next wave rose {cast_lead(row['start'], row['rise'])}; up from before the last cast: "
+                  + "; ".join(leftover_label(row["start"], star) for star in row["leftovers"]))
     order = [pair_band(0.0), pair_band(HOLE_REACH_YD), pair_band(math.inf), pair_band(None)]
     print("  by the nearest hole to the tank slot at the cast, Big Bangs (tanks hit unphased): "
           + ", ".join(f"{band} {bangs[band]} ({hits[band]})" for band in order if bangs[band]))
@@ -7043,7 +7088,8 @@ SECTIONS = (
     ("collateral", "star health lost beyond the drain while unfocused, every cast on a star", show_collateral),
     ("holes", "hole stock, empty seconds before each Big Bang, holes lost, urgent spans", show_holes),
     ("pairhole", "every Big Bang: the star killed for the swap tanks' hole and how it died, the nearest hole to the"
-                 " tank slot at the cast, each tank's nearest hole and the hit", show_pairhole),
+                 " tank slot at the cast, each tank's nearest hole and the hit; at Big Bang 2 the stars from before"
+                 " Big Bang 1 still up when wave 3 rose and how they died", show_pairhole),
     ("caughtout", "every hole closed inside a Big Bang cast: the chased bot whose constellation closed it and the"
                   " bots still bound for it, hit or dead; the swap tanks and handler on noshelter, their nearest and"
                   " kite hole, and whose own hole that nearest one was", show_caught_out),

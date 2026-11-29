@@ -249,6 +249,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     {
         state->focusByDeadline = false;
         state->focusByPair = false;
+        state->focusByLeftover = false;
         state->focusSinceMs = now;
         CommitBulkSpeed(*state, now);
         if (AlgalonScanUnit const* left = FindScanned(state->stars, previous))
@@ -261,6 +262,8 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->focusByDeadline = true;
     else if (star && !std::strcmp(window, "pair"))
         state->focusByPair = true;
+    else if (star && !std::strcmp(window, "leftover"))
+        state->focusByLeftover = true;
 
     state->focusStar = next;
     state->finishStar = finish ? finish->guid : ObjectGuid::Empty;
