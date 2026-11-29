@@ -20,6 +20,7 @@
 #include "Spell.h"
 #include "SpellInfo.h"
 #include "ThorimBlizzard.h"
+#include "ThorimFrostNova.h"
 #include "ThorimLightning.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
@@ -503,9 +504,21 @@ bool ThorimCampBlizzardEscape(PlayerbotAI* botAI, Player* bot, Position& out)
         return !orb || !InLightningChargeConeRanged(BearingFromBoss(boss, x, y), coneBearing);
     };
 
-    Position const clear = FindNearestPositionClearOfHazards(bot, circles, ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS,
-                                                             ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP,
-                                                             &spot, accept);
+    Position clear;
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (state && ThorimFrostNovaPending(bot) && !bot->HasUnitState(UNIT_STATE_ROOT))
+    {
+        std::vector<HazardCircle> clearOfNova = circles;
+        clearOfNova.emplace_back(state->sifSpot, ULDUAR_THORIM_FROST_NOVA_STEP_RADIUS);
+        clear = FindNearestPositionClearOfHazards(bot, clearOfNova, ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS,
+                                                  ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP, &spot,
+                                                  accept);
+    }
+
+    if (clear == Position())
+        clear = FindNearestPositionClearOfHazards(bot, circles, ULDUAR_THORIM_CAMP_BLIZZARD_ESCAPE_RADIUS,
+                                                  ULDUAR_THORIM_SWEEP_STEP, ULDUAR_THORIM_SWEEP_ANGLE_STEP, &spot,
+                                                  accept);
     if (clear == Position())
         return false;
 

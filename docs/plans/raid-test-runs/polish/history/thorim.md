@@ -4559,3 +4559,70 @@ normal; 2 of 150 pulls); corridor Acolyte heals on Iron Ring Guards (1-10 s a pu
 
 **Shared code touched:** none (Thorim gauntlet job, triggers, actions, definition, the Thorim reader and its test,
 the boss doc).
+
+## Round 53 (window 80 job 5: build 314ce38e2 with R52; window 79b job 1: build 3276e215c, R51)
+
+**Data:** `window80-thorim.md` (session scratchpad `window80/window80/`) and `window79b-thorim.md`
+(`window79b/window79b/`), their 60 traces, against w78's 30. Read through `--gauntlet`, `--giantsight`, `--blizzard`,
+`--chains`, `--shelters`, `--ringcone`, `--frostnova`, `--swings`; scratch in the session scratchpad `thorim_r53/`
+(corridor clock per pull, the race per hard pull, phase 2 damage-dealer idle by cause, chain and cone deaths before
+the first tank death, nova steppers). Phase 2 code is the same on both builds (only Obsidian Sanctum, Anub'arak and
+Yogg-Saron changed between them besides R52), and both ran at 250 ms, so the 54 hard pulls pool for phase 2.
+
+**Stop rules:** hard-mode kills A 7, B 3, C 2 of 10 (`thorim.py` hard-mode latch); not polished. Stuck: R50 ring
+chain, R51 slow dispel, R52 gauntlet, this round the Frost Nova step; not stuck.
+
+**Per pull** (w80, hard unless noted; outcome, deaths, first tank death): A uld1 wipe 31 (+154), uld4 kill 3 (none),
+uld7 wipe 32 (+176), uld10 kill 2 (+173), uld13 wipe 32 (+27, Chain Lightning on the DK), uld16 kill 20 (+193), uld19
+kill 3 (+117), uld22 kill 1 (none), uld25 kill 12 (+179), uld28 kill 3 (+154). B uld2 kill 5 (+188), uld5 wipe 30
+(+153), uld8 wipe 30 (+114), uld11 kill 10 (+189), uld14 wipe 30 (+183), uld17 kill 1 (none), uld20 wipe 30 (+138),
+uld23 wipe 30 (+135), uld26 wipe 30 (+136), uld29 wipe 31 (+156). C uld3 wipe 30 (+134), uld6 wipe 32 (+119), uld9
+wipe 32 (+158), uld12 normal kill 1, uld15 wipe 32 (+153), uld18 wipe 32 (+171), uld21 kill 13 (+170), uld24 normal
+kill 1, uld27 wipe 32 (+137), uld30 kill 8 (+167). Deaths: Thorim melee 369, Lightning Charge 72, Chain Lightning 53,
+Strike 28, Volley 22, Frostbolt 12, Blizzard 7; phase 1 Smash 3, Stomp 2 (a healer and a ranged, neither stepped),
+Cleave 2, Runic Smash 2.
+
+**R52 verdict** (gauntlet damage dealers without a target in the Giant fight, bot-seconds a pull): w78 14.5, w79b 6.4,
+w80 0.7 (A 13.4 / 7.4 / 0, B 21.2 / 2.7 / 0, C 9.0 / 9.1 / 2.1); 34 sight steps and 55 holds. Held on its mechanic.
+The Giant fight p50 w78 29.2, w79b 27.6, w80 28.3 s, and Touch → phase 2 p50 146.4, 138.9, 141.1: no gain past the
+noise at one pace. Normal pulls 11 → 4 → 2: w79b's 4 on R51 code at 250 ms says the server pace, not R52, took w78's
+count down; R52 is worth at most a pull or two.
+
+**Failure picked: the race (rank 1).** No bug found in it this round: the losses above are the user's Blizzard step,
+the corridor squad's walk, the deaths before the first tank death, and the stack ramp itself (R45 Q1's bear swap
+waits on a first death by ~+120 s; p50 ~+155). **Second, independent and small: camp Frost Nova steps that never
+walk.** `--frostnova` (new count), 54 hard pulls before the first tank death: 1326 steppers, 172 still 2.5 s after
+their step note, 81 of them rooted, half of the 162 roots on camp bots within 16 yd of her (171 camp roots in
+all); 20 cone hits on rooted camp bots, 10 dead.
+
+**Root cause.** w79b uld2 (`603_61`), Sif lands at +111.9 at (2123, −264): Uldyah stands 15.3 yd off her, `thorim.novastep`
+`step` at +112.2, then casts Arcane Power and Arcane Blast (+112.5, +115.0; the +114.4 one broken by `thorim.novabreak`),
+walks only for the +116 orb's shelter at +116.5, is rooted at +116.8 14.9 yd off her and dies to the +121 cone.
+`ThorimFrostNovaClearSpot` returns the nearest point 16 yd off her, 0.7 yd away; `IsThorimPhase2WalkDue`
+(`ThorimStands.cpp:199`) takes `GetDistance(spot) <= ULDUAR_THORIM_PHASE2_SPOT_TOLERANCE` (1.0) as arrived, and
+`WorldObject::GetDistance(Position)` subtracts the bot's 1.5 yd reach, so a step under 2.5 yd never walks. The root is
+`WorldObjectSpellAreaTargetCheck`'s exact 3D 15 yd. Rooted non-walkers stood 13.5-15.7 yd off her at the landing
+(p50 14.6, one at 11.5), the unrooted ones mostly 15-16 (69 of 91). Steppers 13.5+ yd off her stood still in 170
+of 320, those under 13.5 in 2 of 1006. The +116 orb is the one Frost Nova overlaps: 10 of the 22 Lightning
+Charge deaths before the first tank death came at its +121 cone.
+
+**Classification:** bug (the user's 2026-11-27 rule walks the camp to 16+ yd before her Frost Nova).
+
+**Fix** (Thorim files only): `ThorimFrostNovaStepShort` (`ThorimFrostNova.cpp`): an unrooted bot stepping for this
+landing whose phase 2 point is its step, still inside 16 yd of her and more than 0.5 yd
+(`ULDUAR_THORIM_FROST_NOVA_STEP_ARRIVE`) from the step; `IsThorimPhase2WalkDue` keeps its walk due then. Reader
+`--frostnova` counts steppers still 2.5 s after their step note and those rooted, with a test; boss doc § Hard mode
+and § What a trace answers. 10 and 25, hard mode only (no Sif in normal mode); a real player is never moved.
+
+**Next window should show** (`--frostnova`, before the first tank death): steppers still 2.5 s on near 0 (172 in 54)
+and their roots near 0 (81); camp roots under 1.6 a pull (3.2); cone hits on rooted camp bots under 0.2 a pull (0.37);
+Lightning Charge deaths at the +121 cone and before the first tank death down (10 and 22 in 54).
+
+**Seen, not picked:** the Blizzard step's uptime (above; the user's tactic, ring points ~12 s covered a Blizzard); the
+corridor ranged's balcony hold (~5 s each past the walk) and Heroism at +5.7 s p50 before the corridor squad lands
+(~0.7% of his health if it waited), both too small to ask; chains from a Blizzard-stepped melee into a still camp
+body (pass 2 of the step drops the camp; 16 deaths before the first tank death); arcane mages' Evocation at +45-55 s.
+
+**Questions:** none new; R52 Q1 stands.
+
+**Shared code touched:** none (Thorim Frost Nova and stands jobs, the Thorim reader and its test, the boss doc).

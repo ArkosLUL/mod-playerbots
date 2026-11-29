@@ -11,7 +11,8 @@ section; the same orb over a held ring walk and a ring Blizzard step across the 
 cone section; that orb with the stepping caster's cast broken and its shelter called 1.2 s late, and the dying walker's
 re-target refused by its own walk, pins the reaction section; a cone cast record that hit nobody pins the cone
 windows; Sif landing by the camp, one caster stepping out on a broken cast and a rooted bot the cone kills, pins the
-Frost Nova section, and a chain from the other camp spot onto the stepping caster its camp hops; a Runic Colossus Smash
+Frost Nova section, a chain from the other camp spot onto the stepping caster its camp hops, and a Blizzard step
+inside her radius before the root its Blizzard count; a Runic Colossus Smash
 over a healer on his
 target and one behind him pins the colossus section; orb 1 with two camp walks held until the chain lands pins the
 chain wait section; a ring walk held until that chain lands and a ring step released by the cap pin the ring wait
@@ -552,11 +553,22 @@ class FrostNova(unittest.TestCase):
     def test_a_stepping_caster_clears_and_a_rooted_bot_dies_to_the_cone(self):
         text = printed(thorim.show_frostnova, load(nova_pull()))
         self.assertIn("+2.0 s at (2132, -262): nova +2.5 s, root +5.0 s; camp within 16 yd 2 (stepped 1, of them "
-                      "still 2.5 s on 0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1; casts broken "
-                      "1; rooted camp hit by the cone 1, dead 1", text)
+                      "still 2.5 s on 0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1 (after a "
+                      "Blizzard step inside 16 yd 0); casts broken 1; rooted camp hit by the cone 1, dead 1", text)
         self.assertIn("before the first tank death: landings 1, camp within 16 yd 2 (stepped 1, of them still 2.5 s on "
-                      "0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1; casts broken 1; rooted camp "
-                      "hit by the cone 1, dead 1", text)
+                      "0 (rooted 0), past 15 yd at the root 1, rooted 1), camp rooted 1 (after a Blizzard step inside "
+                      "16 yd 0); casts broken 1; rooted camp hit by the cone 1, dead 1", text)
+
+    def test_a_blizzard_step_inside_her_radius_before_the_root(self):
+        step = {"g": RANGED, "k": "point", "ok": 1, "x": 2128.0, "y": -255.0,
+                "by": "thorim sif blizzard action"}
+        records = nova_pull() + [dict(step, t=6500, e="move"),
+                                 dict(step, t=7000, e="move", x=2120.0, y=-240.0)]
+        text = printed(thorim.show_frostnova, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("camp rooted 1 (after a Blizzard step inside 16 yd 1)", text)
+        late = nova_pull() + [dict(step, t=8500, e="move")]
+        text = printed(thorim.show_frostnova, load(sorted(late, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("camp rooted 1 (after a Blizzard step inside 16 yd 0)", text)
 
     def test_a_stepper_that_never_moves_is_rooted(self):
         records = nova_pull() + [{"t": 8000, "e": "aura", "d": CASTER, "s": SIF, "sp": 62605, "dur": 5983, "p": 0}]
