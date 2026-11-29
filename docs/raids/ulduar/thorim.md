@@ -398,8 +398,12 @@ floor body (a tank, the camp, a human, another slot's bot) or another slot's poi
 with none started, the camp's cap passes. Released, it is not held again under that orb; a walk already
 under way is not stopped. It holds only:
 
-- **from a clear spot:** a bot already in such a body's jump walks, since it bridges either way; held
-  regardless, 7 replayed chains grew, against 1.
+- **when the walk adds a group:** a bot already in another group's jump (groups: each slot, the tanks,
+  everyone else; `RingJumpGroups`) walks if its destination bridges no group it doesn't already. Held
+  regardless, 7 replayed chains grew against 1; exempt from any jump, a slot beside the tanks walked into
+  another slot's jump and built slot-slot-tank chains. The group test adds ~1 wait a pull; replayed on 78
+  hard pulls, in the 25 chains it touches before the first tank death hits at hop 4+ fall 27 → 14 (tanks
+  4 → 2), 4 shrink, none grow.
 - **while the cone stays escapable:** a bot inside the ring's cone line waits only if its destination is
   in reach setting off at the bar's end or the cap (`ThorimWalkBeatsCone`, the camp's test).
 - **outside Blizzard:** a bot in a zone (aura 62576/62602) moves at once, and a zone landing on a waiting

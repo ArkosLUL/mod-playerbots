@@ -3,7 +3,7 @@
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
 `--ringcone`, `--colossus`, `--chainwait`, `--ringwait`, `--chaintiming`, `--reaction`, `--frostnova`, `--spree`,
 `--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--takes`, `--gauntlet`, `--pettaunts`; the
-banner flags a starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-48:
+banner flags a starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-49:
 `history/thorim.md`.
 
 ## State
@@ -22,57 +22,54 @@ its debuff, so a revived one meets a holder still carrying his (R46). He stands 
 on a 3-slot ring (r 8.8, slots at anchor +105/+180/+255°, his melee range 9.08; C's 10 melee put 4 in one slot),
 composed off a lit cone ≥60° apart and off the anchor (R38); ranged on 6 camp spots ≥11.6 yd apart, slots 1, 3 and 5
 ~18-19 yd from him, with shelter rows from the Lightning Charge cone (lit orb 4.5-5.3 s ahead; ±37.5° off his
-bearing to the orb at the cast) or a cone step when a row is out of reach; a camp bot mid-cast runs no AI until the
-cast ends. Chain Lightning from +13 s every 15 s, landing p50 1.0-1.4 s after the lit (a seed on a pet casts
-nothing), 8 targets at ×1.5 a hop (the 4th ~25k, the 5th+ 30-100k), hop 8 yd (8.9 under Heroism), **players only**.
-Hard mode adds Sif: Volley (−50% speed, 4 s, every 13 s), Frostbolt (−65%, 4 s, her filler on a random player),
-Blizzard (−65% in a zone; its bunny walks a fixed path at ~7 yd/s dropping a 10 s zone every 2 s) and Frost Nova:
-she lands at ~+8.5, 34.5, 60.5, 86, 112, 137 … s, roots everyone within 15 yd for 6 s 4.8-5.2 s later (all four
-Magic; the strongest slow applies). **His swing:** 1.5 s, each Lightning Charge stack (one a cone, every 15 s from
-~+16 s) +15% melee haste and damage, strikes included; the tanks' slows hold him at 1.2x 90-98% of the time; only a
-parried white swing hastens him. **Taunt DR** (0x80000): 3 s, 65%, 42%, 27%, the fifth immune until 15 s after the
-last aura fades; Twin Howl counts (R41), Death Grip did not in w73 uld13. **Cannot-reach:** a failed chase path
-flags his chase target and he evades every hit and taunt; a victim change keeps it until a chase move dispatches or
-he casts Chain Lightning. **Healer priorities:** class dispels outrank every non-emergency heal (Cleanse 51-52,
-Dispel Magic 40-41, critical heals 30-37, R44's strike heal 42).
+bearing to the orb at the cast), a cone step when a row is out of reach, or the nearest cone exit (R48); a camp bot
+mid-cast runs no AI until the cast ends. Chain Lightning from +13 s every 15 s, landing p50 1.0-1.4 s after the lit
+(a seed on a pet casts nothing), 8 targets at ×1.5 a hop (the 4th ~25k, the 5th+ 30-100k), hop 8 yd (8.9 under
+Heroism), **players only**. Hard mode adds Sif: Volley (−50% speed, 4 s, every 13 s), Frostbolt (−65%, 4 s, her
+filler on a random player), Blizzard (−65% in a zone; its bunny walks a fixed path at ~7 yd/s dropping a 10 s zone
+every 2 s) and Frost Nova: she lands at ~+8.5, 34.5, 60.5, 86, 112, 137 … s, roots everyone within 15 yd for 6 s
+4.8-5.2 s later (all four Magic; the strongest slow applies). **His swing:** 1.5 s, each Lightning Charge stack (one
+a cone, every 15 s from ~+16 s) +15% melee haste and damage, strikes included; the tanks' slows hold him at 1.2x
+90-98% of the time; only a parried white swing hastens him. **Taunt DR** (0x80000): 3 s, 65%, 42%, 27%, the fifth
+immune until 15 s after the last aura fades; Twin Howl counts (R41). **Cannot-reach:** a failed chase path flags his
+chase target and he evades every hit and taunt; a victim change keeps it until a chase move dispatches or he casts
+Chain Lightning. **Healer priorities:** class dispels outrank every non-emergency heal (Cleanse 51-52, Dispel Magic
+40-41, critical heals 30-37, R44's strike heal 42).
 
 **Gate.** From `e976e0bd8` Thorim's nodes and tick run only while he is `IN_PROGRESS`, but for the between-pulls rows
 (nature resistance, aspect hold, fall rescue, follow-master reset); the per-bot stale reset runs at fight end.
 
 **Rosters.** Tanks: A paladin + DK, B warrior + bear, C paladin + bear (the third tank sits out). Healers: A holy
 paladin, disc, resto shaman, resto druid; B holy paladin, disc, resto shaman, holy priest; C disc, resto shaman, holy
-priest, resto druid (four at 25, user). Every design has an enhancement shaman (Feral Spirit).
+priest, resto druid (four at 25, user; all in the camp). Every design has an enhancement shaman (Feral Spirit).
 
-**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w73 none counted).
+**Pace.** The banner flags a pull with over 10% of its time in snapshot gaps past 350 ms (w58-w76 none counted).
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second on a
-tank grows (1 + 0.15 n)², n +1 every 15 s): a kill needs ~+180-210 s at 0.46-0.54 %/s, wipes run 0.33-0.48, and the
-tanks fall first: first tank death p50 A ~+189 (3 of 10 none), B +160, C +154 (w71 none, +165, +182), the bear
-first in most B/C pulls (~6k/s of his melee held; Survival Instincts and Frenzied Regeneration once each). B's
-healers are at 2-29% mana by +180 s. Then his melee kills the raid. Before the first tank death, w73's 26 hard pulls
-(w71's 29): Lightning Charge 29 (18), Chain Lightning 23 (47), Blizzard 7 (9), Volley 5 (4), Frostbolt 4 (2),
-Thorim melee 3 (2), Frost Nova 2 (1), Dark Rune Champion 1 (3), Unbalancing Strike 1; w73 job 6's 25: Chain
-Lightning 17, Lightning Charge 12, Volley 8, Thorim melee 7, Blizzard 5, Frostbolt 3, Frost Nova 2, Strike 1.
-Normal mode: 0-2 deaths.
+tank grows (1 + 0.15 n)², n +1 every 15 s): a kill needs ~+180-210 s at 0.46-0.54 %/s (his health p50 ~43% at +120
+s, ~27% at +150 in every build since w73), wipes run 0.33-0.48, and the tanks fall first: first tank death p50 w76 A
++167 (3 of 9 none), B +155, C +174 (w73 A ~+188, B ~+162, C +154/+179); over w73-w76's 78 hard pulls his melee made
+51 of 69 first tank deaths, strikes 10, the cone 3, Blizzard 3, Chain Lightning 2. B's healers are at 2-29% mana by
++180 s. Then his melee kills the raid. Before the first tank death, w76's 27 hard pulls: Chain Lightning 20 (camp 12,
+ring 8), Volley 9, Lightning Charge 6 (camp 6), Thorim melee 5, Blizzard 4, Frostbolt 2, Frost Nova 1, Dark Rune
+Champion 1 (w73 job 1's 26: 75, Lightning Charge 29, Chain Lightning 23; job 6's 25: 55). Normal mode: 0-2 deaths.
 
-**Compositions** (build `253ef11e8` with R47: w73 jobs 1 and 6, two pulls per pool). Hard mode in 51 of 60,
-normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch of Dominion to phase 2 past
-~152 s). Hard-mode kills A 8 + 6, B 3 + 1, C 4 + 3 (job 1 + job 6; w71 10, 3, 4 of 10): 80% met by none.
+**Compositions** (build `dae5037c9` with R48 and R49: w76 job 1, one pull per pool). Hard mode in 27 of 30, normal in
+A uld19, B uld26, C uld3. Hard-mode kills A 5, B 1, C 5 (R47's build: job 1 8, 3, 4; job 6 6, 1, 3): 80% met by
+none.
 
-**Open failures, ranked** (w73):
-1. The race: tank attrition under the stack ramp, the bear first in B and C.
-2. Lightning Charge 29 before the first tank death (w69 12, w71 18; job 6 12): camp 26 (21 with him standing, 5 in
-   uld13's +45.9 s cone, failure 4), melee 3. 36 of the 57 shelter walkers the cone hit were slowed (R45; R48 Q1);
-   81 walks with nothing in reach walked their row, 24 hit (R48).
-3. Chain Lightning 23 (w71 47; job 6 17): 18 in 9 casts through a ring slot stepped out of Blizzard; by orb over
-   both jobs, orb 0 10 (camp 5), 2 9, 5 6, 6 5, 1 4, 3 4, 4 2; slot 5's orb 0 steps (R49).
-4. The opening's taunt DR: 12 swap and 6 pickup taunts immune before the first tank death in 7 of job 1's 26 hard
-   pulls (+20-47 s), built by the first swap at +13-19 s (R20 waits for the tank spot), pickups, class taunts and
-   ret, cat or rogue pulling him off the holder; uld13 +40.8 s: three immune, he walked into the camp, the cone
-   killed 5.
+**Open failures, ranked** (w76):
+1. The race: tank attrition under the stack ramp, the bear first in most B and C pulls.
+2. Chain Lightning 20 before the first tank death: ring crossings 13 in 6 casts (walks under the lit orb from another
+   group's jump, R50; a cone-held slot recomposed onto, uld20; opening chains under lust), camp 7 (one through an
+   R48 exit beside slot 1, uld10 +161 s, 4 dead).
+3. Lightning Charge: camp 6 before the first tank death (w73 26 and 10, R48); on the tanks orbs 4 and 5 hit one in 157
+   of 275 casts (12-29k), 10 tank deaths over 78 pulls, 3 of them the first.
+4. The opening's taunt DR: swaps, pickups and class taunts immune before the first tank death, built by the first
+   swap at +13-19 s (R20 waits for the tank spot), pickups and a melee DPS pulling him off the holder (w76 uld6:
+   5 times to +23 s, then held 8.6 yd off the tank spot to +46 s).
 5. Pickups off a non-tank by a revived tank under 50% (no floor).
-6. Late gauntlet: 9 of 60 normal (job 6 5; w71 1 of 30); job 1's lever to Colossus 66.7-77.8 s there, 49.7-71.7
-   in hard pulls, 7 of which reached phase 2 within 7 s of the limit.
+6. Late gauntlet: 3 of 30 normal (w73 9 of 60).
 7. Volley, Blizzard, Frostbolt before the first tank death; Blizzard on the tanks (the user keeps the waiting tank
    there); priest wand shots on a held boss; shared code: self-res into hazards, a healthstone stopping a walk.
 
@@ -100,10 +97,13 @@ normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch
   strike from +85 s (user) — held.
 - R45: bot healers hold magic dispels in phase 2 (`thorim healer dispel hold`) — held; leaves walkers slowed (Q1).
 - R46: a strike swap needs a taker at 50%+ or above the holder — held.
-- R47: the camp chain wait tests the walk the bot takes, cone steps included — held for the chain (47 → 23);
-  waiters' cone hits off a standing boss 7 → 12, watch (job 6: 10 hit, 4 dead, of 330 early waits).
-- R48: with no row or step in reach, the nearest cone exit (`ThorimCampConeStepOrExit`, note `exit`) — pending.
-- R49: the camp chain wait covers orb 0 (`ULDUAR_THORIM_CHAIN_WAIT_ORBS`, user R47 Q1) — pending.
+- R47: the camp chain wait tests the walk the bot takes, cone steps included — held.
+- R48: with no row or step in reach, the nearest cone exit (`ThorimCampConeStepOrExit`, note `exit`) — held (camp
+  cone deaths before the first tank death 26/10 → 6); one exit bridged a chain (uld10).
+- R49: the camp chain wait covers orb 0 (`ULDUAR_THORIM_CHAIN_WAIT_ORBS`, user R47 Q1) — held (41 waits, none hit
+  by the cone; orb 0 camp chain deaths 1, w73 1 + 4).
+- R50: a ring walk under the lit orb from another group's jump waits if it adds a group (`RingJumpGroups`) —
+  pending.
 
 **Tried and rejected:**
 - Balcony runner (user); the waiting tank stepping out of Blizzard (user, R18; R19 found no point out of hop range).
@@ -113,12 +113,12 @@ normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch
 - A body-clearance first pass for the camp cone step (R23 saved 4 of 16 dying cone walkers against 6; R47: a point
   in reach for 12 of 46 slot 5 orb 0 steps).
 - Replayed: the chain wait without a reach guard or with a fixed 1.5 s cap (R26); the ring step on its own side of
-  the bunny's path, a 10 yd ring lookahead (R27); the ring chain wait from another group's jump (R29).
+  the bunny's path, a 10 yd ring lookahead (R27); the ring chain wait from any jump (R29: 7 chains grew; R50 keeps
+  the exemption for walks adding no group).
 - Kicking Sif's Frostbolt (`UNIT_FLAG_NOT_SELECTABLE`, R34); a Blizzard step inside his melee reach (no clear point,
   R34); holding `reach melee` (R35: nothing changed); holding the waiting tank's weapon strikes (R40: lost damage).
-- Replayed (R48): a cone reach letting an expiring slow lapse (118 of 1073 decisions change, 4 hits saved, 2 lost);
-  a chain wait only for walks under 70% of the time left (drops 170 of 331 waits, 10 of 12 cone hits, then unheld past
-  other bodies); a wait released when a slow lands (0.15-1.1 s gained slowed, none of three dead waiters saved).
+- Replayed (R48): a cone reach letting an expiring slow lapse (4 hits saved, 2 lost); a chain wait only for walks
+  under 70% of the time left (unholds walks past other bodies); a wait released when a slow lands (saves none).
 
 **User answers in force:**
 - 2026-11-22: hold the arena group at the drop until Thorim is in combat; off-tank spot (2107.25, −252.65), only the
@@ -130,7 +130,8 @@ normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch
 - Bot tanks spend defensives from their class triggers only.
 - 2026-11-25, orb 0 added 2026-11-29 (R47 Q1): camp walks for orbs 0-2 past another slot's body wait for the chain
   (R26, R49), only if the row or cone step is still in reach after it; ring walks and steps under the lit orb ending
-  in another group's jump wait for the cast (R29; R33 moves the cap to the predicted cast).
+  in another group's jump wait for the cast (R29; R33 moves the cap to the predicted cast; R50 from another group's
+  jump too when the walk adds a group).
 - 2026-11-26 (answered twice): keep 4 healers, no fifth; don't ask again unless something new changes the picture.
 - 2026-11-27: the ring's side slots at anchor ±105°; camp and healers within 16 yd of Sif's landing walk to 16+ yd
   before her Frost Nova, ring melee and tanks stay.
@@ -139,67 +140,76 @@ normal in A uld10; B uld2, uld23, uld26; C uld3, uld9, uld12 twice, uld18 (Touch
   (`thorim.py --summary` decides hard mode).
 - 2026-11-29: healers put the holder first for ~3 s before each strike from the +88 s one on (R44).
 - 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank (B prot paladin, C
-  blood DK) only if the bear still dies first by ~+120 s. Not met on w69-w73 (B +160, C +154): the bear stays.
+  blood DK) only if the bear still dies first by ~+120 s. Not met on w69-w76 (B +155-164, C +154-179): the bear stays.
 
 **Open questions:**
 - R48 Q1 (plan): may healers dispel Sif's slow off a camp walker in a lit cone? See history, Round 48.
 
-## Round 49 (window 73 jobs 1 and 6: build 253ef11e8 with R47; R48 merged, not pulled)
+## Round 50 (window 76 job 1: build dae5037c9 with R48 and R49; window 73 jobs 1 and 6: build 253ef11e8 with R47)
 
-**Data:** `window73-thorim-25n-job1.md` and `window73-thorim-25n-job6.md` (session scratchpad `window73/window73/`;
-job 6 is a second pull per pool on the same build); their 60 traces (epochs 1795953145-1795955045), 51 in hard
-mode, with `--chainwait` and `--chains`; scratch in the session scratchpad `thorim_r49/` (an orb 0 camp walk replay:
-bridge test, reach after the wait, chain hops; chain deaths by orb; job 6 per composition and R47's waits).
+**Data:** `window76-thorim-25n-job1.md` (session scratchpad `window76/window76/`) and `window73-thorim-25n-job1.md`,
+`-job6.md` (`window73/window73/`); their 90 traces (78 hard), read through the reader's `ShelterWalks`, `ChainWaits`,
+`--chains`, `--phase2`, `--takes`; scratch in the session scratchpad `thorim_r50/` (per pull: deaths before the first
+tank death by group, shelter kinds, orb lines, race marks; chain bridges through exits; the cone on the tanks; the
+ring replay). No second job on `dae5037c9` was on disk.
 
-**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 8 + 6, B 3 + 1, C 4 + 3 of 10 + 10 on one build,
-none at 80%. Stuck: R47 picked Chain Lightning, R48 Lightning Charge; this round builds the user's R47 Q1; not stuck.
+**Stop rules:** hard-mode kills A 5, B 1, C 5 of 10, none at 80%. Stuck: R47 picked the camp chain, R48 the camp
+cone, R49 the user's orb 0; this round the ring chain; not stuck.
 
-**R48 verdict:** none, not pulled.
+**Did R48 or R49 cause A's and B's drop and the deaths' rise? Neither.** Before the first tank death the raid lost
+less: 48 deaths in 27 hard pulls (w73 75 in 26, 55 in 25), camp Lightning Charge 6 (26, 10), camp Chain Lightning 12
+(7, 12). The race did not move: his health at +120 / +150 s p50 A 43 / 25%, B 45 / 30, C 44 / 27 (w73 41-45 /
+25-30), the tanks' healed against taken 0.96-0.97 (0.95-0.97). The kills sit inside R47's own spread: its job 6 gave
+A 6 of 9, B 1 of 9, C 3 of 7. The median rose with the wipes (16, w73 job 1 11), every one after the first tank
+death. A's first tank death p50 +167 (+189, +187): uld1 a strike at +108, uld22 the cone on the DK at +136, the rest
+melee.
 
-**Per pull, job 6** (hard unless noted; kill or wipe, deaths, first tank death; job 1's in history, Round 48):
-A: uld1 wipe 31 (+188), uld4 kill 3 (+182), uld7 kill 2 (+187), uld10 normal kill 0, uld13 wipe 31 (+136), uld16
-kill 3 (none), uld19 kill 24 (+188), uld22 wipe 33 (+158), uld25 kill 2 (+167), uld28 kill 0 (none).
-B: uld2 wipe 31 (+156), uld5 wipe 30 (+150), uld8 kill 10 (+167), uld11 wipe 29 (+164), uld14 wipe 31 (+190), uld17
-wipe 30 (+121), uld20 wipe 29 (+186), uld23 normal kill 2, uld26 wipe 30 (+136), uld29 wipe 30 (+171).
-C: uld3 kill 26 (+179), uld6 wipe 32 (+137), uld9 normal kill 0, uld12 normal kill 0, uld15 kill 8 (+181), uld18
-normal kill 0, uld21 kill 9 (+199), uld24 wipe 32 (+120), uld27 wipe 32 (+193), uld30 wipe 32 (+122).
-Deaths (all 30): Thorim melee 378, Chain Lightning 56, Lightning Charge 45, Unbalancing Strike 20, Blizzard 15,
-Volley 15, Frostbolt 12, Frost Nova 5; before the first tank death as in State. R47's orb 1-2 waits there: 330, 111
-guarding a cone step; waiters 1 chain dead, 10 cone hit, 4 dead.
+**R48 verdict: held.** 113 exits (81 before the first tank death: 7 hit, 2 dead); camp row walks hit 3 of 443 (w73
+33 of 603, 27 of 633). Once an exit bridged a chain: uld10 `603_12` +160.9 s orb 1, Uldeaj's exit to (2128.67,
+−266.74) ended 5.4 yd from slot 1's three bodies; slot 1 ×3 → 8.3 yd → Uldeaj → slots 3-4, 4 dead (2 healers), the
+DK dead 4 s later. **R49 verdict: held.** 38 orb 0 lits before the first tank death, 41 waits (34 guarding a cone
+step), none hit by the cone; orb 0 camp chain deaths 1 (w73 1 + 4).
 
-**Change: the user's R47 Q1 (yes, 2026-11-29).** Orb 0's cone covers slot 4 (home (2142.0, −250.5), row 4.9 yd
-south) and slot 5 (home (2131.5, −245.0), row 25.6 yd off at (2113.0, −227.35), so it takes a ~10 yd cone step
-when the row is out of reach). Before the change `ThorimCampChainWait` returned at once for orb 0
-(`ULDUAR_THORIM_CHAIN_WAIT_ORBS = {1, 2}`, `ThorimCamp.cpp:64`, tested at `:188-191`), so those walks ran while the
-chain landed.
+**Per pull** (hard; kill or wipe, deaths, first tank death): A uld1 wipe 33 (+108), uld4 kill 0, uld7 kill 3, uld10
+wipe 32 (+167), uld13 kill 2 (+165), uld16 kill 2 (+192), uld22 wipe 32 (+136), uld25 wipe 32 (+160), uld28 kill 1;
+B uld2 wipe 30 (+119), uld5 wipe 31 (+136), uld8 wipe 31 (+164), uld11 wipe 31 (+155), uld14 wipe 30 (+160), uld17
+kill 20 (+188), uld20 wipe 31 (+72), uld23 wipe 29 (+12), uld29 wipe 29 (+186); C uld6 wipe 32 (+167), uld9 wipe 32
+(+141), uld12 kill 3, uld15 wipe 31 (+173), uld18 kill 6 (+175), uld21 kill 12 (+181), uld24 kill 7 (+183), uld27
+wipe 32 (+117), uld30 kill 6 (+174); normal uld19, uld26, uld3. Deaths (all 30): Thorim melee 384, Lightning Charge
+56, Chain Lightning 43, Strike 27, Blizzard 16, Volley 13, Frostbolt 10.
 
-Evidence (51 hard pulls, before the first tank death): 66 orb 0 lits; Chain Lightning deaths by orb: 0 10 (camp 5),
-2 9, 5 6, 6 5, 1 4, 3 4, 4 2. Orb 0 camp walks: slot 5 62 steps and 61 row walks, slot 4 106 rows and 1 step.
-Replayed (the straight walk within 8 yd of a floor player outside the slot at the lit; set-off at the landing, else
-lit + 1 s; reach 7 yd/s × the strongest slow × the time left of 4.3 s; a row walker may count its nearest point 45°
-off the cone): 52 of 62 slot 5 steps wait (5 more bridge but lose reach), 10 of 61 slot 5 row walks (they step
-after), 18 of 106 slot 4 rows, about 1.6 waits a pull. The chain hit 7 walking slot 5 steppers in 4 casts; in 2,
-home lay off every earlier hop's 8 yd (`603_157` uld2 job 6 +85.9 s, Uldyae at hop 5; `603_176` uld15 job 6
-+40.9 s, Uldjar at hop 4): 4 dead from that hop on. The other 5 were seeds or hops off a slot 5 partner, 0 dead.
-The cone hit none of the 62 slot 5 steps (row walks 13, 5 dead).
+**Failure picked: Chain Lightning before the first tank death (20, the top mechanic there), ring walks under the lit
+orb from another group's jump.** 13 of the 20 crossed ring slots, and two ended B pulls through the tanks. uld23
+`603_24` +11.2 s lit: slot 0 re-solved 256 → 309; its bots, in tank Uldrab's jump after his `reach melee`, walked to
+(2120.54, −261.32), 3.3 yd from slot 1's bodies; slot 1 ×3 → 4.8 yd → slot 0 ×3 → 5.4 yd → tanks, Uldraa dead.
+uld20 `603_20` +71.3 s: slot 1 cone-held (`thorim.ringconehold hold`, solved 213, standing at its old 327), slot 2
+re-solved to 319 walked onto it from the tanks' jump; slot 1 ×3 → slot 2 ×3 → both tanks dead. Cause:
+`ThorimRingChainWait` (`ThorimRing.cpp:690-692` before the fix) let any bot already in another group's jump walk
+(R29's clear-spot rule), even into a group it did not bridge. Over the 78 hard pulls: 97 such walks under a lit orb
+into a new group's jump (86 not waited); chains hit those walkers 14 times, 33 dead from their hop on (13 before the
+first tank death).
 
-**Fix** (Thorim files only): `ULDUAR_THORIM_CHAIN_WAIT_ORBS` = {0, 1, 2}. The wait's tests are unchanged: the walk
-the bot will take (`ThorimCampWalkTarget`), bridging another slot's body, a row or cone step still in reach from the
-set-off; after it R48's step or exit runs. `ThorimCampSetOffMs` (cast breaks) follows the list: slot 4's bridging
-row walk now keeps a cast ending before its wait does; slot 5's row cannot beat the cone from the set-off (25.6 yd
-against ~23), so its cast still breaks at once. Reader `--chainwait` counts orb 0 and adds a line per orb (lit, camp
-chain deaths, waits, waiters hit by the chain and the cone), with tests; boss doc § Shelters and Chain Lightning. 10
-and 25, both modes (orbs light without Sif); a real player is a body the walk is tested against, its own walk
-untouched.
+**Classification:** bug against the user's 2026-11-25 answer (walks ending in another group's jump wait); the
+exemption was R29's own.
 
-**Next window should show** (hard pulls, before the first tank death, `--chainwait`'s orb 0 line): orb 0 waits in
-most pulls (replay ~1.6 a pull), most guarding a cone step; orb 0 camp chain deaths under w73's 5 per 51 pulls;
-orb 0 waiters hit by the cone no more than a few (none of w73's 62 slot 5 steps); R48's exits, if any, after a slow
-lands in the wait.
+**Fix** (Thorim files only): `RingJumpGroups` returns the groups (each slot, the tanks, everyone else) whose floor
+bodies, and for the destination other slots' points, lie within the jump; the wait holds unless every group at the
+destination is already at the spot. Replay (player-only hop model: nearest unhit floor player within 8 yd, 8.9 both
+lusted, 8 targets, 401 of 514 chains before the first tank death reproduced; a new waiter stands where it set off):
+84 new waits over 78 pulls; before the first tank death, in the 25 chains they touch, hits at hop 4+ 27 → 14,
+crossings 11 → 6, tanks at hop 4+ 4 → 2, 4 shrink (uld23's tank, w73 job 6 uld2 +85.9 s's 3 dead), none grow;
+after it hop 4+ 24 → 25, 1 grows. uld20 stays: slot 2's Uldoag already stood in slot 1's jump after `reach melee`.
+10 and 25, both modes; a player counts as a body and a slot member like a bot. Boss doc § "A ring move under the lit
+orb waits for the chain".
 
-**Seen, not picked:** orb 5 (no rows, its cone away from the camp) with 5 camp chain deaths, not traced; 9 of 60
-normal pulls (job 6 5).
+**Next window should show** (hard pulls, before the first tank death): `--ringwait` waits up ~1 a pull, p50 under
+1 s, few waiters hit by the cone; `--chains` ring-crossing chain deaths under w76's 13 in 27 pulls and no tank killed
+through a slot-to-slot chain; R48's camp cone deaths near 6.
+
+**Seen, not picked:** a cone-held ring slot recomposed onto (7 lits in 78 pulls, 2 chains, 9 dead; uld20); the cone
+on the tanks (open failure 3; moving a tank is a plan change; uld22 w76 and w73 job 6's uld13 and uld26 lost their
+first tank to it at +136 s); R48's exit bridge (uld10, once); Volley 9 before the first tank death.
 
 **Questions:** none new; R48 Q1 is still with the user.
 
-**Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).
+**Shared code touched:** none (Thorim ring job and the boss doc).

@@ -4304,3 +4304,63 @@ modelled immune taunts 21 → 14); 4 normal pulls (late corridor); ring Blizzard
 
 **Shared code touched:** none (Thorim camp and stands jobs, the Thorim state and constants, the Thorim reader and
 its test, the boss doc).
+
+## Round 49 (window 73 jobs 1 and 6: build 253ef11e8 with R47; R48 merged, not pulled)
+
+**Data:** `window73-thorim-25n-job1.md` and `window73-thorim-25n-job6.md` (session scratchpad `window73/window73/`;
+job 6 is a second pull per pool on the same build); their 60 traces (epochs 1795953145-1795955045), 51 in hard
+mode, with `--chainwait` and `--chains`; scratch in the session scratchpad `thorim_r49/` (an orb 0 camp walk replay:
+bridge test, reach after the wait, chain hops; chain deaths by orb; job 6 per composition and R47's waits).
+
+**Stop rules:** done rule (user, 2026-11-28): hard-mode kills A 8 + 6, B 3 + 1, C 4 + 3 of 10 + 10 on one build,
+none at 80%. Stuck: R47 picked Chain Lightning, R48 Lightning Charge; this round builds the user's R47 Q1; not stuck.
+
+**R48 verdict:** none, not pulled.
+
+**Per pull, job 6** (hard unless noted; kill or wipe, deaths, first tank death; job 1's in history, Round 48):
+A: uld1 wipe 31 (+188), uld4 kill 3 (+182), uld7 kill 2 (+187), uld10 normal kill 0, uld13 wipe 31 (+136), uld16
+kill 3 (none), uld19 kill 24 (+188), uld22 wipe 33 (+158), uld25 kill 2 (+167), uld28 kill 0 (none).
+B: uld2 wipe 31 (+156), uld5 wipe 30 (+150), uld8 kill 10 (+167), uld11 wipe 29 (+164), uld14 wipe 31 (+190), uld17
+wipe 30 (+121), uld20 wipe 29 (+186), uld23 normal kill 2, uld26 wipe 30 (+136), uld29 wipe 30 (+171).
+C: uld3 kill 26 (+179), uld6 wipe 32 (+137), uld9 normal kill 0, uld12 normal kill 0, uld15 kill 8 (+181), uld18
+normal kill 0, uld21 kill 9 (+199), uld24 wipe 32 (+120), uld27 wipe 32 (+193), uld30 wipe 32 (+122).
+Deaths (all 30): Thorim melee 378, Chain Lightning 56, Lightning Charge 45, Unbalancing Strike 20, Blizzard 15,
+Volley 15, Frostbolt 12, Frost Nova 5; before the first tank death as in State. R47's orb 1-2 waits there: 330, 111
+guarding a cone step; waiters 1 chain dead, 10 cone hit, 4 dead.
+
+**Change: the user's R47 Q1 (yes, 2026-11-29).** Orb 0's cone covers slot 4 (home (2142.0, −250.5), row 4.9 yd
+south) and slot 5 (home (2131.5, −245.0), row 25.6 yd off at (2113.0, −227.35), so it takes a ~10 yd cone step
+when the row is out of reach). Before the change `ThorimCampChainWait` returned at once for orb 0
+(`ULDUAR_THORIM_CHAIN_WAIT_ORBS = {1, 2}`, `ThorimCamp.cpp:64`, tested at `:188-191`), so those walks ran while the
+chain landed.
+
+Evidence (51 hard pulls, before the first tank death): 66 orb 0 lits; Chain Lightning deaths by orb: 0 10 (camp 5),
+2 9, 5 6, 6 5, 1 4, 3 4, 4 2. Orb 0 camp walks: slot 5 62 steps and 61 row walks, slot 4 106 rows and 1 step.
+Replayed (the straight walk within 8 yd of a floor player outside the slot at the lit; set-off at the landing, else
+lit + 1 s; reach 7 yd/s × the strongest slow × the time left of 4.3 s; a row walker may count its nearest point 45°
+off the cone): 52 of 62 slot 5 steps wait (5 more bridge but lose reach), 10 of 61 slot 5 row walks (they step
+after), 18 of 106 slot 4 rows, about 1.6 waits a pull. The chain hit 7 walking slot 5 steppers in 4 casts; in 2,
+home lay off every earlier hop's 8 yd (`603_157` uld2 job 6 +85.9 s, Uldyae at hop 5; `603_176` uld15 job 6
++40.9 s, Uldjar at hop 4): 4 dead from that hop on. The other 5 were seeds or hops off a slot 5 partner, 0 dead.
+The cone hit none of the 62 slot 5 steps (row walks 13, 5 dead).
+
+**Fix** (Thorim files only): `ULDUAR_THORIM_CHAIN_WAIT_ORBS` = {0, 1, 2}. The wait's tests are unchanged: the walk
+the bot will take (`ThorimCampWalkTarget`), bridging another slot's body, a row or cone step still in reach from the
+set-off; after it R48's step or exit runs. `ThorimCampSetOffMs` (cast breaks) follows the list: slot 4's bridging
+row walk now keeps a cast ending before its wait does; slot 5's row cannot beat the cone from the set-off (25.6 yd
+against ~23), so its cast still breaks at once. Reader `--chainwait` counts orb 0 and adds a line per orb (lit, camp
+chain deaths, waits, waiters hit by the chain and the cone), with tests; boss doc § Shelters and Chain Lightning. 10
+and 25, both modes (orbs light without Sif); a real player is a body the walk is tested against, its own walk
+untouched.
+
+**Next window should show** (hard pulls, before the first tank death, `--chainwait`'s orb 0 line): orb 0 waits in
+most pulls (replay ~1.6 a pull), most guarding a cone step; orb 0 camp chain deaths under w73's 5 per 51 pulls;
+orb 0 waiters hit by the cone no more than a few (none of w73's 62 slot 5 steps); R48's exits, if any, after a slow
+lands in the wait.
+
+**Seen, not picked:** orb 5 (no rows, its cone away from the camp) with 5 camp chain deaths, not traced; 9 of 60
+normal pulls (job 6 5).
+
+**Questions:** none new; R48 Q1 is still with the user.
+
+**Shared code touched:** none (Thorim camp job, the Thorim reader and its test, the boss doc).

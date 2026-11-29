@@ -144,15 +144,25 @@ void RingStepChainBodies(Player* bot, Unit* boss, std::vector<HazardCircle>& slo
     }
 }
 
-bool RingSpotInOtherGroupJump(Player* bot, Unit* boss, Position const& spot, bool slotPoints)
+uint8 RingJumpGroupBit(Player* member, bool ringBody, uint8 slot)
+{
+    if (ringBody && slot < ULDUAR_THORIM_MELEE_SLOTS)
+        return static_cast<uint8>(1u << slot);
+
+    return static_cast<uint8>(1u << (PlayerbotAI::IsTank(member) ? ULDUAR_THORIM_MELEE_SLOTS
+                                                                  : ULDUAR_THORIM_MELEE_SLOTS + 1));
+}
+
+uint8 RingJumpGroups(Player* bot, Unit* boss, Position const& spot, bool slotPoints)
 {
     Group* group = bot->GetGroup();
     ThorimEncounterState const* state = ThorimStateOf(bot);
     uint8 ownSlot = 0;
     if (!group || !state || !state->ringLatched || !MeleeSlotOf(bot, ownSlot))
-        return false;
+        return 0;
 
     float const jump = ULDUAR_THORIM_CHAIN_LIGHTNING_JUMP + ULDUAR_THORIM_RING_CHAIN_MARGIN + bot->GetCombatReach();
+    uint8 groups = 0;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -168,10 +178,10 @@ bool RingSpotInOtherGroupJump(Player* bot, Unit* boss, Position const& spot, boo
         float const clearance = jump + member->GetCombatReach();
         if (member->GetExactDist2d(&spot) <= clearance ||
             (slotPoints && ringBody && RingSlotPoint(*state, boss, slot).GetExactDist2d(&spot) <= clearance))
-            return true;
+            groups |= RingJumpGroupBit(member, ringBody, slot);
     }
 
-    return false;
+    return groups;
 }
 
 bool RingSpotBeatsTheDeadband(PlayerbotAI* botAI, Player* bot, Position const& spot)
@@ -687,8 +697,8 @@ bool ThorimRingChainWait(PlayerbotAI* botAI, Player* bot, Position const& destin
         bot->HasAura(SPELL_SIF_BLIZZARD_ZONE_10) || bot->HasAura(SPELL_SIF_BLIZZARD_ZONE_25))
         return ThorimReleaseRingChainHold(bot, hold);
 
-    if (!hold.waiting && (!RingSpotInOtherGroupJump(bot, boss, destination, true) ||
-                          RingSpotInOtherGroupJump(bot, boss, *bot, false)))
+    if (!hold.waiting &&
+        !(RingJumpGroups(bot, boss, destination, true) & ~RingJumpGroups(bot, boss, *bot, false)))
         return false;
 
     Unit* orb = ThorimChargedThunderOrb(botAI, SPELL_THORIM_LIGHTNING_ORB_VISUAL);
