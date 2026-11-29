@@ -193,3 +193,8 @@ user kept 12%).
 **Seen, not picked.** Four never-crossed pulls stalled at 12.1-12.9% (A uld1, 7, 16, C uld3); with Heroism held
 they now get none, the cost the user accepted. Held Guardians the tank left lose ~3%/s as nobody's target, so A's
 pairs under the gap held at 4 a window, none killing two.
+
+**Review.** Borne out in all 59 phase 3s: the first Heroism at +4.5-31.0 s on 16-25 bots (`yogg.lustready`
+`position` / `timeout`), any later one on 1-9. The boss doc's bullet had the healers hasted through the fourth
+beacon (~+183 s), past 40 s from a +118-150 s crossing; it now names the crossing wipes' median first tank death
+(+31 s). The reader's new docstring and `YoggSaronPhase3.cpp`'s unused `Timer.h` went.

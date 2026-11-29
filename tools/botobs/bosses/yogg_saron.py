@@ -4227,7 +4227,6 @@ def ranged_station(crushers: list[tuple[float, float]]) -> tuple[str, tuple[floa
 
 
 def lust_reach(auras: list[dict], when: int, spell: int, roster: set) -> int:
-    """Roster members a lust cast at `when` reached: its aura applied on them up to a second later."""
     return len({rec.get("d") for rec in auras
                 if rec.get("sp") == spell and not rec.get("r") and rec.get("d") in roster
                 and 0 <= rec["t"] - when <= LUST_AURA_LAG_MS})

@@ -2052,13 +2052,13 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   summon time.
 - **`yogg-saron phase 3 lust`** (`ACTION_RAID + 2`) **casts once Yogg is under 12%, by the user's
   choice** (`YoggSaronPhase3UnderBurnLine`, the ranged burn's line), so its 40 s land with every ranged on
-  Yogg and the healers hasted through the fourth beacon; a pull that never crosses gets none. Cast at
-  +4-31 s, once 80% of the raid stood at its station, it ran out ~80 s before the crossing, with the ranged
-  on tentacles and Guardians. Not while Sated or Exhausted, nor with Heroism or Bloodlust already up
-  (`yogg.lust`, `yogg.lustready` `burn`). The stock path (`ShamanBoostTrigger`, the burst hold) wants a
-  boss target: Yogg alone at phase 3's start, then 40-54 s in or never once shamans turn to the adds, so
-  `UlduarBurstWindowMultiplier`'s Yogg branch holds lust the whole fight and the node owns it, casting by
-  `CastSpell` under its own name.
+  Yogg and the healers hasted past the crossing wipes' median first tank death (+31 s); a pull that never
+  crosses gets none. Cast at +4-31 s, once 80% of the raid stood at its station, it ran out ~80 s before
+  the crossing, with the ranged on tentacles and Guardians. Not while Sated or Exhausted, nor with Heroism
+  or Bloodlust already up (`yogg.lust`, `yogg.lustready` `burn`). The stock path (`ShamanBoostTrigger`,
+  the burst hold) wants a boss target: Yogg alone at phase 3's start, then 40-54 s in or never once shamans
+  turn to the adds, so `UlduarBurstWindowMultiplier`'s Yogg branch holds lust the whole fight and the node
+  owns it, casting by `CastSpell` under its own name.
   The same branch lets phase 2 burst go only while the bot's `current target` is the Brain: one spent on a
   tentacle or illusion add is down for the next portal. `--brain`'s `phase 2 burst` counts casts below and
   on the platform.

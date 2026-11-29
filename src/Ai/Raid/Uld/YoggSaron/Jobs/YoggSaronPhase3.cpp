@@ -49,7 +49,6 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ThreatManager.h"
-#include "Timer.h"
 #include "UldEncounterGate.h"
 #include "UldHardMode.h"
 #include "Unit.h"
