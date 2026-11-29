@@ -29,6 +29,8 @@ struct YoggSaronHandover
 
 YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI);
 
+bool YoggSaronCloudsCanWake(PlayerbotAI* botAI);
+
 void YoggSaronTickHandover(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 bool YoggSaronPhase1GuardianPreferred(Unit* candidate, Unit* incumbent);

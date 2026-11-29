@@ -218,7 +218,8 @@ bool YoggSaronPhase1SpacingTrigger::IsActive()
     if (!YoggSaronInPhase1(botAI))
         return false;
 
-    bool hazardNear = bot->FindNearestCreature(NPC_OMINOUS_CLOUD, ULDUAR_YOGG_SARON_CLOUD_AVOID_RADIUS, true);
+    bool hazardNear = YoggSaronCloudsCanWake(botAI) &&
+                      bot->FindNearestCreature(NPC_OMINOUS_CLOUD, ULDUAR_YOGG_SARON_CLOUD_AVOID_RADIUS, true);
 
     char const* reason = hazardNear ? "cloud" : nullptr;
 

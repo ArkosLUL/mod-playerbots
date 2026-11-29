@@ -405,7 +405,8 @@ leave one beats standing in it, crossing a cloud costs a Guardian. Each cloud en
 it is and `ULDUAR_YOGG_SARON_CLOUD_LEAD_MS` (6 s) ahead along its orbit; without the lead, destinations
 were no further from clouds than standing still. The lead has to outlast a crossing, ~5.7 s of a cloud
 over a standing bot, and is projected along the cloud's own orientation at its run speed, since
-[a walking unit faces its path](../../engine/pitfalls.md#arc-and-geometry-defaults).
+[a walking unit faces its path](../../engine/pitfalls.md#arc-and-geometry-defaults). All three, and the walk
+guard's cloud hold below, stand down for [the handover](#the-handover), where no touch can summon.
 
 **Nothing may jump in this room.** Blink, Disengage and the gap-closers land a bot somewhere nobody
 picked, here a ring: 13 of 20 phase 1 casts in one pull left the bot with more orbits in reach than
@@ -1097,6 +1098,15 @@ the anchor is outside the ring, so a radius test would release a bot on arrival.
 ring**: "no barrier" ends the tick it lands, and melee released there walked straight back under the
 knock back, so `ULDUAR_YOGG_SARON_HANDOVER_HOLD_MS` (6 s) keeps `clearing` true past it and the movement
 guard keeps `reach melee` off for the same window.
+
+**No cloud is a hazard once Sara is down.** A touch summons 10 s later (63031), and her transformation
+strips every cloud's auras at +4 s and despawns the clouds at +9 s (`_p2TalkTimer`; last cloud sample
+8.8-9.1 s in), so nothing touched in the handover can arrive. While `YoggSaronCloudsCanWake` is false
+(`YoggSaronHandoverState(botAI).active`) the spacing trigger cites no cloud, its action collects none as a
+hazard or route block, and the walk guard's cloud-crossing hold is off. Before, the anchor's orbit 2 cloud
+stepped the front line back to the middle with its Guardians, past the healers, whose nova and cloud dodges
+then cut the heals the melee needed after Sara's nova: pulls with such a step held 18 of the 20 melee deaths
+at the next nova.
 
 **Guardian control's walk stands down for the window and keeps taunting.** It walks the tank back to the
 middle from outside 2.8 yd, and with both walks `MOVEMENT_FORCED` each cleared the other's hold and the
@@ -2350,6 +2360,12 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   before the open and names the walks accepted in between, counts body detour walks under `holding`,
   and lists bots the open's rebuild sent from within 8 yd of their spot to a farther one, by a snapshot up to
   0.3 s old (a Constrictor's Lunge at the open reads as a near bot moved).
+- `--phases`' handover block: `front line stepped back to the middle` counts tanks and melee with an
+  accepted `yogg-saron phase 1 spacing action` move ending within 6.5 yd of the middle, beside the healers'
+  `yogg.p1dodge` reasons, from Yogg's first sample to the Brain's; `the nova after Sara's` pairs the 65719
+  cast within 1.5 s before Yogg's first sample with the next, and gives the melee's bars off the next's
+  65209 rows (`hp` is before the hit), the melee dead within 0.3 s of it (the cast lands ~70 ms after the
+  damage) and healers' effective healing on melee between.
 - Induce Madness leaves no damage or aura row, so the Insane aura is its only record and `SANITY_COSTS`
   leaves it out.
 - A heal row carries no room: `--brain`'s `heals in a hold` places the healer and the held bot by their

@@ -244,8 +244,9 @@ bool YoggSaronPhase1SpacingAction::Collect(HazardSet& set)
     clouds.clear();
 
     std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, NPC_OMINOUS_CLOUD,
-                                        SearchRadius() + ULDUAR_YOGG_SARON_CLOUD_AVOID_RADIUS);
+    if (YoggSaronCloudsCanWake(botAI))
+        bot->GetCreatureListWithEntryInGrid(found, NPC_OMINOUS_CLOUD,
+                                            SearchRadius() + ULDUAR_YOGG_SARON_CLOUD_AVOID_RADIUS);
     for (Creature* cloud : found)
     {
         if (!cloud->IsAlive())
