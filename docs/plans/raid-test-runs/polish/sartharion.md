@@ -39,8 +39,8 @@ his breath and cleave walk down the raid line (`--loose`). Sartharion was at 63-
 **Fixes in place:**
 
 - r1 portal walks go onto the portal (`MoveTo(portal, 0)`), enter and exit. Verdict pending.
-- r1 shifted bots skip the opener (`OsOpenerHoldMultiplier`, both opener triggers): `os.opener`
-  churn. Verdict pending.
+- r1 shifted bots skip the opener (`OsOpenerHoldMultiplier`, both opener triggers, OS `RaidWide`
+  so the solo drakes too): `os.opener` churn. Verdict pending.
 
 **Tried and rejected:** none yet.
 
@@ -76,14 +76,14 @@ in C. Shadron took 60 s for his last 10-20% in C while the ranged sat shifted; B
 under 70%.
 
 Root cause, `SartharionActions.cpp:442-458` (before): `MoveTo(portal, GetInteractionDistance() -
-1)`. `MoveTo(WorldObject*)` measures `GetDistance`, edge to edge (bot 1.5 + GO 0.39), so the walk
-stopped 6.39 yd from the centre; `IsAtInteractDistance` tests display 1327's rotated box plus 5.5
-yd. Every stuck `r:"there"` move (544 exit, 38 entry) sat at 6.8 or 7.2 yd, bearing 40-110 for the
-exit and 140-160 for the entry, while most successful uses ran 5.4-6.8 yd (snapshot lag spreads the
-rest). Obsbag (A) entered from 5.85 yd at 1:31, walked 0.55 yd outward at 1:43 for the exit, then
-stood at (3248.9, 536.9) shifted to 2:45.9, 100% to 22%.
+1)`. `MoveTo(WorldObject*)` measures `GetDistance`, edge to edge (bot 1.5 + GO 0.78, 0.389 times
+template size 2), so the walk stopped 6.78 yd from the centre; `IsAtInteractDistance` tests display
+1327's rotated box plus 5.5 yd. Every stuck `r:"there"` move (544 exit, 38 entry) sat at 6.8 or 7.2
+yd, bearing 40-110 for the exit and 130-160 for the entry, while most successful uses ran 5.4-6.8
+yd (snapshot lag spreads the rest). Obsbag (A) entered from 5.85 yd at 1:31, walked 0.55 yd outward
+at 1:43 for the exit, then stood at (3248.9, 536.9) shifted to 2:45.9, 100% to 22%.
 
-**Fix:** both portal actions walk onto the portal: `MoveTo(portal, 0.0f, MOVEMENT_COMBAT)` ends 1.9
+**Fix:** both portal actions walk onto the portal: `MoveTo(portal, 0.0f, MOVEMENT_COMBAT)` ends 2.3
 yd from its centre, inside the box on any bearing. The wave check on the portal's Y is unchanged.
 
 **Second, independent: `os.opener` churn** (467 flips in A, 795 in C, 85 in B). `RaidOpener.cpp`
@@ -91,8 +91,8 @@ yd from its centre, inside the box on any bearing. The wave check on the portal'
 no Sartharion and empties it, and the next platform read re-engages him (`engagedMs = now`), holding
 DPS 2 s more. Free-to-hold flips run exactly inside the shifted spans: A 90.8-166.9 s against shifts
 90.5-165.9, B 95.2-119.2 against 94.4-118.9, C 94.5-191.2 against 94.5-189.7. Fix in OS
-`RaidWide`, shared code untouched: `OsOpenerHoldMultiplier` returns 1 for a shifted bot, and both
-opener triggers refuse one.
+`RaidWide`, which the three solo drake fights run too, core `RaidOpener` untouched:
+`OsOpenerHoldMultiplier` returns 1 for a shifted bot, and both opener triggers refuse one.
 
 **Reader:** `--portal` (realm visits from 57620 spans, exit waits, entry walks that never got in)
 and `--loose` (stretches Sartharion's snapshot target was not a tank, with the tank death before),

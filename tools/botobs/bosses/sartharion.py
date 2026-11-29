@@ -88,8 +88,6 @@ def drag_steps(trace: Trace) -> list[tuple[int, str]]:
 
 
 def realm_visits(trace: Trace) -> dict[int, list[dict]]:
-    """Per bot, each Twilight Shift span as `in`, `out` and `exit`, its first walk to the exit portal.
-    A bot still shifted at the end closes there."""
     visits: dict[int, list[dict]] = collections.defaultdict(list)
     open_visits: dict[int, dict] = {}
     for rec in trace.records:
@@ -119,8 +117,6 @@ def exit_wait(visit: dict) -> int:
 
 
 def entry_walks(trace: Trace) -> list[tuple[int, int, int | None]]:
-    """(guid, first walk to the entry portal, shift) per try; the shift is None when the bot never got
-    in before its realm call turned or the pull ended."""
     walks: list[tuple[int, int, int | None]] = []
     pending: dict[int, int] = {}
     shifted: set[int] = set()
@@ -147,8 +143,6 @@ def sartharion_guid(trace: Trace) -> int | None:
 
 
 def loose_spans(trace: Trace) -> list[tuple[int, int, list[int]]]:
-    """(from, to, victims) per stretch of at least LOOSE_MIN_MS with Sartharion's snapshot target not a
-    tank, victims in the order he took them. A snapshot without his row leaves the stretch open."""
     boss = sartharion_guid(trace)
     if boss is None:
         return []

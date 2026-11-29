@@ -298,10 +298,11 @@ portal this way.
   target: a bot on a hazard's centre needs the whole radius (Razorscale's Devouring Flame).
 
 - **`MoveTo(object, distance)` stops `distance` past both objects' sizes** (`GetDistance`, edge to
-  edge: 1.5 for a player, 0.39 for a gameobject), while `GameObject::IsAtInteractDistance` tests the
-  display's rotated box grown by `GetInteractionDistance()`. A walk to that distance minus 1 lands
-  on the box's edge on some bearings, where `MoveTo` answers "there" and the use test fails for
-  good: Sartharion's portal squad stood 83 s at the exit. Walk onto the object (`distance` 0).
+  edge: 1.5 for a player, 0.389 times its template `size` for a gameobject, 0.78 for OS's portals),
+  while `GameObject::IsAtInteractDistance` tests the display's rotated box grown by
+  `GetInteractionDistance()`. A walk to that distance minus 1 lands on the box's edge on some
+  bearings, where `MoveTo` answers "there" and the use test fails for good: Sartharion's portal
+  squad stood 83 s at the exit. Walk onto the object (`distance` 0).
 
 - **A movement lock refuses anything not *strictly* above it.** `MovementAction::IsWaitingForLastMove`
   compares priorities with `>`, so a move in flight refuses the next move of the *same* priority until
