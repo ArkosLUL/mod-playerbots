@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "AnubarakBurrowers.h"
 #include "AnubarakCommon.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
+#include "AnubarakTanks.h"
 #include "AnubarakThreat.h"
 #include "Creature.h"
 #include "Player.h"
@@ -298,8 +300,11 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     Creature* const focus[2] = {FocusOf(bot, *state, 0), FocusOf(bot, *state, 1)};
     int8 const side = DpsSideOf(bot, *state);
     bool const melee = PlayerbotAI::IsMelee(bot);
-    Creature* own = side >= 0 ? focus[side] : (focus[0] ? focus[0] : focus[1]);
-    Creature* other = side >= 0 ? focus[1 - side] : nullptr;
+    bool const swarm = state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
+    int8 const weaker = swarm && !melee ? AnubarakWeakerSide(bot, *state) : -1;
+    int8 const first = weaker >= 0 ? weaker : side;
+    Creature* own = first >= 0 ? focus[first] : (focus[0] ? focus[0] : focus[1]);
+    Creature* other = first >= 0 ? focus[1 - first] : nullptr;
     if (own && melee && !MeleeReachesBurrower(bot, *state, own))
         own = nullptr;
 
@@ -310,6 +315,14 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     bool const otherCapped = other && !melee && AnubarakBurrowerThreatCapped(bot, other);
     if (otherCapped)
         other = nullptr;
+
+    char const* ownBranch = "burrower";
+    if (weaker >= 0)
+    {
+        ownBranch = own ? "weak" : "strong";
+        if (!own)
+            std::swap(own, other);
+    }
 
     if (Unit* skull = GetToCHumanSkull(botAI, &IsAnubarakSkullTarget))
         return NoteDpsPick(bot, skull, "skull");
@@ -337,7 +350,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         if (Creature* him = GetAnubarak(bot); him && !him->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
             return NoteDpsPick(bot, him, "push");
 
-    bool const swarmMelee = melee && state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
+    bool const swarmMelee = melee && swarm;
     if (own && swarmMelee)
         if (Creature* him = GetAnubarak(bot); him && SwarmBerserkBehind(*state, him, getMSTime()))
         {
@@ -346,7 +359,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         }
 
     if (own)
-        return NoteDpsPick(bot, own, "burrower");
+        return NoteDpsPick(bot, own, ownBranch);
 
     bool const surfaced = state->phaseValue == AnubarakPhase::Surface || state->phaseValue == AnubarakPhase::Swarm;
     if (surfaced)
