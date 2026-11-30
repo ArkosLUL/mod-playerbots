@@ -175,7 +175,7 @@ out, it is a question. Window 101, without it, reads +47 s and 3.2%.
 | Cover from 13% (47, 84, 56%) | 47 | 76 | 68 | under 25, 70, 32: no |
 
 B's fewer losses before 13% are its fewer bodies (7, 23 in 101): with nobody dead 2 of 15 against 2 of 12, all designs 4 of
-54 against 7 of 84. Pulls with 3+ danger presses: 5 of 17 killed, with none 17 of 19. Own buttons only would not help: 13
+54 against 7 of 84. Pulls with 3+ danger presses: 5 of 17 killed, with none 17 of 19. Own buttons only would not help: 14
 of the 18 had one spent. C paid: 12 of 17 clean pulls killed against 12 of 13. No question.
 
 **Built** (Yogg-only; 10 and 25; any Keepers; the same with a player, who only counts as a raider to rez or a tank to
