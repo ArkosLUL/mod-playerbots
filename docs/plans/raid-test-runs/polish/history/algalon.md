@@ -2864,3 +2864,63 @@ the tanks heal whoever is under the line, healers first, then lowest health, 10 
 seconds on the leftover.
 
 **Not picked.** Barrage (no bug; kite hole supply), swap tank melee bursts, Berserk and the stuck star families.
+
+## Round 43 (2026-11-30, window 88: build d4ef8aa94 (r41); builds Q15 (a))
+
+**Data.** `window88-algalon.md` (30 of 30 valid, one pull per pool) and its 30 traces; `--healerblast` on uld13,
+`--topoff` (new) and scratch passes on all 30: raid healers' casts, heals and cut casts in the healer-first windows,
+the raid under the line each snapshot there with its deficits and crowding, healer mana every 30 s. No build newer
+than r41 has a pull on file (window 90 runs r42).
+
+**Deaths.** As r42: 353, 225 after Berserk in 13 pulls; before it star explosions 54, Barrage 28, on tank 16, loose
+12, Smash 5, DoT 4, Dark Matter 4.
+
+**Stop rules.** Not polished: kills A 8, B 7, C 7 of 10. Berserk, under-star cast and after-hit explosions and
+drained-raid kills stuck (State); Q15 (a) is the user's plan change on the last.
+
+**Verdict on round 42:** none, not yet run here.
+
+**Picked: Q15 (a)** (failure 2). `--topoff`, w88, phase 1 explosions outside a cast (bots outside the pair under the
+line at the window's open -> at the hit):
+
+| star | count | under, open -> hit | dead | window, median |
+|---|---|---|---|---|
+| `deadline` | 33 | 4.2 -> 2.4 | 10 | 4.2 s |
+| chewed | 27 | 6.0 -> 4.6 | 9 | 4.9 s |
+| `leftover` | 26 | 5.0 -> 2.6 | 9 | 3.1 s |
+| `urgent` | 24 | 4.2 -> 2.0 | 1 | 1.7 s |
+| `pair` | 4 | 8.8 -> 3.5 | 1 | 5.4 s |
+| `open` | 4 | 2.8 -> 0 | 0 | 4.4 s |
+| under-star `late` / under | 21 / 19 | 0.9 -> 2.3 / 0.9 -> 0.8 | 12 / 0 | 0.4 s |
+
+Paced ones without the leftover (`deadline`, chewed, `urgent`, `pair`, `open`): 92, 4.9 -> 2.9 under, 21 dead, 73
+with someone under. The windows are 247, 591 s, 6.5% of phase 1. What the raid healers (shaman, druid or holy
+priest) did in them: 10.3 k/s effective, 43% on someone under the line (4.4 k/s; 57% outside them), 35% on the pair,
+22% on someone over it; Q13's node picked a healer in 233 of 1179 healer-seconds, since a healer is under the line
+half the time but someone is 90% of it. Deficits are small (median 2.7 k, 75% 5.9 k, 90% 10.6 k) and 96% of those
+under are within 38 yd of a raid healer, so one heal each is mostly enough. And 77 of 228 single heals cast off the
+pair in the windows (Lesser Healing Wave, Flash Heal, Nourish; tank healers' included, the raid healers' own are 138
+with 51 cut) were cut because another heal filled the target (`PlayerbotAI.cpp:401`), 4 for any other cause: every
+healer picks the same lowest one. Tank healers still don't count heals in flight.
+
+**Change** (`AlgalonHealing.cpp`, `AlgalonHealing.h`, `AlgalonCommon.h`). `RaidUnderLine` (`AlgalonHealing.cpp:143`)
+replaces `HealerUnderLine` for the healers not on the tanks: while `algalon.healerfirst` names a star, the lowest
+healer under the line in reach, else the lowest raid member under it (humans too, never one in Spirit of
+Redemption); a swap tank under 50% still goes first. A heal another member is casting counts 6 k on its target
+(`HealsInFlight`, `ULDUAR_ALGALON_HEAL_IN_FLIGHT`), so two healers split. With 2 or more under within 12 yd of a
+non-healer pick Circle of Healing, Wild Growth or (after Riptide) Chain Heal comes first, the class's own best heal in
+the windows (Chain Heal 3.1 of the 10.3 k/s); the lowest bot has company within 12 yd 48% of that time. A non-healer
+gets no Power Word: Shield, which leaves it under the line. Same node (`ACTION_RAID + 9`), same window, tank healers
+and the off swap tank's taunts unchanged; 10 and 25 alike, no player branch. `algalon.healerheal` gains
+`raid <guid>`. Reader: `--topoff` (`topoff_rows`, `topoff_healing`, `topoff_picks`; test `TopOffs`). Docs:
+`docs/raids/ulduar/algalon.md` (Healers, The trace, reader list). No shared code.
+
+**Next window should show** (`--topoff`; r42 moves only the `leftover` row and w90 has it without r43): `deadline`,
+chewed, `urgent`, `pair` and `open` together well under 2.9 under at the hit from a like 4.9 at the open, and well
+under 21 dead in 92; raid healers' healing under the line inside the windows well over 4.4 k/s (43%) with the total
+no lower than 10.3 k/s; picks `raid` about 40% of their window time. The `leftover` row and time in `raidhp` are
+r42's. Watch swap tank deaths in P1 (16 on tank before Berserk) and healer explosion deaths (Q13's pick now skips
+a healer another heal already lifts).
+
+**Not picked.** `raidhp` itself: the hold waits for the same bots, but Q15 covers only the 6 s before a death. Raid
+healer mana (a lead now). Barrage, melee bursts, Berserk and the stuck star families (State).
