@@ -234,7 +234,9 @@ ranged join the star team for it (below).
   meteor at cast − 22, it leaves the pair kill cast − 11 .. − 3. With anyone under the explosion's line it waits
   (`raidhp`) while a start 2 s later still finishes clear: opened at the rise, 3.6 s after the cast − 47.6 meteor
   put 12-19 under, it went off at cast − 32.6 .. − 38.1 with 1-9 still under (falling ~1 a second), 12 dead
-  within 5 s in 9 of 30 pulls (window 88).
+  within 5 s in 9 of 30 pulls (window 88). Opened, it is never dropped for a meteor: at that last slot its forecast
+  (2 s start, 5.5 %/s) slid onto the blackout while the team turned, and dropped for its drain 0.5 s later it went
+  off at cast − 3.7 .. − 12.8 in 3 of 59 pulls, all wipes (window 90; real kills took a median 5.6 s).
 - **Shelter**: with no hole at all, the pair star, else the star nearest the hold spot, is paced dead before
   the cast; `urgent` takes it.
 - Pacing and `urgent` ignore under-stars (`urgent` takes one only when nothing else is left).
@@ -328,7 +330,8 @@ or it counted one meteor six times (three impacts, two marker creatures each) an
   3.8 s), as one did into an impact and one 1.5 s into a cast, then drains; one barely hit only drains (one
   dropped at 9% lost 1.4 %/s and went off 0.4 s before three meteors, 4 dead). So a kill is dropped only if the
   star would die clear anywhere from that carry to the drain alone, or sooner than the kill lands; for a kill
-  landing on another explosion or Big Bang, meteors in that span don't count. Without the carry a kill under
+  landing on another explosion or Big Bang, meteors in that span don't count, and a `leftover` landing only on a
+  meteor isn't dropped (Pair star). Without the carry a kill under
   5 %/s never dropped: two landed 1.8 and 3.0 s from another star's drain death at Big Bang's cast, 10-11 dead
   each. Its log is kept: a flat 5 %/s made a star never hit look due, and the team was sent back to it 4 times
   in 2 s. A kill `urgent` took before a Big Bang hit drops if it would land in the **Aftermath** (below; one at
@@ -551,6 +554,12 @@ it hides like any chased bot.
 The Worm Holes are the Big Bang shelter. Unleashed Dark Matter picks a random player; the handler
 taunts the loose one hurting the most fragile victim first, everyone else is kept on Algalon, and AoE
 is free with no stars left. With no bot handler, Dark Matter is left to whoever it chases.
+
+**Berserk** (47008, P1 + 360 s): he kills a tank, Big Bang 4's cast at + 361.5 holds him until + 372.6, its hit
+kills the soaker through Dispersion, then one raid member dies every 0.5-1.2 s. A tank button doesn't outlast a
+swing (88-273 k on tanks, up to 1 M on the rest). He obeys taunt diminishing returns (3, 1.95, 1.27, 0.82 s, then
+none, reset 15 s after the last), and `ShouldBeSuppressed` exempts whoever is taunting, so only that long does he
+stay on a bubbled paladin.
 
 ## Cosmic Smash
 
@@ -941,7 +950,7 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   the latch; the nearest hole to the tank slot, each tank's nearest hole and hit; then casts and tank hits by
   that hole's band (35 yd, 43 yd, beyond), and pair stars dead before their cast with the rest's windows summed.
   At Big Bang 2 also wave 3's rise and each star from before Big Bang 1 still up then (health, death, other
-  causes' deaths in the next 5 s, window time).
+  causes' deaths in the next 5 s, how often the team went on it, window time).
 - `--caughtout`, per cast: each hole gone inside it with bots still bound for it (`algalon.shelter`, unphased
   then and at the hit): the closer (victim of a constellation gone with it within 12 yd) and when it phased,
   each bot's hide state, yards, hit and death; each swap tank or handler on `noshelter` before the last 2 s,
@@ -974,6 +983,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--topoff`: phase 1 star explosions outside a cast by what sent the star off, with the raid outside the pair under
   the line at the healer-first window's open and at the hit, and the deaths; the raid healers' healing a second
   under the line, over it and on the pair inside and outside the windows, and their picks inside.
+- `--berserk`: his health and the damage dealers up at Berserk, at the cast after it and as he moves again; the
+  lowest after, what was short of the yield and the seconds of the raid's earlier pace that takes; the paladins up
+  with Divine Shield ready and no Forbearance as he moves again; the taunts.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys
