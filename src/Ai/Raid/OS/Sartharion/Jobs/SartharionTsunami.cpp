@@ -12,6 +12,7 @@
 #include "GroupReference.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
@@ -39,6 +40,7 @@ constexpr uint32 TSUNAMI_REARM_MS = 15000;
 constexpr uint32 TSUNAMI_FIRST_MS = 20000;
 constexpr uint32 TSUNAMI_PERIOD_MS = 25000;
 constexpr uint32 TSUNAMI_LATE_MS = 3000;
+constexpr int32 LEAP_WAVE_LEAD_MS = 3000;
 
 constexpr std::size_t TANK_GAP_HEALERS = 2;
 constexpr std::array<float, 3> TANK_GAP_YS = {508.0f, 512.0f, 504.0f};
@@ -170,6 +172,13 @@ TsunamiWave ComputeTsunamiWave(Player* bot)
     }
 
     return TsunamiWave::None;
+}
+
+float MeleeLeftHoldY(Player* bot)
+{
+    bool const nearRaid = bot->GetPositionY() > (TANK_CORRIDOR_LEFT_Y + RAID_CORRIDOR_LEFT_Y) / 2.0f;
+    return nearRaid && DrakesGone(bot) && ClassifyTsunamiWave(bot) == TsunamiWave::Left ? RAID_CORRIDOR_LEFT_Y
+                                                                                       : TANK_CORRIDOR_LEFT_Y;
 }
 
 bool LoneOffTankHealer(Player* bot) { return PlayerbotAI::IsHeal(bot) && LoneOffTankRaid(bot); }
@@ -355,6 +364,16 @@ TsunamiForecast TsunamiForecastFor(Player* bot)
     return forecast;
 }
 
+bool LeapHeldByWave(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (!DrakesGone(bot))
+        return false;
+
+    TsunamiForecast const forecast = TsunamiForecastFor(bot);
+    return forecast.side != TsunamiWave::None || forecast.dueMs <= LEAP_WAVE_LEAD_MS;
+}
+
 void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced)
 {
     std::list<Creature*> tsunamis;
@@ -411,7 +430,8 @@ CorridorGroup CorridorGroupFor(Player* bot)
     if (PlayerbotAI::IsMainTank(bot))
         return CorridorGroup::Tank;
 
-    return bot->GetVictim() == boss ? CorridorGroup::Melee : CorridorGroup::Raid;
+    bool const onBoss = bot->GetVictim() == boss || (DrakesGone(bot) && IsRaidDpsBot(bot));
+    return onBoss ? CorridorGroup::Melee : CorridorGroup::Raid;
 }
 
 float SafeCorridorY(Player* bot)
@@ -423,7 +443,7 @@ float SafeCorridorY(Player* bot)
     TankGap const gap = TankGapFor(bot);
 
     if (group == CorridorGroup::Melee)
-        y = wave == TsunamiWave::Right ? RAID_CORRIDOR_RIGHT_Y : TANK_CORRIDOR_LEFT_Y;
+        y = wave == TsunamiWave::Right ? RAID_CORRIDOR_RIGHT_Y : MeleeLeftHoldY(bot);
     else if (group == CorridorGroup::Tank)
         y = wave == TsunamiWave::Right ? TANK_CORRIDOR_RIGHT_Y : TANK_CORRIDOR_LEFT_Y;
     else if (gap.taken)

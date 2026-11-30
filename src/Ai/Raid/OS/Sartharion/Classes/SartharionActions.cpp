@@ -17,6 +17,7 @@
 #include "Random.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
+#include "SartharionFlank.h"
 #include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
@@ -154,41 +155,11 @@ bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
 
 bool SartharionFlankAction::Execute(Event /*event*/)
 {
-    Unit* boss = GetSartharion(bot);
-    if (!boss)
+    Position stand;
+    if (!SartharionFlankStand(bot, stand))
         return false;
 
-    float const reach = std::max(bot->GetMeleeRange(boss) - FLANK_STAND_BACK, 1.0f);
-
-    float const bearing = boss->GetOrientation() + static_cast<float>(M_PI) / 2.0f;
-    std::pair<float, float> north = {boss->GetPositionX() + reach * std::cos(bearing),
-                                     boss->GetPositionY() + reach * std::sin(bearing)};
-    std::pair<float, float> south = {2.0f * boss->GetPositionX() - north.first,
-                                     2.0f * boss->GetPositionY() - north.second};
-
-    if (south.second > north.second)
-        std::swap(north, south);
-
-    TsunamiWave const wave = ClassifyTsunamiWave(bot);
-
-    for (auto const& flank : {north, south})
-    {
-        float x = flank.first;
-        float y = flank.second;
-
-        if (!WaveClearsY(y, wave))
-            y = SafeCorridorY(bot);
-
-        ClampDestination(x, y);
-
-        Position const candidate(x, y, bot->GetPositionZ(), 0.0f);
-        if (InSartharionCone(boss, candidate))
-            continue;
-
-        return MoveToClamped(x, y, CORRIDOR_ARRIVAL_TOLERANCE);
-    }
-
-    return false;
+    return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), CORRIDOR_ARRIVAL_TOLERANCE);
 }
 
 bool SartharionDrakeRearAction::Execute(Event /*event*/)

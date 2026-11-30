@@ -46,6 +46,12 @@ bool LoneOffTankRaid(Player* bot)
     return state && state->loneOffTank;
 }
 
+bool DrakesGone(Player* bot)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    return state && state->drakesGone;
+}
+
 void SartharionNoteDragStarted(Player* bot, uint32 startedMs)
 {
     if (bot)

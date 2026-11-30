@@ -13,6 +13,7 @@
 #include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "RaidDirectTargeting.h"
 #include "RaidObs.h"
@@ -115,13 +116,26 @@ Unit* PlatformDealerAdd(Player* bot)
     return pick;
 }
 
+Unit* TargetWithDrakesGone(Player* bot)
+{
+    Unit* boss = DrakesGone(bot) ? GetSartharion(bot) : nullptr;
+    if (!boss || !PlayerbotAI::IsRanged(bot))
+        return boss;
+
+    Unit* blaze = FindUnitByEntries(bot, {NpcId::LavaBlaze}, ROOM_SEARCH_RADIUS);
+    return blaze && bot->IsWithinCombatRange(blaze, GET_PLAYERBOT_AI(bot)->GetRange("spell")) ? blaze : boss;
+}
+
 Unit* SearchPriorityTarget(Player* bot)
 {
     if (Unit* realm = LoneOffTankRaid(bot) ? NearestDeathInRealm(bot) : FirstOfTiers(bot, REALM_PRIORITY))
         return realm;
 
-    Unit* add = PlatformDealerAdd(bot);
-    return add ? add : FirstOfTiers(bot, PLATFORM_PRIORITY);
+    if (Unit* add = PlatformDealerAdd(bot))
+        return add;
+
+    Unit* target = TargetWithDrakesGone(bot);
+    return target ? target : FirstOfTiers(bot, PLATFORM_PRIORITY);
 }
 }
 

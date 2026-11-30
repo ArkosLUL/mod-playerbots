@@ -50,6 +50,7 @@ void TickSartharion(PlayerbotAI* botAI)
         ElectPortalSquad(state, bot);
     }
     state.loneOffTank = bool(state.loneOffTank);
+    state.drakesGone = EveryDrakeGone(bot);
 
     UpdateSartharionThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);

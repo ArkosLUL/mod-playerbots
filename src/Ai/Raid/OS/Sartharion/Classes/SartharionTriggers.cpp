@@ -14,6 +14,7 @@
 #include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
+#include "SartharionFlank.h"
 #include "SartharionHealing.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
@@ -136,11 +137,7 @@ bool SartharionFlankTrigger::IsActive()
     if (!OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    Unit* boss = GetSartharion(bot);
-    if (!boss || bot->GetVictim() != boss)
-        return false;
-
-    return InSartharionCone(boss, *bot) || bot->GetPositionY() < boss->GetPositionY();
+    return OffSartharionFlank(bot);
 }
 
 bool SartharionDrakeRearTrigger::IsActive()

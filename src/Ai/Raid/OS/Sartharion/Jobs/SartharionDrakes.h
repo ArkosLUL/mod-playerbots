@@ -28,6 +28,7 @@ Unit* LandedShadron(Player* bot);
 bool TenebronGone(Player* bot);
 bool ShadronGone(Player* bot);
 bool VesperonGone(Player* bot);
+bool EveryDrakeGone(Player* bot);
 bool HoldsDrakeBesides(Player* tank, Unit const* except);
 
 Unit* OffTankChargeFor(Player* bot);

@@ -20,6 +20,7 @@
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
 #include "SartharionTriggers.h"
+#include "SartharionTsunami.h"
 #include "SartharionWindows.h"
 #include "Strategy.h"
 
@@ -121,6 +122,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion army hold", Role::Any, &ArmyHeldForWhelps, 0, {"army of the dead"});
 
     e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
+
+    e.Block("sartharion wave leap hold", Role::Dps, &LeapHeldByWave, Family::Charge, {"killing spree"});
 
     e.OwnMovement("sartharion off-tank movement", Role::Tank, OffTankInFight, Family::Attack);
 

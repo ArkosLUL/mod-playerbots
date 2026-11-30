@@ -287,6 +287,8 @@ bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }
 
 bool VesperonGone(Player* bot) { return DrakeGone(bot, OS_DATA_VESPERON); }
 
+bool EveryDrakeGone(Player* bot) { return TenebronGone(bot) && ShadronGone(bot) && VesperonGone(bot); }
+
 bool HoldsDrakeBesides(Player* tank, Unit const* except)
 {
     for (Unit* drake : LandedDrakes(tank))
