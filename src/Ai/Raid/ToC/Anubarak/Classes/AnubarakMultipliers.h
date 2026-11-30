@@ -103,6 +103,16 @@ private:
     std::unordered_map<Action*, bool> _heals;
 };
 
+class AnubarakManaHoldMultiplier : public Multiplier
+{
+public:
+    AnubarakManaHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "anubarak mana hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
+};
+
 RaidBurstWindow ToCAnubarakBurstWindow(PlayerbotAI* botAI);
 
 #endif

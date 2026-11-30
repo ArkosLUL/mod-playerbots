@@ -18,6 +18,9 @@ bool AnubarakColdBubbleUp(Player* bot);
 Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI);
 
 Player* GetAnubarakPenetratingColdHealTarget(PlayerbotAI* botAI);
+float AnubarakColdHealPct(Player* member);
+bool AnubarakManaHeld(PlayerbotAI* botAI);
+bool AnubarakHealWaits(Player* target, uint32 spellId);
 
 struct AnubarakSwarmHealPick
 {

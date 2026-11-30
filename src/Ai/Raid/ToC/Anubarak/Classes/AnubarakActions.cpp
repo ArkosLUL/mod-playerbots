@@ -904,7 +904,7 @@ bool AnubarakHealPenetratingColdAction::Execute(Event /*event*/)
     if (CastAnubarakColdCarrierCover(botAI, target))
         return true;
 
-    if (target->GetHealthPct() >= ANUBARAK_PENETRATING_COLD_HEAL_PCT)
+    if (target->GetHealthPct() >= AnubarakColdHealPct(target))
         return false;
 
     for (char const* heal : PENETRATING_COLD_HEALS)

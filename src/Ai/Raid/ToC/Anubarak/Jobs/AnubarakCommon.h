@@ -156,8 +156,6 @@ inline constexpr uint32 SPELL_FORBEARANCE = 25771;
 inline constexpr uint32 ANUBARAK_KITE_HOP_EMERGE_MS = 10000;
 inline constexpr uint32 ANUBARAK_KITE_IMMUNITIES[] = {1022, 5599, 10278, 642, 45438};
 
-inline constexpr float ANUBARAK_PENETRATING_COLD_HEAL_PCT = 90.0f;
-
 inline constexpr float ANUBARAK_TANK_RESCUE_PCT = 35.0f;
 
 constexpr float ANUBARAK_SWARM_HEALTH_PCT = 30.0f;

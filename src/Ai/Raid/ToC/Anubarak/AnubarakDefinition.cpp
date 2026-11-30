@@ -308,6 +308,7 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Multiplier<AnubarakBurrowerGuardMultiplier>(Family::Spell | Family::Attack);
     e.Multiplier<AnubarakSideTankAreaGuardMultiplier>(Family::Spell);
     e.Multiplier<AnubarakSwarmHealMultiplier>(Family::Spell | Family::ReachHeal);
+    e.Multiplier<AnubarakManaHoldMultiplier>(Family::Spell);
 
     e.Tick(&TickAnubarak);
 }
