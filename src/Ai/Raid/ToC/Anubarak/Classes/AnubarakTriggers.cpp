@@ -91,20 +91,7 @@ bool AnubarakSpikeNearbyTrigger::IsActive()
 
 bool AnubarakBurrowerCastingShadowStrikeTrigger::IsActive()
 {
-    if (!AnubarakEngaged(botAI))
-        return false;
-
-    char const* areaStun = nullptr;
-    Creature* caster = GetAnubarakShadowStrikeDuty(bot, &areaStun);
-    if (!caster)
-        return false;
-
-    if (!AnubarakStrikeStopInMs(caster))
-        return true;
-
-    char const* interrupt = areaStun ? nullptr : AnubarakReadyInterrupt(bot, caster);
-    float stop = 0.0f;
-    return interrupt && !AnubarakSpellInReach(botAI, bot, caster, interrupt, stop);
+    return AnubarakEngaged(botAI) && GetAnubarakShadowStrikeDuty(bot);
 }
 
 bool AnubarakBurrowerCastingSubmergeTrigger::IsActive()

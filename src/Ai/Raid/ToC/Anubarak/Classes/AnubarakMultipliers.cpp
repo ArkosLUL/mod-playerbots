@@ -245,20 +245,13 @@ float AnubarakBurrowerGuardMultiplier::GetValue(Action* action)
          AnubarakLooseBurrowerReaches(bot, bot->GetPosition(), ANUBARAK_BLADESTORM_RADIUS, ANUBARAK_BLADESTORM_S)))
         return 0.0f;
 
-    Unit* target = action->GetTarget();
-    Creature* burrower = target ? target->ToCreature() : nullptr;
-    if (burrower && burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
-        burrower = nullptr;
-
-    if (burrower && AnubarakStrikeStopInMs(burrower) && StopsCast(botAI, action, _splash))
-        return 0.0f;
-
     if (IsAnubarakTankPlayer(bot))
         return GetAnubarakBurrowerTankSide(bot) < 0 && IsRaidAreaDamage(botAI, action, _splash) &&
                        AnubarakBurrowerNear(bot, bot->GetPosition(), ANUBARAK_BURROWER_AREA_REACH, false)
                    ? 0.0f
                    : 1.0f;
 
+    Unit* target = action->GetTarget();
     if (IsRaidAreaDamage(botAI, action, _splash))
     {
         Unit* aimed = target ? target : AI_VALUE(Unit*, "current target");
@@ -273,7 +266,8 @@ float AnubarakBurrowerGuardMultiplier::GetValue(Action* action)
             return 0.0f;
     }
 
-    if (!burrower)
+    Creature* burrower = target ? target->ToCreature() : nullptr;
+    if (!burrower || burrower->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
         return 1.0f;
 
     if (named.mover)
