@@ -34,6 +34,8 @@ using namespace OsSartharion;
 namespace
 {
 constexpr std::array<float, 4> DRAKE_SIDE_DEGREES = {60.0f, -60.0f, 90.0f, -90.0f};
+constexpr float WAVE_STAND_MAX_WALK = 12.0f;
+constexpr float WAVE_STAND_TOLERANCE = 1.0f;
 }
 
 bool SartharionPositioningAction::MoveToClamped(float x, float y, float tolerance, MovementPriority priority)
@@ -70,6 +72,10 @@ bool SartharionHoldAction::IssueMove(float x, float y, MovementPriority priority
 
 bool SartharionTsunamiCorridorAction::Execute(Event /*event*/)
 {
+    Position stand;
+    if (MeleeWaveStand(bot, stand) == WaveStand::Walk && bot->GetExactDist2d(&stand) <= WAVE_STAND_MAX_WALK)
+        return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), 0.0f, MovementPriority::MOVEMENT_FORCED);
+
     return MoveToClamped(CorridorHoldX(bot), SafeCorridorY(bot), CORRIDOR_ARRIVAL_TOLERANCE,
                          MovementPriority::MOVEMENT_FORCED);
 }
@@ -190,6 +196,10 @@ bool SartharionDrakeRearAction::Execute(Event /*event*/)
     Unit* drake = bot->GetVictim();
     if (!drake || !IsDrakeEntry(drake->GetEntry()))
         return false;
+
+    Position waveStand;
+    if (MeleeWaveStand(bot, waveStand) == WaveStand::Walk)
+        return MoveToClamped(waveStand.GetPositionX(), waveStand.GetPositionY(), WAVE_STAND_TOLERANCE);
 
     float const reach = std::max(bot->GetMeleeRange(drake) - FLANK_STAND_BACK, 1.0f);
 

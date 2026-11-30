@@ -34,6 +34,7 @@ struct SartharionEncounterState
 
     bool portalSquadElected = false;
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
+    RaidObs::ObsGuidSet platformDealer{"sartharion.platformdealer"};
 
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 

@@ -11,7 +11,9 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include "RaidObs.h"
+#include "SartharionDodges.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "Timer.h"
@@ -29,6 +31,11 @@ namespace
 constexpr float DRAKE_LANDING_SPEED = 21.0f;
 constexpr float DRAKE_LANDING_SPEED_RATE = 2.0f;
 constexpr float LANDING_WALK_SECONDS = 3.0f;
+
+constexpr int32 WAVE_STAND_BEARINGS = 24;
+constexpr float WAVE_STAND_GAP_Y = 12.0f;
+constexpr float WAVE_STAND_CLAMP_SLACK = 0.5f;
+constexpr float WAVE_STAND_FLANK_COST = 6.0f;
 
 std::array<uint32, 3> const DRAKES_NEWEST_FIRST = {OS_DATA_VESPERON, OS_DATA_SHADRON, OS_DATA_TENEBRON};
 
@@ -89,6 +96,86 @@ bool ChaseStand(Player* bot, Unit* drake, Position& stand)
 
     stand = point;
     return true;
+}
+
+bool InBreath(Unit* boss, std::vector<Unit*> const& drakes, Position const& point)
+{
+    return InFlameBreath(boss, point) ||
+           std::any_of(drakes.begin(), drakes.end(), [&point](Unit* drake) { return InDrakeBreath(drake, point); });
+}
+
+bool InParryArc(Unit* drake, Position const& point) { return drake->HasInArc(static_cast<float>(M_PI), &point); }
+
+bool NearestWaveStand(Player* bot, Unit* drake, TsunamiWave wave, Position& stand)
+{
+    Unit* boss = GetSartharion(bot);
+    std::vector<Unit*> const drakes = LandedDrakes(bot);
+    bool const clearNow = WaveClearsY(bot->GetPositionY(), wave);
+    float const reach = std::max(bot->GetMeleeRange(drake) - FLANK_STAND_BACK, 1.0f);
+
+    float best = 0.0f;
+    bool found = false;
+    for (int32 i = 0; i < WAVE_STAND_BEARINGS; ++i)
+    {
+        float const bearing = 2.0f * static_cast<float>(M_PI) * i / WAVE_STAND_BEARINGS;
+        float x = drake->GetPositionX() + reach * std::cos(bearing);
+        float y = drake->GetPositionY() + reach * std::sin(bearing);
+        if (!WaveClearsY(y, wave) || (clearNow && std::abs(y - bot->GetPositionY()) > WAVE_STAND_GAP_Y))
+            continue;
+
+        float const rawX = x;
+        float const rawY = y;
+        ClampDestination(x, y);
+        if (std::abs(x - rawX) + std::abs(y - rawY) > WAVE_STAND_CLAMP_SLACK)
+            continue;
+
+        Position const point(x, y, bot->GetPositionZ(), 0.0f);
+        if (InParryArc(drake, point))
+            continue;
+
+        float const cost = bot->GetExactDist2d(x, y) + (BehindDrake(drake, point) ? 0.0f : WAVE_STAND_FLANK_COST);
+        if (found && cost >= best)
+            continue;
+
+        if (InBreath(boss, drakes, point) || FissureBlocks(bot, x, y))
+            continue;
+
+        stand = point;
+        best = cost;
+        found = true;
+    }
+    return found;
+}
+
+WaveStand ComputeMeleeWaveStand(Player* bot, Position& stand)
+{
+    if (!LoneOffTankRaid(bot) || !OnThePlatform(bot) || !IsRaidDpsBot(bot) || !PlayerbotAI::IsMelee(bot))
+        return WaveStand::None;
+
+    Unit* drake = bot->GetVictim();
+    TsunamiWave const wave = ClassifyTsunamiWave(bot);
+    if (wave == TsunamiWave::None || !drake || !IsDrakeEntry(drake->GetEntry()) ||
+        !NearestWaveStand(bot, drake, wave, stand))
+    {
+        return WaveStand::None;
+    }
+
+    bool const held = bot->IsWithinMeleeRange(drake) && WaveClearsY(bot->GetPositionY(), wave) &&
+                      !InParryArc(drake, *bot) && !InBreath(GetSartharion(bot), LandedDrakes(bot), *bot);
+    return held ? WaveStand::Held : WaveStand::Walk;
+}
+
+char const* WaveStandName(WaveStand stand)
+{
+    switch (stand)
+    {
+        case WaveStand::Held:
+            return "held";
+        case WaveStand::Walk:
+            return "walk";
+        default:
+            return "none";
+    }
 }
 }
 
@@ -353,5 +440,14 @@ bool InDrakeBreath(Unit* drake, Position const& point)
 
     return drake->HasInArc((DRAKE_BREATH_DEGREES + DRAKE_BREATH_MARGIN_DEGREES) * static_cast<float>(M_PI) / 180.0f,
                            &point);
+}
+
+WaveStand MeleeWaveStand(Player* bot, Position& stand)
+{
+    WaveStand const kind = ComputeMeleeWaveStand(bot, stand);
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "sartharion.wavestand", WaveStandName(kind));
+
+    return kind;
 }
 }

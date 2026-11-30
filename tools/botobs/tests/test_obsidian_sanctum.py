@@ -492,6 +492,7 @@ class EmptyPlatform(unittest.TestCase):
     BLAZE = 4294968700
     WHELP = 4294968701
     ACOLYTE = 4294968702
+    OTHER = 4294968705
     SHAMAN = 8008
 
     def records(self) -> list[dict]:
@@ -511,9 +512,15 @@ class EmptyPlatform(unittest.TestCase):
             {"t": 30200, "e": "dmg", "s": self.BLAZE, "d": PRIEST, "sp": 0, "a": 2500, "hp": 90.0},
             aura(40000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
             aura(40500, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
-            aura(41000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(46000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
             aura(41500, self.SHAMAN, sartharion.SPELL_TWILIGHT_SHIFT),
+            {"t": 1, "e": "unit", "g": self.OTHER, "en": 31219, "n": "Acolyte of Vesperon"},
+            note(0, WARLOCK, sartharion.DEALER_KEY, "1"),
             {"t": 42000, "e": "snap", "u": [unit(self.ACOLYTE, 100.0), unit(self.BLAZE, 90.0, PRIEST)]},
+            {"t": 43000, "e": "snap", "u": [unit(self.ACOLYTE, 95.0), unit(self.OTHER, 100.0), unit(self.BLAZE, 90.0, PRIEST),
+                                            unit(WARLOCK, 90.0, self.BLAZE) + [0, 0, 0, 1000]]},
+            {"t": 43500, "e": "snap", "u": [unit(self.ACOLYTE, 70.0), unit(self.OTHER, 1.0), unit(self.BLAZE, 90.0, PRIEST),
+                                            unit(WARLOCK, 90.0, self.BLAZE) + [0, 0, 0, 3000]]},
             {"t": 44000, "e": "snap", "u": [unit(self.ACOLYTE, 60.0), unit(self.BLAZE, 90.0, PRIEST)]},
             {"t": 50000, "e": "death", "g": PRIEST, "killer": self.BLAZE, "x": 0.0, "y": 0.0, "z": 0.0},
             {"t": 51000, "e": "dmg", "s": self.BLAZE, "d": PRIEST, "sp": 0, "a": 2500, "hp": 10.0},
@@ -527,7 +534,7 @@ class EmptyPlatform(unittest.TestCase):
             aura(80000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
             {"t": 85000, "e": "death", "g": OFFTANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
             {"t": 89000, "e": "snap", "u": [unit(TANK, 0.0), unit(OFFTANK, 0.0), unit(PRIEST, 0.0), unit(ROGUE, 80.0),
-                                            unit(MAGE, 70.0), unit(self.SHAMAN, 60.0)]},
+                                            unit(MAGE, 70.0), unit(self.SHAMAN, 60.0), unit(WARLOCK, 0.0)]},
         ], out="reset")
         records[0]["diff"] = 0
         records[0]["roster"].append({"g": self.SHAMAN, "n": "Tide", "r": "heal", "c": 7, "h": 0})
@@ -540,7 +547,12 @@ class EmptyPlatform(unittest.TestCase):
                                trip["dead"]) for trip in sartharion.realm_trips(trace)],
                              [(40000, 54000, 4, 1, 1, [(50000, PRIEST)]), (80000, 90000, 2, 0, 1, [(85000, OFFTANK)])])
             self.assertAlmostEqual(sartharion.realm_share(trace, 40000, 50000), 0.95)
-            self.assertEqual(sartharion.acolyte_spans(trace), [(42000, 44000, self.ACOLYTE)])
+            self.assertEqual(sartharion.acolyte_spans(trace),
+                             [(42000, 44000, self.ACOLYTE), (43000, 43500, self.OTHER)])
+            self.assertEqual(sartharion.acolyte_pairs(trace), [(43000, 43500, True, True)])
+            dealer = sartharion.platform_dealer(trace)
+            self.assertEqual((dealer["guid"], dict(dealer["spent"]), dealer["dealt"], dealer["visits"]),
+                             (WARLOCK, {"adds": 2000}, 2000, 1))
             adds = sartharion.adds_on_healers(trace)
             self.assertEqual((adds["until"], adds["held"], dict(adds["damage"]), adds["taunts"]),
                              (50000, 13000, {"Lava Blaze": 2500}, 1))
@@ -550,6 +562,8 @@ class EmptyPlatform(unittest.TestCase):
             self.assertIn("  0:40.000-0:54.000: 4 in, 1 healer(s); 1 healer(s) left out; dead on the platform: "
                           "Mend (heal) 0:50.000", text)
             self.assertIn("acolytes up: Shadron 0:42.000 2 s", text)
+            self.assertIn("both acolytes up 0 s; both fresh 1, Vesperon's dead first in 1", text)
+            self.assertIn("kept out: Shade, 2 s with an acolyte up (adds 100%; 1.0k a second), entered 1", text)
             self.assertIn("first death 0:50.000 Mend (heal) on the platform, 4 in the realm, 1 of them healer(s)", text)
             self.assertIn("an add on a healer 13 s of 0:50.000, 2k from Lava Blaze; off-tank taunts on an add: 1", text)
             self.assertIn("end: reset, 3 alive, 2 of them in the realm", text)
@@ -566,6 +580,9 @@ class DrakePace(unittest.TestCase):
         records = pull("sartharion", 28860, "Sartharion", [
             note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
             note(45000, MAGE, sartharion.REALM_KEY, "retreat"),
+            note(200, ROGUE, sartharion.WAVE_KEY, "none"),
+            note(30500, ROGUE, sartharion.WAVE_KEY, "left"),
+            note(31500, ROGUE, sartharion.WAVE_KEY, "none"),
             {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron", "mhp": 1000000},
             {"t": 1, "e": "unit", "g": self.SHADRON, "en": 30451, "n": "Shadron", "mhp": 1000000},
             {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31218, "n": "Acolyte of Shadron"},
@@ -597,13 +614,16 @@ class DrakePace(unittest.TestCase):
                              {"Tenebron": 32000, "Shadron": None})
             self.assertEqual((round(read["lost"]["out"]), read["spent"]["out"]), (990000, 4000))
             self.assertEqual((round(read["lost"]["in"]), read["spent"]["in"]), (10000, 2000))
-            self.assertEqual(read["reach"], {"all": 2000, "far": 1000})
+            self.assertEqual(read["reach"], {"all": 2000, "far": 1000, "wave": 1000, "wave_far": 1000})
+            self.assertEqual(sartharion.first_acolyte(trace), (40000, 0.0))
             self.assertEqual([(row["entries"], row["already"], row["late"]) for row in sartharion.acolyte_entries(trace)],
                              [([500, 600, 6000], 0, 1)])
             self.assertEqual(sartharion.both_aura_breaths(trace), [(42000, 33000, True)])
             self.assertEqual((sartharion.realm_dead(trace), sartharion.retreats(trace)), (1, 1))
             text = printed(sartharion, trace)
-            self.assertIn("drakes: Tenebron dead 0:32; Shadron 98% at 1:29, 98% at the end", text)
+            self.assertIn("drakes: Tenebron dead 0:32; Shadron 98% at 1:29, 98% at the end; "
+                          "Tenebron 0% at the first acolyte 0:40", text)
+            self.assertIn("melee out of reach 50%, under a wave 100% of 1 s", text)
             self.assertIn("late entries: Shadron 0:40 1 (+6 s)", text)
             self.assertIn("died shifted 1, retreats 1; Flame Breaths on him under both auras 1, largest 33k, 1 killed him",
                           text)

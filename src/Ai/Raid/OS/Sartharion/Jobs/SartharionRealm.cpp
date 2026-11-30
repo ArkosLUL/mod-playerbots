@@ -12,12 +12,14 @@
 #include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "SartharionDrakes.h"
 #include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
+#include "SharedDefines.h"
 
 namespace OsSartharion
 {
@@ -27,6 +29,7 @@ constexpr std::size_t PLATFORM_HEALERS = 2;
 constexpr float REALM_RETREAT_PCT = 30.0f;
 constexpr float REALM_FINISH_PCT = 15.0f;
 constexpr float REALM_ENTER_PCT = 60.0f;
+constexpr float FRESH_VESPERON_LEAD_PCT = 10.0f;
 
 void NoteRealmCall(Player* bot, char const* call)
 {
@@ -38,6 +41,26 @@ bool TooHurtForRealm(Player* bot)
 {
     float const enterPct = PlayerbotAI::IsHeal(bot) ? REALM_RETREAT_PCT : REALM_ENTER_PCT;
     return LoneOffTankRaid(bot) && bot->GetHealthPct() < enterPct;
+}
+
+ObjectGuid PlatformDealerOf(Player* bot)
+{
+    Player* pick = nullptr;
+    for (GroupReference* ref = bot->GetGroup()->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || !IsOsDutyBot(member) ||
+            !IsRaidDpsBot(member) || !PlayerbotAI::IsCaster(member))
+        {
+            continue;
+        }
+
+        bool const mage = member->getClass() == CLASS_MAGE;
+        bool const pickMage = pick && pick->getClass() == CLASS_MAGE;
+        if (!pick || (mage != pickMage ? mage : member->GetGUID() < pick->GetGUID()))
+            pick = member;
+    }
+    return pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
 }
 
@@ -110,11 +133,19 @@ std::vector<uint32> const& RealmAddsWorthKilling(Player* bot)
 Unit* NearestDeathInRealm(Player* bot)
 {
     Unit* focus = nullptr;
+    float best = 0.0f;
     for (uint32 const entry : RealmAddsWorthKilling(bot))
     {
         Unit* add = FindUnitByEntries(bot, {entry}, ROOM_SEARCH_RADIUS);
-        if (add && (!focus || add->GetHealthPct() < focus->GetHealthPct()))
+        if (!add)
+            continue;
+
+        float const left = add->GetHealthPct() - (entry == NpcId::AcolyteOfVesperon ? FRESH_VESPERON_LEAD_PCT : 0.0f);
+        if (!focus || left < best)
+        {
             focus = add;
+            best = left;
+        }
     }
     return focus;
 }
@@ -123,6 +154,12 @@ bool PortalSquadMember(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
     return state && state->portalSquad.count(bot->GetGUID()) != 0;
+}
+
+bool PlatformDealer(Player* bot)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    return state && state->platformDealer.count(bot->GetGUID()) != 0;
 }
 
 bool PlatformHealer(Player* member)
@@ -166,8 +203,13 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
 
     Player const* beacon = BeaconDutyBot(bot);
     ObjectGuid const beaconGuid = beacon ? beacon->GetGUID() : ObjectGuid::Empty;
+    ObjectGuid const dealer = state.loneOffTank ? PlatformDealerOf(bot) : ObjectGuid::Empty;
+    if (dealer)
+        state.platformDealer.insert(dealer);
+
     for (ObjectGuid const& member : OsPortalSquadOf(bot, beaconGuid, PLATFORM_HEALERS))
-        state.portalSquad.insert(member);
+        if (member != dealer)
+            state.portalSquad.insert(member);
 
     state.portalSquadElected = true;
 }

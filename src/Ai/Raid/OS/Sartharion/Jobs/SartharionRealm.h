@@ -23,6 +23,7 @@ bool RetreatsFromRealm(Player* bot);
 std::vector<uint32> const& RealmAddsWorthKilling(Player* bot);
 Unit* NearestDeathInRealm(Player* bot);
 bool PortalSquadMember(Player* bot);
+bool PlatformDealer(Player* bot);
 bool PlatformHealer(Player* member);
 bool LastPlatformHealer(Player* bot);
 bool TwilightAddsAlive(Player* bot);
