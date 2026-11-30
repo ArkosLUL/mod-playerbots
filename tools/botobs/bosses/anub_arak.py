@@ -8735,7 +8735,6 @@ def show_p3waves(trace: Trace) -> None:
 # --------------------------------------------------------------------------------------- phase 3 sides
 
 def burrowers_on(samples: Samples, burrowers, when: int) -> collections.Counter:
-    """The burrowers sampled in the snapshot at `when`, counted by their target."""
     out: collections.Counter = collections.Counter()
     for guid in burrowers:
         stamps, rows = samples.track(guid)
@@ -8960,10 +8959,6 @@ MANA_SPELLS_SHOWN = 6
 
 
 def heal_mana_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
-    """Per `anub.phase` span before phase 3: the healers' mean mana at its edges, `healed` and `over` the
-    effective healing and overheal of their heals, and per healer class `ms` alive and sampled, `spent` the
-    percent of mana each drop of MANA_DROP_PCT or more took, charged to the healer's last cast done inside it as
-    `[percent, percent of that on a full target]` per spell, and `vetoes` the MANA_HOLD vetoes by action."""
     samples = samples or Samples(trace)
     spans = [span for span in phase_spans(trace) if span[2] in (1, 2)]
     swarm = swarm_span(trace)
