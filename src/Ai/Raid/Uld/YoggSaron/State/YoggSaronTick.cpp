@@ -162,7 +162,7 @@ void TickYoggSaronObs(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     YoggSaronHandover const handover = YoggSaronHandoverState(botAI);
     char const* handoverNote = "clear";
     if (handover.clearing)
-        handoverNote = "clearing";
+        handoverNote = PlayerbotAI::IsTank(bot) ? "clearing" : YoggSaronHandoverChased(bot) ? "lead" : "away";
     else if (handover.active || state.handoverRingMs)
         handoverNote = "holding";
 

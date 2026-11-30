@@ -110,7 +110,9 @@ bool YoggSaronGuardianPositioningAction::Execute(Event /*event*/)
 {
     if (YoggSaronHandoverState(botAI).clearing)
     {
-        Position const& spot = ULDUAR_YOGG_SARON_HANDOVER_MELEE_SPOT;
+        Position const& spot = YoggSaronHandoverSpot(bot);
+        if (!PlayerbotAI::IsTank(bot))
+            YoggSaronTakeOverForcedWalk(AI_VALUE(LastMovement&, "last movement"), spot);
 
         return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(),
                       false, false, false, true, MovementPriority::MOVEMENT_FORCED, true, false);
@@ -301,11 +303,20 @@ bool YoggSaronPhase1SpacingAction::Collect(HazardSet& set)
         };
     }
 
-    if (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot))
+    if (PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot) || YoggSaronHandoverBackLine(botAI))
     {
         set.clear = [](float x, float y)
         {
             return ULDUAR_YOGG_SARON_MIDDLE.GetExactDist2d(x, y) >= ULDUAR_YOGG_SARON_P1_BACK_LINE_INNER_EDGE;
+        };
+        set.fallbackClear = set.clear;
+    }
+    else if (PlayerbotAI::IsTank(bot) && YoggSaronHandoverState(botAI).active)
+    {
+        set.clear = [](float x, float y)
+        {
+            return ULDUAR_YOGG_SARON_P1_RANGED_SPOT.GetExactDist2d(x, y) >=
+                   ULDUAR_YOGG_SARON_SHADOW_NOVA_CLEAR_RADIUS + ULDUAR_YOGG_SARON_P1_RANGED_STACK_RADIUS;
         };
         set.fallbackClear = set.clear;
     }

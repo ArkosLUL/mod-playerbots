@@ -28,6 +28,9 @@ struct YoggSaronHandover
 };
 
 YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI);
+bool YoggSaronHandoverChased(Player* bot);
+bool YoggSaronHandoverBackLine(PlayerbotAI* botAI);
+Position const& YoggSaronHandoverSpot(Player* bot);
 
 bool YoggSaronCloudsCanWake(PlayerbotAI* botAI);
 
