@@ -20,6 +20,7 @@
 #include "AnubarakHands.h"
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
+#include "AnubarakSends.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
 #include "AnubarakStateWrite.h"
@@ -120,6 +121,23 @@ void ClearPullLatches(AnubarakState& state)
     state.waveSeen = false;
     state.mine.clear();
     state.settles.clear();
+    state.sending = 0;
+    state.sendTrackMs = 0;
+    state.sent.clear();
+    state.sendMet.clear();
+    state.sendUnder.clear();
+    state.sendBelow.clear();
+    state.waveCount[0] = 0;
+    state.waveCount[1] = 0;
+    state.sendSides[0] = SendSide();
+    state.sendSides[1] = SendSide();
+    state.send0 = ObjectGuid::Empty;
+    state.send1 = ObjectGuid::Empty;
+    state.sendOrder.clear();
+    state.sendShooters.clear();
+    state.sendHoldValid[0] = false;
+    state.sendHoldValid[1] = false;
+    state.sendHoldTried = false;
     state.kiteBudgetSet = false;
     state.kiteBudgetFlying = 0;
     state.kiteLeftover = 0;
@@ -610,7 +628,11 @@ void TrackWaves(Player* bot, AnubarakState& state, uint32 now)
             state.waveSeen = true;
             state.lastWaveMs = now;
             state.wave = state.wave.Get() + 1;
+            state.waveCount[0] = 0;
+            state.waveCount[1] = 0;
         }
+
+        ++state.waveCount[side];
     }
 }
 
@@ -979,6 +1001,7 @@ AnubarakState* ReadPhase(PlayerbotAI* botAI)
     state->flying = flyingCount;
     TrackSettles(bot, *state);
     TraceBurrowerSides(bot, *state);
+    TrackSends(bot, *state, boss, now);
 
     return state;
 }

@@ -18,6 +18,7 @@
 #include "AnubarakCommon.h"
 #include "AnubarakHands.h"
 #include "AnubarakPhases.h"
+#include "AnubarakSends.h"
 #include "AnubarakStands.h"
 #include "AnubarakTanks.h"
 #include "Creature.h"
@@ -333,6 +334,10 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
             if (duty.dk == bot->GetGUID() && duty.side == side)
                 return duty.stand;
 
+    Position send;
+    if (state && GetAnubarakSendHold(bot, *state, side, send))
+        return send;
+
     Creature* patch = GetAnubarakTankPatch(bot, side);
     if (!patch)
         return GetAnubarakTankSpot(bot, side);
@@ -459,7 +464,7 @@ AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI)
     float looseDist = 0.0f;
     for (Creature* burrower : GetAnubarakBurrowers(bot))
     {
-        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || AnubarakCastsUnder(bot, *state, burrower))
             continue;
 
         if (burrower->GetVictim() == bot)
@@ -598,6 +603,10 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
         {
             uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell.name)->Get();
             if (!spellId || !bot->HasSpell(spellId))
+                continue;
+
+            if (std::strcmp(spell.name, "holy wrath") == 0 &&
+                AnubarakGoingUnderNear(bot, bot->GetPosition(), spell.radius))
                 continue;
 
             if (spell.ground && !atHold)

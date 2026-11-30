@@ -48,8 +48,6 @@ uint32 NextWaveMs(AnubarakState const& state)
                : next;
 }
 
-int32 MsUntilWave(AnubarakState const& state, uint32 now) { return static_cast<int32>(NextWaveMs(state) - now); }
-
 static bool SwarmBurstOpen(Player* bot, AnubarakState const& state, uint32 now)
 {
     if (getMSTimeDiff(state.swarmMs, now) >= ANUBARAK_SWARM_BURST_WAIT_MS)
@@ -139,13 +137,18 @@ bool AnubarakLustOpen(PlayerbotAI* botAI)
     return !AnubarakHeroic(bot) || SwarmBurstOpen(bot, *state, getMSTime());
 }
 
+int32 AnubarakMsUntilWave(AnubarakState const& state, uint32 now)
+{
+    return static_cast<int32>(NextWaveMs(state) - now);
+}
+
 bool AnubarakWaveImminent(PlayerbotAI* botAI)
 {
     AnubarakState const* state = StateOf(botAI);
     if (!state || state->phaseValue == AnubarakPhase::Submerged)
         return false;
 
-    int32 const until = MsUntilWave(*state, getMSTime());
+    int32 const until = AnubarakMsUntilWave(*state, getMSTime());
     return until <= static_cast<int32>(ANUBARAK_WAVE_READY_MS);
 }
 

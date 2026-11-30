@@ -57,7 +57,11 @@ struct AnubarakRangedSide
 {
     int8 side = -1;
     bool more = false;
+    bool last[2] = {false, false};
+    uint8 up[2] = {0, 0};
 };
+int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state);
+uint8 AnubarakSideHeld(Player* bot, AnubarakState const& state, uint8 side);
 AnubarakRangedSide GetAnubarakRangedSide(Player* bot, AnubarakState const& state);
 
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2]);

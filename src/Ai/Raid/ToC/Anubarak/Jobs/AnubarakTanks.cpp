@@ -319,26 +319,49 @@ std::vector<ObjectGuid> RankSideTanks(Player* bot, Group* group, ObjectGuid cons
     return SortedTanks(ranked);
 }
 
+int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state)
+{
+    Player* const tanks[2] = {UsableSideTank(bot, state, 0), UsableSideTank(bot, state, 1)};
+    if (!tanks[0] || !tanks[1])
+        return -1;
+
+    uint8 const ranks[2] = {SideTankClassRank(tanks[0]), SideTankClassRank(tanks[1])};
+    return ranks[0] == ranks[1] ? -1 : ranks[0] > ranks[1] ? 0 : 1;
+}
+
+uint8 AnubarakSideHeld(Player* bot, AnubarakState const& state, uint8 side)
+{
+    Player* tank = UsableSideTank(bot, state, side);
+    if (!tank)
+        return 0;
+
+    uint8 held = 0;
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+        if (burrower->GetVictim() == tank && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+            tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_HELD_REACH)
+            ++held;
+
+    return held;
+}
+
 AnubarakRangedSide GetAnubarakRangedSide(Player* bot, AnubarakState const& state)
 {
     Player* const tanks[2] = {UsableSideTank(bot, state, 0), UsableSideTank(bot, state, 1)};
-    uint8 held[2] = {0, 0};
+    uint8 const held[2] = {AnubarakSideHeld(bot, state, 0), AnubarakSideHeld(bot, state, 1)};
+    AnubarakRangedSide out;
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
     for (Creature* burrower : ResolveAlive(bot, state.burrowers))
-        for (uint8 side = 0; side < 2; ++side)
-            if (tanks[side] && burrower->GetVictim() == tanks[side])
-                ++held[side];
+        if (auto const owner = owners.find(burrower->GetGUID());
+            owner != owners.end() && !burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+            ++out.up[owner->second];
 
-    if (held[0] != held[1])
-        return {static_cast<int8>(held[0] > held[1] ? 0 : 1), true};
+    for (uint8 side = 0; side < 2; ++side)
+        out.last[side] = tanks[side] && held[side] < ANUBARAK_BURROWERS_PER_SIDE &&
+                         state.waveCount[side] >= ANUBARAK_BURROWERS_PER_SIDE;
 
-    if (!tanks[0] || !tanks[1])
-        return {};
-
-    uint8 const ranks[2] = {SideTankClassRank(tanks[0]), SideTankClassRank(tanks[1])};
-    if (ranks[0] == ranks[1])
-        return {};
-
-    return {static_cast<int8>(ranks[0] > ranks[1] ? 0 : 1), false};
+    out.more = held[0] != held[1];
+    out.side = out.more ? static_cast<int8>(held[0] > held[1] ? 0 : 1) : AnubarakWeakerSide(bot, state);
+    return out;
 }
 
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2])

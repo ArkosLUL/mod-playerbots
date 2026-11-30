@@ -243,6 +243,13 @@ struct SettleWatch
     uint32 sinceMs = 0;
 };
 
+struct SendSide
+{
+    uint8 up = 0;
+    uint8 need = 0;
+    bool allDue = false;
+};
+
 struct MeleeStandLatch
 {
     ObjectGuid burrower;
@@ -360,6 +367,26 @@ struct AnubarakState
     RaidObs::ObsGuidSet lateLeft{"anub.lateleft"};
 
     std::unordered_map<ObjectGuid, SettleWatch> settles;
+
+    RaidObs::ObsValue<uint32> sending{"anub.sending"};
+    uint32 sendFromMs = 0;
+    uint32 sendTrackMs = 0;
+    RaidObs::ObsGuidSet sent{"anub.sent"};
+    std::unordered_set<ObjectGuid> sendMet;
+    std::unordered_map<ObjectGuid, uint32> sendUnder;
+    std::unordered_map<ObjectGuid, uint32> sendBelow;
+    uint32 waveCount[2] = {0, 0};
+    SendSide sendSides[2];
+    RaidObs::ObsValue<ObjectGuid> send0{"anub.send0"};
+    RaidObs::ObsValue<ObjectGuid> send1{"anub.send1"};
+    std::vector<ObjectGuid> sendOrder;
+    std::vector<ObjectGuid> sendShooters;
+    bool sendHoldValid[2] = {false, false};
+    bool sendHoldTried = false;
+    uint32 sendHoldMs = 0;
+    Position sendHoldPatch[2];
+    RaidObs::ObsValue<Position> sendHold0{"anub.sendhold0"};
+    RaidObs::ObsValue<Position> sendHold1{"anub.sendhold1"};
 
     bool kiteBudgetSet = false;
     uint32 kiteBudgetFlying = 0;

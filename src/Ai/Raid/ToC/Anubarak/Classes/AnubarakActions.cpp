@@ -11,6 +11,7 @@
 #include "AnubarakHealing.h"
 #include "AnubarakKite.h"
 #include "AnubarakPhases.h"
+#include "AnubarakSends.h"
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
@@ -445,11 +446,12 @@ bool AnubarakAssistTankHoldBurrowerAction::Execute(Event /*event*/)
     if (bot->GetExactDist2d(hold.GetPositionX(), hold.GetPositionY()) <= ANUBARAK_TANK_PATCH_ARRIVE)
         return false;
 
-    bool const backwards = AnubarakSideTankBacksUp(bot, hold);
+    Position const walk = GetAnubarakSideTankWalk(bot, hold);
+    bool const backwards = AnubarakSideTankBacksUp(bot, walk);
     if (AnubarakSpikeReachesFirst(bot, hold, backwards))
         return false;
 
-    return MoveTo(bot->GetMapId(), hold.GetPositionX(), hold.GetPositionY(), hold.GetPositionZ(), false, false,
+    return MoveTo(bot->GetMapId(), walk.GetPositionX(), walk.GetPositionY(), walk.GetPositionZ(), false, false,
                   false, false, MovementPriority::MOVEMENT_COMBAT, true, backwards);
 }
 
@@ -489,11 +491,12 @@ bool AnubarakSideTankReadyAction::Execute(Event /*event*/)
             return true;
 
     Position const hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));
+    Position const walk = GetAnubarakSideTankWalk(bot, hold);
     if (bot->GetExactDist2d(hold.GetPositionX(), hold.GetPositionY()) <= ANUBARAK_TANK_PATCH_ARRIVE ||
-        AnubarakSpikeReachesFirst(bot, hold) || WalkInFlight(botAI, bot, hold))
+        AnubarakSpikeReachesFirst(bot, hold) || WalkInFlight(botAI, bot, walk))
         return false;
 
-    return MoveTo(bot->GetMapId(), hold.GetPositionX(), hold.GetPositionY(), hold.GetPositionZ(), false, false,
+    return MoveTo(bot->GetMapId(), walk.GetPositionX(), walk.GetPositionY(), walk.GetPositionZ(), false, false,
                   false, false, MovementPriority::MOVEMENT_COMBAT, true);
 }
 

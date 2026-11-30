@@ -1,5 +1,6 @@
 #include "AnubarakMultipliers.h"
 
+#include <algorithm>
 #include <string>
 
 #include "AttackAction.h"
@@ -19,6 +20,7 @@
 #include "AnubarakBurrowers.h"
 #include "AnubarakHealing.h"
 #include "AnubarakPhases.h"
+#include "AnubarakSends.h"
 #include "AnubarakSideTanks.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakTargets.h"
@@ -36,6 +38,7 @@ constexpr float ANUBARAK_BURROWER_AREA_REACH = 10.0f;
 constexpr float ANUBARAK_BLADESTORM_BURROWER_REACH = 25.0f;
 constexpr float ANUBARAK_BLADESTORM_RADIUS = 8.0f;
 constexpr float ANUBARAK_BLADESTORM_S = 6.0f;
+constexpr float ANUBARAK_UNDER_STUN_REACH = 10.0f;
 
 char const* const SPHERE_CROWD_CONTROL[] = {
     "polymorph", "hex", "repentance", "freezing trap", "shackle undead", "fear", "banish",
@@ -89,6 +92,33 @@ bool MovesBurrower(std::string const& name)
             return true;
 
     return false;
+}
+
+bool PinsUp(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash, AnubarakState const& state,
+            Creature* burrower, Unit* target)
+{
+    RaidSplashCache::Facts& facts = splash.Of(action);
+    if (!facts.cast)
+        return false;
+
+    uint32 const spellId = facts.spellId.Get(botAI, facts.cast);
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || std::none_of(info->Effects.begin(), info->Effects.end(), [](SpellEffectInfo const& effect)
+                              {
+                                  return effect.Effect == SPELL_EFFECT_KNOCK_BACK ||
+                                         effect.Effect == SPELL_EFFECT_KNOCK_BACK_DEST ||
+                                         (effect.Effect == SPELL_EFFECT_APPLY_AURA &&
+                                          effect.ApplyAuraName == SPELL_AURA_MOD_STUN);
+                              }))
+        return false;
+
+    Player* bot = botAI->GetBot();
+    if (burrower && AnubarakGoingUnder(bot, state, burrower))
+        return true;
+
+    return info->IsAffectingArea() &&
+           (AnubarakGoingUnderNear(bot, bot->GetPosition(), ANUBARAK_UNDER_STUN_REACH) ||
+            (target && AnubarakGoingUnderNear(bot, target->GetPosition(), ANUBARAK_UNDER_STUN_REACH)));
 }
 
 bool StopsCast(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
@@ -252,6 +282,10 @@ float AnubarakBurrowerGuardMultiplier::GetValue(Action* action)
         burrower = nullptr;
 
     if (burrower && AnubarakStrikeStopInMs(burrower) && StopsCast(botAI, action, _splash))
+        return 0.0f;
+
+    AnubarakState const* state = StateOf(botAI);
+    if (state && state->sending.Get() && PinsUp(botAI, action, _splash, *state, burrower, target))
         return 0.0f;
 
     if (IsAnubarakTankPlayer(bot))
