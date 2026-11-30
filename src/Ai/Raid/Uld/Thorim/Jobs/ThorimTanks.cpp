@@ -72,7 +72,7 @@ void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI)
 
     bool const opening =
         state.humanCallTurnLate && getMSTimeDiff(state.humanCallTurnMs, now) <= ULDUAR_THORIM_LATE_HOLD_OPEN_MS;
-    uint32 const opener = opening ? ThorimLateHoldOpenerFor(holder) : 0;
+    uint32 const opener = opening ? ThorimLateHoldCallFor(holder) : 0;
     if (!state.humanCallTurnDone && opener)
         state.humanCallTurnDone = CallHumanTankDefensive(
             bot, holder, opener, 0, "Thorim hits hard (" + std::to_string(stacks) + " stacks)", "thorim.humancall");

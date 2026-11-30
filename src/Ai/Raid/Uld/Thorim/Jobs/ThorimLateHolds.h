@@ -19,6 +19,7 @@ namespace UldThorim
 {
 inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_STACKS = 6;
 inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_PALADIN_STACKS = 10;
+inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_FALLBACK_STACKS = 5;
 inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_SCAN_INTERVAL_MS = 250;
 inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_OPEN_MS = 5000;
 inline constexpr uint32 ULDUAR_THORIM_LATE_HOLD_EXTERNAL_GRACE_MS = 2000;
@@ -30,6 +31,7 @@ struct ThorimEncounterState;
 void ThorimTickLateHolds(ThorimEncounterState& state, PlayerbotAI* botAI);
 
 bool ThorimLateHoldsAhead(PlayerbotAI* botAI);
+bool ThorimLateHoldsNear(PlayerbotAI* botAI);
 bool ThorimOverdrawsExternal(PlayerbotAI* botAI, uint32 spellId);
 std::vector<std::string> ThorimLateHoldCooldownNames();
 std::vector<std::string> ThorimLateHoldExternalNames();
@@ -37,6 +39,7 @@ std::vector<std::string> ThorimLateHoldExternalNames();
 std::vector<uint32> ThorimLateHoldCooldowns(PlayerbotAI* botAI, Player* bot);
 bool CastThorimLateHoldCooldown(PlayerbotAI* botAI, std::vector<uint32> const& spellIds);
 uint32 ThorimLateHoldOpenerFor(Player* tank);
+uint32 ThorimLateHoldCallFor(Player* tank);
 uint32 ThorimLateHoldOpenStacks(Player const* tank);
 
 Player* ThorimLateHoldExternalTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);

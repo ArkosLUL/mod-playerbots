@@ -1106,7 +1106,10 @@ nothing spent before +126 s it killed 16 of 46 bears, 6 of 18 DKs, 2 of 12 warri
   Stand, Divine Protection, Icebound Fortitude, Vampiric Blood (`thorim late hold cooldown action`),
   trying the next when a cast fails (runes, runic power); `thorim.holdcd` reads the pick, `none` or `idle`.
   A paladin, which outlives the earlier holds, waits for 10 stacks (~+151 s, so the +166 s swap;
-  `ThorimLateHoldOpenStacks`).
+  `ThorimLateHoldOpenStacks`). A bear with Survival Instincts spent opens on Barkskin and Frenzied
+  Regeneration, both (`HOLD_FALLBACKS`), no cover to the external, which still goes out: in window 93 its
+  second late hold (+146 or +166 s) killed it first in 23 of 43 pulls, 16 of them with an external, its
+  Frenzied Regeneration spent by +80 s and Barkskin on the class `almost full health`.
 - **The external**: every scan elects the first of Pain Suppression, Guardian Spirit, Hand of Sacrifice,
   Lay on Hands a bot healer can put on the holder (known, off cooldown, paid, in range and sight), lowest
   guid, an electee staying for its spell but never for a later one (`thorim.external`); one per hold
@@ -1118,12 +1121,18 @@ nothing spent before +126 s it killed 16 of 46 bears, 6 of 18 DKs, 2 of 12 warri
   goes at once, covered or not, but Lay on Hands, a heal the size of the paladin's health, only under 20%;
   Forbearance blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own
   cooldown is [called](#known-gaps).
-- **The hold-back**: while two tanks live in phase 2, `thorim late hold cooldown hold` (Tank, those six)
-  and `thorim late hold external hold` (Heal: `pain suppression`, `pain suppression on party`, `guardian
-  spirit on party`, `hand of sacrifice on party`, `lay on hands`, `lay on hands on party`) keep the class
-  nodes off them, so all are in hand at +106 s; phase 1 spent the six 3 times in 64 pulls. It costs
+- **The hold-back**: while two tanks live in phase 2, `thorim late hold cooldown hold` (Tank: those six,
+  Frenzied Regeneration, Divine Shield), from 5 stacks `thorim late hold barkskin hold` (a 1 min cooldown,
+  back by +146 s) and `thorim late hold external hold` (Heal: `pain suppression`, `pain suppression on
+  party`, `guardian spirit on party`, `hand of sacrifice on party`, `lay on hands`, `lay on hands on party`)
+  keep the class nodes off them; phase 1 spent the six 3 times in 64 pulls. It costs
   non-tank saves: window 86 spent 67 of the four on non-tanks before +120 s in 64 pulls. With one tank left
   no swap is ahead, and the class triggers spend them again. Other roles' Hands and Lay on Hands stay free.
+- **No Divine Shield**: he leaves an immune victim for the other tank, struck up to 15 s before, flips
+  between the two while the shield lasts, each flip opening a late hold, and Forbearance costs the paladin
+  its Divine Protection. Its class `critical health` cast it while holding him in 9 of window 93's 40 paladin
+  pulls, six times onto a struck tank: 3 kills, the other 31 pulls 22. One DK so opened Icebound Fortitude and
+  Vampiric Blood within 8 s and died in its next hold with neither.
 - **The mana floor**: with the same two tanks, `thorim external mana hold` (and the strike heal's picks)
   keeps a healer off a cast that leaves too little mana for its unspent Pain Suppression, Guardian Spirit
   or Hand of Sacrifice: dry priests and paladins sit at 0-2%, under its cost, for a minute or more.
@@ -1957,14 +1966,19 @@ trace without one, so the per-orb sections count a cone that hit nobody:
 - `--lateholds`: each change of his victim to another tank (snapshots) at 6+ of his 62279 casts, and each
   strike a living holder stood past without its debuff (20 s on from a landed one, 1 s late): the holder's
   health, its first of the six cooldowns from 0.5 s before to 5 s after (`its own saved` for a paladin under
-  10), the first of the four externals on it in that hold and its health then (else the `thorim.external`
-  healer elected then), its lowest health, its death in the hold; each holder dead
-  in an earlier hold, and what it and the healers had spent in phase 2; then totals, the `thorim.holdcd`
-  openings with `none` ready, the missed strikes' holds against the `thorim.holdextended` notes, and the
-  six by tanks and the four by healers (with the target's role) spent in phase 2 outside the late holds,
-  with two tanks up and with fewer. Old traces read all but the probes.
+  10), else its Barkskin and Frenzied Regeneration there, the first of the four externals on it in that hold
+  and its health then (else the `thorim.external` healer elected then), its lowest health, its death in the
+  hold; each holder dead in an earlier hold, and what it and the healers had spent in phase 2; then totals,
+  the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the
+  `thorim.holdextended` notes, and the
+  six, Frenzied Regeneration and Divine Shield by tanks and the four by healers (with the target's role)
+  spent in phase 2 outside the late holds, with two tanks up and with fewer. Old traces read all but the
+  probes.
 - `--holds`: every phase 2 hold, cut as in `--lateholds`: stacks, length, Thorim's landed swings, the holder's
   intake, absorbs and healing a second, lowest health, its first dip under 40%, its cover and its death.
+- `--flips`: from +15 s to the first tank death, each change of his victim from one tank to another without
+  the taker's taunt (1.5 s before to 0.3 s after): under the Divine Shield of the one left or on threat, how
+  long since the taker was struck, how long it held; then totals and the tanks' Divine Shields (on him).
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.

@@ -49,6 +49,13 @@ constexpr ThorimHoldCooldown HOLD_COOLDOWNS[] = {
     {CLASS_DEATH_KNIGHT, "vampiric blood", 55233, 55233},
 };
 
+constexpr ThorimHoldCooldown HOLD_FALLBACKS[] = {
+    {CLASS_DRUID, "barkskin", 22812, 22812},
+    {CLASS_DRUID, "frenzied regeneration", 22842, 22842},
+};
+
+constexpr char const* HOLD_BLOCKED_NODES[] = {"frenzied regeneration", "divine shield"};
+
 struct ThorimHoldExternal
 {
     uint8 playerClass;
@@ -89,6 +96,18 @@ bool HoldCooldownReadyFor(Player* tank, ThorimHoldCooldown const& row)
     return row.playerClass == tank->getClass() && tank->HasSpell(row.spellId) &&
            !tank->HasSpellCooldown(row.spellId) &&
            (row.spellId != SPELL_DIVINE_PROTECTION || !tank->HasAura(SPELL_IMMUNE_SHIELD_MARKER));
+}
+
+bool HoldFallbackLeft(Player* tank)
+{
+    return std::any_of(std::begin(HOLD_FALLBACKS), std::end(HOLD_FALLBACKS),
+                       [tank](ThorimHoldCooldown const& row) { return HoldCooldownReadyFor(tank, row); });
+}
+
+bool HoldFallback(uint32 spellId)
+{
+    return std::any_of(std::begin(HOLD_FALLBACKS), std::end(HOLD_FALLBACKS),
+                       [spellId](ThorimHoldCooldown const& row) { return row.spellId == spellId; });
 }
 
 bool HoldCooldownRunning(Player* holder)
@@ -280,6 +299,15 @@ bool ThorimLateHoldsAhead(PlayerbotAI* botAI)
     return state && state->holdPair && ThorimPhase2Active(botAI);
 }
 
+bool ThorimLateHoldsNear(PlayerbotAI* botAI)
+{
+    if (!ThorimLateHoldsAhead(botAI))
+        return false;
+
+    Unit* boss = GetThorim(botAI);
+    return boss && boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF) >= ULDUAR_THORIM_LATE_HOLD_FALLBACK_STACKS;
+}
+
 bool ThorimOverdrawsExternal(PlayerbotAI* botAI, uint32 spellId)
 {
     Player* bot = botAI->GetBot();
@@ -300,6 +328,7 @@ std::vector<std::string> ThorimLateHoldCooldownNames()
     for (ThorimHoldCooldown const& row : HOLD_COOLDOWNS)
         names.push_back(row.name);
 
+    names.insert(names.end(), std::begin(HOLD_BLOCKED_NODES), std::end(HOLD_BLOCKED_NODES));
     return names;
 }
 
@@ -324,7 +353,7 @@ std::vector<uint32> ThorimLateHoldCooldowns(PlayerbotAI* botAI, Player* bot)
         return ready;
     }
 
-    char const* pick = "none";
+    char const* pick = HoldFallbackLeft(bot) ? "idle" : "none";
     for (ThorimHoldCooldown const& row : HOLD_COOLDOWNS)
     {
         if (!HoldCooldownReady(botAI, bot, row))
@@ -334,6 +363,20 @@ std::vector<uint32> ThorimLateHoldCooldowns(PlayerbotAI* botAI, Player* bot)
             pick = row.name;
 
         ready.push_back(row.spellId);
+    }
+
+    if (ready.empty())
+    {
+        for (ThorimHoldCooldown const& row : HOLD_FALLBACKS)
+        {
+            if (!HoldCooldownReady(botAI, bot, row))
+                continue;
+
+            if (ready.empty())
+                pick = row.name;
+
+            ready.push_back(row.spellId);
+        }
     }
 
     RaidObs::NoteDerived(bot, "thorim.holdcd", pick);
@@ -348,7 +391,9 @@ bool CastThorimLateHoldCooldown(PlayerbotAI* botAI, std::vector<uint32> const& s
         if (!botAI->CastSpell(spellId, bot))
             continue;
 
-        ThorimNoteLateHoldOpened(bot);
+        if (!HoldFallback(spellId) || !HoldFallbackLeft(bot))
+            ThorimNoteLateHoldOpened(bot);
+
         return true;
     }
 
@@ -361,6 +406,21 @@ uint32 ThorimLateHoldOpenerFor(Player* tank)
         return 0;
 
     for (ThorimHoldCooldown const& row : HOLD_COOLDOWNS)
+        if (HoldCooldownReadyFor(tank, row))
+            return row.spellId;
+
+    return 0;
+}
+
+uint32 ThorimLateHoldCallFor(Player* tank)
+{
+    if (uint32 const opener = ThorimLateHoldOpenerFor(tank))
+        return opener;
+
+    if (!tank)
+        return 0;
+
+    for (ThorimHoldCooldown const& row : HOLD_FALLBACKS)
         if (HoldCooldownReadyFor(tank, row))
             return row.spellId;
 
