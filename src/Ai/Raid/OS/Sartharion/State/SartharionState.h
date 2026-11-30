@@ -34,6 +34,10 @@ struct SartharionEncounterState
 
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 
+    ObjectGuid offTankDrake;
+    RaidObs::ObsValue<bool> offTankChase{"sartharion.chase"};
+    uint32 offTankChaseFlipMs = 0;
+
     bool offTankWarned = false;
     std::unordered_set<ObjectGuid> tsunamiTraced;
 };

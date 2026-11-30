@@ -304,7 +304,7 @@ bool SartharionMainTankHoldAction::Execute(Event /*event*/)
         SartharionNoteDragArrived(bot, arrivedMs);
 
         bool const dwellDone = arrivedMs && getMSTimeDiff(arrivedMs, now) >= MAIN_TANK_DRAG_DWELL_MS &&
-                               boss->GetExactDist2d(bot) <= bot->GetMeleeRange(boss);
+                               !boss->isMoving() && boss->GetExactDist2d(bot) <= bot->GetMeleeRange(boss);
         bool const timedOut = getMSTimeDiff(dragStartedMs, now) > MAIN_TANK_DRAG_TIMEOUT_MS;
 
         if (RaidObs::Active())
@@ -435,6 +435,12 @@ bool SartharionBeaconAction::Execute(Event /*event*/)
 {
     Player* tank = BeaconDueOn(botAI);
     return tank && botAI->CastSpell(SPELL_BEACON_OF_LIGHT, tank);
+}
+
+bool SartharionDemoralizeAction::Execute(Event /*event*/)
+{
+    Unit* boss = DemoralizeTargetFor(botAI);
+    return boss && botAI->CastSpell("demoralizing shout", boss);
 }
 
 bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)

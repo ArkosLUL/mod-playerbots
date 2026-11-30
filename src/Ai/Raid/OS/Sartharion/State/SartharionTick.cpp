@@ -12,6 +12,7 @@
 #include "RaidObs.h"
 #include "SartharionCommon.h"
 #include "SartharionDefensives.h"
+#include "SartharionDrakes.h"
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
@@ -47,6 +48,7 @@ void TickSartharion(PlayerbotAI* botAI)
         ElectPortalSquad(state, bot);
 
     UpdateSartharionThreatBrake(state, bot);
+    UpdateOffTankChase(state, bot);
 
     WarnWithoutOffTank(state, bot);
 

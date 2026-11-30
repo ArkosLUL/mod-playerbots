@@ -28,21 +28,7 @@ bool HolyPaladin(Player* player)
            PlayerbotAI::IsHeal(player);
 }
 
-bool HoldsBeaconDuty(Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group || !HolyPaladin(bot) || !IsOsDutyBot(bot))
-        return false;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && member->GetGUID() < bot->GetGUID() && member->IsAlive() && member->GetMapId() == OS_MAP_ID &&
-            IsOsDutyBot(member) && HolyPaladin(member))
-            return false;
-    }
-    return true;
-}
+bool HoldsBeaconDuty(Player* bot) { return HolyPaladin(bot) && BeaconDutyBot(bot) == bot; }
 
 Player* BeaconTank(Player* bot)
 {
@@ -52,6 +38,26 @@ Player* BeaconTank(Player* bot)
     Player* tank = EncounterHelpers::GetGroupMainTank(bot);
     return tank && tank != bot && tank->IsInMap(bot) ? tank : nullptr;
 }
+}
+
+Player* BeaconDutyBot(Player* bot)
+{
+    Group* group = bot ? bot->GetGroup() : nullptr;
+    if (!group)
+        return nullptr;
+
+    Player* duty = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsAlive() || member->GetMapId() != OS_MAP_ID || !IsOsDutyBot(member) ||
+            !HolyPaladin(member))
+            continue;
+
+        if (!duty || member->GetGUID() < duty->GetGUID())
+            duty = member;
+    }
+    return duty;
 }
 
 bool BeaconOnMainTank(PlayerbotAI* botAI)

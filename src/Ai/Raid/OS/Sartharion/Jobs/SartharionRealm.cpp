@@ -8,6 +8,7 @@
 
 #include "OSShared.h"
 #include "Player.h"
+#include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
@@ -43,7 +44,8 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
     if (!bot->GetGroup())
         return;
 
-    for (ObjectGuid const& member : OsPortalSquadOf(bot))
+    Player const* beacon = BeaconDutyBot(bot);
+    for (ObjectGuid const& member : OsPortalSquadOf(bot, beacon ? beacon->GetGUID() : ObjectGuid::Empty))
         state.portalSquad.insert(member);
 
     state.portalSquadElected = true;

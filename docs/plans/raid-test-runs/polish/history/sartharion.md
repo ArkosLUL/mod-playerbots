@@ -393,3 +393,82 @@ the Gift; (b) only block Avenging Wrath, so Q3 runs as written (Divine Protectio
 at Torment); (c) keep. Recommended: (a). Risk: a 25% moment at 2:08-2:34 goes unbuttoned.
 
 **Shared code touched:** none (Sartharion state, job, multiplier, definition, reader, test, boss doc).
+
+## Round 7 (builds Q4 and Q5; window 88, build d4ef8aa94, is the baseline)
+
+Read `window88-sartharion-25n-job1.md` and `-job5.md` (66 pulls), the reader on all 66 traces and
+scratch scans: beacon holders and copies, each main tank button, lock, Lay on Hands and Divine Shield,
+his dips under 25%, his first Torment wave. No pull of r6 read, so no verdict on it.
+
+**Stop rules.** Not polished (w88: A 11, B 6, C 11 clean of 22). The main tank's death is the fourth
+pick (r2, r4, r6, r7); the user's Q4 and Q5 answers order this build.
+
+**Q4, baseline.** The holy paladin's beacon sat on the main tank 1.8% of his life, on others 96%,
+moved 64 times in 66 pulls: cast on him at 0:00, then on the off-tank or third tank at 0:04 as the
+drag takes him past 38.5 yd (most pulls). It copied 105k onto him in all, 22k in right waves. Of the
+18.3M (with overheal) the paladin landed under right waves before his first death, 75% was on
+someone within 60 yd of him, 9% farther, 8% in the realm, 8% on himself. DBC: cast range 60 yd (range
+index 14), radius 60 yd (53651, index 48); the glyph makes it 90 s.
+
+Built: `SartharionHealing.{h,cpp}`, node `sartharion beacon` (RAID + 2): the first living holy
+paladin bot by guid casts it on the living main tank when missing or under 15 s (a 90 s beacon from
+0:00 refreshes ~1:15, before the realm trip at 1:30). Rule `sartharion beacon hold` blocks `beacon of
+light on tank` / `on main tank` for him while the main tank lives, in the realm too, so the generic
+choice returns when he dies. Seam: Saurfang's beacon duty (`IccDbsMarkHealAction` +
+`IccDbsBeaconDutyMultiplier`), so `PaladinTankToBeaconValue` is untouched.
+
+**Q5, baseline.** The first Torment wave met a button in 31 pulls, no death within 12 s; none in 23,
+8 dead (warrior 5 of 8, paladin 3 of 15). All 15 bare paladins were under Forbearance, 13 from Divine
+Protection on a 25% or Gift window, 2 from their own Lay on Hands (os13 `615_64` 1:43, os22 `615_83`
+2:37; os1 `615_1` 0:56 got it at 2:56).
+
+Built: `LastTankDefensiveHeld` in `SartharionWindows.cpp`: while Vesperon lives and no wave has
+reached the main tank under Torment (latch `sartharion.tormentwave`, struck by the tick), the Gift
+and 25% windows stay closed while exactly one button is ready; the note reads `gift held` / `low
+held`. A paladin has one, so he skips the Gift; a warrior's Last Stand still goes there. A human
+tank's calls follow the same window. `avenging wrath` is blocked for the main tank all fight.
+
+**Bugs beside Q5, fixed with it:**
+
+- **His own Lay on Hands takes the held button.** Forbearance locks Divine Protection 2 min, and
+  with Divine Protection held and no Avenging Wrath marker nothing else stops it: 37 dips under 25%
+  came before the Torment wave in the paladin pulls. `sartharion main tank forbearance` vetoes it on
+  himself while the button is held (all 15 self-casts went through `lay on hands on party`, so it
+  tests the target); other paladins' Lay on Hands on him puts up none and stays. Of 20 such dips with
+  no button and no Lay on Hands he lived 18, so the hold should cost less than the Torment deaths. It
+  goes past Q5's wording, hence Q7; none of the dips came before 0:50, where its Forbearance would be
+  gone by the Torment wave.
+- **Divine Shield on the main tank**: 7 casts in w88, Sartharion on the raid within 4 s each time, 42
+  deaths in the 15 s after (os30 `615_79` 3:17 10 dead, os16 `615_14` 8:19 9 dead, os7 `615_74` 5:06 a
+  clean kill lost). Blocked for him all fight. Off-tanks bubbled 7 times, each in a lost pull: not
+  touched.
+
+**Reader:** `--beacon` (holders until the main tank's first death, copies onto him, in right waves,
+realm time); `--windows` names the lock behind `no button` and the first Torment wave; `--defensives`
+lists his locks with the cast behind each. Tests in `test_obsidian_sanctum.py`.
+
+**Next window should show** (r6 shows only in `--flamebreath`, its brake holds and swaps at
+0:08-0:30; nothing below reads those):
+
+- `--beacon`: on the main tank 95% or more of his life, no cast on others after 0:05; C copies six
+  figures onto him a pull, tens of thousands in right waves (was 1.6k and 0.3k).
+- First deaths in or within 6 s of a right wave well under 31 of 66, C first: A and B lose the beacon
+  while their paladin is shifted (Q6).
+- `--windows`: the first `torment` window with a button, or one running, in every pull he reaches it
+  alive (was 31 of 54), no first death in it (was 8). A and C read `gift held`; `--defensives` no
+  Avenging Wrath marker, no Divine Shield, no Lay on Hands lock before the first Torment wave.
+- `--loose`: no stretch opening on a main tank still alive after 0:30.
+- Watch: first deaths before the first Torment wave, 12 of 66 in w88. More than 16 of 66 and the hold
+  costs more than it saves.
+- Watch: no Avenging Wrath lowers a paladin's threat at 1:13-1:33, so brake holds then and kill times
+  (w88 median 6:48) may rise over window 90's.
+
+**Q6 (plan): keep the beacon paladin out of the portal squad?** The squad takes the two lowest-guid
+healers. The holy paladin is one of them in A and B, never in C: shifted over the Gift wave in 36 of
+40 pulls and the first Torment wave in 34 of 36. Phase 16 hides his heals from the beacon, so A and B
+have none in the two waves that kill the main tank most. Options: (a) the squad's healers are the
+lowest-guid ones without the beacon duty, he goes only when too few others are left; (b) keep.
+Recommended: (a): another healer does the realm as well, and only his beacon reaches a right wave.
+
+**Shared code touched:** `RaidTankDefensive.{h,cpp}`: new `ReadyTankDefensiveCount`, the readiness
+test moved into a helper both use; no other boss calls it and no existing answer changes.

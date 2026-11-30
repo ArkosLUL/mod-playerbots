@@ -8,7 +8,9 @@
 
 #include "Log.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "SartharionState.h"
+#include "SharedDefines.h"
 
 namespace OsSartharion
 {
@@ -28,6 +30,21 @@ uint32 MainTankDragStartedMs(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
     return state ? state->mainTankDragStartedMs : 0;
+}
+
+Unit* DemoralizeTargetFor(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_WARRIOR || !PlayerbotAI::IsMainTank(bot) || !OnThePlatform(bot) ||
+        !SartharionEncounterActive(bot))
+        return nullptr;
+
+    Unit* boss = GetSartharion(bot);
+    if (!boss || boss->GetVictim() != bot || !bot->IsWithinMeleeRange(boss) ||
+        boss->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_ATTACK_POWER) < 0)
+        return nullptr;
+
+    return botAI->CanCastSpell("demoralizing shout", boss) ? boss : nullptr;
 }
 
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot)

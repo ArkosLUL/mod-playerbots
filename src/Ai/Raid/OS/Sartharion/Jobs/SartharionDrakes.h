@@ -13,6 +13,8 @@
 
 namespace OsSartharion
 {
+struct SartharionEncounterState;
+
 Position const* LandingPositionFor(uint32 entry);
 Position const* DrakeTankSpotFor(uint32 entry);
 
@@ -27,6 +29,7 @@ bool VesperonGone(Player* bot);
 Unit* OffTankChargeFor(Player* bot);
 Unit* OffTankTauntTarget(Player* bot);
 Position OffTankAnchor(Player* bot);
+void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
 
 bool BehindDrake(Unit* drake, Position const& point);
 }

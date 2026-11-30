@@ -63,6 +63,11 @@ def snap(when: int, victim: int) -> dict:
     return {"t": when, "e": "snap", "u": [[BOSS, 3228.5, 504.7, 58.6, 1.5, 90.0, 0.0, victim]]}
 
 
+def drake_snap(when: int, victim: int) -> dict:
+    return {"t": when, "e": "snap", "u": [[DRAKE, 3254.0, 538.0, 58.0, 0.0, 70.0, 0.0, victim],
+                                          [OFFTANK, 3266.0, 561.0, 58.0, 0.0, 100.0, 60.0, DRAKE]]}
+
+
 def breath(when: int, victim: int) -> dict:
     return {"t": when, "e": "dmg", "s": DRAKE, "d": victim, "sp": 59126, "a": 17000, "hp": 100.0}
 
@@ -136,6 +141,9 @@ def sartharion_pull() -> list[dict]:
         note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
         {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
         note(48000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron corridor"),
+        note(0, 0, sartharion.CHASE_KEY, "0"),
+        note(50500, 0, sartharion.CHASE_KEY, "1"),
+        note(55500, 0, sartharion.CHASE_KEY, "0"),
         breath(50500, OFFTANK),
         breath(50500, MAGE),
         breath(50510, WARLOCK),
@@ -163,6 +171,11 @@ def sartharion_pull() -> list[dict]:
         note(64000, ROGUE, sartharion.REALM_KEY, "enter"),
         move(64500, ROGUE, sartharion.ENTER_ACTION),
         note(69000, ROGUE, sartharion.REALM_KEY, "notworth"),
+        drake_snap(49500, MAGE),
+        drake_snap(50500, WARLOCK),
+        drake_snap(51500, OFFTANK),
+        drake_snap(52000, MAGE),
+        drake_snap(52500, TANK),
         snap(1000, TANK),
         snap(2000, PRIEST),
         snap(2500, PRIEST),
@@ -275,6 +288,12 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual(row["casts"], [(100, OFFTANK), (6000, TANK)])
         self.assertEqual((row["copied"], row["gross"], row["right_wave"], row["realm"]), (12000, 16000, 7000, 0))
 
+    def test_a_drake_is_loose_on_a_non_tank_for_a_second_or_more(self):
+        self.assertEqual([(span["t"], span["end"], span["far"], span["victims"], span["killed"])
+                          for span in sartharion.loose_drakes(self.trace)],
+                         [(49500, 51500, 1000, [MAGE, WARLOCK], 1)])
+        self.assertEqual(sartharion.chases(self.trace), [(50500, 55500)])
+
     def test_the_squad_is_its_members(self):
         self.assertEqual(sorted(os_common.members_of(self.trace, sartharion.SQUAD_KEY)), [ROGUE, MAGE, PRIEST])
 
@@ -336,6 +355,10 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("waves: left 1, right 1", text)
         self.assertIn("drag latched: 0:08", text)
         self.assertIn("portal squad: 3", text)
+        self.assertIn("  healers in it: Mend", text)
+        self.assertIn("drakes off every tank: 1 stretch(es) of 1 s or more, 2 s, 1 s of it with the off-tank over "
+                      "15 yd away, 1 killed; off-tank chases: 1, 5 s", text)
+        self.assertIn("0:49.500-0:51.500 Tenebron on Frost, Shade: off-tank far 1 s, 1 killed", text)
         self.assertIn("burst window: open at 1:10", text)
         self.assertIn("main tank windows: gift 0:20.500 Shield Wall 871, torment 0:30.000 Shield Wall 871 running, "
                       "torment 0:50.000 no button (Forbearance 25771), low held 0:58.100, low 0:59.000 no button", text)
@@ -371,6 +394,38 @@ class SartharionPull(unittest.TestCase):
         missing = os_common.missing_probes(self.trace, sartharion.ENCOUNTER, sartharion.PROBE_KEYS)
         for key in (sartharion.DRAG_KEY, sartharion.BURST_KEY, sartharion.SQUAD_KEY, os_common.OPENER_KEY):
             self.assertNotIn(key, missing)
+
+
+class SartharionOpening(unittest.TestCase):
+    def opening(self, folder: str, moving: int) -> Trace:
+        records = pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
+            {"t": 9000, "e": "snap", "u": [[BOSS, 3230.0, 504.4, 58.6, 4.28, 99.0, 0.0, TANK, moving, 5]]},
+            note(9200, 0, sartharion.DRAG_DONE_KEY, "1"),
+            {"t": 14000, "e": "snap", "u": [[BOSS, 3222.0, 497.0, 58.6, 1.6, 98.0, 0.0, TANK, 0, 5]]},
+            {"t": 20000, "e": "snap", "u": [[BOSS, 3222.0, 497.0, 58.6, 3.14, 97.0, 0.0, TANK, 0, 5]]},
+            {"t": 10000, "e": "cast", "s": TANK, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
+            {"t": 35000, "e": "cast", "s": TANK, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
+            {"t": 36000, "e": "cast", "s": ROGUE, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
+        ])
+        records[0]["roster"][0]["c"] = sartharion.WARRIOR
+        return load(folder, f"615_9_sartharion_179200000{moving + 2}.ndjson", records)
+
+    def test_the_latch_reads_whether_he_still_moved_and_where_he_ended(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = self.opening(folder, 1)
+            stand = sartharion.drag_stand(trace)
+            self.assertEqual((stand["moving"], stand["x"], stand["y"], round(stand["facing"])), (True, 3222.0, 497.0, 92))
+            self.assertFalse(sartharion.drag_stand(self.opening(folder, 0))["moving"])
+            self.assertIn("Sartharion at the latch: still moving; 6 s later at (3222, 497) facing 92 degrees",
+                          printed(sartharion, trace))
+
+    def test_the_shout_is_the_warrior_main_tanks_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = self.opening(folder, 0)
+            self.assertEqual(sartharion.demoralize_cover(trace), (2, 55000, 90000))
+            self.assertIn("Demoralizing Shout by the main tank: 2 cast(s), up 61% of 1:30.000", printed(sartharion, trace))
 
 
 class UnprobedPull(unittest.TestCase):

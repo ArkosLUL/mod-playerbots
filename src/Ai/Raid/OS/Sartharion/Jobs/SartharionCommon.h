@@ -78,6 +78,9 @@ inline constexpr float DRAKE_BREATH_RANGE = 15.0f;
 inline constexpr float DRAKE_REAR_GATE_DEGREES = 140.0f;
 inline constexpr float DRAKE_REAR_DRAW_DEGREES = 30.0f;
 
+inline constexpr uint32 LOOSE_DRAKE_MS = 1000;
+inline constexpr uint32 REGAINED_DRAKE_MS = 4000;
+
 inline constexpr float RANGE_MARKER_SAFE_RADIUS = 36.0f;
 
 inline constexpr float PLATFORM_MIN_Y = 487.0f;
