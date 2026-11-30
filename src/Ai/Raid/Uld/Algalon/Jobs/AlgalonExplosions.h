@@ -38,19 +38,26 @@ uint32 RaidUnderExplosionLine(Player* bot, Group* group, Hit hit)
 }
 
 AlgalonScanUnit const* ExplodingStar(AlgalonEncounterState const& state, uint32 leadMs,
-                                     float lowPct = ULDUAR_ALGALON_EXPLOSION_LOW_PCT, Player* bot = nullptr,
-                                     bool underToo = false);
+                                     float lowPct = ULDUAR_ALGALON_EXPLOSION_LOW_PCT, Player* bot = nullptr);
 AlgalonScanUnit const* HealerFirstStar(AlgalonEncounterState const& state, Group* group, uint32 now);
 bool RaidHitWindow(AlgalonEncounterState const& state, uint32 now);
 void BreakSpentIceBlocks(Group* group, AlgalonEncounterState& state);
 void BreakPersonalCasts(Group* group, AlgalonEncounterState& state);
-Player* ExplosionCoverProvider(PlayerbotAI* botAI, char const*& cover);
 
-char const* GetAlgalonExplosionCover(PlayerbotAI* botAI);
+struct AlgalonExplosionCover
+{
+    char const* spell = nullptr;
+    ObjectGuid star;
+    explicit operator bool() const { return spell != nullptr; }
+};
+Player* ExplosionCoverProvider(PlayerbotAI* botAI, AlgalonExplosionCover& cover);
+AlgalonExplosionCover GetAlgalonExplosionCover(PlayerbotAI* botAI);
+
 struct AlgalonPersonalPick
 {
     uint32 spellId = 0;
     char const* consumable = nullptr;
+    ObjectGuid star;
     explicit operator bool() const { return spellId || consumable; }
 };
 AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI);

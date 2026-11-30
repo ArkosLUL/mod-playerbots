@@ -18,6 +18,7 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now);
 AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state, uint32 now);
 void StopCastsAtLine(Player* bot, Group* group, AlgalonEncounterState const& state, char const* window);
 void CommitBulkSpeed(AlgalonEncounterState& state, uint32 now);
+bool UnderFrozen(AlgalonEncounterState const& state, uint32 now);
 int32 CastStarDeathMs(AlgalonEncounterState const& state, int32 remaining, uint32 now);
 int32 UnderHideExtraMs(AlgalonEncounterState const& state, int32 remaining, uint32 now);
 }

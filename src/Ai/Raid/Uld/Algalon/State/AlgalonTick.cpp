@@ -190,6 +190,9 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     Player* fireTotem = ElectFireTotemShaman(group, state->fireTotemShaman.Get());
     state->fireTotemShaman = fireTotem ? fireTotem->GetGUID() : ObjectGuid::Empty;
 
+    Player* lightJudge = ElectLightJudge(group, boss, state->lightJudge.Get());
+    state->lightJudge = lightJudge ? lightJudge->GetGUID() : ObjectGuid::Empty;
+
     if (phase != AlgalonPhase::Intro)
     {
         CallHumanTank(group, botAI, boss, *state, now);

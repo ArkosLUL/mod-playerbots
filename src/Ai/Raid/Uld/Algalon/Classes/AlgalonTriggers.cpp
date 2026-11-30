@@ -32,13 +32,15 @@ bool AlgalonTankBeaconTrigger::IsActive() { return IsAlgalonTankBeaconDue(botAI,
 
 bool AlgalonTankDefensiveTrigger::IsActive() { return GetAlgalonTankCut(botAI).spellId != 0; }
 
-bool AlgalonExplosionCoverTrigger::IsActive() { return GetAlgalonExplosionCover(botAI) != nullptr; }
+bool AlgalonExplosionCoverTrigger::IsActive() { return static_cast<bool>(GetAlgalonExplosionCover(botAI)); }
 
 bool AlgalonExplosionPersonalTrigger::IsActive() { return static_cast<bool>(GetAlgalonExplosionPersonal(botAI)); }
 
 bool AlgalonShadowAuraTrigger::IsActive() { return IsAlgalonShadowAuraDue(botAI, bot); }
 
 bool AlgalonFireTotemTrigger::IsActive() { return IsAlgalonFireTotemDue(botAI, bot); }
+
+bool AlgalonLightJudgeTrigger::IsActive() { return IsAlgalonLightJudgeDue(botAI, bot); }
 
 bool AlgalonBigBangHideTrigger::IsActive() { return GetAlgalonHideRole(bot) == AlgalonHideRole::Run; }
 

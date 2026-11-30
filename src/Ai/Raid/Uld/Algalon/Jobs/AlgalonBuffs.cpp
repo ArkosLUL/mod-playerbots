@@ -8,19 +8,32 @@
 
 #include <algorithm>
 #include <cstring>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "AiObjectContext.h"
 #include "AlgalonState.h"
+#include "Creature.h"
 #include "Group.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "SharedDefines.h"
+#include "SpellAuras.h"
 
 namespace UldAlgalon
 {
+namespace
+{
+bool JudgedByOther(Creature* boss, uint32 judgement, ObjectGuid const& judge)
+{
+    auto const range = boss->GetAppliedAuras().equal_range(judgement);
+    return std::any_of(range.first, range.second,
+                       [&](auto const& applied) { return applied.second->GetBase()->GetCasterGUID() != judge; });
+}
+}
+
 Player* ElectShadowAuraPaladin(Group* group, ObjectGuid const& current)
 {
     Player* kept = nullptr;
@@ -96,6 +109,39 @@ Player* ElectFireTotemShaman(Group* group, ObjectGuid const& current)
     return best;
 }
 
+Player* ElectLightJudge(Group* group, Creature* boss, ObjectGuid const& current)
+{
+    Player* best = nullptr;
+    uint32 judges = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
+        if (!memberAI || !InFight(member) || member->getClass() != CLASS_PALADIN)
+            continue;
+
+        if (PlayerbotAI::IsHeal(member))
+            return nullptr;
+
+        if (!memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "judgement of light")->Get())
+            continue;
+
+        ++judges;
+        auto const rank = [&current](Player* candidate)
+        {
+            ObjectGuid const guid = candidate->GetGUID();
+            return std::make_tuple(guid != current, PlayerbotAI::IsTank(candidate), guid);
+        };
+        if (!best || rank(member) < rank(best))
+            best = member;
+    }
+
+    if (!best || JudgedByOther(boss, SPELL_ALGALON_JUDGEMENT_OF_LIGHT, best->GetGUID()))
+        return nullptr;
+
+    return judges > 1 || JudgedByOther(boss, SPELL_ALGALON_JUDGEMENT_OF_WISDOM, best->GetGUID()) ? best : nullptr;
+}
+
 bool IsAlgalonShadowAuraPaladin(Player* bot)
 {
     AlgalonEncounterState const* state = FindState(bot);
@@ -106,6 +152,12 @@ bool IsAlgalonFireTotemShaman(Player* bot)
 {
     AlgalonEncounterState const* state = FindState(bot);
     return state && state->engaged && state->fireTotemShaman.Get() == bot->GetGUID();
+}
+
+bool IsAlgalonLightJudge(Player* bot)
+{
+    AlgalonEncounterState const* state = FindState(bot);
+    return state && state->engaged && state->lightJudge.Get() == bot->GetGUID();
 }
 
 bool IsAlgalonShadowAuraDue(PlayerbotAI* botAI, Player* bot)
@@ -120,5 +172,14 @@ bool IsAlgalonFireTotemDue(PlayerbotAI* botAI, Player* bot)
     AiObjectContext* context = botAI->GetAiObjectContext();
     return IsAlgalonFireTotemShaman(bot) && !IsAlgalonPhased(bot) && !AlgalonBigBangCasting(botAI) &&
            !AI_VALUE2(bool, "has totem", "fire resistance totem") && botAI->CanCastSpell("fire resistance totem", bot);
+}
+
+bool IsAlgalonLightJudgeDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (!IsAlgalonLightJudge(bot) || IsAlgalonPhased(bot))
+        return false;
+
+    Unit* boss = GetAlgalon(botAI);
+    return boss && botAI->CanCastSpell("judgement of light", boss);
 }
 }

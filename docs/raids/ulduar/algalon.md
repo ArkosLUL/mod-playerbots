@@ -68,7 +68,9 @@ far-hole approach; no external or prep goes on it. Mid cast a dead or phased pri
 backup (re-elected every tick, so a priest whose Dispersion comes back mid cast still joins), already out, so
 no tank stops mid run; else by the bot swap tank with ≤ 3 stacks, whose run into a hole is stopped (its forced
 booking would carry it into the field while its walk back waits, and he may turn to it by threat, so no taunt
-action runs to stop it); else whoever he is on stays out, which still keeps him from evading. A swap tank or
+action runs to stop it); else the bot still out (a tank first, no healer, then the most health), whom the hit may
+kill but who is its target: with both swap tanks in, a soaker killed by a star 2.6 s into the cast left nobody, and
+he cast Ascend on 21 alive at 24%. A swap tank or
 handler that can't be in its hole 1.5 s before the hit (one field pulse and slack) stays put (`noshelter`) and
 casts its physical button at ≤ 3 s.
 
@@ -288,10 +290,11 @@ ranged join the star team for it (below).
   `current target` but picks an attacker, so judging the bot's current target let Corruption onto a star 6 times
   in 28 pulls (one ticked 5.2% off an under-star the team had left: `early`, 4 dead). Explosive Shot (2 s of
   ticks, a survival hunter's main shot) isn't held.
-- **Hide**: with a star under, or any star draining to death by the hit + 0.6 s (one released `nosoak` 7 s before
+- **Hide**: with any star draining to death by the hit + 0.6 s (one released `nosoak` 7 s before
   Big Bang 2 went off in its cast on 12 bots, 6 dead), every margin (handler and tanks included) gains 3 s,
   stretched so all are in 1.5 s before the earliest such death, capped at 4 s; the handler no longer waits on
-  stragglers.
+  stragglers. An under-star above its band goes off after the strip and adds nothing: counted, it put the raid
+  under 62169 3 s longer, then caught it low (20 casts of 546, windows 90-92).
 - Phased bots keep 8 yd off an under-star in its last 3 s (exit and leave trigger): its hole lands under them at
   the strip.
 
@@ -372,8 +375,9 @@ Shield; the Aoe threat type covers almost none of them. `AlgalonSplashHoldMultip
 Flurry, Sweeping Strikes, Bladestorm, Explosive Trap (Trap Launcher's too) and Fire Elemental Totem all of
 phase 1 (they hit whatever comes near, the trap for 30 s; one started before a wave spawns still runs when it lands; the trap and the
 elemental's Fire Nova and Fire Shield took 8.6% off an under-star in the 20 s before Big Bang). While a star
-lives, other splash (`SpellSplashes`, `MULTI_TARGET_ACTIONS`, HotR, Avenger's Shield, Revenge, Seed of
-Corruption, Mind Sear, Corpse Explosion, the Aoe threat type) is held while a star is within 15 yd of the bot (glyphed
+lives, other splash (`MULTI_TARGET_ACTIONS`, HotR, Avenger's Shield, Revenge, Seed of
+Corruption, Mind Sear, Corpse Explosion by name; `SpellSplashes` and the Aoe threat type on a spell that isn't
+positive, which Fire Nova's own spell is) is held while a star is within 15 yd of the bot (glyphed
 Pestilence; diseases landed on one 12.5 yd out) or within its target's combat reach plus 11, at least 15, of
 its target (20 yd round him: Pestilence and HotR landed 19.5 yd from his centre), and ground AoE that sits
 8-10 s while stars wander in (~1.7 yd/s) within 25 yd of where it lands: Consecration and Magma Totem round
@@ -611,6 +615,12 @@ A far hole before Big Bang beats a far star for a bot's spot. A slot walk reache
 until drift passes 4 yd: re-issuing on every yard restarts the spline, and a moving bot can't start a cast. A
 waypoint round a hole is never a place to hold, so the next leg is handed out at once.
 
+**Rebirth walk** (`algalon.spot` `rebirth`): a ring druid (not a tank healer, nor on a star) with Rebirth ready and a
+corpse out of 27 yd stands 25 yd from it on its slot's side, outside his reach, and in reach holds until it has cast;
+in phase 1, not from 18 s before a cast. From its slot the class node (28.5 yd) never reached: in 23 of 43 pulls the
+B roster's only non-tank druid let its Rebirth lie with a raid member dead 95 s, 27 s of it in reach, and one or two
+deaths cost that roster 113 dealer-seconds against the others' 23 and 3 (windows 90-92).
+
 Every ring slot and waiting spot is 13.5 yd from the whole line from his landing spot to the tank slot (his
 landing, his drag and any stop point), at least 8 yd from the four worm hole spots and within 44 yd of the
 centre; healers are within 22 yd of the tank slot. Ranged at 31 yd are still in range: spell range adds
@@ -790,6 +800,12 @@ no `window` Hand of Sacrifice (both fired in one tick, the Hand first, and the s
   tick removes 64205 from bots at once: left up it splits 30% of the party's damage onto the paladin, and the
   procced 70940 (raid within 30 yd −10/20%, 6 s) stays.
 
+From the cast's start to 1.2 s past the hit, a star draining past the strip (the hit + 1 s; earlier ones find only
+the unphased) catches everyone the strip brings back, phased or not (not the soaker): the cover counts them and its
+paladin acts in the void, timed by that drain, and the personal node (no immunity before the hit) presses there too.
+Reading only the unphased, the 8 such stars inside 1.6 s of the hit in windows 91-92 all landed uncovered, 7 with a
+cover ready (65 dead; a cover takes 14.6 k to 12 k).
+
 The class Divine Sacrifice node is blocked while stars live and Aura Mastery all fight: the class nodes fire on
 a hurt raid, after the star the cover node spends them on.
 
@@ -799,6 +815,12 @@ had a human's Fire Resistance Aura up and resisted 24% of it against 15% without
 Mana Spring), a dps first; it drops Fire Resistance Totem all fight and a `Block` holds its other water totems.
 None without a duplicate: Mana Spring or Healing Stream is worth more. Frost Resistance Aura is blocked while he is
 engaged: a paladin still carrying `rfrost` from an earlier boss traded the tank's Devotion for it.
+
+**Judgement of Light.** Every paladin but a holy one judges Wisdom, where one is enough. With no bot holy paladin
+alive (its class node judges Light) and nobody else's Light on him, the tick elects `algalon.lightjudge`, a bot
+paladin, a dps first, while another judges Wisdom: it judges Light and a `Block` holds its Wisdom. Light healed
+1.3-1.4 k a second on the raid and 0.4 k on the pair, 11% of the raid's healing, with a holy paladin and nothing on
+the roster without one, whose raid reached Big Bang 2's cast 1-2 k a bot lower (windows 90-92).
 
 **Personal buttons** (`ACTION_EMERGENCY`, after the cover, so a bot the cover saves keeps its button): 23 of 41
 explosion deaths had one ready, and bots press them only once already low. With a star dying within 1.5 s (or at ≤ 3%, whatever its slope), an unphased bot outside the swap pair under the
@@ -852,8 +874,9 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 
 - **Raid-wide, written by the instance tick:** `algalon.phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2,
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
-  `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.urgent`, `algalon.holes`,
-  `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and `algalon.cofinisher` (0 while none),
+  `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.lightjudge`,
+  `algalon.urgent`, `algalon.holes`, `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and
+  `algalon.cofinisher` (0 while none),
   `algalon.pairstar` and `algalon.healerfirst` (the star opening the healer-first window)
   (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
@@ -865,7 +888,8 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
-  (`pickup`/`tank`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`melee`/`buried`/`blocked`/`smash`/`none`),
+  (`pickup`/`tank`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
+  `smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change
@@ -983,6 +1007,13 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--topoff`: phase 1 star explosions outside a cast by what sent the star off, with the raid outside the pair under
   the line at the healer-first window's open and at the hit, and the deaths; the raid healers' healing a second
   under the line, over it and on the pair inside and outside the windows, and their picks inside.
+- `--raidheal`: phase 1's effective healing a second by spell on the raid and on the pair, Judgement of Light's
+  share, the elected judge and every paladin's judgements; the raid's mean health and the bots under the line 25 s
+  and 15 s before each cast and at it.
+- `--afterhit`: each star explosion 0.6-6 s past a hit: who it caught and killed, its cover, the personals pressed
+  in the 3 s before, how long before the hit the hiders were in, whether another star died in the cast.
+- `--rebirth`, per druid off the tanks: its Rebirth, and before it the time with a raid member dead, with a corpse
+  in its reach and on the `rebirth` spot.
 - `--berserk`: his health and the damage dealers up at Berserk, at the cast after it and as he moves again; the
   lowest after, what was short of the yield and the seconds of the raid's earlier pace that takes; the paladins up
   with Divine Shield ready and no Forbearance as he moves again; the taunts.

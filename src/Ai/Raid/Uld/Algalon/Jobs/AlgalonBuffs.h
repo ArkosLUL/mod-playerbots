@@ -9,6 +9,7 @@
 
 #include "ObjectGuid.h"
 
+class Creature;
 class Group;
 class Player;
 class PlayerbotAI;
@@ -17,11 +18,14 @@ namespace UldAlgalon
 {
 Player* ElectShadowAuraPaladin(Group* group, ObjectGuid const& current);
 Player* ElectFireTotemShaman(Group* group, ObjectGuid const& current);
+Player* ElectLightJudge(Group* group, Creature* boss, ObjectGuid const& current);
 bool IsAlgalonShadowAuraDue(PlayerbotAI* botAI, Player* bot);
 bool IsAlgalonFireTotemDue(PlayerbotAI* botAI, Player* bot);
+bool IsAlgalonLightJudgeDue(PlayerbotAI* botAI, Player* bot);
 
 bool IsAlgalonShadowAuraPaladin(Player* bot);
 bool IsAlgalonFireTotemShaman(Player* bot);
+bool IsAlgalonLightJudge(Player* bot);
 }
 
 #endif

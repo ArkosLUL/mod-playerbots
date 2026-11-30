@@ -61,8 +61,8 @@ void DropForeignBooking(PlayerbotAI* botAI, Position const& own, MovementPriorit
 
 bool UseExplosionCover(PlayerbotAI* botAI, Player* bot)
 {
-    char const* cover = GetAlgalonExplosionCover(botAI);
-    if (!cover || !botAI->CastSpell(cover, bot))
+    AlgalonExplosionCover const cover = GetAlgalonExplosionCover(botAI);
+    if (!cover || !botAI->CastSpell(cover.spell, bot))
         return false;
 
     ClaimAlgalonExplosionCover(bot, cover);
@@ -188,6 +188,12 @@ bool AlgalonExplosionPersonalAction::Execute(Event /*event*/)
 bool AlgalonShadowAuraAction::Execute(Event /*event*/) { return botAI->CastSpell("shadow resistance aura", bot); }
 
 bool AlgalonFireTotemAction::Execute(Event /*event*/) { return botAI->CastSpell("fire resistance totem", bot); }
+
+bool AlgalonLightJudgeAction::Execute(Event /*event*/)
+{
+    Unit* boss = GetAlgalon(botAI);
+    return boss && botAI->CastSpell("judgement of light", boss);
+}
 
 bool AlgalonBigBangHideAction::Execute(Event /*event*/)
 {

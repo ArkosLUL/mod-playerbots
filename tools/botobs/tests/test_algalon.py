@@ -3829,6 +3829,101 @@ class Berserk(unittest.TestCase):
             self.assertIn("due 6:00.000, the pull ended 5:00.000", render(trace, "berserk"))
 
 
+RH_TANK, RH_RET, RH_PROT, RH_DRUID, RH_MAGE, RH_SHADE = range(8901, 8907)
+RH_STAR = CREATURE | 801
+RH_BANG = 40000
+RH_HIT = 48000
+RH_BLAST = RH_HIT + 1200
+RH_END = 60000
+RH_SPELLS = {20185: "Judgement of Light", 20267: "Judgement of Light", 1064: "Chain Heal", 48477: "Rebirth",
+             64122: "Black Hole Explosion"}
+
+
+def rh_snap(when: int) -> dict:
+    walked = 20000 <= when < 30000
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        row(RH_TANK, (0, 0), 100.0, ALGALON), row(RH_RET, (2, 3), 50.0 if when >= RH_HIT else 100.0, ALGALON),
+        row(RH_PROT, (3, 3), 100.0, ALGALON),
+        row(RH_DRUID, (0, 20) if walked else (0, 40), 0.0 if when >= RH_BLAST else 90.0, ALGALON),
+        row(RH_MAGE, (0, 0), 0.0 if 10000 <= when < 32000 else 100.0, ALGALON), row(RH_SHADE, (0, 30), 100.0, ALGALON),
+        row(ALGALON, (0, 8), 80.0, RH_TANK),
+        *([row(RH_STAR, (30, 30), max(0.1, 10.0 - max(0, when - RH_BANG) / 1000.0), 0)] if when < RH_BLAST else [])]}
+
+
+def raid_heal_pull() -> list[dict]:
+    """The mage dies at 10 s with the only druid 40 yd off; it walks to the rebirth spot at 20 s and casts at 30 s. The
+    ret judges Light, the tank Wisdom. Big Bang lands at 48 s and an under-star goes off 1.2 s later on the raid."""
+    roster = [(RH_TANK, "Tank", "tank", "warrior"), (RH_RET, "Ret", "melee", "paladin"),
+              (RH_PROT, "Prot", "tank", "paladin"), (RH_DRUID, "Moon", "ranged", "druid"),
+              (RH_MAGE, "Frost", "ranged", "mage"), (RH_SHADE, "Shade", "ranged", "priest")]
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 0, "boss": "algalon-the-observer",
+         "roster": [{"g": guid, "n": name, "r": role, "c": kind, "h": 0} for guid, name, role, kind in roster]},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "unit", "g": RH_STAR, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
+        *({"t": 1, "e": "unit", "g": guid, "n": name, "mhp": 30000} for guid, name, _, _ in roster),
+        *({"t": 1, "e": "spell", "sp": spell, "n": name} for spell, name in RH_SPELLS.items()),
+        note(0, RH_SHADE, "algalon.phase", 2), note(0, RH_TANK, "algalon.swappair", 1),
+        note(0, RH_PROT, "algalon.swappair", 1), note(1000, RH_SHADE, "algalon.lightjudge", RH_RET),
+        note(1000, RH_SHADE, "algalon.soaker", 0), note(RH_BANG, RH_SHADE, "algalon.soaker", RH_SHADE),
+        note(0, RH_DRUID, "algalon.spot", "slot"), note(20000, RH_DRUID, "algalon.spot", "rebirth"),
+        note(30500, RH_DRUID, "algalon.spot", "slot"),
+        cast(5000, RH_RET, 20185, ALGALON), cast(15000, RH_RET, 20185, ALGALON), cast(6000, RH_PROT, 20186, ALGALON),
+        cast(30000, RH_DRUID, 48477, RH_MAGE, 2000),
+        {**heal(7000, RH_RET, RH_RET, 600), "sp": 20267}, {**heal(8000, RH_RET, RH_TANK, 300), "sp": 20267},
+        {**heal(9000, RH_SHADE, RH_DRUID, 1200, 200), "sp": 1064},
+        cast(RH_BANG, ALGALON, al.SPELL_BIG_BANG[0], 0, 8000),
+        *(note(when, guid, "algalon.hide", value) for guid in (RH_RET, RH_DRUID)
+          for when, value in ((RH_BANG, "wait"), (43000, "run"), (44000, "in"), (RH_HIT + 1000, "none"))),
+        *(rec for guid in (RH_RET, RH_DRUID) for rec in phased(guid, al.SPELL_BLACK_HOLE_PHASE, 44000, RH_HIT + 1000)),
+        dmg(RH_HIT, ALGALON, RH_SHADE, al.SPELL_BIG_BANG[0], 6000, hp=80.0),
+        note(RH_BLAST - 400, RH_RET, "algalon.personal", "Barkskin"),
+        note(RH_BLAST - 1000, RH_RET, "algalon.cover", "divine sacrifice"),
+        blast(RH_BLAST, RH_STAR, RH_RET, 9000, 2000),
+        {**blast(RH_BLAST, RH_STAR, RH_DRUID, 15000, 2000), "ok": 2000},
+        death(RH_BLAST, RH_DRUID, RH_STAR, 15000, (0, 40)),
+        *(rh_snap(when) for when in range(0, RH_END, 500)),
+        {"t": RH_END, "e": "end", "out": "wipe"},
+    ]
+
+
+class RaidHealing(unittest.TestCase):
+    def test_healing_by_spell_the_judges_and_the_raids_health_before_a_cast(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(raid_heal_pull(), key=lambda rec: rec.get("t", -1)))
+            self.assertEqual(al.raid_heal_totals(trace), {"raid": {"Judgement of Light": 600, "Chain Heal": 1000},
+                                                          "pair": {"Judgement of Light": 300}})
+            self.assertEqual(al.judgement_casts(trace), {RH_RET: {"Light": 2}, RH_PROT: {"Wisdom": 1}})
+            rows = al.raid_health_rows(trace)
+            self.assertEqual([(found["n"], [(lead, under) for lead, _, under in found["marks"]]) for found in rows],
+                             [(1, [(25, 0), (15, 0), (0, 0)])])
+            self.assertEqual(round(rows[0]["marks"][2][1]), 29250)
+            text = render(trace, "raidheal")
+            self.assertIn("elected judge: Ret (melee) 59 s; judgements: Prot (tank) Wisdom 1, Ret (melee) Light 2",
+                          text)
+
+    def test_an_explosion_just_after_the_hit_shows_the_cover_the_presses_and_the_hiders_lead(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(raid_heal_pull(), key=lambda rec: rec.get("t", -1)))
+            rows = al.after_hit_rows(trace)
+            self.assertEqual([(found["n"], found["after"], found["hit"], found["under"], found["dead"],
+                               found["covered"], found["pressed"], found["lead"], found["incast"]) for found in rows],
+                             [(1, 1200, 2, 1, 1, False, 1, 4000, False)])
+            self.assertIn("Big Bang 1 +1.2 s: hit 2, 1 under the line, 1 dead, no cover, 1 pressed a personal",
+                          render(trace, "afterhit"))
+            self.assertEqual([found["under"] for found in al.thin_covers(trace)], [1])
+
+    def test_a_druids_rebirth_shows_the_wait_in_reach_and_on_the_spot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(raid_heal_pull(), key=lambda rec: rec.get("t", -1)))
+            self.assertEqual([(found["druid"], found["waited"], found["reach"], found["walked"], found["used"])
+                              for found in al.rebirth_rows(trace)],
+                             [(RH_DRUID, 20000, 10000, 10000, (30000, RH_MAGE))])
+            self.assertIn("Moon (ranged): Rebirth 0:30.000 on Frost (ranged); with a raid member dead before it 20 s,"
+                          " within 28.5 yd of one 10 s, on algalon.spot=rebirth 10 s", render(trace, "rebirth"))
+
+
 class EveryView(unittest.TestCase):
     def test_every_section_reads_empty_on_another_boss(self):
         trace = Trace(FULL)

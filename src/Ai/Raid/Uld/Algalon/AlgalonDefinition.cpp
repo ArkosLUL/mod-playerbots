@@ -76,6 +76,8 @@ bool AlgalonTankHealing(PlayerbotAI* botAI) { return IsAlgalonTankHealer(botAI->
 
 bool AlgalonFireTotemHeld(PlayerbotAI* botAI) { return IsAlgalonFireTotemShaman(botAI->GetBot()); }
 
+bool AlgalonLightJudging(PlayerbotAI* botAI) { return IsAlgalonLightJudge(botAI->GetBot()); }
+
 bool AlgalonShadowAuraHeld(PlayerbotAI* botAI)
 {
     return AlgalonInPhaseOne(botAI) && IsAlgalonShadowAuraPaladin(botAI->GetBot());
@@ -177,6 +179,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Node<AlgalonShadowAuraTrigger, AlgalonShadowAuraAction>(ACTION_MEDIUM_HEAL + 2.0f);
     e.Node<AlgalonTankBeaconTrigger, AlgalonTankBeaconAction>(ACTION_MEDIUM_HEAL + 1.0f);
     e.Node<AlgalonTankHealTrigger, AlgalonTankHealAction>(ACTION_MEDIUM_HEAL + 0.75f);
+    e.Node<AlgalonLightJudgeTrigger, AlgalonLightJudgeAction>(ACTION_DEFAULT + 0.55f);
 
     e.Multiplier<AlgalonLeaveFieldMultiplier>(Family::AnyAction);
     e.Multiplier<AlgalonCooldownReserveMultiplier>(Family::Spell);
@@ -197,6 +200,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Block("algalon fire totem hold", Role::Any, AlgalonFireTotemHeld, 0,
             {"mana spring totem", "healing stream totem", "cleansing totem", "set mana spring totem",
              "set healing stream totem", "set cleansing totem"});
+    e.Block("algalon light judge hold", Role::Any, AlgalonLightJudging, 0, {"judgement of wisdom"});
     e.Block("algalon stray frost aura", Role::Any, AlgalonEngaged, 0, {"frost resistance aura"});
     e.Block("algalon tank healer buffs", Role::Heal, AlgalonTankHealing, 0,
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
