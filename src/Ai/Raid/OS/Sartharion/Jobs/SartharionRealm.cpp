@@ -73,8 +73,8 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
         return;
 
     Player const* beacon = BeaconDutyBot(bot);
-    ObjectGuid const lastHealer = beacon ? beacon->GetGUID() : ObjectGuid::Empty;
-    for (ObjectGuid const& member : OsPortalSquadOf(bot, lastHealer, PLATFORM_HEALERS))
+    ObjectGuid const beaconGuid = beacon ? beacon->GetGUID() : ObjectGuid::Empty;
+    for (ObjectGuid const& member : OsPortalSquadOf(bot, beaconGuid, PLATFORM_HEALERS))
         state.portalSquad.insert(member);
 
     state.portalSquadElected = true;

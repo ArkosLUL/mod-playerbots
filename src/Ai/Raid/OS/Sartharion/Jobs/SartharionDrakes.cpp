@@ -253,7 +253,7 @@ Unit* OffTankTauntTarget(Player* bot)
 
 Unit* OffTankAddTauntTarget(Player* bot)
 {
-    if (!bot || RaidHasSecondOffTank(bot) || FindInboundDrake(bot) || !HoldsEveryDrake(bot))
+    if (!bot || FindInboundDrake(bot) || !HoldsEveryDrake(bot) || RaidHasSecondOffTank(bot))
         return nullptr;
 
     std::list<Creature*> found;
