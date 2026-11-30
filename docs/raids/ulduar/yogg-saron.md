@@ -2001,7 +2001,10 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   then GUID, so the paladins alternate. It switches to Concentration 10 s ahead (`ACTION_RAID + 1`, other
   auras blocked by `yogg-saron roar aura hold`) and presses during the cast (`ACTION_EMERGENCY + 8`, one per
   roar, others after 500 ms, cast directly past `yogg-saron roar aura mastery hold`, which keeps the class
-  nodes off Aura Mastery meanwhile). Both read the paladin's own Concentration by its application
+  nodes off Aura Mastery meanwhile). **The presser keeps Concentration while its Aura Mastery runs, and nobody
+  else switches once the roar is claimed**: the press's own cooldown passed the hold to the next paladin, and a ret
+  put its usual aura back 0.5-1.2 s into the cast, ending 64364 for everybody (49 of 280 roars silenced 12+, windows
+  88 and 90). Both read the paladin's own Concentration by its application
   (`HasAura(19746, guid)`), since read by name an effectless copy is invisible
   ([pitfalls](../../engine/pitfalls.md#detection-that-never-fires)), and the immunity checks the application
   too, so an effectless copy still covers the raid. The roar's start is re-dated only forward: each paladin
