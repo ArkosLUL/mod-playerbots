@@ -534,7 +534,8 @@ READ_KEYS = ("toc.progress", "anub.phase", "anub.patch0", "anub.patch1", "anub.s
              "anub.gather", "anub.spot0", "anub.spot1", "anub.hstand", "anub.kitemove", "anub.kitepath",
              "anub.kitepred", "anub.relay", "anub.subspot", "anub.saoe", "anub.hbehind", "anub.swarmheal",
              "anub.healduty", "anub.coldheal", "anub.mastery", "anub.p3wave", "anub.backup", "toc.aura",
-             "anub.lateleft", "anub.standin", "anub.stunner", "anub.sidemelee")
+             "anub.lateleft", "anub.standin", "anub.stunner", "anub.sidemelee", "anub.sending", "anub.sent",
+             "anub.send0", "anub.send1", "anub.sendhold0", "anub.sendhold1")
 SPOT_KEYS = ("anub.spot0", "anub.spot1")
 
 # Read from the source so a retune shows up here without a second edit.
@@ -573,7 +574,7 @@ FOCUS_LOW_PCT = radius("ANUBARAK_FOCUS_OFF_FROST_PCT")
 # ANUBARAK_KITE_GATHER_CLEARANCE, a sum radius() doesn't read: a kite ending nearer hands the spike to the
 # gather
 KITE_END_GATHER_YD = 20.0
-BURROWER_PERMAFROST_REACH = 6.0 + 0.389
+BURROWER_PERMAFROST_REACH = 6.0 + 0.389 + BURROWER_COMBAT_REACH
 
 # Not constants in the module. The Web Door is GO 195485 and shuts at the engage. Before the floor
 # breaks the raid stands near z 395, the pit floor is 142. Spheres fly near 158 and fall to the floor.
@@ -8610,7 +8611,9 @@ def p3_leftovers(trace: Trace, start: int, stop: int, samples: Samples) -> list[
     return sorted(out, key=lambda row: (row["gone"] is None, row["gone"] or 0, row["guid"]))
 
 
-def p3_branch_ms(trace: Trace, start: int, upto: int) -> dict[str, collections.Counter]:
+def p3_branch_ms(trace: Trace, start: int, upto: int, samples: Samples) -> dict[str, collections.Counter]:
+    """The DPS bots' milliseconds per `anub.dps` value from `start` to `upto` by role, a bot dead at `start` left out
+    and one dying after it counted to then."""
     died: dict[int, int] = {}
     for rec in combat_deaths(trace):
         if rec["t"] >= start:
@@ -8618,7 +8621,7 @@ def p3_branch_ms(trace: Trace, start: int, upto: int) -> dict[str, collections.C
     out = {"melee": collections.Counter(), "ranged": collections.Counter()}
     for guid, rows in per_bot(trace, "anub.dps").items():
         counts = out.get(trace.role(guid))
-        if counts is None:
+        if counts is None or health(samples, guid, start) == 0.0:
             continue
         until = min(upto, died.get(guid, upto))
         for index, (when, value) in enumerate(rows):
@@ -8675,7 +8678,7 @@ def p3_opener(trace: Trace, samples: Samples | None = None) -> dict | None:
                   and held_side(sides, rec.get("g"), rec["t"] - P3_SIDE_DEATH_LOOKBACK_MS) is not None), None)
     return {"start": start, "landed": landed, "left": left, "upto": upto,
             "alive": sum(1 for row in left if landed is not None and (row["gone"] is None or row["gone"] > landed)),
-            "branches": p3_branch_ms(trace, start, upto),
+            "branches": p3_branch_ms(trace, start, upto, samples),
             "pickups": p3_third_pickups(trace, start, stop, samples), "first": first}
 
 
@@ -8917,9 +8920,11 @@ def pickup_holder(samples: Samples, holders: list[int | None], main: int | None,
 
 
 def ranged_rule_side(classes: dict[int, int], tanks: list[int | None], on) -> int | None:
-    """The side heroic phase 3's ranged are to shoot: its tank holds more burrowers, the weaker class's on a tie.
-    None on a tie with a side tank missing or both of one class."""
+    """The side heroic phase 3's ranged are to shoot: its tank holds P3_PAIR or more and more than the other's, the
+    weaker class's on a tie. None with no tank holding P3_PAIR, or on a tie of one class."""
     held = [on[tank] if tank is not None else 0 for tank in tanks]
+    if max(held) < P3_PAIR:
+        return None
     if held[0] != held[1]:
         return 0 if held[0] > held[1] else 1
     if None in tanks:
@@ -8936,7 +8941,8 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     `seen` per role, and over `ms`, to its death or `stop`, the burrower damage on the tank and the milliseconds
     P3_PAIR or more burrowers were on it, `pair`. `rule` counts the ranged bots' samples on a burrower of the
     `ranged_rule_side` at that snapshot (True) or of the other side (False), the `pickup_holder` left out as
-    `UsableSideTank` does, `turns` its changes, as `(when, with no burrower death within P3_TURN_DEATH_MS)`."""
+    `UsableSideTank` does, `solo` those with no pair held, both up to `send_start`, `turns` the side's changes, as
+    `(when, with no burrower death within P3_TURN_DEATH_MS)`."""
     samples = samples or Samples(trace)
     if not is_heroic(trace):
         return []
@@ -8952,6 +8958,7 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     died = {row["guid"]: row["died"] for row in burrower_rows(trace, samples)}
     deaths = [rec for rec in combat_deaths(trace) if trace.role(rec.get("g")) == "tank"]
     waves = [row for row in wave_reads(trace, samples) if row["phase"] == 3]
+    sending = send_start(trace)
     out = []
     for index, wave in enumerate(waves):
         start = wave["start"]
@@ -8986,6 +8993,7 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
                 if rec.get("d") == row["tank"] and start <= rec["t"] < start + row["ms"]:
                     row["dmg"] += rec.get("a", 0)
         rule: collections.Counter = collections.Counter()
+        solo = 0
         turns: list[tuple[int, bool]] = []
         held_side = None
         first = bisect.bisect_left(samples.stamps, start)
@@ -8999,6 +9007,12 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             pickup = pickup_holder(samples, holders, main, boss, when)
             holders = [None if tank == pickup else tank for tank in holders]
             due = ranged_rule_side(classes, holders, on) if on else None
+            if sending is not None and when >= sending:
+                due = None
+            elif due is None:
+                for guid, role in bots.items():
+                    bot = samples.row(guid, when) if role == "ranged" else None
+                    solo += bot is not None and bot[5] > 0 and len(bot) > 7 and bot[7] in burrowers
             if due is not None:
                 if held_side is not None and due != held_side:
                     turns.append((when, not any(at is not None and abs(at - when) <= P3_TURN_DEATH_MS
@@ -9012,7 +9026,7 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
                 if row["tank"] is not None and when < start + row["ms"] and on[row["tank"]] >= P3_PAIR:
                     row["pair"] += min(after - when, MAX_STEP_MS)
         out.append({"wave": wave["wave"], "start": start, "stop": stop, "seen": seen, "sides": rows,
-                    "rule": rule, "turns": turns, "ranged": p3_branch_ms(trace, start, stop)["ranged"]})
+                    "rule": rule, "solo": solo, "turns": turns, "ranged": p3_branch_ms(trace, start, stop, samples)["ranged"]})
     return out
 
 
@@ -9023,15 +9037,16 @@ def show_p3sides(trace: Trace) -> None:
         print("  no heroic phase 3 wave")
         return
     print("  per heroic phase 3 wave, up to its last burrower's death or the next landing: the ranged bots' seconds per"
-          "\n  anub.dps value, their samples on a burrower of the side whose tank held more (the weaker class's on a tie)"
-          "\n  out of all on a burrower, that side's changes (those with no burrower death by them), and per side its tank,"
+          "\n  anub.dps value, up to the sends their samples on a burrower of the side whose tank held more (the weaker"
+          "\n  class's on a tie) out of all on one while a tank held two, those on one while neither did, that side's"
+          "\n  changes (those with no burrower death by them), and per side its tank,"
           "\n  its burrowers' deaths after the landing, the melee and ranged bot samples on them, the burrower damage on"
           "\n  the tank, the seconds two or more were on it and its death:")
     for wave in waves:
         ranged = ", ".join(f"{value} {ms / 1000:.0f}" for value, ms in wave["ranged"].most_common()) or "none"
         print(f"    wave {wave['wave']:<3} {clock(wave['start'])} +{(wave['stop'] - wave['start']) / 1000:.1f} s;"
-              f" ranged {ranged}; on the rule's side {wave['rule'][True]} of {sum(wave['rule'].values())}, it changed"
-              f" {len(wave['turns'])} ({sum(alone for _, alone in wave['turns'])})")
+              f" ranged {ranged}; on the rule's side {wave['rule'][True]} of {sum(wave['rule'].values())}, with no pair"
+              f" {wave['solo']}, it changed {len(wave['turns'])} ({sum(alone for _, alone in wave['turns'])})")
         for side, row in wave["sides"].items():
             gone = ", ".join("alive" if when is None else f"+{when / 1000:.1f} s" for when in row["deaths"]) or "none"
             on = " ".join(f"{role} {100 * row['on'][role] / wave['seen'][role]:.0f}%"
@@ -9040,6 +9055,154 @@ def show_p3sides(trace: Trace) -> None:
             fell = "lived" if row["fell"] is None else f"died +{(row['fell'] - wave['start']) / 1000:.1f} s"
             print(f"      side {side} {tank:14} burrowers {gone}; {on}; {row['dmg'] / row['ms']:.1f}k/s on it,"
                   f" 2+ on it {row['pair'] / 1000:.0f} s, {fell}")
+
+
+# --------------------------------------------------------------------------------------- phase 3 sends
+
+SENDING = "anub.sending"
+SENT = "anub.sent"
+SEND_KEYS = ("anub.send0", "anub.send1")
+SEND_HOLD_KEYS = ("anub.sendhold0", "anub.sendhold1")
+SEND_HELD_YD = radius("ANUBARAK_SIDE_BACKUP_REACH")
+SEND_PICK_MS = 6000
+SEND_BACK_MS = 1000
+SEND_CROWD_CAP = 4
+SPELL_BURROWER_EMERGE = 65982
+
+
+def send_start(trace: Trace) -> int | None:
+    """When `anub.sending` latched, None on a pull that never got there or an older trace."""
+    return next((when for value, when, _ in latch_spans(trace, SENDING, pull_end(trace)) if value == "1"), None)
+
+
+def p3_sends(trace: Trace, samples: Samples | None = None) -> dict | None:
+    """Heroic phase 3 from `anub.sending` on, waves sent under. `casts`: each Submerge cast from there, with the
+    burrower's health, `under`, its holder, the milliseconds that tank had held it within SEND_HELD_YD since it last
+    came up, whether it was a side's `anub.send0`/`anub.send1` in the SEND_PICK_MS before, the SUBMERGE_STUNS at it,
+    and, once back up, when and whether SEND_BACK_MS later it was on the same tank. `crowd`: per side tank its
+    milliseconds by the burrowers up on it within SEND_HELD_YD, to its death or `stop`, the first tank death else the
+    end. `taken` is the health the sent burrowers lost up to `stop`."""
+    samples = samples or Samples(trace)
+    start = send_start(trace)
+    if start is None:
+        return None
+    end = pull_end(trace)
+    boss = boss_guid(trace)
+    burrowers = guids_of_entry(trace, NPC_BURROWER)
+    sides = side_spans(trace)
+    first = next((rec for rec in combat_deaths(trace)
+                  if rec["t"] >= start and trace.role(rec.get("g")) == "tank"), None)
+    stop = first["t"] if first else end
+    sent = {guid for guid, spans in holder_spans(trace, SENT, end).items()
+            if any(value == "1" for value, _, _ in spans)}
+    picks = [(as_guid(value), low, high) for key in SEND_KEYS for value, low, high in latch_spans(trace, key, end)]
+    unders: dict[int, list[int]] = collections.defaultdict(list)
+    ups: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("s") in burrowers and rec.get("sp") in (SUBMERGE_UNDER, SPELL_BURROWER_EMERGE):
+            (unders if rec["sp"] == SUBMERGE_UNDER else ups)[rec["s"]].append(rec["t"])
+    away: dict[int, list[tuple[int, int]]] = {
+        guid: [(low, next((up for up in ups[guid] if up > low), end)) for low in lows]
+        for guid, lows in unders.items()}
+
+    def up_at(guid: int, when: int):
+        row = samples.recent(guid, when)
+        if row is None or row[5] <= 0 or any(low <= when < high for low, high in away.get(guid, ())):
+            return None
+        return row
+
+    casts = []
+    for row in submerge_casts(trace, samples):
+        guid, when = row["guid"], row["t"]
+        if when < start:
+            continue
+        at = samples.recent(guid, when)
+        holder = at[7] if at is not None and len(at) > 7 else 0
+        tank = holder if trace.role(holder) == "tank" else None
+        stamps, rows = samples.track(guid)
+        came = max([up for up in ups[guid] if up < when], default=stamps[0] if stamps else when)
+        held = 0
+        for index in range(bisect.bisect_left(stamps, came), bisect.bisect_left(stamps, when)):
+            mine = samples.recent(tank, stamps[index]) if tank else None
+            if (mine is not None and len(rows[index]) > 7 and rows[index][7] == tank
+                    and dist2(rows[index][1:3], mine[1:3]) <= SEND_HELD_YD):
+                held += min(stamps[index + 1] - stamps[index], MAX_STEP_MS) if index + 1 < len(stamps) else 0
+        back = next((up for up in ups[guid] if up > when), None) if row["under"] else None
+        after = samples.recent(guid, back + SEND_BACK_MS) if back is not None else None
+        casts.append({**row, "tank": tank, "held": held, "back": back,
+                      "same": None if after is None or len(after) <= 7 else tank is not None and after[7] == tank,
+                      "on": after[7] if after is not None and len(after) > 7 else 0,
+                      "picked": any(pick == guid and low <= when and high >= when - SEND_PICK_MS
+                                    for pick, low, high in picks)})
+    crowd: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    index = bisect.bisect_left(samples.stamps, start)
+    for when, after in itertools.pairwise(samples.stamps[index:]):
+        if when >= stop:
+            break
+        rows = [row for row in (up_at(guid, when) for guid in burrowers) if row is not None and len(row) > 7]
+        for side in (0, 1):
+            tank = as_guid(held_at(sides[side], when))
+            mine = samples.recent(tank, when) if tank else None
+            if mine is None or mine[5] <= 0:
+                continue
+            on = sum(1 for row in rows if row[7] == tank and dist2(row[1:3], mine[1:3]) <= SEND_HELD_YD)
+            crowd[tank][min(on, SEND_CROWD_CAP)] += min(after - when, MAX_STEP_MS)
+    taken = sum(fall * trace.maxhp.get(guid, 0) / 100 for guid, when, fall in health_falls(samples, sent)
+                if start <= when < stop)
+    spots = [parse_spot(held_at(latch_spans(trace, key, end), stop - 1) or "") for key in SEND_HOLD_KEYS]
+    frost = samples.frost_at(start)
+    hold_yd = [None if spot is None else min((dist2(spot, centre) for centre in frost), default=None)
+               for spot in spots]
+    return {"start": start, "stop": stop, "first": first, "hp": (health(samples, boss, start),
+                                                                 health(samples, boss, stop - 1)),
+            "mhp": trace.maxhp.get(boss, 0), "casts": casts, "crowd": crowd, "taken": taken, "sent": len(sent),
+            "spots": spots, "hold_yd": hold_yd,
+            "branches": p3_branch_ms(trace, start, stop, samples)["ranged"]}
+
+
+def show_p3sends(trace: Trace) -> None:
+    print("PHASE 3 SENDS")
+    row = p3_sends(trace)
+    if row is None:
+        print("  never sent a wave under")
+        return
+    start, ms = row["start"], max(1, row["stop"] - row["start"])
+    low, high = row["hp"]
+    lost = "-" if low is None or high is None else f"{(low - high) / 100 * row['mhp'] / ms:.1f}k/s"
+    shown = " > ".join("-" if value is None else f"{value:.1f}" for value in (low, high))
+    print(f"  from {clock(start)}, {ms / 1000:.0f} s "
+          + ("no tank died" if row["first"] is None else f"to {trace.name(row['first']['g'])}'s death")
+          + f"; him {shown}%, {lost} kept")
+    print("  holds: " + "; ".join(
+        f"side {side} " + ("none" if spot is None else f"({spot[0]:.0f}, {spot[1]:.0f})"
+                           + ("" if gap is None else f" {gap:.1f} yd off the nearest patch"))
+        for side, (spot, gap) in enumerate(zip(row["spots"], row["hold_yd"]))))
+    under = [cast for cast in row["casts"] if cast["under"]]
+    back = [cast for cast in under if cast["back"] is not None]
+    each = f"{row['taken'] / 1000 / len(under):.0f}k" if under else "-"
+    print(f"  {row['sent']} burrowers sent or come up since; Submerge casts {len(row['casts'])}, {len(under)} under"
+          f" ({sum(not cast['picked'] for cast in under)} no side's send then), {len(back)} back up,"
+          f" {sum(bool(cast['same']) for cast in back)} of those on the same tank; they lost {row['taken'] / 1e6:.2f}M,"
+          f" {each} a send")
+    print("  ranged bot-seconds by anub.dps: "
+          + (", ".join(f"{value} {held / 1000:.0f}" for value, held in row["branches"].most_common()) or "none"))
+    for tank, counts in sorted(row["crowd"].items(), key=lambda item: trace.name(item[0])):
+        print(f"  {trace.name(tank)} had on it, seconds: "
+              + ", ".join(f"{n}{'+' if n == SEND_CROWD_CAP else ''} {counts[n] / 1000:.0f}"
+                          for n in range(SEND_CROWD_CAP + 1) if counts[n]))
+    print("  each cast: when, burrower, its health, the seconds its tank had held it, picked or not, under or the stuns"
+          " at it, back up and on whom:")
+    for cast in row["casts"]:
+        end = ("under" if cast["under"] else "stopped, stuns " + (", ".join(
+            f"{trace.name(stunner)} {spell}" for stunner, spell in cast["stuns"]) or "none"))
+        if cast["back"] is not None:
+            end += (f", back after {(cast['back'] - cast['t']) / 1000:.1f} s on "
+                    + ("the same tank" if cast["same"] else trace.name(cast["on"]) if cast["on"] else "nobody"))
+        hp = "-" if cast["hp"] is None else f"{cast['hp']:.0f}%"
+        tank = "-" if cast["tank"] is None else trace.name(cast["tank"])
+        picked = "picked" if cast["picked"] else "unpicked"
+        print(f"    {clock(cast['t'])} +{(cast['t'] - start) / 1000:.1f} s {short(trace, cast['guid'])} {hp}"
+              f" {tank} {cast['held'] / 1000:.0f} s {picked}; {end}")
 
 
 # ---------------------------------------------------------------------------------------- phase 3 race
@@ -12391,10 +12554,14 @@ SECTIONS = (
      " him and on it by role, each side's focus empty while its side tank held a burrower by why none was"
      " picked and up to the wave's first tank death, each side's first contact to its first pick, and the tank"
      " deaths to the next landing", show_p3waves),
-    ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, their samples"
-     " on the side whose tank held more burrowers (the weaker class's on a tie) and that side's changes, each side's"
-     " tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
+    ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, up to the"
+     " sends their samples on the side whose tank held more burrowers (the weaker class's on a tie), those with no"
+     " tank holding two, and that side's changes, each side's tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
      " the tank, the seconds two or more were on it and its death", show_p3sides),
+    ("p3sends", "heroic phase 3 from his 22%%, waves sent under: when, his health, the holds off the patches, the"
+     " Submerge casts, those under, no side's send, back up and on the same tank, the health a send cost, the ranged"
+     " bots' anub.dps seconds, per side tank its seconds by the burrowers on it to the first tank death, and each cast",
+     show_p3sends),
     ("healmana", "per phase before phase 3 the healers' mana at its edges, their healing and overheal, and per healer"
      " class the mana a minute spent by spell with the share on a target the mana hold takes as full and its vetoes",
      show_healmana),
