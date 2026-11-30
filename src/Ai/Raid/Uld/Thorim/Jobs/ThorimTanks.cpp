@@ -21,6 +21,7 @@
 #include "RaidTankDefensive.h"
 #include "ThorimBlizzard.h"
 #include "ThorimGauntlet.h"
+#include "ThorimHealing.h"
 #include "ThorimLateHolds.h"
 #include "ThorimStands.h"
 #include "ThorimState.h"
@@ -49,7 +50,9 @@ void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI)
     Player* holder = victim ? victim->ToPlayer() : nullptr;
     ObjectGuid const holderGuid = holder ? holder->GetGUID() : ObjectGuid::Empty;
     uint32 const stacks = boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF);
-    if (holderGuid != state.humanCallHolder)
+    if (holderGuid != state.humanCallHolder ||
+        (holder && !holder->HasAura(SPELL_UNBALANCING_STRIKE) &&
+         ThorimStrikeMissedSince(state, state.humanCallTurnMs + ULDUAR_THORIM_LATE_HOLD_OPEN_MS)))
     {
         state.humanCallHolder = holderGuid;
         state.humanCallTurnDone = false;

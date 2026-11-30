@@ -29,6 +29,7 @@
 #include "ThorimBalcony.h"
 #include "ThorimCamp.h"
 #include "ThorimColossus.h"
+#include "ThorimLateHolds.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimTanks.h"
@@ -155,6 +156,25 @@ float ThorimRunicSmashCastHoldMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return IsThorimRunicSmashDodgeDue(botAI, bot) ? 0.0f : 1.0f;
+}
+
+float ThorimExternalManaHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !PlayerbotAI::IsHeal(bot))
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.cast = dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    if (!facts.cast)
+        return 1.0f;
+
+    return ThorimOverdrawsExternal(botAI, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
 }
 
 float ThorimWaitingTankHoldMultiplier::GetValue(Action* action)

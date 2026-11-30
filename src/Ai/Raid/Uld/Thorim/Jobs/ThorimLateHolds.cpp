@@ -131,10 +131,10 @@ bool ExternalReady(Player* member, ThorimHoldExternal const& external, Player* h
     if (!info || !member->HasSpell(spellId) || member->HasSpellCooldown(spellId) || !CanPayHoldSpell(member, info))
         return false;
 
-    return member->GetExactDist(holder) <= info->GetMaxRange(true, member) && member->IsWithinLOSInMap(holder);
+    return member->IsWithinCombatRange(holder, info->GetMaxRange(true, member)) && member->IsWithinLOSInMap(holder);
 }
 
-void ElectHoldExternal(ThorimEncounterState& state, Player* bot, Group* group, bool newHold)
+void ElectHoldExternal(ThorimEncounterState& state, Player* bot, Group* group)
 {
     Player* holder = state.holdLate && state.holdExternalDone != state.holdSerial
                          ? ObjectAccessor::GetPlayer(*bot, state.holdTank)
@@ -146,18 +146,17 @@ void ElectHoldExternal(ThorimEncounterState& state, Player* bot, Group* group, b
     }
 
     uint32 const instanceId = bot->GetInstanceId();
-    Player* current = newHold ? nullptr : ObjectAccessor::GetPlayer(*bot, state.holdExternalCaster.Get());
-    if (current && ExternalReady(current, HOLD_EXTERNALS[state.holdExternal], holder, instanceId))
-        return;
-
     for (size_t index = 0; index < std::size(HOLD_EXTERNALS); ++index)
     {
+        ObjectGuid const kept = index == state.holdExternal ? state.holdExternalCaster.Get() : ObjectGuid::Empty;
         Player* best = nullptr;
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
         {
             Player* member = ref->GetSource();
-            if (member && ExternalReady(member, HOLD_EXTERNALS[index], holder, instanceId) &&
-                (!best || member->GetGUID() < best->GetGUID()))
+            if (!member || !ExternalReady(member, HOLD_EXTERNALS[index], holder, instanceId))
+                continue;
+
+            if (!best || member->GetGUID() == kept || (best->GetGUID() != kept && member->GetGUID() < best->GetGUID()))
                 best = member;
         }
 
@@ -187,6 +186,28 @@ bool ExternalDue(ThorimEncounterState const& state, Player* holder, ThorimHoldEx
         return true;
 
     return HoldCooldownRunningMs(holder) <= ULDUAR_THORIM_LATE_HOLD_COVER_SLACK_MS;
+}
+
+int32 ManaCost(Player* caster, uint32 spellId)
+{
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && info->PowerType == POWER_MANA ? info->CalcPowerCost(caster, info->GetSchoolMask()) : 0;
+}
+
+int32 HeldExternalManaCost(PlayerbotAI* botAI, Player* bot)
+{
+    int32 cost = 0;
+    for (ThorimHoldExternal const& external : HOLD_EXTERNALS)
+    {
+        if (external.lowOnly || external.playerClass != bot->getClass())
+            continue;
+
+        uint32 const spellId = ExternalSpellId(botAI, external);
+        if (spellId && bot->HasSpell(spellId) && !bot->HasSpellCooldown(spellId))
+            cost = std::max(cost, ManaCost(bot, spellId));
+    }
+
+    return cost;
 }
 }
 
@@ -226,8 +247,11 @@ void ThorimTickLateHolds(ThorimEncounterState& state, PlayerbotAI* botAI)
 
     Unit* victim = boss->IsAlive() ? boss->GetVictim() : nullptr;
     Player* taker = victim ? victim->ToPlayer() : nullptr;
-    bool const newHold = taker && PlayerbotAI::IsTank(taker) && taker->GetGUID() != state.holdTank;
-    if (newHold)
+    bool const tankHolds = taker && PlayerbotAI::IsTank(taker);
+    bool const taken = tankHolds && taker->GetGUID() != state.holdTank;
+    bool const extended = tankHolds && !taken && !taker->HasAura(SPELL_UNBALANCING_STRIKE) &&
+                          ThorimStrikeMissedSince(state, state.holdSinceMs + ULDUAR_THORIM_LATE_HOLD_OPEN_MS);
+    if (taken || extended)
     {
         state.holdTank = taker->GetGUID();
         ++state.holdSerial;
@@ -235,13 +259,30 @@ void ThorimTickLateHolds(ThorimEncounterState& state, PlayerbotAI* botAI)
         state.holdLate = boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF) >= ULDUAR_THORIM_LATE_HOLD_STACKS;
     }
 
-    ElectHoldExternal(state, bot, group, newHold);
+    if (extended && state.holdLate)
+        RaidObs::Note(taker, "thorim.holdextended", std::to_string(state.holdSerial));
+
+    ElectHoldExternal(state, bot, group);
 }
 
 bool ThorimLateHoldsAhead(PlayerbotAI* botAI)
 {
     ThorimEncounterState const* state = ThorimStateOf(botAI->GetBot());
     return state && state->holdPair && ThorimPhase2Active(botAI);
+}
+
+bool ThorimOverdrawsExternal(PlayerbotAI* botAI, uint32 spellId)
+{
+    Player* bot = botAI->GetBot();
+    if (!PlayerbotAI::IsHeal(bot) || !ThorimLateHoldsAhead(botAI))
+        return false;
+
+    int32 const cost = ManaCost(bot, spellId);
+    if (cost <= 0)
+        return false;
+
+    int32 const held = HeldExternalManaCost(botAI, bot);
+    return held > 0 && static_cast<int32>(bot->GetPower(POWER_MANA)) < cost + held;
 }
 
 std::vector<std::string> ThorimLateHoldCooldownNames()
