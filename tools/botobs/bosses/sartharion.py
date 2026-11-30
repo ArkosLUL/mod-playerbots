@@ -16,10 +16,12 @@
     sartharion.py <file> --beacon      whose Beacon of Light sat on the main tank while he lived, what it copied onto him
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --platform    each realm trip with the healers it left out and the deaths meanwhile, the share of
-                                       the fight it took, the acolytes, adds on the healers, who was left at the end
-    sartharion.py <file> --pace        each drake's health and death, the damage a second on the drakes with the damage
-                                       dealers out and in the realm, melee out of reach, who entered each trip late,
-                                       the dead and the retreats in the realm, Flame Breath under both auras
+                                       the fight it took, the acolytes and which of two died first, what the damage dealer
+                                       kept out hit, adds on the healers, who was left at the end
+    sartharion.py <file> --pace        each drake's health and death, Tenebron's at the first acolyte, the damage a second
+                                       on the drakes with the damage dealers out and in the realm, melee out of reach
+                                       and under a wave, who entered each trip late, the dead and the retreats in the
+                                       realm, Flame Breath under both auras
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
@@ -79,7 +81,9 @@ What the generic views miss here, and what this reads instead:
 - **The drakes' damage is read off their own snapshot health**: `dealt` counts cleaves, whelps and blazes too.
   A rate runs from the first drake under full health to the first death, split by whether half the roster's damage
   dealers were shifted. A melee bot is out of reach over 9 yd from the drake in its snapshot target: its damage
-  falls from 7k a second to under 2k there.
+  falls from 7k a second to under 2k there. Under a wave: while its own `sartharion.wave` names a side.
+- **The damage dealer kept out of the realm is `sartharion.platformdealer`** (a raid with one off-tank); what he hit
+  while an acolyte was up is read off his snapshot target, dead or shifted time left out.
 - **Gift of Twilight is read off the Acolyte of Shadron's life, up to Shadron's death**: the trace has no aura row
   on Sartharion, and the acolyte outlives its drake.
 - **A late entry is a squad member's shift more than 3 s after the acolyte's first snapshot**: a fissure on the
@@ -133,7 +137,10 @@ LATE_ENTRY_MS = 3000
 ENTRY_LEAD_MS = 2500
 SPELL_TORMENT = 58835
 ACOLYTE_OF_SHADRON = 31218
+ACOLYTE_OF_VESPERON = 31219
+FRESH_PCT = 90.0
 SHADRON_ENTRY = 30451
+TENEBRON_ENTRY = 30452
 PORTAL_XY = (3247.29, 529.804)
 LOOSE_MIN_MS = 1000
 DRAKE_ENTRIES = (30452, 30451, 30449)
@@ -147,6 +154,7 @@ SPELL_DEMORALIZE = 47437
 DEMORALIZE_MS = 30000
 TANK_DEATH_LEAD_MS = 5000
 SNAP_TARGET = 7
+SNAP_DEALT = 11
 NAMED_VICTIMS = 4
 WAVE_GROUP_MS = 3000
 WAVE_LIVE_FROM_MS = 3600
@@ -195,6 +203,8 @@ AURA_KEY = "sartharion.aura"
 REALM_DEFENSIVE_KEY = "sartharion.realmdefensive"
 WAVE_HOT_KEY = "sartharion.wavehot"
 SQUAD_KEY = "sartharion.portalsquad"
+DEALER_KEY = "sartharion.platformdealer"
+WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
 SPELL_FLAME_BREATH = (56908, 58956)
@@ -202,7 +212,7 @@ FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
-              os_common.OPENER_KEY)
+              DEALER_KEY, WAVE_STAND_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -324,6 +334,47 @@ def acolyte_spans(trace: Trace) -> list[tuple[int, int, int]]:
     return sorted((start, end, guid) for guid, (start, end) in spans.items())
 
 
+def acolyte_pairs(trace: Trace) -> list[tuple[int, int, bool, bool]]:
+    spans = acolyte_spans(trace)
+    both = [(max(start, other), min(end, last), guid, pair, last < end) for start, end, guid in spans
+            for other, last, pair in spans if trace.entries.get(guid) == ACOLYTE_OF_SHADRON
+            and trace.entries.get(pair) == ACOLYTE_OF_VESPERON and max(start, other) < min(end, last)]
+    rows = rows_at(trace, [start for start, *_ in both])
+    return [(start, end, all(rows[start][add][5] >= FRESH_PCT for add in (guid, pair)), vesperon)
+            for start, end, guid, pair, vesperon in both]
+
+
+def platform_dealer(trace: Trace) -> dict | None:
+    guid = next(iter(os_common.members_of(trace, DEALER_KEY)), None)
+    if guid is None:
+        return None
+    visits = realm_visits(trace)
+    spans = acolyte_spans(trace)
+    until = min([death["t"] for death in combat_deaths(trace) if death.get("g") == guid],
+                default=os_common.pull_end(trace))
+    spent: collections.Counter = collections.Counter()
+    dealt = 0
+    rows: dict[int, list] = {}
+    last = None
+    before = None
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        step = min(snap["t"] - last, SNAP_GAP_MS) if last is not None else 0
+        last = snap["t"]
+        row = rows.get(guid)
+        done = row[SNAP_DEALT] if row is not None and len(row) > SNAP_DEALT else None
+        if row is not None and row[5] > 0 and 0 <= snap["t"] <= until and not shifted_at(visits, guid, snap["t"]) \
+                and any(start <= snap["t"] <= end for start, end, _ in spans):
+            entry = trace.entries.get(row[SNAP_TARGET]) if len(row) > SNAP_TARGET else None
+            spent["adds" if entry in ADD_ENTRIES else "drakes" if entry in DRAKE_ENTRIES else "other"] += step
+            if done is not None and before is not None:
+                dealt += done - before
+        before = done
+    return {"guid": guid, "spent": spent, "dealt": dealt, "visits": len(visits.get(guid, []))}
+
+
 def adds_on_healers(trace: Trace) -> dict:
     off = off_tank(trace)
     healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
@@ -361,7 +412,9 @@ def pace(trace: Trace) -> dict:
     until = min([death["t"] for death in combat_deaths(trace)], default=end)
     lost = {"out": 0.0, "in": 0.0}
     spent = {"out": 0, "in": 0}
-    reach = {"all": 0, "far": 0}
+    reach = {"all": 0, "far": 0, "wave": 0, "wave_far": 0}
+    waves = {guid: [(start, end) for side, start, end in spans if side != "none"]
+             for guid, spans in os_common.values_by_bot(trace, WAVE_KEY).items()}
     rows: dict[int, list] = {}
     last = None
     for snap in trace.of("snap"):
@@ -387,14 +440,29 @@ def pace(trace: Trace) -> dict:
             drake = rows.get(row[SNAP_TARGET]) if row is not None and len(row) > SNAP_TARGET and row[5] > 0 else None
             if drake is None or drake[0] not in drakes or drake[5] <= DRAKE_DEAD_PCT or shifted_at(visits, guid, when):
                 continue
-            reach["all"] += min(step, SNAP_GAP_MS)
-            if math.hypot(row[1] - drake[1], row[2] - drake[2]) > MELEE_REACH_YD:
-                reach["far"] += min(step, SNAP_GAP_MS)
+            far = math.hypot(row[1] - drake[1], row[2] - drake[2]) > MELEE_REACH_YD
+            kinds = ("all", "far") if far else ("all",)
+            if any(start <= when <= end for start, end in waves.get(guid, [])):
+                kinds += ("wave", "wave_far") if far else ("wave",)
+            for kind in kinds:
+                reach[kind] += min(step, SNAP_GAP_MS)
     for seen in drakes.values():
         if seen["seen"] and seen["seen"][-1][1] <= DRAKE_DEAD_PCT and end - seen["seen"][-1][0] > SNAP_GAP_MS:
             seen["dead"] = seen["seen"][-1][0]
     return {"drakes": {guid: seen for guid, seen in drakes.items() if seen["seen"]}, "lost": lost, "spent": spent,
             "reach": reach}
+
+
+def first_acolyte(trace: Trace) -> tuple[int, float] | None:
+    spans = acolyte_spans(trace)
+    tenebron = next((seen for guid, seen in pace(trace)["drakes"].items()
+                     if trace.entries[guid] == TENEBRON_ENTRY), None)
+    if not spans or tenebron is None:
+        return None
+    start = spans[0][0]
+    if tenebron["dead"] is not None and tenebron["dead"] <= start:
+        return start, 0.0
+    return start, next((pct for when, pct in reversed(tenebron["seen"]) if when <= start), 100.0)
 
 
 def acolyte_entries(trace: Trace) -> list[dict]:
@@ -1137,6 +1205,18 @@ def show_platform(trace: Trace) -> None:
     if spans:
         print("acolytes up: " + ", ".join(f"{trace.name(guid).removeprefix('Acolyte of ')} {clock(start)} "
                                           f"{(last - start) / 1000:.0f} s" for start, last, guid in spans[:TRIPS_LISTED]))
+    pairs = acolyte_pairs(trace)
+    if pairs:
+        fresh = [vesperon for *_, fresh, vesperon in pairs if fresh]
+        print(f"both acolytes up {sum(end - start for start, end, *_ in pairs) / 1000:.0f} s; both fresh {len(fresh)}, "
+              f"Vesperon's dead first in {sum(fresh)}")
+    dealer = platform_dealer(trace)
+    if dealer is not None:
+        spent = sum(dealer["spent"].values())
+        share = ", ".join(f"{kind} {100 * held / max(spent, 1):.0f}%" for kind, held in dealer["spent"].most_common())
+        print(f"kept out: {trace.name(dealer['guid'])}, {spent / 1000:.0f} s with an acolyte up"
+              + (f" ({share}; {dealer['dealt'] / max(spent, 1):.1f}k a second)" if spent else "")
+              + (f", entered {dealer['visits']}" if dealer["visits"] else ""))
     if first:
         inside = [guid for guid in roster_guids(trace) if shifted_at(visits, guid, first["t"])]
         healers = sum(1 for guid in inside if trace.role(guid) == "heal")
@@ -1170,12 +1250,15 @@ def show_pace(trace: Trace) -> None:
         marks.append(f"dead {clock(drake['dead'])[:-4]}" if drake["dead"] is not None
                      else f"{drake['seen'][-1][1]:.0f}% at the end")
         parts.append(f"{trace.name(guid)} " + ", ".join(marks))
-    print("drakes: " + "; ".join(parts))
+    opened = first_acolyte(trace)
+    print("drakes: " + "; ".join(parts)
+          + (f"; Tenebron {opened[1]:.0f}% at the first acolyte {clock(opened[0])[:-4]}" if opened else ""))
     rate = {side: read["lost"][side] / max(read["spent"][side], 1) for side in ("out", "in")}
     reach = read["reach"]
     print(f"drakes lose to the first death: {rate['out']:.1f}k a second, {read['spent']['out'] / 1000:.0f} s damage "
           f"dealers out; {rate['in']:.1f}k, {read['spent']['in'] / 1000:.0f} s in; melee out of reach "
-          f"{100 * reach['far'] / max(reach['all'], 1):.0f}%")
+          f"{100 * reach['far'] / max(reach['all'], 1):.0f}%, under a wave "
+          f"{100 * reach['wave_far'] / max(reach['wave'], 1):.0f}% of {reach['wave'] / 1000:.0f} s")
     late = [f"{trace.name(row['acolyte']).removeprefix('Acolyte of ')} {clock(row['t'])[:-4]} {row['late']} "
             f"(+{row['entries'][-1] / 1000:.0f} s)" for row in acolyte_entries(trace) if row["late"]]
     print("late entries: " + (", ".join(late) or "none"))
@@ -1346,9 +1429,11 @@ SECTIONS = (
     ("beacon", "whose Beacon of Light sat on the main tank while he lived, what it copied onto him", show_beacon),
     ("portal", "realm visits, bots left shifted after the exit call, walks that never got in", show_portal),
     ("platform", "each realm trip with the healers it left out and the deaths meanwhile, its share of the fight, the "
-     "acolytes, adds on the healers, who was left at the end", show_platform),
-    ("pace", "each drake's health and death, the damage a second on them with the damage dealers out and in, melee out of "
-     "reach, late entries, the dead and retreats in the realm, Flame Breath under both auras", show_pace),
+     "acolytes and which of two died first, what the damage dealer kept out hit, adds on the healers, who was left at the "
+     "end", show_platform),
+    ("pace", "each drake's health and death, Tenebron's at the first acolyte, the damage a second on them with the damage "
+     "dealers out and in, melee out of reach and under a wave, late entries, the dead and retreats in the realm, Flame "
+     "Breath under both auras", show_pace),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
