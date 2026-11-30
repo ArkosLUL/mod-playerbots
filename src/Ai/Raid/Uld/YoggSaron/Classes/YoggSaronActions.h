@@ -450,6 +450,7 @@ public:
 private:
     bool HunterDrag(Unit* guardian);
     bool ReturnHealed();
+    bool WalkTo(Position const& spot);
 };
 
 class YoggSaronBeaconStageAction : public MovementAction

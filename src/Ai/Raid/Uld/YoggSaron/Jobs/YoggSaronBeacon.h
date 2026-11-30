@@ -40,6 +40,8 @@ Position const* YoggSaronBeaconStageSpot(Player* bot);
 bool YoggSaronBeaconStageWalking(Player* bot);
 
 Position const& YoggSaronBeaconDragSpot(Player* bot);
+Position const& YoggSaronBeaconReachSpot(Player* bot);
+bool YoggSaronBeaconTauntSent(Player* bot);
 
 struct YoggSaronHunterStand
 {

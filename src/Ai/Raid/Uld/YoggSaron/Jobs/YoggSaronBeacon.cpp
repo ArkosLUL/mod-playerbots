@@ -58,6 +58,7 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronDragPairs.h"
 #include "YoggSaronState.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronPile.h"
@@ -70,19 +71,15 @@ namespace
 struct YoggSaronBeaconLane
 {
     Position const* drag;
-    Position const* hunter;
     Position const* stage;
     char const* name;
 };
 
 constexpr uint8 YOGG_SARON_BEACON_LANE_NORTHEAST = 2;
 std::array<YoggSaronBeaconLane, 3> const YOGG_SARON_BEACON_LANES = {
-    {{&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTH, &ULDUAR_YOGG_SARON_BEACON_HUNTER_NORTH,
-      &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTH, "north"},
-     {&ULDUAR_YOGG_SARON_BEACON_DRAG_SOUTH, &ULDUAR_YOGG_SARON_BEACON_HUNTER_SOUTH,
-      &ULDUAR_YOGG_SARON_BEACON_STAGE_SOUTH, "south"},
-     {&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTHEAST, &ULDUAR_YOGG_SARON_BEACON_DRAG_NORTHEAST,
-      &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTHEAST, "northeast"}}};
+    {{&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTH, &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTH, "north"},
+     {&ULDUAR_YOGG_SARON_BEACON_DRAG_SOUTH, &ULDUAR_YOGG_SARON_BEACON_STAGE_SOUTH, "south"},
+     {&ULDUAR_YOGG_SARON_BEACON_DRAG_NORTHEAST, &ULDUAR_YOGG_SARON_BEACON_STAGE_NORTHEAST, "northeast"}}};
 }
 
 uint32 YoggSaronTauntSpellId(Player* player)
@@ -173,6 +170,8 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
     std::vector<Player*> hunters;
     std::vector<Player*> coolingHunters;
     std::vector<Player*> bears;
+    std::vector<Player*> away;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
@@ -185,8 +184,15 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
         if (!taunt || !member->HasSpell(taunt) || member->GetSpellCooldownDelay(taunt) > tauntWithinMs)
             continue;
 
+        bool const staged = state && state->beaconStages.count(member->GetGUID());
         if (PlayerbotAI::IsTank(member))
             tanks.push_back(member);
+        else if (YoggSaronMayDrag(member) && !staged &&
+                 member->GetExactDist2d(ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT) > ULDUAR_YOGG_SARON_BEACON_AWAY_YD)
+        {
+            if (member->getClass() != CLASS_DRUID || YoggSaronBearReady(member))
+                away.push_back(member);
+        }
         else if (!PlayerbotAI::IsHeal(member) &&
                  (member->getClass() == CLASS_PALADIN || member->getClass() == CLASS_DEATH_KNIGHT))
             (YoggSaronDraggerCover(member, tauntWithinMs) == YoggSaronDragCover::Covered ? backups : bareBackups)
@@ -210,13 +216,36 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
     std::sort(hunters.begin(), hunters.end(), byGuid);
     std::sort(coolingHunters.begin(), coolingHunters.end(), byGuid);
     std::sort(bears.begin(), bears.end(), byGuid);
+    std::sort(away.begin(), away.end(), byGuid);
     tanks.insert(tanks.end(), backups.begin(), backups.end());
     tanks.insert(tanks.end(), hunters.begin(), hunters.end());
     tanks.insert(tanks.end(), bareBackups.begin(), bareBackups.end());
     tanks.insert(tanks.end(), coolingHunters.begin(), coolingHunters.end());
     tanks.insert(tanks.end(), bears.begin(), bears.end());
+    tanks.insert(tanks.end(), away.begin(), away.end());
 
     return tanks;
+}
+
+bool YoggSaronMarkInShot(YoggSaronEncounterState const& state, Player* hunter, Creature* mark)
+{
+    auto const staged = state.beaconStages.find(hunter->GetGUID());
+
+    return staged == state.beaconStages.end() ||
+           mark->GetExactDist2d(*YOGG_SARON_BEACON_LANES[staged->second].drag) <=
+               ULDUAR_YOGG_SARON_BEACON_SHOT_FIT_YD;
+}
+
+unsigned YoggSaronDragRank(YoggSaronEncounterState const& state, Player* member, YoggSaronDragCover cover,
+                           Creature* mark)
+{
+    YoggSaronDragPairs::Dragger dragger;
+    dragger.tank = cover == YoggSaronDragCover::Tank;
+    dragger.covered = cover == YoggSaronDragCover::Covered;
+    dragger.hunter = member->getClass() == CLASS_HUNTER;
+    dragger.paladin = member->getClass() == CLASS_PALADIN;
+
+    return YoggSaronDragPairs::Rank(dragger, dragger.hunter && YoggSaronMarkInShot(state, member, mark));
 }
 
 int32 YoggSaronDrainLifeElapsed(Unit* guardian)
@@ -374,8 +403,6 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
     for (size_t i = 0; i < order.size() && i < marked.size(); ++i)
         draggers.emplace_back(YoggSaronDraggerCover(order[i], 0), order[i]);
 
-    std::stable_sort(draggers.begin(), draggers.end(),
-                     [](auto const& left, auto const& right) { return left.first < right.first; });
     std::sort(marked.begin(), marked.end(),
               [](Creature* left, Creature* right)
               {
@@ -385,9 +412,18 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
                   return left->GetGUID() < right->GetGUID();
               });
 
-    for (size_t i = 0; i < draggers.size(); ++i)
+    std::vector<std::vector<unsigned>> ranks;
+    for (Creature* mark : marked)
     {
-        if (draggers[i].second != bot)
+        std::vector<unsigned>& row = ranks.emplace_back();
+        for (auto const& [cover, dragger] : draggers)
+            row.push_back(YoggSaronDragRank(*state, dragger, cover, mark));
+    }
+
+    std::vector<size_t> const pairs = YoggSaronDragPairs::Pair(ranks);
+    for (size_t i = 0; i < pairs.size(); ++i)
+    {
+        if (pairs[i] == YoggSaronDragPairs::NOBODY || draggers[pairs[i]].second != bot)
             continue;
 
         if (claim)
@@ -433,7 +469,7 @@ Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
                 RaidObs::NoteDerived(bot, "yogg.beaconspot", YOGG_SARON_BEACON_LANES[lane].name);
                 RaidObs::NoteDerived(bot, "yogg.beacondrag", "claim");
                 RaidObs::Note(bot, "yogg.dragcover",
-                              std::string(YoggSaronDragCoverName(draggers[i].first)) + " " +
+                              std::string(YoggSaronDragCoverName(draggers[pairs[i]].first)) + " " +
                                   std::to_string(static_cast<int>(marked[i]->GetHealthPct())));
             }
         }
@@ -486,7 +522,7 @@ Position const* YoggSaronBeaconStageSpot(Player* bot)
 
     YoggSaronBeaconLane const& lane = YOGG_SARON_BEACON_LANES[it->second];
 
-    return bot->getClass() == CLASS_HUNTER ? lane.hunter : lane.stage;
+    return bot->getClass() == CLASS_HUNTER ? lane.drag : lane.stage;
 }
 
 bool YoggSaronBeaconStageWalking(Player* bot)
@@ -510,6 +546,25 @@ YoggSaronBeaconLane const& YoggSaronBeaconLaneOf(Player* bot)
 }
 
 Position const& YoggSaronBeaconDragSpot(Player* bot) { return *YoggSaronBeaconLaneOf(bot).drag; }
+
+Position const& YoggSaronBeaconReachSpot(Player* bot)
+{
+    Position const& stage = *YoggSaronBeaconLaneOf(bot).stage;
+
+    return bot->GetExactDist2d(stage) > ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS
+               ? stage
+               : ULDUAR_YOGG_SARON_PHASE_3_MELEE_SPOT;
+}
+
+bool YoggSaronBeaconTauntSent(Player* bot)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return false;
+
+    return std::any_of(state->beaconDrags.begin(), state->beaconDrags.end(), [bot](auto const& drag)
+                       { return drag.second.dragger == bot->GetGUID() && drag.second.tauntMs; });
+}
 
 namespace
 {
@@ -585,10 +640,10 @@ std::optional<Position> YoggSaronShotSpot(Player* bot, Unit* mark,
 YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, uint32 leftMs)
 {
     Player* bot = botAI->GetBot();
-    bool const held = mark->GetVictim() == bot;
+    bool const held = mark->GetVictim() == bot || mark->HasAura(SPELL_DISTRACTING_SHOT, bot->GetGUID());
     std::vector<EncounterHelpers::HazardCircle> const circles = YoggSaronHealableGuardians(botAI);
 
-    Position const& full = *YoggSaronBeaconLaneOf(bot).hunter;
+    Position const& full = *YoggSaronBeaconLaneOf(bot).drag;
     Position lane = full;
     float const reach = mark->GetExactDist2d(full);
     bool const shortened = !held && reach > ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE;
@@ -626,6 +681,9 @@ YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, 
             stand.walk = true;
             return stand;
         }
+
+    if (!stand.shot && arrived)
+        stand.shot = "lane";
 
     stand.spot = lane;
     stand.lane = true;
@@ -881,9 +939,8 @@ bool YoggSaronBeaconLanesHealReach(Unit* unit, size_t lanes)
         ULDUAR_YOGG_SARON_BEACON_HEAL_RADIUS + ULDUAR_YOGG_SARON_BEACON_HEAL_SLACK + unit->GetObjectSize();
 
     for (size_t index = 0; index < lanes && index < YOGG_SARON_BEACON_LANES.size(); ++index)
-        for (Position const* spot : {YOGG_SARON_BEACON_LANES[index].drag, YOGG_SARON_BEACON_LANES[index].hunter})
-            if (unit->GetExactDist2d(spot->GetPositionX(), spot->GetPositionY()) <= reach)
-                return true;
+        if (unit->GetExactDist2d(*YOGG_SARON_BEACON_LANES[index].drag) <= reach)
+            return true;
 
     return false;
 }
@@ -1082,11 +1139,24 @@ void YoggSaronTickBeacon(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     size_t const stagers =
         bot->GetMap()->Is25ManRaid() ? ULDUAR_YOGG_SARON_BEACON_STAGERS_25 : ULDUAR_YOGG_SARON_BEACON_STAGERS_10;
     size_t const count = std::min<size_t>(stagers, YOGG_SARON_BEACON_LANES.size());
-    std::string names;
-    for (size_t i = 0; i < order.size() && i < count; ++i)
+    std::array<Player*, YOGG_SARON_BEACON_LANES.size()> lanes{};
+    std::copy(order.begin(), order.begin() + std::min(order.size(), count), lanes.begin());
+    if (count > YOGG_SARON_BEACON_LANE_NORTHEAST && lanes[YOGG_SARON_BEACON_LANE_NORTHEAST])
     {
-        state.beaconStages[order[i]->GetGUID()] = static_cast<uint8>(i);
-        names += (names.empty() ? "" : " ") + order[i]->GetName();
+        auto const hunter = std::find_if(lanes.begin(), lanes.end(),
+                                         [](Player* stager) { return stager->getClass() == CLASS_HUNTER; });
+        if (hunter != lanes.end())
+            std::swap(*hunter, lanes[YOGG_SARON_BEACON_LANE_NORTHEAST]);
+    }
+
+    std::string names;
+    for (size_t i = 0; i < lanes.size(); ++i)
+    {
+        if (!lanes[i])
+            continue;
+
+        state.beaconStages[lanes[i]->GetGUID()] = static_cast<uint8>(i);
+        names += (names.empty() ? "" : " ") + lanes[i]->GetName();
     }
 
     if (RaidObs::Active())
