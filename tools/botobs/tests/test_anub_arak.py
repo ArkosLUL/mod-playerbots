@@ -35,8 +35,8 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus, tank deaths and each side's burrower deaths and damage, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
-burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
+focus, tank deaths and each side's burrower deaths and damage, the seventh again with max health each phase 1's
+budget and late wave, a twenty-sixth the burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
 by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
 Holy Wrath on a strike or not with the melee either side, a twenty-ninth the burrowers loose on the raid per
