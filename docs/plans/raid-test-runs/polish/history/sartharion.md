@@ -770,3 +770,64 @@ lone healer under 10 of 60 (34 of 73); off-tank add taunts 4 or more a pull (med
 realm on the 2:43 trip (failure 7).
 
 **Shared code touched:** `Shared/OSShared` (a defaulted parameter, the solo drakes unchanged).
+
+## Round 12 (window 98, build b59b5c059, 10n, judges r11)
+
+Read: window 98 jobs 3 and 6 (75 pulls, all traces), window 97 jobs 1 and 5 for the baseline; the reader, the new `--pace`,
+scratch scans.
+
+**r11 verdict: works as built, not enough.** 213 of 251 trips left two healers out (w97 1 of 216; most others follow a
+healer's death), 0 of 75 first deaths were a lone healer (31 of 73), 16 resets (44).
+
+| | pulls | off-tank add taunts, median | an add on a healer | first death | end |
+|---|---|---|---|---|---|
+| A | 25 | 7 (3) | 19% (19%) | 2:55 (2:56) | 3:31 (3:17) |
+| B | 24 | 6 (1) | 15% (30%) | 2:53 (2:32) | 3:15 (2:53) |
+| C | 26 | 5.5 (1) | 17% (18%) | 2:57 (2:51) | 3:32 (3:13) |
+
+Missed: an add on a healer under 15% (only B moved), a later first death in A and C. Drakes off tanks no worse.
+
+**Why Flame Breath tops the list.** It is not his facing: of its 148 deaths 45 are the main tank, 102 the raid after his death, 1 earlier. Under Gift and Torment at once it hits for 35-40k (47k at most) on 30k health: 22 of those 43 breaths killed him, from full
+health too. Both are up when a trip runs into the next acolyte, and long trips have one cause:
+
+**Late entries.** 98 of 313 trips had a member shifting 3 s or more after the acolyte; 57 of 75 pulls had one at Shadron's second or
+Vesperon's first. 163 of the 287 entries met a Twilight Fissure by the portal (a fissure counted 10 s, it blasts at 5.1 s; with a wave behind it,
+19 s late on average), 32 a wave alone. os2 `615_31`: ranged in 2:15.8, melee stopped at 2:17.3, in at 2:27, Shadron's
+acolyte dead 2:44, Vesperon's up since 2:42, main tank dead 2:40.
+
+**Where the damage goes.** Melee are out of reach of their drake 37% of the time (42 / 34 / 35): walking to a landing while
+another drake is down 8%, the walks back to its rear, fissure dodges 6%, waves 7%. At 2:00-2:15 the five do 10-15k a second,
+at 0:55-1:05 26k. Heroism, potions and every cooldown go at 1:12-1:27; 15 of Heroism's 40 s run in the realm.
+
+**Also found:** os27 `615_58`, the best pull (Shadron dead 4:15, all ten alive, Vesperon 71%): the squad killed his leftover
+acolyte (100 to 32%) under Torment before Vesperon's and died, 4:36-4:42. The last button stayed held under 25% health in 29 of 75 pulls.
+
+**Built, all only in a raid with one off-tank** (25n unchanged):
+
+1. A fissure stops counting when spent and for a squad bot that beats it to the portal (bug).
+2. Melee meet a landing only while no drake is down (bug).
+3. Realm focus: the add nearest death; a dead drake's acolyte is no target, no reason to stay (bug).
+4. Under 30% a shifted bot leaves by the portal unless its focus is at 15% or less (of 264 visits that fell there 126 died, 94 of 147
+   deaths had the time from 35%); a damage dealer enters at 60%. Under 80% under Torment it presses its own
+   button (Anti-Magic Shell: 0 casts in 75 pulls).
+5. Burst on Tenebron from 95%, on the off-tank; Gift holds it only with no drake down; Army of the Dead waits for the whelps.
+6. Main tank: a button under both auras, his held one too; no hold under 25%. Off-tank: 60% with two drakes on him.
+7. Healers hold X 3244 ±3.5 (17% of their time between waves was over 40 yd from him).
+8. The holy paladin runs Fire Resistance Aura (A, B).
+
+Reader: `--pace` (in `--summary`), test `DrakePace`. Shared code: none.
+
+**Q11 (plan): which acolyte first when both are fresh?** Today Shadron's. (a) Vesperon's first: Torment is +75% on everyone and
+triples what the squad takes, Gift only +50% fire on the main tank. (b) Shadron's, as now. Recommended: (a).
+**Q12 (plan): who stays out of the realm?** Today all five damage dealers go. (a) The mage stays out on every trip and kills blazes and whelps,
+then the drake: they are a quarter of what kills the off-tank (1.7k of 6.7k a second) and a third of what the healers out there take, the
+platform is short 1.5-2k a second of healing, the acolyte lives 4 s longer, and the priest heals four instead of five. (b) All five, as now. Recommended: (a),
+in the window after r12's, so each gets its own reading.
+
+**Can (b) kill?** Not at what the five do now: see State. r12 is worth about +2.5k a second (melee uptime, Heroism on
+Tenebron) and fewer dead in the realm, so 21-22k: Shadron 4:33, kill ~9:00, past the healers' mana and with Torment up
+40% of the time. What the user's next choice has to weigh: +6k a second, or fewer trips.
+
+**Next window should show** (30 pulls): late entries at Shadron's second and Vesperon's first in under 10 pulls (w98 57 of 75); melee out of
+reach under 28% (37%); Tenebron dead by 1:45 (2:02), no second hatch; died shifted under 1 a pull (1.9), retreats 2 or more; Flame Breaths under both auras killing him under 10% of
+pulls (29%); first death after 3:10. Watch: threat on Tenebron at 0:36-0:50 (`--drakes`), whelps living longer, the off-tank.

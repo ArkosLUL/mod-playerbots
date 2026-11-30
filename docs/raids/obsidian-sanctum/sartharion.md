@@ -583,7 +583,7 @@ the entire raid**. Consequences:
 
 Squad is fixed at the pull by stable GUID sort and never reshuffled: **every DPS, melee included, plus
 up to two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
-and damage left on the platform only lengthens the immunity. Two bot healers stay out
+and damage left on the platform only lengthens the immunity ([at 10 the mage stays out](#a-raid-with-one-off-tank-10)). Two bot healers stay out
 (`PLATFORM_HEALERS`), one in a raid with two; the beacon's paladin (`BeaconDutyBot`) is picked last, so
 he is one of them (user's choice). With two of a 10-man's three inside, the third died to Lava Blazes,
 whelps and Lava Strike or lost a tank: 55 of 73 first deaths came with the squad in the realm. **The
@@ -593,7 +593,7 @@ landing drake.
 
 ### In-realm kill order is flat
 
-Acolyte of Shadron (31218/31541) → Acolyte of Vesperon (31219/31543) → Disciples (30688/31544,
+([At 10](#a-raid-with-one-off-tank-10) the add nearest death.) Acolyte of Shadron (31218/31541) → Acolyte of Vesperon (31219/31543) → Disciples (30688/31544,
 30858/31546).
 
 **Twilight Eggs (30882/31539) are excluded outright** — from `TwilightAddsAlive` and from
@@ -680,9 +680,19 @@ it ([README.md](README.md#code-layout)).
   landing, 17 s before his acolyte, a third of Heroism ran in the realm. Gift of Twilight holds it only
   while no drake is down, since nobody hits Sartharion before. **Army of the Dead waits for the whelps**
   (`ArmyHeldForWhelps`): its ghouls hold two in five of them.
-- **In the realm the add nearest death comes first**, Shadron's on a tie, so a fresh acolyte takes nobody
-  off a half-dead one. **An acolyte whose drake is dead is worth no trip and no stay**: it outlives
+- **In the realm the add nearest death comes first**, so a fresh acolyte takes nobody off a half-dead
+  one; Vesperon's counts 10% lower, so of two fresh ones it dies first (user's choice: Torment triples
+  what the squad takes). **An acolyte whose drake is dead is worth no trip and no stay**: it outlives
   Shadron, its Gift does not, and a squad that killed it first under Torment died.
+- **The mage stays out of the realm** (user's choice; `PlatformDealer`, `sartharion.platformdealer`):
+  struck with the squad, the lowest-guid mage bot, else another caster bot but no hunter, else nobody;
+  his death picks no other. While an acolyte is up he takes the adds within 30 yd, Lava Blazes before
+  whelps and the lowest health first, then the drake: they are a quarter of what kills the off-tank.
+- **Melee on a drake stay in its reach under a wave** (`MeleeWaveStand`, `sartharion.wavestand`): the
+  nearest point round it the wave misses, its rear before its front, outside Flame Breath, every drake's
+  breath and fissures. The dodge takes one up to 12 yd off, the rear node walks a bot out of reach to it.
+  The dodge's corridor hold is up to 13 yd from the drake, and `reach melee` is held while a wave lives:
+  they stood out of reach 56% of the waves, 31% otherwise. With no such point they keep to the corridor.
 - **A shifted bot under 30% leaves** (`RetreatsFromRealm`) unless its focus is at 15% or less: the acolyte
   fights within 10 yd of the exit, and Torment's Twilight Shift (1.8k a second) and procs (2.4k every
   2 s) kill one a few seconds later. A damage dealer enters at 60% or more, a healer at 30% so it does not
@@ -853,9 +863,11 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
-- **At 10 the realm takes the fight**: an acolyte's 272k holds five damage dealers 15-22 s a trip, and
-  from 2:43 Shadron's and Vesperon's alternate. The drakes lose 3.2k a second meanwhile; with the squad
-  out 21.5k before 1:29 and 17.6k after, where Shadron dead before Vesperon's first acolyte takes 28k.
+- **At 10 the realm takes the fight**: an acolyte's 272k holds five damage dealers 16-21 s a trip, and
+  from 2:43 Shadron's and Vesperon's alternate. The drakes lose 2.7k a second meanwhile; with the squad
+  out 20k without Heroism, where a kill before the healers' mana runs out (6:00) takes 28k.
+- **At 10 the lone off-tank walks 205 yd a pull with the drakes behind him** (the landings, out of a wave
+  and back): half of melee's time out of reach. Tenebron, at 40%, is dragged 45 yd onto Shadron's spot at 1:07.
 - **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
   the dodge, `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east
   off each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -872,9 +884,10 @@ went up in it or was already running, or the lock that left none, and the first 
 `--defensives` (button tallies, each main-tank button aura with the wave live, what locked his Divine
 Protection, a warrior's Demoralizing Shout uptime), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
 what it copied onto him, in right waves too, its paladin's time in the realm), `--platform` (each realm trip with the
-healers it left out and the platform deaths meanwhile, the share of the fight the damage dealers were shifted, the acolytes,
-adds on the healers, who was left at the end), `--pace` (each drake's health and death, what the drakes lose a
-second with the damage dealers out and in, melee out of reach, late entries, the dead and the retreats in
+healers it left out and the platform deaths meanwhile, the share of the fight the damage dealers were shifted, the acolytes
+and, of two fresh ones, which died first, what the damage dealer kept out hit, adds on the healers, who was left at the
+end), `--pace` (each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a
+second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--tankheal` (each main tank
@@ -910,6 +923,8 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.chase` | the off-tank closing on a loose drake, `1`/`0`, restated every tick of his |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
+| `sartharion.platformdealer` | the damage dealer kept out of the realm, struck with it |
+| `sartharion.wavestand` | a melee bot's stand on a drake under a wave - `held`, `walk`, `none` |
 | `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
 | `os.opener` | each damage dealer's opener hold or release |
 
