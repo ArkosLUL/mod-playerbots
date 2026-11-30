@@ -4235,3 +4235,70 @@ under 13% with whatever is ready. (c) Leave it. Recommended: (a), for one window
 
 **Seen, not picked.** uld3's ranged spent all of phase 3 on two Crushers and a Corruptor. Nothing walks a dragger
 toward a mark out of taunt reach (uld10 9:47, 2.3 s late; 7 marks in 90 pulls).
+
+## Round 56 (2026-11-30, window 90 on build fea718ac9: round 54, 59 valid pulls; builds Q15 (a))
+
+**Data.** Both window 90 reports (`window90-yogg-saron-25n-job2.md`, `-job8.md`), all 59 traces with the new `--saves`,
+`--burn` and `--phase3`; scratch over the same traces for the externals' targets, Hand of Sacrifice's cost and healer
+mana. Round 55 runs in window 91 and was not judged.
+
+**Verdict on r54: fixed**, as round 55 read it: in the 29 pulls it had not read stagers were over 5 yd off their spot
+in 11 of 152 stagings with a gaze (26 of 146 without).
+
+**Deaths (job 8, 30 pulls).** Guardian melee 626, Shadow Nova 41, Drain Life 11, Lunatic Gaze 64164 9, Death Ray 9,
+Sara's Blessing 4, Curse of Doom 4, Deafening Roar 3, others 2 each or fewer.
+
+**Stop rules.** Not polished (kills A 10 of 20, B 5 of 19, C 3 of 20 on one build). Not stuck: Q15 is a new tactic.
+
+**Baseline for the chain (59 pulls).**
+
+| | Before 13% | From 13% |
+|---|---|---|
+| Own buttons | 158: tank 64, after a heal 36, dragging 40, under 25% 17 | 62: 16, 27, 2, 16 |
+| Raid saves on a tank | 69: after a heal 57, under 25% 9, else 3 | 31: 21, 4, 6 |
+| Raid saves on a dragger / other non-tank | 54 / 29 | 18 / 12 |
+
+(`after a heal` is any beacon heal in the 20 s before, failed drag or not; `--saves` cannot see Guardian auras.) From
+13% the tanks spent 2020 tank-seconds with 2+ Guardians at 70%+ on them and had a button or save running for 557 (28%:
+wipes 22%, kills 33%). At the first tank death under 13% (27 pulls) no own button was ready in 25, 19 had nothing
+running, and Hand of Sacrifice was ready on a living paladin in 12. Nine wipes lost their first tank at 3.3-4.9%
+of Yogg.
+
+**Built (Yogg-only; 10 and 25, without Thorim, as the beacon work).** `Jobs/YoggSaronTankSaves` with the pure
+`Jobs/YoggSaronSaveTurn` (native test):
+
+- Hold: `yogg-saron tank button hold` (the six) and `yogg-saron raid save hold` (the three, every role). Lifted for a
+  tank's own on a pile a failed drag healed (2+ Guardians with another's heal, the old rule's press) and under 25%
+  with a Guardian in reach, where it gets an own button and a save whether or not class rules act. A save goes to a
+  failed-drag pile under 50%, as before. From 13% class rules press a tank's button only while none runs; the raid's
+  stay with the chain.
+- Chain from 13%: 2+ Guardians at 70%+ within 8 yd, one running at a time, own first at 0.5 s left, the raid's at 1.5 s
+  left, a ready own button unpressed for 2 s no longer blocks the raid's.
+- The shape is Thorim's, not its code: his election serves one holder in named windows, this one several tanks at once
+  on a running condition, so sharing would have rewritten his file while his own lane edits it. His bugs avoided:
+  range by `IsWithinCombatRange`, election over every ready caster each 250 ms (free ones before mid-cast), a caster
+  that has not cast in 2 s passed over for 3 s, power in the readiness check and `yogg-saron save mana hold` (19 of 67
+  healing priests under 10% mana at +180 s).
+- Hand of Sacrifice only from a paladin at 60%+, not staged, dragging, returning or under a healed Guardian: 70 of 74
+  casts on tanks in window 90 were from 80%+ and ran a median 8.9 s; 9 casters died inside 14 s.
+- A player: a human tank is called for his own button (`yogg.humancall`) and gets the raid's 2 s later if he stays
+  bare; humans are never elected. The raid's election is the same code either way.
+- Two things follow from the answer's wording, taken literally: draggers get no save any more (`yogg-saron beacon
+  external` is off without Thorim) and a dragging bot tank keeps its long button for the end. 28 of the 213 saves had
+  gone to a dragger before its heal (24 lived 12 s), about half a save per pull.
+
+Reader: `--saves` (`save_cover`, `save_reason`, `ready_saves`, tests), not in `SUMMARY`. pb-check green.
+
+Review: a human tank's swap-line call (3+ Guardians under 50%) skips a button the hold keeps for a bot tank
+(`YoggSaronHoldsTankButton` on the human), so a player gets the same rule.
+
+**Next window** (`--saves`). A tank's cover from 13% well over 28% (aim 70%+); long buttons before 13% under 40 in 60
+pulls (was 158) and saves under 40 (was 152), each `tank under 25%` or `after a heal`; `yogg.saveturn` `nobody` only
+once the three saves are spent; wipes with Yogg at 5% or less under 13 of 59, C above all (7). Guards: first tank deaths
+before 13% no more than 21 of 59 pulls; draggers killed before the heal no higher than 39 of 633 (6%; if it is, propose the
+pre-heal dragger as an exception); a paladin tank's threat with Avenging Wrath held longer. Window 91 runs r55 alone, so
+the hunters' change can be told apart.
+
+**Seen, not picked.** Bears press Frenzied Regeneration at `medium health`, so any one Guardian spent it (31 of its 37
+presses before 13% on no heal). `ReadyTankDefensive` keeps Avenging Wrath held while Divine Protection is ready, now
+most of the phase.
