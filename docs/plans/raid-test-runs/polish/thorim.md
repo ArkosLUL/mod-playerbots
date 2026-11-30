@@ -3,8 +3,8 @@
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
 `--slowdispel`, `--ringcone`, `--colossus`, `--runicsmash`, `--chainwait`, `--ringwait`, `--chaintiming`,
 `--reaction`, `--frostnova`, `--spree`, `--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--takes`,
-`--lateholds`, `--gauntlet`, `--giantsight`, `--evade`, `--pettaunts`; the banner flags a starved server;
-`raidtest.py report` runs `--summary` on every counted pull). Rounds 1-57: `history/thorim.md`.
+`--lateholds`, `--gauntlet`, `--startpack`, `--giantsight`, `--evade`, `--pettaunts`; the banner flags a starved server;
+`raidtest.py report` runs `--summary` on every counted pull). Rounds 1-58: `history/thorim.md`.
 
 ## State
 
@@ -42,20 +42,21 @@ has an enhancement shaman, and a demo warlock (Felguard) in the gauntlet squad.
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second grows
 (1 + 0.15 n)²): a kill needs ~+185-215 s at 0.46-0.54 %/s, and the tanks fall first to 3 s spikes (p50 59-63k against
 44-50k health), then his melee takes the raid 30-50 s later. Bears and DKs die first; a paladin holder died first in
-none of 85 holds before +160 s. Pulls with both tanks up at +127 s: hard-mode kills 13 of 18 (w90), 43 of 70
-(w86, w88); without, 1 of 10 and 1 of 12. B's priests are at 0-2% mana from +105-125 s. Normal mode: 0-3 deaths.
+none of 85 holds before +160 s. Pulls with both tanks up at +127 s: hard-mode kills 26 of 40 (w90), 43 of 70
+(w86, w88); without, 3 of 17 and 1 of 12. B's priests are at 0-2% mana from +105-125 s.
 
-**Compositions** (w90 job 4, build `fea718ac9`, R56 and R57, 30 pulls): hard-mode kills A 7 of 10 (3 wipes at 4.5-6.9%),
-B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls) 17/21, 3/22, 11/21.
+**Compositions** (w90 jobs 4 and 7, build `fea718ac9`, R56 and R57, 61 pulls): hard-mode kills A 16 of 20, B 6 of 20 (2
+normal, one stall), C 7 of 21 (2 normal); w88 (R56, 30 pulls) 7/3/3; w86 (64) 17/3/11. R58 runs in w91.
 
-**Open failures, ranked** (w90, 28 hard pulls, 14 wipes):
-1. The +106 s hold: 8 first tank deaths (bear 5, DK 2, warrior 1), every cooldown and external held (R57), 7 wiped;
-   w86 and w88 11 of 82 (R58 Q1).
-2. Tank deaths from +126 s: first in 8 of 18 (w86, w88 56 of 70); R58.
+**Open failures, ranked** (w90, 57 hard pulls, 28 wipes):
+1. The +106 s hold: 14 first tank deaths, every cooldown and external held (R57), 11 wiped; w86 and w88 11 of 82
+   (R58 Q1).
+2. Tank deaths from +126 s: first in 25 of 40 (w86, w88 56 of 70); R58.
 3. Chain Lightning before the first tank death 0.96 a hard pull (w86, w88 0.95), Lightning Charge 0.61 (0.48),
    Volley 0.43 (0.34).
-4. Two pulls lost healers early (B uld17, C uld6: arena Champions, Lightning Charge) and fell from +79 s.
-5. The late gauntlet: normal in 2 of 30 (w88 3, w86 9 of 64); Runic Smash no deaths in 60 pulls.
+4. Healers dead early (job 4's B uld17, C uld6).
+5. The late gauntlet: normal in 4 of 60 (w88 3 of 30, w86 9 of 64).
+6. A start-pack mob out of sight holds the pull: 1 of 589 pulls; R59.
 
 **Fixes in place** (round: fix — verdict):
 - R1-R25, R27-R28, R32: phase 1 and gauntlet logistics, `RingBodyBridgesChain`, `RelatchRingAnchor`, cannot-reach
@@ -81,6 +82,8 @@ B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls
   healer external after it; both held in phase 2 while two tanks live — held from +126 s, worse in the +106 s hold.
 - R58: the external's range as the core measures it, re-elected each scan, its mana kept; a missed strike starts a
   new late hold (`thorim.holdextended`) — pending.
+- R59: no `flee` up the arena's rim, a bot on it jumps down, a stalled start-pack mob is sought
+  (`thorim.packseek`) — pending.
 
 **Tried and rejected:**
 - Balcony runner (user); the waiting tank stepping out of Blizzard (user, R18).
@@ -94,7 +97,7 @@ B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls
 - R48 replays: a cone reach letting an expiring slow lapse; a chain wait only under 70% of the time left or released
   by a slow.
 - Dispelling 62338 (Colossus) or 62942 (Giant): DispelType 0.
-- The third tank for the bear (not asked, R54): C's is a DK, first to die in 20 of 22 A pulls.
+- The third tank for the bear (R54): C's is a DK, first to die in 20 of 22 A pulls.
 - A smash dodge to the nearest safe-lane waypoint for bots between the lanes (R56): it pulls melee off their pack.
 
 **User answers in force:**
@@ -106,7 +109,7 @@ B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls
 - 2026-11-25 (orb 0 from 2026-11-29): camp walks for orbs 0-2 past another slot's body wait for the chain if the row
   or cone step stays in reach; ring walks and steps under the lit orb ending in another group's jump wait for the
   predicted cast (R50: from another group's jump too when the walk adds a group).
-- 2026-11-26 (twice): keep 4 healers, no fifth; don't ask again unless something new changes the picture.
+- 2026-11-26 (twice): keep 4 healers, no fifth; don't ask again without something new.
 - 2026-11-27: the ring's side slots at anchor ±105°; camp and healers within 16 yd of Sif's landing walk to 16+ yd
   before her Frost Nova, ring melee and tanks stay.
 - 2026-11-28: the waiting tank holds only its auto-attack on Thorim until its taunt lands.
@@ -114,10 +117,10 @@ B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls
   (`thorim.py --summary` decides hard mode).
 - 2026-11-29: healers put the holder first for ~3 s before each strike from the +88 s one on (R44).
 - 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank only if the bear still
-  dies first by ~+120 s. Not met through w88 (p50 B +155, C +174); w90's B +122 comes with R57's hold (R58 Q1).
+  dies first by ~+120 s. Not met (w90's B +122 comes with R57's hold).
 - 2026-11-29 (R48 Q1, built R51): healers dispel Sif's slow off a camp bot in a lit cone during the 5 s warning, once
   per walker per orb, after the strike heal; R45's dispel hold stays for the rest.
-- 2026-11-29 (R52 Q1, no): the gauntlet squad keeps its burst cooldowns for phase 2; improve it without them.
+- 2026-11-29 (R52 Q1, no): the gauntlet squad keeps its burst cooldowns for phase 2.
 - 2026-11-29 (R54 Q1, yes; built R57): from the ~+126 s strike (8 stacks) each strike swap's taker opens its hold
   with its longest ready survival cooldown, held back before then, and healers put one external on each new holder in
   turn (Pain Suppression, Guardian Spirit, Hand of Sacrifice, then Lay on Hands).
@@ -128,80 +131,64 @@ B 3 (6 wipes, 1 normal), C 4 (5 wipes, 1 normal); w88 (R56) 7/3/3; w86 (64 pulls
 **Open questions:**
 1. **R58 Q1: when should the saved tank cooldowns start?** Since R54 Q1 the tanks keep their big survival cooldowns,
    and the healers Pain Suppression, Guardian Spirit and Hand of Sacrifice, until the swap at about +126 s of phase 2.
-   From that swap on it works: a tank died in 8 of the 18 pulls that got there with both tanks alive, before in 56 of
-   70. But in 8 of 28 hard-mode pulls a tank now dies in the hold just before it (+106 to +126 s) with everything
-   unused, and 7 of the 8 wiped (before: 11 of 82). Sif's Blizzard lies on the tanks in that hold, so it hurts as much
-   as the next one. Five bears, two death knights and a warrior died there, no paladin.
+   From that swap on it works: a tank died in 25 of the 40 pulls that got there with both tanks alive, before in 56 of
+   70. But in 14 of 57 hard-mode pulls a tank now dies in the hold just before it (+106 to +126 s) with everything
+   unused, and 11 of the 14 wiped (before: 11 of 82). Sif's Blizzard lies on the tanks in that hold, so it hurts as much
+   as the next one. In the first 28 pulls five bears, two death knights and a warrior died there, no paladin.
    - 1 (recommended): bear, death knight and warrior start one swap earlier, at about +106 s; a paladin starts at
      about +166 s; a healer's cooldown goes to a tank with no big one of its own ready, or at once to one under 40%.
      The 4 to 7 cooldowns then cover the five holds from +106 to +186 s instead of two each on the first ones.
    - 2: every tank starts one swap earlier, the rest as now: the holds from about +166 s get nothing.
    - 3: keep +126 s.
 
-## Round 58 (window 90 job 4: build fea718ac9 with R56, R57 and Lay on Hands under 20%; window 88: R56 alone)
+## Round 59 (window 90 job 7: build fea718ac9, R56 and R57; R58 not judged)
 
-**Data:** `window90-thorim-25n-job4.md` and `window88-thorim.md` (session scratchpad `window9N/window9N/`), all 60
-traces through `--summary`, `--lateholds`, `--runicsmash`, `--evade`, `--gauntlet`, w90 `--holderheals`, `--takes`,
-`--strikes`; w86's 64 as the baseline. Scratch in `thorim_r58/` (first tank death by 20 s band and cover, healer to
-holder distance, dips, strikes landed by time, holder intake).
+**Data:** `window90-thorim-25n-job7.md` (session scratchpad `window90/window90/`); the picked stall
+`603_193_thorim_1796029512` (uld11, B) tick by tick; all 589 Thorim traces from 2026-11-29 12:00 on (windows 86, 88
+and 90 among them, 92 pulls in 88 and 90) through `--startpack` and a pre-lever flee count; both w90 jobs through
+`--summary`. Scratch `thorim_r59_*.py`.
 
-**Stop rules:** hard-mode kills A 7, B 3, C 4 of 10: not polished. Not stuck: R53-R54 and R57 picked the race, each
-another defect; its deaths moved.
+**Stop rules:** hard-mode kills A 16 of 20, B 6 of 20, C 7 of 21: not polished. Not stuck: the stall was never picked.
 
-**Deaths** (30 pulls): Thorim melee 311, Chain Lightning 57, Lightning Charge 54, Volley 23, Strike 20, Blizzard 16,
-Frostbolt 8.
+**Deaths** (job 7, 32 pulls): Thorim melee 324, Chain Lightning 60, Lightning Charge 42, Volley 28, Strike 18, Blizzard
+18. First tank deaths +106 to +126 s 6 of 29 hard pulls (2 killed), from +127 s in 17 of 22 (State).
 
-**R56 verdict: held.** w88 and w90 (60 pulls): smash deaths 0 (w86 8 in 64); first hold of the hit: re-target refused
-0 (182), charge 0 (76), cast 3 (31), repeat refused 53 (28: not near zero), no dodge 58; normal mode 5 (9 in 64),
-B uld11 188.6 s in w90 (Colossus engaged 104 s after the lever, no smash hit); lever to Colossus p50 A 64.7, B 65.2,
-C 67.5 s; no Giant stretch on the leader.
+**The stall.** Five of the six start-pack mobs died by 0:36; nobody could attack the sixth.
+- 0:06-0:16 balance druid Uldfas (gauntlet squad) kites a Captured Mercenary Soldier with the generic `flee` (five 5 yd
+  hops) to the floor's north-east edge, (2161.0, −229.4), 42.6 yd from the centre. 0:16.160 the next hop, (2166.0,
+  −229.5), climbs the stands there, z 420.15 → 431.6, and comes to rest at (2167.05, −228.62, 428.91); the Soldier
+  follows to (2165.25, −228.82, 425.92).
+- Over z 425 off the balcony `NearThorimEncounter` is false, so the druid has no squad, no walk back (the gather walk was
+  refused at 0:16.97 by its own flee booking); it casts alone, no heal reaches it from 0:27.9, it dies at 0:45.
+- The Soldier takes Uldfav (gate) as victim and stays on the rim for 44 minutes at 73.08%: it moves and snaps back ~1 yd
+  (the core's `ChaseMovementGenerator` re-dispatches every update while its victim is out of sight), reaches (2177.3,
+  −242.9, 429.4) by 10:00, deals no damage, never evades (raids have no no-path evade).
+- Waiting from 0:45: the eight living gauntlet damage dealers pick it every tick (`thorim.dpstarget`), `AttackAction::Attack`
+  refuses it without line of sight (`thorim dps priority action` FAILED), `dps assist` gives them Thorim, `drop target`
+  takes him off again; nobody walks to it. The twelve arena bots pick nothing (`ThorimInArenaBox` ends at z 425). The
+  bear leader stands at the lever, still `GO_FLAG_NOT_SELECTABLE` (five of six deaths). Healers top up. The raid is in
+  combat with the Soldier, and Thorim with the zone.
+- DungeonClear did nothing wrong but has no pull timeout; the chase jitter is the core's. Neither is changed.
 
-**R57 verdict** (`--lateholds`, hard pulls, w86 → w90, takes as R57 counted them): opened with a cooldown A 11 of 98 →
-27 of 43, B 3 of 50 → 20 of 29, C 2 of 95 → 14 of 37; an external 15 → 22, 13 → 20, 17 → 18; holder dead in it 30 →
-10, 36 → 14, 45 → 14; outside them with two tanks up 5 spent (w86 nearly all). Of the pulls at +127 s with both tanks
-up a tank still died first in A 2 of 8, B 3 of 4, C 3 of 6 (w86 and w88 19 of 30, 18 of 18, 19 of 22). But first tank
-deaths before +127 s: A 2 of 10, B 5 of 9, C 3 of 9 (0 of 30, 8 of 26, 4 of 26), p50 A none, B +122, C +169. Non-tank
-deaths before the first tank death 2.8 a hard pull (2.3).
+**Other pulls:** none of the other 588 had 2 s without a living pack mob losing health before the lever (pulled 22-41 s);
+no other mob was on the rim. Bots: 9 of 1945 pre-lever flees aimed past 43 yd of the centre, eight at this slope; five
+climbed. w90 uld11 (603_164, the same pool) mage Uldfat stood at z 428.9 from 0:14 to its death at 5:12, off the books.
 
-**Lay on Hands under 20%:** no external came off cooldown while an elected Lay on Hands waited. The wait cost two
-holders: A uld16's DK at +182.4 sat at 31-33% for 1.6 s with Lay on Hands elected, Hand of Sacrifice spent
-and the priest dead (wiped at 5.9%); A uld22's DK at +167.0: the paladin stepped past 30 yd, Lay on Hands was elected
-and stayed so for 31 s with Hand of Sacrifice ready again in range (killed anyway). Four more holds passed Hand of
-Sacrifice over the same way (uld14 +167, uld7 +147 and +167). It went out late in uld4, uld10 and uld13 (kills).
+**Classification:** bugs (the strategy means every bot on the floor, and the pack dead).
 
-**Failure picked: tanks dying uncovered** (a tank death began 12 of the 14 hard wipes).
-- *The +106 s hold* (8 first tank deaths, all with every cooldown ready; each was under 40% for 1.2-5.9 s before):
-  R54 Q1's "held back before then". Holder dips under 40% in 23 of 26 such holds, so a low-health valve would spend
-  as much as an earlier start. Holds where the tank had used one of the six: 0 of 20 died (w86, w88), else 12 of 62.
-  Plan change, R58 Q1.
-- *Externals refused* (12 late holds in 7 pulls with Hand of Sacrifice ready and none given): the election measured 30
-  yd centre to centre; the far camp spots are 31.3-31.8 yd off the tank spot, the core casts to 33 (class-trigger
-  Hands of Sacrifice landed at 31.4-31.8 yd in w86): 8 holds, uld1, uld2, uld10, uld28. Sticky Lay on Hands: 4.
-  Priests at 0-2% mana could not pay Pain Suppression (uld2 +156 to +195; uld5, uld8 for part of a hold).
-- *The second 20 s of a hold after a missed strike*: no new window, so nothing again and the class nodes blocked: w90
-  10 at +147 s, the five paladins lived, DK uld1, uld22, bear uld8, uld23, warrior uld5 all died in it.
+**Fix** (Thorim files only; new `Jobs/ThorimStartPack`):
+- `thorim rim flee hold`: a split bot's `flee` whose hop ends past 43 yd of the centre.
+- `NearThorimEncounter` counts the rim (`OnThorimArenaRim`; not a balcony side), and `thorim rim drop action` jumps a bot
+  down to 30 yd from the centre (not a seeker).
+- `ThorimTickStartPack`: 6 s without a living pack mob losing health latches the farthest-out one (`thorim.packseek`);
+  the gauntlet squad's non-healers but its bot leader walk to it until they see it (`thorim pack seek action`), a floor
+  point that sees it if the path ends short. Followers seeking do not gather.
+- Reader `--startpack`, tests; boss doc § The arena adds, § Known gaps (Lever), § Phase 1 split, § What a trace answers.
+10 and 25, both modes, with or without a real player (a real leader's followers seek the same way). Not navprobed (no
+Docker in a lane): the seek and the drop take heights, paths and sight from the live map.
 
-**Classification:** the last two bugs (R54 Q1: an external on each hold, covered end to end), the first asked.
+**Next window should show** (`--startpack`): no bot or mob on the rim 1 s or more, or a bot there with a rim drop within a
+second; `thorim rim flee hold` vetoes in a few pulls; no `thorim.packseek` latch (a latch means a stall: its mob must die
+after it); lever p50 unchanged (28.4 s). The stall was 1 in 589, so a clean window alone proves little.
 
-**Fix** (Thorim files only):
-- `ExternalReady` and the slow dispel use `IsWithinCombatRange`; `ElectHoldExternal` picks anew every scan, an electee
-  kept only against others of its own spell.
-- `thorim external mana hold` (multiplier, `ThorimOverdrawsExternal`; the strike heal's picks too): no healer cast that
-  leaves its unspent Pain Suppression, Guardian Spirit or Hand of Sacrifice unpayable while two tanks live.
-- `ThorimTickLateHolds`: a strike due on the holder (20 s from the last landed, 1 s slack) that left no debuff starts
-  a new hold (`ThorimStrikeMissedSince`, `thorim.holdextended`): its next ready cooldown and one more external; a
-  human holder's call re-arms. My reading of R54 Q1's "each new holder".
-- Reader `--lateholds`: those windows, holders dead in an earlier hold with what had been spent, the probe's count;
-  tests; boss doc § Late holds, § What a trace answers.
-10 and 25, both modes; nothing presses a real player's buttons.
-
-**Next window should show** (`--lateholds`, new counting; w90 as baseline): externals in late holds above A 22 of 50,
-B 20 of 32, C 18 of 38, and no hold with Hand of Sacrifice ready, the paladin alive and none given; missed-strike
-holds (w90 A 7, B 3, C 1; dead in them 3, 3, 0) with an external each and fewer dead; `thorim.holdextended` matching
-them; `thorim external mana hold` vetoes only at low mana; first tank deaths after +127 s under 8 of 18. The +106 s
-hold stays (A 2, B 5, C 3 first tank deaths before +127 s) until R58 Q1.
-
-**Seen, not picked:** C's two retribution paladins spend Hand of Sacrifice and Lay on Hands on class triggers by +60 s;
-B uld17 and C uld6 fell from +79 s with healers dead early; Runic Smash repeats refused.
-
-**Questions:** R58 Q1 (State). **Shared code touched:** none.
+**Questions:** R58 Q1 (State, w90's numbers updated). **Shared code touched:** none.
