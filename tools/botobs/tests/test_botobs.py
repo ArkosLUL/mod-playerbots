@@ -1605,12 +1605,18 @@ class YoggPhases(unittest.TestCase):
 
     def test_brain_cycles_ends_the_last_wave_at_the_phase_3_line(self):
         waves = [(0, 1), (80000, 2), (160000, 3), (240000, 4)]
-        series = [(-1000, 100.0), (57000, 78.0), (100000, 70.0), (138000, 56.0), (215000, 30.1)]
+        series = [(-1000, 100.0), (61000, 78.0), (100000, 70.0), (141000, 56.0), (215000, 30.1)]
         self.assertEqual(yogg_saron.brain_cycles(waves[:3], 218000, series),
                          [(1, 100.0, 78.0), (2, 78.0, 56.0), (3, 56.0, 30.0)])
         self.assertEqual(yogg_saron.brain_cycles(waves[:2], None, series), [(1, 100.0, 78.0), (2, 78.0, 56.0)])
         self.assertEqual(len(yogg_saron.brain_cycles(waves, 218000, series)), 3)
         self.assertEqual(yogg_saron.brain_cycles([], 218000, series), [])
+
+    def test_brain_cycles_leaves_a_wave_the_samples_stop_in_unread(self):
+        waves = [(0, 1), (80000, 2), (160000, 3), (240000, 4)]
+        series = [(-1000, 100.0), (61000, 78.0), (100000, 70.0)]
+        self.assertEqual(yogg_saron.brain_cycles(waves, 290000, series),
+                         [(1, 100.0, 78.0), (2, 78.0, None), (3, None, None), (4, None, 30.0)])
 
     def test_on_brain_ms_counts_the_brain_in_reach_between_the_door_and_the_end(self):
         x, y, z = 1977.0, -25.4, 236.3

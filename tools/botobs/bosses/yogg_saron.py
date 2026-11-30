@@ -3104,25 +3104,29 @@ def show_brain_waves(trace: Trace) -> None:
 
 
 def brain_cycles(waves: list[tuple[int, int]], phase3: int | None,
-                 series: list[tuple[int, float]]) -> list[tuple[int, float, float]]:
-    """(wave, Brain before, Brain after) for each wave opened before phase 3; the wave phase 3 starts in ends at 30%."""
+                 series: list[tuple[int, float]]) -> list[tuple[int, float | None, float | None]]:
+    """(wave, Brain before, Brain after) for each wave opened before phase 3; the wave phase 3 starts in ends at 30%.
+    A reading is None when the Brain's samples stop before the cast it follows ended."""
+    def settled(until: int, since: int) -> float | None:
+        sample = next(((when, hp) for when, hp in reversed(series) if when <= until), None)
+        return sample[1] if sample and sample[0] >= since else None
+
     out = []
     for index, (start, ordinal) in enumerate(waves):
         if phase3 is not None and start >= phase3:
             break
         stop = waves[index + 1][0] if index + 1 < len(waves) else start + INDUCE_MADNESS_CAST_MS + CYCLE_TAIL_MS
-        before = next((hp for when, hp in reversed(series) if when <= start), 100.0)
+        before = settled(start, waves[index - 1][0] + INDUCE_MADNESS_CAST_MS) if index else 100.0
         if phase3 is not None and phase3 <= stop:
             out.append((ordinal, before, BRAIN_PHASE_3_PCT))
             continue
-        after = next((hp for when, hp in reversed(series) if when <= stop), before)
-        out.append((ordinal, before, after))
+        out.append((ordinal, before, settled(stop, start + INDUCE_MADNESS_CAST_MS)))
     return out
 
 
 def on_brain_ms(rows: list[list], brain: int, door: int, until: int, melee: bool) -> int:
-    """Time one bot had the Brain targeted from where it can hit it, over its [t, guid, x, y, z, o, hp, mana, target, ..]
-    rows: a melee inside a swing, a ranged bot in the brain room."""
+    """Time one bot had the Brain targeted from where it can hit it, over its
+    [t, guid, x, y, z, o, hp, mana, target, ..] rows: a melee inside a swing, a ranged bot in the brain room."""
     total = 0
     for a, b in zip(rows, rows[1:]):
         if a[0] < door or a[0] >= until or b[0] - a[0] > CYCLE_STEP_MS or len(a) < 9 or a[8] != brain or a[6] <= 0:
@@ -3168,7 +3172,7 @@ def show_cycles(trace: Trace) -> None:
         tentacles |= guids_of_entry(trace, entry)
     rows = snapshot_rows(trace, roster | tentacles | {brain})
     cycles = brain_cycles(waves, phase3, [(row[0], row[6]) for row in rows.get(brain, [])])
-    after = ", ".join(f"{hp:.1f}" for _, _, hp in cycles)
+    after = ", ".join("?" if hp is None else f"{hp:.1f}" for _, _, hp in cycles)
     print(f"  {len(cycles)} waves, the Brain after each {after};"
           f" phase 3 {clock(phase3) if phase3 is not None else 'never'}")
 
@@ -3207,7 +3211,9 @@ def show_cycles(trace: Trace) -> None:
                                      for guid, when in entered.items() if when - start > PORTAL_LATE_ENTRY_MS)
         late = f" ({', '.join(f'{name} {n}' for name, n in causes.most_common())})" if causes else ""
         roles = collections.Counter(trace.role(guid) for guid in dealers)
-        print(f"  wave {ordinal} {room:9} Brain {before:.1f} -> {left:.1f}  (-{before - left:.1f}%)")
+        read = before is not None and left is not None
+        took = f"Brain {before:.1f} -> {left:.1f}  (-{before - left:.1f}%)" if read else "Brain unsampled"
+        print(f"  wave {ordinal} {room:9} {took}")
         print(f"    in: {' '.join(f'{role} {n}' for role, n in sorted(roles.items()))}, mean"
               f" {statistics.mean(delays):.1f} s, last {delays[-1]:.1f} s; over"
               f" {PORTAL_LATE_ENTRY_MS / 1000:.0f} s {sum(causes.values())}{late}")
@@ -3239,7 +3245,7 @@ def show_cycles(trace: Trace) -> None:
             if start <= rec["t"] <= end and rec.get("g") in dealers:
                 decided.setdefault(rec["g"], rec["t"])
         out = [(start + INDUCE_MADNESS_CAST_MS - when) / 1000 for when in decided.values()]
-        pace = f", {(before - left) / (spent / 100000):.2f}% per 100 DD-s" if spent > CYCLE_PACE_MIN_MS else ""
+        pace = f", {(before - left) / (spent / 100000):.2f}% per 100 DD-s" if read and spent > CYCLE_PACE_MIN_MS else ""
         print(f"    door +{(door - start) / 1000:.1f} s{timeline}")
         print(f"    on the Brain {len(came)} of {len(dealers)}, median"
               f" +{statistics.median(came) if came else float('nan'):.1f} s after the door, {spent / 1000:.0f} DD-s"
