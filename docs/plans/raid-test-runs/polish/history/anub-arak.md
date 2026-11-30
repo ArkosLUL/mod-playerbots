@@ -2715,3 +2715,63 @@ phase 3 is rarely a kill.
 less, P1b and P1c 13 or less; third submerges 1 or none (11 of 188); P1 a median 28%+ in A and B with the 10th percentile
 25.5%+ (window 93's melee-dip pulls gone), phase 3 from 5:46 or sooner, 1 of 10 with under 7 s to spare. `--threat` P3:
 no leg on the anchor. No more side tank deaths before phase 3, no more time in Permafrost for the melee. r35's marks (history).
+
+## Round 37 (build 6f4010b9a, window 95, changed)
+
+**Data.** `window95-anub-arak-25h-job2.md` and `-job3.md` (74 pulls, 73 count; r35 in, r36 not), windows 91-93's six reports
+(194 pulls) as the baseline. Over all 268: `heal_mana_rows`, `race_rows`, `p3_side_rows`, `p3_wave_rows`, deaths before phase
+3 with their last 6 s; windows 93 and 95 each healer cast by target and its health then; windows 92 and 95 the side Q22's
+rule gives per snapshot. **Pools toc5, toc10, toc14, toc18 left out of every figure below but the deaths** (State): 61 pulls in
+window 95.
+
+**Deaths (74 pulls).** Burrower melee 1,455, his melee 245, Penetrating Cold 200, Leeching Swarm 81, Mandibles 49, Freezing
+Slash 33, Shadow Strike 23, Impale 23.
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q19 keeps the loop, the prompt set the round.
+
+**r35 (mana hold): does what it says, gains little; kept.** Window 93 > 95:
+
+| | 93 | 95 | A | B | C | hoped |
+|---|---|---|---|---|---|---|
+| mana, phase 3's start (93 > 95) | 64 | 67 | 65 > 70 | 66 > 64 | 63 > 66 | 80+ |
+| +60 s | 36 | 40 | 40 > 40 | 35 > 38 | 33 > 41 | 50+ |
+| +120 s | 15 | 18 | 18 > 21 | 12 > 14 | 13 > 19 | 30+ |
+| overheal before it | 63 | 62 | 63 > 62 | 64 > 61 | 63 > 62 | under 55 |
+| deaths before it, pulls that reach it | 0.85 | 0.98 | 1.32 > 0.53 | 0.62 > 1.82 | 0.56 > 0.70 | not up |
+| first tank death (medians, +s) | 113 | 129 | 114 > 139 | 109 > 125 | 122 > 120 | 130+ |
+
+- On the full, percent of mana a minute: paladin 23 > 14, shaman 23 > 16, druid 30 > 22, priest 33 > 37 (10, 10, 12, 25
+  hoped); all spent 46 > 39, 48 > 43, 45 > 44, 54 > 60. Direct heals on a carrier 10-12 casts a minute a healer > under 0.5. The
+  vetoes hold (Wild Growth, Chain Heal, Holy Light 4-6 a minute).
+- The freed casts go where the hold lets them: Renew, shields, Rejuvenation, Regrowth, Riptide on carriers and tanks at 90%+
+  (Renew on them 4.2 > 5.8 a minute), and direct heals on tanks at 70-90% (Holy Light 5.1 > 6.8). The priest spends more
+  than before; overheal hardly moves, since a lasting heal is overheal too.
+- Deaths before phase 3: the median 0 in both; the mean is up through two of B's pulls (toc11, a 4:06 spike on the bear, 21;
+  toc2, 0:02, 6; it died so in window 92 too). Pulls lost before it 0 of 53 > 5 of 61 (failure 4); a tank died there in 16% of
+  pulls (14% of 166), a median 2 s after 90% health (3.5 s), heals landing on it. No link to the hold found.
+- Kills: 4 of 53 > 11 of 61 (p 0.16; 23 of 113 in 91-92, p 0.84). The first tank's +16 s is within the windows' spread
+  (112, 124, 115, 130).
+
+**Q22 (c): the baseline (r34's focus, windows 93+95 against 91+92's split, waves no tank died in).** Side 1's two dead at a
+median 27 and 34 s (31 and 40), side 0's first 43 (33), its second alive at the next landing in 70% (38); two on the tank 46%
+of a wave (58) and 74% (57), burrower damage on it 2.6 (3.3) and 3.7 (2.7)k/s. Paladin first dead 24 of 105 (9 of 104). In
+window 95 76% of the ranged samples on a burrower sat on the rule's side: they shoot side 1 while its tank holds more (and
+on ties), and the other 24% is r34's "both of side 1 first", with the paladin holding two.
+
+**Change (Anub'arak files only).** `GetAnubarakRangedSide` (`Jobs/AnubarakTanks.cpp`) replaces `AnubarakWeakerSide`: each usable
+side tank's living burrowers with it as their victim (what `--p3sides` counts), more wins, on a tie the class rank's weaker, no
+weaker one (one tank, same class) the split. One usable tank: all ranged on its side, ahead of a scarab (before: split).
+`GetAnubarakDpsTarget`: `anub.dps` `more`, `weak`, `rest` (`strong` is gone); melee, caps, the skull, spheres, the late wave
+and every other difficulty and phase as before. The focus latch per side stays, so a half dead pick is kept when the side
+comes back. No shared code; same with or without a player. Reader: `--p3sides` gives the ranged's samples on the rule's side
+and that side's changes with no burrower death (1.3 a wave in window 92, 1.6 in 95: mostly the 2-1 to 2-2 while the wave
+lands; no latch needed).
+
+**Next window should show (30 pulls; r35, r36 and r37 in it).** `--p3sides`: on the rule's side 88%+ of the ranged's burrower
+samples (76), `weak` and `more` 65%+ of their seconds; side 0's first dead a median +34 s or sooner (43), its second alive at
+the next landing in 60% or less (70), side 1's first +28 s (27) and second +42 s (34); two on the paladin 60% or less of a
+wave (74), on side 1's tank 50% (46); the paladin 3.0k/s or less (3.7), side 1's tank 3.0k/s or less (2.6). First dead tank the
+paladin in no more than 15% (23). With three tanks alive the third wave kills one in 50% or less (58-86), the second 34% or
+less (34). `--healmana`: r35's 67% at the start holds. r36's marks (`history`).
+
+**Not picked.** B's toc2 bear died at 0:02 in windows 92 and 95: his first two hits, 30k and 33k, 2 s apart, no heal between.
