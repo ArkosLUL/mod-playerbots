@@ -1580,6 +1580,28 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 139000))
         self.assertIsNone(yogg_saron.handover_nova_pair([], 126000))
 
+    def test_handover_novas_split_saras_own_the_window_and_after_the_ring(self):
+        novas = [90000, 125900, 132000, 140000, 150000]
+        hits = [125900, 126000, 132100, 132100, 150300, 160000]
+        self.assertEqual(yogg_saron.handover_novas(novas, hits, [132600, 140100], 126000, 144000),
+                         {"sara": (1, 2, 0), "window": (2, 2, 2), "after": (1, 1, 0)})
+        self.assertEqual(yogg_saron.handover_novas([], hits, [132600], 126000, 144000),
+                         {"sara": (0, 0, 0), "window": (0, 0, 0), "after": (0, 0, 0)})
+
+    def test_rebirth_seconds_want_a_body_in_reach_and_nothing_on_the_bear(self):
+        bear = [[when, 5, 0.0, 0.0, 0.0, 0, 100.0, 0, 0] for when in range(0, 6000, 1000)]
+        body = [[when, 7, 20.0, 0.0, 0.0, 0, 0.0, 0, 0] for when in range(0, 6000, 1000)]
+        guardian = [[1000, 20, 3.0, 0.0, 0.0, 0, 50.0, 0, 5], [2000, 20, 3.0, 0.0, 0.0, 0, 50.0, 0, 6]]
+        crusher = [[3000, 30, 8.0, 0.0, 0.0, 0, 80.0, 0, 6]]
+        holders = {20: guardian, 30: crusher}
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, {}, set(), 0, 6000), 6)
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, holders, {30}, 0, 6000), 3)
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, holders, set(), 0, 6000), 5)
+        far = [[row[0], 7, 40.0, *row[3:]] for row in body]
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: far}, {}, set(), 0, 6000), 0)
+        alive = [[*row[:6], 30.0, *row[7:]] for row in body]
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: alive}, {}, set(), 0, 6000), 0)
+
     def test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack(self):
         x, y = yogg_saron.BODY
         rows = [(1, x + 2.0, y, 12.0), (2, x + 4.0, y, 25.0), (3, x + 3.0, y, 60.0), (4, x + 15.0, y, 20.0)]

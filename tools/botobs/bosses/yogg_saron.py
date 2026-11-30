@@ -90,9 +90,12 @@ RANGED_BAND_TOLERANCE = 1.0
 RANGED_STACK_RADIUS = 5.0
 RANGED_SPOT = (1958.78, -25.587)
 
-# Where melee and the tank wait out the handover. Whether standing there is worth a heal is
+# Where the tanks wait out the handover, the melee at RANGED_SPOT. Whether standing there is worth a heal is
 # decided by AiPlayerbot.HealDistance.
-HANDOVER_MELEE_SPOT = (1973.315, -5.246)
+HANDOVER_TANK_SPOT = (1973.315, -5.246)
+HANDOVER_OWN_NOVA_MS = 1000
+HANDOVER_CHASE_S = 4
+HANDOVER_LEAD_MS = 1500
 HEAL_DISTANCE = 38.5
 
 # How long after the ring to keep watching the gap, and how often. One instant hides it: a healer steps
@@ -505,6 +508,7 @@ DRAG_CLAIM_CAP_MS = 15000
 # takes a healed Guardian off them. A hunter's shot wears off by itself.
 CLASS_HUNTER = 3
 CLASS_DEATH_KNIGHT = 6
+CLASS_DRUID = 11
 CLASS_NAMES = {1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 6: "death knight", 7: "shaman",
                8: "mage", 9: "warlock", 11: "druid"}
 TAUNT_DRAGGER_CLASSES = {2, 6, 11}
@@ -671,6 +675,24 @@ def handover_nova_pair(deaths: list[int], down: int, lead_ms: int = 1500) -> tup
         return None
     following = next((when for when in ordered if when > first), None)
     return (first, following) if following is not None else None
+
+
+def handover_novas(novas: list[int], hits: list[int], deaths: list[int], down: int, ring: int,
+                   slack_ms: int = 700) -> dict[str, tuple[int, int, int]]:
+    counts = {"sara": [0, 0, 0], "window": [0, 0, 0], "after": [0, 0, 0]}
+    live = [when for when in novas if when >= down - HANDOVER_LEAD_MS]
+
+    def span(when: int) -> str:
+        return "sara" if when <= down + HANDOVER_OWN_NOVA_MS else "window" if when < ring else "after"
+
+    for when in live:
+        counts[span(when)][0] += 1
+    for index, rows in ((1, hits), (2, deaths)):
+        for when in rows:
+            near = min(live, key=lambda nova: abs(nova - when), default=None)
+            if near is not None and abs(near - when) <= slack_ms:
+                counts[span(near)][index] += 1
+    return {key: tuple(row) for key, row in counts.items()}
 
 
 def stepped_to(moves: list[tuple[int, float, float]], spot: tuple[float, float], radius: float) -> set[int]:
@@ -1169,11 +1191,14 @@ def show_handover(trace: Trace) -> None:
               f"{math.dist((cx, cy), BODY):.1f} yd out at bearing "
               f"{math.degrees(math.atan2(cy - BODY[1], cx - BODY[0])) % 360:.0f} deg, "
               f"{math.dist((cx, cy), RANGED_SPOT):.1f} yd from the station spot")
-        anchored = [math.dist(spot, HANDOVER_MELEE_SPOT) for spot in front.values()]
-        out, total = beyond_reach(list(front.values()), healers, HEAL_DISTANCE)
-        print(f"      from the anchor: median {statistics.median(anchored):.1f} yd, "
-              f"max {max(anchored):.1f}   beyond every healer's {HEAL_DISTANCE:.1f} yd: "
-              f"{out} of {total}")
+        for role, spot, what in (("tank", HANDOVER_TANK_SPOT, "anchor"), ("melee", RANGED_SPOT, "ranged spot")):
+            own = [where for guid, where in front.items() if trace.role(guid) == role]
+            if not own:
+                continue
+            off = [math.dist(where, spot) for where in own]
+            out, total = beyond_reach(own, healers, HEAL_DISTANCE)
+            print(f"      {role} from the {what}: median {statistics.median(off):.1f} yd, max {max(off):.1f}"
+                  f"   beyond every healer's {HEAL_DISTANCE:.1f} yd: {out} of {total}")
 
     gaps: dict[int, list[float]] = collections.defaultdict(list)
     for when in range(ring, ring + HANDOVER_WATCH_MS, HANDOVER_WATCH_STEP_MS):
@@ -1207,7 +1232,7 @@ def show_handover(trace: Trace) -> None:
     woke = sum(1 for one in born.values() if down <= one - CLOUD_SUMMON_DELAY_MS <= ring)
     at_ring = min(frames, key=lambda frame: abs(frame[0] - ring))[1] if frames else {}
     near = sum(1 for guid in clouds if guid in at_ring
-               and math.dist(at_ring[guid], HANDOVER_MELEE_SPOT) <= CLOUD_SUMMON_REACH)
+               and math.dist(at_ring[guid], HANDOVER_TANK_SPOT) <= CLOUD_SUMMON_REACH)
     print(f"    Guardians from a cloud marked inside the window: {woke}, clouds within "
           f"{CLOUD_SUMMON_REACH} yd of the anchor when the ring lit: {near}")
 
@@ -1268,6 +1293,25 @@ def show_handover(trace: Trace) -> None:
         span = (following - first) / 1000.0
         print(f"    the nova after Sara's: +{span:.1f} s, melee bars before it {bars}, {died} died;  "
               f"healing on melee between {healed / max(span, 0.1) / 1000:.1f}k/s")
+
+    melee = {guid for guid in roster if trace.role(guid) == "melee"}
+    stop = next((end for phase, _, end in phase_spans(trace) if phase == 2), ring)
+    split = handover_novas([rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_SHADOW_NOVA_SARA
+                            and rec["t"] <= stop],
+                           [rec["t"] for rec in trace.of("dmg") if rec.get("sp") in SPELL_SHADOW_NOVAS
+                            and rec.get("d") in melee],
+                           [rec["t"] for rec in death_records(trace) if rec.get("g") in melee], down, ring)
+    said = ", ".join(f"{what} {count}, {hit} hits, {died} died" for what, (count, hit, died) in
+                     (("Sara's own", split["sara"]), ("to the ring", split["window"]), ("after it", split["after"])))
+    print(f"    novas on the melee: {said}")
+
+    victims = snapshot_rows(trace, guardians)
+    on_melee = [(row[0] - down) / 1000 for guid in guardians for row in victims.get(guid, [])
+                if down <= row[0] < ring and row[6] > 0 and row[8] in melee]
+    samples = {row[0] for guid in guardians for row in victims.get(guid, []) if down <= row[0] < ring}
+    step = (ring - down) / 1000 / max(len(samples), 1)
+    print(f"    Guardians on a melee in the window: {len(on_melee) * step:.1f} s, "
+          f"{sum(1 for when in on_melee if when > HANDOVER_CHASE_S) * step:.1f} s of it past {HANDOVER_CHASE_S} s")
 
     # With no Guardian left the raid drops combat before the ring lights, and the non-combat engine
     # takes over: food and drink sit a bot down with no AI for up to 18 s.
@@ -7018,6 +7062,41 @@ def show_pets(trace: Trace) -> None:
 
 CASTER_FORM_MANA_FLOOR = 65.0
 BATTLE_REZ_NAMES = ("Rebirth", "Reincarnation", "Soulstone Resurrection")
+REBIRTH_REACH = 28.5
+REBIRTH_CRUSHER_CLEAR = 11.0
+REBIRTH_STEP_MS = 1000
+REBIRTH_SAMPLE_MS = 1500
+BEAR_FORMS = (9634, 5487)
+
+
+def rebirth_seconds(bear: list[list], bodies: dict[int, list[list]], holders: dict[int, list[list]], crushers: set,
+                    start: int, stop: int) -> int:
+    def indexed(rows: list[list]) -> tuple[list[int], list[list]]:
+        return [row[0] for row in rows], rows
+
+    def sample(track: tuple[list[int], list[list]], when: int) -> list | None:
+        index = bisect.bisect_right(track[0], when)
+        row = track[1][index - 1] if index else None
+        return row if row and when - row[0] <= REBIRTH_SAMPLE_MS else None
+
+    def holds(guid: int, row: list | None, own: list) -> bool:
+        if not row or row[6] <= 0:
+            return False
+        return row[8] == own[1] or (guid in crushers and math.dist(row[2:4], own[2:4]) <= REBIRTH_CRUSHER_CLEAR)
+
+    bear_track = indexed(bear)
+    body_tracks = [indexed(rows) for rows in bodies.values()]
+    holder_tracks = {guid: indexed(rows) for guid, rows in holders.items()}
+    count = 0
+    for when in range(start, stop, REBIRTH_STEP_MS):
+        own = sample(bear_track, when)
+        if not own or own[6] <= 0:
+            continue
+        near = [row for track in body_tracks if (row := sample(track, when)) and row[6] <= 0
+                and math.dist(row[2:5], own[2:5]) <= REBIRTH_REACH]
+        if near and not any(holds(guid, sample(track, when), own) for guid, track in holder_tracks.items()):
+            count += 1
+    return count
 
 
 def fails_under_floor(fails: list[int], mana: list[tuple[int, float]],
@@ -7028,6 +7107,40 @@ def fails_under_floor(fails: list[int], mana: list[tuple[int, float]],
         index = bisect.bisect_right(stamps, when) - 1
         under += index >= 0 and mana[index][1] <= floor
     return len(fails), under
+
+
+def show_tank_rebirth(trace: Trace, roster: set, cut: int) -> None:
+    ring = next((start for phase, start, _ in phase_spans(trace) if phase == 2), None)
+    classes = {row["g"]: row.get("c") for row in trace.header.get("roster", [])}
+    bears = sorted((guid for guid in roster if trace.role(guid) == "tank" and classes.get(guid) == CLASS_DRUID
+                    and guid not in trace.humans), key=trace.name)
+    if ring is None or not bears:
+        return
+    crushers = set(guids_of_entry(trace, NPC_CRUSHER_TENTACLE))
+    holders = crushers | set(guids_of_entry(trace, NPC_GUARDIAN))
+    rows = snapshot_rows(trace, set(roster) | holders)
+    rebirths = {spell for spell, name in trace.spells.items() if name == "Rebirth"}
+    died = [(rec["t"], rec["g"]) for rec in death_records(trace) if rec.get("g") in bears]
+    for guid in bears:
+        own = [rec for rec in trace.of("cast") if rec.get("s") == guid and rec.get("sp") in rebirths
+               and ring <= rec["t"] < cut]
+        first = min((rec["t"] for rec in own), default=cut)
+        said = [str(rec.get("txt", "")) for rec in notes(trace, "yogg.tankrez") if rec.get("g") == guid]
+        chance = rebirth_seconds(rows.get(guid, []), {other: rows[other] for other in roster
+                                                      if other != guid and other in rows},
+                                 {mob: rows[mob] for mob in holders if mob in rows}, crushers, ring, first)
+        out = [gap for spell in BEAR_FORMS for gap in
+               form_gaps([(rec["t"], bool(rec.get("r"))) for rec in trace.of("aura")
+                          if rec.get("d") == guid and rec.get("sp") == spell],
+                         [when for when, who in died if who == guid], cut) if ring <= gap[0] < cut]
+        struck = sum(1 for rec in trace.of("dmg") if rec.get("d") == guid and rec.get("s") in holders
+                     and any(begin <= rec["t"] <= end for begin, end in out))
+        casts = ", ".join(f"{clock(rec['t'])} on {trace.name(rec['tgt'])} ({trace.role(rec['tgt'])})"
+                          for rec in own if rec.get("tgt")) or "none"
+        print(f"  bear tank {trace.name(guid)}: Rebirth in phase 2 {casts}; a body in reach with nothing on it {chance} s"
+              f" {'before it' if own else 'and none cast'}; out of its form {len(out)} times,"
+              f" {sum(end - begin for begin, end in out) / 1000:.1f} s, hit {struck} times there;"
+              f" yogg.tankrez {said or 'none'}")
 
 
 def show_rez(trace: Trace) -> None:
@@ -7065,6 +7178,7 @@ def show_rez(trace: Trace) -> None:
         print(f"  {trace.name(guid):14} ({trace.role(guid)}): Rebirth failed {total}{first}, {under} at or under"
               f" {CASTER_FORM_MANA_FLOOR:.0f}% mana" + (f"; yogg.rebirthform {dict(shifts)}" if shifts else ""))
 
+    show_tank_rebirth(trace, roster, cut)
     if span:
         start = span[0]
         own = snapshot_rows(trace, roster)
@@ -8145,7 +8259,8 @@ SECTIONS = (
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"
      " and on Yogg, yogg.petautocast", show_pets),
     ("rez", "deaths and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the caster"
-     " form mana floor and yogg.rebirthform, the dead when phase 3 opened", show_rez),
+     " form mana floor and yogg.rebirthform, a bear tank's Rebirth in phase 2 and the seconds it could have cast it,"
+     " the dead when phase 3 opened", show_rez),
     ("crush", "Crush and who took it, knockback, Death Rays and the last walk before each", show_crush),
     ("sanity", "Sanity minima, trips below, the bench, Rebirths into Insane", show_sanity),
 )
