@@ -100,7 +100,7 @@ Position const& GetThorimBalconyWaypoint(uint8 index)
 bool ThorimOnBalconySide(Player const* bot)
 {
     if (bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
-        return true;
+        return !OnThorimArenaRim(bot);
 
     return ThorimInRampBox(bot->GetPositionX(), bot->GetPositionY());
 }

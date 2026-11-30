@@ -30,6 +30,7 @@
 #include "ThorimCamp.h"
 #include "ThorimRing.h"
 #include "ThorimStands.h"
+#include "ThorimStartPack.h"
 #include "ThorimState.h"
 #include "ThorimTanks.h"
 #include "ThorimTargets.h"
@@ -304,6 +305,39 @@ bool ThorimGiantSightStepAction::Execute(Event /*event*/)
 
     return MoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false, false,
                   true, MovementPriority::MOVEMENT_COMBAT, true);
+}
+
+bool ThorimPackSeekAction::isUseful()
+{
+    ThorimPackSeekTrigger thorimPackSeekTrigger(botAI);
+    return thorimPackSeekTrigger.IsActive();
+}
+
+bool ThorimPackSeekAction::Execute(Event /*event*/)
+{
+    Position step;
+    if (!ThorimPackSeekStep(botAI, bot, step))
+        return false;
+
+    ThorimReleaseStalledWalk(botAI, bot);
+    return MoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false, false,
+                  true, MovementPriority::MOVEMENT_NORMAL, true);
+}
+
+bool ThorimRimDropAction::isUseful()
+{
+    ThorimRimDropTrigger thorimRimDropTrigger(botAI);
+    return thorimRimDropTrigger.IsActive();
+}
+
+bool ThorimRimDropAction::Execute(Event /*event*/)
+{
+    Position spot;
+    if (!ThorimRimDrop(botAI, bot, spot))
+        return false;
+
+    return JumpTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(),
+                  MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool ThorimGauntletLeadAction::isUseful()

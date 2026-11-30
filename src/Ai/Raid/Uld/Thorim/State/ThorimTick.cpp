@@ -21,6 +21,7 @@
 #include "ThorimOpening.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
+#include "ThorimStartPack.h"
 #include "ThorimStateWrite.h"
 #include "ThorimTanks.h"
 #include "Timer.h"
@@ -74,6 +75,7 @@ void TickThorim(PlayerbotAI* botAI)
     RefreshThorimColossus(state, botAI);
     TickRunicSmash(state, botAI, bot);
     UpdateThorimGauntletLead(state, botAI, bot);
+    ThorimTickStartPack(state, botAI, bot);
     RefreshThorimBalconyLookups(state, botAI, bot);
     ScanThorimHazards(state, botAI, bot);
     UpdateThorimOpening(state, botAI, bot);

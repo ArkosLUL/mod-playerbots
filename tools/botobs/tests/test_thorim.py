@@ -27,6 +27,7 @@ Giant last seen at 6% and one still in the last snapshot its death mark; a gaunt
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
 hold veto, pins the giant sight section; an Iron Ring Guard back at full health on a Felguard while two bots near it
 stand without a target, with and without a pet recall naming it and a tank's unreachable step, pins the evade section;
+a Soldier following a fled ranged bot onto the rim and left unhurt there until sought pins the start pack section;
 a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
 Fireball and a healer whose re-target was refused pins the runic smash section; a tank death after the chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
@@ -65,6 +66,7 @@ RANGED = 8804
 HEALER = 8805
 THORIM = (1 << 32) | 1
 GUARD = (1 << 32) | 2
+SOLDIER = (1 << 32) | 32
 
 TANK_SPOT = (2110.75, -252.65)
 OFFTANK_SPOT = (2107.25, -252.65)
@@ -1068,6 +1070,59 @@ class Gauntlet(unittest.TestCase):
         records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("Touch of Dominion to phase 2 - s of its 150 s, never started",
                       printed(thorim.show_gauntlet, load(records)))
+
+
+def start_pack_pull(stalled: bool = True) -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": SOLDIER, "en": 32885, "n": "Captured Mercenary Soldier"},
+               {"t": 2500, "e": "move", "g": RANGED, "k": "point", "ok": 1, "x": 2166.0, "y": -229.5, "by": "flee"},
+               {"t": 2600, "e": "veto", "g": MELEE, "m": "thorim rim flee hold", "a": "flee"}]
+    if stalled:
+        records += [
+            {"t": 12000, "e": "note", "g": TANK_A, "k": "thorim.packseek", "txt": str(SOLDIER)},
+            {"t": 12500, "e": "move", "g": MELEE, "k": "point", "ok": 1, "by": "thorim pack seek action"},
+            {"t": 20000, "e": "note", "g": TANK_A, "k": "thorim.packseek", "txt": "0"},
+            {"t": 20500, "e": "move", "g": MELEE, "k": "jump", "ok": 1, "by": "thorim rim drop action"}]
+    records.append({"t": 22000, "e": "note", "g": TANK_A, "k": "thorim.leverpulled", "txt": 1})
+    for t in range(0, 24001, 500):
+        units = [[THORIM, 2131.0, -297.7, 438.3, 1.7, 100, 0, 0],
+                 [MELEE, 2167.7, -247.6, 420.2, 0, 100, 0, 0]]
+        up = stalled and 3000 <= t <= 8000
+        units.append([RANGED, 2167.1 if up else 2148.1, -228.6 if up else -239.7, 428.9 if up else 419.4, 0,
+                      0 if stalled and t > 8000 else 100, 80, SOLDIER])
+        if t <= 20000:
+            hp = 100 - t / 1000 if t <= 8000 else (92 if stalled and t <= 18000 else 110 - t / 500)
+            rim = stalled and t >= 4000
+            units.append([SOLDIER, 2167.2 if rim else 2146.0, -228.9 if rim else -240.0, 428.9 if rim else 419.5, 0,
+                          max(hp, 1), 0, RANGED])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 24000, "e": "end", "out": "reset"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class StartPack(unittest.TestCase):
+    def test_a_mob_and_a_bot_on_the_rim_and_the_stall(self):
+        text = printed(thorim.show_startpack, load(start_pack_pull()))
+        self.assertIn("lever 0:22.000; last pack mob alive 0:20.000", text)
+        self.assertIn("0:03.000-0:08.000 Darter (ranged) 5.0 s on the rim, up to z 428.9 at (2167.1, -228.6), after flee",
+                      text)
+        self.assertIn("0:04.000-0:20.000 Captured Mercenary Soldier 16.0 s on the rim", text)
+        self.assertIn("0:08.500-0:18.000 no pack mob losing health 9.5 s, alive: Captured Mercenary Soldier", text)
+        self.assertIn("on the rim mobs 1, 16.0 s, bots 1, 5.0 s; stalls of 6 s 1, 9.5 s; `thorim.packseek` latches 1, "
+                      "`thorim pack seek action` moves 1, `thorim rim drop action` jumps 1, `thorim rim flee hold` "
+                      "vetoes 1", text)
+
+    def test_a_pack_on_the_floor(self):
+        text = printed(thorim.show_startpack, load(start_pack_pull(stalled=False)))
+        self.assertNotIn("0:03.000-", text)
+        self.assertIn("on the rim mobs 0, 0.0 s, bots 0, 0.0 s; stalls of 6 s 0, 0.0 s; `thorim.packseek` latches 0",
+                      text)
+
+    def test_a_lever_never_pulled(self):
+        records = [rec for rec in start_pack_pull() if rec.get("k") != "thorim.leverpulled"]
+        self.assertIn("lever never pulled; last pack mob alive 0:20.000",
+                      printed(thorim.show_startpack, load(records)))
 
 
 def giant_sight_pull() -> list[dict]:

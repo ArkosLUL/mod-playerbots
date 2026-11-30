@@ -112,6 +112,12 @@
                                  tanks up and with fewer
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
                                  Touch of Dominion to phase 2 against its 150 s
+    thorim.py <file> --startpack the lever and the last start-pack mob alive; before the lever, each pack mob up on the
+                                 arena's rim for 1 s or more (how long, how high, where) and each stretch of 6 s or
+                                 more without one losing health, with those alive in it; over the pull, each living
+                                 bot up there (and its last accepted move); then the `thorim.packseek` latches, the
+                                 `thorim pack seek action` and `thorim rim drop action` moves and the
+                                 `thorim rim flee hold` vetoes
     thorim.py <file> --giantsight from the Rune Giant's engage to his death, each gauntlet damage dealer alive without
                                  a target for 3 s or more: how long, how far from him, at what compass bearing and
                                  height off him, after which accepted move; then the bot-seconds by role, the
@@ -208,6 +214,17 @@ SLOW_DISPEL = "thorim.slowdispel"
 DISPEL_TOOK_MS = 500
 RING_CONE_HOLD = "thorim.ringconehold"
 RING_HIT_KINDS = ("blocked", "walking", "held", "standing")
+START_PACK = (32882, 32883, 32885, 32886, 32907, 32908)
+ARENA_CENTRE = anchor("ULDUAR_THORIM_NEAR_ARENA_CENTER")
+RIM_RADIUS = radius("ULDUAR_THORIM_ARENA_RIM_MIN_RADIUS")
+RIM_BOX = (2085.0, 2185.0, -280.0, -214.0)
+RIM_Z = 423.0
+RIM_MIN_MS = 1000
+PACK_STALL_MS = 6000
+PACK_SEEK = "thorim.packseek"
+PACK_SEEK_MOVER = "thorim pack seek action"
+RIM_DROP_MOVER = "thorim rim drop action"
+RIM_FLEE_HOLD = "thorim rim flee hold"
 NPC_RUNIC_COLOSSUS = 32872
 RUNIC_SMASH = 62465
 SMASH_LANES = {"Thorim Golem Left Hand Bunny": "right", "Thorim Golem Right Hand Bunny": "left"}
@@ -3278,6 +3295,111 @@ def show_gauntlet(trace: Trace) -> None:
     print(f"  Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s of its {DOMINION_MS // 1000} s, {mode}")
 
 
+def on_rim(row) -> bool:
+    return (row[3] >= RIM_Z and RIM_BOX[0] < row[1] < RIM_BOX[1] and RIM_BOX[2] < row[2] < RIM_BOX[3]
+            and dist2(row[1:3], ARENA_CENTRE) >= RIM_RADIUS)
+
+
+def rim_stretches(trace: Trace, end: int) -> list[dict]:
+    began: dict = {}
+    stretches = []
+
+    def close(guid):
+        stretch = began.pop(guid)
+        if stretch["to"] - stretch["from"] >= RIM_MIN_MS:
+            stretches.append(stretch)
+
+    for snap in frames(trace):
+        if snap["t"] < 0:
+            continue
+        up = {}
+        for row in snap.get("u", []):
+            pack = trace.entries.get(row[0]) in START_PACK and snap["t"] <= end
+            if len(row) > 5 and row[5] > 0 and (pack or row[0] in trace.roles) and on_rim(row):
+                up[row[0]] = row
+        for guid, row in up.items():
+            stretch = began.setdefault(guid, {"g": guid, "from": snap["t"], "top": row})
+            stretch["to"] = snap["t"]
+            if row[3] > stretch["top"][3]:
+                stretch["top"] = row
+        for guid in [guid for guid in began if guid not in up]:
+            close(guid)
+    for guid in list(began):
+        close(guid)
+    return sorted(stretches, key=lambda stretch: stretch["from"])
+
+
+def pack_stalls(trace: Trace, end: int) -> tuple[list[dict], int | None]:
+    health: dict = {}
+    stalls = []
+    stall = None
+    last = None
+    for snap in frames(trace):
+        if snap["t"] < 0 or snap["t"] > end:
+            continue
+        alive = {row[0]: row[5] for row in snap.get("u", [])
+                 if trace.entries.get(row[0]) in START_PACK and len(row) > 5 and row[5] > 0}
+        hurt = any(guid not in health or hp < health[guid] for guid, hp in alive.items())
+        gone = any(guid not in alive for guid in health)
+        health = alive
+        if alive:
+            last = snap["t"]
+        if stall and (hurt or gone or not alive):
+            stalls.append(stall)
+            stall = None
+        if alive and not hurt:
+            stall = stall or {"from": snap["t"], "alive": sorted(alive)}
+            stall["to"] = snap["t"]
+    if stall:
+        stalls.append(stall)
+    return [stall for stall in stalls if stall["to"] - stall["from"] >= PACK_STALL_MS], last
+
+
+def show_startpack(trace: Trace) -> None:
+    print("START PACK")
+    if not mine(trace):
+        return
+    snaps = frames(trace)
+    if not snaps:
+        print("  no snapshots")
+        return
+    lever = gauntlet_marks(trace)["lever"]
+    end = lever if lever is not None else snaps[-1]["t"]
+    stalls, last = pack_stalls(trace, end)
+    print(f"  lever {clock(lever) if lever is not None else 'never pulled'}; last pack mob alive "
+          f"{clock(last) if last is not None else '-'}")
+    stretches = rim_stretches(trace, end)
+    moves = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok"):
+            moves[rec.get("g")].append(rec)
+    for stretch in stretches:
+        guid, top = stretch["g"], stretch["top"]
+        who = trace.name(guid)
+        after = ""
+        if guid in trace.roles:
+            before = [rec for rec in moves[guid] if rec["t"] <= stretch["from"]]
+            who += f" ({trace.role(guid)})"
+            after = f", after {(before[-1].get('by') or '-') if before else '-'}"
+        print(f"  {clock(stretch['from'])}-{clock(stretch['to'])} {who} "
+              f"{(stretch['to'] - stretch['from']) / 1000.0:.1f} s on the rim, up to z {top[3]:.1f} at "
+              f"({top[1]:.1f}, {top[2]:.1f}){after}")
+    for stall in stalls:
+        print(f"  {clock(stall['from'])}-{clock(stall['to'])} no pack mob losing health "
+              f"{(stall['to'] - stall['from']) / 1000.0:.1f} s, alive: "
+              + ", ".join(trace.name(guid) for guid in stall["alive"]))
+    bots = [stretch for stretch in stretches if stretch["g"] in trace.roles]
+    mobs = [stretch for stretch in stretches if stretch["g"] not in trace.roles]
+    seconds = [sum(stretch["to"] - stretch["from"] for stretch in kind) / 1000.0 for kind in (mobs, bots, stalls)]
+    sought = [note for note in notes(trace, PACK_SEEK) if str(note.get("txt")) != "0"]
+    seeks, drops = (sum(1 for rec in trace.of("move") if rec.get("ok") and rec.get("by") == mover)
+                    for mover in (PACK_SEEK_MOVER, RIM_DROP_MOVER))
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == RIM_FLEE_HOLD)
+    print(f"  all: on the rim mobs {len(mobs)}, {seconds[0]:.1f} s, bots {len(bots)}, {seconds[1]:.1f} s; stalls of "
+          f"{PACK_STALL_MS // 1000} s {len(stalls)}, {seconds[2]:.1f} s; `{PACK_SEEK}` latches {len(sought)}, "
+          f"`{PACK_SEEK_MOVER}` moves {seeks}, `{RIM_DROP_MOVER}` jumps {drops}, `{RIM_FLEE_HOLD}` vetoes {holds}")
+
+
 def gauntlet_dps(trace: Trace) -> set:
     squads = {note["g"]: str(note.get("txt")) for note in notes(trace, "thorim.squad")}
     return {guid for guid, squad in squads.items()
@@ -3618,6 +3740,8 @@ SECTIONS = (
      "with two tanks up and with fewer", show_lateholds),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s", show_gauntlet),
+    ("startpack", "the start pack before the lever: mobs and bots up on the arena's rim, stretches without a pack mob "
+     "losing health, and the pack seeks, rim drops and rim flee holds", show_startpack),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "
      "stood off him and the move that put them there, and the sight steps and set-behind holds", show_giantsight),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "

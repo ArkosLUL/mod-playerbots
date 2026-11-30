@@ -191,6 +191,11 @@ struct ThorimEncounterState
 
     bool gauntletTraced = false;
 
+    std::unordered_map<ObjectGuid, uint32> packHealth;
+    uint32 packHurtMs = 0;
+    uint32 packScanMs = 0;
+    RaidObs::ObsValue<ObjectGuid> packSeekMob{"thorim.packseek"};
+
     RaidObs::ObsValue<bool> leverPulled{"thorim.leverpulled"};
     uint8 leadNext = 0;
     uint32 leadStepMs = 0;

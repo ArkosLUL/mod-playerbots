@@ -271,6 +271,10 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.runicSmashSeenMs = 0;
     state.smashScanMs = 0;
     state.gauntletTraced = false;
+    state.packHealth.clear();
+    state.packHurtMs = 0;
+    state.packScanMs = 0;
+    state.packSeekMob = ObjectGuid::Empty;
     state.leverPulled = false;
     state.leadNext = 0;
     state.leadStepMs = 0;

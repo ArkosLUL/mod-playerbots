@@ -44,8 +44,6 @@ bool ThorimGauntletFighting(PlayerbotAI* botAI, Player* bot);
 bool ThorimTrailsGauntletLeader(PlayerbotAI* botAI, Player* bot, Player* leader);
 Position ThorimGauntletTrailSpot(Player* bot, Player* leader);
 
-bool ThorimFightingStartPack(PlayerbotAI* botAI, Player* bot);
-
 bool ThorimLeverUsable(Player* bot, ObjectGuid& lever);
 bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& lever);
 

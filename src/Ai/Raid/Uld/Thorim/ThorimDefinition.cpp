@@ -120,6 +120,8 @@ bool ThorimGiantBehindBlinds(PlayerbotAI* botAI) { return ThorimGiantBehindBlind
 
 bool ThorimCorridorFlee(PlayerbotAI* botAI) { return ThorimCorridorFleeHeld(botAI, botAI->GetBot()); }
 
+bool ThorimRimFlee(PlayerbotAI* botAI) { return ThorimFleeClimbsRim(botAI, botAI->GetBot()); }
+
 bool ThorimRunicSmashLatched(PlayerbotAI* botAI) { return ThorimRunicSmashArmed(botAI, botAI->GetBot()); }
 
 bool ThorimGauntletOnClock(PlayerbotAI* botAI) { return ThorimGauntletSquadOnClock(botAI, botAI->GetBot()); }
@@ -160,6 +162,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimGauntletLeverTrigger, ThorimGauntletLeverAction>(ACTION_RAID + 1);
     e.Node<ThorimGauntletLeadTrigger, ThorimGauntletLeadAction>(ACTION_RAID + 1);
     e.Node<ThorimGiantSightTrigger, ThorimGiantSightStepAction>(ACTION_RAID + 1);
+    e.Node<ThorimPackSeekTrigger, ThorimPackSeekAction>(ACTION_RAID + 1);
 
     e.Node<ThorimBalconyAdvanceTrigger, ThorimBalconyAdvanceAction>(ACTION_RAID + 2);
 
@@ -180,6 +183,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimRunicBarrierBailTrigger, ThorimRunicBarrierBailAction>(ACTION_RAID + 2);
 
     e.Node<ThorimArenaLeashTrigger, ThorimArenaLeashAction>(ACTION_RAID + 5);
+    e.Node<ThorimRimDropTrigger, ThorimRimDropAction>(ACTION_RAID + 6);
 
     e.BetweenPulls(&ThorimFollowMasterHeld, [](EncounterBuilder& s)
                    { s.Node<ThorimResetEncounterStateTrigger, ThorimResetEncounterStateAction>(ACTION_RAID); });
@@ -209,14 +213,14 @@ void DefineThorim(EncounterBuilder& e)
 
     e.Exclusive("thorim arena leash", Role::Any, ThorimLeashBreached, Family::AvoidAoe | PICKERS,
                 {ThorimArenaLeashAction::Name, ThorimArenaPositioningAction::Name, ThorimChargedOrbAction::Name,
-                 ThorimSifBlizzardAction::Name, ThorimDpsPriorityAction::Name});
+                 ThorimSifBlizzardAction::Name, ThorimDpsPriorityAction::Name, ThorimRimDropAction::Name});
 
     e.Multiplier<ThorimArenaTargetGuardMultiplier>(Family::Attack | Family::Reach | Family::ReachHeal);
 
     e.OwnMovement("thorim arena anchor guard", Role::Any, ThorimArenaSettled,
                   Family::Attack | Family::Reach | Family::ReachHeal | Family::AvoidAoe,
                   {ThorimArenaPositioningAction::Name, ThorimArenaLeashAction::Name, ThorimChargedOrbAction::Name,
-                   ThorimSifBlizzardAction::Name});
+                   ThorimSifBlizzardAction::Name, ThorimRimDropAction::Name});
 
     e.OwnMovement("thorim balcony guard", Role::Any, ThorimBalconyWalk,
                   Family::Attack | Family::Reach | Family::ReachHeal | Family::AvoidAoe,
@@ -234,6 +238,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim giant sight hold", Role::Any, ThorimGiantBehindBlinds, Family::SetBehind);
 
     e.Block("thorim corridor flee hold", Role::Any, ThorimCorridorFlee, Family::Flee);
+    e.Block("thorim rim flee hold", Role::Any, ThorimRimFlee, Family::Flee);
     e.Block("thorim runic smash charge hold", Role::Any, ThorimRunicSmashLatched,
             Family::Charge | Family::Blink | Family::Disengage,
             {"intercept on enemy healer", "intercept on snare target"});
