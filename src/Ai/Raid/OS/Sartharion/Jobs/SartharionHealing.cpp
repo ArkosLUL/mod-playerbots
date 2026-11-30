@@ -76,7 +76,7 @@ bool WaveHotWindow(TsunamiForecast const& wave)
 
 bool WaveHotDue(PlayerbotAI* botAI, Player* tank, WaveHot const& hot, TsunamiForecast const& wave)
 {
-    if (wave.side == TsunamiWave::None && wave.dueMs > hot.leadMs)
+    if (wave.side == TsunamiWave::None && wave.dueMs >= hot.leadMs)
         return false;
 
     if (Aura const* own = botAI->GetAura(hot.name, tank, true))
