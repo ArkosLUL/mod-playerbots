@@ -283,7 +283,10 @@ void DefineAnubarak(EncounterBuilder& e)
             {"cloak of shadows", "evasion", "feint", "ice block", "divine shield", "divine protection",
              "dispersion", "barkskin", "shamanistic rage", "icebound fortitude", "anti magic shell",
              "deterrence", "enraged regeneration", "mana shield", "power word: shield", "healthstone",
-             "healing potion", "lifeblood", "gift of the naaru"});
+             "healing potion", "lifeblood", "gift of the naaru", "death pact"});
+    e.Block("anubarak swarm deterrence hold", Role::Any, AnubarakSwarmDeterrenceHeld, 0, {"deterrence"});
+    e.Block("anubarak swarm water shield hold", Role::Any, AnubarakSwarmWaterShieldHeld, 0, {"water shield"});
+    e.Block("anubarak swarm freedom hold", Role::Any, AnubarakSwarmFreedomHeld, 0, {"hand of freedom on party"});
     e.Block("anubarak swarm light hold", Role::Any, AnubarakSwarmLightHeld, 0, {"judgement of light"});
     e.Block("anubarak swarm judgement hold", Role::Any, AnubarakSwarmJudgementHeld, 0,
             {"judgement", "judgement of wisdom", "judgement of justice"});

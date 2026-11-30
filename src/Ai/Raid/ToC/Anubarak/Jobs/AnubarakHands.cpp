@@ -15,6 +15,7 @@
 #include "AnubarakCommon.h"
 #include "AnubarakDodge.h"
 #include "AnubarakKite.h"
+#include "AnubarakPhases.h"
 #include "AnubarakSideTanks.h"
 #include "Creature.h"
 #include "ObjectAccessor.h"
@@ -601,6 +602,17 @@ bool AnubarakHandReserved(PlayerbotAI* botAI)
 
     Player* kiter = ObjectAccessor::GetPlayer(*bot, plan.kiter);
     return kiter && kiter->HasAura(SPELL_MARK) && !UnderHandOfProtection(kiter);
+}
+
+bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || bot->getClass() != CLASS_PALADIN || !AnubarakLeechingSwarmActive(botAI))
+        return false;
+
+    auto const stands = [](Player* player) { return player && IsAnubarakTankPlayer(player) && !player->isMoving(); };
+    Unit* snared = botAI->GetAiObjectContext()->GetValue<Unit*>("party member snared target")->Get();
+    return stands(bot) || stands(snared ? snared->ToPlayer() : nullptr);
 }
 
 bool IsAnubarakEscort(PlayerbotAI* botAI)
