@@ -2663,3 +2663,55 @@ it`. No shared code.
 on the full paladin and shaman under 10, druid under 12, priest under 25% a minute. `--race`: 80%+ at phase 3's start (62),
 50%+ at +60 s (35), 30%+ at +120 (17), heals on tanks with overheal 38k/s+ at +80-120 s (32). No more deaths before phase
 3: 1.1-2.7 a pull, Cold and Impale not up. The first tank death +130 s+ (+109); kills by composition. Unmoved: strikes.
+
+## Round 36 (build 59d5574f9, no new pulls, changed)
+
+**Data.** The six reports of windows 91-93 (194 pulls, 188 to phase 3: 177 with two submerges, 11 with three). Over all:
+`phase_spans`, `budget_rows`, `dps_rows`, `push_reads`, `mark_windows`, `spent_patches`, `threat_rows`, melee seconds in
+reach of their target, per bot damage against its slot's median, `anub.burst`, deaths before phase 3. r35 is merged and
+not pulled: not judged.
+
+**Stop rules.** Not polished. The user set this round's goal (State).
+
+**Two submerges against three (means).**
+
+| | two (177) | three (11) |
+|---|---|---|
+| at 1:20 / 2:26 / 3:41 / 4:47 (medians) | 72.0 / 71.3 / 47.5 / 47.0% | 74.0 / 73.4 / 53.0 / 52.6% |
+| raid (on him) P1, P1b, P1c k/s | 165 (123), 159 (113), 153 (102) | 154 (112), 144 (99), 140 (95) |
+| off the anchor before the submerge drag P1, P1b, P1c | 4, 11, 11 s | 24, 28, 24 s |
+| idle drag legs in the three phase 1s | 0.8, 3+ in 15 | 6.1, 3+ in 8 |
+| DPS dead by 3:41, kiters dead P2 / P2b | 0.25, 0.17 / 0.16 | 0.73, 0.55 / 0.18 |
+| kite patches spent P2 / P2b (tank patches) | 1.4 / 1.5 (0.02 / 0.05) | 1.3 / 1.5 (0) |
+| a wave carried into P1b / P1c | 5 / 8 pulls | 0 / 0 |
+| at 6:02 | phase 3 since a median 15 s | 30.1, 30.4, 30.7, 30.9, 31.6, 32.4, 33.2, 34.1, 34.6, 34.8, 35.9% |
+
+Phase 1 is 80.0 and 74.5 s in every pull. No pull under 50.8% at 3:41 came to a third submerge (11 of the 32 at or over
+it). Ten two-submerge pulls had under 5 s to spare (0.7-4.8 s, 0.3-2.1% of him), four of them toc10. Patches, all three
+designs alike: 2 flying, 2 kite, 2 tank as he goes down first, 0-1 flying, 2 kite, 2 tank second; left at phase 3 A 0 / 1
+/ 2 in 18 / 26 / 12, B 13 / 32 / 12, C 12 / 35 / 17. Spent by the kites as planned (a median 23 s into theirs, 1 in 20
+under 12 s); tank patches went in 10 of 376 submerges: 11 patches, 7 to a running kite's spike, 1 to a marked side
+tank's patch walk, 3 with no kite on. No tank popped one before its window, no burrower spends any. A third submerge met 0 / 1 / 2 kite spheres or patches in 2 / 6 / 3 and cost a kiter in 5.
+
+**Failure picked: idle drag legs.** In P1 A's raid damage follows the melee's (r 0.92), the melee's his own walking
+(-0.69; B -0.50, C -0.28). `GetAnubarakDragPoints` offered the hold its alternates (4 and 7.5 yd off the anchor, then
+`DragDetours`' points 12 yd either side of a patch within 11.5 yd of his line to the anchor) although he stood on the
+anchor: `GetAnubarakDragLeg` gives the anchor no leg within 8 yd, so the action went on to the first detour over 8 yd
+off. A pair under 23 yd apart, or him 1+ yd toward a patch, is enough: the tank walks 14-26 yd off, he follows, the
+anchor leg brings him back, and again. `649_83_..._1796033258` (toc19): patches 21.6 yd apart, 0:04.9 at (774.8,135.3), 2.6
+yd off the anchor, leg to (774,163); 14 legs, 196 yd, 41 s off the anchor, melee 44k/s (65), him 21.5% (28). 206 legs
+(P1 91, P1b 53, P1c 62) in 66 of 188 pulls. P1 with none: 0.9 s off the anchor. Pulls with six or more: 8 of 15
+three submerges; with two or fewer 3 of 165. Phase 3 too: 31 pulls, 2 kills, against 25 of 157 without.
+
+**Change (Anub'arak files only).** `GetAnubarakDragPoints`: within `ANUBARAK_DRAG_START` of the anchor, only the anchor.
+Same for every difficulty, with or without a player. Reader: `--submerges`; `--threat` the idle legs and the seconds off
+the anchor. No shared code. A leg in flight, the detours from over 8 yd off and the submerge drag are as before.
+
+**Not a bug left in the 2-submerge margin.** Gear (failure 4), two DPS dead by 4:05 (failure 5); off-anchor seconds at
+0.05-0.1% of him each put the 11 at 22.7-27.7% (6), 30.2-30.8% (4) and 32.1% (toc22) at 6:02. No plan question: a late
+phase 3 is rarely a kill.
+
+**Next window should show (30 pulls).** `--submerges`: no drag leg on the anchor in any phase 1, off the anchor P1 2 s or
+less, P1b and P1c 13 or less; third submerges 1 or none (11 of 188); P1 a median 28%+ in A and B with the 10th percentile
+25.5%+ (window 93's melee-dip pulls gone), phase 3 from 5:46 or sooner, 1 of 10 with under 7 s to spare. `--threat` P3:
+no leg on the anchor. No more side tank deaths before phase 3, no more time in Permafrost for the melee. r35's marks (history).
