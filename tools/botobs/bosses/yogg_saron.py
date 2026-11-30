@@ -352,6 +352,11 @@ CYCLE_OPEN_MS = 300
 CYCLE_LOOK_MS = 8000
 CYCLE_TAIL_MS = 3000
 CYCLE_PACE_MIN_MS = 20000
+CYCLE_BENCH_MS = 20000
+FLEE_TRADE_MS = 1500
+BLESSING_WINDOW_MS = 60000
+SPELL_BLESSINGS = {20217: "Kings", 25898: "Kings", 48932: "Might", 48934: "Might", 48936: "Wisdom", 48938: "Wisdom",
+                   20911: "Sanctuary", 25899: "Sanctuary"}
 BRAIN_REACH_SLACK = 1.0
 ROOM_RADIUS = 60.0
 SPELL_MALADY = (63830, 63881)
@@ -1089,6 +1094,13 @@ def show_room_gate(trace: Trace, p1_end: int) -> None:
                   f"last {clock(max(times))}")
         if never:
             print(f"    never inside alive in phase 1: {len(never)}  {', '.join(sorted(never))}")
+
+    late = [rec for rec in trace.of("cast")
+            if 0 <= rec["t"] <= BLESSING_WINDOW_MS and rec.get("sp") in SPELL_BLESSINGS]
+    if late:
+        names = collections.Counter(SPELL_BLESSINGS[rec["sp"]] for rec in late)
+        print(f"  blessings cast after the pull: {', '.join(f'{name} {n}' for name, n in names.most_common())}, last at"
+              f" {clock(max(rec['t'] for rec in late))}  (classes not reached by then fight without them)")
 
 
 def room_entries(samples: dict[int, list[tuple]], p1_end: int) -> dict[int, int | None]:
@@ -2418,6 +2430,18 @@ def show_brain(trace: Trace) -> None:
         print(f"  Grim Reprisal    : {len(reprisal)} hits for {total:,} self-inflicted")
     show_reprisal(trace)
 
+    flees: dict[int, list[int]] = collections.defaultdict(list)
+    facings: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("move"):
+        if rec.get("ok") and rec.get("z", BRAIN_LEVEL_Z) < BRAIN_LEVEL_Z and rec.get("by") in (
+                "flee", "yogg-saron illusion facing action"):
+            (flees if rec["by"] == "flee" else facings)[rec.get("g", 0)].append(rec["t"])
+    if flees:
+        trades = {guid: flee_trades(own, facings[guid]) for guid, own in flees.items()}
+        worst = max(trades, key=lambda guid: trades[guid])
+        print(f"  flee below       : {sum(map(len, flees.values()))} moves by {len(flees)} bots, {sum(trades.values())}"
+              f" traded with the facing walk (worst {trace.name(worst)} {trades[worst]})")
+
     madness = [rec for rec in trace.of("dmg") + trace.of("aura") if rec.get("sp") == SPELL_INDUCE_MADNESS]
     exits = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.exit"))
     if exits:
@@ -2650,6 +2674,44 @@ def heals_passing_over_held(trace: Trace, holds: dict[int, list[tuple[int, int]]
     return casts, passed
 
 
+def walked_with_held(healer: list[list], held: list[tuple[list[tuple[int, int]], list[list]]],
+                     reach: float = HEAL_DISTANCE) -> tuple[int, int]:
+    near_ms = walked_ms = 0
+    for a, b in zip(healer, healer[1:]):
+        step = b[0] - a[0]
+        if step > CYCLE_STEP_MS:
+            continue
+        for spans, rows in held:
+            if not any(start <= a[0] < stop for start, stop in spans):
+                continue
+            row = row_before(rows, a[0])
+            if row and math.dist(row[2:5], a[2:5]) <= reach:
+                near_ms += step
+                walked_ms += step * (math.dist(a[2:4], b[2:4]) > 0.3)
+                break
+    return near_ms, walked_ms
+
+
+def flee_trades(flees: list[int], facings: list[int], window_ms: int = FLEE_TRADE_MS) -> int:
+    return sum(1 for flee in flees if any(abs(flee - facing) <= window_ms for facing in facings))
+
+
+def left_up(bots: list[tuple[bool, int, bool]]) -> collections.Counter:
+    out: collections.Counter = collections.Counter()
+    for alive, sanity, went in bots:
+        if went:
+            continue
+        if not alive:
+            out["dead"] += 1
+        elif sanity < 40:
+            out["Sanity under 40"] += 1
+        elif sanity < 60:
+            out[f"Sanity {sanity // 10 * 10}-{sanity // 10 * 10 + 9}"] += 1
+        else:
+            out["Sanity 60+"] += 1
+    return out
+
+
 def before_the_healer(rooms: dict[int, list[tuple[str, int, int]]], hp: dict[int, list[tuple[int, float]]],
                       roles: dict[int, str], deaths: list[dict], late_ms: int = HEALER_LATE_MS,
                       visit_ms: int = ILLUSION_VISIT_MS) -> tuple[int, int, int, int]:
@@ -2706,6 +2768,16 @@ def show_reprisal(trace: Trace) -> None:
         casts, passed = heals_passing_over_held(trace, holds, holder_spans(trace, "yogg.room", end))
         print(f"  passed over      : {passed} of {casts} heal casts in a hold went past a lower held mate in heal"
               f" distance (out of the healer's sight, mostly)")
+        below = {guid: [row for row in own if row[4] < BRAIN_LEVEL_Z]
+                 for guid, own in snapshot_rows(trace, healers | set(holds)).items()}
+        near_ms = walked_ms = 0
+        for guid in healers:
+            near, walked = walked_with_held(below.get(guid, []), [(spans, below.get(mate, []))
+                                                                  for mate, spans in holds.items()])
+            near_ms, walked_ms = near_ms + near, walked_ms + walked
+        if near_ms:
+            print(f"  healer on foot   : {walked_ms / 1000:.1f} of the {near_ms / 1000:.1f} s a held mate stood in its"
+                  f" reach ({walked_ms * 100 / near_ms:.0f}%)")
         regroup: dict[str, set] = collections.defaultdict(set)
         for rec in notes(trace, "yogg.regroup"):
             regroup[str(rec.get("txt", ""))].add(rec.get("g"))
@@ -3193,6 +3265,15 @@ def show_cycles(trace: Trace) -> None:
     doors = [(rec["t"], rec.get("g", 0)) for rec in notes(trace, "yogg.roomstate") if rec.get("txt") == "tobrain"]
     exits = [rec for rec in notes(trace, "yogg.exit") if rec.get("txt") in ("leaving", "late")]
 
+    sanity: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in trace.of("aura"):
+        if rec.get("sp") == SPELL_SANITY:
+            sanity[rec.get("d", 0)].append((rec["t"], 0 if rec.get("r") else rec.get("st", 1)))
+
+    def sanity_at(guid: int, when: int) -> int:
+        seen = [stacks for t, stacks in sanity[guid] if t <= when]
+        return seen[-1] if seen else 100
+
     by_start = {ordinal: start for start, ordinal in waves}
     for ordinal, before, left in cycles:
         start = by_start[ordinal]
@@ -3220,6 +3301,15 @@ def show_cycles(trace: Trace) -> None:
         print(f"    in: {' '.join(f'{role} {n}' for role, n in sorted(roles.items()))}, mean"
               f" {statistics.mean(delays):.1f} s, last {delays[-1]:.1f} s; over"
               f" {PORTAL_LATE_ENTRY_MS / 1000:.0f} s {sum(causes.values())}{late}")
+        melee = [guid for guid in roster if trace.role(guid) == "melee"]
+        at_open = {guid: row_before(rows.get(guid, []), start) for guid in melee}
+        stayed = left_up([(bool(at_open[guid] and at_open[guid][6] > 0), sanity_at(guid, start - CYCLE_BENCH_MS),
+                           guid in entered) for guid in melee])
+        lows = [min([stacks for t, stacks in sanity[guid] if when <= t <= end] or [sanity_at(guid, end)])
+                for guid, when in entered.items()]
+        if stayed or lows:
+            print(f"    melee left up: {', '.join(f'{why} {n}' for why, n in sorted(stayed.items())) or 'none'};"
+                  f" lowest Sanity below {min(lows) if lows else '-'}")
 
         door = next((when for when, _ in doors if start <= when < start + INDUCE_MADNESS_CAST_MS), None)
         if door is None:

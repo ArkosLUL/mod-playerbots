@@ -88,6 +88,9 @@ bool HitsNeighbours(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
 
 float YoggSaronMovementGuardMultiplier::FleeGuard()
 {
+    if (YoggSaronOnBrainLevel(bot))
+        return bot->getClass() == CLASS_HUNTER ? 1.0f : 0.0f;
+
     if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
         return 1.0f;
 

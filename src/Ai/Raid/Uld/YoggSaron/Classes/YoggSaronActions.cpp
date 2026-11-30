@@ -422,6 +422,11 @@ bool YoggSaronIllusionFacingAction::Collect(HazardSet& set)
     for (Position const& skull : skulls)
         set.hazards.emplace_back(skull, ULDUAR_YOGG_SARON_SKULL_CLEAR_RADIUS);
 
+    if (PlayerbotAI::IsRanged(bot))
+        set.hazards.emplace_back(target->GetPosition(), bot->getClass() == CLASS_HUNTER
+                                                            ? ULDUAR_YOGG_SARON_ILLUSION_FACING_HUNTER_GAP
+                                                            : ULDUAR_YOGG_SARON_ILLUSION_FACING_RANGED_GAP);
+
     float const targetX = target->GetPositionX();
     float const targetY = target->GetPositionY();
     float const reach =
@@ -1172,6 +1177,12 @@ bool YoggSaronReprisalRegroupAction::Execute(Event /*event*/)
 bool YoggSaronReprisalHealAction::Execute(Event /*event*/)
 {
     Player* held = YoggSaronReprisalHealTarget(botAI);
+    if (held && bot->isMoving())
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
+    }
+
     char const* spell = held ? YoggSaronReprisalHealSpell(botAI, held) : nullptr;
     if (!spell || !botAI->CastSpell(spell, held))
         return false;

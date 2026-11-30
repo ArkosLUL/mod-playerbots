@@ -41,9 +41,10 @@ appearing at 10.1-10.2 s.
 Sara, phase 2 Yogg with Shadow Barrier, phase 3 Yogg without it plus the Brain — and it writes
 `yogg.phase`. Sara lives into P2/P3 at 1 health, so "Sara is alive" is no phase test by itself.
 
-**Phase 1 positioning starts at the door, at the pull.** The raid is 72-96 yd out at t=0. The station, the
-leash and the walk guard take any bot inside Sara's 90 yd start radius (`YoggSaronInPhase1Approach`),
-Guardian up or not, so everyone walks in at the pull, and the walk guard keeps that walk off the clouds:
+**Phase 1 positioning starts at the door, at the pull.** The raid is 72-103 yd out at t=0. The station, the
+leash and the walk guard take any bot inside `…_P1_DOOR_RADIUS` (120 yd, `YoggSaronInPhase1Approach`),
+Guardian up or not, so everyone walks in at the pull (at Sara's 90 yd start radius, bots walking back to
+103 yd as she started stood there all phase 1), and the walk guard keeps that walk off the clouds:
 with every mover firing at once, ranged once ran in through orbits 4 and 3 as clouds passed (two Guardians
 by 16 s). The spacing and control triggers, the nova covers and the focus re-pick still wait for
 `YoggSaronInPhase1Room` (outer orbit + reach, 69.3 yd), a distance read ahead of the phase read. Combat is
@@ -529,7 +530,8 @@ active ([a hold that lets go on arrival](../../engine/raid-mechanics-lessons.md#
 - **`flee` walks ranged and healers off the station**: `RangedCombatStrategy`'s `"enemy too close for
   spell"` at `ACTION_MOVE + 4`, true whenever a Guardian stands on a caster, not a panic route. Its 3 yd
   escapes nothing (Dark Volley is 35 yd, the nova lands with the killing hit), and 96.4% of 957 moves in one phase
-  1 ended further from the band. Zeroed for ranged and healers in phase 1; melee and the tank keep it.
+  1 ended further from the band. Zeroed for ranged and healers in phase 1; melee and the tank keep it. Below
+  the platform it is zeroed for all but hunters ([the facing walk](#the-brain-room)).
 
 **Who dodges what in phase 1.** Nobody dodges clouds; the only cloud move is stepping off one a bot
 stands in. A nova is dodged only by a bot that would not survive it: ranged and healers when a Guardian
@@ -1295,14 +1297,16 @@ outlasting it. It stands down on the walk latch (an unreachable well once parked
 suppressing every node below it) and below the floor, since all five wells stand on the platform and
 nothing restores Sanity underground.
 
-**A brain team bot under 60 Sanity sits the next wave out.** A trip costs a median 22 Sanity, so the team
-ratchets down, and topping up between waves doesn't fit: returns land 35 yd from the nearest well ~22 s
-before the next portals, and that well is 65 yd from a portal spot. `GetYoggSaronBrainTeam` skips
-`ULDUAR_YOGG_SARON_BRAIN_TEAM_MIN_SANITY` (60) and fills from the next in order, leaving portals empty
-rather than sending a low bot. The bench is decided when the team is back (portals down, the Brain not
-casting 64059), which adds one plan rebuild per wave so the replacement has ~20 s to walk; the rebuild at
-portal arrival reuses it, so a Psychosis tick cannot swap somebody out at the last second. A bot under 60
-with no portal walk pending walks to a well as `refill`, and `topping` holds it to 100.
+**A brain team bot under 60 Sanity sits the next wave out, under 50 on the trip that can end phase 2** (the
+Brain at `…_LAST_TRIP_BRAIN_PCT`, 60%, or less). A trip costs a median 10-12 Sanity, 36-40 at p99 (50+ in 8
+of 2810 melee trips), and topping up between waves doesn't fit: returns land 35 yd from the nearest well
+~22 s before the next portals, and that well is 65 yd from a portal spot. The earlier trips keep the higher
+line, or the bot sent sits out the last one. `GetYoggSaronBrainTeam` skips a bot under the line and fills
+from the next in order, leaving portals empty rather than sending a low bot. The bench is decided when the
+team is back (portals down, the Brain not casting 64059), which adds one plan rebuild per wave so the
+replacement has ~20 s to walk; the rebuild at portal arrival reuses it, so a Psychosis tick cannot swap
+somebody out at the last second. A bot under 60 with no portal walk pending walks to a well as `refill`, and
+`topping` holds it to 100.
 
 **No res for a corpse without Sanity.** Sanity is death-persistent (AttributesEx3 0x100000), an Insane
 death has lost it, and the Voice's Insane Periodic 64554 re-applies Insane to any player without it: every
@@ -1459,7 +1463,8 @@ yet the healer's casts went mostly to mates at 28-90%, 0-3 of them to the held b
 of eight damage dealers for 26-28 s of a 46 s clear. `yogg-saron reprisal heal` (`ACTION_RAID − 1`: under
 the station walk, over every class heal band and Nature's Swiftness) casts a direct heal
 (`YoggSaronReprisalHealSpell`) on the lowest held room mate under 70% in heal range and sight, while the
-healer itself is at 40% or more.
+healer itself is at 40% or more. It stops a walk to do so, and the station walk waits for it: the station
+moves with every tentacle's death, and walking to it took 44% of the time a held mate stood in reach.
 
 **Each tentacle a hit lands on reflects separately**, so a cleave on three returns 180% and killed a
 warrior from full in 2 s, faster than any hold. `yogg-saron illusion multi target hold multiplier` zeroes,
@@ -1523,7 +1528,10 @@ stands far nearer its tentacle than the skull, so a few yards' sidestep swings t
 is a requirement, not a preference the sweep may drop: a spot out of range hands the bot back to `reach
 melee`, which undoes the sidestep, and with every pick in range reach is not useful from there
 (`ReachTargetAction::isUseful`), so no movement guard is needed. No fallback either: a rejected spot is one
-the bot would be gazed on anyway, so it stands and fights through it. `Anchor()` is virtual and returns the
+the bot would be gazed on anyway, so it stands and fights through it. **A ranged bot's spot beside its
+tentacle traded with `flee`**, the tentacle unhit for 9-18 s: nothing below swings, so casters don't flee
+there and their spot stays 3 yd off the tentacle, while a hunter, who cannot shoot point-blank, keeps `flee`
+and takes spots 8 yd off. `Anchor()` is virtual and returns the
 room middle, since the base sweep was centred on the boss platform, 93 yd above. Untreated, the skull was
 14% of everything a pull lost.
 
@@ -2492,6 +2500,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
 - `--cycles` gives an entry over 2 s late the first cause that fits: its `yogg.portalslot` changed at the open,
   Malady in the 8 s before it, a `held` `yogg.rayportal`, else walking. Its damage seconds are snapshots with
   the Brain targeted, melee inside a swing, ranged inside 45 yd of the room's middle.
+- `--cycles`' `melee left up` reads each melee's Sanity 20 s before the portals, about when the bench is
+  decided; `--brain`'s `healer on foot` is the share of the time a held mate stood within heal distance, and
+  `flee below` the flee moves within 1.5 s of a facing walk. `--room` counts blessings cast in the first 60 s:
+  a paladin still blessing then leaves the classes after it without one.
 - Leaving a portal spot leaves no row either: `--portals` reads it off `yogg.portal` turning from `holding`
   before the open and names the walks accepted in between, counts body detour walks under `holding`,
   and lists bots the open's rebuild sent from within 8 yd of their spot to a farther one, by a snapshot up to
