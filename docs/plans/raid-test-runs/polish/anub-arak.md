@@ -164,8 +164,10 @@ shoot the side whose tank holds more burrowers (held by that side tank), the wea
 tank's on a tie (paladin strongest, then death knight, warrior, druid); melee keep
 their split.** **2026-11-30: the raid should reach phase 3 after 2 submerges.**
 
-**Open questions (round 38).** Q23 (phase 3's late waves sent under instead of killed), Q24 (a side's last burrower to its melee,
-or back to the split), Q25 (Judgement of Wisdom for Light in phase 3, Vampiric Embrace off).
+**Answered (2026-11-30).** Q23 (a) yes: from his 22% a phase 3 wave is held off Permafrost, shot to 79% and left to burrow. Q24 (a)
+yes: ranged shoot a side only while its tank holds two or more, its last burrower is for that side's melee. Both to build in round
+39. Q25 no: Light and Vampiric Embrace stay ("will likely just lead to healers getting overwhelmed and raid dying due to the
+absence of passive healing"). No open questions.
 
 ## Round 38 (build a0e2d1def, windows 96 and 97, changed)
 
