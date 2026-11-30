@@ -2676,8 +2676,6 @@ def heals_passing_over_held(trace: Trace, holds: dict[int, list[tuple[int, int]]
 
 def walked_with_held(healer: list[list], held: list[tuple[list[tuple[int, int]], list[list]]],
                      reach: float = HEAL_DISTANCE) -> tuple[int, int]:
-    """(ms a held mate stood in the healer's reach, ms of it the healer walked), over snapshot rows [t, guid, x, y, z,
-    ..]. `held` is each mate's (hold spans, rows)."""
     near_ms = walked_ms = 0
     for a, b in zip(healer, healer[1:]):
         step = b[0] - a[0]
@@ -2695,12 +2693,10 @@ def walked_with_held(healer: list[list], held: list[tuple[list[tuple[int, int]],
 
 
 def flee_trades(flees: list[int], facings: list[int], window_ms: int = FLEE_TRADE_MS) -> int:
-    """How many of one bot's flee moves came within `window_ms` of one of its illusion facing walks."""
     return sum(1 for flee in flees if any(abs(flee - facing) <= window_ms for facing in facings))
 
 
 def left_up(bots: list[tuple[bool, int, bool]]) -> collections.Counter:
-    """Why a wave's melee stayed on the platform, over (alive, Sanity when the team came back, went down)."""
     out: collections.Counter = collections.Counter()
     for alive, sanity, went in bots:
         if went:
