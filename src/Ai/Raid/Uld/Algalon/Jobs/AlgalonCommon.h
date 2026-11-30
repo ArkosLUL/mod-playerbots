@@ -63,6 +63,8 @@ enum UlduarAlgalonIds
     SPELL_ALGALON_DIVINE_GUARDIAN_RANK_1 = 53527,
     SPELL_ALGALON_DIVINE_GUARDIAN_RANK_2 = 53530,
     SPELL_ALGALON_EXPLOSIVE_SHOT_TICK = 53352,
+    SPELL_ALGALON_JUDGEMENT_OF_LIGHT = 20185,
+    SPELL_ALGALON_JUDGEMENT_OF_WISDOM = 20186,
 };
 
 inline constexpr uint32 ULDUAR_ALGALON_EXPLOSIVE_SHOT_FAMILY_FLAG_1 = 0x80000000;
@@ -168,6 +170,9 @@ inline constexpr float ULDUAR_ALGALON_FAR_HOLE_YARDS = 35.0f;
 inline constexpr float ULDUAR_ALGALON_NEAR_HOLE_STANDOFF = 30.0f;
 inline constexpr uint32 ULDUAR_ALGALON_FAR_HOLE_SECONDS = 15;
 inline constexpr int32 ULDUAR_ALGALON_MELEE_FAR_HOLE_MARGIN_MS = 3000;
+inline constexpr float ULDUAR_ALGALON_REBIRTH_REACH = 27.0f;
+inline constexpr float ULDUAR_ALGALON_REBIRTH_STANDOFF = 25.0f;
+inline constexpr uint32 ULDUAR_ALGALON_REBIRTH_CLEAR_SECONDS = 18;
 
 inline constexpr int32 ULDUAR_ALGALON_UNDER_LEAD_MS = 4000;
 inline constexpr int32 ULDUAR_ALGALON_UNDER_TAIL_MS = 600;
@@ -327,7 +332,7 @@ AlgalonScanUnit const* HoleAcrossPath(AlgalonEncounterState const& state, Positi
 bool FindHoleDetour(Player* bot, AlgalonEncounterState const& state, AlgalonScanUnit const& hole, Position const& to,
                     Position& waypoint);
 bool CanPay(Player* caster, SpellInfo const* info);
-uint32 ExternalSpell(Player* provider, char const* spell);
+uint32 ExternalSpell(Player* provider, char const* spell, bool phasedToo = false);
 bool ExternalReaches(Player* provider, uint32 spellId, Player* target);
 
 Unit* GetAlgalon(PlayerbotAI* botAI);

@@ -151,7 +151,7 @@ AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI)
     auto const turn = [&](Player* provider, uint32 spellId)
     { return provider == bot ? AlgalonTankCut{holder, spellId, why} : none; };
 
-    char const* cover = nullptr;
+    AlgalonExplosionCover cover;
     Player* coverer = !std::strcmp(why, "window") ? ExplosionCoverProvider(botAI, cover) : nullptr;
 
     if (IsBot(partner) && partner != coverer)

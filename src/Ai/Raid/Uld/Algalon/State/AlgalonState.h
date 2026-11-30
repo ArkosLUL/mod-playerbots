@@ -84,6 +84,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> disperser{"algalon.disperser"};
     RaidObs::ObsValue<ObjectGuid> shadowAuraPaladin{"algalon.shadowaura"};
     RaidObs::ObsValue<ObjectGuid> fireTotemShaman{"algalon.firetotem"};
+    RaidObs::ObsValue<ObjectGuid> lightJudge{"algalon.lightjudge"};
     RaidObs::ObsValue<bool> urgent{"algalon.urgent"};
     RaidObs::ObsValue<uint32> holeCount{"algalon.holes"};
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
@@ -177,6 +178,7 @@ struct AlgalonEncounterState
 };
 
 struct AlgalonTankCut;
+struct AlgalonExplosionCover;
 struct AlgalonPersonalPick;
 
 AlgalonEncounterState const* FindState(Player* bot);
@@ -184,7 +186,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI);
 void AlgalonResetEncounterState(PlayerbotAI* botAI);
 
 void ClaimAlgalonTankCut(Player* bot, AlgalonTankCut const& cut);
-void ClaimAlgalonExplosionCover(Player* bot, char const* cover);
+void ClaimAlgalonExplosionCover(Player* bot, AlgalonExplosionCover const& cover);
 void ClaimAlgalonExplosionPersonal(Player* bot, AlgalonPersonalPick const& pick);
 void DropAlgalonNitroRunner(Player* bot);
 void LatchAlgalonShelter(Player* bot);

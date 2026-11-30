@@ -7,6 +7,7 @@
 #include "AlgalonBigBang.h"
 
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "AiObjectContext.h"
@@ -87,6 +88,22 @@ Player* SoakingPartner(Group* group, AlgalonEncounterState const& state, Player*
     }
 
     return nullptr;
+}
+
+Player* LastOneOut(Group* group)
+{
+    auto const rank = [](Player* member)
+    { return std::make_tuple(PlayerbotAI::IsTank(member), !PlayerbotAI::IsHeal(member), member->GetHealth()); };
+
+    Player* best = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (IsBot(member) && CanStayOut(member) && (!best || rank(member) > rank(best)))
+            best = member;
+    }
+
+    return best;
 }
 }
 
@@ -226,6 +243,12 @@ void KeepBigBangSoaker(Player* bot, AlgalonEncounterState& state)
             soaker = backup;
             backup = nullptr;
             state.bigBangSoaker = soaker->GetGUID();
+        }
+        else if (Player* last = LastOneOut(group))
+        {
+            soaker = last;
+            state.bigBangSoaker = soaker->GetGUID();
+            StopRunIntoHole(last, state);
         }
     }
 

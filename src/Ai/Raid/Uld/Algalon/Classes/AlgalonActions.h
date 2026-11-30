@@ -121,6 +121,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class AlgalonLightJudgeAction : public Action
+{
+public:
+    static constexpr char const* Name = "algalon light judge action";
+
+    AlgalonLightJudgeAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AlgalonBigBangHideAction : public MovementAction
 {
 public:

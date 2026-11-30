@@ -72,12 +72,6 @@ int32 BulkWorkMs(AlgalonEncounterState const& state, AlgalonScanUnit const& star
     return static_cast<int32>(left / (star.tickHp * closing) * IN_MILLISECONDS) + ULDUAR_ALGALON_UNDER_SWITCH_MS;
 }
 
-bool UnderFrozen(AlgalonEncounterState const& state, uint32 now)
-{
-    return state.bigBangCasting ||
-           (state.lastBigBangEndMs && getMSTimeDiff(state.lastBigBangEndMs, now) < ULDUAR_ALGALON_UNDER_KEEP_MS);
-}
-
 void MarkUnder(AlgalonEncounterState& state, uint32 now)
 {
     int32 const from = MsUntil(state.underFromMs, now);
@@ -288,6 +282,12 @@ AlgalonScanUnit const* PickBulkStar(AlgalonEncounterState const& state)
 
     return next;
 }
+}
+
+bool UnderFrozen(AlgalonEncounterState const& state, uint32 now)
+{
+    return state.bigBangCasting ||
+           (state.lastBigBangEndMs && getMSTimeDiff(state.lastBigBangEndMs, now) < ULDUAR_ALGALON_UNDER_KEEP_MS);
 }
 
 void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
@@ -535,7 +535,7 @@ int32 CastStarDeathMs(AlgalonEncounterState const& state, int32 remaining, uint3
             continue;
 
         int32 const death = DrainDeathMs(star) - age;
-        if (star.under || death <= remaining + ULDUAR_ALGALON_UNDER_TAIL_MS)
+        if (death <= remaining + ULDUAR_ALGALON_UNDER_TAIL_MS)
             earliest = std::min(earliest, death);
     }
 
@@ -546,7 +546,12 @@ int32 UnderHideExtraMs(AlgalonEncounterState const& state, int32 remaining, uint
 {
     int32 const earliest = CastStarDeathMs(state, remaining, now);
     if (earliest == std::numeric_limits<int32>::max())
-        return state.bigBangCasting && !state.underStars.empty() ? ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS : 0;
+    {
+        bool const unread = state.bigBangCasting &&
+                            std::any_of(state.stars.begin(), state.stars.end(), [](AlgalonScanUnit const& star)
+                                        { return star.under && !star.tickHp; });
+        return unread ? ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS : 0;
+    }
 
     int32 const extra =
         std::max(ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS,

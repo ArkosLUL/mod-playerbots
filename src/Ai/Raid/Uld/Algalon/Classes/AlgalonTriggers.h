@@ -122,6 +122,15 @@ public:
     bool IsActive() override;
 };
 
+class AlgalonLightJudgeTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon light judge";
+
+    AlgalonLightJudgeTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AlgalonBigBangHideTrigger : public Trigger
 {
 public:

@@ -314,9 +314,9 @@ float AlgalonSplashHoldMultiplier::GetValue(Action* action)
             splash = Splash::GroundAtBot;
         else if (groundAtTarget.count(name))
             splash = Splash::GroundAtTarget;
-        else if (!dynamic_cast<CastHealingSpellAction*>(action) && !CastsPositiveSpell(botAI, action) &&
-                 (action->getThreatType() == Action::ActionThreatType::Aoe || MULTI_TARGET_ACTIONS.count(name) ||
-                  chains.count(name) || SpellSplashes(botAI, action)))
+        else if (MULTI_TARGET_ACTIONS.count(name) || chains.count(name) ||
+                 (!dynamic_cast<CastHealingSpellAction*>(action) && !CastsPositiveSpell(botAI, action) &&
+                  (action->getThreatType() == Action::ActionThreatType::Aoe || SpellSplashes(botAI, action))))
             splash = Splash::Near;
 
         cached = splashes.emplace(action, splash).first;

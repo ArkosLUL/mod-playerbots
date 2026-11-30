@@ -482,10 +482,10 @@ bool CanPay(Player* caster, SpellInfo const* info)
            info->CalcPowerCost(caster, info->GetSchoolMask());
 }
 
-uint32 ExternalSpell(Player* provider, char const* spell)
+uint32 ExternalSpell(Player* provider, char const* spell, bool phasedToo)
 {
     PlayerbotAI* providerAI = GET_PLAYERBOT_AI(provider);
-    if (!providerAI || !CanStayOut(provider))
+    if (!providerAI || !InFight(provider) || (!phasedToo && IsAlgalonPhased(provider)))
         return 0;
 
     uint32 const spellId = providerAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();

@@ -17,6 +17,7 @@
 #include "AiObjectContext.h"
 #include "AlgalonBigBang.h"
 #include "AlgalonDodge.h"
+#include "AlgalonHealing.h"
 #include "AlgalonHide.h"
 #include "AlgalonKiting.h"
 #include "AlgalonStars.h"
@@ -27,6 +28,8 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 
 using namespace EncounterHelpers;
@@ -192,6 +195,34 @@ char const* StarTeamSpot(Player* bot, Unit* boss, AlgalonEncounterState const& s
     return nullptr;
 }
 
+bool RebirthSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor, Position& spot)
+{
+    if (bot->getClass() != CLASS_DRUID || state.phase.Get() != AlgalonPhase::One || state.bigBangCasting ||
+        BigBangDueWithin(state, ULDUAR_ALGALON_REBIRTH_CLEAR_SECONDS, getMSTime()) || IsAlgalonPhased(bot) ||
+        IsAlgalonTankHealer(bot))
+        return false;
+
+    AiObjectContext* context = GET_PLAYERBOT_AI(bot)->GetAiObjectContext();
+    uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!info || bot->HasSpellCooldown(spellId) || !CanPay(bot, info))
+        return false;
+
+    Unit* corpse = context->GetValue<Unit*>("party member to battle resurrect")->Get();
+    if (!corpse)
+        return false;
+
+    if (bot->GetExactDist2d(corpse) > ULDUAR_ALGALON_REBIRTH_REACH)
+        return SpotOffFrom(boss, corpse->GetPosition(), anchor, ULDUAR_ALGALON_REBIRTH_STANDOFF, spot);
+
+    if (!AlgalonSpotInRoom(bot->GetPositionX(), bot->GetPositionY()) ||
+        boss->GetExactDist2d(bot) < ULDUAR_ALGALON_FORMATION_CLEARANCE)
+        return false;
+
+    spot = Position(bot->GetPositionX(), bot->GetPositionY(), ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
+    return true;
+}
+
 bool MeleeHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
 {
     if (state.holes.empty() || PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsTank(bot) || IsAlgalonPhased(bot))
@@ -320,6 +351,12 @@ char const* RawSlot(Player* bot, Position& slot)
     {
         slot = teamSpot;
         return team;
+    }
+
+    if (kind && RebirthSpot(bot, boss, *state, anchor, spot))
+    {
+        slot = spot;
+        return "rebirth";
     }
 
     if (!kind && MeleeHoleSpot(bot, boss, *state, spot))
