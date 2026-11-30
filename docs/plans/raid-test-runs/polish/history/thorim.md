@@ -4844,3 +4844,63 @@ R45 Q1's condition unmet).
 
 **Shared code touched:** none (Thorim jobs, actions, multipliers, definition and state, the Thorim reader and its
 test, the boss doc).
+
+## Round 57 (no new window: R54 Q1 built on window 86's data; R56 merged, not pulled)
+
+**Data:** `window86-thorim-25n-job1.md` and `-job2.md` (session scratchpad `window86/window86/`): all 64 traces
+through the new `--lateholds`. Scratch in the session scratchpad `thorim_r57/` (tank cooldowns and externals by phase
+and target, holder deaths by time into the hold, the ten spells' DBC rows).
+
+**Stop rules:** w86 is R56's data (hard-mode kills A 17 of 21, B 3 of 22, C 11 of 21): A meets the done rule, B and
+C do not; not polished. Not stuck: R53-R54 picked the race and waited on Q1, answered; this round builds it. No
+verdict on R56 (merged, not pulled).
+
+**Deaths:** as R56 (history): Thorim melee 617, Chain Lightning 105, Lightning Charge 101, Strike 46, Volley 38;
+first tank death p50 A +187, B +162, C +173 s.
+
+**Failure picked: the race (rank 1), building the user's R54 Q1 answer.** Baseline (`--lateholds` over w86's 55
+hard pulls; a late hold is a tank-to-tank take at 8+ stacks): late holds A 98, B 50, C 95; opened with one of the
+six cooldowns 11, 3, 2; given an external 15, 13, 17; holder dead in its hold 30, 36, 45. Where the six went (phase
+2, 64 pulls): Survival Instincts 35, p50 +62 s, 2 from +120 s; Shield Wall 20, p50 +122; Last Stand 16, +138;
+Divine Protection 26, +154; Icebound Fortitude 38, +114; Vampiric Blood 21, +136; phase 1 only 3 (SI 2, IBF 1).
+Healer externals before +120 s: Pain Suppression 22 (19 on non-tanks), Guardian Spirit 25 (23), the holy paladins'
+Lay on Hands 31 (25). The 38 first tank deaths inside a late hold fell 5, 9, 8, 6, 5 at 0-4 … 16-20 s into it, 5
+past 20 s (a missed strike leaves one 40 s hold: uld22 `603_23`, the paladin +127.7 to +167.4).
+
+**Classification:** plan change, answered yes (R54 Q1).
+
+**Fix** (Thorim files only; new job `Jobs/ThorimLateHolds.{h,cpp}`):
+- `ThorimTickLateHolds` (tick, 250 ms): a hold per change of his victim to another tank (`holdTank`, `holdSerial`),
+  late with 8+ of 62279 on him at the take (`ULDUAR_THORIM_LATE_HOLD_STACKS`); `holdPair` while two tanks live;
+  elects the external: first of Pain Suppression, Guardian Spirit, Hand of Sacrifice, Lay on Hands a bot healer can
+  put on the holder (known, off cooldown, paid, range, sight), lowest guid, kept while it can (`thorim.external`).
+- `thorim late hold cooldown action` (`ACTION_RAID + 4`): in the first 5 s the taker casts its first ready of Survival
+  Instincts, Shield Wall, Last Stand, Divine Protection, Icebound Fortitude, Vampiric Blood, the next on a failed cast;
+  latch `ThorimMine::lateHoldOpened` (`ThorimNoteLateHoldOpened`); `thorim.holdcd` notes the pick, `none`, `idle`.
+- `thorim late hold external action` (`ACTION_RAID + 4`): the electee casts once 2 s+ into the hold and the holder's
+  own cooldown has under 1 s left or the next strike (`ThorimNextStrikeAheadMs`, split out of the strike heal) is
+  within the external's duration; at once under 40%; Lay on Hands only then (`ThorimNoteLateHoldExternal`).
+- `thorim late hold cooldown hold` (Tank) and `thorim late hold external hold` (Heal) block the class nodes for the
+  six and the four (`pain suppression`, `… on party`, `guardian spirit on party`, `hand of sacrifice on party`,
+  `lay on hands`, `… on party`) while `holdPair`.
+- A human holder gets the external; his turn call moves from 6 stacks to the first 5 s of a turn of his begun at
+  8+ stacks (keyed on the victim, never `IsTank`: review fix) and names the same pick (`ThorimLateHoldOpenerFor`),
+  `ULDUAR_THORIM_HUMAN_CALL_STACKS` gone.
+- Reader `--lateholds` (per late hold: taker, health, stacks, opener, external or electee, death; totals; the six and
+  four spent outside them) with tests, its totals in `--phase2`/`--summary`; boss doc § Late holds (new), § Known
+  gaps, § What a trace answers; `docs/raids/README.md` § Calls to human tanks.
+10 and 25, both modes: same timer and stack aura; a real player's buttons are never pressed, only called.
+
+**Next window should show** (`--lateholds` per composition): late holds opened with a cooldown in most holds
+whose taker had one (w86 11/98, 3/50, 2/95), `none` mostly a tank's second late hold; an external on most (15, 13,
+17); nothing of the six or four outside the late holds while two tanks live; holders dead in their hold down (30,
+36, 45) and first tank death later than A +187, B +162, C +173 s; non-tank deaths before it not up (Chain Lightning
+43, Lightning Charge 20, Volley 18 in 56). R56's checks as its round says.
+
+**Seen, not picked:** a missed Unbalancing Strike doubles a hold (uld22 above).
+
+**Questions:** R57 Q1 (State § Open questions): my readings of R54 Q1 (externals held from phase 2's start, the
+external after the holder's own cooldown, Lay on Hands only under 40%); recommended keep.
+
+**Shared code touched:** none (Thorim job, state, tick, tanks, healing, classes and definition, the Thorim reader and
+its test, the boss doc, one line of `docs/raids/README.md`).
