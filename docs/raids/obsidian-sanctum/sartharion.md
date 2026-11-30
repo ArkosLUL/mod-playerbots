@@ -23,7 +23,7 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 | Pyrobuffet | 56916, pulsing 57557 | engage, 8 s | map-wide outside a Range Marker | stay on the platform | [every destination inside a marker](#pyrobuffet--the-raid-is-only-ever-safe-inside-a-range-marker) |
 | Flame Tsunami | 57491, aura 57492, npc 30616 | 20 s, 25 s | 8.5 yd band, −50% speed 10 s | stand between waves | [two corridors, Y-only dodge](#flame-tsunami--the-two-patterns-are-anti-phased) |
 | Molten Fury | 60430 | each tsunami tick | Lava Blazes in 6 yd | keep blazes out, Tranquilizing Shot | [hunters dispel, spread](#molten-fury--why-hunters-matter-here) |
-| Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range |
+| Lava Blaze | npc 30643 via 57572 | 15 s, 25 s; 1.4-2 s under 10% | random player | off-tank picks up, DPS kill | off-tank taunts at range, [ranged kill them once no drake lives](#once-no-drake-lives) |
 | Berserk | 61632 | 30% health, once | +500% damage | the guide says 35% with a drake alive; the script casts it at 30% always | burst backstop |
 | Will of Sartharion | 61254 | engage, a drake alive | +25% health, boss and drakes | — | — |
 | Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns under 25% only |
@@ -247,7 +247,8 @@ override).
   current target before the strategy is live).
 - everyone shifted → `Raid`: the other splits are about his cones, and none exist in phase 16.
 - main tank → `Tank`, all fight.
-- melee whose victim is Sartharion → `Melee`, their own profile.
+- melee whose victim is Sartharion, and every melee damage dealer [once no drake
+  lives](#once-no-drake-lives) → `Melee`, their own profile.
 - everyone else, the off-tank included → `Raid`. He is locked off the boss all fight, so he never
   qualifies for `Melee`.
 
@@ -255,7 +256,7 @@ override).
 the platform is 11 yd wide, so the clamp would put them 39.5° off his facing — inside a 98° Flame
 Breath — with the healers 46 yd away. The 524.5–539.5 band is no better, since everything in it
 inside his 20.83 yd melee range is also inside a 30 yd Tail Lash. So melee give the right wave up: it
-costs them the ~11 s the wave is airborne, and 31 yd from the boss is well outside melee range anyway.
+costs them the ~10 s from its summon until it has passed them and they are back in reach.
 
 With no wave in the air the tank idles left and the raid idles right.
 
@@ -508,7 +509,8 @@ for the ranged, his taunts diminished, and he stood on the spot 25 yd away for 8
 such pulls, 20 dead.
 
 **Targeting is direct.** `GetSartharionTarget` is the resolver: a player's skull on a unit of his fight
-first, else `PriorityTarget`, for damage-dealer bots only. `sartharion target` fires while the bot or
+first, else `PriorityTarget` (drakes, Lava Blazes, him, until [no drake lives](#once-no-drake-lives)), for
+damage-dealer bots only. `sartharion target` fires while the bot or
 its pet is off the pick, and `sartharion targeting` holds `dps assist` while the resolver picks.
 No bot writes a raid icon. Accepted consequence: two bots can pick different units inside one
 priority tier, since `FindUnitByEntries` is nearest-first per bot.
@@ -530,6 +532,31 @@ for 6 s, so it goes to the tank of what he hits (the off-tank on a drake, the ma
 nobody otherwise), never on a Lava Blaze, which dies to one Fan of Knives and takes the 30 s cooldown
 with it. Hunters keep the raid-wide target: Misdirection is three shots, and the off-tank pulling a
 whelp off a healer is worth one.
+
+## Once no drake lives
+
+From the last drake's death (`EveryDrakeGone`, struck by the tick, `sartharion.drakesgone`; from the pull
+with none called, never while one circles) **melee damage dealers stay on Sartharion and leave the Lava
+Blazes; ranged take the nearest blaze in their spell range, else Sartharion** (user's choice), at both
+sizes. He is at 70% then at 25.
+
+- **Why not blazes first for all**: a blaze was nearly always up, so melee were on him and in reach 13-17%
+  of the 4-5 minutes this took at 25. A cyclone spawns about 5 every 25 s; under 10% they come 1.6 a second
+  with 91k health each, the whole raid's damage, and he lost 7-11k a second there for 2-3 minutes. A blaze
+  hits for 600; Lava Strike, 16k a second on the raid, is what those minutes cost.
+- **Nearest, not lowest**: ten ranged on one 91k blaze are one volley, and under 10% their area damage, up
+  0.5-0.8k a bot with each blaze alive, does most of it. From the home hold every blaze but the main tank's
+  is within 30 yd of five or more ranged; from the left hold the melee's are 37 yd off.
+- **Melee are `Melee` in the corridors whatever their victim is**, and under a left wave take the nearer
+  of 513 and 551. A pick that changed mid-wave sent them from one to the other through the band: 47 of
+  the 51 times a wave hit a melee.
+- **A right wave turns his tail over their stand** near (3246, 513) and the way back to it, until the main
+  tank is back from his right hold. For 14 s from its summon (`RIGHT_WAVE_TURN_MS`) `InFlankCone` tests the
+  tail at his rest facing only: a lash is 4.3k and a 2 s stun, while walking round it, 20 yd west and back,
+  kept their damage down until 16 s after the summon.
+- **No Charge, Feral Charge or Killing Spree** from 3 s before a wave until it is over (`sartharion wave leap
+  hold`, `LeapHeldByWave`): a charge runs into the back of the wave that just passed, a spree's teleports
+  cancel the dodge's walk while its lock refuses the next for 4.7 s.
 
 ## Twilight Realm
 
@@ -647,7 +674,8 @@ Acolyte of *Shadron* never went in.
 - **Lava Blaze** 30643, summoned by 57572 at a random player's position, 240 s, no AI.
   Taunted at range, never chased.
 - **Sartharion enrage**: 61632 at 30% HP (+500% damage), applied from the `DamageTaken` hook rather
-  than a timer — check the aura with a health-percent fallback. At 10% every Fire Cyclone gains Lava
+  than a timer — check the aura with a health-percent fallback. It does not show in his damage: his hits,
+  breath, cleave and lash are the same under 30% as above it. At 10% every Fire Cyclone gains Lava
   Strike and the cycle drops to 1.4–2 s, so blaze spawns accelerate hard.
 
 ## Burst gating
@@ -888,7 +916,9 @@ Protection, a warrior's Demoralizing Shout uptime), `--beacon` (until the main t
 what it copied onto him, in right waves too, its paladin's time in the realm), `--platform` (each realm trip with the
 healers it left out and the platform deaths meanwhile, the share of the fight the damage dealers were shifted, the acolytes
 and, of two fresh ones, which died first, what the damage dealer kept out hit, adds on the healers, who was left at the
-end), `--pace` (each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a
+end), `--stretch` (from the last drake's death: his health and pace over and under 10%, what melee and ranged
+were on, melee in reach at and away from a right wave, the threat brake, the Lava Blazes and their
+victims, what hit the raid, the dead), `--pace` (each drake's health and death, Tenebron's at the first acolyte, what the drakes lose a
 second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
@@ -923,6 +953,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
+| `sartharion.drakesgone` | no drake of his fight lives, `1`/`0`, restated every tick |
 | `sartharion.chase` | the off-tank closing on a loose drake, `1`/`0`, restated every tick of his |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
 | `sartharion.platformdealer` | the damage dealer kept out of the realm, struck with it |

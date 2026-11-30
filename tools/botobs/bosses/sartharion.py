@@ -22,6 +22,9 @@
                                        on the drakes with the damage dealers out and in the realm, melee out of reach
                                        and under a wave, who entered each trip late, the dead and the retreats in the
                                        realm, Flame Breath under both auras
+    sartharion.py <file> --stretch     from the last drake's death: the health he had, when he reached 10% and died,
+                                       what melee and ranged were on, melee in his reach and at a right wave, the
+                                       threat brake, the Lava Blazes, what hit the raid, the dead
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
@@ -88,6 +91,10 @@ What the generic views miss here, and what this reads instead:
   on Sartharion, and the acolyte outlives its drake.
 - **A late entry is a squad member's shift more than 3 s after the acolyte's first snapshot**: a fissure on the
   portal, a wave or a landing kept him out while the others spent their health in the realm.
+- **The stretch starts at `sartharion.drakesgone`**; a trace without the note starts it at the last of three drakes'
+  last snapshot. Melee are on what their snapshot target names, in reach within 20.83 yd of his centre (his 18 yd
+  combat reach), dead or shifted time left out. At a right wave: from its summon to 15 s after it, where melee's damage
+  is back. A blaze's victim is its snapshot target. Damage a second on the raid is what got through.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
@@ -142,6 +149,14 @@ FRESH_PCT = 90.0
 SHADRON_ENTRY = 30451
 TENEBRON_ENTRY = 30452
 PORTAL_XY = (3247.29, 529.804)
+LAVA_BLAZE = 30643
+FIRE_CYCLONE = 30648
+FLAME_TSUNAMI = 30616
+FLOOD_PCT = 10.0
+BOSS_REACH_YD = 20.83
+RIGHT_WAVE_LOST_MS = 15000
+SPELL_TAIL_LASH = (56910, 58957)
+SPELL_CLEAVE = (56909,)
 LOOSE_MIN_MS = 1000
 DRAKE_ENTRIES = (30452, 30451, 30449)
 DRAKE_FAR_YD = 15.0
@@ -199,6 +214,7 @@ TANK_WINDOW_KEY = "sartharion.mtwindow"
 TORMENT_WAVE_KEY = "sartharion.tormentwave"
 BEACON_KEY = "sartharion.beacon"
 LONE_KEY = "sartharion.loneofftank"
+DRAKES_GONE_KEY = "sartharion.drakesgone"
 AURA_KEY = "sartharion.aura"
 REALM_DEFENSIVE_KEY = "sartharion.realmdefensive"
 WAVE_HOT_KEY = "sartharion.wavehot"
@@ -212,7 +228,7 @@ FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
-              DEALER_KEY, WAVE_STAND_KEY, os_common.OPENER_KEY)
+              DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -451,6 +467,100 @@ def pace(trace: Trace) -> dict:
             seen["dead"] = seen["seen"][-1][0]
     return {"drakes": {guid: seen for guid, seen in drakes.items() if seen["seen"]}, "lost": lost, "spent": spent,
             "reach": reach}
+
+
+def drakes_gone(trace: Trace) -> int | None:
+    if any(rec.get("k") == DRAKES_GONE_KEY for rec in trace.of("note")):
+        return os_common.latch_first(trace, DRAKES_GONE_KEY)
+    drakes = {guid for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES}
+    seen = {row[0]: snap["t"] for snap in trace.of("snap") if snap["t"] >= 0
+            for row in snap.get("u", []) if row and row[0] in drakes}
+    if len(seen) < len(DRAKE_ENTRIES) or os_common.pull_end(trace) - max(seen.values()) <= SNAP_GAP_MS:
+        return None
+    return max(seen.values())
+
+
+def stretch(trace: Trace) -> dict | None:
+    start = drakes_gone(trace)
+    boss = sartharion_guid(trace)
+    if start is None or boss is None:
+        return None
+    end = os_common.pull_end(trace)
+    visits = realm_visits(trace)
+    roles = {guid: trace.role(guid) for guid in roster_guids(trace)}
+    dealers = [guid for guid, role in roles.items() if role in ("melee", "ranged")]
+    blazes = {guid for guid, entry in trace.entries.items() if entry == LAVA_BLAZE}
+    right = [when for when, side in wave_starts(trace) if side == "right"]
+    braked: dict[int, list[tuple[int, int]]] = {
+        guid: [(on, off) for held, on, off in spans if held == "1"]
+        for guid, spans in os_common.values_by_bot(trace, BRAKE_KEY).items()}
+    tally: collections.Counter = collections.Counter()
+    spawned: collections.Counter = collections.Counter()
+    victims: collections.Counter = collections.Counter()
+    health: list[tuple[int, float]] = []
+    born: dict[int, int] = {}
+    most = 0
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        when = snap["t"]
+        before = rows[boss][5] if boss in rows else None
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        step = min(when - last, SNAP_GAP_MS) if last is not None else 0
+        last = when
+        if not start <= when <= end or boss not in rows:
+            continue
+        him = rows[boss]
+        phase = "flood" if him[5] <= FLOOD_PCT else "before"
+        health.append((when, him[5]))
+        tally[phase, "ms"] += step
+        if before is not None and before > him[5]:
+            tally[phase, "lost"] += (before - him[5]) / 100.0 * trace.maxhp.get(boss, 0)
+        up = [row[0] for row in snap.get("u", []) if row and row[0] in blazes and rows[row[0]][5] > 0]
+        tally[phase, "up"] += len(up) * step
+        most = max(most, len(up))
+        for guid in up:
+            if born.setdefault(guid, when) == when:
+                spawned[phase] += 1
+            full = rows[guid]
+            victims[roles.get(full[SNAP_TARGET] if len(full) > SNAP_TARGET else 0, "nobody")] += step
+        turned = any(summon <= when <= summon + RIGHT_WAVE_LOST_MS for summon in right)
+        for guid in dealers:
+            row = rows.get(guid)
+            if row is None or len(row) <= SNAP_TARGET or row[5] <= 0 or shifted_at(visits, guid, when):
+                continue
+            role = roles[guid]
+            target = row[SNAP_TARGET]
+            on = "him" if target == boss else "blazes" if target in blazes else "nobody" if not target else "other"
+            tally[phase, role, "all"] += step
+            tally[phase, role, on] += step
+            if any(held <= when <= off for held, off in braked.get(guid, [])):
+                tally[role, "braked"] += step
+            if role == "melee":
+                near = math.hypot(row[1] - him[1], row[2] - him[2]) <= BOSS_REACH_YD
+                side = "turned" if turned else "still"
+                tally["reach", side, "all"] += step
+                tally["reach", side, "near"] += step if near and on == "him" else 0
+    flood = next((when for when, pct in health if pct <= FLOOD_PCT), None)
+    hits: collections.Counter = collections.Counter()
+    taken: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if not start <= rec["t"] <= end or rec.get("d") not in roles:
+            continue
+        phase = "flood" if flood is not None and rec["t"] >= flood else "before"
+        entry = trace.entries.get(rec.get("s"))
+        if entry in (FIRE_CYCLONE, LAVA_BLAZE):
+            taken[phase, "Lava Strike" if entry == FIRE_CYCLONE else "blazes"] += rec.get("a", 0)
+        elif roles[rec["d"]] == "melee":
+            for name, spells in (("Tail Lash", SPELL_TAIL_LASH), ("Flame Breath", SPELL_FLAME_BREATH),
+                                 ("Cleave", SPELL_CLEAVE)):
+                hits[name] += rec.get("s") == boss and rec.get("sp") in spells
+            hits["Flame Tsunami"] += entry == FLAME_TSUNAMI
+    return {"start": start, "end": end, "health": health, "flood": flood, "tally": tally, "spawned": spawned, "most": most,
+            "victims": victims, "hits": hits, "taken": taken,
+            "dead": [(death["t"], death["g"]) for death in combat_deaths(trace) if death["t"] >= start]}
 
 
 def first_acolyte(trace: Trace) -> tuple[int, float] | None:
@@ -1268,6 +1378,57 @@ def show_pace(trace: Trace) -> None:
                                f"{sum(1 for _, _, killed in breaths if killed)} killed him" if breaths else ""))
 
 
+def show_stretch(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = stretch(trace)
+    if read is None:
+        print("after the last drake: the drakes never all died")
+        return
+    tally = read["tally"]
+    end = read["end"]
+    names = (("before", "over"), ("flood", "under"))
+
+    def share(phase: str, role: str, kind: str) -> str:
+        return f"{100 * tally[phase, role, kind] / max(tally[phase, role, 'all'], 1):.0f}%"
+
+    def both(role: str, kind: str) -> str:
+        return " / ".join(share(phase, role, kind) for phase, _ in names if tally[phase, role, "all"])
+
+    if not read["health"]:
+        print(f"after the last drake {clock(read['start'])}: Sartharion not seen")
+        return
+    flood = f", {FLOOD_PCT:.0f}% at {clock(read['flood'])[:-4]}" if read["flood"] is not None else ""
+    print(f"after the last drake {clock(read['start'])[:-4]}: Sartharion {read['health'][0][1]:.0f}%{flood}, "
+          f"{os_common.outcome(trace)} {clock(end)[:-4]}, {(end - read['start']) / 1000:.0f} s; "
+          + "; ".join(f"{label} {FLOOD_PCT:.0f}% {tally[phase, 'ms'] / 1000:.0f} s, he loses "
+                      f"{tally[phase, 'lost'] / max(tally[phase, 'ms'], 1):.0f}k a second"
+                      for phase, label in names if tally[phase, "ms"]))
+    print(f"  melee on him {both('melee', 'him')}, on blazes {both('melee', 'blazes')}, on nobody "
+          f"{both('melee', 'nobody')} (over / under {FLOOD_PCT:.0f}%); on him and in reach "
+          + ", ".join(f"{100 * tally['reach', side, 'near'] / max(tally['reach', side, 'all'], 1):.0f}% {label}"
+                      for side, label in (("still", "else"), ("turned", "in a right wave's 15 s"))
+                      if tally["reach", side, "all"]))
+    alive = {role: max(sum(tally[phase, role, "all"] for phase, _ in names), 1) for role in ("melee", "ranged")}
+    print(f"  ranged on blazes {both('ranged', 'blazes')}, on him {both('ranged', 'him')}, on nobody "
+          f"{both('ranged', 'nobody')}; threat brake held "
+          + ", ".join(f"{role} {100 * tally[role, 'braked'] / held:.0f}%" for role, held in alive.items()))
+    total = max(sum(read["victims"].values()), 1)
+    on = ", ".join(f"{role} {100 * held / total:.0f}%" for role, held in read["victims"].most_common())
+    print("  Lava Blazes: " + "; ".join(
+        f"{label} {FLOOD_PCT:.0f}% {read['spawned'][phase]}, {tally[phase, 'up'] / max(tally[phase, 'ms'], 1):.1f} up"
+        for phase, label in names if tally[phase, "ms"]) + f"; {read['most']} at most" + (f"; on {on}" if on else ""))
+    hits = ", ".join(f"{name} {count}" for name, count in read["hits"].items() if count)
+    print("  on the raid a second: " + "; ".join(
+        f"{label} {FLOOD_PCT:.0f}% "
+        + ", ".join(f"{name} {read['taken'][phase, name] / max(tally[phase, 'ms'], 1):.1f}k"
+                    for name in ("Lava Strike", "blazes"))
+        for phase, label in names if tally[phase, "ms"]) + f"; hits on melee: {hits or 'none'}")
+    dead = collections.Counter(trace.role(guid) for _, guid in read["dead"])
+    print(f"  dead after it: {len(read['dead'])}"
+          + (" (" + ", ".join(f"{role} {count}" for role, count in dead.most_common()) + ")" if dead else ""))
+
+
 def show_tankheal(trace: Trace) -> None:
     if not live(trace):
         return
@@ -1434,6 +1595,8 @@ SECTIONS = (
     ("pace", "each drake's health and death, Tenebron's at the first acolyte, the damage a second on them with the damage "
      "dealers out and in, melee out of reach and under a wave, late entries, the dead and retreats in the realm, Flame "
      "Breath under both auras", show_pace),
+    ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
+     "Lava Blazes, what hit the raid, the dead", show_stretch),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),

@@ -31,6 +31,7 @@ struct SartharionEncounterState
     RaidObs::ObsValue<bool> tormentWaveReached{"sartharion.tormentwave"};
 
     RaidObs::ObsValue<bool> loneOffTank{"sartharion.loneofftank"};
+    RaidObs::ObsValue<bool> drakesGone{"sartharion.drakesgone"};
 
     bool portalSquadElected = false;
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
@@ -51,6 +52,7 @@ struct SartharionEncounterState
 
 SartharionEncounterState const* SartharionStateOf(Player* bot);
 bool LoneOffTankRaid(Player* bot);
+bool DrakesGone(Player* bot);
 
 void TickSartharion(PlayerbotAI* botAI);
 

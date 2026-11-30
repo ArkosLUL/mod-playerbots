@@ -28,6 +28,19 @@ float SartharionConeArc()
 {
     return (SARTHARION_CONE_DEGREES + SARTHARION_CONE_MARGIN_DEGREES) * static_cast<float>(M_PI) / 180.0f;
 }
+
+Position AtRest(Unit* boss)
+{
+    Position atRest = boss->GetPosition();
+    atRest.SetOrientation(FacingAtRest(boss));
+    return atRest;
+}
+
+bool InTailLash(Position const& stance, Position const& point)
+{
+    float const front = 2.0f * static_cast<float>(M_PI) - SartharionConeArc();
+    return stance.GetExactDist2d(&point) <= TAIL_LASH_RANGE && !stance.HasInArc(front, &point);
+}
 }
 
 Position const SAFE_AREA_SOUTH = {3244.140f, 512.597f, 58.6534f, 0.0f};
@@ -223,7 +236,7 @@ bool InSartharionCone(Unit* boss, Position const& point)
     if (dist <= FLAME_BREATH_RANGE && boss->HasInArc(arc, &point))
         return true;
 
-    return dist <= TAIL_LASH_RANGE && !boss->HasInArc(2.0f * static_cast<float>(M_PI) - arc, &point);
+    return InTailLash(*boss, point);
 }
 
 bool InFlameBreath(Unit* boss, Position const& point)
@@ -232,8 +245,10 @@ bool InFlameBreath(Unit* boss, Position const& point)
         return false;
 
     float const arc = SartharionConeArc();
-    Position atRest = boss->GetPosition();
-    atRest.SetOrientation(boss->GetAngle(TANK_HOLD_LEFT_X, TANK_CORRIDOR_LEFT_Y));
-    return boss->HasInArc(arc, &point) || atRest.HasInArc(arc, &point);
+    return boss->HasInArc(arc, &point) || AtRest(boss).HasInArc(arc, &point);
 }
+
+bool InTailLashAtRest(Unit* boss, Position const& point) { return boss && InTailLash(AtRest(boss), point); }
+
+float FacingAtRest(Unit* boss) { return boss->GetAngle(TANK_HOLD_LEFT_X, TANK_CORRIDOR_LEFT_Y); }
 }

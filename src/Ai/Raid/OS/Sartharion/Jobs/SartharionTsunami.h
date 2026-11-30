@@ -26,6 +26,7 @@ struct TsunamiForecast
 TsunamiWave ClassifyTsunamiWave(Player* bot);
 void UpdateTsunamiClock(SartharionEncounterState& state, Player* bot);
 TsunamiForecast TsunamiForecastFor(Player* bot);
+bool LeapHeldByWave(PlayerbotAI* botAI);
 void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced);
 bool WaveClearsY(float y, TsunamiWave wave);
 

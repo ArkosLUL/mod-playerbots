@@ -149,6 +149,8 @@ bool IsOffTank(Player* bot);
 
 bool InSartharionCone(Unit* boss, Position const& point);
 bool InFlameBreath(Unit* boss, Position const& point);
+bool InTailLashAtRest(Unit* boss, Position const& point);
+float FacingAtRest(Unit* boss);
 }
 
 #endif
