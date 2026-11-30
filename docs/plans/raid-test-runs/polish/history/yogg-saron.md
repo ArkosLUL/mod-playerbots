@@ -4501,3 +4501,71 @@ Reader: `--phase3` `failed marks`, `first walk after a drag taunt`, tests. pb-ch
 `yogg.beaconshot` `late` only on handed-on claims; hunters failing under 5% (13 of 98); draggers killed before the
 first tank death under 11. Guards: hunters killed before the heal (1 of 99), no dragger walking off a mark that stays
 in the pile for a whole Drain Life, stagers' distance at the mark.
+
+## Round 60 (2026-11-30, builds the user's answers to Q18 and Q19; round 59 is merged and not pulled, so not judged)
+
+**Data.** No new pulls. Both window 98 reports and its 60 traces (build b59b5c059: 58 phase 3s, 52 crossings of 12%),
+read through this round's reader sections; scratch replays of Q19's presses on their piles.
+
+**Stop rules.** Not polished (A 11, B 6, C 14 of 20), not stuck. **Verdict on r59: none yet.** Its table and guards are in
+the history file's round 59 and are read on the same window: pulls with a failed mark A 9, B 6, C 3 of 20 → under 5, 4, 3;
+under 10 failed marks in 60 pulls; hunters failing under 5%.
+
+**Built** (Yogg-only; 10 and 25; any Keepers but Thorim, as the rules they change; a player in the raid changes nothing).
+
+- **Q18 (a)** (`IsAllowedTarget`): for phase 3 melee dps a beacon-healed Guardian counts only while Yogg is over 12% or
+  gazes. Tanks never pick by this rule; the warrior's Mortal Strike on a healed Guardian (one global, the user's) stays.
+  `yogg.meleeburn` `yogg` / `free`.
+- **Q19 (a)** (`YoggSaronSaveTurn` need `danger`, native test): before 13%, 2+ Guardians at 70%+ within 8 yd and
+  `YoggSaronPileWeight` 450+ (it counts tenths) run 13%'s chain: one at a time, own first, then the raid's. Class rules
+  stay held; a human tank is called for his own button and gets the raid's saves; with both, `danger` outranks a failed
+  drag's `healed`, so the save no longer waits for 50%. The chain's hands are quick enough: from its turn, own presses a
+  median 0.02 s, raid saves 0.2 s (window 98).
+- Reader, tests: `--burnmelee` (Q18); `--saves` `before it`, `cooling at it`, reason `tank in danger`, and on each death
+  line `spent in danger` and the time since a heal (Q19).
+
+**What the base says they are worth**, less than the questions did:
+
+- Q18: the melee's dealt column counts cleave, so the 1.9M a pull aimed at healed Guardians is not 3.4% of Yogg. He falls
+  0.168%/s in a heal's 20 s and 0.245 outside: +0.077 over 14.1 s a pull is **1.1% of Yogg by the first tank death**.
+  Wipes past 12% ended at 2% or less in B 3 and C 1 (A's nearest 2.8).
+- Q19, replayed: 2.0 saves a pull, a danger second covered 26% → 86%. The first tank lost before 13% had one running in
+  **B 4 of 5, A 0 of 4** (it ran out, or no danger showed), C loses none. The end pays: the replayed chain's cover from 13% drops A
+  16, B 9, C 18 points.
+
+**How the two stay apart.** Q19 acts only over 13%, Q18 only under 12%, so each has figures the other cannot move: before
+13% everything is Q19's (or r59's); in `--burnmelee` the `heal` row's targets, Yogg's %/s and the weight on the tanks
+are Q18's, as no save changes them. They meet only in the tank deaths from 12% to the end, split by the death line of
+`--saves`: `spent in danger` with `running none` is Q19's, any other within 30 s of a heal is Q18's, the rest neither's.
+r59 is kept out by reading both in pulls without a failed mark as well. The ten base phase 3s with no replayed press (A 5,
+B 1, C 4; 9 killed) are easy pulls, no control.
+
+**Next window** (base: all 60 pulls of window 98; `--burnmelee`, `--saves`).
+
+| | A | B | C |
+|---|---|---|---|
+| Q18: melee on Guardians in the `heal` row (89, 89, 87%) | under 10% | under 10% | under 10% |
+| Yogg's fall there (0.178, 0.165, 0.161%/s) | 0.25 | 0.23 | 0.24 |
+| Weight on the tanks there (98, 107, 94; +17% at most) | under 115 | under 125 | under 110 |
+| Pulls losing a tank from 12% to the end (11 of 17, 13 of 15, 11 of 20) | as now | as now | as now |
+| Yogg at that first death (4.7, 4.5, 5.6%) | 3.7 | 3.5 | 4.5 |
+| Q19: danger seconds with a save running (24, 32, 28%) | 70% | 90% | 85% |
+| Saves spent in danger a phase 3 (none) | 2.0 | 2.2 | 2.0 |
+| First tank lost before 13% (4 of 20, 5 of 18, 0 of 20) | 3-4 | 1-2 | 0 |
+| Cooling at 13% (0.9, 1.3, 1.7) | 2.7 | 3.1 | 3.7 |
+| Cover from 13% (47, 84, 56%) | 31+ | 75+ | 38+ |
+
+Kills from r60 alone: Q18 one or two in B, one in C; Q19 two or three in B, none in A or C. A hangs on r59.
+
+**Back out Q18** if the `heal` row gains under half (under 0.21%/s over all three designs), or if its tank deaths eat it:
+Yogg at the first tank death from 12% (Q19's deaths left out) is not lower than 4.7% at the median while the crossings
+losing a tank there rise above 35 of 52, or the first death comes before +30 s (+36). Its gain in Yogg's health is the
+`heal` row's %/s over 0.168 times its seconds, per pull.
+
+**Back out Q19** if B still loses its first tank before 13% in 3 or more of 18, or over 3 saves a phase 3 go in danger, or
+the deaths it causes (from 12%, `spent in danger`, `running none`) outnumber the first tanks it keeps (9 of 58 lost before
+13% now), or the cover from 13% ends under A 25, B 70, C 32%. If B gains and A or C pay, the step in between is a
+question: the tank's own buttons only (replayed: danger covered A 49, B 84, C 68%; the end pays 7, 5, 12 points; B's
+gain is mostly its warrior's Shield Wall and Last Stand).
+
+**Not touched.** r59; before 12% melee still take healed Guardians. No bug besides showed in what these two rules read.
