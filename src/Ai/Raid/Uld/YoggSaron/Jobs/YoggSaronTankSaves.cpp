@@ -159,6 +159,9 @@ Pile PileOf(Player* tank, bool underLine)
             ++pile.full;
     }
 
+    if (!underLine && pile.full >= YoggSaronSaveTurn::FULL_GUARDIANS)
+        pile.weight = YoggSaronPileWeight(tank);
+
     return pile;
 }
 
@@ -503,12 +506,18 @@ bool CastYoggSaronRaidSave(PlayerbotAI* botAI, Player* tank, char const* spell)
     return true;
 }
 
-uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human)
+uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human, char const*& reason)
 {
+    reason = nullptr;
     if (!PlayerbotAI::IsTank(human) || !YoggSaronSavesOwned(botAI))
         return 0;
 
     Need const need = YoggSaronSaveTurn::NeedOf(PileOf(human, UnderSaveLine(botAI)));
-    return need == Need::Line && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0)) ? ReadyButton(human) : 0;
+    if (need == Need::Line)
+        reason = "Yogg is low and strong Guardians are on you";
+    else if (need == Need::Danger)
+        reason = "too many strong Guardians are on you";
+
+    return reason && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0)) ? ReadyButton(human) : 0;
 }
 }

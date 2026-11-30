@@ -512,8 +512,6 @@ MISSED_TAUNT_LOOK_MS = 12000
 MISSED_SWING_LOOK_MS = 1000
 MISSED_CHANNEL_END_MS = 200
 TAUNT_ROW_SLACK_MS = 1000
-# Where a staged dragger waits, by lane in the module's order (north, south, north-east): the staging spot,
-# and the hunter spot a hunter waits at instead.
 BEACON_STAGE_SPOTS = ((1990.94, -4.40), (1996.06, -42.75), (2009.52, -6.19))
 BEACON_DRAG_SPOTS = ((1983.68, 13.27), (1993.62, -62.23), (2017.05, 5.26))
 BEACON_DRAG_NODE = "yogg-saron beacon drag action"
@@ -603,6 +601,8 @@ SAVE_LINE_PCT = 13.0
 SAVE_LOW_PCT = 25.0
 SAVE_FULL_PCT = 70.0
 SAVE_GUARDIANS = 2
+SAVE_DANGER_WEIGHT = 450
+SAVE_DANGER_GAP_MS = 3000
 SAVE_STEP_MS = 250
 SAVE_DEATH_LOOK_MS = 3000
 SAVE_OWN_SPAN_MS = 100
@@ -5563,8 +5563,6 @@ def shot_bands(shots: list[tuple[float | None, int]], reached: int = SHOT_REACHE
 
 def walks_after_taunt(taunts: list[tuple[int, int]], moves: dict[int, list[tuple[int, str]]],
                       node: str = BEACON_DRAG_NODE, look_ms: int = BEACON_WALK_LOOK_MS) -> tuple[int, int, list[int]]:
-    """Each drag taunt as (ms, dragger) against the dragger's booked walks: (taunts with a walk inside `look_ms`, those
-    whose first walk another node booked, the ms from the taunt to its first lane walk)."""
     walked = others = 0
     lane = []
     for when, dragger in taunts:
@@ -7238,6 +7236,112 @@ def show_burn(trace: Trace) -> None:
         print(f"    yogg.burn on {len({rec.get('g') for rec in burning})} bots, first {clock(burning[0]['t'])}")
 
 
+def burn_span(when: int, heals: list[int], gazes: list[tuple[int, int]], heal_ms: int = EMPOWERING_SHADOWS_MS) -> str:
+    if any(first <= when < last for first, last in gazes):
+        return "gaze"
+    return "heal" if any(at <= when < at + heal_ms for at in heals) else "rest"
+
+
+def burn_melee_split(steps: list[tuple[int, str, int]], heals: list[int],
+                     gazes: list[tuple[int, int]]) -> dict[str, dict[str, tuple[int, int]]]:
+    split: dict[str, dict[str, tuple[int, int]]] = collections.defaultdict(dict)
+    for when, kind, dealt in steps:
+        span = split[burn_span(when, heals, gazes)]
+        count, total = span.get(kind, (0, 0))
+        span[kind] = (count + 1, total + dealt)
+    return dict(split)
+
+
+def show_burn_melee(trace: Trace) -> None:
+    print(f"MELEE UNDER {BURN_PCT:.0f}% (out of a gaze they stay on Yogg; to the first tank death from there)")
+    span = next(((start, stop) for phase, start, stop in phase_spans(trace) if phase == 3), None)
+    yogg = next(iter(guids_of_entry(trace, NPC_YOGG_SARON)), None)
+    if not span or not yogg:
+        print("  phase 3 never reached")
+        return
+    start, stop = span
+    roster = roster_guids(trace)
+    tanks = {guid for guid in roster if trace.role(guid) == "tank"}
+    guardians = {guid for guid in guids_of_entry(trace, NPC_IMMORTAL_GUARDIAN)
+                 if (first_seen(trace, [guid]) or 0) >= start - 1000}
+    rows = snapshot_rows(trace, roster | guardians | {yogg})
+    series = [(row[0], row[6]) for row in rows.get(yogg, []) if start <= row[0] <= stop]
+    crossed = burn_crossing(series)
+    if crossed is None:
+        print(f"  Yogg never under {BURN_PCT:.0f}%")
+        return
+    alive_end = max((row[0] for guid in roster for row in rows.get(guid, []) if row[0] <= stop and row[6] > 0),
+                    default=stop)
+    fell = min((rec["t"] for rec in death_records(trace) if rec.get("g") in tanks and crossed <= rec["t"] <= stop),
+               default=None)
+    end = fell if fell is not None else min(alive_end, stop)
+    heals = [group[0] for group in group_runs(sorted(rec["t"] for rec in trace.of("cast")
+                                                     if rec.get("sp") in SPELL_EMPOWERING_SHADOWS
+                                                     and start <= rec["t"] <= stop), 1000, 0)]
+    gazes = [(rec["t"], rec["t"] + LUNATIC_GAZE_MS) for rec in trace.of("cast")
+             if rec.get("sp") == SPELL_LUNATIC_GAZE_YOGG and start <= rec["t"] <= stop]
+
+    steps = []
+    for guid in roster:
+        if trace.role(guid) != "melee" or guid in trace.humans:
+            continue
+        own = [row for row in rows.get(guid, []) if crossed <= row[0] <= end and row[6] > 0 and len(row) > 12]
+        for before, row in zip(own, own[1:]):
+            gain = row[12] - before[12]
+            steps.append((before[0], target_kind(before[8], trace.entries.get(before[8])),
+                          gain if 0 < gain < 1000000 else 0))
+    split = burn_melee_split(steps, heals, gazes)
+    seconds: collections.Counter = collections.Counter()
+    lost: collections.Counter = collections.Counter()
+    weight: dict[str, list[int]] = collections.defaultdict(list)
+    victims = {guid: rows.get(guid, []) for guid in guardians}
+    yogg_rows = [point for point in series if crossed <= point[0] <= end]
+    for (when, hp), (after, left) in zip(yogg_rows, yogg_rows[1:]):
+        key = burn_span(when, heals, gazes)
+        seconds[key] += (after - when) / 1000
+        lost[key] += hp - left
+        weight[key].append(sum(pile_weight(victims, tank, when) for tank in tanks))
+    taken: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if rec.get("s") in guardians and rec.get("d") in tanks and crossed <= rec["t"] <= end:
+            taken[burn_span(rec["t"], heals, gazes)] += rec.get("a", 0)
+    until = "the first tank death" if fell is not None else "the end"
+    left = f", Yogg {yogg_rows[-1][1]:.1f}%" if yogg_rows else ""
+    print(f"  from +{(crossed - start) / 1000:.1f} s, {(end - crossed) / 1000:.1f} s to {until}{left}")
+    for key in ("heal", "rest", "gaze"):
+        if not seconds[key]:
+            continue
+        kinds = split.get(key, {})
+        total = sum(count for count, _ in kinds.values()) or 1
+        share = " ".join(f"{kind} {kinds.get(kind, (0, 0))[0] / total:.2f}"
+                         for kind in ("yogg", "guardian", "tentacle", "none"))
+        dealt = {kind: kinds.get(kind, (0, 0))[1] / 1e6 for kind in ("yogg", "guardian")}
+        print(f"  {key} {seconds[key]:5.1f} s: {share}; {dealt['yogg']:.2f}M at Yogg, {dealt['guardian']:.2f}M at"
+              f" Guardians; Yogg {lost[key] / seconds[key]:.2f}%/s; on the tanks weight"
+              f" {statistics.mean(weight[key]) / 10:.0f}, {taken[key] / seconds[key] / 1000:.0f}k/s")
+    kept = {rec.get("g") for rec in notes(trace, "yogg.meleeburn") if rec.get("txt") == "yogg" and rec["t"] >= start}
+    if kept:
+        print(f"    yogg.meleeburn kept {len(kept)} melee on Yogg")
+
+
+def danger_turns(samples: list[tuple[int, int, int]], gap_ms: int = SAVE_DANGER_GAP_MS) -> list[tuple[int, int]]:
+    turns: list[tuple[int, int]] = []
+    for when, weight, full in samples:
+        if full < SAVE_GUARDIANS or weight < SAVE_DANGER_WEIGHT:
+            continue
+        if turns and when - turns[-1][1] <= gap_ms:
+            turns[-1] = (turns[-1][0], when)
+        else:
+            turns.append((when, when))
+    return turns
+
+
+def cooling_saves(presses: dict[int, list[tuple[int, int]]], cooldowns: dict[int, int],
+                  when: int) -> list[tuple[int, int]]:
+    return sorted((guid, spell) for guid, own in presses.items() for at, spell in own
+                  if at < when < at + cooldowns.get(spell, 0))
+
+
 def save_cover(wanted: list[int], covers: list[tuple[int, int, str]],
                step_ms: int = SAVE_STEP_MS) -> tuple[float, float, float]:
     covered = bare = longest = 0
@@ -7294,13 +7398,15 @@ def stacked_saves(saves: list[tuple[int, int]], covers: dict[int, list[tuple[int
                for when, target in saves)
 
 
-def save_reason(hp: float | None, is_tank: bool, healed: bool, stage: str) -> str:
+def save_reason(hp: float | None, is_tank: bool, healed: bool, stage: str, danger: bool = False) -> str:
     if stage:
         return stage
     if not is_tank:
         return "non-tank"
     if hp is not None and hp < SAVE_LOW_PCT:
         return "tank under 25%"
+    if danger:
+        return "tank in danger"
     return "tank after a heal" if healed else "tank"
 
 
@@ -7334,10 +7440,16 @@ def show_saves(trace: Trace) -> None:
     deaths = [rec for rec in death_records(trace) if start <= rec["t"] <= stop]
     dead_at = {guid: min((rec["t"] for rec in deaths if rec.get("g") == guid), default=None) for guid in roster}
 
+    danger_notes = [(rec["t"], rec.get("g")) for key in ("yogg.tanksave", "yogg.raidsave")
+                    for rec in notes(trace, key) if str(rec.get("txt", "")).startswith("danger")]
     presses: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     spent: dict[bool, collections.Counter] = {False: collections.Counter(), True: collections.Counter()}
     lines = []
     externals: list[tuple[int, int, int]] = []
+    in_danger: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    cooldowns = {spell: cooldown for spell, (_, _, cooldown, _) in SAVE_BUTTONS.items()}
+    cooldowns |= {spell: cooldown for spell, (_, cooldown) in SAVE_EXTERNALS.items()}
+    names = {spell: row[0] for spell, row in (SAVE_BUTTONS | SAVE_EXTERNALS).items()}
     for rec in trace.of("cast"):
         spell, caster = rec.get("sp"), rec.get("s")
         if rec.get("tr") or caster not in roster or (spell not in SAVE_BUTTONS and spell not in SAVE_EXTERNALS):
@@ -7349,13 +7461,17 @@ def show_saves(trace: Trace) -> None:
         row = row_before(rows.get(target, []), rec["t"])
         hp = row[6] if row else None
         reason = save_reason(hp, target in tanks, any(0 <= rec["t"] - when <= EMPOWERING_SHADOWS_MS for when in heals),
-                             drag_stage(drags[target], rec["t"]))
+                             drag_stage(drags[target], rec["t"]),
+                             any(guid == caster and abs(at - rec["t"]) <= SAVE_OWN_SPAN_MS
+                                 for at, guid in danger_notes))
         if spell in SAVE_EXTERNALS:
             externals.append((rec["t"], target, caster))
+        if reason == "tank in danger":
+            in_danger[caster].append((rec["t"], spell))
         late = crossed is not None and rec["t"] >= crossed
         kind = "own" if spell in SAVE_BUTTONS else "external"
         spent[late][f"{kind}, {reason}"] += 1
-        name = SAVE_BUTTONS[spell][0] if spell in SAVE_BUTTONS else SAVE_EXTERNALS[spell][0]
+        name = names[spell]
         full = guardians_on(victims, target, rec["t"], SAVE_FULL_PCT)
         by = "" if caster == target else f" by {trace.name(caster)}"
         lines.append(f"    +{(rec['t'] - start) / 1000:5.1f} s {name}{by} on {trace.name(target)}"
@@ -7402,7 +7518,22 @@ def show_saves(trace: Trace) -> None:
         print(f"  drags to the heal: {dead} of {total} draggers killed; {saved} got a save, {saved_dead} of them"
               f" killed; saves before the heal {len(given)} (the drag node {node}, class rules {len(given) - node},"
               f" on a running one {stacked_saves(given, raid_covers)})")
+    line_end = crossed if crossed is not None else stop
+    for tank in tanks:
+        until = min(line_end, dead_at[tank] if dead_at[tank] is not None else line_end)
+        turns = danger_turns([(row[0], pile_weight(victims, tank, row[0]),
+                               guardians_on(victims, tank, row[0], SAVE_FULL_PCT))
+                              for row in rows.get(tank, []) if start <= row[0] < until])
+        if turns:
+            wanted = [when for begin, end in turns for when in range(begin, end + 1, SAVE_STEP_MS)]
+            want, covered, bare = save_cover(wanted, covers[tank])
+            print(f"  {trace.name(tank):14} before it: in danger {len(turns)} times, {want:.1f} s,"
+                  f" a save running {covered:.1f} s, longest without {bare:.1f} s")
     if crossed is not None:
+        cooling = cooling_saves({guid: [press for press in own if guid in tanks or press[1] in SAVE_EXTERNALS]
+                                 for guid, own in presses.items()}, cooldowns, crossed)
+        if cooling:
+            print("  cooling at it    : " + ", ".join(f"{names[spell]} {trace.name(guid)}" for guid, spell in cooling))
         for tank in tanks:
             fell = next((rec["t"] for rec in deaths if rec.get("g") == tank and rec["t"] >= crossed), None)
             before = dead_at[tank]
@@ -7436,9 +7567,15 @@ def show_saves(trace: Trace) -> None:
         low = row_before(rows.get(yogg, []), when)
         print(f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s, Yogg {low[6]:.1f}%" if low else
               f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s", end="")
+        gone = cooling_saves({guid: [press for press in own_presses if guid == tank or press[1] in SAVE_EXTERNALS]
+                              for guid, own_presses in in_danger.items()}, cooldowns, when)
+        healed_at = max((at for at in heals if at <= when), default=None)
         print(f": running {', '.join(ran) or 'none'}; own ready"
               f" {', '.join(SAVE_BUTTONS[spell][0] for spell in own) or 'none'}; externals ready"
-              f" {', '.join(given) or 'none'}")
+              f" {', '.join(given) or 'none'}"
+              + (f"; spent in danger {', '.join(f'{names[spell]} {trace.name(guid)}' for guid, spell in gone)}"
+                 if gone else "")
+              + (f"; {(when - healed_at) / 1000:.0f} s after a heal" if healed_at is not None else ""))
 
 
 def nova_warning(series: list[tuple[int, float]], gate: float, when: int) -> float | None:
@@ -7907,8 +8044,12 @@ SECTIONS = (
      " Army of the Dead's ghouls", show_phase3),
     ("burn", "phase 3's end against the burn under 12 percent: the crossing, Yogg's fall before and after, tank deaths"
      " and the raid's last life from there, the ranged bots' targets and the Guardians' power after", show_burn),
-    ("saves", "phase 3's long tank buttons and externals: when, on whom and why, each tank's cover under 13 percent with"
-     " 2+ Guardians at 70 percent or more on it, what was ready at each tank death", show_saves),
+    ("burnmelee", "the melee under 12 percent to the first tank death, in a beacon's 20 s heal, out of it and in gazes:"
+     " targets, damage at Yogg and at the Guardians, Yogg's fall, the weight and the damage on the tanks",
+     show_burn_melee),
+    ("saves", "phase 3's long tank buttons and externals: when, on whom and why, each tank's time in danger before 13"
+     " percent and its cover, what was cooling there, its cover under it with 2+ Guardians at 70 percent or more on"
+     " it, what was ready at each tank death", show_saves),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"

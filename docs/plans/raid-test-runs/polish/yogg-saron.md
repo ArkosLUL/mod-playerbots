@@ -4,7 +4,7 @@
 
 **Setup.** Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg`: start 84 yd out, doors close 15 s after the pull. Keeper mask Freya only by the user's decision, so every kill counts as the hard mode
 chosen. Reader `tools/botobs/bosses/yogg_saron.py` (`--help`), tests `test_botobs.py` and
-`tools/nativetest/yogg_*_test.cpp`; rounds 1-58 in `history/yogg-saron.md`. **Pools 7, 8, 13, 14, 15, 26 were re-geared
+`tools/nativetest/yogg_*_test.cpp`; rounds 1-59 in `history/yogg-saron.md`. **Pools 7, 8, 13, 14, 15, 26 were re-geared
 between windows 95 and 96: out of every comparison with windows up to 95** (48 pulls a window: A 16, B 14, C 18). Traces:
 pet guids carry tag 2 (`guid >> 32`), guardians and totems 1; `dmg` rows are damage on the roster only, so who hit a
 creature reads off the snapshot targets; creature auras are not recorded.
@@ -27,7 +27,7 @@ creature reads off the snapshot targets; creature auras are not recorded.
   every 10 s and goes to the roster's first melee, then on heal threat to a healer at the melee spot unless a tank
   taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack (health / 10, cap 9). Ranged take Guardians to 30%
   (the user's floor), heaviest pile first, lowest health within it, and burn Yogg under 12%; melee put ~58% on Yogg,
-  25-30% on beacon-healed Guardians (the user's choice), 6-8% in gazes. Shadow Beacon every 45 s (+45, ~91, ~137,
+  25-30% on beacon-healed Guardians (the user's choice; since r60 only to 12%), 6-8% in gazes. Shadow Beacon every 45 s (+45, ~91, ~137,
   ~183) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark left within 20 yd of the pile at the heal
   resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s.
 - **Failed marks and the clock decide the pull** (window 98, the 47 three-wave pulls). A mark whose heal reaches 3+
@@ -36,7 +36,9 @@ creature reads off the snapshot targets; creature auras are not recorded.
   mark 3 of 6; late without one 4 of 10. Nothing else splits kills from wipes: tentacles at phase 3 the same, Yogg at
   +60 s 22.4% against 22.8, raiders killed by a fresh Guardian 0.3 against 0.5.
 - Before 12% Yogg falls 0.13%/s, after 0.20%/s. A beacon's three healed Guardians take 2.5M of raid damage in their 20
-  s for 0.9M off their health; after 12% melee put 1.9M of their 2.7M in those 20 s there (Q18).
+  s for 0.9M off their health. From 12% to the first tank death (52 crossings) the melee spend 88% of a heal's 20 s on
+  Guardians: Yogg falls 0.168%/s there, 0.245 outside, 0.124 in gazes; tanks hold weight 98, 84 and 90 in all.
+- 35 of those 52 lose a tank after 12%, at a median +36 s and Yogg 4.7%: 19 under 20 s after a heal, 6 at 20-30 s, 10 later.
 
 **Compositions** (window 98, build b59b5c059, r57 and r58, two pulls a pool; none meets the done rule).
 
@@ -53,8 +55,8 @@ phase 3s lost the prot warrior at +59 to +123 s with saves in hand (Q19).
 **Open failures, ranked (window 98).**
 
 1. Failed marks: 20 of 567, in 18 pulls, 3 killed (r59). Hunters 13 of 98, draggers killed, late takeovers.
-2. Yogg's pace to 12% (B) and under it: Q18.
-3. Tanks dying before 13% with saves held, B's warrior above all: Q19.
+2. Yogg's pace to 12% (B) and under it (r60, Q18).
+3. Tanks dying before 13% with saves held, B's warrior above all (r60, Q19).
 4. The end: first tank death at Yogg 5% (median), nothing left, after beacon 3's or 4's heal.
 5. Shadow Nova (57 deaths in 60 pulls).
 
@@ -87,14 +89,15 @@ at +25 s.
 - r55 a hunter shoots a mark only where its heal misses the pile (`yogg.beaconshot`): the waiting shot at its range
   (`late`) failed 25 of 58 and is dropped (r59); the roar's presser keeps Concentration: fixed (4 of 184 silenced).
 - r56 saves held until Yogg is under 13%, then chained (Q15 (a)); r58 a dragger before its heal excepted (Q16 (a)):
-  kept, but for Q19. Draggers killed before the first tank death 11 of 592 claims (54 of 1220), 3 of the 29 saved;
+  kept, with Q19's exception (r60). Draggers killed before the first tank death 11 of 592 claims (54 of 1220), 3 of the 29 saved;
   cover from 13% A 47, B 84, C 56%.
 - r57 portal walk round Death Rays, farthest tentacle first (the user's yes, 2026-11-30), the Brain's finish by the
   team's pace: fixed (three waves). r58 exit lead 1.0×, poison hold: fixed (1109 exits, 0 charmed, 0 under 0.5 s, min
   0.6).
-- r59 a dragger walks its lane as soon as it has taunted and walks into reach when out of it; bots off on a well drag
-  last; hunters drag from the drag spots, shoot at 5.5 s and at their shot's range; marks by `YoggSaronDragPairs`:
-  unread.
+- r59 a dragger walks its lane once it has taunted, into reach when out of it; bots off on a well drag last; hunters
+  drag from the drag spots, shoot at 5.5 s and at their shot's range; marks by `YoggSaronDragPairs`: unread.
+- r60 melee leave a beacon-healed Guardian under 12%, gazes as before (Q18 (a)); a tank with 2+ Guardians at 70%+ and
+  weight 45+ gets one save running before 13%, own button first (Q19 (a)): unread, one window each.
 
 **Tried and rejected.**
 
@@ -124,89 +127,76 @@ the next Guardian while a low one waits. Q5, Q6 dropped unless a window shows th
 
 Q14 (no): Thorim stays caged, more than one keeper is not a hard-mode kill. Q15 (a): the tanks' long buttons and the
 raid's saves wait until Yogg is under 13%, then chain; Q16 (a): a dragger gets a save before its heal (r59: kept). Q17
-(a): exit lead 1.0× of the walk, floor 3 s (the 5 s one went with 2× on 2026-10-07).
+(a): exit lead 1.0× of the walk, floor 3 s (the 5 s one went with 2× on 2026-10-07). Both 2026-11-30, for one window:
+Q18 (a): melee stay on Yogg once he is under 12%, gazes as today, the rest of r3's rule untouched. Q19 (a): before 13% a
+tank with 2+ Guardians at 70%+ and a pile weight of 45+ gets one save running, its own button first.
 
-**Open questions.**
+**Open questions.** None.
 
-- **Q18: should the melee stay on Yogg once he is under 12%?** The ranged then leave the Guardians for him (Q3); melee
-  still leave him for each Guardian a beacon has just healed. In a heal's 20 s they deal 1.9M there and 0.3M to Yogg,
-  most of it healed back: 2-4% of Yogg a pull until the first tank death, and 8 of the 21 wipes past 12% ended with
-  less left. The cost: 10-17% more on the tanks in those seconds. (a) Melee stay on Yogg under 12%, gazes as today.
-  (b) Before 12% too, a healed Guardian left alone for its 20 s heal (1.6M a beacon saved, 12% up to 40 s sooner, but
-  20 tank deaths before 12% against 11 by the replayed weights; your r3 no). (c) Keep it. Recommended: (a), for one
-  window.
-- **Q19: should a tank in danger before 13% get one of the saves held for the end?** They wait until Yogg is under
-  13%, unless a tank is under 25% or a failed drag healed its pile, but a tank dies from full in 2.5 s. 9 of 58 pulls
-  lost their first tank before 13%, 6 with saves ready, 5 of those B's warrior (4 wiped). (a) Before 13% a tank with
-  2+ Guardians at 70%+ and a pile weight of 45+ gets one save running, its own button first: 2.4 times a pull. (b)
-  Keep it. (c) Drop the hold. Recommended: (a), for one window: B has cover to spare at the end (84%), A (47%) and C
-  (56%) are watched.
+## Round 60 (2026-11-30, builds the user's answers to Q18 and Q19; round 59 is merged and not pulled, so not judged)
 
-## Round 59 (2026-11-30, window 98 on build b59b5c059: rounds 57 and 58 together, 60 valid pulls)
+**Data.** No new pulls. Both window 98 reports and its 60 traces (build b59b5c059: 58 phase 3s, 52 crossings of 12%),
+read through this round's reader sections; scratch replays of Q19's presses on their piles.
 
-**Data.** Both window 98 reports, the 60 traces with `--cycles`, `--brain`, `--phase3`, `--burn`, `--saves`; scratch
-over windows 91, 93 and 98 (180 pulls): every mark's holder, walk and Drain Life to its heal, the walk booked after
-each drag taunt, hunter shots, dragger deaths, pile weight against tank deaths, what hit the healed Guardians.
+**Stop rules.** Not polished (A 11, B 6, C 14 of 20), not stuck. **Verdict on r59: none yet.** Its table and guards are in
+the history file's round 59 and are read on the same window: pulls with a failed mark A 9, B 6, C 3 of 20 → under 5, 4, 3;
+under 10 failed marks in 60 pulls; hunters failing under 5%.
 
-**Deaths (60 pulls).** Guardian melee 949, Shadow Nova 57, Squeeze 11, Drain Life 10, Crush 9 (8 in one pull), Lunatic
-Gaze 64164 8, Death Ray 7, Curse of Doom 4, Draining Poison 4, Brain Link 5, others 3 or fewer each.
+**Built** (Yogg-only; 10 and 25; any Keepers but Thorim, as the rules they change; a player in the raid changes nothing).
 
-**Stop rules.** Not polished (A 11, B 6, C 14 of 20). Not stuck: failed drags were picked before for other causes.
+- **Q18 (a)** (`IsAllowedTarget`): for phase 3 melee dps a beacon-healed Guardian counts only while Yogg is over 12% or
+  gazes. Tanks never pick by this rule; the warrior's Mortal Strike on a healed Guardian (one global, the user's) stays.
+  `yogg.meleeburn` `yogg` / `free`.
+- **Q19 (a)** (`YoggSaronSaveTurn` need `danger`, native test): before 13%, 2+ Guardians at 70%+ within 8 yd and
+  `YoggSaronPileWeight` 450+ (it counts tenths) run 13%'s chain: one at a time, own first, then the raid's. Class rules
+  stay held; a human tank is called for his own button and gets the raid's saves; with both, `danger` outranks a failed
+  drag's `healed`, so the save no longer waits for 50%. The chain's hands are quick enough: from its turn, own presses a
+  median 0.02 s, raid saves 0.2 s (window 98).
+- Reader, tests: `--burnmelee` (Q18); `--saves` `before it`, `cooling at it`, reason `tank in danger`, and on each death
+  line `spent in danger` and the time since a heal (Q19).
 
-**Verdict on r57: fixed in A and C, working in B.** Entries mean A 0.9, B 1.0, C 0.8 s (2.9), last 4.5, 4.5, 4.3 s
-(10); doors Stormwind 20.3, 21.9, 19.1, Chamber 22.8, 24.5, 21.6, Icecrown 19.6, 19.6, 18.1; three waves in 16, 12 and
-19 of 20 (the rest four; B one five, one reset). Guards: 7 Death Ray deaths in 60 pulls (23 in 120), none charmed.
+**What the base says they are worth**, less than the questions did:
 
-**Verdict on r58.** Exit lead 1.0×: fixed, kept: left 4.4 s, surfacing 1.4 (p10 1.0-1.1), 1109 exits, 0 charmed, 0
-under 0.5 s; the closest 0.6 (uld1, whose four-wave pull has most of the 24 under 1 s). Dragger saves: 11, 9 and 9 of
-them, 3 of those 29 raiders killed; draggers killed to the heal 5.0, 5.9, 5.9%, before the first tank death 11 of 592
-claims (54 of 1220 before). Cover from 13% A 47 (floor 45), B 84 (75), C 56 (60): C misses by 4 points, its 9 dragger
-saves being worth at most 8, but C lost no tank before 13% and kills 14 of 20, so they stay. Wipes at 5% or less 13 of 60,
-as before. **Q16: kept**; what is left of it is Q19.
+- Q18: the melee's dealt column counts cleave, so the 1.9M a pull aimed at healed Guardians is not 3.4% of Yogg. He falls
+  0.168%/s in a heal's 20 s and 0.245 outside: +0.077 over 14.1 s a pull is **1.1% of Yogg by the first tank death**.
+  Wipes past 12% ended at 2% or less in B 3 and C 1 (A's nearest 2.8).
+- Q19, replayed: 2.0 saves a pull, a danger second covered 26% → 86%. The first tank lost before 13% had one running in
+  **B 4 of 5, A 0 of 4** (it ran out, or no danger showed), C loses none. The end pays: the replayed chain's cover from 13% drops A
+  16, B 9, C 18 points.
 
-**The clock on three-wave pulls**: State. It still holds (24 of 29 against 4 of 18), and a failed mark splits what it
-leaves.
+**How the two stay apart.** Q19 acts only over 13%, Q18 only under 12%, so each has figures the other cannot move: before
+13% everything is Q19's (or r59's); in `--burnmelee` the `heal` row's targets, Yogg's %/s and the weight on the tanks
+are Q18's, as no save changes them. They meet only in the tank deaths from 12% to the end, split by the death line of
+`--saves`: `spent in danger` with `running none` is Q19's, any other within 30 s of a heal is Q18's, the rest neither's.
+r59 is kept out by reading both in pulls without a failed mark as well. The ten base phase 3s with no replayed press (A 5,
+B 1, C 4; 9 killed) are easy pulls, no control.
 
-**Picked: marks left in the pile, four bugs and one tuning.** 20 of 567 marks before the first tank death healed 3+
-other Guardians under 90% (w91 26 of 544, w93 27 of 582); 18 pulls, 3 killed. A lost 6 of its 6 three-wave wipes to
-one.
-
-1. **The dragger walked back to the melee spot after its taunt** (`YoggSaronBeaconDragAction`): the mark's victim
-   changes a tick later, or at a Drain Life's end, and until then the action cast again, failed, and fell through to
-   the phase 3 positioning, a booked 3 s walk. 200 of 1512 taunts, 135 into a Drain Life. uld24 603_21 b3: Dark
-   Command +144.1, positioning +144.3, lane walk refused (`wait`) to +147.1, 11 yd short at the heal, 6 healed.
-2. **Nobody out of reach walks in, and bots on a well trip were staged.** uld26 603_25 b3: the paladin's 4.7 s well
-   walk held its stage walk, it claimed 48 yd from the mark and traded steps between the well and `reach melee` for 9
-   s, 10 healed.
-3. **Hunter spots 26 yd from the piles**, set for one pile at the melee spot (r35 split it): 27 of 56 arrived north
-   and south marks reached the pile's edge, 7 of them 3+; paladins and DKs on the drag spots 14 and 3 of 790.
-4. **A hunter at its shot's range waited for the last moment.** With its lane beyond it, the shot stood held to 3.9 s
-   left (`late`) though it could get no better: 25 of 58 such shots failed. uld10 603_10, uld13 603_17, uld7 603_155.
-5. **Pairing** (tuning): the covered ranked alike, a covered DK had a 70%+ mark in 57 of 73 cases where a covered
-   paladin or hunter had a lower one (killed 23 of 76, 1 of 19, 0 of 17), and hunters got the far pile's mark (35+ yd:
-   17 of 51 failed).
-
-**Built** (Yogg-only; 10 and 25; no Thorim, as all beacon work; only bots claim marks, so a player changes nothing).
-
-- The taunt sent, the dragger walks its lane at once; out of reach it walks to the lane's stage spot (`reach`); lane
-  and stage walks take over booked ones; a bot over 30 yd from the melee spot and not staged comes last.
-- Hunters drag from the drag spots (355 casts from the melee spot at units there show the sight), shoot at 5.5 s left
-  (the taunt still covers the heal), at their shot's range at once (`lane`), and walk on as soon as it flew.
-- `YoggSaronDragPairs` (pure, native test): fullest mark first to the best cover, hunter before paladin before DK, a
-  hunter only where its shot reaches from its lane. The first hunter of three stagers takes north-east.
-
-Replayed: arrived hunters' shots with 3+ healed 31 of 158 to 9; expected dragger deaths 45 to 26. Not reached: claims
-handed on in the last 4 s (dead dragger, missed taunt), marks whose dragger died with nobody left (15 in 180 pulls).
-Reader: `--phase3` `failed marks`, `first walk after a drag taunt`, tests. pb-check green (59 TUs).
-
-**Next window** (all 60 pulls of 98 are the base; `--phase3`).
+**Next window** (base: all 60 pulls of window 98; `--burnmelee`, `--saves`).
 
 | | A | B | C |
 |---|---|---|---|
-| Pulls with a failed mark (9, 6, 3 of 20) | under 5 | under 4 | under 3 |
-| Three-wave pulls killed without one (9 of 9, 5 of 9, 11 of 16) | as now | as now | as now |
+| Q18: melee on Guardians in the `heal` row (89, 89, 87%) | under 10% | under 10% | under 10% |
+| Yogg's fall there (0.178, 0.165, 0.161%/s) | 0.25 | 0.23 | 0.24 |
+| Weight on the tanks there (98, 107, 94; +17% at most) | under 115 | under 125 | under 110 |
+| Pulls losing a tank from 12% to the end (11 of 17, 13 of 15, 11 of 20) | as now | as now | as now |
+| Yogg at that first death (4.7, 4.5, 5.6%) | 3.7 | 3.5 | 4.5 |
+| Q19: danger seconds with a save running (24, 32, 28%) | 70% | 90% | 85% |
+| Saves spent in danger a phase 3 (none) | 2.0 | 2.2 | 2.0 |
+| First tank lost before 13% (4 of 20, 5 of 18, 0 of 20) | 3-4 | 1-2 | 0 |
+| Cooling at 13% (0.9, 1.3, 1.7) | 2.7 | 3.1 | 3.7 |
+| Cover from 13% (47, 84, 56%) | 31+ | 75+ | 38+ |
 
-`failed marks` under 10 in 60 pulls; `first walk after a drag taunt` `another node's` near 0 (66 of 484);
-`yogg.beaconshot` `late` only on handed-on claims; hunters failing under 5% (13 of 98); draggers killed before the
-first tank death under 11. Guards: hunters killed before the heal (1 of 99), no dragger walking off a mark that stays
-in the pile for a whole Drain Life, stagers' distance at the mark.
+Kills from r60 alone: Q18 one or two in B, one in C; Q19 two or three in B, none in A or C. A hangs on r59.
+
+**Back out Q18** if the `heal` row gains under half (under 0.21%/s over all three designs), or if its tank deaths eat it:
+Yogg at the first tank death from 12% (Q19's deaths left out) is not lower than 4.7% at the median while the crossings
+losing a tank there rise above 35 of 52, or the first death comes before +30 s (+36). Its gain in Yogg's health is the
+`heal` row's %/s over 0.168 times its seconds, per pull.
+
+**Back out Q19** if B still loses its first tank before 13% in 3 or more of 18, or over 3 saves a phase 3 go in danger, or
+the deaths it causes (from 12%, `spent in danger`, `running none`) outnumber the first tanks it keeps (9 of 58 lost before
+13% now), or the cover from 13% ends under A 25, B 70, C 32%. If B gains and A or C pay, the step in between is a
+question: the tank's own buttons only (replayed: danger covered A 49, B 84, C 68%; the end pays 7, 5, 12 points; B's
+gain is mostly its warrior's Shield Wall and Last Stand).
+
+**Not touched.** r59; before 12% melee still take healed Guardians. No bug besides showed in what these two rules read.

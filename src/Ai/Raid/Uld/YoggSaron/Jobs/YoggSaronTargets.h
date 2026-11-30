@@ -26,10 +26,12 @@ struct BrainApproach
     bool brainLevel = false;
     bool phaseThreeRanged = false;
     bool burn = false;
+    bool leavesHealed = false;
     std::optional<bool> approachable;
     std::optional<bool> phaseThreeMelee;
     std::optional<bool> thorim;
     std::optional<bool> gaze;
+    std::optional<bool> underBurnLine;
 };
 
 size_t TierOf(Unit* unit, bool brainLevel, bool phaseThreeRanged = false, bool beaconHealFirst = false);
