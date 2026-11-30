@@ -410,6 +410,12 @@ bool SartharionOffTankHoldAction::Execute(Event /*event*/)
             EncounterHelpers::CastClassTaunt(botAI, stray))
             return true;
     }
+    else if (EncounterHelpers::ClassTauntReady(botAI))
+    {
+        Unit* add = OffTankAddTauntTarget(bot);
+        if (add && EncounterHelpers::CastClassTaunt(botAI, add))
+            return true;
+    }
 
     Unit* primary = OffTankChargeFor(bot);
 

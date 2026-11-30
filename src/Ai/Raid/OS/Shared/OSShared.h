@@ -24,7 +24,8 @@ bool IsOsDutyBot(Player* player);
 bool HasTwilightShift(Unit const* unit);
 bool InOsPortalUseRange(Player* bot, GameObject* portal);
 bool UseOsPortal(Player* bot, GameObject* portal);
-std::vector<ObjectGuid> OsPortalSquadOf(Player* bot, ObjectGuid lastHealer = ObjectGuid::Empty);
+std::vector<ObjectGuid> OsPortalSquadOf(Player* bot, ObjectGuid lastHealer = ObjectGuid::Empty,
+                                        std::size_t healersOut = 1);
 }
 
 #endif

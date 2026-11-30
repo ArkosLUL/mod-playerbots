@@ -15,6 +15,8 @@
                                        Protection, a warrior's Demoralizing Shout, calls to a human tank
     sartharion.py <file> --beacon      whose Beacon of Light sat on the main tank while he lived, what it copied onto him
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
+    sartharion.py <file> --platform    each realm trip with the healers it left out and the deaths meanwhile, the share of
+                                       the fight it took, the acolytes, adds on the healers, who was left at the end
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
@@ -23,8 +25,8 @@
     sartharion.py <file> --flamebreath every Flame Breath on the raid while the main tank lived, who he was on, the threat brake
     sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
-    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, loose drakes, drake and flame breaths,
-                                       loose stretches and deaths
+    sartharion.py <file> --summary     the banner, windows, realm trips, tank deaths, wave cover, loose drakes, drake and
+                                       flame breaths, loose stretches and deaths
 
 What the generic views miss here, and what this reads instead:
 
@@ -48,6 +50,9 @@ What the generic views miss here, and what this reads instead:
   note is the decision to go, and a bot that walks to a portal it cannot use keeps deciding.
 - **A visit's exit wait starts at its first `OK` exit call**, not its first walk: a bot that judges
   itself in use range calls the use without walking, and the server can still refuse it.
+- **A pull that resets with bots alive is a raid in the realm**: he evades once nobody living stands on the
+  platform, so the end names how many of the living were shifted. A trip is every bot's 57620 span merged,
+  spans under 3 s dropped: a squad stripped of its shift at that evade steps in and out several times a second.
 - **Who Sartharion is on comes from his snapshot row's target**: no probe says it, and a stretch off the
   main tank is when his breath and cleave turn on the raid. The off-tank counts as off: he is held off
   the boss, so an area taunt that catches him swings the breath through the raid line too.
@@ -98,6 +103,11 @@ SPELL_TWILIGHT_SHIFT = 57620
 SPELL_TWILIGHT_SHIFT_DOT = 57874
 SPELL_SHADOW_BREATH = (57570, 59126)
 HEAL_RANGE = 40.0
+TRIP_MIN_MS = 3000
+TRIPS_LISTED = 5
+END_LOOK_MS = 300
+ACOLYTE_ENTRIES = (31218, 31219)
+ADD_ENTRIES = (30643, 30890)
 BREATH_GROUP_MS = 300
 BREATH_KILL_MS = 500
 ENTER_ACTION = "sartharion enter twilight portal"
@@ -242,6 +252,88 @@ def entry_walks(trace: Trace) -> list[tuple[int, int, int | None]]:
             walks.append((rec["g"], pending.pop(rec["g"]), None))
     walks.extend((guid, start, None) for guid, start in pending.items())
     return sorted(walks, key=lambda walk: walk[1])
+
+
+def realm_trips(trace: Trace) -> list[dict]:
+    visits = realm_visits(trace)
+    spans = sorted((visit["in"], visit["out"], guid) for guid, held in visits.items() for visit in held
+                   if visit["out"] - visit["in"] >= TRIP_MIN_MS)
+    trips: list[dict] = []
+    for start, end, guid in spans:
+        if trips and start <= trips[-1]["out"]:
+            trips[-1]["out"] = max(trips[-1]["out"], end)
+        else:
+            trips.append({"in": start, "out": end, "members": set(), "last": start})
+        trips[-1]["last"] = start
+        trips[-1]["members"].add(guid)
+    deaths = combat_deaths(trace)
+    healers = [guid for guid in roster_guids(trace) if trace.role(guid) == "heal"]
+    for trip in trips:
+        gone = {death["g"] for death in deaths if death["t"] <= trip["last"]}
+        trip["healers_in"] = sum(1 for guid in trip["members"] if trace.role(guid) == "heal")
+        trip["healers_out"] = sum(1 for guid in healers
+                                  if guid not in gone and not shifted_at(visits, guid, trip["last"]))
+        trip["dead"] = [(death["t"], death["g"]) for death in deaths if trip["in"] <= death["t"] <= trip["out"]
+                        and not shifted_at(visits, death["g"], death["t"])]
+    return trips
+
+
+def realm_share(trace: Trace, start: int, end: int) -> float:
+    visits = realm_visits(trace)
+    dealers = [guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")]
+    edges = sorted({start, end} | {edge for guid in dealers for visit in visits.get(guid, [])
+                                   for edge in (visit["in"], visit["out"]) if start < edge < end})
+    shifted = 0
+    for left, right in zip(edges, edges[1:]):
+        inside = sum(1 for guid in dealers if shifted_at(visits, guid, (left + right) // 2))
+        if 2 * inside >= len(dealers):
+            shifted += right - left
+    return shifted / max(end - start, 1)
+
+
+def acolyte_spans(trace: Trace) -> list[tuple[int, int, int]]:
+    spans: dict[int, list[int]] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if row and trace.entries.get(row[0]) in ACOLYTE_ENTRIES:
+                spans.setdefault(row[0], [snap["t"], snap["t"]])[1] = snap["t"]
+    return sorted((start, end, guid) for guid, (start, end) in spans.items())
+
+
+def adds_on_healers(trace: Trace) -> dict:
+    off = off_tank(trace)
+    healers = {guid for guid in roster_guids(trace) if trace.role(guid) == "heal"}
+    adds = {guid for guid, entry in trace.entries.items() if entry in ADD_ENTRIES}
+    until = min([death["t"] for death in combat_deaths(trace)], default=os_common.pull_end(trace))
+    held = 0
+    last = None
+    rows: dict[int, list] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        if not 0 <= snap["t"] <= until:
+            continue
+        on = any(row and row[0] in adds and (full := rows.get(row[0])) is not None and len(full) > SNAP_TARGET
+                 and full[5] > 0 and full[SNAP_TARGET] in healers for row in snap.get("u", []))
+        if on and last is not None:
+            held += snap["t"] - last
+        last = snap["t"]
+    damage: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if rec.get("s") in adds and rec.get("d") in healers and 0 <= rec["t"] <= until:
+            damage[trace.name(rec["s"])] += rec.get("a", 0)
+    taunts = sum(1 for rec in trace.of("cast") if rec.get("s") == off and rec.get("sp") in SPELL_TAUNTS
+                 and rec.get("tgt") in adds and 0 <= rec["t"] <= until)
+    return {"until": until, "held": held, "damage": damage, "taunts": taunts}
+
+
+def living_at_end(trace: Trace) -> tuple[int, int]:
+    when = os_common.pull_end(trace) - END_LOOK_MS
+    visits = realm_visits(trace)
+    living = [guid for guid, row in rows_at(trace, [when])[when].items()
+              if guid in roster_guids(trace) and row[5] > 0]
+    return len(living), sum(1 for guid in living if shifted_at(visits, guid, when))
 
 
 def sartharion_guid(trace: Trace) -> int | None:
@@ -914,6 +1006,43 @@ def show_portal(trace: Trace) -> None:
               + (f"in at {clock(got)}" if got is not None else "never in"))
 
 
+def show_platform(trace: Trace) -> None:
+    if not live(trace):
+        return
+    deaths = combat_deaths(trace)
+    visits = realm_visits(trace)
+    end = os_common.pull_end(trace)
+    trips = realm_trips(trace)
+    first = deaths[0] if deaths else None
+    until = first["t"] if first else end
+    share = (f", half the damage dealers or more shifted {100 * realm_share(trace, trips[0]['in'], until):.0f}% of "
+             f"{clock(trips[0]['in'])}-{clock(until)}") if trips and trips[0]["in"] < until else ""
+    print(f"realm trips: {len(trips)}{share}")
+    for trip in trips[:TRIPS_LISTED]:
+        dead = ", ".join(f"{trace.name(guid)} ({trace.role(guid)}) {clock(when)}" for when, guid in trip["dead"])
+        print(f"  {clock(trip['in'])}-{clock(trip['out'])}: {len(trip['members'])} in, {trip['healers_in']} healer(s); "
+              f"{trip['healers_out']} healer(s) left out" + (f"; dead on the platform: {dead}" if dead else ""))
+    if len(trips) > TRIPS_LISTED:
+        print(f"  +{len(trips) - TRIPS_LISTED} more")
+    spans = acolyte_spans(trace)
+    if spans:
+        print("acolytes up: " + ", ".join(f"{trace.name(guid).removeprefix('Acolyte of ')} {clock(start)} "
+                                          f"{(last - start) / 1000:.0f} s" for start, last, guid in spans[:TRIPS_LISTED]))
+    if first:
+        inside = [guid for guid in roster_guids(trace) if shifted_at(visits, guid, first["t"])]
+        healers = sum(1 for guid in inside if trace.role(guid) == "heal")
+        where = "in the realm" if first["g"] in inside else "on the platform"
+        print(f"first death {clock(first['t'])} {trace.name(first['g'])} ({trace.role(first['g'])}) {where}, "
+              f"{len(inside)} in the realm, {healers} of them healer(s)")
+    adds = adds_on_healers(trace)
+    by = "".join(f", {hurt // 1000}k from {name}" for name, hurt in adds["damage"].most_common())
+    print(f"an add on a healer {adds['held'] / 1000:.0f} s of {clock(adds['until'])}{by}; "
+          f"off-tank taunts on an add: {adds['taunts']}")
+    if os_common.outcome(trace) != "kill":
+        living, shifted = living_at_end(trace)
+        print(f"end: {os_common.outcome(trace)}, {living} alive, {shifted} of them in the realm")
+
+
 def show_tankheal(trace: Trace) -> None:
     if not live(trace):
         return
@@ -1074,6 +1203,8 @@ SECTIONS = (
      show_defensives),
     ("beacon", "whose Beacon of Light sat on the main tank while he lived, what it copied onto him", show_beacon),
     ("portal", "realm visits, bots left shifted after the exit call, walks that never got in", show_portal),
+    ("platform", "each realm trip with the healers it left out and the deaths meanwhile, its share of the fight, the "
+     "acolytes, adds on the healers, who was left at the end", show_platform),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
@@ -1089,7 +1220,7 @@ SECTIONS = (
 
 def main() -> int:
     return run_sections(__doc__, SECTIONS, show_banner,
-                        ("windows", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
+                        ("windows", "platform", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

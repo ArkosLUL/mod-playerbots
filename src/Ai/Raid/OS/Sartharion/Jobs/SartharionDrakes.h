@@ -30,6 +30,7 @@ bool HoldsDrakeBesides(Player* tank, Unit const* except);
 
 Unit* OffTankChargeFor(Player* bot);
 Unit* OffTankTauntTarget(Player* bot);
+Unit* OffTankAddTauntTarget(Player* bot);
 Position OffTankAnchor(Player* bot);
 void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
 

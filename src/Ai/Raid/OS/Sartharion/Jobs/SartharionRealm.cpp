@@ -6,8 +6,11 @@
 
 #include "SartharionRealm.h"
 
+#include "Group.h"
+#include "GroupReference.h"
 #include "OSShared.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
@@ -15,6 +18,11 @@
 
 namespace OsSartharion
 {
+namespace
+{
+constexpr std::size_t PLATFORM_HEALERS = 2;
+}
+
 bool TwilightRealmWorthEntering(Player* bot)
 {
     return bot && (SartharionDamageImmune(bot) || UnderTwilightTorment(bot));
@@ -24,6 +32,26 @@ bool PortalSquadMember(Player* bot)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
     return state && state->portalSquad.count(bot->GetGUID()) != 0;
+}
+
+bool PlatformHealer(Player* member)
+{
+    return member && member->IsAlive() && OnThePlatform(member) && InsideRoom(member) && PlayerbotAI::IsHeal(member);
+}
+
+bool LastPlatformHealer(Player* bot)
+{
+    Group* group = bot && PlatformHealer(bot) ? bot->GetGroup() : nullptr;
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member != bot && PlatformHealer(member))
+            return false;
+    }
+    return true;
 }
 
 bool TwilightAddsAlive(Player* bot)
@@ -45,7 +73,8 @@ void ElectPortalSquad(SartharionEncounterState& state, Player* bot)
         return;
 
     Player const* beacon = BeaconDutyBot(bot);
-    for (ObjectGuid const& member : OsPortalSquadOf(bot, beacon ? beacon->GetGUID() : ObjectGuid::Empty))
+    ObjectGuid const beaconGuid = beacon ? beacon->GetGUID() : ObjectGuid::Empty;
+    for (ObjectGuid const& member : OsPortalSquadOf(bot, beaconGuid, PLATFORM_HEALERS))
         state.portalSquad.insert(member);
 
     state.portalSquadElected = true;

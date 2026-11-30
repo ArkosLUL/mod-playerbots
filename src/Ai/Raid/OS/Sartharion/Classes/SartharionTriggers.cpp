@@ -184,6 +184,14 @@ bool SartharionPortalEnterTrigger::IsActive()
         return false;
     }
 
+    if (LastPlatformHealer(bot))
+    {
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "sartharion.realm", "lasthealer");
+
+        return false;
+    }
+
     bool const portal = bot->FindNearestGameObject(GoId::TwilightPortal, 100.0f) != nullptr;
 
     if (RaidObs::Active())

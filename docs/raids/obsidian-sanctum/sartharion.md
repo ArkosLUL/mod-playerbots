@@ -478,6 +478,11 @@ attacks only the newest drake, so the tick one is in range is the tick he sets o
 him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
 taunt, skipped once the drake's taunt diminishing return reaches level 3.
 
+**In a raid without a second off-tank his taunt also takes adds off healers**
+(`OffTankAddTauntTarget`): a Lava Blaze or whelp on one within 30 yd, while every landed drake is on
+him and none is inbound (its 9 s flight is the taunt's cooldown). His class node cannot: the hold swaps
+him back to the drake before it casts, 1.6 taunts on an add per 10-man pull, one on a healer 40 of 121 s.
+
 **A taunt on a drake already on him, or immune to taunts, is zeroed** (`DrakeTauntWasted`). His class
 node fires for a Lava Blaze he lacks aggro on, and the hold swaps his target back to the drake before
 it casts. Four in five of his taunts on a drake were such, and each spends diminishing return: the
@@ -548,6 +553,9 @@ the entry and, turned 83°, roughly east and west of the exit: melee that killed
 west of the exit called it, never walked, and died shifted. A shifted bot takes Twilight Shift 57874's 1018
 shadow a second, doubled while Tenebron lives, and deals 25% less, none of it to the platform.
 
+**Sartharion evades once nobody living stands on the platform**, however many bots are shifted: the
+squad's platform deaths end the pull as a `reset`.
+
 ### Realm identity cannot be read off the portal
 
 One refcounted GO serves all three drakes, and grid searches are phase-filtered —
@@ -574,11 +582,13 @@ the entire raid**. Consequences:
 **The squad skips Tenebron's realm** — it holds nothing worth the trip.
 
 Squad is fixed at the pull by stable GUID sort and never reshuffled: **every DPS, melee included, plus
-the first two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
-and damage left on the platform only lengthens the immunity. At least one bot healer always stays
-out, so a raid with two bot healers sends one (a 10-man would otherwise leave both tanks unhealed for
-every visit); the beacon's paladin (`BeaconDutyBot`) is picked last, so he is that one (user's
-choice). The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
+up to two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
+and damage left on the platform only lengthens the immunity. Two bot healers stay out
+(`PLATFORM_HEALERS`), one in a raid with two; the beacon's paladin (`BeaconDutyBot`) is picked last, so
+he is one of them (user's choice). With two of a 10-man's three inside, the third died to Lava Blazes,
+whelps and Lava Strike or lost a tank: 55 of 73 first deaths came with the squad in the realm. **The
+last living healer on the platform never enters** (`LastPlatformHealer`; a player's counts as one
+left), since no death re-elects the squad. The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
 landing drake.
 
 ### In-realm kill order is flat
@@ -813,6 +823,9 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
+- **At 10 the realm takes the fight**: an acolyte's 272k holds five damage dealers 15-22 s a trip, and
+  Shadron's and Vesperon's re-arms alternate, so they are shifted 47% of 1:29 to the first death. The
+  drakes lose 3.3k a second while they are, 17.4k while they are not, and Shadron outlives Vesperon's landing.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -828,7 +841,9 @@ him already), `--realm` (the squad, its healers), `--targets`, `--windows` (the 
 went up in it or was already running, or the lock that left none, and the first Torment wave),
 `--defensives` (button tallies, each main-tank button aura with the wave live, what locked his Divine
 Protection, a warrior's Demoralizing Shout uptime), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
-what it copied onto him, in right waves too, its paladin's time in the realm), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
+what it copied onto him, in right waves too, its paladin's time in the realm), `--platform` (each realm trip with the
+healers it left out and the platform deaths meanwhile, the share of the fight the damage dealers were shifted, the acolytes,
+adds on the healers, who was left at the end), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -839,7 +854,7 @@ tank, their casters, healing against damage taken, the node's casts, the healers
 (Flame Breaths that hit anyone but the main tank while he lived, with Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
 brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
-death before each), `--deaths`, or `--summary` (banner, windows, tank
+death before each), `--deaths`, or `--summary` (banner, windows, realm trips, tank
 deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
 --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
@@ -853,7 +868,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `noportal` |
+| `sartharion.realm` | `enter` / `notworth` / `noportal` / `lasthealer` |
 | `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none`; `gift held` / `low held` while his last button waits |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |

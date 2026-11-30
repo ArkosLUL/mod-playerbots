@@ -15,6 +15,8 @@ struct SartharionEncounterState;
 
 bool TwilightRealmWorthEntering(Player* bot);
 bool PortalSquadMember(Player* bot);
+bool PlatformHealer(Player* member);
+bool LastPlatformHealer(Player* bot);
 bool TwilightAddsAlive(Player* bot);
 bool TwilightRealmWaveWait(Player* bot);
 

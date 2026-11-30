@@ -488,6 +488,73 @@ class SecondOffTank(unittest.TestCase):
                           "on him already", printed(sartharion, trace))
 
 
+class EmptyPlatform(unittest.TestCase):
+    BLAZE = 4294968700
+    WHELP = 4294968701
+    ACOLYTE = 4294968702
+    SHAMAN = 8008
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, hp: float, target: int = 0) -> list:
+            return [guid, 3248.0, 540.0, 58.0, 0.0, hp, 50.0, target]
+
+        records = pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Shadron spot"),
+            {"t": 1, "e": "unit", "g": self.BLAZE, "en": 30643, "n": "Lava Blaze"},
+            {"t": 1, "e": "unit", "g": self.WHELP, "en": 30890, "n": "Twilight Whelp"},
+            {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31218, "n": "Acolyte of Shadron"},
+            {"t": 30000, "e": "snap", "u": [unit(self.BLAZE, 100.0, PRIEST), unit(self.WHELP, 100.0, OFFTANK)]},
+            {"t": 31000, "e": "snap", "u": [unit(self.BLAZE, 90.0, OFFTANK), unit(self.WHELP, 100.0, OFFTANK)]},
+            {"t": 30500, "e": "cast", "s": OFFTANK, "sp": 62124, "tgt": self.BLAZE},
+            {"t": 30600, "e": "cast", "s": OFFTANK, "sp": 62124, "tgt": BOSS},
+            {"t": 30200, "e": "dmg", "s": self.BLAZE, "d": PRIEST, "sp": 0, "a": 2500, "hp": 90.0},
+            aura(40000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(40500, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(41000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(41500, self.SHAMAN, sartharion.SPELL_TWILIGHT_SHIFT),
+            {"t": 42000, "e": "snap", "u": [unit(self.ACOLYTE, 100.0), unit(self.BLAZE, 90.0, PRIEST)]},
+            {"t": 44000, "e": "snap", "u": [unit(self.ACOLYTE, 60.0), unit(self.BLAZE, 90.0, PRIEST)]},
+            {"t": 50000, "e": "death", "g": PRIEST, "killer": self.BLAZE, "x": 0.0, "y": 0.0, "z": 0.0},
+            {"t": 51000, "e": "dmg", "s": self.BLAZE, "d": PRIEST, "sp": 0, "a": 2500, "hp": 10.0},
+            aura(54000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(54000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(54000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(54000, self.SHAMAN, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(55000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(55200, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(80000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(80000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
+            {"t": 85000, "e": "death", "g": OFFTANK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+            {"t": 89000, "e": "snap", "u": [unit(TANK, 0.0), unit(OFFTANK, 0.0), unit(PRIEST, 0.0), unit(ROGUE, 80.0),
+                                            unit(MAGE, 70.0), unit(self.SHAMAN, 60.0)]},
+        ], out="reset")
+        records[0]["diff"] = 0
+        records[0]["roster"].append({"g": self.SHAMAN, "n": "Tide", "r": "heal", "c": 7, "h": 0})
+        return records
+
+    def test_a_trip_reads_the_healers_it_left_out_and_the_platform_deaths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000010.ndjson", self.records())
+            self.assertEqual([(trip["in"], trip["out"], len(trip["members"]), trip["healers_in"], trip["healers_out"],
+                               trip["dead"]) for trip in sartharion.realm_trips(trace)],
+                             [(40000, 54000, 4, 1, 1, [(50000, PRIEST)]), (80000, 90000, 2, 0, 1, [(85000, OFFTANK)])])
+            self.assertAlmostEqual(sartharion.realm_share(trace, 40000, 50000), 0.95)
+            self.assertEqual(sartharion.acolyte_spans(trace), [(42000, 44000, self.ACOLYTE)])
+            adds = sartharion.adds_on_healers(trace)
+            self.assertEqual((adds["until"], adds["held"], dict(adds["damage"]), adds["taunts"]),
+                             (50000, 13000, {"Lava Blaze": 2500}, 1))
+            self.assertEqual(sartharion.living_at_end(trace), (3, 2))
+            text = printed(sartharion, trace)
+            self.assertIn("realm trips: 2, half the damage dealers or more shifted 95% of 0:40.000-0:50.000", text)
+            self.assertIn("  0:40.000-0:54.000: 4 in, 1 healer(s); 1 healer(s) left out; dead on the platform: "
+                          "Mend (heal) 0:50.000", text)
+            self.assertIn("acolytes up: Shadron 0:42.000 2 s", text)
+            self.assertIn("first death 0:50.000 Mend (heal) on the platform, 4 in the realm, 1 of them healer(s)", text)
+            self.assertIn("an add on a healer 13 s of 0:50.000, 2k from Lava Blaze; off-tank taunts on an add: 1", text)
+            self.assertIn("end: reset, 3 alive, 2 of them in the realm", text)
+
+
 class UnprobedPull(unittest.TestCase):
     def test_every_probe_the_reader_reads_shows_as_missing(self):
         with tempfile.TemporaryDirectory() as folder:
