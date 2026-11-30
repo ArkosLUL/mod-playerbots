@@ -169,11 +169,6 @@ TsunamiWave ComputeTsunamiWave(Player* bot)
     return TsunamiWave::None;
 }
 
-bool PlatformHealer(Player* member)
-{
-    return member && member->IsAlive() && OnThePlatform(member) && InsideRoom(member) && PlayerbotAI::IsHeal(member);
-}
-
 bool InTankGapBand(Player* player)
 {
     float const y = player->GetPositionY();

@@ -7,9 +7,12 @@
 #include "SartharionDrakes.h"
 
 #include "Creature.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
@@ -18,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <list>
 #include <string>
 
 namespace OsSartharion
@@ -53,6 +57,28 @@ bool DrakeGone(Player* bot, uint32 dataId)
 
     Creature* drake = bot->GetMap()->GetCreature(instance->GetGuidData(dataId));
     return !drake || !drake->IsAlive();
+}
+
+bool RaidHasSecondOffTank(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && PlayerbotAI::IsAssistTankOfIndex(member, 1))
+            return true;
+    }
+    return false;
+}
+
+bool HoldsEveryDrake(Player* bot)
+{
+    std::vector<Unit*> const drakes = LandedDrakes(bot);
+    return !drakes.empty() && std::all_of(drakes.begin(), drakes.end(),
+                                          [bot](Unit const* drake) { return drake->GetVictim() == bot; });
 }
 
 bool ChaseStand(Player* bot, Unit* drake, Position& stand)
@@ -219,6 +245,38 @@ Unit* OffTankTauntTarget(Player* bot)
         if (!nearest || distance < best)
         {
             nearest = drake;
+            best = distance;
+        }
+    }
+    return nearest;
+}
+
+Unit* OffTankAddTauntTarget(Player* bot)
+{
+    if (!bot || RaidHasSecondOffTank(bot) || FindInboundDrake(bot) || !HoldsEveryDrake(bot))
+        return nullptr;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, OFFTANK_PICKUP_ENTRIES, LAVA_BLAZE_TAUNT_RANGE);
+
+    Unit* nearest = nullptr;
+    float best = 0.0f;
+    for (Creature* add : found)
+    {
+        if (!add || !add->IsAlive() || add->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !InsideRoom(add))
+            continue;
+
+        Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
+        if (!victim || !PlayerbotAI::IsHeal(victim))
+            continue;
+
+        float const distance = bot->GetExactDist2d(add);
+        if (distance > LAVA_BLAZE_TAUNT_RANGE)
+            continue;
+
+        if (!nearest || distance < best)
+        {
+            nearest = add;
             best = distance;
         }
     }
