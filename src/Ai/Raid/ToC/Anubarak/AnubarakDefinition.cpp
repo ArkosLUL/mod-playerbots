@@ -204,7 +204,10 @@ void DefineAnubarak(EncounterBuilder& e)
     e.Node<AnubarakSwarmHealTrigger, AnubarakSwarmHealAction>(ACTION_MEDIUM_HEAL + 0.75f);
 
     e.Node<AnubarakDivinePleaTrigger>("divine plea", ACTION_MEDIUM_HEAL + 6);
-    e.Node<AnubarakInnervateHealerTrigger, AnubarakInnervateHealerAction>(ACTION_MEDIUM_HEAL + 6);
+    e.Node<AnubarakShadowfiendDueTrigger>("shadowfiend", ACTION_MEDIUM_HEAL + 6);
+    e.Node<AnubarakManaTideDueTrigger>("mana tide totem", ACTION_MEDIUM_HEAL + 6);
+    e.Node<AnubarakInnervateHealerTrigger, AnubarakInnervateHealerAction>(ACTION_MEDIUM_HEAL + 8.5f);
+    e.Node<AnubarakDemoralizeDueTrigger, AnubarakDemoralizeAction>(ACTION_HIGH + 5.5f);
 
     e.LiveMultiplier<AnubarakControlTankMovementMultiplier>(Family::AnyMovement);
     e.LiveMultiplier<AnubarakProtectSpikeKiteMultiplier>(Family::AnyMovement | Family::Spell);

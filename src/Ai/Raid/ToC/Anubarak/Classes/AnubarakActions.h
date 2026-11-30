@@ -362,6 +362,15 @@ public:
     std::vector<NextAction> getPrerequisites() override;
 };
 
+class AnubarakDemoralizeAction : public Action
+{
+public:
+    static constexpr char const* Name = "anubarak demoralize";
+
+    AnubarakDemoralizeAction(PlayerbotAI* botAI) : Action(botAI, Name) {};
+    bool Execute(Event event) override;
+};
+
 class AnubarakKiteScarabAction : public MovementAction
 {
 public:

@@ -5436,6 +5436,8 @@ def nextleg_pull() -> list[dict]:
         cast(15000, NXHOLY, SPELL_DIVINE_PLEA, 0),
         cast(45000, NXDRUID, SPELL_INNERVATE, NXHOLY),
         cast(50000, NXPRAYER, SPELL_HYMN, 0),
+        *({"t": when, "e": "act", "g": NXDRUID, "a": ab.INNERVATE_ACTION, "vd": verdict}
+          for when, verdict in ((44800, "PREREQ"), (44900, "FAILED"), (45000, "OK"))),
         {"t": 75000, "e": "end", "out": "wipe"},
     ]
     records += [nextleg_snap(when) for when in range(-500, 75001, 500)]
@@ -5542,13 +5544,15 @@ class NextLegPull(unittest.TestCase):
         self.assertEqual({guid: casts for guid, casts in read["casts"].items()},
                          {NXHOLY: [(15000, SPELL_DIVINE_PLEA, 0, "P2")],
                           NXDRUID: [(45000, SPELL_INNERVATE, NXHOLY, "P3")], NXPRAYER: [(50000, SPELL_HYMN, 0, "P3")]})
+        self.assertEqual(dict(read["tries"]), {NXDRUID: [1, 2]})
 
     def test_the_healer_section_prints_them(self):
         self.assertIn("  mana at phase 3's start 0:40.000 and 30 s in, - dead or unsampled, and the Divine Plea,"
-                      " Innervate and Hymn of Hope\n  casts with their phase:\n"
+                      " Innervate, Hymn of Hope, Shadowfiend, Mana Tide Totem\n  casts with their phase:\n"
                       "    Holylight      60% > 25%; Divine Plea P2 0:15.000\n"
                       "    Prayer         90% > 70%; Hymn of Hope P3 0:50.000\n"
-                      "    Druidica       Innervate on Holylight P3 0:45.000  (ranged)\n", self.text(ab.show_healers))
+                      "    Druidica       Innervate on Holylight P3 0:45.000  (ranged)\n"
+                      "  anubarak innervate healer acts, cast and not: Druidica 1 and 2\n", self.text(ab.show_healers))
 
     def test_melee_seconds_on_a_burrower_no_tank_holds_by_anub_dps(self):
         self.assertEqual(ab.loose_burrower_time(self.trace), {NXANGRY: {"loose": 4000, "burrower": 6000}})
@@ -7232,6 +7236,90 @@ class PhaseThreeWaves(unittest.TestCase):
                       " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
         self.assertIn("to the first tank death (+10.0 s) focus empty side 0 80%, side 1 40%; first pick of it after"
                       " its first contact side 0 5.0 s, side 1 4.0 s\n", text)
+
+
+RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)
+RC_TOTEM = CREATURE | 2151
+RC_SHOOT, RC_HOLY_LIGHT, RC_SHOUT, RC_STREAM = 5019, 48782, 47437, 52042
+
+
+def race_pull() -> list[dict]:
+    def frame(when):
+        tank_hp = 0.0 if when >= 55000 else 50.0 if when >= 30000 else 100.0
+        return {"t": when, "e": "snap", "hz": [], "u": [
+            [RC_TANK, X, Y, Z, 0.0, tank_hp, 100.0, BOSS, 0, 0, 0, 0],
+            [RC_WARRIOR, X, Y + 5.0, Z, 0.0, 100.0, 0.0, BOSS, 0, 0, 0, 0],
+            [RC_HEAL, X, Y - 20.0, Z, 0.0, 100.0, 80.0 if when < 30000 else 40.0, 0, 0, 0, 0, 0],
+            [RC_PRIEST, X, Y - 22.0, Z, 0.0, 0.0 if when >= 30000 else 100.0, 60.0, 0, 0, 0, 0, 0],
+            [RC_MELEE, X, Y + 3.0, Z, 0.0, 100.0, 0.0, BOSS, 0, 0, 0, 1000 + when * 10],
+            [BOSS, X, Y + 6.0, Z, 0.0, 30.0 - max(0, when - 10000) / 4500.0, 0.0, RC_TANK, 0, 0, 0, 0]]}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791500000000, "map": ab.MAP_TOC, "inst": 12, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": RC_TANK, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": RC_WARRIOR, "n": "Mighty", "r": "tank", "c": 1, "h": 0},
+                    {"g": RC_HEAL, "n": "Holylight", "r": "heal", "c": 2, "h": 0},
+                    {"g": RC_PRIEST, "n": "Prayer", "r": "heal", "c": 5, "h": 0},
+                    {"g": RC_MELEE, "n": "Assasin", "r": "melee", "c": 4, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        {"t": 0, "e": "unit", "g": RC_TOTEM, "n": "Healing Stream Totem", "own": RC_PRIEST},
+        *({"t": 0, "e": "spell", "sp": spell, "n": name}
+          for spell, name in ((RC_SHOOT, "Shoot"), (RC_HOLY_LIGHT, "Holy Light"), (RC_SHOUT, "Demoralizing Shout"))),
+        note(0, RC_TANK, "anub.phase", 1),
+        cast(5000, RC_WARRIOR, RC_SHOUT, BOSS),
+        note(10000, RC_TANK, "anub.phase", 3),
+        cast(12000, RC_HEAL, RC_HOLY_LIGHT, RC_TANK),
+        cast(13000, RC_PRIEST, RC_SHOOT, BOSS),
+        heal_row(12000, RC_HEAL, RC_TANK, RC_HOLY_LIGHT, 10000, 4000),
+        heal_row(14000, RC_TOTEM, RC_MELEE, RC_STREAM, 300),
+        dmg(15000, BOSS, RC_TANK, ab.SPELL_LEECHING_SWARM_DMG, 8000),
+        dmg(16000, BOSS, RC_MELEE, ab.SPELL_LEECHING_SWARM_DMG, 1000),
+        dmg(16500, BOSS, RC_TANK, 0, 20000),
+        cast(32000, RC_WARRIOR, RC_SHOUT, BOSS),
+        heal_row(34000, RC_HEAL, RC_TANK, RC_HOLY_LIGHT, 6000),
+        {"t": 55000, "e": "death", "g": RC_TANK, "killer": BOSS, "x": X, "y": Y, "z": Z},
+        {"t": 60000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 60500, 500)]
+    return records
+
+
+class PhaseThreeRace(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_12_anub-arak_1791500000.ndjson", race_pull())
+        cls.rows = ab.race_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_whole_steps_up_to_the_first_tank_death(self):
+        self.assertEqual([row["t"] for row in self.rows], [10000, 30000])
+        self.assertEqual([(row["healers"], row["mana"], row["tank"]) for row in self.rows],
+                         [(2, 70.0, 100.0), (1, 40.0, 75.0)])
+
+    def test_heals_split_tanks_and_rest_with_a_totem_on_its_owner_and_no_wands(self):
+        self.assertEqual([(row["casts"], row["heal_tank"], row["over_tank"], row["heal_rest"]) for row in self.rows],
+                         [(1, 6000, 4000, 300), (0, 6000, 0, 0)])
+
+    def test_the_tanks_swarm_and_other_damage_and_the_damage_dealt(self):
+        self.assertEqual([(row["swarm"], row["hit"], dict(row["dealt"])) for row in self.rows],
+                         [(8000, 20000, {"melee": 200000}), (0, 0, {"melee": 200000})])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_race(self.trace)
+        text = out.getvalue()
+        self.assertIn("  from 0:10.000, first tank death Bulwark +45.0 s; he lost 9.9% (0.220%/s), the swarm gave"
+                      " him 0.2k/s\n", text)
+        self.assertIn("    +  0 s  2 healers 70% 2/min  heals 0.3 (0.2) 0.0  taken 0.4 1.0  tanks 100%"
+                      "  dealt melee 10.0 ranged 0.0 tank 0.0\n", text)
+        self.assertIn("  tanks' attack power shouts before phase 3 and in it: Mighty Demoralizing Shout 1 and 1\n",
+                      text)
 
 
 class PhaseOneBudget(unittest.TestCase):

@@ -238,7 +238,7 @@ No ties, since a tie falls to insertion order:
 | EMERGENCY+5 | `anubarak on permafrost` → `anubarak leave permafrost` | no tank, unmarked, no dodge held, no grip duty but `kill`, within 7.5 yd of a patch | walks out ([non-tanks](#how-the-bots-play-it)) |
 | EMERGENCY+4 | `anubarak tank needs rescue` → `anubarak tank rescue` | heroic phase 3, a paladin or priest bot; the lowest tank in sight under 35% with no Pain Suppression or Guardian Spirit on it | the first it can cast of `lay on hands` (a full heal; the others only cut what lands), `pain suppression`, `guardian spirit`, over the class ones (`protect party member` waits for a tank at 10%: BT 5:54.5-5:55.7 Felesta under 35% with three ready). No Hand of Sacrifice: the swarm holds the paladin at 5-20%, and BW and BY's four killed their casters 2.5-7.6 s later, Holylight both times |
 | EMERGENCY+3.1 | `anubarak burrower casting submerge` → `anubarak stun burrower submerge` | a Submerge caster's stunner | a stun already in reach |
-| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | in the cast's last 2 s (a cast of 2 s or less at once) its area stun, else interrupt or stun; out of range, walks in before |
+| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | its area stun, else interrupt or stun; out of range, walks in first |
 | EMERGENCY+2 | `anubarak penetrating cold self save` → `anubarak penetrating cold self save` | `Swarm`, a non-healer bot carrying Penetrating Cold with a tick due and none of these up; or a bubble up | the first of Cloak of Shadows, Ice Block, Divine Shield, Anti-Magic Shell, Dispersion, Divine Protection, Shamanistic Rage, Barkskin (a tank: Anti-Magic Shell, Divine Protection, a side tank none RAID+6.5 keeps; Forbearance and Hypothermia checked, which `CanCastSpell`'s probe misses), `anub.coldself`; a bubble it cast cancelled within 3 s |
 | EMERGENCY+1 | `anubarak lust due` → `anubarak lust` | phase 3, `AnubarakLustOpen`, a living unmarked shaman bot, not Sated or Exhausted | `heroism` or `bloodlust` on itself, whatever it has selected, over the stand walks and swarm heals since it is instant and castable on the move: the class trigger wants the boss selected (BY +33 s, 18 s after the burst opened, the DPS shamans on burrowers and Elemena with nothing) |
 | RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
@@ -266,6 +266,9 @@ No ties, since a tie falls to insertion order:
 | RAID+0.4 | `anubarak demonic circle due` → `anubarak demonic circle` | heroic, a warlock bot: before the pull, parked on its stand or not, circle missing, 2+ yd off the room centre or under 290 s, walked there first; while he is up, still, circle missing or under 100 s | Demonic Circle: Summon |
 | RAID-0.5 | `anubarak healing stream due` → `healing stream totem` | every difficulty, phase 3, a living unmarked shaman bot with neither its Healing Stream nor its Mana Tide Totem out | the class totem |
 | RAID-1 | `anubarak mana top up` → `anubarak top up mana` | every difficulty, his health at or under 40% and no `Swarm` yet, an unmarked bot off escort and sphere duty: a warlock under 95% mana and over 50% health, a mage under 60% while he is down (`anub.topup` `tap`/`evocation`/`none`) | Life Tap, Evocation |
+| HIGH+8.5 | `anubarak innervate healer` → `anubarak innervate healer` | heroic, see **Mana** [below](#how-the-bots-play-it) | Innervate, out of a feral form first |
+| HIGH+6 | `anubarak shadowfiend due` → `shadowfiend`, `anubarak mana tide due` → `mana tide totem`, `anubarak divine plea` → `divine plea` | heroic, see **Mana** | the class action |
+| HIGH+5.5 | `anubarak demoralize due` → `anubarak demoralize` | every difficulty, an unmarked warrior tank bot holding a burrower or him in melee reach with no attack power debuff on it | Demoralizing Shout: -410 attack power takes 10.8% off a burrower's hit and 10.5% off his (neither immunity set blocks it). The class shout is the last default action and never got a global cooldown: none cast in window 89's 64 minutes of phase 3 up to the first tank death with a warrior tank |
 | HIGH+5 | `anubarak light judge due` → `anubarak judge light` | every difficulty, phase 3, the [light judge](#how-the-bots-play-it) with his Judgement of Light missing or under 3 s | Judgement of Light on him, whatever it targets |
 | MEDIUM_HEAL+5 | `anubarak penetrating cold on raid` → `anubarak heal penetrating cold` | healer outside heroic phase 3, a carrier below 90% or one it can [cover](#how-the-bots-play-it) | on the lowest, the cover, else under 90% the first direct heal `CanCastSpell` allows |
 
@@ -784,8 +787,7 @@ while a burrower within 10 yd of it or its target is still settling, or, for a m
 burrower's reach); with one of those within melee reach a running Blade Flurry or Sweeping Strikes is
 cancelled. In 2026-10-30 BA-BE melee pulled burrowers off with Divine Storm (8 yd round him, plus Holy
 Vengeance), Blade Flurry, Sweeping Strikes, Death and Decay ticks and procs. An interrupt or stun on a
-casting one passes, on one casting Shadow Strike only in that cast's last 2 s, for tanks too (**Shadow
-Strike** below). Bladestorm, which spins 6 s at run speed, waits
+casting one passes. Bladestorm, which spins 6 s at run speed, waits
 while any burrower is within 25 yd, or one not yet settled could reach its 8 yd in the 6 s at its run speed
 (CI 0:08.4: #133, 30.6 yd off at the cast, passed 3.5 yd from Mighty and took him): the guard reads only the cast, and in 2026-10-27 N Mighty's at
 0:14.5 outlived his pick, which moved to a burrower, the stand walked him spinning into side 1's
@@ -1269,14 +1271,12 @@ to four burrowers. First castable of kick, pummel, shield bash, counterspell, wi
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
 concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
 Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
-for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). **A casting burrower never swings**
-(its `UpdateAI` returns while `UNIT_STATE_CASTING`), **so the stop waits for the cast's last 2 s**, a
-cast of 2 s or less stopped at once (user call): the holder walks into reach meanwhile, a member whose
-own cast would still run then is passed over, and the [burrower guard](#how-the-bots-play-it) holds
-every bot's other kick or stun at that burrower until then. Stops at the start (window 87: a median
-0.11 s into 4 s casts) gave about 46 s of casting a pull back to swings. Kicks are off the GCD, the
-stuns on it, and a member on its GCD reads not ready (`CanCastSpell` checks strict), so the duty
-passes to a ready one.
+for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). A casting burrower never swings
+(its `UpdateAI` returns while `UNIT_STATE_CASTING`), so a stop at the cast's start (a median 0.13 s into
+4 s casts) gives that time back. Stops held to the cast's last 2 s (user call, tried one build, backed
+out) came a median 2.08 s in and saved nothing: the side tanks' burrowers landed 0.347-0.373 hits a
+contact second before phase 3 (0.340-0.375 without) and burrower melee killed 21.3 a pull (21.0), while 145
+of 1,306 4 s casts went unstopped (50 of 1,325), 0.88 strikes landed a pull (0.59) and 0.71 killed (0.52).
 
 **Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
 blocks the class `shockwave` and `shockwave on snare target`); B's warrior cast 39 of its 41 on a
@@ -1449,12 +1449,19 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   Mark of the Wild from caster form and shifts back 0.2-1.5 s after the next wave spawns, its rage refilling
   from the first hit (2026-11-25, 8 test pulls: 100 Rejuvenations, one burrower hit out of form).
 - **Mana before phase 3** (user call, 2026-11-01): Holylight came in at 46-62% and was at 6-23% 45 s
-  later, Elemena 55% to 3-11%, the class Divine Plea firing twice in 7 min. At `ACTION_MEDIUM_HEAL + 6`,
-  heroic, unmarked: `anubarak divine plea` for a healer paladin bot under 80% mana, not in `Swarm`, no
+  later, Elemena 55% to 3-11%, the class Divine Plea firing twice in 7 min. **Mana**, heroic, unmarked:
+  `anubarak divine plea` for a healer paladin bot under 80% mana, not in `Swarm`, no
   tank or carrier under 50% (it halves healing 15 s); `anubarak innervate healer` (every phase) for a
   druid bot but a tank, Innervate ready, on the healer in reach and sight with the least mana but
-  itself, under 50% and under its own, from caster form (BO 5:22.4: the bot bear main tank dropped
-  Dire Bear Form for it, took 57.6k and died 5 s later). `anubarak self innervate guard` blocks the
+  itself, at 70% or less and under its own, from caster form unless in Tree or Moonkin Form, which allow it
+  (BO 5:22.4: the bot bear main tank dropped
+  Dire Bear Form for it, took 57.6k and died 5 s later). It must outrank the class `cat form` (28): below it
+  a cat shifted back before every cast, window 89's two cat druids trying 60 times a phase 3 minute with
+  none cast, 11 Cat Form casts a minute, in cat 70% of it and 11-16% under their phase 1 damage. A healer
+  priest's Shadowfiend and shaman's Mana Tide go at 70% mana or less in every phase
+  (`anubarak shadowfiend due`, `anubarak mana tide due`): their 5 min cooldowns allow a second in phase 3 only if the
+  first goes by about 2:00, and the class lines (50% and 40%) put it at a median 3:19 and 5:35.
+  `anubarak self innervate guard` blocks the
   class `innervate` for a druid tank always, else while another healer has less mana: it blocks the
   class `innervate on healer` too, which casts under that name. **Warlocks and mages top up**
   (`anubarak mana top up`, every difficulty, user call 2026-11-04): from his 40% until `Swarm`, a
@@ -1521,6 +1528,23 @@ personal burst is unrestricted.
 
 ## Known gaps
 
+- **Phase 3's limit is tank survival, then healer mana, not damage** (151 pulls, windows 87 and 89, 11
+  kills). Kills and wipes deal the same 168k/s from its start to the first tank death; waves need 67k/s of
+  it and the swarm gives him 52-54k/s, so he takes about 200 s (kills 157-236 s). The first tank dies a
+  median 169 s in in kills, 102 in wipes: under the first wave to land in it in 28% of pulls, the second
+  68%, the third 71%, a median 23-26 s after the landing with both of its burrowers alive, its first wave
+  dying in 37 s in kills against 47, the second in 43 against over 60. Side 1's tank (blood DK, B's warrior)
+  died first in 51 of window 89's 72, the main tank in 17, side 0's paladin in 4: its burrowers
+  hit it for 2.7-3.0k/s against 4.0-4.7k/s, 70% of it at 7+ Expose Weakness, and the swarm takes 6-9k/s more
+  from every tank, more than his melee does. The five healers start it at 63% mana and stand at 33% 60 s in, 21% at 90 s, 10% at 120 s,
+  kills and wipes alike, their heals on tanks with the overheal falling 45k/s (+20 s), 31k/s (+80-120 s), 24k/s
+  (+120 s). Not it: melee on the Berserk pace (`berserk`: the second wave kills a tank in 67% of pulls under
+  5% of their time, 72% at 30% or more), Heroism (+15 s in both), the raid's health (24 against 27%), deaths
+  before phase 3 (none in both).
+- Hymn of Hope went out in 33 of 151 pulls: the class wants the caster under 40% mana and nobody at critical
+  health, which phase 3 never gives. Its three targets are the raid's lowest, before phase 3 casters, not
+  healers. Warlocks (the swarm holds them under the Life Tap line) and mages run dry and wand from about
+  +85 s of phase 3, 3-15 and 2-11 wands a pull.
 - A side tank under the push's wave can die at the phase 3 edge before any phase 3 rule acts (CB
   Felesta +4.3 s, saves spent on wave 5).
 - Phase 3's next wave lands on the push's wave (`--p3open`): the wave timer runs on from phase 1, so the
@@ -2110,8 +2134,9 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   - a healing table per phase on Warcraft Logs' rules (effective plus absorbs to the shield's caster,
     overheal over gross, HPS, share; pets and totems to their owner); the trace has no heals onto pets
     and no swarm heal on him.
-  - each healer's mana at phase 3's start and 30 s in, and its Divine Plea, Innervate (with target) and
-    Hymn of Hope casts by phase.
+  - each healer's mana at phase 3's start and 30 s in, its Divine Plea, Innervate (with target), Hymn of
+    Hope, Shadowfiend and Mana Tide casts by phase, and the druids' `anubarak innervate healer` acts that
+    cast it and that didn't.
   - per warlock and mage bot its mana at phase 3's start and 30 s in, and its Life Taps and Evocations
     from his 40%.
 - `--swarm`:
@@ -2146,6 +2171,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
     read off the casts (a creature aura, never recorded: 20 s each, cut at that paladin's next
     judgement), each paladin's judgements, `judge` rows, and each shaman's water totem at phase 3's start
     and 10 s in.
+- `--race`: phase 3 up to its first tank death: his loss and the swarm's healing; per 20 s the living
+  healers' mean mana and casts a minute, their heals on tanks (with the overheal) and the rest, the swarm
+  and other damage on tanks, the tanks' health and the damage by role; the tanks' Demoralizing Shouts and
+  Roars before phase 3 and in it.
 - `--p3open`: phase 3's opener against the next wave's landing: the burrowers left from phase 1 with
   their health then and their deaths, those alive at the landing, the DPS bots' `dps` seconds per value
   until the last died or the landing, each side tank taunt onto a burrower while holding two with the

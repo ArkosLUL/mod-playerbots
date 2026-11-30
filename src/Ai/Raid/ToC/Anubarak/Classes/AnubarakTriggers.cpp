@@ -169,6 +169,12 @@ bool AnubarakDivinePleaTrigger::IsActive() { return AnubarakDivinePleaDue(botAI)
 
 bool AnubarakInnervateHealerTrigger::IsActive() { return AnubarakInnervateHealerDue(botAI); }
 
+bool AnubarakShadowfiendDueTrigger::IsActive() { return AnubarakShadowfiendDue(botAI); }
+
+bool AnubarakManaTideDueTrigger::IsActive() { return AnubarakManaTideDue(botAI); }
+
+bool AnubarakDemoralizeDueTrigger::IsActive() { return GetAnubarakDemoralizeTarget(botAI) != nullptr; }
+
 bool AnubarakScarabKiteTrigger::IsActive()
 {
     Position step;

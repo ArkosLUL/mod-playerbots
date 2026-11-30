@@ -39,6 +39,8 @@ bool AnubarakDivinePleaDue(PlayerbotAI* botAI);
 Player* GetAnubarakInnervateTarget(PlayerbotAI* botAI);
 bool AnubarakInnervateHealerDue(PlayerbotAI* botAI);
 bool AnubarakSelfInnervateHeld(PlayerbotAI* botAI);
+bool AnubarakShadowfiendDue(PlayerbotAI* botAI);
+bool AnubarakManaTideDue(PlayerbotAI* botAI);
 bool AnubarakSwarmShieldsTank(Player* bot, Player* target);
 
 struct AnubarakTankRescue

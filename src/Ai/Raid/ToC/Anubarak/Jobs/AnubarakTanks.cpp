@@ -848,4 +848,30 @@ bool AnubarakMainTankHoldsBoss(PlayerbotAI* botAI, Player* bot)
 {
     return AnubarakEngaged(botAI) && IsAnubarakPickupTank(bot) && IsAnubarakSurfaced(GetAnubarakPhase(botAI));
 }
+
+Creature* GetAnubarakDemoralizeTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || bot->getClass() != CLASS_WARRIOR || !bot->IsAlive() || !IsAnubarakTankPlayer(bot) ||
+        !AnubarakEngaged(botAI) || bot->HasAura(SPELL_MARK))
+        return nullptr;
+
+    AnubarakState const* state = StateOf(botAI);
+    uint32 const spell = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "demoralizing shout")->Get();
+    if (!state || !ReadyInstant(bot, spell))
+        return nullptr;
+
+    auto const due = [bot](Creature* creature)
+    {
+        return creature && creature->GetVictim() == bot && !creature->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) &&
+               bot->IsWithinMeleeRange(creature) &&
+               creature->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_ATTACK_POWER) >= 0;
+    };
+    for (Creature* burrower : ResolveAlive(bot, state->burrowers))
+        if (due(burrower))
+            return burrower;
+
+    Creature* boss = GetAnubarak(bot);
+    return due(boss) ? boss : nullptr;
+}
 }

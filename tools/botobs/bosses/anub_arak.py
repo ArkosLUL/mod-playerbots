@@ -179,6 +179,12 @@
                                      died or the landing, each side tank taunt onto a burrower while holding
                                      two with the other side tank alive, the player it was on and the tank
                                      dead within 20 s, and the first side tank death against the landing
+    anub_arak.py <file> --race       phase 3 up to its first tank death, else its end: his loss and what the
+                                     swarm gave him, and per 20 s the living healers' mean mana and casts a
+                                     minute (no wands), their heals on the tanks with the overheal and on the
+                                     rest, the swarm and the other damage on the tanks, the tanks' mean health
+                                     at the step's start and the damage by role; the tanks' Demoralizing Shouts
+                                     and Roars before phase 3 and in it
     anub_arak.py <file> --p3waves    heroic, per phase 3 burrower wave: its landing, his health then and its
                                      life; over that life the DPS bots' samples by role on him and on it; per
                                      side the samples its side tank held a burrower with the side's focus
@@ -203,8 +209,9 @@
                                      shield's caster, overheal as a share of that plus overheal, HPS over the
                                      phase and the share of the raid's, and the sources with no owner in the
                                      trace; per healer its mana at phase 3's start and 30 s in, and per player
-                                     its Divine Plea, Innervate with its target and Hymn of Hope casts with
-                                     their phase; per warlock and mage bot its mana the same way and its Life
+                                     its Divine Plea, Innervate with its target, Hymn of Hope, Shadowfiend and
+                                     Mana Tide Totem casts with their phase, and a druid's Innervate acts that
+                                     cast it and that didn't; per warlock and mage bot its mana the same way and its Life
                                      Taps and Evocations from his 40% to phase 3
     anub_arak.py <file> --tanks      Expose Weakness peak per burrower wave per side tank; per side tank before
                                      phase 3 its burrower contact by it standing or walking and the burrower in
@@ -787,8 +794,13 @@ AREA_TAUNTS = (5209, 1161)
 # the main tank's area casts this far before a burrower's first Expose Weakness on him
 EXPOSE_LEAD_MS = 5000
 HEALER_ENGINE = "raid healer engine"
-MANA_COOLDOWNS = {54428: "Divine Plea", 29166: "Innervate", 64901: "Hymn of Hope"}
+MANA_COOLDOWNS = {54428: "Divine Plea", 29166: "Innervate", 64901: "Hymn of Hope", 34433: "Shadowfiend",
+                  16190: "Mana Tide Totem"}
 SPELL_INNERVATE = 29166
+INNERVATE_ACTION = "anubarak innervate healer"
+ATTACK_POWER_SHOUTS = ("Demoralizing Shout", "Demoralizing Roar")
+# phase 3's race is read in steps this long
+RACE_STEP_MS = 20000
 # phase 3's mana is read at its start and again this far in
 SWARM_MANA_MS = 30000
 CLASS_SHAMAN = 7
@@ -8579,6 +8591,121 @@ def show_p3waves(trace: Trace) -> None:
               f" its first contact {hold or '-'}")
 
 
+# ---------------------------------------------------------------------------------------- phase 3 race
+
+def race_span(trace: Trace) -> tuple[int, int, dict | None] | None:
+    """Phase 3 from its start to its first tank death, else to its end, with that death's record."""
+    span = swarm_span(trace)
+    if span is None:
+        return None
+    first = next((rec for rec in combat_deaths(trace)
+                  if span[0] <= rec["t"] < span[1] and trace.role(rec.get("g")) == "tank"), None)
+    return span[0], first["t"] if first else span[1], first
+
+
+def race_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """The whole RACE_STEP_MS steps of `race_span`: at each step's start the living healers, their mean mana and the
+    tanks' mean health, and over it the healers' own casts a minute each (wands left out), the heals they and their
+    totems put on the tanks, effective and overheal, and on the rest, the swarm and the other damage on the tanks,
+    and the roster's damage by role."""
+    samples = samples or Samples(trace)
+    span = race_span(trace)
+    if span is None:
+        return []
+    start, stop, _ = span
+    roster = roster_guids(trace)
+    roles = {guid: trace.role(guid) for guid in roster}
+    healers = {guid for guid, role in roles.items() if role == "heal"}
+    out = []
+    for low in range(start, stop - RACE_STEP_MS + 1, RACE_STEP_MS):
+        high = low + RACE_STEP_MS
+        at = {guid: samples.recent(guid, low) for guid in roster}
+        alive = [guid for guid in healers if at[guid] is not None and at[guid][5] > 0]
+        dealt: collections.Counter = collections.Counter()
+        for guid in roster:
+            done = [row[11] for row in samples.between(guid, low, high) if len(row) > 11 and row[11]]
+            if len(done) > 1:
+                dealt[roles[guid]] += done[-1] - done[0]
+        tanks = [at[guid][5] for guid, role in roles.items() if role == "tank" and at[guid] is not None]
+        out.append({"t": low, "healers": len(alive),
+                    "mana": statistics.mean(at[guid][6] for guid in alive) if alive else None,
+                    "tank": statistics.mean(tanks) if tanks else None,
+                    "casts": 0, "heal_tank": 0, "over_tank": 0, "heal_rest": 0, "swarm": 0, "hit": 0, "dealt": dealt})
+
+    def step(when: int) -> dict | None:
+        index = (when - start) // RACE_STEP_MS
+        return out[index] if when >= start and index < len(out) else None
+
+    for rec in trace.of("cast"):
+        row = step(rec["t"])
+        if (row is not None and rec.get("s") in healers and not rec.get("tr")
+                and trace.spells.get(rec.get("sp")) != "Shoot"):
+            row["casts"] += 1
+    for rec in trace.of("heal"):
+        row, source = step(rec["t"]), rec.get("s")
+        if row is None or trace.owners.get(source, source) not in healers or rec.get("d") not in roles:
+            continue
+        over = rec.get("oh", 0)
+        if roles[rec["d"]] == "tank":
+            row["heal_tank"] += rec.get("a", 0) - over
+            row["over_tank"] += over
+        else:
+            row["heal_rest"] += rec.get("a", 0) - over
+    for rec in trace.of("dmg"):
+        row = step(rec["t"])
+        if row is not None and roles.get(rec.get("d")) == "tank":
+            row["swarm" if rec.get("sp") == SPELL_LEECHING_SWARM_DMG else "hit"] += rec.get("a", 0)
+    return out
+
+
+def attack_power_shouts(trace: Trace, swarm: int) -> dict[tuple[int, str], list[int]]:
+    """Per tank and spell, its ATTACK_POWER_SHOUTS casts before phase 3 and in it."""
+    out: dict[tuple[int, str], list[int]] = collections.defaultdict(lambda: [0, 0])
+    for rec in trace.of("cast"):
+        name = trace.spells.get(rec.get("sp"))
+        if name in ATTACK_POWER_SHOUTS and not rec.get("tr") and trace.role(rec.get("s")) == "tank":
+            out[(rec["s"], name)][rec["t"] >= swarm] += 1
+    return out
+
+
+def show_race(trace: Trace) -> None:
+    print("PHASE 3 RACE")
+    samples = Samples(trace)
+    span = race_span(trace)
+    if span is None:
+        print("  never reached")
+        return
+    start, stop, first = span
+    boss = boss_guid(trace)
+    roster = set(roster_guids(trace))
+    seconds = max(1, stop - start) / 1000
+    fed = sum(rec.get("a", 0) for rec in trace.of("dmg") if rec.get("sp") == SPELL_LEECHING_SWARM_DMG
+              and start <= rec["t"] < stop and rec.get("d") in roster)
+    at = (health(samples, boss, start), health(samples, boss, stop - 1))
+    lost = "-" if None in at else f"{at[0] - at[1]:.1f}% ({(at[0] - at[1]) / seconds:.3f}%/s)"
+    end = ("no tank died" if first is None
+           else f"first tank death {trace.name(first['g'])} +{(first['t'] - start) / 1000:.1f} s")
+    print(f"  from {clock(start)}, {end}; he lost {lost}, the swarm gave him {fed / seconds / 1000:.1f}k/s")
+    print(f"  per {RACE_STEP_MS // 1000} s up to it: living healers with their mean mana and casts a minute each, their"
+          " heals on tanks (overheal) and\n  the rest, the swarm and other damage on tanks, the tanks' mean health at"
+          " the step's start, damage by role, k/s:")
+    for row in race_rows(trace, samples):
+        def rate(value) -> str:
+            return f"{value / RACE_STEP_MS:.1f}"
+
+        mana = "-" if row["mana"] is None else f"{row['mana']:.0f}%"
+        casts = row["casts"] * 60000 / RACE_STEP_MS / row["healers"] if row["healers"] else 0.0
+        tank = "-" if row["tank"] is None else f"{row['tank']:.0f}%"
+        print(f"    +{(row['t'] - start) // 1000:3} s  {row['healers']} healers {mana} {casts:.0f}/min"
+              f"  heals {rate(row['heal_tank'])} ({rate(row['over_tank'])}) {rate(row['heal_rest'])}"
+              f"  taken {rate(row['swarm'])} {rate(row['hit'])}  tanks {tank}"
+              "  dealt " + " ".join(f"{role} {rate(row['dealt'][role])}" for role in ("melee", "ranged", "tank")))
+    shouts = attack_power_shouts(trace, start)
+    print("  tanks' attack power shouts before phase 3 and in it: " + (", ".join(
+        f"{trace.name(guid)} {name} {before} and {after}" for (guid, name), (before, after) in sorted(
+            shouts.items(), key=lambda item: trace.name(item[0][0]))) or "none"))
+
+
 # -------------------------------------------------------------------------------------------- healers
 
 def healer_guids(trace: Trace) -> list[int]:
@@ -8816,8 +8943,9 @@ def healer_reaches(trace: Trace, samples: Samples | None = None) -> list[dict]:
 
 def healer_mana(trace: Trace, samples: Samples | None = None) -> dict:
     """Per healer, its mana at phase 3's start and SWARM_MANA_MS in (`mana[guid]`, each None for one dead or
-    unsampled then, or a phase 3 over by then); and per roster member, healer or not, its Divine Plea, Innervate
-    and Hymn of Hope casts as `(t, spell, target, phase label)` (`casts[guid]`). `start` None with no phase 3."""
+    unsampled then, or a phase 3 over by then); and per roster member, healer or not, its MANA_COOLDOWNS casts as
+    `(t, spell, target, phase label)` (`casts[guid]`), and a druid's INNERVATE_ACTION acts that cast it and that
+    didn't (`tries[guid]`). `start` None with no phase 3."""
     samples = samples or Samples(trace)
     spans = phase_spans(trace)
     swarm = swarm_span(trace, spans)
@@ -8826,7 +8954,8 @@ def healer_mana(trace: Trace, samples: Samples | None = None) -> dict:
         row = samples.recent(guid, when)
         return row[6] if row is not None and len(row) > 6 and row[5] > 0 else None
 
-    out: dict = {"start": None if swarm is None else swarm[0], "mana": {}, "casts": collections.defaultdict(list)}
+    out: dict = {"start": None if swarm is None else swarm[0], "mana": {}, "casts": collections.defaultdict(list),
+                 "tries": collections.defaultdict(lambda: [0, 0])}
     if swarm is not None:
         later = swarm[0] + SWARM_MANA_MS
         out["mana"] = {guid: (mana(guid, swarm[0]), mana(guid, later) if later <= swarm[1] else None)
@@ -8835,6 +8964,9 @@ def healer_mana(trace: Trace, samples: Samples | None = None) -> dict:
     for rec in trace.of("cast"):
         if rec.get("sp") in MANA_COOLDOWNS and not rec.get("tr") and rec.get("s") in roster:
             out["casts"][rec["s"]].append((rec["t"], rec["sp"], rec.get("tgt") or 0, phase_at(spans, rec["t"])))
+    for rec in trace.of("act"):
+        if rec.get("a") == INNERVATE_ACTION:
+            out["tries"][rec.get("g")][rec.get("vd") != "OK"] += 1
     return out
 
 
@@ -8880,8 +9012,8 @@ def show_healer_mana(trace: Trace, samples: Samples) -> None:
         return "-" if value is None else f"{value:.0f}%"
 
     start = "no phase 3" if read["start"] is None else f"phase 3's start {clock(read['start'])}"
-    print(f"  mana at {start} and {SWARM_MANA_MS // 1000} s in, - dead or unsampled, and the Divine Plea, Innervate"
-          " and Hymn of Hope\n  casts with their phase:")
+    print(f"  mana at {start} and {SWARM_MANA_MS // 1000} s in, - dead or unsampled, and the "
+          + ", ".join(MANA_COOLDOWNS.values()) + "\n  casts with their phase:")
     healers = healer_guids(trace)
     others = sorted((guid for guid in read["casts"] if guid not in healers), key=trace.name)
     for guid in healers + others:
@@ -8889,6 +9021,9 @@ def show_healer_mana(trace: Trace, samples: Samples) -> None:
         level = "" if mana is None else f"{pct(mana[0])} > {pct(mana[1])}; "
         casts = ", ".join(mana_cast_text(trace, guid, cast) for cast in read["casts"].get(guid, [])) or "no cast"
         print(f"    {trace.name(guid)[:14]:14} {level}{casts}" + ("" if guid in healers else f"  ({trace.role(guid)})"))
+    print(f"  {INNERVATE_ACTION} acts, cast and not: " + (", ".join(
+        f"{trace.name(guid)} {done} and {failed}" for guid, (done, failed) in sorted(
+            read["tries"].items(), key=lambda item: trace.name(item[0]))) or "none"))
 
     casters = caster_mana(trace, samples)
     if not casters["topups"]:
@@ -11528,12 +11663,16 @@ SECTIONS = (
      " him and on it by role, each side's focus empty while its side tank held a burrower by why none was"
      " picked and up to the wave's first tank death, each side's first contact to its first pick, and the tank"
      " deaths to the next landing", show_p3waves),
+    ("race", "phase 3 up to its first tank death: his loss, the swarm's healing, and per 20 s the living healers'"
+     " mean mana and casts a minute, their heals on the tanks with the overheal and on the rest, the swarm and other"
+     " damage on the tanks, the tanks' health and the raid's damage by role", show_race),
     ("healers", "per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
      " follow acts, engine passes, anub.hstand, the walk behind the tank patches from anub.hbehind go to standing"
      " still, burrowers reaching a healer in phase 3 past no patch; side tanks and the main tank with no healer in"
      " reach, phase 3 side tanks with under 2 and the walks before; raid healer engine coverage; per phase healing done on Warcraft Logs' rules with pets and totems"
      " folded into their owner: effective healing plus absorbs, overheal share, HPS and share of the raid's; each"
-     " healer's mana at phase 3's start and 30 s in, Divine Plea, Innervate and Hymn of Hope casts per phase",
+     " healer's mana at phase 3's start and 30 s in, the mana cooldowns' casts per phase, the druids' Innervate acts"
+     " that cast it and that didn't",
      show_healers),
     ("tanks", "Expose Weakness per wave per side tank, burrower contact seconds and landed hits a second per"
      " side tank before phase 3, split by the tank standing or walking and the burrower in front or behind,"

@@ -2352,3 +2352,68 @@ p95 1.15 s, p99 2.4 s on 4 s casts, so a 2 s lead might let through about 1.4%
 more casts (8 of 564 4 s stops came over 2 s in, each a 40k hit on a random player).
 (b) Keep stopping at once. Recommended (a) with a 2 s lead, judged on
 `--strikes` landings and `--tanks` hits a contact second.
+
+## Round 31 (build after 4af23a6d6, window 87, changed)
+
+**Data.** `window87-anub-arak-25h-job1.md` (30 valid pulls, r30's code) and
+`window85-anub-arak-25h-job2.md` (r29's code) as the baseline. Over all 60,
+`strike_stops` with the stopper's last OK act, `tank_area_stuns`,
+`side_tank_contact` and `loose_side_rows`; per window 87 duty stop, the
+holder's own casts and GCD at the cast's 2 s mark; `--spike` on toc16, toc18.
+
+**Deaths (window 87).** Burrower melee 623, his melee 135, Penetrating Cold
+89, Leeching Swarm 26, Shadow Strike 17, Impale 13, Mandibles 13, Freezing
+Slash 7. Clean/kills A 0/0, B 0/0, C 1/3. Two wipes in the first submerge:
+toc16 and toc18, the side 1 DK marked (2:01, 1:54) and dead to the spike
+(2:17, 2:18), the raid under the burrowers after.
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9; Q19 keeps the loop;
+this round builds Q20 (a).
+
+**Verdict on r30 (window 85 > 87).** Paladin side tanks' Holy Wrath while he
+is up 2.8 > 8.5 a pull (A 3.3 > 8.2, B 2.4 > 9.0, C 2.7 > 8.4), on a strike
+75 > 19. Their burrowers' landed hits a contact second before phase 3: A
+0.382 > 0.395, B 0.392 > 0.354, C 0.374 > 0.387, but the DKs, unchanged,
+went 0.345 > 0.362 and 0.338 > 0.359 and B's warrior 0.382 > 0.345, so no
+paladin effect shows. Strikes landed 21 > 21, killed 17 > 17 (A 7 > 3, B 2 >
+8, C 8 > 6); area stops 305 > 254, stuns 24 > 54, kicks 376 > 340,
+unstopped 47 > 36. `--loose`: 365 > 358 s, hits on non-tanks 44 > 33, killed
+6 > 1. Works as built; kept.
+
+**Failure: Q20, stops at the cast's start.** `npc_nerubian_burrower::UpdateAI`
+returns while `UNIT_STATE_CASTING` (`boss_anubarak_trial.cpp:597`). In window
+87 the 488 stopped 4 s casts were stopped a median 0.11 s in, 480 of them over
+2 s before the end, the 99 stopped 8 s casts 0.14 s in. Of the 4 s stops 400
+(reader `--strikes` duty) came from `anubarak interrupt shadow strike`, which
+casts in the tick it is assigned
+(median 0 ms after its `interrupter` note, that note 0.12 s into the cast),
+and 88 from class actions (Mind Freeze, Wind Shear, Kick, Shadowfury over all
+cast times 56, 38, 19, 7) that `anubarak burrower guard` lets through on a
+casting burrower (`AnubarakMultipliers.cpp`, and a tank returns before that
+check). Holding each stop to the cast's last 2 s gives back about 46 s of
+casting a pull (P1 27, P3 19).
+
+**The late stop risk.** A bot runs no AI while its own cast is preparing
+(`PlayerbotAI.cpp:416`), and `CanCastSpell` checks strict, so a member on its
+GCD reads not ready (`Spell.cpp:5958`) and the per-tick duty moves on. At the
+2 s mark the window 87 holders would have been busy in their own cast or GCD a
+median 0.27 s (p90 1.36, max 1.77 s): kicks, off the GCD, 0 (p90 0.66 s
+casting), area stuns and stuns 0.84-1.05 s.
+
+**Change.** `AnubarakStrikeStopInMs` (`Jobs/AnubarakBurrowers.cpp`): a
+burrower's Shadow Strike cast left less 2 s, 0 at 2 s or less. `anubarak
+interrupt shadow strike` casts only at 0; its trigger fires then, or earlier
+to walk a kick or stun into reach. `ComputeStrikeDuties` passes over a member
+whose preparing cast runs past that moment (a Submerge's stop is due at once,
+so any running cast). `anubarak burrower guard` zeroes every bot's interrupt
+or stun at a burrower whose strike stop isn't due, tanks included. No shared
+code. Reader `--strikes`: per cast time the duty's stops and the others' (the
+stopper's last OK act within 0.4 s) with medians, early (over 2 s before the
+end) and close (under 0.5 s).
+
+**Next window should show.** 4 s stops a median 2.0-2.4 s in, early near 0
+(480 now; an area stun aimed at another unit is not held), duty and others
+alike; 8 s ones near 6 s; close few; landed strikes not
+over about 28 (21), killed near 17; the side tanks' burrower hits a contact
+second before phase 3 below 0.345-0.395; burrower melee under 20.8 a pull;
+`--subcasts` Submerge stops unchanged.

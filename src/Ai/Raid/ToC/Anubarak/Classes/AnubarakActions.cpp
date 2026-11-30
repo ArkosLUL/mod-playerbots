@@ -950,4 +950,17 @@ bool AnubarakInnervateHealerAction::Execute(Event /*event*/)
 
 bool AnubarakInnervateHealerAction::isUseful() { return AnubarakInnervateHealerDue(botAI); }
 
-std::vector<NextAction> AnubarakInnervateHealerAction::getPrerequisites() { return {NextAction("caster form")}; }
+std::vector<NextAction> AnubarakInnervateHealerAction::getPrerequisites()
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form == FORM_NONE || form == FORM_TREE || form == FORM_MOONKIN)
+        return {};
+
+    return {NextAction("caster form")};
+}
+
+bool AnubarakDemoralizeAction::Execute(Event /*event*/)
+{
+    Creature* target = GetAnubarakDemoralizeTarget(botAI);
+    return target && botAI->CastSpell("demoralizing shout", target);
+}

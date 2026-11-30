@@ -507,7 +507,8 @@ static char const* const COLD_RESCUE_HEALS[] = {"flash of light", "flash heal", 
 
 constexpr float ANUBARAK_PLEA_MANA_PCT = 80.0f;
 constexpr float ANUBARAK_PLEA_SAFE_PCT = 50.0f;
-constexpr float ANUBARAK_INNERVATE_MANA_PCT = 50.0f;
+constexpr float ANUBARAK_INNERVATE_MANA_PCT = 70.0f;
+constexpr float ANUBARAK_MANA_RETURN_PCT = 70.0f;
 
 static bool AnubarakManaWindow(PlayerbotAI* botAI)
 {
@@ -515,6 +516,7 @@ static bool AnubarakManaWindow(PlayerbotAI* botAI)
     return bot && AnubarakHeroic(bot) && AnubarakEngaged(botAI) && !bot->HasAura(SPELL_MARK);
 }
 
+constexpr uint32 SPELL_SHADOWFIEND = 34433;
 constexpr uint32 SPELL_PAIN_SUPPRESSION = 33206;
 constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 constexpr char const* TANK_RESCUES[] = {"lay on hands", "pain suppression", "guardian spirit"};
@@ -1072,6 +1074,20 @@ bool AnubarakSelfInnervateHeld(PlayerbotAI* botAI)
     Unit* low = botAI->GetAiObjectContext()->GetValue<Unit*>("healer low mana")->Get();
     return low && low->GetPowerPct(POWER_MANA) < botAI->GetBot()->GetPowerPct(POWER_MANA);
 }
+
+static bool ManaReturnDue(PlayerbotAI* botAI, uint32 spellId)
+{
+    if (!AnubarakManaWindow(botAI))
+        return false;
+
+    Player* bot = botAI->GetBot();
+    return PlayerbotAI::IsHeal(bot) && bot->GetPowerPct(POWER_MANA) <= ANUBARAK_MANA_RETURN_PCT &&
+           ReadyInstant(bot, spellId);
+}
+
+bool AnubarakShadowfiendDue(PlayerbotAI* botAI) { return ManaReturnDue(botAI, SPELL_SHADOWFIEND); }
+
+bool AnubarakManaTideDue(PlayerbotAI* botAI) { return ManaReturnDue(botAI, SPELL_MANA_TIDE_FIRST_RANK); }
 
 bool AnubarakSwarmHealWasted(Player* target)
 {
