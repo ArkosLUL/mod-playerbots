@@ -9,6 +9,7 @@
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
+#include "ThorimHands.h"
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimPets.h"
@@ -130,6 +131,12 @@ bool ThorimLateHoldExternalTrigger::IsActive()
 {
     char const* spell = nullptr;
     return ThorimLateHoldExternalTarget(botAI, bot, spell) != nullptr;
+}
+
+bool ThorimHandTrigger::IsActive()
+{
+    uint32 spellId = 0;
+    return ThorimHandTarget(botAI, bot, spellId) != nullptr;
 }
 
 bool ThorimSifBlizzardTrigger::IsActive() { return IsThorimSifBlizzardDue(botAI, bot); }

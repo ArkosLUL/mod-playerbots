@@ -160,6 +160,11 @@ struct ThorimEncounterState
     uint8 holdExternal = 0;
     uint32 holdExternalDone = 0;
 
+    RaidObs::ObsValue<ObjectGuid> handCaster{"thorim.hand"};
+    RaidObs::ObsValue<ObjectGuid> handReserve{"thorim.handreserve"};
+    uint32 handDone = 0;
+    uint32 handScanMs = 0;
+
     RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};
 
     Position sifSpot;
@@ -230,6 +235,7 @@ void ThorimNotePetUnreachRecall(Player* bot, Unit* mob);
 void ThorimNoteSlowDispel(Player* healer, Player* walker);
 void ThorimNoteLateHoldOpened(Player* tank);
 void ThorimNoteLateHoldExternal(Player* healer);
+void ThorimNoteHandGiven(Player* paladin);
 
 bool ThorimFollowMasterStripped(Player const* bot);
 bool ThorimFollowMasterRestoreDue(Player* bot);

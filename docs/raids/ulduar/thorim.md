@@ -1120,14 +1120,33 @@ nothing spent before +126 s it killed 16 of 46 bears, 6 of 18 DKs, 2 of 12 warri
   holds from +106 to +186 s instead of two each the first ones: a saving paladin gets none. Under 40% it
   goes at once, covered or not, but Lay on Hands, a heal the size of the paladin's health, only under 20%;
   Forbearance blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own
-  cooldown is [called](#known-gaps).
+  cooldown is [called](#known-gaps). Hand of Sacrifice is passed over while another runs or is on its way.
+- **A Hand of Sacrifice on top** (the user's call; `thorim hand of sacrifice action`): a bear, death knight or
+  warrior in a late hold with none of its own (`ThorimHoldBare`: the external's test, without the 2 s) takes
+  one a hold from a bot paladin that doesn't heal (`thorim.hand`), as soon as it holds him. It moves 30% of
+  every hit for 12 s or until the caster's maximum health has moved; under Divine Shield that share counts
+  but hurts nobody (`Unit::CalcAbsorbResist`), and an immune player is suppressed on his threat list, so the
+  shield can't pull him. First a damage dealer, which casts Divine Shield, then the Hand; with none able, a
+  waiting tank at 60%+ with the next strike 12 s or more off, on itself: a late one would leave it too low
+  for the swap. Not once he is Berserk, on a holder struck under 2 s ago, or with Divine Sacrifice (64205) on
+  it, which refuses the Hand; no shield with a strike due within 2 s.
+  - **One at a time:** a second caster's replaces the first (`Aura::CanStackWith`), so it waits for a running
+    one, and `thorim hand party hold` keeps every paladin's `hand of sacrifice on party` off meanwhile.
+  - **Avenging Wrath's 30 s marker (61987) locks Divine Shield**, and damage dealers' second one (+120-140 s)
+    covered the +146 s hold: in window 93's 60 bare holds one could shield in 31, but for the marker in 56. So
+    with two tanks up, from 5 stacks, once a tank but a paladin has none ready, one damage dealer with both
+    ready (`thorim.handreserve`: unmarked first) is kept off it (`thorim hand wrath hold`) and off the class
+    Hand until he has cast.
+  - The row sits at `ACTION_EMERGENCY + 4`: `divine shield low health` heals a shielded paladin under 80% at 89.
+  - Replaying the 38 of those 60 holds that killed the holder with the bear's opening above, a damage
+    dealer's Hand 2.5 s in left 26 alive where they died, none 15; at 1 s, 29.
 - **The hold-back**: while two tanks live in phase 2, `thorim late hold cooldown hold` (Tank: those six,
   Frenzied Regeneration, Divine Shield), from 5 stacks `thorim late hold barkskin hold` (a 1 min cooldown,
   back by +146 s) and `thorim late hold external hold` (Heal: `pain suppression`, `pain suppression on
   party`, `guardian spirit on party`, `hand of sacrifice on party`, `lay on hands`, `lay on hands on party`)
   keep the class nodes off them; phase 1 spent the six 3 times in 64 pulls. It costs
   non-tank saves: window 86 spent 67 of the four on non-tanks before +120 s in 64 pulls. With one tank left
-  no swap is ahead, and the class triggers spend them again. Other roles' Hands and Lay on Hands stay free.
+  no swap is ahead, and the class triggers spend them again. Other roles' Lay on Hands stay free.
 - **No Divine Shield**: he leaves an immune victim for the other tank, struck up to 15 s before, flips
   between the two while the shield lasts, each flip opening a late hold, and Forbearance costs the paladin
   its Divine Protection. Its class `critical health` cast it while holding him in 9 of window 93's 40 paladin
@@ -1847,7 +1866,8 @@ held for crossing the lit cone), `thorim.ringchainwait` (a ring walk or step hel
 first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it freed),
 `thorim.swaphold` (a strike swap held for the taker's health), `thorim.holdcd` (a late taker's opening
 pick), `thorim.external` (the healer elected for a late hold's external), `thorim.holdextended` (a late
-hold begun by a missed strike), `raid.guardiantaunt` (a guardian's taunt autocast toggled),
+hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
+`thorim.handreserve` (the one kept off Avenging Wrath for it), `raid.guardiantaunt` (a guardian's taunt autocast toggled),
 `thorim.petunreach` (the mob a pet was recalled off), `thorim.giantunreach` (whom the Rune Giant's
 cannot-reach flag names), `thorim.smashbreak` (a corridor cast broken for a Runic Smash dodge),
 `thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a
@@ -1967,7 +1987,7 @@ trace without one, so the per-orb sections count a cone that hit nobody:
   strike a living holder stood past without its debuff (20 s on from a landed one, 1 s late): the holder's
   health, its first of the six cooldowns from 0.5 s before to 5 s after (`its own saved` for a paladin under
   10), else its Barkskin and Frenzied Regeneration there, the first of the four externals on it in that hold
-  and its health then (else the `thorim.external` healer elected then), its lowest health, its death in the
+  (a Hand from a healer only) and its health then (else the `thorim.external` healer elected then), its lowest health, its death in the
   hold; each holder dead in an earlier hold, and what it and the healers had spent in phase 2; then totals,
   the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the
   `thorim.holdextended` notes, and the
@@ -1976,6 +1996,12 @@ trace without one, so the per-orb sections count a cone that hit nobody:
   probes.
 - `--holds`: every phase 2 hold, cut as in `--lateholds`: stacks, length, Thorim's landed swings, the holder's
   intake, absorbs and healing a second, lowest health, its first dip under 40%, its cover and its death.
+- `--hands`: each late hold of a tank but a paladin with none of the six in its opening: the Hand of Sacrifice
+  a paladin that doesn't heal put on it (its role and health, the Divine Shield in the 6 s before) or the
+  `thorim.hand` paladin, and whether the holder died; then, to the first tank death, holders dead with one and
+  without, how long it took, casters dead within 13 s, Divine Shields by a damage dealer with no Hand within
+  6 s, these paladins' other Hands from 6 stacks, the first `thorim.handreserve`, the Avenging Wraths damage
+  dealers cast from 5 stacks and the `thorim hand wrath hold` vetoes.
 - `--flips`: from +15 s to the first tank death, each change of his victim from one tank to another without
   the taker's taunt (1.5 s before to 0.3 s after): under the Divine Shield of the one left or on threat, how
   long since the taker was struck, how long it held; then totals and the tanks' Divine Shields (on him).

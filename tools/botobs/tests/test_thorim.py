@@ -1653,6 +1653,58 @@ class Holds(unittest.TestCase):
         self.assertIn("phase 2 never started", printed(thorim.show_holds, load(records)))
 
 
+def hand_pull(hand: bool = True, shield: bool = True, probe: bool = True, holder_dies: bool = False) -> list[dict]:
+    records = [rec for rec in late_hold_pull(holder_dies=holder_dies) if rec.get("sp") != 498]
+    roster = next(rec for rec in records if rec.get("e") == "hdr")["roster"]
+    roster[1]["c"] = 11
+    roster[2]["c"] = 2
+    if shield:
+        records.append({"t": 21000, "e": "cast", "s": MELEE, "sp": 642, "tgt": MELEE})
+    if hand:
+        records.append({"t": 22600, "e": "cast", "s": MELEE, "sp": 6940, "tgt": TANK_B})
+    if probe:
+        records += [{"t": 15000, "e": "note", "g": TANK_A, "k": "thorim.handreserve", "txt": str(MELEE)},
+                    {"t": 15500, "e": "veto", "g": MELEE, "m": "thorim hand wrath hold", "a": "avenging wrath"},
+                    {"t": 20200, "e": "note", "g": TANK_A, "k": "thorim.hand", "txt": str(MELEE)}]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Hands(unittest.TestCase):
+    def test_a_shielded_hand(self):
+        text = printed(thorim.show_hands, load(hand_pull()))
+        self.assertIn("Bulwark (druid) at 90%, 8 stacks: Hand of Sacrifice from Cleaver (shielded damage dealer) at ", text)
+        self.assertIn(" +2.6 s, shielded -1.6 s, the holder at 90%; held 20.0 s, lowest 90%", text)
+        self.assertIn("bare holds 1; a Hand 1 (shielded damage dealer 1, unshielded damage dealer 0, waiting tank 0), "
+                      "p50 +2.6 s, holder dead 0; none 0, holder dead 0", text)
+        self.assertIn("casters dead within 13 s 1; Divine Shields by a damage dealer 1, with no Hand within 6 s 0; other "
+                      "Hands by these paladins from 6 stacks 0", text)
+        self.assertIn("kept off Avenging Wrath first: Cleaver from +14.0 s; Avenging Wraths by a damage dealer from 5 "
+                      "stacks 0; `thorim hand wrath hold` veto rows 1", text)
+
+    def test_an_unshielded_hand_is_no_external(self):
+        records = [rec for rec in hand_pull(shield=False) if rec.get("sp") != 33206]
+        self.assertIn("unshielded damage dealer 1", printed(thorim.show_hands, load(records)))
+        self.assertIn("an external 0, neither 1", printed(thorim.show_lateholds, load(records)))
+        self.assertIn("; Hand of Sacrifice from a melee\n", printed(thorim.show_holds, load(records)))
+
+    def test_no_hand(self):
+        text = printed(thorim.show_hands, load(hand_pull(hand=False, holder_dies=True)))
+        self.assertIn("8 stacks: no Hand (Cleaver elected); dead +16.0 s", text)
+        self.assertIn("bare holds 1; a Hand 0 (shielded damage dealer 0, unshielded damage dealer 0, waiting tank 0), "
+                      "p50 -, holder dead 0; none 1, holder dead 1", text)
+        self.assertIn("Divine Shields by a damage dealer 1, with no Hand within 6 s 1", text)
+        self.assertIn("8 stacks: no Hand; held", printed(thorim.show_hands, load(hand_pull(hand=False, probe=False))))
+
+    def test_a_tank_with_its_own_or_a_paladin_is_not_bare(self):
+        records = hand_pull() + [{"t": 20300, "e": "cast", "s": TANK_B, "sp": 61336, "tgt": TANK_B}]
+        self.assertIn("bare holds 0", printed(thorim.show_hands, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+        self.assertIn("bare holds 0", printed(thorim.show_hands, load(late_hold_pull())))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in hand_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_hands, load(records)))
+
+
 def flip_pull(shield: bool = False) -> list[dict]:
     records = pull()
     records.append({"t": 19500, "e": "aura", "d": TANK_B, "s": THORIM, "sp": 62130, "r": 0, "st": 1, "dur": 15000,

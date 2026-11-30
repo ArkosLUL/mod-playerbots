@@ -20,6 +20,7 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "ThorimHands.h"
 #include "ThorimHealing.h"
 #include "ThorimState.h"
 #include "Timer.h"
@@ -61,13 +62,14 @@ struct ThorimHoldExternal
     uint8 playerClass;
     char const* name;
     bool lowOnly;
+    bool hand;
 };
 
 constexpr ThorimHoldExternal HOLD_EXTERNALS[] = {
-    {CLASS_PRIEST, "pain suppression", false},
-    {CLASS_PRIEST, "guardian spirit", false},
-    {CLASS_PALADIN, "hand of sacrifice", false},
-    {CLASS_PALADIN, "lay on hands", true},
+    {CLASS_PRIEST, "pain suppression", false, false},
+    {CLASS_PRIEST, "guardian spirit", false, false},
+    {CLASS_PALADIN, "hand of sacrifice", false, true},
+    {CLASS_PALADIN, "lay on hands", true, false},
 };
 
 constexpr char const* HOLD_EXTERNAL_NODES[] = {"pain suppression",         "pain suppression on party",
@@ -173,6 +175,9 @@ void ElectHoldExternal(ThorimEncounterState& state, Player* bot, Group* group)
     uint32 const instanceId = bot->GetInstanceId();
     for (size_t index = 0; index < std::size(HOLD_EXTERNALS); ++index)
     {
+        if (HOLD_EXTERNALS[index].hand && ThorimHandOnHolder(state, holder))
+            continue;
+
         ObjectGuid const kept = index == state.holdExternal ? state.holdExternalCaster.Get() : ObjectGuid::Empty;
         Player* best = nullptr;
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -202,13 +207,9 @@ bool ExternalDue(ThorimEncounterState const& state, Player* holder, ThorimHoldEx
         (external.lowOnly ? ULDUAR_THORIM_LATE_HOLD_LAY_ON_HANDS_PCT : ULDUAR_THORIM_LATE_HOLD_EXTERNAL_LOW_PCT))
         return true;
 
-    uint32 const heldMs = GetMSTimeDiffToNow(state.holdSinceMs);
-    if (external.lowOnly || heldMs < ULDUAR_THORIM_LATE_HOLD_EXTERNAL_GRACE_MS || state.holdCovered ||
-        HoldCooldownRunning(holder))
-        return false;
-
-    return !ThorimLateHoldOpenerFor(holder) ||
-           (OpensHold(state, holder) && heldMs > ULDUAR_THORIM_LATE_HOLD_OPEN_MS);
+    return !external.lowOnly &&
+           GetMSTimeDiffToNow(state.holdSinceMs) >= ULDUAR_THORIM_LATE_HOLD_EXTERNAL_GRACE_MS &&
+           ThorimHoldBare(state, holder);
 }
 
 int32 ManaCost(Player* caster, uint32 spellId)
@@ -433,6 +434,16 @@ uint32 ThorimLateHoldOpenStacks(Player const* tank)
                                              : ULDUAR_THORIM_LATE_HOLD_STACKS;
 }
 
+bool ThorimHoldBare(ThorimEncounterState const& state, Player* holder)
+{
+    if (state.holdCovered || HoldCooldownRunning(holder))
+        return false;
+
+    return !ThorimLateHoldOpenerFor(holder) ||
+           (OpensHold(state, holder) &&
+            GetMSTimeDiffToNow(state.holdSinceMs) > ULDUAR_THORIM_LATE_HOLD_OPEN_MS);
+}
+
 Player* ThorimLateHoldExternalTarget(PlayerbotAI* botAI, Player* bot, char const*& spell)
 {
     spell = nullptr;
@@ -445,7 +456,7 @@ Player* ThorimLateHoldExternalTarget(PlayerbotAI* botAI, Player* bot, char const
     ThorimHoldExternal const& external = HOLD_EXTERNALS[state->holdExternal];
     uint32 const spellId = ExternalSpellId(botAI, external);
     if (!holder || !holder->IsAlive() || !spellId || !ExternalDue(*state, holder, external) ||
-        !botAI->CanCastSpell(spellId, holder))
+        (external.hand && ThorimHandOnHolder(*state, holder)) || !botAI->CanCastSpell(spellId, holder))
         return nullptr;
 
     spell = external.name;

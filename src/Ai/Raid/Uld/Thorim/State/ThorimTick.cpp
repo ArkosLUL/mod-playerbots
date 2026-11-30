@@ -15,6 +15,7 @@
 #include "ThorimFrostAura.h"
 #include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
+#include "ThorimHands.h"
 #include "ThorimHealing.h"
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
@@ -85,6 +86,7 @@ void TickThorim(PlayerbotAI* botAI)
 
     ThorimTickBarrierBail(state, botAI, bot);
     ThorimTickLateHolds(state, botAI);
+    ThorimTickHands(state, botAI);
     ThorimTickHumanTankCalls(state, botAI);
     ThorimTickAnchorTank(state, botAI);
     ThorimTickUnbalancingStrike(state, botAI);
