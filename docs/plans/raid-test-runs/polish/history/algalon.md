@@ -2924,3 +2924,68 @@ a healer another heal already lifts).
 
 **Not picked.** `raidhp` itself: the hold waits for the same bots, but Q15 covers only the 6 s before a death. Raid
 healer mana (a lead now). Barrage, melee bursts, Berserk and the stuck star families (State).
+
+## Round 44 (2026-11-30, window 90: build fea718ac9 (r42); asks Q16)
+
+**Data.** `window90-algalon-25n-job3.md` and `-job9.md` (59 of 60 valid, two pulls a pool but uld11) against window 88
+(30, r41) and window 83 (67): per pull the reader's deaths, segments, star rows, `--pairhole`, `--stars`,
+`--handoffs`, `--topoff`; raw focus and window rows for opened and dropped kills, snapshots for star team time and
+his health; `--berserk` (new) on all 156.
+
+**Stop rules.** Not polished: kills A 13 of 20, B 11 of 19, C 10 of 20. Big Bang 2's under-stars, Berserk and
+drained-raid kills stuck (State).
+
+**Is the drop round 42's?** Mostly noise. 22 of 30 (w88) against 34 of 59 is p 0.17 (A 0.68, B 0.69, C 0.44), the two
+jobs 18 of 30 and 16 of 29, and w83, before r41, had 40 of 67 (p 0.86): w90 sits on w83, w88 was the high draw. Wipes
+before Berserk 1 of 30, 9 of 59, w83 12 of 67 (w88 against w83 p 0.06). No other cause: by commit time the builds
+share DC, core and rosters, only r42 changed Algalon's code, load p95 324 ms. Big Bang 2's plan is the same (2.4
+under-stars a pull, `late` 0.43 and 0.45, in band 1.8 and 1.5, the five's bulk +3.5 and +3.25 %/s). r42's own cost is
+the 3 slipped pulls below, 3 of the ~9 kills between w88's rate and w90's; they can't explain the rest.
+
+**Verdict on round 42, by its mechanic (leftovers):**
+
+| | w88 | w90 | w90 A | B | C |
+|---|---|---|---|---|---|
+| leftovers | 29 | 59 | 19 | 19 | 21 |
+| dead to it + within 5 s | 10 + 3 | 13 + 4 | 5 + 1 | 3 + 1 | 5 + 2 |
+| lead on the cast, median | 36.0 s | 31.0 s | 31.0 | 32.0 | 30.5 |
+| dead inside the last 14 s | 1 | 6 | 2 | 0 | 4 |
+| opened and dropped | 1 | 7 | 0 | 1 | 6 |
+
+Held in A and B, flat in C (0.30 to 0.33 each). Without the late and second ones, 52 leftovers killed ~5. Under the line at the
+hit 2.6 to 2.4: the wait bought 5 s, not a raid above it.
+
+**Picked: the leftover lost at its last slot** (r42's bug). uld15 (`603_243`, `603_126`) and uld21 (`603_268`), all
+C, all wipes. With the handler 7-10 yd from the star (the 9 yd rule shuts the kill) the wait ran to the last slot,
+opened at 2:52.6-2:52.9 at 26-30%, 7.6 s before the cast − 22 meteor's blackout, and was dropped 0.5 s later: the
+forecast finish (`FinishBand`, a fixed 2 s start, then 5.5 %/s) slides a second a second until the team's hits are
+measured, so it reached the blackout, and the drain death at cast − 3 read clear (`StarWindow`, the keep test).
+Real kills took a median 5.6 s from opening, 2-3 s under that forecast. Left, the stars went off at cast − 12.8, − 8.9
+and − 3.7, in the approach r41 had cleared: `603_243` lost 4 to an `early` star beside it and 9 after the hit.
+
+**Change** (`AlgalonStars.cpp:542`). The kill under way is kept when its star is a `WaveLeftover` and its finish
+collides with nothing but a meteor. Not backed out: with the slip gone r42 is the cheaper half (~0.1 dead a
+leftover against 0.45). 10 and 25 alike, no player branch, r43's code untouched. Reader: `--pairhole` counts how
+often the team went on a leftover (`opened`); `--berserk` (`berserk_row`; tests `PairHole`, `Berserk`). Docs:
+`docs/raids/ulduar/algalon.md` (Pair star, due rule, Berserk, reader list). No shared code.
+
+**Next window should show** (`--pairhole`): no leftover opened more than once with its death inside cast − 14 (w90 3
+of 59; a second leftover of the same wave still can), dead within 5 s well under 0.29 a leftover, C like A. Watch one
+kept landing 0-4 s before or up to 5 s after the meteor (it was dropped before). r43's `--topoff` aims stand, w91
+is their first.
+
+**Q16 (plan change; waives the stuck rule on Berserk).** 7 of this window's 25 wipes stopped 0.1-1.8% short of the
+yield (w88 3 of 8, w83 3 of 27): 0.4-6.5 s of the raid's damage, while after Big Bang 4 he kills one raid member every
+0.5-1.2 s. A player holds him with Divine Shield plus a taunt: a taunting player is never suppressed
+(`ThreatManager.cpp:123`), shield or not, so he swings at an immune paladin. Four taunts last 3 + 1.95 + 1.27 +
+0.82 = 7 s (his template obeys taunt diminishing returns). Each of those 13 wipes had 1-3 paladins up with Divine
+Shield ready and no Forbearance. May the bots do it?
+- (a) Yes: from Big Bang 4's end (Berserk itself with no cast running) the ready paladins take turns, shield then
+  Hand of Reckoning or Righteous Defense; the tanks' taunts are held 15 s before; Divine Shield is kept for it all
+  fight (the explosion node pressed it in 22 of 296 paladin-pulls). 10 and 25, a player paladin is left alone.
+- (b) The same, but the explosion node keeps Divine Shield and whoever used it doesn't hold.
+- (c) No: phase 1 deaths only.
+
+Recommended (a): it would likely have turned 7 of w90's wipes (A 2, B 3, C 2; 34 to 41 of 59), 3 of w88's (22 to 25 of 30).
+
+**Not picked.** Big Bang 2's cascade (failure 1, stuck), the star team's output and the flaps (leads), Barrage.
