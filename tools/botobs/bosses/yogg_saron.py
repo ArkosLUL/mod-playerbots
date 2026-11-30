@@ -475,6 +475,9 @@ SPELL_FEIGN_DEATH = 5384
 SPELL_DETERRENCE = 19263
 DETERRENCE_COOLDOWN_MS = 90000
 DISTRACTING_SHOT_COOLDOWN_MS = 8000
+SHOT_BANDS = {"under 18 yd": 18.0, "18-26": 26.0, "26+": math.inf}
+SHOT_REACHED = 3
+SHOT_HEALABLE_PCT = 90.0
 DRAG_WATCH_MS = 20000
 DRAG_DEATH_LOOK_MS = 11000
 DRAG_DEATH_SLACK_MS = 300
@@ -5364,6 +5367,15 @@ def stage_gaze_split(stagers: list[tuple[int, int, float]], gazes: list[int], of
     return off_gaze, gazed, off_clear, clear
 
 
+def shot_bands(shots: list[tuple[float | None, int]], reached: int = SHOT_REACHED) -> dict[str, tuple[int, int]]:
+    out = {band: (0, 0) for band in SHOT_BANDS}
+    for near, others in shots:
+        band = next((name for name, top in SHOT_BANDS.items() if near is not None and near < top), list(SHOT_BANDS)[-1])
+        count, failed = out[band]
+        out[band] = (count + 1, failed + (others >= reached))
+    return out
+
+
 def heal_cut_seconds(samples: list[tuple[int, str]], first: int, last: int) -> tuple[float, float, float, float]:
     """Guardian-seconds from `yogg.healcut` samples between `first` and `last`: (beacon heal under a cut, beacon heal in
     all, Drain Life under a cut, Drain Life in all). Each sample ("hot a/b drain c/d") holds until the next."""
@@ -6226,6 +6238,7 @@ def show_phase3(trace: Trace) -> None:
     tank_marks = 0
     tank_pulls = 0
     stager_gaps: list[tuple[int, int, float]] = []
+    shot_rows: list[tuple[float | None, int]] = []
     yogg_spot = at(trace, yogg, start) if yogg else None
     for group in group_runs([rec["t"] for rec in heals], 1000, 0):
         casters = [rec for rec in heals if group[0] <= rec["t"] <= group[1]]
@@ -6337,6 +6350,13 @@ def show_phase3(trace: Trace) -> None:
             feigns = sum(1 for when, caster, spell, _ in hunter_casts if spell == SPELL_FEIGN_DEATH
                          and group[0] <= when <= group[0] + DRAG_WATCH_MS and holder and caster == holder[8])
             hunter = f", {shots} Distracting Shot, {feigns} Feign Death" if shots or feigns else ""
+            shot = max(((when, caster) for when, caster, spell, aim in hunter_casts if spell == SPELL_DISTRACTING_SHOT
+                        and aim == guardian and group[0] - 11000 <= when <= group[0]), default=None)
+            if shot and (stood := at(trace, shot[1], shot[0])) and (spot := at(trace, guardian, rec["t"])):
+                near = [math.dist(stood[:2], row[2:4]) for guid in guardians - marked
+                        if (row := row_before(rows.get(guid, []), shot[0])) and shot[0] - row[0] <= 1500
+                        and row[6] < SHOT_HEALABLE_PCT]
+                shot_rows.append((min(near, default=None), len(beacon_splash([spot[:2]], others))))
             tank = f"+{(tank_at - group[0]) / 1000:.1f} s" if tank_at else "never"
             if holder and holder[8]:
                 handbacks.append((holder_kind(holder[8], tanks, classes),
@@ -6362,6 +6382,13 @@ def show_phase3(trace: Trace) -> None:
         off_gaze, gazed, off_clear, clear = stage_gaze_split(stager_gaps, [began for began, _ in gazes])
         print(f"    stagers over {STAGE_OFF_YD:.0f} yd off their spot at the mark: with a gaze in the staging"
               f" {off_gaze} of {gazed}, without {off_clear} of {clear}")
+    if shot_rows:
+        bands = "; ".join(f"{band} {count}, heal reached {SHOT_REACHED}+ others {failed}"
+                          for band, (count, failed) in shot_bands(shot_rows).items() if count)
+        why = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "yogg.beaconshot")
+                                  if start <= rec["t"] <= stop)
+        print(f"    hunter shots by the nearest Guardian under {SHOT_HEALABLE_PCT:.0f}%: {bands}; yogg.beaconshot"
+              f" {dict(why)}")
     if marks_seen:
         print(f"    a bot tank on a dragged mark: {tank_marks} of {marks_seen} marks, pulled back by it {tank_pulls}")
     if claimed_marks:

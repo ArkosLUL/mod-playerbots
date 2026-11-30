@@ -1463,15 +1463,20 @@ bool YoggSaronBeaconDragAction::HunterDrag(Unit* guardian)
             minion->AttackStop();
 
     Aura const* mark = guardian->GetAura(SPELL_SHADOW_BEACON);
-    bool const due = mark && mark->GetDuration() >= 0 &&
-                     static_cast<uint32>(mark->GetDuration()) <= ULDUAR_YOGG_SARON_BEACON_SHOT_LEFT_MS;
+    uint32 const leftMs = mark && mark->GetDuration() > 0 ? static_cast<uint32>(mark->GetDuration()) : 0;
+    YoggSaronHunterStand const stand = YoggSaronBeaconHunterStand(botAI, guardian, leftMs);
+    bool const due =
+        stand.shot && mark && mark->GetDuration() >= 0 && leftMs <= ULDUAR_YOGG_SARON_BEACON_SHOT_LEFT_MS;
     if (due && guardian->GetVictim() != bot && !guardian->HasAura(SPELL_DISTRACTING_SHOT, bot->GetGUID()) &&
         bot->IsWithinDistInMap(guardian, ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE) &&
         bot->IsWithinLOSInMap(guardian) && botAI->CastSpell("distracting shot", guardian))
     {
         NoteYoggSaronBeaconTaunt(bot);
         if (RaidObs::Active())
+        {
             RaidObs::NoteDerived(bot, "yogg.beacondrag", "shot");
+            RaidObs::Note(bot, "yogg.beaconshot", stand.shot);
+        }
 
         return true;
     }
@@ -1488,23 +1493,21 @@ bool YoggSaronBeaconDragAction::HunterDrag(Unit* guardian)
         return true;
     }
 
-    Position destination = YoggSaronBeaconHunterSpot(bot);
-    float const reach = guardian->GetExactDist2d(destination);
-    if (reach > ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE && guardian->GetVictim() != bot)
+    if (stand.walk && (!stand.lane || YoggSaronWalkMakingProgress(botAI, "beacondrag", stand.spot)))
     {
-        float const share = (ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE - 2.0f) / reach;
-        destination.Relocate(guardian->GetPositionX() + (destination.GetPositionX() - guardian->GetPositionX()) * share,
-                             guardian->GetPositionY() + (destination.GetPositionY() - guardian->GetPositionY()) * share,
-                             destination.GetPositionZ());
-    }
+        if (!stand.lane)
+            YoggSaronTakeOverForcedWalk(AI_VALUE(LastMovement&, "last movement"), stand.spot);
 
-    if (bot->GetExactDist2d(destination) > ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS &&
-        YoggSaronWalkMakingProgress(botAI, "beacondrag", destination))
-    {
-        Position const step = YoggSaronBodyRoute(bot, destination);
+        Position const step = stand.lane ? YoggSaronBodyRoute(bot, stand.spot) : stand.spot;
         MoveTo(bot->GetMapId(), step.GetPositionX(), step.GetPositionY(), step.GetPositionZ(), false, false, false,
                true, MovementPriority::MOVEMENT_FORCED, true, false);
         return true;
+    }
+
+    if (!stand.lane && bot->isMoving())
+    {
+        bot->StopMoving();
+        AI_VALUE(LastMovement&, "last movement").clear();
     }
 
     if (RaidObs::Active())
