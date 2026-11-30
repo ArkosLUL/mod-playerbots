@@ -122,7 +122,11 @@ re-geared before w96 (7, 8, 13, 14, 15, 26) w93 / w96 / w97: A 11 of 17, 13 of 1
 - 2026-11-30 (window 98's batch, yes to all): R63's second Hand of Sacrifice in the same hold and its Heroism hold stay;
   R63 Q1 option 1 and R63 Q2 option 1, to build in R64 (both texts below).
 
-**Answered, to build (R64):**
+**Done** (the user, 2026-11-30: "Thorim is good enough"): window 99 (R63, 44b8df78f) hard-mode kills 18, 7, 13 of 20 (first two
+pulls a pool; normal-mode kills 0, 2, 2). No more rounds unless the user asks; round 64 was stopped before any edit, so the two
+answers below are agreed but not built.
+
+**Answered, not built:**
 1. **R63 Q1: may the raid hold Thorim for some seconds after its last tank died?** Today nobody does: he kills about one
    bot a second, walking from one to the next. In window 97's 27 wipes mostly 20-24 of 25 still lived when the last tank
    fell; 12 wipes (A 2, B 5, C 5) ended with him at 3% or less, 6 s of a whole raid's damage. Taunts work on him.
