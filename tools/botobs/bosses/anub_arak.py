@@ -7264,16 +7264,17 @@ def idle_legs(samples: Samples, boss: int, latches, noted, pickups: list[dict], 
     stamps, track = samples.track(boss)
     rows = [rec for rec in pickups if start <= rec["t"] < stop]
     out = []
-    before = None
+    before: dict[int, str] = {}
     for index, rec in enumerate(rows):
-        value = str(rec.get("txt", ""))
-        fresh = value in ("drag", "prestep") and before not in DRAG_LEGS
-        before = value
+        tank, value = rec.get("g", 0), str(rec.get("txt", ""))
+        fresh = value in ("drag", "prestep") and before.get(tank) not in DRAG_LEGS
+        before[tank] = value
         row = samples.row(boss, rec["t"]) if fresh else None
         point = anchor_at(latches, noted, samples, rec["t"]) if row else None
         if point is None or dist2(row[1:3], point) > DRAG_START_YD:
             continue
-        until = next((later["t"] for later in rows[index + 1:] if str(later.get("txt", "")) not in DRAG_LEGS), stop)
+        until = next((later["t"] for later in rows[index + 1:]
+                      if later.get("g", 0) == tank and str(later.get("txt", "")) not in DRAG_LEGS), stop)
         low, high = bisect.bisect_left(stamps, rec["t"]), bisect.bisect_right(stamps, until)
         out.append({"t": rec["t"], "off": dist2(row[1:3], point),
                     "yards": sum(dist2(one[1:3], two[1:3]) for one, two in zip(track[low:high], track[low + 1:high]))})

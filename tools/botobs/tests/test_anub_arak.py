@@ -2656,6 +2656,13 @@ class SplitPull(unittest.TestCase):
         self.assertIn("          drag legs set out on the anchor 1, 12 yd, from 0:09.000; 8.0 s over 8 yd off it\n",
                       self.text(ab.show_threat))
 
+    def test_another_tanks_pickup_row_neither_splits_nor_ends_a_drag_leg(self):
+        pickups = [note(9000, MAIN, "anub.pickup", "prestep"), note(9200, SIDE0, "anub.pickup", "hold"),
+                   note(9500, MAIN, "anub.pickup", "drag"), note(10000, MAIN, "anub.pickup", "hold")]
+        legs = ab.idle_legs(ab.Samples(self.trace), ab.boss_guid(self.trace), ab.patch_latches(self.trace),
+                            ab.spot_spans(self.trace), pickups, 0, 20000)
+        self.assertEqual(legs, [{"t": 9000, "off": 0.0, "yards": 12.0}])
+
     def test_the_submerges_read_his_health_the_patches_and_the_kites(self):
         rows = ab.submerge_ledger(self.trace)
         self.assertEqual([(row["label"], row["hp"], row["then"], row["dead"], len(row["idle_legs"]))

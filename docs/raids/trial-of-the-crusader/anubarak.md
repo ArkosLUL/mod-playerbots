@@ -477,8 +477,9 @@ pure, nativetest); and once he has stood there 5 s with no leg, an 8 yd ring rou
 **On the anchor only the anchor is offered, so no leg**: with the detours offered there too, a patch
 within 11.5 yd of it (tank patches under 23 yd apart, or him a step toward one) sent him 14-26 yd off
 and back all phase. Windows 91-93 had such a leg before phase 3 in 66 of 188 pulls, and six or more in
-15: 8 of the 11 pulls with a third submerge and 7 of the other 177 (one P1: 14 legs, 196 yd, 41 s off
-the anchor, 21.5% of him against 26-28%). He surfaces where the spike was (66170): at 4:44 of 2026-10-27 pull J it ended past side 1's patch on
+15: 8 of the 11 pulls with a third submerge and 7 of the other 177 (one P1: four, and he walked 196 yd
+in 14 legs, 41 s off the anchor, 21.5% of him against 26-28%). He surfaces where the spike was (66170):
+at 4:44 of 2026-10-27 pull J it ended past side 1's patch on
 the line through both, every leg crossed that patch, and he was held there 65 s, 38.9 yd off (4% of
 him that phase 1, melee 154 s in Permafrost). A latched leg comes back whatever the point. A leg ends once he is within 4 yd of the point;
 else it stands until he has followed and stood still 500 ms, or for 6 s, and is then judged like a
