@@ -515,7 +515,9 @@ TAUNT_ROW_SLACK_MS = 1000
 # Where a staged dragger waits, by lane in the module's order (north, south, north-east): the staging spot,
 # and the hunter spot a hunter waits at instead.
 BEACON_STAGE_SPOTS = ((1990.94, -4.40), (1996.06, -42.75), (2009.52, -6.19))
-BEACON_HUNTER_SPOTS = ((1986.0, 7.63), (1994.44, -55.65), (2017.05, 5.26))
+BEACON_DRAG_SPOTS = ((1983.68, 13.27), (1993.62, -62.23), (2017.05, 5.26))
+BEACON_DRAG_NODE = "yogg-saron beacon drag action"
+BEACON_WALK_LOOK_MS = 6000
 BEACON_LANES = ("north", "south", "northeast")
 STAGE_OFF_YD = 5.0
 # How long into phase 3 a Nitro Boosts use counts as the walk to the station.
@@ -5522,7 +5524,7 @@ def mark_drains(channels: list[tuple[int, int, int]], guardian: int, first: int,
 
 
 def stage_gap(lane: int, spot: tuple[float, float]) -> float:
-    return min(math.dist(spot, BEACON_STAGE_SPOTS[lane]), math.dist(spot, BEACON_HUNTER_SPOTS[lane]))
+    return min(math.dist(spot, BEACON_STAGE_SPOTS[lane]), math.dist(spot, BEACON_DRAG_SPOTS[lane]))
 
 
 def stage_gaps(picked: list[tuple[str, tuple[float, float] | None]]) -> list[str]:
@@ -5557,6 +5559,24 @@ def shot_bands(shots: list[tuple[float | None, int]], reached: int = SHOT_REACHE
         count, failed = out[band]
         out[band] = (count + 1, failed + (others >= reached))
     return out
+
+
+def walks_after_taunt(taunts: list[tuple[int, int]], moves: dict[int, list[tuple[int, str]]],
+                      node: str = BEACON_DRAG_NODE, look_ms: int = BEACON_WALK_LOOK_MS) -> tuple[int, int, list[int]]:
+    """Each drag taunt as (ms, dragger) against the dragger's booked walks: (taunts with a walk inside `look_ms`, those
+    whose first walk another node booked, the ms from the taunt to its first lane walk)."""
+    walked = others = 0
+    lane = []
+    for when, dragger in taunts:
+        after = [(at, name) for at, name in moves.get(dragger, []) if when < at <= when + look_ms]
+        if not after:
+            continue
+        walked += 1
+        others += after[0][1] != node
+        first = next((at for at, name in after if name == node), None)
+        if first is not None:
+            lane.append(first - when)
+    return walked, others, lane
 
 
 def heal_cut_seconds(samples: list[tuple[int, str]], first: int, last: int) -> tuple[float, float, float, float]:
@@ -6422,6 +6442,10 @@ def show_phase3(trace: Trace) -> None:
     tank_pulls = 0
     stager_gaps: list[tuple[int, int, float]] = []
     shot_rows: list[tuple[float | None, int]] = []
+    fell = min((when for tank in tanks for when in died_at[tank] if when >= start), default=stop)
+    lane_notes = [(rec["t"], rec.get("g", 0), str(rec.get("txt", ""))) for rec in notes(trace, "yogg.beaconspot")]
+    early_marks = 0
+    failed_marks: list[str] = []
     yogg_spot = at(trace, yogg, start) if yogg else None
     for group in group_runs([rec["t"] for rec in heals], 1000, 0):
         casters = [rec for rec in heals if group[0] <= rec["t"] <= group[1]]
@@ -6548,6 +6572,22 @@ def show_phase3(trace: Trace) -> None:
                   f" a tank had it {tank}; non-tanks hit: {'; '.join(parts) or 'none'}")
             # A missed taunt and a mark's own Drain Life are what kept marks in the pile.
             spans = [(began, began + ms) for began, caster, ms in channels if caster == guardian]
+            early_marks += group[0] <= fell
+            stood = at(trace, guardian, rec["t"])
+            healable = [guid for guid in beacon_splash([stood[:2]] if stood else [], others)
+                        if row_before(rows[guid], group[0])[6] < SHOT_HEALABLE_PCT]
+            if group[0] <= fell and len(healable) >= SHOT_REACHED and holder:
+                who = holder[8]
+                lane = next((text for _, guid, text in reversed([note for note in lane_notes if note[0] <= group[0]])
+                             if guid == who), "")
+                where = at(trace, who, group[0]) if who else None
+                behind = f"{math.dist(stood[:2], where[:2]):.0f} yd behind it" if where else "-"
+                off = (f", it {math.dist(where[:2], BEACON_DRAG_SPOTS[BEACON_LANES.index(lane)]):.0f} yd off its lane spot"
+                       if where and lane in BEACON_LANES and who not in tanks else "")
+                drain = mark_drains(channels, guardian, mark_at, group[0])[0]
+                failed_marks.append(f"+{(group[0] - start) / 1000:.0f} s reached {len(healable)}: held by"
+                                    f" {trace.name(who) if who else '-'} ({holder_kind(who, tanks, classes)}) {lane},"
+                                    f" the mark {behind}{off}, Drain Life {drain:.1f} s")
             tried = [f"{trace.name(who)} {trace.spells.get(spell, spell)} {clock(when)}"
                      f" {taunt_outcome(own, when, who, spans)}"
                      for when, who, spell, aim in drag_taunts if aim == guardian and mark_at - 300 <= when <= group[0]]
@@ -6572,6 +6612,22 @@ def show_phase3(trace: Trace) -> None:
                                   if start <= rec["t"] <= stop)
         print(f"    hunter shots by the nearest Guardian under {SHOT_HEALABLE_PCT:.0f}%: {bands}; yogg.beaconshot"
               f" {dict(why)}")
+    if early_marks:
+        print(f"    failed marks     : {len(failed_marks)} of {early_marks} before the first tank death healed"
+              f" {SHOT_REACHED}+ Guardians under {SHOT_HEALABLE_PCT:.0f}%")
+        for text in failed_marks:
+            print(f"      {text}")
+    taunt_notes = [(rec["t"], rec.get("g", 0)) for rec in drag_notes
+                   if rec.get("txt") == "taunt" and start <= rec["t"] <= fell]
+    if taunt_notes:
+        walk_moves: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+        for rec in trace.of("move"):
+            if rec.get("ok") and start <= rec["t"] <= stop:
+                walk_moves[rec.get("g", 0)].append((rec["t"], str(rec.get("by", ""))))
+        walked, strayed, lane_ms = walks_after_taunt(taunt_notes, walk_moves)
+        median = f"median {statistics.median(lane_ms) / 1000:.1f} s" if lane_ms else "none"
+        print(f"    first walk after a drag taunt: to the lane {walked - strayed} of {walked}, another node's {strayed};"
+              f" to the lane walk {median}, over 1 s {sum(ms > 1000 for ms in lane_ms)}")
     if marks_seen:
         print(f"    a bot tank on a dragged mark: {tank_marks} of {marks_seen} marks, pulled back by it {tank_pulls}")
     if claimed_marks:

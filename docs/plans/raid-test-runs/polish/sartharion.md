@@ -106,8 +106,10 @@ r11) 0 of 25 / 24 / 26; window 100 (6b58fc1e0, r12) 0 of 24 / 26 / 23.
 - r11's 10n job changes (2026-11-30, yes): one healer in, the lone off-tank's taunts on adds off healers.
 - Q11 (a) (2026-11-30, yes): Vesperon's acolyte first when both are fresh. Built r13.
 - Q12 (a) (2026-11-30, yes): the mage stays out on every trip and kills blazes and whelps, then the drake. Built r13.
+- r12's 10n choices (2026-11-30, yes): tank buttons under both auras and no hold under 25%, realm retreat under 30% and entry
+  at 60%, Fire Resistance Aura, realm focus by lowest health, burst on Tenebron.
 
-**Open questions:** Q13 (round 13). r12's 10n choices are being asked. Q9 (leave 3 s later for a right wave) is withdrawn.
+**Open questions:** Q13 (round 13). Q9 (leave 3 s later for a right wave) is withdrawn.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A; `.wavehot` the same per healer. The
