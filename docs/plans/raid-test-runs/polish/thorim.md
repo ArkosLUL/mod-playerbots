@@ -132,12 +132,12 @@ done), B 4 of 23, C 8 of 21 (2 normal); w90 (R56, R57, 61 pulls) 16 of 20, 6 of 
   stays.
 
 **Open questions:**
-1. **R60 Q1: should a paladin tank under 40% in the hold at about +106 s get a healer's saved cooldown?** Since R60 (your
-   answer to R58 Q1) the healers put Pain Suppression, Guardian Spirit or Hand of Sacrifice at once on any tank that falls
-   under 40% from about +106 s of phase 2 on. In the last 121 pulls a paladin tank fell under 40% in 31 of its 38 holds
-   there with nothing used, under 20% in 7, and died in none. So where it has that hold most pulls spend one of two or
-   three healer cooldowns on it, and from about +166 s the other tank may find none left.
-   - 1 (recommended): before about +126 s a paladin gets it only under 20%.
+1. **R60 Q1: should a paladin tank that falls under 40% in its turn from about +106 to +126 s get a healer's cooldown?**
+   By your R58 Q1 answer healers now put Pain Suppression, Guardian Spirit or Hand of Sacrifice at once on any tank under
+   40% from about +106 s of phase 2 on. In the last 121 pulls a paladin had that turn 38 times with nothing used: it fell
+   under 40% in 31, under 20% in 7, and never died. So most such turns will spend one of the two or three healer
+   cooldowns, and from about +166 s the other tank may have none left.
+   - 1 (recommended): in that turn a paladin gets it only under 20%.
    - 2: keep 40% for every tank.
 
 ## Round 60 (window 91 jobs 4 and 8: build 59007f607, R56-R58; R59 not judged)
