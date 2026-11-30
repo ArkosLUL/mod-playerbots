@@ -76,7 +76,7 @@ bool SartharionTsunamiCorridorAction::Execute(Event /*event*/)
 
 bool SartharionAvoidTwilightFissureAction::Execute(Event /*event*/)
 {
-    Unit* fissure = FindUnitByEntries(bot, {NpcId::TwilightFissure}, FISSURE_CLEAR_RADIUS, false);
+    Unit* fissure = FissureNear(bot, FISSURE_CLEAR_RADIUS);
     if (!fissure)
         return false;
 
@@ -267,7 +267,7 @@ bool SartharionRaidHoldAction::Execute(Event /*event*/)
     if (FissureBlocks(bot, lineX, corridorY))
         return false;
 
-    return MoveToClamped(lineX, corridorY, RAID_LINE_TOLERANCE_X);
+    return MoveToClamped(lineX, corridorY, RaidLineToleranceX(bot));
 }
 
 Player* SartharionRedirectThreatAction::GetRedirectTank() { return RedirectTankFor(bot); }
@@ -482,6 +482,12 @@ bool SartharionDemoralizeAction::Execute(Event /*event*/)
 {
     Unit* boss = DemoralizeTargetFor(botAI);
     return boss && botAI->CastSpell("demoralizing shout", boss);
+}
+
+bool SartharionRealmDefensiveAction::Execute(Event /*event*/)
+{
+    uint32 const spell = NextMagicDefensive(botAI, bot, "sartharion.realmdefensive", 0);
+    return spell && botAI->CastSpell(spell, bot);
 }
 
 bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)

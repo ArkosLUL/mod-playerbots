@@ -18,6 +18,7 @@
 #include "RaidObs.h"
 #include "ObjectAccessor.h"
 #include "SartharionDrakes.h"
+#include "SartharionRealm.h"
 #include "SartharionState.h"
 #include "SharedDefines.h"
 #include "Timer.h"
@@ -30,11 +31,22 @@ namespace OsSartharion
 {
 namespace
 {
-std::vector<std::vector<uint32>> const PRIORITY = {
-    {NpcId::AcolyteOfShadron}, {NpcId::AcolyteOfVesperon}, {NpcId::DiscipleOfShadron},
-    {NpcId::DiscipleOfVesperon}, {NpcId::Tenebron}, {NpcId::Shadron},
-    {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
+std::vector<std::vector<uint32>> const REALM_PRIORITY = {
+    {NpcId::AcolyteOfShadron},
+    {NpcId::AcolyteOfVesperon},
+    {NpcId::DiscipleOfShadron},
+    {NpcId::DiscipleOfVesperon},
 };
+
+std::vector<std::vector<uint32>> const PLATFORM_PRIORITY = {
+    {NpcId::Tenebron}, {NpcId::Shadron}, {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
+};
+
+bool InTiers(std::vector<std::vector<uint32>> const& tiers, uint32 entry)
+{
+    return std::any_of(tiers.begin(), tiers.end(), [entry](std::vector<uint32> const& tier)
+                       { return std::find(tier.begin(), tier.end(), entry) != tier.end(); });
+}
 
 int32 HunterIndex(Player* bot)
 {
@@ -62,23 +74,23 @@ bool IsSartharionFightUnit(Unit* unit)
     if (!unit || !InsideRoom(unit))
         return false;
 
-    if (unit->GetEntry() == NpcId::TwilightWhelp)
-        return true;
-
-    for (std::vector<uint32> const& tier : PRIORITY)
-        if (std::find(tier.begin(), tier.end(), unit->GetEntry()) != tier.end())
-            return true;
-
-    return false;
+    return unit->GetEntry() == NpcId::TwilightWhelp || InTiers(REALM_PRIORITY, unit->GetEntry()) ||
+           InTiers(PLATFORM_PRIORITY, unit->GetEntry());
 }
 
-Unit* SearchPriorityTarget(Player* bot)
+Unit* FirstOfTiers(Player* bot, std::vector<std::vector<uint32>> const& tiers)
 {
-    for (std::vector<uint32> const& tier : PRIORITY)
+    for (std::vector<uint32> const& tier : tiers)
         if (Unit* target = FindUnitByEntries(bot, tier, ROOM_SEARCH_RADIUS))
             return target;
 
     return nullptr;
+}
+
+Unit* SearchPriorityTarget(Player* bot)
+{
+    Unit* realm = LoneOffTankRaid(bot) ? NearestDeathInRealm(bot) : FirstOfTiers(bot, REALM_PRIORITY);
+    return realm ? realm : FirstOfTiers(bot, PLATFORM_PRIORITY);
 }
 }
 

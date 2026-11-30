@@ -199,6 +199,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class SartharionRealmDefensiveAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion realm defensive";
+
+    SartharionRealmDefensiveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class SartharionEnterTwilightPortalAction : public MovementAction
 {
 public:

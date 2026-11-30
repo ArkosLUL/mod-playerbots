@@ -21,7 +21,8 @@ enum class TankCooldownWindow : uint8
     Closed,
     Low,
     GiftWave,
-    TormentWave
+    TormentWave,
+    GiftAndTorment
 };
 
 bool SartharionDamageImmune(Player* bot);
@@ -31,6 +32,7 @@ bool LastTankDefensiveHeld(Player* tank);
 TankCooldownWindow MainTankCooldownWindow(Player* bot);
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI);
+bool ArmyHeldForWhelps(PlayerbotAI* botAI);
 std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* botAI);
 
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot);

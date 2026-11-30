@@ -695,3 +695,78 @@ starts 3 s after the summon; (b) keep. Recommended: (a), after the window that j
 gets its own reading; it moves nobody else and needs no new spot.
 
 **Shared code touched:** none (Sartharion's folder only).
+
+## Round 11 (window 97, build a0e2d1def, 10n; window 96, build 62bd17742, 25n, judges r10)
+
+Read: window 97 jobs 1 and 5 (73 pulls with an end, all traces), window 96 jobs 1 and 4 (62 traces), both
+through the reader, the new `--platform` and scratch scans.
+
+**r10 verdict (w96 against w91-92): confirmed.**
+
+| | right waves | died in | kinds of 7 | HoTs and shields | Regrowth | Riptide | Prayer of Mending |
+|---|---|---|---|---|---|---|---|
+| A | 185 (344) | 0 (1) | 5.76 (4.17) | 28.0k (22.7k) | 61% | 65% | 54% |
+| B | 170 (267) | 4 (19) | 5.89 (4.02) | 27.5k (21.3k) | 60% | 73% | 67% |
+| C | 195 (337) | 3 (10) | 5.69 (4.06) | 26.6k (21.7k) | 60% | 64% | 58% |
+
+Renew, Rejuvenation, Lifebloom and Earth Shield 94-100%; taken level (40k). B's deaths in right waves 7.1% to
+2.4%. 25n met: nothing of it is touched.
+
+**Stop rules.** 10n not polished (0 of 73); not stuck (first 10n round).
+
+**What ends the pulls.** 55 of 73 first deaths came with at least five bots in the realm, 7 more with some, 1 within
+10 s after a trip, 10 with nobody in (A 5, B 2, C 3). 135 tanks and 70 healers died on the platform during a trip; 181 trips left one healer
+out, 34 none.
+
+| | pulls | reset / wipe | first death | first to die: healer / main tank / off-tank / damage dealer | damage dealers in the realm, 1:29 to it |
+|---|---|---|---|---|---|
+| A | 24 | 14 / 10 | 2:56 | 12 / 1 / 5 / 6 | 48% |
+| B | 25 | 11 / 14 | 2:32 | 11 / 8 / 3 / 3 | 48% |
+| C | 24 | 19 / 5 | 2:51 | 11 / 4 / 5 / 4 | 47% |
+
+Wipe or reset is only whether the squad was out when the tanks fell. A typical pull, os12 `615_12` (C): squad in at 2:45, off-tank dead
+2:50, the one healer 2:55, main tank 3:06, reset with seven alive in the realm.
+
+**What the 25-man plan does wrong with ten:**
+
+1. The squad took two of three healers (bug, fixed): `OsPortalSquadOf` kept one out at any size.
+2. Nobody re-checks it (bug, fixed): 25 of 434 healer entries were by the last healer on the platform (w96 0 of
+   304), os1 `615_101`: healer dead 2:59, both squad healers back in 3:07, tanks dead 3:20.
+3. No second off-tank, whose job the adds on the raid are (bug, fixed): 1.6 class taunts on an add a pull, his
+   10 at 25; an add on a healer 40 of 121 s, in 32 of them within 30 yd with every drake the off-tank's, room for 5.2.
+4. All damage goes in for every acolyte (plan, Q10).
+5. Not the trouble: positions, the gap healers, the beacon, opener, brake, per-member damage (as at 25), blazes while the
+   damage dealers are out (0.3-2 alive, as at 25).
+
+**Built:**
+
+- `OsPortalSquadOf` takes the healers to keep out (Sartharion 2, solo drakes 1 as before): three bot healers send one,
+  two send one, four and five still two.
+- `LastPlatformHealer` (`sartharion.realm` `lasthealer`): the last living healer outside, player or bot, never enters.
+- `OffTankAddTauntTarget`, only in a raid with no second off-tank: his class taunt on a Lava Blaze or whelp on a
+  healer, while every landed drake is his and none is inbound.
+- Bots only act for themselves; 25n unchanged: five bot healers, a second off-tank, no last-healer entry in w96.
+
+**Reader:** `--platform` (in `--summary`): trips with the healers left out and platform deaths, the damage dealers' share, acolytes,
+adds on healers, the off-tank's add taunts, who was alive and shifted at the end. Test `EmptyPlatform`.
+
+**Q10 (plan): how ten players take the three drakes.** Shadron's acolyte makes Sartharion immune and his fire 50% stronger, so
+at 25 the squad goes in and it dies in 7 s. At 10 an acolyte takes five damage dealers 15-22 s, Shadron's and Vesperon's
+come back 32 s after each death, and the damage dealers spend half the fight on them. Nobody hits Sartharion while a drake lives,
+so his immunity costs a 10-man nothing until Shadron is dead.
+(a) The 10-man guide's way, three drakes up: ignore Shadron's portal and kill Shadron on the platform; go in only for
+Vesperon's acolyte (all five damage dealers, one healer; a second if they die in there, failure 7), kill that one only
+and come out. The price is +50% fire on the main
+tank from 1:30 to Shadron's death (est. 3:10) without a break.
+(b) Three drakes, both realms as now, with r11's one healer in and two out.
+(c) Kill the drakes first (each passed alone at 10) and check Sartharion alone.
+Recommended: (a). With all three healers out the main tank died in 0 of 281 waves, and 10 of 73 first deaths came outside the
+trips. Reckoned from 17.4k a second on drakes: Shadron dead ~3:10, Vesperon ~5:30, Sartharion by 9-11 min; tight at ilvl 213. If two
+windows of (a) kill in under half the pulls, (c) is the next question.
+
+**Next window should show** (r11 alone, before Q10): every trip `2 healer(s) left out`, none 0; first deaths of a
+lone healer under 10 of 60 (34 of 73); off-tank add taunts 4 or more a pull (medians A 3, B 1, C 1), an add on a healer under
+15% of the time to the first death (medians A 19%, B 30%, C 18%); drakes off every tank no worse; no kill expected, the first death later than w97's (2:56 / 2:32 / 2:51). Watch: damage dealers dead in the
+realm on the 2:43 trip (failure 7).
+
+**Shared code touched:** `Shared/OSShared` (a defaulted parameter, the solo drakes unchanged).

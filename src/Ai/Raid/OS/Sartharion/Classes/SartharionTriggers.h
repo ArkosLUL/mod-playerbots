@@ -189,6 +189,15 @@ public:
     bool IsActive() override;
 };
 
+class SartharionRealmDefensiveTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion realm defensive";
+
+    SartharionRealmDefensiveTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionRealmExitTrigger : public Trigger
 {
 public:

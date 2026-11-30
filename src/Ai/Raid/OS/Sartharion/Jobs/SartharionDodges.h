@@ -23,6 +23,7 @@ SartharionSnapshot const& SartharionSnapshotFor(PlayerbotAI* botAI);
 bool NeedsPlatformReturn(Player* bot);
 bool NeedsTsunamiDodge(Player* bot);
 bool NeedsFissureDodge(Player* bot);
+Unit* FissureNear(Player* bot, float radius);
 bool FissureBlocks(Player* bot, float x, float y);
 
 enum class SartharionMechanic : uint8

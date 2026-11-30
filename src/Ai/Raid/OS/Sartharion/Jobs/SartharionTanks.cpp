@@ -6,6 +6,8 @@
 
 #include "SartharionTanks.h"
 
+#include "Group.h"
+#include "GroupReference.h"
 #include "Log.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -47,6 +49,21 @@ Unit* DemoralizeTargetFor(PlayerbotAI* botAI)
         return nullptr;
 
     return botAI->CanCastSpell("demoralizing shout", boss) ? boss : nullptr;
+}
+
+bool RaidHasSecondOffTank(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && PlayerbotAI::IsAssistTankOfIndex(member, 1))
+            return true;
+    }
+    return false;
 }
 
 bool LeavesDrakesToOffTank(Player* bot)

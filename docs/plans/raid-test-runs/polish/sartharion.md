@@ -9,10 +9,10 @@ off-tank: A prot paladin / prot warrior / blood DK, B prot warrior / prot paladi
 blood DK / bear. 10 (members by name suffix): main tank / off-tank, healers (the first one named goes into
 the realm): A prot paladin / blood DK, disc priest, holy paladin, resto shaman; B prot warrior / bear, disc
 priest, holy paladin, resto shaman; C prot paladin / bear, disc priest, resto shaman, holy priest. Damage
-dealers the same in all three: rogue, mage, death knight, hunter, enhancement shaman. No second off-tank, no
+dealers the same in all three: rogue, mage, frost death knight, hunter, enhancement shaman. No second off-tank, no
 warlock (no soulstone), C no beacon. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`,
 `--corridor`, `--drag`, `--offtank`, `--drakes`, `--realm`, `--targets`, `--windows`, `--defensives`,
-`--beacon`, `--platform`, `--portal`, `--tankheal`, `--wavecover`, `--wavehots`, `--drakebreath`,
+`--beacon`, `--platform`, `--pace`, `--portal`, `--tankheal`, `--wavecover`, `--wavehots`, `--drakebreath`,
 `--flamebreath`, `--loose`, `--deaths`), tests in `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics
 and decisions: `docs/raids/obsidian-sanctum/sartharion.md`. Older rounds: `history/sartharion.md`.
 
@@ -20,46 +20,45 @@ and decisions: `docs/raids/obsidian-sanctum/sartharion.md`. Older rounds: `histo
 
 Done rule (the user): 25n met in window 96; the 10-man check is 8 of 10 clean kills per roster design at
 10n. A kill counts only with three drake landings in `--offtank` (a `Tenebron`, `Shadron` and `Vesperon`
-spot anchor each; `landing` is only inbound) unless Q10 says otherwise. **The 25-man play must not change**:
-gate a 10-man change on what the 25-man rosters lack (a second off-tank, four or more bot healers).
+spot anchor each; `landing` is only inbound). **The 25-man play must not change**: gate a 10-man change on
+`LoneOffTankRaid` (no second off-tank at the pull), as all of r12 is.
 
 **Fight model, both sizes.** Drag settles by 0:10. Flame Breath every 10 s from 0:08. Waves at 20 s, then
 every 25 s, side random. Tenebron lands 0:31-0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Eggs hatch at 1:20 into
-six whelps, again at 2:22 if Tenebron lives. Acolytes: Shadron's (Gift of Twilight: Sartharion immune, +50%
-fire) 1:29-1:33, Vesperon's (Twilight Torment: +75% fire and shadow taken, 1712 per damaging hit)
-2:43-2:47, each again 32 s after it dies.
+six whelps, again at 2:22 if Tenebron lives; Tenebron dead before 1:20 hatches none. Acolytes: Shadron's (Gift
+of Twilight: Sartharion immune, +50% fire) 1:29-1:33, Vesperon's (Twilight Torment: +75% fire and shadow taken,
+1712 per damaging hit) 2:43-2:47, each again 32 s after it dies. An acolyte runs to the squad and fights within
+10 yd of the portal; it outlives its drake.
 
 **At 25 (met).** Tenebron dead 1:22, Shadron 2:15, Vesperon 3:09, Sartharion 7:35 (medians). An acolyte dies
-in 7-10 s, two realm trips a pull, 6% of the fight, three healers out. What killed: the main tank in a right
-wave (out of every healer's reach 1.8-10.9 s), then Sartharion on the raid.
+in 7-10 s, two realm trips a pull, 6% of the fight, three healers out.
 
-**At 10 (w97, 73 pulls).** Health: each drake 1.59M (25: 3.63M), Sartharion 4.08M (12.5M), acolyte 272k
-(453k), whelp 91k, Lava Blaze 36k. 8.8M for 5 damage dealers is 1.8M each, 25 has 23.3M for 17, 1.4M each.
-The five deal 25k a second together (4-6k each, as at 25). Squad of 7 (5 damage dealers, 2 of 3 healers) in
-the realm 1:29-1:43, 2:13-2:35, 2:43-3:02, 3:05-3:21 ...: trips 15, 22 and 19 s (medians), 47-48% of 1:29 to
-the first death; drakes lose 3.3k a second meanwhile, 17.4k otherwise. Tenebron dies ~2:00, Shadron and
-Vesperon end a pull at 60% and 95% (medians), no drake but Tenebron ever died. Main tank ~30k health: Flame Breath 12k median
-to 1:35, 17-19k under Gift (27k most), melee 2k to 1:35, 5-6k after; off-tank 3.5-4k a second from two
-drakes. A `reset` is an empty platform: both tanks and the one healer dead, everyone else shifted (44
-pulls, 315 alive, 249 shifted 0.3 s before the end, the rest just stripped).
+**At 10 (w98, 75 pulls).** Health: each drake 1.59M (25: 3.63M), Sartharion 4.08M (12.5M), acolyte 272k
+(453k), whelp 91k, Lava Blaze 36k; tanks and main tank ~30k, damage dealers ~22k. The drakes lose 21.5k a second
+from Tenebron's landing to 1:29, 17.6k later with the squad out, 3.2k with it in; a damage dealer does 4.0k on a
+drake alone. Tenebron 50% at 1:12, dead 2:02, Shadron 62% and Vesperon 93% at the end; Shadron died twice (3:50,
+4:15). Trips 19-20 s, 40% of 1:29 to the first death. Taken a second from 2:42: main tank 2.3k, off-tank 3.7k,
+platform healers 1.3k, others out 0.7k, against 6-6.5k healed by two; squad 6.6k against its disc priest's 7.5-8k. Flame
+Breath on the main tank 15k to 1:29, 17k under Gift, 21k under Torment, 35-40k under both. Healers' mana 51-67% at 3:00.
+
+**What (b) needs** (one damage dealer rate, acolytes every 32 s; a model, not a trace): drakes losing 28k a second
+with the squad out have Shadron dead 2:42, before Vesperon's acolyte, and kill at 6:02. At 25k: 3:30 and 7:13; at
+22k: 4:33 and 8:57; at 19k (now): 6:04 and 11:10. The raid falls at 2:55 (first death) to 3:30, its mana
+lasts to about 6:30. With Shadron's acolyte skipped once he is under 50%, 22k gives 3:38 and 8:05.
 
 **Composition status.** 25n: window 96 (62bd17742, r10) A 20 of 20 clean, B 17, C 18 (16 needed); all 57
-kills of 62 with three landings. w94 (r9) 20/14/19, w92 (r8) 15/10/17, w91 (r7) 17/13/12. 10n: window 97
-(a0e2d1def, r10) A 0 of 24, B 0 of 25, C 0 of 24, no kill.
+kills of 62 with three landings. 10n, no kill: window 97 (a0e2d1def, r10) 0 of 24 / 25 / 24; window 98 (b59b5c059,
+r11) 0 of 25 / 24 / 26.
 
-**Open failures at 10, ranked (w97, 73 pulls):**
+**Open failures at 10, ranked (w98, what ended 75 pulls, A / B / C):**
 
-1. Realm trips take the fight: nothing but Tenebron dies. Q10.
-2. The lone healer outside: first death of 34 pulls (A 12, B 11, C 11); in his last 8 s 9.8k from
-   Lava Blazes, 8.2k whelps, 5.5k Lava Strike. r11 (two out, the off-tank's taunts).
-3. The off-tank first: 13 pulls, with Shadron, Vesperon and blazes on him and one healer out. r11 helps.
-4. The main tank first: 13 pulls (B 8), 12 of 16 waves under Gift with no healer out and 9 of 143 with one;
-   0 of 281 waves with all three out (no Gift yet). r11, Q10.
-5. Second whelp hatch (2:22, Tenebron alive past it): melee from whelps 43 dead in 20 pulls.
-6. Shadron's landing with Tenebron alive, 1:17: Shadow Breath, 2 pulls.
-7. One healer for five damage dealers under Torment: 36k taken a trip (24k Twilight Shift, 10k Torment) against ~22k
-   health. Replayed with only the first squad healer's heals, 0% of them would die on the first trip, 3% on the second,
-   29-36% on the Torment one (a floor: he would heal more). Watch from r11 on.
+1. The main tank, 30 (8 / 14 / 8): 45 Flame Breath deaths, 22 of them of the 43 breaths under both auras; B's
+   warrior at 2:40-2:50 with Shield Wall held. r12.
+2. The off-tank, 25 (11 / 5 / 9), 2:54-3:00: 6.7k a second in his last 10 s (Shadow Breath 1.4k, Vesperon 1.4k, Shadron
+   1.2k, blazes 1.0k, whelps 0.7k), 3.6k healed. r12 in part; Q12.
+3. The squad under Torment, 13 (4 / 1 / 8): 146 died shifted, at +14 to +18 s; a trip takes 18-20 s. r12.
+4. The platform healers, 7 (2 / 4 / 1): Lava Strike, blazes, whelps. Q12.
+5. Realm trips take the fight: (b) itself.
 
 **Fixes in place (all confirmed at 25 unless said):**
 
@@ -72,17 +71,18 @@ kills of 62 with three landings. w94 (r9) 20/14/19, w92 (r8) 15/10/17, w91 (r7) 
   Demoralizing Shout on him.
 - r6 threat brake, 90% / 80%. r8 drag: the corner is left only once Sartharion has stopped.
 - r7 Q4 beacon on the main tank; r8 Q6 its paladin goes into the realm last.
-- r8 chase (`sartharion.chase`), r9 it yields to a landing and to another drake on him.
-- r9 confirmed w96 (62 pulls): second off-tank on a drake 1 stretch, 5 of 235 drake taunts wasted (w92 four
-  in five), Shadow Breath dead before the main tank 5 (35), melee dead behind a drake in Flame Breath 7, all B (26).
-- r10 Q8 HoTs before each wave: confirmed w96 (round 11).
-- r11 two bot healers stay out of the realm in a raid of three, the last living one never enters, an
-  off-tank without a second one taunts adds off healers. Not pulled yet.
+- r8 chase (`sartharion.chase`), r9 it yields to a landing and to another drake on him; second off-tank off the drakes.
+- r10 Q8 HoTs before each wave.
+- r11 (10): two healers out, the last living one never enters, the lone off-tank's taunts on adds off healers:
+  works as built (round 12), not enough.
+- r12 (10): eight changes, not pulled yet (round 12).
 
 **Tried and rejected:**
 
 - r3 split buttons (a button at each split while Shadron or Vesperon live): they went at
   0:20-1:10, where he takes the least, leaving none for the Gift and Torment waves. Replaced r5.
+- r12 healers' externals on the main tank under both auras: Pain Suppression is in the realm, Hand of Sacrifice (30 yd)
+  out of his reach; only C's Guardian Spirit would count.
 
 **User answers in force:**
 
@@ -97,93 +97,78 @@ kills of 62 with three landings. w94 (r9) 20/14/19, w92 (r8) 15/10/17, w91 (r7) 
 - Q6 (a) (2026-11-30, yes): the portal squad's healers are the lowest-guid ones without the beacon duty;
   the beacon paladin goes only when too few others are left. Built r8.
 - Q7 (2026-11-30, yes): the paladin main tank's own Lay on Hands stays barred while his last button waits.
-- Q8 (2026-11-30): HoTs on the main tank before a right wave (built r10). The two healers at (3227, 526)
-  only if B still died in right waves: he died in 4 of 170 and 25n is met, so not built.
-
-- Q10 (b) (2026-11-30, "for now"): 10n keeps both realms, with r11's one healer in and two out; (a) and (c) come
-  back only if (b) does not kill.
+- Q8 (2026-11-30): HoTs on the main tank before a right wave (built r10).
+- Q10 (b) (2026-11-30, "for now"): 10n keeps both realms, with r11's one healer in and two out; (a) (ignore
+  Shadron's portal) and (c) (drakes first) come back only if (b) does not kill, after a fair try: not built, not asked.
 - r11's 10n job changes (2026-11-30, yes): one healer in, the lone off-tank's taunts on adds off healers.
 
-**Open questions:** none. Q9 (leave 3 s later for a right wave) is withdrawn: 25n is met without it.
+**Open questions:** Q11 and Q12, both inside (b), in round 12. Q9 (leave 3 s later for a right wave) is withdrawn.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A; `.wavehot` the same per healer. The
 main tank drops his target while Gift of Twilight is up (Sartharion immune); he keeps the aggro. The banner
 lists `sartharion.brake` as absent on a pull where no damage dealer neared his threat, `.beacon` in a raid
 with no holy paladin (10n C). After the main tank's death the stripped squad steps in and out of an empty realm
-several times a second until the evade ends (327 of 340 visits under 3 s).
+several times a second until the evade ends. `--drakes` counts a dead Tenebron's stale last row as loose (w98: 3 stretches of
+35-60 s). A window's second pull of a pool starts with Heroism and long cooldowns spent.
 
-## Round 11 (window 97, build a0e2d1def, 10n; window 96, build 62bd17742, 25n, judges r10)
+## Round 12 (window 98, build b59b5c059, 10n, judges r11)
 
-Read: window 97 jobs 1 and 5 (73 pulls with an end, all traces), window 96 jobs 1 and 4 (62 traces), both
-through the reader, the new `--platform` and scratch scans.
+Read: window 98 jobs 3 and 6 (75 pulls, all traces), window 97 jobs 1 and 5 for the baseline; the reader, the new `--pace`,
+scratch scans.
 
-**r10 verdict (w96 against w91-92): confirmed.**
+**r11 verdict: works as built, not enough.** 213 of 251 trips left two healers out (w97 1 of 216; most others follow a
+healer's death), 0 of 75 first deaths were a lone healer (31 of 73), 16 resets (44).
 
-| | right waves | died in | kinds of 7 | HoTs and shields | Regrowth | Riptide | Prayer of Mending |
-|---|---|---|---|---|---|---|---|
-| A | 185 (344) | 0 (1) | 5.76 (4.17) | 28.0k (22.7k) | 61% | 65% | 54% |
-| B | 170 (267) | 4 (19) | 5.89 (4.02) | 27.5k (21.3k) | 60% | 73% | 67% |
-| C | 195 (337) | 3 (10) | 5.69 (4.06) | 26.6k (21.7k) | 60% | 64% | 58% |
-
-Renew, Rejuvenation, Lifebloom and Earth Shield 94-100%; taken level (40k). B's deaths in right waves 7.1% to
-2.4%. 25n met: nothing of it is touched.
-
-**Stop rules.** 10n not polished (0 of 73); not stuck (first 10n round).
-
-**What ends the pulls.** 55 of 73 first deaths came with at least five bots in the realm, 7 more with some, 1 within
-10 s after a trip, 10 with nobody in (A 5, B 2, C 3). 135 tanks and 70 healers died on the platform during a trip; 181 trips left one healer
-out, 34 none.
-
-| | pulls | reset / wipe | first death | first to die: healer / main tank / off-tank / damage dealer | damage dealers in the realm, 1:29 to it |
+| | pulls | off-tank add taunts, median | an add on a healer | first death | end |
 |---|---|---|---|---|---|
-| A | 24 | 14 / 10 | 2:56 | 12 / 1 / 5 / 6 | 48% |
-| B | 25 | 11 / 14 | 2:32 | 11 / 8 / 3 / 3 | 48% |
-| C | 24 | 19 / 5 | 2:51 | 11 / 4 / 5 / 4 | 47% |
+| A | 25 | 7 (3) | 19% (19%) | 2:55 (2:56) | 3:31 (3:17) |
+| B | 24 | 6 (1) | 15% (30%) | 2:53 (2:32) | 3:15 (2:53) |
+| C | 26 | 5.5 (1) | 17% (18%) | 2:57 (2:51) | 3:32 (3:13) |
 
-Wipe or reset is only whether the squad was out when the tanks fell. A typical pull, os12 `615_12` (C): squad in at 2:45, off-tank dead
-2:50, the one healer 2:55, main tank 3:06, reset with seven alive in the realm.
+Missed: an add on a healer under 15% (only B moved), a later first death in A and C. Drakes off tanks no worse.
 
-**What the 25-man plan does wrong with ten:**
+**Why Flame Breath tops the list.** It is not his facing: of its 148 deaths 45 are the main tank, 102 the raid after his death, 1 earlier. Under Gift and Torment at once it hits for 35-40k (47k at most) on 30k health: 22 of those 43 breaths killed him, from full
+health too. Both are up when a trip runs into the next acolyte, and long trips have one cause:
 
-1. The squad took two of three healers (bug, fixed): `OsPortalSquadOf` kept one out at any size.
-2. Nobody re-checks it (bug, fixed): 25 of 434 healer entries were by the last healer on the platform (w96 0 of
-   304), os1 `615_101`: healer dead 2:59, both squad healers back in 3:07, tanks dead 3:20.
-3. No second off-tank, whose job the adds on the raid are (bug, fixed): 1.6 class taunts on an add a pull, his
-   10 at 25; an add on a healer 40 of 121 s, in 32 of them within 30 yd with every drake the off-tank's, room for 5.2.
-4. All damage goes in for every acolyte (plan, Q10).
-5. Not the trouble: positions, the gap healers, the beacon, opener, brake, per-member damage (as at 25), blazes while the
-   damage dealers are out (0.3-2 alive, as at 25).
+**Late entries.** 98 of 313 trips had a member shifting 3 s or more after the acolyte; 57 of 75 pulls had one at Shadron's second or
+Vesperon's first. 163 of the 287 entries met a Twilight Fissure by the portal (a fissure counted 10 s, it blasts at 5.1 s; with a wave behind it,
+19 s late on average), 32 a wave alone. os2 `615_31`: ranged in 2:15.8, melee stopped at 2:17.3, in at 2:27, Shadron's
+acolyte dead 2:44, Vesperon's up since 2:42, main tank dead 2:40.
 
-**Built:**
+**Where the damage goes.** Melee are out of reach of their drake 37% of the time (42 / 34 / 35): walking to a landing while
+another drake is down 8%, the walks back to its rear, fissure dodges 6%, waves 7%. At 2:00-2:15 the five do 10-15k a second,
+at 0:55-1:05 26k. Heroism, potions and every cooldown go at 1:12-1:27; 15 of Heroism's 40 s run in the realm.
 
-- `OsPortalSquadOf` takes the healers to keep out (Sartharion 2, solo drakes 1 as before): three bot healers send one,
-  two send one, four and five still two.
-- `LastPlatformHealer` (`sartharion.realm` `lasthealer`): the last living healer outside, player or bot, never enters.
-- `OffTankAddTauntTarget`, only in a raid with no second off-tank: his class taunt on a Lava Blaze or whelp on a
-  healer, while every landed drake is his and none is inbound.
-- Bots only act for themselves; 25n unchanged: five bot healers, a second off-tank, no last-healer entry in w96.
+**Also found:** os27 `615_58`, the best pull (Shadron dead 4:15, all ten alive, Vesperon 71%): the squad killed his leftover
+acolyte (100 to 32%) under Torment before Vesperon's and died, 4:36-4:42. The last button stayed held under 25% health in 29 of 75 pulls.
 
-**Reader:** `--platform` (in `--summary`): trips with the healers left out and platform deaths, the damage dealers' share, acolytes,
-adds on healers, the off-tank's add taunts, who was alive and shifted at the end. Test `EmptyPlatform`.
+**Built, all only in a raid with one off-tank** (25n unchanged):
 
-**Q10 (plan): how ten players take the three drakes.** Shadron's acolyte makes Sartharion immune and his fire 50% stronger, so
-at 25 the squad goes in and it dies in 7 s. At 10 an acolyte takes five damage dealers 15-22 s, Shadron's and Vesperon's
-come back 32 s after each death, and the damage dealers spend half the fight on them. Nobody hits Sartharion while a drake lives,
-so his immunity costs a 10-man nothing until Shadron is dead.
-(a) The 10-man guide's way, three drakes up: ignore Shadron's portal and kill Shadron on the platform; go in only for
-Vesperon's acolyte (all five damage dealers, one healer; a second if they die in there, failure 7), kill that one only
-and come out. The price is +50% fire on the main
-tank from 1:30 to Shadron's death (est. 3:10) without a break.
-(b) Three drakes, both realms as now, with r11's one healer in and two out.
-(c) Kill the drakes first (each passed alone at 10) and check Sartharion alone.
-Recommended: (a). With all three healers out the main tank died in 0 of 281 waves, and 10 of 73 first deaths came outside the
-trips. Reckoned from 17.4k a second on drakes: Shadron dead ~3:10, Vesperon ~5:30, Sartharion by 9-11 min; tight at ilvl 213. If two
-windows of (a) kill in under half the pulls, (c) is the next question.
+1. A fissure stops counting when spent and for a squad bot that beats it to the portal (bug).
+2. Melee meet a landing only while no drake is down (bug).
+3. Realm focus: the add nearest death; a dead drake's acolyte is no target, no reason to stay (bug).
+4. Under 30% a shifted bot leaves by the portal unless its focus is at 15% or less (of 264 visits that fell there 126 died, 94 of 147
+   deaths had the time from 35%); a damage dealer enters at 60%. Under 80% under Torment it presses its own
+   button (Anti-Magic Shell: 0 casts in 75 pulls).
+5. Burst on Tenebron from 95%, on the off-tank; Gift holds it only with no drake down; Army of the Dead waits for the whelps.
+6. Main tank: a button under both auras, his held one too; no hold under 25%. Off-tank: 60% with two drakes on him.
+7. Healers hold X 3244 ±3.5 (17% of their time between waves was over 40 yd from him).
+8. The holy paladin runs Fire Resistance Aura (A, B).
 
-**Next window should show** (r11 alone, before Q10): every trip `2 healer(s) left out`, none 0; first deaths of a
-lone healer under 10 of 60 (34 of 73); off-tank add taunts 4 or more a pull (medians A 3, B 1, C 1), an add on a healer under
-15% of the time to the first death (medians A 19%, B 30%, C 18%); drakes off every tank no worse; no kill expected, the first death later than w97's (2:56 / 2:32 / 2:51). Watch: damage dealers dead in the
-realm on the 2:43 trip (failure 7).
+Reader: `--pace` (in `--summary`), test `DrakePace`. Shared code: none.
 
-**Shared code touched:** `Shared/OSShared` (a defaulted parameter, the solo drakes unchanged).
+**Q11 (plan): which acolyte first when both are fresh?** Today Shadron's. (a) Vesperon's first: Torment is +75% on everyone and
+triples what the squad takes, Gift only +50% fire on the main tank. (b) Shadron's, as now. Recommended: (a).
+**Q12 (plan): who stays out of the realm?** Today all five damage dealers go. (a) The mage stays out on every trip and kills blazes and whelps,
+then the drake: they are a quarter of what kills the off-tank (1.7k of 6.7k a second) and a third of what the healers out there take, the
+platform is short 1.5-2k a second of healing, the acolyte lives 4 s longer, and the priest heals four instead of five. (b) All five, as now. Recommended: (a),
+in the window after r12's, so each gets its own reading.
+
+**Can (b) kill?** Not at what the five do now: see State. r12 is worth about +2.5k a second (melee uptime, Heroism on
+Tenebron) and fewer dead in the realm, so 21-22k: Shadron 4:33, kill ~9:00, past the healers' mana and with Torment up
+40% of the time. What the user's next choice has to weigh: +6k a second, or fewer trips.
+
+**Next window should show** (30 pulls): late entries at Shadron's second and Vesperon's first in under 10 pulls (w98 57 of 75); melee out of
+reach under 28% (37%); Tenebron dead by 1:45 (2:02), no second hatch; died shifted under 1 a pull (1.9), retreats 2 or more; Flame Breaths under both auras killing him under 10% of
+pulls (29%); first death after 3:10. Watch: threat on Tenebron at 0:36-0:50 (`--drakes`), whelps living longer, the off-tank.

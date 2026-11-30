@@ -9,11 +9,19 @@
 
 #include "SartharionCommon.h"
 
+#include <vector>
+
+class GameObject;
+
 namespace OsSartharion
 {
 struct SartharionEncounterState;
 
 bool TwilightRealmWorthEntering(Player* bot);
+GameObject* TwilightPortalFor(Player* bot);
+bool RetreatsFromRealm(Player* bot);
+std::vector<uint32> const& RealmAddsWorthKilling(Player* bot);
+Unit* NearestDeathInRealm(Player* bot);
 bool PortalSquadMember(Player* bot);
 bool PlatformHealer(Player* member);
 bool LastPlatformHealer(Player* bot);

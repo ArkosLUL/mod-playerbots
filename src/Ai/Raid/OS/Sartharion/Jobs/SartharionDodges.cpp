@@ -7,18 +7,49 @@
 #include "SartharionDodges.h"
 
 #include "Creature.h"
+#include "GameObject.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "SartharionRealm.h"
+#include "SartharionState.h"
 #include "SartharionTanks.h"
 #include "SartharionTsunami.h"
+#include "TemporarySummon.h"
 #include "Timer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <list>
 
 namespace OsSartharion
 {
+namespace
+{
+constexpr uint32 FISSURE_BLAST_LEFT_MS = 4900;
+constexpr uint32 FISSURE_SPENT_LEFT_MS = 4500;
+constexpr uint32 PORTAL_RUN_SLACK_MS = 1500;
+
+bool PortalRunBeatsBlast(Player* bot, uint32 fissureLeftMs)
+{
+    GameObject* portal = TwilightPortalFor(bot);
+    if (!portal || !WaveClearsY(portal->GetPositionY(), ClassifyTsunamiWave(bot)))
+        return false;
+
+    float const run = std::max(bot->GetExactDist2d(portal) - portal->GetInteractionDistance(), 0.0f);
+    uint32 const runMs = static_cast<uint32>(run / std::max(bot->GetSpeed(MOVE_RUN), 1.0f) * 1000.0f);
+    return fissureLeftMs > FISSURE_BLAST_LEFT_MS + PORTAL_RUN_SLACK_MS + runMs;
+}
+
+bool FissureHarmless(Player* bot, Creature* fissure)
+{
+    TempSummon* summon = LoneOffTankRaid(bot) ? fissure->ToTempSummon() : nullptr;
+    if (!summon || summon->GetSummonType() != TEMPSUMMON_TIMED_DESPAWN)
+        return false;
+
+    return summon->GetTimer() <= FISSURE_SPENT_LEFT_MS || PortalRunBeatsBlast(bot, summon->GetTimer());
+}
+}
+
 SartharionSnapshot const& SartharionSnapshotFor(PlayerbotAI* botAI)
 {
     thread_local PlayerbotAI* cachedFor = nullptr;
@@ -39,8 +70,7 @@ SartharionSnapshot const& SartharionSnapshotFor(PlayerbotAI* botAI)
         return cached;
 
     cached.boss = GetSartharion(bot);
-    cached.dodgeLive = ClassifyTsunamiWave(bot) != TsunamiWave::None ||
-                       FindUnitByEntries(bot, {NpcId::TwilightFissure}, FISSURE_CLEAR_RADIUS, false) != nullptr;
+    cached.dodgeLive = ClassifyTsunamiWave(bot) != TsunamiWave::None || FissureNear(bot, FISSURE_CLEAR_RADIUS);
     return cached;
 }
 
@@ -86,7 +116,29 @@ bool NeedsFissureDodge(Player* bot)
     if (!OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    return FindUnitByEntries(bot, {NpcId::TwilightFissure}, FISSURE_CLEAR_RADIUS, false) != nullptr;
+    return FissureNear(bot, FISSURE_CLEAR_RADIUS) != nullptr;
+}
+
+Unit* FissureNear(Player* bot, float radius)
+{
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NpcId::TwilightFissure, radius);
+
+    Unit* nearest = nullptr;
+    float best = 0.0f;
+    for (Creature* fissure : found)
+    {
+        if (!fissure || !fissure->IsAlive() || !InsideRoom(fissure) || FissureHarmless(bot, fissure))
+            continue;
+
+        float const distance = bot->GetExactDist2d(fissure);
+        if (!nearest || distance < best)
+        {
+            nearest = fissure;
+            best = distance;
+        }
+    }
+    return nearest;
 }
 
 bool FissureBlocks(Player* bot, float x, float y)
@@ -101,7 +153,7 @@ bool FissureBlocks(Player* bot, float x, float y)
 
     for (Creature* fissure : found)
     {
-        if (!fissure || !fissure->IsAlive() || !InsideRoom(fissure))
+        if (!fissure || !fissure->IsAlive() || !InsideRoom(fissure) || FissureHarmless(bot, fissure))
             continue;
 
         if (fissure->GetExactDist2d(x, y) < FISSURE_CLEAR_RADIUS)

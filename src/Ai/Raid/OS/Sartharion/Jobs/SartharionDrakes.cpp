@@ -7,8 +7,6 @@
 #include "SartharionDrakes.h"
 
 #include "Creature.h"
-#include "Group.h"
-#include "GroupReference.h"
 #include "InstanceScript.h"
 #include "Map.h"
 #include "Player.h"
@@ -57,21 +55,6 @@ bool DrakeGone(Player* bot, uint32 dataId)
 
     Creature* drake = bot->GetMap()->GetCreature(instance->GetGuidData(dataId));
     return !drake || !drake->IsAlive();
-}
-
-bool RaidHasSecondOffTank(Player* bot)
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (member && PlayerbotAI::IsAssistTankOfIndex(member, 1))
-            return true;
-    }
-    return false;
 }
 
 bool HoldsEveryDrake(Player* bot)
@@ -199,11 +182,19 @@ Unit* NewestLandedDrake(Player* bot)
     return landed.empty() ? nullptr : landed.front();
 }
 
+Unit* LandedTenebron(Player* bot)
+{
+    Creature* tenebron = DrakeOf(bot, OS_DATA_TENEBRON);
+    return tenebron && Landed(tenebron) ? tenebron : nullptr;
+}
+
 Unit* LandedShadron(Player* bot)
 {
     Creature* shadron = DrakeOf(bot, OS_DATA_SHADRON);
     return shadron && Landed(shadron) ? shadron : nullptr;
 }
+
+bool TenebronGone(Player* bot) { return DrakeGone(bot, OS_DATA_TENEBRON); }
 
 bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }
 
@@ -253,7 +244,7 @@ Unit* OffTankTauntTarget(Player* bot)
 
 Unit* OffTankAddTauntTarget(Player* bot)
 {
-    if (!bot || FindInboundDrake(bot) || !HoldsEveryDrake(bot) || RaidHasSecondOffTank(bot))
+    if (!bot || FindInboundDrake(bot) || !HoldsEveryDrake(bot) || !LoneOffTankRaid(bot))
         return nullptr;
 
     std::list<Creature*> found;

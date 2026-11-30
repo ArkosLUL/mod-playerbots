@@ -7,13 +7,21 @@
 #ifndef _PLAYERBOT_SARTHARIONDEFENSIVES_H
 #define _PLAYERBOT_SARTHARIONDEFENSIVES_H
 
+#include "RaidResistAura.h"
 #include "SartharionCommon.h"
 
 namespace OsSartharion
 {
 inline constexpr float OFF_TANK_COOLDOWN_PCT = 40.0f;
 
+uint8 SartharionResistSchools(PlayerbotAI* botAI, uint8 previous);
+bool SartharionResistPaladinHolding(PlayerbotAI* botAI);
+
+inline constexpr RaidResistAuraConfig SARTHARION_RESIST_AURA{OS_MAP_ID, "sartharion.aura", &SartharionResistSchools,
+                                                             nullptr};
+
 bool OffTankCooldownWindowOpen(Player* bot);
+bool RealmDefensiveWindowOpen(PlayerbotAI* botAI);
 
 void CallHumanTanks(Player* sender);
 }

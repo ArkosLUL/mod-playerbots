@@ -7,9 +7,11 @@
 #include "OSDefinitions.h"
 
 #include "PlayerbotAI.h"
+#include "RaidResistAura.h"
 #include "RaidTankDefensive.h"
 #include "SartharionActions.h"
 #include "SartharionCommon.h"
+#include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionHealing.h"
 #include "SartharionMultipliers.h"
@@ -18,6 +20,7 @@
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
 #include "SartharionTriggers.h"
+#include "SartharionWindows.h"
 #include "Strategy.h"
 
 using namespace OsSartharion;
@@ -63,6 +66,7 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Node<SartharionMainTankCooldownTrigger, SartharionMainTankCooldownAction>(ACTION_RAID + 7);
     e.Node<SartharionOffTankCooldownTrigger, SartharionOffTankCooldownAction>(ACTION_RAID + 7);
+    e.Node<SartharionRealmDefensiveTrigger, SartharionRealmDefensiveAction>(ACTION_RAID + 7);
     e.Node<SartharionTankShapeshiftTrigger, SartharionTankShapeshiftAction>(ACTION_RAID + 6);
     e.Node<SartharionDrakeLandingTrigger, SartharionDrakeLandingPositionAction>(ACTION_RAID + 5, EncounterRow::Mover);
     e.Node<SartharionOffTankHoldTrigger, SartharionOffTankHoldAction>(ACTION_RAID + 4, EncounterRow::Mover);
@@ -70,6 +74,14 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionRedirectThreatTrigger, SartharionRedirectThreatAction>(ACTION_RAID + 2);
     e.Node<SartharionBeaconTrigger, SartharionBeaconAction>(ACTION_RAID + 2);
     e.Node<SartharionDemoralizeTrigger, SartharionDemoralizeAction>(ACTION_RAID + 2);
+    e.Node(
+        "sartharion resistance aura",
+        [](PlayerbotAI* botAI) -> Trigger*
+        { return new RaidResistAuraTrigger(botAI, "sartharion resistance aura", SARTHARION_RESIST_AURA); },
+        "sartharion raise resistance aura",
+        [](PlayerbotAI* botAI) -> Action*
+        { return new RaidRaiseResistAuraAction(botAI, "sartharion raise resistance aura", SARTHARION_RESIST_AURA); },
+        ACTION_RAID + 2);
     e.Node<SartharionMainTankHoldTrigger, SartharionMainTankHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
@@ -101,6 +113,12 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion beacon hold", Role::Heal, &BeaconOnMainTank, 0,
             {"beacon of light on tank", "beacon of light on main tank"});
+
+    e.Block("sartharion resistance aura hold", Role::Any, &SartharionResistPaladinHolding, 0,
+            {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "sanctity aura",
+             "fire resistance aura", "frost resistance aura", "shadow resistance aura"});
+
+    e.Block("sartharion army hold", Role::Any, &ArmyHeldForWhelps, 0, {"army of the dead"});
 
     e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
 

@@ -10,13 +10,13 @@
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidDirectTargeting.h"
-#include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionHealing.h"
 #include "SartharionRealm.h"
+#include "SartharionState.h"
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
 #include "SartharionTsunami.h"
@@ -67,6 +67,9 @@ bool SartharionDrakeLandingTrigger::IsActive()
         return false;
 
     if (!IsOffTank(bot) && !(PlayerbotAI::IsMelee(bot) && PlayerbotAI::IsDps(bot)))
+        return false;
+
+    if (!IsOffTank(bot) && LoneOffTankRaid(bot) && !LandedDrakes(bot).empty())
         return false;
 
     return LandingDrake(bot) != nullptr;
@@ -122,7 +125,7 @@ bool SartharionRaidHoldTrigger::IsActive()
     if (std::abs(bot->GetPositionY() - SafeCorridorY(bot)) > CORRIDOR_ARRIVAL_TOLERANCE)
         return true;
 
-    return std::abs(bot->GetPositionX() - RaidLineX(bot)) > RAID_LINE_TOLERANCE_X;
+    return std::abs(bot->GetPositionX() - RaidLineX(bot)) > RaidLineToleranceX(bot);
 }
 
 bool SartharionFlankTrigger::IsActive()
@@ -171,33 +174,14 @@ bool SartharionTankShapeshiftTrigger::IsActive()
 
 bool SartharionOffPlatformTrigger::IsActive() { return NeedsPlatformReturn(bot); }
 
-bool SartharionPortalEnterTrigger::IsActive()
+bool SartharionPortalEnterTrigger::IsActive() { return TwilightPortalFor(bot) != nullptr; }
+
+bool SartharionRealmExitTrigger::IsActive()
 {
-    if (!SartharionEncounterActive(bot) || HasTwilightShift(bot) || !PortalSquadMember(bot))
-        return false;
-
-    if (!TwilightRealmWorthEntering(bot))
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "sartharion.realm", "notworth");
-
-        return false;
-    }
-
-    if (LastPlatformHealer(bot))
-    {
-        if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "sartharion.realm", "lasthealer");
-
-        return false;
-    }
-
-    bool const portal = bot->FindNearestGameObject(GoId::TwilightPortal, 100.0f) != nullptr;
-
-    if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.realm", portal ? "enter" : "noportal");
-
-    return portal;
+    return HasTwilightShift(bot) && (RetreatsFromRealm(bot) || !TwilightAddsAlive(bot));
 }
 
-bool SartharionRealmExitTrigger::IsActive() { return HasTwilightShift(bot) && !TwilightAddsAlive(bot); }
+bool SartharionRealmDefensiveTrigger::IsActive()
+{
+    return RealmDefensiveWindowOpen(botAI) && NextMagicDefensive(botAI, bot, nullptr, 0) != 0;
+}

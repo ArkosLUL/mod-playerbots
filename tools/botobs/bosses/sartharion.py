@@ -17,6 +17,9 @@
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --platform    each realm trip with the healers it left out and the deaths meanwhile, the share of
                                        the fight it took, the acolytes, adds on the healers, who was left at the end
+    sartharion.py <file> --pace        each drake's health and death, the damage a second on the drakes with the damage
+                                       dealers out and in the realm, melee out of reach, who entered each trip late,
+                                       the dead and the retreats in the realm, Flame Breath under both auras
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
@@ -37,7 +40,8 @@ What the generic views miss here, and what this reads instead:
 - **The two latches restate on every tick**, so each trace opens on their value: a latch's first
   `1` is when it opened.
 - **The main tank's cooldown window is his own `sartharion.mtwindow` note**, `gift` or `torment`
-  for a wave under Gift of Twilight or Twilight Torment, `low` under 25%, `none` otherwise; a window
+  for a wave under Gift of Twilight or Twilight Torment, `both` under both with or without a wave (a raid with one
+  off-tank), `low` under 25%, `none` otherwise; a window
   is matched to the first button aura that went up on him inside it, or to one already running.
   `held` after it: his last button was waiting for the first Torment wave, so none could go (dropped
   while another runs). `sartharion.tormentwave` is when that wave came.
@@ -72,6 +76,14 @@ What the generic views miss here, and what this reads instead:
   off the first snapshot after it: the one before still shows the step the latch waited out.
 - **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
+- **The drakes' damage is read off their own snapshot health**: `dealt` counts cleaves, whelps and blazes too.
+  A rate runs from the first drake under full health to the first death, split by whether half the roster's damage
+  dealers were shifted. A melee bot is out of reach over 9 yd from the drake in its snapshot target: its damage
+  falls from 7k a second to under 2k there.
+- **Gift of Twilight is read off the Acolyte of Shadron's life, up to Shadron's death**: the trace has no aura row
+  on Sartharion, and the acolyte outlives its drake.
+- **A late entry is a squad member's shift more than 3 s after the acolyte's first snapshot**: a fissure on the
+  portal, a wave or a landing kept him out while the others spent their health in the realm.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
@@ -113,6 +125,15 @@ BREATH_KILL_MS = 500
 ENTER_ACTION = "sartharion enter twilight portal"
 EXIT_ACTION = "sartharion exit twilight portal"
 PORTAL_WAIT_MS = 3000
+PACE_MARKS = (89000, 163000)
+MELEE_REACH_YD = 9.0
+DRAKE_DEAD_PCT = 2.0
+SNAP_GAP_MS = 1000
+LATE_ENTRY_MS = 3000
+ENTRY_LEAD_MS = 2500
+SPELL_TORMENT = 58835
+ACOLYTE_OF_SHADRON = 31218
+SHADRON_ENTRY = 30451
 PORTAL_XY = (3247.29, 529.804)
 LOOSE_MIN_MS = 1000
 DRAKE_ENTRIES = (30452, 30451, 30449)
@@ -169,6 +190,9 @@ BURST_KEY = "sartharion.burstwindow"
 TANK_WINDOW_KEY = "sartharion.mtwindow"
 TORMENT_WAVE_KEY = "sartharion.tormentwave"
 BEACON_KEY = "sartharion.beacon"
+LONE_KEY = "sartharion.loneofftank"
+AURA_KEY = "sartharion.aura"
+REALM_DEFENSIVE_KEY = "sartharion.realmdefensive"
 WAVE_HOT_KEY = "sartharion.wavehot"
 SQUAD_KEY = "sartharion.portalsquad"
 CHASE_KEY = "sartharion.chase"
@@ -177,7 +201,7 @@ SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
-              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY,
+              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
               os_common.OPENER_KEY)
 
 
@@ -326,6 +350,89 @@ def adds_on_healers(trace: Trace) -> dict:
     taunts = sum(1 for rec in trace.of("cast") if rec.get("s") == off and rec.get("sp") in SPELL_TAUNTS
                  and rec.get("tgt") in adds and 0 <= rec["t"] <= until)
     return {"until": until, "held": held, "damage": damage, "taunts": taunts}
+
+
+def pace(trace: Trace) -> dict:
+    visits = realm_visits(trace)
+    dealers = [guid for guid in roster_guids(trace) if trace.role(guid) in ("melee", "ranged")]
+    melee = [guid for guid in dealers if trace.role(guid) == "melee"]
+    drakes = {guid: {"seen": [], "dead": None} for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES}
+    end = os_common.pull_end(trace)
+    until = min([death["t"] for death in combat_deaths(trace)], default=end)
+    lost = {"out": 0.0, "in": 0.0}
+    spent = {"out": 0, "in": 0}
+    reach = {"all": 0, "far": 0}
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        when = snap["t"]
+        before = {guid: rows[guid][5] for guid in drakes if guid in rows}
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+                if row[0] in drakes and when >= 0:
+                    drakes[row[0]]["seen"].append((when, row[5]))
+        step = when - last if last is not None else 0
+        last = when
+        if not 0 <= when <= until or not any(seen["seen"] and seen["seen"][-1][1] < 100.0 for seen in drakes.values()):
+            continue
+        inside = sum(1 for guid in dealers if shifted_at(visits, guid, when))
+        side = "in" if 2 * inside >= len(dealers) else "out"
+        spent[side] += min(step, SNAP_GAP_MS)
+        for guid in drakes:
+            if guid in before and rows[guid][5] < before[guid]:
+                lost[side] += (before[guid] - rows[guid][5]) / 100.0 * trace.maxhp.get(guid, 0)
+        for guid in melee:
+            row = rows.get(guid)
+            drake = rows.get(row[SNAP_TARGET]) if row is not None and len(row) > SNAP_TARGET and row[5] > 0 else None
+            if drake is None or drake[0] not in drakes or drake[5] <= DRAKE_DEAD_PCT or shifted_at(visits, guid, when):
+                continue
+            reach["all"] += min(step, SNAP_GAP_MS)
+            if math.hypot(row[1] - drake[1], row[2] - drake[2]) > MELEE_REACH_YD:
+                reach["far"] += min(step, SNAP_GAP_MS)
+    for seen in drakes.values():
+        if seen["seen"] and seen["seen"][-1][1] <= DRAKE_DEAD_PCT and end - seen["seen"][-1][0] > SNAP_GAP_MS:
+            seen["dead"] = seen["seen"][-1][0]
+    return {"drakes": {guid: seen for guid, seen in drakes.items() if seen["seen"]}, "lost": lost, "spent": spent,
+            "reach": reach}
+
+
+def acolyte_entries(trace: Trace) -> list[dict]:
+    visits = realm_visits(trace)
+    found = []
+    for start, end, guid in acolyte_spans(trace):
+        entries = sorted(visit["in"] - start for spans in visits.values() for visit in spans
+                         if start - ENTRY_LEAD_MS <= visit["in"] <= end and visit["out"] - visit["in"] >= TRIP_MIN_MS)
+        already = sum(1 for spans in visits.values() for visit in spans
+                      if visit["in"] < start - ENTRY_LEAD_MS and visit["out"] > start)
+        found.append({"t": start, "end": end, "acolyte": guid, "entries": entries, "already": already,
+                      "late": sum(1 for wait in entries if wait > LATE_ENTRY_MS)})
+    return found
+
+
+def realm_dead(trace: Trace) -> int:
+    visits = realm_visits(trace)
+    return sum(1 for death in combat_deaths(trace) if shifted_at(visits, death["g"], death["t"] - 1))
+
+
+def retreats(trace: Trace) -> int:
+    return sum(1 for spans in os_common.values_by_bot(trace, REALM_KEY).values() for value, _, _ in spans
+               if value == "retreat")
+
+
+def both_aura_breaths(trace: Trace) -> list[tuple[int, int, bool]]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    fallen = [drake["dead"] for guid, drake in pace(trace)["drakes"].items()
+              if trace.entries[guid] == SHADRON_ENTRY and drake["dead"] is not None]
+    gift = [(on, min([off, *fallen]), guid) for on, off, guid in acolyte_spans(trace)
+            if trace.entries.get(guid) == ACOLYTE_OF_SHADRON]
+    torment = aura_spans(trace, tank, (SPELL_TORMENT,))
+    return [(rec["t"], rec.get("a", 0) + rec.get("ab", 0), rec.get("ok", 0) > 0) for rec in trace.of("dmg")
+            if rec.get("d") == tank and rec.get("sp") in SPELL_FLAME_BREATH
+            and any(on <= rec["t"] <= off for on, off, _ in gift)
+            and any(on <= rec["t"] <= off for on, off, _ in torment)]
 
 
 def living_at_end(trace: Trace) -> tuple[int, int]:
@@ -894,6 +1001,7 @@ def show_realm(trace: Trace) -> None:
     if healers:
         print("  healers in it: " + ", ".join(healers))
     os_common.show_tally(trace, REALM_KEY, "realm calls")
+    os_common.show_tally(trace, REALM_DEFENSIVE_KEY, "buttons in the realm under Torment")
 
 
 def show_targets(trace: Trace) -> None:
@@ -954,6 +1062,7 @@ def show_defensives(trace: Trace) -> None:
         print(f"Demoralizing Shout by the main tank: {casts} cast(s), up {100 * covered / max(until, 1):.0f}% "
               f"of {clock(until)}")
     os_common.show_tally(trace, OT_DEFENSIVE_KEY, "off-tank buttons")
+    os_common.show_tally(trace, AURA_KEY, "resistance aura duties")
     os_common.show_tally(trace, HUMAN_CALL_KEY, "calls to a human tank")
 
 
@@ -1041,6 +1150,39 @@ def show_platform(trace: Trace) -> None:
     if os_common.outcome(trace) != "kill":
         living, shifted = living_at_end(trace)
         print(f"end: {os_common.outcome(trace)}, {living} alive, {shifted} of them in the realm")
+
+
+def show_pace(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = pace(trace)
+    if not read["drakes"]:
+        print("pace: no drake in the trace")
+        return
+    end = os_common.pull_end(trace)
+    parts = []
+    for guid, drake in sorted(read["drakes"].items(), key=lambda item: DRAKE_ENTRIES.index(trace.entries[item[0]])):
+        marks = []
+        for mark in PACE_MARKS:
+            health = [pct for when, pct in drake["seen"] if when <= mark]
+            if mark <= (drake["dead"] or end) and health and health[-1] < 100.0:
+                marks.append(f"{health[-1]:.0f}% at {clock(mark)[:-4]}")
+        marks.append(f"dead {clock(drake['dead'])[:-4]}" if drake["dead"] is not None
+                     else f"{drake['seen'][-1][1]:.0f}% at the end")
+        parts.append(f"{trace.name(guid)} " + ", ".join(marks))
+    print("drakes: " + "; ".join(parts))
+    rate = {side: read["lost"][side] / max(read["spent"][side], 1) for side in ("out", "in")}
+    reach = read["reach"]
+    print(f"drakes lose to the first death: {rate['out']:.1f}k a second, {read['spent']['out'] / 1000:.0f} s damage "
+          f"dealers out; {rate['in']:.1f}k, {read['spent']['in'] / 1000:.0f} s in; melee out of reach "
+          f"{100 * reach['far'] / max(reach['all'], 1):.0f}%")
+    late = [f"{trace.name(row['acolyte']).removeprefix('Acolyte of ')} {clock(row['t'])[:-4]} {row['late']} "
+            f"(+{row['entries'][-1] / 1000:.0f} s)" for row in acolyte_entries(trace) if row["late"]]
+    print("late entries: " + (", ".join(late) or "none"))
+    breaths = both_aura_breaths(trace)
+    print(f"died shifted {realm_dead(trace)}, retreats {retreats(trace)}; Flame Breaths on him under both auras "
+          f"{len(breaths)}" + (f", largest {max(hit for _, hit, _ in breaths) // 1000}k, "
+                               f"{sum(1 for _, _, killed in breaths if killed)} killed him" if breaths else ""))
 
 
 def show_tankheal(trace: Trace) -> None:
@@ -1205,6 +1347,8 @@ SECTIONS = (
     ("portal", "realm visits, bots left shifted after the exit call, walks that never got in", show_portal),
     ("platform", "each realm trip with the healers it left out and the deaths meanwhile, its share of the fight, the "
      "acolytes, adds on the healers, who was left at the end", show_platform),
+    ("pace", "each drake's health and death, the damage a second on them with the damage dealers out and in, melee out of "
+     "reach, late entries, the dead and retreats in the realm, Flame Breath under both auras", show_pace),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
@@ -1220,7 +1364,7 @@ SECTIONS = (
 
 def main() -> int:
     return run_sections(__doc__, SECTIONS, show_banner,
-                        ("windows", "platform", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
+                        ("windows", "platform", "pace", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":
