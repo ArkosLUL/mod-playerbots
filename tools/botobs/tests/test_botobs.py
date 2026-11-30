@@ -1631,6 +1631,23 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.on_brain_ms([row(0), row(5000)], brain, 0, 9000, True), 0)
         self.assertEqual(yogg_saron.on_brain_ms([row(0, hp=0.0), row(500)], brain, 0, 9000, True), 0)
 
+    def test_left_up_names_why_a_melee_stayed(self):
+        self.assertEqual(yogg_saron.left_up([(True, 80, True), (True, 55, False), (True, 41, False), (True, 12, False),
+                                             (False, 100, False), (True, 90, False)]),
+                         {"Sanity 50-59": 1, "Sanity 40-49": 1, "Sanity under 40": 1, "dead": 1, "Sanity 60+": 1})
+        self.assertEqual(yogg_saron.left_up([]), {})
+
+    def test_flee_trades_count_moves_beside_a_facing_walk(self):
+        self.assertEqual(yogg_saron.flee_trades([1000, 9000], [2500]), 1)
+        self.assertEqual(yogg_saron.flee_trades([1000], []), 0)
+
+    def test_walked_with_held_needs_a_held_mate_in_reach(self):
+        healer = [[0, 1, 0.0, 0.0, 0.0], [500, 1, 3.0, 0.0, 0.0], [1000, 1, 3.0, 0.0, 0.0], [1500, 1, 6.0, 0.0, 0.0]]
+        near = [[0, 2, 10.0, 0.0, 0.0]]
+        self.assertEqual(yogg_saron.walked_with_held(healer, [([(0, 1000)], near)]), (1000, 500))
+        self.assertEqual(yogg_saron.walked_with_held(healer, [([(0, 1500)], [[0, 2, 90.0, 0.0, 0.0]])]), (0, 0))
+        self.assertEqual(yogg_saron.walked_with_held(healer, []), (0, 0))
+
     def test_late_entry_cause_takes_the_first_that_fits(self):
         cause = yogg_saron.late_entry_cause
         self.assertEqual(cause([(0, 3), (20100, 5)], [(15000, "held")], [19000], 20000, 25000), "spot changed")
