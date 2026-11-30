@@ -77,6 +77,8 @@ inline constexpr float SARTHARION_ENRAGE_PCT = 30.0f;
 inline constexpr float DRAKE_BREATH_RANGE = 15.0f;
 inline constexpr float DRAKE_REAR_GATE_DEGREES = 140.0f;
 inline constexpr float DRAKE_REAR_DRAW_DEGREES = 30.0f;
+inline constexpr float DRAKE_BREATH_DEGREES = 60.0f;
+inline constexpr float DRAKE_BREATH_MARGIN_DEGREES = 30.0f;
 
 inline constexpr uint32 LOOSE_DRAKE_MS = 1000;
 inline constexpr uint32 REGAINED_DRAKE_MS = 4000;
@@ -146,6 +148,7 @@ Player* GetOffTank(Player* bot);
 bool IsOffTank(Player* bot);
 
 bool InSartharionCone(Unit* boss, Position const& point);
+bool InFlameBreath(Unit* boss, Position const& point);
 }
 
 #endif

@@ -18,21 +18,12 @@ namespace OsSartharion
 {
 namespace
 {
-bool HoldsLandedDrake(Player* tank)
-{
-    for (Unit* drake : LandedDrakes(tank))
-        if (drake->GetVictim() == tank)
-            return true;
-
-    return false;
-}
-
 bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsOsDutyBot(tank); }
 }
 
 bool OffTankCooldownWindowOpen(Player* bot)
 {
-    return bot && bot->GetHealthPct() < OFF_TANK_COOLDOWN_PCT && HoldsLandedDrake(bot);
+    return bot && bot->GetHealthPct() < OFF_TANK_COOLDOWN_PCT && HoldsDrakeBesides(bot, nullptr);
 }
 
 void CallHumanTanks(Player* sender)

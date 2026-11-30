@@ -69,8 +69,7 @@ bool SartharionDrakeLandingTrigger::IsActive()
     if (!IsOffTank(bot) && !(PlayerbotAI::IsMelee(bot) && PlayerbotAI::IsDps(bot)))
         return false;
 
-    Unit* drake = FindInboundDrake(bot);
-    return drake && SecondsUntilLanding(drake) <= 3.0f;
+    return LandingDrake(bot) != nullptr;
 }
 
 bool SartharionOffTankHoldTrigger::IsActive()
@@ -151,7 +150,7 @@ bool SartharionDrakeRearTrigger::IsActive()
     if (!drake || !IsDrakeEntry(drake->GetEntry()))
         return false;
 
-    return !BehindDrake(drake, *bot);
+    return !BehindDrake(drake, *bot) || InFlameBreath(GetSartharion(bot), *bot);
 }
 
 bool SartharionTankShapeshiftTrigger::IsActive()

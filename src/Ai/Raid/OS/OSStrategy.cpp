@@ -9,7 +9,13 @@
 #include "OSDefinitions.h"
 #include "OSSeams.h"
 #include "RaidBurstWindow.h"
+#include "Sartharion.h"
 #include "Strategy.h"
+
+void RaidOsStrategy::AppendTargetExclusions(GuidSet& exclusions, TargetValueExclusionType type)
+{
+    ObsidianSanctum::AppendSartharionTargetExclusions(botAI, exclusions, type);
+}
 
 void RaidOsStrategy::OnTick()
 {

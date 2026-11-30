@@ -31,6 +31,11 @@
 
 using namespace OsSartharion;
 
+namespace
+{
+constexpr std::array<float, 4> DRAKE_SIDE_DEGREES = {60.0f, -60.0f, 90.0f, -90.0f};
+}
+
 bool SartharionPositioningAction::MoveToClamped(float x, float y, float tolerance, MovementPriority priority)
 {
     ClampDestination(x, y);
@@ -191,8 +196,9 @@ bool SartharionDrakeRearAction::Execute(Event /*event*/)
     float const spread = frand(0.0f, DRAKE_REAR_DRAW_DEGREES) * static_cast<float>(M_PI) / 180.0f;
     float const rear = drake->GetOrientation() + static_cast<float>(M_PI);
     TsunamiWave const wave = ClassifyTsunamiWave(bot);
+    Unit* boss = GetSartharion(bot);
 
-    for (float const bearing : {rear + spread, rear - spread})
+    auto const standAt = [&](float bearing)
     {
         float x = drake->GetPositionX() + reach * std::cos(bearing);
         float y = drake->GetPositionY() + reach * std::sin(bearing);
@@ -201,12 +207,35 @@ bool SartharionDrakeRearAction::Execute(Event /*event*/)
             y = SafeCorridorY(bot);
 
         ClampDestination(x, y);
+        return Position(x, y, bot->GetPositionZ(), 0.0f);
+    };
 
-        Position const candidate(x, y, bot->GetPositionZ(), 0.0f);
-        if (drake->GetExactDist2d(x, y) <= DRAKE_BREATH_RANGE && !BehindDrake(drake, candidate))
+    bool rearBreathed = false;
+    for (float const bearing : {rear + spread, rear - spread})
+    {
+        Position const stand = standAt(bearing);
+        if (drake->GetExactDist2d(&stand) <= DRAKE_BREATH_RANGE && !BehindDrake(drake, stand))
             continue;
 
-        return MoveToClamped(x, y, CORRIDOR_ARRIVAL_TOLERANCE);
+        if (InFlameBreath(boss, stand))
+        {
+            rearBreathed = true;
+            continue;
+        }
+
+        return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), CORRIDOR_ARRIVAL_TOLERANCE);
+    }
+
+    if (!rearBreathed)
+        return false;
+
+    for (float const degrees : DRAKE_SIDE_DEGREES)
+    {
+        Position const stand = standAt(rear + degrees * static_cast<float>(M_PI) / 180.0f);
+        if (InDrakeBreath(drake, stand) || InFlameBreath(boss, stand))
+            continue;
+
+        return MoveToClamped(stand.GetPositionX(), stand.GetPositionY(), CORRIDOR_ARRIVAL_TOLERANCE);
     }
 
     return false;

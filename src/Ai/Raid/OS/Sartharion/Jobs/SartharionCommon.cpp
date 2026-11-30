@@ -22,6 +22,14 @@
 
 namespace OsSartharion
 {
+namespace
+{
+float SartharionConeArc()
+{
+    return (SARTHARION_CONE_DEGREES + SARTHARION_CONE_MARGIN_DEGREES) * static_cast<float>(M_PI) / 180.0f;
+}
+}
+
 Position const SAFE_AREA_SOUTH = {3244.140f, 512.597f, 58.6534f, 0.0f};
 Position const SAFE_AREA_NORTH = {3242.840f, 553.979f, 58.8272f, 0.0f};
 Position const TENEBRON_LANDING = {3249.750f, 566.952f, 59.4240f, 0.0f};
@@ -209,13 +217,23 @@ bool InSartharionCone(Unit* boss, Position const& point)
     if (!boss)
         return false;
 
-    float const arc =
-        (SARTHARION_CONE_DEGREES + SARTHARION_CONE_MARGIN_DEGREES) * static_cast<float>(M_PI) / 180.0f;
+    float const arc = SartharionConeArc();
     float const dist = boss->GetExactDist2d(point.GetPositionX(), point.GetPositionY());
 
     if (dist <= FLAME_BREATH_RANGE && boss->HasInArc(arc, &point))
         return true;
 
     return dist <= TAIL_LASH_RANGE && !boss->HasInArc(2.0f * static_cast<float>(M_PI) - arc, &point);
+}
+
+bool InFlameBreath(Unit* boss, Position const& point)
+{
+    if (!boss || boss->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) > FLAME_BREATH_RANGE)
+        return false;
+
+    float const arc = SartharionConeArc();
+    Position atRest = boss->GetPosition();
+    atRest.SetOrientation(boss->GetAngle(TANK_HOLD_LEFT_X, TANK_CORRIDOR_LEFT_Y));
+    return boss->HasInArc(arc, &point) || atRest.HasInArc(arc, &point);
 }
 }

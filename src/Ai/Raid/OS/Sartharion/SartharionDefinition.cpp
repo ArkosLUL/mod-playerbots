@@ -111,7 +111,7 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion raid formation hold", Role::Ranged | Role::Heal, EncounterActive, FORMATION_MOVERS);
 
-    e.LiveMultiplier<SartharionRearFlankMultiplier>(Family::RearFlank);
+    e.LiveMultiplier<SartharionRearFlankMultiplier>(Family::RearFlank | Family::SetBehind);
 
     e.LiveMultiplier<SartharionThreatBrakeMultiplier>(Family::Spell | Family::Melee);
 
