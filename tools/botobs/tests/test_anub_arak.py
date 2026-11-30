@@ -31,7 +31,7 @@ closing on a spike no faster than itself and a tank's form or stance lost while 
 twenty-second the push
 per phase 1, a ranged bot's capped rows, the kite patches and Hands per submerge, the warlock and mage top ups, a
 scarab victim's stacks and kite seconds and phase 3's heals by kind, Light's uptime and water totems, the first
-one again phase 3's race against the swarm and the bot tanks at the engage, a twenty-third the move swings, the
+one again phase 3's race against the swarm and its budget and the bot tanks at the engage, a twenty-third the move swings, the
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
@@ -7371,7 +7371,7 @@ class PhaseThreeSides(unittest.TestCase):
         self.assertEqual(rows[0]["turns"], [])
 
 
-RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)
+RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE, RC_LOCK = range(7451, 7457)
 RC_TOTEM = CREATURE | 2151
 RC_SHOOT, RC_HOLY_LIGHT, RC_SHOUT, RC_STREAM = 5019, 48782, 47437, 52042
 
@@ -7453,6 +7453,86 @@ class PhaseThreeRace(unittest.TestCase):
                       "  dealt melee 10.0 ranged 0.0 tank 0.0\n", text)
         self.assertIn("  tanks' attack power shouts before phase 3 and in it: Mighty Demoralizing Shout 1 and 1\n",
                       text)
+
+
+RC_TAP = 57946
+
+
+def budget_pull() -> list[dict]:
+    records = race_pull()
+    for rec in records:
+        if rec.get("e") == "unit" and rec["g"] == BOSS:
+            rec["mhp"] = 1000000
+        elif rec.get("e") == "hdr":
+            rec["roster"].append({"g": RC_LOCK, "n": "Agony", "r": "ranged", "c": 9, "h": 0})
+        elif rec.get("e") == "snap":
+            rec["u"].append([RC_LOCK, X, Y - 24.0, Z, 0.0, 20.0, 50.0, BOSS, 0, 0, 0, 1000])
+    records += [
+        {"t": 0, "e": "spell", "sp": RC_TAP, "n": "Life Tap"},
+        {"t": 0, "e": "spell", "sp": ab.SPELL_LIFE_TAP_ENERGIZE, "n": "Life Tap"},
+        cast(20000, RC_LOCK, RC_TAP, 0), cast(20000, RC_LOCK, ab.SPELL_LIFE_TAP_ENERGIZE, RC_LOCK),
+        cast(22000, RC_LOCK, RC_SHOOT, BOSS),
+    ]
+    return records
+
+
+class PhaseThreeBudget(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_12_anub-arak_1791500001.ndjson", budget_pull())
+        cls.row = ab.p3_budget(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_swarm_is_charged_to_what_had_healed_its_victim(self):
+        self.assertEqual({group: {key: round(value) for key, value in counts.items()}
+                          for group, counts in self.row["feed"].items()},
+                         {"tank": {("Holy Light", "heal"): 6000, ("health at its start", ""): 2000},
+                          "cold": {},
+                          "rest": {("52042", "heal"): 300, ("health at its start", ""): 700}})
+
+    def test_heals_by_whom_and_the_tanks_damage_by_source(self):
+        self.assertEqual(self.row["heals"], {"tank": [12000, 4000], "cold": [0, 0], "rest": [300, 0]})
+        self.assertEqual({guid: dict(counts) for guid, counts in self.row["taken"].items()},
+                         {RC_TANK: {"the swarm": 8000, "his melee": 20000}})
+        self.assertEqual(self.row["mana"], [70.0, None, None])
+
+    def test_wands_and_life_taps_without_the_tap_energize(self):
+        self.assertEqual((dict(self.row["wands"]), dict(self.row["taps"])), ({RC_LOCK: 1}, {RC_LOCK: 1}))
+
+    def test_what_a_kill_fell_short_by(self):
+        self.assertAlmostEqual(self.row["gap"], 1000000 * 0.19111 / 49, delta=5)
+        killed = [dict(rec, out="kill") if rec.get("e") == "end" else rec for rec in budget_pull()]
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(ab.kill_gap(write_trace(folder, "649_12_anub-arak_1791500002.ndjson", killed)), 0.0)
+
+    def test_half_the_raid_dead_ends_what_a_kill_fell_short_by(self):
+        records = budget_pull() + [{"t": 31000, "e": "death", "g": guid, "killer": BOSS, "x": X, "y": Y, "z": Z}
+                                   for guid in (RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE)]
+        with tempfile.TemporaryDirectory() as folder:
+            gap = ab.kill_gap(write_trace(folder, "649_12_anub-arak_1791500003.ndjson", records))
+        self.assertAlmostEqual(gap, 1000000 * 0.25556 / 20, delta=5)
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3budget(self.trace)
+        text = out.getvalue()
+        self.assertIn("  from 0:10.000, 45 s to Bulwark's death; him 30.0 > 20.1%; k/s from here on\n", text)
+        self.assertIn("  short of a kill by 3.9 more on him up to half the raid dead\n", text)
+        self.assertIn("  the swarm off tank 0.2: Holy Light/heal 0.13, health at its start 0.04\n", text)
+        self.assertIn("  Bulwark took 0.6: his melee 0.44, the swarm 0.18\n", text)
+        self.assertIn("  ranged wands and Life Taps: Agony 1 and 1\n", text)
+
+    def test_a_pull_that_never_reached_phase_three(self):
+        records = [rec for rec in budget_pull() if rec.get("t", 0) < 9000]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = write_trace(folder, "649_12_anub-arak_1791500004.ndjson", records)
+            self.assertIsNone(ab.p3_budget(trace))
+            self.assertIsNone(ab.kill_gap(trace))
 
 
 HM_TANK, HM_PRIEST, HM_DRUID, HM_MELEE, HM_COLD = range(7461, 7466)
