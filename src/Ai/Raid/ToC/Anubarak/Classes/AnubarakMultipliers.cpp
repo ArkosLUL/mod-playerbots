@@ -104,7 +104,8 @@ bool StopsCast(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
 
     for (SpellEffectInfo const& effect : info->Effects)
         if (effect.Effect == SPELL_EFFECT_INTERRUPT_CAST ||
-            (effect.Effect == SPELL_EFFECT_APPLY_AURA && effect.ApplyAuraName == SPELL_AURA_MOD_STUN))
+            (effect.Effect == SPELL_EFFECT_APPLY_AURA &&
+             (effect.ApplyAuraName == SPELL_AURA_MOD_STUN || effect.ApplyAuraName == SPELL_AURA_MOD_SILENCE)))
             return true;
 
     return false;

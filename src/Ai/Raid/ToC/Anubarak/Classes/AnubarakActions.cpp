@@ -83,6 +83,15 @@ void BreakChannelPinningTheFeet(Player* bot)
         bot->InterruptNonMeleeSpells(true);
 }
 
+bool CastStop(PlayerbotAI* botAI, char const* spell, Creature* caster)
+{
+    if (botAI->CastSpell(spell, caster))
+        return true;
+
+    NoteAnubarakStopFailed(botAI->GetBot(), spell);
+    return false;
+}
+
 bool TryClassTaunt(PlayerbotAI* botAI, Player* bot, Unit* target)
 {
     for (char const* taunt : CLASS_TAUNTS)
@@ -339,19 +348,15 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
     if (!caster)
         return false;
 
-    bool const due = !AnubarakStrikeStopInMs(caster);
-    if (areaStun)
-        return due && botAI->CastSpell(areaStun, caster);
-
-    char const* interrupt = AnubarakReadyInterrupt(bot, caster);
-    if (!interrupt)
+    char const* stopper = areaStun ? areaStun : AnubarakReadyInterrupt(bot, caster);
+    if (!stopper)
         return false;
 
     float stop = 0.0f;
-    if (!AnubarakSpellInReach(botAI, bot, caster, interrupt, stop))
+    if (!areaStun && !AnubarakSpellInReach(botAI, bot, caster, stopper, stop))
         return MoveTo(caster, stop, MovementPriority::MOVEMENT_COMBAT);
 
-    return due && botAI->CastSpell(interrupt, caster);
+    return !AnubarakStrikeStopInMs(caster) && CastStop(botAI, stopper, caster);
 }
 
 bool AnubarakStunSubmergeAction::Execute(Event /*event*/)
@@ -359,7 +364,7 @@ bool AnubarakStunSubmergeAction::Execute(Event /*event*/)
     char const* areaStun = nullptr;
     Creature* caster = GetAnubarakSubmergeDuty(bot, &areaStun);
     char const* stun = areaStun ? areaStun : caster ? AnubarakReadyInterrupt(bot, caster) : nullptr;
-    return stun && botAI->CastSpell(stun, caster);
+    return stun && CastStop(botAI, stun, caster);
 }
 
 bool AnubarakTankDefensiveAction::Execute(Event /*event*/)

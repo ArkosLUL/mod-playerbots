@@ -119,10 +119,16 @@
                                      the mean swing load (2 to the power of those near, summed over the ones on
                                      it) over the 10 s before, and its burrower melee then
     anub_arak.py <file> --strikes    each burrower Shadow Strike: casts, landed and killed per phase by cast
-                                     time; the first stop per cast by role and kind (kick, stun, area stun) and
-                                     the burrower's landed melee on a tank in the 4 s after it; its time into the
-                                     cast, the duty's stops and the others', early and close; the tanks' Holy
-                                     Wrath and Shockwave while he was up, on a strike or not; anub.areastun
+                                     time; how each ended by cast time (landed, the burrower died, stopped, cut
+                                     short by no listed stop, ran out on nobody); the first stop per cast by
+                                     role and kind (kick, stun, area stun) and the burrower's landed melee on a
+                                     tank in the 4 s after it; its time into the cast, the duty's stops and the
+                                     others', early and close; per spell and role the stops that left it
+                                     casting; each landed one of 2 s or more: the victim's yards at the stop's
+                                     due and the end, the stops tried, the duty holders then with their yards
+                                     and anub.interrupter value, the bots idle in reach with a kick or Hammer of
+                                     Justice ready; anub.stopfail; the tanks' Holy Wrath and Shockwave while he
+                                     was up, on a strike or not; anub.areastun
     anub_arak.py <file> --frost      seconds carrying Permafrost per group and bot, he up and he down, and every
                                      stint over 3 s with the bot's target at its start
     anub_arak.py <file> --threat     per surfaced window: his target, his drag legs, taunts, threat cap, the
@@ -5664,8 +5670,9 @@ def show_subcasts(trace: Trace, samples: Samples | None = None) -> None:
               f" {'under' if row['under'] else 'stopped'}; stuns {stuns}")
 
 
-STRIKE_KICKS = frozenset({"Kick", "Pummel", "Shield Bash", "Counterspell", "Wind Shear", "Mind Freeze"})
-STRIKE_AREA_STUNS = {"Holy Wrath": (False, 14.0), "Shockwave": (False, 14.0), "War Stomp": (False, 12.0),
+STRIKE_KICKS = frozenset({"Kick", "Pummel", "Shield Bash", "Counterspell", "Wind Shear", "Mind Freeze", "Spell Lock",
+                          "Silencing Shot"})
+STRIKE_AREA_STUNS = {"Holy Wrath": (False, 9.0), "Shockwave": (False, 14.0), "War Stomp": (False, 12.0),
                      "Shadowfury": (True, 12.0)}
 STRIKE_AFTER_MS = 4000
 STRIKE_KILL_MS = 100
@@ -5676,6 +5683,14 @@ STRIKE_DUTY_ACTION = "anubarak interrupt shadow strike"
 STRIKE_STOP_LEAD_MS = 2000
 STRIKE_ACT_MS = 400
 STRIKE_CLOSE_MS = 500
+STRIKE_MISS_MS = 200
+STRIKE_CUT_MS = 400
+STRIKE_READ_MS = 2000
+STRIKE_IDLE_MS = 1000
+STOP_FAIL_KEY = "anub.stopfail"
+STRIKE_IDLE_TOOLS = {"Kick": (5.8, 10000, 25.0), "Pummel": (5.8, 10000, 10.0), "Shield Bash": (5.8, 12000, 10.0),
+                     "Mind Freeze": (5.8, 10000, 20.0), "Counterspell": (34.5, 24000, 3.0),
+                     "Wind Shear": (29.5, 6000, 3.0), "Hammer of Justice": (14.5, 60000, 3.0)}
 
 
 def strike_kind(spell: str) -> str:
@@ -5683,9 +5698,10 @@ def strike_kind(spell: str) -> str:
 
 
 def area_stun_reaches(samples: Samples, stop: dict, spell: str, burrower: int) -> bool:
-    """An area stun's reach (its radius, the burrower's 3 yd and 1 yd of sampling slack) round its caster, or
-    round its target for one aimed at a point. Traces log a Shadowfury cast with no target, so one with none
-    reaches a burrower within AREA_STUN_RANGE_YD of its caster plus that reach."""
+    """An area stun's reach (its radius, the burrower's 3 yd and 1 yd of sampling slack; Holy Wrath's 8 yd and the
+    slack, past which it stopped few of the casts in windows 87 to 90) round its caster, or round its target for
+    one aimed at a point. Traces log a Shadowfury cast with no target, so one with none reaches a burrower within
+    AREA_STUN_RANGE_YD of its caster plus that reach."""
     at_target, reach = STRIKE_AREA_STUNS[spell]
     if at_target and not stop.get("tgt"):
         at_target, reach = False, reach + AREA_STUN_RANGE_YD
@@ -5699,7 +5715,11 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
     LAND_SLACK_MS, `killed` when that hit's target died within STRIKE_KILL_MS, `stop` the first of the roster's
     kicks and SUBMERGE_STUNS cast inside it, at that burrower or an area stun reaching it, as `(caster, spell,
     kind)`, `by` the stopper's last OK act within STRIKE_ACT_MS before it, and the burrower's landed melee hits
-    and damage on a tank in the STRIKE_AFTER_MS after the stop."""
+    and damage on a tank in the STRIKE_AFTER_MS after the stop. `tried` is every such stop as `(t, caster, spell,
+    missed)`, missed when the burrower was still sampled casting STRIKE_MISS_MS after it, None with no sample
+    after to tell. `outcome` is `landed`, `stopped` (a stop that didn't miss), `died` (the burrower's last sample
+    inside the cast plus LAND_SLACK_MS), `cut` (last sampled casting over STRIKE_CUT_MS before the end) or
+    `ran out`."""
     samples = samples or Samples(trace)
     spans = phase_spans(trace)
     acts: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
@@ -5714,6 +5734,7 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
     deaths = [(death["t"], death.get("g")) for death in combat_deaths(trace)]
     stops = [rec for rec in casts if rec.get("s") in trace.roles
              and trace.spells.get(rec.get("sp")) in STRIKE_KICKS | SUBMERGE_STUNS]
+    died = {row["guid"]: row["died"] for row in burrower_rows(trace, samples)}
     tanks = {guid for guid, role in trace.roles.items() if role == "tank"}
     swings: dict[int, list[dict]] = collections.defaultdict(list)
     for rec in trace.of("dmg"):
@@ -5726,23 +5747,116 @@ def strike_stops(trace: Trace, samples: Samples | None = None) -> list[dict]:
         hit = next((h for h in hits if h.get("s") == guid and when <= h["t"] <= end + LAND_SLACK_MS), None)
         killed = hit is not None and any(hit["t"] <= at <= hit["t"] + STRIKE_KILL_MS and victim == hit.get("d")
                                          for at, victim in deaths)
-        stop = next((s for s in stops if when <= s["t"] <= end
-                     and (s.get("tgt") == guid or (trace.spells[s["sp"]] in STRIKE_AREA_STUNS
-                                                   and area_stun_reaches(samples, s, trace.spells[s["sp"]], guid)))),
-                    None)
+        mine = [s for s in stops if when <= s["t"] <= end
+                and (s.get("tgt") == guid or (trace.spells[s["sp"]] in STRIKE_AREA_STUNS
+                                              and area_stun_reaches(samples, s, trace.spells[s["sp"]], guid)))]
+        stop = mine[0] if mine else None
+        stamps, rows = samples.track(guid)
+        frames_in = range(bisect.bisect_left(stamps, when), bisect.bisect_right(stamps, end))
+        casting = [stamps[index] for index in frames_in if rows[index][10] == SPELL_SHADOW_STRIKE]
+        tried = []
+        for s in mine:
+            after_it = [stamps[index] for index in frames_in if stamps[index] >= s["t"] + STRIKE_MISS_MS]
+            tried.append((s["t"], s["s"], trace.spells[s["sp"]],
+                          any(at >= s["t"] + STRIKE_MISS_MS for at in casting) if after_it else None))
+        gone = died.get(guid)
+        outcome = ("landed" if hit else "stopped" if any(missed is not True for *_, missed in tried)
+                   else "died" if gone is not None and when <= gone <= end + LAND_SLACK_MS
+                   else "cut" if casting and casting[-1] < end - STRIKE_CUT_MS else "ran out")
         after = [s for s in swings[guid] if stop and stop["t"] < s["t"] <= stop["t"] + STRIKE_AFTER_MS]
         by = None
         if stop:
-            mine = acts[stop["s"]]
-            index = bisect.bisect_right(mine, (stop["t"], "￿"))
-            if index and mine[index - 1][0] >= stop["t"] - STRIKE_ACT_MS:
-                by = mine[index - 1][1]
+            done = acts[stop["s"]]
+            index = bisect.bisect_right(done, (stop["t"], "￿"))
+            if index and done[index - 1][0] >= stop["t"] - STRIKE_ACT_MS:
+                by = done[index - 1][1]
         out.append({"t": when, "guid": guid, "phase": phase_at(spans, when), "ct": end - when,
-                    "landed": hit is not None, "killed": killed,
+                    "landed": hit is not None, "killed": killed, "outcome": outcome, "tried": tried,
                     "stop": (stop["s"], trace.spells[stop["sp"]], strike_kind(trace.spells[stop["sp"]]))
                     if stop else None, "stop_t": stop["t"] if stop else None, "by": by,
                     "after": len(after), "after_dmg": sum(s.get("a") or 0 for s in after)})
     return out
+
+
+def strike_idle(trace: Trace, samples: Samples, guid: int, when: int, victim: int | None,
+                used: dict[tuple[int, str], list[int]]) -> list[tuple[int, str, float]]:
+    """The roster bots that could stop `guid`'s cast at `when`: alive, not casting, with one of STRIKE_IDLE_TOOLS
+    (spell: yards between the centres, cooldown, percent of its power) they cast in the pull in reach, off cooldown
+    and paid for, tanks only for a burrower on them, as `(guid, spell, yards)`."""
+    caster = samples.recent(guid, when)
+    out = []
+    for member, role in trace.roles.items():
+        row = samples.recent(member, when)
+        if caster is None or row is None or row[5] <= 0 or row[10] or (role == "tank" and member != victim):
+            continue
+        yards = dist2(row[1:3], caster[1:3])
+        power = row[13] if len(row) > 13 and row[12] else row[6]
+        for spell, (reach, cooldown, cost) in STRIKE_IDLE_TOOLS.items():
+            casts = used.get((member, spell))
+            if casts and yards <= reach and power >= cost and not any(when - cooldown < at <= when for at in casts):
+                out.append((member, spell, yards))
+                break
+    return out
+
+
+def landed_strikes(trace: Trace, samples: Samples | None = None, rows: list[dict] | None = None) -> list[dict]:
+    """Each landed Shadow Strike of STRIKE_READ_MS or more: the row of strike_stops, the victim and its yards from
+    the burrower when the stop was due and at the end, the bots whose anub.interrupter was set between as `(guid,
+    value, yards)` and those strike_idle finds STRIKE_IDLE_MS before the end."""
+    samples = samples or Samples(trace)
+    rows = strike_stops(trace, samples) if rows is None else rows
+    used: dict[tuple[int, str], list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        spell = trace.spells.get(rec.get("sp"))
+        if spell in STRIKE_IDLE_TOOLS and rec.get("s") in trace.roles:
+            used[(rec["s"], spell)].append(rec["t"])
+    holders: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "anub.interrupter"):
+        holders[rec["g"]].append((rec["t"], str(rec["txt"])))
+    out = []
+    for row in rows:
+        if not row["landed"] or row["ct"] < STRIKE_READ_MS:
+            continue
+        end = row["t"] + row["ct"]
+        due = end - STRIKE_STOP_LEAD_MS
+        burrower = samples.row(row["guid"], due)
+        victim = burrower[7] if burrower and burrower[7] in trace.roles else None
+
+        def yards(member, when, guid=row["guid"]):
+            mine, its = samples.row(member, when), samples.row(guid, when)
+            return dist2(mine[1:3], its[1:3]) if mine and its else None
+
+        held = []
+        for member, changes in holders.items():
+            before = [value for at, value in changes if at <= due]
+            values = {value for at, value in changes if due < at < end} | set(before[-1:])
+            values.discard("0")
+            if values:
+                held.append((member, "/".join(sorted(values)), yards(member, end - STRIKE_IDLE_MS)))
+        out.append({**row, "victim": victim, "due_yd": yards(victim, due) if victim else None,
+                    "end_yd": yards(victim, end) if victim else None, "held": held,
+                    "idle": strike_idle(trace, samples, row["guid"], end - STRIKE_IDLE_MS, victim, used)})
+    return out
+
+
+def show_landed_strikes(trace: Trace, samples: Samples, strikes: list[dict]) -> None:
+    rows = landed_strikes(trace, samples, strikes)
+
+    def far(value) -> str:
+        return "-" if value is None else f"{value:.1f}"
+
+    print(f"  landed ones of {STRIKE_READ_MS / 1000:g} s or more: {len(rows)}, {sum(bool(row['idle']) for row in rows)}"
+          f" with a bot idle in reach {STRIKE_IDLE_MS / 1000:g} s before the end,\n  {sum(bool(row['tried']) for row in rows)}"
+          " with a stop tried; the victim's yards when the stop was due and at the end; duty holders from then"
+          " on:" + ("" if rows else " none"))
+    for row in rows:
+        tried = ", ".join(f"{trace.name(caster)} {spell} {(at - row['t']) / 1000:.1f}"
+                          for at, caster, spell, _ in row["tried"]) or "none"
+        held = ", ".join(f"{trace.name(member)} {value} {far(gap)}" for member, value, gap in row["held"]) or "nobody"
+        idle = ", ".join(f"{trace.name(member)} {spell} {gap:.1f}" for member, spell, gap in row["idle"]) or "nobody"
+        print(f"    {clock(row['t'])} {row['phase']:5} {short(trace, row['guid']):6} {row['ct'] / 1000:g} s on"
+              f" {trace.name(row['victim']) if row['victim'] else 'nobody'} {far(row['due_yd'])} > {far(row['end_yd'])};"
+              f" tried {tried}; duty {held}; idle {idle}")
 
 
 def tank_area_stuns(trace: Trace) -> list[dict]:
@@ -5786,6 +5900,11 @@ def show_strikes(trace: Trace, samples: Samples | None = None) -> None:
                     f"{sum(row['ct'] == ct and row['landed'] for row in group)}"
                     for ct in sorted({row['ct'] for row in group}, reverse=True))
         for label, group in phases.items()) or " none"))
+    print("  how they ended by cast time (died: the burrower; cut: by no listed stop; ran out: on nobody):" + ("".join(
+        f"\n    {ct / 1000:g} s  " + ", ".join(f"{kind} {sum(row['outcome'] == kind for row in group)}"
+                                              for kind in ("landed", "stopped", "died", "cut", "ran out"))
+        for ct in sorted({row['ct'] for row in rows}, reverse=True)
+        for group in [[row for row in rows if row['ct'] == ct]]) or " none"))
     print(f"  the first stop per cast by its caster's role and kind, and the burrower's landed melee on a tank in"
           f" the {STRIKE_AFTER_MS // 1000} s after it:")
     kinds: dict[tuple[str, str], list[dict]] = {}
@@ -5814,6 +5933,17 @@ def show_strikes(trace: Trace, samples: Samples | None = None) -> None:
               for ct in sorted({row['ct'] for row in stopped}, reverse=True)
               for group in [[row for row in stopped if row['ct'] == ct]]
               for into in [[row['stop_t'] - row['t'] for row in group]]) or " none"))
+    judged: dict[tuple[str, str], list[bool]] = collections.defaultdict(list)
+    for row in rows:
+        for _, caster, spell, missed in row["tried"]:
+            if missed is not None:
+                judged[(spell, trace.roles.get(caster, "?"))].append(missed)
+    print(f"  stops that left it casting {STRIKE_MISS_MS} ms later, of those tried:" + ("".join(
+        f"\n    {spell:18} {role:6} {sum(group)}/{len(group)}" for (spell, role), group in sorted(judged.items()))
+        or " none"))
+    show_landed_strikes(trace, samples or Samples(trace), rows)
+    fails = collections.Counter(str(rec["txt"]) for rec in notes(trace, STOP_FAIL_KEY))
+    print(f"  {STOP_FAIL_KEY}: " + (", ".join(f"{spell} {count}" for spell, count in fails.most_common()) or "none"))
     area = tank_area_stuns(trace)
     per_tank: dict[tuple[int, str], list[dict]] = {}
     for row in area:
@@ -6346,7 +6476,7 @@ def show_burrowers(trace: Trace) -> None:
         show_side_tank_crowds(trace, samples)
 
     held = sorted({trace.name(guid) for guid, counts in value_counts(trace, "anub.interrupter").items()
-                   if counts.get("1")})
+                   if counts.get("1") or counts.get("walk")})
     print(f"  ever held Shadow Strike duty: {', '.join(held) if held else 'nobody'}")
     if rows:
         show_strike_walks(trace, samples)
@@ -11610,10 +11740,13 @@ SECTIONS = (
     ("subcasts", "each burrower Submerge cast: per phase the casts, those that went under, those stopped and"
      " stunned, the stun action's acts and the burrower lives taken back; anub.stunner holders; per cast its"
      " health, outcome and the stuns cast at it", show_subcasts),
-    ("strikes", "each burrower Shadow Strike: per phase the casts, landed and killed by cast time; the first stop"
+    ("strikes", "each burrower Shadow Strike: per phase the casts, landed and killed by cast time, how they ended"
+     " (landed, the burrower died, stopped, cut short by no listed stop, ran out on nobody); the first stop"
      " per cast by its caster's role and kind (kick, stun, area stun) with the burrower's landed melee on a tank in"
      " the 4 s after, and its seconds into the cast by cast time with the cast seconds left, the duty's and the"
-     " others', those over 2 s before the end and under 0.5 s; the tanks' Holy Wrath"
+     " others', those over 2 s before the end and under 0.5 s; per spell and role the stops that left it casting;"
+     " each landed one of 2 s or more with its victim's yards, the stops tried, the duty holders and the bots idle in"
+     " reach with a kick or Hammer of Justice ready; anub.stopfail; the tanks' Holy Wrath"
      " and Shockwave while he was up, on a Shadow Strike or not, with the burrowers' melee on the tank 3 s either"
      " side of those not on one; anub.areastun duties", show_strikes),
     ("loose", "burrowers loose on the raid per side and phase: its burrowers come up, those pulled off the side"
