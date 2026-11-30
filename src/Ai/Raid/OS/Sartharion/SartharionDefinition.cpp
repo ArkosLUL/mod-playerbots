@@ -69,6 +69,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionTranquilizeTrigger, SartharionTranquilizeEnrageAction>(ACTION_RAID + 3);
     e.Node<SartharionRedirectThreatTrigger, SartharionRedirectThreatAction>(ACTION_RAID + 2);
     e.Node<SartharionBeaconTrigger, SartharionBeaconAction>(ACTION_RAID + 2);
+    e.Node<SartharionDemoralizeTrigger, SartharionDemoralizeAction>(ACTION_RAID + 2);
     e.Node<SartharionMainTankHoldTrigger, SartharionMainTankHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);

@@ -284,6 +284,7 @@ heal he lands within 60 yd of its holder, and the raid line is 54 yd from the ri
 living holy paladin bot by guid holds it, recasting under 15 s left (`BEACON_REFRESH_MS`); the
 generic choice (`PaladinTankToBeaconValue`, the lowest tank inside `HealDistance`, so the off-tank)
 is blocked for him, in the realm too, while the main tank lives. Sacred Shield stays on that choice.
+Phase 16 hides his heals from its holder, so he [stays out of the realm](#twilight-realm).
 
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), yet his 18 yd combat reach keeps him inside their spell range from the home hold, so
@@ -370,8 +371,11 @@ damage there or never arrives, `Y 487.0` is the fallback; it costs under 1.5 yd 
 trigger, inside its 40 yd Range Marker, and 1.3 yd off the left-wave line at 484, which never matters:
 the first wave is summoned at 20 s and the whole drag is done inside 10.
 
-The drag ends when the tank arrives with the boss in melee range, or the boss is south of Y 522 by any
-route, or `MAIN_TANK_DRAG_TIMEOUT_MS` 45000 elapses — **measured from the drag, not from the pull**.
+The drag ends when the tank has dwelt with the boss **stopped** in melee range, or
+`MAIN_TANK_DRAG_TIMEOUT_MS` 45000 elapses — **measured from the drag, not from the pull**. Melee range
+is 20.8 yd and his chase stops at 20: a tank leaving as he crosses that last yard keeps the chase
+running, and he can end at (3222, 497) facing 93°, up the raid line. That was 6 of 22 latches struck
+while he moved, 0 of 179 struck after he stopped, and the 0:18 breath killed 11-14.
 The tank reaches the corner in ~3 s and the boss needs 7-9 s to cross the room, so arrival alone
 proves nothing; the dwell lets him settle facing the tank, not mid-turn. Arrival is cleared if the
 tank is pushed off, so a tsunami mid-wait restarts the dwell. The drag takes ~10 s and a wave can add
@@ -405,6 +409,12 @@ none. Nothing else may lock it:
   target may be himself, so the veto tests the target, and he may still cast it on others.
 - **No Divine Shield, all fight**: Sartharion leaves an immune tank within 4 s, and 7 casts cost 42
   deaths in the 15 s after.
+
+**A warrior main tank keeps Demoralizing Shout on him** (`sartharion demoralize`), cast when nothing
+lowers his attack power. The class shout is the last default action and never won a global cooldown
+(none in 131 minutes), so he hit a warrior, with no Vindication on him, about 17% harder than a
+paladin. -410 takes 10.5% off a hit (70 x (177 x 1.25 + 805 / 14) before mitigation); neither his
+immunities (-361) nor his distance (10 yd plus his 18 yd reach) stops it.
 
 **`sartharion offtank cooldown`** does the same for the off-tank, with his class nodes held the same
 way: `NextTankDefensive` once he is under 40% (`OFF_TANK_COOLDOWN_PCT`) while a landed drake is on
@@ -449,6 +459,15 @@ Lava Blaze anywhere on the raid's home hold is inside his 30 yd taunt. The landi
 attacks only the newest drake, so the tick one is in range is the tick he sets off: a handover walks
 him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
 taunt, skipped once the drake's taunt diminishing return reaches level 3.
+
+**A taunt that fails sends him to the drake** (`sartharion.chase`, struck by his tick): the newest
+landed drake off him for 1 s (`LOOSE_DRAKE_MS`) until it has been back on him for 4 s
+(`REGAINED_DRAKE_MS`). `OffTankAnchor` then gives a stand in melee reach on the spot's side of the
+drake, so it turns away from the raid; already in reach, he stays put. The stand keeps the wave's
+corridor Y and the platform clamp, and one in Sartharion's cones falls back to the spot. Without it
+each walk off Tenebron's spot and back for a right wave (0:45) took his hits off the drake; it went
+for the ranged, his taunts diminished, and he stood on the spot 25 yd away for 8-12 s: 8 of B's 13
+such pulls, 20 dead.
 
 **Targeting is direct.** `GetSartharionTarget` is the resolver: a player's skull on a unit of his fight
 first, else `PriorityTarget`, for damage-dealer bots only. `sartharion target` fires while the bot or
@@ -525,7 +544,8 @@ Squad is fixed at the pull by stable GUID sort and never reshuffled: **every DPS
 the first two healers and the second off-tank**, from bots only, since the acolyte dies to whatever the raid brings
 and damage left on the platform only lengthens the immunity. At least one bot healer always stays
 out, so a raid with two bot healers sends one (a 10-man would otherwise leave both tanks unhealed for
-every visit). The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
+every visit); the beacon's paladin (`BeaconDutyBot`) is picked last, so he is that one (user's
+choice). The main tank and the first off-tank always stay out. `OnThePlatform` is false for a shifted bot, so realm melee are not dragged back at a
 landing drake.
 
 ### In-realm kill order is flat
@@ -618,6 +638,7 @@ it ([README.md](README.md#code-layout)).
 | `os opener swing` (raid-wide) | `os opener stop swing` | `ACTION_RAID + 2.5` |
 | `sartharion redirect threat` | `sartharion redirect threat` | `ACTION_RAID + 2` |
 | `sartharion beacon` | `sartharion beacon on main tank` | `ACTION_RAID + 2` |
+| `sartharion demoralize due` | `sartharion demoralize` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
 | `os opener redirect` (raid-wide) | `os opener redirect` | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
@@ -657,7 +678,7 @@ the other reaches stay open):
   `sartharion raid hold` owns the line, but a drake parked at the east end still has to be closed on.
 - **every movement but the definition's movers and attacks for the off-tank** (`OwnMovement`), against
   every target. He taunts drakes, blazes and whelps
-  from wherever he stands, and his two clamped holds give every position he needs; left open against
+  from wherever he stands, and his two clamped movers give every position he needs; left open against
   a drake, `ReachTargetAction` walks him onto Vesperon's landing coord past the east edge.
 - `MoveRandomAction`, `RunAwayAction` and `FleeAction` for everyone: `move random` carries a bot that
   drifted off the arena across the zone, and the other two move on the axis that kills.
@@ -755,9 +776,6 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
-- **The beacon is idle while its paladin is shifted**: phase 16 hides his heals from its holder. The
-  squad takes the two lowest-guid healers, the holy paladin included, so a raid whose paladin is one
-  of them has no beacon for the Gift and first Torment waves.
 - **`sartharion drake rear` never tests his cones**, only the drake's breath (`sartharion flank`
   does), so a rear spot can sit in Flame Breath: melee back from the realm at ~1:45 took the 1:50 and
   2:00 breaths behind a drake at (3227, 545).
@@ -765,11 +783,13 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 ## What a trace answers
 
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
-`tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
-`--realm`, `--targets`, `--windows` (the burst latch, each main tank window with the button that
+`tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag` (its steps,
+whether Sartharion had stopped at the latch, where he stood 6 s later), `--offtank`, `--drakes`
+(stretches a landed drake spent off every tank, with the off-tank's distance, the dead and his
+chases), `--realm` (the squad, its healers), `--targets`, `--windows` (the burst latch, each main tank window with the button that
 went up in it or was already running, or the lock that left none, and the first Torment wave),
 `--defensives` (button tallies, each main-tank button aura with the wave live, what locked his Divine
-Protection), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
+Protection, a warrior's Demoralizing Shout uptime), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
 what it copied onto him, in right waves too, its paladin's time in the realm), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--tankheal` (each main tank
@@ -780,7 +800,7 @@ anchor), `--flamebreath` (Flame Breaths that hit anyone but the main tank while 
 Sartharion's snapshot target just before each landed, and the threat brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
 death before each), `--deaths`, or `--summary` (banner, windows, tank
-deaths, wave cover, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
+deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
 --notes sartharion.` replays every note. The main tank is the first `tank` corridor holder, the
 off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems/observability.md](../../systems/observability.md).
 
@@ -788,7 +808,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
-| `sartharion.offtank` | which drake set his anchor, and whether a wave took the spot's own Y |
+| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, or `chase` |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
@@ -797,6 +817,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none`; `gift held` / `low held` while his last button waits |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
+| `sartharion.chase` | the off-tank closing on a loose drake, `1`/`0`, restated every tick of his |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
 | `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
 | `os.opener` | each damage dealer's opener hold or release |

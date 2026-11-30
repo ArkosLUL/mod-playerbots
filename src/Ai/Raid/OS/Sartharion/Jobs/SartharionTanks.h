@@ -17,6 +17,8 @@ bool MainTankDragDone(Player* bot);
 uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
 
+Unit* DemoralizeTargetFor(PlayerbotAI* botAI);
+
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot);
 }
 

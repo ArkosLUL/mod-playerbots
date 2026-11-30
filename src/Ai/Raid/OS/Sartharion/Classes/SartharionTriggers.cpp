@@ -17,6 +17,7 @@
 #include "SartharionDrakes.h"
 #include "SartharionHealing.h"
 #include "SartharionRealm.h"
+#include "SartharionTanks.h"
 #include "SartharionTargets.h"
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
@@ -98,6 +99,8 @@ bool SartharionMainTankCooldownTrigger::IsActive()
 }
 
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
+
+bool SartharionDemoralizeTrigger::IsActive() { return DemoralizeTargetFor(botAI) != nullptr; }
 
 bool SartharionTranquilizeTrigger::IsActive()
 {

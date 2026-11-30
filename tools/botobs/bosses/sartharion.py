@@ -4,13 +4,14 @@
     sartharion.py <file>               every section
     sartharion.py <file> --waves       tsunami waves by side, how many bots each pattern could reach
     sartharion.py <file> --corridor    the profile and hold each bot was sorted into
-    sartharion.py <file> --drag        the main tank's south drag, step by step, and when it latched
+    sartharion.py <file> --drag        the main tank's south drag, when it latched, how Sartharion stood after it
     sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot or corridor
+    sartharion.py <file> --drakes      every stretch a landed drake spent off every tank, and the off-tank's chases
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
     sartharion.py <file> --windows     the burst latch, the main tank's windows and their buttons, the opener's holds
     sartharion.py <file> --defensives  the tanks' buttons, each main tank button and its wave, what locked his Divine
-                                       Protection, calls to a human tank
+                                       Protection, a warrior's Demoralizing Shout, calls to a human tank
     sartharion.py <file> --beacon      whose Beacon of Light sat on the main tank while he lived, what it copied onto him
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
@@ -19,7 +20,8 @@
     sartharion.py <file> --flamebreath every Flame Breath on the raid while the main tank lived, who he was on, the threat brake
     sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
     sartharion.py <file> --deaths      every death with its killer
-    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, drake and flame breaths, loose stretches and deaths
+    sartharion.py <file> --summary     the banner, windows, tank deaths, wave cover, loose drakes, drake and flame breaths,
+                                       loose stretches and deaths
 
 What the generic views miss here, and what this reads instead:
 
@@ -49,6 +51,11 @@ What the generic views miss here, and what this reads instead:
 - **A Flame Breath's holder is his snapshot target just before its first hit**: the cone faces whoever
   he is on when the 2 s cast lands, so a damage dealer topping the main tank's threat for 0.3 s turns
   it onto the raid line, far too short for `--loose`. `sartharion.brake` is who held damage near that.
+- **A drake is off every tank when its snapshot target is a raider in no tank role**, and the off-tank
+  over 15 yd from it then is the failure `sartharion.chase` answers; read up to the first death of
+  either tank.
+- **A drag latched while Sartharion still moves keeps him coming**: he ends on the main tank's walk
+  north, 10 yd south of his place and facing the raid line. The latch row says whether he had stopped.
 - **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
@@ -68,7 +75,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from bosses import obsidian_sanctum as os_common  # noqa: E402
 from raidobs.cli import run_sections  # noqa: E402
-from raidobs.trace import Trace, clock, combat_deaths  # noqa: E402
+from raidobs.trace import Trace, clock, combat_deaths, roster_guids  # noqa: E402
 
 ENCOUNTER = "sartharion"
 SARTHARION_ENTRY = 28860
@@ -84,6 +91,14 @@ EXIT_ACTION = "sartharion exit twilight portal"
 PORTAL_WAIT_MS = 3000
 PORTAL_XY = (3247.29, 529.804)
 LOOSE_MIN_MS = 1000
+DRAKE_ENTRIES = (30452, 30451, 30449)
+DRAKE_FAR_YD = 15.0
+DRAKES_LISTED = 3
+SNAP_MOVING = 8
+DRAG_LOOK_MS = 6000
+WARRIOR = 1
+SPELL_DEMORALIZE = 47437
+DEMORALIZE_MS = 30000
 TANK_DEATH_LEAD_MS = 5000
 SNAP_TARGET = 7
 NAMED_VICTIMS = 4
@@ -121,12 +136,13 @@ TANK_WINDOW_KEY = "sartharion.mtwindow"
 TORMENT_WAVE_KEY = "sartharion.tormentwave"
 BEACON_KEY = "sartharion.beacon"
 SQUAD_KEY = "sartharion.portalsquad"
+CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
 SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
-              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, os_common.OPENER_KEY)
+              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -514,6 +530,85 @@ def loose_spans(trace: Trace) -> list[tuple[int, int, list[int]]]:
     return spans
 
 
+def drag_stand(trace: Trace) -> dict | None:
+    boss = sartharion_guid(trace)
+    done = os_common.latch_first(trace, DRAG_DONE_KEY)
+    if boss is None or done is None:
+        return None
+    rows = rows_at(trace, [done, done + DRAG_LOOK_MS])
+    at = rows[done].get(boss)
+    later = rows[done + DRAG_LOOK_MS].get(boss)
+    if at is None or later is None:
+        return None
+    return {"moving": bool(at[SNAP_MOVING]) if len(at) > SNAP_MOVING else None,
+            "x": later[1], "y": later[2], "facing": math.degrees(later[4]) % 360.0}
+
+
+def loose_drakes(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    off = off_tank(trace)
+    tanks = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"}
+    deaths = combat_deaths(trace)
+    until = min([death["t"] for death in deaths if death.get("g") in (tank, off)], default=1 << 62)
+    drakes = [guid for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES]
+    open_spans: dict[int, dict] = {}
+    spans: list[dict] = []
+    rows: dict[int, list] = {}
+    last = 0
+    for snap in trace.of("snap"):
+        when = snap.get("t", 0)
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        if when < 0 or when > until:
+            continue
+        for drake in drakes:
+            row = rows.get(drake)
+            victim = row[SNAP_TARGET] if row is not None and len(row) > SNAP_TARGET and row[5] > 0 else 0
+            span = open_spans.get(drake)
+            if row is None or row[5] <= 0 or victim in tanks:
+                if span is not None:
+                    spans.append({**open_spans.pop(drake), "end": when})
+                continue
+            if not victim:
+                continue
+            if span is None:
+                span = open_spans[drake] = {"drake": drake, "t": when, "far": 0, "victims": []}
+            elif off in rows and math.hypot(rows[off][1] - row[1], rows[off][2] - row[2]) > DRAKE_FAR_YD:
+                span["far"] += when - last
+            if victim not in span["victims"]:
+                span["victims"].append(victim)
+        last = when
+    spans.extend({**span, "end": last} for span in open_spans.values())
+    for span in spans:
+        span["killed"] = sum(1 for death in deaths if death.get("killer") == span["drake"]
+                             and death.get("g") not in tanks and span["t"] <= death["t"] <= min(span["end"], until))
+    return sorted((span for span in spans if span["end"] - span["t"] >= LOOSE_MIN_MS), key=lambda span: span["t"])
+
+
+def chases(trace: Trace) -> list[tuple[int, int]]:
+    return sorted((start, end) for spans in os_common.values_by_bot(trace, CHASE_KEY).values()
+                  for value, start, end in spans if value == "1")
+
+
+def demoralize_cover(trace: Trace) -> tuple[int, int, int] | None:
+    tank = main_tank(trace)
+    warriors = {row.get("g") for row in trace.header.get("roster", []) if row.get("c") == WARRIOR}
+    if tank not in warriors:
+        return None
+    until = min([death["t"] for death in combat_deaths(trace) if death.get("g") == tank],
+                default=os_common.pull_end(trace))
+    casts = sorted(rec["t"] for rec in trace.of("cast") if rec.get("s") == tank and rec.get("sp") == SPELL_DEMORALIZE
+                   and 0 <= rec["t"] <= until)
+    covered = 0
+    upto = 0
+    for when in casts:
+        end = min(when + DEMORALIZE_MS, until)
+        covered += max(0, end - max(when, upto))
+        upto = max(upto, end)
+    return len(casts), covered, until
+
+
 def show_banner(trace: Trace) -> None:
     os_common.show_banner(trace, ENCOUNTER, "Sartharion", PROBE_KEYS)
 
@@ -539,6 +634,11 @@ def show_drag(trace: Trace) -> None:
     print("drag: " + (" -> ".join(f"{value} {clock(when)}" for when, value in steps) if steps else "no drag note"))
     done = os_common.latch_first(trace, DRAG_DONE_KEY)
     print(f"drag latched: {clock(done)}" if done is not None else "drag latched: never")
+    stand = drag_stand(trace)
+    if stand is not None:
+        state = "unknown" if stand["moving"] is None else "still moving" if stand["moving"] else "stopped"
+        print(f"Sartharion at the latch: {state}; {DRAG_LOOK_MS // 1000} s later at "
+              f"({stand['x']:.0f}, {stand['y']:.0f}) facing {stand['facing']:.0f} degrees")
 
 
 def show_offtank(trace: Trace) -> None:
@@ -546,11 +646,35 @@ def show_offtank(trace: Trace) -> None:
         os_common.show_tally(trace, OFFTANK_KEY, "off-tank anchors")
 
 
+def show_drakes(trace: Trace) -> None:
+    if not live(trace):
+        return
+    spans = loose_drakes(trace)
+    ran = chases(trace)
+    chase = f"; off-tank chases: {len(ran)}, {sum(end - start for start, end in ran) / 1000:.0f} s" if ran else ""
+    if not spans:
+        print("drakes off every tank: never" + chase)
+        return
+    print(f"drakes off every tank: {len(spans)} stretch(es) of {LOOSE_MIN_MS // 1000} s or more, "
+          f"{sum(span['end'] - span['t'] for span in spans) / 1000:.0f} s, "
+          f"{sum(span['far'] for span in spans) / 1000:.0f} s of it with the off-tank over {DRAKE_FAR_YD:.0f} yd away, "
+          f"{sum(span['killed'] for span in spans)} killed" + chase)
+    worst = sorted(spans, key=lambda span: span["t"] - span["end"])[:DRAKES_LISTED]
+    for span in sorted(worst, key=lambda span: span["t"]):
+        named = ", ".join(trace.name(victim) for victim in span["victims"][:NAMED_VICTIMS])
+        more = f" +{len(span['victims']) - NAMED_VICTIMS}" if len(span["victims"]) > NAMED_VICTIMS else ""
+        print(f"  {clock(span['t'])}-{clock(span['end'])} {trace.name(span['drake'])} on {named}{more}: "
+              f"off-tank far {span['far'] / 1000:.0f} s, {span['killed']} killed")
+
+
 def show_realm(trace: Trace) -> None:
     if not live(trace):
         return
     squad = os_common.members_of(trace, SQUAD_KEY)
     print(f"portal squad: {len(squad)}" + (": " + ", ".join(trace.name(guid) for guid in squad) if squad else ""))
+    healers = [trace.name(guid) for guid in squad if trace.role(guid) == "heal"]
+    if healers:
+        print("  healers in it: " + ", ".join(healers))
     os_common.show_tally(trace, REALM_KEY, "realm calls")
 
 
@@ -606,6 +730,11 @@ def show_defensives(trace: Trace) -> None:
         print("  locks on him: " + ", ".join(
             f"{trace.spell(lock)} {clock(when)}" + (f" ({trace.spell(cause)})" if cause is not None else "")
             for when, lock, cause in locks[:LOCKS_LISTED]) + more)
+    shout = demoralize_cover(trace)
+    if shout is not None:
+        casts, covered, until = shout
+        print(f"Demoralizing Shout by the main tank: {casts} cast(s), up {100 * covered / max(until, 1):.0f}% "
+              f"of {clock(until)}")
     os_common.show_tally(trace, OT_DEFENSIVE_KEY, "off-tank buttons")
     os_common.show_tally(trace, HUMAN_CALL_KEY, "calls to a human tank")
 
@@ -773,8 +902,9 @@ def show_deaths(trace: Trace) -> None:
 SECTIONS = (
     ("waves", "tsunami waves by side, how many bots each pattern could reach", show_waves),
     ("corridor", "the profile and hold each bot was sorted into", show_corridor),
-    ("drag", "the main tank's south drag, step by step, and when it latched", show_drag),
+    ("drag", "the main tank's south drag, when it latched, and how Sartharion stood after it", show_drag),
     ("offtank", "which drake set the off-tank's anchor, spot or corridor", show_offtank),
+    ("drakes", "every stretch a landed drake spent off every tank, and the off-tank's chases", show_drakes),
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
     ("windows", "the burst latch, the main tank's windows and their buttons, the opener's holds", show_windows),
@@ -795,7 +925,7 @@ SECTIONS = (
 
 def main() -> int:
     return run_sections(__doc__, SECTIONS, show_banner,
-                        ("windows", "tankheal", "wavecover", "drakebreath", "flamebreath", "loose", "deaths"))
+                        ("windows", "tankheal", "wavecover", "drakes", "drakebreath", "flamebreath", "loose", "deaths"))
 
 
 if __name__ == "__main__":

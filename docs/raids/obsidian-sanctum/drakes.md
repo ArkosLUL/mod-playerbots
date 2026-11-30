@@ -75,7 +75,8 @@ the damage taken (school mask 36); this one is shadow only.
   damage dealer in front of it within 17 yd goes to its flank through the shared `rear flank`.
 - Targets come from one resolver per drake, damage-dealer bots only: a player's skull first; in the
   realm the disciple; on the walkway Tenebron's whelps within 40 yd, then the drake.
-- The realm squad is the one Sartharion's fight uses ([sartharion.md](sartharion.md#twilight-realm)):
+- The realm squad is the one Sartharion's fight uses ([sartharion.md](sartharion.md#twilight-realm)),
+  but holds no paladin out for a beacon:
   every damage dealer, up to two healers with at least one bot healer left outside, and the second
   off-tank, from bots only, elected by the first tick. It enters for Shadron and Vesperon, never for Tenebron (guide: nothing in his realm is
   worth the trip), on the portal at the perch while the drake carries 57835 or the bot carries

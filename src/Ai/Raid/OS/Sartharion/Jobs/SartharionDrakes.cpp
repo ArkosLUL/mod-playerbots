@@ -11,8 +11,11 @@
 #include "Map.h"
 #include "Player.h"
 #include "RaidObs.h"
+#include "SartharionState.h"
 #include "SartharionTsunami.h"
+#include "Timer.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
@@ -49,6 +52,33 @@ bool DrakeGone(Player* bot, uint32 dataId)
 
     Creature* drake = bot->GetMap()->GetCreature(instance->GetGuidData(dataId));
     return !drake || !drake->IsAlive();
+}
+
+bool ChaseStand(Player* bot, Unit* drake, Position& stand)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    if (!state || !state->offTankChase || state->offTankDrake != drake->GetGUID())
+        return false;
+
+    float x = bot->GetPositionX();
+    float y = bot->GetPositionY();
+    if (!bot->IsWithinMeleeRange(drake))
+    {
+        float const bearing = drake->GetAngle(&stand);
+        float const reach = std::max(bot->GetMeleeRange(drake) - FLANK_STAND_BACK, 1.0f);
+        x = drake->GetPositionX() + reach * std::cos(bearing);
+        y = drake->GetPositionY() + reach * std::sin(bearing);
+        if (!WaveClearsY(y, ClassifyTsunamiWave(bot)))
+            y = SafeCorridorY(bot);
+    }
+    ClampDestination(x, y);
+
+    Position const point(x, y, bot->GetPositionZ(), 0.0f);
+    if (InSartharionCone(GetSartharion(bot), point))
+        return false;
+
+    stand = point;
+    return true;
 }
 }
 
@@ -190,13 +220,50 @@ Position OffTankAnchor(Player* bot)
     bool const onSpot = WaveClearsY(spot->GetPositionY(), ClassifyTsunamiWave(bot));
     float const y = onSpot ? spot->GetPositionY() : SafeCorridorY(bot);
 
+    Position anchor(spot->GetPositionX(), y, bot->GetPositionZ(), 0.0f);
+    bool const chase = drake && ChaseStand(bot, drake, anchor);
+
     if (RaidObs::Active())
     {
-        std::string const anchor = std::string(drake ? drake->GetName() : "none") + (onSpot ? " spot" : " corridor");
-        RaidObs::NoteDerived(bot, "sartharion.offtank", anchor);
+        char const* const place = chase ? " chase" : onSpot ? " spot" : " corridor";
+        RaidObs::NoteDerived(bot, "sartharion.offtank", std::string(drake ? drake->GetName() : "none") + place);
     }
 
-    return Position(spot->GetPositionX(), y, bot->GetPositionZ(), 0.0f);
+    return anchor;
+}
+
+void UpdateOffTankChase(SartharionEncounterState& state, Player* bot)
+{
+    if (!IsOffTank(bot))
+        return;
+
+    Unit* drake = OnThePlatform(bot) ? NewestLandedDrake(bot) : nullptr;
+    ObjectGuid const guid = drake ? drake->GetGUID() : ObjectGuid::Empty;
+    if (guid != state.offTankDrake)
+    {
+        state.offTankDrake = guid;
+        state.offTankChaseFlipMs = 0;
+        state.offTankChase = false;
+    }
+
+    Unit* victim = drake ? drake->GetVictim() : nullptr;
+    bool const loose = victim && victim != bot;
+    if (loose == state.offTankChase)
+    {
+        state.offTankChaseFlipMs = 0;
+        state.offTankChase = loose;
+        return;
+    }
+
+    uint32 const now = getMSTime();
+    if (!state.offTankChaseFlipMs)
+        state.offTankChaseFlipMs = now;
+
+    if (getMSTimeDiff(state.offTankChaseFlipMs, now) < (loose ? LOOSE_DRAKE_MS : REGAINED_DRAKE_MS))
+        return;
+
+    state.offTankChaseFlipMs = 0;
+    state.offTankChase = loose;
 }
 
 bool BehindDrake(Unit* drake, Position const& point)

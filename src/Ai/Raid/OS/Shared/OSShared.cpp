@@ -40,7 +40,7 @@ bool UseOsPortal(Player* bot, GameObject* portal)
     return true;
 }
 
-std::vector<ObjectGuid> OsPortalSquadOf(Player* bot)
+std::vector<ObjectGuid> OsPortalSquadOf(Player* bot, ObjectGuid lastHealer)
 {
     std::vector<ObjectGuid> squad;
     Group* group = bot ? bot->GetGroup() : nullptr;
@@ -74,6 +74,8 @@ std::vector<ObjectGuid> OsPortalSquadOf(Player* bot)
 
     auto byGuid = [](Player const* lhs, Player const* rhs) { return lhs->GetGUID() < rhs->GetGUID(); };
     std::sort(healers.begin(), healers.end(), byGuid);
+    std::stable_partition(healers.begin(), healers.end(),
+                          [lastHealer](Player const* healer) { return healer->GetGUID() != lastHealer; });
     std::sort(dps.begin(), dps.end(), byGuid);
 
     std::size_t const healersIn = std::min(PORTAL_SQUAD_HEALERS, healers.empty() ? 0 : healers.size() - 1);
