@@ -42,14 +42,14 @@ shaman, resto druid; B holy paladin, disc, resto shaman, holy priest; C disc, re
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second grows
 (1 + 0.15 n)²): a kill needs ~+185-215 s at 0.46-0.54 %/s, and the tanks fall first to 3 s spikes (p50 59-63k against
-44-50k health), then his melee takes the raid 30-50 s later. A raid has 4-7 tank cooldowns and externals
-for the five holds from +106 to +186 s; moving them earlier (R60) moved the deaths later. The bear takes most (w90-93, +146 s: 14.2k/s,
-warrior 10.6, DK 10.5, paladin 9.1; dead in that hold 24 of 53, 4 of 19, 7 of 27, 4 of 53). Wipes end at p50 A 6, B 10,
-C 8%: ten more seconds kill. **B against A**: same damage, no paladin to hold half of it, no resto druid, its healers dry
-by +180 s (the disc by +120).
+44-50k health), then his melee takes the raid 30-50 s later. A raid has 4-7 tank cooldowns and externals for the five
+holds from +106 to +186 s; moving them earlier (R60) moved the deaths later. The bear takes most (w90-93, +146 s:
+14.2k/s, warrior 10.6, DK 10.5, paladin 9.1; dead in that hold 24 of 53, 4 of 19, 7 of 27, 4 of 53). Wipes end at p50 A
+6, B 10, C 8%: ten more seconds kill. **B against A**: same damage, no paladin to hold half of it, no resto druid, its
+healers dry by +180 s (the disc by +120).
 
 **Compositions** (w93 jobs 2 and 5, build `59d5574f9`, R58-R60, 68 pulls): hard-mode kills A 13
-of 21, B 6 of 25 (1 normal), C 12 of 22 (3 normal); w91 (R56-R58, 66) 18 of 20, 4 of 23, 8 of 23.
+of 21, B 6 of 25 (1 normal), C 12 of 22 (3 normal).
 
 **Open failures, ranked** (w93, 64 hard pulls, 33 wipes: A 8, B 18, C 7):
 1. The bear's second late hold (+146 or +166 s): first tank death in 23 of B's and C's 43 pulls, 13 wiped; R61.
@@ -62,7 +62,7 @@ of 21, B 6 of 25 (1 normal), C 12 of 22 (3 normal); w91 (R56-R58, 66) 18 of 20, 
 
 **Fixes in place** (round: fix — verdict):
 - R1-R55 (R1-R25 phase 1 and gauntlet logistics): `RingBodyBridgesChain`, `RelatchRingAnchor`, cannot-reach step; covered
-  ring melee step out of Blizzard, `avoid aoe` off them (user); swap within 8 yd of the tank spot; class taunts from past
+  ring melee Blizzard step (user); swap within 8 yd of the tank spot; class taunts from past
   8 yd held while he's loose; camp cone step 45° off; gauntlet healers trail 15 yd; `killing spree` held 5.5-9.0 s after the
   lit; stalled walks re-issue; waiting tank charges held; lit-orb camp cast breaks; ring side slots ±105°; camp Frost Nova
   step (user), its walk back and Blizzard escape; the waiting tank swings only after its taunt (user); guardian taunts off
@@ -77,8 +77,8 @@ of 21, B 6 of 25 (1 normal), C 12 of 22 (3 normal); w91 (R56-R58, 66) 18 of 20, 
   held while two tanks live; a missed strike starts a new late hold — held.
 - R59: no `flee` up the arena's rim, a bot on it jumps down, a stalled start-pack mob is sought — held.
 - R60 (R58 Q1): late holds from 6 stacks, a paladin's own from 10; the external to a holder with none ready — the
-  +106 s hold held, no more kills, A worse in part by it (Round 61).
-- R61: a bear with Survival Instincts spent opens on Barkskin and Frenzied Regeneration; no tank Divine
+  +106 s hold held, no more kills, A worse in part by it.
+- R61: a bear without Survival Instincts opens on Barkskin and Frenzied Regeneration; no tank Divine
   Shield while two tanks live — pending.
 
 **Tried and rejected:**
@@ -191,7 +191,7 @@ big cooldowns blocked outside a late hold's opener") mean these three too; my re
   is left); they are no cover for the external (`ThorimLateHoldOpenerFor`, `holdCovered` unchanged).
 - `thorim late hold cooldown hold` also holds `frenzied regeneration` and `divine shield`; `thorim late hold barkskin hold`
   from 5 stacks (~+76 s), so it is back by +146 s.
-- A human bear's call names them too (`ThorimLateHoldCallFor`).
+- A human bear's call names the first of them ready (`ThorimLateHoldCallFor`).
 - Reader: `--flips`; `--lateholds` and `--holds` show the two, and count Divine Shield and Frenzied Regeneration spent
   outside; tests; boss doc § Late holds, § What a trace answers.
 10 and 25, both modes; nothing presses a real player's buttons.
