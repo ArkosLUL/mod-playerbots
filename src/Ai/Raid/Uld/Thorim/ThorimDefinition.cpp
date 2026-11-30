@@ -249,6 +249,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim healer dispel hold", Role::Heal, ThorimPhase2Active, 0,
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
     e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
+    e.Block("thorim late hold barkskin hold", Role::Tank, ThorimLateHoldsNear, 0, {"barkskin"});
     e.Block("thorim late hold external hold", Role::Heal, ThorimLateHoldsAhead, 0, ThorimLateHoldExternalNames());
     e.Multiplier<ThorimExternalManaHoldMultiplier>(Family::Spell);
 
