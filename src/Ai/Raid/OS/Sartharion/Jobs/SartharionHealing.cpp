@@ -6,6 +6,7 @@
 
 #include "SartharionHealing.h"
 
+#include "AiObjectContext.h"
 #include "EncounterHelpers.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -14,13 +15,75 @@
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "SartharionState.h"
+#include "SartharionTsunami.h"
 #include "SpellAuras.h"
+#include "Value.h"
+
+#include <vector>
 
 namespace OsSartharion
 {
 namespace
 {
 constexpr int32 BEACON_REFRESH_MS = 15000;
+
+constexpr int32 WAVE_HOT_LEAD_MS = 7000;
+constexpr int32 WAVE_HOT_LEAVE_MS = 3000;
+constexpr int32 WAVE_HOT_KEEP_MS = 6000;
+constexpr float WAVE_HOT_REACH = 40.0f;
+constexpr float WAVE_HOT_MIN_MANA_PCT = 35.0f;
+
+struct WaveHot
+{
+    char const* name;
+    int32 leadMs;
+    int32 keepMs;
+    uint8 charges;
+};
+
+std::vector<WaveHot> const& WaveHotsOf(Player* bot)
+{
+    static std::vector<WaveHot> const none;
+    static std::vector<WaveHot> const druid = {{"rejuvenation", 6000, WAVE_HOT_KEEP_MS, 0},
+                                               {"lifebloom", 1500, 4000, 0},
+                                               {"wild growth", 0, 4000, 0},
+                                               {"regrowth", WAVE_HOT_LEAD_MS, WAVE_HOT_KEEP_MS, 0}};
+    static std::vector<WaveHot> const priest = {{"renew", 4000, WAVE_HOT_KEEP_MS, 0},
+                                                {"prayer of mending", 1000, 0, 0}};
+    static std::vector<WaveHot> const shaman = {{"earth shield", 6000, WAVE_HOT_KEEP_MS, 4},
+                                                {"riptide", 4000, WAVE_HOT_KEEP_MS, 0}};
+
+    switch (bot->getClass())
+    {
+        case CLASS_DRUID:
+            return druid;
+        case CLASS_PRIEST:
+            return priest;
+        case CLASS_SHAMAN:
+            return shaman;
+        default:
+            return none;
+    }
+}
+
+bool WaveHotWindow(TsunamiForecast const& wave)
+{
+    if (wave.side == TsunamiWave::None)
+        return wave.dueMs <= WAVE_HOT_LEAD_MS;
+
+    return wave.side == TsunamiWave::Right && wave.dueMs >= -WAVE_HOT_LEAVE_MS;
+}
+
+bool WaveHotDue(PlayerbotAI* botAI, Player* tank, WaveHot const& hot, TsunamiForecast const& wave)
+{
+    if (wave.side == TsunamiWave::None && wave.dueMs > hot.leadMs)
+        return false;
+
+    if (Aura const* own = botAI->GetAura(hot.name, tank, true))
+        return own->GetDuration() < wave.dueMs + hot.keepMs || own->GetCharges() < hot.charges;
+
+    return !hot.charges || !botAI->GetAura(hot.name, tank);
+}
 
 bool HolyPaladin(Player* player)
 {
@@ -94,5 +157,52 @@ Player* BeaconDueOn(PlayerbotAI* botAI)
         RaidObs::NoteDerived(bot, "sartharion.beacon", note);
 
     return due;
+}
+
+WaveHotCast WaveHotFor(PlayerbotAI* botAI)
+{
+    WaveHotCast cast;
+    Player* bot = botAI->GetBot();
+    std::vector<WaveHot> const& hots = WaveHotsOf(bot);
+    if (hots.empty() || !PlayerbotAI::IsHeal(bot))
+        return cast;
+
+    TsunamiForecast const wave = TsunamiForecastFor(bot);
+    char const* note = "shut";
+    if (WaveHotWindow(wave))
+    {
+        Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+        if (!tank || tank == bot || !tank->IsInMap(bot))
+            note = "free";
+        else if (!OnThePlatform(bot) || !OnThePlatform(tank))
+            note = "realm";
+        else if (bot->GetPowerPct(POWER_MANA) < WAVE_HOT_MIN_MANA_PCT)
+            note = "mana";
+        else if (!bot->IsWithinCombatRange(tank, WAVE_HOT_REACH))
+            note = "reach";
+        else
+        {
+            note = "open";
+            for (WaveHot const& hot : hots)
+            {
+                if (!WaveHotDue(botAI, tank, hot, wave))
+                    continue;
+
+                uint32 const spellId =
+                    botAI->GetAiObjectContext()->GetValue<uint32>("spell id", hot.name)->Get();
+                if (!botAI->CanCastSpell(spellId, tank))
+                    continue;
+
+                cast.tank = tank;
+                cast.spellId = spellId;
+                break;
+            }
+        }
+    }
+
+    if (RaidObs::Active())
+        RaidObs::NoteDerived(bot, "sartharion.wavehot", note);
+
+    return cast;
 }
 }

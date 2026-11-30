@@ -78,6 +78,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionDrakeRearTrigger, SartharionDrakeRearAction>(ACTION_MOVE + 6, EncounterRow::Mover);
     e.Node<SartharionFlankTrigger, SartharionFlankAction>(ACTION_MOVE + 5, EncounterRow::Mover);
     e.Node<SartharionMeleePositioningTrigger>("rear flank", ACTION_MOVE + 4);
+    e.Node<SartharionWaveHotTrigger, SartharionWaveHotAction>(ACTION_MEDIUM_HEAL + 0.9f);
 
     e.Block("sartharion realm wave wait", Role::Any, InRealmWaitingOutWave,
             CHASE_MOVERS | WANDER_MOVERS | Family::MoveOutOfCollision | Family::MoveOutOfEnemyContact, CHASE_NAMES);
