@@ -1,5 +1,6 @@
 #include "AlgalonTriggers.h"
 
+#include "AlgalonBerserk.h"
 #include "AlgalonBigBang.h"
 #include "AlgalonBuffs.h"
 #include "AlgalonDefensives.h"
@@ -13,6 +14,8 @@
 #include "AlgalonTanks.h"
 
 using namespace UldAlgalon;
+
+bool AlgalonBerserkHoldTrigger::IsActive() { return IsAlgalonBerserkHoldDue(bot); }
 
 bool AlgalonBigBangSoakTrigger::IsActive() { return IsAlgalonBigBangSoakDue(botAI, bot); }
 

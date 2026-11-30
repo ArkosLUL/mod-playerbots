@@ -205,7 +205,6 @@ PersonalButton const PERSONAL_BUTTONS[] = {
     {"dispersion", 0, 0.1f, 0},
     {"divine protection", 0, 0.5f, 0},
     {"ice block", 0, 0.0f, 0, true},
-    {"divine shield", 0, 0.0f, 0, true},
 };
 
 uint32 PersonalButtonId(Player* bot, PersonalButton const& button)

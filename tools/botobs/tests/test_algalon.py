@@ -3805,6 +3805,42 @@ def berserk_pull(end: int = BK_END) -> list[dict]:
     ]
 
 
+def hold_snap(when: int) -> dict:
+    snap = bk_snap(when)
+    on = BK_RET if 12400 <= when - al.ENRAGE_MS < 15400 else BK_HOLY if 16000 <= when - al.ENRAGE_MS < 18200 else BK_MAGE
+    snap["u"][-1][7] = on
+    far = 16000 <= when - al.ENRAGE_MS < 18000
+    return snap if not far else {**snap, "u": [row(BK_HOLY, (0, 33), 100.0, 0) if unit[0] == BK_HOLY else unit
+                                               for unit in snap["u"]]}
+
+
+def hold_pull() -> list[dict]:
+    at = al.ENRAGE_MS
+    wearing = [(BK_RET, 11000, 15400), (BK_HOLY, 15200, 27200)]
+    kept = [rec for rec in berserk_pull() if rec.get("e") != "snap" and rec.get("sp") != al.SPELL_FORBEARANCE]
+    return [
+        *kept,
+        note(1000, BK_MAGE, "algalon.berserkhold", 0),
+        {"t": 1, "e": "spell", "sp": 62124, "n": "Hand of Reckoning"},
+        {"t": 1, "e": "spell", "sp": al.SPELL_RIGHTEOUS_DEFENSE, "n": "Righteous Defense"},
+        *({"t": at + when, "e": "aura", "d": BK_HOLY, "s": BK_HOLY, "sp": al.SPELL_AVENGING_WRATH_MARKER, "r": off,
+           "st": 1, "dur": 30000, "p": 0} for off, when in enumerate((-10000, 13000))),
+        *({"t": at + when, "e": "aura", "d": guid, "s": guid, "sp": al.SPELL_DIVINE_SHIELD, "r": off, "st": 1,
+           "dur": 12000, "p": 1} for guid, *marks in wearing for off, when in enumerate(marks)),
+        cast(at + 12400, BK_RET, 62124, ALGALON),
+        note(at + 12410, BK_RET, "algalon.berserktaunt", "Hand of Reckoning 3000"),
+        cast(at + 13000, ALGALON, al.SPELL_QUANTUM_STRIKE[1], BK_RET),
+        cast(at + 15400, ALGALON, al.SPELL_PHASE_PUNCH, BK_RET),
+        {"t": at + 15400, "e": "dmg", "s": ALGALON, "d": BK_RET, "sp": al.SPELL_PHASE_PUNCH, "a": 88000, "ok": 1,
+         "sc": 64, "ab": 0, "rs": 0, "hp": 0.0},
+        {"t": at + 15400, "e": "death", "g": BK_RET, "killer": ALGALON},
+        {"t": at + 15800, "e": "death", "g": BK_MAGE, "killer": ALGALON},
+        cast(at + 16000, BK_HOLY, al.SPELL_RIGHTEOUS_DEFENSE, BK_MAGE),
+        note(at + 16010, BK_HOLY, "algalon.berserktaunt", "Righteous Defense 1950"),
+        *(hold_snap(when) for when in range(0, BK_END, 100)),
+    ]
+
+
 class Berserk(unittest.TestCase):
     def test_his_health_the_dealers_up_what_was_short_and_the_paladins_who_could_shield(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -3819,8 +3855,32 @@ class Berserk(unittest.TestCase):
             self.assertIn("6:12.500 on the raid again: boss 4.8%, 3 damage dealers up", text)
             self.assertIn("lowest 3.00% at 6:20.000, 1.00% short of the 2% he yields at, 3.9 s at the raid's pace in"
                           " the 20 s before (0.26 %/s)", text)
-            self.assertIn("Divine Shield ready and no Forbearance then: Ret (melee)", text)
-            self.assertIn("taunts on him from Berserk: 6:12.000 Tank", text)
+            self.assertIn("paladins who can hold him then: Ret (melee); Holy (heal) Forbearance; Spent (melee) Divine"
+                          " Shield spent 3:20.000", text)
+            self.assertIn("Divine Shield holds: none", text)
+            self.assertIn("taunts on him from 18 s before: 6:12.000 Tank", text)
+            self.assertEqual(al.berserk_failures(trace), [])
+
+    def test_a_hold_says_who_when_how_long_and_what_he_did(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(hold_pull(), key=lambda rec: rec.get("t", -1)))
+            text = render(trace, "berserk")
+            self.assertIn("Divine Shield holds: 2, 5.2 s (0 others died in them)", text)
+            self.assertIn("6:12.400 Ret (melee), Divine Shield 6:11.000, Hand of Reckoning: granted 3.0 s, on it 3.0 s,"
+                          " in its reach after 0.0 s, 1 Quantum Strike, Phase Punch 88,000, it died, 0 others died;"
+                          " 0.6 s to the next hold, 1 died in it", text)
+            self.assertIn("6:16.000 Holy (heal), Divine Shield 6:15.200, Righteous Defense: granted 1.9 s, on it 2.2 s,"
+                          " in its reach after 2.0 s, 0 others died", text)
+            self.assertIn("Holy (heal) Avenging Wrath 5:50.000", text)
+            lines = [line for _, line in al.failures(trace)]
+            self.assertIn("Berserk: Tank taunted him 0.5 s before he moves, with a paladin to hold him", lines)
+
+    def test_a_ready_paladin_and_no_hold_is_a_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pull = [*berserk_pull(), note(1000, BK_MAGE, "algalon.berserkhold", 0)]
+            trace = load(folder, sorted(pull, key=lambda rec: rec.get("t", -1)))
+            self.assertIn("Berserk: nobody held him in Divine Shield, ready: Ret",
+                          [line for _, line in al.failures(trace)])
 
     def test_a_pull_over_before_berserk_says_so(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -13,6 +13,15 @@
 #include "UldTriggers.h"
 #include "Vehicle.h"
 
+class AlgalonBerserkHoldAction : public Action
+{
+public:
+    static constexpr char const* Name = "algalon berserk hold action";
+
+    AlgalonBerserkHoldAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class AlgalonBigBangSoakAction : public Action
 {
 public:

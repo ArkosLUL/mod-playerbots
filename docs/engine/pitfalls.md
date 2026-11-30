@@ -141,6 +141,9 @@ mechanic that punishes an ongoing cast (Mistress' Kiss) can only be answered fro
 tick, by `RequestSpellInterrupt` on the caster. A channel runs triggers but fails `CanCastSpell`, so a
 caster mid-cast or mid-channel never kicks either (Yogg-Saron's Drain Life nudge).
 
+`CanCastSpell` asks the target's immunity with no caster, so a friend in Divine Shield reads immune to
+any friendly spell the core would land; cast without it (`algalon berserk hold`'s Righteous Defense).
+
 `EncounterHelpers::UseNitroBoosts` refuses a bot mid-cast (`IsNonMeleeSpellCast`): a kite stops the
 cast before it uses the boots.
 

@@ -60,6 +60,7 @@ SPELL_PAIN_SUPPRESSION = 33206
 SPELL_GUARDIAN_SPIRIT = 47788
 SOAK_SPELLS = (SPELL_DISPERSION, SPELL_PAIN_SUPPRESSION, SPELL_GUARDIAN_SPIRIT)
 SPELL_RIGHTEOUS_DEFENSE = 31789
+SPELL_AVENGING_WRATH_MARKER = 61987
 SPELL_ICE_BLOCK = 45438
 SPELL_TRICKS_OF_THE_TRADE = 57934
 SPELL_MISDIRECTION = 34477
@@ -150,6 +151,14 @@ BERSERK_PACE_MS = 20000
 BERSERK_BANG_MS = 10000
 YIELD_HP = 2.0
 DIVINE_SHIELD_COOLDOWN_MS = 300000
+FORBEARANCE_MS = 120000
+# what locks a paladin's Divine Shield; the ids only cover a trace that names no spells
+SHIELD_LOCK_IDS = {642: "Divine Shield", 498: "Divine Protection", 48788: "Lay on Hands"}
+SHIELD_LOCK_NAMES = frozenset(SHIELD_LOCK_IDS.values())
+HOLD_TAUNTS = frozenset(("Hand of Reckoning", "Righteous Defense"))
+TAUNTS_HELD_MS = 18000
+HOLD_SLACK_MS = 300
+HOLD_TAKE_MS = 1000
 PHASE_AURA_MS = 10000
 LOOP_MS = 10500
 P2_HP = 20.0
@@ -6080,7 +6089,8 @@ def class_buttons(trace: Trace, guid: int) -> tuple[str, ...]:
 
 def button_states(trace: Trace, guid: int, when: int) -> list[tuple[str, str, int | None]]:
     """`(button, state, since)` per personal button of `guid` at `when`, its class's and any seen cast: `cooling`,
-    `forbearance`, `held` (immunity within IMMUNITY_HOLD_MS of a Big Bang, the disperser's Dispersion) or `ready`."""
+    `forbearance`, `held` (immunity within IMMUNITY_HOLD_MS of a Big Bang, the disperser's Dispersion, a Divine Shield
+    kept for Berserk) or `ready`."""
     casts = personal_casts(trace).get(guid, [])
     forbearance = cached(trace, "_algalon_forbearance", lambda trace: aura_spans(trace, (SPELL_FORBEARANCE,)))
     dispersers = {as_guid(value) for value, _, _ in
@@ -6097,7 +6107,8 @@ def button_states(trace: Trace, guid: int, when: int) -> list[tuple[str, str, in
             state, since = "cooling", last
         elif worn:
             state, since = "forbearance", worn[0][0]
-        elif (bang_due and name in PERSONAL_IMMUNE) or (name == "dispersion" and guid in dispersers):
+        elif ((bang_due and name in PERSONAL_IMMUNE) or (name == "dispersion" and guid in dispersers)
+              or (name == "divine shield" and "algalon.berserkhold" in emitted(trace))):
             state, since = "held", None
         else:
             state, since = "ready", None
@@ -7061,12 +7072,108 @@ def show_rebirth(trace: Trace) -> None:
               f" {row['reach'] / 1000:.0f} s, on algalon.spot=rebirth {row['walked'] / 1000:.0f} s")
 
 
-def shield_ready(trace: Trace, guid: int, when: int) -> bool:
+def shield_lock(trace: Trace, guid: int, when: int) -> str:
+    """What keeps a paladin off Divine Shield at `when`, or empty."""
     forbearance = cached(trace, "_algalon_forbearance", lambda trace: aura_spans(trace, (SPELL_FORBEARANCE,)))
+    marker = cached(trace, "_algalon_wrath", lambda trace: aura_spans(trace, (SPELL_AVENGING_WRATH_MARKER,)))
+    pressed = [(rec["t"], name) for rec in trace.of("cast")
+               if rec.get("s") == guid and when - DIVINE_SHIELD_COOLDOWN_MS < rec["t"] <= when
+               and (name := spell_name(trace, rec.get("sp"), SHIELD_LOCK_IDS)) in SHIELD_LOCK_NAMES
+               and (name != "Lay on Hands" or rec.get("tgt") == guid)]
+    shield = next((at for at, name in reversed(pressed) if name == "Divine Shield"), None)
+    if shield is not None:
+        return f"Divine Shield spent {clock(shield)}"
     if wearing_at(forbearance, guid, when):
-        return False
-    return not any(rec.get("s") == guid and rec.get("sp") == SPELL_DIVINE_SHIELD
-                   and when - DIVINE_SHIELD_COOLDOWN_MS < rec["t"] <= when for rec in trace.of("cast"))
+        last = next(((at, name) for at, name in reversed(pressed) if at > when - FORBEARANCE_MS), None)
+        return "Forbearance" + (f" from {last[1]} {clock(last[0])}" if last else "")
+    worn = wearing_at(marker, guid, when)
+    return f"Avenging Wrath {clock(worn[0][0])}" if worn else ""
+
+
+def berserk_holds(trace: Trace) -> list[dict]:
+    """Per taunt a raid member in Divine Shield pressed on him from Berserk on: `shield` up since, `granted` ms the
+    note gives, `took` to `off` his stretch on it (None when he never came), ms `run` to its reach, the Quantum
+    Strikes and Phase Punch on it, whether it `died` in the stretch, who else died from the press to `off` and
+    from `off` to the next hold."""
+    p1 = phase_start(trace, "P1")
+    boss = boss_guid(trace)
+    if p1 is None or boss is None:
+        return []
+    end = pull_end(trace)
+    samples = samples_of(trace)
+    roster = roster_guids(trace)
+    shields = aura_spans(trace, (SPELL_DIVINE_SHIELD,))
+    granted = [(rec["t"], rec.get("g"), int(rec["txt"].rsplit(" ", 1)[1]))
+               for rec in notes(trace, "algalon.berserktaunt")]
+    deaths = [(rec["t"], rec.get("g")) for rec in death_records(trace) if rec.get("g") in roster]
+    out: list[dict] = []
+    for rec in trace.of("cast"):
+        guid, when, name = rec.get("s"), rec["t"], taunt_spell(trace, rec)
+        if name not in HOLD_TAUNTS or guid not in roster or when < p1 + ENRAGE_MS:
+            continue
+        if rec.get("tgt") != boss and not (name == "Righteous Defense" and rec.get("tgt") in roster):
+            continue
+        worn = next((span for span in shields.get(guid, ()) if span[0] - HOLD_SLACK_MS <= when < span[1]), None)
+        if worn is None:
+            continue
+        seen = [(at, victim) for at, victim in victim_samples(trace) if at >= when]
+        took = next((at for at, victim in seen if victim == guid and at <= when + HOLD_TAKE_MS), None)
+        off = next((at for at, victim in seen if took is not None and at > took and victim != guid), end)
+        stop = off if took is not None else when
+        near = next((at for at, row in samples.timed(boss, when, stop)
+                     if (other := samples.row(guid, at)) is not None
+                     and dist2(row[1:3], other[1:3]) <= MELEE_REACH), None)
+        casts = [other for other in trace.of("cast") if other.get("s") == boss and other.get("tgt") == guid
+                 and when <= other["t"] <= stop + HOLD_SLACK_MS]
+        punches = [hit for hit in trace.of("dmg") if hit.get("s") == boss and hit.get("d") == guid
+                   and hit.get("sp") == SPELL_PHASE_PUNCH and when <= hit["t"] <= stop + HOLD_SLACK_MS]
+        out.append({"t": when, "guid": guid, "spell": name, "shield": worn[0],
+                    "granted": next((ms for at, member, ms in granted
+                                     if member == guid and abs(at - when) <= HOLD_SLACK_MS), None),
+                    "took": took, "off": stop, "run": near - when if near is not None else None,
+                    "strikes": sum(other.get("sp") in SPELL_QUANTUM_STRIKE for other in casts),
+                    "punch": punches[0].get("a", 0) if punches else None,
+                    "died": any(member == guid and when <= at <= stop + HOLD_SLACK_MS for at, member in deaths),
+                    "dead": sum(when <= at < stop and member != guid for at, member in deaths)})
+    for index, hold in enumerate(out):
+        until = out[index + 1]["t"] if index + 1 < len(out) else None
+        hold["gap"] = (sum(hold["off"] <= at < until and member != hold["guid"] for at, member in deaths)
+                       if until is not None else None)
+        hold["gap_ms"] = max(0, until - hold["off"]) if until is not None else None
+    return out
+
+
+def held_ms(holds: list[dict]) -> int:
+    total = reach = 0
+    for hold in holds:
+        if hold["took"] is not None:
+            total += max(0, hold["off"] - max(reach, hold["took"]))
+            reach = max(reach, hold["off"])
+    return total
+
+
+def describe_hold(trace: Trace, hold: dict) -> str:
+    parts = []
+    if hold["granted"] is not None:
+        parts.append(f"granted {hold['granted'] / 1000:.1f} s" if hold["granted"] else "missed")
+    if hold["took"] is None:
+        parts.append("he never came")
+    else:
+        parts.append(f"on it {(hold['off'] - hold['took']) / 1000:.1f} s")
+        parts.append(f"in its reach after {hold['run'] / 1000:.1f} s" if hold["run"] is not None
+                     else "never in its reach")
+    if hold["strikes"]:
+        parts.append(f"{hold['strikes']} Quantum Strike{'s' if hold['strikes'] > 1 else ''}")
+    if hold["punch"] is not None:
+        parts.append(f"Phase Punch {hold['punch']:,}")
+    if hold["died"]:
+        parts.append("it died")
+    parts.append(f"{hold['dead']} others died")
+    text = (f"{clock(hold['t'])} {who(trace, hold['guid'])}, Divine Shield {clock(hold['shield'])}, {hold['spell']}: "
+            + ", ".join(parts))
+    if hold["gap"] is not None:
+        text += f"; {hold['gap_ms'] / 1000:.1f} s to the next hold, {hold['gap']} died in it"
+    return text
 
 
 def berserk_row(trace: Trace) -> dict | None:
@@ -7098,11 +7205,30 @@ def berserk_row(trace: Trace) -> dict | None:
         marks.append(mark("on the raid again", back))
     lowest = min(((row[5], when) for when, row in samples.timed(boss, start, end) if alive(row)),
                  default=(health[5], start))
+    paladins = [guid for guid in sorted(roster, key=trace.name) if class_of(trace, guid) in PALADIN_CLASS]
+    locks = {guid: shield_lock(trace, guid, min(back, end)) if alive(samples.row(guid, min(back, end))) else "dead"
+             for guid in paladins}
     return {"marks": marks, "lowest": lowest, "pace": (paced[5] - health[5]) / (BERSERK_PACE_MS / 1000),
-            "shields": [guid for guid in sorted(roster, key=trace.name)
-                        if class_of(trace, guid) in PALADIN_CLASS and alive(samples.row(guid, min(back, end)))
-                        and shield_ready(trace, guid, min(back, end))],
-            "taunts": [(when, guid) for when, guid in taunts(trace) if start <= when <= end]}
+            "shields": [guid for guid in paladins if not locks[guid]],
+            "locks": {guid: lock for guid, lock in locks.items() if lock}, "back": back,
+            "holds": berserk_holds(trace),
+            "taunts": [(when, guid) for when, guid in taunts(trace) if back - TAUNTS_HELD_MS <= when <= end]}
+
+
+def berserk_failures(trace: Trace) -> list[tuple[int | None, str]]:
+    row = berserk_row(trace) if "algalon.berserkhold" in emitted(trace) else None
+    if row is None or pull_end(trace) < row["back"] or not row["shields"]:
+        return []
+    out: list[tuple[int | None, str]] = []
+    first = min((hold["t"] for hold in row["holds"]), default=pull_end(trace))
+    for when, guid in row["taunts"]:
+        if when < first and guid not in trace.humans:
+            out.append((when, f"Berserk: {trace.name(guid)} taunted him {(row['back'] - when) / 1000:.1f} s before he"
+                              f" moves, with a paladin to hold him"))
+    if not row["holds"]:
+        out.append((row["back"], "Berserk: nobody held him in Divine Shield, ready: "
+                                 + ", ".join(trace.name(guid) for guid in row["shields"])))
+    return out
 
 
 def show_berserk(trace: Trace) -> None:
@@ -7123,9 +7249,15 @@ def show_berserk(trace: Trace) -> None:
     if row["pace"] > 0:
         text += f", {short / row['pace']:.1f} s at the raid's pace in the 20 s before ({row['pace']:.2f} %/s)"
     print(text)
-    print("  paladins up with Divine Shield ready and no Forbearance then: "
-          + (", ".join(who(trace, guid) for guid in row["shields"]) or "none"))
-    print("  taunts on him from Berserk: "
+    print("  paladins who can hold him then: "
+          + (", ".join(who(trace, guid) for guid in row["shields"]) or "none")
+          + "".join(f"; {who(trace, guid)} {lock}" for guid, lock in row["locks"].items()))
+    holds = row["holds"]
+    print(f"  Divine Shield holds: {len(holds)}, {held_ms(holds) / 1000:.1f} s"
+          f" ({sum(hold['dead'] for hold in holds)} others died in them)" if holds else "  Divine Shield holds: none")
+    for hold in holds:
+        print("    " + describe_hold(trace, hold))
+    print(f"  taunts on him from {TAUNTS_HELD_MS // 1000} s before: "
           + (", ".join(f"{clock(when)} {trace.name(guid)}" for when, guid in row["taunts"][:TIMELINE_SHOWN]) or "none"))
 
 
@@ -7395,6 +7527,7 @@ def failures(trace: Trace) -> list[tuple[int | None, str]]:
         if rec.get("sp") == SPELL_ASCEND and rec["t"] not in explained:
             enraged = p1 is not None and rec["t"] >= p1 + ENRAGE_MS - 2000
             out.append((rec["t"], f"Ascend to the Heavens @ {secs(rec['t'])}{' (enrage)' if enraged else ''}"))
+    out.extend(berserk_failures(trace))
     finish = trace.of("end")[-1] if trace.of("end") else None
     if finish and finish.get("out") == "reset" and finish["t"] not in explained:
         out.append((finish["t"], f"pull ended reset @ {secs(finish['t'])}, not after a Big Bang"))
@@ -7478,8 +7611,8 @@ SECTIONS = (
               " otherwise (by cause: Cosmic Smash or the spot held), per phase, and on the melee spot", show_melee),
     ("darkmatter", "phase 2 Unleashed Dark Matter: loose seconds, handler damage, kills", show_darkmatter),
     ("berserk", "his health and the damage dealers up at Berserk, the Big Bang cast after it and as he is on the raid"
-                " again, the lowest health after, what was short of the yield, the paladins with Divine Shield ready"
-                " and the taunts", show_berserk),
+                " again, the lowest health after, what was short of the yield, the paladins who can hold him and what"
+                " locks the rest's Divine Shield, each hold and the taunts", show_berserk),
     ("verdict", "one line per detected failure, in time order", show_verdict),
 )
 SUMMARY = ("phases",)

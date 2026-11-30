@@ -5,6 +5,15 @@
 #include "GenericTriggers.h"
 #include "Trigger.h"
 
+class AlgalonBerserkHoldTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon berserk hold";
+
+    AlgalonBerserkHoldTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AlgalonBigBangSoakTrigger : public Trigger
 {
 public:

@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "AiObjectContext.h"
+#include "AlgalonBerserk.h"
 #include "AlgalonExplosions.h"
 #include "AlgalonTanks.h"
 #include "Creature.h"
@@ -115,9 +116,10 @@ AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI)
     auto const ready = [&](Player* provider, uint32 spellId, Player* target)
     { return usable(provider, spellId) && ExternalReaches(provider, spellId, target) ? spellId : 0; };
 
+    bool const ownReady = IsBot(holder) && !AlgalonKeepsFromForbearance(holder);
     if (holder->GetHealthPct() < ULDUAR_ALGALON_TANK_LAY_ON_HANDS_PCT && !claimed(state->layOnHandsClaimMs))
     {
-        if (IsBot(holder) && !TankCutRunning(holder) && !claimed(state->tankCutClaimMs))
+        if (ownReady && !TankCutRunning(holder) && !claimed(state->tankCutClaimMs))
         {
             if (uint32 const spellId = ready(holder, ExternalSpell(holder, "divine protection"), holder))
                 return holder == bot ? AlgalonTankCut{holder, spellId, "low"} : none;
@@ -133,7 +135,7 @@ AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI)
                 return paladin == bot ? AlgalonTankCut{holder, spellId, "loh"} : none;
         }
 
-        if (IsBot(holder))
+        if (ownReady)
         {
             if (uint32 const spellId = ready(holder, ExternalSpell(holder, "lay on hands"), holder))
                 return holder == bot ? AlgalonTankCut{holder, spellId, "loh"} : none;
@@ -160,7 +162,7 @@ AlgalonTankCut GetAlgalonTankCut(PlayerbotAI* botAI)
             return turn(partner, spellId);
     }
 
-    if (IsBot(holder) && holder != coverer)
+    if (ownReady && holder != coverer)
     {
         if (char const* own = ReadyTankDefensive(holder, true, ULDUAR_ALGALON_PREP_GCD_MS))
         {
