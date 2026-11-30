@@ -9,21 +9,61 @@
 #include "EncounterHelpers.h"
 #include "OSShared.h"
 #include "Player.h"
+#include "PlayerbotAI.h"
+#include "RaidCombatHelpers.h"
 #include "RaidHumanTankCall.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
+#include "SartharionHealing.h"
+#include "SartharionState.h"
 #include "SartharionWindows.h"
+#include "Unit.h"
+
+#include <algorithm>
+#include <vector>
 
 namespace OsSartharion
 {
 namespace
 {
+constexpr float REALM_DEFENSIVE_PCT = 80.0f;
+constexpr float OFF_TANK_TWO_DRAKES_PCT = 60.0f;
+
+std::size_t HoldsDrakes(Player* tank)
+{
+    std::vector<Unit*> const drakes = LandedDrakes(tank);
+    return std::count_if(drakes.begin(), drakes.end(),
+                         [tank](Unit const* drake) { return drake->GetVictim() == tank; });
+}
+
 bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsOsDutyBot(tank); }
+}
+
+uint8 SartharionResistSchools(PlayerbotAI* botAI, uint8 /*previous*/)
+{
+    Player* bot = botAI->GetBot();
+    return LoneOffTankRaid(bot) && BeaconDutyBot(bot) ? RAID_RESIST_FIRE : 0;
+}
+
+bool SartharionResistPaladinHolding(PlayerbotAI* botAI)
+{
+    return IsRaidResistPaladinHolding(botAI, SARTHARION_RESIST_AURA);
+}
+
+bool RealmDefensiveWindowOpen(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return HasTwilightShift(bot) && UnderTwilightTorment(bot) && LoneOffTankRaid(bot) && IsRaidDpsBot(bot) &&
+           bot->GetHealthPct() < REALM_DEFENSIVE_PCT;
 }
 
 bool OffTankCooldownWindowOpen(Player* bot)
 {
-    return bot && bot->GetHealthPct() < OFF_TANK_COOLDOWN_PCT && HoldsDrakeBesides(bot, nullptr);
+    if (!bot || !HoldsDrakeBesides(bot, nullptr))
+        return false;
+
+    bool const twoDrakes = LoneOffTankRaid(bot) && HoldsDrakes(bot) >= 2;
+    return bot->GetHealthPct() < (twoDrakes ? OFF_TANK_TWO_DRAKES_PCT : OFF_TANK_COOLDOWN_PCT);
 }
 
 void CallHumanTanks(Player* sender)
@@ -41,6 +81,8 @@ void CallHumanTanks(Player* sender)
                 why = "a wave under Gift of Twilight";
             else if (window == TankCooldownWindow::TormentWave)
                 why = "a wave under Twilight Torment";
+            else if (window == TankCooldownWindow::GiftAndTorment)
+                why = "Gift of Twilight and Twilight Torment";
             CallHumanTankDefensive(sender, mainTank, spellId, 0, why, "sartharion.humancall");
         }
     }

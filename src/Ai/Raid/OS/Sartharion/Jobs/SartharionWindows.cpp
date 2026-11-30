@@ -22,6 +22,8 @@ namespace OsSartharion
 {
 namespace
 {
+constexpr float TENEBRON_BURST_PCT = 95.0f;
+
 char const* TankCooldownWindowName(TankCooldownWindow window)
 {
     switch (window)
@@ -32,6 +34,8 @@ char const* TankCooldownWindowName(TankCooldownWindow window)
             return "gift";
         case TankCooldownWindow::TormentWave:
             return "torment";
+        case TankCooldownWindow::GiftAndTorment:
+            return "both";
         default:
             return "none";
     }
@@ -42,6 +46,9 @@ TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
     if (bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
         return TankCooldownWindow::Low;
 
+    if (LoneOffTankRaid(bot) && SartharionDamageImmune(bot) && UnderTwilightTorment(bot))
+        return TankCooldownWindow::GiftAndTorment;
+
     if (ClassifyTsunamiWave(bot) == TsunamiWave::None)
         return TankCooldownWindow::Closed;
 
@@ -49,6 +56,13 @@ TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
         return TankCooldownWindow::GiftWave;
 
     return UnderTwilightTorment(bot) ? TankCooldownWindow::TormentWave : TankCooldownWindow::Closed;
+}
+
+bool TenebronOnOffTank(Player* bot)
+{
+    Unit* tenebron = LandedTenebron(bot);
+    Player* offTank = tenebron ? GetOffTank(bot) : nullptr;
+    return offTank && tenebron->GetVictim() == offTank && tenebron->GetHealthPct() <= TENEBRON_BURST_PCT;
 }
 
 bool TormentWaveOnMainTank(Player* bot)
@@ -86,7 +100,8 @@ bool LastTankDefensiveHeld(Player* tank)
 TankCooldownWindow MainTankCooldownWindow(Player* bot)
 {
     TankCooldownWindow const window = ComputeMainTankCooldownWindow(bot);
-    bool const holdable = window == TankCooldownWindow::Low || window == TankCooldownWindow::GiftWave;
+    bool const holdable = window == TankCooldownWindow::GiftWave ||
+                          (window == TankCooldownWindow::Low && !LoneOffTankRaid(bot));
     bool const held = holdable && LastTankDefensiveHeld(bot);
     if (RaidObs::Active())
     {
@@ -104,7 +119,8 @@ RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)
     if (!boss || !boss->IsInCombat())
         return RaidBurstWindow();
 
-    if (SartharionDamageImmune(bot))
+    bool const bossIsTarget = !LoneOffTankRaid(bot) || LandedDrakes(bot).empty();
+    if (bossIsTarget && SartharionDamageImmune(bot))
         return RaidBurstWindow{false, false};
 
     if (boss->HasAura(SpellId::SartharionBerserk) || boss->GetHealthPct() <= SARTHARION_ENRAGE_PCT)
@@ -120,9 +136,17 @@ std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* /*botAI*/)
     return bosses;
 }
 
+bool ArmyHeldForWhelps(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return LoneOffTankRaid(bot) && SartharionEncounterActive(bot) && !TenebronGone(bot) &&
+           !FindUnitByEntries(bot, {NpcId::TwilightWhelp}, ROOM_SEARCH_RADIUS);
+}
+
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot)
 {
-    state.burstWindowOpen = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot);
+    state.burstWindowOpen = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot) ||
+                            (state.loneOffTank && TenebronOnOffTank(bot));
     state.tormentWaveReached = state.tormentWaveReached || TormentWaveOnMainTank(bot);
 }
 }

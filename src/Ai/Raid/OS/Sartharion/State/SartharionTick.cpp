@@ -45,7 +45,11 @@ void TickSartharion(PlayerbotAI* botAI)
     state.mainTankDragged = bool(state.mainTankDragged);
 
     if (!state.portalSquadElected)
+    {
+        state.loneOffTank = !RaidHasSecondOffTank(bot);
         ElectPortalSquad(state, bot);
+    }
+    state.loneOffTank = bool(state.loneOffTank);
 
     UpdateSartharionThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);

@@ -50,6 +50,9 @@ constexpr float TANK_GAP_MAX_Y = 512.0f;
 constexpr float TANK_GAP_TURN_MAX_Y = RAID_CORRIDOR_RIGHT_Y + CORRIDOR_ARRIVAL_TOLERANCE;
 constexpr float TANK_GAP_COMMIT_MAX_Y = 532.0f;
 
+constexpr float HEALER_LINE_X = 3244.0f;
+constexpr float HEALER_LINE_TOLERANCE_X = 3.5f;
+
 struct TankGap
 {
     bool taken = false;
@@ -168,6 +171,8 @@ TsunamiWave ComputeTsunamiWave(Player* bot)
 
     return TsunamiWave::None;
 }
+
+bool LoneOffTankHealer(Player* bot) { return PlayerbotAI::IsHeal(bot) && LoneOffTankRaid(bot); }
 
 bool InTankGapBand(Player* player)
 {
@@ -457,9 +462,14 @@ float CorridorToleranceFor(Player* bot)
 
 float RaidLineX(Player* bot)
 {
-    float x = RAID_ENTRY_ANCHOR_X + RAID_LINE_OFFSET_X;
+    float x = LoneOffTankHealer(bot) ? HEALER_LINE_X : RAID_ENTRY_ANCHOR_X + RAID_LINE_OFFSET_X;
     float y = SafeCorridorY(bot);
     ClampDestination(x, y);
     return x;
+}
+
+float RaidLineToleranceX(Player* bot)
+{
+    return LoneOffTankHealer(bot) ? HEALER_LINE_TOLERANCE_X : RAID_LINE_TOLERANCE_X;
 }
 }

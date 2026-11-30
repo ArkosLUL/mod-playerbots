@@ -35,6 +35,7 @@ float CorridorHoldX(Player* bot);
 float TankHoldX(Player* bot);
 float CorridorToleranceFor(Player* bot);
 float RaidLineX(Player* bot);
+float RaidLineToleranceX(Player* bot);
 }
 
 #endif
