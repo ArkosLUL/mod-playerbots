@@ -30,6 +30,7 @@ uint32 YoggSaronInduceMadnessLeftMs(PlayerbotAI* botAI);
 uint32 YoggSaronExitLeadMs(Player* bot);
 
 bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell);
+bool YoggSaronExitPoisonHeld(PlayerbotAI* botAI);
 
 Position YoggSaronBrainSpot(Player* bot);
 void ScanYoggSaronBrainSpotSight(YoggSaronEncounterState& state, Player* bot);

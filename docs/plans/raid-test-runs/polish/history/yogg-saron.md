@@ -4302,3 +4302,74 @@ the hunters' change can be told apart.
 **Seen, not picked.** Bears press Frenzied Regeneration at `medium health`, so any one Guardian spent it (31 of its 37
 presses before 13% on no heal). `ReadyTankDefensive` keeps Avenging Wrath held while Divine Protection is ready, now
 most of the phase.
+
+## Round 57 (2026-11-30, windows 91 on 59007f607 (r55) and 93 on 59d5574f9 (r56), 120 valid pulls; the user's direction: three cycles)
+
+**Data.** All four reports, all 120 traces with `--brain`, `--portals`, `--crush`, `--phase3`, `--burn`, `--saves` and the
+new `--cycles`; scratch: where each late entry lost its time, a simulation of the portal walks on the recorded Death
+Rays, and of the room clears on the recorded entries (doors 25.0 / 23.3 / 26.5 s against a real 25.0 / 21.6 / 25.9).
+
+**Verdict on r55.** Hunter shots under 18 yd of the pile: working (12 and 13 in 60 pulls, were 61 in 90; wanted under 10).
+Marks reaching 3+ others before a tank death: not better, 25 of 544 and 29 of 582 (4.8%, was 4.7%). Aura Mastery kept
+through the roar: fixed (3 of 381 silenced, were 49 of 280). Draggers killed before the heal 36 of 628.
+
+**Verdict on r56 (the saves held to 13%): not a clear gain.** It does what it was built for: from 13% a tank with 2+ full
+Guardians has a save running 65% of the time (29% in window 91; A 52, B 81, C 69), the first tank death came at Yogg
+4.2% (6.7%), 11 before 13% (14). But kills are 28 of 60 in both (A 9 to 11, B 7 to 9, C 12 to 8), wipes at 5% or less 13
+(8), 12% was crossed at +152 s (148), by +150 in 24 pulls (31), and draggers killed before the heal 47 of 657 (7.2%,
+was 5.7%; the guard was 6%). Given the crossing it helped: by +150 s 21 of 24 killed (25 of 31), later 7 of 28 (3 of 20).
+Buttons before 13% 85 own and 33 of the raid's (131 and 101): over the 40 wanted, all but 21 after a heal or under 25%.
+
+**What keeps raids from three cycles.** Brain lost per wave (A 21.9, 18.9, 19.8; B 21.7, 17.8, 19.2; C 21.8, 20.4, 20.9 in
+four-cycle pulls) against 23.3 needed; short after wave 3 by A 6.7, B 9.8, C 4.1. The same pace all along (~1% a second
+with nine on it; burst already on the Brain, 6186 of 6302 melee casts), so it is seconds: door +24.0, walk 10.9, exit
+5.3, 20 s of hitting. Three-cycle pulls (A 3, C 7, B none) had doors 2 s earlier (22 against 24), 222 damage seconds a
+wave against 206, 8.3 melee in wave 3 against 6.3-7.7.
+
+1. **Portal entries, 2.9 s late on average, the last 10 s** (1756 of 4699 over 2 s). Late ones by cause, overlapping: a
+   walk held for a ray 89% (standing 3.2 s, dodging away 2.0 s each); a Sanity walk booked just before kept for up to
+   5 s (325); sent to a spot over 3 yd farther by the open's re-pairing (395, median 8.9 s late); on its spot and dodging
+   from the open portal (117; uld4 603_166 10.5 s); dodging into reach of its target, 27 yd off; feared 166.
+2. **The last tentacle**, first hit at +17 s though a bot kills one in 8-9 s: nearest first left the farthest to the last
+   bot in. With all in by 3 s the doors were 22.8 / 18.9 / 23.3 (Stormwind, Icecrown, Chamber).
+3. Melee benched at Sanity under 60: 2.1 in wave 3. Not changed (Tried and rejected).
+4. The hold: no pull reached it before wave 3; there 9 of 13 finished and 4 (uld4, 29, 30, 15) held DoTs from 36% with
+   8-10 s left and ended at 30.5-31.6%.
+5. The exit (Q17). Deaths in the team: 13 in 356 waves; three-cycle pulls had no fewer in phase 1 (0.8 against 1.0).
+
+**What a 4th cycle costs phase 3**: State, Fight model (leftovers, the ranged's first 40 s, the 12% crossing). What the
+platform gives up for the team: tentacles take 49k/s with the team up, 35k/s with it below, 69k/s stunned; the team does
+85k/s on the Brain.
+
+**Built.**
+
+- Portal walk (`YoggSaronPortals`, pure `YoggSaronPortalRun`): a blocked walk takes a clear 10 yd leg round the ray; with
+  the portal open a run no ray can reach goes ahead of the dodge; the click outranks the dodge and works under `rti`
+  `skull`; dodges stay by the spot; the walk takes over other booked walks, stays on once begun, and its hold on reach and
+  the body detour covers the walk too. At the open spots are traded only while the longer of two walks gets shorter; the
+  first wave's plan is remade 16 s ahead. Simulated: mean 1.55 to 0.63 s, last 6.0 to 2.9 s, no bot in a ray.
+- Rooms: the first tentacle is the farthest free one in Stormwind and the Chamber. Simulated on real entries: doors 25.0
+  to 21.2 and 26.5 to 23.2, damage seconds 164 to 196 and 150 to 200.
+- Brain hold (pure `YoggSaronBrainPace`): held only while the team's own pace still finishes in time. The accepted hold at
+  32%, the stage wait, one healer and the exit lead are as they were. A player: his target counts as taken, his portal
+  leaves the bots' spots, a mark of his is always allowed; the code is one path.
+
+Yogg-only. The Death Ray test itself is unchanged for every other walk. pb-check green.
+
+**Next window** (`--cycles`). Raids in three cycles: C most, A half, B some (was 8 of 60). Entries: mean under 1.5 s, last
+under 5; `yogg.rayportal` `side` and `dash` seen, `held` far down. Doors Stormwind 21, Chamber 23, Icecrown 20; Brain per
+wave 23%+. Guards: Death Ray deaths no more than 23 in 120 pulls; deaths in the rooms (13 in 356 waves), reprisal holds;
+no bot pacing between two legs; nobody charmed.
+
+**Q16 (the saves held to 13%, one window done).** Today the tanks keep their big cooldowns, and the raid keeps Hand of
+Sacrifice, Pain Suppression and Guardian Spirit, until Yogg is under 13%. Result: tanks were protected more than twice
+as long at the end (65% of the dangerous time, before 29%) and died later (Yogg at 4.2%, before 6.7%). But the kills did
+not change (28 of 60 both times), and the raiders who drag marked Guardians now get no save: 47 of 657 died before the
+heal, before 36 of 628. (a) Keep it, but let a dragger get a save again before the heal. (b) Keep it as it is. (c) Drop
+it. Recommended: (a), for one more window: of the raids that reached 12% late, 7 of 28 killed him, before 3 of 20.
+
+**Q17 (when the brain team leaves).** Each bot leaves the Brain early enough to walk out at 1.2 times the time its walk
+needs. In 119 pulls melee came out with 2.3 s to spare (worst single case 0.3 s, every other pull at least 1.5 s).
+Nobody who decided to leave was caught. (a) Cut it to 1.0: each bot hits the Brain 0.9 s longer, about 0.8% of the Brain
+a wave, 2.3% over three, and B is missing 9.8%. The cost: about 1.4 s to spare, and being late is a certain death.
+(b) Keep 1.2. Recommended: (a).

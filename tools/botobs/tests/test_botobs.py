@@ -1605,12 +1605,18 @@ class YoggPhases(unittest.TestCase):
 
     def test_brain_cycles_ends_the_last_wave_at_the_phase_3_line(self):
         waves = [(0, 1), (80000, 2), (160000, 3), (240000, 4)]
-        series = [(-1000, 100.0), (57000, 78.0), (100000, 70.0), (138000, 56.0), (215000, 30.1)]
+        series = [(-1000, 100.0), (61000, 78.0), (100000, 70.0), (141000, 56.0), (215000, 30.1)]
         self.assertEqual(yogg_saron.brain_cycles(waves[:3], 218000, series),
                          [(1, 100.0, 78.0), (2, 78.0, 56.0), (3, 56.0, 30.0)])
         self.assertEqual(yogg_saron.brain_cycles(waves[:2], None, series), [(1, 100.0, 78.0), (2, 78.0, 56.0)])
         self.assertEqual(len(yogg_saron.brain_cycles(waves, 218000, series)), 3)
         self.assertEqual(yogg_saron.brain_cycles([], 218000, series), [])
+
+    def test_brain_cycles_leaves_a_wave_the_samples_stop_in_unread(self):
+        waves = [(0, 1), (80000, 2), (160000, 3), (240000, 4)]
+        series = [(-1000, 100.0), (61000, 78.0), (100000, 70.0)]
+        self.assertEqual(yogg_saron.brain_cycles(waves, 290000, series),
+                         [(1, 100.0, 78.0), (2, 78.0, None), (3, None, None), (4, None, 30.0)])
 
     def test_on_brain_ms_counts_the_brain_in_reach_between_the_door_and_the_end(self):
         x, y, z = 1977.0, -25.4, 236.3
@@ -1948,11 +1954,33 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.save_cover([], covers, 250), (0.0, 0.0, 0.0))
 
     def test_save_reason_names_why_a_save_went_out(self):
-        self.assertEqual(yogg_saron.save_reason(80.0, True, False, False), "tank")
-        self.assertEqual(yogg_saron.save_reason(80.0, True, True, False), "tank after a heal")
-        self.assertEqual(yogg_saron.save_reason(24.9, True, True, False), "tank under 25%")
-        self.assertEqual(yogg_saron.save_reason(24.9, False, False, False), "non-tank")
-        self.assertEqual(yogg_saron.save_reason(None, True, False, True), "dragger")
+        self.assertEqual(yogg_saron.save_reason(80.0, True, False, ""), "tank")
+        self.assertEqual(yogg_saron.save_reason(80.0, True, True, ""), "tank after a heal")
+        self.assertEqual(yogg_saron.save_reason(24.9, True, True, ""), "tank under 25%")
+        self.assertEqual(yogg_saron.save_reason(24.9, False, False, ""), "non-tank")
+        self.assertEqual(yogg_saron.save_reason(None, True, False, "dragger after its heal"), "dragger after its heal")
+
+    def test_drag_stage_splits_a_drag_at_its_release(self):
+        own = [(1000, "claim"), (1100, "taunt"), (11000, "release"), (50000, "claim"), (52000, "missed"),
+               (90000, "claim")]
+        self.assertEqual(yogg_saron.drag_stage(own, 900), "")
+        self.assertEqual(yogg_saron.drag_stage(own, 10900), "dragger before its heal")
+        self.assertEqual(yogg_saron.drag_stage(own, 11000 + yogg_saron.BEACON_RETURN_MS), "dragger after its heal")
+        self.assertEqual(yogg_saron.drag_stage(own, 11001 + yogg_saron.BEACON_RETURN_MS), "")
+        self.assertEqual(yogg_saron.drag_stage(own, 51000), "dragger before its heal")
+        self.assertEqual(yogg_saron.drag_stage(own, 52000), "")
+        self.assertEqual(yogg_saron.drag_stage(own, 90001 + yogg_saron.DRAG_CLAIM_CAP_MS), "")
+
+    def test_dragger_saves_counts_the_claims_a_heal_followed(self):
+        covers = [(1000, 1, "bare 80"), (1000, 2, "covered 70"), (50000, 1, "covered 30")]
+        died_at = {1: [10000], 2: [12000]}
+        saves = [(5000, 1), (5000, 3)]
+        self.assertEqual(yogg_saron.dragger_saves(covers, [11000], saves, died_at), (2, 1, 1, 1))
+        self.assertEqual(yogg_saron.dragger_saves(covers, [], saves, died_at), (0, 0, 0, 0))
+
+    def test_stacked_saves_counts_a_save_on_top_of_a_running_one(self):
+        covers = {1: [(1000, 9000, "Pain Suppression"), (4000, 14000, "Guardian Spirit")]}
+        self.assertEqual(yogg_saron.stacked_saves([(1000, 1), (4000, 1), (20000, 1), (4000, 2)], covers), 1)
 
     def test_ready_saves_reads_each_spell_off_its_last_press(self):
         presses = [(10000, 498), (400000, 6940)]

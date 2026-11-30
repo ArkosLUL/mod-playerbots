@@ -1579,11 +1579,12 @@ keep the stunned Crushers. If the Brain survives, the team leaves and finishes i
 ### The way out
 
 **The exit lead is measured, not flat**, since every millisecond of lead is damage the Brain does not
-take: `max(3 s, distance / 7 yd/s × 1.2)` at **base** run speed (`…_EXIT_LEAD_SAFETY`), 5.3 s for melee
-31 yd from their portal. The user cut it twice over seconds to spare: from 2× with a 5 s floor, then from
-1.5×, where melee surfaced a median 3.1 s after deciding (p90 3.3, max 3.5 with the cast hold below) with
-3.6 s left. Illusion Room 63988 adds 30% (`SPELL_AURA_MOD_SPEED_ALWAYS`), but bots made only
-4-6 yd/s on the way out, so the boosted figure read `safe` with no time left and charmed bots.
+take: `max(3 s, distance / 7 yd/s × 1.0)` at **base** run speed (`…_EXIT_LEAD_SAFETY`), 4.4 s for melee
+31 yd from their portal; the 3 s floor holds out to 21 yd. The user cut it three times over seconds to
+spare: from 2× with a 5 s floor to 1.5× and 3 s, to 1.2×, to 1.0×. Over 2227 exits at 1.2× melee surfaced a
+median 3.0 s after deciding (p90 3.2, max 4.0), so 1.0× leaves 1.4 s (p10 1.1, worst 0.6). Illusion Room
+63988 adds 30% (`SPELL_AURA_MOD_SPEED_ALWAYS`), but bots made only 4-6 yd/s on the way out, so the boosted
+figure read `safe` with no time left and charmed bots.
 
 - **`leaving` latches until the cast ends** (`YoggSaronLeavingBrainLevel`): asked fresh, the lead shrank as
   the bot walked, flipped back to `safe`, and the brain spot walk took it back.
@@ -1594,7 +1595,8 @@ take: `max(3 s, distance / 7 yd/s × 1.2)` at **base** run speed (`…_EXIT_LEAD
   channelled Evocation 5 s, 51 yd from a portal), and in the brain room before that any whose cast or
   duration would outlast Induce Madness less the bot's lead (`YoggSaronExitLeadMs`, kept by the exit
   read): no node runs mid-cast, so a hunter's 9 s Revive Pet begun 6-8 s before the end was charmed in
-  three pulls.
+  three pulls. A rogue's weapon poisons are 3 s item casts outside the `Spell` family, so
+  `yogg-saron exit poison hold` names them: one begun 6.7 s before the end left 0.3 s to spare.
 - **Bladestorm and Killing Spree are cancelled at the portal** (`YoggSaronCancelAbilityLock`,
   `yogg.exitcancel`; at the Descend Into Madness click `yogg.portalcancel`), not on the way, since
   Bladestorm walks and keeps hitting, and held by the multiplier while latched: the ability lock makes the
@@ -1948,9 +1950,10 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   25-36k a few seconds after the heal. One still marked or carrying 64486 / 64468 at 40% or more
   (`…_BEACON_DANGER_HEALTH_PCT`, ~17k a hit) on a dragger or a non-tank: the victim presses
   `NextPhysicalDefensive` (`ACTION_EMERGENCY + 6`, `yogg.dragdef`), a dragging tank nothing
-  [held for the end](#the-tanks-saves-are-kept-for-the-end). With Thorim, where that hold is off, a healer or
-  paladin gives Pain Suppression, Guardian Spirit or Hand of Sacrifice to one without a button of its own,
-  draggers first, humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`). A paladin
+  [held for the end](#the-tanks-saves-are-kept-for-the-end). A healer or paladin gives Pain Suppression,
+  Guardian Spirit or Hand of Sacrifice to one without a button of its own, draggers first, humans included, one
+  per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`); without Thorim only to a
+  [dragger before its heal](#the-tanks-saves-are-kept-for-the-end). A paladin
   dragging, returning or under a healed Guardian itself gives none (`yogg-saron dragger sacrifice hold`): two
   dragging paladins gave each other Hand of Sacrifice and died together, both marks back to the pile, and 2 of 3
   dragging or returning class casters died (window 66). Divine Shield and Ice
@@ -2154,6 +2157,11 @@ one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-hea
   tank's own at once, a save under 50%, [above](#shadow-beacon)) and on a tank under 25% with a Guardian in reach,
   where class rules are free and it gets an own button and a save, each unless one of that kind runs
   (`ACTION_EMERGENCY + 5.5` / `+ 5.25`). A human tank is never called for a button a bot's would hold.
+- **A dragger before its heal gets a save at any health of Yogg's, by the user's choice**, one at a time
+  (`YoggSaronDraggerSaveOpen`): a bot from its claim to its release, a human with a mark on him (a tank only with no
+  unmarked Guardian too, or he is holding the pile). The raid save hold lets a class save through whose target is
+  one, and the drag node covers the bare on a 40%+ mark. Of 34 saves draggers got before their heal in 48 pulls
+  without the hold, class rules gave 20, all to covered DKs and paladins, and 5 went on top of a running one.
 - **From 13% a tank with 2+ Guardians at 70%+ within 8 yd has one running at a time**: its own, pressed as the last
   one ends, then the raid's, cast 1.5 s ahead, or once an own ready button stays unpressed 2 s. A human tank is
   called for his own. Class rules may press a tank's there while none runs; the saves stay the chain's.
@@ -2560,9 +2568,11 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   60 s before and after it up to the first tank death, each tank's first death after it (else its last
   before), the ranged bots' targets and the Guardians' share at 90%+ after.
 - `--saves` lists every long tank button and save of phase 3 with its target's health, the Guardians at 70%+ on it
-  and why (`dragger`: a beacon claim on the target in the 23 s before; `after a heal`: within 20 s of a beacon heal,
-  failed drag or not), each tank's cover from 13% over the steps with 2+ Guardians at 70%+ on it at any distance,
-  and what was ready at each tank death by untalented cooldowns.
+  and why (`dragger before its heal`: from its claim to its release or `missed`, at most 15 s; `dragger after its
+  heal`: 8 s from its release; `after a heal`: within 20 s of a beacon heal, failed drag or not), `drags to the
+  heal` (claims a heal followed within 12 s: draggers dead by 0.3 s past it, those given a save by then, those
+  saves by node or class rule and how many on a running one), each tank's cover from 13% over the steps with 2+
+  Guardians at 70%+ on it at any distance, and what was ready at each tank death by untalented cooldowns.
 
 **Three views exist because this fight keeps failing in ways no per-mechanic view sees**: **vetoes** by
 multiplier and action, since a zeroed walk with nothing walking in its place is a bot standing still and

@@ -415,6 +415,18 @@ float YoggSaronSaveManaHoldMultiplier::GetValue(Action* action)
     return facts.cast && YoggSaronOverdrawsSave(botAI, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
 }
 
+float YoggSaronRaidSaveHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !_saves.Get(action, [action] { return YoggSaronRaidSaveNode(action->getName()); }) ||
+        !YoggSaronSavesOwned(botAI))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    Player* member = target ? target->ToPlayer() : nullptr;
+
+    return member && YoggSaronDraggerSaveOpen(member) ? 1.0f : 0.0f;
+}
+
 float YoggSaronPhase1WalkGuardMultiplier::GetValue(Action* action)
 {
     if (!action)

@@ -190,6 +190,9 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Multiplier<YoggSaronPhase3AreaMultiplier>(Family::AnyAction);
     e.Multiplier<YoggSaronCrusherAreaHoldMultiplier>(Family::Spell);
     e.Multiplier<YoggSaronSaveManaHoldMultiplier>(Family::Spell);
+    e.Multiplier<YoggSaronRaidSaveHoldMultiplier>(Family::Spell);
+    e.Block("yogg-saron exit poison hold", Role::NonTank, YoggSaronExitPoisonHeld, 0,
+            {"instant poison", "instant poison off hand", "deadly poison", "Deadly Poison Main Hand"});
 
     e.Block("yogg-saron stack food guard multiplier", Role::Any, YoggSaronInsideRing, 0, {"eat", "drink"});
 
@@ -245,7 +248,6 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Block("yogg-saron dragger sacrifice hold", Role::NonTank, YoggSaronPaladinSacrificeHeld, 0,
             {"hand of sacrifice on party"});
     e.Block("yogg-saron tank button hold", Role::Tank, YoggSaronTankButtonsHeld, 0, YoggSaronTankButtonNames());
-    e.Block("yogg-saron raid save hold", Role::Any, YoggSaronSavesOwned, 0, YoggSaronRaidSaveNames());
     e.Block("yogg-saron hand of protection reserve", Role::Any, YoggSaronEncounterActive, 0,
             {"hand of protection on party"});
 

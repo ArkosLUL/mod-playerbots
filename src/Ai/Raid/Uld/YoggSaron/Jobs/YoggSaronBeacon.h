@@ -34,6 +34,7 @@ void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* bot
 Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim);
 
 bool YoggSaronBeaconDragging(Player* bot);
+bool YoggSaronPullsMark(Player* member);
 
 Position const* YoggSaronBeaconStageSpot(Player* bot);
 bool YoggSaronBeaconStageWalking(Player* bot);

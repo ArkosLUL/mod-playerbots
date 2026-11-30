@@ -2173,13 +2173,13 @@ bool YoggSaronBeaconExternalAction::Execute(Event /*event*/)
         return false;
 
     char const* external = YoggSaronNovaExternalAction::PickExternal(botAI, victim);
-    if (!external || !ClaimYoggSaronBeaconExternal(botAI, victim))
+    if (!external || !ClaimYoggSaronBeaconExternal(botAI, victim) || !botAI->CastSpell(external, victim))
         return false;
 
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.dragext", external);
+        RaidObs::Note(bot, "yogg.dragext", external);
 
-    return botAI->CastSpell(external, victim);
+    return true;
 }
 
 bool YoggSaronTankSaveAction::Execute(Event /*event*/)

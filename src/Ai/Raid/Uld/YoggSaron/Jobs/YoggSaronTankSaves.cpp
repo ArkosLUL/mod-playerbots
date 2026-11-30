@@ -162,15 +162,22 @@ Pile PileOf(Player* tank, bool underLine)
     return pile;
 }
 
+unsigned RaidSaveMs(Player* member)
+{
+    unsigned left = 0;
+    for (RaidSave const& row : RAID_SAVES)
+        left = std::max(left, LeftMs(member, row.auraId));
+
+    return left;
+}
+
 Cover CoverOf(Player* tank, uint32 bareSinceMs)
 {
     Cover cover;
     for (TankButton const& row : TANK_BUTTONS)
         cover.ownMs = std::max(cover.ownMs, LeftMs(tank, row.auraId));
 
-    for (RaidSave const& row : RAID_SAVES)
-        cover.externalMs = std::max(cover.externalMs, LeftMs(tank, row.auraId));
-
+    cover.externalMs = RaidSaveMs(tank);
     cover.ownReady = ReadyButton(tank) != 0;
     cover.bareMs = bareSinceMs ? getMSTimeDiff(bareSinceMs, getMSTime()) : 0;
     return cover;
@@ -364,6 +371,8 @@ bool YoggSaronSavesOwned(PlayerbotAI* botAI)
     return YoggSaronInPhase3(botAI) && !YoggThorimKeeperActive(botAI);
 }
 
+bool YoggSaronDraggerSaveOpen(Player* member) { return YoggSaronPullsMark(member) && !RaidSaveMs(member); }
+
 bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI) { return ButtonsHeldOn(botAI, botAI->GetBot()); }
 
 bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, Player* tank, uint32 spellId)
@@ -408,9 +417,9 @@ std::vector<std::string> YoggSaronTankButtonNames()
     return names;
 }
 
-std::vector<std::string> YoggSaronRaidSaveNames()
+bool YoggSaronRaidSaveNode(std::string const& name)
 {
-    return std::vector<std::string>(std::begin(RAID_SAVE_NODES), std::end(RAID_SAVE_NODES));
+    return std::find(std::begin(RAID_SAVE_NODES), std::end(RAID_SAVE_NODES), name) != std::end(RAID_SAVE_NODES);
 }
 
 std::vector<uint32> YoggSaronTankSaveButtons(PlayerbotAI* botAI)

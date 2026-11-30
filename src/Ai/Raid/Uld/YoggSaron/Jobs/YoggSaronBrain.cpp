@@ -264,14 +264,28 @@ bool YoggSaronInduceMadnessWithin(PlayerbotAI* botAI, uint32 ms)
     return left && left <= ms;
 }
 
-bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell)
+namespace
+{
+bool YoggSaronExitHoldLive(Player* bot)
+{
+    return bot->GetMapId() == ULDUAR_MAP_ID && YoggSaronOnBrainLevel(bot) &&
+           (YoggSaronLeavingBrainLevel(bot) || YoggSaronRoomOf(bot) == YOGG_SARON_ROOM_BRAIN);
+}
+
+bool YoggSaronExitOutlasted(PlayerbotAI* botAI, uint32 busyMs)
 {
     Player* bot = botAI->GetBot();
-    if (bot->GetMapId() != ULDUAR_MAP_ID || !YoggSaronOnBrainLevel(bot))
-        return false;
+    if (YoggSaronLeavingBrainLevel(bot))
+        return true;
 
-    bool const leaving = YoggSaronLeavingBrainLevel(bot);
-    if (!leaving && YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_BRAIN)
+    uint32 const left = YoggSaronInduceMadnessLeftMs(botAI);
+    return left && busyMs + YoggSaronExitLeadMs(bot) > left;
+}
+}
+
+bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell)
+{
+    if (!YoggSaronExitHoldLive(botAI->GetBot()))
         return false;
 
     SpellInfo const* spellInfo =
@@ -283,14 +297,12 @@ bool YoggSaronExitHoldsCast(PlayerbotAI* botAI, std::string const& spell)
     if (spellInfo->IsChanneled() || spellInfo->HasAura(SPELL_AURA_ALLOW_ONLY_ABILITY))
         busyMs = std::max({busyMs, spellInfo->GetMaxDuration(), 1});
 
-    if (busyMs <= 0)
-        return false;
+    return busyMs > 0 && YoggSaronExitOutlasted(botAI, static_cast<uint32>(busyMs));
+}
 
-    if (leaving)
-        return true;
-
-    uint32 const left = YoggSaronInduceMadnessLeftMs(botAI);
-    return left && static_cast<uint32>(busyMs) + YoggSaronExitLeadMs(bot) > left;
+bool YoggSaronExitPoisonHeld(PlayerbotAI* botAI)
+{
+    return YoggSaronExitHoldLive(botAI->GetBot()) && YoggSaronExitOutlasted(botAI, ULDUAR_YOGG_SARON_POISON_CAST_MS);
 }
 
 namespace
