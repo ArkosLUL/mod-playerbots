@@ -3114,9 +3114,11 @@ def tank_holds(trace: Trace, start: int) -> list[dict]:
 def spent_text(trace: Trace, start: int, hold: dict) -> str:
     casts = [rec for rec in trace.of("cast")
              if not rec.get("tr") and start - LATE_HOLD_LEAD_MS <= rec["t"] <= hold["died"]]
-    own = [HOLD_COOLDOWNS[rec["sp"]] for rec in casts if rec.get("s") == hold["tank"] and rec.get("sp") in HOLD_COOLDOWNS]
+    own = [HOLD_COOLDOWNS[rec["sp"]] for rec in casts
+           if rec.get("s") == hold["tank"] and rec.get("sp") in HOLD_COOLDOWNS]
     healers = {guid for guid, role in trace.roles.items() if role == "heal"}
-    given = [HOLD_EXTERNALS[rec["sp"]] for rec in casts if rec.get("s") in healers and rec.get("sp") in HOLD_EXTERNALS]
+    given = [HOLD_EXTERNALS[rec["sp"]] for rec in casts
+             if rec.get("s") in healers and rec.get("sp") in HOLD_EXTERNALS]
     return (f"own cooldowns spent in phase 2 {', '.join(own) or 'none'}, healers' externals "
             f"{', '.join(given) or 'none'}")
 
@@ -3148,8 +3150,9 @@ def show_lateholds(trace: Trace) -> None:
         if not hold["late"]:
             if hold["died"] is not None:
                 print(f"  +{(hold['t'] - start) / 1000.0:6.1f} {trace.name(hold['tank'])} "
-                      f"({classes.get(hold['tank'], '?')}) at {percent(hold['hp'])}, {hold['stacks']} stacks: before the "
-                      f"late holds, {spent_text(trace, start, hold)}; dead +{(hold['died'] - hold['t']) / 1000.0:.1f} s")
+                      f"({classes.get(hold['tank'], '?')}) at {percent(hold['hp'])}, {hold['stacks']} stacks: begun "
+                      f"before the late holds, {spent_text(trace, start, hold)}; "
+                      f"dead +{(hold['died'] - hold['t']) / 1000.0:.1f} s")
             continue
         opener = hold["opener"]
         opened = (f"opened {HOLD_COOLDOWNS[opener['sp']]} {(opener['t'] - hold['t']) / 1000.0:+.1f} s" if opener
@@ -3173,8 +3176,8 @@ def show_lateholds(trace: Trace) -> None:
     early = sum(1 for hold in holds if not hold["late"] and hold["died"] is not None)
     extended = sum(1 for hold in holds if hold["late"] and hold["extended"])
     noted = sum(1 for note in notes(trace, HOLD_EXTENDED) if note["t"] >= start)
-    print(f"  late holds {late_counts(holds)}{probe}; holder dead in a hold before them {early}; after a missed strike "
-          f"{extended} ({HOLD_EXTENDED} {noted})")
+    print(f"  late holds {late_counts(holds)}{probe}; holder dead in a hold begun before them {early}; "
+          f"after a missed strike {extended} ({HOLD_EXTENDED} {noted})")
     used = {id(hold["opener"]) for hold in holds if hold["late"] and hold["opener"]}
     given = {id(hold["external"]) for hold in holds if hold["late"] and hold["external"]}
     tanks = tanks_of(trace)

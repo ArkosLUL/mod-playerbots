@@ -1506,9 +1506,9 @@ class LateHolds(unittest.TestCase):
             {"t": 15000, "e": "death", "g": TANK_A, "killer": THORIM, "x": 2110.75, "y": -252.65, "z": 419.44,
              "blow": [THORIM, 30000], "rewind": [[15000, THORIM, 0, 30000]]}]
         text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
-        self.assertIn("+   0.0 Anvil (warrior) at 90%, 0 stacks: before the late holds, own cooldowns spent in phase 2 "
-                      "Shield Wall, healers' externals Guardian Spirit; dead +14.0 s", text)
-        self.assertIn("holder dead in a hold before them 1", text)
+        self.assertIn("+   0.0 Anvil (warrior) at 90%, 0 stacks: begun before the late holds, own cooldowns spent in "
+                      "phase 2 Shield Wall, healers' externals Guardian Spirit; dead +14.0 s", text)
+        self.assertIn("holder dead in a hold begun before them 1", text)
 
     def test_the_elected_healer_when_no_external_went_out(self):
         records = [rec for rec in late_hold_pull() if rec.get("sp") != 33206]
