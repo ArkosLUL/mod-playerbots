@@ -1603,6 +1603,37 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.stepped_to(moves, (1980.28, -25.59), 6.5), {1, 3})
         self.assertEqual(yogg_saron.stepped_to([], (1980.28, -25.59), 6.5), set())
 
+    def test_brain_cycles_ends_the_last_wave_at_the_phase_3_line(self):
+        waves = [(0, 1), (80000, 2), (160000, 3), (240000, 4)]
+        series = [(-1000, 100.0), (57000, 78.0), (100000, 70.0), (138000, 56.0), (215000, 30.1)]
+        self.assertEqual(yogg_saron.brain_cycles(waves[:3], 218000, series),
+                         [(1, 100.0, 78.0), (2, 78.0, 56.0), (3, 56.0, 30.0)])
+        self.assertEqual(yogg_saron.brain_cycles(waves[:2], None, series), [(1, 100.0, 78.0), (2, 78.0, 56.0)])
+        self.assertEqual(len(yogg_saron.brain_cycles(waves, 218000, series)), 3)
+        self.assertEqual(yogg_saron.brain_cycles([], 218000, series), [])
+
+    def test_on_brain_ms_counts_the_brain_in_reach_between_the_door_and_the_end(self):
+        x, y, z = 1977.0, -25.4, 236.3
+        brain = 9
+
+        def row(when, px=x, target=brain, hp=100.0):
+            return [when, 1, px, y, z, 0.0, hp, 0.0, target, 0]
+
+        rows = [row(0), row(500), row(1000, target=8), row(1500), row(2000, px=2010.0), row(2500), row(3000)]
+        self.assertEqual(yogg_saron.on_brain_ms(rows, brain, 500, 3000, True), 500 + 500 + 500)
+        self.assertEqual(yogg_saron.on_brain_ms(rows, brain, 500, 3000, False), 500 + 500 + 500 + 500)
+        self.assertEqual(yogg_saron.on_brain_ms([row(0), row(5000)], brain, 0, 9000, True), 0)
+        self.assertEqual(yogg_saron.on_brain_ms([row(0, hp=0.0), row(500)], brain, 0, 9000, True), 0)
+
+    def test_late_entry_cause_takes_the_first_that_fits(self):
+        cause = yogg_saron.late_entry_cause
+        self.assertEqual(cause([(0, 3), (20100, 5)], [(15000, "held")], [19000], 20000, 25000), "spot changed")
+        self.assertEqual(cause([(0, 3), (20100, 3)], [(15000, "held")], [19000], 20000, 25000), "feared")
+        self.assertEqual(cause([(0, 3)], [(15000, "held"), (16000, "clear")], [2000], 20000, 25000), "ray")
+        self.assertEqual(cause([(0, 3)], [(5000, "held"), (6000, "clear")], [], 20000, 25000), "walking")
+        self.assertEqual(cause([(0, 3)], [(5000, "held")], [], 20000, 25000), "ray")
+        self.assertEqual(cause([], [], [], 20000, 25000), "walking")
+
     def test_burn_crossing_is_the_first_sample_under_the_line(self):
         series = [(0, 30.0), (10000, 12.0), (20000, 11.9), (30000, 8.0)]
         self.assertEqual(yogg_saron.burn_crossing(series), 20000)
