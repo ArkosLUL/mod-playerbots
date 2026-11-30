@@ -1481,6 +1481,35 @@ class LateHolds(unittest.TestCase):
         self.assertIn("from Mender +12.0 s; dead +16.0 s", text)
         self.assertIn("holder dead in its hold 1; the opening's pick none 1 (thorim.holdcd)", text)
 
+    def test_a_missed_strike_starts_a_new_window_for_the_same_holder(self):
+        records = [rec for rec in late_hold_pull() if rec.get("e") != "end"]
+        records += [snap(t) for t in range(41000, 60001, 1000)] + [{"t": 60000, "e": "end", "out": "kill"}]
+        records.append({"t": 40000, "e": "note", "g": TANK_B, "k": "thorim.holdextended", "txt": "3"})
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("+  19.0 Bulwark (paladin) at 90%, 8 stacks: opened Divine Protection +0.2 s; Pain Suppression "
+                      "from Mender +12.0 s; held 20.0 s", text)
+        self.assertIn("+  39.0 Bulwark (paladin) at 90%, 8 stacks, a missed strike later: no cooldown in the opening; "
+                      "no external; held 20.0 s", text)
+        self.assertIn("late holds 2 from 8 stacks, opened with a cooldown 1, an external 1", text)
+        self.assertIn("after a missed strike 1 (thorim.holdextended 1)", text)
+
+    def test_a_dead_holder_starts_no_window(self):
+        records = [rec for rec in late_hold_pull(holder_dies=True) if rec.get("e") != "end"]
+        records += [snap(t) for t in range(41000, 60001, 1000)] + [{"t": 60000, "e": "end", "out": "wipe"}]
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 36000:
+                rec["u"] = [row[:5] + [0] + row[6:] if row[0] == TANK_B else row for row in rec["u"]]
+        self.assertNotIn("a missed strike later", printed(thorim.show_lateholds, load(records)))
+
+    def test_a_holder_dead_before_the_late_holds(self):
+        records = late_hold_pull() + [
+            {"t": 15000, "e": "death", "g": TANK_A, "killer": THORIM, "x": 2110.75, "y": -252.65, "z": 419.44,
+             "blow": [THORIM, 30000], "rewind": [[15000, THORIM, 0, 30000]]}]
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("+   0.0 Anvil (warrior) at 90%, 0 stacks: begun before the late holds, own cooldowns spent in "
+                      "phase 2 Shield Wall, healers' externals Guardian Spirit; dead +14.0 s", text)
+        self.assertIn("holder dead in a hold begun before them 1", text)
+
     def test_the_elected_healer_when_no_external_went_out(self):
         records = [rec for rec in late_hold_pull() if rec.get("sp") != 33206]
         named = records + [{"t": 19000, "e": "note", "g": TANK_A, "k": "thorim.external", "txt": "0"},

@@ -22,6 +22,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "ThorimCamp.h"
+#include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
 #include "ThorimRing.h"
@@ -42,6 +43,19 @@ bool ThorimNextStrikeAheadMs(ThorimEncounterState const& state, int32& aheadMs)
     uint32 const periods = std::max<uint32>(1, (late + period - 1) / period);
     aheadMs = static_cast<int32>(state.unbalancingStrikeMs + periods * period - now);
     return true;
+}
+
+bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
+{
+    if (!state.unbalancingStrikeMs)
+        return false;
+
+    uint32 const since = getMSTimeDiff(state.unbalancingStrikeMs, getMSTime());
+    uint32 const period = ULDUAR_THORIM_UNBALANCING_STRIKE_PERIOD_MS;
+    uint32 const periods = since > ULDUAR_THORIM_STRIKE_HEAL_SLACK_MS
+                               ? (since - ULDUAR_THORIM_STRIKE_HEAL_SLACK_MS) / period
+                               : 0;
+    return periods && static_cast<int32>(state.unbalancingStrikeMs + periods * period - sinceMs) > 0;
 }
 
 namespace
@@ -163,17 +177,23 @@ Player* ThorimStrikeHealTarget(PlayerbotAI* botAI, Player* bot, uint32& untilMs)
 bool CastThorimStrikeHeal(PlayerbotAI* botAI, Player* holder, uint32 untilMs)
 {
     Player* bot = botAI->GetBot();
+    auto const spellIdOf = [botAI](std::string const& name)
+    { return botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get(); };
     if (!botAI->HasAura("power word: shield", holder) && !botAI->HasAura("weakened soul", holder) &&
-        botAI->CanCastSpell("power word: shield", holder))
+        botAI->CanCastSpell("power word: shield", holder) &&
+        !ThorimOverdrawsExternal(botAI, spellIdOf("power word: shield")))
         return botAI->CastSpell("power word: shield", holder);
 
     bool const held = ThorimHealHeldForChain(botAI, bot);
-    auto const skipped = [botAI, bot, held](std::string const& heal, uint32 lateMs)
+    auto const skipped = [botAI, bot, held, &spellIdOf](std::string const& heal, uint32 lateMs)
     {
-        uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", heal)->Get();
+        uint32 const spellId = spellIdOf(heal);
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
         if (!info)
             return false;
+
+        if (ThorimOverdrawsExternal(botAI, spellId))
+            return true;
 
         uint32 const castMs = info->IsChanneled() ? 0 : info->CalcCastTime(bot);
         return (held && (castMs > 0 || info->IsChanneled())) || castMs > lateMs;
@@ -209,7 +229,7 @@ Player* ThorimSlowDispelTarget(PlayerbotAI* botAI, Player* bot, char const*& spe
     {
         Player* member = ref->GetSource();
         if (!MemberCounts(member, bot->GetInstanceId()) || !ThorimSlowDispelDue(*state, boss, orb, member) ||
-            (member != bot && (bot->GetExactDist(member) > range || !bot->IsWithinLOSInMap(member))))
+            (member != bot && (!bot->IsWithinCombatRange(member, range) || !bot->IsWithinLOSInMap(member))))
             continue;
 
         if (!walker || bot->GetExactDist(member) < bot->GetExactDist(walker))

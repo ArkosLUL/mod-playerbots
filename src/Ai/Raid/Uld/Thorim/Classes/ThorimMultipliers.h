@@ -64,6 +64,22 @@ private:
     RaidActionCache<Facts> _facts;
 };
 
+class ThorimExternalManaHoldMultiplier : public Multiplier
+{
+public:
+    ThorimExternalManaHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "thorim external mana hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
+};
+
 class ThorimWaitingTankHoldMultiplier : public Multiplier
 {
 public:

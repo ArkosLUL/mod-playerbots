@@ -245,6 +245,7 @@ void DefineThorim(EncounterBuilder& e)
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
     e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
     e.Block("thorim late hold external hold", Role::Heal, ThorimLateHoldsAhead, 0, ThorimLateHoldExternalNames());
+    e.Multiplier<ThorimExternalManaHoldMultiplier>(Family::Spell);
 
     e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
                    { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim"); });
