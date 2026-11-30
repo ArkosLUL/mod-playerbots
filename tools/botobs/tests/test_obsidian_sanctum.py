@@ -33,6 +33,7 @@ ROGUE = 8003
 MAGE = 8004
 PRIEST = 8005
 WARLOCK = 8006
+BEAR = 8007
 
 
 def header(boss: str) -> dict:
@@ -185,7 +186,8 @@ def sartharion_pull() -> list[dict]:
         note(12000, MAGE, sartharion.BRAKE_KEY, "1"),
         note(15000, MAGE, sartharion.BRAKE_KEY, "0"),
         note(16000, WARLOCK, sartharion.BRAKE_KEY, "1"),
-        snap(18000, MAGE),
+        {"t": 18000, "e": "snap", "u": [[BOSS, 3228.5, 504.7, 58.6, 1.5, 90.0, 0.0, MAGE],
+                                        [WARLOCK, 3228.0, 545.0, 58.0, 0.0, 50.0, 50.0, DRAKE]]},
         flame(18300, MAGE),
         flame(18310, WARLOCK),
         {"t": 18400, "e": "death", "g": WARLOCK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
@@ -343,9 +345,9 @@ class SartharionPull(unittest.TestCase):
                          (50500, [MAGE, WARLOCK], 1, "Tenebron corridor", True))
 
     def test_a_flame_breath_reads_who_he_was_on_and_stops_at_the_main_tank_death(self):
-        self.assertEqual([(cast["t"], cast["raid"], cast["killed"], cast["on"])
+        self.assertEqual([(cast["t"], cast["raid"], cast["killed"], cast["behind"], cast["on"])
                           for cast in sartharion.flame_breaths(self.trace)],
-                         [(8200, [PRIEST], 0, TANK), (18300, [MAGE, WARLOCK], 1, MAGE)])
+                         [(8200, [PRIEST], 0, 0, TANK), (18300, [MAGE, WARLOCK], 1, 1, MAGE)])
 
     def test_the_threat_brake_reads_each_hold(self):
         self.assertEqual(sartharion.brake_holds(self.trace), [(12000, MAGE), (16000, WARLOCK)])
@@ -387,7 +389,9 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("0:50.500 Tenebron, off-tank on 'Tenebron corridor' (hit too): 2 hit, 1 killed", text)
         self.assertIn("Flame Breath off the main tank: 2 cast(s), 3 hit(s), 1 killed; "
                       "threat brake held 2 bot(s), first 0:12.000 Frost", text)
-        self.assertIn("0:18.300 on Frost (ranged): 2 hit, 1 killed", text)
+        self.assertIn("0:18.300 on Frost (ranged): 2 hit, 1 killed, 1 of them on a drake", text)
+        self.assertIn("drakes on the second off-tank: never; off-tank taunts on a drake: 0, 0 with it on him already",
+                      text)
         self.assertNotIn("0:08.200 on", text)
 
     def test_the_probes_written_drop_out_of_the_missing_line(self):
@@ -401,8 +405,9 @@ class SartharionOpening(unittest.TestCase):
         records = pull("sartharion", 28860, "Sartharion", [
             note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
             note(0, 0, sartharion.DRAG_DONE_KEY, "0"),
-            {"t": 9000, "e": "snap", "u": [[BOSS, 3230.0, 504.4, 58.6, 4.28, 99.0, 0.0, TANK, moving, 5]]},
+            {"t": 9000, "e": "snap", "u": [[BOSS, 3230.0, 504.4, 58.6, 4.28, 99.0, 0.0, TANK, 1, 5]]},
             note(9200, 0, sartharion.DRAG_DONE_KEY, "1"),
+            {"t": 9300, "e": "snap", "u": [[BOSS, 3230.0, 504.4, 58.6, 4.28, 99.0, 0.0, TANK, moving, 5]]},
             {"t": 14000, "e": "snap", "u": [[BOSS, 3222.0, 497.0, 58.6, 1.6, 98.0, 0.0, TANK, 0, 5]]},
             {"t": 20000, "e": "snap", "u": [[BOSS, 3222.0, 497.0, 58.6, 3.14, 97.0, 0.0, TANK, 0, 5]]},
             {"t": 10000, "e": "cast", "s": TANK, "sp": sartharion.SPELL_DEMORALIZE, "tgt": BOSS},
@@ -426,6 +431,33 @@ class SartharionOpening(unittest.TestCase):
             trace = self.opening(folder, 0)
             self.assertEqual(sartharion.demoralize_cover(trace), (2, 55000, 90000))
             self.assertIn("Demoralizing Shout by the main tank: 2 cast(s), up 61% of 1:30.000", printed(sartharion, trace))
+
+
+class SecondOffTank(unittest.TestCase):
+    def test_a_drake_on_him_and_the_off_tanks_taunts_are_counted_apart(self):
+        records = pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron landing"),
+            {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
+            drake_snap(40000, OFFTANK),
+            {"t": 40200, "e": "cast", "s": OFFTANK, "sp": 62124, "tgt": DRAKE},
+            {"t": 40400, "e": "cast", "s": OFFTANK, "sp": 62124, "tgt": BOSS},
+            drake_snap(41000, BEAR),
+            {"t": 41500, "e": "cast", "s": OFFTANK, "sp": 62124, "tgt": DRAKE},
+            {"t": 41600, "e": "cast", "s": BEAR, "sp": 6795, "tgt": DRAKE},
+            drake_snap(44000, BEAR),
+            drake_snap(44500, OFFTANK),
+            drake_snap(45000, BEAR),
+            drake_snap(45500, MAGE),
+        ])
+        records[0]["roster"].append({"g": BEAR, "n": "Claw", "r": "tank", "c": 11, "h": 0})
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000009.ndjson", records)
+            self.assertEqual([(span["t"], span["end"], span["tank"]) for span in sartharion.second_tank_spans(trace)],
+                             [(41000, 44000, BEAR)])
+            self.assertEqual(sartharion.offtank_taunts(trace), (2, 1))
+            self.assertIn("drakes on the second off-tank: 1 stretch(es), 3 s; off-tank taunts on a drake: 2, 1 with it "
+                          "on him already", printed(sartharion, trace))
 
 
 class UnprobedPull(unittest.TestCase):
