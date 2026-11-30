@@ -143,8 +143,17 @@ bool YoggSaronRoarAuraHeld(PlayerbotAI* botAI)
         return false;
 
     YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
-    if (!state || !state->roarExpected ||
-        (YoggSaronMsToRoar(*state, getMSTime()) > ULDUAR_YOGG_SARON_ROAR_PRESWITCH_MS && !YoggSaronRoarCasting(botAI)))
+    if (!state || !state->roarExpected)
+        return false;
+
+    if (bot->HasAura(SPELL_AURA_MASTERY, bot->GetGUID()))
+        return true;
+
+    uint32 const now = getMSTime();
+    bool const casting = YoggSaronRoarCasting(botAI);
+    bool const claimed = state->lastRoarMs && state->roarClaimKey == state->lastRoarMs &&
+                         getMSTimeDiff(state->lastRoarMs, now) < ULDUAR_YOGG_SARON_ROAR_PERIOD_MS / 2;
+    if (casting ? claimed : YoggSaronMsToRoar(*state, now) > ULDUAR_YOGG_SARON_ROAR_PRESWITCH_MS)
         return false;
 
     return YoggSaronRoarPaladin(botAI) == bot;

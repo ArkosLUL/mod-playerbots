@@ -1895,8 +1895,10 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
     ready within 30 s (`yogg-saron dragger wrath hold`): on a 40%+ mark a paladin with it free died 5 of
     66 times, cooling or locked 17 of 44 (windows 63-65), the 30 s marker locking 13 of those, some
     pressed at the taunt.
-- **A taunt that didn't take hands the mark on** (`tauntMs`, `missed`): the victim is not the dragger 1.5 s
-  after its taunt (`…_BEACON_TAUNT_CHECK_MS`; Distracting Shot flies 40 yd/s, all land by 1 s) and the
+- **A taunt that didn't take hands the mark on** (`tauntMs`, `missed`): its 3 s aura from the dragger is not
+  on the mark 0.3 s after it (`…_BEACON_TAUNT_BOUNCE_MS`; the class taunts roll spell hit, so a dps at the
+  melee cap misses about one in ten), or the victim is not the dragger 1.5 s after
+  (`…_BEACON_TAUNT_CHECK_MS`; Distracting Shot flies 40 yd/s, all land by 1 s, so only this reads it), and the
   claim goes to the next bot with a taunt ready, rather than sitting out an 8 s cooldown after a `MISS`.
   Not under a Drain Life already running when the taunt landed, nor 1 s past its end (`hiddenMs`,
   `…_BEACON_TAUNT_LAND_MS`): the Guardian's `UpdateAI` returns while casting, before `UpdateVictim`, and
@@ -1946,10 +1948,11 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   `PATHFIND_NORMAL` 33.2 / 33.1 yd from the melee spot, 42 / 44 from the ranged spot, inside Distracting
   Shot's 35 yd (6 s taunt, 8 s cooldown, no Guardian immunity), or short of it toward the Guardian when the
   spot is out of the shot's range; a Guardian that walks to the hunter stops ~29 yd off the pile. Shot with
-  ≤5 s of the mark left, so it covers the heal. It must be late: 20736 is effect 63, a fixed threat for 6 s,
-  where Taunt, Hand of Reckoning and Dark Command are effect 114, which `Spell::EffectTaunt` matches to the
-  top threat for good. No damage on it before then (the multiplier; Feign Death, which drops the pull, and
-  Deterrence, whose pacify blocks the shot, blocked by `yogg-saron beacon hunter hold`). **Once its shot
+  ≤5 s of the mark left, so it covers the heal, and from outside it (below). It must be late: 20736 is effect
+  63, a fixed threat for 6 s, where Taunt, Hand of Reckoning and Dark Command are effect 114, which
+  `Spell::EffectTaunt` matches to the top threat for good. No damage on it before then (the multiplier; Feign
+  Death, which drops the pull, and Deterrence, whose pacify blocks the shot, blocked by `yogg-saron beacon
+  hunter hold`). **Once its shot
   holds the mark within the mark's melee reach + 10 yd (`…_BEACON_DETERRENCE_LEAD`, ~0.8 s of its run),
   the hunter faces it and presses Deterrence** (`yogg-saron beacon defensive`, `yogg.dragdef`
   `deterrence`), then stands: 5 s of 100% parry, which needs the attacker in front, and deflected Drain
@@ -1966,6 +1969,15 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   70%+ with Deterrence ready (windows 64-65); window 66 had a free ready hunter at 68 of 78 bare paladin
   and DK claims. Feign Death if it is still on the hunter 1 s into the heal with the taunt gone (`shot` /
   `feign`). A human tank taunting a mark off a hunter before the heal leaves it in the pile.
+- **A hunter shoots only where the mark's heal misses the pile** (`YoggSaronBeaconHunterStand`,
+  `yogg.beaconshot`): on its lane spot (`spot`), or 26 yd (`…_BEACON_SHOT_CLEAR_RADIUS`: the 20 yd heal, and the
+  mark stops 3-6 yd short of it) from every unmarked Guardian under 90%, which a heal can raise (`clear`), else
+  once the mark's run out to it (1 s + 12 yd/s) takes all the time left (`late`). Too late for its lane, as on a
+  claim handed on by a miss or a dead dragger (44 yd from the ranged station to the north or south spot), it
+  steps to the nearest clear point in the shot's range, ties toward its lane, and stands wherever it is clear
+  once the shot holds. Shooting at 5 s wherever it stood, at its station or walking past the piles, left the mark
+  in them: under 18 yd from an unmarked one 25 of 61 shots' heals reached 3+ others, farther off 7 of 101 (windows
+  88 and 90).
 - **The tank takes a healed Guardian off a paladin, DK or druid dragger first**
   (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger within 8 s of the release, 1 the rest, 2
   one under its hunter's Distracting Shot, which goes back by itself; then highest health, then nearest
@@ -2001,7 +2013,10 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   then GUID, so the paladins alternate. It switches to Concentration 10 s ahead (`ACTION_RAID + 1`, other
   auras blocked by `yogg-saron roar aura hold`) and presses during the cast (`ACTION_EMERGENCY + 8`, one per
   roar, others after 500 ms, cast directly past `yogg-saron roar aura mastery hold`, which keeps the class
-  nodes off Aura Mastery meanwhile). Both read the paladin's own Concentration by its application
+  nodes off Aura Mastery meanwhile). **The presser keeps Concentration while its Aura Mastery runs, and nobody
+  else switches once the roar is claimed**: the press's own cooldown passed the hold to the next paladin, and a ret
+  put its usual aura back 0.5-1.2 s into the cast, ending 64364 for everybody (49 of 280 roars silenced 12+, windows
+  88 and 90). Both read the paladin's own Concentration by its application
   (`HasAura(19746, guid)`), since read by name an effectless copy is invisible
   ([pitfalls](../../engine/pitfalls.md#detection-that-never-fires)), and the immunity checks the application
   too, so an effectless copy still covers the raid. The roar's start is re-dated only forward: each paladin
@@ -2379,7 +2394,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2463,7 +2478,8 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   within 12 s: draggers dead by 0.3 s past it, of claims; `hunter claims` the same for hunters alone.
   `hunters passed` counts bare paladin and DK claims with a bot hunter free and Deterrence uncast for 90 s:
   alive, no claim of its own within 6 s, no Distracting Shot in the 8 s before, no Guardian's fresh row
-  (1.5 s) on it or its pet.
+  (1.5 s) on it or its pet. `hunter shots by the nearest Guardian under 90%` bands each mark's last Distracting
+  Shot by the hunter's distance then to the nearest such unmarked one, with the heals that reached 3+ others.
 - `--phase3`'s `pile split` takes each tank's spot from `yogg.pilespot` (else the nearer), and a first take
   is a Guardian's first row on a tank before the first tank death, against the Guardians on each living tank
   just before it.

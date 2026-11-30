@@ -48,6 +48,9 @@ struct YoggSaronMine
     std::optional<uint32> exitLeadMs;
     YoggSaronRoom lastIllusionRoom = YOGG_SARON_ROOM_NONE;
     std::unordered_map<std::string, std::vector<YoggSaronWalkLatch>> walks;
+    ObjectGuid shotSpotMark;
+    uint32 shotSpotMs = 0;
+    std::optional<Position> shotSpot;
 };
 
 struct YoggSaronEncounterState

@@ -4105,3 +4105,64 @@ down; never-crossing pulls fewer than B 9, C 5 of 20 if the rogues were what sta
 **Seen, not picked.** Enhancement shamans 31 of the 73 listed nova deaths, Reincarnation repeats included (left
 alone by choice). B's ranged deal 82k/s over phase 3 against A's 100k/s. Melee damage before 12% on Guardians not
 under a heal: 2%.
+
+## Round 54 (2026-11-30, window 88 on build d4ef8aa94: round 53, 60 valid pulls)
+
+**Data.** Reports `window88-yogg-saron-25n-job2.md` and `window88-yogg-saron-25n-job6.md` (30 pulls each, one per
+pool). All 60 read with `--novas`, `--burn` and `--phase3`, job2's with `--phases`, uld4 with `--rez`. Scratch:
+healer mana through phase 3 (job2); beacon drag sequences (taunts, the mark's victim and position) on uld12 and
+uld28; each stager's walk start against the gazes and its gap at the mark, joined per beacon with how many other
+Guardians its heals reached; nova deaths by class.
+
+**Deaths (60 pulls).** Guardian melee 958, Shadow Nova 68 (State), Dark Volley 14 (job6 uld30, a phase 1 wipe at
+3:14), Lunatic Gaze 64164 11, Drain Life 9, Sara's Blessing 9, Death Ray 7, Crush 5, Guardian of Yogg-Saron melee 5,
+Squeeze 3, Lunatic Gaze 64168 2, Brain Link 2, Curse of Doom, Hand of Sacrifice, Deafening Roar, Draining Poison,
+Consecration and a script kill 1 each.
+
+**Verdict on r53: fixed in C, working in B, not in A.** `--novas` `rogues in phase 1`: 798 of 1343 rogue nova hits
+under Feint, 12 deaths (A 5, B 6, C 1), 3 of them under Feint; windows 80-81 had 22 in 60 (A 5, B 9, C 8).
+`yogg.novadef` `feint` 3-7 a pull, Cloak 1-4. Guards: all nova deaths 68 against 67 in 60; never-crossing pulls B 5,
+C 3 of 20 (were 9 and 5); kills 29 of 60 (A 14, B 7, C 8) against 20 (12, 2, 6), no regression call either way.
+
+**Stop rules.** Not polished (kills A 14, B 7, C 8 of 20). Not stuck: phase 3's end was picked in r52 (a bug, fixed)
+and r53 (Q14, answered); this round picks a different bug inside it, which the Q14 answer leaves to solve.
+
+**Picked: failed beacon drags, a bug.** 19 of 200 beacon heals reached 5+ other Guardians, taking the pile from
+0-20% to 30-50% in 6 s; 11 of 31 wipes had one first (job2 uld5's, 8 Guardians, killed a tank +10.3 s; uld28's, 11,
+one +18.7 s, wipe at Yogg 11.5%). 9 of the 19 followed a Lunatic Gaze in the 5 s staging lead that left a stager
+over 5 yd off its spot (job2 uld5 10:39, uld12 10:28, uld23 11:15, uld28 10:40, uld27 9:50 and 11:21, uld25 11:12;
+job6 uld13 10:37, uld24 10:40), 6 had every stager on its spot, 4 a stager off with no gaze.
+
+Root cause: `YoggSaronLunaticGazeAction`'s `away` branch (`YoggSaronActions.cpp:1404-1409`) turns every bot not
+dragging, moving or not, and claims the tick; `Unit::SetFacingTo` lays its own spline, which ends a walk
+([pitfalls](../../../engine/pitfalls.md#arc-and-geometry-defaults)). Only draggers were exempt (`:1381`). uld26
+(603_55) Uleban: stage walk south at 10:36.93 (~8 yd/s), gaze `away` 10:37.99, stood at (1995.7, −31.9) from
+10:38.18 to 10:42.0, 10.8 yd short when the mark landed at 10:42.2. With a gaze up the walk began a median 2.1 s
+(job2) and 1.6 s (job6) after the pick, 75 of 129 over 1.5 s, against 0.1 s without (0 of 417). `--phase3`: stagers
+over 5 yd off at the mark 132 of 320 with a gaze in the staging, 42 of 277 without. Beacons with a stager off: 105,
+13 of them reaching 5+ others (12%); with none off: 95, 6 (6%). A late stager loses the mark two ways:
+
+- It taunts from inside the pile and a 70-80% mark one-shots it: uld28 (603_56) Uledal 10:41.10, 32.8k from full,
+  20.4 yd off north; Uledan 10:45.94, 34.9k at the melee spot; the two bot tanks then took the loose mark, six
+  taunts in all, and its heal landed 4.0 yd from the melee spot.
+- Its walk from near the pile outlasts the 3 s taunt and the pile tank's threat takes the mark back: uld12
+  (603_39) Uldgai 22.7 yd off, mark 2432 back on the bear at 10:31.39 and 10:34.44, the heal 15.5 yd from the melee
+  spot on 6 others.
+
+**Fix.** `YoggSaronBeaconStageWalking` (`YoggSaronBeacon.cpp`): a bot with a stage spot, over the 3 yd arrival radius
+from it. The gaze action leaves its tick free like a dragger's (`yogg.gaze` `stage`, turned away only while
+standing). Cost: a north or south stage walk faces Yogg, up to three 64164 ticks (5.7k and 4 Sanity each).
+Yogg-only; stagers exist only without Thorim (`RAID_MODE(1, 3)`, so 10 and 25 alike), and only bots are picked, so
+a player in the raid changes nothing. Reader: `--phase3` `stagers over 5 yd off their spot at the mark`
+(`stage_gaze_split`, test `test_stage_gaze_split_counts_a_gaze_overlapping_the_staging_window_only`). Boss doc:
+the gaze branch list (`stage`) and the staging bullet.
+
+**Next window.** `stagers over 5 yd off ... with a gaze` near the without share (was 132 of 320 against 42 of 277);
+`yogg.gaze` `stage` rows; heals reaching 5+ other Guardians under 19 per ~200 beacons, the 9 gaze cases gone. The
+6 on-spot failures stay (another cause). Guards: Lunatic Gaze 64164 deaths no higher than 11 per 60, no stager
+Insane, `draggers killed before the heal` no higher.
+
+**Seen, not picked.** Hunter marks held in the pile by an uncut Drain Life (job2 uld5 10:49, Uldvaj's mark at 13.2
+yd, 8 others; uld19 10:45, 3.1 s uncut, 7). Stagers late with no gaze (42 of 277, some 20-54 yd off). Drain Life
+full channels with a ready kicker: 14 in job2 uld26, 0-3 elsewhere. Healer mana at +180 s a mean 5-52% per pull
+(job2), no clean split between kills and wipes. Rogue deaths under Feint: 3 (a 50% cut still short).

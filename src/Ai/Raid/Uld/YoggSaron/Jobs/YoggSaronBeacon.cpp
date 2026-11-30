@@ -13,6 +13,7 @@
 #include <iterator>
 #include <limits>
 #include <list>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -298,8 +299,12 @@ void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* bot
         bool const victimSettled =
             !switchHidden && (!it->second.hiddenMs ||
                               getMSTimeDiff(it->second.hiddenMs, now) >= ULDUAR_YOGG_SARON_BEACON_TAUNT_LAND_MS);
-        if (!done && it->second.tauntMs && guardian->GetVictim() != dragger &&
-            sinceTaunt >= ULDUAR_YOGG_SARON_BEACON_TAUNT_CHECK_MS && victimSettled)
+        bool const strayed = !done && it->second.tauntMs && guardian->GetVictim() != dragger;
+        bool const bounced = strayed && dragger->getClass() != CLASS_HUNTER &&
+                             sinceTaunt >= ULDUAR_YOGG_SARON_BEACON_TAUNT_BOUNCE_MS &&
+                             sinceTaunt < ULDUAR_YOGG_SARON_BEACON_TAUNT_CHECK_MS &&
+                             !guardian->HasAura(YoggSaronTauntSpellId(dragger), dragger->GetGUID());
+        if (bounced || (strayed && sinceTaunt >= ULDUAR_YOGG_SARON_BEACON_TAUNT_CHECK_MS && victimSettled))
         {
             if (RaidObs::Active())
                 RaidObs::NoteDerived(dragger, "yogg.beacondrag", "missed");
@@ -488,7 +493,128 @@ YoggSaronBeaconLane const& YoggSaronBeaconLaneOf(Player* bot)
 
 Position const& YoggSaronBeaconDragSpot(Player* bot) { return *YoggSaronBeaconLaneOf(bot).drag; }
 
-Position const& YoggSaronBeaconHunterSpot(Player* bot) { return *YoggSaronBeaconLaneOf(bot).hunter; }
+namespace
+{
+std::vector<EncounterHelpers::HazardCircle> YoggSaronHealableGuardians(PlayerbotAI* botAI)
+{
+    std::vector<EncounterHelpers::HazardCircle> circles;
+    YoggSaronEncounterState const* state = YoggSaronStateOf(botAI->GetBot());
+    Creature* yogg = YoggSaronNearestCreature(botAI, NPC_YOGG_SARON);
+    if (!state || !yogg)
+        return circles;
+
+    std::list<Creature*> unmarked;
+    yogg->GetCreatureListWithEntryInGrid(unmarked, NPC_IMMORTAL_GUARDIAN, ULDUAR_YOGG_SARON_BEACON_DRAG_SEARCH_RADIUS);
+    for (Creature* guardian : unmarked)
+        if (guardian->IsAlive() && guardian->GetHealthPct() < ULDUAR_YOGG_SARON_BEACON_HEALABLE_PCT &&
+            !state->beaconDrags.count(guardian->GetGUID()))
+            circles.emplace_back(guardian->GetPosition(), ULDUAR_YOGG_SARON_BEACON_SHOT_CLEAR_RADIUS);
+
+    return circles;
+}
+
+bool YoggSaronOutsideCircles(std::vector<EncounterHelpers::HazardCircle> const& circles, Position const& spot)
+{
+    return std::none_of(circles.begin(), circles.end(), [&spot](EncounterHelpers::HazardCircle const& circle)
+                        { return circle.first.GetExactDist2d(spot) < circle.second; });
+}
+
+uint32 YoggSaronMarkRunMs(Unit* mark, Position const& to)
+{
+    return ULDUAR_YOGG_SARON_BEACON_TAUNT_LAND_MS +
+           static_cast<uint32>(mark->GetExactDist2d(to) / ULDUAR_YOGG_SARON_MARK_RUN_SPEED * IN_MILLISECONDS);
+}
+
+std::optional<Position> YoggSaronShotSpot(Player* bot, Unit* mark,
+                                          std::vector<EncounterHelpers::HazardCircle> const& circles,
+                                          Position const& lane, bool held)
+{
+    YoggSaronMine& mine = Mine(bot);
+    uint32 const now = getMSTime();
+    auto const inRange = [mark, held](float x, float y)
+    { return held || mark->GetExactDist2d(x, y) <= ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE; };
+
+    bool const searched = mine.shotSpotMark == mark->GetGUID() &&
+                          getMSTimeDiff(mine.shotSpotMs, now) < ULDUAR_YOGG_SARON_BEACON_SHOT_SEARCH_MS;
+    if (searched && !mine.shotSpot)
+        return std::nullopt;
+
+    bool const stands = searched && YoggSaronOutsideCircles(circles, *mine.shotSpot) &&
+                        inRange(mine.shotSpot->GetPositionX(), mine.shotSpot->GetPositionY());
+    mine.shotSpotMark = mark->GetGUID();
+    mine.shotSpotMs = now;
+    if (stands)
+        return mine.shotSpot;
+
+    std::vector<EncounterHelpers::HazardCircle> wider = circles;
+    for (EncounterHelpers::HazardCircle& circle : wider)
+        circle.second += ULDUAR_YOGG_SARON_BEACON_SHOT_CLEAR_SLACK;
+
+    auto const accept = [bot, &inRange](float x, float y)
+    { return inRange(x, y) && YoggSaronRouteClearOfBody(bot, x, y); };
+
+    Position const found = EncounterHelpers::FindNearestPositionClearOfHazards(
+        bot, wider, ULDUAR_YOGG_SARON_BEACON_SHOT_SEARCH_RADIUS, ULDUAR_YOGG_SARON_SWEEP_STEP,
+        ULDUAR_YOGG_SARON_SWEEP_ANGLE_STEP, &lane, accept);
+    mine.shotSpot.reset();
+    if (found != Position())
+        mine.shotSpot = found;
+
+    return mine.shotSpot;
+}
+}
+
+YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, uint32 leftMs)
+{
+    Player* bot = botAI->GetBot();
+    bool const held = mark->GetVictim() == bot;
+    std::vector<EncounterHelpers::HazardCircle> const circles = YoggSaronHealableGuardians(botAI);
+
+    Position const& full = *YoggSaronBeaconLaneOf(bot).hunter;
+    Position lane = full;
+    float const reach = mark->GetExactDist2d(full);
+    bool const shortened = !held && reach > ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE;
+    if (shortened)
+    {
+        float const share = (ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE - 2.0f) / reach;
+        lane.Relocate(mark->GetPositionX() + (full.GetPositionX() - mark->GetPositionX()) * share,
+                      mark->GetPositionY() + (full.GetPositionY() - mark->GetPositionY()) * share,
+                      full.GetPositionZ());
+    }
+
+    float const laneYd = bot->GetExactDist2d(lane);
+    bool const arrived = laneYd <= ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS;
+    uint32 const walkMs = static_cast<uint32>(laneYd / bot->GetSpeed(MOVE_RUN) * IN_MILLISECONDS);
+    bool const laneClear = !shortened || YoggSaronOutsideCircles(circles, lane);
+    bool const laneInTime = laneClear && (arrived || walkMs + (held ? 0 : YoggSaronMarkRunMs(mark, lane)) <= leftMs);
+    bool const clear = YoggSaronOutsideCircles(circles, bot->GetPosition());
+    bool const inRange = held || mark->GetExactDist2d(bot) <= ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE;
+
+    YoggSaronHunterStand stand;
+    if (arrived && laneClear)
+        stand.shot = "spot";
+    else if (clear)
+        stand.shot = "clear";
+    else if (leftMs <= YoggSaronMarkRunMs(mark, bot->GetPosition()))
+        stand.shot = "late";
+
+    if (clear && inRange && (held || !laneInTime))
+        return stand;
+
+    if (!laneInTime)
+        if (std::optional<Position> const spot = YoggSaronShotSpot(bot, mark, circles, full, held))
+        {
+            stand.spot = *spot;
+            stand.walk = true;
+            return stand;
+        }
+
+    stand.spot = lane;
+    stand.lane = true;
+    stand.walk = !arrived;
+
+    return stand;
+}
 
 Unit* YoggSaronBeaconReturning(Player* bot)
 {

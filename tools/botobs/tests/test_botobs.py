@@ -1904,6 +1904,12 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.stage_gaze_split(stagers, []), (0, 0, 2, 4))
         self.assertEqual(yogg_saron.stage_gaze_split([], gazes), (0, 0, 0, 0))
 
+    def test_shot_bands_split_hunter_shots_by_the_pile_and_count_failed_heals(self):
+        shots = [(9.0, 4), (17.9, 2), (18.0, 3), (26.0, 0), (None, 0)]
+        self.assertEqual(yogg_saron.shot_bands(shots),
+                         {"under 18 yd": (2, 1), "18-26": (1, 1), "26+": (2, 0)})
+        self.assertEqual(yogg_saron.shot_bands([]), {"under 18 yd": (0, 0), "18-26": (0, 0), "26+": (0, 0)})
+
     def test_heal_cut_seconds_holds_each_sample_until_the_next(self):
         samples = [(0, "hot 0/3 drain 0/1"), (2000, "hot 1/3 drain 1/2"), (5000, "hot 0/0 drain 0/0")]
         # 1-2 s of the first, 3 s of the second, the last one adds nothing.
