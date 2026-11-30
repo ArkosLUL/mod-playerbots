@@ -319,7 +319,8 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.holdTank.Clear();
     state.holdSerial = 0;
     state.holdSinceMs = 0;
-    state.holdLate = false;
+    state.holdStacks = 0;
+    state.holdCovered = false;
     state.holdPair = false;
     state.holdScanMs = 0;
     state.holdExternalCaster = ObjectGuid::Empty;

@@ -152,7 +152,8 @@ struct ThorimEncounterState
     ObjectGuid holdTank;
     uint32 holdSerial = 0;
     uint32 holdSinceMs = 0;
-    bool holdLate = false;
+    uint32 holdStacks = 0;
+    bool holdCovered = false;
     bool holdPair = false;
     uint32 holdScanMs = 0;
     RaidObs::ObsValue<ObjectGuid> holdExternalCaster{"thorim.external"};

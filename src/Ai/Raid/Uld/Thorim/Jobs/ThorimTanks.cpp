@@ -57,7 +57,7 @@ void ThorimTickHumanTankCalls(ThorimEncounterState& state, PlayerbotAI* botAI)
         state.humanCallHolder = holderGuid;
         state.humanCallTurnDone = false;
         state.humanCallTurnMs = now;
-        state.humanCallTurnLate = stacks >= ULDUAR_THORIM_LATE_HOLD_STACKS;
+        state.humanCallTurnLate = holder && stacks >= ThorimLateHoldOpenStacks(holder);
     }
 
     if (!holder || IsBotPlayer(holder) || holder->HasAura(SPELL_UNBALANCING_STRIKE))
