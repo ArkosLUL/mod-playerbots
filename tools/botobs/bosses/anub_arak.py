@@ -8612,8 +8612,6 @@ def p3_leftovers(trace: Trace, start: int, stop: int, samples: Samples) -> list[
 
 
 def p3_branch_ms(trace: Trace, start: int, upto: int, samples: Samples) -> dict[str, collections.Counter]:
-    """The DPS bots' milliseconds per `anub.dps` value from `start` to `upto` by role, a bot dead at `start` left out
-    and one dying after it counted to then."""
     died: dict[int, int] = {}
     for rec in combat_deaths(trace):
         if rec["t"] >= start:
@@ -9026,7 +9024,8 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
                 if row["tank"] is not None and when < start + row["ms"] and on[row["tank"]] >= P3_PAIR:
                     row["pair"] += min(after - when, MAX_STEP_MS)
         out.append({"wave": wave["wave"], "start": start, "stop": stop, "seen": seen, "sides": rows,
-                    "rule": rule, "solo": solo, "turns": turns, "ranged": p3_branch_ms(trace, start, stop, samples)["ranged"]})
+                    "rule": rule, "solo": solo, "turns": turns,
+                    "ranged": p3_branch_ms(trace, start, stop, samples)["ranged"]})
     return out
 
 
@@ -9057,8 +9056,6 @@ def show_p3sides(trace: Trace) -> None:
                   f" 2+ on it {row['pair'] / 1000:.0f} s, {fell}")
 
 
-# --------------------------------------------------------------------------------------- phase 3 sends
-
 SENDING = "anub.sending"
 SENT = "anub.sent"
 SEND_KEYS = ("anub.send0", "anub.send1")
@@ -9071,17 +9068,10 @@ SPELL_BURROWER_EMERGE = 65982
 
 
 def send_start(trace: Trace) -> int | None:
-    """When `anub.sending` latched, None on a pull that never got there or an older trace."""
     return next((when for value, when, _ in latch_spans(trace, SENDING, pull_end(trace)) if value == "1"), None)
 
 
 def p3_sends(trace: Trace, samples: Samples | None = None) -> dict | None:
-    """Heroic phase 3 from `anub.sending` on, waves sent under. `casts`: each Submerge cast from there, with the
-    burrower's health, `under`, its holder, the milliseconds that tank had held it within SEND_HELD_YD since it last
-    came up, whether it was a side's `anub.send0`/`anub.send1` in the SEND_PICK_MS before, the SUBMERGE_STUNS at it,
-    and, once back up, when and whether SEND_BACK_MS later it was on the same tank. `crowd`: per side tank its
-    milliseconds by the burrowers up on it within SEND_HELD_YD, to its death or `stop`, the first tank death else the
-    end. `taken` is the health the sent burrowers lost up to `stop`."""
     samples = samples or Samples(trace)
     start = send_start(trace)
     if start is None:
@@ -12556,8 +12546,9 @@ SECTIONS = (
      " deaths to the next landing", show_p3waves),
     ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, up to the"
      " sends their samples on the side whose tank held more burrowers (the weaker class's on a tie), those with no"
-     " tank holding two, and that side's changes, each side's tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
-     " the tank, the seconds two or more were on it and its death", show_p3sides),
+     " tank holding two, and that side's changes, each side's tank, its burrowers' deaths after the landing, the DPS"
+     " bot samples on them by role, the burrower damage on the tank, the seconds two or more were on it and its death",
+     show_p3sides),
     ("p3sends", "heroic phase 3 from his 22%%, waves sent under: when, his health, the holds off the patches, the"
      " Submerge casts, those under, no side's send, back up and on the same tank, the health a send cost, the ranged"
      " bots' anub.dps seconds, per side tank its seconds by the burrowers on it to the first tank death, and each cast",

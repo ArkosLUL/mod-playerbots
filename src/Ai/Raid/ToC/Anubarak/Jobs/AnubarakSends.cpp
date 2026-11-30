@@ -218,7 +218,8 @@ ObjectGuid RefreshSide(Player* bot, AnubarakState& state, uint8 side, bool stopp
         auto const under = state.sendUnder.find(burrower->GetGUID());
         if (under != state.sendUnder.end())
         {
-            returning += getMSTimeDiff(under->second, now) + AnubarakSendPlanner::RETURN_LEAD_MS >= ANUBARAK_SEND_UNDER_MS;
+            returning +=
+                getMSTimeDiff(under->second, now) + AnubarakSendPlanner::RETURN_LEAD_MS >= ANUBARAK_SEND_UNDER_MS;
             continue;
         }
 

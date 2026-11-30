@@ -41,9 +41,7 @@ void APairIsHeldUntilMoreComes()
     CHECK(Need(2, 2, 0, 2, true) == 2);
     CHECK(Need(1, 1, 0, 2, true) == 1);
     CHECK(Need(4, 4, 0, 0, true) == 2);
-    // One of the four is on its way under already
     CHECK(Need(4, 1, 0, 0, true) == 1);
-    // Nobody holds them: all go
     CHECK(Need(2, 2, 0, 0, false) == 2);
     CHECK(Need(0, 0, 2, 2, true) == 0);
 }
@@ -57,7 +55,6 @@ void ShootersDropOutOverTheLastShots()
     CHECK(Shooters(0.0f, health) == 1);
 }
 
-// Window 97's layout: him at (773, 131), the raid to the east of him
 World Window97()
 {
     World world;
@@ -69,7 +66,8 @@ World Window97()
     world.from[1] = {768.0f, 120.0f};
     world.healers = {{797.0f, 133.0f}, {794.0f, 124.0f}, {794.0f, 127.0f}, {798.0f, 127.0f}, {800.0f, 136.0f}};
     world.raid = world.healers;
-    for (Point const& point : {Point{791.0f, 133.0f}, Point{793.0f, 134.0f}, Point{791.0f, 122.0f}, Point{790.0f, 137.0f}})
+    for (Point const& point :
+         {Point{791.0f, 133.0f}, Point{793.0f, 134.0f}, Point{791.0f, 122.0f}, Point{790.0f, 137.0f}})
         world.raid.push_back(point);
 
     world.centre = {745.0f, 135.0f};
@@ -92,7 +90,6 @@ void HoldsStandOffEveryPatch()
     }
 
     CHECK(Dist(holds[0], holds[1]) >= 24.0f - 0.01f);
-    // Nobody of the raid stands where the burrowers stop
     for (int side = 0; side < 2; ++side)
         for (Point const& member : world.raid)
             CHECK(Dist(holds[side], member) >= 4.0f);

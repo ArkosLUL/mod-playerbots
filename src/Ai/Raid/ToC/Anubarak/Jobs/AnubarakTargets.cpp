@@ -256,7 +256,8 @@ bool MeleeTakesLast(Player* bot, AnubarakState const& state, uint8 side)
         for (auto const& [guid, served] : state.dpsSide)
         {
             Player* member = served == side ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
-            if (member && member->IsAlive() && PlayerbotAI::IsMelee(member) && MeleeReachesBurrower(member, state, focus))
+            if (member && member->IsAlive() && PlayerbotAI::IsMelee(member) &&
+                MeleeReachesBurrower(member, state, focus))
             {
                 takes = true;
                 return;
