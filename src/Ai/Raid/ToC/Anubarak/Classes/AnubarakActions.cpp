@@ -339,9 +339,8 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
     if (!caster)
         return false;
 
-    bool const due = !AnubarakStrikeStopInMs(caster);
     if (areaStun)
-        return due && botAI->CastSpell(areaStun, caster);
+        return botAI->CastSpell(areaStun, caster);
 
     char const* interrupt = AnubarakReadyInterrupt(bot, caster);
     if (!interrupt)
@@ -351,7 +350,7 @@ bool AnubarakInterruptShadowStrikeAction::Execute(Event /*event*/)
     if (!AnubarakSpellInReach(botAI, bot, caster, interrupt, stop))
         return MoveTo(caster, stop, MovementPriority::MOVEMENT_COMBAT);
 
-    return due && botAI->CastSpell(interrupt, caster);
+    return botAI->CastSpell(interrupt, caster);
 }
 
 bool AnubarakStunSubmergeAction::Execute(Event /*event*/)
@@ -951,4 +950,17 @@ bool AnubarakInnervateHealerAction::Execute(Event /*event*/)
 
 bool AnubarakInnervateHealerAction::isUseful() { return AnubarakInnervateHealerDue(botAI); }
 
-std::vector<NextAction> AnubarakInnervateHealerAction::getPrerequisites() { return {NextAction("caster form")}; }
+std::vector<NextAction> AnubarakInnervateHealerAction::getPrerequisites()
+{
+    ShapeshiftForm const form = bot->GetShapeshiftForm();
+    if (form == FORM_NONE || form == FORM_TREE || form == FORM_MOONKIN)
+        return {};
+
+    return {NextAction("caster form")};
+}
+
+bool AnubarakDemoralizeAction::Execute(Event /*event*/)
+{
+    Creature* target = GetAnubarakDemoralizeTarget(botAI);
+    return target && botAI->CastSpell("demoralizing shout", target);
+}

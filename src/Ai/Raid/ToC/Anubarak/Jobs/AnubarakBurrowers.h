@@ -14,7 +14,6 @@ namespace ToCAnubarak
 bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool waiting);
 bool AnubarakLooseBurrowerReaches(Player* bot, Position const& at, float radius, float seconds);
 
-int32 AnubarakStrikeStopInMs(Creature* burrower);
 Creature* GetAnubarakShadowStrikeDuty(Player* bot, char const** areaStun = nullptr);
 Creature* GetAnubarakSubmergeDuty(Player* bot, char const** areaStun = nullptr);
 char const* AnubarakReadyInterrupt(Player* bot, Unit* target);

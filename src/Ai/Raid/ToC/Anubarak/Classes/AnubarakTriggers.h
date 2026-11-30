@@ -363,6 +363,33 @@ public:
     bool IsActive() override;
 };
 
+class AnubarakShadowfiendDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak shadowfiend due";
+
+    AnubarakShadowfiendDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AnubarakManaTideDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak mana tide due";
+
+    AnubarakManaTideDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class AnubarakDemoralizeDueTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "anubarak demoralize due";
+
+    AnubarakDemoralizeDueTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class AnubarakScarabKiteTrigger : public Trigger
 {
 public:
