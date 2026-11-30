@@ -15,6 +15,7 @@
 #include "RaidTankDefensive.h"
 #include "Timer.h"
 #include "UldData.h"
+#include "AlgalonBerserk.h"
 #include "AlgalonBigBang.h"
 #include "AlgalonCommon.h"
 #include "AlgalonDefensives.h"
@@ -102,6 +103,36 @@ bool CastBackupTaunt(PlayerbotAI* botAI, Player* bot, Unit* boss)
             return false;
     }
 }
+}
+
+bool AlgalonBerserkHoldAction::Execute(Event /*event*/)
+{
+    AlgalonBerserkTurn turn = GetAlgalonBerserkTurn(bot);
+    if (!turn.paladin)
+        return false;
+
+    if (turn.ShieldDue())
+    {
+        if (bot->IsNonMeleeSpellCast(false, true))
+            bot->InterruptNonMeleeSpells(false);
+
+        if (!botAI->CanCastSpell(SPELL_ALGALON_DIVINE_SHIELD, bot) ||
+            !botAI->CastSpell(SPELL_ALGALON_DIVINE_SHIELD, bot))
+            return false;
+
+        turn.shielded = true;
+    }
+
+    if (!turn.shielded || !turn.TauntDue())
+        return turn.shielded;
+
+    if (bot->IsNonMeleeSpellCast(false, true))
+        bot->InterruptNonMeleeSpells(false);
+
+    if (botAI->CastSpell(turn.tauntId, turn.target))
+        NoteAlgalonBerserkTaunt(bot, GetAlgalon(botAI), turn);
+
+    return true;
 }
 
 bool AlgalonBigBangSoakAction::Execute(Event /*event*/)
@@ -311,7 +342,8 @@ bool AlgalonTakeBossAction::Execute(Event /*event*/)
         last.clear();
     }
 
-    if (boss->GetVictim() != bot && CastClassTaunt(botAI, boss))
+    bool const held = AlgalonTauntsHeld(bot);
+    if (!held && boss->GetVictim() != bot && CastClassTaunt(botAI, boss))
     {
         // Attack before clearing the booking: it stops a walk booked below combat, and a dodge under way is forced.
         Attack(boss);
@@ -321,7 +353,8 @@ bool AlgalonTakeBossAction::Execute(Event /*event*/)
 
     Unit* victim = boss->GetVictim();
     Player* holder = victim ? victim->ToPlayer() : nullptr;
-    if (victim != bot && (!holder || !IsAlgalonSwapTank(holder) || soaking) && CastBackupTaunt(botAI, bot, boss))
+    if (!held && victim != bot && (!holder || !IsAlgalonSwapTank(holder) || soaking) &&
+        CastBackupTaunt(botAI, bot, boss))
     {
         Attack(boss);
         last.clear();

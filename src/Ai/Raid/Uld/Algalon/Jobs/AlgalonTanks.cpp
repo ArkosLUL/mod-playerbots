@@ -143,7 +143,7 @@ bool SwapDue(AlgalonEncounterState const& state, Player* holder, Player* taker, 
 
 void CallHumanTank(Group* group, PlayerbotAI* botAI, Creature* boss, AlgalonEncounterState& state, uint32 now)
 {
-    if (state.bigBangCasting ||
+    if (state.bigBangCasting || state.tauntsHeld ||
         (state.lastTankCallMs && getMSTimeDiff(state.lastTankCallMs, now) < ULDUAR_ALGALON_TANK_CALL_MS))
         return;
 
@@ -197,7 +197,7 @@ void NoteTankRoles(Group* group, Creature* boss, AlgalonEncounterState const& st
             role = calling ? "call" : "hold";
         }
         else if (AlgalonShouldPickUp(tank) || AlgalonShouldSwap(tank))
-            role = "take";
+            role = state.tauntsHeld ? "held" : "take";
         else if (AlgalonYieldsBoss(tank))
             role = "yield";
 

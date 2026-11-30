@@ -46,7 +46,6 @@ private:
     struct Reserve
     {
         uint32 spellId = 0;
-        bool bubble = false;
         bool dispersion = false;
         bool swapTanksOnly = false;
         bool alwaysForSwapTanks = false;

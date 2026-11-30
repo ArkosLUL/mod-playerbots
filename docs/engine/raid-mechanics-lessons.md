@@ -352,14 +352,16 @@ What lands on a raid add is not what PvP experience predicts.
 - **A rooted creature keeps its threat victim.** `ThreatManager::ReselectVictim` never retargets it
   to whoever stands in melee, so the retail "a rooted add hits the closest player" doesn't hold here.
 - **A creature drops a victim it can't hurt.** `ThreatReference::ShouldBeSuppressed` takes out of
-  contention a target immune to the attacker's melee school, confused, or under a breakable stun, so
+  contention a target immune to the attacker's melee school, confused, or under a breakable stun,
+  unless it is taunting (Algalon's Berserk: a bubbled paladin holds him as long as its taunt lasts), so
   Hand of Protection moves melee attackers off a focused bot at once, as Divine Shield or Ice Block
   does. School immunity suppresses the holder's reference on apply (`EvaluateSuppressed`), and
   removing it restores nothing: only the holder's next `AddThreat` does, so a cancelled bubble can
   still hand the boss to the next player at his once-a-second threat check.
 - **Divine Shield 642 purges as it applies** (`SPELL_ATTR1_IMMUNITY_PURGES_EFFECT`): every
   non-positive aura without `SPELL_ATTR0_NO_IMMUNITIES` goes, so cast and cancel on the next line is a
-  real stack reset (Festergut's Gastric Bloat). Kept up on a tank, it hands the boss away.
+  real stack reset (Festergut's Gastric Bloat). Kept up on a tank, it hands the boss away. Besides
+  Forbearance, Avenging Wrath's marker (61987) bars it and Divine Protection for 30 s.
 - **Hunter pet Growl is `SPELL_EFFECT_THREAT` only, not a taunt.** Against a script that seeds player
   threat (Faction Champions' 10M × modifier) it does nothing but burn 15 focus. A multiplier can't
   veto pet autocast: turn it off with `Pet::ToggleAutocast`; the non-combat `toggle pet spell` turns

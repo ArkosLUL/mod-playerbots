@@ -12,6 +12,7 @@
 #include <limits>
 #include <vector>
 
+#include "AlgalonBerserk.h"
 #include "AlgalonBigBang.h"
 #include "AlgalonBuffs.h"
 #include "AlgalonDefensives.h"
@@ -117,6 +118,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
             uint32 const hit = now + static_cast<uint32>(std::max(0, bang->GetCastTimeRemaining()));
             state->underFromMs = hit - ULDUAR_ALGALON_UNDER_LEAD_MS;
             state->underToMs = hit + ULDUAR_ALGALON_UNDER_TAIL_MS;
+            state->bigBangHitMs = hit;
         }
 
         state->nitroRunners.clear();
@@ -192,6 +194,8 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
 
     Player* lightJudge = ElectLightJudge(group, boss, state->lightJudge.Get());
     state->lightJudge = lightJudge ? lightJudge->GetGUID() : ObjectGuid::Empty;
+
+    TrackBerserk(group, boss, *state, now);
 
     if (phase != AlgalonPhase::Intro)
     {

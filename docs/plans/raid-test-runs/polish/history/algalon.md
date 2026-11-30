@@ -2989,3 +2989,74 @@ Shield ready and no Forbearance. May the bots do it?
 Recommended (a): it would likely have turned 7 of w90's wipes (A 2, B 3, C 2; 34 to 41 of 59), 3 of w88's (22 to 25 of 30).
 
 **Not picked.** Big Bang 2's cascade (failure 1, stuck), the star team's output and the flaps (leads), Barrage.
+
+## Round 45 (2026-11-30, windows 91 (59007f607, r43) and 92 (4680e14ab, r43 + r44); asks Q17)
+
+**Data.** The four reports' 126 pulls (60 and 66) against window 90 (59): per pull the reader's deaths, stars,
+`--topoff`, `--pairhole`, `--handoffs`, `--berserk`, explosions and covers, hide leads, star team and finishers by
+member, healing by spell, judgements, Rebirths, dropped kills; timelines of six late finishes and the Ascend wipe.
+
+**Stop rules.** Not polished: kills A 30, B 28, C 22 of 42 (w92 13, 15, 11 of 22). The stuck families stand; this
+round changes what an after-hit star does to the raid, never when it dies.
+
+**Verdict on round 43 (`--topoff`, w90 → w91-92): partly held.** Kills the bots chose (`deadline`, `urgent`, `pair`,
+`open`): under the line 5.0 → 2.7 at the hit became 4.6 → 2.1, dead each 0.43 → 0.27 (A 0.47 → 0.31, B 0.26 → 0.21,
+C 0.58 → 0.29). Healing under the line in the windows 4.1 → 4.3 k/s (aim well over 4.4), picks `raid` 30% (aim 40%).
+Chewed (0.96 → 1.17 each) and drained (1.7 → 3.9) untouched. Not separable: how much of the fall is the lower open.
+
+**Verdict on round 44 (leftovers, w91 → w92): held.** Opened more than once 6 of 57 → 1 of 65 (handler 8.7 yd off),
+none dropped for a meteor; inside the last 14 s 5 → 6, mostly second leftovers. Dead each 0.54 → 0.46 (w90
+0.29; A 0.60, B 0.18, C 0.61): noise between builds, its part can't be told.
+
+**What separates them.** P1 is as fast in all three (299-304 s), star team and finisher speeds match (five +3.4 to
++3.5 %/s), explosions on 10+ are covered more in C (65%) than A (48%) or B (42%): no Aura Mastery isn't it.
+- **C has no holy paladin, so no Judgement of Light.** Its three paladins all judge Wisdom (`--raidheal`); with one,
+  Light heals 1.34-1.41 k/s on the raid (11%) and 0.4 k/s on the pair. C's raid reaches Big Bang 2's cast at 20.6 k a
+  bot (A 21.7, B 22.4) with 9.4 under the line (7.8, 6.4), 18.6 k 25 s before it (20.2, 20.0).
+- So the same event kills more: 3+ dead from Big Bang 2's cast to 12 s past it in 12 of 42 pulls (10 wipes; A 5 and 4,
+  B 6 and 6). An above-band star is about as common (w90-92 A 8, B 5, C 11 pulls), but the raid stood at 12.5 k at the
+  strip (A 16.8, B 18.9) and it killed 9.6 a time (3.6, 4.5).
+- **B has one druid to battle rez** (balance), parked on a slot 38 yd from the corpse: it cast Rebirth in 21 of 43
+  pulls with a death (A 1.76 a pull from three, C 1.56), else the corpse lay 95 s, 27 s in reach. One or two deaths cost
+  B 113 dealer-seconds (A 23, C 3): at 3-4 deaths P1 takes 311 s against 300 and 297, kills 4 of 9 against 12 of 12 and
+  13 of 16. 10 of its 14 wipes are Berserk's.
+
+**Picked: an explosion in the seconds after a hit on a drained raid** (6 of C's 12 wipes broken before Berserk, 2 of
+A's 5, 3 of B's 4). Bugs, each on its own:
+1. C's missing Light (above).
+2. `CastStarDeathMs` counted an under-star above its band, which can't die in the cast, so every margin grew 3 s: hiders
+   in 5.0 s before the hit (2.0 with no star), 20 of 546 casts, w90-92.
+3. Cover and personals read only the unphased: all 8 stars at hit + 1.1..1.6 s landed uncovered (65 dead, 7 with a
+   cover ready, 13 of the dead a button), the 6 later ones covered.
+4. Fire Nova's own spell reads positive, so `AlgalonSplashHoldMultiplier` never held it: 2.3 hits a pull on stars.
+5. C uld27 (`603_294`): an under-star killed the soaker 2.6 s into Big Bang 3's cast with both swap tanks in:
+   `KeepBigBangSoaker` had nobody else, Ascend on 21 alive at 24%.
+Independent: B's Rebirth.
+
+**Change.** `AlgalonBuffs.cpp` `ElectLightJudge` (`algalon.lightjudge`, node, `Block` on Wisdom; none with a bot holy
+paladin or another's Light); `AlgalonUnder.cpp` `CastStarDeathMs`, `UnderHideExtraMs`; `AlgalonExplosions.cpp`
+`DiesAfterStrip`, `StarCatches`, `CatchingStar`; `AlgalonMultipliers.cpp` (named splash before the positive test);
+`AlgalonBigBang.cpp` `LastOneOut`; `AlgalonPositions.cpp` `RebirthSpot` (`algalon.spot=rebirth`). 10 and 25 alike; a
+human's Light or soak counts, nothing else reads players. Reader: `--raidheal`, `--afterhit`, `--rebirth` (test
+`RaidHealing`), `thin_covers` counts the void. No shared code.
+
+**Next window should show.** `--raidheal`, C: a judge all P1, Light ~1.3 k/s, at Big Bang 2's cast 21.5 k and about 7
+under. `--afterhit`: stars at + 1.0-1.6 s covered, presses before them, dead under 4 each (8.1); hiders in 2-3 s where
+no star died in the cast. `--rebirth`, B: cast in 80% of pulls with a death, waits under 30 s; B's P1 at 3-4 deaths near
+300 s. Fire Nova hits on stars 0; no Ascend before Berserk. Watch: rebirth walks dying to meteors, C's healer mana,
+strays at casts with no star dying in them.
+
+**Q17 (waives the stuck rule on Big Bang 2's under-stars once more).** At Big Bang 2 the star team leaves one or two
+stars to die inside the cast, while the raid hides. In 17 of 185 pulls (w90-92) the last one was 0.1-9.5% of its health
+too high as the cast began and blew up 1-4 s after everyone was back: 13 of those pulls wiped (A 3, B 4, C 6), 96 dead.
+One or two ranged finish it, picked by the size of their hits; in 9 of the 17 one of them stood out of range, in 15
+another star team member in range stood idle. May more of them help?
+- (a) In the cast's last 15 s the finish takes as many star team members as its rest needs (about 1% a second each),
+  those in range first. Bigger hits come in, so a star may now and then go a second early.
+- (b) (a), and the soaking priest keeps shooting it for the cast's first 3 s (in range and little enough over in 5 of
+  the 17).
+- (c) No.
+
+Recommended (a).
+
+**Not picked.** The window flaps (lead), Barrage, melee bursts.

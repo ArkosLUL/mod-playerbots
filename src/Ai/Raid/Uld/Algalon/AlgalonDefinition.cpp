@@ -12,6 +12,7 @@
 #include "Strategy.h"
 #include "AlgalonActions.h"
 #include "UldEncounterGate.h"
+#include "AlgalonBerserk.h"
 #include "AlgalonBuffs.h"
 #include "AlgalonCommon.h"
 #include "AlgalonDodge.h"
@@ -60,6 +61,10 @@ bool AlgalonDeterrenceHeld(PlayerbotAI* botAI)
     Unit* boss = GetAlgalon(botAI);
     return !boss || boss->GetVictim() != bot;
 }
+
+bool AlgalonWrathHeld(PlayerbotAI* botAI) { return AlgalonKeepsFromWrath(botAI->GetBot()); }
+
+bool AlgalonForbearanceHeld(PlayerbotAI* botAI) { return AlgalonKeepsFromForbearance(botAI->GetBot()); }
 
 bool AlgalonHidingNow(PlayerbotAI* botAI) { return AlgalonShouldRunForShelter(botAI->GetBot()); }
 
@@ -147,6 +152,7 @@ bool AlgalonInHisRoom(PlayerbotAI* botAI) { return AlgalonInRoom(botAI->GetBot()
 
 void DefineAlgalon(EncounterBuilder& e)
 {
+    e.Node<AlgalonBerserkHoldTrigger, AlgalonBerserkHoldAction>(ACTION_EMERGENCY + 10);
     e.Node<AlgalonBigBangSoakTrigger, AlgalonBigBangSoakAction>(ACTION_EMERGENCY + 9);
     e.Node<AlgalonBigBangExternalTrigger, AlgalonBigBangExternalAction>(ACTION_EMERGENCY + 8);
     e.Node<AlgalonBigBangHideTrigger, AlgalonBigBangHideAction>(ACTION_EMERGENCY + 7, EncounterRow::Mover);
@@ -186,7 +192,10 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Multiplier<AlgalonTankHealerMultiplier>(Family::Spell | Family::ReachHeal);
     e.Multiplier<AlgalonHideCastMultiplier>(Family::Spell);
     e.Block("algalon phase immunity hold", Role::Any, AlgalonCooldownsHeld, 0,
-            {"ice block", "divine shield", "cloak of shadows", "anti magic shell"});
+            {"ice block", "cloak of shadows", "anti magic shell"});
+    e.Block("algalon divine shield reserve", Role::Any, AlgalonEngaged, 0, {"divine shield"});
+    e.Block("algalon avenging wrath hold", Role::Any, AlgalonWrathHeld, 0, {"avenging wrath"});
+    e.Block("algalon forbearance hold", Role::Any, AlgalonForbearanceHeld, 0, {"divine protection", "lay on hands"});
     e.Block("algalon phase strip hold", Role::Any, AlgalonPhaseStripGuarded, 0, {"hand of protection on party"});
     e.Block("algalon explosion button hold", Role::Any, AlgalonExplosionButtonsHeld, 0,
             {"barkskin", "shadow ward", "icebound fortitude", "shamanistic rage", "divine protection"});

@@ -151,10 +151,10 @@ A bot only thinks again when its cast ends, so during the cast a cast or channel
 One already running at the cast start can't be held, and the run's own break never fires before it ends, so
 the tick breaks a bot hider's cast once its slack is gone (`algalon.hidebreak`): a quarter of phase 1 hiders
 were mid-cast then (up to 2.25 s left), and those with 1 s or more left phased after hit − 4 three times as often.
-The class nodes hold Ice Block, Divine Shield, Cloak of Shadows and Anti-Magic Shell 20 s before the cast,
-through it and while phased ("algalon phase immunity hold"): magic immunity strips 62168 (arcane) or keeps it off,
-and two rogues who Cloaked inside were hit. The hide run cancels all four, so the explosion node may press them up
-to the cast; Ice Block also pins the mage.
+The class nodes hold Ice Block, Cloak of Shadows and Anti-Magic Shell 20 s before the cast, through it and while
+phased ("algalon phase immunity hold"; Divine Shield [all fight](#phase-2)): magic immunity strips 62168 (arcane) or
+keeps it off, and two rogues who Cloaked inside were hit. The hide run cancels them, so the explosion node may press
+them up to the cast; Ice Block also pins the mage.
 
 **Nitro Boosts** (boots enchant 3606, use 55004, +150% for 5 s, 3 min; `EncounterHelpers`): at 17.5 yd/s
 they reach a far hole within the cast, so bots whose boots are ready at the cast start are latched, time their
@@ -560,10 +560,29 @@ taunts the loose one hurting the most fragile victim first, everyone else is kep
 is free with no stars left. With no bot handler, Dark Matter is left to whoever it chases.
 
 **Berserk** (47008, P1 + 360 s): he kills a tank, Big Bang 4's cast at + 361.5 holds him until + 372.6, its hit
-kills the soaker through Dispersion, then one raid member dies every 0.5-1.2 s. A tank button doesn't outlast a
-swing (88-273 k on tanks, up to 1 M on the rest). He obeys taunt diminishing returns (3, 1.95, 1.27, 0.82 s, then
-none, reset 15 s after the last), and `ShouldBeSuppressed` exempts whoever is taunting, so only that long does he
-stay on a bubbled paladin.
+kills the soaker through Dispersion, then, after a swing at the victim he had at the cast, one raid member dies every
+0.5-1.2 s (88-273 k on tanks, up to 1 M on the rest; no tank button outlasts a swing).
+
+**Paladins in Divine Shield hold him from there**, or from Berserk with no cast running or due within 5 s
+(`AlgalonBerserk.cpp`). `ShouldBeSuppressed` exempts whoever is taunting, so he swings at an immune paladin for as long
+as its taunt lasts: 3, 1.95, 1.27, 0.82 s, then none, as diminishing returns reset 15 s after the last one ends. So the
+swap tanks' taunts are held from 18 s before (`algalon.tankrole` `held`, and no human tank is called to taunt) while a
+paladin, a human too, can hold.
+
+- **Turn** (`algalon.berserkhold`): a bot paladin not taunting him, unphased, its shield up or castable, with Hand of
+  Reckoning for him or Righteous Defense for his victim in reach; first one Phase Punch will miss, then one
+  shielded, his victim, Hand of Reckoning, the nearest. It shields 2.25 s before he is free (the hit unphases it 1 s
+  after, a global is 1.5 s), stands by for the last 1.5 s, the tick breaking its casts, and taunts 0.25 s before,
+  [without `CanCastSpell`](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all). No shield goes up while he
+  is immune to taunts.
+- **Phase Punch pierces Divine Shield** (`NO_IMMUNITIES`, 52-96 k under Berserk) 15.5 s after the last one, 2.9-3.5 s
+  after he moves: the first taunt ends before it. Out of his melee reach it is spent on nobody, so a paladin he would
+  have reached waits from 0.75 s before to 0.3 s after it, one he is still running to doesn't.
+- **Kept for it:** Divine Shield all fight (a `Block`, and no explosion button); Avenging Wrath from 30 s before (its
+  marker bars the shield 30 s); from Berserk on what puts up Forbearance, Divine Protection and a self Lay on Hands, as
+  a tank cutter or explosion button too. Of the paladins of 37 pulls (windows 91-92), 12 pressed Avenging Wrath and 8
+  one of the other two in those times.
+- **A human paladin** is never pressed; with no bot's turn to come he is called once (`algalon.call` `berserk`).
 
 ## Cosmic Smash
 
@@ -761,15 +780,15 @@ him unchanged, so he and a healer can both cover one window. A human Big Bang so
 4 s left, a second before a bot presses, for reaction time.
 
 **Cooldowns** (`AlgalonCooldownReserveMultiplier`): Dispersion is held whenever casting it now leaves it
-cooling down at the next soak. With a disperser latched nothing else is held, except Divine Shield for swap
-tanks (he leaves a bubbled paladin). The holder's own buttons, self Lay on Hands included, and every external on
+cooling down at the next soak. With a disperser latched nothing else is held.
+The holder's own buttons, self Lay on Hands included, and every external on
 him are the node's: the class nodes would stack a second on the same dip. Pain Suppression, Guardian Spirit,
 Hand of Sacrifice and Lay on Hands on party pass only onto the other swap tank. Without one the soak buttons
 are held by their own cooldown, not a window: Divine Protection, Shield Wall, Pain Suppression and the rest cool down 2-3 min against a 90.5 s cast, and a
-20 s hold saw every one spent on the way. Swap tanks then never cast Divine Shield or Lay on Hands (Forbearance
-blocks Divine Protection 2 min), nor Lay on Hands on others; a **lone holder** (the other swap tank dead or
-phased; not its stacks, which linger 45 s after every swap) gets its own and the externals back outside the
-cast, never Divine Shield: dying first, it soaks nothing. The encounter's own actions cast directly and pass.
+20 s hold saw every one spent on the way. Swap tanks then never cast Lay on Hands (Forbearance blocks Divine
+Protection 2 min), on others neither; a **lone holder** (the other swap tank dead or phased; not its stacks, which
+linger 45 s after every swap) gets its own and the externals back outside the cast: dying first, it soaks nothing.
+The encounter's own actions cast directly and pass.
 
 **Explosion cover** (`ACTION_EMERGENCY + 1`): with a star forecast to die within 3.5 s (the slope runs ~1 s late
 on a paced kill, and a 2 s lead opened 1 s before one; both covers last 6 s), or at ≤ 5% (a chewed one went from
@@ -831,7 +850,7 @@ health for a second star that went off once most were phased), each covered only
 ends, casts the cheapest that leaves it alive, once per
 star and none while one runs: Shadow Ward, Anti-Magic Shell (by id 48707: [the name misses](../../engine/pitfalls.md#names-fail-silently-at-runtime)), Barkskin,
 Shamanistic Rage, Cloak of Shadows (a 90% resist, not a cut), Icebound Fortitude, Dispersion (never the
-disperser's, nor one not back for the next soak), Divine Protection, Ice Block, Divine Shield. The immunities
+disperser's, nor one not back for the next soak), Divine Protection, Ice Block. The immunities
 held 20 s before the cast left four dying 0.4-0.9 s before it with one ready. With none that saves it, a healthstone (not on the move: it stops the bot),
 else a healing potion unless it drank any potion this fight, the pull's Potion of Speed included (a
 [lockout no cooldown shows](../../engine/pitfalls.md#things-the-bot-cannot-see): picked, it broke casts for
@@ -861,8 +880,9 @@ one, and each press is 5 s without attacks (39 in 8 pulls, 20 on star team hunte
 ## Node order
 
 A survival ranking (a missed Big Bang is 76-112 k or a reset, a meteor lands ~4.8 s after its marker, a bot
-inside a hole when its phase ends is phased again): the Big Bang soak, external and hide lead
-(`ACTION_EMERGENCY + 9` to `+7`), then the meteor dodge, the soaker prep and the exit. The soaker rescue sits
+inside a hole when its phase ends is phased again): the Berserk hold (`ACTION_EMERGENCY + 10`, outside every cast),
+the Big Bang soak, external and hide lead (`+9` to `+7`), then the meteor dodge, the soaker prep and the exit.
+The soaker rescue sits
 below the exit, or a healer still inside the field when the phase drops is phased again; the tank cutters
 (`+2`) are instants below all of those, so the cast follows on the next tick. The shadow aura, one global a
 pull, sits at `ACTION_MEDIUM_HEAL + 2`, above the party heal bands, which would starve it until the first star.
@@ -875,6 +895,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Raid-wide, written by the instance tick:** `algalon.phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2,
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
   `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.lightjudge`,
+  `algalon.berserkhold` (whose turn it is, 0 while nobody's),
   `algalon.urgent`, `algalon.holes`, `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and
   `algalon.cofinisher` (0 while none),
   `algalon.pairstar` and `algalon.healerfirst` (the star opening the healer-first window)
@@ -894,7 +915,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
   nothing threatens, or two waves dodged the same way read as one), `algalon.defensive` (the pick, on change
   only).
-- **Computed in the tick:** `algalon.tankrole` (`hold`/`yield`/`take`/`call`/`out`/`none`) per pair bot,
+- **Computed in the tick:** `algalon.tankrole` (`hold`/`yield`/`take`/`held`/`call`/`out`/`none`) per pair bot,
   and `algalon.starwindow`
   (`urgent`/`under`/`bigbang`/`smash`/`prebang`/`recovery`/`smashrecovery`/`drainwait`/`spacing`/`gap`/
   `deadline`/`pair`/`leftover`/`raidhp`/`near`/`open`/`none`; `smash`, `prebang`, `recovery`, `smashrecovery`
@@ -926,8 +947,9 @@ run); `algalon.speed` (the class speed spell on a late run); `algalon.hidebreak`
 whose cast the tick broke, once per cast); `algalon.personalbreak` (the spell id, on a bot whose cast the tick
 broke for a personal button, once per star); `algalon.handover` (`nodef` on a holder
 handing him over for want of a defensive); `algalon.pull` (`inreach=N victim=GUID`) at the tick the
-intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`) per raid warning, sent only when a human
-is in the raid. Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
+intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`/`berserk`) per raid warning, sent only when a human
+is in the raid; `algalon.berserktaunt` (`<spell name> <ms granted>` on the holding paladin, 0 a miss).
+Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
 the 40 units nearest its anchor and on 25-man drops some markers.
 
 Slots and the swap pair are latched before any trace opens, so the tick restates them into each new
@@ -1015,8 +1037,11 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--rebirth`, per druid off the tanks: its Rebirth, and before it the time with a raid member dead, with a corpse
   in its reach and on the `rebirth` spot.
 - `--berserk`: his health and the damage dealers up at Berserk, at the cast after it and as he moves again; the
-  lowest after, what was short of the yield and the seconds of the raid's earlier pace that takes; the paladins up
-  with Divine Shield ready and no Forbearance as he moves again; the taunts.
+  lowest after, what was short of the yield and the seconds of the raid's earlier pace that takes; the paladins who can
+  hold him as he moves again and what locks the others' shield; each Divine Shield hold (who, when, the taunt and the
+  ms granted, how long he was on it and when in its reach, Quantum Strikes and Phase Punch on it, its death, others
+  dead in it and up to the next hold); the taunts from 18 s before he moves. Verdicts: a bot taunting him in those 18 s
+  before the first hold, and no hold, each with a paladin ready.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys

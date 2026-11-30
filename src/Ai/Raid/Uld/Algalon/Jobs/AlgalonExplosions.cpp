@@ -16,6 +16,7 @@
 
 #include "Action.h"
 #include "AiObjectContext.h"
+#include "AlgalonBerserk.h"
 #include "AlgalonHide.h"
 #include "AlgalonStars.h"
 #include "AlgalonUnder.h"
@@ -205,7 +206,6 @@ PersonalButton const PERSONAL_BUTTONS[] = {
     {"dispersion", 0, 0.1f, 0},
     {"divine protection", 0, 0.5f, 0},
     {"ice block", 0, 0.0f, 0, true},
-    {"divine shield", 0, 0.0f, 0, true},
 };
 
 uint32 PersonalButtonId(Player* bot, PersonalButton const& button)
@@ -502,6 +502,9 @@ AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI)
         if (!std::strcmp(button.spell, "dispersion") &&
             (state->disperser.Get() == bot->GetGUID() || untilHit == 0 ||
              SpellCooldownMs(bot, spellId) > untilHit - ULDUAR_ALGALON_SOAK_DISPERSION_MS))
+            continue;
+
+        if (!std::strcmp(button.spell, "divine protection") && AlgalonKeepsFromForbearance(bot))
             continue;
 
         if (left < health)

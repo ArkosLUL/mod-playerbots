@@ -85,6 +85,7 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> shadowAuraPaladin{"algalon.shadowaura"};
     RaidObs::ObsValue<ObjectGuid> fireTotemShaman{"algalon.firetotem"};
     RaidObs::ObsValue<ObjectGuid> lightJudge{"algalon.lightjudge"};
+    RaidObs::ObsValue<ObjectGuid> berserkHold{"algalon.berserkhold"};
     RaidObs::ObsValue<bool> urgent{"algalon.urgent"};
     RaidObs::ObsValue<uint32> holeCount{"algalon.holes"};
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
@@ -113,8 +114,13 @@ struct AlgalonEncounterState
     uint32 bigBangCount = 0;
     bool bigBangCasting = false;
     uint32 lastBigBangEndMs = 0;
+    uint32 bigBangHitMs = 0;
     ObjectGuid lastSoaker;
     uint32 handoverNoted = 0;
+    bool berserk = false;
+    bool tauntsHeld = false;
+    uint32 lastPunchMs = 0;
+    std::unordered_set<ObjectGuid> berserkCalled;
     std::unordered_map<ObjectGuid, uint8> hidersOut;
     uint32 tankCutClaimMs = 0;
     uint32 layOnHandsClaimMs = 0;

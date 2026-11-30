@@ -5,18 +5,18 @@ Reader `tools/botobs/bosses/algalon.py` (`--verdict` first, then `--deaths`, `--
 `--healerblast`, `--topoff`, `--raidheal`, `--afterhit`, `--rebirth`, `--smash`, `--defensives`, `--phasing`,
 `--berserk`), tests in `tools/botobs/tests/test_algalon.py`.
 `--verdict` takes ~90 s a pull, `--stars` ~30 s, `--bigbang`, `--smash` and `--collateral` ~15 s, the rest ~2 s: run
-them per pull in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the
-swap tank deaths after it, and phase 1 split by healers alive; `--healerblast` the phase 1 explosions on healers
-under the line with the healer-first window's lead, the windows and healing on healers inside and outside them,
-healer explosion deaths by what sent the star off and the first healer death's cause; `--topoff` the raid under the
-line at a window's open and at the hit by star, and what the raid healers healed in the windows; `--pairhole` each
-cast's pair stars, one alive at its cast with the star windows it waited through, and Big Bang 2's leftovers with
-the deaths of other causes in the 5 s after each; `--defensives` the FAILED personal node stretches with the potion
-drunk before; `--phasing` the hiders Big Bang's 64445 strip missed; `--berserk` (2 s) what was short of the yield
-after Berserk and the paladins who could have shielded; `--raidheal` P1's healing by spell, the judgements and the
-raid's health before each cast; `--afterhit` the explosions just after a hit, their cover and presses; `--rebirth` how
-long a corpse waited for each druid. Swap tank deaths a minute by healers alive mix fight time (late P1 is deadlier):
-compare them per P1 stretch. Rounds 1-44: `history/algalon.md`.
+them per pull in parallel. `--tankheal` lists phase 1's tank healer slot stretches, the first healer death with the swap
+tank deaths after it, and phase 1 split by healers alive; `--healerblast` the phase 1 explosions on healers under the
+line with the healer-first window's lead, the windows and healing on healers inside and outside them, healer explosion
+deaths by what sent the star off and the first healer death's cause; `--topoff` the raid under the line at a window's
+open and at the hit by star, and what the raid healers healed in the windows; `--pairhole` each cast's pair stars, one
+alive at its cast with the star windows it waited through, and Big Bang 2's leftovers with the deaths of other causes in
+the 5 s after each; `--defensives` the FAILED personal node stretches with the potion drunk before; `--phasing` the
+hiders Big Bang's 64445 strip missed; `--berserk` (2 s) what was short of the yield after Berserk, the paladins who
+could hold him with what locks the others' shield, and each hold; `--raidheal` P1's healing by spell, the judgements and
+the raid's health before each cast; `--afterhit` the explosions just after a hit, their cover and presses; `--rebirth`
+how long a corpse waited for each druid. Swap tank deaths a minute by healers alive mix fight time (late P1 is
+deadlier): compare them per P1 stretch. Rounds 1-45: `history/algalon.md`.
 
 ## State
 
@@ -61,7 +61,7 @@ Barrage 166, on tank 151, Smash 55, Big Bang 28, DoT 28, Dark Matter 18, other 6
 
 1. Big Bang 2's cast and the 12 s after: 3+ dead in 23 of 126 pulls (A 5, B 6, C 12), 20 of them wipes: under-stars
    above their band (w90-92 24 of 185 pulls at Big Bang 2). Stuck (r20, r26), Q9 spent: Q17. The damage side is r45's.
-2. Berserk: 25 wipes (A 7, B 10, C 8); 7 within 2.1% of the yield. Stuck (r17, r21, r22): Q16.
+2. Berserk: 25 wipes (A 7, B 10, C 8); 7 within 2.1% of the yield. Stuck (r17, r21, r22), Q16 (a) built r46.
 3. Paced kills on a raid under the line: chewed 102, `deadline` 69, drained 67, `pair` 17 dead. Stuck (Q8, Q15 spent).
 4. Barrage (166). No bug found (r40).
 5. Swap tank deaths (151), mostly melee bursts.
@@ -72,23 +72,22 @@ Barrage 166, on tank 151, Smash 55, Big Bang 28, DoT 28, Dark Matter 18, other 6
 Leads, not picked:
 
 - Paced kills dropped and reopened: 117 in w91-92's Big Bang 2 approaches, ~60 of 0.5 s or less in 8 pulls (the no-clear
-  fallback opens a `deadline` the keep test drops next tick); few dead.
-- A star wandering under 7 yd of a hunter finisher stops its shots (w91 uld6, 3.8 s).
-- Battle-rezzed bots lack raid buffs. Raid healer mana at P1 + 240 s: holy priests 3%, resto shamans 24% (w88).
-- Big Bang 2 is overbooked: leftover, pair star and two under-stars need ~60 s of the five's 44; a warlock without
-  DoTs does half a hunter's damage on stars.
+  fallback opens a `deadline` the keep test drops next tick), few dead.
+- A star under 7 yd of a hunter finisher stops its shots.
+- Battle-rezzed bots lack raid buffs. Holy priests have 3% mana at P1 + 240 s (w88).
+- Big Bang 2 is overbooked: leftover, pair star and two under-stars need ~60 s of the five's 44.
 - Shared `UsePotionAction::isPossible` misses the potion lockout (pitfalls), for every boss.
-- Older: history r27-33, r38, r40, r44.
+- Older: r27-33, r38, r40, r44.
 
 **Fixes in place** (round: fix — verdict):
 
 - r1: a dropped star keeps its slope 4 s; a kill colliding with another death drops — held.
-- r2: no due kill within 16 s of a hit with anyone under the line (`recovery`) — held.
-- r3: a kill carried across the hit drops while the raid is drained — held, rare.
+- r2: no due kill within 16 s of a hit with anyone under (`recovery`) — held.
+- r3: a kill carried across the hit drops on a drained raid — held, rare.
 - r4: constellations up to 7.5 yd count as low; a floor-moved kite spot refuses its hole — held.
 - r5: Q4 (a)'s two holes kept out of the kite — held.
 - r6: no meteor wait for a star dying in the cast; a released one draining into it stretches the hide — held.
-- r7: no kill 5-10 s after an impact with anyone under (`smashrecovery`); tank druids in bear — held.
+- r7: no kill 5-10 s after an impact with anyone under (`smashrecovery`) — held.
 - r8: the ranged team holds 12-28 yd off its star (`starhold`) — held.
 - r9: casts on a left under-star are cut; the target guard judges the spell's target — held.
 - r10: Revenge and pets' area and chain autocasts held near stars — held.
@@ -109,8 +108,7 @@ Leads, not picked:
 - r27: Big Bang n's plan starts on cycle n − 1's mean bulk span speed (`algalon.bulkspeed`) — held; overshoots.
 - r28: Q9's second finisher (`algalon.cofinisher`) — held (above band 40% → 19%), no death gain.
 - r29: with a star under, chased bots hide last (walk + 2 s before its death); reachable kite holes only — held.
-- r30: Q10's own hole per chased bot (`algalon.ownhole`) — held (sharing 19 → 10), no death gain.
-- r31: a hole two chased bots share goes to neither until one takes another — held (`noshelter` 9 → 0).
+- r30, r31: Q10's own hole per chased bot (`algalon.ownhole`), a shared one to neither — held, no death gain.
 - r32: a held constellation crossing a raid hole to the handler goes to a `line` spot first — held (7 → 2).
 - r33: a hider's meteor dodge drops a stale hide walk reaching an impact — held (BB2 cast Smash deaths 15 → 0).
 - r34: the personal node presses through a channel; the tick breaks a cast for a due pick — partly held.
@@ -126,18 +124,20 @@ Leads, not picked:
 - r44: an opened `leftover` is never dropped for a meteor — held (opened twice 6 of 57 → 1 of 65).
 - r45: Judgement of Light, no early hide for a star above its band, cover and presses in the void, Fire Nova held, the
   last one out soaks, the rebirth walk — not yet judged.
+- r46: Q16 (a) (`algalon.berserkhold`) — not yet judged.
 
 **Tried and rejected:**
 
 - A "finish stars under 15%" bypass of the 8 s gap: two explosions 3.2 s apart, 12 dead.
-- Wands on under-stars: slow, a damage dealer off him.
-- DoTs on stars: ticked past the team, 6 of 7 under-stars `early`.
-- Opening the second wave-3 leftover inside the gap: lands 8-11 s after the first, worse (r8).
-- Lengthening the meteor blackout: moves every due and serial deadline (r3, r9).
+- Wands on under-stars: slow.
+- DoTs on stars: 6 of 7 under-stars `early`.
+- The second wave-3 leftover inside the gap: lands 8-11 s after the first (r8).
+- A longer meteor blackout (r3, r9).
 - Hiding before the cast for a star dying in its first seconds: the tanks hold him until the cast (r10).
 - Capping the hand-off at what the finisher alone does by cast − 3 s (r17): 2 wipes (w50), backed out r18.
 - Opening the under window later than hit − 4 (r20, not built): the stars die no later; it only narrows the band.
-- Dropping every hide walk on a role change (r33, not built): phased eight waiting melee early.
+- A Divine Shield hold in his reach at the Phase Punch 3 s after he moves: it pierces (r46, not built).
+- Dropping every hide walk on a role change (r33, not built): eight melee phased early.
 
 **User answers in force:**
 
@@ -155,8 +155,7 @@ Leads, not picked:
 - Q10 (2026-11-28): in the cast a chased bot takes the nearest hole no other hider is bound for if it can be in it
   1.5 s before the hit, else waits last at the raid's hole (r30, r31).
 - Q11 (2026-11-29): 25-man P1 with 3 healers alive keeps 2 tank healers (1 on the raid), with 2 alive 1; 10-man
-  unchanged (r35).
-- Q12 (unanswered): Q11 kept, as recommended.
+  unchanged (r35); Q12 unanswered, kept.
 - Q13 (2026-11-29, yes; built r39): in phase 1, from 6 s before a forecast star death outside a Big Bang hide,
   healers heal a healer under the explosion line (21.5 k at 25, 16.9 k at 10) before anyone but a swap tank
   under the critical line, and the off swap tank taunts constellations off healers then too; 10 and 25.
@@ -164,76 +163,55 @@ Leads, not picked:
   fits at cast -11..-3.
 - Q15 (a) (2026-11-30, yes; built r43): in the 6 s before a paced star explosion outside a Big Bang hide, healers
   not on the tanks heal anyone under the explosion line, healers first, then lowest health; 10 and 25.
+- Q16 (a) (2026-11-30, yes; built r46): from Big Bang 4's end (Berserk with no cast running) the ready bot paladins take
+  turns, Divine Shield then a taunt; the tanks' taunts held 15 s before, the shield kept all fight; 10 and 25.
 
-**Open questions:** Q16 (round 44, history), Q17 (round 45).
+**Open questions:** Q17 (round 45, history).
 
-## Round 45 (2026-11-30, windows 91 (59007f607, r43) and 92 (4680e14ab, r43 + r44); asks Q17)
+## Round 46 (2026-11-30, baseline window 92 (4680e14ab, r43 + r44); builds Q16 (a))
 
-**Data.** The four reports' 126 pulls (60 and 66) against window 90 (59): per pull the reader's deaths, stars,
-`--topoff`, `--pairhole`, `--handoffs`, `--berserk`, explosions and covers, hide leads, star team and finishers by
-member, healing by spell, judgements, Rebirths, dropped kills; timelines of six late finishes and the Ascend wipe.
+**Data.** `window92-algalon-25n-job2.md` and `-job6.md` (66 pulls): `--berserk` on all; raw taunts, swings, Phase
+Punches, phases, Divine Shields, Forbearance and Avenging Wrath on the 37 pulls of windows 91 and 92 that saw him move
+after Big Bang 4. Round 45 isn't pulled: not judged, not changed. Q17 waits.
 
-**Stop rules.** Not polished: kills A 30, B 28, C 22 of 42 (w92 13, 15, 11 of 22). The stuck families stand; this
-round changes what an after-hit star does to the raid, never when it dies.
+**Stop rules.** Not polished (kills A 13, B 15, C 11 of 22). Berserk's stuck rule is waived by Q16's answer.
 
-**Verdict on round 43 (`--topoff`, w90 → w91-92): partly held.** Kills the bots chose (`deadline`, `urgent`, `pair`,
-`open`): under the line 5.0 → 2.7 at the hit became 4.6 → 2.1, dead each 0.43 → 0.27 (A 0.47 → 0.31, B 0.26 → 0.21,
-C 0.58 → 0.29). Healing under the line in the windows 4.1 → 4.3 k/s (aim well over 4.4), picks `raid` 30% (aim 40%).
-Chewed (0.96 → 1.17 each) and drained (1.7 → 3.9) untouched. Not separable: how much of the fall is the lower open.
+**Baseline.** 27 wipes in window 92: 12 over before he moved after Berserk, 15 after. 4 of the 15 ended within 2.0% of
+the yield: uld3 C 1.35 and uld25 A 2.00 with one paladin able to shield each (a ret), uld21 C 0.52 (its last paladin, a
+tank, had Lay on Hands on itself 1.5 s after Berserk: Forbearance) and uld13 A 0.42 (all three dead). Round 44's count
+of ready paladins was too high: `--berserk` missed Avenging Wrath's marker (61987), which bars Divine Shield 30 s. In
+the 37 pulls 12 paladins had pressed it too late, 8 a Divine Protection or self Lay on Hands after Berserk, 8 had spent
+the shield in the fight. So the hold is worth 2-3 of window 92's wipes, not 13: 7 s at the 0.26-0.30 %/s these raids
+still do is 2.0%, one paladin's Hand of Reckoning and Righteous Defense (5 s) 1.4%.
 
-**Verdict on round 44 (leftovers, w91 → w92): held.** Opened more than once 6 of 57 → 1 of 65 (handler 8.7 yd off),
-none dropped for a meteor; inside the last 14 s 5 → 6, mostly second leftovers. Dead each 0.54 → 0.46 (w90
-0.29; A 0.60, B 0.18, C 0.61): noise between builds, its part can't be told.
+**What the traces and the core say.**
+- His first swing as he moves again goes at the victim he had at the cast (no `UpdateVictim` in `PHASE_BIG_BANG`), so a
+  shielded paladin who is that victim goes first and saves it.
+- Everyone is unphased 1.0-1.2 s after the hit; a shield fits in the 1.8 s left, the global included.
+- **Phase Punch pierces Divine Shield** (64412 `NO_IMMUNITIES`): 52-96 k under Berserk, due 15.5 s after the last, which
+  was 2.9-3.5 s after he moved in the 20 of 37 pulls it landed; with its victim out of his reach it is spent. A taunt
+  0.25 s early ends before it; the second paladin is one he is still running to, else it waits the punch out.
+- Diminishing returns reset 15 s after the last taunt *ends* (3 s long), so "15 s before" is 18 s here. Windows 91-92:
+  6 tank taunts in those seconds before Berserk, 56 from Berserk to the cast, 78 from 2.5 s before he moved to 5 s after.
 
-**What separates them.** P1 is as fast in all three (299-304 s), star team and finisher speeds match (five +3.4 to
-+3.5 %/s), explosions on 10+ are covered more in C (65%) than A (48%) or B (42%): no Aura Mastery isn't it.
-- **C has no holy paladin, so no Judgement of Light.** Its three paladins all judge Wisdom (`--raidheal`); with one,
-  Light heals 1.34-1.41 k/s on the raid (11%) and 0.4 k/s on the pair. C's raid reaches Big Bang 2's cast at 20.6 k a
-  bot (A 21.7, B 22.4) with 9.4 under the line (7.8, 6.4), 18.6 k 25 s before it (20.2, 20.0).
-- So the same event kills more: 3+ dead from Big Bang 2's cast to 12 s past it in 12 of 42 pulls (10 wipes; A 5 and 4,
-  B 6 and 6). An above-band star is about as common (w90-92 A 8, B 5, C 11 pulls), but the raid stood at 12.5 k at the
-  strip (A 16.8, B 18.9) and it killed 9.6 a time (3.6, 4.5).
-- **B has one druid to battle rez** (balance), parked on a slot 38 yd from the corpse: it cast Rebirth in 21 of 43
-  pulls with a death (A 1.76 a pull from three, C 1.56), else the corpse lay 95 s, 27 s in reach. One or two deaths cost
-  B 113 dealer-seconds (A 23, C 3): at 3-4 deaths P1 takes 311 s against 300 and 297, kills 4 of 9 against 12 of 12 and
-  13 of 16. 10 of its 14 wipes are Berserk's.
+**Change.** New `Jobs/AlgalonBerserk.{h,cpp}`: `BerserkTurn` (whose turn, each paladin asks; `algalon.berserkhold`),
+node `algalon berserk hold` (`ACTION_EMERGENCY + 10`: shield 2.25 s before he is free, stand by, taunt 0.25 s before),
+`TrackBerserk` in the tick (Berserk, the last Phase Punch, taunts held, the holder's casts broken, the human call).
+`AlgalonTakeBossAction` and the human tank call hold taunts; `Block`s on Divine Shield all fight, Avenging Wrath from 30
+s before, Divine Protection and self Lay on Hands from Berserk (the tank cutter too; earlier they still save a paladin
+at critical health: 3 in the 37 pulls pressed one under 2 min before); `AlgalonExplosions.cpp` and the cooldown reserve
+lose Divine Shield. 10 and 25, any phase; a human paladin is called once when no bot's turn is left, nothing else reads
+players. Reader: `--berserk` gets each hold (who, when, the ms granted, how long on it, when in its reach, Quantum
+Strikes, Phase Punch, deaths in it and to the next) and what locks each other paladin; two verdicts; a Divine Shield
+reads `held` at an explosion death (tests `Berserk`). Docs: `algalon.md` (Berserk, cooldowns, node order, trace). No
+shared code.
 
-**Picked: an explosion in the seconds after a hit on a drained raid** (6 of C's 12 wipes broken before Berserk, 2 of
-A's 5, 3 of B's 4). Bugs, each on its own:
-1. C's missing Light (above).
-2. `CastStarDeathMs` counted an under-star above its band, which can't die in the cast, so every margin grew 3 s: hiders
-   in 5.0 s before the hit (2.0 with no star), 20 of 546 casts, w90-92.
-3. Cover and personals read only the unphased: all 8 stars at hit + 1.1..1.6 s landed uncovered (65 dead, 7 with a
-   cover ready, 13 of the dead a button), the 6 later ones covered.
-4. Fire Nova's own spell reads positive, so `AlgalonSplashHoldMultiplier` never held it: 2.3 hits a pull on stars.
-5. C uld27 (`603_294`): an under-star killed the soaker 2.6 s into Big Bang 3's cast with both swap tanks in:
-   `KeepBigBangSoaker` had nobody else, Ascend on 21 alive at 24%.
-Independent: B's Rebirth.
+**Next window should show** (`--berserk`). In every pull where he moves again with a paladin able: a hold within 0.3 s
+of it, the first on it 2.7-3.0 s with nobody else dead in it, 5 s held with one paladin, 6.5-7 s with two or more (w92
+0), at most one killed by Phase Punch and none at the second hold; no tank taunt in the 18 s before. Avenging Wrath, or
+Divine Protection or Lay on Hands pressed after Berserk, as a lock on none (12 and 8 in the 37 pulls); Divine Shield
+spent before on none (8). Wipes within 2.0% with a paladin ready: 0 (w92 2). Watch: a hold missed (`granted` 0), a
+paladin dying in P1 with its shield kept (explosion deaths of paladins), a loose Algalon in P1 + 354.5..360 nobody
+taunts, the raid's pace in the hold.
 
-**Change.** `AlgalonBuffs.cpp` `ElectLightJudge` (`algalon.lightjudge`, node, `Block` on Wisdom; none with a bot holy
-paladin or another's Light); `AlgalonUnder.cpp` `CastStarDeathMs`, `UnderHideExtraMs`; `AlgalonExplosions.cpp`
-`DiesAfterStrip`, `StarCatches`, `CatchingStar`; `AlgalonMultipliers.cpp` (named splash before the positive test);
-`AlgalonBigBang.cpp` `LastOneOut`; `AlgalonPositions.cpp` `RebirthSpot` (`algalon.spot=rebirth`). 10 and 25 alike; a
-human's Light or soak counts, nothing else reads players. Reader: `--raidheal`, `--afterhit`, `--rebirth` (test
-`RaidHealing`), `thin_covers` counts the void. No shared code.
-
-**Next window should show.** `--raidheal`, C: a judge all P1, Light ~1.3 k/s, at Big Bang 2's cast 21.5 k and about 7
-under. `--afterhit`: stars at + 1.0-1.6 s covered, presses before them, dead under 4 each (8.1); hiders in 2-3 s where
-no star died in the cast. `--rebirth`, B: cast in 80% of pulls with a death, waits under 30 s; B's P1 at 3-4 deaths near
-300 s. Fire Nova hits on stars 0; no Ascend before Berserk. Watch: rebirth walks dying to meteors, C's healer mana,
-strays at casts with no star dying in them.
-
-**Q17 (waives the stuck rule on Big Bang 2's under-stars once more).** At Big Bang 2 the star team leaves one or two
-stars to die inside the cast, while the raid hides. In 17 of 185 pulls (w90-92) the last one was 0.1-9.5% of its health
-too high as the cast began and blew up 1-4 s after everyone was back: 13 of those pulls wiped (A 3, B 4, C 6), 96 dead.
-One or two ranged finish it, picked by the size of their hits; in 9 of the 17 one of them stood out of range, in 15
-another star team member in range stood idle. May more of them help?
-- (a) In the cast's last 15 s the finish takes as many star team members as its rest needs (about 1% a second each),
-  those in range first. Bigger hits come in, so a star may now and then go a second early.
-- (b) (a), and the soaking priest keeps shooting it for the cast's first 3 s (in range and little enough over in 5 of
-  the 17).
-- (c) No.
-
-Recommended (a).
-
-**Not picked.** The window flaps (lead), Barrage, melee bursts.
+**Not picked.** Big Bang 2's after-hit stars (Q17), Barrage, melee bursts.

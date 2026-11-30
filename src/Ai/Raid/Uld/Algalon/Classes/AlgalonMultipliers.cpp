@@ -157,14 +157,13 @@ float AlgalonCooldownReserveMultiplier::GetValue(Action* action)
     auto cached = reserves.find(action);
     if (cached == reserves.end())
     {
-        static std::set<std::string> const always = {"divine shield", "lay on hands", "lay on hands on party"};
+        static std::set<std::string> const always = {"lay on hands", "lay on hands on party"};
         static std::set<std::string> const anyone = {"dispersion", "pain suppression", "guardian spirit on party",
                                                      "hand of sacrifice on party", "lay on hands on party"};
         static std::set<std::string> const externals = {"pain suppression", "guardian spirit on party",
                                                         "hand of sacrifice on party", "lay on hands on party"};
         std::string const& name = action->getName();
         Reserve reserve;
-        reserve.bubble = name == "divine shield";
         reserve.dispersion = name == "dispersion";
         reserve.alwaysForSwapTanks = always.count(name) > 0;
         reserve.swapTanksOnly = !anyone.count(name) && (reserve.alwaysForSwapTanks || IsHeldTankDefensive(name));
@@ -194,9 +193,6 @@ float AlgalonCooldownReserveMultiplier::GetValue(Action* action)
 
     if (AlgalonDispersionSoak(bot))
     {
-        if (reserve.bubble)
-            return 0.0f;
-
         Player* holder = GetAlgalonBossTank(botAI);
         if (reserve.holderOwn)
             return bot == holder ? 0.0f : 1.0f;
