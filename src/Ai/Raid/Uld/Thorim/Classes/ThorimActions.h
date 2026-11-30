@@ -82,6 +82,16 @@ public:
     bool Execute(Event event) override;
 };
 
+class ThorimInnervateAction : public Action
+{
+public:
+    static constexpr char const* Name = "thorim innervate action";
+
+    ThorimInnervateAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class ThorimTankPickupAction : public ThorimTakeBossAction
 {
 public:

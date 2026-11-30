@@ -60,6 +60,8 @@ bool ThorimStrikeMissedSince(ThorimEncounterState const& state, uint32 sinceMs)
 
 namespace
 {
+constexpr uint32 SPELL_INNERVATE = 29166;
+
 bool ThorimStrikeDueWithin(ThorimEncounterState const& state, uint32& untilMs)
 {
     int32 ahead = 0;
@@ -86,6 +88,14 @@ char const* ThorimMagicDispel(Player* bot)
         default:
             return nullptr;
     }
+}
+
+bool SparesInnervate(Player* bot) { return bot->getClass() == CLASS_DRUID && PlayerbotAI::IsRangedDps(bot); }
+
+bool TakesInnervate(Player* member, uint32 instanceId)
+{
+    return MemberCounts(member, instanceId) && PlayerbotAI::IsHeal(member) && member->GetMaxPower(POWER_MANA) &&
+           (!member->HasSpell(SPELL_INNERVATE) || member->HasSpellCooldown(SPELL_INNERVATE));
 }
 
 bool ThorimSifSlowed(Player* member)
@@ -247,4 +257,51 @@ bool CastThorimSlowDispel(PlayerbotAI* botAI, Player* walker, char const* spell)
     ThorimNoteSlowDispel(botAI->GetBot(), walker);
     return true;
 }
+
+bool ThorimInnervateSaved(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = SparesInnervate(bot) && ThorimPhase2Active(botAI) ? bot->GetGroup() : nullptr;
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        if (TakesInnervate(ref->GetSource(), bot->GetInstanceId()))
+            return true;
+
+    return false;
+}
+
+Player* ThorimInnervateTarget(PlayerbotAI* botAI, Player* bot)
+{
+    Group* group = bot && bot->IsAlive() && SparesInnervate(bot) && bot->HasSpell(SPELL_INNERVATE) &&
+                           !bot->HasSpellCooldown(SPELL_INNERVATE) && ThorimPhase2Active(botAI)
+                       ? bot->GetGroup()
+                       : nullptr;
+    SpellInfo const* info = group ? sSpellMgr->GetSpellInfo(SPELL_INNERVATE) : nullptr;
+    if (!info)
+        return nullptr;
+
+    float const range = info->GetMaxRange(true, bot);
+    Player* driest = nullptr;
+    float lowest = ULDUAR_THORIM_INNERVATE_MANA_PCT;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!TakesInnervate(member, bot->GetInstanceId()) || member->HasAura(SPELL_INNERVATE) ||
+            !bot->IsWithinCombatRange(member, range) || !bot->IsWithinLOSInMap(member))
+            continue;
+
+        float const mana = member->GetPowerPct(POWER_MANA);
+        if (mana >= lowest)
+            continue;
+
+        driest = member;
+        lowest = mana;
+    }
+
+    return driest && botAI->CanCastSpell(SPELL_INNERVATE, driest) ? driest : nullptr;
+}
+
+bool CastThorimInnervate(PlayerbotAI* botAI, Player* healer) { return botAI->CastSpell(SPELL_INNERVATE, healer); }
 }

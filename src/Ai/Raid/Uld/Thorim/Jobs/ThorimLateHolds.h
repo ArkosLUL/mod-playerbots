@@ -32,6 +32,7 @@ void ThorimTickLateHolds(ThorimEncounterState& state, PlayerbotAI* botAI);
 
 bool ThorimLateHoldsAhead(PlayerbotAI* botAI);
 bool ThorimLateHoldsNear(PlayerbotAI* botAI);
+bool ThorimLateHoldWrathHeld(PlayerbotAI* botAI);
 bool ThorimOverdrawsExternal(PlayerbotAI* botAI, uint32 spellId);
 std::vector<std::string> ThorimLateHoldCooldownNames();
 std::vector<std::string> ThorimLateHoldExternalNames();

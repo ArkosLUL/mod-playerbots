@@ -198,7 +198,13 @@ void ThorimNoteLateHoldExternal(Player* healer)
 
 void ThorimNoteHandGiven(Player* paladin)
 {
-    if (ThorimEncounterState* state = paladin ? thorimStates.Find(paladin->GetInstanceId()) : nullptr)
+    ThorimEncounterState* state = paladin ? thorimStates.Find(paladin->GetInstanceId()) : nullptr;
+    if (!state)
+        return;
+
+    if (state->handDone == state->holdSerial)
+        state->handAgainDone = state->holdSerial;
+    else
         state->handDone = state->holdSerial;
 }
 
@@ -333,8 +339,11 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.holdExternal = 0;
     state.holdExternalDone = 0;
     state.handCaster = ObjectGuid::Empty;
+    state.handElectedMs = 0;
     state.handReserve = ObjectGuid::Empty;
+    state.handReserveNext = ObjectGuid::Empty;
     state.handDone = 0;
+    state.handAgainDone = 0;
     state.handScanMs = 0;
 }
 }

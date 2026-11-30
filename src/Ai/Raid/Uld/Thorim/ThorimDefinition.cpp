@@ -21,7 +21,9 @@
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHands.h"
+#include "ThorimHealing.h"
 #include "ThorimLateHolds.h"
+#include "ThorimOpening.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
 #include "ThorimState.h"
@@ -154,6 +156,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimDpsPriorityTrigger, ThorimDpsPriorityAction>(ACTION_RAID);
     e.Node<ThorimStrikeHealTrigger, ThorimStrikeHealAction>(ACTION_CRITICAL_HEAL + 12);
     e.Node<ThorimSlowDispelTrigger, ThorimSlowDispelAction>(ACTION_CRITICAL_HEAL + 11);
+    e.Node<ThorimInnervateTrigger, ThorimInnervateAction>(ACTION_HIGH + 9);
 
     e.Node<ThorimFrostAuraTrigger, ThorimFrostAuraAction>(ACTION_RAID);
 
@@ -252,10 +255,13 @@ void DefineThorim(EncounterBuilder& e)
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
     e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
     e.Block("thorim late hold barkskin hold", Role::Tank, ThorimLateHoldsNear, 0, {"barkskin"});
+    e.Block("thorim late hold wrath hold", Role::Tank, ThorimLateHoldWrathHeld, 0, {"avenging wrath"});
     e.Block("thorim late hold external hold", Role::Heal, ThorimLateHoldsAhead, 0, ThorimLateHoldExternalNames());
     e.Block("thorim hand wrath hold", Role::NonTank, ThorimHandReserved, 0, {"avenging wrath"});
     e.Block("thorim hand party hold", Role::Any, ThorimHandPartyHeld, 0, {"hand of sacrifice on party"});
     e.Multiplier<ThorimExternalManaHoldMultiplier>(Family::Spell);
+    e.Block("thorim innervate hold", Role::NonTank, ThorimInnervateSaved, 0, {"innervate"});
+    e.Block("thorim lust hold", Role::Any, ThorimLustHeld, 0, {"bloodlust", "heroism"});
 
     e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)
                    { s.Multiplier<BossNatureAspectHoldMultiplier>(Family::Spell, "thorim"); });

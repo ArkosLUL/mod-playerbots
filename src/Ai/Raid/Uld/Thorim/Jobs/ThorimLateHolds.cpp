@@ -209,7 +209,7 @@ bool ExternalDue(ThorimEncounterState const& state, Player* holder, ThorimHoldEx
 
     return !external.lowOnly &&
            GetMSTimeDiffToNow(state.holdSinceMs) >= ULDUAR_THORIM_LATE_HOLD_EXTERNAL_GRACE_MS &&
-           ThorimHoldBare(state, holder);
+           ThorimHoldBare(state, holder) && !ThorimHandOnHolder(state, holder);
 }
 
 int32 ManaCost(Player* caster, uint32 spellId)
@@ -307,6 +307,12 @@ bool ThorimLateHoldsNear(PlayerbotAI* botAI)
 
     Unit* boss = GetThorim(botAI);
     return boss && boss->GetAuraCount(SPELL_THORIM_LIGHTNING_CHARGE_BUFF) >= ULDUAR_THORIM_LATE_HOLD_FALLBACK_STACKS;
+}
+
+bool ThorimLateHoldWrathHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return bot->getClass() == CLASS_PALADIN && ThorimLateHoldsNear(botAI) && ThorimLateHoldOpenerFor(bot);
 }
 
 bool ThorimOverdrawsExternal(PlayerbotAI* botAI, uint32 spellId)

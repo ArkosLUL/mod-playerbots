@@ -5151,3 +5151,55 @@ no death); boomkins Innervate themselves (B 17, A 11) while B's priests sit at 5
 for 6 s) spent on class triggers; warriors cast Enraged Regeneration 4 times in 24 pulls.
 
 **Questions:** R61 Q1, R60 Q1 with w93's numbers (State). **Shared code touched:** none.
+
+## Round 62 (no new pulls; window 93 jobs 2 and 5 as baseline, build 59d5574f9)
+
+**Data:** the two w93 reports, its 64 hard-mode traces (w90-91 beside them) through `--lateholds` and the new `--hands`, core
+source and Spell.dbc. Scratch `thorim_r62/` (bare holds, readiness, replays, class Hands, swap delay).
+
+**Stop rules:** not polished (A 13, B 6, C 12 of 20+). R61 is merged and not pulled: no verdict.
+
+**Task:** build R61 Q1's answer (option 1). **Bare hold** = a late hold of a bear, DK or warrior with none of the six in
+its opening: w93 63 to the first tank death (A 13, B 18, C 32), holder dead in 38 (A 7, B 14, C 17), at p50 8 s. Class
+triggers put 15 Hands on them, all but one by an unshielded damage dealer, at p50 8% health.
+
+**What the question missed: Avenging Wrath locks the shield.** `spell_pal_immunities` refuses Divine Shield under 61987, the
+30 s marker Avenging Wrath leaves; damage dealers cast their second at +120-140 s, so at +146 s both of B's and C's were
+locked in nearly every pull. Of w93's 60 bare holds over 2.5 s one could shield in 31 (A 7 of 13, B 7 of 17, C 17 of 30),
+but for the marker in 56 (10, 17, 29). Mana never the limit (36%+).
+
+**Rules checked in the core:** the Hand moves 30% (DBC) of what is left after Pain Suppression and the rest, so it
+multiplies with the healer's, for 12 s or until the caster's max health has moved, a shielded caster's share counted and
+absorbed (28.5k damage dealer, 49k tank; broken early in 19 of 60). A second caster's Hand replaces the first. 64205 on the
+target refuses it. The shield's immunity suppresses its wearer on Thorim's list (`ShouldBeSuppressed`), its cast gives a
+buff's threat: it can't pull him. Both are on the GCD, so the Hand lands 1.5 s after the shield.
+
+**Replay** of the 38 deaths with R61's two on the bears (Hand at +2.5 s, 28.5k): alive where they died A 4 of 7, B 12 of 14,
+C 10 of 17, against 0, 7, 8 with R61 alone; at +1 s 6, 11, 12; the waiting tank's at +0.8 s 6, -, 12.
+
+**Fix** (Thorim files only; `Jobs/ThorimHands.*`, doc § Late holds):
+- Every 250 ms elect `thorim.hand`: shielded damage dealer (6 s left), one that can shield and pay both, else a waiting
+  paladin tank at 60%+ (a 3 s spike moves 18k of its 49k) with the strike 12 s+ off, so it is healed before it takes him.
+  Bot paladins that don't heal only; a human's own Hand counts as the one running, a human holder gets it. Nothing under
+  Berserk, on a holder struck under 2 s ago (the swap is coming), under 64205; no shield 2 s before a strike.
+- One at a time: waits for a running Hand; the healers' election skips Hand of Sacrifice while one runs or is on its way
+  (first 5 s), then takes it; `thorim hand party hold` keeps class Hands off meanwhile.
+- `thorim hand wrath hold`: with two tanks up, from 5 stacks, once a tank but a paladin has none ready, one damage dealer
+  (`thorim.handreserve`) keeps Avenging Wrath and the class Hand until he has cast. Costs at most one Avenging Wrath (~0.1%
+  of Thorim) of one paladin. My reading of "casts Divine Shield first": without it B has no shield at +146 s.
+- Row at `ACTION_EMERGENCY + 4`, over the Flash of Light a shielded paladin under 80% casts at 89.
+- Reader: `--hands`; `--lateholds` counts a non-healer's Hand no longer as an external; tests; boss doc.
+10 and 25, both modes, the same code with a real player.
+
+**Next window should show** (`--hands`, to the first tank death; R61 comes in the same window):
+- A Hand on 8 of 10 bare holds (w93 15 of 63), from a shielded damage dealer in most (0), p50 under +3.5 s; waiting tanks'
+  few, in A and C only. Casters dead within 13 s: 2 or fewer. Shields with no Hand: 1 in 10 or fewer.
+- Holder dead in a bare hold with a Hand under 35% (w93 all bare holds 60%); DK's third hold in A included.
+- `thorim.handreserve` in every pull with a bare hold; Avenging Wraths by damage dealers from 5 stacks down from A 19, B 40,
+  C 35 by about one in a pull of B and C; Thorim's health per second to the first tank death not below w93's.
+- Kills as R61's round says; B's over 6 of 20 first.
+
+**Seen, not picked:** gauntlet healers dead; class `protect party member` Hands at under 10%, unshielded, outside bare holds
+(of 64 in w90-93's 185 pulls from +76 s 18 were on a covered holder; 21 of the 64 holders died within 5 s).
+
+**Questions:** none. **Shared code touched:** none.

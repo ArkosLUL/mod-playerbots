@@ -161,8 +161,11 @@ struct ThorimEncounterState
     uint32 holdExternalDone = 0;
 
     RaidObs::ObsValue<ObjectGuid> handCaster{"thorim.hand"};
+    uint32 handElectedMs = 0;
     RaidObs::ObsValue<ObjectGuid> handReserve{"thorim.handreserve"};
+    RaidObs::ObsValue<ObjectGuid> handReserveNext{"thorim.handreserve2"};
     uint32 handDone = 0;
+    uint32 handAgainDone = 0;
     uint32 handScanMs = 0;
 
     RaidObs::ObsValue<bool> sifJoined{"thorim.sifjoined"};

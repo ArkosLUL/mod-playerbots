@@ -32,6 +32,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimInnervateTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim innervate trigger";
+
+    ThorimInnervateTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimTankPickupTrigger : public Trigger
 {
 public:
