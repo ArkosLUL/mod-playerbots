@@ -275,8 +275,9 @@ both his cones (`InSartharionCone`; he does not always settle facing his left ho
 it; one already standing in that box stays. From the home hold that is 20 yd out of the band, against
 about 6 s before the wave reaches X 3240-3250. Nobody walks back through the band: only a healer
 still on the home hold (Y ≤ 537.5) turns south, and one past its middle line (Y < 532) keeps going
-even unassigned or with every spot in a cone. Nothing safe reaches his right hold, so **right waves
-stay split**; he spends a button only on a wave under Gift of Twilight or Twilight Torment
+even unassigned or with every spot in a cone. No spot that reaches his right hold clears both his
+cones by their margin, so **right waves stay split** ([open gap](#known-open-gaps)); he spends a
+button only on a wave under Gift of Twilight or Twilight Torment
 ([below](#only-the-main-tank-ever-touches-sartharion)).
 
 **The holy paladin keeps Beacon of Light on the main tank** (`sartharion beacon`): it copies every
@@ -331,7 +332,13 @@ right for a mob with a tail attack, wrong for one without. `RearFlankAction` is 
 the boss **and** the drakes (`SartharionRearFlankMultiplier`) rather than out-prioritised, because
 the actions replacing it release the tick once the bot is in position. The draw's mirror is the
 fallback: Vesperon is held 2 yd from the east rim, so one side of his tail can clamp back out of the
-arc.
+arc. `set behind` is zeroed on a drake too.
+
+**A rear spot in Flame Breath is given up for the drake's side** (60° or 90° off its tail, outside
+its breath plus 15° a side): Shadron, held at (3229, 540) facing south, puts his rear at (3227, 545),
+40 yd up the cone, where breaths on the main tank killed 41 melee in 128 pulls. `InFlameBreath` tests
+his facing now and the one toward the main tank's left hold, or each right wave would walk melee back
+in for the next breath. With Shadron pushed west of X 3227 no side clears it, and they stay.
 
 Under a live wave the flank and drake-rear points keep X and take the wave-clear Y. His northern flank
 lands around Y 518.7, 5.3 yd off the left line at 524; without this the corridor dodge and these
@@ -460,11 +467,26 @@ attacks only the newest drake, so the tick one is in range is the tick he sets o
 him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
 taunt, skipped once the drake's taunt diminishing return reaches level 3.
 
+**A taunt on a drake already on him, or immune to taunts, is zeroed** (`DrakeTauntWasted`). His class
+node fires for a Lava Blaze he lacks aggro on, and the hold swaps his target back to the drake before
+it casts. Four in five of his taunts on a drake were such, and each spends diminishing return: the
+fifth inside 15 s lands on an immune drake. A warrior off-tank, whose Vigilance resets Taunt, met one
+with 49 of 119 needed taunts and got it back with 9 of them, against 67 of the other 70.
+
+**The second off-tank leaves the drakes to him** while he lives on the platform
+(`LeavesDrakesToOffTank`): his tank target excludes landed drakes and Sartharion, and picking or
+taunting a drake is zeroed, an area taunt reaching one or a Righteous Defense on its victim too. His
+taunts share the diminishing return, and a drake on him walks down the raid line and breathes on
+it (a blood death knight held one 8 s a pull over 21 pulls: 18 dead). Lava Blazes and whelps are his.
+
 **A taunt that fails sends him to the drake** (`sartharion.chase`, struck by his tick): the newest
 landed drake off him for 1 s (`LOOSE_DRAKE_MS`) until it has been back on him for 4 s
 (`REGAINED_DRAKE_MS`). `OffTankAnchor` then gives a stand in melee reach on the spot's side of the
 drake, so it turns away from the raid; already in reach, he stays put. The stand keeps the wave's
-corridor Y and the platform clamp, and one in Sartharion's cones falls back to the spot. Without it
+corridor Y and the platform clamp, and one in Sartharion's cones falls back to the spot. So does one
+while another landed drake is on him, which it would turn onto the raid line (Tenebron, 17 hit, 7
+dead), and it waits out a landing: within 3 s of one (`LandingDrake`) the anchor is the inbound
+drake's spot, or a chase of the old drake walks him back off it. Without it
 each walk off Tenebron's spot and back for a right wave (0:45) took his hits off the drake; it went
 for the ranged, his taunts diminished, and he stood on the spot 25 yd away for 8-12 s: 8 of B's 13
 such pulls, 20 dead.
@@ -682,7 +704,8 @@ the other reaches stay open):
   a drake, `ReachTargetAction` walks him onto Vesperon's landing coord past the east edge.
 - `MoveRandomAction`, `RunAwayAction` and `FleeAction` for everyone: `move random` carries a bot that
   drifted off the arena across the zone, and the other two move on the axis that kills.
-- `RearFlankAction` whenever its target is Sartharion **or a drake** — see the layout section.
+- `RearFlankAction` whenever its target is Sartharion **or a drake**, and `SetBehind` on a drake: see
+  the layout section.
 - **`CastBlinkBackAction` and `CastDisengageAction`, for everyone**: unclamped 20 yd displacements
   with no idea the platform ends.
 - **Charge for a tank held in place** (`sartharion tank charge hold`): `OwnMovement` stops only
@@ -769,16 +792,18 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   if it bites: a second assist tank.
 - Whether phase-16 bots are truly immune to tsunamis is **assumed, not confirmed** — the tsunami
   creatures are phase 1, so they should not interact, but verify before relying on it.
-- **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd), and a
+- **A right wave leaves the main tank out of every healer's range** for ~9 of its 11 s (54 yd), and a
   left wave too when no healer can take his gap (`--wavecover`). His buttons cover only the Gift and
   Torment waves; any other split, after the last drake included, rides on his health, the beacon and
-  the 25% button, and before the first Torment wave his last button skips that one too.
+  the 25% button, and before the first Torment wave his last button skips that one too. He first died
+  between a right wave and the next wave in 35 of 932, a left one in 5 of 894. A paladin lives on
+  Ardent Defender (67 procs in 84 pulls): 13 of 668 right waves against a warrior's 22 of 264.
+  (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and over a right wave's
+  3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
+  its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
-- **`sartharion drake rear` never tests his cones**, only the drake's breath (`sartharion flank`
-  does), so a rear spot can sit in Flame Breath: melee back from the realm at ~1:45 took the 1:50 and
-  2:00 breaths behind a drake at (3227, 545).
 
 ## What a trace answers
 
@@ -786,7 +811,8 @@ Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag` (its steps,
 whether Sartharion had stopped at the latch, where he stood 6 s later), `--offtank`, `--drakes`
 (stretches a landed drake spent off every tank, with the off-tank's distance, the dead and his
-chases), `--realm` (the squad, its healers), `--targets`, `--windows` (the burst latch, each main tank window with the button that
+chases; stretches on the second off-tank; the off-tank's taunts on a drake and how many found it on
+him already), `--realm` (the squad, its healers), `--targets`, `--windows` (the burst latch, each main tank window with the button that
 went up in it or was already running, or the lock that left none, and the first Torment wave),
 `--defensives` (button tallies, each main-tank button aura with the wave live, what locked his Divine
 Protection, a warrior's Demoralizing Shout uptime), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
@@ -797,7 +823,8 @@ death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wa
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his
 anchor), `--flamebreath` (Flame Breaths that hit anyone but the main tank while he lived, with
-Sartharion's snapshot target just before each landed, and the threat brake's holds), `--loose`
+Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
+brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
 death before each), `--deaths`, or `--summary` (banner, windows, tank
 deaths, wave cover, loose drakes, drake and flame breaths, loose stretches, deaths); `postmortem.py <file>
@@ -808,7 +835,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
-| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, or `chase` |
+| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, or `landing` for one still inbound |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
