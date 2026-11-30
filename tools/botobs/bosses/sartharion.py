@@ -17,6 +17,8 @@
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
+    sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
+                                       casters, what they healed, the wave node's casts, the healers' mana
     sartharion.py <file> --drakebreath every Shadow Breath that hit someone besides the off-tank
     sartharion.py <file> --flamebreath every Flame Breath on the raid while the main tank lived, who he was on, the threat brake
     sartharion.py <file> --loose       every stretch Sartharion spent off the main tank, and the tank death before it
@@ -70,6 +72,11 @@ What the generic views miss here, and what this reads instead:
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
   end (3.6-11 s) or one of his buttons is up on him**: left waves send two healers to his gap, a
   wave under Gift of Twilight or Twilight Torment spends a button, and an uncovered wave is listed.
+- **A HoT counts by its ticks, not its aura**: a kind ticks in a right wave when its heal lands on the main
+  tank from 1 s before the summon to 11 s after it (or his death), and its healing is counted from the
+  summon, overheal off. Wild Growth is listed but is none of the seven kinds and heals under the rest, as in
+  the windows 91-92 figures the section prints. `sartharion.wavehot` is the node's own gate per healer; its
+  casts are its `OK` act rows with the cast beside them.
 """
 from __future__ import annotations
 
@@ -129,6 +136,15 @@ LOCKS_LISTED = 5
 SPELL_BEACON = 53563
 BEACON_COPIES = (53652, 53653, 53654)
 
+HOT_KINDS = ("Renew", "Rejuvenation", "Lifebloom", "Regrowth", "Riptide", "Earth Shield", "Prayer of Mending")
+HOTS_LISTED = HOT_KINDS + ("Wild Growth",)
+HOT_TICK_LEAD_MS = 1000
+HOT_DEATH_AFTER_MS = 1000
+WAVE_HOT_ACTION = "sartharion wave hot"
+WAVE_HOT_CAST_SLACK_MS = 100
+WAVE_HOT_BASELINE = ("windows 91-92, 948 waves: 4.0-4.2 kinds, 22k, 7k Beacon, 6-8k the rest, 39-42k taken; he died in "
+                     "A 1 of 344, B 19 of 267, C 10 of 337")
+
 WAVE_KEY = "sartharion.wave"
 CORRIDOR_KEY = "sartharion.corridor"
 OFFTANK_KEY = "sartharion.offtank"
@@ -143,6 +159,7 @@ BURST_KEY = "sartharion.burstwindow"
 TANK_WINDOW_KEY = "sartharion.mtwindow"
 TORMENT_WAVE_KEY = "sartharion.tormentwave"
 BEACON_KEY = "sartharion.beacon"
+WAVE_HOT_KEY = "sartharion.wavehot"
 SQUAD_KEY = "sartharion.portalsquad"
 CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
@@ -150,7 +167,8 @@ SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
-              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, os_common.OPENER_KEY)
+              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY,
+              os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -440,6 +458,60 @@ def wave_cover(trace: Trace) -> list[dict]:
         found.append({"t": start, "side": side, "healers": near, "died": died,
                       "button": any(on < end and off > start for on, off, _ in buttons)})
     return found
+
+
+def wave_hots(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    fallen = min((death["t"] for death in combat_deaths(trace) if death.get("g") == tank), default=None)
+    heals = [rec for rec in trace.of("heal") if rec.get("d") == tank]
+    hits = [rec for rec in trace.of("dmg") if rec.get("d") == tank]
+    found = []
+    for start, side in wave_starts(trace):
+        if side != "right" or (fallen is not None and fallen < start):
+            continue
+        end = start + WAVE_LIVE_TO_MS
+        died = fallen if fallen is not None and fallen <= end + HOT_DEATH_AFTER_MS else None
+        end = min(end, fallen) if fallen is not None else end
+        wave = {"t": start, "died": died, "hots": 0, "beacon": 0, "rest": 0, "casters": collections.defaultdict(set),
+                "taken": sum(rec.get("a", 0) - rec.get("ab", 0) for rec in hits if start <= rec["t"] <= end)}
+        for rec in heals:
+            if not start - HOT_TICK_LEAD_MS <= rec["t"] <= end:
+                continue
+            kind = trace.spells.get(rec.get("sp"))
+            if kind in HOTS_LISTED:
+                wave["casters"][kind].add(rec.get("s"))
+            if rec["t"] >= start:
+                share = "hots" if kind in HOT_KINDS else "beacon" if rec.get("sp") in BEACON_COPIES else "rest"
+                wave[share] += rec.get("a", 0) - rec.get("oh", 0)
+        wave["kinds"] = [kind for kind in HOT_KINDS if wave["casters"][kind]]
+        found.append(wave)
+    return found
+
+
+def wave_hot_casts(trace: Trace) -> list[tuple[int, int, str | None]]:
+    casts: dict[int, list[dict]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if not rec.get("tr") and trace.spells.get(rec.get("sp")) in HOTS_LISTED:
+            casts[rec.get("s")].append(rec)
+    found = []
+    for call in trace.of("act"):
+        if call.get("a") != WAVE_HOT_ACTION or call.get("vd") != "OK":
+            continue
+        near = [rec for rec in casts[call.get("g")] if abs(rec["t"] - call["t"]) <= WAVE_HOT_CAST_SLACK_MS]
+        found.append((call["t"], call.get("g"), trace.spells[near[0]["sp"]] if near else None))
+    return found
+
+
+def healer_mana(trace: Trace, times: list[int]) -> dict[int, float]:
+    lowest: dict[int, float] = {}
+    for rows in rows_at(trace, times).values():
+        for guid, role in trace.roles.items():
+            row = rows.get(guid)
+            if role == "heal" and row is not None and row[5] > 0:
+                lowest[guid] = min(row[6], lowest.get(guid, row[6]))
+    return lowest
 
 
 def drake_breaths(trace: Trace) -> list[dict]:
@@ -891,6 +963,40 @@ def show_wavecover(trace: Trace) -> None:
         print(f"  +{len(bare) - len(fatal) - len(others)} more uncovered")
 
 
+def show_wavehots(trace: Trace) -> None:
+    if not live(trace):
+        return
+    waves = wave_hots(trace)
+    if not waves:
+        print("wave HoTs: no right wave with the main tank up")
+        return
+    count = len(waves)
+    mean = {key: sum(wave[key] for wave in waves) / count / 1000 for key in ("hots", "beacon", "rest", "taken")}
+    print(f"right waves with the main tank up: {count}, he died in {sum(1 for wave in waves if wave['died'] is not None)}; "
+          f"{sum(len(wave['kinds']) for wave in waves) / count:.1f} of {len(HOT_KINDS)} HoT and shield kinds ticking on him; "
+          f"per wave {mean['hots']:.0f}k from them, {mean['beacon']:.0f}k Beacon, {mean['rest']:.0f}k the rest, "
+          f"{mean['taken']:.0f}k taken")
+    print(f"  {WAVE_HOT_BASELINE}")
+    for kind in HOTS_LISTED:
+        casters = collections.Counter(caster for wave in waves for caster in wave["casters"][kind])
+        ticked = sum(1 for wave in waves if wave["casters"][kind])
+        by = ", ".join(f"{trace.name(caster)} {held}" for caster, held in casters.most_common())
+        print(f"  {kind} in {100 * ticked / count:.0f}%" + (f" ({by})" if by else ""))
+    casts = wave_hot_casts(trace)
+    by_kind = collections.Counter(kind or "unmatched" for _, _, kind in casts)
+    print(f"  cast for a wave: {len(casts)}" + (": " if casts else "")
+          + ", ".join(f"{kind} {held}" for kind, held in by_kind.most_common()))
+    mana = healer_mana(trace, [wave["t"] for wave in waves])
+    print("  lowest mana at a right wave: " + ", ".join(
+        f"{trace.name(guid)} {low:.0f}%" for guid, low in sorted(mana.items(), key=lambda row: row[1])))
+    for wave in waves:
+        if wave["died"] is not None:
+            print(f"  {clock(wave['t'])} he died {clock(wave['died'])}: {', '.join(wave['kinds']) or 'nothing'} ticking, "
+                  f"{wave['hots'] / 1000:.0f}k from them, {wave['beacon'] / 1000:.0f}k Beacon, "
+                  f"{wave['rest'] / 1000:.0f}k the rest, {wave['taken'] / 1000:.0f}k taken")
+    os_common.show_tally(trace, WAVE_HOT_KEY, "wave HoT gates")
+
+
 def show_drakebreath(trace: Trace) -> None:
     if not live(trace):
         return
@@ -971,6 +1077,8 @@ SECTIONS = (
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),
+    ("wavehots", "per right wave, the HoT kinds ticking on the main tank, their casters and healing, the healers' mana",
+     show_wavehots),
     ("drakebreath", "every Shadow Breath that hit someone besides the off-tank", show_drakebreath),
     ("flamebreath", "every Flame Breath on the raid while the main tank lived, who he was on, the threat brake",
      show_flamebreath),

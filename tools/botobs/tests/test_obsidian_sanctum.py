@@ -118,6 +118,20 @@ def sartharion_pull() -> list[dict]:
         {"t": 10000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 9000, "oh": 4000, "hp": 80.0},
         {"t": 52000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 7000, "oh": 0, "hp": 60.0},
         {"t": 70000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 7000, "oh": 0, "hp": 60.0},
+        {"t": 1, "e": "spell", "sp": 48068, "n": "Renew"},
+        {"t": 1, "e": "spell", "sp": 379, "n": "Earth Shield"},
+        {"t": 1, "e": "spell", "sp": 53251, "n": "Wild Growth"},
+        note(100, PRIEST, sartharion.WAVE_HOT_KEY, "shut"),
+        note(46000, PRIEST, sartharion.WAVE_HOT_KEY, "open"),
+        {"t": 47000, "e": "cast", "s": PRIEST, "sp": 48068, "tgt": TANK},
+        {"t": 47000, "e": "act", "g": PRIEST, "a": sartharion.WAVE_HOT_ACTION, "rel": 20.9, "vd": "OK"},
+        {"t": 47500, "e": "act", "g": PRIEST, "a": sartharion.WAVE_HOT_ACTION, "rel": 20.9, "vd": "FAILED"},
+        {"t": 48900, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53251, "a": 900, "oh": 0, "hp": 90.0},
+        {"t": 49500, "e": "heal", "s": PRIEST, "d": TANK, "sp": 379, "a": 5000, "oh": 0, "hp": 90.0},
+        {"t": 53000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 48068, "a": 3000, "oh": 1000, "hp": 60.0},
+        {"t": 53500, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53251, "a": 1000, "oh": 0, "hp": 60.0},
+        {"t": 55000, "e": "dmg", "s": BOSS, "d": TANK, "sp": 0, "a": 12000, "ab": 2000, "hp": 60.0},
+        {"t": 63000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 48068, "a": 3000, "oh": 0, "hp": 60.0},
         note(100, PRIEST, sartharion.BEACON_KEY, "due"),
         note(6100, PRIEST, sartharion.BEACON_KEY, "held"),
         note(100, ROGUE, sartharion.SQUAD_KEY, "1"),
@@ -290,6 +304,13 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual(row["casts"], [(100, OFFTANK), (6000, TANK)])
         self.assertEqual((row["copied"], row["gross"], row["right_wave"], row["realm"]), (12000, 16000, 7000, 0))
 
+    def test_a_right_wave_reads_the_hots_ticking_on_the_main_tank_until_he_dies(self):
+        [wave] = sartharion.wave_hots(self.trace)
+        self.assertEqual((wave["t"], wave["died"], wave["kinds"]), (50000, 60000, ["Renew", "Earth Shield"]))
+        self.assertEqual((wave["hots"], wave["beacon"], wave["rest"], wave["taken"]), (2000, 7000, 1000, 10000))
+        self.assertEqual(wave["casters"]["Wild Growth"], {PRIEST})
+        self.assertEqual(sartharion.wave_hot_casts(self.trace), [(47000, PRIEST, "Renew")])
+
     def test_a_drake_is_loose_on_a_non_tank_for_a_second_or_more(self):
         self.assertEqual([(span["t"], span["end"], span["far"], span["victims"], span["killed"])
                           for span in sartharion.loose_drakes(self.trace)],
@@ -369,6 +390,13 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("beacon Mend: on the main tank 90% of 1:00.000 alive, on others 10%, 2 cast(s), 1 on others; "
                       "copied 12k onto him (16k with overheal), 7k in right waves; in the realm 0 s", text)
         self.assertRegex(text, "beacon calls: (due 1, held 1|held 1, due 1)")
+        self.assertIn("right waves with the main tank up: 1, he died in 1; 2.0 of 7 HoT and shield kinds ticking on him; "
+                      "per wave 2k from them, 7k Beacon, 1k the rest, 10k taken", text)
+        self.assertIn("  Renew in 100% (Mend 1)", text)
+        self.assertIn("  Riptide in 0%\n", text)
+        self.assertIn("  cast for a wave: 1: Renew 1", text)
+        self.assertIn("  lowest mana at a right wave: Mend 80%", text)
+        self.assertIn("  0:50.000 he died 1:00.000: Renew, Earth Shield ticking, 2k from them", text)
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
         self.assertIn("realm: 2 visit(s) by 2 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)
