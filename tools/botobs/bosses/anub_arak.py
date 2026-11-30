@@ -210,7 +210,9 @@
                                      in its tank's reach to the focus first taking one; and the tank deaths
                                      to the next landing, main or side
     anub_arak.py <file> --p3sides    heroic, per phase 3 burrower wave up to its last death, else the next
-                                     landing: the ranged bots' seconds per anub.dps value, and per side its
+                                     landing: the ranged bots' seconds per anub.dps value, their samples on
+                                     the side whose tank held more burrowers (the weaker class's on a tie)
+                                     out of all on a burrower and that side's changes, and per side its
                                      tank, its burrowers' deaths after the landing, the melee and ranged
                                      bots' samples on them, the burrower damage on the tank, the seconds two
                                      or more were on it and its death
@@ -8590,6 +8592,8 @@ P3_PICKUP_DEATH_MS = 20000
 P3_SIDE_DEATH_LOOKBACK_MS = 1000
 P3_SIDE_SETTLE_MS = 10000
 P3_PAIR = 2
+P3_TURN_DEATH_MS = 700
+SIDE_TANK_RANK = {2: 0, 6: 1, 1: 2, 11: 3}
 P3_BRANCH_SHOWN_MS = 500
 
 
@@ -8901,17 +8905,45 @@ def burrowers_on(samples: Samples, burrowers, when: int) -> collections.Counter:
     return out
 
 
+def pickup_holder(samples: Samples, holders: list[int | None], main: int | None, boss: int | None,
+                  when: int) -> int | None:
+    """The living side tank `PickupGuid` puts on him once the main tank is dead: the one he targets, else the
+    first. None while the main tank lives."""
+    if main is None or (health(samples, main, when) or 0.0) > 0.0:
+        return None
+    row = samples.row(boss, when) if boss is not None else None
+    target = row[7] if row is not None and len(row) > 7 else 0
+    return target if target in holders else next((tank for tank in holders if tank is not None), None)
+
+
+def ranged_rule_side(classes: dict[int, int], tanks: list[int | None], on) -> int | None:
+    """The side heroic phase 3's ranged are to shoot: its tank holds more burrowers, the weaker class's on a tie.
+    None on a tie with a side tank missing or both of one class."""
+    held = [on[tank] if tank is not None else 0 for tank in tanks]
+    if held[0] != held[1]:
+        return 0 if held[0] > held[1] else 1
+    if None in tanks:
+        return None
+    ranks = [SIDE_TANK_RANK.get(classes.get(tank), len(SIDE_TANK_RANK)) for tank in tanks]
+    return None if ranks[0] == ranks[1] else 0 if ranks[0] > ranks[1] else 1
+
+
 def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Per heroic phase 3 wave, up to `stop`, its last burrower's death, else the next landing or the end:
     `ranged` the ranged bots' milliseconds per `anub.dps` value, and per side its tank as the wave landed, the
     deaths after the landing of the wave's burrowers on it (its `anub.bside` one P3_SIDE_SETTLE_MS in, or at an
     earlier tank death), None for one alive at the next landing, the living bots' samples per role on those,
     `seen` per role, and over `ms`, to its death or `stop`, the burrower damage on the tank and the milliseconds
-    P3_PAIR or more burrowers were on it, `pair`."""
+    P3_PAIR or more burrowers were on it, `pair`. `rule` counts the ranged bots' samples on a burrower of the
+    `ranged_rule_side` at that snapshot (True) or of the other side (False), the `pickup_holder` left out as
+    `UsableSideTank` does, `turns` its changes, as `(when, with no burrower death within P3_TURN_DEATH_MS)`."""
     samples = samples or Samples(trace)
     if not is_heroic(trace):
         return []
     end = pull_end(trace)
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    main = main_tank(trace, samples)
+    boss = boss_guid(trace)
     owned = per_bot(trace, "anub.bside")
     sides = side_spans(trace)
     bots = dps_bots(trace)
@@ -8953,16 +8985,34 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             for row in rows.values():
                 if rec.get("d") == row["tank"] and start <= rec["t"] < start + row["ms"]:
                     row["dmg"] += rec.get("a", 0)
+        rule: collections.Counter = collections.Counter()
+        turns: list[tuple[int, bool]] = []
+        held_side = None
         first = bisect.bisect_left(samples.stamps, start)
         for when, after in itertools.pairwise(samples.stamps[first:]):
             if when >= stop:
                 break
             on = burrowers_on(samples, burrowers, when)
+            holders = [as_guid(held_at(spans, when)) or None for spans in sides]
+            holders = [tank if tank is not None and (health(samples, tank, when) or 0.0) > 0.0 else None
+                       for tank in holders]
+            pickup = pickup_holder(samples, holders, main, boss, when)
+            holders = [None if tank == pickup else tank for tank in holders]
+            due = ranged_rule_side(classes, holders, on) if on else None
+            if due is not None:
+                if held_side is not None and due != held_side:
+                    turns.append((when, not any(at is not None and abs(at - when) <= P3_TURN_DEATH_MS
+                                                for at in died.values())))
+                held_side = due
+                for guid, role in bots.items():
+                    bot = samples.row(guid, when) if role == "ranged" else None
+                    if bot is not None and bot[5] > 0 and len(bot) > 7 and bot[7] in burrowers:
+                        rule[burrower_side(samples, owned, bot[7], when) == due] += 1
             for row in rows.values():
                 if row["tank"] is not None and when < start + row["ms"] and on[row["tank"]] >= P3_PAIR:
                     row["pair"] += min(after - when, MAX_STEP_MS)
         out.append({"wave": wave["wave"], "start": start, "stop": stop, "seen": seen, "sides": rows,
-                    "ranged": p3_branch_ms(trace, start, stop)["ranged"]})
+                    "rule": rule, "turns": turns, "ranged": p3_branch_ms(trace, start, stop)["ranged"]})
     return out
 
 
@@ -8973,12 +9023,15 @@ def show_p3sides(trace: Trace) -> None:
         print("  no heroic phase 3 wave")
         return
     print("  per heroic phase 3 wave, up to its last burrower's death or the next landing: the ranged bots' seconds per"
-          "\n  anub.dps value, and per side its tank, its burrowers' deaths after the landing, the melee and ranged bot"
-          "\n  samples on them, the burrower damage on the tank, the seconds two or more were on it and its death:")
+          "\n  anub.dps value, their samples on a burrower of the side whose tank held more (the weaker class's on a tie)"
+          "\n  out of all on a burrower, that side's changes (those with no burrower death by them), and per side its tank,"
+          "\n  its burrowers' deaths after the landing, the melee and ranged bot samples on them, the burrower damage on"
+          "\n  the tank, the seconds two or more were on it and its death:")
     for wave in waves:
         ranged = ", ".join(f"{value} {ms / 1000:.0f}" for value, ms in wave["ranged"].most_common()) or "none"
         print(f"    wave {wave['wave']:<3} {clock(wave['start'])} +{(wave['stop'] - wave['start']) / 1000:.1f} s;"
-              f" ranged {ranged}")
+              f" ranged {ranged}; on the rule's side {wave['rule'][True]} of {sum(wave['rule'].values())}, it changed"
+              f" {len(wave['turns'])} ({sum(alone for _, alone in wave['turns'])})")
         for side, row in wave["sides"].items():
             gone = ", ".join("alive" if when is None else f"+{when / 1000:.1f} s" for when in row["deaths"]) or "none"
             on = " ".join(f"{role} {100 * row['on'][role] / wave['seen'][role]:.0f}%"
@@ -12176,7 +12229,8 @@ SECTIONS = (
      " him and on it by role, each side's focus empty while its side tank held a burrower by why none was"
      " picked and up to the wave's first tank death, each side's first contact to its first pick, and the tank"
      " deaths to the next landing", show_p3waves),
-    ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, each side's"
+    ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, their samples"
+     " on the side whose tank held more burrowers (the weaker class's on a tie) and that side's changes, each side's"
      " tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
      " the tank, the seconds two or more were on it and its death", show_p3sides),
     ("healmana", "per phase before phase 3 the healers' mana at its edges, their healing and overheal, and per healer"

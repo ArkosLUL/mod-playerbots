@@ -319,17 +319,26 @@ std::vector<ObjectGuid> RankSideTanks(Player* bot, Group* group, ObjectGuid cons
     return SortedTanks(ranked);
 }
 
-int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state)
+AnubarakRangedSide GetAnubarakRangedSide(Player* bot, AnubarakState const& state)
 {
     Player* const tanks[2] = {UsableSideTank(bot, state, 0), UsableSideTank(bot, state, 1)};
+    uint8 held[2] = {0, 0};
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+        for (uint8 side = 0; side < 2; ++side)
+            if (tanks[side] && burrower->GetVictim() == tanks[side])
+                ++held[side];
+
+    if (held[0] != held[1])
+        return {static_cast<int8>(held[0] > held[1] ? 0 : 1), true};
+
     if (!tanks[0] || !tanks[1])
-        return -1;
+        return {};
 
     uint8 const ranks[2] = {SideTankClassRank(tanks[0]), SideTankClassRank(tanks[1])};
     if (ranks[0] == ranks[1])
-        return -1;
+        return {};
 
-    return ranks[0] > ranks[1] ? 0 : 1;
+    return {static_cast<int8>(ranks[0] > ranks[1] ? 0 : 1), false};
 }
 
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2])

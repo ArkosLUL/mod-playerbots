@@ -52,7 +52,14 @@ AnubarakPrepullTanks GetAnubarakPrepullTanks(Player* bot);
 
 ObjectGuid AnubarakMainTank(Player* bot, Group* group, ObjectGuid const& held);
 std::vector<ObjectGuid> RankSideTanks(Player* bot, Group* group, ObjectGuid const& mainTank);
-int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state);
+
+struct AnubarakRangedSide
+{
+    int8 side = -1;
+    bool more = false;
+};
+AnubarakRangedSide GetAnubarakRangedSide(Player* bot, AnubarakState const& state);
+
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2]);
 bool AnubarakSwarmTankDefensiveDue(PlayerbotAI* botAI, Player* bot);
 bool AnubarakMainTankHoldsBoss(PlayerbotAI* botAI, Player* bot);

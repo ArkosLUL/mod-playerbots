@@ -47,6 +47,7 @@ port is checked against the native test's cases that need no Hand.
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import io
 import json
@@ -7208,7 +7209,7 @@ def p3_waves_pull() -> list[dict]:
         note(30000, W3_NEAR, "anub.bside", 0),
         note(30000, W3_RUN, "anub.bside", 1),
         note(34000, W3_SIDE1, "anub.focus1", W3_RUN),
-        note(34000, W3_RANGED, "anub.dps", "strong"),
+        note(34000, W3_RANGED, "anub.dps", "more"),
         dmg(35000, W3_NEAR, W3_SIDE0, 0, 4000),
         dmg(36000, W3_RUN, W3_SIDE1, 0, 30000),
         dmg(41000, W3_RUN, W3_SIDE1, 0, 5000),
@@ -7296,7 +7297,7 @@ class PhaseThreeSides(unittest.TestCase):
         self.assertEqual([(row["wave"], row["start"], row["stop"]) for row in self.rows], [(2, 30000, 42500)])
 
     def test_the_ranged_seconds_per_pick(self):
-        self.assertEqual(dict(self.rows[0]["ranged"]), {"boss": 4000, "strong": 8500})
+        self.assertEqual(dict(self.rows[0]["ranged"]), {"boss": 4000, "more": 8500})
 
     def test_a_burrower_keeps_the_side_it_had_before_its_tank_died(self):
         sides = self.rows[0]["sides"]
@@ -7319,7 +7320,8 @@ class PhaseThreeSides(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             ab.show_p3sides(self.trace)
         text = out.getvalue()
-        self.assertIn("    wave 2   0:30.000 +12.5 s; ranged strong 8, boss 4\n", text)
+        self.assertIn("    wave 2   0:30.000 +12.5 s; ranged more 8, boss 4; on the rule's side 4 of 24, it changed 1"
+                      " (1)\n", text)
         self.assertIn("      side 0 Bulwark        burrowers +11.5 s; melee 0% ranged 96%; 0.3k/s on it,"
                       " 2+ on it 0 s, lived\n", text)
         self.assertIn("      side 1 Mighty         burrowers +12.5 s; melee 0% ranged 4%; 3.0k/s on it,"
@@ -7333,6 +7335,40 @@ class PhaseThreeSides(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400001.ndjson", records))
         self.assertEqual({side: read["pair"] for side, read in rows[0]["sides"].items()}, {0: 6500, 1: 0})
+        self.assertEqual(rows[0]["rule"], {True: 17, False: 7})
+        self.assertEqual(rows[0]["turns"], [(32000, True), (38500, False), (40000, True)])
+
+    def test_the_rule_takes_the_side_holding_more_and_on_a_tie_the_weaker_class(self):
+        classes = {W3_SIDE0: 2, W3_SIDE1: 1, W3_MAIN: 2}
+
+        def side(tanks, held0, held1):
+            return ab.ranged_rule_side(classes, tanks, collections.Counter({W3_SIDE0: held0, W3_SIDE1: held1}))
+
+        both = [W3_SIDE0, W3_SIDE1]
+        self.assertEqual([side(both, 2, 2), side(both, 2, 1), side(both, 1, 2), side(both, 0, 0)], [1, 0, 1, 1])
+        self.assertEqual(side([W3_SIDE0, None], 1, 2), 0)
+        self.assertIsNone(side([None, W3_SIDE1], 2, 0))
+        self.assertIsNone(ab.ranged_rule_side(classes, [W3_SIDE0, W3_MAIN],
+                                              collections.Counter({W3_SIDE0: 1, W3_MAIN: 1})))
+
+    def test_the_ranged_samples_on_the_rules_side(self):
+        row = self.rows[0]
+        self.assertEqual(dict(row["rule"]), {True: 4, False: 20})
+        self.assertEqual(row["turns"], [(40000, True)])
+
+    def test_the_rule_leaves_out_the_side_tank_on_him_once_the_main_tank_is_dead(self):
+        records = p3_waves_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 30000:
+                for unit in rec["u"]:
+                    if unit[0] == W3_MAIN:
+                        unit[5] = 0.0
+                    elif unit[0] == BOSS:
+                        unit[7] = W3_SIDE1 if rec["t"] < 40000 else W3_SIDE0
+        with tempfile.TemporaryDirectory() as folder:
+            rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400002.ndjson", records))
+        self.assertEqual(dict(rows[0]["rule"]), {True: 20})
+        self.assertEqual(rows[0]["turns"], [])
 
 
 RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)
