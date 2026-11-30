@@ -516,6 +516,7 @@ YoggSaronEncounterState& YoggSaronShareStateFor(YoggSaronEncounterState& state)
         state.shareWave = state.waveOrdinal;
         state.icecrownCluster.clear();
         state.stormwindShare.clear();
+        state.firstTentacle.clear();
     }
 
     return state;
@@ -565,6 +566,47 @@ bool YoggSaronIcecrownClusterManned(YoggSaronEncounterState const& state, Player
     }
 
     return false;
+}
+
+ObjectGuid YoggSaronFirstTentacleOf(YoggSaronEncounterState& state, Player* bot, YoggSaronRoom room,
+                                    std::vector<Unit*> const& mobs)
+{
+    auto const it = state.firstTentacle.find(bot->GetGUID());
+    if (it != state.firstTentacle.end())
+        return it->second;
+
+    if (mobs.empty())
+        return ObjectGuid::Empty;
+
+    std::unordered_set<ObjectGuid> taken;
+    for (auto const& [guid, tentacle] : state.firstTentacle)
+    {
+        Player* member = ObjectAccessor::FindPlayer(guid);
+        if (member && member->IsAlive() && YoggSaronRoomOf(member) == room)
+            taken.insert(tentacle);
+    }
+
+    if (Group* group = bot->GetGroup())
+    {
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (member && member->IsAlive() && !IsYoggSaronBot(member) && YoggSaronRoomOf(member) == room)
+                taken.insert(member->GetTarget());
+        }
+    }
+
+    Position const& landing = room == YOGG_SARON_ROOM_STORMWIND ? ULDUAR_YOGG_SARON_STORMWIND_KEEPER_ENTRANCE
+                                                                : ULDUAR_YOGG_SARON_CHAMBER_OF_ASPECTS_ENTRANCE;
+    Unit* farthest = nullptr;
+    for (Unit* mob : mobs)
+        if (!taken.count(mob->GetGUID()) &&
+            (!farthest || mob->GetExactDist2d(landing) > farthest->GetExactDist2d(landing)))
+            farthest = mob;
+
+    ObjectGuid const first = farthest ? farthest->GetGUID() : ObjectGuid::Empty;
+    state.firstTentacle[bot->GetGUID()] = first;
+    return first;
 }
 
 uint32 YoggSaronTentacleAttackers(Player* bot, Unit* tentacle, YoggSaronRoom room, bool lowerGuidOnly = false)
@@ -623,7 +665,8 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
 {
     Player* bot = botAI->GetBot();
     YoggSaronRoom const room = YoggSaronRoomOf(bot);
-    bool const applies = (room == YOGG_SARON_ROOM_ICECROWN || room == YOGG_SARON_ROOM_STORMWIND) &&
+    bool const applies = (room == YOGG_SARON_ROOM_ICECROWN || room == YOGG_SARON_ROOM_STORMWIND ||
+                          room == YOGG_SARON_ROOM_CHAMBER) &&
                          bot->IsAlive() && !PlayerbotAI::IsHeal(bot);
 
     YoggSaronEncounterState& state = YoggSaronShareStateFor(shared);
@@ -638,6 +681,14 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
     share.allowed.clear();
 
     auto const allow = [&share](Unit* mob) { share.allowed.push_back(mob->GetGUID()); };
+    auto const liveFirst = [&]() -> Unit*
+    {
+        ObjectGuid const first = YoggSaronFirstTentacleOf(state, bot, room, mobs);
+        auto const mob =
+            std::find_if(mobs.begin(), mobs.end(), [first](Unit* unit) { return unit->GetGUID() == first; });
+
+        return mob != mobs.end() ? *mob : nullptr;
+    };
 
     std::string label;
     if (YoggSaronInduceMadnessWithin(botAI, ULDUAR_YOGG_SARON_SHARE_LIFT_MS))
@@ -677,6 +728,16 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
             label = "orphan";
         }
     }
+    else if (room == YOGG_SARON_ROOM_CHAMBER)
+    {
+        Unit* first = liveFirst();
+        if (first)
+            allow(first);
+        else
+            std::for_each(mobs.begin(), mobs.end(), allow);
+
+        label = first ? "first" : "free";
+    }
     else
     {
         YoggSaronEncounterState::StormwindShare& stormwind = state.stormwindShare[bot->GetGUID()];
@@ -686,7 +747,14 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
             std::find(ULDUAR_YOGG_SARON_ILLUSION_MOBS.begin(), ULDUAR_YOGG_SARON_ILLUSION_MOBS.end(),
                       target->GetEntry()) != ULDUAR_YOGG_SARON_ILLUSION_MOBS.end();
 
-        if (stormwind.role == YoggSaronEncounterState::STORMWIND_FIRST)
+        Unit* const first = stormwind.role == YoggSaronEncounterState::STORMWIND_FIRST ? liveFirst() : nullptr;
+        if (first)
+        {
+            stormwind.held = first->GetGUID();
+            stormwind.heldNear = first->GetExactDist2d(ULDUAR_YOGG_SARON_STORMWIND_STAGE_SPOT) <=
+                                 ULDUAR_YOGG_SARON_STORMWIND_HELPER_RADIUS;
+        }
+        else if (stormwind.role == YoggSaronEncounterState::STORMWIND_FIRST)
         {
             if (onTentacle)
             {
@@ -711,10 +779,15 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
 
             label = "done";
         }
+        else if (first)
+        {
+            allow(first);
+            label = "first";
+        }
         else
         {
             std::for_each(mobs.begin(), mobs.end(), allow);
-            label = stormwind.role == YoggSaronEncounterState::STORMWIND_HELPER ? "helper" : "first";
+            label = stormwind.role == YoggSaronEncounterState::STORMWIND_HELPER ? "helper" : "spare";
         }
     }
 

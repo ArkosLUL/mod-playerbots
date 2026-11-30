@@ -48,6 +48,10 @@ struct YoggSaronMine
     std::optional<uint32> exitLeadMs;
     YoggSaronRoom lastIllusionRoom = YOGG_SARON_ROOM_NONE;
     std::unordered_map<std::string, std::vector<YoggSaronWalkLatch>> walks;
+    uint32 spreadWave = 0;
+    uint32 spreadUntilMs = 0;
+    std::optional<Position> portalLeg;
+    uint32 portalLegMs = 0;
     ObjectGuid shotSpotMark;
     uint32 shotSpotMs = 0;
     std::optional<Position> shotSpot;
@@ -88,6 +92,7 @@ struct YoggSaronEncounterState
         StormwindRole role = STORMWIND_FIRST;
     };
     std::unordered_map<ObjectGuid, StormwindShare> stormwindShare;
+    std::unordered_map<ObjectGuid, ObjectGuid> firstTentacle;
     struct IllusionShare
     {
         std::vector<ObjectGuid> allowed;
@@ -166,6 +171,15 @@ struct YoggSaronEncounterState
         uint32 finishCastEndMs = 0;
     };
     std::unordered_map<ObjectGuid, BrainHold> brainHold;
+    struct BrainPace
+    {
+        uint32 castEndMs = 0;
+        uint32 startMs = 0;
+        uint32 lastMs = 0;
+        float startPct = 0.0f;
+        float lastPct = 0.0f;
+    };
+    BrainPace brainPace;
 
     std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint32>> interruptClaims;
     std::unordered_map<ObjectGuid, uint32> kickNudges;
