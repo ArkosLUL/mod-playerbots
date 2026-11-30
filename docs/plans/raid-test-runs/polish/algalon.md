@@ -156,7 +156,10 @@ Leads, not picked:
 - Q14 (b) (2026-11-29, yes; built r41): before Big Bang 2, the star team kills wave 2's star when wave 3 rises,
   so the swap tanks' pair star kill fits at cast -11..-3.
 
-**Open questions:** Q15 (r42, below).
+- Q15 (a) (2026-11-30, yes; not built): in the 6 s before a paced star explosion outside a Big Bang hide, healers
+  not on the tanks heal anyone under the explosion line, healers first, then lowest health; 10 and 25.
+
+**Open questions:** none.
 
 ## Round 42 (2026-11-30, window 88: build d4ef8aa94 (r41); judges Q14 (b))
 

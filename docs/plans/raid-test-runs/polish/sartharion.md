@@ -82,9 +82,13 @@ clean (15 kills), B 6 of 22 (9), C 11 of 22 (13). Clean per 10: w81 (r1) 3/1/3, 
   wave) or Twilight Torment (~2:50 wave) is up, and at 25% health; this replaces Q1's split buttons
   and the Shadron-50% window. Built r5.
 
-**Open questions:** Q4 (Beacon of Light on the main tank), Q5 (his last button for the Torment
-wave), both in round 6. The main tank's death is picked for the third time (r2, r4, r6): a fourth
-pick with Q4 and Q5 unanswered and it still on top is `stuck`.
+- Q4 (a) (2026-11-30, yes; not built): the holy paladin keeps Beacon of Light on the main tank all fight.
+- Q5 (a) (2026-11-30, yes; not built): no Avenging Wrath for the main tank; while Vesperon lives his last
+  defensive waits for the first Torment wave (a 25% or second-Gift window before it gets none); a paladin
+  skips the Gift.
+
+**Open questions:** none. The main tank's death is picked for the third time (r2, r4, r6); Q4 and Q5
+build it.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A. The main tank drops his
