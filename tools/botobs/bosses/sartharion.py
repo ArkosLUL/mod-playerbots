@@ -5,7 +5,7 @@
     sartharion.py <file> --waves       tsunami waves by side, how many bots each pattern could reach
     sartharion.py <file> --corridor    the profile and hold each bot was sorted into
     sartharion.py <file> --drag        the main tank's south drag, when it latched, how Sartharion stood after it
-    sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot or corridor
+    sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot, corridor or chase
     sartharion.py <file> --drakes      every stretch a landed drake spent off every tank, and the off-tank's chases
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
@@ -903,7 +903,7 @@ SECTIONS = (
     ("waves", "tsunami waves by side, how many bots each pattern could reach", show_waves),
     ("corridor", "the profile and hold each bot was sorted into", show_corridor),
     ("drag", "the main tank's south drag, when it latched, and how Sartharion stood after it", show_drag),
-    ("offtank", "which drake set the off-tank's anchor, spot or corridor", show_offtank),
+    ("offtank", "which drake set the off-tank's anchor, spot, corridor or chase", show_offtank),
     ("drakes", "every stretch a landed drake spent off every tank, and the off-tank's chases", show_drakes),
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
