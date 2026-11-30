@@ -685,8 +685,9 @@ it ([README.md](README.md#code-layout)).
   Shadron, its Gift does not, and a squad that killed it first under Torment died.
 - **A shifted bot under 30% leaves** (`RetreatsFromRealm`) unless its focus is at 15% or less: the acolyte
   fights within 10 yd of the exit, and Torment's Twilight Shift (1.8k a second) and procs (2.4k every
-  2 s) kill one a few seconds later. A damage dealer enters at 60% or more. Under 80% there it presses `NextMagicDefensive`: the death knight's class
-  nodes never pressed Anti-Magic Shell.
+  2 s) kill one a few seconds later. A damage dealer enters at 60% or more, a healer at 30% so it does not
+  walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's
+  class nodes never pressed Anti-Magic Shell.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 35-40k then, against 30k health. Under 25% none is held.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.

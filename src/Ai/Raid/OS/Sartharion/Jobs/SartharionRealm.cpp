@@ -36,7 +36,8 @@ void NoteRealmCall(Player* bot, char const* call)
 
 bool TooHurtForRealm(Player* bot)
 {
-    return LoneOffTankRaid(bot) && !PlayerbotAI::IsHeal(bot) && bot->GetHealthPct() < REALM_ENTER_PCT;
+    float const enterPct = PlayerbotAI::IsHeal(bot) ? REALM_RETREAT_PCT : REALM_ENTER_PCT;
+    return LoneOffTankRaid(bot) && bot->GetHealthPct() < enterPct;
 }
 }
 
