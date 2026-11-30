@@ -139,7 +139,9 @@ gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window 
 Q14 (2026-11-29, no to (a)): Thorim stays caged, Freya stays the only keeper: more than one keeper is not a
 hard-mode kill (the user). The done rule is unchanged; the Guardian wall is to be solved inside Freya only.
 
-**Open questions.** Q15 (round 55, tank cooldowns in phase 3).
+**User answer.** Q15 (a) (2026-11-30, yes, for one window; not built): hold the bot tanks' long buttons and the raid's saves until Yogg is under 13%, then chain them (round 55's text).
+
+**Open questions.** None.
 
 ## Round 55 (2026-11-30, window 90 on build fea718ac9: round 54, 30 valid pulls)
 

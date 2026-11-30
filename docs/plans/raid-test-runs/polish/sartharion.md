@@ -94,9 +94,8 @@ clean (15 kills), B 6 of 22 (9), C 11 of 22 (13). Clean per 10: w81 (r1) 3/1/3, 
   defensive waits for the first Torment wave (a 25% or second-Gift window before it gets none); a paladin
   skips the Gift. Built r7.
 
-**Open questions:** Q6, keep the beacon paladin out of the portal squad (round 7; recommended yes).
-Q7 (confirm): Q5 names only his button and Avenging Wrath, but r7 also bars a paladin main tank's Lay on
-Hands on himself while that button waits (round 7; recommended keep).
+**Open questions:** none.
+Answered 2026-11-30: Q6 (a) yes (not built), Q7 yes, kept as r7 built it.
 The main tank's death was picked in r2, r4, r6 and r7, the last on the user's Q4 and Q5.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
