@@ -38,7 +38,9 @@ with him at 90%, and a dispel hold veto, pin the holder heals section; a swap at
 swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe holding
 two strikes, pin the takes section; eight Lightning Charge stacks before the trade, the taker's Divine Protection and
 a Pain Suppression on it, with a Shield Wall and a Guardian Spirit on a ranged bot before, pin the late holds section,
-and the taker's swings, a heal and a dip to 30% the holds section.
+and the taker's swings, a heal and a dip to 30% the holds section, a druid's Barkskin and Frenzied Regeneration its
+openers; that trade without a taunt onto a tank just struck, with and without the holder's Divine Shield, pins the
+flips section.
 The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -1520,17 +1522,41 @@ class LateHolds(unittest.TestCase):
         records += [{"t": t, "e": "cast", "s": THORIM, "sp": 62279, "tgt": THORIM} for t in (10500, 11500)]
         text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
         self.assertIn("10 stacks: no cooldown in the opening; Pain Suppression", text)
-        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 0 of 1 due, an external 1, neither 0", text)
+        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 0 of 1 due (Barkskin or Frenzied Regeneration "
+                      "0), an external 1, neither 0", text)
 
     def test_the_first_hold_before_6_stacks_is_not_late(self):
         self.assertNotIn("Anvil (warrior) at", printed(thorim.show_lateholds, load(late_hold_pull())))
 
+    def test_a_bear_opens_on_barkskin_and_frenzied_regeneration(self):
+        records = [rec for rec in late_hold_pull() if rec.get("sp") != 498]
+        next(rec for rec in records if rec.get("e") == "hdr")["roster"][1]["c"] = 11
+        records += [{"t": 7000, "e": "cast", "s": TANK_B, "sp": 22812, "tgt": TANK_B},
+                    {"t": 20300, "e": "cast", "s": TANK_B, "sp": 22812, "tgt": TANK_B},
+                    {"t": 21600, "e": "cast", "s": TANK_B, "sp": 22842, "tgt": TANK_B}]
+        trace = load(sorted(records, key=lambda rec: rec.get("t", -1)))
+        text = printed(thorim.show_lateholds, trace)
+        self.assertIn("Bulwark (druid) at 90%, 8 stacks: opened Barkskin +0.3 s, Frenzied Regeneration +1.6 s; Pain "
+                      "Suppression", text)
+        self.assertIn("opened with a cooldown 1 of 1 due (Barkskin or Frenzied Regeneration 1), an external 1, neither "
+                      "0", text)
+        self.assertIn("with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a ranged 1; with fewer: none",
+                      text)
+        self.assertIn("; Barkskin, Frenzied Regeneration, Pain Suppression\n", printed(thorim.show_holds, trace))
+
     def test_totals_and_what_went_outside_them(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull()))
-        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 0, holder "
-                      "dead in its hold 0; no thorim.holdcd probe", text)
+        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 1 of 0 due (Barkskin or Frenzied Regeneration "
+                      "0), an external 1, neither 0, holder dead in its hold 0; no thorim.holdcd probe", text)
         self.assertIn("phase 2 outside the late holds with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a "
                       "ranged 1; with fewer: none", text)
+
+    def test_frenzied_regeneration_and_divine_shield_outside_them(self):
+        records = late_hold_pull() + [{"t": 7000, "e": "cast", "s": TANK_A, "sp": 22842, "tgt": TANK_A},
+                                      {"t": 30000, "e": "cast", "s": TANK_B, "sp": 642, "tgt": TANK_B}]
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("Frenzied Regeneration by a tank 1", text)
+        self.assertIn("Divine Shield by a tank 1", text)
 
     def test_what_went_outside_them_with_a_tank_down(self):
         records = late_hold_pull()
@@ -1556,7 +1582,8 @@ class LateHolds(unittest.TestCase):
                       "from Mender at 90% +12.0 s; held 20.0 s", text)
         self.assertIn("+  39.0 Bulwark (paladin) at 90%, 8 stacks, a missed strike later: its own saved; "
                       "no external; held 20.0 s", text)
-        self.assertIn("late holds 2 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 1", text)
+        self.assertIn("late holds 2 from 6 stacks, opened with a cooldown 1 of 0 due (Barkskin or Frenzied Regeneration "
+                      "0), an external 1, neither 1", text)
         self.assertIn("after a missed strike 1 (thorim.holdextended 1)", text)
 
     def test_a_dead_holder_starts_no_window(self):
@@ -1587,8 +1614,9 @@ class LateHolds(unittest.TestCase):
                       printed(thorim.show_lateholds, load(sorted(nobody, key=lambda rec: rec.get("t", -1)))))
 
     def test_the_phase_2_line(self):
-        self.assertIn("late holds        1 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 0, "
-                      "holder dead in its hold 0", printed(thorim.show_phase2, load(late_hold_pull())))
+        self.assertIn("late holds        1 from 6 stacks, opened with a cooldown 1 of 0 due (Barkskin or Frenzied "
+                      "Regeneration 0), an external 1, neither 0, holder dead in its hold 0",
+                      printed(thorim.show_phase2, load(late_hold_pull())))
 
     def test_without_phase_2(self):
         records = [rec for rec in late_hold_pull() if rec.get("k") != "thorim.p2start"]
@@ -1623,6 +1651,40 @@ class Holds(unittest.TestCase):
     def test_without_phase_2(self):
         records = [rec for rec in hold_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_holds, load(records)))
+
+
+def flip_pull(shield: bool = False) -> list[dict]:
+    records = pull()
+    records.append({"t": 19500, "e": "aura", "d": TANK_B, "s": THORIM, "sp": 62130, "r": 0, "st": 1, "dur": 15000,
+                    "p": 0})
+    if shield:
+        records += [{"t": 18200, "e": "cast", "s": TANK_A, "sp": 642, "tgt": TANK_A},
+                    {"t": 18200, "e": "aura", "d": TANK_A, "s": TANK_A, "sp": 642, "r": 0, "st": 1, "dur": 12000,
+                     "p": 1}]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Flips(unittest.TestCase):
+    def test_on_threat(self):
+        text = printed(thorim.show_flips, load(flip_pull()))
+        self.assertIn("+  19.0 Anvil (warrior) to Bulwark (paladin), struck 0.5 s before: on threat, held 20.0 s", text)
+        self.assertIn("flips 1, from +85 s 0; under the holder's Divine Shield 0, onto a struck tank 1; Divine Shields "
+                      "by a tank 0, while holding him 0", text)
+
+    def test_under_divine_shield(self):
+        text = printed(thorim.show_flips, load(flip_pull(shield=True)))
+        self.assertIn("struck 0.5 s before: under the holder's Divine Shield, held 20.0 s", text)
+        self.assertIn("under the holder's Divine Shield 1, onto a struck tank 1; Divine Shields by a tank 1, while "
+                      "holding him 1", text)
+
+    def test_a_taunt_is_no_flip(self):
+        records = flip_pull() + [{"t": 19600, "e": "cast", "s": TANK_B, "sp": 62124, "tgt": THORIM}]
+        text = printed(thorim.show_flips, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("flips 0, from +85 s 0", text)
+
+    def test_without_phase_2(self):
+        records = [rec for rec in flip_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_flips, load(records)))
 
 
 class EveryView(unittest.TestCase):
