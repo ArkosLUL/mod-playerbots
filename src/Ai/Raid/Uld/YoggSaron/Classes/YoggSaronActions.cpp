@@ -910,6 +910,22 @@ bool YoggSaronRebirthFormAction::Execute(Event /*event*/)
     return true;
 }
 
+bool YoggSaronTankRebirthAction::Execute(Event /*event*/)
+{
+    Player* corpse = YoggSaronTankRebirthCorpse(botAI);
+    if (!corpse)
+        return false;
+
+    NoteYoggSaronTankRebirth(bot);
+    botAI->RemoveShapeshift();
+    bool const cast = botAI->CastSpell("rebirth", corpse);
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "yogg.tankrez", (cast ? "cast " : "failed ") + corpse->GetName());
+
+    return cast;
+}
+
 bool YoggSaronPhase3ControlAction::Execute(Event /*event*/)
 {
     bool acted = false;
@@ -1650,7 +1666,12 @@ bool YoggSaronBeaconBearFormAction::Execute(Event /*event*/)
             continue;
 
         if (RaidObs::Active())
-            RaidObs::NoteDerived(bot, "yogg.beaconbear", form);
+        {
+            if (PlayerbotAI::IsTank(bot))
+                RaidObs::Note(bot, "yogg.tankrez", form);
+            else
+                RaidObs::NoteDerived(bot, "yogg.beaconbear", form);
+        }
 
         return true;
     }

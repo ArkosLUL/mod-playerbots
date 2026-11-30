@@ -404,6 +404,8 @@ bool YoggSaronPetAutocastTrigger::IsActive()
 
 bool YoggSaronRebirthFormTrigger::IsActive() { return IsYoggSaronFight() && YoggSaronFormBlockedRebirth(botAI); }
 
+bool YoggSaronTankRebirthTrigger::IsActive() { return IsYoggSaronFight() && YoggSaronTankRebirthCorpse(botAI); }
+
 bool YoggSaronMaladyOfTheMindTrigger::IsActive()
 {
     if (!IsPhase2())
@@ -786,8 +788,11 @@ bool YoggSaronBeaconStageTrigger::IsActive()
 
 bool YoggSaronBeaconBearFormTrigger::IsActive()
 {
-    if (bot->GetShapeshiftForm() == FORM_BEAR || bot->GetShapeshiftForm() == FORM_DIREBEAR ||
-        !YoggSaronBeaconBearHeld(botAI) || !YoggSaronBearReady(bot))
+    if (YoggSaronInBearForm(bot))
+        return false;
+
+    bool const dragger = YoggSaronBeaconBearHeld(botAI) && YoggSaronBearReady(bot);
+    if (!dragger && !YoggSaronTankRebirthOver(botAI))
         return false;
 
     return botAI->CanCastSpell("dire bear form", bot) || botAI->CanCastSpell("bear form", bot);

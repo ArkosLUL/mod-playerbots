@@ -55,6 +55,8 @@ struct YoggSaronMine
     ObjectGuid shotSpotMark;
     uint32 shotSpotMs = 0;
     std::optional<Position> shotSpot;
+    uint32 tankRebirthMs = 0;
+    uint32 tankRebirthTries = 0;
 };
 
 struct YoggSaronEncounterState
@@ -227,6 +229,7 @@ bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
 void ClaimYoggSaronTankSwap(PlayerbotAI* botAI, Player* holder);
 bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank);
 bool ClaimYoggSaronRoar(PlayerbotAI* botAI);
+void NoteYoggSaronTankRebirth(Player* bot);
 void ClaimYoggSaronInterrupt(Player* bot, Unit* caster);
 bool ClaimYoggSaronNovaExternal(PlayerbotAI* botAI);
 bool ClaimYoggSaronNovaWindow(Player* bot);
