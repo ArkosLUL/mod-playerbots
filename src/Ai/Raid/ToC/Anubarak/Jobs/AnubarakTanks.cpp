@@ -425,6 +425,14 @@ std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss)
 
     points.push_back(anchor);
 
+    uint32 const now = getMSTime();
+    if (Dist2d(boss->GetPosition(), anchor) <= ANUBARAK_DRAG_START)
+    {
+        mine->dragFreeValid = true;
+        mine->dragFreeMs = now;
+        return points;
+    }
+
     Vec2 along = Delta(spot0, spot1);
     float const length = Length(along);
     if (length >= 1.0f)
@@ -456,8 +464,7 @@ std::vector<Position> GetAnubarakDragPoints(Player* bot, Creature* boss)
     add(AnubarakPursuit::DragDetours(from, ToPoint(anchor), patches, ANUBARAK_DRAG_DETOUR_TRIGGER,
                                      ANUBARAK_DRAG_DETOUR_STANDOFF, ANUBARAK_TANK_KEEPOUT));
 
-    uint32 const now = getMSTime();
-    if (!mine->dragFreeValid || mine->drag.valid || Dist2d(boss->GetPosition(), anchor) <= ANUBARAK_DRAG_STALL_RANGE)
+    if (!mine->dragFreeValid || mine->drag.valid)
     {
         mine->dragFreeValid = true;
         mine->dragFreeMs = now;
