@@ -74,6 +74,7 @@ struct StrikeDuty
     ObjectGuid caster;
     ObjectGuid interrupter;
     char const* areaStun = nullptr;
+    bool walk = false;
 };
 
 struct DragLegLatch
@@ -293,6 +294,8 @@ struct AnubarakMine
     bool dragFreeValid = false;
     uint32 dragFreeMs = 0;
     bool behindGone = false;
+    bool stopFailed = false;
+    uint32 stopFailedMs = 0;
 };
 
 struct AnubarakState
@@ -453,6 +456,7 @@ AnubarakMine const* MineOf(Player* self);
 void SetAnubarakDodgeHold(Player* bot, Position const& spot);
 bool ClaimAnubarakChamberTrigger(Player* bot);
 void ClearAnubarakDrag(Player* bot);
+void NoteAnubarakStopFailed(Player* bot, char const* spell);
 void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side);
 void TickAnubarak(PlayerbotAI* botAI);
 }

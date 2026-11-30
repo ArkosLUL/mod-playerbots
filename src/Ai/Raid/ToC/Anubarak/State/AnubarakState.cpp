@@ -112,6 +112,19 @@ void ClearAnubarakDrag(Player* bot)
         mine->drag = DragLegLatch();
 }
 
+void NoteAnubarakStopFailed(Player* bot, char const* spell)
+{
+    AnubarakState* state = bot ? LiveState(GET_PLAYERBOT_AI(bot)) : nullptr;
+    if (!state)
+        return;
+
+    AnubarakMine& mine = state->mine[bot->GetGUID()];
+    mine.stopFailed = true;
+    mine.stopFailedMs = getMSTime();
+    state->strikeMemoValid = false;
+    RaidObs::Note(bot, "anub.stopfail", spell);
+}
+
 void TrackAnubarakGripCast(Player* bot, Creature* sphere, uint8 side)
 {
     AnubarakState* state = bot && sphere && side < 2 ? LiveState(GET_PLAYERBOT_AI(bot)) : nullptr;

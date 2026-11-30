@@ -2417,3 +2417,85 @@ alike; 8 s ones near 6 s; close few; landed strikes not
 over about 28 (21), killed near 17; the side tanks' burrower hits a contact
 second before phase 3 below 0.345-0.395; burrower melee under 20.8 a pull;
 `--subcasts` Submerge stops unchanged.
+
+## Round 32 (build b9de8e356, window 89, changed)
+
+**Data.** `window89-anub-arak-25h-job1.md` (30 pulls) and `-job2.md` (48), r31's
+code; `window87-*` job1 and job2 (73 pulls, r30's code) as the baseline. Over
+all 151: phase 3's start, his health at each landing, damage, the swarm, heals
+and mana per 20 s (now `--race`), wave lives and DPS picks, each first tank
+death's last 8 s, tank long and outside defensives, every mana tool, `act` rows.
+
+**Deaths (78 pulls).** Burrower melee 1,665, his melee 331, Penetrating Cold 219,
+Leeching Swarm 71, Shadow Strike 55, Freezing Slash 35, Mandibles 27, Impale 24.
+
+**Stop rules.** Not polished (A 1, B 0, C 3 of 26). Failure 1 stuck under Q9;
+Q19 keeps the loop. Failure 2 is new.
+
+**Verdict on r31 (Q20 a), window 87 > 89: backed out, then put back before any pull
+(the user, 2026-11-30).** 4 s stops moved (a median
+0.13 > 2.08 s in), but the side tanks' burrowers landed as before: hits a
+contact second before phase 3 A 0.373 / 0.357 > 0.366 / 0.367 (paladin / side
+1), B 0.353 / 0.359 > 0.352 / 0.373, C 0.375 / 0.340 > 0.371 / 0.347; burrower
+damage a second in phase 3 A 3.0 / 4.5k > 2.7 / 4.7k, B 2.4 / 4.3k > 3.0 / 4.4k,
+C 2.6 / 3.6k > 2.8 / 4.0k. The cost: 4 s casts unstopped 50 of 1,325 > 145 of
+1,306, strikes landed 0.59 > 0.88 and killed 0.52 > 0.71 a pull (A 0.58 > 0.54, B
+0.46 > 0.77, C 0.52 > 0.81). Burrower melee 21.0 > 21.3 a pull.
+
+**What the kills did (11 kills, 132 wipes that reached phase 3). The limit is tank
+survival first and healing (mana) second, not damage.** Same damage, Heroism,
+raid health and mana as wipes (State); their first tank lived 169 s against 102,
+their waves died in 37 and 43 s against 47 and 60+, phase 3 took 4 new waves
+against 3, and he stood lower at each landing (24.6 / 17.1 / 9.8% at 6:22 / 7:07 /
+7:52 against 28.3 / 19.9 / 13.4). Phase 3 from before the 5:37.5 wave (7 of 73 in
+window 89): 2 kills, 3 wipes at 4-7%, 2 early wipes.
+
+**Failure 2: the healers run dry.** Found in the action rows:
+
+- The cat druids (A `ar`, C `as`) tried `anubarak innervate healer` 60 times a
+  phase 3 minute and cast none (0.9 a pull before it). Its node sat at 26; the
+  prerequisite drops Cat Form, then the class `cat form` (28) shifts back before
+  the cast, 11 times a minute, 70% of phase 3 in cat, damage 0.84-0.89 of phase
+  1's where other melee do 1.1-1.2. toc19 (kill): 524 tries, 1 cast.
+- Shadowfiend (two priests) and Mana Tide wait for the class 50% and 40%: first
+  casts at a median 3:19 and 5:35, so phase 3 saw 0.42 and 0.57 a bot (cooldown 5
+  min). Innervates waited for 50%: 2 a druid in 9 min, 3 fit.
+
+**Failure under it, small: no attack power debuff.** Warrior tanks' Demoralizing
+Shout is the last default action: A's main tank 0.2 a minute in phase 1, 0 in
+phase 3; B's side 1 tank 0.5 and 0. It takes 10.8% off a burrower's hit, 10.5%
+off his. B's side 1 tank dies first in 15 of its 23, its first tank a median 67 s in.
+
+**Change.** r31 backed out (put back after, see the verdict). Innervate's node to
+`ACTION_MEDIUM_HEAL + 8.5`, from caster form only out of a feral form, at 70%
+mana; `anubarak shadowfiend due` and `anubarak mana tide due` at 70% (heroic);
+`anubarak demoralize due` (every difficulty), held while a burrower no tank holds in
+melee, but its own side's, is in the shout's 10 yd (review). Anub'arak files only. Reader:
+`--race`; `--healers` counts Shadowfiend, Mana Tide and the Innervate tries.
+
+**Next window should show.** `--healers`: cat druids 2+ Innervates a pull, under
+10 failed acts; first Shadowfiend and Mana Tide about 2:00, phase 3 casts 0.8+ a
+bot. `--race`: mana 45%+ at +60 s (33), 25%+ at +120 (10), still 60%+ at its
+start (63); heals on tanks with overheal 38k/s+ at +80-120 s (31); shouts 1.5+
+a minute, B's side 1 hits at 7+ stacks 10.5k (11.8k). First tank death past 102
+s. Strikes landed and killed as in window 89 (0.88, 0.71 a pull), the late stop kept.
+
+**Q21. In heroic phase 3, should all ranged DPS kill the weaker side tank's
+burrowers first?** Each wave is four burrowers, two on each of the two side tanks.
+When phase 3's second wave comes up with all three tanks alive, one of them is dead
+within 45 s in 68% of pulls, usually 23 s after the wave came up, with both its
+burrowers still alive. The first tank to die was the one on side 1 (the blood death
+knight in A and C, the warrior in B) in 51 of 72 pulls and the paladin on side 0 in
+4: burrowers hit the paladin for 2.7-3.0k a second and side 1's tank for 4.0-4.7k.
+Today half of the ranged DPS shoot each side, so on both sides one burrower dies
+about 30 s after the wave came up and the other about 43 s.
+(a) All ranged DPS shoot the burrowers of the weaker tank first (the order is
+paladin, death knight, warrior, druid), then the paladin's; melee stay as they are.
+By the damage, side 1's two should die about 20 and 30 s in, side 0's about 37 and
+45. A small change to the target order, against the "DPS split by side" call.
+(b) A side tank at 7 or more Expose Weakness runs round its Permafrost patch for
+about 10 s while its burrowers crawl after it at 20% speed, so the stacks run out.
+By the hit sizes that takes off about 60% of its burrower damage, but it's new
+movement and the tank builds less threat while it runs.
+(c) (a) now, and (b) if (a) isn't enough. (d) Neither.
+Recommended: (a).

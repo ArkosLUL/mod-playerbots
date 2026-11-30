@@ -34,9 +34,22 @@ namespace
 constexpr uint32 ANUBARAK_HUMAN_PICKUP_GRACE_MS = 5000;
 constexpr size_t ANUBARAK_SIDE_MELEE_PER_SIDE = 2;
 
-char const* const ANUBARAK_KICKS[] = {"kick", "pummel", "shield bash", "counterspell", "wind shear", "mind freeze"};
-char const* const ANUBARAK_STUNS[] = {"hammer of justice", "holy wrath", "shockwave", "concussion blow",
-                                      "bash",              "war stomp",  "shadowfury"};
+struct StopSpell
+{
+    char const* name;
+    uint8 playerClass;
+};
+
+constexpr StopSpell ANUBARAK_KICKS[] = {
+    {"kick", CLASS_ROGUE},        {"pummel", CLASS_WARRIOR},    {"shield bash", CLASS_WARRIOR},
+    {"counterspell", CLASS_MAGE}, {"wind shear", CLASS_SHAMAN}, {"mind freeze", CLASS_DEATH_KNIGHT},
+};
+
+constexpr StopSpell ANUBARAK_STUNS[] = {
+    {"hammer of justice", CLASS_PALADIN}, {"holy wrath", CLASS_PALADIN}, {"shockwave", CLASS_WARRIOR},
+    {"concussion blow", CLASS_WARRIOR},   {"bash", CLASS_DRUID},         {"war stomp", CLASS_NONE},
+    {"shadowfury", CLASS_WARLOCK},
+};
 
 enum class AreaStunShape : uint8
 {
@@ -47,32 +60,66 @@ enum class AreaStunShape : uint8
 
 struct AreaStun
 {
-    char const* name;
+    StopSpell spell;
     AreaStunShape shape;
     float radius;
-};
-
-constexpr AreaStun ANUBARAK_AREA_STUNS[] = {
-    {"holy wrath", AreaStunShape::Caster, 10.0f},
-    {"shockwave", AreaStunShape::Cone, 10.0f},
-    {"shadowfury", AreaStunShape::Target, 8.0f},
+    float casterMargin;
 };
 
 constexpr float ANUBARAK_AREA_STUN_MARGIN = 0.5f;
+
+constexpr AreaStun ANUBARAK_AREA_STUNS[] = {
+    {{"holy wrath", CLASS_PALADIN}, AreaStunShape::Caster, 10.0f, 5.0f},
+    {{"shockwave", CLASS_WARRIOR}, AreaStunShape::Cone, 10.0f, ANUBARAK_AREA_STUN_MARGIN},
+    {{"shadowfury", CLASS_WARLOCK}, AreaStunShape::Target, 8.0f, ANUBARAK_AREA_STUN_MARGIN},
+};
+
 constexpr float ANUBARAK_AREA_STUN_CONE = 90.0f * static_cast<float>(M_PI) / 180.0f;
 constexpr int32 ANUBARAK_STRIKE_STOP_LEAD_MS = 2000;
+constexpr int32 ANUBARAK_STRIKE_PLAN_MS = 2000;
+constexpr int32 ANUBARAK_STRIKE_WALK_RANK = 1000;
+constexpr int32 ANUBARAK_STRIKE_HEALER_RANK = 250;
+constexpr int32 ANUBARAK_STRIKE_HAND_ON_MS = 500;
+constexpr uint32 ANUBARAK_STRIKE_RETRY_MS = 500;
+constexpr uint32 ANUBARAK_STRIKE_MEMO_MS = 50;
 
-bool CastsStoppable(Creature* burrower)
+Spell* StoppableCast(Creature* burrower)
 {
-    return burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE) ||
-           burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
+    Spell* cast = burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE);
+    return cast ? cast : burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
 }
 
-bool CastingPast(Player* member, Creature* caster)
+int32 StopOverdueMs(Creature* burrower)
+{
+    Spell* cast = StoppableCast(burrower);
+    return cast ? std::max(0, std::min(cast->GetCastTime(), ANUBARAK_STRIKE_STOP_LEAD_MS) -
+                                  cast->GetCastTimeRemaining())
+                : 0;
+}
+
+int32 OwnCastLeftMs(Player* member)
 {
     Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
-    return cast && cast->getState() == SPELL_STATE_PREPARING &&
-           cast->GetCastTimeRemaining() > AnubarakStrikeStopInMs(caster);
+    return cast && cast->getState() == SPELL_STATE_PREPARING ? std::max(0, cast->GetCastTimeRemaining()) : 0;
+}
+
+bool StopFailedLately(Player* member)
+{
+    AnubarakMine const* mine = MineOf(member);
+    return mine && mine->stopFailed && getMSTimeDiff(mine->stopFailedMs, getMSTime()) < ANUBARAK_STRIKE_RETRY_MS;
+}
+
+bool CanStopWith(PlayerbotAI* botAI, Player* member, StopSpell const& stop, Unit* target)
+{
+    if (stop.playerClass != CLASS_NONE && stop.playerClass != member->getClass())
+        return false;
+
+    SpellInfo const* info =
+        sSpellMgr->GetSpellInfo(botAI->GetAiObjectContext()->GetValue<uint32>("spell id", stop.name)->Get());
+    return info && info->PowerType < static_cast<uint32>(MAX_POWERS) &&
+           info->CalcPowerCost(member, info->GetSchoolMask()) <=
+               static_cast<int32>(member->GetPower(Powers(info->PowerType))) &&
+           botAI->CanCastSpell(stop.name, target);
 }
 
 Creature* DutyCaster(Player* bot, uint32 spellId, char const* key, char const* areaKey, char const** areaStun)
@@ -95,7 +142,7 @@ Creature* DutyCaster(Player* bot, uint32 spellId, char const* key, char const* a
             if (areaStun)
                 *areaStun = duty.areaStun;
 
-            RaidObs::NoteDerived(bot, key, "1");
+            RaidObs::NoteDerived(bot, key, duty.walk ? "walk" : "1");
             if (areaKey)
                 RaidObs::NoteDerived(bot, areaKey, duty.areaStun ? duty.areaStun : "0");
 
@@ -129,7 +176,7 @@ bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> c
 {
     Creature* centre = casters.front();
     for (Creature* caster : casters)
-        if (!InsideAreaStun(member, stun, centre, caster, -ANUBARAK_AREA_STUN_MARGIN))
+        if (!InsideAreaStun(member, stun, centre, caster, -stun.casterMargin))
             return false;
 
     Unit* holder = centre->GetVictim();
@@ -150,21 +197,58 @@ bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> c
 char const* ReadyAreaStun(Player* member, std::vector<Creature*> const& casters, AliveCreatures const& burrowers)
 {
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
-    if (!botAI || casters.empty())
+    if (!botAI || casters.empty() || OwnCastLeftMs(member) > AnubarakStrikeStopInMs(casters.front()) ||
+        StopFailedLately(member))
         return nullptr;
 
     Creature* centre = casters.front();
     for (AreaStun const& stun : ANUBARAK_AREA_STUNS)
     {
-        if (!AreaStunFits(member, stun, casters, burrowers) || !botAI->CanCastSpell(stun.name, centre))
+        if (stun.spell.playerClass != member->getClass() || !AreaStunFits(member, stun, casters, burrowers) ||
+            !CanStopWith(botAI, member, stun.spell, centre))
             continue;
 
         float stop = 0.0f;
-        if (stun.shape != AreaStunShape::Target || AnubarakSpellInReach(botAI, member, centre, stun.name, stop))
-            return stun.name;
+        if (stun.shape != AreaStunShape::Target || AnubarakSpellInReach(botAI, member, centre, stun.spell.name, stop))
+            return stun.spell.name;
     }
 
     return nullptr;
+}
+
+struct StopOption
+{
+    Player* member = nullptr;
+    int32 rank = 0;
+    bool walk = false;
+};
+
+bool StopOptionFor(Player* member, Creature* caster, StopOption& option)
+{
+    Spell* cast = StoppableCast(caster);
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
+    char const* stop = cast && botAI && !StopFailedLately(member) ? AnubarakReadyInterrupt(member, caster) : nullptr;
+    if (!stop)
+        return false;
+
+    int32 const due = AnubarakStrikeStopInMs(caster);
+    int32 ready = OwnCastLeftMs(member);
+    float reach = 0.0f;
+    option.member = member;
+    option.walk = !AnubarakSpellInReach(botAI, member, caster, stop, reach);
+    if (option.walk)
+    {
+        float const gap = member->GetExactDist2d(caster) - member->GetCombatReach() - caster->GetCombatReach() - reach;
+        float const speed = std::max(member->GetSpeed(MOVE_RUN), 1.0f);
+        ready = std::max(ready, static_cast<int32>(std::max(gap, 0.0f) / speed * 1000.0f));
+    }
+
+    if (std::max(ready, due) >= cast->GetCastTimeRemaining())
+        return false;
+
+    option.rank = (option.walk ? ANUBARAK_STRIKE_WALK_RANK + ready : std::max(0, ready - due)) +
+                  (PlayerbotAI::IsHeal(member) ? ANUBARAK_STRIKE_HEALER_RANK : 0);
+    return true;
 }
 
 struct OwnerMemo
@@ -182,14 +266,19 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
     AliveCreatures const burrowers = ResolveAlive(bot, state.burrowers);
     std::vector<Creature*> casters;
     for (Creature* burrower : burrowers)
-        if (CastsStoppable(burrower))
+        if (StoppableCast(burrower) && AnubarakStrikeStopInMs(burrower) <= ANUBARAK_STRIKE_PLAN_MS)
             casters.push_back(burrower);
 
     if (casters.empty())
         return;
 
     std::sort(casters.begin(), casters.end(),
-              [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
+              [](Creature* a, Creature* b)
+              {
+                  int32 const dueA = AnubarakStrikeStopInMs(a);
+                  int32 const dueB = AnubarakStrikeStopInMs(b);
+                  return dueA != dueB ? dueA < dueB : a->GetGUID() < b->GetGUID();
+              });
 
     auto const picked = [&state](ObjectGuid guid)
     {
@@ -199,7 +288,7 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     auto const assignAreaStun = [&state, &burrowers](Player* member, std::vector<Creature*> const& group)
     {
-        char const* stun = CastingPast(member, group.front()) ? nullptr : ReadyAreaStun(member, group, burrowers);
+        char const* stun = ReadyAreaStun(member, group, burrowers);
         if (!stun)
             return false;
 
@@ -265,13 +354,16 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     for (auto const& [victim, group] : held)
     {
-        if (assignAreaStun(victim, group) || memberAreaStun(group))
+        bool const handOn = StopOverdueMs(group.front()) >= ANUBARAK_STRIKE_HAND_ON_MS;
+        if (!handOn && (assignAreaStun(victim, group) || memberAreaStun(group)))
             continue;
 
         std::vector<Creature*> rest;
         for (Creature* caster : group)
         {
-            if (!picked(victim->GetGUID()) && !CastingPast(victim, caster) && AnubarakReadyInterrupt(victim, caster))
+            StopOption option;
+            if (!handOn && !picked(victim->GetGUID()) && StopOptionFor(victim, caster, option) &&
+                option.rank <= ANUBARAK_STRIKE_HEALER_RANK)
                 state.strikes.push_back({caster->GetGUID(), victim->GetGUID()});
             else
                 rest.push_back(caster);
@@ -283,23 +375,65 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     std::vector<Creature*> open;
     for (auto const& entry : loose)
-        if (!memberAreaStun(entry.second))
+        if (StopOverdueMs(entry.second.front()) >= ANUBARAK_STRIKE_HAND_ON_MS || !memberAreaStun(entry.second))
             open.insert(open.end(), entry.second.begin(), entry.second.end());
 
-    std::sort(open.begin(), open.end(), [](Creature* a, Creature* b) { return a->GetGUID() < b->GetGUID(); });
+    struct OpenCast
+    {
+        Creature* caster = nullptr;
+        size_t inReach = 0;
+        std::vector<StopOption> options;
+    };
 
+    std::vector<OpenCast> casts;
     for (Creature* caster : open)
     {
+        OpenCast& cast = casts.emplace_back();
+        cast.caster = caster;
         for (Player* member : members)
         {
-            if (picked(member->GetGUID()) || holdsJob(member->GetGUID()) ||
-                !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) || CastingPast(member, caster) ||
-                !AnubarakReadyInterrupt(member, caster))
+            StopOption option;
+            bool const job = holdsJob(member->GetGUID());
+            if (picked(member->GetGUID()) || (job && caster->GetVictim() != member) ||
+                !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) ||
+                !StopOptionFor(member, caster, option) || (job && option.walk))
                 continue;
 
-            state.strikes.push_back({caster->GetGUID(), member->GetGUID()});
-            break;
+            cast.inReach += option.walk ? 0 : 1;
+            cast.options.push_back(option);
         }
+    }
+
+    std::sort(casts.begin(), casts.end(),
+              [](OpenCast const& a, OpenCast const& b)
+              {
+                  bool const walkOnlyA = !a.inReach;
+                  bool const walkOnlyB = !b.inReach;
+                  if (walkOnlyA != walkOnlyB)
+                      return walkOnlyB;
+
+                  return a.inReach != b.inReach ? a.inReach < b.inReach
+                                                : a.caster->GetGUID() < b.caster->GetGUID();
+              });
+
+    for (OpenCast const& cast : casts)
+    {
+        std::vector<StopOption> free;
+        std::copy_if(cast.options.begin(), cast.options.end(), std::back_inserter(free),
+                     [&picked](StopOption const& option) { return !picked(option.member->GetGUID()); });
+        if (free.empty())
+            continue;
+
+        std::stable_sort(free.begin(), free.end(),
+                         [](StopOption const& a, StopOption const& b) { return a.rank < b.rank; });
+        if (!free.front().walk)
+            free.erase(std::remove_if(free.begin(), free.end(), [](StopOption const& option) { return option.walk; }),
+                       free.end());
+
+        size_t const turn =
+            free.front().walk ? 0 : static_cast<size_t>(StopOverdueMs(cast.caster) / ANUBARAK_STRIKE_HAND_ON_MS);
+        StopOption const& best = free[turn % free.size()];
+        state.strikes.push_back({cast.caster->GetGUID(), best.member->GetGUID(), nullptr, best.walk});
     }
 }
 
@@ -668,7 +802,8 @@ void RefreshStrikeDuties(Player* bot, AnubarakState* state)
     Group* group = bot->GetGroup();
     ObjectGuid const groupGuid = group ? group->GetGUID() : bot->GetGUID();
     uint32 const now = getMSTime();
-    if (!state->strikeMemoValid || state->strikeMemoMs != now || state->strikeGroup != groupGuid)
+    if (!state->strikeMemoValid || getMSTimeDiff(state->strikeMemoMs, now) >= ANUBARAK_STRIKE_MEMO_MS ||
+        state->strikeGroup != groupGuid)
     {
         state->strikeMemoValid = true;
         state->strikeMemoMs = now;
@@ -717,18 +852,31 @@ char const* AnubarakReadyInterrupt(Player* bot, Unit* target)
         return nullptr;
 
     bool const submerge = target->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE) != nullptr;
-    if (!submerge)
-        for (char const* kick : ANUBARAK_KICKS)
-            if (botAI->CanCastSpell(kick, target))
-                return kick;
-
-    for (char const* stun : ANUBARAK_STUNS)
+    char const* walk = nullptr;
+    auto const inReach = [&](StopSpell const& stop)
     {
-        float stop = 0.0f;
-        if (botAI->CanCastSpell(stun, target) && (!submerge || AnubarakSpellInReach(botAI, bot, target, stun, stop)))
-            return stun;
-    }
+        float gap = 0.0f;
+        if (!CanStopWith(botAI, bot, stop, target))
+            return false;
 
-    return nullptr;
+        if (AnubarakSpellInReach(botAI, bot, target, stop.name, gap))
+            return true;
+
+        if (!walk && !submerge)
+            walk = stop.name;
+
+        return false;
+    };
+
+    if (!submerge)
+        for (StopSpell const& kick : ANUBARAK_KICKS)
+            if (inReach(kick))
+                return kick.name;
+
+    for (StopSpell const& stun : ANUBARAK_STUNS)
+        if (inReach(stun))
+            return stun.name;
+
+    return walk;
 }
 }

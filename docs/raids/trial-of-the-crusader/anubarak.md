@@ -160,8 +160,9 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
   and 0.32 s apart with 0, 1, 2 and 3 near (window 66, 30 25H pulls; window 65 alike), so three on one
   tank swing 3 times as often as a held pair, four 8 times, and a pair within 12 yd of the other
   side's 2 to 4 times. Expose Weakness stacks +25% physical damage taken on its victim (9 stacks,
-  10 s). Immune to silence, fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or
-  stun. Heroic Shadow Strike: he forces it (66379) on every selectable burrower past its first 8 s
+  10 s). Immune to fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or stun; it lists
+  silence, yet Silencing Shot ended all 87 Shadow Strikes it hit in windows 87 to 90. Heroic Shadow Strike: he
+  forces it (66379) on every selectable burrower past its first 8 s
   (Recently Awakened 66311), on his timer ([Timeline](#timeline)); each one not casting casts it on
   one random unit (66135 has no target condition) and on hit teleports behind the target and attacks
   it. Spider Frenzy halves the 8 s cast per other burrower within 12 yd, so a held pair casts in 4 s:
@@ -787,7 +788,7 @@ while a burrower within 10 yd of it or its target is still settling, or, for a m
 burrower's reach); with one of those within melee reach a running Blade Flurry or Sweeping Strikes is
 cancelled. In 2026-10-30 BA-BE melee pulled burrowers off with Divine Storm (8 yd round him, plus Holy
 Vengeance), Blade Flurry, Sweeping Strikes, Death and Decay ticks and procs. An interrupt or stun on a
-casting one passes, on one casting Shadow Strike only in that cast's last 2 s, for tanks too (**Shadow
+casting one passes, on one casting Shadow Strike only in that cast's last 2 s, for tanks and silences too (**Shadow
 Strike** below). Bladestorm, which spins 6 s at run speed, waits
 while any burrower is within 25 yd, or one not yet settled could reach its 8 yd in the 6 s at its run speed
 (CI 0:08.4: #133, 30.6 yd off at the cast, passed 3.5 yd from Mighty and took him): the guard reads only the cast, and in 2026-10-27 N Mighty's at
@@ -1254,34 +1255,45 @@ keep theirs for wave 1. Otherwise each selectable burrower not on the usable bot
 to that tank and Steady Shots into it; a rogue Tricks that tank only while hitting that burrower and
 within 20 yd, since Tricks moves only the threat of what the rogue hits.
 
-**Shadow Strike** gets its interrupters derived by the tick once per group per ms, since every
-burrower casts at once (25H's four a wave). **An area stun goes first** (guide: "use AoE stuns such
+**Shadow Strike** gets its interrupters derived by the tick once per group per 50 ms, from 2 s before the stop is
+due, since every burrower casts at once (25H's four a wave). **An area stun goes first** (guide: "use AoE stuns such
 as Shockwave or Holy Wrath"; `anub.areastun`): the casters on one victim go together to the victim,
 else to the lowest-guid alive unmarked group member within 30 yd but a side tank or the pickup tank,
-whose ready Holy Wrath (10 yd round it), Shockwave (10 yd, its front 90°) or Shadowfury (8 yd round
+whose ready Holy Wrath (8 yd round it: in windows 87 to 90 the duty's ended 120 of 132 casts inside 8 yd, 41 of 99
+at 8-12.6 yd, though radius plus combat reach is 13), Shockwave (10 yd, its front 90°) or Shadowfury (8 yd round
 the first caster, in range) reaches all of them from where it stands and no other burrower but the
 victim's. A stun also stops the burrower's swings, which resume after a kick: in window 81 a burrower
 landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k) after a stun.
-Otherwise each caster goes to its victim if unmarked with an interrupt ready, else to such a member's
-area stun over what is left, else to the lowest-guid such member with one ready, side tanks and the
-pickup tank interrupting only as the victim; nobody holds two kicks. The test pools' lowest guids are tanks, so before that exclusion
+Otherwise each caster goes to its victim if unmarked with a stop ready in reach, else to such a member's
+area stun over what is left, else to the member whose stop comes soonest: one in reach, its own cast done by the due
+moment, then one whose cast ends later, then one that must walk in, nearest first; a healer counts 0.25 s later. The
+caster with the fewest in reach picks first; side tanks and the pickup tank stop only a burrower on them,
+never walking in; nobody holds two. A stop 0.5 s overdue
+goes to the next member in reach every 0.5 s, and a member whose cast attempt fails (`anub.stopfail`) is passed
+over 0.5 s. **Reach and cost decide**: windows 89 and 90 gave each caster its victim, else the lowest guid with a kick
+off cooldown, and of their 61 landed 4 and 8 s strikes 55 were held by someone out of reach (30 by a tank walking its
+hold out of melee range, 46 by a walker), 16 by a warlock with no mana for Shadowfury (`CanCastSpell` skips the
+cost), 16 had a stop miss or come late; in 32 a bot stood idle in reach 1 s before the end. A miss: 0-3% for a DPS
+kick, Hammer of Justice, Counterspell and Shield Bash, 4% for a DK tank's Mind Freeze, 7% for a resto shaman's
+Wind Shear. The test pools' lowest guids are tanks, so before job tanks were left out
 they took most open casts: in window 54 they walked
 up to 28 yd to 78, 49 with burrowers in tow; 25 of those burrowers submerged to full off Permafrost
 within 20 s, some at 9-38%, and in the 11 phase 3s with one the walker died 18-35 s later under two
-to four burrowers. First castable of kick, pummel, shield bash, counterspell, wind shear, mind
+to four burrowers. First in reach, else first castable, of kick, pummel, shield bash, counterspell, wind shear, mind
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
-concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
-Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
+concussion blow, bash, war stomp, shadowfury; Spell Lock (its effect 68 interrupts) and Silencing Shot stop it too, left
+to the class actions. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
 for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). **A casting burrower never swings**
 (its `UpdateAI` returns while `UNIT_STATE_CASTING`), **so the stop waits for the cast's last 2 s**, a
-cast of 2 s or less stopped at once (user call, kept 2026-11-30): the holder walks into reach meanwhile, a
-member whose own cast would still run then is passed over, and the [burrower guard](#how-the-bots-play-it) holds
-every bot's other kick or stun at that burrower until then. Stops at the start (window 87: a median
+cast of 2 s or less stopped at once (user call, kept 2026-11-30): a holder out of reach walks in meanwhile, and the
+[burrower guard](#how-the-bots-play-it) holds every bot's other kick, stun or silence at that burrower until
+then. Stops at the start (window 87: a median
 0.11 s into 4 s casts) gave about 46 s of casting a pull back to swings. Kicks are off the GCD, the
 stuns on it, and a member on its GCD reads not ready (`CanCastSpell` checks strict), so the duty
 passes to a ready one. Window 89 (late) against 87 (early): the side tanks' burrowers landed 0.347-0.373 hits a
-contact second before phase 3 (0.340-0.375), burrower melee killed 21.3 a pull (21.0), 145 of 1,306 4 s casts
-went unstopped (50 of 1,325), 0.88 strikes landed a pull (0.59) and 0.71 killed (0.52).
+contact second before phase 3 (0.340-0.375), burrower melee killed 21.3 a pull (21.0), 0.88 strikes landed a pull
+(0.59) and 0.71 killed (0.52), the 4 and 8 s ones 0.53 (0.15). Of window 89's 145 4 s casts with no kick or stun
+from that list, 60 ended with the burrower dead and only 21 landed.
 
 **Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
 blocks the class `shockwave` and `shockwave on snare target`); B's warrior cast 39 of its 41 on a
@@ -1744,7 +1756,7 @@ personal burst is unrestricted.
   time it's up (AA 329 s): Bulwark crawled as AA's wave 7 landed.
 - The 40% burst hold kept 7 of AA's 42 last-phase-1 casts: the cluster (Icy Veins, Arcane Power, Death
   Wish, Bestial Wrath, Killing Spree, Force of Nature) went at 40.0-42.6% as wave 6 landed; 45% keeps 19.
-- Sphere and Shadow Strike duty are memoised for one group per instance per ms, kiter protection per
+- Sphere duty is memoised for one group per instance per ms, Shadow Strike duty per 50 ms, kiter protection per
   instance per ms; two groups in one instance recompute the duties on every switch and share the
   first ticking bot's protection claim. Side tanks are latched per instance.
 - While he is down, a DPS bot with no scarab within 30 yd falls back to `dps assist`, which can take
@@ -1848,7 +1860,8 @@ personal burst is unrestricted.
 | `protect` | `hop` while this paladin holds the kiter's claim, `self` while the marked bot needs its own immunity, `none` |
 | `escort` | Heroic escort paladin: `walk`, `hold` (shadowing), `post` (at or to its post by the catch), `patch` (waiting by a boosted kiter's patch), `standby` (shadowing a kite with no other paladin's Hand), `none` |
 | `freedom` | `cast` while this paladin owes the kiter Hand of Freedom, `none` |
-| `interrupter` | `1` while the bot holds Shadow Strike duty, `0` once the cast ends |
+| `interrupter` | `1` while the bot holds Shadow Strike duty, `walk` while it must walk in for it, `0` once the cast ends |
+| `stopfail` | A stop of that duty or a Submerge's whose cast attempt failed, the spell |
 | `areastun` | That duty's area stun, `holy wrath`, `shockwave` or `shadowfury`; `0` for a kick or no duty |
 | `stunner` | `1` while the bot holds a burrower's Submerge duty, `0` once the cast ends |
 | `standin` | Heroic phase 2: the side the main tank holds for a dead or marked side tank, `-1` none. Per instance |
@@ -2042,12 +2055,18 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
 - `--subcasts`: each burrower Submerge cast (67322) by phase, under (its 68394 inside 2.5 s) or stopped,
   the duty's stuns cast at it inside its 2 s and the stun action's OK acts, the burrower lives the ones
   under took back, and who held `stunner`.
-- `--strikes`: each burrower Shadow Strike by phase, landed and killed by cast time; the first stop per
-  cast by its caster's role and kind (kick, stun, an area stun reaching it) with the burrower's landed
+- `--strikes`: each burrower Shadow Strike by phase, landed and killed by cast time, and how it ended by cast time
+  (landed; stopped; the burrower died; cut short by no listed stop, a pet's stun say; ran out on nobody); the
+  first stop per
+  cast by its caster's role and kind (kick, Spell Lock and Silencing Shot included; stun; an area stun reaching
+  it) with the burrower's landed
   melee on a tank in the 4 s after (a Shadowfury logs no target, so one reaches burrowers within its 30
   yd range plus its radius), and its seconds into the cast by cast time with the cast left, split by the
   stopper's last OK act into the duty's stops and the others', with those over 2 s before the end
-  (early) and under 0.5 s (close); the tanks' Holy Wrath and Shockwave while he was up, on a strike or
+  (early) and under 0.5 s (close); per spell and role the stops that left it casting 0.2 s later; each landed one of
+  2 s or more with its victim's yards when the stop was due and at the end, the stops tried, the `interrupter`
+  holders then and the bots idle in reach 1 s before the end with a kick or Hammer of Justice ready; `stopfail`
+  counts; the tanks' Holy Wrath and Shockwave while he was up, on a strike or
   not, with the burrowers' landed melee on the tank 3 s either side of those off a strike; who held
   `areastun`.
 - `--loose`: per side (`bside`) and phase, burrowers come up, those pulled off the side tank by a

@@ -7858,6 +7858,93 @@ class ShadowStrikeStops(unittest.TestCase):
         self.assertIn("  anub.areastun duties held: Bulwark holy wrath\n", text)
 
 
+SETANK, SEROGUE, SESHAM = range(9651, 9654)
+SEB1, SEB2 = CREATURE | 2551, CREATURE | 2552
+SPELL_KICK = 1766
+SPELL_WIND_SHEAR = 57994
+STRIKE_CASTING = ((10000, 14000), (30000, 31000), (40000, 44000))
+
+
+def strike_end_snap(when: int) -> dict:
+    casting = ab.SPELL_SHADOW_STRIKE if any(low <= when < high for low, high in STRIKE_CASTING) else 0
+    tank_x = 725.0 if when < 12000 else 732.0
+    units = [[SETANK, tank_x, 140.0, Z, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 6, 60.0],
+             [SEROGUE, 716.0, 140.0, Z, 0.0, 100.0, 0.0, SEB1, 0, 0, 0, 0, 3, 60.0],
+             [SESHAM, 720.0, 160.0, Z, 0.0, 100.0, 50.0, 0, 0, 0, 0, 0, 0, 50.0],
+             [SEB1, 720.0, 140.0, Z, 0.0, 90.0, 0.0, SETANK, 0, 0, casting, 0, 0, 0.0]]
+    if when < 22000:
+        units.append([SEB2, 700.0, 140.0, Z, 0.0, 20.0, 0.0, SETANK, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": units, "hz": []}
+
+
+def strike_end_pull() -> list[dict]:
+    strike = {"e": "cast", "sp": ab.SPELL_SHADOW_STRIKE, "tgt": SESHAM, "ct": 4000}
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700350000, "map": ab.MAP_TOC, "inst": 22, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": SETANK, "n": "Felesta", "r": "tank", "c": 6, "h": 0},
+                    {"g": SEROGUE, "n": "Gouger", "r": "melee", "c": 4, "h": 0},
+                    {"g": SESHAM, "n": "Elemena", "r": "heal", "c": 7, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower"} for guid in (SEB1, SEB2)),
+        {"t": 0, "e": "spell", "sp": SPELL_KICK, "n": "Kick"},
+        {"t": 0, "e": "spell", "sp": SPELL_WIND_SHEAR, "n": "Wind Shear"},
+        {"t": 0, "e": "spell", "sp": ab.SPELL_SHADOW_STRIKE, "n": "Shadow Strike"},
+        note(0, SETANK, "anub.phase", 1),
+        cast(1000, SEROGUE, SPELL_KICK, SEB1),
+        {"t": 10000, "s": SEB1, **strike},
+        note(10100, SETANK, "anub.interrupter", 1),
+        note(12050, SESHAM, "anub.interrupter", "walk"),
+        cast(12100, SESHAM, SPELL_WIND_SHEAR, SEB1),
+        note(12200, SESHAM, ab.STOP_FAIL_KEY, "wind shear"),
+        note(12300, SESHAM, "anub.interrupter", 0),
+        dmg(14000, SEB1, SESHAM, ab.SPELL_SHADOW_STRIKE, 20000),
+        note(14100, SETANK, "anub.interrupter", 0),
+        {"t": 20000, "s": SEB2, **strike},
+        {"t": 30000, "s": SEB1, **strike},
+        {"t": 40000, "s": SEB1, **strike},
+        {"t": 50000, "e": "end", "out": "wipe"},
+    ]
+    records += [strike_end_snap(when) for when in range(0, 50000, 250)]
+    return sorted(records, key=lambda rec: rec.get("t", -10 ** 9))
+
+
+class ShadowStrikeEnds(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_22_anub-arak_1789700350.ndjson", strike_end_pull())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_each_cast_reads_how_it_ended(self):
+        self.assertEqual([row["outcome"] for row in ab.strike_stops(self.trace)],
+                         ["landed", "died", "cut", "ran out"])
+
+    def test_a_stop_with_the_burrower_still_casting_after_it_missed(self):
+        self.assertEqual(ab.strike_stops(self.trace)[0]["tried"], [(12100, SESHAM, "Wind Shear", True)])
+
+    def test_a_landed_one_names_the_holders_and_who_stood_idle_in_reach(self):
+        row, = ab.landed_strikes(self.trace)
+        self.assertEqual((row["victim"], row["due_yd"], row["end_yd"]), (SETANK, 12.0, 12.0))
+        self.assertEqual([(guid, value) for guid, value, _ in row["held"]], [(SETANK, "1"), (SESHAM, "walk")])
+        self.assertEqual(row["idle"], [(SEROGUE, "Kick", 4.0)])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_strikes(self.trace)
+        text = out.getvalue()
+        self.assertIn("    4 s  landed 1, stopped 0, died 1, cut 1, ran out 1\n", text)
+        self.assertIn("    Wind Shear         heal   1/1\n", text)
+        self.assertIn("  landed ones of 2 s or more: 1, 1 with a bot idle in reach 1 s before the end,\n  1 with a"
+                      " stop tried;", text)
+        self.assertIn(" 4 s on Felesta 12.0 > 12.0; tried Elemena Wind Shear 2.1; duty Felesta 1 12.0,"
+                      " Elemena walk 20.0; idle Gouger Kick 4.0\n", text)
+        self.assertIn("  anub.stopfail: wind shear 1\n", text)
+
+
 LSIDE0, LSIDE1, LHEAL, LMELEE = range(9701, 9705)
 LB1 = CREATURE | 2601
 
