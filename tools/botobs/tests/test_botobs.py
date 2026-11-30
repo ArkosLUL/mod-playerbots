@@ -1960,10 +1960,31 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.save_cover(wanted, covers, 250), (3.0, 1.5, 1.0))
         self.assertEqual(yogg_saron.save_cover([], covers, 250), (0.0, 0.0, 0.0))
 
+    def test_danger_turns_want_both_the_weight_and_two_full_guardians(self):
+        samples = [(0, 450, 1), (250, 449, 2), (500, 450, 2), (750, 600, 3), (3750, 450, 2), (7000, 450, 2)]
+        self.assertEqual(yogg_saron.danger_turns(samples), [(500, 3750), (7000, 7000)])
+        self.assertEqual(yogg_saron.danger_turns([]), [])
+
+    def test_cooling_saves_are_the_presses_a_cooldown_still_covers(self):
+        presses = {1: [(1000, 871)], 2: [(1000, 498), (200000, 498)], 3: [(1000, 33206)]}
+        cooldowns = {871: 300000, 498: 180000, 33206: 180000}
+        self.assertEqual(yogg_saron.cooling_saves(presses, cooldowns, 210000), [(1, 871), (2, 498)])
+        self.assertEqual(yogg_saron.cooling_saves(presses, cooldowns, 1000), [])
+
+    def test_burn_melee_split_takes_a_gaze_before_a_heal(self):
+        steps = [(0, "yogg", 10), (5000, "guardian", 20), (5250, "guardian", 30), (9000, "yogg", 40),
+                 (26000, "none", 0)]
+        self.assertEqual(yogg_saron.burn_melee_split(steps, [5000], [(8000, 12000)]),
+                         {"rest": {"yogg": (1, 10), "none": (1, 0)}, "heal": {"guardian": (2, 50)},
+                          "gaze": {"yogg": (1, 40)}})
+        self.assertEqual(yogg_saron.burn_melee_split([], [], []), {})
+
     def test_save_reason_names_why_a_save_went_out(self):
         self.assertEqual(yogg_saron.save_reason(80.0, True, False, ""), "tank")
         self.assertEqual(yogg_saron.save_reason(80.0, True, True, ""), "tank after a heal")
         self.assertEqual(yogg_saron.save_reason(24.9, True, True, ""), "tank under 25%")
+        self.assertEqual(yogg_saron.save_reason(24.9, True, True, "", True), "tank under 25%")
+        self.assertEqual(yogg_saron.save_reason(80.0, True, True, "", True), "tank in danger")
         self.assertEqual(yogg_saron.save_reason(24.9, False, False, ""), "non-tank")
         self.assertEqual(yogg_saron.save_reason(None, True, False, "dragger after its heal"), "dragger after its heal")
 
