@@ -284,7 +284,8 @@ bool YoggSaronPhase2SpacingTrigger::IsActive()
     if (phase != 2 && phase != 3)
         return false;
 
-    bool hazardNear = bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true);
+    bool hazardNear = bot->FindNearestCreature(NPC_DEATH_RAY, ULDUAR_YOGG_SARON_DEATH_RAY_TRIGGER_RADIUS, true) &&
+                      !YoggSaronPortalDash(botAI);
 
     if (!hazardNear)
     {
@@ -478,7 +479,8 @@ bool YoggSaronUsePortalTrigger::IsActive()
     if (!IsPhase2())
         return false;
 
-    if (AI_VALUE(std::string, "rti") != "diamond")
+    std::string const rti = AI_VALUE(std::string, "rti");
+    if (rti != "skull" && rti != "diamond")
         return false;
 
     return YoggSaronPlannedPortal(botAI) != nullptr;
@@ -748,7 +750,7 @@ bool YoggSaronBodyDetourTrigger::IsActive()
         return false;
 
     uint32 const phase = YoggSaronPhase(botAI);
-    return (phase == 2 || phase == 3) && !YoggSaronHoldingPortalSpot(botAI);
+    return (phase == 2 || phase == 3) && !YoggSaronOwnsPortalWalk(botAI);
 }
 
 bool YoggSaronLunaticGazeTrigger::IsActive()

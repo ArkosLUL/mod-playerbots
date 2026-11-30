@@ -121,6 +121,18 @@ bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position 
     return !giveUp;
 }
 
+bool YoggSaronWalkGaveUp(Player* bot, char const* node, Position const& destination)
+{
+    YoggSaronMine const* mine = MineOf(bot);
+    if (!mine)
+        return false;
+
+    auto const walks = mine->walks.find(node);
+    return walks != mine->walks.end() &&
+           std::any_of(walks->second.begin(), walks->second.end(), [&destination](YoggSaronWalkLatch const& latch)
+                       { return latch.gaveUpMs && latch.destination.GetExactDist(destination) < 1.0f; });
+}
+
 void YoggSaronReleaseStalledWalk(PlayerbotAI* botAI, char const* node, Position const& destination)
 {
     Player* bot = botAI->GetBot();

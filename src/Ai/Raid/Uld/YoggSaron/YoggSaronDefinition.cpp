@@ -95,7 +95,7 @@ void DefineYoggSaron(EncounterBuilder& e)
     e.Node<YoggSaronPhase2SpacingTrigger, YoggSaronPhase2SpacingAction>(ACTION_RAID + 3);
     e.Node<YoggSaronBrainLinkTrigger, YoggSaronBrainLinkAction>(ACTION_RAID + 1.5f);
     e.Node<YoggSaronMoveToEnterPortalTrigger, YoggSaronMoveToEnterPortalAction>(ACTION_RAID);
-    e.Node<YoggSaronUsePortalTrigger, YoggSaronUsePortalAction>(ACTION_RAID);
+    e.Node<YoggSaronUsePortalTrigger, YoggSaronUsePortalAction>(ACTION_RAID + 3.5f);
     e.Node<YoggSaronFallFromFloorTrigger, YoggSaronFallFromFloorAction>(ACTION_RAID);
     e.Node<YoggSaronStopFollowingTrigger, YoggSaronStopFollowingAction>(ACTION_RAID);
     e.Node<YoggSaronIllusionRoomTrigger, YoggSaronIllusionRoomAction>(ACTION_RAID);
@@ -173,7 +173,7 @@ void DefineYoggSaron(EncounterBuilder& e)
                 Family::AttackLeastHp | Family::AttackRti | Family::Charge | Family::PetAttack);
     e.Block("yogg-saron brain dot hold", Role::Any, YoggSaronBrainDotHeld, Family::DebuffOnAttacker);
 
-    e.Block("yogg-saron portal spot hold", Role::Any, YoggSaronHoldingPortalSpot,
+    e.Block("yogg-saron portal spot hold", Role::Any, YoggSaronOwnsPortalWalk,
             Family::Reach | Family::ReachHeal | Family::SetBehind | Family::RearFlank |
                 Family::CombatFormationMove | Family::Charge | Family::Follow | Family::MoveRandom);
 

@@ -55,6 +55,7 @@
 #include "Unit.h"
 #include "Vehicle.h"
 #include "WorldSession.h"
+#include "YoggSaronBrainPace.h"
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 
@@ -320,6 +321,26 @@ bool YoggSaronPlatformTentacleAlive(PlayerbotAI* botAI)
 }
 }
 
+namespace
+{
+float YoggSaronBrainPctPerMs(YoggSaronEncounterState::BrainPace& pace, float health, uint32 castEndMs, uint32 now)
+{
+    if ((castEndMs > pace.castEndMs ? castEndMs - pace.castEndMs : pace.castEndMs - castEndMs) >= IN_MILLISECONDS)
+        pace = {castEndMs, 0, 0, health, health};
+
+    if (health < pace.lastPct && health > ULDUAR_YOGG_SARON_BRAIN_HOLD_PCT)
+    {
+        if (!pace.startMs)
+            pace.startMs = now;
+
+        pace.lastMs = now;
+        pace.lastPct = health;
+    }
+
+    return YoggSaronBrainPace::PctPerMs(pace.startPct - pace.lastPct, pace.lastMs - pace.startMs);
+}
+}
+
 void YoggSaronTickBrainHold(YoggSaronEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -353,6 +374,7 @@ void YoggSaronTickBrainHold(YoggSaronEncounterState& state, PlayerbotAI* botAI)
         return;
 
     float const health = brain->GetHealthPct();
+    float const pace = YoggSaronBrainPctPerMs(state.brainPace, health, castEndMs, now);
     YoggSaronEncounterState::BrainHoldMode mode = YoggSaronEncounterState::BRAIN_HOLD_NONE;
     char const* branch = "open";
     if (health > ULDUAR_YOGG_SARON_BRAIN_DOT_STOP_PCT)
@@ -362,7 +384,8 @@ void YoggSaronTickBrainHold(YoggSaronEncounterState& state, PlayerbotAI* botAI)
         mode = YoggSaronEncounterState::BRAIN_HOLD_FINISH;
         branch = "clear";
     }
-    else if (left <= ULDUAR_YOGG_SARON_BRAIN_RESUME_MS)
+    else if (YoggSaronBrainPace::FinishDue(health, pace, left, ULDUAR_YOGG_SARON_BRAIN_FINISH_LEAD_MS,
+                                           ULDUAR_YOGG_SARON_BRAIN_RESUME_MS))
     {
         mode = YoggSaronEncounterState::BRAIN_HOLD_FINISH;
         branch = "finish";

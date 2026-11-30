@@ -56,7 +56,10 @@
 #include "Vehicle.h"
 #include "WorldSession.h"
 #include "YoggSaronCommon.h"
+#include "YoggSaronPortalRun.h"
 #include "YoggSaronState.h"
+#include "YoggSaronTentacles.h"
+#include "YoggSaronWalk.h"
 
 namespace UldYoggSaron
 {
@@ -93,6 +96,8 @@ YoggSaronPortalWave AdvanceYoggSaronPortalWave(YoggSaronEncounterState& state, P
         state.phase2StartMs = 0;
         state.lastWaveMs = 0;
         state.nextWaveMs = 0;
+        state.slotWave = 0;
+        state.returnPlanWave = 0;
         return YoggSaronPortalWave();
     }
 
@@ -275,6 +280,80 @@ void YoggSaronBenchLowSanity(Player* bot, YoggSaronEncounterState& state)
     for (ObjectGuid const& guid : low)
         state.benched.insert(guid);
 }
+
+std::vector<int> PairYoggSaronPortalSpots(std::vector<Player*> const& team,
+                                          std::unordered_map<ObjectGuid, uint8> const& previous, uint32 spotCount)
+{
+    using YoggSaronPortalRun::NO_SPOT;
+    using YoggSaronPortalRun::Point;
+
+    std::vector<Point> walkers;
+    for (Player* member : team)
+        walkers.push_back({member->GetPositionX(), member->GetPositionY()});
+
+    std::vector<Point> spots;
+    for (uint32 spot = 0; spot < spotCount; ++spot)
+        spots.push_back({ULDUAR_YOGG_SARON_PORTAL_SPOTS[spot].GetPositionX(),
+                         ULDUAR_YOGG_SARON_PORTAL_SPOTS[spot].GetPositionY()});
+
+    std::vector<int> slots(team.size(), NO_SPOT);
+    std::vector<bool> fixed(team.size(), false);
+    std::vector<bool> taken(spotCount, false);
+    for (bool const holders : {true, false})
+    {
+        for (size_t i = 0; i < team.size(); ++i)
+        {
+            auto const held = previous.find(team[i]->GetGUID());
+            if (slots[i] != NO_SPOT || held == previous.end() || held->second >= spotCount || taken[held->second])
+                continue;
+
+            bool const holding =
+                YoggSaronPortalRun::Distance(walkers[i], spots[held->second]) <= ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS;
+            if (holders && !holding)
+                continue;
+
+            slots[i] = held->second;
+            fixed[i] = holding;
+            taken[held->second] = true;
+        }
+    }
+
+    while (true)
+    {
+        size_t pick = team.size();
+        uint32 pickSlot = spotCount;
+        float pickDistance = 0.0f;
+        for (size_t i = 0; i < team.size(); ++i)
+        {
+            if (slots[i] != NO_SPOT)
+                continue;
+
+            for (uint32 candidate = 0; candidate < spotCount; ++candidate)
+            {
+                if (taken[candidate])
+                    continue;
+
+                float const distance = YoggSaronPortalRun::Distance(walkers[i], spots[candidate]);
+                if (pick == team.size() || distance < pickDistance)
+                {
+                    pick = i;
+                    pickSlot = candidate;
+                    pickDistance = distance;
+                }
+            }
+        }
+
+        if (pick == team.size())
+            break;
+
+        taken[pickSlot] = true;
+        slots[pick] = static_cast<int>(pickSlot);
+    }
+
+    YoggSaronPortalRun::Relieve(walkers, fixed, spots, slots);
+
+    return slots;
+}
 }
 
 void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI)
@@ -291,10 +370,12 @@ void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     uint32 const assignmentWave = wave.ordinal + (wave.portalsUp ? 0 : 1);
 
     bool teamBack = false;
-    if (!wave.portalsUp && wave.ordinal && state.returnPlanWave != assignmentWave)
+    if (!wave.portalsUp && state.returnPlanWave != assignmentWave)
     {
-        Creature* brain = YoggSaronNearestCreature(botAI, NPC_BRAIN);
-        teamBack = brain && brain->IsAlive() && !brain->FindCurrentSpellBySpellId(SPELL_INDUCE_MADNESS);
+        Creature* brain = state.lastWaveMs ? YoggSaronNearestCreature(botAI, NPC_BRAIN) : nullptr;
+        teamBack = state.lastWaveMs
+                       ? brain && brain->IsAlive() && !brain->FindCurrentSpellBySpellId(SPELL_INDUCE_MADNESS)
+                       : wave.msToNextWave <= ULDUAR_YOGG_SARON_PORTAL_FIRST_PLAN_MS;
     }
 
     bool const newWave = state.slotWave != assignmentWave;
@@ -317,54 +398,22 @@ void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI)
         state.brainTeam.clear();
 
         std::vector<Player*> const team = GetYoggSaronBrainTeam(botAI);
-        std::vector<bool> taken(spotCount, false);
-        for (Player* member : team)
-        {
-            auto const held = previous.find(member->GetGUID());
-            if (held == previous.end() || held->second >= spotCount || taken[held->second] ||
-                member->GetExactDist2d(ULDUAR_YOGG_SARON_PORTAL_SPOTS[held->second]) >
-                    ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS)
-                continue;
-
-            taken[held->second] = true;
-            state.portalSlot[member->GetGUID()] = held->second;
-        }
-
         for (Player* member : team)
             state.brainTeam.insert(member->GetGUID());
 
-        while (true)
-        {
-            Player* pick = nullptr;
-            uint32 pickSlot = spotCount;
-            float pickDistance = 0.0f;
-            for (Player* member : team)
-            {
-                if (state.portalSlot.count(member->GetGUID()))
-                    continue;
-
-                for (uint32 candidate = 0; candidate < spotCount; ++candidate)
-                {
-                    if (taken[candidate])
-                        continue;
-
-                    float const distance = member->GetExactDist2d(ULDUAR_YOGG_SARON_PORTAL_SPOTS[candidate]);
-                    if (!pick || distance < pickDistance)
-                    {
-                        pick = member;
-                        pickSlot = candidate;
-                        pickDistance = distance;
-                    }
-                }
-            }
-
-            if (!pick)
-                break;
-
-            taken[pickSlot] = true;
-            state.portalSlot[pick->GetGUID()] = static_cast<uint8>(pickSlot);
-        }
+        std::vector<int> const slots = PairYoggSaronPortalSpots(team, previous, spotCount);
+        for (size_t i = 0; i < team.size(); ++i)
+            if (slots[i] != YoggSaronPortalRun::NO_SPOT)
+                state.portalSlot[team[i]->GetGUID()] = static_cast<uint8>(slots[i]);
     }
+}
+
+namespace
+{
+bool YoggSaronSpreadBegun(YoggSaronMine const& mine, YoggSaronEncounterState const& state)
+{
+    return mine.spreadWave == state.slotWave && static_cast<int32>(mine.spreadUntilMs - getMSTime()) > 0;
+}
 }
 
 YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
@@ -434,7 +483,14 @@ YoggSaronPortalIntent YoggSaronPortalPlan(PlayerbotAI* botAI, Position& spot)
                                                           ULDUAR_YOGG_SARON_PORTAL_SPREAD_LEAD_SAFETY *
                                                           IN_MILLISECONDS));
 
-            intent = wave.msToNextWave > lead ? YOGG_SARON_PORTAL_WAITING : YOGG_SARON_PORTAL_SPREADING;
+            YoggSaronMine& mine = Mine(bot);
+            if (wave.msToNextWave <= lead)
+            {
+                mine.spreadWave = state->slotWave;
+                mine.spreadUntilMs = state->nextWaveMs + ULDUAR_YOGG_SARON_PORTAL_WAVE_DEBOUNCE_MS;
+            }
+
+            intent = YoggSaronSpreadBegun(mine, *state) ? YOGG_SARON_PORTAL_SPREADING : YOGG_SARON_PORTAL_WAITING;
         }
     }
 
@@ -468,13 +524,95 @@ Creature* YoggSaronPlannedPortal(PlayerbotAI* botAI)
     return nullptr;
 }
 
-bool YoggSaronPortalWalkPending(PlayerbotAI* botAI)
+bool YoggSaronPortalWalkSpot(PlayerbotAI* botAI, Position& spot)
 {
-    Position spot;
     YoggSaronPortalIntent const intent = YoggSaronPortalPlan(botAI, spot);
 
     return intent == YOGG_SARON_PORTAL_SPREADING || intent == YOGG_SARON_PORTAL_HOLDING ||
            intent == YOGG_SARON_PORTAL_LATE;
+}
+
+bool YoggSaronPortalWalkPending(PlayerbotAI* botAI)
+{
+    Position spot;
+    return YoggSaronPortalWalkSpot(botAI, spot);
+}
+
+bool YoggSaronPortalDash(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_ARENA || !YoggSaronPortalWaveState(botAI).portalsUp)
+        return false;
+
+    Position spot;
+    YoggSaronPortalIntent const intent = YoggSaronPortalPlan(botAI, spot);
+    if ((intent != YOGG_SARON_PORTAL_HOLDING && intent != YOGG_SARON_PORTAL_LATE) ||
+        !YoggSaronRouteClearOfBody(bot, spot.GetPositionX(), spot.GetPositionY()))
+        return false;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NPC_DEATH_RAY, ULDUAR_YOGG_SARON_PORTAL_SEARCH_RADIUS);
+
+    std::vector<YoggSaronPortalRun::Point> rays;
+    for (Creature* ray : found)
+        if (ray->IsAlive())
+            rays.push_back({ray->GetPositionX(), ray->GetPositionY()});
+
+    return YoggSaronPortalRun::Outruns({bot->GetPositionX(), bot->GetPositionY()},
+                                       {spot.GetPositionX(), spot.GetPositionY()}, bot->GetSpeed(MOVE_RUN), rays);
+}
+
+bool YoggSaronPortalSideLeg(PlayerbotAI* botAI, Position const& destination, Position& leg)
+{
+    Player* bot = botAI->GetBot();
+    YoggSaronMine& mine = Mine(bot);
+    uint32 const now = getMSTime();
+
+    std::vector<Position> const wedges =
+        GetYoggSaronCrushWedges(botAI, ULDUAR_YOGG_SARON_PORTAL_LEG_LENGTH + ULDUAR_YOGG_SARON_CRUSH_RANGE);
+    std::vector<Position> const reaches = GetYoggSaronCrusherReaches(
+        botAI, ULDUAR_YOGG_SARON_PORTAL_LEG_LENGTH + ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS);
+
+    auto const open = [&](float x, float y)
+    {
+        if (ULDUAR_YOGG_SARON_MIDDLE.GetExactDist2d(x, y) > ULDUAR_YOGG_SARON_P2_SPACING_MAX_FROM_MIDDLE ||
+            !YoggSaronRouteClearOfBody(bot, x, y) || YoggSaronWalkMeetsDeathRay(bot, x, y) ||
+            InYoggSaronCrushWedge(wedges, x, y, ULDUAR_YOGG_SARON_CRUSH_CLEAR_ARC))
+            return false;
+
+        return std::none_of(reaches.begin(), reaches.end(), [x, y](Position const& reach)
+                            { return reach.GetExactDist2d(x, y) < ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS; });
+    };
+
+    if (mine.portalLeg && getMSTimeDiff(mine.portalLegMs, now) < ULDUAR_YOGG_SARON_PORTAL_LEG_HOLD_MS &&
+        bot->GetExactDist2d(*mine.portalLeg) > ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS &&
+        open(mine.portalLeg->GetPositionX(), mine.portalLeg->GetPositionY()))
+    {
+        leg = *mine.portalLeg;
+        return true;
+    }
+
+    mine.portalLeg.reset();
+
+    float const bearing = bot->GetAngle(destination.GetPositionX(), destination.GetPositionY());
+    for (uint32 step = 1; step <= ULDUAR_YOGG_SARON_PORTAL_LEG_STEPS; ++step)
+    {
+        for (float const side : {1.0f, -1.0f})
+        {
+            float const heading = bearing + side * step * ULDUAR_YOGG_SARON_PORTAL_LEG_TURN;
+            float const x = bot->GetPositionX() + std::cos(heading) * ULDUAR_YOGG_SARON_PORTAL_LEG_LENGTH;
+            float const y = bot->GetPositionY() + std::sin(heading) * ULDUAR_YOGG_SARON_PORTAL_LEG_LENGTH;
+            if (!open(x, y))
+                continue;
+
+            leg = Position(x, y, bot->GetPositionZ());
+            mine.portalLeg = leg;
+            mine.portalLegMs = now;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 Player* YoggSaronHealerOnTheWayDown(PlayerbotAI* botAI)
@@ -521,5 +659,29 @@ bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI)
 
     Position spot;
     return YoggSaronPortalPlan(botAI, spot) == YOGG_SARON_PORTAL_HOLDING;
+}
+
+bool YoggSaronOwnsPortalWalk(PlayerbotAI* botAI)
+{
+    if (YoggSaronHoldingPortalSpot(botAI))
+        return true;
+
+    Player* bot = botAI->GetBot();
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state || YoggSaronRoomOf(bot) != YOGG_SARON_ROOM_ARENA || !state->portalSlot.count(bot->GetGUID()))
+        return false;
+
+    YoggSaronMine const* mine = MineOf(bot);
+    uint32 const now = getMSTime();
+    bool const open =
+        state->lastWaveMs && getMSTimeDiff(state->lastWaveMs, now) < ULDUAR_YOGG_SARON_PORTAL_WAVE_DEBOUNCE_MS;
+    if (!open && (!mine || !YoggSaronSpreadBegun(*mine, *state)))
+        return false;
+
+    Position spot;
+    YoggSaronPortalIntent const intent = YoggSaronPortalPlan(botAI, spot);
+
+    return (intent == YOGG_SARON_PORTAL_SPREADING || intent == YOGG_SARON_PORTAL_LATE) &&
+           !YoggSaronWalkGaveUp(bot, "enter", spot);
 }
 }

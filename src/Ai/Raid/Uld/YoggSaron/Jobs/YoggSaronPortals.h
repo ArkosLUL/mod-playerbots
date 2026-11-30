@@ -47,11 +47,16 @@ void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 Creature* YoggSaronPlannedPortal(PlayerbotAI* botAI);
 
+bool YoggSaronPortalWalkSpot(PlayerbotAI* botAI, Position& spot);
 bool YoggSaronPortalWalkPending(PlayerbotAI* botAI);
+
+bool YoggSaronPortalDash(PlayerbotAI* botAI);
+bool YoggSaronPortalSideLeg(PlayerbotAI* botAI, Position const& destination, Position& leg);
 
 Player* YoggSaronHealerOnTheWayDown(PlayerbotAI* botAI);
 
 bool YoggSaronHoldingPortalSpot(PlayerbotAI* botAI);
+bool YoggSaronOwnsPortalWalk(PlayerbotAI* botAI);
 }
 
 #endif

@@ -347,6 +347,14 @@ BRAIN_MELEE_STAND_RADIUS = 15.0
 BRAIN_MELEE_TRADE_MS = 1500
 # Inside the brain room and short of its far wall, so a bot reads as on the Brain once it stops here.
 BRAIN_ARRIVAL_RADIUS = 45.0
+CYCLE_STEP_MS = 1000
+CYCLE_OPEN_MS = 300
+CYCLE_LOOK_MS = 8000
+CYCLE_TAIL_MS = 3000
+CYCLE_PACE_MIN_MS = 20000
+BRAIN_REACH_SLACK = 1.0
+ROOM_RADIUS = 60.0
+SPELL_MALADY = (63830, 63881)
 # Phase 3 starts when the Brain drops under this, and the exit leaves from anywhere then.
 BRAIN_PHASE_3_PCT = 30.0
 
@@ -3093,6 +3101,160 @@ def show_brain_waves(trace: Trace) -> None:
                 end = f"the Brain survived at {brain_rows[-1][6]:.1f}%"
             print(f"      brain hold: from {(im_end - held) / 1000:.1f} s left at"
                   f" {at_hold[6] if at_hold else 0:.1f}% with {tentacles_up(held)} tentacles up, {why}{go}{leak}; {end}")
+
+
+def brain_cycles(waves: list[tuple[int, int]], phase3: int | None,
+                 series: list[tuple[int, float]]) -> list[tuple[int, float, float]]:
+    """(wave, Brain before, Brain after) for each wave opened before phase 3; the wave phase 3 starts in ends at 30%."""
+    out = []
+    for index, (start, ordinal) in enumerate(waves):
+        if phase3 is not None and start >= phase3:
+            break
+        stop = waves[index + 1][0] if index + 1 < len(waves) else start + INDUCE_MADNESS_CAST_MS + CYCLE_TAIL_MS
+        before = next((hp for when, hp in reversed(series) if when <= start), 100.0)
+        if phase3 is not None and phase3 <= stop:
+            out.append((ordinal, before, BRAIN_PHASE_3_PCT))
+            continue
+        after = next((hp for when, hp in reversed(series) if when <= stop), before)
+        out.append((ordinal, before, after))
+    return out
+
+
+def on_brain_ms(rows: list[list], brain: int, door: int, until: int, melee: bool) -> int:
+    """Time one bot had the Brain targeted from where it can hit it, over its [t, guid, x, y, z, o, hp, mana, target, ..]
+    rows: a melee inside a swing, a ranged bot in the brain room."""
+    total = 0
+    for a, b in zip(rows, rows[1:]):
+        if a[0] < door or a[0] >= until or b[0] - a[0] > CYCLE_STEP_MS or len(a) < 9 or a[8] != brain or a[6] <= 0:
+            continue
+        if melee:
+            there = math.dist(a[2:5], BRAIN_POSITION) <= BRAIN_MELEE_RANGE + BRAIN_REACH_SLACK
+        else:
+            there = math.dist(a[2:4], BRAIN_ROOM_MIDDLE) <= BRAIN_ARRIVAL_RADIUS
+        total += b[0] - a[0] if there else 0
+    return total
+
+
+def late_entry_cause(slots: list[tuple[int, int]], rays: list[tuple[int, str]], fears: list[int], start: int,
+                     entry: int) -> str:
+    """Why a bot entered its portal late, first match: its spot changed at the open, it was feared on the way, a Death
+    Ray held its walk, else it was still walking. `slots` and `rays` are its (t, value) note rows, in order."""
+    before = [slot for when, slot in slots if when < start - CYCLE_OPEN_MS]
+    after = [slot for when, slot in slots if start - CYCLE_OPEN_MS <= when <= entry]
+    if before and after and before[-1] != after[-1]:
+        return "spot changed"
+    if any(start - CYCLE_LOOK_MS <= when <= entry for when in fears):
+        return "feared"
+    held = [value for when, value in rays if when <= entry]
+    if any(value == "held" and when >= start - CYCLE_LOOK_MS for when, value in rays if when <= entry) or (
+            held and held[-1] == "held"):
+        return "ray"
+    return "walking"
+
+
+def show_cycles(trace: Trace) -> None:
+    print(f"CYCLES (phase 3 is the Brain at {BRAIN_PHASE_3_PCT:.0f}%: three waves need"
+          f" {(100 - BRAIN_PHASE_3_PCT) / 3:.1f}% each)")
+    waves = [(rec["t"], int(rec.get("txt", 0))) for rec in notes(trace, "yogg.wave")]
+    phase3 = next((start for phase, start, _ in phase_spans(trace) if phase == 3), None)
+    brain = next(iter(guids_of_entry(trace, NPC_BRAIN)), None)
+    if not waves or brain is None:
+        print("  no portal wave was ever seen")
+        return
+
+    roster = set(roster_guids(trace))
+    tentacles = set()
+    for entry in (NPC_INFLUENCE_TENTACLE,) + NPC_TENTACLE_DISGUISES:
+        tentacles |= guids_of_entry(trace, entry)
+    rows = snapshot_rows(trace, roster | tentacles | {brain})
+    cycles = brain_cycles(waves, phase3, [(row[0], row[6]) for row in rows.get(brain, [])])
+    after = ", ".join(f"{hp:.1f}" for _, _, hp in cycles)
+    print(f"  {len(cycles)} waves, the Brain after each {after};"
+          f" phase 3 {clock(phase3) if phase3 is not None else 'never'}")
+
+    slots: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.portalslot"):
+        slots[rec.get("g", 0)].append((rec["t"], int(rec.get("txt", 0))))
+    rays: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.rayportal"):
+        rays[rec.get("g", 0)].append((rec["t"], str(rec.get("txt", ""))))
+    fears: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("aura"):
+        if rec.get("sp") in SPELL_MALADY and not rec.get("r"):
+            fears[rec.get("d", 0)].append(rec["t"])
+    room_notes = notes(trace, "yogg.room")
+    doors = [(rec["t"], rec.get("g", 0)) for rec in notes(trace, "yogg.roomstate") if rec.get("txt") == "tobrain"]
+    exits = [rec for rec in notes(trace, "yogg.exit") if rec.get("txt") in ("leaving", "late")]
+
+    by_start = {ordinal: start for start, ordinal in waves}
+    for ordinal, before, left in cycles:
+        start = by_start[ordinal]
+        end = min(start + INDUCE_MADNESS_CAST_MS, phase3 if phase3 is not None else start + INDUCE_MADNESS_CAST_MS)
+        entered: dict[int, int] = {}
+        for rec in trace.of("cast"):
+            if rec.get("sp") == SPELL_ILLUSION_ROOM and rec.get("s") in roster and (
+                    start <= rec["t"] <= start + PORTAL_DESPAWN_MS):
+                entered.setdefault(rec["s"], rec["t"])
+        dealers = {guid: when for guid, when in entered.items() if trace.role(guid) != "heal"}
+        if not dealers:
+            print(f"  wave {ordinal}: nobody went down")
+            continue
+        rooms = collections.Counter(str(rec.get("txt", "")) for rec in room_notes
+                                    if start <= rec["t"] <= end and str(rec.get("txt", "")) in ROOM_MIDDLES)
+        room = rooms.most_common(1)[0][0] if rooms else "?"
+        delays = sorted((when - start) / 1000 for when in dealers.values())
+        causes = collections.Counter(late_entry_cause(slots[guid], rays[guid], fears[guid], start, when)
+                                     for guid, when in entered.items() if when - start > PORTAL_LATE_ENTRY_MS)
+        late = f" ({', '.join(f'{name} {n}' for name, n in causes.most_common())})" if causes else ""
+        roles = collections.Counter(trace.role(guid) for guid in dealers)
+        print(f"  wave {ordinal} {room:9} Brain {before:.1f} -> {left:.1f}  (-{before - left:.1f}%)")
+        print(f"    in: {' '.join(f'{role} {n}' for role, n in sorted(roles.items()))}, mean"
+              f" {statistics.mean(delays):.1f} s, last {delays[-1]:.1f} s; over"
+              f" {PORTAL_LATE_ENTRY_MS / 1000:.0f} s {sum(causes.values())}{late}")
+
+        door = next((when for when, _ in doors if start <= when < start + INDUCE_MADNESS_CAST_MS), None)
+        if door is None:
+            print("    the door never opened")
+            continue
+        hits, kills = [], []
+        for guid in tentacles:
+            own = [row for row in rows.get(guid, []) if start <= row[0] <= door + CYCLE_OPEN_MS]
+            if own and room in ROOM_MIDDLES and math.dist(own[0][2:4], ROOM_MIDDLES[room]) <= ROOM_RADIUS:
+                hit = next((row[0] for row in own if row[6] < 100), None)
+                if hit is not None:
+                    hits.append((hit - start) / 1000)
+                kills.append((own[-1][0] - start) / 1000)
+        timeline = (f", tentacles {len(kills)}: first hit {min(hits):.1f}-{max(hits):.1f} s,"
+                    f" gone {min(kills):.1f}-{max(kills):.1f} s" if hits and kills else "")
+        spent, came = 0, []
+        for guid in dealers:
+            own = [row for row in rows.get(guid, []) if start <= row[0] <= end + CYCLE_TAIL_MS
+                   and row[4] < BRAIN_LEVEL_Z]
+            spent += on_brain_ms(own, brain, door, end, trace.role(guid) != "ranged")
+            arrived = brain_arrival(own, door, brain)
+            if arrived is not None and arrived < end:
+                came.append((arrived - door) / 1000)
+        decided: dict[int, int] = {}
+        for rec in exits:
+            if start <= rec["t"] <= end and rec.get("g") in dealers:
+                decided.setdefault(rec["g"], rec["t"])
+        out = [(start + INDUCE_MADNESS_CAST_MS - when) / 1000 for when in decided.values()]
+        pace = f", {(before - left) / (spent / 100000):.2f}% per 100 DD-s" if spent > CYCLE_PACE_MIN_MS else ""
+        print(f"    door +{(door - start) / 1000:.1f} s{timeline}")
+        print(f"    on the Brain {len(came)} of {len(dealers)}, median"
+              f" +{statistics.median(came) if came else float('nan'):.1f} s after the door, {spent / 1000:.0f} DD-s"
+              f"{pace}; left at {statistics.median(out) if out else float('nan'):.1f} s")
+
+    walks = collections.Counter(value for own in rays.values() for _, value in own)
+    if walks:
+        print(f"  yogg.rayportal   : {dict(walks)}")
+    if phase3 is not None:
+        stock = collections.Counter()
+        for entry, name in TENTACLE_NAMES.items():
+            for own in snapshot_rows(trace, guids_of_entry(trace, entry)).values():
+                row = row_before(own, phase3)
+                stock[name] += bool(row and phase3 - row[0] <= CYCLE_STEP_MS * 2 and row[6] > 0)
+        print(f"  tentacles at phase 3: {', '.join(f'{name} {n}' for name, n in stock.items()) or 'none'}")
 
 
 def brain_arrival(rows: list[list], door: int, brain: int, radius: float = BRAIN_ARRIVAL_RADIUS) -> int | None:
@@ -7611,6 +7773,9 @@ SECTIONS = (
     ("brain", "brain room, the Brain, skulls, reprisal deaths and holds, Induce Madness, stalled walks,"
      " walk speed to the Brain, turns on the spot, exits decided outside the brain room, skull gaze ticks,"
      " the hold short of phase 3, phase 2 burst below and on the platform", show_brain),
+    ("cycles", "each brain room wave: the Brain before and after, how late the team entered and why, the door, the"
+     " tentacles' first hits and deaths, arrivals on the Brain, the damage seconds there and what they took, the"
+     " tentacles standing at phase 3", show_cycles),
     ("phase3", "Heroism, the ranged station, station arrival and Nitro, Immortal Guardians, why they left"
      " the tanks, their power and Drain Life, the tank split and swaps, swings on the raid during a gaze,"
      " beacon heals, stacked heals, who else they reached, the tanks under them, drags and what the healed"

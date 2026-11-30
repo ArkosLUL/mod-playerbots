@@ -374,8 +374,15 @@ bool YoggSaronPhase2SpacingAction::Collect(HazardSet& set)
         set.fallback.emplace_back(reach, ULDUAR_YOGG_SARON_CRUSHER_REACH_CLEAR_RADIUS);
     }
 
+    Position portalSpot;
     Unit* target = AI_VALUE(Unit*, "current target");
-    if (target && target->IsAlive())
+    if (YoggSaronRoomOf(bot) == YOGG_SARON_ROOM_ARENA && YoggSaronPortalWalkSpot(botAI, portalSpot))
+    {
+        float const reach = std::max(bot->GetExactDist2d(portalSpot), ULDUAR_YOGG_SARON_DEATH_RAY_CLEAR_RADIUS);
+
+        set.preferred = [portalSpot, reach](float x, float y) { return portalSpot.GetExactDist2d(x, y) <= reach; };
+    }
+    else if (target && target->IsAlive())
     {
         float const reach =
             PlayerbotAI::IsMelee(bot) ? sPlayerbotAIConfig.MeleeDistance : sPlayerbotAIConfig.SpellDistance;
@@ -958,16 +965,24 @@ bool YoggSaronMoveToEnterPortalAction::Execute(Event /*event*/)
 
     botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("diamond");
 
-    Position const destination = YoggSaronBodyRoute(bot, spot);
-    bool const rayHeld = YoggSaronWalkMeetsDeathRay(bot, destination.GetPositionX(), destination.GetPositionY());
+    Position destination = YoggSaronBodyRoute(bot, spot);
+    bool const blocked = YoggSaronWalkMeetsDeathRay(bot, destination.GetPositionX(), destination.GetPositionY());
+    bool const dash = blocked && YoggSaronPortalDash(botAI);
+    Position leg;
+    bool const side = blocked && !dash && YoggSaronPortalSideLeg(botAI, destination, leg);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "yogg.rayportal", rayHeld ? "held" : "clear");
+        RaidObs::NoteDerived(bot, "yogg.rayportal", !blocked ? "clear" : dash ? "dash" : side ? "side" : "held");
 
-    if (rayHeld)
+    if (blocked && !dash && !side)
         return YoggSaronHoldWalkForDeathRay(botAI);
 
-    if (!YoggSaronWalkMakingProgress(botAI, "enter", spot))
+    if (side)
+        destination = leg;
+    else if (!YoggSaronWalkMakingProgress(botAI, "enter", spot))
         return false;
+
+    YoggSaronTakeOverForcedWalk(AI_VALUE(LastMovement&, "last movement"), destination);
+    YoggSaronReleaseStalledWalk(botAI, "enter", destination);
 
     return MoveNear(bot->GetMapId(), destination.GetPositionX(), destination.GetPositionY(),
                     destination.GetPositionZ(), sPlayerbotAIConfig.ContactDistance,
@@ -1029,6 +1044,8 @@ bool YoggSaronUsePortalAction::Execute(Event /*event*/)
     if (!assignedPortal)
         return false;
 
+    botAI->GetAiObjectContext()->GetValue<std::string>("rti")->Set("diamond");
+
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "yogg.portal", "clicking");
 
@@ -1065,6 +1082,7 @@ bool YoggSaronIllusionRoomAction::WalkIntoRoom()
     if (!YoggSaronWalkMakingProgress(botAI, "illusion", destination))
         return false;
 
+    YoggSaronTakeOverForcedWalk(AI_VALUE(LastMovement&, "last movement"), destination);
     YoggSaronReleaseStalledWalk(botAI, "illusion", destination);
 
     return MoveTo(bot->GetMapId(), destination.GetPositionX(), destination.GetPositionY(), destination.GetPositionZ(),

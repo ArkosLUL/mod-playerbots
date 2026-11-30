@@ -1187,8 +1187,9 @@ All navprobe-clean, settled z 324.87-325.04, **20.1-23.2 yd from the body** and 
 them in code rather than reading live creatures: the team has to be *standing* on its spot before any
 portal exists.
 
-**Spread before the wave, nearest pair first**: the closest free bot and spot, repeatedly. By group index
-the walk ran ~3× the distance to the nearest spot.
+**Spread before the wave, nearest pair first**: the closest free bot and spot, repeatedly, then two bots
+trade spots while that shortens the longer of their walks by over 1 yd (`YoggSaronPortalRun::Relieve`). By
+group index the walk ran ~3× the distance to the nearest spot.
 The plan is latched once per wave so it does not churn, off a per-instance wave clock: predict the first
 wave at +60 s, re-anchor on every wave a bot sees, and roll the prediction forward a period when one passes
 unseen, or it reads "any moment now" forever. Only a sighting moves the clock: a bot underground sees no
@@ -1197,22 +1198,25 @@ portal, and reading that as a wave ending would restart the count whenever the b
 wraps](../../engine/pitfalls.md#state-does-not-cross-objects)): read as a wrap, the roll-forward pushed the
 prediction 80 s on every call and nobody ever spread. A bot walks once the next wave is inside `max(8 s,
 distance / runSpeed × 2)`, measured rather than flat since time waiting on a spot is time off the tentacles,
-and holds until the portal appears under it. The walk goes quiet on arrival and reach would take the bot
-back, so `yogg-saron portal spot hold` blocks reach, heal reach, set behind, rear flank, formation moves,
-charges, follow and random moves while `YoggSaronHoldingPortalSpot` holds (slot and distance read before the
-plan); the Yogg dodges still move it. The body detour is reach by another name, so the same hold stands it
+and keeps walking for that wave (`spreadWave`): asked fresh, the lead shrank with the distance and stopped
+it. It takes over any walk booked elsewhere, since a Sanity walk begun just before carried bots 35-50 yd off
+for up to 5 s, and holds until the portal appears under it. Reach would take the bot off its walk or its
+spot, so `yogg-saron portal spot hold` blocks reach, heal reach, set behind, rear flank, formation moves,
+charges, follow and random moves from the first step to the click (`YoggSaronOwnsPortalWalk`); the Yogg
+dodges still move it. The body detour is reach by another name, so the same hold stands it
 down: left in, it walked holders toward a target across the body, half the holders found off their spot
-at the open, and a walk it broke entered a median 2.8 s late against 0.7. Spreading or late it stays
-up: a portal walk that gave up hands the tick to reach, which would cross the body without it. The
-out-of-phase-2 reset clears the clock but not `waveOrdinal`, harmless while `slotWave` carries with it, so
-read `yogg.wave` as a session counter.
+at the open, and a walk it broke entered a median 2.8 s late against 0.7. A walk that gave up lifts both,
+since reach would cross the body without the detour. The
+out-of-phase-2 reset clears the clock and the plan's wave but not `waveOrdinal`, so read `yogg.wave` as a
+session counter.
 
 **Rebuild the plan when the portals spawn, and click only your own.** A plan keyed on the wave ordinal
 alone never rebuilt, since the ordinal is the same before and after the portals appear, and was built off
-stale positions. So the plan rebuilds once more on the tick the portals are first seen, but a bot already
-within `ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS` of its spot keeps it, and the rest pair up as above:
-re-picked greedily in team order, holders lost their spot to an earlier bot whose nearest free spot it was
-and walked 11-40 yd to another, and so did a bot a dodge had left 3-7 yd off.
+stale positions. So the plan rebuilds once more on the tick the portals are first seen: a bot
+within `ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS` of its spot keeps it, the rest start from theirs and trade as
+above. Re-picked greedily in team order, holders lost their spot to an earlier bot whose nearest free spot it
+was and walked 11-40 yd to another, and so did a bot a dodge had left 3-7 yd off; re-picked nearest pair
+first, the last bot took what was left, 8% of entries a spot over 3 yd farther, a median 9 s late.
 
 **A used portal stands for another second.** `OnSpellClick` clears its npcflags and despawns it 1 s later,
 and a click on it casts only the visual 51347. Clicking whatever stood inside the radius let a bot passing
@@ -1222,6 +1226,10 @@ on the platform every fourth wave, two waves without their healer. So a portal c
 (`YoggSaronPlannedPortal`), and one whose own is gone walks to the nearest open portal whose spot no living
 teammate still on the platform holds. Arriving and clicking share one radius, so `holding` at an open
 portal is clickable.
+
+**The click outranks the dodges** (`ACTION_RAID + 3.5`): it takes the bot off the platform, and a dodge off a
+spot whose portal had just opened cost up to 10 s. It fires under `rti` `skull` too, which a bot that came to
+its spot without spreading still carries.
 
 **The brain team is melee first, then exactly one healer, then ranged; tanks never.** Melee stop one slot
 short of a full team, so the healer always goes. The room is a 60 s race on foot, and it doubles as the
@@ -1240,14 +1248,16 @@ only time the platform gains: `DelayEvents` holds every spawn timer, and nothing
 every melee on the brain team the stun is left to ranged, pets and the tank. At `_summonSpeed` 1 the spawns
 bring ~78k health a second (Crusher 2.69M, Corruptor 0.81M, Constrictor 0.1M in the scaled 25-man), rising
 to ~190k by the sixth wave, against 17-45k/s of platform damage, so fewer waves is the only way to start
-phase 3 with few tentacles.
+phase 3 with few tentacles. On three waves it opened with 0.6M of them, on four 1.6M, on five 8.0M; the
+ranged spent 13%, 47% and 86% of its first 40 s on them, and Yogg reached 12% a median 15 s sooner on three
+than on four. Every raid on three killed him, under half on four, none on five.
 
-**A wave takes ~10% of the Brain, so phase 3 needs about five.** The team on it deals ~50k/s, 0.57% a
-second of its scaled 8.91M, from its first hit after the door until the cast ends. The room clear takes a
-median 31 s; the first Brain hit comes 2-4 s after the door from Stormwind and Icecrown, 9-13 s from the
-Chamber, whose team ends at its far end 150-166 yd out; melee arrive 10-12 s after the door (Chamber 18 s);
-the exit leaves ~5 s early. Medians: Stormwind 16%, Icecrown 14%, Chamber 8%; 25% a wave needs ~44 s on the
-Brain.
+**A wave takes ~20% of the Brain; three waves need 23.3% each.** Nine damage dealers on it take ~0.95% a
+second of its scaled 8.91M (melee ~9k dps each, ranged ~7k). Of Induce Madness' 60 s the door opens at
++24 (Icecrown 22, Stormwind 25, Chamber 26), they stand on the Brain 11 s later and leave 5 s before the end,
+so a second saved anywhere is ~1%. The last bot in through a portal sets the door: the last tentacle waits for
+it. With all in by +3 s it opened at 18.9 / 22.8 / 23.3. Burst cooldowns already fall on the Brain. `--cycles`
+gives each wave's figures.
 
 **Brain Link's partner is readable from the cast, never from an aura.** 63802 goes on **one** player:
 `spell_yogg_saron_brain_link_aura` picks a random living player within 50 yd on apply, keeps that GUID to
@@ -1388,6 +1398,13 @@ counted, healers not), then nearest. A bot keeps its tentacle while nothing is l
 one no lower GUID is also on, so two that race onto a free one settle next tick. Grim Reprisal reflects
 per hit, so the split changes nobody's incoming damage.
 
+**In Stormwind and the Chamber a bot's first tentacle is the one farthest from the landing that nobody in the
+room has** (`YoggSaronFirstTentacleOf`, elected in the tick; a human's target counts as had), its whole share
+until that dies. Nearest first left the farthest to whoever came in last: (1903, 87) was first hit at +16 s
+and last to die in two of three Stormwind clears. Replayed on recorded entries, farthest first opens the door
+4 s sooner there and 3 s sooner in the Chamber, and the latecomers work beside the door; in Icecrown it moved
+the door 1 s and the walk to the Brain back by as much.
+
 **In Icecrown and Stormwind a bot clears its share first**: swarming the last tentacle left the whole
 team 106-130 yd from the melee spot when the door opened. `YoggSaronTickIllusionShare`
 latches per bot per tick what it may take, and `YoggSaronIllusionTentacleAllowed` gates the resolver, its
@@ -1400,9 +1417,9 @@ latches per bot per tick what it may take, and `YoggSaronIllusionTentacleAllowed
 - **Stormwind:** a bot whose first tentacle (held when it died) is inside `…_STORMWIND_HELPER_RADIUS` (40
   yd) of the stage spot — the two at 31 yd, the next being 53 out — keeps clearing. The rest keep the one
   they are on or take one no other room member targets, so a 10-man or a death never leaves one uncovered.
-- **Both:** a player's mark (`rti target`) is always allowed; everything lifts under `…_SHARE_LIFT_MS`
+- **Every room:** a player's mark (`rti target`) is always allowed; everything lifts under `…_SHARE_LIFT_MS`
   (25 s) of Induce Madness, since the slowest clear left ~29 s and an uncleared room charms everyone.
-  Healers, the Chamber and bots off the brain level have no limit.
+  Healers and bots off the brain level have no limit, nor has the Chamber past a bot's first tentacle.
 
 **A bot with nothing left allowed joins a live tentacle within `…_STAGE_JOIN_RADIUS` (40 yd) of its
 room's stage spot, else waits on that spot, by the user's choice** (share `joined` / `staged`): waiting
@@ -1549,13 +1566,15 @@ the middle.
 and wait"): phase 3 lifts Shattered Illusion and leaves every tentacle alive, and pushing through cut the
 last stun 15-17 s short and carried ~3M of tentacles into phase 3. `YoggSaronTickBrainHold` latches per
 brain-room non-healer while Induce Madness is cast and a Crusher, Corruptor or Constrictor lives within 70
-yd of Yogg: new DoTs stop at 36% (DoTs keep ticking), all damage at 32%, and the finish starts at 8 s left
-or the moment the platform is clear, latched for that cast. Enforced by the resolver, its `dps target`
-fallback, `DropTarget` on a held Brain, the `brain hold` / `brain dot hold` blocks and `yogg-saron held
-target cast multiplier`. `YoggSaronCrusherStunHolds` drops its 35% floor while a hold is in force (a
-brain-room bot reported it in the last 2 s, `…_BRAIN_HOLD_SEEN_MS`, so a team that died below lets go) and
-the Brain is over 31% (a human or a pet can still push it), with the lead 8 + 4 s, so platform melee keep
-the stunned Crushers. If the Brain survives, the team leaves and finishes it next wave.
+yd of Yogg: new DoTs stop at 36% (DoTs keep ticking), all damage at 32%, and the finish starts the moment the
+platform is clear or the time left is down to the exit (5.5 s), a 1 s restart and what the team's pace this
+cast needs to reach 30% (`YoggSaronBrainPace`), 8 s at the least, latched for that cast. A team that close to
+the end holds nothing: held DoTs from 36% with 8-10 s left ended waves at 30.5-31.6%. Enforced by the
+resolver, its `dps target` fallback, `DropTarget` on a held Brain, the `brain hold` / `brain dot hold` blocks
+and `yogg-saron held target cast multiplier`. `YoggSaronCrusherStunHolds` drops its 35% floor while a hold is
+in force (a brain-room bot reported it in the last 2 s, `…_BRAIN_HOLD_SEEN_MS`, so a team that died below lets
+go) and the Brain is over 31% (a human or a pet can still push it), with the lead 8 + 4 s, so platform melee
+keep the stunned Crushers. If the Brain survives, the team leaves and finishes it next wave.
 
 ### The way out
 
@@ -1671,13 +1690,24 @@ late or not at all: of 38 hits in one window, 28 came on a walk that took the bo
 refuses a straight walk that passes a live ray closer than 9 yd or than the bot stands now, whichever is
 less, so walking away from one stays free:
 
-- the portal walk and the body detour claim the tick standing (`YoggSaronHoldWalkForDeathRay`, which
-  stops an in-flight walk that meets one, leaving a dodge's walk alone), since a free tick hands the bot to
-  reach or a detour that walks it off toward a target;
+- the body detour, and the portal walk with no way round (below), claim the tick standing
+  (`YoggSaronHoldWalkForDeathRay`, which stops an in-flight walk that meets one, leaving a dodge's walk
+  alone), since a free tick hands the bot to reach or a detour that walks it off toward a target;
 - `yogg-saron movement guard multiplier` zeroes reach melee, reach spell and heal reach whose walk to range
   of the target meets one.
 
 A bot in a Constrictor's grip is beyond both: neither the cut nor any walk moves it.
+
+**A portal walk goes round a ray, and its last run past it.** Rays leave the middle 6.2 s after they spawn and
+walk the portal ring round every open; 89% of the entries over 2 s late had been held for one.
+
+- A blocked walk takes a 10 yd leg 30-90° off its line that meets no ray, body ring, Crush wedge or Crusher
+  reach (`YoggSaronPortalSideLeg`, kept 1.5 s; `yogg.rayportal` `side`), and stands only without one.
+- With the portal open, a run no ray can reach whichever way it turns (`YoggSaronPortalRun::Outruns`: a ray
+  comes at it at 6 yd/s and must stay 4.5 yd off; hits land inside 3) goes ahead of both the dodge and the
+  9 yd test (`dash`).
+- A bot with a portal to catch dodges to within 14 yd of its spot, or no farther from it than it stands. In
+  reach of its target, as everyone else dodges, was up to 27 yd off.
 
 ## `64163 Lunatic Gaze` is an aura, not a channel
 
@@ -2364,7 +2394,8 @@ an empty candidate list, since other strategies' exclusion hooks were not checke
   veto credit and perf buckets are untouched. 139 hash finds per popped action become 14, on every Ulduar
   boss; `tools/nativetest/raid_encounter_rules_test.cpp` covers the rules.
 - **Answer once per trigger pass what triggers ask twice.** `YoggSaronPortalPlan` is asked by the
-  enter-portal trigger, up to three times by the Sanity trigger and by Brain Link, each phase 2 call a
+  enter-portal trigger, up to three times by the Sanity trigger, by Brain Link and, for a bot with a spot, by
+  the portal spot hold per movement action, each phase 2 call a
   100 yd portal search: memo `{intent, spot}` in `YoggSaronPassReads` (the wave clock and slot rebuild run
   in the encounter tick, so the memo skips no write).
   `YoggSaronPhase3PositioningTrigger` builds a `YoggSaronSanityTrigger` and calls it, so the Sanity body and
@@ -2416,9 +2447,9 @@ hand.
 |---|---|
 | Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`), `rebirthform` (form left) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `p1leave` (the left Guardian's health), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
-| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
+| Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
-| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
+| Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `spare` (Stormwind, none left for it) / `free` (Chamber) / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
 | Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
@@ -2431,6 +2462,9 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   click on a spent portal leaves only its 51347 cast; `--portals` counts those per wave, with the entries
   over 2 s after the open. One plan rebuild's `yogg.portalslot` rows can straddle a millisecond, so it
   reads rows within 50 ms as one plan; split, they named bots on their own spot as off the plan.
+- `--cycles` gives an entry over 2 s late the first cause that fits: its `yogg.portalslot` changed at the open,
+  Malady in the 8 s before it, a `held` `yogg.rayportal`, else walking. Its damage seconds are snapshots with
+  the Brain targeted, melee inside a swing, ranged inside 45 yd of the room's middle.
 - Leaving a portal spot leaves no row either: `--portals` reads it off `yogg.portal` turning from `holding`
   before the open and names the walks accepted in between, counts body detour walks under `holding`,
   and lists bots the open's rebuild sent from within 8 yd of their spot to a farther one, by a snapshot up to

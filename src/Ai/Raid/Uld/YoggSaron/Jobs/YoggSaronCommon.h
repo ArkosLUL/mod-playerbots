@@ -250,6 +250,7 @@ inline constexpr float ULDUAR_YOGG_SARON_STUN_BRAIN_FLOOR_PCT = 35.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_HOLD_PCT = 32.0f;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_DOT_STOP_PCT = 36.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_BRAIN_RESUME_MS = 8000;
+inline constexpr uint32 ULDUAR_YOGG_SARON_BRAIN_FINISH_LEAD_MS = 5500;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_HOLD_GUARD_PCT = 31.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_BRAIN_HOLD_SEEN_MS = 2000;
 inline constexpr float ULDUAR_YOGG_SARON_BRAIN_PHASE_3_SHARE = 0.3f;
@@ -283,11 +284,17 @@ inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_FIRST_WAVE_MS = 60000;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_WAVE_PERIOD_MS = 80000;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_WAVE_DEBOUNCE_MS = 30000;
 
+inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_FIRST_PLAN_MS = 16000;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_SPREAD_LEAD_FLOOR_MS = 8000;
 inline constexpr float ULDUAR_YOGG_SARON_PORTAL_SPREAD_LEAD_SAFETY = 2.0f;
 inline constexpr float ULDUAR_YOGG_SARON_PORTAL_SEARCH_RADIUS = 100.0f;
 
 inline constexpr float ULDUAR_YOGG_SARON_PORTAL_CLICK_RADIUS = 2.0f;
+
+inline constexpr float ULDUAR_YOGG_SARON_PORTAL_LEG_LENGTH = 10.0f;
+inline constexpr float ULDUAR_YOGG_SARON_PORTAL_LEG_TURN = static_cast<float>(M_PI) / 6.0f;
+inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_LEG_STEPS = 3;
+inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_LEG_HOLD_MS = 1500;
 
 inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_SPOTS_10MAN = 4;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PORTAL_SPOTS_25MAN = 10;

@@ -19,6 +19,7 @@ class Unit;
 namespace UldYoggSaron
 {
 bool YoggSaronWalkMakingProgress(PlayerbotAI* botAI, char const* node, Position const& destination);
+bool YoggSaronWalkGaveUp(Player* bot, char const* node, Position const& destination);
 
 void YoggSaronReleaseStalledWalk(PlayerbotAI* botAI, char const* node, Position const& destination);
 }
