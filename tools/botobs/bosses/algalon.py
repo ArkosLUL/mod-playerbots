@@ -54,6 +54,7 @@ SPELL_BLACK_HOLE_DOT = 62169
 SPELL_CONSTELLATION_BARRAGE = (64599, 64607)
 SPELL_ASCEND = 64487
 SPELL_WAND_SHOOT = 5019
+JUDGEMENTS = {20185: "Light", 20186: "Wisdom"}
 SPELL_DISPERSION = 47585
 SPELL_PAIN_SUPPRESSION = 33206
 SPELL_GUARDIAN_SPIRIT = 47788
@@ -332,6 +333,13 @@ CLASS_IDS = {"paladin": 2, "rogue": 4, "death knight": 6, "deathknight": 6, "mag
 SPELL_FORBEARANCE = 25771
 SPELL_DIVINE_SHIELD = 642
 PALADIN_CLASS = (2, "paladin")
+DRUID_CLASS = (11, "druid")
+REBIRTH_YD = 28.5
+AFTER_HIT_MS = 6000
+BIG_BANG_STRIP_MS = 1200
+AFTER_HIT_PRESS_MS = 3000
+RAID_HEAL_LEADS_S = (25, 15, 0)
+RAID_HEAL_TOP = 8
 FORBEARANCE_BUTTONS = frozenset(("divine protection", "divine shield"))
 # the "algalon explosion button hold" list (older traces: "algalon phased button hold", phased only). The immunities
 # have a hold of their own, Dispersion none
@@ -6248,9 +6256,16 @@ def spent_buttons(trace: Trace) -> list[dict]:
     return cached(trace, "_algalon_spent_buttons", build)
 
 
+def covers_the_strip(trace: Trace, when: int) -> bool:
+    """Whether, a Big Bang's cast begun, a star dies within PRESS_AHEAD_MS of `when` on the raid out of the void."""
+    return any(bang["start"] <= when <= bang["impact"] + BIG_BANG_STRIP_MS and any(
+        when < star["t"] <= when + PRESS_AHEAD_MS and star["t"] > bang["impact"] + UNDER_TAIL_MS
+        for star in star_rows(trace)) for bang in big_bang_rows(trace))
+
+
 def thin_covers(trace: Trace) -> list[dict]:
-    """`{t, guid, cover, under}` per `algalon.cover` cast with fewer than COVER_MIN_UNDER living, unphased raid
-    members below the explosion's line."""
+    """`{t, guid, cover, under}` per `algalon.cover` cast with fewer than COVER_MIN_UNDER living raid members below
+    the explosion's line, the phased ones counted only where it `covers_the_strip`."""
     def build(trace: Trace) -> list[dict]:
         samples = samples_of(trace)
         roster = roster_guids(trace)
@@ -6258,8 +6273,9 @@ def thin_covers(trace: Trace) -> list[dict]:
         out = []
         for rec in notes(trace, "algalon.cover"):
             when = rec["t"]
+            strip = covers_the_strip(trace, when)
             up = {guid: row for guid, row in samples.frame(when - 1).items()
-                  if guid in roster and alive(row) and not phased_at(phased, guid, when)}
+                  if guid in roster and alive(row) and (strip or not phased_at(phased, guid, when))}
             under = len(below_safe(trace, up))
             if under < COVER_MIN_UNDER:
                 out.append({"t": when, "guid": rec.get("g", 0), "cover": str(rec.get("txt", "")), "under": under})
@@ -6883,6 +6899,168 @@ def show_darkmatter(trace: Trace) -> None:
 
 # -------------------------------------------------------------------------------------------- berserk
 
+def raid_heal_totals(trace: Trace) -> dict[str, collections.Counter]:
+    """Phase 1's effective healing by spell, on the raid outside the swap pair and on the pair."""
+    out = {"raid": collections.Counter(), "pair": collections.Counter()}
+    p1 = phase_one_span(trace)
+    if p1 is None:
+        return out
+    roster = roster_guids(trace)
+    pair, _ = swap_pair(trace)
+    for rec in trace.of("heal"):
+        target = rec.get("d", 0)
+        if target in roster and p1[0] <= rec["t"] < p1[1] and effective(rec) > 0:
+            out["pair" if target in pair else "raid"][trace.spells.get(rec.get("sp")) or str(rec.get("sp"))] += (
+                effective(rec))
+    return out
+
+
+def judgement_casts(trace: Trace) -> dict[int, collections.Counter]:
+    """Per paladin, its phase 1 Judgements of Light and Wisdom by the debuff they left."""
+    out: dict[int, collections.Counter] = {}
+    p1 = phase_one_span(trace)
+    for rec in trace.of("cast") if p1 else ():
+        if rec.get("sp") in JUDGEMENTS and p1[0] <= rec["t"] < p1[1]:
+            out.setdefault(rec.get("s", 0), collections.Counter())[JUDGEMENTS[rec["sp"]]] += 1
+    return out
+
+
+def raid_health_rows(trace: Trace) -> list[dict]:
+    """Per phase 1 Big Bang, at each RAID_HEAL_LEADS_S before its cast: the mean health of the living raid outside the
+    pair and how many of it stood unphased under the explosion's line."""
+    p1 = phase_one_span(trace)
+    samples = samples_of(trace)
+    roster = roster_guids(trace)
+    pair, _ = swap_pair(trace)
+    out = []
+    for bang in big_bang_casts(trace):
+        if p1 is None or not p1[0] <= bang["start"] < p1[1]:
+            continue
+        marks = []
+        for lead in RAID_HEAL_LEADS_S:
+            when = bang["start"] - lead * 1000
+            found = [hp for guid, unit in samples.frame(when).items() if guid in roster and guid not in pair
+                     and alive(unit) and (hp := health_of(trace, guid, unit)) is not None]
+            marks.append((lead, statistics.fmean(found) if found else None, len(raid_under_line(trace, when))))
+        out.append({"n": bang["n"], "marks": marks})
+    return out
+
+
+def show_raidheal(trace: Trace) -> None:
+    print("RAID HEALING")
+    p1 = phase_one_span(trace)
+    if boss_guid(trace) is None or p1 is None:
+        print("  phase 1 was never seen")
+        return
+    show_absent(trace, "algalon.lightjudge")
+    seconds = (p1[1] - p1[0]) / 1000
+    for side, label in (("raid", "the raid outside the pair"), ("pair", "the swap pair")):
+        spells = raid_heal_totals(trace)[side]
+        print(f"  phase 1's effective healing on {label}: {sum(spells.values()) / seconds:,.0f} a second ("
+              + (", ".join(f"{spell} {amount / seconds:,.0f}" for spell, amount in spells.most_common(RAID_HEAL_TOP))
+                 or "none") + ")")
+    light = raid_heal_totals(trace)["raid"]["Judgement of Light"] / seconds
+    judges = collections.Counter()
+    for value, start, stop in latch_spans(trace, "algalon.lightjudge", pull_end(trace)):
+        if as_guid(value):
+            judges[as_guid(value)] += max(0, min(stop, p1[1]) - max(start, p1[0]))
+    print(f"  Judgement of Light on the raid: {light:,.0f} a second; elected judge: "
+          + (", ".join(f"{who(trace, guid)} {ms / 1000:.0f} s" for guid, ms in (+judges).most_common()) or "none")
+          + "; judgements: " + (", ".join(
+              f"{who(trace, guid)} " + "/".join(f"{name} {count}" for name, count in kinds.most_common())
+              for guid, kinds in sorted(judgement_casts(trace).items(), key=lambda kv: trace.name(kv[0]))) or "none"))
+    for bang in raid_health_rows(trace):
+        print(f"  Big Bang {bang['n']}, mean health of the raid and bots under the line: " + ", ".join(
+            (f"{lead} s before " if lead else "at the cast ") + (f"{mean:,.0f}" if mean is not None else "-")
+            + f" ({under})" for lead, mean, under in bang["marks"]))
+
+
+def after_hit_rows(trace: Trace) -> list[dict]:
+    """Per star explosion from the under window's end to AFTER_HIT_MS past a Big Bang's hit: `after` ms, who it hit,
+    the bots under the line and dead, `covered`, the personal buttons pressed in the AFTER_HIT_PRESS_MS before, the
+    hiders' median phase lead on the hit and whether another star died inside that cast."""
+    out = []
+    bangs = big_bang_rows(trace)
+    stars = star_rows(trace)
+    for row in explosion_rows(trace):
+        bang = next((bang for bang in bangs
+                     if bang["impact"] + UNDER_TAIL_MS <= row["t"] <= bang["impact"] + AFTER_HIT_MS), None)
+        if bang is None:
+            continue
+        hit = {rec.get("d") for rec in row["hits"]}
+        leads = [lead for guid in bang_hiders(trace, bang) if (lead := phase_lead(trace, bang, guid)) is not None]
+        out.append({"t": row["t"], "n": bang["n"], "after": row["t"] - bang["impact"], "hit": len(hit),
+                    "under": len(row["under"]),
+                    "dead": len({rec.get("d") for rec in row["hits"] if rec.get("ok", 0) > 0}),
+                    "covered": row["covered"],
+                    "pressed": sum(bool(presses(trace, guid, row["t"] - AFTER_HIT_PRESS_MS, row["t"]))
+                                   for guid in hit if guid in roster_guids(trace)),
+                    "lead": statistics.median(leads) if leads else None,
+                    "incast": any(bang["start"] <= star["t"] < bang["impact"] + UNDER_TAIL_MS for star in stars)})
+    return out
+
+
+def show_afterhit(trace: Trace) -> None:
+    print("EXPLOSIONS JUST AFTER A BIG BANG'S HIT")
+    rows = after_hit_rows(trace)
+    if not rows:
+        print("  none")
+        return
+    print(f"  from {UNDER_TAIL_MS / 1000:.1f} to {AFTER_HIT_MS / 1000:.0f} s after the hit, the raid out of the void")
+    for row in rows:
+        print(f"  {clock(row['t']):>9}  Big Bang {row['n']} +{row['after'] / 1000:.1f} s: hit {row['hit']},"
+              f" {row['under']} under the line, {row['dead']} dead, {'covered' if row['covered'] else 'no cover'},"
+              f" {row['pressed']} pressed a personal in the {AFTER_HIT_PRESS_MS // 1000} s before; hiders in "
+              + (f"{row['lead'] / 1000:.1f} s" if row["lead"] is not None else "-") + " before the hit, "
+              + ("another star died in the cast" if row["incast"] else "no star died in the cast"))
+
+
+def rebirth_rows(trace: Trace) -> list[dict]:
+    """Per druid outside the tanks, over phase 1 up to its Rebirth: ms alive and unphased with a raid member dead,
+    of them within REBIRTH_YD of a corpse and on algalon.spot=rebirth, and when it cast and on whom."""
+    p1 = phase_one_span(trace)
+    if p1 is None:
+        return []
+    samples = samples_of(trace)
+    roster = roster_guids(trace)
+    phased = all_phases(trace)
+    spots = holder_spans(trace, "algalon.spot", pull_end(trace))
+    out = []
+    for druid in sorted(roster, key=trace.name):
+        if class_of(trace, druid) not in DRUID_CLASS or trace.role(druid) == "tank":
+            continue
+        used = next(((rec["t"], rec.get("tgt", 0)) for rec in trace.of("cast") if rec.get("s") == druid
+                     and trace.spells.get(rec.get("sp")) == "Rebirth" and p1[0] <= rec["t"] < p1[1]), None)
+        stop = used[0] if used else p1[1]
+        waited = reach = 0
+        for when, row, weight in samples.unit_steps(druid):
+            if not p1[0] <= when < stop or not alive(row) or phased_at(phased, druid, when):
+                continue
+            gaps = [dist2(row[1:3], other[1:3]) for guid in roster
+                    if (other := samples.row(guid, when)) is not None and not alive(other)]
+            if gaps:
+                waited += weight
+                reach += weight if min(gaps) <= REBIRTH_YD else 0
+        walked = sum(max(0, min(stop, off) - max(p1[0], on)) for value, on, off in spots.get(druid, ())
+                     if value == "rebirth")
+        out.append({"druid": druid, "waited": waited, "reach": reach, "walked": walked, "used": used})
+    return out
+
+
+def show_rebirth(trace: Trace) -> None:
+    print("BATTLE RESURRECTION")
+    rows = rebirth_rows(trace)
+    if not rows:
+        print("  no druid outside the tanks, or phase 1 was never seen")
+        return
+    for row in rows:
+        when, target = row["used"] or (None, 0)
+        print(f"  {who(trace, row['druid'])}: Rebirth "
+              + (f"{clock(when)} on {who(trace, target)}" if when is not None else "never cast in phase 1")
+              + f"; with a raid member dead before it {row['waited'] / 1000:.0f} s, within {REBIRTH_YD:.1f} yd of one"
+              f" {row['reach'] / 1000:.0f} s, on algalon.spot=rebirth {row['walked'] / 1000:.0f} s")
+
+
 def shield_ready(trace: Trace, guid: int, when: int) -> bool:
     forbearance = cached(trace, "_algalon_forbearance", lambda trace: aura_spans(trace, (SPELL_FORBEARANCE,)))
     if wearing_at(forbearance, guid, when):
@@ -7262,6 +7440,9 @@ SECTIONS = (
                  " hand-off or one taken up again after a paced kill): the late ones (inside 15 s) and those above"
                  " their band, the finishers, health at the cast, deaths after the hit",
      show_handoffs),
+    ("afterhit", "every star explosion in the 6 s after a Big Bang's hit: who it caught and killed, the cover, the"
+                 " personal buttons pressed before it, how long before the hit the hiders were in",
+     show_afterhit),
     ("collateral", "star health lost beyond the drain while unfocused, every cast on a star", show_collateral),
     ("holes", "hole stock, empty seconds before each Big Bang, holes lost, urgent spans", show_holes),
     ("pairhole", "every Big Bang: the star killed for the swap tanks' hole and how it died, the nearest hole to the"
@@ -7285,6 +7466,10 @@ SECTIONS = (
     ("topoff", "phase 1 star explosions outside a cast by what sent the star off: the raid outside the pair under"
                " the line when the healer-first window opened and at the hit, deaths; what the raid healers healed"
                " inside and outside the windows and their picks", show_topoff),
+    ("raidheal", "phase 1's healing by spell on the raid and the swap pair, Judgement of Light and who judged, the"
+                 " raid's mean health and the bots under the line before each Big Bang's cast", show_raidheal),
+    ("rebirth", "each druid's Rebirth in phase 1: how long a raid member lay dead before it, in its reach and on the"
+                " rebirth spot", show_rebirth),
     ("defensives", "damage cutters and Lay on Hands on the swap tanks, every swap tank death, cover at every star"
                    " explosion and the bots under its line, every personal press and cover against its star's death,"
                    " personal buttons at each explosion death", show_defensives),
