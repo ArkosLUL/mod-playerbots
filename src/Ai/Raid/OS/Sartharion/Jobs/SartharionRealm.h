@@ -17,6 +17,7 @@ namespace OsSartharion
 {
 struct SartharionEncounterState;
 
+bool AcolyteUp(Player* bot);
 bool TwilightRealmWorthEntering(Player* bot);
 GameObject* TwilightPortalFor(Player* bot);
 bool RetreatsFromRealm(Player* bot);
@@ -30,6 +31,7 @@ bool TwilightAddsAlive(Player* bot);
 bool TwilightRealmWaveWait(Player* bot);
 
 void UpdateTenebronWait(SartharionEncounterState& state, Player* bot);
+void UpdateShadronTrip(SartharionEncounterState& state, Player* bot);
 void ElectPortalSquad(SartharionEncounterState& state, Player* bot);
 }
 
