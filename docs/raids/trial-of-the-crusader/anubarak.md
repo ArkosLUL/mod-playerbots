@@ -470,11 +470,16 @@ first steps round him (`prestep`; `DragPreSteps`, pure, nativetest): the nearest
 and on to the spot clear; dropped if he moves meanwhile or after 6 s. In 2026-10-27 N P1b the
 step-out left the tank 7.6 yd from side 1's patch on its far side from the anchor, every leg crossed
 it, and he was held 56.3 s, 27.4 yd off the anchor (12.3% of him that phase 1). The line between the
-patches is all Permafrost, so the hold tries the anchor, then points 4 and 7.5 yd off it toward his
-side, then for each patch within 11.5 yd of his line to the anchor points 12 yd either side of it,
-square to the line, the nearer first, 8.5 clear of every patch (`DragDetours`, pure, nativetest);
-and once he has stood 8+ yd off the anchor 5 s with no leg, an 8 yd ring round it at 45°. He
-surfaces where the spike was (66170): at 4:44 of 2026-10-27 pull J it ended past side 1's patch on
+patches is all Permafrost, so with him over 8 yd off the anchor the hold tries it, then points 4 and
+7.5 yd off it toward his side, then for each patch within 11.5 yd of his line to the anchor points 12
+yd either side of it, square to the line, the nearer first, 8.5 clear of every patch (`DragDetours`,
+pure, nativetest); and once he has stood there 5 s with no leg, an 8 yd ring round the anchor at 45°.
+**On the anchor only the anchor is offered, so no leg**: with the detours offered there too, a patch
+within 11.5 yd of it (tank patches under 23 yd apart, or him a step toward one) sent him 14-26 yd off
+and back all phase. Windows 91-93 had such a leg before phase 3 in 66 of 188 pulls, and six or more in
+15: 8 of the 11 pulls with a third submerge and 7 of the other 177 (one P1: four, and he walked 196 yd
+in 14 legs, 41 s off the anchor, 21.5% of him against 26-28%). He surfaces where the spike was (66170):
+at 4:44 of 2026-10-27 pull J it ended past side 1's patch on
 the line through both, every leg crossed that patch, and he was held there 65 s, 38.9 yd off (4% of
 him that phase 1, melee 154 s in Permafrost). A latched leg comes back whatever the point. A leg ends once he is within 4 yd of the point;
 else it stands until he has followed and stood still 500 ms, or for 6 s, and is then judged like a
@@ -1702,7 +1707,14 @@ personal burst is unrestricted.
   wherever the human stands.
 - A third submerge's kites have only the patches the first two kept back (one each at best), and the
   boss stood at 31-47% at the third submerge of the 2026-10-29, -30 and 11-03 wipes; the push only
-  fires within reach.
+  fires within reach. **No pull survives one** (windows 91-93: 11 of 188, no kill): phase 3 then starts
+  at 7:08-7:37 and has 143-172 s to the Berserk where a kill takes 157-236 s. Its kites met 2 kite
+  spheres or patches in 3 pulls, 1 in 6, none in 2 and lost a kiter in 5; the tank patches outlast it in
+  9. In the two before it kites spent 1 or 2 a submerge, and one lost a tank patch in 10 of 376. He stood at
+  50.2-55.9% at the second emerge in the 11, 40.7-53.7% in the rest, and no pull under 50.8% at the second
+  submerge came to a third. Besides the idle drag legs (8 of 11) two DPS were lost to the spike and
+  scarabs by 2:33 in two more and by 4:05 in one. The other 177 reach phase 3 a median 15 s (p10 7 s)
+  before it was due, 5% of him at their pace.
 - Bot-only rosters came to a third submerge in about half their pulls on the old core (2026-11-28
   pools 14-19 of 30, 7 on the 5 yd settle cut, P1c ending at a median 36-37%), in 6 of 30 on core
   `36aa5ea3b` (31.9-36.2%). A phase 1 gives him the raid's damage less the burrowers and scarabs taken
@@ -2123,6 +2135,9 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
     every submerge, under 25 yd flagged.
   - per window the longest stretch 10+ yd off the anchor with no drag leg, cut at the first submerge leg,
     10 s or more listed.
+  - per window, up to the submerge drag, the drag legs that set out with him within 8 yd of the anchor
+    (the midpoint of `spot0` and `spot1`, else of both latched patches) with his yards, and his seconds
+    over 8 yd off it.
   - when the submerge drag left, and each Freezing Slash on its tank from 3 s before it set out (pre-step
     or `subhold` included; CR +1.5 s, CS -0.4).
   - drag pre-steps (counted as legs) and `subspot` rows per window with how far he went down from the
@@ -2140,6 +2155,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   sample before it, a death at its last sample, so health a burrower's submerge gave back still counts.
   Per late wave: the longest `lateleft` hold and the focus latches' time on it while its phase 1
   lasted, then each burrower's death by phase and seconds into it.
+- `--submerges`: per phase 1 his health at its edges, the dead at its end, `--threat`'s two reads and how
+  it ended: the percent over 30 at a submerge, or phase 3 with the seconds left to the submerge and the
+  health that is at the pace of his last 20 s; per submerge and as phase 3 starts the spheres flying and
+  the kite and tank patches down; per submerge its kites, kiters dead and patches spent.
 - `--swings`: per phase, role and move pair the walks to one goal, 8+ yd off to another and back within 5
   yd inside 15 s, with yards (CC P2 melee gather/stand 47, P1b side tank ready/follow 42).
 - `--frost`: seconds carrying Permafrost (the 67857 `aura` stream) per group (main, side and other tanks,
