@@ -610,9 +610,11 @@ bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI)
     if (!bot || bot->getClass() != CLASS_PALADIN || !AnubarakLeechingSwarmActive(botAI))
         return false;
 
-    auto const stands = [](Player* player) { return player && IsAnubarakTankPlayer(player) && !player->isMoving(); };
-    Unit* snared = botAI->GetAiObjectContext()->GetValue<Unit*>("party member snared target")->Get();
-    return stands(bot) || stands(snared ? snared->ToPlayer() : nullptr);
+    Unit* target = botAI->IsMovementImpaired(bot) && !ai::paladin::HasAnyPaladinHandFromCaster(bot, bot)
+                       ? bot
+                       : botAI->GetAiObjectContext()->GetValue<Unit*>("party member snared target")->Get();
+    Player* player = target ? target->ToPlayer() : nullptr;
+    return player && IsAnubarakTankPlayer(player) && !player->isMoving();
 }
 
 bool IsAnubarakEscort(PlayerbotAI* botAI)
