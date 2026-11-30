@@ -37,7 +37,8 @@ heal on the holder, Cleanse, Smite on Thorim, wand and heal on another while the
 with him at 90%, and a dispel hold veto, pin the holder heals section; a swap at 95%, then a tank death, that tank's
 swap at 15% on the holder's 4.8 s old strike and its pickup before it dies again, with the swap hold probe holding
 two strikes, pin the takes section; eight Lightning Charge stacks before the trade, the taker's Divine Protection and
-a Pain Suppression on it, with a Shield Wall and a Guardian Spirit on a ranged bot before, pin the late holds section.
+a Pain Suppression on it, with a Shield Wall and a Guardian Spirit on a ranged bot before, pin the late holds section,
+and the taker's swings, a heal and a dip to 30% the holds section.
 The shared v14 fixture shows every section reads empty elsewhere.
 """
 from __future__ import annotations
@@ -1287,6 +1288,7 @@ class Deaths(unittest.TestCase):
         text = printed(thorim.show_deaths, load(records))
         self.assertIn("  phase 2    1  Thorim melee on a tank\n", text)
         self.assertIn("  before the first tank death (+35.0 s): Chain Lightning 1\n", text)
+        self.assertIn("  healers dead before it: Mender -0.5 s Iron Ring Guard Impale\n", text)
 
     def test_banner(self):
         self.assertIn("outcome kill at 0:40.000, 2 death(s), phase 2 at 0:01.000, hard mode",
@@ -1509,15 +1511,24 @@ def late_hold_pull(probe: bool = False, holder_dies: bool = False) -> list[dict]
 class LateHolds(unittest.TestCase):
     def test_each_late_hold(self):
         self.assertIn("+  19.0 Bulwark (paladin) at 90%, 8 stacks: opened Divine Protection +0.2 s; Pain Suppression "
-                      "from Mender +12.0 s; held 20.0 s", printed(thorim.show_lateholds, load(late_hold_pull())))
+                      "from Mender at 90% +12.0 s; held 20.0 s, lowest 90%",
+                      printed(thorim.show_lateholds, load(late_hold_pull())))
 
-    def test_the_first_hold_before_8_stacks_is_not_late(self):
+    def test_a_paladin_saves_its_own_to_10_stacks(self):
+        records = [rec for rec in late_hold_pull() if rec.get("sp") != 498]
+        self.assertIn("8 stacks: its own saved; Pain Suppression", printed(thorim.show_lateholds, load(records)))
+        records += [{"t": t, "e": "cast", "s": THORIM, "sp": 62279, "tgt": THORIM} for t in (10500, 11500)]
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("10 stacks: no cooldown in the opening; Pain Suppression", text)
+        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 0 of 1 due, an external 1, neither 0", text)
+
+    def test_the_first_hold_before_6_stacks_is_not_late(self):
         self.assertNotIn("Anvil (warrior) at", printed(thorim.show_lateholds, load(late_hold_pull())))
 
     def test_totals_and_what_went_outside_them(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull()))
-        self.assertIn("late holds 1 from 8 stacks, opened with a cooldown 1, an external 1, holder dead in its hold 0; "
-                      "no thorim.holdcd probe", text)
+        self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 0, holder "
+                      "dead in its hold 0; no thorim.holdcd probe", text)
         self.assertIn("phase 2 outside the late holds with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a "
                       "ranged 1; with fewer: none", text)
 
@@ -1533,7 +1544,7 @@ class LateHolds(unittest.TestCase):
 
     def test_the_holder_dying_and_the_probe(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull(probe=True, holder_dies=True)))
-        self.assertIn("from Mender +12.0 s; dead +16.0 s", text)
+        self.assertIn("from Mender at 90% +12.0 s; dead +16.0 s", text)
         self.assertIn("holder dead in its hold 1; the opening's pick none 1 (thorim.holdcd)", text)
 
     def test_a_missed_strike_starts_a_new_window_for_the_same_holder(self):
@@ -1542,10 +1553,10 @@ class LateHolds(unittest.TestCase):
         records.append({"t": 40000, "e": "note", "g": TANK_B, "k": "thorim.holdextended", "txt": "3"})
         text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
         self.assertIn("+  19.0 Bulwark (paladin) at 90%, 8 stacks: opened Divine Protection +0.2 s; Pain Suppression "
-                      "from Mender +12.0 s; held 20.0 s", text)
-        self.assertIn("+  39.0 Bulwark (paladin) at 90%, 8 stacks, a missed strike later: no cooldown in the opening; "
+                      "from Mender at 90% +12.0 s; held 20.0 s", text)
+        self.assertIn("+  39.0 Bulwark (paladin) at 90%, 8 stacks, a missed strike later: its own saved; "
                       "no external; held 20.0 s", text)
-        self.assertIn("late holds 2 from 8 stacks, opened with a cooldown 1, an external 1", text)
+        self.assertIn("late holds 2 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 1", text)
         self.assertIn("after a missed strike 1 (thorim.holdextended 1)", text)
 
     def test_a_dead_holder_starts_no_window(self):
@@ -1576,12 +1587,42 @@ class LateHolds(unittest.TestCase):
                       printed(thorim.show_lateholds, load(sorted(nobody, key=lambda rec: rec.get("t", -1)))))
 
     def test_the_phase_2_line(self):
-        self.assertIn("late holds        1 from 8 stacks, opened with a cooldown 1, an external 1, holder dead in its "
-                      "hold 0", printed(thorim.show_phase2, load(late_hold_pull())))
+        self.assertIn("late holds        1 from 6 stacks, opened with a cooldown 1 of 0 due, an external 1, neither 0, "
+                      "holder dead in its hold 0", printed(thorim.show_phase2, load(late_hold_pull())))
 
     def test_without_phase_2(self):
         records = [rec for rec in late_hold_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_lateholds, load(records)))
+
+
+def hold_pull(holder_dies: bool = False) -> list[dict]:
+    records = late_hold_pull(holder_dies=holder_dies)
+    for rec in records:
+        if rec.get("e") == "snap" and rec["t"] == 26000:
+            rec["u"] = [row[:5] + [30] + row[6:] if row[0] == TANK_B else row for row in rec["u"]]
+    records += [
+        {"t": 25000, "e": "dmg", "s": THORIM, "d": TANK_B, "sp": 0, "a": 18000, "ab": 2000, "ok": 0, "hp": 60.0},
+        {"t": 26000, "e": "dmg", "s": THORIM, "d": TANK_B, "sp": 0, "a": 22000, "ab": 0, "ok": 0, "hp": 30.0},
+        {"t": 27000, "e": "heal", "s": HEALER, "d": TANK_B, "sp": 48071, "a": 32000, "oh": 2000, "hp": 90.0},
+    ]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Holds(unittest.TestCase):
+    def test_each_hold(self):
+        text = printed(thorim.show_holds, load(hold_pull()))
+        self.assertIn("+   0.0 Anvil (warrior), 0 stacks, 19.0 s: swings landed 0, 0.3k/s taken, 0.0k/s absorbed, "
+                      "0.0k/s healed; lowest 90%; Shield Wall\n", text)
+        self.assertIn("+  19.0 Bulwark (paladin), 8 stacks, 20.0 s: swings landed 2, 3.0k/s taken, 0.1k/s absorbed, "
+                      "1.5k/s healed; lowest 30%, under 40% from +6.0 s; Divine Protection, Pain Suppression\n", text)
+
+    def test_the_holder_dying(self):
+        self.assertIn("Divine Protection, Pain Suppression; dead +16.0 s",
+                      printed(thorim.show_holds, load(hold_pull(holder_dies=True))))
+
+    def test_without_phase_2(self):
+        records = [rec for rec in hold_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_holds, load(records)))
 
 
 class EveryView(unittest.TestCase):
