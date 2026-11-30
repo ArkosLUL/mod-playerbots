@@ -301,8 +301,8 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     int8 const side = DpsSideOf(bot, *state);
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const swarm = state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
-    int8 const weaker = swarm && !melee ? AnubarakWeakerSide(bot, *state) : -1;
-    int8 const first = weaker >= 0 ? weaker : side;
+    AnubarakRangedSide const ranged = swarm && !melee ? GetAnubarakRangedSide(bot, *state) : AnubarakRangedSide();
+    int8 const first = ranged.side >= 0 ? ranged.side : side;
     Creature* own = first >= 0 ? focus[first] : (focus[0] ? focus[0] : focus[1]);
     Creature* other = first >= 0 ? focus[1 - first] : nullptr;
     if (own && melee && !MeleeReachesBurrower(bot, *state, own))
@@ -317,9 +317,9 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         other = nullptr;
 
     char const* ownBranch = "burrower";
-    if (weaker >= 0)
+    if (ranged.side >= 0)
     {
-        ownBranch = own ? "weak" : "strong";
+        ownBranch = !own ? "rest" : ranged.more ? "more" : "weak";
         if (!own)
             std::swap(own, other);
     }
