@@ -263,10 +263,14 @@ ranged join the star team for it (below).
   window 50), against one lone finish reaching the cast above its band in 6 (window 48, 6 dead). One finish
   at a time (a second star reaching its hand-off meanwhile stays the team's), only with two members able; a paced
   kill takes the finisher along, and the finish resumes after it. A hand-off inside Big Bang 2's last 15 s, or a
-  finish resuming there, takes a second finisher (`algalon.cofinisher`, the next smallest hits, same guard) while
-  a third member is able, dropped alone once it can't stay out: five members hand over 12.5 ticks, ~18 s for a
-  lone finisher at ~0.7 %/s beyond the drain, and 17 of 29 such finishes reached the cast above their band (57
-  dead after the hit; 2 of window 64's 4 had resumed), against 1 of 121 started earlier (windows 62-64). No
+  finish resuming there, takes a second finisher (`algalon.finishhelp`, same guard) while a third member is able:
+  five members hand over 12.5 ticks, ~18 s for a lone finisher at ~0.7 %/s beyond the drain, and 17 of 29 such
+  finishes reached the cast above their band (57 dead after the hit; 2 of window 64's 4 had resumed), against 1 of
+  121 started earlier (windows 62-64). In those 15 s, with no other star left to the bulk, any finish takes members,
+  those 12-31 yd from the star first (the first finisher too), then the nearest, until the ones in reach cover what
+  is left at 1 %/s each, 3 s of the time left aside; more than one spare drops off. Picked by their hits alone, one or
+  none of the two stood in reach in 58 of 105 late finishes (windows 91-95), and 13 of those reached the cast above
+  their band (68 dead; 12 with an idle member in reach), against 3 of the 47 with both. No
   wands: they took 0.2-0.3 %/s each, a damage dealer off him against the enrage, and a far star nobody could
   wand died after the strip and killed 5. At the
   line the tick interrupts any bot cast, channel or wand on the star, a paced kill's focus excepted, and on an
@@ -616,6 +620,14 @@ there):
   of its target (0.5 + his reach 9 + 1.5), so he stands 27-32 yd out, about the hold spot at 30. The other
   swap tank's slot is 4.1-7.2 yd from him anywhere in that range, so a swap taunt never moves him; with him
   held elsewhere (a human holder, the walk out) it stands 7 yd from him towards the tank slot.
+- **A failed chase path makes him untouchable**: hits and taunts evade until he chases again or casts Big Bang, and
+  5 s in he regenerates ([the cannot-reach flag](../../engine/raid-mechanics-lessons.md#range-and-reach)). Twice in
+  window 95's 63 pulls (never in the 1051 before) he overran the holder's meteor dodge to 1.7 yd, and the flag stood
+  with the holder back on its slot 3.7-5.9 yd off: 36.5% and 23.9% to 100%, two wipes with 2 and 6 dead; another dodge
+  took it to 11.4 yd, he chased and hits landed again. So once the flag has stood 500 ms, whoever it names, the
+  holder's slot is 15.5 yd from him (`stepout`, reached within 2 yd; his chase range is 11), straight away or turned
+  in 22.5° steps until in the room, clear of holes, meteors and dying stars, no hole on the way. A human holder is
+  called (`algalon.call` `unreach`).
 - **Rings** around the hold spot at 19 yd (4 healer slots, ±85° and ±105°), 25 yd (6, ±70°, ±85°, ±100°)
   and 31 yd (8, ±40° to ±85° in 15° steps), angles off the hold spot's line to his landing spot, on the room
   side, each ordered to alternate sides so a short raid still spreads. Healers prefer the inner ring (heal
@@ -638,7 +650,10 @@ waypoint round a hole is never a place to hold, so the next leg is handed out at
 corpse out of 27 yd stands 25 yd from it on its slot's side, outside his reach, and in reach holds until it has cast;
 in phase 1, not from 18 s before a cast. From its slot the class node (28.5 yd) never reached: in 23 of 43 pulls the
 B roster's only non-tank druid let its Rebirth lie with a raid member dead 95 s, 27 s of it in reach, and one or two
-deaths cost that roster 113 dealer-seconds against the others' 23 and 3 (windows 90-92).
+deaths cost that roster 113 dealer-seconds against the others' 23 and 3 (windows 90-92). Rebirth can't be cast in
+moonkin form, which its prerequisite `caster form` leaves on at 65% mana or less (`MediumHealth`): 741 of 743 class
+runs there failed, 7 of 41 above (windows 92 and 95). So a standing druid in class range and sight with Rebirth
+castable drops the form itself (`algalon rebirth form`, at most every 6 s), and the class node casts.
 
 Every ring slot and waiting spot is 13.5 yd from the whole line from his landing spot to the tank slot (his
 landing, his drag and any stop point), at least 8 yd from the four worm hole spots and within 44 yd of the
@@ -895,21 +910,22 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
 - **Raid-wide, written by the instance tick:** `algalon.phase` (0 idle, 1 intro, 2 phase 1, 3 phase 2,
   4 won), `algalon.bigbang` (the cast's ordinal while latched, else 0), `algalon.soaker`,
   `algalon.backup`, `algalon.disperser`, `algalon.shadowaura`, `algalon.firetotem`, `algalon.lightjudge`,
-  `algalon.berserkhold` (whose turn it is, 0 while nobody's),
-  `algalon.urgent`, `algalon.holes`, `algalon.focusstar`, `algalon.finishstar`, `algalon.finisher` and
-  `algalon.cofinisher` (0 while none),
+  `algalon.berserkhold` (whose turn it is, 0 while nobody's), `algalon.unreach` (whom his cannot-reach flag names,
+  0 while clear),
+  `algalon.urgent`, `algalon.holes`, `algalon.focusstar`, `algalon.finishstar` and `algalon.finisher` (0 while none),
   `algalon.pairstar` and `algalon.healerfirst` (the star opening the healer-first window)
   (0 while none), `algalon.handler`,
   `algalon.tankhealslots`.
 - **Per guid:** `algalon.slot`, `algalon.shelter`, `algalon.kitehole`, `algalon.ownhole`, `algalon.starteam` (urgent
-  recruits aren't recorded), `algalon.swappair`, `algalon.tankhealer`.
+  recruits aren't recorded), `algalon.finishhelp` (the finisher's helpers; older traces the latch
+  `algalon.cofinisher`), `algalon.swappair`, `algalon.tankhealer`.
 - **Derived per bot, each inside the helper that derives it:** `algalon.tankheal`
   (`holder`/`offtank`/`self`/`healer`/`range`/`full`, tank healers only), `algalon.healerheal`
   (`healer <guid>`/`raid <guid>`/`tank <guid>`/`none`, other bot healers in phase 1), `algalon.hide`
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
-  (`pickup`/`tank`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
+  (`pickup`/`tank`/`stepout`/`offtank`/`stage`/`slot`/`star`/`starhold`/`nearhole`/`rebirth`/`melee`/`buried`/`blocked`/
   `smash`/`none`),
   `algalon.hazard` (`smash`/`star`/`none`), `algalon.dodge` (`idle`/`reach`/`clear`/`min`/`field`/`cross`/`none`,
   `cross` meaning only a path over a hole was clear; written on change only, so it resets to `idle` while
@@ -947,8 +963,9 @@ run); `algalon.speed` (the class speed spell on a late run); `algalon.hidebreak`
 whose cast the tick broke, once per cast); `algalon.personalbreak` (the spell id, on a bot whose cast the tick
 broke for a personal button, once per star); `algalon.handover` (`nodef` on a holder
 handing him over for want of a defensive); `algalon.pull` (`inreach=N victim=GUID`) at the tick the
-intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`/`berserk`) per raid warning, sent only when a human
-is in the raid; `algalon.berserktaunt` (`<spell name> <ms granted>` on the holding paladin, 0 a miss).
+intro ends; `algalon.call` (`swap`/`loose`/`bigbang`/`hide`/`berserk`/`unreach`) per raid warning, sent only when a
+human is in the raid; `algalon.berserktaunt` (`<spell name> <ms granted>` on the holding paladin, 0 a miss);
+`algalon.rebirthform` (`moonkin`, on a druid that dropped it to cast Rebirth).
 Each meteor is a `haz` circle (62311 / 64596, the impact point, 6 yd): the sweep keeps
 the 40 units nearest its anchor and on 25-man drops some markers.
 
@@ -983,10 +1000,11 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   at the cast (h% dies h−1 to h s later); over one switch per star; 3 Shoot starts in 2 s. Each under-star
   lists its death against that Big Bang's hit and the raid dead to it; each Big Bang its plan's carried bulk
   speed, and a phase 1 one with none planned says so. Each bulk finish
-  lists each finisher's own damage on its star by spell, and the first's seconds over 35 yd from it and on
+  lists the finisher's and its helpers' damage on its star by spell, and the first's seconds over 35 yd from it and on
   `nearhole`. `--handoffs`, per Big Bang: the under-stars kept to its cast by the lead on it of their finish's
-  last start, a hand-off or a resume (late: inside 15 s; earlier; none), how many sat above their band and the
-  dead to those going off after the hit, a line for each late one or one above, a resumed one with its hand-off.
+  last start, a hand-off or a resume (late: inside 15 s; earlier; none), how many sat above and below their band and
+  the dead to those going off after the hit, a line for each late one or one above, with how many were on it at once
+  (from three) and how many of the team in reach at its start, a resumed one with its hand-off.
 - `--collateral`: each bot DoT on a star; the finisher on its finish star counts as on the focus there and in
   `--stars`. `--constellations`: a kite blocked 5 s or more, kite stats from the elected handler alone.
   `--holes`: each raid hole a constellation closed with Big Bang due: the eater's last victim and its yards
@@ -1035,7 +1053,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
 - `--afterhit`: each star explosion 0.6-6 s past a hit: who it caught and killed, its cover, the personals pressed
   in the 3 s before, how long before the hit the hiders were in, whether another star died in the cast.
 - `--rebirth`, per druid off the tanks: its Rebirth, and before it the time with a raid member dead, with a corpse
-  in its reach and on the `rebirth` spot.
+  in its reach and on the `rebirth` spot, the class runs that failed and the forms dropped for it.
+- `--hold`: each stretch he could not reach his target (whom the flag named, the holder and how far off, when it
+  stepped out), and each rise of his health with the raid alive before any Ascend (a verdict; older traces too).
 - `--berserk`: his health and the damage dealers up at Berserk, at the cast after it and as he moves again; the
   lowest after, what was short of the yield and the seconds of the raid's earlier pace that takes; the paladins who can
   hold him as he moves again and what locks the others' shield; each Divine Shield hold (who, when, the taunt and the

@@ -7,9 +7,11 @@
 #include "AlgalonUnder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <vector>
 
@@ -200,23 +202,44 @@ uint8 FinisherRank(Player* member)
     }
 }
 
-Player* ElectFinisher(Group* group, AlgalonEncounterState const& state, ObjectGuid const& taken)
+bool LastFinishWindow(AlgalonEncounterState const& state, int32 toCast)
 {
-    Player* best = nullptr;
-    uint32 able = 0;
+    return state.bigBangCount + 1 == ULDUAR_ALGALON_UNDER_FINISH_HELP_BIG_BANG &&
+           toCast <= ULDUAR_ALGALON_UNDER_FINISH_HELP_MS;
+}
+
+bool InFinishReach(Player* member, AlgalonScanUnit const& star)
+{
+    float const reach = member->GetExactDist2d(star.position);
+    return reach >= ULDUAR_ALGALON_STAR_TEAM_HOLD_MIN && reach <= ULDUAR_ALGALON_UNDER_FINISH_REACH;
+}
+
+std::vector<Player*> FinisherOrder(Group* group, AlgalonEncounterState const& state, AlgalonScanUnit const* inReachOf)
+{
+    std::vector<Player*> able;
     for (ObjectGuid const& guid : state.starTeam)
     {
         Player* member = FindGroupMember(group, guid);
-        if (guid == taken || !IsBot(member) || !CanStayOut(member))
-            continue;
-
-        ++able;
-        if (!best || FinisherRank(member) < FinisherRank(best) ||
-            (FinisherRank(member) == FinisherRank(best) && member->GetGUID() < best->GetGUID()))
-            best = member;
+        if (IsBot(member) && CanStayOut(member))
+            able.push_back(member);
     }
 
-    return able >= 2 ? best : nullptr;
+    auto const key = [inReachOf](Player* member)
+    {
+        bool const away = inReachOf && !InFinishReach(member, *inReachOf);
+        float const order = away ? member->GetExactDist2d(inReachOf->position) : FinisherRank(member);
+        return std::make_tuple(away, order, member->GetGUID());
+    };
+    std::sort(able.begin(), able.end(), [&key](Player* a, Player* b) { return key(a) < key(b); });
+    return able;
+}
+
+uint32 FinishersNeeded(AlgalonScanUnit const& star, int32 toCast)
+{
+    float const left = static_cast<float>(BulkLeftHp(star)) / static_cast<float>(star.tickHp);
+    float const seconds =
+        std::max(1.0f, static_cast<float>(toCast - ULDUAR_ALGALON_UNDER_SWITCH_MS) / IN_MILLISECONDS);
+    return static_cast<uint32>(std::ceil(left / (ULDUAR_ALGALON_UNDER_FINISHER_PCT_PER_SEC * seconds)));
 }
 
 void ValidateUnderFinish(Group* group, AlgalonEncounterState& state)
@@ -224,18 +247,9 @@ void ValidateUnderFinish(Group* group, AlgalonEncounterState& state)
     AlgalonScanUnit const* finish = FindScanned(state.stars, state.finishLatch);
     if (finish && finish->under && BulkLeftHp(*finish) && state.starTeam.count(state.finisherLatch) &&
         CanStayOut(FindGroupMember(group, state.finisherLatch)))
-    {
-        ObjectGuid const cofinisher = state.cofinisherLatch;
-        if (!cofinisher.IsEmpty() &&
-            (!state.starTeam.count(cofinisher) || !CanStayOut(FindGroupMember(group, cofinisher))))
-            state.cofinisherLatch = ObjectGuid::Empty;
-
         return;
-    }
 
-    state.finishLatch = ObjectGuid::Empty;
-    state.finisherLatch = ObjectGuid::Empty;
-    state.cofinisherLatch = ObjectGuid::Empty;
+    DropFinish(state);
 }
 
 uint32 FinishHandOverHp(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
@@ -245,27 +259,21 @@ uint32 FinishHandOverHp(AlgalonEncounterState const& state, AlgalonScanUnit cons
     return star.tickHp * ULDUAR_ALGALON_UNDER_FINISH_TICKS * members / pair;
 }
 
-void ElectCofinisher(Group* group, AlgalonEncounterState& state, int32 toCast)
-{
-    bool const late =
-        state.bigBangCount + 1 == ULDUAR_ALGALON_UNDER_COFINISH_BIG_BANG && toCast <= ULDUAR_ALGALON_UNDER_COFINISH_MS;
-    Player* cofinisher = late ? ElectFinisher(group, state, state.finisherLatch) : nullptr;
-    state.cofinisherLatch = cofinisher ? cofinisher->GetGUID() : ObjectGuid::Empty;
-}
-
 bool HandOverFinish(Group* group, AlgalonEncounterState& state, AlgalonScanUnit const& star, int32 toCast)
 {
     uint32 const left = BulkLeftHp(star);
     if (!state.finishLatch.IsEmpty() || !left || left > FinishHandOverHp(state, star))
         return false;
 
-    Player* finisher = ElectFinisher(group, state, ObjectGuid::Empty);
-    if (!finisher)
+    bool const last = LastFinishWindow(state, toCast);
+    std::vector<Player*> const order = FinisherOrder(group, state, last ? &star : nullptr);
+    if (order.size() < 2)
         return false;
 
+    DropFinish(state);
     state.finishLatch = star.guid;
-    state.finisherLatch = finisher->GetGUID();
-    ElectCofinisher(group, state, toCast);
+    state.finisherLatch = order.front()->GetGUID();
+    state.finishPaired = last;
     if (state.bulkStar == star.guid)
         state.bulkStar = ObjectGuid::Empty;
 
@@ -306,9 +314,7 @@ void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now)
         state.underReleased.clear();
         state.underLateMs.clear();
         state.bulkStar = ObjectGuid::Empty;
-        state.finishLatch = ObjectGuid::Empty;
-        state.finisherLatch = ObjectGuid::Empty;
-        state.cofinisherLatch = ObjectGuid::Empty;
+        DropFinish(state);
     }
 
     PlanPairStar(state);
@@ -442,8 +448,8 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
         return nullptr;
 
     int32 const toCast = MsUntil(state.nextBigBangMs, now);
-    if (!state.finishLatch.IsEmpty() && state.finishStar.Get().IsEmpty() && state.cofinisherLatch.IsEmpty())
-        ElectCofinisher(group, state, toCast);
+    if (!state.finishLatch.IsEmpty() && state.finishStar.Get().IsEmpty() && LastFinishWindow(state, toCast))
+        state.finishPaired = true;
 
     if (latched && !HandOverFinish(group, state, *latched, toCast))
         return latched;
@@ -465,6 +471,76 @@ AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state,
 
     state.bulkStar = next->guid;
     return next;
+}
+
+void ElectFinishHelp(Group* group, AlgalonEncounterState& state, bool teamFree, uint32 now)
+{
+    std::unordered_set<ObjectGuid> const helping = std::move(state.finishHelpLatch);
+    state.finishHelpLatch.clear();
+    AlgalonScanUnit const* star = FindScanned(state.stars, state.finishLatch);
+    int32 const toCast = MsUntil(state.nextBigBangMs, now);
+    if (!star || !star->tickHp || !LastFinishWindow(state, toCast))
+        return;
+
+    std::vector<Player*> const order = FinisherOrder(group, state, star);
+    uint32 serving = 0;
+    uint32 inReach = 0;
+    auto const count = [&serving, &inReach, star](Player* member, int32 by)
+    {
+        serving += by;
+        inReach += InFinishReach(member, *star) ? by : 0;
+    };
+
+    for (Player* member : order)
+    {
+        if (helping.count(member->GetGUID()))
+            state.finishHelpLatch.insert(member->GetGUID());
+
+        if (member->GetGUID() == state.finisherLatch || state.finishHelpLatch.count(member->GetGUID()))
+            count(member, 1);
+    }
+
+    uint32 const least = state.finishPaired && (teamFree || order.size() > 2) ? 2 : 1;
+    uint32 const wanted = teamFree ? std::max(least, FinishersNeeded(*star, toCast)) : least;
+    for (Player* member : order)
+    {
+        ObjectGuid const guid = member->GetGUID();
+        uint32 const has = teamFree && InFinishReach(member, *star) ? inReach : serving;
+        if (has >= wanted || guid == state.finisherLatch || !state.finishHelpLatch.insert(guid).second)
+            continue;
+
+        count(member, 1);
+    }
+
+    uint32 const kept = teamFree ? wanted + 1 : wanted;
+    for (auto member = order.rbegin(); member != order.rend() && (teamFree ? inReach : serving) > kept; ++member)
+        if ((!teamFree || InFinishReach(*member, *star)) && state.finishHelpLatch.erase((*member)->GetGUID()))
+            count(*member, -1);
+}
+
+void ShareFinish(AlgalonEncounterState& state, AlgalonScanUnit const* finish)
+{
+    state.finishStar = finish ? finish->guid : ObjectGuid::Empty;
+    state.finisher = finish ? state.finisherLatch : ObjectGuid::Empty;
+    std::vector<ObjectGuid> leaving;
+    for (ObjectGuid const& guid : state.finishHelp)
+        if (!finish || !state.finishHelpLatch.count(guid))
+            leaving.push_back(guid);
+
+    for (ObjectGuid const& guid : leaving)
+        state.finishHelp.erase(guid);
+
+    if (finish)
+        for (ObjectGuid const& guid : state.finishHelpLatch)
+            state.finishHelp.insert(guid);
+}
+
+void DropFinish(AlgalonEncounterState& state)
+{
+    state.finishLatch = ObjectGuid::Empty;
+    state.finisherLatch = ObjectGuid::Empty;
+    state.finishHelpLatch.clear();
+    state.finishPaired = false;
 }
 
 void StopCastsAtLine(Player* bot, Group* group, AlgalonEncounterState const& state, char const* window)

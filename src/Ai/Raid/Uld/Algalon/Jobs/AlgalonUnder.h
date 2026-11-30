@@ -16,6 +16,9 @@ namespace UldAlgalon
 {
 void PlanUnderStars(Group* group, AlgalonEncounterState& state, uint32 now);
 AlgalonScanUnit const* UnderBulkStar(Group* group, AlgalonEncounterState& state, uint32 now);
+void ElectFinishHelp(Group* group, AlgalonEncounterState& state, bool teamFree, uint32 now);
+void ShareFinish(AlgalonEncounterState& state, AlgalonScanUnit const* finish);
+void DropFinish(AlgalonEncounterState& state);
 void StopCastsAtLine(Player* bot, Group* group, AlgalonEncounterState const& state, char const* window);
 void CommitBulkSpeed(AlgalonEncounterState& state, uint32 now);
 bool UnderFrozen(AlgalonEncounterState const& state, uint32 now);

@@ -498,6 +498,21 @@ bool AlgalonStarMarkAction::Execute(Event /*event*/)
     return star && MarkTargetWithStar(bot, star);
 }
 
+bool AlgalonRebirthFormAction::Execute(Event /*event*/)
+{
+    uint32 const now = getMSTime();
+    if ((_droppedMs && getMSTimeDiff(_droppedMs, now) < ULDUAR_ALGALON_REBIRTH_FORM_RETRY_MS) ||
+        !bot->HasAura(SPELL_ALGALON_MOONKIN_FORM))
+        return false;
+
+    _droppedMs = now;
+    bot->RemoveAurasDueToSpell(SPELL_ALGALON_MOONKIN_FORM);
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "algalon.rebirthform", "moonkin");
+
+    return true;
+}
+
 bool AlgalonRaidPositionAction::Execute(Event /*event*/)
 {
     Position slot;

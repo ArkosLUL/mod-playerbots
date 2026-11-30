@@ -174,6 +174,7 @@ void DefineAlgalon(EncounterBuilder& e)
     e.Node<AlgalonConstellationKiteTrigger, AlgalonConstellationKiteAction>(ACTION_RAID + 4, EncounterRow::Mover);
     e.Node<AlgalonStarTeamTrigger, AlgalonStarTeamAction>(ACTION_RAID + 3);
     e.Node<AlgalonStarMarkTrigger, AlgalonStarMarkAction>(ACTION_RAID + 2);
+    e.Node<AlgalonRebirthFormTrigger, AlgalonRebirthFormAction>(ACTION_RAID + 1.5f);
     e.Node<AlgalonThreatRedirectTrigger, AlgalonThreatRedirectAction>(ACTION_RAID + 1);
     e.BetweenPulls(&AlgalonInHisRoom,
                    [](EncounterBuilder& s)

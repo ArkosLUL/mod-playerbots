@@ -3060,3 +3060,51 @@ another star team member in range stood idle. May more of them help?
 Recommended (a).
 
 **Not picked.** The window flaps (lead), Barrage, melee bursts.
+
+## Round 46 (2026-11-30, baseline window 92 (4680e14ab, r43 + r44); builds Q16 (a))
+
+**Data.** `window92-algalon-25n-job2.md` and `-job6.md` (66 pulls): `--berserk` on all; raw taunts, swings, Phase
+Punches, phases, Divine Shields, Forbearance and Avenging Wrath on the 37 pulls of windows 91 and 92 that saw him move
+after Big Bang 4. Round 45 isn't pulled: not judged, not changed. Q17 waits.
+
+**Stop rules.** Not polished (kills A 13, B 15, C 11 of 22). Berserk's stuck rule is waived by Q16's answer.
+
+**Baseline.** 27 wipes in window 92: 12 over before he moved after Berserk, 15 after. 4 of the 15 ended within 2.0% of
+the yield: uld3 C 1.35 and uld25 A 2.00 with one paladin able to shield each (a ret), uld21 C 0.52 (its last paladin, a
+tank, had Lay on Hands on itself 1.5 s after Berserk: Forbearance) and uld13 A 0.42 (all three dead). Round 44's count
+of ready paladins was too high: `--berserk` missed Avenging Wrath's marker (61987), which bars Divine Shield 30 s. In
+the 37 pulls 12 paladins had pressed it too late, 8 a Divine Protection or self Lay on Hands after Berserk, 8 had spent
+the shield in the fight. So the hold is worth 2-3 of window 92's wipes, not 13: 7 s at the 0.26-0.30 %/s these raids
+still do is 2.0%, one paladin's Hand of Reckoning and Righteous Defense (5 s) 1.4%.
+
+**What the traces and the core say.**
+- His first swing as he moves again goes at the victim he had at the cast (no `UpdateVictim` in `PHASE_BIG_BANG`), so a
+  shielded paladin who is that victim goes first and saves it.
+- Everyone is unphased 1.0-1.2 s after the hit; a shield fits in the 1.8 s left, the global included.
+- **Phase Punch pierces Divine Shield** (64412 `NO_IMMUNITIES`): 52-96 k under Berserk, due 15.5 s after the last, which
+  was 2.9-3.5 s after he moved in the 20 of 37 pulls it landed; with its victim out of his reach it is spent. A taunt
+  0.25 s early ends before it; the second paladin is one he is still running to, else it waits the punch out.
+- Diminishing returns reset 15 s after the last taunt *ends* (3 s long), so "15 s before" is 18 s here. Windows 91-92:
+  6 tank taunts in those seconds before Berserk, 56 from Berserk to the cast, 78 from 2.5 s before he moved to 5 s after.
+
+**Change.** New `Jobs/AlgalonBerserk.{h,cpp}`: `BerserkTurn` (whose turn, each paladin asks; `algalon.berserkhold`),
+node `algalon berserk hold` (`ACTION_EMERGENCY + 10`: shield 2.25 s before he is free, stand by, taunt 0.25 s before),
+`TrackBerserk` in the tick (Berserk, the last Phase Punch, taunts held, the holder's casts broken, the human call).
+`AlgalonTakeBossAction` and the human tank call hold taunts; `Block`s on Divine Shield all fight, Avenging Wrath from 30
+s before, Divine Protection and self Lay on Hands from Berserk (the tank cutter too; earlier they still save a paladin
+at critical health: 3 in the 37 pulls pressed one under 2 min before); `AlgalonExplosions.cpp` and the cooldown reserve
+lose Divine Shield. 10 and 25, any phase; a human paladin is called once when no bot's turn is left, nothing else reads
+players. Reader: `--berserk` gets each hold (who, when, the ms granted, how long on it, when in its reach, Quantum
+Strikes, Phase Punch, deaths in it and to the next) and what locks each other paladin; two verdicts; a Divine Shield
+reads `held` at an explosion death (tests `Berserk`). Docs: `algalon.md` (Berserk, cooldowns, node order, trace). No
+shared code.
+
+**Next window should show** (`--berserk`). In every pull where he moves again with a paladin able: a hold within 0.3 s
+of it, the first on it 2.7-3.0 s with nobody else dead in it, 5 s held with one paladin, 6.5-7 s with two or more (w92
+0), at most one killed by Phase Punch and none at the second hold; no tank taunt in the 18 s before. Avenging Wrath, or
+Divine Protection or Lay on Hands pressed after Berserk, as a lock on none (12 and 8 in the 37 pulls); Divine Shield
+spent before on none (8). Wipes within 2.0% with a paladin ready: 0 (w92 2). Watch: a hold missed (`granted` 0), a
+paladin dying in P1 with its shield kept (explosion deaths of paladins), a loose Algalon in P1 + 354.5..360 nobody
+taunts, the raid's pace in the hold.
+
+**Not picked.** Big Bang 2's after-hit stars (Q17), Barrage, melee bursts.

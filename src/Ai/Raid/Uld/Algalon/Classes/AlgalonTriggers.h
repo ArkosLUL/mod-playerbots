@@ -257,6 +257,15 @@ public:
     bool IsActive() override;
 };
 
+class AlgalonRebirthFormTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "algalon rebirth form";
+
+    AlgalonRebirthFormTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name, 500) {}
+    bool IsActive() override;
+};
+
 class AlgalonRaidPositionTrigger : public Trigger
 {
 public:

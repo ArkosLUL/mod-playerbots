@@ -122,7 +122,7 @@ DODGE_TRIGGER_YD = _radius_or("ULDUAR_ALGALON_COSMIC_SMASH_TRIGGER_RADIUS", 12.0
 CONSTELLATION_LOW_Z = _radius_or("ULDUAR_ALGALON_CONSTELLATION_LOW_Z", 5.0)
 UNDER_LEAD_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_LEAD_MS", 4000.0))
 UNDER_TAIL_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_TAIL_MS", 600.0))
-LATE_HANDOFF_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_COFINISH_MS", 15000.0))
+LATE_HANDOFF_MS = int(_radius_or("ULDUAR_ALGALON_UNDER_FINISH_HELP_MS", 15000.0))
 UNDER_TEAM_PCT = _radius_or("ULDUAR_ALGALON_UNDER_TEAM_PCT_PER_SEC", 6.0)
 
 RING_SLOT_TABLE = re.compile(r"\bULDUAR_ALGALON_RING_SLOTS\s*=\s*\{\{?(.*?)\}?\};", re.S)
@@ -342,7 +342,13 @@ SPELL_FORBEARANCE = 25771
 SPELL_DIVINE_SHIELD = 642
 PALADIN_CLASS = (2, "paladin")
 DRUID_CLASS = (11, "druid")
+FINISH_BAND_YD = (_radius_or("ULDUAR_ALGALON_STAR_TEAM_HOLD_MIN", 12.0),
+                  _radius_or("ULDUAR_ALGALON_UNDER_FINISH_REACH", 31.0))
 REBIRTH_YD = 28.5
+REGEN_STEP_PCT = 5.0
+REGEN_GAP_MS = 5000
+REGEN_PACE_MS = 1500
+REGEN_PACE_PCT = 0.1
 AFTER_HIT_MS = 6000
 BIG_BANG_STRIP_MS = 1200
 AFTER_HIT_PRESS_MS = 3000
@@ -1381,6 +1387,77 @@ def show_hold(trace: Trace) -> None:
         print(f"  a bot of the pair held him {held / 1000:.1f} s, {on * 100.0 / held:.0f}% of it on T")
     else:
         print("  no bot of the pair held him after the intro")
+    show_unreached(trace)
+
+
+def regens(trace: Trace) -> list[dict]:
+    """Each stretch his health went up with the raid alive, before any Ascend: `start` and `stop`, `low` to `high`, and
+    `since`, when it last fell REGEN_PACE_PCT in REGEN_PACE_MS before that (DoTs tick on while he evades)."""
+    def build(trace: Trace) -> list[dict]:
+        boss = boss_guid(trace)
+        p1 = phase_start(trace, "P1")
+        if boss is None or p1 is None:
+            return []
+        samples = samples_of(trace)
+        roster = roster_guids(trace)
+        end = min((rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_ASCEND), default=pull_end(trace))
+        out: list[dict] = []
+        before = since = None
+        past: collections.deque = collections.deque()
+        for when, row in samples.timed(boss, p1, end):
+            past.append((when, row[5]))
+            while past[0][0] < when - REGEN_PACE_MS:
+                past.popleft()
+            if past[0][1] - row[5] >= REGEN_PACE_PCT:
+                since = next(at for at, health in past if health < row[5] + REGEN_PACE_PCT / 2)
+            if before is not None and row[5] - before >= REGEN_STEP_PCT and any(
+                    alive(samples.row(guid, when)) for guid in roster):
+                if out and when - out[-1]["stop"] <= REGEN_GAP_MS:
+                    out[-1].update(stop=when, high=row[5])
+                else:
+                    out.append({"start": when, "stop": when, "low": before, "high": row[5], "since": since})
+            before = row[5]
+        return out
+    return cached(trace, "_algalon_regens", build)
+
+
+def unreached_rows(trace: Trace) -> list[dict]:
+    """Per `algalon.unreach` span, every attack on him evading: whom his flag `named`, who he was on and how far off at
+    its start, and how long that holder took to step out."""
+    boss = boss_guid(trace)
+    if boss is None:
+        return []
+    samples = samples_of(trace)
+    spots = holder_spans(trace, "algalon.spot", pull_end(trace))
+    out = []
+    for value, start, stop in latch_spans(trace, "algalon.unreach", pull_end(trace)):
+        if not as_guid(value):
+            continue
+        him = samples.row(boss, start)
+        holder = target_of(him) if him else 0
+        there = samples.row(holder, start) if holder else None
+        step = next((on for held, on, _ in spots.get(holder, []) if held == "stepout" and start <= on <= stop), None)
+        out.append({"start": start, "stop": stop, "named": as_guid(value), "holder": holder,
+                    "gap": dist2(there[1:3], him[1:3]) if there and him else None,
+                    "stepped": step - start if step is not None else None})
+    return out
+
+
+def show_unreached(trace: Trace) -> None:
+    for row in unreached_rows(trace):
+        gap = "-" if row["gap"] is None else f"{row['gap']:.1f} yd off"
+        step = ("no step out" if row["stepped"] is None
+                else f"the holder's step out from {row['stepped'] / 1000:.1f} s")
+        print(f"  could not reach {trace.name(row['named'])}, every attack on him evading: {clock(row['start'])} .."
+              f" {clock(row['stop'])} ({(row['stop'] - row['start']) / 1000:.1f} s) on {trace.name(row['holder']) if row['holder'] else '-'}"
+              f" {gap}; {step}")
+    for row in regens(trace):
+        print("  regenerated: " + regen_label(row))
+
+
+def regen_label(row: dict) -> str:
+    since = f", his health last fell at {clock(row['since'])}" if row["since"] is not None else ""
+    return f"{row['low']:.1f}% to {row['high']:.1f}% from {clock(row['start'])}{since}"
 
 
 def hold_faults(trace: Trace) -> list[tuple[int, str]]:
@@ -3499,12 +3576,26 @@ def show_under_cycles(trace: Trace) -> None:
               f" {sides['above']} above")
 
 
+def finish_help_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+    """Per guid, when it helped the finisher on its star: `algalon.finishhelp`, or the one `algalon.cofinisher` of
+    older traces."""
+    def build(trace: Trace) -> dict[int, list[tuple[int, int]]]:
+        end = pull_end(trace)
+        out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+        for guid, spans in holder_spans(trace, "algalon.finishhelp", end).items():
+            out[guid] += [(start, stop) for value, start, stop in spans if value == "1"]
+        for value, start, stop in latch_spans(trace, "algalon.cofinisher", end):
+            if as_guid(value):
+                out[as_guid(value)].append((start, stop))
+        return out
+    return cached(trace, "_algalon_finish_help", build)
+
+
 def bulk_finishes(trace: Trace) -> list[dict]:
     def build(trace: Trace) -> list[dict]:
         samples = samples_of(trace)
         end = pull_end(trace)
         finisher = latch_spans(trace, "algalon.finisher", end)
-        cofinisher = latch_spans(trace, "algalon.cofinisher", end)
         team = holder_spans(trace, "algalon.starteam", end)
         spots = holder_spans(trace, "algalon.spot", end)
         out = []
@@ -3513,7 +3604,10 @@ def bulk_finishes(trace: Trace) -> list[dict]:
             if not star:
                 continue
             owner = as_guid(value_at(finisher, start))
-            second = as_guid(value_at(cofinisher, start))
+            helped = sorted((on, off, guid) for guid, spans in finish_help_spans(trace).items()
+                            for on, off in spans if on < stop and off > start and guid != owner)
+            helpers = tuple(dict.fromkeys(guid for _, _, guid in helped))
+            peak = max((len({guid for on, off, guid in helped if on <= at < off}) for at, _, _ in helped), default=0)
             far = 0
             for when, row, weight in samples.unit_steps(owner) if owner else ():
                 there = samples.row(star, when) if start <= when < stop else None
@@ -3522,27 +3616,31 @@ def bulk_finishes(trace: Trace) -> list[dict]:
             nearhole = sum(max(0, min(stop, off) - max(start, on)) for held, on, off in spots.get(owner, [])
                            if held == "nearhole")
             first, last = samples.row(star, start), samples.row(star, stop)
+            reach = {guid for guid, spans in team.items() if value_at(spans, start) == "1" and first
+                     and alive(there := samples.row(guid, start)) and not phased_at(all_phases(trace), guid, start)
+                     and FINISH_BAND_YD[0] <= dist2(there[1:3], first[1:3]) <= FINISH_BAND_YD[1]}
             full = trace.maxhp.get(star)
             landed = sum(rec.get("a", 0) for rec in victim_hits(trace).get(star, [])
                          if start <= rec["t"] < stop
-                         and trace.owners.get(rec.get("s"), rec.get("s")) not in (owner, second)
+                         and trace.owners.get(rec.get("s"), rec.get("s")) not in (owner, *helpers)
                          and value_at(team.get(trace.owners.get(rec.get("s"), rec.get("s")), []), rec["t"]) == "1")
             own: collections.Counter = collections.Counter()
-            seconds: collections.Counter = collections.Counter()
+            theirs: collections.Counter = collections.Counter()
             for rec in victim_hits(trace).get(star, []):
                 if start <= rec["t"] < stop and rec.get("s") == owner:
                     own[rec.get("sp", 0)] += rec.get("a", 0)
-                elif start <= rec["t"] < stop and second and rec.get("s") == second:
-                    seconds[rec.get("sp", 0)] += rec.get("a", 0)
+                elif start <= rec["t"] < stop and rec.get("s") in helpers:
+                    theirs[rec.get("sp", 0)] += rec.get("a", 0)
             cast = next((cast for cast in big_bang_casts(trace) if cast["start"] >= start), None)
             at_cast = samples.row(star, cast["start"]) if cast else None
             alive_then = at_cast is not None and alive(at_cast) and samples.present(star, cast["start"])
-            out.append({"star": star, "finisher": owner, "cofinisher": second or None, "start": start, "stop": stop,
+            out.append({"star": star, "finisher": owner, "helpers": helpers, "peak": peak, "start": start, "stop": stop,
+                        "reach": len(reach), "on": len(reach & {owner, *helpers}),
                         "first": first[5] if first else None, "last": last[5] if last else None,
                         "others": 100.0 * landed / full if full else None,
                         "own": [(spell, 100.0 * amount / full) for spell, amount in own.most_common()] if full else [],
-                        "second_own": ([(spell, 100.0 * amount / full) for spell, amount in seconds.most_common()]
-                                       if full else []),
+                        "helpers_own": ([(spell, 100.0 * amount / full) for spell, amount in theirs.most_common()]
+                                        if full else []),
                         "team": sum(value_at(spans, start) == "1" for spans in team.values()),
                         "far_ms": far, "nearhole_ms": nearhole,
                         "at_cast": at_cast[5] if alive_then else None,
@@ -3566,17 +3664,16 @@ def show_finishes(trace: Trace) -> None:
         def spells(rows):
             return ", ".join(f"{trace.spells.get(spell) or ('melee' if not spell else spell)} {pct:.1f}%"
                              for spell, pct in rows[:UNDER_SPLASH_TOP])
-        own, second = spells(row["own"]), spells(row["second_own"])
+        own, theirs = spells(row["own"]), spells(row["helpers_own"])
         away = ", ".join(part for part in (
             f"over {FINISH_REACH_YD:.0f} yd from it {row['far_ms'] / 1000.0:.1f} s" if row["far_ms"] else "",
             f"on algalon.spot=nearhole {row['nearhole_ms'] / 1000.0:.1f} s" if row["nearhole_ms"] else "") if part)
         away = f"; {away}" if away else ""
-        names = trace.name(row["finisher"]) if row["finisher"] else "-"
-        if row["cofinisher"]:
-            names += f" and {trace.name(row['cofinisher'])}"
+        names = " and ".join([trace.name(row["finisher"]) if row["finisher"] else "-",
+                              *map(trace.name, row["helpers"])])
         print(f"    {clock(row['start']):>9} .. {clock(row['stop']):>9}  {counter_label(trace, row['star'] & 0xFFFFFFFF):16}"
               f" {names}, team {row['team']}: {health}, the rest of the team {others}{cast}"
-              + (f"; its own {own}" if own else "") + (f"; the second finisher's {second}" if second else "") + away)
+              + (f"; its own {own}" if own else "") + (f"; the helpers' {theirs}" if theirs else "") + away)
 
 
 def under_handoffs(trace: Trace) -> list[dict]:
@@ -3600,9 +3697,11 @@ def under_handoffs(trace: Trace) -> list[dict]:
                 out.append({"n": cycle["n"], "counter": counter, "lead": cast - last["start"] if last else None,
                             "from_hp": last["first"] if last else None,
                             "first": (cast - first["start"], first["first"]) if first else None,
-                            "finishers": tuple(guid for guid in (last["finisher"], last["cofinisher"]) if guid)
-                            if last else (),
+                            "finishers": tuple(guid for guid in (last["finisher"], *last["helpers"]) if guid)
+                            if last else (), "peak": last["peak"] + 1 if last else 0,
+                            "reach": (last["on"], last["reach"]) if last else None,
                             "at_cast": health, "band": band, "above": health is not None and health > band[1],
+                            "below": health is not None and health < band[0],
                             "off": died[1] if died else None, "dead": died[2] if died else 0})
         return out
     return cached(trace, "_algalon_under_handoffs", build)
@@ -3615,8 +3714,8 @@ def show_handoffs(trace: Trace) -> None:
         print("  no under-star kept to a Big Bang's cast")
         return
     print(f"  under-stars kept to each Big Bang's cast by the lead on it of their last finish's start, a hand-off or"
-          f" one taken up again after a paced kill (late: inside {LATE_HANDOFF_MS // 1000} s), above their band at the"
-          f" cast, deaths to those going off after the hit:")
+          f" one taken up again after a paced kill (late: inside {LATE_HANDOFF_MS // 1000} s), above and below their band"
+          f" at the cast, deaths to those going off after the hit:")
 
     def percent(value):
         return "-" if value is None else f"{value:.1f}%"
@@ -3630,7 +3729,8 @@ def show_handoffs(trace: Trace) -> None:
                   ("earlier", [row for row in cycle if row["lead"] is not None and row["lead"] > LATE_HANDOFF_MS]),
                   ("none", [row for row in cycle if row["lead"] is None]))
         print(f"    Big Bang {n}: " + "; ".join(
-            f"{label} {len(group)}, {sum(row['above'] for row in group)} above, {sum(map(after_hit, group))} dead"
+            f"{label} {len(group)}, {sum(row['above'] for row in group)} above, {sum(row['below'] for row in group)} below,"
+            f" {sum(map(after_hit, group))} dead"
             for label, group in groups))
         for row in cycle:
             late = row["lead"] is not None and row["lead"] <= LATE_HANDOFF_MS
@@ -3643,7 +3743,9 @@ def show_handoffs(trace: Trace) -> None:
                 start = (f"hand-off {row['first'][0] / 1000:.1f} s before the cast at {percent(row['first'][1])},"
                          f" again {lead}" if row["first"] else f"hand-off {lead} the cast")
                 handed = (f"{start} at {percent(row['from_hp'])}, "
-                          + " and ".join(trace.name(guid) for guid in row["finishers"]))
+                          + " and ".join(trace.name(guid) for guid in row["finishers"])
+                          + (f" ({row['peak']} at once)" if row["peak"] > 2 else "")
+                          + f", {row['reach'][0]} of the {row['reach'][1]} in reach then")
             health = percent(row["at_cast"])
             off = "alive" if row["off"] is None else f"went off {row['off'] / 1000:+.1f} s from the hit, {row['dead']} dead"
             print(f"      {counter_label(trace, row['counter'])}: {handed}; at the cast {health},"
@@ -3917,9 +4019,10 @@ def finishing(trace: Trace, star: int, when: int, owner: int | None = None) -> b
 
 def finishers_at(trace: Trace, when: int) -> tuple[int, ...]:
     end = pull_end(trace)
-    spans = cached(trace, "_algalon_finisher_spans",
-                   lambda trace: [latch_spans(trace, key, end) for key in ("algalon.finisher", "algalon.cofinisher")])
-    return tuple(guid for guid in (as_guid(value_at(track, when)) for track in spans) if guid)
+    spans = cached(trace, "_algalon_finisher_spans", lambda trace: latch_spans(trace, "algalon.finisher", end))
+    first = as_guid(value_at(spans, when))
+    return tuple(guid for guid in (first, *(guid for guid, helped in finish_help_spans(trace).items() if guid != first
+                                            and any(start <= when < stop for start, stop in helped))) if guid)
 
 
 def star_grouper(trace: Trace):
@@ -7027,7 +7130,9 @@ def show_afterhit(trace: Trace) -> None:
 
 def rebirth_rows(trace: Trace) -> list[dict]:
     """Per druid outside the tanks, over phase 1 up to its Rebirth: ms alive and unphased with a raid member dead,
-    of them within REBIRTH_YD of a corpse and on algalon.spot=rebirth, and when it cast and on whom."""
+    of them within REBIRTH_YD of a corpse and on algalon.spot=rebirth, and when it cast and on whom; `failed` class
+    Rebirth runs (in moonkin form with 65% mana or less the form stays and the cast is refused) and `dropped`, the
+    forms the node took off for it."""
     p1 = phase_one_span(trace)
     if p1 is None:
         return []
@@ -7053,7 +7158,11 @@ def rebirth_rows(trace: Trace) -> list[dict]:
                 reach += weight if min(gaps) <= REBIRTH_YD else 0
         walked = sum(max(0, min(stop, off) - max(p1[0], on)) for value, on, off in spots.get(druid, ())
                      if value == "rebirth")
-        out.append({"druid": druid, "waited": waited, "reach": reach, "walked": walked, "used": used})
+        failed = sum(rec.get("g") == druid and rec.get("a") == "rebirth" and rec.get("vd") == "FAILED"
+                     and p1[0] <= rec["t"] < stop for rec in trace.of("act"))
+        dropped = sum(rec.get("g") == druid for rec in notes(trace, "algalon.rebirthform"))
+        out.append({"druid": druid, "waited": waited, "reach": reach, "walked": walked, "used": used,
+                    "failed": failed, "dropped": dropped})
     return out
 
 
@@ -7068,7 +7177,8 @@ def show_rebirth(trace: Trace) -> None:
         print(f"  {who(trace, row['druid'])}: Rebirth "
               + (f"{clock(when)} on {who(trace, target)}" if when is not None else "never cast in phase 1")
               + f"; with a raid member dead before it {row['waited'] / 1000:.0f} s, within {REBIRTH_YD:.1f} yd of one"
-              f" {row['reach'] / 1000:.0f} s, on algalon.spot=rebirth {row['walked'] / 1000:.0f} s")
+              f" {row['reach'] / 1000:.0f} s, on algalon.spot=rebirth {row['walked'] / 1000:.0f} s;"
+              f" {row['failed']} class run(s) failed, {row['dropped']} form(s) dropped for it")
 
 
 def shield_lock(trace: Trace, guid: int, when: int) -> str:
@@ -7459,6 +7569,8 @@ def failures(trace: Trace) -> list[tuple[int | None, str]]:
                          + (", died" if row["died"] else ""))
             for row in missed_strips(trace)]
 
+    out += [(row["start"], f"Algalon regenerated {regen_label(row)}: he could not reach his target and evaded")
+            for row in regens(trace)]
     out += star_faults(trace)
     out += collateral_faults(trace)
     out += window_faults(trace)
@@ -7555,7 +7667,8 @@ SECTIONS = (
                  " hit) and the stretch after, then P2 and Berserk", show_segments),
     ("loose", "every stretch he spent off the swap pair: cause, hits, deaths, who took him back", show_loose),
     ("swaps", "the swap pair, Phase Punch, swaps due and their latency, calls, threat steals", show_swaps),
-    ("hold", "the edge hold: his distance from A and C, every pickup's drag to the tank slot", show_hold),
+    ("hold", "the edge hold: his distance from A and C, every pickup's drag to the tank slot, the stretches he could"
+             " not reach his target and the health he regenerated", show_hold),
     ("taunts", "every taunt cast at him, non-tanks flagged, pair taunts that missed", show_taunts),
     ("reach", "seconds each raid member outside the pair stood alive and unphased in his reach", show_reach),
     ("bigbang", "every Big Bang: holes and their reach, soaker and backup changes, who it hit and where its runners"
