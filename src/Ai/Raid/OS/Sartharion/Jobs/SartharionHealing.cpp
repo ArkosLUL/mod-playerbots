@@ -31,7 +31,7 @@ bool HolyPaladin(Player* player)
 bool HoldsBeaconDuty(Player* bot)
 {
     Group* group = bot->GetGroup();
-    if (!group || !HolyPaladin(bot))
+    if (!group || !HolyPaladin(bot) || !IsOsDutyBot(bot))
         return false;
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())

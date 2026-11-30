@@ -95,6 +95,8 @@ clean (15 kills), B 6 of 22 (9), C 11 of 22 (13). Clean per 10: w81 (r1) 3/1/3, 
   skips the Gift. Built r7.
 
 **Open questions:** Q6, keep the beacon paladin out of the portal squad (round 7; recommended yes).
+Q7 (confirm): Q5 names only his button and Avenging Wrath, but r7 also bars a paladin main tank's Lay on
+Hands on himself while that button waits (round 7; recommended keep).
 The main tank's death was picked in r2, r4, r6 and r7, the last on the user's Q4 and Q5.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
@@ -143,7 +145,9 @@ tank's calls follow the same window. `avenging wrath` is blocked for the main ta
   came before the Torment wave in the paladin pulls. `sartharion main tank forbearance` vetoes it on
   himself while the button is held (all 15 self-casts went through `lay on hands on party`, so it
   tests the target); other paladins' Lay on Hands on him puts up none and stays. Of 20 such dips with
-  no button and no Lay on Hands he lived 18, so the hold should cost less than the Torment deaths.
+  no button and no Lay on Hands he lived 18, so the hold should cost less than the Torment deaths. It
+  goes past Q5's wording, hence Q7; none of the dips came before 0:50, where its Forbearance would be
+  gone by the Torment wave.
 - **Divine Shield on the main tank**: 7 casts in w88, Sartharion on the raid within 4 s each time, 42
   deaths in the 15 s after (os30 `615_79` 3:17 10 dead, os16 `615_14` 8:19 9 dead, os7 `615_74` 5:06 a
   clean kill lost). Blocked for him all fight. Off-tanks bubbled 7 times, each in a lost pull: not

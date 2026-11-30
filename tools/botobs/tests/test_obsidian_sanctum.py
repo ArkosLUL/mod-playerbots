@@ -256,6 +256,19 @@ class SartharionPull(unittest.TestCase):
             ]))
             self.assertEqual([window["kind"] for window in sartharion.tank_windows(trace)], ["gift"])
 
+    def test_a_held_window_leaves_the_button_to_the_torment_wave_it_waited_for(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000007.ndjson", pull("sartharion", 28860, "Sartharion", [
+                note(100, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+                note(20000, TANK, sartharion.TANK_WINDOW_KEY, "low held"),
+                note(22000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
+                aura(22000, TANK, 871),
+                note(30000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+                aura(34000, TANK, 871, removed=True),
+            ]))
+            self.assertEqual([(window["kind"], window["button"]) for window in sartharion.tank_windows(trace)],
+                             [("low held", None), ("torment", 871)])
+
     def test_a_beacon_reads_its_holders_and_its_copies_until_the_main_tank_dies(self):
         [row] = sartharion.beacons(self.trace)
         self.assertEqual((row["healer"], row["until"], row["on_tank"], row["on_others"]), (PRIEST, 60000, 54000, 5900))

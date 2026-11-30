@@ -313,9 +313,10 @@ def tank_windows(trace: Trace) -> list[dict]:
     buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
     locks = lock_spans(trace, tank)
     for window in windows:
+        slack = 0 if window["kind"].endswith(" held") else WINDOW_CAST_SLACK_MS
         window["running"] = next((spell for on, off, spell in buttons if on < window["t"] < off), None)
         window["button"] = next((spell for on, _, spell in buttons
-                                 if window["t"] <= on <= window["end"] + WINDOW_CAST_SLACK_MS), None)
+                                 if window["t"] <= on < window["end"] + slack), None)
         window["lock"] = next((spell for on, off, spell in locks if on < window["t"] < off), None)
     return [window for window in windows if not (window["kind"].endswith(" held") and window["running"] is not None)]
 

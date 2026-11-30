@@ -93,14 +93,15 @@ float SartharionBossReachMultiplier::GetValue(Action* action)
 
 float SartharionMainTankForbearanceMultiplier::GetValue(Action* action)
 {
-    if (!PlayerbotAI::IsMainTank(bot))
+    if (bot->getClass() != CLASS_PALADIN)
         return 1.0f;
 
     std::string const name = action->getName();
     if (name != "lay on hands" && name != "lay on hands on party")
         return 1.0f;
 
-    return action->GetTarget() == bot && LastTankDefensiveHeld(bot) ? 0.0f : 1.0f;
+    bool const held = PlayerbotAI::IsMainTank(bot) && LastTankDefensiveHeld(bot);
+    return held && action->GetTarget() == bot ? 0.0f : 1.0f;
 }
 
 float SartharionThreatBrakeMultiplier::GetValue(Action* action)
