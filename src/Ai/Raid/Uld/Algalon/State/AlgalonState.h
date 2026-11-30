@@ -87,11 +87,12 @@ struct AlgalonEncounterState
     RaidObs::ObsValue<ObjectGuid> lightJudge{"algalon.lightjudge"};
     RaidObs::ObsValue<ObjectGuid> berserkHold{"algalon.berserkhold"};
     RaidObs::ObsValue<bool> urgent{"algalon.urgent"};
+    RaidObs::ObsValue<ObjectGuid> unreachable{"algalon.unreach"};
     RaidObs::ObsValue<uint32> holeCount{"algalon.holes"};
     RaidObs::ObsValue<ObjectGuid> focusStar{"algalon.focusstar"};
     RaidObs::ObsValue<ObjectGuid> finishStar{"algalon.finishstar"};
     RaidObs::ObsValue<ObjectGuid> finisher{"algalon.finisher"};
-    RaidObs::ObsValue<ObjectGuid> cofinisher{"algalon.cofinisher"};
+    RaidObs::ObsGuidSet finishHelp{"algalon.finishhelp"};
     RaidObs::ObsValue<ObjectGuid> pairStar{"algalon.pairstar"};
     RaidObs::ObsValue<ObjectGuid> healerFirst{"algalon.healerfirst"};
     RaidObs::ObsGuidSet starTeam{"algalon.starteam"};
@@ -108,6 +109,7 @@ struct AlgalonEncounterState
     ObjectGuid firstHolder;
     uint32 firstHoldMs = 0;
     uint32 lastTankCallMs = 0;
+    uint32 unreachableSinceMs = 0;
     bool bigBangHideCalled = false;
     bool humanSoakCalled = false;
     uint32 nextBigBangMs = 0;
@@ -141,7 +143,8 @@ struct AlgalonEncounterState
     ObjectGuid bulkStar;
     ObjectGuid finishLatch;
     ObjectGuid finisherLatch;
-    ObjectGuid cofinisherLatch;
+    std::unordered_set<ObjectGuid> finishHelpLatch;
+    bool finishPaired = false;
     ObjectGuid shelterStar;
     std::unordered_set<ObjectGuid> starTeamExtras;
     float bulkPctPerSec = 0.0f;

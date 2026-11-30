@@ -195,20 +195,28 @@ char const* StarTeamSpot(Player* bot, Unit* boss, AlgalonEncounterState const& s
     return nullptr;
 }
 
-bool RebirthSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor, Position& spot)
+Unit* RebirthCorpse(Player* bot, AlgalonEncounterState const& state)
 {
-    if (bot->getClass() != CLASS_DRUID || state.phase.Get() != AlgalonPhase::One || state.bigBangCasting ||
-        BigBangDueWithin(state, ULDUAR_ALGALON_REBIRTH_CLEAR_SECONDS, getMSTime()) || IsAlgalonPhased(bot) ||
-        IsAlgalonTankHealer(bot))
-        return false;
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    if (!botAI || state.bigBangCasting || IsAlgalonPhased(bot))
+        return nullptr;
 
-    AiObjectContext* context = GET_PLAYERBOT_AI(bot)->GetAiObjectContext();
+    AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     if (!info || bot->HasSpellCooldown(spellId) || !CanPay(bot, info))
+        return nullptr;
+
+    return context->GetValue<Unit*>("party member to battle resurrect")->Get();
+}
+
+bool RebirthSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position const& anchor, Position& spot)
+{
+    if (bot->getClass() != CLASS_DRUID || state.phase.Get() != AlgalonPhase::One ||
+        BigBangDueWithin(state, ULDUAR_ALGALON_REBIRTH_CLEAR_SECONDS, getMSTime()) || IsAlgalonTankHealer(bot))
         return false;
 
-    Unit* corpse = context->GetValue<Unit*>("party member to battle resurrect")->Get();
+    Unit* corpse = RebirthCorpse(bot, state);
     if (!corpse)
         return false;
 
@@ -265,6 +273,28 @@ bool MeleeHoleSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, 
     return closest != std::numeric_limits<float>::max();
 }
 
+bool StepOutSpot(Player* bot, Unit* boss, AlgalonEncounterState const& state, Position& spot)
+{
+    float const bearing = boss->GetAngle(bot);
+    for (uint8 step = 0; step < ULDUAR_ALGALON_SWEEP_BEARINGS; ++step)
+    {
+        float const turn = static_cast<float>((step + 1) / 2) * ULDUAR_ALGALON_SWEEP_ANGLE_STEP;
+        float const angle = bearing + (step % 2 ? turn : -turn);
+        float const x = boss->GetPositionX() + std::cos(angle) * ULDUAR_ALGALON_UNREACH_STEP;
+        float const y = boss->GetPositionY() + std::sin(angle) * ULDUAR_ALGALON_UNREACH_STEP;
+        Position const point(x, y, ULDUAR_ALGALON_ROOM_CENTER.GetPositionZ());
+        if (!AlgalonSpotInRoom(x, y) || !ClearOfHoles(state, x, y) || !ClearOfMarkers(state, x, y) ||
+            DyingStarNear(state, point, ULDUAR_ALGALON_STAR_DYING_RADIUS) ||
+            HoleAcrossPath(state, bot->GetPosition(), x, y, false))
+            continue;
+
+        spot = point;
+        return true;
+    }
+
+    return false;
+}
+
 char const* SwapTankSlot(Player* bot, PlayerbotAI* botAI, Position& slot)
 {
     Unit* boss = GetAlgalon(botAI);
@@ -280,6 +310,9 @@ char const* SwapTankSlot(Player* bot, PlayerbotAI* botAI, Position& slot)
             slot = ULDUAR_ALGALON_PICKUP_SLOT;
             return "pickup";
         }
+
+        if (state && HolderStepsOut(*state, getMSTime()) && StepOutSpot(bot, boss, *state, slot))
+            return "stepout";
 
         slot = ULDUAR_ALGALON_TANK_SLOT;
         return "tank";
@@ -522,6 +555,18 @@ void EnsureAlgalonSlotAssignments(Player* bot, AlgalonEncounterState& state)
         auto const first = *state.slotAssignments.begin();
         state.slotAssignments.Set(first.first, first.second);
     }
+}
+
+bool IsAlgalonRebirthFormDue(PlayerbotAI* botAI, Player* bot)
+{
+    if (bot->getClass() != CLASS_DRUID || !bot->HasAura(SPELL_ALGALON_MOONKIN_FORM) || bot->isMoving() ||
+        !AlgalonEngaged(botAI))
+        return false;
+
+    AlgalonEncounterState const* state = FindState(bot);
+    Unit* corpse = state ? RebirthCorpse(bot, *state) : nullptr;
+    return corpse && bot->GetExactDist2d(corpse) <= sPlayerbotAIConfig.SpellDistance &&
+           bot->IsWithinLOSInMap(corpse);
 }
 
 bool AlgalonHeadsForFarHole(Player* bot)

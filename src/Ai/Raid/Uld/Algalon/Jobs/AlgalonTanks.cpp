@@ -174,6 +174,30 @@ void CallHumanTank(Group* group, PlayerbotAI* botAI, Creature* boss, AlgalonEnco
     state.lastTankCallMs = now;
 }
 
+bool HolderStepsOut(AlgalonEncounterState const& state, uint32 now)
+{
+    return !state.unreachable.Get().IsEmpty() &&
+           getMSTimeDiff(state.unreachableSinceMs, now) >= ULDUAR_ALGALON_UNREACH_GRACE_MS;
+}
+
+void TrackUnreachable(Group* group, Creature* boss, AlgalonEncounterState& state, uint32 now)
+{
+    ObjectGuid const flagged = boss->GetCannotReachTarget();
+    if (state.unreachable.Get().IsEmpty())
+        state.unreachableSinceMs = now;
+
+    state.unreachable = flagged;
+    Player* holder = BossHolder(boss);
+    Player* sender = FindTracker(group);
+    if (!HolderStepsOut(state, now) || !sender || !holder || IsBot(holder) ||
+        !state.swapPair.count(holder->GetGUID()) ||
+        (state.lastTankCallMs && getMSTimeDiff(state.lastTankCallMs, now) < ULDUAR_ALGALON_TANK_CALL_MS))
+        return;
+
+    SendAlgalonCall(sender, "unreach", holder->GetName() + ", step away from Algalon until he follows: he is evading");
+    state.lastTankCallMs = now;
+}
+
 void NoteTankRoles(Group* group, Creature* boss, AlgalonEncounterState const& state, uint32 now)
 {
     if (!RaidObs::Active())

@@ -22,6 +22,8 @@ std::vector<Player*> OrderedTanks(Player* bot);
 void EnsureSwapPair(Player* bot, Creature* boss, AlgalonEncounterState& state, std::vector<Player*> const& tanks);
 bool SwapDue(AlgalonEncounterState const& state, Player* holder, Player* taker, uint32 now);
 void CallHumanTank(Group* group, PlayerbotAI* botAI, Creature* boss, AlgalonEncounterState& state, uint32 now);
+bool HolderStepsOut(AlgalonEncounterState const& state, uint32 now);
+void TrackUnreachable(Group* group, Creature* boss, AlgalonEncounterState& state, uint32 now);
 void NoteTankRoles(Group* group, Creature* boss, AlgalonEncounterState const& state, uint32 now);
 void NoteHandover(Group* group, Creature* boss, AlgalonEncounterState& state, uint32 now);
 bool IsAlgalonThreatRedirectDue(PlayerbotAI* botAI, Player* bot);

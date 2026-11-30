@@ -743,7 +743,7 @@ bool IsAlgalonFinishing(Player* bot, Unit* star)
 {
     AlgalonEncounterState const* state = FindState(bot);
     return state && star && !state->finishStar.Get().IsEmpty() && state->finishStar.Get() == star->GetGUID() &&
-           (state->finisher.Get() == bot->GetGUID() || state->cofinisher.Get() == bot->GetGUID());
+           (state->finisher.Get() == bot->GetGUID() || state->finishHelp.count(bot->GetGUID()));
 }
 
 Unit* GetAlgalonFocusStar(PlayerbotAI* botAI)

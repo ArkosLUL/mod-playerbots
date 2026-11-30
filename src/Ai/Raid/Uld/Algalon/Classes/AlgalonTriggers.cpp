@@ -71,4 +71,6 @@ bool AlgalonStarTeamTrigger::IsActive() { return IsAlgalonStarTeamDue(botAI, bot
 
 bool AlgalonStarMarkTrigger::IsActive() { return IsAlgalonStarMarkDue(botAI, bot); }
 
+bool AlgalonRebirthFormTrigger::IsActive() { return IsAlgalonRebirthFormDue(botAI, bot); }
+
 bool AlgalonRaidPositionTrigger::IsActive() { return IsAlgalonRaidPositionDue(botAI, bot); }

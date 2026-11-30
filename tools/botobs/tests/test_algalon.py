@@ -2870,20 +2870,37 @@ class UnderFinish(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, records)
             (row,) = al.bulk_finishes(trace)
-            self.assertEqual((row["finisher"], row["cofinisher"], row["own"], row["second_own"]),
-                             (UD_LOCK, UD_MAGE, [(686, 1.5)], [(686, 2.0)]))
+            self.assertEqual((row["finisher"], row["helpers"], row["own"], row["helpers_own"]),
+                             (UD_LOCK, (UD_MAGE,), [(686, 1.5)], [(686, 2.0)]))
             self.assertAlmostEqual(row["others"], 0.0)
             self.assertTrue(al.finishing(trace, UD_STAR_A, 30000, UD_MAGE))
             self.assertFalse(al.finishing(trace, UD_STAR_A, 33000, UD_MAGE))
             self.assertEqual(al.star_grouper(trace)(UD_MAGE, UD_STAR_A, 29000), al.STAR_GROUPS[0])
             self.assertIn("     0:28.000 ..  0:32.000  star 1 (501)     Lock and Mage, team 2:  56.0% >  52.0%, the rest"
-                          " of the team 0.0%; at the cast 44.0%, band 4.0..9.6%; its own 686 1.5%; the second"
-                          " finisher's 686 2.0%\n", render(trace, "stars"))
+                          " of the team 0.0%; at the cast 44.0%, band 4.0..9.6%; its own 686 1.5%; the helpers'"
+                          " 686 2.0%\n", render(trace, "stars"))
+
+    def test_helpers_join_and_leave_one_by_one_and_count_as_finishing_only_then(self):
+        records = self.trace_records + [note(28500, UD_MAGE, "algalon.finishhelp", 1),
+                                        note(29500, UD_MAGE, "algalon.finishhelp", 0),
+                                        note(29000, UD_TRACKER, "algalon.finishhelp", 1),
+                                        note(32000, UD_TRACKER, "algalon.finishhelp", 0)]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            (row,) = al.bulk_finishes(trace)
+            self.assertEqual((row["finisher"], row["helpers"], row["peak"], row["helpers_own"]),
+                             (UD_LOCK, (UD_MAGE, UD_TRACKER), 2, [(686, 2.0), (6343, 1.0)]))
+            self.assertAlmostEqual(row["others"], 0.0)
+            self.assertEqual(sorted(al.finishers_at(trace, 29200)), sorted((UD_LOCK, UD_MAGE, UD_TRACKER)))
+            self.assertFalse(al.finishing(trace, UD_STAR_A, 30000, UD_MAGE))
+            self.assertTrue(al.finishing(trace, UD_STAR_A, 30000, UD_TRACKER))
+            self.assertIn("Lock and Mage and Tracker, team 2:", render(trace, "stars"))
 
 
 class UnderHandoffs(unittest.TestCase):
     def test_a_kept_under_star_reads_its_last_hand_off_lead_finishers_and_health_at_the_cast(self):
         records = underdrop_pull() + [
+            note(8000, UD_LOCK, "algalon.starteam", 1), note(8000, UD_MAGE, "algalon.starteam", 1),
             note(30000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(30000, UD_TRACKER, "algalon.finisher", UD_LOCK),
             note(30000, UD_TRACKER, "algalon.cofinisher", UD_MAGE),
             note(34000, UD_TRACKER, "algalon.finishstar", 0), note(34000, UD_TRACKER, "algalon.finisher", 0),
@@ -2896,12 +2913,30 @@ class UnderHandoffs(unittest.TestCase):
                               row["above"], row["off"], row["dead"]),
                              (1, 502, 10000, 46.0, (UD_LOCK, UD_MAGE), 36.0, True, None, 0))
             text = render(trace, "handoffs")
-            self.assertIn("    Big Bang 1: late 1, 1 above, 0 dead; earlier 0, 0 above, 0 dead; none 0, 0 above, 0 dead\n"
-                          "      star 2 (502): hand-off 10.0 s before the cast at 46.0%, Lock and Mage; at the cast"
-                          " 36.0%, band 4.0..9.6%; alive\n", text)
+            self.assertIn("    Big Bang 1: late 1, 1 above, 0 below, 0 dead; earlier 0, 0 above, 0 below, 0 dead;"
+                          " none 0, 0 above, 0 below, 0 dead\n"
+                          "      star 2 (502): hand-off 10.0 s before the cast at 46.0%, Lock and Mage, 2 of the 2 in"
+                          " reach then; at the cast 36.0%, band 4.0..9.6%; alive\n", text)
+
+    def test_a_hand_off_with_more_than_two_on_it_says_how_many_at_once(self):
+        records = underdrop_pull() + [
+            note(8000, UD_LOCK, "algalon.starteam", 1), note(8000, UD_MAGE, "algalon.starteam", 1),
+            note(30000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(30000, UD_TRACKER, "algalon.finisher", UD_LOCK),
+            note(30000, UD_MAGE, "algalon.finishhelp", 1), note(33000, UD_TRACKER, "algalon.finishhelp", 1),
+            note(34000, UD_TRACKER, "algalon.finishstar", 0), note(34000, UD_TRACKER, "algalon.finisher", 0),
+            note(34000, UD_MAGE, "algalon.finishhelp", 0), note(34000, UD_TRACKER, "algalon.finishhelp", 0),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            (row,) = al.under_handoffs(trace)
+            self.assertEqual((row["finishers"], row["peak"], row["above"], row["below"]),
+                             ((UD_LOCK, UD_MAGE, UD_TRACKER), 3, True, False))
+            self.assertIn("Lock and Mage and Tracker (3 at once), 2 of the 2 in reach then; at the cast 36.0%",
+                          render(trace, "handoffs"))
 
     def test_a_finish_taken_up_again_after_a_paced_kill_keys_on_its_restart_and_shows_the_first_hand_off(self):
         records = underdrop_pull() + [
+            note(8000, UD_LOCK, "algalon.starteam", 1), note(8000, UD_MAGE, "algalon.starteam", 1),
             note(22000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(22000, UD_TRACKER, "algalon.finisher", UD_LOCK),
             note(26000, UD_TRACKER, "algalon.finishstar", 0), note(26000, UD_TRACKER, "algalon.finisher", 0),
             note(30000, UD_TRACKER, "algalon.finishstar", UD_STAR_B), note(30000, UD_TRACKER, "algalon.finisher", UD_LOCK),
@@ -2915,7 +2950,8 @@ class UnderHandoffs(unittest.TestCase):
             self.assertEqual((row["lead"], row["from_hp"], row["first"], row["finishers"]),
                              (10000, 46.0, (18000, 66.0), (UD_LOCK, UD_MAGE)))
             self.assertIn("      star 2 (502): hand-off 18.0 s before the cast at 66.0%, again 10.0 s before at 46.0%,"
-                          " Lock and Mage; at the cast 36.0%, band 4.0..9.6%; alive\n", render(trace, "handoffs"))
+                          " Lock and Mage, 2 of the 2 in reach then; at the cast 36.0%, band 4.0..9.6%; alive\n",
+                          render(trace, "handoffs"))
 
     def test_a_kept_star_with_no_hand_off_shows_only_when_above_its_band_and_none_reads_empty(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -3975,13 +4011,63 @@ class RaidHealing(unittest.TestCase):
             self.assertEqual([found["under"] for found in al.thin_covers(trace)], [1])
 
     def test_a_druids_rebirth_shows_the_wait_in_reach_and_on_the_spot(self):
+        records = raid_heal_pull() + [note(29500, RH_DRUID, "algalon.rebirthform", "moonkin"),
+                                      *({"t": when, "e": "act", "g": RH_DRUID, "a": "rebirth", "rel": 29.0, "vd": vd}
+                                        for when, vd in ((28000, "FAILED"), (29000, "FAILED"), (29900, "OK")))]
         with tempfile.TemporaryDirectory() as folder:
-            trace = load(folder, sorted(raid_heal_pull(), key=lambda rec: rec.get("t", -1)))
-            self.assertEqual([(found["druid"], found["waited"], found["reach"], found["walked"], found["used"])
-                              for found in al.rebirth_rows(trace)],
-                             [(RH_DRUID, 20000, 10000, 10000, (30000, RH_MAGE))])
+            trace = load(folder, sorted(records, key=lambda rec: rec.get("t", -1)))
+            self.assertEqual([(found["druid"], found["waited"], found["reach"], found["walked"], found["used"],
+                               found["failed"], found["dropped"]) for found in al.rebirth_rows(trace)],
+                             [(RH_DRUID, 20000, 10000, 10000, (30000, RH_MAGE), 2, 1)])
             self.assertIn("Moon (ranged): Rebirth 0:30.000 on Frost (ranged); with a raid member dead before it 20 s,"
-                          " within 28.5 yd of one 10 s, on algalon.spot=rebirth 10 s", render(trace, "rebirth"))
+                          " within 28.5 yd of one 10 s, on algalon.spot=rebirth 10 s; 2 class run(s) failed, 1 form(s)"
+                          " dropped for it", render(trace, "rebirth"))
+
+
+def evade_pull(ascend: int = 0) -> list[dict]:
+    """He can't reach the tank from 20 s and evades to 27 s: the holder steps out at 21 s, yet he regenerates from 40%
+    to 100% at 25 s and 27 s, then falls again. With `ascend` he casts it then."""
+    roster = [(RH_TANK, "Tank", "tank", "warrior"), (RH_MAGE, "Frost", "ranged", "mage")]
+    health = {25000: 70.0, 25500: 70.0, 26000: 70.0, 26500: 70.0}
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 0, "boss": "algalon-the-observer",
+         "roster": [{"g": guid, "n": name, "r": role, "c": kind, "h": 0} for guid, name, role, kind in roster]},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        note(0, RH_TANK, "algalon.phase", 2), note(0, RH_TANK, "algalon.unreach", 0),
+        note(0, RH_TANK, "algalon.spot", "tank"), note(20000, RH_MAGE, "algalon.unreach", RH_TANK),
+        note(21000, RH_TANK, "algalon.spot", "stepout"), note(27000, RH_MAGE, "algalon.unreach", 0),
+        *([cast(ascend, ALGALON, al.SPELL_ASCEND)] if ascend else []),
+        *({"t": when, "e": "snap", "hz": [],
+           "u": [row(RH_TANK, (0, 0), 100.0, ALGALON), row(RH_MAGE, (0, 30), 100.0, ALGALON),
+                 row(ALGALON, (0, 6), health.get(when, 40.0 + max(0, 20000 - when) / 1000 if when < 25000 else
+                                                 100.0 - (when - 27000) / 1000), RH_TANK)]}
+          for when in range(0, 40500, 500)),
+        {"t": 40000, "e": "end", "out": "wipe"},
+    ]
+
+
+class Evading(unittest.TestCase):
+    def test_a_stretch_he_could_not_reach_his_target_shows_the_step_out_and_the_health_he_regenerated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(evade_pull(), key=lambda rec: rec.get("t", -1)))
+            self.assertEqual([(found["start"], found["stop"], found["low"], found["high"], found["since"])
+                              for found in al.regens(trace)], [(25000, 27000, 40.0, 100.0, 20000)])
+            self.assertEqual([(found["start"], found["stop"], found["named"], found["holder"], round(found["gap"], 1),
+                               found["stepped"]) for found in al.unreached_rows(trace)],
+                             [(20000, 27000, RH_TANK, RH_TANK, 6.0, 1000)])
+            text = render(trace, "hold")
+            self.assertIn("could not reach Tank, every attack on him evading: 0:20.000 .. 0:27.000 (7.0 s) on Tank 6.0 yd"
+                          " off; the holder's"
+                          " step out from 1.0 s", text)
+            self.assertIn("regenerated: 40.0% to 100.0% from 0:25.000, his health last fell at 0:20.000", text)
+            self.assertIn((25000, "Algalon regenerated 40.0% to 100.0% from 0:25.000, his health last fell at 0:20.000:"
+                                  " he could not reach his target and evaded"), al.failures(trace))
+
+    def test_the_health_he_takes_back_after_an_ascend_is_no_regeneration(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(evade_pull(24000), key=lambda rec: rec.get("t", -1)))
+            self.assertEqual(al.regens(trace), [])
 
 
 class EveryView(unittest.TestCase):

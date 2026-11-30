@@ -199,6 +199,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
 
     if (phase != AlgalonPhase::Intro)
     {
+        TrackUnreachable(group, boss, *state, now);
         CallHumanTank(group, botAI, boss, *state, now);
         CallHumanTankCut(group, botAI, boss, *state, now);
         NoteTankRoles(group, boss, *state, now);
@@ -208,12 +209,8 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
     if (phase != AlgalonPhase::One)
     {
         state->focusStar = ObjectGuid::Empty;
-        state->finishStar = ObjectGuid::Empty;
-        state->finisher = ObjectGuid::Empty;
-        state->cofinisher = ObjectGuid::Empty;
-        state->finishLatch = ObjectGuid::Empty;
-        state->finisherLatch = ObjectGuid::Empty;
-        state->cofinisherLatch = ObjectGuid::Empty;
+        DropFinish(*state);
+        ShareFinish(*state, nullptr);
         state->pairStar = ObjectGuid::Empty;
         state->healerFirst = ObjectGuid::Empty;
         state->shadowAuraPaladin = ObjectGuid::Empty;
@@ -245,6 +242,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         }
 
         finish = FindScanned(state->stars, state->finishLatch);
+        ElectFinishHelp(group, *state, !star, now);
     }
     ObjectGuid const previous = state->focusStar.Get();
     ObjectGuid const next = star ? star->guid : ObjectGuid::Empty;
@@ -273,9 +271,7 @@ void AlgalonTickEncounterState(PlayerbotAI* botAI)
         state->focusByLeftover = true;
 
     state->focusStar = next;
-    state->finishStar = finish ? finish->guid : ObjectGuid::Empty;
-    state->finisher = finish ? state->finisherLatch : ObjectGuid::Empty;
-    state->cofinisher = finish ? state->cofinisherLatch : ObjectGuid::Empty;
+    ShareFinish(*state, finish);
     AlgalonScanUnit const* healerFirst = HealerFirstStar(*state, group, now);
     state->healerFirst = healerFirst ? healerFirst->guid : ObjectGuid::Empty;
     StopCastsAtLine(bot, group, *state, window);
