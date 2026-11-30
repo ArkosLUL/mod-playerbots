@@ -4432,3 +4432,72 @@ Per design (pulls without the six: A 16, B 14, C 18):
 `--brain` `melee exits`: left 4.4 (5.3), surfacing 1.4 (2.3), p10 over 1.0, charmed after deciding 0. `on a running one` 0.
 Wipes with Yogg at 5% or less under 13 of 60. Revert to 1.2× on a melee charmed after deciding or over two exits under
 0.5 s in a window; drop the dragger saves if they cost a design's tank cover its floor above.
+
+## Round 59 (2026-11-30, window 98 on build b59b5c059: rounds 57 and 58 together, 60 valid pulls)
+
+**Data.** Both window 98 reports, the 60 traces with `--cycles`, `--brain`, `--phase3`, `--burn`, `--saves`; scratch
+over windows 91, 93 and 98 (180 pulls): every mark's holder, walk and Drain Life to its heal, the walk booked after
+each drag taunt, hunter shots, dragger deaths, pile weight against tank deaths, what hit the healed Guardians.
+
+**Deaths (60 pulls).** Guardian melee 949, Shadow Nova 57, Squeeze 11, Drain Life 10, Crush 9 (8 in one pull), Lunatic
+Gaze 64164 8, Death Ray 7, Curse of Doom 4, Draining Poison 4, Brain Link 5, others 3 or fewer each.
+
+**Stop rules.** Not polished (A 11, B 6, C 14 of 20). Not stuck: failed drags were picked before for other causes.
+
+**Verdict on r57: fixed in A and C, working in B.** Entries mean A 0.9, B 1.0, C 0.8 s (2.9), last 4.5, 4.5, 4.3 s
+(10); doors Stormwind 20.3, 21.9, 19.1, Chamber 22.8, 24.5, 21.6, Icecrown 19.6, 19.6, 18.1; three waves in 16, 12 and
+19 of 20 (the rest four; B one five, one reset). Guards: 7 Death Ray deaths in 60 pulls (23 in 120), none charmed.
+
+**Verdict on r58.** Exit lead 1.0×: fixed, kept: left 4.4 s, surfacing 1.4 (p10 1.0-1.1), 1109 exits, 0 charmed, 0
+under 0.5 s; the closest 0.6 (uld1, whose four-wave pull has most of the 24 under 1 s). Dragger saves: 11, 9 and 9 of
+them, 3 of those 29 raiders killed; draggers killed to the heal 5.0, 5.9, 5.9%, before the first tank death 11 of 592
+claims (54 of 1220 before). Cover from 13% A 47 (floor 45), B 84 (75), C 56 (60): C misses by 4 points, its 9 dragger
+saves being worth at most 8, but C lost no tank before 13% and kills 14 of 20, so they stay. Wipes at 5% or less 13 of 60,
+as before. **Q16: kept**; what is left of it is Q19.
+
+**The clock on three-wave pulls**: State. It still holds (24 of 29 against 4 of 18), and a failed mark splits what it
+leaves.
+
+**Picked: marks left in the pile, four bugs and one tuning.** 20 of 567 marks before the first tank death healed 3+
+other Guardians under 90% (w91 26 of 544, w93 27 of 582); 18 pulls, 3 killed. A lost 6 of its 6 three-wave wipes to
+one.
+
+1. **The dragger walked back to the melee spot after its taunt** (`YoggSaronBeaconDragAction`): the mark's victim
+   changes a tick later, or at a Drain Life's end, and until then the action cast again, failed, and fell through to
+   the phase 3 positioning, a booked 3 s walk. 200 of 1512 taunts, 135 into a Drain Life. uld24 603_21 b3: Dark
+   Command +144.1, positioning +144.3, lane walk refused (`wait`) to +147.1, 11 yd short at the heal, 6 healed.
+2. **Nobody out of reach walks in, and bots on a well trip were staged.** uld26 603_25 b3: the paladin's 4.7 s well
+   walk held its stage walk, it claimed 48 yd from the mark and traded steps between the well and `reach melee` for 9
+   s, 10 healed.
+3. **Hunter spots 26 yd from the piles**, set for one pile at the melee spot (r35 split it): 27 of 56 arrived north
+   and south marks reached the pile's edge, 7 of them 3+; paladins and DKs on the drag spots 14 and 3 of 790.
+4. **A hunter at its shot's range waited for the last moment.** With its lane beyond it, the shot stood held to 3.9 s
+   left (`late`) though it could get no better: 25 of 58 such shots failed. uld10 603_10, uld13 603_17, uld7 603_155.
+5. **Pairing** (tuning): the covered ranked alike, a covered DK had a 70%+ mark in 57 of 73 cases where a covered
+   paladin or hunter had a lower one (killed 23 of 76, 1 of 19, 0 of 17), and hunters got the far pile's mark (35+ yd:
+   17 of 51 failed).
+
+**Built** (Yogg-only; 10 and 25; no Thorim, as all beacon work; only bots claim marks, so a player changes nothing).
+
+- The taunt sent, the dragger walks its lane at once; out of reach it walks to the lane's stage spot (`reach`); lane
+  and stage walks take over booked ones; a bot over 30 yd from the melee spot and not staged comes last.
+- Hunters drag from the drag spots (355 casts from the melee spot at units there show the sight), shoot at 5.5 s left
+  (the taunt still covers the heal), at their shot's range at once (`lane`), and walk on as soon as it flew.
+- `YoggSaronDragPairs` (pure, native test): fullest mark first to the best cover, hunter before paladin before DK, a
+  hunter only where its shot reaches from its lane. The first hunter of three stagers takes north-east.
+
+Replayed: arrived hunters' shots with 3+ healed 31 of 158 to 9; expected dragger deaths 45 to 26. Not reached: claims
+handed on in the last 4 s (dead dragger, missed taunt), marks whose dragger died with nobody left (15 in 180 pulls).
+Reader: `--phase3` `failed marks`, `first walk after a drag taunt`, tests. pb-check green (59 TUs).
+
+**Next window** (all 60 pulls of 98 are the base; `--phase3`).
+
+| | A | B | C |
+|---|---|---|---|
+| Pulls with a failed mark (9, 6, 3 of 20) | under 5 | under 4 | under 3 |
+| Three-wave pulls killed without one (9 of 9, 5 of 9, 11 of 16) | as now | as now | as now |
+
+`failed marks` under 10 in 60 pulls; `first walk after a drag taunt` `another node's` near 0 (66 of 484);
+`yogg.beaconshot` `late` only on handed-on claims; hunters failing under 5% (13 of 98); draggers killed before the
+first tank death under 11. Guards: hunters killed before the heal (1 of 99), no dragger walking off a mark that stays
+in the pile for a whole Drain Life, stagers' distance at the mark.
