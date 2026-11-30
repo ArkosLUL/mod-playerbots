@@ -9,7 +9,7 @@ Situation:
 
 Task, in the DC worktree `G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-toc-wt/rt-dc-w5` on branch `fix/blessing-wait` (already created from `local/wrath-raid-tests`), following DC's `CLAUDE.md`:
 
-1. Add a blessing condition to the readiness sample (`DcTestRepull::Sample`) and the hold flags beside it. It is met when no paladin bot of the raid still has a blessing to give to a member in its instance, or one is missing that its own assignment says it should have. A raid with no paladin meets it at once.
+1. Add a blessing condition to the readiness sample (`DcTestRepull::Sample`) and the hold flags beside it. It is met when every blessing the paladins' own assignment gives to a member in the instance is on that member, so it stays unmet while a paladin bot still has one to cast or a member still lacks one. A raid with no paladin meets it at once.
 2. `Prepare` does not start the pull until it is met or 60 s have passed since the members, refresh, settle and focus conditions were first all met. After 60 s the pull starts and the run log says which members still lacked what. The live status (`.dc test status` and the live JSON) shows the hold like the other holds.
 3. It applies to every pull of every raid run, the first and the re-pulls after a wipe. Five-man and plain runs with no paladin must not change. The wait must not count as a stall for the no-progress or overall limits, and must not restart when a member moves.
 4. Add or extend gtests for the condition and the 60 s cap.
