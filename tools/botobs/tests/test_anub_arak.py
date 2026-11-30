@@ -487,10 +487,10 @@ class SyntheticPull(unittest.TestCase):
         self.assertAlmostEqual(rows[B1]["frost"], 12 / 18)
         self.assertEqual(rows[B2]["frost"], 0.0)
 
-    def test_a_burrower_is_on_frost_only_within_its_own_reach_not_a_players(self):
+    def test_a_burrower_is_on_frost_only_within_its_own_reach(self):
         samples = ab.Samples(self.trace)
-        self.assertTrue(ab.on_permafrost(samples, [B1, PATCH_A[0] + 6.0, PATCH_A[1], Z], 10000))
-        self.assertFalse(ab.on_permafrost(samples, [B1, PATCH_A[0] + 7.0, PATCH_A[1], Z], 10000))
+        self.assertTrue(ab.on_permafrost(samples, [B1, PATCH_A[0] + 9.0, PATCH_A[1], Z], 10000))
+        self.assertFalse(ab.on_permafrost(samples, [B1, PATCH_A[0] + 10.0, PATCH_A[1], Z], 10000))
 
     def test_shadow_strike_lands_only_when_its_damage_follows(self):
         rows = {row["guid"]: row for row in ab.burrower_rows(self.trace)}
@@ -7282,6 +7282,110 @@ class PhaseThreeWaves(unittest.TestCase):
                       " its first contact side 0 5.0 s, side 1 4.0 s\n", text)
 
 
+SEND_SIDE0, SEND_SIDE1, SEND_RANGED = 7501, 7502, 7503
+SEND_A, SEND_B = (CREATURE | n for n in (2201, 2202))
+
+
+def p3_sends_pull() -> list[dict]:
+    def frame(when):
+        side1_hp = 0.0 if when >= 80000 else 100.0
+        boss_hp = 20.0 - max(0, when - 30000) / 10000.0
+        units = [[SEND_SIDE0, X + 10.0, Y, Z, 0.0, 100.0, 100.0, 0, 0, 0, 0, 0],
+                 [SEND_SIDE1, X - 10.0, Y, Z, 0.0, side1_hp, 100.0, 0, 0, 0, 0, 0],
+                 [SEND_RANGED, X, Y - 25.0, Z, 0.0, 100.0, 100.0, BOSS, 0, 0, 0, 0],
+                 [BOSS, X, Y + 6.0, Z, 0.0, boss_hp, 0.0, SEND_SIDE0, 0, 0, 0, 0]]
+        if when >= 30000:
+            hp = 100.0 if when < 32000 or when >= 74000 else 79.0
+            gap = 20.0 if when < 33000 else 5.0
+            units.append([SEND_A, X + 10.0 + gap, Y, Z, 0.0, hp, 0.0, SEND_SIDE0, 0, 0, 0, 0])
+            units.append([SEND_B, X + 10.0, Y + 5.0, Z, 0.0, 100.0, 0.0, SEND_SIDE0, 0, 0, 0, 0])
+        hazard = [[ab.PERMAFROST[-1], X + 10.0, Y - 16.0, Z, 6.0, 1]]
+        return {"t": when, "e": "snap", "hz": hazard, "u": units}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791400000000, "map": ab.MAP_TOC, "inst": 11, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": SEND_SIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": SEND_SIDE1, "n": "Mighty", "r": "tank", "c": 1, "h": 0},
+                    {"g": SEND_RANGED, "n": "Trueshot", "r": "ranged", "c": 3, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1, "mhp": 35000000},
+        *({"t": 0, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower", "mhp": 1000000}
+          for guid in (SEND_A, SEND_B)),
+        note(0, SEND_SIDE0, "anub.phase", 1),
+        note(0, SEND_SIDE0, "anub.side0", SEND_SIDE0),
+        note(0, SEND_SIDE1, "anub.side1", SEND_SIDE1),
+        note(10000, SEND_SIDE0, "anub.phase", 3),
+        note(29000, 0, "anub.sending", 1),
+        note(29000, 0, "anub.sendhold0", f"{X + 10.0:.1f},{Y:.1f},{Z:.1f}"),
+        note(30000, SEND_A, "anub.sent", 1),
+        note(30000, SEND_B, "anub.sent", 1),
+        note(29000, SEND_RANGED, "anub.dps", "boss"),
+        note(34000, 0, "anub.send0", SEND_A),
+        note(34000, SEND_RANGED, "anub.dps", "send"),
+        note(37000, 0, "anub.send0", 0),
+        note(37000, SEND_RANGED, "anub.dps", "boss"),
+        cast(38000, SEND_A, ab.SUBMERGE_CAST, 0),
+        cast(40000, SEND_A, ab.SUBMERGE_UNDER, 0),
+        cast(74000, SEND_A, ab.SPELL_BURROWER_EMERGE, 0),
+        cast(76000, SEND_B, ab.SUBMERGE_CAST, 0),
+        {"t": 80000, "e": "death", "g": SEND_SIDE1, "killer": BOSS, "x": X - 10.0, "y": Y, "z": Z},
+        {"t": 85000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 85500, 500)]
+    return records
+
+
+class PhaseThreeSends(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_11_anub-arak_1791400010.ndjson", p3_sends_pull())
+        cls.row = ab.p3_sends(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_it_runs_from_the_latch_to_the_first_tank_death(self):
+        self.assertEqual((self.row["start"], self.row["stop"], self.row["first"]["g"]), (29000, 80000, SEND_SIDE1))
+        self.assertEqual(self.row["sent"], 2)
+
+    def test_a_cast_that_went_under_reads_its_hold_its_pick_and_its_return(self):
+        first, second = self.row["casts"]
+        self.assertEqual((first["guid"], first["hp"], first["under"], first["picked"]), (SEND_A, 79.0, True, True))
+        self.assertEqual((first["tank"], first["held"]), (SEND_SIDE0, 5000))
+        self.assertEqual((first["back"], first["same"]), (74000, True))
+        self.assertEqual((second["guid"], second["under"], second["picked"], second["back"]),
+                         (SEND_B, False, False, None))
+
+    def test_one_under_is_not_on_its_tank(self):
+        crowd = {tank: {n: ms for n, ms in counts.items() if ms} for tank, counts in self.row["crowd"].items()}
+        self.assertEqual(crowd[SEND_SIDE0], {0: 1000, 1: 37000, 2: 13000})
+        self.assertEqual(crowd[SEND_SIDE1], {0: 51000})
+
+    def test_the_holds_read_their_gap_to_the_nearest_patch(self):
+        self.assertEqual(self.row["hold_yd"], [16.0, None])
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3sends(self.trace)
+        text = out.getvalue()
+        self.assertIn("  from 0:29.000, 51 s to Mighty's death; him 20.0 > 15.1%, 34.0k/s kept\n", text)
+        self.assertIn("16.0 yd off the nearest patch; side 1 none\n", text)
+        self.assertIn("  2 burrowers sent or come up since; Submerge casts 2, 1 under (0 no side's send then), 1 back up,"
+                      " 1 of those on the same tank; they lost 0.21M, 210k a send\n", text)
+        self.assertIn("  ranged bot-seconds by anub.dps: boss 48, send 3\n", text)
+        self.assertIn("    0:38.000 +9.0 s #2201 79% Bulwark 5 s picked; under, back after 36.0 s on the same tank\n",
+                      text)
+        self.assertIn("    1:16.000 +47.0 s #2202 100% Bulwark 46 s unpicked; stopped, stuns none\n", text)
+
+    def test_a_pull_that_never_sent_a_wave_reads_none(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = write_trace(folder, "649_11_anub-arak_1791400011.ndjson", p3_waves_pull())
+        self.assertIsNone(ab.p3_sends(trace))
+
+
 class PhaseThreeSides(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -7320,8 +7424,8 @@ class PhaseThreeSides(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             ab.show_p3sides(self.trace)
         text = out.getvalue()
-        self.assertIn("    wave 2   0:30.000 +12.5 s; ranged more 8, boss 4; on the rule's side 4 of 24, it changed 1"
-                      " (1)\n", text)
+        self.assertIn("    wave 2   0:30.000 +12.5 s; ranged more 8, boss 4; on the rule's side 0 of 0, with no pair 25,"
+                      " it changed 0 (0)\n", text)
         self.assertIn("      side 0 Bulwark        burrowers +11.5 s; melee 0% ranged 96%; 0.3k/s on it,"
                       " 2+ on it 0 s, lived\n", text)
         self.assertIn("      side 1 Mighty         burrowers +12.5 s; melee 0% ranged 4%; 3.0k/s on it,"
@@ -7335,8 +7439,8 @@ class PhaseThreeSides(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400001.ndjson", records))
         self.assertEqual({side: read["pair"] for side, read in rows[0]["sides"].items()}, {0: 6500, 1: 0})
-        self.assertEqual(rows[0]["rule"], {True: 17, False: 7})
-        self.assertEqual(rows[0]["turns"], [(32000, True), (38500, False), (40000, True)])
+        self.assertEqual((dict(rows[0]["rule"]), rows[0]["solo"]), ({True: 13}, 12))
+        self.assertEqual(rows[0]["turns"], [])
 
     def test_the_rule_takes_the_side_holding_more_and_on_a_tie_the_weaker_class(self):
         classes = {W3_SIDE0: 2, W3_SIDE1: 1, W3_MAIN: 2}
@@ -7345,16 +7449,34 @@ class PhaseThreeSides(unittest.TestCase):
             return ab.ranged_rule_side(classes, tanks, collections.Counter({W3_SIDE0: held0, W3_SIDE1: held1}))
 
         both = [W3_SIDE0, W3_SIDE1]
-        self.assertEqual([side(both, 2, 2), side(both, 2, 1), side(both, 1, 2), side(both, 0, 0)], [1, 0, 1, 1])
-        self.assertEqual(side([W3_SIDE0, None], 1, 2), 0)
-        self.assertIsNone(side([None, W3_SIDE1], 2, 0))
+        self.assertEqual([side(both, 2, 2), side(both, 2, 1), side(both, 1, 2), side(both, 3, 2)], [1, 0, 1, 0])
+        self.assertEqual([side(both, 1, 1), side(both, 1, 0), side(both, 0, 0)], [None, None, None])
+        self.assertEqual(side([W3_SIDE0, None], 2, 2), 0)
+        self.assertIsNone(side([None, W3_SIDE1], 2, 1))
         self.assertIsNone(ab.ranged_rule_side(classes, [W3_SIDE0, W3_MAIN],
-                                              collections.Counter({W3_SIDE0: 1, W3_MAIN: 1})))
+                                              collections.Counter({W3_SIDE0: 2, W3_MAIN: 2})))
 
-    def test_the_ranged_samples_on_the_rules_side(self):
+    def test_with_no_pair_held_the_ranged_samples_on_a_burrower_count_apart(self):
         row = self.rows[0]
-        self.assertEqual(dict(row["rule"]), {True: 4, False: 20})
-        self.assertEqual(row["turns"], [(40000, True)])
+        self.assertEqual((dict(row["rule"]), row["solo"]), ({}, 25))
+        self.assertEqual(row["turns"], [])
+
+    def test_the_rule_stops_at_the_sends(self):
+        records = p3_waves_pull() + [note(36000, W3_MAIN, "anub.sending", 1)]
+        with tempfile.TemporaryDirectory() as folder:
+            rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400003.ndjson", records))
+        self.assertEqual((dict(rows[0]["rule"]), rows[0]["solo"]), ({}, 12))
+
+    def test_a_bot_dead_before_the_wave_counts_no_pick(self):
+        records = p3_waves_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 25000:
+                for unit in rec["u"]:
+                    if unit[0] == W3_RANGED:
+                        unit[5] = 0.0
+        with tempfile.TemporaryDirectory() as folder:
+            rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400004.ndjson", records))
+        self.assertEqual(dict(rows[0]["ranged"]), {})
 
     def test_the_rule_leaves_out_the_side_tank_on_him_once_the_main_tank_is_dead(self):
         records = p3_waves_pull()
@@ -7365,6 +7487,8 @@ class PhaseThreeSides(unittest.TestCase):
                         unit[5] = 0.0
                     elif unit[0] == BOSS:
                         unit[7] = W3_SIDE1 if rec["t"] < 40000 else W3_SIDE0
+                if rec["t"] <= 41500:
+                    rec["u"].append([W3_OLD, X + 12.0, Y, Z, 0.0, 100.0, 0.0, W3_SIDE0, 0, 0, 0, 0])
         with tempfile.TemporaryDirectory() as folder:
             rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400002.ndjson", records))
         self.assertEqual(dict(rows[0]["rule"]), {True: 20})

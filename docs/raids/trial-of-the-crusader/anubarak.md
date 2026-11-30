@@ -148,25 +148,26 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
 
 ## Adds
 
-- **Nerubian Burrower** (34607): 1/2/2/4 a wave from the four burrow points (AnubLocs 0-3). Each
-  comes up stunned 1 s (Emerge 65982), attacks its nearest player and zones in. Combat reach 3
-  (display 29325's `creature_model_info`): it chases to 5.0 yd of a player and swings from up to
-  5.83, 2.66 more while both run. **From 1.6 s after spawn or emerge, checked every 1.6 s, one below
-  80% health without Permafrost casts Submerge (67322, 2 s), broken by moving or a stun, never a kick
-  (**Submerge duty**, [How the bots play it](#how-the-bots-play-it)), then,
-  unselectable, Submerge Burrower (68394, 2 s), which full heals it; 31 s later it comes back where it
-  went down**, in every difficulty, not only heroic. **Spider Frenzy doubles a burrower's attack speed
-  once per other burrower within 12 yd**: one's landed hits on a tank came a median 2.42, 1.27, 0.65
-  and 0.32 s apart with 0, 1, 2 and 3 near (window 66, 30 25H pulls; window 65 alike), so three on one
-  tank swing 3 times as often as a held pair, four 8 times, and a pair within 12 yd of the other
-  side's 2 to 4 times. Expose Weakness stacks +25% physical damage taken on its victim (9 stacks,
-  10 s). Immune to fear, root, polymorph and the like (`CreatureImmunitiesId` -207), not to interrupt or stun; it lists
-  silence, yet Silencing Shot ended all 87 Shadow Strikes it hit in windows 87 to 90. Heroic Shadow Strike: he
-  forces it (66379) on every selectable burrower past its first 8 s
-  (Recently Awakened 66311), on his timer ([Timeline](#timeline)); each one not casting casts it on
-  one random unit (66135 has no target condition) and on hit teleports behind the target and attacks
-  it. Spider Frenzy halves the 8 s cast per other burrower within 12 yd, so a held pair casts in 4 s:
-  316 of window 70's 370 casts before phase 3 took 4 s, 42 took 8 s, phase 3's clusters down to 0.25 s.
+- **Nerubian Burrower** (34607): 1/2/2/4 a wave from the four burrow points (AnubLocs 0-3). Each comes up
+  stunned 1 s (Emerge 65982), attacks its nearest player and zones in. Combat reach 3 (display 29325's
+  `creature_model_info`): it chases to 5.0 yd of a player and swings from up to 5.83, 2.66 more while both run.
+  **From 1.6 s after spawn or emerge, checked every 1.6 s, one below 80% health without Permafrost casts
+  Submerge (67322, 2 s), broken by moving or a stun, never a kick (**Submerge duty**, [How the bots play
+  it](#how-the-bots-play-it)), then, unselectable, Submerge Burrower (68394, 2 s), which full heals it; 31 s
+  later it comes back where it went down**, in every difficulty, not only heroic, on its top threat: held 10 s
+  or more before, its tank (33 of 37, windows 95-97), less, a non-tank (8 of 12). It carries Permafrost to about
+  9.4 yd of a centre (6 + its 3 + 0.4): 152 casts that went under in window 97's phase 3s began a median 13.6 yd
+  off one, 10% under 9.8. **Spider Frenzy doubles a burrower's attack speed once per other burrower within 12
+  yd**: one's landed hits on a tank came a median 2.42, 1.27, 0.65 and 0.32 s apart with 0, 1, 2 and 3 near
+  (window 66, 30 25H pulls; window 65 alike), so three on one tank swing 3 times as often as a held pair, four 8
+  times, and a pair within 12 yd of the other side's 2 to 4 times. Expose Weakness stacks +25% physical damage
+  taken on its victim (9 stacks, 10 s). Immune to fear, root, polymorph and the like (`CreatureImmunitiesId`
+  -207), not to interrupt or stun; it lists silence, yet Silencing Shot ended all 87 Shadow Strikes it hit in
+  windows 87 to 90. Heroic Shadow Strike: he forces it (66379) on every selectable burrower past its first 8 s
+  (Recently Awakened 66311), on his timer ([Timeline](#timeline)); each one not casting casts it on one random
+  unit (66135 has no target condition) and on hit teleports behind the target and attacks it. Spider Frenzy
+  halves the 8 s cast per other burrower within 12 yd, so a held pair casts in 4 s: 316 of window 70's 370 casts
+  before phase 3 took 4 s, 42 took 8 s, phase 3's clusters down to 0.25 s.
 - **Swarm Scarab** (34605): adds 20000 threat on a random player, so neither threat nor redirect
   holds one. Acid-Drenched Mandibles (25H 67863) stacks a nature DoT, 1,800 a stack every 3 s, 60 s,
   refreshed by each hit, up to 40, no dispel; the scarab's melee itself does nothing; his death or a
@@ -593,29 +594,27 @@ tanks 7-18 yd off at three phase 2 starts of the 2026-10-26 late wipes, each los
 submerge. With nothing to take it stands on its hold (`anub.sidetank` `ready`), hitting any scarab
 on itself, which Permafrost slows there, and in normal phase 2 the scarab node is the main tank's only.
 
-**The hold is the patch's rim toward him** (`GetAnubarakSideTankHold`): 7 yd from the centre toward
-the anchor once every burrower on the tank carries Permafrost, the centre while one doesn't, so it
-trails in; no patch latched, the spot. Burrowers stop about 3 yd short of their tank (median 2.97,
-p95 3.49 over four 25H pulls), so from every exit they sit 3.5-5.7 yd in, on frost (6.39 yd reach),
-with melee room outside the 7.5 yd slow. Held at the centre they sat on the exit side, the far side
-from him, and melee crossed the patch: 216 and 462 s slowed in the 2026-10-26 late wipes. The rim
-is not floor-checked (read every tick; it lies between patch and anchor). Patches under 28 yd apart
-turn both rims toward R's side of the line between them, his while R is unset, by the smallest 15°
-step that puts the two holds 14 yd apart, at most straight apart (`SideHoldDirs`, pure, nativetest).
-Not toward him: held on the anchor he stands on that line, and judged by him the holds swap sides
-each time he crosses it, 61 times in window 66's phase 1s with patches under 28 yd apart (toc18's
-side 0 walked between its two at 3:08 and 3:16), and in their phase 2s he sat on R's side. A turned
-rim is floor-checked, else the centre. A burrower stands up to 3.5 yd off its tank on any side, so the holds
-decide Spider Frenzy, not a burrower point on the rim line: window 66, with a burrower within 7 yd of
-each side tank, one of each side's sat within 12 yd of the other's in 11.4% of samples with the tanks
-8-10 yd apart, 2.5% at 10-12, 0.7% at 12-14 and 5 of 20,663 past 14 (`--frenzy`). The old test, those
-burrowers 4 yd in 14 apart, left patches 22-28 yd apart facing each other: toc24 P2's holds stood
-8.4 yd apart, the sides' burrowers within 12 yd in 106 of 116 samples, Toctaz dead at 1:36. In
-2026-10-28 S P1b a refill fell 17.7 yd from the other side's patch (the shot's 20 yd floor holds on the flying
-sphere, which drifts as it falls), the rims faced each other 3.7 yd apart, the two sides' burrowers
-were within 12 yd in 99 of 200 samples and the side tank died twice. **Heroic phase 2:** a side
-tank with no burrower of its side to hold or take gathers with the raid and walks back at the emerge,
-since one standing on its patch walks a spike that marks it into the patch.
+**The hold is the patch's rim toward him** (`GetAnubarakSideTankHold`): 7 yd from the centre toward the anchor
+once every burrower on the tank carries Permafrost, the centre while one doesn't, so it trails in; no patch
+latched, the spot. Burrowers stop about 5 yd short of their tank (median 4.7, p95 5.5), on frost (9.4 yd reach)
+from every exit, with melee room outside the 7.5 yd slow. Held at the centre they sat on the exit side, the far
+side from him, and melee crossed the patch: 216 and 462 s slowed in the 2026-10-26 late wipes. The rim is not
+floor-checked (read every tick; it lies between patch and anchor). Patches under 28 yd apart turn both rims
+toward R's side of the line between them, his while R is unset, by the smallest 15° step that puts the two holds
+14 yd apart, at most straight apart (`SideHoldDirs`, pure, nativetest). Not toward him: held on the anchor he
+stands on that line, and judged by him the holds swap sides each time he crosses it, 61 times in window 66's
+phase 1s with patches under 28 yd apart (toc18's side 0 walked between its two at 3:08 and 3:16), and in their
+phase 2s he sat on R's side. A turned rim is floor-checked, else the centre. A burrower stands up to 3.5 yd off
+its tank on any side, so the holds decide Spider Frenzy, not a burrower point on the rim line: window 66, with a
+burrower within 7 yd of each side tank, one of each side's sat within 12 yd of the other's in 11.4% of samples
+with the tanks 8-10 yd apart, 2.5% at 10-12, 0.7% at 12-14 and 5 of 20,663 past 14 (`--frenzy`). The old test,
+those burrowers 4 yd in 14 apart, left patches 22-28 yd apart facing each other: toc24 P2's holds stood 8.4 yd
+apart, the sides' burrowers within 12 yd in 106 of 116 samples, Toctaz dead at 1:36. In 2026-10-28 S P1b a
+refill fell 17.7 yd from the other side's patch (the shot's 20 yd floor holds on the flying sphere, which drifts
+as it falls), the rims faced each other 3.7 yd apart, the two sides' burrowers were within 12 yd in 99 of 200
+samples and the side tank died twice. **Heroic phase 2:** a side tank with no burrower of its side to hold or
+take gathers with the raid and walks back at the emerge, since one standing on its patch walks a spike that
+marks it into the patch.
 
 **Heroic phase 2's stand-in** (`anub.standin`, user call 2026-11-29): while he is down and exactly one
 side tank is dead or marked, the main tank, alive and unmarked, holds that side. `UsableSideTank` and
@@ -700,18 +699,50 @@ wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, a
 1,466-1,497 yd each a phase 1 (`melee burrower stand` 763-1,010), moving 24-58% of it; he lost
 13.7-24.8% a phase 1 across five pulls, and a kill needs about 20 by Berserk.
 
-**Heroic phase 3's ranged leave the split** (user call 2026-11-30, `GetAnubarakRangedSide`): each takes the
-focus of the side whose usable tank holds more living burrowers, by their victims (`anub.dps` `more`), on a tie
-the weaker tank's (paladin strongest, then death knight, warrior, druid; `weak`), else the other side's
-(`rest`), all ahead of a scarab; melee keep their side. A tie with a side tank dead or marked, or two of one
-class: the split. A held pair swings 4 times as much as one ([Adds](#adds)), so a tank pays for its seconds
-with two up, and this breaks each pair in turn. Window 97 (in brackets the weaker side first, windows 93 and 95)
-against windows 91 and 92's split, waves no tank died in: side 1's first dead a median 27 s after the landing
-(27) to 31, side 0's 37 (43) to 33; a second one up at the next landing in 51% (7) to 30 and 69% (70) to 38; two
-on the tank 47% (46) of a wave to 58 and 67% (74) to 57, 2.8k/s (2.6) to 3.3 and 3.4k/s (3.7) to 2.7. Both cost
-damage: the 8 ranged on a burrower lose about 2 s each as it dies, 9.4k/s each over phase 3's first 60 s to the
-split's 10.0, 6.9 to 7.4 after, so 1.3 burrowers are up at a landing to 0.95 and he stands 0.8% higher at +120 s.
-The first tank dies 8-14 s later in A and C, 33 in B (r35 and r36 in it too); kills are no better.
+**Heroic phase 3's ranged leave the split** (user calls 2026-11-30, `GetAnubarakRangedSide`): each takes the
+focus of the side whose usable tank holds more burrowers within 12 yd (`anub.dps` `more`), on a tie the weaker
+tank's (paladin strongest, then death knight, warrior, druid; `weak`), else the other side's (`rest`), all ahead
+of a scarab; a tie of one class or with a side tank dead or marked: the split. **A side whose tank holds fewer
+than two** is left to its melee and the ranged go to him, unless none of its melee has a stand on the focus or
+waves bring one a side (10-man). Its melee take that last one (`last`, over the Berserk pace) once nothing else
+of the side is up, or under 50%. A held pair swings 4 times as much as one ([Adds](#adds)), a tank dies under
+one never (6,591 s in window 97 up to the first tank death), under two 0.4% a second (38 in 9,249 s; paladin
+0.14, death knight and warrior 0.73), under three 5.6% (11 in 198); each burrower death idles the 8 ranged on it
+about 2 s, so the last one costs more than it saves. With all ranged on the side holding more and no such limit
+(window 97 against windows 91 and 92's split): tanks lived 8-14 s longer in A and C, 33 in B, the raid dealt 3%
+less, kills no better.
+
+**From his 22% heroic phase 3 sends its waves under** (user call 2026-11-30; `AnubarakSends`, latched at the
+first read of 22% or less, `anub.sending`). Killing a wave is 3.0M, 41% of the raid's damage; off Permafrost
+under 80% it burrows for 35 s and comes back full. A burrower up since the latch, or one gone under since, is
+**sent** (`anub.sent`): no one's focus, the melee stay on him. One up before it dies on its patch as before;
+once its tank leaves the patch under new ones it goes under for free.
+
+- **Hold** (`anub.sendhold0`/`1`; `AnubarakSendPlanner.h`, pure, nativetest): the tank picks a landing wave up
+  on its usual rim, where its taunts arrive (a taunt over 32 yd off is lost as it runs out, at 3 s, in 30%), and
+  once each has stood within 8 yd of it, or 14 s on, leads them to a point 16-22 yd off its patch, 16 off every
+  patch, 19 off him and his anchor (his melee's area, a chain from him reaches 23), 34 from every healer's
+  stand, the two 24 apart (Spider Frenzy), off the raid's stands, the shortest walk: 23 yd at most in window
+  97's layouts, which had one at 136 of 141 landings (looser limits took the rest). It walks round the patch;
+  they crawl off it. There it waits for them, back on the rim 8 s before a landing unless it holds one of an
+  older wave. Picked again when the side's patch moves 3 yd or a patch lies within 14 of it; with none, the side
+  is killed as before.
+- **When** (`Need`): the ranged send one only while its tank would otherwise have more than two: those up, plus
+  those back within 8 s (33 s after it went under), plus the next wave's when it lands within 12 s. So a pair is
+  held until the next wave is due, both go, and they are back 23-35 s into it, as that one's go. Sent at once
+  (contact +6 s, four sends of about 4 s each) a wave is back as the next lands: four on a tank. Replayed with
+  the death rates above from 19.7%, kills of 100: killing waves 2, sending at once 7, so 57-67. Nothing is sent
+  at 4.5% or less or while the wave is left (`p3wave`). A side with no usable tank sends everything it has; a
+  human's is killed as before.
+- **Who**: per side one job (`anub.send0`/`send1`), settled and at 80% or more, the lowest, kept until under
+  80%; the side with more up first, on a tie the weaker tank's. By guid one ranged bot per 11k left to 80%
+  (`send`), the rest on the other side's job, else him, so the last shots aren't wasted. DPS area damage stays
+  off one not due (`AnubarakSendKept`).
+- **Nothing pins one up**: for 4.5 s after it drops under 80% off Permafrost and while it casts, the burrower
+  guard holds every bot's stun and knock back at it and area ones within 10 yd of it, Submerge duty and Shadow
+  Strike's area stuns leave it, a side tank neither picks it up nor casts its own Holy Wrath by it. A broken
+  cast comes again 16 s on: of window 97's 121 stopped in phase 3, 72 had a listed stun, the rest mostly
+  Shadowfury, Holy Wrath, Kidney Shot or the raid's end.
 
 First match:
 
@@ -1329,13 +1360,13 @@ casts, and with it kept window 85's paladin side burrowers landed 0.374-0.392 hi
 before phase 3 against window 81's 0.335-0.371. Neither keep cost threat: before the first tank
 death burrowers were loose on the raid 345 s in 30 pulls (window 81) and 364 s (window 85, `--loose`).
 
-**Submerge duty** (user call, 2026-11-29): a burrower casting Submerge (67322) takes a duty on the same
-list, through `anubarak stun burrower submerge` (`anub.stunner`), but only a stun from that list already
-in reach, with no walk, since the cast is 2 s. A kick can't stop it: `Spell::EffectInterruptCast` needs
-PreventionType silence and 67322 has 0, with no `SpellInfoCorrections` entry; a stun does
-(`Unit::SetStunned` calls `CastStop`, and -207 has no stun). A stopped one tries again 16 s after its
-cast began (`EVENT_SUBMERGE` repeats on a cast that started). Window 67 had 147 Submerge casts, 137 of
-them under, giving back 57.5 burrower lives, 38.3 in phase 3 (`--subcasts`).
+**Submerge duty** (user call, 2026-11-29): a burrower casting Submerge (67322) takes a duty on the same list,
+through `anubarak stun burrower submerge` (`anub.stunner`), but only a stun from that list already in reach,
+with no walk, since the cast is 2 s. A kick can't stop it: `Spell::EffectInterruptCast` needs PreventionType
+silence and 67322 has 0, with no `SpellInfoCorrections` entry; a stun does (`Unit::SetStunned` calls `CastStop`,
+and -207 has no stun). A stopped one tries again 16 s after its cast began (`EVENT_SUBMERGE` repeats on a cast
+that started). None for one phase 3 sends under. Window 67 had 147 Submerge casts, 137 of them under, giving
+back 57.5 burrower lives, 38.3 in phase 3 (`--subcasts`).
 
 **Phase 3.** The main tank chains `NextTankDefensive`. It needs its 120 s+ buttons there (Last Stand,
 Shield Wall, Divine Protection, Frenzied Regeneration, Survival Instincts, Icebound Fortitude), so in
@@ -1347,13 +1378,13 @@ spent only Barkskin before phase 3. Leeching Swarm heals him by what lands, afte
 resists and absorbs, so every heal on a healthy non-tank goes back to him: in 2026-10-30 AA healers put
 1.98M into non-tanks and 0.96M into the three tanks, who all died. Heroic (user calls, 2026-10-30, guide):
 
-- **DPS** kill a wave up since `Swarm` like phase 1's (user call, 2026-10-31; guide: phase 3 "is
-  identical to Phase 1") unless he would die within 10 s (`LeftToSideTank`, `anub.p3wave`): his health
-  over its net loss a second across the last 10 s, sampled once a second, read as a wave comes up and
-  every 2 s while it lives, so a wave left alone becomes the focus once his loss stalls. Left, it is no
-  focus, loose or other-side pick and stays on its side tank. In BH wave 7, left by the old rule,
-  killed both side tanks 8-12 s in with 8.3M (about 44 s of damage) on him; a wave of four is 3.0M,
-  about 15 s. In AA 35-48% of phase 3 damage went on burrowers.
+- **DPS** kill a wave up since `Swarm` like phase 1's (user call, 2026-10-31; guide: phase 3 "is identical to
+  Phase 1") until his 22% (sent under instead, above) and unless he would die within 10 s (`LeftToSideTank`,
+  `anub.p3wave`): his health over its net loss a second across the last 10 s, sampled once a second, read as a
+  wave comes up and every 2 s while it lives, so a wave left alone becomes the focus once his loss stalls. Left,
+  it is no focus, loose or other-side pick and stays on its side tank. In BH wave 7, left by the old rule,
+  killed both side tanks 8-12 s in with 8.3M (about 44 s of damage) on him; a wave of four is 3.0M, about 15 s.
+  In AA 35-48% of phase 3 damage went on burrowers.
 - **Burst** (`ToCAnubarakBurstWindow`): in `Swarm` lust and the rest open once those burrowers are dead,
   15 s at most (AA's Heroism spent 21 of its 40 s on wave 6). Before it the rest wait from his 50%
   (user call, 2026-11-04: a 2-min one spent at 45% comes back 60-90 s into phase 3; CK 11 went 48-40%),
@@ -1899,6 +1930,10 @@ personal burst is unrestricted.
 | `bside` | A burrower's side, keyed on the burrower |
 | `lateleft` | 1 while phase 1's late wave leaves a burrower to its side tank, 0 once it doesn't; keyed on the burrower |
 | `dside` | A DPS bot's burrower side, 0 or 1, keyed on the bot: living DPS bots per role by guid, the sides in turn, re-split at each wave; heroic phase 3's ranged use it only on a tie with no weaker side tank |
+| `sending` | 1 once heroic phase 3 sends its waves under, 0 before. Per instance |
+| `sent` | 1 for a burrower to be sent under, keyed on the burrower |
+| `send0`, `send1` | The burrower the ranged send for each side, 0 when none. Per instance |
+| `sendhold0`, `sendhold1` | Where each side's tank holds them off Permafrost, `x,y,z`; `0,0,0` none found. Per instance |
 | `grip` | 1 a grip went out this pull, 2 while a side waits on a failed one. Per instance |
 | `spot0`, `spot1` | Each side's tank spot, `x,y,z`: its latched patch, else the open spot. Per instance |
 | `allow` | Traces before 2026-10-29: heroic tank patches the submerge's kites could spend, 0-2. Per instance |
@@ -1945,7 +1980,7 @@ personal burst is unrestricted.
 | `coldheal` | Heroic phase 3 healer bot's carrier at risk, its own guid when itself, 0 when none |
 | `mastery` | Heroic phase 3 paladin bot: `cast`, `hold N` (a fresh round, N carriers under the tick), `none` |
 | `focus0`, `focus1` | Each side's focus burrower, 0 when none; kept current under a skull. Per instance. Traces before 2026-10-27 carry one raid-wide `focus` and `focusdue` |
-| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `more`, `weak` and `rest` (heroic phase 3 ranged: the focus of the side holding more, on a tie the weaker side tank's, else the other's), `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
+| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `more`, `weak` and `rest` (heroic phase 3 ranged: the focus of the side holding more, on a tie the weaker side tank's, else the other's), `last` (heroic phase 3 melee on its side's last one), `send` (heroic phase 3 ranged on a burrower to send under), `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
 | `push` | Written once per phase 1 by the bot whose read latched it: `on:<s needed>:<s left>`; then `drag:<s needed>:<s left>` once heroic's submerge drag leaves though it holds |
 | `kitespent` | Heroic: kite patches the spike took this submerge, written by the bot whose read saw one go |
 | `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `stand` (gathered, within 10 yd of R), `gather` (gathered, farther), `none` |
@@ -2072,7 +2107,7 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
     latched later, under 20 flagged `never latches`, and each heroic kite sphere's yards to the nearest
     tank patch as it came down, under 30.75 `near`.
 - `--burrowers`:
-  - life, submerges, share of samples within 6.4 yd of a Permafrost centre, Shadow Strike casts and
+  - life, submerges, share of samples within 9.4 yd of a Permafrost centre, Shadow Strike casts and
     whether 66134 damage followed, `interrupter`; each burrower's time holding `focus` and the share of
     living DPS bot samples on it meanwhile; `dps`.
   - each `anubarak interrupt shadow strike` walk of a tank holding a side or him: `own` (to a caster on
@@ -2294,10 +2329,15 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   to the wave's first tank death; per side the hold itself, from the first of the wave's burrowers in
   its tank's reach to the focus first taking one; the tank deaths to the next landing, main or side.
 - `--p3sides`: heroic, per phase 3 wave up to its last death, else the next landing: the ranged bots' seconds
-  per `dps` value, their samples on the side the ranged rule gives, of all on a burrower, and its changes
-  (those no burrower death explains); per side its tank, its burrowers' deaths after the landing (by their
-  `bside` 10 s in, or at an earlier tank death), the melee and ranged samples on them, the burrower damage on
-  the tank, the seconds two or more were on it and its death.
+  per `dps` value, up to the sends their samples on the side the ranged rule gives, of all on a burrower while a
+  tank held two, those while neither did, and its changes (those no burrower death explains); per side its tank,
+  its burrowers' deaths after the landing (by their `bside` 10 s in, or at an earlier tank death), the melee and
+  ranged samples on them, the burrower damage on the tank, the seconds two or more were on it and its death.
+- `--p3sends`: heroic phase 3 from `sending` to its first tank death: his health and what he kept, the holds and
+  their yards off the nearest patch, each Submerge cast with the seconds its tank had held the burrower, whether
+  it was a side's job in the 6 s before, under or stopped, and once back whether on the same tank; the health a
+  send cost, the ranged bots' seconds per `dps` value, each side tank's seconds by the burrowers up on it within
+  8 yd.
 - `--healmana`: per phase before phase 3 the healers' mean mana at its edges, effective healing and overheal, and
   per healer class the mana a minute by spell, the share of it on a target the mana hold takes as full, and the
   `anubarak mana hold` vetoes.
@@ -2321,8 +2361,7 @@ Caveats:
 - **Creature auras are never recorded**, so a burrower's submerge is read as its health going back to
   full, after 5 s unsampled or as a 15-point jump; that heal now lands as it goes under, so one within
   6 s of a sampled Submerge cast (67322, 68394) reads its emerge 31 s on. Its Permafrost is its
-  distance from a Permafrost centre: 6 yd plus 0.389 for its size, though its combat reach is 3
-  ([Adds](#adds)), so this likely undercounts.
+  distance from a Permafrost centre: 6 yd plus 0.389 and its combat reach 3 ([Adds](#adds)).
 
 Baselines:
 

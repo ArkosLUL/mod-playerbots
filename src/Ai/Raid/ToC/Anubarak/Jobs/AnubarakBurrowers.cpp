@@ -14,6 +14,7 @@
 
 #include "AnubarakCommon.h"
 #include "AnubarakPhases.h"
+#include "AnubarakSends.h"
 #include "Creature.h"
 #include "Group.h"
 #include "Player.h"
@@ -171,8 +172,8 @@ bool InsideAreaStun(Player* member, AreaStun const& stun, Creature* centre, Crea
     }
 }
 
-bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> const& casters,
-                  AliveCreatures const& burrowers)
+bool AreaStunFits(Player* member, AnubarakState const& state, AreaStun const& stun,
+                  std::vector<Creature*> const& casters, AliveCreatures const& burrowers)
 {
     Creature* centre = casters.front();
     for (Creature* caster : casters)
@@ -184,7 +185,7 @@ bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> c
     {
         if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
             std::find(casters.begin(), casters.end(), burrower) != casters.end() ||
-            (holder && burrower->GetVictim() == holder))
+            (holder && burrower->GetVictim() == holder && !AnubarakGoingUnder(member, state, burrower)))
             continue;
 
         if (InsideAreaStun(member, stun, centre, burrower, ANUBARAK_AREA_STUN_MARGIN))
@@ -194,7 +195,8 @@ bool AreaStunFits(Player* member, AreaStun const& stun, std::vector<Creature*> c
     return true;
 }
 
-char const* ReadyAreaStun(Player* member, std::vector<Creature*> const& casters, AliveCreatures const& burrowers)
+char const* ReadyAreaStun(Player* member, AnubarakState const& state, std::vector<Creature*> const& casters,
+                          AliveCreatures const& burrowers)
 {
     PlayerbotAI* botAI = GET_PLAYERBOT_AI(member);
     if (!botAI || casters.empty() || OwnCastLeftMs(member) > AnubarakStrikeStopInMs(casters.front()) ||
@@ -204,7 +206,7 @@ char const* ReadyAreaStun(Player* member, std::vector<Creature*> const& casters,
     Creature* centre = casters.front();
     for (AreaStun const& stun : ANUBARAK_AREA_STUNS)
     {
-        if (stun.spell.playerClass != member->getClass() || !AreaStunFits(member, stun, casters, burrowers) ||
+        if (stun.spell.playerClass != member->getClass() || !AreaStunFits(member, state, stun, casters, burrowers) ||
             !CanStopWith(botAI, member, stun.spell, centre))
             continue;
 
@@ -266,7 +268,8 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
     AliveCreatures const burrowers = ResolveAlive(bot, state.burrowers);
     std::vector<Creature*> casters;
     for (Creature* burrower : burrowers)
-        if (StoppableCast(burrower) && AnubarakStrikeStopInMs(burrower) <= ANUBARAK_STRIKE_PLAN_MS)
+        if (StoppableCast(burrower) && AnubarakStrikeStopInMs(burrower) <= ANUBARAK_STRIKE_PLAN_MS &&
+            !AnubarakCastsUnder(bot, state, burrower))
             casters.push_back(burrower);
 
     if (casters.empty())
@@ -288,7 +291,7 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     auto const assignAreaStun = [&state, &burrowers](Player* member, std::vector<Creature*> const& group)
     {
-        char const* stun = ReadyAreaStun(member, group, burrowers);
+        char const* stun = ReadyAreaStun(member, state, group, burrowers);
         if (!stun)
             return false;
 
@@ -447,6 +450,7 @@ bool HeldByTank(Creature* burrower, bool& stacked)
                   ANUBARAK_FOCUS_STACKS;
     return held;
 }
+}
 
 bool BurrowerSettled(Player* bot, AnubarakState const& state, Creature* burrower)
 {
@@ -467,11 +471,11 @@ bool BurrowerSettled(Player* bot, AnubarakState const& state, Creature* burrower
     auto const owner = owners.find(burrower->GetGUID());
     return owner != owners.end() && !UsableSideTank(bot, state, owner->second);
 }
-}
 
 bool IsFocusableBurrower(Player* bot, AnubarakState const& state, Creature* burrower)
 {
-    if (!burrower || !burrower->IsAlive() || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+    if (!burrower || !burrower->IsAlive() || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+        AnubarakSent(bot, state, burrower))
         return false;
 
     if (burrower->GetHealthPct() < ANUBARAK_FOCUS_OFF_FROST_PCT)
@@ -517,7 +521,14 @@ std::unordered_map<ObjectGuid, uint8> const& BurrowerOwners(Player* bot, Anubara
                             : victimGuid == holders[0] ? 0
                             : victimGuid == holders[1] ? 1
                                                        : -1;
-        if (onSide >= 0 && usable[onSide])
+        if (state.sending.Get() && burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+        {
+            auto const exit = state.exits.find(burrower->GetGUID());
+            owners[burrower->GetGUID()] = onSide >= 0 ? static_cast<uint8>(onSide)
+                                          : exit != state.exits.end() ? exit->second.side
+                                                                      : uint8(0);
+        }
+        else if (onSide >= 0 && usable[onSide])
             onTank[onSide].push_back(burrower);
         else
             free.push_back(burrower);
@@ -774,7 +785,8 @@ bool AnubarakBurrowerNear(Player* bot, Position const& at, float range, bool wai
         if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || Dist2d(burrower->GetPosition(), at) > range)
             continue;
 
-        if (!waiting || (burrower->GetHealthPct() >= ANUBARAK_FOCUS_OFF_FROST_PCT && !BurrowerSettled(bot, *state, burrower)))
+        if (!waiting || AnubarakSendKept(bot, *state, burrower) ||
+            (burrower->GetHealthPct() >= ANUBARAK_FOCUS_OFF_FROST_PCT && !BurrowerSettled(bot, *state, burrower)))
             return true;
     }
 

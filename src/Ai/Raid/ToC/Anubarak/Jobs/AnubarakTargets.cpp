@@ -14,6 +14,7 @@
 
 #include "AnubarakBurrowers.h"
 #include "AnubarakCommon.h"
+#include "AnubarakSends.h"
 #include "AnubarakSpheres.h"
 #include "AnubarakStands.h"
 #include "AnubarakTanks.h"
@@ -52,6 +53,7 @@ constexpr float ANUBARAK_MELEE_LOOSE_BURROWER = 10.0f;
 constexpr float ANUBARAK_MELEE_BOSS_REACH_SLACK = 1.0f;
 constexpr float ANUBARAK_MELEE_STAND_ARRIVE = 1.5f;
 constexpr float ANUBARAK_MELEE_STAND_DRIFT = 1.5f;
+constexpr float ANUBARAK_MELEE_LAST_PCT = 50.0f;
 
 Creature* LooseBurrowerNear(Player* bot, AnubarakState const& state)
 {
@@ -242,6 +244,28 @@ bool MeleeReachesBurrower(Player* bot, AnubarakState const& state, Creature* bur
            MeleeBurrowerStand(bot, burrower, patches, ring, false, stand);
 }
 
+bool MeleeTakesLast(Player* bot, AnubarakState const& state, uint8 side)
+{
+    Creature* focus = FocusOf(bot, state, side);
+    if (!focus)
+        return false;
+
+    thread_local ToCGroupMemo<bool> takesMemo[2];
+    return takesMemo[side].Get(bot, [&](bool& takes)
+    {
+        for (auto const& [guid, served] : state.dpsSide)
+        {
+            Player* member = served == side ? ObjectAccessor::GetPlayer(*bot, guid) : nullptr;
+            if (member && member->IsAlive() && PlayerbotAI::IsMelee(member) &&
+                MeleeReachesBurrower(member, state, focus))
+            {
+                takes = true;
+                return;
+            }
+        }
+    }, focus->GetGUID());
+}
+
 Creature* SwarmLeftover(Player* bot, AnubarakState const& state, int8 side)
 {
     std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, state);
@@ -297,12 +321,17 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
     if (GetAnubarakGripDuty(bot, grip) && grip.step != AnubarakGripStep::Hold)
         return NoteDpsPick(bot, nullptr, "none");
 
-    Creature* const focus[2] = {FocusOf(bot, *state, 0), FocusOf(bot, *state, 1)};
+    Creature* focus[2] = {FocusOf(bot, *state, 0), FocusOf(bot, *state, 1)};
     int8 const side = DpsSideOf(bot, *state);
     bool const melee = PlayerbotAI::IsMelee(bot);
     bool const swarm = state->phaseValue == AnubarakPhase::Swarm && AnubarakHeroic(bot);
-    AnubarakRangedSide const ranged = swarm && !melee ? GetAnubarakRangedSide(bot, *state) : AnubarakRangedSide();
-    int8 const first = ranged.side >= 0 ? ranged.side : side;
+    AnubarakRangedSide const ranged = swarm ? GetAnubarakRangedSide(bot, *state) : AnubarakRangedSide();
+    if (swarm && !melee)
+        for (uint8 i = 0; i < 2; ++i)
+            if (ranged.last[i] && MeleeTakesLast(bot, *state, i))
+                focus[i] = nullptr;
+
+    int8 const first = !melee && ranged.side >= 0 ? ranged.side : side;
     Creature* own = first >= 0 ? focus[first] : (focus[0] ? focus[0] : focus[1]);
     Creature* other = first >= 0 ? focus[1 - first] : nullptr;
     if (own && melee && !MeleeReachesBurrower(bot, *state, own))
@@ -317,7 +346,7 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         other = nullptr;
 
     char const* ownBranch = "burrower";
-    if (ranged.side >= 0)
+    if (!melee && ranged.side >= 0)
     {
         ownBranch = !own ? "rest" : ranged.more ? "more" : "weak";
         if (!own)
@@ -350,7 +379,15 @@ Unit* GetAnubarakDpsTarget(PlayerbotAI* botAI)
         if (Creature* him = GetAnubarak(bot); him && !him->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
             return NoteDpsPick(bot, him, "push");
 
+    if (swarm && !melee)
+        if (Creature* send = GetAnubarakSendTarget(bot, *state))
+            return NoteDpsPick(bot, send, "send");
+
     bool const swarmMelee = melee && swarm;
+    if (own && swarmMelee && side >= 0 && ranged.last[side] &&
+        (ranged.up[side] == 1 || own->GetHealthPct() < ANUBARAK_MELEE_LAST_PCT))
+        return NoteDpsPick(bot, own, "last");
+
     if (own && swarmMelee)
         if (Creature* him = GetAnubarak(bot); him && SwarmBerserkBehind(*state, him, getMSTime()))
         {

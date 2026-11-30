@@ -17,6 +17,7 @@ bool AnubarakSwarmHealing(PlayerbotAI* botAI);
 bool AnubarakBurstHeld(PlayerbotAI* botAI);
 bool AnubarakLustOpen(PlayerbotAI* botAI);
 
+int32 AnubarakMsUntilWave(AnubarakState const& state, uint32 now);
 bool AnubarakWaveImminent(PlayerbotAI* botAI);
 
 bool AnubarakChamberTriggerDue(PlayerbotAI* botAI);

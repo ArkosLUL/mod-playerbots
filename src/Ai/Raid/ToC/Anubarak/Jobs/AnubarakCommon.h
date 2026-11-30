@@ -63,6 +63,7 @@ inline constexpr float ANUBARAK_GRIP_REACH_MARGIN = 3.0f;
 
 inline constexpr float ANUBARAK_SIDE_TANK_RIM = 7.0f;
 inline constexpr float ANUBARAK_SIDE_BACKUP_REACH = 8.0f;
+inline constexpr float ANUBARAK_SIDE_HELD_REACH = 12.0f;
 inline constexpr float ANUBARAK_MELEE_BURROWER_REACH = 4.5f;
 inline constexpr float ANUBARAK_MELEE_PATCH_CLEARANCE = 8.0f;
 inline constexpr float ANUBARAK_SWARM_MELEE_REACH_MARGIN = 0.25f;
@@ -81,6 +82,11 @@ inline constexpr uint32 ANUBARAK_SUBMERGED_MS = 66300;
 inline constexpr float ANUBARAK_FOCUS_OFF_FROST_PCT = 10.0f;
 inline constexpr uint32 ANUBARAK_FOCUS_SETTLE_MS = 4000;
 inline constexpr uint32 ANUBARAK_FOCUS_STACKS = 6;
+
+inline constexpr float ANUBARAK_SEND_FROM_PCT = 22.0f;
+inline constexpr float ANUBARAK_SEND_STOP_PCT = 4.5f;
+inline constexpr float ANUBARAK_SEND_LINE_PCT = 80.0f;
+inline constexpr uint32 ANUBARAK_SEND_UNDER_MS = 33000;
 
 inline constexpr uint32 ANUBARAK_SIDE_DEFENSIVE_STACKS = 5;
 inline constexpr float ANUBARAK_SIDE_DEFENSIVE_PCT = 50.0f;
