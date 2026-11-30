@@ -288,10 +288,10 @@ void YoggSaronCallHumanPile(PlayerbotAI* botAI, Player* human)
         return;
 
     Player* sender = botAI->GetBot();
-    if (uint32 const saveButton = YoggSaronHumanSaveButton(botAI, human))
+    char const* reason = nullptr;
+    if (uint32 const saveButton = YoggSaronHumanSaveButton(botAI, human, reason))
     {
-        CallHumanTankDefensive(sender, human, saveButton, 0, "Yogg is low and strong Guardians are on you",
-                               "yogg.humancall");
+        CallHumanTankDefensive(sender, human, saveButton, 0, reason, "yogg.humancall");
         return;
     }
 

@@ -36,7 +36,7 @@ bool CastYoggSaronTankSave(PlayerbotAI* botAI, std::vector<uint32> const& spellI
 Player* YoggSaronRaidSaveTarget(PlayerbotAI* botAI, char const*& spell);
 bool CastYoggSaronRaidSave(PlayerbotAI* botAI, Player* tank, char const* spell);
 
-uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human);
+uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human, char const*& reason);
 }
 
 #endif
