@@ -9,6 +9,7 @@
 
 #include "ObjectGuid.h"
 #include "RaidObs.h"
+#include "SartharionCommon.h"
 
 #include <unordered_set>
 
@@ -37,6 +38,9 @@ struct SartharionEncounterState
     ObjectGuid offTankDrake;
     RaidObs::ObsValue<bool> offTankChase{"sartharion.chase"};
     uint32 offTankChaseFlipMs = 0;
+
+    uint32 waveSummonedMs = 0;
+    TsunamiWave waveSide = TsunamiWave::None;
 
     bool offTankWarned = false;
     std::unordered_set<ObjectGuid> tsunamiTraced;

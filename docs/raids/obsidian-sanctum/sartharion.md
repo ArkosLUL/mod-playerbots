@@ -287,6 +287,17 @@ generic choice (`PaladinTankToBeaconValue`, the lowest tank inside `HealDistance
 is blocked for him, in the realm too, while the main tank lives. Sacred Shield stays on that choice.
 Phase 16 hides his heals from its holder, so he [stays out of the realm](#twilight-realm).
 
+**The other healer bots put their HoTs on him before each wave** (`sartharion wave hot`). A right wave
+takes him out of their 40 yd from 1.8 s after its summon to 10.9 s, and the summon is the first sign of
+its side, so they start before every wave, on the tick's clock (`UpdateTsunamiClock`: 20 s after the
+pull, then 25 s after the last summon seen). Each HoT goes up as late as still carries it through:
+Regrowth 7 s ahead, Rejuvenation and Earth Shield 6, Renew and Riptide 4, Lifebloom 1.5, Prayer of
+Mending 1 (the next hit spends it), Wild Growth only under a right wave. A right summon keeps the window
+open while he is in reach, a left one shuts it. A healer recasts its own HoT only if it would end within
+6 s of the summon (Lifebloom and Wild Growth 4; Earth Shield under 4 charges), none under 35% mana
+(`WAVE_HOT_MIN_MANA_PCT`), and after its dispels, group heals and heals on anyone low: the row sits just
+under those.
+
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), yet his 18 yd combat reach keeps him inside their spell range from the home hold, so
 **they damage him too** and need the [threat brake](#only-the-main-tank-ever-touches-sartharion).
@@ -667,6 +678,7 @@ it ([README.md](README.md#code-layout)).
 | `sartharion drake rear` | `sartharion drake rear` | `ACTION_MOVE + 6` |
 | `sartharion flank` | `sartharion flank` | `ACTION_MOVE + 5` |
 | `sartharion melee positioning` | `rear flank` | `ACTION_MOVE + 4` |
+| `sartharion wave hot due` | `sartharion wave hot` | `ACTION_MEDIUM_HEAL + 0.9` |
 
 `sartharion off platform` outranks both dodges: off the arena nothing can hit the bot and the bot can do
 nothing, so no mechanic is left worth reacting to. It moves to this bot's own hold at zero tolerance;
@@ -794,12 +806,12 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   creatures are phase 1, so they should not interact, but verify before relying on it.
 - **A right wave leaves the main tank out of every healer's range** for ~9 of its 11 s (54 yd), and a
   left wave too when no healer can take his gap (`--wavecover`). His buttons cover only the Gift and
-  Torment waves; any other split, after the last drake included, rides on his health, the beacon and
-  the 25% button, and before the first Torment wave his last button skips that one too. He first died
-  between a right wave and the next wave in 35 of 932, a left one in 5 of 894. A paladin lives on
-  Ardent Defender (67 procs in 84 pulls): 13 of 668 right waves against a warrior's 22 of 264.
-  (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and over a right wave's
-  3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
+  Torment waves; any other split, after the last drake included, rides on his health, the beacon,
+  the HoTs put up before it and the 25% button, and before the first Torment wave his last button
+  skips that one too. He first died between a right wave and the next wave in 35 of 932, a left one in
+  5 of 894. A paladin lives on Ardent Defender (67 procs in 84 pulls): 13 of 668 right waves against a
+  warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
+  over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
@@ -821,9 +833,10 @@ what it copied onto him, in right waves too, its paladin's time in the realm), `
 got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
-the waves with neither), `--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his
-anchor), `--flamebreath` (Flame Breaths that hit anyone but the main tank while he lived, with
-Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
+the waves with neither), `--wavehots` (per right wave: the HoT and shield kinds that healed the main
+tank, their casters, healing against damage taken, the node's casts, the healers' lowest mana),
+`--drakebreath` (Shadow Breaths that hit anyone but the off-tank, with his anchor), `--flamebreath`
+(Flame Breaths that hit anyone but the main tank while he lived, with Sartharion's snapshot target just before each landed, the dead standing on a drake, and the threat
 brake's holds), `--loose`
 (stretches Sartharion's snapshot target was not the main tank, the off-tank included, with the tank
 death before each), `--deaths`, or `--summary` (banner, windows, tank
@@ -843,6 +856,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.realm` | `enter` / `notworth` / `noportal` |
 | `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none`; `gift held` / `low held` while his last button waits |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
+| `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.chase` | the off-tank closing on a loose drake, `1`/`0`, restated every tick of his |
 | `sartharion.portalsquad` | the squad, struck once at the pull |

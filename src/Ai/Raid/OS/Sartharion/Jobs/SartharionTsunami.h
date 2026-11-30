@@ -10,11 +10,22 @@
 #include "ObjectGuid.h"
 #include "SartharionCommon.h"
 
+#include <limits>
 #include <unordered_set>
 
 namespace OsSartharion
 {
+struct SartharionEncounterState;
+
+struct TsunamiForecast
+{
+    TsunamiWave side = TsunamiWave::None;
+    int32 dueMs = std::numeric_limits<int32>::max();
+};
+
 TsunamiWave ClassifyTsunamiWave(Player* bot);
+void UpdateTsunamiClock(SartharionEncounterState& state, Player* bot);
+TsunamiForecast TsunamiForecastFor(Player* bot);
 void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced);
 bool WaveClearsY(float y, TsunamiWave wave);
 

@@ -466,6 +466,12 @@ bool SartharionBeaconAction::Execute(Event /*event*/)
     return tank && botAI->CastSpell(SPELL_BEACON_OF_LIGHT, tank);
 }
 
+bool SartharionWaveHotAction::Execute(Event /*event*/)
+{
+    WaveHotCast const cast = WaveHotFor(botAI);
+    return cast.spellId && botAI->CastSpell(cast.spellId, cast.tank);
+}
+
 bool SartharionDemoralizeAction::Execute(Event /*event*/)
 {
     Unit* boss = DemoralizeTargetFor(botAI);

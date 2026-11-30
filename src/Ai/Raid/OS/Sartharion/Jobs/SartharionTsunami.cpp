@@ -14,6 +14,7 @@
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
 #include "SartharionRealm.h"
+#include "SartharionState.h"
 #include "Timer.h"
 
 #include <algorithm>
@@ -33,7 +34,11 @@ std::array<int32, 6> const RIGHT_WAVE_Y = {500, 508, 516, 548, 556, 564};
 
 constexpr float TSUNAMI_LETHAL_HALF_WIDTH = 8.5f;
 constexpr float TSUNAMI_SPENT_SCALE = 0.5f;
-constexpr uint32 TSUNAMI_HAZARD_TTL_MS = 11000;
+constexpr uint32 TSUNAMI_LIFE_MS = 11000;
+constexpr uint32 TSUNAMI_REARM_MS = 15000;
+constexpr uint32 TSUNAMI_FIRST_MS = 20000;
+constexpr uint32 TSUNAMI_PERIOD_MS = 25000;
+constexpr uint32 TSUNAMI_LATE_MS = 3000;
 
 constexpr std::size_t TANK_GAP_HEALERS = 2;
 constexpr std::array<float, 3> TANK_GAP_YS = {508.0f, 512.0f, 504.0f};
@@ -308,6 +313,48 @@ TsunamiWave ClassifyTsunamiWave(Player* bot)
     return cached;
 }
 
+void UpdateTsunamiClock(SartharionEncounterState& state, Player* bot)
+{
+    uint32 const now = getMSTime();
+    if (state.waveSummonedMs && getMSTimeDiff(state.waveSummonedMs, now) < TSUNAMI_REARM_MS)
+        return;
+
+    TsunamiWave const side = ClassifyTsunamiWave(bot);
+    if (side == TsunamiWave::None)
+        return;
+
+    state.waveSummonedMs = now;
+    state.waveSide = side;
+}
+
+TsunamiForecast TsunamiForecastFor(Player* bot)
+{
+    TsunamiForecast forecast;
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    if (!state)
+        return forecast;
+
+    uint32 const now = getMSTime();
+    if (state->waveSummonedMs)
+    {
+        uint32 const age = getMSTimeDiff(state->waveSummonedMs, now);
+        if (age < TSUNAMI_LIFE_MS)
+        {
+            forecast.side = state->waveSide;
+            forecast.dueMs = -static_cast<int32>(age);
+            return forecast;
+        }
+    }
+
+    uint32 const anchor = state->waveSummonedMs ? state->waveSummonedMs : state->fightStartMs;
+    uint32 const period = state->waveSummonedMs ? TSUNAMI_PERIOD_MS : TSUNAMI_FIRST_MS;
+    uint32 const elapsed = getMSTimeDiff(anchor, now);
+    if (elapsed <= period + TSUNAMI_LATE_MS)
+        forecast.dueMs = elapsed < period ? static_cast<int32>(period - elapsed) : 0;
+
+    return forecast;
+}
+
 void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced)
 {
     std::list<Creature*> tsunamis;
@@ -327,7 +374,7 @@ void NoteTsunamiHazards(Player* bot, std::unordered_set<ObjectGuid>& traced)
                  WaveName(side), TSUNAMI_LETHAL_HALF_WIDTH);
 
         RaidObs::NoteHazard(bot->GetMap(), SpellId::FlameTsunamiDamageAura, tsunami->GetPosition(), "wave", params,
-                            TSUNAMI_HAZARD_TTL_MS);
+                            TSUNAMI_LIFE_MS);
     }
 }
 

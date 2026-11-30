@@ -49,6 +49,7 @@ void TickSartharion(PlayerbotAI* botAI)
 
     UpdateSartharionThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);
+    UpdateTsunamiClock(state, bot);
 
     WarnWithoutOffTank(state, bot);
 

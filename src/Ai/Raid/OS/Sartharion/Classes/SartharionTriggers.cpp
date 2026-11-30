@@ -99,6 +99,8 @@ bool SartharionMainTankCooldownTrigger::IsActive()
 
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
 
+bool SartharionWaveHotTrigger::IsActive() { return WaveHotFor(botAI).spellId != 0; }
+
 bool SartharionDemoralizeTrigger::IsActive() { return DemoralizeTargetFor(botAI) != nullptr; }
 
 bool SartharionTranquilizeTrigger::IsActive()

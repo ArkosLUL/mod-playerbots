@@ -108,6 +108,15 @@ public:
     bool IsActive() override;
 };
 
+class SartharionWaveHotTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion wave hot due";
+
+    SartharionWaveHotTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionDemoralizeTrigger : public Trigger
 {
 public:

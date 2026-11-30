@@ -16,6 +16,14 @@ inline constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
 Player* BeaconDutyBot(Player* bot);
 bool BeaconOnMainTank(PlayerbotAI* botAI);
 Player* BeaconDueOn(PlayerbotAI* botAI);
+
+struct WaveHotCast
+{
+    Player* tank = nullptr;
+    uint32 spellId = 0;
+};
+
+WaveHotCast WaveHotFor(PlayerbotAI* botAI);
 }
 
 #endif
