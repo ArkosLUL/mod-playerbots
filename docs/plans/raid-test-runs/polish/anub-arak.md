@@ -2,7 +2,8 @@
 
 Reader `tools/botobs/bosses/anub_arak.py` (`--help` lists its sections;
 `--summary` is the banner, `--p3open` and `--p3waves`; `--race` the phase 3
-race), tests in `tools/botobs/tests/test_anub_arak.py`. Older rounds:
+race; `--p3sides` phase 3's waves by side), tests in
+`tools/botobs/tests/test_anub_arak.py`. Older rounds:
 `history/anub-arak.md`.
 
 ## State
@@ -52,43 +53,49 @@ Protection come back 120 s later, 2.7 waves.
 25.0-26.1. P1c runs a median 57-66 s with five healers (window 81), 43-55 with
 four.
 
-**What kills raids, 151 pulls of windows 87 and 89 (11 kills; details in the
-boss doc's first Known gap).** The limit is tank survival under phase 3's second
-and third wave, behind it the healers' mana; not damage.
+**What kills raids (61 pulls of window 91, 13 kills; 170 of 87-90, 11; the boss
+doc's first two Known gaps).** Tank survival under phase 3's second and third wave,
+behind it the healers' mana; not damage.
 
-- Damage: kills and wipes both 168k/s; waves take 67k/s of it, the swarm gives
-  him back 52 / 54k/s, so a kill takes 157-236 s of phase 3.
-- Tanks: first tank death +169 s in kills, +102 in wipes (A / B / C 101 / 67 /
-  106); a wave with all three tanks alive at its landing loses one within 45 s in
-  28 / 68 / 71% (first / second / third), a median 23 s in, its burrowers both
-  up; side 1's tank first 51 of 72, the main tank 17, the paladin 4. Long
-  defensives go +0-25 s, so none is ready for the second wave (+81 s).
-- Mana: 63% at phase 3's start, 33% +60 s, 21% +90 s, 10% +120 s, kills too; raw
-  heals on tanks 45k/s at +20 s, 31k/s +80-120, 24k/s +120.
-- Same in kills and wipes: Heroism +15 s, 25 alive, the raid's health 24 / 27%.
+- Damage: kills and wipes deal the same; waves take 67k/s, the swarm gives him back
+  51-54k/s, so a kill takes 157-236 s of phase 3.
+- Tanks, window 87-90 > 91: the first dies a median +102 > +112 s (A 115, B 112, C
+  109); with all three alive at its landing a wave loses one within 45 s in 26 > 23%
+  (first), 69 > 45% (second), 74 > 59% (third). First dead in 91: side 1's 35, the
+  main tank 15, the paladin 5. New waves outlived with all three tanks 0 / 1 / 2 /
+  3+: A 5 / 6 / 3 / 5, B 8 / 6 / 5 / 0, C 6 / 6 / 6 / 3.
+- Mana: 62% at phase 3's start, 34% +60 s (as before), 17% +120 s (11): A, C 18, B
+  14. Heals on tanks with the overheal 45k/s +20 s, 32k/s +80-120, 28k/s +120 (25).
+- B (1 of 20; 18 wipes, him at 11% like A's and C's): no cat druid, so +0.9
+  Innervates a pull from r32 (A +3.0, C +2.3); side 1 a warrior, first dead in 16 of
+  19 (DKs 19 of 40), median death +112 s (+152, +151), 1.9 long defensives a death
+  (DKs 5.7-7.2: Vampiric Blood, Anti-Magic Shell, Icebound), more swarm on him (7.4k/s
+  against 5.4-5.9), half his global cooldowns lost to Cleave (r34); its second wave
+  has 106 of 400% health left at +40 s (A 86, C 38). Not threat: 1.1 s loose on side
+  1 a pull (A 2.8, C 3.0).
 
-**Compositions on fea718ac9 (window 90, r31's code again, 30 pulls).** A, B, C 0 /
-0 (clean / kills) of 10 each: 28 phase 3 wipes, toc8 (B) and toc18 (C) in P1b.
-Last four builds (clean/kills/pulls): A 0/0/10, 0/1/26, 1/1/26, 0/0/23; B
-0/0/10, 0/0/25, 1/2/24, 1/2/24; C 0/0/10, 1/3/26, 1/4/23, 1/1/21. Window 90 is
-like 89: phase 3 from 346 s, its first tank death +102 s (+99).
+**Compositions on 59007f607 (window 91, r32's code, 61 pulls).** A, B, C 3/5, 0/1, 3/7
+(clean / kills) of 20, 20, 21. Last four builds (clean/kills/pulls): A 3/5/20, 0/0/10,
+0/1/26, 1/1/26; B 0/1/20, 0/0/10, 0/0/25, 1/2/24; C 3/7/21, 0/0/10, 1/3/26, 1/4/23.
+Need 8 of 10 each.
 
 **Open failures, ranked.**
 
-1. Phase 3 side tank deaths: stuck, left by Q9 (picked r7-r13); Q15, Q17 and Q20
-   moved nothing, Q18 (a) B and C. Burrower melee 21.3 deaths a pull. Q21.
-2. Healers dry by +120 s of phase 3 (r32).
+1. Phase 3 side tank deaths: stuck, left by Q9 (picked r7-r13); r32's mana and Q21
+   (r34) work on it. Burrower melee 18.7 deaths a pull (21.3).
+2. Healers at 17% by +120 s of phase 3, 34% at +60 (r32 half works).
 3. Side tanks under the late wave or in the submerge (r17, r18, r22; stuck r23;
    Q16 (a) built r24).
-4. The bear main tank, 47k health against 53-56k, dies first in 13 of B's and C's
-   48 on his melee under the swarm, its long ones spent by +30 s (r12 rejected
+4. The bear main tank, 47k health against 53-56k, dies first in 10 of B's and C's 40
+   (13 of 48) on his melee under the swarm, its long ones spent by +30 s (r12 rejected
    the order; keeping them to 50% untried).
-5. Side merge (window 78 toc14, toc15). 6. Waves outliving into the next.
+5. Side merge (window 78 toc14, toc15). 6. Waves outliving into the next: watch the
+   paladin holding 3+ under Q21.
 7. Penetrating Cold and the swarm on non-tanks (Cold 2.8 a pull).
-8. Shadow Strike 0.7-0.9 a pull; the 4 and 8 s ones landed 0.15 a pull before the late stop, 0.53 and 0.67 in
-   windows 89 and 90 (r33). The 2 s and shorter ones, 0.3-0.4 a pull, come from pile-ups.
+8. Shadow Strike 0.64 a pull; landed 4 and 8 s ones 0.41 (0.53, 0.67; r33). The 2 s and
+   shorter ones, 0.3 a pull, come from pile-ups.
 9. A side 1 DK marked in the first submerge dies to the spike (window 87 toc16,
-   toc18). Watch. 10. Mandibles 27, Impale 24, Freezing Slash 35 in 78. Watch.
+   toc18). Watch. 10. Freezing Slash 23, Impale 22, Mandibles 10 in 61. Watch.
 11. Older: r11's DPS pulls off side tanks (r12); Q14's stand within 3.5 yd of a
    patch centre; reader `BURROWER_PERMAFROST_REACH` assumes reach 0.389.
 
@@ -110,8 +117,9 @@ like 89: phase 3 from 346 s, its first tank death +102 s (+99).
   Shockwave for it. Works. r30: Holy Wrath back on cooldown. Works.
 - r31: Shadow Strike stopped in its last 2 s (Q20 a); kept by the user. r33: its stoppers chosen by reach, cost
   and own cast, handed on 0.5 s overdue; Holy Wrath from 8 yd; Silencing Shot waits too. Judge next window.
-- r32 (in window 91, unjudged): cat druids' Innervate outranks Cat Form; Innervate, Shadowfiend and Mana
-  Tide from 70% mana; warrior tanks shout burrowers and him.
+- r32: cat druids' Innervate outranks Cat Form; Innervate, Shadowfiend and Mana Tide from 70% mana; warrior tanks
+  shout burrowers and him. Works, kept: 4 of 108 > 13 of 61 kills, Innervate most of it.
+- r34 (Q21 a): heroic phase 3's ranged on the weaker side tank's burrowers first. A queued Cleave isn't picked again.
 
 **Ideas rejected.**
 
@@ -132,6 +140,7 @@ like 89: phase 3 from 346 s, its first tank death +102 s (+99).
   judgements on burrowers a minute as before); letting phase 3 burrowers submerge
   under 80% (two waves' returns meet: 4 on a tank, 8 times a pair's swings);
   Hymn of Hope (feeds DPS casters before phase 3, 8 s of a healer in it).
+- r34: B's threat (above); r32's shout as what won A and C (C has no warrior tank, and gained most).
 - r33: "unstopped" as the late stop's cost (of 145 in window 89, 60 burrowers died mid cast, 44 were ended by Spell
   Lock or Silencing Shot, 21 landed); the burrower guard blocking a due kick (no veto in 108 pulls); two stops racing.
 
@@ -149,59 +158,55 @@ on him; a new failure needs no stuck waiver. Q12-Q16 (2026-11-29) built r18-r24
 checked against the web guides (`tools/guides/sources/toc.json` slug `anub-arak`,
 text in `build-toc-wt/_guides/text/`); built r29. Q20 (a) (2026-11-29): built
 r31; r32 backed it out and the user had it put back (2026-11-30): **the late stop
-stays, later rounds don't back it out**; fewer unstopped casts under it are open.
+stays, later rounds don't back it out**. Q21 (a) (2026-11-30): yes, built r34: in heroic phase 3 all ranged DPS
+shoot the burrowers of the weaker side tank first (paladin strongest, then death knight, warrior, druid), then the
+other side's; melee stay; this replaces the DPS split by side for ranged in heroic phase 3 only.
 
-**Open questions.** Q21 (2026-11-30, waits for the user; full text in round 32, history). Should all ranged DPS kill
-the weaker side tank's burrowers first in heroic phase 3? A wave is four burrowers, two a side tank; the second
-wave kills a tank within 45 s in 68% of pulls, side 1's (blood DK in A and C, warrior in B) first in 51 of 72, side
-0's paladin in 4; burrowers hit them for 4.0-4.7k a second against 2.7-3.0k. Today half the ranged shoot each side.
-(a) All ranged on the weaker tank's burrowers first (paladin, DK, warrior, druid), then the paladin's; melee stay.
-(b) A side tank at 7+ Expose Weakness runs round its patch 10 s while its burrowers crawl. (c) (a), then (b) if
-needed. (d) Neither. Recommended: (a).
+**Open questions.** None.
 
-## Round 33 (build fea718ac9, window 90, changed)
+## Round 34 (build 59007f607, window 91, changed)
 
-**Data.** `window90-anub-arak.md` (30 pulls, r31's code), window 89's 78 and window 87's 73 (stops at once) as the
-baseline. Every Shadow Strike of the 181 pulls by how it ended (`--strikes`, new), timelines of all 61 landed 4 and
-8 s ones of windows 89 and 90 (`interrupter` and `areastun` rows, the duty's acts and walks, own casts, positions),
-each stop's miss by the burrower's sampled cast after it, every duty Holy Wrath by its yards.
+**Data.** `window91-anub-arak-25h-job5.md` and `-job7.md` (61 pulls, r32's code; r33 not in it), windows 87, 89 and 90
+(181 pulls) as the baseline. Over all 242: `race_rows`, `healer_mana`, `attack_power_shouts`, per phase 3 wave each
+side's burrower deaths and each tank death, each first tank death's last 8 s, tank casts, `loose_side_rows`; windows
+91 and 87-90 the DPS bots' targets and `anub.dps` per side.
 
-**Deaths (30 pulls).** Burrower melee 653, his melee 127, Penetrating Cold 99, Leeching Swarm 37, Shadow Strike 27,
-Freezing Slash 16, Impale 6, Mandibles 5.
+**Deaths (61 pulls).** Burrower melee 1,143, his melee 179, Penetrating Cold 168, Leeching Swarm 55, Shadow Strike 39,
+Freezing Slash 23, Impale 22, Mandibles 10, Divine Sacrifice 1.
 
-**Stop rules.** Not polished (0 of 30). Failure 1 stuck under Q9, Q19 keeps the loop; the user set this round's failure
-(the late stop's cost). r32 is in window 91: not judged here.
+**Stop rules.** Not polished (A 5, B 1, C 7 kills of 20, 20, 21). Failure 1 stuck under Q9; Q19 keeps the loop and the
+user set this round's change (Q21).
 
-**What "unstopped" was.** Window 89's 145 of 1,306 4 s casts with no listed stop: 60 burrowers died mid cast, 31 were
-ended by Spell Lock, 13 by Silencing Shot (neither counted, as in window 87's 50), 21 landed, the rest pets' stuns and late wipes.
-The real cost is landed 4 and 8 s strikes: 11 in 73 pulls (87), 41 in 78 (89), 20 in 30 (90).
+**Verdict on r32 (windows 89-90 > 91): works, kept.** Kills 4 of 108 > 13 of 61: A 1 of 36 > 5 of 20, B 0 of 36 > 1 of
+20, C 3 of 36 > 7 of 21; the first tank dies +100 > +112 s (A 102 > 115, B 68 > 112, C 110 > 109).
 
-**Why a late stop fails (61 landed, more than one cause each).** In 32 a bot stood idle in reach 1 s before the end,
-its kick or Hammer ready.
+- Innervate did most: cat druids' casts a pull 0.83 and 0.92 > 2.75, failed tries 240 and 273 > 5.6 and 6.5, all
+  druids' A 5.1 > 8.1, C 3.2 > 5.6, B 4.2 > 5.1 (no cat). Mana at +120 s A 10 > 18%, C 10 > 18%, B 13 > 14; healers'
+  casts a minute there 40, 39, 37 > 44, 45, 40; the cats deal 6.3 and 7.0 > 9.3 and 8.8k/s in phase 3.
+- Mana cooldowns: first Shadowfiend 3:04-4:04 > 1:50-2:48, Mana Tide 5:20-6:05 > 1:15-1:30; phase 3 casts a bot 0.34-0.57
+  and 0.49-0.68 > 0.53-0.86 and 0.84-0.95. B has only these and the shout: one kill, mana +1 at +120 s.
+- Shout: 0.2 and 0 (A), 0.5 and 0 (B) a minute > 1.6 and 1.8, 2.0 and 1.6. His hits on A's main tank 18.3 > 16.0k in
+  phase 3; B's side 1 burrower hits at 7+ stacks 12.2 > 11.7k (10.5 hoped). C has none and gained most.
+- Missed: mana 34% at +60 s (45 hoped, 33) and 17% at +120 (25, 11); heals on tanks with overheal 32.5k/s at +80-120
+  (38, 31), 27.6 after +120 (24). Strikes landed 0.88 and 0.97 > 0.74, killed 0.64 a pull.
 
-- 55: the duty sat on a bot out of reach. 30 on the victim tank, walking its hold past melee range (window 89 3:32.0
-  toc26's paladin 5 > 18 yd, no stop, two mages at 21 yd): `ComputeStrikeDuties` gave a caster its victim
-  whenever `AnubarakReadyInterrupt` found a kick, which checks no reach. 46 on a walker, the lowest guid with a kick
-  off cooldown within 30 yd, refused (`wait`) or too slow (89 6:54.0: a rogue from 29 yd, a DK in melee free). At the
-  cast's start a walker had 4 s and a second try.
-- 16: a warlock with no mana held it for Shadowfury (`CanCastSpell` uses `TRIGGERED_IGNORE_POWER_AND_REAGENT_COST`),
-  failed the cast and held it on.
-- 16: a stop tried missed or came late. A DK tank's Mind Freeze misses 4%, a resto shaman's Wind Shear 7%, DPS 0-3%.
-- Holy Wrath from over 8 yd ended 41 of 99 casts, from inside 120 of 132 (code allowed 12.5).
-- 3 fit none of these. No multiplier ever vetoed the duty, and a busy or GCD-locked holder already lost it per tick.
+**B against A and C.** In State. Its wipes end like theirs; it never gets past the third wave: the warrior died under
+it in all 5 pulls that reached it with three tanks (A lost one in 3 of 8, C in 5 of 9).
 
-Silencing Shot ends a Shadow Strike (87 of 87) and wasn't held for the last 2 s: 66 of 68 early in windows 89 and 90.
+**Found under it, B's own bug.** `GetAnubarakSideTankAoe` picked Cleave every tick while it already waited for the next
+swing (`CastSpell` of an on-next-swing spell always succeeds), at `ACTION_RAID + 2.5` over the whole class rotation:
+196 Cleave casts a contact minute, 17 global cooldowns a minute (A's warrior on him 33), Shield Slam 1.9 (9.9),
+Revenge 1.2 (6.7), 2.0k/s dealt against 3.7k. Independent of Q21, small.
 
-**Change (Anub'arak files only).** `Jobs/AnubarakBurrowers.cpp`: a stopper must be able to pay (`CanStopWith`);
-`AnubarakReadyInterrupt` prefers a tool in reach; the victim takes its caster only in reach and free by the due
-moment; else `StopOptionFor` ranks members by when they could stop it (in reach first, then a late own cast, then
-the nearest walker; healers 0.25 s later), casters with the fewest in reach first; 0.5 s overdue the duty moves to
-the next in reach, an area stun's too; a failed attempt passes the bot over 0.5 s (`anub.stopfail`); duties planned
-from 2 s before the stop (an 8 s cast's walkers no longer leave 6 s early), memo 50 ms, Holy Wrath's reach 8 yd.
-`interrupter` says `walk`. Burrower guard: silences wait for the last 2 s too. Reader: `--strikes` outcomes, misses,
-landed ones with holders and idle bots; Spell Lock and Silencing Shot count as kicks, Holy Wrath reaches 9 yd.
+**Change (Anub'arak files only).** Q21 (a): `AnubarakWeakerSide` (`Jobs/AnubarakTanks.cpp`, by `SideTankClassRank`, r5's
+order); `GetAnubarakDpsTarget` gives a ranged bot in heroic `Swarm` the weaker side's focus, else the other's, both ahead
+of a scarab (`anub.dps` `weak`, `strong`); threat caps as before; no weaker side (one dead or marked, two of one class):
+the split. Cleave: a queued one isn't picked again (`anub.saoe` `queued`), `heroic strike` vetoed while one is queued.
+Reader: `--p3sides`. No shared code.
 
-**Next window should show.** `--strikes`: landed 4 and 8 s strikes 0.2 a pull or less (0.53, 0.67); "idle in reach" at
-most 1 in 5 of them (32 of 61); killed 0.5 a pull (0.71, 0.9); 4 s casts landed or run out under 1% (3%); 4 s stops
-still a median 2.0-2.2 s in, Silencing Shot's too; `interrupter` `walk` rare; `stopfail` a few a pull at most. Burrower
-melee, Submerge stuns (`--subcasts`) and healers' figures not moved by this.
+**Next window should show (30 pulls; r33 and r34 in it).** `--p3sides`: ranged `weak` first, over half their seconds to
+side 1's second death; side 1's two dead a median +20-25 and +30-35 s (27-40 and 38-52), side 0's +37 and +45 (32-39 and
+41-56); ranged samples on side 1's 45%+ (31-41). With three tanks alive the second wave kills one in 35% or less (45),
+the third in 50% or less (59); the first dead tank side 1's in under half (35 of 55), **the paladin's share no more than
+20% (9)**; side tank holding 3+ no oftener. B's warrior: 28+ global cooldowns a contact minute (17), Shield Slam 7+,
+3k/s dealt, Cleave under 60 (196). r33's marks (`history`). Mana as here.

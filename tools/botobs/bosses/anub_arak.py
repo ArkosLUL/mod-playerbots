@@ -202,6 +202,10 @@
                                      tank death; per side the seconds from the first of the wave's burrowers
                                      in its tank's reach to the focus first taking one; and the tank deaths
                                      to the next landing, main or side
+    anub_arak.py <file> --p3sides    heroic, per phase 3 burrower wave up to its last death, else the next
+                                     landing: the ranged bots' seconds per anub.dps value, and per side its
+                                     tank, its burrowers' deaths after the landing, the melee and ranged
+                                     bots' samples on them, the burrower damage on the tank and its death
     anub_arak.py <file> --healers   per healer and phase its median distance to the main tank and each side
                                      tank, the seconds over 35 yd from a side tank a burrower was on, follow
                                      acts in the pull, its engine passes, anub.hstand; per healer its first
@@ -8421,6 +8425,7 @@ def show_swarm(trace: Trace) -> None:
 P3_PICKUP_HELD = 2
 P3_PICKUP_DEATH_MS = 20000
 P3_SIDE_DEATH_LOOKBACK_MS = 1000
+P3_SIDE_SETTLE_MS = 10000
 P3_BRANCH_SHOWN_MS = 500
 
 
@@ -8717,6 +8722,86 @@ def show_p3waves(trace: Trace) -> None:
               f"\n             focus empty {'; '.join(empty) or 'no side held'}"
               f"\n             to the first tank death{first} focus empty {before or '-'}; first pick of it after"
               f" its first contact {hold or '-'}")
+
+
+# --------------------------------------------------------------------------------------- phase 3 sides
+
+def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Per heroic phase 3 wave, up to `stop`, its last burrower's death, else the next landing or the end:
+    `ranged` the ranged bots' milliseconds per `anub.dps` value, and per side its tank as the wave landed, the
+    deaths after the landing of the wave's burrowers on it (its `anub.bside` one P3_SIDE_SETTLE_MS in, or at an
+    earlier tank death), None for one alive at the next landing, the living bots' samples per role on those,
+    `seen` per role, and the burrower damage on the tank over `ms`, to its death or `stop`."""
+    samples = samples or Samples(trace)
+    if not is_heroic(trace):
+        return []
+    end = pull_end(trace)
+    owned = per_bot(trace, "anub.bside")
+    sides = side_spans(trace)
+    bots = dps_bots(trace)
+    burrowers = set(guids_of_entry(trace, NPC_BURROWER))
+    wave_of = {row["guid"]: row["wave"] for row in pickup_rows(trace, samples)}
+    died = {row["guid"]: row["died"] for row in burrower_rows(trace, samples)}
+    deaths = [rec for rec in combat_deaths(trace) if trace.role(rec.get("g")) == "tank"]
+    waves = [row for row in wave_reads(trace, samples) if row["phase"] == 3]
+    out = []
+    for index, wave in enumerate(waves):
+        start = wave["start"]
+        upto = waves[index + 1]["start"] if index + 1 < len(waves) else end
+        settled = min([start + P3_SIDE_SETTLE_MS] + [rec["t"] for rec in deaths if rec["t"] >= start])
+        mine = {guid: burrower_side(samples, owned, guid, settled)
+                for guid, number in wave_of.items() if number == wave["wave"]}
+        stop = min(upto, wave["died"]) if wave["died"] is not None else upto
+        rows = {}
+        for side in (0, 1):
+            tank = as_guid(held_at(sides[side], settled)) or None
+            fell = next((rec["t"] for rec in deaths if rec.get("g") == tank and start <= rec["t"] < upto), None)
+            gone = [died.get(guid) for guid, owner in mine.items() if owner == side]
+            rows[side] = {"tank": tank, "fell": fell, "on": collections.Counter(), "dmg": 0,
+                          "ms": max(1, min(stop, fell if fell is not None else stop) - start),
+                          "deaths": sorted((when - start if when is not None and when < upto else None
+                                            for when in gone), key=lambda value: (value is None, value))}
+        seen: collections.Counter = collections.Counter()
+        for guid, role in bots.items():
+            stamps, track = samples.track(guid)
+            for row in track[bisect.bisect_left(stamps, start):bisect.bisect_left(stamps, stop)]:
+                if row[5] <= 0:
+                    continue
+                seen[role] += 1
+                side = mine.get(row[7] if len(row) > 7 else 0)
+                if side is not None:
+                    rows[side]["on"][role] += 1
+        for rec in trace.of("dmg"):
+            if rec.get("s") not in burrowers:
+                continue
+            for row in rows.values():
+                if rec.get("d") == row["tank"] and start <= rec["t"] < start + row["ms"]:
+                    row["dmg"] += rec.get("a", 0)
+        out.append({"wave": wave["wave"], "start": start, "stop": stop, "seen": seen, "sides": rows,
+                    "ranged": p3_branch_ms(trace, start, stop)["ranged"]})
+    return out
+
+
+def show_p3sides(trace: Trace) -> None:
+    print("PHASE 3 SIDES")
+    waves = p3_side_rows(trace)
+    if not waves:
+        print("  no heroic phase 3 wave")
+        return
+    print("  per heroic phase 3 wave, up to its last burrower's death or the next landing: the ranged bots' seconds per"
+          "\n  anub.dps value, and per side its tank, its burrowers' deaths after the landing, the melee and ranged bot"
+          "\n  samples on them, the burrower damage on the tank and its death:")
+    for wave in waves:
+        ranged = ", ".join(f"{value} {ms / 1000:.0f}" for value, ms in wave["ranged"].most_common()) or "none"
+        print(f"    wave {wave['wave']:<3} {clock(wave['start'])} +{(wave['stop'] - wave['start']) / 1000:.1f} s;"
+              f" ranged {ranged}")
+        for side, row in wave["sides"].items():
+            gone = ", ".join("alive" if when is None else f"+{when / 1000:.1f} s" for when in row["deaths"]) or "none"
+            on = " ".join(f"{role} {100 * row['on'][role] / wave['seen'][role]:.0f}%"
+                          for role in DPS_ROLES if wave["seen"][role]) or "-"
+            tank = "no side tank" if row["tank"] is None else trace.name(row["tank"])
+            fell = "lived" if row["fell"] is None else f"died +{(row['fell'] - wave['start']) / 1000:.1f} s"
+            print(f"      side {side} {tank:14} burrowers {gone}; {on}; {row['dmg'] / row['ms']:.1f}k/s on it, {fell}")
 
 
 # ---------------------------------------------------------------------------------------- phase 3 race
@@ -11794,6 +11879,9 @@ SECTIONS = (
      " him and on it by role, each side's focus empty while its side tank held a burrower by why none was"
      " picked and up to the wave's first tank death, each side's first contact to its first pick, and the tank"
      " deaths to the next landing", show_p3waves),
+    ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, each side's"
+     " tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
+     " the tank and its death", show_p3sides),
     ("race", "phase 3 up to its first tank death: his loss, the swarm's healing, and per 20 s the living healers'"
      " mean mana and casts a minute, their heals on the tanks with the overheal and on the rest, the swarm and other"
      " damage on the tanks, the tanks' health and the raid's damage by role", show_race),

@@ -2499,3 +2499,50 @@ By the hit sizes that takes off about 60% of its burrower damage, but it's new
 movement and the tank builds less threat while it runs.
 (c) (a) now, and (b) if (a) isn't enough. (d) Neither.
 Recommended: (a).
+
+## Round 33 (build fea718ac9, window 90, changed)
+
+**Data.** `window90-anub-arak.md` (30 pulls, r31's code), window 89's 78 and window 87's 73 (stops at once) as the
+baseline. Every Shadow Strike of the 181 pulls by how it ended (`--strikes`, new), timelines of all 61 landed 4 and
+8 s ones of windows 89 and 90 (`interrupter` and `areastun` rows, the duty's acts and walks, own casts, positions),
+each stop's miss by the burrower's sampled cast after it, every duty Holy Wrath by its yards.
+
+**Deaths (30 pulls).** Burrower melee 653, his melee 127, Penetrating Cold 99, Leeching Swarm 37, Shadow Strike 27,
+Freezing Slash 16, Impale 6, Mandibles 5.
+
+**Stop rules.** Not polished (0 of 30). Failure 1 stuck under Q9, Q19 keeps the loop; the user set this round's failure
+(the late stop's cost). r32 is in window 91: not judged here.
+
+**What "unstopped" was.** Window 89's 145 of 1,306 4 s casts with no listed stop: 60 burrowers died mid cast, 31 were
+ended by Spell Lock, 13 by Silencing Shot (neither counted, as in window 87's 50), 21 landed, the rest pets' stuns and late wipes.
+The real cost is landed 4 and 8 s strikes: 11 in 73 pulls (87), 41 in 78 (89), 20 in 30 (90).
+
+**Why a late stop fails (61 landed, more than one cause each).** In 32 a bot stood idle in reach 1 s before the end,
+its kick or Hammer ready.
+
+- 55: the duty sat on a bot out of reach. 30 on the victim tank, walking its hold past melee range (window 89 3:32.0
+  toc26's paladin 5 > 18 yd, no stop, two mages at 21 yd): `ComputeStrikeDuties` gave a caster its victim
+  whenever `AnubarakReadyInterrupt` found a kick, which checks no reach. 46 on a walker, the lowest guid with a kick
+  off cooldown within 30 yd, refused (`wait`) or too slow (89 6:54.0: a rogue from 29 yd, a DK in melee free). At the
+  cast's start a walker had 4 s and a second try.
+- 16: a warlock with no mana held it for Shadowfury (`CanCastSpell` uses `TRIGGERED_IGNORE_POWER_AND_REAGENT_COST`),
+  failed the cast and held it on.
+- 16: a stop tried missed or came late. A DK tank's Mind Freeze misses 4%, a resto shaman's Wind Shear 7%, DPS 0-3%.
+- Holy Wrath from over 8 yd ended 41 of 99 casts, from inside 120 of 132 (code allowed 12.5).
+- 3 fit none of these. No multiplier ever vetoed the duty, and a busy or GCD-locked holder already lost it per tick.
+
+Silencing Shot ends a Shadow Strike (87 of 87) and wasn't held for the last 2 s: 66 of 68 early in windows 89 and 90.
+
+**Change (Anub'arak files only).** `Jobs/AnubarakBurrowers.cpp`: a stopper must be able to pay (`CanStopWith`);
+`AnubarakReadyInterrupt` prefers a tool in reach; the victim takes its caster only in reach and free by the due
+moment; else `StopOptionFor` ranks members by when they could stop it (in reach first, then a late own cast, then
+the nearest walker; healers 0.25 s later), casters with the fewest in reach first; 0.5 s overdue the duty moves to
+the next in reach, an area stun's too; a failed attempt passes the bot over 0.5 s (`anub.stopfail`); duties planned
+from 2 s before the stop (an 8 s cast's walkers no longer leave 6 s early), memo 50 ms, Holy Wrath's reach 8 yd.
+`interrupter` says `walk`. Burrower guard: silences wait for the last 2 s too. Reader: `--strikes` outcomes, misses,
+landed ones with holders and idle bots; Spell Lock and Silencing Shot count as kicks, Holy Wrath reaches 9 yd.
+
+**Next window should show.** `--strikes`: landed 4 and 8 s strikes 0.2 a pull or less (0.53, 0.67); "idle in reach" at
+most 1 in 5 of them (32 of 61); killed 0.5 a pull (0.71, 0.9); 4 s casts landed or run out under 1% (3%); 4 s stops
+still a median 2.0-2.2 s in, Silencing Shot's too; `interrupter` `walk` rare; `stopfail` a few a pull at most. Burrower
+melee, Submerge stuns (`--subcasts`) and healers' figures not moved by this.

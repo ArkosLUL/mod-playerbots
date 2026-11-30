@@ -35,7 +35,7 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus and tank deaths, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
+focus, tank deaths and each side's burrower deaths and damage, the seventh again with max health each phase 1's budget and late wave, a twenty-sixth the
 burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
 by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
@@ -7168,8 +7168,16 @@ def p3_waves_pull() -> list[dict]:
         note(0, W3_SIDE1, "anub.side1", W3_SIDE1),
         note(1000, W3_MAIN, "anub.wave", 1),
         note(10000, W3_MAIN, "anub.phase", 3),
+        note(20000, W3_RANGED, "anub.dps", "boss"),
         note(30000, W3_MAIN, "anub.wave", 2),
+        note(30000, W3_NEAR, "anub.bside", 0),
+        note(30000, W3_RUN, "anub.bside", 1),
         note(34000, W3_SIDE1, "anub.focus1", W3_RUN),
+        note(34000, W3_RANGED, "anub.dps", "strong"),
+        dmg(35000, W3_NEAR, W3_SIDE0, 0, 4000),
+        dmg(36000, W3_RUN, W3_SIDE1, 0, 30000),
+        dmg(41000, W3_RUN, W3_SIDE1, 0, 5000),
+        note(41000, W3_RUN, "anub.bside", 0),
         note(38000, W3_SIDE0, "anub.focus0", W3_NEAR),
         note(39000, W3_MAIN, "anub.p3wave", "leave:9"),
         note(40000, W3_SIDE0, "anub.focus0", 0),
@@ -7236,6 +7244,50 @@ class PhaseThreeWaves(unittest.TestCase):
                       " (left 0, walking 0, settling 40, unfrosted 0, due 0)\n", text)
         self.assertIn("to the first tank death (+10.0 s) focus empty side 0 80%, side 1 40%; first pick of it after"
                       " its first contact side 0 5.0 s, side 1 4.0 s\n", text)
+
+
+class PhaseThreeSides(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_11_anub-arak_1791400000.ndjson", p3_waves_pull())
+        cls.rows = ab.p3_side_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_wave_reads_to_its_last_death(self):
+        self.assertEqual([(row["wave"], row["start"], row["stop"]) for row in self.rows], [(2, 30000, 42500)])
+
+    def test_the_ranged_seconds_per_pick(self):
+        self.assertEqual(dict(self.rows[0]["ranged"]), {"boss": 4000, "strong": 8500})
+
+    def test_a_burrower_keeps_the_side_it_had_before_its_tank_died(self):
+        sides = self.rows[0]["sides"]
+        self.assertEqual({side: (row["tank"], row["deaths"]) for side, row in sides.items()},
+                         {0: (W3_SIDE0, [11500]), 1: (W3_SIDE1, [12500])})
+
+    def test_the_samples_count_per_side_and_role(self):
+        row = self.rows[0]
+        self.assertEqual(dict(row["seen"]), {"melee": 25, "ranged": 25})
+        self.assertEqual({side: dict(read["on"]) for side, read in row["sides"].items()},
+                         {0: {"ranged": 24}, 1: {"ranged": 1}})
+
+    def test_the_damage_on_a_tank_stops_at_its_death(self):
+        self.assertEqual({side: (read["dmg"], read["ms"], read["fell"])
+                          for side, read in self.rows[0]["sides"].items()},
+                         {0: (4000, 12500, None), 1: (30000, 10000, 40000)})
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3sides(self.trace)
+        text = out.getvalue()
+        self.assertIn("    wave 2   0:30.000 +12.5 s; ranged strong 8, boss 4\n", text)
+        self.assertIn("      side 0 Bulwark        burrowers +11.5 s; melee 0% ranged 96%; 0.3k/s on it, lived\n", text)
+        self.assertIn("      side 1 Mighty         burrowers +12.5 s; melee 0% ranged 4%; 3.0k/s on it, died +10.0 s\n",
+                      text)
 
 
 RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)

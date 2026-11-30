@@ -676,7 +676,10 @@ with both burrowers on her at the pickup, sat empty half their 10 s or more as s
 her patch. A spell goes only with its runes ready (its `SpellRuneCost`, death runes covering any type;
 `anub.saoe` `runes`), since `CanCastSpell` skips power: in CI Felesta reached her hold 15-18 s into each
 wave, her rotation spending each rune as it came back, and picked Death and Decay 27 times there, cast 4,
-failed 21; Blood Boil failed 20-42 a pull in CD-CI. Burrowers, scarabs and he are undead. **The cap** (`AnubarakSideTankBossCapped`)
+failed 21; Blood Boil failed 20-42 a pull in CD-CI. A Cleave queued for the next swing isn't picked again
+(`queued`), and `anubarak side tank area guard` keeps `heroic strike` from replacing it: re-picked each tick
+it went out 196 times a contact minute (window 91) and left B's side 1 warrior 17 global cooldowns a minute,
+Shield Slam 1.9 and Revenge 1.2 of them (A's warrior, on him: 33, 9.9 and 6.7). Burrowers, scarabs and he are undead. **The cap** (`AnubarakSideTankBossCapped`)
 runs from 70% of his victim's threat on him until under 60%. `anubarak side tank area guard` zeroes
 the class rotation's spell from that list failing the same test (one own burrower is enough: Heart
 Strike on a lone one is still its best threat), and any
@@ -690,7 +693,15 @@ side 0 and 1 in turn (`anub.dside`), split again at each wave so a death rebalan
 own focus over the burrowers `anub.bside` gives it (`anub.focus0`/`anub.focus1`). In the 2026-10-27
 wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, and the 7 melee walked
 1,466-1,497 yd each a phase 1 (`melee burrower stand` 763-1,010), moving 24-58% of it; he lost
-13.7-24.8% a phase 1 across five pulls, and a kill needs about 20 by Berserk. First match:
+13.7-24.8% a phase 1 across five pulls, and a kill needs about 20 by Berserk.
+
+**Heroic phase 3's ranged leave the split** (user call 2026-11-30): with both side tanks usable and of two
+classes, each takes the weaker one's focus (`AnubarakWeakerSide`: paladin strongest, then death knight,
+warrior, druid; `anub.dps` `weak`), else the other's (`strong`), both ahead of a scarab; melee keep their
+side. Split, each side's two died about 30 and 43 s after the landing, and side 1's tank with both up
+([Known gaps](#known-gaps)). One side tank dead or marked, or two of one class: the split.
+
+First match:
 
 1. a player's skull on him, a burrower or a scarab, alive, in combat, selectable and attackable;
    never a sphere, which heroic has six of for the pull;
@@ -1558,6 +1569,13 @@ personal burst is unrestricted.
   (+120 s). Not it: melee on the Berserk pace (`berserk`: the second wave kills a tank in 67% of pulls under
   5% of their time, 72% at 30% or more), Heroism (+15 s in both), the raid's health (24 against 27%), deaths
   before phase 3 (none in both).
+- With the cat druids casting Innervate, mana cooldowns from 70% and the warriors' shout (window 91: 13 kills
+  in 61 pulls, 4 in 108 before) phase 3's second wave kills a tank in 45% of pulls (69%), and the healers
+  stand at 17% mana 120 s in (11%): A and C, with a cat druid, at 18% (10), B at 14% (13), one kill in 20.
+  B's side 1 is a warrior, first tank dead in 16 of 19 phase 3s (A's and C's DK 19 of 40), its median death
+  +112 s (+152, +151), on two long defensives against the DK's Vampiric Blood, Anti-Magic Shell, Rune Tap
+  and Icebound Fortitude. None of B's 19 outlived a third new wave with all tanks (A 5, C 3): the warrior died
+  under it in all five pulls that got there. Its wipes end with him at 11%, as A's and C's do.
 - Hymn of Hope went out in 33 of 151 pulls: the class wants the caster under 40% mana and nobody at critical
   health, which phase 3 never gives. Its three targets are the raid's lowest, before phase 3 casters, not
   healers. Warlocks (the swarm holds them under the Life Tap line) and mages run dry and wand from about
@@ -1829,7 +1847,7 @@ personal burst is unrestricted.
 | `wave` | Burrower waves seen this pull. Per instance |
 | `bside` | A burrower's side, keyed on the burrower |
 | `lateleft` | 1 while phase 1's late wave leaves a burrower to its side tank, 0 once it doesn't; keyed on the burrower |
-| `dside` | A DPS bot's burrower side, 0 or 1, keyed on the bot: living DPS bots per role by guid, the sides in turn, re-split at each wave |
+| `dside` | A DPS bot's burrower side, 0 or 1, keyed on the bot: living DPS bots per role by guid, the sides in turn, re-split at each wave; heroic phase 3's ranged use it only with no weaker side tank |
 | `grip` | 1 a grip went out this pull, 2 while a side waits on a failed one. Per instance |
 | `spot0`, `spot1` | Each side's tank spot, `x,y,z`: its latched patch, else the open spot. Per instance |
 | `allow` | Traces before 2026-10-29: heroic tank patches the submerge's kites could spend, 0-2. Per instance |
@@ -1838,7 +1856,7 @@ personal burst is unrestricted.
 | `relay` | A relay link DK: `wait` (posted), `cast` (gripped), `miss` (its grip pulled nothing), `drop` (relay dropped), `none` (no grip duty) |
 | `sidetank` | `hold`, `pickup`, `ready`, `gather` (heroic phase 2, nothing to hold), `far` (a taunt waits for reach) |
 | `backup` | A side tank's hold walk: `back` (backing up), `fore`, `none` (no burrower on it within 8 yd), `frost` (one on it off Permafrost) |
-| `saoe` | A side tank's area threat: the spell, else `cap` (it would hit him over the cap), `other` (the other side's burrowers), `none` |
+| `saoe` | A side tank's area threat: the spell, else `cap` (it would hit him over the cap), `other` (the other side's burrowers), `queued` (Cleave waits for the next swing), `none` |
 | `leave` | `walk` while a non-tank steps out of Permafrost, `none` |
 | `mstand` | `walk` while a melee bot walks to its burrower stand, `wait` (the way crosses the spike's track), `none` |
 | `kitestage` | Heroic kiter: `run`, `boost:<spell>` (Nitro Boosts as 55004), `immune`, `patch`, `none` |
@@ -1876,7 +1894,7 @@ personal burst is unrestricted.
 | `coldheal` | Heroic phase 3 healer bot's carrier at risk, its own guid when itself, 0 when none |
 | `mastery` | Heroic phase 3 paladin bot: `cast`, `hold N` (a fresh round, N carriers under the tick), `none` |
 | `focus0`, `focus1` | Each side's focus burrower, 0 when none; kept current under a skull. Per instance. Traces before 2026-10-27 carry one raid-wide `focus` and `focusdue` |
-| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
+| `dps` | A DPS bot's pick: `skull`, `loose`, `push` (him, the push latched), `berserk` (him, heroic phase 3 melee behind the Berserk), `left` (heroic phase 3 melee on its side's phase 1 burrower that the pace or no usable focus would put on him), `side` (heroic phase 2 side melee on its focus), `burrower`, `weak` and `strong` (heroic phase 3 ranged: the weaker side tank's focus, else the other's), `boss`, `capped` (him, the bot capped on its focus; a ranged one on the other side's too), `scarab`, `none` (a sphere shooter and a gathered melee bot too) |
 | `push` | Written once per phase 1 by the bot whose read latched it: `on:<s needed>:<s left>`; then `drag:<s needed>:<s left>` once heroic's submerge drag leaves though it holds |
 | `kitespent` | Heroic: kite patches the spike took this submerge, written by the bot whose read saw one go |
 | `scarabkite` | A bot a scarab within 15 yd is on, only then: `walk`, `hold` (Determination), `stand` (gathered, within 10 yd of R), `gather` (gathered, farther), `none` |
@@ -2212,6 +2230,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   Weakness stacks), `unfrosted` (settled, off Permafrost) or `due`, and that share up
   to the wave's first tank death; per side the hold itself, from the first of the wave's burrowers in
   its tank's reach to the focus first taking one; the tank deaths to the next landing, main or side.
+- `--p3sides`: heroic, per phase 3 wave up to its last death, else the next landing: the ranged bots' seconds
+  per `dps` value; per side its tank, its burrowers' deaths after the landing (by their `bside` 10 s in, or
+  at an earlier tank death), the melee and ranged samples on them, the burrower damage on the tank and its
+  death.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd

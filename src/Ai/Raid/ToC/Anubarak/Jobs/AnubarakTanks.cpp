@@ -319,6 +319,19 @@ std::vector<ObjectGuid> RankSideTanks(Player* bot, Group* group, ObjectGuid cons
     return SortedTanks(ranked);
 }
 
+int8 AnubarakWeakerSide(Player* bot, AnubarakState const& state)
+{
+    Player* const tanks[2] = {UsableSideTank(bot, state, 0), UsableSideTank(bot, state, 1)};
+    if (!tanks[0] || !tanks[1])
+        return -1;
+
+    uint8 const ranks[2] = {SideTankClassRank(tanks[0]), SideTankClassRank(tanks[1])};
+    if (ranks[0] == ranks[1])
+        return -1;
+
+    return ranks[0] > ranks[1] ? 0 : 1;
+}
+
 int8 HumanOnOtherSpot(Player* bot, ObjectGuid const sides[2], Position const spots[2])
 {
     Player* tanks[2];
