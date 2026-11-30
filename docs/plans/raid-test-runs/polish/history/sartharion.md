@@ -831,3 +831,61 @@ Tenebron) and fewer dead in the realm, so 21-22k: Shadron 4:33, kill ~9:00, past
 **Next window should show** (30 pulls): late entries at Shadron's second and Vesperon's first in under 10 pulls (w98 57 of 75); melee out of
 reach under 28% (37%); Tenebron dead by 1:45 (2:02), no second hatch; died shifted under 1 a pull (1.9), retreats 2 or more; Flame Breaths under both auras killing him under 10% of
 pulls (29%); first death after 3:10. Watch: threat on Tenebron at 0:36-0:50 (`--drakes`), whelps living longer, the off-tank.
+
+## Round 13 (window 100, build 6b58fc1e0, 10n, judges r12; builds Q11 and Q12)
+
+Read: window 100 jobs 2 and 4 (73 pulls, all traces), window 98's 75 for the baseline; the reader, scratch scans.
+
+**r12 verdict: the raid lives 13 s longer and fewer die shifted; the two fixes meant to add damage did nothing.** w98 in brackets:
+
+| | pulls | first death | end | died shifted | Tenebron dead | melee out of reach | pulls with a late entry at Shadron's 2nd / Vesperon's 1st |
+|---|---|---|---|---|---|---|---|
+| A | 24 | 3:05 (2:55) | 4:12 (3:31) | 0.5 (2.1) | 1:53 (2:04) | 39% (42) | 19 of 24 (19 of 25) |
+| B | 26 | 3:03 (2:53) | 3:45 (3:15) | 0.5 (1.4) | 1:55 (2:00) | 36% (34) | 19 of 26 (20 of 24) |
+| C | 23 | 3:11 (2:57) | 3:48 (3:32) | 1.0 (2.3) | 1:54 (2:03) | 37% (35) | 16 of 23 (18 of 26) |
+
+- **Met:** died shifted under 1 (1.9), retreats 5.3 a pull (6.8 / 4.4 / 4.6), damage dealers lost first in the realm 8 of 73 (15 of 75).
+- **Half:** Tenebron at 1:12 32% (53%), at Shadron's first acolyte 9% (25%), dead 1:54 (2:03), not 1:45; every pull still hatched.
+  Flame Breaths under both auras: 15 of 42 killed him, 21% of pulls (22 of 43, 29%), not 10%. First death 3:08 (2:55), not 3:10.
+- **Missed:** late entries (54 of 73 pulls, 57 of 75; the share met by a fissure fell from 1.3 a pull to 0.7, the rest wait out the
+  2:25 wave or walk 28 yd from the east spot). Melee out of reach (37%, 37%): the landing walk is gone (15.5 to 0.3 s a pull), and
+  the same seconds went into running after the drakes the off-tank drags.
+- **Costs.** (1) The first trip: the off-tank or a healer dead at 1:33-1:46 in 13 of 73 (4 of 75). Whelps live 42 s (28) since
+  Heroism and potions are gone when they hatch, and Shadron's first acolyte 16 s (13). With Tenebron dead at the acolyte 0 of 10, alive 13 of 63. (2) The first Torment wave met a
+  button in 50 of 63 (65 of 65), since none is held under 25%; the main tank died in it in 2 (2). Both come from choices the
+  user is being asked about, so neither is backed out: burst on Tenebron took 16 points more off him, and the kept button saved nobody.
+
+**Where the damage goes.** Out of reach 103 melee-seconds a pull, 5.5k a second each: 53 while the off-tank walks a drake (landings 72 yd,
+out of a wave and back 116), 31 to and from the portal, 20 standing still in a wave's gap. `615_43` 0:45-0:54: Tenebron stays on his spot under a
+left wave, the corridor dodge sends melee from (3254, 563) to Y 551, 13 yd off him, and they stand there 7 s though (3255, 559) is as clear:
+`reach melee` is held while a wave lives, and `drake rear` fires only for a bot not behind him. `615_39` 0:48-0:53 the same at the right wave's spot, 12 yd along one gap.
+
+**Built, all only in a raid with one off-tank** (25n unchanged):
+
+1. **Q11**: Vesperon's acolyte counts 10% lower, so it goes first when both are fresh and stays so. It will seldom matter: of 68 overlaps in 73
+   pulls 5 were fresh, the rest met a Shadron's already worked on, which r12's nearest-death rule finishes.
+2. **Q12**: `PlatformDealer`, struck with the squad: the lowest-guid mage bot. All three designs bring one (arcane), so no composition is without;
+   a raid with none keeps out its lowest-guid other caster bot, one with no caster nobody. His death picks no other. While an acolyte is up he
+   kills adds within 30 yd, blazes before whelps and the lowest health first, then the drake; between trips he is on the drake. He
+   does 2.7k a second in the realm against 6.5k outside, the biggest loss of the five.
+3. **Melee's stand under a wave** (bug, `MeleeWaveStand`): in reach of their drake on ground the wave misses, outside the breaths and fissures.
+   Review: never ahead of its flank, where a parry hastens the drake on the off-tank; in w100 only such a point was clear
+   16% of melee's wave seconds on a drake.
+
+Reader: `--platform` (both acolytes up, which of two fresh ones died first, what the dealer kept out hit), `--pace` (Tenebron at the first acolyte, melee out of reach under
+a wave), tests. Shared code: none.
+
+**Q13 (plan): how does a 10-man get Tenebron dead before the first realm trip?** Today the lone off-tank leaves Tenebron's spot at 1:07 and drags him, at about
+40%, 45 yd west to meet Shadron: for 12 s he loses 16k a second instead of 38k, 15% of his health, and he is at 9% when the acolyte
+comes; the squad then leaves him, Shadron and six whelps on the off-tank for 20 s (failure 2). (a) Shadron is held where Tenebron and Vesperon are, the east rim (3266, 556), taunted as
+he comes into range, so nothing is dragged west at 1:07 and east at 2:05, and melee stand outside Flame Breath; and the squad enters the first portal only once a Tenebron at
+15% or less is dead (4-7 s, one more breath under Gift). Costs: Shadron is on a healer or caster for 2-4 s, and the walk to the portal is 28 yd, not 16.
+(b) Only the second: no new spot. (c) As now. Recommended: (a); it holds whatever Q10's answer becomes.
+
+**Can (b) kill?** No, not with r12, Q11, Q12 and the wave stand: see State. (b) needs 28k a second on the drakes with the squad out, without
+Heroism; the raid does 20k, r13 brings about 1.5k and longer trips. The same model with Shadron's portal ignored kills at 7:32 with 21.5k, 6:20 with 25k.
+
+**Next window should show** (30 pulls): melee out of reach under a wave below 40% (56%), in all below 32% (37%); Tenebron dead at the first acolyte in a third
+of the pulls (10 of 73); off-tank or healer dead at 1:30-1:50 under 8% (18%); `kept out` with no entry, adds over half of his time with an acolyte up;
+an add on a healer under 12% of the time (16%); the drakes lose 24k with the squad out (22.6k). No kill expected. Watch: trips longer
+than 24 s, melee killed by Shadow Breath or Flame Breath under a wave, the mage's deaths.
