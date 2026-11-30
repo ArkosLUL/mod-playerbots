@@ -3582,6 +3582,8 @@ class PairHole(unittest.TestCase):
                     {"t": 1, "e": "unit", "g": wave, "en": al.NPC_COLLAPSING_STAR, "n": "Collapsing Star"},
                     {"t": 1, "e": "unit", "g": hole, "en": al.NPC_BLACK_HOLE, "n": "Black Hole"},
                     note(31000, PH_SOAK, "algalon.starwindow", "leftover"),
+                    note(30500, PH_SOAK, "algalon.focusstar", leftover), note(30800, PH_SOAK, "algalon.focusstar", wave),
+                    note(31000, PH_SOAK, "algalon.focusstar", leftover),
                     death(35000, PH_HOLD, ALGALON, 9000, (0, 0)), death(38000, PH_SWAP, ALGALON, 9000, (0, 0))]
         for when in range(0, PH_END, 500):
             snap = ph_snap(when)
@@ -3602,7 +3604,7 @@ class PairHole(unittest.TestCase):
             text = render(trace, "pairhole")
             self.assertIn("    the next wave rose 10.0 s before the cast; up from before the last cast: 705 at 50%,"
                           " died 0:32.500 (leftover, 7.5 s before the cast), 0 under the line, 0 dead, 1 more within"
-                          " 5 s, waited leftover 1.5 s, pair 1.0 s", text)
+                          " 5 s, opened 2 times, waited leftover 1.5 s, pair 1.0 s", text)
 
 
 CO_HOLD, CO_HANDLER, CO_CHASED, CO_RUNNER, CO_SOAK, CO_EDGE, CO_LATE = 8701, 8702, 8703, 8704, 8705, 8706, 8707
@@ -3762,6 +3764,69 @@ class MissedStrips(unittest.TestCase):
                       " Protection from Pal), 3,200 Black Hole DoT after it, died", lines)
         self.assertIn("Big Bang 1 @ 18.0s: Bare stayed phased 3.5 s past the strip (never landed, no cover seen),"
                       " 1,400 Black Hole DoT after it", lines)
+
+
+BK_TANK, BK_RET, BK_SPENT, BK_HOLY, BK_MAGE = range(8801, 8806)
+BK_CAST = al.ENRAGE_MS + 1500
+BK_END = al.ENRAGE_MS + 40000
+
+
+def bk_boss_hp(when: int) -> float:
+    return max(3.0, 100.0 - when * 92.0 / al.ENRAGE_MS) if when < BK_END - 500 else 100.0
+
+
+def bk_snap(when: int) -> dict:
+    up = when < al.ENRAGE_MS + 14000
+    return {"t": when, "e": "snap", "hz": [], "u": [
+        row(BK_TANK, (0, 0), 100.0 if up else 0.0, ALGALON), row(BK_RET, (2, 3), 100.0, ALGALON),
+        row(BK_SPENT, (3, 3), 100.0, ALGALON), row(BK_HOLY, (0, 14), 100.0, 0),
+        row(BK_MAGE, (0, 25), 100.0 if up else 0.0, ALGALON), row(ALGALON, (0, 8), bk_boss_hp(when), BK_TANK)]}
+
+
+def berserk_pull(end: int = BK_END) -> list[dict]:
+    return [
+        {"e": "hdr", "v": 13, "ts": 1789500000000, "map": 603, "inst": 4, "diff": 1, "boss": "algalon-the-observer",
+         "roster": [{"g": BK_TANK, "n": "Tank", "r": "tank", "c": "warrior", "h": 0},
+                    {"g": BK_RET, "n": "Ret", "r": "melee", "c": "paladin", "h": 0},
+                    {"g": BK_SPENT, "n": "Spent", "r": "melee", "c": "paladin", "h": 0},
+                    {"g": BK_HOLY, "n": "Holy", "r": "heal", "c": "paladin", "h": 0},
+                    {"g": BK_MAGE, "n": "Frost", "r": "ranged", "c": "mage", "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "algalon-the-observer", "src": "engage"},
+        {"t": 1, "e": "unit", "g": ALGALON, "en": al.NPC_ALGALON, "n": "Algalon the Observer", "b": 1},
+        {"t": 1, "e": "spell", "sp": 355, "n": "Taunt"},
+        note(0, BK_MAGE, "algalon.phase", 2),
+        cast(BK_CAST, ALGALON, al.SPELL_BIG_BANG[1], 0, al.BIG_BANG_CAST_MS),
+        cast(al.ENRAGE_MS + 12000, BK_TANK, 355, ALGALON),
+        cast(200000, BK_SPENT, al.SPELL_DIVINE_SHIELD, BK_SPENT),
+        {"t": al.ENRAGE_MS - 60000, "e": "aura", "d": BK_HOLY, "s": BK_HOLY, "sp": al.SPELL_FORBEARANCE, "r": 0,
+         "st": 1, "dur": 120000, "p": 0},
+        *(bk_snap(when) for when in range(0, end, 500)),
+        {"t": end, "e": "end", "out": "wipe"},
+    ]
+
+
+class Berserk(unittest.TestCase):
+    def test_his_health_the_dealers_up_what_was_short_and_the_paladins_who_could_shield(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(berserk_pull(), key=lambda rec: rec.get("t", -1)))
+            found = al.berserk_row(trace)
+            self.assertEqual([(mark["label"], round(mark["hp"], 1), mark["dealers"]) for mark in found["marks"]],
+                             [("Berserk", 8.0, 3), ("Big Bang cast", 7.6, 3), ("on the raid again", 4.8, 3)])
+            self.assertEqual(found["lowest"][0], 3.0)
+            self.assertEqual(found["shields"], [BK_RET])
+            self.assertEqual(found["taunts"], [(al.ENRAGE_MS + 12000, BK_TANK)])
+            text = render(trace, "berserk")
+            self.assertIn("6:12.500 on the raid again: boss 4.8%, 3 damage dealers up", text)
+            self.assertIn("lowest 3.00% at 6:20.000, 1.00% short of the 2% he yields at, 3.9 s at the raid's pace in"
+                          " the 20 s before (0.26 %/s)", text)
+            self.assertIn("Divine Shield ready and no Forbearance then: Ret (melee)", text)
+            self.assertIn("taunts on him from Berserk: 6:12.000 Tank", text)
+
+    def test_a_pull_over_before_berserk_says_so(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, sorted(berserk_pull(300000), key=lambda rec: rec.get("t", -1)))
+            self.assertIsNone(al.berserk_row(trace))
+            self.assertIn("due 6:00.000, the pull ended 5:00.000", render(trace, "berserk"))
 
 
 class EveryView(unittest.TestCase):

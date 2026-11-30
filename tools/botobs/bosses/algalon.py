@@ -145,6 +145,11 @@ KITE_BLOCKED_MS = 5000
 STUCK_MIN_MS = 25000
 STAR_GAP_MS = 8000
 ENRAGE_MS = 360000
+BERSERK_PACE_MS = 20000
+BERSERK_BANG_MS = 10000
+# he yields at this health
+YIELD_HP = 2.0
+DIVINE_SHIELD_COOLDOWN_MS = 300000
 PHASE_AURA_MS = 10000
 LOOP_MS = 10500
 P2_HP = 20.0
@@ -226,6 +231,7 @@ PAIR_REACH_YD = _radius_or("ULDUAR_ALGALON_TANK_SHELTER_REACH", 35.0)
 PAIR_WAITS_SHOWN = 5
 LEFTOVER_BIG_BANG = int(_radius_or("ULDUAR_ALGALON_STAR_LEFTOVER_BIG_BANG", 2.0))
 LEFTOVER_AFTER_MS = 5000
+BIG_BANG_STILL_MS = 3000
 NEARHOLE_YD = _radius_or("ULDUAR_ALGALON_FAR_HOLE_YARDS", 35.0)
 NEARHOLE_LEAD_MS = 15000
 PINNED_PHASE_LEAD_MS = 4000
@@ -325,6 +331,8 @@ CLASS_BUTTONS = {2: ("divine protection", "divine shield"), 4: ("cloak of shadow
                  11: ("barkskin",)}
 CLASS_IDS = {"paladin": 2, "rogue": 4, "death knight": 6, "deathknight": 6, "mage": 8, "warlock": 9, "druid": 11}
 SPELL_FORBEARANCE = 25771
+SPELL_DIVINE_SHIELD = 642
+PALADIN_CLASS = (2, "paladin")
 FORBEARANCE_BUTTONS = frozenset(("divine protection", "divine shield"))
 # the "algalon explosion button hold" list (older traces: "algalon phased button hold", phased only). The immunities
 # have a hold of their own, Dispersion none
@@ -4186,6 +4194,7 @@ def window_time(windows: list[tuple[str, int, int]], low: int, high: int) -> col
 
 def leftover_rows(trace: Trace, since: int, start: int, windows, deaths: dict) -> tuple[int | None, list[dict]]:
     samples = samples_of(trace)
+    focus = latch_spans(trace, "algalon.focusstar", pull_end(trace))
     seen = {star: found for star in guids_of_entry(trace, NPC_COLLAPSING_STAR) if (found := samples.seen(star))}
     rise = min((first for first, _ in seen.values() if since < first < start), default=None)
     if rise is None:
@@ -4198,7 +4207,8 @@ def leftover_rows(trace: Trace, since: int, start: int, windows, deaths: dict) -
         death = deaths.get(star)
         stop = min(death["t"], start) if death else start
         after = sum(1 for at in others if death and death["t"] < at <= death["t"] + LEFTOVER_AFTER_MS)
-        out.append({"star": star, "hp": samples.row(star, rise)[5], "death": death, "after": after,
+        opened = sum(1 for value, begin, _ in focus if as_guid(value) == star and rise <= begin < stop)
+        out.append({"star": star, "hp": samples.row(star, rise)[5], "death": death, "after": after, "opened": opened,
                     "waits": window_time(windows, rise, stop)})
     return rise, out
 
@@ -4254,6 +4264,8 @@ def leftover_label(start: int, star: dict) -> str:
                  f" {star['after']} more within {LEFTOVER_AFTER_MS // 1000} s")
     else:
         text += ", never died"
+    if star["opened"] > 1:
+        text += f", opened {star['opened']} times"
     if star["waits"]:
         text += ", waited " + ", ".join(f"{window} {ms / 1000:.1f} s" for window, ms
                                         in star["waits"].most_common(PAIR_WAITS_SHOWN))
@@ -6870,6 +6882,76 @@ def show_darkmatter(trace: Trace) -> None:
               f" {row['on_handler']:,} on the handler, {row['elsewhere']:,} elsewhere, {killed}")
 
 
+# -------------------------------------------------------------------------------------------- berserk
+
+def shield_ready(trace: Trace, guid: int, when: int) -> bool:
+    forbearance = cached(trace, "_algalon_forbearance", lambda trace: aura_spans(trace, (SPELL_FORBEARANCE,)))
+    if wearing_at(forbearance, guid, when):
+        return False
+    return not any(rec.get("s") == guid and rec.get("sp") == SPELL_DIVINE_SHIELD
+                   and when - DIVINE_SHIELD_COOLDOWN_MS < rec["t"] <= when for rec in trace.of("cast"))
+
+
+def berserk_row(trace: Trace) -> dict | None:
+    p1 = phase_start(trace, "P1")
+    boss = boss_guid(trace)
+    end = pull_end(trace)
+    if p1 is None or boss is None or end < p1 + ENRAGE_MS:
+        return None
+    samples = samples_of(trace)
+    roster = roster_guids(trace)
+    start = p1 + ENRAGE_MS
+    bang = next((cast for cast in big_bang_casts(trace) if start <= cast["start"] <= start + BERSERK_BANG_MS), None)
+    back = bang["end"] + BIG_BANG_STILL_MS if bang else start
+    paced = samples.row(boss, start - BERSERK_PACE_MS)
+    health = samples.row(boss, start)
+    if paced is None or health is None:
+        return None
+
+    def mark(label: str, when: int) -> dict:
+        row = samples.row(boss, when)
+        return {"label": label, "t": when, "hp": row[5],
+                "dealers": sum(alive(samples.row(guid, when)) for guid in roster
+                               if trace.role(guid) in ("melee", "ranged"))}
+
+    marks = [mark("Berserk", start)]
+    if bang and bang["start"] < end:
+        marks.append(mark("Big Bang cast", bang["start"]))
+    if bang and back < end:
+        marks.append(mark("on the raid again", back))
+    lowest = min(((row[5], when) for when, row in samples.timed(boss, start, end) if alive(row)),
+                 default=(health[5], start))
+    return {"marks": marks, "lowest": lowest, "pace": (paced[5] - health[5]) / (BERSERK_PACE_MS / 1000),
+            "shields": [guid for guid in sorted(roster, key=trace.name)
+                        if class_of(trace, guid) in PALADIN_CLASS and alive(samples.row(guid, min(back, end)))
+                        and shield_ready(trace, guid, min(back, end))],
+            "taunts": [(when, guid) for when, guid in taunts(trace) if start <= when <= end]}
+
+
+def show_berserk(trace: Trace) -> None:
+    print("BERSERK")
+    p1 = phase_start(trace, "P1")
+    if p1 is None or boss_guid(trace) is None:
+        print("  phase 1 was never seen")
+        return
+    row = berserk_row(trace)
+    if row is None:
+        print(f"  due {clock(p1 + ENRAGE_MS)}, the pull ended {clock(pull_end(trace))}")
+        return
+    for mark in row["marks"]:
+        print(f"  {clock(mark['t'])} {mark['label']}: boss {mark['hp']:.1f}%, {mark['dealers']} damage dealers up")
+    health, when = row["lowest"]
+    short = max(0.0, health - YIELD_HP)
+    text = f"  lowest {health:.2f}% at {clock(when)}, {short:.2f}% short of the {YIELD_HP:.0f}% he yields at"
+    if row["pace"] > 0:
+        text += f", {short / row['pace']:.1f} s at the raid's pace in the 20 s before ({row['pace']:.2f} %/s)"
+    print(text)
+    print("  paladins up with Divine Shield ready and no Forbearance then: "
+          + (", ".join(who(trace, guid) for guid in row["shields"]) or "none"))
+    print("  taunts on him from Berserk: "
+          + (", ".join(f"{clock(when)} {trace.name(guid)}" for when, guid in row["taunts"][:TIMELINE_SHOWN]) or "none"))
+
+
 # -------------------------------------------------------------------------------------------- verdict
 
 def expected_probes(trace: Trace) -> dict[str, str]:
@@ -7211,6 +7293,9 @@ SECTIONS = (
     ("melee", "each melee bot's seconds on him in his reach, held off by a hole across its way in, or out"
               " otherwise (by cause: Cosmic Smash or the spot held), per phase, and on the melee spot", show_melee),
     ("darkmatter", "phase 2 Unleashed Dark Matter: loose seconds, handler damage, kills", show_darkmatter),
+    ("berserk", "his health and the damage dealers up at Berserk, the Big Bang cast after it and as he is on the raid"
+                " again, the lowest health after, what was short of the yield, the paladins with Divine Shield ready"
+                " and the taunts", show_berserk),
     ("verdict", "one line per detected failure, in time order", show_verdict),
 )
 SUMMARY = ("phases",)
