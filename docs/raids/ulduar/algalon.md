@@ -567,21 +567,21 @@ kills the soaker through Dispersion, then, after a swing at the victim he had at
 (`AlgalonBerserk.cpp`). `ShouldBeSuppressed` exempts whoever is taunting, so he swings at an immune paladin for as long
 as its taunt lasts: 3, 1.95, 1.27, 0.82 s, then none, as diminishing returns reset 15 s after the last one ends. So the
 swap tanks' taunts are held from 18 s before (`algalon.tankrole` `held`, and no human tank is called to taunt) while a
-bot paladin can hold.
+paladin, a human too, can hold.
 
 - **Turn** (`algalon.berserkhold`): a bot paladin not taunting him, unphased, its shield up or castable, with Hand of
   Reckoning for him or Righteous Defense for his victim in reach; first one Phase Punch will miss, then one
   shielded, his victim, Hand of Reckoning, the nearest. It shields 2.25 s before he is free (the hit unphases it 1 s
   after, a global is 1.5 s), stands by for the last 1.5 s, the tick breaking its casts, and taunts 0.25 s before,
-  [without `CanCastSpell`](../../engine/pitfalls.md#a-moving-bot-cannot-cast). No shield goes up while he is immune to
-  taunts.
+  [without `CanCastSpell`](../../engine/pitfalls.md#a-bot-mid-cast-cannot-be-moved-at-all). No shield goes up while he
+  is immune to taunts.
 - **Phase Punch pierces Divine Shield** (`NO_IMMUNITIES`, 52-96 k under Berserk) 15.5 s after the last one, 2.9-3.5 s
   after he moves: the first taunt ends before it. Out of his melee reach it is spent on nobody, so a paladin he would
   have reached waits from 0.75 s before to 0.3 s after it, one he is still running to doesn't.
 - **Kept for it:** Divine Shield all fight (a `Block`, and no explosion button); Avenging Wrath from 30 s before (its
   marker bars the shield 30 s); from Berserk on what puts up Forbearance, Divine Protection and a self Lay on Hands, as
-  a tank cutter too. Of the paladins of 37 pulls (windows 91-92), 12 pressed Avenging Wrath and 8 one of the other two
-  in those times.
+  a tank cutter or explosion button too. Of the paladins of 37 pulls (windows 91-92), 12 pressed Avenging Wrath and 8
+  one of the other two in those times.
 - **A human paladin** is never pressed; with no bot's turn to come he is called once (`algalon.call` `berserk`).
 
 ## Cosmic Smash

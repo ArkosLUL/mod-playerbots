@@ -243,8 +243,8 @@ void TrackBerserk(Group* group, Creature* boss, AlgalonEncounterState& state, ui
                 state.lastPunchMs = landed;
         }
 
-        held = held || (IsBot(member) && untilStart <= ULDUAR_ALGALON_TAUNTS_HELD_MS &&
-                        HoldsWithin(member, std::max(0, untilStart)));
+        held = held ||
+               (untilStart <= ULDUAR_ALGALON_TAUNTS_HELD_MS && HoldsWithin(member, std::max(0, untilStart)));
     }
 
     state.tauntsHeld = held;

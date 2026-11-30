@@ -152,7 +152,6 @@ BERSERK_BANG_MS = 10000
 YIELD_HP = 2.0
 DIVINE_SHIELD_COOLDOWN_MS = 300000
 FORBEARANCE_MS = 120000
-# what locks a paladin's Divine Shield; the ids only cover a trace that names no spells
 SHIELD_LOCK_IDS = {642: "Divine Shield", 498: "Divine Protection", 48788: "Lay on Hands"}
 SHIELD_LOCK_NAMES = frozenset(SHIELD_LOCK_IDS.values())
 HOLD_TAUNTS = frozenset(("Hand of Reckoning", "Righteous Defense"))

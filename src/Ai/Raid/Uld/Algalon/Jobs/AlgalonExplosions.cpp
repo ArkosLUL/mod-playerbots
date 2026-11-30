@@ -16,6 +16,7 @@
 
 #include "Action.h"
 #include "AiObjectContext.h"
+#include "AlgalonBerserk.h"
 #include "AlgalonHide.h"
 #include "AlgalonStars.h"
 #include "AlgalonUnder.h"
@@ -501,6 +502,9 @@ AlgalonPersonalPick GetAlgalonExplosionPersonal(PlayerbotAI* botAI)
         if (!std::strcmp(button.spell, "dispersion") &&
             (state->disperser.Get() == bot->GetGUID() || untilHit == 0 ||
              SpellCooldownMs(bot, spellId) > untilHit - ULDUAR_ALGALON_SOAK_DISPERSION_MS))
+            continue;
+
+        if (!std::strcmp(button.spell, "divine protection") && AlgalonKeepsFromForbearance(bot))
             continue;
 
         if (left < health)
