@@ -2593,3 +2593,73 @@ side 1's second death; side 1's two dead a median +20-25 and +30-35 s (27-40 and
 the third in 50% or less (59); the first dead tank side 1's in under half (35 of 55), **the paladin's share no more than
 20% (9)**; side tank holding 3+ no oftener. B's warrior: 28+ global cooldowns a contact minute (17), Shield Slam 7+,
 3k/s dealt, Cleave under 60 (196). r33's marks (`history`). Mana as here.
+
+## Round 35 (build 59d5574f9, window 93, changed)
+
+**Data.** The four reports of windows 92 (71 pulls, r33) and 93 (62, r33 and r34), window 91's 61 (r32) as the
+baseline. Over all 194: `race_rows`, `p3_side_rows`, `p3_wave_rows`, `strike_stops`, tank deaths with their last 10 s,
+burrowers on each tank per snapshot, swarm damage by victim, heals by spell and target, healers' casts, mana drops and
+state per sample, burrower health curves per side, ranged damage per spell.
+
+**Deaths (window 93, 62 pulls).** Burrower melee 1,379, his melee 220, Penetrating Cold 166, Leeching Swarm 61, Shadow
+Strike 26, Freezing Slash 22, Impale 19, Mandibles 18.
+
+**Stop rules.** Not polished. Failure 1 stuck under Q9, Q19 keeps the loop; the prompt set the verdicts.
+
+**Kills by build (Fisher).** 91 > 92 (r33 in): 13/61, 10/71, p 0.36 (A 5/20, 6/23; C 7/21, 4/25). 92 > 93 (r34 in): 4/62,
+p 0.17. 91+92 > 93: 23/132, 4/62, p 0.046; A and C 22/89, 4/42, p 0.059; B 1/43, 0/20. First tank death, log rank: 91 v
+92 p 0.75, 91+92 v 93 p 0.105.
+
+**r33 (late stops by reach): works, kept.** Landed 4 and 8 s strikes 0.41 > 0.13 > 0.03 a pull (0.2 hoped), all landed
+0.74 > 0.46 > 0.48, killed 0.64 > 0.41 > 0.42; 4 s casts landed or run out 2.0 > 0.4 > 0.3%. Not behind the fall: it
+saves deaths, and the first tank dies no earlier (+112 > +116 s).
+
+**r34's Cleave: works, kept; B doesn't gain.** B's warrior in phase 3, a minute: Cleave 176 > 29, Shield Slam 1.6 > 5.5,
+Revenge 1.0 > 3.8, global cooldowns about 17 > 25 (28 hoped), dealt 2.0 and 2.2 > 2.4k/s (3 hoped). Its first death
++112, +99 > +108 s, kills 1/43 > 0/20. It can't touch A and C, where the kills fell.
+
+**r34's focus (Q21 a): does what it says, costs more than it gives.** Waves no tank died in, window 92 > 93:
+
+- Side 1: its two dead 31 and 39 > 27 and 34 s after the landing (20-25, 30-35 hoped); burrowers 3.6 > 2.8k/s on its
+  tank, two on it 58 > 49% of its time.
+- Side 0, the paladin: 33 and 42 > 43 and 49 s (37, 45 hoped), the second alive at the next landing in 49 > 79%;
+  burrowers 3.1 > 4.2k/s on him (A 3.3 > 4.9), two on him 55 > 70%. Both tanks together 6.7 > 7.0k/s.
+- First dead the paladin 11 of 118 > 13 of 61 (p 0.036; the cap was 20%), side 1 40 of 67 > 38 of 61 (under half hoped).
+  With three tanks alive the second wave kills one in 43 > 43% (35 hoped), the third in 65 > 86% (50 hoped; 91+92 v 93
+  32/51, 20/23, p 0.053). 3+ on a side tank no oftener (2-3%).
+- Why: a held pair swings 4 times as much as one, so what counts is each side's seconds with two up. One side after the
+  other: T and 3T (T: one burrower's death under all ranged); the split: 2T and 2T; one of each in turn: T and 2T.
+
+So: r33 and the Cleave fix cleared; the focus moved the damage to the paladin and fits the third wave's losses; the
+fall in kills alone is within chance.
+
+**Q22 to the user.** I recommend (c). Where should Anub'arak's ranged DPS shoot in heroic phase 3? Since your Q21 (a) they
+kill both burrowers of the weaker side tank (death knight, or B's warrior) before they shoot the paladin's two. The
+weaker tank is safer: burrowers hit it for 2.8k a second, 3.6k before. But the paladin's two live about 10 s longer, and
+he takes 4.2k a second, 3.1k before. He was the first tank to die in 13 of 61 pulls (11 of 118 before), and phase 3's
+third wave killed a tank in 20 of the 23 pulls that reached it with all three tanks alive (32 of 51 before). Kills went
+from 23 of 132 to 4 of 62; that alone can still be luck. Two burrowers side by side swing twice as fast, so a pair hits
+four times as hard as one, and killing one of each pair early matters most.
+
+- (a) Keep it. (b) Back to the split: half the ranged on each side.
+- (c) All ranged shoot the side whose tank holds more burrowers, the weaker tank's when equal: one of the weaker tank's,
+  one of the paladin's, the weaker tank's last, the paladin's last. Each tank's pair should break as early as under (a)
+  for the weaker tank and as under (b) for the paladin.
+
+**Failure picked: 2, the healers' mana.** Healers bring 62% to phase 3 in every composition. `--healmana` (new), windows
+91-93: before phase 3 they spend 35-60% of their mana a minute, half of it on members who need no heal (a tank at 90%+,
+a Cold carrier at 70%+, anyone else at 85%+): paladin 21-26, priest 29-37, shaman 20-28, druid 26-34% a minute. 58-69% of
+all healing is overheal (P1 12.3k/s healed, 27.4 over). Rejuvenation and Wild Growth blankets, shields and HoTs on
+healthy members, Chain Heal and Holy Light at 85%+ from the class "almost full" lines (92% here), five healers on one
+carrier. The class `save mana` rule (`ConserveManaStrategy.cpp:57`) starts at 60% mana, so that is where they stop.
+
+**Change (Anub'arak files only).** `AnubarakManaHoldMultiplier` (`anubarak mana hold`): heroic, before `Swarm`, a healer
+bot's class heal on such a member is zeroed, the marked kiter never; on a tank or carrier HoTs, shields and Prayer of
+Mending still go. `GetAnubarakPenetratingColdHealTarget`: in heroic the direct heal from 70% (90, as a marked carrier
+still), skipping one another healer's cast is heading for; the cover as before. Reader: `--healmana`, `--p3sides` `2+ on
+it`. No shared code.
+
+**Next window should show (30 pulls).** `--healmana`: mana at the last phase 1's end 80%+ (62), overheal under 55% (58-69),
+on the full paladin and shaman under 10, druid under 12, priest under 25% a minute. `--race`: 80%+ at phase 3's start (62),
+50%+ at +60 s (35), 30%+ at +120 (17), heals on tanks with overheal 38k/s+ at +80-120 s (32). No more deaths before phase
+3: 1.1-2.7 a pull, Cold and Impale not up. The first tank death +130 s+ (+109); kills by composition. Unmoved: strikes.
