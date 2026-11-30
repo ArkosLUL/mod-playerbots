@@ -174,7 +174,7 @@ on map 615, trash and pre-pull included.
 | Drake | Entry N/H | Called at | Held at |
 |---|---|---|---|
 | Tenebron | 30452 / 31534 | 20 s | `(3266.0, 561.0)` |
-| Shadron | 30451 / 31520 | 60 s | `(3228.9385, 534.65955)` |
+| Shadron | 30451 / 31520 | 60 s | `(3228.9385, 534.65955)`, with one off-tank `(3266.0, 556.0)` |
 | Vesperon | 30449 / 31535 | 120 s | `(3266.0, 556.0)` |
 
 **Each drake is held on its own measured spot** — no shared pile. Assignment walks
@@ -479,10 +479,11 @@ attacks only the newest drake, so the tick one is in range is the tick he sets o
 him 35.5 yd, and by the time the old drake peels it is outside the 30 yd taunt. The taunt is his class
 taunt, skipped once the drake's taunt diminishing return reaches level 3.
 
-**In a raid without a second off-tank his taunt also takes adds off healers**
-(`OffTankAddTauntTarget`): a Lava Blaze or whelp on one within 30 yd, while every landed drake is on
-him and none is inbound (its 9 s flight is the taunt's cooldown). His class node cannot: the hold swaps
-him back to the drake before it casts, 1.6 taunts on an add per 10-man pull, one on a healer 40 of 121 s.
+**In a raid without a second off-tank his taunt also takes adds off healers**, then off [the damage
+dealer kept out of the realm](#a-raid-with-one-off-tank-10) (`OffTankAddTauntTarget`): a Lava Blaze or
+whelp on one in taunt range, while every landed drake is on him and none is inbound (its 9 s flight is
+the taunt's cooldown). His class node cannot: the hold swaps him back to the drake before it casts, 1.6
+taunts on an add per 10-man pull, one on a healer 40 of 121 s.
 
 **A taunt on a drake already on him, or immune to taunts, is zeroed** (`DrakeTauntWasted`). His class
 node fires for a Lava Blaze he lacks aggro on, and the hold swaps his target back to the drake before
@@ -699,6 +700,14 @@ it ([README.md](README.md#code-layout)).
 `LoneOffTankRaid` (no second assist tank at the pull, `sartharion.loneofftank`) gates what follows, so
 25 keeps its own play. The [add taunts](#only-the-main-tank-ever-touches-sartharion) are gated alike.
 
+- **Shadron is held at Vesperon's spot** (user's choice): the off-tank keeps the east rim from Tenebron's
+  landing on, and drags no drake 45 yd down the raid line. He lands 42 yd from it, so for his landing and
+  until he is on the off-tank the anchor is (3259, 551.5), under a right wave (3263.5, 535.5): 34 and 33 yd
+  from his touchdown, inside the 36 yd a taunt reaches (30 and both combat reaches, 1.5 and the drakes'
+  4.5). `InTauntRange` tests that reach here, the 30 yd centre distance with two off-tanks.
+- **The first portal waits for a Tenebron at 15% or less** (user's choice; `UpdateTenebronWait`,
+  `sartharion.tenebronwait`): from Gift until he dies, for 15 s at most, never once a raider is shifted. The
+  damage dealer kept out stays on him too.
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
   163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
@@ -716,6 +725,10 @@ it ([README.md](README.md#code-layout)).
   struck with the squad, the lowest-guid mage bot, else another caster bot but no hunter, else nobody;
   his death picks no other. While an acolyte is up he takes the adds within 30 yd, Lava Blazes before
   whelps and the lowest health first, then the drake: they are a quarter of what kills the off-tank.
+- **Ranged damage dealers hold their area damage near a loose whelp** (`WhelpSplashHeld`, 12 yd, on nobody
+  or no tank) while Tenebron lives or an acolyte is up: three in four of the mage's casts at 1:15-1:55 were
+  Blizzard and Flamestrike, which took all six whelps off the off-tank and the ghouls; it was dead by 2:10 in
+  30 of 76 pulls, and Shadron at 60% instead of 47% at 2:43.
 - **Melee on a drake stay in its reach under a wave** (`MeleeWaveStand`, `sartharion.wavestand`): the
   nearest point round it the wave misses, its rear before its flank, outside Flame Breath, every drake's
   breath and fissures, never ahead of its flank, where it parries and each parry hastens its swing on the
@@ -729,11 +742,20 @@ it ([README.md](README.md#code-layout)).
   walk straight back in. Under 80% there a damage dealer presses `NextMagicDefensive`: the death knight's
   class nodes never pressed Anti-Magic Shell.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
-  included: Flame Breath is 35-40k then, against 30k health. Under 25% none is held.
+  included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
+- **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.7 s of a Flame
+  Breath's cast** (`FlameBreathLanding`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
+  of the time under Gift, 11% under Torment, 56% under both, a buttoned one 1%; a warrior's Last Stand went
+  at the first Gift wave of every pull and was missing at the 3:40 overlap. Breaths land 10.2 s apart, so a
+  12 s button covers two only if it goes up within 1.8 s of the first; pressed as the window opened, 4-5 s
+  ahead, it mostly covered one.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.
 - **Healers hold X 3244 ±3.5**, at most 35 yd off the main tank's left hold; the raid line reaches 42.
-- **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`); a raid without one does not
-  give up a protection paladin's Devotion Aura.
+- **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`), **and a paladin main tank
+  while no other's reaches him** (`MainTankFireAuraDuty`, from 1:00, off the pull's global cooldowns, until
+  Shadron dies): in every right wave, where he resisted nothing, and throughout with no holy paladin. 20.6% of a breath resisted, 13% with only Mark of the
+  Wild; the core lets two paladins' copies of one aura coexist. It beats Devotion Aura's armour and 6%
+  healing: his deaths are single breaths.
 
 ## Nodes
 
@@ -751,6 +773,7 @@ it ([README.md](README.md#code-layout)).
 | `sartharion redirect threat` | `sartharion redirect threat` | `ACTION_RAID + 2` |
 | `sartharion beacon` | `sartharion beacon on main tank` | `ACTION_RAID + 2` |
 | `sartharion demoralize due` | `sartharion demoralize` | `ACTION_RAID + 2` |
+| `sartharion main tank aura` | same name | `ACTION_RAID + 2` |
 | `sartharion resistance aura` | `sartharion raise resistance aura` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
 | `os opener redirect` (raid-wide) | `os opener redirect` | `ACTION_RAID + 0.5` |
@@ -893,11 +916,11 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
-- **At 10 the realm takes the fight**: an acolyte's 272k holds five damage dealers 16-21 s a trip, and
-  from 2:43 Shadron's and Vesperon's alternate. The drakes lose 2.7k a second meanwhile; with the squad
-  out 20k without Heroism, where a kill before the healers' mana runs out (6:00) takes 28k.
-- **At 10 the lone off-tank walks 205 yd a pull with the drakes behind him** (the landings, out of a wave
-  and back): half of melee's time out of reach. Tenebron, at 40%, is dragged 45 yd onto Shadron's spot at 1:07.
+- **At 10 the realm takes the fight**: an acolyte's 272k holds four damage dealers 19-25 s a trip, and from
+  2:43 Shadron's and Vesperon's alternate, so from 2:20 to Shadron's death (4:24 at best) the squad is inside 70%
+  of the time. The drakes lose 3.6k a second meanwhile; Shadron alone loses 17k with the squad out.
+- **At 10 a whelp on the main tank stays there**: it is out of the off-tank's taunt and of the kept-out damage
+  dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
 - **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
   the dodge, `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east
   off each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
@@ -922,7 +945,10 @@ victims, what hit the raid, the dead), `--pace` (each drake's health and death, 
 second with the damage dealers out and in, melee out of reach and under a wave, late entries, the dead and the retreats in
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
-got in), `--tankheal` (each main tank
+got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
+under a button, under Fire Resistance Aura, killing; how many each button covered), `--landings` (each
+drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
+Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
 unshifted healer stayed in range of the main tank from 3.6 to 11 s or one of his buttons was up, and
 the waves with neither), `--wavehots` (per right wave: the HoT and shield kinds that healed the main
@@ -940,16 +966,17 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 |---|---|
 | `sartharion.wave` | the pattern that can still reach this bot - `none`/`left`/`right` |
 | `sartharion.corridor` | the profile it was sorted into and the hold that follows - `tank 513.0`, `gap 508.0` for a healer on the main tank's gap |
-| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, or `landing` for one still inbound |
+| `sartharion.offtank` | which drake set his anchor, then `spot`, `corridor` when a wave took the spot's own Y, `chase`, `pickup` for a landed Shadron not yet on a lone off-tank, or `landing` for one still inbound |
 | `sartharion.target` | where a bot was *sent*, `skull <guid>` when a player's skull decided; `GetVictim()` only says where it ended up |
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `noportal` / `lasthealer` / `hurt` (under the entry health) / `retreat` (leaving shifted) |
+| `sartharion.realm` | `enter` / `notworth` / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `retreat` (leaving shifted) |
+| `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.loneofftank` | the raid has one off-tank, `1`/`0`, restated every tick |
 | `sartharion.realmdefensive` | the button a damage dealer pressed shifted under Torment |
 | `sartharion.aura` | a paladin's resistance aura duty |
-| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `both`, `low`, `none`; `gift held` / `low held` while his last button waits |
+| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `both`, `low`, `none`; `gift held` / `low held` while a button waits |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
