@@ -12,7 +12,8 @@
                                dispels, wand, on others, on enemies), his cannot-reach flag (how long it named someone
                                he was not on, step moves and those by his victim) and stretches held without
                                losing health, how long he ran loose before a tank first held him, the
-                               opening trade and how far it dragged him, Thorim's
+                               opening trade and how far it dragged him, Heroism against the gauntlet's ranged
+                               damage dealers coming down, Thorim's
                                spot and facing, tank trades, the waiting tank, chain bridges, melee
                                ring and camp spacing, hazards on each tank
     thorim.py <file> --blizzard  each Sif Blizzard against the melee ring: slot points it covered, who
@@ -113,7 +114,8 @@
                                  what had been spent by then; then the totals, the openings `thorim.holdcd` found
                                  nothing ready for, the holds a missed strike began (`thorim.holdextended`), and those
                                  cooldowns (Frenzied Regeneration and Divine Shield too) and the healers' externals spent
-                                 in phase 2 outside the late holds, with two tanks up and with fewer
+                                 in phase 2 outside the late holds, with two tanks up and with fewer; a paladin due to
+                                 open within 30 s of its own Avenging Wrath, which locks Divine Protection, says so
     thorim.py <file> --holds     each tank hold in phase 2 (a strike outlived unstruck starts a new one, as in
                                  `--lateholds`): the stacks, its length, Thorim's landed swings, the holder's intake,
                                  absorbs and healing a second, its lowest health and when it first fell under 40%, its
@@ -124,8 +126,13 @@
                                  died; then, for the holds begun before the first tank death, holders dead with and
                                  without one, how long it took, casters dead within 13 s, Divine Shields by a damage
                                  dealer with no Hand within 6 s, the other Hands of Sacrifice those paladins cast from
-                                 the 6th stack, the first paladin kept off Avenging Wrath (`thorim.handreserve`), the
-                                 Avenging Wraths damage dealers cast from the 5th stack and the vetoes holding them
+                                 the 6th stack, the first paladins kept off Avenging Wrath (`thorim.handreserve`,
+                                 `thorim.handreserve2`), the Avenging Wraths damage dealers cast from the 5th stack and
+                                 the vetoes holding them; a second Hand in one hold is listed after the first and
+                                 counted with the holders that died
+    thorim.py <file> --innervates each Innervate in phase 2: the caster, its target, both their mana then, and the
+                                 mana the target had 13 s later; then the totals on a healer, by a damage dealer and
+                                 on itself, and the self casts `thorim innervate hold` vetoed
     thorim.py <file> --flips     from +15 s to the first tank death, each change of his victim from one tank to the other
                                  with no taunt of the taker from 1.5 s before to 0.3 s after it: whether the one left was
                                  under Divine Shield (642, he leaves an immune victim) or lost him on threat, how long
@@ -389,12 +396,17 @@ HOLD_COOLDOWNS = {61336: "Survival Instincts", 871: "Shield Wall", 12975: "Last 
                   48792: "Icebound Fortitude", 55233: "Vampiric Blood"}
 HAND_OF_SACRIFICE = 6940
 HAND_CASTER = "thorim.hand"
-HAND_RESERVE = "thorim.handreserve"
+HAND_RESERVES = ("thorim.handreserve", "thorim.handreserve2")
 HAND_WRATH_HOLD = "thorim hand wrath hold"
 HAND_SHIELD_MS = 6000
 HAND_DEAD_MS = 13000
 HAND_RESERVE_STACKS = 5
 AVENGING_WRATH = 31884
+WRATH_MARKER_MS = 30000
+LATE_HOLD_TAIL_MS = 12000
+INNERVATE = 29166
+INNERVATE_HOLD = "thorim innervate hold"
+INNERVATE_LOOK_MS = 13000
 BARKSKIN = 22812
 DIVINE_SHIELD = 642
 HOLD_FALLBACKS = {BARKSKIN: "Barkskin", 22842: "Frenzied Regeneration"}
@@ -1052,7 +1064,27 @@ def opening_line(phase: Phase2) -> str:
         trade_text = (f"first trade +{(first - phase.start) / 1000.0:.1f} s, the taker {yd(taker_off)} yd off the "
                       f"tank spot, Thorim up to {yd(dragged)} yd off it in the next {DRAG_LOOK_MS // 1000} s")
     rate_text = "-" if rate is None else f"{rate:.2f}"
-    return f"{trade_text}; {rate_text} %/s over the first {OPENING_MS // 1000} s"
+    lust, down = lust_and_landing(phase.trace, phase.start)
+    lust_text, down_text = ("-" if when is None else f"+{when / 1000.0:.1f} s" for when in (lust, down))
+    return (f"{trade_text}; {rate_text} %/s over the first {OPENING_MS // 1000} s; Heroism {lust_text}, corridor "
+            f"ranged down {down_text}")
+
+
+def lust_and_landing(trace: Trace, start: int) -> tuple[int | None, int | None]:
+    lust = next((rec["t"] - start for rec in trace.of("cast")
+                 if rec.get("sp") in LUST and rec.get("s") in trace.roles and rec["t"] >= start), None)
+    waiting = {guid for guid in gauntlet_dps(trace) if trace.role(guid) == "ranged"}
+    down = None
+    for snap in frames(trace):
+        if snap["t"] < start:
+            continue
+        if not waiting or snap["t"] > start + OPENING_MS:
+            break
+        landed = {row[0] for row in snap.get("u", []) if row[0] in waiting and row[5] > 0 and row[3] <= FLOOR_Z}
+        if landed:
+            down = snap["t"] - start
+            waiting -= landed
+    return lust, down
 
 
 def pickup_line(phase: Phase2) -> str:
@@ -3174,8 +3206,12 @@ def tank_holds(trace: Trace, start: int) -> list[dict]:
         hold["external"] = next((rec for rec in casts if rec.get("tgt") == tank and rec.get("sp") in HOLD_EXTERNALS
                                  and (rec["sp"] != HAND_OF_SACRIFICE or rec.get("s") in healers)
                                  and begin <= rec["t"] < end), None)
-        hold["hand"] = next((rec for rec in casts if rec.get("tgt") == tank and rec.get("sp") == HAND_OF_SACRIFICE
-                             and rec.get("s") not in healers and begin <= rec["t"] < end), None)
+        hands = [rec for rec in casts if rec.get("tgt") == tank and rec.get("sp") == HAND_OF_SACRIFICE
+                 and rec.get("s") not in healers and begin <= rec["t"] < end]
+        hold["hand"], hold["again"] = (hands + [None, None])[:2]
+        hold["wrath"] = next((rec for rec in reversed(casts) if rec.get("s") == tank and rec.get("sp") == AVENGING_WRATH
+                              and hold["t"] - WRATH_MARKER_MS <= rec["t"] <= hold["t"] + LATE_HOLD_OPEN_MS), None)
+        hold["locked"] = bool(tank in paladins and hold["opens"] and not hold["opener"] and hold["wrath"])
         hold["shield"] = next((rec for rec in casts if hold["hand"] and rec.get("s") == hold["hand"]["s"]
                                and rec.get("sp") == DIVINE_SHIELD
                                and hold["hand"]["t"] - HAND_SHIELD_MS <= rec["t"] <= hold["hand"]["t"]), None)
@@ -3198,7 +3234,8 @@ def hold_opened(hold: dict) -> bool:
 def opened_text(hold: dict) -> str:
     casts = [hold["opener"]] if hold["opener"] else hold["fallbacks"]
     if not casts:
-        return "no cooldown in the opening" if hold["opens"] else "its own saved"
+        locked = (f" (Avenging Wrath {(hold['wrath']['t'] - hold['t']) / 1000.0:+.1f} s)" if hold["locked"] else "")
+        return f"no cooldown in the opening{locked}" if hold["opens"] else "its own saved"
     names = {**HOLD_COOLDOWNS, **HOLD_FALLBACKS}
     return "opened " + ", ".join(f"{names[rec['sp']]} {(rec['t'] - hold['t']) / 1000.0:+.1f} s" for rec in casts)
 
@@ -3228,7 +3265,12 @@ def late_counts(holds: list[dict]) -> str:
             f"or Frenzied Regeneration {sum(1 for hold in late if hold['fallbacks'])}), an external "
             f"{sum(1 for hold in late if hold['external'])}, neither "
             f"{sum(1 for hold in late if not hold_opened(hold) and not hold['external'])}, "
-            f"holder dead in its hold {sum(1 for hold in late if hold['died'] is not None)}")
+            f"holder dead in its hold {sum(1 for hold in late if hold['died'] is not None)}, past "
+            f"{LATE_HOLD_TAIL_MS // 1000} s {sum(1 for hold in late if died_late(hold))}")
+
+
+def died_late(hold: dict) -> bool:
+    return hold["died"] is not None and hold["died"] - hold["t"] >= LATE_HOLD_TAIL_MS
 
 
 def late_hold_line(phase: Phase2) -> str:
@@ -3271,8 +3313,9 @@ def show_lateholds(trace: Trace) -> None:
     early = sum(1 for hold in holds if not hold["late"] and hold["died"] is not None)
     extended = sum(1 for hold in holds if hold["late"] and hold["extended"])
     noted = sum(1 for note in notes(trace, HOLD_EXTENDED) if note["t"] >= start)
-    print(f"  late holds {late_counts(holds)}{probe}; holder dead in a hold begun before them {early}; "
-          f"after a missed strike {extended} ({HOLD_EXTENDED} {noted})")
+    locked = sum(1 for hold in holds if hold["locked"])
+    print(f"  late holds {late_counts(holds)}; paladins due under Avenging Wrath's marker {locked}{probe}; holder "
+          f"dead in a hold begun before them {early}; after a missed strike {extended} ({HOLD_EXTENDED} {noted})")
     used = {id(rec) for hold in holds if hold["late"] for rec in [hold["opener"], *hold["fallbacks"]] if rec}
     held_back = {**HOLD_HELD_BACK, DIVINE_SHIELD: "Divine Shield"}
     given = {id(hold["external"]) for hold in holds if hold["late"] and hold["external"]}
@@ -3364,6 +3407,9 @@ def show_hands(trace: Trace) -> None:
             given = (f"Hand of Sacrifice from {trace.name(caster)} ({hand_kind(trace, hold)}) at "
                      f"{percent(row[5] if row else None)} {(hand['t'] - hold['t']) / 1000.0:+.1f} s{shielded}, the "
                      f"holder at {percent(health_at(hold, hand['t']))}")
+            if hold["again"]:
+                given += (f", again from {trace.name(hold['again'].get('s'))} "
+                          f"{(hold['again']['t'] - hold['t']) / 1000.0:+.1f} s")
         else:
             given = "no Hand" + (f" ({elected_names(trace, elected, hold['t'], hold['end'])})" if elected else "")
         print(f"  +{(hold['t'] - start) / 1000.0:6.1f} {trace.name(hold['tank'])} ({classes.get(hold['tank'], '?')}) "
@@ -3371,20 +3417,22 @@ def show_hands(trace: Trace) -> None:
     counted = [hold for hold in bare if first is None or hold["t"] < first]
     handed = [hold for hold in counted if hold["hand"]]
     plain = [hold for hold in counted if not hold["hand"]]
+    again = [hold for hold in counted if hold["again"]]
     kinds = collections.Counter(hand_kind(trace, hold) for hold in handed)
     wait = quantile([hold["hand"]["t"] - hold["t"] for hold in handed], 0.5)
     print(f"  to the first tank death: bare holds {len(counted)}; a Hand {len(handed)} ("
           + ", ".join(f"{kind} {kinds[kind]}" for kind in ("shielded damage dealer", "unshielded damage dealer",
                                                             "waiting tank"))
-          + f"), p50 {'-' if wait is None else f'{wait / 1000.0:+.1f} s'}, holder dead {dead_holds(handed)}; none "
-          f"{len(plain)}, holder dead {dead_holds(plain)}")
+          + f"), p50 {'-' if wait is None else f'{wait / 1000.0:+.1f} s'}, holder dead {dead_holds(handed)}, past "
+          f"{LATE_HOLD_TAIL_MS // 1000} s {sum(1 for hold in handed if died_late(hold))}; none {len(plain)}, holder "
+          f"dead {dead_holds(plain)}; a second Hand {len(again)}, holder dead {dead_holds(again)}")
     end = first if first is not None else math.inf
     paladins = {guid for guid, name in classes.items() if name == "paladin" and trace.role(guid) != "heal"}
     dealers = paladins - tanks_of(trace)
     casts = [rec for rec in trace.of("cast")
              if rec.get("s") in paladins and not rec.get("tr") and start <= rec["t"] < end]
     hands = [rec for rec in casts if rec.get("sp") == HAND_OF_SACRIFICE]
-    used = {id(hold["hand"]) for hold in handed}
+    used = {id(hold["hand"]) for hold in handed} | {id(hold["again"]) for hold in again}
     deaths = [(death["g"], death["t"]) for death in combat_deaths(trace)]
     fell = sum(1 for hold in handed if any(guid == hold["hand"].get("s") and
                                            hold["hand"]["t"] <= t <= hold["hand"]["t"] + HAND_DEAD_MS
@@ -3400,15 +3448,51 @@ def show_hands(trace: Trace) -> None:
     other = sum(1 for rec in hands if rec["t"] >= late and id(rec) not in used)
     wraths = sum(1 for rec in casts if rec.get("sp") == AVENGING_WRATH and rec.get("s") in dealers and rec["t"] >= near)
     vetoes = sum(1 for rec in trace.of("veto") if rec.get("m") == HAND_WRATH_HOLD and start <= rec["t"] < end)
-    reserves = [note for note in notes(trace, HAND_RESERVE)
-                if note["t"] >= start and str(note.get("txt")).isdigit() and int(note["txt"])]
-    kept = (f"{trace.name(int(reserves[0]['txt']))} from +{(reserves[0]['t'] - start) / 1000.0:.1f} s" if reserves
-            else "nobody")
+    reserves = [next((note for note in notes(trace, key)
+                      if note["t"] >= start and str(note.get("txt")).isdigit() and int(note["txt"])), None)
+                for key in HAND_RESERVES]
+    kept = ", ".join(f"{trace.name(int(note['txt']))} from +{(note['t'] - start) / 1000.0:.1f} s"
+                     for note in reserves if note) or "nobody"
     print(f"  casters dead within {HAND_DEAD_MS // 1000} s {fell}; Divine Shields by a damage dealer {len(shields)}, "
           f"with no Hand within {HAND_SHIELD_MS // 1000} s {idle}; other Hands by these paladins from "
           f"{LATE_HOLD_STACKS} stacks {other}")
     print(f"  kept off Avenging Wrath first: {kept}; Avenging Wraths by a damage dealer from {HAND_RESERVE_STACKS} "
           f"stacks {wraths}; `{HAND_WRATH_HOLD}` veto rows {vetoes}")
+
+
+def mana_at(snaps: list[dict], stamps: list[int], guid, when: int):
+    index = bisect.bisect_right(stamps, when) - 1
+    row = next((row for row in snaps[index].get("u", []) if row[0] == guid), None) if index >= 0 else None
+    return row[6] if row and len(row) > 6 and row[5] > 0 else None
+
+
+def show_innervates(trace: Trace) -> None:
+    print("INNERVATES")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    snaps = frames(trace)
+    stamps = [snap["t"] for snap in snaps]
+    counts = collections.Counter()
+    for rec in trace.of("cast"):
+        if rec.get("sp") != INNERVATE or rec.get("tr") or rec["t"] < start:
+            continue
+        caster, target = rec.get("s"), rec.get("tgt")
+        own, before = (mana_at(snaps, stamps, guid, rec["t"]) for guid in (caster, target))
+        after = mana_at(snaps, stamps, target, rec["t"] + INNERVATE_LOOK_MS)
+        on = "itself" if target == caster else f"{trace.name(target)} ({trace.role(target)}) at {percent(before)}"
+        print(f"  +{(rec['t'] - start) / 1000.0:6.1f} {trace.name(caster)} ({trace.role(caster)}) at {percent(own)} on "
+              f"{on}, {percent(after)} {INNERVATE_LOOK_MS // 1000} s later")
+        counts["casts"] += 1
+        counts["itself"] += target == caster
+        counts["healer"] += target != caster and trace.role(target) == "heal"
+        counts["dealer"] += target != caster and trace.role(target) == "heal" and trace.role(caster) == "ranged"
+    vetoes = sum(1 for rec in trace.of("veto") if rec.get("m") == INNERVATE_HOLD and rec["t"] >= start)
+    print(f"  all: casts {counts['casts']}, on another healer {counts['healer']} (by a ranged damage dealer "
+          f"{counts['dealer']}), on itself {counts['itself']}; `{INNERVATE_HOLD}` veto rows {vetoes}")
 
 
 def dead_holds(holds: list[dict]) -> int:
@@ -4001,6 +4085,8 @@ SECTIONS = (
     ("hands", "each late hold of a tank but a paladin with no cooldown of its own: the Hand of Sacrifice a paladin "
      "that does not heal put on it, its Divine Shield before it, whether the holder died, and the Avenging Wraths held "
      "for it", show_hands),
+    ("innervates", "each Innervate in phase 2: the caster, its target, their mana then and the target's 13 s later, "
+     "and the self casts held for a healer", show_innervates),
     ("flips", "each tank-to-tank change of his victim in phase 2 without the taker's taunt, to the first tank death: "
      "under the holder's Divine Shield or on threat, the taker's Unbalancing Strike, how long it held, and the tanks' "
      "Divine Shields", show_flips),

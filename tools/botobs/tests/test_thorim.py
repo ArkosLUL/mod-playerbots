@@ -189,7 +189,15 @@ class Phase2(unittest.TestCase):
 
     def test_opening_trade_from_the_off_tank_spot(self):
         self.assertIn("opening           first trade +19.0 s, the taker 3.5 yd off the tank spot, Thorim up to 6.1 yd "
-                      "off it in the next 8 s; 1.00 %/s over the first 30 s", self.text)
+                      "off it in the next 8 s; 1.00 %/s over the first 30 s; Heroism -, corridor ranged down -",
+                      self.text)
+
+    def test_heroism_against_the_gauntlet_coming_down(self):
+        records = pull()
+        records += [{"t": 1500, "e": "note", "g": RANGED, "k": "thorim.squad", "txt": "2"},
+                    {"t": 4000, "e": "cast", "s": HEALER, "sp": 32182, "tgt": HEALER}]
+        text = printed(thorim.show_phase2, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("; Heroism +3.0 s, corridor ranged down +", text)
 
     def test_waiting_tank_on_the_off_tank_spot(self):
         self.assertIn("offset from the tank spot (-3.5, +0.0) yd, on the holder 0.0%, from Thorim p50 9.1 p90 9.1 yd, "
@@ -1525,6 +1533,14 @@ class LateHolds(unittest.TestCase):
         self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 0 of 1 due (Barkskin or Frenzied Regeneration "
                       "0), an external 1, neither 0", text)
 
+    def test_a_paladin_due_under_its_avenging_wrath(self):
+        records = [rec for rec in late_hold_pull(holder_dies=True) if rec.get("sp") != 498]
+        records += [{"t": t, "e": "cast", "s": THORIM, "sp": 62279, "tgt": THORIM} for t in (10500, 11500)]
+        records.append({"t": 17000, "e": "cast", "s": TANK_B, "sp": 31884, "tgt": 0})
+        text = printed(thorim.show_lateholds, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn("10 stacks: no cooldown in the opening (Avenging Wrath -3.0 s); Pain Suppression", text)
+        self.assertIn("holder dead in its hold 1, past 12 s 1; paladins due under Avenging Wrath's marker 1", text)
+
     def test_the_first_hold_before_6_stacks_is_not_late(self):
         self.assertNotIn("Anvil (warrior) at", printed(thorim.show_lateholds, load(late_hold_pull())))
 
@@ -1547,7 +1563,8 @@ class LateHolds(unittest.TestCase):
     def test_totals_and_what_went_outside_them(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull()))
         self.assertIn("late holds 1 from 6 stacks, opened with a cooldown 1 of 0 due (Barkskin or Frenzied Regeneration "
-                      "0), an external 1, neither 0, holder dead in its hold 0; no thorim.holdcd probe", text)
+                      "0), an external 1, neither 0, holder dead in its hold 0, past 12 s 0; paladins due under "
+                      "Avenging Wrath's marker 0; no thorim.holdcd probe", text)
         self.assertIn("phase 2 outside the late holds with two tanks up: Shield Wall by a tank 1, Guardian Spirit on a "
                       "ranged 1; with fewer: none", text)
 
@@ -1571,7 +1588,8 @@ class LateHolds(unittest.TestCase):
     def test_the_holder_dying_and_the_probe(self):
         text = printed(thorim.show_lateholds, load(late_hold_pull(probe=True, holder_dies=True)))
         self.assertIn("from Mender at 90% +12.0 s; dead +16.0 s", text)
-        self.assertIn("holder dead in its hold 1; the opening's pick none 1 (thorim.holdcd)", text)
+        self.assertIn("holder dead in its hold 1, past 12 s 1; paladins due under Avenging Wrath's marker 0; the "
+                      "opening's pick none 1 (thorim.holdcd)", text)
 
     def test_a_missed_strike_starts_a_new_window_for_the_same_holder(self):
         records = [rec for rec in late_hold_pull() if rec.get("e") != "end"]
@@ -1653,6 +1671,10 @@ class Holds(unittest.TestCase):
         self.assertIn("phase 2 never started", printed(thorim.show_holds, load(records)))
 
 
+def name_of(roster: list[dict], guid) -> str:
+    return next(member["n"] for member in roster if member["g"] == guid)
+
+
 def hand_pull(hand: bool = True, shield: bool = True, probe: bool = True, holder_dies: bool = False) -> list[dict]:
     records = [rec for rec in late_hold_pull(holder_dies=holder_dies) if rec.get("sp") != 498]
     roster = next(rec for rec in records if rec.get("e") == "hdr")["roster"]
@@ -1676,7 +1698,8 @@ class Hands(unittest.TestCase):
                       text)
         self.assertIn(" +2.6 s, shielded -1.6 s, the holder at 90%; held 20.0 s, lowest 90%", text)
         self.assertIn("bare holds 1; a Hand 1 (shielded damage dealer 1, unshielded damage dealer 0, waiting tank 0), "
-                      "p50 +2.6 s, holder dead 0; none 0, holder dead 0", text)
+                      "p50 +2.6 s, holder dead 0, past 12 s 0; none 0, holder dead 0; a second Hand 0, holder dead 0",
+                      text)
         self.assertIn("casters dead within 13 s 1; Divine Shields by a damage dealer 1, with no Hand within 6 s 0; "
                       "other Hands by these paladins from 6 stacks 0", text)
         self.assertIn("kept off Avenging Wrath first: Cleaver from +14.0 s; Avenging Wraths by a damage dealer from 5 "
@@ -1692,9 +1715,23 @@ class Hands(unittest.TestCase):
         text = printed(thorim.show_hands, load(hand_pull(hand=False, holder_dies=True)))
         self.assertIn("8 stacks: no Hand (Cleaver elected); dead +16.0 s", text)
         self.assertIn("bare holds 1; a Hand 0 (shielded damage dealer 0, unshielded damage dealer 0, waiting tank 0), "
-                      "p50 -, holder dead 0; none 1, holder dead 1", text)
+                      "p50 -, holder dead 0, past 12 s 0; none 1, holder dead 1; a second Hand 0, holder dead 0", text)
         self.assertIn("Divine Shields by a damage dealer 1, with no Hand within 6 s 1", text)
         self.assertIn("8 stacks: no Hand; held", printed(thorim.show_hands, load(hand_pull(hand=False, probe=False))))
+
+    def test_a_second_hand_in_the_hold(self):
+        records = hand_pull(holder_dies=True)
+        records += [{"t": 30000, "e": "cast", "s": RANGED, "sp": 642, "tgt": RANGED},
+                    {"t": 31500, "e": "cast", "s": RANGED, "sp": 6940, "tgt": TANK_B},
+                    {"t": 15000, "e": "note", "g": TANK_A, "k": "thorim.handreserve2", "txt": str(RANGED)}]
+        roster = next(rec for rec in records if rec.get("e") == "hdr")["roster"]
+        next(member for member in roster if member["g"] == RANGED)["c"] = 2
+        text = printed(thorim.show_hands, load(sorted(records, key=lambda rec: rec.get("t", -1))))
+        self.assertIn(f", again from {name_of(roster, RANGED)} +11.5 s; dead +16.0 s", text)
+        self.assertIn("holder dead 1, past 12 s 1; none 0, holder dead 0; a second Hand 1, holder dead 1", text)
+        self.assertIn("other Hands by these paladins from 6 stacks 0", text)
+        self.assertIn(f"kept off Avenging Wrath first: Cleaver from +14.0 s, {name_of(roster, RANGED)} from +14.0 s",
+                      text)
 
     def test_a_tank_with_its_own_or_a_paladin_is_not_bare(self):
         records = sorted(hand_pull() + [{"t": 20300, "e": "cast", "s": TANK_B, "sp": 61336, "tgt": TANK_B}],
@@ -1705,6 +1742,28 @@ class Hands(unittest.TestCase):
     def test_without_phase_2(self):
         records = [rec for rec in hand_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("phase 2 never started", printed(thorim.show_hands, load(records)))
+
+
+def innervate_pull() -> list[dict]:
+    records = pull()
+    records += [{"t": 5000, "e": "cast", "s": RANGED, "sp": 29166, "tgt": HEALER},
+                {"t": 6000, "e": "cast", "s": HEALER, "sp": 29166, "tgt": HEALER},
+                {"t": 4000, "e": "veto", "g": RANGED, "m": "thorim innervate hold", "a": "innervate"}]
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Innervates(unittest.TestCase):
+    def test_each_innervate(self):
+        text = printed(thorim.show_innervates, load(innervate_pull()))
+        self.assertIn("(ranged) at ", text)
+        self.assertIn(" on Mender (heal) at ", text)
+        self.assertIn(" on itself, ", text)
+        self.assertIn("all: casts 2, on another healer 1 (by a ranged damage dealer 1), on itself 1; `thorim innervate "
+                      "hold` veto rows 1", text)
+
+    def test_without_phase_2(self):
+        records = [rec for rec in innervate_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_innervates, load(records)))
 
 
 def flip_pull(shield: bool = False) -> list[dict]:
