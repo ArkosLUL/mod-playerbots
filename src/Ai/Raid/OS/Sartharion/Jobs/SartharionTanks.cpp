@@ -9,8 +9,10 @@
 #include "Log.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SharedDefines.h"
+#include "Strategy.h"
 
 namespace OsSartharion
 {
@@ -45,6 +47,33 @@ Unit* DemoralizeTargetFor(PlayerbotAI* botAI)
         return nullptr;
 
     return botAI->CanCastSpell("demoralizing shout", boss) ? boss : nullptr;
+}
+
+bool LeavesDrakesToOffTank(Player* bot)
+{
+    if (!SartharionStateOf(bot) || !OnThePlatform(bot) || !PlayerbotAI::IsAssistTank(bot) || IsOffTank(bot))
+        return false;
+
+    Player* offTank = GetOffTank(bot);
+    return offTank && offTank != bot && OnThePlatform(offTank);
+}
+
+bool DrakeTauntWasted(Player* bot, Unit* drake)
+{
+    return drake->GetVictim() == bot || drake->GetDiminishing(DIMINISHING_TAUNT) >= DIMINISHING_LEVEL_TAUNT_IMMUNE;
+}
+
+void AppendSartharionTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, TargetValueExclusionType type)
+{
+    Player* bot = botAI->GetBot();
+    if (type != TargetValueExclusionType::TankTarget || !LeavesDrakesToOffTank(bot))
+        return;
+
+    for (Unit* drake : LandedDrakes(bot))
+        exclusions.insert(drake->GetGUID());
+
+    if (Unit* boss = GetSartharion(bot))
+        exclusions.insert(boss->GetGUID());
 }
 
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot)

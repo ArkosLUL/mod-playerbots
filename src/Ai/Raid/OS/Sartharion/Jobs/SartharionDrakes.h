@@ -19,12 +19,14 @@ Position const* LandingPositionFor(uint32 entry);
 Position const* DrakeTankSpotFor(uint32 entry);
 
 Unit* FindInboundDrake(Player* bot);
+Unit* LandingDrake(Player* bot);
 float SecondsUntilLanding(Unit* drake);
 std::vector<Unit*> LandedDrakes(Player* bot);
 Unit* NewestLandedDrake(Player* bot);
 Unit* LandedShadron(Player* bot);
 bool ShadronGone(Player* bot);
 bool VesperonGone(Player* bot);
+bool HoldsDrakeBesides(Player* tank, Unit const* except);
 
 Unit* OffTankChargeFor(Player* bot);
 Unit* OffTankTauntTarget(Player* bot);
@@ -32,6 +34,7 @@ Position OffTankAnchor(Player* bot);
 void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
 
 bool BehindDrake(Unit* drake, Position const& point);
+bool InDrakeBreath(Unit* drake, Position const& point);
 }
 
 #endif

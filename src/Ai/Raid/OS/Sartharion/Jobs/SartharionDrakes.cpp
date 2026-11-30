@@ -26,6 +26,7 @@ namespace
 {
 constexpr float DRAKE_LANDING_SPEED = 21.0f;
 constexpr float DRAKE_LANDING_SPEED_RATE = 2.0f;
+constexpr float LANDING_WALK_SECONDS = 3.0f;
 
 std::array<uint32, 3> const DRAKES_NEWEST_FIRST = {OS_DATA_VESPERON, OS_DATA_SHADRON, OS_DATA_TENEBRON};
 
@@ -57,7 +58,7 @@ bool DrakeGone(Player* bot, uint32 dataId)
 bool ChaseStand(Player* bot, Unit* drake, Position& stand)
 {
     SartharionEncounterState const* state = SartharionStateOf(bot);
-    if (!state || !state->offTankChase || state->offTankDrake != drake->GetGUID())
+    if (!state || !state->offTankChase || state->offTankDrake != drake->GetGUID() || HoldsDrakeBesides(bot, drake))
         return false;
 
     float x = bot->GetPositionX();
@@ -136,6 +137,12 @@ Unit* FindInboundDrake(Player* bot)
     return soonest;
 }
 
+Unit* LandingDrake(Player* bot)
+{
+    Unit* drake = FindInboundDrake(bot);
+    return drake && SecondsUntilLanding(drake) <= LANDING_WALK_SECONDS ? drake : nullptr;
+}
+
 float SecondsUntilLanding(Unit* drake)
 {
     if (!drake)
@@ -176,6 +183,15 @@ bool ShadronGone(Player* bot) { return DrakeGone(bot, OS_DATA_SHADRON); }
 
 bool VesperonGone(Player* bot) { return DrakeGone(bot, OS_DATA_VESPERON); }
 
+bool HoldsDrakeBesides(Player* tank, Unit const* except)
+{
+    for (Unit* drake : LandedDrakes(tank))
+        if (drake != except && drake->GetVictim() == tank)
+            return true;
+
+    return false;
+}
+
 Unit* OffTankChargeFor(Player* bot)
 {
     if (Unit* drake = NewestLandedDrake(bot))
@@ -214,18 +230,24 @@ Position OffTankAnchor(Player* bot)
     if (!bot)
         return Position();
 
-    Unit* drake = NewestLandedDrake(bot);
+    Unit* inbound = LandingDrake(bot);
+    Unit* drake = inbound ? inbound : NewestLandedDrake(bot);
     Position const* spot = drake ? DrakeTankSpotFor(drake->GetEntry()) : &OFFTANK_IDLE_SPOT;
 
     bool const onSpot = WaveClearsY(spot->GetPositionY(), ClassifyTsunamiWave(bot));
     float const y = onSpot ? spot->GetPositionY() : SafeCorridorY(bot);
 
     Position anchor(spot->GetPositionX(), y, bot->GetPositionZ(), 0.0f);
-    bool const chase = drake && ChaseStand(bot, drake, anchor);
+    bool const chase = drake && !inbound && ChaseStand(bot, drake, anchor);
 
     if (RaidObs::Active())
     {
-        char const* const place = chase ? " chase" : onSpot ? " spot" : " corridor";
+        char const* place = onSpot ? " spot" : " corridor";
+        if (inbound)
+            place = " landing";
+        else if (chase)
+            place = " chase";
+
         RaidObs::NoteDerived(bot, "sartharion.offtank", std::string(drake ? drake->GetName() : "none") + place);
     }
 
@@ -273,5 +295,14 @@ bool BehindDrake(Unit* drake, Position const& point)
 
     float const front = 2.0f * DRAKE_REAR_GATE_DEGREES * static_cast<float>(M_PI) / 180.0f;
     return !drake->HasInArc(front, &point);
+}
+
+bool InDrakeBreath(Unit* drake, Position const& point)
+{
+    if (!drake || drake->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) > DRAKE_BREATH_RANGE)
+        return false;
+
+    return drake->HasInArc((DRAKE_BREATH_DEGREES + DRAKE_BREATH_MARGIN_DEGREES) * static_cast<float>(M_PI) / 180.0f,
+                           &point);
 }
 }

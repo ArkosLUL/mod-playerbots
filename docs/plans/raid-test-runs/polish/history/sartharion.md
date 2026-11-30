@@ -472,3 +472,75 @@ Recommended: (a): another healer does the realm as well, and only his beacon rea
 
 **Shared code touched:** `RaidTankDefensive.{h,cpp}`: new `ReadyTankDefensiveCount`, the readiness
 test moved into a helper both use; no other boss calls it and no existing answer changes.
+
+## Round 8 (window 90, build fea718ac9; builds Q6)
+
+Read `window90-sartharion-25n-job1.md` and `-job6.md` (69 pulls, 60 counted), the reader on all 69 and
+scratch scans: who a drake was on and the off-tank's distance, Sartharion's place after the drag, the
+main tank's damage taken by design and phase, buttons ready at each late death. Window 91's 66 traces
+only for the two bugs r7 can't touch (drag, Tenebron); r7 itself not judged.
+
+**Stop rules.** Not polished (A 13, B 6, C 14 of 20). Not stuck: the picks are new.
+
+**r6 verdict (threat brake): confirmed.** No Flame Breath on a damage dealer in 69 pulls (w88: 3 casts
+on C, 39 dead, all wiped). Swaps to a player at 0:08-0:30: 3 pulls, all C (os6 `615_5` 0:12.2, os15
+`615_105` 0:11.8, os21 `615_118` 0:12.7; w88 9), each on a bot held for 1.4-4.4 s (its DoTs and pet run
+on), one dead. A bot was held in 65 of 69 pulls, median 4 bots. Kill median A 7:32, B 7:19, C 7:52,
+all 7:40 against w88's 8:02 / 6:35 / 7:46 / 7:27 (r6's 6:48 was the median of every pull, not of
+kills): +13 s.
+
+**Deaths by mechanic (69 pulls):** Sartharion melee 303, Flame Breath 289, Cleave 142, Vesperon 48,
+Tenebron 38, Shadow Breath 32, Lava Blaze 25, Shadron 24, Twilight Shift 21, whelps 20, Lava Strike 19.
+
+**Built: Q6.** `OsPortalSquadOf(bot, lastHealer)` sorts that healer last; `ElectPortalSquad` passes
+`BeaconDutyBot` (the first living holy paladin bot by guid, now the one test both the beacon node and
+the squad read). One bot healer always stays out, so he is that one: at 3 bot healers two others go,
+at 2 the other one. Solo drakes pass none and keep their squad.
+
+**B, beyond r7.** 18 of 25 not clean; main tank's first death at 2:50-2:58 in 5 (Torment, r7), a right
+wave after 4:00 in 4, 2:20-2:36 in 3, 3:28-3:48 in 3, the drag, a Shadow Breath on the line (1:27) and a
+right wave at 1:19 in one each. Tenebron was loose 5 s or more in 9 pulls, 8 of them not clean; the
+other 16 lost 10.
+
+1. **Tenebron loose (B 12.0 s a pull, A 2.5, C 0.9; B's w88 2.9).** A right wave at 0:45 walks the
+   off-tank from (3266, 561) to the corridor and back at 0:51, out of his own swing both ways; a ranged
+   goes over him (os14 `615_13` 0:49.1 hunter, 0:51.2 mage), Tenebron stands on the raid line at
+   (3255, 537), his taunts are diminished (Hand of Reckoning 0:40, 0:48, 0:56, Righteous Defense 0:43,
+   0:54, 1:02, two bear Growls between) and he holds the spot 26 yd away from 0:54 to 1:04, his hold
+   `FAILED` (arrived), `reach melee` vetoed by his own-movement rule: 4 dead. Same in os5 `615_6`, os17
+   `615_114`, os20 `615_103` twice, os11 `615_100` twice, os26 `615_111`. Right wave at 0:45: B 8 of 13
+   pulls loose 5+ s, 20 dead; left: 1 of 11. w88 3 of 10, w91 5 of 15; A 2, 3, 1; C none.
+   Fix: `UpdateOffTankChase` (tick) and `ChaseStand` (`SartharionDrakes.cpp`): the newest landed drake
+   off him 1 s sends him to a stand in melee reach on the spot's side of it, kept until it is back on
+   him 4 s. This replaces "he taunts from his spot and never chases" for that case only; the stand is
+   wave-safe, clamped and out of Sartharion's cones, else the spot as before.
+2. **No attack power debuff on him in B.** Demoralizing Shout 0 casts in 131 minutes of a warrior main
+   tank (`TankWarriorStrategy` lists it last, under Devastate and Revenge); A's and C's paladins keep
+   Vindication on him (608 and 723 casts). His hits on the warrior: median 18.9k against 16.1k after
+   3:20, 10.8k against 9.3k at 0:30-1:00; late deaths are 3 hits of 20-24k inside 3.6 s. Fix:
+   `sartharion demoralize` (RAID + 2), Anub'arak's precedent: -410 takes 10.5% off a hit.
+
+**The drag race (A 2, B 1, C 1; all four wiped).** os6 `615_115` (pull 1): the dwell ran out at 0:09.26
+with Sartharion still running, 19.7 yd off and inside the 20.8 yd melee test; the tank stepped off, the
+chase followed him to (3222.7, 493.5), he turned with the tank's walk north and stood at (3222, 497)
+facing 94; the 0:18 breath hit 14 and killed 12 on the raid line. Latches struck while he moved: 22 of
+201 (w88, w90, w91), 6 so misplaced; struck after he stopped: 179, none. Fix: the latch also waits for
+`!boss->isMoving()`.
+
+**Reader:** `--drakes` (in `--summary`), `--drag` names whether he had stopped and where he stood 6 s
+later, `--realm` the squad's healers, `--defensives` the shout's uptime. Tests in
+`test_obsidian_sanctum.py`.
+
+**Next window should show:**
+
+- `--realm`: the beacon paladin in no squad; `--beacon` `in the realm 0 s` in every A and B pull, copies
+  onto him in right waves in the Gift and Torment windows too.
+- `--drag`: `stopped` in every pull, facing 130-165, no Flame Breath on the raid at 0:18 (4 pulls).
+- `--drakes`: B's Tenebron off every tank under 5 s a pull (12.0), off-tank far under 2 s (8.7), under 5
+  Tenebron melee deaths before 1:20 (20); A and C no worse. Watch: a Shadow Breath on the line while
+  `sartharion.offtank` reads `chase` (`--drakebreath` names the anchor).
+- `--defensives`: B's shout up 90%+ of the main tank's life; his melee hits within 5% of A's and C's.
+- B's first deaths at a right wave well under 18 of 25; A and B in the Gift window (4 of 48) down.
+
+**Shared code touched:** `OSShared.{h,cpp}` `OsPortalSquadOf` takes an optional last healer; the solo
+drakes' call is unchanged.

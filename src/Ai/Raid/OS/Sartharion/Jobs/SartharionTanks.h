@@ -7,7 +7,10 @@
 #ifndef _PLAYERBOT_SARTHARIONTANKS_H
 #define _PLAYERBOT_SARTHARIONTANKS_H
 
+#include "ObjectGuid.h"
 #include "SartharionCommon.h"
+
+enum class TargetValueExclusionType : uint8;
 
 namespace OsSartharion
 {
@@ -18,6 +21,10 @@ uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI);
+
+bool LeavesDrakesToOffTank(Player* bot);
+bool DrakeTauntWasted(Player* bot, Unit* drake);
+void AppendSartharionTargetExclusions(PlayerbotAI* botAI, GuidSet& exclusions, TargetValueExclusionType type);
 
 void WarnWithoutOffTank(SartharionEncounterState& state, Player* bot);
 }

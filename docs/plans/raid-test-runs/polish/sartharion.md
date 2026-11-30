@@ -4,10 +4,11 @@ Trace slug `sartharion`, raid `os`, DC scenario `os-sartharion`: dropped on the 
 at (3236, 500), 52 yd from him; DC engages him on the main tank; every trash entry despawned (his engage
 calls in every creature within 500 yd); all three drakes up, the hard mode. A wipe despawns the drakes
 still alive or killed in the pull and respawns them 20 s later. Comps: 25 3 tanks, 5 healers (one holy
-paladin), a hunter or two; 10 2 tanks, 3 healers, a hunter. Main tank: A and C a prot paladin, B a prot
-warrior. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`, `--corridor`, `--drag`,
-`--offtank`, `--drakes`, `--realm`, `--targets`, `--windows`, `--defensives`, `--beacon`, `--portal`, `--tankheal`,
-`--wavecover`, `--drakebreath`, `--flamebreath`, `--loose`, `--deaths`), tests in
+paladin), a hunter or two; 10 2 tanks, 3 healers, a hunter. Main tank / off-tank / second off-tank: A
+prot paladin / prot warrior / blood DK, B prot warrior / prot paladin / bear, C prot paladin / blood DK
+/ bear. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`, `--corridor`, `--drag`,
+`--offtank`, `--drakes`, `--realm`, `--targets`, `--windows`, `--defensives`, `--beacon`, `--portal`,
+`--tankheal`, `--wavecover`, `--drakebreath`, `--flamebreath`, `--loose`, `--deaths`), tests in
 `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics and decisions:
 `docs/raids/obsidian-sanctum/sartharion.md`. Older rounds: `history/sartharion.md`.
 
@@ -15,70 +16,63 @@ warrior. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--waves`, `--
 
 Done rule: 8 of 10 clean kills per roster design at 25n, then the 10n check. The report counts a
 kill whatever the drake count: confirm three drake landings in `--offtank` (a `Tenebron`, `Shadron`
-and `Vesperon spot` anchor each) for each counted kill.
+and `Vesperon spot` anchor each; `landing` is only inbound) for each counted kill.
 
-**Fight model (windows 80-90).** Drag settles by 0:10. Flame Breath every 10 s: the first lands at
+**Fight model (windows 80-92).** Drag settles by 0:10. Flame Breath every 10 s: the first lands at
 0:08 mid-drag (1-3 hit every pull), the second at ~0:18. Waves at 20 s, then every 25 s (0:20, 0:45,
-1:10, 1:35, 2:00 ...). Tenebron lands ~0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Gift of Twilight
-(Sartharion immune, +50% fire) at 1:30-1:35, again at 2:09-2:26 while Shadron lives; the squad (17
-DPS, 2 healers, the second off-tank) is in the realm ~1:30-1:46, melee back onto a drake. Twilight
-Torment (+75% fire and shadow taken) 2:43-2:47 for ~10 s, again ~3:28 while Vesperon lives. The main
-tank has ~31k health under Power of Vesperon; his Flame Breath 15-16k median, up to 33k in 1:15-1:40,
-his melee 9-11k. What kills the raid: the main tank dies, then Sartharion turns on the raid
-(`--loose`): his melee, Cleave and Flame Breath are 856 of 1,031 deaths in w88. A damage dealer
-topping the main tank's threat mid Flame Breath turns that breath onto the raid line.
+1:10, 1:35, 2:00 ...), side random. Tenebron lands ~0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Gift
+of Twilight (Sartharion immune, +50% fire) at 1:30-1:35, again at 2:09-2:26 while Shadron lives; the
+squad (17 DPS, 2 healers, the second off-tank) is in the realm ~1:30-1:46, melee back onto a drake.
+Twilight Torment (+75% fire and shadow taken) 2:43-2:47 for ~10 s, again ~3:28 while Vesperon lives.
+The main tank has 31-33k health; his Flame Breath is 17k median to 1:35, 22k (33k at most) in
+1:35-1:50, 9k once Shadron is dead; melee 9-10k to 1:35, 16-17k after 3:05, every 1.4 s by then. What
+kills the raid: the main tank dies in a right wave, out of every healer's reach for ~9 s; Sartharion
+turns on the raid (`--loose`).
 
-**Composition status, build fea718ac9 (r6, window 90; two newest pulls per pool of 69):** A 13 of 20
-clean (13 kills), B 6 of 20 (10), C 14 of 20 (15); all 41 kills of the 69 with three drake landings.
-Clean per 10: w81 (r1) 3/1/3, w84 (r2) 5/2/3, w85 (r3) 5.5/2.5/3.6, w88 (r5) 5/2.7/5, w90 (r6)
-6.5/3/7. r7 runs in window 91 (not judged here), r8 not pulled yet.
+**Composition status.** Window 92 (4680e14ab, r8): A 15 of 20 clean, B 10, C 17 (16 each needed); all
+47 kills of the 62 with three drake landings. Window 91 (59007f607, r7): A 17, B 13, C 12; all 51 kills
+of the 66 with three. Clean per 10: w81 (r1) 3/1/3, w84 (r2) 5/2/3, w85 (r3) 5.5/2.5/3.6, w88 (r5)
+5/2.7/5, w90 (r6) 6.5/3/7, w91 (r7) 8.5/6.5/6, w92 (r8) 7.5/5/8.5.
 
-**Open failures, ranked (w90, 69 pulls; r7 and r8 not in it):**
+**Open failures, ranked (w92, 62 pulls):**
 
-1. Main tank dies in 41 of 69 pulls (A 10 of 23, B 21 of 25, C 10 of 21), then the raid. First
-   deaths: 32 in or within 6 s of a right wave (A 9, B 18, C 5), 6 at a left one, 3 between; 5 in the
-   Gift window, 11 at 2:44-3:08, 13 after 4:00 (B 7). Sartharion hits B's warrior 17% harder than A's
-   and C's paladins (median 18.9k against 16.1k-16.3k after 3:20). r7, r8 shout and Q6.
-2. Flame Breath on the raid at 0:18, the drag left him facing north: 4 pulls (A 2, B 1, C 1), 48 dead
-   in that cast, all wiped; w88 1. r8.
-3. A loose Tenebron: 33 melee deaths before the main tank's (B 19, A 9, C 5), 0:41-1:13; in B 8 of 13
-   pulls with a right wave at 0:45. r8.
-4. Vesperon at his landing (2:12-2:20) on melee, healers, ranged: 26 deaths in 19 pulls; on a
-   non-tank 4.1 s a pull in A with the off-tank over 15 yd away 2.5 s of it. r8's chase covers it.
-5. Flame Breath on melee back from the realm at 1:49 and 2:00, behind a drake inside his cone: 18 dead
-   in 9 pulls (next pick: `SartharionDrakeRearAction` tests no Sartharion cone).
-6. Shadow Breath on the raid: 24 deaths, 11 of them one cast (os8 `615_7` 1:27: the off-tank's fissure
-   dodge at (3247, 539) on his way to Shadron's spot turned Shadron along the line).
-7. Whelps 1:21-1:58: 14 deaths in 7 pulls, all three line healers at once in os21 `615_118` and os22
-   `615_20`.
-8. Pull swap: Sartharion on a pet or healer at 0:01-0:03 in 27 pulls, 5 healers dead.
-9. Fissure drift: a line healer past 38.5 yd of him 8-12% of the between-wave time (w88).
-10. Realm churn (w81 os6) and the off-tank under two drakes (w80 A): not re-checked.
+1. Main tank dies at a right wave: first death between a right wave and the next 17 of 62 (A 1, B 10,
+   C 6), left 2. Q8. A paladin survives on Ardent Defender; B's warrior has none.
+2. Shadow Breath on the raid: 35 dead before the main tank (A 32). The second off-tank took the drake,
+   the off-tank's taunts met an immune one, or a chase turned another drake. r9.
+3. Flame Breath on melee behind Shadron, 1:30-2:00: 26 dead in 9 pulls (A 19 in 5). r9.
+4. Vesperon at his landing (2:12-2:20) on melee, healers, ranged: 26 dead in 20 pulls; the off-tank is
+   still on his way from Shadron's spot (43 yd, sent 3 s ahead). Next pick.
+5. Tenebron's first seconds: 18 melee deaths in 14 pulls (w91 27, w90 35).
+6. The main tank's soulstone stands him up at 14% under the same wave: dead again within 7 s in 5 of B's
+   10, three of them with Shield Wall held for the Torment wave.
+7. Twilight Shift: 4 dead in os9 `615_10` 2:29-2:53 (C's one kill over 5 deaths), not re-checked.
+8. Whelps 1:21-1:58: 3 (w90 14). Pull swap at 0:01-0:03: 3 dead, all A (w91 9).
 
 **Fixes in place:**
 
 - r1 portal walks go onto the portal. Confirmed w81.
 - r1 shifted bots skip the opener. Confirmed w81.
 - r2 area taunts zeroed for assist tanks near him. Confirmed w85.
-- r3 Q1 gap healers (two bot healers on the main tank's gap under a left wave). Confirmed w85.
+- r3 Q1 gap healers (two bot healers on the main tank's gap under a left wave). Confirmed w85; left
+  waves 5 first deaths in 894 (w91-92).
 - r3 Q2 Tenebron's spot (3266, 561). Mostly confirmed w85.
-- r4 portal use waits for the server's 7.78 yd sphere (`InOsPortalUseRange`). Confirmed w88: 1
-  no-walk visit in 45 pulls (was 58), no Twilight Shift death (was 72).
+- r4 portal use waits for the server's 7.78 yd sphere (`InOsPortalUseRange`). Confirmed w88.
 - r5 Q3 main tank buttons only at a Gift or Torment wave or under 25% (`MainTankCooldownWindow`).
-  Gift confirmed for B (Gift-window deaths 2 of 22, was 8 of 24); Torment not (B 5, C 3, A 1 of 22,
-  each with its last button spent 2:08-2:34); a paladin never presses at the Gift (Q5).
-- r6 threat brake: damage dealers hold damage on him from 90% of the main tank's threat until under
-  80% (`sartharion.brake`). Confirmed w90: no Flame Breath on a damage dealer (w88 3, 39 dead); swaps
-  to a player 3 (w88 9), all C, each already held 1.4-4.4 s; kill median 7:40 (w88 7:27).
-- r7 Q4 beacon: the holy paladin keeps Beacon of Light on the main tank (`sartharion beacon`,
-  `--beacon`). In window 91.
-- r7 Q5 held button: his last button waits for the first Torment wave (`gift held`, `low held`), no
-  Avenging Wrath, and no Lay on Hands on himself while it waits (Q7). In window 91.
-- r7 bubble: no Divine Shield for the main tank (w88: 7 casts, 42 dead within 15 s). In window 91.
-- r8 Q6: the beacon paladin is the last healer picked for the portal squad. Not pulled yet.
-- r8 drag: the corner is left only once Sartharion has stopped. Not pulled yet.
-- r8 chase: the off-tank closes on a drake off him (`sartharion.chase`, `--drakes`). Not pulled yet.
-- r8 shout: a warrior main tank keeps Demoralizing Shout on him (`--defensives`). Not pulled yet.
+  Confirmed w88-91.
+- r6 threat brake, 90% / 80% of the main tank's threat (`sartharion.brake`). Confirmed w90.
+- r7 Q4 beacon on the main tank (`sartharion beacon`, `--beacon`). Confirmed w91: 100% of his life.
+- r7 Q5 held button (`gift held`, `low held`), no Avenging Wrath, no Lay on Hands on himself while held
+  (Q7). Confirmed w91 for A and C; for B it moved deaths from the Torment wave to the 2:25 one.
+- r7 bubble: no Divine Shield for the main tank. Confirmed w91 (0 stretches off a living tank).
+- r8 Q6 beacon paladin out of the portal squad. Confirmed w92.
+- r8 drag: the corner is left only once Sartharion has stopped. Confirmed w92.
+- r8 chase (`sartharion.chase`, `--drakes`). Tenebron confirmed for B; turned breaths onto A's line.
+- r8 shout: a warrior main tank keeps Demoralizing Shout on him (`--defensives`). Confirmed w92.
+- r9 drake rear: melee leave a rear spot in Flame Breath for the drake's side. Not pulled yet.
+- r9 second off-tank leaves the drakes to the off-tank. Not pulled yet.
+- r9 taunts: none on a drake already on the off-tank, or immune. Not pulled yet.
+- r9 chase yields to a landing (`landing` anchor) and to another drake on him. Not pulled yet.
 
 **Tried and rejected:**
 
@@ -87,13 +81,12 @@ Clean per 10: w81 (r1) 3/1/3, w84 (r2) 5/2/3, w85 (r3) 5.5/2.5/3.6, w88 (r5) 5/2
 
 **User answers in force:**
 
-- Q1 (2026-11-29, yes): under a left wave two healers take the main tank's gap (Y ~508, X 3240-3250;
-  navprobe: on mesh, settled Z 58.73-58.74), the rest stay; right waves stay split. Built r3.
-- Q2 (2026-11-29, yes): Tenebron's tank spot moves to (3266, 561) (navprobe: on mesh 0.26 yd,
-  settled Z 58.48), its right-wave fallback (3266, 535.5) (0.10 yd, Z 58.62). Built r3.
+- Q1 (2026-11-29, yes): under a left wave two healers take the main tank's gap (Y ~508, X 3240-3250),
+  the rest stay; right waves stay split. Built r3.
+- Q2 (2026-11-29, yes): Tenebron's tank spot moves to (3266, 561), its right-wave fallback
+  (3266, 535.5). Built r3.
 - Q3 (2026-11-29, yes): the main tank spends its defensives at any wave while Gift of Twilight (~1:35
-  wave) or Twilight Torment (~2:50 wave) is up, and at 25% health; this replaces Q1's split buttons
-  and the Shadron-50% window. Built r5.
+  wave) or Twilight Torment (~2:50 wave) is up, and at 25% health. Built r5.
 - Q4 (a) (2026-11-30, yes): the holy paladin keeps Beacon of Light on the main tank all fight. Built r7.
 - Q5 (a) (2026-11-30, yes): no Avenging Wrath for the main tank; while Vesperon lives his last
   defensive waits for the first Torment wave (a 25% or second-Gift window before it gets none); a paladin
@@ -103,83 +96,91 @@ Clean per 10: w81 (r1) 3/1/3, w84 (r2) 5/2/3, w85 (r3) 5.5/2.5/3.6, w88 (r5) 5/2
 - Q7 (2026-11-30, yes): the paladin main tank's own Lay on Hands stays barred while his last button
   waits, as r7 built it.
 
-**Open questions:** none.
-The main tank's death was picked in r2, r4, r6 and r7 (the last on the user's Q4 and Q5); r8 builds Q6
-and fixes three bugs beside it.
+**Open questions:** Q8 (round 9): who heals the main tank under a right wave.
+The main tank's death was picked in r2, r4, r6 and r7; r9 asks about it and fixes three other bugs.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A. The main tank drops his
 target while Gift of Twilight is up (Sartharion immune); he keeps the aggro. The banner lists
 `sartharion.brake` as absent on a pull where no damage dealer neared his threat.
 
-## Round 8 (window 90, build fea718ac9; builds Q6)
+## Round 9 (windows 91 and 92, builds 59007f607 and 4680e14ab; judges r7 and r8)
 
-Read `window90-sartharion-25n-job1.md` and `-job6.md` (69 pulls, 60 counted), the reader on all 69 and
-scratch scans: who a drake was on and the off-tank's distance, Sartharion's place after the drag, the
-main tank's damage taken by design and phase, buttons ready at each late death. Window 91's 66 traces
-only for the two bugs r7 can't touch (drag, Tenebron); r7 itself not judged.
+Read both windows' two reports (66 and 62 pulls, 60 and 60 counted), the reader on all 128 traces plus
+w90's 69, and scratch scans: each main tank death with the wave, buttons, healers and soulstone, his hits
+by phase, Ardent Defender procs, each drake's victim, every tank taunt, each Flame Breath death's stand.
 
-**Stop rules.** Not polished (A 13, B 6, C 14 of 20). Not stuck: the picks are new.
+**Stop rules.** Not polished (A 15, B 10, C 17 of 20). Not stuck: the bugs fixed are new, the main
+tank's death goes to the user.
 
-**r6 verdict (threat brake): confirmed.** No Flame Breath on a damage dealer in 69 pulls (w88: 3 casts
-on C, 39 dead, all wiped). Swaps to a player at 0:08-0:30: 3 pulls, all C (os6 `615_5` 0:12.2, os15
-`615_105` 0:11.8, os21 `615_118` 0:12.7; w88 9), each on a bot held for 1.4-4.4 s (its DoTs and pet run
-on), one dead. A bot was held in 65 of 69 pulls, median 4 bots. Kill median A 7:32, B 7:19, C 7:52,
-all 7:40 against w88's 8:02 / 6:35 / 7:46 / 7:27 (r6's 6:48 was the median of every pull, not of
-kills): +13 s.
+**r7 verdict (w91 against w88/w90).** Beacon on the main tank 100% of his life in every pull, right-wave
+copies A 66k, B 34k, C 41k a pull (was 1.6k in C). The first Torment wave met a button in all 55 pulls
+that reached it, one first death there (C; was 8 of 54). No Divine Shield stretch. First deaths before
+the Torment wave 11 of 66, under the 16 that would have undone the hold. Main tank first deaths A 10 of 23
+to 2 of 20, B 21 of 25 to 14 of 23, C 10 of 21 to 8 of 23. **A confirmed, C confirmed, B half**: its
+Torment deaths went to the 2:25 right wave, where Shield Wall is held (2:25-3:05 deaths B 7 of 25 in w90,
+4 of 23, then 4 of 21).
 
-**Deaths by mechanic (69 pulls):** Sartharion melee 303, Flame Breath 289, Cleave 142, Vesperon 48,
-Tenebron 38, Shadow Breath 32, Lava Blaze 25, Shadron 24, Twilight Shift 21, whelps 20, Lava Strike 19.
+**r8 verdict (w92).** Q6: realm 0 s, no paladin in a squad, B's right-wave copies 34k to 50k: **confirmed
+A, B**. Drag: stopped in all 62, facing 132-142, nobody dead at 0:18 (w90 49 in 5 pulls, w91 14 in 2 of C):
+**confirmed, 2 of C's 8 lost w91 pulls were this**. Shout: up 84-96%, his hits after 3:05 18.8k to 16.6k, A and C
+16.3k and 16.7k: **confirmed B**. Chase: B's Tenebron off every tank 15.9 to 3.5 s a pull, off-tank far
+12.8 to 0.2, melee deaths before 1:20 14 to 6: **confirmed B**; **A worse**, 20 dead to a Shadow Breath
+under a chase anchor, two wipes (os10, os25); C level.
 
-**Built: Q6.** `OsPortalSquadOf(bot, lastHealer)` sorts that healer last; `ElectPortalSquad` passes
-`BeaconDutyBot` (the first living holy paladin bot by guid, now the one test both the beacon node and
-the squad read). One bot healer always stays out, so he is that one: at 3 bot healers two others go,
-at 2 the other one. Solo drakes pass none and keep their squad.
+**B's 13 to 10 is noise.** Every pull 15 of 23 to 11 of 21, Fisher p 0.54. Its main tank died less (14 of
+23 to 10 of 21); what fell is what came after: 6 of those 14 pulls still ended clean, 0 of 10. w91's six
+died at 3:36-7:34, eight of w92's ten before 3:50.
 
-**B, beyond r7.** 18 of 25 not clean; main tank's first death at 2:50-2:58 in 5 (Torment, r7), a right
-wave after 4:00 in 4, 2:20-2:36 in 3, 3:28-3:48 in 3, the drag, a Shadow Breath on the line (1:27) and a
-right wave at 1:19 in one each. Tenebron was loose 5 s or more in 9 pulls, 8 of them not clean; the
-other 16 lost 10.
+**Why B.** What starts 9 of its 10 unclean pulls is the main tank dying at a right wave (1:19, 1:45,
+2:33, 2:37, 2:40, 3:48, 3:49, 5:31, 5:51), 31-81k taken in it and 6-35k healed (copies and HoTs); the
+tenth, os2, lost 7 to Tenebron and whelps before its 2:50 one. Its holy paladin keeps the beacon (21 of 21), its tank's health, hits and
+Flame Breaths match A's and C's. What it lacks is Ardent Defender: 67 procs in A's and C's 84 pulls, 0 in
+B. Right waves after 1:40 that killed the tank or took a proc: A 19 of 259, C 27 of 235, B 19 of 184.
+Same danger, but A's and C's paladin gets up.
 
-1. **Tenebron loose (B 12.0 s a pull, A 2.5, C 0.9; B's w88 2.9).** A right wave at 0:45 walks the
-   off-tank from (3266, 561) to the corridor and back at 0:51, out of his own swing both ways; a ranged
-   goes over him (os14 `615_13` 0:49.1 hunter, 0:51.2 mage), Tenebron stands on the raid line at
-   (3255, 537), his taunts are diminished (Hand of Reckoning 0:40, 0:48, 0:56, Righteous Defense 0:43,
-   0:54, 1:02, two bear Growls between) and he holds the spot 26 yd away from 0:54 to 1:04, his hold
-   `FAILED` (arrived), `reach melee` vetoed by his own-movement rule: 4 dead. Same in os5 `615_6`, os17
-   `615_114`, os20 `615_103` twice, os11 `615_100` twice, os26 `615_111`. Right wave at 0:45: B 8 of 13
-   pulls loose 5+ s, 20 dead; left: 1 of 11. w88 3 of 10, w91 5 of 15; A 2, 3, 1; C none.
-   Fix: `UpdateOffTankChase` (tick) and `ChaseStand` (`SartharionDrakes.cpp`): the newest landed drake
-   off him 1 s sends him to a stand in melee reach on the spot's side of it, kept until it is back on
-   him 4 s. This replaces "he taunts from his spot and never chases" for that case only; the stand is
-   wave-safe, clamped and out of Sartharion's cones, else the spot as before.
-2. **No attack power debuff on him in B.** Demoralizing Shout 0 casts in 131 minutes of a warrior main
-   tank (`TankWarriorStrategy` lists it last, under Devastate and Revenge); A's and C's paladins keep
-   Vindication on him (608 and 723 casts). His hits on the warrior: median 18.9k against 16.1k after
-   3:20, 10.8k against 9.3k at 0:30-1:00; late deaths are 3 hits of 20-24k inside 3.6 s. Fix:
-   `sartharion demoralize` (RAID + 2), Anub'arak's precedent: -410 takes 10.5% off a hit.
+**Q8 (plan): who heals the main tank under a right wave?** He walks to (3220, 490) and the nearest healer
+is 45-60 yd off for ~9 s. Over w91-92 he first died between a right wave and the next in 35 of 932 (B 22 of
+264), a left one, where two healers stand in his gap, in 5 of 894 (B 1 of 267). Options:
+(a) the same two bot healers take (3227, 526) under a right wave: 36.7 yd from him, in the right gap, 0.5 yd
+clear of the band with a 1 yd tolerance (his own hold's), inside the raid's reach too; in the real Tail Lash
+cone 2% of the wave (3.2k, 6.9k at most, 2 s stun), and they stay on the line while a drake's breath covers
+it (Shadron, 23% of his time up); Q1's "right waves stay split" goes; (b) a protection paladin main-tanks
+Sartharion where the raid has one and the warrior takes the drakes: B gets A's tanks, a raid without one
+gains nothing; (c) both; (d) keep. Recommended: (a): it answers the cause for all three designs, and a
+warrior main tank stays playable. Owed before building: navprobe on (3227, 526) (bots stood at X 3227-3228,
+Y 522-538).
 
-**The drag race (A 2, B 1, C 1; all four wiped).** os6 `615_115` (pull 1): the dwell ran out at 0:09.26
-with Sartharion still running, 19.7 yd off and inside the 20.8 yd melee test; the tank stepped off, the
-chase followed him to (3222.7, 493.5), he turned with the tank's walk north and stood at (3222, 497)
-facing 94; the 0:18 breath hit 14 and killed 12 on the raid line. Latches struck while he moved: 22 of
-201 (w88, w90, w91), 6 so misplaced; struck after he stopped: 179, none. Fix: the latch also waits for
-`!boss->isMoving()`.
+**Built (bugs, all in A's and B's lost pulls):**
 
-**Reader:** `--drakes` (in `--summary`), `--drag` names whether he had stopped and where he stood 6 s
-later, `--realm` the squad's healers, `--defensives` the shout's uptime. Tests in
-`test_obsidian_sanctum.py`.
+1. **Second off-tank.** In A (blood death knight) he held a drake 8.0 s a pull (w90 3.7, B 2.0, C 3.6):
+   os10 `615_8` 0:41 Death Grip, Icy Touch, 0:45 Dark Command walk Tenebron from (3262, 561) to
+   (3249, 556), his 0:50 breath kills 7 on the line. `LeavesDrakesToOffTank`: his tank target excludes
+   drakes and Sartharion, picks and taunts on a drake are zeroed.
+2. **Off-tank taunts.** 1,010 of his 1,263 taunts hit a drake already on him (lose-aggro fires on a Blaze,
+   the hold swaps the target back). 49 of A's 119 needed ones met an immune drake, 9 took; 67 of the
+   other 70 did. `DrakeTauntWasted`.
+3. **Chase.** os25 `615_138`: 1:15.8 the Tenebron chase walks him back east off Shadron's landing spot
+   (the landing walk's `dup` let the hold's move win), Shadron lands on the line; 1:23 chasing Shadron
+   turns Tenebron east, 17 hit, 7 dead. The anchor is now the inbound drake's spot from 3 s out, and no
+   chase while another drake is on him.
+4. **Melee in Flame Breath** (`SartharionDrakeRearAction`, w90's pick): Shadron at (3229, 540) facing
+   south, rear (3227, 545), 41 dead in w91-92. Rear spots in the cone give way to the drake's side: on the
+   24 fatal casts behind Shadron the rule finds a stand in 21 (none in os1 `615_1`, him at (3226, 537)).
+
+**Reader:** `--drakes` adds the second off-tank's stretches and the off-tank's taunts, `--flamebreath` the
+dead on a drake; `--drag` read the snapshot before the latch (25 false `still moving`), now the one after.
 
 **Next window should show:**
 
-- `--realm`: the beacon paladin in no squad; `--beacon` `in the realm 0 s` in every A and B pull, copies
-  onto him in right waves in the Gift and Torment windows too.
-- `--drag`: `stopped` in every pull, facing 130-165, no Flame Breath on the raid at 0:18 (4 pulls).
-- `--drakes`: B's Tenebron off every tank under 5 s a pull (12.0), off-tank far under 2 s (8.7), under 5
-  Tenebron melee deaths before 1:20 (20); A and C no worse. Watch: a Shadow Breath on the line while
-  `sartharion.offtank` reads `chase` (`--drakebreath` names the anchor).
-- `--defensives`: B's shout up 90%+ of the main tank's life; his melee hits within 5% of A's and C's.
-- B's first deaths at a right wave well under 18 of 25; A and B in the Gift window (4 of 48) down.
+- `--drakes`: the second off-tank's stretches under 1 s a pull (A 8.0), taunts on a drake already his
+  under 2 a pull (A 27.8, B 10.2, C 13.0), Tenebron off every tank no worse than 1.0 / 3.5 / 0.8 s.
+- `--drakebreath`: A's dead under 8 (32), none under a `chase` anchor with another drake on him.
+- `--flamebreath`: dead on a drake 1:15-2:15 under 8 (26); melee damage on Shadron holding up (his death
+  median no later than w92's).
+- A 17 or more of 20, C level; B moves little without Q8.
+- Watch: Lava Blazes and whelps on the raid (the second off-tank should hold more, not fewer); him
+  standing idle in front of a drake.
 
-**Shared code touched:** `OSShared.{h,cpp}` `OsPortalSquadOf` takes an optional last healer; the solo
-drakes' call is unchanged.
+**Shared code touched:** `OSStrategy.{h,cpp}` now appends target exclusions (Sartharion's own, empty
+outside his fight); solo drakes unchanged.

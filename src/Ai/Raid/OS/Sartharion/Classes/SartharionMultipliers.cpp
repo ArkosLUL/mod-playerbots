@@ -8,12 +8,15 @@
 
 #include "Action.h"
 #include "GenericSpellActions.h"
+#include "MovementActions.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
+#include "SartharionDrakes.h"
+#include "SartharionTanks.h"
 #include "SartharionTargets.h"
 #include "SartharionWindows.h"
 
@@ -26,13 +29,13 @@ namespace
 constexpr float AREA_TAUNT_RADIUS = 10.0f;
 constexpr float AREA_TAUNT_MARGIN = 2.0f;
 
-bool AreaTauntReaches(Player* bot, Unit* boss)
+bool AreaTauntReaches(Player* bot, Unit* unit)
 {
     if (!OnThePlatform(bot))
         return false;
 
-    float const reach = AREA_TAUNT_RADIUS + bot->GetLeewayBonusRadius() + boss->GetCombatReach() + AREA_TAUNT_MARGIN;
-    return bot->GetExactDist(boss) <= reach;
+    float const reach = AREA_TAUNT_RADIUS + bot->GetLeewayBonusRadius() + unit->GetCombatReach() + AREA_TAUNT_MARGIN;
+    return bot->GetExactDist(unit) <= reach;
 }
 }
 
@@ -56,15 +59,27 @@ float SartharionOffTankBossMultiplier::GetValue(Action* action)
     if (target && target == state.boss)
         return 0.0f;
 
-    if (!state.boss)
-        return 1.0f;
+    bool const leavesDrakes = LeavesDrakesToOffTank(bot);
+    if (target && IsDrakeEntry(target->GetEntry()) &&
+        (leavesDrakes || (dynamic_cast<CastSpellAction*>(action) && DrakeTauntWasted(bot, target))))
+        return 0.0f;
 
     std::string const name = action->getName();
-    if (name == "challenging shout" || name == "challenging roar")
-        return AreaTauntReaches(bot, state.boss) ? 0.0f : 1.0f;
+    bool const areaTaunt = name == "challenging shout" || name == "challenging roar";
+    bool const allyTaunt = name == "righteous defense";
+    if (!areaTaunt && !allyTaunt)
+        return 1.0f;
 
-    if (name == "righteous defense")
-        return target && state.boss->GetVictim() == target ? 0.0f : 1.0f;
+    auto const taunted = [&](Unit* unit)
+    { return areaTaunt ? AreaTauntReaches(bot, unit) : target && unit->GetVictim() == target; };
+
+    if (state.boss && taunted(state.boss))
+        return 0.0f;
+
+    if (leavesDrakes)
+        for (Unit* drake : LandedDrakes(bot))
+            if (taunted(drake))
+                return 0.0f;
 
     return 1.0f;
 }
@@ -74,6 +89,12 @@ float SartharionRearFlankMultiplier::GetValue(Action* action)
     SartharionSnapshot const& state = SartharionSnapshotFor(botAI);
     if (!state.encounterActive)
         return 1.0f;
+
+    if (dynamic_cast<SetBehindTargetAction*>(action))
+    {
+        Unit* current = AI_VALUE(Unit*, "current target");
+        return current && IsDrakeEntry(current->GetEntry()) ? 0.0f : 1.0f;
+    }
 
     Unit* target = action->GetTarget();
     return target && (target == state.boss || IsDrakeEntry(target->GetEntry())) ? 0.0f : 1.0f;

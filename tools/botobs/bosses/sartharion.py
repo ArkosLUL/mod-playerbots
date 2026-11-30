@@ -5,8 +5,9 @@
     sartharion.py <file> --waves       tsunami waves by side, how many bots each pattern could reach
     sartharion.py <file> --corridor    the profile and hold each bot was sorted into
     sartharion.py <file> --drag        the main tank's south drag, when it latched, how Sartharion stood after it
-    sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot, corridor or chase
-    sartharion.py <file> --drakes      every stretch a landed drake spent off every tank, and the off-tank's chases
+    sartharion.py <file> --offtank     which drake set the off-tank's anchor, spot, corridor, landing or chase
+    sartharion.py <file> --drakes      every stretch a landed drake spent off every tank or on the second off-tank, the
+                                       off-tank's chases and his taunts on a drake
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
     sartharion.py <file> --windows     the burst latch, the main tank's windows and their buttons, the opener's holds
@@ -53,9 +54,15 @@ What the generic views miss here, and what this reads instead:
   it onto the raid line, far too short for `--loose`. `sartharion.brake` is who held damage near that.
 - **A drake is off every tank when its snapshot target is a raider in no tank role**, and the off-tank
   over 15 yd from it then is the failure `sartharion.chase` answers; read up to the first death of
-  either tank.
+  either tank. One on the second off-tank is not loose but turns its breath wherever he stands, so it
+  is read apart.
+- **A taunt on a drake already on the off-tank still costs its diminishing return**: the fifth inside
+  15 s of the last finds it immune, so the taunts are counted with who it was on just before.
+- **A melee bot dies to a Flame Breath on the main tank by standing behind a drake inside the cone**, so
+  each such breath counts the dead whose target was a drake.
 - **A drag latched while Sartharion still moves keeps him coming**: he ends on the main tank's walk
-  north, 10 yd south of his place and facing the raid line. The latch row says whether he had stopped.
+  north, 10 yd south of his place and facing the raid line. The latch row says whether he had stopped,
+  off the first snapshot after it: the one before still shows the step the latch waited out.
 - **The main tank is whoever was sorted into the `tank` corridor**, the holder of the first
   `sartharion.corridor` note reading `tank`; the off-tank is the holder of `sartharion.offtank`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
@@ -95,6 +102,7 @@ DRAKE_ENTRIES = (30452, 30451, 30449)
 DRAKE_FAR_YD = 15.0
 DRAKES_LISTED = 3
 SNAP_MOVING = 8
+SPELL_TAUNTS = (355, 694, 6795, 49576, 56222, 62124)
 DRAG_LOOK_MS = 6000
 WARRIOR = 1
 SPELL_DEMORALIZE = 47437
@@ -488,7 +496,9 @@ def flame_breaths(trace: Trace) -> list[dict]:
         killed = {death["g"] for death in deaths
                   if death.get("g") in raid and 0 <= death["t"] - cast["t"] <= BREATH_KILL_MS}
         row = on_at[cast["t"]].get(boss)
-        found.append({"t": cast["t"], "raid": raid, "killed": len(killed),
+        behind = sum(1 for guid in killed if (held := on_at[cast["t"]].get(guid)) is not None
+                     and len(held) > SNAP_TARGET and trace.entries.get(held[SNAP_TARGET]) in DRAKE_ENTRIES)
+        found.append({"t": cast["t"], "raid": raid, "killed": len(killed), "behind": behind,
                       "on": row[SNAP_TARGET] if row is not None and len(row) > SNAP_TARGET else None})
     return found
 
@@ -535,9 +545,9 @@ def drag_stand(trace: Trace) -> dict | None:
     done = os_common.latch_first(trace, DRAG_DONE_KEY)
     if boss is None or done is None:
         return None
-    rows = rows_at(trace, [done, done + DRAG_LOOK_MS])
-    at = rows[done].get(boss)
-    later = rows[done + DRAG_LOOK_MS].get(boss)
+    later = rows_at(trace, [done + DRAG_LOOK_MS])[done + DRAG_LOOK_MS].get(boss)
+    at = next((row for snap in trace.of("snap") if snap["t"] >= done for row in snap.get("u", [])
+               if row and row[0] == boss and len(row) > 5), None)
     if at is None or later is None:
         return None
     return {"moving": bool(at[SNAP_MOVING]) if len(at) > SNAP_MOVING else None,
@@ -584,6 +594,45 @@ def loose_drakes(trace: Trace) -> list[dict]:
         span["killed"] = sum(1 for death in deaths if death.get("killer") == span["drake"]
                              and death.get("g") not in tanks and span["t"] <= death["t"] <= min(span["end"], until))
     return sorted((span for span in spans if span["end"] - span["t"] >= LOOSE_MIN_MS), key=lambda span: span["t"])
+
+
+def second_tank_spans(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    off = off_tank(trace)
+    others = {guid for guid in roster_guids(trace) if trace.role(guid) == "tank"} - {tank, off}
+    deaths = combat_deaths(trace)
+    until = min([death["t"] for death in deaths if death.get("g") in (tank, off)], default=1 << 62)
+    drakes = {guid for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES}
+    open_spans: dict[int, dict] = {}
+    spans: list[dict] = []
+    for snap in trace.of("snap"):
+        when = snap.get("t", 0)
+        if not 0 <= when <= until:
+            continue
+        for row in snap.get("u", []):
+            if not row or row[0] not in drakes or len(row) <= SNAP_TARGET:
+                continue
+            victim = row[SNAP_TARGET] if row[5] > 0 else 0
+            span = open_spans.get(row[0])
+            if victim in others and row[5] > 0:
+                if span is None:
+                    span = open_spans[row[0]] = {"drake": row[0], "t": when, "tank": victim}
+                span["end"] = when
+            elif span is not None and (victim or row[5] <= 0):
+                spans.append(open_spans.pop(row[0]))
+    spans.extend(open_spans.values())
+    return sorted((span for span in spans if span["end"] - span["t"] >= LOOSE_MIN_MS), key=lambda span: span["t"])
+
+
+def offtank_taunts(trace: Trace) -> tuple[int, int]:
+    off = off_tank(trace)
+    drakes = {guid for guid, entry in trace.entries.items() if entry in DRAKE_ENTRIES}
+    casts = sorted((rec for rec in trace.of("cast") if rec.get("s") == off and rec.get("sp") in SPELL_TAUNTS
+                    and rec.get("tgt") in drakes), key=lambda rec: rec["t"])
+    rows = rows_at(trace, [rec["t"] for rec in casts])
+    wasted = sum(1 for rec in casts if (row := rows[rec["t"]].get(rec["tgt"])) is not None and len(row) > SNAP_TARGET
+                 and row[SNAP_TARGET] == off)
+    return len(casts), wasted
 
 
 def chases(trace: Trace) -> list[tuple[int, int]]:
@@ -652,6 +701,11 @@ def show_drakes(trace: Trace) -> None:
     spans = loose_drakes(trace)
     ran = chases(trace)
     chase = f"; off-tank chases: {len(ran)}, {sum(end - start for start, end in ran) / 1000:.0f} s" if ran else ""
+    second = second_tank_spans(trace)
+    taunts, wasted = offtank_taunts(trace)
+    print("drakes on the second off-tank: " + (
+        f"{len(second)} stretch(es), {sum(span['end'] - span['t'] for span in second) / 1000:.0f} s" if second else "never")
+        + f"; off-tank taunts on a drake: {taunts}, {wasted} with it on him already")
     if not spans:
         print("drakes off every tank: never" + chase)
         return
@@ -870,7 +924,8 @@ def show_flamebreath(trace: Trace) -> None:
     for cast in shown[:FLAME_BREATHS_LISTED]:
         on = "on the main tank" if cast["on"] == tank else (
             f"on {trace.name(cast['on'])} ({trace.role(cast['on'])})" if cast["on"] else "on nobody")
-        print(f"  {clock(cast['t'])} {on}: {len(cast['raid'])} hit, {cast['killed']} killed")
+        behind = f", {cast['behind']} of them on a drake" if cast["behind"] else ""
+        print(f"  {clock(cast['t'])} {on}: {len(cast['raid'])} hit, {cast['killed']} killed{behind}")
     if len(shown) > FLAME_BREATHS_LISTED:
         print(f"  +{len(shown) - FLAME_BREATHS_LISTED} more")
 
@@ -903,8 +958,9 @@ SECTIONS = (
     ("waves", "tsunami waves by side, how many bots each pattern could reach", show_waves),
     ("corridor", "the profile and hold each bot was sorted into", show_corridor),
     ("drag", "the main tank's south drag, when it latched, and how Sartharion stood after it", show_drag),
-    ("offtank", "which drake set the off-tank's anchor, spot, corridor or chase", show_offtank),
-    ("drakes", "every stretch a landed drake spent off every tank, and the off-tank's chases", show_drakes),
+    ("offtank", "which drake set the off-tank's anchor, spot, corridor, landing or chase", show_offtank),
+    ("drakes", "every stretch a landed drake spent off every tank or on the second off-tank, the off-tank's chases and "
+     "taunts", show_drakes),
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
     ("windows", "the burst latch, the main tank's windows and their buttons, the opener's holds", show_windows),
