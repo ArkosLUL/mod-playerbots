@@ -38,6 +38,15 @@ void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
 
 bool BehindDrake(Unit* drake, Position const& point);
 bool InDrakeBreath(Unit* drake, Position const& point);
+
+enum class WaveStand : uint8
+{
+    None,
+    Held,
+    Walk
+};
+
+WaveStand MeleeWaveStand(Player* bot, Position& stand);
 }
 
 #endif

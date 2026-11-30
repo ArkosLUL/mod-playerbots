@@ -20,6 +20,7 @@
 #include "SartharionDrakes.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
+#include "SartharionWindows.h"
 #include "SharedDefines.h"
 #include "Timer.h"
 
@@ -41,6 +42,8 @@ std::vector<std::vector<uint32>> const REALM_PRIORITY = {
 std::vector<std::vector<uint32>> const PLATFORM_PRIORITY = {
     {NpcId::Tenebron}, {NpcId::Shadron}, {NpcId::Vesperon}, {NpcId::LavaBlaze}, {NpcId::Sartharion},
 };
+
+constexpr float PLATFORM_ADD_RANGE = 30.0f;
 
 bool InTiers(std::vector<std::vector<uint32>> const& tiers, uint32 entry)
 {
@@ -87,10 +90,38 @@ Unit* FirstOfTiers(Player* bot, std::vector<std::vector<uint32>> const& tiers)
     return nullptr;
 }
 
+Unit* PlatformDealerAdd(Player* bot)
+{
+    if (!PlatformDealer(bot) || !OnThePlatform(bot) || !TwilightRealmWorthEntering(bot))
+        return nullptr;
+
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, OFFTANK_PICKUP_ENTRIES, PLATFORM_ADD_RANGE);
+
+    Creature* pick = nullptr;
+    for (Creature* add : found)
+    {
+        if (!add || !add->IsAlive() || add->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !InsideRoom(add) ||
+            bot->GetExactDist2d(add) > PLATFORM_ADD_RANGE)
+        {
+            continue;
+        }
+
+        bool const blaze = add->GetEntry() == NpcId::LavaBlaze;
+        bool const pickBlaze = pick && pick->GetEntry() == NpcId::LavaBlaze;
+        if (!pick || (blaze != pickBlaze ? blaze : add->GetHealth() < pick->GetHealth()))
+            pick = add;
+    }
+    return pick;
+}
+
 Unit* SearchPriorityTarget(Player* bot)
 {
-    Unit* realm = LoneOffTankRaid(bot) ? NearestDeathInRealm(bot) : FirstOfTiers(bot, REALM_PRIORITY);
-    return realm ? realm : FirstOfTiers(bot, PLATFORM_PRIORITY);
+    if (Unit* realm = LoneOffTankRaid(bot) ? NearestDeathInRealm(bot) : FirstOfTiers(bot, REALM_PRIORITY))
+        return realm;
+
+    Unit* add = PlatformDealerAdd(bot);
+    return add ? add : FirstOfTiers(bot, PLATFORM_PRIORITY);
 }
 }
 

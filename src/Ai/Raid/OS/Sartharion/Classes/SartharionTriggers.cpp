@@ -155,7 +155,16 @@ bool SartharionDrakeRearTrigger::IsActive()
     if (!drake || !IsDrakeEntry(drake->GetEntry()))
         return false;
 
-    return !BehindDrake(drake, *bot) || InFlameBreath(GetSartharion(bot), *bot);
+    Position stand;
+    switch (MeleeWaveStand(bot, stand))
+    {
+        case WaveStand::Held:
+            return false;
+        case WaveStand::Walk:
+            return true;
+        default:
+            return !BehindDrake(drake, *bot) || InFlameBreath(GetSartharion(bot), *bot);
+    }
 }
 
 bool SartharionTankShapeshiftTrigger::IsActive()
