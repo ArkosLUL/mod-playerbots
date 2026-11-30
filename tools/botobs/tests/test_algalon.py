@@ -1789,8 +1789,9 @@ class TopOffs(unittest.TestCase):
             note(1000, TH_DPS, "algalon.healerfirst", 0),
             note(5000, TH_DPS, "algalon.healerfirst", TH_STAR),
             note(TH_BLAST + 250, TH_DPS, "algalon.healerfirst", 0),
-            note(5000, TH_HOLY, "algalon.healerheal", f"healer {TH_SHAMAN}"),
-            note(7000, TH_HOLY, "algalon.healerheal", f"raid {TH_DPS}"),
+            note(500, TH_HOLY, "algalon.healerheal", "none"),
+            note(5000, TH_SHAMAN, "algalon.healerheal", f"healer {TH_SHAMAN}"),
+            note(7000, TH_SHAMAN, "algalon.healerheal", f"raid {TH_DPS}"),
             heal(6000, TH_SHAMAN, TH_SHAMAN, 5000), heal(7000, TH_SHAMAN, TH_DPS, 1000),
             heal(8000, TH_SHAMAN, TH_TANK, 2000), heal(12000, TH_DISC, TH_DPS, 900),
         ]

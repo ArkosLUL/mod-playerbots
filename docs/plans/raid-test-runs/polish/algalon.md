@@ -194,11 +194,12 @@ line at the window's open -> at the hit):
 Paced ones without the leftover (`deadline`, chewed, `urgent`, `pair`, `open`): 92, 4.9 -> 2.9 under, 21 dead, 73
 with someone under. The windows are 247, 591 s, 6.5% of phase 1. What the raid healers (shaman, druid or holy
 priest) did in them: 10.3 k/s effective, 43% on someone under the line (4.4 k/s; 57% outside them), 35% on the pair,
-22% on someone over it; Q13's node held 232 of 1226 healer-seconds, since a healer is under the line half the time but
-someone is 90% of it. Deficits are small (median 2.7 k, 75% 5.9 k, 90% 10.6 k) and 96% of those under are within
-38 yd of a raid healer, so one heal each is mostly enough. And 77 of 228 single heals cast off the pair in the
-windows (Lesser Healing Wave, Flash Heal, Nourish) were cut because another heal filled the target
-(`PlayerbotAI.cpp:401`), 4 for any other cause: every healer picks the same lowest one.
+22% on someone over it; Q13's node picked a healer in 233 of 1179 healer-seconds, since a healer is under the line
+half the time but someone is 90% of it. Deficits are small (median 2.7 k, 75% 5.9 k, 90% 10.6 k) and 96% of those
+under are within 38 yd of a raid healer, so one heal each is mostly enough. And 77 of 228 single heals cast off the
+pair in the windows (Lesser Healing Wave, Flash Heal, Nourish; tank healers' included, the raid healers' own are 138
+with 51 cut) were cut because another heal filled the target (`PlayerbotAI.cpp:401`), 4 for any other cause: every
+healer picks the same lowest one. Tank healers still don't count heals in flight.
 
 **Change** (`AlgalonHealing.cpp`, `AlgalonHealing.h`, `AlgalonCommon.h`). `RaidUnderLine` (`AlgalonHealing.cpp:143`)
 replaces `HealerUnderLine` for the healers not on the tanks: while `algalon.healerfirst` names a star, the lowest

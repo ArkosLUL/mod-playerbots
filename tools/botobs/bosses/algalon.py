@@ -5700,11 +5700,15 @@ def topoff_healing(trace: Trace) -> dict[str, dict]:
 
 def topoff_picks(trace: Trace) -> collections.Counter:
     windows = healer_first_windows(trace)
+    assigned = tank_healer_spans(trace)
     picks: collections.Counter = collections.Counter()
-    for spans in holder_spans(trace, "algalon.healerheal", pull_end(trace)).values():
+    for guid, spans in holder_spans(trace, "algalon.healerheal", pull_end(trace)).items():
         for value, start, stop in spans:
             for low, high in windows:
-                picks[value.split(" ")[0]] += max(0, min(stop, high) - max(start, low))
+                first, last = max(start, low), min(stop, high)
+                if first < last:
+                    picks[value.split(" ")[0]] += last - first - sum(
+                        max(0, min(last, off) - max(first, on)) for on, off in assigned.get(guid, ()))
     return +picks
 
 
