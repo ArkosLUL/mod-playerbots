@@ -188,13 +188,28 @@ bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainAppr
             if (!brain.thorim)
                 brain.thorim = YoggThorimKeeperActive(botAI);
 
-            auto const gazeTarget = [&]()
+            auto const gazing = [botAI, &brain]()
             {
                 if (!brain.gaze)
                     brain.gaze = YoggSaronGazeActive(botAI);
 
-                return *brain.gaze && health > ULDUAR_YOGG_SARON_GUARDIAN_WEAKENED_PCT &&
+                return *brain.gaze;
+            };
+
+            auto const gazeTarget = [&]()
+            {
+                return gazing() && health > ULDUAR_YOGG_SARON_GUARDIAN_WEAKENED_PCT &&
                        YoggSaronOutsideGaze(bot, YoggSaronNearestCreature(botAI, NPC_YOGG_SARON), candidate);
+            };
+
+            auto const staysOnYogg = [botAI, &brain, &gazing]()
+            {
+                if (!brain.underBurnLine)
+                    brain.underBurnLine = YoggSaronPhase3UnderBurnLine(botAI);
+
+                bool const stays = *brain.underBurnLine && !gazing();
+                brain.leavesHealed = brain.leavesHealed || stays;
+                return stays;
             };
 
             if (brain.burn)
@@ -207,7 +222,7 @@ bool IsAllowedTarget(PlayerbotAI* botAI, Player* bot, Unit* candidate, BrainAppr
                 bool const healed = candidate->HasAura(SPELL_EMPOWERING_SHADOWS_25) ||
                                     candidate->HasAura(SPELL_EMPOWERING_SHADOWS_10);
                 allowed = (healed && health > ULDUAR_YOGG_SARON_PHASE_3_GUARDIAN_FLOOR_PCT && victim &&
-                           victim->IsPlayer() && PlayerbotAI::IsTank(victim->ToPlayer())) ||
+                           victim->IsPlayer() && PlayerbotAI::IsTank(victim->ToPlayer()) && !staysOnYogg()) ||
                           gazeTarget();
             }
             else
@@ -362,6 +377,9 @@ Unit* ResolveTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget)
         RaidObs::NoteDerived(bot, "yogg.p3pile",
                              std::string(target == lowest ? "lowest " : "heavier ") +
                                  std::to_string(target->GetGUID().GetCounter()));
+
+    if (brain.phaseThreeMelee.value_or(false) && RaidObs::Active())
+        RaidObs::NoteDerived(bot, "yogg.meleeburn", brain.leavesHealed ? "yogg" : "free");
 
     if (target)
         return target;
