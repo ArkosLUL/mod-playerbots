@@ -603,6 +603,7 @@ SAVE_FULL_PCT = 70.0
 SAVE_GUARDIANS = 2
 SAVE_STEP_MS = 250
 SAVE_DEATH_LOOK_MS = 3000
+SAVE_OWN_SPAN_MS = 100
 SAVE_HOLDS = ("yogg-saron tank button hold", "yogg-saron raid save hold", "yogg-saron save mana hold")
 # When a healer's mana is read into phase 3, and what counts as a mana cooldown, by spell name.
 HEALER_MANA_LOOKS_MS = (0, 60000, 120000, 180000)
@@ -7196,9 +7197,50 @@ def save_cover(wanted: list[int], covers: list[tuple[int, int, str]],
     return len(wanted) * step_ms / 1000, covered / 1000, longest / 1000
 
 
-def save_reason(hp: float | None, is_tank: bool, healed: bool, dragging: bool) -> str:
-    if dragging:
-        return "dragger"
+def drag_stage(notes_by_dragger: list[tuple[int, str]], when: int, cap_ms: int = DRAG_CLAIM_CAP_MS,
+               return_ms: int = BEACON_RETURN_MS) -> str:
+    claimed = released = None
+    for at, text in notes_by_dragger:
+        if at > when:
+            break
+        if text == "claim":
+            claimed, released = at, None
+        elif text == "missed":
+            claimed = released = None
+        elif text == "release" and claimed is not None:
+            released = at
+    if claimed is None:
+        return ""
+    if released is not None:
+        return "dragger after its heal" if when - released <= return_ms else ""
+    return "dragger before its heal" if when - claimed <= cap_ms else ""
+
+
+def dragger_saves(covers: list[tuple[int, int, str]], heals: list[int], saves: list[tuple[int, int]],
+                  died_at: dict[int, list[int]]) -> tuple[int, int, int, int]:
+    total = dead = saved = saved_dead = 0
+    for when, dragger, _ in covers:
+        heal = next((at for at in sorted(heals) if when <= at <= when + DRAG_COVER_LOOK_MS), None)
+        if heal is None:
+            continue
+        stop = heal + DRAG_DEATH_SLACK_MS
+        died = any(when <= at <= stop for at in died_at.get(dragger, ()))
+        given = any(when <= at <= stop and target == dragger for at, target in saves)
+        total += 1
+        dead += died
+        saved += given
+        saved_dead += given and died
+    return total, dead, saved, saved_dead
+
+
+def stacked_saves(saves: list[tuple[int, int]], covers: dict[int, list[tuple[int, int, str]]]) -> int:
+    return sum(any(begin < when - SAVE_OWN_SPAN_MS and when < end for begin, end, _ in covers.get(target, ()))
+               for when, target in saves)
+
+
+def save_reason(hp: float | None, is_tank: bool, healed: bool, stage: str) -> str:
+    if stage:
+        return stage
     if not is_tank:
         return "non-tank"
     if hp is not None and hp < SAVE_LOW_PCT:
@@ -7230,16 +7272,16 @@ def show_saves(trace: Trace) -> None:
     classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
     heals = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in SPELL_EMPOWERING_SHADOWS
              and start <= rec["t"] <= stop]
-    drags: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    drags: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in notes(trace, "yogg.beacondrag"):
-        if rec.get("txt") == "claim":
-            drags[rec.get("g", 0)].append((rec["t"], rec["t"] + DRAG_CLAIM_CAP_MS + BEACON_RETURN_MS))
+        drags[rec.get("g", 0)].append((rec["t"], str(rec.get("txt", ""))))
     deaths = [rec for rec in death_records(trace) if start <= rec["t"] <= stop]
     dead_at = {guid: min((rec["t"] for rec in deaths if rec.get("g") == guid), default=None) for guid in roster}
 
     presses: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     spent: dict[bool, collections.Counter] = {False: collections.Counter(), True: collections.Counter()}
     lines = []
+    externals: list[tuple[int, int, int]] = []
     for rec in trace.of("cast"):
         spell, caster = rec.get("sp"), rec.get("s")
         if rec.get("tr") or caster not in roster or (spell not in SAVE_BUTTONS and spell not in SAVE_EXTERNALS):
@@ -7251,7 +7293,9 @@ def show_saves(trace: Trace) -> None:
         row = row_before(rows.get(target, []), rec["t"])
         hp = row[6] if row else None
         reason = save_reason(hp, target in tanks, any(0 <= rec["t"] - when <= EMPOWERING_SHADOWS_MS for when in heals),
-                             any(begin <= rec["t"] <= end for begin, end in drags[target]))
+                             drag_stage(drags[target], rec["t"]))
+        if spell in SAVE_EXTERNALS:
+            externals.append((rec["t"], target, caster))
         late = crossed is not None and rec["t"] >= crossed
         kind = "own" if spell in SAVE_BUTTONS else "external"
         spent[late][f"{kind}, {reason}"] += 1
@@ -7285,6 +7329,23 @@ def show_saves(trace: Trace) -> None:
     for aura, name in SAVE_AURAS.items():
         for guid, begin, end in aura_windows(trace, aura):
             covers[guid].append((begin, end, name))
+    raid_names = {name for name, _ in SAVE_EXTERNALS.values()}
+    raid_covers = {guid: [span for span in spans if span[2] in raid_names] for guid, spans in covers.items()}
+    claims = [(rec["t"], rec.get("g", 0), str(rec.get("txt", ""))) for rec in notes(trace, "yogg.dragcover")
+              if start <= rec["t"] <= stop]
+    if claims:
+        died_at: dict[int, list[int]] = collections.defaultdict(list)
+        for rec in deaths:
+            died_at[rec.get("g")].append(rec["t"])
+        given = [(when, target) for when, target, _ in externals
+                 if drag_stage(drags[target], when) == "dragger before its heal"]
+        total, dead, saved, saved_dead = dragger_saves(
+            claims, [group[0] for group in group_runs(heals, 1000, 0)], given, died_at)
+        sent = [rec["t"] for rec in notes(trace, "yogg.dragext") if start <= rec["t"] <= stop]
+        node = sum(any(abs(at - when) <= SAVE_OWN_SPAN_MS for at in sent) for when, _ in given)
+        print(f"  drags to the heal: {dead} of {total} draggers killed; {saved} got a save, {saved_dead} of them"
+              f" killed; saves before the heal {len(given)} (the drag node {node}, class rules {len(given) - node},"
+              f" on a running one {stacked_saves(given, raid_covers)})")
     if crossed is not None:
         for tank in tanks:
             fell = next((rec["t"] for rec in deaths if rec.get("g") == tank and rec["t"] >= crossed), None)
