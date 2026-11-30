@@ -100,7 +100,11 @@ kills of 62 with three landings. w94 (r9) 20/14/19, w92 (r8) 15/10/17, w91 (r7) 
 - Q8 (2026-11-30): HoTs on the main tank before a right wave (built r10). The two healers at (3227, 526)
   only if B still died in right waves: he died in 4 of 170 and 25n is met, so not built.
 
-**Open questions:** Q10 (round 11). Q9 (leave 3 s later for a right wave) is withdrawn: 25n is met without it.
+- Q10 (b) (2026-11-30, "for now"): 10n keeps both realms, with r11's one healer in and two out; (a) and (c) come
+  back only if (b) does not kill.
+- r11's 10n job changes (2026-11-30, yes): one healer in, the lone off-tank's taunts on adds off healers.
+
+**Open questions:** none. Q9 (leave 3 s later for a right wave) is withdrawn: 25n is met without it.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A; `.wavehot` the same per healer. The

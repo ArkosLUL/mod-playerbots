@@ -96,8 +96,7 @@ at +25 s.
 - r56 the bot tanks' long buttons and the raid's saves held until Yogg is under 13%, then one at a time on a tank with
   2+ Guardians at 70%+: cover works, kills do not move (Q16 (a)).
 - r57 the portal walk round Death Rays and first to the click, spots traded only for a shorter longest walk, the first
-  tentacle the farthest (Stormwind, Chamber), the Brain's finish by the team's pace: unread. The
-  reviewer flagged the farthest-first order as needing the user's agreement: they were told, it is being asked.
+  tentacle the farthest (Stormwind, Chamber; the user's yes, 2026-11-30), the Brain's finish by the team's pace: unread.
 - r58 a dragger's saves before its heal, one at a time; exit lead 1.0×, poison hold (`yogg-saron exit poison hold`): unread.
 
 **Tried and rejected.**
@@ -141,7 +140,7 @@ chain them. Q16 (a) (2026-11-30, yes, one more window): keep it, but a dragger g
 before r56. Q17 (a) (2026-11-30, yes): the exit lead is 1.0× of the walk, floor 3 s (the user cut the 5 s one along with
 2× on 2026-10-07); its other rules stay.
 
-**Open questions.** None; r57's farthest-first tentacle order is being asked.
+**Open questions.** None.
 
 ## Round 58 (2026-11-30, builds the user's answers to Q16 and Q17; round 57 is merged and not pulled, so not judged)
 
