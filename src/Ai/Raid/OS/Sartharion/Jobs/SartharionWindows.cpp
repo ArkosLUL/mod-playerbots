@@ -14,6 +14,9 @@
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "Unit.h"
 
 #include <string>
@@ -23,6 +26,7 @@ namespace OsSartharion
 namespace
 {
 constexpr float TENEBRON_BURST_PCT = 95.0f;
+constexpr int32 BREATH_BUTTON_LEAD_MS = 1700;
 
 char const* TankCooldownWindowName(TankCooldownWindow window)
 {
@@ -56,6 +60,28 @@ TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
         return TankCooldownWindow::GiftWave;
 
     return UnderTwilightTorment(bot) ? TankCooldownWindow::TormentWave : TankCooldownWindow::Closed;
+}
+
+bool WindowHeld(Player* bot, TankCooldownWindow window)
+{
+    bool const lone = LoneOffTankRaid(bot);
+    switch (window)
+    {
+        case TankCooldownWindow::GiftWave:
+            return lone ? !VesperonGone(bot) : LastTankDefensiveHeld(bot);
+        case TankCooldownWindow::Low:
+            return !lone && LastTankDefensiveHeld(bot);
+        default:
+            return false;
+    }
+}
+
+bool FlameBreathLanding(Player* bot)
+{
+    Unit* boss = GetSartharion(bot);
+    Spell* cast = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    return cast && cast->GetCastTimeRemaining() <= BREATH_BUTTON_LEAD_MS &&
+           cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(SpellId::SartharionFlameBreath, boss);
 }
 
 bool TenebronOnOffTank(Player* bot)
@@ -100,9 +126,7 @@ bool LastTankDefensiveHeld(Player* tank)
 TankCooldownWindow MainTankCooldownWindow(Player* bot)
 {
     TankCooldownWindow const window = ComputeMainTankCooldownWindow(bot);
-    bool const holdable = window == TankCooldownWindow::GiftWave ||
-                          (window == TankCooldownWindow::Low && !LoneOffTankRaid(bot));
-    bool const held = holdable && LastTankDefensiveHeld(bot);
+    bool const held = WindowHeld(bot, window);
     if (RaidObs::Active())
     {
         std::string const name = TankCooldownWindowName(window);
@@ -110,6 +134,14 @@ TankCooldownWindow MainTankCooldownWindow(Player* bot)
     }
 
     return held ? TankCooldownWindow::Closed : window;
+}
+
+bool MainTankButtonDue(Player* bot, TankCooldownWindow window)
+{
+    if (window == TankCooldownWindow::Closed)
+        return false;
+
+    return window == TankCooldownWindow::Low || !LoneOffTankRaid(bot) || FlameBreathLanding(bot);
 }
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)

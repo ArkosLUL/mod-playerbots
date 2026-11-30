@@ -117,6 +117,15 @@ public:
     bool IsActive() override;
 };
 
+class SartharionMainTankAuraTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion main tank aura";
+
+    SartharionMainTankAuraTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionDemoralizeTrigger : public Trigger
 {
 public:

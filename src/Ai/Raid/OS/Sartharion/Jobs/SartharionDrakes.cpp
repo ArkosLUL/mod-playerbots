@@ -14,6 +14,7 @@
 #include "RaidCombatHelpers.h"
 #include "RaidObs.h"
 #include "SartharionDodges.h"
+#include "SartharionRealm.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "Timer.h"
@@ -31,6 +32,8 @@ namespace
 constexpr float DRAKE_LANDING_SPEED = 21.0f;
 constexpr float DRAKE_LANDING_SPEED_RATE = 2.0f;
 constexpr float LANDING_WALK_SECONDS = 3.0f;
+
+constexpr float TAUNT_SEARCH_RANGE = 40.0f;
 
 constexpr int32 WAVE_STAND_BEARINGS = 24;
 constexpr float WAVE_STAND_GAP_Y = 12.0f;
@@ -62,6 +65,33 @@ bool DrakeGone(Player* bot, uint32 dataId)
 
     Creature* drake = bot->GetMap()->GetCreature(instance->GetGuidData(dataId));
     return !drake || !drake->IsAlive();
+}
+
+Position const* DrakeTankSpotFor(Player* bot, uint32 entry)
+{
+    switch (entry)
+    {
+        case NpcId::Tenebron:
+            return &TENEBRON_TANK_SPOT;
+        case NpcId::Shadron:
+            return LoneOffTankRaid(bot) ? &VESPERON_TANK_SPOT : &SHADRON_TANK_SPOT;
+        case NpcId::Vesperon:
+            return &VESPERON_TANK_SPOT;
+        default:
+            return &OFFTANK_IDLE_SPOT;
+    }
+}
+
+bool PicksUpShadron(Player* bot, Unit* drake, bool inbound)
+{
+    return drake && drake->GetEntry() == NpcId::Shadron && LoneOffTankRaid(bot) &&
+           (inbound || drake->GetVictim() != bot);
+}
+
+bool InTauntRange(Player* bot, Unit* unit)
+{
+    return LoneOffTankRaid(bot) ? bot->IsWithinCombatRange(unit, LAVA_BLAZE_TAUNT_RANGE)
+                                : bot->GetExactDist2d(unit) <= LAVA_BLAZE_TAUNT_RANGE;
 }
 
 bool HoldsEveryDrake(Player* bot)
@@ -194,21 +224,6 @@ Position const* LandingPositionFor(uint32 entry)
     }
 }
 
-Position const* DrakeTankSpotFor(uint32 entry)
-{
-    switch (entry)
-    {
-        case NpcId::Tenebron:
-            return &TENEBRON_TANK_SPOT;
-        case NpcId::Shadron:
-            return &SHADRON_TANK_SPOT;
-        case NpcId::Vesperon:
-            return &VESPERON_TANK_SPOT;
-        default:
-            return nullptr;
-    }
-}
-
 Unit* FindInboundDrake(Player* bot)
 {
     Unit* soonest = nullptr;
@@ -318,10 +333,10 @@ Unit* OffTankTauntTarget(Player* bot)
         if (drake->GetVictim() == bot)
             continue;
 
-        float const distance = bot->GetExactDist2d(drake);
-        if (distance > LAVA_BLAZE_TAUNT_RANGE)
+        if (!InTauntRange(bot, drake))
             continue;
 
+        float const distance = bot->GetExactDist2d(drake);
         if (!nearest || distance < best)
         {
             nearest = drake;
@@ -337,30 +352,52 @@ Unit* OffTankAddTauntTarget(Player* bot)
         return nullptr;
 
     std::list<Creature*> found;
-    bot->GetCreatureListWithEntryInGrid(found, OFFTANK_PICKUP_ENTRIES, LAVA_BLAZE_TAUNT_RANGE);
+    bot->GetCreatureListWithEntryInGrid(found, OFFTANK_PICKUP_ENTRIES, TAUNT_SEARCH_RANGE);
 
     Unit* nearest = nullptr;
+    bool onHealer = false;
     float best = 0.0f;
     for (Creature* add : found)
     {
-        if (!add || !add->IsAlive() || add->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !InsideRoom(add))
+        if (!add || !add->IsAlive() || add->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) || !InsideRoom(add) ||
+            !InTauntRange(bot, add))
+        {
             continue;
+        }
 
         Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
-        if (!victim || !PlayerbotAI::IsHeal(victim))
+        if (!victim)
+            continue;
+
+        bool const healer = PlayerbotAI::IsHeal(victim);
+        if (!healer && !PlatformDealer(victim))
             continue;
 
         float const distance = bot->GetExactDist2d(add);
-        if (distance > LAVA_BLAZE_TAUNT_RANGE)
-            continue;
-
-        if (!nearest || distance < best)
+        if (!nearest || (healer != onHealer ? healer : distance < best))
         {
             nearest = add;
+            onHealer = healer;
             best = distance;
         }
     }
     return nearest;
+}
+
+bool OffTankStand(Player* bot, Unit* drake, bool inbound, Position& stand)
+{
+    bool const pickup = PicksUpShadron(bot, drake, inbound);
+    Position const* spot = &OFFTANK_IDLE_SPOT;
+    if (pickup)
+        spot = &SHADRON_PICKUP_SPOT;
+    else if (drake)
+        spot = DrakeTankSpotFor(bot, drake->GetEntry());
+
+    bool const onSpot = WaveClearsY(spot->GetPositionY(), ClassifyTsunamiWave(bot));
+    float const x = pickup && !onSpot ? SHADRON_PICKUP_RIGHT_X : spot->GetPositionX();
+    float const y = onSpot ? spot->GetPositionY() : SafeCorridorY(bot);
+    stand = Position(x, y, bot->GetPositionZ(), 0.0f);
+    return onSpot;
 }
 
 Position OffTankAnchor(Player* bot)
@@ -370,12 +407,8 @@ Position OffTankAnchor(Player* bot)
 
     Unit* inbound = LandingDrake(bot);
     Unit* drake = inbound ? inbound : NewestLandedDrake(bot);
-    Position const* spot = drake ? DrakeTankSpotFor(drake->GetEntry()) : &OFFTANK_IDLE_SPOT;
-
-    bool const onSpot = WaveClearsY(spot->GetPositionY(), ClassifyTsunamiWave(bot));
-    float const y = onSpot ? spot->GetPositionY() : SafeCorridorY(bot);
-
-    Position anchor(spot->GetPositionX(), y, bot->GetPositionZ(), 0.0f);
+    Position anchor;
+    bool const onSpot = OffTankStand(bot, drake, inbound != nullptr, anchor);
     bool const chase = drake && !inbound && ChaseStand(bot, drake, anchor);
 
     if (RaidObs::Active())
@@ -385,6 +418,8 @@ Position OffTankAnchor(Player* bot)
             place = " landing";
         else if (chase)
             place = " chase";
+        else if (PicksUpShadron(bot, drake, false))
+            place = " pickup";
 
         RaidObs::NoteDerived(bot, "sartharion.offtank", std::string(drake ? drake->GetName() : "none") + place);
     }

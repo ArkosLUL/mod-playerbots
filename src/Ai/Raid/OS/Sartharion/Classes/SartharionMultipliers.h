@@ -57,4 +57,14 @@ private:
     RaidSplashCache _splash;
 };
 
+class SartharionWhelpSplashMultiplier : public Multiplier
+{
+public:
+    SartharionWhelpSplashMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion whelp splash hold") {}
+    float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
+};
+
 #endif

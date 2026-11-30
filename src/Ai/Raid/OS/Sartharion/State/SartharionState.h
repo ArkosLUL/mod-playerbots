@@ -37,6 +37,10 @@ struct SartharionEncounterState
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};
     RaidObs::ObsGuidSet platformDealer{"sartharion.platformdealer"};
 
+    RaidObs::ObsValue<bool> tenebronWait{"sartharion.tenebronwait"};
+    bool tenebronWaitOver = false;
+    uint32 tenebronWaitStartMs = 0;
+
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 
     ObjectGuid offTankDrake;
@@ -53,6 +57,7 @@ struct SartharionEncounterState
 SartharionEncounterState const* SartharionStateOf(Player* bot);
 bool LoneOffTankRaid(Player* bot);
 bool DrakesGone(Player* bot);
+bool SquadWaitsForTenebron(Player* bot);
 
 void TickSartharion(PlayerbotAI* botAI);
 

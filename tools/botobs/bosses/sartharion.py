@@ -25,6 +25,11 @@
     sartharion.py <file> --stretch     from the last drake's death: the health he had, when he reached 10% and died,
                                        what melee and ranged were on, melee in his reach and at a right wave, the
                                        threat brake, the Lava Blazes, what hit the raid, the dead
+    sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
+                                       Fire Resistance Aura, how many killed him, and the breaths each button covered
+    sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
+                                       and the squad's wait for Tenebron before the first portal
+    sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
     sartharion.py <file> --wavehots    per right wave, the HoT and shield kinds ticking on the main tank and their
@@ -95,6 +100,11 @@ What the generic views miss here, and what this reads instead:
   last snapshot. Melee are on what their snapshot target names, in reach within 20.83 yd of his centre (his 18 yd
   combat reach), dead or shifted time left out. At a right wave: from its summon to 15 s after it, where melee's damage
   is back. A blaze's victim is its snapshot target. Damage a second on the raid is what got through.
+- **A breath on the main tank is its damage, absorb and resist together**; what got through says what his healers
+  faced. Its auras are Shadron alive, Gift (his acolyte's life) and Torment; under a button means one of his button
+  auras was up as it hit, and a button's breaths are the hits inside its aura span.
+- **A touchdown is the drake's first snapshot with a raider in its target**, and it is held from the first one with the
+  off-tank there. A whelp's victim is its snapshot target, a pet or ghoul counting as `pet`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
   live at it and the nearest healer on the platform, a shifted one not counting.
 - **A wave is covered when a healer stays in range of the main tank from the wave's damage aura to its
@@ -147,6 +157,10 @@ ACOLYTE_OF_SHADRON = 31218
 ACOLYTE_OF_VESPERON = 31219
 FRESH_PCT = 90.0
 SHADRON_ENTRY = 30451
+TWILIGHT_WHELP = 30890
+LANDING_LOOK_MS = 10000
+LANDING_FROM_MS = 20000
+FIRE_AURAS = (48947, 27153, 19900, 19899, 19891)
 TENEBRON_ENTRY = 30452
 PORTAL_XY = (3247.29, 529.804)
 LAVA_BLAZE = 30643
@@ -220,6 +234,7 @@ REALM_DEFENSIVE_KEY = "sartharion.realmdefensive"
 WAVE_HOT_KEY = "sartharion.wavehot"
 SQUAD_KEY = "sartharion.portalsquad"
 DEALER_KEY = "sartharion.platformdealer"
+TENEBRON_WAIT_KEY = "sartharion.tenebronwait"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
 BRAKE_KEY = "sartharion.brake"
@@ -228,7 +243,7 @@ FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
-              DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, os_common.OPENER_KEY)
+              DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -611,6 +626,119 @@ def both_aura_breaths(trace: Trace) -> list[tuple[int, int, bool]]:
             if rec.get("d") == tank and rec.get("sp") in SPELL_FLAME_BREATH
             and any(on <= rec["t"] <= off for on, off, _ in gift)
             and any(on <= rec["t"] <= off for on, off, _ in torment)]
+
+
+def tank_breaths(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    fallen = min((drake["dead"] for guid, drake in pace(trace)["drakes"].items()
+                  if trace.entries[guid] == SHADRON_ENTRY and drake["dead"] is not None), default=1 << 62)
+    gift = [(on, min(off, fallen)) for on, off, guid in acolyte_spans(trace)
+            if trace.entries.get(guid) == ACOLYTE_OF_SHADRON]
+    torment = aura_spans(trace, tank, (SPELL_TORMENT,))
+    buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
+    fire = aura_spans(trace, tank, FIRE_AURAS)
+
+    def up(spans, when: int) -> bool:
+        return any(span[0] <= when <= span[1] for span in spans)
+
+    found = []
+    for rec in trace.of("dmg"):
+        if rec.get("d") != tank or rec.get("sp") not in SPELL_FLAME_BREATH or rec["t"] < 0:
+            continue
+        when = rec["t"]
+        found.append({"t": when, "gross": rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0), "took": rec.get("a", 0),
+                      "shadron": when < fallen, "gift": up(gift, when), "torment": up(torment, when),
+                      "button": up(buttons, when), "fire": up(fire, when), "killed": rec.get("ok", 0) > 0})
+    return found
+
+
+def button_breaths(trace: Trace) -> list[tuple[int, int, int]]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    hits = [row["t"] for row in tank_breaths(trace)]
+    return [(start, spell, sum(1 for when in hits if start <= when <= end))
+            for start, end, spell in aura_spans(trace, tank, TANK_BUTTON_AURAS)]
+
+
+def landings(trace: Trace) -> list[dict]:
+    off = off_tank(trace)
+    raiders = roster_guids(trace)
+    found: dict[int, dict] = {}
+    rows: dict[int, list] = {}
+    for snap in trace.of("snap"):
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+        if snap["t"] < LANDING_FROM_MS:
+            continue
+        for row in snap.get("u", []):
+            if not row or trace.entries.get(row[0]) not in DRAKE_ENTRIES:
+                continue
+            full = rows.get(row[0])
+            victim = full[SNAP_TARGET] if full is not None and len(full) > SNAP_TARGET and full[5] > 0 else 0
+            if victim not in raiders:
+                continue
+            landing = found.get(row[0])
+            if landing is None:
+                tank = rows.get(off)
+                landing = found[row[0]] = {"drake": row[0], "t": snap["t"], "first": victim, "held": None,
+                                           "far": math.hypot(tank[1] - full[1], tank[2] - full[2])
+                                           if tank is not None else None}
+            if landing["held"] is None and victim == off:
+                landing["held"] = snap["t"]
+    for landing in found.values():
+        landing["hits"] = [(rec["t"], rec["d"], rec.get("a", 0) + rec.get("ab", 0)) for rec in trace.of("dmg")
+                           if rec.get("s") == landing["drake"] and rec.get("d") != off and not rec.get("sp")
+                           and landing["t"] <= rec["t"] <= landing["t"] + LANDING_LOOK_MS]
+    return sorted(found.values(), key=lambda landing: landing["t"])
+
+
+def tenebron_waits(trace: Trace) -> list[tuple[int, int]]:
+    return sorted((start, end) for spans in os_common.values_by_bot(trace, TENEBRON_WAIT_KEY).values()
+                  for value, start, end in spans if value == "1")
+
+
+def whelps(trace: Trace) -> dict:
+    off, tank = off_tank(trace), main_tank(trace)
+    dealer = next(iter(os_common.members_of(trace, DEALER_KEY)), None)
+    raiders = roster_guids(trace)
+    pack = {guid for guid, entry in trace.entries.items() if entry == TWILIGHT_WHELP}
+
+    def who(guid: int) -> str:
+        if guid in (off, tank):
+            return "off-tank" if guid == off else "main tank"
+        if guid not in raiders:
+            return "pet"
+        return "kept out" if guid == dealer else trace.role(guid)
+
+    spent: collections.Counter = collections.Counter()
+    seen: dict[int, list[int]] = {}
+    rows: dict[int, list] = {}
+    last = None
+    for snap in trace.of("snap"):
+        step = min(snap["t"] - last, SNAP_GAP_MS) if last is not None else 0
+        last = snap["t"]
+        for row in snap.get("u", []):
+            if len(row) > 5:
+                rows[row[0]] = row
+            if not row or row[0] not in pack or snap["t"] < 0:
+                continue
+            full = rows.get(row[0])
+            if full is None or full[5] <= 0:
+                continue
+            seen.setdefault(row[0], [snap["t"], snap["t"]])[1] = snap["t"]
+            victim = full[SNAP_TARGET] if len(full) > SNAP_TARGET else 0
+            spent[who(victim) if victim else "nobody"] += step
+    dealt: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        if rec.get("s") in pack:
+            dealt[who(rec["d"])] += rec.get("a", 0)
+    return {"seen": seen, "spent": spent, "dealt": dealt,
+            "dead": [(death["t"], death["g"], who(death["g"])) for death in combat_deaths(trace)
+                     if death.get("killer") in pack]}
 
 
 def living_at_end(trace: Trace) -> tuple[int, int]:
@@ -1429,6 +1557,71 @@ def show_stretch(trace: Trace) -> None:
           + (" (" + ", ".join(f"{role} {count}" for role, count in dead.most_common()) + ")" if dead else ""))
 
 
+def show_mtbreath(trace: Trace) -> None:
+    if not live(trace):
+        return
+    breaths = tank_breaths(trace)
+    if not breaths:
+        print("Flame Breaths on the main tank: none")
+        return
+    kinds: dict[tuple, list[dict]] = collections.defaultdict(list)
+    for row in breaths:
+        kinds[row["shadron"], row["gift"], row["torment"]].append(row)
+    print(f"Flame Breaths on {trace.name(main_tank(trace))}: {len(breaths)}")
+    for (shadron, gift, torment), held in sorted(kinds.items(), key=lambda item: (not item[0][0], item[0][1:])):
+        auras = [name for name, on in (("Gift", gift), ("Torment", torment)) if on]
+        gross = sorted(row["gross"] for row in held)[len(held) // 2]
+        took = sorted(row["took"] for row in held)[len(held) // 2]
+        killed = sum(1 for row in held if row["killed"])
+        print(f"  Shadron {'up' if shadron else 'dead'}, {' and '.join(auras) or 'neither aura'}: {len(held)}, median "
+              f"{gross / 1000:.0f}k before resist and absorb, {took / 1000:.0f}k through; under a button "
+              f"{sum(1 for row in held if row['button'])}, Fire Resistance Aura {sum(1 for row in held if row['fire'])}"
+              + (f", {killed} killed him" if killed else ""))
+    covered = ", ".join(f"{trace.spell(spell)} {clock(start)[:-4]} {count}"
+                        for start, spell, count in button_breaths(trace))
+    print("  breaths each button covered: " + (covered or "no button"))
+
+
+def show_landings(trace: Trace) -> None:
+    if not live(trace):
+        return
+    found = landings(trace)
+    off = off_tank(trace)
+    for landing in found:
+        if landing["first"] == off:
+            held = "on the off-tank at once"
+        else:
+            held = f"on {trace.name(landing['first'])} ({trace.role(landing['first'])}) first, " + (
+                f"the off-tank held it {(landing['held'] - landing['t']) / 1000:.1f} s later"
+                if landing["held"] is not None else "the off-tank never held it")
+        far = f", {landing['far']:.0f} yd off" if landing["far"] is not None else ""
+        hits = ", ".join(f"{trace.name(guid)} {dealt // 1000}k" for _, guid, dealt in landing["hits"])
+        print(f"{trace.name(landing['drake'])} lands {clock(landing['t'])[:-4]}, off-tank{far}: {held}; hits on others in "
+              f"{LANDING_LOOK_MS // 1000} s: {hits or 'none'}")
+    if not found:
+        print("landings: none")
+    waits = tenebron_waits(trace)
+    print("squad waited for Tenebron: " + (", ".join(
+        f"{clock(start)[:-4]}-{clock(end)[:-4]}" for start, end in waits) or "never"))
+
+
+def show_whelps(trace: Trace) -> None:
+    if not live(trace):
+        return
+    read = whelps(trace)
+    if not read["seen"]:
+        print("Twilight Whelps: none")
+        return
+    total = max(sum(read["spent"].values()), 1)
+    share = ", ".join(f"{name} {100 * held / total:.0f}%" for name, held in read["spent"].most_common())
+    dealt = ", ".join(f"{name} {amount // 1000}k" for name, amount in read["dealt"].most_common() if amount)
+    dead = ", ".join(f"{trace.name(guid)} ({kind}) {clock(when)[:-4]}" for when, guid, kind in read["dead"])
+    start = min(first for first, _ in read["seen"].values())
+    print(f"Twilight Whelps: {len(read['seen'])}, from {clock(start)[:-4]}, alive "
+          f"{sum(last - first for first, last in read['seen'].values()) / 1000 / len(read['seen']):.0f} s each; on {share}")
+    print(f"  dealt: {dealt or 'nothing'}; dead to them: {dead or 'nobody'}")
+
+
 def show_tankheal(trace: Trace) -> None:
     if not live(trace):
         return
@@ -1597,6 +1790,11 @@ SECTIONS = (
      "Breath under both auras", show_pace),
     ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
      "Lava Blazes, what hit the raid, the dead", show_stretch),
+    ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button or Fire Resistance Aura, and the breaths "
+     "each button covered", show_mtbreath),
+    ("landings", "each drake's touchdown, who it was on and when the off-tank held it, the squad's wait for Tenebron",
+     show_landings),
+    ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",
      show_wavecover),

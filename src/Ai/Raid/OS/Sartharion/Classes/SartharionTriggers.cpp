@@ -98,12 +98,14 @@ bool SartharionMainTankCooldownTrigger::IsActive()
     if (!PlayerbotAI::IsMainTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    return MainTankCooldownWindow(bot) != TankCooldownWindow::Closed && NextTankDefensive(botAI, bot, nullptr) != 0;
+    return MainTankButtonDue(bot, MainTankCooldownWindow(bot)) && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
 
 bool SartharionWaveHotTrigger::IsActive() { return WaveHotFor(botAI).spellId != 0; }
+
+bool SartharionMainTankAuraTrigger::IsActive() { return MainTankFireAuraMissing(botAI); }
 
 bool SartharionDemoralizeTrigger::IsActive() { return DemoralizeTargetFor(botAI) != nullptr; }
 

@@ -16,7 +16,6 @@ namespace OsSartharion
 struct SartharionEncounterState;
 
 Position const* LandingPositionFor(uint32 entry);
-Position const* DrakeTankSpotFor(uint32 entry);
 
 Unit* FindInboundDrake(Player* bot);
 Unit* LandingDrake(Player* bot);
@@ -34,6 +33,7 @@ bool HoldsDrakeBesides(Player* tank, Unit const* except);
 Unit* OffTankChargeFor(Player* bot);
 Unit* OffTankTauntTarget(Player* bot);
 Unit* OffTankAddTauntTarget(Player* bot);
+bool OffTankStand(Player* bot, Unit* drake, bool inbound, Position& stand);
 Position OffTankAnchor(Player* bot);
 void UpdateOffTankChase(SartharionEncounterState& state, Player* bot);
 

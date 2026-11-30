@@ -47,6 +47,7 @@ extern Position const VESPERON_LANDING;
 extern Position const TENEBRON_TANK_SPOT;
 extern Position const SHADRON_TANK_SPOT;
 extern Position const VESPERON_TANK_SPOT;
+extern Position const SHADRON_PICKUP_SPOT;
 extern Position const OFFTANK_IDLE_SPOT;
 
 inline constexpr float TANK_HOLD_LEFT_X = 3221.3743f;
@@ -119,6 +120,7 @@ inline constexpr uint32 PULL_WINDOW_MS = 10000;
 inline constexpr float MAIN_TANK_COOLDOWN_PANIC_PCT = 25.0f;
 
 inline constexpr float LAVA_BLAZE_TAUNT_RANGE = 30.0f;
+inline constexpr float SHADRON_PICKUP_RIGHT_X = 3263.5f;
 inline constexpr float TRANQUILIZING_SHOT_RANGE = 35.0f;
 
 inline constexpr float SARTHARION_THREAT_CAP = 0.9f;

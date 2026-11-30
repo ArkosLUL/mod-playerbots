@@ -20,6 +20,9 @@ bool SartharionResistPaladinHolding(PlayerbotAI* botAI);
 inline constexpr RaidResistAuraConfig SARTHARION_RESIST_AURA{OS_MAP_ID, "sartharion.aura", &SartharionResistSchools,
                                                              nullptr};
 
+bool MainTankFireAuraDuty(PlayerbotAI* botAI);
+bool MainTankFireAuraMissing(PlayerbotAI* botAI);
+
 bool OffTankCooldownWindowOpen(Player* bot);
 bool RealmDefensiveWindowOpen(PlayerbotAI* botAI);
 

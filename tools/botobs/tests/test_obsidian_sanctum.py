@@ -629,6 +629,77 @@ class DrakePace(unittest.TestCase):
                           text)
 
 
+class LoneOffTank(unittest.TestCase):
+    ACOLYTE = 4294968720
+    WHELP = 4294968721
+    GHOUL = 8589934601
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, x: float, hp: float, target: int = 0) -> list:
+            return [guid, x, 540.0, 58.0, 0.0, hp, 50.0, target]
+
+        def fire_breath(when: int, took: int, absorbed: int, resisted: int, over: int = 0) -> dict:
+            return {"t": when, "e": "dmg", "s": BOSS, "d": TANK, "sp": 56908, "a": took, "ab": absorbed, "rs": resisted,
+                    "ok": over, "hp": 99.0}
+
+        records = pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(200, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
+            note(0, MAGE, sartharion.DEALER_KEY, "1"),
+            note(0, 0, sartharion.TENEBRON_WAIT_KEY, "0"),
+            note(40000, 0, sartharion.TENEBRON_WAIT_KEY, "1"),
+            note(45000, 0, sartharion.TENEBRON_WAIT_KEY, "0"),
+            {"t": 1, "e": "unit", "g": DRAKE, "en": 30451, "n": "Shadron", "mhp": 1000000},
+            {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31218, "n": "Acolyte of Shadron"},
+            {"t": 1, "e": "unit", "g": self.WHELP, "en": 30890, "n": "Twilight Whelp"},
+            {"t": 1, "e": "unit", "g": self.GHOUL, "en": 24207, "n": "Army of the Dead Ghoul", "own": ROGUE},
+            {"t": 30000, "e": "snap", "u": [unit(DRAKE, 3230.0, 100.0, MAGE), unit(OFFTANK, 3259.0, 100.0)]},
+            {"t": 30500, "e": "snap", "u": [unit(DRAKE, 3235.0, 100.0, MAGE), unit(self.WHELP, 3247.0, 100.0, self.GHOUL)]},
+            {"t": 31000, "e": "snap", "u": [unit(DRAKE, 3240.0, 100.0, OFFTANK), unit(self.WHELP, 3247.0, 90.0, MAGE)]},
+            {"t": 32000, "e": "snap", "u": [unit(DRAKE, 3250.0, 99.0, OFFTANK), unit(self.WHELP, 3247.0, 80.0, MAGE)]},
+            {"t": 30800, "e": "dmg", "s": DRAKE, "d": MAGE, "sp": 0, "a": 9000, "hp": 99.0},
+            {"t": 31500, "e": "dmg", "s": self.WHELP, "d": MAGE, "sp": 0, "a": 3000, "hp": 60.0},
+            {"t": 33000, "e": "death", "g": MAGE, "killer": self.WHELP, "x": 0.0, "y": 0.0, "z": 0.0},
+            fire_breath(28000, 10000, 3000, 3000),
+            {"t": 40000, "e": "snap", "u": [unit(self.ACOLYTE, 3247.0, 100.0)]},
+            {"t": 60000, "e": "snap", "u": [unit(self.ACOLYTE, 3247.0, 10.0)]},
+            aura(41000, TANK, 48947),
+            fire_breath(42000, 15000, 4000, 5000),
+            aura(50000, TANK, sartharion.SPELL_TORMENT),
+            aura(51000, TANK, 498),
+            fire_breath(52000, 16000, 0, 6000),
+            fire_breath(62000, 20000, 0, 8000),
+            aura(63000, TANK, 498, removed=True),
+            fire_breath(72000, 30000, 0, 0, 500),
+        ], out="wipe")
+        records[0]["diff"] = 0
+        return records
+
+    def test_breaths_landings_and_whelps_read_who_took_what(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000015.ndjson", self.records())
+            self.assertEqual([(row["gross"], row["gift"], row["torment"], row["button"], row["fire"], row["killed"])
+                              for row in sartharion.tank_breaths(trace)],
+                             [(16000, False, False, False, False, False), (24000, True, False, False, True, False),
+                              (22000, True, True, True, True, False), (28000, False, True, True, True, False),
+                              (30000, False, True, False, True, True)])
+            self.assertEqual(sartharion.button_breaths(trace), [(51000, 498, 2)])
+            self.assertEqual([(landing["t"], landing["first"], landing["held"], landing["hits"])
+                              for landing in sartharion.landings(trace)], [(30000, MAGE, 31000, [(30800, MAGE, 9000)])])
+            self.assertEqual(sartharion.tenebron_waits(trace), [(40000, 45000)])
+            read = sartharion.whelps(trace)
+            self.assertEqual((dict(read["spent"]), dict(read["dealt"])), ({"pet": 500, "kept out": 1500}, {"kept out": 3000}))
+            text = printed(sartharion, trace)
+            self.assertIn("  Shadron up, Torment: 2, median 30k before resist and absorb, 30k through; under a button 1, "
+                          "Fire Resistance Aura 2, 1 killed him", text)
+            self.assertIn("  breaths each button covered: 498 0:51 2", text.replace("spell ", ""))
+            self.assertIn("Shadron lands 0:30, off-tank, 29 yd off: on Frost (ranged) first, the off-tank held it 1.0 s "
+                          "later; hits on others in 10 s: Frost 9k", text)
+            self.assertIn("squad waited for Tenebron: 0:40-0:45", text)
+            self.assertIn("Twilight Whelps: 1, from 0:30, alive 2 s each; on kept out 75%, pet 25%", text)
+            self.assertIn("  dealt: kept out 3k; dead to them: Frost (kept out) 0:33", text)
+
+
 class LastStretch(unittest.TestCase):
     BLAZE = 4294968710
     SECOND = 4294968711

@@ -146,3 +146,15 @@ float SartharionThreatBrakeMultiplier::GetValue(Action* action)
                           (aimed && aimed->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH);
     return nearBoss ? 0.0f : 1.0f;
 }
+
+float SartharionWhelpSplashMultiplier::GetValue(Action* action)
+{
+    if (!action || dynamic_cast<CastHealingSpellAction*>(action) || !WhelpSplashHeld(bot) ||
+        !IsRaidAreaDamage(botAI, action, _splash))
+    {
+        return 1.0f;
+    }
+
+    Unit* target = action->GetTarget();
+    return LooseWhelpNear(bot, target ? target : AI_VALUE(Unit*, "current target")) ? 0.0f : 1.0f;
+}

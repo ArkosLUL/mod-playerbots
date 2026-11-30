@@ -889,3 +889,61 @@ Heroism; the raid does 20k, r13 brings about 1.5k and longer trips. The same mod
 of the pulls (10 of 73); off-tank or healer dead at 1:30-1:50 under 8% (18%); `kept out` with no entry, adds over half of his time with an acolyte up;
 an add on a healer under 12% of the time (16%); the drakes lose 24k with the squad out (22.6k). No kill expected. Watch: trips longer
 than 24 s, melee killed by Shadow Breath or Flame Breath under a wave, the mage's deaths.
+
+## Round 14 (window 96, build 62bd17742, 25n; the user: melee stay on Sartharion once the drakes are dead)
+
+Read: window 96 jobs 1 and 4 (62 pulls, all traces), the reader with a new `--stretch` over all, scratch scans. No fix is judged:
+r13 is not pulled. Figures are the 57 kills', the window's last drake dead at 3:11 / 3:10 / 3:10.
+
+**It is the case, and the last 10% is the worst of it.** Every damage dealer put Lava Blazes first. From the last drake's death:
+
+| | stretch | 70-10%: time, he loses | 10-0%: time, he loses | melee on him 70-10% / 10-0% | on him and in reach | blazes 70-10% / 10-0%, up |
+|---|---|---|---|---|---|---|
+| A | 267 s | 137 s, 54k/s | 130 s, 9.7k/s | 50% / 4% | 14% | 31 / 204, 1.0 / 9.1 |
+| B | 238 s | 123 s, 60k/s | 114 s, 11.0k/s | 55% / 4% | 17% | 25 / 178, 0.8 / 8.3 |
+| C | 306 s | 138 s, 55k/s | 169 s, 7.4k/s | 52% / 2% | 13% | 28 / 277, 0.8 / 9.6 |
+
+Above 10% 0.2 blazes a second (91k each, 18k health a second); under it 1.6, which is 145k health a second against the raid's 155k,
+so he only lost what splashed. All 4 wipes and the kill with 6 deaths fell in this stretch (the one reset came before it).
+
+**What melee do on him.** Their own damage in reach is 43 / 45 / 50k a second (A / B / C, 5.5-7.2k each; 3.0-3.6k each over the
+stretch). They stand at (3246, 513), 19 yd off, 100° off his facing: per pull 3.5 Tail Lashes (4.3k, 2 s stun), 0.4 Flame Breaths (11k), 0.6
+Cleaves; a left wave leaves them there. **A right wave costs 16 s, not 11**: damage 2k each until 14 s after the summon, 4.6k at
+15, 7.3k at 17 (`s11` scan). The main tank's walk to his right hold turns the tail onto the dodge's path, so `sartharion flank` queues,
+fires once the dodge ends and walks them 20 yd west to (3227, 535), where the wave passes 2 s later; on the way back it goes west
+again (`615_123` 4:31-4:46). **A wave hit a melee 51 times, 47 of them a pick that changed mid-wave** (blaze: corridor 551, him: 513,
+through the band; `615_12` 4:37 took 6 melee), 3 a Killing Spree that cancelled the dodge, 1 a Feral Charge into the wave just past.
+
+**The other questions.** Threat: the brake held 0.00-0.14% of their time; the trace has no threat, and on an assumed 3k a second for the
+tank the top melee stays under 90% of him for 4 minutes. Reach: 20.83 yd is right (his 18 + 1.5 + 1.33). Where blazes are: 1% of them on the main tank (93%
+out of ranged's reach), every other within 30 yd of five or more ranged. Switching: ranged flip between living blazes 26 times a
+minute under 10% at no loss but a warlock's (9.3k at none in 10 s, 6.5k at 5-8). Berserk: his damage does not change under 30%. Burst:
+potions, Heroism, Army and elementals all go at 1:14 and Heroism cannot come twice; the 2-3 min buttons are back at 3:10-3:20, so they now
+land on him; nothing to hold.
+
+**Built, both sizes, from the last drake's death only** (`sartharion.drakesgone`; a drake alive or circling leaves everything as it was):
+
+1. **Targets**: melee damage dealers on Sartharion; ranged on the nearest blaze in their spell range (28.5 yd plus reaches), else on him.
+   Nearest over lowest: ten on one 91k blaze are one volley, and under 10% their area damage does most of it.
+2. **Waves** (bug): melee keep the melee corridor whatever their victim is, the nearer gap under a left wave.
+3. **Right wave** (bug): for 14 s from its summon the flank tests his tail at rest, not where the tank's swap points it. They wait
+   at (3247, 535.5) and come straight back, about 10 s after the summon, for a lash in one wave of three.
+4. **No Charge, Feral Charge, Killing Spree** from 3 s before a wave to its end.
+
+Considered, not built: dodging a right wave 3 s later (+2 s of 25; a lash's stun in that window costs all melee the dodge, 20k over 10 s).
+Reader: `--stretch`, tests. Shared code: none.
+
+**Expected at 25n** (model, A / B / C): over 10% 115 / 110 / 113 s, under it 30 / 29 / 27 s; kill 5:40 / 5:30 / 5:35 (median 7:28 / 7:09 /
+8:35). Under 10% ranged kill 1.0 blazes a second at 10 up and 0.07 more with each blaze more: 15-17 up at his death, 3k a second on the raid.
+
+**Q14 (plan): once Sartharion is under 10% health, should the ranged also stop killing Lava Blazes and hit him?** Under 10% the blazes come
+faster than the ranged can kill them (1.6 a second with 91k health each; the ranged kill about 1 a second), so they pile up until he dies, and
+every second he lives Lava Strike costs the raid about 16k. (a) Yes, from 10% every damage dealer hits him: he should die in about 14 s instead
+of 30, with about 22 blazes alive on whoever they spawned on (4k damage a second over the whole raid). (b) No, the ranged stay on the
+blazes to the end: your direction, as built. (c) Only under 5%. Recommended: (a), unless the next window's last 10% already takes under 30 s.
+
+**Next window should show** (60 pulls 25n; `--stretch`): melee on him 95% or more over and under 10%, in reach over 70% (13-17%): 88% away from a right
+wave, 25% in its 15 s (3-5%); the stretch under 175 s in every design (267 / 238 / 306), under 10% below 45 s (130 / 114 / 169); no
+tsunami on melee from a changed pick (Flame Tsunami ticks 4.0 / 1.2 / 13.3 a pull, under 2); wipes after the last drake at most 1 of 60 (4 of
+62); clean A 19 of 20, B 17, C 18 or more. Watch: blazes up under 10% over 20, healers' deaths there, Tail Lash on melee (up to 8 a
+pull is the price), the brake over 2%, a melee dead to Flame Breath. 10n: no pull reaches it (`sartharion.drakesgone` stays 0).

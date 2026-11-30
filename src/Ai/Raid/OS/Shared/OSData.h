@@ -43,6 +43,7 @@ inline constexpr uint32 TwilightShift = 57620;
 inline constexpr uint32 TwilightShiftAlt = 57874;
 inline constexpr uint32 GiftOfTwilightFire = 58766;
 inline constexpr uint32 SartharionBerserk = 61632;
+inline constexpr uint32 SartharionFlameBreath = 56908;
 inline constexpr uint32 MoltenFury = 60430;
 inline constexpr uint32 FlameTsunamiDamageAura = 57492;
 inline constexpr uint32 TwilightTormentSartharion = 58835;
