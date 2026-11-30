@@ -557,9 +557,9 @@ is free with no stars left. With no bot handler, Dark Matter is left to whoever 
 
 **Berserk** (47008, P1 + 360 s): he kills a tank, Big Bang 4's cast at + 361.5 holds him until + 372.6, its hit
 kills the soaker through Dispersion, then one raid member dies every 0.5-1.2 s. A tank button doesn't outlast a
-swing (88-273 k on tanks, up to 1 M on the rest). His 25-man template obeys taunt diminishing returns (3, 1.95,
-1.27, 0.82 s, then none, reset 15 s after the last), and `ShouldBeSuppressed` exempts whoever is taunting, so only
-that long does he stay on a bubbled paladin.
+swing (88-273 k on tanks, up to 1 M on the rest). He obeys taunt diminishing returns (3, 1.95, 1.27, 0.82 s, then
+none, reset 15 s after the last), and `ShouldBeSuppressed` exempts whoever is taunting, so only that long does he
+stay on a bubbled paladin.
 
 ## Cosmic Smash
 

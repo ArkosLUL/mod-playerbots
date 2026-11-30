@@ -212,7 +212,8 @@ often the team went on a leftover (`opened`); `--berserk` (`berserk_row`; tests 
 
 **Next window should show** (`--pairhole`): no leftover opened more than once with its death inside cast − 14 (w90 3
 of 59; a second leftover of the same wave still can), dead within 5 s well under 0.29 a leftover, C like A. Watch one
-kept landing 0-4 s before the meteor (it was dropped before). r43's `--topoff` aims stand, w91 is their first.
+kept landing 0-4 s before or up to 5 s after the meteor (it was dropped before). r43's `--topoff` aims stand, w91
+is their first.
 
 **Q16 (plan change; waives the stuck rule on Berserk).** 7 of this window's 25 wipes stopped 0.1-1.8% short of the
 yield (w88 3 of 8, w83 3 of 27): 0.4-6.5 s of the raid's damage, while after Big Bang 4 he kills one raid member every
