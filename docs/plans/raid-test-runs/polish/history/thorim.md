@@ -5082,3 +5082,72 @@ of Survival Instincts (20 of 28 at +126 s) still takes an external; Hand of Sacr
 casts; no cooldown before +106 s (9 tanks died of 42 that fell under 20%, most with healers already dead).
 
 **Questions:** R60 Q1 (State). **Shared code touched:** none.
+
+## Round 61 (window 93 jobs 2 and 5: build 59d5574f9, R58-R60)
+
+**Data:** `window93-thorim-25n-job2.md` and `-job5.md` (session scratchpad `window93/window93/`), all 68 traces, with w91's
+66 and w90's 62 as baselines, through `--startpack`, `--lateholds`, `--takes` and the new `--flips`. Scratch `thorim_r61/`
+(holds by class and time, replayed bear holds, hit-by-hit holds, Divine Shields, Divine Plea, Hands ready, healer mana).
+
+**Stop rules:** A 13 of 21, B 6 of 25, C 12 of 22 hard-mode kills: not polished. Not stuck: both picks are new.
+
+**Deaths** (68 pulls): Thorim melee 789, Lightning Charge 133, Chain Lightning 107, Strike 58, Volley 46, Blizzard 39,
+Frostbolt 34.
+
+**R59 verdict: held.** 68 pulls: no mob or bot on the rim, no stall of 6 s, no `thorim.packseek`; `thorim rim flee hold` 19
+vetoes in 5 pulls; lever p50 28.4 s (28.4), max 40.2.
+
+**R60 verdict: the targeted hold held, the race did not gain** (`--lateholds` to the first tank death, w91 → w93):
+- +106 s holds of a bear, DK or warrior opened with a cooldown 0 of 38 → 49 of 50; first tank deaths in that hold A 1 →
+  1, B 7 → 3, C 2 → 1. Paladins opened at +167 s in 12 of 14. Late holds with neither A 27 of 81 → 20 of 96, B 16 of 52 →
+  2 of 74, C 40 of 84 → 33 of 82 (not only paladins': bears at +146 s 5 of 12, +186 s 5 of 5).
+- The deaths moved to the next holds: first tank deaths at +146-166 s A 7 → 9 of 17, B 9 → 17 of 23, C 9 → 10 of 19. Of 132
+  externals 53 went at once to a tank under 40% with its own cooldown running (w91 16 of 122), 38 to paladins. At +106 and
+  +126 s such a covered dip cost 3 of 36 tanks with the external and 0 of 16 without one.
+- **A** 13 of 21 against 18 of 20: p 0.07 (13 of 20: 0.13), against w90 and w91 (34 of 40) 0.06; first tank death before
+  +185 s 9 of 21 against 3 of 20, p 0.09: chance is not excluded, w91's A was the best of three. R60's part: the paladin's
+  Divine Protection saved to 10 stacks leaves it at critical health more often, so its Divine Shield (below; w90 1, w91 5,
+  w93 10 pulls of A and C), two of A's eight wipes; and its turns took 24 of A's 48 externals (w91 14 of 45), so a DK's
+  +146 s hold had nothing in 3 of 13 and killed 4 (w91 1 of 10).
+- **B** 6 of 24 hard pulls against 4 of 23 (p 0.7), but first tank death p50 +122 → +165 s, and wipes past 20% 6 of
+  19 → 1 of 18. **C** 12 of 19 against 8 of 21 (p 0.2), first tank death p50 +186 → +167 s: its two externals are gone by
+  +126 s.
+
+**Picked 1: the bear's second late hold.** It opens with nothing. The class triggers spent its other two survival cooldowns:
+Frenzied Regeneration 41 of 42 times by +80 s (`medium health`, 3 min), Barkskin on `almost full health` (40.0, 1 min): in
+the opening of 9 of 35 such holds (23 dead: B 14 of 17, C 9 of 18). B uld23 (`603_144`) +167.8: eight swings in 5.5 s, 11-21k
+each, Barkskin and Hand of Sacrifice on. Replaying w93's 20 deaths with nothing of its own (Barkskin's 20% for 12 s, 3% a
+second for 10 s): 11 bears alive at the moment they died, at 2-64%. Frenzied Regeneration heals 18k a cast.
+
+**Picked 2: the paladin tank's Divine Shield.** Class `critical health` (rel 90) casts it while it holds Thorim; he leaves an
+immune victim: A uld10 (`603_145`) +115.0 at 24%, he goes to the DK struck 8 s before at 34%, three times by +123.0
+(`--flips`); the DK opens Icebound Fortitude and Vampiric Blood in 8 s, has neither at +147.7, dies at +159.1: wiped. In
+w93's 40 A and C pulls 9 such casts, 6 onto a struck tank: 3 kills, the other 31 pulls 22; w90-93 5 of 15 against 69 of
+105 (p 0.02). Forbearance also ends its Divine Protection.
+
+**Classification:** both bugs: R54 Q1 ("opens on its longest ready survival cooldown, saved till then") and R57 Q1 ("tank
+big cooldowns blocked outside a late hold's opener") mean these three too; my reading.
+
+**Fix** (Thorim files only):
+- `HOLD_FALLBACKS`: a taker with none of the six ready opens on Barkskin and Frenzied Regeneration, both (latched when none
+  is left); they are no cover for the external (`ThorimLateHoldOpenerFor`, `holdCovered` unchanged).
+- `thorim late hold cooldown hold` also holds `frenzied regeneration` and `divine shield`; `thorim late hold barkskin hold`
+  from 5 stacks (~+76 s), so it is back by +146 s.
+- A human bear's call names the first of them ready (`ThorimLateHoldCallFor`).
+- Reader: `--flips`; `--lateholds` and `--holds` show the two, and count Divine Shield and Frenzied Regeneration spent
+  outside; tests; boss doc § Late holds, § What a trace answers.
+10 and 25, both modes; nothing presses a real player's buttons.
+
+**Next window should show** (`--lateholds`, `--flips`):
+- Bears' second late holds opened on Barkskin and Frenzied Regeneration in nearly all (w93 Barkskin 9 of 35, the other 0),
+  neither spent outside from +76 s; dead in that hold under 14 of 35 (23), first tank death p50 B after +175 s (+165), C
+  after +180 (+167).
+- `Divine Shield by a tank` 0 with two tanks up, no flip under a shield; no paladin first tank death before +146 s (0 in 40).
+- Hard-mode kills: A back to 8 of 10, C over 7 of 10, B over 4 of 10. Barkskin off the +106 s hold: first deaths in it
+  still A 1, B 3, C 1 or fewer.
+
+**Seen, not picked:** gauntlet healers dead (six wipes); threat flips from +15 to +85 s onto the struck tank (38 in 64 pulls,
+no death); boomkins Innervate themselves (B 17, A 11) while B's priests sit at 5%; Divine Sacrifice (Divine Guardian, 20%
+for 6 s) spent on class triggers; warriors cast Enraged Regeneration 4 times in 24 pulls.
+
+**Questions:** R61 Q1, R60 Q1 with w93's numbers (State). **Shared code touched:** none.

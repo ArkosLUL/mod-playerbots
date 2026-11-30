@@ -248,6 +248,15 @@ public:
     bool IsActive() override;
 };
 
+class ThorimHandTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim hand of sacrifice trigger";
+
+    ThorimHandTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimSifBlizzardTrigger : public Trigger
 {
 public:

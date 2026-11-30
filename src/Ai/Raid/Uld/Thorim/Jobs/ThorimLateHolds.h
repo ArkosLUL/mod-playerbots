@@ -41,6 +41,7 @@ bool CastThorimLateHoldCooldown(PlayerbotAI* botAI, std::vector<uint32> const& s
 uint32 ThorimLateHoldOpenerFor(Player* tank);
 uint32 ThorimLateHoldCallFor(Player* tank);
 uint32 ThorimLateHoldOpenStacks(Player const* tank);
+bool ThorimHoldBare(ThorimEncounterState const& state, Player* holder);
 
 Player* ThorimLateHoldExternalTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);
 bool CastThorimLateHoldExternal(PlayerbotAI* botAI, Player* holder, char const* spell);

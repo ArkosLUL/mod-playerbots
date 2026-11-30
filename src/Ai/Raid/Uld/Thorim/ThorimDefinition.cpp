@@ -20,6 +20,7 @@
 #include "ThorimColossus.h"
 #include "ThorimFrostAura.h"
 #include "ThorimGauntlet.h"
+#include "ThorimHands.h"
 #include "ThorimLateHolds.h"
 #include "ThorimRing.h"
 #include "ThorimSquads.h"
@@ -178,6 +179,7 @@ void DefineThorim(EncounterBuilder& e)
     e.Node<ThorimPersonalDefensiveTrigger, ThorimCastPersonalDefensiveAction>(ACTION_RAID + 4);
     e.Node<ThorimLateHoldCooldownTrigger, ThorimLateHoldCooldownAction>(ACTION_RAID + 4);
     e.Node<ThorimLateHoldExternalTrigger, ThorimLateHoldExternalAction>(ACTION_RAID + 4);
+    e.Node<ThorimHandTrigger, ThorimHandAction>(ACTION_EMERGENCY + 4);
 
     e.Node<ThorimRunicSmashTrigger, ThorimRunicSmashAction>(ACTION_RAID + 3);
     e.Node<ThorimRunicBarrierBailTrigger, ThorimRunicBarrierBailAction>(ACTION_RAID + 2);
@@ -251,6 +253,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
     e.Block("thorim late hold barkskin hold", Role::Tank, ThorimLateHoldsNear, 0, {"barkskin"});
     e.Block("thorim late hold external hold", Role::Heal, ThorimLateHoldsAhead, 0, ThorimLateHoldExternalNames());
+    e.Block("thorim hand wrath hold", Role::NonTank, ThorimHandReserved, 0, {"avenging wrath"});
+    e.Block("thorim hand party hold", Role::Any, ThorimHandPartyHeld, 0, {"hand of sacrifice on party"});
     e.Multiplier<ThorimExternalManaHoldMultiplier>(Family::Spell);
 
     e.BetweenPulls(&NearThorimArena, [](EncounterBuilder& s)

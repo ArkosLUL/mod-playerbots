@@ -23,6 +23,7 @@
 #include "ThorimFrostNova.h"
 #include "ThorimGauntlet.h"
 #include "ThorimHealing.h"
+#include "ThorimHands.h"
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimOpening.h"
@@ -634,6 +635,13 @@ bool ThorimLateHoldExternalAction::Execute(Event /*event*/)
     char const* spell = nullptr;
     Player* holder = ThorimLateHoldExternalTarget(botAI, bot, spell);
     return holder && CastThorimLateHoldExternal(botAI, holder, spell);
+}
+
+bool ThorimHandAction::Execute(Event /*event*/)
+{
+    uint32 spellId = 0;
+    Player* target = ThorimHandTarget(botAI, bot, spellId);
+    return target && CastThorimHand(botAI, target, spellId);
 }
 
 bool ThorimSlowDispelAction::Execute(Event /*event*/)
