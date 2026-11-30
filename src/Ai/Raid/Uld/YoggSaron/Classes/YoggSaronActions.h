@@ -606,6 +606,26 @@ public:
     bool Execute(Event event) override;
 };
 
+class YoggSaronTankSaveAction : public Action
+{
+public:
+    static constexpr char const* Name = "yogg-saron tank save action";
+
+    YoggSaronTankSaveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
+class YoggSaronRaidSaveAction : public Action
+{
+public:
+    static constexpr char const* Name = "yogg-saron raid save action";
+
+    YoggSaronRaidSaveAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+
+    bool Execute(Event event) override;
+};
+
 class YoggSaronTankLayOnHandsAction : public Action
 {
 public:

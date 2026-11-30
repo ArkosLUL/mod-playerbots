@@ -582,6 +582,22 @@ SPELL_MISDIRECTION = 34477
 TANK_BUTTONS = {31884: "Avenging Wrath", 498: "Divine Protection", 642: "Divine Shield", 6940: "Hand of Sacrifice",
                 48788: "Lay on Hands", 27154: "Lay on Hands", 33206: "Pain Suppression", 47788: "Guardian Spirit"}
 SPELL_LAY_ON_HANDS = (633, 2800, 10310, 27154, 48788)
+# The phase 3 saves: a tank's long buttons as spell id -> (name, class, cooldown ms, aura), the raid's as
+# spell id -> (name, cooldown ms). Cooldowns are untalented, so a ready one is a floor.
+SAVE_BUTTONS = {61336: ("Survival Instincts", 11, 180000, 61336), 22842: ("Frenzied Regeneration", 11, 180000, 22842),
+                871: ("Shield Wall", 1, 300000, 871), 12975: ("Last Stand", 1, 180000, 12976),
+                498: ("Divine Protection", 2, 180000, 498), 48792: ("Icebound Fortitude", 6, 120000, 48792)}
+SAVE_EXTERNALS = {33206: ("Pain Suppression", 180000), 47788: ("Guardian Spirit", 180000),
+                  6940: ("Hand of Sacrifice", 120000)}
+SAVE_AURAS = {aura: name for name, _, _, aura in SAVE_BUTTONS.values()} | {
+    spell: name for spell, (name, _) in SAVE_EXTERNALS.items()}
+SAVE_LINE_PCT = 13.0
+SAVE_LOW_PCT = 25.0
+SAVE_FULL_PCT = 70.0
+SAVE_GUARDIANS = 2
+SAVE_STEP_MS = 250
+SAVE_DEATH_LOOK_MS = 3000
+SAVE_HOLDS = ("yogg-saron tank button hold", "yogg-saron raid save hold", "yogg-saron save mana hold")
 # When a healer's mana is read into phase 3, and what counts as a mana cooldown, by spell name.
 HEALER_MANA_LOOKS_MS = (0, 60000, 120000, 180000)
 HEALER_MANA_SPELLS = {"Mana Tide Totem", "Hymn of Hope", "Divine Plea", "Innervate", "Shadowfiend",
@@ -6999,6 +7015,152 @@ def show_burn(trace: Trace) -> None:
         print(f"    yogg.burn on {len({rec.get('g') for rec in burning})} bots, first {clock(burning[0]['t'])}")
 
 
+def save_cover(wanted: list[int], covers: list[tuple[int, int, str]],
+               step_ms: int = SAVE_STEP_MS) -> tuple[float, float, float]:
+    """Seconds a tank wanted a save, those one of `covers` (start, end, name) ran, and the longest bare stretch.
+    `wanted` is the steps the pile was heavy at, `step_ms` apart within a stretch."""
+    covered = bare = longest = 0
+    last = None
+    for when in wanted:
+        if any(begin <= when < end for begin, end, _ in covers):
+            covered += step_ms
+            bare = 0
+        else:
+            bare = (bare if last is not None and when - last == step_ms else 0) + step_ms
+            longest = max(longest, bare)
+        last = when
+    return len(wanted) * step_ms / 1000, covered / 1000, longest / 1000
+
+
+def save_reason(hp: float | None, is_tank: bool, healed: bool, dragging: bool) -> str:
+    if dragging:
+        return "dragger"
+    if not is_tank:
+        return "non-tank"
+    if hp is not None and hp < SAVE_LOW_PCT:
+        return "tank under 25%"
+    return "tank after a heal" if healed else "tank"
+
+
+def ready_saves(presses: list[tuple[int, int]], spells: dict[int, int], when: int) -> list[int]:
+    """The spells of `spells` (id -> cooldown ms) with no press in their cooldown before `when`."""
+    return [spell for spell, cooldown in spells.items()
+            if not any(own == spell and 0 <= when - at < cooldown for at, own in presses)]
+
+
+def show_saves(trace: Trace) -> None:
+    print(f"SAVES (the bot tanks' long buttons and the raid's externals, held until Yogg is under {SAVE_LINE_PCT:.0f}%)")
+    span = next(((start, stop) for phase, start, stop in phase_spans(trace) if phase == 3), None)
+    yogg = next(iter(guids_of_entry(trace, NPC_YOGG_SARON)), None)
+    if not span or not yogg:
+        print("  phase 3 never reached")
+        return
+    start, stop = span
+    roster = roster_guids(trace)
+    tanks = sorted((guid for guid in roster if trace.role(guid) == "tank"), key=trace.name)
+    guardians = {guid for guid in guids_of_entry(trace, NPC_IMMORTAL_GUARDIAN)
+                 if (first_seen(trace, [guid]) or 0) >= start - 1000}
+    rows = snapshot_rows(trace, roster | guardians | {yogg})
+    victims = {guid: rows.get(guid, []) for guid in guardians}
+    series = [(row[0], row[6]) for row in rows.get(yogg, []) if start <= row[0] <= stop]
+    crossed = burn_crossing(series, SAVE_LINE_PCT)
+    classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    heals = [rec["t"] for rec in trace.of("cast") if rec.get("sp") in SPELL_EMPOWERING_SHADOWS
+             and start <= rec["t"] <= stop]
+    drags: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.beacondrag"):
+        if rec.get("txt") == "claim":
+            drags[rec.get("g", 0)].append((rec["t"], rec["t"] + DRAG_CLAIM_CAP_MS + BEACON_RETURN_MS))
+    deaths = [rec for rec in death_records(trace) if start <= rec["t"] <= stop]
+    dead_at = {guid: min((rec["t"] for rec in deaths if rec.get("g") == guid), default=None) for guid in roster}
+
+    presses: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
+    spent: dict[bool, collections.Counter] = {False: collections.Counter(), True: collections.Counter()}
+    lines = []
+    for rec in trace.of("cast"):
+        spell, caster = rec.get("sp"), rec.get("s")
+        if rec.get("tr") or caster not in roster or (spell not in SAVE_BUTTONS and spell not in SAVE_EXTERNALS):
+            continue
+        presses[caster].append((rec["t"], spell))
+        if not start <= rec["t"] <= stop or (spell in SAVE_BUTTONS and caster not in tanks):
+            continue
+        target = rec.get("tgt") if spell in SAVE_EXTERNALS and rec.get("tgt") else caster
+        row = row_before(rows.get(target, []), rec["t"])
+        hp = row[6] if row else None
+        reason = save_reason(hp, target in tanks, any(0 <= rec["t"] - when <= EMPOWERING_SHADOWS_MS for when in heals),
+                             any(begin <= rec["t"] <= end for begin, end in drags[target]))
+        late = crossed is not None and rec["t"] >= crossed
+        kind = "own" if spell in SAVE_BUTTONS else "external"
+        spent[late][f"{kind}, {reason}"] += 1
+        name = SAVE_BUTTONS[spell][0] if spell in SAVE_BUTTONS else SAVE_EXTERNALS[spell][0]
+        full = guardians_on(victims, target, rec["t"], SAVE_FULL_PCT)
+        by = "" if caster == target else f" by {trace.name(caster)}"
+        lines.append(f"    +{(rec['t'] - start) / 1000:5.1f} s {name}{by} on {trace.name(target)}"
+                     f" at {f'{hp:.0f}%' if hp is not None else '?'}, {full} at {SAVE_FULL_PCT:.0f}%+, {reason}"
+                     + (" (burn)" if late else ""))
+    line = f"+{(crossed - start) / 1000:.1f} s" if crossed is not None else "never"
+    print(f"  Yogg under {SAVE_LINE_PCT:.0f}%: {line}")
+    for late, label in ((False, "before it"), (True, "from it")):
+        print(f"  pressed {label:9}: " + (", ".join(f"{key} {n}" for key, n in spent[late].most_common()) or "none"))
+    for text in lines:
+        print(text)
+    for key in ("yogg.tanksave", "yogg.raidsave"):
+        picks = collections.Counter(" ".join(str(rec.get("txt", "")).split()[:2]) for rec in notes(trace, key)
+                                    if start <= rec["t"] <= stop)
+        if picks:
+            print(f"  {key:16} : {dict(picks)}")
+    nobody = collections.Counter(trace.name(rec.get("g", 0)) for rec in notes(trace, "yogg.saveturn")
+                                 if start <= rec["t"] <= stop and str(rec.get("txt", "")).endswith("nobody"))
+    if nobody:
+        print(f"  turns with nobody ready: {dict(nobody)}")
+    held = collections.Counter(f"{rec.get('m')}: {rec.get('a')}" for rec in trace.of("veto")
+                               if rec.get("m") in SAVE_HOLDS and start <= rec["t"] <= stop)
+    if held:
+        print(f"  held vetoes      : {dict(held)}")
+
+    covers: dict[int, list[tuple[int, int, str]]] = collections.defaultdict(list)
+    for aura, name in SAVE_AURAS.items():
+        for guid, begin, end in aura_windows(trace, aura):
+            covers[guid].append((begin, end, name))
+    if crossed is not None:
+        for tank in tanks:
+            fell = next((rec["t"] for rec in deaths if rec.get("g") == tank and rec["t"] >= crossed), None)
+            before = dead_at[tank]
+            if before is not None and before < crossed and fell is None:
+                continue
+            until = fell if fell is not None else stop
+            wanted = [when for when in range(crossed, until, SAVE_STEP_MS)
+                      if guardians_on(victims, tank, when, SAVE_FULL_PCT) >= SAVE_GUARDIANS]
+            want, covered, bare = save_cover(wanted, covers[tank])
+            share = f" ({covered / want:.0%})" if want else ""
+            print(f"  {trace.name(tank):14} from it: {SAVE_GUARDIANS}+ Guardians at {SAVE_FULL_PCT:.0f}%+ on it"
+                  f" {want:.1f} s, a save running {covered:.1f} s{share}, longest without {bare:.1f} s,"
+                  f" {f'died +{(fell - crossed) / 1000:.1f} s' if fell is not None else 'alive'}")
+    for rec in deaths:
+        tank = rec.get("g")
+        if tank not in tanks:
+            continue
+        when = rec["t"]
+        own = ready_saves(presses[tank], {spell: cooldown for spell, (_, cls, cooldown, _) in SAVE_BUTTONS.items()
+                                          if cls == classes.get(tank)}, when)
+        given = []
+        for guid in sorted(roster - {tank}, key=trace.name):
+            if dead_at[guid] is not None and dead_at[guid] <= when:
+                continue
+            kit = [6940] if classes.get(guid) == 2 and guid not in tanks else []
+            kit += [spell for spell in (33206, 47788) if any(own == spell for _, own in presses[guid])]
+            ready = ready_saves(presses[guid], {spell: SAVE_EXTERNALS[spell][1] for spell in kit}, when)
+            given += [f"{SAVE_EXTERNALS[spell][0]} {trace.name(guid)}" for spell in ready]
+        ran = sorted({name for begin, end, name in covers[tank] if begin <= when - 1 < end
+                      or when - SAVE_DEATH_LOOK_MS <= end <= when})
+        low = row_before([row for row in rows.get(yogg, [])], when)
+        print(f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s, Yogg {low[6]:.1f}%" if low else
+              f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s", end="")
+        print(f": running {', '.join(ran) or 'none'}; own ready"
+              f" {', '.join(SAVE_BUTTONS[spell][0] for spell in own) or 'none'}; externals ready"
+              f" {', '.join(given) or 'none'}")
+
+
 def nova_warning(series: list[tuple[int, float]], gate: float, when: int) -> float | None:
     """Seconds from the first sample at or under `gate` to `when`, or None when it never got there."""
     first = next((t for t, hp in series if 0 < hp <= gate and t <= when), None)
@@ -7462,6 +7624,8 @@ SECTIONS = (
      " Army of the Dead's ghouls", show_phase3),
     ("burn", "phase 3's end against the burn under 12 percent: the crossing, Yogg's fall before and after, tank deaths"
      " and the raid's last life from there, the ranged bots' targets and the Guardians' power after", show_burn),
+    ("saves", "phase 3's long tank buttons and externals: when, on whom and why, each tank's cover under 13 percent with"
+     " 2+ Guardians at 70 percent or more on it, what was ready at each tank death", show_saves),
     ("facing", "each tank's live Guardians in front and behind, in and out of gazes, the hits a second and damage"
      " they landed from each side, pile turns and gaze branches", show_facing),
     ("pets", "each proper pet in phase 3 to 12 percent: when it was summoned, its own casts a minute on enemies"

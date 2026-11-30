@@ -10,6 +10,7 @@
 #include "Define.h"
 #include "Multiplier.h"
 #include "RaidAntiFear.h"
+#include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
 class CastSpellAction;
@@ -103,6 +104,23 @@ public:
 
 private:
     RaidSplashCache _splash;
+};
+
+class YoggSaronSaveManaHoldMultiplier : public Multiplier
+{
+public:
+    YoggSaronSaveManaHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "yogg-saron save mana hold") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        CastSpellAction* cast = nullptr;
+        RaidSpellIdRef spellId;
+    };
+
+    RaidActionCache<Facts> _facts;
 };
 
 class YoggSaronPhase1WalkGuardMultiplier : public Multiplier

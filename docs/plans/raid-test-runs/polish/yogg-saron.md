@@ -5,15 +5,13 @@
 **Setup.** Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg` (`DcTestDungeonRegistry.cpp:512-525`): drop
 at (1866, −24), start (1896, −25, 332.3) 84 yd out, doors close 15 s after the pull. Keeper mask Freya only, written
 as instance data by the user's decision, so every kill counts as the hard mode chosen. Reader
-`tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; also `--room`, `--pets`, `--rez`,
-`--brain` `before the healer`, `--phases` `front line stepped back to the middle` and `the nova after Sara's`,
-`--threat` `held low Guardians ... as a bot tank's target`, `--burn` `lust`, `--phase3` beacons `a bot tank on a
-dragged mark`, `stagers over 5 yd off their spot` and `hunter shots by the nearest Guardian under 90%`, `--novas`
-`rogues in phase 1`), tests `tools/botobs/tests/test_botobs.py` (`YoggPhases`), native test
-`tools/nativetest/yogg_pile_test.cpp`; rounds 1-54 in `history/yogg-saron.md`. A report's deaths by mechanic count voided pulls too. Traces are RaidObs schema v17; pet
-guids carry tag 2 (`guid >> 32`), guardians and totems 1; a pet's `cast` rows are the only sign it attacks; `dmg` rows
-are damage on the roster only, so who hit a creature reads off the bots' snapshot targets (column 7); creature auras
-are not recorded (a beacon heal reads off its `cast`).
+`tools/botobs/bosses/yogg_saron.py` (`--summary` is `--phases` and `--burn`; the rest per `--help`, r56's `--saves`
+among them), tests `tools/botobs/tests/test_botobs.py` (`YoggPhases`), native tests
+`tools/nativetest/yogg_{pile,save_turn}_test.cpp`; rounds 1-55 in `history/yogg-saron.md`. A report's
+deaths by mechanic count voided pulls too. Traces are RaidObs schema v17; pet guids carry tag 2 (`guid >> 32`),
+guardians and totems 1; a pet's `cast` rows are the only sign it attacks; `dmg` rows are damage on the roster only, so
+who hit a creature reads off the bots' snapshot targets (column 7); creature auras are not recorded (a beacon heal reads
+off its `cast`).
 
 **Fight model.**
 
@@ -42,24 +40,25 @@ are not recorded (a beacon heal reads off its `cast`).
   Guardians at 70%+ on it; failed beacon drags put them there (13 of window 90's 21 wipes had a mark's heal reach
   3+ others before the first tank death).
 
-**Compositions on r54 (window 90, fea718ac9; 30 pulls, 60 more of the same build not read).** None meets the done
-rule (kills A 4, B 3, C 2 of 10; clean A 3, B 2, C 2).
+**Compositions on r54 (window 90, fea718ac9; 59 valid pulls, both reports).** None meets the done rule.
 
 | Design | Kills | 12% by +150.3 s | Crossed late | Never under 12% |
 |---|---|---|---|---|
-| A | 4 | 5, 4 killed | 2, 0 killed | 3 (uld10, 16, 25) |
-| B | 3 | 3, 2 killed | 5, 1 killed | 2 (uld2, uld14) |
-| C | 2 | 4, 1 killed | 3, 1 killed | 3 (uld3, 6, 12) |
+| A | 10 of 20 | 10, 8 killed | 6, 2 killed | 4 |
+| B | 5 of 19 | 5, 4 killed | 7, 1 killed | 7 |
+| C | 3 of 20 | 6, 1 killed | 10, 2 killed | 4 |
 
-Window 88 (r53): A 14, B 7, C 8 of 20. Kills per 10 over twelve builds: A 4-8, B 0-3.5, C 1-4.5.
+Wipes by Yogg's lowest: 4 at 2% or less, 13 at 5% or less (C 7, A 5, B 1), 26 under 12%, 15 above. Window 88 (r53):
+A 14, B 7, C 8 of 20. Kills per 10 over twelve builds: A 4-8, B 0-3.5, C 1-4.5.
 
-**Open failures, ranked (windows 88 and 90, 51 wipes in 89 phase 3s).**
+**Open failures, ranked (windows 88 and 90).**
 
 1. Failed beacon drags: 39 of 825 marks before a tank death reached 3+ others, 23 after a hunter's shot from under 18
    yd of the pile (r55). Left: 3 s taunts the pile tank takes back (uld26 10:44), an uncut Drain Life.
-2. Tanks with no cooldown left at the end: 16 wipes ended with Yogg at 5% or less (Q15).
-3. Never-crossing pulls 18: phase 2 leftovers (uld3's ranged on them all 100 s, uld6), a fifth portal wave.
-4. Shadow Nova (26 deaths in window 90).
+2. Tanks with no cooldown left at the end (r56, Q15): under 13% a tank with 2+ Guardians at 70%+ on it had a save
+   running 28% of that time (window 90).
+3. Never-crossing pulls, 15 of 59 in window 90: phase 2 leftovers, a fifth portal wave.
+4. Shadow Nova (67 deaths in window 90).
 
 Leads (questions if picked): a health-gated nova gap (novas 7 s apart killing a melee each late in phase 1); mark
 kicks too slow for the hunter's run; a chain floor keeping the next Guardian above ~45%; B's bear never battle
@@ -92,13 +91,15 @@ B 6 of 16; A warriors with no blessing 4 of 10), paladins still blessing in comb
 - r50 a bot tank leaves a phase 1 Guardian the gap or chain holds (`yogg.p1leave`): fixed in B and C, working in A.
 - r51 Heroism at the 12% crossing (Q13 (a)): working; kept by the user.
 - r52 a bot tank drops a dragged mark it still targets (`YoggSaronTankLeavesDraggedMark`, `yogg.tankhold` `leave
-  mark`): fixed (pulled back by a bot tank 5 → 1 in ~600 marks, `leave mark` in 49 of 60 pulls).
-- r53 a rogue Feints the phase 1 nova (`YoggSaronNovaFeintFor`, `yogg.novadef` `feint`): fixed in C (rogue nova
-  deaths 1 in 60 pulls, were 8), working in B (6, was 9), not in A (5, was 5); 59% of the hits under Feint.
+  mark`): fixed.
+- r53 a rogue Feints the phase 1 nova (`YoggSaronNovaFeintFor`, `yogg.novadef` `feint`): fixed in C, working in
+  B, not in A (5 rogue nova deaths in 60 pulls, was 5).
 - r54 a stager short of its spot keeps walking through a gaze (`YoggSaronBeaconStageWalking`, `yogg.gaze`
   `stage`): fixed (off their spot with a gaze 19 of 183, were 132 of 320).
 - r55 a hunter shoots a mark only where its heal misses the pile (`yogg.beaconshot`), a missed class taunt hands on
-  after 0.3 s, the roar's presser keeps Concentration: unread.
+  after 0.3 s, the roar's presser keeps Concentration: unread (window 91).
+- r56 the bot tanks' long buttons and the raid's saves held until Yogg is under 13%, then one at a time on a tank with
+  2+ Guardians at 70%+ (`YoggSaronTankSaves`, `YoggSaronSaveTurn`, `yogg.saveturn`; Q15 (a), one window): unread.
 
 **Tried and rejected.**
 
@@ -134,80 +135,76 @@ the measured orbits, one navprobed position change per round, the melee core fir
 first. Phase 3 burn (Q3): under 12% the ranged leave the Guardians for Yogg. Healers hold the phase 3 melee spot at a
 known cost. A feral druid drags last. Draggers are pre-staged. Left alone by choice: the shaman's Reincarnation onto
 the stack, late Guardians woken by the back line, the raid working the next Guardian while a low one waits out its
-gap. Q5 and Q6 dropped as overtaken by the refactor: ask again only if a window shows them anew.
+gap. Q5, Q6 dropped: ask again only if a window shows them anew.
 
 Q14 (2026-11-29, no to (a)): Thorim stays caged, Freya stays the only keeper: more than one keeper is not a
 hard-mode kill (the user). The done rule is unchanged; the Guardian wall is to be solved inside Freya only.
 
-**User answer.** Q15 (a) (2026-11-30, yes, for one window; not built): hold the bot tanks' long buttons and the raid's saves until Yogg is under 13%, then chain them (round 55's text).
+Q15 (a) (2026-11-30, yes, for one window; built in r56, wording in round 55): hold the tanks' long buttons and the
+raid's saves until Yogg is under 13%, then chain them. After its window: keep or drop it.
 
-**Open questions.** None.
+**Open questions.** None. Draggers get no save before 13% under Q15's wording: watch draggers killed before the heal.
 
-## Round 55 (2026-11-30, window 90 on build fea718ac9: round 54, 30 valid pulls)
+## Round 56 (2026-11-30, window 90 on build fea718ac9: round 54, 59 valid pulls; builds Q15 (a))
 
-**Data.** Report `window90-yogg-saron-25n-job2.md`, all 30 read with `--phase3`, `--burn`, `--novas`, `--phases`.
-Scratch over windows 88 and 90 (90 traces): first tank deaths (pile weight, hits, cooldowns ready), every mark's
-taunts and the others its heal reached, hunter shots against the pile, roars. Snapshot gaps 250 ms, no server lag.
+**Data.** Both window 90 reports (`window90-yogg-saron-25n-job2.md`, `-job8.md`), all 59 traces with the new `--saves`,
+`--burn` and `--phase3`; scratch over the same traces for the externals' targets, Hand of Sacrifice's cost and healer
+mana. Round 55 runs in window 91 and was not judged.
 
-**Deaths (30 pulls).** Guardian melee 648, Shadow Nova 26, Lunatic Gaze 64164 10 (7 after the first tank death, one on
-a staging hunter), Drain Life 10, Death Ray 6, Deafening Roar 4, Crush 2, Squeeze 2, 64168 2, script kill 2, others 1
-each.
+**Verdict on r54: fixed**, as round 55 read it: in the 29 pulls it had not read stagers were over 5 yd off their spot
+in 11 of 152 stagings with a gaze (26 of 146 without).
 
-**Verdict on r54: fixed in A, B and C.** Stagers over 5 yd off with a gaze: A 7 of 60, B 5 of 69, C 7 of 54 (132 of
-320 before), 15 of 117 without one; 140 `stage` rows. Guards: one stager killed in a gaze walk (uld16 9:53), draggers
-killed before the heal 23 of 323. Drags still failed (18 of 270 marks before a tank death reached 3+ others, 21 of 555
-in window 88), for the cause below. Kills 9 of 30 (29 of 60 before), no regression call from one build.
+**Deaths (job 8, 30 pulls).** Guardian melee 626, Shadow Nova 41, Drain Life 11, Lunatic Gaze 64164 9, Death Ray 9,
+Sara's Blessing 4, Curse of Doom 4, Deafening Roar 3, others 2 each or fewer.
 
-**Stop rules.** Not polished (A 4, B 3, C 2 of 10). Not stuck: the drags were picked in r54 (gaze, fixed) and before
-with other causes; this one is new.
+**Stop rules.** Not polished (kills A 10 of 20, B 5 of 19, C 3 of 20 on one build). Not stuck: Q15 is a new tactic.
 
-**Picked: a hunter shoots its mark into the pile, a bug.** `HunterDrag` (`YoggSaronActions.cpp`) cast Distracting Shot
-as soon as the mark had 5 s left, wherever the hunter stood. A staged hunter stands on its lane spot by then. A hunter
-that takes a mark over (the first dragger's taunt missed, its 3 s ran out, or it died) is at the ranged station, 20 yd
-from the piles, or on the walk to the north or south spot (42-44 yd, 6 s), which passes them. Once the shot lands
-Deterrence stands it there and the mark stops 3-6 yd short of it. Hunter's distance to the nearest unmarked Guardian
-at the shot, windows 88 and 90: under 18 yd 61 shots, 25 heals reached 3+ others; farther 101 shots, 7. Window 90: 11
-of the 18 failed marks (uld4, 7, 9, 14, 15, 19, 23, 24, 25, 26, 30). uld14 (603_43): Ulegai's Dark Command missed
-9:51.31, hunter Ulegaj claimed 9:52.81, shot 9:56.22 from (2006, -16), the mark stood at (1999, -17) to its heal at
-10:01.50, 4 others reached. A first dps taunt that had not taken 1.6 s on is common: 22 of 206 in window 90, 45 of 423
-in window 88 (magic hit, dps at the melee cap), each found only after 1.5 s.
+**Baseline for the chain (59 pulls).**
 
-**Fix.** `YoggSaronBeaconHunterStand`: with 5 s or less left the hunter shoots on its lane spot, or 26 yd from every
-unmarked Guardian under 90% (the heal's 20 yd plus the mark's stop), else only when the mark's run out (1 s + 12 yd/s)
-needs all the time left. With no time for its lane it walks to the nearest such point in shot range (collision-checked
-sweep, latched, searched at most every 0.5 s, ties toward its lane), and once the shot holds it stops where it is
-clear, where it used to walk on past the pile. From the station that point is 8-12 yd outward, on floor bots walk in
-every trace (x 2022-2037); 52 of the 61 near shots had the time for it from their claim. A class taunt whose aura is
-not on the mark after 0.3 s counts as `missed` at once (`...BEACON_TAUNT_BOUNCE_MS`), hunters excepted. Yogg-only;
-without Thorim only, 10 and 25 alike; only bots claim marks, so a player changes nothing. Reader: `--phase3` `hunter
-shots by the nearest Guardian under 90%` (`shot_bands`, `test_shot_bands_...`). pb-check green (58 TUs).
+| | Before 13% | From 13% |
+|---|---|---|
+| Own buttons | 158: tank 64, after a heal 36, dragging 40, under 25% 17 | 62: 16, 27, 2, 16 |
+| Raid saves on a tank | 69: after a heal 57, under 25% 9, else 3 | 31: 21, 4, 6 |
+| Raid saves on a dragger / other non-tank | 54 / 29 | 18 / 12 |
 
-**Second fix: the paladin covering Deafening Roar dropped its aura in the cast, a bug.** Pressing Aura Mastery puts it
-on cooldown, so `YoggSaronRoarPaladin` named the next paladin and `YoggSaronRoarAuraHeld` let the presser go: a ret
-put Shadow Resistance or Retribution back 0.5-1.2 s into the 2.3 s cast, 64364 ended and the roar silenced the raid 4
-s (uld1 603_32: press 9:50.81, Concentration off 9:51.28, 25 silenced 9:53.00, its three beacon taunts 3.7-4.0 s
-late). Every holy paladin's press held, its class aura being Concentration. 49 of 280 roars (15 of 96 in window 90, in
-15 pulls; 34 of 184 in window 88), the +30 and +90 s ones most, the second on the second beacon's claims. Now the
-presser holds while its own Aura Mastery runs and nobody else switches once the roar is claimed. 25-man only, as the
-roar.
+(`after a heal` is any beacon heal in the 20 s before, failed drag or not; `--saves` cannot see Guardian auras.) From
+13% the tanks spent 2020 tank-seconds with 2+ Guardians at 70%+ on them and had a button or save running for 557 (28%:
+wipes 22%, kills 33%). At the first tank death under 13% (27 pulls) no own button was ready in 25, 19 had nothing
+running, and Hand of Sacrifice was ready on a living paladin in 12. Nine wipes lost their first tank at 3.3-4.9%
+of Yogg.
 
-**Next window.** `hunter shots ... under 18 yd` under 5 per 30 pulls (was 61 in 89), `yogg.beaconshot` mostly `spot`
-and `clear`; marks reaching 3+ others before a tank death under 3% (7% in window 90, 4% in 88); `missed` 0.3-0.5 s
-after a bounced taunt; no `Deafening Roar` line with a press and 12+ silenced (was 15 of 96). Guards: hunters killed
-before the heal no higher than 5 of 62, ranged killed by a healed mark near the station none, no hunter back and forth
-between two spots.
+**Built (Yogg-only; 10 and 25, without Thorim, as the beacon work).** `Jobs/YoggSaronTankSaves` with the pure
+`Jobs/YoggSaronSaveTurn` (native test):
 
-**Question Q15 (to the user): when should the tanks' big cooldowns and the raid's saves be used in phase 3?** Today
-each bot presses them when its class rules see somebody low, mostly in the first minute with 1-3 Guardians on a tank
-(window 90's bears: Frenzied Regeneration at a median +36 s, Survival Instincts +54 s), and the healed-pile rule adds
-one. Over 51 wipes (windows 88 and 90) 16 ended with Yogg at 5% or less, about 25 s short. Where a bear died first
-both of those were still cooling in 14 of 15; where a paladin died first he had not pressed Divine Protection in the
-phase in 4 of 17; Hand of Sacrifice was ready on a living paladin in 42. The last hits come inside 2.5 s, so no
-low-health rule is in time. (a) Hold the bot tanks' long buttons (Survival Instincts, Frenzied Regeneration, Shield
-Wall, Last Stand, Divine Protection, Icebound Fortitude), Hand of Sacrifice, Pain Suppression and Guardian Spirit
-until Yogg is under 13%, except on a pile a failed drag healed or a tank under 25%; from there a tank with 2+
-Guardians at 70%+ on it always has one running, its own first, then the raid's in turn. (b) No hold, only the chain
-under 13% with whatever is ready. (c) Leave it. Recommended: (a), for one window.
+- Hold: `yogg-saron tank button hold` (the six) and `yogg-saron raid save hold` (the three, every role). Lifted for a
+  tank's own on a pile a failed drag healed (2+ Guardians with another's heal, the old rule's press) and under 25%
+  with a Guardian in reach, where it gets an own button and a save whether or not class rules act. A save goes to a
+  failed-drag pile under 50%, as before. From 13% class rules press a tank's button only while none runs; the raid's
+  stay with the chain.
+- Chain from 13%: 2+ Guardians at 70%+ within 8 yd, one running at a time, own first at 0.5 s left, the raid's at 1.5 s
+  left, a ready own button unpressed for 2 s no longer blocks the raid's.
+- The shape is Thorim's, not its code: his election serves one holder in named windows, this one several tanks at once
+  on a running condition, so sharing would have rewritten his file while his own lane edits it. His bugs avoided:
+  range by `IsWithinCombatRange`, election over every ready caster each 250 ms (free ones before mid-cast), a caster
+  that has not cast in 2 s passed over for 3 s, power in the readiness check and `yogg-saron save mana hold` (19 of 67
+  healing priests under 10% mana at +180 s).
+- Hand of Sacrifice only from a paladin at 60%+, not staged, dragging, returning or under a healed Guardian: 70 of 74
+  casts on tanks in window 90 were from 80%+ and ran a median 8.9 s; 9 casters died inside 14 s.
+- A player: a human tank is called for his own button (`yogg.humancall`) and gets the raid's 2 s later if he stays
+  bare; humans are never elected. The raid's election is the same code either way.
+- Two things follow from the answer's wording, taken literally: draggers get no save any more (`yogg-saron beacon
+  external` is off without Thorim) and a dragging bot tank keeps its long button for the end. 28 of the 213 saves had
+  gone to a dragger before its heal (24 lived 12 s), about half a save per pull.
 
-**Seen, not picked.** uld3's ranged spent all of phase 3 on two Crushers and a Corruptor. Nothing walks a dragger
-toward a mark out of taunt reach (uld10 9:47, 2.3 s late; 7 marks in 90 pulls).
+Reader: `--saves` (`save_cover`, `save_reason`, `ready_saves`, tests), not in `SUMMARY`. pb-check green.
+
+**Next window** (`--saves`). A tank's cover from 13% well over 28% (aim 70%+); long buttons before 13% under 40 in 60
+pulls (was 158) and saves under 40 (was 152), each `tank under 25%` or `after a heal`; `yogg.saveturn` `nobody` only
+once the three saves are spent; wipes with Yogg at 5% or less under 13 of 59, C above all (7). Guards: first tank deaths
+before 13% no more than 21 of 59 pulls; draggers killed before the heal no higher than 39 of 633 (6%; if it is, propose the
+pre-heal dragger as an exception); a paladin tank's threat with Avenging Wrath held longer. Window 91 runs r55 alone, so
+the hunters' change can be told apart.
+
+**Seen, not picked.** Bears press Frenzied Regeneration at `medium health`, so any one Guardian spent it (31 of its 37
+presses before 13% on no heal). `ReadyTankDefensive` keeps Avenging Wrath held while Divine Protection is ready, now
+most of the phase.
