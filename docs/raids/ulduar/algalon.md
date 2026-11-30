@@ -800,11 +800,11 @@ no `window` Hand of Sacrifice (both fired in one tick, the Hand first, and the s
   tick removes 64205 from bots at once: left up it splits 30% of the party's damage onto the paladin, and the
   procced 70940 (raid within 30 yd −10/20%, 6 s) stays.
 
-From the cast's start to 1.2 s past the hit, a star draining past the hit + 0.6 s catches everyone the strip
-brings back, phased or not (not the soaker): the cover counts them and its paladin acts in the void, timed by that
-drain, and the personal node (no immunity before the hit) presses there too. Reading only the unphased, the
-8 such stars inside 1.6 s of the hit in windows 91-92 all landed uncovered, 7 with a cover ready (65 dead; a cover
-takes 14.6 k to 12 k).
+From the cast's start to 1.2 s past the hit, a star draining past the strip (the hit + 1 s; earlier ones find only
+the unphased) catches everyone the strip brings back, phased or not (not the soaker): the cover counts them and its
+paladin acts in the void, timed by that drain, and the personal node (no immunity before the hit) presses there too.
+Reading only the unphased, the 8 such stars inside 1.6 s of the hit in windows 91-92 all landed uncovered, 7 with a
+cover ready (65 dead; a cover takes 14.6 k to 12 k).
 
 The class Divine Sacrifice node is blocked while stars live and Aura Mastery all fight: the class nodes fire on
 a hurt raid, after the star the cover node spends them on.

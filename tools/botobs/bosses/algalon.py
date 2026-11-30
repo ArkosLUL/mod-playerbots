@@ -6259,7 +6259,7 @@ def spent_buttons(trace: Trace) -> list[dict]:
 def covers_the_strip(trace: Trace, when: int) -> bool:
     """Whether, a Big Bang's cast begun, a star dies within PRESS_AHEAD_MS of `when` on the raid out of the void."""
     return any(bang["start"] <= when <= bang["impact"] + BIG_BANG_STRIP_MS and any(
-        when < star["t"] <= when + PRESS_AHEAD_MS and star["t"] > bang["impact"] + UNDER_TAIL_MS
+        when < star["t"] <= when + PRESS_AHEAD_MS and star["t"] > bang["impact"] + STRIP_TICK_MS
         for star in star_rows(trace)) for bang in big_bang_rows(trace))
 
 

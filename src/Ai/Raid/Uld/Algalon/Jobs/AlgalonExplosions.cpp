@@ -66,8 +66,10 @@ bool DiesUnder(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
 
 bool DiesAfterStrip(AlgalonEncounterState const& state, AlgalonScanUnit const& star)
 {
+    uint32 const stripMs =
+        state.underToMs + static_cast<uint32>(ULDUAR_ALGALON_PHASE_STRIP_MS - ULDUAR_ALGALON_UNDER_TAIL_MS);
     return star.tickHp && state.lastTickMs && UnderFrozen(state, state.lastTickMs) &&
-           DrainDeathMs(star) > MsUntil(state.underToMs, state.lastTickMs);
+           DrainDeathMs(star) > MsUntil(stripMs, state.lastTickMs);
 }
 }
 

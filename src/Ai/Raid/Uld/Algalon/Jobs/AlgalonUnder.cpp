@@ -546,12 +546,7 @@ int32 UnderHideExtraMs(AlgalonEncounterState const& state, int32 remaining, uint
 {
     int32 const earliest = CastStarDeathMs(state, remaining, now);
     if (earliest == std::numeric_limits<int32>::max())
-    {
-        bool const unread = state.bigBangCasting &&
-                            std::any_of(state.stars.begin(), state.stars.end(), [](AlgalonScanUnit const& star)
-                                        { return star.under && !star.tickHp; });
-        return unread ? ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS : 0;
-    }
+        return 0;
 
     int32 const extra =
         std::max(ULDUAR_ALGALON_UNDER_HIDE_EXTRA_MS,
