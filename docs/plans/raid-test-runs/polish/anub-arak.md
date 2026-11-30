@@ -3,9 +3,9 @@
 Reader `tools/botobs/bosses/anub_arak.py` (`--help` lists its sections;
 `--summary` is the banner, `--p3open` and `--p3waves`; `--race` the phase 3
 race; `--p3sides` phase 3's waves by side and the ranged's share on the side Q22
-gives; `--healmana` the mana before it; `--submerges` his health, the patches and
-the spare time per submerge; `--p3budget` phase 3's budget and what a kill fell
-short by), tests in
+gives; `--p3sends` the waves sent under (Q23); `--healmana` the mana before it;
+`--submerges` his health, the patches and the spare time per submerge;
+`--p3budget` phase 3's budget and what a kill fell short by), tests in
 `tools/botobs/tests/test_anub_arak.py`. Older rounds:
 `history/anub-arak.md`.
 
@@ -44,59 +44,56 @@ Weakness, a landed hit then 15-19k on a bear, 13-15k a DK, 11-14k a warrior,
 within 12 yd (r17)**: gaps 2.42 / 1.27 / 0.65 / 0.32 s with 0 / 1 / 2 / 3 near.
 Phase 3: Leeching Swarm takes 30% of current health (250 min) every second,
 about 20% of it resisted under Aspect of the Wild, and heals him by what lands;
-each phase 3 wave must die inside its 45 s (r10). Class nodes spend long
+each phase 3 wave must die inside its 45 s (r10). Waves land +38, +83, +128 and +173 s into it, him at 29 / 19.7 / 13.7 /
+7.6%; 22% falls at +54. **A side tank dies under one burrower never, two 0.4% a second (paladin 0.14, death knight and
+warrior 0.73), three 5.6%** (window 97 to the first tank death: 6,591, 9,249 and 198 s). A sent one is back 35.1 s after its
+Submerge cast began, where it went under, on its tank again if that held it 10 s (33 of 37; 4 of 12 under it). Class nodes spend long
 defensives on their own (r24); Icebound Fortitude, Shield Wall and Divine
 Protection come back 120 s later, 2.7 waves.
 
-**Phase 1 budget (windows 91-93, 188 phase 3s, A / B / C).** He loses P1 27.7 / 27.7 / 28.3%, P1b 23.6 / 23.7 / 24.6%,
-stands at 47.8 / 48.3 / 46.8% at 3:41; phase 3 from 5:48.6 / 5:48.8 / 5:44, the third submerge at 6:02 (spare: median
-15 s, p10 7, 5% of him). Kills by phase 3's start:
-before 5:42 12 of 43, to 5:50 11 of 78, later 4 of 56, three submerges 0 of 11.
+**Phase 1 budget (windows 91-93, 188 phase 3s, A / B / C).** He loses P1 27.7 / 27.7 / 28.3%, P1b 23.6 / 23.7 / 24.6%; phase 3
+from 5:48.6 / 5:48.8 / 5:44, the third submerge at 6:02 (spare: median 15 s, p10 7). Kills by phase 3's start: before 5:42 12 of
+43, to 5:50 11 of 78, later 4 of 56, three submerges 0 of 11 (r36: 20 of 261 pulls, 5 of 140 since; led off the anchor, or two DPS
+lost by 2:33 or 4:05).
 
-**Third submerges (r36).** 20 of 261 in windows 91-95, 5 of 140 since: led off the anchor he stood on, else two DPS lost to
-the spike and scarabs by 2:33 or 4:05. Not patches. Lost on the clock: a kill takes 157-249 s of phase 3.
+**What kills raids: phase 3's race (budget: the boss doc's Known gaps; windows 96-97, 139 pulls; window 100 the same but the ranged).**
 
-**What kills raids: phase 3's race (budget: the boss doc's Known gaps; windows 96-97, 139 pulls, 16 kills).**
-
-- Per design A / B / C, k/s up to the first tank death (median +135 / +131 / +131 s): the raid 161 / 162 / 167, him 94 / 98 / 101,
-  burrowers 66 (3.0M a wave, 45 s apart), the swarm gives back 51 / 54 / 53, he keeps 43 / 44 / 49. Half the pulls fall 14 / 24 /
-  16k/s short of a kill before half the raid is dead, 8 of 10 37 / 33 / 29.
-- Swarm: tanks 21-23, Cold carriers 7, the rest 23-24 (HoTs 4.3, their health at its start 3.6, Judgement of Light 3.5, Healing
-  Stream 2.1, Vampiric Embrace 1.4, Leader of the Pack 1.3, Glyph of Holy Light 1.1, Ancestral Awakening 1.0).
-- Tanks: side ones die under two or more burrowers (90 of 91; three or four in a third), the main tank by attrition (32%). A
-  held pair swings 4 times as much as one (Spider Frenzy); Expose Weakness falls off only with none on it for 10 s.
-- Kills against wipes under 6%: the raid's damage (+2%), burrower melee on tanks (5.1 to 5.9k/s) and the first tank death (+177
-  to +153 s); not healers' mana at phase 3 (322 to 323%), deaths before it or the swarm. Paladin, shaman and druid run dry at
-  +150 s, priests don't (13-35%): they are short of global cooldowns, not mana.
-- The ranged fall from 8.6k/s each (phase 1) to 6.9 after +60 s on any target: warlocks dry (r38), 2 s lost a ranged per
-  burrower death it shot (Q22 and Q21 put all 8-10 on one), 6 on a side's last burrower against 8 on him and 8-10 on a pair.
+- Per design A / B / C, k/s up to the first tank death (median +117 / +130 / +145 s in window 100): the raid 161 / 162 / 167, him
+  94 / 98 / 101, burrowers 66 (3.0M a wave, 45 s apart), the swarm gives back 53 / 54 / 50, he keeps 43 / 44 / 49; from 22% on 47 to
+  a first tank death 64 s later at 12.7%, a side tank under two 84 of those side seconds, three 1.2.
+- Swarm: tanks 21-23, Cold carriers 7, the rest 23-24. Tanks: the main tank by attrition (32%), side ones under pairs (above);
+  Expose Weakness falls off only with none on it for 10 s. Kills against wipes under 6%: the raid's damage (+2%), burrower melee on
+  tanks (5.1 to 5.9k/s), the first tank death (+177 to +153 s), not healers' mana. Paladin, shaman and druid run dry at +150 s.
+- The ranged fall from 8.6k/s each (phase 1) to 7.3 after +60 s (6.9 before r38): 2 s lost a ranged per burrower death it shot
+  (Q22 and Q21 put all 8-10 on one; Q24), 6 on a side's last burrower against 8 on him and 8-10 on a pair.
 - B: no cat druid, side 1 a warrior, 2 to 3 long defensives a death less.
 
-**Compositions on a0e2d1def (window 97, r37's code, 72 pulls).** Clean / kills / pulls A 1/4/22, B 0/1/26, C 0/3/24. Last four
-builds: A 1/4/22, 2/2/24, 2/5/23, 1/3/22; B 0/1/26, 1/2/20, 0/2/25, 0/0/20; C 0/3/24, 1/4/23, 2/5/25, 0/1/20. toc5, toc10,
+**Compositions on 6b58fc1e0 (window 100, r38's code, 66 pulls).** Clean / kills / pulls A 4/5/21, B 2/3/24, C 3/7/21. Last four
+builds: A 4/5/21, 1/4/22, 2/2/24, 2/5/23; B 2/3/24, 0/1/26, 1/2/20, 0/2/25; C 3/7/21, 0/3/24, 1/4/23, 2/5/25. toc5, toc10,
 toc14, toc18 were re-geared after window 95 (death knights wore the wrong role's gear): **leave them out of any comparison
 with windows up to 95.**
 
 **Open failures, ranked.**
 
-1. Phase 3 is 30-37k/s short (above): stuck as plain tuning since r7; Q23-Q25 asked. Burrower melee 19.7 deaths a pull.
+1. Phase 3 is 30-37k/s short (above): stuck as plain tuning since r7; Q23 and Q24 built r39. Burrower melee 17.8 deaths a pull.
+   Untried: a side tank keeping its patch between itself and its burrowers (a crossing takes them 11 s, it walks round in 7), no
+   swings, no damage on them; a plan change.
 2. The healers' mana: r32, r35; more at phase 3's start no longer separates kills. Untried: the top-off line by what a tank
    holds (90% with two, 70% with one or none: 11% of tank heals).
 3. The bear main tank, 47k health against 53-56k, dies first in 19 of B's and C's 86 in windows 92-93 on his melee
    under the swarm, its long ones spent by +30 s (r12 rejected the order; keeping them to 50% untried).
-4. Pulls lost before phase 3: 5 of 61 in window 95, 2 of 137 in 96-97. Watch.
+4. Pulls lost before phase 3: 2 of 137 in windows 96-97, 3 of 66 in 100.
 5. Kiters dead to the spike before phase 3: 67 in 188 pulls (shaman 18, druid 15, warlock 14), each lost DPS 1.9% of
    him a phase 1. Most planned `patch+hand`, no Hand went.
 6. Side tanks under the late wave or in the submerge (r17, r18, r22; stuck r23; Q16 (a) built r24).
 7. Side merge (window 78 toc14, toc15). 8. Penetrating Cold 3.4 a pull (1.6 non-tanks before the first tank).
-9. Shadow Strike 0.4 a pull, 2 s pile-ups. 10. Older: r11's DPS pulls off side tanks (r12); Q14's stand within 3.5 yd of a patch centre; reader
-   `BURROWER_PERMAFROST_REACH` assumes reach 0.389.
+9. Shadow Strike 0.3 a pull, 2 s pile-ups. 10. Older: r11's DPS pulls off side tanks (r12); Q14's stand within 3.5 yd of a patch centre.
 
 **Fixes in place.**
 
 - r1, r22 (Q15): heroic side tank 120 s+ defensives kept at 50%+ from the pull,
   through `Swarm`; r24 (Q16 a): at 35%+ through a phase 1's early wave. Work.
-- r3: the hold walk backs up facing its burrowers. Half works.
+- r3: the hold walk backs up. Half works.
 - r5 (Q2): heroic tank jobs by class. r6: main tank keeps 120 s+ defensives at
   50%+ until `Swarm`, in it while one of its own runs; no snare taunts. Work.
 - r7: open Shadow Strike duty skips job tanks. r9 (Q6): phase 3 melee take the
@@ -106,22 +103,20 @@ with windows up to 95.**
 - r18 (Q11, Q12): submerge stand-in, Submerge stun duty. r20 (Q13 a): scarab
   victims stand at the gather. r22 (Q14): side melee in the submerge. Work.
 - r26: the Cold self save skips a kept long one. Works.
-- r29 (guide): area stuns on a victim's Shadow Strike casters; warriors keep
+- r29: area stuns on a victim's Shadow Strike casters; warriors keep
   Shockwave for it. Works. r30: Holy Wrath back on cooldown. Works.
-- r31: Shadow Strike stopped in its last 2 s (Q20 a); kept by the user. r33: its stoppers chosen by reach, cost
-  and own cast, handed on 0.5 s overdue; Holy Wrath from 8 yd; Silencing Shot waits too. Works.
-- r32: cat druids' Innervate outranks Cat Form; Innervate, Shadowfiend and Mana Tide from 70% mana; warrior tanks
-  shout burrowers and him. Works, kept: 4 of 108 > 13 of 61 kills, Innervate most of it.
+- r31: Shadow Strike stopped in its last 2 s (Q20 a); kept by the user. r33: its stoppers by reach, cost and own cast. Works.
+- r32: cat druids' Innervate outranks Cat Form; mana cooldowns from 70%; warrior tanks shout burrowers and him. Works, kept.
 - r34: a queued Cleave isn't picked again: works, kept. Its focus (Q21 a, all ranged on the weaker side): worse for the
   paladin, replaced by r37.
-- r35: `anubarak mana hold`, heroic before `Swarm`; carriers' direct heals from 70%, one at a time. Does what it says, gains
-  little; kept.
+- r35: `anubarak mana hold` before `Swarm`; carriers' direct heals from 70%, one at a time. Gains little; kept.
 - r36: on the anchor the drag is offered only the anchor (`GetAnubarakDragPoints`). Works, kept: third submerges 9 of 114 to
   3 of 121.
-- r37 (Q22 c): heroic phase 3's ranged on the side whose tank holds more burrowers. Does what it says (92% on the rule's side);
-  tanks live longer, the raid deals less; kills no different. Kept by the user's answer, Q24 asks.
+- r37 (Q22 c): heroic phase 3's ranged on the side whose tank holds more. Tanks live longer, the raid deals less; kept, Q24 bounds it.
 - r38: warlocks Life Tap in the swarm; `death pact`, idle `deterrence`, the elemental's `water shield` and Hand of Freedom
-  on a tank standing still held there. Judge next window.
+  on a tank standing still held there. Works, kept: wands 0, kills 8 of 72 > 15 of 66.
+- r39 (Q23 a, Q24 a): from 22% waves sent under (`AnubarakSends`); a side's last burrower is its melee's. Judge next window; back
+  Q23 out if a send costs 300k or more (1.2M a wave), or tanks die sooner after 22% than +64 s.
 
 **Ideas rejected.**
 
@@ -136,105 +131,84 @@ with windows up to 95.**
   normal. r19: more Submerge stuns; the gathered melee's scarab time.
 - r21: Shadow Strike as a death source alone. r25: Q16 as the early wave's cause.
   r27: Q17 (a), backed out.
-- r29 (guides): add tanks by guide class; party layout; ignoring waves once low.
+- r29: add tanks by guide class; party layout; ignoring waves once low.
 - r32: melee on him at the Berserk pace as a cause; Hymn of Hope. (Its phase 3 Submerges and Light: now Q23, Q25.)
 - r34: B's threat; r32's shout as what won A and C. r35: healers' idle time.
 - r37: the bear's Enrage as why he dies; the mana hold as why a side tank dies before phase 3; a latch on the rule's side.
-- r38: no HoTs on the raid (replayed, 6-7 die a pull; its line at 900 health saves 0.7k/s); holding area spells (better than
-  single targets on a pair); the last wave at 9-13% left alone (+0-1 of 10); priests' mana before phase 3; more attack speed
-  slows (0.2k/s); the ranged's walk to their stands moved into phase 1 (costs the same there).
+- r38: no HoTs on the raid (6-7 die a pull); holding area spells (better on a pair); the last wave at 9-13% left alone (+0-1 of
+  10); priests' mana before phase 3; more attack speed slows; the ranged's walk to their stands moved into phase 1.
+- r39 (replayed): sending a wave at once (four on a tank 45 s on: 7 kills of 100 against 57-67), one of each pair early, a hold
+  behind the patch for the landing itself (a taunt past 32 yd is lost at 3 s in 30%), Heroism moved (one a pull, its damage counts alike).
 - r36: patches as a third submerge's cause; the burst hold; ranged damage dipping as a phase 1's last burrower dies; a
   plan change for the margin (a late phase 3 kills 4 of 56).
 - r33: "unstopped" as the late stop's cost; the burrower guard blocking a due kick; two stops racing.
 
-**User answers in force.** Done rule (2026-11-28): polished at 8 of 10 kills per
-composition on one build, whatever the deaths. Every "user call" in the boss doc
-(east tank pair, the push, focus at 6+ stacks, Heroism in phase 3, the raid stays
-low and cancels no stamina buff ...). r1's keep. Q2: one code path with or without a real player, a human tank keeps
-the flag's job. Q3: no re-issued hold walk. Q4, Q5 dropped. Q6, Q7, Q10, Q11
-built; Q8 answered r13. Q9 (2026-11-28): leave phase 3 and work phase 1's damage
-on him; a new failure needs no stuck waiver. Q12-Q16 (2026-11-29) built r18-r24
-(above); Q17 (a) built r26, backed out r27. Q18 (a), Q19 (2026-11-29): five healers
-at 25H stay; Anub'arak stays in the loop under its done rule, checked against the
-web guides (`tools/guides/sources/toc.json` slug `anub-arak`); built r29. Q20 (a) (2026-11-29): built
-r31; r32 backed it out and the user had it put back (2026-11-30): **the late stop
-stays, later rounds don't back it out**. Q21 (a) (2026-11-30): built r34, replaced
-by Q22. **Q22 (c) (2026-11-30): yes, built r37: in heroic phase 3 all ranged DPS
-shoot the side whose tank holds more burrowers (held by that side tank), the weaker
-tank's on a tie (paladin strongest, then death knight, warrior, druid); melee keep
-their split.** **2026-11-30: the raid should reach phase 3 after 2 submerges.**
+**User answers in force.** Done rule (2026-11-28): polished at 8 of 10 kills per composition on one build, whatever the deaths.
+Every "user call" in the boss doc (east tank pair, the push, focus at 6+ stacks, Heroism in phase 3, the raid stays low and cancels
+no stamina buff ...). r1's keep. Q2: one code path with or without a real player, a human tank keeps the flag's job. Q3: no
+re-issued hold walk. Q4, Q5 dropped. Q6, Q7, Q10, Q11 built; Q8 answered r13. Q9 (2026-11-28): leave phase 3 and work phase 1's
+damage on him; a new failure needs no stuck waiver. Q12-Q16 built r18-r24 (above); Q17 (a) backed out r27. Q18 (a), Q19: five
+healers at 25H stay; Anub'arak stays in the loop, checked against the web guides (`tools/guides/sources/toc.json` slug
+`anub-arak`). Q20 (a): **the late Shadow Strike stop stays, later rounds don't back it out**. Q21 replaced by Q22 (c): in heroic
+phase 3 all ranged DPS shoot the side whose tank holds more burrowers, the weaker tank's on a tie (paladin strongest, then death
+knight, warrior, druid); melee keep their split. **2026-11-30: the raid should reach phase 3 after 2 submerges.**
 
-**Answered (2026-11-30).** Q23 (a) yes: from his 22% a phase 3 wave is held off Permafrost, shot to 79% and left to burrow. Q24 (a)
-yes: ranged shoot a side only while its tank holds two or more, its last burrower is for that side's melee. Both to build in round
-39. Q25 no: Light and Vampiric Embrace stay ("will likely just lead to healers getting overwhelmed and raid dying due to the
-absence of passive healing"). No open questions.
+**Built r39 (2026-11-30).** Q23 (a) yes: from his 22% a phase 3 wave is held off Permafrost, shot to 79% and left to burrow. Q24
+(a) yes: ranged shoot a side only while its tank holds two or more, its last burrower is for that side's melee. **Q25 no: Light
+and Vampiric Embrace stay** ("will likely just lead to healers getting overwhelmed and raid dying due to the absence of passive
+healing"); don't touch passive healing, don't ask again. No open questions.
 
-## Round 38 (build a0e2d1def, windows 96 and 97, changed)
+## Round 39 (build 6b58fc1e0, window 100, changed)
 
-**Data.** The four reports (window 96 68 pulls, r36; window 97 72, r37), windows 91, 92, 93, 95 as the baseline, 404 pulls in
-all. Over them: each swarm tick charged to what had healed its victim (`--p3budget`), damage by role, target and 3 s of a
-wave, healers' mana by spell and target, tank deaths, burrower Submerges, every replay below. toc5, toc10, toc14 and toc18
-left out of anything against windows up to 95. Deaths, windows 96 / 97: burrower melee 1,313 / 1,419, his melee 263 / 298,
-Penetrating Cold 225 / 257, swarm 86 / 79, Shadow Strike 33 / 20.
+**Data.** Window 100's two reports (66 pulls, r38), window 97's (72, r37) as the baseline, 138 traces; over them each phase 3
+burrower's life second by second, side tank deaths by the burrowers on it, every Submerge cast and what broke it, taunts and what
+they kept, the layouts at 141 landings. No pull before window 96 compared (toc5, toc10, toc14, toc18). Deaths, window 100: burrower
+melee 1,173, his melee 201, Penetrating Cold 163, swarm 99, Mandibles 28, Shadow Strike 23, Freezing Slash 21, Impale 16.
 
-**Stop rules.** Not polished. The prompt set the round: step back.
+**Stop rules.** Not polished. The prompt set the round: the user's answers.
 
-**r36 (the anchor drag): works, kept.** `--submerges`: idle legs 150 (114 pulls) to 0 (121), third submerges 9 to 3; A 2 of 41,
-B 0 of 38, C 1 of 42. P1 27.8 / 27.7 / 28.2% (p10 26.3), phase 3 from 5:49 / 5:44 / 5:42, under 7 s to spare in 4 of 120
-(hoped 5:46, 1 of 10).
+**r38 (Life Tap, wasted global cooldowns): works, kept.**
 
-**r37 (Q22 c): built right, no better; kept as the user's answer, Q24 asks.**
+| | window 97 | window 100 | hoped |
+|---|---|---|---|
+| wands a warlock, Life Taps a warlock-minute, mana at +90 s | 7.6, 2.4, 17% | 0.0, 7.1, 62% | 2, 2+, 35% |
+| warlock / non-tank deaths before the first tank's, a pull | 0.15 / 1.53 | 0.19 / 1.44 | 0.18 |
+| ranged 60-120 s A / B / C, k/s | 6.9 / 7.1 / 6.9 | 7.4 / 7.0 / 7.7 | 7.6 |
+| raid 60-120 s A / B / C | 158 / 160 / 161 | 162 / 156 / 166 | 165 |
+| Death Pacts, Freedoms, Deterrences a phase 3, Water Shields a minute | 2.1, 17, 1.8, 4.3 | 0.5, 8.2, 0.1, 0.7 | 0.3, 7, 0.3, 1 |
+| first tank dead, mean, A / B / C | 142 / 129 / 134 | 125 / 127 / 129 | |
+| kills of 10 A / B / C | 1.8 / 0.4 / 1.3 | 2.4 / 1.3 / 3.3 | 2.4 / 1.3 / 2.2 |
 
-| | split (91-92) | Q21 (93-96) | Q22 (97) | hoped |
-|---|---|---|---|---|
-| ranged on the rule's side | 64% | 75% | 92% | 88+ |
-| side 0 / side 1 first dead, s | 33 / 31 | 43 / 27 | 37 / 27 | 34 / 28 |
-| second alive at next landing, side 0 / 1 | 38 / 30% | 72 / 8 | 69 / 51 | 60 / - |
-| two on the tank, side 0 / 1 | 57 / 58% | 74 / 46 | 67 / 47 | 60 / 50 |
-| burrowers on the tank, k/s | 2.7 / 3.3 | 3.6 / 2.6 | 3.4 / 2.8 | 3.0 / 3.0 |
-| raid, 10-60 s of phase 3, A / B / C | 192 / 185 / 194 | 185 / 181 / 186 | 186 / 180 / 188 | |
-| first tank dead, mean, A / B / C | 132 / 91 / 125 | 132 / 116 / 133 | 146 / 124 / 133 | |
-| third wave kills a tank, A / B / C | 53 / 100 / 50% | 64 / 78 / 55 | 38 / 89 / 92 | 50 |
-| kills, A / B / C | 11/38, 1/34, 11/41 | 10/60, 3/51, 10/60 | 4/20, 0/22, 3/22 | |
+B's ranged did not gain. Kills 8 of 72 to 15 of 66 (p 0.11).
 
-Kills: split against both p 0.08; no design alone under 0.2. It costs 3% of the raid's damage (each death idles the 8 ranged on
-it 2 s) and buys tanks 8-14 s (B 33, with r33-r36 in it).
+**Q23's details, from the traces.**
 
-**The budget and the levers** (budget in State; replay: his health per second less x k/s, a kill if he is dead before half the
-raid is; kills of 10 A / B / C, windows 96-97, now 1.3 / 0.7 / 1.5): +5 2.1 / 1.0 / 1.9, +8 2.8 / 1.9 / 2.7, +10 4.1 / 1.9 /
-3.1, +15 5.2 / 2.6 / 4.6, +20 5.6 / 3.9 / 5.7, +30 7.3 / 7.3 / 8.0.
+- *How often he does it.* A wave lands each 45 s, a sent one is back after 35.1 (2 s cast, 33 under): sent as it arrives it is back
+  (+50) on the next landing's contact (+51), four on each tank, and after under 10 s on its tank it comes back on a healer. At his
+  19.7% and about 85k/s kept he lives some 80 s past the 7:07 landing: that wave goes once, at most twice, the 7:52 one once.
+- *So when.* A pair costs a death knight 0.7% a second, three 5-9%, one nothing: the tank may hold two, the third makes the ranged
+  send one first (up + back within 8 s + landing within 12 s). Replayed over window 100's health at that landing, its rates and the
+  death rates, a kill if he dies within 12 s of the first tank death, kills of 10 A / B / C: killing waves 1.4 / 0.5 / 1.9 (real
+  2.4 / 1.3 / 3.3), this 4.5 / 3.3 / 5.6 with a tenth of the casts broken, 5.2 / 3.7 / 6.0 with none, 3.0 / 2.1 / 4.3 with a
+  quarter. Flat in the leads (8, 12 s) and the 4.5% stop; one of each pair early, or the weaker side's, loses 0-1.
+- *Where.* Landing waves are still met on the patch's rim (taunts over 32 yd are lost at 3 s in 30%, 4% under it), then led 16+ yd
+  off every patch, 16-24 yd from the rim, 19 off him, 34 from healers (its tank stays there for those coming back, and for a landing
+  while it holds an older one). They crawl off the patch while it is out of reach.
+- *A wave on Permafrost at 22%* is killed there; if a sent wave's pick-up takes its tank off the patch first, its rest go under free.
+- *The tank under 9 stacks:* it holds at most two either way; nothing else. *Main tank:* stays on him. *Healers, paladins:* stands
+  unchanged (holds within their reach), Holy Wrath and other stuns wait while one goes under. *Cooldowns:* none moved; Heroism is
+  one a pull (+15 s), its damage counts alike at 22%; potions go at the pull, one a combat.
+- *Area damage:* only DPS bots' within 10 yd of one not due; a burrower already under 80% can't be hurt out of its cast (152 of the
+  190 not stunned or killed went under), stuns and knock backs can: Shadowfury, Holy Wrath, Kidney Shot, Shockwave broke them.
 
-1. Late waves sent under instead of killed (Q23): 3.4 / 1.2 / 3.1 more kills of 10, alone.
-2. The swarm's food on the raid: 18 of 23k/s is more than it needs; reachable 4.5 (Q25), HoTs 0.7.
-3. Ranged damage: warlocks' mana 4 (built), target changes 4-5 (Q24), wasted global cooldowns 2.5 (built).
-4. Healers' mana, tanks' top-off, potions, Heroism's second, resistance: under 1k/s each.
+**Change (Anubarak files only; heroic phase 3, same with or without a player, a human side tank's side is killed as before).** New
+`AnubarakSends`, `AnubarakSendPlanner.h` (nativetest). Side tank hold, pick and Holy Wrath, strike duties, burrower guard, owners of
+those under, `GetAnubarakRangedSide` (Q24: a side under two is `last`), `last` and `send` picks. Reader: `--p3sends`; `--p3sides`
+counts Q24's rule and no bot dead before the wave; a burrower's Permafrost reach 9.4 yd. No shared code.
 
-**8 of 10 can't be reached at this gear by tuning:** it needs 37 / 33 / 29k/s more on him (his health is 1.3 times the DB's by the
-server's setting, 16 of it), tuning found 6-7: 2-3 kills of 10. With Q23, Q24 and Q25 yes 6.5 / 5.4 / 7.4; 8 in each only if the
-tanks also live 15 s longer, which Q23 should buy (a tank's burrower damage a wave 153k to about 40k, stacks gone each time)
-and nothing has shown yet.
-
-**Change (Anub'arak files only, every difficulty, same with or without a player).** `GetAnubarakManaTopUp` in `Swarm`: a warlock
-bot under 60% mana with no Penetrating Cold Life Taps when 1.2k health (the `hot` line) is left; the class tap needs 45%.
-Blocks in `Swarm`: `death pact` (joins the self save hold), `deterrence` with no burrower on the hunter, a DPS shaman's
-`water shield` from 30% mana, `hand of freedom on party` for a tank standing still. Reader: `--p3budget`. No shared code.
-
-**Next window should show.** `--p3budget`: wands a warlock 2 or less a phase 3 (7.4), 2+ Life Taps a warlock-minute, its mana at
-+90 s 35%+ (17); ranged 60-120 s 7.6k/s+ (7.0); raid 60-120 s 165+ (159 / 159 / 162). Per phase 3: DPS Death Pacts 0.3 (2.1),
-Hands of Freedom 7 (17), Deterrences 0.3 (1.8); elemental Water Shields 1 a minute (4.3). Warlock deaths before the first tank's
-no more than 0.18 a pull. Kills about 2.4 / 1.3 / 2.2 of 10.
-
-**Q23. Phase 3's late waves: send them under instead of killing them?** A burrower off Permafrost under 80% health burrows (2 s),
-is away 34-37 s (45 seen) and comes back full. Killing a wave costs 3.0M, 41% of the raid's damage; sending it under 0.6-0.9M
-every 40 s. From a given health of his, the side tanks would hold a landing wave off Permafrost, the ranged take each burrower
-to 79% and stop, nobody stuns the burrowing, all else on him. (a) from his 22%, normally the 7:07 wave: recommended; 4.7 / 1.9 /
-4.6 kills of 10 at 0.9M a wave (5.4 / 3.0 / 5.5 at 0.75M, 1.9 / 0.7 / 1.7 at 1.2M); with r38 5.8 / 3.7 / 6.1. (b) from 17%, the last
-wave: 4.3 / 1.9 / 3.6. (c) every phase 3 wave: 2.3 / 0.7 / 2.5. (d) no.
-
-**Q24. The ranged in phase 3 (Q22)?** (a) They shoot a side only while its tank holds two or more; its last one is for that side's
-melee and they go to him: recommended, about +4-5k/s, with r38 4.1 / 1.9 / 3.1 kills of 10. (b) Back to the split by side: +5k/s,
-tanks die 8-14 s sooner (B 33), about even. (c) Leave Q22.
-
-**Q25. Less swarm food in phase 3?** Paladins judge Wisdom for Light (3.5k/s to non-tanks, 0.4 to tanks; every melee keeps 0.5-1.4k/s of
-other healing against the 0.2 it needs) and the shadow priest drops Vampiric Embrace (1.4): (a) both, recommended: +4.5k/s, with r38
-4.1 / 1.9 / 3.1 kills of 10; (b) only Light, +3k/s; (c) leave both (your calls of 2026-11-04 and -05).
+**Next window should show** (`--p3sends`, against window 100 from 22% on): he keeps 65k/s+ to the first tank death (47), that death
+85 s+ after 22% (64), him at 6% or less (12.7); 85% of Submerge casts under, 85% of those back on the same tank, 230k or less a
+send; three or more on a side tank 8 s or less a pull (1.2, shorter lives), no four; `unpicked` sends a fifth or less. Before 22%:
+`last` and `boss` in `--p3sides`, raid 10-60 s no lower than 184. Non-tanks dead to burrowers before the first tank death no more.
+Kills of 10 A / B / C 4.5 / 3 / 5.5. **Back Q23 out** at 300k+ a send, under half the casts under, or he keeps under 47k/s from 22%;
+re-time it, not out, if tanks die as a wave comes back with three on one.
