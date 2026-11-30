@@ -40,7 +40,8 @@ budget and late wave, a twenty-sixth the burrowers' Submerge casts, one stunned,
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
 by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
 Holy Wrath on a strike or not with the melee either side, a twenty-ninth the burrowers loose on the raid per
-side and phase up to the first tank death, a thirtieth the healers' mana before phase 3 by spell, and the shared
+side and phase up to the first tank death, a thirtieth the healers' mana before phase 3 by spell, the seventh again the drag
+legs set out on the anchor and the submerges, the first one again the seconds to spare before one, and the shared
 fixture shows every section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's
 port is checked against the native test's cases that need no Hand.
 """
@@ -360,6 +361,12 @@ class SyntheticPull(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
+
+    def test_a_phase_1_before_phase_3_reads_the_seconds_it_had_to_spare(self):
+        rows = ab.submerge_ledger(self.trace)
+        self.assertEqual([(row["label"], row["then"], row["spare_ms"]) for row in rows if row["phase"] == 1],
+                         [("P1", "submerged", None), ("P1b", "phase 3", 64500)])
+        self.assertEqual([row["label"] for row in rows], ["P1", "P2", "P1b", "P3"])
 
     def test_the_boss_is_his_entry_not_the_spike_that_shares_his_name(self):
         self.assertEqual(ab.boss_guid(self.trace), BOSS)
@@ -2641,6 +2648,27 @@ class SplitPull(unittest.TestCase):
         self.assertEqual((dict(ranged["kinds"]), ranged["moving"], round(ranged["yards"], 6), dict(ranged["dealt"])),
                          ({"burrower": 60, "boss": 20}, 4, 4.0, {"burrower": 70000, "boss": 30000}))
         self.assertEqual(dict(rows[1]["roles"]["melee"]["kinds"]), {"none": 80})
+
+    def test_a_drag_leg_from_the_anchor_is_idle_until_the_submerge_drag(self):
+        first, later = ab.threat_rows(self.trace)
+        self.assertEqual((first["idle_legs"], first["off_ms"]), ([{"t": 9000, "off": 0.0, "yards": 12.0}], 8000))
+        self.assertEqual((later["idle_legs"], later["off_ms"]), ([], 0))
+        self.assertIn("          drag legs set out on the anchor 1, 12 yd, from 0:09.000; 8.0 s over 8 yd off it\n",
+                      self.text(ab.show_threat))
+
+    def test_the_submerges_read_his_health_the_patches_and_the_kites(self):
+        rows = ab.submerge_ledger(self.trace)
+        self.assertEqual([(row["label"], row["hp"], row["then"], row["dead"], len(row["idle_legs"]))
+                          for row in rows if row["phase"] == 1],
+                         [("P1", (100.0, 85.0), "submerged", 0, 1), ("P1b", (85.0, 56.5), "pull ended", 1, 0)])
+        [under] = [row for row in rows if row["phase"] == 2]
+        self.assertEqual((under["stock"], under["kites"], under["kiters_dead"], under["kite_spent"], under["tank_spent"]),
+                         ({"flying": 0, "kite": 0, "tank": 1}, 4, 1, 0, 1))
+        text = self.text(ab.show_submerges)
+        self.assertIn("    P1     0:00.000  100.0 > 85.0%, 0 dead at its end; drag legs set out on the anchor 1, 12 yd,"
+                      " from 0:09.000; 8.0 s over 8 yd off it; submerged 55.0% over phase 3\n", text)
+        self.assertIn("    P2     0:20.000  flying 0, kite patches 0, tank patches 1; 4 kite(s), 1 kiter(s) dead; spent"
+                      " kite 0, tank 1\n", text)
 
     def test_a_dead_bot_drops_out_of_the_split(self):
         rows = ab.dps_rows(self.trace)

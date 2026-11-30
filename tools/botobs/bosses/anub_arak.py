@@ -133,11 +133,13 @@
                                      stint over 3 s with the bot's target at its start
     anub_arak.py <file> --threat     per surfaced window: his target, his drag legs, taunts, threat cap, the
                                      main tank's time in Permafrost, his submerge spot against the tank
-                                     patches, and the longest stretch he stood 10+ yd off the midpoint of the
-                                     side spots with no drag leg; the drag's pre-steps, each walk and what came
-                                     after it; anub.subspot rows and how far he went down off the last spot;
-                                     when the drag to the submerge spot left, and each Freezing Slash on the
-                                     drag tank from 3 s before it set out (its pre-step or hold included)
+                                     patches, the drag legs set out with him on the anchor and the seconds
+                                     off it before the submerge drag, and the longest stretch he stood 10+ yd
+                                     off the midpoint of the side spots with no drag leg; the drag's
+                                     pre-steps, each walk and what came after it; anub.subspot rows and how
+                                     far he went down off the last spot; when the drag to the submerge spot
+                                     left, and each Freezing Slash on the drag tank from 3 s before it set
+                                     out (its pre-step or hold included)
     anub_arak.py <file> --dps        per phase and DPS role, bots only: samples by target kind, moving, yards
                                      walked by move order and damage by target kind; his health lost per
                                      phase 1, under 20% flagged; per phase 1 its first anub.push with his health
@@ -151,6 +153,11 @@
                                      scarab health taken, and what is left of the raid's damage; per late
                                      wave its anub.lateleft and focus time while he was up and each
                                      burrower's death by phase
+    anub_arak.py <file> --submerges  per phase 1 his health at its edges, the dead at its end, the drag legs set
+                                     out on his anchor, the seconds off it and how it ended, phase 3 with the
+                                     seconds and health to spare before the next submerge; per submerge and as
+                                     phase 3 starts the spheres flying and the kite and tank patches down, and
+                                     the submerge's kites, kiters dead and patches spent
     anub_arak.py <file> --swarm      phase 3: Leeching Swarm per bot, lust; per 5 s his health, the median
                                      tank and non-tank health, the swarm on each and the healers' heals onto
                                      tanks, carriers and others; bot heals it cast onto a non-tank with no
@@ -590,6 +597,11 @@ REVERSAL_DEGREES = 120.0
 # he stood this far off the midpoint of the side spots with no drag leg: held off the anchor
 OFF_ANCHOR_YD = 10.0
 HELD_OFF_FLAG_MS = 10000
+DRAG_START_YD = radius("ANUBARAK_DRAG_START")
+SWARM_HEALTH_PCT = radius("ANUBARAK_SWARM_HEALTH_PCT")
+FIRST_SURFACED_MS = 80000
+SURFACED_MS = 74500
+SUBMERGE_PACE_MS = 20000
 # a pre-step is the tank walking round him before its leg, so a drag too
 DRAG_LEGS = ("drag", "submerge", "prestep")
 # the anub.pickup rows a submerge drag can open with before its first submerge leg
@@ -7001,6 +7013,99 @@ def show_p1budget(trace: Trace) -> None:
               f" {row['focus'] / 1000:.1f} s; died {deaths}")
 
 
+# ------------------------------------------------------------------------------------------ submerges
+
+def patch_stock(latches, samples: Samples, when: int) -> dict[str, int]:
+    return {"flying": sum(1 for kind in samples.sphere_kinds(when).values() if kind == "flying"),
+            "kite": len(unlatched_patches(samples, latches, when)),
+            "tank": sum(1 for spans in latches if latched_patch(spans, samples, when))}
+
+
+def submerge_ledger(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    boss = boss_guid(trace)
+    if boss is None:
+        return []
+    spans = phase_spans(trace)
+    latches = patch_latches(trace)
+    threat = {row["label"]: row for row in threat_rows(trace, samples)}
+    used = consumed_patches(trace, samples)
+    lost = spent_patches(trace, samples)
+    marks = mark_spans(trace)
+    dead = combat_deaths(trace)
+    out = []
+    surfaced = 0
+    for index, (start, stop, phase, label) in enumerate(spans):
+        row = {"label": label, "phase": phase, "start": start, "stop": stop}
+        if phase == 1:
+            due = start + (SURFACED_MS if surfaced else FIRST_SURFACED_MS)
+            surfaced += 1
+            after = spans[index + 1][2] if index + 1 < len(spans) else None
+            first, last = health(samples, boss, start), health(samples, boss, stop - 1)
+            earlier = health(samples, boss, max(start, stop - SUBMERGE_PACE_MS))
+            window = min(stop - start, SUBMERGE_PACE_MS)
+            pace = None if last is None or earlier is None or window <= 0 else (earlier - last) * 1000 / window
+            row.update({"hp": (first, last), "then": {2: "submerged", 3: "phase 3"}.get(after, "pull ended"),
+                        "dead": sum(1 for guid in roster_guids(trace)
+                                    if (unit := samples.row(guid, stop)) is not None and unit[5] <= 0),
+                        "idle_legs": threat[label]["idle_legs"], "off_ms": threat[label]["off_ms"],
+                        "spare_ms": due - stop if after == 3 else None, "pace": pace})
+        elif phase == 2:
+            tank = {entry["guid"] for entry in lost if entry["label"] == label}
+            row.update({"stock": patch_stock(latches, samples, start),
+                        "kite_spent": sum(1 for guid, (seen, _) in used.items()
+                                          if start <= seen < stop and guid not in tank),
+                        "tank_spent": len(tank),
+                        "kites": sum(1 for _, began, _, _ in marks if start <= began < stop),
+                        "kiters_dead": sum(1 for guid, began, ended, _ in marks if start <= began < stop
+                                           and any(rec["g"] == guid and began <= rec["t"] <= ended + IMPALE_SLACK_MS
+                                                   for rec in dead))})
+        elif phase == 3:
+            row["stock"] = patch_stock(latches, samples, start)
+        else:
+            continue
+        out.append(row)
+    return out
+
+
+def show_submerges(trace: Trace) -> None:
+    print("SUBMERGES")
+    if not is_toc_anubarak(trace):
+        print("  not an Anub'arak pull")
+        return
+    rows = submerge_ledger(trace)
+    if not rows:
+        print("  no anub.phase rows")
+        return
+
+    def percent(value: float | None) -> str:
+        return "-" if value is None else f"{value:.1f}"
+
+    def stock(row: dict) -> str:
+        return f"flying {row['stock']['flying']}, kite patches {row['stock']['kite']}, tank patches {row['stock']['tank']}"
+
+    for row in rows:
+        head = f"    {row['label']:5} {clock(row['start']):>9}"
+        if row["phase"] == 1:
+            first, last = row["hp"]
+            end = row["then"]
+            if row["spare_ms"] is not None:
+                end += f" {row['spare_ms'] / 1000:.1f} s before the submerge"
+                if row["pace"] is not None:
+                    end += f", {row['pace'] * row['spare_ms'] / 1000:.1f}% at its last pace"
+            elif row["then"] == "submerged" and last is not None:
+                end += f" {last - SWARM_HEALTH_PCT:.1f}% over phase 3"
+            print(f"{head}  {percent(first)} > {percent(last)}%, {row['dead']} dead at its end; {idle_text(row)};"
+                  f" {end}")
+        elif row["phase"] == 2:
+            print(f"{head}  {stock(row)}; {row['kites']} kite(s), {row['kiters_dead']} kiter(s) dead; spent kite"
+                  f" {row['kite_spent']}, tank {row['tank_spent']}")
+        else:
+            print(f"{head}  {stock(row)}")
+    print(f"  a phase 1's last pace is his loss over its last {SUBMERGE_PACE_MS // 1000} s; the patches are those down"
+          " as each submerge and\n  phase 3 start")
+
+
 # ---------------------------------------------------------------------------------------------- frost
 
 def frost_groups(trace: Trace, samples: Samples) -> dict[int, str]:
@@ -7149,6 +7254,42 @@ def held_off(samples: Samples, boss: int, noted, pickup, start: int, stop: int) 
         if run > best[0]:
             best = (run, began)
     return best
+
+
+def anchor_at(latches, noted, samples: Samples, when: int) -> tuple[float, float] | None:
+    return spot_anchor(noted, when) or drag_anchor(latches, samples, when)
+
+
+def idle_legs(samples: Samples, boss: int, latches, noted, pickups: list[dict], start: int, stop: int) -> list[dict]:
+    stamps, track = samples.track(boss)
+    rows = [rec for rec in pickups if start <= rec["t"] < stop]
+    out = []
+    before = None
+    for index, rec in enumerate(rows):
+        value = str(rec.get("txt", ""))
+        fresh = value in ("drag", "prestep") and before not in DRAG_LEGS
+        before = value
+        row = samples.row(boss, rec["t"]) if fresh else None
+        point = anchor_at(latches, noted, samples, rec["t"]) if row else None
+        if point is None or dist2(row[1:3], point) > DRAG_START_YD:
+            continue
+        until = next((later["t"] for later in rows[index + 1:] if str(later.get("txt", "")) not in DRAG_LEGS), stop)
+        low, high = bisect.bisect_left(stamps, rec["t"]), bisect.bisect_right(stamps, until)
+        out.append({"t": rec["t"], "off": dist2(row[1:3], point),
+                    "yards": sum(dist2(one[1:3], two[1:3]) for one, two in zip(track[low:high], track[low + 1:high]))})
+    return out
+
+
+def off_anchor_ms(samples: Samples, boss: int, latches, noted, start: int, stop: int) -> int:
+    stamps, rows = samples.track(boss)
+    total = 0
+    for index in range(bisect.bisect_left(stamps, start), bisect.bisect_left(stamps, stop)):
+        when = stamps[index]
+        upto = min(stamps[index + 1], stop) if index + 1 < len(stamps) else stop
+        point = anchor_at(latches, noted, samples, when)
+        if point is not None and upto - when <= MAX_STEP_MS and dist2(rows[index][1:3], point) > DRAG_START_YD:
+            total += upto - when
+    return total
 
 
 def turn(before, after) -> float:
@@ -7325,6 +7466,7 @@ def threat_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
                 spread.append(dist2(row[1:3], point))
         legs = boss_legs(samples, boss, start, stop)
         drag = drag_start(pickups, start, stop) if stop in submerges else None
+        left = drag[0] if drag else stop
         searched = next((when for when, _ in subspots if start <= when < stop), None)
         sub_legs = [str(rec.get("txt", "")) for rec in pickups if searched is not None and searched <= rec["t"] < stop]
         out.append({**window,
@@ -7336,6 +7478,8 @@ def threat_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
                     "legs": len(legs),
                     "yards": sum(leg["yards"] for leg in legs),
                     "reversals": leg_reversals(legs),
+                    "idle_legs": idle_legs(samples, boss, latches, noted, pickups, start, left),
+                    "off_ms": off_anchor_ms(samples, boss, latches, noted, start, left),
                     "pickup": collections.Counter((rec.get("g", 0), str(rec.get("txt", "")))
                                                   for rec in pickups if start <= rec["t"] < stop),
                     "capped": collections.Counter(rec.get("g", 0) for rec in capped if start <= rec["t"] < stop),
@@ -7369,6 +7513,7 @@ def show_threat(trace: Trace) -> None:
               f" {(row['stop'] - row['start']) / 1000:6.1f} s  to a tank {to_tank:>7}"
               f"  off anchor {anchor_gap:>8}  {share}")
         print(f"          {row['legs']} leg(s), {row['yards']:.0f} yd, {row['reversals']} reversal(s)")
+        print(f"          {idle_text(row)}")
         if row["held_off"] is not None:
             ms, began = row["held_off"]
             print("          held off the anchor with no drag leg: "
@@ -7434,11 +7579,21 @@ def show_threat(trace: Trace) -> None:
     print(f"  a leg is a run of samples flagged moving, {LEG_MIN_YD:.0f} yd or more start to stop; a reversal is"
           f" a leg\n  heading more than {REVERSAL_DEGREES:.0f} degrees off the one before;"
           f" {THREAT_CAP} vetoes are rows, one per verdict change")
+    print(f"  on the anchor is within {DRAG_START_YD:.0f} yd of it, the midpoint of anub.spot0 and anub.spot1, else of"
+          " both latched\n  patches; both reads stop as the submerge drag leaves")
     print("  a drag pre-step is an anub.pickup prestep, the tank walking round him before its leg, with its yards to"
           " its\n  next pickup row" + ("" if any(row["presteps"] for row in rows) else "; no prestep rows"))
     print("  anub.subspot is each submerge-spot search, the spot and its clearance r in yards"
           + ("" if notes(trace, "anub.subspot") else "; no anub.subspot rows"))
     print("  no submerge leg is no anub.pickup submerge or prestep after the window's first search")
+
+
+def idle_text(row: dict) -> str:
+    legs = row["idle_legs"]
+    return (f"drag legs set out on the anchor {len(legs)}"
+            + (f", {sum(leg['yards'] for leg in legs):.0f} yd, from "
+               + ", ".join(clock(leg["t"]) for leg in legs) if legs else "")
+            + f"; {row['off_ms'] / 1000:.1f} s over {DRAG_START_YD:.0f} yd off it")
 
 
 def prestep_text(trace: Trace, step: dict) -> str:
@@ -11988,6 +12143,10 @@ SECTIONS = (
      " part, his loss, burrower health taken per wave with the wave that came up 35 s or less before its phase 1"
      " ended marked, scarab health taken, and what is left of the raid's damage; per late wave its"
      " anub.lateleft and focus time while he was up and each burrower's death by phase", show_p1budget),
+    ("submerges", "per phase 1 his health at its edges, the dead at its end, the drag legs set out on his anchor, the"
+     " seconds off it and how it ended, phase 3 with the seconds and health it had to spare before the next submerge;"
+     " per submerge and as phase 3 starts the spheres flying, the kite and tank patches down, and the submerge's kites,"
+     " kiters dead and patches spent", show_submerges),
     ("frost", "seconds carrying Permafrost per group and bot, he up and he down, stints over 3 s with the"
      " bot's target", show_frost),
     ("threat", "per surfaced window: his target by role, time to a tank, drag legs, taunts, threat cap, main"
