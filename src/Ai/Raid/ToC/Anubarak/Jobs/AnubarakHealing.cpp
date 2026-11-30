@@ -35,6 +35,7 @@
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
+#include "ToCSharedHelpers.h"
 
 using namespace TrialOfTheCrusaderHelpers;
 
@@ -542,6 +543,28 @@ constexpr float ANUBARAK_TOPUP_PCT = 40.0f;
 constexpr float ANUBARAK_TOPUP_TAP_MANA_PCT = 95.0f;
 constexpr float ANUBARAK_TOPUP_TAP_HEALTH_PCT = 50.0f;
 constexpr float ANUBARAK_TOPUP_EVOCATION_MANA_PCT = 60.0f;
+constexpr float ANUBARAK_SWARM_TAP_MANA_PCT = 60.0f;
+constexpr float ANUBARAK_SWARM_WATER_SHIELD_MANA_PCT = 30.0f;
+
+static bool SwarmTapDue(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->GetPowerPct(POWER_MANA) >= ANUBARAK_SWARM_TAP_MANA_PCT ||
+        bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot)))
+        return false;
+
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "life tap")->Get();
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && static_cast<int64>(bot->GetHealth()) >=
+                       static_cast<int64>(info->Effects[EFFECT_0].CalcValue(bot)) + ANUBARAK_SWARM_HOT_HP;
+}
+
+static bool BurrowerOnBot(Player* bot)
+{
+    std::vector<Creature*> const burrowers = GetAnubarakBurrowers(bot);
+    return std::any_of(burrowers.begin(), burrowers.end(),
+                       [bot](Creature* burrower) { return burrower->GetVictim() == bot; });
+}
 
 constexpr uint32 SPELL_JUDGEMENT_OF_LIGHT_CAST = 20271;
 constexpr uint32 SPELL_JUDGEMENT_OF_LIGHT = 20185;
@@ -634,15 +657,22 @@ Player* GetAnubarakBattleResTarget(PlayerbotAI* botAI)
 bool AnubarakSwarmSavesHeld(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
-    if (!bot || !bot->IsAlive() || IsAnubarakTankPlayer(bot) || !AnubarakLeechingSwarmActive(botAI) ||
-        bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot)))
-        return false;
+    return bot && bot->IsAlive() && !IsAnubarakTankPlayer(bot) && AnubarakLeechingSwarmActive(botAI) &&
+           !bot->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot)) && !BurrowerOnBot(bot);
+}
 
-    for (Creature* burrower : GetAnubarakBurrowers(bot))
-        if (burrower->GetVictim() == bot)
-            return false;
+bool AnubarakSwarmDeterrenceHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->IsAlive() && bot->getClass() == CLASS_HUNTER && AnubarakLeechingSwarmActive(botAI) &&
+           !BurrowerOnBot(bot);
+}
 
-    return true;
+bool AnubarakSwarmWaterShieldHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    return bot && bot->getClass() == CLASS_SHAMAN && IsToCDpsBot(bot) && AnubarakLeechingSwarmActive(botAI) &&
+           bot->GetPowerPct(POWER_MANA) >= ANUBARAK_SWARM_WATER_SHIELD_MANA_PCT;
 }
 
 bool CastAnubarakColdCarrierCover(PlayerbotAI* botAI, Player* member)
@@ -1213,15 +1243,19 @@ char const* GetAnubarakManaTopUp(PlayerbotAI* botAI)
 
     AnubarakState const* state = StateOf(botAI);
     Creature* boss = state ? GetAnubarak(bot) : nullptr;
-    if (!boss || state->phaseValue == AnubarakPhase::Swarm || boss->GetHealthPct() > ANUBARAK_TOPUP_PCT)
+    bool const swarm = state && state->phaseValue == AnubarakPhase::Swarm;
+    if (!boss || (!swarm && boss->GetHealthPct() > ANUBARAK_TOPUP_PCT))
         return nullptr;
 
     char const* spell = nullptr;
     if (!bot->HasAura(SPELL_MARK) && !IsAnubarakEscort(botAI) && !GetAnubarakDutySphere(bot))
     {
         float const mana = bot->GetPowerPct(POWER_MANA);
-        if (cls == CLASS_WARLOCK && mana < ANUBARAK_TOPUP_TAP_MANA_PCT &&
-            bot->GetHealthPct() > ANUBARAK_TOPUP_TAP_HEALTH_PCT && botAI->CanCastSpell("life tap", bot))
+        bool const tap = cls == CLASS_WARLOCK &&
+                         (swarm ? SwarmTapDue(botAI)
+                                : mana < ANUBARAK_TOPUP_TAP_MANA_PCT &&
+                                      bot->GetHealthPct() > ANUBARAK_TOPUP_TAP_HEALTH_PCT);
+        if (tap && botAI->CanCastSpell("life tap", bot))
             spell = "life tap";
         else if (cls == CLASS_MAGE && state->phaseValue == AnubarakPhase::Submerged &&
                  mana < ANUBARAK_TOPUP_EVOCATION_MANA_PCT && botAI->CanCastSpell("evocation", bot))

@@ -16,6 +16,7 @@ bool GetAnubarakEscortSpot(Player* bot, Position& out, bool* post = nullptr, boo
                            bool* standby = nullptr);
 bool IsAnubarakEscort(PlayerbotAI* botAI);
 bool AnubarakHandReserved(PlayerbotAI* botAI);
+bool AnubarakSwarmFreedomHeld(PlayerbotAI* botAI);
 Player* GetAnubarakKiterToFree(Player* bot);
 bool AnubarakKiterNeedsImmunity(Player* bot);
 

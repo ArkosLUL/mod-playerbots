@@ -12,6 +12,8 @@
 namespace ToCAnubarak
 {
 bool AnubarakSwarmSavesHeld(PlayerbotAI* botAI);
+bool AnubarakSwarmDeterrenceHeld(PlayerbotAI* botAI);
+bool AnubarakSwarmWaterShieldHeld(PlayerbotAI* botAI);
 uint32 GetAnubarakColdSelfSave(PlayerbotAI* botAI);
 bool IsAnubarakColdBubble(uint32 spellId);
 bool AnubarakColdBubbleUp(Player* bot);

@@ -9157,6 +9157,168 @@ def show_race(trace: Trace) -> None:
             shouts.items(), key=lambda item: trace.name(item[0][0]))) or "none"))
 
 
+# -------------------------------------------------------------------------------------- phase 3 budget
+
+BUDGET_GROUPS = ("tank", "cold", "rest")
+BUDGET_SOURCES_SHOWN = {"tank": 8, "cold": 6, "rest": 14}
+BUDGET_MANA_MS = (0, 60000, 120000)
+KILL_GAP_FROM_MS = 20000
+KILL_GAP_STEP_MS = 1000
+WAND, LIFE_TAP = "Shoot", "Life Tap"
+SPELL_LIFE_TAP_ENERGIZE = 31818
+
+
+def budget_group(trace: Trace, cold: dict, guid: int, when: int) -> str:
+    if trace.role(guid) == "tank":
+        return "tank"
+    return "cold" if any(low <= when <= high for low, high, _ in cold.get(guid, [])) else "rest"
+
+
+def swarm_feed(trace: Trace, start: int, stop: int) -> dict[str, collections.Counter]:
+    roster = roster_guids(trace)
+    cold = aura_spans(trace, PENETRATING_COLD)
+    held: dict[int, collections.Counter] = {guid: collections.Counter() for guid in roster}
+    fed: dict[str, collections.Counter] = {group: collections.Counter() for group in BUDGET_GROUPS}
+    for rec in sorted((rec for rec in trace.of("heal", "dmg") if rec.get("d") in held and start <= rec["t"] < stop),
+                      key=lambda rec: (rec["t"], rec["e"] == "dmg")):
+        guid, amount = rec["d"], rec.get("a", 0)
+        mine = held[guid]
+        if rec["e"] == "heal":
+            source = member_of(trace, rec.get("s"))
+            mine[(trace.spells.get(rec.get("sp"), str(rec.get("sp"))),
+                  "self" if source == guid else trace.role(source))] += amount - rec.get("oh", 0)
+            continue
+        total = sum(mine.values())
+        took = min(amount, total)
+        if rec.get("sp") == SPELL_LEECHING_SWARM_DMG:
+            out = fed[budget_group(trace, cold, guid, rec["t"])]
+            out[("health at its start", "")] += amount - took
+            for key, value in mine.items():
+                out[key] += value * took / total if total else 0.0
+        for key in mine:
+            mine[key] -= mine[key] * took / total if total else 0.0
+    return fed
+
+
+def kill_gap(trace: Trace, samples: Samples | None = None) -> float | None:
+    samples = samples or Samples(trace)
+    span, boss = swarm_span(trace), boss_guid(trace)
+    mhp = trace.maxhp.get(boss)
+    if span is None or not mhp:
+        return None
+    if any(rec.get("out") == "kill" for rec in trace.of("end")):
+        return 0.0
+    roster = roster_guids(trace)
+    died: dict[int, int] = {}
+    for rec in combat_deaths(trace):
+        died.setdefault(rec["g"], rec["t"])
+    alive = [guid for guid in roster if died.get(guid, span[1]) >= span[0]]
+    best = None
+    for when in range(span[0] + KILL_GAP_FROM_MS, span[1], KILL_GAP_STEP_MS):
+        if sum(died.get(guid, when + 1) <= when for guid in alive) * 2 > len(alive):
+            break
+        left = health(samples, boss, when)
+        if left is not None:
+            gap = left * mhp / 100 * 1000 / (when - span[0])
+            best = gap if best is None else min(best, gap)
+    return best
+
+
+def p3_budget(trace: Trace, samples: Samples | None = None) -> dict | None:
+    samples = samples or Samples(trace)
+    span = race_span(trace)
+    if span is None:
+        return None
+    start, stop, first = span
+    roster = roster_guids(trace)
+    boss = boss_guid(trace)
+    mhp = trace.maxhp.get(boss, 0)
+    cold = aura_spans(trace, PENETRATING_COLD)
+    edges = (health(samples, boss, start), health(samples, boss, stop - 1))
+    feed = swarm_feed(trace, start, stop)
+    dealt: collections.Counter = collections.Counter()
+    for guid in roster:
+        done = [row[11] for row in samples.between(guid, start, stop) if len(row) > 11 and row[11]]
+        if len(done) > 1:
+            dealt[trace.role(guid)] += done[-1] - done[0]
+    burrowers = sum(fall * trace.maxhp.get(guid, 0) / 100
+                    for guid, when, fall in health_falls(samples, guids_of_entry(trace, NPC_BURROWER))
+                    if start <= when < stop)
+    heals = {group: [0, 0] for group in BUDGET_GROUPS}
+    for rec in trace.of("heal"):
+        if (rec.get("d") in roster and start <= rec["t"] < stop
+                and trace.role(member_of(trace, rec.get("s"))) == "heal"):
+            row = heals[budget_group(trace, cold, rec["d"], rec["t"])]
+            row[0] += rec.get("a", 0) - rec.get("oh", 0)
+            row[1] += rec.get("oh", 0)
+    taken: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    for rec in trace.of("dmg"):
+        guid = rec.get("d")
+        if not start <= rec["t"] < stop or guid not in roster or trace.role(guid) != "tank":
+            continue
+        entry = trace.entries.get(rec.get("s"))
+        name = ("the swarm" if rec.get("sp") == SPELL_LEECHING_SWARM_DMG else
+                trace.spells.get(rec["sp"], str(rec["sp"])) if rec.get("sp") else
+                "burrowers" if entry == NPC_BURROWER else "his melee" if entry == NPC_ANUBARAK else "other melee")
+        taken[guid][name] += rec.get("a", 0)
+    mana = []
+    for at in BUDGET_MANA_MS:
+        rows = [samples.recent(guid, start + at) for guid in roster if trace.role(guid) == "heal"]
+        rows = [row[6] for row in rows if row is not None and row[5] > 0]
+        mana.append(statistics.mean(rows) if rows and start + at < stop else None)
+    casts: dict[str, collections.Counter] = {WAND: collections.Counter(), LIFE_TAP: collections.Counter()}
+    for rec in trace.of("cast"):
+        name = trace.spells.get(rec.get("sp"))
+        if (name in casts and not rec.get("tr") and rec["sp"] != SPELL_LIFE_TAP_ENERGIZE and start <= rec["t"] < stop
+                and trace.role(rec.get("s")) == "ranged"):
+            casts[name][rec["s"]] += 1
+    lost = None if None in edges or not mhp else (edges[0] - edges[1]) * mhp / 100
+    return {"start": start, "stop": stop, "first": first, "hp": edges, "lost": lost, "feed": feed,
+            "dealt": dealt, "burrowers": burrowers, "heals": heals, "taken": dict(taken), "mana": mana,
+            "wands": casts[WAND], "taps": casts[LIFE_TAP], "gap": kill_gap(trace, samples)}
+
+
+def show_p3budget(trace: Trace) -> None:
+    print("PHASE 3 BUDGET")
+    row = p3_budget(trace)
+    if row is None:
+        print("  never reached")
+        return
+    ms = max(1, row["stop"] - row["start"])
+
+    def rate(value) -> str:
+        return f"{value / ms:.1f}"
+
+    fed = {group: sum(counts.values()) for group, counts in row["feed"].items()}
+    total = sum(row["dealt"].values())
+    hp = "-" if None in row["hp"] else f"{row['hp'][0]:.1f} > {row['hp'][1]:.1f}%"
+    end = "no tank died" if row["first"] is None else f"to {trace.name(row['first']['g'])}'s death"
+    print(f"  from {clock(row['start'])}, {ms / 1000:.0f} s {end}; him {hp}; k/s from here on")
+    on_him = None if row["lost"] is None else row["lost"] + sum(fed.values())
+    print(f"  the raid dealt {rate(total)} (" + ", ".join(f"{role} {rate(value)}" for role, value in
+                                                          row["dealt"].most_common() if role != "heal") + ")"
+          + ("" if on_him is None else f": him {rate(on_him)}, of it {rate(row['lost'])} kept")
+          + f", burrowers {rate(row['burrowers'])}")
+    if row["gap"] is not None:
+        print(f"  short of a kill by {row['gap'] / 1000:.1f} more on him up to half the raid dead")
+    for group in BUDGET_GROUPS:
+        counts = row["feed"][group]
+        shown = counts.most_common(BUDGET_SOURCES_SHOWN[group])
+        print(f"  the swarm off {group} {rate(fed[group])}: "
+              + (", ".join(f"{name}{'/' + whose if whose else ''} {value / ms:.2f}"
+                           for (name, whose), value in shown if value > 0) or "none"))
+    print("  healers' heals (overheal) " + ", ".join(
+        f"{group} {rate(heal)} ({rate(over)})" for group, (heal, over) in row["heals"].items())
+        + "; their mana " + " > ".join("-" if value is None else f"{value:.0f}%" for value in row["mana"])
+        + " at +0, +60, +120 s")
+    for guid, counts in sorted(row["taken"].items(), key=lambda item: trace.name(item[0])):
+        print(f"  {trace.name(guid)} took {rate(sum(counts.values()))}: "
+              + ", ".join(f"{name} {value / ms:.2f}" for name, value in counts.most_common(5)))
+    print("  ranged wands and Life Taps: " + (", ".join(
+        f"{trace.name(guid)} {row['wands'][guid]} and {row['taps'][guid]}"
+        for guid in sorted(set(row["wands"]) | set(row["taps"]), key=trace.name)) or "none"))
+
+
 # ------------------------------------------------------------------------- healer mana before phase 3
 
 HEALER_CLASSES = {2: "paladin", 5: "priest", 7: "shaman", 11: "druid"}
@@ -12239,6 +12401,10 @@ SECTIONS = (
     ("race", "phase 3 up to its first tank death: his loss, the swarm's healing, and per 20 s the living healers'"
      " mean mana and casts a minute, their heals on the tanks with the overheal and on the rest, the swarm and other"
      " damage on the tanks, the tanks' health and the raid's damage by role", show_race),
+    ("p3budget", "phase 3 up to its first tank death in k/s: the raid's damage by role, on him, what he kept and on"
+     " burrowers, the damage on him it fell short by up to half the raid dead, what the swarm gave him off tanks,"
+     " Penetrating Cold carriers and the rest by what had healed them, the healers' heals by whom with the overheal"
+     " and their mana, each tank's damage by source, and the ranged bots' wands and Life Taps", show_p3budget),
     ("healers", "per healer and phase the distance to the main and side tanks, far from a side tank on a burrower,"
      " follow acts, engine passes, anub.hstand, the walk behind the tank patches from anub.hbehind go to standing"
      " still, burrowers reaching a healer in phase 3 past no patch; side tanks and the main tank with no healer in"
