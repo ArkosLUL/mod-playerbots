@@ -7,7 +7,9 @@
 #include "AnubarakSends.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -23,6 +25,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Playerbots.h"
+#include "RaidObs.h"
 #include "Timer.h"
 #include "ToCData.h"
 #include "ToCSharedHelpers.h"
@@ -37,7 +40,13 @@ constexpr uint32 ANUBARAK_SEND_GRACE_MS = 4500;
 constexpr uint32 ANUBARAK_SEND_HOLD_RETRY_MS = 2000;
 constexpr float ANUBARAK_SEND_HOLD_PATCH_DRIFT = 3.0f;
 constexpr float ANUBARAK_SEND_HOLD_PATCH_CLEAR = 14.0f;
+constexpr float ANUBARAK_SEND_LEAD_PATCH_CLEAR = AnubarakSendPlanner::MEET_CLEAR - 0.5f;
+constexpr float ANUBARAK_SEND_DEEP_IN_PATCH = 6.0f;
 constexpr uint32 ANUBARAK_SEND_ARRIVE_MS = 14000;
+constexpr uint32 ANUBARAK_SEND_STANDS_MS = 12000;
+constexpr float ANUBARAK_SEND_STANDS_DRIFT = 3.0f;
+constexpr uint32 ANUBARAK_SEND_TELL_REPEAT_MS = 10000;
+constexpr float ANUBARAK_SEND_TELL_REACH = 8.0f;
 constexpr uint32 ANUBARAK_SEND_MEMO_MS = 200;
 
 int8 OwnerSide(Player* bot, AnubarakState const& state, Creature* burrower)
@@ -59,9 +68,20 @@ void PruneGone(AnubarakState& state, std::unordered_set<ObjectGuid> const& alive
     for (ObjectGuid const& guid : gone)
         state.sent.erase(guid);
 
+    gone.clear();
+    for (ObjectGuid const& guid : state.sendFrost)
+        if (!alive.count(guid))
+            gone.push_back(guid);
+
+    for (ObjectGuid const& guid : gone)
+        state.sendFrost.erase(guid);
+
     for (std::unordered_map<ObjectGuid, uint32>* times : {&state.sendUnder, &state.sendBelow})
         for (auto it = times->begin(); it != times->end();)
             it = alive.count(it->first) ? std::next(it) : times->erase(it);
+
+    for (auto it = state.sendStands.begin(); it != state.sendStands.end();)
+        it = alive.count(it->first) ? std::next(it) : state.sendStands.erase(it);
 }
 
 void TrackSent(Player* bot, AnubarakState& state, uint32 now)
@@ -97,9 +117,48 @@ void TrackSent(Player* bot, AnubarakState& state, uint32 now)
     PruneGone(state, alive);
 }
 
+Player* TankOffHold(Player* bot, AnubarakState const& state, Creature* burrower)
+{
+    int8 const side = OwnerSide(bot, state, burrower);
+    Player* tank = side < 0 ? nullptr : UsableSideTank(bot, state, static_cast<uint8>(side));
+    return tank && state.sendCalls[side].on && burrower->GetVictim() == tank &&
+                   tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_BACKUP_REACH
+               ? tank
+               : nullptr;
+}
+
+void TrackFrost(Player* bot, AnubarakState& state, uint32 now)
+{
+    for (Creature* burrower : ResolveAlive(bot, state.burrowers))
+    {
+        ObjectGuid const guid = burrower->GetGUID();
+        if (!Selectable(burrower) || !UnitOnPermafrost(burrower))
+        {
+            state.sendStands.erase(guid);
+            state.sendFrost.erase(guid);
+        }
+        else if (!state.sendFrost.count(guid))
+        {
+            Player* tank = TankOffHold(bot, state, burrower);
+            if (!tank)
+            {
+                state.sendStands.erase(guid);
+                continue;
+            }
+
+            auto const [watch, fresh] = state.sendStands.try_emplace(guid);
+            if (fresh || Dist2d(watch->second.tankAt, tank->GetPosition()) > ANUBARAK_SEND_STANDS_DRIFT)
+                watch->second = {now, tank->GetPosition()};
+            else if (getMSTimeDiff(watch->second.sinceMs, now) >= ANUBARAK_SEND_STANDS_MS)
+                state.sendFrost.insert(guid);
+        }
+    }
+}
+
 bool HoldsStand(Player* bot, AnubarakState const& state)
 {
     Position const holds[2] = {state.sendHold0.Get(), state.sendHold1.Get()};
+    Position const meets[2] = {state.sendMeet0.Get(), state.sendMeet1.Get()};
     std::vector<Position> const patches = PatchPositions(bot, state);
     for (uint8 side = 0; side < 2; ++side)
     {
@@ -108,7 +167,10 @@ bool HoldsStand(Player* bot, AnubarakState const& state)
             return false;
 
         for (Position const& at : patches)
-            if (Dist2d(at, holds[side]) < ANUBARAK_SEND_HOLD_PATCH_CLEAR)
+            if (Dist2d(at, holds[side]) < ANUBARAK_SEND_HOLD_PATCH_CLEAR ||
+                (state.sendMeetValid[side] &&
+                 AnubarakPursuit::SegmentDist(ToPoint(meets[side]), ToPoint(holds[side]), ToPoint(at)) <
+                     ANUBARAK_SEND_LEAD_PATCH_CLEAR))
                 return false;
     }
 
@@ -128,9 +190,11 @@ void RefreshHolds(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
     state.sendHoldMs = now;
 
     AnubarakSendPlanner::World world;
+    bool latched[2];
     for (uint8 side = 0; side < 2; ++side)
     {
         Creature* patch = LatchedTankPatch(bot, state, side);
+        latched[side] = patch != nullptr;
         state.sendHoldPatch[side] = patch ? patch->GetPosition() : side == 0 ? state.spot0.Get() : state.spot1.Get();
         world.patch[side] = ToPoint(state.sendHoldPatch[side]);
     }
@@ -180,6 +244,13 @@ void RefreshHolds(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
     {
         state.sendHoldValid[side] = found && OnFloor(bot, Position(holds[side].x, holds[side].y, z), valid[side]);
         (side == 0 ? state.sendHold0 : state.sendHold1) = state.sendHoldValid[side] ? valid[side] : Position();
+
+        AnubarakPursuit::Point meet;
+        Position at;
+        state.sendMeetValid[side] = state.sendHoldValid[side] && latched[side] &&
+                                    AnubarakSendPlanner::PickMeet(world, side, holds[side], onFloor, meet) &&
+                                    OnFloor(bot, Position(meet.x, meet.y, z), at);
+        (side == 0 ? state.sendMeet0 : state.sendMeet1) = state.sendMeetValid[side] ? at : Position();
     }
 }
 
@@ -227,7 +298,8 @@ ObjectGuid RefreshSide(Player* bot, AnubarakState& state, uint8 side, bool stopp
             continue;
 
         ++out.up;
-        if (!state.sent.count(burrower->GetGUID()) || burrower->GetHealthPct() < ANUBARAK_SEND_LINE_PCT)
+        if (!state.sent.count(burrower->GetGUID()) || state.sendFrost.count(burrower->GetGUID()) ||
+            burrower->GetHealthPct() < ANUBARAK_SEND_LINE_PCT)
             continue;
 
         ++above;
@@ -250,6 +322,54 @@ ObjectGuid RefreshSide(Player* bot, AnubarakState& state, uint8 side, bool stopp
     out.allDue = out.need > 0 && out.need >= above;
     return out.need && pick ? pick->GetGUID() : ObjectGuid::Empty;
 }
+
+char const* Compass(Vec2 const& to)
+{
+    static constexpr char const* NAMES[] = {"north", "northwest", "west", "southwest",
+                                            "south", "southeast", "east", "northeast"};
+    int const eighth = static_cast<int>(std::lround(std::atan2(to.y, to.x) / static_cast<float>(M_PI / 4.0)));
+    return NAMES[(eighth + 8) % 8];
+}
+
+void TellHumanTank(Player* bot, AnubarakState& state, uint8 side, uint32 now)
+{
+    Player* tank = UsableSideTank(bot, state, side);
+    PlayerbotAI* botAI = GET_PLAYERBOT_AI(bot);
+    SendCall& call = state.sendCalls[side];
+    if (!botAI || !tank || GET_PLAYERBOT_AI(tank) ||
+        (call.told && getMSTimeDiff(call.toldMs, now) < ANUBARAK_SEND_TELL_REPEAT_MS))
+        return;
+
+    Position const hold = side == 0 ? state.sendHold0.Get() : state.sendHold1.Get();
+    AliveCreatures const burrowers = ResolveAlive(bot, state.burrowers);
+    if (Dist2d(tank->GetPosition(), hold) <= ANUBARAK_SEND_TELL_REACH ||
+        std::none_of(burrowers.begin(), burrowers.end(), [&](Creature* burrower)
+                     { return Selectable(burrower) && burrower->GetVictim() == tank; }))
+        return;
+
+    call.told = true;
+    call.toldMs = now;
+    Vec2 const off = Delta(state.sendHoldPatch[side], hold);
+    botAI->SayToRaid(tank->GetName() + ": hold your burrowers " +
+                     std::to_string(static_cast<int>(std::lround(Length(off)))) + " yards " + Compass(off) +
+                     " of your frost patch (pinged), off every patch");
+    botAI->Ping(hold.GetPositionX(), hold.GetPositionY());
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "anub.sendtold", tank->GetName());
+}
+
+void RefreshCalls(Player* bot, AnubarakState& state, uint32 now)
+{
+    for (uint8 side = 0; side < 2; ++side)
+    {
+        Position stand;
+        state.sendCalls[side].on = GetAnubarakSendStand(bot, state, side, stand) == AnubarakSendStand::Hold;
+        if (!state.sendCalls[side].on)
+            state.sendCalls[side].told = false;
+        else
+            TellHumanTank(bot, state, side, now);
+    }
+}
 }
 
 bool AnubarakSendsSide(Player* bot, AnubarakState const& state, uint8 side)
@@ -257,13 +377,13 @@ bool AnubarakSendsSide(Player* bot, AnubarakState const& state, uint8 side)
     if (!state.sending.Get())
         return false;
 
-    Player* tank = UsableSideTank(bot, state, side);
-    return !tank || (state.sendHoldValid[side] && GET_PLAYERBOT_AI(tank));
+    return !UsableSideTank(bot, state, side) || state.sendHoldValid[side];
 }
 
 bool AnubarakSent(Player* bot, AnubarakState const& state, Creature* burrower)
 {
-    if (!burrower || !state.sending.Get() || !state.sent.count(burrower->GetGUID()))
+    if (!burrower || !state.sending.Get() || !state.sent.count(burrower->GetGUID()) ||
+        state.sendFrost.count(burrower->GetGUID()))
         return false;
 
     int8 const side = OwnerSide(bot, state, burrower);
@@ -345,11 +465,11 @@ Creature* GetAnubarakSendTarget(Player* bot, AnubarakState const& state)
     return nullptr;
 }
 
-bool GetAnubarakSendHold(Player* bot, AnubarakState const& state, uint8 side, Position& out)
+AnubarakSendStand GetAnubarakSendStand(Player* bot, AnubarakState const& state, uint8 side, Position& out)
 {
     Player* tank = UsableSideTank(bot, state, side);
     if (!tank || !AnubarakSendsSide(bot, state, side))
-        return false;
+        return AnubarakSendStand::None;
 
     uint32 const now = getMSTime();
     bool left = false;
@@ -379,16 +499,47 @@ bool GetAnubarakSendHold(Player* bot, AnubarakState const& state, uint8 side, Po
 
     bool const ready = AnubarakMsUntilWave(state, now) <= static_cast<int32>(ANUBARAK_WAVE_READY_MS);
     if (!kept && (arriving || (!holding && (left || ready))))
-        return false;
+    {
+        if (left || !state.sendMeetValid[side])
+            return AnubarakSendStand::None;
+
+        out = side == 0 ? state.sendMeet0.Get() : state.sendMeet1.Get();
+        return AnubarakSendStand::Meet;
+    }
 
     out = side == 0 ? state.sendHold0.Get() : state.sendHold1.Get();
-    return true;
+    return AnubarakSendStand::Hold;
+}
+
+bool AnubarakLeadsBurrowers(Player* bot)
+{
+    AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
+    int8 const side = state && state->sending.Get() ? GetAnubarakBurrowerTankSide(bot) : -1;
+    Position stand;
+    return side >= 0 &&
+           GetAnubarakSendStand(bot, *state, static_cast<uint8>(side), stand) != AnubarakSendStand::None;
 }
 
 Position GetAnubarakSideTankWalk(Player* bot, Position const& hold)
 {
     AnubarakState const* state = bot ? StateOf(GET_PLAYERBOT_AI(bot)) : nullptr;
-    return state && state->sending.Get() ? GetAnubarakPatchSafeLeg(bot, hold) : hold;
+    if (!state || !state->sending.Get())
+        return hold;
+
+    Position const leg = GetAnubarakPatchSafeLeg(bot, hold);
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
+    Position stand;
+    if (side < 0 || !state->sendMeetValid[side] || Dist2d(leg, hold) < 0.1f ||
+        GetAnubarakSendStand(bot, *state, static_cast<uint8>(side), stand) == AnubarakSendStand::None)
+        return leg;
+
+    Position const meet = side == 0 ? state->sendMeet0.Get() : state->sendMeet1.Get();
+    if (Dist2d(bot->GetPosition(), meet) <= ANUBARAK_TANK_PATCH_ARRIVE)
+        return leg;
+
+    return Dist2d(bot->GetPosition(), state->sendHoldPatch[side]) < ANUBARAK_SEND_DEEP_IN_PATCH
+               ? meet
+               : GetAnubarakPatchSafeLeg(bot, meet);
 }
 
 void TrackSends(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
@@ -410,6 +561,8 @@ void TrackSends(Player* bot, AnubarakState& state, Creature* boss, uint32 now)
     state.sendTrackMs = now;
     TrackSent(bot, state, now);
     RefreshHolds(bot, state, boss, now);
+    RefreshCalls(bot, state, now);
+    TrackFrost(bot, state, now);
     RefreshShooters(bot, state);
 
     bool const stopped = boss->GetHealthPct() <= ANUBARAK_SEND_STOP_PCT || state.waveLeave;

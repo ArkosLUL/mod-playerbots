@@ -7386,6 +7386,85 @@ class PhaseThreeSends(unittest.TestCase):
         self.assertIsNone(ab.p3_sends(trace))
 
 
+def p3_leads_pull() -> list[dict]:
+    def frame(when):
+        side1_hp = 0.0 if when >= 48000 else 100.0
+        units = [[SEND_SIDE1, X - 10.0, Y, Z, 0.0, side1_hp, 100.0, 0, 0, 0, 0, 0],
+                 [BOSS, X, Y + 6.0, Z, 0.0, 20.0, 0.0, SEND_SIDE0, 0, 0, 0, 0]]
+        if when < 45000:
+            tank = [X + 10.0, Y, Z, math.pi, 0]
+        elif when < 47000:
+            tank = [X + 10.0 + (when - 45000) / 200.0, Y, Z, 0.0, 1]
+        elif when < 49000:
+            tank = [X + 20.0 + (when - 47000) / 500.0, Y, Z, math.pi, 1]
+        else:
+            tank = [X + 24.0, Y, Z, math.pi, 0]
+        units.append([SEND_SIDE0, tank[0], tank[1], tank[2], tank[3], 100.0, 100.0, SEND_A, tank[4], 0, 0, 0])
+        if when >= 40000:
+            gap = 30.0 - (when - 40000) / 200.0 if when < 45000 else 5.0
+            units.append([SEND_A, tank[0] - gap, Y, Z, 0.0, 100.0, 0.0, SEND_SIDE0, 0, 0, 0, 0])
+            units.append([SEND_B, tank[0] - gap - (4.0 if when < 46000 else 0.0), Y, Z, 0.0, 100.0, 0.0, SEND_SIDE0,
+                          0, 0, 0, 0])
+        return {"t": when, "e": "snap", "hz": [], "u": units}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791400000000, "map": ab.MAP_TOC, "inst": 11, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": SEND_SIDE0, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": SEND_SIDE1, "n": "Mighty", "r": "tank", "c": 1, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1, "mhp": 35000000},
+        *({"t": 40000, "e": "unit", "g": guid, "en": ab.NPC_BURROWER, "n": "Nerubian Burrower", "mhp": 1000000}
+          for guid in (SEND_A, SEND_B)),
+        note(0, SEND_SIDE0, "anub.phase", 1),
+        note(0, SEND_SIDE0, "anub.side0", SEND_SIDE0),
+        note(0, SEND_SIDE1, "anub.side1", SEND_SIDE1),
+        note(10000, SEND_SIDE0, "anub.phase", 3),
+        note(29000, 0, "anub.sending", 1),
+        note(29000, 0, "anub.sendhold0", f"{X + 26.0:.1f},{Y:.1f},{Z:.1f}"),
+        note(40000, 0, "anub.wave", 7),
+        dmg(45600, SEND_A, SEND_SIDE0, 0, 9000),
+        dmg(46600, SEND_A, SEND_SIDE0, 0, 9000),
+        dmg(47700, SEND_B, SEND_SIDE0, 0, 9000),
+        {"t": 48000, "e": "death", "g": SEND_SIDE1, "killer": BOSS, "x": X - 10.0, "y": Y, "z": Z},
+        {"t": 75000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 75500, 500)]
+    return records
+
+
+class PhaseThreeLeads(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_11_anub-arak_1791400012.ndjson", p3_leads_pull())
+        cls.rows = ab.p3_lead_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_lead_runs_from_the_first_contact_to_the_hold(self):
+        mine, other = self.rows
+        self.assertEqual((mine["side"], mine["tank"], mine["sending"], mine["fell"]), (0, SEND_SIDE0, True, None))
+        self.assertEqual((mine["first"], mine["second"], mine["hold"]), (4500, 6000, 8500))
+        self.assertEqual((other["tank"], other["first"], other["fell"]), (SEND_SIDE1, None, 8000))
+
+    def test_walking_away_forward_is_its_back_and_backing_up_is_not(self):
+        mine = self.rows[0]
+        self.assertEqual((mine["walked"], mine["back"], mine["hits"]), (3500, 2000, 3))
+        self.assertAlmostEqual(mine["off"], 13.0, places=1)
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_p3leads(self.trace)
+        text = out.getvalue()
+        self.assertIn("    wave 7   0:40.000 side 0 Bulwark        first +4.5 s, second +6.0 s, 13 yd off; on its hold"
+                      " +8.5 s; walked 3.5 s, 2.0 of it with its back to one, 3 hits\n", text)
+        self.assertIn("  sent waves: 1 leads, 3.5 s walked, 2.0 with its back to one, 3.0 hits a lead, median 13 yd off"
+                      " its stand\n", text)
+
+
 class PhaseThreeSides(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

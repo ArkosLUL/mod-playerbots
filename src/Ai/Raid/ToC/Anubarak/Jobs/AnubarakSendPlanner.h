@@ -19,6 +19,7 @@ namespace AnubarakSendPlanner
 {
 using AnubarakPursuit::Dist;
 using AnubarakPursuit::Point;
+using AnubarakPursuit::SegmentDist;
 
 inline constexpr int HELD_PER_TANK = 2;
 inline constexpr int32_t RETURN_LEAD_MS = 8000;
@@ -46,6 +47,9 @@ inline constexpr float HEALER_FREE = 26.0f;
 inline constexpr float HEALER_FAR_COST = 0.25f;
 inline constexpr float HEALER_COST = 0.1f;
 inline constexpr float WALK_COST = 0.15f;
+inline constexpr float MEET_RADIUS = 9.0f;
+inline constexpr float MEET_CLEAR = 8.4f;
+inline constexpr float MEET_STEP = AnubarakPursuit::TWO_PI / 36.0f;
 
 struct Limits
 {
@@ -156,6 +160,30 @@ bool PickHolds(World const& world, OnFloor&& onFloor, Point (&out)[2])
                 return true;
             }
         }
+
+    return false;
+}
+
+template <typename OnFloor>
+bool PickMeet(World const& world, int side, Point hold, OnFloor&& onFloor, Point& out)
+{
+    Point const patch = world.patch[side];
+    float const from = std::atan2(world.from[side].y - patch.y, world.from[side].x - patch.x);
+    float const turn =
+        std::remainder(std::atan2(hold.y - patch.y, hold.x - patch.x) - from, AnubarakPursuit::TWO_PI);
+    int const steps = std::max(1, static_cast<int>(std::ceil(std::abs(turn) / MEET_STEP)));
+    for (int i = 0; i <= steps; ++i)
+    {
+        float const bearing = from + turn * static_cast<float>(i) / static_cast<float>(steps);
+        Point const at = {patch.x + MEET_RADIUS * std::cos(bearing), patch.y + MEET_RADIUS * std::sin(bearing)};
+        if (std::any_of(world.patches.begin(), world.patches.end(),
+                        [&](Point const& other) { return SegmentDist(at, hold, other) < MEET_CLEAR; }) ||
+            !onFloor(at))
+            continue;
+
+        out = at;
+        return true;
+    }
 
     return false;
 }

@@ -127,6 +127,10 @@ void ClearPullLatches(AnubarakState& state)
     state.sendMet.clear();
     state.sendUnder.clear();
     state.sendBelow.clear();
+    state.sendStands.clear();
+    state.sendFrost.clear();
+    state.sendCalls[0] = SendCall();
+    state.sendCalls[1] = SendCall();
     state.waveCount[0] = 0;
     state.waveCount[1] = 0;
     state.sendSides[0] = SendSide();
@@ -137,6 +141,8 @@ void ClearPullLatches(AnubarakState& state)
     state.sendShooters.clear();
     state.sendHoldValid[0] = false;
     state.sendHoldValid[1] = false;
+    state.sendMeetValid[0] = false;
+    state.sendMeetValid[1] = false;
     state.sendHoldTried = false;
     state.kiteBudgetSet = false;
     state.kiteBudgetFlying = 0;

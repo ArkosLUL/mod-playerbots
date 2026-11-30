@@ -296,6 +296,12 @@ static BehindRefs BehindReferences(Player* bot, AnubarakState const& state, Crea
         refs.tanks.push_back(!fixed ? tank->GetPosition()
                              : i == 0 ? anchor
                                       : GetAnubarakSideTankHold(bot, static_cast<uint8>(i - 1)));
+
+        Creature* patch = fixed && i > 0 && !GET_PLAYERBOT_AI(tank) && state.sending.Get()
+                              ? LatchedTankPatch(bot, state, static_cast<uint8>(i - 1))
+                              : nullptr;
+        if (patch)
+            refs.tanks.push_back(patch->GetPosition());
     }
 
     return refs;

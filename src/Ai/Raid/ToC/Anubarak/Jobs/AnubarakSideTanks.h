@@ -45,6 +45,7 @@ bool AnubarakSideTankNeedsDefensive(Player* bot);
 bool AnubarakSideTankKeepsLongDefensives(PlayerbotAI* botAI);
 bool AnubarakSideTankKeepsDefensive(PlayerbotAI* botAI, uint32 spellId);
 bool AnubarakSideTankDefensiveKept(PlayerbotAI* botAI, uint32 spellId);
+bool AnubarakBurrowerStillRuns(Creature* burrower);
 bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI);
 
 AnubarakBurrowerPick GetAnubarakBurrowerPick(PlayerbotAI* botAI);

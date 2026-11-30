@@ -57,7 +57,14 @@ char const* const PENETRATING_COLD_HEALS[] = {
 
 char const* const CLASS_TAUNTS[] = {"taunt", "hand of reckoning", "dark command", "growl"};
 char const* const BURROWER_SHOUTS[] = {"challenging roar", "challenging shout"};
-char const* const BURROWER_CLOSERS[] = {"feral charge - bear", "intercept", "avenger's shield", "death grip"};
+struct BurrowerCloser
+{
+    char const* name;
+    bool charges;
+};
+
+constexpr BurrowerCloser BURROWER_CLOSERS[] = {
+    {"feral charge - bear", true}, {"intercept", true}, {"avenger's shield", false}, {"death grip", false}};
 
 void ReleaseStalledWalk(PlayerbotAI* botAI, Player* bot)
 {
@@ -144,13 +151,15 @@ bool TryBurrowerPickup(PlayerbotAI* botAI, Player* bot, AnubarakBurrowerPick con
 
     AnubarakGripDuty grip;
     bool const gripOwed = GetAnubarakGripDuty(bot, grip);
-    for (char const* closer : BURROWER_CLOSERS)
+    bool const charges = !swarm || !AnubarakBurrowerStillRuns(pick.loose);
+    for (BurrowerCloser const& closer : BURROWER_CLOSERS)
     {
-        if (gripOwed && std::strcmp(closer, "death grip") == 0)
+        if ((gripOwed && std::strcmp(closer.name, "death grip") == 0) || (closer.charges && !charges))
             continue;
 
-        if (botAI->CanCastSpell(closer, pick.loose) && AnubarakSpellInReach(botAI, bot, pick.loose, closer, stop))
-            return botAI->CastSpell(closer, pick.loose);
+        if (botAI->CanCastSpell(closer.name, pick.loose) &&
+            AnubarakSpellInReach(botAI, bot, pick.loose, closer.name, stop))
+            return botAI->CastSpell(closer.name, pick.loose);
     }
 
     return false;
@@ -436,7 +445,9 @@ bool AnubarakAssistTankHoldBurrowerAction::Execute(Event /*event*/)
     if (Attack(target))
         return true;
 
-    if (target != pick.held)
+    bool const waits =
+        !pick.held && GetAnubarakPhase(botAI) == AnubarakPhase::Swarm && AnubarakBurrowerStillRuns(target);
+    if (!pick.held && !waits)
         return false;
 
     if (pick.heldTaunted && !bot->IsWithinMeleeRange(pick.held))

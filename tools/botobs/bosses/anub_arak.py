@@ -9195,6 +9195,102 @@ def show_p3sends(trace: Trace) -> None:
               f" {tank} {cast['held'] / 1000:.0f} s {picked}; {end}")
 
 
+LEAD_MS = 30000
+LEAD_HOLD_YD = 3.0
+LEAD_OFF_STAND_MS = 4000
+
+
+def p3_lead_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    samples = samples or Samples(trace)
+    if not is_heroic(trace):
+        return []
+    end = pull_end(trace)
+    sending = send_start(trace)
+    sides = side_spans(trace)
+    holds = [latch_spans(trace, key, end) for key in SEND_HOLD_KEYS]
+    wave_of = {row["guid"]: row["wave"] for row in pickup_rows(trace, samples)}
+    waves = [row for row in wave_reads(trace, samples) if row["phase"] == 3]
+    landed: dict[tuple[int, int], list[int]] = collections.defaultdict(list)
+    for rec in trace.of("dmg"):
+        if rec.get("s") in wave_of and not rec.get("sp") and rec.get("a", 0) + rec.get("ab", 0) > 0:
+            landed[(rec.get("d"), rec["s"])].append(rec["t"])
+    out = []
+    for index, wave in enumerate(waves):
+        start = wave["start"]
+        upto = min(start + LEAD_MS, waves[index + 1]["start"] if index + 1 < len(waves) else end)
+        mine = [guid for guid, number in wave_of.items() if number == wave["wave"]]
+        for side in (0, 1):
+            tank = as_guid(held_at(sides[side], start)) or None
+            stood = samples.recent(tank, start) if tank else None
+            if stood is None or stood[5] <= 0:
+                continue
+            fell = next((rec["t"] for rec in combat_deaths(trace) if rec.get("g") == tank and start <= rec["t"] < upto),
+                        None)
+            stop = upto if fell is None else fell
+            row = {"wave": wave["wave"], "start": start, "side": side, "tank": tank, "first": None, "second": None,
+                   "off": 0.0, "hold": None, "walked": 0, "back": 0, "hits": 0,
+                   "sending": sending is not None and start >= sending, "fell": None if fell is None else fell - start}
+            met: set[int] = set()
+            low = bisect.bisect_left(samples.stamps, start)
+            for when, after in itertools.pairwise(samples.stamps[low:]):
+                if when >= stop:
+                    break
+                at = samples.recent(tank, when)
+                bugs = {guid: samples.recent(guid, when) for guid in mine}
+                met |= {guid for guid, bug in bugs.items() if bug is not None and bug[5] > 0 and len(bug) > 7
+                        and bug[7] == tank and dist2(bug[1:3], at[1:3]) <= SEND_HELD_YD}
+                if met and row["first"] is None:
+                    row["first"] = when - start
+                if len(met) > 1 and row["second"] is None:
+                    row["second"] = when - start
+                if row["first"] is None or when - start <= row["first"] + LEAD_OFF_STAND_MS:
+                    row["off"] = max(row["off"], dist2(at[1:3], stood[1:3]))
+                if row["first"] is None:
+                    continue
+                spot = parse_spot(held_at(holds[side], when) or "")
+                if row["sending"] and spot is not None and dist2(at[1:3], spot) <= LEAD_HOLD_YD:
+                    row["hold"] = when - start
+                    break
+                states = {guid: facing_state(samples, tank, guid, when, BURROWER_CONTACT_YD) for guid in met
+                          if bugs[guid] is not None and bugs[guid][5] > 0 and bugs[guid][7] == tank}
+                states = {guid: state for guid, state in states.items() if state is not None}
+                if any(walking for walking, _ in states.values()):
+                    step = min(after - when, MAX_STEP_MS)
+                    row["walked"] += step
+                    row["back"] += step if any(behind_it for _, behind_it in states.values()) else 0
+                    row["hits"] += sum(sum(when <= hit < after for hit in landed[(tank, guid)]) for guid in states)
+            out.append(row)
+    return out
+
+
+def show_p3leads(trace: Trace) -> None:
+    print("PHASE 3 LEADS")
+    rows = p3_lead_rows(trace)
+    if not rows:
+        print("  no heroic phase 3 wave landed on a living side tank")
+        return
+    print("  per wave and side tank: the wave's first and second burrower on it, its most yards off its stand up to then,"
+          "\n  the second it stood on its send hold, the seconds it walked with one in contact, those with one behind it and"
+          "\n  the wave's hits landed meanwhile, its death:")
+    for row in rows:
+        def mark(value) -> str:
+            return "never" if value is None else f"+{value / 1000:.1f} s"
+
+        fell = "" if row["fell"] is None else f"; died +{row['fell'] / 1000:.1f} s"
+        hold = f"; on its hold {mark(row['hold'])}" if row["sending"] else ""
+        print(f"    wave {row['wave']:<3} {clock(row['start'])} side {row['side']} {trace.name(row['tank']):14}"
+              f" first {mark(row['first'])}, second {mark(row['second'])}, {row['off']:.0f} yd off{hold}; walked"
+              f" {row['walked'] / 1000:.1f} s, {row['back'] / 1000:.1f} of it with its back to one, {row['hits']} hits"
+              + fell)
+    for label, sent in (("sent waves", True), ("waves before", False)):
+        some = [row for row in rows if row["sending"] is sent and row["first"] is not None]
+        if some:
+            print(f"  {label}: {len(some)} leads, {sum(row['walked'] for row in some) / 1000 / len(some):.1f} s walked,"
+                  f" {sum(row['back'] for row in some) / 1000 / len(some):.1f} with its back to one,"
+                  f" {sum(row['hits'] for row in some) / len(some):.1f} hits a lead, median"
+                  f" {statistics.median(row['off'] for row in some):.0f} yd off its stand")
+
+
 # ---------------------------------------------------------------------------------------- phase 3 race
 
 def race_span(trace: Trace) -> tuple[int, int, dict | None] | None:
@@ -12553,6 +12649,9 @@ SECTIONS = (
      " Submerge casts, those under, no side's send, back up and on the same tank, the health a send cost, the ranged"
      " bots' anub.dps seconds, per side tank its seconds by the burrowers on it to the first tank death, and each cast",
      show_p3sends),
+    ("p3leads", "heroic phase 3, each wave's pick-up by side tank: its first two burrowers on the tank, how far it left"
+     " its stand, when it stood on its send hold, the seconds it walked with one in contact, those with its back to"
+     " one, the hits landed meanwhile and its death within 30 s", show_p3leads),
     ("healmana", "per phase before phase 3 the healers' mana at its edges, their healing and overheal, and per healer"
      " class the mana a minute spent by spell with the share on a target the mana hold takes as full and its vetoes",
      show_healmana),

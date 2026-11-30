@@ -335,7 +335,7 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
                 return duty.stand;
 
     Position send;
-    if (state && GetAnubarakSendHold(bot, *state, side, send))
+    if (state && GetAnubarakSendStand(bot, *state, side, send) != AnubarakSendStand::None)
         return send;
 
     Creature* patch = GetAnubarakTankPatch(bot, side);
@@ -378,13 +378,14 @@ Position GetAnubarakSideTankHold(Player* bot, uint8 side)
 
 bool AnubarakSideTankBacksUp(Player* bot, Position const& hold)
 {
+    bool const leads = AnubarakLeadsBurrowers(bot);
     std::vector<AnubarakPursuit::Point> onTank;
     for (Creature* burrower : GetAnubarakBurrowers(bot))
     {
         if (burrower->GetVictim() != bot || burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
             continue;
 
-        if (!UnitOnPermafrost(burrower))
+        if (!leads && !UnitOnPermafrost(burrower))
         {
             RaidObs::NoteDerived(bot, "anub.backup", "frost");
             return false;
@@ -718,6 +719,12 @@ bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spellNam
                      AnubarakSideTankBossCapped(bot), false) == SideAoeVerdict::Pass;
 }
 
+bool AnubarakBurrowerStillRuns(Creature* burrower)
+{
+    Unit* victim = burrower ? burrower->GetVictim() : nullptr;
+    return burrower && (!victim || !burrower->IsWithinMeleeRange(victim));
+}
+
 bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
@@ -729,7 +736,7 @@ bool AnubarakSideTankSwarmLeash(PlayerbotAI* botAI)
     if (side < 0 || !target || target->GetEntry() != static_cast<uint32>(ToCNpcs::NPC_NERUBIAN_BURROWER))
         return false;
 
-    if (target->GetVictim() == bot)
+    if (target->GetVictim() == bot || AnubarakBurrowerStillRuns(target->ToCreature()))
         return true;
 
     Position const hold = GetAnubarakSideTankHold(bot, static_cast<uint8>(side));

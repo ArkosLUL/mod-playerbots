@@ -27,8 +27,11 @@ namespace
 using AnubarakSendPlanner::Candidates;
 using AnubarakSendPlanner::Dist;
 using AnubarakSendPlanner::LIMITS;
+using AnubarakSendPlanner::MEET_CLEAR;
+using AnubarakSendPlanner::MEET_RADIUS;
 using AnubarakSendPlanner::Need;
 using AnubarakSendPlanner::PickHolds;
+using AnubarakSendPlanner::PickMeet;
 using AnubarakSendPlanner::Point;
 using AnubarakSendPlanner::Shooters;
 using AnubarakSendPlanner::World;
@@ -122,6 +125,48 @@ void PatchesOnEverySideLeaveNoHold()
     CHECK(!PickHolds(world, [](Point) { return true; }, holds));
     CHECK(Candidates(world, 0, LIMITS[0]).empty());
 }
+
+void TheMeetKeepsTheRimUnlessTheLeadCutsThePatch()
+{
+    World world;
+    world.patch[0] = {763.0f, 117.0f};
+    world.patches = {world.patch[0]};
+    world.from[0] = {763.0f, 124.0f};
+    Point meet;
+    CHECK(PickMeet(world, 0, {763.0f, 137.0f}, [](Point) { return true; }, meet));
+    CHECK(Dist(meet, {763.0f, 126.0f}) < 0.01f);
+
+    for (Point const hold : {Point{783.0f, 117.0f}, Point{763.0f, 101.0f}, Point{748.0f, 105.0f}})
+    {
+        CHECK(PickMeet(world, 0, hold, [](Point) { return true; }, meet));
+        CHECK(std::abs(Dist(meet, world.patch[0]) - MEET_RADIUS) < 0.01f);
+        CHECK(AnubarakPursuit::SegmentDist(meet, hold, world.patch[0]) >= MEET_CLEAR);
+    }
+
+    CHECK(PickMeet(world, 0, {783.0f, 117.0f}, [](Point) { return true; }, meet));
+    CHECK(Dist(meet, world.from[0]) <= 5.0f);
+}
+
+void TheMeetAvoidsAnotherPatchAndTheWall()
+{
+    World world;
+    world.patch[0] = {763.0f, 117.0f};
+    world.patches = {world.patch[0], {772.0f, 131.0f}};
+    world.from[0] = {763.0f, 124.0f};
+    Point const hold = {783.0f, 117.0f};
+    Point meet;
+    CHECK(PickMeet(world, 0, hold, [](Point) { return true; }, meet));
+    for (Point const& patch : world.patches)
+        CHECK(AnubarakPursuit::SegmentDist(meet, hold, patch) >= MEET_CLEAR);
+
+    Point const first = meet;
+    CHECK(PickMeet(world, 0, hold, [first](Point at) { return Dist(at, first) > 0.1f; }, meet));
+    CHECK(Dist(meet, first) > 0.1f);
+    CHECK(!PickMeet(world, 0, hold, [](Point) { return false; }, meet));
+
+    world.patches.push_back({775.0f, 117.0f});
+    CHECK(!PickMeet(world, 0, hold, [](Point) { return true; }, meet));
+}
 }  // namespace
 
 int main()
@@ -131,6 +176,8 @@ int main()
     HoldsStandOffEveryPatch();
     ARefusedFloorTakesTheNextHold();
     PatchesOnEverySideLeaveNoHold();
+    TheMeetKeepsTheRimUnlessTheLeadCutsThePatch();
+    TheMeetAvoidsAnotherPatchAndTheWall();
     std::printf("anubarak_send_test: ok\n");
     return 0;
 }
