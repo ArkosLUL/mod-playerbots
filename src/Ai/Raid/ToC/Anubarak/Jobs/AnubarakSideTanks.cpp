@@ -27,6 +27,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
+#include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -282,6 +283,12 @@ static bool SideAoeInReach(Player* bot, SideAoeSpell const& spell, Unit* target,
                                               bot->IsWithinLOSInMap(target)
                                         : bot->IsWithinMeleeRange(target);
     }
+}
+
+static uint32 QueuedSwingSpell(Player* bot)
+{
+    Spell* queued = bot->GetCurrentSpell(CURRENT_MELEE_SPELL);
+    return queued ? queued->m_spellInfo->Id : 0;
 }
 
 static bool SideAoeRunesReady(Player* bot, uint32 spellId)
@@ -609,6 +616,14 @@ bool GetAnubarakSideTankAoe(PlayerbotAI* botAI, AnubarakSideTankAoe& out)
                 continue;
             }
 
+            if (QueuedSwingSpell(bot) == spellId)
+            {
+                if (std::strcmp(why, "none") == 0)
+                    why = "queued";
+
+                continue;
+            }
+
             std::vector<std::pair<Unit*, Position>> tries;
             if (spell.shape == SideAoeShape::Point)
                 for (float shift : ANUBARAK_SIDE_AOE_SHIFTS)
@@ -656,6 +671,12 @@ bool AnubarakSideTankAreaAllowed(PlayerbotAI* botAI, std::string const& spellNam
     AnubarakState const* state = side >= 0 ? StateOf(botAI) : nullptr;
     if (!state)
         return true;
+
+    if (spellName == "heroic strike")
+    {
+        uint32 const cleave = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "cleave")->Get();
+        return !cleave || QueuedSwingSpell(bot) != cleave;
+    }
 
     SideAoeSpell const* spell = FindSideAoeSpell(spellName);
     if (!spell && !area)
