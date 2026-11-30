@@ -585,13 +585,13 @@ YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, 
     float const laneYd = bot->GetExactDist2d(lane);
     bool const arrived = laneYd <= ULDUAR_YOGG_SARON_BEACON_DRAG_ARRIVED_RADIUS;
     uint32 const walkMs = static_cast<uint32>(laneYd / bot->GetSpeed(MOVE_RUN) * IN_MILLISECONDS);
-    bool const laneInTime = (!shortened || YoggSaronOutsideCircles(circles, lane)) &&
-                            (arrived || walkMs + (held ? 0 : YoggSaronMarkRunMs(mark, lane)) <= leftMs);
+    bool const laneClear = !shortened || YoggSaronOutsideCircles(circles, lane);
+    bool const laneInTime = laneClear && (arrived || walkMs + (held ? 0 : YoggSaronMarkRunMs(mark, lane)) <= leftMs);
     bool const clear = YoggSaronOutsideCircles(circles, bot->GetPosition());
     bool const inRange = held || mark->GetExactDist2d(bot) <= ULDUAR_YOGG_SARON_DISTRACTING_SHOT_RANGE;
 
     YoggSaronHunterStand stand;
-    if (arrived)
+    if (arrived && laneClear)
         stand.shot = "spot";
     else if (clear)
         stand.shot = "clear";
