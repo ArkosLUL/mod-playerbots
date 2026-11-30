@@ -175,7 +175,8 @@ void ElectHoldExternal(ThorimEncounterState& state, Player* bot, Group* group, b
 bool ExternalDue(ThorimEncounterState const& state, Player* holder, ThorimHoldExternal const& external,
                  SpellInfo const* info)
 {
-    if (holder->GetHealthPct() < ULDUAR_THORIM_LATE_HOLD_EXTERNAL_LOW_PCT)
+    if (holder->GetHealthPct() <
+        (external.lowOnly ? ULDUAR_THORIM_LATE_HOLD_LAY_ON_HANDS_PCT : ULDUAR_THORIM_LATE_HOLD_EXTERNAL_LOW_PCT))
         return true;
 
     if (external.lowOnly || GetMSTimeDiffToNow(state.holdSinceMs) < ULDUAR_THORIM_LATE_HOLD_EXTERNAL_GRACE_MS)

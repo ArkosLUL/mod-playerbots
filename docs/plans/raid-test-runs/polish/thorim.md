@@ -141,10 +141,12 @@ C 1-6 a 10-pull job for ten builds.
   turn (Pain Suppression, Guardian Spirit, Hand of Sacrifice, then Lay on Hands); this replaces "class triggers only"
   for those late holds.
 
-**Open questions:**
-- **R57 Q1 (confirm R54 Q1's reading):** healers' four externals held from phase 2's start too (w86: 67 went to
-  non-tanks before +120 s in 64 pulls); the external lands as the holder's own cooldown ends, not with it; Lay on
-  Hands only under 40%. Recommended: keep.
+- 2026-11-30 (R57 Q1, yes with one change): R57's readings of R54 Q1 stay (healers' four externals held from
+  phase 2's start, the external as the holder's own cooldown ends, tank big cooldowns blocked after ~+126 s
+  outside a late hold's opener), but Lay on Hands goes only to a holder under 20% (was 40%; the other three still
+  go at once under 40%). Built by the orchestrator before R57's first window.
+
+**Open questions:** none.
 
 ## Round 57 (no new window: R54 Q1 built on window 86's data; R56 merged, not pulled)
 

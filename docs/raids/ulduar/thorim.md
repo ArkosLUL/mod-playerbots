@@ -1100,9 +1100,9 @@ one 40 s hold.
   2 s or more into the hold, once the holder's own cooldown has under 1 s left or the predicted next
   strike is within the external's duration, so the pair covers the hold end to end instead of stacking on
   its first 12 s: window 86's late first tank deaths fell 5, 9, 8, 6 and 5 over its five 4 s steps. Under
-  40% it goes at once, and Lay on Hands, a heal the size of the paladin's health, only then; Forbearance
-  blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own cooldown is
-  [called](#known-gaps).
+  40% it goes at once, but Lay on Hands, a heal the size of the paladin's health, only under 20%;
+  Forbearance blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own
+  cooldown is [called](#known-gaps).
 - **The hold-back**: while two tanks live in phase 2, `thorim late hold cooldown hold` (Tank, those six)
   and `thorim late hold external hold` (Heal: `pain suppression`, `pain suppression on party`, `guardian
   spirit on party`, `hand of sacrifice on party`, `lay on hands`, `lay on hands on party`) keep the class
