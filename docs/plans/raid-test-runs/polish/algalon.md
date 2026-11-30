@@ -168,6 +168,9 @@ Leads, not picked:
   band takes as many star team members as its rest needs (about 1% a second each), those in range first; never the
   soaker in the cast's first 3 s (that was (b)).
 
+**Done** (the user, 2026-11-30: "Algalon is good enough"): window 98 (r47, b59b5c059) kills 17, 16, 14 of 20 (first two pulls a pool),
+window 97 (r46) 18, 16, 13. No more rounds unless the user asks; round 48 was stopped unfinished (no commit).
+
 **Open questions:** none.
 
 ## Round 47 (2026-11-30, window 95 (6f4010b9a, r43-r45); judges r45, builds Q17 (a))
