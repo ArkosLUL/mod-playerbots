@@ -205,7 +205,14 @@
     anub_arak.py <file> --p3sides    heroic, per phase 3 burrower wave up to its last death, else the next
                                      landing: the ranged bots' seconds per anub.dps value, and per side its
                                      tank, its burrowers' deaths after the landing, the melee and ranged
-                                     bots' samples on them, the burrower damage on the tank and its death
+                                     bots' samples on them, the burrower damage on the tank, the seconds two
+                                     or more were on it and its death
+    anub_arak.py <file> --healmana   per phase before phase 3 the healers' mean mana at its edges, their
+                                     effective healing and overheal a second, and per healer class the
+                                     percent of its mana a minute spent on heals by spell with the share on
+                                     a target the mana hold takes as full (a tank 90%+, a Penetrating Cold
+                                     carrier 70%+, anyone else 85%+), and its `anubarak mana hold` vetoes a
+                                     minute
     anub_arak.py <file> --healers   per healer and phase its median distance to the main tank and each side
                                      tank, the seconds over 35 yd from a side tank a burrower was on, follow
                                      acts in the pull, its engine passes, anub.hstand; per healer its first
@@ -8426,6 +8433,7 @@ P3_PICKUP_HELD = 2
 P3_PICKUP_DEATH_MS = 20000
 P3_SIDE_DEATH_LOOKBACK_MS = 1000
 P3_SIDE_SETTLE_MS = 10000
+P3_PAIR = 2
 P3_BRANCH_SHOWN_MS = 500
 
 
@@ -8726,12 +8734,25 @@ def show_p3waves(trace: Trace) -> None:
 
 # --------------------------------------------------------------------------------------- phase 3 sides
 
+def burrowers_on(samples: Samples, burrowers, when: int) -> collections.Counter:
+    """The burrowers sampled in the snapshot at `when`, counted by their target."""
+    out: collections.Counter = collections.Counter()
+    for guid in burrowers:
+        stamps, rows = samples.track(guid)
+        index = bisect.bisect_left(stamps, when)
+        row = rows[index] if index < len(stamps) and stamps[index] == when else None
+        if row is not None and row[5] > 0 and len(row) > 7 and row[7]:
+            out[row[7]] += 1
+    return out
+
+
 def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     """Per heroic phase 3 wave, up to `stop`, its last burrower's death, else the next landing or the end:
     `ranged` the ranged bots' milliseconds per `anub.dps` value, and per side its tank as the wave landed, the
     deaths after the landing of the wave's burrowers on it (its `anub.bside` one P3_SIDE_SETTLE_MS in, or at an
     earlier tank death), None for one alive at the next landing, the living bots' samples per role on those,
-    `seen` per role, and the burrower damage on the tank over `ms`, to its death or `stop`."""
+    `seen` per role, and over `ms`, to its death or `stop`, the burrower damage on the tank and the milliseconds
+    P3_PAIR or more burrowers were on it, `pair`."""
     samples = samples or Samples(trace)
     if not is_heroic(trace):
         return []
@@ -8757,7 +8778,7 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             tank = as_guid(held_at(sides[side], settled)) or None
             fell = next((rec["t"] for rec in deaths if rec.get("g") == tank and start <= rec["t"] < upto), None)
             gone = [died.get(guid) for guid, owner in mine.items() if owner == side]
-            rows[side] = {"tank": tank, "fell": fell, "on": collections.Counter(), "dmg": 0,
+            rows[side] = {"tank": tank, "fell": fell, "on": collections.Counter(), "dmg": 0, "pair": 0,
                           "ms": max(1, min(stop, fell if fell is not None else stop) - start),
                           "deaths": sorted((when - start if when is not None and when < upto else None
                                             for when in gone), key=lambda value: (value is None, value))}
@@ -8777,6 +8798,14 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             for row in rows.values():
                 if rec.get("d") == row["tank"] and start <= rec["t"] < start + row["ms"]:
                     row["dmg"] += rec.get("a", 0)
+        first = bisect.bisect_left(samples.stamps, start)
+        for when, after in itertools.pairwise(samples.stamps[first:]):
+            if when >= stop:
+                break
+            on = burrowers_on(samples, burrowers, when)
+            for row in rows.values():
+                if row["tank"] is not None and when < start + row["ms"] and on[row["tank"]] >= P3_PAIR:
+                    row["pair"] += min(after - when, MAX_STEP_MS)
         out.append({"wave": wave["wave"], "start": start, "stop": stop, "seen": seen, "sides": rows,
                     "ranged": p3_branch_ms(trace, start, stop)["ranged"]})
     return out
@@ -8790,7 +8819,7 @@ def show_p3sides(trace: Trace) -> None:
         return
     print("  per heroic phase 3 wave, up to its last burrower's death or the next landing: the ranged bots' seconds per"
           "\n  anub.dps value, and per side its tank, its burrowers' deaths after the landing, the melee and ranged bot"
-          "\n  samples on them, the burrower damage on the tank and its death:")
+          "\n  samples on them, the burrower damage on the tank, the seconds two or more were on it and its death:")
     for wave in waves:
         ranged = ", ".join(f"{value} {ms / 1000:.0f}" for value, ms in wave["ranged"].most_common()) or "none"
         print(f"    wave {wave['wave']:<3} {clock(wave['start'])} +{(wave['stop'] - wave['start']) / 1000:.1f} s;"
@@ -8801,7 +8830,8 @@ def show_p3sides(trace: Trace) -> None:
                           for role in DPS_ROLES if wave["seen"][role]) or "-"
             tank = "no side tank" if row["tank"] is None else trace.name(row["tank"])
             fell = "lived" if row["fell"] is None else f"died +{(row['fell'] - wave['start']) / 1000:.1f} s"
-            print(f"      side {side} {tank:14} burrowers {gone}; {on}; {row['dmg'] / row['ms']:.1f}k/s on it, {fell}")
+            print(f"      side {side} {tank:14} burrowers {gone}; {on}; {row['dmg'] / row['ms']:.1f}k/s on it,"
+                  f" 2+ on it {row['pair'] / 1000:.0f} s, {fell}")
 
 
 # ---------------------------------------------------------------------------------------- phase 3 race
@@ -8917,6 +8947,118 @@ def show_race(trace: Trace) -> None:
     print("  tanks' attack power shouts before phase 3 and in it: " + (", ".join(
         f"{trace.name(guid)} {name} {before} and {after}" for (guid, name), (before, after) in sorted(
             shouts.items(), key=lambda item: trace.name(item[0][0]))) or "none"))
+
+
+# ------------------------------------------------------------------------- healer mana before phase 3
+
+HEALER_CLASSES = {2: "paladin", 5: "priest", 7: "shaman", 11: "druid"}
+MANA_HOLD = "anubarak mana hold"
+HOLD_TANK_PCT, HOLD_COLD_PCT, HOLD_RAID_PCT = 90.0, 70.0, 85.0
+MANA_DROP_PCT = 0.35
+MANA_DROP_LEAD_MS, MANA_DROP_LAG_MS = 350, 150
+MANA_SPELLS_SHOWN = 6
+
+
+def heal_mana_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
+    """Per `anub.phase` span before phase 3: the healers' mean mana at its edges, `healed` and `over` the
+    effective healing and overheal of their heals, and per healer class `ms` alive and sampled, `spent` the
+    percent of mana each drop of MANA_DROP_PCT or more took, charged to the healer's last cast done inside it as
+    `[percent, percent of that on a full target]` per spell, and `vetoes` the MANA_HOLD vetoes by action."""
+    samples = samples or Samples(trace)
+    spans = [span for span in phase_spans(trace) if span[2] in (1, 2)]
+    swarm = swarm_span(trace)
+    spans = [span for span in spans if swarm is None or span[0] < swarm[0]]
+    classes = {member["g"]: HEALER_CLASSES.get(member.get("c"), "other")
+               for member in trace.header.get("roster", []) if trace.role(member["g"]) == "heal"}
+    cold = aura_spans(trace, PENETRATING_COLD)
+    roster = roster_guids(trace)
+
+    def full(guid: int, when: int) -> bool:
+        row = samples.recent(guid, when)
+        if row is None:
+            return False
+        if trace.role(guid) == "tank":
+            return row[5] >= HOLD_TANK_PCT
+        carries = any(low <= when <= high for low, high, _ in cold.get(guid, []))
+        return row[5] >= (HOLD_COLD_PCT if carries else HOLD_RAID_PCT)
+
+    casts: dict[int, list[tuple[int, dict]]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("s") in classes and not rec.get("tr"):
+            casts[rec["s"]].append((rec["t"] + (rec.get("ct") or 0), rec))
+    for mine in casts.values():
+        mine.sort(key=lambda item: item[0])
+    out = []
+    for start, stop, _, label in spans:
+        edges: list[list[float]] = [[], []]
+        ms: collections.Counter = collections.Counter()
+        spent: dict[str, dict[str, list[float]]] = collections.defaultdict(
+            lambda: collections.defaultdict(lambda: [0.0, 0.0]))
+        for guid, name in classes.items():
+            stamps, rows = samples.track(guid)
+            done = [when for when, _ in casts[guid]]
+            mine = [index for index in range(bisect.bisect_left(stamps, start), bisect.bisect_left(stamps, stop))
+                    if rows[index][5] > 0]
+            if mine:
+                edges[0].append(rows[mine[0]][6])
+                edges[1].append(rows[mine[-1]][6])
+            for index in mine:
+                if index + 1 >= len(rows) or stamps[index + 1] - stamps[index] > MAX_STEP_MS:
+                    continue
+                ms[name] += stamps[index + 1] - stamps[index]
+                drop = rows[index][6] - rows[index + 1][6]
+                last = bisect.bisect_right(done, stamps[index + 1] + MANA_DROP_LAG_MS) - 1
+                if drop < MANA_DROP_PCT or last < 0 or done[last] < stamps[index] - MANA_DROP_LEAD_MS:
+                    continue
+                rec = casts[guid][last][1]
+                entry = spent[name][trace.spells.get(rec.get("sp"), str(rec.get("sp")))]
+                entry[0] += drop
+                if rec.get("tgt") in roster and full(rec["tgt"], rec["t"]):
+                    entry[1] += drop
+        healed = over = 0
+        for rec in trace.of("heal"):
+            if start <= rec["t"] < stop and rec.get("d") in roster and member_of(trace, rec.get("s")) in classes:
+                healed += rec.get("a", 0) - rec.get("oh", 0)
+                over += rec.get("oh", 0)
+        vetoes: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+        for rec in trace.of("veto"):
+            if rec.get("m") == MANA_HOLD and rec.get("g") in classes and start <= rec["t"] < stop:
+                vetoes[classes[rec["g"]]][rec.get("a")] += 1
+        out.append({"label": label, "start": start, "stop": stop,
+                    "mana": tuple(statistics.mean(edge) if edge else None for edge in edges), "healed": healed,
+                    "over": over, "ms": dict(ms), "spent": {name: dict(rows) for name, rows in spent.items()},
+                    "vetoes": dict(vetoes)})
+    return out
+
+
+def show_healmana(trace: Trace) -> None:
+    print("HEALER MANA BEFORE PHASE 3")
+    rows = heal_mana_rows(trace)
+    if not rows:
+        print("  no phase before phase 3")
+        return
+    print("  per phase the healers' mean mana at its edges, their effective healing and overheal; per healer class the"
+          "\n  percent of mana a minute spent by spell (of it on a tank at 90%+, a Penetrating Cold carrier at 70%+ or"
+          f"\n  anyone else at 85%+), and its `{MANA_HOLD}` vetoes a minute:")
+    for row in rows:
+        seconds = max(1, row["stop"] - row["start"]) / 1000
+        mana = " > ".join("-" if edge is None else f"{edge:.0f}%" for edge in row["mana"])
+        total = row["healed"] + row["over"]
+        print(f"    {row['label']:4} {clock(row['start'])} {seconds:.0f} s, mana {mana}; healed"
+              f" {row['healed'] / seconds / 1000:.1f}k/s, overheal {row['over'] / seconds / 1000:.1f}k/s"
+              f" ({100 * row['over'] / total if total else 0:.0f}%)")
+        for name, ms in sorted(row["ms"].items()):
+            minutes = max(1, ms) / 60000
+            spells = row["spent"].get(name, {})
+            spent = sum(value for value, _ in spells.values())
+            onto = sum(value for _, value in spells.values())
+            ranked = sorted(spells.items(), key=lambda item: -item[1][0])[:MANA_SPELLS_SHOWN]
+            vetoes = row["vetoes"].get(name)
+            print(f"      {name:8} {spent / minutes:.0f}%/min, {onto / minutes:.0f} of it on the full: "
+                  + ", ".join(f"{spell} {value / minutes:.1f} ({part / minutes:.1f})"
+                              for spell, (value, part) in ranked)
+                  + ("; held " + ", ".join(f"{action} {count / minutes:.0f}" for action, count
+                                          in vetoes.most_common(MANA_SPELLS_SHOWN)) if vetoes else ""))
 
 
 # -------------------------------------------------------------------------------------------- healers
@@ -11881,7 +12023,10 @@ SECTIONS = (
      " deaths to the next landing", show_p3waves),
     ("p3sides", "heroic phase 3's waves by side: the ranged bots' seconds per anub.dps value over each, each side's"
      " tank, its burrowers' deaths after the landing, the DPS bot samples on them by role, the burrower damage on"
-     " the tank and its death", show_p3sides),
+     " the tank, the seconds two or more were on it and its death", show_p3sides),
+    ("healmana", "per phase before phase 3 the healers' mana at its edges, their healing and overheal, and per healer"
+     " class the mana a minute spent by spell with the share on a target the mana hold takes as full and its vetoes",
+     show_healmana),
     ("race", "phase 3 up to its first tank death: his loss, the swarm's healing, and per 20 s the living healers'"
      " mean mana and casts a minute, their heals on the tanks with the overheal and on the rest, the swarm and other"
      " damage on the tanks, the tanks' health and the raid's damage by role", show_race),
