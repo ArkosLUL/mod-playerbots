@@ -512,8 +512,6 @@ MISSED_TAUNT_LOOK_MS = 12000
 MISSED_SWING_LOOK_MS = 1000
 MISSED_CHANNEL_END_MS = 200
 TAUNT_ROW_SLACK_MS = 1000
-# Where a staged dragger waits, by lane in the module's order (north, south, north-east): the staging spot,
-# and the hunter spot a hunter waits at instead.
 BEACON_STAGE_SPOTS = ((1990.94, -4.40), (1996.06, -42.75), (2009.52, -6.19))
 BEACON_DRAG_SPOTS = ((1983.68, 13.27), (1993.62, -62.23), (2017.05, 5.26))
 BEACON_DRAG_NODE = "yogg-saron beacon drag action"
@@ -5563,8 +5561,6 @@ def shot_bands(shots: list[tuple[float | None, int]], reached: int = SHOT_REACHE
 
 def walks_after_taunt(taunts: list[tuple[int, int]], moves: dict[int, list[tuple[int, str]]],
                       node: str = BEACON_DRAG_NODE, look_ms: int = BEACON_WALK_LOOK_MS) -> tuple[int, int, list[int]]:
-    """Each drag taunt as (ms, dragger) against the dragger's booked walks: (taunts with a walk inside `look_ms`, those
-    whose first walk another node booked, the ms from the taunt to its first lane walk)."""
     walked = others = 0
     lane = []
     for when, dragger in taunts:

@@ -92,9 +92,8 @@ at +25 s.
 - r57 portal walk round Death Rays, farthest tentacle first (the user's yes, 2026-11-30), the Brain's finish by the
   team's pace: fixed (three waves). r58 exit lead 1.0×, poison hold: fixed (1109 exits, 0 charmed, 0 under 0.5 s, min
   0.6).
-- r59 a dragger walks its lane as soon as it has taunted and walks into reach when out of it; bots off on a well drag
-  last; hunters drag from the drag spots, shoot at 5.5 s and at their shot's range; marks by `YoggSaronDragPairs`:
-  unread.
+- r59 a dragger walks its lane once it has taunted, into reach when out of it; bots off on a well drag last; hunters
+  drag from the drag spots, shoot at 5.5 s and at their shot's range; marks by `YoggSaronDragPairs`: unread.
 
 **Tried and rejected.**
 
