@@ -136,9 +136,8 @@ TankCooldownWindow MainTankCooldownWindow(Player* bot)
     return held ? TankCooldownWindow::Closed : window;
 }
 
-bool MainTankButtonDue(Player* bot)
+bool MainTankButtonDue(Player* bot, TankCooldownWindow window)
 {
-    TankCooldownWindow const window = MainTankCooldownWindow(bot);
     if (window == TankCooldownWindow::Closed)
         return false;
 

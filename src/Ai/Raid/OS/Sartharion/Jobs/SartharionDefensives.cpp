@@ -121,7 +121,7 @@ void CallHumanTanks(Player* sender)
     {
         TankCooldownWindow const window = MainTankCooldownWindow(mainTank);
         uint32 const spellId =
-            window != TankCooldownWindow::Closed ? ReadyTankDefensiveSpell(mainTank, false, 0, 0) : 0;
+            MainTankButtonDue(mainTank, window) ? ReadyTankDefensiveSpell(mainTank, false, 0, 0) : 0;
         if (spellId)
         {
             char const* why = "you are low";

@@ -98,7 +98,7 @@ bool SartharionMainTankCooldownTrigger::IsActive()
     if (!PlayerbotAI::IsMainTank(bot) || !OnThePlatform(bot) || !SartharionEncounterActive(bot))
         return false;
 
-    return MainTankButtonDue(bot) && NextTankDefensive(botAI, bot, nullptr) != 0;
+    return MainTankButtonDue(bot, MainTankCooldownWindow(bot)) && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
 
 bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
