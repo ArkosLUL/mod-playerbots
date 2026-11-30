@@ -271,7 +271,7 @@ No ties, since a tie falls to insertion order:
 | HIGH+6 | `anubarak shadowfiend due` → `shadowfiend`, `anubarak mana tide due` → `mana tide totem`, `anubarak divine plea` → `divine plea` | heroic, see **Mana** | the class action |
 | HIGH+5.5 | `anubarak demoralize due` → `anubarak demoralize` | every difficulty, an unmarked warrior tank bot holding a burrower or him in melee reach with no attack power debuff on it, and within 10 yd plus reach no burrower but its own side's that no tank holds in melee (the shout's threat would pull it; A's main tank had one on a non-tank there in 18% of its window 89 phase 3 samples) | Demoralizing Shout: -410 attack power takes 10.8% off a burrower's hit and 10.5% off his (neither immunity set blocks it). The class shout is the last default action and never got a global cooldown: none cast in window 89's 64 minutes of phase 3 up to the first tank death with a warrior tank |
 | HIGH+5 | `anubarak light judge due` → `anubarak judge light` | every difficulty, phase 3, the [light judge](#how-the-bots-play-it) with his Judgement of Light missing or under 3 s | Judgement of Light on him, whatever it targets |
-| MEDIUM_HEAL+5 | `anubarak penetrating cold on raid` → `anubarak heal penetrating cold` | healer outside heroic phase 3, a carrier below 90% or one it can [cover](#how-the-bots-play-it) | on the lowest, the cover, else under 90% the first direct heal `CanCastSpell` allows |
+| MEDIUM_HEAL+5 | `anubarak penetrating cold on raid` → `anubarak heal penetrating cold` | healer outside heroic phase 3, a carrier below 90% (heroic 70% unless marked, and no heal on the way) or one it can [cover](#how-the-bots-play-it) | on the lowest, the cover, else under that line the first direct heal `CanCastSpell` allows |
 
 No shaman takes Ghost Wolf on the mark: it is outdoors only (Attributes 0x18000 in the server's Spell.dbc,
 no `spell_dbc` row), and the floor is an indoor group of `Nd_Argentcrusadecoliseum_Instance.wmo` (group
@@ -698,8 +698,10 @@ wipes one raid-wide focus switched sides 24-30 yd apart 13-25 times a phase 1, a
 **Heroic phase 3's ranged leave the split** (user call 2026-11-30): with both side tanks usable and of two
 classes, each takes the weaker one's focus (`AnubarakWeakerSide`: paladin strongest, then death knight,
 warrior, druid; `anub.dps` `weak`), else the other's (`strong`), both ahead of a scarab; melee keep their
-side. Split, each side's two died about 30 and 43 s after the landing, and side 1's tank with both up
-([Known gaps](#known-gaps)). One side tank dead or marked, or two of one class: the split.
+side. One side tank dead or marked, or two of one class: the split. Window 93 against 92 (split), waves no tank
+died in: side 1's two dead a median 27 and 34 s after the landing (31 and 39), side 0's 43 and 49 (33
+and 42). A held pair swings 4 times as much as one ([Adds](#adds)), so both on one tank for twice as long costs
+the paladin what it saves side 1: burrowers 4.2k/s on him (3.1), 2.8k/s on side 1 (3.6), 7.0 on both (6.7).
 
 First match:
 
@@ -1303,7 +1305,8 @@ then. Stops at the start (window 87: a median
 stuns on it, and a member on its GCD reads not ready (`CanCastSpell` checks strict), so the duty
 passes to a ready one. Window 89 (late) against 87 (early): the side tanks' burrowers landed 0.347-0.373 hits a
 contact second before phase 3 (0.340-0.375), burrower melee killed 21.3 a pull (21.0), 0.88 strikes landed a pull
-(0.59) and 0.71 killed (0.52), the 4 and 8 s ones 0.53 (0.15). Of window 89's 145 4 s casts with no kick or stun
+(0.59) and 0.71 killed (0.52), the 4 and 8 s ones 0.53 (0.15); with stoppers picked by reach 0.13 and 0.03
+(windows 92 and 93). Of window 89's 145 4 s casts with no kick or stun
 from that list, 60 ended with the burrower dead and only 21 landed.
 
 **Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
@@ -1489,6 +1492,11 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   priest's Shadowfiend and shaman's Mana Tide go at 70% mana or less in every phase
   (`anubarak shadowfiend due`, `anubarak mana tide due`): their 5 min cooldowns allow a second in phase 3 only if the
   first goes by about 2:00, and the class lines (50% and 40%) put it at a median 3:19 and 5:35.
+  **`anubarak mana hold`** (heroic, before `Swarm`, healer bots) zeroes the class heal, blankets and party
+  shields included, on a tank at 90%+, a Penetrating Cold carrier at 70%+ and anyone else at 85%+, the marked
+  kiter never; on a tank or a carrier a lasting heal (HoT, shield, Prayer of Mending, no area one) still goes.
+  In windows 91-93 a healer spent 35-60% of its mana a minute there, half of it on those, 58-69% of all healing
+  overheal: the class `save mana` rule starts at 60% mana, and 62% is what healers brought to phase 3.
   `anubarak self innervate guard` blocks the
   class `innervate` for a druid tank always, else while another healer has less mana: it blocks the
   class `innervate on healer` too, which casts under that name. **Warlocks and mages top up**
@@ -1550,8 +1558,8 @@ resists and absorbs, so every heal on a healthy non-tank goes back to him: in 20
   while Judgement of Light, Improved Leader of the Pack and Fel Armor heal a share of max health;
   the three tanks gave him 2.73M of it.
 
-Otherwise healers lead with Penetrating Cold carriers below 90%, or bare at any health with the cover
-first, in heal range and line of sight (guide: "1-3 healers assigned solely to" it), lust waits for `Swarm`, latched per instance, and
+Otherwise healers lead with Penetrating Cold carriers below 90% (heroic 70%, none another healer's cast is
+heading for), or bare at any health with the cover first, in heal range and line of sight (guide: "1-3 healers assigned solely to" it), lust waits for `Swarm`, latched per instance, and
 personal burst is unrestricted.
 
 ## Known gaps
@@ -1576,6 +1584,14 @@ personal burst is unrestricted.
   +112 s (+152, +151), on two long defensives against the DK's Vampiric Blood, Anti-Magic Shell, Rune Tap
   and Icebound Fortitude. None of B's 19 outlived a third new wave with all tanks (A 5, C 3): the warrior died
   under it in all five pulls that got there. Its wipes end with him at 11%, as A's and C's do.
+- Non-tanks feed him more than the tanks (windows 91-93, phase 3 to its first tank death): of the swarm's 52k/s
+  21.5 comes off tanks, 24 off the raid without Penetrating Cold, 7 off carriers; the first 8 s drain 3.3 of the
+  24, HoTs, Judgement of Light, Ancestral Awakening, Glyph of Holy Light and the classes' own leech the rest.
+  Healers are busy (2-7% idle), so healing grows only with mana: pulls entering with the most (over 340% across
+  the five) killed in 11 of 40, with the least (under 288%) in 4 of 40.
+- Ranged spend a quarter to 40% of phase 3 on area channels (Volley, Blizzard, Hurricane, Mind Sear): 9-11k/s over
+  the pair and him against 6-9k/s single on a burrower, so the second one stands at 54-68% as a side's first dies.
+  Blocked, the first would die sooner, but he takes a share of them now.
 - Hymn of Hope went out in 33 of 151 pulls: the class wants the caster under 40% mana and nobody at critical
   health, which phase 3 never gives. Its three targets are the raid's lowest, before phase 3 casters, not
   healers. Warlocks (the swarm holds them under the Life Tap line) and mages run dry and wand from about
@@ -2232,8 +2248,11 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   its tank's reach to the focus first taking one; the tank deaths to the next landing, main or side.
 - `--p3sides`: heroic, per phase 3 wave up to its last death, else the next landing: the ranged bots' seconds
   per `dps` value; per side its tank, its burrowers' deaths after the landing (by their `bside` 10 s in, or
-  at an earlier tank death), the melee and ranged samples on them, the burrower damage on the tank and its
-  death.
+  at an earlier tank death), the melee and ranged samples on them, the burrower damage on the tank, the seconds
+  two or more were on it and its death.
+- `--healmana`: per phase before phase 3 the healers' mean mana at its edges, effective healing and overheal, and
+  per healer class the mana a minute by spell, the share of it on a target the mana hold takes as full, and the
+  `anubarak mana hold` vetoes.
 - `--scarabs`: scarabs alive at each emerge +0/10/20/30 s with targets, the main tank's Mandibles stacks
   then, lives per phase, Mandibles damage and peak stacks per player per phase; per victim its Mandibles
   stacks gained moving or standing with the median gap to the scarab, and the seconds one within 15 yd

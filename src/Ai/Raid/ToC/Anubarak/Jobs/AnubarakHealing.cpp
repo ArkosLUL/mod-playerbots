@@ -505,6 +505,20 @@ static char const* const COLD_RESCUE_HEALS[] = {"flash of light", "flash heal", 
                                                 "nourish",        "regrowth",     "holy light",
                                                 "greater heal",   "healing wave"};
 
+constexpr float ANUBARAK_COLD_HEAL_PCT = 90.0f;
+constexpr float ANUBARAK_COLD_HEAL_HELD_PCT = 70.0f;
+constexpr float ANUBARAK_HELD_TANK_PCT = 90.0f;
+constexpr float ANUBARAK_HELD_RAID_PCT = 85.0f;
+constexpr uint32 SPELL_PRAYER_OF_MENDING = 33076;
+
+bool LastingHeal(uint32 spellId)
+{
+    SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    return info && !info->IsAffectingArea() &&
+           (info->HasAura(SPELL_AURA_PERIODIC_HEAL) || info->HasAura(SPELL_AURA_SCHOOL_ABSORB) ||
+            info->GetFirstRankSpell()->Id == SPELL_PRAYER_OF_MENDING);
+}
+
 constexpr float ANUBARAK_PLEA_MANA_PCT = 80.0f;
 constexpr float ANUBARAK_PLEA_SAFE_PCT = 50.0f;
 constexpr float ANUBARAK_INNERVATE_MANA_PCT = 70.0f;
@@ -643,6 +657,37 @@ bool CastAnubarakSwarmHot(PlayerbotAI* botAI, Player* member)
     return hot && botAI->CastSpell(hot, member);
 }
 
+float AnubarakColdHealPct(Player* member)
+{
+    return AnubarakHeroic(member) && !member->HasAura(SPELL_MARK) ? ANUBARAK_COLD_HEAL_HELD_PCT
+                                                                 : ANUBARAK_COLD_HEAL_PCT;
+}
+
+bool AnubarakManaHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI ? botAI->GetBot() : nullptr;
+    if (!bot || !PlayerbotAI::IsHeal(bot) || !AnubarakHeroic(bot) || !AnubarakEngaged(botAI))
+        return false;
+
+    AnubarakPhase const phase = GetAnubarakPhase(botAI);
+    return phase == AnubarakPhase::Surface || phase == AnubarakPhase::Submerged;
+}
+
+bool AnubarakHealWaits(Player* target, uint32 spellId)
+{
+    if (!target || !target->IsAlive() || target->HasAura(SPELL_MARK))
+        return false;
+
+    float const pct = target->GetHealthPct();
+    if (IsAnubarakTankPlayer(target))
+        return pct >= ANUBARAK_HELD_TANK_PCT && !LastingHeal(spellId);
+
+    if (target->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, target)))
+        return pct >= ANUBARAK_COLD_HEAL_HELD_PCT && !LastingHeal(spellId);
+
+    return pct >= ANUBARAK_HELD_RAID_PCT;
+}
+
 Player* GetAnubarakPenetratingColdHealTarget(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
@@ -653,18 +698,25 @@ Player* GetAnubarakPenetratingColdHealTarget(PlayerbotAI* botAI)
     if (!InToCInstance(bot))
         return nullptr;
 
+    std::vector<ObjectGuid> const& carriers = ColdCarriers(bot);
+    if (carriers.empty())
+        return nullptr;
+
     uint32 const cold = sSpellMgr->GetSpellIdForDifficulty(SPELL_PENETRATING_COLD, bot);
     float const range = botAI->GetRange("heal");
+    std::vector<ObjectGuid> const onTheWay =
+        AnubarakHeroic(bot) ? HealsOnTheWay(bot) : std::vector<ObjectGuid>();
 
     Player* lowest = nullptr;
-    for (ObjectGuid const& guid : ColdCarriers(bot))
+    for (ObjectGuid const& guid : carriers)
     {
         Player* member = ObjectAccessor::GetPlayer(*bot, guid);
         if (!member || !member->IsInWorld() || !member->IsAlive() || member->GetMapId() != bot->GetMapId())
             continue;
 
-        if (!member->HasAura(cold) ||
-            (member->GetHealthPct() >= ANUBARAK_PENETRATING_COLD_HEAL_PCT && !ColdCarrierCover(botAI, member)))
+        bool const hurt = member->GetHealthPct() < AnubarakColdHealPct(member) &&
+                          std::find(onTheWay.begin(), onTheWay.end(), guid) == onTheWay.end();
+        if (!member->HasAura(cold) || (!hurt && !ColdCarrierCover(botAI, member)))
             continue;
 
         if (!bot->IsWithinDistInMap(member, range) || !bot->IsWithinLOSInMap(member))

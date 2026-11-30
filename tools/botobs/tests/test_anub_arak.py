@@ -35,14 +35,14 @@ one again phase 3's race against the swarm and the bot tanks at the engage, a tw
 opening walk, the submerge drag after the push and phase 3's melee ring reach, a twenty-fourth a grip's landing
 against the other side's patch, the spike's walk after a patch, the turn's Hands and circle, a planned teleport, a
 ground area emptying and the paladins' resistance auras, a twenty-fifth each phase 3 wave's DPS split, empty
-focus, tank deaths and each side's burrower deaths and damage, the seventh again with max health each phase 1's
+focus, tank deaths and each side's burrower deaths, damage and paired seconds, the seventh again with max health each phase 1's
 budget and late wave, a twenty-sixth the burrowers' Submerge casts, one stunned, and the main tank's stand-in spans, a twenty-seventh the submerge's
 Mandibles stacks, gathered melee and scarab lives against the gather, a twenty-eighth the Shadow Strike stops
 by kind with an area stun, a Shadowfury logged with no target, each stop's time into its cast and the tanks'
 Holy Wrath on a strike or not with the melee either side, a twenty-ninth the burrowers loose on the raid per
-side and phase up to the first tank death, and the shared fixture shows every
-section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's port is checked against the native
-test's cases that need no Hand.
+side and phase up to the first tank death, a thirtieth the healers' mana before phase 3 by spell, and the shared
+fixture shows every section reads empty on a trace that is not Anub'arak rather than raising. The kite planner's
+port is checked against the native test's cases that need no Hand.
 """
 from __future__ import annotations
 
@@ -7285,9 +7285,19 @@ class PhaseThreeSides(unittest.TestCase):
             ab.show_p3sides(self.trace)
         text = out.getvalue()
         self.assertIn("    wave 2   0:30.000 +12.5 s; ranged strong 8, boss 4\n", text)
-        self.assertIn("      side 0 Bulwark        burrowers +11.5 s; melee 0% ranged 96%; 0.3k/s on it, lived\n", text)
-        self.assertIn("      side 1 Mighty         burrowers +12.5 s; melee 0% ranged 4%; 3.0k/s on it, died +10.0 s\n",
-                      text)
+        self.assertIn("      side 0 Bulwark        burrowers +11.5 s; melee 0% ranged 96%; 0.3k/s on it,"
+                      " 2+ on it 0 s, lived\n", text)
+        self.assertIn("      side 1 Mighty         burrowers +12.5 s; melee 0% ranged 4%; 3.0k/s on it,"
+                      " 2+ on it 0 s, died +10.0 s\n", text)
+
+    def test_the_seconds_two_or_more_are_on_a_side_tank(self):
+        records = p3_waves_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and 32000 <= rec["t"] <= 38000:
+                rec["u"].append([W3_OLD, X + 12.0, Y, Z, 0.0, 100.0, 0.0, W3_SIDE0, 0, 0, 0, 0])
+        with tempfile.TemporaryDirectory() as folder:
+            rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400001.ndjson", records))
+        self.assertEqual({side: read["pair"] for side, read in rows[0]["sides"].items()}, {0: 6500, 1: 0})
 
 
 RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)
@@ -7372,6 +7382,85 @@ class PhaseThreeRace(unittest.TestCase):
                       "  dealt melee 10.0 ranged 0.0 tank 0.0\n", text)
         self.assertIn("  tanks' attack power shouts before phase 3 and in it: Mighty Demoralizing Shout 1 and 1\n",
                       text)
+
+
+HM_TANK, HM_PRIEST, HM_DRUID, HM_MELEE, HM_COLD = range(7461, 7466)
+HM_RENEW, HM_GREATER, HM_REJUVENATION = 48068, 48063, 48441
+
+
+def heal_mana_pull() -> list[dict]:
+    def frame(when):
+        priest = 100.0 if when < 2500 else 98.0 if when < 6500 else 95.0
+        druid = 100.0 if when < 4500 else 98.5 if when < 8500 else 97.0
+        tank = 95.0 if when < 6000 else 80.0
+        return {"t": when, "e": "snap", "hz": [], "u": [
+            [HM_TANK, X, Y, Z, 0.0, tank, 100.0, BOSS, 0, 0, 0, 0],
+            [HM_PRIEST, X, Y - 20.0, Z, 0.0, 100.0, priest, 0, 0, 0, 0, 0],
+            [HM_DRUID, X, Y - 22.0, Z, 0.0, 100.0, druid, 0, 0, 0, 0, 0],
+            [HM_MELEE, X, Y + 3.0, Z, 0.0, 90.0, 0.0, BOSS, 0, 0, 0, 0],
+            [HM_COLD, X, Y + 4.0, Z, 0.0, 65.0, 0.0, BOSS, 0, 0, 0, 0],
+            [BOSS, X, Y + 6.0, Z, 0.0, 90.0, 0.0, HM_TANK, 0, 0, 0, 0]]}
+
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1791500000000, "map": ab.MAP_TOC, "inst": 13, "diff": 3, "boss": "anub-arak",
+         "roster": [{"g": HM_TANK, "n": "Bulwark", "r": "tank", "c": 2, "h": 0},
+                    {"g": HM_PRIEST, "n": "Prayer", "r": "heal", "c": 5, "h": 0},
+                    {"g": HM_DRUID, "n": "Tree", "r": "heal", "c": 11, "h": 0},
+                    {"g": HM_MELEE, "n": "Assasin", "r": "melee", "c": 4, "h": 0},
+                    {"g": HM_COLD, "n": "Shadow", "r": "melee", "c": 4, "h": 0}]},
+        {"t": 0, "e": "pull", "boss": "anub-arak", "src": "engage"},
+        {"t": -500, "e": "unit", "g": BOSS, "en": ab.NPC_ANUBARAK, "n": "Anub'arak", "b": 1},
+        *({"t": 0, "e": "spell", "sp": spell, "n": name}
+          for spell, name in ((HM_RENEW, "Renew"), (HM_GREATER, "Greater Heal"), (HM_REJUVENATION, "Rejuvenation"))),
+        note(0, HM_TANK, "anub.phase", 1),
+        aura(3000, HM_COLD, ab.PENETRATING_COLD[0], False),
+        cast(2200, HM_PRIEST, HM_RENEW, HM_TANK),
+        {**cast(5000, HM_PRIEST, HM_GREATER, HM_COLD), "ct": 1500},
+        cast(4300, HM_DRUID, HM_REJUVENATION, HM_MELEE),
+        cast(8400, HM_DRUID, HM_REJUVENATION, HM_TANK),
+        heal_row(6500, HM_PRIEST, HM_COLD, HM_GREATER, 9000, 3000),
+        veto(7000, HM_DRUID, "anubarak mana hold", "rejuvenation blanket"),
+        veto(7200, HM_DRUID, "another rule", "rejuvenation blanket"),
+        note(12000, HM_TANK, "anub.phase", 3),
+        {"t": 14000, "e": "end", "out": "wipe"},
+    ]
+    records += [frame(when) for when in range(0, 14500, 500)]
+    return records
+
+
+class HealerManaBeforePhaseThree(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.trace = write_trace(cls.folder.name, "649_13_anub-arak_1791500001.ndjson", heal_mana_pull())
+        cls.rows = ab.heal_mana_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_only_the_phases_before_phase_3_read(self):
+        self.assertEqual([(row["label"], row["start"], row["stop"], row["mana"]) for row in self.rows],
+                         [("P1", 0, 12000, (100.0, 96.0))])
+
+    def test_a_drop_goes_to_the_cast_done_inside_it_and_to_a_full_target_by_its_kind(self):
+        self.assertEqual(self.rows[0]["spent"],
+                         {"priest": {"Renew": [2.0, 2.0], "Greater Heal": [3.0, 0.0]},
+                          "druid": {"Rejuvenation": [3.0, 1.5]}})
+
+    def test_the_healing_and_the_vetoes_of_the_hold(self):
+        row = self.rows[0]
+        self.assertEqual((row["healed"], row["over"], {name: dict(rows) for name, rows in row["vetoes"].items()}),
+                         (6000, 3000, {"druid": {"rejuvenation blanket": 1}}))
+
+    def test_the_lines_print(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ab.show_healmana(self.trace)
+        text = out.getvalue()
+        self.assertIn("    P1   0:00.000 12 s, mana 100% > 96%; healed 0.5k/s, overheal 0.2k/s (33%)\n", text)
+        self.assertIn("      druid    15%/min, 8 of it on the full: Rejuvenation 15.0 (7.5); held"
+                      " rejuvenation blanket 5\n", text)
 
 
 class PhaseOneBudget(unittest.TestCase):

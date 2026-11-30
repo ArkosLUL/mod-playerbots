@@ -324,6 +324,23 @@ float AnubarakSwarmHealMultiplier::GetValue(Action* action)
     return AnubarakSwarmHealWasted(target->ToPlayer()) ? 0.0f : 1.0f;
 }
 
+float AnubarakManaHoldMultiplier::GetValue(Action* action)
+{
+    if (!action)
+        return 1.0f;
+
+    RaidSplashCache::Facts& facts = _splash.Of(action);
+    if (!facts.heal || !AnubarakManaHeld(botAI))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    Player* member = target ? target->ToPlayer() : nullptr;
+    if (!member)
+        return 1.0f;
+
+    return AnubarakHealWaits(member, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
+}
+
 RaidBurstWindow ToCAnubarakBurstWindow(PlayerbotAI* botAI)
 {
     return {!AnubarakBurstHeld(botAI), AnubarakLustOpen(botAI)};
