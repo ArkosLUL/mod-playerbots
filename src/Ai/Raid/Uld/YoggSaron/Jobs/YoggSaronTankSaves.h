@@ -23,7 +23,7 @@ void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 bool YoggSaronSavesOwned(PlayerbotAI* botAI);
 bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI);
-bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, uint32 spellId);
+bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, Player* tank, uint32 spellId);
 bool YoggSaronSaveManaShort(PlayerbotAI* botAI);
 bool YoggSaronOverdrawsSave(PlayerbotAI* botAI, uint32 spellId);
 std::vector<std::string> YoggSaronTankButtonNames();

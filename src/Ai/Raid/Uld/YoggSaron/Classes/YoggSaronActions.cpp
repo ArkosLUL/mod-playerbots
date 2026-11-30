@@ -2145,7 +2145,7 @@ bool YoggSaronBeaconDefensiveAction::Execute(Event /*event*/)
 
     uint32 const defensive = NextPhysicalDefensive(botAI, bot, "yogg.dragdef", 0);
 
-    return defensive && !YoggSaronHoldsTankButton(botAI, defensive) && botAI->CastSpell(defensive, bot);
+    return defensive && !YoggSaronHoldsTankButton(botAI, bot, defensive) && botAI->CastSpell(defensive, bot);
 }
 
 bool YoggSaronBeaconExternalAction::Execute(Event /*event*/)

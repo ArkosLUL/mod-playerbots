@@ -198,6 +198,9 @@ of Yogg.
 
 Reader: `--saves` (`save_cover`, `save_reason`, `ready_saves`, tests), not in `SUMMARY`. pb-check green.
 
+Review: a human tank's swap-line call (3+ Guardians under 50%) skips a button the hold keeps for a bot tank
+(`YoggSaronHoldsTankButton` on the human), so a player gets the same rule.
+
 **Next window** (`--saves`). A tank's cover from 13% well over 28% (aim 70%+); long buttons before 13% under 40 in 60
 pulls (was 158) and saves under 40 (was 152), each `tank under 25%` or `after a heal`; `yogg.saveturn` `nobody` only
 once the three saves are spent; wipes with Yogg at 5% or less under 13 of 59, C above all (7). Guards: first tank deaths

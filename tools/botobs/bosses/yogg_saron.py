@@ -582,8 +582,6 @@ SPELL_MISDIRECTION = 34477
 TANK_BUTTONS = {31884: "Avenging Wrath", 498: "Divine Protection", 642: "Divine Shield", 6940: "Hand of Sacrifice",
                 48788: "Lay on Hands", 27154: "Lay on Hands", 33206: "Pain Suppression", 47788: "Guardian Spirit"}
 SPELL_LAY_ON_HANDS = (633, 2800, 10310, 27154, 48788)
-# The phase 3 saves: a tank's long buttons as spell id -> (name, class, cooldown ms, aura), the raid's as
-# spell id -> (name, cooldown ms). Cooldowns are untalented, so a ready one is a floor.
 SAVE_BUTTONS = {61336: ("Survival Instincts", 11, 180000, 61336), 22842: ("Frenzied Regeneration", 11, 180000, 22842),
                 871: ("Shield Wall", 1, 300000, 871), 12975: ("Last Stand", 1, 180000, 12976),
                 498: ("Divine Protection", 2, 180000, 498), 48792: ("Icebound Fortitude", 6, 120000, 48792)}
@@ -7017,8 +7015,6 @@ def show_burn(trace: Trace) -> None:
 
 def save_cover(wanted: list[int], covers: list[tuple[int, int, str]],
                step_ms: int = SAVE_STEP_MS) -> tuple[float, float, float]:
-    """Seconds a tank wanted a save, those one of `covers` (start, end, name) ran, and the longest bare stretch.
-    `wanted` is the steps the pile was heavy at, `step_ms` apart within a stretch."""
     covered = bare = longest = 0
     last = None
     for when in wanted:
@@ -7043,7 +7039,6 @@ def save_reason(hp: float | None, is_tank: bool, healed: bool, dragging: bool) -
 
 
 def ready_saves(presses: list[tuple[int, int]], spells: dict[int, int], when: int) -> list[int]:
-    """The spells of `spells` (id -> cooldown ms) with no press in their cooldown before `when`."""
     return [spell for spell, cooldown in spells.items()
             if not any(own == spell and 0 <= when - at < cooldown for at, own in presses)]
 
@@ -7153,7 +7148,7 @@ def show_saves(trace: Trace) -> None:
             given += [f"{SAVE_EXTERNALS[spell][0]} {trace.name(guid)}" for spell in ready]
         ran = sorted({name for begin, end, name in covers[tank] if begin <= when - 1 < end
                       or when - SAVE_DEATH_LOOK_MS <= end <= when})
-        low = row_before([row for row in rows.get(yogg, [])], when)
+        low = row_before(rows.get(yogg, []), when)
         print(f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s, Yogg {low[6]:.1f}%" if low else
               f"  death {trace.name(tank)} +{(when - start) / 1000:.1f} s", end="")
         print(f": running {', '.join(ran) or 'none'}; own ready"

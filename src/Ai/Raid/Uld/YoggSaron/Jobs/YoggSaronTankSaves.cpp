@@ -176,6 +176,12 @@ Cover CoverOf(Player* tank, uint32 bareSinceMs)
     return cover;
 }
 
+bool ButtonsHeldOn(PlayerbotAI* botAI, Player* tank)
+{
+    return YoggSaronSavesOwned(botAI) &&
+           YoggSaronSaveTurn::ButtonsHeld(PileOf(tank, UnderSaveLine(botAI)), CoverOf(tank, 0));
+}
+
 uint32 SaveSpellId(PlayerbotAI* casterAI, RaidSave const& row)
 {
     return casterAI->GetAiObjectContext()->GetValue<uint32>("spell id", row.name)->Get();
@@ -358,21 +364,14 @@ bool YoggSaronSavesOwned(PlayerbotAI* botAI)
     return YoggSaronInPhase3(botAI) && !YoggThorimKeeperActive(botAI);
 }
 
-bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI)
-{
-    if (!YoggSaronSavesOwned(botAI))
-        return false;
+bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI) { return ButtonsHeldOn(botAI, botAI->GetBot()); }
 
-    Player* bot = botAI->GetBot();
-    return YoggSaronSaveTurn::ButtonsHeld(PileOf(bot, UnderSaveLine(botAI)), CoverOf(bot, 0));
-}
-
-bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, uint32 spellId)
+bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, Player* tank, uint32 spellId)
 {
-    return PlayerbotAI::IsTank(botAI->GetBot()) &&
+    return PlayerbotAI::IsTank(tank) &&
            std::any_of(std::begin(TANK_BUTTONS), std::end(TANK_BUTTONS),
                        [spellId](TankButton const& row) { return row.spellId == spellId; }) &&
-           YoggSaronTankButtonsHeld(botAI);
+           ButtonsHeldOn(botAI, tank);
 }
 
 bool YoggSaronSaveManaShort(PlayerbotAI* botAI)

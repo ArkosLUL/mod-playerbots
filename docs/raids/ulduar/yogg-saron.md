@@ -1934,9 +1934,9 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
     / 64468 application another Guardian cast (`YoggSaronPileHealedOn`, `…_BEACON_PILE_RESET_GUARDIANS`, at
     any health, by the user's choice, since a failed drag takes the pile from the floor to 50-77% in 6 s),
     an external under 50%. A human tank is called on the same pile, and also at 3+ Guardians under 50% (the
-    swap line), since he has no class trigger. A returned mark carries only its own copy, so only a heal
-    reaching the pile counts. A 60% line spent Divine Protection (2 min, beacons 45 s apart) on a mild first
-    beacon and left none for a failed drag.
+    swap line) unless [held](#the-tanks-saves-are-kept-for-the-end), since he has no class trigger. A returned
+    mark carries only its own copy, so only a heal reaching the pile counts. A 60% line spent Divine Protection
+    (2 min, beacons 45 s apart) on a mild first beacon and left none for a failed drag.
   - `ReadyTankDefensive` counts the Avenging Wrath marker (61987, 30 s) as a lock on Divine Protection like
     Forbearance, since the immunity script refuses both (`spell_pal_immunities`). Tanks give no external here,
     and `hand of sacrifice on party` is blocked
@@ -2123,7 +2123,7 @@ one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-hea
 - **Held** (`yogg-saron tank button hold`, `yogg-saron raid save hold`) except on a pile a failed drag healed (the
   tank's own at once, a save under 50%, [above](#shadow-beacon)) and on a tank under 25% with a Guardian in reach,
   where class rules are free and it gets an own button and a save, each unless one of that kind runs
-  (`ACTION_EMERGENCY + 5.5` / `+ 5.25`).
+  (`ACTION_EMERGENCY + 5.5` / `+ 5.25`). A human tank is never called for a button a bot's would hold.
 - **From 13% a tank with 2+ Guardians at 70%+ within 8 yd has one running at a time**: its own, pressed as the last
   one ends, then the raid's, cast 1.5 s ahead, or once an own ready button stays unpressed 2 s. A human tank is
   called for his own. Class rules may press a tank's there while none runs; the saves stay the chain's.

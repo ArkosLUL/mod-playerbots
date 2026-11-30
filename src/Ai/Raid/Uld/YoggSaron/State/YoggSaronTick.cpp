@@ -296,7 +296,7 @@ void YoggSaronCallHumanPile(PlayerbotAI* botAI, Player* human)
     }
 
     uint32 const spellId = ReadyTankDefensiveSpell(human, true, 0, 0);
-    if (!spellId)
+    if (!spellId || YoggSaronHoldsTankButton(botAI, human, spellId))
         return;
 
     uint32 const healed = YoggSaronPileHealedOn(human);

@@ -1000,7 +1000,7 @@ bool YoggSaronBeaconDefensiveTrigger::IsActive()
         return false;
 
     uint32 const defensive = NextPhysicalDefensive(botAI, bot, nullptr, 0);
-    return defensive && !YoggSaronHoldsTankButton(botAI, defensive);
+    return defensive && !YoggSaronHoldsTankButton(botAI, bot, defensive);
 }
 
 bool YoggSaronBeaconExternalTrigger::IsActive()
