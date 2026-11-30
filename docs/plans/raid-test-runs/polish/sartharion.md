@@ -102,7 +102,10 @@ r11) 0 of 25 / 24 / 26.
   Shadron's portal) and (c) (drakes first) come back only if (b) does not kill, after a fair try: not built, not asked.
 - r11's 10n job changes (2026-11-30, yes): one healer in, the lone off-tank's taunts on adds off healers.
 
-**Open questions:** Q11 and Q12, both inside (b), in round 12. Q9 (leave 3 s later for a right wave) is withdrawn.
+- Q11 (a) (2026-11-30, yes): Vesperon's acolyte first when both are fresh. Q12 (a) (2026-11-30, yes): the mage stays out
+  of the realm, built in the window after r12's. Both to build in round 13.
+
+**Open questions:** none on the order and the squad; r12's 10n choices the reviewer listed are being asked. Q9 (leave 3 s later for a right wave) is withdrawn.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A; `.wavehot` the same per healer. The
