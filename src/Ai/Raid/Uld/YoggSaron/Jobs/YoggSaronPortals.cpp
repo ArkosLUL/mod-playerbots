@@ -259,15 +259,21 @@ bool YoggSaronPortalClaimedByOther(Player* bot, YoggSaronEncounterState const& s
     return false;
 }
 
-void YoggSaronBenchLowSanity(Player* bot, YoggSaronEncounterState& state)
+void YoggSaronBenchLowSanity(PlayerbotAI* botAI, YoggSaronEncounterState& state)
 {
+    Player* bot = botAI->GetBot();
+    Creature* brain = YoggSaronNearestCreature(botAI, NPC_BRAIN);
+    bool const lastTrip = brain && brain->GetHealthPct() <= ULDUAR_YOGG_SARON_LAST_TRIP_BRAIN_PCT;
+    uint32 const line =
+        lastTrip ? ULDUAR_YOGG_SARON_LAST_TRIP_MIN_SANITY : ULDUAR_YOGG_SARON_BRAIN_TEAM_MIN_SANITY;
+
     std::unordered_set<ObjectGuid> low;
     if (Group* group = bot->GetGroup())
     {
         for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
         {
             Player* member = ref->GetSource();
-            if (member && member->IsAlive() && YoggSaronSanityOf(member) < ULDUAR_YOGG_SARON_BRAIN_TEAM_MIN_SANITY)
+            if (member && member->IsAlive() && YoggSaronSanityOf(member) < line)
                 low.insert(member->GetGUID());
         }
     }
@@ -386,7 +392,7 @@ void UpdateYoggSaronPortals(YoggSaronEncounterState& state, PlayerbotAI* botAI)
             state.returnPlanWave = assignmentWave;
 
         if (newWave || teamBack)
-            YoggSaronBenchLowSanity(bot, state);
+            YoggSaronBenchLowSanity(botAI, state);
 
         std::unordered_map<ObjectGuid, uint8> const previous = newWave || teamBack
                                                                     ? std::unordered_map<ObjectGuid, uint8>()

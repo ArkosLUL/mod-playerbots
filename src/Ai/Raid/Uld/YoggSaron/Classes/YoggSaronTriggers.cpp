@@ -544,6 +544,9 @@ bool YoggSaronIllusionHealerStationTrigger::IsActive()
     if (!IsYoggSaronFight() || YoggSaronInfluenceTentaclesCleared(botAI))
         return false;
 
+    if (YoggSaronReprisalHealTarget(botAI))
+        return false;
+
     return YoggSaronWalkMakingProgress(botAI, "healer", station);
 }
 
@@ -560,7 +563,7 @@ bool YoggSaronReprisalRegroupTrigger::IsActive()
 bool YoggSaronReprisalHealTrigger::IsActive()
 {
     Player* held = YoggSaronReprisalHealTarget(botAI);
-    return held && YoggSaronReprisalHealSpell(botAI, held);
+    return held && (bot->isMoving() || YoggSaronReprisalHealSpell(botAI, held));
 }
 
 bool YoggSaronBrainSpotTrigger::IsActive()
