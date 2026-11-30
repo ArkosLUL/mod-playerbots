@@ -539,7 +539,8 @@ char const* StarWindow(Player* bot, Unit* boss, AlgalonEncounterState const& sta
             bool const meteors = !StarCollision(plan, finish, focus, keep, false);
             bool const carried =
                 drained && MsUntil(state.focusSinceMs, state.lastBigBangEndMs) < 0 && finish.from < recovery;
-            if (!carried && (!StarCollision(plan, finish, focus, keep) ||
+            bool const leftover = meteors && WaveLeftover(state, *focus);
+            if (!carried && (leftover || !StarCollision(plan, finish, focus, keep) ||
                              (StarCollision(plan, {fast, slow}, focus, keep, meteors) && finish.to <= slow)))
             {
                 star = focus;
