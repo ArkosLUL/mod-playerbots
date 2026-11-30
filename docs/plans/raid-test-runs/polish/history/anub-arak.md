@@ -2546,3 +2546,50 @@ landed ones with holders and idle bots; Spell Lock and Silencing Shot count as k
 most 1 in 5 of them (32 of 61); killed 0.5 a pull (0.71, 0.9); 4 s casts landed or run out under 1% (3%); 4 s stops
 still a median 2.0-2.2 s in, Silencing Shot's too; `interrupter` `walk` rare; `stopfail` a few a pull at most. Burrower
 melee, Submerge stuns (`--subcasts`) and healers' figures not moved by this.
+
+## Round 34 (build 59007f607, window 91, changed)
+
+**Data.** `window91-anub-arak-25h-job5.md` and `-job7.md` (61 pulls, r32's code; r33 not in it), windows 87, 89 and 90
+(181 pulls) as the baseline. Over all 242: `race_rows`, `healer_mana`, `attack_power_shouts`, per phase 3 wave each
+side's burrower deaths and each tank death, each first tank death's last 8 s, tank casts, `loose_side_rows`; windows
+91 and 87-90 the DPS bots' targets and `anub.dps` per side.
+
+**Deaths (61 pulls).** Burrower melee 1,143, his melee 179, Penetrating Cold 168, Leeching Swarm 55, Shadow Strike 39,
+Freezing Slash 23, Impale 22, Mandibles 10, Divine Sacrifice 1.
+
+**Stop rules.** Not polished (A 5, B 1, C 7 kills of 20, 20, 21). Failure 1 stuck under Q9; Q19 keeps the loop and the
+user set this round's change (Q21).
+
+**Verdict on r32 (windows 89-90 > 91): works, kept.** Kills 4 of 108 > 13 of 61: A 1 of 36 > 5 of 20, B 0 of 36 > 1 of
+20, C 3 of 36 > 7 of 21; the first tank dies +100 > +112 s (A 102 > 115, B 68 > 112, C 110 > 109).
+
+- Innervate did most: cat druids' casts a pull 0.83 and 0.92 > 2.75, failed tries 240 and 273 > 5.6 and 6.5, all
+  druids' A 5.1 > 8.1, C 3.2 > 5.6, B 4.2 > 5.1 (no cat). Mana at +120 s A 10 > 18%, C 10 > 18%, B 13 > 14; healers'
+  casts a minute there 40, 39, 37 > 44, 45, 40; the cats deal 6.3 and 7.0 > 9.3 and 8.8k/s in phase 3.
+- Mana cooldowns: first Shadowfiend 3:04-4:04 > 1:50-2:48, Mana Tide 5:20-6:05 > 1:15-1:30; phase 3 casts a bot 0.34-0.57
+  and 0.49-0.68 > 0.53-0.86 and 0.84-0.95. B has only these and the shout: one kill, mana +1 at +120 s.
+- Shout: 0.2 and 0 (A), 0.5 and 0 (B) a minute > 1.6 and 1.8, 2.0 and 1.6. His hits on A's main tank 18.3 > 16.0k in
+  phase 3; B's side 1 burrower hits at 7+ stacks 12.2 > 11.7k (10.5 hoped). C has none and gained most.
+- Missed: mana 34% at +60 s (45 hoped, 33) and 17% at +120 (25, 11); heals on tanks with overheal 32.5k/s at +80-120
+  (38, 31), 27.6 after +120 (24). Strikes landed 0.88 and 0.97 > 0.74, killed 0.64 a pull.
+
+**B against A and C.** In State. Its wipes end like theirs; it never gets past the third wave: the warrior died under
+it in all 5 pulls that reached it with three tanks (A lost one in 3 of 8, C in 5 of 9).
+
+**Found under it, B's own bug.** `GetAnubarakSideTankAoe` picked Cleave every tick while it already waited for the next
+swing (`CastSpell` of an on-next-swing spell always succeeds), at `ACTION_RAID + 2.5` over the whole class rotation:
+196 Cleave casts a contact minute, 17 global cooldowns a minute (A's warrior on him 33), Shield Slam 1.9 (9.9),
+Revenge 1.2 (6.7), 2.0k/s dealt against 3.7k. Independent of Q21, small.
+
+**Change (Anub'arak files only).** Q21 (a): `AnubarakWeakerSide` (`Jobs/AnubarakTanks.cpp`, by `SideTankClassRank`, r5's
+order); `GetAnubarakDpsTarget` gives a ranged bot in heroic `Swarm` the weaker side's focus, else the other's, both ahead
+of a scarab (`anub.dps` `weak`, `strong`); threat caps as before; no weaker side (one dead or marked, two of one class):
+the split. Cleave: a queued one isn't picked again (`anub.saoe` `queued`), `heroic strike` vetoed while one is queued.
+Reader: `--p3sides`. No shared code.
+
+**Next window should show (30 pulls; r33 and r34 in it).** `--p3sides`: ranged `weak` first, over half their seconds to
+side 1's second death; side 1's two dead a median +20-25 and +30-35 s (27-40 and 38-52), side 0's +37 and +45 (32-39 and
+41-56); ranged samples on side 1's 45%+ (31-41). With three tanks alive the second wave kills one in 35% or less (45),
+the third in 50% or less (59); the first dead tank side 1's in under half (35 of 55), **the paladin's share no more than
+20% (9)**; side tank holding 3+ no oftener. B's warrior: 28+ global cooldowns a contact minute (17), Shield Slam 7+,
+3k/s dealt, Cleave under 60 (196). r33's marks (`history`). Mana as here.
