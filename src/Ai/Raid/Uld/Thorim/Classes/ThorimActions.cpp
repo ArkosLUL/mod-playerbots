@@ -651,6 +651,12 @@ bool ThorimSlowDispelAction::Execute(Event /*event*/)
     return walker && CastThorimSlowDispel(botAI, walker, spell);
 }
 
+bool ThorimInnervateAction::Execute(Event /*event*/)
+{
+    Player* healer = ThorimInnervateTarget(botAI, bot);
+    return healer && CastThorimInnervate(botAI, healer);
+}
+
 bool ThorimTankPickupAction::isUseful()
 {
     ThorimTankPickupTrigger thorimTankPickupTrigger(botAI);

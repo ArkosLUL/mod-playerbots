@@ -21,6 +21,7 @@ inline constexpr uint32 ULDUAR_THORIM_STRIKE_HEAL_LEAD_MS = 3000;
 inline constexpr uint32 ULDUAR_THORIM_STRIKE_HEAL_SLACK_MS = 1000;
 inline constexpr uint32 ULDUAR_THORIM_STRIKE_HEAL_FROM_MS = 85000;
 inline constexpr float ULDUAR_THORIM_STRIKE_HEAL_TOP_PCT = 95.0f;
+inline constexpr float ULDUAR_THORIM_INNERVATE_MANA_PCT = 40.0f;
 
 struct ThorimEncounterState;
 
@@ -31,6 +32,9 @@ Player* ThorimStrikeHealTarget(PlayerbotAI* botAI, Player* bot, uint32& untilMs)
 bool CastThorimStrikeHeal(PlayerbotAI* botAI, Player* holder, uint32 untilMs);
 Player* ThorimSlowDispelTarget(PlayerbotAI* botAI, Player* bot, char const*& spell);
 bool CastThorimSlowDispel(PlayerbotAI* botAI, Player* walker, char const* spell);
+bool ThorimInnervateSaved(PlayerbotAI* botAI);
+Player* ThorimInnervateTarget(PlayerbotAI* botAI, Player* bot);
+bool CastThorimInnervate(PlayerbotAI* botAI, Player* healer);
 }
 
 #endif

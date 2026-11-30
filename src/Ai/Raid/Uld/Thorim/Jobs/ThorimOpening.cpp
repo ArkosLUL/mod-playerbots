@@ -218,4 +218,26 @@ bool ThorimOpeningSpot(PlayerbotAI* botAI, Player* bot, Position& out)
     out = spot;
     return true;
 }
+
+bool ThorimLustHeld(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    ThorimEncounterState const* state = group ? ThorimStateOf(bot) : nullptr;
+    uint32 elapsed = 0;
+    if (!state || !state->phase2StartMs.Get() || !ThorimPhase2ElapsedMs(botAI, elapsed) ||
+        elapsed >= ULDUAR_THORIM_OPENING_HOLD_MAX_MS)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (MemberCounts(member, bot->GetInstanceId()) && PlayerbotAI::IsRangedDps(member) &&
+            SquadOf(*state, member) == ThorimSquad::Gauntlet &&
+            member->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD)
+            return true;
+    }
+
+    return false;
+}
 }

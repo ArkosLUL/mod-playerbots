@@ -204,7 +204,8 @@ uneven on purpose: the gauntlet's clock is the lever, not its survivability.
 Two gates hold a burst cooldown off trash. `HoldBurstUntilTankEngagedMultiplier` (strategy `"burst"`,
 `Playerbots.BurstOnBossOnly`) blocks a grouped bot whose current target is not a dungeon or world
 boss. `UlduarBurstWindowMultiplier`, registered in `UldStrategy.cpp`, opens burst and lust only once
-Thorim is on the arena floor, `z <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD`.
+Thorim is on the arena floor, `z <= ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD`; lust waits
+[longer](#the-opening).
 
 **The Ulduar window was blind up the corridor, and its fall-through is open.** It finds the gated boss
 by walking `possible targets no los`, which stops at `Playerbots.SightDistance` (100 yd), while the
@@ -660,6 +661,12 @@ starts in the first ranged bot's tick after he lands, and only while he is in co
 home after a wipe also crosses below the floor line.
 The shelter latch does not run during the wait; it picks the lit orb up on its first call after.
 
+**Heroism waits for the corridor's ranged damage dealers** (`thorim lust hold`, `ThorimLustHeld`: one of them
+alive above the floor line, 25 s at most). They land at p50 +16.8 s, the corridor melee start hitting at +11.6
+s, and he loses 0.11 %/s to +10 s, 0.38 to +20 s and ~0.55-0.6 after; on the tank's 3 s dwell alone it went
+out at p50 +6.2 s (windows 96-97), its +30% scale widening the +12 s chain's hop too. 11 s later it is worth
+an estimated 0.8% of him. Personal cooldowns wait for their own bot's first casts (p50 +9-26 s) anyway.
+
 Effective `Playerbots.SpellDistance` **28.5** and `HealDistance` **38.5** mean `"reach spell"` fires
 past about **36.75 yd** from Thorim, which is why the balcony hold needs a `ReachTargetAction` guard.
 
@@ -980,6 +987,12 @@ it takes. The cone hit 57 shelter walkers in window 73, 36 of them slowed; windo
 held 342 such walkers in 340 lit orbs (23 hit, 14 dead): about 13 dispels a pull, against ~43 before the
 hold.
 
+**A balance druid's Innervate goes to a healer** (`thorim innervate action`): the driest in range under 40%
+mana without an Innervate of its own ready, a real player too; `thorim innervate hold` keeps it off itself
+meanwhile. The class node casts it on itself at 40% (23 of B's 41 pulls in windows 96-97, the rest never),
+though its mana stands at p50 52-74% all phase (p10 39%+), while B's priests are at 2-7% by +160 s and wand.
+It gives ~30% of a pool. Cats keep the class `innervate on healer` (15%).
+
 **Thorim's threat table is empty at the phase change**, because he sits at 100% untouched through
 phase 1, so the pickup taunt hands him straight back
 ([taunts](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)): exactly 3 s after
@@ -1106,7 +1119,9 @@ nothing spent before +126 s it killed 16 of 46 bears, 6 of 18 DKs, 2 of 12 warri
   Stand, Divine Protection, Icebound Fortitude, Vampiric Blood (`thorim late hold cooldown action`),
   trying the next when a cast fails (runes, runic power); `thorim.holdcd` reads the pick, `none` or `idle`.
   A paladin, which outlives the earlier holds, waits for 10 stacks (~+151 s, so the +166 s swap;
-  `ThorimLateHoldOpenStacks`). A bear with Survival Instincts spent opens on Barkskin and Frenzied
+  `ThorimLateHoldOpenStacks`); its Avenging Wrath, back at +180 s, locks Divine Protection for 30 s (window
+  97: 11 of 26 such holds), so from 5 stacks `thorim late hold wrath hold` keeps it until Divine Protection
+  is spent. A bear with Survival Instincts spent opens on Barkskin and Frenzied
   Regeneration, both (`HOLD_FALLBACKS`), no cover to the external, which still goes out: in window 93 its
   second late hold (+146 or +166 s) killed it first in 23 of 43 pulls, 16 of them with an external, its
   Frenzied Regeneration spent by +80 s and Barkskin on the class `almost full health`.
@@ -1116,27 +1131,34 @@ nothing spent before +126 s it killed 16 of 46 bears, 6 of 18 DKs, 2 of 12 warri
   (`thorim late hold external action`). Range is `IsWithinCombatRange`: the far camp spots are 31.3-31.8 yd
   off the tank spot, past Hand of Sacrifice's 30 yd centre to centre, inside the core's 33. It goes
   2 s or more into the hold to a holder with none of the six running, begun in the hold (`holdCovered`) or
-  ready; one ready counts as unready once its 5 s opening passed unused. So 4-7 cooldowns cover the five
+  ready, and no Hand of Sacrifice on it or on its way (`ThorimHandOnHolder`); one ready counts as unready
+  once its 5 s opening passed unused. So 4-7 cooldowns cover the five
   holds from +106 to +186 s instead of two each the first ones: a saving paladin gets none. Under 40% it
   goes at once, covered or not, but Lay on Hands, a heal the size of the paladin's health, only under 20%;
   Forbearance blocks only its self cast (`spell_pal_lay_on_hands`). A human holder takes it too; his own
   cooldown is [called](#known-gaps). Hand of Sacrifice is passed over while another runs or is on its way.
 - **A Hand of Sacrifice on top** (the user's call; `thorim hand of sacrifice action`): a bear, death knight or
   warrior in a late hold with none of its own (`ThorimHoldBare`: the external's test, without the 2 s) takes
-  one a hold from a bot paladin that doesn't heal (`thorim.hand`), as soon as it holds him. It moves 30% of
+  one from a bot paladin that doesn't heal (`thorim.hand`), as soon as it holds him, and a second from
+  another damage dealer once the first is gone. It moves 30% of
   every hit for 12 s or until the caster's maximum health has moved; under Divine Shield that share counts
   but hurts nobody (`Unit::CalcAbsorbResist`), and an immune player is suppressed on his threat list, so the
   shield can't pull him. First a damage dealer, which casts Divine Shield, then the Hand; with none able, a
   waiting tank at 60%+ with the next strike 12 s or more off, on itself: a late one would leave it too low
   for the swap. Not once he is Berserk, on a holder struck under 2 s ago, or with Divine Sacrifice (64205) on
   it, which refuses the Hand; no shield with a strike due within 2 s.
+  - **The second covers the tail.** Window 97's 34 bear holds with Barkskin, Frenzied Regeneration and one Hand
+    killed 16 holders, all 13.6-20.6 s in: every cover went up in the first 3 s, 8-12 s long, the Hand breaking
+    at p50 9 s, and the strike ends the hold. Replayed, a second Hand as the first broke left 7 of 16 dead in B
+    (12) and 0 of 18 in C (5); delaying the only one saved 0-3 in each. The +186 s hold pays for it: a bear
+    there (12 stacks, Barkskin cooling) died in 4 of 4 even with a Hand.
   - **One at a time:** a second caster's replaces the first (`Aura::CanStackWith`), so it waits for a running
     one, and `thorim hand party hold` keeps every paladin's `hand of sacrifice on party` off meanwhile.
   - **Avenging Wrath's 30 s marker (61987) locks Divine Shield**, and damage dealers' second one (+120-140 s)
     covered the +146 s hold: in window 93's 60 bare holds one could shield in 31, but for the marker in 56. So
-    with two tanks up, from 5 stacks, once a tank but a paladin has none ready, one damage dealer with both
-    ready (`thorim.handreserve`: unmarked first) is kept off it (`thorim hand wrath hold`) and off the class
-    Hand until he has cast.
+    with two tanks up, from 5 stacks, once a tank but a paladin has none ready, two damage dealers with both
+    ready (`thorim.handreserve`, `thorim.handreserve2`: unmarked first) are kept off it (`thorim hand wrath
+    hold`) and off the class Hand until they have cast.
   - The row sits at `ACTION_EMERGENCY + 4`: `divine shield low health` heals a shielded paladin under 80% at 89.
   - Replaying the 38 of those 60 holds that killed the holder with the bear's opening above, a damage
     dealer's Hand 2.5 s in left 26 alive where they died, none 15; at 1 s, 29.
@@ -1799,10 +1821,11 @@ spread is corridor-trash time and it is still Iron Honor Guard:
 **92.8 s** held on the slow pull against **48.6-51.4 s** on the rest, with Colossus and Rune Giant time
 identical. Snapshot cadence never moved (p50 227-229 ms), so it is bot behaviour, not load.
 
-**The tanks eat the Lightning Charge cone, and are left out of the button on purpose.** They took
-**7 of 25** cone hits in one pull and cannot dodge: both tank spots are fixed, and the Blizzard row
-already excuses both tank roles for the same reason. Their buttons stay for his melee and Unbalancing
-Strike, which is what actually kills them.
+**The tanks eat the Lightning Charge cone, and are left out of the button on purpose.** They cannot dodge:
+both tank spots are fixed, and the Blizzard row already excuses both tank roles for the same reason. Their
+buttons stay for his melee and Unbalancing Strike. The cone hits the holder in one of seven charges (windows
+96-97, 13-26k from +95 s), two of five under orb 5: in the last 4 s before 19 of 88 first tank deaths in a late
+hold, and without the hold's cone hits 17 of the 88 replay alive at that moment.
 
 **The shelter run is uncapped.** Observed distances to the shelter when the note fired were **52.1 and
 60.6 yd** against a table solved for 25.6, and a bot that does not make it takes the cone while moving.
@@ -1867,11 +1890,12 @@ first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it
 `thorim.swaphold` (a strike swap held for the taker's health), `thorim.holdcd` (a late taker's opening
 pick), `thorim.external` (the healer elected for a late hold's external), `thorim.holdextended` (a late
 hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
-`thorim.handreserve` (the one kept off Avenging Wrath for it), `raid.guardiantaunt` (a guardian's taunt
-autocast toggled), `thorim.petunreach` (the mob a pet was recalled off), `thorim.giantunreach` (whom the Rune Giant's
-cannot-reach flag names), `thorim.smashbreak` (a corridor cast broken for a Runic Smash dodge),
-`thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a
-trace without one, so the per-orb sections count a cone that hit nobody:
+`thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
+guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
+`thorim.giantunreach` (whom the Rune Giant's cannot-reach flag names), `thorim.smashbreak` (a corridor cast
+broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the
+lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a trace without one, so the
+per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death, and
   the healers dead before it, phase 1 included.
@@ -1885,11 +1909,11 @@ trace without one, so the per-orb sections count a cone that hit nobody:
   stretches of 3 s or more a tank held him without his health falling (old traces too); the pickup (when a
   tank first held him, his melee on non-tanks before it); the opening (first trade,
   the taker's distance off the tank spot, his farthest from it over the next 8 s, health lost per second
-  over the first 30 s); Thorim's distance off the tank spot and facing off its axis; trades (his move
-  across one, strike to swap, his time on a non-tank); the waiting tank's offset, time on the holder,
-  distance from him, share past 9.0 yd and moves; who stands within 8 yd of each tank; ring spacing,
-  front-arc share, uptime and moves; camp spacing; Blizzard, Lightning Charge and Frost Nova on holder
-  and waiting tank; his health lost per second.
+  over the first 30 s, Heroism against the corridor's last ranged damage dealer coming down); Thorim's
+  distance off the tank spot and facing off its axis; trades (his move across one, strike to swap, his time on
+  a non-tank); the waiting tank's offset, time on the holder, distance from him, share past 9.0 yd and moves;
+  who stands within 8 yd of each tank; ring spacing, front-arc share, uptime and moves; camp spacing;
+  Blizzard, Lightning Charge and Frost Nova on holder and waiting tank; his health lost per second.
 - `--blizzard`: per Sif Blizzard (its bunny's first snapshot to its last plus a zone's 10 s, cut at the
   next bunny), each slot point's covered seconds; ring bots within the 9.8 yd damage reach (seconds,
   stays, longest, ticks, damage); deaths; step moves, those whose point lay under 11 yd off the bunny's
@@ -1988,20 +2012,23 @@ trace without one, so the per-orb sections count a cone that hit nobody:
   health, its first of the six cooldowns from 0.5 s before to 5 s after (`its own saved` for a paladin under
   10), else its Barkskin and Frenzied Regeneration there, the first of the four externals on it in that hold
   (a Hand from a healer only) and its health then (else the `thorim.external` healer elected then), its lowest
-  health, its death in the hold; each holder dead in an earlier hold, and what it and the healers had spent in
-  phase 2; then totals, the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the
-  `thorim.holdextended` notes, and the
-  six, Frenzied Regeneration and Divine Shield by tanks and the four by healers (with the target's role)
-  spent in phase 2 outside the late holds, with two tanks up and with fewer. Old traces read all but the
-  probes.
+  health, its death in the hold (a paladin due to open under its own Avenging Wrath says so); each holder dead
+  in an earlier hold, and what it and the healers had spent in phase 2; then totals (deaths past 12 s apart),
+  the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the `thorim.holdextended`
+  notes, and the six, Frenzied Regeneration and Divine Shield by tanks and the four by healers (with the
+  target's role) spent in phase 2 outside the late holds, with two tanks up and with fewer. Old traces read
+  all but the probes.
 - `--holds`: every phase 2 hold, cut as in `--lateholds`: stacks, length, Thorim's landed swings, the holder's
   intake, absorbs and healing a second, lowest health, its first dip under 40%, its cover and its death.
 - `--hands`: each late hold of a tank but a paladin with none of the six in its opening: the Hand of Sacrifice
   a paladin that doesn't heal put on it (its role and health, the Divine Shield in the 6 s before) or the
-  `thorim.hand` paladin, and whether the holder died; then, to the first tank death, holders dead with one and
-  without, how long it took, casters dead within 13 s, Divine Shields by a damage dealer with no Hand within
-  6 s, these paladins' other Hands from 6 stacks, the first `thorim.handreserve`, the Avenging Wraths damage
-  dealers cast from 5 stacks and the `thorim hand wrath hold` vetoes.
+  `thorim.hand` paladin, a second Hand, and whether the holder died; then, to the first tank death, holders
+  dead with one (past 12 s apart), without and with a second, how long it took, casters dead within 13 s, Divine
+  Shields by a damage dealer with no Hand within 6 s, these paladins' other Hands from 6 stacks, the first of
+  each reserve, the Avenging Wraths damage dealers cast from 5 stacks and the `thorim hand wrath hold` vetoes.
+- `--innervates`: each Innervate in phase 2, the caster, the target, both their mana then and the target's 13 s
+  later; then those on another healer (by a ranged damage dealer), on the caster, and the `thorim innervate
+  hold` vetoes.
 - `--flips`: from +15 s to the first tank death, each change of his victim from one tank to another without
   the taker's taunt (1.5 s before to 0.3 s after): under the Divine Shield of the one left or on threat, how
   long since the taker was struck, how long it held; then totals and the tanks' Divine Shields (on him).

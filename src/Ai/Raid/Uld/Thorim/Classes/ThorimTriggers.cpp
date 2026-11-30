@@ -107,6 +107,8 @@ bool ThorimSlowDispelTrigger::IsActive()
     return ThorimSlowDispelTarget(botAI, bot, spell) != nullptr;
 }
 
+bool ThorimInnervateTrigger::IsActive() { return ThorimInnervateTarget(botAI, bot) != nullptr; }
+
 bool ThorimTankPickupTrigger::IsActive() { return IsThorimTankPickupDue(botAI, bot); }
 
 bool ThorimWaitingTankSwingTrigger::IsActive()

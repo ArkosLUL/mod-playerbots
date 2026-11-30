@@ -15,6 +15,7 @@ class PlayerbotAI;
 namespace UldThorim
 {
 inline constexpr uint32 ULDUAR_THORIM_HAND_SCAN_INTERVAL_MS = 250;
+inline constexpr uint32 ULDUAR_THORIM_HAND_ON_WAY_MS = 5000;
 inline constexpr int32 ULDUAR_THORIM_HAND_SHIELD_MIN_MS = 6000;
 inline constexpr int32 ULDUAR_THORIM_HAND_SHIELD_STRIKE_LEAD_MS = 2000;
 inline constexpr int32 ULDUAR_THORIM_HAND_TANK_STRIKE_LEAD_MS = 12000;
