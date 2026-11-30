@@ -35,6 +35,7 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronTankSaves.h"
 #include "UldHardMode.h"
 #include "UldScripts.h"
 #include "UldTriggers.h"
@@ -396,6 +397,22 @@ float YoggSaronCrusherAreaHoldMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return YoggSaronInSwingingCrusherReach(botAI, ULDUAR_YOGG_SARON_CRUSHER_AREA_HOLD_SLACK) ? 0.0f : 1.0f;
+}
+
+float YoggSaronSaveManaHoldMultiplier::GetValue(Action* action)
+{
+    if (!action || !YoggSaronSaveManaShort(botAI))
+        return 1.0f;
+
+    auto const classify = [action]
+    {
+        Facts facts;
+        facts.cast = dynamic_cast<CastSpellAction*>(action);
+        return facts;
+    };
+
+    Facts& facts = _facts.Get(action, classify);
+    return facts.cast && YoggSaronOverdrawsSave(botAI, facts.spellId.Get(botAI, facts.cast)) ? 0.0f : 1.0f;
 }
 
 float YoggSaronPhase1WalkGuardMultiplier::GetValue(Action* action)

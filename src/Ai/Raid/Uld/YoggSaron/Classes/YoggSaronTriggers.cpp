@@ -21,6 +21,7 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronTankSaves.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
@@ -995,7 +996,11 @@ bool YoggSaronBeaconDefensiveTrigger::IsActive()
         return YoggSaronPileHealedOn(bot) >= ULDUAR_YOGG_SARON_BEACON_PILE_RESET_GUARDIANS &&
                NextPhysicalDefensive(botAI, bot, nullptr, 0) != 0;
 
-    return YoggSaronHealedGuardianOn(botAI, bot) && NextPhysicalDefensive(botAI, bot, nullptr, 0) != 0;
+    if (!YoggSaronHealedGuardianOn(botAI, bot))
+        return false;
+
+    uint32 const defensive = NextPhysicalDefensive(botAI, bot, nullptr, 0);
+    return defensive && !YoggSaronHoldsTankButton(botAI, bot, defensive);
 }
 
 bool YoggSaronBeaconExternalTrigger::IsActive()
@@ -1006,12 +1011,20 @@ bool YoggSaronBeaconExternalTrigger::IsActive()
     if (bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT)
         return false;
 
-    if (YoggSaronPaladinSacrificeHeld(botAI))
+    if (YoggSaronSavesOwned(botAI) || YoggSaronPaladinSacrificeHeld(botAI))
         return false;
 
     Player* victim = YoggSaronBeaconExternalVictim(botAI);
 
     return victim && YoggSaronNovaExternalAction::PickExternal(botAI, victim);
+}
+
+bool YoggSaronTankSaveTrigger::IsActive() { return !YoggSaronTankSaveButtons(botAI).empty(); }
+
+bool YoggSaronRaidSaveTrigger::IsActive()
+{
+    char const* spell = nullptr;
+    return YoggSaronRaidSaveTarget(botAI, spell) != nullptr;
 }
 
 bool YoggSaronTankLayOnHandsTrigger::IsActive()

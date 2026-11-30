@@ -4166,3 +4166,72 @@ Insane, `draggers killed before the heal` no higher.
 yd, 8 others; uld19 10:45, 3.1 s uncut, 7). Stagers late with no gaze (42 of 277, some 20-54 yd off). Drain Life
 full channels with a ready kicker: 14 in job2 uld26, 0-3 elsewhere. Healer mana at +180 s a mean 5-52% per pull
 (job2), no clean split between kills and wipes. Rogue deaths under Feint: 3 (a 50% cut still short).
+
+## Round 55 (2026-11-30, window 90 on build fea718ac9: round 54, 30 valid pulls)
+
+**Data.** Report `window90-yogg-saron-25n-job2.md`, all 30 read with `--phase3`, `--burn`, `--novas`, `--phases`.
+Scratch over windows 88 and 90 (90 traces): first tank deaths (pile weight, hits, cooldowns ready), every mark's
+taunts and the others its heal reached, hunter shots against the pile, roars. Snapshot gaps 250 ms, no server lag.
+
+**Deaths (30 pulls).** Guardian melee 648, Shadow Nova 26, Lunatic Gaze 64164 10 (7 after the first tank death, one on
+a staging hunter), Drain Life 10, Death Ray 6, Deafening Roar 4, Crush 2, Squeeze 2, 64168 2, script kill 2, others 1
+each.
+
+**Verdict on r54: fixed in A, B and C.** Stagers over 5 yd off with a gaze: A 7 of 60, B 5 of 69, C 7 of 54 (132 of
+320 before), 15 of 117 without one; 140 `stage` rows. Guards: one stager killed in a gaze walk (uld16 9:53), draggers
+killed before the heal 23 of 323. Drags still failed (18 of 270 marks before a tank death reached 3+ others, 21 of 555
+in window 88), for the cause below. Kills 9 of 30 (29 of 60 before), no regression call from one build.
+
+**Stop rules.** Not polished (A 4, B 3, C 2 of 10). Not stuck: the drags were picked in r54 (gaze, fixed) and before
+with other causes; this one is new.
+
+**Picked: a hunter shoots its mark into the pile, a bug.** `HunterDrag` (`YoggSaronActions.cpp`) cast Distracting Shot
+as soon as the mark had 5 s left, wherever the hunter stood. A staged hunter stands on its lane spot by then. A hunter
+that takes a mark over (the first dragger's taunt missed, its 3 s ran out, or it died) is at the ranged station, 20 yd
+from the piles, or on the walk to the north or south spot (42-44 yd, 6 s), which passes them. Once the shot lands
+Deterrence stands it there and the mark stops 3-6 yd short of it. Hunter's distance to the nearest unmarked Guardian
+at the shot, windows 88 and 90: under 18 yd 61 shots, 25 heals reached 3+ others; farther 101 shots, 7. Window 90: 11
+of the 18 failed marks (uld4, 7, 9, 14, 15, 19, 23, 24, 25, 26, 30). uld14 (603_43): Ulegai's Dark Command missed
+9:51.31, hunter Ulegaj claimed 9:52.81, shot 9:56.22 from (2006, -16), the mark stood at (1999, -17) to its heal at
+10:01.50, 4 others reached. A first dps taunt that had not taken 1.6 s on is common: 22 of 206 in window 90, 45 of 423
+in window 88 (magic hit, dps at the melee cap), each found only after 1.5 s.
+
+**Fix.** `YoggSaronBeaconHunterStand`: with 5 s or less left the hunter shoots on its lane spot, or 26 yd from every
+unmarked Guardian under 90% (the heal's 20 yd plus the mark's stop), else only when the mark's run out (1 s + 12 yd/s)
+needs all the time left. With no time for its lane it walks to the nearest such point in shot range (collision-checked
+sweep, latched, searched at most every 0.5 s, ties toward its lane), and once the shot holds it stops where it is
+clear, where it used to walk on past the pile. From the station that point is 8-12 yd outward, on floor bots walk in
+every trace (x 2022-2037); 52 of the 61 near shots had the time for it from their claim. A class taunt whose aura is
+not on the mark after 0.3 s counts as `missed` at once (`...BEACON_TAUNT_BOUNCE_MS`), hunters excepted. Yogg-only;
+without Thorim only, 10 and 25 alike; only bots claim marks, so a player changes nothing. Reader: `--phase3` `hunter
+shots by the nearest Guardian under 90%` (`shot_bands`, `test_shot_bands_...`). pb-check green (58 TUs).
+
+**Second fix: the paladin covering Deafening Roar dropped its aura in the cast, a bug.** Pressing Aura Mastery puts it
+on cooldown, so `YoggSaronRoarPaladin` named the next paladin and `YoggSaronRoarAuraHeld` let the presser go: a ret
+put Shadow Resistance or Retribution back 0.5-1.2 s into the 2.3 s cast, 64364 ended and the roar silenced the raid 4
+s (uld1 603_32: press 9:50.81, Concentration off 9:51.28, 25 silenced 9:53.00, its three beacon taunts 3.7-4.0 s
+late). Every holy paladin's press held, its class aura being Concentration. 49 of 280 roars (15 of 96 in window 90, in
+15 pulls; 34 of 184 in window 88), the +30 and +90 s ones most, the second on the second beacon's claims. Now the
+presser holds while its own Aura Mastery runs and nobody else switches once the roar is claimed. 25-man only, as the
+roar.
+
+**Next window.** `hunter shots ... under 18 yd` under 5 per 30 pulls (was 61 in 89), `yogg.beaconshot` mostly `spot`
+and `clear`; marks reaching 3+ others before a tank death under 3% (7% in window 90, 4% in 88); `missed` 0.3-0.5 s
+after a bounced taunt; no `Deafening Roar` line with a press and 12+ silenced (was 15 of 96). Guards: hunters killed
+before the heal no higher than 5 of 62, ranged killed by a healed mark near the station none, no hunter back and forth
+between two spots.
+
+**Question Q15 (to the user): when should the tanks' big cooldowns and the raid's saves be used in phase 3?** Today
+each bot presses them when its class rules see somebody low, mostly in the first minute with 1-3 Guardians on a tank
+(window 90's bears: Frenzied Regeneration at a median +36 s, Survival Instincts +54 s), and the healed-pile rule adds
+one. Over 51 wipes (windows 88 and 90) 16 ended with Yogg at 5% or less, about 25 s short. Where a bear died first
+both of those were still cooling in 14 of 15; where a paladin died first he had not pressed Divine Protection in the
+phase in 4 of 17; Hand of Sacrifice was ready on a living paladin in 42. The last hits come inside 2.5 s, so no
+low-health rule is in time. (a) Hold the bot tanks' long buttons (Survival Instincts, Frenzied Regeneration, Shield
+Wall, Last Stand, Divine Protection, Icebound Fortitude), Hand of Sacrifice, Pain Suppression and Guardian Spirit
+until Yogg is under 13%, except on a pile a failed drag healed or a tank under 25%; from there a tank with 2+
+Guardians at 70%+ on it always has one running, its own first, then the raid's in turn. (b) No hold, only the chain
+under 13% with whatever is ready. (c) Leave it. Recommended: (a), for one window.
+
+**Seen, not picked.** uld3's ranged spent all of phase 3 on two Crushers and a Corruptor. Nothing walks a dragger
+toward a mark out of taunt reach (uld10 9:47, 2.3 s late; 7 marks in 90 pulls).

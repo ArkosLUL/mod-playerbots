@@ -421,6 +421,15 @@ inline constexpr float ULDUAR_YOGG_SARON_VIGILANCE_RANGE = 30.0f;
 
 inline constexpr uint32 ULDUAR_YOGG_SARON_TANK_WRATH_LOCK_MS = 30000;
 
+inline constexpr float ULDUAR_YOGG_SARON_SAVE_LINE_PCT = 13.0f;
+inline constexpr float ULDUAR_YOGG_SARON_SAVE_FULL_PCT = 70.0f;
+inline constexpr float ULDUAR_YOGG_SARON_SAVE_REACH = 8.0f;
+inline constexpr float ULDUAR_YOGG_SARON_SAVE_SACRIFICE_PCT = 60.0f;
+inline constexpr float ULDUAR_YOGG_SARON_SAVE_MANA_CHECK_PCT = 10.0f;
+inline constexpr uint32 ULDUAR_YOGG_SARON_SAVE_SCAN_MS = 250;
+inline constexpr uint32 ULDUAR_YOGG_SARON_SAVE_PASS_AFTER_MS = 2000;
+inline constexpr uint32 ULDUAR_YOGG_SARON_SAVE_PASSED_MS = 3000;
+
 inline constexpr uint32 ULDUAR_YOGG_SARON_KICK_LAST_RESORT_MS = 1500;
 inline constexpr uint32 ULDUAR_YOGG_SARON_KICK_WAIT_MS = 1000;
 inline constexpr uint32 ULDUAR_YOGG_SARON_KICK_NUDGE_MS = 2000;

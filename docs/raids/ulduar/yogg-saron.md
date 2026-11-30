@@ -1917,13 +1917,13 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
 - **Healed Guardians get a cooldown first.** A healed Guardian climbs ~9% a second and hits a non-tank for
   25-36k a few seconds after the heal. One still marked or carrying 64486 / 64468 at 40% or more
   (`…_BEACON_DANGER_HEALTH_PCT`, ~17k a hit) on a dragger or a non-tank: the victim presses
-  `NextPhysicalDefensive` (`ACTION_EMERGENCY + 6`, `yogg.dragdef`); a healer or paladin gives Pain
-  Suppression, Guardian Spirit or Hand of Sacrifice to one without a button of its own, draggers first,
-  humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`), never a paladin
-  dragging, returning or under a healed Guardian itself, and such a paladin skips its class `hand of
-  sacrifice on party` too (`yogg-saron dragger sacrifice hold`): two dragging paladins gave each other Hand
-  of Sacrifice and died together, both marks back to the pile, and 2 of 3 dragging or returning class
-  casters died (window 66). Divine Shield and Ice
+  `NextPhysicalDefensive` (`ACTION_EMERGENCY + 6`, `yogg.dragdef`), a dragging tank nothing
+  [held for the end](#the-tanks-saves-are-kept-for-the-end). With Thorim, where that hold is off, a healer or
+  paladin gives Pain Suppression, Guardian Spirit or Hand of Sacrifice to one without a button of its own,
+  draggers first, humans included, one per victim per 8 s (`ACTION_EMERGENCY + 5`, `yogg.dragext`). A paladin
+  dragging, returning or under a healed Guardian itself gives none (`yogg-saron dragger sacrifice hold`): two
+  dragging paladins gave each other Hand of Sacrifice and died together, both marks back to the pile, and 2 of 3
+  dragging or returning class casters died (window 66). Divine Shield and Ice
   Block are blocked on such a victim (`yogg-saron beacon immunity hold`): an immune victim sheds aggro onto
   somebody else at full power
   ([RML](../../engine/raid-mechanics-lessons.md#crowd-control-and-threat-on-adds)). After the release the
@@ -1933,14 +1933,13 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   - **A tank holding the pile is covered too**: its own button the moment 2+ Guardians on it carry a 64486
     / 64468 application another Guardian cast (`YoggSaronPileHealedOn`, `…_BEACON_PILE_RESET_GUARDIANS`, at
     any health, by the user's choice, since a failed drag takes the pile from the floor to 50-77% in 6 s),
-    an external under 50% (`…_BEACON_TANK_EXTERNAL_PCT`), draggers still
-    first. A human tank is called on the same pile, and also at 3+ Guardians under 50% (the swap line),
-    since he has no class trigger. A returned mark carries only its own copy, so only a heal reaching the
-    pile counts. A 60% line spent Divine Protection (2 min, beacons 45 s apart) on a mild first beacon and
-    left none for a failed drag.
-  - The external skips a bot whose own button `ReadyTankDefensive` names, which counts the Avenging Wrath
-    marker (61987, 30 s) as a lock on Divine Protection like Forbearance, since the immunity script refuses
-    both (`spell_pal_immunities`). Tanks give no external here, and `hand of sacrifice on party` is blocked
+    an external under 50%. A human tank is called on the same pile, and also at 3+ Guardians under 50% (the
+    swap line) unless [held](#the-tanks-saves-are-kept-for-the-end), since he has no class trigger. A returned
+    mark carries only its own copy, so only a heal reaching the pile counts. A 60% line spent Divine Protection
+    (2 min, beacons 45 s apart) on a mild first beacon and left none for a failed drag.
+  - `ReadyTankDefensive` counts the Avenging Wrath marker (61987, 30 s) as a lock on Divine Protection like
+    Forbearance, since the immunity script refuses both (`spell_pal_immunities`). Tanks give no external here,
+    and `hand of sacrifice on party` is blocked
     for tanks in phase 3 (`yogg-saron tank sacrifice hold`): it moved 30% of a dps's damage onto a tank
     under the pile.
 - **Hunters drag**, the Stars method, on their claim's lane: spots north (1986.0,
@@ -2111,6 +2110,32 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   Guardians to 10-16 within 10 s, and 5 of the 11 lost their first tank within 25 s of a drop. In one pull
   both tanks, holding nothing meanwhile, walked off (a drag stage, a Sanity Well) and a fresh Guardian
   killed a healer untaunted.
+
+### The tanks' saves are kept for the end
+
+**By the user's choice, without Thorim the bot tanks' long buttons and the raid's saves wait until Yogg is under
+13%** (`YoggSaronTankSaves`; `YoggSaronSaveTurn`, native test). Buttons: Survival Instincts, Frenzied
+Regeneration, Shield Wall, Last Stand, Divine Protection, Icebound Fortitude; saves: Pain Suppression, Guardian
+Spirit, Hand of Sacrifice. Pressed whenever a class rule saw somebody low, 158 buttons and 152 saves (83 of them on
+draggers and other non-tanks) went before 13% in 59 pulls, and from there a tank with 2+ Guardians at 70%+ on it had
+one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-health rule is in time.
+
+- **Held** (`yogg-saron tank button hold`, `yogg-saron raid save hold`) except on a pile a failed drag healed (the
+  tank's own at once, a save under 50%, [above](#shadow-beacon)) and on a tank under 25% with a Guardian in reach,
+  where class rules are free and it gets an own button and a save, each unless one of that kind runs
+  (`ACTION_EMERGENCY + 5.5` / `+ 5.25`). A human tank is never called for a button a bot's would hold.
+- **From 13% a tank with 2+ Guardians at 70%+ within 8 yd has one running at a time**: its own, pressed as the last
+  one ends, then the raid's, cast 1.5 s ahead, or once an own ready button stays unpressed 2 s. A human tank is
+  called for his own. Class rules may press a tank's there while none runs; the saves stay the chain's.
+- **The tick elects one caster per tank**, a tank under 25% first, then the heavier pile: a bot, no tank, free before
+  mid-cast, then in the saves' order, able to pay, in `IsWithinCombatRange` and sight; a paladin at 60%+, not
+  staged, dragging, returning or under a healed Guardian, as Hand of Sacrifice moves up to its full health (it runs
+  a median 8.9 s of 12; 9 of 74 casters died inside 14 s). Elected 2 s without casting, it is passed over for 3 s.
+- **Under 10% mana a priest or paladin casts nothing that leaves less than its save's cost** (`yogg-saron save mana
+  hold`): 19 of 67 priests were under 10% 180 s into the phase.
+
+`yogg.saveturn` (on the tank: need `line` / `healed` / `low` / `none`, then `own` / `covered` / `nobody` or the save
+and its caster), `yogg.tanksave`, `yogg.raidsave`. `--saves`.
 
 ### The tanks in phase 3
 
@@ -2394,7 +2419,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` / `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `helper` / `done` / `joined` / `staged` / `lifted`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2500,6 +2525,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
 - Yogg crossing 12% is his first phase 3 snapshot under it. `--burn` (in `--summary`) reads his fall in the
   60 s before and after it up to the first tank death, each tank's first death after it (else its last
   before), the ranged bots' targets and the Guardians' share at 90%+ after.
+- `--saves` lists every long tank button and save of phase 3 with its target's health, the Guardians at 70%+ on it
+  and why (`dragger`: a beacon claim on the target in the 23 s before; `after a heal`: within 20 s of a beacon heal,
+  failed drag or not), each tank's cover from 13% over the steps with 2+ Guardians at 70%+ on it at any distance,
+  and what was ready at each tank death by untalented cooldowns.
 
 **Three views exist because this fight keeps failing in ways no per-mechanic view sees**: **vetoes** by
 multiplier and action, since a zeroed walk with nothing walking in its place is a bot standing still and

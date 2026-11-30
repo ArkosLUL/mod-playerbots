@@ -35,6 +35,7 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronTankSaves.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPhase3.h"
@@ -2144,7 +2145,7 @@ bool YoggSaronBeaconDefensiveAction::Execute(Event /*event*/)
 
     uint32 const defensive = NextPhysicalDefensive(botAI, bot, "yogg.dragdef", 0);
 
-    return defensive && botAI->CastSpell(defensive, bot);
+    return defensive && !YoggSaronHoldsTankButton(botAI, bot, defensive) && botAI->CastSpell(defensive, bot);
 }
 
 bool YoggSaronBeaconExternalAction::Execute(Event /*event*/)
@@ -2161,6 +2162,18 @@ bool YoggSaronBeaconExternalAction::Execute(Event /*event*/)
         RaidObs::NoteDerived(bot, "yogg.dragext", external);
 
     return botAI->CastSpell(external, victim);
+}
+
+bool YoggSaronTankSaveAction::Execute(Event /*event*/)
+{
+    return CastYoggSaronTankSave(botAI, YoggSaronTankSaveButtons(botAI));
+}
+
+bool YoggSaronRaidSaveAction::Execute(Event /*event*/)
+{
+    char const* spell = nullptr;
+    Player* tank = YoggSaronRaidSaveTarget(botAI, spell);
+    return tank && CastYoggSaronRaidSave(botAI, tank, spell);
 }
 
 bool YoggSaronTankLayOnHandsAction::Execute(Event /*event*/)

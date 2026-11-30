@@ -1910,6 +1910,25 @@ class YoggPhases(unittest.TestCase):
                          {"under 18 yd": (2, 1), "18-26": (1, 1), "26+": (2, 0)})
         self.assertEqual(yogg_saron.shot_bands([]), {"under 18 yd": (0, 0), "18-26": (0, 0), "26+": (0, 0)})
 
+    def test_save_cover_counts_covered_steps_and_the_longest_bare_stretch(self):
+        wanted = list(range(0, 2000, 250)) + list(range(5000, 6000, 250))
+        covers = [(0, 1000, "Shield Wall"), (5500, 9000, "Hand of Sacrifice")]
+        self.assertEqual(yogg_saron.save_cover(wanted, covers, 250), (3.0, 1.5, 1.0))
+        self.assertEqual(yogg_saron.save_cover([], covers, 250), (0.0, 0.0, 0.0))
+
+    def test_save_reason_names_why_a_save_went_out(self):
+        self.assertEqual(yogg_saron.save_reason(80.0, True, False, False), "tank")
+        self.assertEqual(yogg_saron.save_reason(80.0, True, True, False), "tank after a heal")
+        self.assertEqual(yogg_saron.save_reason(24.9, True, True, False), "tank under 25%")
+        self.assertEqual(yogg_saron.save_reason(24.9, False, False, False), "non-tank")
+        self.assertEqual(yogg_saron.save_reason(None, True, False, True), "dragger")
+
+    def test_ready_saves_reads_each_spell_off_its_last_press(self):
+        presses = [(10000, 498), (400000, 6940)]
+        self.assertEqual(yogg_saron.ready_saves(presses, {498: 180000, 6940: 120000}, 450000), [498])
+        self.assertEqual(yogg_saron.ready_saves(presses, {498: 180000, 6940: 120000}, 520000), [498, 6940])
+        self.assertEqual(yogg_saron.ready_saves([], {498: 180000}, 0), [498])
+
     def test_heal_cut_seconds_holds_each_sample_until_the_next(self):
         samples = [(0, "hot 0/3 drain 0/1"), (2000, "hot 1/3 drain 1/2"), (5000, "hot 0/0 drain 0/0")]
         # 1-2 s of the first, 3 s of the second, the last one adds nothing.

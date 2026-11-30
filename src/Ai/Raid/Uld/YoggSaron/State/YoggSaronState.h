@@ -180,6 +180,17 @@ struct YoggSaronEncounterState
     TankSwap tankSwap;
     std::unordered_map<ObjectGuid, std::pair<ObjectGuid, uint32>> tankLohClaims;
 
+    struct TankSave
+    {
+        uint32 bareSinceMs = 0;
+        ObjectGuid caster;
+        uint8 external = 0;
+        uint32 electedMs = 0;
+    };
+    std::unordered_map<ObjectGuid, TankSave> tankSaves;
+    std::unordered_map<ObjectGuid, uint32> savesPassed;
+    uint32 saveScanMs = 0;
+
     uint32 phase3StartMs = 0;
 
     std::vector<YoggSaronBrainLinkPair> brainLinkPairs;

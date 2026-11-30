@@ -63,6 +63,7 @@
 #include "YoggSaronTentacles.h"
 #include "YoggSaronBeacon.h"
 #include "YoggSaronTanks.h"
+#include "YoggSaronTankSaves.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronRoar.h"
 #include "YoggSaronPortals.h"
@@ -281,13 +282,21 @@ void YoggSaronCallHumanNova(Player* sender, Player* human)
                            "a Guardian next to you is about to explode", "yogg.humancall");
 }
 
-void YoggSaronCallHumanPile(Player* sender, Player* human)
+void YoggSaronCallHumanPile(PlayerbotAI* botAI, Player* human)
 {
     if (human->getAttackers().empty() || YoggSaronOnBrainLevel(human))
         return;
 
+    Player* sender = botAI->GetBot();
+    if (uint32 const saveButton = YoggSaronHumanSaveButton(botAI, human))
+    {
+        CallHumanTankDefensive(sender, human, saveButton, 0, "Yogg is low and strong Guardians are on you",
+                               "yogg.humancall");
+        return;
+    }
+
     uint32 const spellId = ReadyTankDefensiveSpell(human, true, 0, 0);
-    if (!spellId)
+    if (!spellId || YoggSaronHoldsTankButton(botAI, human, spellId))
         return;
 
     uint32 const healed = YoggSaronPileHealedOn(human);
@@ -331,7 +340,7 @@ void YoggSaronTickHumanTankCalls(YoggSaronEncounterState& state, PlayerbotAI* bo
         if (phase == 1)
             YoggSaronCallHumanNova(bot, human);
         else
-            YoggSaronCallHumanPile(bot, human);
+            YoggSaronCallHumanPile(botAI, human);
     }
 }
 
@@ -395,6 +404,7 @@ void YoggSaronTick(PlayerbotAI* botAI)
     YoggSaronTickBrainHold(state, botAI);
     YoggSaronTickRoar(state, botAI);
     YoggSaronTickBeacon(state, botAI);
+    YoggSaronTickTankSaves(state, botAI);
     YoggSaronNudgeDrainLifeKicker(state, botAI);
     TickYoggSaronObs(state, botAI);
 

@@ -510,6 +510,24 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronTankSaveTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron tank save trigger";
+
+    YoggSaronTankSaveTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class YoggSaronRaidSaveTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron raid save trigger";
+
+    YoggSaronRaidSaveTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronTankLayOnHandsTrigger : public YoggSaronTrigger
 {
 public:
