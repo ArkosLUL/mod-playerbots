@@ -90,7 +90,7 @@ Last four builds (clean/kills/pulls): A 0/1/26, 1/1/26, 0/0/23, 1/2/10; B
    the order; keeping them to 50% untried).
 5. Side merge (window 78 toc14, toc15). 6. Waves outliving into the next.
 7. Penetrating Cold and the swarm on non-tanks (Cold 2.8 a pull).
-8. Shadow Strike 0.7 a pull (r31 backed out: expect 0.5).
+8. Shadow Strike 0.7 a pull: r31's late stop leaves 11% of 4 s casts unstopped (4% before it); it stays (user).
 9. A side 1 DK marked in the first submerge dies to the spike (window 87 toc16,
    toc18). Watch. 10. Mandibles 27, Impale 24, Freezing Slash 35 in 78. Watch.
 11. Older: r11's DPS pulls off side tanks (r12); Q14's stand within 3.5 yd of a
@@ -112,6 +112,7 @@ Last four builds (clean/kills/pulls): A 0/1/26, 1/1/26, 0/0/23, 1/2/10; B
 - r26: the Cold self save skips a kept long one. Works.
 - r29 (guide): area stuns on a victim's Shadow Strike casters; warriors keep
   Shockwave for it. Works. r30: Holy Wrath back on cooldown. Works.
+- r31: Shadow Strike stopped in its last 2 s (Q20 a); kept by the user, see r32.
 - r32: cat druids' Innervate outranks Cat Form; Innervate, Shadowfiend and Mana
   Tide from 70% mana; warrior tanks shout burrowers and him. Judge next window.
 
@@ -129,7 +130,6 @@ Last four builds (clean/kills/pulls): A 0/1/26, 1/1/26, 0/0/23, 1/2/10; B
 - r21: Shadow Strike as a death source alone. r25: Q16 as the early wave's cause.
   r27: Q17 (a), backed out. r30: r29's Holy Wrath keep.
 - r29 (guides): add tanks by guide class; party layout; ignoring waves once low.
-- r31: Q20 (a), strikes stopped late: backed out r32 on window 89's 78 pulls.
 - r32: melee on him at the Berserk pace as a cause (a second wave kills a tank 67%
   under 5% of it, 72% at 30%+); the paladin judging Light in phase 3 (its
   judgements on burrowers a minute as before); letting phase 3 burrowers submerge
@@ -149,7 +149,8 @@ on him; a new failure needs no stuck waiver. Q12-Q16 (2026-11-29) built r18-r24
 (2026-11-29): five healers stay; Anub'arak stays in the loop under its done rule,
 checked against the web guides (`tools/guides/sources/toc.json` slug `anub-arak`,
 text in `build-toc-wt/_guides/text/`); built r29. Q20 (a) (2026-11-29): built
-r31, backed out r32.
+r31; r32 backed it out and the user had it put back (2026-11-30): **the late stop
+stays, later rounds don't back it out**; fewer unstopped casts under it are open.
 
 **Open questions.** Q21, below.
 
@@ -167,7 +168,8 @@ Leeching Swarm 71, Shadow Strike 55, Freezing Slash 35, Mandibles 27, Impale 24.
 **Stop rules.** Not polished (A 1, B 0, C 3 of 26). Failure 1 stuck under Q9;
 Q19 keeps the loop. Failure 2 is new.
 
-**Verdict on r31 (Q20 a), window 87 > 89: backed out.** 4 s stops moved (a median
+**Verdict on r31 (Q20 a), window 87 > 89: backed out, then put back before any pull
+(the user, 2026-11-30).** 4 s stops moved (a median
 0.13 > 2.08 s in), but the side tanks' burrowers landed as before: hits a
 contact second before phase 3 A 0.373 / 0.357 > 0.366 / 0.367 (paladin / side
 1), B 0.353 / 0.359 > 0.352 / 0.373, C 0.375 / 0.340 > 0.371 / 0.347; burrower
@@ -200,7 +202,7 @@ Shout is the last default action: A's main tank 0.2 a minute in phase 1, 0 in
 phase 3; B's side 1 tank 0.5 and 0. It takes 10.8% off a burrower's hit, 10.5%
 off his. B's side 1 tank dies first in 15 of its 23, its first tank a median 67 s in.
 
-**Change.** r31 backed out (source only; `--strikes` kept). Innervate's node to
+**Change.** r31 backed out (put back after, see the verdict). Innervate's node to
 `ACTION_MEDIUM_HEAL + 8.5`, from caster form only out of a feral form, at 70%
 mana; `anubarak shadowfiend due` and `anubarak mana tide due` at 70% (heroic);
 `anubarak demoralize due` (every difficulty), held while a burrower no tank holds in
@@ -212,7 +214,7 @@ melee, but its own side's, is in the shout's 10 yd (review). Anub'arak files onl
 bot. `--race`: mana 45%+ at +60 s (33), 25%+ at +120 (10), still 60%+ at its
 start (63); heals on tanks with overheal 38k/s+ at +80-120 s (31); shouts 1.5+
 a minute, B's side 1 hits at 7+ stacks 10.5k (11.8k). First tank death past 102
-s. Strikes landed 0.6, killed 0.5 a pull.
+s. Strikes landed and killed as in window 89 (0.88, 0.71 a pull), the late stop kept.
 
 **Q21. In heroic phase 3, should all ranged DPS kill the weaker side tank's
 burrowers first?** Each wave is four burrowers, two on each of the two side tanks.

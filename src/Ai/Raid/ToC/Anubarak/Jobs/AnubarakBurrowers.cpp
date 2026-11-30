@@ -19,6 +19,7 @@
 #include "Player.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
+#include "Spell.h"
 #include "SpellMgr.h"
 #include "Timer.h"
 #include "ToCData.h"
@@ -59,11 +60,19 @@ constexpr AreaStun ANUBARAK_AREA_STUNS[] = {
 
 constexpr float ANUBARAK_AREA_STUN_MARGIN = 0.5f;
 constexpr float ANUBARAK_AREA_STUN_CONE = 90.0f * static_cast<float>(M_PI) / 180.0f;
+constexpr int32 ANUBARAK_STRIKE_STOP_LEAD_MS = 2000;
 
 bool CastsStoppable(Creature* burrower)
 {
     return burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE) ||
            burrower->FindCurrentSpellBySpellId(SPELL_BURROWER_SUBMERGE);
+}
+
+bool CastingPast(Player* member, Creature* caster)
+{
+    Spell* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return cast && cast->getState() == SPELL_STATE_PREPARING &&
+           cast->GetCastTimeRemaining() > AnubarakStrikeStopInMs(caster);
 }
 
 Creature* DutyCaster(Player* bot, uint32 spellId, char const* key, char const* areaKey, char const** areaStun)
@@ -190,7 +199,7 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
 
     auto const assignAreaStun = [&state, &burrowers](Player* member, std::vector<Creature*> const& group)
     {
-        char const* stun = ReadyAreaStun(member, group, burrowers);
+        char const* stun = CastingPast(member, group.front()) ? nullptr : ReadyAreaStun(member, group, burrowers);
         if (!stun)
             return false;
 
@@ -262,7 +271,7 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
         std::vector<Creature*> rest;
         for (Creature* caster : group)
         {
-            if (!picked(victim->GetGUID()) && AnubarakReadyInterrupt(victim, caster))
+            if (!picked(victim->GetGUID()) && !CastingPast(victim, caster) && AnubarakReadyInterrupt(victim, caster))
                 state.strikes.push_back({caster->GetGUID(), victim->GetGUID()});
             else
                 rest.push_back(caster);
@@ -284,7 +293,8 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
         for (Player* member : members)
         {
             if (picked(member->GetGUID()) || holdsJob(member->GetGUID()) ||
-                !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) || !AnubarakReadyInterrupt(member, caster))
+                !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) || CastingPast(member, caster) ||
+                !AnubarakReadyInterrupt(member, caster))
                 continue;
 
             state.strikes.push_back({caster->GetGUID(), member->GetGUID()});
@@ -665,6 +675,15 @@ void RefreshStrikeDuties(Player* bot, AnubarakState* state)
         state->strikeGroup = groupGuid;
         ComputeStrikeDuties(bot, *state);
     }
+}
+
+int32 AnubarakStrikeStopInMs(Creature* burrower)
+{
+    Spell* cast = burrower ? burrower->FindCurrentSpellBySpellId(SPELL_SHADOW_STRIKE) : nullptr;
+    if (!cast || cast->GetCastTime() <= ANUBARAK_STRIKE_STOP_LEAD_MS)
+        return 0;
+
+    return std::max(0, cast->GetCastTimeRemaining() - ANUBARAK_STRIKE_STOP_LEAD_MS);
 }
 
 Creature* GetAnubarakShadowStrikeDuty(Player* bot, char const** areaStun)
