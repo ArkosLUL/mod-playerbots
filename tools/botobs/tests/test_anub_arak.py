@@ -7342,20 +7342,33 @@ class PhaseThreeSides(unittest.TestCase):
         classes = {W3_SIDE0: 2, W3_SIDE1: 1, W3_MAIN: 2}
 
         def side(tanks, held0, held1):
-            return ab.ranged_rule_side(self.trace, classes, tanks, collections.Counter({W3_SIDE0: held0,
-                                                                                        W3_SIDE1: held1}))
+            return ab.ranged_rule_side(classes, tanks, collections.Counter({W3_SIDE0: held0, W3_SIDE1: held1}))
 
         both = [W3_SIDE0, W3_SIDE1]
         self.assertEqual([side(both, 2, 2), side(both, 2, 1), side(both, 1, 2), side(both, 0, 0)], [1, 0, 1, 1])
         self.assertEqual(side([W3_SIDE0, None], 1, 2), 0)
         self.assertIsNone(side([None, W3_SIDE1], 2, 0))
-        self.assertIsNone(ab.ranged_rule_side(self.trace, classes, [W3_SIDE0, W3_MAIN],
+        self.assertIsNone(ab.ranged_rule_side(classes, [W3_SIDE0, W3_MAIN],
                                               collections.Counter({W3_SIDE0: 1, W3_MAIN: 1})))
 
     def test_the_ranged_samples_on_the_rules_side(self):
         row = self.rows[0]
         self.assertEqual(dict(row["rule"]), {True: 4, False: 20})
         self.assertEqual(row["turns"], [(40000, True)])
+
+    def test_the_rule_leaves_out_the_side_tank_on_him_once_the_main_tank_is_dead(self):
+        records = p3_waves_pull()
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] >= 30000:
+                for unit in rec["u"]:
+                    if unit[0] == W3_MAIN:
+                        unit[5] = 0.0
+                    elif unit[0] == BOSS:
+                        unit[7] = W3_SIDE1 if rec["t"] < 40000 else W3_SIDE0
+        with tempfile.TemporaryDirectory() as folder:
+            rows = ab.p3_side_rows(write_trace(folder, "649_11_anub-arak_1791400002.ndjson", records))
+        self.assertEqual(dict(rows[0]["rule"]), {True: 20})
+        self.assertEqual(rows[0]["turns"], [])
 
 
 RC_TANK, RC_WARRIOR, RC_HEAL, RC_PRIEST, RC_MELEE = range(7451, 7456)

@@ -8905,7 +8905,18 @@ def burrowers_on(samples: Samples, burrowers, when: int) -> collections.Counter:
     return out
 
 
-def ranged_rule_side(trace: Trace, classes: dict[int, int], tanks: list[int | None], on) -> int | None:
+def pickup_holder(samples: Samples, holders: list[int | None], main: int | None, boss: int | None,
+                  when: int) -> int | None:
+    """The living side tank `PickupGuid` puts on him once the main tank is dead: the one he targets, else the
+    first. None while the main tank lives."""
+    if main is None or (health(samples, main, when) or 0.0) > 0.0:
+        return None
+    row = samples.row(boss, when) if boss is not None else None
+    target = row[7] if row is not None and len(row) > 7 else 0
+    return target if target in holders else next((tank for tank in holders if tank is not None), None)
+
+
+def ranged_rule_side(classes: dict[int, int], tanks: list[int | None], on) -> int | None:
     """The side heroic phase 3's ranged are to shoot: its tank holds more burrowers, the weaker class's on a tie.
     None on a tie with a side tank missing or both of one class."""
     held = [on[tank] if tank is not None else 0 for tank in tanks]
@@ -8924,13 +8935,15 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
     earlier tank death), None for one alive at the next landing, the living bots' samples per role on those,
     `seen` per role, and over `ms`, to its death or `stop`, the burrower damage on the tank and the milliseconds
     P3_PAIR or more burrowers were on it, `pair`. `rule` counts the ranged bots' samples on a burrower of the
-    `ranged_rule_side` at that snapshot (True) or of the other side (False), `turns` its changes, as
-    `(when, with no burrower death within P3_TURN_DEATH_MS)`."""
+    `ranged_rule_side` at that snapshot (True) or of the other side (False), the `pickup_holder` left out as
+    `UsableSideTank` does, `turns` its changes, as `(when, with no burrower death within P3_TURN_DEATH_MS)`."""
     samples = samples or Samples(trace)
     if not is_heroic(trace):
         return []
     end = pull_end(trace)
     classes = {member["g"]: member.get("c") for member in trace.header.get("roster", [])}
+    main = main_tank(trace, samples)
+    boss = boss_guid(trace)
     owned = per_bot(trace, "anub.bside")
     sides = side_spans(trace)
     bots = dps_bots(trace)
@@ -8983,7 +8996,9 @@ def p3_side_rows(trace: Trace, samples: Samples | None = None) -> list[dict]:
             holders = [as_guid(held_at(spans, when)) or None for spans in sides]
             holders = [tank if tank is not None and (health(samples, tank, when) or 0.0) > 0.0 else None
                        for tank in holders]
-            due = ranged_rule_side(trace, classes, holders, on) if on else None
+            pickup = pickup_holder(samples, holders, main, boss, when)
+            holders = [None if tank == pickup else tank for tank in holders]
+            due = ranged_rule_side(classes, holders, on) if on else None
             if due is not None:
                 if held_side is not None and due != held_side:
                     turns.append((when, not any(at is not None and abs(at - when) <= P3_TURN_DEATH_MS
