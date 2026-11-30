@@ -555,6 +555,60 @@ class EmptyPlatform(unittest.TestCase):
             self.assertIn("end: reset, 3 alive, 2 of them in the realm", text)
 
 
+class DrakePace(unittest.TestCase):
+    SHADRON = 4294968703
+    ACOLYTE = 4294968704
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, x: float, hp: float, target: int = 0) -> list:
+            return [guid, x, 540.0, 58.0, 0.0, hp, 50.0, target]
+
+        records = pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            note(45000, MAGE, sartharion.REALM_KEY, "retreat"),
+            {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron", "mhp": 1000000},
+            {"t": 1, "e": "unit", "g": self.SHADRON, "en": 30451, "n": "Shadron", "mhp": 1000000},
+            {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31218, "n": "Acolyte of Shadron"},
+            {"t": 29000, "e": "snap", "u": [unit(DRAKE, 3260.0, 100.0), unit(ROGUE, 3260.0, 100.0, DRAKE)]},
+            {"t": 30000, "e": "snap", "u": [unit(DRAKE, 3260.0, 98.0), unit(ROGUE, 3265.0, 100.0, DRAKE)]},
+            {"t": 31000, "e": "snap", "u": [unit(DRAKE, 3260.0, 96.0), unit(ROGUE, 3270.0, 100.0, DRAKE)]},
+            {"t": 32000, "e": "snap", "u": [unit(DRAKE, 3260.0, 1.0), unit(ROGUE, 3265.0, 100.0, DRAKE)]},
+            {"t": 40000, "e": "snap", "u": [unit(self.ACOLYTE, 3247.0, 100.0), unit(self.SHADRON, 3230.0, 99.0)]},
+            aura(40500, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(40600, MAGE, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(46000, WARLOCK, sartharion.SPELL_TWILIGHT_SHIFT),
+            aura(41000, TANK, sartharion.SPELL_TORMENT),
+            {"t": 41000, "e": "snap", "u": [unit(self.ACOLYTE, 3247.0, 90.0), unit(self.SHADRON, 3230.0, 98.0)]},
+            {"t": 42000, "e": "dmg", "s": BOSS, "d": TANK, "sp": 56908, "a": 30000, "ab": 3000, "ok": 500, "hp": 99.0},
+            {"t": 48000, "e": "snap", "u": [unit(self.ACOLYTE, 3247.0, 10.0), unit(self.SHADRON, 3230.0, 98.0)]},
+            {"t": 49000, "e": "dmg", "s": BOSS, "d": TANK, "sp": 56908, "a": 20000, "hp": 99.0},
+            aura(50000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(50000, MAGE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            {"t": 52000, "e": "death", "g": WARLOCK, "killer": WARLOCK, "x": 0.0, "y": 0.0, "z": 0.0},
+        ], out="wipe")
+        records[0]["diff"] = 0
+        return records
+
+    def test_the_pace_reads_the_drakes_the_realm_and_the_late_entries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000011.ndjson", self.records())
+            read = sartharion.pace(trace)
+            self.assertEqual({trace.name(guid): drake["dead"] for guid, drake in read["drakes"].items()},
+                             {"Tenebron": 32000, "Shadron": None})
+            self.assertEqual((round(read["lost"]["out"]), read["spent"]["out"]), (990000, 4000))
+            self.assertEqual((round(read["lost"]["in"]), read["spent"]["in"]), (10000, 2000))
+            self.assertEqual(read["reach"], {"all": 2000, "far": 1000})
+            self.assertEqual([(row["entries"], row["already"], row["late"]) for row in sartharion.acolyte_entries(trace)],
+                             [([500, 600, 6000], 0, 1)])
+            self.assertEqual(sartharion.both_aura_breaths(trace), [(42000, 33000, True)])
+            self.assertEqual((sartharion.realm_dead(trace), sartharion.retreats(trace)), (1, 1))
+            text = printed(sartharion, trace)
+            self.assertIn("drakes: Tenebron dead 0:32; Shadron 98% at 1:29, 98% at the end", text)
+            self.assertIn("late entries: Shadron 0:40 1 (+6 s)", text)
+            self.assertIn("died shifted 1, retreats 1; Flame Breaths on him under both auras 1, largest 33k, 1 killed him",
+                          text)
+
+
 class UnprobedPull(unittest.TestCase):
     def test_every_probe_the_reader_reads_shows_as_missing(self):
         with tempfile.TemporaryDirectory() as folder:
