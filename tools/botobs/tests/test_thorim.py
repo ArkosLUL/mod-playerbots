@@ -1672,12 +1672,13 @@ def hand_pull(hand: bool = True, shield: bool = True, probe: bool = True, holder
 class Hands(unittest.TestCase):
     def test_a_shielded_hand(self):
         text = printed(thorim.show_hands, load(hand_pull()))
-        self.assertIn("Bulwark (druid) at 90%, 8 stacks: Hand of Sacrifice from Cleaver (shielded damage dealer) at ", text)
+        self.assertIn("Bulwark (druid) at 90%, 8 stacks: Hand of Sacrifice from Cleaver (shielded damage dealer) at ",
+                      text)
         self.assertIn(" +2.6 s, shielded -1.6 s, the holder at 90%; held 20.0 s, lowest 90%", text)
         self.assertIn("bare holds 1; a Hand 1 (shielded damage dealer 1, unshielded damage dealer 0, waiting tank 0), "
                       "p50 +2.6 s, holder dead 0; none 0, holder dead 0", text)
-        self.assertIn("casters dead within 13 s 1; Divine Shields by a damage dealer 1, with no Hand within 6 s 0; other "
-                      "Hands by these paladins from 6 stacks 0", text)
+        self.assertIn("casters dead within 13 s 1; Divine Shields by a damage dealer 1, with no Hand within 6 s 0; "
+                      "other Hands by these paladins from 6 stacks 0", text)
         self.assertIn("kept off Avenging Wrath first: Cleaver from +14.0 s; Avenging Wraths by a damage dealer from 5 "
                       "stacks 0; `thorim hand wrath hold` veto rows 1", text)
 
@@ -1696,8 +1697,9 @@ class Hands(unittest.TestCase):
         self.assertIn("8 stacks: no Hand; held", printed(thorim.show_hands, load(hand_pull(hand=False, probe=False))))
 
     def test_a_tank_with_its_own_or_a_paladin_is_not_bare(self):
-        records = hand_pull() + [{"t": 20300, "e": "cast", "s": TANK_B, "sp": 61336, "tgt": TANK_B}]
-        self.assertIn("bare holds 0", printed(thorim.show_hands, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+        records = sorted(hand_pull() + [{"t": 20300, "e": "cast", "s": TANK_B, "sp": 61336, "tgt": TANK_B}],
+                         key=lambda rec: rec.get("t", -1))
+        self.assertIn("bare holds 0", printed(thorim.show_hands, load(records)))
         self.assertIn("bare holds 0", printed(thorim.show_hands, load(late_hold_pull())))
 
     def test_without_phase_2(self):

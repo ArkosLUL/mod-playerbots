@@ -3366,8 +3366,8 @@ def show_hands(trace: Trace) -> None:
                      f"holder at {percent(health_at(hold, hand['t']))}")
         else:
             given = "no Hand" + (f" ({elected_names(trace, elected, hold['t'], hold['end'])})" if elected else "")
-        print(f"  +{(hold['t'] - start) / 1000.0:6.1f} {trace.name(hold['tank'])} ({classes.get(hold['tank'], '?')}) at "
-              f"{percent(hold['hp'])}, {hold['stacks']} stacks: {given}; {hold_end_text(hold)}")
+        print(f"  +{(hold['t'] - start) / 1000.0:6.1f} {trace.name(hold['tank'])} ({classes.get(hold['tank'], '?')}) "
+              f"at {percent(hold['hp'])}, {hold['stacks']} stacks: {given}; {hold_end_text(hold)}")
     counted = [hold for hold in bare if first is None or hold["t"] < first]
     handed = [hold for hold in counted if hold["hand"]]
     plain = [hold for hold in counted if not hold["hand"]]
@@ -3381,7 +3381,8 @@ def show_hands(trace: Trace) -> None:
     end = first if first is not None else math.inf
     paladins = {guid for guid, name in classes.items() if name == "paladin" and trace.role(guid) != "heal"}
     dealers = paladins - tanks_of(trace)
-    casts = [rec for rec in trace.of("cast") if rec.get("s") in paladins and not rec.get("tr") and start <= rec["t"] < end]
+    casts = [rec for rec in trace.of("cast")
+             if rec.get("s") in paladins and not rec.get("tr") and start <= rec["t"] < end]
     hands = [rec for rec in casts if rec.get("sp") == HAND_OF_SACRIFICE]
     used = {id(hold["hand"]) for hold in handed}
     deaths = [(death["g"], death["t"]) for death in combat_deaths(trace)]
@@ -3389,8 +3390,9 @@ def show_hands(trace: Trace) -> None:
                                            hold["hand"]["t"] <= t <= hold["hand"]["t"] + HAND_DEAD_MS
                                            for guid, t in deaths))
     shields = [rec for rec in casts if rec.get("sp") == DIVINE_SHIELD and rec.get("s") in dealers]
-    idle = sum(1 for rec in shields if not any(hand["s"] == rec["s"] and rec["t"] <= hand["t"] <= rec["t"] + HAND_SHIELD_MS
-                                               for hand in hands))
+    idle = sum(1 for rec in shields
+               if not any(hand["s"] == rec["s"] and rec["t"] <= hand["t"] <= rec["t"] + HAND_SHIELD_MS
+                          for hand in hands))
     charges = sorted(rec["t"] for rec in trace.of("cast") if rec.get("s") == thorim_guid(trace)
                      and rec.get("sp") == LIGHTNING_CHARGE_BUFF and rec["t"] >= start)
     late, near = (charges[count - 1] if len(charges) >= count else math.inf
@@ -3402,11 +3404,11 @@ def show_hands(trace: Trace) -> None:
                 if note["t"] >= start and str(note.get("txt")).isdigit() and int(note["txt"])]
     kept = (f"{trace.name(int(reserves[0]['txt']))} from +{(reserves[0]['t'] - start) / 1000.0:.1f} s" if reserves
             else "nobody")
-    print(f"  casters dead within {HAND_DEAD_MS // 1000} s {fell}; Divine Shields by a damage dealer {len(shields)}, with "
-          f"no Hand within {HAND_SHIELD_MS // 1000} s {idle}; other Hands by these paladins from {LATE_HOLD_STACKS} "
-          f"stacks {other}")
-    print(f"  kept off Avenging Wrath first: {kept}; Avenging Wraths by a damage dealer from {HAND_RESERVE_STACKS} stacks "
-          f"{wraths}; `{HAND_WRATH_HOLD}` veto rows {vetoes}")
+    print(f"  casters dead within {HAND_DEAD_MS // 1000} s {fell}; Divine Shields by a damage dealer {len(shields)}, "
+          f"with no Hand within {HAND_SHIELD_MS // 1000} s {idle}; other Hands by these paladins from "
+          f"{LATE_HOLD_STACKS} stacks {other}")
+    print(f"  kept off Avenging Wrath first: {kept}; Avenging Wraths by a damage dealer from {HAND_RESERVE_STACKS} "
+          f"stacks {wraths}; `{HAND_WRATH_HOLD}` veto rows {vetoes}")
 
 
 def dead_holds(holds: list[dict]) -> int:
@@ -3996,9 +3998,9 @@ SECTIONS = (
      "cooldowns and externals spent outside them, with two tanks up and with fewer", show_lateholds),
     ("holds", "each tank hold in phase 2: stacks, length, landed swings, intake, absorbs and healing a second, lowest "
      "health, when it first fell low, the cooldown and external on it, and whether it died holding", show_holds),
-    ("hands", "each late hold of a tank but a paladin with no cooldown of its own: the Hand of Sacrifice a paladin that "
-     "does not heal put on it, its Divine Shield before it, whether the holder died, and the Avenging Wraths held for it",
-     show_hands),
+    ("hands", "each late hold of a tank but a paladin with no cooldown of its own: the Hand of Sacrifice a paladin "
+     "that does not heal put on it, its Divine Shield before it, whether the holder died, and the Avenging Wraths held "
+     "for it", show_hands),
     ("flips", "each tank-to-tank change of his victim in phase 2 without the taker's taunt, to the first tank death: "
      "under the holder's Divine Shield or on threat, the taker's Unbalancing Strike, how long it held, and the tanks' "
      "Divine Shields", show_flips),

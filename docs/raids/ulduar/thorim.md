@@ -1867,8 +1867,8 @@ first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it
 `thorim.swaphold` (a strike swap held for the taker's health), `thorim.holdcd` (a late taker's opening
 pick), `thorim.external` (the healer elected for a late hold's external), `thorim.holdextended` (a late
 hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
-`thorim.handreserve` (the one kept off Avenging Wrath for it), `raid.guardiantaunt` (a guardian's taunt autocast toggled),
-`thorim.petunreach` (the mob a pet was recalled off), `thorim.giantunreach` (whom the Rune Giant's
+`thorim.handreserve` (the one kept off Avenging Wrath for it), `raid.guardiantaunt` (a guardian's taunt
+autocast toggled), `thorim.petunreach` (the mob a pet was recalled off), `thorim.giantunreach` (whom the Rune Giant's
 cannot-reach flag names), `thorim.smashbreak` (a corridor cast broken for a Runic Smash dodge),
 `thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a
 trace without one, so the per-orb sections count a cone that hit nobody:
@@ -1987,9 +1987,9 @@ trace without one, so the per-orb sections count a cone that hit nobody:
   strike a living holder stood past without its debuff (20 s on from a landed one, 1 s late): the holder's
   health, its first of the six cooldowns from 0.5 s before to 5 s after (`its own saved` for a paladin under
   10), else its Barkskin and Frenzied Regeneration there, the first of the four externals on it in that hold
-  (a Hand from a healer only) and its health then (else the `thorim.external` healer elected then), its lowest health, its death in the
-  hold; each holder dead in an earlier hold, and what it and the healers had spent in phase 2; then totals,
-  the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the
+  (a Hand from a healer only) and its health then (else the `thorim.external` healer elected then), its lowest
+  health, its death in the hold; each holder dead in an earlier hold, and what it and the healers had spent in
+  phase 2; then totals, the `thorim.holdcd` openings with `none` ready, the missed strikes' holds against the
   `thorim.holdextended` notes, and the
   six, Frenzied Regeneration and Divine Shield by tanks and the four by healers (with the target's role)
   spent in phase 2 outside the late holds, with two tanks up and with fewer. Old traces read all but the
