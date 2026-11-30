@@ -5647,6 +5647,101 @@ def show_healerblast(trace: Trace) -> None:
               + (f" ({row['detail']})" if row["detail"] else ""))
 
 
+def raid_under_line(trace: Trace, when: int) -> list[int]:
+    roster = roster_guids(trace)
+    pair, _ = swap_pair(trace)
+    phased = all_phases(trace)
+    up = {guid: row for guid, row in samples_of(trace).frame(when).items()
+          if guid in roster and guid not in pair and alive(row) and not phased_at(phased, guid, when)}
+    return [guid for _, guid, _ in below_safe(trace, up)]
+
+
+def topoff_rows(trace: Trace) -> list[dict]:
+    p1 = phase_one_span(trace)
+    if p1 is None:
+        return []
+    windows = healer_first_windows(trace)
+    out = []
+    for star in star_rows(trace):
+        when = star["t"]
+        if star["how"] != "explosion" or star["bang"] or not p1[0] <= when < p1[1]:
+            continue
+        lead = healer_first_lead(windows, when)
+        out.append({"t": when, "kind": blast_kind(star), "lead": lead, "dead": star["killed"],
+                    "open": None if lead is None else len(raid_under_line(trace, when - lead)),
+                    "hit": len(raid_under_line(trace, when - 1))})
+    return out
+
+
+def topoff_healing(trace: Trace) -> dict[str, dict]:
+    p1 = phase_one_span(trace)
+    healers = set(roster_healers(trace))
+    spans = tank_healer_spans(trace)
+    windows = healer_first_windows(trace)
+    samples = samples_of(trace)
+    roster = roster_guids(trace)
+    pair, _ = swap_pair(trace)
+    out = {side: {"ms": 0, "on": collections.Counter()} for side in ("inside", "outside")}
+    if p1 is None:
+        return out
+    out["inside"]["ms"] = sum(max(0, min(stop, p1[1]) - max(start, p1[0])) for start, stop in windows)
+    out["outside"]["ms"] = p1[1] - p1[0] - out["inside"]["ms"]
+    for rec in trace.of("heal"):
+        when, source, target = rec["t"], rec.get("s", 0), rec.get("d", 0)
+        if (source not in healers or target not in roster or not p1[0] <= when < p1[1] or effective(rec) <= 0
+                or assigned_at(spans, source, when)):
+            continue
+        row = samples.row(target, when - 1)
+        on = "pair" if target in pair else "under" if row and below_safe(trace, {target: row}) else "over"
+        side = "inside" if any(start <= when < stop for start, stop in windows) else "outside"
+        out[side]["on"][on] += effective(rec)
+    return out
+
+
+def topoff_picks(trace: Trace) -> collections.Counter:
+    windows = healer_first_windows(trace)
+    assigned = tank_healer_spans(trace)
+    picks: collections.Counter = collections.Counter()
+    for guid, spans in holder_spans(trace, "algalon.healerheal", pull_end(trace)).items():
+        for value, start, stop in spans:
+            for low, high in windows:
+                first, last = max(start, low), min(stop, high)
+                if first < last:
+                    picks[value.split(" ")[0]] += last - first - sum(
+                        max(0, min(last, off) - max(first, on)) for on, off in assigned.get(guid, ()))
+    return +picks
+
+
+def show_topoff(trace: Trace) -> None:
+    print("RAID TOP-OFF BEFORE STAR EXPLOSIONS")
+    if boss_guid(trace) is None:
+        print("  Algalon was never sampled")
+        return
+    show_absent(trace, "algalon.healerfirst", "algalon.healerheal")
+    rows = topoff_rows(trace)
+    led = [row for row in rows if row["lead"] is not None]
+    print(f"  phase 1 explosions outside a cast: {len(rows)}, {len(led)} with the healer-first window open; per star,"
+          " the raid outside the pair under the line at the window's open and at the hit")
+    kinds = collections.Counter(row["kind"] for row in rows)
+    for kind, count in kinds.most_common():
+        of = [row for row in rows if row["kind"] == kind]
+        opened = [row["open"] for row in of if row["open"] is not None]
+        leads = [row["lead"] for row in of if row["lead"] is not None]
+        print(f"    {kind}: {count}, under "
+              + (f"{statistics.fmean(opened):.1f} -> " if opened else "- -> ")
+              + f"{statistics.fmean(row['hit'] for row in of):.1f}, {sum(row['dead'] for row in of)} dead"
+              + (f", window {statistics.median(leads) / 1000:.1f} s" if leads else ""))
+    for side, healing in topoff_healing(trace).items():
+        if healing["ms"]:
+            print(f"  raid healers' effective healing {side} the windows ({healing['ms'] / 1000:.1f} s): "
+                  + ", ".join(f"{label} {healing['on'][key] / healing['ms']:.1f}k/s" for key, label in (
+                      ("under", "under the line"), ("over", "over it"), ("pair", "on the pair"))))
+    picks = topoff_picks(trace)
+    if picks:
+        print("  raid healers' picks inside the windows: "
+              + ", ".join(f"{branch} {ms / 1000:.1f} s" for branch, ms in picks.most_common()))
+
+
 # ---------------------------------------------------------------------------------------- defensives
 
 def aura_spans(trace: Trace, spells) -> dict[int, list[tuple[int, int, int, int]]]:
@@ -7106,6 +7201,9 @@ SECTIONS = (
                     " healers' healing on healers inside and outside them, the healers explosions killed, the first"
                     " healer death and its cause",
      show_healerblast),
+    ("topoff", "phase 1 star explosions outside a cast by what sent the star off: the raid outside the pair under"
+               " the line when the healer-first window opened and at the hit, deaths; what the raid healers healed"
+               " inside and outside the windows and their picks", show_topoff),
     ("defensives", "damage cutters and Lay on Hands on the swap tanks, every swap tank death, cover at every star"
                    " explosion and the bots under its line, every personal press and cover against its star's death,"
                    " personal buttons at each explosion death", show_defensives),

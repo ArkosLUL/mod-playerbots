@@ -2805,3 +2805,62 @@ releases (the team's leftover time comes off the bulk).
 
 **Not picked.** A second leftover (8 of 66) still lands after the meteor beside the pair kill; Barrage, swap tank
 melee bursts, Berserk and the stuck star families (State).
+
+## Round 42 (2026-11-30, window 88: build d4ef8aa94 (r41); judges Q14 (b))
+
+**Data.** `window88-algalon.md` (30 of 30 valid, one pull per pool). On all 30: `--pairhole`, `--segments`,
+`--phases`, `--deaths`, `--stars`, `--constellations`, `postmortem.py`; a scratch pass counting the raid under the
+explosion line each second from wave 3's rise to the leftover's death.
+
+**Deaths.** 353; 225 after Berserk in 13 pulls (7 wipes). Before Berserk: star explosions 54, Barrage 28, on tank
+16, loose 12, Smash 5, DoT 4, Dark Matter 4. uld18 broke in Big Bang 2's cast (18) and after it (14). Among
+explosions by star label: under in a cast 19, `chewed` after a hit 13 (uld18 10), `deadline` 10, `leftover` 9,
+`open` 4 kills with nobody under the line, 0 dead.
+
+**Stop rules.** Not polished: kills A 8, B 7, C 7 of 10. Berserk, under-star cast and after-hit explosions and
+drained-raid kills stuck (State). The pick below is r41's own new kill, first picked now.
+
+**Verdict on round 41 (Q14 (b)): held** (w83's 67 pulls before):
+
+| | leftovers dead in BB2's last 14 s | their dead | BB2 pair stars made | no hole in 43 yd | BB2 cast + after dead | kills |
+|---|---|---|---|---|---|---|
+| A | 0 of 9 | 0 | 2 of 5 | 1 of 10 | 14 | 8/10 |
+| B | 1 of 10 | 1 | 2 of 6 | 1 of 10 | 9 | 7/10 |
+| C | 0 of 10 | 0 | 2 of 2 | 0 of 10 | 43 (uld18 32) | 7/10 |
+| w83 | 43 of 70 | 31 | 14 of 39 | 11 of 66 | 207 | 40/67 |
+
+The early leftovers (27 of 29, at cast − 32.6 .. − 38.1) killed 9 by their explosion and 3 more by Barrage within
+5 s (w83's 27 early ones 8): the target moved, the explosion stayed.
+
+**Picked: the leftover's own explosion** (12 dead in 9 pulls, 5 of the 7 Berserk wipes; each a damage dealer
+~8-10 s of the margin). **Root cause: a bug.** `WaveLeftover` stars join the due list (`AlgalonStars.cpp:568` on
+d4ef8aa94) and are held only by `recovery` and `smashrecovery`, never by raid health (`:592-597`): the window
+opens at wave 3's rise, 3.6 s after the cast − 47.6 meteor put 12-19 under the line. The count falls ~1 a second
+as healers work, and the star went off with 1-9 still under (uld22 9, 1 dead; uld27 4, 2 dead: Ulecah at 80%
+(18.4 k) unhealed 16.5 s and Ulecaw at 54% after two Barrages 2.2 s before). Yet the kill has slack: its slow
+finish clears the cast − 26 meteor blackout until ~cast − 40.
+
+**Change** (`AlgalonStars.cpp`, `AlgalonCommon.h`). `LeftoverCanWait`: a leftover with anyone under the line is
+held `raidhp` while its finish band shifted by `ULDUAR_ALGALON_STAR_LEFTOVER_HOLD_MS` (2 s) still collides with
+nothing (`StarCollision`), so it goes when the raid is above the line or at the last slot before the cast − 22
+meteor's blackout (~cast − 30 instead of − 35). Once the team is on it nothing changes. 10 and 25 alike, no player
+branch. Reader: `--pairhole`'s leftover line counts deaths of other causes in the 5 s after (`after` in
+`leftover_rows`, `LEFTOVER_AFTER_MS`; test `PairHole`). Docs: `docs/raids/ulduar/algalon.md` (Pair star, due
+rule). No shared code.
+
+**Next window should show** (`--pairhole`): leftovers waiting `raidhp` a few seconds and dying nearer cast − 30,
+with fewer under the line (now 1-9, median 2) and well under 12 dead (9 + 3) across 30 pulls; leftovers still
+dead before cast − 14 and pair stars and the 43 yd count no worse. Watch the cast − 22 meteor landing 8 s after
+the explosion on bots it left low, and Big Bang 2's `late` releases.
+
+**Q15 (plan change): top the raid up before a paced explosion.** Paced explosions outside a cast with anyone under
+the line killed 27 in this window (`deadline` 10, `leftover` 9, chewed 6, `urgent` and `pair` 2) plus Barrage on
+those they left low; the 4 kills with nobody under killed none. The raid sits under the line much of P1 (uld13's star
+window read `raidhp` 47% of the time): a clothie at 80-93% is under a 21.5 k hit, and healers leave such bots
+alone. Q13 made healers heal healers under the line first from 6 s before a forecast star death outside a Big
+Bang hide (healer explosion deaths 74 → 24). Options: (a) extend Q13 to everyone: in those 6 s the healers not on
+the tanks heal whoever is under the line, healers first, then lowest health, 10 and 25; (b) leave it. Recommended
+(a): it targets exactly the bots each explosion kills, costs no star time, and r42's hold gives it a few more
+seconds on the leftover.
+
+**Not picked.** Barrage (no bug; kite hole supply), swap tank melee bursts, Berserk and the stuck star families.

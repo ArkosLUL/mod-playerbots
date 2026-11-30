@@ -26,6 +26,8 @@ struct AlgalonHealPick
 {
     Player* target = nullptr;
     bool critical = false;
+    bool raid = false;
+    bool splash = false;
 };
 AlgalonHealPick GetAlgalonTankHealPick(PlayerbotAI* botAI);
 AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI);

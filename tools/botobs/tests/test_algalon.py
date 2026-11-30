@@ -1783,6 +1783,38 @@ class HealerBlasts(unittest.TestCase):
             self.assertIn("healers star explosions killed in phase 1: 0, 0 of them", render(trace, "healerblast"))
 
 
+class TopOffs(unittest.TestCase):
+    def test_the_raid_under_the_line_is_counted_at_the_windows_open_and_the_hit_with_what_the_raid_healers_did(self):
+        records = healer_blast_pull() + [
+            note(1000, TH_DPS, "algalon.healerfirst", 0),
+            note(5000, TH_DPS, "algalon.healerfirst", TH_STAR),
+            note(TH_BLAST + 250, TH_DPS, "algalon.healerfirst", 0),
+            note(500, TH_HOLY, "algalon.healerheal", "none"),
+            note(5000, TH_SHAMAN, "algalon.healerheal", f"healer {TH_SHAMAN}"),
+            note(7000, TH_SHAMAN, "algalon.healerheal", f"raid {TH_DPS}"),
+            heal(6000, TH_SHAMAN, TH_SHAMAN, 5000), heal(7000, TH_SHAMAN, TH_DPS, 1000),
+            heal(8000, TH_SHAMAN, TH_TANK, 2000), heal(12000, TH_DISC, TH_DPS, 900),
+        ]
+        for rec in records:
+            if rec.get("e") == "snap" and rec["t"] < 6000:
+                for unit in rec["u"]:
+                    if unit[0] == TH_DPS:
+                        unit[5] = 40.0
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, records)
+            rows = al.topoff_rows(trace)
+            self.assertEqual([(row["kind"], row["lead"], row["open"], row["hit"], row["dead"]) for row in rows],
+                             [("deadline", 5000, 2, 1, 1)])
+            healing = al.topoff_healing(trace)
+            self.assertEqual(healing["inside"], {"ms": 5250, "on": {"under": 5000, "over": 1000, "pair": 2000}})
+            self.assertEqual(dict(al.topoff_picks(trace)), {"raid": 3250, "healer": 2000})
+            text = render(trace, "topoff")
+            self.assertIn("phase 1 explosions outside a cast: 1, 1 with the healer-first window open", text)
+            self.assertIn("    deadline: 1, under 2.0 -> 1.0, 1 dead, window 5.0 s", text)
+            self.assertIn("inside the windows (5.2 s): under the line 1.0k/s, over it 0.2k/s, on the pair 0.4k/s", text)
+            self.assertIn("picks inside the windows: raid 3.2 s, healer 2.0 s", text)
+
+
 DF_TANK, DF_PARTNER, DF_HOLY, DF_RET, DF_DISC, DF_SHADE, DF_MAGE = range(8101, 8108)
 DF_STAR_A, DF_STAR_B, DF_HOLE_A, DF_HOLE_B = (CREATURE | n for n in (301, 302, 321, 322))
 DF_DEATH = 30000

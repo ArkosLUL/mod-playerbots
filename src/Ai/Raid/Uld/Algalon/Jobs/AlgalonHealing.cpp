@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -27,6 +28,7 @@
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "SharedDefines.h"
+#include "Spell.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 
@@ -89,19 +91,29 @@ uint32 CastTimeMs(PlayerbotAI* botAI, char const* spell)
     return info ? info->CalcCastTime(botAI->GetBot()) : 0;
 }
 
+bool HealerFirstOpen(Player* bot, AlgalonEncounterState const& state)
+{
+    return state.phase.Get() == AlgalonPhase::One && !state.healerFirst.Get().IsEmpty() && !IsAlgalonPhased(bot);
+}
+
+uint32 ExplosionLine(Player* member)
+{
+    uint32 const blast =
+        member->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_STAR_EXPLOSION_MAX_25 : ULDUAR_ALGALON_STAR_EXPLOSION_MAX_10;
+    return std::min(blast, member->GetMaxHealth());
+}
+
 Player* HealerUnderLine(Player* bot, AlgalonEncounterState const& state, Group* group)
 {
-    if (state.phase.Get() != AlgalonPhase::One || state.healerFirst.Get().IsEmpty() || IsAlgalonPhased(bot))
+    if (!HealerFirstOpen(bot, state))
         return nullptr;
 
-    uint32 const blast =
-        bot->GetMap()->Is25ManRaid() ? ULDUAR_ALGALON_STAR_EXPLOSION_MAX_25 : ULDUAR_ALGALON_STAR_EXPLOSION_MAX_10;
     Player* lowest = nullptr;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
         Player* member = ref->GetSource();
         if (!CanStayOut(member) || !PlayerbotAI::IsHeal(member) || member->HasSpiritOfRedemptionAura() ||
-            member->GetHealth() >= std::min(blast, member->GetMaxHealth()) || !TankHealReachable(bot, member))
+            member->GetHealth() >= ExplosionLine(member) || !TankHealReachable(bot, member))
             continue;
 
         if (!lowest || member->GetHealth() < lowest->GetHealth())
@@ -109,6 +121,66 @@ Player* HealerUnderLine(Player* bot, AlgalonEncounterState const& state, Group* 
     }
 
     return lowest;
+}
+
+std::map<ObjectGuid, uint32> HealsInFlight(Player* bot, Group* group)
+{
+    std::map<ObjectGuid, uint32> heals;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!InFight(member) || member == bot)
+            continue;
+
+        Spell const* cast = member->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (cast && cast->getState() == SPELL_STATE_PREPARING && cast->GetSpellInfo()->HasEffect(SPELL_EFFECT_HEAL))
+            heals[cast->m_targets.GetUnitTargetGUID()] += ULDUAR_ALGALON_HEAL_IN_FLIGHT;
+    }
+
+    return heals;
+}
+
+AlgalonHealPick RaidUnderLine(Player* bot, AlgalonEncounterState const& state, Group* group)
+{
+    AlgalonHealPick pick;
+    if (!HealerFirstOpen(bot, state))
+        return pick;
+
+    std::map<ObjectGuid, uint32> const inFlight = HealsInFlight(bot, group);
+    std::vector<Player*> low;
+    uint32 lowest = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!CanStayOut(member) || member->HasSpiritOfRedemptionAura())
+            continue;
+
+        auto const heal = inFlight.find(member->GetGUID());
+        uint32 const health = member->GetHealth() + (heal != inFlight.end() ? heal->second : 0);
+        if (health >= ExplosionLine(member))
+            continue;
+
+        low.push_back(member);
+        bool const raid = !PlayerbotAI::IsHeal(member);
+        if (pick.target && (raid != pick.raid ? raid : health >= lowest))
+            continue;
+
+        if (!TankHealReachable(bot, member))
+            continue;
+
+        pick.target = member;
+        pick.raid = raid;
+        lowest = health;
+    }
+
+    if (!pick.target)
+        return pick;
+
+    pick.critical = true;
+    auto const splashed = [&pick](Player* member)
+    { return pick.target->GetExactDist2d(member) <= ULDUAR_ALGALON_HEAL_SPLASH_RADIUS; };
+    pick.splash = pick.raid && std::count_if(low.begin(), low.end(), splashed) >= ULDUAR_ALGALON_HEAL_SPLASH_MIN;
+    return pick;
 }
 }
 
@@ -290,7 +362,8 @@ AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI)
         return pick;
 
     char const* branch = "none";
-    if (Player* healer = HealerUnderLine(bot, *state, group))
+    AlgalonHealPick const low = RaidUnderLine(bot, *state, group);
+    if (low.target)
     {
         Player* tank = nullptr;
         for (ObjectGuid const& guid : state->swapPair)
@@ -301,8 +374,12 @@ AlgalonHealPick GetAlgalonHealerFirstPick(PlayerbotAI* botAI)
                 tank = member;
         }
 
-        pick = {tank ? tank : healer, true};
-        branch = tank ? "tank" : "healer";
+        if (tank)
+            pick = {tank, true};
+        else
+            pick = low;
+
+        branch = tank ? "tank" : low.raid ? "raid" : "healer";
     }
 
     if (RaidObs::Active())
@@ -340,21 +417,29 @@ char const* GetAlgalonHealSpell(PlayerbotAI* botAI, AlgalonHealPick const& pick)
             }
             break;
         case CLASS_PRIEST:
-            if (shieldable)
+            if (pick.splash)
+                spells.push_back("circle of healing");
+            if (shieldable && !pick.raid)
                 spells.push_back("power word: shield");
-            if (pick.critical)
+            if (pick.raid)
+                spells.insert(spells.end(), {"penance", "flash heal", "renew"});
+            else if (pick.critical)
                 spells.insert(spells.end(), {"penance", "flash heal"});
             else
                 spells.insert(spells.end(), {"prayer of mending", "renew", "penance", "greater heal", "flash heal"});
             break;
         case CLASS_DRUID:
-            if (pick.critical)
+            if (pick.splash)
+                spells = {"wild growth", "swiftmend", "nourish", "regrowth"};
+            else if (pick.critical)
                 spells = {"swiftmend", "nourish", "regrowth"};
             else
                 spells = {"lifebloom", "rejuvenation", "nourish", "regrowth"};
             break;
         case CLASS_SHAMAN:
-            if (pick.critical)
+            if (pick.splash)
+                spells = {"riptide", "chain heal", "lesser healing wave", "healing wave"};
+            else if (pick.critical)
                 spells = {"riptide", "lesser healing wave", "healing wave"};
             else
             {

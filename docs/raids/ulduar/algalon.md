@@ -701,6 +701,13 @@ swap tank under 50% first. The paced hold waits for the raid, but
 `deadline` kills and drains can't: a star explosion was the first healer death in 49 of 72 pulls that had one
 (windows 77 and 79).
 
+The other bot healers count 6 k on a target for each heal another member is casting at it (77 of 228 single heals
+cast off the pair in window 88's windows were cut when another filled their target) and, with no healer left under
+the line, heal the lowest raid member under it: Circle of Healing, Wild Growth or (after Riptide) Chain Heal first
+with two or more under within 12 yd, and no Power Word: Shield, which lifts nobody over it. Until then they took the
+lowest percentage, pair included: 43% of their healing in the windows went under the line, and `deadline`, chewed,
+`urgent`, `pair` and `open` kills found 2.9 bots under it on average (21 dead in 92).
+
 ## Cooldowns: the tanks first
 
 Each swing is 8-23 k and Quantum Strike ~10 k on a ~44 k tank, so from 60% one burst kills it in 1.3 s, and
@@ -845,7 +852,7 @@ Pulls file under `algalon-the-observer`, aliased to `algalon` in `BOSS_ALIASES`.
   recruits aren't recorded), `algalon.swappair`, `algalon.tankhealer`.
 - **Derived per bot, each inside the helper that derives it:** `algalon.tankheal`
   (`holder`/`offtank`/`self`/`healer`/`range`/`full`, tank healers only), `algalon.healerheal`
-  (`healer <guid>`/`tank <guid>`/`none`, other bot healers in phase 1), `algalon.hide`
+  (`healer <guid>`/`raid <guid>`/`tank <guid>`/`none`, other bot healers in phase 1), `algalon.hide`
   (`none`/`wait`/`run`/`in`/`exit`/`soak`/`backup`/`hold`/`noshelter`; `hold` is a chased bot waiting
   to go last), `algalon.kite` (`taunt`/`behind`/`side`/`blocked`/`clear`/`line`/`stage`/`wait`/`cross`/`parked`/`kept`/
   `gather`/`nohole`/`stuck`/`none`; older traces `hole`), `algalon.spot`
@@ -964,6 +971,9 @@ with a swap tank out on `noshelter` aside, per cast the hiders that used a gap c
   cast`, `under-star <cause>`, a focus kill's window, else `drained` or `chewed`), the first phase 1 healer
   death's cause. A pull with no phase 1 healer death kills 84-96% of the time, one with any 22-34% (136 pulls,
   windows 77 and 79).
+- `--topoff`: phase 1 star explosions outside a cast by what sent the star off, with the raid outside the pair under
+  the line at the healer-first window's open and at the hit, and the deaths; the raid healers' healing a second
+  under the line, over it and on the pair inside and outside the windows, and their picks inside.
 
 Traces from before these probes fall back to what the records alone say: intro end from his first
 swing, the pair from the roster tanks, meteors from the 33105 markers. Its banner names declared keys
