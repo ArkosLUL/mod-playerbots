@@ -181,6 +181,26 @@ uint32 NextDefensive(PlayerbotAI* botAI, Player* bot, char const* noteKind, bool
     return cast ? picked->spellId : 0;
 }
 
+bool TankDefensiveReady(Player* bot, TankDefensive const& entry, bool physicalOnly, uint32 withinMs, uint32 needMs)
+{
+    if (!entry.tank || entry.playerClass != bot->getClass() || (physicalOnly && entry.magicOnly) ||
+        entry.windowMs < needMs)
+        return false;
+
+    if (entry.spellId == SPELL_DIVINE_PROTECTION)
+    {
+        for (uint32 const lock : {SPELL_FORBEARANCE, SPELL_AVENGING_WRATH_MARKER})
+        {
+            Aura const* aura = bot->GetAura(lock);
+            if (aura && (aura->GetDuration() < 0 || static_cast<uint32>(aura->GetDuration()) > withinMs))
+                return false;
+        }
+    }
+
+    return bot->HasSpell(entry.spellId) && bot->GetSpellCooldownDelay(entry.spellId) <= withinMs &&
+           CanPayDefensive(bot, entry.spellId, withinMs);
+}
+
 // Needs no bot AI, so it answers for a human too.
 TankDefensive const* FindReadyTankDefensive(Player* bot, bool physicalOnly, uint32 withinMs, uint32 needMs)
 {
@@ -188,29 +208,8 @@ TankDefensive const* FindReadyTankDefensive(Player* bot, bool physicalOnly, uint
         return nullptr;
 
     for (TankDefensive const& entry : TANK_DEFENSIVES)
-    {
-        if (!entry.tank || entry.playerClass != bot->getClass() || (physicalOnly && entry.magicOnly) ||
-            entry.windowMs < needMs)
-            continue;
-
-        if (entry.spellId == SPELL_DIVINE_PROTECTION)
-        {
-            bool locked = false;
-            for (uint32 const lock : {SPELL_FORBEARANCE, SPELL_AVENGING_WRATH_MARKER})
-            {
-                Aura const* aura = bot->GetAura(lock);
-                locked = locked ||
-                         (aura && (aura->GetDuration() < 0 || static_cast<uint32>(aura->GetDuration()) > withinMs));
-            }
-
-            if (locked)
-                continue;
-        }
-
-        if (bot->HasSpell(entry.spellId) && bot->GetSpellCooldownDelay(entry.spellId) <= withinMs &&
-            CanPayDefensive(bot, entry.spellId, withinMs))
+        if (TankDefensiveReady(bot, entry, physicalOnly, withinMs, needMs))
             return &entry;
-    }
 
     return nullptr;
 }
@@ -249,6 +248,16 @@ uint32 ReadyTankDefensiveSpell(Player* bot, bool physicalOnly, uint32 withinMs, 
 {
     TankDefensive const* entry = FindReadyTankDefensive(bot, physicalOnly, withinMs, needMs);
     return entry ? entry->spellId : 0;
+}
+
+uint8 ReadyTankDefensiveCount(Player* bot, bool physicalOnly)
+{
+    uint8 ready = 0;
+    for (TankDefensive const& entry : TANK_DEFENSIVES)
+        if (bot && TankDefensiveReady(bot, entry, physicalOnly, 0, 0))
+            ++ready;
+
+    return ready;
 }
 
 bool IsMagicOnlyTankDefensive(uint32 spellId)

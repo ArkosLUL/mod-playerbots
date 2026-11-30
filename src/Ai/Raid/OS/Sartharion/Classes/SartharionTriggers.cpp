@@ -15,6 +15,7 @@
 #include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
+#include "SartharionHealing.h"
 #include "SartharionRealm.h"
 #include "SartharionTargets.h"
 #include "SartharionTsunami.h"
@@ -95,6 +96,8 @@ bool SartharionMainTankCooldownTrigger::IsActive()
 
     return MainTankCooldownWindow(bot) != TankCooldownWindow::Closed && NextTankDefensive(botAI, bot, nullptr) != 0;
 }
+
+bool SartharionBeaconTrigger::IsActive() { return BeaconDueOn(botAI) != nullptr; }
 
 bool SartharionTranquilizeTrigger::IsActive()
 {

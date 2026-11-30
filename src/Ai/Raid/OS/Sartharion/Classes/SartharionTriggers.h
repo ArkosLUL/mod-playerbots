@@ -99,6 +99,15 @@ public:
     bool IsActive() override;
 };
 
+class SartharionBeaconTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "sartharion beacon";
+
+    SartharionBeaconTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class SartharionTranquilizeTrigger : public Trigger
 {
 public:

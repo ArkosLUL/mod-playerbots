@@ -37,7 +37,10 @@ void TickSartharion(PlayerbotAI* botAI)
     if (OnThePlatform(bot))
         UpdateSartharionWindows(state, bot);
     else
+    {
         state.burstWindowOpen = bool(state.burstWindowOpen);
+        state.tormentWaveReached = bool(state.tormentWaveReached);
+    }
     state.mainTankDragged = bool(state.mainTankDragged);
 
     if (!state.portalSquadElected)

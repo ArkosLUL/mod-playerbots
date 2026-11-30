@@ -17,6 +17,7 @@
 #include "Random.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
+#include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionTanks.h"
 #include "SartharionTargets.h"
@@ -428,6 +429,12 @@ bool SartharionMainTankCooldownAction::Execute(Event /*event*/)
 {
     uint32 const spell = NextTankDefensive(botAI, bot, "sartharion.defensive");
     return spell && botAI->CastSpell(spell, bot);
+}
+
+bool SartharionBeaconAction::Execute(Event /*event*/)
+{
+    Player* tank = BeaconDueOn(botAI);
+    return tank && botAI->CastSpell(SPELL_BEACON_OF_LIGHT, tank);
 }
 
 bool SartharionEnterTwilightPortalAction::Execute(Event /*event*/)

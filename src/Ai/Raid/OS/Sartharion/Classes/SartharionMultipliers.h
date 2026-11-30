@@ -38,6 +38,15 @@ public:
     float GetValue(Action* action) override;
 };
 
+class SartharionMainTankForbearanceMultiplier : public Multiplier
+{
+public:
+    SartharionMainTankForbearanceMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion main tank forbearance")
+    {
+    }
+    float GetValue(Action* action) override;
+};
+
 class SartharionThreatBrakeMultiplier : public Multiplier
 {
 public:

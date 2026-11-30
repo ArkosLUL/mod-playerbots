@@ -29,7 +29,7 @@ The same at 10 and 25 but for damage and the remapped ids. A timer is first cast
 | Twilight Revenge | 60639 | each drake death | +25% physical damage and attack speed, stacks | save cooldowns for after the last drake | main tank cooldowns under 25% only |
 | Power of Tenebron / Shadron / Vesperon | 61248 / 58105 / 61251 | engage, until that drake dies | +100% shadow taken / +100% fire taken / −25% health | kill order | kill order |
 | Drake calls | Tenebron, Shadron, Vesperon | 20 s, 60 s, 120 s | land on the platform | off-tank, faced away | [Drakes](#drakes) |
-| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm), main tank cooldown at each wave |
+| Gift of Twilight | 58766, Acolyte of Shadron | 15 s after Shadron lands, again 30 s after the acolyte dies | Sartharion immune to all schools, +50% fire | kill Shadron | [realm squad, burst held](#twilight-realm), main tank cooldown at each wave, never his held one |
 | Twilight Torment | 58835, Acolyte of Vesperon | 30 s after Vesperon lands, same re-arm | map-wide +75% shadow and fire taken, 1712 per damaging hit | kill the acolyte in the portal | realm squad, main tank cooldown at each wave |
 | Twilight Eggs | npc 30882, whelps 30890 (Fade Armor 60708) | 15 s after Tenebron lands, then 60 s; hatch 25 s later | whelps come out in phase 1 | ignore the portal, kill the whelps | eggs skipped, off-tank takes the whelps |
 
@@ -279,6 +279,12 @@ even unassigned or with every spot in a cone. Nothing safe reaches his right hol
 stay split**; he spends a button only on a wave under Gift of Twilight or Twilight Torment
 ([below](#only-the-main-tank-ever-touches-sartharion)).
 
+**The holy paladin keeps Beacon of Light on the main tank** (`sartharion beacon`): it copies every
+heal he lands within 60 yd of its holder, and the raid line is 54 yd from the right hold. The first
+living holy paladin bot by guid holds it, recasting under 15 s left (`BEACON_REFRESH_MS`); the
+generic choice (`PaladinTankToBeaconValue`, the lowest tank inside `HealDistance`, so the off-tank)
+is blocked for him, in the realm too, while the main tank lives. Sacred Shield stays on that choice.
+
 Ranged stay outside `SpellDistance` 28.5 of Sartharion all fight (36.8 yd and 50.5 yd from the two
 raid holds), yet his 18 yd combat reach keeps him inside their spell range from the home hold, so
 **they damage him too** and need the [threat brake](#only-the-main-tank-ever-touches-sartharion).
@@ -385,6 +391,20 @@ the next only once that one runs out. Buttons spent on every split from 0:20 lef
 waves, where his deaths cluster; a wave with neither aura, after the last drake included, gets none.
 The node tops the RAID band, so a hold that keeps returning true can't starve it, and sits under
 every dodge.
+
+**His last button waits for the first Torment wave** (`LastTankDefensiveHeld`): while Vesperon lives
+and no wave has reached him under Torment (`sartharion.tormentwave`), a Gift wave or the 25% window
+gets a button only if another is ready, so a paladin, who has Divine Protection alone, skips the
+Gift. He lived through all 31 first Torment waves that met a button and died in 8 of 23 that met
+none. Nothing else may lock it:
+
+- **No Avenging Wrath, all fight**: its marker 61987 locks Divine Protection for 30 s, and the class
+  burst cast it as the burst window opened, over the Gift wave.
+- **No Lay on Hands on himself while the button is held** (`sartharion main tank forbearance`): its
+  Forbearance locks Divine Protection for 2 min. It goes through `lay on hands on party`, whose
+  target may be himself, so the veto tests the target, and he may still cast it on others.
+- **No Divine Shield, all fight**: Sartharion leaves an immune tank within 4 s, and 7 casts cost 42
+  deaths in the 15 s after.
 
 **`sartharion offtank cooldown`** does the same for the off-tank, with his class nodes held the same
 way: `NextTankDefensive` once he is under 40% (`OFF_TANK_COOLDOWN_PCT`) while a landed drake is on
@@ -597,6 +617,7 @@ it ([README.md](README.md#code-layout)).
 | `sartharion tranquilize` | `sartharion tranquilize enrage` | `ACTION_RAID + 3` |
 | `os opener swing` (raid-wide) | `os opener stop swing` | `ACTION_RAID + 2.5` |
 | `sartharion redirect threat` | `sartharion redirect threat` | `ACTION_RAID + 2` |
+| `sartharion beacon` | `sartharion beacon on main tank` | `ACTION_RAID + 2` |
 | `sartharion main tank hold` / `sartharion raid hold` / `sartharion portal enter` / `sartharion realm exit` | matching action | `ACTION_RAID + 1` |
 | `os opener redirect` (raid-wide) | `os opener redirect` | `ACTION_RAID + 0.5` |
 | `sartharion target` | `sartharion attack target` | `ACTION_RAID` |
@@ -729,17 +750,14 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   creatures are phase 1, so they should not interact, but verify before relying on it.
 - **A right wave leaves the main tank out of every healer's range** for its ~11 s (54 yd), and a
   left wave too when no healer can take his gap (`--wavecover`). His buttons cover only the Gift and
-  Torment waves; any other split, after the last drake included, rides on his health and the 25%
-  button.
+  Torment waves; any other split, after the last drake included, rides on his health, the beacon and
+  the 25% button, and before the first Torment wave his last button skips that one too.
 - **A fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s: the dodge,
   `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east off
   each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
-- **Beacon of Light sits on the off-tank.** `PaladinTankToBeaconValue` takes the lowest tank inside
-  `HealDistance` of the paladin, the main tank is 35-54 yd off, and its 75% swap margin keeps the
-  beacon put. Its 60 yd radius would carry the raid's heals to him across a right wave.
-- **Avenging Wrath locks a paladin main tank's Divine Protection through the Gift wave.** His class
-  burst casts it as the burst window opens (1:13-1:19), and its 30 s marker 61987 blocks Divine
-  Protection, so the ~1:35 Gift window and any 25% window before ~1:47 find no button.
+- **The beacon is idle while its paladin is shifted**: phase 16 hides his heals from its holder. The
+  squad takes the two lowest-guid healers, the holy paladin included, so a raid whose paladin is one
+  of them has no beacon for the Gift and first Torment waves.
 - **`sartharion drake rear` never tests his cones**, only the drake's breath (`sartharion flank`
   does), so a rear spot can sit in Flame Breath: melee back from the realm at ~1:45 took the 1:50 and
   2:00 breaths behind a drake at (3227, 545).
@@ -749,8 +767,10 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 Each pull writes `<LogsDir>/botobs/615_<inst>_sartharion_<epoch>.ndjson`. Reader:
 `tools/botobs/bosses/sartharion.py <trace>` with `--waves`, `--corridor`, `--drag`, `--offtank`,
 `--realm`, `--targets`, `--windows` (the burst latch, each main tank window with the button that
-went up in it or was already running), `--defensives` (button tallies, each main-tank button aura
-with the wave live), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
+went up in it or was already running, or the lock that left none, and the first Torment wave),
+`--defensives` (button tallies, each main-tank button aura with the wave live, what locked his Divine
+Protection), `--beacon` (until the main tank's first death: whose beacon sat on him for how long,
+what it copied onto him, in right waves too, its paladin's time in the realm), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -774,8 +794,9 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
 | `sartharion.realm` | `enter` / `notworth` / `noportal` |
-| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none` |
-| `.dragdone`, `.burstwindow` | the two one-way latches, restated every tick so each trace opens on its value |
+| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `low`, `none`; `gift held` / `low held` while his last button waits |
+| `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
+| `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |
 | `sartharion.portalsquad` | the squad, struck once at the pull |
 | `sartharion.brake` | a damage dealer holding its damage on him near the main tank's threat, `1`/`0` |
 | `os.opener` | each damage dealer's opener hold or release |
