@@ -123,6 +123,17 @@ private:
     RaidActionCache<Facts> _facts;
 };
 
+class YoggSaronRaidSaveHoldMultiplier : public Multiplier
+{
+public:
+    YoggSaronRaidSaveHoldMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "yogg-saron raid save hold") {}
+
+    float GetValue(Action* action) override;
+
+private:
+    RaidActionCache<bool> _saves;
+};
+
 class YoggSaronPhase1WalkGuardMultiplier : public Multiplier
 {
 public:

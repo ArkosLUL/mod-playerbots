@@ -61,6 +61,7 @@
 #include "YoggSaronState.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronPile.h"
+#include "YoggSaronTankSaves.h"
 
 namespace UldYoggSaron
 {
@@ -456,6 +457,23 @@ bool YoggSaronBeaconDragging(Player* bot)
     return false;
 }
 
+bool YoggSaronPullsMark(Player* member)
+{
+    if (IsYoggSaronBot(member))
+        return YoggSaronBeaconDragging(member);
+
+    bool marked = false;
+    bool unmarked = false;
+    for (Unit* attacker : member->getAttackers())
+        if (attacker->IsAlive() && attacker->GetVictim() == member)
+        {
+            marked = marked || attacker->GetEntry() == NPC_MARKED_IMMORTAL_GUARDIAN;
+            unmarked = unmarked || attacker->GetEntry() == NPC_IMMORTAL_GUARDIAN;
+        }
+
+    return marked && !(unmarked && PlayerbotAI::IsTank(member));
+}
+
 Position const* YoggSaronBeaconStageSpot(Player* bot)
 {
     YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
@@ -695,6 +713,7 @@ Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI)
 
     YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     uint32 const now = getMSTime();
+    bool const draggersOnly = YoggSaronSavesOwned(botAI);
 
     Player* best = nullptr;
     bool bestDragger = false;
@@ -702,10 +721,11 @@ Player* YoggSaronBeaconExternalVictim(PlayerbotAI* botAI)
     {
         Player* member = ref->GetSource();
         if (!member || !member->IsAlive() || member->GetMap() != bot->GetMap() ||
-            !YoggSaronHealedGuardianOn(botAI, member))
+            (draggersOnly && !YoggSaronDraggerSaveOpen(member)) || !YoggSaronHealedGuardianOn(botAI, member))
             continue;
 
-        bool const dragger = YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member);
+        bool const dragger =
+            draggersOnly || YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member);
         if (PlayerbotAI::IsTank(member) && !dragger &&
             member->GetHealthPct() >= ULDUAR_YOGG_SARON_BEACON_TANK_EXTERNAL_PCT)
             continue;

@@ -22,12 +22,13 @@ struct YoggSaronEncounterState;
 void YoggSaronTickTankSaves(YoggSaronEncounterState& state, PlayerbotAI* botAI);
 
 bool YoggSaronSavesOwned(PlayerbotAI* botAI);
+bool YoggSaronDraggerSaveOpen(Player* member);
 bool YoggSaronTankButtonsHeld(PlayerbotAI* botAI);
 bool YoggSaronHoldsTankButton(PlayerbotAI* botAI, Player* tank, uint32 spellId);
 bool YoggSaronSaveManaShort(PlayerbotAI* botAI);
 bool YoggSaronOverdrawsSave(PlayerbotAI* botAI, uint32 spellId);
 std::vector<std::string> YoggSaronTankButtonNames();
-std::vector<std::string> YoggSaronRaidSaveNames();
+bool YoggSaronRaidSaveNode(std::string const& name);
 
 std::vector<uint32> YoggSaronTankSaveButtons(PlayerbotAI* botAI);
 bool CastYoggSaronTankSave(PlayerbotAI* botAI, std::vector<uint32> const& spellIds);
