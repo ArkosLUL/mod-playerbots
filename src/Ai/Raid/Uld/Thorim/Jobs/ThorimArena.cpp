@@ -14,10 +14,12 @@
 #include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "ThorimLightning.h"
 #include "ThorimSquads.h"
 #include "ThorimStands.h"
+#include "ThorimStartPack.h"
 #include "ThorimState.h"
 
 namespace UldThorim
@@ -269,6 +271,39 @@ bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out)
 
     Position const here(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ());
     return ThorimPushOutOfOrbField(botAI, bot, here, out);
+}
+
+bool ThorimFleeClimbsRim(PlayerbotAI* botAI, Player* bot)
+{
+    if (!bot || !ThorimSplitActive(botAI) || PastThorimPortcullis(bot))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!target)
+        return false;
+
+    float const away = target->GetAngle(bot);
+    float const x = bot->GetPositionX() + std::cos(away) * sPlayerbotAIConfig.FleeDistance;
+    float const y = bot->GetPositionY() + std::sin(away) * sPlayerbotAIConfig.FleeDistance;
+    return ULDUAR_THORIM_NEAR_ARENA_CENTER.GetExactDist2d(x, y) > ULDUAR_THORIM_ARENA_FLOOR_RADIUS;
+}
+
+bool ThorimRimDrop(PlayerbotAI* botAI, Player* bot, Position& out)
+{
+    if (!botAI || !bot || !bot->IsAlive() || !OnThorimArenaRim(bot) ||
+        (!ThorimSplitActive(botAI) && !ThorimPhase2Active(botAI)) ||
+        bot->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != NULL_MOTION_TYPE ||
+        ThorimPackSeekTarget(botAI, bot))
+        return false;
+
+    Position const& centre = ULDUAR_THORIM_NEAR_ARENA_CENTER;
+    float const bearing = std::atan2(bot->GetPositionY() - centre.GetPositionY(),
+                                     bot->GetPositionX() - centre.GetPositionX());
+    if (!ThorimArenaFloorPoint(bot, centre.GetPositionX() + std::cos(bearing) * ULDUAR_THORIM_ARENA_LEASH_RADIUS,
+                               centre.GetPositionY() + std::sin(bearing) * ULDUAR_THORIM_ARENA_LEASH_RADIUS, out))
+        out = centre;
+
+    return true;
 }
 
 bool IsThorimArenaWalkDue(PlayerbotAI* botAI, Player* bot)

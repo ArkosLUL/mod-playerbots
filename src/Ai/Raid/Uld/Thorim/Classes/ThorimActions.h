@@ -171,6 +171,28 @@ public:
     bool isUseful() override;
 };
 
+class ThorimPackSeekAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "thorim pack seek action";
+
+    ThorimPackSeekAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+class ThorimRimDropAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "thorim rim drop action";
+
+    ThorimRimDropAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
 class ThorimBalconyAdvanceAction : public MovementAction
 {
 public:

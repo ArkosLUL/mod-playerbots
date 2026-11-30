@@ -4904,3 +4904,71 @@ external after the holder's own cooldown, Lay on Hands only under 40%); recommen
 
 **Shared code touched:** none (Thorim job, state, tick, tanks, healing, classes and definition, the Thorim reader and
 its test, the boss doc, one line of `docs/raids/README.md`).
+
+## Round 58 (window 90 job 4: build fea718ac9 with R56, R57 and Lay on Hands under 20%; window 88: R56 alone)
+
+**Data:** `window90-thorim-25n-job4.md` and `window88-thorim.md` (session scratchpad `window9N/window9N/`), all 60
+traces through `--summary`, `--lateholds`, `--runicsmash`, `--evade`, `--gauntlet`, w90 `--holderheals`, `--takes`,
+`--strikes`; w86's 64 as the baseline. Scratch in `thorim_r58/` (first tank death by 20 s band and cover, healer to
+holder distance, dips, strikes landed by time, holder intake).
+
+**Stop rules:** hard-mode kills A 7, B 3, C 4 of 10: not polished. Not stuck: R53-R54 and R57 picked the race, each
+another defect; its deaths moved.
+
+**Deaths** (30 pulls): Thorim melee 311, Chain Lightning 57, Lightning Charge 54, Volley 23, Strike 20, Blizzard 16,
+Frostbolt 8.
+
+**R56 verdict: held.** w88 and w90 (60 pulls): smash deaths 0 (w86 8 in 64); first hold of the hit: re-target refused
+0 (182), charge 0 (76), cast 3 (31), repeat refused 53 (28: not near zero), no dodge 58; normal mode 5 (9 in 64),
+B uld11 188.6 s in w90 (Colossus engaged 104 s after the lever, no smash hit); lever to Colossus p50 A 64.7, B 65.2,
+C 67.5 s; no Giant stretch on the leader.
+
+**R57 verdict** (`--lateholds`, hard pulls, w86 → w90, takes as R57 counted them): opened with a cooldown A 11 of 98 →
+27 of 43, B 3 of 50 → 20 of 29, C 2 of 95 → 14 of 37; an external 15 → 22, 13 → 20, 17 → 18; holder dead in it 30 →
+10, 36 → 14, 45 → 14; outside them with two tanks up 5 spent (w86 nearly all). Of the pulls at +127 s with both tanks
+up a tank still died first in A 2 of 8, B 3 of 4, C 3 of 6 (w86 and w88 19 of 30, 18 of 18, 19 of 22). But first tank
+deaths before +127 s: A 2 of 10, B 5 of 9, C 3 of 9 (0 of 30, 8 of 26, 4 of 26), p50 A none, B +122, C +169. Non-tank
+deaths before the first tank death 2.8 a hard pull (2.3).
+
+**Lay on Hands under 20%:** no external came off cooldown while an elected Lay on Hands waited. The wait cost two
+holders: A uld16's DK at +182.4 sat at 31-33% for 1.6 s with Lay on Hands elected, Hand of Sacrifice spent
+and the priest dead (wiped at 5.9%); A uld22's DK at +167.0: the paladin stepped past 30 yd, Lay on Hands was elected
+and stayed so for 31 s with Hand of Sacrifice ready again in range (killed anyway). Four more holds passed Hand of
+Sacrifice over the same way (uld14 +167, uld7 +147 and +167). It went out late in uld4, uld10 and uld13 (kills).
+
+**Failure picked: tanks dying uncovered** (a tank death began 12 of the 14 hard wipes).
+- *The +106 s hold* (8 first tank deaths, all with every cooldown ready; each was under 40% for 1.2-5.9 s before):
+  R54 Q1's "held back before then". Holder dips under 40% in 23 of 26 such holds, so a low-health valve would spend
+  as much as an earlier start. Holds where the tank had used one of the six: 0 of 20 died (w86, w88), else 12 of 62.
+  Plan change, R58 Q1.
+- *Externals refused* (12 late holds in 7 pulls with Hand of Sacrifice ready and none given): the election measured 30
+  yd centre to centre; the far camp spots are 31.3-31.8 yd off the tank spot, the core casts to 33 (class-trigger
+  Hands of Sacrifice landed at 31.4-31.8 yd in w86): 8 holds, uld1, uld2, uld10, uld28. Sticky Lay on Hands: 4.
+  Priests at 0-2% mana could not pay Pain Suppression (uld2 +156 to +195; uld5, uld8 for part of a hold).
+- *The second 20 s of a hold after a missed strike*: no new window, so nothing again and the class nodes blocked: w90
+  10 at +147 s, the five paladins lived, DK uld1, uld22, bear uld8, uld23, warrior uld5 all died in it.
+
+**Classification:** the last two bugs (R54 Q1: an external on each hold, covered end to end), the first asked.
+
+**Fix** (Thorim files only):
+- `ExternalReady` and the slow dispel use `IsWithinCombatRange`; `ElectHoldExternal` picks anew every scan, an electee
+  kept only against others of its own spell.
+- `thorim external mana hold` (multiplier, `ThorimOverdrawsExternal`; the strike heal's picks too): no healer cast that
+  leaves its unspent Pain Suppression, Guardian Spirit or Hand of Sacrifice unpayable while two tanks live.
+- `ThorimTickLateHolds`: a strike due on the holder (20 s from the last landed, 1 s slack) that left no debuff starts
+  a new hold (`ThorimStrikeMissedSince`, `thorim.holdextended`): its next ready cooldown and one more external; a
+  human holder's call re-arms. My reading of R54 Q1's "each new holder".
+- Reader `--lateholds`: those windows, holders dead in an earlier hold with what had been spent, the probe's count;
+  tests; boss doc § Late holds, § What a trace answers.
+10 and 25, both modes; nothing presses a real player's buttons.
+
+**Next window should show** (`--lateholds`, new counting; w90 as baseline): externals in late holds above A 22 of 50,
+B 20 of 32, C 18 of 38, and no hold with Hand of Sacrifice ready, the paladin alive and none given; missed-strike
+holds (w90 A 7, B 3, C 1; dead in them 3, 3, 0) with an external each and fewer dead; `thorim.holdextended` matching
+them; `thorim external mana hold` vetoes only at low mana; first tank deaths after +127 s under 8 of 18. The +106 s
+hold stays (A 2, B 5, C 3 first tank deaths before +127 s) until R58 Q1.
+
+**Seen, not picked:** C's two retribution paladins spend Hand of Sacrifice and Lay on Hands on class triggers by +60 s;
+B uld17 and C uld6 fell from +79 s with healers dead early; Runic Smash repeats refused.
+
+**Questions:** R58 Q1 (State). **Shared code touched:** none.

@@ -95,6 +95,24 @@ public:
     bool IsActive() override;
 };
 
+class ThorimPackSeekTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim pack seek trigger";
+
+    ThorimPackSeekTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
+class ThorimRimDropTrigger : public Trigger
+{
+public:
+    static constexpr char const* Name = "thorim rim drop trigger";
+
+    ThorimRimDropTrigger(PlayerbotAI* botAI) : Trigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class ThorimBalconyAdvanceTrigger : public Trigger
 {
 public:

@@ -20,6 +20,8 @@ bool GetThorimArenaAnchor(PlayerbotAI* botAI, Player* bot, Position& out);
 bool ThorimArenaAnchorNeedsMove(PlayerbotAI* botAI, Player* bot, Position const& spot);
 bool ThorimArenaAnchorSettled(PlayerbotAI* botAI, Player* bot);
 bool ThorimChargedOrbEscape(PlayerbotAI* botAI, Player* bot, Position& out);
+bool ThorimFleeClimbsRim(PlayerbotAI* botAI, Player* bot);
+bool ThorimRimDrop(PlayerbotAI* botAI, Player* bot, Position& out);
 
 bool IsThorimArenaWalkDue(PlayerbotAI* botAI, Player* bot);
 }

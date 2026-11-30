@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "Creature.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "ThorimState.h"
@@ -143,6 +144,31 @@ bool IsThorimGauntletMob(Unit const* unit)
     }
 }
 
+bool IsThorimStartPackMob(Unit const* unit)
+{
+    switch (unit->GetEntry())
+    {
+        case NPC_JORMUNGAR_BEHEMOT:
+        case NPC_CAPTURED_MERCENARY_SOLDIER_ALLY:
+        case NPC_CAPTURED_MERCENARY_SOLDIER_HORDE:
+        case NPC_CAPTURED_MERCENARY_CAPTAIN_ALLY:
+        case NPC_CAPTURED_MERCENARY_CAPTAIN_HORDE:
+        case NPC_DARK_RUNE_ACOLYTE_I:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool ThorimSightFrom(Player const* bot, Unit const* target, float x, float y, float z)
+{
+    float const eyeZ = z + bot->GetCollisionHeight();
+    Position const contact = target->GetHitSpherePointFor(Position(x, y, eyeZ));
+    return bot->GetMap()->isInLineOfSight(x, y, eyeZ, contact.GetPositionX(), contact.GetPositionY(),
+                                          contact.GetPositionZ(), bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
+                                          VMAP::ModelIgnoreFlags::Nothing);
+}
+
 float AbsAngleDelta(float first, float second)
 {
     float delta = std::fabs(Position::NormalizeOrientation(first) - Position::NormalizeOrientation(second));
@@ -175,7 +201,7 @@ bool NearThorimEncounter(Player const* bot)
     if (!bot || bot->GetDistance(ULDUAR_THORIM_NEAR_ARENA_CENTER) > ULDUAR_THORIM_ENCOUNTER_PROXIMITY)
         return false;
 
-    return bot->GetPositionZ() < ULDUAR_THORIM_WING_MAX_Z || OnThorimBalcony(bot);
+    return bot->GetPositionZ() < ULDUAR_THORIM_WING_MAX_Z || OnThorimBalcony(bot) || OnThorimArenaRim(bot);
 }
 
 void RefreshThorimBoss(ThorimEncounterState& state, PlayerbotAI* botAI)
@@ -292,6 +318,35 @@ bool ThorimInArenaBox(WorldObject const* who)
     return x > ULDUAR_THORIM_ARENA_BOX_MIN_X && x < ULDUAR_THORIM_ARENA_BOX_MAX_X &&
            y > ULDUAR_THORIM_ARENA_BOX_MIN_Y && y < ULDUAR_THORIM_ARENA_BOX_MAX_Y &&
            who->GetPositionZ() < ULDUAR_THORIM_ARENA_BOX_MAX_Z;
+}
+
+bool OnThorimArenaRim(WorldObject const* who)
+{
+    if (!who)
+        return false;
+
+    float const x = who->GetPositionX();
+    float const y = who->GetPositionY();
+    float const z = who->GetPositionZ();
+
+    return z >= ULDUAR_THORIM_WING_MAX_Z && z <= ULDUAR_THORIM_BALCONY_BOX_MAX_Z &&
+           x > ULDUAR_THORIM_ARENA_BOX_MIN_X && x < ULDUAR_THORIM_ARENA_BOX_MAX_X &&
+           y > ULDUAR_THORIM_BALCONY_BOX_MAX_Y && y < ULDUAR_THORIM_ARENA_BOX_MAX_Y &&
+           who->GetExactDist2d(&ULDUAR_THORIM_NEAR_ARENA_CENTER) >= ULDUAR_THORIM_ARENA_RIM_MIN_RADIUS;
+}
+
+bool ThorimArenaFloorPoint(Player const* bot, float x, float y, Position& out)
+{
+    Position const& centre = ULDUAR_THORIM_NEAR_ARENA_CENTER;
+    if (centre.GetExactDist2d(x, y) > ULDUAR_THORIM_ARENA_FLOOR_RADIUS)
+        return false;
+
+    float const z = bot->GetMapWaterOrGroundLevel(x, y, centre.GetPositionZ() + ULDUAR_THORIM_ARENA_FLOOR_LIFT);
+    if (z <= INVALID_HEIGHT || std::fabs(z - centre.GetPositionZ()) > ULDUAR_THORIM_ARENA_FLOOR_LIFT)
+        return false;
+
+    out = Position(x, y, z);
+    return true;
 }
 
 bool ThorimInRampBox(float x, float y)

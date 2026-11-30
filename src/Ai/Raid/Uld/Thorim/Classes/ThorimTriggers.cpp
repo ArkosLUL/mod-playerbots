@@ -12,6 +12,7 @@
 #include "ThorimLateHolds.h"
 #include "ThorimLightning.h"
 #include "ThorimPets.h"
+#include "ThorimStartPack.h"
 #include "ThorimState.h"
 #include "ThorimStands.h"
 #include "ThorimTanks.h"
@@ -31,6 +32,14 @@ bool ThorimGiantSightTrigger::IsActive()
 {
     Position step;
     return ThorimGiantSightStep(botAI, bot, step);
+}
+
+bool ThorimPackSeekTrigger::IsActive() { return IsThorimPackSeekDue(botAI, bot); }
+
+bool ThorimRimDropTrigger::IsActive()
+{
+    Position spot;
+    return ThorimRimDrop(botAI, bot, spot);
 }
 
 bool ThorimBalconyAdvanceTrigger::IsActive() { return IsThorimBalconyAdvanceDue(botAI, bot); }

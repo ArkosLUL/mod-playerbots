@@ -204,6 +204,10 @@ inline constexpr float ULDUAR_THORIM_ARENA_BOX_MIN_Y = -305.0f;
 inline constexpr float ULDUAR_THORIM_ARENA_BOX_MAX_Y = -214.0f;
 inline constexpr float ULDUAR_THORIM_ARENA_BOX_MAX_Z = 425.0f;
 
+inline constexpr float ULDUAR_THORIM_ARENA_FLOOR_RADIUS = 43.0f;
+inline constexpr float ULDUAR_THORIM_ARENA_FLOOR_LIFT = 3.0f;
+inline constexpr float ULDUAR_THORIM_ARENA_RIM_MIN_RADIUS = 36.0f;
+
 inline constexpr float ULDUAR_THORIM_ARENA_LEASH_RADIUS = 30.0f;
 
 inline constexpr float ULDUAR_THORIM_PET_OWNER_LEASH_RADIUS = ULDUAR_THORIM_DPS_TARGET_RANGE;
@@ -286,6 +290,8 @@ Unit* GetThorim(PlayerbotAI* botAI);
 Unit* GetThorimRunicColossus(PlayerbotAI* botAI);
 Unit* GetThorimAncientRuneGiant(PlayerbotAI* botAI);
 bool ThorimInArenaBox(WorldObject const* who);
+bool OnThorimArenaRim(WorldObject const* who);
+bool ThorimArenaFloorPoint(Player const* bot, float x, float y, Position& out);
 bool ThorimInRampBox(float x, float y);
 bool ThorimSplitActive(PlayerbotAI* botAI);
 bool ThorimPhase2Active(PlayerbotAI* botAI);
@@ -296,6 +302,8 @@ bool HoldsFormationSlot(Player const* member, uint32 instanceId);
 bool TakesRangedSpot(Player* member);
 bool IsBotPlayer(Player const* member);
 bool IsThorimGauntletMob(Unit const* unit);
+bool IsThorimStartPackMob(Unit const* unit);
+bool ThorimSightFrom(Player const* bot, Unit const* target, float x, float y, float z);
 float AbsAngleDelta(float first, float second);
 float BearingFromBoss(Unit* boss, float x, float y);
 bool InLightningChargeCone(float bearing, float coneBearing);

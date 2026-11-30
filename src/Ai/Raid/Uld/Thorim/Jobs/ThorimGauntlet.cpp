@@ -21,6 +21,7 @@
 #include "Playerbots.h"
 #include "ThorimColossus.h"
 #include "ThorimSquads.h"
+#include "ThorimStartPack.h"
 #include "ThorimState.h"
 #include "ThorimTargets.h"
 #include "Timer.h"
@@ -109,31 +110,6 @@ bool ThorimGauntletLeaderFighting(PlayerbotAI* botAI, Player* bot)
 
     for (Unit* attacker : bot->getAttackers())
         if (attacker && attacker->IsAlive() && IsThorimGauntletMob(attacker))
-            return true;
-
-    return false;
-}
-
-bool IsThorimStartPackMob(Unit const* unit)
-{
-    switch (unit->GetEntry())
-    {
-        case NPC_JORMUNGAR_BEHEMOT:
-        case NPC_CAPTURED_MERCENARY_SOLDIER_ALLY:
-        case NPC_CAPTURED_MERCENARY_SOLDIER_HORDE:
-        case NPC_CAPTURED_MERCENARY_CAPTAIN_ALLY:
-        case NPC_CAPTURED_MERCENARY_CAPTAIN_HORDE:
-        case NPC_DARK_RUNE_ACOLYTE_I:
-            return true;
-        default:
-            return false;
-    }
-}
-
-bool ThorimStartPackOn(Player* bot)
-{
-    for (Unit* attacker : bot->getAttackers())
-        if (attacker && attacker->IsAlive() && IsThorimStartPackMob(attacker))
             return true;
 
     return false;
@@ -302,18 +278,6 @@ Position ThorimGauntletTrailSpot(Player* bot, Player* leader)
                               ULDUAR_THORIM_GAUNTLET_HEALER_STANDOFF);
     G3D::Vector3 const& end = path.GetPath().back();
     return Position(end.x, end.y, end.z);
-}
-
-bool ThorimFightingStartPack(PlayerbotAI* botAI, Player* bot)
-{
-    if (!botAI || !bot || PlayerbotAI::IsHeal(bot))
-        return false;
-
-    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    if (!target || !target->IsAlive() || !target->IsInCombat() || !target->IsHostileTo(bot))
-        return false;
-
-    return IsThorimStartPackMob(target) && bot->GetDistance(target) <= ULDUAR_THORIM_DPS_TARGET_RANGE;
 }
 
 namespace
@@ -513,15 +477,6 @@ bool ThorimGauntletGiantHold(PlayerbotAI* botAI, Player* bot, Position& out)
 
 namespace
 {
-bool ThorimGiantSightFrom(Player* bot, Unit* giant, float x, float y, float z)
-{
-    float const eyeZ = z + bot->GetCollisionHeight();
-    Position const contact = giant->GetHitSpherePointFor(Position(x, y, eyeZ));
-    return bot->GetMap()->isInLineOfSight(x, y, eyeZ, contact.GetPositionX(), contact.GetPositionY(),
-                                          contact.GetPositionZ(), bot->GetPhaseMask(), LINEOFSIGHT_ALL_CHECKS,
-                                          VMAP::ModelIgnoreFlags::Nothing);
-}
-
 Unit* ThorimGiantFoughtBy(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || !bot->IsAlive() || ThorimPhase2Active(botAI) || PlayerbotAI::IsHeal(bot) ||
@@ -567,7 +522,7 @@ bool ThorimGiantBehindBlind(PlayerbotAI* botAI, Player* bot)
         }
     }
 
-    return found && !ThorimGiantSightFrom(bot, giant, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
+    return found && !ThorimSightFrom(bot, giant, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ());
 }
 
 bool ThorimGiantSightStep(PlayerbotAI* botAI, Player* bot, Position& out)
@@ -604,7 +559,7 @@ bool ThorimGiantSightStep(PlayerbotAI* botAI, Player* bot, Position& out)
             if (z <= INVALID_HEIGHT ||
                 !bot->GetMap()->CheckCollisionAndGetValidCoords(bot, bot->GetPositionX(), bot->GetPositionY(),
                                                                 bot->GetPositionZ(), x, y, z) ||
-                !ThorimGiantSightFrom(bot, giant, x, y, z))
+                !ThorimSightFrom(bot, giant, x, y, z))
                 continue;
 
             out = Position(x, y, z);

@@ -118,7 +118,8 @@ ramp. A range-free handle answers anywhere in the instance, so the tick and the 
 `NearThorimEncounter`. Distance alone cannot tell the wing from Hodir's room (136-176 yd from the arena
 centre, against a corridor out to 126): below `ULDUAR_THORIM_WING_MAX_Z` (425) height separates them
 (gauntlet z 412, arena 420, Hodir 433), and the ramp and hallway above it, reaching 177 yd out, are a
-box (x 2100-2205, y −455..−280, z < 450); Hodir is at x 1980.
+box (x 2100-2205, y −455..−280, z < 450), the arena's rim another
+([start pack](#the-arena-adds-and-what-to-kill-first)); Hodir is at x 1980.
 
 **The fight-end reset (`OnFightEnd`, a wipe or a kill) clears every bot's entries at once**, with the
 instance-wide half (lane, split, scan caches)
@@ -1355,6 +1356,25 @@ harness pulls of 2026-11-22 before DC's start step. Its spawn is 50.6 yd from th
 inside the picker's 50 yd since `GetDistance` nets out both combat reaches. An in-combat filter on the
 pick would not do: the mock fight keeps the Behemoth, Captain and Soldiers in combat with each other.
 
+**A start-pack mob nobody can see holds the pull**: the lever unlocks on the sixth death. North-east of the
+drop, from (2161, −229) up, the stands climb ~55° off the floor's edge (z 420.15, 42.6 yd from the centre)
+to z 429-432, and bots path up them. A gauntlet druid's `flee` walked one there with a Soldier after it
+(window 90, uld11): the druid died out of every healer's sight, the Soldier stayed up (out of its victim's
+sight the core's chase re-paths every update), `Attack` refused it for sight, the arena squad's picker for
+height, and the raid stood for 44 minutes.
+- **Kept off it:** `thorim rim flee hold` blocks a split bot's `flee` whose hop away from its target ends
+  past 43 yd of the centre (9 of 1945 pre-lever flees in 589 pulls, eight of them here, five climbing).
+- **Brought down:** `NearThorimEncounter` counts the rim (`OnThorimArenaRim`: z 425 up, 36 yd out, the
+  arena box north of the balcony's), and `thorim rim drop action` jumps a bot on it to 30 yd from the
+  centre. Off the encounter's books a mage stood at z 428.9 for 299 s, 76 s of phase 2 included, until
+  Thorim killed it.
+- **Sought:** 6 s without a living pack mob losing health (no other of those 589 pulls had 2 s) latch the
+  one farthest from the centre until it dies (`packSeekMob`). The gauntlet squad's non-healers but its bot
+  leader, if past 50 yd of it or blind to it, walk to it (`thorim pack seek action`), or, where the path
+  ends over 5 yd short of it, to the nearest floor point that sees it, else to that end. The walk books
+  normal priority, so `Attack` stops it at first sight. Only a wipe frees a pull whose mob no path or floor
+  point reaches.
+
 **Phase 1's elites outlive phase 1.** 7-9 are still standing when Thorim lands (5 Champions 0.61 M,
 7 Warbringers 0.53 M, 6 Evokers 0.41 M) and deal **113-214k** over the rest of the fight; the
 Commoners die on their own (47 units to 9 by +27 s). One Evoker's Lightning Shock was 26k of the 55k that
@@ -1590,8 +1610,8 @@ player was on the instance left the corridor standing while he stayed in the are
   taunts, charges (no mover to the rules) and every mover but the lever walk); the moment it loses
   `GO_FLAG_NOT_SELECTABLE` (six start-pack deaths), still `GO_STATE_READY`, he sends `CMSG_GAMEOBJ_USE`.
   Walking there after the sixth death cost 4.5-7.7 s of Sif's clock a pull. A real player leading pulls it
-  himself. Followers gather on a leader at the gate, except a non-healer whose target is a live start-pack
-  mob within 50 yd (`ThorimFightingStartPack`), which also skips the 25 yd tether while he walks there: it
+  himself. Followers gather on a leader at the gate, except a non-healer seeking a start-pack mob or on a
+  live one within 50 yd (`ThorimFightingStartPack`), which also skips the 25 yd tether while he walks there: it
   finishes the pack, or it would shuttle between pack and gate.
   **Walk to touching distance:** `IsAtInteractDistance` is the Opening spell's (68398) 5 yd around the
   model box (display 295, scale 3), only 5.4-5.8 yd from its centre west and sideways, while `MoveTo`'s
@@ -1810,8 +1830,8 @@ first before a strike), `thorim.slowdispel` (a healer's dispel and the walker it
 pick), `thorim.external` (the healer elected for a late hold's external), `thorim.holdextended` (a late
 hold begun by a missed strike), `raid.guardiantaunt` (a guardian's taunt autocast toggled),
 `thorim.petunreach` (the mob a pet was recalled off), `thorim.giantunreach` (whom the Rune Giant's
-cannot-reach flag names), `thorim.smashbreak` (a corridor cast broken for a Runic Smash dodge) and
-`thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a
+cannot-reach flag names), `thorim.smashbreak` (a corridor cast broken for a Runic Smash dodge),
+`thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a
 trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death.
@@ -1934,6 +1954,9 @@ trace without one, so the per-orb sections count a cone that hit nobody:
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
   phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
+- `--startpack`: the lever and the last pack mob alive; before the lever, each pack mob on the rim 1 s or
+  more (z 423 up) and each 6 s or more without one losing health; over the pull, each living bot on the rim
+  with the accepted move before; then the `thorim.packseek` latches, seek moves, rim drops and flee holds.
 - `--giantsight`: from the Giant's engage to his death, each gauntlet damage dealer alive without a target
   3 s or more: how long, yards, compass bearing and height off him, the accepted move before; then the
   bot-seconds by role, the sight step's moves and the sight hold's vetoes.
