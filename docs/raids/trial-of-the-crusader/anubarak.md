@@ -238,7 +238,7 @@ No ties, since a tie falls to insertion order:
 | EMERGENCY+5 | `anubarak on permafrost` → `anubarak leave permafrost` | no tank, unmarked, no dodge held, no grip duty but `kill`, within 7.5 yd of a patch | walks out ([non-tanks](#how-the-bots-play-it)) |
 | EMERGENCY+4 | `anubarak tank needs rescue` → `anubarak tank rescue` | heroic phase 3, a paladin or priest bot; the lowest tank in sight under 35% with no Pain Suppression or Guardian Spirit on it | the first it can cast of `lay on hands` (a full heal; the others only cut what lands), `pain suppression`, `guardian spirit`, over the class ones (`protect party member` waits for a tank at 10%: BT 5:54.5-5:55.7 Felesta under 35% with three ready). No Hand of Sacrifice: the swarm holds the paladin at 5-20%, and BW and BY's four killed their casters 2.5-7.6 s later, Holylight both times |
 | EMERGENCY+3.1 | `anubarak burrower casting submerge` → `anubarak stun burrower submerge` | a Submerge caster's stunner | a stun already in reach |
-| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | its area stun, else interrupt or stun; out of range, walks in first |
+| EMERGENCY+3 | `anubarak burrower casting shadow strike` → `anubarak interrupt shadow strike` | a caster's interrupter | in the cast's last 2 s (a cast of 2 s or less at once) its area stun, else interrupt or stun; out of range, walks in before |
 | EMERGENCY+2 | `anubarak penetrating cold self save` → `anubarak penetrating cold self save` | `Swarm`, a non-healer bot carrying Penetrating Cold with a tick due and none of these up; or a bubble up | the first of Cloak of Shadows, Ice Block, Divine Shield, Anti-Magic Shell, Dispersion, Divine Protection, Shamanistic Rage, Barkskin (a tank: Anti-Magic Shell, Divine Protection, a side tank none RAID+6.5 keeps; Forbearance and Hypothermia checked, which `CanCastSpell`'s probe misses), `anub.coldself`; a bubble it cast cancelled within 3 s |
 | EMERGENCY+1 | `anubarak lust due` → `anubarak lust` | phase 3, `AnubarakLustOpen`, a living unmarked shaman bot, not Sated or Exhausted | `heroism` or `bloodlust` on itself, whatever it has selected, over the stand walks and swarm heals since it is instant and castable on the move: the class trigger wants the boss selected (BY +33 s, 18 s after the burst opened, the DPS shamans on burrowers and Elemena with nothing) |
 | RAID+8 | `anubarak chamber trigger due` → `anubarak send chamber trigger` | before the pull, a living bot inside areatrigger 5475 while he is out of combat, unselectable and carrying 65981 | sends `CMSG_AREATRIGGER` 5475 through its session, one bot per instance a second (`ClaimAnubarakChamberTrigger`), `anub.intro` `sent` ([the pull](#the-room-and-the-pull)) |
@@ -787,7 +787,8 @@ while a burrower within 10 yd of it or its target is still settling, or, for a m
 burrower's reach); with one of those within melee reach a running Blade Flurry or Sweeping Strikes is
 cancelled. In 2026-10-30 BA-BE melee pulled burrowers off with Divine Storm (8 yd round him, plus Holy
 Vengeance), Blade Flurry, Sweeping Strikes, Death and Decay ticks and procs. An interrupt or stun on a
-casting one passes. Bladestorm, which spins 6 s at run speed, waits
+casting one passes, on one casting Shadow Strike only in that cast's last 2 s, for tanks too (**Shadow
+Strike** below). Bladestorm, which spins 6 s at run speed, waits
 while any burrower is within 25 yd, or one not yet settled could reach its 8 yd in the 6 s at its run speed
 (CI 0:08.4: #133, 30.6 yd off at the cast, passed 3.5 yd from Mighty and took him): the guard reads only the cast, and in 2026-10-27 N Mighty's at
 0:14.5 outlived his pick, which moved to a burrower, the stand walked him spinning into side 1's
@@ -1271,12 +1272,16 @@ to four burrowers. First castable of kick, pummel, shield bash, counterspell, wi
 freeze, hammer of justice, holy wrath (burrowers are undead on every difficulty), shockwave,
 concussion blow, bash, war stomp, shadowfury: -207 blocks silence, not interrupts or stuns, so no
 Silencing Shot or Spell Lock. Out of reach, it walks to the spell's DBC range less 2 yd with line of sight, or to melee
-for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). A casting burrower never swings
-(its `UpdateAI` returns while `UNIT_STATE_CASTING`), so a stop at the cast's start (a median 0.13 s into
-4 s casts) gives that time back. Stops held to the cast's last 2 s (user call, tried one build, backed
-out) came a median 2.08 s in and saved nothing: the side tanks' burrowers landed 0.347-0.373 hits a
-contact second before phase 3 (0.340-0.375 without) and burrower melee killed 21.3 a pull (21.0), while 145
-of 1,306 4 s casts went unstopped (50 of 1,325), 0.88 strikes landed a pull (0.59) and 0.71 killed (0.52).
+for a melee or self-range one (War Stomp, Shockwave, Holy Wrath). **A casting burrower never swings**
+(its `UpdateAI` returns while `UNIT_STATE_CASTING`), **so the stop waits for the cast's last 2 s**, a
+cast of 2 s or less stopped at once (user call, kept 2026-11-30): the holder walks into reach meanwhile, a
+member whose own cast would still run then is passed over, and the [burrower guard](#how-the-bots-play-it) holds
+every bot's other kick or stun at that burrower until then. Stops at the start (window 87: a median
+0.11 s into 4 s casts) gave about 46 s of casting a pull back to swings. Kicks are off the GCD, the
+stuns on it, and a member on its GCD reads not ready (`CanCastSpell` checks strict), so the duty
+passes to a ready one. Window 89 (late) against 87 (early): the side tanks' burrowers landed 0.347-0.373 hits a
+contact second before phase 3 (0.340-0.375), burrower melee killed 21.3 a pull (21.0), 145 of 1,306 4 s casts
+went unstopped (50 of 1,325), 0.88 strikes landed a pull (0.59) and 0.71 killed (0.52).
 
 **Heroic side tanks keep Shockwave for it while he is up** (`anubarak side tank shockwave reserve`
 blocks the class `shockwave` and `shockwave on snare target`); B's warrior cast 39 of its 41 on a
