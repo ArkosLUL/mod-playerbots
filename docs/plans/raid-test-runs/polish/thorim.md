@@ -3,8 +3,8 @@
 Reader: `tools/botobs/bosses/thorim.py` (`--deaths`, `--phase2`, `--blizzard`, `--chains`, `--shelters`,
 `--slowdispel`, `--ringcone`, `--colossus`, `--runicsmash`, `--chainwait`, `--ringwait`, `--chaintiming`,
 `--reaction`, `--frostnova`, `--spree`, `--stalled`, `--drift`, `--swings`, `--strikes`, `--holderheals`, `--takes`,
-`--lateholds`, `--holds`, `--gauntlet`, `--startpack`, `--giantsight`, `--evade`, `--pettaunts`; the banner flags a
-starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-59: `history/thorim.md`.
+`--lateholds`, `--holds`, `--flips`, `--gauntlet`, `--startpack`, `--giantsight`, `--evade`, `--pettaunts`; the banner flags a
+starved server; `raidtest.py report` runs `--summary` on every counted pull). Rounds 1-60: `history/thorim.md`.
 
 ## State
 
@@ -42,60 +42,52 @@ shaman, resto druid; B holy paladin, disc, resto shaman, holy priest; C disc, re
 
 **What kills raids.** Hard mode at ilvl 226 is a race against the Lightning Charge ramp (his melee per second grows
 (1 + 0.15 n)²): a kill needs ~+185-215 s at 0.46-0.54 %/s, and the tanks fall first to 3 s spikes (p50 59-63k against
-44-50k health), then his melee takes the raid 30-50 s later. Bears and DKs die first, a paladin almost never before
-+146 s. Pulls with both tanks up at +127 s: hard-mode kills 29 of 47 (w91), 26 of 40 (w90); without, 1 of 17 and 3 of
-17. **B against A** (w90, w91, 81 pulls): same damage (Thorim at +125 s 39%); no paladin to hold half of it, so a tank
-dead before +127 s in 20 of 41 (A 7 of 40); no resto druid, so its disc is at 8% mana at +120 s (A 28%) and its bear in
-the +106 s hold healed 7.5k/s (C's 9.0k/s), dead in 11 of 23 (C's 5); healers dead early twice as often (below).
+44-50k health), then his melee takes the raid 30-50 s later. A raid has 4-7 tank cooldowns and externals
+for the five holds from +106 to +186 s; moving them earlier (R60) moved the deaths later. The bear takes most (w90-93, +146 s: 14.2k/s,
+warrior 10.6, DK 10.5, paladin 9.1; dead in that hold 24 of 53, 4 of 19, 7 of 27, 4 of 53). Wipes end at p50 A 6, B 10,
+C 8%: ten more seconds kill. **B against A**: same damage, no paladin to hold half of it, no resto druid, its healers dry
+by +180 s (the disc by +120).
 
-**Compositions** (w91 jobs 4 and 8, build `59007f607`, R56-R58, 66 pulls): hard-mode kills A 18 of 20 (9 and 9 of 10:
-done), B 4 of 23, C 8 of 21 (2 normal); w90 (R56, R57, 61 pulls) 16 of 20, 6 of 20, 7 of 21.
+**Compositions** (w93 jobs 2 and 5, build `59d5574f9`, R58-R60, 68 pulls): hard-mode kills A 13
+of 21, B 6 of 25 (1 normal), C 12 of 22 (3 normal); w91 (R56-R58, 66) 18 of 20, 4 of 23, 8 of 23.
 
-**Open failures, ranked** (w91, 64 hard pulls, 34 wipes: A 2, B 19, C 13):
-1. The +106 s hold: 10 first tank deaths (B 7), all but one wiped (w90 14); R60.
-2. Healers dead before +106 s (w90, w91: A 5 of 40, B 10 of 41, C 11 of 40 pulls; 3 kills, else 56 in 95): Chain
-   Lightning 10 of 39, five at +27 s; Lightning Charge 9, five at +46 s (Frost Nova's root ending on Volley and Blizzard
-   slows); Volley 8, four at +44 s.
-3. First tank deaths from +127 s: A 10 of 18 pulls (one before +185), B 11 of 11 (7), C 17 of 18 (7); R60. The strike
-   ending a hold killed 25 tanks from +160 s, p50 at 48%.
-4. Before the first tank death Chain Lightning 1.05 a hard pull (w90 0.96), Lightning Charge 0.33, Volley 0.36.
-5. The late gauntlet: normal in 2 of 66 (w90 4 of 61).
-6. A start-pack mob out of sight holds the pull: 1 of 589 pulls; R59.
+**Open failures, ranked** (w93, 64 hard pulls, 33 wipes: A 8, B 18, C 7):
+1. The bear's second late hold (+146 or +166 s): first tank death in 23 of B's and C's 43 pulls, 13 wiped; R61.
+2. The paladin tank's Divine Shield while holding him: 9 of A's and C's 40 pulls, 6 wiped; R61.
+3. Healers dead before +106 s: 11 pulls, 3 kills. Six in the gauntlet (Colossus Smash 3), all wiped: next pick.
+4. The strike ending a hold: 13 of 59 first tank deaths, three at +127 s on a covered tank of B, five at +167 s in C.
+5. The DK's holds from +146 s: 15 of A's 17 first tank deaths.
+6. Before the first tank death, a hard pull: Chain Lightning 0.84, Lightning Charge 0.38, Volley 0.34.
+7. The late gauntlet: normal in 4 of 68.
 
 **Fixes in place** (round: fix — verdict):
-- R1-R25, R27-R28, R32: phase 1 and gauntlet logistics, `RingBodyBridgesChain`, `RelatchRingAnchor`, cannot-reach
-  step; covered ring melee step out of Blizzard (lead past other slots' jump, 11 yd off the bunny's walk, never across
-  the lit cone), `avoid aoe` off ring melee (user); swap within 8 yd of the tank spot; class taunts from past 8 yd
-  held while he's loose; camp cone step 45° off; channels break in the lit cone; gauntlet healers trail 15 yd — held.
-- R26, R29, R33: camp walks for orbs 1-2 past another slot's body and ring walks under the lit orb ending in another
-  group's jump wait for the chain (user), capped at the predicted cast + 0.5 s — partly held.
-- R30-R31: `killing spree` held 5.5-9.0 s after the lit; stalled walks re-issue; waiting tank charges held — held.
-- R36-R38: lit-orb camp cast breaks, ring side slots at ±105°, camp Frost Nova step (user), `ComposeRingSeparated` —
-  held; Frost Nova step out of other groups' jump — mixed.
-- R39-R49: the waiting tank swings only after its taunt (user); guardian taunt autocasts off (`b6ba65b80`, user); the
-  bot he is on steps for a stale cannot-reach flag; Frost Nova walk back waits for the chain; holder first 3 s before
-  each strike from +85 s (user); healers hold magic dispels in phase 2 (R51 exempts slowed walkers); a strike swap
-  needs a taker at 50%+ or above the holder; camp chain wait on the real walk, cone exits, orb 0 (user) — held.
-- R50: a ring walk under the lit orb from another group's jump waits if it adds a group (`RingJumpGroups`) — partly.
-- R51-R55: the slow dispel in the lit cone (user R48 Q1); gauntlet damage dealers keep sight of the held Rune Giant; a
-  camp Frost Nova step under 2.5 yd walks; the camp's Blizzard escape keeps 16 yd off a pending Frost Nova; a pet a
-  phase 1 mob's cannot-reach flag holds is recalled (`ThorimUnreachablePets`) — held.
-- R56: the Runic Smash dodge breaks casts, re-issues stalled or refused walks, holds charges; the gauntlet leader
-  steps for the Giant's cannot-reach flag — held.
-- R57 (R54 Q1): late holds (`ThorimLateHolds`): a late taker opens on its longest ready cooldown, one elected
-  healer external after it; both held in phase 2 while two tanks live — held from +126 s.
-- R58: the external's range as the core measures it, re-elected each scan, its mana kept; a missed strike starts a
-  new late hold (`thorim.holdextended`) — held.
-- R59: no `flee` up the arena's rim, a bot on it jumps down, a stalled start-pack mob is sought
-  — pending.
-- R60 (R58 Q1): late holds from 6 stacks, a paladin's own from 10; the external to a holder with none ready — pending.
+- R1-R55 (R1-R25 phase 1 and gauntlet logistics): `RingBodyBridgesChain`, `RelatchRingAnchor`, cannot-reach step; covered
+  ring melee step out of Blizzard, `avoid aoe` off them (user); swap within 8 yd of the tank spot; class taunts from past
+  8 yd held while he's loose; camp cone step 45° off; gauntlet healers trail 15 yd; `killing spree` held 5.5-9.0 s after the
+  lit; stalled walks re-issue; waiting tank charges held; lit-orb camp cast breaks; ring side slots ±105°; camp Frost Nova
+  step (user), its walk back and Blizzard escape; the waiting tank swings only after its taunt (user); guardian taunts off
+  (user); holder first 3 s before each strike from +85 s (user); healers hold magic dispels, but for walkers in the lit
+  cone (user); a strike swap needs a taker at 50%+ or above the holder; gauntlet sight of the Rune Giant; pets off
+  cannot-reach mobs — held.
+- R26, R29, R33, R50: camp and ring walks whose jump adds a group wait for the chain (user), capped at the predicted cast
+  + 0.5 s — partly held. Frost Nova step out of other groups' jump (R38) — mixed.
+- R56: the Runic Smash dodge breaks casts, re-issues refused walks, holds charges; the leader steps for the Giant's
+  cannot-reach flag — held.
+- R57-R58 (R54 Q1): `ThorimLateHolds`: a late taker opens on its longest ready cooldown, one elected healer external, both
+  held while two tanks live; a missed strike starts a new late hold — held.
+- R59: no `flee` up the arena's rim, a bot on it jumps down, a stalled start-pack mob is sought — held.
+- R60 (R58 Q1): late holds from 6 stacks, a paladin's own from 10; the external to a holder with none ready — the
+  +106 s hold held, no more kills, A worse in part by it (Round 61).
+- R61: a bear with Survival Instincts spent opens on Barkskin and Frenzied Regeneration; no tank Divine
+  Shield while two tanks live — pending.
 
 **Tried and rejected:**
-- A whole-ring rotation off the cone; the solver trading bearings for Blizzard (R17); a bearing threshold for the ring
-  re-latch (R13); the tank anchor east (breaks 11 of 18 camp points); a 10-20 yd bunny lookahead (R22).
+- A whole-ring rotation off the cone; trading bearings for Blizzard (R17); a bearing threshold for the ring re-latch (R13);
+  the tank anchor east (breaks 11 of 18 camp points); a 10-20 yd bunny lookahead (R22).
 - A body-clearance first pass for the camp cone step (R23, R47).
 - The chain wait without a reach guard or with a fixed 1.5 s cap (R26); the ring step on its own side of the bunny's
   path, a 10 yd ring lookahead (R27); the ring chain wait from any jump (R29).
+- Holding the holy paladin's Divine Plea (half healing, 15 s) off the late holds (R61): on 22% of the time, at 21 of 94 deaths.
 - Kicking Sif's Frostbolt (`UNIT_FLAG_NOT_SELECTABLE`, R34); a Blizzard step inside his melee reach (R34); holding
   `reach melee` (R35); holding the waiting tank's weapon strikes (R40).
 - R48 replays: a cone reach letting a slow lapse; a chain wait only under 70% of the time left or released by a slow.
@@ -109,91 +101,111 @@ done), B 4 of 23, C 8 of 21 (2 normal); w90 (R56, R57, 61 pulls) 16 of 20, 6 of 
   no balcony runner; the gauntlet tank waits at the lever and pulls the Colossus from his 30 yd stop, the Giant walked
   down to ~15 yd of the add fight, one more lane waypoint near y −360.
 - Bot tanks spend defensives from their class triggers only, but for the late holds (R54 Q1 below).
-- 2026-11-25 (orb 0 from 2026-11-29): camp walks for orbs 0-2 past another slot's body wait for the chain if the row
-  or cone step stays in reach; ring walks and steps under the lit orb ending in another group's jump wait for the
-  predicted cast (R50: from another group's jump too when the walk adds a group).
+- 2026-11-25 (orb 0 from 11-29): camp walks for orbs 0-2 past another slot's body wait for the chain if the row or cone
+  step stays in reach; ring walks and steps under the lit orb ending in another group's jump (R50: or from one, adding a
+  group) wait for the predicted cast.
 - 2026-11-26 (twice): keep 4 healers; don't ask again without something new.
 - 2026-11-27: the ring's side slots at anchor ±105°; camp and healers within 16 yd of Sif's landing walk to 16+ yd
   before her Frost Nova, ring melee and tanks stay.
 - 2026-11-28: the waiting tank holds only its auto-attack on Thorim until its taunt lands.
 - 2026-11-28: polished at 8 of 10 hard-mode kills per composition on one build, whatever the deaths (`--summary`).
-- 2026-11-29: healers put the holder first for ~3 s before each strike from the +88 s one on (R44).
-- 2026-11-29 (R45 Q1): keep the bear on Thorim; swap B's and C's Thorim tank to the third tank only if the bear still
-  dies first by ~+120 s (w91 B's p50 +122 s: judge it on R60's window).
-- 2026-11-29 (R48 Q1, built R51): healers dispel Sif's slow off a camp bot in a lit cone during the 5 s warning, once
-  per walker per orb, after the strike heal; R45's dispel hold stays for the rest.
+- 2026-11-29 (R44): healers put the holder first ~3 s before each strike from +88 s on.
+- 2026-11-29 (R45 Q1): keep the bear on Thorim; B's and C's third tank instead only if the bear still dies first by
+  ~+120 s (R60's window: p50 +165 s, so it stays).
+- 2026-11-29 (R48 Q1): healers dispel Sif's slow off a camp bot in a lit cone during the 5 s warning, once per walker per
+  orb, after the strike heal; R45's dispel hold stays for the rest.
 - 2026-11-29 (R52 Q1, no): the gauntlet squad keeps its burst cooldowns for phase 2.
 - 2026-11-29 (R54 Q1, yes; built R57): a late swap's taker opens on its longest ready survival cooldown, saved till
   then; healers put one external on a holder (Pain Suppression, Guardian Spirit, Hand of Sacrifice, Lay on Hands).
 - 2026-11-30 (R57 Q1, yes with one change): the externals held from phase 2's start, tank big cooldowns blocked
   outside a late hold's opener; Lay on Hands only to a holder under 20%, the other three at once under 40%.
 - 2026-11-30 (R58 Q1, option 1, built R60): bear, DK and warrior open from the ~+106 s swap, a paladin from ~+166 s; a
-  healer's cooldown to a tank with no big one of its own ready, or at once to one under 40%; R58's missed-strike hold
-  stays.
+  healer's cooldown to a tank with no big one ready, or at once to one under 40%; the missed-strike hold stays.
 
 **Open questions:**
 1. **R60 Q1: should a paladin tank that falls under 40% in its turn from about +106 to +126 s get a healer's cooldown?**
-   By your R58 Q1 answer healers now put Pain Suppression, Guardian Spirit or Hand of Sacrifice at once on any tank under
-   40% from about +106 s of phase 2 on. In the last 121 pulls a paladin had that turn 38 times with nothing used: it fell
-   under 40% in 31, under 20% in 7, and never died. So most such turns will spend one of the two or three healer
-   cooldowns, and from about +166 s the other tank may have none left.
+   By your R58 Q1 answer healers put Pain Suppression, Guardian Spirit or Hand of Sacrifice at once on any tank under 40%
+   from about +106 s on. In window 93 paladins of A and C had 41 such turns: 25 got one, none died in it (windows 90-91:
+   38 turns with nothing used, 31 under 40%, none died). In 5 of the 41 it used Divine Shield, which round 61 stops. A's
+   paladins took half of A's 48 healer cooldowns.
    - 1 (recommended): in that turn a paladin gets it only under 20%.
    - 2: keep 40% for every tank.
+2. **R61 Q1: should the paladins that don't heal also put Hand of Sacrifice on the tanks late in the fight?** It moves 30%
+   of the tank's damage to the paladin for 12 s, up to the paladin's own health. Today only healers protect a tank from
+   about +106 s on. A bear's second turn after that (from +146 or +166 s) killed it first in 23 of 43 pulls of B and C,
+   in 16 of them with a healer's cooldown already on it. At +146 s the other paladins still had Hand of Sacrifice ready:
+   A 1.9, B 1.8 and C 2.7 a pull (A one damage dealer, B and C two, and in A and C the paladin tank that waits).
+   - 1 (recommended): from +106 s on, one of them casts it on a bear, death knight or warrior that takes Thorim with no
+     big cooldown of its own ready, on top of the healer's cooldown. A damage dealer casts Divine Shield first, so the
+     moved damage hurts nobody (it loses about 0.15% of Thorim's health in damage); the waiting tank takes it on itself.
+   - 2: only the waiting paladin tank does it (A and C).
+   - 3: no, healers only.
 
-## Round 60 (window 91 jobs 4 and 8: build 59007f607, R56-R58; R59 not judged)
+## Round 61 (window 93 jobs 2 and 5: build 59d5574f9, R58-R60)
 
-**Data:** `window91-thorim-25n-job4.md` and `-job8.md` (session scratchpad `window91/window91/`), all 66 traces through
-`--summary`, `--lateholds`, `--gauntlet`, `--holderheals`, `--strikes`; w90's 61 as the baseline. Per-hold intake, healing
-and dips became `--holds`; scratch `thorim_r60/` (healers by design, deaths before the first tank death, externals
-ready and not given, Thorim's health by time).
+**Data:** `window93-thorim-25n-job2.md` and `-job5.md` (session scratchpad `window93/window93/`), all 68 traces, with w91's
+66 and w90's 62 as baselines, through `--startpack`, `--lateholds`, `--takes` and the new `--flips`. Scratch `thorim_r61/`
+(holds by class and time, replayed bear holds, hit-by-hit holds, Divine Shields, Divine Plea, Hands ready, healer mana).
 
-**Stop rules:** hard-mode kills A 18 of 20, B 4 of 23, C 8 of 21: not polished. Not stuck: R58's defects are gone.
+**Stop rules:** A 13 of 21, B 6 of 25, C 12 of 22 hard-mode kills: not polished. Not stuck: both picks are new.
 
-**Deaths** (66 pulls): Thorim melee 741, Chain Lightning 147, Lightning Charge 122, Strike 62, Volley 54, Blizzard 45.
+**Deaths** (68 pulls): Thorim melee 789, Lightning Charge 133, Chain Lightning 107, Strike 58, Volley 46, Blizzard 39,
+Frostbolt 34.
 
-**R58 verdict: held** (`--lateholds` to the first tank death, w90 → w91):
-- Externals in late holds A 30 of 52 → 42 of 60, B 20 of 30 → 31 of 32, C 30 of 43 → 37 of 56. Late holds with Hand of
-  Sacrifice ready, its paladin alive and none given A 13, B 8 → 0, 0; Pain Suppression or Guardian Spirit B 7, C 5 → 0, 0.
-- Missed-strike holds: 24 (4 with an external, none with its own, 14 dead) → 22 (19, 7, 10 dead: A 1 of 7, B 7 of 8, C 2
-  of 7); `thorim.holdextended` 23.
-- `thorim external mana hold` 413 vetoes, all at 9% mana or less, p50 2%.
-- Both tanks up at +127 s: first tank death before +185 s A 5 of 15 → 1 of 18, B 5 of 10 → 7 of 11, C 8 of 15 → 7 of 18;
-  hard-mode kills 13 of 15 → 17 of 18, 6 of 10 → 4 of 11, 7 of 15 → 8 of 18. A gained all of it: its DK and paladin
-  open again by +166 s, a bear has one cooldown. From +186 s C's eight holds had nothing, six died.
-- The +106 s hold, unchanged: first tank deaths A 1, B 7, C 2.
+**R59 verdict: held.** 68 pulls: no mob or bot on the rim, no stall of 6 s, no `thorim.packseek`; `thorim rim flee hold` 19
+vetoes in 5 pulls; lever p50 28.4 s (28.4), max 40.2.
 
-**B against A** (w90 and w91, 81 hard pulls; State § What kills raids). First tank death of B's 31 wipes: before +106 s 7,
-in the +106 s hold 13, later 11; of A's 6: 1, 2 (it killed after 4 more), 3. Without an early healer death A kills 32 of
-35, B 10 of 31, C 14 of 29. A swing at +106 s: DK 16k, bear 15-16k, warrior 14k, paladin 13-14k.
+**R60 verdict: the targeted hold held, the race did not gain** (`--lateholds` to the first tank death, w91 → w93):
+- +106 s holds of a bear, DK or warrior opened with a cooldown 0 of 38 → 49 of 50; first tank deaths in that hold A 1 →
+  1, B 7 → 3, C 2 → 1. Paladins opened at +167 s in 12 of 14. Late holds with neither A 27 of 81 → 20 of 96, B 16 of 52 →
+  2 of 74, C 40 of 84 → 33 of 82 (not only paladins': bears at +146 s 5 of 12, +186 s 5 of 5).
+- The deaths moved to the next holds: first tank deaths at +146-166 s A 7 → 9 of 17, B 9 → 17 of 23, C 9 → 10 of 19. Of 132
+  externals 53 went at once to a tank under 40% with its own cooldown running (w91 16 of 122), 38 to paladins. At +106 and
+  +126 s such a covered dip cost 3 of 36 tanks with the external and 0 of 16 without one.
+- **A** 13 of 21 against 18 of 20: p 0.07 (13 of 20: 0.13), against w90 and w91 (34 of 40) 0.06; first tank death before
+  +185 s 9 of 21 against 3 of 20, p 0.09: chance is not excluded, w91's A was the best of three. R60's part: the paladin's
+  Divine Protection saved to 10 stacks leaves it at critical health more often, so its Divine Shield (below; w90 1, w91 5,
+  w93 10 pulls of A and C), two of A's eight wipes; and its turns took 24 of A's 48 externals (w91 14 of 45), so a DK's
+  +146 s hold had nothing in 3 of 13 and killed 4 (w91 1 of 10).
+- **B** 6 of 24 hard pulls against 4 of 23 (p 0.7), but first tank death p50 +122 → +165 s, and wipes past 20% 6 of
+  19 → 1 of 18. **C** 12 of 19 against 8 of 21 (p 0.2), first tank death p50 +186 → +167 s: its two externals are gone by
+  +126 s.
 
-**Classification:** plan change, answered yes (R58 Q1 option 1).
+**Picked 1: the bear's second late hold.** It opens with nothing. The class triggers spent its other two survival cooldowns:
+Frenzied Regeneration 41 of 42 times by +80 s (`medium health`, 3 min), Barkskin on `almost full health` (40.0, 1 min): in
+the opening of 9 of 35 such holds (23 dead: B 14 of 17, C 9 of 18). B uld23 (`603_144`) +167.8: eight swings in 5.5 s, 11-21k
+each, Barkskin and Hand of Sacrifice on. Replaying w93's 20 deaths with nothing of its own (Barkskin's 20% for 12 s, 3% a
+second for 10 s): 11 bears alive at the moment they died, at 2-64%. Frenzied Regeneration heals 18k a cast.
+
+**Picked 2: the paladin tank's Divine Shield.** Class `critical health` (rel 90) casts it while it holds Thorim; he leaves an
+immune victim: A uld10 (`603_145`) +115.0 at 24%, he goes to the DK struck 8 s before at 34%, three times by +123.0
+(`--flips`); the DK opens Icebound Fortitude and Vampiric Blood in 8 s, has neither at +147.7, dies at +159.1: wiped. In
+w93's 40 A and C pulls 9 such casts, 6 onto a struck tank: 3 kills, the other 31 pulls 22; w90-93 5 of 15 against 69 of
+105 (p 0.02). Forbearance also ends its Divine Protection.
+
+**Classification:** both bugs: R54 Q1 ("opens on its longest ready survival cooldown, saved till then") and R57 Q1 ("tank
+big cooldowns blocked outside a late hold's opener") mean these three too; my reading.
 
 **Fix** (Thorim files only):
-- `ULDUAR_THORIM_LATE_HOLD_STACKS` 8 → 6 (the 6th lands ~+91 s; 125 swaps at +104-110 s had 6-7, every +86 s one 5),
-  `ThorimLateHoldOpenStacks` 10 for a paladin (9 at +147, 10-11 at +167). `holdLate` became
-  `holdStacks`; the human tank's call uses the same thresholds.
-- `ExternalDue`: 2 s into the hold, to a holder with none of the six running, begun in the hold (`holdCovered`, read off
-  the aura, a human's too) or ready. Gone: the cast as its own cooldown ends or ahead of the next strike. Under 40% (Lay
-  on Hands 20%) at once, as before.
-- My readings: one cooldown a hold, so a tank that opened gets no second but under 40%; a ready one left unused 5 s into a
-  hold that should open counts as none ready (a DK short of runes, a human who does not press); a paladin before ~+166 s
-  has one ready, so a missed strike's new hold gives it nothing but the 40% rule.
-- Reader: `--lateholds` from 6 stacks (a paladin's `its own saved`, the health an external went out at, lowest health,
-  `neither`), `--holds`, `--deaths` names the healers dead before the first tank death; tests; boss doc § Late holds,
-  § Known gaps, § What a trace answers.
-10 and 25, both modes: stacks and auras only; nothing presses a real player's buttons.
+- `HOLD_FALLBACKS`: a taker with none of the six ready opens on Barkskin and Frenzied Regeneration, both (latched when none
+  is left); they are no cover for the external (`ThorimLateHoldOpenerFor`, `holdCovered` unchanged).
+- `thorim late hold cooldown hold` also holds `frenzied regeneration` and `divine shield`; `thorim late hold barkskin hold`
+  from 5 stacks (~+76 s), so it is back by +146 s.
+- A human bear's call names them too (`ThorimLateHoldCallFor`).
+- Reader: `--flips`; `--lateholds` and `--holds` show the two, and count Divine Shield and Frenzied Regeneration spent
+  outside; tests; boss doc § Late holds, § What a trace answers.
+10 and 25, both modes; nothing presses a real player's buttons.
 
-**Next window should show** (`--lateholds` to the first tank death, w91 in brackets):
-- +106 s holds of a bear, DK or warrior opened with a cooldown in nearly all (0 of 36), first tank deaths in the hold B 2 or
-  fewer of 20 (7 of 23), A and C 0-1 (1, 2); paladins `its own saved` to +147 s, Divine Protection at +167 or +187 s.
-- Late holds with neither A 25 of 79, B 16 of 52, C 39 of 83 → paladins' before +166 s only; at +186 s C's 8 of 8 → under
-  half. Externals on a holder that opened only under 40% (`at N%`).
-- First tank death p50 B after +160 s (+122), hard-mode kills B from 17% toward its 10 of 31 without early healer deaths
-  and up; A still 9 of 10. If strikes ending a hold still kill as many (25 from +160 s), ask for the external at the strike.
-- R59's checks as its round says.
+**Next window should show** (`--lateholds`, `--flips`):
+- Bears' second late holds opened on Barkskin and Frenzied Regeneration in nearly all (w93 Barkskin 9 of 35, the other 0),
+  neither spent outside from +76 s; dead in that hold under 14 of 35 (23), first tank death p50 B after +175 s (+165), C
+  after +180 (+167).
+- `Divine Shield by a tank` 0 with two tanks up, no flip under a shield; no paladin first tank death before +146 s (0 in 40).
+- Hard-mode kills: A back to 8 of 10, C over 7 of 10, B over 4 of 10. Barkskin off the +106 s hold: first deaths in it
+  still A 1, B 3, C 1 or fewer.
 
-**Seen, not picked:** early healer deaths (failure 2) are the next pick, B's other half; a bear's extra dip under 40% on top
-of Survival Instincts (20 of 28 at +126 s) still takes an external; Hand of Sacrifice's healer died within 13 s of 8 of 63
-casts; no cooldown before +106 s (9 tanks died of 42 that fell under 20%, most with healers already dead).
+**Seen, not picked:** gauntlet healers dead (six wipes); threat flips from +15 to +85 s onto the struck tank (38 in 64 pulls,
+no death); boomkins Innervate themselves (B 17, A 11) while B's priests sit at 5%; Divine Sacrifice (Divine Guardian, 20%
+for 6 s) spent on class triggers; warriors cast Enraged Regeneration 4 times in 24 pulls.
 
-**Questions:** R60 Q1 (State). **Shared code touched:** none.
+**Questions:** R61 Q1, R60 Q1 with w93's numbers (State). **Shared code touched:** none.

@@ -5024,3 +5024,61 @@ second; `thorim rim flee hold` vetoes in a few pulls; no `thorim.packseek` latch
 after it); lever p50 unchanged (28.4 s). The stall was 1 in 589, so a clean window alone proves little.
 
 **Questions:** R58 Q1 (State, w90's numbers updated). **Shared code touched:** none.
+
+## Round 60 (window 91 jobs 4 and 8: build 59007f607, R56-R58; R59 not judged)
+
+**Data:** `window91-thorim-25n-job4.md` and `-job8.md` (session scratchpad `window91/window91/`), all 66 traces through
+`--summary`, `--lateholds`, `--gauntlet`, `--holderheals`, `--strikes`; w90's 61 as the baseline. Per-hold intake, healing
+and dips became `--holds`; scratch `thorim_r60/` (healers by design, deaths before the first tank death, externals
+ready and not given, Thorim's health by time).
+
+**Stop rules:** hard-mode kills A 18 of 20, B 4 of 23, C 8 of 21: not polished. Not stuck: R58's defects are gone.
+
+**Deaths** (66 pulls): Thorim melee 741, Chain Lightning 147, Lightning Charge 122, Strike 62, Volley 54, Blizzard 45.
+
+**R58 verdict: held** (`--lateholds` to the first tank death, w90 → w91):
+- Externals in late holds A 30 of 52 → 42 of 60, B 20 of 30 → 31 of 32, C 30 of 43 → 37 of 56. Late holds with Hand of
+  Sacrifice ready, its paladin alive and none given A 13, B 8 → 0, 0; Pain Suppression or Guardian Spirit B 7, C 5 → 0, 0.
+- Missed-strike holds: 24 (4 with an external, none with its own, 14 dead) → 22 (19, 7, 10 dead: A 1 of 7, B 7 of 8, C 2
+  of 7); `thorim.holdextended` 23.
+- `thorim external mana hold` 413 vetoes, all at 9% mana or less, p50 2%.
+- Both tanks up at +127 s: first tank death before +185 s A 5 of 15 → 1 of 18, B 5 of 10 → 7 of 11, C 8 of 15 → 7 of 18;
+  hard-mode kills 13 of 15 → 17 of 18, 6 of 10 → 4 of 11, 7 of 15 → 8 of 18. A gained all of it: its DK and paladin
+  open again by +166 s, a bear has one cooldown. From +186 s C's eight holds had nothing, six died.
+- The +106 s hold, unchanged: first tank deaths A 1, B 7, C 2.
+
+**B against A** (w90 and w91, 81 hard pulls; State § What kills raids). First tank death of B's 31 wipes: before +106 s 7,
+in the +106 s hold 13, later 11; of A's 6: 1, 2 (it killed after 4 more), 3. Without an early healer death A kills 32 of
+35, B 10 of 31, C 14 of 29. A swing at +106 s: DK 16k, bear 15-16k, warrior 14k, paladin 13-14k.
+
+**Classification:** plan change, answered yes (R58 Q1 option 1).
+
+**Fix** (Thorim files only):
+- `ULDUAR_THORIM_LATE_HOLD_STACKS` 8 → 6 (the 6th lands ~+91 s; 125 swaps at +104-110 s had 6-7, every +86 s one 5),
+  `ThorimLateHoldOpenStacks` 10 for a paladin (9 at +147, 10-11 at +167). `holdLate` became
+  `holdStacks`; the human tank's call uses the same thresholds.
+- `ExternalDue`: 2 s into the hold, to a holder with none of the six running, begun in the hold (`holdCovered`, read off
+  the aura, a human's too) or ready. Gone: the cast as its own cooldown ends or ahead of the next strike. Under 40% (Lay
+  on Hands 20%) at once, as before.
+- My readings: one cooldown a hold, so a tank that opened gets no second but under 40%; a ready one left unused 5 s into a
+  hold that should open counts as none ready (a DK short of runes, a human who does not press); a paladin before ~+166 s
+  has one ready, so a missed strike's new hold gives it nothing but the 40% rule.
+- Reader: `--lateholds` from 6 stacks (a paladin's `its own saved`, the health an external went out at, lowest health,
+  `neither`), `--holds`, `--deaths` names the healers dead before the first tank death; tests; boss doc § Late holds,
+  § Known gaps, § What a trace answers.
+10 and 25, both modes: stacks and auras only; nothing presses a real player's buttons.
+
+**Next window should show** (`--lateholds` to the first tank death, w91 in brackets):
+- +106 s holds of a bear, DK or warrior opened with a cooldown in nearly all (0 of 36), first tank deaths in the hold B 2 or
+  fewer of 20 (7 of 23), A and C 0-1 (1, 2); paladins `its own saved` to +147 s, Divine Protection at +167 or +187 s.
+- Late holds with neither A 25 of 79, B 16 of 52, C 39 of 83 → paladins' before +166 s only; at +186 s C's 8 of 8 → under
+  half. Externals on a holder that opened only under 40% (`at N%`).
+- First tank death p50 B after +160 s (+122), hard-mode kills B from 17% toward its 10 of 31 without early healer deaths
+  and up; A still 9 of 10. If strikes ending a hold still kill as many (25 from +160 s), ask for the external at the strike.
+- R59's checks as its round says.
+
+**Seen, not picked:** early healer deaths (failure 2) are the next pick, B's other half; a bear's extra dip under 40% on top
+of Survival Instincts (20 of 28 at +126 s) still takes an external; Hand of Sacrifice's healer died within 13 s of 8 of 63
+casts; no cooldown before +106 s (9 tanks died of 42 that fell under 20%, most with healers already dead).
+
+**Questions:** R60 Q1 (State). **Shared code touched:** none.
