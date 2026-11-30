@@ -393,9 +393,10 @@ void ComputeStrikeDuties(Player* bot, AnubarakState& state)
         for (Player* member : members)
         {
             StopOption option;
-            if (picked(member->GetGUID()) || (holdsJob(member->GetGUID()) && caster->GetVictim() != member) ||
+            bool const job = holdsJob(member->GetGUID());
+            if (picked(member->GetGUID()) || (job && caster->GetVictim() != member) ||
                 !member->IsWithinDistInMap(caster, ANUBARAK_INTERRUPT_RANGE) ||
-                !StopOptionFor(member, caster, option))
+                !StopOptionFor(member, caster, option) || (job && option.walk))
                 continue;
 
             cast.inReach += option.walk ? 0 : 1;

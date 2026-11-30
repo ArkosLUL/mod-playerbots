@@ -1267,8 +1267,8 @@ landed 1.05 hits (11.1k) on a tank in the 4 s after a kick, 0.38-0.44 (3.7-4.6k)
 Otherwise each caster goes to its victim if unmarked with a stop ready in reach, else to such a member's
 area stun over what is left, else to the member whose stop comes soonest: one in reach, its own cast done by the due
 moment, then one whose cast ends later, then one that must walk in, nearest first; a healer counts 0.25 s later. The
-caster with the fewest in reach picks first; side tanks and the pickup tank stop only a burrower on them;
-nobody holds two. A stop 0.5 s overdue
+caster with the fewest in reach picks first; side tanks and the pickup tank stop only a burrower on them,
+never walking in; nobody holds two. A stop 0.5 s overdue
 goes to the next member in reach every 0.5 s, and a member whose cast attempt fails (`anub.stopfail`) is passed
 over 0.5 s. **Reach and cost decide**: windows 89 and 90 gave each caster its victim, else the lowest guid with a kick
 off cooldown, and of their 61 landed 4 and 8 s strikes 55 were held by someone out of reach (30 by a tank walking its

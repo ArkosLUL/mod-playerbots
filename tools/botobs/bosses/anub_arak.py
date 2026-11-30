@@ -5699,9 +5699,8 @@ def strike_kind(spell: str) -> str:
 
 def area_stun_reaches(samples: Samples, stop: dict, spell: str, burrower: int) -> bool:
     """An area stun's reach (its radius, the burrower's 3 yd and 1 yd of sampling slack; Holy Wrath's 8 yd and the
-    slack, past which it stopped few of the casts in windows 87 to 90) round its caster, or round its target for
-    one aimed at a point. Traces log a Shadowfury cast with no target, so one with none reaches a burrower within
-    AREA_STUN_RANGE_YD of its caster plus that reach."""
+    slack) round its caster, or round its target for one aimed at a point. Traces log a Shadowfury cast with no
+    target, so one with none reaches a burrower within AREA_STUN_RANGE_YD of its caster plus that reach."""
     at_target, reach = STRIKE_AREA_STUNS[spell]
     if at_target and not stop.get("tgt"):
         at_target, reach = False, reach + AREA_STUN_RANGE_YD
