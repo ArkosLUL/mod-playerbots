@@ -35,7 +35,7 @@ constexpr float LANDING_WALK_SECONDS = 3.0f;
 constexpr int32 WAVE_STAND_BEARINGS = 24;
 constexpr float WAVE_STAND_GAP_Y = 12.0f;
 constexpr float WAVE_STAND_CLAMP_SLACK = 0.5f;
-constexpr float WAVE_STAND_FRONT_COST = 6.0f;
+constexpr float WAVE_STAND_FLANK_COST = 6.0f;
 
 std::array<uint32, 3> const DRAKES_NEWEST_FIRST = {OS_DATA_VESPERON, OS_DATA_SHADRON, OS_DATA_TENEBRON};
 
@@ -104,6 +104,8 @@ bool InBreath(Unit* boss, std::vector<Unit*> const& drakes, Position const& poin
            std::any_of(drakes.begin(), drakes.end(), [&point](Unit* drake) { return InDrakeBreath(drake, point); });
 }
 
+bool InParryArc(Unit* drake, Position const& point) { return drake->HasInArc(static_cast<float>(M_PI), &point); }
+
 bool NearestWaveStand(Player* bot, Unit* drake, TsunamiWave wave, Position& stand)
 {
     Unit* boss = GetSartharion(bot);
@@ -128,7 +130,10 @@ bool NearestWaveStand(Player* bot, Unit* drake, TsunamiWave wave, Position& stan
             continue;
 
         Position const point(x, y, bot->GetPositionZ(), 0.0f);
-        float const cost = bot->GetExactDist2d(x, y) + (BehindDrake(drake, point) ? 0.0f : WAVE_STAND_FRONT_COST);
+        if (InParryArc(drake, point))
+            continue;
+
+        float const cost = bot->GetExactDist2d(x, y) + (BehindDrake(drake, point) ? 0.0f : WAVE_STAND_FLANK_COST);
         if (found && cost >= best)
             continue;
 
@@ -156,7 +161,7 @@ WaveStand ComputeMeleeWaveStand(Player* bot, Position& stand)
     }
 
     bool const held = bot->IsWithinMeleeRange(drake) && WaveClearsY(bot->GetPositionY(), wave) &&
-                      !InBreath(GetSartharion(bot), LandedDrakes(bot), *bot);
+                      !InParryArc(drake, *bot) && !InBreath(GetSartharion(bot), LandedDrakes(bot), *bot);
     return held ? WaveStand::Held : WaveStand::Walk;
 }
 

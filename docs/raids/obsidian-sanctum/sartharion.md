@@ -689,10 +689,12 @@ it ([README.md](README.md#code-layout)).
   his death picks no other. While an acolyte is up he takes the adds within 30 yd, Lava Blazes before
   whelps and the lowest health first, then the drake: they are a quarter of what kills the off-tank.
 - **Melee on a drake stay in its reach under a wave** (`MeleeWaveStand`, `sartharion.wavestand`): the
-  nearest point round it the wave misses, its rear before its front, outside Flame Breath, every drake's
-  breath and fissures. The dodge takes one up to 12 yd off, the rear node walks a bot out of reach to it.
-  The dodge's corridor hold is up to 13 yd from the drake, and `reach melee` is held while a wave lives:
-  they stood out of reach 56% of the waves, 31% otherwise. With no such point they keep to the corridor.
+  nearest point round it the wave misses, its rear before its flank, outside Flame Breath, every drake's
+  breath and fissures, never ahead of its flank, where it parries and each parry hastens its swing on the
+  lone off-tank; a bot standing there walks too. The dodge takes one up to 12 yd off, the rear node walks
+  a bot out of reach to it. The dodge's corridor hold is up to 13 yd from the drake, and `reach melee` is
+  held while a wave lives: they stood out of reach 56% of the waves, 31% otherwise. With no such point they
+  keep to the corridor.
 - **A shifted bot under 30% leaves** (`RetreatsFromRealm`) unless its focus is at 15% or less: the acolyte
   fights within 10 yd of the exit, and Torment's Twilight Shift (1.8k a second) and procs (2.4k every
   2 s) kill one a few seconds later. A damage dealer enters at 60% or more, a healer at 30% so it does not

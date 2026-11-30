@@ -154,6 +154,8 @@ left wave, the corridor dodge sends melee from (3254, 563) to Y 551, 13 yd off h
    kills adds within 30 yd, blazes before whelps and the lowest health first, then the drake; between trips he is on the drake. He
    does 2.7k a second in the realm against 6.5k outside, the biggest loss of the five.
 3. **Melee's stand under a wave** (bug, `MeleeWaveStand`): in reach of their drake on ground the wave misses, outside the breaths and fissures.
+   Review: never ahead of its flank, where a parry hastens the drake on the off-tank; in w100 only such a point was clear
+   16% of melee's wave seconds on a drake.
 
 Reader: `--platform` (both acolytes up, which of two fresh ones died first, what the dealer kept out hit), `--pace` (Tenebron at the first acolyte, melee out of reach under
 a wave), tests. Shared code: none.
