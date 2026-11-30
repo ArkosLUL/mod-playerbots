@@ -4373,3 +4373,62 @@ needs. In 119 pulls melee came out with 2.3 s to spare (worst single case 0.3 s,
 Nobody who decided to leave was caught. (a) Cut it to 1.0: each bot hits the Brain 0.9 s longer, about 0.8% of the Brain
 a wave, 2.3% over three, and B is missing 9.8%. The cost: about 1.4 s to spare, and being late is a certain death.
 (b) Keep 1.2. Recommended: (a).
+
+## Round 58 (2026-11-30, builds the user's answers to Q16 and Q17; round 57 is merged and not pulled, so not judged)
+
+**Data.** All reports of windows 91 and 93, their 120 traces with `--brain`, `--saves` and `--cycles`; scratch over each
+drag's saves and each melee exit. The six re-geared pools are out of every figure below (48 pulls a window), as told.
+
+**Stop rules.** Not polished (window 93: A 9 of 16, B 7 of 14, C 8 of 18). Not stuck: user answers.
+
+**Q17 (a) built.** `ULDUAR_YOGG_SARON_EXIT_LEAD_SAFETY` 1.2 to 1.0: 5.3 to 4.4 s for the melee's usual 31 yd. Leaving
+still latches, the exit hold reads the same lead, ranged and healers keep their 3 s.
+
+- **No 5 s floor is in force.** It belonged to 2× (2026-09-16); the user cut both to 1.5× and 3 s (2026-10-07,
+  `084777152`), then the factor to 1.2× (2026-11-23). 4.4 s breaks no floor in force. Were 5 s meant to hold, 1.0×
+  would gain 0.3 s a melee, not 0.9.
+- Replayed on 2227 melee exits (the same walks, 0.9 s less lead): to spare A 1.4 s (p10 1.1, worst 0.6), B 1.4 (1.1,
+  0.9), C 1.4 (1.1, 0.7). Walks median 3.0 s, p90 3.2, max 4.0; nobody was charmed after deciding.
+- The one exit with 0.3 s to spare (uld5 603_34, wave 3) was a rogue's 3 s `instant poison` begun 6.7 s before the end:
+  an item action, outside the cast hold's `Spell` family. At 1.0× the starts that charm a rogue double (1.7 s of them,
+  were 0.8), so `yogg-saron exit poison hold` names the four poison actions under the exit hold's own rule.
+
+**Q16 (a) built.** The chain from 13%, the tanks' button hold and the raid save hold stay; a dragger before its heal is
+the exception, at any health of Yogg's (`YoggSaronDraggerSaveOpen`).
+
+- A dragger is a raider pulling a mark: a bot from claim to release (the heal), a human with a mark on him, a human tank
+  only with no unmarked Guardian on him too. One code path with or without a player.
+- As before r56, two ways: the drag node (a healer or paladin, a bare dragger under a 40%+ mark) and the class saves at
+  30%, which `yogg-saron raid save hold` now lets through when their target is such a dragger.
+- Window 91 without the hold: 34 saves on 25 of 536 drags, 20 of them by class rules on covered DKs and paladins (the
+  node alone would have restored 14), 4 of the 25 killed. Five were on top of a running one (uld23 603_255: three within
+  1 s), so one at a time, as the chain does.
+- A dragging bot tank keeps its held button and reads as having one: 0 of 27 killed before the heal in window 93 with
+  neither (under 25% it still gets both). No dragging or returning paladin gives Hand of Sacrifice.
+- The chain outranks the drag node: from 13% a due tank still gets the caster first.
+
+**Draggers killed before the heal** (`--saves`, `drags to the heal`, new): window 91 A 14 of 169, B 11 of 175, C 9 of 192,
+all 34 of 536 (6.3%); window 93 17 of 191, 7 of 150, 13 of 192, all 37 of 533 (6.9%). 70%+ marks killed 17 of 24 bare
+draggers, 31 of 87 covered. Saves reach 5% of drags, so expect half a point.
+
+**Yogg-only.** Reader: `--saves` `drags to the heal`, the dragger reason split at the heal, tests. pb-check green.
+
+**Not touched, as asked:** round 57's portal walk, tentacle order and Brain hold. Its hold still reads a 5.5 s exit
+(`ULDUAR_YOGG_SARON_BRAIN_FINISH_LEAD_MS`), so finishes start about a second earlier than needed. The reviewer flagged r57's
+farthest-first tentacle order as needing the user's agreement; they were told and are being asked.
+
+**Next window.** With all pools it reads against window 98 only if that ran r57 alone; against 91 and 93 without the six.
+Per design (pulls without the six: A 16, B 14, C 18):
+
+| | A | B | C |
+|---|---|---|---|
+| Melee left at the decision / to spare | 4.4 / 1.4 s | 4.4 / 1.4 s | 4.4 / 1.4 s |
+| Short of 30% after wave 3, r58's 2.3% alone (91, 93: 7.8, 9.4, 4.5) | 5.5 | 7.1 | 2.2 |
+| Three-wave pulls, r57 and r58 (91, 93: 2 of 32, 0 of 28, 7 of 36) | half | some | most |
+| Saves on draggers before the heal (none in 93) | 8-10 | 8-10 | 5-8 |
+| Draggers killed, of drags (93: 8.9, 4.7, 6.8%) | under 8.3% | under 6.3% | under 5.5% |
+| Tank cover from 13% (93: 52, 85, 71%) | 45%+ | 75%+ | 60%+ |
+
+`--brain` `melee exits`: left 4.4 (5.3), surfacing 1.4 (2.3), p10 over 1.0, charmed after deciding 0. `on a running one` 0.
+Wipes with Yogg at 5% or less under 13 of 60. Revert to 1.2× on a melee charmed after deciding or over two exits under
+0.5 s in a window; drop the dragger saves if they cost a design's tank cover its floor above.

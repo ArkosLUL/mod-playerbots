@@ -1928,7 +1928,7 @@ class YoggPhases(unittest.TestCase):
 
     def test_stage_gaps_reads_the_nearer_of_the_lane_spots(self):
         north = yogg_saron.BEACON_STAGE_SPOTS[0]
-        hunter_south = yogg_saron.BEACON_HUNTER_SPOTS[1]
+        hunter_south = yogg_saron.BEACON_DRAG_SPOTS[1]
         gaps = yogg_saron.stage_gaps([("Justice", (north[0] + 3.0, north[1])), ("Trueshot", hunter_south),
                                       ("Gone", None)])
         self.assertEqual(gaps, ["Justice north 3.0 yd", "Trueshot south 0.0 yd", "Gone northeast -"])
@@ -1940,6 +1940,13 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.stage_gaze_split(stagers, gazes), (1, 3, 1, 1))
         self.assertEqual(yogg_saron.stage_gaze_split(stagers, []), (0, 0, 2, 4))
         self.assertEqual(yogg_saron.stage_gaze_split([], gazes), (0, 0, 0, 0))
+
+    def test_walks_after_taunt_tells_the_lane_walk_from_another_nodes(self):
+        node = yogg_saron.BEACON_DRAG_NODE
+        taunts = [(1000, 1), (1000, 2), (1000, 3), (20000, 1)]
+        moves = {1: [(900, node), (1250, node), (27000, node)], 2: [(1200, "station"), (4100, node)]}
+        self.assertEqual(yogg_saron.walks_after_taunt(taunts, moves), (2, 1, [250, 3100]))
+        self.assertEqual(yogg_saron.walks_after_taunt([], moves), (0, 0, []))
 
     def test_shot_bands_split_hunter_shots_by_the_pile_and_count_failed_heals(self):
         shots = [(9.0, 4), (17.9, 2), (18.0, 3), (26.0, 0), (None, 0)]
