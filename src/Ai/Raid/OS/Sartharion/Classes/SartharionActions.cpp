@@ -372,15 +372,18 @@ bool SartharionDrakeLandingPositionAction::Execute(Event /*event*/)
     if (!landing)
         return false;
 
-    Position const* spot = IsOffTank(bot) ? DrakeTankSpotFor(drake->GetEntry()) : nullptr;
+    if (IsOffTank(bot))
+    {
+        Position stand;
+        OffTankStand(bot, drake, true, stand);
+        return MoveToClamped(stand.GetPositionX(), stand.GetPositionY());
+    }
 
-    float const x = spot ? spot->GetPositionX() : landing->GetPositionX() + OFFTANK_EAST_OFFSET;
-
-    float y = spot ? spot->GetPositionY() : landing->GetPositionY();
+    float y = landing->GetPositionY();
     if (!WaveClearsY(y, ClassifyTsunamiWave(bot)))
         y = SafeCorridorY(bot);
 
-    return MoveToClamped(x, y);
+    return MoveToClamped(landing->GetPositionX() + OFFTANK_EAST_OFFSET, y);
 }
 
 bool SartharionOffTankHoldAction::Execute(Event /*event*/)
@@ -458,6 +461,8 @@ bool SartharionWaveHotAction::Execute(Event /*event*/)
     WaveHotCast const cast = WaveHotFor(botAI);
     return cast.spellId && botAI->CastSpell(cast.spellId, cast.tank);
 }
+
+bool SartharionMainTankAuraAction::Execute(Event /*event*/) { return botAI->CastSpell("fire resistance aura", bot); }
 
 bool SartharionDemoralizeAction::Execute(Event /*event*/)
 {

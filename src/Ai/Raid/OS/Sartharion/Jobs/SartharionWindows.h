@@ -30,6 +30,7 @@ bool UnderTwilightTorment(Player* bot);
 bool SartharionBurstWindowOpen(Player* bot);
 bool LastTankDefensiveHeld(Player* tank);
 TankCooldownWindow MainTankCooldownWindow(Player* bot);
+bool MainTankButtonDue(Player* bot);
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI);
 bool ArmyHeldForWhelps(PlayerbotAI* botAI);

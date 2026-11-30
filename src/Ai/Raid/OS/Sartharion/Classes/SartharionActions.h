@@ -163,6 +163,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class SartharionMainTankAuraAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion main tank aura";
+
+    SartharionMainTankAuraAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class SartharionDemoralizeAction : public Action
 {
 public:

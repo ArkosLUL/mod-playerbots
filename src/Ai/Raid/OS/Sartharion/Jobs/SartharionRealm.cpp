@@ -20,6 +20,7 @@
 #include "SartharionTsunami.h"
 #include "SartharionWindows.h"
 #include "SharedDefines.h"
+#include "Timer.h"
 
 namespace OsSartharion
 {
@@ -30,11 +31,28 @@ constexpr float REALM_RETREAT_PCT = 30.0f;
 constexpr float REALM_FINISH_PCT = 15.0f;
 constexpr float REALM_ENTER_PCT = 60.0f;
 constexpr float FRESH_VESPERON_LEAD_PCT = 10.0f;
+constexpr float TENEBRON_WAIT_PCT = 15.0f;
+constexpr uint32 TENEBRON_WAIT_MS = 15000;
 
 void NoteRealmCall(Player* bot, char const* call)
 {
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "sartharion.realm", call);
+}
+
+bool AnyoneShifted(Player* bot)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member->IsInMap(bot) && HasTwilightShift(member))
+            return true;
+    }
+    return false;
 }
 
 bool TooHurtForRealm(Player* bot)
@@ -77,6 +95,12 @@ GameObject* TwilightPortalFor(Player* bot)
     if (!TwilightRealmWorthEntering(bot))
     {
         NoteRealmCall(bot, "notworth");
+        return nullptr;
+    }
+
+    if (SquadWaitsForTenebron(bot))
+    {
+        NoteRealmCall(bot, "tenebron");
         return nullptr;
     }
 
@@ -194,6 +218,29 @@ bool TwilightRealmWaveWait(Player* bot)
         return false;
 
     return !TwilightAddsAlive(bot) && ClassifyTsunamiWave(bot) != TsunamiWave::None;
+}
+
+void UpdateTenebronWait(SartharionEncounterState& state, Player* bot)
+{
+    state.tenebronWait = bool(state.tenebronWait);
+    if (!state.loneOffTank || state.tenebronWaitOver || !OnThePlatform(bot) || !SartharionDamageImmune(bot))
+        return;
+
+    uint32 const now = getMSTime();
+    bool const timedOut = state.tenebronWait && getMSTimeDiff(state.tenebronWaitStartMs, now) >= TENEBRON_WAIT_MS;
+    if (timedOut || TenebronGone(bot) || AnyoneShifted(bot))
+    {
+        state.tenebronWait = false;
+        state.tenebronWaitOver = true;
+        return;
+    }
+
+    Unit* tenebron = LandedTenebron(bot);
+    if (state.tenebronWait || !tenebron || tenebron->GetHealthPct() > TENEBRON_WAIT_PCT)
+        return;
+
+    state.tenebronWait = true;
+    state.tenebronWaitStartMs = now;
 }
 
 void ElectPortalSquad(SartharionEncounterState& state, Player* bot)

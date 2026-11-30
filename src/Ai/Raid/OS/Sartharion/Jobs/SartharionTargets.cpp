@@ -45,6 +45,7 @@ std::vector<std::vector<uint32>> const PLATFORM_PRIORITY = {
 };
 
 constexpr float PLATFORM_ADD_RANGE = 30.0f;
+constexpr float WHELP_SPLASH_REACH = 12.0f;
 
 bool InTiers(std::vector<std::vector<uint32>> const& tiers, uint32 entry)
 {
@@ -93,8 +94,11 @@ Unit* FirstOfTiers(Player* bot, std::vector<std::vector<uint32>> const& tiers)
 
 Unit* PlatformDealerAdd(Player* bot)
 {
-    if (!PlatformDealer(bot) || !OnThePlatform(bot) || !TwilightRealmWorthEntering(bot))
+    if (!PlatformDealer(bot) || !OnThePlatform(bot) || !TwilightRealmWorthEntering(bot) ||
+        SquadWaitsForTenebron(bot))
+    {
         return nullptr;
+    }
 
     std::list<Creature*> found;
     bot->GetCreatureListWithEntryInGrid(found, OFFTANK_PICKUP_ENTRIES, PLATFORM_ADD_RANGE);
@@ -183,6 +187,32 @@ Unit* PriorityTarget(Player* bot)
     }
 
     return target;
+}
+
+bool WhelpSplashHeld(Player* bot)
+{
+    return LoneOffTankRaid(bot) && IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot) && OnThePlatform(bot) &&
+           (!TenebronGone(bot) || TwilightRealmWorthEntering(bot));
+}
+
+bool LooseWhelpNear(Player* bot, Unit* aimed)
+{
+    std::list<Creature*> found;
+    bot->GetCreatureListWithEntryInGrid(found, NpcId::TwilightWhelp, ROOM_SEARCH_RADIUS);
+
+    return std::any_of(found.begin(), found.end(),
+                       [bot, aimed](Creature const* whelp)
+                       {
+                           if (!whelp->IsAlive() || whelp->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
+                               return false;
+
+                           Player* victim = whelp->GetVictim() ? whelp->GetVictim()->ToPlayer() : nullptr;
+                           if (victim && PlayerbotAI::IsTank(victim))
+                               return false;
+
+                           return bot->GetExactDist2d(whelp) <= WHELP_SPLASH_REACH ||
+                                  (aimed && aimed->GetExactDist2d(whelp) <= WHELP_SPLASH_REACH);
+                       });
 }
 
 Unit* TranquilizeTargetFor(Player* bot)

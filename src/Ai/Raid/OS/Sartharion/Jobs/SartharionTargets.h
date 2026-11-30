@@ -17,6 +17,8 @@ Unit* GetSartharionTarget(PlayerbotAI* botAI);
 bool SartharionTargetPicks(PlayerbotAI* botAI);
 
 Unit* PriorityTarget(Player* bot);
+bool WhelpSplashHeld(Player* bot);
+bool LooseWhelpNear(Player* bot, Unit* aimed);
 Unit* TranquilizeTargetFor(Player* bot);
 
 Player* RedirectTarget(Player* bot);

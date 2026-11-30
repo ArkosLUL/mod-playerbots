@@ -75,6 +75,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionRedirectThreatTrigger, SartharionRedirectThreatAction>(ACTION_RAID + 2);
     e.Node<SartharionBeaconTrigger, SartharionBeaconAction>(ACTION_RAID + 2);
     e.Node<SartharionDemoralizeTrigger, SartharionDemoralizeAction>(ACTION_RAID + 2);
+    e.Node<SartharionMainTankAuraTrigger, SartharionMainTankAuraAction>(ACTION_RAID + 2);
     e.Node(
         "sartharion resistance aura",
         [](PlayerbotAI* botAI) -> Trigger*
@@ -119,6 +120,10 @@ void DefineSartharion(EncounterBuilder& e)
             {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "sanctity aura",
              "fire resistance aura", "frost resistance aura", "shadow resistance aura"});
 
+    e.Block("sartharion main tank aura hold", Role::MainTank, &MainTankFireAuraDuty, 0,
+            {"devotion aura", "retribution aura", "concentration aura", "crusader aura", "sanctity aura",
+             "frost resistance aura", "shadow resistance aura"});
+
     e.Block("sartharion army hold", Role::Any, &ArmyHeldForWhelps, 0, {"army of the dead"});
 
     e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
@@ -136,6 +141,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.LiveMultiplier<SartharionRearFlankMultiplier>(Family::RearFlank | Family::SetBehind);
 
     e.LiveMultiplier<SartharionThreatBrakeMultiplier>(Family::Spell | Family::Melee);
+
+    e.LiveMultiplier<SartharionWhelpSplashMultiplier>(Family::Spell);
 
     e.Block("sartharion tank caster form hold", Role::Tank, EncounterActive, 0, {"caster form"});
 

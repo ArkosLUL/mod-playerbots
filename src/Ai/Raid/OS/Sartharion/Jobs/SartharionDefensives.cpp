@@ -6,7 +6,10 @@
 
 #include "SartharionDefensives.h"
 
+#include "BossAuraTriggers.h"
 #include "EncounterHelpers.h"
+#include "Group.h"
+#include "GroupReference.h"
 #include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -28,12 +31,39 @@ namespace
 {
 constexpr float REALM_DEFENSIVE_PCT = 80.0f;
 constexpr float OFF_TANK_TWO_DRAKES_PCT = 60.0f;
+constexpr uint32 FIRE_AURA_FROM_MS = 60000;
+constexpr float FIRE_AURA_LOST_RANGE = 39.0f;
+constexpr float FIRE_AURA_BACK_RANGE = 36.5f;
 
 std::size_t HoldsDrakes(Player* tank)
 {
     std::vector<Unit*> const drakes = LandedDrakes(tank);
     return std::count_if(drakes.begin(), drakes.end(),
                          [tank](Unit const* drake) { return drake->GetVictim() == tank; });
+}
+
+bool HoldsFireAura(Player* player)
+{
+    return player->GetAuraOfRankedSpell(SPELL_FIRE_RESISTANCE_AURA_RANK_1, player->GetGUID()) != nullptr;
+}
+
+bool OtherFireAuraReaches(Player* bot, float range)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (member && member != bot && member->IsAlive() && member->IsInMap(bot) &&
+            member->getClass() == CLASS_PALADIN && OnThePlatform(member) && HoldsFireAura(member) &&
+            bot->GetExactDist2d(member) <= range)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsOsDutyBot(tank); }
@@ -48,6 +78,24 @@ uint8 SartharionResistSchools(PlayerbotAI* botAI, uint8 /*previous*/)
 bool SartharionResistPaladinHolding(PlayerbotAI* botAI)
 {
     return IsRaidResistPaladinHolding(botAI, SARTHARION_RESIST_AURA);
+}
+
+bool MainTankFireAuraDuty(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    if (bot->getClass() != CLASS_PALADIN || !LoneOffTankRaid(bot) || !IsOsDutyBot(bot) ||
+        EncounterElapsedMs(bot) < FIRE_AURA_FROM_MS || !PlayerbotAI::IsMainTank(bot) || ShadronGone(bot))
+    {
+        return false;
+    }
+
+    return !OtherFireAuraReaches(bot, HoldsFireAura(bot) ? FIRE_AURA_BACK_RANGE : FIRE_AURA_LOST_RANGE);
+}
+
+bool MainTankFireAuraMissing(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return MainTankFireAuraDuty(botAI) && !HoldsFireAura(bot) && botAI->CanCastSpell("fire resistance aura", bot);
 }
 
 bool RealmDefensiveWindowOpen(PlayerbotAI* botAI)
