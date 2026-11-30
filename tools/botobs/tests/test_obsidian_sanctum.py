@@ -629,6 +629,97 @@ class DrakePace(unittest.TestCase):
                           text)
 
 
+class LastStretch(unittest.TestCase):
+    BLAZE = 4294968710
+    SECOND = 4294968711
+    CYCLONE = 4294968712
+    TSUNAMI = 4294968713
+
+    def records(self, probed: bool) -> list[dict]:
+        def unit(guid: int, x: float, y: float, hp: float, target: int = 0) -> list:
+            return [guid, x, y, 58.0, 0.0, hp, 50.0, target]
+
+        def boss(hp: float) -> list:
+            return unit(BOSS, 3231.0, 504.0, hp, TANK)
+
+        drakes = [(DRAKE, 30452, "Tenebron"), (DRAKE + 10, 30451, "Shadron"), (DRAKE + 11, 30449, "Vesperon")]
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            *([note(0, 0, sartharion.DRAKES_GONE_KEY, "0"), note(30000, 0, sartharion.DRAKES_GONE_KEY, "1")]
+              if probed else []),
+            {"t": 1, "e": "unit", "g": BOSS, "en": 28860, "n": "Sartharion", "mhp": 1000000, "b": 1},
+            *({"t": 1, "e": "unit", "g": guid, "en": entry, "n": name} for guid, entry, name in drakes),
+            {"t": 1, "e": "unit", "g": self.BLAZE, "en": 30643, "n": "Lava Blaze"},
+            {"t": 1, "e": "unit", "g": self.SECOND, "en": 30643, "n": "Lava Blaze"},
+            {"t": 1, "e": "unit", "g": self.CYCLONE, "en": 30648, "n": "Fire Cyclone"},
+            {"t": 1, "e": "unit", "g": self.TSUNAMI, "en": 30616, "n": "Flame Tsunami"},
+            note(31000, MAGE, sartharion.BRAKE_KEY, "1"),
+            note(32500, MAGE, sartharion.BRAKE_KEY, "0"),
+            {"t": 32500, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "right",
+             "ttl": 11000},
+            {"t": 30000, "e": "snap", "u": [boss(70.0), *(unit(guid, 3266.0, 556.0, 0.5) for guid, *_ in drakes),
+                                            unit(ROGUE, 3247.0, 514.0, 100.0, DRAKE)]},
+            {"t": 31000, "e": "snap", "u": [boss(70.0), unit(self.BLAZE, 3248.0, 530.0, 100.0, MAGE),
+                                            unit(ROGUE, 3247.0, 514.0, 100.0, BOSS),
+                                            unit(MAGE, 3248.0, 535.0, 100.0, self.BLAZE)]},
+            {"t": 32000, "e": "snap", "u": [boss(60.0), unit(self.BLAZE, 3248.0, 530.0, 50.0, MAGE),
+                                            unit(ROGUE, 3247.0, 520.0, 100.0, BOSS),
+                                            unit(MAGE, 3248.0, 535.0, 100.0, self.BLAZE)]},
+            {"t": 33000, "e": "snap", "u": [boss(9.0), unit(self.BLAZE, 3248.0, 530.0, 50.0, MAGE),
+                                            unit(self.SECOND, 3247.0, 516.0, 100.0, ROGUE),
+                                            unit(ROGUE, 3247.0, 535.0, 100.0, BOSS),
+                                            unit(MAGE, 3248.0, 535.0, 100.0, BOSS)]},
+            {"t": 34000, "e": "snap", "u": [boss(7.0), unit(ROGUE, 3247.0, 535.0, 100.0, self.SECOND),
+                                            unit(MAGE, 3248.0, 535.0, 100.0)]},
+            {"t": 31500, "e": "dmg", "s": BOSS, "d": ROGUE, "sp": 58957, "a": 4000, "hp": 80.0},
+            {"t": 31600, "e": "dmg", "s": self.BLAZE, "d": MAGE, "sp": 0, "a": 4000, "hp": 80.0},
+            {"t": 33500, "e": "dmg", "s": self.CYCLONE, "d": ROGUE, "sp": 57591, "a": 6000, "hp": 80.0},
+            {"t": 33600, "e": "dmg", "s": self.TSUNAMI, "d": ROGUE, "sp": 57491, "a": 1940, "hp": 80.0},
+            {"t": 33700, "e": "death", "g": PRIEST, "killer": self.CYCLONE, "x": 0.0, "y": 0.0, "z": 0.0},
+        ])
+
+    def test_the_stretch_reads_his_pace_the_targets_and_the_blazes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000012.ndjson", self.records(True))
+            read = sartharion.stretch(trace)
+            self.assertEqual((read["start"], read["end"], read["flood"], read["most"]), (30000, 90000, 33000, 2))
+            tally = read["tally"]
+            self.assertEqual((tally["before", "ms"], round(tally["before", "lost"]), tally["flood", "ms"],
+                              round(tally["flood", "lost"])), (2000, 100000, 2000, 530000))
+            self.assertEqual((tally["before", "melee", "him"], tally["flood", "melee", "him"],
+                              tally["flood", "melee", "blazes"]), (2000, 1000, 1000))
+            self.assertEqual((tally["before", "ranged", "blazes"], tally["flood", "ranged", "him"],
+                              tally["flood", "ranged", "nobody"]), (2000, 1000, 1000))
+            self.assertEqual((tally["reach", "still", "near"], tally["reach", "still", "all"],
+                              tally["reach", "turned", "near"], tally["reach", "turned", "all"]), (1000, 2000, 0, 2000))
+            self.assertEqual(tally["ranged", "braked"], 2000)
+            self.assertEqual(dict(read["spawned"]), {"before": 1, "flood": 1})
+            self.assertEqual(dict(read["victims"]), {"ranged": 3000, "melee": 1000})
+            self.assertEqual({name: count for name, count in read["hits"].items() if count},
+                             {"Tail Lash": 1, "Flame Tsunami": 1})
+            self.assertEqual(dict(read["taken"]), {("before", "blazes"): 4000, ("flood", "Lava Strike"): 6000})
+            self.assertEqual(read["dead"], [(33700, PRIEST)])
+            text = printed(sartharion, trace)
+            self.assertIn("after the last drake 0:30: Sartharion 70%, 10% at 0:33, kill 1:30, 60 s; over 10% 2 s, he "
+                          "loses 50k a second; under 10% 2 s, he loses 265k a second", text)
+            self.assertIn("melee on him 100% / 50%, on blazes 0% / 50%, on nobody 0% / 0% (over / under 10%); on him and "
+                          "in reach 50% else, 0% in a right wave's 15 s", text)
+            self.assertIn("ranged on blazes 100% / 0%, on him 0% / 50%, on nobody 0% / 50%; threat brake held melee "
+                          "0%, ranged 50%", text)
+            self.assertIn("Lava Blazes: over 10% 1, 1.0 up; under 10% 1, 1.0 up; 2 at most; on ranged 75%, melee 25%",
+                          text)
+            self.assertIn("on the raid a second: over 10% Lava Strike 0.0k, blazes 2.0k; under 10% Lava Strike 3.0k, "
+                          "blazes 0.0k; hits on melee: Tail Lash 1, Flame Tsunami 1", text)
+            self.assertIn("dead after it: 1 (heal 1)", text)
+
+    def test_without_the_note_the_stretch_starts_at_the_last_drakes_last_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            records = self.records(False)
+            self.assertEqual(sartharion.drakes_gone(load(folder, "615_9_sartharion_1792000013.ndjson", records)), 30000)
+            alive = [rec for rec in records if not (rec["e"] == "unit" and rec.get("en") == 30449)]
+            self.assertIsNone(sartharion.drakes_gone(load(folder, "615_9_sartharion_1792000014.ndjson", alive)))
+
+
 class UnprobedPull(unittest.TestCase):
     def test_every_probe_the_reader_reads_shows_as_missing(self):
         with tempfile.TemporaryDirectory() as folder:
