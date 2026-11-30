@@ -11,9 +11,11 @@
 #include <cmath>
 #include <functional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
+#include "AnubarakBurrowers.h"
 #include "AnubarakCommon.h"
 #include "AnubarakPhases.h"
 #include "Creature.h"
@@ -68,6 +70,8 @@ constexpr size_t ANUBARAK_SIDE_TANKS = 2;
 constexpr uint8 ANUBARAK_SIDE_TANK_CLASSES[] = {CLASS_PALADIN, CLASS_DEATH_KNIGHT, CLASS_WARRIOR, CLASS_DRUID};
 
 constexpr float ANUBARAK_SUBMERGE_RAID_CLEARANCE = 25.0f;
+
+constexpr float ANUBARAK_DEMORALIZE_RADIUS = 10.0f;
 
 bool BossStillFor(AnubarakState const& state, uint32 now, uint32 ms)
 {
@@ -867,11 +871,31 @@ Creature* GetAnubarakDemoralizeTarget(PlayerbotAI* botAI)
                bot->IsWithinMeleeRange(creature) &&
                creature->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_ATTACK_POWER) >= 0;
     };
-    for (Creature* burrower : ResolveAlive(bot, state->burrowers))
-        if (due(burrower))
-            return burrower;
+    AliveCreatures const burrowers = ResolveAlive(bot, state->burrowers);
+    Creature* target = GetAnubarak(bot);
+    auto const pick = std::find_if(burrowers.begin(), burrowers.end(), due);
+    if (pick != burrowers.end())
+        target = *pick;
+    else if (!due(target))
+        return nullptr;
 
-    Creature* boss = GetAnubarak(bot);
-    return due(boss) ? boss : nullptr;
+    int8 const side = GetAnubarakBurrowerTankSide(bot);
+    std::unordered_map<ObjectGuid, uint8> const& owners = BurrowerOwners(bot, *state);
+    auto const pulls = [&](Creature* burrower)
+    {
+        if (burrower->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
+            Dist2d(bot->GetPosition(), burrower->GetPosition()) >
+                ANUBARAK_DEMORALIZE_RADIUS + burrower->GetCombatReach())
+            return false;
+
+        auto const owner = owners.find(burrower->GetGUID());
+        if (owner != owners.end() && static_cast<int8>(owner->second) == side)
+            return false;
+
+        Unit* victim = burrower->GetVictim();
+        Player* holder = victim ? victim->ToPlayer() : nullptr;
+        return !holder || !IsAnubarakTankPlayer(holder) || !burrower->IsWithinMeleeRange(holder);
+    };
+    return std::any_of(burrowers.begin(), burrowers.end(), pulls) ? nullptr : target;
 }
 }

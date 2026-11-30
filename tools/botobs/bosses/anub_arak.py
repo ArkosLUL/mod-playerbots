@@ -799,7 +799,6 @@ MANA_COOLDOWNS = {54428: "Divine Plea", 29166: "Innervate", 64901: "Hymn of Hope
 SPELL_INNERVATE = 29166
 INNERVATE_ACTION = "anubarak innervate healer"
 ATTACK_POWER_SHOUTS = ("Demoralizing Shout", "Demoralizing Roar")
-# phase 3's race is read in steps this long
 RACE_STEP_MS = 20000
 # phase 3's mana is read at its start and again this far in
 SWARM_MANA_MS = 30000

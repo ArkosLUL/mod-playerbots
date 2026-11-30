@@ -203,7 +203,8 @@ off his. B's side 1 tank dies first in 15 of its 23, its first tank a median 67 
 **Change.** r31 backed out (source only; `--strikes` kept). Innervate's node to
 `ACTION_MEDIUM_HEAL + 8.5`, from caster form only out of a feral form, at 70%
 mana; `anubarak shadowfiend due` and `anubarak mana tide due` at 70% (heroic);
-`anubarak demoralize due` (every difficulty). Anub'arak files only. Reader:
+`anubarak demoralize due` (every difficulty), held while a burrower no tank holds in
+melee, but its own side's, is in the shout's 10 yd (review). Anub'arak files only. Reader:
 `--race`; `--healers` counts Shadowfiend, Mana Tide and the Innervate tries.
 
 **Next window should show.** `--healers`: cat druids 2+ Innervates a pull, under
