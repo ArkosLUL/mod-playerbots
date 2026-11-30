@@ -4972,3 +4972,55 @@ hold stays (A 2, B 5, C 3 first tank deaths before +127 s) until R58 Q1.
 B uld17 and C uld6 fell from +79 s with healers dead early; Runic Smash repeats refused.
 
 **Questions:** R58 Q1 (State). **Shared code touched:** none.
+
+## Round 59 (window 90 job 7: build fea718ac9, R56 and R57; R58 not judged)
+
+**Data:** `window90-thorim-25n-job7.md` (session scratchpad `window90/window90/`); the picked stall
+`603_193_thorim_1796029512` (uld11, B) tick by tick; all 589 Thorim traces from 2026-11-29 12:00 on (windows 86, 88
+and 90 among them, 92 pulls in 88 and 90) through `--startpack` and a pre-lever flee count; both w90 jobs through
+`--summary`. Scratch `thorim_r59_*.py`.
+
+**Stop rules:** hard-mode kills A 16 of 20, B 6 of 20, C 7 of 21: not polished. Not stuck: the stall was never picked.
+
+**Deaths** (job 7, 32 pulls): Thorim melee 324, Chain Lightning 60, Lightning Charge 42, Volley 28, Strike 18, Blizzard
+18. First tank deaths +106 to +126 s 6 of 29 hard pulls (2 killed), from +127 s in 17 of 22 (State).
+
+**The stall.** Five of the six start-pack mobs died by 0:36; nobody could attack the sixth.
+- 0:06-0:16 balance druid Uldfas (gauntlet squad) kites a Captured Mercenary Soldier with the generic `flee` (five 5 yd
+  hops) to the floor's north-east edge, (2161.0, −229.4), 42.6 yd from the centre. 0:16.160 the next hop, (2166.0,
+  −229.5), climbs the stands there, z 420.15 → 431.6, and comes to rest at (2167.05, −228.62, 428.91); the Soldier
+  follows to (2165.25, −228.82, 425.92).
+- Over z 425 off the balcony `NearThorimEncounter` is false, so the druid has no squad, no walk back (the gather walk was
+  refused at 0:16.97 by its own flee booking); it casts alone, no heal reaches it from 0:27.9, it dies at 0:45.
+- The Soldier takes Uldfav (gate) as victim and stays on the rim for 44 minutes at 73.08%: it moves and snaps back ~1 yd
+  (the core's `ChaseMovementGenerator` re-dispatches every update while its victim is out of sight), reaches (2177.3,
+  −242.9, 429.4) by 10:00, deals no damage, never evades (raids have no no-path evade).
+- Waiting from 0:45: the eight living gauntlet damage dealers pick it every tick (`thorim.dpstarget`), `AttackAction::Attack`
+  refuses it without line of sight (`thorim dps priority action` FAILED), `dps assist` gives them Thorim, `drop target`
+  takes him off again; nobody walks to it. The twelve arena bots pick nothing (`ThorimInArenaBox` ends at z 425). The
+  bear leader stands at the lever, still `GO_FLAG_NOT_SELECTABLE` (five of six deaths). Healers top up. The raid is in
+  combat with the Soldier, and Thorim with the zone.
+- DungeonClear did nothing wrong but has no pull timeout; the chase jitter is the core's. Neither is changed.
+
+**Other pulls:** none of the other 588 had 2 s without a living pack mob losing health before the lever (pulled 22-41 s);
+no other mob was on the rim. Bots: 9 of 1945 pre-lever flees aimed past 43 yd of the centre, eight at this slope; five
+climbed. w90 uld11 (603_164, the same pool) mage Uldfat stood at z 428.9 from 0:14 to its death at 5:12, off the books.
+
+**Classification:** bugs (the strategy means every bot on the floor, and the pack dead).
+
+**Fix** (Thorim files only; new `Jobs/ThorimStartPack`):
+- `thorim rim flee hold`: a split bot's `flee` whose hop ends past 43 yd of the centre.
+- `NearThorimEncounter` counts the rim (`OnThorimArenaRim`; not a balcony side), and `thorim rim drop action` jumps a bot
+  down to 30 yd from the centre (not a seeker).
+- `ThorimTickStartPack`: 6 s without a living pack mob losing health latches the farthest-out one (`thorim.packseek`);
+  the gauntlet squad's non-healers but its bot leader walk to it until they see it (`thorim pack seek action`), a floor
+  point that sees it if the path ends short. Followers seeking do not gather.
+- Reader `--startpack`, tests; boss doc § The arena adds, § Known gaps (Lever), § Phase 1 split, § What a trace answers.
+10 and 25, both modes, with or without a real player (a real leader's followers seek the same way). Not navprobed (no
+Docker in a lane): the seek and the drop take heights, paths and sight from the live map.
+
+**Next window should show** (`--startpack`): no bot or mob on the rim 1 s or more, or a bot there with a rim drop within a
+second; `thorim rim flee hold` vetoes in a few pulls; no `thorim.packseek` latch (a latch means a stall: its mob must die
+after it); lever p50 unchanged (28.4 s). The stall was 1 in 589, so a clean window alone proves little.
+
+**Questions:** R58 Q1 (State, w90's numbers updated). **Shared code touched:** none.
