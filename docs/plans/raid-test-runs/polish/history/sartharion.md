@@ -308,3 +308,88 @@ or the one already running. Test in `test_obsidian_sanctum.py`.
 - The watch item in State.
 
 **Shared code touched:** none (Sartharion jobs, state and trigger, reader, test, boss doc).
+
+## Round 6 (window 88, build d4ef8aa94)
+
+Read `window88-sartharion-25n-job1.md` (30 pulls) and `-job5.md` (36), `raidtest.py report --head
+d4ef8aa94 --pulls 3 --scenario os-sartharion` (66 valid pulls, 1,031 deaths), the reader on all,
+`postmortem.py --death/--bot`, and scratch scans: each main tank death (wave, window, buttons, the
+10 s before), his snapshot target under each Flame Breath, Avenging Wrath, Beacon holders.
+
+**Stop rules.** Not polished (A 11, B 6, C 11 clean of 22). Not stuck: the main tank's death was
+picked in r2 and r4; this third pick is two plan questions.
+
+**Deaths by mechanic (66 pulls):** Sartharion melee 426, Flame Breath 245, Cleave 185, Vesperon 39,
+Tenebron 30, Lava Blaze 29, Shadow Breath 21, Lava Strike 19, Shadron 14. Before the main tank's
+first death: Flame Breath 111 (22 pulls), Vesperon 32, Tenebron 28, Shadow Breath 13, Shadron 13.
+
+**r5 verdict (Q3), by composition:**
+
+- B (warrior): Gift-window first deaths 2 of 22 (was 8 of 24), confirmed. Torment-window 5 of 22
+  (was 3 of 24): os2 `615_66`, os5 `615_70`, os11 `615_68`, os17 `615_18`, os23 `615_88` each spent
+  Shield Wall 2:09-2:33 on a 25% window or the second Gift wave (os17 `gift 2:26.351 Shield Wall`).
+- A, C (paladin): no button at the Gift window in any pull. 42 of 42 paladin Gift windows fall in
+  the 30 s Avenging Wrath marker 61987, which `RaidTankDefensive` treats as a Divine Protection lock:
+  os3 `615_2` Avenging Wrath 1:17.498 as the burst window opened (1:17.455), `gift 1:35.379 no
+  button`, marker gone 1:47.518. Divine Protection first goes at 1:45-2:48 on a 25% window in 16
+  of 44 paladin pulls, leaving the Torment wave none (C 3, A 1 Torment-window deaths), at the
+  Torment wave in 22. Only 1 paladin first death in the Gift window (os30 `615_27` 1:50); Ardent
+  Defender carries him there.
+- r4: confirmed (State).
+
+**Picked: the main tank's death (plan, Q4 and Q5).** 31 of 44 first deaths come in or within 6 s
+of a right wave, the split Q1 keeps: os16 `615_14` right wave 2:51-3:01, every line healer stepped
+east off a fissure to (3263, 536), 47-63 yd off, he died at 3:04 on 14k of heals over the last
+10 s; os9 `615_8` the same at (3268, 536), dead 3:28. The holy paladin's beacon sits on the
+off-tank 76% of his life, on him 2% (`PaladinTankToBeaconValue.cpp:24`: lowest tank inside
+`HealDistance` 38.5 of the paladin, 75% swap margin); beacon copies onto him 104k across 66 pulls,
+onto the off-tank 2.4M.
+
+**Fixed: a damage dealer over the main tank's threat (failure 2, independent).** os6
+`615_5_1795990223`: Flame Breath cast at 0:16.139 facing 135° on the main tank; the hunter Obsgak's
+Chimera Shot 0:16.820 and its Serpent tick 0:17.794 carry him past 130%; snapshot 0:18.008 has
+Sartharion on Obsgak facing 60°; the breath lands 0:18.28 on 21, 15 dead; back on the tank 0:18.299.
+Same in os6 `615_62_1795990856` (hunter from 0:14.5, 11 dead) and os27 `615_82_1795990785` (warlock
+0:17.76, 13 dead); all three wiped. Swaps to a player at 0:10-0:23 with no breath in them in 6 more
+pulls (hunters 4, druids 2), to a pet in 1. Cause: nothing caps a damage dealer's threat on him;
+ranged shoot him from the home hold (his 18 yd combat reach), and Misdirection went at 0:00 (30 s
+cooldown).
+
+Change: `UpdateSartharionThreatBrake` (`SartharionTargets.cpp`, each bot's tick) puts a damage
+dealer on the platform in `sartharion.brake` at 90% of the main tank's threat on Sartharion and out
+under 80%; `SartharionThreatBrakeMultiplier` (Spell and Melee families) zeroes its actions aimed at
+him and its area damage within 30 yd of him while it is in. Drakes and adds stay open. Same code
+with a player: his own threat is his.
+
+**Reader:** `--flamebreath` (in `--summary`) lists each Flame Breath that hit someone besides the
+main tank while he lived, with Sartharion's snapshot target just before it landed, plus the brake's
+holds. Test in `test_obsidian_sanctum.py`.
+
+**Next window should show:**
+
+- `--flamebreath`: no cast `on <damage dealer>` (was 3 lethal, 39 dead) and the brake held in most
+  pulls around 0:08-0:30; no snapshot swap to a player at 0:10-0:23 (was 9 pulls).
+- Kill times within ~20 s of w88's median 6:48: the brake costs boss damage only near his threat.
+- The main tank's deaths unchanged until Q4 and Q5 are answered.
+
+**Q4 (plan): Beacon of Light on the main tank all fight?** A right wave puts him 54 yd from every
+healer for ~11 s (Q1 kept that split), and 31 of 44 of his first deaths come in or right after one.
+The holy paladin's beacon sits on the off-tank (76% of the time), because the generic choice takes
+the lowest tank within 38.5 yd of the paladin and the main tank stands 35-54 yd off. Beacon copies
+every heal the paladin lands on anyone within 60 yd of its holder, and the raid line is 54 yd from his
+right hold, so his ~1.5k healing per second would reach the main tank through every right wave
+(he gets ~3.4k from all healers now). Options: (a) the holy paladin bot keeps Beacon on the main tank
+all fight; (b) only from the first right wave; (c) keep. Recommended: (a). The off-tank loses
+~36k of beacon heals a pull and keeps his own buttons.
+
+**Q5 (plan): keep the main tank's last button for the first Torment wave?** 9 of 44 first deaths
+fall in the Torment window, each after his last button went at 2:08-2:34 on a 25% window or the
+second Gift wave; it goes before the Torment wave in 16 of 44 paladin and 9 of 22 warrior pulls.
+A paladin also never presses at the Gift: his Avenging Wrath at the burst opening
+locks Divine Protection for 30 s (42 of 42 windows), though Ardent Defender carries him there (1
+death). Options: (a) no Avenging Wrath for the main tank, and while Vesperon lives his last button
+waits for the first Torment wave (a 25% or second-Gift window before it gets none); a paladin skips
+the Gift; (b) only block Avenging Wrath, so Q3 runs as written (Divine Protection at the Gift, none
+at Torment); (c) keep. Recommended: (a). Risk: a 25% moment at 2:08-2:34 goes unbuttoned.
+
+**Shared code touched:** none (Sartharion state, job, multiplier, definition, reader, test, boss doc).

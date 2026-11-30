@@ -9,7 +9,9 @@
     sartharion.py <file> --realm       the portal squad and why each member entered or stayed out
     sartharion.py <file> --targets     where the resolver sent the damage dealers, by branch
     sartharion.py <file> --windows     the burst latch, the main tank's windows and their buttons, the opener's holds
-    sartharion.py <file> --defensives  the tanks' buttons, each main tank button and its wave, calls to a human tank
+    sartharion.py <file> --defensives  the tanks' buttons, each main tank button and its wave, what locked his Divine
+                                       Protection, calls to a human tank
+    sartharion.py <file> --beacon      whose Beacon of Light sat on the main tank while he lived, what it copied onto him
     sartharion.py <file> --portal      realm visits, bots left shifted after the exit call, walks that never got in
     sartharion.py <file> --tankheal    each main tank death, the wave live at it and the nearest platform healer
     sartharion.py <file> --wavecover   per wave side, whether a healer stayed in range of the main tank or a button was up
@@ -30,6 +32,13 @@ What the generic views miss here, and what this reads instead:
 - **The main tank's cooldown window is his own `sartharion.mtwindow` note**, `gift` or `torment`
   for a wave under Gift of Twilight or Twilight Torment, `low` under 25%, `none` otherwise; a window
   is matched to the first button aura that went up on him inside it, or to one already running.
+  `held` after it: his last button was waiting for the first Torment wave, so none could go (dropped
+  while another runs). `sartharion.tormentwave` is when that wave came.
+- **A paladin's Forbearance and Avenging Wrath marker are read off his auras**: either one up as a
+  window opens is why it found no button, and the cast on him just before says who put it there. The
+  marker goes up with every Forbearance too, so only one without it counts as Avenging Wrath's.
+- **A beacon is read off its aura and its copies**, not `sartharion.beacon`: the note is the holy
+  paladin's own state, and only the copies say what reached the main tank.
 - **A realm visit is the bot's own Twilight Shift 57620 span**, not its `sartharion.realm` note: the
   note is the decision to go, and a bot that walks to a portal it cannot use keeps deciding.
 - **A visit's exit wait starts at its first `OK` exit call**, not its first walk: a bot that judges
@@ -87,6 +96,15 @@ WINDOW_MERGE_MS = 2000
 WINDOW_CAST_SLACK_MS = 500
 WINDOWS_LISTED = 6
 TANK_BUTTON_AURAS = (12976, 871, 498, 22812, 22842, 61336, 48707, 55233, 48792)
+SPELL_FORBEARANCE = 25771
+SPELL_WRATH_MARKER = 61987
+LOCK_AURAS = (SPELL_FORBEARANCE, SPELL_WRATH_MARKER)
+FORBEARANCE_CASTS = (498, 642, 1022, 5599, 10278, 633, 2800, 10310, 27154, 48788)
+WRATH_CASTS = (31884,)
+LOCK_LEAD_MS = 500
+LOCKS_LISTED = 5
+SPELL_BEACON = 53563
+BEACON_COPIES = (53652, 53653, 53654)
 
 WAVE_KEY = "sartharion.wave"
 CORRIDOR_KEY = "sartharion.corridor"
@@ -100,13 +118,15 @@ REALM_KEY = "sartharion.realm"
 DRAG_DONE_KEY = "sartharion.dragdone"
 BURST_KEY = "sartharion.burstwindow"
 TANK_WINDOW_KEY = "sartharion.mtwindow"
+TORMENT_WAVE_KEY = "sartharion.tormentwave"
+BEACON_KEY = "sartharion.beacon"
 SQUAD_KEY = "sartharion.portalsquad"
 BRAKE_KEY = "sartharion.brake"
 SPELL_FLAME_BREATH = (56908, 58956)
 FLAME_BREATHS_LISTED = 5
 
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
-              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, SQUAD_KEY, os_common.OPENER_KEY)
+              DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -291,11 +311,73 @@ def tank_windows(trace: Trace) -> list[dict]:
         else:
             windows.append({"t": start, "end": end, "kind": value})
     buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
+    locks = lock_spans(trace, tank)
     for window in windows:
         window["running"] = next((spell for on, off, spell in buttons if on < window["t"] < off), None)
         window["button"] = next((spell for on, _, spell in buttons
                                  if window["t"] <= on <= window["end"] + WINDOW_CAST_SLACK_MS), None)
-    return windows
+        window["lock"] = next((spell for on, off, spell in locks if on < window["t"] < off), None)
+    return [window for window in windows if not (window["kind"].endswith(" held") and window["running"] is not None)]
+
+
+def lock_spans(trace: Trace, tank: int) -> list[tuple[int, int, int]]:
+    spans = aura_spans(trace, tank, LOCK_AURAS)
+    forbearance = [span for span in spans if span[2] == SPELL_FORBEARANCE]
+    return forbearance + [span for span in spans if span[2] == SPELL_WRATH_MARKER
+                          and all(abs(span[0] - start) > LOCK_LEAD_MS for start, _, _ in forbearance)]
+
+
+def tank_locks(trace: Trace) -> list[tuple[int, int, int | None]]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    casts = [rec for rec in trace.of("cast") if rec.get("tgt") == tank or rec.get("s") == tank]
+    found = []
+    for start, _, lock in sorted(lock_spans(trace, tank)):
+        causes = FORBEARANCE_CASTS if lock == SPELL_FORBEARANCE else WRATH_CASTS
+        near = [rec for rec in casts if rec.get("sp") in causes and abs(rec["t"] - start) <= LOCK_LEAD_MS]
+        found.append((start, lock, min(near, key=lambda rec: abs(rec["t"] - start))["sp"] if near else None))
+    return found
+
+
+def beacons(trace: Trace) -> list[dict]:
+    tank = main_tank(trace)
+    if tank is None:
+        return []
+    fallen = [death["t"] for death in combat_deaths(trace) if death.get("g") == tank]
+    until = fallen[0] if fallen else os_common.pull_end(trace)
+    if until <= 0:
+        return []
+    visits = realm_visits(trace)
+    waves = [(rec["t"], rec["t"] + rec.get("ttl", 0)) for rec in trace.of("haz")
+             if rec.get("sp") == SPELL_TSUNAMI_AURA and rec.get("shape") == "wave" and rec.get("side") == "right"]
+    rows = [rec for rec in trace.of("aura") if rec.get("sp") == SPELL_BEACON]
+    found = []
+    for healer in sorted({rec.get("s") for rec in rows if trace.role(rec.get("s")) == "heal"}, key=trace.name):
+        held: collections.Counter = collections.Counter()
+        opened: dict[int, int] = {}
+        for rec in rows:
+            if rec.get("s") != healer:
+                continue
+            if not rec.get("r"):
+                opened.setdefault(rec.get("d"), rec["t"])
+            elif rec.get("d") in opened:
+                held[rec["d"]] += max(0, min(rec["t"], until) - max(opened.pop(rec["d"]), 0))
+        for holder, start in opened.items():
+            held[holder] += max(0, until - max(start, 0))
+        copies = [rec for rec in trace.of("heal") if rec.get("s") == healer and rec.get("sp") in BEACON_COPIES
+                  and rec.get("d") == tank and 0 <= rec["t"] <= until]
+        found.append({
+            "healer": healer, "until": until, "on_tank": held[tank],
+            "on_others": sum(ms for holder, ms in held.items() if holder != tank),
+            "casts": [(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+                      if rec.get("s") == healer and rec.get("sp") == SPELL_BEACON and rec["t"] <= until],
+            "copied": sum(rec.get("a", 0) - rec.get("oh", 0) for rec in copies),
+            "gross": sum(rec.get("a", 0) for rec in copies),
+            "right_wave": sum(rec.get("a", 0) - rec.get("oh", 0) for rec in copies
+                              if any(on <= rec["t"] <= off for on, off in waves)),
+            "realm": sum(max(0, min(visit["out"], until) - visit["in"]) for visit in visits.get(healer, []))})
+    return found
 
 
 def wave_cover(trace: Trace) -> list[dict]:
@@ -488,11 +570,16 @@ def show_windows(trace: Trace) -> None:
             what = trace.spell(window["button"])
         elif window["running"] is not None:
             what = f"{trace.spell(window['running'])} running"
+        elif window["kind"].endswith(" held"):
+            what = ""
         else:
-            what = "no button"
-        shown.append(f"{window['kind']} {clock(window['t'])} {what}")
+            what = f"no button ({trace.spell(window['lock'])})" if window["lock"] is not None else "no button"
+        shown.append(f"{window['kind']} {clock(window['t'])} {what}".rstrip())
     more = f", +{len(windows) - WINDOWS_LISTED} more" if len(windows) > WINDOWS_LISTED else ""
     print("main tank windows: " + (", ".join(shown) + more if shown else "never opened"))
+    reached = os_common.latch_first(trace, TORMENT_WAVE_KEY)
+    if reached is not None:
+        print(f"first Torment wave: {clock(reached)}")
     os_common.show_opener(trace)
 
 
@@ -512,8 +599,31 @@ def show_defensives(trace: Trace) -> None:
     if picks:
         print("  up on him: " + ", ".join(f"{trace.spell(spell)} {clock(when)} ({side + ' wave' if side else 'no wave'})"
                                           for when, spell, side in picks))
+    locks = tank_locks(trace)
+    if locks:
+        more = f", +{len(locks) - LOCKS_LISTED} more" if len(locks) > LOCKS_LISTED else ""
+        print("  locks on him: " + ", ".join(
+            f"{trace.spell(lock)} {clock(when)}" + (f" ({trace.spell(cause)})" if cause is not None else "")
+            for when, lock, cause in locks[:LOCKS_LISTED]) + more)
     os_common.show_tally(trace, OT_DEFENSIVE_KEY, "off-tank buttons")
     os_common.show_tally(trace, HUMAN_CALL_KEY, "calls to a human tank")
+
+
+def show_beacon(trace: Trace) -> None:
+    if not live(trace):
+        return
+    held = beacons(trace)
+    if not held:
+        print("beacon: no Beacon of Light aura from a healer")
+    for row in held:
+        share = 100.0 / row["until"]
+        casts = len(row["casts"])
+        moved = sum(1 for _, holder in row["casts"] if holder != main_tank(trace))
+        print(f"beacon {trace.name(row['healer'])}: on the main tank {row['on_tank'] * share:.0f}% of "
+              f"{clock(row['until'])} alive, on others {row['on_others'] * share:.0f}%, {casts} cast(s), {moved} on others; "
+              f"copied {row['copied'] // 1000}k onto him ({row['gross'] // 1000}k with overheal), "
+              f"{row['right_wave'] // 1000}k in right waves; in the realm {row['realm'] / 1000:.0f} s")
+    os_common.show_tally(trace, BEACON_KEY, "beacon calls")
 
 
 def show_portal(trace: Trace) -> None:
@@ -667,8 +777,9 @@ SECTIONS = (
     ("realm", "the portal squad and why each member entered or stayed out", show_realm),
     ("targets", "where the resolver sent the damage dealers, by branch", show_targets),
     ("windows", "the burst latch, the main tank's windows and their buttons, the opener's holds", show_windows),
-    ("defensives", "the tanks' buttons, each main tank button and its wave, calls to a human tank",
+    ("defensives", "the tanks' buttons, each main tank button and its wave, his locks, calls to a human tank",
      show_defensives),
+    ("beacon", "whose Beacon of Light sat on the main tank while he lived, what it copied onto him", show_beacon),
     ("portal", "realm visits, bots left shifted after the exit call, walks that never got in", show_portal),
     ("tankheal", "each main tank death, the wave live at it and the nearest platform healer", show_tankheal),
     ("wavecover", "per wave side, whether a healer stayed in range of the main tank or a button was up",

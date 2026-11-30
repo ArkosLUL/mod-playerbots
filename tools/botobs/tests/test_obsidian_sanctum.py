@@ -94,7 +94,26 @@ def sartharion_pull() -> list[dict]:
         note(34000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
         note(50000, TANK, sartharion.TANK_WINDOW_KEY, "torment"),
         note(58000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+        note(58100, TANK, sartharion.TANK_WINDOW_KEY, "low held"),
         note(59000, TANK, sartharion.TANK_WINDOW_KEY, "low"),
+        note(0, 0, sartharion.TORMENT_WAVE_KEY, "0"),
+        note(50000, 0, sartharion.TORMENT_WAVE_KEY, "1"),
+        {"t": 1, "e": "spell", "sp": 25771, "n": "Forbearance"},
+        {"t": 1, "e": "spell", "sp": 48788, "n": "Lay on Hands"},
+        {"t": 44990, "e": "cast", "s": TANK, "sp": 48788, "tgt": TANK},
+        aura(45000, TANK, 25771),
+        aura(45000, TANK, 61987),
+        aura(58500, TANK, 25771, removed=True),
+        {"t": 100, "e": "cast", "s": PRIEST, "sp": 53563, "tgt": OFFTANK},
+        {"t": 100, "e": "aura", "d": OFFTANK, "s": PRIEST, "sp": 53563, "r": 0, "dur": 60000, "p": 1},
+        {"t": 6000, "e": "cast", "s": PRIEST, "sp": 53563, "tgt": TANK},
+        {"t": 6000, "e": "aura", "d": OFFTANK, "s": PRIEST, "sp": 53563, "r": 1, "dur": 0, "p": 1},
+        {"t": 6000, "e": "aura", "d": TANK, "s": PRIEST, "sp": 53563, "r": 0, "dur": 60000, "p": 1},
+        {"t": 10000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 9000, "oh": 4000, "hp": 80.0},
+        {"t": 52000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 7000, "oh": 0, "hp": 60.0},
+        {"t": 70000, "e": "heal", "s": PRIEST, "d": TANK, "sp": 53652, "a": 7000, "oh": 0, "hp": 60.0},
+        note(100, PRIEST, sartharion.BEACON_KEY, "due"),
+        note(6100, PRIEST, sartharion.BEACON_KEY, "held"),
         note(100, ROGUE, sartharion.SQUAD_KEY, "1"),
         note(100, MAGE, sartharion.SQUAD_KEY, "1"),
         note(100, PRIEST, sartharion.SQUAD_KEY, "1"),
@@ -217,7 +236,31 @@ class SartharionPull(unittest.TestCase):
         self.assertEqual([(window["t"], window["end"], window["kind"], window["button"], window["running"])
                           for window in sartharion.tank_windows(self.trace)],
                          [(20500, 26000, "gift", 871, None), (30000, 34000, "torment", None, 871),
-                          (50000, 58000, "torment", None, None), (59000, 90000, "low", None, None)])
+                          (50000, 58000, "torment", None, None), (58100, 59000, "low held", None, None),
+                          (59000, 90000, "low", None, None)])
+
+    def test_a_window_names_the_lock_that_took_its_button(self):
+        self.assertEqual([window["lock"] for window in sartharion.tank_windows(self.trace)],
+                         [None, None, 25771, 25771, None])
+        self.assertEqual(sartharion.tank_locks(self.trace), [(45000, 25771, 48788)])
+
+    def test_a_held_window_drops_out_while_a_button_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000006.ndjson", pull("sartharion", 28860, "Sartharion", [
+                note(100, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+                note(20000, TANK, sartharion.TANK_WINDOW_KEY, "gift"),
+                aura(20100, TANK, 12976),
+                note(20200, TANK, sartharion.TANK_WINDOW_KEY, "gift held"),
+                note(25000, TANK, sartharion.TANK_WINDOW_KEY, "none"),
+                aura(40100, TANK, 12976, removed=True),
+            ]))
+            self.assertEqual([window["kind"] for window in sartharion.tank_windows(trace)], ["gift"])
+
+    def test_a_beacon_reads_its_holders_and_its_copies_until_the_main_tank_dies(self):
+        [row] = sartharion.beacons(self.trace)
+        self.assertEqual((row["healer"], row["until"], row["on_tank"], row["on_others"]), (PRIEST, 60000, 54000, 5900))
+        self.assertEqual(row["casts"], [(100, OFFTANK), (6000, TANK)])
+        self.assertEqual((row["copied"], row["gross"], row["right_wave"], row["realm"]), (12000, 16000, 7000, 0))
 
     def test_the_squad_is_its_members(self):
         self.assertEqual(sorted(os_common.members_of(self.trace, sartharion.SQUAD_KEY)), [ROGUE, MAGE, PRIEST])
@@ -282,7 +325,12 @@ class SartharionPull(unittest.TestCase):
         self.assertIn("portal squad: 3", text)
         self.assertIn("burst window: open at 1:10", text)
         self.assertIn("main tank windows: gift 0:20.500 Shield Wall 871, torment 0:30.000 Shield Wall 871 running, "
-                      "torment 0:50.000 no button, low 0:59.000 no button", text)
+                      "torment 0:50.000 no button (Forbearance 25771), low held 0:58.100, low 0:59.000 no button", text)
+        self.assertIn("first Torment wave: 0:50.000", text)
+        self.assertIn("locks on him: Forbearance 25771 0:45.000 (Lay on Hands 48788)", text)
+        self.assertIn("beacon Mend: on the main tank 90% of 1:00.000 alive, on others 10%, 2 cast(s), 1 on others; "
+                      "copied 12k onto him (16k with overheal), 7k in right waves; in the realm 0 s", text)
+        self.assertRegex(text, "beacon calls: (due 1, held 1|held 1, due 1)")
         self.assertIn("main tank buttons: shield wall 1", text)
         self.assertIn("Shiv (melee) by Sartharion", text)
         self.assertIn("realm: 2 visit(s) by 2 bot(s), 1:06.000 to 1:22.000, Twilight Shift damage 2k", text)

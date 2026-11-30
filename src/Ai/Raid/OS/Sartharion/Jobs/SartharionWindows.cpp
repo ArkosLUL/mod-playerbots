@@ -6,13 +6,17 @@
 
 #include "SartharionWindows.h"
 
+#include "EncounterHelpers.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidObs.h"
+#include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
 #include "SartharionTsunami.h"
 #include "Unit.h"
+
+#include <string>
 
 namespace OsSartharion
 {
@@ -46,6 +50,13 @@ TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
 
     return UnderTwilightTorment(bot) ? TankCooldownWindow::TormentWave : TankCooldownWindow::Closed;
 }
+
+bool TormentWaveOnMainTank(Player* bot)
+{
+    Player* tank = EncounterHelpers::GetGroupMainTank(bot);
+    return tank && OnThePlatform(tank) && UnderTwilightTorment(tank) &&
+           ClassifyTsunamiWave(tank) != TsunamiWave::None;
+}
 }
 
 bool SartharionDamageImmune(Player* bot)
@@ -66,13 +77,24 @@ bool SartharionBurstWindowOpen(Player* bot)
     return state && state->burstWindowOpen;
 }
 
+bool LastTankDefensiveHeld(Player* tank)
+{
+    SartharionEncounterState const* state = SartharionStateOf(tank);
+    return state && !state->tormentWaveReached && !VesperonGone(tank) && ReadyTankDefensiveCount(tank, false) == 1;
+}
+
 TankCooldownWindow MainTankCooldownWindow(Player* bot)
 {
     TankCooldownWindow const window = ComputeMainTankCooldownWindow(bot);
+    bool const holdable = window == TankCooldownWindow::Low || window == TankCooldownWindow::GiftWave;
+    bool const held = holdable && LastTankDefensiveHeld(bot);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.mtwindow", TankCooldownWindowName(window));
+    {
+        std::string const name = TankCooldownWindowName(window);
+        RaidObs::NoteDerived(bot, "sartharion.mtwindow", held ? name + " held" : name);
+    }
 
-    return window;
+    return held ? TankCooldownWindow::Closed : window;
 }
 
 RaidBurstWindow SartharionBurstWindow(PlayerbotAI* botAI)
@@ -101,5 +123,6 @@ std::vector<uint32> const& SartharionOpenerBosses(PlayerbotAI* /*botAI*/)
 void UpdateSartharionWindows(SartharionEncounterState& state, Player* bot)
 {
     state.burstWindowOpen = state.burstWindowOpen || LandedShadron(bot) || ShadronGone(bot);
+    state.tormentWaveReached = state.tormentWaveReached || TormentWaveOnMainTank(bot);
 }
 }

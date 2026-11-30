@@ -145,6 +145,15 @@ public:
     bool Execute(Event event) override;
 };
 
+class SartharionBeaconAction : public Action
+{
+public:
+    static constexpr char const* Name = "sartharion beacon on main tank";
+
+    SartharionBeaconAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    bool Execute(Event event) override;
+};
+
 class SartharionTranquilizeEnrageAction : public Action
 {
 public:

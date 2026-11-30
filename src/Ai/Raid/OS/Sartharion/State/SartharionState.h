@@ -27,6 +27,7 @@ struct SartharionEncounterState
     uint32 mainTankDragStartedMs = 0;
 
     RaidObs::ObsValue<bool> burstWindowOpen{"sartharion.burstwindow"};
+    RaidObs::ObsValue<bool> tormentWaveReached{"sartharion.tormentwave"};
 
     bool portalSquadElected = false;
     RaidObs::ObsGuidSet portalSquad{"sartharion.portalsquad"};

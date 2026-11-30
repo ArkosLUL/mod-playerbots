@@ -15,6 +15,7 @@
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
 #include "SartharionTargets.h"
+#include "SartharionWindows.h"
 
 #include <string>
 
@@ -88,6 +89,18 @@ float SartharionBossReachMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return action->GetTarget() == state.boss ? 0.0f : 1.0f;
+}
+
+float SartharionMainTankForbearanceMultiplier::GetValue(Action* action)
+{
+    if (!PlayerbotAI::IsMainTank(bot))
+        return 1.0f;
+
+    std::string const name = action->getName();
+    if (name != "lay on hands" && name != "lay on hands on party")
+        return 1.0f;
+
+    return action->GetTarget() == bot && LastTankDefensiveHeld(bot) ? 0.0f : 1.0f;
 }
 
 float SartharionThreatBrakeMultiplier::GetValue(Action* action)

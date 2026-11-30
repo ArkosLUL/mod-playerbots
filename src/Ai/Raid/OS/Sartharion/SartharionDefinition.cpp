@@ -11,6 +11,7 @@
 #include "SartharionActions.h"
 #include "SartharionCommon.h"
 #include "SartharionDodges.h"
+#include "SartharionHealing.h"
 #include "SartharionMultipliers.h"
 #include "SartharionRealm.h"
 #include "SartharionState.h"
@@ -67,6 +68,7 @@ void DefineSartharion(EncounterBuilder& e)
     e.Node<SartharionOffTankHoldTrigger, SartharionOffTankHoldAction>(ACTION_RAID + 4, EncounterRow::Mover);
     e.Node<SartharionTranquilizeTrigger, SartharionTranquilizeEnrageAction>(ACTION_RAID + 3);
     e.Node<SartharionRedirectThreatTrigger, SartharionRedirectThreatAction>(ACTION_RAID + 2);
+    e.Node<SartharionBeaconTrigger, SartharionBeaconAction>(ACTION_RAID + 2);
     e.Node<SartharionMainTankHoldTrigger, SartharionMainTankHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionRaidHoldTrigger, SartharionRaidHoldAction>(ACTION_RAID + 1, EncounterRow::Mover);
     e.Node<SartharionPortalEnterTrigger, SartharionEnterTwilightPortalAction>(ACTION_RAID + 1, EncounterRow::Mover);
@@ -91,6 +93,12 @@ void DefineSartharion(EncounterBuilder& e)
 
     e.Block("sartharion main tank defensives hold", Role::MainTank, EncounterActive, 0, HeldTankDefensiveNames());
     e.Block("sartharion off-tank defensives hold", Role::Tank, OffTankInFight, 0, HeldTankDefensiveNames());
+    e.Block("sartharion main tank wrath hold", Role::MainTank, EncounterActive, 0, {"avenging wrath"});
+    e.Block("sartharion main tank bubble hold", Role::MainTank, EncounterActive, 0, {"divine shield"});
+    e.LiveMultiplier<SartharionMainTankForbearanceMultiplier>(Family::Spell);
+
+    e.Block("sartharion beacon hold", Role::Heal, &BeaconOnMainTank, 0,
+            {"beacon of light on tank", "beacon of light on main tank"});
 
     e.Block("sartharion dodge movers hold", Role::Any, DodgeLive, CHASE_MOVERS, CHASE_NAMES);
 
