@@ -282,14 +282,16 @@ bool ThorimGauntletLeverAction::Execute(Event /*event*/)
     if (!lever->IsAtInteractDistance(bot))
         return MoveTo(lever, 0.0f);
 
-    if (!usable)
+    if (!usable || bot->IsNonMeleeSpellCast(false))
         return false;
 
-    WorldPacket data(CMSG_GAMEOBJ_USE);
-    data << lever->GetGUID();
-    bot->GetSession()->HandleGameObjectUseOpcode(data);
-    ThorimNoteLeverPulled(bot);
-    return true;
+    if (bot->isMoving())
+    {
+        bot->StopMoving();
+        return true;
+    }
+
+    return bot->CastSpell(lever, SPELL_THORIM_LEVER_OPENING, false) == SPELL_CAST_OK;
 }
 
 bool ThorimGiantSightStepAction::isUseful()

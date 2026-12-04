@@ -186,6 +186,13 @@ bool ThorimBalconyHoldSpot(PlayerbotAI* botAI, Player* bot, Position& out)
     if (!state || !SlotOf(state->balconyHoldSlots, bot, slot))
         return false;
 
+    Unit* boss = GetThorim(botAI);
+    if (boss && boss->GetVictim() == bot)
+    {
+        ThorimNoteOpeningReleased(bot);
+        return false;
+    }
+
     Position const& spot = *balconyHoldSpots[std::min<uint8>(slot, ULDUAR_THORIM_BALCONY_HOLD_SLOTS - 1)];
     if (!ThorimPhase2OpeningHold(botAI, bot, spot))
         return false;
