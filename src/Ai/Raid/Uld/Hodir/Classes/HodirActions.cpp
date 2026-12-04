@@ -353,9 +353,11 @@ bool HodirSpreadStormCloudAction::Execute(Event /*event*/)
     if (RaidObs::Active())
         RaidObs::NoteDerived(bot, "hodir.stormcloud", "rally " + RaidObs::DescribeDerived(rally));
 
-    if (bot->GetExactDist2d(&rally) <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK)
+    float const dist = bot->GetExactDist2d(&rally);
+    if (dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK)
         return false;
 
+    UseHodirStormNitroBoosts(bot, dist, "cloud");
     return MoveTo(bot->GetMapId(), rally.GetPositionX(), rally.GetPositionY(), rally.GetPositionZ(), false, false,
                   false, false, MovementPriority::MOVEMENT_COMBAT);
 }
@@ -371,6 +373,7 @@ bool HodirCollectStormPowerAction::Execute(Event /*event*/)
 
     BreakCastPinningTheFeet(botAI, bot);
     ReleaseWalkElsewhere(botAI, gather.rally);
+    UseHodirStormNitroBoosts(bot, gather.dist, "gather");
 
     Position const& rally = gather.rally;
     return MoveTo(bot->GetMapId(), rally.GetPositionX(), rally.GetPositionY(), rally.GetPositionZ(), false, false,

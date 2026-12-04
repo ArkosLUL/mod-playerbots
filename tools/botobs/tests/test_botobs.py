@@ -1352,6 +1352,28 @@ class HodirReader(unittest.TestCase):
         self.assertIsNone(hodir.stepped_out_before(runs, 500))
         self.assertIsNone(hodir.stepped_out_before(runs, 30000))
 
+    def test_a_storm_walk_carries_on_while_its_moves_aim_at_one_point(self):
+        moves = [
+            (0, 1, "gather", 0.0, 0.0, False),
+            (100, 1, "gather", 0.0, 0.0, True),
+            (300, 1, "gather", 0.5, 0.0, False),
+            (1700, 1, "gather", 0.5, 0.0, True),
+            (1800, 1, "carry", 0.5, 0.0, True),
+            (2000, 1, "gather", 9.0, 0.0, True),
+            (5000, 1, "gather", 9.0, 0.0, True),
+            (5100, 2, "gather", 9.0, 0.0, True),
+        ]
+        self.assertEqual(hodir.walk_starts(moves), [
+            (100, 1, "gather", 0.0, 0.0), (1800, 1, "carry", 0.5, 0.0), (2000, 1, "gather", 9.0, 0.0),
+            (5000, 1, "gather", 9.0, 0.0), (5100, 2, "gather", 9.0, 0.0)])
+
+    def test_arrival_is_the_first_sample_inside_release_after_the_walk_starts(self):
+        path = [(0, 10.0, 0.0), (500, 6.0, 0.0), (1000, 2.4, 0.0), (1500, 0.0, 0.0)]
+        self.assertEqual(hodir.arrival_ms(path, 200, (0.0, 0.0)), 800)
+        self.assertEqual(hodir.arrival_ms(path, 1000, (0.0, 0.0)), 0)
+        self.assertIsNone(hodir.arrival_ms(path, 0, (0.0, 0.0), limit=900))
+        self.assertIsNone(hodir.arrival_ms([], 0, (0.0, 0.0)))
+
     def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
         samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
         self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)

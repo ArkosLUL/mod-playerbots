@@ -2,21 +2,22 @@
 
 Trace slug `hodir`, raid `uld`, scenario `uld-hodir` (aggro start, drop (1998, -288) from DC `e8c3b0c`, 46 yd
 from the nearest ice block, Winter Revenant pack despawned). Reader `tools/botobs/bosses/hodir.py` (`--pace`,
-`--hold`, `--walk`, `--deaths`, `--tanks`, `--aggro`, `--buffs`, `--storm`, `--rates`, `--shed`, `--blocks`,
-`--churn`; `--summary` prints the Rare Cache verdict and flags a starved server). Rounds 1-17: `history/hodir.md`.
-Boss doc: `docs/raids/ulduar/hodir.md`.
+`--hold`, `--walk`, `--deaths`, `--tanks`, `--aggro`, `--buffs`, `--storm`, `--nitro`, `--rates`, `--shed`,
+`--blocks`, `--churn`; `--summary` prints the Rare Cache verdict and flags a starved server). Rounds 1-18:
+`history/hodir.md`. Boss doc: `docs/raids/ulduar/hodir.md`.
 
 ## State
 
-**Status: not polished; 25n C keeps the cache 5 of 10, R18 built the user's R17 Q2 (b) and Q3 (b).** Newest
-build `e976e0bd8` (R16, plus the shared change that opens a boss's default gate only while it is in progress):
-window 63 (25n and 10n, quiet, 214-218 ms), 60 of 60 clean kills. Rare Cache kept 25n A 9, B 9, C 5 of 10 (w61:
-8, 9, 8); 10n A 5, B 4, C 4 (w61b: 1, 0, 1).
+**Status: done since window 64 (r18), reopened by the user's manual-raid note; R19 builds Nitro Boosts on the
+Storm Cloud walks.** Window 64 (stack build `75bd5a0f4`, core `36aa5ea3b`): 25n Rare Cache kept and clean A 9,
+B 9, C 9; 10n clean 10/10/10 (cache waived). Window 68 (`1c6935688`, done-boss recheck, 25n): clean 10/10/10,
+cache kept 27 of 30, kills a median 2:39. The user's manual raid (2026-12-01, fork `5288814be`): one pull, kill
+at 3:06, cache missed (224.9k of 234.6k over 0-3:00), one death.
 
 **Done rule as it stands for Hodir** (user, 2026-11-28, R17 Q1 (a)): the 25-man needs 8 of 10 clean kills per
 composition that keep the Rare Cache (reader banner `kept`). **The 10-man check waives the cache**: it passes on
-clean kills alone (a kill with at most 5 deaths, one pull per pool, 10n with the hard-mode toggles), so window
-63's 10n (clean 10/10/10) passes it; re-check it only on a build that changes 10-man behaviour.
+clean kills alone (a kill with at most 5 deaths, one pull per pool, 10n with the hard-mode toggles); re-check it
+only on a build that changes 10-man behaviour.
 
 **Fight model.** One phase. Hard mode is a timer, not a toggle: a kill counts only if Hodir never cast Shatter Chest
 `62501`, which goes out ~180 s after the engage (`65272` on him, 180000 ms, its time left is the aura's duration), so
@@ -35,36 +36,30 @@ mage, shaman, druid, priest (R9), late only druids (R14), every ranged while a m
 C 9. Inside his 10.33 yd melee range 110% of his victim's threat takes him (130% outside); bots on him set `neglect
 threat`, each taunt only matches top threat, and taunts on him diminish (`flags_extra` 0x80000: 100/65/42/27%, then
 immune until 15 s after the last fades). On a wipe he evades, despawns 20 s (`CREATURE_FLAG_EXTRA_HARD_RESET`) and
-respawns with his helpers re-frozen.
+respawns with his helpers re-frozen. Storm Cloud walks: receivers walk in timed for pulse 4, the carrier back to its
+rally; over 10 yd they run 1.7-2.5 s, and Nitro Boosts (3 min cooldown) gives each bot one boosted walk a pull (R19).
 
-**What kills raids** (now): the off-tank under Frozen Blows swings inside a window (w63 6 in 60 pulls: C's bear 4,
-A's blood DK 2), kills stay clean; a ranged inside his melee range pulling him at ~1:00-1:15 (w63 3 deaths, all in
-cache misses; ranged turns 25n A 4, B 3, C 3, 10n A 2, B 0, C 4); at 10, pulls past 3:00 lose healers and dealers
-to the tick and Biting Cold. Before R1, Biting Cold plus the raid tick killed ranged and healers; before R2, tanks
-spent their buttons outside the windows.
+**What kills raids** (now): little. The off-tank under Frozen Blows swings inside a window (w64 ~0.1 a pull, w68
+none; the manual pull's blood DK at 2:56.8), kills stay clean. Ranged threat pulls inside his melee range: R18's
+step-out; none in the manual pull. At 10, pulls past 3:00 lose healers and dealers to the tick and Biting Cold.
+Before R1, Biting Cold plus the raid tick killed ranged and healers; before R2, tanks spent their buttons outside
+the windows.
 
 **Judge pace only on an unstarved server.** The snapshot gap is the map update time once it passes 250 ms; window 57
 ran 12 of 30 pulls at a 360-666 ms median beside Freya, Flame Leviathan and Auriaya jobs, and those paced 195k with 1
 cache kept against 238k and 11 of 18 (boss doc § Pace). `--pace` prints the gap, the banner flags one over 350.
 
-**Compositions** (build `e976e0bd8`, w63):
-- 25n: clean 10/10/10; cache A 9, B 9, C 5. Pace (0-3:00, or to the kill) mean A 257.8k, B 254.6k, C 240.9k (w61
-  248.2, 248.9, 240.6). Misses: A uld19 224.9k; B uld26 232.1k; C uld9 215.7k and uld18 218.2k (a ranged lost to a
-  threat pull at 0:59 / 1:08), uld27 220.2k (bear 2:03), uld12 226.9k, uld24 233.5k. Deaths 6 in 30. Ranged inside
-  his melee range a mean 161 / 156 / 181 bot-seconds a pull.
-- 10n: clean 10/10/10 (passes, cache waived); cache A 5, B 4, C 4, kills a median 3:02 (3:30); pace mean
-  57.7-58.4k (w61b 49.5-51.4k); the 17 misses 1.1-7.7k short, median 3.1k. Deaths 7 in 30. Ranged in his melee
-  range 49 / 66 / 73 bot-seconds.
+**Compositions** (build `1c6935688`, w68, 25n; 10n from w64 on `75bd5a0f4`):
+- 25n: clean 10/10/10, cache kept 27 of 30 (w64 9/9/9 in clean kills). Storm walks before R19: gather walks over
+  10 yd 39 a pull (median 15.2 yd, 2.0 s to arrive), carry 1.2; no bot fired Nitro Boosts.
+- 10n: clean 10/10/10 (passes, cache waived). Gather walks over 10 yd 11.7 a pull (17.6 yd, 2.5 s), carry 1.4.
 
 **Open failures, ranked:**
-1. 25n C's cache, 8 → 5: the eighth early breaker R16 gave C (~3-4k, R17) and two ranged lost to threat pulls. R18
-   builds R17 Q2 (b) and Q3 (b); a window judges both.
-2. Frozen Blows swings on the off-tank: w61 4 tank deaths at 25, w63 4 at 25 and 2 at 10, all in clean kills.
-   Option (b), alternating taunts, is unbuilt (user: only if off-tanks still die after (c)), and taunt DR caps it at
-   four taunts a stretch.
-3. Ranged threat pulls inside his melee range (R17 root cause; R18 step-out). Shelter turns (8 of 30 over w61-w63)
-   stay out of its reach.
-4. Bots idle since the pull: none since w59. Not Hodir code; `--deaths` tags them.
+1. None against the done rule. The manual pull missed the cache by 9.6k on the user's own roster (ten ranged, a
+   player on a melee DK); R19's boosts are worth ~1k of that.
+2. Frozen Blows swings on the off-tank: rare since w64. Option (b), alternating taunts, is unbuilt (user: only if
+   off-tanks still die after (c)), and taunt DR caps it at four taunts a stretch.
+3. Bots idle since the pull: none since w59. Not Hodir code; `--deaths` tags them.
 
 **Fixes in place** (round: fix — verdict):
 - R1: Biting Cold shed arms one stack sooner under Frozen Blows; redirect threat stands down while it is armed —
@@ -96,7 +91,10 @@ cache kept against 238k and 11 of 18 (boss doc § Pace). `--pace` prints the gap
 - R17: reader only — `--aggro` (who else he turned on, ranged in his melee range by stand) — used in R18.
 - R18: once both mages are free, breakers past the two-on-him floor take only shaman seats (R17 Q2 (b)); a ranged
   bot within his melee range + 2 at 90%+ of the top tank's threat steps out to his melee range + 3, kept off
-  Starlight stands and Storm Cloud rallies there, a carrier's rally pushed out (R17 Q3 (b)) — pending.
+  Starlight stands and Storm Cloud rallies there, a carrier's rally pushed out (R17 Q3 (b)) — held: w64 cache 9/9/9
+  (C 5 → 9), done; w68 27 of 30.
+- R19: Nitro Boosts on the carrier's and a receiver's Storm Cloud walk over 10 yd, the timed gather counting the
+  boost (user's manual-raid note); reader `--nitro` — pending.
 
 **Tried and rejected:**
 - Closing the cache gap at 226 with strategy levers (R6): sized ~18-21k against 20-27k, not reliable; user (a)/(c),
@@ -133,68 +131,68 @@ cache kept against 238k and 11 of 18 (boss doc § Pace). `--pace` prints the gap
   Built in R18.
 - 2026-11-28 (R17 Q3 (b)): a ranged bot in his melee range with 90%+ of the top tank's threat steps out; shelter
   turns are out of its reach. Built in R18.
+- 2026-12-01 (manual raid note): bots use Nitro Boosts to spread a Storm Cloud and to get into position to receive
+  it. Built in R19 for walks over 10 yd.
 
 **Open questions:** none.
 
-## Round 18 (2026-11-28, on Custom 7e71dc4d5)
+## Round 19 (2026-12-05, on Custom 891b80df7; the user's manual-raid note)
 
-**Data.** No new pulls since round 17: `window63-hodir-25n-job1.md` and `window63-hodir-10n-job2.md` (session
-scratchpad `window63/window63/`, build `e976e0bd8`, 30 of 30 valid each). Re-read for this round: their done rule
-and deaths, `--aggro` on all 60 traces for per-composition baselines (ranged turns after 0:05, ranged bot-seconds
-in his melee range), and the code paths below. Deaths per pull as in round 17: 25n six (four bear / blood DK
-Frozen Blows swings, a destro warlock to his melee at 0:59.7 walking its cloud rally, a fire mage breaking a block
-at 1:08.3); 10n seven (two bear swings, a warlock pulled in the shelter at 0:53-0:56 and hit at 1:04.9, late raid
-ticks and Biting Cold after 2:57).
+**Data.** The manual-raid trace `603_1_hodir_1796134042.ndjson` (2026-12-01, the user's alt bots and the user on a
+melee DK, fork `5288814be`, core `25ab67131`, R18 in): `--summary`, `--pace`, `--deaths`, `--aggro`,
+`--storm`, `--nitro`. Window 106 had no Hodir report when this round started. For walk sizes, `--nitro` over
+window 68's 30 25n traces (`1c6935688`) and window 64's 30 10n traces; `--summary` over window 68 for the cache.
 
-**Stop rules.** Not polished: 25n C kept the cache 5 of 10 (A 9, B 9). The 10-man check passes under the user's new
-rule (clean 10/10/10 in window 63; State). Not stuck: no failure has been picked three rounds running.
+**Manual pull.** Kill at 3:06.2, cache shattered at 2:59.985 (224.9k over 0-3:00, needs 234.6k), map gap 205 ms.
+One death: Gravewarden (off-tank) to a Frozen Blows swing at 2:56.8, inside a window. 9 clouds (m6 r1 t2), 58
+Storm Power; 27 of 47 dealers in a leash at landing buffed by that cloud.
 
-**Verdict on R17:** reader only (`--aggro`), used here for the baselines; no strategy change to judge.
+**Stop rules.** Waived this round (manual-observations). Hodir has been done since window 64.
 
-**Picked:** the user's R17 answers, built together: Q2 (b) for C's cache, Q3 (b) for the ranged threat pulls (3 of
-w63's 13 deaths, all in cache misses). Root causes are round 17's: C's eighth breaker sits on the second druid block
-after both mages are free (helper ice after the last mage 56 → 70 bot-seconds a cycle, no shaman freed sooner), and
-110% of the victim's threat takes him from a raider inside his melee range (`ThreatManager::ReselectVictim`,
-core `ThreatManager.cpp:690-697`), where breakers (position node stands down), Starlight stands he walked onto,
-cloud rallies and the shelter put ranged 156-181 bot-seconds a pull at 25.
+**Verdict on R18:** held. Window 64 kept the cache in clean kills A 9, B 9, C 9 (C from 5) and Hodir was called done;
+window 68 clean 10/10/10, cache kept 27 of 30. In the manual pull he turned on no raider after 0:05 and nobody
+stepped out (ranged in his melee range 124 bot-seconds, 52% of it breaking blocks); that roster's 10 ranged never
+reach C's shaman-seat cap.
+
+**The note** ("Do bots use nitro boosts to spread and to get into position to recieve Storm Cloud?"): **no**.
+Nothing under `src/Ai/Raid/Uld/Hodir` called `UseNitroBoosts` or `NitroBoostsReady`. The manual pull's only
+Nitro Boosts (55004) was the player's at 0:50.3; bots fired none in windows 64 and 68. They do wear the boots: the
+same alt bots fired 12 at Iron Assembly that day (`603_1_runemaster-molgeim_1796133295`), test-pool bots fire
+them at Yogg-Saron and Algalon. A requested tactic, built.
+
+Walks before the change (`--nitro`; a walk is one mover's run of moves aimed within 2 yd, its length from where the
+bot stood, arrival within 2.5 yd):
+- manual: gather 29 (median 13.6 yd), 22 over 10 yd (m13 r9), 19 arrived, median 1.7 s for 14.8 yd; carry 4, 2
+  over 10 yd.
+- w68 25n: gather over 10 yd 39 a pull (1,170), median 15.2 yd, 2.0 s, 941 arrived within 10 s; carry 1.2 a pull
+  (37), 13.7 yd, 1.7 s.
+- w64 10n: gather over 10 yd 11.7 a pull, 17.6 yd, 2.5 s; carry 1.4 a pull, 14.5 yd, 2.0 s.
 
 **Fix.**
-- *Q2 (b)*, `GetHodirAssignedHelperBlock` (`Jobs/HodirTargets.cpp`): with no mage block up, the early budget is
-  capped at `max(floor, shaman seats)`, the floor being candidates − `_HELPER_BLOCK_MIN_FREE`. Seats sort mage,
-  shaman, druid, priest, so that is exactly "past the floor, shaman seats only". C (9 ranged, floor 7): two shaman
-  blocks give 6 seats, so 7 breakers (S×6 + first druid) instead of 8; A and B (floor 8) and the 10-man (3 ranged,
-  3 shaman seats) are unchanged.
-- *Q3 (b)*, new job `Jobs/HodirThreat.{h,cpp}`: `GetHodirThreatShare` (own threat on him over the highest living
-  tank's, a real tank included); a bot is hot when ranged (healers too), not a tank, not his victim, share ≥
-  `_THREAT_STEP_OUT_SHARE` 0.9. `IsHodirThreatStepOutDue`: engaged, no Flash Freeze cast, not trapped, hot, within
-  `GetMeleeRange` + `_THREAT_STEP_OUT_MARGIN` 2. Row `HodirThreatStepOutTrigger` / `HodirThreatStepOutAction` at
-  `ACTION_RAID + 4`, Mover (below the icicle dodge, above targeting, the storm walks and the position node). The
-  action waits out a cast, interrupts a channel, cuts a shed hop, and walks (MOVEMENT_COMBAT, releasing a walk
-  elsewhere) to `FindHodirThreatStepOut`: nearest ring spot clear of icicles and of his melee range +
-  `_THREAT_STEP_OUT_CLEAR` 3, preferring the spot nearest its target and only spots that still reach it (spell
-  range + contact + both reaches); the spot is held like the dodge's while it stays clear of the 2 yd ring.
-- Keep-out (`IsHodirThreatKeptOut`: a spot inside that ring, for a hot bot), so nothing walks it back: Starlight
-  `standRejects` returns `threat`; a receiver whose rally is kept out skips the cloud (`hodir.gather` `threat`) and
-  `GetHodirStormGatherCastSlackMs` lifts its cast hold; the tick's `PushHodirStormRallyOutOfReach` moves a hot
-  carrier's own rally straight out from him to melee range + 3, its receivers following. Without these the step-out
-  and the stand, collect or spread walk would trade places at the ring's edge.
-- Probe `hodir.stepout` (tick: the share while due, else `none`). Reader `--aggro`: step-out runs (`hodir threat step
-  out` acts within 2 s) by the stand they left, median share, rallies and Starlight stands kept off, and a turn
-  line tags a step-out within 12 s before it; `step_out_runs`, `stepped_out_before` tested.
-- Boss doc: the step-out paragraph, the breaker paragraph, Still open, reader paragraph.
+- `UseHodirStormNitroBoosts` (`Jobs/HodirStorm.cpp`): the boots fire for a walk whose distance to the rally is over
+  `ULDUAR_HODIR_NITRO_MIN_WALK` 10 (Iron Assembly's and Algalon's figure), unless rooted, already boosted or not
+  ready; `hodir.nitro` notes `cloud` / `gather`. `HodirSpreadStormCloudAction` (carrier back to its rally) and
+  `HodirCollectStormPowerAction` (receiver in) call it before their `MoveTo`.
+- `GetHodirStormGather`'s walk time (`HodirStormWalkMs`) counts the boost when it will fire (×2.5 for 5 s), so a
+  receiver casts ~1.2 s longer and still arrives `_GATHER_LEAD_MS` before pulse 4; the cast hold gets that slack.
+  A late receiver walks at once, boosted.
+- 55004 has a 180 s cooldown and no GCD against ~2:40-3:00 kills: one boost per bot a pull, on its first walk over
+  10 yd. Size: ~18 boosted walks a 25-man pull × ~1.2 s ≈ 20 bot-seconds back (~+1k boss dps over 0-3:00); a melee
+  receiver at a ranged rally walks back to him on the boost's last ~3.5 s; a late receiver may make pulse 4.
+- Reader `--nitro` (`walk_starts`, `arrival_ms` tested in `tests/test_botobs.py`); boss doc: Storm Cloud bullet,
+  reader paragraph.
 
-**Next window should show:**
-- 25n C, `--blocks`: helper ice after both mages are free back near A and B (w63 C 70 against 56 a cycle), last
-  shaman free times unchanged (15-18 s); C's cache back toward A and B (w63 5 of 10, w61 8).
-- `--aggro` at both sizes: step-outs present (median share ≥ 90%), ranged turns after 0:05 down from w63's 25n 4 / 3
-  / 3 and 10n 2 / 0 / 4, with any left in the shelter or tagged `stepped out` (then the 90% line or the 2 yd margin
-  is short); no ranged death to his melee outside the shelter; ranged in his reach below 161 / 156 / 181 (25n) and
-  49 / 66 / 73 (10n) bot-seconds, shelter share aside.
-- No cost elsewhere: pace and Storm Power share (`--rates`, `--storm`) not lower; rallies kept off rare.
-- If the step-outs are many but the turns stay, the threat test is late, not the walk.
+**Next window should show** (`--nitro`, `--storm`):
+- `hodir.nitro` `gather` on about one walk per damage dealer a pull (25n ~15-18, 10n ~5-6), `cloud` 0-2; boosted
+  walks over 10 yd arriving in ~0.7-1.0 s against 1.7-2.5 s. None fired: check the boots and a cooldown carried in
+  from an earlier pull.
+- `--storm`: Storm Power on pulse 4 and the leash's buffed share not below w68's; more on pulses 1-3 means boosted
+  receivers arrive early.
+- The done rule still holds (25n cache kept and clean 8+ of 10 per composition).
 
-**10/25, modes, player.** Both rules read who is present (candidates, seats, threat) and run the same at 10 and 25,
-normal and hard mode. A real player is never moved; a real tank's threat counts toward the top tank, and a real
-carrier's rally is left where the player put it.
+**10/25, modes, player.** One path at both sizes and modes; it reads only the bot's own boots and walk. A real player
+is never boosted or moved; bots walking to a player's rally boost as to any other.
 
-**Shared code touched:** none (`tests/test_botobs.py` gains Hodir reader tests only).
+**Points to navprobe:** none (no new coordinate).
+
+**Shared code touched:** none (`EncounterHelpers` `UseNitroBoosts` / `NitroBoostsReady` used as they are).
