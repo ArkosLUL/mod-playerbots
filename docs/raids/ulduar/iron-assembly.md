@@ -341,12 +341,13 @@ releasing on "out of the blast" hands the ability back at exactly the range that
 Traced: the three melee that cast one during an Overload were the only non-tanks that took Overload
 damage, one more than the tank; the five without took none.
 
-**Rune of Power is a creature, not a DynamicObject.** Molgeim casts 61973 on `DoSelectLowestHpFriendly`
-(a **member**, usually the focus), which force-casts 63513, a summon of NPC **33705** at the target's
-feet. The NPC carries 61974 (`creature_template_addon`) for 60s, pulsing 64320 (+50% damage, 0.8s)
-every 0.5s at **5 yd, 2D, centre to centre**: `TARGET_UNIT_DEST_AREA_ENTRY` from a non-player caster
-adds no combat reach, and `conditions` admit every unit but the rune. Sweep it by entry and require
-61974, since the NPC can outlive its aura; a `GetDynamicObjectPositions` sweep for 63513 finds nothing.
+**Rune of Power is a creature, not a DynamicObject.** Molgeim casts 61973 (1.5 s, every 32-40 s; his
+immunities include interrupts) on `DoSelectLowestHpFriendly` (a **member**, usually the focus), which
+force-casts 63513, a summon of NPC **33705** at the target's feet. The NPC carries 61974
+(`creature_template_addon`) and despawns after 37 s (SmartAI), pulsing 64320 (+50% damage, 0.8s) every
+0.5s at **5 yd, 2D, centre to centre**: `TARGET_UNIT_DEST_AREA_ENTRY` from a non-player caster adds no
+combat reach, and `conditions` admit every unit but the rune. Sweep it by entry and require 61974; a
+`GetDynamicObjectPositions` sweep for 63513 finds nothing.
 That sweep shipped once, so the tank shift never ran: on 17 Oct Brundir stood in his own rune for
 112–115 of 120 pulses, and each soak aimed at the buffed boss's feet, then lost him 0.8s after he
 stepped out and walked back to the raid spot (ranged 0–7 pulses on most runes).

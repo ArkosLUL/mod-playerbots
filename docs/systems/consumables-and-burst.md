@@ -206,7 +206,7 @@ within 10 yd, so it is not starved today; if it ever runs dry, drop the
 elemental arm and leave the rest.
 
 **A spent potion stops being retried.** `UsePotionAction::isPossible` checks the item's spells
-against `HasSpellCooldown`, so once the shared cooldown is burnt the node drops out instead of
+against `HasCooldown`, so once the shared cooldown is burnt the node drops out instead of
 re-attempting every tick — traced at 10-14 failed attempts per bot per pull, at relevance 90.
 IMPOSSIBLE rather than USELESS, so the healthstone → healing potion chain still falls through.
 
@@ -222,7 +222,7 @@ that works at all:
 - **`WorldSession::HandleUseItemOpcode` does not validate the packet's `spellId` against
   `proto->Spells[]`.** It only requires the spell to exist and the item to be equipped and usable.
 - `Player::CastItemUseSpell` then iterates `MAX_ENCHANTMENT_SLOT`, finds the `USE_SPELL` entry,
-  checks `HasSpellCooldown` itself, and casts with `m_CastItem = item`. It is reachable for bots —
+  checks `HasCooldown` itself, and casts with `m_CastItem = item`. It is reachable for bots —
   `UseTrinketAction` already reaches it.
 
 Both the action and `StatsCollector` share one predicate, `IsUsableTinkerSpell`, so **only tinkers
@@ -242,7 +242,7 @@ Reference ids (not needed by the code): Hyperspeed 54758 (item 41093), Pyro Rock
 Flexweave 55002 (41111), Nitro Boosts 55016 (41118), EMP Generator 54736 (40776).
 
 **Watch in testing:** if an enchant spell carries no `RecoveryTime`/`CategoryRecoveryTime`,
-`GetSpellCooldownDelay` returns 0 and the bot retries every tick — the fallback is a fixed cooldown
+`GetRemainingCooldown` returns 0 and the bot retries every tick — the fallback is a fixed cooldown
 constant in the action.
 
 Out of scope and deliberately unused: Frag Belt, Personal EMP Generator, Mind Amplification Dish and

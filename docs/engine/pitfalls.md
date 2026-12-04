@@ -584,7 +584,7 @@ portal this way.
   them.
 - **A drunk potion bars every other potion until combat ends, with no cooldown to see.** The core only
   sets `Player::GetLastPotionId()` and `Spell::CheckCast` refuses the next with `SPELL_FAILED_NOT_READY`;
-  `HasSpellCooldown` stays false, so `UsePotionAction::isPossible` (`PotionSpellsReady`) passes and the
+  `HasCooldown` stays false, so `UsePotionAction::isPossible` (`PotionSpellsReady`) passes and the
   node runs FAILED, not IMPOSSIBLE. DPS bots drink an offensive potion at the pull, so test
   `GetLastPotionId()` before picking any potion in a fight.
 

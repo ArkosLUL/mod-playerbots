@@ -107,7 +107,7 @@ lineup.
   the moment the champion's AI next updates, and clears every snare and root with it. Never on Chains
   of Ice and other snares, nature roots, silences, Disarm, Dismantle, Hex or Death Grip, and a silenced
   champion can't use it. Roots are not in `IsCCed`, so a rooted champion keeps casting. Its cooldown is
-  the creature's own (`HasSpellCooldown`), so bots can read it.
+  the creature's own (`GetSpellHistory()->HasCooldown`), so bots can read it.
 - **Their AoE needs a crowd**: Psychic Scream, Intimidating Shout, Hellfire, Arcane Explosion, Frost
   Nova, Bladestorm, Fan of Knives and Divine Storm fire only with 3+ of the raid within 5-10 yd of the
   caster (`EnemiesInRange`), so spreading denies them.

@@ -98,9 +98,8 @@ order for Explosive Trap (shares Black Arrow's 30 s category, so Black Arrow is 
   rank 3 alternative never runs; `lock and load proc` (buff 56453) pushes rank 3 itself. Trap:
   `lock and load` matches the talent passive's name (56344), so it is true all fight and is what drives
   rank 4 Explosive Shot at 28.
-- **Pet Acid Spit**: the pet pays the focus. A direct `pet->CastSpell` registers no creature cooldown
-  ([why](../engine/raid-mechanics-lessons.md#vehicles-and-flight)), so the action stamps the spell's own
-  cooldown on the pet, or the trigger refires every tick.
+- **Pet Acid Spit**: the pet pays the focus; the trigger reads the pet's own cooldown, which the core
+  starts ([why](../engine/raid-mechanics-lessons.md#vehicles-and-flight)).
 - **Items in combat pass `skipAutorepeat`**: Auto Shot holds `CURRENT_AUTOREPEAT_SPELL` all fight, so
   item, trinket and tinker use refusing on `IsNonMeleeSpellCast(...)` meant no Potion of Speed,
   Hyperspeed, on-use trinket or healthstone.

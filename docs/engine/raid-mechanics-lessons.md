@@ -61,11 +61,12 @@ Nothing about a bot on a vehicle behaves like a bot on the ground. Every rule be
   exactly where it is needed. Substitute `SpellInfo::CalcPowerCost` against live power, guarding
   `PowerType >= MAX_POWERS` first — `POWER_HEALTH` is `-2` and would index the power array out of
   bounds, and `Powers` has a signed underlying type, so cast `MAX_POWERS`.
-- **Creature casters get no server-side cooldown.** `Spell::SendSpellCooldown` returns early for
-  non-players with its `AddSpellCooldown` commented out. Stamp one only as the spell's own
-  `RecoveryTime`/`CategoryRecoveryTime` on a cast that returned `SPELL_CAST_OK`
-  (`CastPetAcidSpitAction`): an invented duration, or one stamped on an unconfirmed cast, silently
-  throws casts away for the rest of the fight.
+- **Only a controlled creature gets a server-side cooldown.** `Spell::SendSpellCooldown` starts the
+  spell's cooldown for a pet, charmed unit or driven vehicle (anything with `CharmInfo`); a creature
+  its own AI runs has only what its script stamps. A `GetSpellHistory()->AddCooldown` after an instant
+  cast replaces the core's, so a short retry stamp holds. Stamp only the spell's own
+  `RecoveryTime`/`CategoryRecoveryTime` on a cast that returned `SPELL_CAST_OK`: an invented duration,
+  or one stamped on an unconfirmed cast, silently throws casts away for the rest of the fight.
 - **On a vehicle a bot drives, `AttackAction` refuses to attack.** Send the swing as a player's
   pet-attack command does, through the vehicle creature's `AI()->AttackStart(target)` (Putricide's
   Mutated Abomination).
