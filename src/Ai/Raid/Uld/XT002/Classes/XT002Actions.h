@@ -148,6 +148,11 @@ public:
     XT002RaidPositionAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
 
     bool Execute(Event event) override;
+
+private:
+    bool WalkXT002Home(Unit* xt002, bool& issued);
+
+    uint32 homePullRefusedMs = 0;
 };
 
 class XT002SetDpsPriorityAction : public AttackAction

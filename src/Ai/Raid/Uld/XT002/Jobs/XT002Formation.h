@@ -18,6 +18,12 @@ bool GetXT002RangedSlot(Player* bot, Unit* xt002, Position& out);
 std::vector<Position> GetXT002OtherFormationSlots(Player* bot);
 
 bool IsXT002FormationWalkDue(PlayerbotAI* botAI, Player* bot);
+
+bool IsXT002HomeWalkDue(Player* bot, Unit* xt002);
+
+bool IsXT002HomeWalking(Player* bot);
+
+std::vector<Position> GetXT002HomePullPoints(Player* bot, Unit* xt002);
 }
 
 #endif

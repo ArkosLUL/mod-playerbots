@@ -34,12 +34,14 @@ struct XT002State
 {
     XT002BuffTankState buffTank;
     RaidObs::ObsGuidSet braked{"xt002.brake"};
+    RaidObs::ObsGuidSet homeWalk{"xt002.homewalk"};
     XT002BombHealState bombHeal;
     uint32 refreshMs = 0;
 };
 
 XT002State const* XT002StateOf(Player* bot);
 void SetXT002Braked(Player* bot, bool braked);
+void SetXT002HomeWalk(Player* bot, bool walking);
 void TickXT002(PlayerbotAI* botAI);
 }
 

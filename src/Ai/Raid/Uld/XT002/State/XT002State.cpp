@@ -36,4 +36,13 @@ void SetXT002Braked(Player* bot, bool braked)
     else
         state.braked.erase(bot->GetGUID());
 }
+
+void SetXT002HomeWalk(Player* bot, bool walking)
+{
+    XT002State& state = xt002States.For(bot->GetInstanceId());
+    if (walking)
+        state.homeWalk.insert(bot->GetGUID());
+    else
+        state.homeWalk.erase(bot->GetGUID());
+}
 }
