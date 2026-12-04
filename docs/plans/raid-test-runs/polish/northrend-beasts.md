@@ -100,7 +100,7 @@ braked on Acidmaw; worm stage 132.7 s against window 6's 154-164.
   they stood, 7.57 with no lead at all; the actual first breaths after a daze froze 5.09, 8.61 at the
   no-lead layout. The lead walked ranged 18.7 yd on average.
 - Built: ranged DPS skip the breath-stand walk for the whole daze and take their bearings once it
-  ends (`IcehowlTriggers.cpp:34-36`); `reach spell` still closes range. Healers and melee keep the 5 s
+  ends (`IcehowlTriggers.cpp:35-37`); `reach spell` still closes range. Healers and melee keep the 5 s
   lead: a healer walking costs no damage, and melee swing within reach on the way.
 
 **Next window should show.** `--snobold`: few or no ranged walks on a snobold pick with Gormok up,
@@ -112,3 +112,13 @@ full lead).
 **Points to navprobe.** None: no new coordinate.
 
 **Shared code.** None; Beasts files and the reader only.
+
+**Review.** Root cause holds: the `--snobold` walk counts reproduce (27/30 here, 21/17 on
+`649_250_…1795906185`); Stormweaver's accepted `reach spell` at 0:23.79, Hellflame 63.7 yd off, ran it
+from 25 to 9 yd of Gormok before the stomp walk at 0:26.14, three cycles; the rider stood 32.5-72.3 yd
+off at every accepted walk. The daze stand walks reproduce (26.0-44.2 yd, 6:01.2-6:02.2). One code
+path at 10 and 25, N and H, with or without a player (a skull still wins; the carrier and the
+post-Gormok picks are untouched). Daze build: the user's note asks for it; its cost, about 0.9 more
+frozen on the first breath after a daze, is in the doc. Reading the next window: only `reach spell`
+rows mean a far chase; a stomp walk alone on a snobold pick (Fel, Hellflame here) is a ranged already
+in reach standing inside 22 yd.

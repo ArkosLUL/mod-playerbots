@@ -853,7 +853,8 @@ def rider_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def snobold_picks(trace: Trace) -> dict[int, collections.Counter]:
-    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick."""
+    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick, `far` for none in a
+    ranged DPS's spell range."""
     def role_of(text: str) -> str:
         words = text.split()
         return words[1] if len(words) > 1 else (words[0] if words else "")
