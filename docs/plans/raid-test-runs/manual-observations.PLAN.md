@@ -22,6 +22,8 @@ XT-002 (`xt-002`), trace `603_1_xt-002-deconstructor_1796127398.ndjson`:
 
 One of the Gravity Bombs pulled many melee bots including MT which made the positioning worse. MT started oscillating back and forth, and while the pull was successful it didn't look pretty. MT should be able to recover XT-002 position so he returns to how he was positionined at the start of the fight
 
+The user's follow-up, 2026-12-05: "Regarding XT - the MT went back to his spot but XT was facing him diagonally and this screwed the positioning of other melee bots". So the tank's own spot is not enough: the recovery must also bring XT-002's facing back to the start-of-fight line, or the melee spots must follow where XT-002 actually faces. Find in the trace which of the two the melee placement keys on and fix it there.
+
 Hodir (`hodir`), trace `603_1_hodir_1796134042.ndjson`:
 
 Do bots use nitro boosts to spread and to get into position to recieve Storm Cloud?
