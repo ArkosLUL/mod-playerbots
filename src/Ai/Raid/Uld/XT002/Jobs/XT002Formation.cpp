@@ -292,7 +292,8 @@ bool IsXT002HomeWalkDue(Player* bot, Unit* xt002)
 
     bool due = false;
     if (bot->IsAlive() && xt002 && xt002->IsAlive() && xt002->IsInCombat() && !IsXT002Submerged(xt002) &&
-        xt002->GetVictim() == bot)
+        xt002->GetVictim() == bot &&
+        (walking || bot->GetExactDist(ULDUAR_XT002_MAINTANK_SPOT) <= ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE))
     {
         float const limitDeg = walking ? ULDUAR_XT002_HOME_SETTLED_DEG : ULDUAR_XT002_HOME_DRIFT_DEG;
         due = XT002HomeLineDrift(xt002) > limitDeg * static_cast<float>(M_PI) / 180.0f;

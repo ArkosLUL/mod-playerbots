@@ -540,7 +540,6 @@ def brake_line(trace: Trace) -> str | None:
 
 
 def xt_rows(trace: Trace) -> list[tuple[int, list]]:
-    """(t, XT's snapshot row), sample by sample."""
     out = []
     for snap in frames(trace):
         for row in snap.get("u", []):
@@ -550,8 +549,6 @@ def xt_rows(trace: Trace) -> list[tuple[int, list]]:
 
 
 def facing_line(trace: Trace) -> str | None:
-    """How far XT faced off the start line (spawn to tank spot, his facing on a holder at the spot at the pull)
-    while a tank held him from SETTLE_MS in: the median, and how long past the home walk's trigger."""
     home, spot = anchor(SPAWN), anchor(TANK_SPOT)
     line = math.atan2(spot[1] - home[1], spot[0] - home[0])
     limit = radius(HOME_DRIFT)
@@ -575,7 +572,6 @@ def facing_line(trace: Trace) -> str | None:
 
 
 def home_walks_line(trace: Trace) -> str | None:
-    """Each `xt002.homewalk` span: the holder, when, and XT's distance off his spawn at its start and end."""
     ends = trace.of("end")
     xt = xt_frames(trace)
     last = ends[-1]["t"] if ends else (xt[-1][0] if xt else 0)
@@ -595,7 +591,6 @@ def home_walks_line(trace: Trace) -> str | None:
 
 
 def movers_line(trace: Trace) -> str:
-    """Tank face moves by tanks and set behind moves by melee from SETTLE_MS in: both follow XT's facing."""
     counts = collections.Counter()
     for rec in trace.of("move"):
         if rec["t"] < SETTLE_MS:
