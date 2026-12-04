@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import at, frames, guids_of_entry, track  # noqa: E402
+from raidobs.geometry import at, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.probes import emitted_keys, holder_spans, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes, roster_guids  # noqa: E402
 
@@ -43,16 +43,11 @@ STORM_GATHER_TICK = 4
 STORM_PARK_YD = 2.0
 # A cloud removed with less than this left ran its time out rather than its charges.
 STORM_CLOUD_EXPIRY_MS = 500
-# The two Storm Cloud walks, by the mover that sends them: the carrier back to its rally, a receiver to it.
 STORM_WALKS = (("hodir spread storm cloud", "carry"), ("hodir collect storm power", "gather"))
-# Moves of one mover this close together and aimed this close (STORM_PARK_YD) are one walk.
 STORM_WALK_GAP_MS = 1500
 STORM_ARRIVE_MS = 10000
-# The engineering boots' use spell; the bot casts it, then carries the 54861 speed aura for 5 s.
 SPELL_NITRO_USE = 55004
-# Past this a Storm Cloud walk takes a Nitro Boosts (ULDUAR_HODIR_NITRO_MIN_WALK).
-NITRO_MIN_WALK_YD = 10.0
-# A Nitro Boosts cast this close to a walk's first move was fired for that walk.
+NITRO_MIN_WALK_YD = radius("ULDUAR_HODIR_NITRO_MIN_WALK")
 NITRO_TAG_MS = 1000
 SPELL_BITING_COLD = 62039
 SPELL_BITING_COLD_DAMAGE = 62188
@@ -381,9 +376,6 @@ def storm_carries(rows: list[tuple[int, int, int, bool, int]]) -> list[dict]:
 
 def walk_starts(moves: list[tuple[int, int, str, float, float, bool]], gap: int = STORM_WALK_GAP_MS,
                 same: float = STORM_PARK_YD) -> list[tuple[int, int, str, float, float]]:
-    """Moves as (t, guid, kind, x, y, accepted) in time order, to the first accepted move of each walk. A move
-    within `gap` of the bot's last one of that kind and aimed within `same` of it carries on that walk;
-    a refused move that starts nothing (a lock held it) leaves no trace either."""
     last: dict[tuple[int, str], tuple[int, float, float]] = {}
     starts = []
     for when, guid, kind, x, y, accepted in moves:
@@ -399,7 +391,6 @@ def walk_starts(moves: list[tuple[int, int, str, float, float, bool]], gap: int 
 
 def arrival_ms(path: list[tuple[int, float, float]], since: int, dest: tuple[float, float],
                within: float = STORM_COLLECT_RELEASE_YD, limit: int = STORM_ARRIVE_MS) -> int | None:
-    """How long after `since` the bot first stood within `within` of `dest`, or None past `limit`."""
     start = bisect.bisect_left(path, (since,))
     for when, x, y in path[start:]:
         if when - since > limit:
@@ -1685,10 +1676,10 @@ def show_nitro(trace: Trace) -> None:
             continue
         lengths = sorted(walk[1] for walk in mine)
         long = [walk for walk in mine if walk[1] > NITRO_MIN_WALK_YD]
+        roles = role_split(collections.Counter(trace.role(walk[4]) for walk in long))
         print(f"  {kind} {len(mine)}: median {statistics.median(lengths):.1f} yd, p90"
               f" {lengths[int(0.9 * (len(lengths) - 1))]:.1f}, max {lengths[-1]:.1f}; over"
-              f" {NITRO_MIN_WALK_YD:.0f} yd {len(long)} ({role_split(collections.Counter(trace.role(w[4]) for w in long))}),"
-              f" boosted {sum(1 for walk in long if walk[2])}")
+              f" {NITRO_MIN_WALK_YD:.0f} yd {len(long)} ({roles}), boosted {sum(1 for walk in long if walk[2])}")
         for label, group in (("boosted", [w for w in long if w[2]]), ("unboosted", [w for w in long if not w[2]])):
             times = [walk[3] for walk in group if walk[3] is not None]
             if group:
