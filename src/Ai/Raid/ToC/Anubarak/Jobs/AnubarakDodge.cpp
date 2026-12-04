@@ -34,10 +34,11 @@ constexpr float ANUBARAK_SPIKE_WALK_MARGIN_S = 2.0f;
 constexpr int ANUBARAK_DODGE_TRACK_TICKS = 2;
 constexpr float ANUBARAK_DODGE_STILL = 0.5f;
 
-static AnubarakPursuit::Point SpikeMotion(Creature* spike)
+static AnubarakPursuit::Point SpikeMotion(Creature* spike, bool marked)
 {
     Position to;
-    if (Unit* victim = spike->GetVictim())
+    // after a fail it keeps its last victim but stands still until it marks again
+    if (Unit* victim = marked ? spike->GetVictim() : nullptr)
         to = victim->GetPosition();
     else if (!spike->movespline->Finalized())
     {
@@ -74,8 +75,8 @@ static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creatu
     std::vector<AnubarakPursuit::Point> track;
     Player* kiter = GetSpikeTarget(bot);
     if (!kiter)
-        track = AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike), ANUBARAK_DODGE_TRACK_S,
-                                             ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
+        track = AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike, false),
+                                             ANUBARAK_DODGE_TRACK_S, ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
     else
     {
         KitePlan const& plan = state.kitePlan;
@@ -83,7 +84,7 @@ static std::vector<AnubarakPursuit::Point> const& DodgeTrack(Player* bot, Creatu
             track = AnubarakPursuit::SpikeTrack(PursuitSpike(spike), PathFrom(plan, kiter), ANUBARAK_DODGE_TRACK_S,
                                                 ANUBARAK_DODGE_TRACK_TICKS);
         else
-            track = AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike),
+            track = AnubarakPursuit::MotionTrack(ToPoint(spike->GetPosition()), SpikeMotion(spike, true),
                                                  ANUBARAK_DODGE_TRACK_S,
                                                  ANUBARAK_DODGE_TRACK_TICKS * AnubarakPursuit::TICK_S);
     }

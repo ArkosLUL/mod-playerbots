@@ -127,7 +127,6 @@ struct Rules
     float paladinSpeed = 7.0f;
     float idleS = 4.0f;
     float holdS = 1.6f;
-    float driftReach = 17.0f;
     float freshS = 15.0f;
     float fastS = 6.0f;
     float boostRange = 15.0f;
@@ -541,18 +540,12 @@ struct RunEnd
     int boostTick = -1;
     int teleportTick = -1;
     Spike spike;
-    Point heading;
 };
 
 inline Point Toward(Point from, Point to)
 {
     float const d = Dist(from, to);
     return d > 0.001f ? Point{(to.x - from.x) / d, (to.y - from.y) / d} : Point{0.0f, 0.0f};
-}
-
-inline Point Ahead(Point from, Point dir, float length, Rules const& r)
-{
-    return OnFloor({from.x + dir.x * length, from.y + dir.y * length}, r);
 }
 
 inline float RunLength(Spike spike, float t, float leftS)
@@ -617,14 +610,11 @@ inline void NextLeg(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules c
         leftS = w.lifeS - static_cast<float>(end.failTick) * TICK_S - r.idleS - r.holdS;
         spike = Spike();
         spike.nextStepS = AnubarakPursuit::STEP_S - r.holdS;
-        spike.pos = Ahead(end.spike.pos, end.heading, r.idleS * AnubarakPursuit::SPEEDS[0], r);
+        spike.pos = end.spike.pos;
     }
 
     if (leftS <= 0.0f)
         return;
-
-    if (spent)
-        passes(end.spike.pos, Ahead(end.spike.pos, end.heading, r.driftReach, r));
 
     float const full = Dist(spike.pos, w.gatherPos);
     if (full < 0.01f)
@@ -766,8 +756,6 @@ inline Outcome Score(std::vector<Point> const& track, int turnTick, int boostTic
     end.teleportTick = teleportTick;
     size_t const spikeTick = static_cast<size_t>(end.failTick >= 0 ? end.failTick : end.endTick);
     end.spike = run.spikes[spikeTick];
-    if (spikeTick > 0)
-        end.heading = Toward(run.spikes[spikeTick - 1].pos, end.spike.pos);
 
     Finish(out, end, w, r);
     return out;
@@ -1225,10 +1213,6 @@ inline bool RunEnding(Base const& base, int turn, int p, PatchMove move, bool ha
     end.teleportTick = c.teleportTick;
     size_t const spikeTick = static_cast<size_t>((end.failTick >= 0 ? end.failTick : end.endTick) - turn);
     end.spike = run.spikes[spikeTick];
-    if (spikeTick > 0)
-        end.heading = Toward(run.spikes[spikeTick - 1].pos, end.spike.pos);
-    else if (turn > 0)
-        end.heading = Toward(base.run.spikes[static_cast<size_t>(turn - 1)].pos, end.spike.pos);
 
     out.turnS = static_cast<float>(turn) * TICK_S;
     Finish(out, end, w, r);
