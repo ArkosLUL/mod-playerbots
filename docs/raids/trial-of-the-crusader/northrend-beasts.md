@@ -161,8 +161,11 @@ Combat reach 10.5 (display 29614; 6.5 before core DB update `2026_11_06_01`), so
   by rider healer > ranged > melee > tank, then snobold guid. Healer and ranged riders' snobolds are
   for every DPS, melee and tank riders' for melee only (those riders already stand by the melee, so
   ranged stay on Gormok); once Gormok isn't engaged, every rider's for every DPS (guide: free healers
-  first, both DPS roles attack them). A candidate is alive and rides a living player: the seated
-  ones never count, and a dead rider's snobold returns to Gormok. `nb.snobold`.
+  first, both DPS roles attack them). While he is, a ranged DPS takes only one in spell range
+  (`IsWithinCombatRange`, as `reach spell` tests), 2 yd inside it to switch, the full range to keep
+  its target, else stays on Gormok: on 25H (2026-12-02) ranged 32-73 yd off walked at the snobold
+  and the stomp walk sent them back, 2-3 times a snobold. A candidate is alive and rides a living
+  player: the seated ones never count, and a dead rider's snobold returns to Gormok. `nb.snobold`.
 - **Carrier** (`gormok snobolled` → `gormok bring snobold to melee`): a ranged DPS or healer carrying
   one (Snobolled!, or the seat for the 1.5 s before it lands) while Gormok is engaged walks in once
   past 10 yd of his centre (inside his melee's 13.3) for melee to free it (guide), aiming at 7 since
@@ -673,10 +676,13 @@ the hunters' generic `tranquilizing shot enrage` node covers normal only.
       waits for him to stand.
     - **Daze**: off, latch dropped, until 5 s are left (`ICEHOWL_SPREAD_DAZE_LEAD_MS`); ranged and
       healers cast where the dodge left them, and generic `reach spell` and heal reach close only
-      what they must. Then it runs as above, his spot fixed by the stun, so bots reach their bearings
-      before the breath 0-1 s after the stun (above); 5 s is a 35 yd walk. Kept up the whole stun on
-      25H, the stand walk kept ranged and healers moving 34-51% of it, and a bot did 30-50% more
-      damage in the daze it moved less.
+      what they must. Then it runs as above, his spot fixed by the stun, so healers and melee reach
+      their bearings before the breath 0-1 s after the stun (above); 5 s is a 35 yd walk. Ranged DPS
+      walk to theirs only once the stun ends (user's call: the doubled damage comes first). On 25H
+      the lead walked them 19 yd on average (80 dazes), and a random target of the post-daze breath
+      freezes 5.95 with them left where they stood, against 5.05 with the lead and 7.57 with none.
+      Kept up the whole stun on 25H, the stand walk kept ranged and healers moving 34-51% of it, and
+      a bot did 30-50% more damage in the daze it moved less.
   - **Bearings** step by half the cone plus 6° (18°, 36° on 10N; the cone from the remapped id's
     `spell_cone`, else 24°), the 6° covering 3° of stand error either side. They run outward from
     straight behind him, `k` = 0, 1, -1, 2, …, never within a step plus the 30° re-latch turn of his
@@ -820,7 +826,7 @@ Position, verdicts and movement come from the raid-agnostic streams. The Beasts 
 | `poolmove` | The walk out of a pool with no worm engaged: `move <yd>`, `hold`, `clear`, `none`, `locked`, `stunned` |
 | `nitro` | An event per Nitro Boosts use: `cure <walk yd>`, `daze <yd short of his melee range>` |
 | `defensive` | The tank defensive picked, `covered` (one running) or `none` |
-| `snobold` | A DPS's pick, `<rider guid> <rider role>`, or `none`; kept current under a skull |
+| `snobold` | A DPS's pick, `<rider guid> <rider role>`, `far` (a ranged DPS with every candidate out of spell range, Gormok engaged) or `none`; kept current under a skull |
 | `dps` | A DPS bot's target, `<branch> <guid>` with branch `skull`, `snobold`, `gormok`, `acidmaw`, `mobile` or `icehowl`, or `none`. Written when a trigger or the rule asks |
 | `charge` | 0 none, 1 crash, 2 gaze, 3 charge, 4 daze, 5 rage. Per instance |
 | `gaze` | The gaze target. Per instance |
@@ -872,8 +878,9 @@ trace opened at his engage, 544.15 s into one whose first `pull` is `bossstate`,
   that end, and times frozen per bot, those first breaths' freezes set beside the rest's; with no
   `cast` row (25N) his `aura` applies grouped into breaths, target
   `?` and no cone.
-- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, and each DPS's picks
-  by rider role.
+- `--snobold`: Snobolled! 66406 spans per rider with role and seconds carried, each DPS's picks by
+  rider role, and per ranged DPS its `reach spell` and stomp walks (count, yards) on a snobold pick
+  with Gormok engaged.
 - `--bomb`: per bomb its target (the nearest member), the 66317 hits up to 1.5 s past the modelled
   impact, each given to the nearest bomb whose window holds it, who stood within 8 yd at the impact,
   and `nb.bomb` branches per bot, `clear` included.
