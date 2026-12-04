@@ -725,10 +725,38 @@ bool XT002HolderBuffAction::Execute(Event /*event*/)
     return tank && botAI->CastSpell(spell, tank);
 }
 
+bool XT002RaidPositionAction::WalkXT002Home(Unit* xt002, bool& issued)
+{
+    uint32 const now = getMSTime();
+    if (homePullRefusedMs && getMSTimeDiff(homePullRefusedMs, now) < ULDUAR_XT002_HOME_PULL_RETRY_MS)
+        return false;
+
+    for (Position const& point : GetXT002HomePullPoints(bot, xt002))
+    {
+        MoveOutcome const outcome = TryMoveTo(bot->GetMapId(), point.GetPositionX(), point.GetPositionY(),
+                                              point.GetPositionZ(), false, false, false, false,
+                                              MovementPriority::MOVEMENT_COMBAT, true);
+        if (outcome == MoveOutcome::NoPath)
+            continue;
+
+        homePullRefusedMs = 0;
+        issued = outcome == MoveOutcome::Issued;
+        return true;
+    }
+
+    homePullRefusedMs = now;
+    return false;
+}
+
 bool XT002RaidPositionAction::Execute(Event /*event*/)
 {
     if (PlayerbotAI::IsTank(bot))
     {
+        Unit* xt002 = GetXT002(botAI);
+        bool issued = false;
+        if (xt002 && IsXT002HomeWalkDue(bot, xt002) && WalkXT002Home(xt002, issued))
+            return issued;
+
         if (bot->GetExactDist(ULDUAR_XT002_MAINTANK_SPOT) <= ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE)
             return false;
 

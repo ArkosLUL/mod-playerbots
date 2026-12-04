@@ -23,6 +23,7 @@
 #include "UldHardMode.h"
 #include "XT002Hazards.h"
 #include "XT002Healing.h"
+#include "XT002State.h"
 #include "XT002Tanks.h"
 
 using namespace EncounterHelpers;
@@ -77,6 +78,31 @@ static bool BuildXT002FormationMembers(Player* bot, std::vector<Player*>& ring, 
         ring.push_back(entry.second);
 
     return true;
+}
+
+static std::list<Creature*> XT002LiveVoidZones(Player* bot, Unit* xt002)
+{
+    std::list<Creature*> voidZones;
+    if (IsXT002HeartbreakActive(bot, xt002))
+        bot->GetCreatureListWithEntryInGrid(voidZones, PB_NPC_XT002_VOID_ZONE, ULDUAR_XT002_VOID_ZONE_SEARCH_RADIUS);
+
+    return voidZones;
+}
+
+static bool InXT002VoidZone(std::list<Creature*> const& voidZones, Position const& point, float radius)
+{
+    for (Creature* voidZone : voidZones)
+        if (voidZone->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) < radius)
+            return true;
+
+    return false;
+}
+
+static float XT002HomeLineDrift(Unit* xt002)
+{
+    float const drift = Position::NormalizeOrientation(xt002->GetAngle(&ULDUAR_XT002_MAINTANK_SPOT) -
+                                                       ULDUAR_XT002_SPAWN.GetAngle(&ULDUAR_XT002_MAINTANK_SPOT));
+    return drift > static_cast<float>(M_PI) ? 2.0f * static_cast<float>(M_PI) - drift : drift;
 }
 
 static Position XT002HunterSlotPoint(size_t index)
@@ -141,18 +167,10 @@ bool GetXT002RangedSlot(Player* bot, Unit* xt002, Position& out)
     if (hunter == hunters.end() && member == members.end())
         return false;
 
-    std::list<Creature*> voidZones;
-    if (IsXT002HeartbreakActive(bot, xt002))
-        bot->GetCreatureListWithEntryInGrid(voidZones, PB_NPC_XT002_VOID_ZONE, ULDUAR_XT002_VOID_ZONE_SEARCH_RADIUS);
+    std::list<Creature*> const voidZones = XT002LiveVoidZones(bot, xt002);
 
     auto const inVoidZone = [&voidZones](Position const& point)
-    {
-        for (Creature* voidZone : voidZones)
-            if (voidZone->GetExactDist2d(point.GetPositionX(), point.GetPositionY()) < ULDUAR_XT002_VOID_ZONE_RADIUS)
-                return true;
-
-        return false;
-    };
+    { return InXT002VoidZone(voidZones, point, ULDUAR_XT002_VOID_ZONE_RADIUS); };
 
     if (hunter != hunters.end())
     {
@@ -219,6 +237,7 @@ bool IsXT002FormationWalkDue(PlayerbotAI* botAI, Player* bot)
         return false;
 
     Unit* xt002 = GetXT002(botAI);
+    bool const homeWalk = tank && IsXT002HomeWalkDue(bot, xt002);
 
     if (!xt002 || !xt002->IsInCombat())
         return false;
@@ -236,6 +255,15 @@ bool IsXT002FormationWalkDue(PlayerbotAI* botAI, Player* bot)
     if (IsXT002HazardDodgeDue(botAI, bot) && InsideXT002Hazard(botAI, bot))
         return false;
 
+    if (tank && homeWalk)
+    {
+        for (Position const& point : GetXT002HomePullPoints(bot, xt002))
+            if (bot->GetExactDist(point) <= ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE)
+                return false;
+
+        return true;
+    }
+
     if (tank)
         return bot->GetExactDist(ULDUAR_XT002_MAINTANK_SPOT) > ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE;
 
@@ -247,5 +275,56 @@ bool IsXT002FormationWalkDue(PlayerbotAI* botAI, Player* bot)
         return false;
 
     return bot->GetExactDist(slot) > ULDUAR_XT002_RANGED_SPOT_TOLERANCE;
+}
+
+bool IsXT002HomeWalking(Player* bot)
+{
+    XT002State const* state = XT002StateOf(bot);
+    return state && state->homeWalk.count(bot->GetGUID()) != 0;
+}
+
+bool IsXT002HomeWalkDue(Player* bot, Unit* xt002)
+{
+    if (!bot->GetInstanceId())
+        return false;
+
+    bool const walking = IsXT002HomeWalking(bot);
+
+    bool due = false;
+    if (bot->IsAlive() && xt002 && xt002->IsAlive() && xt002->IsInCombat() && !IsXT002Submerged(xt002) &&
+        xt002->GetVictim() == bot)
+    {
+        float const limitDeg = walking ? ULDUAR_XT002_HOME_SETTLED_DEG : ULDUAR_XT002_HOME_DRIFT_DEG;
+        due = XT002HomeLineDrift(xt002) > limitDeg * static_cast<float>(M_PI) / 180.0f;
+    }
+
+    if (due != walking)
+        SetXT002HomeWalk(bot, due);
+
+    return due;
+}
+
+std::vector<Position> GetXT002HomePullPoints(Player* bot, Unit* xt002)
+{
+    std::vector<Position> points;
+
+    float const reach = CONTACT_DISTANCE + xt002->GetCombatReach() + bot->GetCombatReach();
+    float const bearing = xt002->GetAngle(&ULDUAR_XT002_SPAWN);
+    std::list<Creature*> const voidZones = XT002LiveVoidZones(bot, xt002);
+
+    for (int step = 0; step <= 2 * ULDUAR_XT002_HOME_PULL_BEARING_STEPS; ++step)
+    {
+        int const offset = (step + 1) / 2 * (step % 2 ? 1 : -1);
+        float const angle = bearing + static_cast<float>(offset) * ULDUAR_XT002_HOME_PULL_BEARING_STEP_DEG *
+                                          static_cast<float>(M_PI) / 180.0f;
+        Position const point(ULDUAR_XT002_SPAWN.GetPositionX() + std::cos(angle) * reach,
+                             ULDUAR_XT002_SPAWN.GetPositionY() + std::sin(angle) * reach,
+                             ULDUAR_XT002_SPAWN.GetPositionZ());
+
+        if (!InXT002VoidZone(voidZones, point, ULDUAR_XT002_VOID_ZONE_RADIUS + ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE))
+            points.push_back(point);
+    }
+
+    return points;
 }
 }

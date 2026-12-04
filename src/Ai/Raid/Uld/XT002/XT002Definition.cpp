@@ -16,6 +16,7 @@
 #include "UldScripts.h"
 #include "XT002Triggers.h"
 #include "XT002Common.h"
+#include "XT002Formation.h"
 #include "XT002Healing.h"
 #include "XT002State.h"
 
@@ -26,11 +27,13 @@ namespace Role = RaidEncounterRules::Role;
 
 namespace
 {
-bool XT002TauntWasted(PlayerbotAI* botAI)
+bool TargetsXT002(PlayerbotAI* botAI)
 {
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
     return target && target->GetEntry() == NPC_XT002;
 }
+
+bool XT002HomeWalkOwnsMoves(PlayerbotAI* botAI) { return IsXT002HomeWalking(botAI->GetBot()); }
 
 bool XT002OwnsTankBuffs(PlayerbotAI* botAI) { return GetXT002BuffTank(botAI->GetBot(), GetXT002(botAI)) != nullptr; }
 
@@ -108,7 +111,9 @@ void DefineXT002(EncounterBuilder& e)
     e.Multiplier<XT002TargetGuardMultiplier>(Family::AnyAction);
     e.LiveMultiplier<XT002ThreatBrakeMultiplier>(Family::Melee | Family::Spell);
 
-    e.Block("xt002 taunt guard", Role::Tank, XT002TauntWasted, Family::Taunt);
+    e.Block("xt002 taunt guard", Role::Tank, TargetsXT002, Family::Taunt);
+    e.Block("xt002 tank face guard", Role::Tank, TargetsXT002, Family::TankFace);
+    e.Block("xt002 home walk", Role::Tank, XT002HomeWalkOwnsMoves, Family::Reach | Family::Charge);
 
     e.Block("xt002 class tank buffs", Role::Heal, XT002OwnsTankBuffs, 0,
             {"beacon of light on tank", "beacon of light on main tank", "sacred shield on tank",
