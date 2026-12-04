@@ -996,6 +996,18 @@ class FlameLeviathanReader(unittest.TestCase):
         # two flips inside the window; the 5 s gap and the 27 degree turn after it do not count
         self.assertEqual(flame_leviathan.reversed_legs(legs), 2)
 
+    def test_branch_turnbacks_charge_the_leg_that_turned_back(self):
+        legs = [(0, 10.0, 0.0, "station"), (200, -10.0, 0.0, "station:detour"), (400, 10.0, 1.0, "station:detour"),
+                (3000, -10.0, 0.0, "ferry"), (3200, -10.0, 4.0, "ferry")]
+        self.assertEqual(flame_leviathan.branch_turnbacks(legs),
+                         {"station": [1, 0], "station:detour": [2, 2], "ferry": [2, 0]})
+        self.assertEqual(flame_leviathan.branch_turnbacks([]), {})
+
+    def test_wave_repeats_count_a_demolisher_loading_in_back_to_back_waves(self):
+        loads = [(1000, 7), (1200, 8), (40000, 7), (40100, 9), (90000, 8), (90200, 9), (150000, 7)]
+        self.assertEqual(flame_leviathan.wave_repeats(loads, [30000, 60000, 100000, 130000]), (2, 4))
+        self.assertEqual(flame_leviathan.wave_repeats([], [30000]), (0, 0))
+
     def test_kite_runs_merge_kite_branches_across_a_short_gap(self):
         spans = [("station", 0, 1000), ("kite", 1000, 3000), ("kite:detour", 3000, 4000), ("ram", 4000, 5000),
                  ("kite:reroute", 5000, 5200), ("kite", 5200, 9000), ("station", 9000, 20000),
