@@ -55,6 +55,7 @@ private:
     ObjectGuid _lastLiftNoted;
 
     uint32 _catapultSinceMs = 0;
+    uint32 _turnWaitMs = 0;
 
     ObjectGuid _grabbedCrate;
     uint32 _grabMs = 0;
@@ -138,6 +139,10 @@ private:
 
     int32 _kiteIdx = -1;
     int8 _kiteDir = 0;
+
+    int8 _detourSide = 0;
+    uint32 _detourSideMs = 0;
+    Position _detourGoal;
 
     std::optional<Position> _dodgeGoal;
 };

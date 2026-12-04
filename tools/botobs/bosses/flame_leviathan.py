@@ -419,6 +419,34 @@ def reversed_legs(legs: list[tuple[int, float, float]], window_ms: int = REVERSA
     return count
 
 
+def branch_turnbacks(legs: list[tuple[int, float, float, str]], window_ms: int = REVERSAL_WINDOW_MS,
+                     min_deg: float = REVERSAL_DEG) -> dict[str, list[int]]:
+    """`branch -> [legs, turn-backs]` over one hull's drive legs `[(t, dx, dy, branch)]` in order: a leg
+    pointing more than `min_deg` away from the leg before, issued within `window_ms` of it, counts
+    against its own branch, whatever branch the leg before had."""
+    out: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    for index, (when, dx, dy, branch) in enumerate(legs):
+        out[branch][0] += 1
+        if index and reversed_legs([legs[index - 1][:3], (when, dx, dy)], window_ms, min_deg):
+            out[branch][1] += 1
+    return dict(out)
+
+
+def wave_repeats(loads: list[tuple[int, int]], starts: list[int]) -> tuple[int, int]:
+    """`(repeats, chances)` for catapult loads `[(t, demolisher)]` split into waves by the Systems
+    Shutdown starts: a demolisher loading in a wave counts once per wave, and a repeat is one that also
+    loaded in the wave before."""
+    waves: dict[int, set[int]] = collections.defaultdict(set)
+    for when, demolisher in loads:
+        waves[bisect.bisect_right(starts, when)].add(demolisher)
+    repeats = chances = 0
+    for wave, sent in waves.items():
+        if wave - 1 in waves:
+            chances += len(sent)
+            repeats += len(sent & waves[wave - 1])
+    return repeats, chances
+
+
 def kite_runs(spans, merge_ms: int = PURSUED_FLAP_MS) -> list[list[int]]:
     runs: list[list[int]] = []
     for value, start, stop in spans or ():
@@ -1595,6 +1623,47 @@ def show_kite_runs(fl: Fight) -> None:
           f" {STALL_WINDOW_MS // 1000} s) {stalled / 1000:.0f} of {kited / 1000:.0f} kiting s")
 
 
+# -------------------------------------------------------------------------------------------- --turns
+
+def show_turns(trace: Trace) -> int:
+    fl = fight(trace)
+    print("Drive legs turning back on the leg before, by the fl.drive branch that issued them: a hull\n"
+          f"dithering in place (>{REVERSAL_DEG:.0f} deg within {REVERSAL_WINDOW_MS} ms)\n")
+    if not holder_spans(trace, "fl.drive", fl.end):
+        print("  no fl.drive notes: a trace from before the probe")
+        return 0
+    life = fl.hull_life()
+    branch_at = drive_branch_at(fl)
+    hull_of = {bot: hull for hull, bot in fl.drivers().items()}
+    legs: dict[int, list[tuple[int, float, float, str]]] = collections.defaultdict(list)
+    for rec in sorted(trace.of("move"), key=lambda row: row["t"]):
+        hull = hull_of.get(rec.get("g"))
+        if rec.get("by") != DRIVE_ACTION or rec.get("ok") != 1 or hull not in life or rec["t"] > life[hull]["gone"]:
+            continue
+        frame = fl.frame_at(rec["t"], 600)
+        ride = frame.hulls.get(hull) if frame else None
+        if ride:
+            legs[hull].append((rec["t"], rec["x"] - ride[0], rec["y"] - ride[1], branch_at(hull, rec["t"])))
+
+    by_branch: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    by_class: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    for hull, seq in legs.items():
+        for branch, (count, flips) in branch_turnbacks(seq).items():
+            by_branch[branch][0] += count
+            by_branch[branch][1] += flips
+            by_class[VEHICLE_NAME[life[hull]["entry"]]][0] += count
+            by_class[VEHICLE_NAME[life[hull]["entry"]]][1] += flips
+    total = sum(flips for _count, flips in by_branch.values())
+    print(f"  turn-backs {total} of {sum(count for count, _f in by_branch.values())} drive legs,"
+          f" {total / max(fl.end / 60000.0, 1e-9):.0f} a minute; by hull class: "
+          + ", ".join(f"{name} {by_class[name][1]} of {by_class[name][0]}" for name in VEHICLE_NAME.values()
+                      if by_class[name][0]))
+    print("  by branch (turn-backs of legs):")
+    for branch, (count, flips) in sorted(by_branch.items(), key=lambda kv: (-kv[1][1], kv[0])):
+        print(f"     {branch:18s} {flips:5d} of {count:5d}")
+    return 0
+
+
 # --------------------------------------------------------------------------------------------- --adds
 
 def hammer_share(dist: float) -> float:
@@ -2305,6 +2374,15 @@ def show_mechanics(trace: Trace) -> int:
         inside, outside = hp_rates(points, shutdowns)
         ratio = f"  ({inside / outside:.2f}x)" if outside else ""
         print(f"     boss health lost: {inside:.2f}%/s inside the stuns, {outside:.2f}%/s outside{ratio}")
+    sent = [(rec["t"], as_guid(rec.get("txt"))) for rec in loads if as_guid(rec.get("txt"))]
+    if sent:
+        drivers = fl.drivers()
+        per = collections.Counter(demolisher for _t, demolisher in sent)
+        repeats, chances = wave_repeats(sent, [start for start, _stop in shutdowns])
+        print("     catapult loads by demolisher (its driver): "
+              + ", ".join(f"{trace.name(drivers[d]) if d in drivers else d & 0xffffffff} {n}"
+                          for d, n in per.most_common())
+              + f"; loading again in the next wave {repeats} of {chances}")
 
     jumps = collections.defaultdict(list)
     for rec in trace.of("note"):
@@ -2504,6 +2582,7 @@ def show_rides(trace: Trace) -> int:
 
     legs: dict[str, dict[str, list[float]]] = {kind: {"clean": [], "bounced": []} for kind in RIDE_BRANCHES}
     stranded = collections.Counter()
+    human_rides: list[tuple[float, bool]] = []
     for member, track in seats.items():
         for index, (held, start, stop) in enumerate(track):
             after = track[index + 1][0] if index + 1 < len(track) else None
@@ -2517,6 +2596,10 @@ def show_rides(trace: Trace) -> int:
                 continue
             driver = chopper_driver(fl, seats, member, aboard)
             if driver is None:
+                continue
+            if driver in trace.humans:
+                if kind == "ferry" and member not in trace.humans:
+                    human_rides.append(((stop - start) / 1000.0, after == DEMO_GUNNER))
                 continue
             bounced = any(start <= t <= stop for t in bounces.get((driver, kind), ()))
             if kind == "ferry" and after != DEMO_GUNNER:
@@ -2535,6 +2618,10 @@ def show_rides(trace: Trace) -> int:
         print(f"  {label:20s}: " + "; ".join(parts))
     print(f"  rides that never reached a gun: {stranded['ferried']} with a ferry leg ({stranded['bounced']} of them"
           f" bounced), {stranded['no ferry']} with none")
+    if human_rides:
+        print(f"  bots riding a chopper a human drives: {len(human_rides)}, longest"
+              f" {max(secs for secs, _gun in human_rides):.1f} s, never back on a gun"
+              f" {sum(1 for _secs, gun in human_rides if not gun)} (want 0: a human chopper is no pickup)")
     detours = collections.Counter(branch for seq in drives.values() for _t, branch in seq
                                   if branch in ("ferry:detour", "pickup:detour"))
     print(f"  legs bounced: pickup {sum(len(v) for (_d, k), v in bounces.items() if k == 'pickup')},"
@@ -2576,6 +2663,7 @@ SECTIONS = (
     ("inferno", "Mimiron's Inferno trail only", show_inferno),
     ("kite", "kite legs aimed past him, kite starts against his bearing, turn-backs, reroutes, stalls",
      show_kite),
+    ("turns", "drive legs turning back on the leg before, by drive branch and hull class", show_turns),
     ("adds", "Freya's Ward adds only", show_adds),
     ("corners", "corner containment per ward wave", show_corners),
     ("vents", "Flame Vents channels and interrupts only", show_vents),
