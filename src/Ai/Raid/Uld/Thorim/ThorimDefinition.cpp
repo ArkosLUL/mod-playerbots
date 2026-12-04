@@ -253,6 +253,9 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim taunt guard", Role::Any, ThorimTauntWouldSteal, Family::Taunt);
     e.Block("thorim healer dispel hold", Role::Heal, ThorimPhase2Active, 0,
             {"cleanse", "cleanse magic on party", "dispel magic", "dispel magic on party"});
+    e.Block("thorim phase 2 cc hold", Role::Any, ThorimPhase2Active, 0,
+            {"polymorph", "scare beast on cc", "cyclone on cc", "hibernate on cc", "entangling roots on cc",
+             "banish on cc", "fear on cc", "shackle undead", "turn undead", "sap"});
     e.Block("thorim late hold cooldown hold", Role::Tank, ThorimLateHoldsAhead, 0, ThorimLateHoldCooldownNames());
     e.Block("thorim late hold barkskin hold", Role::Tank, ThorimLateHoldsNear, 0, {"barkskin"});
     e.Block("thorim late hold wrath hold", Role::Tank, ThorimLateHoldWrathHeld, 0, {"avenging wrath"});
