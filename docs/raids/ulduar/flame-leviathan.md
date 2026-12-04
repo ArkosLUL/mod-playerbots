@@ -308,8 +308,7 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   sent the fewest riders this pull go first, then the one that sent longest ago, then by guid; a
   gunner out of turn loads anyway after `ULDUAR_FL_CATAPULT_TURN_WAIT_MS` (6 s), so a turn holder
   that never loads cannot stall the wave. A demolisher whose gunner rides grabs no crates; first
-  come, first served, two gunners made 10 of 16 loads in a manual 25-man pull, and their demolishers
-  had no Blue Pyrite 49-71% of the pull against 16% for one whose gunner stayed.
+  come, first served, two gunners made 10 of 16 loads in a manual 25-man pull.
 - **A load must not race the gunner's own crate grab**: Grab Crate 62482 is a 40 yd/s missile, and
   `spell_vehicle_grab_pyrite` reads the caster's vehicle base when it lands. A gunner that loaded
   meanwhile sits in seat 3, so the script takes the demolisher for the seat and ejects its passenger
@@ -474,7 +473,7 @@ one ferry stood 27 s with its passenger. The fan now ranks the side last taken f
 (`_detourSide`), the other side only from a leg more than `ULDUAR_FL_DETOUR_SIDE_STEPS` (2) fan
 steps tighter, and the side lapses after `ULDUAR_FL_DETOUR_SIDE_HOLD_MS` (3 s) without a detour or
 once the goal shifts `ULDUAR_FL_DETOUR_GOAL_SHIFT` (15 yd). Replayed closed-loop over 889 traced
-detour runs, turn-backs fell 85-97% at the same median time to the goal.
+detour runs, turn-backs fell 85-98% at the same median time to the goal.
 
 **A kite detour turns at most 90° off the leg** (`ULDUAR_FL_KITE_DETOUR_MAX_TURN`). The trail is a
 wall, not a patch: 45% of walled kite ticks found a clear detour only behind the hull, which then

@@ -50,8 +50,8 @@ reactions; outside it A 2/3, B 1/2. 10n trend A 4/9 → 6/8 → 5/6, B 5/9 → 6
    of 15, one at a standing boss its only death (Starfall on foot, 0:55).
 4. Drive turn-backs (fixed r7): 40% of all drive legs within 1 s of the leg before over 30 25n
    traces of 2026-11-29, 61% of station and ferry detour legs; manual 38%. Kite r5 A 10n 30%.
-5. Riders from the same demolishers (fixed r7): manual, two gunners made 10 of 16 loads; their
-   demolishers ran dry 49-71% of the pull against 16%.
+5. Riders from the same demolishers (fixed r7): manual, two gunners made 10 of 16 loads; `--pyrite`
+   at 0 stacks theirs 68% and 52%, but 61% and 19% for demolishers that sent 2 and 3.
 6. Who holds a gun or a rear seat (Q2, built r6): non-ranged bots held guns in 4 of 15 valid 10n
    pulls and 13 of 29 25n pulls.
 
@@ -125,8 +125,9 @@ bearing each tick and the two sides of a trail traded places as the hull moved. 
 (Soulrot's passenger) stood 27 s. The 30 unattended traces show the same: 39.7% of legs, 61% of
 station and ferry detour legs, so test runs do not miss what a following raid does here.
 
-**Note 3 (same riders).** Manual: two gunners made 10 of 16 loads; their demolishers had no Blue
-Pyrite 49-71% of the pull, one whose gunner stayed 16%. Cause: `FlameLeviathanWantsCatapult`
+**Note 3 (same riders).** Manual: two gunners made 10 of 16 loads; `--pyrite` has theirs at 0
+stacks 68% and 52% of the pull, but one that sent 2 at 61% and one that sent 3 at 19%, so loads
+alone do not set the dry share (review). Cause: `FlameLeviathanWantsCatapult`
 checked only the gunner itself, never who rode before, so any ready gunner loaded until the cap
 filled.
 

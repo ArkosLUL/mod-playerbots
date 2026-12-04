@@ -421,9 +421,6 @@ def reversed_legs(legs: list[tuple[int, float, float]], window_ms: int = REVERSA
 
 def branch_turnbacks(legs: list[tuple[int, float, float, str]], window_ms: int = REVERSAL_WINDOW_MS,
                      min_deg: float = REVERSAL_DEG) -> dict[str, list[int]]:
-    """`branch -> [legs, turn-backs]` over one hull's drive legs `[(t, dx, dy, branch)]` in order: a leg
-    pointing more than `min_deg` away from the leg before, issued within `window_ms` of it, counts
-    against its own branch, whatever branch the leg before had."""
     out: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
     for index, (when, dx, dy, branch) in enumerate(legs):
         out[branch][0] += 1
@@ -433,9 +430,6 @@ def branch_turnbacks(legs: list[tuple[int, float, float, str]], window_ms: int =
 
 
 def wave_repeats(loads: list[tuple[int, int]], starts: list[int]) -> tuple[int, int]:
-    """`(repeats, chances)` for catapult loads `[(t, demolisher)]` split into waves by the Systems
-    Shutdown starts: a demolisher loading in a wave counts once per wave, and a repeat is one that also
-    loaded in the wave before."""
     waves: dict[int, set[int]] = collections.defaultdict(set)
     for when, demolisher in loads:
         waves[bisect.bisect_right(starts, when)].add(demolisher)
@@ -1622,8 +1616,6 @@ def show_kite_runs(fl: Fight) -> None:
           f" {flips} of {legs}; reroutes round fire {reroutes}; stalled (under {STALL_YD:.0f} yd net in"
           f" {STALL_WINDOW_MS // 1000} s) {stalled / 1000:.0f} of {kited / 1000:.0f} kiting s")
 
-
-# -------------------------------------------------------------------------------------------- --turns
 
 def show_turns(trace: Trace) -> int:
     fl = fight(trace)

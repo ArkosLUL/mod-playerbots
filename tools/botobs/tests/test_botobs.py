@@ -999,14 +999,12 @@ class FlameLeviathanReader(unittest.TestCase):
     def test_branch_turnbacks_charge_the_leg_that_turned_back(self):
         legs = [(0, 10.0, 0.0, "station"), (200, -10.0, 0.0, "station:detour"), (400, 10.0, 1.0, "station:detour"),
                 (3000, -10.0, 0.0, "ferry"), (3200, -10.0, 4.0, "ferry")]
-        # the 2.6 s gap before the ferry leg is no flip, and neither is its 22 degree turn after
         self.assertEqual(flame_leviathan.branch_turnbacks(legs),
                          {"station": [1, 0], "station:detour": [2, 2], "ferry": [2, 0]})
         self.assertEqual(flame_leviathan.branch_turnbacks([]), {})
 
     def test_wave_repeats_count_a_demolisher_loading_in_back_to_back_waves(self):
         loads = [(1000, 7), (1200, 8), (40000, 7), (40100, 9), (90000, 8), (90200, 9), (150000, 7)]
-        # waves split at the stuns: {7, 8}, {7, 9}, {8, 9}, nothing in the fourth, {7}
         self.assertEqual(flame_leviathan.wave_repeats(loads, [30000, 60000, 100000, 130000]), (2, 4))
         self.assertEqual(flame_leviathan.wave_repeats([], [30000]), (0, 0))
 

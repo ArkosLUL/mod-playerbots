@@ -126,6 +126,9 @@ bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::Catapult)
         _catapultSinceMs = 0;
 
+    if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner)
+        _turnWaitMs = 0;
+
     Unit* target = FlameLeviathanWeaponTarget(botAI, bot, _vehicleBase);
 
     switch (_vehicleBase->GetEntry())
