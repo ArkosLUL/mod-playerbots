@@ -578,11 +578,11 @@ Unit* GetKiljaedenControlledDragon(Player* bot)
 
 bool CastKiljaedenDragonSpell(Unit* dragon, uint32 spellId)
 {
-    if (!dragon || dragon->HasSpellCooldown(spellId))
+    if (!dragon || dragon->GetSpellHistory()->HasCooldown(spellId))
         return false;
 
     dragon->CastSpell(dragon, spellId, true);
-    dragon->AddSpellCooldown(spellId, 0, GetKiljaedenDragonManualCooldown(spellId));
+    dragon->GetSpellHistory()->AddCooldown(spellId, 0, Milliseconds(GetKiljaedenDragonManualCooldown(spellId)));
     return true;
 }
 

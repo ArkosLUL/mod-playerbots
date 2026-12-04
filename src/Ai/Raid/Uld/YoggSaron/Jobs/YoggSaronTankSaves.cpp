@@ -110,7 +110,7 @@ bool CanPaySave(Player* caster, SpellInfo const* info)
 
 bool ButtonReady(Player* tank, TankButton const& row)
 {
-    if (row.playerClass != tank->getClass() || !tank->HasSpell(row.spellId) || tank->HasSpellCooldown(row.spellId))
+    if (row.playerClass != tank->getClass() || !tank->HasSpell(row.spellId) || tank->GetSpellHistory()->HasCooldown(row.spellId))
         return false;
 
     if (row.spellId == SPELL_DIVINE_PROTECTION &&
@@ -208,7 +208,7 @@ bool CanGiveSave(Player* member, RaidSave const& row, Player* tank)
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
     uint32 const spellId = memberAI ? SaveSpellId(memberAI, row) : 0;
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !member->HasSpell(spellId) || member->HasSpellCooldown(spellId) || !CanPaySave(member, info))
+    if (!info || !member->HasSpell(spellId) || member->GetSpellHistory()->HasCooldown(spellId) || !CanPaySave(member, info))
         return false;
 
     if (row.playerClass == CLASS_PALADIN &&
@@ -404,7 +404,7 @@ bool YoggSaronOverdrawsSave(PlayerbotAI* botAI, uint32 spellId)
     for (RaidSave const& row : RAID_SAVES)
     {
         uint32 const saveId = row.playerClass == bot->getClass() ? SaveSpellId(botAI, row) : 0;
-        if (saveId && saveId != spellId && bot->HasSpell(saveId) && !bot->HasSpellCooldown(saveId))
+        if (saveId && saveId != spellId && bot->HasSpell(saveId) && !bot->GetSpellHistory()->HasCooldown(saveId))
             held = std::max(held, ManaCost(bot, saveId));
     }
 

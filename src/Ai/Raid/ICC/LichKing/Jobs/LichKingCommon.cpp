@@ -231,7 +231,7 @@ uint32 SpellIdOf(PlayerbotAI* ai, char const* name)
 SpellInfo const* KnownReady(Player* member, uint32 spellId)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !member->HasSpell(spellId) || member->HasSpellCooldown(spellId) || !CanPayFor(member, info) ||
+    if (!info || !member->HasSpell(spellId) || member->GetSpellHistory()->HasCooldown(spellId) || !CanPayFor(member, info) ||
         info->CheckShapeshift(member->GetShapeshiftForm()) != SPELL_CAST_OK)
         return nullptr;
 

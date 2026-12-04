@@ -95,7 +95,7 @@ bool LeavesFormToCast(Player* member, SpellInfo const* info)
 
 bool ReadyOnOwnTerms(Player* member, uint32 spellId)
 {
-    return member->HasSpell(spellId) && !member->HasSpellCooldown(spellId) &&
+    return member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) &&
            !member->HasUnitState(UNIT_STATE_LOST_CONTROL) && !member->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
 }
 

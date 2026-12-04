@@ -197,7 +197,7 @@ bool TankDefensiveReady(Player* bot, TankDefensive const& entry, bool physicalOn
         }
     }
 
-    return bot->HasSpell(entry.spellId) && bot->GetSpellCooldownDelay(entry.spellId) <= withinMs &&
+    return bot->HasSpell(entry.spellId) && bot->GetSpellHistory()->GetRemainingCooldown(entry.spellId) <= withinMs &&
            CanPayDefensive(bot, entry.spellId, withinMs);
 }
 

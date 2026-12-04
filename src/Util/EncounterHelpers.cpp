@@ -1659,7 +1659,7 @@ bool ClassTauntReady(PlayerbotAI* botAI)
 {
     char const* taunt = ClassTauntSpell(botAI->GetBot());
     uint32 const spellId = taunt ? botAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
-    return spellId && !botAI->GetBot()->HasSpellCooldown(spellId);
+    return spellId && !botAI->GetBot()->GetSpellHistory()->HasCooldown(spellId);
 }
 
 int32 SpellCooldownMs(Player* bot, uint32 spellId)
@@ -1688,7 +1688,7 @@ Item* GetNitroBoostBoots(Player* bot)
 bool NitroBoostsReady(Player* bot)
 {
     Item* boots = GetNitroBoostBoots(bot);
-    return boots && !bot->HasSpellCooldown(NITRO_BOOSTS_USE_SPELL) && bot->CanUseItem(boots) == EQUIP_ERR_OK;
+    return boots && !bot->GetSpellHistory()->HasCooldown(NITRO_BOOSTS_USE_SPELL) && bot->CanUseItem(boots) == EQUIP_ERR_OK;
 }
 
 bool UseNitroBoosts(Player* bot)

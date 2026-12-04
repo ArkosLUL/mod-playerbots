@@ -386,7 +386,7 @@ Unit* GetPowerSparkToSnare(PlayerbotAI* botAI)
         return nullptr;
 
     uint32 const chainsId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "chains of ice")->Get();
-    if (!chainsId || !bot->HasSpell(chainsId) || bot->HasSpellCooldown(chainsId))
+    if (!chainsId || !bot->HasSpell(chainsId) || bot->GetSpellHistory()->HasCooldown(chainsId))
         return nullptr;
 
     std::vector<Unit*> sparks;
@@ -416,7 +416,7 @@ bool IsOnPowerSparkGripDuty(PlayerbotAI* botAI)
         return false;
 
     uint32 const gripId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "death grip")->Get();
-    if (!gripId || !bot->HasSpell(gripId) || bot->HasSpellCooldown(gripId))
+    if (!gripId || !bot->HasSpell(gripId) || bot->GetSpellHistory()->HasCooldown(gripId))
         return false;
 
     Unit* boss = GetMalygos(bot);

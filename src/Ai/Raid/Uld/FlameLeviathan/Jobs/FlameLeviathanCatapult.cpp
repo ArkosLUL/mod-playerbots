@@ -114,7 +114,7 @@ bool FlameLeviathanWantsCatapult(PlayerbotAI* botAI, Player* bot)
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner || !FlameLeviathanCanRide(bot))
         return false;
 
-    if (bot->HasSpellCooldown(SPELL_FL_LOAD_INTO_CATAPULT))
+    if (bot->GetSpellHistory()->HasCooldown(SPELL_FL_LOAD_INTO_CATAPULT))
         return false;
 
     Unit* boss = FlameLeviathanBoss(botAI);

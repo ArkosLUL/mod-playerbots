@@ -791,12 +791,12 @@ bool MuruEnslavedVoidSpawnCastShadowBoltVolleyAction::Execute(Event /*event*/)
         return commandedAttack;
 
     constexpr uint32 volleySpellId = static_cast<uint32>(SwpSpells::SPELL_SHADOW_BOLT_VOLLEY);
-    if (voidSpawn->HasSpellCooldown(volleySpellId))
+    if (voidSpawn->GetSpellHistory()->HasCooldown(volleySpellId))
         return commandedAttack;
 
     constexpr uint32 globalCooldown = 1000;
     voidSpawn->CastSpell(target, volleySpellId, true);
-    voidSpawn->AddSpellCooldown(volleySpellId, 0, globalCooldown);
+    voidSpawn->GetSpellHistory()->AddCooldown(volleySpellId, 0, Milliseconds(globalCooldown));
     return true;
 }
 

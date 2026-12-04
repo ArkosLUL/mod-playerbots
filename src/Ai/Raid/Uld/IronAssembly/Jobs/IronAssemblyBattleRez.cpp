@@ -60,7 +60,7 @@ uint32 IronAssemblyRebirthReady(Player* druid)
             continue;
 
         SpellInfo const* info = sSpellMgr->GetSpellInfo(rank);
-        if (!info || druid->HasSpellCooldown(rank) ||
+        if (!info || druid->GetSpellHistory()->HasCooldown(rank) ||
             static_cast<int32>(druid->GetPower(POWER_MANA)) < info->CalcPowerCost(druid, info->GetSchoolMask()))
             return 0;
 

@@ -80,7 +80,7 @@ bool IsKologarnRubbleSlowdownDue(PlayerbotAI* botAI, Player* bot)
     if (bot->getClass() != CLASS_HUNTER)
         return false;
 
-    if (bot->HasSpellCooldown(SPELL_FROST_TRAP))
+    if (bot->GetSpellHistory()->HasCooldown(SPELL_FROST_TRAP))
         return false;
 
     return GetKologarnNearestRubble(botAI, bot) != nullptr;

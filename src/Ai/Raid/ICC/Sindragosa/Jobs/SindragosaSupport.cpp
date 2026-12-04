@@ -97,7 +97,7 @@ void AssignFreedom(SgState& st, Player* bot, std::vector<Player*> const& members
         {
             if (!IsDutyBot(member) || member->getClass() != CLASS_PALADIN || busy.count(member->GetGUID()) ||
                 IsTombed(member) || !member->HasSpell(SPELL_SG_HAND_OF_FREEDOM) ||
-                member->HasSpellCooldown(SPELL_SG_HAND_OF_FREEDOM))
+                member->GetSpellHistory()->HasCooldown(SPELL_SG_HAND_OF_FREEDOM))
                 continue;
 
             float const distance = member->GetExactDist(target);

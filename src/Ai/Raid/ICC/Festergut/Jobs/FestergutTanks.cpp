@@ -85,7 +85,7 @@ Player* HumanTaunter(Player* sender, Unit* holder, Creature* boss)
     {
         uint32 const taunt = IsDutyBot(member) ? 0 : TauntSpellId(member);
         if (taunt && member != holder && IsTankPlayer(member) && Stacks(member, bloat) <= FG_TAUNTER_MAX_STACKS &&
-            member->HasSpell(taunt) && !member->HasSpellCooldown(taunt))
+            member->HasSpell(taunt) && !member->GetSpellHistory()->HasCooldown(taunt))
             return member;
     }
 
@@ -143,7 +143,7 @@ void CallHumanTank(FgState& state, Player* sender, Creature* boss, uint32 now)
     }
 
     if (holder->getClass() == CLASS_PALADIN && holder->HasSpell(SPELL_FG_DIVINE_SHIELD) &&
-        !holder->HasSpellCooldown(SPELL_FG_DIVINE_SHIELD) && !holder->HasAura(SPELL_FORBEARANCE) &&
+        !holder->GetSpellHistory()->HasCooldown(SPELL_FG_DIVINE_SHIELD) && !holder->HasAura(SPELL_FORBEARANCE) &&
         !holder->HasAura(SPELL_AVENGING_WRATH_MARKER) && NobodyTakesHim(&state, sender, boss) &&
         CallHumanTankDefensive(sender, holder, SPELL_FG_DIVINE_SHIELD, 0,
                                "Gastric Bloat is at 9 and nobody can take him: bubble, then cancel it", "fg.humancall"))

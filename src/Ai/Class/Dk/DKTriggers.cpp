@@ -109,7 +109,7 @@ bool DeathAndDecayCooldownTrigger::IsActive()
     if (!spellId)
         return true;
 
-    return bot->GetSpellCooldownDelay(spellId) >= 2000;
+    return bot->GetSpellHistory()->GetRemainingCooldown(spellId) >= 2000;
 }
 
 bool HysteriaTrigger::IsActive() { return SpellNoCooldownTrigger::IsActive() && GetTarget(); }

@@ -643,7 +643,7 @@ MoveOutcome MovementAction::MoveToImpl(uint32 mapId, float x, float y, float z, 
     //     // {
     //     //     if (entry == 8690)
     //     //     {
-    //     //         if (!bot->HasSpellCooldown(8690))
+    //     //         if (!bot->GetSpellHistory()->HasCooldown(8690))
     //     //         {
     //     //             return botAI->DoSpecificAction("hearthstone", Event("move action"));
     //     //         }
@@ -651,7 +651,7 @@ MoveOutcome MovementAction::MoveToImpl(uint32 mapId, float x, float y, float z, 
     //     //         {
     //     //             movePath.clear();
     //     //             AI_VALUE(LastMovement&, "last movement").setPath(movePath);
-    //     //             LOG_DEBUG("playerbots", "bot->HasSpellCooldown(8690)");
+    //     //             LOG_DEBUG("playerbots", "bot->GetSpellHistory()->HasCooldown(8690)");
     //     //             return false;
     //     //         }
     //     //     }

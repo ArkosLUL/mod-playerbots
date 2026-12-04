@@ -112,7 +112,7 @@ uint32 ReadyGnaw(Player* member, Unit* target)
 {
     Guardian* ghoul = member->GetGuardianPet();
     SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_GNAW);
-    if (!ghoul || !ghoul->IsAlive() || !info || !ghoul->HasSpell(SPELL_GNAW) || ghoul->HasSpellCooldown(SPELL_GNAW) ||
+    if (!ghoul || !ghoul->IsAlive() || !info || !ghoul->HasSpell(SPELL_GNAW) || ghoul->GetSpellHistory()->HasCooldown(SPELL_GNAW) ||
         ghoul->HasUnitState(UNIT_STATE_CASTING) || !ghoul->IsWithinMeleeRange(target) || !StunLands(target, info))
         return 0;
 

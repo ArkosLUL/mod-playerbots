@@ -45,7 +45,7 @@ Position SideSpot(uint8 side)
 uint32 ImmunityReady(Player* member)
 {
     auto const ready = [member](uint32 spellId)
-    { return member->HasSpell(spellId) && !member->HasSpellCooldown(spellId); };
+    { return member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId); };
     if (ready(LATE_SPELL_DIVINE_SHIELD) && !member->HasAura(LATE_SPELL_FORBEARANCE))
         return LATE_SPELL_DIVINE_SHIELD;
 
@@ -83,7 +83,7 @@ bool FrostTrapReady(Player* member)
         return false;
 
     uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", "frost trap")->Get();
-    return spellId && !member->HasSpellCooldown(spellId);
+    return spellId && !member->GetSpellHistory()->HasCooldown(spellId);
 }
 
 ObjectGuid ElectSoaker(LateState const& st, std::vector<Player*> const& members)

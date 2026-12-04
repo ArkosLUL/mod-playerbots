@@ -120,7 +120,7 @@ bool IccGunshipRocketJumpAction::Execute(Event /*event*/)
         return false;
 
     Item* pack = bot->GetItemByEntry(ITEM_GOBLIN_ROCKET_PACK);
-    if (!pack || bot->HasSpellCooldown(SPELL_ROCKET_PACK_USE) || bot->CanUseItem(pack) != EQUIP_ERR_OK ||
+    if (!pack || bot->GetSpellHistory()->HasCooldown(SPELL_ROCKET_PACK_USE) || bot->CanUseItem(pack) != EQUIP_ERR_OK ||
         bot->IsNonMeleeSpellCast(true))
         return false;
 
@@ -224,7 +224,7 @@ bool IccCannonFireAction::TryCast(char const* spell, Unit* target, Unit* cannon)
     if (!botAI->CastVehicleSpell(spellId, target) || cannon->GetPower(POWER_ENERGY) == heat)
         return false;
 
-    cannon->AddSpellCooldown(spellId, 0, std::max(info->RecoveryTime, info->CategoryRecoveryTime));
+    cannon->GetSpellHistory()->AddCooldown(spellId, 0, Milliseconds(std::max(info->RecoveryTime, info->CategoryRecoveryTime)));
     return true;
 }
 

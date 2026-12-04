@@ -46,7 +46,7 @@ bool InnerFireTrigger::IsActive()
 bool FearWardOnMainTankTrigger::IsActive()
 {
     uint32 const spellId = AI_VALUE2(uint32, "spell id", spell);
-    if (!spellId || bot->HasSpellCooldown(spellId))
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId))
         return false;
 
     return BuffOnMainTankTrigger::IsActive();
@@ -149,7 +149,7 @@ bool FlashHealOnPartyMemberTrigger::IsActive()
 
     // A priest without the talent has no Penance id at all, which counts as "cannot Penance" here.
     uint32 penanceId = AI_VALUE2(uint32, "spell id", "penance");
-    return !penanceId || bot->HasSpellCooldown(penanceId);
+    return !penanceId || bot->GetSpellHistory()->HasCooldown(penanceId);
 }
 
 bool ShadowfiendTrigger::IsActive()
