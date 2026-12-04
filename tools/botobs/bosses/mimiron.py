@@ -1591,8 +1591,9 @@ def pocket_rows(trace: Trace) -> list[dict]:
                 steps.setdefault(value, rec["t"])
         picked = None
         if POCKET_STEP in steps:
-            picked = next((POCKET_NOTE.match(str(rec.get("txt", ""))) for rec in reversed(notes(trace, "mimiron.pocket"))
-                           if rec["t"] <= steps[POCKET_STEP]), None)
+            picked = next((POCKET_NOTE.match(str(rec.get("txt", "")))
+                           for rec in reversed(notes(trace, "mimiron.pocket")) if rec["t"] <= steps[POCKET_STEP]),
+                          None)
         pocket = (float(picked.group(1)), float(picked.group(2))) if picked else None
         seed_wait = next((rec["t"] for rec in notes(trace, "mimiron.seedwait")
                           if low <= rec["t"] <= high and str(rec.get("txt", "")) == "1"), None)

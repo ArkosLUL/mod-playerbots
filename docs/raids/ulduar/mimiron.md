@@ -1834,7 +1834,7 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `slot` | Which formation shape answered — `p4tank`, `p3wedge`, `p3tank`, `p3bomb`, `p1tank`, `p1stack`, `hmhold`, `hmpocket`, `hmwedge`, `p2melee`, `p4melee`, `ring`, `none` — with index/count and the point. `none` is noted too: without it a bot the formation skips by design (melee) and one its shape refused, a bug, read as the same silence |
 | `handover` | The Firefighter handover step: 0 none, 1 hold, 2 late (VX-001 summoned), 3 walk in, 4 pocket (2→3 and 3→4). Per instance |
 | `hold` | The hold band's bearing off the room centre and the burning nodes within 20 yd of its middle, once per handover |
-| `pocket` | The picked pocket's outer row centre `x,y` and the burning nodes within 20 yd of its block's middle; a 3→4 pick equal to the 2→3 one writes nothing. Per instance |
+| `pocket` | The picked pocket's outer row centre `x,y` and the burning nodes within 20 yd of its block's middle; a repeat of the ticking bot's last pick writes nothing. Per instance |
 | `seedwait` | `1` while the walk in waits for a due seed wave, `0` once it starts. Per instance |
 | `stack` | A phase 1 stack anchor switch, `<from>:<nodes> -> <to>:<nodes>`. Per instance |
 | `tankspot` | A Firefighter phase 4 tank spot move, `x,y <old>><new>` nodes within 14 yd. Per instance |
