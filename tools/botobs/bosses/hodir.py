@@ -43,6 +43,17 @@ STORM_GATHER_TICK = 4
 STORM_PARK_YD = 2.0
 # A cloud removed with less than this left ran its time out rather than its charges.
 STORM_CLOUD_EXPIRY_MS = 500
+# The two Storm Cloud walks, by the mover that sends them: the carrier back to its rally, a receiver to it.
+STORM_WALKS = (("hodir spread storm cloud", "carry"), ("hodir collect storm power", "gather"))
+# Moves of one mover this close together and aimed this close (STORM_PARK_YD) are one walk.
+STORM_WALK_GAP_MS = 1500
+STORM_ARRIVE_MS = 10000
+# The engineering boots' use spell; the bot casts it, then carries the 54861 speed aura for 5 s.
+SPELL_NITRO_USE = 55004
+# Past this a Storm Cloud walk takes a Nitro Boosts (ULDUAR_HODIR_NITRO_MIN_WALK).
+NITRO_MIN_WALK_YD = 10.0
+# A Nitro Boosts cast this close to a walk's first move was fired for that walk.
+NITRO_TAG_MS = 1000
 SPELL_BITING_COLD = 62039
 SPELL_BITING_COLD_DAMAGE = 62188
 SPELL_ICE_SHARDS = 62457
@@ -366,6 +377,36 @@ def storm_carries(rows: list[tuple[int, int, int, bool, int]]) -> list[dict]:
         carries.append(carry)
         open_on[carrier] = carry
     return carries
+
+
+def walk_starts(moves: list[tuple[int, int, str, float, float, bool]], gap: int = STORM_WALK_GAP_MS,
+                same: float = STORM_PARK_YD) -> list[tuple[int, int, str, float, float]]:
+    """Moves as (t, guid, kind, x, y, accepted) in time order, to the first accepted move of each walk. A move
+    within `gap` of the bot's last one of that kind and aimed within `same` of it carries on that walk;
+    a refused move that starts nothing (a lock held it) leaves no trace either."""
+    last: dict[tuple[int, str], tuple[int, float, float]] = {}
+    starts = []
+    for when, guid, kind, x, y, accepted in moves:
+        prev = last.get((guid, kind))
+        carries_on = prev is not None and when - prev[0] <= gap and math.hypot(x - prev[1], y - prev[2]) <= same
+        if not carries_on and not accepted:
+            continue
+        if not carries_on:
+            starts.append((when, guid, kind, x, y))
+        last[(guid, kind)] = (when, x, y)
+    return starts
+
+
+def arrival_ms(path: list[tuple[int, float, float]], since: int, dest: tuple[float, float],
+               within: float = STORM_COLLECT_RELEASE_YD, limit: int = STORM_ARRIVE_MS) -> int | None:
+    """How long after `since` the bot first stood within `within` of `dest`, or None past `limit`."""
+    start = bisect.bisect_left(path, (since,))
+    for when, x, y in path[start:]:
+        if when - since > limit:
+            break
+        if math.hypot(x - dest[0], y - dest[1]) <= within:
+            return when - since
+    return None
 
 
 def pulse_counts(start: int, times: list[int]) -> list[tuple[int, int]]:
@@ -1616,6 +1657,53 @@ def show_storm(trace: Trace) -> None:
             for source, offsets in by_source.items()))
 
 
+def show_nitro(trace: Trace) -> None:
+    print(f"NITRO (the Storm Cloud walks by length, Nitro Boosts {SPELL_NITRO_USE} fired on them, seconds to arrive)")
+    end = fight_end(trace)
+    kinds = dict(STORM_WALKS)
+    moves = [(rec["t"], rec.get("g"), kinds[rec["by"]], rec.get("x", 0.0), rec.get("y", 0.0), bool(rec.get("ok")))
+             for rec in trace.of("move") if rec.get("by") in kinds and 0 <= rec["t"] < end]
+    fired: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in trace.of("cast"):
+        if rec.get("sp") == SPELL_NITRO_USE and 0 <= rec["t"] < end:
+            fired[rec.get("s")].append(rec["t"])
+    starts = walk_starts(moves)
+    paths = track(trace, {guid for _, guid, _, _, _ in starts})
+    walks = []
+    for when, guid, kind, x, y in starts:
+        here = at(trace, guid, when)
+        if not here:
+            continue
+        boosted = any(abs(cast - when) <= NITRO_TAG_MS for cast in fired.get(guid, []))
+        walks.append((kind, math.hypot(x - here[0], y - here[1]), boosted,
+                      arrival_ms(paths.get(guid, []), when, (x, y)), guid))
+    if not walks:
+        print("  no Storm Cloud walk")
+    for _, kind in STORM_WALKS:
+        mine = [walk for walk in walks if walk[0] == kind]
+        if not mine:
+            continue
+        lengths = sorted(walk[1] for walk in mine)
+        long = [walk for walk in mine if walk[1] > NITRO_MIN_WALK_YD]
+        print(f"  {kind} {len(mine)}: median {statistics.median(lengths):.1f} yd, p90"
+              f" {lengths[int(0.9 * (len(lengths) - 1))]:.1f}, max {lengths[-1]:.1f}; over"
+              f" {NITRO_MIN_WALK_YD:.0f} yd {len(long)} ({role_split(collections.Counter(trace.role(w[4]) for w in long))}),"
+              f" boosted {sum(1 for walk in long if walk[2])}")
+        for label, group in (("boosted", [w for w in long if w[2]]), ("unboosted", [w for w in long if not w[2]])):
+            times = [walk[3] for walk in group if walk[3] is not None]
+            if group:
+                print(f"    {label} over {NITRO_MIN_WALK_YD:.0f} yd: {len(times)} of {len(group)} arrived, median"
+                      f" {statistics.median(times) / 1000 if times else 0:.1f} s for"
+                      f" {statistics.median(walk[1] for walk in group):.1f} yd")
+    by_role = collections.Counter(trace.role(guid) + (" (human)" if guid in trace.humans else "")
+                                  for guid, casts in fired.items() for _ in casts)
+    marks = collections.Counter(str(rec.get("txt", "")) for rec in notes(trace, "hodir.nitro"))
+    print(f"  Nitro Boosts fired {sum(by_role.values())}: " + (", ".join(
+        f"{role} {n}" for role, n in by_role.most_common()) or "none")
+          + f"; on a Storm Cloud walk {sum(1 for walk in walks if walk[2])}; hodir.nitro "
+          + (", ".join(f"{value} {n}" for value, n in marks.most_common()) or "none"))
+
+
 def show_rates(trace: Trace) -> None:
     boss = boss_guid(trace)
     end = min(fight_end(trace), DEADLINE_MS)
@@ -2294,6 +2382,7 @@ SECTIONS = (
     ("singed", "Singed on the boss by caster kind, modelled stacks", show_singed),
     ("buffs", "Starlight, fire, Storm Power, Biting Cold by role", show_buffs),
     ("storm", "Storm Cloud carries, Storm Power per cloud, collect walks against the carrier", show_storm),
+    ("nitro", "the Storm Cloud walks by length, Nitro Boosts fired on them, seconds to arrive", show_nitro),
     ("rates", "damage dealers' rate on Hodir by the buffs they held, Storm Power bot-seconds", show_rates),
     ("shed", "Biting Cold sheds by role: stacks a second, ticks used, hops, distance off the spot", show_shed),
     ("churn", "walking undone, A-B-A flips, moves by action, dodge walk-backs", show_churn),
