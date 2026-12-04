@@ -103,7 +103,8 @@ bool MimironHandoverDrinkHold(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     MimironHandoverStep const step = GetMimironHandoverStep(botAI, bot);
-    if (step == MimironHandoverStep::Late || step == MimironHandoverStep::WalkIn)
+    if (step == MimironHandoverStep::Late || step == MimironHandoverStep::WalkIn ||
+        step == MimironHandoverStep::Pocket)
         return true;
 
     Position slot;

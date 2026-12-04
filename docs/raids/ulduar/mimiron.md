@@ -20,9 +20,10 @@ about 20%, behind Heat Wave, though a long phase 3 still puts it back on top (27
 Mimiron seeds it for the whole encounter, handovers included: `EVENT_SPAWN_FLAMES_INITIAL` every
 **30 s** drops three `NPC_FLAMES_INITIAL` (34363) 5 yd from three random raid members. Each chain then
 adds one `NPC_FLAMES_SPREAD` (34121) every **5.75 s**, **7 yd toward the player nearest that chain's
-newest node**, and **stops growing while any player is inside 4 yd of that node**. Nodes carry aura
-64561, which ticks 64566 for ~3.1k a second inside **3 yd**, and they never expire. Both entries are
-non-selectable triggers, so no target list holds them
+newest node**, and **stops growing while any player is inside 4 yd of that node**. From 7 s into the 2→3
+handover (`_changeAllowedFlameSpreadTime`) each new wave also stops every older chain for good. Nodes
+carry aura 64561, which ticks 64566 for ~3.1k a second inside **3 yd**, and they never expire. Both
+entries are non-selectable triggers, so no target list holds them
 ([pitfalls](../../engine/pitfalls.md#things-the-bot-cannot-see)).
 
 **Every floor read is a grid search** (`FindMimironFloorUnits`: fire, Frost Bomb, fire bots, mines,
@@ -1676,7 +1677,7 @@ through phases 2 and 3), and the next mech carries the flag until its phase star
 `AttackersValue::IsPossibleTarget` rejects it, so `GetUldUnitByEntry` is blind for the whole handover,
 every Mimiron node stands down, and the engine falls through to `follow` at relevance **1.0**.
 
-**That fallthrough is the answer, bar the Firefighter 1→2 handover (below).** Two handover formations were
+**That fallthrough is the answer, bar the Firefighter handovers (below).** Two handover formations were
 built and removed: an 8 yd melee ring plus 22 yd caster ring on the room centre, then a 44 yd rim lap.
 Human masters stood 43-54 yd from the centre on their own, against the lap's 49-52: a raid leader already
 puts the raid where the fire wants taking, and chains grow 1.22 yd/s and cannot catch a walking pack.
@@ -1719,6 +1720,27 @@ tells this handover from the 13 s before the MK II wakes and from the 2→3 hand
 (2026-11-22, `--map 603 --nav 0x09 ring 2744.65 2569.46 364.32 <r> 72`) has the band's floor on mesh every
 5°: 72/72 at 36, 40 and 44 yd.
 
+**The Firefighter 2→3 and 3→4 handovers hold a wall pocket**, so their seeds land there and the room
+centre stays clear (user, manual raid notes 2026-12). Left to `follow`, window 68 landed 55 of 65 of the
+2→3 seeds within 25 yd of the centre, and phase 3 opened on a median 19.5 burning nodes within 20 yd of
+it (9.5 laid in the handover) and 144.5k Flames in its first 30 s; for 3→4, 72 of 99 seeds, 4 nodes and
+37k, with 12 phase 4 tank spot moves over 29 openings. Same tick, same staleness rule:
+
+- **Pocket** (step 4), from the spent mech's defeat (VX-001 off the chassis; the ACU, unselectable under
+  10%, off VX-001) once no Emergency Fire, Junk, Assault or Bomb Bot lives: everyone alive takes an
+  `hmpocket` slot in a block `ceil(sqrt(n))` rows deep, 4 yd apart each way, outer row on
+  `ULDUAR_MIMIRON_POCKET_NORTH` (2779.44, 2618.19) or `_SOUTH` (2779.44, 2520.73), rows stepping toward
+  the room centre. The pocket is picked once a handover: fewest burning nodes within 20 yd of the block's
+  middle, ties nearest the raid's centroid.
+- **Walk in** (3), from Mimiron boarding the ACU (seat 0, 14 s into 2→3) or VX-001 boarding the chassis
+  (18.8 s into 3→4): the next phase's shape; a melee bot, refused a `p3wedge` slot, keeps `hmpocket`
+  until phase 3. A seed wave due within 5 s of the cue (`ULDUAR_MIMIRON_POCKET_SEED_WAIT_MS` on a 30 s
+  clock restarted by each new `NPC_FLAMES_INITIAL` guid) keeps the pocket until it lands or is 1 s late;
+  a walk in never goes back.
+
+No pocket is picked after the cue, so adds alive at the cue skip it: the 3→4 fire bot cull (above) ran a
+median 21 s in window 68, past the 18.8 s cue, which leaves the pocket mostly to 2→3.
+
 **One exception.** `ULDUAR_MIMIRON_PHASE4_TANK_SPOT` is handed out while staging: it holds VX-001's chassis
 still, and every phase-4 bearing, radius and offset is computed against a stationary apex (under
 Firefighter it moves off fire once phase 4 starts). It is 1.4 yd off the room centre because all three
@@ -1739,9 +1761,10 @@ is `NOT_SELECTABLE` until pulled, and evade despawns VX-001 and the ACU.
 from 35-65% to 71-100% mana across one handover. But `DrinkAction`/`EatAction` push the next AI check
 back 12-18 s, so a sitting bot dodges nothing and, standing still, is the nearest player to a chain head:
 two burned to death drinking. `mimiron drink guard` vetoes `drink`/`eat` within 15 yd of a flame node, and
-`mimiron handover drink hold` off its hold slot, and everywhere once VX-001 is summoned:
-a drink runs up to 20 s, and the walk in starts 18 s later. Off the slot, a formation leg under way fails
-its action every tick and hands the tick to `drink`, which sits the bot down short of the band.
+`mimiron handover drink hold` off its hold slot, and everywhere once VX-001 is summoned or in a pocket:
+a drink runs up to 20 s, longer than a pocket or the 18 s to the 1→2 walk in. Off the slot, a formation
+leg under way fails its action every tick and hands the tick to `drink`, which sits the bot down short of
+the band.
 
 ## The ring slot is what kills the Rocket Strike dodge
 
@@ -1808,9 +1831,11 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `carrier` | Who is fetching the core, a real player included. Per instance |
 | `unreach` | Whom the MK II's cannot-reach flag names, `0` when clear. Per instance |
 | `corestep` | Where that carrier stopped: `no-acu`, `no-corpse` (none with a core left), `walk-corpse`, `loot`, `bags-full`, `pending` (a core is still live), `hold` (waiting for the second), `walk-corpse-second`, `loot-second`, `walk-acu`, `blocked`, `use`, preceded at the use by `chain` (the rest of a bank) `hold-expiring` (the held one was about to) or `hold-bot-up` (the next Assault Bot is up) |
-| `slot` | Which formation shape answered — `p4tank`, `p3wedge`, `p3tank`, `p3bomb`, `p1tank`, `p1stack`, `hmhold`, `hmwedge`, `p2melee`, `p4melee`, `ring`, `none` — with index/count and the point. `none` is noted too: without it a bot the formation skips by design (melee) and one its shape refused, a bug, read as the same silence |
-| `handover` | The Firefighter 1→2 handover's step: 0 none, 1 hold, 2 late (VX-001 summoned), 3 walk in. Per instance |
+| `slot` | Which formation shape answered — `p4tank`, `p3wedge`, `p3tank`, `p3bomb`, `p1tank`, `p1stack`, `hmhold`, `hmpocket`, `hmwedge`, `p2melee`, `p4melee`, `ring`, `none` — with index/count and the point. `none` is noted too: without it a bot the formation skips by design (melee) and one its shape refused, a bug, read as the same silence |
+| `handover` | The Firefighter handover step: 0 none, 1 hold, 2 late (VX-001 summoned), 3 walk in, 4 pocket (2→3 and 3→4). Per instance |
 | `hold` | The hold band's bearing off the room centre and the burning nodes within 20 yd of its middle, once per handover |
+| `pocket` | The picked pocket's outer row centre `x,y` and the burning nodes within 20 yd of its block's middle; a 3→4 pick equal to the 2→3 one writes nothing. Per instance |
+| `seedwait` | `1` while the walk in waits for a due seed wave, `0` once it starts. Per instance |
 | `stack` | A phase 1 stack anchor switch, `<from>:<nodes> -> <to>:<nodes>`. Per instance |
 | `tankspot` | A Firefighter phase 4 tank spot move, `x,y <old>><new>` nodes within 14 yd. Per instance |
 | `plasma` | Which defensive answered the Plasma Blast window, or `covered`/`none` |
@@ -1835,7 +1860,11 @@ reads healer mana at each phase's first snapshot; `--rockets` takes a death whos
 63041 and gives the bot's last rocket `flee` note and accepted leg in the 6 s before it; `--walk`
 charges a moving sample to the bot's last accepted `move` within 6 s (`ATTRIBUTE_MS`), `?` being a walk with none, a human or a
 chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out inside the handover, and
-leaves humans out of positions and mana; `--p3` measures each landing off the unit's own Z rather than the core latch;
+leaves humans out of positions and mana; `--pocket` lands a seed at its first sample, takes a handover's
+pocket from the last `pocket` note at or before its first pocket step, counts a seed or bot in it within
+24 yd of that point, and centre fire as live Flames (Spread) within 20 yd of the room centre in the
+snapshot before the next phase, laid in the handover when first sampled inside it; `--p3` measures each
+landing off the unit's own Z rather than the core latch;
 `--junk` takes the first `p3tank` and `p3bomb` slot holders as main and off-tank, and names whom each of
 his taunts took its target off by the snapshot before; `--fire` calls a
 dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback leg burning when it ends

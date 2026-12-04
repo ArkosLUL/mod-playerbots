@@ -51,6 +51,7 @@ void TickMimironObs(MimironState& state, PlayerbotAI* botAI, Player* bot)
         return;
 
     obs.scanMs = getMSTime();
+    UpdateMimironSeedClock(state.handover, botAI, bot);
 
     Unit* leviathanMkII = GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII);
     Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
