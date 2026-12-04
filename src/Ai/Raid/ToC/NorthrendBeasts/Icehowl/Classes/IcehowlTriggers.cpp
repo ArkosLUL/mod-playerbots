@@ -32,6 +32,10 @@ bool IcehowlBreathSpreadTrigger::IsActive()
                                stand.trigger))
         return false;
 
+    if (PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot) &&
+        IsIcehowlStaggered(GetEngagedBeast(botAI, NorthrendBeast::Icehowl)))
+        return false;
+
     if (PlayerbotAI::IsHeal(bot))
     {
         if (Unit* target = AI_VALUE(Unit*, "party member to heal"))
