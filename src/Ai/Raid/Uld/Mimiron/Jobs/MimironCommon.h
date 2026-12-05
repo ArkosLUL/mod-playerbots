@@ -106,6 +106,7 @@ inline constexpr float ULDUAR_MIMIRON_SPREAD_RANGE_MARGIN = 4.0f;
 
 inline constexpr float ULDUAR_MIMIRON_ROOM_RADIUS = 40.0f;
 inline constexpr float ULDUAR_MIMIRON_FLOOR_TOLERANCE = 3.0f;
+inline constexpr float ULDUAR_MIMIRON_ROOM_FLOOR_RADIUS = 75.0f;
 
 inline constexpr float ULDUAR_MIMIRON_SHOCK_BLAST_SAFE_DIST = 18.0f;
 inline constexpr float ULDUAR_MIMIRON_SHOCK_FLEE_MARGIN = 2.0f;
@@ -187,6 +188,7 @@ enum class MimironHandoverStep : uint8
     Late = 2,
     WalkIn = 3,
     Pocket = 4,
+    Opening = 5,
 };
 
 enum class MimironPocketHandover : uint8
@@ -390,6 +392,8 @@ Unit* GetMimironRingFocus(PlayerbotAI* botAI);
 Unit* GetMimironStagingFocus(Player* bot);
 
 bool IsNearMimironRoom(Player* bot);
+
+bool IsInMimironRoom(Player* player);
 
 bool IsMimironEngaged(PlayerbotAI* botAI);
 

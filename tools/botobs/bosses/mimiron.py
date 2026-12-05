@@ -164,6 +164,15 @@ POCKET_REACH = 24.0
 CENTRE_CLEAR = 20.0
 NEXT_PHASE_FIRE_MS = 30000
 
+POCKET_NORTH = anchor("ULDUAR_MIMIRON_POCKET_NORTH")[:2]
+PHASE1_TANK_SPOT = anchor("ULDUAR_MIMIRON_PHASE1_TANK_SPOT")[:2]
+OPENING_STEP = "5"
+WEST_REACH = 40.0
+WEST_LATER_MS = 10000
+TANK_SPOT_REACH = 8.0
+WAVE_MS = 2000
+OPENING_FIRE_MS = 40000
+
 NPC_PROXIMITY_MINE = 34362
 MINE_STEP = "mimiron proximity mine action"
 MINE_TRIGGER = radius("ULDUAR_MIMIRON_MINE_TRIGGER_RADIUS")
@@ -1662,6 +1671,111 @@ def show_pocket(trace: Trace) -> None:
         print(f"    Flames on the raid {row['fire'] // 1000}k in the handover, {row['fire_after'] // 1000}k in"
               f" {row['next']}'s first {NEXT_PHASE_FIRE_MS // 1000} s{moves}")
     print(f"\n  a seed is in the pocket within {POCKET_REACH:.0f} yd of it, and so is a bot")
+
+
+def opening_rows(trace: Trace) -> dict | None:
+    """The pull's opening up to the MK II's wake: the raid in the north pocket before the pull and as
+    the first seed wave landed, when it left, where the MK II went, and the fire phase 1 cost."""
+    spans = phases(trace)
+    p1 = span_of(spans, "P1")
+    if not p1:
+        return None
+
+    roster = roster_guids(trace)
+    bots = roster - trace.humans
+    samples = Samples(trace)
+
+    def alive(units: dict[int, list]) -> list[list]:
+        return [row for guid, row in units.items() if guid in bots and living(row)]
+
+    def near(units: dict[int, list], point, reach: float) -> tuple[int, int]:
+        rows = alive(units)
+        return sum(dist2((row[1], row[2]), point) <= reach for row in rows), len(rows)
+
+    steps: dict[str, int] = {}
+    for rec in notes(trace, "mimiron.handover"):
+        value = str(rec.get("txt", ""))
+        if rec["t"] < p1[0] and value in (POCKET_STEP, OPENING_STEP):
+            steps.setdefault(value, rec["t"])
+
+    landings = [seed for seed in seed_landings(trace) if seed[0] < p1[1]]
+    wave = [seed for seed in landings if seed[0] - landings[0][0] <= WAVE_MS] if landings else []
+    first = wave[0][0] if wave else None
+
+    left: list[int] = []
+    if first is not None:
+        start = bisect.bisect_left(samples.stamps, first)
+        inside = {guid for guid, row in samples.before(first).items()
+                  if guid in bots and living(row) and dist2((row[1], row[2]), POCKET_NORTH) <= POCKET_REACH}
+        for index in range(start, len(samples.stamps)):
+            if not inside or samples.stamps[index] >= p1[1]:
+                break
+            for guid, row in samples.rows(index).items():
+                if guid in inside and dist2((row[1], row[2]), POCKET_NORTH) > POCKET_REACH:
+                    left.append(samples.stamps[index] - first)
+                    inside.discard(guid)
+
+    mk = track(trace, guids_of_entry(trace, NPC_LEVIATHAN_MKII), cols=("t", "x", "y", "target"))
+    rows = next(iter(mk.values()), [])
+    victim = next(((when, target) for when, _, _, target in rows if when > 0 and target in roster), None)
+    at_spot = next((when for when, x, y, _ in rows
+                    if when > 0 and dist2((x, y), PHASE1_TANK_SPOT) <= TANK_SPOT_REACH), None)
+
+    def fire(low: int, high: int) -> int:
+        return sum(rec.get("a", 0) for rec in trace.of("dmg")
+                   if rec.get("sp") == SPELL_FLAMES and rec.get("d") in roster and low <= rec["t"] < high)
+
+    pre = samples.before(-1) if samples.stamps and samples.stamps[0] < 0 else None
+    return {"p1": p1, "steps": steps,
+            "pre": near(pre, POCKET_NORTH, POCKET_REACH) if pre else None,
+            "wave": [(when, dist2((x, y), POCKET_NORTH)) for when, x, y in wave],
+            "at_seed": near(samples.before(first), POCKET_NORTH, POCKET_REACH) if first is not None else None,
+            "left": left,
+            "victim": (victim[0], trace.role(victim[1])) if victim else None, "at_spot": at_spot,
+            "west": (near(samples.before(p1[0]), PHASE1_TANK_SPOT, WEST_REACH),
+                     near(samples.before(p1[0] + WEST_LATER_MS), PHASE1_TANK_SPOT, WEST_REACH)),
+            "fire_open": fire(0, OPENING_FIRE_MS), "fire_p1": fire(0, p1[1]),
+            "fire_dead": sum(killing_spell(death) == SPELL_FLAMES
+                             for death in combat_deaths(trace) if death["t"] < p1[1])}
+
+
+def show_opening(trace: Trace) -> None:
+    print("OPENING")
+    row = opening_rows(trace)
+    if not row:
+        print("  no phase 1 in this pull")
+        return
+
+    def count(cell) -> str:
+        return f"{cell[0]} of {cell[1]}" if cell else "no pre-roll"
+
+    print(f"  in the north pocket before the pull {count(row['pre'])}")
+    names = {POCKET_STEP: "pocket", OPENING_STEP: "walk to phase 1"}
+    steps = sorted(row["steps"].items(), key=lambda item: item[1])
+    print("  steps: " + (", ".join(f"{names[value]} +{when / 1000:.1f} s" for value, when in steps)
+                         or "none: not Firefighter, or a build without the opening pocket"))
+    if row["wave"]:
+        first = row["wave"][0][0]
+        inside = sum(gap <= POCKET_REACH for _, gap in row["wave"])
+        print(f"  first wave +{first / 1000:.1f} s: {inside} of {len(row['wave'])} seeds in the pocket ("
+              + ", ".join(f"{gap:.0f}" for _, gap in row["wave"]) + f" yd off it); bots in it {count(row['at_seed'])}")
+        if row["left"]:
+            print(f"  left the pocket: {len(row['left'])} bots, median +{statistics.median(row['left']) / 1000:.1f} s"
+                  " after the first seed")
+    else:
+        print("  no seed before phase 1 ended: not Firefighter")
+    low, high = row["p1"]
+    victim = (f"first on a {row['victim'][1]} at +{row['victim'][0] / 1000:.1f} s" if row["victim"]
+              else "no roster target")
+    spot = f"+{row['at_spot'] / 1000:.1f} s" if row["at_spot"] is not None else "never"
+    print(f"  MK II up +{low / 1000:.1f} s, {victim}; at the tank spot {spot}")
+    wake, later = row["west"]
+    print(f"  bots within {WEST_REACH:.0f} yd of the tank spot: {count(wake)} at the wake,"
+          f" {count(later)} {WEST_LATER_MS // 1000} s later")
+    print(f"  Flames on the raid {row['fire_open'] // 1000}k in the first {OPENING_FIRE_MS // 1000} s,"
+          f" {row['fire_p1'] // 1000}k to phase 1's end at {clock(high)}; {row['fire_dead']} Flames deaths")
+    print(f"\n  a seed or bot is in the pocket within {POCKET_REACH:.0f} yd of {POCKET_NORTH[0]:.0f},"
+          f"{POCKET_NORTH[1]:.0f}")
 
 
 # ------------------------------------------------------------------------------------------------ mines
@@ -3279,6 +3393,8 @@ SECTIONS = (
      show_handover),
     ("pocket", "the phase 2 to 3 and 3 to 4 handovers: the pocket the raid held, where each seed landed,"
      " and the fire near the room centre as the next phase opened", show_pocket),
+    ("opening", "the pull's opening: the raid in the north pocket before the pull and as the first seed wave"
+     " landed, when it left, the MK II's pickup, and phase 1's Flames", show_opening),
     ("mines", "Proximity Mine hits and kills by what was moving the bot, and legs that passed a live mine",
      show_mines),
     ("p3", "phase 3 fire bots, Water Spray, the Junk Bot pile and what each core landing was worth",

@@ -123,6 +123,30 @@ Napalm Shell is why it is slots and not a point
 ([Napalm Shell wants one bot per shell](#napalm-shell-wants-one-bot-per-shell)). All of this is
 Firefighter-only; normal mode has no fire and keeps the room centre, the ring and 5.5 yd.
 
+### The opening waits in the north pocket
+
+**Under Firefighter the raid waits in the north wall pocket from before the pull to the first seed wave,
+then walks to its phase 1 spots** (user, 2026-12-05), so that wave lands in the pocket, clear of the camp
+and the tank spot. Hard mode seeds at ~7.1-7.3 s; the MK II wakes at ~13.4 s on a random player within
+75 yd. Window 106 started on the camp: 0 of 3 first-wave seeds in the pocket in 15 of 15 pulls, a median
+85k Flames in the first 40 s and 434k over phase 1, the MK II on its tank spot at 38.8 s. A player-led
+pull that waited in the pocket: 3 of 3, 8k, 250k, 20.8 s.
+
+- **Before the pull** (`mimiron opening pocket`, a between-pulls node): a bot on the room's floor (75 yd
+  of the centre, Z ±3) takes its `hmpocket` slot in the north block (the 2→3 layout,
+  [handovers](#the-phase-handovers-are-a-minute-of-wasted-time)), and `mimiron opening follow hold`
+  zeroes `follow` while it has one. Not while its master is in the map outside the room: a player
+  walking the raid in or out leads it.
+- **Pocket** (handover step 4, same tick), from the button while the MK II is fresh and unselectable and
+  no `NPC_FLAMES_INITIAL` lives: the same block, no pick, no seed wait.
+- **Walk to phase 1** (step 5), from the first live seed until the MK II is selectable: ranged and
+  healers to their `p1stack` slots, the main tank (`p1tank`) and every other melee and tank (`p1melee`)
+  to the tank spot. Then the phase 1 shape takes over.
+
+Seeds despawn once the boss leaves `IN_PROGRESS`, so a live seed is always the current pull's. A pull
+without the button under a Firefighter declaration sees no seed and holds the pocket until the MK II
+wakes (~7.7 s); without the declaration none of this runs.
+
 ### An MK II that cannot reach its tank is immune and heals
 
 When a raid creature's chase path to its victim fails, the core sets its cannot-reach flag
@@ -1754,8 +1778,9 @@ off centre and a ranged bot can be 40 beyond), and `IsNearMimironRoom` uses the 
 cheap screen never cuts a bot out of the fight.
 
 Two things need no code. The **elevator knockback** 11 s into the first handover needs no guard, since
-VX-001 is not summoned until 17 s. And there is **nothing to do before a pull or after a wipe**: the MK II
-is `NOT_SELECTABLE` until pulled, and evade despawns VX-001 and the ACU.
+VX-001 is not summoned until 17 s. And **a wipe leaves nothing to clean up**: the MK II is
+`NOT_SELECTABLE` until pulled, and evade despawns VX-001 and the ACU. Before a pull only the Firefighter
+[opening pocket](#the-opening-waits-in-the-north-pocket) runs.
 
 **Eating and drinking happen**, and are worth it: instance strategies are added to both
 `BOT_STATE_COMBAT` and `BOT_STATE_NON_COMBAT` (`PlayerbotAI::ApplyInstanceStrategies`), and healers went
@@ -1832,8 +1857,8 @@ Position, verdicts and movement commands come from the raid-agnostic streams; wh
 | `carrier` | Who is fetching the core, a real player included. Per instance |
 | `unreach` | Whom the MK II's cannot-reach flag names, `0` when clear. Per instance |
 | `corestep` | Where that carrier stopped: `no-acu`, `no-corpse` (none with a core left), `walk-corpse`, `loot`, `bags-full`, `pending` (a core is still live), `hold` (waiting for the second), `walk-corpse-second`, `loot-second`, `walk-acu`, `blocked`, `use`, preceded at the use by `chain` (the rest of a bank) `hold-expiring` (the held one was about to) or `hold-bot-up` (the next Assault Bot is up) |
-| `slot` | Which formation shape answered — `p4tank`, `p3wedge`, `p3tank`, `p3bomb`, `p1tank`, `p1stack`, `hmhold`, `hmpocket`, `hmwedge`, `p2melee`, `p4melee`, `ring`, `none` — with index/count and the point. `none` is noted too: without it a bot the formation skips by design (melee) and one its shape refused, a bug, read as the same silence |
-| `handover` | The Firefighter handover step: 0 none, 1 hold, 2 late (VX-001 summoned), 3 walk in, 4 pocket (2→3 and 3→4). Per instance |
+| `slot` | Which formation shape answered — `p4tank`, `p3wedge`, `p3tank`, `p3bomb`, `p1tank`, `p1stack`, `p1melee`, `hmhold`, `hmpocket`, `hmwedge`, `p2melee`, `p4melee`, `ring`, `none` — with index/count and the point. `none` is noted too: without it a bot the formation skips by design (melee) and one its shape refused, a bug, read as the same silence |
+| `handover` | The Firefighter handover step: 0 none, 1 hold, 2 late (VX-001 summoned), 3 walk in, 4 pocket (2→3, 3→4 and the opening), 5 the opening's walk to phase 1. Per instance |
 | `hold` | The hold band's bearing off the room centre and the burning nodes within 20 yd of its middle, once per handover |
 | `pocket` | The picked pocket's outer row centre `x,y` and the burning nodes within 20 yd of its block's middle; a repeat of the ticking bot's last pick writes nothing. Per instance |
 | `seedwait` | `1` while the walk in waits for a due seed wave, `0` once it starts. Per instance |
@@ -1864,8 +1889,11 @@ chase; `--handover` counts a bot on its phase 2 slot only by a slot handed out i
 leaves humans out of positions and mana; `--pocket` lands a seed at its first sample, takes a handover's
 pocket from the last `pocket` note at or before its first pocket step, counts a seed or bot in it within
 24 yd of that point, and centre fire as live Flames (Spread) within 20 yd of the room centre in the
-snapshot before the next phase, laid in the handover when first sampled inside it; `--p3` measures each
-landing off the unit's own Z rather than the core latch;
+snapshot before the next phase, laid in the handover when first sampled inside it; `--opening` takes the
+first wave as the seeds within 2 s of the first, counts a bot in the north pocket within 24 yd of it
+(before the pull at the last pre-roll snapshot), times each bot's exit after the first seed, puts the MK
+II on the tank spot within 8 yd, and counts bots within 40 yd of the tank spot at the wake and 10 s
+later; `--p3` measures each landing off the unit's own Z rather than the core latch;
 `--junk` takes the first `p3tank` and `p3bomb` slot holders as main and off-tank, and names whom each of
 his taunts took its target off by the snapshot before; `--fire` calls a
 dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback leg burning when it ends

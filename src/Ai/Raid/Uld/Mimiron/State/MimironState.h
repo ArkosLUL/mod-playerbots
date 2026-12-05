@@ -84,6 +84,7 @@ struct MimironHandoverState
 
     ObjectGuid::LowType seedCounter = 0;
     uint32 seedSeenMs = 0;
+    bool seedsUp = false;
 };
 
 struct MimironMine

@@ -7,6 +7,7 @@
 #include "MimironCommon.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -82,6 +83,14 @@ bool IsNearMimironRoom(Player* bot)
 {
     return bot && bot->GetMapId() == ULDUAR_MAP_ID &&
            bot->GetExactDist2d(ULDUAR_MIMIRON_ROOM_CENTER) <= ULDUAR_MIMIRON_STAGING_SEARCH_RANGE;
+}
+
+bool IsInMimironRoom(Player* player)
+{
+    return player && player->GetMapId() == ULDUAR_MAP_ID &&
+           player->GetExactDist2d(ULDUAR_MIMIRON_ROOM_CENTER) <= ULDUAR_MIMIRON_ROOM_FLOOR_RADIUS &&
+           std::fabs(player->GetPositionZ() - ULDUAR_MIMIRON_ROOM_CENTER.GetPositionZ()) <=
+               ULDUAR_MIMIRON_FLOOR_TOLERANCE;
 }
 
 Unit* GetMimironStagingFocus(Player* bot)

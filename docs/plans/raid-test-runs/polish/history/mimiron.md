@@ -3727,3 +3727,78 @@ taunts run short.
 
 **Shared code:** none (Mimiron's tank, target and definition files, constants, reader and its test,
 findings doc, this log).
+
+## Round 39 (25n manual raid, the user's between-phase pocket note)
+
+**Data:** the manual trace `603_1_mimiron_1796138888.ndjson` (2026-12-01, 25n, the user leading his
+alts; kill at 8:39, Firefighter real). Window 68's 30 traces (`window68-mimiron.md`, r36) as the
+unattended baseline. No window 106 Mimiron report at the start. Reader `--summary`, `--pocket` (new),
+`--handover`, `--firebots`, `--pulse`. Scratch `mim39/`: pocket baseline over window 68, seed wave gaps.
+
+Deaths: 4, all P4: Hand Pulse two healers and a ranged (7:33-7:37), the MK II a melee (7:55). No stop
+rules this round (manual brief).
+
+**Verdict on r37:** held (window 72, 25n 9/10/9); the manual P3 took one Water Spray hit (16k, no death)
+with 8 spray cuts, none mid-cast. **r38:** held (window 73, 10n 9/8/8, Mimiron done); not in this 25n
+trace. Its taunt gate (`ClassTauntReady`) now reads `GetSpellHistory()->HasCooldown`, the same check
+after `6d12c7b89`.
+
+**The note.** "Between phases bots should wait in the pockets similar to X: 2779.4382 Y: 2618.191 Z:
+364.32318 so that fire patches are grouped there and the center of arena remains clear."
+
+- Between phases, unattended (window 68, `--pocket`): H2's 65 seeds landed 55 within 25 yd of the centre;
+  P3 opened on a median 19.5 burning nodes within 20 yd of it (9.5 laid in H2) and took 144.5k Flames
+  in its first 30 s. H3: 72 of 99 seeds, 4 nodes (all laid in H3), 37k, 12 P4 tank spot moves in 29.
+  Handover Flames medians 6.5k (H2) and 7k (H3). The manual pull was no better: 14 of 25 nodes at the
+  centre at P3, 10 laid in H2, 116k.
+- Seed timing into H2 (window 68): 13 seeds at 0-6 s, 16 at 11-15, 36 at 18-24; the walk-in cue
+  (Mimiron into the ACU) is 14 s. A pocket alone catches the 11-13 s waves; most land on the walk in.
+- Core: from VX-001's death (`EVENT_SAY_VX001_DEAD`, H2+7 s) each wave stops all older chains for good
+  (`npc_ulduar_flames_initial`, `_createTime < GetData(10)`), so a pocket wave stays in the pocket after
+  the next one. Waves are 30 s apart (148 of 189 gaps over 10 traces; the rest read as sampling).
+
+**Fix (Firefighter, both sizes, one code path).** Step `Pocket` (4) of `MimironHandoverStep`, written by
+the tick: from VX-001 spent and off the chassis (H2), or the ACU spent and off VX-001 (H3), with no
+fire, Junk, Assault or Bomb Bot alive, everyone takes an `hmpocket` slot: a block `ceil(sqrt(n))` rows
+deep, 4 yd each way, outer row on the north pocket (the user's point) or its mirror south, picked once
+by fewest nodes within 20 yd, then nearest the raid. Walk in (3) at the cue (ACU seat 0 holds Mimiron;
+VX-001 on the chassis); melee, refused a `p3wedge` slot, keep the pocket until P3. A seed clock (newest
+34363 guid) holds the pocket past the cue while a wave is due within 5 s, up to 1 s late (`seedwait`).
+Drinks stay held in the pocket; `follow` too. H1 keeps its band (Q1). Reader `--pocket` and its test;
+findings doc § handovers, the wave freeze, the trace keys.
+
+**Next window (25n and 10n):** a pocket step in every H2, and in H3 where the adds died before 18.8 s;
+at the walk in 20 of 25 bots in the pocket (8 of 10); H2 seeds within 25 yd of the centre 55 of 65 →
+under 25; P3 opening centre nodes median 19.5 → under 8; P3 first-30-s Flames 144.5k → under 90k; `seedwait`
+in about a third of H2s. Costs: H2 Flames above its 6.5k median (the waves land on the packed block),
+walk-in deaths, ranged on their P3 slots up to ~4 s into P3 after a wait, P3 length.
+
+**Pre-pull sentence.** In the manual raid the bots stood at the point before the pull and the first wave
+seeded there; its chains reached the raid only at 38 s, 50k of first-wave chain damage against a 133k
+window 68 median, P1 Flames 250k against ~420k. Unattended, DC parks the raid in the P1 camp and the
+first wave burns it from 8-21 s. So it reads as a pre-pull spot worth having: Q20.
+
+**Questions for the user.**
+
+- Q20: DC's `uld-mimiron` row parks the raid in the P1 camp before the pull. Should it park them at the
+  north pocket instead, so the first wave seeds there, away from the MK II's tank spot? One manual pull
+  took 50k of first-wave fire against a 133k median. Recommended yes (a DC change, not this lane's).
+- Q21: in H3 the fire bot cull (Q4) ran a median 21 s, past the 18.8 s cue, so the pocket mostly skips
+  H3. Should the pocket go ahead of the cull, walking the raid out while fire bots live and taking them
+  into P4? Recommended no: Q4's reasons stand, and H3 laid only 4 centre nodes.
+
+**Points to navprobe** (z 364.32; 25-man block, 8 yd either side, rows 0 and 16 yd in):
+
+- North: (2772.93, 2622.84), (2779.44, 2618.19), (2785.95, 2613.54); (2763.63, 2609.82), (2770.14,
+  2605.17), (2776.65, 2600.52).
+- South: (2785.95, 2525.38), (2779.44, 2520.73), (2772.93, 2516.08); (2776.65, 2538.40), (2770.14,
+  2533.75), (2763.63, 2529.10).
+- Navprobe (orchestrator, 2026-12-05): (2785.95, 2613.54) and (2785.95, 2525.38) lie 4.2 and 4.1 yd
+  off the mesh. Both pockets moved 4 yd sideways, away from the wall, to (2776.18, 2620.52) and
+  (2776.18, 2518.40); the full 25-man block of each (lateral -8 to 8 in 2 yd steps, rows 0 to 16 yd
+  in) is on the mesh, 45 of 45 points within 0.5 yd of a poly.
+
+**Not picked.** P4 Hand Pulse (3 of 4 manual deaths; stuck watch). The P2 storm (stuck).
+
+**Shared code:** none (Mimiron's handover, spread, state, tick, definition and constants, reader and its
+test, findings doc, this log).

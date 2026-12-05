@@ -803,6 +803,112 @@ class PocketPull(unittest.TestCase):
         self.assertIn("pocket 2779,2618, 0 fire at the pick; bots in it at the walk in 2 of 2", out.getvalue())
 
 
+NX, NY = mm.POCKET_NORTH
+TX, TY = mm.PHASE1_TANK_SPOT
+OPEN_SEED_A, OPEN_SEED_B, OPEN_SEED_C, OPEN_SEED_D = 4294970421, 4294970422, 4294970423, 4294970424
+OPEN_SEEDS = {OPEN_SEED_A: (7000, NX + 2.0, NY), OPEN_SEED_B: (7250, NX - 3.0, NY + 4.0),
+              OPEN_SEED_C: (7500, NX + 30.0, NY), OPEN_SEED_D: (30000, CX, CY)}
+OPEN_LEAVES = {AGONY: 8000, TREE: 10000, SHADOW: 10000, BULWARK: 12000}
+OPEN_SPOTS = {AGONY: (TX + 20.0, TY), TREE: (TX + 25.0, TY + 5.0), SHADOW: (TX + 5.0, TY), BULWARK: (TX, TY)}
+
+
+def opening_spot(guid: int, when: int) -> tuple[float, float]:
+    if when < OPEN_LEAVES[guid]:
+        return NX + 2.0, NY - 2.0
+    if guid == BULWARK and when < 15000:
+        return CX, CY
+    return OPEN_SPOTS[guid]
+
+
+def opening_snap(when: int) -> dict:
+    rows = [[guid, *opening_spot(guid, when), 364.0, 0.0, 0.0 if guid == TREE and when >= 50000 else 100.0,
+             90.0, 0, 0, 0, 0, 0, 0, 0.0] for guid in (AGONY, TREE, SHADOW, BULWARK)]
+    if when >= 0:
+        mk_x, mk_y = (TX, TY) if when >= 20000 else (CX, CY)
+        rows.append([MKII, mk_x, mk_y, 364.0, 0.0, 100.0, 0.0, BULWARK if when >= 13250 else 0, 0, 0, 0, 0, 0,
+                     0.0])
+    for guid, (born, x, y) in OPEN_SEEDS.items():
+        if when >= born:
+            rows.append([guid, x, y, 364.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def opening_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 6, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER},
+        opening_snap(-2000),
+        opening_snap(-1000),
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": MKII, "en": mm.NPC_LEVIATHAN_MKII, "n": "Leviathan Mk II", "b": 1},
+    ]
+    records += [{"t": 1, "e": "unit", "g": guid, "en": mm.NPC_FLAMES_INITIAL, "n": "Flames (Initial)"}
+                for guid in OPEN_SEEDS]
+    for when, value in ((0, "0"), (13400, "1"), (60000, "5")):
+        records.append({"t": when, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": value})
+    for when, value in ((0, "4"), (7300, "5"), (13400, "0")):
+        records.append({"t": when, "e": "note", "g": AGONY, "k": "mimiron.handover", "txt": value})
+    records += [
+        {"t": 20000, "e": "dmg", "s": OPEN_SEED_A, "d": SHADOW, "sp": mm.SPELL_FLAMES, "a": 3000},
+        {"t": 50000, "e": "dmg", "s": OPEN_SEED_D, "d": TREE, "sp": mm.SPELL_FLAMES, "a": 5000},
+        {"t": 50000, "e": "death", "g": TREE, "killer": OPEN_SEED_D, "x": CX, "y": CY,
+         "rewind": [[50000, OPEN_SEED_D, mm.SPELL_FLAMES, 5000]]},
+        {"t": 62000, "e": "end", "out": "wipe"},
+    ]
+    records += [opening_snap(when) for when in range(0, 62000, 250)]
+    return records
+
+
+class OpeningPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_6_mimiron_1789700013.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in opening_pull()) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.row = mm.opening_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_the_pocket_before_the_pull_and_both_opening_steps(self):
+        self.assertEqual(self.row["p1"], (13400, 60000))
+        self.assertEqual(self.row["pre"], (4, 4))
+        self.assertEqual(self.row["steps"], {"4": 0, "5": 7300})
+
+    def test_the_first_wave_is_the_seeds_within_two_seconds_of_the_first(self):
+        self.assertEqual([when for when, _ in self.row["wave"]], [7000, 7250, 7500])
+        self.assertEqual(sum(gap <= mm.POCKET_REACH for _, gap in self.row["wave"]), 2)
+        self.assertEqual(self.row["at_seed"], (4, 4))
+
+    def test_each_bot_leaves_the_pocket_once(self):
+        self.assertEqual(sorted(self.row["left"]), [1000, 3000, 3000, 5000])
+
+    def test_the_mk_ii_victim_its_tank_spot_and_the_raid_around_it(self):
+        self.assertEqual(self.row["victim"], (13250, "tank"))
+        self.assertEqual(self.row["at_spot"], 20000)
+        self.assertEqual(self.row["west"], ((3, 4), (4, 4)))
+
+    def test_flames_by_window_and_the_flames_deaths_before_phase_1_ends(self):
+        self.assertEqual((self.row["fire_open"], self.row["fire_p1"], self.row["fire_dead"]), (3000, 8000, 1))
+
+    def test_the_view_prints_the_opening(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_opening(self.trace)
+        text = out.getvalue()
+        self.assertIn("in the north pocket before the pull 4 of 4", text)
+        self.assertIn("steps: pocket +0.0 s, walk to phase 1 +7.3 s", text)
+        self.assertIn("first wave +7.0 s: 2 of 3 seeds in the pocket (2, 5, 30 yd off it); bots in it 4 of 4",
+                      text)
+        self.assertIn("left the pocket: 4 bots, median +3.0 s after the first seed", text)
+        self.assertIn("MK II up +13.4 s, first on a tank at +13.2 s; at the tank spot +20.0 s", text)
+        self.assertIn("bots within 40 yd of the tank spot: 3 of 4 at the wake, 4 of 4 10 s later", text)
+        self.assertIn("Flames on the raid 3k in the first 40 s, 8k to phase 1's end at 1:00.000; 1 Flames deaths",
+                      text)
+
+
 MINE_A, MINE_B, MINE_C, MINE_D = 4294970201, 4294970202, 4294970203, 4294970204
 MINES = {MINE_A: (30.0, 0.0), MINE_B: (35.0, 0.5), MINE_C: (10.0, 0.0), MINE_D: (-3.0, 1.0)}
 
