@@ -52,6 +52,7 @@ float MimironTankAnchorGuardMultiplier::GetValue(Action* action)
     if (!dynamic_cast<TankFaceAction*>(action) && !reachMelee)
         return 1.0f;
 
+    UldTargetReadScope const share(botAI);
     if (reachMelee && IsMimironAcuAirborne(botAI, bot))
         return 0.0f;
 
@@ -94,5 +95,6 @@ float MimironPlasmaDefensiveHoldMultiplier::GetValue(Action* action)
     if (!action || !PlayerbotAI::IsMainTank(bot) || !IsHeldTankDefensive(action->getName()))
         return 1.0f;
 
+    UldTargetReadScope const share(botAI);
     return IsMimironEngaged(botAI) && MimironPhase1Active(botAI) ? 0.0f : 1.0f;
 }

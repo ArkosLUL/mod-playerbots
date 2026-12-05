@@ -44,6 +44,7 @@ namespace
 {
 bool MimironLethalWindowActive(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     if (!GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) && !GetUldUnitByEntry(botAI, NPC_VX001) &&
         !GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
         return false;
@@ -55,6 +56,7 @@ bool MimironLethalWindowActive(PlayerbotAI* botAI)
 
 bool MimironFormationHeld(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     if (IsMimironBarrageUp(botAI))
         return true;
 
@@ -85,6 +87,7 @@ bool MimironNearFire(PlayerbotAI* botAI)
 
 bool MimironHandoverDrinkHold(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
     MimironHandoverStep const step = GetMimironHandoverStep(botAI, bot);
     if (step == MimironHandoverStep::Late || step == MimironHandoverStep::WalkIn ||
@@ -98,6 +101,7 @@ bool MimironHandoverDrinkHold(PlayerbotAI* botAI)
 
 bool MimironHandoverFollowHold(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     Player* bot = botAI->GetBot();
     Position slot;
     return GetMimironHandoverStep(botAI, bot) != MimironHandoverStep::None &&
@@ -128,6 +132,7 @@ bool MimironShadowfiendHeld(PlayerbotAI* botAI)
     if (!MimironPriestManaHeld(botAI))
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (IsMimironPhase3(botAI))
         return true;
 
@@ -144,6 +149,7 @@ bool MimironMeleeSector(PlayerbotAI* botAI)
     if (PlayerbotAI::IsRanged(bot))
         return false;
 
+    UldTargetReadScope const share(botAI);
     if (IsMimironHardModeActive(botAI) && (IsMimironPhase2(botAI) || IsMimironPhase4(bot)))
         return true;
 
@@ -154,9 +160,17 @@ bool MimironPhase4MainTank(PlayerbotAI* botAI) { return IsMimironPhase4(botAI->G
 
 bool MimironPhase4AcuTank(PlayerbotAI* botAI) { return IsMimironPhase4AcuTank(botAI->GetBot()); }
 
-bool MimironBombTank(PlayerbotAI* botAI) { return IsMimironBombTank(botAI, botAI->GetBot()); }
+bool MimironBombTank(PlayerbotAI* botAI)
+{
+    UldTargetReadScope const share(botAI);
+    return IsMimironBombTank(botAI, botAI->GetBot());
+}
 
-bool MimironJunkBotHolder(PlayerbotAI* botAI) { return IsMimironJunkBotHolder(botAI, botAI->GetBot()); }
+bool MimironJunkBotHolder(PlayerbotAI* botAI)
+{
+    UldTargetReadScope const share(botAI);
+    return IsMimironJunkBotHolder(botAI, botAI->GetBot());
+}
 
 void CutMimironCastsInFire(PlayerbotAI* botAI)
 {
@@ -210,6 +224,7 @@ void MimironEncounterTick(PlayerbotAI* botAI)
 
 bool MimironOwnsTargets(PlayerbotAI* botAI)
 {
+    UldTargetReadScope const share(botAI);
     return IsMimironEngaged(botAI) || IsMimironFireBotCullActive(botAI, botAI->GetBot());
 }
 

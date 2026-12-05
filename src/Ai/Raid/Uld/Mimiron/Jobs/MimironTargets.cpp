@@ -355,7 +355,11 @@ float GetMimironBombBotApproach(Player* bot, Unit* bombBot)
 
 Unit* GetMimironPhase4Focus(PlayerbotAI* botAI, Player* bot, bool melee)
 {
-    if (!botAI || !bot || !IsMimironPhase4(bot))
+    if (!botAI || !bot)
+        return nullptr;
+
+    UldTargetReadScope const share(botAI);
+    if (!IsMimironPhase4(bot))
         return nullptr;
 
     std::vector<Unit*> parts;
@@ -472,6 +476,7 @@ bool IsMimironFireBotProtected(PlayerbotAI* botAI, Player* bot, Unit* fireBot)
 
 Unit* GetMimironDpsTarget(PlayerbotAI* botAI, Player* bot, Unit* currentTarget, bool allowFallback)
 {
+    UldTargetReadScope const share(botAI);
     MimironDpsPicker picker{botAI, bot, botAI->GetAiObjectContext()};
     return picker.ResolveTarget(currentTarget, allowFallback);
 }

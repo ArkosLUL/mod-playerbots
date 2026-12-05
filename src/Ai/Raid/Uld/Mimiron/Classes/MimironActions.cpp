@@ -1483,6 +1483,7 @@ bool MimironPlasmaBlastDefensiveAction::Execute(Event /*event*/)
 
 Player* MimironRedirectThreatAction::GetRedirectTank()
 {
+    UldTargetReadScope const share(botAI);
     if (!GetUldUnitByEntry(botAI, NPC_LEVIATHAN_MKII) ||
         GetUldUnitByEntry(botAI, NPC_VX001) ||
         GetUldUnitByEntry(botAI, NPC_AERIAL_COMMAND_UNIT))
