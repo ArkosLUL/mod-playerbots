@@ -162,9 +162,9 @@ engage cancels it (`:1463-1466`). Hamstring 48639 (−60% speed, 5 s; the guard'
 after its engage, every 9 s) hit the walking leader at +8.7-9.0 s after the last guard engaged in 17 of 30.
 
 **Fix** (Thorim files only): the bot leader's tick (`UpdateThorimRampHold`, `ThorimGauntlet.cpp`) records each Iron
-Honor Guard's first sight in combat (grid scan every 250 ms from the Colossus approach; the Giant's own summons,
-by summoner, don't count) and, once the Colossus doors are open and the Giant is idle, latches every ramp add
-(Iron Honor Guard or gauntlet Acolyte) whose victim is him. `thorim.ramphold`: 1 while one of them lives and the
+Honor Guard's first sight in combat (grid scan every 250 ms from the Colossus approach) and, once the Colossus doors
+are open and the Giant is idle, latches every ramp add (Iron Honor Guard or gauntlet Acolyte) whose victim is him;
+the Giant's own summons, by summoner, count for neither. `thorim.ramphold`: 1 while one of them lives and the
 last guard engaged under 11 s ago (`ULDUAR_THORIM_RAMP_HOLD_CAP_MS`), 2 once they are dead, 3 at the cap; 2 and 3
 stick. While 1, `ThorimGauntletLeadRuneGiant` holds and `ThorimGauntletRampHold` walks him to
 `ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT` (also when within 3 yd but still on the Giant walk, whose combat booking it

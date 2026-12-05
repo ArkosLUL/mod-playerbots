@@ -1768,7 +1768,7 @@ player was on the instance left the corridor standing while he stayed in the are
   (Iron Honor Guard or Acolyte) is on the bot leader, he stops on the hold spot below instead**
   (`thorim.ramphold`, user, 2026-12-05) and the squad kills them there (Acolytes first, then the nearest
   guard, his); he walks on once every add that was on him is dead, or 11 s after the last guard engaged
-  (`ULDUAR_THORIM_RAMP_HOLD_CAP_MS`; the Giant's own summons don't count), whichever comes first. The cap
+  (`ULDUAR_THORIM_RAMP_HOLD_CAP_MS`; the Giant's own summons count for neither), whichever comes first. The cap
   keeps the pull inside the 20 s: the walk from the spot to his aggro (~21 yd off him) takes 4.7-5.4 s, and a
   guard's Hamstring (48639, −60% speed for 5 s, 9 s after its engage, then every 9 s) landed on the walking
   leader in 17 of 30 window 110 pulls. The upper guard and the Acolyte take him 6-12 s after the Colossus

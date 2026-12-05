@@ -700,15 +700,17 @@ bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot)
 
 namespace
 {
-bool IsThorimRampAdd(Unit const* unit)
-{
-    return unit->GetEntry() == NPC_IRON_HONOR_GUARD || unit->GetEntry() == NPC_DARK_RUNE_ACOLYTE_G;
-}
-
 bool ThorimGiantSummoned(Creature const* guard, Unit const* giant)
 {
     TempSummon const* summon = guard->ToTempSummon();
     return summon && summon->GetSummonerGUID() == giant->GetGUID();
+}
+
+bool IsThorimRampAdd(Unit const* unit, Unit const* giant)
+{
+    Creature const* add = unit->ToCreature();
+    return add && (add->GetEntry() == NPC_IRON_HONOR_GUARD || add->GetEntry() == NPC_DARK_RUNE_ACOLYTE_G) &&
+           !ThorimGiantSummoned(add, giant);
 }
 
 void ScanThorimRampGuards(ThorimEncounterState& state, Player* bot, Unit const* giant)
@@ -732,14 +734,16 @@ void UpdateThorimRampHold(ThorimEncounterState& state, PlayerbotAI* botAI, Playe
     if (!giant || giant->IsInCombat() || state.leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
         return;
 
-    ScanThorimRampGuards(state, bot, giant);
-
     ThorimRampHold const hold = state.rampHold;
-    if (hold == ThorimRampHold::Released || hold == ThorimRampHold::Capped || !ThorimColossusDoorsOpen(botAI, bot))
+    if (hold == ThorimRampHold::Released || hold == ThorimRampHold::Capped)
+        return;
+
+    ScanThorimRampGuards(state, bot, giant);
+    if (!ThorimColossusDoorsOpen(botAI, bot))
         return;
 
     for (Unit* attacker : bot->getAttackers())
-        if (attacker && attacker->IsAlive() && IsThorimRampAdd(attacker) && attacker->GetVictim() == bot)
+        if (attacker && attacker->IsAlive() && IsThorimRampAdd(attacker, giant) && attacker->GetVictim() == bot)
             state.rampHoldAdds.insert(attacker->GetGUID());
 
     if (state.rampHoldAdds.empty())
