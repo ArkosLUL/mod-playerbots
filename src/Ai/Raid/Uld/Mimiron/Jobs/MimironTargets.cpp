@@ -136,7 +136,7 @@ std::vector<std::pair<uint32, Unit*>> MimironDpsPicker::BuildPriorityList()
     }
 
     if (aerialCommandUnit && (PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsRangedDps(bot)) &&
-        IsMimironAcuGrounded(botAI))
+        IsMimironAcuGrounded(botAI) && !IsMimironPhase4(bot))
         priority.emplace_back(NPC_AERIAL_COMMAND_UNIT, aerialCommandUnit);
 
     std::vector<Unit*> heldJunkBots;

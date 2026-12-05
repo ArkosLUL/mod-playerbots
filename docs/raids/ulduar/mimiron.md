@@ -1233,8 +1233,8 @@ The core section is the fix for the unit; the pile is the fix for the adds.
 From `ULDUAR_MIMIRON_JUNK_BOT_PILE` (4) alive, melee take a Junk Bot ahead of the Assault Bot, and finish
 the one they are on when the count falls back. It costs them nothing: the nearest is ~3.4 yd away with 4
 inside a cleave, while the Assault Bot stands ~7.7 yd off the pile, out of melee AoE. Ranged and healers
-keep the Assault Bot, the only Magnetic Core source; a grounded unit outranks both for melee and ranged
-DPS.
+keep the Assault Bot, the only Magnetic Core source; in phase 3 a grounded unit outranks both for melee
+and ranged DPS.
 
 **At 10-man the main tank holds the pile** (the user's choice). Untanked, Junk Bots (90.6k hp, 8-9.5k a
 swing) went to whoever led their threat, the warlock or a healer, and once a body fell the pile reached
@@ -1524,6 +1524,14 @@ only ranged spells (Howling Blast, Icy Touch, Exorcism, shocks), a rogue next to
 
 Ranged DPS own the ACU (`IsRangedDps`, not `IsRanged`, so a healer is never steered onto it or into the
 hold); melee get it only while the pair waits on it.
+
+**A Magnetic Core spent in phase 4 drops the ACU onto the chassis for the rest of the phase**, in melee
+reach long after its 20 s aura. The carrier loots one off an Assault Bot killed in the 3→4 handover and
+holds it to `hold-expiring`, ~58 s into phase 4; `IsMimironCoreUseReady` wants `MOVEMENTFLAG_HOVER`, so
+most such cores sit `pending` until they rot. 4 of 60 phase 4s over two windows spent one, and the
+grounded unit's priority outranked the phase 4 focus: every ranged DPS stayed on it through the +50%
+aura, and after the two late cores it ended 7-9 points under the pair, the last part repairing 12.6 and
+17.7 s after the first (one wipe). In phase 4 the grounded priority yields to the focus.
 
 **The ACU still arrives last, so the floor follows the leader.** Ranged aimed 94% of their damage at it and
 it still lost 25.6k hp/s against the pair's 44-46k, since nothing else reaches it. Against a flat 10%
@@ -1908,8 +1916,10 @@ within 3.5 yd of a live Flames (Spread), and counts the flames dodge's `castcut`
 cut; `--acutank`
 takes whoever got a `p4tank` slot as the main tank and every other roster tank as the off-tank;
 `--p4pace` runs from the first snapshot with all three parts above 25% to the first Self Repair,
-charges a bot's `dealt`, splash included, to what it aimed at, and lists each part's Self Repair within
-30 s of the first;
+charges a bot's `dealt`, splash included, to what it aimed at, lists each part's Self Repair within
+30 s of the first, each phase 4 Magnetic Core with the first snapshot after it with the ACU under 1 yd
+over the chassis, and per role the time aimed at the ACU while it read 2 or more points under both other
+parts;
 `--mines` charges a mine hit to the bot's last leg under 4 s old while it moves, else `standing`,
 judges legs on their straight line, not the navmesh walk, and counts the mine steps begun 3 yd or more
 from the nearest live mine in the snapshot before; `--unreach` gives each `unreach` span with the MK II's health and also

@@ -198,6 +198,9 @@ DRY_MANA_PCT = 10.0
 PACE_PARTS = ("MK II", "VX-001", "ACU")
 PACE_STEP_MS = 30000
 PACE_START_PCT = 25.0
+PACE_BAND_PCT = 2.0
+ACU_ON_CHASSIS = 1.0
+SPELL_MAGNETIC_CORE_USE = 64444
 REPAIR_CAST_MS = 15000
 REPAIR_SPAN_MS = 30000
 
@@ -2862,10 +2865,14 @@ def p4pace_rows(trace: Trace) -> dict:
     end = opened if opened is not None else high
     stop = max(bisect.bisect_right(samples.stamps, end) - 1, start)
 
+    cores = [rec["t"] for rec in trace.of("cast")
+             if rec.get("sp") == SPELL_MAGNETIC_CORE_USE and low <= rec["t"] < high]
     marks = []
     heights = []
+    landed = None
     aimed: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     dealt: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
+    lagging: collections.Counter = collections.Counter()
     due = begin
     for index in range(start, stop + 1):
         units = samples.rows(index)
@@ -2880,6 +2887,9 @@ def p4pace_rows(trace: Trace) -> dict:
         acu = next((unit for guid, unit in units.items() if names.get(guid) == "ACU"), None)
         if chassis and acu:
             heights.append(acu[3] - chassis[3])
+            if landed is None and cores and when > cores[0] and acu[3] - chassis[3] < ACU_ON_CHASSIS:
+                landed = when
+        behind = len(hp) == len(PACE_PARTS) and hp["ACU"] <= min(hp["MK II"], hp["VX-001"]) - PACE_BAND_PCT
         if index == stop:
             break
 
@@ -2894,6 +2904,8 @@ def p4pace_rows(trace: Trace) -> dict:
             key = "ACU" if aim == "ACU" else ("pair" if aim else "other")
             role = trace.role(guid)
             aimed[role][key] += weight
+            if behind and key == "ACU":
+                lagging[role] += weight
             later = ahead.get(guid)
             if later and len(later) > 11:
                 dealt[role][key] += max(0, later[11] - unit[11])
@@ -2904,7 +2916,8 @@ def p4pace_rows(trace: Trace) -> dict:
                    None)
     return {"span": span, "begin": begin, "end": samples.stamps[stop], "repairs": repairs, "marks": marks,
             "loss": loss, "acu_hps": loss["ACU"] * acu_max / 100.0 if acu_max else None,
-            "height": statistics.median(heights) if heights else None, "aimed": aimed, "dealt": dealt}
+            "height": statistics.median(heights) if heights else None, "aimed": aimed, "dealt": dealt,
+            "lagging": lagging, "cores": cores, "landed": landed}
 
 
 def show_p4pace(trace: Trace) -> None:
@@ -2936,12 +2949,18 @@ def show_p4pace(trace: Trace) -> None:
             if total and spent:
                 parts.append(f"{role} {spent / total * 100:.0f}% ({rows['dealt'][role][key] / spent:.1f}k/s)")
         print(f"  aimed at {label}: {', '.join(parts) or 'nobody'}")
+    behind = [f"{role} {rows['lagging'][role] / sum(rows['aimed'][role].values()) * 100:.0f}%"
+              for role in ("ranged", "melee", "tank") if rows["lagging"][role]]
+    print(f"  aimed at the ACU {PACE_BAND_PCT:.0f} or more points under both others: {', '.join(behind) or 'nobody'}")
+    if rows["cores"]:
+        landed = f", the ACU on the chassis from {clock(rows['landed'])}" if rows["landed"] else ""
+        print(f"  Magnetic Core: {', '.join(clock(when) for when in rows['cores'])}{landed}")
     print(f"  Self Repair: {repair_window(rows['repairs'])}")
     print(f"\n  the span runs from the first snapshot with all three parts above {PACE_START_PCT:.0f}% to the first"
           f" Self Repair; k/s is everything the role dealt while aimed there, splash included, per bot; melee reach"
-          f" is 3D, so a part hovering over the chassis takes no melee swings; Self Repair lists each part's cast"
-          f" within {REPAIR_SPAN_MS // 1000} s of the first, and phase 4 ends only if all three start inside the"
-          f" first's {REPAIR_CAST_MS // 1000} s cast")
+          f" is 3D, so a part hovering over the chassis takes no melee swings; Magnetic Core lists each cast in"
+          f" phase 4; Self Repair lists each part's cast within {REPAIR_SPAN_MS // 1000} s of the first, and phase 4"
+          f" ends only if all three start inside the first's {REPAIR_CAST_MS // 1000} s cast")
 
 
 def repair_window(repairs: list[tuple[int, str]]) -> str:

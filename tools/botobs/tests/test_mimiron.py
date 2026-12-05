@@ -1957,10 +1957,11 @@ def pace_hp(when: int, per_second: float) -> float:
     return 0.5 if when < 2000 else 50.0 - per_second * (when - 2000) / 1000.0
 
 
-def pace_snap(when: int) -> dict:
+def pace_snap(when: int, acu_rate: float = 0.25, grounded_from: int | None = None) -> dict:
+    acu_z = 364.0 if grounded_from is not None and when >= grounded_from else 379.0
     rows = [[PACE_MKII, 0.0, 0.0, 364.0, 0.0, pace_hp(when, 0.5), 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0],
             [PACE_VX, 0.0, 0.0, 364.0, 0.0, pace_hp(when, 0.5), 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0],
-            [PACE_ACU, 0.0, 0.0, 379.0, 0.0, pace_hp(when, 0.25), 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
+            [PACE_ACU, 0.0, 0.0, acu_z, 0.0, pace_hp(when, acu_rate), 0.0, BULWARK, 0, 0, 0, 0, 0, 0.0]]
     shadow_aim = PACE_MKII if when < 32000 else PACE_ACU
     aims = {AGONY: (PACE_ACU, when), TREE: (0, 0), SHADOW: (shadow_aim, 2 * when), BULWARK: (PACE_MKII, 0)}
     for guid, (x, y) in HOME.items():
@@ -1969,7 +1970,7 @@ def pace_snap(when: int) -> dict:
     return {"t": when, "e": "snap", "u": rows, "hz": []}
 
 
-def pace_pull() -> list[dict]:
+def pace_pull(acu_rate: float = 0.25, core_at: int | None = None) -> list[dict]:
     records = [
         {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 12, "diff": 1, "boss": "mimiron",
          "roster": ROSTER},
@@ -1987,7 +1988,11 @@ def pace_pull() -> list[dict]:
         {"t": 95000, "e": "cast", "s": PACE_MKII, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 15000},
         {"t": 96000, "e": "end", "out": "wipe"},
     ]
-    records += [pace_snap(when) for when in range(0, 63000, 250)]
+    grounded_from = None
+    if core_at is not None:
+        records.append({"t": core_at, "e": "cast", "s": AGONY, "sp": mm.SPELL_MAGNETIC_CORE_USE})
+        grounded_from = core_at + 2000
+    records += [pace_snap(when, acu_rate, grounded_from) for when in range(0, 63000, 250)]
     return records
 
 
@@ -2035,6 +2040,9 @@ class PacePull(unittest.TestCase):
         self.assertEqual(dict(self.rows["aimed"]["melee"]), {"pair": 30000, "ACU": 30000})
         self.assertEqual(dict(self.rows["dealt"]["melee"]), {"pair": 60000, "ACU": 60000})
 
+    def test_no_core_and_no_aim_at_an_acu_under_the_pair(self):
+        self.assertEqual((self.rows["cores"], self.rows["landed"], dict(self.rows["lagging"])), ([], None, {}))
+
     def test_the_view_prints_rates_and_aim(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -2042,6 +2050,35 @@ class PacePull(unittest.TestCase):
         self.assertIn("the ACU 15.0 yd above the chassis", out.getvalue())
         self.assertIn("lost per second: MK II 0.50%, VX-001 0.50%, ACU 0.25% (2.5k)", out.getvalue())
         self.assertIn("aimed at the ACU: ranged 100% (1.0k/s), melee 50% (2.0k/s)", out.getvalue())
+        self.assertIn("aimed at the ACU 2 or more points under both others: nobody", out.getvalue())
+        self.assertNotIn("Magnetic Core:", out.getvalue())
+
+
+class CorePacePull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_12_mimiron_1789700012.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in pace_pull(0.75, 38000)) + "\n", encoding="utf-8")
+        cls.trace = Trace(path)
+        cls.rows = mm.p4pace_rows(cls.trace)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_a_phase_4_core_and_the_first_snapshot_with_the_acu_on_the_chassis(self):
+        self.assertEqual((self.rows["cores"], self.rows["landed"]), ([38000], 40000))
+
+    def test_aim_at_the_acu_counts_once_it_reads_a_band_under_both_others(self):
+        self.assertEqual(dict(self.rows["lagging"]), {"ranged": 52000, "melee": 30000})
+
+    def test_the_view_prints_the_core_and_the_aim_behind(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mm.show_p4pace(self.trace)
+        self.assertIn("aimed at the ACU 2 or more points under both others: ranged 87%, melee 50%", out.getvalue())
+        self.assertIn("Magnetic Core: 0:38.000, the ACU on the chassis from 0:40.000", out.getvalue())
 
 
 PULSE_MKII = 4294970800
