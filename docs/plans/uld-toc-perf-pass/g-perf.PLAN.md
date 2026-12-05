@@ -31,10 +31,10 @@ of such a function stays in scope; its Yogg lines keep their text and their call
    `python -I G:/DevStuff/GitHub/azerothcore-wotlk-pb/build-toc-wt/perf/_pmon/pmon_top.py <dump> [name regex] [--n 40]`
    lists rows per type (Trigger, Value, Action, Mult) by total time, with calls and µs per call. A
    row is the name a trigger, value, action or multiplier registers: grep the quoted name in `src/`
-   to find its code. Rank your scope's rows by total time across your bosses' dumps; code shared by
-   a raid's bosses (`Uld/Shared/`, the files directly in `Uld/` or `Raid/`, ToC's `Shared/` and
-   `RaidWide/`) is ranked across every dump of that raid in the directory. Times compare only as
-   ratios. Work down the list while a cut pays.
+   to find its code. Rank your scope's rows by total time across every dump of your raid in the
+   directory: an ungated boss multiplier runs in every fight of the raid (Hodir's guard multiplier
+   costs time in the Thorim fight). Times compare only as ratios. Work down the list while a cut
+   pays.
 3. Cut, behaviour-neutral: every changed function returns the same result with the same side
    effects for every input. Memo and value calls (`Get()`, a per-ms or per-pass memo refresh,
    `"spell id"`) keep their place, count and order, even behind a cheap test in front of them;
