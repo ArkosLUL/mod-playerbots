@@ -9,6 +9,7 @@
 
 #include "Define.h"
 #include "Multiplier.h"
+#include "RaidCombatHelpers.h"
 #include "RaidSplash.h"
 
 class XT002BurstWindowMultiplier : public Multiplier
@@ -24,10 +25,17 @@ private:
         bool allowLust;
     };
 
+    struct Facts
+    {
+        bool burst = false;
+        bool lust = false;
+    };
+
     Window EvaluateWindow();
 
     uint32 cachedAtMs = 0;
     Window cachedValue = {true, true};
+    RaidActionCache<Facts> _facts;
 };
 
 class XT002TargetGuardMultiplier : public Multiplier

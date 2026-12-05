@@ -46,8 +46,16 @@ float XT002BurstWindowMultiplier::GetValue(Action* action)
     if (!action)
         return 1.0f;
 
-    std::string const name = action->getName();
-    if (!IsBurstCooldownAction(name) || IsManaReturnCooldown(bot, name))
+    Facts const& facts = _facts.Get(action,
+                                    [this, action]
+                                    {
+                                        std::string const name = action->getName();
+                                        Facts result;
+                                        result.burst = IsBurstCooldownAction(name) && !IsManaReturnCooldown(bot, name);
+                                        result.lust = name == "bloodlust" || name == "heroism";
+                                        return result;
+                                    });
+    if (!facts.burst)
         return 1.0f;
 
     uint32 now = getMSTime();
@@ -57,8 +65,7 @@ float XT002BurstWindowMultiplier::GetValue(Action* action)
         cachedValue = EvaluateWindow();
     }
 
-    bool const lust = name == "bloodlust" || name == "heroism";
-    return (lust ? cachedValue.allowLust : cachedValue.allowAll) ? 1.0f : 0.0f;
+    return (facts.lust ? cachedValue.allowLust : cachedValue.allowAll) ? 1.0f : 0.0f;
 }
 
 XT002BurstWindowMultiplier::Window XT002BurstWindowMultiplier::EvaluateWindow()
