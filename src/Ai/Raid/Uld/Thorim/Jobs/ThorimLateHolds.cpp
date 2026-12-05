@@ -96,7 +96,7 @@ bool HoldCooldownReady(PlayerbotAI* botAI, Player* bot, ThorimHoldCooldown const
 bool HoldCooldownReadyFor(Player* tank, ThorimHoldCooldown const& row)
 {
     return row.playerClass == tank->getClass() && tank->HasSpell(row.spellId) &&
-           !tank->HasSpellCooldown(row.spellId) &&
+           !tank->GetSpellHistory()->HasCooldown(row.spellId) &&
            (row.spellId != SPELL_DIVINE_PROTECTION || !tank->HasAura(SPELL_IMMUNE_SHIELD_MARKER));
 }
 
@@ -154,7 +154,7 @@ bool ExternalReady(Player* member, ThorimHoldExternal const& external, Player* h
 
     uint32 const spellId = ExternalSpellId(memberAI, external);
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !member->HasSpell(spellId) || member->HasSpellCooldown(spellId) || !CanPayHoldSpell(member, info))
+    if (!info || !member->HasSpell(spellId) || member->GetSpellHistory()->HasCooldown(spellId) || !CanPayHoldSpell(member, info))
         return false;
 
     return member->IsWithinCombatRange(holder, info->GetMaxRange(true, member)) && member->IsWithinLOSInMap(holder);
@@ -227,7 +227,7 @@ int32 HeldExternalManaCost(PlayerbotAI* botAI, Player* bot)
             continue;
 
         uint32 const spellId = ExternalSpellId(botAI, external);
-        if (spellId && bot->HasSpell(spellId) && !bot->HasSpellCooldown(spellId))
+        if (spellId && bot->HasSpell(spellId) && !bot->GetSpellHistory()->HasCooldown(spellId))
             cost = std::max(cost, ManaCost(bot, spellId));
     }
 

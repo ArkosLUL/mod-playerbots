@@ -34,7 +34,7 @@ Player* GetAntiFearWardTarget(PlayerbotAI* botAI, Player* bot)
     // Cheap gate before the group walk: this runs from the trigger, isUseful and Execute on every
     // tick, and each CanCastSpell below builds a Spell and runs CheckCast.
     uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "fear ward")->Get();
-    if (!spellId || bot->HasSpellCooldown(spellId))
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId))
         return nullptr;
 
     Player* mainTank = GetGroupMainTank(bot);

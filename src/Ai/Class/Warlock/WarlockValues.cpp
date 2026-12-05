@@ -109,9 +109,9 @@ uint32 ReadyRitualOfSoulsRank(Player* warlock)
 {
     uint32 rank = 0;
     if (warlock->HasSpell(SPELL_RITUAL_OF_SOULS_R2))
-        rank = warlock->HasSpellCooldown(SPELL_RITUAL_OF_SOULS_R2) ? 0 : 2;
+        rank = warlock->GetSpellHistory()->HasCooldown(SPELL_RITUAL_OF_SOULS_R2) ? 0 : 2;
     else if (warlock->HasSpell(SPELL_RITUAL_OF_SOULS_R1))
-        rank = warlock->HasSpellCooldown(SPELL_RITUAL_OF_SOULS_R1) ? 0 : 1;
+        rank = warlock->GetSpellHistory()->HasCooldown(SPELL_RITUAL_OF_SOULS_R1) ? 0 : 1;
 
     if (!rank || !warlock->HasItemCount(ITEM_SOUL_SHARD))
         return 0;

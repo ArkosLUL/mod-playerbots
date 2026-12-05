@@ -250,7 +250,7 @@ void UpdateProtect(FactionChampionsDefenceState& state, std::vector<Member> cons
         auto const caster = FindMember(members, it->first);
         auto const member = FindMember(members, it->second.member);
         if (caster == members.end() || member == members.end() ||
-            caster->player->HasSpellCooldown(it->second.spellId) ||
+            caster->player->GetSpellHistory()->HasCooldown(it->second.spellId) ||
             getMSTimeDiff(it->second.sinceMs, now) >= LAY_ON_HANDS_HOLD_MS)
         {
             it = state.layOnHandsDuties.erase(it);

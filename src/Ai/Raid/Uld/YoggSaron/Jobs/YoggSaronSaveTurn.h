@@ -15,7 +15,6 @@ inline constexpr float LOW_PCT = 25.0f;
 inline constexpr float HEALED_EXTERNAL_PCT = 50.0f;
 inline constexpr unsigned FULL_GUARDIANS = 2;
 inline constexpr unsigned HEALED_GUARDIANS = 2;
-inline constexpr unsigned DANGER_WEIGHT = 450;
 inline constexpr unsigned OWN_LEAD_MS = 500;
 inline constexpr unsigned EXTERNAL_LEAD_MS = 1500;
 inline constexpr unsigned OWN_GRACE_MS = 2000;
@@ -24,7 +23,6 @@ enum class Need : unsigned char
 {
     None,
     Healed,
-    Danger,
     Line,
     Low
 };
@@ -36,7 +34,6 @@ struct Pile
     unsigned full = 0;
     unsigned healed = 0;
     bool underLine = false;
-    unsigned weight = 0;
 };
 
 struct Cover
@@ -55,9 +52,6 @@ inline Need NeedOf(Pile const& pile)
     if (pile.underLine && pile.full >= FULL_GUARDIANS)
         return Need::Line;
 
-    if (pile.full >= FULL_GUARDIANS && pile.weight >= DANGER_WEIGHT)
-        return Need::Danger;
-
     return pile.healed >= HEALED_GUARDIANS ? Need::Healed : Need::None;
 }
 
@@ -68,7 +62,7 @@ inline bool OwnDue(Need need, Cover const& cover)
     if (need == Need::Low)
         return !cover.ownMs;
 
-    return (need == Need::Line || need == Need::Danger) && RunningMs(cover) <= OWN_LEAD_MS;
+    return need == Need::Line && RunningMs(cover) <= OWN_LEAD_MS;
 }
 
 inline bool ExternalDue(Need need, Cover const& cover, float healthPct)
@@ -96,8 +90,6 @@ inline char const* NameOf(Need need)
     {
         case Need::Healed:
             return "healed";
-        case Need::Danger:
-            return "danger";
         case Need::Line:
             return "line";
         case Need::Low:

@@ -72,7 +72,7 @@ bool TauntUsable(Player* member)
     uint32 const spellId =
         memberAI && taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
+    return info && !member->GetSpellHistory()->HasCooldown(spellId) &&
            info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
 }
 
@@ -386,7 +386,7 @@ void CallHumanTank(PpState& st, Player* sender, Creature* boss, uint32 now)
                 break;
         }
 
-        if (taunt && member->HasSpell(taunt) && !member->HasSpellCooldown(taunt))
+        if (taunt && member->HasSpell(taunt) && !member->GetSpellHistory()->HasCooldown(taunt))
         {
             CallHumanTankDefensive(sender, member, taunt, static_cast<uint32>(PLAGUE_PERIOD_MS - st.sinceAppMs),
                                    "take him before the next Mutated Plague", "pp.humancall");

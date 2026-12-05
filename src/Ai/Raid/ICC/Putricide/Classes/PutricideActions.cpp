@@ -290,7 +290,7 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
             return false;
 
         if (abo->GetPower(POWER_ENERGY) < before)
-            abo->AddSpellCooldown(spitId, 0, VEHICLE_SPELL_RECOVERY_MS);
+            abo->GetSpellHistory()->AddCooldown(spitId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
 
         return true;
     }
@@ -325,14 +325,14 @@ bool IccPutricideAbominationAction::Execute(Event /*event*/)
         uint32 const before = abo->GetPower(POWER_ENERGY);
         if (botAI->CanCastVehicleSpell(eatId, abo) && botAI->CastVehicleSpell(eatId, abo) &&
             abo->GetPower(POWER_ENERGY) > before)
-            abo->AddSpellCooldown(eatId, 0, VEHICLE_SPELL_RECOVERY_MS);
+            abo->GetSpellHistory()->AddCooldown(eatId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
 
         return true;
     }
 
     uint32 const slashId = aiContext->GetValue<uint32>("vehicle spell id", "Mutated Slash")->Get();
     if (botAI->CanCastVehicleSpell(slashId, plan.target) && botAI->CastVehicleSpell(slashId, plan.target))
-        abo->AddSpellCooldown(slashId, 0, VEHICLE_SPELL_RECOVERY_MS);
+        abo->GetSpellHistory()->AddCooldown(slashId, 0, Milliseconds(VEHICLE_SPELL_RECOVERY_MS));
 
     return true;
 }

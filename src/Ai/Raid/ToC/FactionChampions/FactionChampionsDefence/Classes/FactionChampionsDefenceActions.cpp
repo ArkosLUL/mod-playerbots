@@ -78,7 +78,7 @@ bool ShiftForCast(PlayerbotAI* botAI, Player* bot, uint32 spellId)
     if (!info || bot->getClass() != CLASS_DRUID || info->CheckShapeshift(bot->GetShapeshiftForm()) == SPELL_CAST_OK)
         return true;
 
-    if (bot->GetGlobalCooldownMgr().HasGlobalCooldown(info))
+    if (bot->GetSpellHistory()->HasGlobalCooldown(info))
         return false;
 
     botAI->RemoveShapeshift();

@@ -298,12 +298,17 @@ The core chain, read from `boss_flame_leviathan.cpp`, the DBC and `conditions`:
 
 What the bots do, each seat's job done by whoever sits there, human or bot:
 
-- **Gunner loads** (`FlameLeviathanWantsCatapult`), ranged DPS only and never a hunter, while riders
+- **Gunner loads** (`FlameLeviathanCatapultTurn`), ranged DPS only and never a hunter, while riders
   on his seats plus `fl.claim` (gunners loaded or in flight) stay under the **rider cap**
   (`ULDUAR_FL_RIDER_CAP_25` 2, `_10` 1; human riders count) and seats with a live turret and no rider
   outnumber the claims; its demolisher has a usable driver, is not Pursued or the ram target, stands
   within 78 yd of him, and he is neither shut down nor down to one turret with a rider aboard. The
   other gunners stay on their guns for the Mechanolifts and crates.
+- **Riders rotate by demolisher**: of the bot gunners ready to load, those on the demolisher that
+  sent the fewest riders this pull go first, then the one that sent longest ago, then by guid; a
+  gunner out of turn loads anyway after `ULDUAR_FL_CATAPULT_TURN_WAIT_MS` (6 s), so a turn holder
+  that never loads cannot stall the wave. A demolisher whose gunner rides grabs no crates; first
+  come, first served, two gunners made 10 of 16 loads in a manual 25-man pull.
 - **A load must not race the gunner's own crate grab**: Grab Crate 62482 is a 40 yd/s missile, and
   `spell_vehicle_grab_pyrite` reads the caster's vehicle base when it lands. A gunner that loaded
   meanwhile sits in seat 3, so the script takes the demolisher for the seat and ejects its passenger
@@ -334,11 +339,13 @@ What the bots do, each seat's job done by whoever sits there, human or bot:
   whole 5 s. Off his back a rider is on foot under 15k Flame Vents ticks. Vehicle 341's exit
   launches and knocks back the rider; Smoke Trail's Parachute 61242 feather-falls it.
 - **Pickup**: each raider on foot in the arena — not in hookshot flight, not claimed, not within 15 yd
-  of a gunnerless demolisher — gets the nearest chopper with a usable driver and an empty rear seat
-  (`fl.pickup`, kept 20 s). The driver parks 2 yd off them; they walk to it and click (65030 seats a
-  clicker in seat 1 once seat 0 is taken). The rear seat is `PASSENGER_NOT_SELECTABLE`, so boss AoE
-  skips it. Bots whose hull died ride too; a bot that gave up its seat (below) comes last. A chopper
-  on pickup or carrying someone gives up the tar lead.
+  of a gunnerless demolisher — gets the nearest chopper with a usable bot driver and an empty rear
+  seat (`fl.pickup`, kept 20 s). The driver parks 2 yd off them; they walk to it and click (65030
+  seats a clicker in seat 1 once seat 0 is taken). The rear seat is `PASSENGER_NOT_SELECTABLE`, so
+  boss AoE skips it. Bots whose hull died ride too; a bot that gave up its seat (below) comes last.
+  A chopper on pickup or carrying someone gives up the tar lead. A human's chopper is no pickup,
+  since nothing tells him to ferry: in a manual pull one bot sat 47 s in his rear seat and another
+  206 s, never back on a gun.
 - **First Aid Kit 64660** targets the chopper's passenger 1: 30% health a second for 4 s, 60 s; the
   driver casts it under 80%.
 - **Ferry**: the tick deals each chopper passenger a demolisher (`fl.ferry`), riders (ranged DPS but
@@ -457,6 +464,16 @@ vent reserve off for 20 s while he drove 90 yd away, and a 10-tick channel went 
 chopper's ferry and pickup legs (`ferry:detour`, `pickup:detour`), unless the goal itself lies in
 fire's band, which no detour clears. Straight, they bounced off the hazard dodge: a bounced ride
 back to a gun took a median 20-25 s against 3.3 s, a bounced walk to a pickup 5-6 s against 2-3 s.
+
+**A detour keeps its side of the trail.** Fanned afresh every tick off the new bearing, the two
+sides clear at near-equal turns and trade places as the hull moves a yard, so the pick flipped
+sides at tick rate: across 30 25-man pulls 40% of all drive legs, and 61% of station and ferry
+detour legs, turned back on the leg before within 1 s (about 320 a minute), and in a manual pull
+one ferry stood 27 s with its passenger. The fan now ranks the side last taken first
+(`_detourSide`), the other side only from a leg more than `ULDUAR_FL_DETOUR_SIDE_STEPS` (2) fan
+steps tighter, and the side lapses after `ULDUAR_FL_DETOUR_SIDE_HOLD_MS` (3 s) without a detour or
+once the goal shifts `ULDUAR_FL_DETOUR_GOAL_SHIFT` (15 yd). Replayed closed-loop over 889 traced
+detour runs, turn-backs fell 85-98% at the same median time to the goal.
 
 **A kite detour turns at most 90° off the leg** (`ULDUAR_FL_KITE_DETOUR_MAX_TURN`). The trail is a
 wall, not a patch: 45% of walled kite ticks found a clear detour only behind the hull, which then
@@ -716,7 +733,10 @@ so the next silent election failure is visible.
   `heal` rows of 64660. `--riders` names each stay's seat and end, and splits the rider's damage (the
   snapshot's dealt column) by its target's bearing from his heading: ahead ≤45°, flank ≤90°,
   behind; it also counts the samples where a rider faced a target behind, while he moves and while
-  he stands.
+  he stands. `--mechanics` counts catapult loads by demolisher, and how often one that loaded in a
+  wave loads in the next too (want near 0).
+- `--turns` counts drive legs turning back more than 120° on the leg before within 1 s, by
+  `fl.drive` branch and hull class: a hull dithering in place.
 - **`fl.gunseat`**, keyed by each driven demolisher, is who the core holds in its gun seat, else its
   catapult: `0` when both are free or nobody drives it, the demolisher's own guid when it has no gun
   seat. `fl.ferry` is each passenger's dealt demolisher, `fl.drop` who the tick told to leave a seat,
@@ -724,7 +744,8 @@ so the next silent election failure is visible.
   leg bounced off the Inferno dodge; counts lost gun seats by cause (a load with the crate grab in
   flight, two loads on one demolisher, other); splits gun time by holder (rider, hunter, other);
   sums rear-seat time with no free gun while a raider on foot had no pickup; counts `fl.drop` calls
-  on gunners and on passengers; and lists gun seats held 30 s or more by someone not on that gun.
+  on gunners and on passengers; lists gun seats held 30 s or more by someone not on that gun; and
+  counts bots riding a chopper a human drives (want 0), left out of the leg figures.
 
 ## Known gaps
 
@@ -795,12 +816,14 @@ so the next silent election failure is visible.
   for a facing that never settles. Adds leaving manned posts (2 of 17) mean the claim lapses too
   easily. A reserve on the strict Hammer circle can take a direct hit, which `--hulls` names at once
   (none of 301).
-- **The dodge latch, the leg test and the station detour are unverified in the field.** A latched goal
-  must drop as the trail slides, which is why both tests re-run every tick. A station detour may circle
-  a trail end instead of waiting for it to pass. The reserve keeps the full Inferno band but prefers an
-  exit it can still fire from; boxed in, it takes the compromise exit and loses the channel anyway.
-  Centre-side demolishers may meet more Inferno, adds and the Pursued hull's Ram sphere mid-arena,
-  where he passes a p10 31 yd from the centre: watch their `hazard:inferno` share, Lash and `--ram`.
+- **The dodge latch, the leg test and the detour side latch are unverified in the field.** A latched
+  goal must drop as the trail slides, which is why both tests re-run every tick. The side latch is
+  replay-tested only: `--turns` shows whether detour legs still turn back, and a held side may take
+  the long way round a trail end where waiting for it to pass is quicker. The reserve keeps the full
+  Inferno band but prefers an exit it can still fire from; boxed in, it takes the compromise exit
+  and loses the channel anyway. Centre-side demolishers may meet more Inferno, adds and the Pursued
+  hull's Ram sphere mid-arena, where he passes a p10 31 yd from the centre: watch their
+  `hazard:inferno` share, Lash and `--ram`.
 - **Trash on the approach is unverified in the field**, and no trace covers the approach: check that
   the fleet shoots the Defenders and Colossi.
 - **`FlameLeviathanEngaged` falls back to the rider's combat** while he is attackable but not yet

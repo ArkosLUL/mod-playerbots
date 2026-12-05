@@ -34,7 +34,7 @@ bool CanCastProtection(Player* paladin, Player* target)
     PlayerbotAI* paladinAI = GET_PLAYERBOT_AI(paladin);
     uint32 const spellId =
         paladinAI ? paladinAI->GetAiObjectContext()->GetValue<uint32>("spell id", "hand of protection")->Get() : 0;
-    return spellId && !paladin->HasSpellCooldown(spellId) && !target->HasAura(SPELL_DBS_FORBEARANCE) &&
+    return spellId && !paladin->GetSpellHistory()->HasCooldown(spellId) && !target->HasAura(SPELL_DBS_FORBEARANCE) &&
            paladin->GetExactDist2d(target) <= DBS_PROTECT_RANGE && paladin->IsWithinLOSInMap(target) &&
            paladinAI->CanCastSpell(spellId, target);
 }

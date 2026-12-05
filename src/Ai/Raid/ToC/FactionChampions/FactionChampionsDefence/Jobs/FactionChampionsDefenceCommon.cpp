@@ -81,7 +81,7 @@ bool IsHunter(uint32 entry)
 
 bool SpellReady(Player* player, uint32 spellId)
 {
-    return spellId && player->HasSpell(spellId) && !player->HasSpellCooldown(spellId) && CanPayFor(player, spellId);
+    return spellId && player->HasSpell(spellId) && !player->GetSpellHistory()->HasCooldown(spellId) && CanPayFor(player, spellId);
 }
 
 bool FreeToAct(Player* player) { return InControl(player) && !MidCast(player); }
@@ -109,7 +109,7 @@ uint32 WalkMs(Player* player, Position const& spot)
 bool GripReadyInTime(Player* dk, Position const& stand, bool walk)
 {
     uint32 const window = GRIP_READY_SLACK_MS + (walk ? WalkMs(dk, stand) : 0);
-    return dk->GetSpellCooldownDelay(SPELL_DEATH_GRIP) <= window;
+    return dk->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP) <= window;
 }
 
 bool FrostRuneReady(Player* player)

@@ -98,7 +98,7 @@ bool IccCastClassTaunt(Player* bot, PlayerbotAI* botAI, Unit* target)
 
     if (taunt)
     {
-        if (bot->HasSpellCooldown(tauntId))
+        if (bot->GetSpellHistory()->HasCooldown(tauntId))
             return false;
 
         if (botAI->CastSpell(taunt, target))
@@ -357,7 +357,7 @@ bool TauntUsable(Player* member)
     char const* taunt = memberAI ? TauntName(member) : nullptr;
     uint32 const spellId = taunt ? memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", taunt)->Get() : 0;
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
+    return info && !member->GetSpellHistory()->HasCooldown(spellId) &&
            info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK;
 }
 }

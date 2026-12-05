@@ -47,6 +47,8 @@ void FlameLeviathanClaimSeat(Player* bot, Unit* demolisher)
     state.seatClaims.insert(bot->GetGUID());
     state.claimMs[bot->GetGUID()] = getMSTime();
     state.origin.Set(bot->GetGUID(), demolisher->GetGUID());
+    ++state.catapultSends[demolisher->GetGUID()];
+    state.catapultLastSend[demolisher->GetGUID()] = ++state.catapultSendSeq;
 }
 
 void FlameLeviathanTakeCrate(Player* bot, Unit* crate) { FlameLeviathanStateFor(bot).cratesTaken.insert(crate->GetGUID()); }

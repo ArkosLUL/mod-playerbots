@@ -42,6 +42,12 @@ inline constexpr float ULDUAR_XT002_VOID_ZONE_RADIUS = 6.0f;
 inline constexpr float ULDUAR_XT002_MAINTANK_SPOT_TOLERANCE = 3.0f;
 inline constexpr float ULDUAR_XT002_RANGED_SPOT_TOLERANCE = 5.0f;
 
+inline constexpr float ULDUAR_XT002_HOME_DRIFT_DEG = 30.0f;
+inline constexpr float ULDUAR_XT002_HOME_SETTLED_DEG = 10.0f;
+inline constexpr float ULDUAR_XT002_HOME_PULL_BEARING_STEP_DEG = 15.0f;
+inline constexpr int ULDUAR_XT002_HOME_PULL_BEARING_STEPS = 2;
+inline constexpr uint32 ULDUAR_XT002_HOME_PULL_RETRY_MS = 2000;
+
 inline constexpr float ULDUAR_XT002_RANGED_RING_OFFSET_Y = 6.0f;
 inline constexpr float ULDUAR_XT002_RANGED_RING_INNER_X = 6.0f;
 inline constexpr float ULDUAR_XT002_RANGED_RING_INNER_Y = 8.0f;

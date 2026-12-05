@@ -65,15 +65,15 @@ bool BattleStanceDanceTrigger::IsActive()
 
     uint32 const bloodthirst = AI_VALUE2(uint32, "spell id", "bloodthirst");
     uint32 const whirlwind = AI_VALUE2(uint32, "spell id", "whirlwind");
-    if (!bloodthirst || !whirlwind || bot->GetSpellCooldownDelay(bloodthirst) < DANCE_MIN_BLOODTHIRST_COOLDOWN_MS ||
-        bot->GetSpellCooldownDelay(whirlwind) < DANCE_MIN_WHIRLWIND_COOLDOWN_MS)
+    if (!bloodthirst || !whirlwind || bot->GetSpellHistory()->GetRemainingCooldown(bloodthirst) < DANCE_MIN_BLOODTHIRST_COOLDOWN_MS ||
+        bot->GetSpellHistory()->GetRemainingCooldown(whirlwind) < DANCE_MIN_WHIRLWIND_COOLDOWN_MS)
     {
         return false;
     }
 
     uint32 const rend = AI_VALUE2(uint32, "spell id", "rend");
     SpellInfo const* rendInfo = rend ? sSpellMgr->GetSpellInfo(rend) : nullptr;
-    if (!rendInfo || bot->GetGlobalCooldownMgr().HasGlobalCooldown(rendInfo))
+    if (!rendInfo || bot->GetSpellHistory()->HasGlobalCooldown(rendInfo))
         return false;
 
     Unit* target = GetTarget();
@@ -81,7 +81,7 @@ bool BattleStanceDanceTrigger::IsActive()
         return false;
 
     uint32 const overpower = AI_VALUE2(uint32, "spell id", "overpower");
-    if (overpower && bot->HasAura(SPELL_TASTE_FOR_BLOOD_PROC) && !bot->HasSpellCooldown(overpower))
+    if (overpower && bot->HasAura(SPELL_TASTE_FOR_BLOOD_PROC) && !bot->GetSpellHistory()->HasCooldown(overpower))
         return true;
 
     return ShouldCastRend(botAI, target);
@@ -155,7 +155,7 @@ bool VigilanceTrigger::IsActive()
 
 bool ShatteringThrowTrigger::IsActive()
 {
-    if (!bot->HasSpell(SPELL_SHATTERING_THROW) || bot->HasSpellCooldown(SPELL_SHATTERING_THROW))
+    if (!bot->HasSpell(SPELL_SHATTERING_THROW) || bot->GetSpellHistory()->HasCooldown(SPELL_SHATTERING_THROW))
         return false;
 
     GuidVector enemies = AI_VALUE(GuidVector, "possible targets");

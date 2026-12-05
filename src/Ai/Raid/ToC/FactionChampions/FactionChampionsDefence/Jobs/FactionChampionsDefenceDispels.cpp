@@ -197,7 +197,7 @@ DispelSpell const* ReadyPurge(Member const& member)
                                 : player->getClass() == CLASS_PRIEST ? &PRIEST_DISPEL_MAGIC
                                                                      : nullptr;
     uint32 const rank = option ? KnownRank(player, *option) : 0;
-    return rank && !player->HasSpellCooldown(rank) && CanPayFor(player, rank) ? option : nullptr;
+    return rank && !player->GetSpellHistory()->HasCooldown(rank) && CanPayFor(player, rank) ? option : nullptr;
 }
 }
 
@@ -247,7 +247,7 @@ void UpdateCcDispels(FactionChampionsDefenceState& state, std::vector<Member> co
 
                 DispelChoice const choice = CcDispelSpell(dispeller, type);
                 if (!choice.spell || (choice.spell->removesMagic && backfires) ||
-                    dispeller->HasSpellCooldown(choice.spellId) || !CanPayFor(dispeller, choice.spellId) ||
+                    dispeller->GetSpellHistory()->HasCooldown(choice.spellId) || !CanPayFor(dispeller, choice.spellId) ||
                     !dispeller->IsWithinDistInMap(member.player, DISPEL_RANGE) ||
                     !dispeller->IsWithinLOSInMap(member.player))
                     continue;
@@ -287,7 +287,7 @@ void UpdateMassDispel(FactionChampionsDefenceState& state, PlayerbotAI* botAI, s
     {
         Player* player = member.player;
         if (player->getClass() == CLASS_PRIEST && GET_PLAYERBOT_AI(player) && player->HasSpell(SPELL_MASS_DISPEL) &&
-            !player->HasSpellCooldown(SPELL_MASS_DISPEL) && InControl(player) && CanPayFor(player, SPELL_MASS_DISPEL))
+            !player->GetSpellHistory()->HasCooldown(SPELL_MASS_DISPEL) && InControl(player) && CanPayFor(player, SPELL_MASS_DISPEL))
             priests.push_back(member);
     }
 

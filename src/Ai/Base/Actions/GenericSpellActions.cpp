@@ -669,7 +669,7 @@ bool UseTrinketAction::UseTrinket(Item* item)
     bot->GetSession()->HandleUseItemOpcode(packet);
 
     uint32 const now = getMSTime();
-    uint32 const cooldownDelay = bot->GetSpellCooldownDelay(spellId);
+    uint32 const cooldownDelay = bot->GetSpellHistory()->GetRemainingCooldown(spellId);
     if (cooldownDelay > 0)
     {
         if (itemSpellCooldown > 0)
@@ -751,7 +751,7 @@ bool UseTinkerAction::UseTinker(Item* item)
 
     // Enchant spells are not in the bot's spellbook, so if the DBC carries no recovery time the
     // server-side cooldown comes back as 0 and the bot would retry every tick.
-    uint32 cooldownDelay = bot->GetSpellCooldownDelay(spellId);
+    uint32 cooldownDelay = bot->GetSpellHistory()->GetRemainingCooldown(spellId);
     if (!cooldownDelay)
         cooldownDelay = ai::tinker::GetTinkerCooldownMs(spellId);
 

@@ -139,7 +139,14 @@
                                  before the taker had been struck, how long it held him; then the totals and the tanks'
                                  Divine Shields, those cast while holding him
     thorim.py <file> --gauntlet  the lever, the Runic Colossus and Ancient Rune Giant engaged and dead, phase 2, and
-                                 Touch of Dominion to phase 2 against its 150 s
+                                 Touch of Dominion to phase 2 against its 150 s; each Opening cast on the lever (who,
+                                 how long after the last start-pack mob alive) and the gauntlet damage dealers within
+                                 12 yd of the gate when it opened, those arriving later and those never
+    thorim.py <file> --highvictim each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line
+                                 (the balcony): who, how long, how far off the tank spot he went after them, and
+                                 when `thorim.openingreleased` let them go
+    thorim.py <file> --cc        class crowd control casts (Polymorph, traps, Fear, ...) by phase, caster, spell and
+                                 target, and the `thorim phase 2 cc hold` veto rows
     thorim.py <file> --startpack the lever and the last start-pack mob alive; before the lever, each pack mob up on the
                                  arena's rim for 1 s or more (how long, how high, where) and each stretch of 6 s or
                                  more without one losing health, with those alive in it; over the pull, each living
@@ -329,6 +336,14 @@ DOMINION_MS = 150000
 ENGAGED_HP = 99.9
 DEAD_HP = 15.0
 GAUNTLET_SQUAD = "2"
+LEVER_OPENING = 68398
+GATE = anchor("ULDUAR_THORIM_NEAR_ENTRANCE_POSITION")
+GATE_NEAR = 12.0
+HIGH_VICTIM_MIN_MS = 1000
+OPENING_RELEASED = "thorim.openingreleased"
+CC_SPELL_NAMES = ("Polymorph", "Freezing Trap", "Freezing Arrow", "Scare Beast", "Cyclone", "Hibernate",
+                  "Entangling Roots", "Banish", "Fear", "Shackle Undead", "Turn Evil", "Turn Undead", "Sap")
+CC_HOLD = "thorim phase 2 cc hold"
 GIANT_IDLE_MS = 3000
 GIANT_SIGHT_STEP = "thorim giant sight step action"
 GIANT_SIGHT_HOLD = "thorim giant sight hold"
@@ -3635,6 +3650,34 @@ def show_gauntlet(trace: Trace) -> None:
           f"death")
     mode = "never started" if start is None else ("hard mode" if hard_mode(trace) else "normal mode")
     print(f"  Touch of Dominion to phase 2 {span_s(marks['dominion'], start)} s of its {DOMINION_MS // 1000} s, {mode}")
+    show_lever_openings(trace, marks["lever"])
+
+
+def gate_arrivals(trace: Trace, since: int) -> dict:
+    return {guid: next((t for t, x, y in rows if t >= since and dist2((x, y), GATE) <= GATE_NEAR), None)
+            for guid, rows in track(trace, gauntlet_dps(trace), ("t", "x", "y")).items()}
+
+
+def show_lever_openings(trace: Trace, lever) -> None:
+    snaps = frames(trace)
+    _, last = pack_stalls(trace, lever if lever is not None else (snaps[-1]["t"] if snaps else 0))
+    for rec in trace.of("cast"):
+        if rec.get("sp") != LEVER_OPENING:
+            continue
+        caster = rec.get("s")
+        player = ", player" if caster in trace.humans else ""
+        print(f"  Opening cast {clock(rec['t'])} by {trace.name(caster)} ({trace.role(caster)}{player}), "
+              f"{span_s(last, rec['t'])} s after the last start-pack mob alive")
+    if last is None or lever is None:
+        return
+    arrived = gate_arrivals(trace, last)
+    early = sorted(guid for guid, when in arrived.items() if when is not None and when <= lever)
+    late = sorted((when - lever, guid) for guid, when in arrived.items() if when is not None and when > lever)
+    never = sorted(guid for guid, when in arrived.items() if when is None)
+    print(f"  gate opened {span_s(last, lever)} s after the last start-pack mob alive, {len(early)} of {len(arrived)} "
+          f"gauntlet damage dealers within {GATE_NEAR:.0f} yd of it; after: "
+          + (", ".join(f"{trace.name(guid)} +{gap / 1000.0:.1f} s" for gap, guid in late) or "-")
+          + "; never: " + (", ".join(trace.name(guid) for guid in never) or "-"))
 
 
 def on_rim(row) -> bool:
@@ -4033,6 +4076,78 @@ def show_colossus(trace: Trace) -> None:
           f"{SMASH_ON_TARGET:.0f} yd of his target {total['on target']}, hit {total['hit']}, dead {total['dead']}")
 
 
+def high_victim_stretches(trace: Trace, start: int) -> list[dict]:
+    boss = thorim_guid(trace)
+    rows: dict = {}
+    stretches = []
+    current = None
+    for snap in frames(trace):
+        rows.update((row[0], row) for row in snap.get("u", []) if len(row) > 3)
+        if snap["t"] < start:
+            continue
+        me = rows.get(boss)
+        victim = me[7] if me is not None and len(me) > 7 else 0
+        spot = rows.get(victim) if victim else None
+        high = spot is not None and spot[3] > FLOOR_Z and me[3] < FLOOR_Z
+        if current and (not high or current["g"] != victim):
+            stretches.append(current)
+            current = None
+        if not high:
+            continue
+        far = dist2(me[1:3], TANK_SPOT)
+        current = current or {"g": victim, "from": snap["t"], "z": spot[3], "far": far}
+        current["to"], current["far"] = snap["t"], max(current["far"], far)
+    if current:
+        stretches.append(current)
+    return stretches
+
+
+def show_highvictim(trace: Trace) -> None:
+    print("HIGH VICTIM")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    if start is None:
+        print("  phase 2 never started")
+        return
+    released = collections.defaultdict(list)
+    for note in notes(trace, OPENING_RELEASED):
+        if str(note.get("txt")) == "1":
+            released[note.get("g")].append(note["t"])
+    stretches = [stretch for stretch in high_victim_stretches(trace, start)
+                 if stretch["to"] - stretch["from"] >= HIGH_VICTIM_MIN_MS]
+    for stretch in stretches:
+        guid = stretch["g"]
+        free = next((t for t in released[guid] if t >= stretch["from"]), None)
+        let_go = f"released from the opening hold +{(free - start) / 1000.0:.1f} s" if free is not None else "no release"
+        print(f"  +{(stretch['from'] - start) / 1000.0:.1f} s {trace.name(guid)} ({trace.role(guid)}) at z "
+              f"{stretch['z']:.1f} held him {(stretch['to'] - stretch['from']) / 1000.0:.1f} s, he went "
+              f"{stretch['far']:.1f} yd off the tank spot; {let_go}")
+    longest = max((stretch["to"] - stretch["from"] for stretch in stretches), default=0)
+    print(f"  all: {len(stretches)} stretches of {HIGH_VICTIM_MIN_MS / 1000.0:.0f} s or more, "
+          f"{sum(stretch['to'] - stretch['from'] for stretch in stretches) / 1000.0:.1f} s, longest "
+          f"{longest / 1000.0:.1f} s")
+
+
+def show_cc(trace: Trace) -> None:
+    print("CROWD CONTROL")
+    if not mine(trace):
+        return
+    start = phase2_start(trace)
+    counts = collections.Counter()
+    for rec in trace.of("cast"):
+        spell = trace.spells.get(rec.get("sp"))
+        if spell not in CC_SPELL_NAMES or rec.get("tr") or rec.get("s") not in trace.roles:
+            continue
+        phase = 2 if start is not None and rec["t"] >= start else 1
+        counts[(phase, trace.name(rec["s"]), spell, trace.name(rec.get("tgt")))] += 1
+    for (phase, caster, spell, target), count in sorted(counts.items()):
+        print(f"  phase {phase}: {caster} {spell} on {target} x{count}")
+    holds = sum(1 for rec in trace.of("veto") if rec.get("m") == CC_HOLD)
+    totals = [sum(count for key, count in counts.items() if key[0] == phase) for phase in (1, 2)]
+    print(f"  all: phase 1 {totals[0]}, phase 2 {totals[1]}; `{CC_HOLD}` vetoes {holds}")
+
+
 SECTIONS = (
     ("deaths", "deaths by mechanic, phase 1 and phase 2 apart", show_deaths),
     ("phase2", "the phase 2 measures the tank spots are judged on", show_phase2),
@@ -4091,7 +4206,11 @@ SECTIONS = (
      "under the holder's Divine Shield or on threat, the taker's Unbalancing Strike, how long it held, and the tanks' "
      "Divine Shields", show_flips),
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
-     "Dominion's 150 s", show_gauntlet),
+     "Dominion's 150 s; the lever's Opening casts and the gauntlet damage dealers at the gate when it opened",
+     show_gauntlet),
+    ("highvictim", "each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line: who, how long, "
+     "how far off the tank spot he went, and the opening hold's release", show_highvictim),
+    ("cc", "class crowd control casts by phase, caster, spell and target, and the phase 2 cc hold's vetoes", show_cc),
     ("startpack", "the start pack before the lever: mobs and bots up on the arena's rim, stretches without a pack mob "
      "losing health, and the pack seeks, rim drops and rim flee holds", show_startpack),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "

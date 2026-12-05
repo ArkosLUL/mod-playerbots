@@ -4569,3 +4569,82 @@ question: the tank's own buttons only (replayed: danger covered A 49, B 84, C 68
 gain is mostly its warrior's Shield Wall and Last Stand).
 
 **Not touched.** r59; before 12% melee still take healed Guardians. No bug besides showed in what these two rules read.
+
+## Round 61 (2026-11-30, window 101 on build bbdbd8b0e: round 59, 63 valid pulls; round 60 merged and not pulled, not judged)
+
+**Data.** Both window 101 reports, window 98's, all 123 traces through the reader; scratch over them: who was dead at each
+wave and at phase 3, each wave's damage seconds, Reprisal holds, entries and Sanity, every nova and its gap, bars against
+each bot's best.
+
+**Deaths (63 pulls).** Guardian melee 665, Shadow Nova 66, Death Ray 19, Dark Volley 16 (one pull), Drain Life 14, Lunatic
+Gaze 64164 10 and 64168 6, Sara's Blessing 8, Draining Poison 2, Deafening Roar 2, others 3 or fewer.
+
+**Stop rules.** Not polished: A 16, B 8, C 15 of 20. Not stuck: r57 took the four waves on, these are other causes.
+
+**Verdict on r59: fixed in A and B, working in C, kept.** Failed marks 9 of 599 (20 of 567; wanted under 10), in 2, 2 and 4
+pulls (9, 6, 3; wanted under 5, 4, 3), 8 of the 9 at beacon 4. Marks whose dragger lived: 7 of 592 failed (20 of 549).
+Hunters 5 of 106 shots (13 of 98; wanted under 5%), their shots reaching 3+ others 12 of 105 (27 of 119), `late` 8 (32),
+first walk after the taunt another node's 0 of 555 (66 of 483). Missed: draggers killed before the first tank death 17 of
+637 claims (11 of 592; DKs on 70%+ marks 7 of 12). Three-wave pulls without a failed mark: A 13 of 14, B 9 of 13, C 14 of 17.
+
+**What decides: the dead at phase 3** (State), and behind them the four waves.
+
+**The four-wave pulls** (A uld10 twice, uld25 twice, uld19; B uld5, 14, 17, 20, 23, 29; C none; 2 killed). The Brain stood at
+30.2, 30.8, 31.6, 32.7, 32.8, 32.8, 33.0, 34.4, 36.1, 36.6 and 41.6 after wave 3. Six of the 11 had a door 5 s or more late
+(4-10% of the Brain each), the other five few melee or a low pace (6.9-8.9% per 100 damage seconds against 9.5).
+
+1. **Reprisal holds**: 5 of the 10 doors 4 s or more late had 34-99 s of them (10 s in a wave on time). The room healer
+   spent 44% of the time a held mate stood in its reach walking to its station, which moves with every tentacle's death; the walk cut its
+   Penance and failed 189 of 530 reprisal heals (uld5 603_5 w3: healer walking +6.6 to +12.8, again +13.9; a warrior held
+   at 37% from +14.2 to the door at +30.8).
+2. **A ranged trading steps with itself**: the facing walk put it beside its tentacle, `flee` walked it 5 yd off, every
+   0.5 s for 9-18 s without a hit (uld19 603_20 w3: the priest's tentacle first hit at +21.7; uld10 603_57 w2; uld8 603_48).
+3. **Melee missing from wave 3**: in 5.3-5.6 of nine in these pulls (6.5-7.8). 81 of the 152 left up stood at 50-59 Sanity;
+   a trip now costs a median 10-12, 50 or more in 8 of 2810. Dead 22. r57 left the line for the well trips it adds in phase
+   3: 9 s a melee, 0.1% of Yogg.
+4. **Bots left at the door**: `YoggSaronInPhase1Approach` ended at 90 yd, bots walking back as Sara started (something before
+   the pull, not recorded) stood at 103 yd until the handover: eight melee and a tank (uld5 603_53, the 3:28 wipe), six
+   (uld25 603_59, four waves).
+
+Kings missing on melee classes (State, shared) and the dead are the rest of B's.
+
+**Built** (Yogg-only; 10 and 25; any Keepers; the same with a player, who only takes a portal or a tentacle).
+
+- Door radius 120 yd. `flee` off below for all but hunters; ranged facing spots 3 yd (hunters 8) off the tentacle.
+- The healer station waits while `YoggSaronReprisalHealTarget` answers, and the reprisal heal stops a walk to cast.
+- Bench line 50 (60 before) once the Brain is at 60% or less; earlier waves keep 60, or who is sent sits out the last one.
+- Reader, tests: `--cycles` `melee left up`, `--brain` `healer on foot` and `flee below`, `--room` `blessings cast after the
+  pull`. Left as they are: the hold lines (40 and 70%), the stage wait, the handover's 6 s nova gap (Tried).
+
+pb-check green.
+
+**Next window** (it runs r60 too, which acts in phase 3 only; r61 only before it. Base: window 101's 62 phase 3s).
+
+| | A | B | C |
+|---|---|---|---|
+| Pulls in four waves (5, 6, 0) | under 3 | under 4 | 0 |
+| Melee in wave 3 (6.8, 5.5, 7.4) | 8.0 | 6.7 | 8.3 |
+| Reprisal hold seconds a wave (10.9, 13.7, 11.8) | 8 | 10 | 9 |
+| `healer on foot` (46, 38, 48%) | 15% | 15% | 15% |
+| Pulls with 5+ `flee` trades (3, 2, 0) | 0 | 0 | 0 |
+| Pulls with a role's last bot inside after 0:30, or never (`--room`; 1, 1, 0) | 0 | 0 | 0 |
+
+Guards: raiders Insane before phase 3 (0 in 62), melee on a `low` well walk in phase 3 (5.0, 4.0, 6.1 a pull, +1.5 at most),
+deaths below to Grim Reprisal or a skull's gaze (6; 4 in window 98), hunters' tentacles unhit. **Back out the bench line** if two raiders go Insane below or
+the well walks rise by 2 or more; **the healer's part** if those deaths pass 10.
+
+**Q20.** A pull is mostly won or lost by how many raiders are alive when phase 3 starts. In window 101, 37 of 44 pulls with
+nobody dead at that moment were kills, 5 of 18 with somebody dead. Design B has dead raiders there in 9 of 21 pulls, A in 3
+of 20, C in 6 of 21. Two changes to the plan would keep more of them:
+
+- (a) **The bear tank battle rezzes.** In B and C one of the two tanks is a bear druid. It can battle rez, but our rule
+  keeps a tank in its form, so its Rebirth is never used. In phase 2, when no Guardian or Crusher is on it, it would leave
+  its form once, rez a dead raider and go back (about 5 s). A has three druids who rez, C two, B one.
+- (b) **The melee stay away from the Guardians after Sara dies.** For 18 s after her death, Yogg is not there yet and a
+  killed Guardian counts for nothing. The melee damage dealers still stand with the tanks' Guardians, and every dying
+  Guardian's explosion hits them all: 29 melee died that way in window 101 (A 6, B 11, C 12), 17 in window 98. They would
+  walk to the ranged group's spot, 25 yd from the tanks, until phase 2 starts. The tanks and the ranged finish the
+  Guardians. The cost is 24 s without melee damage on them, and a Guardian that runs after a melee would explode there.
+- (c) Both. (d) Neither.
+
+Recommended: (c). Each gives a dead raider back or keeps one alive at little cost, and each has its own count to read.

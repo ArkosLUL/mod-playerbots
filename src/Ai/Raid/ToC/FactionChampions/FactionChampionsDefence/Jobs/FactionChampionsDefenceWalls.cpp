@@ -185,7 +185,7 @@ void UpdateWalls(FactionChampionsDefenceState& state, PlayerbotAI* botAI, std::v
     {
         Player* player = member.player;
         if (!state.walls.count(player->GetGUID()) && WallDk(state, player) &&
-            player->GetSpellCooldownDelay(SPELL_DEATH_GRIP) <= GRIP_READY_SLACK_MS + WALL_WALK_MAX_MS)
+            player->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP) <= GRIP_READY_SLACK_MS + WALL_WALK_MAX_MS)
             dks.push_back(player);
     }
 

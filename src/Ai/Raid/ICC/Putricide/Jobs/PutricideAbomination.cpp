@@ -189,7 +189,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spitId = context->GetValue<uint32>("vehicle spell id", "Regurgitated Ooze")->Get();
     SpellInfo const* spit = spitId ? sSpellMgr->GetSpellInfo(spitId) : nullptr;
-    if (spit && !abo->HasSpellCooldown(spitId) && spit->PowerType == POWER_ENERGY)
+    if (spit && !abo->GetSpellHistory()->HasCooldown(spitId) && spit->PowerType == POWER_ENERGY)
     {
         int32 const cost = spit->CalcPowerCost(abo, spit->GetSchoolMask());
         int32 const energy = static_cast<int32>(abo->GetPower(POWER_ENERGY));
@@ -238,7 +238,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
         plan.target = unit;
         plan.spot = puddle.at;
         plan.walk = abo->GetExactDist2d(puddle.at) > inside;
-        plan.cast = eatId && !abo->HasSpellCooldown(eatId) &&
+        plan.cast = eatId && !abo->GetSpellHistory()->HasCooldown(eatId) &&
                     abo->HasAura(sSpellMgr->GetSpellIdForDifficulty(SPELL_PP_SLIME_PUDDLE, abo));
         return true;
     }
@@ -256,7 +256,7 @@ bool GetPpAbomPlan(PlayerbotAI* botAI, PpAbomPlan& plan)
     plan.target = target;
     plan.spot = target->GetPosition();
     plan.walk = !abo->IsWithinMeleeRange(target);
-    plan.cast = !plan.walk && slashId && !abo->HasSpellCooldown(slashId);
+    plan.cast = !plan.walk && slashId && !abo->GetSpellHistory()->HasCooldown(slashId);
     return true;
 }
 

@@ -573,7 +573,7 @@ namespace
         for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
         {
             uint32 const spellId = proto->Spells[i].SpellId;
-            if (spellId > 0 && bot->HasSpellCooldown(spellId))
+            if (spellId > 0 && bot->GetSpellHistory()->HasCooldown(spellId))
                 return false;
         }
 

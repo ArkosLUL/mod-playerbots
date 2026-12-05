@@ -34,6 +34,7 @@
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
+#include "PartyMemberToResurrect.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "PlayerbotAIConfig.h"
@@ -271,13 +272,13 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
         return false;
 
     uint32 const taunt = YoggSaronTauntSpellId(tank);
-    if (taunt && tank->HasSpell(taunt) && !tank->HasSpellCooldown(taunt))
+    if (taunt && tank->HasSpell(taunt) && !tank->GetSpellHistory()->HasCooldown(taunt))
         return true;
 
     Unit* victim = guardian->GetVictim();
     return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
            tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
-           !tank->HasSpellCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
+           !tank->GetSpellHistory()->HasCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
 }
 
@@ -502,6 +503,133 @@ float YoggSaronTankThreatLead(Player* tank, Unit* guardian)
         return own > 0.0f ? std::numeric_limits<float>::max() : 0.0f;
 
     return own / highest;
+}
+
+namespace
+{
+bool YoggSaronRebirthAffordable(Player* bot, SpellInfo const* rebirth)
+{
+    for (uint32 const form : {SPELL_DRUID_DIRE_BEAR_FORM, SPELL_DRUID_BEAR_FORM})
+    {
+        SpellInfo const* formInfo = bot->HasSpell(form) ? sSpellMgr->GetSpellInfo(form) : nullptr;
+        if (!formInfo)
+            continue;
+
+        int32 const cost = rebirth->CalcPowerCost(bot, rebirth->GetSchoolMask()) +
+                           formInfo->CalcPowerCost(bot, formInfo->GetSchoolMask());
+        return static_cast<int32>(bot->GetPower(POWER_MANA)) >= cost;
+    }
+
+    return false;
+}
+
+bool YoggSaronRebirthTankBusy(Player* bot)
+{
+    for (Unit* attacker : bot->getAttackers())
+        if (attacker->IsAlive() && attacker->GetVictim() == bot &&
+            (attacker->GetEntry() == NPC_GUARDIAN_OF_YS || attacker->GetEntry() == NPC_CRUSHER_TENTACLE))
+            return true;
+
+    return bot->FindNearestCreature(NPC_CRUSHER_TENTACLE, ULDUAR_YOGG_SARON_CRUSHER_REACH_TRIGGER_RADIUS, true);
+}
+
+bool YoggSaronResurrecting(Player* caster, Player* corpse)
+{
+    Spell const* spell = caster->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!spell || spell->m_targets.GetUnitTargetGUID() != corpse->GetGUID())
+        return false;
+
+    return spell->GetSpellInfo()->HasEffect(SPELL_EFFECT_RESURRECT) ||
+           spell->GetSpellInfo()->HasEffect(SPELL_EFFECT_RESURRECT_NEW);
+}
+
+bool YoggSaronRebirthTakes(Player* bot, Player* corpse)
+{
+    if (corpse->GetMapId() != bot->GetMapId() || corpse->getDeathState() != DeathState::Corpse ||
+        corpse->isResurrectRequested() || ResurrectBringsBackInsane(corpse, bot))
+        return false;
+
+    if (!corpse->HasPlayerFlag(PLAYER_FLAGS_GHOST) && corpse->GetUInt32Value(PLAYER_SELF_RES_SPELL))
+        return false;
+
+    return bot->GetExactDist(corpse) <= sPlayerbotAIConfig.SpellDistance && bot->IsWithinLOSInMap(corpse);
+}
+
+uint32 YoggSaronRebirthRank(Player* corpse)
+{
+    if (PlayerbotAI::IsTank(corpse))
+        return 0;
+
+    if (PlayerbotAI::IsHeal(corpse))
+        return 1;
+
+    return PlayerbotAI::IsMelee(corpse) ? 2 : 3;
+}
+}
+
+Player* YoggSaronTankRebirthCorpse(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    Group* group = bot->GetGroup();
+    if (!group || bot->getClass() != CLASS_DRUID || !PlayerbotAI::IsTank(bot) || !YoggSaronInBearForm(bot) ||
+        YoggSaronOnBrainLevel(bot) || !YoggSaronInPhase2(botAI))
+        return nullptr;
+
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    YoggSaronMine const* mine = MineOf(bot);
+    if (state && mine && mine->tankRebirthTries &&
+        ((mine->tankRebirthTries >= ULDUAR_YOGG_SARON_TANK_REBIRTH_TRIES &&
+          mine->tankRebirthPhase2Ms == state->phase2StartMs) ||
+         getMSTimeDiff(mine->tankRebirthMs, getMSTime()) < ULDUAR_YOGG_SARON_TANK_REBIRTH_RETRY_MS))
+        return nullptr;
+
+    uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "rebirth")->Get();
+    SpellInfo const* rebirth = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+    if (!rebirth || bot->GetSpellHistory()->HasCooldown(spellId) || !YoggSaronRebirthAffordable(bot, rebirth))
+        return nullptr;
+
+    Player* pick = nullptr;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot)
+            continue;
+
+        if (member->IsAlive())
+        {
+            if (member->getClass() == CLASS_DRUID && PlayerbotAI::IsTank(member) && !YoggSaronInBearForm(member))
+                return nullptr;
+
+            continue;
+        }
+
+        if (!YoggSaronRebirthTakes(bot, member))
+            continue;
+
+        uint32 const rank = YoggSaronRebirthRank(member);
+        uint32 const pickRank = pick ? YoggSaronRebirthRank(pick) : 0;
+        if (!pick || rank < pickRank ||
+            (rank == pickRank && bot->GetExactDist2d(member) < bot->GetExactDist2d(pick)))
+            pick = member;
+    }
+
+    if (!pick || YoggSaronRebirthTankBusy(bot) || !botAI->CanCastSpell(spellId, pick))
+        return nullptr;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        if (Player* member = ref->GetSource(); member && member->IsAlive() && YoggSaronResurrecting(member, pick))
+            return nullptr;
+
+    return pick;
+}
+
+bool YoggSaronTankRebirthOver(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    YoggSaronMine const* mine = MineOf(bot);
+    return mine && mine->tankRebirthTries && bot->getClass() == CLASS_DRUID && PlayerbotAI::IsTank(bot) &&
+           !YoggSaronInBearForm(bot) && !bot->IsNonMeleeSpellCast(false) &&
+           getMSTimeDiff(mine->tankRebirthMs, getMSTime()) < ULDUAR_YOGG_SARON_TANK_REBIRTH_FORM_MS;
 }
 
 std::vector<float> YoggSaronPileBearings(Player* bot)

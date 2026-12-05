@@ -162,7 +162,7 @@ void TickYoggSaronObs(YoggSaronEncounterState& state, PlayerbotAI* botAI)
     YoggSaronHandover const handover = YoggSaronHandoverState(botAI);
     char const* handoverNote = "clear";
     if (handover.clearing)
-        handoverNote = "clearing";
+        handoverNote = PlayerbotAI::IsTank(bot) ? "clearing" : YoggSaronHandoverChased(bot) ? "lead" : "away";
     else if (handover.active || state.handoverRingMs)
         handoverNote = "holding";
 
@@ -288,10 +288,10 @@ void YoggSaronCallHumanPile(PlayerbotAI* botAI, Player* human)
         return;
 
     Player* sender = botAI->GetBot();
-    char const* reason = nullptr;
-    if (uint32 const saveButton = YoggSaronHumanSaveButton(botAI, human, reason))
+    if (uint32 const saveButton = YoggSaronHumanSaveButton(botAI, human))
     {
-        CallHumanTankDefensive(sender, human, saveButton, 0, reason, "yogg.humancall");
+        CallHumanTankDefensive(sender, human, saveButton, 0, "Yogg is low and strong Guardians are on you",
+                               "yogg.humancall");
         return;
     }
 

@@ -490,7 +490,7 @@ uint32 ExternalSpell(Player* provider, char const* spell, bool phasedToo)
 
     uint32 const spellId = providerAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && CanPay(provider, info) && !provider->HasSpellCooldown(spellId) ? spellId : 0;
+    return info && CanPay(provider, info) && !provider->GetSpellHistory()->HasCooldown(spellId) ? spellId : 0;
 }
 
 bool ExternalReaches(Player* provider, uint32 spellId, Player* target)

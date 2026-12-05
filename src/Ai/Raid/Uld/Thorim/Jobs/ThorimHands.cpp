@@ -55,7 +55,7 @@ bool HandCandidate(Player* member, uint32 instanceId)
 
 bool OffCooldown(Player* paladin, uint32 spellId)
 {
-    return paladin->HasSpell(spellId) && !paladin->HasSpellCooldown(spellId);
+    return paladin->HasSpell(spellId) && !paladin->GetSpellHistory()->HasCooldown(spellId);
 }
 
 bool ShieldLeft(Player* paladin)

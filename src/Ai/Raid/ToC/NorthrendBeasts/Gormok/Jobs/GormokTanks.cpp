@@ -53,7 +53,7 @@ bool CanProtect(Player* paladin, Player* target)
         return false;
 
     uint32 const spellId = paladinAI->GetAiObjectContext()->GetValue<uint32>("spell id", "hand of protection")->Get();
-    return spellId && !paladin->HasSpellCooldown(spellId) && paladin->GetExactDist2d(target) <= GORMOK_HOP_RANGE &&
+    return spellId && !paladin->GetSpellHistory()->HasCooldown(spellId) && paladin->GetExactDist2d(target) <= GORMOK_HOP_RANGE &&
            paladin->IsWithinLOSInMap(target) && paladinAI->CanCastSpell(spellId, target);
 }
 

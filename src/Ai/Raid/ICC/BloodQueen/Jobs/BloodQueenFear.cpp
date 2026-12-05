@@ -117,7 +117,7 @@ bool IsBqlSelfWardDue(PlayerbotAI* botAI)
 
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const ward = context->GetValue<uint32>("spell id", "fear ward")->Get();
-    return ward && context->GetValue<uint32>("spell id", "mass dispel")->Get() && !bot->HasSpellCooldown(ward) &&
+    return ward && context->GetValue<uint32>("spell id", "mass dispel")->Get() && !bot->GetSpellHistory()->HasCooldown(ward) &&
            botAI->CanCastSpell(ward, bot);
 }
 

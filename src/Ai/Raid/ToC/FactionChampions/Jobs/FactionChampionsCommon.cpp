@@ -106,6 +106,6 @@ bool FactionChampionsTrinketReady(Unit* champion)
 {
     Creature* creature = champion ? champion->ToCreature() : nullptr;
     Map* map = creature ? creature->GetMap() : nullptr;
-    return map && map->IsHeroic() && !creature->HasSpellCooldown(SPELL_PVP_TRINKET);
+    return map && map->IsHeroic() && !creature->GetSpellHistory()->HasCooldown(SPELL_PVP_TRINKET);
 }
 }

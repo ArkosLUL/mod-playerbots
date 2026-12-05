@@ -19,7 +19,7 @@ namespace UldFlameLeviathan
 {
 static bool FlameLeviathanCanElectroshock(Unit* siegeEngine, Unit* boss)
 {
-    return siegeEngine && boss && !siegeEngine->HasSpellCooldown(SPELL_FL_ELECTROSHOCK) &&
+    return siegeEngine && boss && !siegeEngine->GetSpellHistory()->HasCooldown(SPELL_FL_ELECTROSHOCK) &&
            siegeEngine->GetPower(POWER_ENERGY) >= ULDUAR_FL_ELECTROSHOCK_COST &&
            FlameLeviathanInConeRange(siegeEngine, boss, ULDUAR_FL_ELECTROSHOCK_CONE_RADIUS);
 }

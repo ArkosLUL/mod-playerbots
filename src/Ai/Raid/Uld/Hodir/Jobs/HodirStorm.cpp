@@ -41,6 +41,38 @@ static bool HoldsHodirStormPower(Unit* unit)
 
 static bool IsHodirStormDealer(Player* member) { return !PlayerbotAI::IsTank(member) && !PlayerbotAI::IsHeal(member); }
 
+static bool HodirStormWillBoost(Player* bot, float dist)
+{
+    return dist > ULDUAR_HODIR_NITRO_MIN_WALK && !bot->HasAura(NITRO_BOOSTS_SPEED_SPELL) &&
+           !bot->HasUnitState(UNIT_STATE_ROOT) && NitroBoostsReady(bot);
+}
+
+static int32 HodirStormWalkMs(Player* bot, float dist)
+{
+    float const walk = std::max(0.0f, dist - ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK);
+    float const speed = std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
+    if (!HodirStormWillBoost(bot, dist))
+        return static_cast<int32>(walk / speed * IN_MILLISECONDS);
+
+    float const fast = speed * NITRO_BOOSTS_SPEED_FACTOR;
+    float const boosted = fast * NITRO_BOOSTS_DURATION_MS / IN_MILLISECONDS;
+    if (walk <= boosted)
+        return static_cast<int32>(walk / fast * IN_MILLISECONDS);
+
+    return static_cast<int32>(NITRO_BOOSTS_DURATION_MS + (walk - boosted) / speed * IN_MILLISECONDS);
+}
+
+bool UseHodirStormNitroBoosts(Player* bot, float dist, char const* why)
+{
+    if (!HodirStormWillBoost(bot, dist) || !UseNitroBoosts(bot))
+        return false;
+
+    if (RaidObs::Active())
+        RaidObs::Note(bot, "hodir.nitro", why);
+
+    return true;
+}
+
 Position const* SeedHodirStormRally(HodirState& state, Player* bot, Player* carrier)
 {
     if (!bot || !carrier)
@@ -243,9 +275,7 @@ bool GetHodirStormGather(PlayerbotAI* botAI, Player* bot, HodirStormGather& out)
                         period +
                     std::clamp(pulse->GetPeriodicTimer(), 0, period);
 
-    float const speed = std::max(bot->GetSpeed(MOVE_RUN), 1.0f);
-    float const walk = std::max(0.0f, out.dist - ULDUAR_HODIR_STORM_CLOUD_COLLECT_PARK);
-    out.msToWalk = out.msToPulse - static_cast<int32>(walk / speed * IN_MILLISECONDS) - ULDUAR_HODIR_STORM_GATHER_LEAD_MS;
+    out.msToWalk = out.msToPulse - HodirStormWalkMs(bot, out.dist) - ULDUAR_HODIR_STORM_GATHER_LEAD_MS;
     return true;
 }
 
