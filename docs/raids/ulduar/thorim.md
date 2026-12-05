@@ -1508,16 +1508,18 @@ warlock's Felguard for 21 and 28 s with 10-11 corridor bots targetless, and both
 during the split, once a creature on a bot's pet has held any such flag for
 `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
 recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
-chase dispatches and the flag clears. On a bot only a gauntlet mob's flag on the gauntlet leader is
-answered: the Rune Giant's on the bear holding him (window 86, twice in 64 pulls, 6.7 s and 23 s, he
-went 20 → 100%, 72 s on him), and an Iron Ring Guard's 1.4-2.5 yd off the tank on the right lane's deep
-dodge spot by waypoint 1, (2218.5, −276) (window 108, 29.1 s with 11 bots targetless and 9.3 s); each
-lost hard mode or most of it. Held 1 s (`thorim.gauntletunreach`, the leader's tick), the leader takes
+chase dispatches and the flag clears. On a bot, two flags are answered: the Rune Giant's while he is
+on the gauntlet leader (window 86 had it on the bear twice in 64 pulls, 6.7 s and 23 s, he went 20 →
+100%, 72 s on him), and any gauntlet mob's naming a bot it attacks past the portcullis below the floor
+line, such as an Iron Ring Guard's 1.4-2.5 yd off the tank on the right lane's deep dodge spot by
+waypoint 1, (2218.5, −276) (window 108, 29.1 s with 11 bots targetless and 9.3 s); each lost hard mode
+or most of it. Held 1 s per bot (`thorim.gauntletunreach`, his own tick), that bot takes
 [Thorim's step](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) out of the mob's reach, its
 point inside the ramp box (the Giant), else there or in the corridor (x > 2185, y < −214) and, while the
 smash latch is armed, no nearer the centre than his dodge allows (`ThorimRunicSmashSpotClear`); the hold
-walk brings the Giant back. An Iron Honor Guard's flag on a melee (14 s, once in 130 pulls) is
-unanswered.
+walk brings the Giant back. The second is keyed on whom the flag names, not on the leader: under a
+player's lead the bot tank still holds the packs, and a player is never moved. An Iron Honor Guard's
+flag on a melee (14 s, once in 130 pulls) is answered only below the floor line.
 
 **Pets are fine here, do not re-audit.** 87-93% in range of their own target, 2-6% orphan targets, no
 deaths, no geometry clipping ("through textures" does not reproduce: the largest steps are 8-13 yd of
@@ -1937,8 +1939,8 @@ pick), `thorim.external` (the healer elected for a late hold's external), `thori
 hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
 `thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
 guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
-`thorim.gauntletunreach` (whom a gauntlet mob's cannot-reach flag on the gauntlet leader names; older
-traces carry `thorim.giantunreach`, the Rune Giant's only), `thorim.smashbreak` (a corridor cast
+`thorim.gauntletunreach` (per bot, the gauntlet mob whose cannot-reach flag on him is held; older
+traces carry `thorim.giantunreach`, whom the Rune Giant's names), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought), `thorim.leverpulled` (the
 lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
 row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:

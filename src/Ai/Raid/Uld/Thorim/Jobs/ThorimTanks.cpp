@@ -220,8 +220,8 @@ Creature* ThorimGauntletFlaggingMob(PlayerbotAI* botAI, Player* bot)
     if (giant && giant->GetCannotReachTarget())
         return giant;
 
-    if (!ThorimIsBotGauntletLeader(botAI, bot) || !PastThorimPortcullis(bot) ||
-        bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD || ThorimPhase2Active(botAI))
+    if (!IsBotPlayer(bot) || !PastThorimPortcullis(bot) || bot->GetPositionZ() > ULDUAR_THORIM_AXIS_Z_FLOOR_THRESHOLD ||
+        ThorimPhase2Active(botAI))
         return nullptr;
 
     for (Unit* attacker : bot->getAttackers())
@@ -237,13 +237,15 @@ Creature* ThorimGauntletFlaggingMob(PlayerbotAI* botAI, Player* bot)
 Unit* ThorimGauntletUnreachableBy(PlayerbotAI* botAI, Player* bot)
 {
     Creature* mob = ThorimGauntletFlaggingMob(botAI, bot);
-    ObjectGuid const flagged = mob ? mob->GetCannotReachTarget() : ObjectGuid::Empty;
-    if (!flagged)
+    ThorimEncounterState const* state = mob ? ThorimStateOf(bot) : nullptr;
+    if (!state)
         return nullptr;
 
-    ThorimEncounterState const* state = ThorimStateOf(bot);
-    if (!state || state->gauntletUnreachable.Get() != flagged ||
-        GetMSTimeDiffToNow(state->gauntletUnreachableSinceMs) < ULDUAR_THORIM_UNREACH_GRACE_MS)
+    auto const held = state->gauntletUnreachable.find(bot->GetGUID());
+    auto const since = state->gauntletUnreachableSinceMs.find(bot->GetGUID());
+    if (held == state->gauntletUnreachable.end() || held->second != mob->GetGUID() ||
+        since == state->gauntletUnreachableSinceMs.end() ||
+        GetMSTimeDiffToNow(since->second) < ULDUAR_THORIM_UNREACH_GRACE_MS)
         return nullptr;
 
     return mob;
@@ -252,14 +254,21 @@ Unit* ThorimGauntletUnreachableBy(PlayerbotAI* botAI, Player* bot)
 void TrackThorimGauntletUnreachable(ThorimEncounterState& state, PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
-    if (!ThorimIsBotGauntletLeader(botAI, bot))
+    Creature* mob = ThorimGauntletFlaggingMob(botAI, bot);
+    ObjectGuid const flagging = mob ? mob->GetGUID() : ObjectGuid::Empty;
+    auto const held = state.gauntletUnreachable.find(bot->GetGUID());
+    if (flagging == (held != state.gauntletUnreachable.end() ? held->second : ObjectGuid::Empty))
         return;
 
-    Creature* mob = ThorimGauntletFlaggingMob(botAI, bot);
-    ObjectGuid const flagged = mob ? mob->GetCannotReachTarget() : ObjectGuid::Empty;
-    if (flagged != state.gauntletUnreachable.Get())
-        state.gauntletUnreachableSinceMs = getMSTime();
-    state.gauntletUnreachable = flagged;
+    if (!flagging)
+    {
+        state.gauntletUnreachable.erase(bot->GetGUID());
+        state.gauntletUnreachableSinceMs.erase(bot->GetGUID());
+        return;
+    }
+
+    state.gauntletUnreachable[bot->GetGUID()] = flagging;
+    state.gauntletUnreachableSinceMs[bot->GetGUID()] = getMSTime();
 }
 
 bool ThorimUnreachableStepAllowed(Player* bot, Unit* boss, float x, float y)

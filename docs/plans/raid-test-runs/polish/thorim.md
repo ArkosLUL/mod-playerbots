@@ -78,7 +78,7 @@ Lightning 0.7 (w107 hard mode A 6, B 1, C 1, normal 7).
 - R65: in the corridor packs no `set behind` or melee reach over the smash line while the latch is armed; a pack's tank
   dodges under 2 yd past the line, to 4 yd past — held for guards (re-dodges 109 → 7 a pull, smash hits 1.4), not the
   Acolyte (R66).
-- R66: melee reach the corridor Acolyte; the leader steps for any gauntlet mob's cannot-reach flag on him — pending.
+- R66: melee reach the corridor Acolyte; a bot steps for a gauntlet mob's cannot-reach flag on him — pending.
 
 **Tried and rejected:**
 - A whole-ring rotation off the cone; trading bearings for Blizzard (R17); a bearing threshold for the ring re-latch (R13);
@@ -168,13 +168,14 @@ flag on the leader was answered (R56).
 **Fix** (Thorim files only):
 - `ThorimRunicSmashReachHeld` skips the Dark Rune Acolyte (`NPC_DARK_RUNE_ACOLYTE_G`): melee reach it over the line and
   the dodge brings them back, R64's behaviour for it alone.
-- The leader's unreachable step answers any gauntlet mob attacking him whose flag names him, held 1 s
-  (`ThorimGauntletFlaggingMob`, `ThorimTanks.cpp`; note `thorim.gauntletunreach`, was `thorim.giantunreach`); its point
-  stays in the ramp box or the corridor and, with the latch armed, no nearer the centre than his dodge allows
-  (`ThorimRunicSmashSpotClear`).
+- Any bot's unreachable step answers a gauntlet mob attacking him past the portcullis below the floor line whose flag
+  names him, held 1 s per bot (`ThorimGauntletFlaggingMob`, `ThorimTanks.cpp`; note `thorim.gauntletunreach` per bot,
+  was `thorim.giantunreach`); its point stays in the ramp box or the corridor and, with the latch armed, no nearer the
+  centre than his dodge allows (`ThorimRunicSmashSpotClear`). The review keyed it on the bot the flag names instead
+  of the leader: under a player's lead the bot tank still holds the packs.
 - Reader `--ramp` (new) and the `--corridor` standoff count, with tests; boss doc (Runic Colossus, Pets, Known gaps'
-  walk to the Giant, What a trace answers). 10 and 25, both modes, one code path with or without a player (a human
-  leader is never moved). No new fixed point to navprobe: the step's point is computed and cut at walls as before.
+  walk to the Giant, What a trace answers). 10 and 25, both modes, one code path with or without a player (a player
+  is never moved). No new fixed point to navprobe: the step's point is computed and cut at walls as before.
 
 **Next window should show:** `--corridor` melee standing off the Acolyte under ~10 bot-s a pack, packs over 25 s at most
 2 of 60, short re-dodges under ~40 a pull, `--runicsmash` hits at most ~3 a pull; `--evade` no corridor mob on the tank
