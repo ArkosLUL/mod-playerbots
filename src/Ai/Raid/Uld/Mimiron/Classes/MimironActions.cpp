@@ -28,6 +28,7 @@
 #include "MimironApproach.h"
 #include "MimironCore.h"
 #include "MimironDodges.h"
+#include "MimironHandover.h"
 #include "MimironHazards.h"
 #include "MimironSpread.h"
 #include "MimironState.h"
@@ -980,6 +981,18 @@ bool MimironArcSpreadAction::Execute(Event /*event*/)
     }
 
     return false;
+}
+
+bool MimironOpeningPocketAction::isUseful() { return IsMimironOpeningPocketDue(botAI, bot); }
+
+bool MimironOpeningPocketAction::Execute(Event /*event*/)
+{
+    Position slot;
+    if (!GetMimironOpeningPocketSlot(botAI, bot, slot))
+        return false;
+
+    return MoveTo(bot->GetMapId(), slot.GetPositionX(), slot.GetPositionY(), slot.GetPositionZ(), false, false,
+                  false, true, MovementPriority::MOVEMENT_NORMAL);
 }
 
 bool MimironAerialCommandUnitAction::Execute(Event /*event*/)

@@ -126,6 +126,17 @@ public:
     bool isUseful() override;
 };
 
+class MimironOpeningPocketAction : public MovementAction
+{
+public:
+    static constexpr char const* Name = "mimiron opening pocket action";
+
+    MimironOpeningPocketAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
 class MimironAerialCommandUnitAction : public Action
 {
 public:

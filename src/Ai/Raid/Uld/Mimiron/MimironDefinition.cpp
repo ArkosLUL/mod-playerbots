@@ -233,6 +233,14 @@ bool MimironOwnsTargets(PlayerbotAI* botAI)
 
 bool NearMimironRoom(PlayerbotAI* botAI) { return IsNearMimironRoom(botAI->GetBot()); }
 
+bool InMimironRoom(PlayerbotAI* botAI) { return IsInMimironRoom(botAI->GetBot()); }
+
+bool MimironOpeningFollowHold(PlayerbotAI* botAI)
+{
+    Position slot;
+    return GetMimironOpeningPocketSlot(botAI, botAI->GetBot(), slot);
+}
+
 bool MimironDisperseSet(PlayerbotAI* botAI)
 {
     return botAI->GetAiObjectContext()->GetValue<float>("disperse distance")->Get() >= 0.0f;
@@ -253,6 +261,12 @@ void DefineMimiron(EncounterBuilder& e)
                            [](PlayerbotAI* botAI) -> Action*
                            { return new BossFireResistanceAction(botAI, "mimiron"); },
                            ACTION_RAID);
+                   });
+    e.BetweenPulls(&InMimironRoom,
+                   [](EncounterBuilder& s)
+                   {
+                       s.Node<MimironOpeningPocketTrigger, MimironOpeningPocketAction>(ACTION_RAID);
+                       s.Block("mimiron opening follow hold", Role::Any, MimironOpeningFollowHold, 0, {"follow"});
                    });
     e.Node<MimironFrostResistanceTrigger, MimironFrostResistanceAction>(ACTION_RAID);
     e.Node<MimironPhase1PositioningTrigger, MimironPhase1PositioningAction>(ACTION_RAID);
