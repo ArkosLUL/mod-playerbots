@@ -231,7 +231,7 @@ extern const Position ULDUAR_HODIR_CENTRE;
 
 Unit* GetHodir(PlayerbotAI* botAI);
 
-// open only where nothing acts, casts or moves before it closes: every GetHodir in it gets the first read
+// GetHodir inside returns the first read, so never call it after the bot acts, casts or moves in the scope
 class HodirReadScope
 {
 public:

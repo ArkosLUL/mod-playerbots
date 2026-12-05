@@ -940,7 +940,7 @@ each trigger check, the tick, the rule predicates that ask more than once, the
 storm-gather cast-slack refresh, and the action bodies that ask before they
 move.
 
-Open one only where nothing acts, casts or moves before it closes.
+Inside one, no `GetHodir` may follow an act, cast or move.
 `HodirTankDefensiveAction` asks again after its cast, so it has none, and a
 rule predicate covers only itself: an action can run between two multiplier
 calls.
