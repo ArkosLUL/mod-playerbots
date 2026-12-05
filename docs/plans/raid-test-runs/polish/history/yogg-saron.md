@@ -5021,3 +5021,55 @@ tests), boss doc reader paragraph. No bot change.
 | Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
 
 **Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41.
+
+## Round 67 (2026-12-05, builds the user's Q22 answer; no pulls since window 110, r66 changed only the reader)
+
+**Data.** No new pulls; `w110-yogg-saron.md`. Windows 109-110's 120 traces through a scratch replay of each
+release-matched return taunt and each beacon wave's first release against the tanks' class taunt casts (Taunt, Hand of
+Reckoning, Dark Command, Growl and Righteous Defense all cool 8 s in the DBC).
+
+**Stop rules.** Not polished (window 110: clean 13/6/13 of 20). Not stuck: a user answer. **Verdicts:** none due;
+r64 and r65 stand as judged in r66.
+
+**Q22 (b) built.**
+
+- `ReturnMark` (`YoggSaronActions.cpp`), from `ControlPhaseThree`'s loose loop for a tier 0 mark off a tank, asks
+  `YoggSaronReturnWait::WayOf` (new pure header, native test `yogg_return_wait_test.cpp`): `Any` while another tank in
+  the room, not staged or dragging, has its class taunt ready (`YoggSaronOtherTankTauntReady`;
+  `YoggSaronClassTauntReady` split out of `YoggSaronTankTauntReady`) or once the wait is over; `Defense` for a paladin
+  whose Hand of Reckoning is ready; else `Hold`. A paladin tries Righteous Defense on the dragger first either way,
+  keeping Hand of Reckoning. `Hold` (and a failed `Defense`) stamps `BeaconReturn::heldMs` once
+  (`HoldYoggSaronBeaconReturn`, `yogg.returnhold` `wait` on the dragger).
+- The wait is 8 s from that stamp, then any taunt returns it; the return stays tier 0 (`Open`) 8 s from the release
+  or 16 s from the stamp, so it is still first after the wait. A spent taunt is back within the cap unless its tank
+  died, is controlled, or spent it again on a spawn meanwhile.
+- The waiting dragger keeps Q16 (a)'s save: `YoggSaronPullsMark` counts a bot with a held return whose mark is still
+  on it, so `YoggSaronDraggerSaveOpen` passes class saves and the drag node. `YoggSaronBeaconReturning` (bear form,
+  Hand of Sacrifice and roar holds, the return walk) covers the wait too.
+- Unchanged: tiers 1 and 2, the swap deferral and shed passes (they skip tier 0), the lighter-pile hand-off, human
+  draggers (no return entry, tier 1 as before). `ULDUAR_YOGG_SARON_BEACON_RETURN_MS` became `RETURN_MS` in the header.
+- Reader: `return_wait` / `return_end`; `return_taunt_times`, `drag_spans` (swap sheds) and `drag_stage` (`--saves`
+  `dragger after its heal`) run a held return to 16 s past its wait; new `--phase3` `held returns` (`held_returns`):
+  waits, median and max to the first tank taunt off the dragger, those at the 8 s cap, never taken, draggers dead
+  first. Tests; boss doc paragraph, probe table and reader text.
+
+**What the replay expects (r65 code, up to the first tank death).** The other tank's class taunt was cooling at 210 of
+274 return taunts in A, 273 of 327 in B, 203 of 272 in C (paladin returns by Righteous Defense with Hand of Reckoning
+ready A 11, C 11; with Righteous Defense first, 28 and 26 more pass). At a wave's first release both tanks had theirs
+ready in 32, 35, 34 of 139, 138, 126 waves, one in 81, 66, 68, none in 26, 37, 24; the cooling tank's last taunt was
+mostly off a raider (59, 67, 48) or a tank (38, 36, 30). So most returns wait, not only a second one: a median ~5 s
+until the other's taunt is back, longer when a tank spends its free one on a spawn, capped at 8 s. B (warrior and
+bear, no paladin) waits most.
+
+**Next window** (on r67's build).
+
+| | A | B | C |
+|---|---|---|---|
+| `spawns at returns` killers among those spawns (109-110: 20%, 9%, 23%) | under 8% | under 6% | under 8% |
+| Draggers killed within 12 s of release (109-110: 7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
+| Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
+| `held returns`, share of return taunts (replay 77%, 83%, 75%), median wait | read | read | read |
+| `held returns` draggers dead before their return | under 2% of waits | under 2% | under 2% |
+
+**Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41 (109: 41,
+110: 49).
