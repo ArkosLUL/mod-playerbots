@@ -24,7 +24,7 @@ MK II 69-94 s; Z2+H1 48 s (Q1's hold band, walk-in 12.75 s before P2); P2 VX-001
 each); H3 32 s (fire bots culled, then the pocket); P4 the three parts at 50%, 88-170 s at 25. A clean
 25n pull reaches P4 by 6:20-7:15; every body lost before P4 costs the clock. In P4 the ACU hovers 15
 yd above the chassis, out of melee reach, so its pace is the ranged's (`--p4pace`), unless a P4 Magnetic
-Core dropped it onto the chassis for the rest of P4 (r42). At 25n P4 is a mana race: once two of four
+Core grounded it for the rest of P4 (r42). At 25n P4 is a mana race: once two of four
 healers are out Hand Pulse kills (`--pulse`); priests hold Hymn of Hope and the second Shadowfiend for
 P4 (Q15, `--mana`). **P4's bombs split the raid** unless the escapes lean toward the MK II's tank (r33),
 skirting his 18 yd Shock Blast reach (r34). **P4 ends only if all three start Self Repair inside the
@@ -91,7 +91,7 @@ hits 15-21k on 22-28k pools. P4 is the DPS check, the ACU 1.3-7.5 points behind 
   `--opening`). Held (Flames in 40 s 85k → 7k, over P1 434k → 250k).
 - r41: P4 floor at 2% (`ULDUAR_MIMIRON_PHASE4_HOLD_PCT`, was 10%), then ranged on the ACU, melee the
   pair. Held (last part 8.2 → 4.05 s after the first, over 10 s 7 → 2 of 28).
-- r42: in P4 a grounded ACU yields to `GetMimironPhase4Focus` (`--p4pace` behind-aim); pending.
+- r42: a grounded P4 ACU yields to the P4 focus (`--p4pace` behind-aim); pending.
 
 **Tried and rejected.**
 
@@ -139,7 +139,7 @@ hits 15-21k on 22-28k pools. P4 is the DPS check, the ACU 1.3-7.5 points behind 
   spots at the first fire.
 - Q21 (2026-12-05, no): in H3 the fire bots die first (Q4); the pocket follows the cull, not ahead of it.
 
-**Open questions.** Q22: spend a saved Magnetic Core at P4's start on purpose (round 42).
+**Open questions.** Q22: spend a saved Magnetic Core at P4's start on purpose (r42).
 
 **Stuck watch.** The P2 storm is stuck at both sizes (r26-r36): no P2 code without a user waiver. P4
 Hand Pulse (r15, r21, r33): one more pick with it still first calls stuck; r41 and r42 took the Self

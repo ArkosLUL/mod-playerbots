@@ -3447,7 +3447,8 @@ SECTIONS = (
     ("acutank", "phase 4: whom the ACU targeted and hit with Plasma Ball, and what the off-tank aimed at",
      show_acutank),
     ("p4pace", "phase 4 pace: the parts' health every 30 s and their loss rate, the ACU's height over the chassis,"
-     " and per role the time aimed at the ACU or the pair and what it dealt meanwhile", show_p4pace),
+     " per role the time aimed at the ACU or the pair and what it dealt meanwhile, and at an ACU behind both,"
+     " each Magnetic Core and when the ACU landed", show_p4pace),
     ("pulse", "phase 4 Hand Pulse: healers hit per pulse, healers in reach of melee after a Shock Blast"
      " escape and how far, Hand Pulse damage against healing, Hand Pulse deaths after one, and when two"
      " healers were out", show_pulse),
