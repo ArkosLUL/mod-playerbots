@@ -13,6 +13,7 @@
 #include "PlayerbotAI.h"
 #include "SartharionDrakes.h"
 #include "SartharionState.h"
+#include "SartharionWindows.h"
 #include "SharedDefines.h"
 #include "Strategy.h"
 
@@ -49,6 +50,12 @@ Unit* DemoralizeTargetFor(PlayerbotAI* botAI)
         return nullptr;
 
     return botAI->CanCastSpell("demoralizing shout", boss) ? boss : nullptr;
+}
+
+bool MainTankKeepsTarget(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    return LoneOffTankRaid(bot) && OnThePlatform(bot) && SartharionDamageImmune(bot);
 }
 
 bool RaidHasSecondOffTank(Player* bot)

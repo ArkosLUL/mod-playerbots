@@ -50,7 +50,7 @@ TankCooldownWindow ComputeMainTankCooldownWindow(Player* bot)
     if (bot->GetHealthPct() < MAIN_TANK_COOLDOWN_PANIC_PCT)
         return TankCooldownWindow::Low;
 
-    if (LoneOffTankRaid(bot) && SartharionDamageImmune(bot) && UnderTwilightTorment(bot))
+    if (UnderGiftAndTorment(bot))
         return TankCooldownWindow::GiftAndTorment;
 
     if (ClassifyTsunamiWave(bot) == TsunamiWave::None)
@@ -109,6 +109,11 @@ bool UnderTwilightTorment(Player* bot)
 {
     return bot &&
            (bot->HasAura(SpellId::TwilightTormentSartharion) || bot->HasAura(SpellId::TwilightTormentVesperon));
+}
+
+bool UnderGiftAndTorment(Player* bot)
+{
+    return LoneOffTankRaid(bot) && SartharionDamageImmune(bot) && UnderTwilightTorment(bot);
 }
 
 bool SartharionBurstWindowOpen(Player* bot)

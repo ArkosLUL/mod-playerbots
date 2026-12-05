@@ -30,6 +30,8 @@
     sartharion.py <file> --acolytes    Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment
                                        and both until he or the main tank died, the squad shifted for a later one alone,
                                        what the drakes lose meanwhile and what the damage dealer kept out was on
+    sartharion.py <file> --trips       each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead
+                                       in the realm, what hit the squad there, Torment on the healers
     sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
                                        and the squad's wait for Tenebron before the first portal
     sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
@@ -110,6 +112,10 @@ What the generic views miss here, and what this reads instead:
 - **Shadron's later acolytes are every Gift after his first, up to his death**: `sartharion.shadrontrip` is when the
   raid stopped entering for them (a raid with one off-tank). The squad is inside for one alone while a squad bot is
   shifted with no acolyte of Vesperon's up; the health lost is every drake's, with no damage dealer shifted.
+- **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
+  snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
+  the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
+  shut. What hit the squad is a second of one member's time in there.
 - **A touchdown is the drake's first snapshot with a raider in its target**, and it is held from the first one with the
   off-tank there. A whelp's victim is its snapshot target, a pet or ghoul counting as `pet`.
 - **A wave splits the main tank from every healer**, so a tank death is read against the `haz` wave
@@ -160,6 +166,9 @@ SNAP_GAP_MS = 1000
 LATE_ENTRY_MS = 3000
 ENTRY_LEAD_MS = 2500
 SPELL_TORMENT = 58835
+SPELL_TORMENT_PROC = 57988
+TRIP_KILLED_PCT = 8.0
+EXIT_SHUT_MS = 8000
 ACOLYTE_OF_SHADRON = 31218
 ACOLYTE_OF_VESPERON = 31219
 FRESH_PCT = 90.0
@@ -747,6 +756,66 @@ def shadron_acolytes(trace: Trace) -> dict | None:
             "both": overlap(clipped, held), "until": until, "dead": shadron["dead"],
             "at": [(start, health(start)) for start, _ in vesperon if start < fallen],
             "lost": lost, "spent": spent, "on": on}
+
+
+def vesperon_trips(trace: Trace) -> list[dict]:
+    visits = realm_visits(trace)
+    deaths = combat_deaths(trace)
+    tank = main_tank(trace)
+    until = min([death["t"] for death in deaths if death["g"] == tank], default=os_common.pull_end(trace))
+    buried: dict[int, int] = {}
+    for death in deaths:
+        buried.setdefault(death["g"], death["t"])
+    squad = os_common.members_of(trace, SQUAD_KEY)
+    left = [when for when, side in wave_starts(trace) if side == "left"]
+    trips = []
+    for start, last, guid in acolyte_spans(trace):
+        if trace.entries.get(guid) != ACOLYTE_OF_VESPERON or start >= until:
+            continue
+        seen = [(snap["t"], row[5]) for snap in trace.of("snap") for row in snap.get("u", [])
+                if row and row[0] == guid and len(row) > 5]
+        end = min(last, until)
+        entered = {member: [visit["in"] for visit in visits.get(member, []) if start - ENTRY_LEAD_MS <= visit["in"] <= end]
+                   for member in squad}
+        dead = [(death["t"], death["g"], next((pct for when, pct in reversed(seen) if when <= death["t"]), 100.0),
+                 any(wave <= death["t"] <= wave + EXIT_SHUT_MS for wave in left))
+                for death in deaths if start <= death["t"] <= end and shifted_at(visits, death["g"], death["t"] - 1)]
+        alive = [member for member in squad if buried.get(member, end + 1) > start]
+        trips.append({"t": start, "end": last, "hp": next((pct for when, pct in reversed(seen) if when <= end), 100.0),
+                      "dealers": sum(1 for member in alive if trace.role(member) != "heal"),
+                      "healers": sum(1 for member in alive if trace.role(member) == "heal"),
+                      "entries": sorted(times[0] - start for times in entered.values() if times),
+                      "visits": sum(len(times) for times in entered.values()), "dead": dead,
+                      "tank": until if until <= last else None})
+    return trips
+
+
+def realm_hits(trace: Trace) -> dict:
+    visits = realm_visits(trace)
+    roles = {guid: trace.role(guid) for guid in roster_guids(trace)}
+    spans = [(start, end) for start, end, guid in acolyte_spans(trace) if trace.entries.get(guid) == ACOLYTE_OF_VESPERON]
+    spent: collections.Counter = collections.Counter()
+    for member, held in visits.items():
+        spent[roles.get(member, "?")] += overlap([(visit["in"], visit["out"]) for visit in held], spans)
+    hits: collections.Counter = collections.Counter()
+    healers: collections.Counter = collections.Counter()
+    for rec in trace.of("dmg"):
+        role = roles.get(rec.get("d"))
+        if role is None or rec["t"] < 0:
+            continue
+        amount = rec.get("a", 0) + rec.get("ab", 0)
+        inside = shifted_at(visits, rec["d"], rec["t"])
+        if rec.get("sp") == SPELL_TORMENT_PROC and role == "heal":
+            healers["inside" if inside else "outside"] += 1
+            healers["dealt"] += amount
+        if not inside or not any(start <= rec["t"] <= end for start, end in spans):
+            continue
+        entry = trace.entries.get(rec.get("s"))
+        kind = {SPELL_TWILIGHT_SHIFT_DOT: "Twilight Shift", SPELL_TORMENT_PROC: "Torment"}.get(
+            rec.get("sp"), {ACOLYTE_OF_SHADRON: "Acolyte of Shadron", ACOLYTE_OF_VESPERON: "Acolyte of Vesperon"}.get(
+                entry, "other"))
+        hits[role, kind] += amount
+    return {"spent": spent, "hits": hits, "healers": healers}
 
 
 def landings(trace: Trace) -> list[dict]:
@@ -1691,6 +1760,33 @@ def show_acolytes(trace: Trace) -> None:
           f"{read['lost'] / max(read['spent'], 1):.1f}k a second" + (f", the one kept out on {share}" if share else ""))
 
 
+def show_trips(trace: Trace) -> None:
+    if not live(trace):
+        return
+    trips = vesperon_trips(trace)
+    killed = sum(1 for trip in trips if trip["hp"] < TRIP_KILLED_PCT)
+    lost = sum(len(trip["dead"]) for trip in trips)
+    print(f"Vesperon's acolytes: {len(trips)}" + (f", {killed} killed, {lost} dead in the realm" if trips else ""))
+    for trip in trips:
+        waits = ", ".join(f"+{max(wait, 0) / 1000:.0f}" for wait in trip["entries"])
+        dead = ", ".join(f"{trace.name(guid)} ({trace.role(guid)}) {clock(when)[:-4]} at {pct:.0f}%"
+                         + (", left wave" if shut else "") for when, guid, pct, shut in trip["dead"])
+        print(f"  {clock(trip['t'])[:-4]} {(trip['end'] - trip['t']) / 1000:.0f} s, {trip['hp']:.0f}% left; alive "
+              f"{trip['dealers']} damage dealers, {trip['healers']} healer(s); entered {waits or 'nobody'} s, "
+              f"{trip['visits']} visits" + (f"; dead: {dead}" if dead else "")
+              + (f"; main tank dead {clock(trip['tank'])[:-4]}" if trip["tank"] is not None else ""))
+    read = realm_hits(trace)
+    for role, spent in sorted(read["spent"].items()):
+        kinds = sorted(((kind, amount) for (hit, kind), amount in read["hits"].items() if hit == role),
+                       key=lambda item: -item[1])
+        if spent:
+            print(f"  {role} in there {spent / 1000:.0f} s: " + ", ".join(f"{kind} {amount / spent:.1f}k a second"
+                                                                         for kind, amount in kinds))
+    healers = read["healers"]
+    print(f"  Torment on a healer's own damage: {healers['inside']} inside, {healers['outside']} outside, "
+          f"{healers['dealt'] // 1000}k")
+
+
 def show_landings(trace: Trace) -> None:
     if not live(trace):
         return
@@ -1903,6 +1999,8 @@ SECTIONS = (
      "each button covered", show_mtbreath),
     ("acolytes", "Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment and both, the squad "
      "shifted for a later one alone, what the drakes lose meanwhile", show_acolytes),
+    ("trips", "each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead in the realm, what hit the "
+     "squad there, Torment on the healers", show_trips),
     ("landings", "each drake's touchdown, who it was on and when the off-tank held it, the squad's wait for Tenebron",
      show_landings),
     ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),

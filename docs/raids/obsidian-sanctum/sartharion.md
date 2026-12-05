@@ -218,11 +218,13 @@ Vesperon `(3145.68, 520.71, 89.70)`, Shadron `(3363.06, 525.28, 98.36)` — whic
 and the off-tank running at a perch, out of combat and into `MoveRandomAction`. Hence `InsideRoom` on
 every target search.
 
-**Inbound is read off the flight speed rate, not off distance.** The script sets `MOVE_FLIGHT` rate
-3.0 in the same handler that issues `MovePoint(POINT_LANDING)` and leaves the pre-call patrol at 1.0
-(`Reset()`), so `GetSpeedRate(MOVE_FLIGHT) > 2.0f` splits "coming down" from "circling" exactly. ETA
-is then distance / 21 yd/s. Distance alone reports a 3 s ETA minutes early, every time a patrol
-waypoint passes near a landing spot.
+**Inbound is read off the drake's spline, not off distance or speed.** Called, a drake stops its patrol,
+glides 4 s later at 15 yd/s to 1 yd over its landing (`POINT_LANDING_APPROACH`) and drops onto it, so
+it lands about 10 s after the call. An airborne drake whose spline ends within 2.5 yd of its landing is
+coming down, and the spline's time left is its ETA; no patrol point is within 39 yd of its landing.
+Distance alone reports a 3 s ETA minutes early, every time a patrol waypoint passes near a landing spot,
+and the glide sets no `MOVE_FLIGHT` rate: the old test on it never passed once the core's new flight
+came in.
 
 ## The encounter clock starts with his boss state
 
@@ -722,8 +724,8 @@ it ([README.md](README.md#code-layout)).
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
   163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
-- **Melee meet a landing only while no drake is down.** The landing node opens 6 s ahead, not its 3 s
-  (the flight is slower than the 21 yd/s it assumes), and walked them off the drake they were killing.
+- **Melee meet a landing only while no drake is down**: the landing node walked them off the drake they
+  were killing.
 - **The burst window opens on Tenebron**, on the off-tank and at 95% or less: opened at Shadron's
   landing, 17 s before his acolyte, a third of Heroism ran in the realm. Gift of Twilight holds it only
   while no drake is down, since nobody hits Sartharion before. **Army of the Dead waits for the whelps**
@@ -755,6 +757,13 @@ it ([README.md](README.md#code-layout)).
   class nodes never pressed Anti-Magic Shell.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
+  **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a human called alike): the
+  shared order offers Last Stand first, which cuts nothing, and it blocks the next while it runs; under it B's
+  warrior died to the second or third breath (32-41k through) in 15 of 31 pulls, Shield Wall unused.
+- **The main tank keeps Sartharion targeted under Gift** (`MainTankKeepsTarget` blocks `drop target`): the
+  invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
+- **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
+  about 2.5k, most of it a disc priest's wand.
 - **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.7 s of a Flame
   Breath's cast** (`FlameBreathLanding`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
   of the time under Gift, 11% under Torment, 56% under both, a buttoned one 1%; a warrior's Last Stand went
@@ -957,7 +966,10 @@ the realm, Flame Breaths on the main tank under both auras), `--portal` (realm v
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
 under a button, under Fire Resistance Aura, killing; how many each button covered), `--acolytes` (Shadron's first
 acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
-shifted for a later one alone, what the drakes lose meanwhile), `--landings` (each
+shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
+tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
+the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the
+healers' own damage), `--landings` (each
 drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
 Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an

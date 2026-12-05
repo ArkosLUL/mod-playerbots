@@ -57,6 +57,13 @@ private:
     RaidSplashCache _splash;
 };
 
+class SartharionHealerTormentMultiplier : public Multiplier
+{
+public:
+    SartharionHealerTormentMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "sartharion healer torment hold") {}
+    float GetValue(Action* action) override;
+};
+
 class SartharionWhelpSplashMultiplier : public Multiplier
 {
 public:
