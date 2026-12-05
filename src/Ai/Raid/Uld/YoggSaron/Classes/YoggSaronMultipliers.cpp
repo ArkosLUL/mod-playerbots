@@ -90,15 +90,18 @@ struct AreaReach
     float radius = 0.0f;
     bool onCaster = false;
     bool lasting = false;
+    bool periodic = false;
 };
 
-void AddAreaOf(SpellInfo const* spellInfo, AreaReach& reach)
+bool AddAreaOf(SpellInfo const* spellInfo, AreaReach& reach)
 {
+    bool area = false;
     for (SpellEffectInfo const& effect : spellInfo->GetEffects())
     {
         if (!effect.HasRadius())
             continue;
 
+        area = true;
         reach.radius = std::max(reach.radius, effect.CalcRadius());
         reach.lasting = reach.lasting || effect.IsEffect(SPELL_EFFECT_PERSISTENT_AREA_AURA);
         switch (effect.TargetA.GetTarget())
@@ -113,6 +116,8 @@ void AddAreaOf(SpellInfo const* spellInfo, AreaReach& reach)
                 break;
         }
     }
+
+    return area;
 }
 
 AreaReach AreaReachOf(SpellInfo const* spellInfo)
@@ -128,11 +133,11 @@ AreaReach AreaReachOf(SpellInfo const* spellInfo)
                 continue;
 
             SpellInfo const* triggered = sSpellMgr->GetSpellInfo(effect.TriggerSpell);
-            if (!triggered || triggered->IsPositive())
+            if (!triggered || triggered->IsPositive() || !AddAreaOf(triggered, reach))
                 continue;
 
-            AddAreaOf(triggered, reach);
             reach.lasting = true;
+            reach.periodic = true;
         }
     }
 
@@ -142,9 +147,8 @@ AreaReach AreaReachOf(SpellInfo const* spellInfo)
     return reach;
 }
 
-std::string YoggSaronGuardianInAreaReach(Player* bot, SpellInfo const* spellInfo, Unit* target)
+std::string YoggSaronGuardianInAreaReach(Player* bot, AreaReach const& reach, Unit* target)
 {
-    AreaReach const reach = AreaReachOf(spellInfo);
     Unit* centre = reach.onCaster ? bot : target;
     if (!centre)
         return {};
@@ -420,8 +424,8 @@ float YoggSaronPhase3AreaMultiplier::GetValue(Action* action)
     SpellInfo const* spellInfo =
         facts.cast ? sSpellMgr->GetSpellInfo(facts.spellId.Get(botAI, facts.cast)) : nullptr;
     bool const named = areaActions.count(action->getName());
-    if (!named && !HitsNeighbours(botAI, action, _splash) &&
-        (facts.heal || !spellInfo || !PeriodicTriggerHitsEnemies(spellInfo)))
+    AreaReach const reach = AreaReachOf(spellInfo);
+    if (!named && !HitsNeighbours(botAI, action, _splash) && (facts.heal || !reach.periodic))
         return 1.0f;
 
     if (!YoggSaronInPhase3(botAI))
@@ -431,7 +435,7 @@ float YoggSaronPhase3AreaMultiplier::GetValue(Action* action)
     if (!target || target == bot)
         target = AI_VALUE(Unit*, "current target");
 
-    std::string const held = YoggSaronGuardianInAreaReach(bot, spellInfo, target);
+    std::string const held = YoggSaronGuardianInAreaReach(bot, reach, target);
     if (!held.empty())
     {
         if (RaidObs::Active())

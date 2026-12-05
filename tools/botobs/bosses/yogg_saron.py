@@ -581,7 +581,6 @@ TAUNT_FADE_MS = 3000
 TAUNT_FADE_LOOK_MS = 300
 TAUNT_SHORT_YD = 10.0
 TAUNT_FADE_HIT_MS = 2000
-# A Guardian roots for 4 s after spawning; a first victim inside this came from a hit that woke it early.
 STASIS_RELEASE_MS = 3600
 STASIS_CAUSE_MS = 1500
 DEATH_AFTER_HIT_MS = 1500
@@ -5511,8 +5510,6 @@ def drag_spans(drag_notes: list[dict], taunts: list[tuple[int, int, int]], cap_m
 
 
 def stasis_release(rows: list[list], tanks: set, owners: dict[int, int]) -> tuple[int, int] | None:
-    """(time, victim) when a Guardian seen from its spawn took a non-tank, or a pet, as its first victim inside
-    STASIS_RELEASE_MS: something that victim cast woke it out of its 4 s spawn stasis."""
     if len(rows) < 3 or rows[0][8]:
         return None
     first = next((row for row in rows if row[8]), None)

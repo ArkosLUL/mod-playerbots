@@ -184,7 +184,8 @@ the cast, so a cast-time test misses the next spawn; its stars hit Guardians 171
   effect radius, the trigger's included, else 8 yd, plus the Guardian's 4; round the caster for caster and cone
   targets, else the target). A lasting area also holds while that reach touches the spawn ring
   (`…_GUARDIAN_SPAWN_MIN_RANGE` 38): Starfall is off at the ranged spot, Bladestorm at the melee spot is not.
-  `yogg.p3reach` `<action> fresh <guid>` / `<action> spawn`. Pets are not covered.
+  `yogg.p3reach` `<action> fresh <guid>` / `<action> spawn`. Pets are not covered. Review: a periodic trigger
+  counts only if its spell has a radius, so Arcane Missiles' single-target one is not held.
 - Reader `--phase3` `stasis releases`; test `stasis_release`. Boss doc: the hold, Starfall's targeting corrected.
 
 pb-check green.

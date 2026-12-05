@@ -2118,8 +2118,8 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   Sweeping Strikes, Multi-Shot and Howling Blast hit the main target in full and skip the count. Starfall has
   no main target: each second it hits 2 random enemies within 30 yd of the caster (`spell_dru_starfall_dummy`).
 - **No non-tank area reaches a Guardian the threat gate refuses** (same multiplier, before the count; every
-  `HitsNeighbours` action, the list above, and a periodic trigger hitting enemies, Starfall's). A hit wakes a
-  fresh one from its 4 s spawn stasis onto the hitter ([below](#the-tanks-in-phase-3)), and its swing
+  `HitsNeighbours` action, the list above, and a periodic trigger hitting an area of enemies, Starfall's, not
+  Arcane Missiles'). A hit wakes a fresh one from its 4 s spawn stasis onto the hitter ([below](#the-tanks-in-phase-3)), and its swing
   one-shots a non-tank: windows 107-108 had 34 and 29 such, killing 22 and 14 (Starfall 11, a Felguard's
   Cleave 8, Thunderstorm 7, Seed of Corruption 3, other pets and melee procs the rest). Pets are not held.
   Reach: the largest effect radius, the periodic trigger's included, else 8 yd, plus the Guardian's 4; round
