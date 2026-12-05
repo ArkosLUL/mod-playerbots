@@ -1329,3 +1329,60 @@ no killing both-aura breath on C's main tank with the spirit ready and the pries
 B unchanged by r21; their both-aura deaths wait on Q18 and Q19, os21's kind on Q20.
 
 Shared code: none touched.
+
+## Round 22 (window 115, build 2424ffe5f, 10n, judges r20 and r21; builds Q19 (a), Q20 (a))
+
+Read: State, r21, windows 115 (r21), 112 (r20) and 108 job 5 (r18/r19); per pull of all 90 `--summary`, `--windows`,
+`--mtbreath`, `--bothbreaths`, `--exits`, `--deaths`, plus scratch reads of each wipe's first deaths, the 2:40 breath
+against Torment's arrival, every main tank button, Guardian Spirit casts against the deaths, the short squad's entries,
+the off-tank's last 12 s, the first Vesperon trip's realm deaths with the 2:25 and 2:50 wave sides, Hymn of Hope.
+
+**Stop rules.** Not polished: A 5, B 5, C 4 of 10. Stuck waived (Q17); this round builds the user's answers.
+
+**Deaths (16 wipes):** by start in State's ranking: early 6, the main tank to a breath 5 (B os17, os26 3:00-3:01, os23 2:40;
+A os10, C os3 3:00), the off-tank B os5, the realm C os21, B os29, platform A os7, C os15. By mechanic Flame Breath 56 in 15
+pulls (first 3:10 median), Sartharion's melee 32 in 13, Vesperon's 29 in 13, Lava Blaze 22 in 13, Shadron's 19 in 8.
+
+**What raised the wipe rate (10n kills 23 / 18 / 14 of 30, w108 / w112 / w115).** Early deaths are steady (5 of 9, 4 of 6,
+6 of 9 such pulls wiped). Wipes with nobody dead before 2:30 went 2 of 21, 8 of 24, 10 of 21, from classes that each grew
+on its own: B's 3:00-3:01 breath 0 / 3 / 2 (plus w115 os23 at 2:40 and os29 at 3:10), Divine Protection spent under 25%
+before Torment w112 os28, os9, w115 os10, os3, the off-tank dying first with two drakes 1 / 3 / 6, first-trip realm deaths
+0 / 2 / 7 pulls (6 of w115's under a left 2:50 wave). The breath against Torment's arrival moved too (State, At 10); it
+decides whether the 2:40 breath meets a button. Vesperon's first acolyte took 23.5 / 26.0 / 25.4 s (medians), Shadron at
+2:43 21 / 20 / 27%. Hymn of Hope in the realm 4 / 8 / 8 pulls, one linked to a wipe (w115 os30): watched only.
+
+**Each r20 / r21 part on the pulls where it fired:** none cost a pull, none taken out.
+
+- r20 (a) `.finishshadron` latched in w115 B os8 (3:36) and A os28 (3:44), both kills; never in w112.
+- r20 (b) the short squad entering while Shadron lives: 4 kills in 11 firings over w112 / w115, r18's skip 1 in 5 (w108).
+- r20 (c) the Guardian Spirit cast saved the 3:09-3:11 breath (0k through) in w112 os9, w115 os18 (a kill), os21, os30;
+  the keep cost w112 os21 only, which Q20 narrows. w115 C's only main tank breath death (os3) was `reach`, after
+  Divine Protection went under 25% at 2:36.
+- r20 (d) the 1.3 s lead: every w115 A / C press covered two both-aura breaths; no press missed its window.
+- r21 never fired: no `interrupt` note in w115, no priest cast across a killing breath.
+
+**Q19 built (A, C).** w115 A os10: Divine Protection at 1:39.5 under 25% on a Gift breath, the both window at 2:40.7 found
+Forbearance, Ardent Defender saved 2:50, 3:00 35k through killed him. C os3: pressed at 2:36.1 under 25%, it covered the
+Gift-only 2:40 and was gone for 3:00 (34k). Fix: `WindowHeld`'s `Low` case at 10 is `DivineProtectionKeptForTorment`
+(`SartharionWindows.cpp:148`): a paladin main tank, Vesperon alive, Torment not yet on him nor his first trip over,
+Ardent Defender unspent and Divine Protection his ready button. Ardent Defender fires only on a killing blow, so a tank
+healed back up spends nothing. `SartharionMainTankForbearanceMultiplier` (`SartharionMultipliers.cpp:117`) now also bars
+every paladin's Lay on Hands on the main tank meanwhile: its Forbearance would lock the kept button. `ArdentDefenderReady`
+moved from the healing job to `SartharionWindows` for both.
+
+**Q20 built (C).** `GuardianSpiritKept` (`SartharionHealing.cpp:280`) lets the priest's class node go when
+`GuardianSpiritYieldsToOffTank` (line 142) holds: his `party member to heal` is the off-tank, both alive, and the main
+tank has a button running or ready with Ardent Defender unspent. Its note `sartharion.spiritkeep` says `keep` or
+`offtank` each time the node is weighed (review: its own key, since on `.guardianspirit` it would flip with the call
+every tick of a both-aura breath). Reader: `--mtbreath` prints `Guardian Spirit keep: held the class node N, first; let
+it go to the off-tank N, first; cast on the off-tank <times>`, tested.
+
+**Next window should show (10n):** A / C: `low held` on the paladin main tank before 2:40 when under 25% with Ardent
+Defender unspent, no Divine Protection before Torment's arrival while that save is unspent, and no main tank death at
+2:50-3:00 with it spent before 2:40; no Lay on Hands on him while `low held`. Watch: a death under 25% before 2:40 with `low held` (two hits inside the
+heal, Ardent Defender's save then the next). C: `offtank` notes with the spirit on the off-tank only while the main tank
+holds a button and Ardent Defender, `keep` otherwise; no off-tank death right after a `keep` in that state. B unchanged
+(Q18); 25n unchanged. Next pick after r22's window: the off-tank under two drakes or the first trip's realm deaths under
+a left 2:50 wave.
+
+Shared code: none touched.

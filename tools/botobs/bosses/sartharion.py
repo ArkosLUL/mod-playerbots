@@ -28,7 +28,8 @@
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
                                        Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
                                        button covered, the holy priest's Guardian Spirit calls, and his keep: the
-                                       class node held, let go to the off-tank, cast on him
+                                       class node held, let go to the off-tank, cast on him at what health, and
+                                       whether its save fired
     sartharion.py <file> --bothbreaths each Flame Breath on the main tank under both auras: the wave and how long it
                                        ran, the nearest platform healer, a button, Fire Resistance Aura or Guardian
                                        Spirit, what came through, and the cast a Guardian Spirit priest was in
@@ -128,8 +129,8 @@ What the generic views miss here, and what this reads instead:
   on the main tank under both auras: `due` casts; `up`, `button` (one running or ready on him), `ardent` (his Ardent
   Defender save unspent), `reach` and `unable` hold it; `interrupt` cuts his own cast that would still run when the
   breath lands, so the next tick can cast it. `sartharion.spiritkeep` is his class node on a dying party member while
-  he keeps the spirit: `keep` holds it, `offtank` lets it go to the off-tank while the main tank has a button running
-  or ready and his Ardent Defender save unspent.
+  he keeps the spirit: `keep` holds it, `offtank` lets it go to the off-tank, under 25% himself, while the main tank
+  has a button running or ready and his Ardent Defender save unspent.
 - **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
@@ -256,6 +257,8 @@ LOCKS_LISTED = 5
 SPELL_BEACON = 53563
 BEACON_COPIES = (53652, 53653, 53654)
 SPELL_GUARDIAN_SPIRIT = 47788
+SPELL_GUARDIAN_SPIRIT_SAVE = 48153
+GUARDIAN_SPIRIT_MS = 10000
 SPIRIT_KEEP_CALLS = ("keep", "offtank")
 
 HOT_KINDS = ("Renew", "Rejuvenation", "Lifebloom", "Regrowth", "Riptide", "Earth Shield", "Prayer of Mending")
@@ -766,7 +769,12 @@ def spirit_keep(trace: Trace) -> dict:
               for kind in SPIRIT_KEEP_CALLS}
     casts = sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_GUARDIAN_SPIRIT
                    and not rec.get("tr") and off is not None and rec.get("tgt") == off)
-    return {**starts, "casts": casts}
+    seen = sorted((snap["t"], row[5]) for snap in trace.of("snap") for row in snap.get("u", [])
+                  if off is not None and row[0] == off and len(row) > 5)
+    saves = [rec["t"] for rec in trace.of("heal") if rec.get("sp") == SPELL_GUARDIAN_SPIRIT_SAVE and rec.get("d") == off]
+    return {**starts, "casts": casts,
+            "health": [next((pct for when, pct in reversed(seen) if when <= cast), None) for cast in casts],
+            "saved": [any(cast <= save <= cast + GUARDIAN_SPIRIT_MS for save in saves) for cast in casts]}
 
 
 def cast_across(casts: list[dict], cuts: list[int], when: int) -> int | None:
@@ -1897,9 +1905,13 @@ def show_mtbreath(trace: Trace) -> None:
         def firsts(times: list[int]) -> str:
             return f"{len(times)}" + (f", first {clock(times[0])[:-4]}" if times else "")
 
+        def cast(when: int, health: float | None, saved: bool) -> str:
+            at = f" at {health:.0f}%" if health is not None else ""
+            return f"{clock(when)[:-4]}{at} {'saved him' if saved else 'no save'}"
+
         print(f"  Guardian Spirit keep: held the class node {firsts(keep['keep'])}; let it go to the off-tank "
               f"{firsts(keep['offtank'])}; cast on the off-tank "
-              + (", ".join(clock(when)[:-4] for when in keep["casts"]) or "never"))
+              + (", ".join(cast(*row) for row in zip(keep["casts"], keep["health"], keep["saved"])) or "never"))
 
 
 def show_bothbreaths(trace: Trace) -> None:
