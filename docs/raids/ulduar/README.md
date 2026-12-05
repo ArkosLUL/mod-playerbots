@@ -224,22 +224,21 @@ directly, so they weigh every action of every bot in every Ulduar fight.
 - **Burst window**: an action's burst and lust facts are classified once per
   `Action*` (`RaidActionCache`), so a non-burst action pays one cache hit. A
   burst action in combat refreshes `EvaluateWindow` once per bot per ms,
-  paying the `"possible targets no los"` read, the ungated
-  `"find target" razorscale` read, and the mech fallback: one
+  paying the `"possible targets no los"` read and the mech fallback: one
   `Cell::VisitObjects` feeding the core's `CreatureLastSearcher` for each mech
   still missing (`FindNearestMechs`), the same result as one
-  `FindNearestCreature` per mech.
+  `FindNearestCreature` per mech. `"find target" razorscale` is read only when
+  a threat-list unit is named Razorscale, ASCII case ignored
+  (`ThreatensRazorscaleByName`), the value's exact match: its lowercasing
+  folds nothing else into ASCII.
 - **Threat redirect**: only the main-tank Misdirection and Tricks actions pass
-  its `dynamic_cast`; each then pays up to seven `GetUldUnitByEntry`.
-- **`GetUldUnitByEntry` is a full `"possible targets no los"` sweep per
-  call**: the value has interval 1, so every `Get()` recomputes.
-
-**Would change behaviour, each needing its own go** (fewer value calls):
-- One sweep per function, or per bot per trigger pass
-  (`EncounterTriggerPassId`), for back-to-back `GetUldUnitByEntry` calls: the
-  redirect's seven, `IsMimironEngaged`'s three, the Mimiron phase and spread
-  helpers.
-- Reading `"find target" razorscale` only in her encounter.
+  its `dynamic_cast`; each then walks one `"possible targets no los"` read
+  for all seven bosses, the first alive Razorscale deciding.
+- **`GetUldUnitByEntry` shares one `"possible targets no los"` read** (the
+  value has interval 1, so every `Get()` recomputes): per bot per trigger pass
+  (`EncounterTriggerPassId`), else across the outermost `UldTargetReadScope`
+  open for that bot, else one per call. Open a scope only around pure
+  queries: every lookup inside sees its first read.
 
 **Not identical:** testing the guid's entry before `GetUnit` in
 `GetUldUnitByEntry`: `UpdateEntry` (Yogg, SmartAI) changes a unit's entry,
