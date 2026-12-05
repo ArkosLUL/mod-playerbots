@@ -50,6 +50,9 @@ Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI)
     GuidVector targets = AI_VALUE(GuidVector, "possible targets");
     for (auto const& guid : targets)
     {
+        if (guid.GetEntry() != NPC_FL_MECHANOLIFT)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || unit->GetEntry() != NPC_FL_MECHANOLIFT || !FlameLeviathanInArena(unit->GetPosition()))
             continue;
@@ -157,6 +160,9 @@ Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, floa
     std::vector<Unit*> adds;
     for (auto const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets")->Get())
     {
+        if (guid.GetEntry() != NPC_FL_WRITHING_LASHER && guid.GetEntry() != NPC_FL_WARD_OF_LIFE)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive())
             continue;

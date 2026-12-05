@@ -51,6 +51,9 @@ void ForEachTowerHazard(PlayerbotAI* botAI, uint32 towerMask, Visit visit)
     Player* bot = botAI->GetBot();
     for (auto const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get())
     {
+        if (!IsFlameLeviathanTowerHazard(guid.GetEntry(), towerMask))
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive() || !IsFlameLeviathanTowerHazard(unit->GetEntry(), towerMask))
             continue;

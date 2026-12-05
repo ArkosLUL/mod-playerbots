@@ -803,6 +803,9 @@ Unit* FlameLeviathanDriveAction::NearestCrate(float radius)
     GuidVector npcs = AI_VALUE(GuidVector, "nearest npcs");
     for (auto const& guid : npcs)
     {
+        if (guid.GetEntry() != NPC_FL_PYRITE_CONTAINER)
+            continue;
+
         Unit* crate = botAI->GetUnit(guid);
         if (!crate || crate->GetEntry() != NPC_FL_PYRITE_CONTAINER)
             continue;

@@ -829,3 +829,9 @@ so the next silent election failure is visible.
 - **`FlameLeviathanEngaged` falls back to the rider's combat** while he is attackable but not yet
   fighting (after the Colossi die), so bots on leftover trash there run the boss drive and the
   movement veto. Unverified.
+
+## What it costs
+
+The tower-hazard walk (`ForEachTowerHazard`), `NearestCrate`, `FlameLeviathanMechanolift` and
+`FlameLeviathanBestAdd` test the guid's entry before `GetUnit`, safe for the reasons in
+[XT-002](xt002.md#what-it-costs), which hold for these entries too.
