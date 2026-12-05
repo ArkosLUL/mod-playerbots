@@ -218,11 +218,13 @@ Vesperon `(3145.68, 520.71, 89.70)`, Shadron `(3363.06, 525.28, 98.36)` — whic
 and the off-tank running at a perch, out of combat and into `MoveRandomAction`. Hence `InsideRoom` on
 every target search.
 
-**Inbound is read off the flight speed rate, not off distance.** The script sets `MOVE_FLIGHT` rate
-3.0 in the same handler that issues `MovePoint(POINT_LANDING)` and leaves the pre-call patrol at 1.0
-(`Reset()`), so `GetSpeedRate(MOVE_FLIGHT) > 2.0f` splits "coming down" from "circling" exactly. ETA
-is then distance / 21 yd/s. Distance alone reports a 3 s ETA minutes early, every time a patrol
-waypoint passes near a landing spot.
+**Inbound is read off the drake's spline, not off distance or speed.** Called, a drake stops its patrol,
+glides 4 s later at 15 yd/s to 1 yd over its landing (`POINT_LANDING_APPROACH`) and drops onto it, so
+it lands about 10 s after the call. An airborne drake whose spline ends within 2.5 yd of its landing is
+coming down, and the spline's time left is its ETA; no patrol point is within 39 yd of its landing.
+Distance alone reports a 3 s ETA minutes early, every time a patrol waypoint passes near a landing spot,
+and the glide sets no `MOVE_FLIGHT` rate: the old test on it never passed once the core's new flight
+came in.
 
 ## The encounter clock starts with his boss state
 
@@ -542,9 +544,12 @@ Blazes; ranged take the nearest blaze in their spell range, else Sartharion** (u
 sizes. He is at 70% then at 25.
 
 - **Why not blazes first for all**: a blaze was nearly always up, so melee were on him and in reach 13-17%
-  of the 4-5 minutes this took at 25. A cyclone spawns about 5 every 25 s; under 10% they come 1.6 a second
-  with 91k health each, the whole raid's damage, and he lost 7-11k a second there for 2-3 minutes. A blaze
-  hits for 600; Lava Strike, 16k a second on the raid, is what those minutes cost.
+  of the 4-5 minutes this took at 25, against 76-78% of the 108-117 s it takes now. A cyclone spawns about 5
+  every 25 s; under 10% they come 1.6 a second with 91k health each, the whole raid's damage, and he lost
+  7-11k a second there for 2-3 minutes. A blaze hits for 600; Lava Strike, 16k a second on the raid, is what
+  those minutes cost.
+- **Ranged keep to the blazes under 10% too** (user: they join melee only if it lasts 30 s): it is 10-27 s,
+  with 6-7 blazes up, 27 at most, and no deaths.
 - **Nearest, not lowest**: ten ranged on one 91k blaze are one volley, and under 10% their area damage, up
   0.5-0.8k a bot with each blaze alive, does most of it. From the home hold every blaze but the main tank's
   is within 30 yd of five or more ranged; from the left hold the melee's are 37 yd off.
@@ -708,11 +713,19 @@ it ([README.md](README.md#code-layout)).
 - **The first portal waits for a Tenebron at 15% or less** (user's choice; `UpdateTenebronWait`,
   `sartharion.tenebronwait`): from Gift until he dies, for 15 s at most, never once a raider is shifted. The
   damage dealer kept out stays on him too.
+- **The squad enters for Shadron's first acolyte only**, and for each of Vesperon's (user's choice;
+  `UpdateShadronTrip`, `sartharion.shadrontrip`). The first is over once Gift falls off Sartharion (its death or
+  Shadron's); up to then a Vesperon's beside it changes nothing. For a later one the squad stays on
+  Shadron, the mage too; in the realm for Vesperon's it leaves his alone (0.1k a second on them) and walks
+  out, since its portal stays. Entering for each put the squad inside 70% of the time from 2:20 to his death,
+  4:24 at best: a trip takes 19-25 s (272k on four damage dealers), and the drakes lose 4k a second in it,
+  17-20k with the squad out. The price: both auras are up while it kills Vesperon's, 22 s or two breaths a trip
+  (entering for each, 5 s a pull), which rests on the main tank's button for both.
 - **A fissure stops counting once spent** (at most 4.5 s of its 10 left; it blasts at 5.1), and never
   counts for a squad bot whose run to the portal ends 1.5 s before the blast. One on the portal was in
   163 of 287 late entries, 12-19 s each, while the rest of the squad spent its health inside.
-- **Melee meet a landing only while no drake is down.** The landing node opens 6 s ahead, not its 3 s
-  (the flight is slower than the 21 yd/s it assumes), and walked them off the drake they were killing.
+- **Melee meet a landing only while no drake is down**: the landing node walked them off the drake they
+  were killing.
 - **The burst window opens on Tenebron**, on the off-tank and at 95% or less: opened at Shadron's
   landing, 17 s before his acolyte, a third of Heroism ran in the realm. Gift of Twilight holds it only
   while no drake is down, since nobody hits Sartharion before. **Army of the Dead waits for the whelps**
@@ -723,8 +736,9 @@ it ([README.md](README.md#code-layout)).
   Shadron, its Gift does not, and a squad that killed it first under Torment died.
 - **The mage stays out of the realm** (user's choice; `PlatformDealer`, `sartharion.platformdealer`):
   struck with the squad, the lowest-guid mage bot, else another caster bot but no hunter, else nobody;
-  his death picks no other. While an acolyte is up he takes the adds within 30 yd, Lava Blazes before
-  whelps and the lowest health first, then the drake: they are a quarter of what kills the off-tank.
+  his death picks no other. While an acolyte the squad enters for is up he takes the adds within 30 yd, Lava
+  Blazes before whelps and the lowest health first, then the drake: they are a quarter of what kills the
+  off-tank then, a twentieth with the squad out.
 - **Ranged damage dealers hold their area damage near a loose whelp** (`WhelpSplashHeld`, 12 yd, on nobody
   or no tank) while Tenebron lives or an acolyte is up: three in four of the mage's casts at 1:15-1:55 were
   Blizzard and Flamestrike, which took all six whelps off the off-tank and the ghouls; it was dead by 2:10 in
@@ -743,6 +757,13 @@ it ([README.md](README.md#code-layout)).
   class nodes never pressed Anti-Magic Shell.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
   included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
+  **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a human called alike): the
+  shared order offers Last Stand first, which cuts nothing, and it blocks the next while it runs; under it B's
+  warrior died to the second or third breath (32-41k through) in 15 of 31 pulls, Shield Wall unused.
+- **The main tank keeps Sartharion targeted under Gift** (`MainTankKeepsTarget` blocks `drop target`): the
+  invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
+- **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
+  about 2.5k, most of it a disc priest's wand.
 - **Gift alone gets no button while Vesperon lives, and a button goes up in the last 1.7 s of a Flame
   Breath's cast** (`FlameBreathLanding`; at once under 25%). With Shadron up an unbuttoned breath killed him 3%
   of the time under Gift, 11% under Torment, 56% under both, a buttoned one 1%; a warrior's Last Stand went
@@ -916,9 +937,6 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   warrior's 22 of 264. (3227, 526) would reach his right hold: 36.7 yd, 1.5 yd clear of the band, and
   over a right wave's 3-11 s in the real Tail Lash cone 2% of the time (3.2k median, 6.9k at most, a 2 s stun), though in
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
-- **At 10 the realm takes the fight**: an acolyte's 272k holds four damage dealers 19-25 s a trip, and from
-  2:43 Shadron's and Vesperon's alternate, so from 2:20 to Shadron's death (4:24 at best) the squad is inside 70%
-  of the time. The drakes lose 3.6k a second meanwhile; Shadron alone loses 17k with the squad out.
 - **At 10 a whelp on the main tank stays there**: it is out of the off-tank's taunt and of the kept-out damage
   dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
 - **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
@@ -946,7 +964,12 @@ second with the damage dealers out and in, melee out of reach and under a wave, 
 the realm, Flame Breaths on the main tank under both auras), `--portal` (realm visits as each bot's own 57620 span, time shifted from the first
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
-under a button, under Fire Resistance Aura, killing; how many each button covered), `--landings` (each
+under a button, under Fire Resistance Aura, killing; how many each button covered), `--acolytes` (Shadron's first
+acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
+shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
+tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
+the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the
+healers' own damage), `--landings` (each
 drake's touchdown: its first victim, when the off-tank held it, hits on others; the squad's wait for
 Tenebron), `--whelps` (whom they were on, what they dealt, the dead), `--tankheal` (each main tank
 death, the wave live at it, the nearest unshifted healer), `--wavecover` (per wave side, whether an
@@ -971,8 +994,10 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.defensive`, `sartharion.otdefensive` | which of the nine buttons the main tank's or off-tank's cooldown node picked, or `covered`/`none` |
 | `sartharion.humancall` | a button called to a human tank |
 | `sartharion.drag` | `walking` / `onpoint` / `settled` / `timeout` |
-| `sartharion.realm` | `enter` / `notworth` / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `retreat` (leaving shifted) |
+| `sartharion.realm` | `enter` / `notworth` / `ignored` (a later acolyte of Shadron's) / `noportal` / `tenebron` (waiting for him) / `lasthealer` / `hurt` (under the entry health) / `retreat` (leaving shifted) |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
+| `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |
+| `sartharion.shadrontrip` | Shadron's first acolyte is over and the squad enters for no later one, `1`/`0`, restated every tick |
 | `sartharion.loneofftank` | the raid has one off-tank, `1`/`0`, restated every tick |
 | `sartharion.realmdefensive` | the button a damage dealer pressed shifted under Torment |
 | `sartharion.aura` | a paladin's resistance aura duty |

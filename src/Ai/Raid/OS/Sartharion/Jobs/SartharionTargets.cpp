@@ -192,7 +192,7 @@ Unit* PriorityTarget(Player* bot)
 bool WhelpSplashHeld(Player* bot)
 {
     return LoneOffTankRaid(bot) && IsRaidDpsBot(bot) && PlayerbotAI::IsRanged(bot) && OnThePlatform(bot) &&
-           (!TenebronGone(bot) || TwilightRealmWorthEntering(bot));
+           (!TenebronGone(bot) || AcolyteUp(bot));
 }
 
 bool LooseWhelpNear(Player* bot, Unit* aimed)

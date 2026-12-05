@@ -135,7 +135,7 @@ bool FreyaArmyRuneReserveMultiplier::ReserveThisTick()
     cachedAtMs = now;
     cachedReserve = false;
 
-    if (!bot->HasSpell(SPELL_ARMY_OF_THE_DEAD) || bot->HasSpellCooldown(SPELL_ARMY_OF_THE_DEAD))
+    if (!bot->HasSpell(SPELL_ARMY_OF_THE_DEAD) || bot->GetSpellHistory()->HasCooldown(SPELL_ARMY_OF_THE_DEAD))
         return false;
 
     Unit* freya = GetFreyaScan(botAI).Boss();

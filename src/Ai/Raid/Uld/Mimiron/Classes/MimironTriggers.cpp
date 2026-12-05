@@ -5,6 +5,7 @@
 #include "MimironBuffs.h"
 #include "MimironCore.h"
 #include "MimironDodges.h"
+#include "MimironHandover.h"
 #include "MimironHazards.h"
 #include "MimironSpread.h"
 #include "MimironTanks.h"
@@ -26,6 +27,8 @@ bool MimironPhase1PositioningTrigger::IsActive() { return IsMimironPhase1Dispers
 bool MimironP3Wx2LaserBarrageTrigger::IsActive() { return IsMimironBarrageUp(botAI); }
 
 bool MimironArcSpreadTrigger::IsActive() { return IsMimironSpreadWalkDue(botAI, bot); }
+
+bool MimironOpeningPocketTrigger::IsActive() { return IsMimironOpeningPocketDue(botAI, bot); }
 
 bool MimironAerialCommandUnitTrigger::IsActive() { return IsMimironAcuMarkDue(botAI, bot); }
 

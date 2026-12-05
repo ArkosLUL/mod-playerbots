@@ -419,8 +419,7 @@ cleared until the next pick, so the trigger stays hot for most of the 7 s betwee
 and the healer rotation both read them through `IsDrakeSurgeTarget`.
 
 **No cooldown stamp.** Flame Shield's `RecoveryTime`, `CategoryRecoveryTime` and `Category` are all
-0, and a creature caster gets no server cooldown anyway; an invented 30 s stamp only threw shields
-away. The guard is "is the shield already up".
+0; an invented 30 s stamp only threw shields away. The guard is "is the shield already up".
 
 **The cast waits for the beam.** The shield lasts `1 s + 1 s per combo point` and takes the whole
 bank: fired at the fixate, two points or fewer expire before the first tick, and five spends a Life

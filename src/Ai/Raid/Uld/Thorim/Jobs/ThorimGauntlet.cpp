@@ -194,7 +194,9 @@ bool ThorimResolveGauntletIndex(PlayerbotAI* botAI, Player* bot, uint8& index)
     return ThorimGauntletLaneIndex(bot, index, lane);
 }
 
-Player* ThorimGauntletLeader(PlayerbotAI* botAI)
+namespace
+{
+Player* ThorimGauntletLeaderAmong(PlayerbotAI* botAI, bool withPlayers)
 {
     Player* bot = botAI ? botAI->GetBot() : nullptr;
     Group* group = bot ? bot->GetGroup() : nullptr;
@@ -215,7 +217,7 @@ Player* ThorimGauntletLeader(PlayerbotAI* botAI)
 
         if (!IsBotPlayer(member))
         {
-            if (HumanInGauntlet(member))
+            if (withPlayers && HumanInGauntlet(member))
                 return member;
 
             continue;
@@ -232,10 +234,18 @@ Player* ThorimGauntletLeader(PlayerbotAI* botAI)
 
     return tank ? tank : fallback;
 }
+}
+
+Player* ThorimGauntletLeader(PlayerbotAI* botAI) { return ThorimGauntletLeaderAmong(botAI, true); }
 
 bool ThorimIsBotGauntletLeader(PlayerbotAI* botAI, Player* bot)
 {
     return IsBotPlayer(bot) && ThorimGauntletLeader(botAI) == bot;
+}
+
+bool ThorimIsLeverBot(PlayerbotAI* botAI, Player* bot)
+{
+    return IsBotPlayer(bot) && ThorimGauntletLeaderAmong(botAI, false) == bot;
 }
 
 bool ThorimGauntletFighting(PlayerbotAI* botAI, Player* bot)
@@ -336,7 +346,7 @@ bool ThorimLeverWaiting(PlayerbotAI* botAI, Player* bot, ObjectGuid& leverGuid)
 {
     ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leverPulled || GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet ||
-        !ThorimSplitActive(botAI) || PastThorimPortcullis(bot) || !ThorimIsBotGauntletLeader(botAI, bot) ||
+        !ThorimSplitActive(botAI) || PastThorimPortcullis(bot) || !ThorimIsLeverBot(botAI, bot) ||
         ThorimStartPackOn(bot))
         return false;
 
@@ -617,7 +627,7 @@ bool IsThorimLeverDue(PlayerbotAI* botAI, Player* bot)
     if (!NearThorimEncounter(bot) || GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
         return false;
 
-    if (!ThorimIsBotGauntletLeader(botAI, bot))
+    if (!ThorimIsLeverBot(botAI, bot))
         return false;
 
     ObjectGuid lever;
@@ -646,14 +656,14 @@ bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot)
 
 void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
 {
+    if (ThorimIsLeverBot(botAI, bot))
+        LatchThorimLever(state, bot);
+
     if (!ThorimIsBotGauntletLeader(botAI, bot))
         return;
 
     if (GetThorimSquad(botAI, bot) == ThorimSquad::Gauntlet)
-    {
-        LatchThorimLever(state, bot);
         AdvanceThorimGauntletLead(state, botAI, bot);
-    }
 
     if (!ThorimPhase2Active(botAI) && PastThorimPortcullis(bot) &&
         bot->GetExactDist(THORIM_RUNE_GIANT_SPAWN) <= ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE)

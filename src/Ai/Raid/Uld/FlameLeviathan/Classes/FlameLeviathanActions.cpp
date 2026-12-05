@@ -2,7 +2,9 @@
 #include "UldSharedActions.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -42,11 +44,12 @@ using namespace UldFlameLeviathan;
 
 namespace
 {
+constexpr float HAZARD_FAN_STEP = 0.6f;
 constexpr float HAZARD_FAN[] = {0.0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.8f, -1.8f, 2.4f, -2.4f, 3.0f};
 
 bool CastVehicleSelfSpell(PlayerbotAI* botAI, Unit* vehicleBase, uint32 spellId, uint32 cost, uint32 cooldownMs)
 {
-    if (!vehicleBase || vehicleBase->HasSpellCooldown(spellId))
+    if (!vehicleBase || vehicleBase->GetSpellHistory()->HasCooldown(spellId))
         return false;
 
     uint32 const before = vehicleBase->GetPower(POWER_ENERGY);
@@ -55,7 +58,7 @@ bool CastVehicleSelfSpell(PlayerbotAI* botAI, Unit* vehicleBase, uint32 spellId,
 
     SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
     CharmInfo* charm = vehicleBase->GetCharmInfo();
-    if (info && charm && charm->GetGlobalCooldownMgr().HasGlobalCooldown(info))
+    if (info && charm && vehicleBase->GetSpellHistory()->HasGlobalCooldown(info))
         return false;
 
     if (!botAI->CastVehicleSpell(spellId, vehicleBase))
@@ -64,7 +67,7 @@ bool CastVehicleSelfSpell(PlayerbotAI* botAI, Unit* vehicleBase, uint32 spellId,
     if (cost && vehicleBase->GetPower(POWER_ENERGY) >= before)
         return false;
 
-    vehicleBase->AddSpellCooldown(spellId, 0, cooldownMs);
+    vehicleBase->GetSpellHistory()->AddCooldown(spellId, 0, Milliseconds(cooldownMs));
     return true;
 }
 
@@ -98,7 +101,7 @@ bool FlameLeviathanVehicleAction::CastVehicle(uint32 spellId, Unit* target, uint
     if (!botAI->CanCastVehicleSpell(spellId, target) || !botAI->CastVehicleSpell(spellId, target))
         return false;
 
-    _vehicleBase->AddSpellCooldown(spellId, 0, cooldownMs);
+    _vehicleBase->GetSpellHistory()->AddCooldown(spellId, 0, Milliseconds(cooldownMs));
     return true;
 }
 
@@ -122,6 +125,9 @@ bool FlameLeviathanVehicleAction::Execute(Event /*event*/)
 
     if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::Catapult)
         _catapultSinceMs = 0;
+
+    if (FlameLeviathanSeatOf(bot) != FlameLeviathanSeat::DemolisherGunner)
+        _turnWaitMs = 0;
 
     Unit* target = FlameLeviathanWeaponTarget(botAI, bot, _vehicleBase);
 
@@ -210,7 +216,18 @@ bool FlameLeviathanVehicleAction::GrabInFlight()
 bool FlameLeviathanVehicleAction::LoadIntoCatapult(bool& held)
 {
     Unit* demolisher = FlameLeviathanRiddenVehicle(bot);
-    if (!demolisher || !FlameLeviathanWantsCatapult(botAI, bot))
+    FlameLeviathanCatapultCall const call =
+        demolisher ? FlameLeviathanCatapultTurn(botAI, bot) : FlameLeviathanCatapultCall::No;
+
+    uint32 const now = getMSTime();
+    if (call != FlameLeviathanCatapultCall::Wait)
+        _turnWaitMs = 0;
+    else if (!_turnWaitMs)
+        _turnWaitMs = now;
+
+    bool const outwaited = call == FlameLeviathanCatapultCall::Wait &&
+                           getMSTimeDiff(_turnWaitMs, now) >= ULDUAR_FL_CATAPULT_TURN_WAIT_MS;
+    if (call != FlameLeviathanCatapultCall::Go && !outwaited)
         return false;
 
     held = GrabInFlight();
@@ -283,16 +300,16 @@ bool FlameLeviathanVehicleAction::FirstAidKit()
     Player* passenger = FlameLeviathanChopperPassenger(_vehicleBase);
     if (!passenger || !passenger->IsAlive() || passenger->HasAura(SPELL_FL_FIRST_AID_KIT) ||
         passenger->GetHealthPct() >= ULDUAR_FL_FIRST_AID_KIT_HEALTH_PCT ||
-        _vehicleBase->HasSpellCooldown(SPELL_FL_FIRST_AID_KIT))
+        _vehicleBase->GetSpellHistory()->HasCooldown(SPELL_FL_FIRST_AID_KIT))
         return false;
 
     if (!botAI->CastVehicleSpell(SPELL_FL_FIRST_AID_KIT, _vehicleBase) || !passenger->HasAura(SPELL_FL_FIRST_AID_KIT))
     {
-        _vehicleBase->AddSpellCooldown(SPELL_FL_FIRST_AID_KIT, 0, ULDUAR_FL_FIRST_AID_KIT_RETRY_MS);
+        _vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_FIRST_AID_KIT, 0, Milliseconds(ULDUAR_FL_FIRST_AID_KIT_RETRY_MS));
         return false;
     }
 
-    _vehicleBase->AddSpellCooldown(SPELL_FL_FIRST_AID_KIT, 0, ULDUAR_FL_FIRST_AID_KIT_COOLDOWN_MS);
+    _vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_FIRST_AID_KIT, 0, Milliseconds(ULDUAR_FL_FIRST_AID_KIT_COOLDOWN_MS));
     if (RaidObs::Active())
         RaidObs::Note(bot, "fl.heal", RaidObs::DescribeAssignment(passenger->GetGUID()));
 
@@ -380,8 +397,8 @@ bool FlameLeviathanVehicleAction::DemolisherAction(Unit* target)
 
     SpellInfo const* barrelInfo = sSpellMgr->GetSpellInfo(SPELL_FL_HURL_PYRITE_BARREL);
     CharmInfo* charm = _vehicleBase->GetCharmInfo();
-    bool const ready = barrelInfo && !_vehicleBase->HasSpellCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
-                       !(charm && charm->GetGlobalCooldownMgr().HasGlobalCooldown(barrelInfo));
+    bool const ready = barrelInfo && !_vehicleBase->GetSpellHistory()->HasCooldown(SPELL_FL_HURL_PYRITE_BARREL) &&
+                       !(charm && _vehicleBase->GetSpellHistory()->HasGlobalCooldown(barrelInfo));
 
     bool thrown = false;
     if (wantBarrel && ready)
@@ -446,8 +463,9 @@ bool FlameLeviathanVehicleAction::DemolisherTurretAction(Unit* target)
 
     SpellInfo const* grabInfo = sSpellMgr->GetSpellInfo(SPELL_FL_GRAB_CRATE);
     CharmInfo* charm = _vehicleBase->GetCharmInfo();
-    auto const grabOnCooldown = [grabInfo, charm]
-    { return !grabInfo || !charm || charm->GetGlobalCooldownMgr().HasGlobalCooldown(grabInfo); };
+    Unit* vehicle = _vehicleBase;
+    auto const grabOnCooldown = [grabInfo, charm, vehicle]
+    { return !grabInfo || !charm || vehicle->GetSpellHistory()->HasGlobalCooldown(grabInfo); };
 
     if (!loadHeld && demolisher && demolisher->GetPower(POWER_ENERGY) <= ULDUAR_FL_CRATE_GRAB_CEILING &&
         !grabOnCooldown())
@@ -635,7 +653,7 @@ bool FlameLeviathanInterruptVentsAction::Execute(Event /*event*/)
     {
         SpellInfo const* shockInfo = sSpellMgr->GetSpellInfo(SPELL_FL_ELECTROSHOCK);
         CharmInfo* charm = vehicleBase->GetCharmInfo();
-        if (!dodging && shockInfo && charm && charm->GetGlobalCooldownMgr().HasGlobalCooldown(shockInfo))
+        if (!dodging && shockInfo && charm && vehicleBase->GetSpellHistory()->HasGlobalCooldown(shockInfo))
         {
             vehicleBase->StopMoving();
             return true;
@@ -652,12 +670,12 @@ bool FlameLeviathanInterruptVentsAction::Execute(Event /*event*/)
     if (FlameLeviathanIsVentChanneling(boss))
     {
         RaidObs::Note(bot, "fl.vent", "miss");
-        vehicleBase->AddSpellCooldown(SPELL_FL_ELECTROSHOCK, 0, ULDUAR_FL_ELECTROSHOCK_RETRY_MS);
+        vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_ELECTROSHOCK, 0, Milliseconds(ULDUAR_FL_ELECTROSHOCK_RETRY_MS));
         return true;
     }
 
     RaidObs::Note(bot, "fl.vent", "hit");
-    vehicleBase->AddSpellCooldown(SPELL_FL_ELECTROSHOCK, 0, ULDUAR_FL_ELECTROSHOCK_COOLDOWN_MS);
+    vehicleBase->GetSpellHistory()->AddCooldown(SPELL_FL_ELECTROSHOCK, 0, Milliseconds(ULDUAR_FL_ELECTROSHOCK_COOLDOWN_MS));
     return true;
 }
 
@@ -1022,13 +1040,13 @@ bool FlameLeviathanDriveAction::RushToVents(Unit* boss)
     if (_vehicleBase->GetExactDist2d(boss) - boss->GetObjectSize() <= ULDUAR_FL_STEAM_RUSH_DIST)
         return false;
 
-    if (_vehicleBase->HasSpellCooldown(SPELL_FL_STEAM_RUSH) ||
+    if (_vehicleBase->GetSpellHistory()->HasCooldown(SPELL_FL_STEAM_RUSH) ||
         _vehicleBase->GetPower(POWER_ENERGY) < ULDUAR_FL_STEAM_RUSH_COST + ULDUAR_FL_ELECTROSHOCK_COST)
         return false;
 
     SpellInfo const* rushInfo = sSpellMgr->GetSpellInfo(SPELL_FL_STEAM_RUSH);
     CharmInfo* charm = _vehicleBase->GetCharmInfo();
-    if (!rushInfo || (charm && charm->GetGlobalCooldownMgr().HasGlobalCooldown(rushInfo)))
+    if (!rushInfo || (charm && _vehicleBase->GetSpellHistory()->HasGlobalCooldown(rushInfo)))
         return false;
 
     float const bearing = _vehicleBase->GetAngle(boss);
@@ -1081,8 +1099,25 @@ std::optional<Position> FlameLeviathanDriveAction::DetourAroundFire(Unit* boss, 
     if (LegClearOfHazards(_vehicleBase, here, along(bearing, lookahead), fires, margin))
         return std::nullopt;
 
+    uint32 const now = getMSTime();
+    if (_detourSide && (getMSTimeDiff(_detourSideMs, now) > ULDUAR_FL_DETOUR_SIDE_HOLD_MS ||
+                        _detourGoal.GetExactDist2d(goal) > ULDUAR_FL_DETOUR_GOAL_SHIFT))
+        _detourSide = 0;
+
+    std::array<float, std::size(HAZARD_FAN)> fan;
+    std::copy(std::begin(HAZARD_FAN), std::end(HAZARD_FAN), fan.begin());
+    if (_detourSide)
+    {
+        auto const rank = [side = _detourSide](float offset)
+        {
+            int32 const steps = static_cast<int32>(std::lround(std::fabs(offset) / HAZARD_FAN_STEP));
+            return offset * side < 0.0f ? 2 * (steps + ULDUAR_FL_DETOUR_SIDE_STEPS) + 1 : 2 * steps;
+        };
+        std::stable_sort(fan.begin(), fan.end(), [&rank](float a, float b) { return rank(a) < rank(b); });
+    }
+
     float const bossDist = _vehicleBase->GetExactDist2d(boss);
-    for (float offset : HAZARD_FAN)
+    for (float offset : fan)
     {
         if (std::fabs(offset) > maxTurn)
             continue;
@@ -1091,8 +1126,19 @@ std::optional<Position> FlameLeviathanDriveAction::DetourAroundFire(Unit* boss, 
         if (!FlameLeviathanInArena(detour) || (!mayClose && boss->GetExactDist2d(detour) < bossDist))
             continue;
 
-        if (LegClearOfHazards(_vehicleBase, here, detour, fires, margin))
-            return detour;
+        if (!LegClearOfHazards(_vehicleBase, here, detour, fires, margin))
+            continue;
+
+        if (offset != 0.0f)
+            _detourSide = offset > 0.0f ? 1 : -1;
+
+        if (_detourSide)
+        {
+            _detourSideMs = now;
+            _detourGoal = goal;
+        }
+
+        return detour;
     }
 
     return std::nullopt;

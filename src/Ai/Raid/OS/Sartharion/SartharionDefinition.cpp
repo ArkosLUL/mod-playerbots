@@ -107,6 +107,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.Block("sartharion redirect owner", Role::Any, EncounterActive, 0,
             {"tricks of the trade on main tank", "misdirection on main tank"});
 
+    e.Block("sartharion main tank target keep", Role::MainTank, &MainTankKeepsTarget, Family::DropTarget);
+
     e.Block("sartharion main tank defensives hold", Role::MainTank, EncounterActive, 0, HeldTankDefensiveNames());
     e.Block("sartharion off-tank defensives hold", Role::Tank, OffTankInFight, 0, HeldTankDefensiveNames());
     e.Block("sartharion main tank wrath hold", Role::MainTank, EncounterActive, 0, {"avenging wrath"});
@@ -143,6 +145,8 @@ void DefineSartharion(EncounterBuilder& e)
     e.LiveMultiplier<SartharionThreatBrakeMultiplier>(Family::Spell | Family::Melee);
 
     e.LiveMultiplier<SartharionWhelpSplashMultiplier>(Family::Spell);
+
+    e.LiveMultiplier<SartharionHealerTormentMultiplier>(Family::Spell | Family::Melee);
 
     e.Block("sartharion tank caster form hold", Role::Tank, EncounterActive, 0, {"caster form"});
 

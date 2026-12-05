@@ -15,11 +15,13 @@
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
 #include "RaidHumanTankCall.h"
+#include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "SartharionDrakes.h"
 #include "SartharionHealing.h"
 #include "SartharionState.h"
 #include "SartharionWindows.h"
+#include "SpellHistory.h"
 #include "Unit.h"
 
 #include <algorithm>
@@ -29,6 +31,8 @@ namespace OsSartharion
 {
 namespace
 {
+constexpr uint32 SPELL_SHIELD_WALL = 871;
+
 constexpr float REALM_DEFENSIVE_PCT = 80.0f;
 constexpr float OFF_TANK_TWO_DRAKES_PCT = 60.0f;
 constexpr uint32 FIRE_AURA_FROM_MS = 60000;
@@ -67,6 +71,18 @@ bool OtherFireAuraReaches(Player* bot, float range)
 }
 
 bool IsHumanTank(Player* tank) { return tank && tank->IsAlive() && !IsOsDutyBot(tank); }
+
+uint32 ReadyMainTankButton(Player* tank)
+{
+    if (!UnderGiftAndTorment(tank) || !tank->HasSpell(SPELL_SHIELD_WALL))
+        return ReadyTankDefensiveSpell(tank, false, 0, 0);
+
+    if (tank->HasAura(SPELL_SHIELD_WALL))
+        return 0;
+
+    return tank->GetSpellHistory()->HasCooldown(SPELL_SHIELD_WALL) ? ReadyTankDefensiveSpell(tank, false, 0, 0)
+                                                                    : SPELL_SHIELD_WALL;
+}
 }
 
 uint8 SartharionResistSchools(PlayerbotAI* botAI, uint8 /*previous*/)
@@ -98,11 +114,29 @@ bool MainTankFireAuraMissing(PlayerbotAI* botAI)
     return MainTankFireAuraDuty(botAI) && !HoldsFireAura(bot) && botAI->CanCastSpell("fire resistance aura", bot);
 }
 
+uint32 NextMainTankButton(PlayerbotAI* botAI, char const* noteKind)
+{
+    Player* bot = botAI->GetBot();
+    bool const wallUp = bot->HasAura(SPELL_SHIELD_WALL);
+    if (!UnderGiftAndTorment(bot) || (!wallUp && !botAI->CanCastSpell(SPELL_SHIELD_WALL, bot)))
+        return NextTankDefensive(botAI, bot, noteKind);
+
+    if (noteKind && RaidObs::Active())
+        RaidObs::NoteDerived(bot, noteKind, wallUp ? "covered" : "shield wall");
+
+    return wallUp ? 0 : SPELL_SHIELD_WALL;
+}
+
 bool RealmDefensiveWindowOpen(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     return HasTwilightShift(bot) && UnderTwilightTorment(bot) && LoneOffTankRaid(bot) && IsRaidDpsBot(bot) &&
            bot->GetHealthPct() < REALM_DEFENSIVE_PCT;
+}
+
+bool HealerHoldsDamage(Player* bot)
+{
+    return PlayerbotAI::IsHeal(bot) && UnderTwilightTorment(bot) && LoneOffTankRaid(bot);
 }
 
 bool OffTankCooldownWindowOpen(Player* bot)
@@ -120,8 +154,7 @@ void CallHumanTanks(Player* sender)
     if (IsHumanTank(mainTank) && OnThePlatform(mainTank))
     {
         TankCooldownWindow const window = MainTankCooldownWindow(mainTank);
-        uint32 const spellId =
-            MainTankButtonDue(mainTank, window) ? ReadyTankDefensiveSpell(mainTank, false, 0, 0) : 0;
+        uint32 const spellId = MainTankButtonDue(mainTank, window) ? ReadyMainTankButton(mainTank) : 0;
         if (spellId)
         {
             char const* why = "you are low";

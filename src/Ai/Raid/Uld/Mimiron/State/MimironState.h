@@ -76,6 +76,15 @@ struct MimironHandoverState
 
     bool picked = false;
     float bearing = 0.0f;
+
+    MimironPocketHandover pocketHandover = MimironPocketHandover::None;
+    bool pocketPicked = false;
+    bool pocketWalkIn = false;
+    Position pocket;
+
+    ObjectGuid::LowType seedCounter = 0;
+    uint32 seedSeenMs = 0;
+    bool seedsUp = false;
 };
 
 struct MimironMine

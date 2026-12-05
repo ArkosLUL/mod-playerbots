@@ -69,7 +69,7 @@ uint32 CcSpellFor(PlayerbotAI* ai, Unit* victim)
     {
         uint32 const spellId = ai->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || caster->HasSpellCooldown(spellId) ||
+        if (!info || caster->GetSpellHistory()->HasCooldown(spellId) ||
             info->CheckShapeshift(caster->GetShapeshiftForm()) != SPELL_CAST_OK)
             continue;
 

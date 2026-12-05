@@ -14,6 +14,7 @@
 #include "Playerbots.h"
 #include "RaidCombatHelpers.h"
 #include "SartharionCommon.h"
+#include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionTanks.h"
@@ -145,6 +146,15 @@ float SartharionThreatBrakeMultiplier::GetValue(Action* action)
     bool const nearBoss = bot->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH ||
                           (aimed && aimed->GetExactDist2d(state.boss) <= SARTHARION_AREA_THREAT_REACH);
     return nearBoss ? 0.0f : 1.0f;
+}
+
+float SartharionHealerTormentMultiplier::GetValue(Action* action)
+{
+    if (!action || !HealerHoldsDamage(bot))
+        return 1.0f;
+
+    Unit* target = action->GetTarget();
+    return target && bot->IsValidAttackTarget(target) ? 0.0f : 1.0f;
 }
 
 float SartharionWhelpSplashMultiplier::GetValue(Action* action)

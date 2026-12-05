@@ -103,7 +103,7 @@ int32 NextCcDurationMs(Unit* target, SpellInfo const* info)
 bool CanCast(Player* player, uint32 spellId)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !player->HasSpell(spellId) || player->HasSpellCooldown(spellId) ||
+    if (!info || !player->HasSpell(spellId) || player->GetSpellHistory()->HasCooldown(spellId) ||
         info->PowerType >= static_cast<uint32>(MAX_POWERS))
         return false;
 

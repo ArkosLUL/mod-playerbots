@@ -120,10 +120,9 @@ Named "Anub'arak", rank 3 and `CREATURE_TYPE_FLAG_BOSS_MOB` (so `isWorldBoss()`)
 - **Each tick** (1.5 / 0.8 / 0.4 s by speed stage) it tests for an alive sphere within 8 yd, 3D plus
   both sizes (spike 1.5, patch 2.0: display 16946's combat reach 2 at the sphere's scale 1, falling
   sphere 1.0): **11.5 yd round a patch, 10.5 round a falling sphere**. One found: Spike Fail (66181)
-  strips the sphere's auras but the model and despawns it 1.5 s later, the mark comes off, and after
-  4 s idle and the 1.6 s start it marks a new random player at base speed. The
-  script's `UpdatePosition` onto the sphere doesn't stick: its last chase spline carries it on through
-  the idle, 8.6-16.9 yd (median 13.2, 18 fails over 2026-11-04 CC-CH), so the next mark starts there. None: it casts Impale. So a patch is single-use, a falling sphere counts too, the test
+  strips the sphere's auras but the model and despawns it 1.5 s later, the mark comes off, and it stands
+  where it failed through a 4 s idle and the 1.6 s start, then marks a new random player at base speed
+  (before core `b4cbbfb59` its chase spline carried it on 8.6-16.9 yd through the idle). None: it casts Impale. So a patch is single-use, a falling sphere counts too, the test
   precedes Impale on the same tick, and any patch the spike merely passes is spent.
 - **Submerging next to a patch spends it.** The spike is summoned on him and stands 3.2 s (1.6 s, then
   the start); it first tests 1.5 s after the search, still on his spot, and next 1.4 s after the mark,
@@ -997,14 +996,11 @@ point nearest the kiter, joins them, a ready boost past its tick firing at once.
 candidates, 1.2-3.5 ms at `-O2`, the boost adding up to 0.7, the teleport up to 2.5.
 
 **The spike's next leg** (heroic, gather up): after an own ending or a catch it runs on at its speed,
-after a patch it walks on its heading at the fail through the 4 s idle and restarts at base speed 14 yd
-on (4 s at 3.5, floor-clamped) after the 1.6 s start (`holdS`), its first step 5.4 s from the mark,
-toward the gather either way, as far as its life lets it. A tank patch
-or another usable kite patch within 11.5 yd of that leg, or of the walk out to 17 yd (the measured
-top), is a tank or kite hazard at the kite's end (2026-10-31 BM: two Vanishes handed a top speed spike
-over side 1's tank patch, then its kite patch; BL: a restart from #577 spent #576 3.1 s in; 2026-11-04
-CF 1:45 Elemena's fail on the stray #862 walked the spike to 12.3 yd off side 1's #861, spent 0.5 s
-into the next mark).
+after a patch it stands at the fail through the 4 s idle and restarts there at base speed after the
+1.6 s start (`holdS`), its first step 5.4 s from the mark, toward the gather either way, as far as its
+life lets it. A tank patch or another usable kite patch within 11.5 yd of that leg is a tank or kite
+hazard at the kite's end (2026-10-31 BM: two Vanishes handed a top speed spike over side 1's tank
+patch, then its kite patch; BL: a restart from #577 spent #576 3.1 s in).
 An own ending or a catch (a run still going at the horizon included, a patch fail excepted) whose leg
 reaches the gather's clearance passes the raid at once, row 3 at 0 s, a late immunity too (user call,
 2026-11-01: the spike marks someone next, mostly at the gather). Counted only up to the kite's end,
@@ -1175,9 +1171,9 @@ kills targeting ([action-selection.md](../../engine/action-selection.md)).
 
 **Non-kiters dodge the spike's path and hold the spot until it has passed.** The path is its
 predicted track over 3 s, a point every 0.2 s, per instance per ms (`DodgeTrack`): chased along the
-kite plan's track (a human's: its motion); nobody marked (the 4 s after a fail) or no plan yet,
-straight on toward its victim or spline end (`MotionTrack`): a failed spike chases its last victim at
-base speed through the idle, and in 2026-10-28 S drifted through the gather.
+kite plan's track (a human's: its motion); no plan yet, straight on toward its victim or spline end
+(`MotionTrack`); nobody marked (the 4 s after a fail), toward its spline end only, since it keeps its
+last victim but stands still.
 Inside 10 yd of the spike or 7 yd of the track, a bot takes the nearest spot within 30 yd 13 yd off
 every track point (16 and 10 while the spike outruns the bot, to 19 and 12; 10 yd is 0.9 s at 11.4
 yd/s, and 2026-10-26 dodges started 0.3-1.3 s before the hit), its gather slot's side on a tie;

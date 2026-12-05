@@ -82,9 +82,11 @@ ObjectGuid PlatformDealerOf(Player* bot)
 }
 }
 
+bool AcolyteUp(Player* bot) { return SartharionDamageImmune(bot) || UnderTwilightTorment(bot); }
+
 bool TwilightRealmWorthEntering(Player* bot)
 {
-    return bot && (SartharionDamageImmune(bot) || UnderTwilightTorment(bot));
+    return UnderTwilightTorment(bot) || (SartharionDamageImmune(bot) && !ShadronTripDone(bot));
 }
 
 GameObject* TwilightPortalFor(Player* bot)
@@ -94,7 +96,7 @@ GameObject* TwilightPortalFor(Player* bot)
 
     if (!TwilightRealmWorthEntering(bot))
     {
-        NoteRealmCall(bot, "notworth");
+        NoteRealmCall(bot, SartharionDamageImmune(bot) ? "ignored" : "notworth");
         return nullptr;
     }
 
@@ -143,7 +145,7 @@ std::vector<uint32> const& RealmAddsWorthKilling(Player* bot)
     if (!LoneOffTankRaid(bot))
         return TWILIGHT_ADD_ENTRIES;
 
-    bool const shadron = !ShadronGone(bot);
+    bool const shadron = !ShadronGone(bot) && !ShadronTripDone(bot);
     bool const vesperon = !VesperonGone(bot);
     if (shadron && vesperon)
         return TWILIGHT_ADD_ENTRIES;
@@ -241,6 +243,15 @@ void UpdateTenebronWait(SartharionEncounterState& state, Player* bot)
 
     state.tenebronWait = true;
     state.tenebronWaitStartMs = now;
+}
+
+void UpdateShadronTrip(SartharionEncounterState& state, Player* bot)
+{
+    bool const wasUp = state.giftUp;
+    state.giftUp = OnThePlatform(bot) && GetSartharion(bot) ? SartharionDamageImmune(bot) : wasUp;
+
+    bool const fell = wasUp && !state.giftUp;
+    state.shadronTripDone = state.shadronTripDone || (state.loneOffTank && fell);
 }
 
 void ElectPortalSquad(SartharionEncounterState& state, Player* bot)

@@ -220,9 +220,41 @@ class Tanks(unittest.TestCase):
             "  0:03.000  Stonewall (tank) for 37.0 s, 0 yd off the tank spot from 15 s in\n"
             "  0:40.000  nobody for 5.0 s\n"
             "  XT on a non-tank: never\n"
+            "  XT facing off the start line on a tank from 15 s in: median 3 deg, never past 30 deg\n"
+            "  moves from 15 s in: tank face 0, melee set behind 0\n"
             "  Stonewall: holds XT 0:03.100\n"
             "  Bulwark: pummellers 0:03.100\n"
             "  taunts at XT: 2 (Bulwark spell 31789 1, Bulwark spell 62124 1)\n"))
+
+    def test_drift_off_the_start_line_and_the_home_walk(self):
+        melee = 7708
+        records = self.steal_pull()
+        end = records.pop()
+        records[0]["roster"].append({"g": melee, "n": "Cleaver", "r": "melee", "c": 1, "h": 0})
+
+        def xt_at(t: int, x: float, y: float, facing: float) -> dict:
+            return {"t": t, "e": "snap", "u": [[XT, x, y, 409.6, facing, 80, 0, self.OFFTANK]]}
+
+        records += [
+            xt_at(26000, 892.6, -22.2, 1.0),
+            xt_at(30000, 892.6, -22.2, 1.0),
+            xt_at(36000, 886.5, -12.5, 0.0),
+            {"t": 26100, "e": "note", "g": self.OFFTANK, "k": "xt002.homewalk", "txt": "1"},
+            {"t": 35500, "e": "note", "g": self.OFFTANK, "k": "xt002.homewalk", "txt": "0"},
+            {"t": 10000, "e": "move", "g": self.OFFTANK, "k": "point", "x": 898.0, "y": -16.0, "z": 409.7,
+             "ok": 1, "by": "tank face"},
+            {"t": 27000, "e": "move", "g": self.OFFTANK, "k": "point", "x": 898.0, "y": -16.0, "z": 409.7,
+             "ok": 1, "by": "tank face"},
+            {"t": 28000, "e": "move", "g": melee, "k": "point", "x": 880.0, "y": -30.0, "z": 409.7,
+             "ok": 0, "by": "set behind"},
+            end,
+        ]
+        text = printed(xt.show_tanks, load(records))
+        self.assertIn("  XT facing off the start line on a tank from 15 s in: median 3 deg,"
+                      " past 30 deg for 10 s from 0:26.000\n", text)
+        self.assertIn("  home walks, XT off his spawn at start -> end: Stonewall 0:26.100-0:35.500 (12 -> 1 yd)\n",
+                      text)
+        self.assertIn("  moves from 15 s in: tank face 1, melee set behind 1\n", text)
 
     def test_steals_and_threat_brake_are_summed(self):
         rogue, mage = 7706, 7707

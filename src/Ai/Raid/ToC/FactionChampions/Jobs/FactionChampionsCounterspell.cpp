@@ -51,7 +51,7 @@ bool CounterspellStopsHeal(Unit* champion, int32& leftMs)
 
 bool CounterspellReady(Player* mage, Unit* target)
 {
-    return mage->HasSpell(SPELL_COUNTERSPELL) && !mage->HasSpellCooldown(SPELL_COUNTERSPELL) &&
+    return mage->HasSpell(SPELL_COUNTERSPELL) && !mage->GetSpellHistory()->HasCooldown(SPELL_COUNTERSPELL) &&
            !mage->IsNonMeleeSpellCast(false) && !mage->HasUnitState(UNIT_STATE_LOST_CONTROL) &&
            !mage->HasUnitFlag(UNIT_FLAG_SILENCED) && mage->IsWithinDistInMap(target, COUNTERSPELL_RANGE) &&
            !target->IsImmunedToSpell(sSpellMgr->GetSpellInfo(SPELL_COUNTERSPELL));

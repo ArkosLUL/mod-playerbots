@@ -119,7 +119,7 @@ Player* YoggSaronRoarPaladin(PlayerbotAI* botAI)
             !member->HasSpell(SPELL_AURA_MASTERY) || !member->HasSpell(SPELL_CONCENTRATION_AURA))
             continue;
 
-        candidates.push_back({member, member->GetSpellCooldownDelay(SPELL_AURA_MASTERY) <= msToRoar,
+        candidates.push_back({member, member->GetSpellHistory()->GetRemainingCooldown(SPELL_AURA_MASTERY) <= msToRoar,
                               YoggSaronBeaconDragging(member) || YoggSaronBeaconReturning(member) != nullptr,
                               member->HasAura(SPELL_CONCENTRATION_AURA, member->GetGUID())});
     }

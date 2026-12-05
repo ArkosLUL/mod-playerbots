@@ -76,7 +76,7 @@ bool FactionChampionsBubbleReady(PlayerbotAI* botAI)
 {
     Player* bot = botAI->GetBot();
     if (bot->getClass() != CLASS_PALADIN || !FactionChampionsLive(botAI) || !bot->HasSpell(PLAYER_DIVINE_SHIELD) ||
-        bot->HasSpellCooldown(PLAYER_DIVINE_SHIELD) || bot->HasAura(FORBEARANCE))
+        bot->GetSpellHistory()->HasCooldown(PLAYER_DIVINE_SHIELD) || bot->HasAura(FORBEARANCE))
         return false;
 
     SpellInfo const* info = sSpellMgr->GetSpellInfo(PLAYER_DIVINE_SHIELD);

@@ -3666,3 +3666,139 @@ floor lets the pair go once all three are under it (uld30). The disc priest dry 
 
 **Shared code:** none (Mimiron's definition tick, flames and fire bot actions, state, constants, reader
 and its test, findings doc, this log).
+
+## Round 38 (10n, Q19 (b) on r37's code)
+
+**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls on `e682fdec3`, hard mode real in all 30);
+no newer Mimiron report, r37 merged but not pulled. Traces from its pulls table. Scratch `mim38/`: Junk
+Bot victims, damage and kills by role, the main tank's aim and taunts, ACU victims and Plasma Ball, and
+whether a taunt held. Reader `--p3`, `--junk` (new).
+
+Deaths are r37's table (history): Junk Bot 34 in 10 pulls, Assault Bot 15, Water Spray 15, Plasma Ball
+P4 15, Hand Pulse 10; 8 of 12 wipes end in P3.
+
+**Stop rules:** 25n met the done rule on r36 (window 68) and is rechecked next window; 10n not (A 3, B
+9, C 6). The pile is a first pick, so no stuck call.
+
+**Verdict on r37:** pending (not pulled).
+
+**Failure picked: nobody holds the 10n P3 Junk Bots (plan change, Q19 (b) answered).**
+
+- Junk Bot time by victim: in the 18 kills the main tank 0-30% (median 3%), the ranged (the warlock's
+  DoTs) 44-81%; healers 32-51% in four of A's seven wipes (uld1 51, uld16 45, uld22 37, uld28 32).
+  Healers took 0-49k from Junk Bots in the kills, 149-297k in uld1, uld22, uld28, uld16 and uld3.
+- The main tank aimed at the ACU 93-100% of P3 in 28 of 30 pulls: no Mimiron rule picks his P3 target
+  (only P4's guards, `MimironDefinition.cpp`), and the generic tank picker left him on it. He cannot
+  melee the airborne ACU (reach melee zeroed, `MimironMultipliers.cpp`), so it is held by taunts: 2-11
+  a P3 (HoR, Taunt, Righteous Defense's 31790), Junk Bot taunts in 7 of 30 pulls only. The ACU was on
+  him 47-98% of P3, on another player 1-28% (median 9%).
+- Melee take a Junk Bot only at 4 alive (`ULDUAR_MIMIRON_JUNK_BOT_PILE`): 14-43% of their P3 (median
+  22%) where melee lived into it.
+- A taunt sticks: 7 of 9 Junk Bot taunts still had the add on him 4 s later. Junk Bot 33855 has no
+  script, `flags_extra` 0; one spawns every 10 s (`boss_mimiron.cpp:1745`). Plasma Ball P3 (63689) hits
+  9.5k median, 12.9k at most.
+
+**Fix (10-man only, both modes; 25-man unchanged).** `IsMimironJunkBotHolder`: the main tank in P3.
+`mimiron junk bot hold` (`ACTION_RAID`) aims him at the Junk Bot on him he is on, else the nearest on
+him, else the ACU, under `mimiron junk bot holder target guard` (`DpsAssist`, `TankAssist`); he stays on
+`p3tank`. `mimiron junk bot taunt` (`ACTION_RAID` + 5, taunt ready) taunts within 30 yd a Junk Bot on a
+healer, else the ACU off him and not grounded, else any Junk Bot off him, nearest its victim first,
+skipping a mob under a taunt aura. In P3 melee take Junk Bots on the main tank, a real one included,
+ahead of the Assault Bot (review: P4's leftovers keep the old order); ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
+reads the victim, so it runs the same. `ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE` became `_TAUNT_RANGE`.
+
+**Reader:** `--junk` prints per P3 the Junk Bots seen and alive, their time by victim (main tank,
+off-tank, role), damage and kills by victim, the main tank's aim by target, his taunts by target and
+whom it was on, and the melee share on a Junk Bot; a test. Not in `SUMMARY`. Findings doc: § "Phase 3
+is the DPS check", the 10-man paragraph; `--junk`.
+
+**Next window (10n):** Junk Bot time on the main tank from a median 3% to over 60%; healers' Junk Bot
+damage under 50k a pull; Junk Bot deaths 34 → under 10; his Junk Bot taunts 6-12 a P3; melee on a Junk
+Bot over half their P3 (median 22%); A kills above 3. Costs: the ACU on another player above its median
+9% of P3, mostly after a landing (a holder with a Junk Bot on him no longer melees the grounded ACU), or
+more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
+kills); Bomb Bot blasts on the centre pile; the main tank's deaths.
+
+**Questions for the user.** None.
+
+**Not picked.** The P2 storm (stuck). Water Spray (r37 pending). P4 Self Repair at 10n. The disc
+priest dry through P3 under Q15. Righteous Defense as a second paladin taunt for the pile: only if
+taunts run short.
+
+**Shared code:** none (Mimiron's tank, target and definition files, constants, reader and its test,
+findings doc, this log).
+
+## Round 39 (25n manual raid, the user's between-phase pocket note)
+
+**Data:** the manual trace `603_1_mimiron_1796138888.ndjson` (2026-12-01, 25n, the user leading his
+alts; kill at 8:39, Firefighter real). Window 68's 30 traces (`window68-mimiron.md`, r36) as the
+unattended baseline. No window 106 Mimiron report at the start. Reader `--summary`, `--pocket` (new),
+`--handover`, `--firebots`, `--pulse`. Scratch `mim39/`: pocket baseline over window 68, seed wave gaps.
+
+Deaths: 4, all P4: Hand Pulse two healers and a ranged (7:33-7:37), the MK II a melee (7:55). No stop
+rules this round (manual brief).
+
+**Verdict on r37:** held (window 72, 25n 9/10/9); the manual P3 took one Water Spray hit (16k, no death)
+with 8 spray cuts, none mid-cast. **r38:** held (window 73, 10n 9/8/8, Mimiron done); not in this 25n
+trace. Its taunt gate (`ClassTauntReady`) now reads `GetSpellHistory()->HasCooldown`, the same check
+after `6d12c7b89`.
+
+**The note.** "Between phases bots should wait in the pockets similar to X: 2779.4382 Y: 2618.191 Z:
+364.32318 so that fire patches are grouped there and the center of arena remains clear."
+
+- Between phases, unattended (window 68, `--pocket`): H2's 65 seeds landed 55 within 25 yd of the centre;
+  P3 opened on a median 19.5 burning nodes within 20 yd of it (9.5 laid in H2) and took 144.5k Flames
+  in its first 30 s. H3: 72 of 99 seeds, 4 nodes (all laid in H3), 37k, 12 P4 tank spot moves in 29.
+  Handover Flames medians 6.5k (H2) and 7k (H3). The manual pull was no better: 14 of 25 nodes at the
+  centre at P3, 10 laid in H2, 116k.
+- Seed timing into H2 (window 68): 13 seeds at 0-6 s, 16 at 11-15, 36 at 18-24; the walk-in cue
+  (Mimiron into the ACU) is 14 s. A pocket alone catches the 11-13 s waves; most land on the walk in.
+- Core: from VX-001's death (`EVENT_SAY_VX001_DEAD`, H2+7 s) each wave stops all older chains for good
+  (`npc_ulduar_flames_initial`, `_createTime < GetData(10)`), so a pocket wave stays in the pocket after
+  the next one. Waves are 30 s apart (148 of 189 gaps over 10 traces; the rest read as sampling).
+
+**Fix (Firefighter, both sizes, one code path).** Step `Pocket` (4) of `MimironHandoverStep`, written by
+the tick: from VX-001 spent and off the chassis (H2), or the ACU spent and off VX-001 (H3), with no
+fire, Junk, Assault or Bomb Bot alive, everyone takes an `hmpocket` slot: a block `ceil(sqrt(n))` rows
+deep, 4 yd each way, outer row on the north pocket (the user's point) or its mirror south, picked once
+by fewest nodes within 20 yd, then nearest the raid. Walk in (3) at the cue (ACU seat 0 holds Mimiron;
+VX-001 on the chassis); melee, refused a `p3wedge` slot, keep the pocket until P3. A seed clock (newest
+34363 guid) holds the pocket past the cue while a wave is due within 5 s, up to 1 s late (`seedwait`).
+Drinks stay held in the pocket; `follow` too. H1 keeps its band (Q1). Reader `--pocket` and its test;
+findings doc § handovers, the wave freeze, the trace keys.
+
+**Next window (25n and 10n):** a pocket step in every H2, and in H3 where the adds died before 18.8 s;
+at the walk in 20 of 25 bots in the pocket (8 of 10); H2 seeds within 25 yd of the centre 55 of 65 →
+under 25; P3 opening centre nodes median 19.5 → under 8; P3 first-30-s Flames 144.5k → under 90k; `seedwait`
+in about a third of H2s. Costs: H2 Flames above its 6.5k median (the waves land on the packed block),
+walk-in deaths, ranged on their P3 slots up to ~4 s into P3 after a wait, P3 length.
+
+**Pre-pull sentence.** In the manual raid the bots stood at the point before the pull and the first wave
+seeded there; its chains reached the raid only at 38 s, 50k of first-wave chain damage against a 133k
+window 68 median, P1 Flames 250k against ~420k. Unattended, DC parks the raid in the P1 camp and the
+first wave burns it from 8-21 s. So it reads as a pre-pull spot worth having: Q20.
+
+**Questions for the user.**
+
+- Q20: DC's `uld-mimiron` row parks the raid in the P1 camp before the pull. Should it park them at the
+  north pocket instead, so the first wave seeds there, away from the MK II's tank spot? One manual pull
+  took 50k of first-wave fire against a 133k median. Recommended yes (a DC change, not this lane's).
+- Q21: in H3 the fire bot cull (Q4) ran a median 21 s, past the 18.8 s cue, so the pocket mostly skips
+  H3. Should the pocket go ahead of the cull, walking the raid out while fire bots live and taking them
+  into P4? Recommended no: Q4's reasons stand, and H3 laid only 4 centre nodes.
+
+**Points to navprobe** (z 364.32; 25-man block, 8 yd either side, rows 0 and 16 yd in):
+
+- North: (2772.93, 2622.84), (2779.44, 2618.19), (2785.95, 2613.54); (2763.63, 2609.82), (2770.14,
+  2605.17), (2776.65, 2600.52).
+- South: (2785.95, 2525.38), (2779.44, 2520.73), (2772.93, 2516.08); (2776.65, 2538.40), (2770.14,
+  2533.75), (2763.63, 2529.10).
+- Navprobe (orchestrator, 2026-12-05): (2785.95, 2613.54) and (2785.95, 2525.38) lie 4.2 and 4.1 yd
+  off the mesh. Both pockets moved 4 yd sideways, away from the wall, to (2776.18, 2620.52) and
+  (2776.18, 2518.40); the full 25-man block of each (lateral -8 to 8 in 2 yd steps, rows 0 to 16 yd
+  in) is on the mesh, 45 of 45 points within 0.5 yd of a poly.
+
+**Not picked.** P4 Hand Pulse (3 of 4 manual deaths; stuck watch). The P2 storm (stuck).
+
+**Shared code:** none (Mimiron's handover, spread, state, tick, definition and constants, reader and its
+test, findings doc, this log).

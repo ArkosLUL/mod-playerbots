@@ -204,6 +204,43 @@ void UpdateMimironPhase4TankSpot(MimironFightState& state, PlayerbotAI* botAI, P
     }
 }
 
+uint32 MimironWedgeMemberIndex(Group* group, Player* bot, uint32& index)
+{
+    uint32 count = 0;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!IsMimironWedgeMember(member))
+            continue;
+
+        if (member == bot)
+            index = count;
+
+        ++count;
+    }
+
+    return count;
+}
+
+bool GetMimironOpeningSlot(PlayerbotAI* botAI, Player* bot, Group* group, Position& out, char const*& branch,
+                           uint32& index, uint32& count)
+{
+    if (!IsMimironWedgeMember(bot))
+    {
+        branch = PlayerbotAI::IsMainTank(bot) ? "p1tank" : "p1melee";
+        out = ULDUAR_MIMIRON_PHASE1_TANK_SPOT;
+        return true;
+    }
+
+    count = MimironWedgeMemberIndex(group, bot, index);
+    if (count == 0)
+        return false;
+
+    branch = "p1stack";
+    out = MimironPhase1CampSlot(bot, GetMimironPhase1StackAnchor(botAI, bot), nullptr, index, count);
+    return true;
+}
+
 bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, char const*& branch,
                              uint32& index, uint32& count, float& tolerance)
 {
@@ -230,6 +267,15 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
             branch = "hmhold";
             return GetMimironHoldSlot(bot, group, out, index, count);
         }
+
+        if (step == MimironHandoverStep::Pocket)
+        {
+            branch = "hmpocket";
+            return GetMimironPocketSlot(bot, group, out, index, count);
+        }
+
+        if (step == MimironHandoverStep::Opening)
+            return GetMimironOpeningSlot(botAI, bot, group, out, branch, index, count);
 
         walkIn = step == MimironHandoverStep::WalkIn;
         focus = GetMimironStagingFocus(bot);
@@ -276,7 +322,11 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
     if (focus->GetEntry() == NPC_AERIAL_COMMAND_UNIT)
     {
         branch = "p3wedge";
-        return GetMimironPhase3Slot(bot, group, focus, out, index, count);
+        if (GetMimironPhase3Slot(bot, group, focus, out, index, count))
+            return true;
+
+        branch = "hmpocket";
+        return walkIn && GetMimironPocketSlot(bot, group, out, index, count);
     }
 
     bool const phase1 = !phase4 && focus->GetEntry() == NPC_LEVIATHAN_MKII;
@@ -319,18 +369,7 @@ bool DeriveMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, cha
     if (!PlayerbotAI::IsRanged(bot))
         return false;
 
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (!IsMimironWedgeMember(member))
-            continue;
-
-        if (member == bot)
-            index = count;
-
-        ++count;
-    }
-
+    count = MimironWedgeMemberIndex(group, bot, index);
     if (count == 0)
         return false;
 

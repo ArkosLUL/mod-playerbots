@@ -66,7 +66,7 @@ void AdvanceChain(Player* bot, GripChainState& chain, uint32 now)
         Player* dk = ChainDk(bot, guid);
         LinkState link;
         link.present = dk && dk->IsAlive() && InControl(dk);
-        link.gripCooldownMs = link.present ? dk->GetSpellCooldownDelay(SPELL_DEATH_GRIP) : 0;
+        link.gripCooldownMs = link.present ? dk->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP) : 0;
         return link;
     };
 
@@ -80,7 +80,7 @@ void AdvanceChain(Player* bot, GripChainState& chain, uint32 now)
         PlayerbotAI* dkAI = skip.reason == Skip::Cooldown ? GET_PLAYERBOT_AI(dk) : nullptr;
         if (dkAI)
         {
-            uint32 const cooldown = dk->GetSpellCooldownDelay(SPELL_DEATH_GRIP);
+            uint32 const cooldown = dk->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP);
             dkAI->TellMaster(PlayerbotTextMgr::instance().GetBotTextOrDefault(
                 "toc_death_grip_skip", "Death Grip ready in %seconds s, skipping my grip",
                 {{"%seconds", std::to_string((cooldown + 999) / 1000)}}));

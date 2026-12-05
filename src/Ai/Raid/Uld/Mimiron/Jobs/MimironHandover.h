@@ -21,8 +21,14 @@ MimironHandoverStep CachedMimironHandoverStep(Player* bot);
 
 void UpdateMimironHandover(MimironHandoverState& state, PlayerbotAI* botAI, Player* bot);
 void ResetMimironHandover(MimironHandoverState& state);
+void UpdateMimironSeedClock(MimironHandoverState& state, PlayerbotAI* botAI, Player* bot);
 
 bool GetMimironHoldSlot(Player* bot, Group* group, Position& out, uint32& index, uint32& count);
+
+bool GetMimironPocketSlot(Player* bot, Group* group, Position& out, uint32& index, uint32& count);
+
+bool GetMimironOpeningPocketSlot(PlayerbotAI* botAI, Player* bot, Position& out);
+bool IsMimironOpeningPocketDue(PlayerbotAI* botAI, Player* bot);
 }
 
 #endif

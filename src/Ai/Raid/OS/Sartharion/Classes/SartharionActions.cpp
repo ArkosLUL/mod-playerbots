@@ -15,6 +15,7 @@
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
 #include "Random.h"
+#include "SartharionDefensives.h"
 #include "SartharionDodges.h"
 #include "SartharionDrakes.h"
 #include "SartharionFlank.h"
@@ -446,7 +447,7 @@ bool SartharionTankShapeshiftAction::Execute(Event /*event*/)
 
 bool SartharionMainTankCooldownAction::Execute(Event /*event*/)
 {
-    uint32 const spell = NextTankDefensive(botAI, bot, "sartharion.defensive");
+    uint32 const spell = NextMainTankButton(botAI, "sartharion.defensive");
     return spell && botAI->CastSpell(spell, bot);
 }
 

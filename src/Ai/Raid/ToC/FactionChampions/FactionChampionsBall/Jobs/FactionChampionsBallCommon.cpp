@@ -77,7 +77,7 @@ uint32 KnownOpenerRank(Player* player, OpenerSpell const& spell)
 SpellInfo const* ReadyInstant(Player* player, uint32 rank)
 {
     SpellInfo const* info = rank ? sSpellMgr->GetSpellInfo(rank) : nullptr;
-    if (!info || player->HasSpellCooldown(rank) || info->CalcCastTime(player) ||
+    if (!info || player->GetSpellHistory()->HasCooldown(rank) || info->CalcCastTime(player) ||
         info->PowerType >= static_cast<uint32>(MAX_POWERS))
         return nullptr;
 

@@ -35,7 +35,7 @@ char const* ReadyMeleeInterrupt(Player* player, PlayerbotAI* botAI, Unit* warloc
     for (char const* name : MELEE_INTERRUPTS)
     {
         uint32 const id = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
-        if (id && player->HasSpell(id) && !player->HasSpellCooldown(id))
+        if (id && player->HasSpell(id) && !player->GetSpellHistory()->HasCooldown(id))
             return name;
     }
 
@@ -51,7 +51,7 @@ char const* ReadyRangedInterrupt(Player* player, PlayerbotAI* botAI, Unit* warlo
     {
         uint32 const id = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
         SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
-        if (info && player->HasSpell(id) && !player->HasSpellCooldown(id) &&
+        if (info && player->HasSpell(id) && !player->GetSpellHistory()->HasCooldown(id) &&
             player->IsWithinCombatRange(warlock, info->GetMaxRange(false, player)) &&
             player->IsWithinLOSInMap(warlock))
             return name;
@@ -60,7 +60,7 @@ char const* ReadyRangedInterrupt(Player* player, PlayerbotAI* botAI, Unit* warlo
     Pet* pet = player->GetPet();
     if (pet && pet->IsAlive() && !pet->HasUnitState(UNIT_STATE_LOST_CONTROL))
         for (uint32 rank : SPELL_LOCK_RANKS)
-            if (pet->HasSpell(rank) && !pet->HasSpellCooldown(rank) && pet->IsWithinCombatRange(warlock, SPELL_LOCK_RANGE))
+            if (pet->HasSpell(rank) && !pet->GetSpellHistory()->HasCooldown(rank) && pet->IsWithinCombatRange(warlock, SPELL_LOCK_RANGE))
                 return "spell lock";
 
     return nullptr;

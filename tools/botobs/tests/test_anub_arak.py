@@ -6157,19 +6157,17 @@ class Refine28Lines(unittest.TestCase):
         self.assertIn("Bulwark frost 15 s, none 5 s (tank on a resistance)", out.getvalue())
         self.assertIn("Justice none 20 s", out.getvalue())
 
-    def test_the_ports_next_leg_walks_on_past_the_fail(self):
+    def test_the_ports_next_leg_starts_where_the_spike_failed(self):
         rules = ab.planner_rules()
-        # the spike fails on the kite patch heading east; a tank patch 10 yd past the walk's end lies behind its
-        # leg west to the gather, so only the walk passes it
-        past = rules["driftReach"] + 10.0
-        patches = [(X - 5.0, Y, False, True, False), (X + past, Y, True, False, False)]
-        world = ab.KiteWorld((X, Y), (X, Y, 3.5, 0, 7.0), 40.0, patches, gather=(X - 30.0, Y))
         spike = (X, Y, 11.4, 2, 7.0)
+        behind = [(X - 5.0, Y, False, True, False), (X + rules["patchReach"] + 5.0, Y, True, False, False)]
+        world = ab.KiteWorld((X, Y), (X, Y, 3.5, 0, 7.0), 40.0, behind, gather=(X - 30.0, Y))
         still = ab.planner_finish(world, rules, 400, 50, (X, Y), 5.0, -1, spike, 50, 0, True)
         self.assertEqual(still.tank, -1)
         self.assertTrue(still.kite_patch)
-        walked = ab.planner_finish(world, rules, 400, 50, (X, Y), 5.0, -1, spike, 50, 0, True, heading=(1.0, 0.0))
-        self.assertEqual(walked.tank, 50)
+        on_leg = [(X - 5.0, Y, False, True, False), (X - 20.0, Y, True, False, False)]
+        world = ab.KiteWorld((X, Y), (X, Y, 3.5, 0, 7.0), 40.0, on_leg, gather=(X - 30.0, Y))
+        self.assertEqual(ab.planner_finish(world, rules, 400, 50, (X, Y), 5.0, -1, spike, 50, 0, True).tank, 50)
 
 
 R29_DK, R29_MIGHTY, R29_HEAL = 6301, 6302, 6303

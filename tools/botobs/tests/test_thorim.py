@@ -23,7 +23,11 @@ section; Thorim's swings on a tank 0.8 s apart with three melee in his front hal
 Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, and both tanks' holds with a melee start,
 a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
-Giant last seen at 6% and one still in the last snapshot its death mark; a gauntlet melee left 3 s without a target
+Giant last seen at 6% and one still in the last snapshot its death mark; an Opening cast on the lever half a second
+after the last start-pack mob, with one damage dealer at the gate when it opened and one 2.5 s late, pins its lever
+lines; a ranged bot on the balcony holding Thorim 6 s before its opening hold's release pins the high victim section;
+Polymorphs either side of phase 2, a triggered root and a mob's Fear pin the crowd control section; a gauntlet melee
+left 3 s without a target
 where set behind walked it beside the Giant, then stepped out, with a ranged bot's one-snapshot gap and a set-behind
 hold veto, pins the giant sight section; an Iron Ring Guard back at full health on a Felguard while two bots near it
 stand without a target, with and without a pet recall naming it and a tank's unreachable step, pins the evade section;
@@ -1081,6 +1085,109 @@ class Gauntlet(unittest.TestCase):
         records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("Touch of Dominion to phase 2 - s of its 150 s, never started",
                       printed(thorim.show_gauntlet, load(records)))
+
+
+def lever_pull(caster: int = TANK_A) -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": SOLDIER, "en": 32885, "n": "Captured Mercenary Soldier"},
+               {"t": 0, "e": "note", "g": MELEE, "k": "thorim.squad", "txt": "2"},
+               {"t": 0, "e": "note", "g": RANGED, "k": "thorim.squad", "txt": "2"},
+               {"t": 10500, "e": "cast", "s": caster, "sp": 68398, "ct": 10000},
+               {"t": 20500, "e": "note", "g": TANK_A, "k": "thorim.leverpulled", "txt": 1}]
+    for t in range(0, 26001, 500):
+        units = [[THORIM, 2131.0, -297.7, 438.3, 1.7, 100, 0, 0],
+                 [MELEE, 2172.0 if t >= 13000 else 2140.0, -258.0 if t >= 13000 else -250.0, 418.5, 0, 100, 0, 0],
+                 [RANGED, 2171.0 if t >= 23000 else 2140.0, -257.0 if t >= 23000 else -245.0, 418.5, 0, 100, 80, 0]]
+        if t <= 10000:
+            units.append([SOLDIER, 2146.0, -240.0, 419.5, 0, 100 - t / 200, 0, MELEE])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 26000, "e": "end", "out": "reset"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Lever(unittest.TestCase):
+    def test_the_opening_cast_and_the_squad_at_the_gate(self):
+        text = printed(thorim.show_gauntlet, load(lever_pull()))
+        self.assertIn("Opening cast 0:10.500 by Anvil (tank), 0.5 s after the last start-pack mob alive", text)
+        self.assertIn("gate opened 10.5 s after the last start-pack mob alive, 1 of 2 gauntlet damage dealers within "
+                      "12 yd of it; after: Darter +2.5 s; never: -", text)
+
+    def test_a_player_casting_it(self):
+        records = lever_pull(caster=TANK_B)
+        records[0] = {**records[0], "roster": [{**member, "h": 1} if member["g"] == TANK_B else member
+                                               for member in records[0]["roster"]]}
+        self.assertIn("Opening cast 0:10.500 by Bulwark (tank, player)",
+                      printed(thorim.show_gauntlet, load(records)))
+
+    def test_a_gate_never_opened(self):
+        records = [rec for rec in lever_pull() if rec.get("k") != "thorim.leverpulled"]
+        text = printed(thorim.show_gauntlet, load(records))
+        self.assertIn("Opening cast 0:10.500 by Anvil (tank), 0.5 s after", text)
+        self.assertNotIn("gate opened", text)
+
+
+def high_victim_pull() -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 1000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 1000},
+               {"t": 8000, "e": "note", "g": RANGED, "k": "thorim.openingreleased", "txt": "1"}]
+    for t in range(1000, 12001, 500):
+        victim = RANGED if 3000 <= t <= 9000 else (MELEE if t == 10000 else TANK_A)
+        spot = (2150.0, -260.0) if t == 6000 else BOSS
+        records.append({"t": t, "e": "snap", "u": [
+            [THORIM, spot[0], spot[1], 419.5, FACING, 100, 0, victim],
+            [TANK_A, TANK_SPOT[0], TANK_SPOT[1], 419.44, 0, 90, 0, THORIM],
+            [MELEE, 2137.0, -300.0, 438.2, 0, 100, 0, THORIM],
+            [RANGED, 2138.0, -296.0, 438.2, 0, 100, 80, THORIM]]})
+    records.append({"t": 12000, "e": "end", "out": "reset"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class HighVictim(unittest.TestCase):
+    def test_a_balcony_bot_holding_him(self):
+        text = printed(thorim.show_highvictim, load(high_victim_pull()))
+        self.assertIn("+2.0 s Darter (ranged) at z 438.2 held him 6.0 s, he went 39.9 yd off the tank spot; released "
+                      "from the opening hold +7.0 s", text)
+        self.assertNotIn("Cleaver", text)
+        self.assertIn("all: 1 stretches of 1 s or more, 6.0 s, longest 6.0 s", text)
+
+    def test_no_release(self):
+        records = [rec for rec in high_victim_pull() if rec.get("k") != "thorim.openingreleased"]
+        self.assertIn("6.0 s, he went 39.9 yd off the tank spot; no release",
+                      printed(thorim.show_highvictim, load(records)))
+
+    def test_no_phase_2(self):
+        records = [rec for rec in high_victim_pull() if rec.get("k") != "thorim.p2start"]
+        self.assertIn("phase 2 never started", printed(thorim.show_highvictim, load(records)))
+
+
+def cc_pull() -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": GUARD, "en": 32874, "n": "Iron Ring Guard"},
+               {"t": 0, "e": "spell", "sp": 12826, "n": "Polymorph"},
+               {"t": 0, "e": "spell", "sp": 19970, "n": "Entangling Roots"},
+               {"t": 0, "e": "spell", "sp": 6215, "n": "Fear"},
+               {"t": 500, "e": "cast", "s": RANGED, "sp": 12826, "tgt": GUARD, "ct": 1500},
+               {"t": 1000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 1000},
+               {"t": 2000, "e": "cast", "s": RANGED, "sp": 12826, "tgt": GUARD, "ct": 1500},
+               {"t": 2500, "e": "cast", "s": MELEE, "sp": 19970, "tgt": GUARD, "ct": 0, "tr": 1},
+               {"t": 2600, "e": "cast", "s": GUARD, "sp": 6215, "tgt": MELEE, "ct": 1500},
+               {"t": 3000, "e": "cast", "s": RANGED, "sp": 12826, "tgt": GUARD, "ct": 1500},
+               {"t": 4000, "e": "veto", "g": RANGED, "m": "thorim phase 2 cc hold", "a": "polymorph"},
+               {"t": 5000, "e": "end", "out": "reset"}]
+    return records
+
+
+class CrowdControl(unittest.TestCase):
+    def test_casts_by_phase_and_the_hold(self):
+        text = printed(thorim.show_cc, load(cc_pull()))
+        self.assertIn("phase 1: Darter Polymorph on Iron Ring Guard x1", text)
+        self.assertIn("phase 2: Darter Polymorph on Iron Ring Guard x2", text)
+        self.assertNotIn("Entangling Roots", text)
+        self.assertNotIn("Fear", text)
+        self.assertIn("all: phase 1 1, phase 2 2; `thorim phase 2 cc hold` vetoes 1", text)
 
 
 def start_pack_pull(stalled: bool = True) -> list[dict]:

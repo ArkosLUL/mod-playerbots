@@ -826,7 +826,7 @@ bool FreyaFreeRootedAllyAction::Execute(Event /*event*/)
         return false;
 
     uint32 const blink = AI_VALUE2(uint32, "spell id", "blink");
-    if (!blink || bot->HasSpellCooldown(blink))
+    if (!blink || bot->GetSpellHistory()->HasCooldown(blink))
         return false;
 
     if (bot->IsNonMeleeSpellCast(false))

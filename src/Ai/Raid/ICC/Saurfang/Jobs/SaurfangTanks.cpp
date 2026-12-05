@@ -135,7 +135,7 @@ void CallHumanTank(DbsState& state, Player* sender, Creature* boss, uint32 now)
         {
             uint32 const taunt = IsDutyBot(member) ? 0 : TauntSpellId(member);
             if (taunt && member != holder && IsTankPlayer(member) && !HasRune(member) && member->HasSpell(taunt) &&
-                !member->HasSpellCooldown(taunt))
+                !member->GetSpellHistory()->HasCooldown(taunt))
             {
                 CallHumanTankDefensive(sender, member, taunt, 0, "Rune of Blood is on your partner", "dbs.humancall");
                 return;

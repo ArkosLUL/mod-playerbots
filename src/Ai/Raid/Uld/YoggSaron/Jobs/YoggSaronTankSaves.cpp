@@ -110,7 +110,7 @@ bool CanPaySave(Player* caster, SpellInfo const* info)
 
 bool ButtonReady(Player* tank, TankButton const& row)
 {
-    if (row.playerClass != tank->getClass() || !tank->HasSpell(row.spellId) || tank->HasSpellCooldown(row.spellId))
+    if (row.playerClass != tank->getClass() || !tank->HasSpell(row.spellId) || tank->GetSpellHistory()->HasCooldown(row.spellId))
         return false;
 
     if (row.spellId == SPELL_DIVINE_PROTECTION &&
@@ -159,9 +159,6 @@ Pile PileOf(Player* tank, bool underLine)
             ++pile.full;
     }
 
-    if (!underLine && pile.full >= YoggSaronSaveTurn::FULL_GUARDIANS)
-        pile.weight = YoggSaronPileWeight(tank);
-
     return pile;
 }
 
@@ -208,7 +205,7 @@ bool CanGiveSave(Player* member, RaidSave const& row, Player* tank)
     PlayerbotAI* memberAI = GET_PLAYERBOT_AI(member);
     uint32 const spellId = memberAI ? SaveSpellId(memberAI, row) : 0;
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || !member->HasSpell(spellId) || member->HasSpellCooldown(spellId) || !CanPaySave(member, info))
+    if (!info || !member->HasSpell(spellId) || member->GetSpellHistory()->HasCooldown(spellId) || !CanPaySave(member, info))
         return false;
 
     if (row.playerClass == CLASS_PALADIN &&
@@ -404,7 +401,7 @@ bool YoggSaronOverdrawsSave(PlayerbotAI* botAI, uint32 spellId)
     for (RaidSave const& row : RAID_SAVES)
     {
         uint32 const saveId = row.playerClass == bot->getClass() ? SaveSpellId(botAI, row) : 0;
-        if (saveId && saveId != spellId && bot->HasSpell(saveId) && !bot->HasSpellCooldown(saveId))
+        if (saveId && saveId != spellId && bot->HasSpell(saveId) && !bot->GetSpellHistory()->HasCooldown(saveId))
             held = std::max(held, ManaCost(bot, saveId));
     }
 
@@ -506,18 +503,12 @@ bool CastYoggSaronRaidSave(PlayerbotAI* botAI, Player* tank, char const* spell)
     return true;
 }
 
-uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human, char const*& reason)
+uint32 YoggSaronHumanSaveButton(PlayerbotAI* botAI, Player* human)
 {
-    reason = nullptr;
     if (!PlayerbotAI::IsTank(human) || !YoggSaronSavesOwned(botAI))
         return 0;
 
     Need const need = YoggSaronSaveTurn::NeedOf(PileOf(human, UnderSaveLine(botAI)));
-    if (need == Need::Line)
-        reason = "Yogg is low and strong Guardians are on you";
-    else if (need == Need::Danger)
-        reason = "too many strong Guardians are on you";
-
-    return reason && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0)) ? ReadyButton(human) : 0;
+    return need == Need::Line && YoggSaronSaveTurn::OwnDue(need, CoverOf(human, 0)) ? ReadyButton(human) : 0;
 }
 }

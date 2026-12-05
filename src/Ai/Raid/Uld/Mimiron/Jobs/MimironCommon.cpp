@@ -7,6 +7,7 @@
 #include "MimironCommon.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
@@ -27,6 +28,8 @@ const Position ULDUAR_MIMIRON_ROOM_CENTER = Position(2744.65f, 2569.46f, 364.32f
 const Position ULDUAR_MIMIRON_PHASE3_STAGE = Position(2762.65f, 2569.46f, 364.31f);
 const Position ULDUAR_MIMIRON_PHASE4_TANK_SPOT = Position(2744.5754f, 2570.8657f, 364.3138f);
 const Position ULDUAR_MIMIRON_PHASE1_TANK_SPOT = Position(2691.5762f, 2568.5315f, 364.3138f);
+const Position ULDUAR_MIMIRON_POCKET_NORTH = Position(2776.1826f, 2620.5151f, 364.3138f);
+const Position ULDUAR_MIMIRON_POCKET_SOUTH = Position(2776.1826f, 2518.4049f, 364.3138f);
 const Position ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[ULDUAR_MIMIRON_PHASE1_STACK_COUNT] = {
     Position(2716.0465f, 2579.9422f, 364.3138f),
     Position(2717.6562f, 2561.5434f, 364.3138f),
@@ -80,6 +83,14 @@ bool IsNearMimironRoom(Player* bot)
 {
     return bot && bot->GetMapId() == ULDUAR_MAP_ID &&
            bot->GetExactDist2d(ULDUAR_MIMIRON_ROOM_CENTER) <= ULDUAR_MIMIRON_STAGING_SEARCH_RANGE;
+}
+
+bool IsInMimironRoom(Player* player)
+{
+    return player && player->GetMapId() == ULDUAR_MAP_ID &&
+           player->GetExactDist2d(ULDUAR_MIMIRON_ROOM_CENTER) <= ULDUAR_MIMIRON_ROOM_FLOOR_RADIUS &&
+           std::fabs(player->GetPositionZ() - ULDUAR_MIMIRON_ROOM_CENTER.GetPositionZ()) <=
+               ULDUAR_MIMIRON_FLOOR_TOLERANCE;
 }
 
 Unit* GetMimironStagingFocus(Player* bot)

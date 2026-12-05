@@ -214,7 +214,8 @@ std::vector<Unit*> GetYoggSaronNovaThreats(PlayerbotAI* botAI, float radius)
     Player* bot = botAI->GetBot();
 
     bool const fervor = bot->HasAura(SPELL_SARAS_FERVOR);
-    bool const atRange = PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot);
+    bool const atRange =
+        PlayerbotAI::IsRanged(bot) || PlayerbotAI::IsHeal(bot) || YoggSaronHandoverBackLine(botAI);
     if (!fervor && !atRange && (PlayerbotAI::IsTank(bot) || YoggSaronInPhase1(botAI)))
         return {};
 

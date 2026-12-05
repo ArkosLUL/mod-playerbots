@@ -23,8 +23,11 @@ inline constexpr RaidResistAuraConfig SARTHARION_RESIST_AURA{OS_MAP_ID, "sarthar
 bool MainTankFireAuraDuty(PlayerbotAI* botAI);
 bool MainTankFireAuraMissing(PlayerbotAI* botAI);
 
+uint32 NextMainTankButton(PlayerbotAI* botAI, char const* noteKind);
+
 bool OffTankCooldownWindowOpen(Player* bot);
 bool RealmDefensiveWindowOpen(PlayerbotAI* botAI);
+bool HealerHoldsDamage(Player* bot);
 
 void CallHumanTanks(Player* sender);
 }

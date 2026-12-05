@@ -328,8 +328,16 @@ one action on the shared `party member to battle resurrect`, never under the bat
 or for a staged or dragging bear (`yogg.rebirthform`: the form left). A plain `Action` escapes the
 `Spell`-family exit cast hold, so it calls `YoggSaronExitHoldsCast` itself, and wants line of sight, which an
 in-form `CanCastSpell` never reaches: a corpse out of sight would flip the form every GCD. `--rez`: deaths
-and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the floor, the dead when
-phase 3 opened.
+and battle rezzes before phase 3, each non-tank druid's failed Rebirths against the floor, a bear tank's
+Rebirth, the dead when phase 3 opened.
+
+**A bear tank Rebirths once, in phase 2, by the user's choice** (`YoggSaronTankRebirthCorpse`, `ACTION_RAID +
+0.5`): its spec has no Rebirth node and the tank form hold kept it in form, so B's and C's bear never cast it. No
+Guardian or Crusher has it as victim, no Crusher stands within its reach (11 yd), it can pay for Rebirth and the
+form after it, and no other druid tank is out of form. Of the bodies in 28.5 yd and sight it takes a tank, then a
+healer, melee, ranged, the nearest first, skipping one with Sanity gone, a self-res pending or a rez on the way (the
+shared value names one corpse within 57 yd, so it can miss the one in reach). A 2 s cast, and `ACTION_RAID + 4.5`
+puts it back in Dire Bear Form; a cut cast is tried again after 15 s, three times a pull at most (`yogg.tankrez`).
 
 **The station band is the Fervor holder's destination**, which is who `HazardSet::preferred` is for. It
 is the only-orbit-2 band, so it costs no summon of its own (orbit 2 runs through the station and wakes
@@ -758,7 +766,7 @@ the focus and the taunt, so the two cannot disagree. `yogg.p1focus` records each
   where each would park at 35% with nothing to bring it back, and pulls killed 0-1 in the 18 s. So while
   `YoggSaronHandoverState(botAI).active` the floor is off and the focus is lowest first, the stack test
   meaning nothing once no kill counts for Sara. They stand 18-21 yd out at bearing 104-117°, 21-26 yd
-  from the station, so a kill there reaches melee and tanks only.
+  from the station, so a kill there reaches the tanks only.
 - **A free low Guardian takes the focus back, all phase 1.** The raid still works the next Guardian while
   a low one waits out its gap, by the user's choice, but `YoggSaronLowGuardianTakesOver` — killable,
   under 30% and lower — gives it the focus back (`lower`); only under 30%, so two fresh ones trading
@@ -1081,7 +1089,7 @@ walks, so a latch keyed on it is a new latch every tick.
 the dialogue (4 + 5 + 4.5 + 4 s plus the 500 ms `EVENT_SARA_P2_START`, measured 18.0-18.3 s). The phase
 reads 1 throughout and Guardians are usually alive, so the leash kept every melee and the tank in the ring
 when it lit, while the ranged and healers on the station were clear. So the walk out belongs to melee and
-the tank, and goes to **one anchor**.
+the tanks: **the tanks drag the Guardians to one anchor, the melee go to the ranged spot**, 25 yd from it.
 
 **Yogg without Shadow Barrier is the whole window**: `SetVisible(false)` does not hide him from a grid
 search, so the encounter's tick latches it from the first tick and `YoggSaronHandoverState` reads that.
@@ -1094,26 +1102,41 @@ every melee past every healer's 38.5 yd `Playerbots.HealDistance`, and a westwar
 ring and station: a tank walked three taunted Guardians to 6.6 yd of the stack and two detonations killed
 eleven.
 
-**`ULDUAR_YOGG_SARON_HANDOVER_MELEE_SPOT` (1973.315, −5.246, 324.889)**, every term from a constant here:
+**`ULDUAR_YOGG_SARON_HANDOVER_TANK_SPOT` (1973.315, −5.246, 324.889)**, every term from a constant here:
 
 - on `…_P1_RANGED_STATION_RADIUS`, the one radius only orbit 2 reaches, which the back line already wakes
   (a 15 yd ring sat in orbit 1's 20.1 yd reach, which only feet wake, for the whole 18 s);
 - **25 yd round from `…_P1_RANGED_SPOT`**, which is `…_SHADOW_NOVA_CLEAR_RADIUS` (20) plus
-  `…_P1_RANGED_STACK_RADIUS` (5), so a Guardian dying anywhere in the melee group stays 20 yd off the
-  nearest back-line bot;
-- 6.5 yd clear of the knock back and of a nova left on the pile; 20-25 yd from the healers; on the +y
-  half, where melee already stand. Floor by navprobe, `settledZ` 324.889, the station's own Z.
+  `…_P1_RANGED_STACK_RADIUS` (5), so a Guardian dying anywhere round the tanks stays 20 yd off the
+  nearest bot on the ranged spot;
+- 6.5 yd clear of the knock back and of a nova left on the pile; 20-25 yd from the healers. Floor by navprobe,
+  `settledZ` 324.889, the station's own Z.
+
+**The melee leave the Guardians there, by the user's choice** (`YoggSaronHandoverSpot`). Nothing counts for Sara
+any more, yet every Guardian's nova hit all nine melee at the anchor: 53 died that way before the ring in 125
+pulls. They keep their target and reach nothing from the spot (`reach melee` stays blocked); the ranged, 65% of the
+window's damage, finish the Guardians. The first nova comes at +3.6 s or later, after the 3 s walk.
+
+- **A melee a Guardian is on within 20 yd walks to the anchor instead** (`YoggSaronHandoverChased`, `yogg.handover`
+  `lead`), so a tank takes it (taunts reach 30 yd, the spot lies 25 off) and it never goes off in the back line;
+  then he goes back. A fresh one 50 yd out is the tanks' to fetch. One was on a melee 0.6 s a pull, past +4 s 0.1 s.
+- **On the band a melee dodges like the back line** (`YoggSaronHandoverBackLine`): a low Guardian within 17 yd, off
+  the stack and not its own.
+- **A tank or chased melee running under Sara's Fervor ends its run 25 yd or more from the spot**: its Guardians run
+  along, and all 4 of 239 window novas within 17 yd of the spot went off behind a tank (23 hits on the back line; 11
+  of 125 pulls have such a tank in the window).
+- The 6 s past the ring (below) keep them on the spot; from there the targets are phase 2's, and the chord to the
+  anchor clears the ring (17.5 yd).
 
 **The walk is immediate, and `clearing` is a role test rather than a radius.** Any bot the positioning
 trigger owns — `IsTank || IsMelee`, the test it opens with — walks the moment Sara dies, with 18 s of
-slack. A lead to hold the middle (`max(4 s, walk ÷ speed × 2)`) cost more than it bought: bots were still
-in the ring when it lit, and a bot already outside 15 yd got no `clearing` at all, so `reach melee`
-dragged it back. Leftovers stop counting for Sara the moment she dies (`DamageTaken` returns early on
-`_secondPhase`) but their novas still land for 25k, which the anchor's 25 yd answers outright. No radius:
-the anchor is outside the ring, so a radius test would release a bot on arrival. **The walk outlives the
-ring**: "no barrier" ends the tick it lands, and melee released there walked straight back under the
-knock back, so `ULDUAR_YOGG_SARON_HANDOVER_HOLD_MS` (6 s) keeps `clearing` true past it and the movement
-guard keeps `reach melee` off for the same window.
+slack; a melee drops the walk it had booked. A lead to hold the middle (`max(4 s, walk ÷ speed × 2)`) cost more than
+it bought: bots were still in the ring when it lit, and a bot already outside 15 yd got no `clearing` at all, so
+`reach melee` dragged it back. Leftovers stop counting for Sara the moment she dies (`DamageTaken` returns early on
+`_secondPhase`) but their novas still land for 25k. No radius: both spots are outside the ring, so a radius test
+would release a bot on arrival. **The walk outlives the ring**: "no barrier" ends the tick it lands, and melee
+released there walked straight back under the knock back, so `ULDUAR_YOGG_SARON_HANDOVER_HOLD_MS` (6 s) keeps
+`clearing` true past it and the movement guard keeps `reach melee` off for the same window.
 
 **No cloud is a hazard once Sara is down.** A touch summons 10 s later (63031), and her transformation
 strips every cloud's auras at +4 s and despawns the clouds at +9 s (`_p2TalkTimer`; last cloud sample
@@ -1127,18 +1150,10 @@ at the next nova.
 **Guardian control's walk stands down for the window and keeps taunting.** It walks the tank back to the
 middle from outside 2.8 yd, and with both walks `MOVEMENT_FORCED` each cleared the other's hold and the
 tank crossed between middle and anchor one to four times a window. `…_P1_TAUNT_RANGE` (30) covers the
-room from 21.5 yd out, which also keeps the Guardians the 25 yd off the back line. Since, the median bot
-stands 0.0-0.2 yd from the anchor when the ring lights, melee 0 of 9 in the ring every pull, counting live
-bots only (a corpse keeps its last spot, then releases to the entrance).
-
-**Open: a front line that stacks perfectly is uniformly far from the healers.** The anchor (21.5 yd,
-bearing 109°) and the healers (21.5, bearing 180°) are **25.0 yd** apart before anyone moves, and after the
-ring most melee and tanks leave every healer's 38.5 yd at some point. The walk itself wakes nothing: a
-cloud marks its Guardian 10 s ahead and phase 1 ends first.
-
-**Three to six Guardians are alive at the ring in every pull, and the pile is one blast**: a nova on the
-anchor catches all nine melee, and two Guardians dying 0 ms apart killed five parked melee from full. The
-anchor bought reachability and the back line's safety, not this.
+room from 21.5 yd out, which also keeps the Guardians the 25 yd off the back line. Since, the median tank
+stands 0.0-0.2 yd from the anchor when the ring lights, counting live bots only (a corpse stays where it fell).
+The tanks there are 25.0 yd from the healers, and after the ring most leave every healer's 38.5 yd at some point.
+The walk itself wakes nothing: a cloud marks its Guardian 10 s ahead and phase 1 ends first.
 
 **The leftovers keep phase 1's nova rules past the barrier.** Once it lands `YoggSaronPhase` reads 2, and
 as plain tier 0, lowest first, with melee cleaves working the pile, they died 1-2 s apart and the second
@@ -2176,12 +2191,14 @@ draggers and other non-tanks) went before 13% in 59 pulls, and from there a tank
 one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-health rule is in time.
 
 - **Held** (`yogg-saron tank button hold`, `yogg-saron raid save hold`) except on a pile a failed drag healed (the
-  tank's own at once, a save under 50%, [above](#shadow-beacon)), on a tank in danger (next) and on a tank under 25%
-  with a Guardian in reach, where class rules are free and it gets an own button and a save, each unless one of that
-  kind runs (`ACTION_EMERGENCY + 5.5` / `+ 5.25`). A human tank is never called for a button a bot's would hold.
-- **A tank in danger before 13%, 2+ Guardians at 70%+ within 8 yd and a pile weight of 45+, gets 13%'s chain (below),
-  by the user's choice**, class rules still held (`DANGER_WEIGHT` 450: the code weighs in tenths). 9 of 58 pulls lost
-  their first tank before 13%, 6 with saves ready; a tank is in danger 2.8 times a pull, a median 2.5 s.
+  tank's own at once, a save under 50%, [above](#shadow-beacon)) and on a tank under 25% with a Guardian in reach,
+  where class rules are free and it gets an own button and a save, each unless one of that kind runs
+  (`ACTION_EMERGENCY + 5.5` / `+ 5.25`). A human tank is never called for a button a bot's would hold.
+- **Tried for one window: 13%'s chain also for a tank in danger before 13%** (2+ Guardians at 70%+ within 8 yd, pile
+  weight 45+). Seconds in danger under a save rose from 29 to 76%, but no tank was kept by it: with nobody dead at
+  phase 3's start 4 of 54 pulls lost their first tank before 13% (7 of 84 without it), while 18 of 31 first tank
+  deaths from 12% fell with nothing running and a save spent that way, the median at +31 s (+36 and +47 s in the
+  two windows before).
 - **A dragger before its heal gets a save at any health of Yogg's, by the user's choice**, one at a time
   (`YoggSaronDraggerSaveOpen`): a bot from its claim to its release, a human with a mark on him (a tank only with no
   unmarked Guardian too, or he is holding the pile). The raid save hold lets a class save through whose target is
@@ -2197,7 +2214,7 @@ one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-hea
 - **Under 10% mana a priest or paladin casts nothing that leaves less than its save's cost** (`yogg-saron save mana
   hold`): 19 of 67 priests were under 10% 180 s into the phase.
 
-`yogg.saveturn` (on the tank: need `line` / `danger` / `healed` / `low` / `none`, then `own` / `covered` / `nobody` or
+`yogg.saveturn` (on the tank: need `line` / `healed` / `low` / `none`, then `own` / `covered` / `nobody` or
 the save and its caster), `yogg.tanksave`, `yogg.raidsave`. `--saves`.
 
 ### The tanks in phase 3
@@ -2480,7 +2497,7 @@ hand.
 
 | Topic | Keys (values) |
 |---|---|
-| Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover`, `leftover` (`spaced` / `chain` / `lower`), `rebirthform` (form left) |
+| Phase and pull | `phase`, `engaged` (`engaged` / `idle`), `handover` (`clearing` a tank / `away` / `lead` / `holding` / `clear`), `leftover` (`spaced` / `chain` / `lower`), `rebirthform` (form left), `tankrez` (`cast` / `failed` and the body, then the form back) |
 | Phase 1 | `p1dodge`, `p1station` (`door` / `band` / `stack`), `p1leash` (`door` / `returning` / `held`), `p1pull` (`pull` / `held`), `p1focus` (above), `p1taunt` (`counts` / `beyond`: whether the fetched Guardian's death would still count for Sara), `p1leave` (the left Guardian's health), `cloudreach`, `novaraid`, `novadef`, `novaext`, `sachold` (victim), `humancall` |
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
@@ -2513,7 +2530,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   `yogg.p1dodge` reasons, from Yogg's first sample to the Brain's; `the nova after Sara's` pairs the 65719
   cast within 1.5 s before Yogg's first sample with the next, and gives the melee's bars off the next's
   65209 rows (`hp` is before the hit), the melee dead within 0.3 s of it (the cast lands ~70 ms after the
-  damage) and healers' effective healing on melee between.
+  damage) and healers' effective healing on melee between; `novas on the melee` splits hits and deaths into Sara's
+  own nova (to +1 s), the window and after the ring.
+- `--rez`'s bear tank line counts the seconds from the ring with a body within 28.5 yd, no Guardian or Crusher on the
+  bear and no Crusher within 11 yd, up to its Rebirth; sight, movement and mana are not in it, so it is a ceiling.
 - Induce Madness leaves no damage or aura row, so the Insane aura is its only record and `SANITY_COSTS`
   leaves it out.
 - A heal row carries no room: `--brain`'s `heals in a hold` places the healer and the held bot by their

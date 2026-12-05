@@ -5,6 +5,7 @@
  */
 
 #include "PlayerbotFactory.h"
+#include "SpellHistory.h"
 #include "PlayerbotsDatabase.h"
 #include "AccountMgr.h"
 #include "AiFactory.h"
@@ -1033,7 +1034,7 @@ void PlayerbotFactory::Randomize(bool incremental)
         }
     }
     ClearInventory();
-    bot->RemoveAllSpellCooldown();
+    bot->GetSpellHistory()->ResetAllCooldowns();
     UnbindInstance();
 
     bot->GiveLevel(level);
@@ -2782,6 +2783,9 @@ void PlayerbotFactory::InitEquipment(bool incremental, bool second_chance)
                             continue;
 
                         if (!proto)
+                            continue;
+
+                        if (excludedItems && excludedItems->contains(itemId))
                             continue;
 
                         if (shouldCheckGS && gearScoreLimit != 0 &&

@@ -43,7 +43,7 @@ char const* ReadyKick(PlayerbotAI* botAI, Unit* target)
     {
         uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", kick)->Get();
         SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-        if (!info || bot->HasSpellCooldown(spellId) || !CanPayFor(bot, info) ||
+        if (!info || bot->GetSpellHistory()->HasCooldown(spellId) || !CanPayFor(bot, info) ||
             info->CheckShapeshift(bot->GetShapeshiftForm()) != SPELL_CAST_OK)
             continue;
 

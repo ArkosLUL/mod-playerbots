@@ -1,67 +1,61 @@
 # Mimiron polish log (hard mode, Firefighter, 25 and 10)
 
-Rounds 1-37: [history/mimiron.md](history/mimiron.md).
+Rounds 1-39: [history/mimiron.md](history/mimiron.md).
 
 ## State
 
-**Reader and scenario.** `tools/botobs/bosses/mimiron.py <trace>` (`--help` lists the sections).
-Scenario `uld-mimiron`: the tank presses the Big Red Button as the pull's start. Hard mode is real when
-Summon Flames (Initial) 64563 casts at ~7.1 s, Flames 64566 ticks from the opening and VX-001 casts
-Emergency Mode 64582 at phase 2; a kill counts only then. Berserk 64238 at 10:00 is the clock. 10n hard
-mode runs from window 46.
+**Reader and scenario.** `tools/botobs/bosses/mimiron.py <trace>`. Scenario `uld-mimiron`: the tank
+presses the Big Red Button as the pull's start. Hard mode is real when Summon Flames (Initial) 64563
+casts at ~7.1 s, Flames 64566 ticks from the opening and VX-001 casts Emergency Mode 64582 at phase 2; a
+kill counts only then. Berserk 64238 at 10:00 is the clock. 10n hard mode runs from window 46.
 
-**Spawn and code shape.** The stock spawn (window 46) changed nothing: the core summons VX-001 and the
-ACU at fixed points. The folder follows `docs/raids/README.md` § "Boss folder shape"; only
-`MimironTick` writes shared state, and state no tick refreshed for 1 s reads as missing.
-From `e976e0bd8` (63) the gate opens at the button: the tick's notes start at 0:00, no phase changed.
+**Spawn and code shape.** The stock spawn changed nothing (window 46). Only `MimironTick` writes shared
+state, and state no tick refreshed for 1 s reads as missing. The gate opens at the button
+(`e976e0bd8`): notes start at 0:00.
 
-**Rosters.** Every pool has all eleven professions at 450 with their perks and profession enchants. Tanks:
-A blood DK off-tank, B and C a bear. Healers: A holy paladin, disc, resto shaman, resto druid; B holy
-paladin, disc, resto shaman, holy priest; C disc, resto shaman, holy priest, resto druid. 10-man: main
-and off-tank, the first two healers (A and B holy paladin and disc, C disc and resto shaman), melee ret,
-DK, rogue, ranged mage, hunter and an affliction warlock (Q12).
+**Rosters.** Every pool: all eleven professions at 450, their perks and enchants. Tanks: A blood DK
+off-tank, B and C a bear. Healers: A holy paladin, disc, resto shaman, resto druid; B holy paladin,
+disc, resto shaman, holy priest; C disc, resto shaman, holy priest, resto druid. 10-man: main and
+off-tank, the first two healers (A and B holy paladin and disc, C disc and resto shaman), melee ret, DK,
+rogue, ranged mage, hunter and an affliction warlock (Q12).
 
-**Fight model.** Z1 13 s; P1 MK II 69-94 s; Z2+H1 48 s (Q1's hold band, walk-in 12.75 s before P2); P2
-VX-001 68-103 s; H2 24 s; P3 ACU 98-210 s at 25, set by Magnetic Core landings ~54 s apart (9-54 points
-each); H3 32 s (fire bots culled); P4 the three parts at 50%, 100-180 s at 25. A clean 25n pull reaches
-P4 by 6:20-7:15; every body lost before P4 costs the clock (67: uld23's P3 ran 353 s after 9 P2 deaths).
-In P4 the ACU hovers 15 yd above the chassis, out of every melee swing, so its pace is the ranged's
-(`--p4pace`). At 25n P4 is a mana race: once two of four healers are out Hand Pulse kills (`--pulse`);
-priests hold Hymn of Hope and the second Shadowfiend for P4 (Q15, `--mana`). **P4's bombs split the
-raid** unless the escapes lean toward the MK II's tank (r33), and a lean leg must skirt the MK II's 18
-yd Shock Blast reach (r34). P4 ends only if all three parts die inside one Self Repair window. **P2's
-killer is the second Frost Bomb** (48 s in, after barrage 1's storm): the melee flee 34 yd into their
-bands, take a Heat Wave and a burst or two over the fuse, and heal reach decides who lives; P2's healers
-spread across the 18 yd front row (r36, Q18). Other body losses: a burst a melee carries into the wedge;
-P3 Water Spray where fire bots crowd the melee; P4 mines. Deafening Siren (25-man fire bots, 13 yd as
-area auras count it) silences Growl and Dark Command.
+**Fight model.** Z1 13 s (north pocket until the first seeds at ~7.2 s, then P1 spots, r40); P1
+MK II 69-94 s; Z2+H1 48 s (Q1's hold band, walk-in 12.75 s before P2); P2 VX-001 68-103 s; H2 24 s
+(wall pocket, r39); P3 ACU 98-210 s at 25, set by Magnetic Core landings ~54 s apart (9-54 points
+each); H3 32 s (fire bots culled, then the pocket); P4 the three parts at 50%, 100-180 s at 25. A clean
+25n pull reaches P4 by 6:20-7:15; every body lost before P4 costs the clock (67: uld23's P3 ran 353 s
+after 9 P2 deaths). In P4 the ACU hovers 15 yd above the chassis, out of every melee swing, so its pace
+is the ranged's (`--p4pace`). At 25n P4 is a mana race: once two of four healers are out Hand Pulse
+kills (`--pulse`); priests hold Hymn of Hope and the second Shadowfiend for P4 (Q15, `--mana`). **P4's
+bombs split the raid** unless the escapes lean toward the MK II's tank (r33), and a lean leg must skirt
+the MK II's 18 yd Shock Blast reach (r34). P4 ends only if all three parts die inside one Self Repair
+window. **P2's killer is the second Frost Bomb** (48 s in, after barrage 1's storm): the melee flee 34 yd
+into their bands, take a Heat Wave and a burst or two over the fuse, and heal reach decides who lives;
+P2's healers spread across the 18 yd front row (r36, Q18). Other body losses: a burst a melee carries
+into the wedge; P3 Water Spray where fire bots crowd the melee; P4 mines. Deafening Siren (25-man fire
+bots, 13 yd as area auras count it) silences Growl and Dark Command.
 
-**10n model** (window 69). P3 is where the raid dies: until r38 nobody held Junk Bots (90.6k hp, 8-9.5k a
-swing), which went to a healer unless the warlock's DoTs held them; one body lost before or early in P3
-(P2 storm, a spray, the warlock) and P3 runs 200-220 s on 2 cores while the pile reaches 5-10 and the
-disc priest sits at 0-6% mana holding Hymn (Q15). The main tank cannot melee the airborne ACU: he holds
-it by taunts, 5-7 a P3, most in its first 40 s, a paladin also by up to 20 judgements, and melees it
-grounded (42-185 casts a P3). Water Spray hits 15-21k on 22-28k pools: 17 of 39
-hits killed. P4 is the DPS check: the MK II reaches Self Repair first in every kill with the ACU 1.3-7.5
-points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
+**10n model** (window 69). P3 is where the raid dies: Junk Bots (90.6k hp, 8-9.5k a swing) on a healer
+until r38's main tank held them; one body lost early in P3 runs it 200-220 s on 2 cores while the disc
+priest sits at 0-6% mana holding Hymn (Q15). The main tank holds the airborne ACU by taunts. Water Spray
+hits 15-21k on 22-28k pools. P4 is the DPS check: the MK II reaches Self Repair first in every kill, the
+ACU 1.3-7.5 points behind.
 
 **Compositions.**
 
-- 25n window 68 (r36, `1c6935688`): hard-mode kills A 8, B 10, C 10, real in all 30: met the done rule.
-  Before: 67 (r35) 9/6/10, 66 (r34) 9/7/8, 65 (r33) 8/7/8.
-- 10n window 69 (r36's code, `e682fdec3`): kills A 3, B 9, C 6, real in all 30; every miss a full wipe
-  (10-12 dead). 8 of 12 wipes end in P3 (A 6, B 1, C 1), 4 at Berserk in P4 (C 3, A 1).
+- 25n window 72 (r37, `6b408e72a`): hard-mode kills 9/10/9, the done rule met (68: 8/10/10).
+- 10n window 73 (r38, `253ef11e8`): 9/8/8, met: Mimiron done (72: 6/9/7; 69: 3/9/6).
+- Manual raid 2026-12-01 (25n, the user leading, pre-merge build): a kill at 8:39, 4 deaths, all P4 (Hand
+  Pulse 2 healers and a ranged, the MK II a melee). Its note reopens the boss (r39).
+- 25n window 106 (`891b80df7`, before r39): A 0/5, B 4/5, C 4/5; deaths Hand Pulse 53, mines 20.
 
-**Open failures, ranked** (10n window 69, 30 pulls):
+**Open failures, ranked** (window 69, less r37-r38):
 
-1. 10n P3 75 (A 51, B 9, C 15): Junk Bot 34, Assault Bot 15, Water Spray 11, ACU 8, Bomb Bot 7; the
-   pile follows a first loss. r38 builds Q19 (b) on it.
-2. 10n Water Spray 15 in 9 pulls, a key P3 loss in 7 of 12 wipes: r37's pick (casts and flames locks).
-3. 10n P2 23 (A 14, B 3, C 6): 6 of 12 wipes began in the second bomb's storm (3:05-3:29). Stuck.
-4. P4 Self Repair desync: 10n uld30; 25n uld2, uld22 (67). `GetMimironPhase4Focus`'s floor stops at 10%
+1. 10n P2 23 (A 14, B 3, C 6): 6 of 12 wipes began in the second bomb's storm (3:05-3:29). Stuck.
+2. P4 Self Repair desync: 10n uld30; 25n uld2, uld22 (67). `GetMimironPhase4Focus`'s floor stops at 10%
    (`ULDUAR_MIMIRON_PHASE4_HOLD_PCT`), so below it nothing waits for the ACU.
-5. 25n P4 Hand Pulse and mines; uld1's stranded healer (55d) needs navprobe of the east edge (x 2785-2800,
-   y 2535-2560) before a detour bound.
+3. P4 Hand Pulse (3 of the manual raid's 4 deaths) and mines; uld1's stranded healer (55d) needs
+   navprobe of the east edge (x 2785-2800, y 2535-2560) before a detour bound.
 
 **Fixes in place** (round: what; verdict).
 
@@ -79,20 +73,25 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
   a bear bomb tank in Dire Bear Form (r23); P4's leftover fire bots culled (Q13, r24); spray ladder 8
   and 12 yd, Frost Bomb fan to 90° (r25); the bomb tank's siren screen (r26).
 - r27: P2 melee in two clumps at VX-001's back ±45° (Q14); kept, P2 deaths rose since (stuck).
-- r28: P2 flames dodges take the bomb flee's sector screen; held. Q15: held at 25n.
-- r29: Rocket Strike dodge on the marker, Shock Blast hold yields to it, fire-allowed second sweep, rocket
-  leg screens; held (Rocket Strike deaths 8 → 0).
+- Held, r28-r29: P2 flames dodges take the bomb flee's sector screen, Q15 at 25n (r28); Rocket Strike
+  dodge on the marker, Shock Blast hold yields to it, fire-allowed second sweep, rocket leg screens,
+  deaths 8 → 0 (r29).
 - r30: bomb flee resweeps allowing fire short of a burn and an outlasted cone; sorting held, deaths not.
 - r32: each clump's P2 bomb escape in its band 30-90° off VX-001's back, else farthest from the other
   clump (`frostbomb far`, Q16); sorting held in B, partly A; deaths did not fall. Kept; stuck.
-- r33: P4 bomb escapes but the MK II target's own lean toward him (`frostbomb lean`); held.
-- r34: a P4 bomb escape from 18 yd or more off the MK II refuses a leg within it (`shock`); held.
+- Held, r33-r34: P4 bomb escapes but the MK II target's lean toward him (`frostbomb lean`), and from 18
+  yd or more off him refuse a leg within it (`shock`).
 - r35: P2 melee band sweeps start toward the healers' centre (Q17); ran, no effect; kept under Q18.
 - r36: P2 healers across the 18 yd front row (Q18, `MimironHardModeWedgeIndex`); held on reach (second
   bomb's melee out of reach 102 → 71), P2 deaths B 21 → 13, C 20 → 8, A 10 → 36 (uld13, uld1).
-- r37: a cast cut for a spray lane, and the spray escape lowers a flames leg's booking; pending.
-- r38: 10n P3 main tank on Junk Bots on him, else the ACU; taunts a Junk Bot on a healer, the ACU off
-  him, then any Junk Bot; melee take his Junk Bots first (Q19 b, `--junk`); pending.
+- Held, r37-r38: a cast cut for a spray lane, the spray escape lowering a flames leg's booking (r37,
+  window 72; manual 25n P3: one Water Spray hit, 8 cuts, none mid-cast); the 10n P3 main tank on his
+  Junk Bots, else the ACU, taunting a Junk Bot on a healer, the ACU off him, then any; melee on his Junk
+  Bots first (Q19 b, `--junk`, r38, window 73).
+- r39: H2 and H3 hold a north or south wall pocket (`hmpocket`), and the walk in waits up to 5 s past its
+  cue for a due seed wave (manual note, `--pocket`); pending (window 107).
+- r40: the raid waits in the north pocket from before the pull to the first seeds, then walks to its P1
+  spots (Q20, `--opening`); pending.
 
 **Tried and rejected.**
 
@@ -102,7 +101,6 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - A 20 yd P4 healer row: spares a quarter of Shock Blast flights, costs a tenth of heal reach (Q8).
 - `MoveAwayFromCreature` Bomb Bot step (30 yd legs along the chase); a victim-centred blast disc (left the
   bomb's side open); the siren screen on spray escapes (blocked them).
-- A main-tank `Kill()` on adds under cheats: removed.
 - A room-radius bound on detour waypoints: the floor is no circle; it needs navprobe.
 - The first barrage's settle turn as the P2 cascade's cause: window 61 has the same deaths a pull either
   side of 70°.
@@ -119,8 +117,7 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
   one build, whatever the deaths; the 10n check passes by the same rule.
 - Q18 (2026-11-29 yes): in P2 the healers spread across the 18 yd front row as in P4 (Q7). Its stuck
   waiver covered r36 only.
-- One code path: a strategy runs the same with or without a real player; a player only changes who does
-  a job he does himself.
+- One code path, player or not: a player only changes who does a job he does himself.
 - Q1: every Firefighter raid holds a band ~40 yd out through the 1→2 handover and walks in over its last
   ~13 s.
 - Q3: no 15% fire bot sweep. Q4: fire bots kept through P3, culled in H3 so P4 starts without them. Q5:
@@ -137,13 +134,18 @@ points behind, so a P4 with two ranged desyncs (uld30, 15.7 s).
 - Q16: each clump's second-bomb escape kept 30-90° off VX-001's back on its own side, 60° apart (r32).
 - Q19 (b) (2026-11-29, built r38): at 10-man the main tank taunts each P3 Junk Bot not on him and holds
   the pile at the room centre, where melee cleave it and the ranged keep the Assault Bots.
+- Manual raid note (2026-12-01, built r39): between phases the raid waits in a wall pocket like (2779.44,
+  2618.19), so the fire groups there and the room centre stays clear.
+- Q20 (2026-12-05, built r40): the raid waits for the pull in the north pocket and runs to its P1
+  spots at the first fire.
 
-**Open questions.** None.
+**Open questions** (r39 has the evidence).
+
+- Q21: should the H3 pocket go ahead of the fire bot cull (Q4)? Recommended no.
 
 **Stuck watch.** The P2 storm is stuck at both sizes (r26-r36): no P2 code without a user waiver. P4
-Hand Pulse: one more pick with it still first calls stuck. Water Spray was picked r5, r10, r25 and r37,
-each a different cause; if r37 holds and spray stays a top 10n killer, the next answer is the 5 yd step
-itself, a question.
+Hand Pulse: one more pick with it still first calls stuck. Water Spray (r5, r10, r25, r37, each a
+different cause): a fifth pick asks about the 5 yd step itself.
 
 **Watch.** `--bomb` prints blast figures only for a sampled bomb. C's far sweeps land inside the other
 clump's screen. Taunted bombs hit bystanders. Siren legs cross spray lanes. A clump is one fire target.
@@ -157,67 +159,67 @@ barrage dodge walks onto a live P4 bomb when no ring step is clean. A bot off th
 leg. `mimiron.phase` flickers (H3, P2b, P3b). `--burst` drops casts whose Burst Target has no sample. A
 P4 Shock Blast escape boxed in (`shock none`). r37's spray cuts cost casts: 11 casting-in-lane episodes
 a 10n P3, 24 at 25n. r38's 10n pile stands on the Bomb Bot spawn; one 8 s taunt serves the ACU and every
-Junk Bot; ranged alone on Assault Bots delay cores. Shared, not raised: Reincarnation into the killing
-lane, Ice Block ending inside a fuse. DC side: auras carried over a logout, Boomer XP-500 trash west of
-the room.
+Junk Bot; ranged alone on Assault Bots delay cores. r39's pocket is a ~8 s walk in, 6 s more after a seed
+wait. r40's walk: ~70 yd to the camp, ~100 to the tank spot, from ~6 s before the wake. Shared, not
+raised: Reincarnation into the killing lane, Ice Block ending inside a fuse. DC side: auras carried over
+a logout, Boomer XP-500 trash west of the room.
 
-## Round 38 (10n, Q19 (b) on r37's code)
+## Round 40 (window 106's opening, the user's Q20 answer)
 
-**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls on `e682fdec3`, hard mode real in all 30);
-no newer Mimiron report, r37 merged but not pulled. Traces from its pulls table. Scratch `mim38/`: Junk
-Bot victims, damage and kills by role, the main tank's aim and taunts, ACU victims and Plasma Ball, and
-whether a taunt held. Reader `--p3`, `--junk` (new).
+**Data:** window 106 (`w106-mimiron.md`: 25n post-merge regression on `891b80df7`, before r39; 15 pulls,
+A 0/5, B 4/5, C 4/5) and its 15 traces; the manual trace `603_1_mimiron_1796138888.ndjson` as the
+player-led reference. Reader `--opening` (new), `--summary`. Scratch `mim40/`: the opening baseline and
+the pocket-to-P1 walk, now `--opening`.
 
-Deaths are r37's table (history): Junk Bot 34 in 10 pulls, Assault Bot 15, Water Spray 15, Plasma Ball
-P4 15, Hand Pulse 10; 8 of 12 wipes end in P3.
+Deaths (window 106, 146): Hand Pulse 53 (7 of 15 pulls), mines 20 (10), Rapid Burst 12, one wipe's Junk
+Bots 11, Flames 10 (3; one in P1), one wipe's MK II melee 9, Heat Wave 8. No stop rules (Q20 brief).
 
-**Stop rules:** 25n met the done rule on r36 (window 68) and is rechecked next window; 10n not (A 3, B
-9, C 6). The pile is a first pick, so no stuck call.
+**Verdict:** none on r39: window 106 predates it, window 107 runs it.
 
-**Verdict on r37:** pending (not pulled).
+**The answer (Q20, 2026-12-05).** "Make a change to the strategy so bots wait for the start of the fight
+at the pocket and then when first fire appears start running to positions where FL is dealt with" (FL:
+phase 1).
 
-**Failure picked: nobody holds the 10n P3 Junk Bots (plan change, Q19 (b) answered).**
+**The opening, unattended (window 106, `--opening`).** DC drops the raid at (2717.0, 2570.7), on the P1
+camp, and it stays there: the first wave (7.0-7.3 s) put 0 of 3 seeds within 24 yd of the north pocket
+in all 15 pulls, 72-82 yd off it, on the camp. Flames on the raid: a median 85k (32-194k) in the first 40
+s, 434k (276-555k) over P1, one P1 Flames death. The MK II woke at 13.0-13.4 s on a random roster member
+(ranged 6, melee 5, tank 3, heal 1) and reached the tank spot at a median 38.8 s (21-69.5 s). The manual
+pull, which stood in the pocket: 3 of 3 seeds in it, the bots left a median 3.0 s after the first seed,
+8k in 40 s, 250k over P1, the MK II on the spot at 20.8 s.
 
-- Junk Bot time by victim: in the 18 kills the main tank 0-30% (median 3%), the ranged (the warlock's
-  DoTs) 44-81%; healers 32-51% in four of A's seven wipes (uld1 51, uld16 45, uld22 37, uld28 32).
-  Healers took 0-49k from Junk Bots in the kills, 149-297k in uld1, uld22, uld28, uld16 and uld3.
-- The main tank aimed at the ACU 93-100% of P3 in 28 of 30 pulls: no Mimiron rule picks his P3 target
-  (only P4's guards, `MimironDefinition.cpp`), and the generic tank picker left him on it. He cannot
-  melee the airborne ACU (reach melee zeroed, `MimironMultipliers.cpp`), so it is held by taunts: 2-11
-  a P3 (HoR, Taunt, Righteous Defense's 31790), Junk Bot taunts in 7 of 30 pulls only. The ACU was on
-  him 47-98% of P3, on another player 1-28% (median 9%).
-- Melee take a Junk Bot only at 4 alive (`ULDUAR_MIMIRON_JUNK_BOT_PILE`): 14-43% of their P3 (median
-  22%) where melee lived into it.
-- A taunt sticks: 7 of 9 Junk Bot taunts still had the add on him 4 s later. Junk Bot 33855 has no
-  script, `flags_extra` 0; one spawns every 10 s (`boss_mimiron.cpp:1745`). Plasma Ball P3 (63689) hits
-  9.5k median, 12.9k at most.
+**Fix (Firefighter, both sizes, one code path).**
 
-**Fix (10-man only, both modes; 25-man unchanged).** `IsMimironJunkBotHolder`: the main tank in P3.
-`mimiron junk bot hold` (`ACTION_RAID`) aims him at the Junk Bot on him he is on, else the nearest on
-him, else the ACU, under `mimiron junk bot holder target guard` (`DpsAssist`, `TankAssist`); he stays on
-`p3tank`. `mimiron junk bot taunt` (`ACTION_RAID` + 5, taunt ready) taunts within 30 yd a Junk Bot on a
-healer, else the ACU off him and not grounded, else any Junk Bot off him, nearest its victim first,
-skipping a mob under a taunt aura. In P3 melee take Junk Bots on the main tank, a real one included,
-ahead of the Assault Bot (review: P4's leftovers keep the old order); ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
-reads the victim, so it runs the same. `ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE` became `_TAUNT_RANGE`.
+- Before the pull: a bot in the room (75 yd of the centre, floor Z ±3) takes its `hmpocket` block slot
+  on `ULDUAR_MIMIRON_POCKET_NORTH` (r39's layout) through a between-pulls node, `mimiron opening
+  pocket`, and `follow` stands down while it has one. A master in the map outside the room keeps the
+  bots following him, so a player walking the raid in or out still leads it.
+- From the button: the tick sets step 4 (pocket forced north, no pick, no seed wait) while the MK II is
+  fresh and unselectable and no `NPC_FLAMES_INITIAL` lives: the same block.
+- At the first live seed: step 5 (`Opening`), each bot to its P1 spot: ranged and healers their `p1stack`
+  camp slot, the main tank the tank spot (`p1tank`), other melee and tanks the tank spot too (`p1melee`).
+  When the MK II turns selectable the P1 shape takes over (tank drag, reach); its first target stays
+  random, and the DC tank still presses the button from where he stands.
+- Release on a normal-mode pull: with `UlduarMimironHardMode` off none of this runs. With it on and the
+  button unpressed (a declaration mismatch) no seed comes, so the raid holds the pocket until the MK II
+  wakes at ~7.7 s and walks to P1 from there. Seeds despawn once the boss leaves `IN_PROGRESS`, so a live
+  seed is always this pull's.
+- Reader `--opening` and its test; findings doc § Phase 1, the handovers' pre-pull line, trace keys.
 
-**Reader:** `--junk` prints per P3 the Junk Bots seen and alive, their time by victim (main tank,
-off-tank, role), damage and kills by victim, the main tank's aim by target, his taunts by target and
-whom it was on, and the melee share on a Junk Bot; a test. Not in `SUMMARY`. Findings doc: § "Phase 3
-is the DPS check", the 10-man paragraph; `--junk`.
+**Next window (25n and 10n):** before the pull 20 of 25 bots in the north pocket (8 of 10); steps pocket
++0 s, walk +~7.2 s; first wave mostly 3 of 3 seeds in the pocket (0 of 3 now); 10 s after the wake 20 of
+25 within 40 yd of the tank spot (23-25 now, all 25 at the wake); Flames in the first 40 s 85k → under
+20k, over P1 434k → under 300k. Costs: the MK II's pickup (median 38.8 s, must not get later), P1 length
+(69-94 s), deaths on the walk or to a first MK II swing on a healer, P1 Flames deaths.
 
-**Next window (10n):** Junk Bot time on the main tank from a median 3% to over 60%; healers' Junk Bot
-damage under 50k a pull; Junk Bot deaths 34 → under 10; his Junk Bot taunts 6-12 a P3; melee on a Junk
-Bot over half their P3 (median 22%); A kills above 3. Costs: the ACU on another player above its median
-9% of P3, mostly after a landing (a holder with a Junk Bot on him no longer melees the grounded ACU), or
-more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
-kills); Bomb Bot blasts on the centre pile; the main tank's deaths.
+**Questions for the user.** None new; Q21 stays open.
 
-**Questions for the user.** None.
+**Points to navprobe.** None new: the north block (45 of 45 on the mesh, r39), the camp slots and the
+tank spot are probed. The room test (75 yd, Z ±3) is a bound, not a point.
 
-**Not picked.** The P2 storm (stuck). Water Spray (r37 pending). P4 Self Repair at 10n. The disc
-priest dry through P3 under Q15. Righteous Defense as a second paladin taunt for the pile: only if
-taunts run short.
+**Not picked.** P4 Hand Pulse (53 in window 106; stuck watch). Window 106's mines (20) and A's 0/5: after
+window 107 reads r39.
 
-**Shared code:** none (Mimiron's tank, target and definition files, constants, reader and its test,
-findings doc, this log).
+**Shared code:** none (Mimiron's handover, spread, common, state, triggers, actions, definition, reader
+and its test, findings doc, this log).
+

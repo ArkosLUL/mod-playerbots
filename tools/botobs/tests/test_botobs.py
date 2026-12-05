@@ -996,6 +996,18 @@ class FlameLeviathanReader(unittest.TestCase):
         # two flips inside the window; the 5 s gap and the 27 degree turn after it do not count
         self.assertEqual(flame_leviathan.reversed_legs(legs), 2)
 
+    def test_branch_turnbacks_charge_the_leg_that_turned_back(self):
+        legs = [(0, 10.0, 0.0, "station"), (200, -10.0, 0.0, "station:detour"), (400, 10.0, 1.0, "station:detour"),
+                (3000, -10.0, 0.0, "ferry"), (3200, -10.0, 4.0, "ferry")]
+        self.assertEqual(flame_leviathan.branch_turnbacks(legs),
+                         {"station": [1, 0], "station:detour": [2, 2], "ferry": [2, 0]})
+        self.assertEqual(flame_leviathan.branch_turnbacks([]), {})
+
+    def test_wave_repeats_count_a_demolisher_loading_in_back_to_back_waves(self):
+        loads = [(1000, 7), (1200, 8), (40000, 7), (40100, 9), (90000, 8), (90200, 9), (150000, 7)]
+        self.assertEqual(flame_leviathan.wave_repeats(loads, [30000, 60000, 100000, 130000]), (2, 4))
+        self.assertEqual(flame_leviathan.wave_repeats([], [30000]), (0, 0))
+
     def test_kite_runs_merge_kite_branches_across_a_short_gap(self):
         spans = [("station", 0, 1000), ("kite", 1000, 3000), ("kite:detour", 3000, 4000), ("ram", 4000, 5000),
                  ("kite:reroute", 5000, 5200), ("kite", 5200, 9000), ("station", 9000, 20000),
@@ -1352,6 +1364,28 @@ class HodirReader(unittest.TestCase):
         self.assertIsNone(hodir.stepped_out_before(runs, 500))
         self.assertIsNone(hodir.stepped_out_before(runs, 30000))
 
+    def test_a_storm_walk_carries_on_while_its_moves_aim_at_one_point(self):
+        moves = [
+            (0, 1, "gather", 0.0, 0.0, False),
+            (100, 1, "gather", 0.0, 0.0, True),
+            (300, 1, "gather", 0.5, 0.0, False),
+            (1700, 1, "gather", 0.5, 0.0, True),
+            (1800, 1, "carry", 0.5, 0.0, True),
+            (2000, 1, "gather", 9.0, 0.0, True),
+            (5000, 1, "gather", 9.0, 0.0, True),
+            (5100, 2, "gather", 9.0, 0.0, True),
+        ]
+        self.assertEqual(hodir.walk_starts(moves), [
+            (100, 1, "gather", 0.0, 0.0), (1800, 1, "carry", 0.5, 0.0), (2000, 1, "gather", 9.0, 0.0),
+            (5000, 1, "gather", 9.0, 0.0), (5100, 2, "gather", 9.0, 0.0)])
+
+    def test_arrival_is_the_first_sample_inside_release_after_the_walk_starts(self):
+        path = [(0, 10.0, 0.0), (500, 6.0, 0.0), (1000, 2.4, 0.0), (1500, 0.0, 0.0)]
+        self.assertEqual(hodir.arrival_ms(path, 200, (0.0, 0.0)), 800)
+        self.assertEqual(hodir.arrival_ms(path, 1000, (0.0, 0.0)), 0)
+        self.assertIsNone(hodir.arrival_ms(path, 0, (0.0, 0.0), limit=900))
+        self.assertIsNone(hodir.arrival_ms([], 0, (0.0, 0.0)))
+
     def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
         samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]
         self.assertEqual(hodir.main_tank_of(samples, {1, 2}, [(2000, 5000)]), 1)
@@ -1579,6 +1613,28 @@ class YoggPhases(unittest.TestCase):
         self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 129000))
         self.assertIsNone(yogg_saron.handover_nova_pair(deaths, 139000))
         self.assertIsNone(yogg_saron.handover_nova_pair([], 126000))
+
+    def test_handover_novas_split_saras_own_the_window_and_after_the_ring(self):
+        novas = [90000, 125900, 132000, 140000, 150000]
+        hits = [125900, 126000, 132100, 132100, 150300, 160000]
+        self.assertEqual(yogg_saron.handover_novas(novas, hits, [132600, 140100], 126000, 144000),
+                         {"sara": (1, 2, 0), "window": (2, 2, 2), "after": (1, 1, 0)})
+        self.assertEqual(yogg_saron.handover_novas([], hits, [132600], 126000, 144000),
+                         {"sara": (0, 0, 0), "window": (0, 0, 0), "after": (0, 0, 0)})
+
+    def test_rebirth_seconds_want_a_body_in_reach_and_nothing_on_the_bear(self):
+        bear = [[when, 5, 0.0, 0.0, 0.0, 0, 100.0, 0, 0] for when in range(0, 6000, 1000)]
+        body = [[when, 7, 20.0, 0.0, 0.0, 0, 0.0, 0, 0] for when in range(0, 6000, 1000)]
+        guardian = [[1000, 20, 3.0, 0.0, 0.0, 0, 50.0, 0, 5], [2000, 20, 3.0, 0.0, 0.0, 0, 50.0, 0, 6]]
+        crusher = [[3000, 30, 8.0, 0.0, 0.0, 0, 80.0, 0, 6]]
+        holders = {20: guardian, 30: crusher}
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, {}, set(), 0, 6000), 6)
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, holders, {30}, 0, 6000), 3)
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: body}, holders, set(), 0, 6000), 5)
+        far = [[row[0], 7, 40.0, *row[3:]] for row in body]
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: far}, {}, set(), 0, 6000), 0)
+        alive = [[*row[:6], 30.0, *row[7:]] for row in body]
+        self.assertEqual(yogg_saron.rebirth_seconds(bear, {7: alive}, {}, set(), 0, 6000), 0)
 
     def test_held_rows_take_a_gap_or_a_lower_neighbour_on_the_stack(self):
         x, y = yogg_saron.BODY

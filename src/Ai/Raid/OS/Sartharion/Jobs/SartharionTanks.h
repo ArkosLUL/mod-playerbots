@@ -21,6 +21,7 @@ uint32 MainTankDragArrivedMs(Player* bot);
 uint32 MainTankDragStartedMs(Player* bot);
 
 Unit* DemoralizeTargetFor(PlayerbotAI* botAI);
+bool MainTankKeepsTarget(PlayerbotAI* botAI);
 
 bool RaidHasSecondOffTank(Player* bot);
 bool LeavesDrakesToOffTank(Player* bot);

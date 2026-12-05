@@ -52,6 +52,7 @@ void TickSartharion(PlayerbotAI* botAI)
     state.loneOffTank = bool(state.loneOffTank);
     state.drakesGone = EveryDrakeGone(bot);
     UpdateTenebronWait(state, bot);
+    UpdateShadronTrip(state, bot);
 
     UpdateSartharionThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);

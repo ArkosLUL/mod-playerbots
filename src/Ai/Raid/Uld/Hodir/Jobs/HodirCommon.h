@@ -85,6 +85,8 @@ inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_LEAD_MS = 600;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_HOLD_MS = 1500;
 inline constexpr int32 ULDUAR_HODIR_STORM_GATHER_CAST_SLACK_MS = 250;
 
+inline constexpr float ULDUAR_HODIR_NITRO_MIN_WALK = 10.0f;
+
 inline constexpr float ULDUAR_HODIR_ICE_SHARDS_RADIUS = 4.0f;
 inline constexpr float ULDUAR_HODIR_ICE_SHARDS_CLEAR = 6.0f;
 inline constexpr float ULDUAR_HODIR_BIG_SHARDS_RADIUS = 7.0f;

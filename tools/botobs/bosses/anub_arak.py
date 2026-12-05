@@ -11488,7 +11488,7 @@ KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "AnubarakKitePlanner.h")
 PLANNER_FIELDS = ("centre", "floorRadius", "ring", "rim", "headings", "arcStraightS", "arcTurns", "horizonS",
                   "maxHorizonS", "patchReach", "fallingReach", "impaleReach", "slowReach", "edgeRadius", "edgeRunOn",
                   "gatherClearance", "startSlack", "testS", "endingShapes", "nearShapes", "patchNear", "earlyPatchS",
-                  "patchWindowS", "edgeWindowS", "turnStepS", "catchMargin", "postCatchS", "idleS", "holdS", "driftReach",
+                  "patchWindowS", "edgeWindowS", "turnStepS", "catchMargin", "postCatchS", "idleS", "holdS",
                   "freshS", "fastS",
                   "ownLateS", "ownLeadS", "costOwn", "costOwnMid", "costPatch",
                   "hazardBandS", "uncoveredBandS", "endBandS", "gatherBand", "marginCap", "marginBand", "keepEndS",
@@ -11772,23 +11772,10 @@ def outruns_kiter(spike: tuple, at, world: KiteWorld, rules: dict) -> bool:
     return spike[2] > world.speed * (KITESIM_SLOW if slowed else 1.0)
 
 
-def spike_heading(spikes: list, index: int, before=None) -> tuple[float, float]:
-    """Which way the spike went into `spikes[index]`: a unit vector off the one before it, `before` for index 0,
-    (0, 0) when it stood still."""
-    prev = spikes[index - 1] if index > 0 else before
-    if prev is None:
-        return 0.0, 0.0
-    dx, dy = spikes[index][0] - prev[0], spikes[index][1] - prev[1]
-    gap = math.hypot(dx, dy)
-    return (dx / gap, dy / gap) if gap > 0.001 else (0.0, 0.0)
-
-
-def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail_tick: int, fail_patch: int,
-             heading: tuple = (0.0, 0.0)) -> None:
+def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail_tick: int, fail_patch: int) -> None:
     """NextLeg: the spike's leg after the kite, toward the gather, on at its speed after an immunity or a catch.
-    After a patch it first walks on along `heading` through the idle, then goes at its base speed from where that
-    leaves it. A tank patch or a usable kite patch within its fail reach of either is the kite's hazard, at the
-    kite's end."""
+    After a patch it stands through the idle, then goes at its base speed from where it failed. A tank patch or a
+    usable kite patch within its fail reach of the leg is the kite's hazard, at the kite's end."""
     spent = fail_tick >= 0
 
     def passes(start, to) -> None:
@@ -11801,18 +11788,12 @@ def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail
             else:
                 out.kite = out.end_tick if out.kite < 0 else out.kite
 
-    fail = (spike[0], spike[1])
-    hx, hy = heading
     t, left = out.end_s, world.life - out.end_s
     if spent:
         t, left = 0.0, world.life - fail_tick * CATCH_TICK_S - rules["idleS"] - rules["holdS"]
-        walk = rules["idleS"] * SPIKE_SPEEDS[0]
-        rx, ry = on_floor(fail[0] + hx * walk, fail[1] + hy * walk, rules)
-        spike = (rx, ry, SPIKE_SPEEDS[0], 0, SPIKE_STEP_S - rules["holdS"])
+        spike = (spike[0], spike[1], SPIKE_SPEEDS[0], 0, SPIKE_STEP_S - rules["holdS"])
     if left <= 0.0:
         return
-    if spent:
-        passes(fail, on_floor(fail[0] + hx * rules["driftReach"], fail[1] + hy * rules["driftReach"], rules))
     sx, sy = spike[0], spike[1]
     gx, gy = world.gather
     full = math.hypot(gx - sx, gy - sy)
@@ -11825,10 +11806,10 @@ def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail
 def planner_finish(world: KiteWorld, rules: dict, ticks: int, end_tick: int, end_point, margin: float,
                    raid_tick: int, spike: tuple, fail_tick: int = -1, fail_patch: int = -1, planned: bool = False,
                    caught: bool = False, catch_tick: int = -1, turn_tick: int = -1,
-                   own_used: bool = False, heading: tuple = (0.0, 0.0)) -> PlanOutcome:
+                   own_used: bool = False) -> PlanOutcome:
     """Finish: a run still going at the horizon with life left counts as caught there. A fail after a catch is
     still a hazard and spends the patch, but the kite ended at the catch. `spike` is the spike at the fail, else at
-    the end, going along `heading`, whose next leg counts after a fail, an immunity or a catch. An immunity or a
+    the end, whose next leg counts after a fail, an immunity or a catch. An immunity or a
     catch with no fail passes the raid at once when it hands the spike on to the gather."""
     out = PlanOutcome()
     opened = not caught and not own_used and fail_tick < 0 and end_tick >= ticks
@@ -11860,7 +11841,7 @@ def planner_finish(world: KiteWorld, rules: dict, ticks: int, end_tick: int, end
             and handed_on_to_gather(out, world, rules, spike)):
         out.raid = 0
     if world.gather is not None and (spent or own_used or out.caught):
-        next_leg(out, world, rules, spike, fail_tick, fail_patch, heading)
+        next_leg(out, world, rules, spike, fail_tick, fail_patch)
     out.end_gather = -1.0
     if world.gather is not None and (own_used or out.caught):
         out.end_gather = math.hypot(end_point[0] - world.gather[0], end_point[1] - world.gather[1])
@@ -11890,14 +11871,13 @@ def planner_score(world: KiteWorld, rules: dict, ticks: int, track: list, run: P
         if fail_counts_after_catch(run, catch, 0, rules):
             return planner_finish(world, rules, ticks, catch, track[catch], run.margin[catch], run.raid_tick,
                                   run.spikes[run.fail_tick], run.fail_tick, run.fail_patch, run.fail_planned,
-                                  caught=True, catch_tick=catch, turn_tick=turn_tick,
-                                  heading=spike_heading(run.spikes, run.fail_tick))
+                                  caught=True, catch_tick=catch, turn_tick=turn_tick)
         return planner_finish(world, rules, ticks, catch, track[catch], run.margin[catch], run.raid_tick,
                               run.spikes[catch], caught=True, catch_tick=catch, turn_tick=turn_tick)
     if run.fail_tick >= 0:
         return planner_finish(world, rules, ticks, run.fail_tick, track[run.fail_tick], run.margin[run.fail_tick],
                               run.raid_tick, run.spikes[run.fail_tick], run.fail_tick, run.fail_patch,
-                              run.fail_planned, turn_tick=turn_tick, heading=spike_heading(run.spikes, run.fail_tick))
+                              run.fail_planned, turn_tick=turn_tick)
     last = len(run.spikes) - 1
     return planner_finish(world, rules, ticks, last, track[last], run.margin[last], run.raid_tick, run.spikes[last],
                           turn_tick=turn_tick)
@@ -12080,17 +12060,16 @@ def run_ending(world: KiteWorld, rules: dict, watch: tuple, ticks: int, base, tu
     end_tick = catch if catch >= 0 else len(ending.track) - 1
     index = (run.fail_tick if run.fail_tick >= 0 else end_tick) - turn
     spike = run.spikes[index]
-    heading = spike_heading(run.spikes, index, base_spikes.spikes[turn - 1] if turn > 0 else None)
     if catch >= 0 and not fail_counts_after_catch(run, catch, turn, rules):
         out = planner_finish(world, rules, ticks, catch, ending.track[catch], run.margin[catch - turn],
                              run.raid_tick, run.spikes[catch - turn], caught=True, catch_tick=catch, turn_tick=turn)
     elif catch >= 0:
         out = planner_finish(world, rules, ticks, catch, ending.track[catch], run.margin[catch - turn],
                              run.raid_tick, spike, run.fail_tick, run.fail_patch, run.fail_planned, caught=True,
-                             catch_tick=catch, turn_tick=turn, heading=heading)
+                             catch_tick=catch, turn_tick=turn)
     else:
         out = planner_finish(world, rules, ticks, end_tick, ending.track[-1], run.margin[-1], run.raid_tick, spike,
-                             run.fail_tick, run.fail_patch, run.fail_planned, turn_tick=turn, heading=heading)
+                             run.fail_tick, run.fail_patch, run.fail_planned, turn_tick=turn)
     return ending, out
 
 

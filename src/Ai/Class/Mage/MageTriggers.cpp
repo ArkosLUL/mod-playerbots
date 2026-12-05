@@ -136,7 +136,7 @@ bool PresenceOfMindTrigger::IsActive()
 {
     // Arcane Power stays locked while Presence of Mind is up, and only a cast-time spell spends it.
     // So it only opens an Arcane Power that's ready, and never without Arcane Blast to spend it on.
-    if (bot->HasSpellCooldown(SPELL_ARCANE_POWER) || !botAI->HasSpell("arcane blast"))
+    if (bot->GetSpellHistory()->HasCooldown(SPELL_ARCANE_POWER) || !botAI->HasSpell("arcane blast"))
         return false;
 
     return BoostTrigger::IsActive();
@@ -149,7 +149,7 @@ bool ArcaneEvocationTrigger::IsActive()
         return false;
 
     uint32 spellId = AI_VALUE2(uint32, "spell id", "evocation");
-    if (!spellId || bot->HasSpellCooldown(spellId))
+    if (!spellId || bot->GetSpellHistory()->HasCooldown(spellId))
         return false;
 
     // not in the middle of a burst, the channel would eat most of it

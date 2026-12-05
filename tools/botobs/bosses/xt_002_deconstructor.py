@@ -28,6 +28,10 @@ What the generic views miss here:
   shield and Renew on the group's main tank or, for a paladin, whichever tank dropped lowest. The tanks view
   prints the `xt002.buffs` tank they followed and, over the long holds, how much of the time each buff sat
   on the holder against the other tank.
+- **The melee stand behind whichever way XT faces**, and he faces his holder: dragged off his spawn by a bomb's
+  pull on the holder, he faces it at the tank spot from the side, the melee re-place on every turn and `tank face`
+  fights the tank spot. The tanks view prints XT's facing off the start line, the holder's `xt002.homewalk`
+  walks that bring him back, and the tank face and melee set behind moves.
 - **A dps bot that pulls XT keeps him** until a tank's threat passes its own, so dps hold their damage on him
   near the holder's threat. The tanks view sums the time XT spent on non-tanks and the `xt002.brake` holds.
 - **A Gravity Bomb carrier walks out past every healer's reach**, and the bomb's 14.5k (25-man) with the tantrum
@@ -43,6 +47,7 @@ What the generic views miss here:
 from __future__ import annotations
 
 import collections
+import math
 import pathlib
 import re
 import statistics
@@ -54,7 +59,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
 from raidobs.geometry import anchor, dist2, frames, nearest, radius  # noqa: E402
-from raidobs.probes import latch_spans, resolve_guids  # noqa: E402
+from raidobs.probes import holder_spans, latch_spans, resolve_guids  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, notes  # noqa: E402
 
 ENCOUNTER = "xt-002"
@@ -90,6 +95,8 @@ MELEE_LOT_ROLES = ("melee", "tank")
 SLOT_POINT = re.compile(r"(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),-?\d+(?:\.\d+)?$")
 SEARING_LIGHT_SPOT = "ULDUAR_XT002_SEARING_LIGHT_SPOT"
 TANK_SPOT = "ULDUAR_XT002_MAINTANK_SPOT"
+SPAWN = "ULDUAR_XT002_SPAWN"
+HOME_DRIFT = "ULDUAR_XT002_HOME_DRIFT_DEG"
 CLASS_HUNTER = 3
 
 # Taunt, Growl, Dark Command, Hand of Reckoning, Death Grip, Challenging Shout, Challenging Roar, Mocking Blow
@@ -532,6 +539,71 @@ def brake_line(trace: Trace) -> str | None:
             f" {(stop - start) / 1000:.1f} s ({trace.name(guid)} from {clock(start)})")
 
 
+def xt_rows(trace: Trace) -> list[tuple[int, list]]:
+    out = []
+    for snap in frames(trace):
+        for row in snap.get("u", []):
+            if entry(trace, row[0]) == NPC_XT002 and len(row) > 7:
+                out.append((snap["t"], row))
+    return out
+
+
+def facing_line(trace: Trace) -> str | None:
+    home, spot = anchor(SPAWN), anchor(TANK_SPOT)
+    line = math.atan2(spot[1] - home[1], spot[0] - home[0])
+    limit = radius(HOME_DRIFT)
+    rows = xt_rows(trace)
+    offs, past, first = [], 0, None
+    for (t, row), after in zip(rows, rows[1:] + [None]):
+        if t < SETTLE_MS or not row[7] or trace.role(row[7]) != "tank":
+            continue
+        off = abs(math.degrees((row[4] - line + math.pi) % (2 * math.pi) - math.pi))
+        offs.append(off)
+        if off > limit:
+            past += after[0] - t if after else 0
+            first = t if first is None else first
+    if not offs:
+        return None
+    text = (f"  XT facing off the start line on a tank from {SETTLE_MS // 1000} s in:"
+            f" median {statistics.median(offs):.0f} deg")
+    if first is None:
+        return f"{text}, never past {limit:.0f} deg"
+    return f"{text}, past {limit:.0f} deg for {past / 1000:.0f} s from {clock(first)}"
+
+
+def home_walks_line(trace: Trace) -> str | None:
+    ends = trace.of("end")
+    xt = xt_frames(trace)
+    last = ends[-1]["t"] if ends else (xt[-1][0] if xt else 0)
+    home = anchor(SPAWN)
+
+    def off_home(t: int) -> str:
+        frame = next((f for f in xt if f[0] >= t), xt[-1] if xt else None)
+        return f"{dist2((frame[1], frame[2]), home):.0f}" if frame else "?"
+
+    walks = sorted((start, stop, guid) for guid, pieces in holder_spans(trace, "xt002.homewalk", last).items()
+                   for held, start, stop in pieces if held == "1")
+    if not walks:
+        return None
+    shown = ", ".join(f"{trace.name(guid)} {clock(start)}-{clock(stop)} ({off_home(start)} -> {off_home(stop)} yd)"
+                      for start, stop, guid in walks)
+    return f"  home walks, XT off his spawn at start -> end: {shown}"
+
+
+def movers_line(trace: Trace) -> str:
+    counts = collections.Counter()
+    for rec in trace.of("move"):
+        if rec["t"] < SETTLE_MS:
+            continue
+        role = trace.role(rec.get("g"))
+        if rec.get("by") == "tank face" and role == "tank":
+            counts["tank face"] += 1
+        elif rec.get("by") == "set behind" and role == "melee":
+            counts["set behind"] += 1
+    return (f"  moves from {SETTLE_MS // 1000} s in: tank face {counts['tank face']},"
+            f" melee set behind {counts['set behind']}")
+
+
 def show_tanks(trace: Trace) -> None:
     print("TANKS")
     if not mine(trace):
@@ -552,6 +624,11 @@ def show_tanks(trace: Trace) -> None:
         held = sum(run["until"] - run["t"] for run in stolen)
         print(f"  XT on a non-tank: {held / 1000:.1f} s over {len(stolen)} runs" if stolen
               else "  XT on a non-tank: never")
+    for line in (facing_line(trace), home_walks_line(trace)):
+        if line:
+            print(line)
+    if runs:
+        print(movers_line(trace))
     duties = collections.defaultdict(list)
     for rec in notes(trace, "xt002.tank"):
         duties[rec.get("g")].append(f"{rec.get('txt')} {clock(rec['t'])}")

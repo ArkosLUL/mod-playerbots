@@ -120,6 +120,30 @@ YoggSaronHandover YoggSaronHandoverState(PlayerbotAI* botAI)
     return answer;
 }
 
+bool YoggSaronHandoverChased(Player* bot)
+{
+    for (Unit* attacker : bot->getAttackers())
+        if (attacker->GetEntry() == NPC_GUARDIAN_OF_YS && attacker->IsAlive() && attacker->GetVictim() == bot &&
+            bot->GetExactDist2d(attacker) <= ULDUAR_YOGG_SARON_SHADOW_NOVA_CLEAR_RADIUS)
+            return true;
+
+    return false;
+}
+
+bool YoggSaronHandoverBackLine(PlayerbotAI* botAI)
+{
+    Player* bot = botAI->GetBot();
+    YoggSaronHandover const handover = YoggSaronHandoverState(botAI);
+    return handover.active && handover.clearing && !PlayerbotAI::IsTank(bot) && !YoggSaronHandoverChased(bot) &&
+           ULDUAR_YOGG_SARON_MIDDLE.GetExactDist2d(bot) >= ULDUAR_YOGG_SARON_P1_BACK_LINE_INNER_EDGE;
+}
+
+Position const& YoggSaronHandoverSpot(Player* bot)
+{
+    return PlayerbotAI::IsTank(bot) || YoggSaronHandoverChased(bot) ? ULDUAR_YOGG_SARON_HANDOVER_TANK_SPOT
+                                                                    : ULDUAR_YOGG_SARON_P1_RANGED_SPOT;
+}
+
 bool YoggSaronCloudsCanWake(PlayerbotAI* botAI) { return !YoggSaronHandoverState(botAI).active; }
 
 bool YoggSaronPhase1TankPullSpot(PlayerbotAI* botAI, Position& spot)

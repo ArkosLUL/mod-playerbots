@@ -222,7 +222,7 @@ bool CastHoldsGlobalCooldown(Player* bot, SpellInfo const* info)
     Spell const* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
     SpellInfo const* casting = cast && cast->getState() == SPELL_STATE_PREPARING ? cast->GetSpellInfo() : nullptr;
     return casting && casting->StartRecoveryTime && casting->StartRecoveryCategory == info->StartRecoveryCategory &&
-           bot->GetGlobalCooldownMgr().HasGlobalCooldown(info);
+           bot->GetSpellHistory()->HasGlobalCooldown(info);
 }
 
 bool ButtonCastable(PlayerbotAI* botAI, Player* bot, uint32 spellId, SpellInfo const* info)
@@ -231,8 +231,8 @@ bool ButtonCastable(PlayerbotAI* botAI, Player* bot, uint32 spellId, SpellInfo c
     if (!castGcd && !bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         return botAI->CanCastSpell(spellId, bot);
 
-    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->HasSpellCooldown(spellId) &&
-           (castGcd || !bot->GetGlobalCooldownMgr().HasGlobalCooldown(info)) &&
+    return !bot->HasUnitState(UNIT_STATE_LOST_CONTROL) && !bot->GetSpellHistory()->HasCooldown(spellId) &&
+           (castGcd || !bot->GetSpellHistory()->HasGlobalCooldown(info)) &&
            !(info->ExcludeCasterAuraSpell && bot->HasAura(info->ExcludeCasterAuraSpell));
 }
 
@@ -255,7 +255,7 @@ bool ItemCoolingDown(Player* bot, Item* item)
     ItemTemplate const* proto = item->GetTemplate();
     for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
         if (proto->Spells[i].SpellTrigger == ITEM_SPELLTRIGGER_ON_USE && proto->Spells[i].SpellId > 0 &&
-            bot->HasSpellCooldown(static_cast<uint32>(proto->Spells[i].SpellId)))
+            bot->GetSpellHistory()->HasCooldown(static_cast<uint32>(proto->Spells[i].SpellId)))
             return true;
 
     return false;

@@ -269,7 +269,7 @@ AnubarakPursuit::Point ToPoint(Position const& pos) { return {pos.GetPositionX()
 bool ReadyInstant(Player* player, uint32 spellId)
 {
     SpellInfo const* info = spellId && player->HasSpell(spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || player->HasSpellCooldown(spellId) || info->CalcCastTime(player) ||
+    if (!info || player->GetSpellHistory()->HasCooldown(spellId) || info->CalcCastTime(player) ||
         info->PowerType >= static_cast<uint32>(MAX_POWERS))
         return false;
 
