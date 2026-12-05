@@ -2900,3 +2900,60 @@ send; three or more on a side tank 8 s or less a pull (1.2, shorter lives), no f
 `last` and `boss` in `--p3sides`, raid 10-60 s no lower than 184. Non-tanks dead to burrowers before the first tank death no more.
 Kills of 10 A / B / C 4.5 / 3 / 5.5. **Back Q23 out** at 300k+ a send, under half the casts under, or he keeps under 47k/s from 22%;
 re-time it, not out, if tanks die as a wave comes back with three on one.
+
+## Round 40 (build da72b9f32, window 104, changed)
+
+**Data.** Window 104's two reports (63 pulls, r39), window 100's (66, r38) as the baseline, 129 traces: each pull's `--p3sends`,
+every phase 3 pick-up second by second (tank and burrower positions, facing, landed hits), tank deaths by what the tank was doing.
+toc5, toc10, toc14, toc18 are in (both windows are after the re-gear). Deaths: burrower melee 457 (7.3 a pull, 17.8 before), Penetrating
+Cold 77, his melee 66, Impale 19, Mandibles 14, swarm 12, Shadow Strike 8, Freezing Slash 6.
+
+**Stop rules.** Not polished: A 15 of 21 (needs 8 of 10), B 16 of 20, C 19 of 22. Kills rose 23% to 79% (A 24 to 71, B 12 to 80, C 33 to 86).
+
+**r39's verdict, A / B / C (window 100's value): works, kept.**
+
+| | A | B | C | hoped |
+|---|---|---|---|---|
+| he keeps from 22% to the first tank death, k/s (47) | 82 | 84 | 92 | 65 |
+| first tank death after 22%, median, survivors counted (64) | 68 | 85 | 82 | 85 |
+| him at it (12.7%) | 9.9 | 7.9 | 4.9 | 6 |
+| Submerge casts that went under | 56 of 57 | 41 of 41 | 55 of 57 | 85% |
+| back on the same tank, it alive till then (all) | 4 of 4 (6 of 18) | 1 of 1 (1 of 5) | 1 of 1 (1 of 7) | 85% |
+| a send | 179k | 207k | 170k | 230k |
+| three or more on a side tank, s a pull; four | 0.5; 0 | 0; 0 | 0.1; 0 | 8; 0 |
+| `unpicked` sends | 32% | 22% | 13% | 20% |
+| non-tanks dead before the first tank, to burrowers loose in phase 3, a pull (0.03) | 0.19 all | | | no more |
+| kills of 10 (2.4 / 1.3 / 3.3) | 7.1 | 8.0 | 8.6 | 4.5 / 3 / 5.5 |
+
+Only the tank death in A and C fell short. Most returns come after it and land on the raid. Unpicked ones had been held 12 s, picked 24.
+
+**Failure picked: the side tank dies leading a sent wave to its hold.** `--p3leads` over 63 pulls (170 sent pick-ups): the tank
+leaves its stand 17 yd, median; it walks 3.9 s with one in contact, 2.4 with its back to it, takes 3.0 hits (DK 3.9), stands on the
+hold at +16.7 s; 26 tanks died before that (DK 17 of 61). Cause, three parts:
+
+- *It runs out.* `reach melee` passes the swarm leash for a burrower under 40 yd from the hold and not yet on the tank, and books a 15 yd
+  walk (toc22 7:10.74, `hms` 4794). The taunt lands 0.6 s later at 32 yd, the walk runs on: 13 yd out on the far side. (toc8 5:42: Charge
+  and Intercept, 42 yd out, dead at 5:49.8, but 0.6 s before phase 3: the leash is phase 3's.)
+- *It goes back the wrong way.* From beyond or inside its own patch the hold is on the other side (rim and hold 87 degrees apart seen from
+  the patch, median, 167 at p90), and `DetourWaypoint` from inside goes out radially (toc19 7:11-7:19: (761, 119) to (756, 124), away from
+  (783, 117)); or the burrower off Permafrost calls it to the patch centre first.
+- *With its back to them.* `AnubarakSideTankBacksUp` refuses once one is off Permafrost, here always.
+
+**Fix (Anubarak files only).** `AnubarakSideTankSwarmLeash` also holds for a burrower still running (victim out of its melee reach); charging
+closers wait for the same; with none held the tank walks to its stand. `PickMeet` (nativetest): 9 yd off the patch, the rim's bearing turned
+towards the hold until the straight way clears every patch (r39 rejected meeting them at the hold: taunts too far);
+`GetAnubarakSendStand` gives meet, hold or none; a clipped walk goes by the meet; the lead backs up off Permafrost. The leash in every
+phase 3, the rest heroic from 22%, 10 and 25.
+
+**The reviewer's flag (human side tank).** `AnubarakSendsSide` no longer asks who the tank is. `anub.sendfrost`: a sent burrower on
+Permafrost within 8 yd of its tank, the tank due at the hold and no 3 yd nearer it for 12 s, is killed as before until it is off it
+(review: was "within 3 yd of one place", which a human moving about on his patch never met, leaving his pair at 79% for good).
+The fight used no call, so a raid line plus a minimap ping (`SayToRaid`, `Ping`, both existing) to a human tank over 8 yd from the hold,
+every 10 s (review: healers also keeping a human's patch in reach was backed out, a player-only branch). A bot raid: none
+(1,021 stands in window 104 read, longest 10.5 s; the next window must show no `anub.sendfrost` row).
+
+**Next window should show** (`--p3leads`, `--p3sends`): sent waves 8 yd or less off the stand (17), 1 s or less with its back to one (2.4), 2
+hits or less a lead (3.0), on the hold by +13 s (16.7); tanks dead before the hold 5 or less in 60 pulls (26); first tank deaths after 22%
+median +90 s or later (68 / 85 / 82), 5 or fewer of them on a lead (17); seconds loose on non-tanks in phase 3 no more than 4.9 a
+pull, non-tanks they kill 0.19; r39's numbers no worse; kills of 10 A 8, B 9, C 9. **Back the leash out** (keep the meet) if loose time
+doubles or the first burrower is taken 2 s later than +4.3 s.

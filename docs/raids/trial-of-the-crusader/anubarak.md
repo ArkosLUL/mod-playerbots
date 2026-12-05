@@ -1826,7 +1826,14 @@ personal burst is unrestricted.
   on its patch, spends that one too (about 1 in 24 per spent patch).
 - A spent tank patch stays bare until he emerges, then waits on a sphere in reach; a lost one that
   re-latches a kite patch leaves one for the submerge (CR #1419). In heroic's last submerge one sphere
-  is left: two DK grips moved CU's 44 yd, and it landed 71 yd off the spot.
+  is left: two DK grips moved CU's 44 yd, and it landed 71 yd off the spot. With none flying (by phase 3
+  in 40 of window 108's 59 pulls) the side stays bare, since only a patch within 30 yd of its spot
+  latches: its burrowers are never a focus, its tank holds every wave and dies, then the raid (toc15,
+  toc28, toc30, each with a kite patch unspent 42-64 yd off the spot).
+- Every tank patch the spike spent in windows 107-108 (11) began with it within 12.5 yd of the patch at
+  the mark: under 11 yd 6 of 6, gone at its first test (a re-mark where the last kite ended in a death or
+  immunity; the submerge's first mark on a side tank standing in its patch); 11-14 yd 5 of 85, ring runs
+  10-20 s in; farther 0 of 572.
 - The submerge drag landed 2 of 4 within 6 yd of its spot (CT P1 7.4, CU P1b 9.3).
 - Heroic's behind stands can sit at their 32 yd limit off him: CV's healers walked ~50 yd from R, the
   last one starting 10 s into the swarm at 11.7% (walks go one at a time).
