@@ -28,6 +28,7 @@ WaveHotCast WaveHotFor(PlayerbotAI* botAI);
 
 bool GuardianSpiritKept(PlayerbotAI* botAI);
 Player* GuardianSpiritDueOn(PlayerbotAI* botAI);
+void InterruptForGuardianSpirit(Player* bot);
 }
 
 #endif

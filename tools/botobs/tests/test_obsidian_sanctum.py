@@ -705,6 +705,42 @@ class LoneOffTank(unittest.TestCase):
             self.assertIn("Twilight Whelps: 1, from 0:30, alive 2 s each; on kept out 75%, pet 25%", text)
             self.assertIn("  dealt: kept out 3k; dead to them: Frost (kept out) 0:33", text)
 
+    def test_both_aura_breaths_read_the_wave_the_healer_and_the_spirit_priests_cast(self):
+        records = self.records()
+        records[-1:-1] = [
+            {"t": 1, "e": "spell", "sp": 48072, "n": "Prayer of Healing"},
+            {"t": 50000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "side": "right", "y": 548,
+             "half": 8.5, "x": 3286.0, "z": 58.0, "ttl": 11000},
+            {"t": 51500, "e": "snap", "u": [[TANK, 3200.0, 540.0, 58.0, 0.0, 70.0, 0.0, BOSS],
+                                            [PRIEST, 3244.0, 540.0, 58.0, 0.0, 100.0, 80.0, 0]]},
+            {"t": 50500, "e": "cast", "s": PRIEST, "sp": 48072, "tgt": 0, "ct": 2500},
+            {"t": 60500, "e": "cast", "s": PRIEST, "sp": 48072, "tgt": 0, "ct": 1000},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000016.ndjson", records)
+            read = sartharion.breath_cover(trace)
+            self.assertEqual([(row["t"], row["wave"], row["age"], row["healer"], round(row["distance"]), row["casting"])
+                              for row in read], [(52000, "right", 2000, PRIEST, 44, {PRIEST: 48072})])
+            text = printed(sartharion, trace)
+            self.assertIn("Flame Breaths on Bulwark under both auras: 1\n  0:52 right wave 2 s in, nearest healer Mend "
+                          "44 yd, under a button and Fire Resistance Aura, 22k before resist and absorb, 16k through; "
+                          "Mend casting Prayer of Healing 48072\n", text)
+
+    def test_a_cast_cut_before_the_breath_lands_is_not_read_as_running(self):
+        prayer = {"t": 50500, "e": "cast", "s": PRIEST, "sp": 48072, "tgt": 0, "ct": 2500}
+        variants = {
+            "proc": ([{"t": 51000, "e": "cast", "s": PRIEST, "sp": 15359, "tgt": TANK, "tr": 1}], 48072),
+            "spirit": ([{"t": 51000, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": TANK}],
+                       None),
+            "interrupt": ([note(50700, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "interrupt")], None),
+        }
+        for name, (extra, expected) in variants.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                records = self.records()
+                records[-1:-1] = [prayer, *extra]
+                trace = load(folder, "615_9_sartharion_1792000017.ndjson", records)
+                self.assertEqual([row["casting"] for row in sartharion.breath_cover(trace)], [{PRIEST: expected}])
+
 
 class ShadronsLaterAcolytes(unittest.TestCase):
     FIRST = 4294968730

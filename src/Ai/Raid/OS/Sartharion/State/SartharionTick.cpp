@@ -13,6 +13,7 @@
 #include "SartharionCommon.h"
 #include "SartharionDefensives.h"
 #include "SartharionDrakes.h"
+#include "SartharionHealing.h"
 #include "SartharionRealm.h"
 #include "SartharionStateWrite.h"
 #include "SartharionTanks.h"
@@ -62,6 +63,7 @@ void TickSartharion(PlayerbotAI* botAI)
     UpdateTsunamiClock(state, bot);
 
     WarnWithoutOffTank(state, bot);
+    InterruptForGuardianSpirit(bot);
 
     if (!EncounterHelpers::IsMechanicTrackerBot(bot, OS_MAP_ID))
         return;

@@ -1223,3 +1223,49 @@ on the squad. Whelps at 1:30-1:43 (5). os25's platform healers; os12's off-tank.
 **Next window:** nothing changed for Sartharion; a re-pull of this build only re-measures r18.
 
 Shared code: none touched.
+
+## Round 20 (no pulls since window 108; builds Q17 (a), (b), (c) and the waived lead fix, 10n only)
+
+Read: State, r19, window 108 job 5 (10n, 30 pulls, build f33624de4); a scratch scan of every both-aura Flame Breath on the
+main tank in A and C's wipes and overlaps (os3, os6, os9, os12, os15, os18, os19, os21, os24, os25, os27, os30): button up,
+Ardent Defender's 66233 lockout, Guardian Spirit, damage through.
+
+**Stop rules.** Not polished: w108 10n A 8, B 10, C 5 of 10. Stuck (r19) waived by Q17's yes (2026-12-05).
+
+**Verdict on r19:** none, it changed nothing and nothing was pulled since. Deaths are r19's (w108): Flame Breath 32 in 7 pulls,
+all on the main tank's death; the paladin main tank started 5 of 7 wipes.
+
+**The failure (r19's, unchanged): the paladin main tank under a both-aura overlap past 25 s.** New from the scan: the first
+unbuttoned both-aura breath met a ready Ardent Defender in all 12 traces, and the first lethal one was saved by it in the 11
+that had one (0k through: os3 and os15 2:40, os12 3:00, os6, os18, os19, os21, os24, os27, os30 3:01, os25 3:11; os9 met none
+lethal); the killing breath came with the lockout up: os3 3:01 (30k), os12 3:41 (32k), os21 3:11 (33k), os18 3:52 (27k; 3:41 took 25k and lived), A os19
+3:42, os25 3:22. So a Guardian Spirit cast beside a ready Ardent Defender would mostly go unused (the core orders neither
+absorb, and the save fired every time), and one cast at the next breath meets the killing one in os3, os12 and os21. It lasts
+10 s and breaths land 10.2-11.1 s apart, so it covers one breath only: os18's 3:41 cast would expire before 3:52.
+
+**Fix (all 10n, `LoneOffTankRaid`; 25n play unchanged):**
+
+- (a) `UpdateVesperonTrip` (`SartharionRealm.cpp:307`): a platform bot's tick reads Torment off the main tank; its first fall
+  latches `sartharion.vesperontrip`; a later rise with Shadron landed at 25% or less (`SHADRON_FINISH_PCT`, line 39)
+  latches `sartharion.finishshadron` until Shadron dies or Torment falls. While it holds, `TwilightRealmWorthEntering`
+  (line 135) keeps the squad out (realm call `shadron`), the mage's add pick follows it back to the drake, and Vesperon's
+  adds are not worth killing (line 199), so anyone shifted walks out. Decided once at the rise, so the squad never splits
+  on a Shadron crossing 25% mid-walk.
+- (b) A short squad enters Vesperon's acolyte while Shadron lives (line 135), and its give-up waits for his death (line 100).
+- (c) `GuardianSpiritKept` holds the holy priest's `guardian spirit on party` while Shadron and Vesperon live
+  (`SartharionDefinition.cpp:122`); `sartharion guardian spirit due` / `sartharion guardian spirit` (`ACTION_RAID + 7`) casts
+  it on the main tank while a Flame Breath is cast on him under both auras with no button running past the landing or
+  ready, Ardent Defender spent (no talent counts as spent), him within 40 yd and in sight (`SartharionHealing.cpp:109`,
+  note `sartharion.guardianspirit`). The whole 2 s cast serves: GS lasts 10 s, and a priest mid-heal cannot cast until done.
+  Bots only (`IsOsDutyBot`), as every OS duty.
+- Waiver: `BREATH_BUTTON_LEAD_MS` 1700 to 1300 (`SartharionWindows.cpp:30`); `FlameBreathLeftMs` (line 101) now serves both.
+- Reader: `--mtbreath` counts breaths under Guardian Spirit and tallies its calls; `--exits` lists the Shadron holds and the
+  bots held out; tests extended.
+
+**Next window should show (10n):** no squad bot shifted for Vesperon's acolyte while `.finishshadron` is 1, and Shadron dead
+within about 20 s of it; no `giveup` while Shadron lives; in C, Guardian Spirit on the main tank only during both-aura
+breaths (none on others before 2:40) with `due` after Ardent Defender's save; buttons covering two both-aura breaths 10.4-10.6 s
+apart. Overall: C at 8 of 10 clean with A and B holding 8, the paladin main tank's breath deaths past 25 s of both auras down
+from 4 of 30 pulls. Watch: Torment alone longer when the squad finishes Shadron first (13-16k breaths, r16 judged even).
+
+Shared code: none touched.
