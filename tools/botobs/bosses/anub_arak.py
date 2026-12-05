@@ -702,7 +702,7 @@ KITEPLAN_SETTLE_MS = 1000
 PLAN_NEEDS = {"patch": ("patch",), "hand": ("hand",), "patch+hand": ("patch", "hand"), "own": ("own",)}
 PATCH_PLANS = ("patch", "patch+hand")
 # what an anub.kitepred pick names first when it foresees one, worst first
-KITEPRED_HAZARDS = ("tank", "kite", "raid", "catch")
+KITEPRED_HAZARDS = ("tank", "kite", "raid", "near", "catch")
 # the planner holds a turn this sharp until its plan is this old, else the kiter stands between two headings
 PICK_REVERSAL_DEGREES = 90.0
 PICK_REVERSAL_MS = 1000

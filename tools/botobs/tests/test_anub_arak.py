@@ -5268,6 +5268,8 @@ class KitesimPull(unittest.TestCase):
         self.assertIsNone(ab.kitepath_patch("ring:90:ccw:40"))
         self.assertEqual(ab.parse_kitepred("patch+hand:12.4"), ("patch+hand", 12.4))
         self.assertIsNone(ab.parse_kitepred("none"))
+        self.assertEqual(ab.predicted_hazard([(1000, "patch:14.0"), (1250, "near:2.0"), (1500, "catch:3.0")]),
+                         ("near", 3250))
 
     def test_each_kite_reads_its_picks_held_and_a_reversal_within_a_second(self):
         runner, human, second = self.windows
