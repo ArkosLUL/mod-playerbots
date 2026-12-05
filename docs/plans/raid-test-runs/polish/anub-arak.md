@@ -201,7 +201,8 @@ towards the hold until the straight way clears every patch (r39 rejected meeting
 phase 3, the rest heroic from 22%, 10 and 25.
 
 **The reviewer's flag (human side tank).** `AnubarakSendsSide` no longer asks who the tank is. `anub.sendfrost`: a sent burrower on
-Permafrost within 8 yd of its tank, the tank due at the hold and within 3 yd of one place for 12 s, is killed as before until it is off it.
+Permafrost within 8 yd of its tank, the tank due at the hold and no 3 yd nearer it for 12 s, is killed as before until it is off it
+(review: was "within 3 yd of one place", which a human moving about on his patch never met, leaving his pair at 79% for good).
 The fight used no call, so a raid line plus a minimap ping (`SayToRaid`, `Ping`, both existing) to a human tank over 8 yd from the hold,
 every 10 s (review: healers also keeping a human's patch in reach was backed out, a player-only branch). A bot raid: none
 (1,021 stands in window 104 read, longest 10.5 s; the next window must show no `anub.sendfrost` row).

@@ -742,10 +742,10 @@ once its tank leaves the patch under new ones it goes under for free.
   the death rates above from 19.7%, kills of 100: killing waves 2, sending at once 7, so 57-67. Nothing is sent
   at 4.5% or less or while the wave is left (`p3wave`). A side with no usable tank sends everything it has.
 - **Where they stand decides, not who holds them** (the same with or without a player): one on Permafrost within 8 yd of its
-  tank, the tank due at the hold and within 3 yd of one place for 12 s (`anub.sendfrost`), is killed as before until
-  off it; off Permafrost it goes under. A human side tank is only told where to hold: a raid line with the yards and
-  bearing off his patch and a minimap ping, as he is due there and every 10 s while he holds one over 8 yd from it
-  (`anub.sendtold`). A bot raid marks none: 10.5 s at most in window 104.
+  tank, the tank due at the hold and no 3 yd nearer it for 12 s, standing or moving about (`anub.sendfrost`), is killed
+  as before until off it; off Permafrost it goes under. A human side tank is only told where to hold: a raid line with
+  the yards and bearing off his patch and a minimap ping, as he is due there and every 10 s while he holds one over 8 yd
+  from it (`anub.sendtold`). A bot's walk always gains on it; standing, a bot waited 10.5 s at most in window 104.
 - **Who**: per side one job (`anub.send0`/`send1`), settled and at 80% or more, the lowest, kept until under
   80%; the side with more up first, on a tie the weaker tank's. By guid one ranged bot per 11k left to 80%
   (`send`), the rest on the other side's job, else him, so the last shots aren't wasted. DPS area damage stays

@@ -44,7 +44,7 @@ constexpr float ANUBARAK_SEND_LEAD_PATCH_CLEAR = AnubarakSendPlanner::MEET_CLEAR
 constexpr float ANUBARAK_SEND_DEEP_IN_PATCH = 6.0f;
 constexpr uint32 ANUBARAK_SEND_ARRIVE_MS = 14000;
 constexpr uint32 ANUBARAK_SEND_STANDS_MS = 12000;
-constexpr float ANUBARAK_SEND_STANDS_DRIFT = 3.0f;
+constexpr float ANUBARAK_SEND_STANDS_GAIN = 3.0f;
 constexpr uint32 ANUBARAK_SEND_TELL_REPEAT_MS = 10000;
 constexpr float ANUBARAK_SEND_TELL_REACH = 8.0f;
 constexpr uint32 ANUBARAK_SEND_MEMO_MS = 200;
@@ -117,14 +117,16 @@ void TrackSent(Player* bot, AnubarakState& state, uint32 now)
     PruneGone(state, alive);
 }
 
-Player* TankOffHold(Player* bot, AnubarakState const& state, Creature* burrower)
+Player* TankOffHold(Player* bot, AnubarakState const& state, Creature* burrower, Position& hold)
 {
     int8 const side = OwnerSide(bot, state, burrower);
     Player* tank = side < 0 ? nullptr : UsableSideTank(bot, state, static_cast<uint8>(side));
-    return tank && state.sendCalls[side].on && burrower->GetVictim() == tank &&
-                   tank->GetExactDist2d(burrower) <= ANUBARAK_SIDE_BACKUP_REACH
-               ? tank
-               : nullptr;
+    if (!tank || !state.sendCalls[side].on || burrower->GetVictim() != tank ||
+        tank->GetExactDist2d(burrower) > ANUBARAK_SIDE_BACKUP_REACH)
+        return nullptr;
+
+    hold = side == 0 ? state.sendHold0.Get() : state.sendHold1.Get();
+    return tank;
 }
 
 void TrackFrost(Player* bot, AnubarakState& state, uint32 now)
@@ -139,7 +141,8 @@ void TrackFrost(Player* bot, AnubarakState& state, uint32 now)
         }
         else if (!state.sendFrost.count(guid))
         {
-            Player* tank = TankOffHold(bot, state, burrower);
+            Position hold;
+            Player* tank = TankOffHold(bot, state, burrower, hold);
             if (!tank)
             {
                 state.sendStands.erase(guid);
@@ -147,7 +150,8 @@ void TrackFrost(Player* bot, AnubarakState& state, uint32 now)
             }
 
             auto const [watch, fresh] = state.sendStands.try_emplace(guid);
-            if (fresh || Dist2d(watch->second.tankAt, tank->GetPosition()) > ANUBARAK_SEND_STANDS_DRIFT)
+            float const gained = Dist2d(watch->second.tankAt, hold) - Dist2d(tank->GetPosition(), hold);
+            if (fresh || gained > ANUBARAK_SEND_STANDS_GAIN)
                 watch->second = {now, tank->GetPosition()};
             else if (getMSTimeDiff(watch->second.sinceMs, now) >= ANUBARAK_SEND_STANDS_MS)
                 state.sendFrost.insert(guid);
