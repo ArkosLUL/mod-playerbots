@@ -53,6 +53,8 @@ void TickSartharion(PlayerbotAI* botAI)
     state.drakesGone = EveryDrakeGone(bot);
     UpdateTenebronWait(state, bot);
     UpdateShadronTrip(state, bot);
+    UpdateSquadShort(state, bot);
+    UpdateRealmRetreat(state, bot);
 
     UpdateSartharionThreatBrake(state, bot);
     UpdateOffTankChase(state, bot);

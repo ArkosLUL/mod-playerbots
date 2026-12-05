@@ -825,6 +825,56 @@ class VesperonTrips(unittest.TestCase):
             self.assertIn("  Torment on a healer's own damage: 1 inside, 1 outside, 4k", text)
 
 
+class RealmExits(unittest.TestCase):
+    ACOLYTE = 4294968740
+
+    def records(self) -> list[dict]:
+        def rogue(when: int, hp: float) -> dict:
+            return {"t": when, "e": "snap", "u": [[ROGUE, 3247.29, 545.0, 58.9, 0.0, hp, 50.0, self.ACOLYTE]]}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            *(note(0, guid, sartharion.SQUAD_KEY, "1") for guid in (ROGUE, WARLOCK, PRIEST)),
+            {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31219, "n": "Acolyte of Vesperon"},
+            {"t": 15000, "e": "death", "g": WARLOCK, "killer": BOSS, "x": 0.0, "y": 0.0, "z": 0.0},
+            note(15000, TANK, sartharion.SQUAD_SHORT_KEY, "1"),
+            aura(20000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            note(21000, PRIEST, sartharion.REALM_KEY, "short"),
+            rogue(21000, 60.0),
+            {"t": 22500, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "x": 3211.0, "y": 532.0,
+             "side": "left", "half": 8.5, "ms": 11000},
+            rogue(23000, 35.0),
+            note(23100, ROGUE, sartharion.REALM_KEY, "retreat"),
+            {"t": 24500, "e": "snap", "u": [[self.ACOLYTE, 3247.0, 540.0, 58.0, 0.0, 40.0, 0.0, ROGUE]]},
+            {"t": 25000, "e": "death", "g": ROGUE, "killer": ROGUE, "x": 0.0, "y": 0.0, "z": 0.0},
+            aura(25000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+        ])
+
+    def test_a_realm_death_reads_the_leave_line_the_wave_and_the_short_squad(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000019.ndjson", self.records())
+            found = sartharion.realm_deaths(trace)
+            self.assertEqual([(row["t"], row["g"], row["under"][0], row["retreat"], row["acolyte"], row["wave"],
+                               row["outrun"], row["short"]) for row in found],
+                             [(25000, ROGUE, 23000, 23100, 40.0, 22500, 23000, True)])
+            self.assertAlmostEqual(found[0]["under"][1], 7.42, places=2)
+            text = printed(sartharion, trace)
+            self.assertIn("squad short: from 0:15.000; kept out of Vesperon's acolyte 1 bot(s), gave up inside 0", text)
+            self.assertIn("realm deaths: 1; under the leave line first 1, called out 1, under a left wave 1 (1 could "
+                          "outrun it), squad short 1", text)
+            self.assertIn("  0:25.000 Shiv (melee): under the line 0:23.000 7 yd out, called out 0:23.100; acolyte 40%; "
+                          "left wave 0:22.500, outrun from 0:23.000; squad short", text)
+
+    def test_a_wave_too_old_to_outrun_reads_no_outrun(self):
+        late = {"t": 18000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "x": 3211.0,
+                "y": 532.0, "side": "left", "half": 8.5, "ms": 11000}
+        records = [rec for rec in self.records() if rec.get("e") != "haz"]
+        records.insert(4, late)
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000020.ndjson", records)
+            self.assertEqual([(row["wave"], row["outrun"]) for row in sartharion.realm_deaths(trace)], [(18000, None)])
+
+
 class LastStretch(unittest.TestCase):
     BLAZE = 4294968710
     SECOND = 4294968711

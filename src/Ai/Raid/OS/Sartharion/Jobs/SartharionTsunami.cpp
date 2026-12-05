@@ -8,6 +8,7 @@
 
 #include "Creature.h"
 #include "EncounterHelpers.h"
+#include "GameObject.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "Player.h"
@@ -41,6 +42,13 @@ constexpr uint32 TSUNAMI_FIRST_MS = 20000;
 constexpr uint32 TSUNAMI_PERIOD_MS = 25000;
 constexpr uint32 TSUNAMI_LATE_MS = 3000;
 constexpr int32 LEAP_WAVE_LEAD_MS = 3000;
+
+constexpr float LEFT_WAVE_SPAWN_X = 3211.0f;
+constexpr float WAVE_MOVES_SECONDS = 3.6f;
+constexpr float WAVE_SPEED = 10.5f;
+constexpr float RUN_SPEED = 7.0f;
+constexpr float OUTRUN_SLACK_SECONDS = 0.6f;
+constexpr float EXIT_REACH_INSET = 1.0f;
 
 constexpr std::size_t TANK_GAP_HEALERS = 2;
 constexpr std::array<float, 3> TANK_GAP_YS = {508.0f, 512.0f, 504.0f};
@@ -410,6 +418,25 @@ bool WaveClearsY(float y, TsunamiWave wave)
         default:
             return true;
     }
+}
+
+bool OutrunsLeftWave(Player* bot, GameObject* portal)
+{
+    TsunamiForecast const wave = TsunamiForecastFor(bot);
+    if (wave.side != TsunamiWave::Left || !LoneOffTankRaid(bot))
+        return false;
+
+    float const reach = std::max(PortalUseReach(bot, portal) - EXIT_REACH_INSET, 0.0f);
+    float const distance = bot->GetExactDist2d(portal);
+    float const walk = std::max(distance - reach, 0.0f);
+    float const share = distance > reach ? reach / distance : 1.0f;
+    float const x = portal->GetPositionX() + (bot->GetPositionX() - portal->GetPositionX()) * share;
+    float const y = portal->GetPositionY() + (bot->GetPositionY() - portal->GetPositionY()) * share;
+    float const dodge = std::max(RAID_CORRIDOR_LEFT_Y - y, 0.0f);
+
+    float const ageSeconds = -wave.dueMs / 1000.0f;
+    float const frontSeconds = WAVE_MOVES_SECONDS + (x - TSUNAMI_LETHAL_HALF_WIDTH - LEFT_WAVE_SPAWN_X) / WAVE_SPEED;
+    return ageSeconds + (walk + dodge) / RUN_SPEED + OUTRUN_SLACK_SECONDS < frontSeconds;
 }
 
 CorridorGroup CorridorGroupFor(Player* bot)

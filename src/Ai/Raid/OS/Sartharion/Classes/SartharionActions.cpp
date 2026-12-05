@@ -498,7 +498,7 @@ bool SartharionExitTwilightPortalAction::Execute(Event /*event*/)
     if (!portal)
         return false;
 
-    if (!WaveClearsY(portal->GetPositionY(), ClassifyTsunamiWave(bot)))
+    if (!WaveClearsY(portal->GetPositionY(), ClassifyTsunamiWave(bot)) && !OutrunsLeftWave(bot, portal))
         return false;
 
     if (!InOsPortalUseRange(bot, portal))

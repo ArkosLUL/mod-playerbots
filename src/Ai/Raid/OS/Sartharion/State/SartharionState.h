@@ -43,6 +43,8 @@ struct SartharionEncounterState
 
     RaidObs::ObsValue<bool> giftUp{"sartharion.gift"};
     RaidObs::ObsValue<bool> shadronTripDone{"sartharion.shadrontrip"};
+    RaidObs::ObsValue<bool> squadShort{"sartharion.squadshort"};
+    RaidObs::ObsGuidSet realmRetreat{"sartharion.realmretreat"};
 
     RaidObs::ObsGuidSet threatBrake{"sartharion.brake"};
 
@@ -62,6 +64,7 @@ bool LoneOffTankRaid(Player* bot);
 bool DrakesGone(Player* bot);
 bool SquadWaitsForTenebron(Player* bot);
 bool ShadronTripDone(Player* bot);
+bool SquadShort(Player* bot);
 
 void TickSartharion(PlayerbotAI* botAI);
 
