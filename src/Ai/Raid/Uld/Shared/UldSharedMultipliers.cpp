@@ -8,10 +8,13 @@
 
 #include "AttackAction.h"
 #include "BurstCooldowns.h"
+#include "CellImpl.h"
 #include "ChooseTargetActions.h"
 #include "EncounterHelpers.h"
 #include "FollowActions.h"
 #include "GenericSpellActions.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "HunterActions.h"
 #include "MageActions.h"
 #include "MovementActions.h"
@@ -41,10 +44,60 @@
 #include "YoggSaron.h"
 #include "VehicleActions.h"
 
+#include <array>
 #include <set>
 #include <string>
 
 using namespace EncounterHelpers;
+
+namespace
+{
+using MechCheck = Acore::NearestCreatureEntryWithLiveStateInObjectRangeCheck;
+using MechSearcher = Acore::CreatureLastSearcher<MechCheck>;
+
+struct MechSweep
+{
+    std::array<MechSearcher*, 3> searchers;
+
+    void Visit(CreatureMapType& creatures)
+    {
+        for (MechSearcher* searcher : searchers)
+            if (searcher)
+                searcher->Visit(creatures);
+    }
+
+    template <class NotInterested>
+    void Visit(GridRefMgr<NotInterested>&)
+    {
+    }
+};
+
+void FindNearestMechs(Player* bot, Unit*& leviathanMkII, Unit*& vx001, Unit*& aerialCommandUnit)
+{
+    if (leviathanMkII && vx001 && aerialCommandUnit)
+        return;
+
+    float const range = sPlayerbotAIConfig.SightDistance;
+    Creature* nearest[3] = {nullptr, nullptr, nullptr};
+    MechCheck leviathanCheck(*bot, NPC_LEVIATHAN_MKII, true, range);
+    MechCheck vx001Check(*bot, NPC_VX001, true, range);
+    MechCheck aerialCheck(*bot, NPC_AERIAL_COMMAND_UNIT, true, range);
+    MechSearcher leviathanSearcher(bot, nearest[0], leviathanCheck);
+    MechSearcher vx001Searcher(bot, nearest[1], vx001Check);
+    MechSearcher aerialSearcher(bot, nearest[2], aerialCheck);
+
+    MechSweep sweep{{leviathanMkII ? nullptr : &leviathanSearcher, vx001 ? nullptr : &vx001Searcher,
+                     aerialCommandUnit ? nullptr : &aerialSearcher}};
+    Cell::VisitObjects(bot, sweep, range);
+
+    if (!leviathanMkII)
+        leviathanMkII = nearest[0];
+    if (!vx001)
+        vx001 = nearest[1];
+    if (!aerialCommandUnit)
+        aerialCommandUnit = nearest[2];
+}
+}
 
 float UldThreatRedirectMultiplier::GetValue(Action* action)
 {
@@ -137,13 +190,7 @@ UlduarBurstWindowMultiplier::BurstWindow UlduarBurstWindowMultiplier::EvaluateWi
         }
     }
 
-    if (!leviathanMkII)
-        leviathanMkII = bot->FindNearestCreature(NPC_LEVIATHAN_MKII, sPlayerbotAIConfig.SightDistance, true);
-    if (!vx001)
-        vx001 = bot->FindNearestCreature(NPC_VX001, sPlayerbotAIConfig.SightDistance, true);
-    if (!aerialCommandUnit)
-        aerialCommandUnit =
-            bot->FindNearestCreature(NPC_AERIAL_COMMAND_UNIT, sPlayerbotAIConfig.SightDistance, true);
+    FindNearestMechs(bot, leviathanMkII, vx001, aerialCommandUnit);
 
     if (!razorscale)
         razorscale = AI_VALUE2(Unit*, "find target", "razorscale");
