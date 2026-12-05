@@ -134,6 +134,11 @@ movement lock that decides which of two movers' orders is accepted is in
   Latch the heading and sweep **forward only** from where it already is; an expiring hazard behind
   then cannot be selected. Hazards that outlive their own cadence guarantee this — 20 s fields on a
   12 s timer reversed the EoE flight on roughly every third one.
+- **A detour fanned afresh every tick.** Round an obstacle dead ahead, both sides clear at
+  near-equal turns and trade places as the bot moves a yard, so the smallest clear turn flips sides
+  at tick rate (40% of Flame Leviathan's drive legs turned back within 1 s). Rank the side last
+  taken first, the other only from a clearly tighter turn, and lapse the side after a few seconds
+  without a detour or once the goal moves ([Flame Leviathan](../raids/ulduar/flame-leviathan.md)).
 - **A generic mover fighting a boss action.** The suppression multiplier in
   [../raids/README.md](../raids/README.md) is the right shape, but `AttackAction` **is** a
   `MovementAction` ([action-selection.md](action-selection.md)), so the exemption list must name the

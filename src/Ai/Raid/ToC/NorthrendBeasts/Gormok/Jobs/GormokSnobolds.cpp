@@ -16,6 +16,7 @@
 #include "NorthrendBeastsState.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "Playerbots.h"
 #include "RaidObs.h"
 #include "Timer.h"
 #include "Unit.h"
@@ -25,6 +26,7 @@ namespace ToCNorthrendBeasts
 namespace
 {
 constexpr float SNOBOLD_SEARCH_RADIUS = 200.0f;
+constexpr float SNOBOLD_PICK_REACH_MARGIN = 2.0f;
 
 enum class SnoboldRider : uint8
 {
@@ -130,16 +132,27 @@ Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
 
     bool const melee = !PlayerbotAI::IsRanged(bot);
     bool const gormokEngaged = GetEngagedBeast(botAI, NorthrendBeast::Gormok) != nullptr;
+    bool const reachGated = gormokEngaged && !melee;
+    float const range = botAI->GetRange("spell");
+    Unit* current = reachGated ? botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get() : nullptr;
 
     Creature* pick = nullptr;
     Player* pickRider = nullptr;
     SnoboldRider pickRank = SnoboldRider::Tank;
+    bool outOfReach = false;
     for (auto const& [snobold, rider] : GetRidingSnobolds(bot))
     {
         SnoboldRider const rank = ClassifyRider(rider);
         bool const meleeOnly = rank == SnoboldRider::Melee || rank == SnoboldRider::Tank;
-        if (meleeOnly && gormokEngaged && !melee)
+        if (meleeOnly && reachGated)
             continue;
+
+        if (reachGated &&
+            !bot->IsWithinCombatRange(snobold, snobold == current ? range : range - SNOBOLD_PICK_REACH_MARGIN))
+        {
+            outOfReach = true;
+            continue;
+        }
 
         if (!pick || rank < pickRank || (rank == pickRank && snobold->GetGUID() < pick->GetGUID()))
         {
@@ -151,8 +164,8 @@ Unit* GetGormokSnoboldPick(PlayerbotAI* botAI)
 
     if (RaidObs::Active())
     {
-        std::string const note =
-            pick ? RaidObs::DescribeAssignment(pickRider->GetGUID()) + " " + RiderName(pickRank) : "none";
+        std::string const note = pick ? RaidObs::DescribeAssignment(pickRider->GetGUID()) + " " + RiderName(pickRank)
+                                      : (outOfReach ? "far" : "none");
         RaidObs::NoteDerived(bot, "nb.snobold", note);
     }
 

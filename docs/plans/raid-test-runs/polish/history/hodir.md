@@ -1389,3 +1389,66 @@ build sample and tests nothing new.
 position and threat stay the player's.
 
 **Shared code touched:** none (`tests/test_botobs.py` gains Hodir tests; `raid-mechanics-lessons.md` one name).
+
+## Round 18 (2026-11-28, on Custom 7e71dc4d5)
+
+**Data.** No new pulls since round 17: `window63-hodir-25n-job1.md` and `window63-hodir-10n-job2.md` (session
+scratchpad `window63/window63/`, build `e976e0bd8`, 30 of 30 valid each). Re-read for this round: their done rule
+and deaths, `--aggro` on all 60 traces for per-composition baselines (ranged turns after 0:05, ranged bot-seconds
+in his melee range), and the code paths below. Deaths per pull as in round 17: 25n six (four bear / blood DK
+Frozen Blows swings, a destro warlock to his melee at 0:59.7 walking its cloud rally, a fire mage breaking a block
+at 1:08.3); 10n seven (two bear swings, a warlock pulled in the shelter at 0:53-0:56 and hit at 1:04.9, late raid
+ticks and Biting Cold after 2:57).
+
+**Stop rules.** Not polished: 25n C kept the cache 5 of 10 (A 9, B 9). The 10-man check passes under the user's new
+rule (clean 10/10/10 in window 63; State). Not stuck: no failure has been picked three rounds running.
+
+**Verdict on R17:** reader only (`--aggro`), used here for the baselines; no strategy change to judge.
+
+**Picked:** the user's R17 answers, built together: Q2 (b) for C's cache, Q3 (b) for the ranged threat pulls (3 of
+w63's 13 deaths, all in cache misses). Root causes are round 17's: C's eighth breaker sits on the second druid block
+after both mages are free (helper ice after the last mage 56 → 70 bot-seconds a cycle, no shaman freed sooner), and
+110% of the victim's threat takes him from a raider inside his melee range (`ThreatManager::ReselectVictim`,
+core `ThreatManager.cpp:690-697`), where breakers (position node stands down), Starlight stands he walked onto,
+cloud rallies and the shelter put ranged 156-181 bot-seconds a pull at 25.
+
+**Fix.**
+- *Q2 (b)*, `GetHodirAssignedHelperBlock` (`Jobs/HodirTargets.cpp`): with no mage block up, the early budget is
+  capped at `max(floor, shaman seats)`, the floor being candidates − `_HELPER_BLOCK_MIN_FREE`. Seats sort mage,
+  shaman, druid, priest, so that is exactly "past the floor, shaman seats only". C (9 ranged, floor 7): two shaman
+  blocks give 6 seats, so 7 breakers (S×6 + first druid) instead of 8; A and B (floor 8) and the 10-man (3 ranged,
+  3 shaman seats) are unchanged.
+- *Q3 (b)*, new job `Jobs/HodirThreat.{h,cpp}`: `GetHodirThreatShare` (own threat on him over the highest living
+  tank's, a real tank included); a bot is hot when ranged (healers too), not a tank, not his victim, share ≥
+  `_THREAT_STEP_OUT_SHARE` 0.9. `IsHodirThreatStepOutDue`: engaged, no Flash Freeze cast, not trapped, hot, within
+  `GetMeleeRange` + `_THREAT_STEP_OUT_MARGIN` 2. Row `HodirThreatStepOutTrigger` / `HodirThreatStepOutAction` at
+  `ACTION_RAID + 4`, Mover (below the icicle dodge, above targeting, the storm walks and the position node). The
+  action waits out a cast, interrupts a channel, cuts a shed hop, and walks (MOVEMENT_COMBAT, releasing a walk
+  elsewhere) to `FindHodirThreatStepOut`: nearest ring spot clear of icicles and of his melee range +
+  `_THREAT_STEP_OUT_CLEAR` 3, preferring the spot nearest its target and only spots that still reach it (spell
+  range + contact + both reaches); the spot is held like the dodge's while it stays clear of the 2 yd ring.
+- Keep-out (`IsHodirThreatKeptOut`: a spot inside that ring, for a hot bot), so nothing walks it back: Starlight
+  `standRejects` returns `threat`; a receiver whose rally is kept out skips the cloud (`hodir.gather` `threat`) and
+  `GetHodirStormGatherCastSlackMs` lifts its cast hold; the tick's `PushHodirStormRallyOutOfReach` moves a hot
+  carrier's own rally straight out from him to melee range + 3, its receivers following. Without these the step-out
+  and the stand, collect or spread walk would trade places at the ring's edge.
+- Probe `hodir.stepout` (tick: the share while due, else `none`). Reader `--aggro`: step-out runs (`hodir threat step
+  out` acts within 2 s) by the stand they left, median share, rallies and Starlight stands kept off, and a turn
+  line tags a step-out within 12 s before it; `step_out_runs`, `stepped_out_before` tested.
+- Boss doc: the step-out paragraph, the breaker paragraph, Still open, reader paragraph.
+
+**Next window should show:**
+- 25n C, `--blocks`: helper ice after both mages are free back near A and B (w63 C 70 against 56 a cycle), last
+  shaman free times unchanged (15-18 s); C's cache back toward A and B (w63 5 of 10, w61 8).
+- `--aggro` at both sizes: step-outs present (median share ≥ 90%), ranged turns after 0:05 down from w63's 25n 4 / 3
+  / 3 and 10n 2 / 0 / 4, with any left in the shelter or tagged `stepped out` (then the 90% line or the 2 yd margin
+  is short); no ranged death to his melee outside the shelter; ranged in his reach below 161 / 156 / 181 (25n) and
+  49 / 66 / 73 (10n) bot-seconds, shelter share aside.
+- No cost elsewhere: pace and Storm Power share (`--rates`, `--storm`) not lower; rallies kept off rare.
+- If the step-outs are many but the turns stay, the threat test is late, not the walk.
+
+**10/25, modes, player.** Both rules read who is present (candidates, seats, threat) and run the same at 10 and 25,
+normal and hard mode. A real player is never moved; a real tank's threat counts toward the top tank, and a real
+carrier's rally is left where the player put it.
+
+**Shared code touched:** none (`tests/test_botobs.py` gains Hodir reader tests only).

@@ -5203,3 +5203,73 @@ C 10 of 17, against 0, 7, 8 with R61 alone; at +1 s 6, 11, 12; the waiting tank'
 (of 64 in w90-93's 185 pulls from +76 s 18 were on a covered holder; 21 of the 64 holders died within 5 s).
 
 **Questions:** none. **Shared code touched:** none.
+
+## Round 63 (window 97 jobs 3 and 7: build a0e2d1def, R62; window 96 jobs 2 and 6: R61)
+
+**Data:** `window97-thorim-25n-job3.md` and `-job7.md`, `window96-thorim-25n-job2.md` and `-job6.md` (the prompt's
+window 96 path, `-job3.md`, doesn't exist), all 127 traces with w90, w91 and w93 as baselines. Scratch `thorim_r63/`
+(per-pull dataset, hold replays, strikes, mana, cones, the opening by 5 s). Six pools were re-geared between w95 and
+w96: every figure set against w93 below leaves them out in all three windows.
+
+**Stop rules:** A passes (17 of 20), B and C don't. Not stuck: R61's and R62's targets are gone, the tail is new.
+
+**R61 verdict: held** (w93 / w96 / w97). Bears' second late hold opened on Barkskin 6 of 28, 18 of 19, 27 of 28, on
+Frenzied Regeneration 0, 19, 27; spent outside from 5 stacks 48, 0, 0; tank Divine Shields 9, 0, 0. Dead in that hold 19
+of 28, 10 of 19, 14 of 28: the opening alone did not save it. Kept.
+
+**R62 verdict: held, per design** (bare holds to the first tank death, w96 → w97, all pools):
+- A Hand A 0 of 7 → 8 of 11, B 1 of 12 → 20 of 24, C 1 of 17 → 23 of 23; 47 of 51 from a shielded damage dealer, p50
+  +2.3 s; casters dead within 13 s 2 of 51; shields without a Hand 3 of 50. Holder dead with one A 3 of 8, B 13 of 20, C
+  9 of 23 (49%, target 35%), without one 23 of 34 in w96.
+- w93 / w96 / w97: Avenging Wraths a pull from 5 stacks A 0.9, 0.9, 0.9, B 1.7, 1.5, 1.2, C 1.9, 1.9, 1.5; Thorim's health
+  a second to the first tank death A .485, .486, .502, B .495, .462, .488, C .483, .474, .482: nothing lost. First tank
+  death p50 A 191, 188, 194, B 163, 160, 182, C 167, 170, 187 s; in late holds p50 A 11, 17, 13, B 14, 14, 16, C 7, 17,
+  18 s in. Nothing to back out.
+
+**Deaths** (65 pulls): Thorim melee 676, Lightning Charge 101, Chain Lightning 99, Strike 61, Volley 43, Blizzard 26.
+
+**Picked (B and C): the bare tail.** Barkskin, Frenzied Regeneration, the Hand and the external all go up in a hold's
+first 3 s and last 8-12 s (the Hand p50 9: its caster's 28.5k runs out). The 34 such bear holds of B and C: 16 dead, all
+13.6-20.6 s in, none before. Bug: R54 Q1 and R61 Q1 mean the tank covered through its hold. Replayed hit by hit on
+w97's: a second Hand as the first breaks B 12 → 7 dead of 16, C 5 → 0 of 18, B's holds without those two 3 → 0 of 7; one
+Hand later 0-3 better; the external after the Hand instead of with it B 14 → 12 of 17, w93 C 4 → 1 of 8, never worse.
+The second damage dealer could shield in 16 of 41 holds at +12 s, 8 more but for Avenging Wrath's marker. It leaves the
++186 s bare hold without one: bears died there in 4 of 4 with it.
+**Picked 2 (B): the healers' mana.** Two or more at 3% or less at 15 of 22 first tank deaths; B's balance druid casts
+Innervate on itself at 40% (23 of 41 pulls) or never, though it sits at p50 52-74% to the end. A and C have a cat that
+gives one.
+**Picked 3 (C, A): Divine Protection locked.** Paladin tanks cast their second Avenging Wrath at +180-185 s; its 30 s
+marker refused Divine Protection in 11 of 26 holds due to open (A 5, C 6), 4 died (C 3). R62 saw this for damage dealers
+only.
+**Picked 4 (all): Heroism at +6.2 s p50**, before the 9 corridor damage dealers reach him (melee +11.6 s, ranged land
++16.8 s): he loses 0.11 %/s to +10 s, 0.38 to +20, then 0.6. 11 s later is worth ~0.8% (regression over 303 pulls with
+his health at +10 s: 0.05% a second, ± 0.05), and takes its wider chain hop off the +12 s chain. Nine wipes ended at
+1.3% or less. All four bugs in my reading: the intent is in the answers above and the burst gate's. R61 Q1 says "one of
+them casts it": the second paladin in the same hold, and kept off Avenging Wrath too, is my reading.
+
+**Fix** (Thorim files only):
+- `ThorimHands`: `handAgainDone`, a second Hand from a damage dealer only, `thorim.handreserve2` (a second damage dealer
+  kept off Avenging Wrath: about 0.1% of Thorim more); `ThorimHandOnHolder` counts 5 s from the election, and
+  `ExternalDue`'s bare branch waits for it (under 40% still at once).
+- `thorim innervate action` (`ACTION_HIGH + 9`, the class node's rank), `thorim innervate hold`.
+- `thorim late hold wrath hold` (Tank): from 5 stacks with two tanks up while Divine Protection is ready.
+- `thorim lust hold`: while a corridor ranged damage dealer is alive above the floor line, 25 s at most.
+- Reader: `--innervates`; second Hands, deaths past 12 s, paladins under their marker, Heroism against the landing;
+  tests; boss doc § Late holds, § The opening, § Somebody has to hold the boss, § Known gaps, § What a trace answers.
+10 and 25, both modes, the same code with a real player (a human healer gets the Innervate, a human holder the Hands; a
+human shaman's Heroism is his own).
+
+**Next window should show:**
+- `--hands`: a second Hand in half of B's and C's bare holds (0), holder dead past 12 s B under 6 of 20 (12), C under 3
+  of 23 (6); `--lateholds` deaths past 12 s falling, first tank death p50 B past +187, C past +195.
+- `--innervates`: one on a healer by a ranged damage dealer in nearly every B and A pull at ~+90-120 s, none on itself;
+  B's first tank deaths with two healers at 3% mana or less under half (15 of 22).
+- paladins due under Avenging Wrath's marker 0 (11 of 26); Heroism p50 ~+18.5 s, as the last corridor ranged damage
+  dealer lands (p50 +18.3), never past +26; his health at +60 s 0.5-0.8% lower, opening chain deaths under lust (10 in
+  119) to 0.
+- Kills: C 16 of 20, B 10+ of 20, A still 8 of 10.
+
+**Seen, not picked:** a paladin tank's own Lay on Hands (Forbearance) cost its Divine Protection once; Chain Lightning
+through the waiting ranged.
+
+**Questions:** R63 Q1, Q2 (State). **Shared code touched:** none.

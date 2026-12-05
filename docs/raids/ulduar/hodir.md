@@ -592,7 +592,8 @@ for **22%**.
 - **So the leash shares one pulse, the fourth** (`_STORM_GATHER_TICK`, read off the cloud's own
   `EFFECT_0` tick count and timer). Walking in the moment it landed, 4-9 bots took the first pulse or
   two and emptied it, so a cloud buffed 59-60% of the damage dealers in its leash at landing. Each
-  receiver's walk is due at that pulse less its walk to park at run speed less `_GATHER_LEAD_MS` 600,
+  receiver's walk is due at that pulse less its walk to park at run speed (boosted when Nitro Boosts will fire,
+  below) less `_GATHER_LEAD_MS` 600,
   so all arrive in the second before it; one already inside release stays and takes the next pulse,
   and past pulse 4 a receiver walks at once. Three guards keep the timing:
   - A bot mid-cast runs no action until the cast ends, so `HodirStormGatherCastHoldMultiplier` holds
@@ -610,6 +611,14 @@ for **22%**.
   still in the leash, but 28 of 143 in a leash at landing got none from any cloud: the 18 the landing
   latch above answers, and, **open**, 6 whose walk icicle dodges cut and 4 who lost it to bots inside
   at landing spending the cloud on pulses 1-3.
+- **Both Storm Cloud walks fire Nitro Boosts past `_NITRO_MIN_WALK` 10 yd** (user;
+  `UseHodirStormNitroBoosts`): the carrier's back to its rally and a receiver's in, unless rooted or
+  already boosted. ×2.5 run speed for 5 s on a 180 s cooldown with no GCD, so against a ~3:00 fight each
+  bot boosts once a pull, its first such walk. The receiver's due time counts the boost, so it casts ~1.2 s
+  longer and still lands before pulse 4, and a melee receiver walks back to him on what is left. Unboosted,
+  25-man pulls made 39 gather walks over 10 yd a pull (median 15.2 yd, 2.0 s to arrive) and 1.2 carry
+  walks, 10-man 11.7 (17.6 yd, 2.5 s) and 1.4 (windows 64, 68): ~20 bot-seconds a 25-man pull back, ~+1k on
+  him over 0-3:00. `hodir.nitro` notes `cloud` / `gather`.
 - **A tighter formation buys dps and pays in icicles.** The three latches took 12-or-more bots inside
   one 10 yd circle from **39.7% of the pull to 56.1%**, and time inside a lethal icicle radius rose
   **11.2% to 15.3%** of alive time, `62457` damage 177k to 222k. Icicles target players, so a tighter
@@ -768,6 +777,9 @@ after the blocks spawned, and the receivers latched by carrier role: latches, bo
 damage a second then against their own over the pull (a tank's should read 0); `hodir.gather`
 reads `none`, `wait`, `walk`, `in` (inside release) or `threat` (kept off its rally) per
 bot, `hodir.receiver` the carrier it is latched on or `none`;
+`--nitro` gives the carry and gather walks (one mover's moves aimed within 2 yd of each other) by length, those
+over 10 yd by role, how many fired Nitro Boosts within 1 s of their first move, their time to arrive within 2.5 yd
+boosted and not, and every Nitro Boosts cast by role with the `hodir.nitro` values;
 `--rates` gives the damage dealers' rate on Hodir per role by the buffs they held (Storm Power, fire,
 Starlight, alone or together) and their Storm Power bot-seconds over 0-3:00;
 `--aggro` lists each run of his snapshot target on a raider other than a tank from 0:05 (role,

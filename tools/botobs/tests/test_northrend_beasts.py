@@ -68,6 +68,11 @@ def note(when: int, guid: int, key: str, text: str) -> dict:
     return {"t": when, "e": "note", "g": guid, "k": key, "txt": text}
 
 
+def walk_to(when: int, guid: int, by: str, x: float, y: float, ok: int = 1) -> dict:
+    return {"t": when, "e": "move", "g": guid, "k": "point", "x": x, "y": y, "z": 0.0, "tgt": 0, "ok": ok,
+            "r": "", "by": by, "pr": "combat"}
+
+
 def aura(when: int, target: int, spell: int, stacks: int = 1, removed: bool = False) -> dict:
     return {"t": when, "e": "aura", "d": target, "s": GORMOK, "sp": spell, "r": 1 if removed else 0, "st": stacks}
 
@@ -114,6 +119,16 @@ def beasts_pull() -> list[dict]:
         note(3100, ARROW, "nb.snobold", f"{MENDER} heal"),
         note(3100, BLADE, "nb.snobold", f"{MENDER} heal"),
         note(7100, ARROW, "nb.snobold", "none"),
+        # Arrow walks 10 yd toward it and the stomp walks it 3 back; a refused walk and one on Gormok
+        # don't count, and neither does Blade's, a melee
+        note(3100, ARROW, "nb.dps", f"snobold {SNOBOLD}"),
+        note(3100, BLADE, "nb.dps", f"snobold {SNOBOLD}"),
+        note(7100, ARROW, "nb.dps", f"gormok {GORMOK}"),
+        walk_to(3500, ARROW, "reach spell", -15.0, 0.0),
+        walk_to(3700, ARROW, "reach spell", -14.0, 0.0, ok=0),
+        walk_to(4500, ARROW, "gormok leave stomp range", -28.0, 0.0),
+        walk_to(3500, BLADE, "reach melee", -20.0, -15.0),
+        walk_to(8000, ARROW, "reach spell", -15.0, 0.0),
 
         # Icehowl on Hold, Swap without a duty.
         note(40000, HOLD, "nb.tank", f"icehowl {ICEHOWL}"),
@@ -258,6 +273,16 @@ class SyntheticPull(unittest.TestCase):
         self.assertEqual(nb.snobold_picks(self.trace),
                          {ARROW: collections.Counter({"heal": 1, "none": 1}),
                           BLADE: collections.Counter({"heal": 1})})
+
+    def test_snobold_chase_counts_ranged_walks_on_a_snobold_pick(self):
+        self.assertEqual(nb.snobold_chase(self.trace),
+                         {ARROW: collections.Counter({"reach spell": 1, "reach spell yd": 10.0,
+                                                      "gormok leave stomp range": 1,
+                                                      "gormok leave stomp range yd": 3.0})})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            nb.show_snobold(self.trace)
+        self.assertIn("Arrow          reach spell 1 (10 yd), gormok leave stomp range 1 (3 yd)", out.getvalue())
 
     def test_every_section_prints(self):
         out = io.StringIO()

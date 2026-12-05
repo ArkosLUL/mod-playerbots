@@ -9,7 +9,8 @@ Breath, snobolds, Fire Bomb, the worms and the Toxin cure.
     northrend_beasts.py <file> --charge    every Icehowl charge: gaze, lane, outcome, who stood at its end, the daze
     northrend_beasts.py <file> --breath    every Arctic Breath: target, who froze, the cone, spread, nb.breath, his walk,
                                            the time since a daze
-    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, and what the DPS picked
+    northrend_beasts.py <file> --snobold   who carried a snobold and for how long, what the DPS picked, and
+                                           the ranged walks toward a snobold pick while Gormok is up
     northrend_beasts.py <file> --bomb      every Fire Bomb: target, impact hits, who stood inside, dodges
     northrend_beasts.py <file> --worms     worm forms, emerges, Spew, pools, Sweep, the worm-tank gap, worm
                                            swings on non-tanks, threat brakes, Spray, caster spread, holds
@@ -852,11 +853,39 @@ def rider_spans(trace: Trace) -> dict[int, list[tuple[int, int]]]:
 
 
 def snobold_picks(trace: Trace) -> dict[int, collections.Counter]:
-    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick."""
+    """`nb.snobold` per DPS by the rider's role it picked, `none` for no pick, `far` for none in a
+    ranged DPS's spell range."""
     def role_of(text: str) -> str:
         words = text.split()
         return words[1] if len(words) > 1 else (words[0] if words else "")
     return branch_counts(trace, "nb.snobold", role_of)
+
+
+SNOBOLD_CHASE_WALKS = ("reach spell", "gormok leave stomp range")
+
+
+def snobold_chase(trace: Trace) -> dict[int, collections.Counter]:
+    """Per ranged DPS bot, its accepted `reach spell` and stomp walks, count and yards, while its
+    `nb.dps` pick was a snobold and Gormok was engaged: the walk toward a far snobold the stomp leashes
+    back."""
+    bots = {guid for guid in dps_bots(trace) if trace.role(guid) == "ranged"}
+    picks = holder_spans(trace, "nb.dps", pull_end(trace))
+    stages = latch_spans(trace, "nb.stage", pull_end(trace))
+    out: dict[int, collections.Counter] = collections.defaultdict(collections.Counter)
+    for rec in trace.of("move"):
+        guid = rec.get("g")
+        walk = rec.get("by")
+        if guid not in bots or not rec.get("ok") or walk not in SNOBOLD_CHASE_WALKS:
+            continue
+        held = value_at(picks.get(guid), rec["t"])
+        stage = value_at(stages, rec["t"])
+        if not held or not held.startswith("snobold") or not stage or not stage.isdigit() or not int(stage) & 1:
+            continue
+        out[guid][walk] += 1
+        spot = at(trace, guid, rec["t"])
+        if spot is not None:
+            out[guid][f"{walk} yd"] += dist2(spot, (rec["x"], rec["y"]))
+    return dict(out)
 
 
 def show_snobold(trace: Trace) -> None:
@@ -878,6 +907,12 @@ def show_snobold(trace: Trace) -> None:
     for guid, counts in sorted(picks.items(), key=lambda item: trace.name(item[0])):
         print(f"    {trace.name(guid)[:14]:14} {trace.role(guid):6} "
               + ", ".join(f"{role} {n}" for role, n in counts.most_common()))
+
+    chase = snobold_chase(trace)
+    print("  ranged walks on a snobold pick with Gormok up:" + ("" if chase else " none"))
+    for guid, walks in sorted(chase.items(), key=lambda item: trace.name(item[0])):
+        print(f"    {trace.name(guid)[:14]:14} " + ", ".join(
+            f"{walk} {walks[walk]} ({walks[walk + ' yd']:.0f} yd)" for walk in SNOBOLD_CHASE_WALKS if walks[walk]))
 
 
 NPC_SLIME_POOL = 35176
@@ -1768,7 +1803,7 @@ SECTIONS = (
     ("charge", "every Icehowl charge: gaze, lane, outcome, who stood at its end, each bot's daze", show_charge),
     ("breath", "every Arctic Breath: target, who froze, who the cone predicts, spread, nb.breath, his Whirl walk,"
      " the time since a daze", show_breath),
-    ("snobold", "snobold riders and the DPS picks", show_snobold),
+    ("snobold", "snobold riders, the DPS picks and ranged walks toward a pick", show_snobold),
     ("bomb", "every Fire Bomb: target, impact hits, who stood inside, dodges", show_bomb),
     ("worms", "worm form spans, emerge pickups, Spew wedges, slime pools, Sweep, the mobile worm's gap to its"
      " victim, worm swings on non-tanks, threat brakes, Spray casts, caster spread, hold releases, reposition"

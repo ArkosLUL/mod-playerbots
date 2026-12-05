@@ -33,6 +33,14 @@ void NoteRunicSmashLane(Player* bot, Unit* colossus, bool leftLane, uint32 spell
                         ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS);
 }
 
+bool ThorimClearOfRunicSmash(Player const* bot, bool safeLeftLane)
+{
+    float const clearance =
+        ULDUAR_THORIM_RUNIC_SMASH_RADIUS + bot->GetCombatReach() + ULDUAR_THORIM_RUNIC_SMASH_MARGIN;
+    return safeLeftLane ? bot->GetPositionX() >= ULDUAR_THORIM_RUNIC_SMASH_LEFT_HAND_MAX_X + clearance
+                        : bot->GetPositionX() <= ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X - clearance;
+}
+
 Unit* ThorimBarrierBailColossus(PlayerbotAI* botAI, Player* bot)
 {
     if (!botAI || !bot || bot->GetMapId() != ULDUAR_MAP_ID)
@@ -205,10 +213,10 @@ bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot)
     if (GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
         return false;
 
-    uint8 index = 0;
-    if (ThorimGauntletLaneIndexInLane(bot, safeLane, index))
+    if (ThorimClearOfRunicSmash(bot, safeLane))
         return false;
 
+    uint8 index = 0;
     return ThorimResolveGauntletIndex(botAI, bot, index);
 }
 
