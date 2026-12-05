@@ -20,6 +20,9 @@ bool InsideXT002Hazard(PlayerbotAI* botAI, Player* bot)
     GuidVector const& npcs = botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get();
     for (ObjectGuid const& guid : npcs)
     {
+        if (guid.GetEntry() != PB_NPC_XT002_VOID_ZONE && guid.GetEntry() != PB_NPC_XT002_BOOMBOT)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive())
             continue;
