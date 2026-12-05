@@ -7,8 +7,10 @@
 #ifndef PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
 #define PLAYERBOTS_ULDFLAMELEVIATHANCOMMON_H
 
+#include <optional>
 #include <vector>
 
+#include "ObjectGuid.h"
 #include "Position.h"
 #include "UldData.h"
 
@@ -282,6 +284,21 @@ Player* FlameLeviathanSeatedPlayer(Unit* hull, int8 seat);
 Player* FlameLeviathanCatapultPassenger(Unit* demolisher);
 Player* FlameLeviathanChopperPassenger(Unit* chopper);
 bool FlameLeviathanGunnerless(Unit* demolisher);
+
+class FlameLeviathanSight
+{
+public:
+    explicit FlameLeviathanSight(PlayerbotAI* botAI) : _botAI(botAI) {}
+
+    PlayerbotAI* BotAI() const { return _botAI; }
+    GuidVector const& NearestNpcs();
+    // reads are reused until this runs, so call it before anything that can move or change a unit
+    void Invalidate() { _nearestNpcs.reset(); }
+
+private:
+    PlayerbotAI* _botAI;
+    std::optional<GuidVector> _nearestNpcs;
+};
 }
 
 #endif

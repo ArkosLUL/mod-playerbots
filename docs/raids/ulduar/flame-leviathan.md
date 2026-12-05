@@ -835,3 +835,11 @@ so the next silent election failure is visible.
 The tower-hazard walk (`ForEachTowerHazard`), `NearestCrate`, `FlameLeviathanMechanolift` and
 `FlameLeviathanBestAdd` test the guid's entry before `GetUnit`, safe for the reasons in
 [XT-002](xt002.md#what-it-costs), which hold for these entries too.
+
+`"nearest npcs"` (~36 µs a read, the fight's dearest value) is recomputed on every read and has no
+side effect, so within one call a second read only repeats the first until something changes the
+world. The drive action reads it through one `FlameLeviathanSight` per call, shared by every
+tower-hazard walk and `NearestCrate`; the `PlayerbotAI*` forms of the hazard helpers still read
+fresh. The sight is dropped at the top of `Execute` and before any call that can move or change a
+unit when a read follows it (today only `RushToVents`' Steam Rush). The drive-urgent trigger keeps
+its own read: other actions can run between a trigger check and the action it fires.

@@ -97,7 +97,7 @@ class FlameLeviathanDriveAction : public MovementAction
 public:
     static constexpr char const* Name = "flame leviathan drive";
 
-    FlameLeviathanDriveAction(PlayerbotAI* botAI) : MovementAction(botAI, Name) {}
+    FlameLeviathanDriveAction(PlayerbotAI* botAI) : MovementAction(botAI, Name), _sight(botAI) {}
     bool Execute(Event event) override;
 
 protected:
@@ -132,6 +132,7 @@ protected:
 
 private:
     Unit* _vehicleBase = nullptr;
+    UldFlameLeviathan::FlameLeviathanSight _sight;
 
     Position _issued;
     bool _hasIssued = false;

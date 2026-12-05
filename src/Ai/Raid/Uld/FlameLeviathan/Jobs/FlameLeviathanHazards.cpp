@@ -46,10 +46,11 @@ bool IsFlameLeviathanTowerHazard(uint32 entry, uint32 towerMask)
 }
 
 template <typename Visit>
-void ForEachTowerHazard(PlayerbotAI* botAI, uint32 towerMask, Visit visit)
+void ForEachTowerHazard(FlameLeviathanSight& sight, uint32 towerMask, Visit visit)
 {
+    PlayerbotAI* botAI = sight.BotAI();
     Player* bot = botAI->GetBot();
-    for (auto const& guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get())
+    for (auto const& guid : sight.NearestNpcs())
     {
         if (!IsFlameLeviathanTowerHazard(guid.GetEntry(), towerMask))
             continue;
@@ -171,10 +172,31 @@ Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32
     if (!botAI || !from)
         return nullptr;
 
+    FlameLeviathanSight sight(botAI);
+    return GetFlameLeviathanNearestTowerHazard(sight, from, towerMask, margin, strictMask);
+}
+
+void GetFlameLeviathanTowerHazards(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float radius,
+                                   std::vector<Unit*>& out)
+{
+    out.clear();
+    if (!botAI || !from)
+        return;
+
+    FlameLeviathanSight sight(botAI);
+    GetFlameLeviathanTowerHazards(sight, from, towerMask, radius, out);
+}
+
+Unit* GetFlameLeviathanNearestTowerHazard(FlameLeviathanSight& sight, Unit* from, uint32 towerMask, float margin,
+                                          uint32 strictMask)
+{
+    if (!from)
+        return nullptr;
+
     Unit* nearest = nullptr;
     float best = 0.0f;
 
-    ForEachTowerHazard(botAI, towerMask,
+    ForEachTowerHazard(sight, towerMask,
                        [&](Unit* hazard)
                        {
                            float const gap = from->GetExactDist2d(hazard) - FlameLeviathanHazardReach(hazard, from);
@@ -190,14 +212,14 @@ Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32
     return nearest;
 }
 
-void GetFlameLeviathanTowerHazards(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float radius,
+void GetFlameLeviathanTowerHazards(FlameLeviathanSight& sight, Unit* from, uint32 towerMask, float radius,
                                    std::vector<Unit*>& out)
 {
     out.clear();
-    if (!botAI || !from)
+    if (!from)
         return;
 
-    ForEachTowerHazard(botAI, towerMask,
+    ForEachTowerHazard(sight, towerMask,
                        [&](Unit* hazard)
                        {
                            if (from->GetExactDist2d(hazard) <= radius)
