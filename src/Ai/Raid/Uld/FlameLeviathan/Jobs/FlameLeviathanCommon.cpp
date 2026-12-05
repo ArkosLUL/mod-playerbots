@@ -287,4 +287,12 @@ GuidVector const& FlameLeviathanSight::NearestNpcs()
 
     return *_nearestNpcs;
 }
+
+GuidVector const& FlameLeviathanSight::PossibleTargets()
+{
+    if (!_possibleTargets)
+        _possibleTargets = _botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets")->Get();
+
+    return *_possibleTargets;
+}
 }

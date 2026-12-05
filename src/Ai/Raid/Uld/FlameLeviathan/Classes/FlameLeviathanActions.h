@@ -20,7 +20,7 @@ class FlameLeviathanVehicleAction : public Action
 public:
     static constexpr char const* Name = "flame leviathan vehicle";
 
-    FlameLeviathanVehicleAction(PlayerbotAI* botAI) : Action(botAI, Name) {}
+    FlameLeviathanVehicleAction(PlayerbotAI* botAI) : Action(botAI, Name), _sight(botAI) {}
     bool Execute(Event event) override;
 
 protected:
@@ -45,6 +45,7 @@ protected:
 
 private:
     Unit* _vehicleBase = nullptr;
+    UldFlameLeviathan::FlameLeviathanSight _sight;
 
     std::vector<uint32> _barrelsInFlight;
     uint32 _barrelLeadMs = 0;

@@ -292,12 +292,18 @@ public:
 
     PlayerbotAI* BotAI() const { return _botAI; }
     GuidVector const& NearestNpcs();
+    GuidVector const& PossibleTargets();
     // reads are reused until this runs, so call it before anything that can move or change a unit
-    void Invalidate() { _nearestNpcs.reset(); }
+    void Invalidate()
+    {
+        _nearestNpcs.reset();
+        _possibleTargets.reset();
+    }
 
 private:
     PlayerbotAI* _botAI;
     std::optional<GuidVector> _nearestNpcs;
+    std::optional<GuidVector> _possibleTargets;
 };
 }
 

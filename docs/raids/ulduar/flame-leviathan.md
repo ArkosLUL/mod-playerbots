@@ -836,10 +836,13 @@ The tower-hazard walk (`ForEachTowerHazard`), `NearestCrate`, `FlameLeviathanMec
 `FlameLeviathanBestAdd` test the guid's entry before `GetUnit`, safe for the reasons in
 [XT-002](xt002.md#what-it-costs), which hold for these entries too.
 
-`"nearest npcs"` (~36 µs a read, the fight's dearest value) is recomputed on every read and has no
-side effect, so within one call a second read only repeats the first until something changes the
-world. The drive action reads it through one `FlameLeviathanSight` per call, shared by every
-tower-hazard walk and `NearestCrate`; the `PlayerbotAI*` forms of the hazard helpers still read
-fresh. The sight is dropped at the top of `Execute` and before any call that can move or change a
-unit when a read follows it (today only `RushToVents`' Steam Rush). The drive-urgent trigger keeps
+`"nearest npcs"` (~36 µs a read, the fight's dearest value) and `"possible targets"` (~19 µs) are
+recomputed on every read with no side effect a raid reaches, so within one call a second read only
+repeats the first until something changes the world. Each action holds one `FlameLeviathanSight`:
+the drive action shares `"nearest npcs"` across its tower-hazard walks and `NearestCrate`, the
+vehicle action shares `"possible targets"` across `FlameLeviathanWeaponTarget`,
+`FlameLeviathanMechanolift` and `FlameLeviathanBestAdd`; the `PlayerbotAI*` forms of these helpers
+still read fresh. The sight is dropped at the top of `Execute` and before any call that can move or
+change a unit when a read follows it: the drive action's vent Steam Rush, and in the vehicle action
+every cast (`CastVehicle` drops it itself) and the ram's facing turn. The drive-urgent trigger keeps
 its own read: other actions can run between a trigger check and the action it fires.

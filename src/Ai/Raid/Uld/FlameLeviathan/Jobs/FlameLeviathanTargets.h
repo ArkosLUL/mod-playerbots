@@ -17,6 +17,10 @@ Unit* FlameLeviathanBestAdd(PlayerbotAI* botAI, Unit* from, float minRange, floa
 bool FlameLeviathanCrateTaken(Player* bot, Unit* crate);
 Unit* FlameLeviathanMechanolift(PlayerbotAI* botAI);
 Unit* FlameLeviathanWeaponTarget(PlayerbotAI* botAI, Player* bot, Unit* vehicleBase);
+Unit* FlameLeviathanBestAdd(FlameLeviathanSight& sight, Unit* from, float minRange, float maxRange, float splash,
+                            Position const* around = nullptr, float aroundRadius = 0.0f);
+Unit* FlameLeviathanMechanolift(FlameLeviathanSight& sight);
+Unit* FlameLeviathanWeaponTarget(FlameLeviathanSight& sight, Player* bot, Unit* vehicleBase);
 }
 
 #endif
