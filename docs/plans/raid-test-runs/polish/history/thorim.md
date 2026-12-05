@@ -5327,3 +5327,65 @@ later with 9 of 9 damage dealers within 12 yd; Touch → phase 2 p50 within ~10 
 and deaths no higher than w106's; `--highvictim` longest under 5 s; `--cc` phase 2 at 0.
 
 **Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State). **Shared code touched:** none.
+
+## Round 65 (window 107: 30 pulls on R64, 10 a pool; w106 as baseline)
+
+**Data:** `w107-thorim.md`, the per-pull reader output `v107/thorim/`, traces `603_208`-`603_237` (`--gauntlet`,
+`--runicsmash`, `--highvictim`, `--cc`, the new `--corridor`), w106's 15 to compare. Scratch `thorim_r65/`.
+**Deaths a pull:** Thorim melee 6.5, Chain Lightning 1.8, Lightning Charge 1.1, Unbalancing Strike 0.6, Volley 0.5,
+Blizzard 0.4. Hard-mode clean kills A 6, B 1, C 1 of 10; 7 pulls went normal mode, all clean kills.
+
+**R64 verdict, held:** Opening by the gauntlet tank 0.1-0.7 s after the last pack mob in 30 of 30, the gate 10.2-10.8 s
+after it; damage dealers within 12 yd at the open p50 5 of 9 (expected 9), the rest in 0.4-1.7 s. `--runicsmash` 96
+hits (3.2 a pull, w106 7.7), 1 death; `--highvictim` over 5 s in 2; `--cc` phase 2 0. The cost: Touch → phase 2 p50
+149.3 s (135.5), normal mode 7 of 30 (1 of 15).
+
+**Where the time went** (p50 from the gate's opening, w107 / w106): to pack 1 12.7 / 15.5, pack 1 16.1 / 16.0, to pack
+2 6.7 / 5.1, pack 2 17.8 / 14.8, to the Colossus 10.9 / 12.0, Colossus 20.2 / 19.5, Giant 28.5 / ~27, Giant to phase 2
+20.8 / 22.5; gate to phase 2 158.8 / 155.3. So ~10 s of the 14 is the cast (kept, the user's note) and the rest has to
+come out of the corridor. The packs die at ~31-35k/s against the Colossus's 53-55k/s, damage dealers on the move 43% of
+a pack fight against ~10% on him. Ruled out: Acolyte heals (0.3 landed a pull, kicks work); an earlier cast (the lever
+unlocks only at the 6th pack death, core `_trashCounter >= 6`); walk speed; the balcony.
+
+**Picked: melee ping-pong across the smash line in the pack fights.** `--corridor`: 109 short re-dodges (under 8 yd) a
+pull, p50 88.5, 26-279, nearly all melee (w106 2.5). The move before them over the window: `set behind` 1,899,
+`reach melee` 1,377, ending short of the line in 99.8%. 603_234: Uldmas, Uldmaw, Uldmat `reach melee` to (2224.34,
+−284.68), 1.89 yd inside the line, at 0:49.8, 0:50.1, 0:50.3, each dodged back to x 2221.6 within 1.1 s, Uldmas again at
+0:51.6. Root cause: R64 put waypoints 0-5 0.84 yd past the line (`ThorimCommon.cpp:26`); the tank holds its pack 0-1 yd
+past it (82% of rows), the mobs 0-3 yd toward the centre, so 65% (p50, 33-97%) of the tank-held pack mob rows sit in
+the band both smashes reach, and every melee walk to them crosses the line that `IsThorimRunicSmashDodgeDue`
+(`ThorimColossus.cpp:229`) pulls them back over. Pulls with few re-dodges fight both packs in ~26 s, with many 37-52 s.
+
+**Fix** (Thorim files only):
+- `thorim runic smash behind hold` (any role, `Family::SetBehind`) while the latch is armed (`ThorimDefinition.cpp:252`).
+- `thorim runic smash reach hold` (non-tanks, `Family::Reach`): a melee bot clear of the line keeps out of a reach whose
+  stop (melee distance plus both reaches from its target) is short of it (`ThorimRunicSmashReachHeld`).
+- A tank with a living gauntlet mob on it dodges only under 2 yd past the line, to 4 yd past it at the waypoint's y, cut at
+  walls by `CheckCollisionAndGetValidCoords` from the waypoint, else the waypoint (`ThorimRunicSmashDodgeSpot`), so its
+  mobs follow it out of the band. `MoveToLaneSpot` split from `MoveToGauntletWaypoint`, same move.
+- Reader `--corridor` with tests; boss doc (Runic Colossus, What a trace answers). 10 and 25, both modes, one code path
+  with or without a player in the squad.
+
+**Points to navprobe** (the tank spot at reach 1.5, between R64's lanes and the old ones at 2237-2242 / 2212-2219): x
+2238.56 left, 2218.45 right, at each lane waypoint 0-5's y. Navprobed (orchestrator): 11 of 12 on the mesh
+(distToPoly 0.04-0.08); left 2 (y −294.62) is 1.04 yd off it, the mesh ending near x 2237.2 there (2.6 yd past the smash
+line), where the dodge's raycast clips the spot.
+
+**Next window should show:** `--corridor` melee short re-dodges under ~15 a pull (109), tank-held guard rows in the
+band under ~25% (p50 64.5%; the review split the Acolyte out), damage dealers moving under ~25% (43%), both packs
+~26-28 s together (33.9), both holds' vetoes above 0; `--runicsmash` hits at most ~3.2 a pull; Touch → phase 2 p50
+~141-143 s, normal mode under 3 of 30.
+
+**Seen, not picked:** the Rune Giant at ~38k/s for 28.5 s against the Colossus's 53k/s over 20 s; pulling pack 1 back
+out of smash reach (~5 s, pack 1 only; a plan change, after this window's numbers).
+
+**Review: the Acolyte stays in the band.** A caster, it doesn't follow the tank's deeper dodge: `--corridor` puts it
+there p50 84.5% (24-100%) of its fight in w107 (603_234: pack 2's at x 2229-2231 for 20 s, healing itself 19 → 85%).
+It is the gauntlet's first target (`ThorimTargets.cpp:196`), and melee spent p50 16% (4-33%) of their pack-fight
+snapshots clear of the line with it as target and a reach stop inside the band, p50 16.5% more inside the band on it;
+under R65's reach hold those become standing idle, the melee kicks on it included. If the packs don't speed up, the
+question (a target order change): should melee take a guard the tank holds outside the band while the Acolyte stands
+inside it? Recommended: yes, ranged keep it first.
+
+**Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State); the review's Acolyte question above waits for
+the window. **Shared code touched:** none.

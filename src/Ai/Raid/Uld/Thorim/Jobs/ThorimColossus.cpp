@@ -246,6 +246,16 @@ bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot)
     return ThorimResolveGauntletIndex(botAI, bot, index);
 }
 
+bool ThorimRunicSmashSpotClear(PlayerbotAI* botAI, Player* bot, float x)
+{
+    bool safeLane = false;
+    if (!ThorimRunicSmashArmed(botAI, bot) || !ThorimPreferredGauntletLane(botAI, safeLane))
+        return true;
+
+    float const depth = ThorimHoldsCorridorPack(bot) ? ULDUAR_THORIM_RUNIC_SMASH_TANK_SLACK : 0.0f;
+    return ThorimRunicSmashDepth(bot, x, safeLane) >= depth;
+}
+
 Position ThorimRunicSmashDodgeSpot(Player* bot, bool safeLane, uint8 index)
 {
     Position const& waypoint = GetThorimGauntletWaypoint(safeLane, index);
@@ -273,7 +283,7 @@ bool ThorimRunicSmashReachHeld(PlayerbotAI* botAI, Player* bot)
         return false;
 
     Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
-    if (!target || !target->IsAlive())
+    if (!target || !target->IsAlive() || target->GetEntry() == NPC_DARK_RUNE_ACOLYTE_G)
         return false;
 
     float const reach = bot->GetCombatReach() + target->GetCombatReach() + sPlayerbotAIConfig.MeleeDistance;

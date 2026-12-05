@@ -150,7 +150,8 @@
                                  before each re-dodge, the share of rows in the middle band both smashes reach (both
                                  clearance lines at reach 1.5) of the guards a tank holds and, apart, of the Acolyte,
                                  a caster no tank drags out of it, over its own pack's fight, and the
-                                 `thorim runic smash behind hold` and `reach hold` vetoes
+                                 `thorim runic smash behind hold` and `reach hold` vetoes; each pack's line also
+                                 counts the bot-seconds its melee stood still targeting its Acolyte from past 6.5 yd
     thorim.py <file> --highvictim each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line
                                  (the balcony): who, how long, how far off the tank spot he went after them, and
                                  when `thorim.openingreleased` let them go
@@ -166,6 +167,12 @@
                                  a target for 3 s or more: how long, how far from him, at what compass bearing and
                                  height off him, after which accepted move; then the bot-seconds by role, the
                                  `thorim giant sight step action` moves and the `thorim giant sight hold` vetoes
+    thorim.py <file> --ramp      from the Runic Colossus's death, each Iron Honor Guard and Dark Rune Acolyte below
+                                 y -400 (those first seen within 10 yd of the Rune Giant's spawn marked summoned):
+                                 engaged when and on whom, its distance from the Giant and health when he took a
+                                 target (within 50 yd his Runic Fortification doubles its health), when it died; then
+                                 the Giant engaged, the ramp adds and the Giant dead, the adds fortified and the health
+                                 that added, and the guards he summoned
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -369,6 +376,13 @@ CC_HOLD = "thorim phase 2 cc hold"
 GIANT_IDLE_MS = 3000
 GIANT_SIGHT_STEP = "thorim giant sight step action"
 GIANT_SIGHT_HOLD = "thorim giant sight hold"
+NPC_IRON_HONOR_GUARD = 32875
+RAMP_ADDS = (NPC_IRON_HONOR_GUARD, CORRIDOR_ACOLYTE)
+RUNE_GIANT_SPAWN = anchor("THORIM_RUNE_GIANT_SPAWN")
+GIANT_SUMMON_NEAR = 10.0
+FORTIFICATION_RADIUS = 50.0
+ACOLYTE_STANDOFF = 6.5
+STANDOFF_GAP_MS = 1000
 EVADE_FULL_HP = 99.95
 EVADE_HURT_HP = 99.5
 EVADE_MIN_MS = 2000
@@ -3730,6 +3744,26 @@ def corridor_packs(trace: Trace) -> list[dict]:
     return packs
 
 
+def acolyte_standoff(trace: Trace, pack: dict, melee: set) -> float:
+    seconds = 0.0
+    previous = None
+    for snap in frames(trace):
+        if snap["t"] < pack["from"] or snap["t"] > pack["end"]:
+            continue
+        gap = min(snap["t"] - previous, STANDOFF_GAP_MS) / 1000.0 if previous is not None else 0.0
+        previous = snap["t"]
+        rows = {row[0]: row for row in snap.get("u", [])}
+        for guid in melee:
+            row = rows.get(guid)
+            if row is None or len(row) < 9 or row[5] <= 0 or row[8] or row[7] not in pack["members"]:
+                continue
+            target = rows.get(row[7])
+            if (target is not None and trace.entries.get(row[7]) == CORRIDOR_ACOLYTE
+                    and dist2(row[1:3], target[1:3]) > ACOLYTE_STANDOFF):
+                seconds += gap
+    return seconds
+
+
 def smash_depth(x: float) -> float:
     if x > SMASH_MIDDLE_X:
         return x - (SMASH_LEFT_HAND_X + SMASH_CLEARANCE)
@@ -3753,13 +3787,15 @@ def show_corridor(trace: Trace) -> None:
         before = [sample[2] for sample in rows.get(guid, []) if sample[0] <= when]
         return before[-1] if before else 0
 
+    melee = {guid for guid in squad if trace.role(guid) == "melee"}
     for pack, (start, end) in zip(packs, spans):
         seconds = max((end - start) / 1000.0, 1.0)
         dealt = sum(dealt_at(guid, end) - dealt_at(guid, start) for guid in squad)
         moving = [sample[1] for guid in dps for sample in rows.get(guid, []) if start <= sample[0] <= end]
         share = 100.0 * sum(1 for flag in moving if flag) / len(moving) if moving else 0.0
         print(f"  pack {pack['pack']} engaged {clock(start)}, dead after {span_s(pack['from'], pack['to'])} s, squad "
-              f"{dealt / seconds / 1000.0:.1f}k/s, damage dealers moving {share:.0f}%")
+              f"{dealt / seconds / 1000.0:.1f}k/s, damage dealers moving {share:.0f}%, melee standing off the "
+              f"Acolyte {acolyte_standoff(trace, pack, melee):.1f} bot-s")
 
     def fighting(when):
         return any(start <= when <= end for start, end in spans)
@@ -3982,6 +4018,82 @@ def show_giantsight(trace: Trace) -> None:
     print(f"  all: stretches without a target over {GIANT_IDLE_MS // 1000} s {len(stretches)}, "
           f"{sum(seconds.values()):.1f} bot-seconds (melee {seconds['melee']:.1f}, ranged {seconds['ranged']:.1f}); "
           f"`{GIANT_SIGHT_STEP}` moves {steps}, `{GIANT_SIGHT_HOLD}` vetoes {holds}")
+
+
+def ramp_adds(trace: Trace) -> dict | None:
+    marks = gauntlet_marks(trace)
+    since = marks["colossus dead"]
+    giant = next((guid for guid, entry in trace.entries.items() if entry == NPC_RUNE_GIANT), None)
+    if since is None or giant is None:
+        return None
+    snaps = frames(trace)
+    final = snaps[-1]["t"] if snaps else None
+    adds: dict = {}
+    aggro = None
+    for snap in snaps:
+        if snap["t"] < since:
+            continue
+        rows = {row[0]: row for row in snap.get("u", []) if len(row) > 7}
+        for guid, row in rows.items():
+            if trace.entries.get(guid) not in RAMP_ADDS or row[2] >= RAMP_Y:
+                continue
+            add = adds.get(guid)
+            if add is None:
+                if row[5] <= 0:
+                    continue
+                add = adds[guid] = {"g": guid, "summoned": dist2(row[1:3], RUNE_GIANT_SPAWN[:2]) <= GIANT_SUMMON_NEAR,
+                                    "engaged": None, "victim": None, "last": None, "at aggro": None}
+            if add["engaged"] is None and (row[7] or row[5] < ENGAGED_HP):
+                add["engaged"], add["victim"] = snap["t"], row[7]
+            if row[5] > 0:
+                add["last"] = snap["t"]
+        giant_row = rows.get(giant)
+        if aggro is None and giant_row is not None and giant_row[7]:
+            aggro = snap["t"]
+            for guid, add in adds.items():
+                row = rows.get(guid)
+                if row is not None and row[5] > 0:
+                    add["at aggro"] = (dist2(row[1:3], giant_row[1:3]), row[5])
+    for add in adds.values():
+        add["dead"] = add["last"] if add["last"] is not None and add["last"] != final else None
+    return {"since": since, "aggro": aggro, "giant dead": marks["giant dead"],
+            "adds": sorted(adds.values(), key=lambda add: (add["engaged"] is None, add["engaged"] or 0))}
+
+
+def show_ramp(trace: Trace) -> None:
+    print("RAMP")
+    if not mine(trace):
+        return
+    ramp = ramp_adds(trace)
+    if ramp is None or not ramp["adds"]:
+        print("  no ramp fight")
+        return
+    since = ramp["since"]
+
+    def after(when):
+        return "-" if when is None else f"+{(when - since) / 1000.0:.1f} s"
+
+    fortified = 0
+    extra = 0.0
+    for add in ramp["adds"]:
+        gone = add["dead"] is not None and ramp["aggro"] is not None and add["dead"] <= ramp["aggro"]
+        where = "dead already" if gone else "not seen"
+        if add["at aggro"] is not None:
+            away, health = add["at aggro"]
+            where = f"{away:.1f} yd off him at {health:.0f}%"
+            if away <= FORTIFICATION_RADIUS:
+                fortified += 1
+                extra += health / 100.0 * trace.maxhp.get(add["g"], 0)
+                where += ", Runic Fortification"
+        victim = f"{trace.name(add['victim'])} ({trace.role(add['victim'])})" if add["victim"] else "-"
+        print(f"  {'summoned ' if add['summoned'] else ''}{trace.name(add['g'])} engaged {after(add['engaged'])} on "
+              f"{victim}; at the Giant's engage {where}; dead {after(add['dead'])}")
+    spawn = [add for add in ramp["adds"] if not add["summoned"]]
+    deaths = [add["dead"] for add in spawn]
+    dead = max(deaths) if deaths and None not in deaths else None
+    print(f"  from the Colossus's death: Giant engaged {after(ramp['aggro'])}, ramp adds dead {after(dead)}, Giant "
+          f"dead {after(ramp['giant dead'])}; Runic Fortification on {fortified}, +{extra / 1000.0:.0f}k health; "
+          f"summoned by the Giant {len(ramp['adds']) - len(spawn)}")
 
 
 def evade_stretches(trace: Trace, end: int) -> list[dict]:
@@ -4341,6 +4453,8 @@ SECTIONS = (
      "losing health, and the pack seeks, rim drops and rim flee holds", show_startpack),
     ("giantsight", "the Rune Giant fight's gauntlet damage dealers left 3 s or more without a target: where they "
      "stood off him and the move that put them there, and the sight steps and set-behind holds", show_giantsight),
+    ("ramp", "the Rune Giant's ramp adds from the Colossus's death: whom each took first, how far off him and how "
+     "hurt each stood when he engaged (his Runic Fortification), when they and he died", show_ramp),
     ("evade", "each phase 1 mob back at full health on a victim after taking damage (a cannot-reach evade): how "
      "long, whom it was on, the bots near it without a target, and the pet recalls for it", show_evade),
     ("pettaunts", "Twin Howl casts by phase and the guardian taunt autocasts toggled, then each phase 2 stretch "
