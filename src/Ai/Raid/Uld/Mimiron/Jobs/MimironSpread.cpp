@@ -432,6 +432,7 @@ bool GetMimironSpreadSlot(PlayerbotAI* botAI, Player* bot, Position& out, float&
     if (!IsNearMimironRoom(bot))
         return false;
 
+    UldTargetReadScope const share(botAI);
     char const* branch = "none";
     uint32 index = 0;
     uint32 count = 0;

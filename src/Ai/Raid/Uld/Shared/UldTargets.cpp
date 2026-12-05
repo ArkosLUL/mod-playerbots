@@ -8,11 +8,29 @@
 
 #include "AiObjectContext.h"
 #include "PlayerbotAI.h"
+#include "RaidEncounter.h"
 #include "Unit.h"
 
-Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
+namespace
 {
-    GuidVector const& units = botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
+struct PassTargets
+{
+    PlayerbotAI* botAI = nullptr;
+    uint32 passId = 0;
+    GuidVector units;
+};
+
+thread_local PassTargets passTargets;
+
+thread_local UldTargetReadScope* innermostScope = nullptr;
+
+GuidVector ReadUldTargets(PlayerbotAI* botAI)
+{
+    return botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
+}
+
+Unit* FindAliveByEntry(PlayerbotAI* botAI, GuidVector const& units, uint32 entry)
+{
     for (ObjectGuid const& guid : units)
     {
         Unit* unit = botAI->GetUnit(guid);
@@ -21,4 +39,53 @@ Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
     }
 
     return nullptr;
+}
+}
+
+UldTargetReadScope::UldTargetReadScope(PlayerbotAI* botAI) : _botAI(botAI), _outer(innermostScope)
+{
+    innermostScope = this;
+}
+
+UldTargetReadScope::~UldTargetReadScope() { innermostScope = _outer; }
+
+GuidVector const* UldTargetReadScope::Shared(PlayerbotAI* botAI)
+{
+    UldTargetReadScope* outermost = nullptr;
+    for (UldTargetReadScope* scope = innermostScope; scope; scope = scope->_outer)
+    {
+        if (scope->_botAI == botAI)
+            outermost = scope;
+    }
+
+    if (!outermost)
+        return nullptr;
+
+    if (!outermost->_read)
+    {
+        outermost->_units = ReadUldTargets(botAI);
+        outermost->_read = true;
+    }
+
+    return &outermost->_units;
+}
+
+Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
+{
+    if (uint32 const passId = EncounterTriggerPassId(botAI))
+    {
+        if (passTargets.botAI != botAI || passTargets.passId != passId)
+        {
+            passTargets.units = ReadUldTargets(botAI);
+            passTargets.botAI = botAI;
+            passTargets.passId = passId;
+        }
+
+        return FindAliveByEntry(botAI, passTargets.units, entry);
+    }
+
+    if (GuidVector const* shared = UldTargetReadScope::Shared(botAI))
+        return FindAliveByEntry(botAI, *shared, entry);
+
+    return FindAliveByEntry(botAI, ReadUldTargets(botAI), entry);
 }

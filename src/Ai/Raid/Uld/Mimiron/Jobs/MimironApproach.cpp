@@ -109,6 +109,7 @@ std::vector<MimironApproach> GetMimironSlotApproaches(PlayerbotAI* botAI, Player
     if (!botAI || !bot)
         return approaches;
 
+    UldTargetReadScope const share(botAI);
     MimironMarkers const markers = GetMimironMarkers(botAI);
     Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001);
     MimironRapidBurstWindow const burst =
