@@ -64,7 +64,7 @@ bool HoldsSideBurrower(Player* player);
 bool HandKite(KitePlan const& plan);
 float CatchLeftS(KitePlan const& plan);
 PlanPath PathFrom(KitePlan const& plan, Player* kiter);
-bool KitePatchAvailable(Player* kiter, AnubarakState const& state, bool tankToo);
+bool KitePatchAvailable(Player* kiter, AnubarakState const& state);
 KitePlan& PlanKite(Player* kiter, Creature* spike, AnubarakState& state);
 void RefreshKiteStage(Player* kiter, Creature* spike, AnubarakState& state);
 }

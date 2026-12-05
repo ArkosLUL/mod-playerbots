@@ -276,8 +276,9 @@
                                      once: its
                                      first pick as anub.kitepred, where the replay ended against where the real
                                      kite did, and for the fresh-spike kites, base speed and over 2 s to the
-                                     replay's first event, the patch ends under 10 s, the tank patch passes and
-                                     the raid passes, real against replayed
+                                     replay's first event, the patch ends under 10 s, the tank patch passes,
+                                     those inside the planner's tank margin and the raid passes, real against
+                                     replayed
     anub_arak.py <file> --swings     per phase, role and move pair, bots walking to one move goal, then 8+ yd off
                                      to another and back within 5 yd of the first inside 15 s: the swings, twice
                                      the gap in yards, and the bots with the most
@@ -11486,7 +11487,8 @@ def show_pursuit(trace: Trace) -> None:
 
 KITE_PLANNER_HEADER = raid_source_or_missing("ToC", "AnubarakKitePlanner.h")
 PLANNER_FIELDS = ("centre", "floorRadius", "ring", "rim", "headings", "arcStraightS", "arcTurns", "horizonS",
-                  "maxHorizonS", "patchReach", "fallingReach", "impaleReach", "slowReach", "edgeRadius", "edgeRunOn",
+                  "maxHorizonS", "patchReach", "tankMargin", "fallingReach", "impaleReach", "slowReach", "edgeRadius",
+                  "edgeRunOn",
                   "gatherClearance", "startSlack", "testS", "endingShapes", "nearShapes", "patchNear", "earlyPatchS",
                   "patchWindowS", "edgeWindowS", "turnStepS", "catchMargin", "postCatchS", "idleS", "holdS",
                   "freshS", "fastS",
@@ -11554,8 +11556,8 @@ class PlanOutcome:
     """Outcome: ticks for its seconds, -1 for none, `ending` `none` or `patch`, and `kite_patch` when it ends on
     the kite patch it planned."""
 
-    __slots__ = ("ending", "kite_patch", "end_tick", "tank", "kite", "raid", "caught", "uncovered", "cost", "margin",
-                 "end_point", "end_gather", "catch_tick", "turn_tick")
+    __slots__ = ("ending", "kite_patch", "end_tick", "tank", "tank_near", "kite", "raid", "caught", "uncovered",
+                 "cost", "margin", "end_point", "end_gather", "catch_tick", "turn_tick")
 
     @property
     def end_s(self) -> float:
@@ -11578,15 +11580,15 @@ class PlanCandidate:
 
 
 class PlannerRun:
-    """Run: the spike and the closest pass per tick from where it began, the first patch fail and raid pass,
-    and per patch the spike began inside the tick it first left."""
+    """Run: the spike and the closest pass per tick from where it began, the first patch fail, tank patch near
+    pass and raid pass, and per patch the spike began inside the tick it first left."""
 
-    __slots__ = ("spikes", "margin", "fail_tick", "fail_patch", "fail_planned", "raid_tick", "left")
+    __slots__ = ("spikes", "margin", "fail_tick", "fail_patch", "fail_planned", "tank_near_tick", "raid_tick", "left")
 
     def __init__(self, spike, margin: float, patches: int):
         self.spikes = [spike]
         self.margin = [margin]
-        self.fail_tick = self.fail_patch = self.raid_tick = -1
+        self.fail_tick = self.fail_patch = self.tank_near_tick = self.raid_tick = -1
         self.fail_planned = False
         self.left = [-1] * patches
 
@@ -11633,18 +11635,22 @@ def spike_age_s(spike: tuple) -> float:
 
 
 def planner_watch(world: KiteWorld, rules: dict) -> tuple:
-    """`(reach, inside, grace ticks, gather need)`: each patch's fail reach and whether the spike starts in it,
-    the ticks to its first patch test, and how near the gather it may come, less when it starts nearer."""
+    """`(reach, inside, grace ticks, gather need, tank need)`: each patch's fail reach and whether the spike starts
+    in it, the ticks to its first patch test, how near the gather it may come, and how near each tank patch before
+    it counts as a near pass (tankMargin past the reach), each less when it starts nearer; 0 for other patches."""
     sx, sy = world.spike[0], world.spike[1]
     reach = [rules["fallingReach"] if patch[4] else rules["patchReach"] for patch in world.patches]
-    inside = [math.hypot(sx - patch[0], sy - patch[1]) <= yards for patch, yards in zip(world.patches, reach)]
+    start = [math.hypot(sx - patch[0], sy - patch[1]) for patch in world.patches]
+    inside = [gap <= yards for gap, yards in zip(start, reach)]
+    tank = [min(yards + rules["tankMargin"], gap - rules["startSlack"]) if patch[2] else 0.0
+            for patch, yards, gap in zip(world.patches, reach, start)]
     step = min(max(world.spike[3], 0), SPIKE_LAST_STEP)
     grace = math.ceil(rules["testS"][step] / CATCH_TICK_S - 0.001)
     need = 0.0
     if world.gather is not None:
         need = min(rules["gatherClearance"],
                    math.hypot(sx - world.gather[0], sy - world.gather[1]) - rules["startSlack"])
-    return reach, inside, grace, need
+    return reach, inside, grace, need, tank
 
 
 def catch_from_tick(world: KiteWorld) -> int:
@@ -11672,9 +11678,9 @@ def planner_chase(world: KiteWorld, rules: dict, watch: tuple, run: PlannerRun, 
     Returns that catch's tick, -1 with none."""
     # hot loop, the tests run it hundreds of thousands of times: patches unpacked once, min() as plain compares.
     # keep the float math in this order, the tests compare exact text.
-    reach, inside, grace, need = watch
+    reach, inside, grace, need, tank_need = watch
     hypot = math.hypot
-    spots = [(k, patch[0], patch[1], reach[k], inside[k]) for k, patch in enumerate(world.patches)]
+    spots = [(k, patch[0], patch[1], reach[k], inside[k], tank_need[k]) for k, patch in enumerate(world.patches)]
     slow = [(patch[0], patch[1]) for patch in world.patches if not patch[4]]
     gather = world.gather
     slow_reach, cap, clearance = rules["slowReach"], rules["marginCap"], rules["gatherClearance"]
@@ -11701,7 +11707,7 @@ def planner_chase(world: KiteWorld, rules: dict, watch: tuple, run: PlannerRun, 
         if cap < margin:
             margin = cap
         before_turn = tick < turn_tick
-        for k, px, py, yards, starts_inside in spots:
+        for k, px, py, yards, starts_inside, near in spots:
             gap = hypot(sx - px, sy - py)
             if k != planned or before_turn:
                 spare = gap - yards
@@ -11710,6 +11716,8 @@ def planner_chase(world: KiteWorld, rules: dict, watch: tuple, run: PlannerRun, 
             hit = gap <= yards
             if starts_inside and not hit and left[k] < 0:
                 left[k] = tick
+            if run.tank_near_tick < 0 and gap < near:
+                run.tank_near_tick = tick
             if hit and run.fail_tick < 0 and (not starts_inside or left[k] >= 0 or tick >= grace):
                 run.fail_tick, run.fail_patch = tick, k
                 run.fail_planned = k == planned and tick >= turn_tick
@@ -11806,7 +11814,7 @@ def next_leg(out: PlanOutcome, world: KiteWorld, rules: dict, spike: tuple, fail
 def planner_finish(world: KiteWorld, rules: dict, ticks: int, end_tick: int, end_point, margin: float,
                    raid_tick: int, spike: tuple, fail_tick: int = -1, fail_patch: int = -1, planned: bool = False,
                    caught: bool = False, catch_tick: int = -1, turn_tick: int = -1,
-                   own_used: bool = False) -> PlanOutcome:
+                   own_used: bool = False, near_tick: int = -1) -> PlanOutcome:
     """Finish: a run still going at the horizon with life left counts as caught there. A fail after a catch is
     still a hazard and spends the patch, but the kite ended at the catch. `spike` is the spike at the fail, else at
     the end, whose next leg counts after a fail, an immunity or a catch. An immunity or a
@@ -11816,6 +11824,7 @@ def planner_finish(world: KiteWorld, rules: dict, ticks: int, end_tick: int, end
     out.caught = caught or (opened and world.life > end_tick * CATCH_TICK_S + CATCH_TICK_S)
     out.end_tick, out.end_point, out.margin = end_tick, end_point, margin
     out.raid = raid_tick if 0 <= raid_tick <= end_tick else -1
+    out.tank_near = near_tick if 0 <= near_tick <= end_tick else -1
     out.tank = out.kite = -1
     spent = fail_tick >= 0
     failed = spent and not caught
@@ -11863,24 +11872,25 @@ def planner_score(world: KiteWorld, rules: dict, ticks: int, track: list, run: P
                   turn_tick: int = -1, own: bool = False) -> PlanOutcome:
     """Score of a run stopped at its first patch fail, or postCatchS past its first counted catch. `own` casts the
     world's own immunity ownLeadS before the catch, only on a spike faster than the kiter there."""
+    near = run.tank_near_tick
     if catch >= 0 and own and world.own and outruns_kiter(run.spikes[catch], track[catch], world, rules):
         end = max(catch - to_tick(rules["ownLeadS"]), 0)
         return planner_finish(world, rules, ticks, end, track[end], run.margin[end], run.raid_tick, run.spikes[end],
-                              catch_tick=catch, turn_tick=turn_tick, own_used=True)
+                              catch_tick=catch, turn_tick=turn_tick, own_used=True, near_tick=near)
     if catch >= 0:
         if fail_counts_after_catch(run, catch, 0, rules):
             return planner_finish(world, rules, ticks, catch, track[catch], run.margin[catch], run.raid_tick,
                                   run.spikes[run.fail_tick], run.fail_tick, run.fail_patch, run.fail_planned,
-                                  caught=True, catch_tick=catch, turn_tick=turn_tick)
+                                  caught=True, catch_tick=catch, turn_tick=turn_tick, near_tick=near)
         return planner_finish(world, rules, ticks, catch, track[catch], run.margin[catch], run.raid_tick,
-                              run.spikes[catch], caught=True, catch_tick=catch, turn_tick=turn_tick)
+                              run.spikes[catch], caught=True, catch_tick=catch, turn_tick=turn_tick, near_tick=near)
     if run.fail_tick >= 0:
         return planner_finish(world, rules, ticks, run.fail_tick, track[run.fail_tick], run.margin[run.fail_tick],
                               run.raid_tick, run.spikes[run.fail_tick], run.fail_tick, run.fail_patch,
-                              run.fail_planned, turn_tick=turn_tick)
+                              run.fail_planned, turn_tick=turn_tick, near_tick=near)
     last = len(run.spikes) - 1
     return planner_finish(world, rules, ticks, last, track[last], run.margin[last], run.raid_tick, run.spikes[last],
-                          turn_tick=turn_tick)
+                          turn_tick=turn_tick, near_tick=near)
 
 
 def first_catch(world: KiteWorld, rules: dict, track: list) -> int:
@@ -11890,10 +11900,10 @@ def first_catch(world: KiteWorld, rules: dict, track: list) -> int:
     return 0 if catch_from_tick(world) <= 0 and math.hypot(sx - track[0][0], sy - track[0][1]) <= reach else -1
 
 
-def planner_compare(a: PlanOutcome, b: PlanOutcome, rules: dict, rows: int = 8) -> int:
+def planner_compare(a: PlanOutcome, b: PlanOutcome, rules: dict, rows: int = 9) -> int:
     """Compare: negative when `a` ranks first. Rows past `rows` aren't looked at."""
     band = rules["hazardBandS"]
-    for x, y in ((a.tank, b.tank), (a.kite, b.kite), (a.raid, b.raid)):
+    for x, y in ((a.tank, b.tank), (a.kite, b.kite), (a.raid, b.raid), (a.tank_near, b.tank_near)):
         if (x >= 0) != (y >= 0):
             return 1 if x >= 0 else -1
         if x >= 0:
@@ -11909,14 +11919,14 @@ def planner_compare(a: PlanOutcome, b: PlanOutcome, rules: dict, rows: int = 8) 
 
     if uncovered(a) != uncovered(b):
         return -1 if uncovered(a) < uncovered(b) else 1
-    if rows <= 4:
+    if rows <= 5:
         return 0
     end_a, end_b = math.floor(a.end_s / rules["endBandS"]), math.floor(b.end_s / rules["endBandS"])
     if a.kite_patch and b.kite_patch and end_a != end_b:
         return -1 if end_a > end_b else 1
     if abs(a.cost - b.cost) > 0.01:
         return -1 if a.cost < b.cost else 1
-    if rows <= 5:
+    if rows <= 6:
         return 0
     if end_a != end_b:
         return -1 if end_a > end_b else 1
@@ -12054,22 +12064,25 @@ def run_ending(world: KiteWorld, rules: dict, watch: tuple, ticks: int, base, tu
     ending.track = candidate.track[:turn + 1]
     run = PlannerRun(base_spikes.spikes[turn], base_spikes.margin[turn], 0)
     run.raid_tick = base_spikes.raid_tick if 0 <= base_spikes.raid_tick <= turn else -1
+    run.tank_near_tick = base_spikes.tank_near_tick if 0 <= base_spikes.tank_near_tick <= turn else -1
     run.left = [left if left <= turn else -1 for left in base_spikes.left]
     catch = planner_chase(world, rules, watch, run, ending.track, turn, ticks, patch, turn, leg_mover(legs),
                           catch_from_tick(world))
     end_tick = catch if catch >= 0 else len(ending.track) - 1
     index = (run.fail_tick if run.fail_tick >= 0 else end_tick) - turn
     spike = run.spikes[index]
+    near = run.tank_near_tick
     if catch >= 0 and not fail_counts_after_catch(run, catch, turn, rules):
         out = planner_finish(world, rules, ticks, catch, ending.track[catch], run.margin[catch - turn],
-                             run.raid_tick, run.spikes[catch - turn], caught=True, catch_tick=catch, turn_tick=turn)
+                             run.raid_tick, run.spikes[catch - turn], caught=True, catch_tick=catch, turn_tick=turn,
+                             near_tick=near)
     elif catch >= 0:
         out = planner_finish(world, rules, ticks, catch, ending.track[catch], run.margin[catch - turn],
                              run.raid_tick, spike, run.fail_tick, run.fail_patch, run.fail_planned, caught=True,
-                             catch_tick=catch, turn_tick=turn)
+                             catch_tick=catch, turn_tick=turn, near_tick=near)
     else:
         out = planner_finish(world, rules, ticks, end_tick, ending.track[-1], run.margin[-1], run.raid_tick, spike,
-                             run.fail_tick, run.fail_patch, run.fail_planned, turn_tick=turn)
+                             run.fail_tick, run.fail_patch, run.fail_planned, turn_tick=turn, near_tick=near)
     return ending, out
 
 
@@ -12221,7 +12234,7 @@ def plan_kite(world: KiteWorld, rules: dict, held: PlanCandidate | None = None, 
 
     keep = held_candidate(held, held_elapsed_s, world, rules)
     kept = judge(keep, world, rules)
-    head = planner_compare(outcome, kept, rules, 5)
+    head = planner_compare(outcome, kept, rules, 6)
     beaten = head < 0 or (head == 0 and outcome.end_s > kept.end_s + rules["keepEndS"])
     waits = (turn_degrees(track_heading(keep.track), track_heading(pick.track)) > rules["turnWaitDegrees"]
              and held_age_s < rules["turnWaitS"])
@@ -12231,9 +12244,10 @@ def plan_kite(world: KiteWorld, rules: dict, held: PlanCandidate | None = None, 
 
 
 def kitepred_text(outcome: PlanOutcome) -> str:
-    """The pick as anub.kitepred writes it: the first present of a tank, kite or raid hazard and an uncovered
-    catch at its second, else the ending at its end second."""
-    for what, tick in (("tank", outcome.tank), ("kite", outcome.kite), ("raid", outcome.raid)):
+    """The pick as anub.kitepred writes it: the first present of a tank, kite or raid hazard, a tank patch near
+    pass and an uncovered catch at its second, else the ending at its end second."""
+    for what, tick in (("tank", outcome.tank), ("kite", outcome.kite), ("raid", outcome.raid),
+                       ("near", outcome.tank_near)):
         if tick >= 0:
             return f"{what}:{tick * CATCH_TICK_S:.1f}"
     return f"{'catch' if outcome.caught else outcome.ending}:{outcome.end_s:.1f}"
@@ -12243,11 +12257,12 @@ def kitesim_play(world: KiteWorld, rules: dict, replan_s: float = KITESIM_REPLAN
     """The kite replayed as the native test's Play does it, re-planned every `replan_s`: the kiter walks the plan
     and the spike chases it until it fails on a patch, catches the kiter, or despawns. `end` is `patch`, `tank`,
     `catch` or `emerge` at `s`, `planned` whether the plan ended on that patch, `raid` the first second the spike
-    came nearer the gather than the planner's need, `pred` the first pick as anub.kitepred."""
+    came nearer the gather than the planner's need, `pred` the first pick as anub.kitepred, `tank_yd` the spike's
+    closest yards to a tank patch up to the end, None with none down."""
     per = max(1, to_tick(replan_s))
     patch_reach, impale = rules["patchReach"], rules["impaleReach"]
     need = planner_watch(world, rules)[3]
-    held, age, ticks, raid, pred = None, 0.0, 0, None, None
+    held, age, ticks, raid, pred, tank_yd = None, 0.0, 0, None, None, None
     here = world
     while True:
         candidate, outcome, kept = plan_kite(here, rules, held, age, replan_s)
@@ -12263,17 +12278,22 @@ def kitesim_play(world: KiteWorld, rules: dict, replan_s: float = KITESIM_REPLAN
             seconds = ticks * CATCH_TICK_S
             sx, sy = spike[0], spike[1]
             for number, patch in enumerate(world.patches):
-                if math.hypot(sx - patch[0], sy - patch[1]) <= patch_reach:
+                gap = math.hypot(sx - patch[0], sy - patch[1])
+                if patch[2]:
+                    tank_yd = gap if tank_yd is None else min(tank_yd, gap)
+                if gap <= patch_reach:
                     planned = candidate.ending == "patch" and candidate.patch == number
                     return {"end": "tank" if patch[2] else "patch", "s": seconds, "planned": planned,
-                            "raid": raid, "pred": pred}
+                            "raid": raid, "pred": pred, "tank_yd": tank_yd}
             if (raid is None and world.gather is not None
                     and math.hypot(sx - world.gather[0], sy - world.gather[1]) < need):
                 raid = seconds
             if math.hypot(sx - kiter[0], sy - kiter[1]) <= impale:
-                return {"end": "catch", "s": seconds, "planned": False, "raid": raid, "pred": pred}
+                return {"end": "catch", "s": seconds, "planned": False, "raid": raid, "pred": pred,
+                        "tank_yd": tank_yd}
             if seconds >= world.life - 1e-6:
-                return {"end": "emerge", "s": seconds, "planned": False, "raid": raid, "pred": pred}
+                return {"end": "emerge", "s": seconds, "planned": False, "raid": raid, "pred": pred,
+                        "tank_yd": tank_yd}
         here = here.moved(kiter, spike, per * CATCH_TICK_S)
 
 
@@ -12439,6 +12459,10 @@ def show_kitesim(trace: Trace) -> None:
           f" {sum(1 for row in fresh if short_patch_end(row['played']['end'], row['played']['s'] + row['lead']))}")
     print(f"    tank patch passes: real {sum(1 for row in fresh if row['real_tank'])}, replay"
           f" {sum(1 for row in fresh if row['played']['end'] == 'tank')}")
+    near = rules["patchReach"] + rules["tankMargin"]
+    real_near = sum(1 for row in fresh if any(yards < near for yards in row["window"]["tank_near"].values()))
+    replay_near = sum(1 for row in fresh if row["played"]["tank_yd"] is not None and row["played"]["tank_yd"] < near)
+    print(f"    tank patch passes inside {near:.1f} yd: real {real_near}, replay {replay_near}")
     print(f"    raid passes: real {sum(1 for row in fresh if row['real_raid'] is not None)}, replay"
           f" {sum(1 for row in fresh if row['played']['raid'] is not None)}")
     ends = collections.Counter(row["played"]["end"] for row in fresh)
@@ -12675,8 +12699,9 @@ SECTIONS = (
     ("pursuit", "pure pursuit replayed against the real spike per kite, end and patch-pass errors at 3 and 6 s",
      show_pursuit),
     ("kitesim", "25H: the kite planner replayed from each bot kite's start, its first pick's prediction and where the"
-     " replay ended against the real kite, and for fresh-spike kites the patch ends under 10 s, tank patch passes and"
-     " raid passes; no Hands, own immunity or speed boost in the replay", show_kitesim),
+     " replay ended against the real kite, and for fresh-spike kites the patch ends under 10 s, tank patch passes,"
+     " those inside the planner's tank margin and raid passes; no Hands, own immunity or speed boost in the replay",
+     show_kitesim),
     ("swings", "per phase, role and move pair: bots walking to one move goal, 8+ yd off to another and back, with"
      " the yards and the bots", show_swings),
 )

@@ -945,9 +945,11 @@ top speed by then). What it sees (`KiteWorldFor`):
   or Nitro (speed and seconds) for the plan to time (user call, 2026-11-01); a kiter carrying
   Permafrost at base run speed, since it runs that once off the patch (read at 1.4 yd/s, Bulwark
   marked in his own tank patch spent the allowance 0.1 s in, F 1:22, H 6:06);
-- patches: a latched tank patch; usable (`KitePatchRank`: heroic only a kite patch 16.75+ yd off every
-  tank patch, the spike's first test after a fail reaching 11.5 plus its 5.25 yd first walk; normal
-  any); falling (fail reach 10.5, never an ending); the slow inside 7.5 yd
+- patches: a latched tank patch; usable (`KitePatchUsable`): never a tank patch, kept for its
+  burrowers (user call, 2026-12-05: the side patches never stop the kite; 2026-10-29: heroic sides
+  bare 81-87 s, phase 3 one side unpatched), heroic only a kite patch 16.75+ yd off every tank patch,
+  the spike's first test after a fail reaching 11.5 plus its 5.25 yd first walk; falling (fail reach
+  10.5, never an ending); the slow inside 7.5 yd
   (heroic 80%, normal 30%, none under Hand of Freedom);
 - heroic phase 2's gather at 20 yd (3 yd slots, up to 6 off them, Impale's 7.5, 3.5 margin) and every
   living player off it at 10 (Impale's 7.5 plus 2.5): K 6:57 Assasin under a hand walked the spike
@@ -1015,24 +1017,25 @@ ends 28 → 35.
    that early buying little (user call: a raid pass ranks above it, the patch budget kept), else the later;
 3. the spike never inside the gather's or a player's clearance (one it starts inside only has to get
    no closer than 0.5 yd past that), else the later;
-4. no uncovered catch, then the smaller uncovered remainder: the life left after this kite (after a
+4. the spike never within 1.5 yd past a tank patch's fail reach (starting inside that, no closer than
+   0.5 yd past its start), else the later: the kiter's path drifts off the plan's (windows 107-110,
+   spike passes by a tank patch: 11 under 11.5 yd, 41 at 11.5-12.5, 56 at 12.5-13.5);
+5. no uncovered catch, then the smaller uncovered remainder: the life left after this kite (after a
    patch's 4 s idle and 1.6 s start the next kite starts fresh, else fast) against 15 s for the next
    kite (6 if fast) plus 20.6 s per patch and 10 s per spare Hand left (a Hand not spare leaves the count as it is);
-5. heroic, between two endings on a planned kite patch, neither spending the Hand kept back, the later
+6. heroic, between two endings on a planned kite patch, neither spending the Hand kept back, the later
    end (user call, 2026-11-04: CD-CH spent both kite patches every submerge, 13-22 s into each kite,
    since a plain patch at 2 beat Hand-then-patch at 4), so a spare Hand or the teleport that carries
    the kite on to its patch wins; then the lower cost: own 1 with 6 s of the spike's life left or less after it, else 3 (user call,
-   2026-11-01: it hands the spike on at its speed), kite patch 2 (normal 0.5; normal's tank patch 10
-   while a burrower lives, since a held one off Permafrost submerges back to full; heroic's reserved
+   2026-11-01: it hands the spike on at its speed), kite patch 2 (normal 0.5; heroic's reserved
    one 8, over a Hand and an own together, so only a catch or a hazard loses to it), Hand 2, 3 for
    one not spare, a boost or the teleport free (user call, 2026-11-01: at 0.5 BQ's Nitro kite took Hand only and the
-   Nitro at the Hand's end, and both druids skipped Dash for a patch end); a heroic kite never ends on
-   a tank patch (2026-10-29: sides bare 81-87 s, phase 3 one side unpatched);
-6. the later end; then the boost kept, then the teleport, so one ending in the same 1 s band stays for
+   Nitro at the Hand's end, and both druids skipped Dash for a patch end);
+7. the later end; then the boost kept, then the teleport, so one ending in the same 1 s band stays for
    the next submerge;
-7. an own or caught end farther from the gather, 5 yd bands, so the spike's next random target
+8. an own or caught end farther from the gather, 5 yd bands, so the spike's next random target
    starts farther off;
-8. the wider spike margin past the patches' reach and the gather's clearance, capped at 20 yd.
+9. the wider spike margin past the patches' reach and the gather's clearance, capped at 20 yd.
 
 Plans count a Hand as ending 1 s early and Impale as reaching 8.5 yd, so a walk planned to the tick
 still makes it; replayed without, a BJ walk ending 0.1 s after the Hand was caught. Impale doesn't hand
@@ -1048,7 +1051,7 @@ Impale's reach of a kiter outrunning it counts no catch before its first 1.5 s t
 (`BaseTestGraceS`): 2026-10-30 BA Druidica, marked 1.9 yd from it on Dash, read the walk due and spent
 the only patch.
 
-**The held plan stays** unless another beats it on rows 1-5, or matches it there and ends 1+ s later;
+**The held plan stays** unless another beats it on rows 1-6, or matches it there and ends 1+ s later;
 a turn past 90° waits until it is 1 s old. Re-picked freely, the two headings left at the rim swapped every tick (G 2:09
 Mighty and H 6:16 Prayer stalled 5-6 s, Prayer to death; O 1:22 Hellflame reversed 10 times).
 
@@ -1099,8 +1102,9 @@ patch is down.
   runs, one speed aura type), Blink 20 yd the way it faces when that lands farther from the spike and
   the spike's lane to it clears (the triangle spike, kiter, landing, which its pursuit stays inside; no
   trail leg, since a Blink leaves none to cut along), then, with no teleport planned, Demonic Circle:
-  Teleport last: the circle in reach and 15+ yd farther from the spike, no speed boost running, and
-  the catch due (Impale's reach plus 0.6 s of closing); then, under the same gates, heroic druids' Feral Charge for the form onto
+  Teleport last: the circle in reach and 15+ yd farther from the spike, the spike's lane to it clearing
+  the tank patches (14.5 yd), no speed boost running, and the catch due (Impale's reach plus 0.6 s of
+  closing); then, under the same gates, heroic druids' Feral Charge for the form onto
   the burrower or scarab 8-25 yd off and in sight gaining most, 15+ yd, on the spike, within 45 yd of
   the centre, off the tank patches, its lane clear. Teleported as soon as the circle lay behind, V
   Agony and 2026-10-29 X Hellflame ran Nitro across their own circle and landed 18-21 yd from the
@@ -1830,10 +1834,15 @@ personal burst is unrestricted.
   in 42 of window 108's 59 pulls) the side stays bare, since only a patch within 30 yd of its spot (24
   yd off the other side's patch) latches: its burrowers are never a focus, its tank holds every wave and
   dies, then the raid (toc15, toc28, toc30, each with a kite patch unspent 42-64 yd off the spot).
-- Every tank patch the spike spent in windows 107-108 (12) began with it within 12.5 yd of the patch:
-  one before any mark (toc22, he went under 10 yd off it); at the mark under 11 yd 6 of 6, gone at its
-  first test (a re-mark where the last kite ended in a death or immunity; the submerge's first mark on
-  a side tank standing in its patch); 11-14 yd 5 of 85, ring runs 10-20 s in; farther 0 of 572.
+- Windows 107-110 lost 15 tank patches in 12 of 180 pulls (9 wipes; window 109 one, 110 none), each
+  begun with the spike within 12.5 yd of the patch: one before any mark (toc22, he went under 10 yd
+  off it); 7-8 marked under 11 yd, gone at its first test (a top-speed re-mark after a death, Vanish
+  or immunity; the submerge's first mark on a side tank in its patch, mostly a DK, a warrior or a
+  paladin under Forbearance); about 6 mid-kite (a planned Hand whose escort stood 38-49 yd off, or a
+  pass the plan read clear). Unstoppable without a side patch: 6 of 1,008 kites (5 pulls) foresaw
+  `tank` at the mark, 5 spending it 1.1-4.4 s in. With no kite patch down (154 kites) the kiter runs
+  on Hands, immunities, boosts or the teleport: 143 ran to the emerge, 5 died (4 in P2c), 2 Impaled,
+  4 ended on a patch.
 - The submerge drag landed 2 of 4 within 6 yd of its spot (CT P1 7.4, CU P1b 9.3).
 - Heroic's behind stands can sit at their 32 yd limit off him: CV's healers walked ~50 yd from R, the
   last one starting 10 s into the swarm at 11.7% (walks go one at a time).
@@ -1968,7 +1977,7 @@ personal burst is unrestricted.
 | `kiteplan` | Bot kiter's planned ending: `patch`, `patch+hand`, `hand`, `own`, `none`; can change within a mark |
 | `kitemove` | Bot kiter's patch move: `in`, `edge0` (patch on its left), `edge1`, `none` |
 | `kitepath` | Bot kiter at each new pick (a held plan writes none): `ring:<deg>:<ccw\|cw>:<40\|45>`, `arc:<deg>:<deg/s>`; then `>patch:<sphere guid>@<turn s>:<move>`, `+hand`, `+own`, `+boost@<s>`; `none` once the mark moves |
-| `kitepred` | Bot kiter at each new pick: the first of `tank`, `kite`, `raid` (hazards), `catch`, else the ending, `:<s from the pick>`; `none` once the mark moves |
+| `kitepred` | Bot kiter at each new pick: the first of `tank`, `kite`, `raid` (hazards), `near` (order row 4), `catch`, else the ending, `:<s from the pick>`; `none` once the mark moves |
 | `p3wave` | Heroic phase 3 wave read: `kill:<ttd s>` or `leave:<ttd s>` (his time to die, -1 while he isn't losing health) |
 | `hands` | Bot kiter at the mark and each change of planned ending: every paladin bot as `guid:Hand cooldown s:yd to the kiter`, `none` |
 | `second` | Traces before 2026-10-29: heroic kiter `grant` (a second tank patch), `none` once the mark moves |
@@ -2100,7 +2109,7 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   at the start; no Hands, own immunities, speed boosts or bystanders; the next leg and the hand-on raid
   pass ported, the own immunity's faster-spike rule only in its tests), closed loop as the native test's:
   per kite the first pick as `kitepred`, the replay's end and the real one, raid and tank passes; for
-  fresh-spike kites patch ends under 10 s, tank and raid passes.
+  fresh-spike kites patch ends under 10 s, tank passes (also inside the planner's margin) and raid passes.
 - `--spheres`:
   - flying above z 150 and patches below 146 from the 34606 rows, a low one with no Permafrost `hz`
     centre on it falling; patches gone within 3 s of a mark ending, heroic spheres left, `sphere` and
