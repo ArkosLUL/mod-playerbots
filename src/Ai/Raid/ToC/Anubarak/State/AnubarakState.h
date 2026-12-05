@@ -243,6 +243,19 @@ struct SettleWatch
     uint32 sinceMs = 0;
 };
 
+struct SendStandWatch
+{
+    uint32 sinceMs = 0;
+    Position tankAt;
+};
+
+struct SendCall
+{
+    bool on = false;
+    bool told = false;
+    uint32 toldMs = 0;
+};
+
 struct SendSide
 {
     uint8 up = 0;
@@ -375,6 +388,9 @@ struct AnubarakState
     std::unordered_set<ObjectGuid> sendMet;
     std::unordered_map<ObjectGuid, uint32> sendUnder;
     std::unordered_map<ObjectGuid, uint32> sendBelow;
+    std::unordered_map<ObjectGuid, SendStandWatch> sendStands;
+    RaidObs::ObsGuidSet sendFrost{"anub.sendfrost"};
+    SendCall sendCalls[2];
     uint32 waveCount[2] = {0, 0};
     SendSide sendSides[2];
     RaidObs::ObsValue<ObjectGuid> send0{"anub.send0"};
@@ -387,6 +403,9 @@ struct AnubarakState
     Position sendHoldPatch[2];
     RaidObs::ObsValue<Position> sendHold0{"anub.sendhold0"};
     RaidObs::ObsValue<Position> sendHold1{"anub.sendhold1"};
+    bool sendMeetValid[2] = {false, false};
+    RaidObs::ObsValue<Position> sendMeet0{"anub.sendmeet0"};
+    RaidObs::ObsValue<Position> sendMeet1{"anub.sendmeet1"};
 
     bool kiteBudgetSet = false;
     uint32 kiteBudgetFlying = 0;

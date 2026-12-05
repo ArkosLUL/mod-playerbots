@@ -11,6 +11,13 @@
 
 namespace ToCAnubarak
 {
+enum class AnubarakSendStand : uint8
+{
+    None,
+    Meet,
+    Hold,
+};
+
 bool AnubarakSendsSide(Player* bot, AnubarakState const& state, uint8 side);
 bool AnubarakSent(Player* bot, AnubarakState const& state, Creature* burrower);
 bool AnubarakCastsUnder(Player* bot, AnubarakState const& state, Creature* burrower);
@@ -18,7 +25,8 @@ bool AnubarakGoingUnder(Player* bot, AnubarakState const& state, Creature* burro
 bool AnubarakGoingUnderNear(Player* bot, Position const& at, float range);
 bool AnubarakSendKept(Player* bot, AnubarakState const& state, Creature* burrower);
 Creature* GetAnubarakSendTarget(Player* bot, AnubarakState const& state);
-bool GetAnubarakSendHold(Player* bot, AnubarakState const& state, uint8 side, Position& out);
+AnubarakSendStand GetAnubarakSendStand(Player* bot, AnubarakState const& state, uint8 side, Position& out);
+bool AnubarakLeadsBurrowers(Player* bot);
 Position GetAnubarakSideTankWalk(Player* bot, Position const& hold);
 
 void TrackSends(Player* bot, AnubarakState& state, Creature* boss, uint32 now);

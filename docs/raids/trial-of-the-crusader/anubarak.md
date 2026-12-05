@@ -565,14 +565,17 @@ Bulwark died under four 5 s later). Under 50% outside the swarm only its own cou
 died). Then Challenging Roar or Shout with
 two within 10 yd, none of the other side's and him past 10 yd plus his reach, the class taunt, then Feral Charge,
 Intercept, Avenger's Shield or Death Grip, each gated on `CanCastSpell` and reach; else it walks in,
-except in phase 3 to one on it or one over 40 yd from its hold: `anubarak side tank swarm leash` blocks
-`reach melee`, `reach spell`, set behind, flank, formation and charges, since the raid stands behind the
-patches and the burrower comes in anyway. At the first phase 3 wave of CI, CJ and CK that walk left a side
-tank 2.7-5.1 s with under 2 healers within 40 yd (CK Felesta 27 yd west under Penetrating Cold and the
-swarm, no heal for her last 4.5 s; CI Bulwark, dead 3 s after), and from the hold the taunt went at the
-same moment. With only `reach melee` blocked and only before the taunt, CL and CM Bulwark still walked
-13-18 yd on `reach spell`, then ~16 yd more on `reach melee` once his taunt landed, to ~33 yd off his hold
-and 40-59 yd off all four healers (CL 8.4 s under 2, at 8% at 7:17.9; CM 1.3 s).
+except in phase 3 to one on it, one still running (its victim out of its melee reach) or one over 40 yd from its hold:
+`anubarak side tank swarm leash` blocks `reach melee`, `reach spell`, set behind, flank, formation and charges (its
+own Feral Charge and Intercept wait too), since the raid stands behind the patches and the burrower comes in anyway;
+with none on it the tank walks to its hold. Running out let no taunt go earlier (window 104: the first one taken at 32
+yd, the tank 1-3 yd off its stand), but the walk, booked to its end, took it 16-17 yd off (median of 300 pick-ups) and
+back with both behind it. At the first phase 3 wave of CI, CJ and CK that walk left a side tank 2.7-5.1 s with under 2
+healers within 40 yd (CK Felesta 27 yd west under Penetrating Cold and the swarm, no heal for her last 4.5 s; CI
+Bulwark, dead 3 s after), and from the hold the taunt went at the same moment. With only `reach melee` blocked and
+only before the taunt, CL and CM Bulwark still walked 13-18 yd on `reach spell`, then ~16 yd more on `reach melee`
+once his taunt landed, to ~33 yd off his hold and 40-59 yd off all four healers (CL 8.4 s under 2, at 8% at 7:17.9; CM
+1.3 s).
 Righteous Defense and the class taunt wait until the burrowers they take are within 40 yd
 (`ANUBARAK_TAUNT_ARRIVE`, `anub.sidetank` `far`), unless the player hit is under 50% outside phase 3 (the
 swarm holds everyone under it: CK 6:20.9 Righteous Defense from 64 and 87 yd sent side 1's wave to
@@ -630,7 +633,8 @@ scarabs while he is down, and a wave has one burrower a side.
 carries Permafrost and more of those within 8 yd lie behind the walk than ahead (`BackUpKeepsFront`,
 pure, nativetest): `MoveTo` `backwards = true` keeps them in its front 180°, the only arc a player
 dodges, parries or blocks from (`Unit::RollMeleeOutcomeAgainst`; none while it casts either). A walk
-to the centre (one off Permafrost) runs forward: frost first. Before it, in 12 pulls of the 2026-11-25
+to the centre (one off Permafrost) runs forward: frost first; once waves are sent under (`AnubarakLeadsBurrowers`)
+it backs up off Permafrost too. Before it, in 12 pulls of the 2026-11-25
 test pools a burrower stood behind a side tank 29% of their contact, 95% of that on a hold walk and
 about half on the 7 yd crawl to the rim under the patch's 80% slow, landing 0.61 hits a second against
 0.34 walking and 0.29 standing with it in front (CT, CU, CV: 21%, 0.51, 0.36, 0.23). Backing up runs at
@@ -718,21 +722,30 @@ under 80% it burrows for 35 s and comes back full. A burrower up since the latch
 once its tank leaves the patch under new ones it goes under for free.
 
 - **Hold** (`anub.sendhold0`/`1`; `AnubarakSendPlanner.h`, pure, nativetest): the tank picks a landing wave up
-  on its usual rim, where its taunts arrive (a taunt over 32 yd off is lost as it runs out, at 3 s, in 30%), and
-  once each has stood within 8 yd of it, or 14 s on, leads them to a point 16-22 yd off its patch, 16 off every
-  patch, 19 off him and his anchor (his melee's area, a chain from him reaches 23), 34 from every healer's
-  stand, the two 24 apart (Spider Frenzy), off the raid's stands, the shortest walk: 23 yd at most in window
-  97's layouts, which had one at 136 of 141 landings (looser limits took the rest). It walks round the patch;
-  they crawl off it. There it waits for them, back on the rim 8 s before a landing unless it holds one of an
-  older wave. Picked again when the side's patch moves 3 yd or a patch lies within 14 of it; with none, the side
-  is killed as before.
+  at its **meet** (`anub.sendmeet0`/`1`, `PickMeet`), near its usual rim, where its taunts arrive (a taunt over 32 yd
+  off is lost as it runs out, at 3 s, in 30%), and once each has stood within 8 yd of it, or 14 s on, leads them,
+  backing up, to a point 16-22 yd off its patch, 16 off every patch, 19 off him and his anchor (his melee's area, a
+  chain from him reaches 23), 34 from every healer's stand, the two 24 apart (Spider Frenzy), off the raid's stands,
+  the shortest walk: 23 yd at most in window 97's layouts, which had one at 136 of 141 landings (looser limits took
+  the rest). The meet is 9 yd off the patch's centre (clear of its slow), on the rim's bearing turned towards the hold
+  just until the straight walk between them stays 8.4 off every patch (window 104's layouts: 10 degrees median, p90
+  89); with none, or an older burrower still to die on the patch, the rim. From the rim and from further out it led
+  them round or through its own patch with its back to them: 17 of window 104's 40 first tank deaths after 22% (a DK
+  under two 3.4% a second walking, 0.9 standing; a burrower behind a walking tank landed 0.4-0.7 hits a second, 0.23
+  in front of one standing). A walk the patch cuts goes by the meet. On the hold it waits for them, back on the meet 8
+  s before a landing unless it holds one of an older wave. Picked again when the side's patch moves 3 yd, a patch lies
+  within 14 of it or on the walk; with none, the side is killed as before.
 - **When** (`Need`): the ranged send one only while its tank would otherwise have more than two: those up, plus
   those back within 8 s (33 s after it went under), plus the next wave's when it lands within 12 s. So a pair is
   held until the next wave is due, both go, and they are back 23-35 s into it, as that one's go. Sent at once
   (contact +6 s, four sends of about 4 s each) a wave is back as the next lands: four on a tank. Replayed with
   the death rates above from 19.7%, kills of 100: killing waves 2, sending at once 7, so 57-67. Nothing is sent
-  at 4.5% or less or while the wave is left (`p3wave`). A side with no usable tank sends everything it has; a
-  human's is killed as before.
+  at 4.5% or less or while the wave is left (`p3wave`). A side with no usable tank sends everything it has.
+- **Where they stand decides, not who holds them** (the same with or without a player): one on Permafrost within 8 yd of its
+  tank, the tank due at the hold and no 3 yd nearer it for 12 s, standing or moving about (`anub.sendfrost`), is killed
+  as before until off it; off Permafrost it goes under. A human side tank is only told where to hold: a raid line with
+  the yards and bearing off his patch and a minimap ping, as he is due there and every 10 s while he holds one over 8 yd
+  from it (`anub.sendtold`). A bot's walk always gains on it; standing, a bot waited 10.5 s at most in window 104.
 - **Who**: per side one job (`anub.send0`/`send1`), settled and at 80% or more, the lowest, kept until under
   80%; the side with more up first, on a tie the weaker tank's. By guid one ranged bot per 11k left to 80%
   (`send`), the rest on the other side's job, else him, so the last shots aren't wasted. DPS area damage stays
@@ -1930,6 +1943,9 @@ personal burst is unrestricted.
 | `sent` | 1 for a burrower to be sent under, keyed on the burrower |
 | `send0`, `send1` | The burrower the ranged send for each side, 0 when none. Per instance |
 | `sendhold0`, `sendhold1` | Where each side's tank holds them off Permafrost, `x,y,z`; `0,0,0` none found. Per instance |
+| `sendmeet0`, `sendmeet1` | Where it picks a landing wave up, `x,y,z`; `0,0,0` the rim. Per instance |
+| `sendfrost` | 1 for a sent one that stands on Permafrost with its tank, so it is killed; keyed on the burrower |
+| `sendtold` | The human side tank a bot told where to hold |
 | `grip` | 1 a grip went out this pull, 2 while a side waits on a failed one. Per instance |
 | `spot0`, `spot1` | Each side's tank spot, `x,y,z`: its latched patch, else the open spot. Per instance |
 | `allow` | Traces before 2026-10-29: heroic tank patches the submerge's kites could spend, 0-2. Per instance |
@@ -2334,6 +2350,10 @@ he was up with burrowers out. `--summary` is the banner, `--p3open` and `--p3wav
   it was a side's job in the 6 s before, under or stopped, and once back whether on the same tank; the health a
   send cost, the ranged bots' seconds per `dps` value, each side tank's seconds by the burrowers up on it within
   8 yd.
+- `--p3leads`: heroic, per phase 3 wave and living side tank: when its first and second burrower came within 8 yd
+  of it, its most yards off its landing stand up to 4 s after the first, when it stood on its send hold; from the
+  first to there (else 30 s, the next landing or its death) the seconds it walked with one of the wave's in contact,
+  those with its back to one, the hits landed meanwhile; its death; the means of waves sent and those before.
 - `--healmana`: per phase before phase 3 the healers' mean mana at its edges, effective healing and overheal, and
   per healer class the mana a minute by spell, the share of it on a target the mana hold takes as full, and the
   `anubarak mana hold` vetoes.

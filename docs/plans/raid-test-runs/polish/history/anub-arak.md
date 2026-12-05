@@ -2845,3 +2845,58 @@ tanks die 8-14 s sooner (B 33), about even. (c) Leave Q22.
 **Q25. Less swarm food in phase 3?** Paladins judge Wisdom for Light (3.5k/s to non-tanks, 0.4 to tanks; every melee keeps 0.5-1.4k/s of
 other healing against the 0.2 it needs) and the shadow priest drops Vampiric Embrace (1.4): (a) both, recommended: +4.5k/s, with r38
 4.1 / 1.9 / 3.1 kills of 10; (b) only Light, +3k/s; (c) leave both (your calls of 2026-11-04 and -05).
+
+## Round 39 (build 6b58fc1e0, window 100, changed)
+
+**Data.** Window 100's two reports (66 pulls, r38), window 97's (72, r37) as the baseline, 138 traces; over them each phase 3
+burrower's life second by second, side tank deaths by the burrowers on it, every Submerge cast and what broke it, taunts and what
+they kept, the layouts at 141 landings. No pull before window 96 compared (toc5, toc10, toc14, toc18). Deaths, window 100: burrower
+melee 1,173, his melee 201, Penetrating Cold 163, swarm 99, Mandibles 28, Shadow Strike 23, Freezing Slash 21, Impale 16.
+
+**Stop rules.** Not polished. The prompt set the round: the user's answers.
+
+**r38 (Life Tap, wasted global cooldowns): works, kept.**
+
+| | window 97 | window 100 | hoped |
+|---|---|---|---|
+| wands a warlock, Life Taps a warlock-minute, mana at +90 s | 7.6, 2.4, 17% | 0.0, 7.1, 62% | 2, 2+, 35% |
+| warlock / non-tank deaths before the first tank's, a pull | 0.15 / 1.53 | 0.19 / 1.44 | 0.18 |
+| ranged 60-120 s A / B / C, k/s | 6.9 / 7.1 / 6.9 | 7.4 / 7.0 / 7.7 | 7.6 |
+| raid 60-120 s A / B / C | 158 / 160 / 161 | 162 / 156 / 166 | 165 |
+| Death Pacts, Freedoms, Deterrences a phase 3, Water Shields a minute | 2.1, 17, 1.8, 4.3 | 0.5, 8.2, 0.1, 0.7 | 0.3, 7, 0.3, 1 |
+| first tank dead, mean, A / B / C | 142 / 129 / 134 | 125 / 127 / 129 | |
+| kills of 10 A / B / C | 1.8 / 0.4 / 1.3 | 2.4 / 1.3 / 3.3 | 2.4 / 1.3 / 2.2 |
+
+B's ranged did not gain. Kills 8 of 72 to 15 of 66 (p 0.11).
+
+**Q23's details, from the traces.**
+
+- *How often he does it.* A wave lands each 45 s, a sent one is back after 35.1 (2 s cast, 33 under): sent as it arrives it is back
+  (+50) on the next landing's contact (+51), four on each tank, and after under 10 s on its tank it comes back on a healer. At his
+  19.7% and about 85k/s kept he lives some 80 s past the 7:07 landing: that wave goes once, at most twice, the 7:52 one once.
+- *So when.* A pair costs a death knight 0.7% a second, three 5-9%, one nothing: the tank may hold two, the third makes the ranged
+  send one first (up + back within 8 s + landing within 12 s). Replayed over window 100's health at that landing, its rates and the
+  death rates, a kill if he dies within 12 s of the first tank death, kills of 10 A / B / C: killing waves 1.4 / 0.5 / 1.9 (real
+  2.4 / 1.3 / 3.3), this 4.5 / 3.3 / 5.6 with a tenth of the casts broken, 5.2 / 3.7 / 6.0 with none, 3.0 / 2.1 / 4.3 with a
+  quarter. Flat in the leads (8, 12 s) and the 4.5% stop; one of each pair early, or the weaker side's, loses 0-1.
+- *Where.* Landing waves are still met on the patch's rim (taunts over 32 yd are lost at 3 s in 30%, 4% under it), then led 16+ yd
+  off every patch, 16-24 yd from the rim, 19 off him, 34 from healers (its tank stays there for those coming back, and for a landing
+  while it holds an older one). They crawl off the patch while it is out of reach.
+- *A wave on Permafrost at 22%* is killed there; if a sent wave's pick-up takes its tank off the patch first, its rest go under free.
+- *The tank under 9 stacks:* it holds at most two either way; nothing else. *Main tank:* stays on him. *Healers, paladins:* stands
+  unchanged (holds within their reach), Holy Wrath and other stuns wait while one goes under. *Cooldowns:* none moved; Heroism is
+  one a pull (+15 s), its damage counts alike at 22%; potions go at the pull, one a combat.
+- *Area damage:* only DPS bots' within 10 yd of one not due; a burrower already under 80% can't be hurt out of its cast (152 of the
+  190 not stunned or killed went under), stuns and knock backs can: Shadowfury, Holy Wrath, Kidney Shot, Shockwave broke them.
+
+**Change (Anubarak files only; heroic phase 3, same with or without a player, a human side tank's side is killed as before).** New
+`AnubarakSends`, `AnubarakSendPlanner.h` (nativetest). Side tank hold, pick and Holy Wrath, strike duties, burrower guard, owners of
+those under, `GetAnubarakRangedSide` (Q24: a side under two is `last`), `last` and `send` picks. Reader: `--p3sends`; `--p3sides`
+counts Q24's rule and no bot dead before the wave; a burrower's Permafrost reach 9.4 yd. No shared code.
+
+**Next window should show** (`--p3sends`, against window 100 from 22% on): he keeps 65k/s+ to the first tank death (47), that death
+85 s+ after 22% (64), him at 6% or less (12.7); 85% of Submerge casts under, 85% of those back on the same tank, 230k or less a
+send; three or more on a side tank 8 s or less a pull (1.2, shorter lives), no four; `unpicked` sends a fifth or less. Before 22%:
+`last` and `boss` in `--p3sides`, raid 10-60 s no lower than 184. Non-tanks dead to burrowers before the first tank death no more.
+Kills of 10 A / B / C 4.5 / 3 / 5.5. **Back Q23 out** at 300k+ a send, under half the casts under, or he keeps under 47k/s from 22%;
+re-time it, not out, if tanks die as a wave comes back with three on one.
