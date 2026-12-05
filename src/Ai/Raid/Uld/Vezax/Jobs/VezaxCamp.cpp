@@ -87,21 +87,38 @@ void EnsureVezaxSlotAssignments(VezaxEncounterState& state, Player* bot)
     if (!group || bot->GetMapId() != ULDUAR_MAP_ID)
         return;
 
+    struct SlotCandidate
+    {
+        Player* member;
+        bool takesSlot;
+        bool heal;
+    };
+
+    std::vector<SlotCandidate> candidates;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member)
+            continue;
+
+        bool const takesSlot = member->GetMapId() == ULDUAR_MAP_ID && VezaxTakesSlot(member);
+        candidates.push_back({member, takesSlot, takesSlot && PlayerbotAI::IsHeal(member)});
+    }
+
     std::vector<ObjectGuid> stale;
     for (auto const& assignment : state.slotAssignments)
     {
-        Player* holder = nullptr;
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        SlotCandidate const* holder = nullptr;
+        for (SlotCandidate const& candidate : candidates)
         {
-            Player* member = ref->GetSource();
-            if (member && member->GetGUID() == assignment.first)
+            if (candidate.member->GetGUID() == assignment.first)
             {
-                holder = member;
+                holder = &candidate;
                 break;
             }
         }
 
-        if (!holder || holder->GetMapId() != ULDUAR_MAP_ID || !VezaxTakesSlot(holder))
+        if (!holder || !holder->takesSlot)
             stale.push_back(assignment.first);
     }
 
@@ -115,13 +132,12 @@ void EnsureVezaxSlotAssignments(VezaxEncounterState& state, Player* bot)
 
     for (bool const healers : {true, false})
     {
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        for (SlotCandidate const& candidate : candidates)
         {
-            Player* member = ref->GetSource();
-            if (!member || member->GetMapId() != ULDUAR_MAP_ID || !VezaxTakesSlot(member) ||
-                PlayerbotAI::IsHeal(member) != healers)
+            if (!candidate.takesSlot || candidate.heal != healers)
                 continue;
 
+            Player* member = candidate.member;
             if (state.slotAssignments.find(member->GetGUID()) != state.slotAssignments.end())
                 continue;
 

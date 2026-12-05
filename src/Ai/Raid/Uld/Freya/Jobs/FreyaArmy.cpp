@@ -113,7 +113,7 @@ bool HasUncoveredFreyaLasher(PlayerbotAI* botAI, FreyaWaveState const& state, bo
 
 bool CanFreyaArmyCastNow(PlayerbotAI* botAI, Player* bot)
 {
-    if (IsFreyaGroundTremorCasting(GetFreyaBossByEntry(botAI)))
+    if (GetFreyaGroundTremorCaster(botAI))
         return false;
 
     return botAI->CanCastSpell("army of the dead", bot);
