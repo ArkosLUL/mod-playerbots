@@ -5555,9 +5555,9 @@ def spawns_at_returns(born: dict[int, int], returns: list[int], deaths: list[tup
 
 
 def draggers_killed(releases: list[tuple[int, int]], deaths: list[tuple[int, int, int]], guardians: set,
-                    look_ms: int = FRESH_KILL_MS) -> int:
+                    stop: int, look_ms: int = FRESH_KILL_MS) -> int:
     return sum(1 for at, dragger in releases
-               if any(victim == dragger and killer in guardians and at <= when <= at + look_ms
+               if any(victim == dragger and killer in guardians and at <= when <= min(stop, at + look_ms)
                       for when, victim, killer in deaths))
 
 
@@ -6250,12 +6250,12 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
     born = {guid: rows[guid][0][0] for guid in guardians if rows.get(guid)}
     raider_deaths = [(rec["t"], rec.get("g"), rec.get("killer")) for rec in deaths if rec.get("g") in roster - tanks]
     near, rest = spawns_at_returns(born, returns, raider_deaths, first_tank_death)
+    dragger_deaths = draggers_killed(releases, raider_deaths, guardians, first_tank_death)
     print(f"    spawns at returns: {near[0]} of {near[0] + rest[0]} Guardians woke {RETURN_WAKE_MS[0] / 1000:+.0f} to"
           f" {RETURN_WAKE_MS[1] / 1000:+.0f} s from a tank's {len(returns)} return taunts on released marks;"
           f" raiders they killed within {FRESH_KILL_MS // 1000} s of spawning {near[2]} (by {near[1]}),"
           f" the other spawns {rest[2]} (by {rest[1]}); draggers a Guardian killed within"
-          f" {FRESH_KILL_MS // 1000} s of their release {draggers_killed(releases, raider_deaths, guardians)} of"
-          f" {len(releases)}  (up to the first tank death)")
+          f" {FRESH_KILL_MS // 1000} s of their release {dragger_deaths} of {len(releases)}  (up to the first tank death)")
     defers = []
     for rec in notes(trace, "yogg.swapdefer"):
         holder, _, pct = str(rec.get("txt", "")).rpartition(" ")

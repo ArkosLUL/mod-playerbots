@@ -167,8 +167,10 @@ as a question, and none is ready that keeps Q13 (a)'s 12% line.
 non-tanks before the first tank death, 116 came from Guardians 12 s old or younger, 55 of them 10-20 s after a beacon
 cast. New `--phase3` line `spawns at returns`, both windows: 310 spawns woke −1 to +6 s from a tank's return taunt and
 53 of them killed 56 raiders within 12 s (17%; A 22 of 108, B 10 of 112, C 21 of 90; healers 18, melee 21, ranged
-17); the other 1733 spawns 57 (3.3%), 60 raiders. Draggers a Guardian killed within 12 s of their release: 27 of 1146
-(A 14, B 8, C 5). Window 110: of 66 fresh kills, 52 came after a tank's taunt on the killer, 14 with none. Root cause:
+17); the other 1733 spawns 57 (3.3%), 60 raiders. Draggers a Guardian killed within 12 s of their release, up to the
+first tank death: 13 of 1148 (A 7, B 6, C 0). Window 110: of 66 fresh kills, 52 came after a tank's taunt on the
+killer, 14 with none. At those killers' swings no bot tank had a taunt ready in 53 of 59 (other spawns 34 of 59);
+each bot tank's last taunt in the 8 s before the kill was a return in 79 of 112 (6 of 120). Root cause:
 `ControlPhaseThree`'s loose sort (`YoggSaronActions.cpp` ~1745) orders by `YoggSaronLooseGuardianTier`
 (`YoggSaronBeacon.cpp` 716): tier 0 a released mark on its dragger for `ULDUAR_YOGG_SARON_BEACON_RETURN_MS` (8 s),
 tier 1 the rest, chain taunts included. The spawn's first taunt (often Righteous Defense at +4.0 s, 15-27 yd) fades
@@ -180,7 +182,7 @@ to a spawn no tank taunted while Uldkaa (Righteous Defense, Hand of Reckoning) a
 first: a healed mark coming back off its dragger, or a fresh Guardian just out of stasis? Since r34 every return goes
 first for 8 s after the release; before it, sorted by health, fresh spawns won and paladin and DK draggers waited
 ~8 s for a tank and died to their healed mark. Now spawns waking at a return kill in 17% against 3.3%, about one
-raider a pull before the tanks fall, while draggers die after 2.4% of releases.
+raider a pull before the tanks fall, while draggers die after 1.1% of releases.
 - (a) Leave it: returns first.
 - (b) Return a healed mark only while the other tank keeps a taunt ready, or a paladin returns with Righteous Defense
   on the dragger and keeps Hand of Reckoning; the second return waits for a taunt (8 s at most).
@@ -196,7 +198,7 @@ tests), boss doc reader paragraph. No bot change.
 | | A | B | C |
 |---|---|---|---|
 | `spawns at returns` killers among those spawns (109-110: 20%, 9%, 23%) | under 8% | under 6% | under 8% |
-| Draggers killed within 12 s of release (14, 8, 5 of 390, 395, 361) | under 4% | under 4% | under 4% |
+| Draggers killed within 12 s of release (7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
 | Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
 
-**Back out Q22 (b)** if draggers killed within 12 s of release pass 6% in a design or kills fall under 41.
+**Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41.

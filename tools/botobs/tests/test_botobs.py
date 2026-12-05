@@ -3071,10 +3071,11 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(near, (1, 1, 2))
         self.assertEqual(rest, (2, 2, 2))
 
-    def test_draggers_killed_counts_a_guardian_kill_inside_the_look_after_a_release(self):
+    def test_draggers_killed_counts_a_guardian_kill_inside_the_look_after_a_release_up_to_the_stop(self):
         releases = [(1000, 7), (1000, 8), (1000, 6), (20000, 5)]
-        deaths = [(9000, 7, 9), (14000, 8, 9), (5000, 6, 77), (4000, 3, 9)]
-        self.assertEqual(yogg_saron.draggers_killed(releases, deaths, {9}), 1)
+        deaths = [(9000, 7, 9), (14000, 8, 9), (5000, 6, 77), (4000, 3, 9), (25000, 5, 9)]
+        self.assertEqual(yogg_saron.draggers_killed(releases, deaths, {9}, 24000), 1)
+        self.assertEqual(yogg_saron.draggers_killed(releases, deaths, {9}, 30000), 2)
 
     def test_stasis_release_needs_a_non_tank_first_victim_inside_the_stasis(self):
         tanks, owners = {5}, {70: 7, 50: 5}
