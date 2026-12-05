@@ -829,3 +829,20 @@ so the next silent election failure is visible.
 - **`FlameLeviathanEngaged` falls back to the rider's combat** while he is attackable but not yet
   fighting (after the Colossi die), so bots on leftover trash there run the boss drive and the
   movement veto. Unverified.
+
+## What it costs
+
+The tower-hazard walk (`ForEachTowerHazard`), `NearestCrate`, `FlameLeviathanMechanolift` and
+`FlameLeviathanBestAdd` test the guid's entry before `GetUnit`, safe for the reasons in
+[XT-002](xt002.md#what-it-costs), which hold for these entries too.
+
+`"nearest npcs"` (~36 µs a read, the fight's dearest value) and `"possible targets"` (~19 µs) are
+recomputed on every read with no side effect a raid reaches, so within one call a second read only
+repeats the first until something changes the world. Each action holds one `FlameLeviathanSight`:
+the drive action shares `"nearest npcs"` across its tower-hazard walks and `NearestCrate`, the
+vehicle action shares `"possible targets"` across `FlameLeviathanWeaponTarget`,
+`FlameLeviathanMechanolift` and `FlameLeviathanBestAdd`; the `PlayerbotAI*` forms of these helpers
+still read fresh. The sight is dropped at the top of `Execute` and before any call that can move or
+change a unit when a read follows it: the drive action's vent Steam Rush, and in the vehicle action
+every cast (`CastVehicle` drops it itself) and the ram's facing turn. The drive-urgent trigger keeps
+its own read: other actions can run between a trigger check and the action it fires.

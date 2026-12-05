@@ -22,6 +22,10 @@ Unit* GetFlameLeviathanNearestTowerHazard(PlayerbotAI* botAI, Unit* from, uint32
                                           float margin = ULDUAR_FL_TOWER_HAZARD_MARGIN, uint32 strictMask = 0);
 void GetFlameLeviathanTowerHazards(PlayerbotAI* botAI, Unit* from, uint32 towerMask, float radius,
                                    std::vector<Unit*>& out);
+Unit* GetFlameLeviathanNearestTowerHazard(FlameLeviathanSight& sight, Unit* from, uint32 towerMask,
+                                          float margin = ULDUAR_FL_TOWER_HAZARD_MARGIN, uint32 strictMask = 0);
+void GetFlameLeviathanTowerHazards(FlameLeviathanSight& sight, Unit* from, uint32 towerMask, float radius,
+                                   std::vector<Unit*>& out);
 }
 
 #endif

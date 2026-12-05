@@ -93,6 +93,22 @@ Unit* SelectByEntry(Player* bot, Unit* currentTarget, uint32 entry, std::vector<
     return selected;
 }
 
+bool IsPriorityEntry(uint32 entry)
+{
+    switch (entry)
+    {
+        case NPC_XT002:
+        case NPC_HEART_OF_DECONSTRUCTOR:
+        case PB_NPC_XT002_LIFE_SPARK:
+        case NPC_XS013_SCRAPBOT:
+        case PB_NPC_XT002_BOOMBOT:
+        case PB_NPC_XT002_PUMMELLER:
+            return true;
+        default:
+            return false;
+    }
+}
+
 std::vector<std::pair<uint32, Unit*>> BuildPriorityList(PlayerbotAI* botAI, Player* bot, Unit*& xt002)
 {
     AiObjectContext* context = botAI->GetAiObjectContext();
@@ -109,6 +125,9 @@ std::vector<std::pair<uint32, Unit*>> BuildPriorityList(PlayerbotAI* botAI, Play
     GuidVector const& npcs = AI_VALUE(GuidVector, "nearest npcs");
     for (ObjectGuid const& guid : npcs)
     {
+        if (!IsPriorityEntry(guid.GetEntry()))
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive())
             continue;

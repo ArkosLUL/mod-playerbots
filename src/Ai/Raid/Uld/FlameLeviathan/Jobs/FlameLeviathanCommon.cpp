@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "AiObjectContext.h"
 #include "Creature.h"
 #include "InstanceScript.h"
 #include "Map.h"
@@ -277,5 +278,21 @@ bool FlameLeviathanGunnerless(Unit* demolisher)
     Unit* seat = kit->GetPassenger(ULDUAR_FL_DEMOLISHER_GUNNER_SEAT);
     Vehicle* seatKit = seat ? seat->GetVehicleKit() : nullptr;
     return seatKit && !seatKit->GetPassenger(0);
+}
+
+GuidVector const& FlameLeviathanSight::NearestNpcs()
+{
+    if (!_nearestNpcs)
+        _nearestNpcs = _botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get();
+
+    return *_nearestNpcs;
+}
+
+GuidVector const& FlameLeviathanSight::PossibleTargets()
+{
+    if (!_possibleTargets)
+        _possibleTargets = _botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets")->Get();
+
+    return *_possibleTargets;
 }
 }
