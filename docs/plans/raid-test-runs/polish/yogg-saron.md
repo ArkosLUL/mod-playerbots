@@ -35,9 +35,9 @@ non-raid target); creature auras and threat are not recorded.
   dragger first (r34), since r67 only while the other tank keeps its class taunt for a fresh spawn, else after up to
   8 s (Q22 (b)); 46-55% of releases wait, a median 4.3-5.4 s; the swap pass (`TakeFrom`) runs first and can spend the
   taunt a held return waits for. Non-tanks start a Guardian under 0.8 of its tank's threat and, since r68, a 20k
-  landing short of the takeover (110% in its melee reach, else 130%): a taunt matches only the top threat, near nil on
-  a fresh one, so the raid took Guardians just taunted from 30+ yd at the 3 s fade. Pets skip a Corruptor over 50%
-  beyond the station's 43.5 yd and hit Yogg (Q21 (a)).
+  landing short of the takeover (110% for melee or in its melee reach, else 130%): a taunt matches only the top
+  threat, near nil on a fresh one, so the raid took Guardians just taunted from 30+ yd at the 3 s fade. Pets skip a
+  Corruptor over 50% beyond the station's 43.5 yd and hit Yogg (Q21 (a)).
 - **A death before phase 3** (118): none in 33 pulls, 23 killed; 46 deaths in the other 27, 22 killed.
 - **The end** (118): 58 pulls reached 12%; by +150 s 39 of 43 killed, later 6 of 15; 2 never (B). Median crossing A
   145.8, B 150.0, C 137.3 s (110: 145.1, 158.4, 142.8). Before 12% Yogg falls 0.13%/s, after 0.22-0.26, so the burn
@@ -186,9 +186,10 @@ landing of 130% for any tank under ~57k. A bug: the doc's rule is that nobody hi
 
 **Fix.** `YoggSaronThreatGate.h` (pure; native test `yogg_threat_gate_test.cpp`): `Allows(own, tank, holding,
 inMeleeReach)` keeps the 0.8 / 0.95 shares and adds own + `LANDING_MARGIN` (20k) under the takeover (1.1 × tank in the
-Guardian's melee reach, else 1.3); the shares left `YoggSaronCommon.h`. Every caller takes it: the ranged resolver, the
-cast multiplier, the phase 3 area multiplier, the melee picker. A zero-threat ranged now starts once the tank holds
-15.4k, melee 18.2k. Same at 10 and 25, normal and hard mode; a human tank's threat reads the same; pets unchanged.
+Guardian's melee reach, else 1.3; the review made a melee bot count as in reach anywhere, since the picker sends it up
+to 20 yd from the melee spot and its first swing lands under 1.1); the shares left `YoggSaronCommon.h`. Every caller
+takes it: the ranged resolver, the cast multiplier, the phase 3 area multiplier, the melee picker. A zero-threat ranged
+now starts once the tank holds 15.4k, melee 18.2k. Same at 10 and 25, normal and hard mode; a human tank's threat reads the same; pets unchanged.
 Reader `--phase3` `taunt takeovers` (`taunt_takeovers`, tested); boss doc gate paragraph and reader text.
 
 **Next window** (on r68's build).

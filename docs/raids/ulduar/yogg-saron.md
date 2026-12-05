@@ -692,11 +692,11 @@ after spawning and put 26-41k swings on non-tanks. `YoggSaronGuardianThreatAllow
 lets a non-tank start one only while its victim is a tank and the bot's threat is under `START_SHARE` (0.8)
 of that tank's, keep it under `KEEP_SHARE` (0.95), and either way only while its threat plus
 `LANDING_MARGIN` (20k) stays under the takeover (`ThreatManager::ReselectVictim`: 110% of the tank's
-within the Guardian's melee reach, 130% beyond). A taunt only matches the top threat, near nil on a fresh
-Guardian, so a share alone let every zero-threat bot open on one a tank had just taunted from 30+ yd, and
-one landing (ranged on Guardians: p90 15k per snapshot step) took it at the fade. A bot held off drops to
-the next tier, Yogg at worst, and the `dps target` fallback takes the same test. With no tank alive in the
-group it opens.
+within the Guardian's melee reach, which a melee bot is held to anywhere since its swings land there, 130%
+beyond). A taunt only matches the top threat, near nil on a fresh Guardian, so a share alone let every
+zero-threat bot open on one a tank had just taunted from 30+ yd, and one landing (ranged on Guardians: p90
+15k per snapshot step) took it at the fade. A bot held off drops to the next tier, Yogg at worst, and the
+`dps target` fallback takes the same test. With no tank alive in the group it opens.
 
 Every Guardian tier is picked lowest-health first and then held outright: an order that flips mid-fight
 resets every swing and cast timer in the raid. Phase 1 replaces both with a shared focus, and a much lower

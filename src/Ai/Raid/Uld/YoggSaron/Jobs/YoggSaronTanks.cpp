@@ -510,7 +510,7 @@ bool YoggSaronGuardianThreatAllows(Player* bot, Unit* guardian, bool holding)
 
     return YoggSaronThreatGate::Allows(guardian->GetThreatMgr().GetThreat(bot),
                                        guardian->GetThreatMgr().GetThreat(tank), holding,
-                                       guardian->IsWithinMeleeRange(bot));
+                                       PlayerbotAI::IsMelee(bot) || guardian->IsWithinMeleeRange(bot));
 }
 
 float YoggSaronTankThreatLead(Player* tank, Unit* guardian)
