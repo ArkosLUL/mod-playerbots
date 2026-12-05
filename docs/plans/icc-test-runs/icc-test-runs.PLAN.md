@@ -9,8 +9,9 @@ work's first window gives `r14-closeout.PLAN.md` its traces.
 ## Status
 
 Phases 1-2 built: DC stage A is `70e32e4` on `rt/dc-icc` (worktree
-`build-toc-wt/rt-dc-icc`), not merged; the runner takes raids `iccn` and `icch`.
-Next: phase 3.
+`build-toc-wt/rt-dc-icc`), merged into `local/wrath-raid-tests` (`7ebbc3d`), so
+the loop's next rebuild builds it; the runner takes raids `iccn` and `icch`.
+Next: phase 4, once Ulduar, ToC and OS are finished.
 
 ## Decisions (the user, 2026-12-05)
 
