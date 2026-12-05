@@ -1808,13 +1808,10 @@ def mine_mover(recs: list[dict], stamps: list[int], when: int, row) -> str:
 
 
 def mine_group(trace: Trace, guid: int) -> str:
-    """Melee and tanks share the narrower underfoot dodge; ranged and healers the trigger radius."""
     return "melee" if trace.role(guid) in ("melee", "tank") else "ranged"
 
 
 def barrage_band(sweeps: list[dict], stamps: list[int], when: int, spot) -> str:
-    """Where `spot` stood against the Laser Barrage at `when`: no window, inside the swept band, or clear
-    of it, read off the last sweep marker as the bots' own band test does at zero travel."""
     index = bisect.bisect_right(stamps, when) - 1
     if index < 0 or when - stamps[index] > SWEEP_STALE_MS:
         return "none"
@@ -1828,11 +1825,9 @@ def barrage_band(sweeps: list[dict], stamps: list[int], when: int, spot) -> str:
 
 def mine_rows(trace: Trace) -> dict[str, dict]:
     """Per phase: Proximity Mine hits, damage and kills by what was moving the bot, per mover the
-    accepted legs whose straight line passed a live mine, passed two or more, or ended beside one, the
-    mine steps with how many began at the trigger radius or farther from the nearest live mine and how
-    many were melee, and the standing hits on a bot inside its dodge radius of that mine half a second
-    before, by melee or ranged and the barrage band. The line is what the bots screen; the walk follows
-    the navmesh and can stray off it."""
+    accepted legs whose straight line passed a live mine, passed two or more, or ended beside one, and
+    the mine steps with how many began at the trigger radius or farther from the nearest live mine. The
+    line is what the bots screen; the walk follows the navmesh and can stray off it."""
     roster = roster_guids(trace)
     spans = phases(trace)
     samples = Samples(trace)
