@@ -315,8 +315,8 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.phase2StartMs = 0;
     state.unreachable = ObjectGuid::Empty;
     state.unreachableSinceMs = 0;
-    state.giantUnreachable = ObjectGuid::Empty;
-    state.giantUnreachableSinceMs = 0;
+    state.gauntletUnreachable = ObjectGuid::Empty;
+    state.gauntletUnreachableSinceMs = 0;
     state.unbalancingStrikeMs = 0;
     state.strikeScanMs = 0;
     state.holdTank.Clear();

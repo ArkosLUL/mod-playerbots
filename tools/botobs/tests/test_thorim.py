@@ -35,7 +35,9 @@ a Soldier following a fled ranged bot onto the rim and left unhurt there until s
 a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
 Fireball and a healer whose re-target was refused pins the runic smash section; two corridor packs, a melee walked
 back out of the smash after its set behind and a ranged crossing, with a guard on the tank half its time in the middle
-band, the second pack's Acolyte in it throughout and a reach hold veto, pin the corridor section; a tank death after the
+band, the second pack's Acolyte in it throughout, a melee standing off it and a reach hold veto, pin the corridor
+section; two Iron Honor Guards, one dragged within 50 yd of the Rune Giant at his engage, an Acolyte dead before it and
+a guard he summons pin the ramp section; a tank death after the
 chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
@@ -1154,7 +1156,8 @@ def corridor_pull() -> list[dict]:
     for t in range(1000, 20001, 1000):
         units = [[THORIM, 2131.0, -297.7, 438.3, 1.7, 100, 0, 0],
                  [TANK_A, 2238.0, -297.0, 412.1, 0, 100, 0, 0, 0, 0, 0, 0],
-                 [MELEE, 2234.0, -297.0, 412.1, 0, 100, 0, 0, 1 if t == 3000 else 0, 0, 0, t * 10],
+                 [MELEE, 2234.0, -297.0, 412.1, 0, 100, 0, PACK_ACOLYTE if t >= 10000 else 0,
+                  1 if t == 3000 else 0, 0, 0, t * 10],
                  [RANGED, 2222.0 if t <= 4000 else 2235.4, -297.0, 412.1, 0, 100, 80, 0, 1 if t == 4000 else 0, 0,
                   0, 0]]
         if t <= 6000:
@@ -1171,8 +1174,10 @@ def corridor_pull() -> list[dict]:
 class Corridor(unittest.TestCase):
     def test_each_pack(self):
         text = printed(thorim.show_corridor, load(corridor_pull()))
-        self.assertIn("pack 1 engaged 0:02.000, dead after 3.0 s, squad 10.0k/s, damage dealers moving 25%", text)
-        self.assertIn("pack 2 engaged 0:10.000, dead after 4.0 s, squad 10.0k/s, damage dealers moving 0%", text)
+        self.assertIn("pack 1 engaged 0:02.000, dead after 3.0 s, squad 10.0k/s, damage dealers moving 25%, melee "
+                      "standing off the Acolyte 0.0 bot-s", text)
+        self.assertIn("pack 2 engaged 0:10.000, dead after 4.0 s, squad 10.0k/s, damage dealers moving 0%, melee "
+                      "standing off the Acolyte 4.0 bot-s", text)
 
     def test_dodges_and_the_middle_band(self):
         text = printed(thorim.show_corridor, load(corridor_pull()))
@@ -1343,6 +1348,63 @@ class GiantSight(unittest.TestCase):
 
     def test_no_giant_fight(self):
         self.assertIn("no Rune Giant fight", printed(thorim.show_giantsight, load(pull())))
+
+
+UPPER_GUARD = (1 << 32) | 42
+FOOT_GUARD = (1 << 32) | 43
+RAMP_ACOLYTE = (1 << 32) | 44
+SUMMONED_GUARD = (1 << 32) | 45
+
+
+def ramp_pull() -> list[dict]:
+    giant_at = (2134.57, -440.318, 438.331)
+    records = [rec for rec in gauntlet_pull() if rec.get("e") != "snap"]
+    records += [{"t": 0, "e": "unit", "g": guid, "en": entry, "n": name, "mhp": health}
+                for guid, entry, name, health in ((UPPER_GUARD, 32875, "Iron Honor Guard", 235670),
+                                                  (FOOT_GUARD, 32875, "Iron Honor Guard", 235670),
+                                                  (RAMP_ACOLYTE, 33110, "Dark Rune Acolyte", 181285),
+                                                  (SUMMONED_GUARD, 32875, "Iron Honor Guard", 235670))]
+    for t in range(1000, 40001, 1000):
+        units = []
+        if t <= 18000:
+            units.append([COLOSSUS, 2227.5, -396.2, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, 0])
+        if t <= 28000:
+            hp = 100 if t <= 22000 else (1 if t == 28000 else 50)
+            units.append([GIANT, *giant_at, 0, hp, 0, TANK_A if t >= 21000 else 0])
+        if 19000 <= t <= 25000:
+            upper = (2198.0, -428.8, 420.0) if t <= 20000 else (giant_at[0] + 20.0, giant_at[1], 436.0)
+            units.append([UPPER_GUARD, *upper, 0, 100 if t <= 20000 else 80, 0, TANK_A])
+        if 19000 <= t <= 21000:
+            units.append([RAMP_ACOLYTE, 2198.3, -436.9, 420.0, 0, {19000: 100, 20000: 40}.get(t, 0), 0,
+                          0 if t == 19000 else TANK_A])
+        if 19000 <= t <= 24000:
+            units.append([FOOT_GUARD, 2220.3, -436.2, 412.3, 0, 100 if t <= 20000 else (0 if t == 24000 else 60), 0,
+                          MELEE if t >= 21000 else 0])
+        if 24000 <= t <= 27000:
+            units.append([SUMMONED_GUARD, 2136.0, -440.0, 438.3, 0, 100 if t == 24000 else 50, 0, RANGED])
+        records.append({"t": t, "e": "snap", "u": units})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Ramp(unittest.TestCase):
+    def test_each_ramp_add_against_the_fortification(self):
+        text = printed(thorim.show_ramp, load(ramp_pull()))
+        self.assertIn("Iron Honor Guard engaged +1.0 s on Anvil (tank); at the Giant's engage 20.0 yd off him at 80%, "
+                      "Runic Fortification; dead +7.0 s", text)
+        self.assertIn("Dark Rune Acolyte engaged +2.0 s on Anvil (tank); at the Giant's engage dead already; dead "
+                      "+2.0 s", text)
+        self.assertIn("Iron Honor Guard engaged +3.0 s on Cleaver (melee); at the Giant's engage 85.8 yd off him at "
+                      "60%; dead +5.0 s", text)
+        self.assertIn("summoned Iron Honor Guard engaged +6.0 s on Darter (ranged); at the Giant's engage not seen; "
+                      "dead +9.0 s", text)
+
+    def test_the_ramp_clock(self):
+        text = printed(thorim.show_ramp, load(ramp_pull()))
+        self.assertIn("from the Colossus's death: Giant engaged +3.0 s, ramp adds dead +7.0 s, Giant dead +10.0 s; "
+                      "Runic Fortification on 1, +189k health; summoned by the Giant 1", text)
+
+    def test_no_ramp_fight(self):
+        self.assertIn("no ramp fight", printed(thorim.show_ramp, load(gauntlet_pull())))
 
 
 FELGUARD = (2 << 32) | 7

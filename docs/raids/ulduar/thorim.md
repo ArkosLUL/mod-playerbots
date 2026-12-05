@@ -250,7 +250,8 @@ the arena centre.
 
 `EVENT_RC_RUNIC_SMASH` is scheduled in `Reset()` and **cancelled in `JustEngagedWith`**, so the corridor
 smash only happens on the approach and stops the moment the Colossus is tanked. The Ancient Rune Giant
-has no damage shield: its Runic Fortification (62942) is a friendly buff on its adds.
+has no damage shield: its Runic Fortification (62942) buffs the adds near him as he engages
+([Known gaps](#known-gaps), the walk to him).
 
 The two corridor lanes are **index-matched by y**, so a dodge is the same waypoint number in the other
 lane. A smash hits within 10 yd of a bunny plus the target's reach (11.3 yd 2D at most over 605 hits), so
@@ -306,7 +307,9 @@ A tank with a living gauntlet mob on it (`IsThorimGauntletMob`) dodges only unde
 at walls by a navmesh raycast from the waypoint, or the waypoint when that leaves nothing past it
 (`ThorimRunicSmashDodgeSpot`), so its mobs follow it over the line and melee reach them from there.
 The Dark Rune Acolyte, a caster, doesn't follow: in window 107 it stood short of both lines p50 84.5% of
-its fight, and melee targeting it hold while it stands there.
+its fight. **Melee reach it anyway** (the reach hold skips it): held, they stood 81-139 bot-seconds a pack
+past its reach in 7 of window 108's 60 packs while it healed itself unkicked (30 → 92%), and those packs
+took 26-37 s against p50 15-17 s. Reaching it costs re-dodges, but their kicks land.
 
 **Runic Barrier goes up once per pull.** The Colossus died 27-31s after the engage in all three
 2026-10-11 pulls, so the 45s recast never comes and a barrier usually lasts until he dies; "stop
@@ -1505,13 +1508,16 @@ warlock's Felguard for 21 and 28 s with 10-11 corridor bots targetless, and both
 during the split, once a creature on a bot's pet has held any such flag for
 `ULDUAR_THORIM_UNREACH_GRACE_MS` (1 s), the owner recalls the pet (`ThorimUnreachablePets`, on the
 recall interval, noting `thorim.petunreach` with the mob): the walk home leaves the stop distance, the
-chase dispatches and the flag clears. On a bot only the Rune Giant's flag on the gauntlet leader is
-answered: window 86 had it on the bear holding him twice in 64 pulls, 6.7 s and 23 s (he went 20 →
-100%, 72 s on him), both lost hard mode. Held 1 s whoever it names (`thorim.giantunreach`, the
-leader's tick), the leader he is on takes
-[Thorim's step](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) out of his reach, its point
-inside the ramp box instead of the arena disc, and the hold walk brings him back. An Iron Honor
-Guard's flag on a melee (14 s, once in 130 pulls) is unanswered.
+chase dispatches and the flag clears. On a bot only a gauntlet mob's flag on the gauntlet leader is
+answered: the Rune Giant's on the bear holding him (window 86, twice in 64 pulls, 6.7 s and 23 s, he
+went 20 → 100%, 72 s on him), and an Iron Ring Guard's 1.4-2.5 yd off the tank on the right lane's deep
+dodge spot by waypoint 1, (2218.5, −276) (window 108, 29.1 s with 11 bots targetless and 9.3 s); each
+lost hard mode or most of it. Held 1 s (`thorim.gauntletunreach`, the leader's tick), the leader takes
+[Thorim's step](#somebody-has-to-hold-the-boss-and-a-taunt-will-not-do-it) out of the mob's reach, its
+point inside the ramp box (the Giant), else there or in the corridor (x > 2185, y < −214) and, while the
+smash latch is armed, no nearer the centre than his dodge allows (`ThorimRunicSmashSpotClear`); the hold
+walk brings the Giant back. An Iron Honor Guard's flag on a melee (14 s, once in 130 pulls) is
+unanswered.
 
 **Pets are fine here, do not re-audit.** 87-93% in range of their own target, 2-6% orphan targets, no
 deaths, no geometry clipping ("through textures" does not reproduce: the largest steps are 8-13 yd of
@@ -1751,8 +1757,14 @@ player was on the instance left the corridor standing while he stayed in the are
   portcullis and within 150 yd of the Giant's spawn, since a scan from farther out (the arena, the left
   lane's end at ~165 yd) misses and that cached miss reads "Giant dead" to the balcony walk. Pathed to his
   own spot (a point on the straight line can land off the mesh) and all the way in, until he is in combat:
-  once an Iron Honor Guard engages, the Giant spawns another every 10-20 s until he is pulled, and the squad
-  picks guards first. **Once the Giant is in combat on him, he walks him back down** to
+  20 s after the last Iron Honor Guard engaged, the Giant summons another every 10 s until he is pulled, and
+  the squad picks guards first. **That walk drags the ramp adds on the leader into Runic Fortification**
+  (62942, cast as the Giant engages, 10 min, friendly creatures: +50% damage within 60 yd, +50% melee haste
+  and +100% maximum health at the same health % within 50 yd). The leader takes the upper Honor Guard and
+  the Acolyte first in all 30 pulls of window 108 (~7 s after the Colossus dies); in 23 an Honor Guard still
+  on him stood 20-50 yd off the Giant at 52-100% when he engaged (+233k health p50), and the ramp adds died
+  +34.6 s and the Giant +52.7 s after the Colossus (p50), against +23.5 and +44.3 s in the 7 where they had
+  turned to melee and stayed 60-80 yd off (`--ramp`). **Once the Giant is in combat on him, he walks him back down** to
   `ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT` (2187.79, −432.78, 426.39) and holds him there, so squad and healers
   fight adds and Giant in one place (user, 2026-11-23). His walk up books a combat-priority movement lock
   (up to 5 s) toward the Giant's spawn, which refused the hold walk 2.7-3.0 s after the Giant engaged, so
@@ -1925,7 +1937,8 @@ pick), `thorim.external` (the healer elected for a late hold's external), `thori
 hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand of Sacrifice on top),
 `thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
 guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
-`thorim.giantunreach` (whom the Rune Giant's cannot-reach flag names), `thorim.smashbreak` (a corridor cast
+`thorim.gauntletunreach` (whom a gauntlet mob's cannot-reach flag on the gauntlet leader names; older
+traces carry `thorim.giantunreach`, the Rune Giant's only), `thorim.smashbreak` (a corridor cast
 broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought), `thorim.leverpulled` (the
 lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
 row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
@@ -2073,7 +2086,8 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   after) or never.
 - `--corridor`: per corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte, split at y −320):
   engaged, how long it lived, the gauntlet squad's damage a second, its damage dealers' share of snapshots
-  on the move; then over the pack fights the `thorim runic smash action` walks by role, crossings against
+  on the move, the bot-seconds its melee stood still targeting its Acolyte from past 6.5 yd; then over the
+  pack fights the `thorim runic smash action` walks by role, crossings against
   short re-dodges (under 8 yd) with the move before each, the share of rows short of both clearance lines
   (at reach 1.5) of tank-held guards and, apart, of the Acolyte over its own pack's fight, and the
   `thorim runic smash behind hold` and `reach hold` vetoes.
@@ -2089,6 +2103,10 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
 - `--giantsight`: from the Giant's engage to his death, each gauntlet damage dealer alive without a target
   3 s or more: how long, yards, compass bearing and height off him, the accepted move before; then the
   bot-seconds by role, the sight step's moves and the sight hold's vetoes.
+- `--ramp`: from the Colossus's death, each Iron Honor Guard and Acolyte below y −400 (summoned if first
+  seen within 10 yd of the Giant's spawn): engaged when and on whom, its yards off the Giant and health
+  when he took a target (Runic Fortification within 50 yd), its death; then the Giant engaged, the ramp
+  adds and the Giant dead, the adds fortified and the health that added, and the guards he summoned.
 - `--evade`: before phase 2, each mob back at full health on a victim for 2 s or more after taking damage:
   from its last loss, when full, its victim (a pet or the role) and distance, the living bots within 40 yd
   without a target (p50), the `thorim.petunreach` recalls naming it; then the totals, those on pets, all

@@ -143,8 +143,8 @@ struct ThorimEncounterState
     RaidObs::ObsValue<ObjectGuid> unreachable{"thorim.unreach"};
     uint32 unreachableSinceMs = 0;
 
-    RaidObs::ObsValue<ObjectGuid> giantUnreachable{"thorim.giantunreach"};
-    uint32 giantUnreachableSinceMs = 0;
+    RaidObs::ObsValue<ObjectGuid> gauntletUnreachable{"thorim.gauntletunreach"};
+    uint32 gauntletUnreachableSinceMs = 0;
 
     uint32 unbalancingStrikeMs = 0;
     uint32 strikeScanMs = 0;
