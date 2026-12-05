@@ -221,9 +221,10 @@ every target search.
 **Inbound is read off the drake's spline, not off distance or speed.** Called, a drake stops its patrol,
 glides 4 s later at 15 yd/s to 1 yd over its landing (`POINT_LANDING_APPROACH`) and drops onto it, so
 it lands about 10 s after the call. An airborne drake whose spline ends within 2.5 yd of its landing is
-coming down, and the spline's time left is its ETA; the patrol's ends 40 yd up. Distance alone reports a
-3 s ETA minutes early, every time a patrol waypoint passes near a landing spot, and the glide sets no
-`MOVE_FLIGHT` rate: the old test on it never passed once the core's new flight came in.
+coming down, and the spline's time left is its ETA; no patrol point is within 39 yd of its landing.
+Distance alone reports a 3 s ETA minutes early, every time a patrol waypoint passes near a landing spot,
+and the glide sets no `MOVE_FLIGHT` rate: the old test on it never passed once the core's new flight
+came in.
 
 ## The encounter clock starts with his boss state
 
