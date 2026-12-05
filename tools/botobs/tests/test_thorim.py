@@ -1444,6 +1444,21 @@ class Ramp(unittest.TestCase):
     def test_no_ramp_fight(self):
         self.assertIn("no ramp fight", printed(thorim.show_ramp, load(gauntlet_pull())))
 
+    def test_no_lead_hold(self):
+        self.assertIn("the lead's hold: none; Giant engaged 0.0 s after the last Iron Honor Guard engaged",
+                      printed(thorim.show_ramp, load(ramp_pull())))
+
+    def test_the_lead_held_to_the_cap(self):
+        records = ramp_pull() + [{"t": 19500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 1},
+                                 {"t": 20500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 3}]
+        self.assertIn("the lead's hold: +1.5 s to +2.5 s, ended at the cap;",
+                      printed(thorim.show_ramp, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+
+    def test_a_lead_hold_left_open(self):
+        records = ramp_pull() + [{"t": 19500, "e": "note", "g": TANK_A, "k": "thorim.ramphold", "txt": 1}]
+        self.assertIn("the lead's hold: from +1.5 s, never ended;",
+                      printed(thorim.show_ramp, load(sorted(records, key=lambda rec: rec.get("t", -1)))))
+
 
 FELGUARD = (2 << 32) | 7
 

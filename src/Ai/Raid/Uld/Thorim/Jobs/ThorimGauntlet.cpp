@@ -10,7 +10,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <list>
 
+#include "Creature.h"
 #include "GameObject.h"
 #include "Group.h"
 #include "LastMovementValue.h"
@@ -19,6 +21,7 @@
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "TemporarySummon.h"
 #include "ThorimColossus.h"
 #include "ThorimSquads.h"
 #include "ThorimStartPack.h"
@@ -471,7 +474,7 @@ Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot)
     ThorimEncounterState const* state = ThorimStateOf(bot);
     if (!state || state->leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS || !PastThorimPortcullis(bot) ||
         bot->GetExactDist(THORIM_RUNE_GIANT_SPAWN) > ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE ||
-        ThorimPhase2Active(botAI))
+        ThorimPhase2Active(botAI) || state->rampHold == ThorimRampHold::Holding)
         return nullptr;
 
     Unit* giant = GetThorimAncientRuneGiant(botAI);
@@ -482,6 +485,26 @@ Unit* ThorimGauntletLeadRuneGiant(PlayerbotAI* botAI, Player* bot)
         return nullptr;
 
     return giant;
+}
+
+bool ThorimGauntletRampHold(PlayerbotAI* botAI, Player* bot, Position& out)
+{
+    ThorimEncounterState const* state = ThorimStateOf(bot);
+    if (!state || state->rampHold != ThorimRampHold::Holding || ThorimPhase2Active(botAI) ||
+        !ThorimIsBotGauntletLeader(botAI, bot))
+        return false;
+
+    Unit* giant = GetThorimAncientRuneGiant(botAI);
+    if (!giant || giant->IsInCombat())
+        return false;
+
+    LastMovement const& booking = botAI->GetAiObjectContext()->GetValue<LastMovement&>("last movement")->Get();
+    if (bot->GetExactDist2d(&ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT) <= ULDUAR_THORIM_RUNE_GIANT_HOLD_TOLERANCE &&
+        !(bot->isMoving() && ThorimGiantWalkBooked(booking)))
+        return false;
+
+    out = ULDUAR_THORIM_RUNE_GIANT_HOLD_SPOT;
+    return true;
 }
 
 Unit* ThorimGauntletGiantHeld(PlayerbotAI* botAI, Player* bot)
@@ -671,7 +694,76 @@ bool IsThorimGauntletLeadDue(PlayerbotAI* botAI, Player* bot)
 
     Position next;
     return ThorimGauntletLeadStep(botAI, bot, next) || ThorimGauntletLeadColossus(botAI, bot) ||
-           ThorimGauntletLeadRuneGiant(botAI, bot) || ThorimGauntletGiantHold(botAI, bot, next);
+           ThorimGauntletLeadRuneGiant(botAI, bot) || ThorimGauntletRampHold(botAI, bot, next) ||
+           ThorimGauntletGiantHold(botAI, bot, next);
+}
+
+namespace
+{
+bool ThorimGiantSummoned(Creature const* guard, Unit const* giant)
+{
+    TempSummon const* summon = guard->ToTempSummon();
+    return summon && summon->GetSummonerGUID() == giant->GetGUID();
+}
+
+bool IsThorimRampAdd(Unit const* unit, Unit const* giant)
+{
+    Creature const* add = unit->ToCreature();
+    return add && (add->GetEntry() == NPC_IRON_HONOR_GUARD || add->GetEntry() == NPC_DARK_RUNE_ACOLYTE_G) &&
+           !ThorimGiantSummoned(add, giant);
+}
+
+void ScanThorimRampGuards(ThorimEncounterState& state, Player* bot, Unit const* giant)
+{
+    if (state.rampScanMs && GetMSTimeDiffToNow(state.rampScanMs) < ULDUAR_THORIM_RAMP_SCAN_INTERVAL_MS)
+        return;
+
+    state.rampScanMs = getMSTime();
+
+    std::list<Creature*> guards;
+    bot->GetCreatureListWithEntryInGrid(guards, NPC_IRON_HONOR_GUARD, ULDUAR_THORIM_COLOSSUS_SEARCH_RANGE);
+    for (Creature* guard : guards)
+        if (guard && guard->IsAlive() && guard->IsInCombat() && !ThorimGiantSummoned(guard, giant) &&
+            state.rampGuardsEngaged.insert(guard->GetGUID()).second)
+            state.rampGuardEngagedMs = state.rampScanMs;
+}
+
+void UpdateThorimRampHold(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
+{
+    Unit* giant = GetThorimAncientRuneGiant(botAI);
+    if (!giant || giant->IsInCombat() || state.leadNext < ULDUAR_THORIM_GAUNTLET_WAYPOINTS)
+        return;
+
+    ThorimRampHold const hold = state.rampHold;
+    if (hold == ThorimRampHold::Released || hold == ThorimRampHold::Capped)
+        return;
+
+    ScanThorimRampGuards(state, bot, giant);
+    if (!ThorimColossusDoorsOpen(botAI, bot))
+        return;
+
+    for (Unit* attacker : bot->getAttackers())
+        if (attacker && attacker->IsAlive() && IsThorimRampAdd(attacker, giant) && attacker->GetVictim() == bot)
+            state.rampHoldAdds.insert(attacker->GetGUID());
+
+    if (state.rampHoldAdds.empty())
+        return;
+
+    bool const addsAlive = std::any_of(state.rampHoldAdds.begin(), state.rampHoldAdds.end(),
+                                       [botAI](ObjectGuid guid)
+                                       {
+                                           Unit* add = botAI->GetUnit(guid);
+                                           return add && add->IsAlive();
+                                       });
+
+    if (!addsAlive)
+        state.rampHold = ThorimRampHold::Released;
+    else if (state.rampGuardEngagedMs &&
+             GetMSTimeDiffToNow(state.rampGuardEngagedMs) >= ULDUAR_THORIM_RAMP_HOLD_CAP_MS)
+        state.rampHold = ThorimRampHold::Capped;
+    else
+        state.rampHold = ThorimRampHold::Holding;
+}
 }
 
 void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, Player* bot)
@@ -690,6 +782,7 @@ void UpdateThorimGauntletLead(ThorimEncounterState& state, PlayerbotAI* botAI, P
     {
         RefreshThorimRuneGiant(state, bot);
         RefreshThorimColossusDoors(state, botAI, bot);
+        UpdateThorimRampHold(state, botAI, bot);
     }
 }
 }

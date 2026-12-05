@@ -5449,3 +5449,55 @@ Giant summons another 20 s after it): ~8 s in ~3 of 4 pulls, for a pull ~4 s lat
 
 **Questions:** Q1. R65's review question (melee off the Acolyte) is dropped: melee reach it again. **Shared code
 touched:** none.
+
+## Round 67 (window 109: 30 pulls on R66, 10 a pool; w108 as baseline)
+
+**Data:** `w109-thorim.md`, the per-pull `--gauntlet --corridor` output `v109/thorim/` (and `v108/`), traces
+`603_110`-`603_139` (`--evade`, `--runicsmash`, `--ramp`), `postmortem.py --bot` on each pull's lead. Scratch
+`thorim_r67/`. **Deaths a pull:** Thorim melee 6.5, Chain Lightning 1.4, Lightning Charge 1.1, Unbalancing Strike 0.6,
+Volley 0.6, Blizzard 0.5, Frostbolt 0.3. Hard-mode clean kills A 5, B 1, C 1; normal mode 10 of 30 (A 1, B 2, C 7), all
+kills with 0-2 deaths. B wiped 6 of its 8 hard pulls (w108 4 of 6: the same rate, more of them reached hard mode); A's
+two wipes lost two healers to Chain Lightning by +42 s (uld4) or melee and ranged at 3:53 (uld28).
+
+**R66 verdict: held.** Melee standing off the Acolyte ≤ 10 bot-s in 59 of 60 packs (max 13.9); packs over 25 s 1 of
+60 (8); pack p50 14.4 / 15.5 s (15.4 / 16.7); `--evade` no corridor mob, only arena Commoners; `--runicsmash` 3.5 hits a
+pull (1.4), no death, 11 of them one landing in 603_115; Touch → phase 2 p50 144.4 s (148.7), hard mode 20 of 30 (16),
+C 3 of 10 (5+ expected).
+**The re-dodges are R66's.** Short re-dodges p50 31 a pull (7), max 165; the move before them is `reach melee` in
+93% (1,111 of 1,194): melee reach the Acolyte inside the band and the dodge takes them back, as R66 meant.
+603_115's cat: `reach melee` to (2224.7, −291.9), 2.3 yd inside the line, dodged to (2221.6, −295.0) every ~0.7 s from
+1:03.8 to 1:09.8. Pulls with 30+ have both packs p50 32.1 s against 27.7, mostly C (five melee in its squad, A and B
+four), but long packs also collect more of them.
+
+**Where the 10 late pulls went** (3-58 s past 150 s): an early Runic Barrier on the Colossus in 6. Scratch
+`colossus.py`: without it he dies in 16.4-19.2 s; landing +9.0-11.4 s in at 50-68% he takes 27.9-32.2 s (115, 118,
+119, 126, 133, 134, 138; 119 still made hard mode); core `EVENT_RC_RUNIC_BARRIER` 10-24 s after the engage, -51%
+damage, no dispel. Then a fortified guard at the Giant (17 of 30, Giant dead +53.7 s after the Colossus against +44.7; 131's
+Giant 46.6 s), and 603_123 (below, 58.5 s late).
+
+**Picked: the lead's Colossus walk against the smash dodge** (603_123, uld27 C). Pack 2 died at 1:35.0 and the lead
+(Ulecab, bear) engaged the Colossus at 2:28.4, 53.4 s later (others 5.3-15.7 s): 19 lead walks and 17 smash dodges.
+At 1:23.2, mid-pack, `ThorimGauntletLeaderFighting` read false for a moment and the lead step walked him to the pull
+line (2237.2, −360.5), so `AdvanceThorimGauntletLead` (`ThorimGauntlet.cpp:374`) set `leadNext` 7; `reach melee`
+took him back to the pack at y −324..−345. Once it died, `ThorimGauntletLeadColossus` (`:438`) walked him straight at
+the 29 yd stop, (2232.07, −357.36), then (2224.06, −356.41) once the right lane turned safe: both inside the band.
+Still within waypoint 5's 10 yd radius, `IsThorimRunicSmashDodgeDue` (`ThorimColossus.cpp:229`) sent him back to it,
+(2235.4, −329.05) / (2221.6, −328.01): y −329 ↔ −338 every ~2.5 s until he slipped past y −338 at 2:22. The lead
+planned a leg across the hazard the dodge owns. Seen once in 60 pulls (w108-w109); the others' leads dodged 0-3 times.
+
+**Fix** (Thorim files only): `ThorimLeadShortOfPullLine` — while the smash latch is armed, a lead past the last
+waypoint but north of its 2 yd radius walks the safe lane to that waypoint first (`ThorimGauntletLeadStep`), and
+`ThorimGauntletLeadColossus` waits until he is there. Both lanes' pull-line waypoints stand clear of the band, so the
+leg never crosses it. Reader: `--gauntlet` prints the Colossus engage after the last corridor pack with the bot lead's
+walks and smash dodges (tests). Boss doc: the Walk paragraph, What a trace answers. 10 and 25, both modes; a player
+leading is never moved (the lead step is the bot lead's only). No new coordinate.
+
+**Next window should show:** `--gauntlet` the Colossus engaged ≤ ~16 s after the last corridor pack in every pull,
+the lead's smash dodges ≤ 3; the rest as w109 (Barrier RNG and Q1 set the late pulls).
+
+**Seen, not picked:** the Acolyte re-dodges (a dodge only during the cast for melee on it, or melee on a guard outside
+the band, would be plan changes; packs are the fastest yet); the Giant → phase 2 walk, p50 21.1 s, is ~185 yd of
+travel (doors +6-9 s, `BALCONY_4` ~+16-18 s, the first hit from 25-33 yd); only a plan change cuts it (fighting
+him where he stands, against the user's walk-down, or leaving before he dies).
+
+**Questions:** none new; R66 Q1 stays open (State). **Shared code touched:** none.
