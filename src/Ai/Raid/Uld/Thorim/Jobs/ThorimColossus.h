@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_ULDTHORIMCOLOSSUS_H
 #define PLAYERBOTS_ULDTHORIMCOLOSSUS_H
 
+#include "Position.h"
 #include "ThorimCommon.h"
 
 class Player;
@@ -27,6 +28,8 @@ void ThorimTickBarrierBail(ThorimEncounterState& state, PlayerbotAI* botAI, Play
 bool ThorimBarrierBailLatched(PlayerbotAI* botAI, Player* bot);
 
 bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot);
+Position ThorimRunicSmashDodgeSpot(Player* bot, bool safeLane, uint8 index);
+bool ThorimRunicSmashReachHeld(PlayerbotAI* botAI, Player* bot);
 bool IsThorimBarrierBailDue(PlayerbotAI* botAI, Player* bot);
 }
 

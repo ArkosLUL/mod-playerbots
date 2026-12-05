@@ -127,6 +127,8 @@ bool ThorimRimFlee(PlayerbotAI* botAI) { return ThorimFleeClimbsRim(botAI, botAI
 
 bool ThorimRunicSmashLatched(PlayerbotAI* botAI) { return ThorimRunicSmashArmed(botAI, botAI->GetBot()); }
 
+bool ThorimRunicSmashReach(PlayerbotAI* botAI) { return ThorimRunicSmashReachHeld(botAI, botAI->GetBot()); }
+
 bool ThorimGauntletOnClock(PlayerbotAI* botAI) { return ThorimGauntletSquadOnClock(botAI, botAI->GetBot()); }
 
 bool NearThorimArena(PlayerbotAI* botAI)
@@ -247,6 +249,8 @@ void DefineThorim(EncounterBuilder& e)
     e.Block("thorim runic smash charge hold", Role::Any, ThorimRunicSmashLatched,
             Family::Charge | Family::Blink | Family::Disengage,
             {"intercept on enemy healer", "intercept on snare target"});
+    e.Block("thorim runic smash behind hold", Role::Any, ThorimRunicSmashLatched, Family::SetBehind);
+    e.Block("thorim runic smash reach hold", Role::NonTank, ThorimRunicSmashReach, Family::Reach);
     e.Multiplier<ThorimRunicSmashCastHoldMultiplier>(Family::Spell);
     e.Block("thorim revive pet hold", Role::Any, ThorimGauntletOnClock, 0, {"revive pet"});
 

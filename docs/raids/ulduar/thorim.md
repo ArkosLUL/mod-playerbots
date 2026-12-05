@@ -294,6 +294,18 @@ bot's dodge is due `thorim runic smash cast hold` zeroes cast-time and channelle
 bot mid-cast runs no AI, any bot's tick interrupts its cast with over 0.5 s left
 (`ThorimTickRunicSmashCastBreaks`, at most every 3 s a bot, `thorim.smashbreak`).
 
+**In a corridor pack fight no combat walk may cross back over the line.** The waypoints stand 0.84 yd
+past it and a tank holds the pack 0-1 yd past it, its mobs up to 3 yd nearer the centre, so in window 107
+melee `set behind` and `reach melee` walks ended short of the line before 99.8% of the dodges that pulled
+them back: 109 such re-dodges a pull (2.5 in window 106), damage dealers moving 43% of each pack fight.
+While the latch is armed `thorim runic smash behind hold` blocks `set behind`, and
+`thorim runic smash reach hold` blocks a non-tank melee bot clear of the line from a reach whose stop
+(melee distance plus both combat reaches from its target) falls short of it (`ThorimRunicSmashReachHeld`).
+A tank with a living gauntlet mob on it (`IsThorimGauntletMob`) dodges only under 2 yd past the line
+(`ULDUAR_THORIM_RUNIC_SMASH_TANK_SLACK`), to 4 yd past it (`ULDUAR_THORIM_RUNIC_SMASH_TANK_DEPTH`) cut
+at walls by a navmesh raycast from the waypoint, or the waypoint when that leaves nothing past it
+(`ThorimRunicSmashDodgeSpot`), so its mobs follow it over the line and melee reach them from there.
+
 **Runic Barrier goes up once per pull.** The Colossus died 27-31s after the engage in all three
 2026-10-11 pulls, so the 45s recast never comes and a barrier usually lasts until he dies; "stop
 attacking while it is up" would idle melee for the rest of the fight. The shield cost 273-347k per
@@ -2057,6 +2069,11 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
   and seconds after the last start-pack mob alive; the gate's opening (the latch) after that mob, and the
   gauntlet damage dealers within 12 yd of `ULDUAR_THORIM_NEAR_ENTRANCE_POSITION` by then, later (seconds
   after) or never.
+- `--corridor`: per corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte, split at y −320):
+  engaged, how long it lived, the gauntlet squad's damage a second, its damage dealers' share of snapshots
+  on the move; then over the pack fights the `thorim runic smash action` walks by role, crossings against
+  short re-dodges (under 8 yd) with the move before each, the share of tank-held pack mob rows short of
+  both clearance lines (at reach 1.5), and the `thorim runic smash behind hold` and `reach hold` vetoes.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
   while he was below it: who, seconds, his farthest from the tank spot, the victim's
   `thorim.openingreleased`; then totals and the longest.
