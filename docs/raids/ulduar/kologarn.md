@@ -109,3 +109,13 @@ aspect hold and the fall-from-floor teleport also run between pulls within 159 y
 the run left the walkway; `--trash` each antechamber pack and the bot it first targeted; `--deaths`
 deaths by mechanic, split at the trash joining.
 
+## What it costs
+
+**Target-list sweeps are the fight's cost**: about 13
+`"possible targets no los"` reads a bot pass, under one in a fight that sweeps
+little, nearly 5% of bot update time (the value recomputes on every read).
+All but the rubble actions' sit in trigger checks: nearly every check opens
+with `KologarnEncounterActive` and most ask for Kologarn again
+(`IsKologarnBodyTankDue` three times), each a `GetUldUnitByEntry`, while
+`GetKologarnNearestRubble` and `GetKologarnLooseRubble` walk the list
+themselves.
