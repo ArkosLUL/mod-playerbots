@@ -147,8 +147,9 @@
                                  dealers' share of snapshots on the move; then over the pack fights the
                                  `thorim runic smash action` walks by role, crossings against short re-dodges (under
                                  8 yd, a bot stepping back out after its own combat walk took it in) and the move
-                                 before each re-dodge, the share of pack mob rows held by a tank in the middle band
-                                 both smashes reach (both clearance lines at reach 1.5), and the
+                                 before each re-dodge, the share of rows in the middle band both smashes reach (both
+                                 clearance lines at reach 1.5) of the guards a tank holds and, apart, of the Acolyte,
+                                 a caster no tank drags out of it, over its own pack's fight, and the
                                  `thorim runic smash behind hold` and `reach hold` vetoes
     thorim.py <file> --highvictim each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line
                                  (the balcony): who, how long, how far off the tank spot he went after them, and
@@ -347,7 +348,9 @@ GAUNTLET_SQUAD = "2"
 LEVER_OPENING = 68398
 GATE = anchor("ULDUAR_THORIM_NEAR_ENTRANCE_POSITION")
 GATE_NEAR = 12.0
-CORRIDOR_TRASH = (32874, 33110)
+CORRIDOR_GUARD = 32874
+CORRIDOR_ACOLYTE = 33110
+CORRIDOR_TRASH = (CORRIDOR_GUARD, CORRIDOR_ACOLYTE)
 PACK_SPLIT_Y = -320.0
 RAMP_Y = -400.0
 PLAYER_REACH = 1.5
@@ -3722,7 +3725,8 @@ def corridor_packs(trace: Trace) -> list[dict]:
             continue
         lasts = [alive.get(guid) for guid in members]
         dead = max(lasts) if all(last is not None and last != final for last in lasts) else None
-        packs.append({"pack": number, "from": min(engaged), "to": dead, "end": dead if dead is not None else final})
+        packs.append({"pack": number, "members": set(members), "from": min(engaged), "to": dead,
+                      "end": dead if dead is not None else final})
     return packs
 
 
@@ -3786,15 +3790,17 @@ def show_corridor(trace: Trace) -> None:
     print(f"  Runic Smash dodges in the pack fights: crossings {sum(crossings.values())} ({by_role(crossings)}), "
           f"short re-dodges {sum(short.values())} ({by_role(short)}); the move before a re-dodge: "
           + (", ".join(f"{mover} {count}" for mover, count in before.most_common()) or "-"))
-    held = sum(1 for snap in frames(trace) if fighting(snap["t"]) for row in snap.get("u", [])
-               if trace.entries.get(row[0]) in CORRIDOR_TRASH and len(row) > 7 and row[5] > 0
-               and trace.role(row[7]) == "tank")
-    inside = sum(1 for snap in frames(trace) if fighting(snap["t"]) for row in snap.get("u", [])
-                 if trace.entries.get(row[0]) in CORRIDOR_TRASH and len(row) > 7 and row[5] > 0
-                 and trace.role(row[7]) == "tank" and smash_depth(row[1]) < 0)
+    def middle_band(entry, on_tank):
+        fought = [row for pack in packs for snap in frames(trace) if pack["from"] <= snap["t"] <= pack["end"]
+                  for row in snap.get("u", []) if row[0] in pack["members"] and trace.entries.get(row[0]) == entry
+                  and len(row) > 7 and row[5] > 0 and (not on_tank or trace.role(row[7]) == "tank")]
+        inside = sum(1 for row in fought if smash_depth(row[1]) < 0)
+        return f"{100.0 * inside / len(fought) if fought else 0.0:.0f}% of {len(fought)} rows"
+
     vetoes = collections.Counter(rec.get("m") for rec in trace.of("veto") if rec.get("m") in SMASH_HOLDS)
-    print(f"  pack mobs on a tank in the middle both smashes reach {100.0 * inside / held if held else 0.0:.0f}% of "
-          f"{held} rows; " + ", ".join(f"`{hold}` vetoes {vetoes[hold]}" for hold in SMASH_HOLDS))
+    print(f"  in the middle band both smashes reach: guards on a tank {middle_band(CORRIDOR_GUARD, True)}, the "
+          f"acolyte {middle_band(CORRIDOR_ACOLYTE, False)}; "
+          + ", ".join(f"`{hold}` vetoes {vetoes[hold]}" for hold in SMASH_HOLDS))
 
 
 def on_rim(row) -> bool:
@@ -4326,8 +4332,8 @@ SECTIONS = (
      "Dominion's 150 s; the lever's Opening casts and the gauntlet damage dealers at the gate when it opened",
      show_gauntlet),
     ("corridor", "the corridor's two trash packs: how long each took, the squad's damage, its damage dealers' time "
-     "on the move, Runic Smash crossings against short re-dodges and the move before them, pack mobs held in the "
-     "smash and the smash holds' vetoes", show_corridor),
+     "on the move, Runic Smash crossings against short re-dodges and the move before them, tank-held guards and the "
+     "Acolyte standing in the smash and the smash holds' vetoes", show_corridor),
     ("highvictim", "each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line: who, how long, "
      "how far off the tank spot he went, and the opening hold's release", show_highvictim),
     ("cc", "class crowd control casts by phase, caster, spell and target, and the phase 2 cc hold's vetoes", show_cc),

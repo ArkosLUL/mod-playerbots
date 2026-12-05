@@ -174,11 +174,21 @@ the band both smashes reach, and every melee walk to them crosses the line that 
 **Points to navprobe** (the tank spot at reach 1.5, between R64's lanes and the old ones at 2237-2242 / 2212-2219): x
 2238.56 left, 2218.45 right, at each lane waypoint 0-5's y.
 
-**Next window should show:** `--corridor` melee short re-dodges under ~15 a pull (109), tank-held mob rows in the band
-under ~25% (65%), damage dealers moving under ~25% (43%), both packs ~26-28 s together (33.9), both holds' vetoes above
-0; `--runicsmash` hits at most ~3.2 a pull; Touch → phase 2 p50 ~141-143 s, normal mode under 3 of 30.
+**Next window should show:** `--corridor` melee short re-dodges under ~15 a pull (109), tank-held guard rows in the
+band under ~25% (p50 64.5%; the review split the Acolyte out), damage dealers moving under ~25% (43%), both packs
+~26-28 s together (33.9), both holds' vetoes above 0; `--runicsmash` hits at most ~3.2 a pull; Touch → phase 2 p50
+~141-143 s, normal mode under 3 of 30.
 
 **Seen, not picked:** the Rune Giant at ~38k/s for 28.5 s against the Colossus's 53k/s over 20 s; pulling pack 1 back
 out of smash reach (~5 s, pack 1 only; a plan change, after this window's numbers).
 
-**Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State). **Shared code touched:** none.
+**Review: the Acolyte stays in the band.** A caster, it doesn't follow the tank's deeper dodge: `--corridor` puts it
+there p50 84.5% (24-100%) of its fight in w107 (603_234: pack 2's at x 2229-2231 for 20 s, healing itself 19 → 85%).
+It is the gauntlet's first target (`ThorimTargets.cpp:196`), and melee spent p50 16% (4-33%) of their pack-fight
+snapshots clear of the line with it as target and a reach stop inside the band, p50 16.5% more inside the band on it;
+under R65's reach hold those become standing idle, the melee kicks on it included. If the packs don't speed up, the
+question (a target order change): should melee take a guard the tank holds outside the band while the Acolyte stands
+inside it? Recommended: yes, ranged keep it first.
+
+**Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State); the review's Acolyte question above waits for
+the window. **Shared code touched:** none.

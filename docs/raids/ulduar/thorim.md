@@ -305,6 +305,8 @@ A tank with a living gauntlet mob on it (`IsThorimGauntletMob`) dodges only unde
 (`ULDUAR_THORIM_RUNIC_SMASH_TANK_SLACK`), to 4 yd past it (`ULDUAR_THORIM_RUNIC_SMASH_TANK_DEPTH`) cut
 at walls by a navmesh raycast from the waypoint, or the waypoint when that leaves nothing past it
 (`ThorimRunicSmashDodgeSpot`), so its mobs follow it over the line and melee reach them from there.
+The Dark Rune Acolyte, a caster, doesn't follow: in window 107 it stood short of both lines p50 84.5% of
+its fight, and melee targeting it hold while it stands there.
 
 **Runic Barrier goes up once per pull.** The Colossus died 27-31s after the engage in all three
 2026-10-11 pulls, so the 45s recast never comes and a barrier usually lasts until he dies; "stop
@@ -2072,8 +2074,9 @@ row, or its first damage row in a trace without one, so the per-orb sections cou
 - `--corridor`: per corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte, split at y −320):
   engaged, how long it lived, the gauntlet squad's damage a second, its damage dealers' share of snapshots
   on the move; then over the pack fights the `thorim runic smash action` walks by role, crossings against
-  short re-dodges (under 8 yd) with the move before each, the share of tank-held pack mob rows short of
-  both clearance lines (at reach 1.5), and the `thorim runic smash behind hold` and `reach hold` vetoes.
+  short re-dodges (under 8 yd) with the move before each, the share of rows short of both clearance lines
+  (at reach 1.5) of tank-held guards and, apart, of the Acolyte over its own pack's fight, and the
+  `thorim runic smash behind hold` and `reach hold` vetoes.
 - `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
   while he was below it: who, seconds, his farthest from the tank spot, the victim's
   `thorim.openingreleased`; then totals and the longest.

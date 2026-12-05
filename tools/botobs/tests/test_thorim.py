@@ -35,7 +35,8 @@ a Soldier following a fled ranged bot onto the rim and left unhurt there until s
 a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
 Fireball and a healer whose re-target was refused pins the runic smash section; two corridor packs, a melee walked
 back out of the smash after its set behind and a ranged crossing, with a guard on the tank half its time in the middle
-band and a reach hold veto, pin the corridor section; a tank death after the chain death
+band, the second pack's Acolyte in it throughout and a reach hold veto, pin the corridor section; a tank death after the
+chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -1177,8 +1178,8 @@ class Corridor(unittest.TestCase):
         text = printed(thorim.show_corridor, load(corridor_pull()))
         self.assertIn("Runic Smash dodges in the pack fights: crossings 1 (ranged 1), short re-dodges 1 (melee 1); "
                       "the move before a re-dodge: set behind 1", text)
-        self.assertIn("pack mobs on a tank in the middle both smashes reach 50% of 4 rows; "
-                      "`thorim runic smash behind hold` vetoes 0, `thorim runic smash reach hold` vetoes 1", text)
+        self.assertIn("in the middle band both smashes reach: guards on a tank 50% of 4 rows, the acolyte 100% of 5 "
+                      "rows; `thorim runic smash behind hold` vetoes 0, `thorim runic smash reach hold` vetoes 1", text)
 
     def test_no_pack_fought(self):
         records = [rec for rec in corridor_pull() if rec.get("e") != "snap"]
