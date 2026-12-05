@@ -14,6 +14,7 @@ the user's later re-export, so no PR branch is touched now. Lanes follow
 | Measuring | pmon during unattended test windows (the user's OK to toggle pmon on the live server), 10 raids at once, one dump per boss window, before and after |
 | Beside the loop | Runs beside the raid test polish loop; no perf lane touches Yogg-Saron code until the user calls Yogg done |
 | Lanes | Five code lanes, each with one fresh reviewer; the first Ulduar lane starts with the recorded costs |
+| Shared reads | A value that recomputes on every read may be read once and reused while no action can run in between, when the harness proves the same results (yes to the window 118 question); the brief's step 3 states the rule |
 
 ## Lanes
 
@@ -24,7 +25,7 @@ chunk's dumps exist.
 
 | Lane | Baseline chunk (bosses) | Status |
 |---|---|---|
-| `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 done, review clean, 5 commits on `rt/perf-uld-shared-r1`; merge held until every Ulduar baseline dump is recorded |
+| `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 done, review clean, 5 commits on `rt/perf-uld-shared-r1`; r2 (shared reads) on `rt/perf-uld-shared-r2`, branched from r1; merge held until every Ulduar baseline dump is recorded |
 | `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 running |
 | `uld-b` | iron-assembly, kologarn, auriaya, hodir | not started |
 | `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | not started |
@@ -35,8 +36,8 @@ Baseline dumps 01-06 (Thorim, Mimiron, FL, Ignis, Razorscale, XT-002) ran on the
 lane merges before every Ulduar baseline dump exists, so each "before" dump lacks every cut.
 
 Handed on from `uld-shared` r1:
-- To the user: one `"possible targets no los"` read shared by back-to-back `GetUldUnitByEntry`
-  calls (per function, or per `EncounterTriggerPassId`). The value recomputes on every `Get()`
+- To the user, answered yes (built by `uld-shared` r2): one `"possible targets no los"` read
+  shared by back-to-back `GetUldUnitByEntry` calls (per function, or per `EncounterTriggerPassId`). The value recomputes on every `Get()`
   and `RefGet()` (`CheckInterval` 1, `Value.h`), so no reader sees stored state; its only side
   effect, a pet `AttackStop` in `AttackersValue::IsPossibleTarget`, fires only for player or pet
   attackers in PvP-prohibited zones. The pmon read count drops. Mimiron: ~47 reads a bot pass,

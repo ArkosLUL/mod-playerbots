@@ -43,6 +43,14 @@ of such a function stays in scope; its Yogg lines keep their text and their call
    moves is pure. A shared helper keeps its old signatures, a new form goes beside them. A speed-up
    that changes behaviour (a wider memo window, a throttle, a skipped or moved memo call, an evicted
    latch) is never built: list it in your report with what it saves and what it changes.
+   One exception: a value that recomputes on every read (`CalculatedValue` with check interval 1,
+   whose `Get()` and `RefGet()` both recompute, so no other reader sees its stored result) may be
+   read once and reused, or left unread where its result goes unused, while no action can run in
+   between: within one function call, or within one trigger-check pass keyed on
+   `EncounterTriggerPassId`. Show that its computation has no side effect a raid reaches (`"possible
+   targets no los"`: the pet `AttackStop` in `AttackersValue::IsPossibleTarget` fires only for
+   player or pet attackers in PvP-prohibited zones), and prove the same results with the harness;
+   the lower pmon read count is expected.
 4. Prove each cut. Restructured logic gets the lessons doc's equivalence harness: old bodies from
    `git show <base>:<file>` (base: `git -C <worktree> merge-base HEAD Custom`, taken before your
    first commit), new bodies from the worktree, results and call logs compared over the enumerated
