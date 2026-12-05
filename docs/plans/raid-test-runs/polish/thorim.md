@@ -172,7 +172,9 @@ the band both smashes reach, and every melee walk to them crosses the line that 
   with or without a player in the squad.
 
 **Points to navprobe** (the tank spot at reach 1.5, between R64's lanes and the old ones at 2237-2242 / 2212-2219): x
-2238.56 left, 2218.45 right, at each lane waypoint 0-5's y.
+2238.56 left, 2218.45 right, at each lane waypoint 0-5's y. Navprobed (orchestrator): 11 of 12 on the mesh
+(distToPoly 0.04-0.08); left 2 (y −294.62) is 1.04 yd off it, the mesh ending near x 2237.2 there (2.6 yd past the smash
+line), where the dodge's raycast clips the spot.
 
 **Next window should show:** `--corridor` melee short re-dodges under ~15 a pull (109), tank-held guard rows in the
 band under ~25% (p50 64.5%; the review split the Acolyte out), damage dealers moving under ~25% (43%), both packs
