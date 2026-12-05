@@ -7241,23 +7241,38 @@ def show_rez(trace: Trace) -> None:
         print(f"  dead when phase 3 opened: {len(dead)} {dict(by_role)}" + (f"  {names}" if names else ""))
 
 
+PET_FAR_CORRUPTOR_PCT = 50.0
+PHASE_3_STATION_REACH = PHASE_3_STATION_RADIUS + 28.5
+
+
+def phase3_leftovers(rows: dict[int, list[list]], start: int) -> list[tuple[int, list, list, bool]]:
+    out = []
+    for guid, own in rows.items():
+        before = [row for row in own if row[0] <= start]
+        after = [row for row in own if row[0] >= start]
+        at = before[-1] if before else (after[0] if after else None)
+        if at and after and at[6] > 0:
+            out.append((guid, at, after[-1], not before))
+    return out
+
+
+def pet_skips_far(entry: int, pct: float, spot: tuple[float, float]) -> bool:
+    return (entry == NPC_CORRUPTOR_TENTACLE and pct > PET_FAR_CORRUPTOR_PCT
+            and math.dist(spot, PHASE_3_RANGED_SPOT[:2]) > PHASE_3_STATION_REACH)
+
+
 def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
     """The tentacles phase 2 left standing: where each one ended, and how long Diminish Power, the
     Crusher's 20% off the raid's damage, sat on the average raider while it lived."""
     tentacles = {guid: entry for entry in TENTACLE_NAMES for guid in guids_of_entry(trace, entry)}
     rows = snapshot_rows(trace, set(tentacles))
-    left = []
-    for guid, own in rows.items():
-        before = [row for row in own if row[0] <= start]
-        after = [row for row in own if row[0] >= start]
-        if before and after and before[-1][6] > 0:
-            left.append((guid, before[-1][6], after[-1]))
+    left = phase3_leftovers(rows, start)
 
     roster = roster_guids(trace)
     if left:
         # Owners rank every Guardian above these, so pets are the ones meant to take them.
         pets = {guid for guid, owner in trace.owners.items() if owner in roster}
-        leftover_guids = {guid for guid, _, _ in left}
+        leftover_guids = {guid for guid, _, _, _ in left}
         on: dict[int, set] = collections.defaultdict(set)
         stamps: list[int] = []
         counts: dict[int, list[int]] = {guid: [] for guid in leftover_guids}
@@ -7280,14 +7295,18 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
         heal_times = [first for first, _ in group_runs(heal_casts, 1000, 0)]
 
         print(f"\n  phase 2 leftovers  : {len(left)}")
-        for guid, at_start, last in sorted(left, key=lambda item: item[2][0]):
+        for guid, at, last, late in sorted(left, key=lambda item: item[2][0]):
             # Sampling stops with the anchor, so a tentacle going quiet is not a kill: only one sampled
             # at the bottom of its health bar is.
             fate = f"killed at +{(last[0] - start) / 1000:.1f} s" if last[6] <= LEFTOVER_DEAD_PCT else "still up"
             names = ", ".join(sorted(trace.name(pet) for pet in on[guid])) or "none"
             healed = beacon_heal_rises([(row[0], row[6]) for row in rows[guid]], heal_times)
             before, after = weighted_counts(stamps, counts[guid], first_mark)
-            print(f"    {TENTACLE_NAMES[tentacles[guid]]:11} {at_start:5.1f}% at phase 3,"
+            spot = (at[2], at[3])
+            seen = f" (first seen +{(at[0] - start) / 1000:.1f} s)" if late else ""
+            skip = ", out of reach over 50%: pets skip it" if pet_skips_far(tentacles[guid], at[6], spot) else ""
+            print(f"    {TENTACLE_NAMES[tentacles[guid]]:11} {at[6]:5.1f}% at phase 3{seen},"
+                  f" {math.dist(spot, PHASE_3_RANGED_SPOT[:2]):.0f} yd from the ranged spot{skip};"
                   f" last seen {clock(last[0])} at {last[6]:.1f}%, {fate}; healed by {healed} beacon(s);"
                   f" pets on it: {names}")
             if before or after:

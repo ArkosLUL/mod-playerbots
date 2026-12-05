@@ -229,6 +229,7 @@ inline constexpr float ULDUAR_YOGG_SARON_PET_TARGET_RADIUS = 40.0f;
 
 inline constexpr float ULDUAR_YOGG_SARON_PET_LEFTOVER_SEARCH_RADIUS = 70.0f;
 inline constexpr float ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT = 40.0f;
+inline constexpr float ULDUAR_YOGG_SARON_PET_FAR_CORRUPTOR_PCT = 50.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PET_AUTOCAST_RETRY_MS = 10000;
 
 inline constexpr float ULDUAR_YOGG_SARON_CRUSH_RANGE = 25.0f;

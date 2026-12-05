@@ -4826,3 +4826,74 @@ on Yogg. The Corruptor itself costs little: its curses get dispelled.
   and hit Yogg; one in reach or under 50% they still kill. About 6k a second more on Yogg, half of his slower fall in
   those pulls.
 - (b) Keep Q11 (b): pets kill any leftover Corruptor first.
+
+## Round 64 (2026-12-05, window 108: round 63, 60 valid pulls)
+
+**Data.** `w108-yogg-saron.md`; the 60 traces through `--phases`, `--cycles`, `--sanity`, `--burn`, `--rez`,
+`--phase2`, `--phase3`, `--burnmelee`, `--saves`, window 107's 60 as the base. Scratch: Brain Link ticks below by
+pair, door times of `linked` waves, the end by crossing time and pets on Yogg, each phase 3 Guardian's first victim
+against its spawn and the casts before it, Starfall's casts and stars by target.
+
+**Deaths (60 pulls).** Guardian melee 639 (the wipes), Shadow Nova 40 in 23 pulls, Death Ray 9, Curse of Doom 7,
+Lunatic Gaze 7, Squeeze 5, Drain Life 5, Hand of Sacrifice 3. Insane below 0.
+
+**Stop rules.** Not polished: clean A 14, B 10, C 10 of 20. Not stuck: a new root cause, not the end's saves (r56),
+melee under 12% (r60) or the far Corruptor (Q21).
+
+**Verdict on r63: fixed in B and C, working in A.**
+
+| | A | B | C | wanted |
+|---|---|---|---|---|
+| `Brain Link below` ticks a pull (107) | 3.7 (6.3) | 0.9 (9.8) | 1.0 (6.6) | under 2.5 |
+| Raiders with 10+ ticks below (107) | 4 (6) | 0 (8) | 0 (6) | 0-2 |
+| Insane below (107: 5 in all) | 0 | 0 | 0 | 0 |
+| `linked` shares | 19 | 8 | 15 | 3+ |
+
+A's ticks: ranged pairs on one target 21-28 yd apart at cast range (uld25 Stormwind, uld7 Icecrown), a follower before
+its leader has a target (uld25 Chamber 7:28), a healer partner walking off (uld1 Chamber), melee 28-31 yd apart round
+the Brain (uld13). No back-out met: `linked` waves opened their door a median +20.1 s against +19.7 (A 21.3 / 19.6,
+B 20.0 / 19.7, C 19.9 / 19.6); four-wave pulls 6 (A 3, B 2, C 1; 107: 11); no Insane below, so the bench line stays.
+
+**The end, not picked.** 15 wipes, 13 past 12%. Pets under 60% on Yogg (Q21): uld1 A, uld5 B, uld20 B, uld29 B, uld3
+C. Crossed by +150 s, tanks dead at +22-39 s: uld25 A, uld12 C twice, uld15 C, uld21 C. Others: uld16 A, uld2 B (a
+tank before 12%), uld23 B. Its bot-rule cause is Q21, still with the user; nothing built for it.
+
+**Picked: stasis releases** (independent, small). A fresh Guardian is rooted 4 s; a hit ends that
+(`JustEngagedWith` → `EngageFromStasis`, `boss_yoggsaron.cpp:2018`, `SetInCombatWithZone`) and it swings at the
+hitter, a non-tank dying in one swing. 108: 1039 phase 3 Guardians seen from their spawn, 29 woken onto a non-tank (A
+12, B 10, C 7) killing 14 (A 1, B 8, C 5); 107: 34, killing 22. By the cast: Starfall 7, a Felguard's Cleave 6,
+Thunderstorm 4, Deep Wounds 2, one each of Heroic Strike, Blade Twisting, Sinister Strike, Explosive Shot, Holy
+Vengeance, Fire Shield, Thunderstomp, none 3. uld9 C 603_11 9:53: Ulddan's Thunderstorm woke one, 3 died; uld17 B
+603_18 +156.8 s: Uldlas's Starfall, Uldlas and Uldlav died.
+
+Root cause: `YoggSaronPhase3AreaMultiplier` (`YoggSaronMultipliers.cpp`) held only its named list, and measured only
+round the target. Thunderstorm, Divine Storm, Whirlwind and Bladestorm centre on the caster, and Starfall passed
+nothing: its spell is a self aura whose trigger 53198 hits 2 random enemies within 30 yd of the caster each second for
+10 s, from a ranged spot on the spawn ring. Of 106 Starfalls in phase 3 only 4 had an untanked Guardian within 34 yd at
+the cast, so a cast-time test misses the next spawn; its stars hit Guardians 1711 times and Yogg 312 (~5 a pull).
+
+**Built** (Yogg-only; 10 and 25; any Keepers; a player is never held).
+
+- `YoggSaronPhase3AreaMultiplier`, before the worth count: a non-tank's `HitsNeighbours` action, named-list action or
+  periodic trigger hitting enemies holds while a Guardian the threat gate refuses stands within its reach (largest
+  effect radius, the trigger's included, else 8 yd, plus the Guardian's 4; round the caster for caster and cone
+  targets, else the target). A lasting area also holds while that reach touches the spawn ring
+  (`…_GUARDIAN_SPAWN_MIN_RANGE` 38): Starfall is off at the ranged spot, Bladestorm at the melee spot is not.
+  `yogg.p3reach` `<action> fresh <guid>` / `<action> spawn`. Pets are not covered. Review: a periodic trigger
+  counts only if its spell has a radius, so Arcane Missiles' single-target one is not held.
+- Reader `--phase3` `stasis releases`; test `stasis_release`. Boss doc: the hold, Starfall's targeting corrected.
+
+pb-check green.
+
+**Next window.**
+
+| | A | B | C |
+|---|---|---|---|
+| `stasis releases` (108: 12, 10, 7) | under 8 | under 7 | under 5 |
+| Raiders those killed (1, 8, 5) | 0-1 | under 4 | under 3 |
+| Starfall and Thunderstorm among the causes (11) | 0-1 in all | | |
+| `yogg.p3reach` | `starfall spawn` with a balance druid | | |
+| r63: Brain Link ticks a pull, Insane below | under 2.5, 0 | under 2.5, 0 | under 2.5, 0 |
+
+**Back out r64** if the median crossing with pets on Yogg comes 5 s or more later in a design (145.9, 154.0, 143.4)
+or kills fall under 40 (45).
