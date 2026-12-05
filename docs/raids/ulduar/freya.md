@@ -929,3 +929,14 @@ the nearest healer's median gap, the healers sent to him and their `freya reach 
 deaths with the healers in range then; `--deaths` by killer and
 spell. Ghoul Taunt (43263) casts are on the untargeted-proc skip list, so no trace carries them: ghoul holds
 come off targets.
+
+## What it costs
+
+- **Ground Tremor**: the hold trigger, the cast gate's window and the Army
+  cast check ask `GetFreyaGroundTremorCaster`. In Ulduar it reads the
+  instance's tracked Freya (`ULD_BOSS_FREYA`) and runs the grid sweep
+  (`GetFreyaBossByEntry`) only while she casts the tremor: the instance holds
+  one creature of her entry (one spawn, never summoned or given her entry)
+  and tracks it, and the sweep can only narrow that down. A second Freya,
+  such as a GM spawn, breaks this. The hold trigger checks the bot's own cast
+  first.

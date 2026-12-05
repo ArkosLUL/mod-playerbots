@@ -13,6 +13,8 @@ namespace UldFreya
 {
 bool IsFreyaGroundTremorCasting(Unit* boss);
 
+Unit* GetFreyaGroundTremorCaster(PlayerbotAI* botAI);
+
 bool IsFreyaGroundTremorHoldDue(PlayerbotAI* botAI, Player* bot);
 }
 

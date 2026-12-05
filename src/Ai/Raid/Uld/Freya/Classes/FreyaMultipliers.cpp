@@ -205,8 +205,8 @@ float FreyaGroundTremorCastGateMultiplier::GetValue(Action* action)
 
 int32 FreyaGroundTremorCastGateMultiplier::EvaluateWindow()
 {
-    Unit* boss = GetFreyaBossByEntry(botAI);
-    if (!IsFreyaGroundTremorCasting(boss))
+    Unit* boss = GetFreyaGroundTremorCaster(botAI);
+    if (!boss)
         return 0;
 
     Spell* tremor = boss->GetCurrentSpell(CURRENT_GENERIC_SPELL);
