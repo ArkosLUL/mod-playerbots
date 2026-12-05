@@ -949,6 +949,13 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
   its margin 44%; Shadron's breath cone covers it 23% of the time he is up.
 - **At 10 a whelp on the main tank stays there**: it is out of the off-tank's taunt and of the kept-out damage
   dealer's 30 yd, and nobody else has whelps as a target. Up to six sat on him until a breath killed him.
+- **At 10 a paladin main tank lives through about 25 s of Gift and Torment together**: Divine Protection takes
+  two breaths and locks for 2 min, Ardent Defender saves one, and every further breath is 26-34k through on about
+  31k. Overlaps run longer when Vesperon's second acolyte meets Shadron alive, or a short squad gives up
+  Vesperon's first.
+- **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
+  its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
+  death makes the squad short.
 - **With two off-tanks a fissure counts for its whole 10 s life**, though its Void Blast fires at 5.1 s:
   the dodge, `FissureBlocks` and the dodge-movers hold all keep reading it. A stacked line stepping east
   off each one drifts past `RAID_LINE_TOLERANCE_X` and out of the main tank's range between waves.
