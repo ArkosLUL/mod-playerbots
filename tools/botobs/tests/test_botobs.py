@@ -3056,6 +3056,26 @@ class YoggPhases(unittest.TestCase):
         deaths = [(2000, 7, 9), (4000, 8, 10), (4500, 5, 9), (9000, 8, 9), (2500, 7, 77)]
         self.assertEqual(yogg_saron.killed_by_fresh(deaths, rows, tanks, 8000), [(2000, 7, 9)])
 
+    def test_return_taunts_need_a_mark_still_on_a_dragger_released_within_the_return(self):
+        rows = {9: [[0, 9, 0, 0, 0, 0, 100.0, 0, 7]], 10: [[0, 10, 0, 0, 0, 0, 100.0, 0, 8]],
+                11: [[0, 11, 0, 0, 0, 0, 100.0, 0, 5]]}
+        releases = [(1000, 7), (1000, 8)]
+        taunts = [(3000, 9), (9500, 10), (3000, 11), (500, 9), (4000, 77)]
+        self.assertEqual(yogg_saron.return_taunt_times(taunts, rows, releases), [3000])
+
+    def test_spawns_at_returns_splits_spawns_by_a_return_taunt_at_their_wake(self):
+        born = {9: 0, 10: 20000, 11: 40000, 12: 58000}
+        returns = [3000, 30500, 50500]
+        deaths = [(6000, 7, 9), (7000, 8, 9), (13000, 6, 9), (25000, 7, 10), (45000, 8, 11), (61000, 7, 12)]
+        near, rest = yogg_saron.spawns_at_returns(born, returns, deaths, 60000)
+        self.assertEqual(near, (1, 1, 2))
+        self.assertEqual(rest, (2, 2, 2))
+
+    def test_draggers_killed_counts_a_guardian_kill_inside_the_look_after_a_release(self):
+        releases = [(1000, 7), (1000, 8), (1000, 6), (20000, 5)]
+        deaths = [(9000, 7, 9), (14000, 8, 9), (5000, 6, 77), (4000, 3, 9)]
+        self.assertEqual(yogg_saron.draggers_killed(releases, deaths, {9}), 1)
+
     def test_stasis_release_needs_a_non_tank_first_victim_inside_the_stasis(self):
         tanks, owners = {5}, {70: 7, 50: 5}
 

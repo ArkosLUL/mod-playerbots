@@ -2608,7 +2608,11 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   fresh Guardian` counts deaths to one no tank had held yet. `stasis releases` (all of phase 3) takes a
   Guardian seen from its spawn whose first victim, a non-tank or pet, came inside 3.6 s, names the victim's
   cast within 1.5 s before (one aimed at it first), and counts the raiders it killed before a tank held it;
-  `swaps deferred` ties a tank death to a `yogg.swapdefer` naming it within 10 s. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
+  `swaps deferred` ties a tank death to a `yogg.swapdefer` naming it within 10 s. `spawns at returns` (up to
+  the first tank death) counts raiders killed within 12 s of spawning by Guardians whose stasis ended (spawn +
+  4 s) −1 to +6 s from a tank's return taunt (on a Guardian still on a dragger whose `yogg.beacondrag`
+  `release` is under 8 s old), against those by the other spawns, and draggers a Guardian killed within 12 s
+  of their release. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
   on a raider, outside a beacon drag (claim to release) and its 8 s return, within its taunt's 30 yd (or
   Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
   Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on
