@@ -3802,3 +3802,62 @@ first wave burns it from 8-21 s. So it reads as a pre-pull spot worth having: Q2
 
 **Shared code:** none (Mimiron's handover, spread, state, tick, definition and constants, reader and its
 test, findings doc, this log).
+
+## Round 40 (window 106's opening, the user's Q20 answer)
+
+**Data:** window 106 (`w106-mimiron.md`: 25n post-merge regression on `891b80df7`, before r39; 15 pulls,
+A 0/5, B 4/5, C 4/5) and its 15 traces; the manual trace `603_1_mimiron_1796138888.ndjson` as the
+player-led reference. Reader `--opening` (new), `--summary`. Scratch `mim40/`: the opening baseline and
+the pocket-to-P1 walk, now `--opening`.
+
+Deaths (window 106, 146): Hand Pulse 53 (7 of 15 pulls), mines 20 (10), Rapid Burst 12, one wipe's Junk
+Bots 11, Flames 10 (3; one in P1), one wipe's MK II melee 9, Heat Wave 8. No stop rules (Q20 brief).
+
+**Verdict:** none on r39: window 106 predates it, window 107 runs it.
+
+**The answer (Q20, 2026-12-05).** "Make a change to the strategy so bots wait for the start of the fight
+at the pocket and then when first fire appears start running to positions where FL is dealt with" (FL:
+phase 1).
+
+**The opening, unattended (window 106, `--opening`).** DC drops the raid at (2717.0, 2570.7), on the P1
+camp, and it stays there: the first wave (7.0-7.3 s) put 0 of 3 seeds within 24 yd of the north pocket
+in all 15 pulls, 72-82 yd off it, on the camp. Flames on the raid: a median 85k (32-194k) in the first 40
+s, 434k (276-555k) over P1, one P1 Flames death. The MK II woke at 13.0-13.4 s on a random roster member
+(ranged 6, melee 5, tank 3, heal 1) and reached the tank spot at a median 38.8 s (21-69.5 s). The manual
+pull, which stood in the pocket: 3 of 3 seeds in it, the bots left a median 3.0 s after the first seed,
+8k in 40 s, 250k over P1, the MK II on the spot at 20.8 s.
+
+**Fix (Firefighter, both sizes, one code path).**
+
+- Before the pull: a bot in the room (75 yd of the centre, floor Z ±3) takes its `hmpocket` block slot
+  on `ULDUAR_MIMIRON_POCKET_NORTH` (r39's layout) through a between-pulls node, `mimiron opening
+  pocket`, and `follow` stands down while it has one. A master in the map outside the room keeps the
+  bots following him, so a player walking the raid in or out still leads it.
+- From the button: the tick sets step 4 (pocket forced north, no pick, no seed wait) while the MK II is
+  fresh and unselectable and no `NPC_FLAMES_INITIAL` lives: the same block.
+- At the first live seed: step 5 (`Opening`), each bot to its P1 spot: ranged and healers their `p1stack`
+  camp slot, the main tank the tank spot (`p1tank`), other melee and tanks the tank spot too (`p1melee`).
+  When the MK II turns selectable the P1 shape takes over (tank drag, reach); its first target stays
+  random, and the DC tank still presses the button from where he stands.
+- Release on a normal-mode pull: with `UlduarMimironHardMode` off none of this runs. With it on and the
+  button unpressed (a declaration mismatch) no seed comes, so the raid holds the pocket until the MK II
+  wakes at ~7.7 s and walks to P1 from there. Seeds despawn once the boss leaves `IN_PROGRESS`, so a live
+  seed is always this pull's.
+- Reader `--opening` and its test; findings doc § Phase 1, the handovers' pre-pull line, trace keys.
+
+**Next window (25n and 10n):** before the pull 20 of 25 bots in the north pocket (8 of 10); steps pocket
++0 s, walk +~7.2 s; first wave mostly 3 of 3 seeds in the pocket (0 of 3 now); 10 s after the wake 20 of
+25 within 40 yd of the tank spot (23-25 now, all 25 at the wake); Flames in the first 40 s 85k → under
+20k, over P1 434k → under 300k. Costs: the MK II's pickup (median 38.8 s, must not get later), P1 length
+(69-94 s), deaths on the walk or to a first MK II swing on a healer, P1 Flames deaths.
+
+**Questions for the user.** None new; Q21 stays open.
+
+**Points to navprobe.** None new: the north block (45 of 45 on the mesh, r39), the camp slots and the
+tank spot are probed. The room test (75 yd, Z ±3) is a bound, not a point.
+
+**Not picked.** P4 Hand Pulse (53 in window 106; stuck watch). Window 106's mines (20) and A's 0/5: after
+window 107 reads r39.
+
+**Shared code:** none (Mimiron's handover, spread, common, state, triggers, actions, definition, reader
+and its test, findings doc, this log).

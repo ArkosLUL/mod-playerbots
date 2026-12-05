@@ -160,7 +160,7 @@ inline constexpr float ULDUAR_MIMIRON_CORE_PENDING_RANGE = 100.0f;
 
 inline constexpr uint32 ULDUAR_MIMIRON_CORE_ARM_MS = 6000;
 
-inline constexpr float ULDUAR_MIMIRON_PHASE4_HOLD_PCT = 10.0f;
+inline constexpr float ULDUAR_MIMIRON_PHASE4_HOLD_PCT = 2.0f;
 
 inline constexpr float ULDUAR_MIMIRON_PHASE4_FOCUS_BAND_PCT = 2.0f;
 

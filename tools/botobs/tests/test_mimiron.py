@@ -1982,7 +1982,10 @@ def pace_pull() -> list[dict]:
         {"t": 1000, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": "4"},
         {"t": 1000, "e": "cast", "s": PACE_ACU, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 0, "tr": 1},
         {"t": 62000, "e": "cast", "s": PACE_MKII, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 15000},
-        {"t": 63000, "e": "end", "out": "wipe"},
+        {"t": 66000, "e": "cast", "s": PACE_VX, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 15000},
+        {"t": 79000, "e": "cast", "s": PACE_ACU, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 15000},
+        {"t": 95000, "e": "cast", "s": PACE_MKII, "sp": mm.SPELL_SELF_REPAIR, "tgt": 0, "ct": 15000},
+        {"t": 96000, "e": "end", "out": "wipe"},
     ]
     records += [pace_snap(when) for when in range(0, 63000, 250)]
     return records
@@ -2003,7 +2006,18 @@ class PacePull(unittest.TestCase):
 
     def test_the_span_runs_from_the_repaired_parts_to_the_first_self_repair_after(self):
         self.assertEqual((self.rows["begin"], self.rows["end"]), (2000, 62000))
-        self.assertEqual(self.rows["repairs"], [(62000, "MK II")])
+
+    def test_self_repair_lists_each_part_within_30_s_of_the_first(self):
+        self.assertEqual(self.rows["repairs"], [(62000, "MK II"), (66000, "VX-001"), (79000, "ACU")])
+
+    def test_a_window_past_the_first_cast_or_short_a_part(self):
+        self.assertEqual(mm.repair_window(self.rows["repairs"]),
+                         "MK II 1:02.000, VX-001 +4.0 s, ACU +17.0 s; the last 2.0 s past the first's cast")
+        self.assertEqual(mm.repair_window([(62000, "MK II"), (66000, "VX-001")]),
+                         "MK II 1:02.000, VX-001 +4.0 s; the rest never followed")
+        self.assertEqual(mm.repair_window([(62000, "MK II"), (64000, "VX-001"), (66500, "ACU")]),
+                         "MK II 1:02.000, VX-001 +2.0 s, ACU +4.5 s; all three inside the first's cast")
+        self.assertEqual(mm.repair_window([]), "none before the end")
 
     def test_a_mark_every_30_s_and_the_last_snapshot(self):
         self.assertEqual([when for when, _, _, _ in self.rows["marks"]], [2000, 32000, 62000])

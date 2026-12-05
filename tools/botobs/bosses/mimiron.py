@@ -198,6 +198,8 @@ DRY_MANA_PCT = 10.0
 PACE_PARTS = ("MK II", "VX-001", "ACU")
 PACE_STEP_MS = 30000
 PACE_START_PCT = 25.0
+REPAIR_CAST_MS = 15000
+REPAIR_SPAN_MS = 30000
 
 FLOOR_Z = anchor("ULDUAR_MIMIRON_ROOM_CENTER")[2]
 FLOOR_TOLERANCE = radius("ULDUAR_MIMIRON_FLOOR_TOLERANCE")
@@ -2853,9 +2855,11 @@ def p4pace_rows(trace: Trace) -> dict:
         return {"span": span, "marks": []}
 
     begin = samples.stamps[start]
-    repairs = sorted((rec["t"], names[rec["s"]]) for rec in trace.of("cast")
-                     if rec.get("sp") == SPELL_SELF_REPAIR and rec.get("s") in names and begin < rec["t"] < high)
-    end = repairs[0][0] if repairs else high
+    casts = sorted((rec["t"], names[rec["s"]]) for rec in trace.of("cast")
+                   if rec.get("sp") == SPELL_SELF_REPAIR and rec.get("s") in names and rec["t"] > begin)
+    opened = next((when for when, _ in casts if when < high), None)
+    repairs = [(when, name) for when, name in casts if opened is not None and opened <= when < opened + REPAIR_SPAN_MS]
+    end = opened if opened is not None else high
     stop = max(bisect.bisect_right(samples.stamps, end) - 1, start)
 
     marks = []
@@ -2932,11 +2936,27 @@ def show_p4pace(trace: Trace) -> None:
             if total and spent:
                 parts.append(f"{role} {spent / total * 100:.0f}% ({rows['dealt'][role][key] / spent:.1f}k/s)")
         print(f"  aimed at {label}: {', '.join(parts) or 'nobody'}")
-    repairs = ", ".join(f"{name} {clock(when)}" for when, name in rows["repairs"])
-    print(f"  Self Repair: {repairs or 'none before the end'}")
+    print(f"  Self Repair: {repair_window(rows['repairs'])}")
     print(f"\n  the span runs from the first snapshot with all three parts above {PACE_START_PCT:.0f}% to the first"
           f" Self Repair; k/s is everything the role dealt while aimed there, splash included, per bot; melee reach"
-          f" is 3D, so a part hovering over the chassis takes no melee swings")
+          f" is 3D, so a part hovering over the chassis takes no melee swings; Self Repair lists each part's cast"
+          f" within {REPAIR_SPAN_MS // 1000} s of the first, and phase 4 ends only if all three start inside the"
+          f" first's {REPAIR_CAST_MS // 1000} s cast")
+
+
+def repair_window(repairs: list[tuple[int, str]]) -> str:
+    if not repairs:
+        return "none before the end"
+
+    opened, first = repairs[0]
+    listed = ", ".join([f"{first} {clock(opened)}"] +
+                       [f"{name} +{(when - opened) / 1000:.1f} s" for when, name in repairs[1:]])
+    late = repairs[-1][0] - opened - REPAIR_CAST_MS
+    if late > 0:
+        return f"{listed}; the last {late / 1000:.1f} s past the first's cast"
+    if len({name for _, name in repairs}) < len(PACE_PARTS):
+        return f"{listed}; the rest never followed"
+    return f"{listed}; all three inside the first's cast"
 
 
 def pulse_rows(trace: Trace) -> list[dict]:
