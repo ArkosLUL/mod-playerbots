@@ -26,8 +26,8 @@ chunk's dumps exist.
 | Lane | Baseline chunk (bosses) | Status |
 |---|---|---|
 | `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 and r2 (shared reads: `UldTargetReadScope`, per-pass `GetUldUnitByEntry`) merged `c7b7c37fd`, reviews clean |
-| `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 done, review clean (5 cuts + a review fix on `rt/perf-uld-a-r1`; C1-C3 rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`); r2 (shared reads) on `rt/perf-uld-a-r2`, branched from r1 |
-| `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 running, based before the `uld-shared` merge: Hodir's helpers (~34 reads a pass, 14.9%) want `UldTargetReadScope` in a later round |
+| `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 and r2 merged `c844f2771` (r1's guid-entry cuts rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`). r2's reviewer reverted the XT-002 entry-only searcher in `GetXT002`/`GetXT002ExposedHeart`: it read `SightDistance` live where `"nearest npcs"` keeps its build-time range; it needs a range getter on `NearestUnitsValue` (Base, no lane's scope), worth most of XT's 70.8 s of `"nearest npcs"` |
+| `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 done, review clean (`rt/perf-uld-b-r1`, tip `cbec2be83`): Hodir's own `HodirReadScope` shares `GetHodir`'s read; Kologarn, Iron Assembly and Auriaya got docs only. **Not merged**: r2, branched from r1, swaps `HodirReadScope` for `UldTargetReadScope` (merged after r1 branched) so Custom carries one mechanism, then merges (Kologarn's 13 reads a pass are all in trigger checks, which the per-pass read already shares) |
 | `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | r1 running |
 | `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | not started |
 
