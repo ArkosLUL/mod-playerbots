@@ -288,7 +288,7 @@ bool GuardianSpiritKept(PlayerbotAI* botAI)
 
     bool const yields = GuardianSpiritYieldsToOffTank(botAI);
     if (RaidObs::Active())
-        RaidObs::NoteDerived(bot, "sartharion.guardianspirit", yields ? "offtank" : "keep");
+        RaidObs::NoteDerived(bot, "sartharion.spiritkeep", yields ? "offtank" : "keep");
 
     return !yields;
 }

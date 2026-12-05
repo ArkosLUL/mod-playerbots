@@ -1047,7 +1047,8 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
-| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it); his class node `keep` (held) or `offtank` (let go) |
+| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it) |
+| `sartharion.spiritkeep` | his class node on a dying party member - `keep` (held) or `offtank` (let go); its own key, since on the call's it would flip with the call every tick of a breath |
 | `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |

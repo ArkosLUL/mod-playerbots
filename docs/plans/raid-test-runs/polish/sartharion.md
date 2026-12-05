@@ -142,9 +142,9 @@ warrior main tank to Sartharion's melee in a right wave.
 same per healer. At 25 the main tank drops his target while Gift is up (Sartharion immune) and keeps the aggro. The banner lists
 `sartharion.brake` absent where no damage dealer neared his threat, `.beacon` with no holy paladin (10n C), `.platformdealer` at 25,
 `.realmretreat` at 25 and where nobody inside fell under the leave line, `.guardianspirit` without a holy priest (A, B, 25) or a
-breath under both auras or a heal his class node weighed; its `unable` after a cast is the cooldown. An acolyte is in a snapshot
-only while a bot is shifted: Gift is `sartharion.gift`. After the main tank's death the stripped squad steps in and out of an
-empty realm until the evade ends. His Berserk at 30% shows in no hit. `--drakes` counts a dead Tenebron's stale last row as
+breath under both auras, `.spiritkeep` without that priest or a heal his class node weighed; `.guardianspirit`'s `unable` after a
+cast is the cooldown. An acolyte is in a snapshot only while a bot is shifted: Gift is `sartharion.gift`. After the main
+tank's death the stripped squad steps in and out of an empty realm until the evade ends. His Berserk at 30% shows in no hit. `--drakes` counts a dead Tenebron's stale last row as
 loose. A window's second pull of a pool starts with Heroism and long cooldowns spent. A breath at 0k through is Ardent
 Defender's or Guardian Spirit's save.
 
@@ -190,9 +190,10 @@ moved from the healing job to `SartharionWindows` for both.
 
 **Q20 built (C).** `GuardianSpiritKept` (`SartharionHealing.cpp:280`) lets the priest's class node go when
 `GuardianSpiritYieldsToOffTank` (line 142) holds: his `party member to heal` is the off-tank, both alive, and the main
-tank has a button running or ready with Ardent Defender unspent. Its note `sartharion.guardianspirit` says `keep` or
-`offtank` each time the node is weighed. Reader: `--mtbreath` leaves both out of the calls and prints `Guardian Spirit
-keep: held the class node N, first; let it go to the off-tank N, first; cast on the off-tank <times>`, tested.
+tank has a button running or ready with Ardent Defender unspent. Its note `sartharion.spiritkeep` says `keep` or
+`offtank` each time the node is weighed (review: its own key, since on `.guardianspirit` it would flip with the call
+every tick of a both-aura breath). Reader: `--mtbreath` prints `Guardian Spirit keep: held the class node N, first; let
+it go to the off-tank N, first; cast on the off-tank <times>`, tested.
 
 **Next window should show (10n):** A / C: `low held` on the paladin main tank before 2:40 when under 25% with Ardent
 Defender unspent, no Divine Protection before Torment's arrival while that save is unspent, and no main tank death at

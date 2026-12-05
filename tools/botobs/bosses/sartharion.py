@@ -127,9 +127,9 @@ What the generic views miss here, and what this reads instead:
   (`shadron` realm calls) until he dies. `sartharion.guardianspirit` is a holy priest's call while a Flame Breath is cast
   on the main tank under both auras: `due` casts; `up`, `button` (one running or ready on him), `ardent` (his Ardent
   Defender save unspent), `reach` and `unable` hold it; `interrupt` cuts his own cast that would still run when the
-  breath lands, so the next tick can cast it. The same key reads his class node on a dying party member while he keeps
-  the spirit: `keep` holds it, `offtank` lets it go to the off-tank while the main tank has a button running or ready
-  and his Ardent Defender save unspent.
+  breath lands, so the next tick can cast it. `sartharion.spiritkeep` is his class node on a dying party member while
+  he keeps the spirit: `keep` holds it, `offtank` lets it go to the off-tank while the main tank has a button running
+  or ready and his Ardent Defender save unspent.
 - **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
@@ -294,6 +294,7 @@ SQUAD_SHORT_KEY = "sartharion.squadshort"
 VESPERON_TRIP_KEY = "sartharion.vesperontrip"
 FINISH_SHADRON_KEY = "sartharion.finishshadron"
 GUARDIAN_SPIRIT_KEY = "sartharion.guardianspirit"
+SPIRIT_KEEP_KEY = "sartharion.spiritkeep"
 GIFT_KEY = "sartharion.gift"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
@@ -760,7 +761,7 @@ def breath_cover(trace: Trace) -> list[dict]:
 
 def spirit_keep(trace: Trace) -> dict:
     off = off_tank(trace)
-    spans = os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY)
+    spans = os_common.values_by_bot(trace, SPIRIT_KEEP_KEY)
     starts = {kind: sorted(start for held in spans.values() for value, start, _ in held if value == kind)
               for kind in SPIRIT_KEEP_CALLS}
     casts = sorted(rec["t"] for rec in trace.of("cast") if rec.get("sp") == SPELL_GUARDIAN_SPIRIT
@@ -1888,7 +1889,7 @@ def show_mtbreath(trace: Trace) -> None:
                         for start, spell, count in button_breaths(trace))
     print("  breaths each button covered: " + (covered or "no button"))
     calls = collections.Counter(value for spans in os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY).values()
-                                for value, _, _ in spans if value not in SPIRIT_KEEP_CALLS)
+                                for value, _, _ in spans)
     if calls:
         print("  Guardian Spirit calls: " + ", ".join(f"{value} {count}" for value, count in calls.most_common()))
     keep = spirit_keep(trace)

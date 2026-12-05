@@ -709,10 +709,10 @@ class LoneOffTank(unittest.TestCase):
     def test_the_spirit_keep_reads_its_hold_and_its_yield_to_the_off_tank(self):
         records = self.records()
         records[-1:-1] = [
-            note(10000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "keep"),
-            note(55000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "offtank"),
+            note(10000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "keep"),
+            note(55000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "offtank"),
             {"t": 55100, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": OFFTANK},
-            note(56000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "keep"),
+            note(56000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "keep"),
         ]
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, "615_9_sartharion_1792000017.ndjson", records)
