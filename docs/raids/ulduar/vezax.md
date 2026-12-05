@@ -696,3 +696,18 @@ does nothing; a soulstoned main tank comes back with no threat.
 
 **A human main tank steps out alone.** A crash aimed at a human melee past the limit still lands on
 whoever stands with him; bots dodge it, the main tank does not.
+
+## What it costs
+
+- **Camp slots**: `EnsureVezaxSlotAssignments`, run from the tick for each
+  ranged bot in the formation, takes each member's role facts
+  (`VezaxTakesSlot`, `IsHeal`) once per call; its passes only touch
+  `slotAssignments`, so the facts can't change in between. Each
+  `VezaxTakesSlot` still walks the group for the main tank. Hoisting that
+  walk needs proof that every member on the map answers `GetGroup()` with
+  the bot's group: a battleground raider stays listed in his original group.
+- **Saronite Animus**: `vezax saronite animus` pays the shared target list
+  read on every hard-mode pass, the only Ulduar lookup in a Vezax pass. The
+  core does not track the Animus (`summonData` only routes `JustSummoned`),
+  so no instance lookup can stand in. Reading only once `animusSummoned` is
+  set would ignore an Animus the summon hook missed.
