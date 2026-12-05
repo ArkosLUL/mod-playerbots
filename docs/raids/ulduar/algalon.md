@@ -1160,8 +1160,9 @@ Misdirection stays ready and the hunter asks again each pass its trigger
 fires. Tricks is zeroed earlier, by `algalon class tricks`.
 `UlduarBurstWindowMultiplier` allows every action here: a non-burst one pays a
 cache hit, and a burst one in combat refreshes the window once per bot per
-ms, the same read and walk plus one grid sweep for the three Mimiron mechs.
-Its Razorscale and Thorim lookups stay unread.
+ms: the same read walked whole, one grid sweep for the three Mimiron mechs
+and a Razorscale name walk of the threat list. `"find target" razorscale` and
+`GetThorim` stay unread.
 
 ## Not supported
 
