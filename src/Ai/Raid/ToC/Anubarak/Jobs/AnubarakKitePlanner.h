@@ -84,7 +84,6 @@ struct KiteWorld
     bool own = false;
     bool ownAfterHand = true;
     bool heroic = true;
-    bool burrowers = false;
     bool teleport = false;
     Point circle;
 };
@@ -101,6 +100,7 @@ struct Rules
     float horizonS = 25.0f;
     float maxHorizonS = 30.0f;
     float patchReach = 11.5f;
+    float tankMargin = 1.5f;
     float fallingReach = 10.5f;
     float impaleReach = 7.5f;
     float slowReach = 7.5f;
@@ -138,7 +138,6 @@ struct Rules
     float costHand = 2.0f;
     float costLastHand = 3.0f;
     float costNormalPatch = 0.5f;
-    float costNormalTankPatch = 10.0f;
     float hazardBandS = 1.0f;
     float uncoveredBandS = 1.0f;
     float endBandS = 1.0f;
@@ -180,6 +179,7 @@ struct Outcome
     bool lastHand = false;
     float endS = 0.0f;
     float tankS = -1.0f;
+    float tankNearS = -1.0f;
     float kiteS = -1.0f;
     float raidS = -1.0f;
     bool caught = false;
@@ -336,6 +336,7 @@ inline float Band(float value, float band) { return std::floor(value / band); }
 struct Watch
 {
     std::vector<float> reach;
+    std::vector<float> tankNeed;
     std::vector<uint8_t> startInside;
     int graceTicks = 0;
     float gatherNeed = 0.0f;
@@ -348,8 +349,10 @@ inline Watch MakeWatch(KiteWorld const& w, Rules const& r)
     for (Patch const& patch : w.patches)
     {
         float const reach = patch.falling ? r.fallingReach : r.patchReach;
+        float const from = Dist(w.spike.pos, patch.pos);
         watch.reach.push_back(reach);
-        watch.startInside.push_back(Dist(w.spike.pos, patch.pos) <= reach ? 1 : 0);
+        watch.tankNeed.push_back(patch.tank ? std::min(reach + r.tankMargin, from - r.startSlack) : 0.0f);
+        watch.startInside.push_back(from <= reach ? 1 : 0);
     }
 
     int const step = std::clamp(w.spike.step, 0, AnubarakPursuit::LAST_STEP);
@@ -369,6 +372,7 @@ struct Run
     int failTick = -1;
     int failPatch = -1;
     bool failPlanned = false;
+    int tankNearTick = -1;
     int raidTick = -1;
     std::vector<int> leftTick;
     std::vector<float> margin;
@@ -392,6 +396,9 @@ inline bool ChaseOne(Run& run, std::vector<Point> const& track, int i, int plann
 
         if (watch.startInside[k] && !inside && run.leftTick[k] < 0)
             run.leftTick[k] = tick;
+
+        if (run.tankNearTick < 0 && d < watch.tankNeed[k])
+            run.tankNearTick = tick;
 
         bool const counts = !watch.startInside[k] || run.leftTick[k] >= 0 || tick >= watch.graceTicks;
         if (inside && counts && run.failTick < 0)
@@ -502,12 +509,12 @@ inline float Uncovered(float restS, bool fast, int patches, int hands, Rules con
     return std::max(0.0f, restS - cover);
 }
 
-inline float PatchCost(Patch const& patch, KiteWorld const& w, Rules const& r)
+inline float PatchCost(KiteWorld const& w, Rules const& r)
 {
     if (w.heroic)
-        return w.reservePatch && !patch.tank ? r.costReservedPatch : r.costPatch;
+        return w.reservePatch ? r.costReservedPatch : r.costPatch;
 
-    return patch.tank && w.burrowers ? r.costNormalTankPatch : r.costNormalPatch;
+    return r.costNormalPatch;
 }
 
 inline HandOffer const* HandFor(KiteWorld const& w, Rules const& r, std::vector<Point> const& track, int land)
@@ -529,6 +536,7 @@ struct RunEnd
     int endTick = 0;
     Point endPoint;
     float margin = 0.0f;
+    int tankNearTick = -1;
     int raidTick = -1;
     int failTick = -1;
     int failPatch = -1;
@@ -633,6 +641,9 @@ inline void Finish(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules co
     if (end.raidTick >= 0 && end.raidTick <= end.endTick)
         out.raidS = static_cast<float>(end.raidTick) * TICK_S;
 
+    if (end.tankNearTick >= 0 && end.tankNearTick <= end.endTick)
+        out.tankNearS = static_cast<float>(end.tankNearTick) * TICK_S;
+
     bool const spent = end.failTick >= 0;
     bool const failed = spent && !end.caught;
     bool const planned = failed && end.planned;
@@ -666,7 +677,7 @@ inline void Finish(Outcome& out, RunEnd const& end, KiteWorld const& w, Rules co
 
     out.uncoveredS = Uncovered(restS, fast, patchesLeft, w.spareHands - (end.handSpare ? 1 : 0), r);
     if (planned)
-        out.cost += PatchCost(w.patches[static_cast<size_t>(end.failPatch)], w, r);
+        out.cost += PatchCost(w, r);
 
     if (end.handUsed)
         out.cost += end.handSpare ? r.costHand : r.costLastHand;
@@ -751,6 +762,7 @@ inline Outcome Score(std::vector<Point> const& track, int turnTick, int boostTic
 
     end.endPoint = track[static_cast<size_t>(end.endTick)];
     end.margin = run.margin[static_cast<size_t>(end.endTick)];
+    end.tankNearTick = run.tankNearTick;
     end.raidTick = run.raidTick;
     end.boostTick = boostTick;
     end.teleportTick = teleportTick;
@@ -780,7 +792,7 @@ inline float TurnDegrees(Point a, Point b)
 }
 }
 
-inline int Compare(Outcome const& a, Outcome const& b, Rules const& r, int rows = 8)
+inline int Compare(Outcome const& a, Outcome const& b, Rules const& r, int rows = 9)
 {
     auto const hazard = [&r](float x, float y)
     {
@@ -804,6 +816,9 @@ inline int Compare(Outcome const& a, Outcome const& b, Rules const& r, int rows 
     if (int const c = hazard(a.raidS, b.raidS))
         return c;
 
+    if (int const c = hazard(a.tankNearS, b.tankNearS))
+        return c;
+
     if (a.caught != b.caught)
         return a.caught ? 1 : -1;
 
@@ -811,7 +826,7 @@ inline int Compare(Outcome const& a, Outcome const& b, Rules const& r, int rows 
     if (uncovered(a.uncoveredS) != uncovered(b.uncoveredS))
         return uncovered(a.uncoveredS) < uncovered(b.uncoveredS) ? -1 : 1;
 
-    if (rows <= 4)
+    if (rows <= 5)
         return 0;
 
     float const endA = Detail::Band(a.endS, r.endBandS);
@@ -823,7 +838,7 @@ inline int Compare(Outcome const& a, Outcome const& b, Rules const& r, int rows 
     if (std::fabs(a.cost - b.cost) > 0.01f)
         return a.cost < b.cost ? -1 : 1;
 
-    if (rows <= 5)
+    if (rows <= 6)
         return 0;
 
     if (endA != endB)
@@ -1079,6 +1094,8 @@ inline std::vector<Base> TeleportBases(Base const& base, KiteWorld const& w, Rul
         run.spikes.assign(base.run.spikes.begin(), base.run.spikes.begin() + jump + 1);
         run.margin.assign(base.run.margin.begin(), base.run.margin.begin() + jump + 1);
         run.raidTick = base.run.raidTick >= 0 && base.run.raidTick <= jump ? base.run.raidTick : -1;
+        run.tankNearTick =
+            base.run.tankNearTick >= 0 && base.run.tankNearTick <= jump ? base.run.tankNearTick : -1;
         run.leftTick = base.run.leftTick;
         for (int& left : run.leftTick)
             if (left > jump)
@@ -1162,6 +1179,7 @@ inline bool RunEnding(Base const& base, int turn, int p, PatchMove move, bool ha
     run.spikes.push_back(base.run.spikes[static_cast<size_t>(turn)]);
     run.margin.push_back(base.run.margin[static_cast<size_t>(turn)]);
     run.raidTick = base.run.raidTick >= 0 && base.run.raidTick <= turn ? base.run.raidTick : -1;
+    run.tankNearTick = base.run.tankNearTick >= 0 && base.run.tankNearTick <= turn ? base.run.tankNearTick : -1;
     run.leftTick = base.run.leftTick;
     for (int& left : run.leftTick)
         if (left > turn)
@@ -1208,6 +1226,7 @@ inline bool RunEnding(Base const& base, int turn, int p, PatchMove move, bool ha
     }
 
     end.endPoint = c.track[static_cast<size_t>(end.endTick)];
+    end.tankNearTick = run.tankNearTick;
     end.raidTick = run.raidTick;
     end.boostTick = c.boostTick;
     end.teleportTick = c.teleportTick;
@@ -1451,7 +1470,7 @@ inline Plan PlanKite(KiteWorld const& w, Candidate const* held, float heldAgeS, 
     Candidate keep = HeldCandidate(*held, heldElapsedS, w, r);
     Outcome const keepOut = Judge(keep, w, r);
     ++plan.judged;
-    int const head = Compare(plan.outcome, keepOut, r, 5);
+    int const head = Compare(plan.outcome, keepOut, r, 6);
     bool const beaten = head < 0 || (head == 0 && plan.outcome.endS > keepOut.endS + r.keepEndS);
     float const turn = Detail::TurnDegrees(Detail::Heading(keep.track), Detail::Heading(plan.candidate.track));
     bool const waits = turn > r.turnWaitDegrees && heldAgeS < r.turnWaitS;

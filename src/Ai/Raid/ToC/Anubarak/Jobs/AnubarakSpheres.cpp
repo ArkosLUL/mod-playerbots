@@ -889,7 +889,7 @@ void ComputeDuties(Player* bot, AnubarakState& state)
     Player* target = GetSpikeTarget(bot);
     Creature* spike = ResolveCreature(bot, state.spikeGuid);
     if (!heroic && target && spike && spike->IsAlive() && !FallingNear(spheres, target->GetPosition()) &&
-        !KitePatchAvailable(target, state, false))
+        !KitePatchAvailable(target, state))
     {
         std::vector<Creature*> open;
         for (Creature* sphere : flying)

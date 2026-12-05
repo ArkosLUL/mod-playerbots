@@ -888,6 +888,38 @@ void FailedSpikeStandsStill()
     CHECK(still.ending == Ending::Patch && Clean(still));
 }
 
+void TankPatchNearPass()
+{
+    Rules const r;
+    auto const judged = [&r](float patchY)
+    {
+        KiteWorld w = Heroic({700.0f, 135.0f}, {690.0f, 135.0f}, {700.0f, 100.0f}, {MakePatch(720.0f, patchY, true, 1)});
+        w.gather = false;
+        w.hands.clear();
+        w.spareHands = 0;
+        return AnubarakKitePlanner::Judge(AnubarakKitePlanner::ArcCandidate(w, r, 0.0f, 0.0f), w, r);
+    };
+
+    Outcome const near = judged(147.5f);
+    CHECK(near.tankS < 0.0f && near.tankNearS > 0.0f);
+
+    Outcome const spent = judged(146.0f);
+    CHECK(spent.tankS > 0.0f);
+
+    Outcome const clear = judged(150.0f);
+    CHECK(clear.tankS < 0.0f && clear.tankNearS < 0.0f);
+
+    Outcome raid;
+    raid.raidS = 1.0f;
+    Outcome nearOnly;
+    nearOnly.tankNearS = 5.0f;
+    Outcome caught;
+    caught.caught = true;
+    CHECK(AnubarakKitePlanner::Compare(nearOnly, raid, r) < 0);
+    CHECK(AnubarakKitePlanner::Compare(caught, nearOnly, r) < 0);
+    CHECK(AnubarakKitePlanner::Compare(nearOnly, spent, r) < 0);
+}
+
 std::vector<Point> StraightTrack(std::vector<float> const& speeds)
 {
     std::vector<Point> track = {{0.0f, 0.0f}};
@@ -966,6 +998,7 @@ int main()
     SpareHandCarriesTheKiteOn();
     TeleportCarriesTheKiteOn();
     FailedSpikeStandsStill();
+    TankPatchNearPass();
     MovePointByYards();
     CandidatesStayBounded();
     std::printf("anubarak_planner_test: ok\n");

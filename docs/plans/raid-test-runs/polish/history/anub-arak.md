@@ -2957,3 +2957,73 @@ hits or less a lead (3.0), on the hold by +13 s (16.7); tanks dead before the ho
 median +90 s or later (68 / 85 / 82), 5 or fewer of them on a lead (17); seconds loose on non-tanks in phase 3 no more than 4.9 a
 pull, non-tanks they kill 0.19; r39's numbers no worse; kills of 10 A 8, B 9, C 9. **Back the leash out** (keep the meet) if loose time
 doubles or the first burrower is taken 2 s later than +4.3 s.
+
+## Round 41 (build f33624de4, window 108, question only)
+
+**Data.** Window 108's report (59 valid of 60, r40, 2 a pool), window 107's (60, r39 after the upstream merge) as the baseline;
+`--p3leads`, `--p3sends`, `--p3budget`, `--loose`, `--p3open`, `--p3waves`, `--spheres`, `--spike` on all 119, `--submerges` on
+window 108's. Deaths: burrower melee 329 (5.6 a pull, 9.3 in window 107), Penetrating Cold 66, his melee 41, Impale 16, Mandibles
+12, Shadow Strike 9, swarm 8, Freezing Slash 3.
+
+**Stop rules.** Not polished, by kills (the user's done rule): A 14 of 19, B 18 of 20, C 17 of 20. Not stuck: this failure is new.
+
+**r40's verdict (window 107 on r39 → 108 on r40): works, kept.** No back-out: loose time fell, the first pick came sooner.
+
+| | 107 | 108 | hoped |
+|---|---|---|---|
+| sent lead: yards off its stand, median | 17 | 10 | 8 |
+| walked with one in contact / its back to one, s | 3.3 / 1.7 | 0.9 / 0.2 | - / 1 |
+| hits a lead | 2.0 | 0.4 | 2 |
+| on the hold, median | +16.1 s | +15.5 s | +13 |
+| tanks dead before the hold A / B / C | 5 / 7 / 9 | 2 / 2 / 1 | 5 all |
+| sends with a tank death after 22% | 14 / 13 / 17 of 20 | 10 of 19 / 4 / 6 of 20 | |
+| first tank death after 22%, median, survivors counted | 75 / 64 / 60 s | 92 s / none / none | 90 |
+| phase 3 seconds loose on non-tanks; non-tanks killed, a pull | 4.3; 0.10 | 3.4; 0.05 | 4.9; 0.19 |
+| first pick after first contact, median | 5.7 s | 4.0 s | 6.3 |
+| kills of 10 | 6.5 / 7.5 / 6.5 | 7.4 / 9.0 / 8.5 | 8 / 9 / 9 |
+
+**Not clean, by the first tank death** (17 pulls): on the hold under a pair after 22% 8 (145 deaths, 3 wipes: toc10, toc25 after
+a third submerge, toc26; 5 kills over 5 with him at 1.9-5.5%: toc4, toc6, toc13, toc18, toc20); a tank patch gone for good 3
+(98, 3 wipes); the opener 2 (66, 2: toc19, toc22 +6 s); within 15 s of 22% 2 (63, 2: toc9, toc14); the main tank 2 kills (25).
+
+**Failure picked: a side loses its tank patch in phase 2.** 7 of 59 pulls, 5 wiped (5 of the 10 wipes, 164 deaths; window 107 3 of
+3), `--spheres` `gone` rows:
+
+- *For good* in toc15, toc28, toc30 (no sphere flying since P2b): the side bare into phase 3 (`no tank patch` 127-153 s), its
+  burrowers never a focus, since `IsFocusableBurrower` (`AnubarakBurrowers.cpp:484`) wants Permafrost above 10% (toc30 wave 6
+  side 1 focus empty 93%, `unfrosted` 91). P1c's waves lived (toc30 #392 95%, #393 96%; toc15 #314 96%, #381 62%; toc28 #401,
+  #402), its tank held 3-5 and died 26-61 s into phase 3, then the raid. Each had a P2b kite patch unspent on the floor: toc30
+  #203 42 yd off the side's spot, toc28 #204 59, toc15 #205 64 (23-47 from the room centre); `ServesSide`
+  (`AnubarakCommon.cpp:49`) latches one only within 30 yd (`ANUBARAK_TANK_PATCH_LATCH`).
+- *Back* from a flying sphere: toc22 (a grip 15 yd off, 9 s after the emerge; 7 burrowers at phase 3, a side tank dead +6 s),
+  toc9 (a far grip 41 yd off; side 0 dead 7 s after 22%), toc11, toc20 (kills).
+- *How it goes* (`--spike`, 667 marks in both windows): all 12 losses began with the spike within 12.5 yd of the patch. toc22's
+  came before any mark: he went under 10.0 yd off side 1's, the spike rose 10.3 yd off it at 3:44.5 and stood on it at 3:49.0,
+  first mark 3:53.2. At the mark under 11 yd, 6 of 6, spent at its first test (11.5 yd): re-marks from where the last kite ended
+  (toc30 after Tcrgaj died 10 yd off it, toc28 after Tcreac died, toc9 after a Vanish), the submerge's first mark on a side DK by
+  the patches (toc15 Tockaz 3:47.5 in its own, window 107 toc30 Tcrgaz spent the other side's). 11-14 yd, 5 of 85: ring runs
+  10-20 s in passing the east patches (Known gap). Farther, 0 of 572.
+
+**Classification: plan change.** In 7 of 12 the patch was gone when the mark went out; what a bare side does next sets a new
+position or kill order.
+
+**Q26: a side whose tank patch is gone with no sphere left to replace it.** Heroic's six spheres are all down by phase 3 in 42 of
+59 pulls, so a patch the spike spends in the second submerge stays gone; nobody may shoot that side's burrowers off Permafrost
+(they burrow and come back full), so its tank holds every wave until it dies: 3 of 3 wiped. 35 of 59 pulls had an unspent kite
+patch on the floor at phase 3.
+
+- (a) The bare side latches the nearest unspent patch at any distance, as a far grip already may: its tank, melee and the far-grip
+  healer split follow it, him held between the two patches, sends from 22% as usual. Window 108's were 42-64 yd off the spot (24
+  yd off the other side's patch), 55-69 yd from that patch. Keeping the spot where the lost patch lay would have caught toc30's
+  only (19.6 yd off it; toc28's 31.7, toc15's 61.8).
+- (b) Its burrowers are sent under (r39's rule) whenever its tank would hold more than two: they never die and the side gains two a
+  wave, more than 35 s under can keep off one tank.
+- (c) As now.
+
+**Recommended: (a).** It reuses the far-grip layout; the cost is that side's longer walks.
+
+**Change.** None to code or reader. Boss doc Known gaps: a bare side with no sphere left, the spike's yards at the mark. No shared
+code.
+
+**Next window should show.** No change: r40's numbers again on a second build (kills of 10 A 7+, B 9, C 8+; tanks dead before the
+hold 5 or less). With Q26 (a) built: no side bare in phase 3 while a patch lies on the floor.

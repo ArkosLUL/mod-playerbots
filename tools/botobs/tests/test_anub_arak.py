@@ -4898,7 +4898,7 @@ def into(world: ab.KiteWorld, patch: int, rules: dict) -> ab.PlanCandidate:
 
 def outcome(**fields) -> ab.PlanOutcome:
     out = ab.PlanOutcome()
-    base = {"ending": "none", "end_tick": 150, "tank": -1, "kite": -1, "raid": -1, "caught": False}
+    base = {"ending": "none", "end_tick": 150, "tank": -1, "tank_near": -1, "kite": -1, "raid": -1, "caught": False}
     for name, value in {**base, **fields}.items():
         setattr(out, name, value)
     return out
@@ -4942,6 +4942,9 @@ class PlannerPort(unittest.TestCase):
             self.assertEqual((played["end"], played["planned"]), ("patch", True))
             self.assertTrue(played["raid"] is None or not raid_free)
             self.assertGreaterEqual(played["s"], 12.0)
+            self.assertGreater(played["tank_yd"], self.rules["patchReach"])
+            closest = min(math.hypot(spike[0] - x, spike[1] - y) for x, y, tank, _, _ in patches if tank)
+            self.assertLessEqual(played["tank_yd"], closest)
 
     def test_a_spike_restarted_by_a_tank_patch_is_a_tank_hazard_unless_led_out(self):
         patches = [kite_patch(760.0, 135.0, True)]
@@ -4966,6 +4969,21 @@ class PlannerPort(unittest.TestCase):
                 spike = ab.chase_tick(spike, kiter[0], kiter[1], index * ab.CATCH_TICK_S)
                 kiter = candidate.track[index + 1]
             world = world.moved(kiter, spike, 0.3)
+
+    def test_a_tank_patch_passed_inside_the_margin_is_a_near_pass_ranked_under_a_raid_pass(self):
+        def judged(patch_y: float) -> ab.PlanOutcome:
+            world = fresh_world((700.0, 135.0), (690.0, 135.0), None, [kite_patch(720.0, patch_y, True)])
+            return ab.judge(straight(world, (1.0, 0.0), self.rules), world, self.rules)
+
+        near = judged(147.5)
+        self.assertEqual(near.tank, -1)
+        self.assertGreater(near.tank_near, 0)
+        self.assertGreater(judged(146.0).tank, 0)
+        clear = judged(150.0)
+        self.assertEqual((clear.tank, clear.tank_near), (-1, -1))
+        self.assertLess(ab.planner_compare(outcome(tank_near=50), outcome(raid=10), self.rules), 0)
+        self.assertLess(ab.planner_compare(outcome(caught=True), outcome(tank_near=50), self.rules), 0)
+        self.assertEqual(ab.kitepred_text(outcome(tank_near=50, caught=True)), "near:5.0")
 
     def test_kitepred_names_the_worst_hazard_first_else_a_catch_else_the_ending(self):
         self.assertEqual(ab.kitepred_text(outcome(kite=42, raid=12, caught=True)), "kite:4.2")
@@ -5215,7 +5233,7 @@ class KitesimPull(unittest.TestCase):
                          [(PRUNNER, "patch", 15.0, False, None, True), (PSECOND, "catch", 6.0, True, 2.0, False)])
         for row in self.rows:
             self.assertIn(row["played"]["end"], ("patch", "tank", "catch", "emerge"))
-            self.assertRegex(row["played"]["pred"], r"^(tank|kite|raid|catch|none|patch):\d+\.\d$")
+            self.assertRegex(row["played"]["pred"], r"^(tank|kite|raid|near|catch|none|patch):\d+\.\d$")
 
     def test_the_section_prints_each_kite_and_the_fresh_summary(self):
         text = self.text(ab.show_kitesim)
@@ -5227,7 +5245,8 @@ class KitesimPull(unittest.TestCase):
         self.assertIn("  fresh-spike kites, the spike at its base step and over 2 s to the replay's first event:"
                       " 1 of 2\n", text)
         self.assertRegex(text, r"    patch ends under 10 s: real 0, replay [01]\n    tank patch passes: real 0,"
-                               r" replay [01]\n    raid passes: real 0, replay [01]\n")
+                               r" replay [01]\n    tank patch passes inside 13\.0 yd: real 0, replay [01]\n"
+                               r"    raid passes: real 0, replay [01]\n")
 
     def test_only_25h_replays(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -5249,6 +5268,8 @@ class KitesimPull(unittest.TestCase):
         self.assertIsNone(ab.kitepath_patch("ring:90:ccw:40"))
         self.assertEqual(ab.parse_kitepred("patch+hand:12.4"), ("patch+hand", 12.4))
         self.assertIsNone(ab.parse_kitepred("none"))
+        self.assertEqual(ab.predicted_hazard([(1000, "patch:14.0"), (1250, "near:2.0"), (1500, "catch:3.0")]),
+                         ("near", 3250))
 
     def test_each_kite_reads_its_picks_held_and_a_reversal_within_a_second(self):
         runner, human, second = self.windows
