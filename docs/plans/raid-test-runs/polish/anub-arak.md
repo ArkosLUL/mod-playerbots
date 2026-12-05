@@ -53,7 +53,7 @@ later, 2.7 waves. Phase 3 starts 5:47 / 5:44 / 5:41 (A / B / C), the third subme
 
 **What kills raids: the first tank death in phase 3 (window 108, r40, 59 pulls, 10 wipes, 7 kills over 5 deaths).**
 
-- A side's tank patch lost in phase 2 (r41, Q26): 7 pulls, 5 wipes, 164 deaths; for good in 3 (toc15, toc28, toc30: no sphere
+- A side's tank patch lost in phase 2 (r41, Q26): 7 pulls, 5 wipes, 173 deaths; for good in 3 (toc15, toc28, toc30: no sphere
   left), its side bare, its burrowers never a focus, its tank dead 26-61 s into phase 3. Window 107: 3 pulls, 3 wipes.
 - On the hold under a pair after 22%: 8 pulls, 145 deaths, 3 wipes; 7 of the 8 side 1, 6 with him under 6% (4 past the sends'
   4.5% stop) and the healers dry (mana 64 / 38 / 20% at +0 / +60 / +120 s).
@@ -64,16 +64,17 @@ later, 2.7 waves. Phase 3 starts 5:47 / 5:44 / 5:41 (A / B / C), the third subme
 - The swarm: tanks 21-23, Cold carriers 7, the rest 23-24. Expose Weakness falls off only with none on it for 10 s.
 - The ranged lose 2 s a burrower death they shot; B: no cat druid, side 1 a warrior, 2 to 3 long defensives a death less.
 
-**Compositions on f33624de4 (window 108, r40, 2 pulls a pool).** Clean / kills / pulls A 11/14/19, B 16/18/20, C 15/17/20: **B meets
-the done rule (80%), C one short (75%), A not (58%).** Before: window 107 (r39 after the upstream merge) A 12/13/20, B 11/15/20, C
-8/13/20; 104 10/15/21, 15/16/20, 10/19/22. Third submerges 2 of 59. toc5, toc10, toc14, toc18 were
+**Compositions on f33624de4 (window 108, r40, 2 pulls a pool).** Clean / kills / pulls A 11/14/19, B 16/18/20, C 15/17/20: **B (90%)
+and C (85%) meet the done rule (kills), A not (74%).** Before: window 107 (r39 after the upstream merge) A 12/13/20, B 11/15/20,
+C 8/13/20; 104 10/15/21, 15/16/20, 10/19/22. Third submerges 2 of 59. toc5, toc10, toc14, toc18 were
 re-geared after window 95: leave them out of any comparison with windows up to 95.
 
 **Open failures, ranked.**
 
-1. A tank patch lost in phase 2 (r41): all 11 losses in windows 107-108 began with the spike within 12.5 yd of it at the mark (6 of 6
-   under 11 yd: re-marks after a death or immunity, a side tank marked in its patch; 5 of 85 at 11-14 yd, ring runs past the east
-   patches; 0 of 572 farther). The bare side's recovery is Q26; the kite planner's misses are untried.
+1. A tank patch lost in phase 2 (r41): all 12 losses in windows 107-108 began with the spike within 12.5 yd of it (toc22's before
+   any mark, he went under 10 yd off it; at the mark 6 of 6 under 11 yd: re-marks after a death or immunity, a side tank marked in
+   its patch; 5 of 85 at 11-14 yd, ring runs past the east patches; 0 of 572 farther). The bare side's recovery is Q26; the kite
+   planner's misses are untried.
 2. On the hold under a pair (DK 0.9% a second, paladin 0.35). Untried: the tank keeping its patch between itself and its burrowers
    (a crossing takes them 11 s); sends from 30% instead of 22%; the top-off line by what a tank holds (90% with two, 70% with one or
    none). The healers' mana: r32, r35.
@@ -164,7 +165,7 @@ patch at any distance.
 window 108's. Deaths: burrower melee 329 (5.6 a pull, 9.3 in window 107), Penetrating Cold 66, his melee 41, Impale 16, Mandibles
 12, Shadow Strike 9, swarm 8, Freezing Slash 3.
 
-**Stop rules.** Not polished: A 11 of 19 clean, B 16 of 20 (meets 80%), C 15 of 20. Not stuck: this failure is new.
+**Stop rules.** Not polished, by kills (the user's done rule): A 14 of 19, B 18 of 20, C 17 of 20. Not stuck: this failure is new.
 
 **r40's verdict (window 107 on r39 → 108 on r40): works, kept.** No back-out: loose time fell, the first pick came sooner.
 
@@ -196,22 +197,25 @@ a third submerge, toc26; 5 kills over 5 with him at 1.9-5.5%: toc4, toc6, toc13,
   (`AnubarakCommon.cpp:49`) latches one only within 30 yd (`ANUBARAK_TANK_PATCH_LATCH`).
 - *Back* from a flying sphere: toc22 (a grip 15 yd off, 9 s after the emerge; 7 burrowers at phase 3, a side tank dead +6 s),
   toc9 (a far grip 41 yd off; side 0 dead 7 s after 22%), toc11, toc20 (kills).
-- *How it goes* (`--spike`, 667 marks in both windows): all 11 losses began with the spike within 12.5 yd of the patch at the mark.
-  Under 11 yd, 6 of 6, spent at its first test (11.5 yd): re-marks from where the last kite ended (toc30 after Tcrgaj died 10 yd
-  off it, toc28 after Tcreac died, toc9 after a Vanish), the submerge's first mark on a side DK by the patches (toc15
-  Tockaz 3:47.5 in its own, window 107 toc30 Tcrgaz spent the other side's). 11-14 yd, 5 of 85: ring runs 10-20 s in passing the east patches (Known gap). Farther, 0 of
-  572.
+- *How it goes* (`--spike`, 667 marks in both windows): all 12 losses began with the spike within 12.5 yd of the patch. toc22's
+  came before any mark: he went under 10.0 yd off side 1's, the spike rose 10.3 yd off it at 3:44.5 and stood on it at 3:49.0,
+  first mark 3:53.2. At the mark under 11 yd, 6 of 6, spent at its first test (11.5 yd): re-marks from where the last kite ended
+  (toc30 after Tcrgaj died 10 yd off it, toc28 after Tcreac died, toc9 after a Vanish), the submerge's first mark on a side DK by
+  the patches (toc15 Tockaz 3:47.5 in its own, window 107 toc30 Tcrgaz spent the other side's). 11-14 yd, 5 of 85: ring runs
+  10-20 s in passing the east patches (Known gap). Farther, 0 of 572.
 
-**Classification: plan change.** In 6 of 11 the patch was gone when the mark went out; what a bare side does next sets a new
+**Classification: plan change.** In 7 of 12 the patch was gone when the mark went out; what a bare side does next sets a new
 position or kill order.
 
-**Q26: a side whose tank patch is gone with no sphere left to replace it.** Heroic's six spheres are all down by phase 3 in 40 of
+**Q26: a side whose tank patch is gone with no sphere left to replace it.** Heroic's six spheres are all down by phase 3 in 42 of
 59 pulls, so a patch the spike spends in the second submerge stays gone; nobody may shoot that side's burrowers off Permafrost
 (they burrow and come back full), so its tank holds every wave until it dies: 3 of 3 wiped. 35 of 59 pulls had an unspent kite
 patch on the floor at phase 3.
 
 - (a) The bare side latches the nearest unspent patch at any distance, as a far grip already may: its tank, melee and the far-grip
-  healer split follow it, him held between the two patches, sends from 22% as usual. Window 108's were 42-64 yd off the spot.
+  healer split follow it, him held between the two patches, sends from 22% as usual. Window 108's were 42-64 yd off the spot (24
+  yd off the other side's patch), 55-69 yd from that patch. Keeping the spot where the lost patch lay would have caught toc30's
+  only (19.6 yd off it; toc28's 31.7, toc15's 61.8).
 - (b) Its burrowers are sent under (r39's rule) whenever its tank would hold more than two: they never die and the side gains two a
   wave, more than 35 s under can keep off one tank.
 - (c) As now.
