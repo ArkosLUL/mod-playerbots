@@ -84,6 +84,92 @@ bool HitsNeighbours(PlayerbotAI* botAI, Action* action, RaidSplashCache& splash)
     return !spellInfo || !spellInfo->IsPositive() || facts.multiTarget || facts.summon ||
            PeriodicTriggerHitsEnemies(spellInfo);
 }
+
+struct AreaReach
+{
+    float radius = 0.0f;
+    bool onCaster = false;
+    bool lasting = false;
+    bool periodic = false;
+};
+
+bool AddAreaOf(SpellInfo const* spellInfo, AreaReach& reach)
+{
+    bool area = false;
+    for (SpellEffectInfo const& effect : spellInfo->GetEffects())
+    {
+        if (!effect.HasRadius())
+            continue;
+
+        area = true;
+        reach.radius = std::max(reach.radius, effect.CalcRadius());
+        reach.lasting = reach.lasting || effect.IsEffect(SPELL_EFFECT_PERSISTENT_AREA_AURA);
+        switch (effect.TargetA.GetTarget())
+        {
+            case TARGET_SRC_CASTER:
+            case TARGET_DEST_CASTER:
+            case TARGET_UNIT_CONE_ENEMY_24:
+            case TARGET_UNIT_CONE_ENEMY_104:
+                reach.onCaster = true;
+                break;
+            default:
+                break;
+        }
+    }
+
+    return area;
+}
+
+AreaReach AreaReachOf(SpellInfo const* spellInfo)
+{
+    AreaReach reach;
+    if (spellInfo)
+    {
+        AddAreaOf(spellInfo, reach);
+        for (SpellEffectInfo const& effect : spellInfo->GetEffects())
+        {
+            if (!effect.IsAura(SPELL_AURA_PERIODIC_TRIGGER_SPELL) &&
+                !effect.IsAura(SPELL_AURA_PERIODIC_TRIGGER_SPELL_WITH_VALUE))
+                continue;
+
+            SpellInfo const* triggered = sSpellMgr->GetSpellInfo(effect.TriggerSpell);
+            if (!triggered || triggered->IsPositive() || !AddAreaOf(triggered, reach))
+                continue;
+
+            reach.lasting = true;
+            reach.periodic = true;
+        }
+    }
+
+    if (reach.radius <= 0.0f)
+        reach.radius = ULDUAR_YOGG_SARON_PHASE_3_AREA_RADIUS;
+
+    return reach;
+}
+
+std::string YoggSaronGuardianInAreaReach(Player* bot, AreaReach const& reach, Unit* target)
+{
+    Unit* centre = reach.onCaster ? bot : target;
+    if (!centre)
+        return {};
+
+    if (reach.lasting && centre->GetExactDist2d(ULDUAR_YOGG_SARON_MIDDLE) + reach.radius +
+                                 ULDUAR_YOGG_SARON_GUARDIAN_COMBAT_REACH >=
+                             ULDUAR_YOGG_SARON_GUARDIAN_SPAWN_MIN_RANGE)
+        return "spawn";
+
+    std::list<Creature*> guardians;
+    centre->GetCreatureListWithEntryInGrid(guardians, {NPC_IMMORTAL_GUARDIAN, NPC_MARKED_IMMORTAL_GUARDIAN},
+                                           reach.radius + ULDUAR_YOGG_SARON_GUARDIAN_COMBAT_REACH);
+    for (Creature* guardian : guardians)
+    {
+        if (guardian->IsAlive() && centre->GetExactDist2d(guardian) <= reach.radius + guardian->GetCombatReach() &&
+            !YoggSaronGuardianThreatAllows(bot, guardian, false))
+            return "fresh " + RaidObs::DescribeAssignment(guardian->GetGUID());
+    }
+
+    return {};
+}
 }
 
 float YoggSaronMovementGuardMultiplier::FleeGuard()
@@ -330,18 +416,35 @@ float YoggSaronPhase3AreaMultiplier::GetValue(Action* action)
         "blizzard", "flamestrike", "blast wave", "dragon's breath", "cone of cold", "hurricane", "typhoon",
         "volley", "mind sear", "rain of fire", "seed of corruption", "seed of corruption on attacker",
         "fan of knives", "swipe (cat)", "death and decay", "blood boil", "cleave", "fire nova", "magma totem"};
-    if (!action || !areaActions.count(action->getName()))
+    if (!action || bot->GetMapId() != ULDUAR_MAP_ID ||
+        bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT || PlayerbotAI::IsTank(bot))
         return 1.0f;
 
-    if (bot->GetMapId() != ULDUAR_MAP_ID ||
-        bot->GetPositionZ() < ULDUAR_YOGG_SARON_BOSS_ROOM_AXIS_Z_PATHING_ISSUE_DETECT || PlayerbotAI::IsTank(bot))
+    RaidSplashCache::Facts& facts = _splash.Of(action);
+    SpellInfo const* spellInfo =
+        facts.cast ? sSpellMgr->GetSpellInfo(facts.spellId.Get(botAI, facts.cast)) : nullptr;
+    bool const named = areaActions.count(action->getName());
+    AreaReach const reach = AreaReachOf(spellInfo);
+    if (!named && !HitsNeighbours(botAI, action, _splash) && (facts.heal || !reach.periodic))
+        return 1.0f;
+
+    if (!YoggSaronInPhase3(botAI))
         return 1.0f;
 
     Unit* target = action->GetTarget();
     if (!target || target == bot)
         target = AI_VALUE(Unit*, "current target");
 
-    if (!target || !YoggSaronInPhase3(botAI))
+    std::string const held = YoggSaronGuardianInAreaReach(bot, reach, target);
+    if (!held.empty())
+    {
+        if (RaidObs::Active())
+            RaidObs::NoteDerived(bot, "yogg.p3reach", action->getName() + " " + held);
+
+        return 0.0f;
+    }
+
+    if (!named || !target)
         return 1.0f;
 
     std::list<Creature*> nearby;

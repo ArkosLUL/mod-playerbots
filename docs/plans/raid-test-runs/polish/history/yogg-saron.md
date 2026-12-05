@@ -4730,3 +4730,99 @@ that window (0, 2), a bot tank dies in it or within 15 s of the ring twice (0), 
 **Back out (a)** if a bear dies within 10 s of leaving its form twice, is out of it a median over 5 s, or a Rebirth comes
 in under half the pulls whose `--rez` line reads 10 s or more. Guards: `--forms` time out of form in phases 1 and 3 (0),
 Dark Volley hits in the window (0), the first wave's entries, first tank deaths from 12% (Q18).
+
+## Round 63 (2026-12-05, window 107 on build 4d5cf030b: rounds 61 and 62 after the upstream merge, 60 valid pulls)
+
+**Data.** `w107-yogg-saron.md`, `yoggphases107.txt`; the 60 traces and window 105's 61 (r61 alone, before the
+merge) through `--phases`, `--rez`, `--burn`, `--burnmelee`, `--saves`, `--cycles`, `--forms`, `--phase3`,
+`--brain`, `--room`, `--sanity`. Scratch over both: the pets' time on Yogg against his fall, each Corruptor at phase
+3, curse uptime, Brain Link ticks below by pair and room, the Insane raiders' Sanity.
+
+**Deaths (60 pulls).** Guardian melee 900 (the wipes), Shadow Nova 61, Lunatic Gaze 64164 15, Drain Life 8, Hand of
+Sacrifice 6, others fewer. Insane below 5 in 2 pulls (0 in 105).
+
+**Stop rules.** Not polished: clean A 8, B 9, C 9 of 20. Not stuck: the end's picks were the saves (r56) and melee
+under 12% (r60); the far Corruptor was only Q11 (r43).
+
+**Verdict on r62: fixed in all three** (105 is the base: r61 without r62).
+
+| | A | B | C | wanted |
+|---|---|---|---|---|
+| (b) Melee killed by novas, Sara's death to the ring (Sara's own apart; 105: 5, 4, 11) | 0 | 2 | 0 | 1, 1, 1 |
+| (b) Melee from the ranged spot at the ring, median (105: 25 yd) | 0.0 | 0.0 | 0.0 | under 3 yd |
+| (b) Guardians alive at the ring (105: 0.75, 1.4, 1.5) | 1.55 | 1.1 | 1.9 | 1.0, 0.9, 1.4 |
+| (a) Pulls with a bear Rebirth | - | 5 | 2 | -, 4, 2 |
+| (a) Out of form per Rebirth | - | 1.6-1.9 s | 1.6-1.9 s | 3 s |
+| Pulls with bodies at phase 3 (bodies) | 1 (3) | 5 (11) | 3 (3) | 2 (2), 4 (7), 2 (3) |
+
+No back-out met: back line lost 1 in the window, no bot tank, melee dead within 60 s of the ring 1, 0, 1; Dark Volley
+hits 0, no form exits in phases 1 and 3. B's bodies are uld26's two pulls (7; one four-wave, one 286 s phase 2). Q18
+stays: first tank death from 12% at +30.7 s, over its +30 line. Q19 stays out: crossings killed 60% (103 67%, 105
+81%, 106 64%), the drop at the merge build.
+
+**Verdict on r61** (105 / 107; base window 101).
+
+| | A | B | C | wanted |
+|---|---|---|---|---|
+| Pulls in four waves (5, 6, 0) | 5 / 4 | 5 / 5 | 1 / 2 | under 3, 4, 0 |
+| Melee in wave 3 (6.8, 5.5, 7.4) | 7.8 / 7.5 | 7.1 / 6.6 | 8.4 / 8.5 | 8.0, 6.7, 8.3 |
+| Reprisal hold seconds a wave (10.9, 13.7, 11.8) | 11.1 / 7.6 | 10.6 / 12.5 | 10.4 / 11.4 | 8, 10, 9 |
+| `healer on foot` (46, 38, 48%) | 10 / 13% | 18 / 16% | 10 / 10% | 15% |
+| Pulls with 5+ `flee` trades | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+| Pulls with a role's last bot inside after 0:30 | 4 / 3 | 3 / 3 | 1 / 3 | 0 |
+
+Healer and flee fixed; the bench line working; four waves and the walk-in not (a ranged bot enters at 0:46-0:49).
+Guards: melee `low` well walks 6.2, 5.5, 6.9 (5.0, 4.0, 6.1; out at +2: no); deaths below to Reprisal or a gaze 3
+(out over 10: no); Insane below 5 in 2 four-wave pulls: **the bench line's back-out is met**. Four were Brain Link
+pairs drained to 0 below (Sanity before the trip: Ulecah 50, Ulecay 62 in uld27 603_28; Uldtaf 54, Uldtax 57 in
+uld25 603_29), the fifth caught by Induce Madness 6.6 yd from the way out. Ulecay passed the old line 60 too and 105
+ran the same line with none, so the drain is the cause: **kept with r63's fix**, re-armed below.
+
+**Picked: the end** (22 of 27 wipes died after 12%; 17 of those in three waves). By +150 s 22 of 28 crossings were
+killed, later 11 of 27. The one cause found that a bot rule decides: the pets on a full leftover Corruptor. Of the
+three-wave pulls with nobody dead in 105 and 107, 9 had the pets on Yogg under 60% of the time to 12% (90%+: 12% at
++145 s, 51 of 59 killed); each opened phase 3 with a Corruptor at 79-100% holding the pets 58-89% of it, Yogg falling
+0.106%/s (0.128). Seven stood 74-85 yd from the ranged spot (station reach 43.5) and lived 86-205 s: 12% at +171 to
++181 s, 2 killed (uld3 603_4: 81%, 84 yd, dead at +162 s, pets on Yogg 7%). The two within reach (20-24 yd): +153
+and +156 s, both killed. Its curses barely land (Apathy on 0.05 raiders). The pets' ~6k/s is 0.010%/s of Yogg, half
+the slower fall. Moving them is Q11 again: a question.
+
+**Second, a bug: Brain Link pairs below** (independent, small). A pair linked before the click goes down together
+and keeps the link; `YoggSaronBrainLinkTarget` walks no bot under z 300 and `YoggSaronTickIllusionShare` gave each
+end its own tentacle or group. uld27 603_28: Ulecah and Ulecay in Icecrown 23-38 yd apart from 7:46 to 8:11, 24
+ticks each, Sanity 46 → 0. Window 107: 454 ticks below (103: 126, 105: 296), Icecrown 167, Stormwind 165, Chamber
+102, Brain 20; ten pairs with 10+ ticks, two with a healer.
+
+**Built** (Yogg-only; 10 and 25; any Keepers; a player partner leads).
+
+- `YoggSaronLinkedTentacle` (`YoggSaronIllusions.cpp`, share tick): a bot whose Brain Link partner is alive in its
+  room takes only the partner's target (a healer partner: the tentacle nearest it); of two bots the lower GUID
+  leads. Share `linked`; its own tentacle or group stays latched. `YoggSaronBrainLinkPartner` split out.
+  Review: a leader with nothing left takes the partner's target too; `staged`, it sent the partner back to
+  its own group.
+- Reader `--phase2` `Brain Link below`; test `link_ticks_below`.
+
+pb-check green.
+
+**Next window.**
+
+| | A | B | C |
+|---|---|---|---|
+| `Brain Link below` ticks (107: 454, 7.6 a pull) | under 2.5 a pull | under 2.5 | under 2.5 |
+| Raiders with 10+ ticks below (20) | 0-2 | 0-2 | 0-2 |
+| Insane below (5) | 0 | 0 | 0 |
+| `linked` shares | 3+ | 3+ | 3+ |
+
+**Back out r63** if waves with a `linked` share open their door 2 s or more later than the rest (`--cycles`) or
+four-wave pulls pass 13. **Back out the bench line** if two raiders go Insane below in pulls without a link below.
+
+**Q21. Pets and a far leftover Corruptor (Q11 asked again, now with kill counts).** Recommended: (a). Sometimes phase
+3 starts with a nearly full Corruptor Tentacle from phase 2 standing 74-85 yd from the raid. The pets (about six, ~1k
+damage a second each) then spend 86-205 s killing it, because Q11 (b) keeps them on it. In those pulls Yogg reaches
+12% about 30 s later, and that time decides most wipes: 2 of 7 such pulls were kills, against 51 of 59 with the pets
+on Yogg. The Corruptor itself costs little: its curses get dispelled.
+
+- (a) Pets skip a Corruptor over 50% that stands outside the ranged station's reach (43.5 yd from the ranged spot)
+  and hit Yogg; one in reach or under 50% they still kill. About 6k a second more on Yogg, half of his slower fall in
+  those pulls.
+- (b) Keep Q11 (b): pets kill any leftover Corruptor first.
