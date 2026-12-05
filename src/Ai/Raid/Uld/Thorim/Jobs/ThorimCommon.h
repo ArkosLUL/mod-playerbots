@@ -130,6 +130,8 @@ inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_LEFT_HAND_MAX_X = 2222.06f;
 inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X = 2234.95f;
 inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_RADIUS = 10.0f;
 inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_MARGIN = 1.0f;
+inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_TANK_DEPTH = 4.0f;
+inline constexpr float ULDUAR_THORIM_RUNIC_SMASH_TANK_SLACK = 2.0f;
 
 inline constexpr uint32 ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS = 500;
 

@@ -142,6 +142,15 @@
                                  Touch of Dominion to phase 2 against its 150 s; each Opening cast on the lever (who,
                                  how long after the last start-pack mob alive) and the gauntlet damage dealers within
                                  12 yd of the gate when it opened, those arriving later and those never
+    thorim.py <file> --corridor  each corridor trash pack (Iron Ring Guards and the Dark Rune Acolyte above and below
+                                 y -320): engaged, how long it took, the gauntlet squad's damage a second, its damage
+                                 dealers' share of snapshots on the move; then over the pack fights the
+                                 `thorim runic smash action` walks by role, crossings against short re-dodges (under
+                                 8 yd, a bot stepping back out after its own combat walk took it in) and the move
+                                 before each re-dodge, the share of rows in the middle band both smashes reach (both
+                                 clearance lines at reach 1.5) of the guards a tank holds and, apart, of the Acolyte,
+                                 a caster no tank drags out of it, over its own pack's fight, and the
+                                 `thorim runic smash behind hold` and `reach hold` vetoes
     thorim.py <file> --highvictim each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line
                                  (the balcony): who, how long, how far off the tank spot he went after them, and
                                  when `thorim.openingreleased` let them go
@@ -339,6 +348,19 @@ GAUNTLET_SQUAD = "2"
 LEVER_OPENING = 68398
 GATE = anchor("ULDUAR_THORIM_NEAR_ENTRANCE_POSITION")
 GATE_NEAR = 12.0
+CORRIDOR_GUARD = 32874
+CORRIDOR_ACOLYTE = 33110
+CORRIDOR_TRASH = (CORRIDOR_GUARD, CORRIDOR_ACOLYTE)
+PACK_SPLIT_Y = -320.0
+RAMP_Y = -400.0
+PLAYER_REACH = 1.5
+SMASH_CLEARANCE = (radius("ULDUAR_THORIM_RUNIC_SMASH_RADIUS") + PLAYER_REACH
+                   + radius("ULDUAR_THORIM_RUNIC_SMASH_MARGIN"))
+SMASH_LEFT_HAND_X = radius("ULDUAR_THORIM_RUNIC_SMASH_LEFT_HAND_MAX_X")
+SMASH_RIGHT_HAND_X = radius("ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X")
+SMASH_MIDDLE_X = (SMASH_LEFT_HAND_X + SMASH_RIGHT_HAND_X) / 2.0
+SMASH_SHORT = 8.0
+SMASH_HOLDS = ("thorim runic smash behind hold", "thorim runic smash reach hold")
 HIGH_VICTIM_MIN_MS = 1000
 OPENING_RELEASED = "thorim.openingreleased"
 CC_SPELL_NAMES = ("Polymorph", "Freezing Trap", "Freezing Arrow", "Scare Beast", "Cyclone", "Hibernate",
@@ -3680,6 +3702,107 @@ def show_lever_openings(trace: Trace, lever) -> None:
           + "; never: " + (", ".join(trace.name(guid) for guid in never) or "-"))
 
 
+def corridor_packs(trace: Trace) -> list[dict]:
+    snaps = frames(trace)
+    final = snaps[-1]["t"] if snaps else None
+    home: dict = {}
+    hurt: dict = {}
+    alive: dict = {}
+    for snap in snaps:
+        for row in snap.get("u", []):
+            if trace.entries.get(row[0]) not in CORRIDOR_TRASH or len(row) < 6:
+                continue
+            home.setdefault(row[0], row[2])
+            if row[5] < ENGAGED_HP:
+                hurt.setdefault(row[0], snap["t"])
+            if row[5] > 0:
+                alive[row[0]] = snap["t"]
+    packs = []
+    for number, low, high in ((1, PACK_SPLIT_Y, math.inf), (2, RAMP_Y, PACK_SPLIT_Y)):
+        members = [guid for guid, y in home.items() if low <= y < high]
+        engaged = [hurt[guid] for guid in members if guid in hurt]
+        if not engaged:
+            continue
+        lasts = [alive.get(guid) for guid in members]
+        dead = max(lasts) if all(last is not None and last != final for last in lasts) else None
+        packs.append({"pack": number, "members": set(members), "from": min(engaged), "to": dead,
+                      "end": dead if dead is not None else final})
+    return packs
+
+
+def smash_depth(x: float) -> float:
+    if x > SMASH_MIDDLE_X:
+        return x - (SMASH_LEFT_HAND_X + SMASH_CLEARANCE)
+    return (SMASH_RIGHT_HAND_X - SMASH_CLEARANCE) - x
+
+
+def show_corridor(trace: Trace) -> None:
+    print("CORRIDOR")
+    if not mine(trace):
+        return
+    packs = corridor_packs(trace)
+    if not packs:
+        print("  no corridor pack fought")
+        return
+    squad = {note["g"] for note in notes(trace, "thorim.squad") if str(note.get("txt")) == GAUNTLET_SQUAD}
+    dps = gauntlet_dps(trace)
+    spans = [(pack["from"], pack["end"]) for pack in packs]
+    rows = track(trace, squad, ("t", "moving", "dealt"))
+
+    def dealt_at(guid, when):
+        before = [sample[2] for sample in rows.get(guid, []) if sample[0] <= when]
+        return before[-1] if before else 0
+
+    for pack, (start, end) in zip(packs, spans):
+        seconds = max((end - start) / 1000.0, 1.0)
+        dealt = sum(dealt_at(guid, end) - dealt_at(guid, start) for guid in squad)
+        moving = [sample[1] for guid in dps for sample in rows.get(guid, []) if start <= sample[0] <= end]
+        share = 100.0 * sum(1 for flag in moving if flag) / len(moving) if moving else 0.0
+        print(f"  pack {pack['pack']} engaged {clock(start)}, dead after {span_s(pack['from'], pack['to'])} s, squad "
+              f"{dealt / seconds / 1000.0:.1f}k/s, damage dealers moving {share:.0f}%")
+
+    def fighting(when):
+        return any(start <= when <= end for start, end in spans)
+
+    crossings = collections.Counter()
+    short = collections.Counter()
+    before = collections.Counter()
+    last_move: dict = {}
+    for rec in trace.of("move"):
+        guid = rec.get("g")
+        if guid not in squad or not rec.get("ok"):
+            continue
+        if rec.get("by") == SMASH_DODGE and fighting(rec["t"]) and "x" in rec:
+            here = at(trace, guid, rec["t"])
+            if here is not None:
+                role = trace.role(guid)
+                if dist2(here[:2], (rec["x"], rec["y"])) < SMASH_SHORT:
+                    short[role] += 1
+                    previous = last_move.get(guid)
+                    before[previous.get("by") if previous else "-"] += 1
+                else:
+                    crossings[role] += 1
+        last_move[guid] = rec
+
+    def by_role(counter):
+        return ", ".join(f"{role} {count}" for role, count in sorted(counter.items())) or "-"
+
+    print(f"  Runic Smash dodges in the pack fights: crossings {sum(crossings.values())} ({by_role(crossings)}), "
+          f"short re-dodges {sum(short.values())} ({by_role(short)}); the move before a re-dodge: "
+          + (", ".join(f"{mover} {count}" for mover, count in before.most_common()) or "-"))
+    def middle_band(entry, on_tank):
+        fought = [row for pack in packs for snap in frames(trace) if pack["from"] <= snap["t"] <= pack["end"]
+                  for row in snap.get("u", []) if row[0] in pack["members"] and trace.entries.get(row[0]) == entry
+                  and len(row) > 7 and row[5] > 0 and (not on_tank or trace.role(row[7]) == "tank")]
+        inside = sum(1 for row in fought if smash_depth(row[1]) < 0)
+        return f"{100.0 * inside / len(fought) if fought else 0.0:.0f}% of {len(fought)} rows"
+
+    vetoes = collections.Counter(rec.get("m") for rec in trace.of("veto") if rec.get("m") in SMASH_HOLDS)
+    print(f"  in the middle band both smashes reach: guards on a tank {middle_band(CORRIDOR_GUARD, True)}, the "
+          f"acolyte {middle_band(CORRIDOR_ACOLYTE, False)}; "
+          + ", ".join(f"`{hold}` vetoes {vetoes[hold]}" for hold in SMASH_HOLDS))
+
+
 def on_rim(row) -> bool:
     return (row[3] >= RIM_Z and RIM_BOX[0] < row[1] < RIM_BOX[1] and RIM_BOX[2] < row[2] < RIM_BOX[3]
             and dist2(row[1:3], ARENA_CENTRE) >= RIM_RADIUS)
@@ -4208,6 +4331,9 @@ SECTIONS = (
     ("gauntlet", "the corridor's clock: lever, Colossus and Rune Giant engaged and dead, phase 2, and Touch of "
      "Dominion's 150 s; the lever's Opening casts and the gauntlet damage dealers at the gate when it opened",
      show_gauntlet),
+    ("corridor", "the corridor's two trash packs: how long each took, the squad's damage, its damage dealers' time "
+     "on the move, Runic Smash crossings against short re-dodges and the move before them, tank-held guards and the "
+     "Acolyte standing in the smash and the smash holds' vetoes", show_corridor),
     ("highvictim", "each phase 2 stretch of 1 s or more Thorim spent on a victim above the floor line: who, how long, "
      "how far off the tank spot he went, and the opening hold's release", show_highvictim),
     ("cc", "class crowd control casts by phase, caster, spell and target, and the phase 2 cc hold's vetoes", show_cc),

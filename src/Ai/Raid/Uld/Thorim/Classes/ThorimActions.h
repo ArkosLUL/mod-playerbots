@@ -142,6 +142,7 @@ public:
 
 protected:
     bool MoveToGauntletWaypoint(bool leftLane, uint8 index, bool forceCombatPriority);
+    bool MoveToLaneSpot(Position const& spot, bool combat);
 };
 
 class ThorimGauntletPositioningAction : public ThorimLaneMovementAction

@@ -202,13 +202,13 @@ bool ThorimArenaLeashAction::Execute(Event /*event*/)
 
 bool ThorimLaneMovementAction::MoveToGauntletWaypoint(bool leftLane, uint8 index, bool forceCombatPriority)
 {
-    Position const& waypoint = GetThorimGauntletWaypoint(leftLane, index);
+    return MoveToLaneSpot(GetThorimGauntletWaypoint(leftLane, index), forceCombatPriority || index == 1);
+}
 
-    bool const combat = forceCombatPriority || index == 1;
-
-    return MoveTo(bot->GetMapId(), waypoint.GetPositionX(), waypoint.GetPositionY(), waypoint.GetPositionZ(), false,
-                  false, false, true,
-                  combat ? MovementPriority::MOVEMENT_COMBAT : MovementPriority::MOVEMENT_NORMAL, !combat);
+bool ThorimLaneMovementAction::MoveToLaneSpot(Position const& spot, bool combat)
+{
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  true, combat ? MovementPriority::MOVEMENT_COMBAT : MovementPriority::MOVEMENT_NORMAL, !combat);
 }
 
 bool ThorimGauntletPositioningAction::isUseful()
@@ -446,9 +446,10 @@ bool ThorimRunicSmashAction::Execute(Event /*event*/)
     if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
         bot->InterruptSpell(CURRENT_CHANNELED_SPELL);
 
+    Position const spot = ThorimRunicSmashDodgeSpot(bot, safeLane, index);
     ThorimReleaseStalledWalk(botAI, bot);
-    ThorimReleaseRetargetedWalk(botAI, GetThorimGauntletWaypoint(safeLane, index));
-    return MoveToGauntletWaypoint(safeLane, index, true);
+    ThorimReleaseRetargetedWalk(botAI, spot);
+    return MoveToLaneSpot(spot, true);
 }
 
 bool ThorimRunicBarrierBailAction::isUseful()

@@ -5273,3 +5273,57 @@ human shaman's Heroism is his own).
 through the waiting ranged.
 
 **Questions:** R63 Q1, Q2 (State). **Shared code touched:** none.
+
+## Round 64 (the user's manual raid of 2026-12-01 on fork `5288814be`; w106 after the merge as baseline)
+
+**Data:** `603_1_thorim_1796134889` (P1, wipe), `…1796137611` (P2, stopped in normal mode), `…1796137978` (P3, kill), a
+real player (Deathsong, melee) in each; window 106's report (15 bot-only pulls, `891b80df7`). Scratch `thorim_r64/`.
+**Deaths:** P1 31 (Thorim melee 20, Lightning Charge 8, Chain Lightning 2, Volley 1; first tank +188.6 s), P2 1, P3 3
+(Lightning Charge 2, Frostbolt 1). **After the merge:** w106 (State, Compositions) shows nothing the merge broke.
+**R63, where shown:** Innervates on a healer by a ranged damage dealer (P1, P3); Heroism +18.9 s with the corridor's
+ranged down +18.4 (P3) — held. P1's one bare hold (+187.5 s): the elected paladin cast no Hand, the holder died 1.1 s
+later; seen once.
+
+**The notes, all built** (none left a real choice open):
+1. *Off-tank didn't use the lever* (P2). A player at the gate leads (`HumanInGauntlet`), and the lever was the bot
+   leader's (`ThorimLeverWaiting`, `IsThorimLeverDue`, `UpdateThorimGauntletLead`): no bot went. The player cast
+   Opening 15.2 s after the last pack mob; Touch → phase 2 167.3 s, normal mode. Fix: `ThorimIsLeverBot` (the leader
+   pick without players) waits, casts and latches; the pack seek skips it.
+2. *Instant lever.* GO 194264 (lock 1845) opens with 68398 Opening: 10 s, 5 yd, broken by moving or damage; P2's
+   player cast it (`cast` row, ct 10000). Bots sent `CMSG_GAMEOBJ_USE`: the gate opened 0.0-0.7 s after the last pack
+   mob in all 17 bot-led pulls (P1, P3, w106). Fix: the lever bot stops and casts 68398 on it; the latch notes the open.
+3. *Thorim on Mindflay* (P1). He took Mindflay (ranged, platform hold (2138, −296, 438.2)) at +2.8 s and walked to
+   (2219, −290) in the corridor, 115 yd off the tank spot, for 24 s while `ThorimBalconyHoldSpot` kept the priest up.
+   Fix: the hold releases Thorim's victim (`thorim.openingreleased`), which jumps down. His first victim up there was a
+   melee or tank (no hold) in 70 of 72 bot pulls.
+4. *Polymorph in phase 2.* P3: two mages cast 38 on one Dark Rune Warbringer from +7 to +54 s (P2 2). Fix:
+   `thorim phase 2 cc hold` (Role::Any, the class `cc` casts). Phase 1's 9-24 a pull stay: the note names phase 2.
+5. *Squad ready at the gate.* Its damage dealers reached 12 yd of the gate 2.8-8.1 s after it opened (P1, P3), 3.4-7.4
+   in w106: the 10 s cast now covers that walk. Leaving the pack earlier would slow its last kills; nothing more built.
+6. *Smash dodge across the room.* 62465: 10 yd round each bunny plus reach (11.3 yd 2D max over 605 hits). Innermost
+   bunnies x 2222.06 (Left Hand) and 2234.95 (Right Hand): the centre line takes both, so the least step ends at x ≥
+   2234.56 or ≤ 2222.45. The lanes sat at x 2237-2242 / 2212-2219 (swap 23-30 yd) and the dodge ran until a lane
+   radius. Fix: `ThorimClearOfRunicSmash` (x past the row by 10 + reach + 1) gates the dodge; waypoints 0-5 move onto
+   their own row's inner bunny column, x 2235.4 / 2221.6 (swap ~14 yd); the last pair stays.
+
+**Cost:** the cast holds the gauntlet ~5-10 s (the leader used to move 0.1-1.9 s after the open, the squad 3-8 s
+behind). w106's Touch → phase 2 margins: −7.5 to 29.1 s, p50 14.5; its 1.3, 6.9 and 8.3 s pulls would likely go normal.
+The note asks for the use time, so it is built as asked.
+
+**Fix** (Thorim files only): ThorimGauntlet.cpp/.h, ThorimActions.cpp, ThorimStartPack.cpp, ThorimOpening.cpp,
+ThorimColossus.cpp, ThorimCommon.cpp/.h, ThorimState.cpp/.h (`ThorimNoteLeverPulled` gone), ThorimDefinition.cpp.
+Reader: `--gauntlet` Opening casts and the squad at the gate, `--highvictim`, `--cc`; tests; boss doc. 10 and 25, both
+modes, one code path with a real player (he only takes the lead; the lever stays a bot's).
+
+**Points to navprobe** (lane waypoints 0-5; z 412.17548 for 0-1, 412.1348 for 2-5, right 2 at 412.13434; each on the x
+of a hand bunny column, bunnies every ~14 yd of y):
+- left: (2235.4, −265.08844), (2235.4, −275.81122), (2235.4, −294.62448), (2235.4, −310.15308), (2235.4, −318.66003),
+  (2235.4, −329.0533)
+- right: (2221.6, −264.77167), (2221.6, −275.85248), (2221.6, −295.01193), (2221.6, −307.44992), (2221.6, −318.20795),
+  (2221.6, −328.0144)
+
+**Next window should show:** `--gauntlet` an Opening by the gauntlet tank 0-5 s after the last pack mob, the gate ~10 s
+later with 9 of 9 damage dealers within 12 yd; Touch → phase 2 p50 within ~10 s of w106's 135.5; `--runicsmash` hits
+and deaths no higher than w106's; `--highvictim` longest under 5 s; `--cc` phase 2 at 0.
+
+**Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State). **Shared code touched:** none.

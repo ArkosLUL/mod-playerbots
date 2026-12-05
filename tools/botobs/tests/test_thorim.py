@@ -33,7 +33,10 @@ hold veto, pins the giant sight section; an Iron Ring Guard back at full health 
 stand without a target, with and without a pet recall naming it and a tank's unreachable step, pins the evade section;
 a Soldier following a fled ranged bot onto the rim and left unhurt there until sought pins the start pack section;
 a Runic Smash over a tank with no dodge, a melee who charged and was stunned after his dodge, a caster dying on a
-Fireball and a healer whose re-target was refused pins the runic smash section; a tank death after the chain death
+Fireball and a healer whose re-target was refused pins the runic smash section; two corridor packs, a melee walked
+back out of the smash after its set behind and a ranged crossing, with a guard on the tank half its time in the middle
+band, the second pack's Acolyte in it throughout and a reach hold veto, pin the corridor section; a tank death after the
+chain death
 pins the deaths before it; a Spirit Wolf's Twin Howl before phase 2 and one that pulls him onto it and then its owner
 before a tank takes him back pin the pet taunts section; Unbalancing Strikes before and after +85 s, one killing a
 tank and one a melee, with healer casts and the strike heal probe before them, pin the strikes section; a healer's
@@ -1125,6 +1128,62 @@ class Lever(unittest.TestCase):
         text = printed(thorim.show_gauntlet, load(records))
         self.assertIn("Opening cast 0:10.500 by Anvil (tank), 0.5 s after", text)
         self.assertNotIn("gate opened", text)
+
+
+PACK_GUARD = (1 << 32) | 40
+PACK_ACOLYTE = (1 << 32) | 41
+
+
+def corridor_pull() -> list[dict]:
+    records = [pull()[0],
+               {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
+               {"t": 0, "e": "unit", "g": PACK_GUARD, "en": 32874, "n": "Iron Ring Guard"},
+               {"t": 0, "e": "unit", "g": PACK_ACOLYTE, "en": 33110, "n": "Dark Rune Acolyte"},
+               {"t": 0, "e": "note", "g": TANK_A, "k": "thorim.squad", "txt": "2"},
+               {"t": 0, "e": "note", "g": MELEE, "k": "thorim.squad", "txt": "2"},
+               {"t": 0, "e": "note", "g": RANGED, "k": "thorim.squad", "txt": "2"},
+               {"t": 2500, "e": "move", "g": MELEE, "k": "point", "x": 2233.0, "y": -298.0, "ok": 1,
+                "by": "set behind"},
+               {"t": 3000, "e": "move", "g": MELEE, "k": "point", "x": 2235.4, "y": -297.0, "ok": 1,
+                "by": "thorim runic smash action"},
+               {"t": 4000, "e": "move", "g": RANGED, "k": "point", "x": 2235.4, "y": -297.0, "ok": 1,
+                "by": "thorim runic smash action"},
+               {"t": 8000, "e": "move", "g": MELEE, "k": "point", "x": 2221.6, "y": -318.0, "ok": 1,
+                "by": "thorim runic smash action"},
+               {"t": 12000, "e": "veto", "g": MELEE, "m": "thorim runic smash reach hold", "a": "reach melee"}]
+    for t in range(1000, 20001, 1000):
+        units = [[THORIM, 2131.0, -297.7, 438.3, 1.7, 100, 0, 0],
+                 [TANK_A, 2238.0, -297.0, 412.1, 0, 100, 0, 0, 0, 0, 0, 0],
+                 [MELEE, 2234.0, -297.0, 412.1, 0, 100, 0, 0, 1 if t == 3000 else 0, 0, 0, t * 10],
+                 [RANGED, 2222.0 if t <= 4000 else 2235.4, -297.0, 412.1, 0, 100, 80, 0, 1 if t == 4000 else 0, 0,
+                  0, 0]]
+        if t <= 6000:
+            hp = 100 if t < 2000 else (0 if t == 6000 else 50)
+            units.append([PACK_GUARD, 2232.0 if t <= 3000 else 2237.0, -297.0 if t > 1000 else -298.0, 412.1, 0, hp,
+                          0, TANK_A])
+        if t <= 14000:
+            units.append([PACK_ACOLYTE, 2227.5, -337.0, 412.1, 0, 100 if t < 10000 else 40, 0, RANGED])
+        records.append({"t": t, "e": "snap", "u": units})
+    records.append({"t": 20000, "e": "end", "out": "kill"})
+    return sorted(records, key=lambda rec: rec.get("t", -1))
+
+
+class Corridor(unittest.TestCase):
+    def test_each_pack(self):
+        text = printed(thorim.show_corridor, load(corridor_pull()))
+        self.assertIn("pack 1 engaged 0:02.000, dead after 3.0 s, squad 10.0k/s, damage dealers moving 25%", text)
+        self.assertIn("pack 2 engaged 0:10.000, dead after 4.0 s, squad 10.0k/s, damage dealers moving 0%", text)
+
+    def test_dodges_and_the_middle_band(self):
+        text = printed(thorim.show_corridor, load(corridor_pull()))
+        self.assertIn("Runic Smash dodges in the pack fights: crossings 1 (ranged 1), short re-dodges 1 (melee 1); "
+                      "the move before a re-dodge: set behind 1", text)
+        self.assertIn("in the middle band both smashes reach: guards on a tank 50% of 4 rows, the acolyte 100% of 5 "
+                      "rows; `thorim runic smash behind hold` vetoes 0, `thorim runic smash reach hold` vetoes 1", text)
+
+    def test_no_pack_fought(self):
+        records = [rec for rec in corridor_pull() if rec.get("e") != "snap"]
+        self.assertIn("no corridor pack fought", printed(thorim.show_corridor, load(records)))
 
 
 def high_victim_pull() -> list[dict]:

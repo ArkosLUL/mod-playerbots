@@ -7,8 +7,10 @@
 #include "ThorimColossus.h"
 
 #include "Group.h"
+#include "Map.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "Spell.h"
@@ -33,12 +35,35 @@ void NoteRunicSmashLane(Player* bot, Unit* colossus, bool leftLane, uint32 spell
                         ULDUAR_THORIM_ENCOUNTER_SCAN_INTERVAL_MS);
 }
 
-bool ThorimClearOfRunicSmash(Player const* bot, bool safeLeftLane)
+float ThorimRunicSmashClearX(Player const* bot, bool safeLeftLane)
 {
     float const clearance =
         ULDUAR_THORIM_RUNIC_SMASH_RADIUS + bot->GetCombatReach() + ULDUAR_THORIM_RUNIC_SMASH_MARGIN;
-    return safeLeftLane ? bot->GetPositionX() >= ULDUAR_THORIM_RUNIC_SMASH_LEFT_HAND_MAX_X + clearance
-                        : bot->GetPositionX() <= ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X - clearance;
+    return safeLeftLane ? ULDUAR_THORIM_RUNIC_SMASH_LEFT_HAND_MAX_X + clearance
+                        : ULDUAR_THORIM_RUNIC_SMASH_RIGHT_HAND_MIN_X - clearance;
+}
+
+float ThorimRunicSmashDepth(Player const* bot, float x, bool safeLeftLane)
+{
+    float const clearX = ThorimRunicSmashClearX(bot, safeLeftLane);
+    return safeLeftLane ? x - clearX : clearX - x;
+}
+
+bool ThorimClearOfRunicSmash(Player const* bot, bool safeLeftLane, float depth)
+{
+    return ThorimRunicSmashDepth(bot, bot->GetPositionX(), safeLeftLane) >= depth;
+}
+
+bool ThorimHoldsCorridorPack(Player* bot)
+{
+    if (!PlayerbotAI::IsTank(bot))
+        return false;
+
+    for (Unit* attacker : bot->getAttackers())
+        if (attacker && attacker->IsAlive() && IsThorimGauntletMob(attacker))
+            return true;
+
+    return false;
 }
 
 Unit* ThorimBarrierBailColossus(PlayerbotAI* botAI, Player* bot)
@@ -213,11 +238,51 @@ bool IsThorimRunicSmashDodgeDue(PlayerbotAI* botAI, Player* bot)
     if (GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
         return false;
 
-    if (ThorimClearOfRunicSmash(bot, safeLane))
+    float const depth = ThorimHoldsCorridorPack(bot) ? ULDUAR_THORIM_RUNIC_SMASH_TANK_SLACK : 0.0f;
+    if (ThorimClearOfRunicSmash(bot, safeLane, depth))
         return false;
 
     uint8 index = 0;
     return ThorimResolveGauntletIndex(botAI, bot, index);
+}
+
+Position ThorimRunicSmashDodgeSpot(Player* bot, bool safeLane, uint8 index)
+{
+    Position const& waypoint = GetThorimGauntletWaypoint(safeLane, index);
+    if (!ThorimHoldsCorridorPack(bot))
+        return waypoint;
+
+    float const side = safeLane ? 1.0f : -1.0f;
+    float x = ThorimRunicSmashClearX(bot, safeLane) + side * ULDUAR_THORIM_RUNIC_SMASH_TANK_DEPTH;
+    float y = waypoint.GetPositionY();
+    float z = waypoint.GetPositionZ();
+    if ((x - waypoint.GetPositionX()) * side <= 0.0f ||
+        !bot->GetMap()->CheckCollisionAndGetValidCoords(bot, waypoint.GetPositionX(), waypoint.GetPositionY(),
+                                                        waypoint.GetPositionZ(), x, y, z) ||
+        (x - waypoint.GetPositionX()) * side <= 0.0f)
+        return waypoint;
+
+    return Position(x, y, z);
+}
+
+bool ThorimRunicSmashReachHeld(PlayerbotAI* botAI, Player* bot)
+{
+    bool safeLane = false;
+    if (!ThorimRunicSmashArmed(botAI, bot) || !PlayerbotAI::IsMelee(bot) || PlayerbotAI::IsTank(bot) ||
+        !ThorimPreferredGauntletLane(botAI, safeLane) || !ThorimClearOfRunicSmash(bot, safeLane, 0.0f))
+        return false;
+
+    Unit* target = botAI->GetAiObjectContext()->GetValue<Unit*>("current target")->Get();
+    if (!target || !target->IsAlive())
+        return false;
+
+    float const reach = bot->GetCombatReach() + target->GetCombatReach() + sPlayerbotAIConfig.MeleeDistance;
+    float const away = bot->GetExactDist2d(target);
+    if (away <= reach)
+        return false;
+
+    float const endX = target->GetPositionX() + (bot->GetPositionX() - target->GetPositionX()) * reach / away;
+    return ThorimRunicSmashDepth(bot, endX, safeLane) < 0.0f;
 }
 
 bool IsThorimBarrierBailDue(PlayerbotAI* botAI, Player* bot)
