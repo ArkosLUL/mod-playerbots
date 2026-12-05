@@ -69,6 +69,7 @@ float YoggSaronHunterDeterrenceHeading(PlayerbotAI* botAI, Unit* mark);
 
 bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI);
 
+bool YoggSaronInBearForm(Player* druid);
 bool YoggSaronBearReady(Player* druid);
 
 bool YoggSaronDrainLifeChannelling(Unit* guardian);

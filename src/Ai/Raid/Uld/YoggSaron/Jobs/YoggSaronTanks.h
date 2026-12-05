@@ -62,6 +62,9 @@ Player* YoggSaronTankLayOnHandsTarget(PlayerbotAI* botAI);
 
 Player* YoggSaronVigilanceTarget(PlayerbotAI* botAI);
 
+Player* YoggSaronTankRebirthCorpse(PlayerbotAI* botAI);
+bool YoggSaronTankRebirthOver(PlayerbotAI* botAI);
+
 struct YoggSaronPileTurnPlan
 {
     float heading = 0.0f;

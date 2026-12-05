@@ -118,6 +118,15 @@ public:
     bool IsActive() override;
 };
 
+class YoggSaronTankRebirthTrigger : public YoggSaronTrigger
+{
+public:
+    static constexpr char const* Name = "yogg-saron tank rebirth trigger";
+
+    YoggSaronTankRebirthTrigger(PlayerbotAI* botAI) : YoggSaronTrigger(botAI, Name) {}
+    bool IsActive() override;
+};
+
 class YoggSaronGuardianPositioningTrigger : public YoggSaronTrigger
 {
 public:

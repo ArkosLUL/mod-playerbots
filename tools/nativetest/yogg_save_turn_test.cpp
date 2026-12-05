@@ -30,37 +30,13 @@ using YoggSaronSaveTurn::NeedOf;
 using YoggSaronSaveTurn::OwnDue;
 using YoggSaronSaveTurn::Pile;
 
-void NothingIsSpentBeforeTheLineOutOfDanger()
+void NothingIsSpentBeforeTheLine()
 {
-    Pile const heavy = {60.0f, 5, 4, 1, false, 449};
+    Pile const heavy = {60.0f, 5, 4, 1, false};
     CHECK(NeedOf(heavy) == Need::None);
     CHECK(ButtonsHeld(heavy, Cover{0, 0, true, 0}));
     CHECK(!OwnDue(NeedOf(heavy), Cover{0, 0, true, 0}));
     CHECK(!ExternalDue(NeedOf(heavy), Cover{0, 0, false, 9000}, heavy.healthPct));
-}
-
-void ADangerousPileBeforeTheLineGetsOneSaveOwnFirst()
-{
-    Pile const danger = {95.0f, 4, 2, 0, false, 450};
-    CHECK(NeedOf(danger) == Need::Danger);
-    CHECK(NeedOf(Pile{95.0f, 6, 1, 0, false, 700}) == Need::None);
-    CHECK(NeedOf(Pile{95.0f, 4, 2, 2, false, 450}) == Need::Danger);
-    CHECK(NeedOf(Pile{24.0f, 4, 2, 0, false, 450}) == Need::Low);
-    CHECK(NeedOf(Pile{95.0f, 4, 2, 0, true, 450}) == Need::Line);
-    CHECK(OwnDue(Need::Danger, Cover{0, 0, true, 0}));
-    CHECK(!OwnDue(Need::Danger, Cover{8000, 0, true, 0}));
-    CHECK(!OwnDue(Need::Danger, Cover{0, 8000, true, 0}));
-    CHECK(!ExternalDue(Need::Danger, Cover{0, 0, true, 0}, 95.0f));
-    CHECK(!ExternalDue(Need::Danger, Cover{8000, 0, false, 0}, 95.0f));
-    CHECK(ExternalDue(Need::Danger, Cover{0, 0, false, 0}, 95.0f));
-    CHECK(ExternalDue(Need::Danger, Cover{0, 0, true, 2000}, 95.0f));
-}
-
-void ClassRulesStayHeldInDanger()
-{
-    Pile const danger = {95.0f, 4, 2, 0, false, 450};
-    CHECK(ButtonsHeld(danger, Cover{0, 0, true, 0}));
-    CHECK(ButtonsHeld(danger, Cover{8000, 0, true, 0}));
 }
 
 void AFailedDragLiftsTheHold()
@@ -116,9 +92,7 @@ void UnderTheLineClassRulesOnlyWaitForARunningOne()
 
 int main()
 {
-    NothingIsSpentBeforeTheLineOutOfDanger();
-    ADangerousPileBeforeTheLineGetsOneSaveOwnFirst();
-    ClassRulesStayHeldInDanger();
+    NothingIsSpentBeforeTheLine();
     AFailedDragLiftsTheHold();
     ALowTankTakesBothKinds();
     UnderTheLineOneRunsAtATimeOwnFirst();

@@ -895,9 +895,14 @@ bool YoggSaronBeaconBearHeld(PlayerbotAI* botAI)
     return held && YoggSaronInPhase3(botAI);
 }
 
+bool YoggSaronInBearForm(Player* druid)
+{
+    return druid->GetShapeshiftForm() == FORM_BEAR || druid->GetShapeshiftForm() == FORM_DIREBEAR;
+}
+
 bool YoggSaronBearReady(Player* druid)
 {
-    if (druid->GetShapeshiftForm() == FORM_BEAR || druid->GetShapeshiftForm() == FORM_DIREBEAR)
+    if (YoggSaronInBearForm(druid))
         return true;
 
     for (uint32 const spell : {SPELL_DRUID_DIRE_BEAR_FORM, SPELL_DRUID_BEAR_FORM})
