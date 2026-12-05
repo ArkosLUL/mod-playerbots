@@ -2132,6 +2132,24 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.pet_target_kind(yogg_saron.NPC_CORRUPTOR_TENTACLE), "Corruptor")
         self.assertEqual(yogg_saron.pet_target_kind(1), "other")
 
+    def test_phase3_leftovers_keep_one_first_seen_after_the_open(self):
+        rows = {1: [[0, 1, 0.0, 0.0, 0.0, 0, 80.0], [9000, 1, 0.0, 0.0, 0.0, 0, 60.0]],
+                2: [[6000, 2, 0.0, 0.0, 0.0, 0, 100.0], [9000, 2, 0.0, 0.0, 0.0, 0, 99.0]],
+                3: [[0, 3, 0.0, 0.0, 0.0, 0, 0.0], [9000, 3, 0.0, 0.0, 0.0, 0, 0.0]],
+                4: [[0, 4, 0.0, 0.0, 0.0, 0, 50.0]]}
+        left = {guid: (at[6], last[6], late) for guid, at, last, late in yogg_saron.phase3_leftovers(rows, 5000)}
+        self.assertEqual(left, {1: (80.0, 60.0, False), 2: (100.0, 99.0, True)})
+
+    def test_pet_skips_far_only_a_corruptor_over_half_out_of_the_stations_reach(self):
+        spot = yogg_saron.PHASE_3_RANGED_SPOT[:2]
+        far = (spot[0] - 72.0, spot[1])
+        near = (spot[0] - 40.0, spot[1])
+        self.assertTrue(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 100.0, far))
+        self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 48.5, far))
+        self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 100.0, near))
+        self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CONSTRICTOR_TENTACLE, 100.0, far))
+        self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 100.0, far, thorim=True))
+
     def test_pet_seconds_holds_each_sample_to_the_next_capped(self):
         samples = [(0, ["Yogg", "Guardian"]), (250, ["Yogg", "Yogg"]), (3250, ["Corruptor"])]
         split = yogg_saron.pet_seconds(samples, 3500)

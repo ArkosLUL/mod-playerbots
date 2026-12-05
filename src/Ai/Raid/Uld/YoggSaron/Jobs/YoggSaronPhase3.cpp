@@ -404,11 +404,17 @@ struct PetTargetInRangeCheck
 
 bool PetLeftoverSpent(Unit* tentacle)
 {
-    return !YoggSaronConstrictorHolding(tentacle) && YoggSaronStagedBeaconHealReaches(tentacle) &&
-           tentacle->GetHealthPct() > ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT &&
-           ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT.GetExactDist2d(tentacle->GetPositionX(), tentacle->GetPositionY()) -
-                   ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS >
-               sPlayerbotAIConfig.SpellDistance;
+    if (YoggSaronConstrictorHolding(tentacle) ||
+        ULDUAR_YOGG_SARON_PHASE_3_RANGED_SPOT.GetExactDist2d(tentacle->GetPositionX(), tentacle->GetPositionY()) -
+                ULDUAR_YOGG_SARON_PHASE_3_STATION_RADIUS <=
+            sPlayerbotAIConfig.SpellDistance)
+        return false;
+
+    float const health = tentacle->GetHealthPct();
+    if (tentacle->GetEntry() == NPC_CORRUPTOR_TENTACLE && health > ULDUAR_YOGG_SARON_PET_FAR_CORRUPTOR_PCT)
+        return true;
+
+    return YoggSaronStagedBeaconHealReaches(tentacle) && health > ULDUAR_YOGG_SARON_PET_LEFTOVER_SPENT_PCT;
 }
 }
 

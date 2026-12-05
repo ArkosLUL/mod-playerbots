@@ -672,7 +672,7 @@ Guardian swings from up to 14 yd.
 - **Phase 3 ranged take only a Corruptor or Constrictor their station reaches**
   (`PhaseThreeStationReaches`), or a Constrictor holding somebody; otherwise Yogg, whom the ranged spot
   reaches. Unscoped, all nine once walked through the pile toward a Corruptor 83 yd out. The pets take
-  those (below).
+  those, a Corruptor only under 50% (below).
 - **Ranged keep their own DoTs on Yogg, by the user's choice** (`yogg-saron phase 3 yogg dot`, `ACTION_HIGH +
   4.1`: over the rotation, under Shadowform (a DoT keeps the crit it was cast with), Dispersion, kicks and
   walks), cast past the resolver, so the target stays: warlock Corruption plus Unstable Affliction, or
@@ -934,7 +934,7 @@ costs the bot nothing it was going to do with its own body.
 - `yogg-saron crusher pet spell hold` blocks `pet acid spit` (cast for the pet at the hunter's target) and
   `shadowfiend` (spawns 3 yd from its target) while the target is a swinging Crusher.
 
-**In phase 3 the pets kill the far leftovers**, which owners rank under every Guardian: unsent, a 745k
+**In phase 3 the pets kill the leftovers**, which owners rank under every Guardian: unsent, a 745k
 Corruptor lived to +68 s with its debuffs dispelled almost at once. `YoggSaronPhase3PetLeftover` picks one
 within 70 yd of Yogg — a holding Constrictor, then without Thorim one a beacon heal reaches (below), then
 lowest health, then GUID — skipping any within 25 yd of a swinging Crusher, or the guard would pull the
@@ -942,15 +942,22 @@ pet straight back. Only proper pets are commanded (`IsPet`: hunter, warlock, unh
 Treant or Spirit Wolf would spend its life walking; the leftover is also the `elsewhere` target, ahead of
 the owner's, when a pet is pulled off a Crusher.
 
-**Without Thorim the pets skip a leftover a heal resets** (`YoggSaronPetLeftoverSpent`): a staged lane's
-heal reaches it (10-man stages only north, so a south one stays a pet target), the ranged spot's station
-doesn't, it holds nobody, and it is over 40% (`…_PET_LEFTOVER_SPENT_PCT`). Pets alone strip ~0.9% of a
-745k Corruptor a second, ~45% before the first heal at ~+55 s, and each heal puts it back to full: by the
-north and south lanes such Corruptors took 40-80% of the proper pets' phase 3 time in 7-9 of 30 pulls a
-window and never died. PetAI never leaves a live victim by itself, so a pet still on one is sent to Yogg
-(below), else its owner's target, else stopped to follow (`yogg.petguard` `spent`); by a Crusher
-`YoggSaronPetFallbackTarget` skips one too. `--phase3` `phase 2 leftovers`: `pet-s on it` before the first
-mark and from it.
+**Without Thorim the pets skip a spent leftover** (`YoggSaronPetLeftoverSpent`): one outside the ranged
+spot's station reach (43.5 yd), holding nobody, that is either
+
+- **reset by a heal**: a staged lane's heal reaches it (10-man stages only north, so a south one stays a
+  pet target) and it is over 40% (`…_PET_LEFTOVER_SPENT_PCT`). Pets alone strip ~0.9% of a 745k Corruptor
+  a second, ~45% before the first heal at ~+55 s, and each heal puts it back to full: by the north and
+  south lanes such Corruptors took 40-80% of the proper pets' phase 3 time in 7-9 of 30 pulls a window
+  and never died.
+- **a Corruptor over 50%** (`…_PET_FAR_CORRUPTOR_PCT`, the user's choice): one 69-81 yd out held the pets
+  99-160 s, 53-99% of their time to Yogg's 12%, which came ~15 s later, in 11 of 60 pulls a window; its
+  debuffs are dispelled. Under 50% the pets still kill it.
+
+PetAI never leaves a live victim by itself, so a pet still on one is sent to Yogg (below), else its
+owner's target, else stopped to follow (`yogg.petguard` `spent`); by a Crusher
+`YoggSaronPetFallbackTarget` skips one too. `--phase3` `phase 2 leftovers`: each one's distance from the
+ranged spot, whether the pets skip it, and `pet-s on it` before the first mark and from it.
 
 **Without Thorim a proper pet with no leftover to kill hits Yogg** (`YoggSaronPhase3PetYogg`, the user's
 choice): no Guardian can die, so pet damage there only trims its power, while Yogg's pace to 12% decides
