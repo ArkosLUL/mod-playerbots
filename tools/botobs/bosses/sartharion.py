@@ -941,14 +941,17 @@ def landings(trace: Trace) -> list[dict]:
     return sorted(found.values(), key=lambda landing: landing["t"])
 
 
+def latch_held(trace: Trace, key: str) -> list[tuple[int, int]]:
+    return [(start, end) for value, start, end in os_common.latch_spans(trace, key, os_common.pull_end(trace))
+            if value == "1"]
+
+
 def tenebron_waits(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((start, end) for spans in os_common.values_by_bot(trace, TENEBRON_WAIT_KEY).values()
-                  for value, start, end in spans if value == "1")
+    return latch_held(trace, TENEBRON_WAIT_KEY)
 
 
 def shadron_holds(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((start, end) for spans in os_common.values_by_bot(trace, FINISH_SHADRON_KEY).values()
-                  for value, start, end in spans if value == "1")
+    return latch_held(trace, FINISH_SHADRON_KEY)
 
 
 def whelps(trace: Trace) -> dict:
@@ -1463,8 +1466,7 @@ def offtank_taunts(trace: Trace) -> tuple[int, int]:
 
 
 def chases(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((start, end) for spans in os_common.values_by_bot(trace, CHASE_KEY).values()
-                  for value, start, end in spans if value == "1")
+    return latch_held(trace, CHASE_KEY)
 
 
 def demoralize_cover(trace: Trace) -> tuple[int, int, int] | None:
