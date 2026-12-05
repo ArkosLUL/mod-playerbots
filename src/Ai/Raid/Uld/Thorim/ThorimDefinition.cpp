@@ -101,8 +101,7 @@ bool ThorimBalconyWalk(PlayerbotAI* botAI)
     if (!ThorimOnBalconySide(bot) || GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet)
         return false;
 
-    ThorimBalconyAdvanceTrigger balconyAdvance(botAI);
-    return balconyAdvance.IsActive();
+    return IsThorimBalconyAdvanceDue(botAI, bot);
 }
 
 bool ThorimFrostAuraHeld(PlayerbotAI* botAI) { return IsThorimFrostAuraPaladin(botAI->GetBot()); }
