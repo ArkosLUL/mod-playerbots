@@ -38,7 +38,6 @@
 #include "Mimiron.h"
 #include "Razorscale.h"
 #include "UldScripts.h"
-#include "UldTargets.h"
 #include "Thorim.h"
 #include "UldTriggers.h"
 #include "YoggSaron.h"
@@ -105,19 +104,33 @@ float UldThreatRedirectMultiplier::GetValue(Action* action)
         !dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action))
         return 1.0f;
 
-    static uint32 const noRedirectBosses[] = {
-        NPC_FREYA,
-        NPC_LEVIATHAN_MKII, NPC_VX001, NPC_AERIAL_COMMAND_UNIT,
-        NPC_THORIM,
-        PB_NPC_ALGALON};
-
-    for (uint32 entry : noRedirectBosses)
+    Unit* razorscale = nullptr;
+    GuidVector const targets = AI_VALUE(GuidVector, "possible targets no los");
+    for (ObjectGuid const& guid : targets)
     {
-        if (GetUldUnitByEntry(botAI, entry))
-            return 0.0f;
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || !unit->IsAlive())
+            continue;
+
+        switch (unit->GetEntry())
+        {
+            case NPC_FREYA:
+            case NPC_LEVIATHAN_MKII:
+            case NPC_VX001:
+            case NPC_AERIAL_COMMAND_UNIT:
+            case NPC_THORIM:
+            case PB_NPC_ALGALON:
+                return 0.0f;
+            case NPC_RAZORSCALE:
+                if (!razorscale)
+                    razorscale = unit;
+                break;
+            default:
+                break;
+        }
     }
 
-    if (Unit* razorscale = GetUldUnitByEntry(botAI, NPC_RAZORSCALE))
+    if (razorscale)
         return RazorscaleBossHelper::IsFlyingPhaseFor(razorscale) ? 0.0f : 1.0f;
 
     return 1.0f;
