@@ -5389,3 +5389,63 @@ inside it? Recommended: yes, ranged keep it first.
 
 **Questions:** none new; R63 Q1 and Q2 stay agreed and unbuilt (State); the review's Acolyte question above waits for
 the window. **Shared code touched:** none.
+
+## Round 66 (window 108: 30 pulls on R65, 10 a pool; w107 as baseline)
+
+**Data:** `w108-thorim.md`, the per-pull reader output `v108/thorim/`, traces `603_184`-`603_215` (`--gauntlet`,
+`--corridor`, `--runicsmash`, `--evade`, the new `--ramp`). Scratch `thorim_r66/`.
+**Deaths a pull:** Thorim melee 3.5, Lightning Charge 0.8, Chain Lightning 0.7, Unbalancing Strike 0.2, Blizzard 0.2,
+Volley 0.2. Hard-mode clean kills A 7, B 0, C 1 of 10; normal mode 14 of 30, C 8 of 10 (all deathless kills); B 4 wipes.
+
+**R65 verdict: held for the guards, not the Acolyte.** Short re-dodges 109 → 7 a pull, `--runicsmash` hits 3.2 → 1.4, no
+smash death, pack p50 15.4 / 16.7 s (16.1 / 17.8). But packs over 25 s rose to 8 of 60 (2): A 0, B 0, C 7 in 6 pulls
+(the eighth is 603_192's evade below). In each C tail pack melee stood 81-139 bot-seconds past the Acolyte's reach under
+the reach hold while it healed itself unkicked (603_196 pack 1: 30 → 66 → 92%, 36.1 s). Touch → phase 2 p50 148.7 s
+(149.3), normal mode 14 (7).
+
+**Where the 14 late pulls went** (0.5-43 s past ~151.5 s): mainly a fortified Honor Guard (Q1) in 202, 203, 205, 190,
+194 (0.5-5.4 s late); a C Acolyte tail pack in 188, 191, 196, 204, 211, 215 (all but 188 with a fortified guard too);
+a corridor guard's evade in 192 (29.1 s; 214 lost 9.3 s and held hard mode by 1 s); two fortified guards in 184 (Giant
+44.4 s); a fortified guard and a 28.8 s Colossus in 200.
+
+**Picked 1: melee held off the Acolyte.** It stands at its spawn x ~2227.5, short of both clearance lines, and is the
+gauntlet's first target; `ThorimRunicSmashReachHeld` (`ThorimColossus.cpp`) holds melee clear of the line from any reach
+ending short of it, and the latch is armed the whole pack fight, so melee never reach it and its kicks go with them.
+New `--corridor` count, melee standing off the Acolyte: tail packs 81-139 bot-s, the rest p50 ~8.
+
+**Picked 2: a corridor guard's cannot-reach flag on the gauntlet tank.** `--evade`: 603_192 an Iron Ring Guard at full
+health 1.9 yd off Uldkam 0:52.6-1:21.7 (29.1 s) with 11 bots near it targetless, pack 1 39.6 s; 603_214 2.5 yd off
+Uldtam, 9.3 s. Both tanks stood on the right lane's deep dodge spot by waypoint 1, (2218.5, −276). The chase sets the
+flag on a failed path and clears it only on the next one, which a target standing still never prompts; only the Giant's
+flag on the leader was answered (R56).
+
+**Fix** (Thorim files only):
+- `ThorimRunicSmashReachHeld` skips the Dark Rune Acolyte (`NPC_DARK_RUNE_ACOLYTE_G`): melee reach it over the line and
+  the dodge brings them back, R64's behaviour for it alone.
+- Any bot's unreachable step answers a gauntlet mob attacking him past the portcullis below the floor line whose flag
+  names him, held 1 s per bot (`ThorimGauntletFlaggingMob`, `ThorimTanks.cpp`; note `thorim.gauntletunreach` per bot,
+  was `thorim.giantunreach`); its point stays in the ramp box or the corridor and, with the latch armed, no nearer the
+  centre than his dodge allows (`ThorimRunicSmashSpotClear`). The review keyed it on the bot the flag names instead
+  of the leader: under a player's lead the bot tank still holds the packs.
+- Reader `--ramp` (new) and the `--corridor` standoff count, with tests; boss doc (Runic Colossus, Pets, Known gaps'
+  walk to the Giant, What a trace answers). 10 and 25, both modes, one code path with or without a player (a player
+  is never moved). No new fixed point to navprobe: the step's point is computed and cut at walls as before.
+
+**Next window should show:** `--corridor` melee standing off the Acolyte under ~10 bot-s a pack, packs over 25 s at most
+2 of 60, short re-dodges under ~40 a pull, `--runicsmash` hits at most ~3 a pull; `--evade` no corridor mob on the tank
+past ~3 s; Touch → phase 2 p50 ~145 s, hard mode 20+ of 30, C 5+ of 10; `--ramp` unchanged until Q1 is answered.
+
+**Seen, not picked:** followers 2-4 s behind the leader's gather before the Colossus pull; the balcony (first melee
+latch to the hit 3.2 s).
+
+**Q1 (a plan change: the ramp adds before the Giant).** The leader takes the upper Iron Honor Guard and the Acolyte
+first in all 30 pulls (~7 s after the Colossus dies) and walks on to the Giant with them. In 23 a guard still on him
+stood 20-50 yd off the Giant at 52-100% when he engaged, inside Runic Fortification (+100% health, +50% haste): +233k
+health p50; ramp adds dead +34.6 s and Giant +52.7 s after the Colossus (p50), against +23.5 / +44.3 s in the 7 where
+the adds had turned to melee. Five late pulls missed by 0.5-5.4 s, mainly on that. **Option 1 (recommended):** the
+leader stops at the hold spot while a ramp add targets him, the squad kills the adds on him first (the Acolyte, then
+his guard), and he pulls the Giant once they are dead, at the latest ~12 s after the last Honor Guard engaged (the
+Giant summons another 20 s after it): ~8 s in ~3 of 4 pulls, for a pull ~4 s later. Option 2: keep the walk.
+
+**Questions:** Q1. R65's review question (melee off the Acolyte) is dropped: melee reach it again. **Shared code
+touched:** none.

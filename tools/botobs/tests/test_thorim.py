@@ -23,7 +23,8 @@ section; Thorim's swings on a tank 0.8 s apart with three melee in his front hal
 Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, and both tanks' holds with a melee start,
 a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
-Giant last seen at 6% and one still in the last snapshot its death mark; an Opening cast on the lever half a second
+Giant last seen at 6% and one still in the last snapshot its death mark, and a guard dead 7 s before the Colossus with
+the lead's walks and a smash dodge between them its approach line; an Opening cast on the lever half a second
 after the last start-pack mob, with one damage dealer at the gate when it opened and one 2.5 s late, pins its lever
 lines; a ranged bot on the balcony holding Thorim 6 s before its opening hold's release pins the high victim section;
 Polymorphs either side of phase 2, a triggered root and a mob's Fear pin the crowd control section; a gauntlet melee
@@ -1047,20 +1048,32 @@ class Swings(unittest.TestCase):
 COLOSSUS = (1 << 32) | 4
 GIANT = (1 << 32) | 5
 SIF = (1 << 32) | 6
+CORRIDOR_GUARD = (1 << 32) | 46
 
 
-def gauntlet_pull(giant_last_hp: float = 1, giant_until: int = 28000) -> list[dict]:
+def gauntlet_pull(giant_last_hp: float = 1, giant_until: int = 28000, pack: bool = True) -> list[dict]:
     records = [pull()[0],
                {"t": 0, "e": "unit", "g": THORIM, "en": 32865, "n": "Thorim", "b": 1},
                {"t": 0, "e": "unit", "g": COLOSSUS, "en": 32872, "n": "Runic Colossus"},
                {"t": 0, "e": "unit", "g": GIANT, "en": 32873, "n": "Ancient Rune Giant"},
                {"t": 0, "e": "unit", "g": SIF, "en": 33196, "n": "Sif"},
+               {"t": 0, "e": "unit", "g": CORRIDOR_GUARD, "en": 32874, "n": "Iron Ring Guard"},
                {"t": 2000, "e": "note", "g": TANK_A, "k": "thorim.leverpulled", "txt": 1},
                {"t": 4000, "e": "cast", "s": SIF, "sp": 62507, "tgt": THORIM, "ct": 0},
                {"t": 33000, "e": "note", "g": TANK_A, "k": "thorim.p2start", "txt": 33000},
                {"t": 33500, "e": "note", "g": RANGED, "k": "thorim.sifjoined", "txt": 1}]
+    for t, guid, mover in ((3000, TANK_A, "thorim gauntlet lead action"),
+                           (6000, TANK_A, "thorim gauntlet lead action"),
+                           (7000, TANK_A, "thorim runic smash action"),
+                           (7500, MELEE, "thorim runic smash action"),
+                           (8000, TANK_A, "thorim gauntlet lead action"),
+                           (12000, TANK_A, "thorim runic smash action")):
+        records.append({"t": t, "e": "move", "g": guid, "k": "point", "x": 2235.4, "y": -329.0, "ok": 1, "by": mover})
     for t in range(1000, 40001, 1000):
         units = [[THORIM, BOSS[0], BOSS[1], 419.5, FACING, 100, 0, 0]]
+        if pack and t <= 5000:
+            units.append([CORRIDOR_GUARD, 2228.0, -330.0, 412.1, 0, 100 if t == 1000 else (0 if t == 5000 else 50), 0,
+                          TANK_A])
         if t <= 18000:
             units.append([COLOSSUS, 2227.5, -396.2, 412.2, 0, 100 if t <= 10000 else (2 if t == 18000 else 60), 0, 0])
         if t <= giant_until:
@@ -1090,6 +1103,20 @@ class Gauntlet(unittest.TestCase):
         records = [rec for rec in gauntlet_pull() if rec.get("k") != "thorim.p2start"]
         self.assertIn("Touch of Dominion to phase 2 - s of its 150 s, never started",
                       printed(thorim.show_gauntlet, load(records)))
+
+    def test_the_lead_walk_to_the_colossus(self):
+        text = printed(thorim.show_gauntlet, load(gauntlet_pull()))
+        self.assertIn("Colossus engaged 7.0 s after the last corridor pack died; the lead Anvil walked 2x, "
+                      "`thorim runic smash action` 1x", text)
+
+    def test_no_lead_walk_after_the_packs(self):
+        records = [rec for rec in gauntlet_pull() if rec.get("by") != "thorim gauntlet lead action"]
+        self.assertIn("Colossus engaged 7.0 s after the last corridor pack died; no lead walk",
+                      printed(thorim.show_gauntlet, load(records)))
+
+    def test_no_corridor_pack(self):
+        self.assertNotIn("after the last corridor pack died", printed(thorim.show_gauntlet,
+                                                                      load(gauntlet_pull(pack=False))))
 
 
 def lever_pull(caster: int = TANK_A) -> list[dict]:
