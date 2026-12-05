@@ -31,6 +31,9 @@ Unit* RazorscaleBossHelper::FindDevouringFlameNear(PlayerbotAI* botAI, float rad
 
     for (ObjectGuid const& guid : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (guid.GetEntry() != UNIT_DEVOURING_FLAME)
+            continue;
+
         Unit* unit = botAI->GetUnit(guid);
         if (!unit || !unit->IsAlive() || unit->GetEntry() != UNIT_DEVOURING_FLAME)
             continue;
@@ -98,6 +101,9 @@ bool IsRazorscaleDevouringFlameUp(PlayerbotAI* botAI)
 
     for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DEVOURING_FLAME)
+            continue;
+
         Unit* unit = botAI->GetUnit(npc);
         if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DEVOURING_FLAME)
             return true;
@@ -114,6 +120,9 @@ bool IsRazorscaleSentinelUp(PlayerbotAI* botAI)
 
     for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
+            continue;
+
         Unit* unit = botAI->GetUnit(npc);
         if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
             return true;
@@ -130,6 +139,9 @@ bool IsRazorscaleSentinelWhirling(PlayerbotAI* botAI)
 
     for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
+            continue;
+
         Unit* unit = botAI->GetUnit(npc);
         if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
             (unit->HasAura(RazorscaleBossHelper::SPELL_SENTINEL_WHIRLWIND) ||
@@ -163,6 +175,9 @@ bool IsRazorscaleSentinelTooClose(PlayerbotAI* botAI, Player* bot)
 
     for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
+            continue;
+
         Unit* unit = botAI->GetUnit(npc);
         if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
             bot->GetDistance2d(unit) < RazorscaleBossHelper::SENTINEL_AVOID_RADIUS)
@@ -179,6 +194,9 @@ bool IsRazorscaleWhirlwindTooClose(PlayerbotAI* botAI, Player* bot)
 
     for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
     {
+        if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
+            continue;
+
         Unit* unit = botAI->GetUnit(npc);
         if (unit && unit->GetEntry() == RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL &&
             (unit->HasAura(RazorscaleBossHelper::SPELL_SENTINEL_WHIRLWIND) ||

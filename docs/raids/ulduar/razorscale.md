@@ -109,3 +109,11 @@ while she flies and on her when she lands, and always reports failure so the tic
 health; `--stack` per ground phase, where the stack walk sent ranged and healers (spots, and walks
 ending within 10 yd of a live patch); `--fire` Devouring Flame damage by role, air and ground;
 `--deaths` deaths by mechanic and phase.
+
+## What it costs
+
+`GetRazorscaleScan` refreshes the boss, `"nearest hostile npcs"` and `"possible targets no los"` at
+most once per ms per bot, so the first reader of a pass, `razorscale avoid devouring flames`, carries
+the hostile sweep (~29 µs) in its row. The Devouring Flame and sentinel walks in
+`RazorscaleHazards.cpp` test the guid's entry before `GetUnit`, safe for the reasons in
+[XT-002](xt002.md#what-it-costs), which hold for these entries too.
