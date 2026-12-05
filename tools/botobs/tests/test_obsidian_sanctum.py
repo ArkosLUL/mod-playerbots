@@ -726,6 +726,21 @@ class LoneOffTank(unittest.TestCase):
                           "44 yd, under a button and Fire Resistance Aura, 22k before resist and absorb, 16k through; "
                           "Mend casting Prayer of Healing 48072\n", text)
 
+    def test_a_cast_cut_before_the_breath_lands_is_not_read_as_running(self):
+        prayer = {"t": 50500, "e": "cast", "s": PRIEST, "sp": 48072, "tgt": 0, "ct": 2500}
+        variants = {
+            "proc": ([{"t": 51000, "e": "cast", "s": PRIEST, "sp": 15359, "tgt": TANK, "tr": 1}], 48072),
+            "spirit": ([{"t": 51000, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": TANK}],
+                       None),
+            "interrupt": ([note(50700, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "interrupt")], None),
+        }
+        for name, (extra, expected) in variants.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                records = self.records()
+                records[-1:-1] = [prayer, *extra]
+                trace = load(folder, "615_9_sartharion_1792000017.ndjson", records)
+                self.assertEqual([row["casting"] for row in sartharion.breath_cover(trace)], [{PRIEST: expected}])
+
 
 class ShadronsLaterAcolytes(unittest.TestCase):
     FIRST = 4294968730

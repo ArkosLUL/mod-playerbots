@@ -192,7 +192,7 @@ os28 Ardent Defender 2:40, dead 2:51 (31k through); os9 Ardent Defender 2:51, Gu
 
 **The failure fixed: C's Guardian Spirit missed a killing breath (os18).** At 3:11 (landing 3:11.287) Divine Protection was
 spent on 2:40 and 2:50, Ardent Defender's save on 3:01 (0k through), the spirit ready; the priest cast Prayer of Healing
-3:09.088-3:11.498 across the landing, and 33k through killed the tank. Root cause: a bot mid-cast runs no trigger
+3:09.089-3:11.327 across the landing, and 33k through killed the tank. Root cause: a bot mid-cast runs no trigger
 (`PlayerbotAI.cpp:336-417` yields while a spell prepares), so `sartharion guardian spirit` (`SartharionDefinition.cpp:71`)
 could fire only after the heal, past the landing; r20's "the whole 2 s cast serves" held only for a free priest (os9, os24).
 

@@ -733,8 +733,11 @@ def breath_cover(trace: Trace) -> list[dict]:
     if tank is None or not breaths:
         return []
     healers = [guid for guid, role in trace.roles.items() if role == "heal"]
-    priests = sorted(os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY))
-    casts = [rec for rec in trace.of("cast") if rec.get("s") in priests and rec.get("ct")]
+    calls = os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY)
+    priests = sorted(calls)
+    casts = {priest: [rec for rec in trace.of("cast") if rec.get("s") == priest and not rec.get("tr")]
+             for priest in priests}
+    cuts = {priest: [start for value, start, _ in calls[priest] if value == "interrupt"] for priest in priests}
     visits = realm_visits(trace)
     waves = wave_starts(trace)
     rows = rows_at(trace, [row["t"] for row in breaths])
@@ -744,11 +747,18 @@ def breath_cover(trace: Trace) -> list[dict]:
         start, side = next(((start, side) for start, side in reversed(waves) if start <= when <= start + WAVE_LIFE_MS),
                            (None, None))
         healer, distance = nearest_healer(rows[when], tank, healers, visits, when)
-        casting = {priest: next((rec["sp"] for rec in casts if rec["s"] == priest
-                                 and rec["t"] <= when <= rec["t"] + rec["ct"]), None) for priest in priests}
+        casting = {priest: cast_across(casts[priest], cuts[priest], when) for priest in priests}
         found.append({**row, "wave": side, "age": None if start is None else when - start, "healer": healer,
                       "distance": distance, "casting": casting})
     return found
+
+
+def cast_across(casts: list[dict], cuts: list[int], when: int) -> int | None:
+    last = max((rec for rec in casts if rec["t"] <= when), key=lambda rec: rec["t"], default=None)
+    if (last is None or not last.get("ct") or last["t"] + last["ct"] < when
+            or any(last["t"] <= cut <= when for cut in cuts)):
+        return None
+    return last["sp"]
 
 
 def button_breaths(trace: Trace) -> list[tuple[int, int, int]]:
