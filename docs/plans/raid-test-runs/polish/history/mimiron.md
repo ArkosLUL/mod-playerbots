@@ -3666,3 +3666,64 @@ floor lets the pair go once all three are under it (uld30). The disc priest dry 
 
 **Shared code:** none (Mimiron's definition tick, flames and fire bot actions, state, constants, reader
 and its test, findings doc, this log).
+
+## Round 38 (10n, Q19 (b) on r37's code)
+
+**Data:** window 69 (`window69-mimiron.md`, 30 valid 10n pulls on `e682fdec3`, hard mode real in all 30);
+no newer Mimiron report, r37 merged but not pulled. Traces from its pulls table. Scratch `mim38/`: Junk
+Bot victims, damage and kills by role, the main tank's aim and taunts, ACU victims and Plasma Ball, and
+whether a taunt held. Reader `--p3`, `--junk` (new).
+
+Deaths are r37's table (history): Junk Bot 34 in 10 pulls, Assault Bot 15, Water Spray 15, Plasma Ball
+P4 15, Hand Pulse 10; 8 of 12 wipes end in P3.
+
+**Stop rules:** 25n met the done rule on r36 (window 68) and is rechecked next window; 10n not (A 3, B
+9, C 6). The pile is a first pick, so no stuck call.
+
+**Verdict on r37:** pending (not pulled).
+
+**Failure picked: nobody holds the 10n P3 Junk Bots (plan change, Q19 (b) answered).**
+
+- Junk Bot time by victim: in the 18 kills the main tank 0-30% (median 3%), the ranged (the warlock's
+  DoTs) 44-81%; healers 32-51% in four of A's seven wipes (uld1 51, uld16 45, uld22 37, uld28 32).
+  Healers took 0-49k from Junk Bots in the kills, 149-297k in uld1, uld22, uld28, uld16 and uld3.
+- The main tank aimed at the ACU 93-100% of P3 in 28 of 30 pulls: no Mimiron rule picks his P3 target
+  (only P4's guards, `MimironDefinition.cpp`), and the generic tank picker left him on it. He cannot
+  melee the airborne ACU (reach melee zeroed, `MimironMultipliers.cpp`), so it is held by taunts: 2-11
+  a P3 (HoR, Taunt, Righteous Defense's 31790), Junk Bot taunts in 7 of 30 pulls only. The ACU was on
+  him 47-98% of P3, on another player 1-28% (median 9%).
+- Melee take a Junk Bot only at 4 alive (`ULDUAR_MIMIRON_JUNK_BOT_PILE`): 14-43% of their P3 (median
+  22%) where melee lived into it.
+- A taunt sticks: 7 of 9 Junk Bot taunts still had the add on him 4 s later. Junk Bot 33855 has no
+  script, `flags_extra` 0; one spawns every 10 s (`boss_mimiron.cpp:1745`). Plasma Ball P3 (63689) hits
+  9.5k median, 12.9k at most.
+
+**Fix (10-man only, both modes; 25-man unchanged).** `IsMimironJunkBotHolder`: the main tank in P3.
+`mimiron junk bot hold` (`ACTION_RAID`) aims him at the Junk Bot on him he is on, else the nearest on
+him, else the ACU, under `mimiron junk bot holder target guard` (`DpsAssist`, `TankAssist`); he stays on
+`p3tank`. `mimiron junk bot taunt` (`ACTION_RAID` + 5, taunt ready) taunts within 30 yd a Junk Bot on a
+healer, else the ACU off him and not grounded, else any Junk Bot off him, nearest its victim first,
+skipping a mob under a taunt aura. In P3 melee take Junk Bots on the main tank, a real one included,
+ahead of the Assault Bot (review: P4's leftovers keep the old order); ranged keep the Assault Bots. A real main tank does the holding himself; the melee rule
+reads the victim, so it runs the same. `ULDUAR_MIMIRON_BOMB_TANK_TAUNT_RANGE` became `_TAUNT_RANGE`.
+
+**Reader:** `--junk` prints per P3 the Junk Bots seen and alive, their time by victim (main tank,
+off-tank, role), damage and kills by victim, the main tank's aim by target, his taunts by target and
+whom it was on, and the melee share on a Junk Bot; a test. Not in `SUMMARY`. Findings doc: § "Phase 3
+is the DPS check", the 10-man paragraph; `--junk`.
+
+**Next window (10n):** Junk Bot time on the main tank from a median 3% to over 60%; healers' Junk Bot
+damage under 50k a pull; Junk Bot deaths 34 → under 10; his Junk Bot taunts 6-12 a P3; melee on a Junk
+Bot over half their P3 (median 22%); A kills above 3. Costs: the ACU on another player above its median
+9% of P3, mostly after a landing (a holder with a Junk Bot on him no longer melees the grounded ACU), or
+more ranged Plasma Ball deaths; Assault Bots living longer and later cores (P3 109-170 s in
+kills); Bomb Bot blasts on the centre pile; the main tank's deaths.
+
+**Questions for the user.** None.
+
+**Not picked.** The P2 storm (stuck). Water Spray (r37 pending). P4 Self Repair at 10n. The disc
+priest dry through P3 under Q15. Righteous Defense as a second paladin taunt for the pile: only if
+taunts run short.
+
+**Shared code:** none (Mimiron's tank, target and definition files, constants, reader and its test,
+findings doc, this log).

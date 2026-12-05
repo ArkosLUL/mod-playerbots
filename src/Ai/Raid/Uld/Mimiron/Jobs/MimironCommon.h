@@ -49,6 +49,7 @@ enum UlduarMimironIds
     SPELL_MIMIRON_MAGNETIC_CORE_AURA = 64436,
 
     NPC_FLAMES_SPREAD = 34121,
+    NPC_FLAMES_INITIAL = 34363,
     SPELL_MIMIRON_FLAMES_AURA = 64561,
     NPC_FROST_BOMB = 34149,
     NPC_EMERGENCY_FIRE_BOT = 34147,
@@ -185,6 +186,14 @@ enum class MimironHandoverStep : uint8
     Hold = 1,
     Late = 2,
     WalkIn = 3,
+    Pocket = 4,
+};
+
+enum class MimironPocketHandover : uint8
+{
+    None = 0,
+    ToAerialUnit = 2,
+    ToPhase4 = 3,
 };
 
 inline constexpr float ULDUAR_MIMIRON_HOLD_OUTER_RADIUS = 44.0f;
@@ -196,6 +205,10 @@ inline constexpr uint32 ULDUAR_MIMIRON_HOLD_BEARINGS = 24;
 inline constexpr float ULDUAR_MIMIRON_HOLD_CLEAR_RADIUS = 20.0f;
 
 inline constexpr uint32 ULDUAR_MIMIRON_HANDOVER_STALE_MS = 1000;
+
+inline constexpr uint32 ULDUAR_MIMIRON_SEED_INTERVAL_MS = 30000;
+inline constexpr uint32 ULDUAR_MIMIRON_POCKET_SEED_WAIT_MS = 5000;
+inline constexpr uint32 ULDUAR_MIMIRON_POCKET_SEED_LATE_MS = 1000;
 
 inline constexpr float ULDUAR_MIMIRON_MINE_TRIGGER_RADIUS = 3.0f;
 inline constexpr float ULDUAR_MIMIRON_MINE_CLEARANCE = 3.5f;
@@ -313,6 +326,9 @@ extern const Position ULDUAR_MIMIRON_PHASE3_STAGE;
 extern const Position ULDUAR_MIMIRON_PHASE4_TANK_SPOT;
 
 extern const Position ULDUAR_MIMIRON_PHASE1_TANK_SPOT;
+
+extern const Position ULDUAR_MIMIRON_POCKET_NORTH;
+extern const Position ULDUAR_MIMIRON_POCKET_SOUTH;
 
 inline constexpr uint8 ULDUAR_MIMIRON_PHASE1_STACK_COUNT = 2;
 extern const Position ULDUAR_MIMIRON_PHASE1_STACK_SPOTS[ULDUAR_MIMIRON_PHASE1_STACK_COUNT];

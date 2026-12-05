@@ -703,6 +703,106 @@ class HandoverPull(unittest.TestCase):
         self.assertEqual(row["mana"], [(40.0, 90.0)])
 
 
+POCKET = (2779.0, 2618.0)
+SEED_IN, SEED_OUT = 4294970401, 4294970402
+FLAME_OLD, FLAME_NEW, FLAME_POCKET = 4294970411, 4294970412, 4294970413
+FLAMES = {FLAME_OLD: (5000, CX + 5.0, CY), FLAME_NEW: (30000, CX + 3.0, CY + 2.0),
+          FLAME_POCKET: (15000, 2781.0, 2620.0)}
+SEEDS = {SEED_IN: (15000, 2781.0, 2620.0), SEED_OUT: (30000, CX + 3.0, CY + 2.0)}
+
+
+def pocket_spot(guid: int, when: int) -> tuple[float, float]:
+    in_pocket = 11000 <= when <= 26000 or 51000 <= when <= 60000
+    if guid == AGONY:
+        return (2779.0, 2614.0) if in_pocket else (CX + 15.0, CY)
+    return (2775.0, 2612.0) if in_pocket else (CX, CY + 15.0)
+
+
+def pocket_snap(when: int) -> dict:
+    rows = [[guid, *pocket_spot(guid, when), 364.0, 0.0, 100.0, 90.0, 0, 0, 0, 0, 0, 0, 0.0]
+            for guid in (AGONY, TREE)]
+    for guid, (born, x, y) in {**FLAMES, **SEEDS}.items():
+        if when >= born:
+            rows.append([guid, x, y, 364.0, 0.0, 100.0, 0.0, 0, 0, 0, 0, 0, 0, 0.0])
+    return {"t": when, "e": "snap", "u": rows, "hz": []}
+
+
+def pocket_pull() -> list[dict]:
+    records = [
+        {"e": "hdr", "v": 14, "ts": 1789700000000, "map": 603, "inst": 6, "diff": 1, "boss": "mimiron",
+         "roster": ROSTER},
+        {"t": 0, "e": "pull", "boss": "mimiron", "src": "engage"},
+        {"t": 1, "e": "unit", "g": SEED_IN, "en": mm.NPC_FLAMES_INITIAL, "n": "Flames (Initial)"},
+        {"t": 1, "e": "unit", "g": SEED_OUT, "en": mm.NPC_FLAMES_INITIAL, "n": "Flames (Initial)"},
+    ]
+    records += [{"t": 1, "e": "unit", "g": guid, "en": mm.NPC_FLAMES_SPREAD, "n": "Flames (Spread)"}
+                for guid in FLAMES]
+    for when, value in ((1000, "2"), (10000, "5"), (34000, "3"), (50000, "5"), (66000, "4")):
+        records.append({"t": when, "e": "note", "g": AGONY, "k": "mimiron.phase", "txt": value})
+    for when, value in ((1000, "0"), (11000, "4"), (26000, "3"), (34000, "0"), (51000, "4"), (60000, "3"),
+                        (66000, "0")):
+        records.append({"t": when, "e": "note", "g": AGONY, "k": "mimiron.handover", "txt": value})
+    records += [
+        {"t": 11000, "e": "note", "g": AGONY, "k": "mimiron.pocket", "txt": "2779,2618 0 fire"},
+        {"t": 24000, "e": "note", "g": AGONY, "k": "mimiron.seedwait", "txt": "1"},
+        {"t": 26000, "e": "note", "g": AGONY, "k": "mimiron.seedwait", "txt": "0"},
+        {"t": 68000, "e": "note", "g": AGONY, "k": "mimiron.tankspot", "txt": "2744,2569"},
+        {"t": 20000, "e": "dmg", "s": FLAME_POCKET, "d": AGONY, "sp": mm.SPELL_FLAMES, "a": 3000},
+        {"t": 40000, "e": "dmg", "s": FLAME_NEW, "d": TREE, "sp": mm.SPELL_FLAMES, "a": 4000},
+        {"t": 70000, "e": "dmg", "s": FLAME_NEW, "d": TREE, "sp": mm.SPELL_FLAMES, "a": 5000},
+        {"t": 80000, "e": "end", "out": "wipe"},
+    ]
+    records += [pocket_snap(when) for when in range(0, 80000, 250)]
+    return records
+
+
+class PocketPull(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        path = pathlib.Path(cls.folder.name) / "603_6_mimiron_1789700007.ndjson"
+        path.write_text("\n".join(json.dumps(rec) for rec in pocket_pull()) + "\n", encoding="utf-8")
+        cls.rows = mm.pocket_rows(Trace(path))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_one_row_per_later_handover_with_its_steps_and_seed_wait(self):
+        self.assertEqual([(row["span"], row["next"]) for row in self.rows],
+                         [((10000, 34000), "P3"), ((50000, 66000), "P4")])
+        self.assertEqual(self.rows[0]["steps"], {"4": 11000, "3": 26000})
+        self.assertEqual(self.rows[0]["seed_wait"], 14000)
+        self.assertIsNone(self.rows[1]["seed_wait"])
+
+    def test_a_reused_pocket_is_read_off_the_last_pick(self):
+        self.assertEqual([(row["pocket"], row["picked_fire"]) for row in self.rows], [(POCKET, 0)] * 2)
+
+    def test_seeds_are_placed_against_the_pocket_and_the_bots_in_it(self):
+        row = self.rows[0]
+        self.assertEqual(row["at_walk_in"], (2, 2))
+        inside, outside = row["seeds"]
+        self.assertEqual((inside["at"], inside["bots"]), (5000, (2, 2)))
+        self.assertLessEqual(inside["pocket"], mm.POCKET_REACH)
+        self.assertEqual((outside["at"], outside["bots"]), (20000, (0, 2)))
+        self.assertLess(outside["centre"], mm.CENTRE_CLEAR)
+
+    def test_centre_fire_at_the_open_and_flames_damage_by_window(self):
+        first, second = self.rows
+        self.assertEqual((first["centre_fire"], first["live_fire"], first["centre_laid"]), (2, 3, 1))
+        self.assertEqual((first["fire"], first["fire_after"]), (3000, 4000))
+        self.assertEqual((second["fire_after"], second["tank_spot_moves"]), (5000, 1))
+
+    def test_the_view_prints_the_wait_and_the_seeds(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "603_6_mimiron_1789700008.ndjson"
+            path.write_text("\n".join(json.dumps(rec) for rec in pocket_pull()) + "\n", encoding="utf-8")
+            mm.show_pocket(Trace(path))
+        self.assertIn("held past the walk in cue from +14.0 s for a seed wave due", out.getvalue())
+        self.assertIn("pocket 2779,2618, 0 fire at the pick; bots in it at the walk in 2 of 2", out.getvalue())
+
+
 MINE_A, MINE_B, MINE_C, MINE_D = 4294970201, 4294970202, 4294970203, 4294970204
 MINES = {MINE_A: (30.0, 0.0), MINE_B: (35.0, 0.5), MINE_C: (10.0, 0.0), MINE_D: (-3.0, 1.0)}
 

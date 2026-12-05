@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from raidobs.cli import run_sections  # noqa: E402
 from raidobs.encounter import encounter_of  # noqa: E402
-from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius  # noqa: E402
+from raidobs.geometry import anchor, dist2, frames, guids_of_entry, radius, track  # noqa: E402
 from raidobs.probes import emitted_keys, silent_keys  # noqa: E402
 from raidobs.trace import Trace, clock, combat_deaths, death_records, notes, roster_guids  # noqa: E402
 
@@ -152,9 +152,17 @@ ROOM_CENTRE = anchor("ULDUAR_MIMIRON_ROOM_CENTER")[:2]
 SPREAD_TOLERANCE = radius("ULDUAR_MIMIRON_SPREAD_TOLERANCE")
 FLAMES_BURN_RADIUS = radius("ULDUAR_MIMIRON_FLAMES_BURN_RADIUS")
 # MimironHandoverStep, as the `mimiron.handover` latch writes it.
-HANDOVER_STEPS = {"1": "hold", "2": "late", "3": "walk in"}
+HANDOVER_STEPS = {"1": "hold", "2": "late", "3": "walk in", "4": "pocket"}
 # Mimiron boards VX-001 this long before phase 2: where the walk in starts when no step was written.
 WALK_IN_LEAD_MS = 12750
+
+NPC_FLAMES_INITIAL = 34363
+POCKET_STEP = "4"
+WALK_IN_STEP = "3"
+POCKET_NOTE = re.compile(r"(-?\d+),(-?\d+) (\d+) fire")
+POCKET_REACH = 24.0
+CENTRE_CLEAR = 20.0
+NEXT_PHASE_FIRE_MS = 30000
 
 NPC_PROXIMITY_MINE = 34362
 MINE_STEP = "mimiron proximity mine action"
@@ -1537,6 +1545,123 @@ def show_handover(trace: Trace) -> None:
         print(f"    drinks {len(row['drinks'])}: "
               + (", ".join(f"{name} +{when:.1f}" for name, when in row["drinks"]) or "none"))
         print(f"    Flames {row['fire'] // 1000}k, {len(row['dead'])} dead")
+
+
+def seed_landings(trace: Trace) -> list[tuple[int, float, float]]:
+    first = {guid: samples[0] for guid, samples in
+             track(trace, guids_of_entry(trace, NPC_FLAMES_INITIAL)).items() if samples}
+    return sorted(first.values())
+
+
+def live_flames(units: dict[int, list], flames: set[int]) -> list[tuple[int, float, float]]:
+    return [(guid, row[1], row[2]) for guid, row in units.items() if guid in flames and living(row)]
+
+
+def pocket_rows(trace: Trace) -> list[dict]:
+    spans = phases(trace)
+    roster = roster_guids(trace)
+    bots = roster - trace.humans
+    samples = Samples(trace)
+    flames = guids_of_entry(trace, NPC_FLAMES_SPREAD)
+    born = {guid: samples[0][0] for guid, samples in track(trace, flames, cols=("t",)).items() if samples}
+    landings = seed_landings(trace)
+    tank_spots = [rec["t"] for rec in notes(trace, "mimiron.tankspot")]
+
+    def in_pocket(units: dict[int, list], pocket) -> tuple[int, int]:
+        alive = [row for guid, row in units.items() if guid in bots and living(row)]
+        return sum(dist2((row[1], row[2]), pocket) <= POCKET_REACH for row in alive), len(alive)
+
+    def fire_on_raid(low: int, high: int) -> int:
+        return sum(rec.get("a", 0) for rec in trace.of("dmg")
+                   if rec.get("sp") == SPELL_FLAMES and rec.get("d") in roster and low <= rec["t"] < high)
+
+    rows = []
+    for index, (low, high, label) in enumerate(spans):
+        if not label.startswith("H") or any(name.startswith("P4") for _, _, name in spans[:index]):
+            continue
+        before = next((name for _, _, name in reversed(spans[:index]) if name.startswith("P")), "")
+        after = next(((start, name) for start, _, name in spans[index + 1:] if name.startswith("P")), None)
+        if before[:2] not in ("P2", "P3") or not after:
+            continue
+
+        steps: dict[str, int] = {}
+        for rec in notes(trace, "mimiron.handover"):
+            value = str(rec.get("txt", ""))
+            if low <= rec["t"] <= high and value in (POCKET_STEP, WALK_IN_STEP):
+                steps.setdefault(value, rec["t"])
+        picked = None
+        if POCKET_STEP in steps:
+            picked = next((POCKET_NOTE.match(str(rec.get("txt", "")))
+                           for rec in reversed(notes(trace, "mimiron.pocket")) if rec["t"] <= steps[POCKET_STEP]),
+                          None)
+        pocket = (float(picked.group(1)), float(picked.group(2))) if picked else None
+        seed_wait = next((rec["t"] for rec in notes(trace, "mimiron.seedwait")
+                          if low <= rec["t"] <= high and str(rec.get("txt", "")) == "1"), None)
+
+        seeds = []
+        for when, x, y in landings:
+            if not low <= when < high:
+                continue
+            seed = {"at": when - low, "centre": dist2((x, y), ROOM_CENTRE), "pocket": None, "bots": None}
+            if pocket:
+                seed["pocket"] = dist2((x, y), pocket)
+                seed["bots"] = in_pocket(samples.before(when), pocket)
+            seeds.append(seed)
+
+        walk_in = steps.get(WALK_IN_STEP, high)
+        opening = live_flames(samples.before(after[0]), flames)
+        near = [guid for guid, x, y in opening if dist2((x, y), ROOM_CENTRE) <= CENTRE_CLEAR]
+        rows.append({"span": (low, high), "label": label, "next": after[1][:2], "steps": steps,
+                     "pocket": pocket, "picked_fire": int(picked.group(3)) if picked else None,
+                     "seed_wait": seed_wait - low if seed_wait is not None else None,
+                     "at_walk_in": in_pocket(samples.before(walk_in), pocket) if pocket else None,
+                     "seeds": seeds, "centre_fire": len(near), "live_fire": len(opening),
+                     "centre_laid": sum(born.get(guid, 0) >= low for guid in near),
+                     "fire": fire_on_raid(low, high),
+                     "fire_after": fire_on_raid(after[0], after[0] + NEXT_PHASE_FIRE_MS),
+                     "tank_spot_moves": sum(after[0] <= when < after[0] + NEXT_PHASE_FIRE_MS
+                                            for when in tank_spots)})
+    return rows
+
+
+def show_pocket(trace: Trace) -> None:
+    print("POCKET")
+    rows = pocket_rows(trace)
+    if not rows:
+        print("  no phase 2 to 3 or phase 3 to 4 handover in this pull")
+        return
+
+    for row in rows:
+        low, high = row["span"]
+        print(f"  {row['label']:3} {clock(low)} .. {clock(high)}  {(high - low) / 1000:.1f} s  (to {row['next']})")
+        steps = row["steps"]
+        if steps:
+            print("    steps: " + ", ".join(
+                f"{'pocket' if value == POCKET_STEP else 'walk in'} +{(when - low) / 1000:.1f} s"
+                for value, when in sorted(steps.items(), key=lambda item: item[1])))
+        else:
+            print("    no pocket step: not Firefighter, adds alive throughout, or a build without the pocket")
+        if row["seed_wait"] is not None:
+            print(f"    held past the walk in cue from +{row['seed_wait'] / 1000:.1f} s for a seed wave due")
+        if row["pocket"]:
+            x, y = row["pocket"]
+            print(f"    pocket {x:.0f},{y:.0f}, {row['picked_fire']} fire at the pick; bots in it at the walk in"
+                  f" {row['at_walk_in'][0]} of {row['at_walk_in'][1]}")
+        for seed in row["seeds"]:
+            where = f"{seed['centre']:.0f} yd from the centre"
+            if seed["pocket"] is not None:
+                inside, alive = seed["bots"]
+                where += (f", {seed['pocket']:.0f} yd from the pocket"
+                          f" ({'in' if seed['pocket'] <= POCKET_REACH else 'out'}; bots in it {inside} of {alive})")
+            print(f"    seed +{seed['at'] / 1000:.1f} s: {where}")
+        if not row["seeds"]:
+            print("    no seed landed in the handover")
+        print(f"    live Flames as {row['next']} opened: {row['centre_fire']} of {row['live_fire']} within"
+              f" {CENTRE_CLEAR:.0f} yd of the centre, {row['centre_laid']} of those laid in the handover")
+        moves = f"; phase 4 tank spot moves {row['tank_spot_moves']}" if row["next"] == "P4" else ""
+        print(f"    Flames on the raid {row['fire'] // 1000}k in the handover, {row['fire_after'] // 1000}k in"
+              f" {row['next']}'s first {NEXT_PHASE_FIRE_MS // 1000} s{moves}")
+    print(f"\n  a seed is in the pocket within {POCKET_REACH:.0f} yd of it, and so is a bot")
 
 
 # ------------------------------------------------------------------------------------------------ mines
@@ -3152,6 +3277,8 @@ SECTIONS = (
      show_fire),
     ("handover", "the phase 1 to 2 handover: hold band and walk in, where the bots stood, mana and drinks",
      show_handover),
+    ("pocket", "the phase 2 to 3 and 3 to 4 handovers: the pocket the raid held, where each seed landed,"
+     " and the fire near the room centre as the next phase opened", show_pocket),
     ("mines", "Proximity Mine hits and kills by what was moving the bot, and legs that passed a live mine",
      show_mines),
     ("p3", "phase 3 fire bots, Water Spray, the Junk Bot pile and what each core landing was worth",
