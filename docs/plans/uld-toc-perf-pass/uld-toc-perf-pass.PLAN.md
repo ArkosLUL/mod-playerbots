@@ -5,6 +5,13 @@ strict about per-check cost. Changes land on Custom; they reach the upstream PR 
 the user's later re-export, so no PR branch is touched now. Lanes follow
 [g-perf.PLAN.md](g-perf.PLAN.md).
 
+**Resume here** (paused 2026-12-06 01:10, the user's PC off): all 18 "before" dumps are in
+`build-toc-wt/perf/_pmon/uldtoc-before/` (01-13 Ulduar without Yogg-Saron, 14-18 ToC), pmon off.
+Next, in order: `uld-b` r2; `toc-shared` r1 (dumps 14-18 plus the items
+handed to it below); Yogg-Saron's dump and lane once the user calls Yogg done; then the after-sweep.
+The baseline jobs are the `job-<boss>.json` files beside the dumps (one job each; concatenate them
+for one recorder run).
+
 ## Decisions (the user, 2026-12-05)
 
 | # | Decision |
@@ -28,7 +35,7 @@ chunk's dumps exist.
 | `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 and r2 (shared reads: `UldTargetReadScope`, per-pass `GetUldUnitByEntry`) merged `c7b7c37fd`, reviews clean |
 | `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 and r2 merged `c844f2771` (r1's guid-entry cuts rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`). r2's reviewer reverted the XT-002 entry-only searcher in `GetXT002`/`GetXT002ExposedHeart`: it read `SightDistance` live where `"nearest npcs"` keeps its build-time range; it needs a range getter on `NearestUnitsValue` (Base, no lane's scope), worth most of XT's 70.8 s of `"nearest npcs"` |
 | `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 done, review clean (`rt/perf-uld-b-r1`, tip `cbec2be83`): Hodir's own `HodirReadScope` shares `GetHodir`'s read; Kologarn, Iron Assembly and Auriaya got docs only. **Not merged**: r2, branched from r1, swaps `HodirReadScope` for `UldTargetReadScope` (merged after r1 branched) so Custom carries one mechanism, then merges (Kologarn's 13 reads a pass are all in trigger checks, which the per-pass read already shares) |
-| `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | r1 running |
+| `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | r1 merged `cf1727a58`, review clean (the Ground Tremor cut rests on one Freya per instance, broken only by a GM spawn); Yogg-Saron waits for the user's call |
 | `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | not started |
 
 Baseline dumps 01-06 (Thorim, Mimiron, FL, Ignis, Razorscale, XT-002) ran on the build of
