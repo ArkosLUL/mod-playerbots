@@ -704,6 +704,24 @@ class LoneOffTank(unittest.TestCase):
             self.assertIn("squad waited for Tenebron: 0:40-0:45", text)
             self.assertIn("Twilight Whelps: 1, from 0:30, alive 2 s each; on kept out 75%, pet 25%", text)
             self.assertIn("  dealt: kept out 3k; dead to them: Frost (kept out) 0:33", text)
+            self.assertNotIn("Guardian Spirit keep", text)
+
+    def test_the_spirit_keep_reads_its_hold_and_its_yield_to_the_off_tank(self):
+        records = self.records()
+        records[-1:-1] = [
+            note(10000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "keep"),
+            note(55000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "offtank"),
+            {"t": 55100, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": OFFTANK},
+            note(56000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "keep"),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000017.ndjson", records)
+            self.assertEqual(sartharion.spirit_keep(trace),
+                             {"keep": [10000, 56000], "offtank": [55000], "casts": [55100]})
+            text = printed(sartharion, trace)
+            self.assertIn("  Guardian Spirit calls: ardent 1, due 1, up 1\n", text)
+            self.assertIn("  Guardian Spirit keep: held the class node 2, first 0:10; let it go to the off-tank 1, "
+                          "first 0:55; cast on the off-tank 0:55\n", text)
 
     def test_both_aura_breaths_read_the_wave_the_healer_and_the_spirit_priests_cast(self):
         records = self.records()

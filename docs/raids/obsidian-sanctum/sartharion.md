@@ -772,10 +772,11 @@ it ([README.md](README.md#code-layout)).
   still enters and stays: a give-up under Gift left both auras 31-42 s and two paladin main tanks dead. Shadron's
   first acolyte is entered short too. A short squad lost 1.3-1.4 members a trip and killed it in 9 of 21.
 - **The main tank gets a button whenever Gift and Torment are both up**, wave or not, his held one
-  included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held.
-  **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a human called alike): the
-  shared order offers Last Stand first, which cuts nothing, and it blocks the next while it runs; under it B's
-  warrior died to the second or third breath (32-41k through) in 15 of 31 pulls, Shield Wall unused.
+  included: Flame Breath is 42-45k before resist and absorb then, against 30k health. Under 25% none is held
+  but a paladin's below. **A warrior's is Shield Wall, and nothing while it runs** (`NextMainTankButton`, a
+  human called alike): the shared order offers Last Stand first, which cuts nothing, and it blocks the next
+  while it runs; under it B's warrior died to the second or third breath (32-41k through) in 15 of 31 pulls,
+  Shield Wall unused.
 - **The main tank keeps Sartharion targeted under Gift** (`MainTankKeepsTarget` blocks `drop target`): the
   invalid-target drop left him idle, and Sartharion's swings landed 0.17-0.21 times a second, 0.13-0.14 off Gift.
 - **Healers deal no damage under Torment** (`SartharionHealerTormentMultiplier`): each damaging hit cost them
@@ -787,6 +788,11 @@ it ([README.md](README.md#code-layout)).
   the press trails the window by up to 0.3 s, so a 12 s button covers two only if it goes up close to the first:
   pressed as the window opened 4-5 s ahead it mostly covered one, and at 1.7 s 18 of 114 presses made over 1.5 s
   ahead missed the second. 1.3 s covers two up to 10.6 s apart.
+- **A paladin main tank keeps Divine Protection under 25% for Torment** (user's choice;
+  `DivineProtectionKeptForTorment`, `low held`): until Torment first reaches him or Vesperon's first acolyte is
+  over, while Ardent Defender is unspent, and `sartharion main tank forbearance` bars any paladin's Lay on Hands
+  on him meanwhile. A Gift breath taking him under 25% at 1:39-1:40 spent it, so 2:40 found it under
+  Forbearance and the overlap one save short.
 - **A holy priest keeps Guardian Spirit for the main tank** (user's choice; `GuardianSpiritKept`, `sartharion
   guardian spirit`): his class node is held while Shadron and Vesperon live, and the node casts it while a Flame
   Breath is cast on the main tank under both auras with nothing else to save him: no button of his up past the
@@ -795,7 +801,9 @@ it ([README.md](README.md#code-layout)).
   the two goes unused, since the core orders neither absorb. A casting bot runs no node, so any bot's tick
   (`InterruptForGuardianSpirit`) cuts his heal or channel that would still run 0.5 s before the landing: a Prayer
   of Healing across the 3:11 breath let it kill the tank with Guardian Spirit ready. Left to his class node it
-  went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls.
+  went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls. The hold lets it go to the off-tank
+  (user's choice) while he is the priest's heal target and the main tank has a button running or ready and
+  Ardent Defender unspent: held, it watched a lone off-tank die with two saves left on the main tank.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.
 - **Healers hold X 3244 ±3.5**, at most 35 yd off the main tank's left hold; the raid line reaches 42.
 - **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`), **and a paladin main tank
@@ -971,8 +979,7 @@ runs 58.6→59.6, so a surveyed constant would not survive the slope.
 - **At 10 a paladin main tank lives through about 25 s of Gift and Torment together**: Divine Protection takes
   two breaths and locks for 2 min, Ardent Defender saves one, and every further breath is 26-34k through on about
   31k. A holy priest's Guardian Spirit saves one more; Vesperon's later acolyte meeting Shadron over 25% still
-  runs the overlap long. A Gift breath taking him under 25% at 1:39-1:40 spends Divine Protection (nothing is held
-  there), so 2:40 finds it under Forbearance and the overlap one save short.
+  runs the overlap long.
 - **Shadron's leftover acolyte melees the squad's healer**: at the portal or on her raid hold, 2-4 yd from it,
   its 2.5-4.8k swings on top of Twilight Shift drop her through the leave line between two health samples, and her
   death makes the squad short.
@@ -1002,8 +1009,9 @@ the realm, Flame Breaths on the main tank under both auras), `--portal` (realm v
 `OK` exit call with each bot that never walked and its distance off the portal, walks that never
 got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before resist and absorb, through,
 under a button, Fire Resistance Aura or Guardian Spirit, killing; how many each button covered; the Guardian Spirit
-calls), `--bothbreaths` (each breath on him under both auras: the wave, the nearest platform healer, what covered him,
-what came through, the cast a Guardian Spirit priest was in), `--acolytes` (Shadron's first
+calls and keep: class node held, let go to the off-tank, cast on him), `--bothbreaths` (each breath on him
+under both auras: the wave, the nearest platform healer, what covered him, what came through, the cast a
+Guardian Spirit priest was in), `--acolytes` (Shadron's first
 acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
 shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
 tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
@@ -1039,7 +1047,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.squadshort` | a squad damage dealer or all its healers dead, `1`/`0` |
 | `sartharion.vesperontrip` | Vesperon's first acolyte is over, `1`/`0`, restated every tick |
 | `sartharion.finishshadron` | a later acolyte of Vesperon's met Shadron at 25% or less: the squad stays out until he dies, `1`/`0`, restated every tick |
-| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it) |
+| `sartharion.guardianspirit` | a holy priest's call on a Flame Breath under both auras - `due`, `up`, `button`, `ardent` (his save unspent), `reach`, `unable`, `interrupt` (his cast cut for it); his class node `keep` (held) or `offtank` (let go) |
 | `sartharion.realmretreat` | a shifted bot called out, `1`/`0`; its `sartharion.realm` says `retreat` or `giveup` |
 | `sartharion.tenebronwait` | the squad waits for a low Tenebron before the first portal, `1`/`0`, restated every tick |
 | `sartharion.gift` | Gift of Twilight on Sartharion, `1`/`0`, restated every tick; an acolyte's own rows only exist while a bot is shifted |
@@ -1047,7 +1055,7 @@ off-tank the `sartharion.offtank` holder. Schema and probe rules: [../../systems
 | `sartharion.loneofftank` | the raid has one off-tank, `1`/`0`, restated every tick |
 | `sartharion.realmdefensive` | the button a damage dealer pressed shifted under Torment |
 | `sartharion.aura` | a paladin's resistance aura duty |
-| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `both`, `low`, `none`; `gift held` / `low held` while a button waits |
+| `sartharion.mtwindow` | the main tank's cooldown window - `gift`/`torment` (a wave under that aura), `both`, `low`, `none`; `gift held` / `low held` while a button waits (at 10, `low held` is a paladin's kept Divine Protection) |
 | `sartharion.beacon` | the holy paladin's beacon - `held`, `due`, `unable` (no cast possible), `realm` (due while shifted), `free` (no living main tank) |
 | `sartharion.wavehot` | a healer's HoT window before a wave - `open`, `shut`, `mana`, `reach`, `realm`, `free` (no other main tank) |
 | `.dragdone`, `.burstwindow`, `.tormentwave` | the one-way latches, restated every tick so each trace opens on its value |

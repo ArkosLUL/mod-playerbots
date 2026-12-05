@@ -30,7 +30,9 @@ bool SartharionDamageImmune(Player* bot);
 bool UnderTwilightTorment(Player* bot);
 bool UnderGiftAndTorment(Player* bot);
 bool SartharionBurstWindowOpen(Player* bot);
+bool ArdentDefenderReady(Player* tank);
 bool LastTankDefensiveHeld(Player* tank);
+bool DivineProtectionKeptForTorment(Player* tank);
 TankCooldownWindow MainTankCooldownWindow(Player* bot);
 bool MainTankButtonDue(Player* bot, TankCooldownWindow window);
 
