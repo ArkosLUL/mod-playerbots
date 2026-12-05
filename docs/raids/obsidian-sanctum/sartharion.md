@@ -804,8 +804,8 @@ it ([README.md](README.md#code-layout)).
   went to whoever fell under 15% first, before 2:40 in 7 of 10 C pulls. The hold lets it go to the off-tank
   (user's choice) while he is the priest's heal target, under 25% by his own health, and the main tank has a
   button running or ready and Ardent Defender unspent: held, it watched a lone off-tank die with two saves left
-  on the main tank. The node's critical-health trigger also fired on him at 62-78%: the spirit ran out unused,
-  and its 3 min cooldown left the main tank's 3:10 breath without it.
+  on the main tank. The node, fired by another raider under 25%, still cast it on him at 62-78% once he was the
+  heal target: the spirit ran out unused, and its 3 min cooldown left the main tank's 3:10 breath without it.
 - **The off-tank's window is 60% with two drakes on him**, not 40%.
 - **Healers hold X 3244 ±3.5**, at most 35 yd off the main tank's left hold; the raid line reaches 42.
 - **The holy paladin runs Fire Resistance Aura** (`SARTHARION_RESIST_AURA`), **and a paladin main tank
@@ -1013,7 +1013,8 @@ got in), `--mtbreath` (Flame Breaths on the main tank by the auras up: before re
 under a button, Fire Resistance Aura or Guardian Spirit, killing; how many each button covered; the Guardian Spirit
 calls and keep: class node held, let go to the off-tank, cast on him at what health, its save fired),
 `--bothbreaths` (each breath on him under both auras: the wave, the nearest platform healer, what covered him,
-what came through, the cast a Guardian Spirit priest was in), `--acolytes` (Shadron's first acolyte and later ones: his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
+what came through, the cast a Guardian Spirit priest was in), `--acolytes` (Shadron's first acolyte and later ones:
+his health, the seconds of Gift, Torment and both until he or the main tank died, the squad
 shifted for a later one alone, what the drakes lose meanwhile), `--trips` (each acolyte of Vesperon's up to the main
 tank's death: its health left, under 8% killed; the squad alive, who entered when, the visits, the dead in the realm with
 the acolyte's health and a left wave in the 8 s before; what hit the squad there a second by role; Torment procs on the

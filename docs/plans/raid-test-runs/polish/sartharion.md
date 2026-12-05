@@ -177,9 +177,11 @@ Vesperon's melee 30, Sartharion's 26, Lava Blaze 16, Shadron's 13, whelps 11 in 
 **Picked: the Q20 yield on an off-tank who was not dying (bug).** Q20 (a) gives the spirit to a dying off-tank.
 `GuardianSpiritYieldsToOffTank` (`SartharionHealing.cpp:143`) checked only that the off-tank was the priest's
 `party member to heal`; the node it frees is `guardian spirit on party` under `party member critical health` (relevance
-36.2 in os27 at 1:44.660), which fired with him at 62% (snap 1:44.033 61.99%, 1:45.248 65.69%) and 78% in os15. Fix: the
-yield also needs the off-tank under `sPlayerbotAIConfig.CriticalHealth` (25%) by his own health. It keeps os30's and os9's
-casts and drops os15's and os27's. C only (the only holy priest), 10 only (the keep is off without a lone off-tank).
+36.2 in os27 at 1:44.660). It fired on a resto shaman under 25% (os27 8.5% at 1:42.2-1:43.8, os15 back from
+Reincarnation at 20% at 1:29.5); its queued cast went to whoever was the heal target by then: the off-tank at 62%
+(snap 1:44.033 61.99%, 1:45.248 65.69%) and 78% in os15. Fix: the yield also needs the off-tank under
+`sPlayerbotAIConfig.CriticalHealth` (25%) by his own health, read when the cast runs. It keeps os30's and os9's casts
+and drops os15's and os27's. C only (the only holy priest), 10 only (the keep is off without a lone off-tank).
 
 Reader: `--mtbreath`'s keep line prints each cast on the off-tank with his health then and whether its save fired
 (`cast on the off-tank 1:44 at 62% no save`), tested.
