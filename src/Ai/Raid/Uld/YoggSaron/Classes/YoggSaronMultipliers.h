@@ -90,6 +90,9 @@ public:
     YoggSaronPhase3AreaMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "yogg-saron phase 3 area multiplier") {}
 
     float GetValue(Action* action) override;
+
+private:
+    RaidSplashCache _splash;
 };
 
 class YoggSaronCrusherAreaHoldMultiplier : public Multiplier

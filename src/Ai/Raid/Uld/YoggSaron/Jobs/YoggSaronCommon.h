@@ -343,6 +343,8 @@ inline constexpr float ULDUAR_YOGG_SARON_PHASE_3_BURN_PCT = 12.0f;
 
 inline constexpr float ULDUAR_YOGG_SARON_PHASE_3_AREA_RADIUS = 8.0f;
 inline constexpr uint32 ULDUAR_YOGG_SARON_PHASE_3_AREA_MIN_WORTH = 3;
+inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_SPAWN_MIN_RANGE = 38.0f;
+inline constexpr float ULDUAR_YOGG_SARON_GUARDIAN_COMBAT_REACH = 4.0f;
 inline constexpr int32 ULDUAR_YOGG_SARON_PHASE_3_DOT_REFRESH_MS = 1000;
 inline constexpr float ULDUAR_YOGG_SARON_COMBAT_REACH = 30.0f;
 

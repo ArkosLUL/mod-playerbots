@@ -581,6 +581,9 @@ TAUNT_FADE_MS = 3000
 TAUNT_FADE_LOOK_MS = 300
 TAUNT_SHORT_YD = 10.0
 TAUNT_FADE_HIT_MS = 2000
+# A Guardian roots for 4 s after spawning; a first victim inside this came from a hit that woke it early.
+STASIS_RELEASE_MS = 3600
+STASIS_CAUSE_MS = 1500
 DEATH_AFTER_HIT_MS = 1500
 SWAP_DEFER_LOOK_MS = 10000
 SWAP_SHED_MS = 8000
@@ -5507,6 +5510,17 @@ def drag_spans(drag_notes: list[dict], taunts: list[tuple[int, int, int]], cap_m
     return out
 
 
+def stasis_release(rows: list[list], tanks: set, owners: dict[int, int]) -> tuple[int, int] | None:
+    """(time, victim) when a Guardian seen from its spawn took a non-tank, or a pet, as its first victim inside
+    STASIS_RELEASE_MS: something that victim cast woke it out of its 4 s spawn stasis."""
+    if len(rows) < 3 or rows[0][8]:
+        return None
+    first = next((row for row in rows if row[8]), None)
+    if not first or first[0] - rows[0][0] >= STASIS_RELEASE_MS or owners.get(first[8], first[8]) in tanks:
+        return None
+    return first[0], first[8]
+
+
 def killed_by_fresh(deaths: list[tuple[int, int, int]], rows: dict[int, list[list]], tanks: set,
                     stop: int) -> list[tuple[int, int, int]]:
     return [(when, victim, killer) for when, victim, killer in deaths
@@ -5961,6 +5975,11 @@ def show_phase3_area(trace: Trace, start: int, stop: int, rows: dict[int, list[l
                                 if start <= rec["t"] <= stop)
     if picks:
         print(f"    yogg.p3area      : {dict(picks)}")
+    reach = collections.Counter(" ".join(str(rec.get("txt", "")).split()[:-1]) if " fresh " in str(rec.get("txt", ""))
+                                else str(rec.get("txt", "")) for rec in notes(trace, "yogg.p3reach")
+                                if start <= rec["t"] <= stop)
+    if reach:
+        print(f"    yogg.p3reach     : {dict(reach)}")
 
 
 def dot_uptime(casts: list[tuple[int, int]], start: int, stop: int) -> int:
@@ -6174,6 +6193,21 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
                              first_tank_death)
     print(f"    raiders killed by a fresh Guardian before the first tank death: {len(killed)}"
           + "".join(f", {trace.name(victim)} {clock(when)}" for when, victim, _ in killed))
+    seen = [guid for guid in guardians if len(rows.get(guid, [])) >= 3 and not rows[guid][0][8]]
+    woken = {guid: woke for guid in seen if (woke := stasis_release(rows[guid], tanks, trace.owners))}
+    hitters = {victim for _, victim in woken.values()}
+    casts = [rec for rec in trace.of("cast") if rec.get("s") in hitters and start <= rec["t"] <= stop]
+    causes = collections.Counter()
+    for guid, (when, victim) in woken.items():
+        near = [rec for rec in casts if rec.get("s") == victim and when - STASIS_CAUSE_MS <= rec["t"] <= when + 200]
+        pick = next((rec for rec in near if rec.get("tgt") == guid), near[-1] if near else None)
+        causes[("pet " if victim in trace.owners else "")
+               + (trace.spells.get(pick.get("sp"), str(pick.get("sp"))) if pick else "no cast")] += 1
+    woken_killed = killed_by_fresh([(rec["t"], rec.get("g"), rec.get("killer")) for rec in deaths
+                                    if rec.get("killer") in woken], rows, tanks, stop)
+    print(f"    stasis releases  : {len(woken)} of {len(seen)} Guardians seen from their spawn woken onto a non-tank,"
+          f" raiders those killed before a tank held them {len(woken_killed)}"
+          + (f"; by {', '.join(f'{name} {count}' for name, count in causes.most_common())}" if causes else ""))
     defers = []
     for rec in notes(trace, "yogg.swapdefer"):
         holder, _, pct = str(rec.get("txt", "")).rpartition(" ")

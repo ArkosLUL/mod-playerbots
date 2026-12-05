@@ -2114,8 +2114,20 @@ first unless it is [spent](#crush-is-a-5-cone-that-tracks-its-victim).
   death and decay, blood boil, cleave, fire nova, magma totem; each needs `…_PHASE_3_AREA_MIN_WORTH` (Yogg,
   leftover tentacles, Guardians over the floor a tank holds; with Thorim over 10%, marked ones too) within
   8 yd of its target, Mind Sear not counting its own, and no Guardian there failing the threat gate
-  (`yogg.p3area` `few` / `fresh` / `allowed`). Divine Storm, Whirlwind, Chain Lightning, Starfall, Blade
-  Flurry, Sweeping Strikes, Multi-Shot and Howling Blast hit the main target in full and stay.
+  (`yogg.p3area` `few` / `fresh` / `allowed`). Divine Storm, Whirlwind, Chain Lightning, Blade Flurry,
+  Sweeping Strikes, Multi-Shot and Howling Blast hit the main target in full and skip the count. Starfall has
+  no main target: each second it hits 2 random enemies within 30 yd of the caster (`spell_dru_starfall_dummy`).
+- **No non-tank area reaches a Guardian the threat gate refuses** (same multiplier, before the count; every
+  `HitsNeighbours` action, the list above, and a periodic trigger hitting enemies, Starfall's). A hit wakes a
+  fresh one from its 4 s spawn stasis onto the hitter ([below](#the-tanks-in-phase-3)), and its swing
+  one-shots a non-tank: windows 107-108 had 34 and 29 such, killing 22 and 14 (Starfall 11, a Felguard's
+  Cleave 8, Thunderstorm 7, Seed of Corruption 3, other pets and melee procs the rest). Pets are not held.
+  Reach: the largest effect radius, the periodic trigger's included, else 8 yd, plus the Guardian's 4; round
+  the caster for `TARGET_SRC_CASTER`, `TARGET_DEST_CASTER` and cones, else the target. A lasting area
+  (persistent area aura or periodic trigger) also holds while that reach touches the spawn ring (38-48 yd
+  from Yogg, `…_GUARDIAN_SPAWN_MIN_RANGE`), since one spawns every 10 s: Starfall from the ranged spot (39 yd
+  out) never casts in phase 3, Bladestorm from the melee spot (18.5 yd) still does. Starfall loses little:
+  83% of its phase 3 stars hit Guardians, ~5 a pull Yogg (`yogg.p3reach`; `--phase3` `stasis releases`).
 - **Drain Life is kicked on purpose.** The interrupt node's casters include Immortal Guardians channelling
   64159/64160 in phase 3; immunity set −286 has SILENCE but not INTERRUPT, so Strangulate, Silencing Shot
   and Arcane Torrent are dropped for them, and Avenger's Shield is off the list because it picks its own
@@ -2511,7 +2523,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `spare` (Stormwind, none left for it) / `free` (Chamber) / `helper` / `done` / `joined` / `staged` / `lifted` / `linked`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `lane` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `meleeburn` (`yogg`: a healed Guardian left / `free`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `lane` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3reach` (action, `fresh` + Guardian / `spawn`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `meleeburn` (`yogg`: a healed Guardian left / `free`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2586,8 +2598,10 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   2 s.
 - A Guardian's victims are its snapshots' target column. Up to the first tank death, `--phase3`'s `fresh on
   a raider` sums each one's time on a non-tank player before a tank first held it, and `raiders killed by a
-  fresh Guardian` counts deaths to one no tank had held yet; `swaps deferred` ties a tank death to a
-  `yogg.swapdefer` naming it within 10 s. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
+  fresh Guardian` counts deaths to one no tank had held yet. `stasis releases` (all of phase 3) takes a
+  Guardian seen from its spawn whose first victim, a non-tank or pet, came inside 3.6 s, names the victim's
+  cast within 1.5 s before (one aimed at it first), and counts the raiders it killed before a tank held it;
+  `swaps deferred` ties a tank death to a `yogg.swapdefer` naming it within 10 s. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
   on a raider, outside a beacon drag (claim to release) and its 8 s return, within its taunt's 30 yd (or
   Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
   Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on

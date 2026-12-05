@@ -4,10 +4,10 @@
 
 **Setup.** Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg`: start 84 yd out. Keeper mask Freya only by the
 user's decision, so every kill counts as the hard mode chosen. Reader `tools/botobs/bosses/yogg_saron.py` (`--help`),
-tests `test_botobs.py` and `tools/nativetest/yogg_*_test.cpp`; rounds 1-62 in `history/yogg-saron.md`. **Pools 7, 8,
+tests `test_botobs.py` and `tools/nativetest/yogg_*_test.cpp`; rounds 1-63 in `history/yogg-saron.md`. **Pools 7, 8,
 13, 14, 15, 26 were re-geared between windows 95 and 96: out of every comparison with windows up to 95**. Traces: pet
 guids carry tag 2 (`guid >> 32`), guardians and totems 1; `dmg` rows are damage on the roster only, so who hit a
-creature reads off the snapshot targets; creature auras are not recorded.
+creature reads off the snapshot targets and the `cast` rows; creature auras are not recorded.
 
 **Fight model.**
 
@@ -18,57 +18,56 @@ creature reads off the snapshot targets; creature auras are not recorded.
   space the novas. Rogues (Feint since r53) and the enhancement shaman die from full.
 - **Handover** (Sara's death to the ring, 18 s). The tanks take the Guardians (2.1 alive) to the anchor (21.5 yd,
   bearing 109°) and finish them with the ranged; the melee wait at the ranged spot (r62). Novas there kill 0-2 melee a
-  design a window (4-11 before), Sara's own nova 2-4 out of reach; 1.1-1.9 Guardians reach the ring. Clouds lose
-  their auras at +4 s (r49).
+  design a window, Sara's own nova 2-4 out of reach; 1.1-1.9 Guardians reach the ring; clouds lose auras at +4 s.
 - **Phase 2** (265-356 s). A portal wave every 80 s; the brain team (10, melee first, exactly one healer) clears an
-  illusion room, then the Brain until Induce Madness; three waves need 23.3% each. Four waves in 107: A 4, B 5, C 2 of
-  20 (105: 5, 5, 1). The door opens at +18 to +25 s (+0.7 s for each melee a ranged replaces, +0.11 s per second of
+  illusion room, then the Brain until Induce Madness; three waves need 23.3% each. Four waves in 108: A 3, B 2, C 1 of
+  20 (107: 4, 5, 2). The door opens at +18 to +25 s (+0.7 s for each melee a ranged replaces, +0.11 s per second of
   Reprisal hold, +1.1 s per second of mean entry), the walk to the Brain takes 10.7 s, the team leaves with 4.4 s. A
   melee more in wave 3 is worth ~1.9% of the Brain. A trip costs a median 10-12 Sanity, p99 36-40. A Brain Link pair
   that goes below together keeps its link (only a 10 yd vertical gap breaks it): 2 Sanity a second each past 20 yd.
 - **Phase 3** (Brain at 30%, Yogg set to 30% of 57.2M). With no Thorim no Immortal Guardian (571.5k) dies; one spawns
-  every 10 s and goes to the roster's first melee, then on heal threat to a healer at the melee spot unless a tank
-  taunts it first. A Guardian swings at 1 + 1.8 per Empowered stack (health / 10, cap 9). Ranged take Guardians to 30%
-  (the user's floor), heaviest pile first, lowest health within it, and burn Yogg under 12%; melee put ~58% on Yogg,
-  25-30% on beacon-healed Guardians (the user's choice; since r60 only to 12%), 6-8% in gazes. Shadow Beacon (+45,
-  ~91, ~137, ~183) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark left within 20 yd of the pile at
-  the heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s. Pets kill a leftover Corruptor
-  however full (Q11 (b)); a full one 74-85 yd off the ranged spot holds them 86-205 s.
-- **Raiders dead when phase 3 opens decide the pull**: 107, with nobody dead 33 of 51 killed, with somebody 0 of 9
-  (A 1, B 5, C 3 pulls; 3, 11, 3 bodies).
-- **The end** (107): 55 pulls reached 12%; by +150 s 22 of 28 killed, later 11 of 27. The other 5 (4 in four waves)
-  never did. Three-wave pulls with nobody dead (105 and 107) and a full Corruptor 74-85 yd off at phase 3: 12% at
-  +171 to +181 s, 2 of 7 killed (pets 90%+ on Yogg: +145 s, 51 of 59).
-- Before 12% Yogg falls 0.13%/s, after 0.25 (0.27 in a heal's 20 s since r60, 0.14 in gazes). The tanks hold weight
-  98 in a heal, 84 outside. The first tank dies a median +30.7 s after 12% (A 28.2, B 31.5, C 32.6).
+  every 10 s 38-48 yd from Yogg (the ranged spot is 39 yd out), rooted 4 s unless hit, then goes to the roster's first
+  melee, or on heal threat to a healer at the melee spot, unless a tank taunts it first; a hit inside the 4 s wakes it
+  onto the hitter (r64). A Guardian swings at 1 + 1.8 per Empowered stack (health / 10, cap 9). Ranged take Guardians
+  to 30% (the user's floor), heaviest pile first, lowest health within it, and burn Yogg under 12%; melee put ~58% on
+  Yogg, 25-30% on beacon-healed Guardians (only to 12%), 6-8% in gazes. Shadow Beacon (+45, ~91, ~137, ~183; heals
+  ~11 s later) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark left within 20 yd of the pile at the
+  heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s. Pets kill a leftover Corruptor however
+  full (Q11 (b)); a full one 74-85 yd off the ranged spot holds them 86-205 s.
+- **Raiders dead at phase 3**: nobody, 42 of 52 killed; somebody, 3 of 8 (107: 33 of 51, 0 of 9).
+- **The end** (108): 58 pulls reached 12%; by +150 s 26 of 31 killed, later 19 of 27; the 2 others were four-wave B
+  wipes. Crossings at +152-166 s land just past the third heal (~+148 s), so the burn takes two. Median crossing with
+  pets on Yogg: A 145.9, B 154.0, C 143.4 s. Eleven pulls had the pets under 60% on Yogg to 12% (6 killed).
+- Before 12% Yogg falls 0.13%/s, after 0.22-0.25 (0.27 in a heal's 20 s, 0.14 in gazes), so the burn takes 40-48 s.
+  The first tank dies a median +35.2 s after 12% (A 35.1, B 29.5, C 36.9; 24 pulls lost none).
 
-**Compositions** (window 107, build 4d5cf030b: r62 after the upstream merge, 2 pulls a pool).
+**Compositions** (window 108: r63, 2 pulls a pool).
 
-| Design | Clean | Kills (105) | In 3 waves | Killed in 3, in 4 | Killed with nobody dead, bodies | 12% by +150 s, later: killed |
+| Design | Clean | Kills (107) | In 3 waves | Killed in 3, in 4 | Killed with nobody dead, with bodies (bodies) | 12% by +150 s, later: killed |
 |---|---|---|---|---|---|---|
-| A | 8 of 20 | 11 (18) | 16 | 11 of 16, 0 of 4 | 11 of 19, 0 of 1 | 8 of 12, 3 of 7 |
-| B | 9 of 20 | 12 (11) | 15 | 10 of 15, 2 of 5 | 12 of 15, 0 of 5 | 5 of 5, 7 of 13 |
-| C | 9 of 20 | 10 (13) | 18 | 10 of 18, 0 of 2 | 10 of 17, 0 of 3 | 9 of 11, 1 of 7 |
+| A | 14 of 20 | 17 (11) | 17 | 15 of 17, 2 of 3 | 17 of 19, 0 of 1 (2) | 12 of 13, 5 of 7 |
+| B | 10 of 20 | 13 (12) | 18 | 13 of 18, 0 of 2 | 13 of 16, 0 of 4 (10) | 6 of 6, 7 of 12 (2 never) |
+| C | 10 of 20 | 15 (10) | 19 | 14 of 19, 1 of 1 | 12 of 17, 3 of 3 (3) | 8 of 12, 7 of 8 |
 
-Kills within chance of 105's 42 of 61 before the merge.
+**Open failures, ranked (window 108).**
 
-**Open failures, ranked (window 107).**
+1. The end: 13 of 15 wipes died after 12% (lowest 1.7-5%). Pets under 60% on Yogg in 5 (Q21); 5 crossed by +150 s and
+   lost the tanks at +22-39 s (Q18 stays); B's pace (12 of 18 crossings late).
+2. Fresh Guardians on non-tanks: stasis releases (r64, 29 woken, 14 killed); the first phase 3 Guardian on the
+   surfacing first melee at +4 s (5 pulls; 107: 9); taunts running out short (14 died); healers at a mark + 15-20 s
+   after a Growl fades.
+3. Brain Link ticks below in A (3.7 a pull): ranged pairs on one target 21-28 yd apart at cast range, a follower
+   before its leader has a target, a healer partner walking off, melee on opposite sides of the Brain.
+4. Raiders dead when phase 3 opens: B 4 pulls (10 bodies), none killed. Four waves: 6 (both never-12% wipes).
 
-1. The end: 22 of 27 wipes died after 12%, 16 of them crossing after +150 s. Pets on a far full Corruptor (Q21); B's
-   pace (13 of 18 crossings late); tanks lost from 12% (Q18 stays).
-2. Four waves: A 4, B 5, C 2 (r61 wanted under 3, 4, 0); 4 of the 5 wipes that never reached 12%.
-3. Raiders dead when phase 3 opens: B 5 pulls (uld26 both, 7 bodies).
-4. Failed marks (103): 12 of 603 in 10 pulls, 2 killed; 5 by hunters.
+Leads (questions if picked): a tank under Sara's Fervor runs with its Guardians; a paladin's or DK's drag taunt as
+late as a hunter's shot; a handed-on mark taunted from the pile; failed marks (103: 12 of 603); a Crusher's cone on
+the melee stack at the first wave; a health-gated nova gap; Reprisal holds resuming under 70%; a ranged bot inside the
+room only at 0:46-0:49; pets' splash on a stasis Guardian (a Felguard's Cleave 6 in 108); `--phase3` `phase 2
+leftovers` misses a tentacle first sampled after phase 3 opens (uld20 B 603_21 1796473674: a full Corruptor 48 yd out
+held the pets 99%).
 
-Leads (questions if picked): a tank under Sara's Fervor runs with its Guardians (54 in 125 pulls, none died); a
-paladin's or DK's drag taunt as late as a hunter's shot (bare draggers die on 40%+ marks: 19 of 34 at 70%+); a
-handed-on mark taunted from the pile; a hold lost after its taunt (13 in 180 pulls); a Crusher's cone on the melee
-stack at the first wave (uld8 603_7, 8 dead); a reset with 25 alive (uld17 603_16 at 7:19); a health-gated nova
-gap (DoTs alone take 2%/s off a held Guardian); Reprisal holds resuming under 70%; a ranged bot inside the room only
-at 0:46-0:49 (`--room`, 3 pulls a design in 107).
-
-**Shared code, not Yogg's.** Window 101 pulled before the paladins were done (44 of 63 bless after the pull): B 35%,
-C 21%, A 10% of the melee fought phase 1 without Kings. DC's readiness or the blessing code.
+**Shared code, not Yogg's.** Window 101 pulled before the paladins had blessed (44 of 63 after the pull).
 
 **Fixes in place.**
 
@@ -82,27 +81,18 @@ C 21%, A 10% of the melee fought phase 1 without Kings. DC's readiness or the bl
   taunts off a raider; r33-r34 hunter Deterrence, cooling hunters last; r35-r36, r38 piles; r37 tank form.
 - Fixed: r40 no walk toward a Death Ray; r41-r42 pets skip a leftover a lane heal resets, else hit Yogg (Q10 (a)); r43
   nova Hand of Sacrifice only while its caster survives; r46 in-combat pet autocast; r47 form exit for Rebirth; r48
-  reprisal hold while a healer comes.
-- r44-r45 marks fullest first to the best-covered draggers, Wrath held for Divine Protection (Q12 (a)): kept.
-- r49 no cloud is a hazard in the handover: fixed. r50 a bot tank leaves a held phase 1 Guardian: fixed in B and C,
-  working in A. r51 Heroism at the 12% crossing (Q13 (a)): kept. r52 a bot tank drops a dragged mark: fixed. r53
-  rogues Feint the nova: fixed in C, working in B, not in A. r54 a stager keeps walking through a gaze: fixed.
-- r55 a hunter shoots a mark only where its heal misses the pile (`yogg.beaconshot`); the roar's presser keeps
-  Concentration: fixed (4 of 184 silenced).
-- r56 saves held until Yogg is under 13%, then chained (Q15 (a)); r58 a dragger before its heal excepted (Q16 (a)):
-  kept.
-- r57 portal walk round Death Rays, farthest tentacle first, the Brain's finish by the team's pace: fixed (three
-  waves). r58 exit lead 1.0×, poison hold: fixed (0 charmed in 1109 exits).
-- r59 a dragger walks its lane once it has taunted, into reach when out of it; bots off on a well drag last; hunters
-  drag from the drag spots, shoot at 5.5 s and at their shot's range; marks by `YoggSaronDragPairs`: fixed in A and B,
-  working in C; kept.
-- r60 melee leave a beacon-healed Guardian under 12%, gazes as before (Q18 (a)): kept (first tank death +30.7 s).
-- r61 the room healer heals a held mate before walking to its station, no `flee` below, ranged facing spots off the
-  tentacle: fixed (healer on foot 10-16%, flee trades 0). Walk in from 120 yd: not (role late in 3 pulls a design).
-  Bench line 50 on the last trip: working, kept with r63 (its Insane back-out was Brain Link's).
-- r62 Q20 (c): fixed. (b) melee at the ranged spot in the handover; (a) a bear tank's Rebirth in phase 2; a Fervor
-  tank's run ends off the ranged spot.
-- r63 a Brain Linked bot below takes its partner's tentacle (share `linked`): unread.
+  reprisal hold while a healer comes; r49 no cloud hazard in the handover; r52 a bot tank keeps a dragged mark; r54 a
+  stager stops in a gaze; r55 a hunter shoots a mark only where its heal misses the pile, the roar's presser keeps
+  Concentration; r57 portal walk round Death Rays, farthest tentacle first, the Brain's finish by the team's pace; r58
+  exit lead 1.0×, poison hold; r62 Q20 (a) and (b).
+- Kept by the user's choice: r44-r45 marks fullest first, Wrath held for Divine Protection (Q12 (a)); r51 Heroism at
+  12% (Q13 (a)); r56 saves under 13%, chained (Q15 (a)); r58 a dragger's save before its heal (Q16 (a)); r60 melee
+  leave a beacon-healed Guardian under 12% (Q18 (a)).
+- Partial: r50 a bot tank leaves a held phase 1 Guardian (fixed in B and C, working in A); r53 rogues Feint the nova
+  (fixed in C, working in B, not in A); r59 drag lanes and hunter drags (fixed in A and B, working in C); r61 room
+  healer, flee and facing fixed, the walk in from 120 yd not; bench line 50 on the last trip kept (0 Insane in 108).
+- r63 a Brain Linked bot below takes its partner's tentacle (share `linked`): fixed in B and C, working in A.
+- r64 non-tank areas held off a Guardian the threat gate refuses, Starfall off in phase 3 (`yogg.p3reach`): unread.
 
 **Tried and rejected.**
 
@@ -139,78 +129,63 @@ rest of r3's rule untouched (kept). Q20 (c), both (2026-11-30): (a) in phase 2 t
 battle rez when no Guardian or Crusher is on it; (b) the melee stand at the ranged spot from Sara's death until phase
 2 starts, target rules unchanged, the tanks and ranged finish the Guardians.
 
-**Open questions.** Q21 (round 63).
+**Open questions.** Q21 (round 63 in history, unanswered): pets skip a Corruptor over 50% outside the ranged station's
+reach and hit Yogg (a, recommended), or keep Q11 (b). 108 adds 5 wipes with the pets under 60% on Yogg.
 
-## Round 63 (2026-12-05, window 107 on build 4d5cf030b: rounds 61 and 62 after the upstream merge, 60 valid pulls)
+## Round 64 (2026-12-05, window 108: round 63, 60 valid pulls)
 
-**Data.** `w107-yogg-saron.md`, `yoggphases107.txt`; the 60 traces and window 105's 61 (r61 alone, before the
-merge) through `--phases`, `--rez`, `--burn`, `--burnmelee`, `--saves`, `--cycles`, `--forms`, `--phase3`,
-`--brain`, `--room`, `--sanity`. Scratch over both: the pets' time on Yogg against his fall, each Corruptor at phase
-3, curse uptime, Brain Link ticks below by pair and room, the Insane raiders' Sanity.
+**Data.** `w108-yogg-saron.md`; the 60 traces through `--phases`, `--cycles`, `--sanity`, `--burn`, `--rez`,
+`--phase2`, `--phase3`, `--burnmelee`, `--saves`, window 107's 60 as the base. Scratch: Brain Link ticks below by
+pair, door times of `linked` waves, the end by crossing time and pets on Yogg, each phase 3 Guardian's first victim
+against its spawn and the casts before it, Starfall's casts and stars by target.
 
-**Deaths (60 pulls).** Guardian melee 900 (the wipes), Shadow Nova 61, Lunatic Gaze 64164 15, Drain Life 8, Hand of
-Sacrifice 6, others fewer. Insane below 5 in 2 pulls (0 in 105).
+**Deaths (60 pulls).** Guardian melee 639 (the wipes), Shadow Nova 40 in 23 pulls, Death Ray 9, Curse of Doom 7,
+Lunatic Gaze 7, Squeeze 5, Drain Life 5, Hand of Sacrifice 3. Insane below 0.
 
-**Stop rules.** Not polished: clean A 8, B 9, C 9 of 20. Not stuck: the end's picks were the saves (r56) and melee
-under 12% (r60); the far Corruptor was only Q11 (r43).
+**Stop rules.** Not polished: clean A 14, B 10, C 10 of 20. Not stuck: a new root cause, not the end's saves (r56),
+melee under 12% (r60) or the far Corruptor (Q21).
 
-**Verdict on r62: fixed in all three** (105 is the base: r61 without r62).
-
-| | A | B | C | wanted |
-|---|---|---|---|---|
-| (b) Melee killed by novas, Sara's death to the ring (Sara's own apart; 105: 5, 4, 11) | 0 | 2 | 0 | 1, 1, 1 |
-| (b) Melee from the ranged spot at the ring, median (105: 25 yd) | 0.0 | 0.0 | 0.0 | under 3 yd |
-| (b) Guardians alive at the ring (105: 0.75, 1.4, 1.5) | 1.55 | 1.1 | 1.9 | 1.0, 0.9, 1.4 |
-| (a) Pulls with a bear Rebirth | - | 5 | 2 | -, 4, 2 |
-| (a) Out of form per Rebirth | - | 1.6-1.9 s | 1.6-1.9 s | 3 s |
-| Pulls with bodies at phase 3 (bodies) | 1 (3) | 5 (11) | 3 (3) | 2 (2), 4 (7), 2 (3) |
-
-No back-out met: back line lost 1 in the window, no bot tank, melee dead within 60 s of the ring 1, 0, 1; Dark Volley
-hits 0, no form exits in phases 1 and 3. B's bodies are uld26's two pulls (7; one four-wave, one 286 s phase 2). Q18
-stays: first tank death from 12% at +30.7 s, over its +30 line. Q19 stays out: crossings killed 60% (103 67%, 105
-81%, 106 64%), the drop at the merge build.
-
-**Verdict on r61** (105 / 107; base window 101).
+**Verdict on r63: fixed in B and C, working in A.**
 
 | | A | B | C | wanted |
 |---|---|---|---|---|
-| Pulls in four waves (5, 6, 0) | 5 / 4 | 5 / 5 | 1 / 2 | under 3, 4, 0 |
-| Melee in wave 3 (6.8, 5.5, 7.4) | 7.8 / 7.5 | 7.1 / 6.6 | 8.4 / 8.5 | 8.0, 6.7, 8.3 |
-| Reprisal hold seconds a wave (10.9, 13.7, 11.8) | 11.1 / 7.6 | 10.6 / 12.5 | 10.4 / 11.4 | 8, 10, 9 |
-| `healer on foot` (46, 38, 48%) | 10 / 13% | 18 / 16% | 10 / 10% | 15% |
-| Pulls with 5+ `flee` trades | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
-| Pulls with a role's last bot inside after 0:30 | 4 / 3 | 3 / 3 | 1 / 3 | 0 |
+| `Brain Link below` ticks a pull (107) | 3.7 (6.3) | 0.9 (9.8) | 1.0 (6.6) | under 2.5 |
+| Raiders with 10+ ticks below (107) | 4 (6) | 0 (8) | 0 (6) | 0-2 |
+| Insane below (107: 5 in all) | 0 | 0 | 0 | 0 |
+| `linked` shares | 19 | 8 | 15 | 3+ |
 
-Healer and flee fixed; the bench line working; four waves and the walk-in not (a ranged bot enters at 0:46-0:49).
-Guards: melee `low` well walks 6.2, 5.5, 6.9 (5.0, 4.0, 6.1; out at +2: no); deaths below to Reprisal or a gaze 3
-(out over 10: no); Insane below 5 in 2 four-wave pulls: **the bench line's back-out is met**. Four were Brain Link
-pairs drained to 0 below (Sanity before the trip: Ulecah 50, Ulecay 62 in uld27 603_28; Uldtaf 54, Uldtax 57 in
-uld25 603_29), the fifth caught by Induce Madness 6.6 yd from the way out. Ulecay passed the old line 60 too and 105
-ran the same line with none, so the drain is the cause: **kept with r63's fix**, re-armed below.
+A's ticks: ranged pairs on one target 21-28 yd apart at cast range (uld25 Stormwind, uld7 Icecrown), a follower before
+its leader has a target (uld25 Chamber 7:28), a healer partner walking off (uld1 Chamber), melee 28-31 yd apart round
+the Brain (uld13). No back-out met: `linked` waves opened their door a median +20.1 s against +19.7 (A 21.3 / 19.6,
+B 20.0 / 19.7, C 19.9 / 19.6); four-wave pulls 6 (A 3, B 2, C 1; 107: 11); no Insane below, so the bench line stays.
 
-**Picked: the end** (22 of 27 wipes died after 12%; 17 of those in three waves). By +150 s 22 of 28 crossings were
-killed, later 11 of 27. The one cause found that a bot rule decides: the pets on a full leftover Corruptor. Of the
-three-wave pulls with nobody dead in 105 and 107, 9 had the pets on Yogg under 60% of the time to 12% (90%+: 12% at
-+145 s, 51 of 59 killed); each opened phase 3 with a Corruptor at 79-100% holding the pets 58-89% of it, Yogg falling
-0.106%/s (0.128). Seven stood 74-85 yd from the ranged spot (station reach 43.5) and lived 86-205 s: 12% at +171 to
-+181 s, 2 killed (uld3 603_4: 81%, 84 yd, dead at +162 s, pets on Yogg 7%). The two within reach (20-24 yd): +153
-and +156 s, both killed. Its curses barely land (Apathy on 0.05 raiders). The pets' ~6k/s is 0.010%/s of Yogg, half
-the slower fall. Moving them is Q11 again: a question.
+**The end, not picked.** 15 wipes, 13 past 12%. Pets under 60% on Yogg (Q21): uld1 A, uld5 B, uld20 B, uld29 B, uld3
+C. Crossed by +150 s, tanks dead at +22-39 s: uld25 A, uld12 C twice, uld15 C, uld21 C. Others: uld16 A, uld2 B (a
+tank before 12%), uld23 B. Its bot-rule cause is Q21, still with the user; nothing built for it.
 
-**Second, a bug: Brain Link pairs below** (independent, small). A pair linked before the click goes down together
-and keeps the link; `YoggSaronBrainLinkTarget` walks no bot under z 300 and `YoggSaronTickIllusionShare` gave each
-end its own tentacle or group. uld27 603_28: Ulecah and Ulecay in Icecrown 23-38 yd apart from 7:46 to 8:11, 24
-ticks each, Sanity 46 → 0. Window 107: 454 ticks below (103: 126, 105: 296), Icecrown 167, Stormwind 165, Chamber
-102, Brain 20; ten pairs with 10+ ticks, two with a healer.
+**Picked: stasis releases** (independent, small). A fresh Guardian is rooted 4 s; a hit ends that
+(`JustEngagedWith` → `EngageFromStasis`, `boss_yoggsaron.cpp:2018`, `SetInCombatWithZone`) and it swings at the
+hitter, a non-tank dying in one swing. 108: 1039 phase 3 Guardians seen from their spawn, 29 woken onto a non-tank (A
+12, B 10, C 7) killing 14 (A 1, B 8, C 5); 107: 34, killing 22. By the cast: Starfall 7, a Felguard's Cleave 6,
+Thunderstorm 4, Deep Wounds 2, one each of Heroic Strike, Blade Twisting, Sinister Strike, Explosive Shot, Holy
+Vengeance, Fire Shield, Thunderstomp, none 3. uld9 C 603_11 9:53: Ulddan's Thunderstorm woke one, 3 died; uld17 B
+603_18 +156.8 s: Uldlas's Starfall, Uldlas and Uldlav died.
 
-**Built** (Yogg-only; 10 and 25; any Keepers; a player partner leads).
+Root cause: `YoggSaronPhase3AreaMultiplier` (`YoggSaronMultipliers.cpp`) held only its named list, and measured only
+round the target. Thunderstorm, Divine Storm, Whirlwind and Bladestorm centre on the caster, and Starfall passed
+nothing: its spell is a self aura whose trigger 53198 hits 2 random enemies within 30 yd of the caster each second for
+10 s, from a ranged spot on the spawn ring. Of 106 Starfalls in phase 3 only 4 had an untanked Guardian within 34 yd at
+the cast, so a cast-time test misses the next spawn; its stars hit Guardians 1711 times and Yogg 312 (~5 a pull).
 
-- `YoggSaronLinkedTentacle` (`YoggSaronIllusions.cpp`, share tick): a bot whose Brain Link partner is alive in its
-  room takes only the partner's target (a healer partner: the tentacle nearest it); of two bots the lower GUID
-  leads. Share `linked`; its own tentacle or group stays latched. `YoggSaronBrainLinkPartner` split out.
-  Review: a leader with nothing left takes the partner's target too; `staged`, it sent the partner back to
-  its own group.
-- Reader `--phase2` `Brain Link below`; test `link_ticks_below`.
+**Built** (Yogg-only; 10 and 25; any Keepers; a player is never held).
+
+- `YoggSaronPhase3AreaMultiplier`, before the worth count: a non-tank's `HitsNeighbours` action, named-list action or
+  periodic trigger hitting enemies holds while a Guardian the threat gate refuses stands within its reach (largest
+  effect radius, the trigger's included, else 8 yd, plus the Guardian's 4; round the caster for caster and cone
+  targets, else the target). A lasting area also holds while that reach touches the spawn ring
+  (`…_GUARDIAN_SPAWN_MIN_RANGE` 38): Starfall is off at the ranged spot, Bladestorm at the melee spot is not.
+  `yogg.p3reach` `<action> fresh <guid>` / `<action> spawn`. Pets are not covered.
+- Reader `--phase3` `stasis releases`; test `stasis_release`. Boss doc: the hold, Starfall's targeting corrected.
 
 pb-check green.
 
@@ -218,21 +193,11 @@ pb-check green.
 
 | | A | B | C |
 |---|---|---|---|
-| `Brain Link below` ticks (107: 454, 7.6 a pull) | under 2.5 a pull | under 2.5 | under 2.5 |
-| Raiders with 10+ ticks below (20) | 0-2 | 0-2 | 0-2 |
-| Insane below (5) | 0 | 0 | 0 |
-| `linked` shares | 3+ | 3+ | 3+ |
+| `stasis releases` (108: 12, 10, 7) | under 8 | under 7 | under 5 |
+| Raiders those killed (1, 8, 5) | 0-1 | under 4 | under 3 |
+| Starfall and Thunderstorm among the causes (11) | 0-1 in all | | |
+| `yogg.p3reach` | `starfall spawn` with a balance druid | | |
+| r63: Brain Link ticks a pull, Insane below | under 2.5, 0 | under 2.5, 0 | under 2.5, 0 |
 
-**Back out r63** if waves with a `linked` share open their door 2 s or more later than the rest (`--cycles`) or
-four-wave pulls pass 13. **Back out the bench line** if two raiders go Insane below in pulls without a link below.
-
-**Q21. Pets and a far leftover Corruptor (Q11 asked again, now with kill counts).** Recommended: (a). Sometimes phase
-3 starts with a nearly full Corruptor Tentacle from phase 2 standing 74-85 yd from the raid. The pets (about six, ~1k
-damage a second each) then spend 86-205 s killing it, because Q11 (b) keeps them on it. In those pulls Yogg reaches
-12% about 30 s later, and that time decides most wipes: 2 of 7 such pulls were kills, against 51 of 59 with the pets
-on Yogg. The Corruptor itself costs little: its curses get dispelled.
-
-- (a) Pets skip a Corruptor over 50% that stands outside the ranged station's reach (43.5 yd from the ranged spot)
-  and hit Yogg; one in reach or under 50% they still kill. About 6k a second more on Yogg, half of his slower fall in
-  those pulls.
-- (b) Keep Q11 (b): pets kill any leftover Corruptor first.
+**Back out r64** if the median crossing with pets on Yogg comes 5 s or more later in a design (145.9, 154.0, 143.4)
+or kills fall under 40 (45).

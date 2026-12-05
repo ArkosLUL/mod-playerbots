@@ -3038,6 +3038,20 @@ class YoggPhases(unittest.TestCase):
         deaths = [(2000, 7, 9), (4000, 8, 10), (4500, 5, 9), (9000, 8, 9), (2500, 7, 77)]
         self.assertEqual(yogg_saron.killed_by_fresh(deaths, rows, tanks, 8000), [(2000, 7, 9)])
 
+    def test_stasis_release_needs_a_non_tank_first_victim_inside_the_stasis(self):
+        tanks, owners = {5}, {70: 7, 50: 5}
+
+        def rows(*victims):
+            return [[1000 + 1000 * index, 9, 0, 0, 0, 0, 100.0, 0, victim] for index, victim in enumerate(victims)]
+
+        self.assertEqual(yogg_saron.stasis_release(rows(0, 0, 7, 7), tanks, owners), (3000, 7))
+        self.assertEqual(yogg_saron.stasis_release(rows(0, 70, 70), tanks, owners), (2000, 70))
+        self.assertIsNone(yogg_saron.stasis_release(rows(0, 0, 0, 0, 7), tanks, owners))
+        self.assertIsNone(yogg_saron.stasis_release(rows(0, 5, 7), tanks, owners))
+        self.assertIsNone(yogg_saron.stasis_release(rows(0, 50, 7), tanks, owners))
+        self.assertIsNone(yogg_saron.stasis_release(rows(7, 7, 7), tanks, owners))
+        self.assertIsNone(yogg_saron.stasis_release(rows(0, 7), tanks, owners))
+
     def test_shed_openings_needs_a_raider_victim_the_line_and_a_ready_taunt(self):
         def row(t, guid, x, hp, victim):
             return [t, guid, x, 0.0, 0, 0, hp, 0, victim]
