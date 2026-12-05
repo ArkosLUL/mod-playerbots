@@ -19,6 +19,7 @@
 #include "SpellMgr.h"
 #include "Unit.h"
 
+#include <algorithm>
 #include <string>
 
 namespace OsSartharion
@@ -26,7 +27,7 @@ namespace OsSartharion
 namespace
 {
 constexpr float TENEBRON_BURST_PCT = 95.0f;
-constexpr int32 BREATH_BUTTON_LEAD_MS = 1700;
+constexpr int32 BREATH_BUTTON_LEAD_MS = 1300;
 
 char const* TankCooldownWindowName(TankCooldownWindow window)
 {
@@ -78,10 +79,8 @@ bool WindowHeld(Player* bot, TankCooldownWindow window)
 
 bool FlameBreathLanding(Player* bot)
 {
-    Unit* boss = GetSartharion(bot);
-    Spell* cast = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
-    return cast && cast->GetCastTimeRemaining() <= BREATH_BUTTON_LEAD_MS &&
-           cast->GetSpellInfo()->Id == sSpellMgr->GetSpellIdForDifficulty(SpellId::SartharionFlameBreath, boss);
+    int32 const left = FlameBreathLeftMs(bot);
+    return left >= 0 && left <= BREATH_BUTTON_LEAD_MS;
 }
 
 bool TenebronOnOffTank(Player* bot)
@@ -97,6 +96,16 @@ bool TormentWaveOnMainTank(Player* bot)
     return tank && OnThePlatform(tank) && UnderTwilightTorment(tank) &&
            ClassifyTsunamiWave(tank) != TsunamiWave::None;
 }
+}
+
+int32 FlameBreathLeftMs(Player* bot)
+{
+    Unit* boss = GetSartharion(bot);
+    Spell* cast = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    if (!cast || cast->GetSpellInfo()->Id != sSpellMgr->GetSpellIdForDifficulty(SpellId::SartharionFlameBreath, boss))
+        return -1;
+
+    return std::max(cast->GetCastTimeRemaining(), 0);
 }
 
 bool SartharionDamageImmune(Player* bot)

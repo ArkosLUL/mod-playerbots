@@ -26,7 +26,8 @@
                                        what melee and ranged were on, melee in his reach and at a right wave, the
                                        threat brake, the Lava Blazes, what hit the raid, the dead
     sartharion.py <file> --mtbreath    Flame Breaths on the main tank by the auras up: how hard, under a button, under
-                                       Fire Resistance Aura, how many killed him, and the breaths each button covered
+                                       Fire Resistance Aura or Guardian Spirit, how many killed him, the breaths each
+                                       button covered, and the holy priest's Guardian Spirit calls
     sartharion.py <file> --acolytes    Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment
                                        and both until he or the main tank died, the squad shifted for a later one alone,
                                        what the drakes lose meanwhile and what the damage dealer kept out was on
@@ -34,7 +35,8 @@
                                        in the realm, what hit the squad there, Torment on the healers
     sartharion.py <file> --exits       each death in the realm: when the bot fell under the leave line and was called
                                        out, the acolyte, a left wave and whether it could outrun it, the squad short;
-                                       the bots kept out of Vesperon's acolyte or giving up for a short squad
+                                       the bots kept out of Vesperon's acolyte or giving up for a short squad, and the
+                                       stretches the squad held out to finish Shadron first
     sartharion.py <file> --landings    each drake's touchdown: who it was on, when the off-tank held it, hits on others,
                                        and the squad's wait for Tenebron before the first portal
     sartharion.py <file> --whelps      the Twilight Whelps: who they were on, what they dealt to whom, the dead
@@ -115,6 +117,11 @@ What the generic views miss here, and what this reads instead:
 - **Shadron's later acolytes are every Gift after his first, up to his death**: `sartharion.shadrontrip` is when the
   raid stopped entering for them (a raid with one off-tank). The squad is inside for one alone while a squad bot is
   shifted with no acolyte of Vesperon's up; the health lost is every drake's, with no damage dealer shifted.
+- **Vesperon's later acolytes start at `sartharion.vesperontrip`**, once Torment has left the main tank (a raid with one
+  off-tank). `sartharion.finishshadron` is a later one that came up with Shadron at 25% or less: the squad stays out
+  (`shadron` realm calls) until he dies. `sartharion.guardianspirit` is a holy priest's call while a Flame Breath is cast
+  on the main tank under both auras: `due` casts; `up`, `button` (one running or ready on him), `ardent` (his Ardent
+  Defender save unspent), `reach` and `unable` hold it.
 - **A trip is an acolyte of Vesperon's, first seen to last seen**, up to the main tank's death: its health in its last
   snapshot, under 8% counting as killed; a visit is one squad member's shift begun in it. A death in the realm reads
   the acolyte's health at the last snapshot before it and the left wave summoned in the 8 s before, which keeps the exit
@@ -240,6 +247,7 @@ LOCK_LEAD_MS = 500
 LOCKS_LISTED = 5
 SPELL_BEACON = 53563
 BEACON_COPIES = (53652, 53653, 53654)
+SPELL_GUARDIAN_SPIRIT = 47788
 
 HOT_KINDS = ("Renew", "Rejuvenation", "Lifebloom", "Regrowth", "Riptide", "Earth Shield", "Prayer of Mending")
 HOTS_LISTED = HOT_KINDS + ("Wild Growth",)
@@ -274,6 +282,9 @@ DEALER_KEY = "sartharion.platformdealer"
 TENEBRON_WAIT_KEY = "sartharion.tenebronwait"
 SHADRON_TRIP_KEY = "sartharion.shadrontrip"
 SQUAD_SHORT_KEY = "sartharion.squadshort"
+VESPERON_TRIP_KEY = "sartharion.vesperontrip"
+FINISH_SHADRON_KEY = "sartharion.finishshadron"
+GUARDIAN_SPIRIT_KEY = "sartharion.guardianspirit"
 GIFT_KEY = "sartharion.gift"
 WAVE_STAND_KEY = "sartharion.wavestand"
 CHASE_KEY = "sartharion.chase"
@@ -284,7 +295,7 @@ FLAME_BREATHS_LISTED = 5
 PROBE_KEYS = (WAVE_KEY, CORRIDOR_KEY, OFFTANK_KEY, TARGET_KEY, DEFENSIVE_KEY, DRAG_KEY, REALM_KEY,
               DRAG_DONE_KEY, BURST_KEY, TANK_WINDOW_KEY, TORMENT_WAVE_KEY, SQUAD_KEY, CHASE_KEY, WAVE_HOT_KEY, LONE_KEY,
               DEALER_KEY, WAVE_STAND_KEY, DRAKES_GONE_KEY, TENEBRON_WAIT_KEY, SHADRON_TRIP_KEY,
-              GIFT_KEY, SQUAD_SHORT_KEY, os_common.OPENER_KEY)
+              GIFT_KEY, SQUAD_SHORT_KEY, VESPERON_TRIP_KEY, FINISH_SHADRON_KEY, os_common.OPENER_KEY)
 
 
 def live(trace: Trace) -> bool:
@@ -695,6 +706,7 @@ def tank_breaths(trace: Trace) -> list[dict]:
     torment = aura_spans(trace, tank, (SPELL_TORMENT,))
     buttons = aura_spans(trace, tank, TANK_BUTTON_AURAS)
     fire = aura_spans(trace, tank, FIRE_AURAS)
+    spirit = aura_spans(trace, tank, (SPELL_GUARDIAN_SPIRIT,))
 
     def up(spans, when: int) -> bool:
         return any(span[0] <= when <= span[1] for span in spans)
@@ -706,7 +718,8 @@ def tank_breaths(trace: Trace) -> list[dict]:
         when = rec["t"]
         found.append({"t": when, "gross": rec.get("a", 0) + rec.get("ab", 0) + rec.get("rs", 0), "took": rec.get("a", 0),
                       "shadron": when < fallen, "gift": up(gift, when), "torment": up(torment, when),
-                      "button": up(buttons, when), "fire": up(fire, when), "killed": rec.get("ok", 0) > 0})
+                      "button": up(buttons, when), "fire": up(fire, when), "spirit": up(spirit, when),
+                      "killed": rec.get("ok", 0) > 0})
     return found
 
 
@@ -928,9 +941,17 @@ def landings(trace: Trace) -> list[dict]:
     return sorted(found.values(), key=lambda landing: landing["t"])
 
 
+def latch_held(trace: Trace, key: str) -> list[tuple[int, int]]:
+    return [(start, end) for value, start, end in os_common.latch_spans(trace, key, os_common.pull_end(trace))
+            if value == "1"]
+
+
 def tenebron_waits(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((start, end) for spans in os_common.values_by_bot(trace, TENEBRON_WAIT_KEY).values()
-                  for value, start, end in spans if value == "1")
+    return latch_held(trace, TENEBRON_WAIT_KEY)
+
+
+def shadron_holds(trace: Trace) -> list[tuple[int, int]]:
+    return latch_held(trace, FINISH_SHADRON_KEY)
 
 
 def whelps(trace: Trace) -> dict:
@@ -1445,8 +1466,7 @@ def offtank_taunts(trace: Trace) -> tuple[int, int]:
 
 
 def chases(trace: Trace) -> list[tuple[int, int]]:
-    return sorted((start, end) for spans in os_common.values_by_bot(trace, CHASE_KEY).values()
-                  for value, start, end in spans if value == "1")
+    return latch_held(trace, CHASE_KEY)
 
 
 def demoralize_cover(trace: Trace) -> tuple[int, int, int] | None:
@@ -1805,13 +1825,18 @@ def show_mtbreath(trace: Trace) -> None:
         gross = sorted(row["gross"] for row in held)[len(held) // 2]
         took = sorted(row["took"] for row in held)[len(held) // 2]
         killed = sum(1 for row in held if row["killed"])
+        spirit = sum(1 for row in held if row["spirit"])
         print(f"  Shadron {'up' if shadron else 'dead'}, {' and '.join(auras) or 'neither aura'}: {len(held)}, median "
               f"{gross / 1000:.0f}k before resist and absorb, {took / 1000:.0f}k through; under a button "
               f"{sum(1 for row in held if row['button'])}, Fire Resistance Aura {sum(1 for row in held if row['fire'])}"
-              + (f", {killed} killed him" if killed else ""))
+              + (f", Guardian Spirit {spirit}" if spirit else "") + (f", {killed} killed him" if killed else ""))
     covered = ", ".join(f"{trace.spell(spell)} {clock(start)[:-4]} {count}"
                         for start, spell, count in button_breaths(trace))
     print("  breaths each button covered: " + (covered or "no button"))
+    calls = collections.Counter(value for spans in os_common.values_by_bot(trace, GUARDIAN_SPIRIT_KEY).values()
+                                for value, _, _ in spans)
+    if calls:
+        print("  Guardian Spirit calls: " + ", ".join(f"{value} {count}" for value, count in calls.most_common()))
 
 
 def show_acolytes(trace: Trace) -> None:
@@ -1875,6 +1900,8 @@ def show_exits(trace: Trace) -> None:
     short = os_common.latch_first(trace, SQUAD_SHORT_KEY)
     print("squad short: " + (f"from {clock(short)}" if short is not None else "never")
           + f"; kept out of Vesperon's acolyte {callers('short')} bot(s), gave up inside {callers('giveup')}")
+    holds = ", ".join(f"{clock(start)[:-4]}-{clock(end)[:-4]}" for start, end in shadron_holds(trace))
+    print(f"Shadron finished before Vesperon's acolyte: {holds or 'never'}; held out {callers('shadron')} bot(s)")
     found = realm_deaths(trace)
     print(f"realm deaths: {len(found)}; under the leave line first {sum(1 for row in found if row['under'])}, "
           f"called out {sum(1 for row in found if row['retreat'] is not None)}, under a left wave "
@@ -2099,14 +2126,15 @@ SECTIONS = (
      "Breath under both auras", show_pace),
     ("stretch", "from the last drake's death: his health and pace, what melee and ranged were on, melee in reach, the "
      "Lava Blazes, what hit the raid, the dead", show_stretch),
-    ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button or Fire Resistance Aura, and the breaths "
-     "each button covered", show_mtbreath),
+    ("mtbreath", "Flame Breaths on the main tank by the auras up, under a button, Fire Resistance Aura or Guardian Spirit, "
+     "the breaths each button covered and the Guardian Spirit calls", show_mtbreath),
     ("acolytes", "Shadron's first acolyte and his later ones: his health, the seconds of Gift, Torment and both, the squad "
      "shifted for a later one alone, what the drakes lose meanwhile", show_acolytes),
     ("trips", "each acolyte of Vesperon's: the squad alive, who entered when, the visits, the dead in the realm, what hit the "
      "squad there, Torment on the healers", show_trips),
     ("exits", "each death in the realm: when the bot fell under the leave line and was called out, the acolyte, a left "
-     "wave and whether it could outrun it, the squad short; the bots kept out or giving up for a short squad", show_exits),
+     "wave and whether it could outrun it, the squad short; the bots kept out or giving up for a short squad, and held "
+     "out to finish Shadron", show_exits),
     ("landings", "each drake's touchdown, who it was on and when the off-tank held it, the squad's wait for Tenebron",
      show_landings),
     ("whelps", "the Twilight Whelps: who they were on, what they dealt, the dead", show_whelps),

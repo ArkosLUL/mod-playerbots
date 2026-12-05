@@ -12,6 +12,7 @@
 namespace OsSartharion
 {
 inline constexpr uint32 SPELL_BEACON_OF_LIGHT = 53563;
+inline constexpr uint32 SPELL_GUARDIAN_SPIRIT = 47788;
 
 Player* BeaconDutyBot(Player* bot);
 bool BeaconOnMainTank(PlayerbotAI* botAI);
@@ -24,6 +25,9 @@ struct WaveHotCast
 };
 
 WaveHotCast WaveHotFor(PlayerbotAI* botAI);
+
+bool GuardianSpiritKept(PlayerbotAI* botAI);
+Player* GuardianSpiritDueOn(PlayerbotAI* botAI);
 }
 
 #endif

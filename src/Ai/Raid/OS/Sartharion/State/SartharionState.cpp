@@ -70,6 +70,12 @@ bool SquadShort(Player* bot)
     return state && state->squadShort;
 }
 
+bool SquadFinishesShadron(Player* bot)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    return state && state->finishShadron;
+}
+
 void SartharionNoteDragStarted(Player* bot, uint32 startedMs)
 {
     if (bot)

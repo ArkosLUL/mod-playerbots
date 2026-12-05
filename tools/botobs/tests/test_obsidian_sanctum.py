@@ -156,9 +156,9 @@ def sartharion_pull() -> list[dict]:
         note(30000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
         {"t": 1, "e": "unit", "g": DRAKE, "en": 30452, "n": "Tenebron"},
         note(48000, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron corridor"),
-        note(0, 0, sartharion.CHASE_KEY, "0"),
-        note(50500, 0, sartharion.CHASE_KEY, "1"),
-        note(55500, 0, sartharion.CHASE_KEY, "0"),
+        note(0, TANK, sartharion.CHASE_KEY, "0"),
+        note(50500, OFFTANK, sartharion.CHASE_KEY, "1"),
+        note(55500, TANK, sartharion.CHASE_KEY, "0"),
         breath(50500, OFFTANK),
         breath(50500, MAGE),
         breath(50510, WARLOCK),
@@ -646,9 +646,9 @@ class LoneOffTank(unittest.TestCase):
             note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
             note(200, OFFTANK, sartharion.OFFTANK_KEY, "Tenebron spot"),
             note(0, MAGE, sartharion.DEALER_KEY, "1"),
-            note(0, 0, sartharion.TENEBRON_WAIT_KEY, "0"),
-            note(40000, 0, sartharion.TENEBRON_WAIT_KEY, "1"),
-            note(45000, 0, sartharion.TENEBRON_WAIT_KEY, "0"),
+            note(0, TANK, sartharion.TENEBRON_WAIT_KEY, "0"),
+            note(40000, OFFTANK, sartharion.TENEBRON_WAIT_KEY, "1"),
+            note(45000, TANK, sartharion.TENEBRON_WAIT_KEY, "0"),
             {"t": 1, "e": "unit", "g": DRAKE, "en": 30451, "n": "Shadron", "mhp": 1000000},
             {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31218, "n": "Acolyte of Shadron"},
             {"t": 1, "e": "unit", "g": self.WHELP, "en": 30890, "n": "Twilight Whelp"},
@@ -670,6 +670,10 @@ class LoneOffTank(unittest.TestCase):
             fire_breath(52000, 16000, 0, 6000),
             fire_breath(62000, 20000, 0, 8000),
             aura(63000, TANK, 498, removed=True),
+            note(70500, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "ardent"),
+            note(71000, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "due"),
+            aura(71100, TANK, sartharion.SPELL_GUARDIAN_SPIRIT),
+            note(71200, PRIEST, sartharion.GUARDIAN_SPIRIT_KEY, "up"),
             fire_breath(72000, 30000, 0, 0, 500),
         ], out="wipe")
         records[0]["diff"] = 0
@@ -678,11 +682,12 @@ class LoneOffTank(unittest.TestCase):
     def test_breaths_landings_and_whelps_read_who_took_what(self):
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, "615_9_sartharion_1792000015.ndjson", self.records())
-            self.assertEqual([(row["gross"], row["gift"], row["torment"], row["button"], row["fire"], row["killed"])
-                              for row in sartharion.tank_breaths(trace)],
-                             [(16000, False, False, False, False, False), (24000, True, False, False, True, False),
-                              (22000, True, True, True, True, False), (28000, False, True, True, True, False),
-                              (30000, False, True, False, True, True)])
+            self.assertEqual([(row["gross"], row["gift"], row["torment"], row["button"], row["fire"], row["spirit"],
+                               row["killed"]) for row in sartharion.tank_breaths(trace)],
+                             [(16000, False, False, False, False, False, False),
+                              (24000, True, False, False, True, False, False),
+                              (22000, True, True, True, True, False, False), (28000, False, True, True, True, False, False),
+                              (30000, False, True, False, True, True, True)])
             self.assertEqual(sartharion.button_breaths(trace), [(51000, 498, 2)])
             self.assertEqual([(landing["t"], landing["first"], landing["held"], landing["hits"])
                               for landing in sartharion.landings(trace)], [(30000, MAGE, 31000, [(30800, MAGE, 9000)])])
@@ -691,8 +696,9 @@ class LoneOffTank(unittest.TestCase):
             self.assertEqual((dict(read["spent"]), dict(read["dealt"])), ({"pet": 500, "kept out": 1500}, {"kept out": 3000}))
             text = printed(sartharion, trace)
             self.assertIn("  Shadron up, Torment: 2, median 30k before resist and absorb, 30k through; under a button 1, "
-                          "Fire Resistance Aura 2, 1 killed him", text)
+                          "Fire Resistance Aura 2, Guardian Spirit 1, 1 killed him", text)
             self.assertIn("  breaths each button covered: 498 0:51 2", text.replace("spell ", ""))
+            self.assertIn("  Guardian Spirit calls: ardent 1, due 1, up 1\n", text)
             self.assertIn("Shadron lands 0:30, off-tank, 29 yd off: on Frost (ranged) first, the off-tank held it 1.0 s "
                           "later; hits on others in 10 s: Frost 9k", text)
             self.assertIn("squad waited for Tenebron: 0:40-0:45", text)
@@ -840,6 +846,11 @@ class RealmExits(unittest.TestCase):
             note(15000, TANK, sartharion.SQUAD_SHORT_KEY, "1"),
             aura(20000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
             note(21000, PRIEST, sartharion.REALM_KEY, "short"),
+            note(0, TANK, sartharion.FINISH_SHADRON_KEY, "0"),
+            note(26000, PRIEST, sartharion.FINISH_SHADRON_KEY, "1"),
+            note(26000, PRIEST, sartharion.REALM_KEY, "shadron"),
+            note(28000, TANK, sartharion.FINISH_SHADRON_KEY, "1"),
+            note(31000, TANK, sartharion.FINISH_SHADRON_KEY, "0"),
             rogue(21000, 60.0),
             {"t": 22500, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "x": 3211.0, "y": 532.0,
              "side": "left", "half": 8.5, "ms": 11000},
@@ -860,6 +871,8 @@ class RealmExits(unittest.TestCase):
             self.assertAlmostEqual(found[0]["under"][1], 7.42, places=2)
             text = printed(sartharion, trace)
             self.assertIn("squad short: from 0:15.000; kept out of Vesperon's acolyte 1 bot(s), gave up inside 0", text)
+            self.assertEqual(sartharion.shadron_holds(trace), [(26000, 31000)])
+            self.assertIn("Shadron finished before Vesperon's acolyte: 0:26-0:31; held out 1 bot(s)", text)
             self.assertIn("realm deaths: 1; under the leave line first 1, called out 1, under a left wave 1 (1 could "
                           "outrun it), squad short 1", text)
             self.assertIn("  0:25.000 Shiv (melee): under the line 0:23.000 7 yd out, called out 0:23.100; acolyte 40%; "
