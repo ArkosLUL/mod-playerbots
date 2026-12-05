@@ -592,6 +592,9 @@ SPELL_RIGHTEOUS_DEFENSE = 31789
 RIGHTEOUS_DEFENSE_ALLY_YD = 40.0
 SHED_KILL_LOOK_MS = 12000
 BEACON_RETURN_MS = 8000
+STASIS_MS = 4000
+RETURN_WAKE_MS = (-1000, 6000)
+FRESH_KILL_MS = 12000
 DRAG_TAUNT_MATCH_MS = 1500
 HOLD_BURST = "hold burst until tank engaged"
 SPELL_MISDIRECTION = 34477
@@ -5525,6 +5528,39 @@ def killed_by_fresh(deaths: list[tuple[int, int, int]], rows: dict[int, list[lis
             and not any(row[8] in tanks for row in rows[killer] if row[0] <= when)]
 
 
+def return_taunt_times(taunts: list[tuple[int, int]], rows: dict[int, list[list]],
+                       releases: list[tuple[int, int]], return_ms: int = BEACON_RETURN_MS) -> list[int]:
+    out = []
+    for when, guardian in taunts:
+        before = row_before(rows.get(guardian, []), when)
+        if before and any(dragger == before[8] and 0 <= when - at <= return_ms for at, dragger in releases):
+            out.append(when)
+    return out
+
+
+def spawns_at_returns(born: dict[int, int], returns: list[int], deaths: list[tuple[int, int, int]],
+                      stop: int) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    counts = {True: [0, 0, 0], False: [0, 0, 0]}
+    for guid, at in born.items():
+        wake = at + STASIS_MS
+        if wake > stop:
+            continue
+        overlap = any(RETURN_WAKE_MS[0] <= when - wake <= RETURN_WAKE_MS[1] for when in returns)
+        kills = sum(1 for when, _, killer in deaths if killer == guid and at <= when <= min(stop, at + FRESH_KILL_MS))
+        counts[overlap][0] += 1
+        counts[overlap][1] += bool(kills)
+        counts[overlap][2] += kills
+    near, rest = counts[True], counts[False]
+    return (near[0], near[1], near[2]), (rest[0], rest[1], rest[2])
+
+
+def draggers_killed(releases: list[tuple[int, int]], deaths: list[tuple[int, int, int]], guardians: set,
+                    stop: int, look_ms: int = FRESH_KILL_MS) -> int:
+    return sum(1 for at, dragger in releases
+               if any(victim == dragger and killer in guardians and at <= when <= min(stop, at + look_ms)
+                      for when, victim, killer in deaths))
+
+
 def deferred_tank_deaths(defers: list[tuple[int, str, int]], tank_deaths: list[tuple[int, str]],
                          look_ms: int = SWAP_DEFER_LOOK_MS) -> list[tuple[int, str, int, int]]:
     out = []
@@ -6205,6 +6241,21 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
     print(f"    stasis releases  : {len(woken)} of {len(seen)} Guardians seen from their spawn woken onto a non-tank,"
           f" raiders those killed before a tank held them {len(woken_killed)}"
           + (f"; by {', '.join(f'{name} {count}' for name, count in causes.most_common())}" if causes else ""))
+    releases = [(rec["t"], rec.get("g")) for rec in notes(trace, "yogg.beacondrag")
+                if rec.get("txt") == "release" and start <= rec["t"] <= first_tank_death]
+    returns = return_taunt_times([(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+                                  if rec.get("s") in tanks and rec.get("sp") in TANK_TAUNT_SPELLS
+                                  and rec.get("tgt") in guardians and start <= rec["t"] <= first_tank_death],
+                                 rows, releases)
+    born = {guid: rows[guid][0][0] for guid in guardians if rows.get(guid)}
+    raider_deaths = [(rec["t"], rec.get("g"), rec.get("killer")) for rec in deaths if rec.get("g") in roster - tanks]
+    near, rest = spawns_at_returns(born, returns, raider_deaths, first_tank_death)
+    dragger_deaths = draggers_killed(releases, raider_deaths, guardians, first_tank_death)
+    print(f"    spawns at returns: {near[0]} of {near[0] + rest[0]} Guardians woke {RETURN_WAKE_MS[0] / 1000:+.0f} to"
+          f" {RETURN_WAKE_MS[1] / 1000:+.0f} s from a tank's {len(returns)} return taunts on released marks;"
+          f" raiders they killed within {FRESH_KILL_MS // 1000} s of spawning {near[2]} (by {near[1]}),"
+          f" the other spawns {rest[2]} (by {rest[1]}); draggers a Guardian killed within"
+          f" {FRESH_KILL_MS // 1000} s of their release {dragger_deaths} of {len(releases)}  (up to the first tank death)")
     defers = []
     for rec in notes(trace, "yogg.swapdefer"):
         holder, _, pct = str(rec.get("txt", "")).rpartition(" ")

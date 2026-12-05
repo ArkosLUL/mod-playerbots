@@ -4897,3 +4897,56 @@ pb-check green.
 
 **Back out r64** if the median crossing with pets on Yogg comes 5 s or more later in a design (145.9, 154.0, 143.4)
 or kills fall under 40 (45).
+
+## Round 65 (2026-12-05, builds the user's Q21 answer; r64 merged, window 109 runs it, not judged)
+
+**Data.** `w108-yogg-saron.md` (r63, judged in r64); its 60 traces through `--phase3` with the widened
+`phase 2 leftovers`.
+
+**Stop rules.** Not checked: the newest report is window 108's, already judged in r64. **Verdict on r64: unread.**
+
+**Picked: Q21 (a)** (user, 2026-12-05): pets skip a leftover Corruptor over 50% outside the ranged station's reach
+(43.5 yd from the ranged spot) and hit Yogg; one in reach or under 50% they still kill first.
+
+**Window 108 by that rule.** 17 pulls opened phase 3 with such a Corruptor. 11 change: the pets spent 53-99% of their
+time to 12% on it, 69-81 yd out, and it died at +99 to +160 s; 12% came at a median +162 s (A 176, B 158, C 160)
+against +147 for the other 47 (A 146, B 153.5, C 143), 6 of 11 killed against 39 of 47. They are A uld13 603_16, uld1
+603_4 1796473644 (wipe); B uld8 603_9, uld5 603_8 1796474319 (wipe), uld29 603_30 1796473685 (wipe), uld20 603_21
+1796473674 (wipe); C uld3 603_3, uld21 603_23 1796474351, uld3 603_159 (wipe), uld9 603_169, uld24 603_177. The other
+6 do not: r41's lane rule already sent the pets off (uld13 603_158, uld26 603_170, uld19 603_173: Yogg 98-100%), the
+pets never took it (uld12 603_14 1796474357: Yogg 98%), or in-reach Corruptors held them and 12% never came (uld5
+603_8 1796473645, uld20 603_21 1796474408). Still killed by the answer: full ones in reach (uld4 603_5 100% at 25 yd,
+dead +51.5 s; uld2 603_165 99.5% at 24 yd, +47.1 s) and far ones under 50% (uld4 603_156 48.5% at 76 yd, pets 35%,
++57.6 s; uld18 603_20 46.4%; uld21 1796474351's second, 36.3%).
+
+**Reader miss found and fixed.** `phase 2 leftovers` needed a sample before phase 3 opened, so uld20 1796473674's far
+full Corruptor (first sampled +0.1 s, pets 99% on it) was missing: the lead in State.
+
+**Built** (Yogg-only; 10 and 25; normal and hard mode; any Keepers but Thorim; a player's pets are never commanded).
+
+- `PetLeftoverSpent` (`YoggSaronPhase3.cpp`): a leftover the ranged station does not reach (15 + `SpellDistance`)
+  and holding nobody is spent when it is a Corruptor over `ULDUAR_YOGG_SARON_PET_FAR_CORRUPTOR_PCT` (50), beside
+  r41's lane rule (over 40%, a staged heal reaches it). So `YoggSaronPhase3PetLeftover` skips it, the guard sends a
+  pet on it to Yogg (`yogg.petguard` `yogg`; with a swinging Crusher at his back, the owner's target or follow,
+  `spent`), and `YoggSaronPetFallbackTarget` skips it. Pushed under 50% by anyone else, it is a pet target again.
+  Owners never take it (phase 3 ranged only in station reach, melee none). With Thorim nothing changes: the spent
+  rule and the Yogg send are both off there.
+- Reader `--phase3` `phase 2 leftovers`: keeps a tentacle first sampled after phase 3 opens, and prints each one's
+  distance from the ranged spot and `out of reach over 50%: pets skip it`. Tests `phase3_leftovers_…`,
+  `pet_skips_far_…`.
+- Boss doc: the spent rule's two cases.
+
+pb-check green.
+
+**Next window** (r64 and r65 together; r64's table in history stands).
+
+| | A | B | C |
+|---|---|---|---|
+| Pulls with `pets skip it` in `phase 2 leftovers` (108: 2, 4, 5 changed) | read | read | read |
+| `pet-s on it` in those, both columns | under 15 | under 15 | under 15 |
+| Proper pets on Yogg to 12% in those (108: 1-47%) | 90%+ | 90%+ | 90%+ |
+| 12% in those, median, pooled (108: +162 s; the rest +147) | within 5 s of the rest | | |
+| Kills in those, pooled (108: 6 of 11; the rest 39 of 47) | near the rest's share | | |
+
+**Back out r65** if the Corruptor's spells (Curse of Doom 64157, Black Plague 64153, Draining Poison 64152, Apathy
+64156; one every 2 s on a random raider within 200 yd) kill 3 or more raiders after phase 3 opens across the window.
