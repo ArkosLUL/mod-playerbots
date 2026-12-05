@@ -3939,3 +3939,80 @@ main tank), ranged AoE running the ACU ahead (uld16 shape).
 Burst, uld19 6; stuck). P3 Bomb Bots on healers (6). The H2 pocket's leftover centre nodes. uld21's reset.
 
 **Shared code:** none (Mimiron's common and targets, reader and its test, findings doc, this log).
+
+## Round 42 (window 108, r41)
+
+**Data:** window 108 (`w108-mimiron.md`: 25n, 30 valid pulls on `f33624de4`, clean A 7, B 9, C 6; 64563
+and 64582 in all 30) and its 30 traces. Readers: `--p4pace`, `--pulse` and `--summary` on all 30, the
+extended `--p4pace` on window 107's 30 too. Scratch `mim42/`: part health and aim at uld19's P4 end, the
+ACU's height over the chassis, core steps per pull, deaths by phase.
+
+Deaths (176): P4 93, P2 31 (A 6, B 11, C 14), P4b 30 (uld19), P3 15, P1 2, P3b 2, other 3. By mechanic:
+Hand Pulse 81 (12 pulls; uld10 22, uld19 20, uld12 15), Plasma Ball 15 (12 in the wipes), mines 13 (10
+pulls), Rapid Burst 11+, Water Spray 9 (uld11 5), Heat Wave 8, Flames 7, Bomb Bot 6 (5 ranged), Rocket
+Strike 5, MK II melee 5, Laser Barrage 4 (uld9).
+
+- Not clean: A uld10 (wipe 9:07: two healers to P2's Heat Wave, two of four out from P4's start, 22
+  Hand Pulse), uld19 (wipe: the P4 core below, P4b 30), uld25 (kill 7: 5 Hand Pulse, healers in); B uld23
+  (kill 9: two healers and a ranged to P2's Rapid Burst, 5 Hand Pulse from 7:40); C uld3 (kill 7: a
+  Bomb Bot, a spray, 5 in P4), uld9 (kill 9: 4 melee deaths to one P2 Laser Barrage at 3:03), uld12
+  (wipe: P2 5, P3 171 s, P4 from 7:47, Berserk), uld18 (kill 7: 3 ranged to Hand Pulse at 6:58-7:01).
+
+**Stop rules:** not polished (clean A 7, C 6; hard-mode kills 8/10/9). Hand Pulse first again: not
+picked as such (stuck watch); r42 takes the desync beneath one of its causes.
+
+**Verdict on r41 (P4 floor 2%): held.** `--p4pace` over 28 P4 ends: the last part a median 4.05 s after
+the first (8.2), over 10 s 2 (7): uld18 11.5 s, inside the cast with 3 ranged dead, and uld19 17.7 s (the
+core below); all three inside the first's cast 27 of 28 (27), the miss now the core, not the pair; the
+ACU at the first repair median 2.0% (~3.8%); MK II first 24 of 28. No pair-first desync. P4 to the
+first repair median 120 s. Correction: r41's uld16 (window 107) "ranged AoE" case was a P4 core at 7:37,
+the same as uld19.
+
+**Failure picked: a P4 Magnetic Core runs the ACU under the pair (bug).** The strategy levels the three
+parts in P4 (`GetMimironPhase4Focus`); a grounded ACU outranks that.
+
+- uld19 (A): the carrier looted a core off a handover Assault Bot at 6:41.6 (P4 6:41.5), held it and
+  spent it at 7:39.7 (`hold-expiring`); the aura ran 7:43.7-8:03.8 (`mimiron.core`). Ranged `dpsrule`
+  stayed `acu` 7:09-8:03 and all 10 hit it as it fell under the pair: 7:45.7 ACU 24.9, MK II 23.4, VX
+  24.6; 7:58.7 9.6/15.5/16.6; 8:04.9 3.9/12.8/13.6. ACU Self Repair 8:14.3, MK II +13.9 s, VX +17.7 s;
+  P4b, 30 dead.
+- Window 107 uld16 the same: core 7:37.2, 10 ranged on the ACU 7:41-8:03, 28.8 → 4.2 against the pair
+  26.4 → 12.8; last part +12.6 s, a kill. Early cores (uld1 7:08; window 107 uld27 7:06) left time to
+  level: kills, P4 88-90 s at 0.54-0.56%/s, the fastest of either window.
+- `--p4pace` over both windows: ranged aimed at an ACU 2+ points under both others only in these four
+  pulls (uld19 14%, uld16 10%, uld1 15%, uld27 2%), nobody in the other 56.
+- Cause: `MimironDpsPicker::BuildPriorityList` (`Jobs/MimironTargets.cpp:138-140`) lists a grounded ACU
+  (64436) first for melee and ranged DPS, ahead of the P4 branch at `:163`, and ranged are always
+  allowed it. Melee were kept off by `IsAllowedTarget`'s P4 focus check; pets already put P4 first
+  (`Classes/MimironActions.cpp:1145`).
+- The ACU then sat on the chassis (z 379.3 → 364.3 within 5 s) for the rest of P4 in all four, past the
+  20 s aura. P4 use needs `MOVEMENTFLAG_HOVER` (`IsMimironCoreUseReady`): 11 of 13 cores carried into
+  window 108's P4s sat `pending` until they rotted.
+
+**Fix (both sizes, both modes, one code path).** The grounded priority applies outside P4 only
+(`!IsMimironPhase4(bot)`), so in P4 ranged follow the rendezvous focus, grounded ACU or not; a P4 core
+still lands and its +50% goes to whoever the focus sends. A player carrier is untouched. Reader:
+`--p4pace` lists each P4 Magnetic Core with when the ACU reached the chassis, and per role the time aimed
+at the ACU while it read 2+ points under both others; its test. Findings doc § Phase 4 rendezvous (and
+the phase 3 wording of the grounded priority).
+
+**Next window (25n):** a pull with a P4 core shows ranged behind-aim near 0 (10-15%), all three inside
+the first's cast and the last part under 10 s; elsewhere r41's shape holds (median ~4 s, ACU ~2% at the
+first repair). Cost: a P4 core buys less ACU damage, ranged leaving it at the band.
+
+**Questions for the user.** Q22 (plan change). In P4 the ACU hovers 15 yd above the other two parts, so
+only ranged DPS reach it, and while the MK II and VX-001 wait for it to catch up the melee have nothing
+to hit. A Magnetic Core spent in P4 drops the ACU onto the chassis for the rest of the phase, in melee
+reach, and it takes +50% for 20 s. Today that happens by accident in about 1 pull in 15. Should the
+carrier (a) always save one core from late P3 and spend it in the first seconds of P4, with melee then
+also allowed onto the grounded ACU under the same levelling rule, or (b) leave P4 cores as they are?
+Recommended (a): the two pulls with an early P4 core ran P4 in 88-90 s at the fastest pace of either
+window, against a median of about 120 s, and a shorter P4 means fewer Hand Pulse deaths, the top killer.
+
+**Points to navprobe.** None.
+
+**Not picked.** P4 Hand Pulse as such (stuck watch). P2 31 (stuck). uld11's five melee to one Water
+Spray at 5:55 (Water Spray watch: a fifth pick asks about the step). P3 Bomb Bots 6, 5 on ranged. P4
+mines 13.
+
+**Shared code:** none (Mimiron's targets, reader and its test, findings doc, this log).

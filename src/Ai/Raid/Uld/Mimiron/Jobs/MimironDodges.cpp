@@ -119,14 +119,22 @@ bool IsMimironRocketDodgeDue(PlayerbotAI* /*botAI*/, Player* bot)
 
 bool IsMimironMineDodgeDue(PlayerbotAI* botAI, Player* bot)
 {
-    if (PlayerbotAI::IsMelee(bot) && GetMimironRingFocus(botAI))
-        return false;
-
-    if (IsMimironBarrageUp(botAI))
-        return false;
-
     Position mine;
-    return GetMimironCloseMine(botAI, bot, mine);
+    if (!GetMimironCloseMine(botAI, bot, mine))
+        return false;
+
+    if (PlayerbotAI::IsMelee(bot) && GetMimironRingFocus(botAI) &&
+        bot->GetExactDist2d(mine.GetPositionX(), mine.GetPositionY()) >= ULDUAR_MIMIRON_MINE_UNDERFOOT_RADIUS)
+        return false;
+
+    if (Unit* vx001 = GetUldUnitByEntry(botAI, NPC_VX001))
+    {
+        MimironBarrageWindow const window = GetMimironBarrageWindow(bot, vx001);
+        if (window.valid && !IsMimironSpotBarrageSafe(vx001, window, bot->GetPosition(), 0.0f))
+            return false;
+    }
+
+    return true;
 }
 
 bool IsMimironFlamesDodgeDue(PlayerbotAI* botAI, Player* bot)

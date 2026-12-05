@@ -176,12 +176,17 @@ OPENING_FIRE_MS = 40000
 NPC_PROXIMITY_MINE = 34362
 MINE_STEP = "mimiron proximity mine action"
 MINE_TRIGGER = radius("ULDUAR_MIMIRON_MINE_TRIGGER_RADIUS")
+MINE_UNDERFOOT = radius("ULDUAR_MIMIRON_MINE_UNDERFOOT_RADIUS")
 MINE_LEG_CLEARANCE = radius("ULDUAR_MIMIRON_MINE_LEG_CLEARANCE")
 MINE_CLEARANCE = radius("ULDUAR_MIMIRON_MINE_CLEARANCE")
 # A mine hit on a moving bot goes to its last accepted leg when that leg is this recent.
 MINE_MOVER_MS = 4000
 STANDING = "standing"
 OLDER_LEG = "an older leg"
+MINE_LOOKBACK_MS = 500
+# Keep in step with ULDUAR_MIMIRON_BARRAGE_HALF_ANGLE + _MARGIN by hand, the source parser can't read them.
+BARRAGE_CLEARANCE = math.radians(52.0 + 15.0)
+SWEEP_STALE_MS = 500
 
 REGEN_RISE = 3.0
 REPAIR_FLOOR = 1.0
@@ -1802,6 +1807,22 @@ def mine_mover(recs: list[dict], stamps: list[int], when: int, row) -> str:
     return OLDER_LEG
 
 
+def mine_group(trace: Trace, guid: int) -> str:
+    return "melee" if trace.role(guid) in ("melee", "tank") else "ranged"
+
+
+def barrage_band(sweeps: list[dict], stamps: list[int], when: int, spot) -> str:
+    index = bisect.bisect_right(stamps, when) - 1
+    if index < 0 or when - stamps[index] > SWEEP_STALE_MS:
+        return "none"
+    sweep = sweeps[index]
+    two_pi = 2 * math.pi
+    bearing = math.atan2(spot[1] - sweep["y"], spot[0] - sweep["x"])
+    cw = (sweep["lead"] - bearing) % two_pi
+    grown = min(sweep["sweep"], two_pi - 2 * BARRAGE_CLEARANCE)
+    return "clear" if grown + BARRAGE_CLEARANCE < cw < two_pi - BARRAGE_CLEARANCE else "band"
+
+
 def mine_rows(trace: Trace) -> dict[str, dict]:
     """Per phase: Proximity Mine hits, damage and kills by what was moving the bot, per mover the
     accepted legs whose straight line passed a live mine, passed two or more, or ended beside one, and
@@ -1813,10 +1834,13 @@ def mine_rows(trace: Trace) -> dict[str, dict]:
     mine_guids = guids_of_entry(trace, NPC_PROXIMITY_MINE)
     moves = accepted_moves(trace)
     stamps = {guid: [rec["t"] for rec in recs] for guid, recs in moves.items()}
+    sweeps = sorted((rec for rec in trace.of("haz") if rec.get("shape") == "sweep"), key=lambda rec: rec["t"])
+    sweep_stamps = [rec["t"] for rec in sweeps]
 
     def blank() -> dict:
         return {"hits": collections.Counter(), "damage": collections.Counter(), "kills": collections.Counter(),
-                "legs": collections.defaultdict(lambda: [0, 0, 0, 0]), "steps": [0, 0]}
+                "legs": collections.defaultdict(lambda: [0, 0, 0, 0]), "steps": [0, 0, 0],
+                "underfoot": collections.Counter()}
 
     rows: dict[str, dict] = collections.defaultdict(blank)
 
@@ -1829,6 +1853,16 @@ def mine_rows(trace: Trace) -> dict[str, dict]:
             by = mover(rec["d"], rec["t"])
             row["hits"][by] += 1
             row["damage"][by] += rec.get("a", 0)
+            if by != STANDING:
+                continue
+            me = samples.before(rec["t"] - MINE_LOOKBACK_MS).get(rec["d"])
+            mine = samples.before(rec["t"]).get(rec.get("s"))
+            if not me or not mine:
+                continue
+            group = mine_group(trace, rec["d"])
+            reach = MINE_UNDERFOOT if group == "melee" else MINE_TRIGGER
+            if dist2((me[1], me[2]), (mine[1], mine[2])) < reach:
+                row["underfoot"][(group, barrage_band(sweeps, sweep_stamps, rec["t"], (me[1], me[2])))] += 1
 
     for rec in combat_deaths(trace):
         if rec.get("g") in roster and trace.entries.get(rec.get("killer")) == NPC_PROXIMITY_MINE:
@@ -1846,6 +1880,7 @@ def mine_rows(trace: Trace) -> dict[str, dict]:
                 steps = rows[phase_at(spans, rec["t"])]["steps"]
                 steps[0] += 1
                 steps[1] += int(min(dist2(start, m) for m in mines) >= MINE_TRIGGER)
+                steps[2] += int(mine_group(trace, guid) == "melee")
             if dist2(start, end) < 1.0:
                 continue
             # Mines the bot already stands by are left out, as the bots' own leg test does.
@@ -1872,11 +1907,17 @@ def show_mines(trace: Trace) -> None:
         shown = True
         total = sum(row["damage"].values())
         print(f"  {label:4} hits {sum(row['hits'].values())} for {total // 1000}k,"
-              f" killing blows {sum(row['kills'].values())}; mine steps {row['steps'][0]},"
-              f" {row['steps'][1]} of them from {MINE_TRIGGER:.1f} yd or farther")
+              f" killing blows {sum(row['kills'].values())}; mine steps {row['steps'][0]} (melee"
+              f" {row['steps'][2]}), {row['steps'][1]} of them from {MINE_TRIGGER:.1f} yd or farther")
         for by, count in row["hits"].most_common():
             kills = f", {row['kills'][by]} killed" if row["kills"][by] else ""
             print(f"       {by:44} {count:3} hits {row['damage'][by] // 1000:4}k{kills}")
+        underfoot = row["underfoot"]
+        if underfoot:
+            parts = [f"{group} {sum(n for (g, _), n in underfoot.items() if g == group)}"
+                     f" (barrage band {underfoot[(group, 'band')]}, clear of it {underfoot[(group, 'clear')]})"
+                     for group in ("ranged", "melee")]
+            print(f"       standing inside the dodge radius: {', '.join(parts)}")
         for by, (count, over, over2, ends) in sorted(legs.items()):
             print(f"       legs {by:39} {over:3} of {count:4} passed a mine, {over2} two or more,"
                   f" {ends} ended beside one")
@@ -1886,7 +1927,9 @@ def show_mines(trace: Trace) -> None:
     print(f"\n  'passed' is the straight line within {MINE_LEG_CLEARANCE:.1f} yd of a live mine the bot did not"
           f" start beside; 'beside' is within {MINE_CLEARANCE:.1f} yd; a hit belongs to the bot's last leg"
           f" when it is moving and the leg is under {MINE_MOVER_MS / 1000:.0f} s old; a mine step's distance is"
-          f" ground distance to the nearest live mine in the snapshot before it")
+          f" ground distance to the nearest live mine in the snapshot before it; a standing hit is inside the"
+          f" dodge radius when the bot stood within {MINE_TRIGGER:.1f} yd (melee and tanks {MINE_UNDERFOOT:.1f})"
+          f" of that mine {MINE_LOOKBACK_MS / 1000:.1f} s before, and the band is the barrage's swept band then")
 
 
 # ------------------------------------------------------------------------------------------------- p3
@@ -3432,8 +3475,8 @@ SECTIONS = (
      " and the fire near the room centre as the next phase opened", show_pocket),
     ("opening", "the pull's opening: the raid in the north pocket before the pull and as the first seed wave"
      " landed, when it left, the MK II's pickup, and phase 1's Flames", show_opening),
-    ("mines", "Proximity Mine hits and kills by what was moving the bot, and legs that passed a live mine",
-     show_mines),
+    ("mines", "Proximity Mine hits and kills by what was moving the bot, legs that passed a live mine, and"
+     " standing hits a mine step should have spared, by the barrage band", show_mines),
     ("p3", "phase 3 fire bots, Water Spray, the Junk Bot pile and what each core landing was worth",
      show_p3),
     ("junk", "phase 3 Junk Bots: whom they were on and hit, the main tank's aim and taunts, and the melee aim"
