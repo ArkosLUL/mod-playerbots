@@ -95,7 +95,35 @@ float XT002TargetGuardMultiplier::GetValue(Action* action)
     if (!action)
         return 1.0f;
 
-    bool const movement = dynamic_cast<MovementAction*>(action) != nullptr;
+    Facts const& facts = _facts.Get(
+        action,
+        [action]
+        {
+            static std::set<std::string> const encounterMovers = {"xt002 raid position action",
+                                                                  "xt002 debuff carrier action",
+                                                                  "xt002 avoid hazard action", "xt002 bomb heal action"};
+            static std::set<std::string> const retargets = {"xt002 set dps priority action",
+                                                            "xt002 pummeller taunt action",
+                                                            "xt002 redirect threat action"};
+
+            std::string const name = action->getName();
+            Facts result;
+            result.movement = dynamic_cast<MovementAction*>(action) != nullptr;
+            result.attack = dynamic_cast<AttackAction*>(action) != nullptr;
+            result.genericRedirect = dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
+                                     dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action);
+            result.genericAvoidAoe = dynamic_cast<AvoidAoeAction*>(action) != nullptr;
+            result.reachSpell = dynamic_cast<CastReachTargetSpellAction*>(action) != nullptr;
+            result.immunitySpell =
+                dynamic_cast<CastDivineShieldAction*>(action) || dynamic_cast<CastIceBlockAction*>(action);
+            result.dpsAssist = dynamic_cast<DpsAssistAction*>(action) != nullptr;
+            result.tankAssist = dynamic_cast<TankAssistAction*>(action) != nullptr;
+            result.heal = dynamic_cast<CastHealingSpellAction*>(action) ||
+                          dynamic_cast<XT002BombCarrierHealAction*>(action);
+            result.encounterMover = encounterMovers.count(name) != 0;
+            result.retarget = retargets.count(name) != 0;
+            return result;
+        });
 
     bool carryingKnown = false;
     bool carrying = false;
@@ -111,50 +139,29 @@ float XT002TargetGuardMultiplier::GetValue(Action* action)
         return carrying;
     };
 
-    bool const genericRedirect = dynamic_cast<CastMisdirectionOnMainTankAction*>(action) ||
-                                 dynamic_cast<CastTricksOfTheTradeOnMainTankAction*>(action);
+    bool const gapCloser = facts.reachSpell && carryingDebuff();
 
-    bool const genericAvoidAoe = dynamic_cast<AvoidAoeAction*>(action) != nullptr;
+    bool const purgingImmunity = facts.immunitySpell && carryingDebuff();
 
-    bool const gapCloser = dynamic_cast<CastReachTargetSpellAction*>(action) && carryingDebuff();
-
-    bool const purgingImmunity = (dynamic_cast<CastDivineShieldAction*>(action) ||
-                                  dynamic_cast<CastIceBlockAction*>(action)) &&
-                                 carryingDebuff();
-
-    bool const genericPicker =
-        (dynamic_cast<DpsAssistAction*>(action) && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot)) ||
-        (dynamic_cast<TankAssistAction*>(action) && PlayerbotAI::IsTank(bot));
+    bool const genericPicker = (facts.dpsAssist && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot)) ||
+                               (facts.tankAssist && PlayerbotAI::IsTank(bot));
 
     bool pinnedMover = false;
-    if (movement && !dynamic_cast<AttackAction*>(action) &&
+    if (facts.movement && !facts.attack &&
         (PlayerbotAI::IsRangedDps(bot) || PlayerbotAI::IsHeal(bot) || carryingDebuff()))
-    {
-        static std::set<std::string> const encounterMovers = {"xt002 raid position action",
-                                                              "xt002 debuff carrier action",
-                                                              "xt002 avoid hazard action", "xt002 bomb heal action"};
-
-        pinnedMover = !encounterMovers.count(action->getName());
-    }
+        pinnedMover = !facts.encounterMover;
 
     Unit* currentTarget = nullptr;
     bool heartHit = false;
-    if (!IsXT002HardModeActive(botAI) && !movement && !dynamic_cast<CastHealingSpellAction*>(action) &&
-        !dynamic_cast<XT002BombCarrierHealAction*>(action))
+    if (!IsXT002HardModeActive(botAI) && !facts.movement && !facts.heal)
     {
         currentTarget = AI_VALUE(Unit*, "current target");
         if (currentTarget && currentTarget->GetEntry() == NPC_HEART_OF_DECONSTRUCTOR)
-        {
-            static std::set<std::string> const retargets = {"xt002 set dps priority action",
-                                                            "xt002 pummeller taunt action",
-                                                            "xt002 redirect threat action"};
-
-            heartHit = !retargets.count(action->getName());
-        }
+            heartHit = !facts.retarget;
     }
 
-    bool const standDown =
-        genericRedirect || genericAvoidAoe || purgingImmunity || genericPicker || pinnedMover || gapCloser;
+    bool const standDown = facts.genericRedirect || facts.genericAvoidAoe || purgingImmunity || genericPicker ||
+                           pinnedMover || gapCloser;
     if (!standDown && !heartHit)
         return 1.0f;
 

@@ -43,6 +43,24 @@ class XT002TargetGuardMultiplier : public Multiplier
 public:
     XT002TargetGuardMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "xt002 target guard") {}
     float GetValue(Action* action) override;
+
+private:
+    struct Facts
+    {
+        bool movement = false;
+        bool attack = false;
+        bool genericRedirect = false;
+        bool genericAvoidAoe = false;
+        bool reachSpell = false;
+        bool immunitySpell = false;
+        bool dpsAssist = false;
+        bool tankAssist = false;
+        bool heal = false;
+        bool encounterMover = false;
+        bool retarget = false;
+    };
+
+    RaidActionCache<Facts> _facts;
 };
 
 class XT002ThreatBrakeMultiplier : public Multiplier
