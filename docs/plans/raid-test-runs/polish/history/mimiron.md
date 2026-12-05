@@ -3861,3 +3861,81 @@ window 107 reads r39.
 
 **Shared code:** none (Mimiron's handover, spread, common, state, triggers, actions, definition, reader
 and its test, findings doc, this log).
+
+## Round 41 (window 107, r39 and r40 together)
+
+**Data:** window 107 (`w107-mimiron.md`: 25n, 30 valid pulls on `4d5cf030b`, A 8, B 7, C 7 clean) and
+its 30 traces. Readers: `--opening` (the orchestrator's read of 29 pulls, `v107/mim/`), `--pocket`,
+`--pulse`, `--mana`, `--p4pace` and `--summary` on all 30; `postmortem.py` on uld2, uld19 and uld1.
+Scratch `mim41/`: pocket and phase-death tallies, Self Repair rounds, part health and aim at uld18's
+desync, uld21's end.
+
+Deaths (173; 60 after 10:00 in the three wipes): P4 55, P2 27 (A 13, B 8, C 6), P3 13, P3b 8, P1 4, H3
+4, P4b 2. By mechanic: Hand Pulse 80 (10 pulls; uld20 17, uld12 15, uld14 13, uld18 13, uld1 8), Rapid
+Burst 15 (P2), MK II melee 15 (13 at Berserk), Flames 13, ACU Plasma Ball 12 (the wipes), Water Spray 8,
+mines 8, Bomb Bot 6, Heat Wave 6.
+
+- Not clean: A uld1 (kill 14: P2 3, P4 8 Hand Pulse 8:00-9:01 with healers in), uld19 (kill 8 at 10:13:
+  P1 1, P2 6); B uld5 (kill 6: P3 Bomb Bots 2), uld14 (kill 18: a healer to a P3 Bomb Bot at 6:28, two of
+  four healers out from P4's start, 13 Hand Pulse 8:44-9:37), uld20 (wipe: P2 7 melee to Rapid Burst at
+  3:22-3:27, P3 170 s, Berserk 18); C uld12 (wipe: P2 3 melee to Flames, P3 157 s, P4 from 7:23, 9 dead
+  9:22-9:30, 7 to Hand Pulse, Berserk 17), uld18 (wipe: the desync below, 1 death before it), uld21
+  (reset, 1 death).
+
+**Stop rules:** not polished (hard-mode kills A 10, B 9, C 7; C short). Hand Pulse is first again: not
+picked (stuck watch); r41 takes the desync beneath one of its four causes.
+
+**Verdict on r40 (pre-pull pocket): held.** 25 of 25 in the north pocket before every pull; the first
+wave's 3 seeds in it in all 29 (0 of 3 in window 106); 20-25 within 40 yd of the tank spot 10 s after the
+wake (20 of 25 or more in 29); Flames in the first 40 s median 7k (85k), over P1 250k (434k), no P1 Flames
+death; MK II at the tank spot median 38.7 s (38.8); P1 76-86 s. Cost: two melee to the MK II's opening
+swings (uld2 at 0:13.8, one 24.4k hit from full; uld19 at 0:22, four hits over 9 s before a taunt).
+
+**Verdict on r39 (between-phase pockets): held on placement, short on effect.** H2: the pocket step in
+30 of 30, 20 or more of 25 in it at the walk in 28 of 30, `seedwait` 8 of 30; seeds within 25 yd of the
+centre 15 of 69 (55 of 65), 44 in the pocket. As P3 opened: burning nodes within 20 yd of the centre
+median 13.5 (19.5; aim under 8), 8 of them laid in H2 (9.5); P3's first-30-s Flames 134.5k (144.5k; aim
+under 90k). Cost: H2 Flames median 17.5k (6.5k), no H2 deaths, P3 median 120 s. H3: the pocket in 14 of
+30 (the cull ends late), 20 or more in it at the walk in 4 of 14, 3 of 102 seeds in it; P4's opening
+unchanged (centre nodes 4, first-30-s Flames 35.5k against 37k). Q21 no keeps that order.
+
+**Failure picked: the P4 Self Repair desync (bug).** The strategy means the three parts to come down
+level; under 10% it stops waiting for the ACU.
+
+- uld18 (C), 1 death before it: at 8:45.2 MK II 3.0%, VX-001 3.7%, ACU 6.3%; melee 9-10 on the pair,
+  ranged 9 on the ACU. MK II Self Repair 8:53.56 with VX-001 1.4%, the ACU 4.3%; VX-001 +11.2 s, the ACU
+  +17.3 s, its last 3.9% at 0.22%/s (13.4k/s) after Hand Pulse took 3 ranged at 8:58-8:59; the MK II came
+  back at 49.5% at 9:09.2, Berserk 25.
+- Every phase 4 end (`--p4pace`, now listing each part's Self Repair): MK II first 27 of 28, the ACU at
+  1.5-6.0%; the last part followed a median 8.2 s after the first, 7 over 10 s (10.1-12.6, uld18 17.3).
+  The other order once: uld16's ACU ran ahead on ranged AoE (Hurricane, Starfall) and bled 0.4%/s
+  unaimed; the pair followed at +11.1/+12.6 s.
+- Cause: `GetMimironPhase4Focus` (`Jobs/MimironTargets.cpp:397-403`) lifts every hold once all three are
+  under `ULDUAR_MIMIRON_PHASE4_HOLD_PCT` 10% (`Jobs/MimironCommon.h:163`); from there melee push the pair
+  at 0.38-0.42%/s each while only ranged reach the ACU (0.33%/s, uld18 8:30-8:53), so a 2-point gap at 10%
+  ends 4 points wide. Ties in a band go to the MK II, so ranged leave the ACU whenever the three share one.
+- Margin: 15000 hp is 0.17% of the 25n hard-mode MK II or VX-001 (9.06M), 0.25% of the ACU (6.04M); 0.66%
+  and 0.99% at 10n (2.27M, 1.51M). A part nobody aimed at lost ~0.07%/s at 25n (uld18 VX-001
+  8:53-9:04).
+
+**Fix (both sizes, both modes, one code path).** The hold floor is `max(2%, leader − 4)`
+(`ULDUAR_MIMIRON_PHASE4_HOLD_PCT` 10 → 2): the pair keeps walking down 4 points under the ACU to 2% and
+parks; melee take the ACU meanwhile (the existing 8-point rule). Once all three are under 2% nothing
+holds: ranged DPS take the ACU, melee the highest pair part. Tanks never held and still don't. Reader:
+`--p4pace` lists each part's Self Repair within 30 s of the first and whether all three started inside
+the first's cast; its test. Findings doc § Phase 4 rendezvous.
+
+**Next window (25n and 10n):** `--p4pace` Self Repair: all three inside the first's cast in every phase
+4 end (27 of 28), the last part a median 8.2 s → under 5 s after the first, none over 10 s (7 of 28); the
+ACU at or under 2% at the first repair (1.5-6.0%); no P4b. Costs: P4 to the first repair a few seconds
+longer, P4 deaths while the pair waits, a parked part bleeding into Self Repair early (MK II under the
+main tank), ranged AoE running the ACU ahead (uld16 shape).
+
+**Questions for the user.** None new. Q21 answered no: recorded.
+
+**Points to navprobe.** None.
+
+**Not picked.** P4 Hand Pulse (stuck watch; four causes above). P2 (27 deaths: uld20's 7 melee to Rapid
+Burst, uld19 6; stuck). P3 Bomb Bots on healers (6). The H2 pocket's leftover centre nodes. uld21's reset.
+
+**Shared code:** none (Mimiron's common and targets, reader and its test, findings doc, this log).
