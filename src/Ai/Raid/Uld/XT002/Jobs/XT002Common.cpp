@@ -6,8 +6,13 @@
 
 #include "XT002Common.h"
 
+#include "CellImpl.h"
 #include "Creature.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
+#include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "SpellMgr.h"
 #include "UldScripts.h"
@@ -38,10 +43,32 @@ static Unit* GetFirstAliveNpcByEntry(PlayerbotAI* botAI, GuidVector const& npcs,
     return nullptr;
 }
 
+namespace
+{
+struct AliveNpcOfEntryInRangeCheck
+{
+    uint32 entry;
+    Acore::AnyUnitInObjectRangeCheck inRange;
+
+    bool operator()(Unit* unit) { return unit->GetEntry() == entry && inRange(unit); }
+};
+}
+
 static Unit* GetFirstAliveNpcByEntry(PlayerbotAI* botAI, uint32 entry)
 {
-    return GetFirstAliveNpcByEntry(botAI, botAI->GetAiObjectContext()->GetValue<GuidVector>("nearest npcs")->Get(),
-                                   entry);
+    Player* bot = botAI->GetBot();
+    float const range = sPlayerbotAIConfig.SightDistance;
+
+    std::vector<Unit*> found;
+    AliveNpcOfEntryInRangeCheck check{entry, Acore::AnyUnitInObjectRangeCheck(bot, range)};
+    Acore::UnitListSearcher<AliveNpcOfEntryInRangeCheck> searcher(bot, found, check);
+    Cell::VisitObjects(bot, searcher, range);
+
+    for (Unit* unit : found)
+        if (!unit->IsPlayer() && bot->IsWithinLOSInMap(unit))
+            return unit;
+
+    return nullptr;
 }
 
 Unit* GetXT002(PlayerbotAI* botAI) { return GetFirstAliveNpcByEntry(botAI, NPC_XT002); }
