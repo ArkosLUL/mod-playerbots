@@ -204,7 +204,7 @@ Unit* RebirthCorpse(Player* bot, AlgalonEncounterState const& state)
     AiObjectContext* context = botAI->GetAiObjectContext();
     uint32 const spellId = context->GetValue<uint32>("spell id", "rebirth")->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || bot->HasSpellCooldown(spellId) || !CanPay(bot, info))
+    if (!info || bot->GetSpellHistory()->HasCooldown(spellId) || !CanPay(bot, info))
         return nullptr;
 
     return context->GetValue<Unit*>("party member to battle resurrect")->Get();

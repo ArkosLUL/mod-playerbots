@@ -45,7 +45,7 @@ bool IsFreyaArmyPending(PlayerbotAI* botAI, Player* bot, FreyaWaveState& state)
 bool IsFreyaArmyWalkPending(PlayerbotAI* botAI, Player* bot, FreyaWaveState const& state)
 {
     if (PlayerbotAI::IsTank(bot) || FreyaBotCannotWalk(bot) || !bot->HasSpell(SPELL_ARMY_OF_THE_DEAD) ||
-        bot->HasSpellCooldown(SPELL_ARMY_OF_THE_DEAD))
+        bot->GetSpellHistory()->HasCooldown(SPELL_ARMY_OF_THE_DEAD))
         return false;
 
     if (!HasUncoveredFreyaLasher(botAI, state, true))
@@ -87,7 +87,7 @@ bool IsFreyaArmyTurn(PlayerbotAI* botAI)
             turn = false;
 
         if (GET_PLAYERBOT_AI(member) && member->IsInCombat() && member->GetGUID() < bot->GetGUID() &&
-            member->HasSpell(SPELL_ARMY_OF_THE_DEAD) && !member->HasSpellCooldown(SPELL_ARMY_OF_THE_DEAD))
+            member->HasSpell(SPELL_ARMY_OF_THE_DEAD) && !member->GetSpellHistory()->HasCooldown(SPELL_ARMY_OF_THE_DEAD))
             turn = false;
     }
 

@@ -650,7 +650,7 @@ bool KiljaedenControlDragonAction::ExecuteOutsideDarknessOfAThousandSouls(Unit* 
     constexpr uint32 revitalizeSpellId =
         static_cast<uint32>(SwpSpells::SPELL_DRAGON_BREATH_REVITALIZE);
 
-    if (!dragon->HasSpellCooldown(hasteSpellId))
+    if (!dragon->GetSpellHistory()->HasCooldown(hasteSpellId))
     {
         target = FindBestKiljaedenDragonClusterTarget(bot, dragon, hasteSpellId);
         if (!target)
@@ -659,7 +659,7 @@ bool KiljaedenControlDragonAction::ExecuteOutsideDarknessOfAThousandSouls(Unit* 
             spellId = hasteSpellId;
     }
 
-    if (!target && !dragon->HasSpellCooldown(revitalizeSpellId))
+    if (!target && !dragon->GetSpellHistory()->HasCooldown(revitalizeSpellId))
     {
         target = FindBestKiljaedenDragonClusterTarget(bot, dragon, revitalizeSpellId);
         if (!target)
@@ -674,9 +674,9 @@ bool KiljaedenControlDragonAction::ExecuteOutsideDarknessOfAThousandSouls(Unit* 
         if (!target)
             return false;
 
-        if (!dragon->HasSpellCooldown(hasteSpellId))
+        if (!dragon->GetSpellHistory()->HasCooldown(hasteSpellId))
             spellId = hasteSpellId;
-        else if (!dragon->HasSpellCooldown(revitalizeSpellId))
+        else if (!dragon->GetSpellHistory()->HasCooldown(revitalizeSpellId))
             spellId = revitalizeSpellId;
         else
             return false;

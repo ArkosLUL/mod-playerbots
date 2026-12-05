@@ -59,7 +59,7 @@ bool ShieldReadyWithin(Player* paladin, int32 withinMs)
         return aura && aura->GetDuration() > withinMs;
     };
 
-    return static_cast<int64>(paladin->GetSpellCooldownDelay(SPELL_ALGALON_DIVINE_SHIELD)) <= withinMs &&
+    return static_cast<int64>(paladin->GetSpellHistory()->GetRemainingCooldown(SPELL_ALGALON_DIVINE_SHIELD)) <= withinMs &&
            !outlasts(SPELL_ALGALON_FORBEARANCE) && !outlasts(SPELL_ALGALON_AVENGING_WRATH_MARKER);
 }
 
@@ -88,7 +88,7 @@ bool TauntReaches(Player* paladin, uint32 spellId, Unit* target, int32 withinMs)
 {
     SpellInfo const* info = paladin->HasSpell(spellId) ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
     return info && target && CanPay(paladin, info) &&
-           static_cast<int64>(paladin->GetSpellCooldownDelay(spellId)) <= withinMs &&
+           static_cast<int64>(paladin->GetSpellHistory()->GetRemainingCooldown(spellId)) <= withinMs &&
            paladin->IsWithinDistInMap(target, info->GetMaxRange(paladin->IsFriendlyTo(target), paladin)) &&
            paladin->IsWithinLOSInMap(target);
 }

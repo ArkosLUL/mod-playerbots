@@ -860,9 +860,7 @@ void TeleportCarriesTheKiteOn()
     CHECK(AnubarakKitePlanner::Compare(teleported, handed, r) < 0);
 }
 
-// After a fail the spike walks on along its heading through the idle: a tank patch past the end of that walk,
-// behind the spike's way back to the gather, is the kite's hazard all the same
-void DriftOverATankPatch()
+void FailedSpikeStandsStill()
 {
     Rules const r;
     KiteWorld w = Heroic({735.0f, 135.0f}, {735.0f, 165.0f}, {735.0f, 165.0f}, {MakePatch(720.0f, 135.0f, false, 1)});
@@ -883,13 +881,11 @@ void DriftOverATankPatch()
         AnubarakPursuit::ChaseTick(spike, in.track[i], static_cast<float>(i) * AnubarakPursuit::TICK_S);
     }
 
-    // 10 yd past the walk's end: the old restart at the fail and the leg from the new one both pass it 13+ yd off
     Point const heading = AnubarakKitePlanner::Detail::Toward(before, spike.pos);
-    float const past = r.driftReach + 10.0f;
-    w.patches.push_back(MakePatch(spike.pos.x + heading.x * past, spike.pos.y + heading.y * past, true, 2));
-    Outcome const drift = AnubarakKitePlanner::Judge(in, w, r);
-    CHECK(drift.ending == Ending::Patch);
-    CHECK(drift.tankS >= 0.0f && std::fabs(drift.tankS - drift.endS) < 0.01f);
+    float const ahead = r.patchReach + 5.0f;
+    w.patches.push_back(MakePatch(spike.pos.x + heading.x * ahead, spike.pos.y + heading.y * ahead, true, 2));
+    Outcome const still = AnubarakKitePlanner::Judge(in, w, r);
+    CHECK(still.ending == Ending::Patch && Clean(still));
 }
 
 std::vector<Point> StraightTrack(std::vector<float> const& speeds)
@@ -969,7 +965,7 @@ int main()
     HandShortOfTheThirdCostsMore();
     SpareHandCarriesTheKiteOn();
     TeleportCarriesTheKiteOn();
-    DriftOverATankPatch();
+    FailedSpikeStandsStill();
     MovePointByYards();
     CandidatesStayBounded();
     std::printf("anubarak_planner_test: ok\n");

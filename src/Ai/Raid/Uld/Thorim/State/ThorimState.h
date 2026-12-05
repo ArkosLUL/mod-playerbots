@@ -219,7 +219,6 @@ ThorimMine& Mine(Player* self);
 ThorimMine const* MineOf(Player const* self);
 ThorimSquad SquadOf(ThorimEncounterState const& state, Player const* member);
 
-void ThorimNoteLeverPulled(Player* bot);
 void ThorimNoteOrbEscape(Player* bot, Position const& spot);
 void ThorimNoteFollowMasterStripped(Player* bot);
 void ThorimNoteFollowMasterRestored(Player* bot);

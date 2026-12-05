@@ -431,7 +431,7 @@ void NoteHands(Player* kiter)
             text += ' ';
 
         text += std::to_string(paladin->GetGUID().GetCounter()) + ':' +
-                std::to_string((paladin->GetSpellCooldownDelay(rank) + 500) / IN_MILLISECONDS) + ':' +
+                std::to_string((paladin->GetSpellHistory()->GetRemainingCooldown(rank) + 500) / IN_MILLISECONDS) + ':' +
                 std::to_string(static_cast<int32>(std::lround(paladin->GetExactDist2d(kiter))));
     }
 

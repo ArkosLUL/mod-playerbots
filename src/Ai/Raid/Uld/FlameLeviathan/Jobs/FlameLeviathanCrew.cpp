@@ -39,7 +39,8 @@ bool FlameLeviathanPickupValid(Player* bot, ObjectGuid chopperGuid, Creature*& h
 
     Player* driver = FlameLeviathanSeatedPlayer(hull, 0);
     Vehicle* kit = hull->GetVehicleKit();
-    return driver && kit && FlameLeviathanCrewUsable(driver) && !kit->GetPassenger(ULDUAR_FL_CHOPPER_REAR_SEAT);
+    return driver && GET_PLAYERBOT_AI(driver) && kit && FlameLeviathanCrewUsable(driver) &&
+           !kit->GetPassenger(ULDUAR_FL_CHOPPER_REAR_SEAT);
 }
 
 ObjectGuid FlameLeviathanGunSeatHolder(Unit* demolisher)

@@ -272,13 +272,13 @@ bool YoggSaronTankTauntReady(Player* tank, Unit* guardian)
         return false;
 
     uint32 const taunt = YoggSaronTauntSpellId(tank);
-    if (taunt && tank->HasSpell(taunt) && !tank->HasSpellCooldown(taunt))
+    if (taunt && tank->HasSpell(taunt) && !tank->GetSpellHistory()->HasCooldown(taunt))
         return true;
 
     Unit* victim = guardian->GetVictim();
     return tank->getClass() == CLASS_PALADIN && victim && victim != tank &&
            tank->HasSpell(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
-           !tank->HasSpellCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
+           !tank->GetSpellHistory()->HasCooldown(SPELL_PALADIN_RIGHTEOUS_DEFENSE) &&
            tank->IsWithinDistInMap(victim, ULDUAR_YOGG_SARON_RIGHTEOUS_DEFENSE_RANGE);
 }
 

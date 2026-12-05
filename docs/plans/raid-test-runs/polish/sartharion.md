@@ -13,16 +13,15 @@ dealers the same in all three: rogue, mage, frost death knight, hunter, enhancem
 warlock (no soulstone), C no beacon. Reader `tools/botobs/bosses/sartharion.py` (`--summary`; `--stretch`, `--waves`,
 `--corridor`, `--drag`, `--offtank`, `--drakes`, `--realm`, `--targets`, `--windows`, `--defensives`,
 `--beacon`, `--platform`, `--pace`, `--portal`, `--tankheal`, `--wavecover`, `--wavehots`, `--drakebreath`,
-`--flamebreath`, `--loose`, `--mtbreath`, `--landings`, `--whelps`, `--deaths`), tests in `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics
+`--flamebreath`, `--loose`, `--mtbreath`, `--acolytes`, `--landings`, `--whelps`, `--deaths`), tests in `tools/botobs/tests/test_obsidian_sanctum.py`. Mechanics
 and decisions: `docs/raids/obsidian-sanctum/sartharion.md`. Older rounds: `history/sartharion.md`.
 
 ## State
 
-Done rule (the user): 25n met in window 96; the 10-man check is 8 of 10 clean kills per roster design at
+Done rule (the user): 25n met in window 96 and again in window 104 (r14); the 10-man check is 8 of 10 clean kills per roster design at
 10n. A kill counts only with three drake landings in `--offtank` (a `Tenebron`, `Shadron` and `Vesperon`
 spot anchor each; `landing` is only inbound). **The 25-man play must not change** but for what the user orders (r14): gate a
-10-man change on `LoneOffTankRaid` (no second off-tank at the pull), as all of r12, r13 and r15 is. r14 runs at 25n in window 104 (60 pulls);
-the 25n bar must hold there.
+10-man change on `LoneOffTankRaid` (no second off-tank at the pull), as all of r12, r13, r15 and r16 is.
 
 **Fight model, both sizes.** Drag settles by 0:10. Flame Breath every 10 s from 0:08. Waves at 20 s, then
 every 25 s, side random. Tenebron lands 0:31-0:40, Shadron 1:13-1:18, Vesperon 2:11-2:15. Eggs hatch 42 s after he
@@ -31,10 +30,9 @@ of Twilight: Sartharion immune, +50% fire) 1:29-1:33, Vesperon's (Twilight Torme
 1712 per damaging hit) 2:43-2:47, each again 32 s after it dies. An acolyte runs to the squad and fights within
 10 yd of the portal; it outlives its drake.
 
-**At 25 (met).** Tenebron dead 1:22, Shadron 2:15, Vesperon 3:09, Sartharion 7:35 (medians). An acolyte dies
-in 7-10 s, two realm trips a pull, 6% of the fight, three healers out. From 3:10 he is at 70% and the fight is only him, waves and Lava
-Blazes: 0.2 a second to 10%, then 1.6 (91k each), Lava Strike 16k a second on the raid. Before r14 that took 238-306 s, 114-169 s of it
-under 10%, and held every late wipe.
+**At 25 (met).** Tenebron dead 1:22, Shadron 2:15, Vesperon 3:08, Sartharion 5:03 / 4:52 / 4:59 (A / B / C, w104). An acolyte dies
+in 7-10 s, two realm trips a pull, 6% of the fight, three healers out. From 3:08 he is at 70% and the fight is only him, waves and Lava
+Blazes: 108-117 s since r14 (238-306), 16-17 s of it under 10% (114-169), one late wipe in 60.
 
 **At 10 (w102, 76 pulls, r13).** Health: each drake 1.59M (25: 3.63M), Sartharion 4.08M (12.5M), acolyte 272k
 (453k), whelp 91k, Lava Blaze 36k; tanks and main tank ~30k, damage dealers ~22k. Tenebron 24% at 1:12, dead 1:30 (w100 1:54), dead at Shadron's
@@ -46,16 +44,19 @@ kills met nothing that kills the main tank (a breath 8k, 13k under Torment) and 
 **Flame Breath on the main tank, Shadron up** (w100 + w102, before resist and absorb / through / killed him unbuttoned): neither aura 16k / 10k / 1%;
 Gift 24k / 19k / 3% (642); Torment 28k / 21k / 11% (263); both 42k / 27k / 56% (55). Under a button 1% (262). One every 10.2 s.
 
-**Can (b) kill? Yes, 3 of 76, A only** (os13, os19, os7; all three with the mage alive, whelps on the off-tank or ghouls, no death before 5:44). It
-does not scale: 70% of 2:20-4:24 in the realm leaves 10 or more breaths at 11% and several at 56% before Shadron dies. Q15.
+**Shadron's later acolytes** (w102 + w100, 149 pulls): his first dies at 1:42-2:24 (median 1:51), never still alive at
+Vesperon's first (2:42-2:45), with him at 90%. The second came at 2:16-2:35 and kept the squad in until Vesperon's; with the squad out the drakes lose
+19.9 / 18.4 / 19.1k a second (A / B / C, mage alive; 14.6-16.9k dead), in 3-4k. (b), both realms, killed 3 of 76, all A. r16 (Q15 c) keeps the squad out: on
+each pull's own rates he is at 22 / 32 / 19% at 2:45 (48 / 56 / 52%) and dead at about 3:00-3:45. **Its price**: Gift stays up under a whole Torment,
+21-23 s and two breaths (w102 8 / 5 / 2 s a pull, 0.6 breaths), resting on r15's timed button, which covers two.
 
-**Composition status.** 25n: window 96 (62bd17742, r10) A 20 of 20 clean, B 17, C 18 (16 needed); all 57
-kills of 62 with three landings; r14 changes the play after the last drake, window 104 due. 10n clean: window 97 (a0e2d1def, r10) 0 of 24 / 25 / 24; window 98 (b59b5c059,
-r11) 0 of 25 / 24 / 26; window 100 (6b58fc1e0, r12) 0 of 24 / 26 / 23; window 102 (75756280d, r13) 3 of 27 / 0 of 24 / 0 of 25.
+**Composition status.** 25n: window 104 (da72b9f32, r14) A 20 of 20 clean, B 18, C 20 (16 needed), all 58 kills with three
+landings; window 96 (r10) A 20, B 17, C 18. 10n clean: window 97 (a0e2d1def, r10) 0 of 24 / 25 / 24; window 98 (b59b5c059,
+r11) 0 of 25 / 24 / 26; window 100 (6b58fc1e0, r12) 0 of 24 / 26 / 23; window 102 (75756280d, r13) 3 of 27 / 0 of 24 / 0 of 25; r15 and r16 not pulled.
 
 **Open failures at 10, ranked (w102, 73 wipes by the first main tank, off-tank or healer dead):**
 
-1. Flame Breath on the main tank 32 (A 11, B 12, C 9), 2:40-4:42: r15 buttons and aura; Shadron's slow death behind it, Q15.
+1. Flame Breath on the main tank 32 (A 11, B 12, C 9), 2:40-4:42: r15 buttons and aura; Shadron's slow death behind it, r16.
 2. The off-tank 18 (A 7, B 5, C 6), under two drakes, Torment and 4-6 Lava Blazes at 2:52-3:06 and 3:46-4:58. The mage alive
    kills the blazes; his buttons go at 40 / 60% as they come up.
 3. Healers 21 (A 5, B 6, C 10): Lava Strike 7 (2.2 hit per strike, up to 17k in 5 s under Torment), whelps 6, blazes 3, 1:21-1:48 and 2:56-3:51.
@@ -65,8 +66,8 @@ r11) 0 of 25 / 24 / 26; window 100 (6b58fc1e0, r12) 0 of 24 / 26 / 23; window 10
    instead of (3227, 504), facing 190-200 degrees, and breaths hit the melee on a drake (ends 1:39, 2:05, 2:09, 3:13). The brake catches it late.
 6. Melee to Tenebron before 1:00: 5.
 
-**Open failures at 25 (w96, 62 pulls):** wipes after the last drake 4 (the main tank on a right wave or in the last 10%; r14 shortens both),
-someone dead to Vesperon's landing (2:11-2:18) in 17 pulls, to Tenebron before 1:00 in 9.
+**Open failures at 25 (w104, 60 pulls):** 2 wipes, both B's warrior main tank to Sartharion's melee in a right wave with no button (os11 2:35, os2
+1:19 and 3:47, the late one); someone dead to Vesperon's landing (2:11-2:18) in 18 pulls, to Tenebron before 1:00 in 12.
 
 **Fixes in place (all confirmed at 25 unless said):**
 
@@ -86,9 +87,10 @@ someone dead to Vesperon's landing (2:11-2:18) in 17 pulls, to Tenebron before 1
   main tank button under both auras, healers' X, Fire Resistance Aura.
 - r13 (10): melee's stand under a wave confirmed; Q11 seldom matters (6 fresh pairs in 76 pulls); Q12's mage out: the
   user's choice stays, its area damage was the harm (r15).
-- r14: from the last drake's death melee stay on him, ranged take blazes in reach, melee's waves there; window 104.
+- r14: from the last drake's death melee stay on him, ranged take blazes in reach, melee's waves there; confirmed (window 104).
 - r15 (10): Q13 (a), main tank buttons timed to the breath and none for Gift alone, paladin main tank's Fire Resistance Aura, ranged area
   damage held near a loose whelp, add taunts off the mage; not pulled yet.
+- r16 (10): Q15 (c), the squad enters for Shadron's first acolyte only (`sartharion.shadrontrip`), Vesperon's alone is killed after it; not pulled yet.
 
 **Tried and rejected:**
 
@@ -99,6 +101,9 @@ someone dead to Vesperon's landing (2:11-2:18) in 17 pulls, to Tenebron before 1
 - r14 dodging a right wave 3 s later: a Tail Lash stun in that window costs all melee the dodge. Lowest-health blaze first for ranged: ten on
   one is one volley.
 - r13 melee's return to the platform (they walk to the raid line): 18 times in 73 pulls on a drake, the rest at 0:08.
+- r16 the squad finishing a Shadron at 15% before it enters for Vesperon's acolyte (about 20 of 60 pulls would meet it): both auras 13 s instead of 22,
+  then 24 s of Torment alone; the main tank's risk is about the same. The mage on adds under a later Gift: with the squad out the off-tank takes 0.1k
+  a second from blazes (1.7 up either way), and he is 3-4k a second on Shadron.
 - r15 backing the mage out of Q12: the user's choice; only its area damage drew the whelps (w100, all five in: 8 of 73 pulls with a
   whelp death before 2:10, w102 30 of 76).
 
@@ -116,75 +121,76 @@ someone dead to Vesperon's landing (2:11-2:18) in 17 pulls, to Tenebron before 1
   the beacon paladin goes only when too few others are left. Built r8.
 - Q7 (2026-11-30, yes): the paladin main tank's own Lay on Hands stays barred while his last button waits.
 - Q8 (2026-11-30): HoTs on the main tank before a right wave (built r10).
-- Q10 (b) (2026-11-30, "for now"): 10n keeps both realms, with r11's one healer in and two out; (a) (ignore
-  Shadron's portal) and (c) (drakes first) come back only if (b) does not kill, after a fair try; (a) is asked again as Q15.
+- Q10 (b) (2026-11-30, "for now"): 10n keeps both realms, with r11's one healer in and two out; it
+  killed 3 of 76, replaced by Q15 (c).
 - r11's 10n job changes (2026-11-30, yes): one healer in, the lone off-tank's taunts on adds off healers.
 - Q11 (a) (2026-11-30, yes): Vesperon's acolyte first when both are fresh. Built r13.
 - Q12 (a) (2026-11-30, yes): the mage stays out on every trip and kills blazes and whelps, then the drake. Built r13.
 - 2026-11-30: once the drakes are dead melee stay on Sartharion and ranged deal with the blazes, at 25 and 10. Built r14.
 - Q13 (a) (2026-11-30, yes): the off-tank holds Shadron near Tenebron's spot (3266, 556), and the first portal is entered only once a
   Tenebron at 15% or less dies. Built r15.
-- Q14 (a) (2026-11-30, yes): ranged also hit him under 10%; to be built after window 104 runs r14.
+- Q14 (a) (2026-11-30, yes unless that stretch is under 30 s): ranged also hit him under 10%. Not built: it is 17 / 16 / 17 s (w104, 10-27 in 58 kills).
+- Q15 (c) (2026-11-30, "Try c)"): 10n enters for Shadron's first acolyte only, and for every one of Vesperon's. Built r16.
 - r12's 10n choices (2026-11-30, yes): tank buttons under both auras and no hold under 25%, realm retreat under 30% and entry
   at 60%, Fire Resistance Aura, realm focus by lowest health, burst on Tenebron.
 
-**Open questions:** Q15 (round 15; it is Q10 (a) with numbers). Q9 (leave 3 s later for a right wave) is withdrawn.
+**Open questions:** none. Q9 (leave 3 s later for a right wave) is withdrawn.
 
 **Explained, not defects:** `sartharion.wave` (252 flips) and `.corridor` (99) are each wave's
 none-side-none cadence per bot, which the churn table counts as A-B-A; `.wavehot` the same per healer. The
 main tank drops his target while Gift of Twilight is up (Sartharion immune); he keeps the aggro. The banner
 lists `sartharion.brake` as absent on a pull where no damage dealer neared his threat, `.beacon` in a raid
-with no holy paladin (10n C), `.platformdealer` at 25. After the main tank's death the stripped squad steps in and out of an empty realm
+with no holy paladin (10n C), `.platformdealer` at 25. An acolyte is in a snapshot only while a bot is shifted: Gift is `sartharion.gift`. After the main tank's death the stripped squad steps in and out of an empty realm
 several times a second until the evade ends. His Berserk at 30% shows in no hit of his. `--drakes` counts a dead Tenebron's stale last row as loose. A window's second pull of a
 pool starts with Heroism and long cooldowns spent. A late entry at Shadron's second acolyte (2:18-2:23) mostly waits out the 2:25 wave.
 
-## Round 15 (window 102, build 75756280d, 10n, judges r13; builds Q13 (a))
+## Round 16 (window 104, build da72b9f32, 25n, judges r14; window 102 for Q15 (c), 10n)
 
-Read: window 102 jobs 1 and 2 (76 pulls, all traces), window 100's 73 as the baseline; the reader with the new `--mtbreath`,
-`--landings`, `--whelps`, scratch scans.
+Read: window 104 jobs 2 and 4 (60 pulls, all traces, `--stretch` over all); window 102's 76 and window 100's 73 traces for the acolytes (new
+`--acolytes`, scratch scans). r15 is not pulled and not touched.
 
-**r13 verdict: the wave stand works, the mage out gained and lost.** w100 in brackets:
+**r14 verdict at 25n: every expectation met, confirmed; nothing to back out.** (w96 in brackets)
 
-| | pulls, kills | first death | end | Tenebron dead | Shadron 2:43 | melee out of reach / under a wave | mage dead by 2:10 |
+| | clean of 20 | last drake to kill | model | under 10% | melee on him over / under 10% | on him and in reach: else / right wave's 15 s / all | kill |
 |---|---|---|---|---|---|---|---|
-| A | 27, 3 | 3:31 (3:05) | 4:42 (4:12) | 1:34 (1:53) | 48% (61) | 31 / 41% (39 / 62) | 5 (2) |
-| B | 24, 0 | 1:42 (3:03) | 3:32 (3:45) | 1:32 (1:55) | 56% (68) | 26 / 36% (36 / 53) | 9 (3) |
-| C | 25, 0 | 1:39 (3:11) | 3:28 (3:48) | 1:27 (1:54) | 54% (66) | 26 / 38% (37 / 55) | 16 (1) |
+| A | 20 (19 asked) | 117 s (267) | 145 | 17 s (130) | 99 / 100% (50 / 4) | 92 / 37 / 78% (14) | 5:03 (7:28) |
+| B | 18 (17) | 108 s (238) | 139 | 16 s (114) | 100 / 100% (55 / 4) | 94 / 37 / 76% (17) | 4:52 (7:09) |
+| C | 20 (18) | 112 s (306) | 140 | 17 s (169) | 99 / 100% (52 / 2) | 94 / 40 / 76% (13) | 4:59 (8:35) |
 
-- **Met:** melee under a wave 39% (below 40), in all 29% (below 32); Tenebron dead at the first acolyte 42 of 76 (a third); the mage never entered,
-  adds 68% of his time with an acolyte up; died shifted 0.2 a pull (0.7).
-- **Half:** off-tank or healer dead 1:25-1:52 7 of 76, A 0, B 1, C 6 (13 of 73; under 8%); an add on a healer 15% (19%; under 12); Vesperon's acolyte first
-  in 2 of 6 fresh pairs, so Q11 neither helps nor hurts. The drakes lose 22.5k a second with the squad out (24k): four damage dealers now pace the trips, 24 s (21).
-- **Harm:** whelps killed someone before 2:10 in 30 of 76 pulls (8 of 73), the mage in 23. Not backed out: the cause is below, and the mage alive is
-  worth 13 points of Shadron at 2:43 (47% against 60%).
+Tsunami ticks on melee 0 (4.0 / 1.2 / 13.3 a pull; under 2 asked), Flame Breath and Cleave on melee 0, Tail Lash 3.3 / 2.3 / 2.8 a pull, threat brake 0.0%,
+blazes 6-7 up under 10% (27 at most once), Lava Strike 10-12k a second there, nobody dead after the last drake in a kill. Late wipes 1 of 60 (1 asked): B os2, its
+warrior main tank dead in a right wave at 1:19 and, revived, at 3:47, no button, no healer in range; the other wipe, B os11, is the same at 2:35, before
+the last drake. Both are the known split (`--wavecover`), not r14's. He loses 76-80k a second over 10% and 71-74k under it (54-60k and 7-11k).
 
-**What the kills had.** os13, os19, os7 (A): Tenebron dead 1:28-1:40, Shadron 4:24-5:10, whelps on the off-tank (76 / 61 / 21%) or ghouls, the mage alive, one death in all, at 5:44. Their Divine
-Protection ran at 3:40 in two (spent at 1:39 under 25%, so ready for the second overlap), the third's at 2:42 and 4:55. Mana was no
-limit. The 24 A wipes had the same Tenebron and realm share (65-70%) and fell to a breath (11), the off-tank (7) or healers (5). **B**: its warrior has
-no Ardent Defender; Last Stand went at the first Gift wave (1:35) in 24 of 24 pulls, so 8 of 9 unbuttoned breaths under both auras killed him; he died at 2:45-3:15 in ten
-pulls, at 3:41-3:51 in eight. **C**: no beacon, no Fire Resistance Aura, a bear that cannot reach the whelps: 16 mages dead by 2:10, a healer or the off-tank in 6 by 1:52.
+**Q14: not built.** The user wants ranged on him under 10% unless that takes less than 30 s: it takes 17 / 16 / 17 s (A / B / C), 10-27 s in the 58 kills, none at 30.
 
-**Built, only in a raid with one off-tank** (25n unchanged):
+**Built, Q15 (c), only in a raid with one off-tank** (25n: the new notes are read by nothing there):
 
-1. **Q13 (a).** Shadron's spot is (3266, 556). *Loose 2-4 s:* from 42 yd he would reach a caster first, and his hit is 9-18k (4 dead in w102), so for his
-   landing the off-tank stands at (3259, 551.5), 34 yd from it, inside the 36 a taunt reaches (combat reaches count; the code tested 30 centre to centre), and goes back once he has him. *The wait:* at 15% or less, for
-   up to 15 s (12 s at 20k a second; one breath under Gift, 3%), never once someone is shifted. The mage helps. `sartharion.tenebronwait`.
-2. **Flame Breath on the main tank** (failure 1, 32 of 73). (a) No button for Gift alone while Vesperon lives: 3% against 56%. (b) A button goes up in the last 1.7 s of the
-   breath's cast: pressed as the window opened, 5 s early, a 12 s one covered one breath in 49 of 82 under Torment (A, B); timed it covers two.
-   (c) From 1:00 until Shadron dies a paladin main tank runs Fire Resistance Aura whenever no other paladin's reaches him: A resisted 0% in right waves (79% of those breaths without
-   it), C 13% all fight, 20.6% with it; 10 of their 33 killing breaths would have left him alive.
-3. **Whelps** (failure 4, bug). In 1:15-1:55 the mage cast Blizzard and Flamestrike 489 times in 645, on six 91k whelps at the raid line: all six turned on him
-   once the death knight's ghouls left with him at 1:33 (`615_53` 1:31, dead 1:34). Ranged hold area damage within 12 yd of a whelp on no tank while Tenebron
-   lives (his 8k a second goes into Tenebron instead) or an acolyte is up; single target as Q12 says. The lone off-tank's add taunt takes them off the mage after healers.
+1. **When the first acolyte is over**: when Gift first falls off Sartharion after it went up, seen by any bot on the platform (its death or Shadron's).
+   In 149 pulls of two builds it died 1:42-2:24 and was never alive at Vesperon's first (2:42-2:45). If it were, the squad is in for both and the one nearest
+   death goes first, as r12 and r13 have it; once it dies only Vesperon's counts. Shadron dead: his acolyte was already worth no trip.
+2. **After it**: no bot enters for Gift alone (`sartharion.realm` says `ignored`); in the realm for Vesperon's the squad kills only that and
+   walks out (81 exits with an acolyte still up in w102: 0.8 s median, 4.1 s at p90, nobody died; a live Shadron's acolyte hits for 0.1k a second there).
+3. **Who does what under a later Gift**: the four damage dealers and the squad's healer stay out, so three healers and five damage dealers;
+   all five hit Tenebron if he still lives, then Shadron. **The mage too**: he takes adds only while an acolyte the squad enters for is up.
+   With the squad out the off-tank takes 0.1k a second from blazes of 1.8k, 1.7 up whether the mage is on them or not; Shadron loses 19.2k a second
+   with him, 17.7k with him on adds a third of the time.
+4. Kept as they were: one healer in and two out, entry at 60% (healers 30%), retreat under 30%, the Tenebron wait, the last healer, Fire Resistance Aura,
+   every button rule, ranged's hold near a loose whelp (it still runs under any acolyte).
 
-Shared code: none. Reader: three sections, test `LoneOffTank`.
+Entries for Vesperon's first from the platform: he opens at 2:42-2:45, the wave comes at 2:50, so 5-8 s; melee need 2.1-2.9 s from Shadron's spot, no left wave
+in the way (one 0-2 s after the portal costs 9-11 s, as at Shadron's second in w102).
 
-**Q15 (plan): at 10, should the squad stop entering the realm for Shadron's acolyte?** Shadron doubles every Flame Breath on the main tank until he dies; after his death one of 129
-killed a tank (at 34% health). From 2:20 to his death the squad is in the realm 70% of the time, so he lives to 4:24 at best, and 32 of 73 wipes are a breath in that time. (a) Never
-enter for his acolyte; the squad enters only for Vesperon's. At the 17k a second he loses with the squad out he dies about 2:50, as the first Torment comes, and Gift ends with him. Cost: Gift is up from 1:33 to 2:50, seven breaths at 24k before
-resist (19k through; 3% each kill him). Only Sartharion, whom nobody hits then, is immune. (b) As now: both. (c) Enter for his first acolyte only: Shadron about 3:10-3:40. Recommended: (a). It is Q10 (a), which you kept for
-the case (b) does not kill; (b) has killed 3 of 76, all in A.
+**What the numbers say about the price.** The user expects the stretch with both auras to shrink. Per pull it grows: the squad used to end Gift by killing the second acolyte
+by 2:44, so both were up 8 / 5 / 2 s (0.6 breaths a pull, 16 of 48 killed him); now Gift is up until Shadron dies, so the whole first Torment,
+21-23 s, is both: two breaths, one button. What shrinks is the time Shadron lives, 4:24-5:10 in the kills, to about 3:00-3:45. If the next window
+shows main tank deaths at 2:45-3:08, (a) of Q15 (never in) has no such stretch.
 
-**Next window should show** (60 pulls): Tenebron dead by 1:25 (1:30), at the first acolyte in 60% of pulls, no one hit by Shadron in his first 10 s in 90% (`--landings`: held at once or within 1 s); the mage dead by 2:10 in under 8 pulls
-(30), whelp deaths before 2:10 under 10 pulls; breaths under both auras under a button 70% (44%), two breaths a button (`--mtbreath`); Fire Resistance Aura on 95% of A's and C's breaths from 1:00 to his death; main tank dead 2:45-3:15 in B under 4 of 24 (10); first
-death after 3:00 in B and C. Kills: A above 3, B and C some. Watch: healers dead to whelps, Shadow Breath on the raid line's east end at 1:16-1:20, adds on healers (the off-tank is 30 yd off), first Gift wave deaths in B.
+Shared code: none. Reader: `--acolytes`, `sartharion.gift` for every Gift reading (`--mtbreath`, `--pace`), test `ShadronsLaterAcolytes`.
+
+**Next window should show, 10n** (60 pulls; r15's expectations stand, `--acolytes`): no squad bot inside for a later acolyte alone (174 / 106 / 111 bot-seconds a
+pull); Shadron at Vesperon's first acolyte A 25%, B 35%, C 25% or less (48 / 56 / 52); the drakes lose 17k a second or more under a later Gift with
+the squad out; Shadron dead before 3:45 in 50% of A, 30% of B and C (0 of 76), the raid in the realm under 40% of 2:20 to his death (70%); both auras about 22 s a pull, 70% of
+those breaths under a button, under 10% killing him (33%); main tank dead to a breath 2:40-4:42 under 15 of 60 (32 of 76). Kills: A 6 of 20, B and C 2 each.
+Watch: main tank 2:45-3:08, off-tank under two drakes 2:45-3:30 (more blazes?), squad's late entries for Vesperon's, exits with Shadron's acolyte up.
+**25n** (Q14): no change to judge, no window needed for r16.

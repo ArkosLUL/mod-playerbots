@@ -43,7 +43,7 @@ bool ReadinessTrigger::IsActive()
         return false;
 
     uint32 const rapidFire = AI_VALUE2(uint32, "spell id", "rapid fire");
-    if (!rapidFire || bot->GetSpellCooldownDelay(rapidFire) < READINESS_RAPID_FIRE_WAIT_MS)
+    if (!rapidFire || bot->GetSpellHistory()->GetRemainingCooldown(rapidFire) < READINESS_RAPID_FIRE_WAIT_MS)
         return false;
 
     return !botAI->HasAura("rapid fire", bot);
@@ -120,7 +120,7 @@ bool PetAcidSpitTrigger::IsActive()
 
     // The spell id is cached for 20s, so re-check ownership - a pet swap can outrun the refresh.
     uint32 spellId = AI_VALUE2(uint32, "spell id", "acid spit");
-    if (!spellId || !pet->HasSpell(spellId) || pet->HasSpellCooldown(spellId))
+    if (!spellId || !pet->HasSpell(spellId) || pet->GetSpellHistory()->HasCooldown(spellId))
         return false;
 
     Unit* target = AI_VALUE(Unit*, "current target");

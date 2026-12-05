@@ -46,15 +46,6 @@ ThorimSquad SquadOf(ThorimEncounterState const& state, Player const* member)
     return itr == state.squads.end() ? ThorimSquad::Arena : static_cast<ThorimSquad>(itr->second);
 }
 
-void ThorimNoteLeverPulled(Player* bot)
-{
-    if (ThorimEncounterState* state = bot ? thorimStates.Find(bot->GetInstanceId()) : nullptr)
-    {
-        state->leverPulled = true;
-        state->leadStepMs = getMSTime();
-    }
-}
-
 void ThorimNoteOrbEscape(Player* bot, Position const& spot)
 {
     if (!bot)

@@ -363,7 +363,7 @@ bool YoggSaronMortalStrikeTrigger::IsActive()
 
     uint32 const spellId = AI_VALUE2(uint32, "spell id", "mortal strike");
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!info || bot->HasSpellCooldown(spellId) ||
+    if (!info || bot->GetSpellHistory()->HasCooldown(spellId) ||
         info->CalcPowerCost(bot, info->GetSchoolMask()) > static_cast<int32>(bot->GetPower(POWER_RAGE)))
         return false;
 
@@ -604,7 +604,7 @@ bool YoggSaronNitroBoostsTrigger::IsActive()
     if (bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) <= ULDUAR_YOGG_SARON_NITRO_MIN_WALK)
         return false;
 
-    if (bot->HasSpellCooldown(NITRO_BOOSTS_USE_SPELL))
+    if (bot->GetSpellHistory()->HasCooldown(NITRO_BOOSTS_USE_SPELL))
     {
         if (RaidObs::Active())
             RaidObs::NoteDerived(bot, "yogg.nitro", "cooldown");

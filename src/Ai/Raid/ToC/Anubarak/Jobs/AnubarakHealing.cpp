@@ -64,7 +64,7 @@ bool RebirthReady(Player* player)
 
     for (uint32 rank : REBIRTH_RANKS)
         if (player->HasSpell(rank))
-            return !player->HasSpellCooldown(rank);
+            return !player->GetSpellHistory()->HasCooldown(rank);
 
     return false;
 }
@@ -1140,7 +1140,7 @@ Player* GetAnubarakInnervateTarget(PlayerbotAI* botAI)
         return nullptr;
 
     uint32 const spell = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "innervate")->Get();
-    return spell && !bot->HasSpellCooldown(spell) ? healer : nullptr;
+    return spell && !bot->GetSpellHistory()->HasCooldown(spell) ? healer : nullptr;
 }
 
 bool AnubarakInnervateHealerDue(PlayerbotAI* botAI) { return GetAnubarakInnervateTarget(botAI) != nullptr; }

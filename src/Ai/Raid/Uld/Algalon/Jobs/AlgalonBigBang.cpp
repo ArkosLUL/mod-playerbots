@@ -146,7 +146,7 @@ void NoteSoakKit(Group* group, AlgalonEncounterState const& state)
 
     char const* ready =
         soaker->HasSpell(SPELL_ALGALON_DISPERSION) &&
-                soaker->GetSpellCooldownDelay(SPELL_ALGALON_DISPERSION) <=
+                soaker->GetSpellHistory()->GetRemainingCooldown(SPELL_ALGALON_DISPERSION) <=
                     static_cast<uint32>(ULDUAR_ALGALON_BIG_BANG_CAST_MS - ULDUAR_ALGALON_SOAK_DISPERSION_MS)
             ? "dispersion"
             : ReadyTankDefensive(soaker, true, ULDUAR_ALGALON_BIG_BANG_CAST_MS - ULDUAR_ALGALON_SOAK_DEFENSIVE_MS);
@@ -162,7 +162,7 @@ Player* ElectDisperser(Group* group, int32 castByMs, Player* except)
     {
         Player* member = ref->GetSource();
         if (member == except || !CanStayOut(member) || !IsBot(member) || !member->HasSpell(SPELL_ALGALON_DISPERSION) ||
-            static_cast<int64>(member->GetSpellCooldownDelay(SPELL_ALGALON_DISPERSION)) > castByMs)
+            static_cast<int64>(member->GetSpellHistory()->GetRemainingCooldown(SPELL_ALGALON_DISPERSION)) > castByMs)
             continue;
 
         if (!best || member->GetGUID() < best->GetGUID())
@@ -421,7 +421,7 @@ bool AlgalonTankCaughtOut(Player* bot)
 
 bool AlgalonCanDisperse(Player* bot)
 {
-    return bot && bot->HasSpell(SPELL_ALGALON_DISPERSION) && !bot->HasSpellCooldown(SPELL_ALGALON_DISPERSION);
+    return bot && bot->HasSpell(SPELL_ALGALON_DISPERSION) && !bot->GetSpellHistory()->HasCooldown(SPELL_ALGALON_DISPERSION);
 }
 
 bool IsAlgalonBigBangSoakDue(PlayerbotAI* botAI, Player* bot)

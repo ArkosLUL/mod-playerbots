@@ -79,7 +79,7 @@ Unit* ThorimPackSeekTarget(PlayerbotAI* botAI, Player* bot)
     ThorimEncounterState const* state = botAI ? ThorimStateOf(bot) : nullptr;
     if (!state || state->packSeekMob.Get().IsEmpty() || !bot->IsAlive() || PlayerbotAI::IsHeal(bot) ||
         GetThorimSquad(botAI, bot) != ThorimSquad::Gauntlet || PastThorimPortcullis(bot) ||
-        ThorimIsBotGauntletLeader(botAI, bot))
+        ThorimIsLeverBot(botAI, bot))
         return nullptr;
 
     Unit* mob = botAI->GetUnit(state->packSeekMob.Get());

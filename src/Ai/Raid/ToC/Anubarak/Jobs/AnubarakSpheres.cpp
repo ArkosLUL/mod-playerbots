@@ -303,7 +303,7 @@ bool GripperReady(Player* member, ObjectGuid const& pickup, std::vector<ObjectGu
     return member && member->IsAlive() && GET_PLAYERBOT_AI(member) && member->getClass() == CLASS_DEATH_KNIGHT &&
            member->HasSpell(SPELL_DEATH_GRIP) && !member->HasAura(SPELL_MARK) && InAnubarakPit(member) &&
            member->GetGUID() != pickup && std::find(busy.begin(), busy.end(), member->GetGUID()) == busy.end() &&
-           member->GetSpellCooldownDelay(SPELL_DEATH_GRIP) <= ANUBARAK_GRIP_COOLDOWN_WAIT_MS;
+           member->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP) <= ANUBARAK_GRIP_COOLDOWN_WAIT_MS;
 }
 
 Player* PickGripper(Player* bot, AnubarakState const& state, uint8 side, std::vector<ObjectGuid> const& busy,
@@ -1081,7 +1081,7 @@ bool GetAnubarakGripDuty(Player* bot, AnubarakGripDuty& out)
     Creature* sphere = ResolveCreature(bot, duty->sphere);
     out.sphere = IsFrostSphereFlying(sphere) ? sphere : nullptr;
 
-    bool const ready = out.sphere && !bot->GetSpellCooldownDelay(SPELL_DEATH_GRIP);
+    bool const ready = out.sphere && !bot->GetSpellHistory()->GetRemainingCooldown(SPELL_DEATH_GRIP);
     bool const inReach = ready && bot->GetExactDist(out.sphere) <= ANUBARAK_GRIP_RANGE;
     std::vector<Creature*> const spheres = ResolveSpheres(bot, *state);
     ObjectGuid const held[2] = {state->patch0.Get(), state->patch1.Get()};

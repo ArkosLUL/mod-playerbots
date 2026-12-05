@@ -252,13 +252,15 @@ the arena centre.
 smash only happens on the approach and stops the moment the Colossus is tanked. The Ancient Rune Giant
 has no damage shield: its Runic Fortification (62942) is a friendly buff on its adds.
 
-The two corridor lanes (left x ~2237-2242, right x ~2212-2219) are **index-matched by y**, so a dodge is
-the same waypoint number in the other lane. Each lane sits 2-9 yd from its own hand's bunnies and
-15.5-22.9 yd from the other's. A smash hits within 10 yd of a bunny plus the target's reach (11.3 yd 2D
-at most over 605 hits), and a waypoint's radius is net of the bot's own reach, so the last pair (narrow
-floor, **The last 36 yd** below) clears the other hand's bunnies by only 15.7-16.0 yd and takes a 2 yd
-radius: with 10, a bot on the centre line, which both rows hit, would read as in either lane and never
-dodge. The bot side latches the hand it sees casting and holds the opposite lane
+The two corridor lanes are **index-matched by y**, so a dodge is the same waypoint number in the other
+lane. A smash hits within 10 yd of a bunny plus the target's reach (11.3 yd 2D at most over 605 hits), so
+the centre line takes both rows. **A bot is clear of a row once its x is past that row's innermost bunny by
+10 yd + its combat reach + 1** (`ThorimClearOfRunicSmash`; Left Hand bunnies x ≤ 2222.06, Right Hand
+x ≥ 2234.95): x ≥ 2234.56 or ≤ 2222.45 at reach 1.5. The dodge is due only short of that line, never on
+a lane radius, so it is a couple of steps from the middle (user). Waypoints 0-5 stand on their own
+row's innermost bunnies (left x 2235.4, right 2221.6), a ~14 yd swap; the old lanes at x 2237-2242
+and 2212-2219 made it 23-30 yd and stretched every walk. The last pair (**The last 36 yd** below) stays at
+x 2237.2 and 2219.5. The bot side latches the hand it sees casting and holds the opposite lane
 until the other hand goes up; the gauntlet formation follows that preference rather than the master's
 own lane, or it would walk everyone back into the blast. **Switching the moment the next cast shows is
 safe, do not delay it**: the last hit landed 3s earlier, and the 5s cast is all the time there is to
@@ -654,6 +656,12 @@ spot, and always by 25 s, **which is Sif's clock**: she teleports at +8.3 s, cas
 +10.8 s, the first Blizzard bunny appears at **+27.7 s**, its zones reach x > 2140 at +39.7 s and the
 north rim at about +33 s. No trace yet shows whether Lightning Charge reaches players above z 430.
 Sif's bunny path runs 2.6-7.7 yd from the four arena wait spots, so they serve the opening only.
+
+**A platform bot Thorim turns on drops at once** (`ThorimBalconyHoldSpot` releases it,
+`thorim.openingreleased`): he cannot reach z 438, and holding a priest he had picked +2.8 s up there
+walked him 115 yd off the tank spot into the corridor for 24 s and wiped the pull (user). His usual
+0.2-5 s on whoever hit him first from up there fell on a melee bot or tank, which hold no platform spot,
+in 70 of 72 bot pulls.
 
 Wait spots go least-loaded, ties to the one nearest the bot: the arena squad starts ringed round the
 landing point, and an index pick walks some through it. The phase 2 clock (`ThorimPhase2ElapsedMs`)
@@ -1424,8 +1432,8 @@ height, and the raid stood for 44 minutes.
   centre. Off the encounter's books a mage stood at z 428.9 for 299 s, 76 s of phase 2 included, until
   Thorim killed it.
 - **Sought:** 6 s without a living pack mob losing health (no other of those 589 pulls had 2 s) latch the
-  one farthest from the centre until it dies (`packSeekMob`). The gauntlet squad's non-healers but its bot
-  leader, if past 50 yd of it or blind to it, walk to it (`thorim pack seek action`), or, where the path
+  one farthest from the centre until it dies (`packSeekMob`). The gauntlet squad's non-healers but its lever
+  bot, if past 50 yd of it or blind to it, walk to it (`thorim pack seek action`), or, where the path
   ends over 5 yd short of it, to the nearest floor point that sees it, else to that end. The walk books
   normal priority, so `Attack` stops it at first sight. Only a wipe frees a pull whose mob no path or floor
   point reaches.
@@ -1436,6 +1444,10 @@ Commoners die on their own (47 units to 9 by +27 s). One Evoker's Lightning Shoc
 killed a healer at **+16 s**, so the phase 2 camp clears **Evokers only** and melee and tanks stay on the
 boss: all 1.55 M costs ~15 s of boss time to save ~200k, while a camp bot kills an Evoker without
 stepping off its spot.
+
+**No crowd control in phase 2** (`thorim phase 2 cc hold` zeroes the class `cc` strategies' casts): two
+mages spent 38 Polymorphs in 47 s on one Warbringer the raid kept breaking (user: let the raid kill
+them). Phase 1 keeps them.
 
 Dark Rune Commoners stack **Low Blow 62326**, whose second effect is
 `SPELL_AURA_MOD_DAMAGE_PERCENT_DONE` at **−3% a stack**; one pull peaked at 25 stacks on a single bot
@@ -1665,12 +1677,18 @@ player was on the instance left the corridor standing while he stayed in the are
   phase 2 spots and walk the balcony holds back down the corridor. The corridor formation
   (`ThorimGauntletPositioningTrigger`/`Action`, `ThorimResolveGauntletIndex`, so the Runic Smash lane swap
   too) keys on the leader. The `ThorimFallFromFloor` teleport still targets the group leader.
-- **Lever:** a bot leader walks to the lever (GO 194264, (2173.3, −252.9)) at the pull, once no start-pack
-  mob attacks him, and waits there while the main tank holds the pack (`thorim lever wait` holds his pickers,
-  taunts, charges (no mover to the rules) and every mover but the lever walk); the moment it loses
-  `GO_FLAG_NOT_SELECTABLE` (six start-pack deaths), still `GO_STATE_READY`, he sends `CMSG_GAMEOBJ_USE`.
-  Walking there after the sixth death cost 4.5-7.7 s of Sif's clock a pull. A real player leading pulls it
-  himself. Followers gather on a leader at the gate, except a non-healer seeking a start-pack mob or on a
+- **Lever: always a bot's job** (`ThorimIsLeverBot`: the leader pick without real players), even under a
+  real player's lead: keyed on the leader, a human waiting at the gate got no lever, cast it himself 15 s
+  after the pack died and lost hard mode (user). The lever bot walks to the lever (GO 194264,
+  (2173.3, −252.9)) at the pull, once no start-pack mob attacks him, and waits there while the main tank
+  holds the pack (`thorim lever wait` holds his pickers, taunts, charges (no mover to the rules) and every
+  mover but the lever walk); walking there after the sixth death cost 4.5-7.7 s of Sif's clock a pull. The
+  moment it loses `GO_FLAG_NOT_SELECTABLE` (six start-pack deaths), still `GO_STATE_READY`, he stops and
+  casts its lock's spell, Opening (68398: 10 s, interrupted by moving or damage), as a player's click does;
+  the instant `CMSG_GAMEOBJ_USE` skipped it (user: a cheat). The open runs `go_thorim_lever`, which opens
+  the gate. The squad reached the gate 3-8 s after an instant use, so the cast costs ~2-7 s of the clock
+  and the squad waits at the gate instead of trailing the leader (the user's call to have it ready there).
+  Followers gather on a leader at the gate, except a non-healer seeking a start-pack mob or on a
   live one within 50 yd (`ThorimFightingStartPack`), which also skips the 25 yd tether while he walks there: it
   finishes the pack, or it would shuttle between pack and gate.
   **Walk to touching distance:** `IsAtInteractDistance` is the Opening spell's (68398) 5 yd around the
@@ -1679,7 +1697,7 @@ player was on the instance left the corridor standing while he stayed in the are
   leaders of 2026-11-22 6.6 yd out on the arena side, pulling 25-200 s late. `thorim.leverpulled` notes the
   latch. The lever resets after 6 s and the portcullis shuts 8 s after opening (template autoclose 6000 / 8000 ms),
   so `leverPulled` latches on the pull and on a lever seen already used (the far corridor is out of the
-  150 yd search range). A bot leader past the portcullis latches it too unless the lever reads locked: taking
+  150 yd search range). The lever bot past the portcullis latches it too unless the lever reads locked: taking
   over from a human there, it would otherwise walk back to a reset lever, or, out of range, never start the
   walk.
 - **Walk:** `ThorimGauntletLeadTrigger` walks a bot leader through the lane waypoints his tick advances
@@ -1690,14 +1708,15 @@ player was on the instance left the corridor standing while he stayed in the are
   150 s clock. He also holds the step and the Colossus
   walk while he fights (`ThorimGauntletLeaderFighting`: his target is a gauntlet mob in combat within 50 yd,
   or one attacks him): every corridor step of nine 25-man pulls came mid-fight, leaving the first pack's
-  guards on ranged, and the right lane's fifth waypoint, 20.0 yd from the second pack's west guard, pulls
-  that pack. The Giant walk never holds (below). The last waypoint pair (user, 2026-11-23; placed from
-  trace positions), (2237.2, −360.5) and (2219.5, −360.57), is the pull line: 36.5-37 yd from the
-  Colossus, `GetDistance` 29-29.5 (his combat reach ~6). Farther than the 30 yd pull test, he walks on to
-  29 yd, a yard (`ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN`) inside it: a stop on the test itself lands a
-  hair either side, and one left just over it re-issued its own point as a duplicate and stood 5.2 s
-  until a DPS pulled. There, once no Iron Ring Guard or corridor Acolyte lives within 50 yd and every squad
-  non-healer stands within 20 yd of him (`ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE`, under the step's
+  guards on ranged, and the fifth waypoints, 19.6-19.7 yd from the second pack's guards, pull that pack
+  (seen from the right lane's old spot, 20.0 yd). The Giant walk never holds (below). The last waypoint
+  pair (user, 2026-11-23; placed from trace positions), (2237.2, −360.5) and (2219.5, −360.57), is the
+  pull line: 36.5-37 yd from the Colossus, `GetDistance` 29-29.5 (his combat reach ~6). Farther than the
+  30 yd pull test, he walks on to 29 yd, a yard (`ULDUAR_THORIM_LEAD_COLOSSUS_STOP_MARGIN`) inside it: a
+  stop on the test itself lands a hair either side, and one left just over it re-issued its own point as a
+  duplicate and stood 5.2 s until a DPS pulled. There, once no Iron Ring Guard or corridor Acolyte lives
+  within 50 yd and every squad non-healer stands within 20 yd of him
+  (`ULDUAR_THORIM_LEAD_COLOSSUS_GATHER_DISTANCE`, under the step's
   15 s cap), he attacks him (`ThorimGauntletColossusPull`, through the encounter picker) and walks on into
   him until he is in combat, which also ends the Runic Smash; no trace shows his proximity aggro, as
   nobody got within 32 yd of him idle. Waypoint and gather put the squad in cast range at the pull (the
@@ -1778,12 +1797,12 @@ player was on the instance left the corridor standing while he stayed in the are
 
 **The last 36 yd of the lower corridor are unwaypointed**: waypoints stop at the pull line, y −360.5
 (the Colossus at y −396), so past it `ThorimRunicSmashAction` cannot resolve a lane index; the pull has
-ended the smash by then. Between y −344 and −366 the floor narrows to x ~2216-2240, so the right lane's
-last waypoint sits at x 2219.5, not 2212. The formation hits the same wall: trigger and action both
-place the squad off `ThorimGauntletLaneIndex(leader, …)`, which needs the leader **standing inside a
-waypoint radius**, so once he walks past the chain the row goes quiet for everyone. DPS do not notice, since
-`reach melee` and `reach spell` chase their targets the rest of the way, but a healer chases nothing and
-`follow` cannot cover it, being `BOT_STATE_NON_COMBAT` in a running fight. Measured: the 11 non-healers
+ended the smash by then. Between y −344 and −366 the floor narrows to x ~2216-2240. The formation hits
+the same wall: trigger and action both place the squad off `ThorimGauntletLaneIndex(leader, …)`, which
+needs the leader **standing inside a waypoint radius**, so once he walks past the chain the row goes
+quiet for everyone. DPS do not notice, since `reach melee` and `reach spell` chase their targets the rest
+of the way, but a healer chases nothing and `follow` cannot cover it, being `BOT_STATE_NON_COMBAT` in a
+running fight. Measured: the 11 non-healers
 reached **183-191 yd** out while the two healers stalled at **148 and 129**, one of them with **no move
 order at all** across 22 s, leaving the human 68.8 and 101.1 yd behind against the 40 yd heal range and
 his last outside heal 21 s before he died. `ULDUAR_THORIM_GAUNTLET_TETHER_DISTANCE` (20 yd) now walks a
@@ -1893,9 +1912,9 @@ hold begun by a missed strike), `thorim.hand` (the paladin elected for the Hand 
 `thorim.handreserve` and `thorim.handreserve2` (those kept off Avenging Wrath for it), `raid.guardiantaunt` (a
 guardian's taunt autocast toggled), `thorim.petunreach` (the mob a pet was recalled off),
 `thorim.giantunreach` (whom the Rune Giant's cannot-reach flag names), `thorim.smashbreak` (a corridor cast
-broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought) and `thorim.leverpulled` (the
-lever latch). A cone is Thorim's 62466 cast row, or its first damage row in a trace without one, so the
-per-orb sections count a cone that hit nobody:
+broken for a Runic Smash dodge), `thorim.packseek` (the start-pack mob sought), `thorim.leverpulled` (the
+lever latch) and `thorim.openingreleased` (a bot let off its opening wait). A cone is Thorim's 62466 cast
+row, or its first damage row in a trace without one, so the per-orb sections count a cone that hit nobody:
 
 - `--deaths`: deaths by mechanic, phase 1 and phase 2 apart, then phase 2's before the first tank death, and
   the healers dead before it, phase 1 included.
@@ -2034,7 +2053,16 @@ per-orb sections count a cone that hit nobody:
   long since the taker was struck, how long it held; then totals and the tanks' Divine Shields (on him).
 - `--gauntlet`: the lever, the Runic Colossus and Ancient Rune Giant engaged (first snapshot under 99.9%)
   and dead (last row, when the rows stop under 15% before the trace ends: only the living get rows),
-  phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s.
+  phase 2, and Touch of Dominion (62507) to phase 2 against its 150 s; each Opening (68398) cast, its caster
+  and seconds after the last start-pack mob alive; the gate's opening (the latch) after that mob, and the
+  gauntlet damage dealers within 12 yd of `ULDUAR_THORIM_NEAR_ENTRANCE_POSITION` by then, later (seconds
+  after) or never.
+- `--highvictim`: from phase 2's start, each stretch of 1 s or more his victim stood above the floor line
+  while he was below it: who, seconds, his farthest from the tank spot, the victim's
+  `thorim.openingreleased`; then totals and the longest.
+- `--cc`: class crowd control casts (by name: Polymorph, Freezing Trap and Arrow, Scare Beast, Cyclone,
+  Hibernate, Entangling Roots, Banish, Fear, Shackle Undead, Turn Evil and Undead, Sap; untriggered, by
+  players) per phase, caster, spell and target, and the `thorim phase 2 cc hold` vetoes.
 - `--startpack`: the lever and the last pack mob alive; before the lever, each pack mob on the rim 1 s or
   more (z 423 up) and each 6 s or more without one losing health; over the pull, each living bot on the rim
   with the accepted move before; then the `thorim.packseek` latches, seek moves, rim drops and flee holds.

@@ -38,6 +38,8 @@ bool IsHodirStormGatherHeld(PlayerbotAI* botAI);
 
 int32 GetHodirStormGatherCastSlackMs(PlayerbotAI* botAI, Player* bot);
 
+bool UseHodirStormNitroBoosts(Player* bot, float dist, char const* why);
+
 bool IsHodirStormCloudSpreadDue(PlayerbotAI* botAI, Player* bot);
 bool IsHodirStormCollectDue(PlayerbotAI* botAI, Player* bot);
 }

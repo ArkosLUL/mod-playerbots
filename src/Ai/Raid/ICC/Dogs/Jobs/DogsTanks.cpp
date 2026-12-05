@@ -107,7 +107,7 @@ void CallHumanTank(DogsState& state, Player* sender, Creature* dog, uint32 now)
         {
             uint32 const taunt = IsDutyBot(member) ? 0 : TauntSpellId(member);
             if (taunt && member != holder && IsTankPlayer(member) && Wounds(member) + DOGS_SWAP_LEAD <= held &&
-                member->HasSpell(taunt) && !member->HasSpellCooldown(taunt))
+                member->HasSpell(taunt) && !member->GetSpellHistory()->HasCooldown(taunt))
             {
                 CallHumanTankDefensive(sender, member, taunt, 0, "Mortal Wound is stacking on your partner",
                                        "dogs.humancall");

@@ -84,7 +84,7 @@ bool IronAssemblyRebuffCaster(Player* member, uint32 instanceId)
 bool IronAssemblyCanRebuff(Player* member, Player* tank, uint32 spellId)
 {
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && !member->HasSpellCooldown(spellId) &&
+    return info && !member->GetSpellHistory()->HasCooldown(spellId) &&
            static_cast<int32>(member->GetPower(POWER_MANA)) >= info->CalcPowerCost(member, info->GetSchoolMask()) &&
            member->IsWithinDistInMap(tank, ULDUAR_IRON_ASSEMBLY_REBUFF_REACH) && member->IsWithinLOSInMap(tank);
 }

@@ -99,7 +99,7 @@ bool HauntTrigger::IsActive()
         return false;
 
     uint32 spellId = AI_VALUE2(uint32, "spell id", spell);
-    return spellId && !bot->HasSpellCooldown(spellId);
+    return spellId && !bot->GetSpellHistory()->HasCooldown(spellId);
 }
 
 // Compares the crit chance Corruption stored at cast time against what the bot would snapshot now.

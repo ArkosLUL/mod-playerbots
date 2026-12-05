@@ -996,6 +996,18 @@ class FlameLeviathanReader(unittest.TestCase):
         # two flips inside the window; the 5 s gap and the 27 degree turn after it do not count
         self.assertEqual(flame_leviathan.reversed_legs(legs), 2)
 
+    def test_branch_turnbacks_charge_the_leg_that_turned_back(self):
+        legs = [(0, 10.0, 0.0, "station"), (200, -10.0, 0.0, "station:detour"), (400, 10.0, 1.0, "station:detour"),
+                (3000, -10.0, 0.0, "ferry"), (3200, -10.0, 4.0, "ferry")]
+        self.assertEqual(flame_leviathan.branch_turnbacks(legs),
+                         {"station": [1, 0], "station:detour": [2, 2], "ferry": [2, 0]})
+        self.assertEqual(flame_leviathan.branch_turnbacks([]), {})
+
+    def test_wave_repeats_count_a_demolisher_loading_in_back_to_back_waves(self):
+        loads = [(1000, 7), (1200, 8), (40000, 7), (40100, 9), (90000, 8), (90200, 9), (150000, 7)]
+        self.assertEqual(flame_leviathan.wave_repeats(loads, [30000, 60000, 100000, 130000]), (2, 4))
+        self.assertEqual(flame_leviathan.wave_repeats([], [30000]), (0, 0))
+
     def test_kite_runs_merge_kite_branches_across_a_short_gap(self):
         spans = [("station", 0, 1000), ("kite", 1000, 3000), ("kite:detour", 3000, 4000), ("ram", 4000, 5000),
                  ("kite:reroute", 5000, 5200), ("kite", 5200, 9000), ("station", 9000, 20000),
@@ -1351,6 +1363,28 @@ class HodirReader(unittest.TestCase):
         self.assertEqual(hodir.stepped_out_before(runs, 7000), 1000)
         self.assertIsNone(hodir.stepped_out_before(runs, 500))
         self.assertIsNone(hodir.stepped_out_before(runs, 30000))
+
+    def test_a_storm_walk_carries_on_while_its_moves_aim_at_one_point(self):
+        moves = [
+            (0, 1, "gather", 0.0, 0.0, False),
+            (100, 1, "gather", 0.0, 0.0, True),
+            (300, 1, "gather", 0.5, 0.0, False),
+            (1700, 1, "gather", 0.5, 0.0, True),
+            (1800, 1, "carry", 0.5, 0.0, True),
+            (2000, 1, "gather", 9.0, 0.0, True),
+            (5000, 1, "gather", 9.0, 0.0, True),
+            (5100, 2, "gather", 9.0, 0.0, True),
+        ]
+        self.assertEqual(hodir.walk_starts(moves), [
+            (100, 1, "gather", 0.0, 0.0), (1800, 1, "carry", 0.5, 0.0), (2000, 1, "gather", 9.0, 0.0),
+            (5000, 1, "gather", 9.0, 0.0), (5100, 2, "gather", 9.0, 0.0)])
+
+    def test_arrival_is_the_first_sample_inside_release_after_the_walk_starts(self):
+        path = [(0, 10.0, 0.0), (500, 6.0, 0.0), (1000, 2.4, 0.0), (1500, 0.0, 0.0)]
+        self.assertEqual(hodir.arrival_ms(path, 200, (0.0, 0.0)), 800)
+        self.assertEqual(hodir.arrival_ms(path, 1000, (0.0, 0.0)), 0)
+        self.assertIsNone(hodir.arrival_ms(path, 0, (0.0, 0.0), limit=900))
+        self.assertIsNone(hodir.arrival_ms([], 0, (0.0, 0.0)))
 
     def test_the_main_tank_holds_him_most_outside_frozen_blows(self):
         samples = [(0, 1), (1000, 1), (2000, 2), (3000, 2), (4000, 2), (5000, 3), (6000, 3), (7000, 3)]

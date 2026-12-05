@@ -58,6 +58,12 @@ bool SquadWaitsForTenebron(Player* bot)
     return state && state->tenebronWait;
 }
 
+bool ShadronTripDone(Player* bot)
+{
+    SartharionEncounterState const* state = SartharionStateOf(bot);
+    return state && state->shadronTripDone;
+}
+
 void SartharionNoteDragStarted(Player* bot, uint32 startedMs)
 {
     if (bot)

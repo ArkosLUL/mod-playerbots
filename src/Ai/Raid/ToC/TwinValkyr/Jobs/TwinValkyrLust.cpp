@@ -51,7 +51,7 @@ bool LustOffCooldown(Player* member)
         return false;
 
     for (uint32 const spellId : {SPELL_BLOODLUST, SPELL_HEROISM})
-        if (member->HasSpell(spellId) && !member->HasSpellCooldown(spellId))
+        if (member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId))
             return true;
 
     return false;

@@ -37,7 +37,7 @@ char const* ReadyDispel(Player* member, Player* carrier)
 
     uint32 const spellId = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", name)->Get();
     SpellInfo const* info = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    return info && member->HasSpell(spellId) && !member->HasSpellCooldown(spellId) && CanPayFor(member, info) &&
+    return info && member->HasSpell(spellId) && !member->GetSpellHistory()->HasCooldown(spellId) && CanPayFor(member, info) &&
                    info->CheckShapeshift(member->GetShapeshiftForm()) == SPELL_CAST_OK &&
                    member->IsWithinLOSInMap(carrier)
                ? name

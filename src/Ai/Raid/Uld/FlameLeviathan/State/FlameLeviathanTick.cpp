@@ -75,6 +75,9 @@ void TickFlameLeviathan(PlayerbotAI* botAI, Player* bot)
         state.gunSeats.clear();
         state.seatClaims.clear();
         state.claimMs.clear();
+        state.catapultSends.clear();
+        state.catapultLastSend.clear();
+        state.catapultSendSeq = 0;
         state.pickup.clear();
         state.pickupMs.clear();
         state.ferry.clear();

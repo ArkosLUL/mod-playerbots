@@ -95,7 +95,7 @@ bool SparesInnervate(Player* bot) { return bot->getClass() == CLASS_DRUID && Pla
 bool TakesInnervate(Player* member, uint32 instanceId)
 {
     return MemberCounts(member, instanceId) && PlayerbotAI::IsHeal(member) && member->GetMaxPower(POWER_MANA) &&
-           (!member->HasSpell(SPELL_INNERVATE) || member->HasSpellCooldown(SPELL_INNERVATE));
+           (!member->HasSpell(SPELL_INNERVATE) || member->GetSpellHistory()->HasCooldown(SPELL_INNERVATE));
 }
 
 bool ThorimSifSlowed(Player* member)
@@ -275,7 +275,7 @@ bool ThorimInnervateSaved(PlayerbotAI* botAI)
 Player* ThorimInnervateTarget(PlayerbotAI* botAI, Player* bot)
 {
     Group* group = bot && bot->IsAlive() && SparesInnervate(bot) && bot->HasSpell(SPELL_INNERVATE) &&
-                           !bot->HasSpellCooldown(SPELL_INNERVATE) && ThorimPhase2Active(botAI)
+                           !bot->GetSpellHistory()->HasCooldown(SPELL_INNERVATE) && ThorimPhase2Active(botAI)
                        ? bot->GetGroup()
                        : nullptr;
     SpellInfo const* info = group ? sSpellMgr->GetSpellInfo(SPELL_INNERVATE) : nullptr;

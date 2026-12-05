@@ -234,7 +234,7 @@ off the pick.
   Taunt or Hamstring, or a cat or Tree of Life druid's Cyclone wins the pick and fails every tick. A
   known pet spell (Spell Lock) answers true before any cooldown or range check, and `CastSpell` casts it as the bot, so test the bot's own
   cooldown and range. `CanCastSpell` does refuse during the GCD (`Spell::CheckCast`, strict), so a
-  pick made on it flips every GCD: test `HasSpellCooldown` instead.
+  pick made on it flips every GCD: test `GetSpellHistory()->HasCooldown` instead.
 - `CastSpell(spell, unit)` on a `TARGET_FLAG_DEST_LOCATION` spell sets the destination to the unit's
   position, so a bot casts a ground-target spell (Mass Dispel) by picking a player.
 - `CastSpell` selects and faces the target before it fails, and restores the old selection only on

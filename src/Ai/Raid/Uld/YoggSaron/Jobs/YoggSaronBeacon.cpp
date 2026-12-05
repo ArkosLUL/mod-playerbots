@@ -129,7 +129,7 @@ YoggSaronDragCover YoggSaronDraggerCover(Player* member, uint32 withinMs)
         return YoggSaronDragCover::Tank;
 
     if (member->getClass() == CLASS_HUNTER)
-        return member->HasAura(SPELL_DETERRENCE) || member->GetSpellCooldownDelay(SPELL_DETERRENCE) <= withinMs
+        return member->HasAura(SPELL_DETERRENCE) || member->GetSpellHistory()->GetRemainingCooldown(SPELL_DETERRENCE) <= withinMs
                    ? YoggSaronDragCover::Covered
                    : YoggSaronDragCover::Bare;
 
@@ -181,7 +181,7 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
             continue;
 
         uint32 const taunt = YoggSaronTauntSpellId(member);
-        if (!taunt || !member->HasSpell(taunt) || member->GetSpellCooldownDelay(taunt) > tauntWithinMs)
+        if (!taunt || !member->HasSpell(taunt) || member->GetSpellHistory()->GetRemainingCooldown(taunt) > tauntWithinMs)
             continue;
 
         bool const staged = state && state->beaconStages.count(member->GetGUID());
@@ -197,7 +197,7 @@ std::vector<Player*> YoggSaronBeaconDraggerOrder(Player* bot, std::list<Creature
                  (member->getClass() == CLASS_PALADIN || member->getClass() == CLASS_DEATH_KNIGHT))
             (YoggSaronDraggerCover(member, tauntWithinMs) == YoggSaronDragCover::Covered ? backups : bareBackups)
                 .push_back(member);
-        else if (member->getClass() == CLASS_HUNTER && member->GetSpellCooldownDelay(SPELL_DETERRENCE) > tauntWithinMs)
+        else if (member->getClass() == CLASS_HUNTER && member->GetSpellHistory()->GetRemainingCooldown(SPELL_DETERRENCE) > tauntWithinMs)
             coolingHunters.push_back(member);
         else if (member->getClass() == CLASS_HUNTER)
             hunters.push_back(member);
@@ -985,7 +985,7 @@ void YoggSaronPickMarkKickers(Player* bot, YoggSaronEncounterState& state, Unit*
         {
             uint32 const id = memberAI->GetAiObjectContext()->GetValue<uint32>("spell id", spell)->Get();
             SpellInfo const* info = id ? sSpellMgr->GetSpellInfo(id) : nullptr;
-            if (!info || member->GetSpellCooldownDelay(id) > ULDUAR_YOGG_SARON_MARK_KICKER_READY_MS)
+            if (!info || member->GetSpellHistory()->GetRemainingCooldown(id) > ULDUAR_YOGG_SARON_MARK_KICKER_READY_MS)
                 continue;
 
             Rank const rank{-info->GetMaxRange(false), std::max(info->RecoveryTime, info->CategoryRecoveryTime),
