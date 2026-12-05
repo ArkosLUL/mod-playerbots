@@ -31,20 +31,27 @@ namespace
 {
 bool HodirTauntSuicide(PlayerbotAI* botAI)
 {
+    HodirReadScope const read(botAI);
     return IsHodirEngaged(botAI) && HodirTauntWouldBeSuicide(botAI, botAI->GetBot());
 }
 
 bool HodirOwnsTargets(PlayerbotAI* botAI) { return IsHodirEngaged(botAI) && !PlayerbotAI::IsHeal(botAI->GetBot()); }
 
-bool HodirFreezeRun(PlayerbotAI* botAI) { return IsHodirEngaged(botAI) && IsHodirFlashFreezeIncoming(botAI); }
+bool HodirFreezeRun(PlayerbotAI* botAI)
+{
+    HodirReadScope const read(botAI);
+    return IsHodirEngaged(botAI) && IsHodirFlashFreezeIncoming(botAI);
+}
 
 bool HodirFreezeRunInShelter(PlayerbotAI* botAI)
 {
+    HodirReadScope const read(botAI);
     return HodirFreezeRun(botAI) && IsHodirInLandedShelter(botAI, botAI->GetBot());
 }
 
 bool HodirFreezeRunOutsideShelter(PlayerbotAI* botAI)
 {
+    HodirReadScope const read(botAI);
     return HodirFreezeRun(botAI) && !IsHodirInLandedShelter(botAI, botAI->GetBot());
 }
 

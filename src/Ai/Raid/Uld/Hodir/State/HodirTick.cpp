@@ -20,6 +20,7 @@ namespace UldHodir
 {
 void TickHodirEncounter(PlayerbotAI* botAI)
 {
+    HodirReadScope const read(botAI);
     Player* bot = botAI->GetBot();
     if (!bot || bot->GetMapId() != ULDUAR_MAP_ID || !bot->GetInstanceId() || !GetHodir(botAI))
         return;

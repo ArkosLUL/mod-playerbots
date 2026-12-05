@@ -928,3 +928,19 @@ landed; from the first fire it covers that fire's window to the landing. The pul
   Blows window. The investigation argued for 65%; 50 shipped, and nothing records why. Re-measure
   before raising it: the same trace showed the floor rejecting few enough taunts that the looser value
   may have been deliberate.
+
+## What it costs
+
+**`GetHodir` is a `"possible targets no los"` sweep** (through
+`GetUldUnitByEntry`; the value recomputes on every read), and the helpers ask
+for him again and again: over 30 sweeps a bot pass unscoped, nearly 15% of bot
+update time in the fight. A `HodirReadScope` hands every `GetHodir` inside it
+its first read; nested scopes of one bot share the outermost. It is open over
+each trigger check, the tick, the rule predicates that ask more than once, the
+storm-gather cast-slack refresh, and the action bodies that ask before they
+move.
+
+Open one only where nothing acts, casts or moves before it closes.
+`HodirTankDefensiveAction` asks again after its cast, so it has none, and a
+rule predicate covers only itself: an action can run between two multiplier
+calls.

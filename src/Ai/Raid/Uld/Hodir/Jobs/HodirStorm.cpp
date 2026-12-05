@@ -281,6 +281,7 @@ bool GetHodirStormGather(PlayerbotAI* botAI, Player* bot, HodirStormGather& out)
 
 bool IsHodirStormGatherHeld(PlayerbotAI* botAI)
 {
+    HodirReadScope const read(botAI);
     HodirStormGather gather;
     return IsHodirEngaged(botAI) && GetHodirStormGather(botAI, botAI->GetBot(), gather) && gather.msToWalk <= 0 &&
            gather.msToPulse > -ULDUAR_HODIR_STORM_GATHER_HOLD_MS &&
@@ -289,6 +290,7 @@ bool IsHodirStormGatherHeld(PlayerbotAI* botAI)
 
 int32 GetHodirStormGatherCastSlackMs(PlayerbotAI* botAI, Player* bot)
 {
+    HodirReadScope const read(botAI);
     HodirStormGather gather;
     if (!GetHodirStormGather(botAI, bot, gather) || gather.dist <= ULDUAR_HODIR_STORM_CLOUD_COLLECT_RELEASE ||
         gather.msToPulse <= -ULDUAR_HODIR_STORM_GATHER_HOLD_MS || bot->HasUnitState(UNIT_STATE_ROOT) ||

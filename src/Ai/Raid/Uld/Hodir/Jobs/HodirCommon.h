@@ -231,6 +231,25 @@ extern const Position ULDUAR_HODIR_CENTRE;
 
 Unit* GetHodir(PlayerbotAI* botAI);
 
+// open only where nothing acts, casts or moves before it closes: every GetHodir in it gets the first read
+class HodirReadScope
+{
+public:
+    explicit HodirReadScope(PlayerbotAI* botAI);
+    ~HodirReadScope();
+
+    HodirReadScope(HodirReadScope const&) = delete;
+    HodirReadScope& operator=(HodirReadScope const&) = delete;
+
+private:
+    friend Unit* GetHodir(PlayerbotAI* botAI);
+
+    PlayerbotAI* _botAI;
+    HodirReadScope* _outer;
+    bool _read = false;
+    Unit* _hodir = nullptr;
+};
+
 bool IsHodirEngaged(PlayerbotAI* botAI);
 
 bool IsHodirFlashFreezeIncoming(PlayerbotAI* botAI);

@@ -91,6 +91,8 @@ bool HodirMoveSnowpackedIcicleAction::Execute(Event /*event*/)
     BreakCastPinningTheFeet(botAI, bot);
     CutShedHop(botAI, bot);
 
+    HodirReadScope const read(botAI);
+
     Creature* shelter = GetHodirShelter(botAI, bot);
     if (!shelter)
         return false;
@@ -110,6 +112,8 @@ bool HodirIcicleDodgeAction::Execute(Event /*event*/)
 {
     BreakCastPinningTheFeet(botAI, bot);
     CutShedHop(botAI, bot);
+
+    HodirReadScope const read(botAI);
 
     std::vector<HazardCircle> const hazards = CollectHodirIcicleHazards(
         bot, ULDUAR_HODIR_ROOM_SEARCH_RADIUS, ULDUAR_HODIR_ICE_SHARDS_CLEAR, ULDUAR_HODIR_BIG_SHARDS_CLEAR);
@@ -151,6 +155,7 @@ bool HodirIcicleDodgeAction::Execute(Event /*event*/)
 
 bool HodirBitingColdShedAction::Execute(Event /*event*/)
 {
+    HodirReadScope const read(botAI);
     Aura* cold = bot->GetAura(SPELL_BITING_COLD_PLAYER_AURA);
     if (!cold)
     {
@@ -239,6 +244,7 @@ void HodirBitingColdShedAction::StopShedding()
 
 bool HodirRaidPositionAction::Execute(Event /*event*/)
 {
+    HodirReadScope const read(botAI);
     Position anchor;
     float tolerance = 0.0f;
     if (GetHodirAnchor(botAI, bot, anchor, tolerance))
@@ -261,6 +267,7 @@ bool HodirRaidPositionAction::Execute(Event /*event*/)
 
 bool HodirSetDpsPriorityAction::Execute(Event /*event*/)
 {
+    HodirReadScope const read(botAI);
     Unit* currentTarget = context->GetValue<Unit*>("current target")->Get();
     Unit* target = GetHodirDpsTarget(botAI, bot);
     if (!target)
@@ -305,6 +312,7 @@ bool HodirTankDefensiveAction::Execute(Event /*event*/)
 
 bool HodirThreatStepOutAction::Execute(Event /*event*/)
 {
+    HodirReadScope const read(botAI);
     if (bot->IsMovementPreventedByCasting())
     {
         if (bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL))

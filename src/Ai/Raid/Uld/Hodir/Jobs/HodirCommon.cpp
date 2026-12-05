@@ -27,7 +27,33 @@ namespace UldHodir
 {
 const Position ULDUAR_HODIR_CENTRE = Position(1998.0f, -235.5f, 432.687f);
 
-Unit* GetHodir(PlayerbotAI* botAI) { return GetUldUnitByEntry(botAI, NPC_HODIR); }
+namespace
+{
+thread_local HodirReadScope* openHodirReads = nullptr;
+}
+
+HodirReadScope::HodirReadScope(PlayerbotAI* botAI) : _botAI(botAI), _outer(openHodirReads) { openHodirReads = this; }
+
+HodirReadScope::~HodirReadScope() { openHodirReads = _outer; }
+
+Unit* GetHodir(PlayerbotAI* botAI)
+{
+    HodirReadScope* holder = nullptr;
+    for (HodirReadScope* scope = openHodirReads; scope; scope = scope->_outer)
+        if (scope->_botAI == botAI)
+            holder = scope;
+
+    if (!holder)
+        return GetUldUnitByEntry(botAI, NPC_HODIR);
+
+    if (!holder->_read)
+    {
+        holder->_hodir = GetUldUnitByEntry(botAI, NPC_HODIR);
+        holder->_read = true;
+    }
+
+    return holder->_hodir;
+}
 
 bool IsHodirEngaged(PlayerbotAI* botAI)
 {
