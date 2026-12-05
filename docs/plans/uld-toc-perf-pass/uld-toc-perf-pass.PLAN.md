@@ -26,7 +26,7 @@ chunk's dumps exist.
 | Lane | Baseline chunk (bosses) | Status |
 |---|---|---|
 | `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 done, review clean, 5 commits on `rt/perf-uld-shared-r1`; r2 (shared reads) on `rt/perf-uld-shared-r2`, branched from r1; merge held until every Ulduar baseline dump is recorded |
-| `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 running |
+| `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 done, review clean (5 cuts + a review fix on `rt/perf-uld-a-r1`; C1-C3 rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`); r2 (shared reads) on `rt/perf-uld-a-r2`, branched from r1 |
 | `uld-b` | iron-assembly, kologarn, auriaya, hodir | not started |
 | `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | not started |
 | `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | not started |
@@ -46,6 +46,9 @@ Handed on from `uld-shared` r1:
 - To `toc-shared`: the `CaresTable` hash lookup each definition's first multiplier pays in every
   fight (`RaidEncounter.cpp`; ~15 s over 14 Ulduar definitions in the Mimiron dump), and
   `mimiron fire resistance trigger` (2.2 µs a call) under the resistance trigger item.
+- To `toc-shared`, from `uld-a` r1: gated or `BetweenPulls` rows cost their gate in every fight of
+  the raid (`xt002 burst window` ~0.43 µs a call, `flame leviathan vehicle near` 0.4-1.3 µs), and
+  `IsRaidDpsBot`, which `XT002ThreatBrakeMultiplier` calls for every action (0.81 µs, 2.54 s in XT).
 - To `uld-c`: `docs/raids/ulduar/algalon.md` "What it costs", last paragraph, still describes the
   burst window's three grid searches and per-action name copy.
 
