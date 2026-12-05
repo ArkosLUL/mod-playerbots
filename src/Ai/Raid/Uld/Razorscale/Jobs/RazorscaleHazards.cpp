@@ -95,11 +95,12 @@ bool RazorscaleBossHelper::DevouringFlameBlocks(Player* bot, float x, float y)
 
 bool IsRazorscaleDevouringFlameUp(PlayerbotAI* botAI)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
+    RazorscaleScan& scan = GetRazorscaleScan(botAI);
+    Unit* boss = scan.Boss();
     if (!boss)
         return false;
 
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
+    for (ObjectGuid const& npc : scan.Hostiles())
     {
         if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DEVOURING_FLAME)
             continue;
@@ -114,11 +115,12 @@ bool IsRazorscaleDevouringFlameUp(PlayerbotAI* botAI)
 
 bool IsRazorscaleSentinelUp(PlayerbotAI* botAI)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
+    RazorscaleScan& scan = GetRazorscaleScan(botAI);
+    Unit* boss = scan.Boss();
     if (!boss)
         return false;
 
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
+    for (ObjectGuid const& npc : scan.Hostiles())
     {
         if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
             continue;
@@ -133,11 +135,12 @@ bool IsRazorscaleSentinelUp(PlayerbotAI* botAI)
 
 bool IsRazorscaleSentinelWhirling(PlayerbotAI* botAI)
 {
-    Unit* boss = GetRazorscaleScan(botAI).Boss();
+    RazorscaleScan& scan = GetRazorscaleScan(botAI);
+    Unit* boss = scan.Boss();
     if (!boss)
         return false;
 
-    for (ObjectGuid const& npc : GetRazorscaleScan(botAI).Hostiles())
+    for (ObjectGuid const& npc : scan.Hostiles())
     {
         if (npc.GetEntry() != RazorscaleBossHelper::UNIT_DARK_RUNE_SENTINEL)
             continue;
