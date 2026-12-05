@@ -215,3 +215,37 @@ progression match. Tanks are two prot paladins and a blood DK, to pick the setup
 Gear is Ulduar drops and Conqueror's T8.5 only: ilvl 226, weapons 232 (Ulduar has no
 226 weapons), **no gems or enchants**, nothing in bags. `maintenance` and `autogear` would add both
 (`AltMaintenanceGemsEnchants = 1`), so don't run them on these bots.
+
+## What it costs
+
+`UldThreatRedirectMultiplier` and `UlduarBurstWindowMultiplier` are pushed
+directly, so they weigh every action of every bot in every Ulduar fight.
+
+- **Burst window**: an action's burst and lust facts are classified once per
+  `Action*` (`RaidActionCache`), so a non-burst action pays one cache hit. A
+  burst action in combat refreshes `EvaluateWindow` once per bot per ms,
+  paying the `"possible targets no los"` read, the ungated
+  `"find target" razorscale` read, and the mech fallback: one
+  `Cell::VisitObjects` feeding the core's `CreatureLastSearcher` for each mech
+  still missing (`FindNearestMechs`), the same result as one
+  `FindNearestCreature` per mech.
+- **Threat redirect**: only the main-tank Misdirection and Tricks actions pass
+  its `dynamic_cast`; each then pays up to seven `GetUldUnitByEntry`.
+- **`GetUldUnitByEntry` is a full `"possible targets no los"` sweep per
+  call**: the value has interval 1, so every `Get()` recomputes.
+
+**Would change behaviour, each needing its own go** (fewer value calls):
+- One sweep per function, or per bot per trigger pass
+  (`EncounterTriggerPassId`), for back-to-back `GetUldUnitByEntry` calls: the
+  redirect's seven, `IsMimironEngaged`'s three, the Mimiron phase and spread
+  helpers.
+- Reading `"find target" razorscale` only in her encounter.
+
+**Not identical:** testing the guid's entry before `GetUnit` in
+`GetUldUnitByEntry`: `UpdateEntry` (Yogg, SmartAI) changes a unit's entry,
+not its guid.
+
+**Outside these files:** each encounter definition's first multiplier pays
+the `CaresTable` hash lookup (`RaidEncounter.cpp`), so every Ulduar
+definition's first row (`thorim runic barrier`, `mimiron opening follow hold`)
+costs ~0.3 µs a call in every fight.
