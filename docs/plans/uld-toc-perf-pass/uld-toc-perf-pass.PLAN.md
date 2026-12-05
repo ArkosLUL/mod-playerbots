@@ -25,15 +25,17 @@ chunk's dumps exist.
 
 | Lane | Baseline chunk (bosses) | Status |
 |---|---|---|
-| `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 done, review clean, 5 commits on `rt/perf-uld-shared-r1`; r2 (shared reads) on `rt/perf-uld-shared-r2`, branched from r1; merge held until every Ulduar baseline dump is recorded |
+| `uld-shared` | thorim, mimiron, plus every other Ulduar dump once recorded | r1 and r2 (shared reads: `UldTargetReadScope`, per-pass `GetUldUnitByEntry`) merged `c7b7c37fd`, reviews clean |
 | `uld-a` | flame-leviathan, ignis-the-furnace-master, razorscale, xt-002 | r1 done, review clean (5 cuts + a review fix on `rt/perf-uld-a-r1`; C1-C3 rest on a creature's guid entry matching its live entry, broken only by `.npc set entry`); r2 (shared reads) on `rt/perf-uld-a-r2`, branched from r1 |
-| `uld-b` | iron-assembly, kologarn, auriaya, hodir | not started |
-| `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | not started |
+| `uld-b` | iron-assembly, kologarn, auriaya, hodir | r1 running, based before the `uld-shared` merge: Hodir's helpers (~34 reads a pass, 14.9%) want `UldTargetReadScope` in a later round |
+| `uld-c` | freya, vezax, algalon (yogg-saron after the user calls it done) | r1 running |
 | `toc-shared` | anub-arak, val-kyr-twins, faction-champions, lord-jaraxxus, northrend-beasts | not started |
 
 Baseline dumps 01-06 (Thorim, Mimiron, FL, Ignis, Razorscale, XT-002) ran on the build of
-`0209cdfb1`; the rest run on later builds whose changes touch only Yogg-Saron and Sartharion. No perf
-lane merges before every Ulduar baseline dump exists, so each "before" dump lacks every cut.
+`0209cdfb1`, 07-13 (Iron Assembly to Algalon) and ToC's on `4bb675a19`, whose changes touch only
+Yogg-Saron and Sartharion; no "before" dump carries a perf cut. A lane comment line under `src/`
+merges only when named in `RT_ALLOW_COMMENTS` (`merge-lane.sh`), after its review held it a valid
+hazard line.
 
 Handed on from `uld-shared` r1:
 - To the user, answered yes (built by `uld-shared` r2): one `"possible targets no los"` read
