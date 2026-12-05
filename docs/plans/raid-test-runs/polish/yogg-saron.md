@@ -33,7 +33,7 @@ creature reads off the snapshot targets and the `cast` rows; creature auras are 
   heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s. The tanks take a healed mark back off its
   dragger first (r34), since r67 only while the other tank keeps its class taunt for a fresh spawn, else after up to
   8 s (Q22 (b)): a spawn waking at a return was taunted short (3 s from 15-27 yd) and nobody chained it. The other
-  tank's taunt was cooling at 63-83% of returns (109-110), so most will wait. Pets skip a Corruptor over 50% beyond
+  tank's taunt was cooling at 75-83% of returns (109-110), so most will wait. Pets skip a Corruptor over 50% beyond
   the station's 43.5 yd and hit Yogg (Q21 (a)).
 - **A death before phase 3** (110): none in 30 pulls, 28 killed; 67 deaths in the other 30, 21 killed.
 - **The end** (110): 57 pulls reached 12%; by +150 s 33 of 36 killed, later 16 of 21; 3 never (B 2, C 1). Median
@@ -168,8 +168,8 @@ r64 and r65 stand as judged in r66.
   waits, median and max to the first tank taunt off the dragger, those at the 8 s cap, never taken, draggers dead
   first. Tests; boss doc paragraph, probe table and reader text.
 
-**What the replay expects (r65 code, up to the first tank death).** The other tank's class taunt was cooling at 170 of
-273 return taunts in A, 271 of 325 in B, 163 of 269 in C (paladin returns by Righteous Defense with Hand of Reckoning
+**What the replay expects (r65 code, up to the first tank death).** The other tank's class taunt was cooling at 210 of
+274 return taunts in A, 273 of 327 in B, 203 of 272 in C (paladin returns by Righteous Defense with Hand of Reckoning
 ready A 11, C 11; with Righteous Defense first, 28 and 26 more pass). At a wave's first release both tanks had theirs
 ready in 32, 35, 34 of 139, 138, 126 waves, one in 81, 66, 68, none in 26, 37, 24; the cooling tank's last taunt was
 mostly off a raider (59, 67, 48) or a tank (38, 36, 30). So most returns wait, not only a second one: a median ~5 s
@@ -183,7 +183,7 @@ bear, no paladin) waits most.
 | `spawns at returns` killers among those spawns (109-110: 20%, 9%, 23%) | under 8% | under 6% | under 8% |
 | Draggers killed within 12 s of release (109-110: 7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
 | Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
-| `held returns`, share of return taunts (replay 62%, 83%, 61%), median wait | read | read | read |
+| `held returns`, share of return taunts (replay 77%, 83%, 75%), median wait | read | read | read |
 | `held returns` draggers dead before their return | under 2% of waits | under 2% | under 2% |
 
 **Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41 (109: 41,

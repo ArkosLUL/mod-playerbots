@@ -2073,11 +2073,11 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
 - **A return keeps a class taunt free for a fresh spawn, by the user's choice** (`ReturnMark`,
   `YoggSaronReturnWait`): a tank returns a mark only while another tank in the room, not staged or dragging, has
   its class taunt ready (`YoggSaronOtherTankTauntReady`; a paladin's is Hand of Reckoning), or as a paladin by
-  Righteous Defense on the dragger while its Hand of Reckoning is ready; a paladin always tries Righteous Defense
+  Righteous Defense on the dragger while its Hand of Reckoning is ready; a returning paladin tries Righteous Defense
   first. Else the return waits (`yogg.returnhold` `wait`, once, on the dragger) 8 s at most, then goes with any
   taunt; tier 0 lasts to 16 s after the wait began, and the dragger keeps its pre-heal save meanwhile
   (`YoggSaronPullsMark`). With returns always first, spawns waking −1 to +6 s from a return taunt killed within
-  12 s in 17% of cases, the rest in 3.3%; the other tank's class taunt was cooling at 63-83% of those returns, so
+  12 s in 17% of cases, the rest in 3.3%; the other tank's class taunt was cooling at 75-83% of those returns, so
   most returns wait (windows 109-110).
 - **A feral druid drags last, in a bear form, by the user's choice** (the shift costs a GCD and mana, and
   its dps is gone while it drags): after the hunters, a bot druid neither heal nor ranged, in a bear form or
