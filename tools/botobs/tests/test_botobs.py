@@ -2078,6 +2078,9 @@ class YoggPhases(unittest.TestCase):
         self.assertEqual(yogg_saron.drag_stage(own, 51000), "dragger before its heal")
         self.assertEqual(yogg_saron.drag_stage(own, 52000), "")
         self.assertEqual(yogg_saron.drag_stage(own, 90001 + yogg_saron.DRAG_CLAIM_CAP_MS), "")
+        held = [(1000, "claim"), (11000, "release"), (12000, "wait"), (50000, "claim")]
+        self.assertEqual(yogg_saron.drag_stage(held, 28000), "dragger after its heal")
+        self.assertEqual(yogg_saron.drag_stage(held, 28001), "")
 
     def test_dragger_saves_counts_the_claims_a_heal_followed(self):
         covers = [(1000, 1, "bare 80"), (1000, 2, "covered 70"), (50000, 1, "covered 30")]
@@ -3062,6 +3065,7 @@ class YoggPhases(unittest.TestCase):
         releases = [(1000, 7), (1000, 8)]
         taunts = [(3000, 9), (9500, 10), (3000, 11), (500, 9), (4000, 77)]
         self.assertEqual(yogg_saron.return_taunt_times(taunts, rows, releases), [3000])
+        self.assertEqual(yogg_saron.return_taunt_times(taunts, rows, releases, waits={8: [1500]}), [3000, 9500])
 
     def test_spawns_at_returns_splits_spawns_by_a_return_taunt_at_their_wake(self):
         born = {9: 0, 10: 20000, 11: 40000, 12: 58000}
@@ -3113,6 +3117,23 @@ class YoggPhases(unittest.TestCase):
         taunts = [(1010, 7, 50), (1200, 8, 51), (2000, 9, 52), (9000, 7, 53)]
         self.assertEqual(dict(yogg_saron.drag_spans(notes, taunts)),
                          {50: [(1000, 19000)], 51: [(1100, 3000)], 52: [(2000, 25000)]})
+        self.assertEqual(dict(yogg_saron.drag_spans(notes, taunts, waits={7: [12000], 9: [60000]})),
+                         {50: [(1000, 28000)], 51: [(1100, 3000)], 52: [(2000, 25000)]})
+
+    def test_return_end_runs_a_held_return_past_its_wait(self):
+        self.assertEqual(yogg_saron.return_end(1000, []), 9000)
+        self.assertEqual(yogg_saron.return_end(1000, [500, 10000]), 9000)
+        self.assertEqual(yogg_saron.return_end(1000, [2000]), 18000)
+        self.assertEqual(yogg_saron.return_wait(1000, [500, 9000, 9500]), 9000)
+
+    def test_held_returns_times_each_wait_to_a_tank_taunt_off_its_dragger(self):
+        rows = {9: [[0, 9, 0, 0, 0, 0, 100.0, 0, 7]], 10: [[0, 10, 0, 0, 0, 0, 100.0, 0, 8]],
+                11: [[0, 11, 0, 0, 0, 0, 100.0, 0, 6]]}
+        waits = [(1000, 7), (1000, 8), (1000, 6)]
+        taunts = [(6000, 9), (500, 10), (30000, 10), (9000, 11)]
+        deaths = [(4000, 8, 10), (9500, 6, 11)]
+        self.assertEqual(yogg_saron.held_returns(waits, taunts, rows, deaths), [(5000, False), (None, True),
+                                                                                 (8000, False)])
 
     def test_deferred_tank_deaths_ties_a_death_to_the_last_deferral_on_that_tank(self):
         defers = [(1000, "Tank", 48), (6000, "Tank", 41), (6500, "Other", 44)]

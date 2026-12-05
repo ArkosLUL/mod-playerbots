@@ -139,6 +139,7 @@ struct YoggSaronEncounterState
     {
         ObjectGuid dragger;
         uint32 releasedMs = 0;
+        uint32 heldMs = 0;
     };
     std::unordered_map<ObjectGuid, BeaconReturn> beaconReturns;
     std::unordered_map<ObjectGuid, uint32> beaconExternalClaims;
@@ -226,6 +227,7 @@ void YoggSaronNoteBrainLinkPair(Unit* owner, Unit* partner);
 void YoggSaronNoteGuardianDeath(Unit* guardian);
 void NoteYoggSaronBeaconTaunt(Player* bot);
 void ClaimYoggSaronBeaconDrag(Player* bot, ObjectGuid guardian, uint8 lane);
+void HoldYoggSaronBeaconReturn(Player* dragger, ObjectGuid guardian);
 bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim);
 void ClaimYoggSaronTankSwap(PlayerbotAI* botAI, Player* holder);
 bool ClaimYoggSaronTankLayOnHands(PlayerbotAI* botAI, Player* tank);
