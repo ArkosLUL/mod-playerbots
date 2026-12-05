@@ -24,8 +24,9 @@ Lightning Charge stack that leaves a 1.1 s gap uncut, pin the swings section, an
 a stopped swing, two taunts (one a Hand of Reckoning with its damage rider), an Icy Touch and a Seal of Vengeance proc
 its hold line; a corridor with the lever, a Colossus, a Rune Giant and Touch of Dominion pins the gauntlet section, a
 Giant last seen at 6% and one still in the last snapshot its death mark, and a guard dead 7 s before the Colossus with
-the lead's walks and a smash dodge between them its approach line; an Opening cast on the lever half a second
-after the last start-pack mob, with one damage dealer at the gate when it opened and one 2.5 s late, pins its lever
+the lead's walks and a smash dodge between them its approach line, dropped while a guard of the other pack lives to
+the end; an Opening cast on the lever half a second after the last start-pack mob, with one damage dealer at the gate
+when it opened and one 2.5 s late, pins its lever
 lines; a ranged bot on the balcony holding Thorim 6 s before its opening hold's release pins the high victim section;
 Polymorphs either side of phase 2, a triggered root and a mob's Fear pin the crowd control section; a gauntlet melee
 left 3 s without a target
@@ -1117,6 +1118,16 @@ class Gauntlet(unittest.TestCase):
     def test_no_corridor_pack(self):
         self.assertNotIn("after the last corridor pack died", printed(thorim.show_gauntlet,
                                                                       load(gauntlet_pull(pack=False))))
+
+    def test_a_corridor_pack_alive_at_the_end(self):
+        records = gauntlet_pull()
+        records.append({"t": 0, "e": "unit", "g": CORRIDOR_GUARD + 1, "en": 32874, "n": "Iron Ring Guard"})
+        for rec in records:
+            if rec.get("e") == "snap":
+                rec["u"].append([CORRIDOR_GUARD + 1, 2230.0, -300.0, 412.1, 0, 100 if rec["t"] == 1000 else 40, 0,
+                                 TANK_A])
+        records.sort(key=lambda rec: rec.get("t", -1))
+        self.assertNotIn("after the last corridor pack died", printed(thorim.show_gauntlet, load(records)))
 
 
 def lever_pull(caster: int = TANK_A) -> list[dict]:

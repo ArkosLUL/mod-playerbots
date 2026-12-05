@@ -3694,8 +3694,8 @@ def show_gauntlet(trace: Trace) -> None:
 
 
 def colossus_approach(trace: Trace, engaged) -> dict | None:
-    deaths = [pack["to"] for pack in corridor_packs(trace) if pack["to"] is not None]
-    if engaged is None or not deaths or max(deaths) > engaged:
+    deaths = [pack["to"] for pack in corridor_packs(trace)]
+    if engaged is None or not deaths or None in deaths or max(deaths) > engaged:
         return None
     since = max(deaths)
     walks = collections.Counter()
