@@ -174,7 +174,10 @@
                                  engaged when and on whom, its distance from the Giant and health when he took a
                                  target (within 50 yd his Runic Fortification doubles its health), when it died; then
                                  the Giant engaged, the ramp adds and the Giant dead, the adds fortified and the health
-                                 that added, and the guards he summoned
+                                 that added, and the guards he summoned; last, the bot lead's `thorim.ramphold` stop
+                                 on the hold spot while ramp adds were on him (when it began and ended, and whether
+                                 they died or the cap sent him on) and the Giant's engage after the last Iron Honor
+                                 Guard's, which the core gives 20 s before his next summon
     thorim.py <file> --evade     before phase 2, each mob back at full health on a victim for 2 s or more after
                                  taking damage, its cannot-reach evade: from its last loss to the end, when it was
                                  full, whom it was on (a pet or the role) and how far off, the living bots within
@@ -384,6 +387,9 @@ RAMP_ADDS = (NPC_IRON_HONOR_GUARD, CORRIDOR_ACOLYTE)
 RUNE_GIANT_SPAWN = anchor("THORIM_RUNE_GIANT_SPAWN")
 GIANT_SUMMON_NEAR = 10.0
 FORTIFICATION_RADIUS = 50.0
+RAMP_HOLD = "thorim.ramphold"
+RAMP_HOLDING = "1"
+RAMP_HOLD_ENDS = {"2": "its adds dead", "3": "at the cap"}
 ACOLYTE_STANDOFF = 6.5
 STANDOFF_GAP_MS = 1000
 EVADE_FULL_HP = 99.95
@@ -4126,6 +4132,22 @@ def show_ramp(trace: Trace) -> None:
     print(f"  from the Colossus's death: Giant engaged {after(ramp['aggro'])}, ramp adds dead {after(dead)}, Giant "
           f"dead {after(ramp['giant dead'])}; Runic Fortification on {fortified}, +{extra / 1000.0:.0f}k health; "
           f"summoned by the Giant {len(ramp['adds']) - len(spawn)}")
+    guards = [add["engaged"] for add in spawn
+              if trace.entries.get(add["g"]) == NPC_IRON_HONOR_GUARD and add["engaged"] is not None]
+    last_guard = max(guards) if guards else None
+    print(f"  the lead's hold: {ramp_hold_text(trace, after)}; Giant engaged {span_s(last_guard, ramp['aggro'])} s "
+          f"after the last Iron Honor Guard engaged")
+
+
+def ramp_hold_text(trace: Trace, after) -> str:
+    began = None
+    for note in notes(trace, RAMP_HOLD):
+        value = str(note.get("txt"))
+        if began is None and value == RAMP_HOLDING:
+            began = note["t"]
+        elif began is not None and value in RAMP_HOLD_ENDS:
+            return f"{after(began)} to {after(note['t'])}, ended {RAMP_HOLD_ENDS[value]}"
+    return "none" if began is None else f"from {after(began)}, never ended"
 
 
 def evade_stretches(trace: Trace, end: int) -> list[dict]:

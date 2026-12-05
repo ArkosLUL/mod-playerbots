@@ -281,6 +281,11 @@ void ResetThorimEncounterState(PlayerbotAI* botAI)
     state.leverPulled = false;
     state.leadNext = 0;
     state.leadStepMs = 0;
+    state.rampHold = ThorimRampHold::None;
+    state.rampHoldAdds.clear();
+    state.rampGuardsEngaged.clear();
+    state.rampGuardEngagedMs = 0;
+    state.rampScanMs = 0;
     state.chargedOrbGuid = ObjectGuid::Empty;
     state.orbScanMs = 0;
     state.lightningOrbGuid = ObjectGuid::Empty;

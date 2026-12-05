@@ -370,7 +370,7 @@ bool ThorimGauntletLeadAction::Execute(Event /*event*/)
         return MoveTo(giant->GetMapId(), giant->GetPositionX(), giant->GetPositionY(), giant->GetPositionZ(), false,
                       false, false, false, MovementPriority::MOVEMENT_COMBAT);
 
-    if (ThorimGauntletGiantHold(botAI, bot, next))
+    if (ThorimGauntletRampHold(botAI, bot, next) || ThorimGauntletGiantHold(botAI, bot, next))
     {
         LastMovement& booking = AI_VALUE(LastMovement&, "last movement");
         if (ThorimGiantWalkBooked(booking))
