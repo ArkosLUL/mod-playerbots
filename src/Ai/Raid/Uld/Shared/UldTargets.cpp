@@ -8,11 +8,27 @@
 
 #include "AiObjectContext.h"
 #include "PlayerbotAI.h"
+#include "RaidEncounter.h"
 #include "Unit.h"
 
-Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
+namespace
 {
-    GuidVector const& units = botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
+struct PassTargets
+{
+    PlayerbotAI* botAI = nullptr;
+    uint32 passId = 0;
+    GuidVector units;
+};
+
+thread_local PassTargets passTargets;
+
+GuidVector ReadUldTargets(PlayerbotAI* botAI)
+{
+    return botAI->GetAiObjectContext()->GetValue<GuidVector>("possible targets no los")->Get();
+}
+
+Unit* FindAliveByEntry(PlayerbotAI* botAI, GuidVector const& units, uint32 entry)
+{
     for (ObjectGuid const& guid : units)
     {
         Unit* unit = botAI->GetUnit(guid);
@@ -21,4 +37,22 @@ Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
     }
 
     return nullptr;
+}
+}
+
+Unit* GetUldUnitByEntry(PlayerbotAI* botAI, uint32 entry)
+{
+    if (uint32 const passId = EncounterTriggerPassId(botAI))
+    {
+        if (passTargets.botAI != botAI || passTargets.passId != passId)
+        {
+            passTargets.units = ReadUldTargets(botAI);
+            passTargets.botAI = botAI;
+            passTargets.passId = passId;
+        }
+
+        return FindAliveByEntry(botAI, passTargets.units, entry);
+    }
+
+    return FindAliveByEntry(botAI, ReadUldTargets(botAI), entry);
 }
