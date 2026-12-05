@@ -123,7 +123,7 @@ wipes A 2, B 2, C 3 of 9 each. Hard clean A/B/C: w110 5/4/2, w109 5/1/1.
   adds; no platform bot drawing Thorim into the corridor.
 - 2026-12-05 (R65, w108): win back the hard-mode time R64's Opening cast costs, keeping the bots' real 10 s lever
   cast; ~15 s from the walks between the Colossus, the Giant and Thorim.
-- 2026-12-05 (R66 Q1): "Try it" on the ramp hold; a measured loss ends it (R69: the walk again).
+- 2026-12-05 (R66 Q1): "Try it" on the ramp hold; built R68, R69 reverted it to the walk on w112's loss.
 
 **Done** (the user, 2026-11-30: "Thorim is good enough"); reopened for R64-R69 by the notes above; no other rounds
 unless asked.

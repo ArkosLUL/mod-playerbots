@@ -1767,7 +1767,7 @@ player was on the instance left the corridor standing while he stayed in the are
   summons another, then one every 10 s until he is pulled; the squad picks guards first. A summon that
   pulls him (its engage calls for help) keeps one coming every 10 s through his whole fight, since the
   spawn event re-arms after the cancel his engage runs (`boss_thorim.cpp` 1286-1289, 1466, 1512-1516): in
-  2 of window 112's 30 pulls five more came and he lived ~45 s. The upper guard and the Acolyte take the
+  2 of window 112's 30 pulls 4-5 more came and he lived ~45 s. The upper guard and the Acolyte take the
   leader 6-12 s after the Colossus dies, and a guard's Hamstring (48639, −60% speed for 5 s, 9 s after its
   engage, then every 9 s) slowed his walk in 17 of window 110's 30 pulls. **That walk drags them into Runic
   Fortification** (62942, cast as the Giant engages, 10 min, friendly creatures: +50% damage within 60 yd,
