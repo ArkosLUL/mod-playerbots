@@ -27,6 +27,7 @@ enum class TankCooldownWindow : uint8
 
 bool SartharionDamageImmune(Player* bot);
 bool UnderTwilightTorment(Player* bot);
+bool UnderGiftAndTorment(Player* bot);
 bool SartharionBurstWindowOpen(Player* bot);
 bool LastTankDefensiveHeld(Player* tank);
 TankCooldownWindow MainTankCooldownWindow(Player* bot);

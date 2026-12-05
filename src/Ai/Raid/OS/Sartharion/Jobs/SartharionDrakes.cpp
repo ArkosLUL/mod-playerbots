@@ -9,6 +9,7 @@
 #include "Creature.h"
 #include "InstanceScript.h"
 #include "Map.h"
+#include "MoveSpline.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
 #include "RaidCombatHelpers.h"
@@ -29,8 +30,7 @@ namespace OsSartharion
 {
 namespace
 {
-constexpr float DRAKE_LANDING_SPEED = 21.0f;
-constexpr float DRAKE_LANDING_SPEED_RATE = 2.0f;
+constexpr float LANDING_PATH_END_YARDS = 2.5f;
 constexpr float LANDING_WALK_SECONDS = 3.0f;
 
 constexpr float TAUNT_SEARCH_RANGE = 40.0f;
@@ -231,8 +231,7 @@ Unit* FindInboundDrake(Player* bot)
     for (uint32 const dataId : DRAKES_NEWEST_FIRST)
     {
         Creature* drake = DrakeOf(bot, dataId);
-        if (!drake || !drake->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE) ||
-            drake->GetSpeedRate(MOVE_FLIGHT) < DRAKE_LANDING_SPEED_RATE)
+        if (!drake || !drake->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE))
             continue;
 
         float const eta = SecondsUntilLanding(drake);
@@ -260,10 +259,14 @@ float SecondsUntilLanding(Unit* drake)
         return -1.0f;
 
     Position const* landing = LandingPositionFor(drake->GetEntry());
-    if (!landing)
+    if (!landing || !drake->movespline->Initialized() || drake->movespline->Finalized())
         return -1.0f;
 
-    return drake->GetExactDist(landing) / DRAKE_LANDING_SPEED;
+    G3D::Vector3 const end = drake->movespline->FinalDestination();
+    if (landing->GetExactDist(end.x, end.y, end.z) > LANDING_PATH_END_YARDS)
+        return -1.0f;
+
+    return drake->movespline->timeElapsed() / 1000.0f;
 }
 
 std::vector<Unit*> LandedDrakes(Player* bot)

@@ -769,6 +769,62 @@ class ShadronsLaterAcolytes(unittest.TestCase):
             self.assertEqual(len(sartharion.entered_acolytes(trace)), 3)
 
 
+class VesperonTrips(unittest.TestCase):
+    ACOLYTE = 4294968740
+    SHADRONS = 4294968741
+    SUMMONED = 4294968742
+
+    def records(self) -> list[dict]:
+        def unit(guid: int, hp: float) -> list:
+            return [guid, 3247.0, 540.0, 58.0, 0.0, hp, 50.0, 0]
+
+        def hit(when: int, source: int, victim: int, spell: int, amount: int) -> dict:
+            return {"t": when, "e": "dmg", "s": source, "d": victim, "sp": spell, "a": amount, "hp": 50.0}
+
+        return pull("sartharion", 28860, "Sartharion", [
+            note(200, TANK, sartharion.CORRIDOR_KEY, "tank 513.0"),
+            *(note(0, guid, sartharion.SQUAD_KEY, "1") for guid in (ROGUE, WARLOCK, PRIEST)),
+            {"t": 1, "e": "unit", "g": self.ACOLYTE, "en": 31219, "n": "Acolyte of Vesperon"},
+            {"t": 1, "e": "unit", "g": self.SHADRONS, "en": 31218, "n": "Acolyte of Shadron"},
+            aura(20000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            {"t": 20000, "e": "snap", "u": [unit(self.ACOLYTE, 100.0), unit(self.SHADRONS, 100.0)]},
+            aura(22000, PRIEST, sartharion.SPELL_TWILIGHT_SHIFT),
+            hit(23000, ROGUE, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT_DOT, 2000),
+            hit(24000, self.SHADRONS, PRIEST, 0, 3000),
+            hit(25000, self.ACOLYTE, PRIEST, sartharion.SPELL_TORMENT_PROC, 2400),
+            {"t": 26000, "e": "haz", "sp": sartharion.SPELL_TSUNAMI_AURA, "shape": "wave", "x": 3211.0, "y": 532.0,
+             "side": "left", "half": 8.5, "ms": 11000},
+            aura(28000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            aura(29000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT),
+            {"t": 29500, "e": "snap", "u": [unit(self.ACOLYTE, 12.0)]},
+            {"t": 30000, "e": "death", "g": ROGUE, "killer": ROGUE, "x": 0.0, "y": 0.0, "z": 0.0},
+            aura(30000, ROGUE, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            {"t": 32000, "e": "snap", "u": [unit(self.ACOLYTE, 3.0)]},
+            aura(32000, PRIEST, sartharion.SPELL_TWILIGHT_SHIFT, removed=True),
+            {"t": 33000, "e": "dmg", "s": self.ACOLYTE, "d": PRIEST, "sp": sartharion.SPELL_TORMENT_PROC, "a": 1600,
+             "hp": 50.0},
+        ])
+
+    def test_a_trip_reads_the_squad_the_visits_and_the_dead(self):
+        with tempfile.TemporaryDirectory() as folder:
+            trace = load(folder, "615_9_sartharion_1792000018.ndjson", self.records())
+            trips = sartharion.vesperon_trips(trace)
+            self.assertEqual([(trip["t"], trip["end"], trip["hp"], trip["dealers"], trip["healers"], trip["entries"],
+                               trip["visits"], trip["dead"], trip["tank"]) for trip in trips],
+                             [(20000, 32000, 3.0, 2, 1, [0, 2000], 3, [(30000, ROGUE, 12.0, True)], None)])
+            read = sartharion.realm_hits(trace)
+            self.assertEqual(dict(read["spent"]), {"melee": 9000, "heal": 10000})
+            self.assertEqual(dict(read["hits"]), {("melee", "Twilight Shift"): 2000, ("heal", "Acolyte of Shadron"): 3000,
+                                                  ("heal", "Torment"): 2400})
+            self.assertEqual(dict(read["healers"]), {"inside": 1, "outside": 1, "dealt": 4000})
+            text = printed(sartharion, trace)
+            self.assertIn("Vesperon's acolytes: 1, 1 killed, 1 dead in the realm", text)
+            self.assertIn("  0:20 12 s, 3% left; alive 2 damage dealers, 1 healer(s); entered +0, +2 s, 3 visits; dead: "
+                          "Shiv (melee) 0:30 at 12%, left wave", text)
+            self.assertIn("  heal in there 10 s: Acolyte of Shadron 0.3k a second, Torment 0.2k a second", text)
+            self.assertIn("  Torment on a healer's own damage: 1 inside, 1 outside, 4k", text)
+
+
 class LastStretch(unittest.TestCase):
     BLAZE = 4294968710
     SECOND = 4294968711
