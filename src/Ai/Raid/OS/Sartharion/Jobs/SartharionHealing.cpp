@@ -13,6 +13,7 @@
 #include "OSShared.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
+#include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "RaidObs.h"
 #include "RaidTankDefensive.h"
@@ -144,8 +145,11 @@ bool GuardianSpiritYieldsToOffTank(PlayerbotAI* botAI)
     Player* bot = botAI->GetBot();
     Player* tank = EncounterHelpers::GetGroupMainTank(bot);
     Player* offTank = GetOffTank(bot);
-    if (!tank || !offTank || offTank == tank || !tank->IsAlive() || !offTank->IsAlive())
+    if (!tank || !offTank || offTank == tank || !tank->IsAlive() || !offTank->IsAlive() ||
+        offTank->GetHealthPct() >= static_cast<float>(sPlayerbotAIConfig.CriticalHealth))
+    {
         return false;
+    }
 
     if (botAI->GetAiObjectContext()->GetValue<Unit*>("party member to heal")->Get() != offTank)
         return false;

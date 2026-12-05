@@ -711,17 +711,23 @@ class LoneOffTank(unittest.TestCase):
         records[-1:-1] = [
             note(10000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "keep"),
             note(55000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "offtank"),
+            {"t": 55000, "e": "snap", "u": [[OFFTANK, 3266.0, 561.0, 58.0, 0.0, 18.0, 60.0, DRAKE]]},
             {"t": 55100, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": OFFTANK},
+            {"t": 58000, "e": "heal", "s": OFFTANK, "d": OFFTANK, "sp": sartharion.SPELL_GUARDIAN_SPIRIT_SAVE,
+             "a": 24000, "oh": 0, "hp": 55.0},
             note(56000, PRIEST, sartharion.SPIRIT_KEEP_KEY, "keep"),
+            {"t": 74000, "e": "snap", "u": [[OFFTANK, 3266.0, 561.0, 58.0, 0.0, 100.0, 60.0, DRAKE]]},
+            {"t": 75000, "e": "cast", "s": PRIEST, "sp": sartharion.SPELL_GUARDIAN_SPIRIT, "tgt": OFFTANK},
         ]
         with tempfile.TemporaryDirectory() as folder:
             trace = load(folder, "615_9_sartharion_1792000017.ndjson", records)
             self.assertEqual(sartharion.spirit_keep(trace),
-                             {"keep": [10000, 56000], "offtank": [55000], "casts": [55100]})
+                             {"keep": [10000, 56000], "offtank": [55000], "casts": [55100, 75000],
+                              "health": [18.0, 100.0], "saved": [True, False]})
             text = printed(sartharion, trace)
             self.assertIn("  Guardian Spirit calls: ardent 1, due 1, up 1\n", text)
             self.assertIn("  Guardian Spirit keep: held the class node 2, first 0:10; let it go to the off-tank 1, "
-                          "first 0:55; cast on the off-tank 0:55\n", text)
+                          "first 0:55; cast on the off-tank 0:55 at 18% saved him, 1:15 at 100% no save\n", text)
 
     def test_both_aura_breaths_read_the_wave_the_healer_and_the_spirit_priests_cast(self):
         records = self.records()
