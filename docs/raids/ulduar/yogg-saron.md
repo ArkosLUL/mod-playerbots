@@ -2064,13 +2064,21 @@ every 5 s until it lands, and a Guardian it hits reschedules the next 45 s out
   in them: under 18 yd from an unmarked one 25 of 61 shots' heals reached 3+ others, farther off 7 of 101 (windows
   88 and 90).
 - **The tank takes a healed Guardian off a paladin, DK or druid dragger first**
-  (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger within 8 s of the release, 1 the rest, 2
-  one under its hunter's Distracting Shot, which goes back by itself; then highest health, then nearest
-  (`yogg.tankhold` `return taunt` / `return defense`): a full or healed one hits a non-tank for 30-75k, a
-  Weakened one for ~2k. Only a tank's taunt frees an effect 114 dragger, and
-  sorted by health alone fresh spawns near the pile won: paladin and DK draggers waited ~8 s for a tank
-  against ~2 s for hunters, and draggers died to their healed Guardian. Rebirth has no encounter hook in
-  phase 3.
+  (`YoggSaronLooseGuardianTier`): tier 0 one still on its dragger in its return (8 s from the release, a held one
+  longer, below), 1 the rest, 2 one under its hunter's Distracting Shot, which goes back by itself; then highest
+  health, then nearest (`yogg.tankhold` `return taunt` / `return defense`): a full or healed one hits a non-tank
+  for 30-75k, a Weakened one for ~2k. Only a tank's taunt frees an effect 114 dragger, and sorted by health alone
+  fresh spawns near the pile won: paladin and DK draggers waited ~8 s for a tank against ~2 s for hunters, and
+  draggers died to their healed Guardian. Rebirth has no encounter hook in phase 3.
+- **A return keeps a class taunt free for a fresh spawn, by the user's choice** (`ReturnMark`,
+  `YoggSaronReturnWait`): a tank returns a mark only while another tank in the room, not staged or dragging, has
+  its class taunt ready (`YoggSaronOtherTankTauntReady`; a paladin's is Hand of Reckoning), or as a paladin by
+  Righteous Defense on the dragger while its Hand of Reckoning is ready; a returning paladin tries Righteous Defense
+  first. Else the return waits (`yogg.returnhold` `wait`, once, on the dragger) 8 s at most, then goes with any
+  taunt; tier 0 lasts to 16 s after the wait began, and the dragger keeps its pre-heal save meanwhile
+  (`YoggSaronPullsMark`). With returns always first, spawns waking −1 to +6 s from a return taunt killed within
+  12 s in 17% of cases, the rest in 3.3%; the other tank's class taunt was cooling at 75-83% of those returns, so
+  most returns wait (windows 109-110).
 - **A feral druid drags last, in a bear form, by the user's choice** (the shift costs a GCD and mana, and
   its dps is gone while it drags): after the hunters, a bot druid neither heal nor ranged, in a bear form or
   with the mana for one (`YoggSaronBearReady`: the bot's spell check skips cost). Staged, dragging or
@@ -2228,10 +2236,11 @@ one running 28% of that time. Tanks die from 50-100% inside 2.5 s, so no low-hea
   deaths from 12% fell with nothing running and a save spent that way, the median at +31 s (+36 and +47 s in the
   two windows before).
 - **A dragger before its heal gets a save at any health of Yogg's, by the user's choice**, one at a time
-  (`YoggSaronDraggerSaveOpen`): a bot from its claim to its release, a human with a mark on him (a tank only with no
-  unmarked Guardian too, or he is holding the pile). The raid save hold lets a class save through whose target is
-  one, and the drag node covers the bare on a 40%+ mark. Of 34 saves draggers got before their heal in 48 pulls
-  without the hold, class rules gave 20, all to covered DKs and paladins, and 5 went on top of a running one.
+  (`YoggSaronDraggerSaveOpen`): a bot from its claim to its release, then while its return waits, a human with a
+  mark on him (a tank only with no unmarked Guardian too, or he is holding the pile). The raid save hold lets a
+  class save through whose target is one, and the drag node covers the bare on a 40%+ mark. Of 34 saves draggers
+  got before their heal in 48 pulls without the hold, class rules gave 20, all to covered DKs and paladins, and 5
+  went on top of a running one.
 - **From 13% a tank with 2+ Guardians at 70%+ within 8 yd has one running at a time**: its own, pressed as the last
   one ends, then the raid's, cast 1.5 s ahead, or once an own ready button stays unpressed 2 s. A human tank is
   called for his own. Class rules may press a tank's there while none runs; the saves stay the chain's.
@@ -2530,7 +2539,7 @@ hand.
 | Platform hazards | `knockback` (`inside` / `clear`), `crush` (incl. `reach`), `deathray`, `castcut` (spell), `rayportal` (`clear` / `side` / `dash` / `held`), `raydetour` / `raymelee` / `rayspell` / `rayheal` (`held` / `clear`), `levelwalk`, `detour` (`around` / `spot`), `stunned` (`engage` / `clear`), `petguard` (`pulled` / `held` / `clear` / `leftover` / `yogg` / `spent`), `judgement`, `powerbreak` (`none` / `walk` / `hit` / `out`, then the Crusher), `walk` (node and branch), `walkstep` |
 | Portals and Sanity | `wave`, `portal` (`notteam` / `waiting` / `spreading` / `holding` / `late` / `clicking`), `portalslot`, `brainteam`, `benched`, `portalcancel`, `brainlink` (`none` / `closing` / `clear`), `sanity` (`low` / `topping` / `refill` / `idle`: the walk's reason, not a level), `squeeze` |
 | Brain level | `room`, `roomstate` (`walkingin` / `fighting` / `doorshut` / `tobrain` / `atbrain` / `reprisal` / `staged`), `tentacle`, `spread` (`free` / `shared` / `kept`), `share` (group name / `orphan` / `first` / `spare` (Stormwind, none left for it) / `free` (Chamber) / `helper` / `done` / `joined` / `staged` / `lifted` / `linked`), `reprisal`, `reprisalwait` (`coming` / `none`), `reprisalheal` (spell), `regroup` (`range` / `sight`), `skull`, `skullturn` (`angled` / `free`), `brainspot`, `brainhold` (`open` / `dots` / `hold` / `finish` / `clear`), `charge`, `dash` (`used` / `cooldown`), `nitro` (`used` / `cooldown` / `station`), `exit`, `exitcancel` |
-| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `beaconspot`, `beaconshot` (`spot` / `clear` / `lane` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3reach` (action, `fresh` + Guardian / `spawn`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `meleeburn` (`yogg`: a healed Guardian left / `free`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
+| Phase 3 | `station` (`walking` / `shifted` / `parked` / `released` / `unreachable`), `gaze` (above), `tankhold` (`taunt` / `chain taunt` / `defense` / `leash` / `attack` / `pile attack` / `yogg` / `return taunt` / `return defense` / `swap taunt` / `swap defense` / `shed taunt` / `shed defense`), `pilespot` (`north` / `south`), `pileface` (covered before, after), `tankswap`, `swapdefer` (holder and health), `tankshed`, `saveturn` (above), `tanksave` (need, spell), `raidsave` (need, save, tank), `tankloh`, `vigilance` (tank), `beacondrag` (`claim` / `reach` / `taunt` / `missed` / `hold` / `shot` / `feign` / `release` / `return`), `returnhold` (`wait`, on the dragger), `beaconspot`, `beaconshot` (`spot` / `clear` / `lane` / `late`), `beaconstage` (`pick` / `walk` / `ready` / `stuck` / `timeout`), `beaconbear`, `dragcover` (`tank` / `covered` / `bare`, mark health), `dragdef`, `dragext`, `roar` (`preswitch` / `noconc` / `claimed` / `press`), `p3area` (`few` / `fresh` / `allowed`), `p3reach` (action, `fresh` + Guardian / `spawn`), `p3dot` (spell), `p3pile` (`heavier` / `lowest`, Guardian), `burn` (`guardians` / `burn`), `meleeburn` (`yogg`: a healed Guardian left / `free`), `kicknudge`, `markkick`, `mortalstrike`, `healcut`, `warlockpet`, `petautocast` (spell / `on` / `none`), `lust`, `lustready` (`burn`), `healerengine` |
 
 **Do not add a Sanity level probe.** 63050 is already in the aura stream, with 63752 low-sanity and 63120
 Insane beside it, as are Grim Reprisal 64039 and Lunatic Gaze 64168 in `dmg`. A removal row carries no stack
@@ -2610,10 +2619,12 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   cast within 1.5 s before (one aimed at it first), and counts the raiders it killed before a tank held it;
   `swaps deferred` ties a tank death to a `yogg.swapdefer` naming it within 10 s. `spawns at returns` (up to
   the first tank death) counts raiders killed within 12 s of spawning by Guardians whose stasis ended (spawn +
-  4 s) −1 to +6 s from a tank's return taunt (on a Guardian still on a dragger whose `yogg.beacondrag`
-  `release` is under 8 s old), against those by the other spawns, and draggers a Guardian killed within 12 s
-  of their release. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
-  on a raider, outside a beacon drag (claim to release) and its 8 s return, within its taunt's 30 yd (or
+  4 s) −1 to +6 s from a tank's return taunt (on a Guardian still on a dragger inside its return: 8 s from the
+  `yogg.beacondrag` `release`, a held one to 16 s past its `yogg.returnhold` `wait`), against those by the other
+  spawns, and draggers a Guardian killed within 12 s of their release. `held returns` times each `wait` to the
+  first tank taunt on a Guardian on that dragger, and counts those at the 8 s cap, never taken, and the draggers
+  dead first. `swap sheds` reads each `yogg.tankswap`'s holder for 8 s: a Guardian
+  on a raider, outside a beacon drag (claim to release) and its return, within its taunt's 30 yd (or
   Righteous Defense's 40 to the victim) while it stood at 70%+ with that taunt off cooldown, the raiders such
   Guardians killed from then to 12 s after the swap, and the `shed` notes. `melee on
   Yogg` bands melee samples on Yogg from 15 s in by distance from the melee spot: within the 15 yd station, to
@@ -2661,7 +2672,7 @@ count, so skip `r:1` rows when taking a minimum or every bot reads as Insane.
   (cleave included), Yogg's fall, the tanks' summed pile weight and damage taken.
 - `--saves` lists every long tank button and save of phase 3 with its target's health, the Guardians at 70%+ on it
   and why (`dragger before its heal`: from its claim to its release or `missed`, at most 15 s; `dragger after its
-  heal`: 8 s from its release; `after a heal`: within 20 s of a beacon heal, failed drag or not), `drags to the
+  heal`: its return; `after a heal`: within 20 s of a beacon heal, failed drag or not), `drags to the
   heal` (claims a heal followed within 12 s: draggers dead by 0.3 s past it, those given a save by then, those
   saves by node or class rule and how many on a running one), each tank's time in danger before 13% and its cover,
   what was cooling at 13%, its cover from 13% over the steps with 2+ Guardians at 70%+ on it (both at any distance),

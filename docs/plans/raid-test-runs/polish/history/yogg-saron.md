@@ -4950,3 +4950,74 @@ pb-check green.
 
 **Back out r65** if the Corruptor's spells (Curse of Doom 64157, Black Plague 64153, Draining Poison 64152, Apathy
 64156; one every 2 s on a random raider within 200 yd) kill 3 or more raiders after phase 3 opens across the window.
+
+## Round 66 (2026-12-05, window 110 on build 925622771: r65, 60 valid pulls; window 109 on 8098ec469: r64, 60)
+
+**Data.** `w110-yogg-saron.md`, `w109-yogg-saron.md`; all 120 traces through `--phase3`, `--burn`, `--phases`,
+`--phase2`, `--sanity`, `--saves` on uld2 B; scratch per-bot damage to Yogg, taunt targets around fresh kills.
+
+**Deaths** (110 / 109). Phase 1 46 / 29 (Shadow Nova 44 / 24); phase 2 21 / 21 (Death Ray 11); phase 3 before the
+first tank death 96 / 86 (Guardian melee 87; ranged 44, melee 36, healers 16), after it 569 / 610 (B 304). First
+deaths and per pull in the reports.
+
+**Stop rules.** Not polished: clean 13/6/13 of 20, needs 16. Not stuck: no failure picked three rounds running.
+
+**Verdict on r64: working in all.** `stasis releases` A/B/C 109 8/12/5, 110 4/7/6 (108: 12/10/7; wanted under
+8/7/5); raiders those killed 0/0/1, 2/1/3 (1/8/5; wanted 0-1/under 4/under 3); Starfall and Thunderstorm among the
+causes 1, 3 (11); `starfall spawn` notes present. r63's row: Brain Link ticks below a pull 109 2.1/1.0/3.4, 110
+0.8/2.8/0.4 (pooled under 2.5), one Insane (109 uld12 C, drained). Back-out not met: kills 41, 49 (floor 40); median
+crossing with pets on Yogg 109 142.2/150.3/144.5, 110 145.1/158.4/142.8 against 145.9/154.0/143.4 (B +4.4 under 5).
+
+**Verdict on r65: fixed in A and B, C one pull.** 8 pulls opened phase 3 with a Corruptor over 50% out of reach
+(68-84 yd), all `pets skip it`, `pet-s on it` 0-7 from proper pets (the 91-175 readings are treants, mirror images,
+shadowfiends). A p16 uld22, p23 uld25, p44 uld1: 12% at +159.6, 144.1, 144.8, all killed. B p7 uld8, p29 uld20, p51
+uld26: +158.4, 161.6, 169.4 (B's median 158.4), killed; p28 uld20 wiped short of 12%. C p36 uld9: the pets 99% on an
+in-reach Corruptor a beacon healed (Q11 (b)), wiped. Proper pets 90-100% on Yogg to 12% in the six that crossed (109:
+9 pulls under 60%, 5-61%; 110: 1, B p35 51%). 12% median +159.0 against +146.5 for the rest (109: 173.4 held; 108:
+162); kills 6 of 8 against 43 of 52. **Back-out numerically met**: Corruptor spells killed 7 after phase 3 opened,
+all in p28 (603_19_1796485855): 10 dead and 12 leftovers at 8:07, 6 Corruptors, the pets on an in-reach 91% one (the
+old rule had them on a 58% one 80 yd out); neither rule clears those spells by +65 s, so r65 is kept.
+
+**Top failure, not picked: the end** (569). Tanks die +33-44 s after 12%, saves fire as built (`--saves` uld2), and
+B's late crossing is its roster's thinner pet and DoT damage, no idle bot: no bug to fix; Q9 (a) asks a new tactic
+as a question, and none is ready that keeps Q13 (a)'s 12% line.
+
+**Picked: fresh spawns killing during beacon returns** (a target order, so Q22). Of 168 phase 3 Guardian kills on
+non-tanks before the first tank death, 116 came from Guardians 12 s old or younger, 55 of them 10-20 s after a beacon
+cast. New `--phase3` line `spawns at returns`, both windows: 310 spawns woke −1 to +6 s from a tank's return taunt and
+53 of them killed 56 raiders within 12 s (17%; A 22 of 108, B 10 of 112, C 21 of 90; healers 18, melee 21, ranged
+17); the other 1733 spawns 57 (3.3%), 60 raiders. Draggers a Guardian killed within 12 s of their release, up to the
+first tank death: 13 of 1148 (A 7, B 6, C 0). Window 110: of 66 fresh kills, 52 came after a tank's taunt on the
+killer, 14 with none. At those killers' swings no bot tank had a taunt ready in 53 of 59 (other spawns 34 of 59);
+each bot tank's last taunt in the 8 s before the kill was a return in 79 of 112 (6 of 120). Root cause:
+`ControlPhaseThree`'s loose sort (`YoggSaronActions.cpp` ~1745) orders by `YoggSaronLooseGuardianTier`
+(`YoggSaronBeacon.cpp` 716): tier 0 a released mark on its dragger for `ULDUAR_YOGG_SARON_BEACON_RETURN_MS` (8 s),
+tier 1 the rest, chain taunts included. The spawn's first taunt (often Righteous Defense at +4.0 s, 15-27 yd) fades
+in 3 s short of the tank while both tanks' taunts went to returns. uld16 A 603_95_1796487070: Uldkaj died at +155 s
+to a spawn no tank taunted while Uldkaa (Righteous Defense, Hand of Reckoning) and Uldkam (Dark Command) took back
+66-128 s old marks from melee draggers.
+
+**Q22 (Q6 again, dropped in r34 until a window showed it).** When both tanks' taunts are wanted at once, which goes
+first: a healed mark coming back off its dragger, or a fresh Guardian just out of stasis? Since r34 every return goes
+first for 8 s after the release; before it, sorted by health, fresh spawns won and paladin and DK draggers waited
+~8 s for a tank and died to their healed mark. Now spawns waking at a return kill in 17% against 3.3%, about one
+raider a pull before the tanks fall, while draggers die after 1.1% of releases.
+- (a) Leave it: returns first.
+- (b) Return a healed mark only while the other tank keeps a taunt ready, or a paladin returns with Righteous Defense
+  on the dragger and keeps Hand of Reckoning; the second return waits for a taunt (8 s at most).
+- (c) A fresh Guardian on a raider ranks with the returns (tier 0), nearest first.
+- **Recommended: (b).** One taunt stays free for the spawn, returns stay first when a taunt is spare, and only a
+  second return waits, its dragger keeping Q16 (a)'s save.
+
+**Built.** Reader `--phase3` `spawns at returns` (`return_taunt_times`, `spawns_at_returns`, `draggers_killed`;
+tests), boss doc reader paragraph. No bot change.
+
+**Next window.** On this build, r64's and r65's tables hold. Once Q22 (b) is built:
+
+| | A | B | C |
+|---|---|---|---|
+| `spawns at returns` killers among those spawns (109-110: 20%, 9%, 23%) | under 8% | under 6% | under 8% |
+| Draggers killed within 12 s of release (7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
+| Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
+
+**Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41.

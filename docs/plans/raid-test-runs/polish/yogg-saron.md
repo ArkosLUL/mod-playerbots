@@ -4,7 +4,7 @@
 
 **Setup.** Trace slug `yogg-saron`, raid `uld`, DC scenario `uld-yogg`: start 84 yd out. Keeper mask Freya only by the
 user's decision, so every kill counts as the hard mode chosen. Reader `tools/botobs/bosses/yogg_saron.py` (`--help`),
-tests `test_botobs.py` and `tools/nativetest/yogg_*_test.cpp`; rounds 1-65 in `history/yogg-saron.md`. **Pools 7, 8,
+tests `test_botobs.py` and `tools/nativetest/yogg_*_test.cpp`; rounds 1-66 in `history/yogg-saron.md`. **Pools 7, 8,
 13, 14, 15, 26 were re-geared between windows 95 and 96: out of every comparison with windows up to 95**. Traces: pet
 guids carry tag 2 (`guid >> 32`), guardians and totems 1; `dmg` rows are damage on the roster only, so who hit a
 creature reads off the snapshot targets and the `cast` rows; creature auras are not recorded.
@@ -31,8 +31,10 @@ creature reads off the snapshot targets and the `cast` rows; creature auras are 
   Yogg, 25-30% on beacon-healed Guardians (only to 12%), 6-8% in gazes. Shadow Beacon (+45, ~91, ~137, ~183; heals
   ~11 s later) marks 3 Guardians, dragged to lanes by pre-staged draggers; a mark left within 20 yd of the pile at the
   heal resets it (0-20% → 30-50% in 6 s) and the tanks die in the next 20 s. The tanks take a healed mark back off its
-  dragger before anything else for 8 s after the release (r34); a spawn waking then is taunted short (3 s from 15-27
-  yd) and nobody chains it (Q22). Pets skip a Corruptor over 50% beyond the station's 43.5 yd and hit Yogg (Q21 (a)).
+  dragger first (r34), since r67 only while the other tank keeps its class taunt for a fresh spawn, else after up to
+  8 s (Q22 (b)): a spawn waking at a return was taunted short (3 s from 15-27 yd) and nobody chained it. The other
+  tank's taunt was cooling at 75-83% of returns (109-110), so most will wait. Pets skip a Corruptor over 50% beyond
+  the station's 43.5 yd and hit Yogg (Q21 (a)).
 - **A death before phase 3** (110): none in 30 pulls, 28 killed; 67 deaths in the other 30, 21 killed.
 - **The end** (110): 57 pulls reached 12%; by +150 s 33 of 36 killed, later 16 of 21; 3 never (B 2, C 1). Median
   crossing A 145.1, B 158.4, C 142.8 s (109: 143.6, 159.3, 146.2). Before 12% Yogg falls 0.13%/s, after 0.22-0.26, so
@@ -54,8 +56,8 @@ creature reads off the snapshot targets and the `cast` rows; creature auras are 
 1. The end: 569 deaths after the first tank death, Guardian melee 552: a race lost after 12%, saves run as built.
    B crosses late (7 of 18 by +150 s) for its roster (above). No bug found (r66).
 2. Fresh Guardians on non-tanks before the first tank death (96, Guardian melee 87; 109: 86): spawns waking with a
-   return taunt kill in 17% (Q22); stasis releases (r64) 4/7/6, killed 2/1/3; tank collapses before +150 s (110:
-   p26, p28, p36, p46, p55).
+   return taunt kill in 17% (Q22 (b) built r67); stasis releases (r64) 4/7/6, killed 2/1/3; tank collapses before
+   +150 s (110: p26, p28, p36, p46, p55).
 3. Shadow Nova in phase 1: 44 (109: 24); 1.0, 0.7, 0.4, 0.8 a pull over four builds, no trend.
 4. Phase 2: 21 (Death Ray 11). Brain Link ticks below (r63): under 2.5 a pull pooled.
 
@@ -93,6 +95,7 @@ the first wave; a health-gated nova gap; Reprisal holds resuming under 70%; pets
 - r65 pets skip a Corruptor over 50% beyond the station's reach and hit Yogg (Q21 (a)): fixed in A and B, C one pull
   (pets held by an in-reach healed one, Q11 (b)). Corruptor spells killed 7 after phase 3, all in one B wipe whose
   pets were on an in-reach one: kept.
+- r67 Q22 (b) held returns (`yogg.returnhold`): not pulled yet.
 
 **Tried and rejected.**
 
@@ -128,77 +131,60 @@ raid's saves wait until Yogg is under 13%, then chain; Q16 (a): a dragger gets a
 Q17 (a): exit lead 1.0× of the walk, floor 3 s. Q18 (a): melee stay on Yogg once he is under 12%, gazes as today, the
 rest of r3's rule untouched (kept). Q20 (c), both (2026-11-30): (a) in phase 2 the bear tank leaves its form once to
 battle rez when no Guardian or Crusher is on it; (b) the melee stand at the ranged spot from Sara's death until phase
-2 starts, target rules unchanged, the tanks and ranged finish the Guardians.
+2 starts, target rules unchanged, the tanks and ranged finish the Guardians. Q22 (b) (2026-12-05): a healed mark goes
+back only while the other tank keeps a taunt ready, or by a paladin's Righteous Defense on the dragger keeping Hand of
+Reckoning; a second return waits for a taunt, 8 s at most, its dragger keeping Q16 (a)'s save.
 
-**Open questions.** Q22 (r66): healed marks back first, or a taunt kept for the fresh spawn; recommended (b).
+**Open questions.** None.
 
-## Round 66 (2026-12-05, window 110 on build 925622771: r65, 60 valid pulls; window 109 on 8098ec469: r64, 60)
+## Round 67 (2026-12-05, builds the user's Q22 answer; no pulls since window 110, r66 changed only the reader)
 
-**Data.** `w110-yogg-saron.md`, `w109-yogg-saron.md`; all 120 traces through `--phase3`, `--burn`, `--phases`,
-`--phase2`, `--sanity`, `--saves` on uld2 B; scratch per-bot damage to Yogg, taunt targets around fresh kills.
+**Data.** No new pulls; `w110-yogg-saron.md`. Windows 109-110's 120 traces through a scratch replay of each
+release-matched return taunt and each beacon wave's first release against the tanks' class taunt casts (Taunt, Hand of
+Reckoning, Dark Command, Growl and Righteous Defense all cool 8 s in the DBC).
 
-**Deaths** (110 / 109). Phase 1 46 / 29 (Shadow Nova 44 / 24); phase 2 21 / 21 (Death Ray 11); phase 3 before the
-first tank death 96 / 86 (Guardian melee 87; ranged 44, melee 36, healers 16), after it 569 / 610 (B 304). First
-deaths and per pull in the reports.
+**Stop rules.** Not polished (window 110: clean 13/6/13 of 20). Not stuck: a user answer. **Verdicts:** none due;
+r64 and r65 stand as judged in r66.
 
-**Stop rules.** Not polished: clean 13/6/13 of 20, needs 16. Not stuck: no failure picked three rounds running.
+**Q22 (b) built.**
 
-**Verdict on r64: working in all.** `stasis releases` A/B/C 109 8/12/5, 110 4/7/6 (108: 12/10/7; wanted under
-8/7/5); raiders those killed 0/0/1, 2/1/3 (1/8/5; wanted 0-1/under 4/under 3); Starfall and Thunderstorm among the
-causes 1, 3 (11); `starfall spawn` notes present. r63's row: Brain Link ticks below a pull 109 2.1/1.0/3.4, 110
-0.8/2.8/0.4 (pooled under 2.5), one Insane (109 uld12 C, drained). Back-out not met: kills 41, 49 (floor 40); median
-crossing with pets on Yogg 109 142.2/150.3/144.5, 110 145.1/158.4/142.8 against 145.9/154.0/143.4 (B +4.4 under 5).
+- `ReturnMark` (`YoggSaronActions.cpp`), from `ControlPhaseThree`'s loose loop for a tier 0 mark off a tank, asks
+  `YoggSaronReturnWait::WayOf` (new pure header, native test `yogg_return_wait_test.cpp`): `Any` while another tank in
+  the room, not staged or dragging, has its class taunt ready (`YoggSaronOtherTankTauntReady`;
+  `YoggSaronClassTauntReady` split out of `YoggSaronTankTauntReady`) or once the wait is over; `Defense` for a paladin
+  whose Hand of Reckoning is ready; else `Hold`. A paladin tries Righteous Defense on the dragger first either way,
+  keeping Hand of Reckoning. `Hold` (and a failed `Defense`) stamps `BeaconReturn::heldMs` once
+  (`HoldYoggSaronBeaconReturn`, `yogg.returnhold` `wait` on the dragger).
+- The wait is 8 s from that stamp, then any taunt returns it; the return stays tier 0 (`Open`) 8 s from the release
+  or 16 s from the stamp, so it is still first after the wait. A spent taunt is back within the cap unless its tank
+  died, is controlled, or spent it again on a spawn meanwhile.
+- The waiting dragger keeps Q16 (a)'s save: `YoggSaronPullsMark` counts a bot with a held return whose mark is still
+  on it, so `YoggSaronDraggerSaveOpen` passes class saves and the drag node. `YoggSaronBeaconReturning` (bear form,
+  Hand of Sacrifice and roar holds, the return walk) covers the wait too.
+- Unchanged: tiers 1 and 2, the swap deferral and shed passes (they skip tier 0), the lighter-pile hand-off, human
+  draggers (no return entry, tier 1 as before). `ULDUAR_YOGG_SARON_BEACON_RETURN_MS` became `RETURN_MS` in the header.
+- Reader: `return_wait` / `return_end`; `return_taunt_times`, `drag_spans` (swap sheds) and `drag_stage` (`--saves`
+  `dragger after its heal`) run a held return to 16 s past its wait; new `--phase3` `held returns` (`held_returns`):
+  waits, median and max to the first tank taunt off the dragger, those at the 8 s cap, never taken, draggers dead
+  first. Tests; boss doc paragraph, probe table and reader text.
 
-**Verdict on r65: fixed in A and B, C one pull.** 8 pulls opened phase 3 with a Corruptor over 50% out of reach
-(68-84 yd), all `pets skip it`, `pet-s on it` 0-7 from proper pets (the 91-175 readings are treants, mirror images,
-shadowfiends). A p16 uld22, p23 uld25, p44 uld1: 12% at +159.6, 144.1, 144.8, all killed. B p7 uld8, p29 uld20, p51
-uld26: +158.4, 161.6, 169.4 (B's median 158.4), killed; p28 uld20 wiped short of 12%. C p36 uld9: the pets 99% on an
-in-reach Corruptor a beacon healed (Q11 (b)), wiped. Proper pets 90-100% on Yogg to 12% in the six that crossed (109:
-9 pulls under 60%, 5-61%; 110: 1, B p35 51%). 12% median +159.0 against +146.5 for the rest (109: 173.4 held; 108:
-162); kills 6 of 8 against 43 of 52. **Back-out numerically met**: Corruptor spells killed 7 after phase 3 opened,
-all in p28 (603_19_1796485855): 10 dead and 12 leftovers at 8:07, 6 Corruptors, the pets on an in-reach 91% one (the
-old rule had them on a 58% one 80 yd out); neither rule clears those spells by +65 s, so r65 is kept.
+**What the replay expects (r65 code, up to the first tank death).** The other tank's class taunt was cooling at 210 of
+274 return taunts in A, 273 of 327 in B, 203 of 272 in C (paladin returns by Righteous Defense with Hand of Reckoning
+ready A 11, C 11; with Righteous Defense first, 28 and 26 more pass). At a wave's first release both tanks had theirs
+ready in 32, 35, 34 of 139, 138, 126 waves, one in 81, 66, 68, none in 26, 37, 24; the cooling tank's last taunt was
+mostly off a raider (59, 67, 48) or a tank (38, 36, 30). So most returns wait, not only a second one: a median ~5 s
+until the other's taunt is back, longer when a tank spends its free one on a spawn, capped at 8 s. B (warrior and
+bear, no paladin) waits most.
 
-**Top failure, not picked: the end** (569). Tanks die +33-44 s after 12%, saves fire as built (`--saves` uld2), and
-B's late crossing is its roster's thinner pet and DoT damage, no idle bot: no bug to fix; Q9 (a) asks a new tactic
-as a question, and none is ready that keeps Q13 (a)'s 12% line.
-
-**Picked: fresh spawns killing during beacon returns** (a target order, so Q22). Of 168 phase 3 Guardian kills on
-non-tanks before the first tank death, 116 came from Guardians 12 s old or younger, 55 of them 10-20 s after a beacon
-cast. New `--phase3` line `spawns at returns`, both windows: 310 spawns woke −1 to +6 s from a tank's return taunt and
-53 of them killed 56 raiders within 12 s (17%; A 22 of 108, B 10 of 112, C 21 of 90; healers 18, melee 21, ranged
-17); the other 1733 spawns 57 (3.3%), 60 raiders. Draggers a Guardian killed within 12 s of their release, up to the
-first tank death: 13 of 1148 (A 7, B 6, C 0). Window 110: of 66 fresh kills, 52 came after a tank's taunt on the
-killer, 14 with none. At those killers' swings no bot tank had a taunt ready in 53 of 59 (other spawns 34 of 59);
-each bot tank's last taunt in the 8 s before the kill was a return in 79 of 112 (6 of 120). Root cause:
-`ControlPhaseThree`'s loose sort (`YoggSaronActions.cpp` ~1745) orders by `YoggSaronLooseGuardianTier`
-(`YoggSaronBeacon.cpp` 716): tier 0 a released mark on its dragger for `ULDUAR_YOGG_SARON_BEACON_RETURN_MS` (8 s),
-tier 1 the rest, chain taunts included. The spawn's first taunt (often Righteous Defense at +4.0 s, 15-27 yd) fades
-in 3 s short of the tank while both tanks' taunts went to returns. uld16 A 603_95_1796487070: Uldkaj died at +155 s
-to a spawn no tank taunted while Uldkaa (Righteous Defense, Hand of Reckoning) and Uldkam (Dark Command) took back
-66-128 s old marks from melee draggers.
-
-**Q22 (Q6 again, dropped in r34 until a window showed it).** When both tanks' taunts are wanted at once, which goes
-first: a healed mark coming back off its dragger, or a fresh Guardian just out of stasis? Since r34 every return goes
-first for 8 s after the release; before it, sorted by health, fresh spawns won and paladin and DK draggers waited
-~8 s for a tank and died to their healed mark. Now spawns waking at a return kill in 17% against 3.3%, about one
-raider a pull before the tanks fall, while draggers die after 1.1% of releases.
-- (a) Leave it: returns first.
-- (b) Return a healed mark only while the other tank keeps a taunt ready, or a paladin returns with Righteous Defense
-  on the dragger and keeps Hand of Reckoning; the second return waits for a taunt (8 s at most).
-- (c) A fresh Guardian on a raider ranks with the returns (tier 0), nearest first.
-- **Recommended: (b).** One taunt stays free for the spawn, returns stay first when a taunt is spare, and only a
-  second return waits, its dragger keeping Q16 (a)'s save.
-
-**Built.** Reader `--phase3` `spawns at returns` (`return_taunt_times`, `spawns_at_returns`, `draggers_killed`;
-tests), boss doc reader paragraph. No bot change.
-
-**Next window.** On this build, r64's and r65's tables hold. Once Q22 (b) is built:
+**Next window** (on r67's build).
 
 | | A | B | C |
 |---|---|---|---|
 | `spawns at returns` killers among those spawns (109-110: 20%, 9%, 23%) | under 8% | under 6% | under 8% |
-| Draggers killed within 12 s of release (7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
+| Draggers killed within 12 s of release (109-110: 7, 6, 0 of 390, 396, 362) | under 2% | under 2% | under 2% |
 | Phase 3 deaths before the first tank death, a pull (110: 1.65, 1.75, 1.4; 109: 2.05, 1.0, 1.25) | under 1.4 | under 1.4 | under 1.2 |
+| `held returns`, share of return taunts (replay 77%, 83%, 75%), median wait | read | read | read |
+| `held returns` draggers dead before their return | under 2% of waits | under 2% | under 2% |
 
-**Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41.
+**Back out Q22 (b)** if draggers killed within 12 s of release pass 3% in a design or kills fall under 41 (109: 41,
+110: 49).

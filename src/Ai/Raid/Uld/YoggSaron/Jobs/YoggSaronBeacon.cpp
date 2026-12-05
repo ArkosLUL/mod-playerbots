@@ -62,6 +62,7 @@
 #include "YoggSaronState.h"
 #include "YoggSaronInterrupts.h"
 #include "YoggSaronPile.h"
+#include "YoggSaronReturnWait.h"
 #include "YoggSaronTankSaves.h"
 
 namespace UldYoggSaron
@@ -256,6 +257,33 @@ int32 YoggSaronDrainLifeElapsed(Unit* guardian)
 
     return channel ? std::max(0, channel->GetSpellInfo()->GetDuration() - channel->GetCastTimeRemaining()) : -1;
 }
+
+YoggSaronReturnWait::Clock YoggSaronReturnClock(YoggSaronEncounterState::BeaconReturn const& release, uint32 now)
+{
+    return {getMSTimeDiff(release.releasedMs, now), release.heldMs != 0,
+            release.heldMs ? getMSTimeDiff(release.heldMs, now) : 0};
+}
+
+Unit* YoggSaronReturnOn(Player* bot, bool heldOnly)
+{
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
+    if (!state)
+        return nullptr;
+
+    uint32 const now = getMSTime();
+    for (auto const& [guid, release] : state->beaconReturns)
+    {
+        if (release.dragger != bot->GetGUID() || (heldOnly && !release.heldMs) ||
+            !YoggSaronReturnWait::Open(YoggSaronReturnClock(release, now)))
+            continue;
+
+        Creature* guardian = ObjectAccessor::GetCreature(*bot, guid);
+        if (guardian && guardian->IsAlive() && guardian->GetVictim() == bot)
+            return guardian;
+    }
+
+    return nullptr;
+}
 }
 
 bool YoggSaronDrainLifeChannelling(Unit* guardian)
@@ -363,9 +391,8 @@ void UpdateYoggSaronBeaconDrags(YoggSaronEncounterState& state, PlayerbotAI* bot
     }
 
     for (auto it = state.beaconReturns.begin(); it != state.beaconReturns.end();)
-        it = getMSTimeDiff(it->second.releasedMs, now) > ULDUAR_YOGG_SARON_BEACON_RETURN_MS
-                 ? state.beaconReturns.erase(it)
-                 : std::next(it);
+        it = YoggSaronReturnWait::Open(YoggSaronReturnClock(it->second, now)) ? std::next(it)
+                                                                               : state.beaconReturns.erase(it);
 }
 
 Unit* YoggSaronBeaconDragGuardian(PlayerbotAI* botAI, bool claim)
@@ -496,7 +523,7 @@ bool YoggSaronBeaconDragging(Player* bot)
 bool YoggSaronPullsMark(Player* member)
 {
     if (IsYoggSaronBot(member))
-        return YoggSaronBeaconDragging(member);
+        return YoggSaronBeaconDragging(member) || YoggSaronReturnOn(member, true);
 
     bool marked = false;
     bool unmarked = false;
@@ -692,25 +719,18 @@ YoggSaronHunterStand YoggSaronBeaconHunterStand(PlayerbotAI* botAI, Unit* mark, 
     return stand;
 }
 
-Unit* YoggSaronBeaconReturning(Player* bot)
+Unit* YoggSaronBeaconReturning(Player* bot) { return YoggSaronReturnOn(bot, false); }
+
+bool YoggSaronReturnWaitOver(Player* bot, Unit* guardian)
 {
     YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     if (!state)
-        return nullptr;
+        return true;
 
-    uint32 const now = getMSTime();
-    for (auto const& [guid, release] : state->beaconReturns)
-    {
-        if (release.dragger != bot->GetGUID() ||
-            getMSTimeDiff(release.releasedMs, now) > ULDUAR_YOGG_SARON_BEACON_RETURN_MS)
-            continue;
+    auto const release = state->beaconReturns.find(guardian->GetGUID());
 
-        Creature* guardian = ObjectAccessor::GetCreature(*bot, guid);
-        if (guardian && guardian->IsAlive() && guardian->GetVictim() == bot)
-            return guardian;
-    }
-
-    return nullptr;
+    return release == state->beaconReturns.end() ||
+           YoggSaronReturnWait::WaitOver(YoggSaronReturnClock(release->second, getMSTime()));
 }
 
 uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian)
@@ -729,7 +749,7 @@ uint8 YoggSaronLooseGuardianTier(Player* bot, Unit* guardian)
     auto const& returns = state->beaconReturns;
     auto const release = returns.find(guardian->GetGUID());
     bool const dragged = release != returns.end() && release->second.dragger == victim->GetGUID() &&
-                         getMSTimeDiff(release->second.releasedMs, getMSTime()) <= ULDUAR_YOGG_SARON_BEACON_RETURN_MS;
+                         YoggSaronReturnWait::Open(YoggSaronReturnClock(release->second, getMSTime()));
 
     return dragged ? 0 : 1;
 }

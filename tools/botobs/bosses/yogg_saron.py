@@ -592,6 +592,7 @@ SPELL_RIGHTEOUS_DEFENSE = 31789
 RIGHTEOUS_DEFENSE_ALLY_YD = 40.0
 SHED_KILL_LOOK_MS = 12000
 BEACON_RETURN_MS = 8000
+RETURN_WAIT_MS = 8000
 STASIS_MS = 4000
 RETURN_WAKE_MS = (-1000, 6000)
 FRESH_KILL_MS = 12000
@@ -5493,8 +5494,19 @@ def shed_openings(start: int, holder: int, rows: dict[int, list[list]], guardian
     return out
 
 
+def return_wait(released: int, waits: list[int], return_ms: int = BEACON_RETURN_MS) -> int | None:
+    return next((at for at in waits if released <= at <= released + return_ms), None)
+
+
+def return_end(released: int, waits: list[int], return_ms: int = BEACON_RETURN_MS,
+               wait_ms: int = RETURN_WAIT_MS) -> int:
+    wait = return_wait(released, waits, return_ms)
+    return released + return_ms if wait is None else max(released + return_ms, wait + wait_ms + return_ms)
+
+
 def drag_spans(drag_notes: list[dict], taunts: list[tuple[int, int, int]], cap_ms: int = DRAG_CLAIM_CAP_MS,
-               return_ms: int = BEACON_RETURN_MS) -> dict[int, list[tuple[int, int]]]:
+               return_ms: int = BEACON_RETURN_MS,
+               waits: dict[int, list[int]] | None = None) -> dict[int, list[tuple[int, int]]]:
     out: dict[int, list[tuple[int, int]]] = collections.defaultdict(list)
     for index, rec in enumerate(drag_notes):
         if rec.get("txt") != "claim":
@@ -5504,11 +5516,14 @@ def drag_spans(drag_notes: list[dict], taunts: list[tuple[int, int, int]], cap_m
                     if caster == dragger and -DRAG_TAUNT_MATCH_MS <= when - began <= DRAG_TAUNT_MATCH_MS), None)
         if aim is None:
             continue
-        end = next((later["t"] + (return_ms if later.get("txt") == "release" else 0)
-                    for later in drag_notes[index + 1:]
-                    if later.get("g") == dragger and later.get("txt") in ("claim", "release", "missed")),
-                   began + cap_ms)
-        out[aim].append((began, min(end, began + cap_ms + return_ms)))
+        follow = next((later for later in drag_notes[index + 1:]
+                       if later.get("g") == dragger and later.get("txt") in ("claim", "release", "missed")), None)
+        end = began + cap_ms if follow is None else follow["t"] + (return_ms if follow.get("txt") == "release" else 0)
+        end = min(end, began + cap_ms + return_ms)
+        if follow is not None and follow.get("txt") == "release" and waits:
+            if return_wait(follow["t"], waits.get(dragger, []), return_ms) is not None:
+                end = max(end, return_end(follow["t"], waits[dragger], return_ms))
+        out[aim].append((began, end))
     return out
 
 
@@ -5529,12 +5544,28 @@ def killed_by_fresh(deaths: list[tuple[int, int, int]], rows: dict[int, list[lis
 
 
 def return_taunt_times(taunts: list[tuple[int, int]], rows: dict[int, list[list]],
-                       releases: list[tuple[int, int]], return_ms: int = BEACON_RETURN_MS) -> list[int]:
+                       releases: list[tuple[int, int]], return_ms: int = BEACON_RETURN_MS,
+                       waits: dict[int, list[int]] | None = None) -> list[int]:
     out = []
     for when, guardian in taunts:
         before = row_before(rows.get(guardian, []), when)
-        if before and any(dragger == before[8] and 0 <= when - at <= return_ms for at, dragger in releases):
+        if before and any(dragger == before[8] and at <= when <= return_end(at, (waits or {}).get(dragger, []),
+                                                                             return_ms)
+                          for at, dragger in releases):
             out.append(when)
+    return out
+
+
+def held_returns(waits: list[tuple[int, int]], taunts: list[tuple[int, int]], rows: dict[int, list[list]],
+                 deaths: list[tuple[int, int, int]], wait_ms: int = RETURN_WAIT_MS,
+                 return_ms: int = BEACON_RETURN_MS) -> list[tuple[int | None, bool]]:
+    out = []
+    for at, dragger in waits:
+        end = at + wait_ms + return_ms
+        taken = next((when for when, guardian in sorted(taunts) if at <= when <= end
+                      and (before := row_before(rows.get(guardian, []), when)) and before[8] == dragger), None)
+        died = any(victim == dragger and at <= when <= (end if taken is None else taken) for when, victim, _ in deaths)
+        out.append((None if taken is None else taken - at, died))
     return out
 
 
@@ -6243,10 +6274,15 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
           + (f"; by {', '.join(f'{name} {count}' for name, count in causes.most_common())}" if causes else ""))
     releases = [(rec["t"], rec.get("g")) for rec in notes(trace, "yogg.beacondrag")
                 if rec.get("txt") == "release" and start <= rec["t"] <= first_tank_death]
-    returns = return_taunt_times([(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
-                                  if rec.get("s") in tanks and rec.get("sp") in TANK_TAUNT_SPELLS
-                                  and rec.get("tgt") in guardians and start <= rec["t"] <= first_tank_death],
-                                 rows, releases)
+    held = [(rec["t"], rec.get("g")) for rec in notes(trace, "yogg.returnhold")
+            if rec.get("txt") == "wait" and start <= rec["t"] <= first_tank_death]
+    waits: dict[int, list[int]] = collections.defaultdict(list)
+    for at, dragger in held:
+        waits[dragger].append(at)
+    tank_taunts = [(rec["t"], rec.get("tgt")) for rec in trace.of("cast")
+                   if rec.get("s") in tanks and rec.get("sp") in TANK_TAUNT_SPELLS
+                   and rec.get("tgt") in guardians and start <= rec["t"] <= first_tank_death]
+    returns = return_taunt_times(tank_taunts, rows, releases, waits=waits)
     born = {guid: rows[guid][0][0] for guid in guardians if rows.get(guid)}
     raider_deaths = [(rec["t"], rec.get("g"), rec.get("killer")) for rec in deaths if rec.get("g") in roster - tanks]
     near, rest = spawns_at_returns(born, returns, raider_deaths, first_tank_death)
@@ -6256,6 +6292,15 @@ def show_phase3_fresh(trace: Trace, start: int, stop: int, rows: dict[int, list[
           f" raiders they killed within {FRESH_KILL_MS // 1000} s of spawning {near[2]} (by {near[1]}),"
           f" the other spawns {rest[2]} (by {rest[1]}); draggers a Guardian killed within"
           f" {FRESH_KILL_MS // 1000} s of their release {dragger_deaths} of {len(releases)}  (up to the first tank death)")
+    if held:
+        outcomes = held_returns(held, tank_taunts, rows, raider_deaths)
+        taken = [ms / 1000 for ms, _ in outcomes if ms is not None]
+        timing = (f", taken after a median {statistics.median(taken):.1f} s (max {max(taken):.1f}),"
+                  f" {sum(ms >= RETURN_WAIT_MS / 1000 for ms in taken)} at the {RETURN_WAIT_MS // 1000} s cap"
+                  if taken else "")
+        print(f"    held returns     : {len(held)} of {len(releases)} releases waited for a spare taunt{timing},"
+              f" never taken {len(outcomes) - len(taken)}; draggers dead before their return"
+              f" {sum(died for _, died in outcomes)}")
     defers = []
     for rec in notes(trace, "yogg.swapdefer"):
         holder, _, pct = str(rec.get("txt", "")).rpartition(" ")
@@ -6293,7 +6338,11 @@ def show_phase3_sheds(trace: Trace, start: int, stop: int, rows: dict[int, list[
         if (rec.get("sp") in TANK_TAUNT_SPELLS | {SPELL_DISTRACTING_SHOT} and rec.get("s") in roster
                 and rec.get("tgt") in guardians):
             drag_taunts.append((rec["t"], rec.get("s"), rec.get("tgt")))
-    dragged = drag_spans(notes(trace, "yogg.beacondrag"), drag_taunts)
+    waits: dict[int, list[int]] = collections.defaultdict(list)
+    for rec in notes(trace, "yogg.returnhold"):
+        if rec.get("txt") == "wait":
+            waits[rec.get("g")].append(rec["t"])
+    dragged = drag_spans(notes(trace, "yogg.beacondrag"), drag_taunts, waits=waits)
     raiders = roster - tanks
     opened = killed = 0
     for when, holder in sheds:
@@ -7689,19 +7738,22 @@ def save_cover(wanted: list[int], covers: list[tuple[int, int, str]],
 def drag_stage(notes_by_dragger: list[tuple[int, str]], when: int, cap_ms: int = DRAG_CLAIM_CAP_MS,
                return_ms: int = BEACON_RETURN_MS) -> str:
     claimed = released = None
+    waits: list[int] = []
     for at, text in notes_by_dragger:
         if at > when:
             break
         if text == "claim":
-            claimed, released = at, None
+            claimed, released, waits = at, None, []
         elif text == "missed":
             claimed = released = None
         elif text == "release" and claimed is not None:
             released = at
+        elif text == "wait" and released is not None:
+            waits.append(at)
     if claimed is None:
         return ""
     if released is not None:
-        return "dragger after its heal" if when - released <= return_ms else ""
+        return "dragger after its heal" if when <= return_end(released, waits, return_ms) else ""
     return "dragger before its heal" if when - claimed <= cap_ms else ""
 
 
@@ -7766,6 +7818,11 @@ def show_saves(trace: Trace) -> None:
     drags: dict[int, list[tuple[int, str]]] = collections.defaultdict(list)
     for rec in notes(trace, "yogg.beacondrag"):
         drags[rec.get("g", 0)].append((rec["t"], str(rec.get("txt", ""))))
+    for rec in notes(trace, "yogg.returnhold"):
+        if rec.get("txt") == "wait":
+            drags[rec.get("g", 0)].append((rec["t"], "wait"))
+    for own in drags.values():
+        own.sort(key=lambda item: item[0])
     deaths = [rec for rec in death_records(trace) if start <= rec["t"] <= stop]
     dead_at = {guid: min((rec["t"] for rec in deaths if rec.get("g") == guid), default=None) for guid in roster}
 

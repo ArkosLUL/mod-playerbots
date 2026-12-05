@@ -97,6 +97,18 @@ void ClaimYoggSaronBeaconDrag(Player* bot, ObjectGuid guardian, uint8 lane)
     yoggSaronStates.For(bot->GetInstanceId()).beaconDrags[guardian] = {bot->GetGUID(), 0, lane, 0};
 }
 
+void HoldYoggSaronBeaconReturn(Player* dragger, ObjectGuid guardian)
+{
+    auto& returns = yoggSaronStates.For(dragger->GetInstanceId()).beaconReturns;
+    auto const release = returns.find(guardian);
+    if (release == returns.end() || release->second.dragger != dragger->GetGUID() || release->second.heldMs)
+        return;
+
+    release->second.heldMs = getMSTime();
+    if (RaidObs::Active())
+        RaidObs::Note(dragger, "yogg.returnhold", "wait");
+}
+
 bool ClaimYoggSaronBeaconExternal(PlayerbotAI* botAI, Player* victim)
 {
     if (!victim)
