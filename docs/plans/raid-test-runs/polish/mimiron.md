@@ -227,6 +227,10 @@ first wave burns it from 8-21 s. So it reads as a pre-pull spot worth having: Q2
   2605.17), (2776.65, 2600.52).
 - South: (2785.95, 2525.38), (2779.44, 2520.73), (2772.93, 2516.08); (2776.65, 2538.40), (2770.14,
   2533.75), (2763.63, 2529.10).
+- Navprobe (orchestrator, 2026-12-05): (2785.95, 2613.54) and (2785.95, 2525.38) lie 4.2 and 4.1 yd
+  off the mesh. Both pockets moved 4 yd sideways, away from the wall, to (2776.18, 2620.52) and
+  (2776.18, 2518.40); the full 25-man block of each (lateral -8 to 8 in 2 yd steps, rows 0 to 16 yd
+  in) is on the mesh, 45 of 45 points within 0.5 yd of a poly.
 
 **Not picked.** P4 Hand Pulse (3 of 4 manual deaths; stuck watch). The P2 storm (stuck).
 

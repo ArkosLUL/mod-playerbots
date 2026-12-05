@@ -1729,8 +1729,9 @@ it (9.5 laid in the handover) and 144.5k Flames in its first 30 s; for 3→4, 72
 - **Pocket** (step 4), from the spent mech's defeat (VX-001 off the chassis; the ACU, unselectable under
   10%, off VX-001) once no Emergency Fire, Junk, Assault or Bomb Bot lives: everyone alive takes an
   `hmpocket` slot in a block `ceil(sqrt(n))` rows deep, 4 yd apart each way, outer row on
-  `ULDUAR_MIMIRON_POCKET_NORTH` (2779.44, 2618.19) or `_SOUTH` (2779.44, 2520.73), rows stepping toward
-  the room centre. The pocket is picked once a handover: fewest burning nodes within 20 yd of the block's
+  `ULDUAR_MIMIRON_POCKET_NORTH` (2776.18, 2620.52) or `_SOUTH` (2776.18, 2518.40), rows stepping toward
+  the room centre. Both sit 4 yd off the user's spot (2779.44, 2618.19) and its mirror, away from the
+  wall: navprobe put the wall-side corner of a 25-man block there 4.1 yd off the mesh. The pocket is picked once a handover: fewest burning nodes within 20 yd of the block's
   middle, ties nearest the raid's centroid.
 - **Walk in** (3), from Mimiron boarding the ACU (seat 0, 14 s into 2→3) or VX-001 boarding the chassis
   (18.8 s into 3→4): the next phase's shape; a melee bot, refused a `p3wedge` slot, keeps `hmpocket`
