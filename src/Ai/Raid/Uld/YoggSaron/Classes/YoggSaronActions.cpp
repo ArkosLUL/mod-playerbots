@@ -311,7 +311,7 @@ bool YoggSaronPhase1SpacingAction::Collect(HazardSet& set)
         };
         set.fallbackClear = set.clear;
     }
-    else if (PlayerbotAI::IsTank(bot) && YoggSaronHandoverState(botAI).active)
+    else if ((PlayerbotAI::IsTank(bot) || YoggSaronHandoverChased(bot)) && YoggSaronHandoverState(botAI).active)
     {
         set.clear = [](float x, float y)
         {
@@ -1657,6 +1657,7 @@ bool YoggSaronBeaconStageAction::Execute(Event /*event*/)
 
 bool YoggSaronBeaconBearFormAction::Execute(Event /*event*/)
 {
+    bool const afterRebirth = YoggSaronTankRebirthOver(botAI);
     if (bot->GetShapeshiftForm() != FORM_NONE)
         botAI->RemoveShapeshift();
 
@@ -1667,7 +1668,7 @@ bool YoggSaronBeaconBearFormAction::Execute(Event /*event*/)
 
         if (RaidObs::Active())
         {
-            if (PlayerbotAI::IsTank(bot))
+            if (afterRebirth)
                 RaidObs::Note(bot, "yogg.tankrez", form);
             else
                 RaidObs::NoteDerived(bot, "yogg.beaconbear", form);

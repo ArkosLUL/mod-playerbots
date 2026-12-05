@@ -57,6 +57,7 @@ struct YoggSaronMine
     std::optional<Position> shotSpot;
     uint32 tankRebirthMs = 0;
     uint32 tankRebirthTries = 0;
+    uint32 tankRebirthPhase2Ms = 0;
 };
 
 struct YoggSaronEncounterState

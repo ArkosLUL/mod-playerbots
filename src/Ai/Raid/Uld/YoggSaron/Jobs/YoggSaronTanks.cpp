@@ -575,15 +575,17 @@ Player* YoggSaronTankRebirthCorpse(PlayerbotAI* botAI)
         YoggSaronOnBrainLevel(bot) || !YoggSaronInPhase2(botAI))
         return nullptr;
 
+    YoggSaronEncounterState const* state = YoggSaronStateOf(bot);
     YoggSaronMine const* mine = MineOf(bot);
-    if (mine && mine->tankRebirthTries &&
-        (mine->tankRebirthTries >= ULDUAR_YOGG_SARON_TANK_REBIRTH_TRIES ||
+    if (state && mine && mine->tankRebirthTries &&
+        ((mine->tankRebirthTries >= ULDUAR_YOGG_SARON_TANK_REBIRTH_TRIES &&
+          mine->tankRebirthPhase2Ms == state->phase2StartMs) ||
          getMSTimeDiff(mine->tankRebirthMs, getMSTime()) < ULDUAR_YOGG_SARON_TANK_REBIRTH_RETRY_MS))
         return nullptr;
 
     uint32 const spellId = botAI->GetAiObjectContext()->GetValue<uint32>("spell id", "rebirth")->Get();
     SpellInfo const* rebirth = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-    if (!rebirth || bot->HasSpellCooldown(spellId) || !YoggSaronRebirthAffordable(bot, rebirth))
+    if (!rebirth || bot->GetSpellHistory()->HasCooldown(spellId) || !YoggSaronRebirthAffordable(bot, rebirth))
         return nullptr;
 
     Player* pick = nullptr;

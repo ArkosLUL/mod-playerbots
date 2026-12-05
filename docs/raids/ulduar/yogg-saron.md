@@ -337,7 +337,7 @@ Guardian or Crusher has it as victim, no Crusher stands within its reach (11 yd)
 form after it, and no other druid tank is out of form. Of the bodies in 28.5 yd and sight it takes a tank, then a
 healer, melee, ranged, the nearest first, skipping one with Sanity gone, a self-res pending or a rez on the way (the
 shared value names one corpse within 57 yd, so it can miss the one in reach). A 2 s cast, and `ACTION_RAID + 4.5`
-puts it back in Dire Bear Form; a cut cast is tried again after 15 s, three times at most (`yogg.tankrez`).
+puts it back in Dire Bear Form; a cut cast is tried again after 15 s, three times a pull at most (`yogg.tankrez`).
 
 **The station band is the Fervor holder's destination**, which is who `HazardSet::preferred` is for. It
 is the only-orbit-2 band, so it costs no summon of its own (orbit 2 runs through the station and wakes
@@ -1122,9 +1122,9 @@ window's damage, finish the Guardians. The first nova comes at +3.6 s or later, 
   then he goes back. A fresh one 50 yd out is the tanks' to fetch. One was on a melee 0.6 s a pull, past +4 s 0.1 s.
 - **On the band a melee dodges like the back line** (`YoggSaronHandoverBackLine`): a low Guardian within 17 yd, off
   the stack and not its own.
-- **A tank running under Sara's Fervor ends its run 25 yd or more from the spot**: its Guardians run along, and all
-  4 of 239 window novas within 17 yd of the spot went off behind one (23 hits on the back line; 11 of 125 pulls have
-  such a tank in the window).
+- **A tank or chased melee running under Sara's Fervor ends its run 25 yd or more from the spot**: its Guardians run
+  along, and all 4 of 239 window novas within 17 yd of the spot went off behind a tank (23 hits on the back line; 11
+  of 125 pulls have such a tank in the window).
 - The 6 s past the ring (below) keep them on the spot; from there the targets are phase 2's, and the chord to the
   anchor clears the ring (17.5 yd).
 

@@ -90,8 +90,6 @@ RANGED_BAND_TOLERANCE = 1.0
 RANGED_STACK_RADIUS = 5.0
 RANGED_SPOT = (1958.78, -25.587)
 
-# Where the tanks wait out the handover, the melee at RANGED_SPOT. Whether standing there is worth a heal is
-# decided by AiPlayerbot.HealDistance.
 HANDOVER_TANK_SPOT = (1973.315, -5.246)
 HANDOVER_OWN_NOVA_MS = 1000
 HANDOVER_CHASE_S = 4

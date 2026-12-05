@@ -166,7 +166,14 @@ bool ClaimYoggSaronRoar(PlayerbotAI* botAI)
 
 void NoteYoggSaronTankRebirth(Player* bot)
 {
-    YoggSaronMine& mine = Mine(bot);
+    YoggSaronEncounterState& state = yoggSaronStates.For(bot->GetInstanceId());
+    YoggSaronMine& mine = state.mine[bot->GetGUID()];
+    if (mine.tankRebirthPhase2Ms != state.phase2StartMs)
+    {
+        mine.tankRebirthPhase2Ms = state.phase2StartMs;
+        mine.tankRebirthTries = 0;
+    }
+
     mine.tankRebirthMs = getMSTime();
     ++mine.tankRebirthTries;
 }

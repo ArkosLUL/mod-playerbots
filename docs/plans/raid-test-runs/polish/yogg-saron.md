@@ -189,9 +189,11 @@ leave to the tanks' rules).
 - **Q20 (a)**: `YoggSaronTankRebirthCorpse`, `ACTION_RAID + 0.5`. Free: no Guardian or Crusher has it as victim, none
   within 11 yd; it can pay Rebirth and the form. First a tank, then a healer, melee, ranged; nearest. Two bears: one out
   of form at a time, the second goes on to the next body. A feral in the raid keeps r47's rule; a rez on the way is
-  skipped by both. 2 s cast, then Dire Bear Form at `ACTION_RAID + 4.5`; a cut cast again after 15 s, three tries.
+  skipped by both. 2 s cast, then Dire Bear Form at `ACTION_RAID + 4.5`; a cut cast again after 15 s, three tries a
+  pull (review: they had counted per instance).
 - **Bug**: all 4 of 239 handover novas within 17 yd of the ranged spot went off behind a tank running with Sara's Fervor
-  (uld20 603_20, uld29 603_31, uld4 603_1: 23 back-line hits); its run in the window now ends 25 yd off the spot.
+  (uld20 603_20, uld29 603_31, uld4 603_1: 23 back-line hits); its run in the window now ends 25 yd off the spot, and
+  (review) so does a chased melee's, which r62 sends to the anchor.
 - Reader, tests: `--phases` `novas on the melee`, `Guardians on a melee`, tanks and melee against their own spots;
   `--rez` `bear tank`. `yogg.handover` `away` / `lead`, `yogg.tankrez`.
 
@@ -203,7 +205,7 @@ pb-check green.
 |---|---|---|---|
 | Pulls with bodies at phase 3 (3 and 1, 9 and 6, 6 and 2) | 2 | 4 | 2 |
 | Bodies (6 and 1, 23 and 7, 8 and 2) | 2 | 7 | 3 |
-| (b) Melee killed by novas to the ring (6 and 9, 11 and 7, 12 and 8) | 1 | 1 | 1 |
+| (b) Melee killed by novas to the ring, the reader's `to the ring` (base 6 and 9, 11 and 7, 12 and 8 counts Sara's own nova too, about 7 and 5 a window, out of reach) | 1 | 1 | 1 |
 | (b) Melee at the ring from the ranged spot, median | under 3 yd | under 3 yd | under 3 yd |
 | (b) Guardians alive at the ring (0.6 and 0.2, 0.4 and 0.2, 0.9 each) | 1.0 | 0.9 | 1.4 |
 | (a) Pulls with a bear Rebirth (none; a chance in -, 14 and 10, 10 and 6, handover dead among them) | - | 4 | 2 |
