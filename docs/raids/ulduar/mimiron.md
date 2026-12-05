@@ -1511,8 +1511,7 @@ ranked the ACU last every tick whatever its percentage. Ordering is on `GetHealt
 (~2.4 s of raid damage), ties to a fixed entry order:
 raw percent has no hysteresis, and 25 bots burn two parts within a tenth of a percent of each other (1380
 of 1564 target notes in one kill were a VX-001/MK II flip, each resetting a swing or a cast). The band
-comes from health alone, so the tank node, the DPS node and the pets agree, and five fit inside the 10%
-floor.
+comes from health alone, so the tank node, the DPS node and the pets agree.
 
 **The ACU hovers 15 yd over the other two, out of melee reach.** VehicleSeat 3886 (VX-001 on the chassis)
 and 3806 (the ACU on VX-001) carry `AttachmentOffsetX/Y/Z = 0,0,0`, so VX-001 shares the chassis' point,
@@ -1530,10 +1529,18 @@ hold); melee get it only while the pair waits on it.
 it still lost 25.6k hp/s against the pair's 44-46k, since nothing else reaches it. Against a flat 10%
 floor the pair waited with the ACU at 20.2%, Self Repair started over a 16.7 s spread against the 15 s
 cast, all three returned at 50%, and phase 4 took 235 s against 112. The floor is
-**`max(10%, leader − ULDUAR_MIMIRON_PHASE4_CONVERGE_PCT)`**, 4% or two bands, `leader` being the part
-furthest from death: the pair parks just under the ACU and the three walk down together. Humans put 71% of
-their damage into the pair, which no bot change reaches: in phase 4 a player belongs on the ACU. This
-holds in both modes.
+**`max(ULDUAR_MIMIRON_PHASE4_HOLD_PCT, leader − ULDUAR_MIMIRON_PHASE4_CONVERGE_PCT)`**, 4% or two bands,
+`leader` being the part furthest from death: the pair parks just under the ACU and the three walk down
+together. Humans put 71% of their damage into the pair, which no bot change reaches: in phase 4 a player
+belongs on the ACU. This holds in both modes.
+
+**The floor holds down to 2%, a band above Self Repair** (15000 hp: 0.17% of a 25-man hard-mode MK II or
+VX-001, 0.25% of its ACU; 0.66% and 0.99% at 10-man). Released at 10%, the pair outran the ACU again: in
+one window's 28 phase 4 ends the MK II went first 27 times with the ACU 1.5-6% behind, the last part
+followed a median 8.2 s later, 7 over 10 s, and one at 4.3% took 17.3 s, so the MK II came back. Once all
+three are under 2% nothing holds; ranged DPS take the ACU, whose last 2% at their pace is the slowest
+leg, and melee finish the pair. A held part still bleeds to splash, DoTs and the main tank, who never
+holds: an unaimed 25-man part lost ~0.07%/s.
 
 **Melee at the floor take the ACU instead of holding**, though only their ranged spells reach it; held,
 melee were targetless 24-81% of a phase 4. Melee and pets take it while the lower ground part is
@@ -1900,8 +1907,9 @@ dodge burned only with a Flames tick on the bot in the 2 s before it, a fallback
 within 3.5 yd of a live Flames (Spread), and counts the flames dodge's `castcut` notes 1 s apart as one
 cut; `--acutank`
 takes whoever got a `p4tank` slot as the main tank and every other roster tank as the off-tank;
-`--p4pace` runs from the first snapshot with all three parts above 25% to the first Self Repair, and
-charges a bot's `dealt`, splash included, to what it aimed at;
+`--p4pace` runs from the first snapshot with all three parts above 25% to the first Self Repair,
+charges a bot's `dealt`, splash included, to what it aimed at, and lists each part's Self Repair within
+30 s of the first;
 `--mines` charges a mine hit to the bot's last leg under 4 s old while it moves, else `standing`,
 judges legs on their straight line, not the navmesh walk, and counts the mine steps begun 3 yd or more
 from the nearest live mine in the snapshot before; `--unreach` gives each `unreach` span with the MK II's health and also

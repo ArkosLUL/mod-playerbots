@@ -400,7 +400,7 @@ Unit* GetMimironPhase4Focus(PlayerbotAI* botAI, Player* bot, bool melee)
             levelled = false;
 
     if (levelled)
-        return highest(allowed);
+        return allowed.back()->GetEntry() == NPC_AERIAL_COMMAND_UNIT ? allowed.back() : highest(allowed);
 
     float leader = 0.0f;
     for (Unit* part : parts)
