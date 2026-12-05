@@ -940,3 +940,6 @@ come off targets.
   and tracks it, and the sweep can only narrow that down. A second Freya,
   such as a GM spawn, breaks this. The hold trigger checks the bot's own cast
   first.
+- **DPS priority**: `"find target" freya`, the last entry, is read only when
+  no entry before it is alive. Leaving her out changes no current-target
+  swap: a unit missing from the list ranks after every entry, as she would.
