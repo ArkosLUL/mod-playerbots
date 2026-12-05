@@ -1674,8 +1674,6 @@ def show_pocket(trace: Trace) -> None:
 
 
 def opening_rows(trace: Trace) -> dict | None:
-    """The pull's opening up to the MK II's wake: the raid in the north pocket before the pull and as
-    the first seed wave landed, when it left, where the MK II went, and the fire phase 1 cost."""
     spans = phases(trace)
     p1 = span_of(spans, "P1")
     if not p1:
