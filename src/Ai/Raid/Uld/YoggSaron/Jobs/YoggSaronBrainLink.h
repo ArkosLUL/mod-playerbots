@@ -19,6 +19,7 @@ class Unit;
 
 namespace UldYoggSaron
 {
+Player* YoggSaronBrainLinkPartner(Player* bot);
 Player* YoggSaronBrainLinkTarget(PlayerbotAI* botAI);
 
 void PruneYoggSaronBrainLinks(YoggSaronEncounterState& state);

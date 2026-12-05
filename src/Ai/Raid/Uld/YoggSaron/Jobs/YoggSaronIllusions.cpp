@@ -58,6 +58,7 @@
 #include "YoggSaronCommon.h"
 #include "YoggSaronState.h"
 #include "YoggSaronBrain.h"
+#include "YoggSaronBrainLink.h"
 #include "YoggSaronPortals.h"
 
 namespace UldYoggSaron
@@ -659,6 +660,26 @@ Unit* YoggSaronTentacleToJoin(PlayerbotAI* botAI, std::vector<Unit*> const& mobs
 
     return best;
 }
+
+Unit* YoggSaronLinkedTentacle(Player* bot, std::vector<Unit*> const& mobs, YoggSaronRoom room, bool idle)
+{
+    Player* partner = YoggSaronBrainLinkPartner(bot);
+    if (!partner || mobs.empty() || YoggSaronRoomOf(partner) != room)
+        return nullptr;
+
+    if (PlayerbotAI::IsHeal(partner))
+        return *std::min_element(mobs.begin(), mobs.end(), [partner](Unit* left, Unit* right)
+                                 { return partner->GetExactDist2d(left) < partner->GetExactDist2d(right); });
+
+    if (!idle && IsYoggSaronBot(partner) && bot->GetGUID() < partner->GetGUID())
+        return nullptr;
+
+    ObjectGuid const partnerTarget = partner->GetTarget();
+    auto const mob =
+        std::find_if(mobs.begin(), mobs.end(), [partnerTarget](Unit* unit) { return unit->GetGUID() == partnerTarget; });
+
+    return mob != mobs.end() ? *mob : nullptr;
+}
 }
 
 void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* botAI)
@@ -791,6 +812,12 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
         }
     }
 
+    if (Unit* linked = YoggSaronLinkedTentacle(bot, mobs, room, false))
+    {
+        share.allowed.assign(1, linked->GetGUID());
+        label = "linked";
+    }
+
     Unit* marked = botAI->GetAiObjectContext()->GetValue<Unit*>("rti target")->Get();
     if (marked && std::find(mobs.begin(), mobs.end(), marked) != mobs.end() &&
         std::find(share.allowed.begin(), share.allowed.end(), marked->GetGUID()) == share.allowed.end())
@@ -803,6 +830,11 @@ void YoggSaronTickIllusionShare(YoggSaronEncounterState& shared, PlayerbotAI* bo
         {
             allow(join);
             label = "joined";
+        }
+        else if (Unit* linked = YoggSaronLinkedTentacle(bot, mobs, room, true))
+        {
+            allow(linked);
+            label = "linked";
         }
         else
         {

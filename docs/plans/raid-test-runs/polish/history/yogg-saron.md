@@ -4648,3 +4648,85 @@ of 20, C in 6 of 21. Two changes to the plan would keep more of them:
 - (c) Both. (d) Neither.
 
 Recommended: (c). Each gives a dead raider back or keeps one alive at little cost, and each has its own count to read.
+
+## Round 62 (2026-11-30, window 103 on build a0cdbd3fe: round 60, 63 valid pulls; round 61 merged and not pulled, not judged)
+
+**Data.** Both window 103 reports, window 101's and 98's, all 186 traces through `--saves`, `--burnmelee`, `--burn`,
+`--phase3`, `--cycles`, `--rez`; scratch over 101 and 103: every Guardian from Sara's death on, its victim and where it
+died, the roster's damage in that window, each body to phase 3 against the bear's free seconds, Fervor on tanks.
+
+**Deaths (63 pulls).** Guardian melee 792, Shadow Nova 64, Sara's Blessing 5, Death Ray 5, Lunatic Gaze 64164 5, 64168 3,
+Drain Life 2, Brain Link 2, Squeeze 2, others 1.
+
+**Stop rules.** Not polished: A 16, B 10, C 13 of 20. Not stuck.
+
+**Verdict on Q18: stays** (no back-out met). Read in pulls without a failed mark too: 0.271%/s, first deaths +32.6 s.
+
+| | A | B | C | back-out |
+|---|---|---|---|---|
+| Melee on Guardians in a heal (89, 89, 87%) | 1 | 1 | 1 | |
+| Yogg's fall there (0.178, 0.165, 0.161%/s) | 0.268 | 0.261 | 0.271 | under 0.21: no |
+| Weight on the tanks there (98, 107, 94) | 99 | 96 | 97 | |
+| Crossings losing a tank (11 of 17, 13 of 15, 11 of 20) | 7 of 21 | 14 of 19 | 10 of 21 | over 35 of 52: no, 31 of 61 |
+| First death without Q19's: after 12% (33, 36, 42 s) | 40 (3) | 33 (7) | 29 (3) | before +30 s: no, 32.6 |
+| Yogg then (4.7, 4.5, 5.6%) | 3.0 | 4.9 | 5.7 | 4.9, over 4.7, so it only counts with one of the two above |
+
+Worth 1.3% of Yogg a pull (1.1 expected). It stands 2.6 s from its line: if the first tank still dies before +30 s with Q19
+out, it is a question. Window 101, without it, reads +47 s and 3.2%.
+
+**Verdict on Q19: out** (two of its four back-outs met).
+
+| | A | B | C | back-out |
+|---|---|---|---|---|
+| First tank lost before 13% (98: 4 of 20, 5 of 18, 0 of 20; 101: 1, 9, 1) | 0 of 21 | 4 of 21 | 2 of 21 | B 3 of 18: met |
+| Saves in danger a phase 3 | 1.0 | 2.5 | 1.7 | over 3: no |
+| First deaths from 12% bare with one spent | 4 | 7 | 7 | 18 against 4-5 first tanks kept: met |
+| Danger seconds under a save (24, 32, 28%) | 65 | 78 | 79 | |
+| Cover from 13% (47, 84, 56%) | 47 | 76 | 68 | under 25, 70, 32: no |
+
+B's fewer losses before 13% are its fewer bodies (7, 23 in 101): with nobody dead 2 of 15 against 2 of 12, all designs 4 of
+54 against 7 of 84. Pulls with 3+ danger presses: 5 of 17 killed, with none 17 of 19. Own buttons only would not help: 14
+of the 18 had one spent. C paid: 12 of 17 clean pulls killed against 12 of 13. No question.
+
+**Built** (Yogg-only; 10 and 25; any Keepers; the same with a player, who only counts as a raider to rez or a tank to
+leave to the tanks' rules).
+
+- Q19's code out (r58's and r59's rules as before).
+- **Q20 (b)**: from Sara's death to 6 s past the ring a melee's walk goes to the ranged spot (25.0 yd from the tanks, 21.5
+  from the stack, the walk 3 s, the first nova at +3.6 s or later); it drops a booked walk. Chased (a Guardian on it
+  within 20 yd): to the tanks' anchor until a tank has it (taunts reach 30 yd). On the band it dodges a low loose
+  Guardian like the back line. Back: released as before 6 s past the ring; the chord to the anchor clears the ring.
+- **Q20 (a)**: `YoggSaronTankRebirthCorpse`, `ACTION_RAID + 0.5`. Free: no Guardian or Crusher has it as victim, none
+  within 11 yd; it can pay Rebirth and the form. First a tank, then a healer, melee, ranged; nearest. Two bears: one out
+  of form at a time, the second goes on to the next body. A feral in the raid keeps r47's rule; a rez on the way is
+  skipped by both. 2 s cast, then Dire Bear Form at `ACTION_RAID + 4.5`; a cut cast again after 15 s, three tries a
+  pull (review: they had counted per instance).
+- **Bug**: all 4 of 239 handover novas within 17 yd of the ranged spot went off behind a tank running with Sara's Fervor
+  (uld20 603_20, uld29 603_31, uld4 603_1: 23 back-line hits); its run in the window now ends 25 yd off the spot, and
+  (review) so does a chased melee's, which r62 sends to the anchor.
+- Reader, tests: `--phases` `novas on the melee`, `Guardians on a melee`, tanks and melee against their own spots;
+  `--rez` `bear tank`. `yogg.handover` `away` / `lead`, `yogg.tankrez`.
+
+pb-check green.
+
+**Next window** (r61 and r62 together; r61's own figures are in its table. Base: 101 and 103, 21 pulls each).
+
+| | A | B | C |
+|---|---|---|---|
+| Pulls with bodies at phase 3 (3 and 1, 9 and 6, 6 and 2) | 2 | 4 | 2 |
+| Bodies (6 and 1, 23 and 7, 8 and 2) | 2 | 7 | 3 |
+| (b) Melee killed by novas to the ring, the reader's `to the ring` (base 6 and 9, 11 and 7, 12 and 8 counts Sara's own nova too, about 7 and 5 a window, out of reach) | 1 | 1 | 1 |
+| (b) Melee at the ring from the ranged spot, median | under 3 yd | under 3 yd | under 3 yd |
+| (b) Guardians alive at the ring (0.6 and 0.2, 0.4 and 0.2, 0.9 each) | 1.0 | 0.9 | 1.4 |
+| (a) Pulls with a bear Rebirth (none; a chance in -, 14 and 10, 10 and 6, handover dead among them) | - | 4 | 2 |
+| (a) Out of form per Rebirth | - | 3 s | 3 s |
+| Kills | 16 | 12 | 14 |
+
+Simulated on 101 and 103 with both, bodies left: B 12 and 2, C 4 and 1, A 5 and 1, without the Rebirths the handover's dead
+no longer cost (A 10, B 12, C 15).
+
+**Back out (b)** if 13 or more melee die to novas from Sara's death to the ring (24, 29), the back line loses 4 or more in
+that window (0, 2), a bot tank dies in it or within 15 s of the ring twice (0), or leftovers after the ring kill 5 melee (0).
+**Back out (a)** if a bear dies within 10 s of leaving its form twice, is out of it a median over 5 s, or a Rebirth comes
+in under half the pulls whose `--rez` line reads 10 s or more. Guards: `--forms` time out of form in phases 1 and 3 (0),
+Dark Volley hits in the window (0), the first wave's entries, first tank deaths from 12% (Q18).
