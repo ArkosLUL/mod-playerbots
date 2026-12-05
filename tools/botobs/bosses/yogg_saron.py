@@ -7256,8 +7256,8 @@ def phase3_leftovers(rows: dict[int, list[list]], start: int) -> list[tuple[int,
     return out
 
 
-def pet_skips_far(entry: int, pct: float, spot: tuple[float, float]) -> bool:
-    return (entry == NPC_CORRUPTOR_TENTACLE and pct > PET_FAR_CORRUPTOR_PCT
+def pet_skips_far(entry: int, pct: float, spot: tuple[float, float], thorim: bool = False) -> bool:
+    return (not thorim and entry == NPC_CORRUPTOR_TENTACLE and pct > PET_FAR_CORRUPTOR_PCT
             and math.dist(spot, PHASE_3_RANGED_SPOT[:2]) > PHASE_3_STATION_REACH)
 
 
@@ -7293,6 +7293,8 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
         heal_casts = [rec["t"] for rec in trace.of("cast")
                       if rec.get("sp") in SPELL_EMPOWERING_SHADOWS and start <= rec["t"] <= stop]
         heal_times = [first for first, _ in group_runs(heal_casts, 1000, 0)]
+        thorim = "Thorim" in keepers_from_auras(rec.get("sp") for rec in trace.of("aura")
+                                                if rec.get("sp") in KEEPER_PASSIVES)
 
         print(f"\n  phase 2 leftovers  : {len(left)}")
         for guid, at, last, late in sorted(left, key=lambda item: item[2][0]):
@@ -7304,7 +7306,8 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
             before, after = weighted_counts(stamps, counts[guid], first_mark)
             spot = (at[2], at[3])
             seen = f" (first seen +{(at[0] - start) / 1000:.1f} s)" if late else ""
-            skip = ", out of reach over 50%: pets skip it" if pet_skips_far(tentacles[guid], at[6], spot) else ""
+            skips = pet_skips_far(tentacles[guid], at[6], spot, thorim)
+            skip = ", out of reach over 50%: pets skip it" if skips else ""
             print(f"    {TENTACLE_NAMES[tentacles[guid]]:11} {at[6]:5.1f}% at phase 3{seen},"
                   f" {math.dist(spot, PHASE_3_RANGED_SPOT[:2]):.0f} yd from the ranged spot{skip};"
                   f" last seen {clock(last[0])} at {last[6]:.1f}%, {fate}; healed by {healed} beacon(s);"
@@ -7314,7 +7317,7 @@ def show_phase3_leftovers(trace: Trace, start: int, stop: int) -> None:
         spent = sum(1 for rec in notes(trace, "yogg.petguard")
                     if rec.get("txt") == "spent" and start <= rec["t"] <= stop)
         if spent:
-            print(f"    yogg.petguard    : {spent} spent rows (pets sent off a leftover a beacon heal resets)")
+            print(f"    yogg.petguard    : {spent} spent rows (pets sent off a spent leftover)")
 
     applied = [(rec["t"], rec.get("d", 0), bool(rec.get("r"))) for rec in trace.of("aura")
                if rec.get("sp") == SPELL_DIMINISH_POWER and rec.get("d") in roster]

@@ -2148,6 +2148,7 @@ class YoggPhases(unittest.TestCase):
         self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 48.5, far))
         self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 100.0, near))
         self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CONSTRICTOR_TENTACLE, 100.0, far))
+        self.assertFalse(yogg_saron.pet_skips_far(yogg_saron.NPC_CORRUPTOR_TENTACLE, 100.0, far, thorim=True))
 
     def test_pet_seconds_holds_each_sample_to_the_next_capped(self):
         samples = [(0, ["Yogg", "Guardian"]), (250, ["Yogg", "Yogg"]), (3250, ["Corruptor"])]
