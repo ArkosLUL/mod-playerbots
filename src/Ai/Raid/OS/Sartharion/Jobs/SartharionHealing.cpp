@@ -296,9 +296,12 @@ Player* GuardianSpiritDueOn(PlayerbotAI* botAI)
 
 void InterruptForGuardianSpirit(Player* bot)
 {
-    int32 const left = FlameBreathLeftMs(bot);
     Group* group = bot->GetGroup();
-    if (left < 0 || !group || !LoneOffTankRaid(bot))
+    if (!group || !LoneOffTankRaid(bot))
+        return;
+
+    int32 const left = FlameBreathLeftMs(bot);
+    if (left < 0)
         return;
 
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
