@@ -746,7 +746,7 @@ once its tank leaves the patch under new ones it goes under for free.
   tank, the tank due at the hold and within 3 yd of one place for 12 s (`anub.sendfrost`), is killed as before until
   off it; off Permafrost it goes under. A human side tank is only told where to hold: a raid line with the yards and
   bearing off his patch and a minimap ping, as he is due there and every 10 s while he holds one over 8 yd from it
-  (`anub.sendtold`); healers keep his patch in reach too. A bot raid marks none: 10.5 s at most in window 104.
+  (`anub.sendtold`). A bot raid marks none: 10.5 s at most in window 104.
 - **Who**: per side one job (`anub.send0`/`send1`), settled and at 80% or more, the lowest, kept until under
   80%; the side with more up first, on a tie the weaker tank's. By guid one ranged bot per 11k left to 80%
   (`send`), the rest on the other side's job, else him, so the last shots aren't wasted. DPS area damage stays

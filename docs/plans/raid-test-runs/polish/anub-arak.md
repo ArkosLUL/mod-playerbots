@@ -203,8 +203,8 @@ phase 3, the rest heroic from 22%, 10 and 25.
 **The reviewer's flag (human side tank).** `AnubarakSendsSide` no longer asks who the tank is. `anub.sendfrost`: a sent burrower on
 Permafrost within 8 yd of its tank, the tank due at the hold and within 3 yd of one place for 12 s, is killed as before until it is off it.
 The fight used no call, so a raid line plus a minimap ping (`SayToRaid`, `Ping`, both existing) to a human tank over 8 yd from the hold,
-every 10 s; healers keep his patch in reach. A bot raid: none (1,021 stands in window 104 read, longest 10.5 s; the next window must show
-no `anub.sendfrost` row).
+every 10 s (review: healers also keeping a human's patch in reach was backed out, a player-only branch). A bot raid: none
+(1,021 stands in window 104 read, longest 10.5 s; the next window must show no `anub.sendfrost` row).
 
 **Next window should show** (`--p3leads`, `--p3sends`): sent waves 8 yd or less off the stand (17), 1 s or less with its back to one (2.4), 2
 hits or less a lead (3.0), on the hold by +13 s (16.7); tanks dead before the hold 5 or less in 60 pulls (26); first tank deaths after 22%
