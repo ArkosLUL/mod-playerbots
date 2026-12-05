@@ -1104,3 +1104,58 @@ Clean kills: A 8 of 10, B 4 of 10, C 5 of 10. Watch: realm deaths (Q16), C's Div
 
 Shared code: none (all under `src/Ai/Raid/OS/Sartharion`). Reader: `--trips` (Vesperon's acolytes, the realm's damage, healers'
 Torment procs), test `VesperonTrips`.
+
+## Round 18 (window 107, build 4d5cf030b, 10n + 25n, judges r17, builds Q16 (b))
+
+Read: window 107 job 9 (10n, 30 pulls, one a pool) and job 10 (25n, 15 pulls), every 10n trace through `--deaths`, `--mtbreath`,
+`--defensives`, `--windows`, `--landings`, `--portal`, `--trips`, `--acolytes`, `--pace` and the new `--exits`, and scratch scans
+of Torment procs and swings on the main tank; the 25n traces' `--landings` against window 104's.
+
+**Deaths (10n, 30 pulls, median 2):** Flame Breath 37 (10 pulls), own Twilight Shift 17 (8), Sartharion's melee 16 (8), Vesperon's
+16 (7), Torment 14 (9), Shadron's 14 (7), Lava Blaze 11 (6), Shadow Breath 8 (6). What started each of the 12 wipes: the realm
+squad 6 (B os5, os8, os23, os29; C os18, os24), the main tank to Flame Breath 4 (A os25, B os17 and os20, C os27; 3:03-3:43), the
+off-tank 1 (A os28), a platform healer 1 (B os2). 25n: 15 kills, 8 deaths in all (Vesperon's melee 4, Tenebron's 2).
+
+**Picked: the realm squad (Q16 b, the user's answer).** `--exits` on all 30: 37 deaths inside. 19 had been called out under
+30% and died before the exit took them; 19 died under a left wave with the exit held, 13 of them with a moment under
+the new line when the walk plus the dodge to the gap beat the wave front (os8 Obsiak and Obsiag at 0 yd, os23 Obsxai and Obsxaj
+at 0 yd); 25 died with the squad short a member; 16 stayed for an acolyte at 15% or less, 8 of them with it at 7-15% (os8
+Obsiaj, acolyte 9%). A short squad went in for Vesperon's acolyte 12 times, killed it in 8 and lost 16 members (w105 1 kill in 9).
+Root cause: `RetreatsFromRealm` (`Jobs/SartharionRealm.cpp`) called out at a flat 30% whatever the walk, dropped the call once
+healed back over it, and held the bot in for any acolyte at 15%; `SartharionExitTwilightPortalAction::Execute`
+(`Classes/SartharionActions.cpp`) refused the exit whenever `WaveClearsY` failed, so a bot at the exit stood still under a wave it
+could outrun; `TwilightRealmWorthEntering` sent a squad with a dead member in for Vesperon's acolyte.
+
+**Fix (10 only, on `loneOffTank`):**
+
+- `UpdateRealmRetreat` (tick) puts a bot in `sartharion.realmretreat` under 30% plus 1.5% a yard of walk past the exit's 7.78 yd
+  reach (`PortalUseReach`), holds it until 80%, and keeps it in only for an acolyte at 6% or less. `RetreatsFromRealm` reads it.
+- `OutrunsLeftWave` (`Jobs/SartharionTsunami.cpp`) lets the exit through under a left wave when the walk to the reach (1 yd inset)
+  and the dodge to Y 551 at 7 yd/s, plus 0.6 s, beat the front (8.5 yd half width ahead of a centre leaving X 3211 at 3.4 s at
+  14.5 yd/s). Review refit it from 3.6 s at 10.5 yd/s: the wave speeds up to ~15 yd/s, and over 482 left waves (the 75 newest
+  traces) the old front ran 0.3 s late at the median, 0.9 s at worst; the new one is the earliest. Outrunnable realm deaths in
+  w107: 10 of 19, was 13.
+- `UpdateSquadShort` sets `sartharion.squadshort` once a damage dealer of the squad or every healer sent is dead.
+  `TwilightRealmWorthEntering` then keeps it out of Vesperon's acolyte (`sartharion.realm` `short`), and a bot inside with Shadron's
+  trip done or Shadron gone gives up (`giveup`) unless the acolyte is at 20% or less. Shadron's first is still entered.
+- Reader `--exits`: when the squad went short, bots kept out, give-ups; each realm death with the leave line, the walk, the call,
+  the acolyte, the wave and whether it was outrunnable, the squad. Tests `RealmExits`.
+
+**Next window should show (10n):** realm deaths well under 37 in 30 pulls and the realm no longer the top wipe starter; `retreat`
+calls at 30-50% from 2-15 yd; deaths under a left wave only where `--exits` reads no outrun; `short` skips and `giveup` calls.
+Watch Torment uptime and main tank breath deaths in pulls where a short squad skips Vesperon's acolyte (it lives longer now), and
+a healed retreater re-entering at once (entry 60%, release 80%). 25n untouched by the gate: 15 of 15 again.
+
+**Verdict on r17** (window 107: 10n A 8, B 3, C 7 of 10 clean, expected 8 / 4 / 5; 25n 15 of 15):
+
+- Warrior Shield Wall first under both auras: confirmed. First in every B pull; B's main tank dead to a breath 2:40-3:10 in 2 of
+  10 (w105+w106: 15 of 17 died under Last Stand). Main tank dead to a breath 2:40-4:42 in 9 of 30 pulls (A 2, B 4, C 3), was 30
+  of 73. B's shortfall is the realm, 4 of its 7 wipes.
+- Sartharion kept targeted under Gift: confirmed, no `drop target`; swings on the main tank 0.12-0.15 a second under Gift, 0.15-0.17
+  off it.
+- Healers hold damage under Torment: partial. Procs 6.0 a pull (9.3), 14k a pull (23k); 73 of 179 come from their own Twilight
+  Shift, which the hold doesn't touch.
+- Landings off the glide spline, both sizes: confirmed. 10n landing node a median 7 acts a pull (none in w106); Shadron held at once
+  (median 0.0 s, 17 of 30), hits on others at Shadron's and Vesperon's 7.3k and 3.1k (w106 12.3k and 7.8k). 25n against w104:
+  Tenebron held a median 1.10 s (0.32 s), hits on others at Tenebron's 4.6k (6.3k), Shadron's 1.1k (1.4k), Vesperon's 9.4k (15.1k);
+  Vesperon landing deaths in 3 of 15 pulls (18 of 60). Watch Tenebron's slower hold.
